@@ -25,4 +25,4 @@
 
 ## Nối với spec (ESC-002)
 - Mã ở repo này; spec ở `specs/` = submodule `travel-spec`, **chỉ đọc**, mỗi TASK ghim một commit spec
-- ⏳ Chưa gắn submodule: cần commit + push `travel-spec` trước, rồi `git submodule add <url travel-spec> specs`. Tới lúc đó các đường dẫn `specs/...` ở rule/skill chưa trỏ được
+- Đã gắn submodule `specs/` (trỏ `travel-spec`, chỉ đọc). Cập nhật spec: `git submodule update --remote specs`, rồi commit gitlink để ghim commit spec cho TASK
