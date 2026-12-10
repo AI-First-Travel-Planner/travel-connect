@@ -2,7 +2,7 @@
 
 ## Project
 - AI Travel Planner — ứng dụng Android cho du khách lập lịch trình trong nước, 6 điểm đến · bắt buộc phát hành Google Play
-- Giai đoạn: GĐ1 (cổng M1; gồm closed testing rồi xin production) · công khai Google Play trước M2 · GĐ2 (M2) · GĐ3 (M3), không chia lịch theo ngày
+- Giai đoạn: GĐ1 (cổng M1; thử bằng APK) · GĐ2 (M2) · GĐ3 (M3; gồm phát hành Google Play: closed testing rồi xin production), không chia lịch theo ngày
 - Specs: `specs/afp-app/docs/specs/PRD.md` · `architecture.md` · `TEST_PLAN.md` · `RELEASE-GOOGLE-PLAY.md` · `tasks/` · design: `specs/afp-design/app/`
 - Nguyên tắc: AI đề xuất, người dùng quyết định · hiện rõ dữ liệu thiếu ("chưa xác định", "chưa gồm", "ước tính chưa đủ") · không tự đổi lịch trình
 
@@ -20,7 +20,7 @@
 - Quy trình đầy đủ: `specs/docs/specflow/WORKFLOW.md` · thay đổi: `specs/docs/specflow/NEW-FEATURE-WORKFLOW.md`
 
 ## Nhóm việc hiện tại
-- Nền (GĐ1): ADR-E01/E05/E08 · tài khoản Play + ≥12 người thử · khung app đăng nhập + tạo chuyến đi · audit harness
+- Nền (GĐ1): ADR-E01/E05/E08 · khung app đăng nhập + tạo chuyến đi · bản APK thử (staging) · audit harness
 - Blockers: `docs/progress/BLOCKERS.md`
 
 ## Nối với spec (ESC-002)
