@@ -18,6 +18,7 @@
   - TC-06 không thể đỏ → so kích thước chữ ở 100% và 130%, kiểm bề rộng ≤328 dp. Bố cục thật vẫn phải kiểm ở từng component.
   - Bộ quét style bị nới quá mức ở `6a0be6a` (lọt `MaterialColor(0x…`) → chỉ `Colors.` khớp nguyên từ, thêm `Color.fromARGB/RGBO`, có test tự kiểm.
   - Thêm test cho độ nổi, bo góc, chiều cao dòng `label`/`money`, ngày 30/02.
+- Review lần 2 (tại `58cce99`): **APPROVE**, không còn phát hiện chặn. Chuyển sang task 2/6: lớp phủ focus chỉ tương phản 1,2:1 với nền nên người dùng bàn phím khó thấy focus trên `ListTile`/`InkWell` — đưa viền focus vào AC của phiếu đó.
 - Còn chờ người quyết: (a) 10 ô `TextTheme` chưa ánh xạ token nên Material dùng cỡ mặc định (AC 1 đạt một phần); (b) `formatDayCount(<1)` ném `ArgumentError`, hành vi chưa có trong phiếu và chưa có test.
 - Làm song song: một phiên khác (`travel-connect-bc`) cùng thao tác thư mục này, đã thêm 2 test đường chia và focus (giữ lại trong `d41871c`); hai bên đã thống nhất task do một phiên giữ.
 - Phiên `travel-connect-bc` báo, chưa kiểm lại: `flutter build appbundle --release` thành công tại `3bb4476` (40,7 MB, ký khoá debug, chưa phải bản phát hành; tệp có ở `build/app/outputs/bundle/release/`, chưa chạy lại trên `07ae2cc`); một lần build debug lỗi "Access is denied" ở `stripDebugDebugSymbols`.
