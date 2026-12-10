@@ -5,7 +5,7 @@
 ## Dữ liệu từ máy chủ
 - Chỉ đọc field có trong contract; field lạ bỏ qua an toàn, không parse.
 - `null` + trạng thái thiếu ⇒ hiển thị đúng nhãn BRD: "chưa xác định", "chưa gồm", "ước tính chưa đủ" — **không hiện 0** thay cho "không biết".
-- Tiền VND số nguyên ⇒ định dạng `1.250.000 ₫` ở tầng hiển thị; không làm tròn lại.
+- Tiền VND số nguyên ⇒ định dạng `1.250.000 đ` (hậu tố theo MASTER §8) ở tầng hiển thị; không làm tròn lại.
 - `messageEn` null ⇒ dùng `messageVi`; không hiện chuỗi trống.
 - Lỗi về dạng một kiểu `Failure` (mạng, 4xx theo `code`, 5xx, chưa đăng nhập); không throw xuyên lớp.
 
