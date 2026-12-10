@@ -1,18 +1,40 @@
 import 'package:flutter/material.dart';
+
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/login_screen.dart';
+import 'features/home/presentation/home_screen.dart';
 
-void main() => runApp(const MyApp());
+void main() {
+  runApp(const TravelConnectApp());
+}
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class TravelConnectApp extends StatelessWidget {
+  const TravelConnectApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // Preview trực tiếp: thêm ?screen=home vào URL (mock, chưa nối API).
+    // Chấp nhận thêm dạng fragment #home trong bản debug web.
+    final startHome =
+        Uri.base.queryParameters['screen'] == 'home' ||
+        Uri.base.fragment.contains('home');
+
     return MaterialApp(
       title: 'AI Travel Planner',
       theme: buildAppTheme(),
-      home: const LoginScreen(),
+      home: startHome
+          ? const HomeScreen()
+          : Builder(
+              builder: (context) => LoginScreen(
+                onLoginSuccess: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const HomeScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
     );
   }
 }
