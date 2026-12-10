@@ -14,9 +14,14 @@ void main() {
       for (var i = 0; i < lines.length; i++) {
         final line = lines[i];
         if (line.trimLeft().startsWith('//')) continue;
-        for (final banned in ['Color(0x', 'Colors.', 'fontSize:']) {
-          if (line.contains(banned)) {
-            offenders.add('${entity.path}:${i + 1}: $banned');
+        // `\bColors\.` = bảng màu của Flutter; không khớp `AppColors.` (token của dự án).
+        for (final banned in [
+          RegExp(r'\bColor\(0x'),
+          RegExp(r'\bColors\.'),
+          RegExp(r'\bfontSize:'),
+        ]) {
+          if (banned.hasMatch(line)) {
+            offenders.add('${entity.path}:${i + 1}: ${banned.pattern}');
           }
         }
       }
