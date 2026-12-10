@@ -7,6 +7,8 @@ import 'package:travel_connect/core/design_system/tokens/app_dimens.dart';
 import 'package:travel_connect/core/design_system/tokens/app_theme_extension.dart';
 import 'package:travel_connect/core/design_system/tokens/app_typography.dart';
 
+import 'contrast_test.dart' show contrastRatio;
+
 void main() {
   final theme = AppTheme.light();
 
@@ -60,6 +62,45 @@ void main() {
     expect(theme.colorScheme.outline, AppColors.border);
     expect(theme.colorScheme.error, AppColors.error);
     expect(theme.scaffoldBackgroundColor, AppColors.background);
+  });
+
+  test('đường chia dùng color.border (MASTER §3.1)', () {
+    expect(theme.colorScheme.outlineVariant, AppColors.border);
+  });
+
+  test('chữ trên nền tô khi có focus bàn phím vẫn ≥4.5:1 (MASTER §9)', () {
+    for (final base in [AppColors.background, AppColors.surface]) {
+      final focused = Color.alphaBlend(theme.focusColor, base);
+      for (final text in [AppColors.textPrimary, AppColors.textSecondary]) {
+        expect(contrastRatio(text, focused), greaterThanOrEqualTo(4.5));
+      }
+    }
+  });
+
+  test('chiều cao dòng của label và money theo MASTER §3.2', () {
+    expect(AppTypography.label.fontSize! * AppTypography.label.height!,
+        closeTo(20, 0.001));
+    expect(AppTypography.money.fontSize! * AppTypography.money.height!,
+        closeTo(24, 0.001));
+  });
+
+  test('card, bottom sheet, dialog dùng độ nổi và bo góc từ token', () {
+    expect(theme.cardTheme.elevation, AppElevation.card);
+    expect(
+        theme.cardTheme.shape,
+        const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.md))));
+    expect(theme.bottomSheetTheme.elevation, AppElevation.sheet);
+    expect(
+        theme.bottomSheetTheme.shape,
+        const RoundedRectangleBorder(
+            borderRadius:
+                BorderRadius.vertical(top: Radius.circular(AppRadius.lg))));
+    expect(theme.dialogTheme.elevation, AppElevation.dialog);
+    expect(
+        theme.dialogTheme.shape,
+        const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg))));
   });
 
   test('ThemeExtension có đủ vai trò ngoài ColorScheme', () {

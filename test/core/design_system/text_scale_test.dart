@@ -13,13 +13,12 @@ void main() {
     addTearDown(tester.view.reset);
 
     const sample = 'Chuyến đi Đà Lạt – Nha Trang: lịch trình ước tính';
-    await tester.pumpWidget(
-      MaterialApp(
+    Widget build(double scale) => MaterialApp(
         theme: AppTheme.light(),
         home: MediaQuery(
-          data: const MediaQueryData(
-            size: Size(360, 640),
-            textScaler: TextScaler.linear(1.3),
+          data: MediaQueryData(
+            size: const Size(360, 640),
+            textScaler: TextScaler.linear(scale),
           ),
           child: Scaffold(
             body: SingleChildScrollView(
@@ -45,9 +44,24 @@ void main() {
             ),
           ),
         ),
-      ),
-    );
+      );
 
+    List<Size> sizes() => [
+          for (var i = 0; i < 6; i++) tester.getSize(find.text(sample).at(i)),
+        ];
+
+    await tester.pumpWidget(build(1.0));
+    final normal = sizes();
+    await tester.pumpWidget(build(1.3));
+    await tester.pumpAndSettle();
+    final scaled = sizes();
+
+    for (var i = 0; i < 6; i++) {
+      // 130% phải thật sự được áp dụng, và chữ vẫn nằm trong lề 360 − 2×16.
+      expect(scaled[i].height, greaterThan(normal[i].height), reason: 'kiểu $i');
+      expect(scaled[i].width, lessThanOrEqualTo(360 - 2 * AppSize.layoutGutter),
+          reason: 'kiểu $i');
+    }
     expect(tester.takeException(), isNull);
     expect(find.text(sample), findsNWidgets(6));
   });
