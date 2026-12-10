@@ -7,7 +7,7 @@
 ## Nền tảng
 - Hướng: **Flutter** (ADR-E01) · chỉ phát hành Android ở GĐ1; iOS ngoài phạm vi, thêm iOS cần CR L1
 - Ngôn ngữ + SDK: **Dart 3.x** · Flutter kênh **stable**, ghim cho cả team và CI bằng **FVM** (`.fvmrc`): `<ghim khi scaffold>`
-- minSdk: **26** (Android 8.0) · **targetSdk / compileSdk: 36** (Android 16) — mức Play dự kiến áp cho app mới từ 31/08/2026. Mobile TL kiểm lại trên Play Console trước khi mở closed testing và trước khi nộp xin production (AC-F37.7), rồi ghim
+- minSdk: **26** (Android 8.0) · **targetSdk / compileSdk: 36** (Android 16) — mức Play dự kiến áp cho app mới từ 31/08/2026. Mobile TL kiểm lại trên Play Console trước khi mở closed testing và trước khi nộp xin production (cả hai ở GĐ3; AC-F37.7 dời PRD-GD3), rồi ghim
 - Đóng gói: **AAB** (`flutter build appbundle --release --obfuscate --split-debug-info`) · R8 cho phần Android · ký bằng **Play App Signing** (ADR-E10) · flavor `dev` / `staging` / `prod` bằng `--flavor` + `--dart-define`
 - Giao diện: Material 3 · chuỗi hiển thị tiếng Việt qua `flutter_localizations` + tệp ARB, một locale `vi` (NFR-GD1-09; rule 03 luật 5)
 
