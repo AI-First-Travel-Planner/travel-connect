@@ -26,6 +26,8 @@ abstract final class AppTheme {
       onSurfaceVariant: AppColors.textSecondary,
       surfaceContainerHighest: AppColors.surfaceVariant,
       outline: AppColors.border,
+      // Đường chia (MASTER §3.1). Thiếu thì Flutter lấy onSurface (đen).
+      outlineVariant: AppColors.border,
     );
 
     const textTheme = TextTheme(
@@ -40,7 +42,8 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
-      focusColor: AppColors.focus,
+      // Lớp phủ khi focus phải trong suốt để chữ vẫn đọc được; viền focus (§3.1) làm ở component.
+      focusColor: AppColors.focus.withValues(alpha: 0.12),
       materialTapTargetSize: MaterialTapTargetSize.padded,
       textTheme: textTheme.apply(
         bodyColor: AppColors.textPrimary,
