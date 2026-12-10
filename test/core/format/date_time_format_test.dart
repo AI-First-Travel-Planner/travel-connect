@@ -20,6 +20,9 @@ void main() {
     test('tháng 13 → FormatException', () {
       expect(() => formatCalendarDate('2026-13-01'), throwsFormatException);
     });
+    test('30/02 không tồn tại → FormatException', () {
+      expect(() => formatCalendarDate('2026-02-30'), throwsFormatException);
+    });
     test('sai dạng dd/MM/yyyy → FormatException', () {
       expect(() => formatCalendarDate('01/12/2026'), throwsFormatException);
     });
