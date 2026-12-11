@@ -59,7 +59,8 @@ const PATH={
   add:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
   remove:'M19 13H5v-2h14v2z',
   arrowUp:'M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z',
-  arrowDown:'M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z'
+  arrowDown:'M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z',
+  flag:'M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z'
 };
 const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${PATH[n]}"/></svg>`;
 /* Logo Google theo hướng dẫn thương hiệu Google (giữ màu gốc của Google, không phải token app) */
