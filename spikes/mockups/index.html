@@ -1256,6 +1256,74 @@ function welcomeView2(s,k){
 }
 FRAMES.find(f=>f.key==='welcome').view=welcomeView2;
 
+/* ---- SCR-03 → 08: đầu trang ảnh điểm đến + tấm nền trắng; thư = phong bì kèm bưu thiếp. Ảnh chỉ trang trí ---- */
+function auTop(k,title,kind,busy,ph){
+  return `<header class="au-top"><i aria-hidden="true" style="background-image:url(photos/${ph}.jpg)"></i>
+    <button id="${k}-btn-nav" type="button" class="icon-btn" data-act="nav" data-scr="${k}" aria-label="${kind==='back'?'Quay lại':'Đóng'}"${busy?' disabled':''}>${icon(kind)}</button><h2>${title}</h2></header>`;
+}
+const auForm=(k,top,body)=>`<div class="screen au">${top}<form class="content sheet" data-form="${k}" novalidate>${body}</form></div>`;
+const auMail=ph=>`<div class="au-mail" aria-hidden="true"><div class="env"><span class="env-back"></span><span class="env-card"><i style="background-image:url(photos/${ph}.jpg)"></i><img src="../brand/logo/app-icon.svg" alt=""></span>
+  <svg class="env-front" viewBox="0 0 240 150"><path class="f1" d="M0 8 120 92 240 8V138a12 12 0 0 1-12 12H12A12 12 0 0 1 0 138z"/><path class="f2" d="M4 147 120 66 236 147a12 12 0 0 1-8 3H12a12 12 0 0 1-8-3z"/></svg></div></div>`;
+const viewOf=(key,fn)=>{ FRAMES.find(f=>f.key===key).view=fn; };
+
+viewOf('register',(s,k)=>{const busy=!!s.loading;return auForm(k,auTop(k,'Đăng ký','back',busy,'hoian'),`
+  ${textField(k,'email',{label:'Email',type:'email',inputmode:'email',value:s.email,error:s.errors.email,autocomplete:'email'})}
+  ${textField(k,'pw',{label:'Mật khẩu',type:'password',show:s.showPw,value:s.pw,error:s.errors.pw,helper:'Tối thiểu 8 ký tự.',autocomplete:'new-password'})}
+  ${consentBox(k,s)}
+  ${btn({scr:k,act:'submit',submit:true,variant:'primary',label:'Tạo tài khoản',loading:s.loading==='submit'})}
+  <p class="alt">Đã có tài khoản? ${link(k,'goLogin','Đăng nhập',busy)}</p>`);});
+
+viewOf('verify',(s,k)=>{const busy=!!s.loading;
+  if(s.mode==='banner') return `<div class="screen"><header class="list-head"><h2>Chuyến đi của tôi</h2></header><div class="content">
+    ${banner('info',T.VERIFY_BANNER,s.loading?`<span class="body-sm" style="display:flex;gap:8px;align-items:center;min-height:48px"><span class="spinner" aria-hidden="true"></span>Đang xử lý…</span>`:link(k,'resend','Gửi lại email'))}
+    ${createCard(k)}${TRIPS.map((t,i)=>tripCard2(k,t,i)).join('')}</div><div class="dock">${navIcons}</div></div>`;
+  return `<div class="screen au">${auMail('mykhe')}<div class="content sheet au-sent">
+    <h1>Kiểm tra hộp thư của bạn</h1>
+    <p class="body">${s.email?`Chúng tôi đã gửi email xác minh tới <strong>${esc(s.email)}</strong>.`:'Chúng tôi đã gửi email xác minh.'} Bạn vẫn dùng đầy đủ ứng dụng trong lúc chưa xác minh.</p>
+    ${btn({scr:k,act:'continue',variant:'primary',label:'Tiếp tục',disabled:busy})}
+    ${btn({scr:k,act:'resend',variant:'text',label:'Gửi lại email xác minh',loading:s.loading==='resend'})}</div></div>`;});
+
+viewOf('consent',(s,k)=>{const busy=!!s.loading;return auForm(k,auTop(k,'Hoàn tất đăng ký','close',busy,'mykhe'),`
+  ${s.googleEmail?`<div class="au-google">${GOOGLE}<p>Bạn đang đăng ký bằng tài khoản Google <strong>${esc(s.googleEmail)}</strong>.</p></div>`:''}
+  ${consentBox(k,s)}
+  ${btn({scr:k,act:'submit',submit:true,variant:'primary',label:'Tạo tài khoản',loading:s.loading==='submit'})}
+  ${btn({scr:k,act:'cancel',variant:'text',label:'Huỷ',disabled:busy})}`);});
+
+viewOf('login',(s,k)=>{const busy=!!s.loading;return auForm(k,auTop(k,'Đăng nhập','back',busy,'hcm'),`
+  ${s.banner?banner('info',T.SESSION_BANNER):''}
+  ${textField(k,'email',{label:'Email',type:'email',inputmode:'email',value:s.email,error:s.errors.email,autocomplete:'username'})}
+  ${textField(k,'pw',{label:'Mật khẩu',type:'password',show:s.showPw,value:s.pw,error:s.errors.pw,autocomplete:'current-password'})}
+  <div class="au-forgot">${link(k,'forgot','Quên mật khẩu?',busy)}</div>
+  ${btn({scr:k,act:'submit',submit:true,variant:'primary',label:'Đăng nhập',loading:s.loading==='submit',disabled:busy})}
+  ${s.formError?`<p class="form-error" role="alert">${icon('error')}<span>${esc(s.formError)}</span></p>`:''}
+  <div class="or" role="separator" aria-label="hoặc">hoặc</div>
+  ${btn({scr:k,act:'google',variant:'secondary',label:'Tiếp tục với Google',icon:GOOGLE,loading:s.loading==='google',disabled:busy})}
+  <p class="alt">Chưa có tài khoản? ${link(k,'goRegister','Đăng ký',busy)}</p>`);});
+
+viewOf('forgot',(s,k)=>{const busy=!!s.loading;
+  if(s.step==='sent') return `<div class="screen au">${appbar(k,'Quên mật khẩu','back',busy)}${auMail('dalat')}<div class="content sheet au-sent">
+    <p class="body">${esc(T.RESET_SENT(s.email))}</p>
+    ${btn({scr:k,act:'toLogin',variant:'primary',label:'Về đăng nhập',disabled:busy})}
+    ${btn({scr:k,act:'resend',variant:'text',label:'Gửi lại',loading:s.loading==='resend'})}</div></div>`;
+  const res={google_only:T.RESET_GOOGLE,email_unverified:T.RESET_UNVERIFIED,not_found:T.RESET_NOT_FOUND}[s.result];
+  return auForm(k,auTop(k,'Quên mật khẩu','back',busy,'dalat'),`
+    <p class="body">Nhập email đã đăng ký. Chúng tôi sẽ gửi liên kết đặt lại mật khẩu.</p>
+    ${textField(k,'email',{label:'Email',type:'email',inputmode:'email',value:s.email,error:s.errors.email,autocomplete:'email'})}
+    ${res?`<div class="notice" role="status">${icon('info')}<span>${esc(res)}</span></div>`:''}
+    ${btn({scr:k,act:'submit',submit:true,variant:'primary',label:'Gửi liên kết',loading:s.loading==='submit'})}
+    ${s.result==='google_only'?btn({scr:k,act:'google',variant:'secondary',label:'Tiếp tục với Google',icon:GOOGLE,disabled:busy}):''}`);});
+
+/* Trang chính sách: cấu trúc và tên mục theo web/privacy-policy; nội dung pháp lý chờ duyệt nên không viết */
+const POLICY_TOC=['Đối tượng sử dụng','Dữ liệu chúng tôi thu thập','Dữ liệu không thu thập','Mục đích sử dụng','Chia sẻ với nhà cung cấp xử lý','Thời gian dữ liệu ở nhà cung cấp','Lưu trữ và bảo mật','Thời gian lưu và xoá','Cách xoá tài khoản','Quyền của người dùng','Điều khoản sử dụng','Thay đổi chính sách'];
+const privacyOld=FRAMES.find(f=>f.key==='privacy').view;
+viewOf('privacy',(s,k)=>{
+  if(s.view!=='loaded') return privacyOld(s,k);
+  const terms=s.doc==='terms', html=privacyOld(s,k), at=html.indexOf('<div class="ctab-page">');
+  return html.slice(0,at)+`<div class="ctab-page pol"><h1>${terms?'Điều khoản sử dụng':'Chính sách quyền riêng tư'}</h1><p class="pol-v">{TÊN ỨNG DỤNG}<br>Phiên bản {x.y} · hiệu lực từ {dd/MM/yyyy}</p>
+    ${terms?'<p class="body">{Nội dung điều khoản — chờ chủ dự án duyệt}</p>':`<nav aria-label="Mục lục"><ol>${POLICY_TOC.map(t=>`<li>${t}</li>`).join('')}</ol></nav><p class="body-sm">Liên hệ về quyền riêng tư: {EMAIL LIÊN HỆ}</p>`}</div></div>`;
+});
+
+
 M_.init({groups:GROUPS,frames:FRAMES,act:ACT,submit:SUBMIT,onBlur:onBlurAll,afterRender:afterRender3});
 })();
 </script>

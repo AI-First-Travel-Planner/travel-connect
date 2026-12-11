@@ -29,3 +29,12 @@
 - Mỗi trang minh hoạ bằng mảnh giao diện của chính app: (1) lưới 6 điểm đến, đã chọn 2; (2) ba phương án kèm chi phí; (3) ba chỗ thiếu dữ liệu với nhãn "chưa xác định", "chưa gồm", "Gợi ý chưa xếp giờ". Chữ của màn giữ nguyên theo page spec.
 - Vuốt ngang để chuyển trang đã chạy trong mockup.
 - Kiểm trên trình duyệt: cỡ chữ 100% và 130% không tràn, không lỗi console. Chữ bên trong hình minh hoạ giữ cỡ cố định (hình trang trí, ẩn với trình đọc màn hình). Chưa thử trên máy thật.
+
+## Bố cục mới SCR-03 → SCR-08
+
+- Ghi nhận: **Sang chốt** "làm tiếp SCR-03 đến SCR-08" ⇒ đổi bố cục 6 màn trong mockup. Luật treo như trên, chỉ trong spike.
+- SCR-03, 05, 06, 07: đầu trang là ảnh điểm đến với tiêu đề lớn (Hội An, Mỹ Khê, TP.HCM, Đà Lạt), form nằm trên tấm nền trắng bo góc. Khác `AppBar` chuẩn của MASTER §4 ⇒ khi dùng thật cần `design(...)`.
+- SCR-04 và bước "đã gửi" của SCR-07: phong bì kèm bưu thiếp thay biểu tượng thư. Banner xác minh của SCR-04 đặt trong danh sách chuyến đi thật, bỏ khối giữ chỗ.
+- SCR-08: trang chính sách hiện mục lục 12 mục theo `web/privacy-policy`; phần nội dung pháp lý, phiên bản, ngày hiệu lực, email liên hệ để dạng `{…}` vì chưa duyệt. Trang điều khoản còn chờ DQ-03.
+- Sửa kèm ở cỡ chữ 130%: nút "Thử lại" trên snackbar bị cắt khi mã tham chiếu dài (mọi màn); snackbar che nút cuối form.
+- Kiểm trên trình duyệt: 162 khung không tràn ngang ở 100% và 130%, không trùng id, không lỗi console. Chưa thử trên máy thật và chưa thử khi bàn phím mở.
