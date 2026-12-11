@@ -1,0 +1,214 @@
+/* Mockup afp-app — JS dùng chung. Spike, không merge.
+ * Mỗi file nhóm màn gọi Mockup.init({ frames, act, submit, onBlur }).
+ * frame = { key, slug, risk?, base: () => state, presets: [[id, nhãn, patch]], view: s => html, notes: html }
+ */
+(function(){
+'use strict';
+
+/* ---------- Thông điệp dùng chung (MASTER §6, nguyên văn) ---------- */
+const MSG={
+  NET:'Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.',
+  ERR:'Đã có lỗi xảy ra. Vui lòng thử lại.',
+  SESSION:'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại. Dữ liệu đã lưu của bạn vẫn còn.',
+  CONFLICT:'Dữ liệu này vừa được thay đổi trên thiết bị khác. Tải lại để xem bản mới nhất rồi sửa tiếp.',
+  SAVING:'Đang lưu…', SAVED:'Đã lưu', SAVE_FAIL:'Chưa lưu được thay đổi.',
+  ESTIMATE:'Chi phí ước tính, không phải giá đặt dịch vụ.',
+  LOADING_LONG:'Đang tải, vui lòng chờ…'
+};
+/* Nhãn cố định (MASTER §7) — không diễn đạt lại */
+const LABEL={
+  UNKNOWN:'chưa xác định', NOT_INCLUDED:'chưa gồm', INCOMPLETE:'ước tính chưa đủ',
+  UNSCHEDULED:'Gợi ý chưa xếp giờ', PER_ONE:'tạm tính 1 người', OPTION_1:'tính theo lựa chọn 1',
+  GENERATING:'Đang tạo', UNLOCATED:'Không định vị được', NO_ROUTE:'Không có dữ liệu tuyến đường',
+  ESTIMATE:'Ước tính'
+};
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DEMO_REF='01JF8K2Q7M3X9T4B6N0C5D1E2F';
+
+/* ---------- Định dạng (MASTER §8; cùng quy tắc lib/core/format/, TASK-001) ---------- */
+function formatVnd(n){
+  if(!Number.isInteger(n)||n<0) throw new Error('formatVnd: số nguyên ≥ 0');
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' đ';
+}
+function formatDate(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); if(!m) throw new Error('ngày sai dạng'); return `${m[3]}/${m[2]}/${m[1]}`; }
+function formatDateWeekday(iso){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso); if(!m) throw new Error('ngày sai dạng');
+  const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3])).getUTCDay();
+  return `${d===0?'CN':'T'+(d+1)}, ${formatDate(iso)}`;
+}
+const formatDayCount=n=>`${n} ngày`;
+
+/* ---------- Icon (Material Symbols, đường SVG) ---------- */
+const PATH={
+  back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+  close:'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+  eye:'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z',
+  eyeOff:'M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z',
+  error:'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z',
+  info:'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z',
+  warning:'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z',
+  check:'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  mail:'M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z',
+  openInNew:'M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z',
+  more:'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+  cloudOff:'M19.35 10.04C18.67 6.59 15.64 4 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46C10.21 6.23 11.08 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z',
+  copy:'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z'
+};
+const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${PATH[n]}"/></svg>`;
+/* Logo Google theo hướng dẫn thương hiệu Google (giữ màu gốc của Google, không phải token app) */
+const GOOGLE='<svg class="g" viewBox="0 0 48 48" aria-hidden="true" focusable="false" style="fill:initial"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const errHtml=t=>`<span class="err" role="alert">${icon('error')}<span>${esc(t)}</span></span>`;
+const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- Component (MASTER §4) ---------- */
+function btn(o){
+  const id=`${o.scr}-btn-${o.act}`;
+  const inner=o.loading?'<span class="spinner" aria-hidden="true"></span><span>Đang xử lý…</span>':`${o.icon||''}<span>${o.label}</span>`;
+  return `<button id="${id}" type="${o.submit?'submit':'button'}" class="btn btn-${o.variant}" data-act="${o.act}" data-scr="${o.scr}"${(o.loading||o.disabled)?' disabled':''}${o.loading?' aria-busy="true"':''}>${inner}</button>`;
+}
+function link(scr,act,label,disabled){
+  return `<button id="${scr}-btn-${act}" type="button" class="link" data-act="${act}" data-scr="${scr}"${disabled?' disabled':''}>${label}</button>`;
+}
+function appbar(scr,title,kind,busy,trailing){
+  const nav=kind?`<button id="${scr}-btn-nav" type="button" class="icon-btn" data-act="nav" data-scr="${scr}" aria-label="${kind==='back'?'Quay lại':'Đóng'}"${busy?' disabled':''}>${icon(kind)}</button>`:'';
+  return `<header class="appbar">${nav}<h2>${title}</h2>${trailing||''}</header>`;
+}
+function descHtml(err,helper){ return (helper?`<span class="helper">${esc(helper)}</span>`:'')+(err?errHtml(err):''); }
+function textField(scr,name,o){
+  const id=`${scr}-${name}`, d=id+'-desc', err=o.error, isPw=o.type==='password';
+  const type=isPw?(o.show?'text':'password'):o.type;
+  return `<div class="field${err?' has-error':''}" data-field="${id}" data-helper="${esc(o.helper||'')}">
+    <label class="field-label" for="${id}">${o.label}</label>
+    <div class="field-box">
+      <input id="${id}" type="${type}" value="${esc(o.value)}" data-scr="${scr}" data-name="${name}" autocomplete="${o.autocomplete||'off'}"${o.inputmode?` inputmode="${o.inputmode}"`:''} autocapitalize="off" spellcheck="false" aria-invalid="${!!err}" aria-describedby="${d}"${o.disabled?' disabled':''}>
+      ${isPw?`<button type="button" class="icon-btn" data-act="togglePw" data-scr="${scr}" aria-label="${o.show?'Ẩn mật khẩu':'Hiện mật khẩu'}" aria-pressed="${!!o.show}">${icon(o.show?'eyeOff':'eye')}</button>`:''}
+    </div>
+    <div class="field-desc" id="${d}">${descHtml(err,o.helper)}</div>
+  </div>`;
+}
+/* ConsentCheckbox — câu chữ theo auth-register (Layout 4) */
+function consentBox(scr,s){
+  const id=`${scr}-consent`, d=id+'-desc', err=s.errors.consent;
+  return `<div class="consent${err?' has-error':''}" data-field="${id}" data-helper="">
+    <label class="consent-row" for="${id}">
+      <input type="checkbox" id="${id}" data-scr="${scr}" data-name="consent"${s.consent?' checked':''} aria-invalid="${!!err}" aria-describedby="${d}">
+      <span class="consent-text">Tôi xác nhận đã đủ 18 tuổi và đồng ý với <a href="#" data-act="openTerms" data-scr="${scr}">Điều khoản sử dụng</a> và việc xử lý dữ liệu cá nhân theo <a href="#" data-act="openPrivacy" data-scr="${scr}">Chính sách quyền riêng tư</a>.</span>
+    </label>
+    <div class="field-desc" id="${d}">${err?errHtml(err):''}</div>
+  </div>`;
+}
+function banner(kind,text,action){
+  return `<div class="banner${kind==='warning'?' warning':''}" role="status">${icon(kind==='warning'?'warning':'info')}<div class="banner-body"><span>${esc(text)}</span>${action||''}</div></div>`;
+}
+function stateView(kind,o){
+  o=o||{};
+  if(kind==='loading') return `<div class="content" aria-busy="true" aria-label="Đang tải">${(o.blocks||[56,56,120]).map(h=>`<div class="skeleton" style="height:${h}px"></div>`).join('')}${o.long?`<p class="body-sm">${MSG.LOADING_LONG}</p>`:''}</div>`;
+  if(kind==='error') return `<div class="stateview" role="alert">${icon('error')}<p class="body">${MSG.ERR}</p><p class="ref">Mã tham chiếu: ${DEMO_REF}</p>${btn({scr:o.scr,act:'retry',variant:'secondary',label:'Thử lại'})}</div>`;
+  if(kind==='offline') return `<div class="stateview" role="alert">${icon('cloudOff')}<p class="body">${MSG.NET}</p>${btn({scr:o.scr,act:'retry',variant:'secondary',label:'Thử lại'})}</div>`;
+  if(kind==='empty') return `<div class="stateview"><div class="placeholder" style="width:120px;height:96px">Minh hoạ<br>(chờ brand)</div><p class="body">${esc(o.text||'')}</p>${o.action||''}</div>`;
+  return '';
+}
+
+/* ---------- Khung, trạng thái, sự kiện ---------- */
+const S={}; let CFG=null; let rendering=false;
+const FR=k=>CFG.frames.find(f=>f.key===k);
+
+function render(scr,focusId){
+  const host=document.getElementById('host-'+scr), slot=document.getElementById('snack-'+scr), s=S[scr];
+  const active=focusId||(host.contains(document.activeElement)||slot.contains(document.activeElement)?document.activeElement.id:null);
+  const top=host.scrollTop;
+  rendering=true;
+  host.innerHTML=FR(scr).view(s);
+  slot.innerHTML=s.snack?`<div class="snackbar" role="status"><span class="snack-text">${esc(s.snack.text)}${s.snack.ref?`<small>Mã tham chiếu: ${DEMO_REF}</small>`:''}</span>${s.snack.retry?`<button id="${scr}-btn-retry" type="button" class="snack-action" data-act="retry" data-scr="${scr}">Thử lại</button>`:''}</div>`:'';
+  host.classList.toggle('has-snack',!!s.snack);
+  host.scrollTop=top;
+  if(active){const el=document.getElementById(active);if(el&&!el.disabled)el.focus({preventScroll:true});}
+  rendering=false;
+  if(CFG.afterRender) CFG.afterRender(scr,s);
+}
+function setPreset(scr,key){
+  const f=FR(scr), p=f.presets.find(x=>x[0]===key)||f.presets[0];
+  S[scr]=Object.assign(f.base(),JSON.parse(JSON.stringify(p[2])));
+  document.getElementById('sel-'+scr).value=p[0];
+  render(scr);
+}
+function patchField(scr,name){
+  const wrap=document.querySelector(`[data-field="${scr}-${name}"]`); if(!wrap)return;
+  const err=S[scr].errors[name];
+  wrap.classList.toggle('has-error',!!err);
+  const input=document.getElementById(`${scr}-${name}`); if(input)input.setAttribute('aria-invalid',String(!!err));
+  const d=wrap.querySelector('.field-desc'); if(d)d.innerHTML=descHtml(err,wrap.dataset.helper);
+}
+function focusFirstError(scr,order){ const n=order.find(k=>S[scr].errors[k]); if(n){const el=document.getElementById(`${scr}-${n}`);if(el)el.focus();} }
+let toastTimer;
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),4500);}
+function go(scr,preset){
+  if(preset) setPreset(scr,preset);
+  const col=document.getElementById('col-'+scr); if(!col){toast(`→ ${scr} (màn ở file nhóm khác)`);return;}
+  col.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'nearest',inline:'center'});
+  col.classList.add('highlight');setTimeout(()=>col.classList.remove('highlight'),1400);
+}
+const later=(fn,ms)=>setTimeout(fn,ms||1000);
+const clean=o=>{Object.keys(o).forEach(k=>o[k]||delete o[k]);return o;};
+
+function init(cfg){
+  CFG=cfg;
+  const framesEl=document.getElementById('frames');
+  framesEl.innerHTML=cfg.frames.map(f=>`<div class="frame-col" id="col-${f.key}">
+    <div class="frame-head"><span><span class="slug">${f.slug}</span>${f.risk?`<span class="risk" title="Page spec gắn AT-RISK">AT-RISK ${f.risk}</span>`:''}</span>
+      <select id="sel-${f.key}" data-preset="${f.key}" aria-label="Trạng thái ${f.slug}">${f.presets.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join('')}</select></div>
+    <div class="phone"><div class="statusbar" aria-hidden="true"><span>9:41</span><span>▾ ▴ ▮</span></div>
+      <div class="host" id="host-${f.key}"></div><div class="snack-slot" id="snack-${f.key}" aria-live="polite"></div></div>
+    <div class="notes">${typeof f.notes==='function'?f.notes():f.notes}</div></div>`).join('');
+
+  document.addEventListener('click',e=>{
+    const box=e.target.closest('.flow [data-go]');
+    if(box){go(box.dataset.go);return;}
+    const el=e.target.closest('[data-act]'); if(!el)return;
+    if(el.tagName==='A')e.preventDefault();
+    if(el.disabled)return;
+    const act=el.dataset.act; if(act==='submit'&&el.type==='submit')return; // form submit xử lý
+    const fn=(cfg.act&&cfg.act[act])||BUILTIN[act];
+    if(fn) fn(el.dataset.scr,el); else toast(`(chưa nối hành động "${act}")`);
+  });
+  document.addEventListener('keydown',e=>{
+    const box=e.target.closest&&e.target.closest('.flow [data-go]');
+    if(box&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(box.dataset.go);}
+  });
+  document.addEventListener('submit',e=>{
+    const f=e.target.closest('[data-form]'); if(!f)return; e.preventDefault();
+    if(S[f.dataset.form].loading)return;
+    cfg.submit[f.dataset.form]();
+  });
+  document.addEventListener('input',e=>{
+    const t=e.target; if(t.dataset&&t.dataset.scr&&t.dataset.name&&t.type!=='checkbox'&&S[t.dataset.scr]) S[t.dataset.scr][t.dataset.name]=t.value;
+  });
+  document.addEventListener('change',e=>{
+    const t=e.target;
+    if(t.dataset&&t.dataset.preset){ setPreset(t.dataset.preset,t.value); return; }
+    if(t.type==='checkbox'&&t.dataset&&t.dataset.scr&&S[t.dataset.scr]){ const s=S[t.dataset.scr]; s[t.dataset.name]=t.checked; if(t.checked&&s.errors)delete s.errors[t.dataset.name]; patchField(t.dataset.scr,t.dataset.name); }
+    if(t.id==='scale130') document.body.classList.toggle('scale-130',t.checked);
+  });
+  document.addEventListener('focusout',e=>{
+    if(rendering||!cfg.onBlur)return; const t=e.target;
+    if(t.dataset&&t.dataset.scr&&t.dataset.name&&t.type!=='checkbox') cfg.onBlur(t.dataset.scr,t.dataset.name);
+  });
+  cfg.frames.forEach(f=>setPreset(f.key,f.presets[0][0]));
+}
+/* Hành động mặc định */
+const BUILTIN={
+  togglePw(scr,el){
+    const s=S[scr]; s.showPw=!s.showPw;
+    const input=document.getElementById(`${scr}-pw`); input.type=s.showPw?'text':'password';
+    el.setAttribute('aria-label',s.showPw?'Ẩn mật khẩu':'Hiện mật khẩu'); el.setAttribute('aria-pressed',String(s.showPw));
+    el.innerHTML=icon(s.showPw?'eyeOff':'eye');
+  },
+  retry(scr){ const s=S[scr]; s.snack=null; s.loading=null; if(s.view==='error'||s.view==='offline')s.view='default'; render(scr); }
+};
+
+window.Mockup={MSG,LABEL,EMAIL_RE,DEMO_REF,formatVnd,formatDate,formatDateWeekday,formatDayCount,
+  icon,GOOGLE,esc,errHtml,btn,link,appbar,textField,consentBox,banner,stateView,descHtml,
+  S,render,setPreset,patchField,focusFirstError,toast,go,later,clean,init};
+})();
