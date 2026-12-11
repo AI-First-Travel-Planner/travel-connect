@@ -173,12 +173,14 @@ function init(cfg){
   const root=document.getElementById('frames');
   root.className='groups';
   /* Chỉ vẽ: tên cụm luồng · mã màn + tên màn · tên trạng thái trên mỗi khung */
+  /* Mã màn SCR-NN đánh theo thứ tự xuất hiện trên trang; khung trạng thái SCR-NN.MM */
+  const pad=n=>String(n).padStart(2,'0'); let scrNo=0;
   root.innerHTML=groups.map((g,gi)=>`<section class="group" id="grp-${gi+1}" aria-labelledby="grp-${gi+1}-h">
     <h2 class="group-title" id="grp-${gi+1}-h">${g.title}</h2>
-    ${g.screens.map(k=>{const f=fr(k);return `<div class="screen-row" id="row-${k}">
-      <h3 class="row-head"><span class="slug">${f.slug}</span><span class="name">${f.name||''}</span></h3>
-      <div class="strip" role="list" aria-label="${f.slug}">${f.presets.map((p,i)=>{const inst=instId(k,p[0]);return `<div class="frame-col" role="listitem" id="col-${inst}">
-        <div class="frame-head"><span class="code">${f.slug}-${String(i+1).padStart(2,'0')}</span><span>${p[1]}</span></div>
+    ${g.screens.map(k=>{const f=fr(k), code='SCR-'+pad(++scrNo);return `<div class="screen-row" id="row-${k}" title="${f.slug}">
+      <h3 class="row-head"><span class="slug">${code}</span><span class="name">${f.name||''}</span></h3>
+      <div class="strip" role="list" aria-label="${code} ${f.name||''}">${f.presets.map((p,i)=>{const inst=instId(k,p[0]);return `<div class="frame-col" role="listitem" id="col-${inst}">
+        <div class="frame-head"><span class="code">${code}.${pad(i+1)}</span><span>${p[1]}</span></div>
         <div class="phone"><div class="statusbar" aria-hidden="true"><span>9:41</span><span>▾ ▴ ▮</span></div>
           <div class="host" id="host-${inst}"></div><div class="snack-slot" id="snack-${inst}" aria-live="polite"></div></div></div>`;}).join('')}</div></div>`;}).join('')}
   </section>`).join('');
