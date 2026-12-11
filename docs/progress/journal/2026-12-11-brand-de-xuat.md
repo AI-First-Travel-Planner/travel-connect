@@ -6,3 +6,10 @@
 - Màu: xanh `#0B5A4A` (chính), vàng `#F5B83D` (trang trí), nền `#F6F8F5`, chữ `#13261F`. Các cặp chữ/nền đã tính, đều ≥4.5:1; viền trường ≥3:1. Thay bảng xanh mòng két + cam san hô dùng thử trước đó.
 - Font: Be Vietnam Pro (giao diện), Phudu (chỉ tên thương hiệu, vì chỉ có chữ in hoa). Cả hai SIL OFL 1.1, kèm file giấy phép ở `spikes/brand/fonts/`.
 - Chưa làm: tra trùng nhãn hiệu cho logo; chốt tên app. Chưa đổi MASTER (repo spec chỉ đọc). Duyệt chính thức ⇒ `design(...)` ở repo spec, cập nhật §3 và phát `CASC-E` trước khi dùng cho app thật.
+
+## Phản hồi cùng ngày
+
+- Ghi nhận: **Sang** xem bản "tường vàng, cửa xanh" và nhận xét "quá xấu"; phần xấu là **giao diện màn hình**; chọn phong cách **"Xanh biển tươi"**.
+- Làm: 3 phương án A (đầu trang xanh), B (ảnh lớn), C (cuống vé) trên 3 màn `auth-welcome`, `trip-list`, `plan-detail` ở `spikes/mockups/options/`. Chờ Sang chọn, chưa áp vào mockup chính.
+- Bỏ dải màu và hình vẽ giữ chỗ, dùng ảnh thật từ Wikimedia Commons (CC0, phạm vi công cộng, CC BY, CC BY-SA). Tác giả và giấy phép: `spikes/mockups/options/photos/CREDITS.md`.
+- Giữ logo và font; logo đổi sang nền xanh biển `#0A6AE0`.

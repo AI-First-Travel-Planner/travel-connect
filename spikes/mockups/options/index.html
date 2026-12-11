@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3 phương án giao diện</title>
+<link rel="stylesheet" href="../../brand/fonts/fonts.css">
+<style>
+:root{--b:#0A6AE0;--b2:#0853B4;--soft:#E6F0FD;--bg:#F1F6FC;--ink:#0F2137;--sub:#4E6077;--line:#DCE6F1;--sun:#FFC22E;--ok:#16703F;--warn:#8F4700;--warnbg:#FFEFD6}
+*{box-sizing:border-box}
+body{margin:0;background:#E4E7EB;font-family:'Be Vietnam Pro',sans-serif;color:var(--ink)}
+.opt{padding:36px 40px 12px}.opt h2{margin:0 0 18px;font-size:24px}
+.row{display:flex;gap:28px;flex-wrap:wrap}
+.ph{position:relative;width:380px;height:820px;border:10px solid #15181C;border-radius:40px;overflow:hidden;background:#fff;font-size:15px;line-height:1.45}
+.sb{position:absolute;inset:0 0 auto;height:30px;z-index:9;padding:0 22px;font:600 13px/30px 'Be Vietnam Pro'}
+.sb.w{color:#fff}
+.scr{height:100%;overflow:hidden auto;scrollbar-width:none;display:flex;flex-direction:column}.scr::-webkit-scrollbar{display:none}
+svg{fill:currentColor;flex:none;width:20px;height:20px}
+button,.btn{font:inherit}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:12px;border:0;font-weight:600;cursor:pointer;background:var(--b);color:#fff}
+.btn.o{background:#fff;color:var(--ink);border:1px solid #B9C7D8}.btn.o .g{width:20px;height:20px}
+.btn.s{background:var(--soft);color:var(--b2);min-height:48px}
+.lnk{color:var(--b);font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:48px}.lnk svg{width:16px;height:16px}
+.img{background:center/cover;display:block}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:600;background:#EAF0F7;color:#33465E;white-space:nowrap}.chip svg{width:14px;height:14px}
+.chip.ok{background:#DFF4E7;color:var(--ok)}.chip.inf{background:var(--soft);color:var(--b2)}.chip.wr{background:var(--warnbg);color:var(--warn)}
+.meta{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--sub)}.meta svg{width:16px;height:16px}
+.logo{display:grid;place-items:center;border-radius:24%;background:var(--b);width:60px;height:60px}.logo svg{width:44px;height:44px}
+.nav{position:absolute;inset:auto 0 0;height:68px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;z-index:5}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--sub)}.nav svg{width:24px;height:24px}.nav .on{color:var(--b);font-weight:600}
+.dock{position:absolute;inset:auto 0 0;padding:12px 16px 16px;background:#fff;box-shadow:0 -1px 0 var(--line);z-index:5}
+.ib{display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}.ib svg{width:24px;height:24px}
+h1,h3,p{margin:0}
+.est{font-size:11px;font-weight:500;padding:1px 6px;border:1px solid #8394A8;border-radius:4px;color:var(--sub);white-space:nowrap}
+.miss{font-size:13px;font-style:italic;color:var(--sub)}
+.big{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+.good{font-size:13px;font-weight:600;color:var(--ok)}
+.t{font-size:13px;font-weight:600;color:var(--b)}.n{font-weight:600}.w{display:flex;gap:6px;font-size:13px;color:var(--warn)}.w svg{width:17px;height:17px}
+.center{text-align:center}
+
+/* A: đầu trang xanh */
+.A .wh{height:372px;border-radius:0 0 50% 50%/0 0 42px 42px;flex:none}
+.A .wb{flex:1;display:flex;flex-direction:column;padding:0 24px 10px;gap:12px}
+.A .wb .logo{margin:-32px auto 0;border:4px solid #fff;width:72px;height:72px;border-radius:20px}
+.A .hd{background:var(--b);color:#fff;flex:none}
+.A .lh{padding:44px 20px 60px}.A .lh h1{font-size:24px;font-weight:700}
+.A .new{margin:-36px 16px 0;padding:16px;border-radius:14px;background:#fff;box-shadow:0 6px 20px rgba(13,59,120,.16);display:flex;align-items:center;gap:14px;border:0;text-align:left;font-weight:600;font-size:16px;color:inherit;cursor:pointer}
+.A .new i{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--sun)}.A .new>svg{margin-left:auto;color:var(--b)}
+.A .tl{padding:20px 16px 90px;display:flex;flex-direction:column;gap:12px}
+.A .tc{display:grid;grid-template-columns:104px 1fr;background:#fff;border-radius:14px;overflow:hidden;min-height:128px}
+.A .tc>div{padding:13px 14px;display:flex;flex-direction:column;gap:5px;align-items:flex-start}.A .tc b{font-size:16px;font-weight:600}
+.A .scr.g{background:var(--bg)}
+.A .pb{display:flex;align-items:center;padding:30px 4px 70px}.A .pb div{flex:1}.A .pb b{font-size:18px;font-weight:600;display:block}.A .pb small{font-size:13px}
+.A .cost{margin:-58px 16px 0;background:#fff;border-radius:14px;padding:16px;box-shadow:0 6px 20px rgba(13,59,120,.14);display:flex;flex-direction:column;gap:4px}
+.A .tabs{display:flex;background:#fff;margin-top:16px;border-bottom:1px solid var(--line)}.A .tabs div{flex:1;padding:10px 4px;text-align:center;font-size:12px;color:var(--sub);border-bottom:3px solid transparent}.A .tabs b{display:block;font-size:15px;font-weight:600}.A .tabs .on{color:var(--b);border-color:var(--b)}
+.A .acts{background:#fff;padding:18px 16px 100px}
+.A .ac{display:grid;grid-template-columns:26px 1fr 76px;gap:10px;position:relative;padding-bottom:20px}.A .ac:not(:last-child)::before{content:"";position:absolute;left:12px;top:26px;bottom:0;border-left:2px dashed #A9C4E6}
+.A .num{width:26px;height:26px;border-radius:50%;background:var(--b);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;z-index:1}
+.A .ac .img{height:76px;border-radius:10px}
+.A .leg{grid-column:2/4;background:var(--bg);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--sub);display:flex;gap:8px}.A .leg svg{color:var(--b)}
+
+/* B: ảnh lớn */
+.B .wl{justify-content:flex-end;background:linear-gradient(180deg,rgba(4,28,62,.05) 25%,rgba(4,28,62,.82) 68%),url(photos/palms.jpg) 42%/cover;color:#fff;padding:0 24px 10px;gap:12px}
+.B .wl h1{font-size:38px;line-height:1.1;font-weight:700;letter-spacing:-.03em;max-width:8ch}.B .wl .lnk{color:#fff;text-decoration:underline}
+.B .lh{display:flex;align-items:center;justify-content:space-between;padding:42px 16px 14px}.B .lh h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.B .fab{margin:0 16px 16px;width:auto;flex:none}
+.B .hero{position:relative;margin:0 16px;height:300px;border-radius:20px;overflow:hidden;flex:none;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:18px;gap:4px;background:linear-gradient(180deg,transparent 40%,rgba(5,25,55,.86)),url(photos/mykhe.jpg) center/cover}
+.B .hero .chip{position:absolute;top:14px;left:14px;background:#fff}.B .hero h3{font-size:26px;line-height:1.2;font-weight:700}.B .hero .meta{color:#fff;font-size:14px}
+.B .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px 12px;padding:20px 16px 92px}
+.B .gc{position:relative;display:flex;flex-direction:column;gap:3px}.B .gc .img{height:150px;border-radius:14px;margin-bottom:6px}.B .gc b{font-weight:600}.B .gc .chip{position:absolute;top:8px;left:8px}.B .gc span:not(.chip):not(.img){font-size:13px;color:var(--sub)}
+.B .ph2{height:290px;flex:none;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:32px 6px 18px;background:linear-gradient(180deg,rgba(5,25,55,.4),transparent 35%,rgba(5,25,55,.82)),url(photos/mykhe.jpg) center/cover}
+.B .ph2 .bar{display:flex;justify-content:space-between}.B .ph2 .ib{background:rgba(5,25,55,.5)}.B .ph2 h1{font-size:30px;font-weight:700;padding:0 12px;line-height:1.2}.B .ph2 p{padding:0 12px}
+.B .cost{padding:18px 18px 16px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;border-bottom:8px solid var(--bg)}.B .cost>*{grid-column:1}.B .cost .lnk{grid-column:2;grid-row:1/3}
+.B .tabs{display:flex;gap:8px;padding:16px 18px 6px}.B .tabs div{flex:1;padding:8px;border-radius:12px;font-size:11.500px;color:var(--sub);text-align:center;background:var(--bg)}.B .tabs b{display:block;font-size:15px;font-weight:600;color:var(--ink)}.B .tabs .on{background:var(--b);color:#fff}.B .tabs .on b{color:#fff}
+.B .acts{padding:12px 18px 110px;display:flex;flex-direction:column;gap:12px}.B .ac .img{height:168px;border-radius:16px;margin-bottom:10px}.B .ac .n{font-size:17px}
+.B .leg{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--sub);padding:4px 0}.B .leg svg{color:var(--b)}
+
+/* C: cuống vé */
+.C .scr{background:var(--soft)}
+.C .wl{padding:0 24px 10px;gap:12px}
+.C .stack{position:relative;height:356px;flex:none;margin:38px -24px 0}.C .stack .img{position:absolute;border:6px solid #fff;border-radius:6px;box-shadow:0 8px 20px rgba(13,59,120,.22)}
+.C .wl .logo{margin:0 auto}
+.C .lh{padding:44px 18px 14px;display:flex;justify-content:space-between;align-items:center}.C .lh h1{font-size:24px;font-weight:700}.C .lh .ib{background:var(--b);color:#fff}
+.C .tl{padding:4px 16px 92px;display:flex;flex-direction:column;gap:14px}
+.C .tk{background:#fff;border-radius:16px;position:relative;filter:drop-shadow(0 3px 8px rgba(13,59,120,.1));-webkit-mask:radial-gradient(circle 9px at 0 118px,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 118px,transparent 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 9px at 0 118px,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 118px,transparent 98%,#000) right/51% 100% no-repeat}
+.C .tk .img{height:118px;border-radius:16px 16px 0 0;display:flex;align-items:flex-end;padding:12px 16px;color:#fff;font-size:20px;font-weight:700}
+.C .bd{padding:14px 16px;border-top:2px dashed #C3D3E6;display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center}.C .bd .d{font-size:17px;font-weight:700}.C .bd hr{width:100%;border:0;border-top:2px solid var(--b);position:relative}.C .bd .mid{text-align:center;font-size:12px;color:var(--sub)}
+.C .ft{grid-column:1/4;display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
+.C .pb{display:flex;align-items:center;padding:30px 4px 8px;background:var(--soft)}.C .pb div{flex:1}.C .pb b{display:block;font-size:18px;font-weight:600}.C .pb small{font-size:13px;color:var(--sub)}
+.C .cost{margin:0 16px;background:var(--b2);color:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:4px}.C .cost .est,.C .cost .miss,.C .cost .good,.C .cost .meta{color:#fff;border-color:#fff}.C .cost .btn{margin-top:8px}
+.C .tabs{display:flex;gap:8px;padding:16px}.C .tabs div{flex:1;background:#fff;border-radius:12px;padding:8px 4px;text-align:center;font-size:11.500px;color:var(--sub)}.C .tabs b{display:block;font-size:15px;color:var(--ink);font-weight:600}.C .tabs .on{background:var(--sun);color:var(--ink)}
+.C .acts{background:#fff;border-radius:22px 22px 0 0;padding:20px 16px 110px;flex:1}
+.C .ac{display:grid;grid-template-columns:50px 1fr;gap:12px}.C .ac .hr{font-weight:700;font-size:15px;line-height:1.3}.C .ac .hr small{display:block;font-weight:400;font-size:13px;color:var(--sub)}
+.C .ac .cd{border-left:3px solid var(--b);padding:0 0 4px 12px;display:grid;grid-template-columns:1fr 84px;gap:10px}.C .ac .img{height:84px;border-radius:10px}
+.C .leg{margin:10px 0 10px 62px;font-size:13px;color:var(--sub);display:flex;gap:8px}.C .leg svg{color:var(--b)}
+footer{padding:20px 40px 40px;font-size:13px;color:#3E4854}footer a{color:var(--b2)}
+</style></head><body>
+<main id="m"></main>
+<footer>Ảnh: Wikimedia Commons, giấy phép mở. Tác giả và giấy phép từng ảnh ở <a href="photos/CREDITS.md">photos/CREDITS.md</a>.</footer>
+<script src="../_shared/mockup.js"></script>
+<script>
+const {icon,GOOGLE}=window.Mockup, I=icon;
+const im=(n,c='',s='')=>`<span class="img ${c}" style="background-image:url(photos/${n}.jpg);${s}"></span>`;
+const mark=`<svg viewBox="14 14 80 82"><path fill="#fff" d="M33 54C33 69 45 78 54 90C63 78 75 69 75 54Z"/><path fill="#FFC22E" d="M54 20C62 35 74 44 87 49C90 50.500 89 54 86 54H22C19 54 18 50.500 21 49C34 44 46 35 54 20Z"/></svg>`;
+const logo=`<span class="logo">${mark}</span>`;
+const T=[['Đà Nẵng · Hội An','20/12/2026','22/12/2026',3,'10.000.000 đ','Có lịch trình','ok','mykhe'],['Hà Nội','24/12/2026','26/12/2026',3,'6.000.000 đ','Đang tạo','inf','hanoi'],['Đà Lạt','02/01/2027','05/01/2027',4,'8.000.000 đ','Chờ chọn phương án','','dalat'],['TP.HCM · Vũng Tàu','10/01/2027','13/01/2027',4,'12.000.000 đ','Lịch trình chưa khớp','wr','hcm'],['Hội An','01/02/2027','03/02/2027',3,'5.000.000 đ','Có lịch trình','ok','hoian']];
+const chip=t=>`<span class="chip ${t[6]}">${t[6]==='wr'?I('warning'):''}${t[5]}</span>`;
+const acts=`<button class="btn o">${GOOGLE}Tiếp tục với Google</button><button class="btn">Đăng ký bằng email</button>`;
+const foot=`<div class="center" style="font-size:14px;margin-top:-4px">Đã có tài khoản? <a class="lnk" href="#">Đăng nhập</a><br><a class="lnk" href="#" style="font-weight:500;margin-top:-8px">Chính sách quyền riêng tư${I('openInNew')}</a></div>`;
+const name='AI Travel Planner', tag='Lập lịch trình du lịch trong nước với AI.';
+const nav=`<div class="nav"><span class="on">${I('luggage')}Chuyến đi</span><span>${I('person')}Tài khoản</span></div>`;
+const dock=`<div class="dock"><button class="btn">Chọn phương án này</button></div>`;
+const tabs=`<div class="tabs"><div class="on"><b>Ngày 1</b>CN 20/12<br>Đà Nẵng</div><div><b>Ngày 2</b>T2 21/12<br>Đà Nẵng</div><div><b>Ngày 3</b>T3 22/12<br>Hội An</div></div>`;
+const A=[['08:30','10:30','Bán đảo Sơn Trà','2 giờ','sontra'],['11:00','12:00','Bảo tàng Điêu khắc Chăm','1 giờ','cham',1],['14:00','16:00','Bãi biển Mỹ Khê','2 giờ','mykhe']];
+const L=['taxi hoặc xe công nghệ · 25 phút · 11,8 km · 150.000 đ','taxi hoặc xe công nghệ · 10 phút · <i>chưa xác định</i> · <i>chưa xác định</i>'];
+const leg=i=>L[i]?`<div class="leg">${I('car')}<span>${L[i]}<br><span class="est">Ước tính</span> Nguồn: Dịch vụ tuyến đường</span></div>`:'';
+const warn=a=>a[5]?`<span class="w">${I('warning')}Chưa có giờ mở cửa — hãy kiểm tra trước khi đi</span>`:'';
+const money=`<span class="meta">Tổng chi phí ước tính</span><span class="big">9.075.000 đ <span class="est" style="vertical-align:6px;letter-spacing:0">Ước tính</span></span>`;
+const notes=`<span class="meta">Chưa gồm chi phí di chuyển liên tỉnh</span><span class="good">Phần đã tính nằm trong ngân sách</span><span class="miss">ước tính chưa đủ, chưa gồm: vé tham quan</span>`;
+const bar=`<button class="ib" aria-label="Quay lại">${I('back')}</button>`, more=`<button class="ib" aria-label="Tuỳ chọn khác">${I('more')}</button>`;
+const sub='Đà Nẵng · Hội An · 20/12 – 22/12/2026';
+const ph=(c,x)=>`<div class="ph"><div class="sb ${c}">9:41</div>${x}</div>`;
+const OPT={
+A:['Phương án A: đầu trang xanh',[
+ ph('w',`<div class="scr">${im('mykhe','wh')}<div class="wb center">${logo}<h1 style="font-size:26px">${name}</h1><p style="color:var(--sub);margin:-8px 0 8px">${tag}</p>${acts}${foot}</div></div>`),
+ ph('w',`<div class="scr g"><div class="hd lh"><h1>Chuyến đi của tôi</h1></div><button class="new"><i>${I('add')}</i>Tạo chuyến đi${I('arrowRight')}</button><div class="tl">${T.map(t=>`<div class="tc">${im(t[7])}<div>${chip(t)}<b>${t[0]}</b><span class="meta">${I('calendar')}${t[1].slice(0,5)} – ${t[2]}<br>${t[3]} ngày</span><span class="meta">${I('wallet')}Ngân sách ${t[4]}</span></div></div>`).join('')}</div></div>${nav}`),
+ ph('w',`<div class="scr g"><div class="hd pb">${bar}<div><b>Phương án 1</b><small>${sub}</small></div>${more}</div><div class="cost">${money}${notes}<button class="btn s" style="margin-top:8px">Xem chi phí</button></div>${tabs}<div class="acts">${A.map((a,i)=>`<div class="ac"><span class="num">${i+1}</span><div><span class="t">${a[0]} – ${a[1]}</span><div class="n">${a[2]}</div><span class="meta">Tham quan · ${a[3]}</span>${warn(a)}</div>${im(a[4])}${leg(i)}</div>`).join('')}</div></div>${dock}`)]],
+B:['Phương án B: ảnh lớn',[
+ ph('w',`<div class="scr wl"><h1>${name}</h1><p style="font-size:16px;margin-bottom:10px">${tag}</p>${acts}${foot}</div>`),
+ ph('',`<div class="scr"><div class="lh"><h1>Chuyến đi của tôi</h1></div><button class="btn fab">${I('add')}Tạo chuyến đi</button><div class="hero">${chip(T[0])}<h3>${T[0][0]}</h3><span class="meta">${I('calendar')}20/12 – 22/12/2026 · 3 ngày</span><span class="meta">${I('wallet')}Ngân sách ${T[0][4]}</span></div><div class="grid">${T.slice(1).map(t=>`<div class="gc">${im(t[7])}${chip(t)}<b>${t[0]}</b><span>${t[1].slice(0,5)} – ${t[2]}</span><span>Ngân sách ${t[4]}</span></div>`).join('')}</div></div>${nav}`),
+ ph('w',`<div class="scr"><div class="ph2"><div class="bar">${bar}${more}</div><div><h1>Phương án 1</h1><p>${sub}</p></div></div><div class="cost">${money}<a class="lnk" href="#">Xem chi phí</a>${notes}</div>${tabs}<div class="acts">${A.map((a,i)=>`<div class="ac">${im(a[4])}<span class="t">${a[0]} – ${a[1]}</span><div class="n">${a[2]}</div><span class="meta">Tham quan · ${a[3]}</span>${warn(a)}</div>${leg(i)}`).join('')}</div></div>${dock}`)]],
+C:['Phương án C: cuống vé',[
+ ph('',`<div class="scr wl center"><div class="stack">${im('hoian','','left:-26px;top:16px;width:200px;height:200px;transform:rotate(-7deg)')}${im('hcm','','right:-30px;top:0;width:210px;height:180px;transform:rotate(6deg)')}${im('mykhe','','left:70px;top:120px;width:222px;height:212px;transform:rotate(-1deg)')}</div>${logo}<h1 style="font-size:26px;margin-top:-4px">${name}</h1><p style="color:var(--sub);margin:-10px 0 4px">${tag}</p>${acts}${foot}</div>`),
+ ph('',`<div class="scr"><div class="lh"><h1>Chuyến đi của tôi</h1><button class="ib" aria-label="Tạo chuyến đi">${I('add')}</button></div><div class="tl">${T.map(t=>`<div class="tk"><span class="img" style="background-image:linear-gradient(180deg,transparent 30%,rgba(5,25,55,.78)),url(photos/${t[7]}.jpg)">${t[0]}</span><div class="bd"><span class="d">${t[1].slice(0,5)}</span><hr><span class="d">${t[2].slice(0,5)}</span><span class="meta">${t[1].slice(6)}</span><span class="mid">${t[3]} ngày</span><span class="meta">${t[2].slice(6)}</span><div class="ft"><span class="meta">${I('wallet')}Ngân sách ${t[4]}</span>${chip(t)}</div></div></div>`).join('')}</div></div>${nav}`),
+ ph('',`<div class="scr"><div class="pb">${bar}<div><b>Phương án 1</b><small>${sub}</small></div>${more}</div><div class="cost">${money}${notes}<button class="btn o">Xem chi phí</button></div>${tabs}<div class="acts">${A.map((a,i)=>`<div class="ac"><span class="hr">${a[0]}<small>${a[1]}</small></span><div class="cd"><div><div class="n">${a[2]}</div><span class="meta">Tham quan · ${a[3]}</span>${warn(a)}</div>${im(a[4])}</div></div>${leg(i)}`).join('')}</div></div>${dock}`)]]
+};
+m.innerHTML=Object.entries(OPT).map(([c,[t,p]])=>`<section class="opt ${c}"><h2>${t}</h2><div class="row">${p.join('')}</div></section>`).join('');
+</script></body></html>
