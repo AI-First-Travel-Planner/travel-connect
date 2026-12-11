@@ -11,3 +11,9 @@
 - Giữ nguyên: mọi chữ hiển thị nguyên văn page spec, đủ trạng thái, nhãn dữ liệu thiếu (MASTER §7), tương phản ≥4.5:1 cho chữ, vùng chạm ≥48dp, không tràn ở cỡ chữ 130%.
 - Ảnh điểm đến: chưa có ảnh được phép dùng ⇒ khối màu giữ chỗ có nhãn "Ảnh minh hoạ", không lấy ảnh trên mạng.
 - Nguồn tham khảo mẫu giao diện: screensdesign.com (travel itinerary app design examples), các case study trên Medium/Contra, GitHub wiki MetisArom/trip-view (nút tạo chuyến đi đặt đầu danh sách).
+
+## Bổ sung cùng ngày · SCR-01 `onboarding`
+
+- Ghi nhận: **Sang chốt** "tôi cần làm ở SCR-01" ⇒ áp phong cách mới cho màn hướng dẫn lần đầu; luật treo như trên, chỉ trong spike.
+- Đổi: hình minh hoạ tràn viền ở nửa trên, tấm nội dung bo góc ở nửa dưới, "Bỏ qua" đặt trên hình. Giữ nguyên câu chữ, 3 trang, chấm vị trí, nút chính ở đáy.
+- Hình là bản giữ chỗ có nhãn "Minh hoạ (chờ brand)". Thao tác vuốt ngang trong page spec chưa mô phỏng, mockup chỉ có nút.
