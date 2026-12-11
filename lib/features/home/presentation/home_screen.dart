@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../trip_create/presentation/trip_create_screen.dart';
 
 /// Màu bổ sung bám Figma Screen 02 (13:162): CTA nền xanh rất nhạt,
 /// viền xanh mảnh; tab/nhãn đã lưu dùng xanh nhạt bo tròn.
@@ -63,6 +64,12 @@ class _HomeScreenState extends State<HomeScreen> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _openCreateTrip() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const TripCreateScreen()),
+    );
   }
 
   @override
@@ -135,8 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 20),
                     FilledButton(
-                      onPressed: () =>
-                          _showMockMessage('Mở tạo chuyến đi (mock)'),
+                      onPressed: _openCreateTrip,
                       child: const Text('Tạo chuyến đi mới'),
                     ),
                   ],
