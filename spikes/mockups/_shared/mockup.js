@@ -177,8 +177,8 @@ function init(cfg){
     <h2 class="group-title" id="grp-${gi+1}-h">${g.title}</h2>
     ${g.screens.map(k=>{const f=fr(k);return `<div class="screen-row" id="row-${k}">
       <h3 class="row-head"><span class="slug">${f.slug}</span><span class="name">${f.name||''}</span></h3>
-      <div class="strip" role="list" aria-label="${f.slug}">${f.presets.map(p=>{const inst=instId(k,p[0]);return `<div class="frame-col" role="listitem" id="col-${inst}">
-        <div class="frame-head">${p[1]}</div>
+      <div class="strip" role="list" aria-label="${f.slug}">${f.presets.map((p,i)=>{const inst=instId(k,p[0]);return `<div class="frame-col" role="listitem" id="col-${inst}">
+        <div class="frame-head"><span class="code">${f.slug}-${String(i+1).padStart(2,'0')}</span><span>${p[1]}</span></div>
         <div class="phone"><div class="statusbar" aria-hidden="true"><span>9:41</span><span>▾ ▴ ▮</span></div>
           <div class="host" id="host-${inst}"></div><div class="snack-slot" id="snack-${inst}" aria-live="polite"></div></div></div>`;}).join('')}</div></div>`;}).join('')}
   </section>`).join('');
