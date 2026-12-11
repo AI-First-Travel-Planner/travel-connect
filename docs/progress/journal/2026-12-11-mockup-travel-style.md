@@ -17,3 +17,9 @@
 - Ghi nhận: **Sang chốt** "tôi cần làm ở SCR-01" ⇒ áp phong cách mới cho màn hướng dẫn lần đầu; luật treo như trên, chỉ trong spike.
 - Đổi: hình minh hoạ tràn viền ở nửa trên, tấm nội dung bo góc ở nửa dưới, "Bỏ qua" đặt trên hình. Giữ nguyên câu chữ, 3 trang, chấm vị trí, nút chính ở đáy.
 - Hình là bản giữ chỗ có nhãn "Minh hoạ (chờ brand)". Thao tác vuốt ngang trong page spec chưa mô phỏng, mockup chỉ có nút.
+
+## Bổ sung cùng ngày · SCR-02 `auth-welcome`
+
+- Ghi nhận: **Sang chốt** "làm tiếp SCR-02" ⇒ áp phong cách mới cho màn chào; luật treo như trên, chỉ trong spike.
+- Đổi: mảng ghép 6 ô cho 6 điểm đến ở nửa trên (hình vẽ giữ chỗ, nhãn "Minh hoạ (chờ brand)"), logo + tên app nằm giữa, khối nút ở đáy. Giữ nguyên câu chữ, thứ tự nút và 4 trạng thái.
+- Sửa kèm: snackbar che liên kết "Đăng nhập" ở trạng thái lỗi Google và mất mạng (trái AC-F04.4) ⇒ chừa chỗ ở đáy, cả khi cỡ chữ 130%.
