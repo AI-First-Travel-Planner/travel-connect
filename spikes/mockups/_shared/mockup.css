@@ -513,3 +513,26 @@ body.scale-130 .snackbar{font-size:18.2px;line-height:26px}
 .ob-miss{display:block;height:22px;border:2px dashed var(--color-warning);border-radius:8px;background:var(--color-warning-container)}
 .ob-warn{display:grid;place-items:center;width:44px;color:var(--color-warning)}
 .ob-total{display:flex;align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid #DCE6E6}
+
+/* ---- SCR-02 auth-welcome ---- */
+.wl-art{position:relative;flex:1 0 300px;overflow:hidden;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 10px}
+.wl-art::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(180deg,rgba(245,248,248,0),var(--color-background) 88%)}
+.wl-art .cover-tag{top:12px;right:12px;bottom:auto;z-index:2}
+.wl-col{display:flex;flex-direction:column;gap:10px;margin:-36px 0 -20px}
+.wl-col.mid{margin:-20px 0 10px}
+.wl-col.mid .wl-tile:first-child{flex-grow:.75}
+.wl-tile{flex:1;border-radius:20px;box-shadow:var(--shadow-1)}
+.wl-tile svg{position:absolute;z-index:1;left:12%;top:50%;width:76%;transform:translateY(-42%);fill:#fff;opacity:.92}
+.wl-brand{position:relative;z-index:2;margin-top:-44px;padding:0 var(--space-5);display:flex;flex-direction:column;align-items:center;text-align:center}
+.wl-logo{display:grid;place-items:center;width:76px;height:76px;margin-bottom:var(--space-3);border:1px dashed var(--color-border);border-radius:22px;background:var(--color-surface);box-shadow:var(--shadow-2);font-size:14px;color:var(--color-text-secondary)}
+.wl-brand h1{margin:0;font-size:1.75em;line-height:1.25;font-weight:700}
+.wl-brand p{margin:var(--space-1) 0 0;line-height:1.5;color:var(--color-text-secondary)}
+.wl-actions{display:flex;flex-direction:column;gap:var(--space-3);padding:var(--space-5) var(--space-5) var(--space-2)}
+.wl-actions .alt{margin-top:calc(var(--space-1) * -1)}
+.wl-foot{display:flex;justify-content:center;margin-top:calc(var(--space-4) * -1);font-size:.875em}
+.wl-foot .link{display:inline-flex;align-items:center;gap:6px}
+.wl-foot svg{width:1.1em;height:1.1em;fill:currentColor}
+/* Chừa chỗ cho snackbar để "Đăng nhập" và chính sách không bị che (AC-F04.4) */
+.host.has-snack .wl-art{flex-basis:200px}
+.host.has-snack .wl-actions{padding-bottom:96px}
+.scale-130 .host.has-snack .wl-actions{padding-bottom:140px}

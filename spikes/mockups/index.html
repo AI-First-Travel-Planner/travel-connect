@@ -1240,6 +1240,32 @@ function onboardingView2(s,k){
 }
 FRAMES.find(f=>f.key==='onboarding').view=onboardingView2;
 
+/* ---- SCR-02 auth-welcome: mảng ghép 6 điểm đến (hình vẽ giữ chỗ, không chữ) + khối chọn cách vào ---- */
+const WL_ART={
+  hanoi:'<path d="M28 88V58h44v30H58V74a8 8 0 0 0-16 0v14zM22 56l8-10h40l8 10zM36 44V34h28v10zM30 32l20-14 20 14z"/>',
+  danang:'<path d="M0 74h100v6H0z"/><path d="M4 74C14 42 34 42 44 74M40 74C52 34 76 34 94 74" fill="none" stroke="#fff" stroke-width="5"/><path d="M24 51v23M67 45v29M54 54v20M80 54v20" stroke="#fff" stroke-width="2.5"/>',
+  hoian:'<path d="M49 0h2v24h-2zM40 24h20v5H40zM40 63h20v5H40zM48.500 68h3v20h-3z"/><path d="M40 30h20c16 8 16 24 0 32H40c-16-8-16-24 0-32z"/><path d="M78 0h1.500v12H78zM72 12h14v3H72zM72 37h14v3H72z"/><path d="M72 16h14c10 5 10 15 0 20H72c-10-5-10-15 0-20z"/>',
+  dalat:'<path d="M0 84c20-18 38-18 56-6s30 8 44-2v24H0z" opacity=".55"/><path d="M34 20 50 46h-8l12 18H42v14h-8V78h-8V64H14l12-18h-8zM74 38l11 18h-6l9 13H78v11h-8V69H60l9-13h-6z"/>',
+  hcm:'<path d="M8 88V52h16v36zM28 88V36h14v52zM46 88V24l8-14 8 14v64zM66 88V44h12v44zM82 88V58h12v30z"/>',
+  vungtau:'<path d="M42 70l4-38h12l4 38zM43 30V20h18v10zM45 18l7-8 7 8z"/><path d="M0 76q12-9 25 0t25 0 25 0 25 0v6q-12 9-25 0t-25 0-25 0-25 0zM0 90q12-9 25 0t25 0 25 0 25 0v10H0z" opacity=".8"/>'
+};
+const wlTile=d=>`<span class="wl-tile cover cover-${d}"><svg viewBox="0 0 100 100">${WL_ART[d]}</svg></span>`;
+function welcomeView2(s,k){
+  const busy=!!s.loading;
+  return `<div class="screen wl2">
+    <div class="wl-art" aria-hidden="true">
+      <span class="wl-col">${wlTile('danang')}${wlTile('hanoi')}</span><span class="wl-col mid">${wlTile('hoian')}${wlTile('vungtau')}</span><span class="wl-col">${wlTile('dalat')}${wlTile('hcm')}</span>
+      <span class="cover-tag">Minh hoạ (chờ brand)</span></div>
+    <div class="wl-brand"><span class="wl-logo" aria-hidden="true">Logo</span><h1>AI Travel Planner</h1><p>Lập lịch trình du lịch trong nước với AI.</p></div>
+    <div class="wl-actions">
+      ${btn({scr:k,act:'google',variant:'secondary',label:'Tiếp tục với Google',icon:GOOGLE,loading:s.loading==='google',disabled:busy})}
+      ${btn({scr:k,act:'goRegister',variant:'primary',label:'Đăng ký bằng email',disabled:busy})}
+      <p class="alt">Đã có tài khoản? ${link(k,'goLogin','Đăng nhập',busy)}</p>
+      <footer class="wl-foot"><button id="${k}-btn-openPrivacy" type="button" class="link" data-act="openPrivacy" data-scr="${k}"${busy?' disabled':''}>Chính sách quyền riêng tư${icon('openInNew')}</button></footer>
+    </div></div>`;
+}
+FRAMES.find(f=>f.key==='welcome').view=welcomeView2;
+
 M_.init({groups:GROUPS,frames:FRAMES,act:ACT,submit:SUBMIT,onBlur:onBlurAll,afterRender:afterRender3});
 })();
 </script>
