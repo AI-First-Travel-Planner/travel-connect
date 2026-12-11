@@ -1216,29 +1216,32 @@ FRAMES.find(f=>f.key==='tripDetail').view=(s,k)=>detailView(s,k);
 FRAMES.find(f=>f.key==='plan-compare').view=(s,k)=>compareView(s,k);
 FRAMES.find(f=>f.key==='plan-detail').view=(s,k)=>detailPlanView(s,k);
 
-/* ---- SCR-01 onboarding: hình tràn viền + tấm nội dung. Hình không mang chữ (ngoài nhãn giữ chỗ), ẩn với trình đọc màn hình ---- */
-const obBar=(w,cls)=>`<i class="ob-bar${cls?' '+cls:''}" style="width:${w}%"></i>`;
+/* ---- SCR-01 onboarding: mỗi trang là một mảnh giao diện thật của app. Hình chỉ để minh hoạ, ẩn với trình đọc màn hình ---- */
+const obDest=[['Hà Nội','hanoi'],['Đà Nẵng','danang',1],['Hội An','hoian',2],['Đà Lạt','dalat'],['TP.HCM','hcm'],['Vũng Tàu','vungtau']];
+const obPlan=(n,cls,ph,cost,fit)=>`<div class="ob-pl ${cls}"><i style="background-image:url(photos/${ph}.jpg)"></i><b>Phương án ${n}</b><small>Tổng chi phí ước tính</small><strong>${cost}</strong>${fit?`<em>Phần đã tính nằm trong ngân sách</em><span class="ob-tick">${icon('check')}</span>`:''}</div>`;
 const OB_ART=[
-  ['danang',`<svg class="ob-route" viewBox="0 0 320 300"><path d="M50 60C110 110 170 -20 270 30"/></svg>
-    <span class="ob-pin a">${icon('pin')}</span><span class="ob-pin b">${icon('pin')}</span>
-    <span class="ob-card ob-form">${[['pin',72],['calendar',54],['wallet',64]].map(([ic,w])=>`<span class="ob-row"><span class="ob-ic">${icon(ic)}</span><span class="ob-lines">${obBar(34,'lt')}${obBar(w)}</span></span>`).join('')}</span>`],
-  ['hoian',`<span class="ob-card ob-plan p3"></span><span class="ob-card ob-plan p2"></span>
-    <span class="ob-card ob-plan p1"><span class="ob-row"><span class="ob-rank">1</span><span class="ob-lines">${obBar(60)}</span><span class="ob-ok">${icon('check')}</span></span>${obBar(82,'big')}<span class="meter"><i style="width:74%"></i></span><span class="ob-thumbs"><span class="thumb th-attraction">${icon('pin')}</span><span class="thumb th-dining">${icon('restaurant')}</span><span class="thumb th-lodging">${icon('hotel')}</span></span></span>
-    <span class="ob-spark">${icon('sparkle')}</span>`],
-  ['dalat',`<span class="ob-card ob-cost">${[['car',58,0],['restaurant',70,0],['hotel',0,1]].map(([ic,w,miss])=>`<span class="ob-row"><span class="ob-ic">${icon(ic)}</span><span class="ob-lines">${miss?'<i class="ob-miss"></i>':obBar(w)}</span>${miss?`<span class="ob-warn">${icon('warning')}</span>`:'<i class="ob-bar ob-amt"></i>'}</span>`).join('')}<span class="ob-total">${obBar(30,'lt')}${obBar(38,'big')}</span></span>`]
+  `<div class="ob-grid">${obDest.map(([n,c,sel])=>`<span class="cover cover-${c}${sel?' sel':''}"><b>${n}</b>${sel?`<i>${sel}</i>`:''}</span>`).join('')}</div>
+   <div class="ob-bar3"><span>${icon('calendar')}20/12 – 22/12/2026</span><span>${icon('wallet')}10.000.000 đ</span></div>`,
+  `<div class="ob-deck">${obPlan(2,'l','hoian','7.000.000 đ')}${obPlan(3,'r','danang','10.500.000 đ')}${obPlan(1,'c','mykhe','9.075.000 đ',true)}</div>`,
+  `<div class="ob-notes"><div class="ob-nt"><i style="background-image:url(photos/cham.jpg)"></i><span><small>11:00 – 12:00</small><b>Bảo tàng Điêu khắc Chăm</b><span>Giá vé <mark>chưa xác định</mark></span></span></div>
+   <div class="ob-nt sh"><span><small>Tổng chi phí ước tính</small><strong>9.075.000 đ</strong><span><mark>chưa gồm</mark> vé tham quan</span></span></div>
+   <div class="ob-nt"><span class="ob-nic">${icon('schedule')}</span><span><b><mark>Gợi ý chưa xếp giờ</mark></b><span>Chợ Hàn</span></span></div></div>`
 ];
 function onboardingView2(s,k){
-  const [t,d,cta]=ONB[s.page-1], [bg,art]=OB_ART[s.page-1];
-  return `<div class="screen onb2">
-    <div class="ob-art cover cover-${bg}"><span class="ob-scene" aria-hidden="true">${art}</span></div>
+  const [t,d,cta]=ONB[s.page-1];
+  return `<div class="screen onb3 p${s.page}">
     <button type="button" class="ob-skip" id="${k}-btn-skip" data-act="skip" data-scr="${k}">Bỏ qua</button>
-    <div class="ob-sheet">
-      <div class="ob-copy"><h2>${t}</h2><p>${esc(d)}</p></div>
-      <div class="pager-dots" role="img" aria-label="Trang ${s.page} trên 3">${[1,2,3].map(i=>`<span${i===s.page?' aria-current="step"':''}></span>`).join('')}</div>
-      ${btn({scr:k,act:s.page<3?'next':'start',variant:'primary',label:cta})}
-    </div></div>`;
+    <div class="ob-art" aria-hidden="true">${OB_ART[s.page-1]}</div>
+    <div class="ob-copy"><h2>${t}</h2><p>${esc(d)}</p></div>
+    <div class="ob-foot"><div class="pager-dots" role="img" aria-label="Trang ${s.page} trên 3">${[1,2,3].map(i=>`<span${i===s.page?' aria-current="step"':''}></span>`).join('')}</div>
+      ${btn({scr:k,act:s.page<3?'next':'start',variant:'primary',label:cta})}</div></div>`;
 }
 FRAMES.find(f=>f.key==='onboarding').view=onboardingView2;
+/* Vuốt ngang để đổi trang (page spec: "Tiếp" / vuốt ngang) */
+let obX=null;
+document.addEventListener('pointerdown',e=>{ const h=e.target.closest('[id^="host-onboarding"]'); obX=h?[h.id.slice(5),e.clientX]:null; });
+document.addEventListener('pointerup',e=>{ if(!obX)return; const [k,x]=obX, dx=e.clientX-x, s=S[k]; obX=null;
+  if(dx<-50&&s.page<3){ s.page++; render(k); } else if(dx>50&&s.page>1){ s.page--; render(k); } });
 
 /* ---- SCR-02 auth-welcome: ảnh tràn màn (phương án B) ---- */
 function welcomeView2(s,k){
