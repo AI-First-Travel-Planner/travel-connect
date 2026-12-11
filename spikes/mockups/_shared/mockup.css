@@ -20,7 +20,7 @@
   --page-bg:#E7E9EC; --page-ink:#1B1F23; --page-muted:#4A5259; --page-line:#D5D9DD;
 }
 *{box-sizing:border-box}
-.phone,.frame-head select{color-scheme:light}
+.phone{color-scheme:light}
 body{margin:0;background:var(--page-bg);font-family:var(--type-family);color:var(--page-ink)}
 :focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
 
@@ -34,12 +34,30 @@ body{margin:0;background:var(--page-bg);font-family:var(--type-family);color:var
 .toggles{display:flex;flex-wrap:wrap;gap:0 24px}
 .toggle{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;min-height:48px;cursor:pointer}
 .toggle input{width:20px;height:20px;accent-color:var(--color-primary)}
-.frames{display:flex;flex-wrap:wrap;gap:40px;padding:32px;align-items:flex-start;justify-content:center}
-.frame-col{display:flex;flex-direction:column;gap:12px;width:380px}
-.frame-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+/* Cụm luồng → hàng màn → dải khung, mỗi trạng thái một khung, thẳng hàng trên cùng một đường */
+.groups{padding:24px 32px 8px;display:flex;flex-direction:column;gap:40px}
+.group,.screen-row{scroll-margin-top:170px}
+.group{background:#F4F5F6;border:1px solid var(--page-line);border-radius:16px;padding:20px 24px 8px}
+.group-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.group-head h2{font-size:20px;margin:0}
+.group-head p{margin:0;font-size:13px;color:var(--page-muted)}
+.screen-row{padding:16px 0 8px;border-top:1px solid var(--page-line)}
+.screen-row:first-of-type{border-top:0;padding-top:0}
+.row-head{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.row-head .count{font-size:12px;color:var(--page-muted)}
+.row-body{display:flex;gap:24px;align-items:flex-start}
+.row-body>.notes{flex:none;width:300px}
+.strip{flex:1;min-width:0;display:flex;gap:28px;overflow-x:auto;padding:4px 4px 20px;align-items:flex-start;scroll-padding:0 24px}
+.frame-col{flex:none;display:flex;flex-direction:column;gap:10px;width:380px}
+body.zoom-75 .frame-col{zoom:.75}
+.frame-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px}
+.frame-head .state{font-size:14px;font-weight:600}
+.frame-head .state small{display:block;font:400 11px/1.3 ui-monospace,Consolas,monospace;color:var(--page-muted)}
+.frame-head .reset{flex:none;min-width:32px;min-height:32px;border:1px solid #B8BEC3;border-radius:6px;background:#fff;color:var(--page-ink);cursor:pointer;font-size:15px}
+.group-nav{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:4px}
+.group-nav a{color:var(--color-primary)}
 .slug{font:600 14px/1.3 ui-monospace,Consolas,monospace}
 .risk{font:600 11px/16px var(--type-family);padding:1px 6px;border-radius:4px;background:var(--color-warning-container);color:var(--color-on-warning-container);margin-left:6px;white-space:nowrap}
-.frame-head select{font:inherit;font-size:13px;min-height:36px;max-width:230px;border:1px solid #B8BEC3;border-radius:6px;padding:0 8px;background:#fff;color:var(--page-ink)}
 .phone{width:380px;height:820px;border:10px solid #1D1F22;border-radius:36px;background:var(--color-background);color:var(--color-text-primary);position:relative;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.12);transition:box-shadow .3s}
 .frame-col.highlight .phone{box-shadow:0 0 0 5px var(--color-focus),0 8px 24px rgba(0,0,0,.12)}
 .statusbar{height:24px;display:flex;justify-content:space-between;padding:0 16px;font:12px/24px var(--type-family);color:var(--color-text-primary)}
@@ -74,9 +92,13 @@ body.scale-130 .host{font-size:20.8px}
 @media (max-width:760px){
   body{background:transparent}
   .page-head{position:static;background:transparent;border:0;padding:0 4px 12px}
-  .frames{gap:16px 20px;padding:0;justify-content:flex-start}
+  .groups{padding:0}
+  .group{padding:12px}
+  .row-body{flex-direction:column}
+  .row-body>.notes{width:auto}
+  .strip{width:100%}
   .frame-col{zoom:.86}
-  .notes,.section{display:none}
+  .section{display:none}
 }
 
 /* ---------- Component trong máy (đơn vị em để theo cỡ chữ hệ thống) ---------- */
