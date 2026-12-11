@@ -346,7 +346,326 @@ const SUBMIT={
   }
 };
 
-M_.init({groups:GROUPS,frames:FRAMES,act:ACT,submit:SUBMIT,onBlur});
+/* ================= Đợt 2 · Chuyến đi — trip-api.md (signed) · page spec trip-list, trip-form, trip-detail, people-count-prompt ================= */
+const {formatVnd,formatDate,stateView,descHtml,errHtml,DEMO_REF}=M_;
+const TODAY='2026-12-11';
+const DESTS=['Hà Nội','Đà Nẵng','Hội An','Đà Lạt','TP.HCM','Vũng Tàu'];
+const INTERESTS=['ẩm thực','thiên nhiên','biển','văn hoá – lịch sử','mua sắm','vui chơi giải trí','chụp ảnh','nghỉ dưỡng'];
+const TR_INTER=['máy bay','tàu hoả','xe khách','ô tô cá nhân'];
+const TR_URBAN=['đi bộ','xe máy','taxi hoặc xe công nghệ','ô tô cá nhân'];
+const thousands=v=>{const d=String(v==null?'':v).replace(/\D/g,'').replace(/^0+(?=\d)/,'');return d?d.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';};
+const dayCount=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5)+1;
+const addDays=(iso,n)=>new Date(Date.parse(iso)+n*864e5).toISOString().slice(0,10);
+const T2={
+  DEST_NONE:'Chọn ít nhất 1 điểm đến.', DEST_MAX:'Chọn tối đa 5 điểm đến.',
+  DEST_EXCEED:n=>`Số điểm đến không được nhiều hơn số ngày của chuyến đi (${n} ngày).`,
+  START_EMPTY:'Chọn ngày đi.', START_PAST:'Ngày đi không được trước hôm nay.',
+  END_EMPTY:'Chọn ngày về.', END_BEFORE:'Ngày về không được trước ngày đi.',
+  TOO_LONG:'Chuyến đi tối đa 14 ngày, tính cả ngày đi và ngày về.',
+  BUDGET_EMPTY:'Nhập tổng ngân sách.', BUDGET_ZERO:'Tổng ngân sách phải lớn hơn 0 đ.',
+  PEOPLE_RANGE:'Số người từ 1 đến 20.',
+  MISMATCH:'Chuyến đi đã có lịch trình. Lịch trình hiện tại được giữ nguyên nhưng sẽ không khớp thông tin mới; bạn có thể tạo lại lịch trình sau.',
+  DISCARD_T:'Bỏ phương án đang có?', DISCARD_B:'Đổi ngày, điểm đến, ngân sách hoặc số người sẽ dừng lượt tạo đang chạy và bỏ các phương án chờ chọn.',
+  LEAVE_T:'Bỏ thông tin vừa nhập?',
+  LIST_ERR:'Không tải được danh sách chuyến đi.',
+  LIST_EMPTY:'Bạn chưa có chuyến đi nào. Tạo chuyến đi đầu tiên để AI đề xuất lịch trình.',
+  DELETED:'Đã xoá chuyến đi.', GONE:'Chuyến đi này không còn.',
+  DEL_T:'Xoá chuyến đi?', DEL_B:'Chuyến đi, lịch trình và các phương án chờ chọn của chuyến đi này sẽ bị xoá và không khôi phục được.',
+  DEL_FAIL:'Chưa xoá được chuyến đi. Chuyến đi vẫn còn nguyên.',
+  PLAN_FAIL:'Chưa tạo được phương án do dịch vụ AI đang gặp lỗi. Thông tin chuyến đi và lịch trình đã lưu của bạn vẫn còn nguyên.',
+  PLAN_NONE:'Chưa tạo được phương án nào cho chuyến đi này. Bạn có thể sửa thông tin chuyến đi rồi tạo lại.',
+  NO_ITIN:'Chưa có lịch trình. AI sẽ đề xuất tối đa 3 phương án cho chuyến đi này.',
+  GENERATING:'Đang tạo phương án…', PENDING:n=>`Có ${n} phương án đang chờ bạn chọn.`,
+  PEOPLE_T:'Chuyến đi có bao nhiêu người?',
+  PEOPLE_B:'Số người dùng để ước tính chi phí lưu trú, ăn uống, vé tham quan. Bỏ qua thì các khoản này tạm tính 1 người.',
+  NONE:'Không nhập'
+};
+/* TripStatusChip (MASTER §4) — suy từ hasItinerary · itineraryMismatch · planning (trip-api §3.4) */
+const CHIP={none:['Chưa có lịch trình',''],generating:['Đang tạo','info'],pending:['Chờ chọn phương án',''],itinerary:['Có lịch trình','success'],mismatch:['Lịch trình chưa khớp','warn']};
+const statusChip=st=>{const [t,c]=CHIP[st];return `<span class="status-chip ${c}">${st==='mismatch'?icon('warning'):''}${t}</span>`;};
+const TRIPS=[
+  {d:['Đà Nẵng','Hội An'],s:'2026-12-20',e:'2026-12-22',b:10000000,st:'itinerary',to:'itinerary'},
+  {d:['Hà Nội'],s:'2026-12-24',e:'2026-12-26',b:6000000,st:'generating',to:'plan-generating'},
+  {d:['Đà Lạt'],s:'2027-01-02',e:'2027-01-05',b:8000000,st:'pending',to:'plan-compare'},
+  {d:['TP.HCM','Vũng Tàu'],s:'2027-01-10',e:'2027-01-13',b:12000000,st:'mismatch',to:'itinerary'},
+  {d:['Hội An'],s:'2027-02-01',e:'2027-02-03',b:5000000,st:'itinerary',fresh:true,to:'itinerary'},
+  {d:['Đà Nẵng'],s:'2027-03-01',e:'2027-03-02',b:4500000,st:'none',to:'tripDetail'}
+];
+const tripCard=(k,t,i)=>`<button type="button" class="trip-card" id="${k}-card-${i}" data-act="openTrip" data-scr="${k}" data-i="${i}">
+  <span class="t1">${t.d.join(' · ')}</span>
+  <span class="t2">${formatDate(t.s)} – ${formatDate(t.e)} · ${dayCount(t.s,t.e)} ngày</span>
+  <span class="t3">Ngân sách ${formatVnd(t.b)}</span>
+  <span class="chips">${statusChip(t.st)}${t.fresh?'<span class="new-dot">Có phương án mới</span>':''}</span></button>`;
+const bottomNav=`<nav class="bottomnav" aria-label="Điều hướng chính"><span aria-current="page">Chuyến đi</span><span>Tài khoản</span></nav>`;
+function dialogHtml(k,o){
+  return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true"${o.title?` aria-labelledby="${k}-dlg-t"`:` aria-label="${esc(o.label||'')}"`}>
+    ${o.title?`<h2 id="${k}-dlg-t">${o.title}</h2>`:''}${o.body?`<p class="body">${esc(o.body)}</p>`:''}${o.extra||''}
+    <div class="actions">${o.actions}</div></div></div>`;
+}
+function fieldWrap(k,name,label,inner,o){
+  o=o||{}; const id=`${k}-${name}`;
+  return `<div class="field${o.err?' has-error':''}" data-field="${id}" data-helper="${esc(o.helper||'')}">
+    <span class="field-label" id="${id}-lbl">${label}</span>${inner}
+    <div class="field-desc" id="${id}-desc">${descHtml(o.err,o.helper)}</div></div>`;
+}
+const picker=(k,name,label,val,ph,ic,err,clearable)=>fieldWrap(k,name,label,
+  `<div class="field-box"><button type="button" class="picker" id="${k}-${name}" data-act="pick" data-scr="${k}" data-f="${name}" aria-labelledby="${k}-${name}-lbl" aria-describedby="${k}-${name}-desc" aria-invalid="${!!err}">${val?`<span>${val}</span>`:`<span class="ph">${ph}</span>`}${icon(ic)}</button>${clearable&&val?`<button type="button" class="icon-btn" data-act="clearTime" data-scr="${k}" data-f="${name}" aria-label="Xoá ${label.toLowerCase()}">${icon('close')}</button>`:''}</div>`,{err});
+const chipGroup=(k,act,list,sel)=>`<div class="chip-group" role="group">${list.map((v,i)=>`<button type="button" class="chip" id="${k}-${act}-${i}" data-act="${act}" data-scr="${k}" data-v="${v}" aria-pressed="${sel(v)}">${v}</button>`).join('')}</div>`;
+const stepper=(k,v,dis)=>`<div class="stepper" id="${k}-people" tabindex="-1">
+  <button type="button" class="icon-btn" id="${k}-people-dec" data-act="stepPeople" data-scr="${k}" data-d="-1" aria-label="Bớt 1 người"${v==null||dis?' disabled':''}>${icon('remove')}</button>
+  <span class="val${v==null?' empty':''}" aria-live="polite">${v==null?'—':v}</span>
+  <button type="button" class="icon-btn" id="${k}-people-inc" data-act="stepPeople" data-scr="${k}" data-d="1" aria-label="Thêm 1 người"${(v!=null&&v>=20)||dis?' disabled':''}>${icon('add')}</button></div>`;
+
+/* ---- trip-form ---- */
+function tripErrors(s){
+  const e={}, n=(s.start&&s.end&&s.end>=s.start)?dayCount(s.start,s.end):null;
+  if(!s.dest.length)e.dest=T2.DEST_NONE; else if(n&&s.dest.length>n)e.dest=T2.DEST_EXCEED(n);
+  if(!s.start)e.start=T2.START_EMPTY; else if(s.mode!=='edit'&&s.start<TODAY)e.start=T2.START_PAST;
+  if(!s.end)e.end=T2.END_EMPTY; else if(s.start&&s.end<s.start)e.end=T2.END_BEFORE; else if(n>14)e.end=T2.TOO_LONG;
+  const b=String(s.budget||'').replace(/\D/g,''); if(!b)e.budget=T2.BUDGET_EMPTY; else if(+b<=0)e.budget=T2.BUDGET_ZERO;
+  return e;
+}
+function formView(s,k){
+  const busy=!!s.loading, edit=s.mode==='edit', title=edit?'Sửa chuyến đi':'Tạo chuyến đi';
+  if(s.view==='loading') return `<div class="screen">${appbar(k,title,'back')}<div class="content" aria-busy="true" aria-label="Đang tải">${[20,96,20,56,56,20,40,56].map(h=>`<div class="skeleton" style="height:${h}px"></div>`).join('')}</div></div>`;
+  const n=(s.start&&s.end&&s.end>=s.start)?dayCount(s.start,s.end):null;
+  let dest;
+  if(s.view==='destLoading') dest=`<div class="chip-group" aria-busy="true" aria-label="Đang tải điểm đến">${DESTS.map(()=>'<span class="skeleton chip-skel"></span>').join('')}</div>`;
+  else if(s.view==='destError') dest=`<div class="stateview" role="alert" style="flex:none;padding:var(--space-4) 0">${icon('error')}<p class="body-sm">${MSG.ERR}</p><p class="ref">Mã tham chiếu: ${DEMO_REF}</p>${btn({scr:k,act:'retryDest',variant:'secondary',label:'Thử lại'})}</div>`;
+  else dest=`<div class="chip-group" id="${k}-dest" tabindex="-1" role="group" aria-labelledby="${k}-dest-lbl" aria-describedby="${k}-dest-desc">${DESTS.map((d,j)=>{const i=s.dest.indexOf(d);return `<button type="button" class="chip" id="${k}-toggleDest-${j}" data-act="toggleDest" data-scr="${k}" data-v="${d}" aria-pressed="${i>=0}">${i>=0?`<span class="ord" aria-hidden="true">${i+1}</span>`:''}${d}</button>`;}).join('')}</div>
+    ${s.dest.length?`<ol class="order-list" aria-label="Thứ tự điểm đến đã chọn">${s.dest.map((d,i)=>`<li><span class="n">${i+1}</span><span class="nm">${d}</span>
+      <button type="button" class="icon-btn" id="${k}-up-${i}" data-act="moveDest" data-scr="${k}" data-i="${i}" data-dir="-1" aria-label="Lên: ${d}"${i===0?' disabled':''}>${icon('arrowUp')}</button>
+      <button type="button" class="icon-btn" id="${k}-down-${i}" data-act="moveDest" data-scr="${k}" data-i="${i}" data-dir="1" aria-label="Xuống: ${d}"${i===s.dest.length-1?' disabled':''}>${icon('arrowDown')}</button>
+      <button type="button" class="icon-btn" id="${k}-rm-${i}" data-act="toggleDest" data-scr="${k}" data-v="${d}" aria-label="Bỏ: ${d}">${icon('close')}</button></li>`).join('')}</ol>`:''}`;
+  let dlg='';
+  if(s.dialog==='leave') dlg=dialogHtml(k,{title:T2.LEAVE_T,actions:btn({scr:k,act:'closeDialog',variant:'text',label:'Ở lại'})+btn({scr:k,act:'leaveConfirm',variant:'text',label:'Bỏ'})});
+  if(s.dialog==='discard') dlg=dialogHtml(k,{title:T2.DISCARD_T,body:T2.DISCARD_B,actions:btn({scr:k,act:'closeDialog',variant:'text',label:'Không lưu'})+btn({scr:k,act:'discardConfirm',variant:'destructive',label:'Lưu và bỏ phương án'})});
+  if(s.dialog==='conflict') dlg=dialogHtml(k,{label:'Xung đột dữ liệu',body:MSG.CONFLICT,actions:btn({scr:k,act:'reload',variant:'primary',label:'Tải lại'})});
+  return `<form class="screen" data-form="${k}" novalidate>
+    ${appbar(k,title,'back',busy)}
+    <div class="content">
+      ${edit&&s.mismatch?banner('warning',T2.MISMATCH):''}
+      ${fieldWrap(k,'dest','Điểm đến',dest,{err:s.errors.dest,helper:'Chọn 1 đến 5 điểm đến.'})}
+      <div class="two-col">${picker(k,'start','Ngày đi',s.start&&formatDate(s.start),'dd/mm/yyyy','calendar',s.errors.start)}${picker(k,'end','Ngày về',s.end&&formatDate(s.end),'dd/mm/yyyy','calendar',s.errors.end)}</div>
+      ${n?`<p class="days-hint" aria-live="polite">${n} ngày</p>`:''}
+      ${fieldWrap(k,'budget','Tổng ngân sách',`<div class="field-box"><input id="${k}-budget" inputmode="numeric" value="${thousands(s.budget)}" data-scr="${k}" data-name="budget" autocomplete="off" aria-labelledby="${k}-budget-lbl" aria-describedby="${k}-budget-desc" aria-invalid="${!!s.errors.budget}"><span class="suffix">đ</span></div>`,{err:s.errors.budget})}
+      <h3 class="section-title">Không bắt buộc</h3>
+      <p class="section-sub">Để trống thì dùng Hồ sơ du lịch của bạn, hoặc hệ thống tự xử lý.</p>
+      <div class="two-col">${picker(k,'dep','Giờ đi',s.dep,'--:--','schedule',null,true)}${picker(k,'ret','Giờ về',s.ret,'--:--','schedule',null,true)}</div>
+      ${fieldWrap(k,'people','Số người',stepper(k,s.people,busy),{err:s.errors.people})}
+      ${fieldWrap(k,'interests','Sở thích',chipGroup(k,'toggleInterest',INTERESTS,v=>s.interests.includes(v)))}
+      ${fieldWrap(k,'transport','Phương tiện mong muốn',`<p class="group-label">Liên tỉnh</p>${chipGroup(k,'pickInter',TR_INTER,v=>s.inter===v)}<p class="group-label" style="margin-top:var(--space-3)">Nội thành</p>${chipGroup(k,'pickUrban',TR_URBAN,v=>s.urban===v)}`)}
+    </div>
+    <div class="dock"><div class="dock-action stack">${edit
+      ?btn({scr:k,act:'submit',submit:true,variant:'primary',label:'Lưu thay đổi',loading:s.loading==='submit'})
+      :btn({scr:k,act:'submit',submit:true,variant:'primary',label:'Lưu và tạo lịch trình',loading:s.loading==='submit',disabled:busy})+btn({scr:k,act:'saveOnly',variant:'text',label:'Chỉ lưu chuyến đi',loading:s.loading==='only',disabled:busy})}</div></div>
+    ${dlg}</form>`;
+}
+
+/* ---- trip-detail ---- */
+function detailView(s,k){
+  const one=!!s.single, dests=one?['Đà Nẵng']:['Đà Nẵng','Hội An'], busy=!!s.loading;
+  if(s.view==='loading') return `<div class="screen">${appbar(k,'','back')}<div class="content" aria-busy="true" aria-label="Đang tải"><div class="skeleton" style="height:260px"></div><div class="skeleton" style="height:28px;width:150px"></div><div class="skeleton" style="height:130px"></div></div></div>`;
+  if(s.view==='gone') return `<div class="screen">${appbar(k,'','back')}<div class="stateview">${icon('info')}<p class="body">${T2.GONE}</p>${btn({scr:k,act:'toList',variant:'secondary',label:'Về danh sách'})}</div></div>`;
+  if(s.view==='error'||s.view==='offline') return `<div class="screen">${appbar(k,'','back')}${stateView(s.view,{scr:k})}</div>`;
+  const st={none:'none',fail:'none',nonePlans:'none',generating:'generating',pending:'pending'}[s.status];
+  const act={
+    none:`<p class="body">${T2.NO_ITIN}</p>${btn({scr:k,act:'createPlan',variant:'primary',label:'Tạo lịch trình'})}`,
+    fail:`<p class="body">${T2.PLAN_FAIL}</p>${btn({scr:k,act:'createPlan',variant:'primary',label:'Tạo lịch trình'})}${btn({scr:k,act:'editTrip',variant:'secondary',label:'Sửa chuyến đi'})}`,
+    nonePlans:`<p class="body">${T2.PLAN_NONE}</p>${btn({scr:k,act:'createPlan',variant:'primary',label:'Tạo lịch trình'})}${btn({scr:k,act:'editTrip',variant:'secondary',label:'Sửa chuyến đi'})}`,
+    generating:`<p class="body" style="display:flex;gap:var(--space-2);align-items:center"><span class="spinner" aria-hidden="true"></span>${T2.GENERATING}</p>${btn({scr:k,act:'viewProgress',variant:'secondary',label:'Xem tiến trình'})}`,
+    pending:`<p class="body">${T2.PENDING(3)}</p>${btn({scr:k,act:'viewPlans',variant:'primary',label:'Xem phương án'})}`
+  }[s.status];
+  const menuBtn=`<button id="${k}-btn-menu" type="button" class="icon-btn" data-act="menu" data-scr="${k}" aria-label="Tuỳ chọn khác" aria-haspopup="menu" aria-expanded="${!!s.menu}">${icon('more')}</button>`;
+  const none=`<dd class="none">${T2.NONE}</dd>`;
+  let dlg='';
+  if(s.dialog==='delete') dlg=dialogHtml(k,{title:T2.DEL_T,body:T2.DEL_B,actions:btn({scr:k,act:'closeDialog',variant:'text',label:'Huỷ',disabled:busy})+btn({scr:k,act:'confirmDelete',variant:'destructive',label:'Xoá',loading:s.loading==='delete'})});
+  return `<div class="screen" style="position:relative">
+    ${appbar(k,dests.join(' · '),'back',false,menuBtn)}
+    ${s.menu?`<div class="menu" role="menu"><button type="button" role="menuitem" data-act="editTrip" data-scr="${k}">Sửa chuyến đi</button>${one?'':`<button type="button" role="menuitem" data-act="orderDest" data-scr="${k}">Thứ tự điểm đến</button>`}<button type="button" role="menuitem" data-act="askDelete" data-scr="${k}">Xoá chuyến đi</button></div>`:''}
+    <div class="content">
+      <div class="info-card"><dl>
+        <dt>Điểm đến</dt><dd>${dests.map((d,i)=>`${i+1}. ${d}`).join('<br>')}</dd>
+        <dt>Ngày đi – ngày về</dt><dd>${formatDate('2026-12-20')} – ${formatDate('2026-12-22')}</dd>
+        <dt>Số ngày</dt><dd>3 ngày</dd>
+        <dt>Tổng ngân sách</dt><dd>${formatVnd(10000000)}</dd>
+        <dt>Giờ đi</dt><dd>07:30</dd>
+        <dt>Giờ về</dt>${none}
+        <dt>Số người</dt>${none}
+        <dt>Sở thích</dt><dd>ẩm thực, văn hoá – lịch sử</dd>
+        <dt>Phương tiện</dt>${none}
+      </dl></div>
+      <div>${statusChip(st)}</div>
+      <div class="action-block">${act}</div>
+    </div>${dlg}</div>`;
+}
+
+/* ---- people-count-prompt ---- */
+function peopleView(s,k){
+  const busy=!!s.loading, msg=s.err==='server'?MSG.ERR:s.err==='net'?MSG.NET:null;
+  return `<div inert>${detailView({view:'default',status:'none'},k+'bg')}</div>`+dialogHtml(k,{title:T2.PEOPLE_T,body:T2.PEOPLE_B,
+    extra:`<div class="field${s.errors.people?' has-error':''}" data-field="${k}-people" data-helper="">${stepper(k,s.people,busy)}<div class="field-desc" id="${k}-people-desc">${s.errors.people?errHtml(s.errors.people):''}</div></div>
+      ${msg?`<p class="inline-msg" role="alert">${icon('error')}<span>${msg} ${link(k,'retryPeople','Thử lại')}</span></p>`:''}`,
+    actions:btn({scr:k,act:'skipPeople',variant:'text',label:'Bỏ qua',disabled:busy})+btn({scr:k,act:'savePeople',variant:'primary',label:'Lưu và tạo lịch trình',loading:busy,disabled:s.people==null})});
+}
+
+const FILLED_T={dest:['Đà Nẵng','Hội An'],start:'2026-12-20',end:'2026-12-22',budget:'10000000'};
+const EDIT_T={mode:'edit',...FILLED_T,dep:'07:30',interests:['ẩm thực','văn hoá – lịch sử']};
+FRAMES.push(
+{key:'tripList',slug:'trip-list',name:'Chuyến đi của tôi',
+ base:()=>({view:'default',banner:false,snack:null}),
+ presets:[['list','Có chuyến đi',{}],['banner','Kèm nhắc xác minh email',{banner:true}],['loading','Đang tải',{view:'loading'}],['empty','Rỗng',{view:'empty'}],['error','Lỗi',{view:'error'}],['offline','Mất mạng',{view:'offline'}],['deleted','Vừa xoá chuyến đi',{snack:{text:T2.DELETED}}]],
+ view:(s,k)=>{
+   let body;
+   if(s.view==='loading') body=`<div class="content" aria-busy="true" aria-label="Đang tải">${[0,1,2].map(()=>'<div class="skeleton" style="height:120px"></div>').join('')}</div>`;
+   else if(s.view==='empty') body=`<div class="stateview"><div class="placeholder" style="width:140px;height:110px" aria-hidden="true">Minh hoạ<br>(chờ brand)</div><p class="body">${T2.LIST_EMPTY}</p></div>`;
+   else if(s.view==='error') body=stateView('error',{scr:k,text:T2.LIST_ERR});
+   else if(s.view==='offline') body=stateView('offline',{scr:k});
+   else body=`<div class="content">${s.banner?banner('info',T.VERIFY_BANNER,link(k,'resendVerify','Gửi lại email')):''}${TRIPS.map((t,i)=>tripCard(k,t,i)).join('')}</div>`;
+   const showCta=s.view==='default'||s.view==='empty';
+   return `<div class="screen">${appbar(k,'Chuyến đi của tôi',null)}${body}<div class="dock">${showCta?`<div class="dock-action">${btn({scr:k,act:'newTrip',variant:'primary',label:'Tạo chuyến đi',icon:icon('add')})}</div>`:''}${bottomNav}</div></div>`;
+ }},
+{key:'tripForm',slug:'trip-form',name:'Tạo / sửa chuyến đi',
+ base:()=>({mode:'create',view:'form',dest:[],start:'',end:'',budget:'',dep:null,ret:null,people:null,interests:[],inter:null,urban:null,errors:{},loading:null,snack:null,dialog:null,hasItin:false,plansPending:false,mismatch:false,changed:false}),
+ presets:[
+   ['create','Tạo: form trống',{}],
+   ['filled','Tạo: đã điền',{...FILLED_T}],
+   ['dest-loading','Đang tải danh mục điểm đến',{view:'destLoading'}],
+   ['dest-error','Lỗi: không tải được điểm đến',{view:'destError'}],
+   ['empty-submit','Lỗi: bấm lưu khi còn trống',{errors:{dest:T2.DEST_NONE,start:T2.START_EMPTY,end:T2.END_EMPTY,budget:T2.BUDGET_EMPTY}}],
+   ['max-dest','Lỗi: chọn quá 5 điểm đến',{dest:['Hà Nội','Đà Nẵng','Hội An','Đà Lạt','TP.HCM'],errors:{dest:T2.DEST_MAX}}],
+   ['exceed','Lỗi: điểm đến nhiều hơn số ngày',{...FILLED_T,dest:['Hà Nội','Đà Nẵng','Hội An'],end:'2026-12-21',errors:{dest:T2.DEST_EXCEED(2)}}],
+   ['past','Lỗi: ngày đi trước hôm nay',{...FILLED_T,start:'2026-12-01',end:'2026-12-03',errors:{start:T2.START_PAST}}],
+   ['too-long','Lỗi: quá 14 ngày',{...FILLED_T,end:'2027-01-05',errors:{end:T2.TOO_LONG}}],
+   ['budget-zero','Lỗi: ngân sách bằng 0',{...FILLED_T,budget:'0',errors:{budget:T2.BUDGET_ZERO},_scroll:'budget'}],
+   ['saving','Đang lưu',{...FILLED_T,loading:'submit'}],
+   ['error','Lỗi máy chủ',{...FILLED_T,snack:snackErr}],
+   ['offline','Mất mạng',{...FILLED_T,snack:snackNet}],
+   ['leave','Hộp thoại bỏ thông tin',{...FILLED_T,dialog:'leave'}],
+   ['edit-loading','Sửa: đang tải',{mode:'edit',view:'loading'}],
+   ['edit','Sửa: thông tin hiện tại',{...EDIT_T}],
+   ['edit-mismatch','Sửa: đổi ngày khi đã có lịch trình',{...EDIT_T,end:'2026-12-23',hasItin:true,mismatch:true,changed:true}],
+   ['edit-discard','Sửa: hộp thoại bỏ phương án',{...EDIT_T,budget:'12000000',plansPending:true,changed:true,dialog:'discard'}],
+   ['edit-conflict','Sửa: đã đổi ở thiết bị khác',{...EDIT_T,dialog:'conflict'}]],
+ view:formView},
+{key:'people',slug:'people-count-prompt',name:'Hỏi số người trước khi tạo lịch trình',
+ base:()=>({people:null,errors:{},loading:null,err:null,snack:null}),
+ presets:[['empty','Trống',{}],['filled','Đã chọn 4 người',{people:4}],['loading','Đang xử lý',{people:4,loading:'submit'}],['range','Lỗi: ngoài 1–20',{people:21,errors:{people:T2.PEOPLE_RANGE}}],['error','Lỗi máy chủ',{people:4,err:'server'}],['offline','Mất mạng',{people:4,err:'net'}]],
+ view:peopleView},
+{key:'tripDetail',slug:'trip-detail',name:'Chi tiết chuyến đi',
+ base:()=>({view:'default',status:'none',single:false,menu:false,dialog:null,loading:null,snack:null}),
+ presets:[
+   ['none','Chưa có lịch trình',{}],
+   ['plan-fail','Sau lượt tạo lỗi',{status:'fail'}],
+   ['plan-none','Sau lượt tạo không có phương án',{status:'nonePlans'}],
+   ['generating','Đang tạo phương án',{status:'generating'}],
+   ['pending','Có phương án chờ chọn',{status:'pending'}],
+   ['menu','Menu tuỳ chọn',{menu:true}],
+   ['menu-single','Menu: chuyến 1 điểm đến',{menu:true,single:true}],
+   ['delete','Hộp thoại xoá',{dialog:'delete'}],
+   ['deleting','Đang xoá',{dialog:'delete',loading:'delete'}],
+   ['delete-fail','Lỗi xoá',{snack:{text:T2.DEL_FAIL,retry:true}}],
+   ['loading','Đang tải',{view:'loading'}],
+   ['gone','Chuyến đi không còn',{view:'gone'}],
+   ['error','Lỗi',{view:'error'}],
+   ['offline','Mất mạng',{view:'offline'}]],
+ view:detailView}
+);
+GROUPS.push(
+  {title:'Danh sách và tạo chuyến đi',screens:['tripList','tripForm','people']},
+  {title:'Xem và quản lý chuyến đi',screens:['tripDetail']}
+);
+
+/* ---- hành động đợt 2 ---- */
+const navNen=ACT.nav;
+function formDirty(s){ return s.mode==='edit'?s.changed:!!(s.dest.length||s.start||s.end||s.budget); }
+Object.assign(ACT,{
+  nav(k){
+    const scr=keyOf(k), s=S[k];
+    if(scr==='tripForm'){ if(formDirty(s)){s.dialog='leave';render(k);return;} return go(s.mode==='edit'?'tripDetail':'tripList'); }
+    if(scr==='tripDetail') return go('tripList');
+    navNen(k);
+  },
+  newTrip(){ go('tripForm','create',{}); },
+  openTrip(k,el){ const t=TRIPS[+el.dataset.i]; if(t.to==='tripDetail') go('tripDetail','none'); else go(t.to); },
+  resendVerify(){ toast('POST /account/me/email-verification → 202'); },
+  toggleDest(k,el){
+    const s=S[k], v=el.dataset.v, i=s.dest.indexOf(v);
+    if(i>=0) s.dest.splice(i,1);
+    else if(s.dest.length>=5){ s.errors.dest=T2.DEST_MAX; render(k); return; }
+    else s.dest.push(v);
+    delete s.errors.dest; s.changed=true; if(s.hasItin)s.mismatch=true; render(k);
+  },
+  moveDest(k,el){ const s=S[k], i=+el.dataset.i, j=i+(+el.dataset.dir); [s.dest[i],s.dest[j]]=[s.dest[j],s.dest[i]]; s.changed=true; if(s.hasItin)s.mismatch=true; render(k,`${k}-${+el.dataset.dir<0?'up':'down'}-${j}`); },
+  toggleInterest(k,el){ const s=S[k], v=el.dataset.v, i=s.interests.indexOf(v); if(i>=0)s.interests.splice(i,1); else s.interests.push(v); s.changed=true; render(k); },
+  pickInter(k,el){ const s=S[k]; s.inter=s.inter===el.dataset.v?null:el.dataset.v; s.changed=true; render(k); },
+  pickUrban(k,el){ const s=S[k]; s.urban=s.urban===el.dataset.v?null:el.dataset.v; s.changed=true; render(k); },
+  stepPeople(k,el){ const s=S[k], d=+el.dataset.d; let v=s.people==null?(d>0?1:null):s.people+d; if(v!=null&&v<1)v=null; if(v>20)v=20; s.people=v; delete s.errors.people; s.changed=true; render(k); },
+  pick(k,el){
+    const s=S[k], f=el.dataset.f;
+    toast(`Mở bộ chọn ${f==='dep'||f==='ret'?'giờ':'ngày'} của hệ thống (mockup điền giá trị ví dụ)`);
+    if(f==='start') s.start=s.start?addDays(s.start,1):'2026-12-20';
+    if(f==='end') s.end=s.end?addDays(s.end,1):(s.start?addDays(s.start,2):'2026-12-22');
+    if(f==='dep') s.dep='07:30';
+    if(f==='ret') s.ret='18:00';
+    delete s.errors[f]; s.changed=true; if(s.hasItin&&(f==='start'||f==='end'))s.mismatch=true; render(k);
+  },
+  clearTime(k,el){ const s=S[k]; s[el.dataset.f]=null; s.changed=true; render(k,`${k}-${el.dataset.f}`); },
+  retryDest(k){ const s=S[k]; s.view='destLoading'; render(k); later(()=>{ s.view='form'; render(k); }); },
+  saveOnly(k){ SUBMIT.tripForm(k,true); },
+  closeDialog(k){ S[k].dialog=null; render(k); },
+  leaveConfirm(k){ const edit=S[k].mode==='edit'; setPreset(k); go(edit?'tripDetail':'tripList'); },
+  discardConfirm(k){ const s=S[k]; s.dialog=null; s.plansPending=false; s.loading='submit'; render(k);
+    later(()=>{ s.loading=null; render(k); toast('PATCH /trip/trips/{id} → lượt tạo bị huỷ, phương án chờ chọn bị bỏ · "Chưa có lịch trình"'); go('tripDetail','none',{snack:{text:MSG.SAVED}}); }); },
+  reload(k){ S[k].dialog=null; render(k); toast('GET /trip/trips/{id} → tải bản mới nhất (409 TRIP_VERSION_CONFLICT)'); },
+  menu(k){ const s=S[k]; s.menu=!s.menu; render(k); },
+  editTrip(k){ if(S[k].menu){S[k].menu=false;render(k);} go('tripForm','edit'); },
+  orderDest(k){ S[k].menu=false; render(k); go('destination-order'); },
+  askDelete(k){ const s=S[k]; s.menu=false; s.dialog='delete'; render(k); },
+  confirmDelete(k){ const s=S[k]; s.loading='delete'; render(k);
+    later(()=>{ setPreset(k); toast('DELETE /trip/trips/{id} → 204'); go('tripList','deleted'); }); },
+  toList(){ go('tripList'); },
+  createPlan(){ toast('Chuyến đi chưa có số người → hỏi trước khi tạo'); go('people','empty',{}); },
+  viewProgress(){ go('plan-generating'); },
+  viewPlans(){ go('plan-compare'); },
+  savePeople(k){ const s=S[k]; if(s.people==null)return; if(s.people>20){s.errors.people=T2.PEOPLE_RANGE;render(k);return;}
+    s.err=null; s.loading='submit'; render(k);
+    later(()=>{ s.loading=null; render(k); toast('PATCH travelerCount → yêu cầu tạo phương án → plan-generating'); go('plan-generating'); }); },
+  retryPeople(k){ ACT.savePeople(k); },
+  skipPeople(){ toast('Bỏ qua → yêu cầu tạo phương án với số người trống (chi phí theo đầu người "tạm tính 1 người")'); go('plan-generating'); }
+});
+/* "Thử lại" trên snackbar lỗi xoá: mở lại hộp thoại xoá; các màn khác dùng thử lại mặc định */
+ACT.retry=k=>{ const s=S[k];
+  if(keyOf(k)==='tripDetail'&&s.view==='default'&&s.snack){ s.snack=null; return ACT.askDelete(k); }
+  s.snack=null; s.loading=null; if(s.view==='error'||s.view==='offline')s.view='default'; render(k); };
+SUBMIT.tripForm=(k,only)=>{
+  const s=S[k]; s.snack=null; s.errors=tripErrors(s);
+  if(Object.keys(s.errors).length){ render(k); focusFirstError(k,['dest','start','end','budget']); return; }
+  if(s.mode==='edit'&&s.plansPending&&s.changed){ s.dialog='discard'; render(k); return; }
+  s.loading=only?'only':'submit'; render(k);
+  later(()=>{ s.loading=null; render(k);
+    if(s.mode==='edit'){ toast('PATCH /trip/trips/{id} + version → 200'); go('tripDetail','none',{snack:{text:MSG.SAVED}}); return; }
+    if(only){ toast('POST /trip/trips 201 → trip-detail'); go('tripDetail','none'); return; }
+    if(s.people==null){ toast('POST /trip/trips 201 · chưa có số người → people-count-prompt'); go('people','empty',{}); }
+    else { toast('POST /trip/trips 201 → yêu cầu tạo phương án → plan-generating'); go('plan-generating'); }
+  });
+};
+function onBlurAll(k,name){
+  if(keyOf(k)==='tripForm'&&name==='budget'){
+    const s=S[k], el=document.getElementById(k+'-budget'); if(el)el.value=thousands(s.budget);
+    if(s.errors.budget){ const e=tripErrors(s).budget; if(e)s.errors.budget=e; else delete s.errors.budget; patchField(k,'budget'); }
+    return;
+  }
+  onBlur(k,name);
+}
+function afterRender(k,s){
+  const h=document.getElementById('host-'+k), slot=document.getElementById('snack-'+k); if(!h||!s)return;
+  h.classList.toggle('has-dialog',!!s.dialog||keyOf(k)==='people');
+  if(s._scroll){ const el=h.querySelector(`[data-field="${k}-${s._scroll}"]`); if(el)h.scrollTop=Math.max(0,el.offsetTop-120); delete s._scroll; }
+  const dock=h.querySelector('.dock'); slot.style.bottom=(dock?dock.offsetHeight+8:16)+'px';
+}
+
+M_.init({groups:GROUPS,frames:FRAMES,act:ACT,submit:SUBMIT,onBlur:onBlurAll,afterRender});
 })();
 </script>
 </body>

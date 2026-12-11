@@ -53,7 +53,13 @@ const PATH={
   openInNew:'M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z',
   more:'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
   cloudOff:'M19.35 10.04C18.67 6.59 15.64 4 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46C10.21 6.23 11.08 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z',
-  copy:'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z'
+  copy:'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z',
+  calendar:'M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z',
+  schedule:'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
+  add:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+  remove:'M19 13H5v-2h14v2z',
+  arrowUp:'M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z',
+  arrowDown:'M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z'
 };
 const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${PATH[n]}"/></svg>`;
 /* Logo Google theo hướng dẫn thương hiệu Google (giữ màu gốc của Google, không phải token app) */
@@ -106,7 +112,7 @@ function banner(kind,text,action){
 function stateView(kind,o){
   o=o||{};
   if(kind==='loading') return `<div class="content" aria-busy="true" aria-label="Đang tải">${(o.blocks||[56,56,120]).map(h=>`<div class="skeleton" style="height:${h}px"></div>`).join('')}${o.long?`<p class="body-sm">${MSG.LOADING_LONG}</p>`:''}</div>`;
-  if(kind==='error') return `<div class="stateview" role="alert">${icon('error')}<p class="body">${MSG.ERR}</p><p class="ref">Mã tham chiếu: ${DEMO_REF}</p>${btn({scr:o.scr,act:'retry',variant:'secondary',label:'Thử lại'})}</div>`;
+  if(kind==='error') return `<div class="stateview" role="alert">${icon('error')}<p class="body">${esc(o.text||MSG.ERR)}</p><p class="ref">Mã tham chiếu: ${DEMO_REF}</p>${btn({scr:o.scr,act:'retry',variant:'secondary',label:'Thử lại'})}</div>`;
   if(kind==='offline') return `<div class="stateview" role="alert">${icon('cloudOff')}<p class="body">${MSG.NET}</p>${btn({scr:o.scr,act:'retry',variant:'secondary',label:'Thử lại'})}</div>`;
   if(kind==='empty') return `<div class="stateview"><div class="placeholder" style="width:120px;height:96px">Minh hoạ<br>(chờ brand)</div><p class="body">${esc(o.text||'')}</p>${o.action||''}</div>`;
   return '';
@@ -155,7 +161,7 @@ let toastTimer;
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),4500);}
 /* Nhảy tới khung <màn, trạng thái> (mặc định trạng thái đầu); patch: đặt lại khung đó kèm dữ liệu mang sang */
 function go(key,preset,patch){
-  const f=CFG.frames.find(x=>x.key===key); if(!f){toast(`→ ${key} (màn ở file nhóm khác)`);return;}
+  const f=CFG.frames.find(x=>x.key===key); if(!f){toast(`→ ${key} (màn chưa vẽ)`);return;}
   const inst=instId(key,preset||f.presets[0][0]);
   if(patch) setPreset(inst,patch);
   const col=document.getElementById('col-'+inst); if(!col)return;
