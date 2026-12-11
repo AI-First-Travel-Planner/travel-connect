@@ -22,3 +22,10 @@
 - Màn chào B thêm logo vì page spec yêu cầu "Logo + tên ứng dụng".
 - Ảnh chuyển sang `spikes/mockups/photos/` (kèm `CREDITS.md`).
 - Thiếu contract: `place-api` không có field ảnh địa điểm ⇒ B-06 ở `BLOCKERS.md`. Ảnh 6 điểm đến có thể đóng gói trong app.
+
+## Thiết kế lại SCR-01
+
+- Ghi nhận: **Sang yêu cầu** "design lại SCR-01" ⇒ thay bố cục hướng dẫn lần đầu trong mockup. Luật treo như trên, chỉ trong spike.
+- Mỗi trang minh hoạ bằng mảnh giao diện của chính app: (1) lưới 6 điểm đến, đã chọn 2; (2) ba phương án kèm chi phí; (3) ba chỗ thiếu dữ liệu với nhãn "chưa xác định", "chưa gồm", "Gợi ý chưa xếp giờ". Chữ của màn giữ nguyên theo page spec.
+- Vuốt ngang để chuyển trang đã chạy trong mockup.
+- Kiểm trên trình duyệt: cỡ chữ 100% và 130% không tràn, không lỗi console. Chữ bên trong hình minh hoạ giữ cỡ cố định (hình trang trí, ẩn với trình đọc màn hình). Chưa thử trên máy thật.
