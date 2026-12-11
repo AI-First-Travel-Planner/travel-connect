@@ -1,6 +1,6 @@
 /* Mockup afp-app — JS dùng chung. Spike, không merge.
  * Mỗi file nhóm màn gọi Mockup.init({ groups, frames, act, submit, onBlur }).
- * frame = { key, slug, risk?, base: () => state, presets: [[id, nhãn, patch]], view: (s, inst) => html, notes: html }
+ * frame = { key, slug, name, base: () => state, presets: [[id, nhãn, patch]], view: (s, inst) => html }
  * Mỗi preset vẽ thành một khung riêng; act/submit/onBlur nhận inst ("<màn>--<preset>").
  */
 (function(){
@@ -172,15 +172,15 @@ function init(cfg){
   const groups=cfg.groups||[{title:'Các màn',screens:cfg.frames.map(f=>f.key)}];
   const root=document.getElementById('frames');
   root.className='groups';
+  /* Chỉ vẽ: tên cụm luồng · mã màn + tên màn · tên trạng thái trên mỗi khung */
   root.innerHTML=groups.map((g,gi)=>`<section class="group" id="grp-${gi+1}" aria-labelledby="grp-${gi+1}-h">
-    <header class="group-head"><h2 id="grp-${gi+1}-h">${gi+1}. ${g.title}</h2>${g.desc?`<p>${g.desc}</p>`:''}</header>
+    <h2 class="group-title" id="grp-${gi+1}-h">${g.title}</h2>
     ${g.screens.map(k=>{const f=fr(k);return `<div class="screen-row" id="row-${k}">
-      <div class="row-head"><span class="slug">${f.slug}</span>${f.risk?`<span class="risk" title="Page spec gắn AT-RISK">AT-RISK ${f.risk}</span>`:''}<span class="count">· ${f.presets.length} trạng thái</span></div>
-      <div class="row-body"><div class="notes">${typeof f.notes==='function'?f.notes():f.notes}</div>
-        <div class="strip" role="list" aria-label="Các trạng thái của ${f.slug}">${f.presets.map(p=>{const inst=instId(k,p[0]);return `<div class="frame-col" role="listitem" id="col-${inst}">
-          <div class="frame-head"><span class="state">${p[1]}<small>${p[0]}</small></span><button type="button" class="reset" data-reset="${inst}" title="Đặt lại khung" aria-label="Đặt lại khung ${f.slug}: ${p[1]}">↺</button></div>
-          <div class="phone"><div class="statusbar" aria-hidden="true"><span>9:41</span><span>▾ ▴ ▮</span></div>
-            <div class="host" id="host-${inst}"></div><div class="snack-slot" id="snack-${inst}" aria-live="polite"></div></div></div>`;}).join('')}</div></div></div>`;}).join('')}
+      <h3 class="row-head"><span class="slug">${f.slug}</span><span class="name">${f.name||''}</span></h3>
+      <div class="strip" role="list" aria-label="${f.slug}">${f.presets.map(p=>{const inst=instId(k,p[0]);return `<div class="frame-col" role="listitem" id="col-${inst}">
+        <div class="frame-head">${p[1]}</div>
+        <div class="phone"><div class="statusbar" aria-hidden="true"><span>9:41</span><span>▾ ▴ ▮</span></div>
+          <div class="host" id="host-${inst}"></div><div class="snack-slot" id="snack-${inst}" aria-live="polite"></div></div></div>`;}).join('')}</div></div>`;}).join('')}
   </section>`).join('');
   const nav=document.getElementById('group-nav');
   if(nav) nav.innerHTML=groups.map((g,gi)=>`<a href="#grp-${gi+1}">${gi+1}. ${g.title}</a>`).join('');

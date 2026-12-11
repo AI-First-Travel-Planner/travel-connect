@@ -3,85 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mockup nhóm Nền · afp-app GĐ1</title>
+<title>Mockup màn hình · afp-app GĐ1</title>
 <link rel="stylesheet" href="_shared/mockup.css">
 </head>
 <body>
-<header class="page-head">
-  <div>
-    <h1>Mockup nhóm Nền: hướng dẫn, đăng nhập, quyền riêng tư · afp-app GĐ1</h1>
-    <p>Spike, không merge. Mỗi khung là một trạng thái; bấm trong khung để thử, ↺ để đặt lại. Nguồn: 8 page spec (<code>onboarding</code>, <code>auth-*</code>, <code>privacy-policy-viewer</code>) · MASTER v0.3 · <code>account-api.md</code> v0.3.1 (signed) · specs <code>12efb8a</code>. Token màu theo <code>lib/core/design_system/tokens/</code> (TASK-001). Màu, phông, logo, minh hoạ: ⏳ chờ brand.</p>
-    <nav aria-label="Các nhóm màn"><a href="nen.html" aria-current="page">Nền (8)</a><span>Chuyến đi (4) · chưa làm</span><span>Luồng AI (6) · chưa làm</span><span>Lịch trình (6) · chưa làm</span><span>Tài khoản (3) · chưa làm</span></nav>
-    <nav class="group-nav" id="group-nav" aria-label="Cụm luồng trong trang"></nav>
-  </div>
-  <div class="toggles">
-    <label class="toggle"><input type="checkbox" id="scale130"> Cỡ chữ hệ thống 130%</label>
-    <label class="toggle"><input type="checkbox" id="zoom75"> Thu nhỏ khung 75%</label>
-  </div>
-</header>
 
 <main>
   <div id="frames"></div>
 
-  <section class="section">
-    <div class="card flow">
-      <h2>Luồng điều hướng</h2>
-      <svg viewBox="0 0 1220 560" role="img" aria-label="Sơ đồ luồng giữa các màn nhóm Nền">
-        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4A5259"/></marker></defs>
-        <g class="bx" data-go="onboarding" tabindex="0" role="button" aria-label="Tới onboarding"><rect x="20" y="200" width="180" height="52" rx="8"/><text x="110" y="231">onboarding</text></g>
-        <g class="bx" data-go="welcome" tabindex="0" role="button" aria-label="Tới auth-welcome"><rect x="250" y="200" width="180" height="52" rx="8"/><text x="340" y="231">auth-welcome</text></g>
-        <g class="bx" data-go="register" tabindex="0" role="button" aria-label="Tới auth-register"><rect x="500" y="40" width="180" height="52" rx="8"/><text x="590" y="71">auth-register</text></g>
-        <g class="bx" data-go="login" tabindex="0" role="button" aria-label="Tới auth-login"><rect x="500" y="200" width="180" height="52" rx="8"/><text x="590" y="231">auth-login</text></g>
-        <g class="bx" data-go="consent" tabindex="0" role="button" aria-label="Tới auth-google-consent"><rect x="500" y="360" width="180" height="52" rx="8"/><text x="590" y="391">auth-google-consent</text></g>
-        <g class="bx" data-go="verify" tabindex="0" role="button" aria-label="Tới auth-verify-email"><rect x="760" y="40" width="180" height="52" rx="8"/><text x="850" y="71">auth-verify-email</text></g>
-        <g class="bx" data-go="forgot" tabindex="0" role="button" aria-label="Tới auth-forgot-password"><rect x="760" y="200" width="190" height="52" rx="8"/><text x="855" y="231">auth-forgot-password</text></g>
-        <g class="bx" data-go="privacy" tabindex="0" role="button" aria-label="Tới privacy-policy-viewer"><rect x="760" y="480" width="200" height="52" rx="8"/><text x="860" y="511">privacy-policy-viewer</text></g>
-        <g class="bx out"><rect x="1020" y="40" width="180" height="52" rx="8"/><text x="1110" y="64">trang hành động IdP</text><text class="sub" x="1110" y="81">ngoài app (contract §2.10)</text></g>
-        <g class="bx out"><rect x="1020" y="290" width="180" height="52" rx="8"/><text x="1110" y="314">trip-list</text><text class="sub" x="1110" y="331">nhóm Chuyến đi</text></g>
-
-        <path class="ed" d="M200 226 L250 226"/><text class="lb" x="168" y="275">Bắt đầu / Bỏ qua</text>
-        <path class="ed" d="M430 214 L500 70"/><text class="lb" x="372" y="130">Đăng ký bằng email</text>
-        <path class="ed" d="M430 226 L500 226"/><text class="lb" x="436" y="218">Đăng nhập</text>
-        <path class="ed" d="M430 240 L500 384"/><text class="lb" x="382" y="330">Google, lần đầu</text>
-        <path class="ed" d="M590 92 L590 200" style="marker-start:url(#arr)"/><text class="lb" x="598" y="122">Đăng nhập ↔ Đăng ký</text>
-        <path class="ed" d="M680 66 L760 66"/><text class="lb" x="684" y="58">POST /me 201</text>
-        <path class="ed dash" d="M940 66 L1020 66"/><text class="lb" x="944" y="58">liên kết email</text>
-        <path class="ed" d="M900 92 Q 1000 200 1060 290"/><text class="lb" x="968" y="190">Tiếp tục</text>
-        <path class="ed" d="M680 226 L760 226"/><text class="lb" x="672" y="192">Quên mật khẩu?</text>
-        <path class="ed dash" d="M950 214 Q 1010 150 1060 92"/><text class="lb" x="960" y="140">liên kết email</text>
-        <path class="ed" d="M680 244 Q 860 300 1020 312"/><text class="lb" x="760" y="290">đăng nhập đúng · GET /me 200</text>
-        <path class="ed" d="M680 386 Q 960 390 1100 342"/><text class="lb" x="800" y="378">POST /me 201</text>
-        <path class="ed" d="M340 200 Q 600 160 1020 300"/><text class="lb" x="606" y="168">Google, đã có tài khoản</text>
-        <path class="ed" d="M560 412 Q 420 470 340 252"/><text class="lb" x="354" y="440">Huỷ / đóng</text>
-        <path class="ed" d="M300 252 Q 420 540 760 506"/><text class="lb" x="320" y="520">Chính sách quyền riêng tư</text>
-        <path class="ed" d="M640 412 L780 480"/><text class="lb" x="700" y="450">liên kết trong câu đồng ý</text>
-      </svg>
-      <p style="font-size:13px;color:var(--page-muted);margin:8px 0 0">Bấm vào ô để nhảy tới khung đầu của màn. Nét đứt: ra ngoài app hoặc màn ở nhóm khác. <code>auth-register</code> cũng mở <code>privacy-policy-viewer</code> qua câu đồng ý; <code>auth-login</code> có nút Google đi cùng nhánh như <code>auth-welcome</code>. <code>settings</code> (nhóm Tài khoản) cũng mở <code>privacy-policy-viewer</code>.</p>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="card">
-      <h2>Chỗ lệch giữa các nguồn, và chỗ mockup tự diễn giải</h2>
-      <ol>
-        <li>Page spec <code>auth-*</code> vẫn ghi "Contract ⏳ (chưa có)", trong khi <code>account-api.md</code> v0.3.1 đã ký. Cần sửa page spec ở repo <code>travel-spec</code>.</li>
-        <li>Liên kết "Điều khoản sử dụng": page spec trỏ <code>privacy-policy-viewer</code> mục điều khoản và chờ DQ-03; contract §2.1 đã trả <code>termsUrl</code> riêng. Mockup mở <code>termsUrl</code> trong cùng trình duyệt trong app.</li>
-        <li>URL chính sách: <code>privacy-policy-viewer</code> và <code>auth-welcome</code> ghi "không gọi API, URL = cấu hình app"; contract §2.1 trả <code>privacyPolicyUrl</code> qua <code>GET /account/legal</code> (không cần đăng nhập). Mockup theo contract; cần chốt một nguồn.</li>
-        <li>MSG-GOOGLE-UNVERIFIED: page spec <code>auth-welcome</code> ghi máy chủ trả trường hợp "email Google trùng tài khoản email chưa xác minh"; contract không có mã lỗi nào cho trường hợp này. Cần hỏi Backend hoặc ghi ESCALATION trước khi code.</li>
-        <li>Liên kết trong email: page spec và sitemap MASTER §2.2 trỏ <code>web/email-verify</code>, <code>web/password-reset</code>; contract v0.3 §2.10 đổi sang trang hành động có sẵn của IdP (Firebase). Sơ đồ trên theo contract.</li>
-        <li>"Email này đã có tài khoản" (AC-F01.2) và khoá 5 lần / 15 phút (AC-F03.4) do IdP xử lý trước khi gọi Backend; contract không liệt kê mã lỗi. Ngưỡng khoá của IdP chưa chắc đúng 5 lần / 15 phút (CQ-AC-01). Mockup vẽ theo câu chữ page spec.</li>
-        <li><code>409 ACCOUNT_TERMS_VERSION_OUTDATED</code> (contract §2.2) không có trong page spec. Mockup tự diễn giải: snackbar với <code>messageVi</code> của contract, bỏ tick để người dùng đồng ý lại bản mới.</li>
-        <li><code>409 ACCOUNT_EMAIL_ALREADY_VERIFIED</code>, <code>429 COMMON_RATE_LIMITED</code> (gửi lại quá nhiều, OQ-16): page spec chưa có câu chữ ⇒ mockup chưa vẽ.</li>
-        <li><code>auth-forgot-password</code>: page spec chỉ nói "câu kết quả" và liệt kê bốn kết quả, chưa nói rõ mỗi kết quả hiện ở bước nào. Mockup tự diễn giải: chỉ "đã gửi" sang bước đã gửi; ba kết quả <code>google_only</code>, <code>email_unverified</code>, <code>not_found</code> hiện thành khung thông báo ở bước nhập để người dùng sửa email.</li>
-        <li>Banner phiên hết hạn ở <code>auth-login</code> dùng câu của page spec; MSG-SESSION ở MASTER §6 dài hơn ("… Dữ liệu đã lưu của bạn vẫn còn.").</li>
-        <li>Snackbar lỗi chung thêm dòng "Mã tham chiếu" theo ST-ERROR (MASTER §6); page spec <code>auth-*</code> chỉ ghi MSG-ERR.</li>
-        <li>Câu chữ <code>onboarding</code> là đề xuất, chờ chủ dự án duyệt. Không có mục xem lại hướng dẫn (DQ-15). Mất mạng không đổi gì (màn không gọi mạng) nên không vẽ khung riêng.</li>
-        <li>Thanh trên và trang lỗi của <code>privacy-policy-viewer</code> là của trình duyệt hệ thống (Custom Tab); mockup chỉ giả lập.</li>
-        <li>Hai liên kết trong câu đồng ý cao dưới 48dp: là liên kết nằm trong dòng chữ (ngoại lệ "inline" của WCAG 2.5.8); vùng chạm của cả câu là ô đánh dấu. Đội Mobile cân nhắc khi dựng thật.</li>
-        <li>Màu, phông, logo, tên ứng dụng, minh hoạ: giá trị tạm (MASTER §3 ⏳ chờ brand). Snackbar dùng nền đảo màu (<code>text.primary</code>) vì MASTER chưa có token nền đảo.</li>
-      </ol>
-    </div>
-  </section>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -129,7 +58,7 @@ const snackErr={text:MSG.ERR,retry:true,ref:true}, snackNet={text:MSG.NET,retry:
 
 /* ---------- Màn (view nhận k = id khung, dùng làm tiền tố id) ---------- */
 const FRAMES=[
-{key:'onboarding',slug:'onboarding',
+{key:'onboarding',slug:'onboarding',name:'Hướng dẫn lần đầu',
  base:()=>({page:1}),
  presets:[['p1','Trang 1',{page:1}],['p2','Trang 2',{page:2}],['p3','Trang 3',{page:3}]],
  view:(s,k)=>{const [t,d,cta]=ONB[s.page-1];return `<div class="screen">
@@ -142,15 +71,9 @@ const FRAMES=[
    <div class="content" style="padding-top:0">
      <div class="pager-dots" role="img" aria-label="Trang ${s.page} trên 3">${[1,2,3].map(i=>`<span${i===s.page?' aria-current="step"':''}></span>`).join('')}</div>
      ${btn({scr:k,act:s.page<3?'next':'start',variant:'primary',label:cta})}
-   </div></div>`;},
- notes:`<h3>Dữ liệu → nguồn</h3><ul>
-   <li><span class="tag">Máy</span>cờ "đã xem hoặc bỏ qua hướng dẫn" lưu trên thiết bị (<code>shared_preferences</code>, rule 02); không gọi máy chủ, không gửi sự kiện (OQ-17)</li>
-   <li>Chưa có cờ ⇒ hiện màn này khi mở app (MASTER §2.1)</li>
-   <li>Back Android ở trang 1 ⇒ thoát app, <b>không</b> ghi cờ</li>
-   <li>Không xin quyền hệ thống; mất mạng vẫn hiện đủ</li>
-   <li><b>Thử:</b> "Tiếp"; "Bỏ qua".</li></ul>`},
+   </div></div>`;}},
 
-{key:'welcome',slug:'auth-welcome',
+{key:'welcome',slug:'auth-welcome',name:'Chào — chọn cách vào',
  base:()=>({loading:null,snack:null}),
  presets:[['default','Mặc định',{}],['loading','Đang xử lý (Google)',{loading:'google'}],['google-fail','Lỗi: dịch vụ Google',{snack:{text:T.GOOGLE_FAIL,retry:true}}],['offline','Mất mạng',{snack:snackNet}]],
  view:(s,k)=>{const busy=!!s.loading;return `<div class="screen" style="padding:var(--space-6) var(--layout-gutter) var(--space-4)">
@@ -165,16 +88,9 @@ const FRAMES=[
      <p class="alt">Đã có tài khoản? ${link(k,'goLogin','Đăng nhập',busy)}</p>
    </div>
    <footer style="display:flex;justify-content:center;margin-top:var(--space-5);font-size:.875em"><button id="${k}-btn-openPrivacy" type="button" class="link" data-act="openPrivacy" data-scr="${k}" style="display:inline-flex;align-items:center;gap:6px;min-height:48px"${busy?' disabled':''}>Chính sách quyền riêng tư<span style="display:inline-flex;width:1.1em;height:1.1em;fill:currentColor">${icon('openInNew')}</span></button></footer>
- </div>`;},
- notes:`<h3>Dữ liệu → nguồn</h3><ul>
-   <li><span class="tag">IdP</span>Google Sign-In → IdP → ID token (contract §1.1; IdP giả định Firebase, ADR-E06 <i>Proposed</i>)</li>
-   <li><span class="tag">BE</span><code>GET /account/me</code>: 200 → <code>trip-list</code> · 403 <code>ACCOUNT_NOT_REGISTERED</code> → <code>auth-google-consent</code></li>
-   <li>⚠️ email Google trùng tài khoản email chưa xác minh → MSG-GOOGLE-UNVERIFIED, sang <code>auth-login</code> điền sẵn email (AC-F04.5). Page spec ghi máy chủ trả; contract chưa có mã lỗi (xem mục lệch)</li>
-   <li>Huỷ ở hộp chọn tài khoản Google → ở lại màn này, không báo lỗi (AC-F04.2)</li>
-   <li><span class="tag">BE</span>chân màn là <code>ExternalLinkRow</code> (MASTER §4) → <code>privacyPolicyUrl</code> (<code>GET /account/legal</code>)</li>
-   <li><b>Thử:</b> "Tiếp tục với Google" (giả lập tài khoản mới, <code>mock:google-new</code>).</li></ul>`},
+ </div>`;}},
 
-{key:'register',slug:'auth-register',
+{key:'register',slug:'auth-register',name:'Đăng ký bằng email',
  base:()=>({email:'',pw:'',showPw:false,consent:false,errors:{},loading:null,snack:null}),
  presets:[
    ['default','Rỗng',{}],['filled','Đã điền hợp lệ',{...FILLED}],
@@ -194,16 +110,9 @@ const FRAMES=[
      ${consentBox(k,s)}
      ${btn({scr:k,act:'submit',submit:true,variant:'primary',label:'Tạo tài khoản',loading:s.loading==='submit'})}
      <p class="alt">Đã có tài khoản? ${link(k,'goLogin','Đăng nhập',busy)}</p>
-   </form></div>`;},
- notes:`<h3>Dữ liệu → nguồn</h3><ul>
-   <li><span class="tag">IdP</span>email, mật khẩu: chỉ gửi IdP, không gửi Backend, không ghi log (contract §1.1, NFR-ATP-01)</li>
-   <li><span class="tag">App</span>kiểm định dạng email, mật khẩu ≥ 8 ký tự; ô đồng ý không tick sẵn</li>
-   <li><span class="tag">BE</span>2 liên kết → <code>termsUrl</code>, <code>privacyPolicyUrl</code> (<code>GET /account/legal</code>)</li>
-   <li><span class="tag">BE</span>"Tạo tài khoản" → <code>POST /account/me</code> <code>{consent.accepted, consent.termsVersion}</code> + <code>Idempotency-Key</code>; 201 <code>emailVerification: unverified</code> → <code>auth-verify-email</code></li>
-   <li>Bỏ ô đồng ý ⇒ không gọi <code>POST /me</code>, xoá danh tính IdP vừa tạo trên máy</li>
-   <li><b>Thử:</b> email <code>${EXISTING}</code> → "đã có tài khoản"; "abc@" → sai định dạng.</li></ul>`},
+   </form></div>`;}},
 
-{key:'verify',slug:'auth-verify-email',risk:'INT-04',
+{key:'verify',slug:'auth-verify-email',name:'Xác minh email',
  base:()=>({mode:'screen',email:DEMO_EMAIL,loading:null,snack:null}),
  presets:[
    ['default','Màn sau đăng ký',{}],['no-email','Màn: không có email',{email:null}],
@@ -232,15 +141,9 @@ const FRAMES=[
      </div>
      ${btn({scr:k,act:'continue',variant:'primary',label:'Tiếp tục',disabled:busy})}
      ${btn({scr:k,act:'resend',variant:'text',label:'Gửi lại email xác minh',loading:s.loading==='resend'})}
-   </div></div>`;},
- notes:`<h3>Dữ liệu → nguồn</h3><ul>
-   <li><span class="tag">BE</span>{email} = <code>Account.email</code> (<code>POST /me</code> 201 hoặc <code>GET /me</code>); không có → bỏ phần "tới {email}"</li>
-   <li><span class="tag">BE</span>"Gửi lại" → <code>POST /account/me/email-verification</code> + <code>Idempotency-Key</code> → 202; 503 <code>ACCOUNT_EMAIL_SEND_FAILED</code> → snackbar lỗi</li>
-   <li><span class="tag">BE</span><code>VerifyEmailBanner</code> (MASTER §4: chưa xác minh · đã gửi lại · lỗi gửi) hiện khi <code>signInMethods</code> có <code>email_password</code> <b>và</b> <code>emailVerification = unverified</code>; tài khoản Google không bao giờ thấy (AC-F02.3)</li>
-   <li>Banner không đóng được; ẩn ở lần <code>GET /me</code> kế tiếp khi đã xác minh</li>
-   <li><b>Thử:</b> "Gửi lại email xác minh".</li></ul>`},
+   </div></div>`;}},
 
-{key:'consent',slug:'auth-google-consent',
+{key:'consent',slug:'auth-google-consent',name:'Đồng ý khi đăng ký bằng Google',
  base:()=>({consent:false,errors:{},loading:null,snack:null,googleEmail:DEMO_EMAIL}),
  presets:[
    ['default','Chưa tick',{}],['no-consent','Lỗi: chưa tick',{errors:{consent:T.CONSENT}}],
@@ -255,14 +158,9 @@ const FRAMES=[
      ${consentBox(k,s)}
      ${btn({scr:k,act:'submit',submit:true,variant:'primary',label:'Tạo tài khoản',loading:s.loading==='submit'})}
      ${btn({scr:k,act:'cancel',variant:'text',label:'Huỷ',disabled:busy})}
-   </form></div>`;},
- notes:`<h3>Dữ liệu → nguồn</h3><ul>
-   <li><span class="tag">IdP</span>{email} = email trong ID token Google; không có → ẩn dòng</li>
-   <li><span class="tag">BE</span>"Tạo tài khoản" → <code>POST /account/me</code> + <code>Idempotency-Key</code> → <code>signInMethods ["google"]</code>, <code>emailVerification not_required</code> → <code>trip-list</code></li>
-   <li><span class="tag">BE</span>2 liên kết → <code>GET /account/legal</code></li>
-   <li>"Huỷ" / đóng / Back → không gọi API, đăng xuất IdP trên máy → <code>auth-welcome</code></li></ul>`},
+   </form></div>`;}},
 
-{key:'login',slug:'auth-login',
+{key:'login',slug:'auth-login',name:'Đăng nhập',
  base:()=>({email:'',pw:'',showPw:false,errors:{},formError:null,loading:null,snack:null,banner:false,fails:0}),
  presets:[
    ['default','Rỗng',{}],['session','Phiên hết hạn (ST-SESSION)',{banner:true}],
@@ -286,16 +184,9 @@ const FRAMES=[
      <div class="or" role="separator" aria-label="hoặc">hoặc</div>
      ${btn({scr:k,act:'google',variant:'secondary',label:'Tiếp tục với Google',icon:GOOGLE,loading:s.loading==='google',disabled:busy})}
      <p class="alt">Chưa có tài khoản? ${link(k,'goRegister','Đăng ký',busy)}</p>
-   </form></div>`;},
- notes:`<h3>Dữ liệu → nguồn</h3><ul>
-   <li><span class="tag">IdP</span>email, mật khẩu → IdP đăng nhập; khoá 5 lần / 15 phút ở IdP ⚠️ CQ-AC-01</li>
-   <li><span class="tag">BE</span>sau đăng nhập → <code>GET /account/me</code> (403 → <code>auth-google-consent</code>)</li>
-   <li><span class="tag">BE</span>banner khi vẫn <code>401 AUTH_TOKEN_EXPIRED</code> sau 1 lần làm mới token; đăng nhập xong quay lại màn trước (AC-F03.5)</li>
-   <li>Trong 15 phút khoá vẫn hiện "Quên mật khẩu?" và nút Google (DQ-17)</li>
-   <li><span class="tag">App</span>phiên lưu ở kho bảo mật hệ điều hành (NFR-ATP-03)</li>
-   <li><b>Thử:</b> mật khẩu đúng <code>${CORRECT_PW}</code>; sai 5 lần liên tiếp → khoá.</li></ul>`},
+   </form></div>`;}},
 
-{key:'forgot',slug:'auth-forgot-password',risk:'INT-04',
+{key:'forgot',slug:'auth-forgot-password',name:'Quên mật khẩu',
  base:()=>({step:'input',email:'',errors:{},loading:null,snack:null,result:null}),
  presets:[
    ['default','Rỗng',{}],['prefilled','Điền sẵn từ đăng nhập',{email:DEMO_EMAIL}],
@@ -326,16 +217,9 @@ const FRAMES=[
        ${res?`<div class="notice" role="status">${icon('info')}<span>${esc(res)}</span></div>`:''}
        ${btn({scr:k,act:'submit',submit:true,variant:'primary',label:'Gửi liên kết',loading:s.loading==='submit'})}
        ${s.result==='google_only'?btn({scr:k,act:'google',variant:'secondary',label:'Tiếp tục với Google',icon:GOOGLE,disabled:busy}):''}
-     </form></div>`;},
- notes:`<h3>Dữ liệu → nguồn</h3><ul>
-   <li><span class="tag">App</span>email bắt buộc, đúng định dạng; điền sẵn nếu mang từ <code>auth-login</code></li>
-   <li><span class="tag">BE</span>"Gửi liên kết" → <code>POST /account/password-reset-requests</code> <code>{email}</code> + <code>Idempotency-Key</code> (không cần đăng nhập)</li>
-   <li><span class="tag">BE</span>202 → bước đã gửi · 409 <code>ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE</code> <code>details.reason</code>: <code>google_only</code> · <code>email_unverified</code> · <code>not_found</code></li>
-   <li><span class="tag">BE</span>503 <code>ACCOUNT_EMAIL_SEND_FAILED</code> → MSG-RESET-SEND-FAIL</li>
-   <li>Đặt mật khẩu mới ở trang hành động của IdP (contract §2.10), không trong app</li>
-   <li><b>Thử:</b> <code>google@example.com</code>, <code>chuaxacminh@example.com</code>, <code>chuaco@example.com</code>, email khác → đã gửi.</li></ul>`},
+     </form></div>`;}},
 
-{key:'privacy',slug:'privacy-policy-viewer',
+{key:'privacy',slug:'privacy-policy-viewer',name:'Xem chính sách / điều khoản',
  base:()=>({doc:'privacy',view:'loaded',from:'register'}),
  presets:[
    ['default','Chính sách (đã tải)',{}],['terms','Điều khoản (đã tải)',{doc:'terms'}],
@@ -356,22 +240,16 @@ const FRAMES=[
        ${s.view==='offline'?`<div class="stateview">${icon('cloudOff')}<p class="body-sm">(Trang lỗi của trình duyệt hệ thống — không do app vẽ.)</p></div>`:
          s.view==='loading'?'':`<h1 class="title-lg">${title}</h1><p class="body-sm">Nội dung do trang công khai phục vụ (<code>web/privacy-policy</code>), cùng URL khai ở Google Play. Mockup không chép nội dung.</p>
          ${[90,100,80,95,70].map(w=>`<div class="skeleton" style="height:12px;width:${w}%;animation:none" aria-hidden="true"></div>`).join('')}`}
-     </div></div>`;},
- notes:`<h3>Dữ liệu → nguồn</h3><ul>
-   <li><span class="tag">BE</span>URL = <code>privacyPolicyUrl</code> / <code>termsUrl</code> của <code>GET /account/legal</code> (page spec: cấu hình app = URL khai ở Play Console; xem mục lệch)</li>
-   <li><span class="tag">App</span>mở bằng Custom Tab của Android; không gọi API khác</li>
-   <li>Đóng → về đúng màn đã mở; form đăng ký giữ nguyên giá trị và ô đồng ý (AC-F39.3)</li>
-   <li>Điểm vào: <code>auth-welcome</code> · <code>auth-register</code> · <code>auth-google-consent</code> · <code>settings</code></li>
-   <li><b>Thử:</b> nút "Mở bằng trình duyệt" (mũi tên ra ngoài); nút đóng.</li></ul>`}
+     </div></div>`;}}
 ];
 
 /* Cụm luồng: mỗi cụm là một chuỗi màn người dùng đi qua liền nhau */
 const GROUPS=[
-  {title:'Mở app lần đầu',desc:'onboarding → auth-welcome · chưa đăng nhập, không gọi máy chủ trừ khi bấm Google',screens:['onboarding','welcome']},
-  {title:'Đăng ký bằng email',desc:'auth-register → auth-verify-email → trip-list (banner nhắc xác minh)',screens:['register','verify']},
-  {title:'Đăng ký bằng Google',desc:'Google lần đầu (GET /me 403) → auth-google-consent → trip-list',screens:['consent']},
-  {title:'Đăng nhập và khôi phục mật khẩu',desc:'auth-login ↔ auth-forgot-password → trang hành động IdP',screens:['login','forgot']},
-  {title:'Điều khoản và chính sách',desc:'mở từ welcome, register, consent, settings · Custom Tab',screens:['privacy']}
+  {title:'Mở app lần đầu',screens:['onboarding','welcome']},
+  {title:'Đăng ký bằng email',screens:['register','verify']},
+  {title:'Đăng ký bằng Google',screens:['consent']},
+  {title:'Đăng nhập và khôi phục mật khẩu',screens:['login','forgot']},
+  {title:'Điều khoản và chính sách',screens:['privacy']}
 ];
 
 /* ---------- Kiểm trường ---------- */
