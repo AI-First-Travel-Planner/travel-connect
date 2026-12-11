@@ -1,25 +1,25 @@
 /* Mockup afp-app — CSS dùng chung cho mọi file nhóm màn.
- * Spike, không merge. Token theo MASTER.md v0.3 §3; giá trị màu lấy đúng
- * lib/core/design_system/tokens/app_colors.dart (TASK-001). Màu, phông: ⏳ chờ brand. */
+ * Spike, không merge. Token theo MASTER.md v0.3 §3; màu và phông theo
+ * spikes/brand/ (nhận diện đề xuất 11/12/2026). */
+@import url("../../brand/fonts/fonts.css");
 :root{
-  /* §3.1 màu — BẢNG MÀU ĐỀ XUẤT, ⏳ chờ brand (Sang chốt dùng cho spike 11/12/2026; journal 2026-12-11-mockup-travel-style)
-     Xanh biển làm màu chính, cam san hô chỉ để trang trí (không dùng cho chữ). Chữ đạt ≥4.5:1 trên nền trắng. */
-  --color-primary:#0E6E73; --color-on-primary:#FFFFFF; --color-primary-soft:#E3F2F1;
-  --color-accent:#F07A52;
-  --color-background:#F5F8F8; --color-surface:#FFFFFF; --color-surface-variant:#EDF3F3;
-  --color-border:#7A8A8C;
-  --color-text-primary:#132A2E; --color-text-secondary:#4A5E62; --color-text-muted:#55676B;
-  --color-warning:#9A5300; --color-warning-container:#FFF1DE; --color-on-warning-container:#5A3300;
-  --color-error:#B3261E; --color-success:#1E7349; --color-info:#1F5FA8;
+  /* §3.1 màu — nhận diện đề xuất "tường vàng, cửa xanh" (spikes/brand/). Vàng chỉ để trang trí, không dùng cho chữ và cảnh báo. */
+  --color-primary:#0B5A4A; --color-on-primary:#FFFFFF; --color-primary-soft:#E0EFEA;
+  --color-accent:#F5B83D;
+  --color-background:#F6F8F5; --color-surface:#FFFFFF; --color-surface-variant:#EBF1ED;
+  --color-border:#75867F;
+  --color-text-primary:#13261F; --color-text-secondary:#475A52; --color-text-muted:#52655D;
+  --color-warning:#8F4700; --color-warning-container:#FFEBD9; --color-on-warning-container:#572B00;
+  --color-error:#B3261E; --color-success:#2A7526; --color-info:#1F5FA8;
   --color-focus:#0B57D0;
-  --shadow-1:0 1px 2px rgba(19,42,46,.06),0 4px 14px rgba(19,42,46,.08);
-  --shadow-2:0 6px 24px rgba(19,42,46,.14);
+  --shadow-1:0 1px 2px rgba(19,38,31,.06),0 4px 14px rgba(19,38,31,.08);
+  --shadow-2:0 6px 24px rgba(19,38,31,.14);
   /* §3.3 */
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px;
   --radius-sm:6px; --radius-md:12px; --radius-lg:20px;
   --size-touch-min:48px; --layout-gutter:16px;
-  /* §3.2 — type.family ⏳ chờ brand: phông hệ thống */
-  --type-family: Roboto, "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif;
+  /* §3.2 — type.family: nhận diện đề xuất */
+  --type-family: "Be Vietnam Pro", Roboto, "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif;
   /* Khung trang (không phải token app) */
   --page-bg:#E7E9EC; --page-ink:#1B1F23; --page-muted:#4A5259; --page-line:#D5D9DD;
 }
@@ -354,7 +354,7 @@ body.scale-130 .snackbar{font-size:18.2px;line-height:26px}
 .btn{border-radius:999px;font-weight:600}
 .btn-secondary{border-color:var(--color-primary)}
 /* Ảnh điểm đến giữ chỗ: khối màu theo điểm đến, không dùng ảnh thật */
-.cover{position:relative;display:block;overflow:hidden;background:linear-gradient(160deg,#2E9AA0 0%,#0E6E73 55%,#0A4F55 100%)}
+.cover{position:relative;display:block;overflow:hidden;background:linear-gradient(160deg,#2F8A74 0%,#0B5A4A 55%,#083F34 100%)}
 .cover::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-35%;height:70%;border-radius:50%;background:rgba(255,255,255,.14)}
 .cover::after{content:"";position:absolute;left:30%;right:-30%;bottom:-45%;height:70%;border-radius:50%;background:rgba(0,0,0,.10)}
 .cover-danang{background:linear-gradient(160deg,#5EC3D0 0%,#1C8FA3 50%,#0E5E73 100%)}
@@ -456,7 +456,7 @@ body.scale-130 .snackbar{font-size:18.2px;line-height:26px}
 .act-card,.opt-card{display:flex;gap:var(--space-3);align-items:flex-start;width:100%;padding:var(--space-3);border:0;border-radius:var(--radius-md);background:var(--color-surface);box-shadow:var(--shadow-1);font:inherit;text-align:left;color:inherit;cursor:pointer}
 .thumb{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:var(--radius-md);flex:none}
 .thumb svg{width:26px;height:26px;fill:#fff}
-.th-attraction{background:linear-gradient(150deg,#5EC3D0,#0E6E73)}
+.th-attraction{background:linear-gradient(150deg,#4FA58F,#0B5A4A)}
 .th-dining{background:linear-gradient(150deg,#F5A46F,#C2552E)}
 .th-lodging{background:linear-gradient(150deg,#9AA9E8,#4D5CB0)}
 .ac-body,.oc-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -478,7 +478,7 @@ body.scale-130 .snackbar{font-size:18.2px;line-height:26px}
 .ob-art{flex:1;min-height:320px}
 .ob-art .cover-tag{top:60px;bottom:auto;right:12px}
 .ob-skip{position:absolute;top:var(--space-2);right:var(--space-3);z-index:3;min-height:var(--size-touch-min);min-width:var(--size-touch-min);padding:0 var(--space-4);border:0;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:inherit;font-size:.875em;font-weight:600;cursor:pointer}
-.ob-sheet{position:relative;z-index:2;margin-top:-28px;padding:var(--space-5) var(--space-5) var(--space-5);display:flex;flex-direction:column;gap:var(--space-4);background:var(--color-surface);border-radius:28px 28px 0 0;box-shadow:0 -6px 24px rgba(19,42,46,.12)}
+.ob-sheet{position:relative;z-index:2;margin-top:-28px;padding:var(--space-5) var(--space-5) var(--space-5);display:flex;flex-direction:column;gap:var(--space-4);background:var(--color-surface);border-radius:28px 28px 0 0;box-shadow:0 -6px 24px rgba(19,38,31,.12)}
 .ob-copy{min-height:8.6em}
 .ob-copy h2{margin:0 0 var(--space-2);font-size:1.625em;line-height:1.25;font-weight:700;text-wrap:balance}
 .ob-copy p{margin:0;line-height:1.5;color:var(--color-text-secondary)}
@@ -516,7 +516,7 @@ body.scale-130 .snackbar{font-size:18.2px;line-height:26px}
 
 /* ---- SCR-02 auth-welcome ---- */
 .wl-art{position:relative;flex:1 0 300px;overflow:hidden;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 10px}
-.wl-art::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(180deg,rgba(245,248,248,0),var(--color-background) 88%)}
+.wl-art::after{content:"";position:absolute;inset:auto 0 0;height:45%;background:linear-gradient(180deg,rgba(246,248,245,0),var(--color-background) 88%)}
 .wl-art .cover-tag{top:12px;right:12px;bottom:auto;z-index:2}
 .wl-col{display:flex;flex-direction:column;gap:10px;margin:-36px 0 -20px}
 .wl-col.mid{margin:-20px 0 10px}
@@ -536,3 +536,10 @@ body.scale-130 .snackbar{font-size:18.2px;line-height:26px}
 .host.has-snack .wl-art{flex-basis:200px}
 .host.has-snack .wl-actions{padding-bottom:96px}
 .scale-130 .host.has-snack .wl-actions{padding-bottom:140px}
+
+/* ---- Nhận diện đề xuất ---- */
+.create-card{border:0;background:var(--color-accent);color:var(--color-text-primary)}
+.ob-spark{color:var(--color-text-primary)}
+.ob-pin{color:var(--color-primary)}
+.wl-logo{border:0;background:var(--color-primary)}
+.wl-logo img{width:56px;height:56px;display:block}
