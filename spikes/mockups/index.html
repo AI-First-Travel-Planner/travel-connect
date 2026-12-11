@@ -1064,6 +1064,158 @@ function afterRender3(k,s){
   const tab=h.querySelector('.day-tabs [aria-selected="true"]'); if(tab){ const bar=tab.parentElement; bar.scrollLeft=tab.offsetLeft-bar.offsetLeft-(bar.clientWidth-tab.offsetWidth)/2; }
 }
 
+/* ================= Thử phong cách app du lịch — 4 màn: trip-list, trip-detail, plan-compare, plan-detail =================
+   Sang chốt 11/12/2026 (journal 2026-12-11-mockup-travel-style): đổi bố cục + bảng màu đề xuất (chờ brand). Chữ giữ nguyên văn page spec. */
+const DEST_CLS={'Hà Nội':'hanoi','Đà Nẵng':'danang','Hội An':'hoian','Đà Lạt':'dalat','TP.HCM':'hcm','Vũng Tàu':'vungtau'};
+const cover=(dest,cls)=>`<span class="cover cover-${DEST_CLS[dest]||'danang'}${cls?' '+cls:''}" aria-hidden="true"><span class="cover-tag">Ảnh minh hoạ</span></span>`;
+const navIcons=`<nav class="bottomnav nav2" aria-label="Điều hướng chính"><span aria-current="page">${icon('luggage')}Chuyến đi</span><span>${icon('person')}Tài khoản</span></nav>`;
+const createCard=k=>`<button type="button" class="create-card" id="${k}-btn-newTrip" data-act="newTrip" data-scr="${k}"><span class="cc-ic">${icon('add')}</span><span class="cc-t">Tạo chuyến đi</span>${icon('arrowRight')}</button>`;
+
+/* ---- SCR-09 trip-list ---- */
+const tripCard2=(k,t,i)=>`<button type="button" class="trip-card2" id="${k}-card-${i}" data-act="openTrip" data-scr="${k}" data-i="${i}">
+  ${cover(t.d[0])}
+  <span class="tc-chips">${statusChip(t.st)}${t.fresh?'<span class="new-dot">Có phương án mới</span>':''}</span>
+  <span class="tc-body"><span class="t1">${t.d.join(' · ')}</span>
+    <span class="tc-row">${icon('calendar')}${formatDate(t.s)} – ${formatDate(t.e)} · ${dayCount(t.s,t.e)} ngày</span>
+    <span class="tc-row">${icon('wallet')}Ngân sách ${formatVnd(t.b)}</span></span></button>`;
+function tripListView2(s,k){
+  let body;
+  if(s.view==='loading') body=`<div class="content" aria-busy="true" aria-label="Đang tải">${[0,1].map(()=>'<div class="skeleton" style="height:230px;border-radius:var(--radius-lg)"></div>').join('')}</div>`;
+  else if(s.view==='empty') body=`<div class="stateview"><span class="cover cover-danang empty-cover" aria-hidden="true"><span class="cover-tag">Minh hoạ (chờ brand)</span></span><p class="body">${T2.LIST_EMPTY}</p>${createCard(k)}</div>`;
+  else if(s.view==='error') body=stateView('error',{scr:k,text:T2.LIST_ERR});
+  else if(s.view==='offline') body=stateView('offline',{scr:k});
+  else body=`<div class="content">${s.banner?banner('info',T.VERIFY_BANNER,link(k,'resendVerify','Gửi lại email')):''}${createCard(k)}${TRIPS.map((t,i)=>tripCard2(k,t,i)).join('')}</div>`;
+  return `<div class="screen"><header class="list-head"><h2>Chuyến đi của tôi</h2></header>${body}<div class="dock">${navIcons}</div></div>`;
+}
+
+/* ---- Hero dùng chung (trip-detail, plan-detail) ---- */
+function hero(k,dest,title,subLine,menuBtn){
+  return `<div class="hero">${cover(dest,'hero-cover')}
+    <div class="hero-bar"><button id="${k}-btn-nav" type="button" class="icon-btn on-img" data-act="nav" data-scr="${k}" aria-label="Quay lại">${icon('back')}</button><span class="sp"></span>${menuBtn||''}</div>
+    <div class="hero-text"><h2>${title}</h2>${subLine?`<p>${subLine}</p>`:''}</div></div>`;
+}
+const menuBtnOf=(k,s)=>`<button id="${k}-btn-menu" type="button" class="icon-btn on-img" data-act="menu" data-scr="${k}" aria-label="Tuỳ chọn khác" aria-haspopup="menu" aria-expanded="${!!s.menu}">${icon('more')}</button>`;
+
+/* ---- SCR-12 trip-detail ---- */
+const detailViewOld=detailView;
+detailView=function(s,k){
+  if(s.view!=='default') return detailViewOld(s,k);
+  const one=!!s.single, dests=one?['Đà Nẵng']:['Đà Nẵng','Hội An'], busy=!!s.loading;
+  const st={none:'none',fail:'none',nonePlans:'none',generating:'generating',pending:'pending'}[s.status];
+  const act={
+    none:`<p class="body">${T2.NO_ITIN}</p>${btn({scr:k,act:'createPlan',variant:'primary',label:'Tạo lịch trình',icon:icon('sparkle')})}`,
+    fail:`<p class="body">${T2.PLAN_FAIL}</p>${btn({scr:k,act:'createPlan',variant:'primary',label:'Tạo lịch trình',icon:icon('sparkle')})}${btn({scr:k,act:'editTrip',variant:'secondary',label:'Sửa chuyến đi'})}`,
+    nonePlans:`<p class="body">${T2.PLAN_NONE}</p>${btn({scr:k,act:'createPlan',variant:'primary',label:'Tạo lịch trình',icon:icon('sparkle')})}${btn({scr:k,act:'editTrip',variant:'secondary',label:'Sửa chuyến đi'})}`,
+    generating:`<p class="body" style="display:flex;gap:var(--space-2);align-items:center"><span class="spinner" aria-hidden="true"></span>${T2.GENERATING}</p>${btn({scr:k,act:'viewProgress',variant:'secondary',label:'Xem tiến trình'})}`,
+    pending:`<p class="body">${T2.PENDING(3)}</p>${btn({scr:k,act:'viewPlans',variant:'primary',label:'Xem phương án'})}`
+  }[s.status];
+  const none=`<span class="none">${T2.NONE}</span>`;
+  const tile=(ic,l,v)=>`<div class="fact">${icon(ic)}<span class="fl">${l}</span><span class="fv">${v}</span></div>`;
+  let dlg='';
+  if(s.dialog==='delete') dlg=dialogHtml(k,{title:T2.DEL_T,body:T2.DEL_B,actions:btn({scr:k,act:'closeDialog',variant:'text',label:'Huỷ',disabled:busy})+btn({scr:k,act:'confirmDelete',variant:'destructive',label:'Xoá',loading:s.loading==='delete'})});
+  return `<div class="screen" style="position:relative">
+    ${hero(k,dests[0],dests.join(' · '),`${formatDate('2026-12-20')} – ${formatDate('2026-12-22')} · 3 ngày`,menuBtnOf(k,s))}
+    ${s.menu?`<div class="menu on-hero" role="menu"><button type="button" role="menuitem" data-act="editTrip" data-scr="${k}">Sửa chuyến đi</button>${one?'':`<button type="button" role="menuitem" data-act="orderDest" data-scr="${k}">Thứ tự điểm đến</button>`}<button type="button" role="menuitem" data-act="askDelete" data-scr="${k}">Xoá chuyến đi</button></div>`:''}
+    <div class="content overlap">
+      <div class="action-card">${statusChip(st)}${act}</div>
+      <div class="fact-grid">${tile('wallet','Tổng ngân sách',formatVnd(10000000))}${tile('person','Số người',none)}${tile('schedule','Giờ đi','07:30')}${tile('schedule','Giờ về',none)}</div>
+      <section class="info-sec"><h3>Điểm đến</h3><ol class="stops">${dests.map((d,i)=>`<li><span class="stop-n">${i+1}</span>${d}</li>`).join('')}</ol></section>
+      <section class="info-sec"><h3>Sở thích</h3><div class="tag-row">${['ẩm thực','văn hoá – lịch sử'].map(x=>`<span class="tag-chip">${x}</span>`).join('')}</div></section>
+      <section class="info-sec"><h3>Phương tiện</h3>${none}</section>
+    </div>${dlg}</div>`;
+};
+
+/* ---- SCR-14 plan-compare ---- */
+function planCard2(k,id,s){
+  const p={...PLAN[id],assumed:!!s.assumed}, rep=(s.reported||[]).includes(p.rank);
+  const pct=Math.min(100,Math.round(p.total/TRIP3.budget*100));
+  return `<article class="plan-card2${p.kind==='alternative'?' is-alt':''}" aria-labelledby="${k}-pc-${p.rank}">
+    <header class="pc-head"><span class="rank" aria-hidden="true">${p.rank}</span><h3 id="${k}-pc-${p.rank}">Phương án ${p.rank}</h3></header>
+    ${p.kind==='alternative'?`<span class="status-chip warn">${icon('warning')}Phương án thay thế</span>${violList(k,p.viol)}`:''}
+    ${costSummary(p)}
+    <span class="meter${p.over>0?' over':''}" aria-hidden="true"><i style="width:${pct}%"></i></span>
+    <ul class="meta-chips"><li>${icon('calendar')}3 ngày</li><li>${icon('schedule')}${p.timed} hoạt động có giờ</li><li>${icon('pin')}${p.unsch} gợi ý chưa xếp giờ</li></ul>
+    <div class="pc-actions">${cardBtn(k,'viewDetail',p.rank,'secondary','Xem chi tiết',` data-p="${id}"`)}${cardBtn(k,'choose',p.rank,'primary','Chọn phương án này',` data-p="${id}"`)}</div>
+    <button type="button" class="report-btn" id="${k}-report-${p.rank}" data-act="reportPlan" data-scr="${k}" data-i="${p.rank}"${rep?' disabled':''}>${icon(rep?'check':'flag')}${rep?T3.REPORTED:T3.REPORT}</button>
+  </article>`;
+}
+const compareViewOld=compareView;
+compareView=function(s,k){
+  if(s.view!=='default') return compareViewOld(s,k);
+  const one=s.set==='one', ids=SETS[s.set];
+  const count=s.set==='alt'?banner('warning',T3.ALT_ONLY):`<p class="count-line2">${icon('sparkle')}<span>${ids.length===3?T3.COUNT3:T3.COUNTN(ids.length)}</span></p>`;
+  return `<div class="screen">${appbar(k,sub('Chọn phương án',`${one?'Đà Nẵng':TRIP3.title} · ${TRIP3.dates}`),'back')}<div class="content">
+    ${s.regen?banner('info',T3.REGEN_BANNER):''}
+    ${count}
+    <p class="budget-pill">${icon('wallet')}<span>Ngân sách của bạn: <b>${formatVnd(TRIP3.budget)}</b></span></p>
+    ${ids.map(id=>planCard2(k,id,s)).join('')}
+    <p class="foot-note">${MSG.ESTIMATE}</p>
+  </div>${s.dialog==='select'?selectDialog(k,s):''}</div>`;
+};
+
+/* ---- SCR-16 plan-detail ---- */
+const THUMB_IC={attraction:'pin',dining:'restaurant',lodging:'hotel'};
+function actCard(k,it,i){
+  const p=P[it.a];
+  const warn=it.w==='hours'?`<span class="act-warn">${icon('warning')}${T3.NO_HOURS}</span>`
+    :it.w==='viol-hours'?`<span class="act-warn viol">${icon('warning')}Ngoài giờ mở cửa (07:00–17:00)</span>`:'';
+  return `<li class="tl-item"><span class="tl-dot" aria-hidden="true"></span><button type="button" class="act-card" id="${k}-act-${i}" data-act="openPlace" data-scr="${k}" data-p="${it.a}">
+    <span class="thumb th-${p.type}" aria-hidden="true">${icon(THUMB_IC[p.type])}</span>
+    <span class="ac-body"><span class="time">${it.t}</span><span class="nm">${p.name}</span><span class="meta">${TYPE_VI[p.type]} · ${durTxt(p.dur)}</span>${warn}</span></button></li>`;
+}
+function legItem(l){
+  const f=(v,fmt)=>v==null?UNK:fmt(v);
+  return `<li class="tl-leg"><span class="leg-ic" aria-hidden="true">${icon('car')}</span><span class="leg-txt"><span>${l.inter?'Liên tỉnh · ':''}${l.mode||`Phương tiện ${UNK}`} · ${f(l.min,m=>m+' phút')} · ${f(l.km,v=>dec(v)+' km')} · ${f(l.cost,formatVnd)}</span>
+    <span class="leg-src">${EST} ${srcNote(l.inter?'Bảng chặng liên tỉnh':'Dịch vụ tuyến đường')}</span></span></li>`;
+}
+function optCard(k,key,i,kind){
+  const p=P[key], first=p.opt[0]===1;
+  const lines=[
+    kind==='dining'?`Món: ${p.dishes.join(', ')}`:'',
+    `Chi phí ước tính: ${p.price==null?UNK:formatVnd(p.price)+(kind==='lodging'?' / đêm':' / người')} ${p.price==null?'':EST}`,
+    `Đánh giá: ${p.rating==null?UNK:`${dec(p.rating)} (${thousands(p.ratingN)} lượt)`}`,
+    `Vị trí: ${p.coord||UNK}`,
+    kind==='lodging'?`Khoảng cách: ${p.dist==null?UNK:dec(p.dist)+' km'}`:''
+  ].filter(Boolean);
+  return `<li><button type="button" class="opt-card" id="${k}-${kind}-${i}" data-act="openPlace" data-scr="${k}" data-p="${key}">
+    <span class="thumb th-${p.type}" aria-hidden="true">${icon(THUMB_IC[p.type])}</span>
+    <span class="oc-body"><span class="opt-h"><b>Lựa chọn ${p.opt[0]} · ${p.name}</b>${first?`<span class="missing">${LABEL.OPTION_1}</span>`:''}</span>
+    ${lines.map(t=>`<span class="opt-l">${t}</span>`).join('')}</span></button></li>`;
+}
+const detailPlanViewOld=detailPlanView;
+detailPlanView=function(s,k){
+  if(s.view!=='default') return detailPlanViewOld(s,k);
+  const p=PLAN[s.plan], days=DAYS.valid, day=DAYS[s.plan==='alt'?'alt':'valid'][s.day-1];
+  let n=0;
+  return `<div class="screen" style="position:relative">
+    ${hero(k,day.dest,`Phương án ${p.rank}`,`${TRIP3.title} · ${TRIP3.dates}`,menuBtnOf(k,s))}
+    ${s.menu?`<div class="menu on-hero" role="menu"><button type="button" role="menuitem" data-act="detailReport" data-scr="${k}">${T3.REPORT}</button></div>`:''}
+    <div class="content overlap">
+      <div class="sum-card raised">${costSummary({...p,assumed:false})}${btn({scr:k,act:'viewCost',variant:'secondary',label:'Xem chi phí'})}</div>
+      ${p.kind==='alternative'?`<div class="banner warning" role="status">${icon('warning')}<div class="banner-body"><b>Phương án thay thế — có ${p.viol.length} vi phạm</b>${violList(k,p.viol,true)}</div></div>`:''}
+      <div class="day-tabs pills" role="tablist" aria-label="Các ngày">${days.map(d=>`<button type="button" role="tab" id="${k}-tab-${d.d}" data-act="pickDay" data-scr="${k}" data-d="${d.d}" aria-selected="${s.day===d.d}" aria-controls="${k}-panel"><b>Ngày ${d.d}</b><span>${d.date} · ${d.dest}</span></button>`).join('')}</div>
+      <div class="day-body" role="tabpanel" id="${k}-panel" aria-labelledby="${k}-tab-${s.day}">
+        <ol class="timeline2">${day.items.map(it=>it.a?actCard(k,it,n++):legItem(it)).join('')}</ol>
+        ${!n?`<p class="body-sm day-note">${T3.INTERCITY_DAY}</p>`:''}
+        <div class="collapse" data-field="${k}-unsch">
+          <button type="button" class="collapse-h" id="${k}-unsch" data-act="toggleUnsch" data-scr="${k}" aria-expanded="${!!s.unschOpen}">${LABEL.UNSCHEDULED} (${UNSCH.length})${icon(s.unschOpen?'arrowUp':'arrowDown')}</button>
+          ${s.unschOpen?`<ul class="unsch-list">${UNSCH.map((key,i)=>`<li><button type="button" id="${k}-us-${i}" data-act="openPlace" data-scr="${k}" data-p="${key}"><b>${P[key].name}</b><span>${T3.UNSCH_WHY}</span></button></li>`).join('')}</ul>`:''}
+        </div>
+        <h3 class="sec-h">${icon('restaurant')}Ăn uống trong ngày</h3>
+        <ul class="opt-list">${day.dining.map((key,i)=>optCard(k,key,i,'dining')).join('')}</ul>
+        ${day.lodging?`<h3 class="sec-h">${icon('hotel')}Lưu trú tại ${day.dest}</h3><ul class="opt-list">${day.lodging.map((key,i)=>optCard(k,key,i,'lodging')).join('')}</ul>`:''}
+      </div>
+    </div>
+    <div class="dock"><div class="dock-action">${btn({scr:k,act:'detailSelect',variant:'primary',label:'Chọn phương án này'})}</div></div>
+    ${s.dialog==='select'?dialogHtml(k,{title:s.regen?T3.REP_T:T3.SEL_T(p.rank),body:(s.regen?T3.REP_B(p.rank):T3.SEL_B)+(p.kind==='alternative'?' '+T3.SEL_ALT:''),
+      actions:btn({scr:k,act:'closeDialog',variant:'text',label:'Xem lại',disabled:s.loading==='select'})+btn({scr:k,act:'confirmSelect',variant:'primary',label:s.regen?'Thay lịch trình':'Chọn',loading:s.loading==='select'})}):''}
+  </div>`;
+};
+FRAMES.find(f=>f.key==='tripList').view=tripListView2;
+FRAMES.find(f=>f.key==='tripDetail').view=(s,k)=>detailView(s,k);
+FRAMES.find(f=>f.key==='plan-compare').view=(s,k)=>compareView(s,k);
+FRAMES.find(f=>f.key==='plan-detail').view=(s,k)=>detailPlanView(s,k);
+
 M_.init({groups:GROUPS,frames:FRAMES,act:ACT,submit:SUBMIT,onBlur:onBlurAll,afterRender:afterRender3});
 })();
 </script>

@@ -1,0 +1,13 @@
+# 2026-12-11 · spike/mockups · Đổi giao diện mockup theo mẫu app du lịch
+
+- Quyết định (00-authority §E): **Sang chốt tại chỗ** ngày 11/12/2026, trả lời 3 câu hỏi:
+  - "Đổi cả bố cục" — theo mẫu app du lịch: thẻ có ảnh bìa, màn chi tiết có ảnh hero, lịch trình dạng timeline.
+  - "Bảng màu đề xuất, gắn nhãn" — dùng một bảng màu đề xuất kiểu du lịch, ghi rõ "đề xuất, chờ brand".
+  - "3–4 màn chính trước" — làm thử trên `trip-list`, `trip-detail`, `plan-compare`, `plan-detail`; duyệt hướng rồi mới áp cho các màn còn lại.
+- Luật bị treo, **chỉ trong `spikes/mockups/`** (spike, không merge):
+  - `08-design-spec.md` luật cứng 1 + mục "Đổi design" (đổi bố cục phải sửa design spec trước).
+  - MASTER v0.3 §3 "Chờ brand: không bịa mã màu".
+- Chưa đổi: page spec, MASTER (repo spec chỉ đọc). Nếu hướng mới được duyệt cho app thật ⇒ phải có commit `design({page})` ở repo spec + MASTER §3 trước khi task app dùng.
+- Giữ nguyên: mọi chữ hiển thị nguyên văn page spec, đủ trạng thái, nhãn dữ liệu thiếu (MASTER §7), tương phản ≥4.5:1 cho chữ, vùng chạm ≥48dp, không tràn ở cỡ chữ 130%.
+- Ảnh điểm đến: chưa có ảnh được phép dùng ⇒ khối màu giữ chỗ có nhãn "Ảnh minh hoạ", không lấy ảnh trên mạng.
+- Nguồn tham khảo mẫu giao diện: screensdesign.com (travel itinerary app design examples), các case study trên Medium/Contra, GitHub wiki MetisArom/trip-view (nút tạo chuyến đi đặt đầu danh sách).
