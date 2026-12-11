@@ -1,6 +1,7 @@
 /* Mockup afp-app — JS dùng chung. Spike, không merge.
- * Mỗi file nhóm màn gọi Mockup.init({ frames, act, submit, onBlur }).
- * frame = { key, slug, risk?, base: () => state, presets: [[id, nhãn, patch]], view: s => html, notes: html }
+ * Mỗi file nhóm màn gọi Mockup.init({ groups, frames, act, submit, onBlur }).
+ * frame = { key, slug, risk?, base: () => state, presets: [[id, nhãn, patch]], view: (s, inst) => html, notes: html }
+ * Mỗi preset vẽ thành một khung riêng; act/submit/onBlur nhận inst ("<màn>--<preset>").
  */
 (function(){
 'use strict';
@@ -111,16 +112,24 @@ function stateView(kind,o){
   return '';
 }
 
-/* ---------- Khung, trạng thái, sự kiện ---------- */
+/* ---------- Khung, trạng thái, sự kiện ----------
+ * Mỗi trạng thái của mỗi màn là một khung riêng: inst = "<màn>--<trạng thái>".
+ * S[inst] là state riêng của khung đó; view(s, inst) dùng inst làm tiền tố id và data-scr.
+ */
 const S={}; let CFG=null; let rendering=false;
-const FR=k=>CFG.frames.find(f=>f.key===k);
+const SEP='--';
+const keyOf=inst=>String(inst).split(SEP)[0];
+const presetOf=inst=>String(inst).split(SEP)[1];
+const instId=(key,p)=>key+SEP+p;
+const clone=o=>JSON.parse(JSON.stringify(o||{}));
+const FR=inst=>CFG.frames.find(f=>f.key===keyOf(inst));
 
 function render(scr,focusId){
   const host=document.getElementById('host-'+scr), slot=document.getElementById('snack-'+scr), s=S[scr];
   const active=focusId||(host.contains(document.activeElement)||slot.contains(document.activeElement)?document.activeElement.id:null);
   const top=host.scrollTop;
   rendering=true;
-  host.innerHTML=FR(scr).view(s);
+  host.innerHTML=FR(scr).view(s,scr);
   slot.innerHTML=s.snack?`<div class="snackbar" role="status"><span class="snack-text">${esc(s.snack.text)}${s.snack.ref?`<small>Mã tham chiếu: ${DEMO_REF}</small>`:''}</span>${s.snack.retry?`<button id="${scr}-btn-retry" type="button" class="snack-action" data-act="retry" data-scr="${scr}">Thử lại</button>`:''}</div>`:'';
   host.classList.toggle('has-snack',!!s.snack);
   host.scrollTop=top;
@@ -128,11 +137,11 @@ function render(scr,focusId){
   rendering=false;
   if(CFG.afterRender) CFG.afterRender(scr,s);
 }
-function setPreset(scr,key){
-  const f=FR(scr), p=f.presets.find(x=>x[0]===key)||f.presets[0];
-  S[scr]=Object.assign(f.base(),JSON.parse(JSON.stringify(p[2])));
-  document.getElementById('sel-'+scr).value=p[0];
-  render(scr);
+/* Đặt khung về đúng trạng thái của nó; patch (tuỳ chọn) đè thêm, dùng khi luồng mang dữ liệu sang màn sau */
+function setPreset(inst,patch){
+  const f=FR(inst), p=f.presets.find(x=>x[0]===presetOf(inst))||f.presets[0];
+  S[inst]=Object.assign(f.base(),clone(p[2]),clone(patch));
+  render(inst);
 }
 function patchField(scr,name){
   const wrap=document.querySelector(`[data-field="${scr}-${name}"]`); if(!wrap)return;
@@ -144,33 +153,48 @@ function patchField(scr,name){
 function focusFirstError(scr,order){ const n=order.find(k=>S[scr].errors[k]); if(n){const el=document.getElementById(`${scr}-${n}`);if(el)el.focus();} }
 let toastTimer;
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),4500);}
-function go(scr,preset){
-  if(preset) setPreset(scr,preset);
-  const col=document.getElementById('col-'+scr); if(!col){toast(`→ ${scr} (màn ở file nhóm khác)`);return;}
-  col.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'nearest',inline:'center'});
-  col.classList.add('highlight');setTimeout(()=>col.classList.remove('highlight'),1400);
+/* Nhảy tới khung <màn, trạng thái> (mặc định trạng thái đầu); patch: đặt lại khung đó kèm dữ liệu mang sang */
+function go(key,preset,patch){
+  const f=CFG.frames.find(x=>x.key===key); if(!f){toast(`→ ${key} (màn ở file nhóm khác)`);return;}
+  const inst=instId(key,preset||f.presets[0][0]);
+  if(patch) setPreset(inst,patch);
+  const col=document.getElementById('col-'+inst); if(!col)return;
+  col.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center',inline:'center'});
+  col.classList.add('highlight');setTimeout(()=>col.classList.remove('highlight'),1600);
 }
 const later=(fn,ms)=>setTimeout(fn,ms||1000);
 const clean=o=>{Object.keys(o).forEach(k=>o[k]||delete o[k]);return o;};
 
+/* cfg.groups = [{ title, desc?, screens: [key…] }] — cụm luồng; thiếu thì gộp một cụm */
 function init(cfg){
   CFG=cfg;
-  const framesEl=document.getElementById('frames');
-  framesEl.innerHTML=cfg.frames.map(f=>`<div class="frame-col" id="col-${f.key}">
-    <div class="frame-head"><span><span class="slug">${f.slug}</span>${f.risk?`<span class="risk" title="Page spec gắn AT-RISK">AT-RISK ${f.risk}</span>`:''}</span>
-      <select id="sel-${f.key}" data-preset="${f.key}" aria-label="Trạng thái ${f.slug}">${f.presets.map(p=>`<option value="${p[0]}">${p[1]}</option>`).join('')}</select></div>
-    <div class="phone"><div class="statusbar" aria-hidden="true"><span>9:41</span><span>▾ ▴ ▮</span></div>
-      <div class="host" id="host-${f.key}"></div><div class="snack-slot" id="snack-${f.key}" aria-live="polite"></div></div>
-    <div class="notes">${typeof f.notes==='function'?f.notes():f.notes}</div></div>`).join('');
+  const fr=k=>cfg.frames.find(f=>f.key===k);
+  const groups=cfg.groups||[{title:'Các màn',screens:cfg.frames.map(f=>f.key)}];
+  const root=document.getElementById('frames');
+  root.className='groups';
+  root.innerHTML=groups.map((g,gi)=>`<section class="group" id="grp-${gi+1}" aria-labelledby="grp-${gi+1}-h">
+    <header class="group-head"><h2 id="grp-${gi+1}-h">${gi+1}. ${g.title}</h2>${g.desc?`<p>${g.desc}</p>`:''}</header>
+    ${g.screens.map(k=>{const f=fr(k);return `<div class="screen-row" id="row-${k}">
+      <div class="row-head"><span class="slug">${f.slug}</span>${f.risk?`<span class="risk" title="Page spec gắn AT-RISK">AT-RISK ${f.risk}</span>`:''}<span class="count">· ${f.presets.length} trạng thái</span></div>
+      <div class="row-body"><div class="notes">${typeof f.notes==='function'?f.notes():f.notes}</div>
+        <div class="strip" role="list" aria-label="Các trạng thái của ${f.slug}">${f.presets.map(p=>{const inst=instId(k,p[0]);return `<div class="frame-col" role="listitem" id="col-${inst}">
+          <div class="frame-head"><span class="state">${p[1]}<small>${p[0]}</small></span><button type="button" class="reset" data-reset="${inst}" title="Đặt lại khung" aria-label="Đặt lại khung ${f.slug}: ${p[1]}">↺</button></div>
+          <div class="phone"><div class="statusbar" aria-hidden="true"><span>9:41</span><span>▾ ▴ ▮</span></div>
+            <div class="host" id="host-${inst}"></div><div class="snack-slot" id="snack-${inst}" aria-live="polite"></div></div></div>`;}).join('')}</div></div></div>`;}).join('')}
+  </section>`).join('');
+  const nav=document.getElementById('group-nav');
+  if(nav) nav.innerHTML=groups.map((g,gi)=>`<a href="#grp-${gi+1}">${gi+1}. ${g.title}</a>`).join('');
 
   document.addEventListener('click',e=>{
     const box=e.target.closest('.flow [data-go]');
     if(box){go(box.dataset.go);return;}
+    const rs=e.target.closest('[data-reset]');
+    if(rs){setPreset(rs.dataset.reset);return;}
     const el=e.target.closest('[data-act]'); if(!el)return;
     if(el.tagName==='A')e.preventDefault();
     if(el.disabled)return;
     const act=el.dataset.act; if(act==='submit'&&el.type==='submit')return; // form submit xử lý
-    const fn=(cfg.act&&cfg.act[act])||BUILTIN[act];
+    const fn=(cfg.act&&cfg.act[act])||BUILTIN[act]; /* fn(inst, el); màn = keyOf(inst) */
     if(fn) fn(el.dataset.scr,el); else toast(`(chưa nối hành động "${act}")`);
   });
   document.addEventListener('keydown',e=>{
@@ -180,22 +204,22 @@ function init(cfg){
   document.addEventListener('submit',e=>{
     const f=e.target.closest('[data-form]'); if(!f)return; e.preventDefault();
     if(S[f.dataset.form].loading)return;
-    cfg.submit[f.dataset.form]();
+    cfg.submit[keyOf(f.dataset.form)](f.dataset.form);
   });
   document.addEventListener('input',e=>{
     const t=e.target; if(t.dataset&&t.dataset.scr&&t.dataset.name&&t.type!=='checkbox'&&S[t.dataset.scr]) S[t.dataset.scr][t.dataset.name]=t.value;
   });
   document.addEventListener('change',e=>{
     const t=e.target;
-    if(t.dataset&&t.dataset.preset){ setPreset(t.dataset.preset,t.value); return; }
     if(t.type==='checkbox'&&t.dataset&&t.dataset.scr&&S[t.dataset.scr]){ const s=S[t.dataset.scr]; s[t.dataset.name]=t.checked; if(t.checked&&s.errors)delete s.errors[t.dataset.name]; patchField(t.dataset.scr,t.dataset.name); }
     if(t.id==='scale130') document.body.classList.toggle('scale-130',t.checked);
+    if(t.id==='zoom75') document.body.classList.toggle('zoom-75',t.checked);
   });
   document.addEventListener('focusout',e=>{
     if(rendering||!cfg.onBlur)return; const t=e.target;
     if(t.dataset&&t.dataset.scr&&t.dataset.name&&t.type!=='checkbox') cfg.onBlur(t.dataset.scr,t.dataset.name);
   });
-  cfg.frames.forEach(f=>setPreset(f.key,f.presets[0][0]));
+  cfg.frames.forEach(f=>f.presets.forEach(p=>setPreset(instId(f.key,p[0]))));
 }
 /* Hành động mặc định */
 const BUILTIN={
@@ -210,5 +234,5 @@ const BUILTIN={
 
 window.Mockup={MSG,LABEL,EMAIL_RE,DEMO_REF,formatVnd,formatDate,formatDateWeekday,formatDayCount,
   icon,GOOGLE,esc,errHtml,btn,link,appbar,textField,consentBox,banner,stateView,descHtml,
-  S,render,setPreset,patchField,focusFirstError,toast,go,later,clean,init};
+  S,keyOf,presetOf,instId,render,setPreset,patchField,focusFirstError,toast,go,later,clean,init};
 })();
