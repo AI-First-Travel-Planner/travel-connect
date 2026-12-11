@@ -3,14 +3,14 @@
 <title>Nhận diện đề xuất</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-:root{--xanh:#0B5A4A;--vang:#F5B83D;--ngoi:#B8472A;--voi:#F6F8F5;--muc:#13261F;--phu:#475A52}
+:root{--xanh:#0862D2;--vang:#FFC22E;--voi:#F1F6FC;--muc:#0F2137;--phu:#4A5C73}
 *{box-sizing:border-box}
 body{margin:0;background:var(--voi);color:var(--muc);font:400 17px/1.6 'Be Vietnam Pro',sans-serif}
 img{display:block;max-width:100%}
-.wall{background:var(--vang);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:40px;padding:72px 6vw;min-height:560px}
-.wall h1{margin:0;font:700 clamp(52px,8.4vw,132px)/.95 Phudu,sans-serif;color:var(--xanh);text-wrap:balance}
+.wall{color:#fff;background:var(--xanh);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:40px;padding:72px 6vw;min-height:560px}
+.wall h1{margin:0;font:700 clamp(52px,8.4vw,132px)/1.15 Phudu,sans-serif;text-wrap:balance}
 .wall p{max-width:34ch;margin:28px 0 0;font-size:20px;font-weight:500}
-.wall .icon{justify-self:center;width:min(340px,100%);border-radius:24%}
+.wall .icon{justify-self:center;width:min(340px,100%);border-radius:24%;border:3px solid #fff}
 section{padding:72px 6vw 0;max-width:1360px}
 section:last-of-type{padding-bottom:88px}
 h2{margin:0 0 8px;font-size:32px;line-height:1.25;font-weight:700;letter-spacing:-.02em}
@@ -23,13 +23,13 @@ section>p{margin:0 0 28px;max-width:68ch;color:var(--phu)}
 figcaption{margin-top:8px;font-size:15px;color:var(--phu)}
 .sizes{display:flex;align-items:flex-end;gap:28px;margin-top:32px}
 .sizes img{border-radius:24%}
-/* Bảng màu = cánh cửa chớp: mỗi nan một màu, nan càng dày dùng càng nhiều */
-.shutter{display:flex;flex-direction:column;gap:6px;padding:14px;background:#083F34}
+/* Nan càng dày, màu dùng càng nhiều */
+.shutter{display:flex;flex-direction:column;gap:6px;padding:14px;background:#063F87}
 .slat{display:grid;grid-template-columns:minmax(0,1.1fr) 110px minmax(0,2.4fr);gap:20px;align-items:center;padding:0 24px;min-height:58px}
 .slat b{font-weight:600}
 .slat.l{min-height:120px}.slat.m{min-height:88px}
 table{border-collapse:collapse;width:100%;max-width:860px;font-size:16px}
-th,td{text-align:left;padding:10px 16px 10px 0;border-bottom:1px solid #D3DDD7}
+th,td{text-align:left;padding:10px 16px 10px 0;border-bottom:1px solid #D5E0EC}
 td i{display:inline-block;width:22px;height:22px;border-radius:6px;vertical-align:-5px;margin-right:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 .type{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
 .sign{font:700 72px/1.05 Phudu;color:var(--xanh)}
@@ -40,28 +40,28 @@ td i{display:inline-block;width:22px;height:22px;border-radius:6px;vertical-alig
 a{color:var(--xanh)}
 @media(max-width:820px){.wall,.logos,.type{grid-template-columns:minmax(0,1fr)}.wall .icon{width:200px;justify-self:start}.slat{grid-template-columns:1fr auto;padding:12px 16px}.slat span:last-child{grid-column:1/-1}.sign{font-size:48px}}
 </style></head><body>
-<header class="wall"><div><h1>Tường vàng, cửa xanh</h1><p>Nhận diện đề xuất cho app lập lịch trình du lịch trong nước. Màu lấy từ những căn nhà phố cũ quét vôi vàng, cửa chớp xanh ở Hà Nội và Hội An.</p></div><img class="icon" src="logo/app-icon.svg" alt="Biểu tượng app: ghim bản đồ đội nón lá"></header>
+<header class="wall"><div><h1>Xanh biển, nắng vàng</h1><p>Nhận diện đề xuất cho app lập lịch trình du lịch trong nước. Xanh biển tươi làm màu chính, vàng nắng làm điểm nhấn, ảnh thật của các điểm đến giữ vai trò chính.</p></div><img class="icon" src="logo/app-icon.svg" alt="Biểu tượng app: ghim bản đồ đội nón lá"></header>
 
 <section><h2>Logo</h2><p>Ghim bản đồ đội nón lá: một điểm đến, ở Việt Nam. Biểu tượng không chứa chữ cái nào, nên đổi tên app thì chỉ phải thay phần chữ.</p>
 <div class="logos"><figure><div class="box"><img src="logo/horizontal.svg" alt="Logo ngang"></div><figcaption>Logo ngang, dùng trên nền sáng</figcaption></figure>
-<figure><div class="box g"><img src="logo/mark-on-green.svg" alt="Biểu tượng trên nền xanh"></div><figcaption>Trên nền xanh, ghim màu trắng</figcaption></figure>
+<figure><div class="box g"><img src="logo/mark-on-blue.svg" alt="Biểu tượng trên nền xanh biển"></div><figcaption>Trên nền xanh, ghim màu trắng</figcaption></figure>
 <figure><div class="box y"><img src="logo/mark-mono.svg" alt="Biểu tượng một màu"></div><figcaption>Một màu, dùng trên nền vàng hoặc khi in</figcaption></figure></div>
 <div class="sizes"><img src="logo/app-icon.svg" width="96" alt=""><img src="logo/app-icon.svg" width="64" alt=""><img src="logo/app-icon.svg" width="48" alt=""><img src="logo/app-icon.svg" width="32" alt=""><img src="logo/app-icon.svg" width="24" alt=""></div></section>
 
 <section><h2>Màu</h2><p>Nan càng dày thì màu đó càng được dùng nhiều trên màn hình.</p>
 <div class="shutter">
-<div class="slat l" style="background:#F6F8F5"><b>Vôi trắng</b><span>#F6F8F5</span><span>Nền màn hình</span></div>
-<div class="slat m" style="background:#0B5A4A;color:#fff"><b>Xanh cửa chớp</b><span>#0B5A4A</span><span>Nút chính, liên kết, mục đang chọn</span></div>
-<div class="slat" style="background:#F5B83D"><b>Vàng tường</b><span>#F5B83D</span><span>Logo, nút tạo chuyến đi, điểm nhấn. Không dùng cho chữ và cảnh báo</span></div>
-<div class="slat" style="background:#E0EFEA"><b>Xanh nhạt</b><span>#E0EFEA</span><span>Nền phụ của mục xanh</span></div>
-<div class="slat" style="background:#13261F;color:#fff"><b>Mực</b><span>#13261F</span><span>Chữ chính, thanh thông báo</span></div>
-<div class="slat" style="background:#B8472A;color:#fff"><b>Đỏ ngói</b><span>#B8472A</span><span>Chỉ trong hình minh hoạ, vì gần với màu lỗi</span></div></div>
+<div class="slat l" style="background:#F1F6FC"><b>Trắng xanh</b><span>#F1F6FC</span><span>Nền màn hình</span></div>
+<div class="slat m" style="background:#0862D2;color:#fff"><b>Xanh biển</b><span>#0862D2</span><span>Thanh đầu màn hình, nút chính, liên kết, mục đang chọn</span></div>
+<div class="slat" style="background:#FFC22E"><b>Vàng nắng</b><span>#FFC22E</span><span>Logo, nút tạo chuyến đi, điểm nhấn. Không dùng cho chữ và cảnh báo</span></div>
+<div class="slat" style="background:#E6F0FD"><b>Xanh nhạt</b><span>#E6F0FD</span><span>Nền phụ của mục xanh</span></div>
+<div class="slat" style="background:#0F2137;color:#fff"><b>Mực</b><span>#0F2137</span><span>Chữ chính, thanh thông báo</span></div>
+</div>
 <p style="margin:36px 0 12px">Màu trạng thái luôn đi kèm biểu tượng và chữ. Độ tương phản tính với nền màn hình.</p>
 <table><tr><th>Trạng thái</th><th>Mã màu</th><th>Tương phản</th></tr>
-<tr><td><i style="background:#B3261E"></i>Lỗi, xoá</td><td>#B3261E</td><td>6,1 : 1</td></tr>
-<tr><td><i style="background:#8F4700"></i>Cảnh báo (nền #FFEBD9)</td><td>#8F4700</td><td>5,9 : 1 trên nền cảnh báo</td></tr>
-<tr><td><i style="background:#2A7526"></i>Thành công</td><td>#2A7526</td><td>5,4 : 1</td></tr>
-<tr><td><i style="background:#1F5FA8"></i>Thông tin</td><td>#1F5FA8</td><td>6,0 : 1</td></tr></table></section>
+<tr><td><i style="background:#B3261E"></i>Lỗi, xoá</td><td>#B3261E</td><td>6,0 : 1</td></tr>
+<tr><td><i style="background:#8F4700"></i>Cảnh báo (nền #FFEFD6)</td><td>#8F4700</td><td>6,0 : 1 trên nền cảnh báo</td></tr>
+<tr><td><i style="background:#16703F"></i>Thành công</td><td>#16703F</td><td>5,6 : 1</td></tr>
+<tr><td><i style="background:#1F5FA8"></i>Thông tin</td><td>#1F5FA8</td><td>5,9 : 1</td></tr></table></section>
 
 <section><h2>Font</h2><p>Cả hai font có đủ dấu tiếng Việt, giấy phép mở SIL OFL 1.1, được đóng gói kèm app.</p>
 <div class="type"><div><h3>Phudu</h3><p>Chỉ dùng cho tên thương hiệu và ảnh giới thiệu. Font này chỉ có chữ in hoa nên không dùng trong giao diện.</p><div class="sign">Đà Nẵng Hội An Đà Lạt</div></div>
@@ -72,6 +72,6 @@ a{color:var(--xanh)}
 <div style="font-size:26px;font-weight:700;margin-top:14px">9.075.000 đ</div></div></div></section>
 
 <section><h2>Hai hướng logo khác đã thử</h2><p>Đường đi chữ S dễ bị đọc thành chữ cái. Ba thẻ phương án nói đúng tính năng nhưng không gợi du lịch.</p>
-<div class="alts"><figure><svg viewBox="0 0 108 108" role="img" aria-label="Đường đi chữ S"><rect width="108" height="108" rx="26" fill="#0B5A4A"/><path d="M67 34A15.500 15.500 0 1 0 54 54A15.500 15.500 0 1 1 41 74" fill="none" stroke="#F5B83D" stroke-width="11"/><circle cx="67" cy="34" r="9.500" fill="#fff"/><circle cx="41" cy="74" r="9.500" fill="#fff"/><circle cx="41" cy="74" r="4" fill="#0B5A4A"/></svg><figcaption>Đường đi chữ S</figcaption></figure>
-<figure><svg viewBox="0 0 108 108" role="img" aria-label="Ba thẻ phương án"><rect width="108" height="108" rx="26" fill="#0B5A4A"/><rect x="37" y="28" width="34" height="48" rx="7" fill="#5E9486" transform="rotate(-20 54 84)"/><rect x="37" y="28" width="34" height="48" rx="7" fill="#fff" transform="rotate(20 54 84)"/><rect x="37" y="28" width="34" height="48" rx="7" fill="#F5B83D"/><path d="M46 52l6 6 11-12" fill="none" stroke="#0B5A4A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><figcaption>Ba thẻ phương án</figcaption></figure></div></section>
+<div class="alts"><figure><svg viewBox="0 0 108 108" role="img" aria-label="Đường đi chữ S"><rect width="108" height="108" rx="26" fill="#0862D2"/><path d="M67 34A15.500 15.500 0 1 0 54 54A15.500 15.500 0 1 1 41 74" fill="none" stroke="#FFC22E" stroke-width="11"/><circle cx="67" cy="34" r="9.500" fill="#fff"/><circle cx="41" cy="74" r="9.500" fill="#fff"/><circle cx="41" cy="74" r="4" fill="#0862D2"/></svg><figcaption>Đường đi chữ S</figcaption></figure>
+<figure><svg viewBox="0 0 108 108" role="img" aria-label="Ba thẻ phương án"><rect width="108" height="108" rx="26" fill="#0862D2"/><rect x="37" y="28" width="34" height="48" rx="7" fill="#7FB0EE" transform="rotate(-20 54 84)"/><rect x="37" y="28" width="34" height="48" rx="7" fill="#fff" transform="rotate(20 54 84)"/><rect x="37" y="28" width="34" height="48" rx="7" fill="#FFC22E"/><path d="M46 52l6 6 11-12" fill="none" stroke="#0862D2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><figcaption>Ba thẻ phương án</figcaption></figure></div></section>
 </body></html>
