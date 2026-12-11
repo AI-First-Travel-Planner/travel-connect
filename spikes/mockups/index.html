@@ -1067,7 +1067,7 @@ function afterRender3(k,s){
 /* ================= Thử phong cách app du lịch — 4 màn: trip-list, trip-detail, plan-compare, plan-detail =================
    Sang chốt 11/12/2026 (journal 2026-12-11-mockup-travel-style): đổi bố cục + bảng màu đề xuất (chờ brand). Chữ giữ nguyên văn page spec. */
 const DEST_CLS={'Hà Nội':'hanoi','Đà Nẵng':'danang','Hội An':'hoian','Đà Lạt':'dalat','TP.HCM':'hcm','Vũng Tàu':'vungtau'};
-const cover=(dest,cls)=>`<span class="cover cover-${DEST_CLS[dest]||'danang'}${cls?' '+cls:''}" aria-hidden="true"><span class="cover-tag">Ảnh minh hoạ</span></span>`;
+const cover=(dest,cls)=>`<span class="cover cover-${DEST_CLS[dest]||'danang'}${cls?' '+cls:''}" aria-hidden="true"></span>`;
 const navIcons=`<nav class="bottomnav nav2" aria-label="Điều hướng chính"><span aria-current="page">${icon('luggage')}Chuyến đi</span><span>${icon('person')}Tài khoản</span></nav>`;
 const createCard=k=>`<button type="button" class="create-card" id="${k}-btn-newTrip" data-act="newTrip" data-scr="${k}"><span class="cc-ic">${icon('add')}</span><span class="cc-t">Tạo chuyến đi</span>${icon('arrowRight')}</button>`;
 
@@ -1076,12 +1076,12 @@ const tripCard2=(k,t,i)=>`<button type="button" class="trip-card2" id="${k}-card
   ${cover(t.d[0])}
   <span class="tc-chips">${statusChip(t.st)}${t.fresh?'<span class="new-dot">Có phương án mới</span>':''}</span>
   <span class="tc-body"><span class="t1">${t.d.join(' · ')}</span>
-    <span class="tc-row">${icon('calendar')}${formatDate(t.s)} – ${formatDate(t.e)} · ${dayCount(t.s,t.e)} ngày</span>
+    <span class="tc-row">${icon('calendar')}<span>${formatDate(t.s)} – ${formatDate(t.e)}<br>${dayCount(t.s,t.e)} ngày</span></span>
     <span class="tc-row">${icon('wallet')}Ngân sách ${formatVnd(t.b)}</span></span></button>`;
 function tripListView2(s,k){
   let body;
   if(s.view==='loading') body=`<div class="content" aria-busy="true" aria-label="Đang tải">${[0,1].map(()=>'<div class="skeleton" style="height:230px;border-radius:var(--radius-lg)"></div>').join('')}</div>`;
-  else if(s.view==='empty') body=`<div class="stateview"><span class="cover cover-danang empty-cover" aria-hidden="true"><span class="cover-tag">Minh hoạ (chờ brand)</span></span><p class="body">${T2.LIST_EMPTY}</p>${createCard(k)}</div>`;
+  else if(s.view==='empty') body=`<div class="stateview"><span class="cover cover-danang empty-cover" aria-hidden="true"></span><p class="body">${T2.LIST_EMPTY}</p>${createCard(k)}</div>`;
   else if(s.view==='error') body=stateView('error',{scr:k,text:T2.LIST_ERR});
   else if(s.view==='offline') body=stateView('offline',{scr:k});
   else body=`<div class="content">${s.banner?banner('info',T.VERIFY_BANNER,link(k,'resendVerify','Gửi lại email')):''}${createCard(k)}${TRIPS.map((t,i)=>tripCard2(k,t,i)).join('')}</div>`;
@@ -1090,11 +1090,9 @@ function tripListView2(s,k){
 
 /* ---- Hero dùng chung (trip-detail, plan-detail) ---- */
 function hero(k,dest,title,subLine,menuBtn){
-  return `<div class="hero">${cover(dest,'hero-cover')}
-    <div class="hero-bar"><button id="${k}-btn-nav" type="button" class="icon-btn on-img" data-act="nav" data-scr="${k}" aria-label="Quay lại">${icon('back')}</button><span class="sp"></span>${menuBtn||''}</div>
-    <div class="hero-text"><h2>${title}</h2>${subLine?`<p>${subLine}</p>`:''}</div></div>`;
+  return `<header class="bar2"><button id="${k}-btn-nav" type="button" class="icon-btn" data-act="nav" data-scr="${k}" aria-label="Quay lại">${icon('back')}</button><div class="bar2-t"><h2>${title}</h2>${subLine?`<p>${subLine}</p>`:''}</div>${menuBtn||''}</header>`;
 }
-const menuBtnOf=(k,s)=>`<button id="${k}-btn-menu" type="button" class="icon-btn on-img" data-act="menu" data-scr="${k}" aria-label="Tuỳ chọn khác" aria-haspopup="menu" aria-expanded="${!!s.menu}">${icon('more')}</button>`;
+const menuBtnOf=(k,s)=>`<button id="${k}-btn-menu" type="button" class="icon-btn" data-act="menu" data-scr="${k}" aria-label="Tuỳ chọn khác" aria-haspopup="menu" aria-expanded="${!!s.menu}">${icon('more')}</button>`;
 
 /* ---- SCR-12 trip-detail ---- */
 const detailViewOld=detailView;
@@ -1119,7 +1117,7 @@ detailView=function(s,k){
     <div class="content overlap">
       <div class="action-card">${statusChip(st)}${act}</div>
       <div class="fact-grid">${tile('wallet','Tổng ngân sách',formatVnd(10000000))}${tile('person','Số người',none)}${tile('schedule','Giờ đi','07:30')}${tile('schedule','Giờ về',none)}</div>
-      <section class="info-sec"><h3>Điểm đến</h3><ol class="stops">${dests.map((d,i)=>`<li><span class="stop-n">${i+1}</span>${d}</li>`).join('')}</ol></section>
+      <section class="info-sec"><h3>Điểm đến</h3><ol class="stops">${dests.map((d,i)=>`<li><span class="stop-n">${i+1}</span>${cover(d)}${d}</li>`).join('')}</ol></section>
       <section class="info-sec"><h3>Sở thích</h3><div class="tag-row">${['ẩm thực','văn hoá – lịch sử'].map(x=>`<span class="tag-chip">${x}</span>`).join('')}</div></section>
       <section class="info-sec"><h3>Phương tiện</h3>${none}</section>
     </div>${dlg}</div>`;
@@ -1155,12 +1153,14 @@ compareView=function(s,k){
 
 /* ---- SCR-16 plan-detail ---- */
 const THUMB_IC={attraction:'pin',dining:'restaurant',lodging:'hotel'};
+/* Ảnh địa điểm: place-api chưa có field ảnh (ESC ghi ở BLOCKERS) — không có ảnh thì hiện ô biểu tượng */
+const PLACE_PH={sontra:'sontra',museum:'cham',mykhe:'mykhe'};
 function actCard(k,it,i){
   const p=P[it.a];
   const warn=it.w==='hours'?`<span class="act-warn">${icon('warning')}${T3.NO_HOURS}</span>`
     :it.w==='viol-hours'?`<span class="act-warn viol">${icon('warning')}Ngoài giờ mở cửa (07:00–17:00)</span>`:'';
-  return `<li class="tl-item"><span class="tl-dot" aria-hidden="true"></span><button type="button" class="act-card" id="${k}-act-${i}" data-act="openPlace" data-scr="${k}" data-p="${it.a}">
-    <span class="thumb th-${p.type}" aria-hidden="true">${icon(THUMB_IC[p.type])}</span>
+  return `<li class="tl-item"><span class="tl-dot" aria-hidden="true">${i+1}</span><button type="button" class="act-card" id="${k}-act-${i}" data-act="openPlace" data-scr="${k}" data-p="${it.a}">
+    <span class="thumb th-${p.type}${PLACE_PH[it.a]?` has-ph" style="--ph:url(../photos/${PLACE_PH[it.a]}.jpg)`:''}" aria-hidden="true">${PLACE_PH[it.a]?'':icon(THUMB_IC[p.type])}</span>
     <span class="ac-body"><span class="time">${it.t}</span><span class="nm">${p.name}</span><span class="meta">${TYPE_VI[p.type]} · ${durTxt(p.dur)}</span>${warn}</span></button></li>`;
 }
 function legItem(l){
@@ -1230,7 +1230,7 @@ const OB_ART=[
 function onboardingView2(s,k){
   const [t,d,cta]=ONB[s.page-1], [bg,art]=OB_ART[s.page-1];
   return `<div class="screen onb2">
-    <div class="ob-art cover cover-${bg}"><span class="ob-scene" aria-hidden="true">${art}</span><span class="cover-tag" aria-hidden="true">Minh hoạ (chờ brand)</span></div>
+    <div class="ob-art cover cover-${bg}"><span class="ob-scene" aria-hidden="true">${art}</span></div>
     <button type="button" class="ob-skip" id="${k}-btn-skip" data-act="skip" data-scr="${k}">Bỏ qua</button>
     <div class="ob-sheet">
       <div class="ob-copy"><h2>${t}</h2><p>${esc(d)}</p></div>
@@ -1240,23 +1240,10 @@ function onboardingView2(s,k){
 }
 FRAMES.find(f=>f.key==='onboarding').view=onboardingView2;
 
-/* ---- SCR-02 auth-welcome: mảng ghép 6 điểm đến (hình vẽ giữ chỗ, không chữ) + khối chọn cách vào ---- */
-const WL_ART={
-  hanoi:'<path d="M28 88V58h44v30H58V74a8 8 0 0 0-16 0v14zM22 56l8-10h40l8 10zM36 44V34h28v10zM30 32l20-14 20 14z"/>',
-  danang:'<path d="M0 74h100v6H0z"/><path d="M4 74C14 42 34 42 44 74M40 74C52 34 76 34 94 74" fill="none" stroke="#fff" stroke-width="5"/><path d="M24 51v23M67 45v29M54 54v20M80 54v20" stroke="#fff" stroke-width="2.5"/>',
-  hoian:'<path d="M49 0h2v24h-2zM40 24h20v5H40zM40 63h20v5H40zM48.500 68h3v20h-3z"/><path d="M40 30h20c16 8 16 24 0 32H40c-16-8-16-24 0-32z"/><path d="M78 0h1.500v12H78zM72 12h14v3H72zM72 37h14v3H72z"/><path d="M72 16h14c10 5 10 15 0 20H72c-10-5-10-15 0-20z"/>',
-  dalat:'<path d="M0 84c20-18 38-18 56-6s30 8 44-2v24H0z" opacity=".55"/><path d="M34 20 50 46h-8l12 18H42v14h-8V78h-8V64H14l12-18h-8zM74 38l11 18h-6l9 13H78v11h-8V69H60l9-13h-6z"/>',
-  hcm:'<path d="M8 88V52h16v36zM28 88V36h14v52zM46 88V24l8-14 8 14v64zM66 88V44h12v44zM82 88V58h12v30z"/>',
-  vungtau:'<path d="M42 70l4-38h12l4 38zM43 30V20h18v10zM45 18l7-8 7 8z"/><path d="M0 76q12-9 25 0t25 0 25 0 25 0v6q-12 9-25 0t-25 0-25 0-25 0zM0 90q12-9 25 0t25 0 25 0 25 0v10H0z" opacity=".8"/>'
-};
-const wlTile=d=>`<span class="wl-tile cover cover-${d}"><svg viewBox="0 0 100 100">${WL_ART[d]}</svg></span>`;
+/* ---- SCR-02 auth-welcome: ảnh tràn màn (phương án B) ---- */
 function welcomeView2(s,k){
   const busy=!!s.loading;
-  return `<div class="screen wl2">
-    <div class="wl-art" aria-hidden="true">
-      <span class="wl-col">${wlTile('danang')}${wlTile('hanoi')}</span><span class="wl-col mid">${wlTile('hoian')}${wlTile('vungtau')}</span><span class="wl-col">${wlTile('dalat')}${wlTile('hcm')}</span>
-      <span class="cover-tag">Minh hoạ (chờ brand)</span></div>
-    <div class="wl-brand"><span class="wl-logo" aria-hidden="true"><img src="../brand/logo/mark-on-green.svg" alt=""></span><h1>AI Travel Planner</h1><p>Lập lịch trình du lịch trong nước với AI.</p></div>
+  return `<div class="screen wlB"><img class="wl-logo" src="../brand/logo/app-icon.svg" alt=""><h1>AI Travel Planner</h1><p>Lập lịch trình du lịch trong nước với AI.</p>
     <div class="wl-actions">
       ${btn({scr:k,act:'google',variant:'secondary',label:'Tiếp tục với Google',icon:GOOGLE,loading:s.loading==='google',disabled:busy})}
       ${btn({scr:k,act:'goRegister',variant:'primary',label:'Đăng ký bằng email',disabled:busy})}

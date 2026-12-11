@@ -13,3 +13,12 @@
 - Làm: 3 phương án A (đầu trang xanh), B (ảnh lớn), C (cuống vé) trên 3 màn `auth-welcome`, `trip-list`, `plan-detail` ở `spikes/mockups/options/`. Chờ Sang chọn, chưa áp vào mockup chính.
 - Bỏ dải màu và hình vẽ giữ chỗ, dùng ảnh thật từ Wikimedia Commons (CC0, phạm vi công cộng, CC BY, CC BY-SA). Tác giả và giấy phép: `spikes/mockups/options/photos/CREDITS.md`.
 - Giữ logo và font; logo đổi sang nền xanh biển `#0A6AE0`.
+
+## Chốt phong cách
+
+- Ghi nhận: **Sang chốt** "chọn A với màn chào của B" ⇒ áp vào mockup chính. Luật treo như trên, chỉ trong spike.
+- Màu chính `#0862D2` (đậm hơn bản chọn `#0A6AE0` một chút để chữ xanh trên nền xanh nhạt đạt ≥4.5:1), nhấn vàng `#FFC22E`, nền `#F1F6FC`. Bỏ bảng "tường vàng, cửa xanh". Logo và trang `spikes/brand/` đổi màu theo.
+- Bố cục mới: SCR-01, 02, 09, 12, 14, 16. Các màn còn lại nhận màu, font và thanh đầu xanh, chưa đổi bố cục.
+- Màn chào B thêm logo vì page spec yêu cầu "Logo + tên ứng dụng".
+- Ảnh chuyển sang `spikes/mockups/photos/` (kèm `CREDITS.md`).
+- Thiếu contract: `place-api` không có field ảnh địa điểm ⇒ B-06 ở `BLOCKERS.md`. Ảnh 6 điểm đến có thể đóng gói trong app.

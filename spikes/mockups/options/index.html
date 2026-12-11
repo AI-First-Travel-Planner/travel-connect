@@ -56,15 +56,15 @@ h1,h3,p{margin:0}
 .A .leg{grid-column:2/4;background:var(--bg);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--sub);display:flex;gap:8px}.A .leg svg{color:var(--b)}
 
 /* B: ảnh lớn */
-.B .wl{justify-content:flex-end;background:linear-gradient(180deg,rgba(4,28,62,.05) 25%,rgba(4,28,62,.82) 68%),url(photos/palms.jpg) 42%/cover;color:#fff;padding:0 24px 10px;gap:12px}
+.B .wl{justify-content:flex-end;background:linear-gradient(180deg,rgba(4,28,62,.05) 25%,rgba(4,28,62,.82) 68%),url(../photos/palms.jpg) 42%/cover;color:#fff;padding:0 24px 10px;gap:12px}
 .B .wl h1{font-size:38px;line-height:1.1;font-weight:700;letter-spacing:-.03em;max-width:8ch}.B .wl .lnk{color:#fff;text-decoration:underline}
 .B .lh{display:flex;align-items:center;justify-content:space-between;padding:42px 16px 14px}.B .lh h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
 .B .fab{margin:0 16px 16px;width:auto;flex:none}
-.B .hero{position:relative;margin:0 16px;height:300px;border-radius:20px;overflow:hidden;flex:none;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:18px;gap:4px;background:linear-gradient(180deg,transparent 40%,rgba(5,25,55,.86)),url(photos/mykhe.jpg) center/cover}
+.B .hero{position:relative;margin:0 16px;height:300px;border-radius:20px;overflow:hidden;flex:none;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:18px;gap:4px;background:linear-gradient(180deg,transparent 40%,rgba(5,25,55,.86)),url(../photos/mykhe.jpg) center/cover}
 .B .hero .chip{position:absolute;top:14px;left:14px;background:#fff}.B .hero h3{font-size:26px;line-height:1.2;font-weight:700}.B .hero .meta{color:#fff;font-size:14px}
 .B .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px 12px;padding:20px 16px 92px}
 .B .gc{position:relative;display:flex;flex-direction:column;gap:3px}.B .gc .img{height:150px;border-radius:14px;margin-bottom:6px}.B .gc b{font-weight:600}.B .gc .chip{position:absolute;top:8px;left:8px}.B .gc span:not(.chip):not(.img){font-size:13px;color:var(--sub)}
-.B .ph2{height:290px;flex:none;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:32px 6px 18px;background:linear-gradient(180deg,rgba(5,25,55,.4),transparent 35%,rgba(5,25,55,.82)),url(photos/mykhe.jpg) center/cover}
+.B .ph2{height:290px;flex:none;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:32px 6px 18px;background:linear-gradient(180deg,rgba(5,25,55,.4),transparent 35%,rgba(5,25,55,.82)),url(../photos/mykhe.jpg) center/cover}
 .B .ph2 .bar{display:flex;justify-content:space-between}.B .ph2 .ib{background:rgba(5,25,55,.5)}.B .ph2 h1{font-size:30px;font-weight:700;padding:0 12px;line-height:1.2}.B .ph2 p{padding:0 12px}
 .B .cost{padding:18px 18px 16px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;border-bottom:8px solid var(--bg)}.B .cost>*{grid-column:1}.B .cost .lnk{grid-column:2;grid-row:1/3}
 .B .tabs{display:flex;gap:8px;padding:16px 18px 6px}.B .tabs div{flex:1;padding:8px;border-radius:12px;font-size:11.500px;color:var(--sub);text-align:center;background:var(--bg)}.B .tabs b{display:block;font-size:15px;font-weight:600;color:var(--ink)}.B .tabs .on{background:var(--b);color:#fff}.B .tabs .on b{color:#fff}
@@ -92,11 +92,11 @@ h1,h3,p{margin:0}
 footer{padding:20px 40px 40px;font-size:13px;color:#3E4854}footer a{color:var(--b2)}
 </style></head><body>
 <main id="m"></main>
-<footer>Ảnh: Wikimedia Commons, giấy phép mở. Tác giả và giấy phép từng ảnh ở <a href="photos/CREDITS.md">photos/CREDITS.md</a>.</footer>
+<footer>Ảnh: Wikimedia Commons, giấy phép mở. Tác giả và giấy phép từng ảnh ở <a href="../photos/CREDITS.md">../photos/CREDITS.md</a>.</footer>
 <script src="../_shared/mockup.js"></script>
 <script>
 const {icon,GOOGLE}=window.Mockup, I=icon;
-const im=(n,c='',s='')=>`<span class="img ${c}" style="background-image:url(photos/${n}.jpg);${s}"></span>`;
+const im=(n,c='',s='')=>`<span class="img ${c}" style="background-image:url(../photos/${n}.jpg);${s}"></span>`;
 const mark=`<svg viewBox="14 14 80 82"><path fill="#fff" d="M33 54C33 69 45 78 54 90C63 78 75 69 75 54Z"/><path fill="#FFC22E" d="M54 20C62 35 74 44 87 49C90 50.500 89 54 86 54H22C19 54 18 50.500 21 49C34 44 46 35 54 20Z"/></svg>`;
 const logo=`<span class="logo">${mark}</span>`;
 const T=[['Đà Nẵng · Hội An','20/12/2026','22/12/2026',3,'10.000.000 đ','Có lịch trình','ok','mykhe'],['Hà Nội','24/12/2026','26/12/2026',3,'6.000.000 đ','Đang tạo','inf','hanoi'],['Đà Lạt','02/01/2027','05/01/2027',4,'8.000.000 đ','Chờ chọn phương án','','dalat'],['TP.HCM · Vũng Tàu','10/01/2027','13/01/2027',4,'12.000.000 đ','Lịch trình chưa khớp','wr','hcm'],['Hội An','01/02/2027','03/02/2027',3,'5.000.000 đ','Có lịch trình','ok','hoian']];
@@ -127,7 +127,7 @@ B:['Phương án B: ảnh lớn',[
  ph('w',`<div class="scr"><div class="ph2"><div class="bar">${bar}${more}</div><div><h1>Phương án 1</h1><p>${sub}</p></div></div><div class="cost">${money}<a class="lnk" href="#">Xem chi phí</a>${notes}</div>${tabs}<div class="acts">${A.map((a,i)=>`<div class="ac">${im(a[4])}<span class="t">${a[0]} – ${a[1]}</span><div class="n">${a[2]}</div><span class="meta">Tham quan · ${a[3]}</span>${warn(a)}</div>${leg(i)}`).join('')}</div></div>${dock}`)]],
 C:['Phương án C: cuống vé',[
  ph('',`<div class="scr wl center"><div class="stack">${im('hoian','','left:-26px;top:16px;width:200px;height:200px;transform:rotate(-7deg)')}${im('hcm','','right:-30px;top:0;width:210px;height:180px;transform:rotate(6deg)')}${im('mykhe','','left:70px;top:120px;width:222px;height:212px;transform:rotate(-1deg)')}</div>${logo}<h1 style="font-size:26px;margin-top:-4px">${name}</h1><p style="color:var(--sub);margin:-10px 0 4px">${tag}</p>${acts}${foot}</div>`),
- ph('',`<div class="scr"><div class="lh"><h1>Chuyến đi của tôi</h1><button class="ib" aria-label="Tạo chuyến đi">${I('add')}</button></div><div class="tl">${T.map(t=>`<div class="tk"><span class="img" style="background-image:linear-gradient(180deg,transparent 30%,rgba(5,25,55,.78)),url(photos/${t[7]}.jpg)">${t[0]}</span><div class="bd"><span class="d">${t[1].slice(0,5)}</span><hr><span class="d">${t[2].slice(0,5)}</span><span class="meta">${t[1].slice(6)}</span><span class="mid">${t[3]} ngày</span><span class="meta">${t[2].slice(6)}</span><div class="ft"><span class="meta">${I('wallet')}Ngân sách ${t[4]}</span>${chip(t)}</div></div></div>`).join('')}</div></div>${nav}`),
+ ph('',`<div class="scr"><div class="lh"><h1>Chuyến đi của tôi</h1><button class="ib" aria-label="Tạo chuyến đi">${I('add')}</button></div><div class="tl">${T.map(t=>`<div class="tk"><span class="img" style="background-image:linear-gradient(180deg,transparent 30%,rgba(5,25,55,.78)),url(../photos/${t[7]}.jpg)">${t[0]}</span><div class="bd"><span class="d">${t[1].slice(0,5)}</span><hr><span class="d">${t[2].slice(0,5)}</span><span class="meta">${t[1].slice(6)}</span><span class="mid">${t[3]} ngày</span><span class="meta">${t[2].slice(6)}</span><div class="ft"><span class="meta">${I('wallet')}Ngân sách ${t[4]}</span>${chip(t)}</div></div></div>`).join('')}</div></div>${nav}`),
  ph('',`<div class="scr"><div class="pb">${bar}<div><b>Phương án 1</b><small>${sub}</small></div>${more}</div><div class="cost">${money}${notes}<button class="btn o">Xem chi phí</button></div>${tabs}<div class="acts">${A.map((a,i)=>`<div class="ac"><span class="hr">${a[0]}<small>${a[1]}</small></span><div class="cd"><div><div class="n">${a[2]}</div><span class="meta">Tham quan · ${a[3]}</span>${warn(a)}</div>${im(a[4])}</div></div>${leg(i)}`).join('')}</div></div>${dock}`)]]
 };
 m.innerHTML=Object.entries(OPT).map(([c,[t,p]])=>`<section class="opt ${c}"><h2>${t}</h2><div class="row">${p.join('')}</div></section>`).join('');
