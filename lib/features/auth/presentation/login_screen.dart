@@ -18,12 +18,22 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  static const _errorBorder = Color(0xFFB91C1C);
+
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _loginFailed = false;
+  String? _emailError;
+  String? _passwordError;
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   @override
   void dispose() {
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -35,17 +45,55 @@ class _LoginScreenState extends State<LoginScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  void _clearErrors() {
+    if (!_loginFailed && _emailError == null && _passwordError == null) return;
+    setState(() {
+      _loginFailed = false;
+      _emailError = null;
+      _passwordError = null;
+    });
+  }
+
   void _onLoginPressed() {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
-    // Bản debug (mock UI): cho sang Trang chủ kể cả khi để trống,
-    // không gọi API. Release vẫn giữ kiểm tra ô trống như cũ.
-    if (kDebugMode && widget.onLoginSuccess != null) {
-      widget.onLoginSuccess!();
+
+    final emailEmpty = email.isEmpty;
+    final emailInvalid = !emailEmpty && !_emailPattern.hasMatch(email);
+    final passwordEmpty = password.isEmpty;
+
+    if (emailEmpty || emailInvalid || passwordEmpty) {
+      setState(() {
+        _loginFailed = false;
+        _passwordError = null;
+        _emailError = emailEmpty
+            ? 'Vui lòng nhập email.'
+            : (emailInvalid ? 'Vui lòng nhập đúng định dạng email.' : null);
+        _passwordError = passwordEmpty ? 'Vui lòng nhập mật khẩu.' : null;
+      });
+      if (emailEmpty) {
+        _emailFocus.requestFocus();
+      } else if (emailInvalid) {
+        _emailFocus.requestFocus();
+      } else {
+        _passwordFocus.requestFocus();
+      }
       return;
     }
-    if (email.isEmpty || password.isEmpty) {
-      _showMockMessage('Vui lòng nhập email và mật khẩu.');
+
+    // Bản debug: email/mật khẩu này giả lập đăng nhập thất bại (màn 20).
+    if (kDebugMode && email == 'loi@example.com' && password == 'Test12345') {
+      setState(() {
+        _loginFailed = true;
+        _emailError = null;
+        _passwordError = null;
+      });
+      return;
+    }
+    _clearErrors();
+    // Bản debug (mock UI): cho sang Trang chủ, không gọi API.
+    if (kDebugMode && widget.onLoginSuccess != null) {
+      widget.onLoginSuccess!();
       return;
     }
     if (widget.onLoginSuccess != null) {
@@ -53,6 +101,38 @@ class _LoginScreenState extends State<LoginScreen> {
     } else {
       _showMockMessage('Đăng nhập mẫu: $email (chưa nối API)');
     }
+  }
+
+  OutlineInputBorder _inputBorder({required bool hasError}) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(
+        color: hasError ? _errorBorder : const Color(0xFFE2E8F0),
+        width: hasError ? 2 : 1,
+      ),
+    );
+  }
+
+  Widget _fieldError(String message) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, size: 16, color: _errorBorder),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                color: _errorBorder,
+                fontSize: 12,
+                height: 16 / 12,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -115,26 +195,74 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 24),
+                    if (_loginFailed) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF2F2),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              size: 16,
+                              color: _errorBorder,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Email hoặc mật khẩu không đúng. Vui lòng '
+                                'thử lại.',
+                                style: const TextStyle(
+                                  color: _errorBorder,
+                                  fontSize: 13,
+                                  height: 18 / 13,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                     // Nhãn phía trên từng ô; placeholder bên trong ô.
                     Text('Email', style: labelStyle),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _emailController,
+                      focusNode: _emailFocus,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
+                      onChanged: (_) => _clearErrors(),
+                      decoration: InputDecoration(
                         hintText: 'Nhập địa chỉ email',
-                        prefixIcon: Icon(Icons.mail_outline),
+                        prefixIcon: const Icon(Icons.mail_outline),
+                        enabledBorder: _inputBorder(hasError: _emailError != null),
+                        focusedBorder: _inputBorder(hasError: _emailError != null),
+                        border: _inputBorder(hasError: _emailError != null),
                       ),
                     ),
+                    if (_emailError != null) _fieldError(_emailError!),
                     const SizedBox(height: 16),
                     Text('Mật khẩu', style: labelStyle),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _passwordController,
+                      focusNode: _passwordFocus,
                       obscureText: _obscurePassword,
+                      onChanged: (_) => _clearErrors(),
                       decoration: InputDecoration(
                         hintText: 'Nhập mật khẩu',
                         prefixIcon: const Icon(Icons.lock_outline),
+                        enabledBorder: _inputBorder(
+                          hasError: _passwordError != null,
+                        ),
+                        focusedBorder: _inputBorder(
+                          hasError: _passwordError != null,
+                        ),
+                        border: _inputBorder(hasError: _passwordError != null),
                         suffixIcon: IconButton(
                           onPressed: () => setState(
                             () => _obscurePassword = !_obscurePassword,
@@ -147,6 +275,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
+                    if (_passwordError != null)
+                      _fieldError(_passwordError!),
                     const SizedBox(height: 8),
                     Align(
                       alignment: Alignment.centerLeft,
