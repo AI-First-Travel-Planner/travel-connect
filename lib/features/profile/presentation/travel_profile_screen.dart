@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/formatting/money_input_formatter.dart';
 import '../../../core/theme/app_theme.dart';
 
 const _travelPreferences = [
@@ -33,7 +34,7 @@ class TravelProfile {
   final String? age;
   final Set<String> interests;
   final String? style;
-  final String? budget;
+  final int? budget;
   final String? transport;
 }
 
@@ -52,7 +53,9 @@ class _TravelProfileScreenState extends State<TravelProfileScreen> {
   late String? _style = _savedProfile?.style;
   late String? _transport = _savedProfile?.transport;
   late final _budgetController = TextEditingController(
-    text: _savedProfile?.budget ?? '',
+    text: _savedProfile?.budget == null
+        ? ''
+        : formatThousands(_savedProfile!.budget!),
   );
 
   @override
@@ -66,7 +69,7 @@ class _TravelProfileScreenState extends State<TravelProfileScreen> {
       age: _age,
       interests: {..._interests},
       style: _style,
-      budget: _budgetController.text.trim(),
+      budget: parseThousands(_budgetController.text),
       transport: _transport,
     );
     final messenger = ScaffoldMessenger.of(context);
@@ -204,6 +207,7 @@ class _TravelProfileScreenState extends State<TravelProfileScreen> {
                     TextField(
                       controller: _budgetController,
                       keyboardType: TextInputType.number,
+                      inputFormatters: const [ThousandsSeparatorFormatter()],
                       style: labelStyle.copyWith(fontWeight: FontWeight.w400),
                       decoration: InputDecoration(
                         hintText: 'Nhập số tiền',
