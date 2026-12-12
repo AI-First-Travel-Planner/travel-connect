@@ -327,12 +327,12 @@ const JOURNEY = [
   ['Đã qua', jwrap(jbody('soon', [], 'past'), { on: 'past' })],
   ['Chưa có chuyến sắp tới', jwrap(jbody('none'), { m: 'none' })]
 ];
-/* SCR-APP-12. Biểu mẫu chuyến đi dạng tấm vé: khung trống ở đây, nội dung và xử lý ở bieu-mau.js, danh sách nơi đến ở noi-den.js */
+/* SCR-APP-12. Biểu mẫu chuyến đi bốn bước: khung trống ở đây, nội dung và xử lý ở bieu-mau.js, danh sách nơi đến ở noi-den.js */
 const T12 = {
   like: [['restaurant', 'Ẩm thực'], ['nature', 'Thiên nhiên'], ['beach', 'Biển'], ['culture', 'Văn hoá, lịch sử'], ['shopping', 'Mua sắm'], ['fun', 'Vui chơi'], ['camera', 'Chụp ảnh'], ['relax', 'Nghỉ dưỡng']],
   local: ['Đi bộ', 'Xe máy', 'Taxi, xe công nghệ', 'Ô tô cá nhân'], inter: ['Máy bay', 'Tàu hoả', 'Xe khách', 'Ô tô cá nhân']
 };
-const TRIP = ['', 'Đã điền đủ', 'Chọn ngày', 'Đi nhiều nơi', 'Thêm lựa chọn', 'Bấm tạo khi còn thiếu', 'Nhiều nơi hơn số ngày', 'Hỏi số người', 'Tìm nơi đến', 'Đang gõ tìm', 'Không tìm thấy', 'Nơi chưa có ảnh'].map((n, i) => [n, `<div class="view ui page v12" data-i="${i ? String.fromCharCode(97 + i) : '_'}"></div>`]);
+const TRIP = ['', 'Bước 4, đã điền đủ', 'Bước 2, chọn ngày', 'Đi nhiều nơi', 'Giờ giấc và đi lại', 'Bấm tiếp khi chưa chọn nơi', 'Nhiều nơi hơn số ngày', null, 'Tìm nơi đến', 'Đang gõ tìm', 'Không tìm thấy', 'Nơi chưa có ảnh', 'Bước 3, số người và ngân sách', 'Đông hơn bốn người', 'Đã chọn ngày', 'Đã chọn một nơi'].map((n, i) => n === null ? null : [n, `<div class="view ui page v12" data-i="${i ? String.fromCharCode(97 + i) : '_'}"></div>`]);
 /* Hết SCR-APP-12 */
 /* SCR-APP-42. Email, cách đăng nhập, trạng thái xác minh lấy từ `GET /account/me`. "Nơi đã đi" app tự tính từ các chuyến đã qua có lịch trình, đứng ở cùng dữ liệu mẫu với SCR-APP-11. Tên người dùng chờ DQ-30 */
 const CITY = [['hcm', 'TP.HCM', '10/2026'], ['hoian', 'Hội An', '09/2026'], ['vungtau', 'Vũng Tàu'], ['dalat', 'Đà Lạt'], ['danang', 'Đà Nẵng'], ['hanoi', 'Hà Nội']];
