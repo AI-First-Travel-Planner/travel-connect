@@ -321,6 +321,29 @@ const JOURNEY = [
   ['Đã qua', jwrap(jbody('soon', [], 'past'), { on: 'past' })],
   ['Chưa có chuyến sắp tới', jwrap(jbody('none'), { m: 'none' })]
 ];
+/* SCR-APP-12. Biểu mẫu chuyến đi: ba mục bắt buộc và nút tạo nằm gọn trong một màn; phần không bắt buộc ở tấm trượt.
+ * Xử lý lịch, số tiền, kiểm ô thiếu dùng mountForm và mountDates của design system. Thứ tự điểm đến theo GET /trip/destinations. */
+const T12 = {
+  dest: [['hanoi', 'Hà Nội'], ['danang', 'Đà Nẵng'], ['hoian', 'Hội An'], ['dalat', 'Đà Lạt'], ['hcm', 'TP.HCM'], ['vungtau', 'Vũng Tàu']],
+  like: [['restaurant', 'Ẩm thực'], ['nature', 'Thiên nhiên'], ['beach', 'Biển'], ['culture', 'Văn hoá, lịch sử'], ['shopping', 'Mua sắm'], ['fun', 'Vui chơi'], ['camera', 'Chụp ảnh'], ['relax', 'Nghỉ dưỡng']],
+  local: ['Đi bộ', 'Xe máy', 'Taxi, xe công nghệ', 'Ô tô cá nhân'], inter: ['Máy bay', 'Tàu hoả', 'Xe khách', 'Ô tô cá nhân']
+};
+const tPick = (name, l, multi = '') => `<div class="tf-chips" data-pick="${name}" ${multi}>${l.map(x => `<button type="button" aria-pressed="false">${Array.isArray(x) ? icon(x[0], 'd', 'duo') + x[1] : x}</button>`).join('')}</div>`;
+const tHour = (id, t, a, b) => `<label>${t}<select data-h="${id}"><option>Chưa chọn</option>${Array.from({ length: (b - a) * 2 + 1 }, (_, i) => `<option>${String(a + (i >> 1)).padStart(2, '0')}:${i % 2 ? '30' : '00'}</option>`).join('')}</select></label>`;
+const tStep = big => `<div class="tf-step">${[-1, 1].map(d => `<button type="button" data-p="${d}" aria-label="${d < 0 ? 'Bớt' : 'Thêm'} một người">${icon(d < 0 ? 'remove' : 'add', 'b')}</button>`).join(`<output ${big ? 'data-big' : 'data-n="0"'} aria-live="polite">Chưa chọn</output>`)}</div>`;
+const tErr = '<p class="tf-e" role="alert"></p>';
+const trip = st => `<div class="view ui page tform" data-st="${st}">${sysbar}<div class="appbar on"><button type="button" class="iconbtn" aria-label="Quay lại">${icon('back')}</button><div class="ttl"><b>Chuyến đi mới</b></div></div>
+<div class="scroll"><section data-part="dest"><h4>Đi đâu?</h4><div class="tf-dest">${T12.dest.map(([p, t]) => `<button type="button" aria-pressed="false" data-t="${t}" ${pic(p)}><span>${t}</span></button>`).join('')}</div><div class="tord"><p data-order aria-live="polite"></p><button type="button" class="btn text">Đổi thứ tự</button></div>${tErr}</section>
+<section data-part="dates"><div data-dates></div></section>
+<section data-part="money"><label class="tlab" for="m${st}">Ngân sách cả chuyến</label><div class="tf-money"><input id="m${st}" inputmode="numeric" autocomplete="off" placeholder="Nhập số tiền" data-money><span>đ</span></div><p class="teach" data-each aria-live="polite"></p>${tErr}</section>
+<section class="tppl"><div><b>Mấy người</b>Không bắt buộc</div>${tStep()}</section>
+<button type="button" class="tmore" aria-haspopup="dialog"><span><b>Thêm lựa chọn</b><em>Sở thích, giờ đi, giờ về, phương tiện</em></span>${icon('arrowRight', 'r')}</button></div>
+<div class="tfoot"><button type="button" class="btn primary block" data-gen>Tạo lịch trình</button></div>${homebar}
+<div class="dim" hidden></div><div class="sheet low topt tf" role="dialog" aria-modal="true" aria-label="Thêm lựa chọn" hidden><h3>Thêm lựa chọn</h3><p>Để trống thì dùng theo Sở thích du lịch của bạn.</p>
+<h4>Sở thích</h4>${tPick('like', T12.like, 'data-multi')}<h4>Giờ đi, giờ về</h4><div class="tf-hours">${tHour('from', 'Ngày đầu đi lúc', 5, 22)}${tHour('to', 'Ngày cuối về lúc', 5, 23)}</div><h4>Đi lại trong thành phố</h4>${tPick('local', T12.local)}<div data-inter hidden><h4>Đi giữa các điểm đến</h4>${tPick('inter', T12.inter)}</div><div class="tdone"><button type="button" class="btn primary block" data-done>Xong</button></div></div></div>`;
+const tAsk = `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="tq"><h3 id="tq">Đi mấy người?</h3><p>Để tính chi phí cho đúng. Bỏ qua thì tạm tính 1 người.</p>${tStep(true)}<div class="acts"><button type="button" class="btn text" data-skip>Bỏ qua</button><button type="button" class="btn primary" data-go disabled>Tạo lịch trình</button></div></div>`;
+const TRIP = [['', trip('new')], ['Đã điền đủ', trip('full')], ['Chọn ngày', trip('cal')], ['Đi nhiều nơi', trip('multi')], ['Thêm lựa chọn', trip('more')], ['Bấm tạo khi còn thiếu', trip('miss')], ['Nhiều nơi hơn số ngày', trip('over')], ['Hỏi số người', trip('ask')]];
+/* Hết SCR-APP-12 */
 /* SCR-APP-42. Email, cách đăng nhập, trạng thái xác minh lấy từ `GET /account/me`. "Nơi đã đi" app tự tính từ các chuyến đã qua có lịch trình, đứng ở cùng dữ liệu mẫu với SCR-APP-11. Tên người dùng chờ DQ-30 */
 const CITY = [['hcm', 'TP.HCM', '10/2026'], ['hoian', 'Hội An', '09/2026'], ['vungtau', 'Vũng Tàu'], ['dalat', 'Đà Lạt'], ['danang', 'Đà Nẵng'], ['hanoi', 'Hà Nội']];
 const stamps = n => `<section class="been" aria-label="Nơi đã đi"><h4>Nơi đã đi<span>${n} trên ${CITY.length}</span></h4><ul class="stamps">${CITY.map(([p, t, d], k) => `<li class="${k < n ? 'in' : ''}" aria-label="${t}, ${k < n ? `đã đi tháng ${d}` : 'chưa đi'}"><i ${pic(p)}></i><b>${t}</b><small>${k < n ? d : 'Chưa đi'}</small></li>`).join('')}</ul></section>`;
@@ -362,6 +385,7 @@ const DONE = {
   '09': [['', legal()], ['Tab Quyền riêng tư', legal(1)], ['Đang tải', legal(0, true)]],
   '10': [['', gterms()], ['Cuối trang, đã đánh dấu', gterms({ end: true, agree: true })], ['Bấm nút khi chưa đánh dấu', gterms({ end: true, mood: 'oops', err: NEED })], ['Đang tải', gterms({ end: true, mood: 'think', agree: true, busy: true })]],
   '11': JOURNEY,
+  '12': TRIP,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -465,6 +489,39 @@ document.addEventListener('click', e => {
   else if (b.matches('.kill')) { const out = [...v.dataset.out.split('|').filter(Boolean), b.dataset.id]; v.dataset.out = out.join('|'); v.querySelector('.roll').innerHTML = jbody(v.dataset.m, out, v.dataset.on); jshow(v, jgone(b.dataset.id)); }
 });
 
+/* SCR-APP-12: chọn điểm đến, ngày, tiền, số người; tấm "Thêm lựa chọn"; hỏi số người khi chưa chọn */
+if (typeof mountForm === 'function') document.querySelectorAll('.tform').forEach(v => {
+  const q = s => v.querySelector(s), st = v.dataset.st, dim = q('.dim'), opt = q('.topt'), gen = q('[data-gen]');
+  v.addEventListener('tripform', e => {
+    gen.setAttribute('aria-disabled', !e.detail.ok);
+    const o = q('[data-big]'), n = +q('output[data-n]').dataset.n; if (o) { o.textContent = n || 'Chưa chọn'; q('[data-go]').disabled = !n; }
+    const ord = q('[data-order]'); if (!ord.textContent.startsWith('Thứ tự')) ord.textContent = 'Chọn 1 đến 5 nơi';
+    const pick = [...opt.querySelectorAll('[aria-pressed=true]')].filter(b => !b.closest('[hidden]:not(.topt)')).map(b => b.textContent), h = [...opt.querySelectorAll('select')].filter(s => s.selectedIndex).map((s, i) => `${s.dataset.h === 'from' ? 'đi' : 'về'} ${s.value}`);
+    q('.tmore em').textContent = [...pick, ...h].join(', ') || 'Sở thích, giờ đi, giờ về, phương tiện';
+  });
+  const form = mountForm(v, { host: v, fill: !['new', 'miss'].includes(st) });
+  const more = on => { dim.hidden = opt.hidden = !on; if (on) opt.scrollTop = 0; };
+  const unask = () => v.querySelectorAll('.jdlg,.jdlg-dim').forEach(x => x.remove());
+  const ask = () => { v.insertAdjacentHTML('beforeend', tAsk); v.lastElementChild.previousElementSibling.classList.add('jdlg-dim'); };
+  const send = () => { unask(); gen.classList.add('busy'); gen.textContent = 'Đang gửi…'; setTimeout(() => { gen.classList.remove('busy'); gen.textContent = 'Tạo lịch trình'; }, 1500); };
+  const tap = (...n) => n.forEach(t => [...v.querySelectorAll('.tf-dest button,.tf-chips button')].find(b => b.textContent === t).click());
+  v.addEventListener('click', e => {
+    const t = e.target;
+    if (t.closest('.tmore')) { more(true); opt.querySelector('button').focus({ preventScroll: true }); }
+    else if (t.closest('[data-done]') || t === dim) { more(false); q('.tmore').focus({ preventScroll: true }); }
+    else if (t.closest('[data-gen]')) { if (gen.classList.contains('busy')) return; if (form.valid()) { if (+q('output[data-n]').dataset.n) send(); else { ask(); q('.jdlg [data-p="1"]').focus({ preventScroll: true }); } } }
+    else if (t.closest('[data-skip],[data-go]')) send();
+    else if (t.matches('.jdlg-dim')) { unask(); gen.focus({ preventScroll: true }); }
+  });
+  v.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (q('.jdlg')) { unask(); gen.focus({ preventScroll: true }); } else if (!opt.hidden) { more(false); q('.tmore').focus({ preventScroll: true }); } });
+  /* Trạng thái mở sẵn của từng khung */
+  if (st !== 'new' && st !== 'miss') tap('Hà Nội', ...(st === 'multi' || st === 'more' ? ['Đà Nẵng', 'Hội An'] : st === 'over' ? ['Hà Nội', 'Đà Nẵng', 'Hội An', 'Đà Lạt'] : ['Vũng Tàu']));
+  if (st === 'cal') { q('[data-side=to]').click(); document.activeElement.blur(); }
+  if (st === 'more') { tap('Ẩm thực', 'Biển', 'Máy bay'); more(true); }
+  if (st === 'miss' || st === 'over') form.valid(true);
+  if (st === 'ask') { for (const _ of 'xx') q('[data-p="-1"]').click(); ask(); }
+});
+/* Hết xử lý SCR-APP-12 */
 /* SCR-APP-42: hỏi lại trước khi đăng xuất, giải thích trước khi xin quyền; cuộn qua ảnh thì thanh trạng thái có nền */
 document.querySelectorAll('.acct .roll').forEach(r => r.addEventListener('scroll', () => r.closest('.view').classList.toggle('plainbar', r.scrollTop > 84), { passive: true }));
 document.querySelectorAll('.acct.end .roll').forEach(r => { r.scrollTop = r.scrollHeight; });
