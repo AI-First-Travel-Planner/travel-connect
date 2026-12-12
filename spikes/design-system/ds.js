@@ -39,7 +39,7 @@ const C = [
   ['ExpenseRow', 'tr', 'M3', `<div class="cost"><div class="r"><span><span class="avatar">MA</span>Ăn tối, Minh Anh trả</span><b>480.000 đ</b></div><div class="r"><span><span class="avatar">TH</span>Vé, Thu Hà trả</span><b>100.000 đ</b></div></div><div class="budget" style="margin-top:12px"><i style="width:42%"></i></div><p class="t-body-sm sec" style="margin-top:6px">Đã chi 2.100.000 đ trên 5.000.000 đ</p>`, 'Vượt ngân sách thì thanh đổi màu kèm dòng cảnh báo.'],
   ['Members', 'tr', 'M3', `<div class="rowx" style="justify-content:space-between"><div class="avatars"><span class="avatar">MA</span><span class="avatar">TH</span><span class="avatar">QB</span></div>${btn(I('share', 's') + 'Gửi lời mời', 'tonal')}</div>`, 'Thành viên là tài khoản đã tham gia chuyến.'],
   ['PostCard', 'tr', 'M3', `<article class="trip"><div class="ph" style="${ph('mykhe')}"></div><div class="bd"><h3 class="t-title-md">3 ngày ở Đà Nẵng cùng gia đình</h3><p class="t-body-sm sec">Thu Hà, 3 ngày</p><div class="rowx" style="justify-content:space-between">${btn('Xem lịch trình', 'tonal')}<button type="button" class="iconbtn" aria-label="Báo cáo bài đăng">${I('flag')}</button></div></div></article>`, 'Bài của người dùng không mang dấu AI.'],
-  ['AskBar', 'ai', 'M1', TOP.ask, 'Lối vào AI ở đầu Trang chủ. Mở biểu mẫu chuyến đi; mở phần trò chuyện khi backend có.'],
+  ['AskBar', 'ai', 'M1', TOP.ask, 'Chưa màn nào dùng: Trang chủ đã đổi sang ô tìm. Giữ lại cho phần trò chuyện với AI khi backend có.'],
   ['AiMark', 'ai', 'M1', `<div class="rowx">${aimark()}<span class="aidisc" style="margin:0">${HAT}</span></div>`, 'Chỉ gắn cho đề xuất đang chờ bạn quyết.'],
   ['Mascot', 'ai', 'M1', `<div class="moods">${[['hi', 'Chào'], ['think', 'Đang nghĩ'], ['happy', 'Xong việc'], ['oops', 'Có lỗi'], ['sleep', 'Mất mạng']].map(x => `<button type="button" data-mood>${mascot(x[0])}${x[1]}</button>`).join('')}</div>`, 'Bấm để xem lại. Chỉ lặp khi đang chờ AI, còn lại chạy một lần rồi đứng yên.'],
   ['PlanCard', 'ai', 'M1', `<div data-plans class="gap">${P.map((p, i) => plan(...p, i === 1)).join('')}</div>`, 'Một đến ba thẻ theo thứ hạng trả về. Nét đứt là đề xuất, nét liền là đã chọn. Mỗi thẻ có ba nơi tham quan đầu tiên, tổng tiền, nơi ở và nhãn thiếu dữ liệu. Không có tên mức, không có lý do. Bấm thử một thẻ.'],
@@ -145,7 +145,7 @@ APP-47|Xoá tài khoản|M2|Dialog Button
 APP-48|Lỗi chung|M1|StateView Mascot Button
 APP-49|Lời mời chuyến đi|M3|Dialog TripCard Avatar Members Button StateView
 APP-50|Khoản chi|M3|BottomSheet MoneyField TextField ChipGroup Members Button Dialog Snackbar
-APP-51|Trang chủ|M1|BottomNav Avatar AskBar TripCard PlaceTile LegRow ActivityRow Button StateView
+APP-51|Trang chủ|M1|BottomNav Avatar SearchField TripCard PlaceTile LegRow ActivityRow Button StateView
 APP-52|Khám phá|M1|BottomNav SearchField ChipGroup PlaceTile DestinationCard StateView
 APP-53|Đăng ký|M1|AppBar TextField Checkbox Button Banner Snackbar
 APP-54|Quên mật khẩu|M1|AppBar TextField Button Banner Mascot
