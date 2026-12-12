@@ -77,7 +77,7 @@ body.scale-130 .ui{--fs:1.3}
 .photohead{min-height:248px;background:center/cover;display:flex;align-items:flex-end;color:#fff;position:relative}.photohead::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,26,54,.7),rgba(8,26,54,.6) 12%,rgba(8,26,54,0) 40%)}.photohead{transition:opacity var(--motion-base)}.appbar.on+.photohead{opacity:0}
 /* Lớp tối đi theo khối chữ, nên chữ dài mấy dòng vẫn đọc được trên ảnh sáng */
 .photohead>div{position:relative;flex:1;margin-top:60px;padding:56px 16px 44px;background:linear-gradient(rgba(8,26,54,0),rgba(8,26,54,.62) 56px,rgba(8,26,54,.8))}.photohead p{font-size:calc(14px*var(--fs));line-height:1.43;margin:4px 0 0}
-.over{position:relative;margin-top:-24px;border-radius:24px 24px 0 0;background:var(--color-background);overflow:hidden}
+.photohead+.over{position:relative;margin-top:-24px;border-radius:24px 24px 0 0;background:var(--color-background);overflow:hidden}
 @media(prefers-reduced-motion:reduce){.appbar,.appbar *,.photohead{transition:none!important}}
 /* BottomNav "Ôm nút": thanh lượn cong ôm nút AI, nền xanh nhạt trượt theo mục đang chọn */
 .bottomnav{display:flex;position:relative;z-index:2;padding:0 4px;filter:drop-shadow(0 -1px 0 rgba(13,48,100,.1)) drop-shadow(0 -3px 10px rgba(13,48,100,.07))}

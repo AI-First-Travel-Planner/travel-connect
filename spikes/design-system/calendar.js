@@ -8,6 +8,7 @@ const mountDates = (() => {
   const full = d => `${WD[d.getDay()]}, ${dmy(d)}`;
   const same = (a, b) => a && b && a.getTime() === b.getTime();
   const days = (a, b) => Math.round((b - a) / 864e5) + 1;
+  const MAX = 14; // theo backend: tối đa 14 ngày, tính cả ngày đi và ngày về
 
   return (el, { host = null, from = null, to = null } = {}) => {
     let a = from, b = to, side = 'from', month = null, panel = null, opener = null;
@@ -24,16 +25,16 @@ const mountDates = (() => {
         const d = new Date(y, m, i + 1), s = same(d, a), e = same(d, b), mid = a && b && d > a && d < b;
         const c = [s && 's', e && 'e', mid && 'mid', same(d, TODAY) && 'today', s && b && !e && 'open'].filter(Boolean).join(' ');
         const say = full(d) + (s ? ', ngày đi' : '') + (e ? ', ngày về' : '') + (same(d, TODAY) ? ', hôm nay' : '');
-        return `<button type="button" class="${c}" data-d="${d.getTime()}" ${i ? '' : `style="grid-column:${lead + 1}"`} aria-label="${say}" aria-pressed="${!!(s || e)}" ${d < TODAY ? 'disabled' : ''}><span>${i + 1}</span></button>`;
+        return `<button type="button" class="${c}" data-d="${d.getTime()}" ${i ? '' : `style="grid-column:${lead + 1}"`} aria-label="${say}" aria-pressed="${!!(s || e)}" ${d < TODAY || side === 'to' && a && days(a, d) > MAX ? 'disabled' : ''}><span>${i + 1}</span></button>`;
       }).join('');
       const sum = a && b ? `<b>${days(a, b)} ngày</b>${host ? '' : ` ${full(a)} đến ${full(b)}`}` : a ? 'Chọn ngày về' : 'Chọn ngày đi';
       const seg = (k, t, v) => `<button type="button" data-seg="${k}" aria-pressed="${side === k}"><span>${t}</span><b>${v ? full(v) : 'Chọn ngày'}</b></button>`;
-      panel.querySelector('.dr-c').innerHTML = `${host ? `<div class="dr-t">${seg('from', 'Ngày đi', a)}${seg('to', 'Ngày về', b)}</div>` : ''}<div class="dr-h"><button type="button" data-m="-1" aria-label="Tháng trước" ${first ? 'disabled' : ''}>${icon('arrowRight', 'b', 'flip')}</button><b aria-live="polite">Tháng ${m + 1}, ${y}</b><button type="button" data-m="1" aria-label="Tháng sau">${icon('arrowRight', 'b')}</button></div><div class="dr-w" aria-hidden="true">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(x => `<span>${x}</span>`).join('')}</div><div class="dr-d">${cells}</div><p class="dr-s" aria-live="polite">${sum}</p>${host ? `<button type="button" class="dr-ok" data-ok ${a && b ? '' : 'disabled'}>Xong</button>` : ''}`;
+      panel.querySelector('.dr-c').innerHTML = `${host ? `<div class="dr-t">${seg('from', 'Ngày đi', a)}${seg('to', 'Ngày về', b)}</div>` : ''}<div class="dr-h"><button type="button" data-m="-1" aria-label="Tháng trước" ${first ? 'disabled' : ''}>${icon('arrowRight', 'b', 'flip')}</button><b aria-live="polite">Tháng ${m + 1}, ${y}</b><button type="button" data-m="1" aria-label="Tháng sau">${icon('arrowRight', 'b')}</button></div><div class="dr-w" aria-hidden="true">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(x => `<span>${x}</span>`).join('')}</div><div class="dr-d">${cells}</div><p class="dr-s" aria-live="polite">${sum}${side === 'to' ? '<br>Chuyến đi tối đa 14 ngày.' : ''}</p>${host ? `<button type="button" class="dr-ok" data-ok ${a && b ? '' : 'disabled'}>Xong</button>` : ''}`;
     };
     const close = () => { if (!host || !panel) return; const old = panel; panel = null; fields(); old.classList.add('out'); setTimeout(() => old.remove(), matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200); el.querySelector(`[data-side="${opener}"]`).focus({ preventScroll: true }); };
     const pick = d => {
       if (side === 'to' && a && d >= a) b = d;
-      else { a = d; if (b && b < a || side === 'to') b = null; side = 'to'; }
+      else { a = d; if (b && (b < a || days(a, b) > MAX) || side === 'to') b = null; side = 'to'; }
     };
     const onPanel = e => {
       if (e.target === panel) return close();

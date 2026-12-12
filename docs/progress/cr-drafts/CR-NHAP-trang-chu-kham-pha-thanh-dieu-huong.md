@@ -14,19 +14,21 @@
 | **Contract đổi?** | Có: `place-api`, `itinerary-api`, có thể cả `trip-api` (mục 3.3) |
 | **Feature / mã BRD liên quan** | FL2-06, 09, 20, 21, 22, 42, 46, 65, 66, 75; FR-ATP2-11, 20, 33, 34, 38, 70, 75, 93; BRULE-ATP2-10 |
 
+> **Cập nhật 12/12/2026:** Sang chốt sửa design theo backend. Bảng BRD v1.3 lệch backend ở `afp-design/app/MASTER.md` §12 (nhánh `design/app-toan-bo-m1-m3`) là phần phải sửa của BRD trong phiếu này. Các dòng 3, 4, 6, 7, 8, 9 dưới đây đã sửa theo.
+
 ## 1. Cần gì
 
 | # | Thay đổi | Đang ghi trong hồ sơ | Mốc đề xuất |
 |---|---|---|---|
 | 1 | Thanh điều hướng 5 mục: Trang chủ, Khám phá, nút AI (không có chữ, có nhãn cho trình đọc màn hình), Hành trình, Tài khoản | Không có thanh này. Các màn đi từ Danh sách chuyến đi | M1 |
 | 2 | Màn mới **Trang chủ**, là màn đầu tiên sau đăng nhập, có ba dạng: chưa có chuyến, sắp đi, đang đi | Màn đầu tiên là SCR-APP-11 Danh sách chuyến đi | M1 |
-| 3 | Màn mới **Khám phá**: ô tìm địa điểm, nhóm theo loại, lưới ảnh, dải điểm đến sắp mở | Không có | M1 (Vũng Tàu), M2 (đủ sáu điểm đến, FL2-42) |
-| 4 | Dải "Nên ghé" ở Trang chủ, dẫn sang Khám phá | Không có | M1 |
+| 3 | Màn mới **Khám phá**: ô tìm địa điểm, nhóm theo loại, lưới địa điểm, hàng sáu điểm đến | Không có | M1, đủ sáu điểm đến |
+| 4 | Dải "Nơi tham quan ở {điểm đến}" ở Trang chủ, dẫn sang Khám phá | Không có | M1 |
 | 5 | Ô hỏi AI ở Trang chủ | Trò chuyện với AI là FL2-65, M3 | M1 và M2 mở biểu mẫu; M3 mở trò chuyện |
 | 6 | Số chuyến ở Tài khoản | SCR-APP-42 ở M1 chỉ có Đăng xuất và Thông tin ứng dụng | M1 |
-| 7 | Avatar ở Trang chủ và Tài khoản | Ảnh đại diện là FL2-46, M2 | M1 hình mặc định; M2 đổi được |
-| 8 | Ba ảnh và ba tên địa điểm trên mỗi thẻ phương án | FL2-09 không nêu ảnh | M1 |
-| 9 | Biểu mẫu: chọn điểm đến bằng ảnh, số người và ngân sách là hai ô riêng, hiện số tiền ước tính cho mỗi người mỗi ngày | FR-ATP2-11, 13, 14 nêu trường nhập, không nêu cách nhập và không có số tiền mỗi người | M1 |
+| 7 | Avatar ở Trang chủ và Tài khoản | Ảnh đại diện là FL2-46, M2 | M1 hình mặc định; đổi ảnh chờ backend |
+| 8 | Ba nơi tham quan đầu tiên (icon và tên) trên mỗi thẻ phương án; không có ảnh vì backend chưa có | FL2-09 không nêu | M1 |
+| 9 | Biểu mẫu: chọn điểm đến bằng ảnh, 1 đến 5 nơi; số người và ngân sách là hai ô riêng, số người không bắt buộc, hiện số tiền ước tính cho mỗi người mỗi ngày | FR-ATP2-11, 13, 14 nêu trường nhập, không nêu cách nhập và không có số tiền mỗi người | M1 |
 | 10 | Ngày đi và ngày về chỉ chọn trên lịch, bỏ cách nhập số ngày | FR-ATP2-11 và BRULE-ATP2-10 ghi "hoặc số ngày" | M1 |
 
 Trang chủ theo trạng thái chuyến đi (FR-ATP2-38):
@@ -108,6 +110,6 @@ Lịch và công chưa ước lượng, người thẩm định điền.
 
 ### 5.1 Câu còn mở
 
-1. Một chuyến dài tối đa bao nhiêu ngày? BRD chưa có giới hạn. Đề xuất: 7 ngày ở M1.
+1. Đã chốt 12/12/2026: một chuyến tối đa 14 ngày, theo backend.
 2. Trang chủ hiện gì khi chỉ còn chuyến Nháp hoặc Đã qua? Đề xuất: có Nháp thì mời làm tiếp; chỉ có Đã qua thì dùng dạng chưa có chuyến, đổi nút thành "Tạo chuyến mới".
-3. "Nên ghé" xếp theo gì? Đề xuất: danh sách PO chọn ở trang quản trị, không gắn nhãn AI.
+3. Dải nơi tham quan theo thứ tự backend trả về, không gắn nhãn AI. Có cần PO chọn danh sách riêng không?
