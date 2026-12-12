@@ -117,6 +117,6 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 
 /* SCR-APP-10 */
 .gterms .appbar.on{border-color:var(--color-divider)}.gterms article{padding-bottom:28px}.gterms h3{margin:0 0 4px}
-.sign{position:relative;margin:56px -24px -48px;padding:20px 24px 40px;background:var(--blue-50);border-radius:28px 28px 0 0}.sign .mc{position:absolute;right:32px;top:-70px;width:80px;height:80px}.sign .agree{margin:0 0 12px}.sign .check b{font-weight:600}
+.sign{position:relative;margin:56px -24px 0;padding:20px 24px 4px;background:var(--blue-50);border-radius:28px 28px 0 0}.sign .mc{position:absolute;right:32px;top:-70px;width:80px;height:80px}.sign .agree{margin:0 0 12px}.sign .check b{font-weight:600}.gterms.legal:not(.kb) .scroll{padding-bottom:0}.foot{position:relative;flex:none;margin-top:-1px;padding:12px 24px 32px;background:var(--blue-50)}
 
 @media(prefers-reduced-motion:reduce){.legal summary .i{transition:none!important}.play *,.play .mc .cap{animation:none!important}.splash .spin{animation-duration:2.4s}}
