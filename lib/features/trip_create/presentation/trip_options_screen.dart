@@ -36,7 +36,7 @@ class TripOptionsScreen extends StatefulWidget {
   final List<String> destinations;
   final String departDate;
   final String returnDate;
-  final String budget;
+  final int budget;
 
   @override
   State<TripOptionsScreen> createState() => _TripOptionsScreenState();

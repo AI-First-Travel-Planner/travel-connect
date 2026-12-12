@@ -1,43 +1,85 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../../core/formatting/money_input_formatter.dart';
 import '../../../core/theme/app_theme.dart';
+import '../domain/trip_request.dart';
+import 'trip_options_result_screen.dart';
 
 /// Screen 05 · Đang tạo lịch trình — frame Figma 13:420 (393x852).
 ///
 /// Màn chờ trước màn kết quả: hiển thị tóm tắt dữ liệu người dùng đã nhập
 /// ở bước 1 (điểm đến, ngày, ngân sách) và skeleton cho các phương án.
+/// Mô phỏng quá trình tạo bằng trạng thái cục bộ rồi tự chuyển sang màn 06;
+/// nếu người dùng quay lại trong lúc chờ thì huỷ lần chuyển màn đó.
 /// Chạy thử cục bộ, chưa gọi REST API. "Huỷ" quay về màn 03 để chỉnh sửa,
 /// giữ nguyên dữ liệu bước 1 và lựa chọn ở bước 2.
-class TripLoadingScreen extends StatelessWidget {
+class TripLoadingScreen extends StatefulWidget {
   const TripLoadingScreen({
     super.key,
     required this.destinations,
     required this.departDate,
     required this.returnDate,
     required this.budget,
+    this.delay = const Duration(milliseconds: 1200),
   });
 
   final List<String> destinations;
   final String departDate;
   final String returnDate;
-  final String budget;
+  final int budget;
+  final Duration delay;
 
-  DateTime? _parse(String value) {
-    final parts = value.split('/');
-    if (parts.length != 3) return null;
-    final d = int.tryParse(parts[0]);
-    final m = int.tryParse(parts[1]);
-    final y = int.tryParse(parts[2]);
-    if (d == null || m == null || y == null) return null;
-    return DateTime(y, m, d);
+  @override
+  State<TripLoadingScreen> createState() => _TripLoadingScreenState();
+}
+
+class _TripLoadingScreenState extends State<TripLoadingScreen> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(widget.delay, _openResult);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _openResult() {
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => TripOptionsResultScreen(
+          trip: TripRequest(
+            destinations: widget.destinations,
+            departDate: widget.departDate,
+            returnDate: widget.returnDate,
+            budget: widget.budget,
+          ),
+        ),
+      ),
+    );
   }
 
   String _two(int v) => v.toString().padLeft(2, '0');
 
   String get _dateRangeLabel {
-    final from = _parse(departDate);
-    final to = _parse(returnDate);
-    if (from == null || to == null) return '$departDate – $returnDate';
+    final trip = TripRequest(
+      destinations: widget.destinations,
+      departDate: widget.departDate,
+      returnDate: widget.returnDate,
+      budget: widget.budget,
+    );
+    final from = trip.depart;
+    final to = trip.returns;
+    if (from == null || to == null) {
+      return '${widget.departDate} – ${widget.returnDate}';
+    }
     final days = to.difference(from).inDays + 1;
     final range = from.year == to.year
         ? '${_two(from.day)}/${_two(from.month)} – '
@@ -48,6 +90,7 @@ class TripLoadingScreen extends StatelessWidget {
   }
 
   void _cancel(BuildContext context) {
+    _timer?.cancel();
     final nav = Navigator.of(context);
     // 05 -> 04 -> 03, để chỉnh sửa mà không mất dữ liệu đã nhập.
     if (nav.canPop()) nav.pop();
@@ -130,7 +173,7 @@ class TripLoadingScreen extends StatelessWidget {
                         children: [
                           _SummaryRow(
                             icon: Icons.place_outlined,
-                            text: destinations.join(', '),
+                            text: widget.destinations.join(', '),
                             style: bodyStyle,
                           ),
                           const SizedBox(height: 8),
@@ -142,7 +185,9 @@ class TripLoadingScreen extends StatelessWidget {
                           const SizedBox(height: 8),
                           _SummaryRow(
                             icon: Icons.account_balance_wallet_outlined,
-                            text: 'Ngân sách tham khảo: $budget ₫',
+                            text:
+                                'Ngân sách tham khảo: '
+                                '${formatThousands(widget.budget)} ₫',
                             style: bodyStyle,
                           ),
                         ],
