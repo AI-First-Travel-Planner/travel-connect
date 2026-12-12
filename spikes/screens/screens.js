@@ -131,7 +131,6 @@ const navbar = k => `<nav class="bottomnav" style="--i:${k}" aria-label="Điều
 const main = (k, body, { at = '09:30' } = {}) => `<div class="view ui main"><span class="sys ink" aria-hidden="true">${at}<i></i></span><div class="roll">${body}</div>${navbar(k)}<span class="home dark" aria-hidden="true"></span></div>`;
 const nb = t => t.replace(/ /g, '&nbsp;');
 const pic = p => `style="background-image:url(../mockups/photos/${p}.jpg)"`;
-const draft = TL.row('danang', 'Đà Nẵng, Hội An', 'Có phương án, chưa chọn', 'data-plans');
 /* Nơi trong lịch không có ảnh từ backend: ảnh trên thẻ là ảnh điểm đến và không ghi tên nơi đó lên ảnh */
 const spot = (ic, small, name, desc = '') => `<div class="tl-next"><i>${icon(ic, 'd', 'duo')}</i><span><small>${small}</small><b>${name}</b>${desc}</span></div>`;
 /* SCR-APP-51b là bố cục chuẩn của Trang chủ: trợ lý AI, banner, Kiểu đi, Lịch trình gợi ý. Đã có chuyến thì thẻ chuyến đứng vào chỗ banner.
@@ -145,11 +144,11 @@ const promo = `<section class="promo" aria-roledescription="băng chuyền" aria
 const KINDS = [['beach', 'Biển'], ['nature', 'Thiên nhiên'], ['restaurant', 'Ẩm thực'], ['culture', 'Văn hoá, lịch sử'], ['camera', 'Chụp ảnh'], ['shopping', 'Mua sắm'], ['fun', 'Vui chơi'], ['relax', 'Nghỉ dưỡng']];
 const kinds = `<div class="tl-sec"><h4>Bạn thích kiểu đi nào?</h4></div><div class="kinds">${KINDS.map(([i, n]) => `<button type="button"><i>${icon(i, 'd', 'duo')}</i>${n}</button>`).join('')}</div>`;
 /* Lối vào trợ lý AI (SCR-APP-15). Khi backend chưa có phần trò chuyện thì mở Biểu mẫu chuyến đi.
- * Có lịch sắp tới thì bên phải thanh là nút "Lịch": sổ xuống các điểm của ngày gần nhất và nút vào Lịch trình */
+ * Có lịch sắp tới thì bên phải thanh là nút mũi tên xuống: sổ xuống các điểm của ngày gần nhất và nút vào Lịch trình */
 const askAi = `<span class="face">${mascot('hi')}</span><span class="txt"><b>Hỏi trợ lý AI</b>Lên lịch, ${nb('tư vấn địa điểm')}</span>`;
 const asst = `<div class="tl-pad"><button type="button" class="asst">${askAi}<span class="go">${icon('arrowRight', 'b')}</span></button></div>`;
 const stops = (l, kind = '') => `<ol class="after">${l.map(([t, n, d = kind]) => `<li><time>${t}</time><i>${icon('landscape', 'd', 'duo')}</i><span><b>${n}</b>${d}</span></li>`).join('')}</ol>`;
-const asstPlan = ([title, date, list], open = false) => `<div class="tl-pad combo ${open ? 'open' : ''}"><div class="asst"><button type="button" class="ask">${askAi}</button><button type="button" class="more" aria-expanded="${open}" aria-label="Lịch sắp tới">Lịch${icon('arrowDown', 'b')}</button></div><div class="drop"><p><b>${title}</b>${date}</p>${stops(list)}<button type="button" class="btn primary">Theo dõi lịch trình</button></div></div>`;
+const asstPlan = ([title, date, list], open = false) => `<div class="tl-pad combo ${open ? 'open' : ''}"><div class="asst"><button type="button" class="ask">${askAi}</button><button type="button" class="more" aria-expanded="${open}" aria-label="Lịch sắp tới">${icon('arrowDown', 'b')}</button></div><div class="drop"><p><b>${title}</b>${date}</p>${stops(list)}<button type="button" class="btn primary">Theo dõi lịch trình</button></div></div>`;
 const PLAN = {
   soon: ['Vũng Tàu, ngày 1', 'T6, 18/12/2026, còn 6 ngày', [['08:30', 'Hải đăng Vũng Tàu'], ['10:30', 'Bạch Dinh'], ['15:30', 'Mũi Nghinh Phong']]],
   now: ['Hôm nay, ngày 2 ở Vũng Tàu', 'T7, 19/12/2026', [['10:30', 'Tượng Chúa Kitô Vua', 'Tiếp theo'], ['15:30', 'Công viên Bãi Trước'], ['18:00', 'Bãi Sau']]],
@@ -161,7 +160,7 @@ const USERNAME = 'Minh Anh';
 /* Phần dưới giống nhau ở mọi dạng */
 const more = kinds + ideas;
 const home = {
-  soon: open => main(0, TL.head(`Sắp đi ${nb('Vũng Tàu')} rồi!`, 'Chào buổi sáng', USERNAME) + asstPlan(PLAN.soon, open) + mine + `<div class="tl-pad">${TL.hero(TL.first)}${draft}</div>` + more),
+  soon: open => main(0, TL.head(`Sắp đi ${nb('Vũng Tàu')} rồi!`, 'Chào buổi sáng', USERNAME) + asstPlan(PLAN.soon, open) + mine + `<div class="tl-pad">${TL.hero(TL.first)}</div>` + more),
   fresh: () => main(0, TL.head('Bạn muốn đi đâu?', 'Chào buổi sáng', USERNAME) + asst + promo + more),
   pick: () => main(0, TL.head('Làm tiếp chuyến nhé', 'Chào buổi sáng', USERNAME) + asst + mine + `<div class="tl-pad"><article class="tl-trip pend"><span class="tl-ph" ${pic('danang')}><span class="tl-cap"><b>Đà Nẵng, Hội An</b>T7, 09/01/2027 đến T3, 12/01/2027</span></span><div class="tl-go"><p>${HAT}<span>AI đã đề xuất phương án cho chuyến này. Bạn xem rồi chọn một.</span></p><button type="button" class="btn primary">Chọn phương án</button></div></article></div>` + more),
   making: () => main(0, TL.head('Đang lên lịch cho bạn', 'Chào buổi sáng', USERNAME) + asst + mine + `<div class="tl-pad"><button type="button" class="tl-trip pend"><span class="tl-ph" ${pic('danang')}><span class="tl-cap"><b>Đà Nẵng, Hội An</b>T7, 09/01/2027 đến T3, 12/01/2027</span></span><span class="cook">${mascot('think')}<span><b>AI đang xếp lịch</b>Bước 3 trên 4. Bạn cứ làm việc khác, lịch vẫn được tạo tiếp.</span><span class="steps" role="progressbar" aria-label="Tiến độ xếp lịch" aria-valuemin="0" aria-valuemax="4" aria-valuenow="3"><i></i><i></i><i class="now"></i><i></i></span></span></button></div>` + more),
@@ -222,7 +221,7 @@ document.querySelectorAll('.promo').forEach(b => {
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; }, { threshold: .6 }).observe(tr);
   setInterval(() => { if (run && seen && !document.hidden) tr.scrollTo({ left: (at() + 1) % n * tr.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' }); }, 5000);
 });
-/* Nút "Lịch" trên thanh Trợ lý AI: bấm thì mở hoặc đóng danh sách chuyến; chạm ra ngoài hoặc phím Esc thì đóng */
+/* Mũi tên xuống trên thanh Trợ lý AI: bấm thì mở hoặc đóng danh sách chuyến; chạm ra ngoài hoặc phím Esc thì đóng */
 const setCombo = (c, on) => { c.classList.toggle('open', on); c.querySelector('.more').setAttribute('aria-expanded', on); };
 document.addEventListener('click', e => {
   const b = e.target.closest('.combo .more'), v = e.target.closest('.view');
