@@ -99,6 +99,7 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 .form .sub{margin-bottom:16px;color:var(--color-text-secondary);text-wrap:balance}.kb .form .sub{margin-top:8px}.go1{margin-top:20px}
 .sent .scroll{padding-bottom:28px}.letter{position:relative;flex:none;width:312px;height:200px;margin:24px auto 0}.letter svg:first-child{width:100%;height:100%}.letter .mc{position:absolute;right:30px;bottom:14px;width:96px;height:96px}
 .mailmsg{padding:16px 24px;text-align:center;text-wrap:balance}.mailmsg p{margin-top:8px;color:var(--color-text-secondary)}.mailmsg .to{font-weight:700;color:var(--color-text-primary);overflow-wrap:anywhere}
+.three .letter{margin-top:-12px}.form.note{flex:none;padding:0 24px}.acts .btn+.btn.secondary{margin-top:4px}.three>.snackbar{bottom:208px!important}
 .acts{margin-top:auto;padding:0 24px;display:grid;gap:4px}
 .page>.snackbar{position:absolute;z-index:3;left:16px;right:16px;bottom:148px}
 .play .env{animation:fly 700ms var(--ease-standard) backwards}.play .letter .mc{animation:tell var(--motion-spring) 480ms var(--ease-spring) backwards}
