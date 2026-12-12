@@ -56,9 +56,9 @@ const mountForm = (el, { host = null, fill = false } = {}) => {
   if (fill) { setDest(q('.tf-dest button')); setPeople(2); q('[data-money]').value = '5.000.000'; }
   sync();
   return {
-    valid: () => {
+    valid: quiet => {
       const m = miss(), okDates = dates.valid(); Object.entries(m).forEach(([k, t]) => err(k, t));
-      const bad = ['dest', 'dates', 'money'].find(k => k === 'dates' ? !okDates : m[k]); if (!bad) return true;
+      const bad = ['dest', 'dates', 'money'].find(k => k === 'dates' ? !okDates : m[k]); if (!bad) return true; if (quiet) return false;
       const s = q(`[data-part=${bad}]`); s.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); s.querySelector('button:not(:disabled),input').focus({ preventScroll: true }); return false;
     }
   };
