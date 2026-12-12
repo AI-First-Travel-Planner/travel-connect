@@ -66,7 +66,7 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 @keyframes tell{from{opacity:0;transform:translateY(10px) scale(.94)}}
 
 /* Màn có nhiều trạng thái: bốn khung một hàng, khung đầu là màn chính */
-.many{display:grid;grid-template-columns:repeat(4,360px);gap:40px 24px}.many .shot+.shot{margin-top:0}.many .shot figcaption{min-height:48px;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:8px;box-sizing:border-box}.many .shot:first-child figcaption{padding:0}
+.many{display:grid;grid-template-columns:repeat(var(--n),360px);gap:40px 24px}.many .shot+.shot{margin-top:0}.many .shot figcaption{min-height:48px;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:8px;box-sizing:border-box}.many .shot:first-child figcaption{padding:0}
 
 /* SCR-APP-05. Ảnh co lại nhường chỗ khi có dải thông báo, chữ lớn hoặc bàn phím; biểu mẫu không bị cắt */
 .login{display:flex;flex-direction:column}
@@ -105,4 +105,14 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 .play .env{animation:fly 700ms var(--ease-standard) backwards}.play .letter .mc{animation:tell var(--motion-spring) 480ms var(--ease-spring) backwards}
 @keyframes fly{from{opacity:0;transform:translate(-110px,40px) rotate(-10deg)}}
 
-@media(prefers-reduced-motion:reduce){.play *,.play .mc .cap{animation:none!important}.splash .spin{animation-duration:2.4s}}
+.page .who{display:flex;align-items:center;gap:8px;margin:0 0 8px;overflow-wrap:anywhere}.who .g{width:20px;height:20px;flex:none}
+/* SCR-APP-09. Trang đọc: nền trắng, một cột, chữ 16 */
+.legal{background:var(--color-surface)}.legal .appbar.on{border-color:transparent}.legal .tabs{flex:none;padding:0 16px}
+.legal:not(.kb) .scroll{display:block;margin:0;padding:20px 24px 48px}.legal .scroll:focus-visible{outline-offset:-4px}
+.legal article[hidden]{display:none}.ver{font-size:calc(14px*var(--fs));line-height:1.43;color:var(--color-text-secondary)}.legal h3{margin:4px 0 12px}
+.legal details{margin-bottom:8px;border-radius:var(--radius-md);background:var(--color-background)}.legal summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;font-weight:600;list-style:none;cursor:pointer}.legal summary::-webkit-details-marker{display:none}.legal summary .i{transition:transform var(--motion-base)}.legal [open] summary .i{transform:rotate(180deg)}
+.legal ol{margin:0;padding:0 16px 8px;list-style:none}.legal ol a{display:flex;align-items:center;min-height:48px;color:var(--color-primary);text-decoration:none;font-weight:500}
+.legal section{padding-top:16px}.legal section p{margin-top:4px;line-height:1.6;color:var(--color-text-secondary)}.legal strong{color:var(--color-text-primary)}
+.wait{display:grid;gap:14px}
+
+@media(prefers-reduced-motion:reduce){.legal summary .i{transition:none!important}.play *,.play .mc .cap{animation:none!important}.splash .spin{animation-duration:2.4s}}
