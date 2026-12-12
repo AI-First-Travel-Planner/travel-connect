@@ -91,3 +91,6 @@ main>section{margin-top:56px}.live{position:sticky;top:24px;align-self:start}.li
 .done{text-align:center;padding-top:150px}.done .who{position:relative;width:140px;margin:0 auto 26px}.done .btn{margin-top:26px}.btn[data-use]{animation:rise .5s var(--ease-spring)}
 @media(prefers-reduced-motion:reduce){.splash *{animation:none!important}.walker{offset-distance:100%}}
 .n2 .orb .mc{width:40px;height:40px}
+.view .hi{margin:0;color:var(--ink-600)}.view h4{font-size:17px;margin:20px 0 10px}.soon{margin:0;color:var(--ink-600)}
+.list .pl{display:flex;gap:14px;align-items:center}.list .pl[hidden]{display:none}.pl svg{width:32px;height:32px;flex:none;color:var(--blue-600);fill:currentColor}.pl span{font-size:14px;color:var(--ink-600);font-weight:400}.pl b{display:block;font-size:16px;color:var(--ink-900)}
+.chips.one{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 16px;padding:0 16px;scrollbar-width:none}.chips.one button{flex:none}

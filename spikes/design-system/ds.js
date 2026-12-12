@@ -13,10 +13,11 @@ const chosen = `<span class="aimark">${I('check')}Bạn đã chọn</span>`;
 const btn = (t, v = 'primary', o = '') => `<button type="button" class="btn ${v}" ${o}>${t}</button>`;
 
 /* ---------- Component ---------- */
-const NI = [['Chuyến đi', 'luggage'], ['Cộng đồng', 'group'], 0, ['Đã lưu', 'bookmark'], ['Tài khoản', 'person']];
-const nav = () => `<nav class="bottomnav" style="--i:0" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NI.map((x, i) => x ? `<button type="button" ${i ? '' : 'aria-current="page"'}>${navIcon(x[1])}${x[0]}</button>` : `<button type="button" class="ai" aria-label="Tạo với AI"><span class="aidisc">${mascot('hi', 'inv still')}</span></button>`).join('')}</nav>`;
+const NI = [['Trang chủ', 'home'], ['Khám phá', 'explore'], 0, ['Hành trình', 'luggage'], ['Tài khoản', 'person']];
+const nav = (k = 0) => `<nav class="bottomnav" style="--i:${k}" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NI.map((x, i) => x ? `<button type="button" ${i === k ? 'aria-current="page"' : ''}>${navIcon(x[1])}${x[0]}</button>` : `<button type="button" class="ai" aria-label="Tạo với AI"><span class="aidisc">${mascot('hi', 'inv still')}</span></button>`).join('')}</nav>`;
 const appbar = (t, right = '') => `<div class="appbar"><button type="button" class="iconbtn" aria-label="Quay lại">${I('back')}</button><span class="t-title-lg">${t}</span>${right}</div>`;
-const bigbar = `<div class="appbar big"><p class="t-body-sm">Xin chào Minh Anh</p><p class="t-title-lg">Chuyến đi của bạn</p></div>`;
+const big = (t, s = '') => `<div class="appbar big">${s && `<p class="t-body-sm">${s}</p>`}<p class="t-title-lg">${t}</p></div>`;
+const bigbar = big('Còn 6 ngày nữa lên đường', 'Xin chào Minh Anh');
 const st = { draft: ['', 'edit', 'Nháp'], planned: ['planned', 'check', 'Đã có lịch'], going: ['going', 'pin', 'Đang đi'], past: ['', 'schedule', 'Đã qua'], gen: ['planned', 'refresh', 'Đang tạo'], fail: ['fail', 'error', 'Tạo chưa thành công'] };
 const status = k => `<span class="status ${st[k][0]}">${I(st[k][1])}${st[k][2]}</span>`;
 const trip = (p, t, d, s) => `<article class="trip"><div class="ph" style="${ph(p)}">${status(s)}</div><div class="bd"><h3 class="t-title-md">${t}</h3><p class="t-body-sm sec">${d}</p></div></article>`;
@@ -101,7 +102,9 @@ $('#components').innerHTML = Object.entries(G).map(([k, t]) => `<div class="cgro
 const phone = (t, b, foot = '') => `<figure class="ph0"><div class="phone ui"><div class="scr">${b}</div>${foot}</div><figcaption>${t}</figcaption></figure>`;
 const pad = x => `<div class="pad">${x}</div>`;
 $('#screens').innerHTML = [
-  phone('Danh sách chuyến đi, M1', bigbar + pad(trip('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', 'planned') + trip('danang', 'Đà Nẵng', 'Chưa chọn phương án', 'draft')), nav()),
+  phone('Trang chủ, M1, màn mới', bigbar + pad(trip('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', 'planned') + `<h3 class="t-title-md" style="margin:4px 0 0">Ngày 1 bắt đầu với</h3>` + act(1, '08:00', '09:00', 'Quán bánh khọt', 'Bữa sáng', `<span class="thumb">${DUO('restaurant')}</span>`)), nav(0)),
+  phone('Khám phá, M1, màn mới', big('Khám phá Vũng Tàu') + pad(`<div class="rowx">${['Tham quan', 'Ăn uống', 'Lưu trú'].map((x, i) => `<button type="button" class="chip" aria-pressed="${!i}">${x}</button>`).join('')}</div>${[['vungtau', 'Hải đăng Vũng Tàu', 'Ngắm toàn cảnh từ núi Nhỏ'], ['', 'Bãi Trước', 'Đi dạo và ngắm hoàng hôn']].map(x => `<article class="trip">${x[0] ? `<div class="ph" style="${ph(x[0])}"></div>` : ''}<div class="bd"><h3 class="t-title-md">${x[1]}</h3><p class="t-body-sm sec">${x[2]}</p></div></article>`).join('')}<div><h3 class="t-title-md">Sắp mở</h3><p class="t-body-sm sec">Hà Tiên, Nha Trang, TP.HCM, Đà Nẵng, Huế</p></div>`), nav(1)),
+  phone('Hành trình, M1', big('Hành trình của bạn') + pad(trip('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', 'planned') + trip('vungtau', 'Vũng Tàu cùng gia đình', 'Chưa chọn phương án', 'draft')), nav(3)),
   phone('Chờ tạo lịch trình, M1', appbar('Vũng Tàu') + pad(`<div style="padding:56px 0 24px">${gen}</div><div class="banner">${I('info')}<div>Dựa trên thông tin bạn nhập: 3 ngày, 2 người, 5.000.000 đ, thích biển và ẩm thực.</div></div>`)),
   phone('So sánh phương án, M1', appbar('Chọn một phương án') + pad(P.map(p => plan(...p)).join(''))),
   phone('Xem trước một phương án, M1', appbar('Phương án vừa') + pad(`<div class="rowx" style="justify-content:space-between">${aimark()}<span class="t-money">3.900.000 đ</span></div>${dayTabs}${dayList('ai')}`), `<div class="decidebar">${btn('Quay lại so sánh', 'secondary')}${btn('Chọn phương án này')}</div>`),

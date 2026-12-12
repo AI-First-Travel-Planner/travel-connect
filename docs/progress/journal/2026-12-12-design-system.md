@@ -64,3 +64,12 @@
 - Mục đang chọn: nền xanh nhạt cao 32, rộng tối đa 54, trượt theo, thay vạch vàng nhỏ. Icon và chữ của mục chưa chọn đậm màu hơn.
 - Bóng đổ nhẹ lại, thêm viền mảnh để tách thanh khỏi nội dung.
 - Ở cỡ chữ 130%, nhãn dài xuống hai dòng, không bị cắt.
+
+## Đổi mục trên thanh điều hướng
+
+- Ghi nhận: **Sang chốt** "sửa thành Trang chủ Khám phá Hành trình Tài khoản", nút AI vẫn ở giữa. Thay bộ Chuyến đi, Cộng đồng, Đã lưu, Tài khoản.
+- Trang chủ (màn mới): chuyến sắp tới, đếm ngày, hoạt động đầu tiên; chưa có chuyến thì dùng màn rỗng kèm nút tạo chuyến.
+- Khám phá (màn mới): địa điểm theo nhóm của nơi đã mở. M1 chỉ có Vũng Tàu, năm nơi còn lại mở ở M2 (FL2-42). Cộng đồng (SCR-APP-37) và Địa điểm đã lưu (SCR-APP-36) ở M3 đề xuất nằm trong mục này.
+- Hành trình: là Danh sách chuyến đi (SCR-APP-11). Tài khoản: là Cài đặt (SCR-APP-42).
+- Hai màn mới, và việc màn đầu tiên sau đăng nhập đổi từ Danh sách chuyến đi sang Trang chủ, đều khác Feature List v1.2 (mục 2 Sitemap) ⇒ ghi vào cùng phiếu CR của thanh 5 mục.
+- Nguồn Feature List v1.2 là bản nháp ở repo `travel-spec`, nhánh `ba/docs-ba-rewrite`. Bản trong submodule `specs/` là v2.3 cũ (28/10/2026), không dùng làm nền.
