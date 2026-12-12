@@ -55,13 +55,13 @@ const setTab = (nav, i) => {
 
 /* ---------- Màn trong điện thoại ---------- */
 const img = n => `background-image:url(../../mockups/photos/${n}.jpg)`;
-const PLACES = [['Tham quan', 'landscape', 'Hải đăng Vũng Tàu', 'Ngắm toàn cảnh từ núi Nhỏ'], ['Tham quan', 'sun', 'Bãi Trước', 'Đi dạo và ngắm hoàng hôn'], ['Ăn uống', 'restaurant', 'Quán bánh khọt', 'Bữa sáng, món địa phương'], ['Lưu trú', 'hotel', 'Khách sạn gần Bãi Sau', 'Đi bộ ra biển']];
+const TOP = topScreens('../../mockups/photos/');
 const VIEW = [
-  () => `<p class="hi">Xin chào Minh Anh</p><h3>Còn 6 ngày nữa lên đường</h3><button type="button" class="trip" data-open="vungtau|Vũng Tàu cuối tuần"><i style="${img('vungtau')}"></i><div><b>Vũng Tàu cuối tuần</b><span>T6, 18/12/2026 đến CN, 20/12/2026</span></div></button><h4>Ngày 1 bắt đầu với</h4><div class="list"><div class="pl">${icon('restaurant', 'd', 'duo')}<span><b>Quán bánh khọt</b>08:00, bữa sáng</span></div></div>`,
-  () => `<h3>Khám phá Vũng Tàu</h3><div class="chips one">${['Tất cả', 'Tham quan', 'Ăn uống', 'Lưu trú'].map((c, i) => `<button type="button" data-f="${i ? c : ''}" aria-pressed="${!i}">${c}</button>`).join('')}</div><div class="list">${PLACES.map(([g, i, n, d]) => `<div class="pl" data-g="${g}">${icon(i, 'd', 'duo')}<span><b>${n}</b>${d}</span></div>`).join('')}</div><h4>Sắp mở</h4><p class="soon">Hà Tiên, Nha Trang, TP.HCM, Đà Nẵng, Huế</p>`,
+  TOP.home,
+  TOP.find,
   () => `<h3>Bạn muốn đi đâu?</h3><div class="ask">Vũng Tàu, 2 người, 5.000.000 đ</div><div data-dates></div><div class="chips">${['Biển', 'Ẩm thực', 'Lịch sử', 'Thiên nhiên'].map((c, i) => `<button type="button" aria-pressed="${i < 2}">${c}</button>`).join('')}</div><button type="button" class="btn" data-gen>Tạo lịch trình</button>`,
-  () => `<h3>Hành trình của bạn</h3><button type="button" class="trip" data-open="vungtau|Vũng Tàu cuối tuần"><i style="${img('vungtau')}"></i><div><b>Vũng Tàu cuối tuần</b><span>T6, 18/12/2026 đến CN, 20/12/2026</span></div></button><button type="button" class="trip" data-plans><div><b>Vũng Tàu cùng gia đình</b><span>Chưa chọn phương án</span></div></button>`,
-  () => '<h3>Tài khoản</h3><div class="list"><div>Thông tin ứng dụng</div><div>Đăng xuất</div></div>'
+  TOP.trips,
+  TOP.me
 ];
 const GEN = () => `<div class="gen"><svg viewBox="0 0 320 150" aria-hidden="true"><path d="M20 120C70 30 110 140 160 80S250 10 300 50" fill="none" stroke="#0862D2" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10"/>${[[20, 120, 0], [92, 88, 500], [160, 80, 950], [232, 35, 1400]].map(([x, y, d]) => `<circle class="pop" style="--d:${d}" cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#0862D2" stroke-width="5"/>`).join('')}<circle class="pop" style="--d:1800" cx="300" cy="50" r="9" fill="#FFC22E"/><g class="walker">${mascot('think', '', 'x="-32" y="-61" width="64" height="64"')}</g></svg><h3>AI đang xếp lịch trình</h3><p>Bạn có thể rời màn này, lịch vẫn được tạo tiếp.</p></div>`;
 const PLANS = () => `<h3>Chọn một phương án</h3><div class="plans">${[['Tiết kiệm', '2.850.000 đ', 'Ưu tiên quán bình dân và điểm miễn phí'], ['Vừa', '3.900.000 đ', 'Gần biển, ít di chuyển'], ['Thoải mái', '4.760.000 đ', 'Nơi ở sát biển, lịch thưa hơn']].map(([a, b, c], i) => `<button type="button" class="plan" aria-pressed="false" style="--n:${i}"><svg aria-hidden="true"><rect class="da" x="1" y="1" width="99.400%" height="98%" rx="23"/><rect class="so" pathLength="1" x="1.500" y="1.500" width="99%" height="97%" rx="23"/></svg><span>${a}</span><b>${b}</b><span>${c}</span></button>`).join('')}</div><button type="button" class="btn" data-use hidden>Dùng phương án này</button>`;
@@ -98,7 +98,7 @@ phone.addEventListener('click', e => {
   if (b.closest('.nav')) return go(+b.dataset.i);
   if (b.dataset.open) return open(b);
   if ('plans' in b.dataset) return swap(PLANS(), 1);
-  if ('f' in b.dataset) { $$('.one button', phone).forEach(x => x.setAttribute('aria-pressed', x === b)); $$('[data-g]', phone).forEach(x => { x.hidden = !!b.dataset.f && x.dataset.g !== b.dataset.f; }); return; }
+  if (b.dataset.go) return go(+b.dataset.go);
   if (b.closest('.chips')) return b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
   if ('gen' in b.dataset) { if (dates && !dates.valid()) return; swap(GEN(), 1); timer = setTimeout(() => swap(PLANS(), 1), calm.matches ? 600 : 2900); return; }
   if (b.classList.contains('plan')) { b.parentElement.classList.add('has'); $$('.plan', b.parentElement).forEach(p => p.setAttribute('aria-pressed', p === b)); $('[data-use]', phone).hidden = false; return; }
