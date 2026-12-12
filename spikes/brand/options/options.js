@@ -56,29 +56,30 @@ const setTab = (nav, i) => {
 /* ---------- Màn trong điện thoại ---------- */
 const img = n => `background-image:url(../../mockups/photos/${n}.jpg)`;
 const TOP = topScreens('../../mockups/photos/');
+const back = (t, i) => `<div class="sub-top"><button type="button" data-go="${i}" aria-label="Quay lại"><svg width="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 11H7.830l5.590-5.590L12 4l-8 8 8 8 1.410-1.410L7.830 13H20v-2z"/></svg></button><h3>${t}</h3></div>`;
 const VIEW = [
   TOP.home,
   TOP.find,
-  () => `<h3>Bạn muốn đi đâu?</h3><div class="ask">Vũng Tàu, 2 người, 5.000.000 đ</div><div data-dates></div><div class="chips">${['Biển', 'Ẩm thực', 'Lịch sử', 'Thiên nhiên'].map((c, i) => `<button type="button" aria-pressed="${i < 2}">${c}</button>`).join('')}</div><button type="button" class="btn" data-gen>Tạo lịch trình</button>`,
+  () => `${back('Chuyến đi mới', st.from)}${tripForm('../../mockups/photos/')}<div class="tf-foot"><button type="button" class="btn" data-gen>Tạo lịch trình</button></div>`,
   TOP.trips,
   TOP.me
 ];
 const GEN = () => `<div class="gen"><svg viewBox="0 0 320 150" aria-hidden="true"><path d="M20 120C70 30 110 140 160 80S250 10 300 50" fill="none" stroke="#0862D2" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10"/>${[[20, 120, 0], [92, 88, 500], [160, 80, 950], [232, 35, 1400]].map(([x, y, d]) => `<circle class="pop" style="--d:${d}" cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#0862D2" stroke-width="5"/>`).join('')}<circle class="pop" style="--d:1800" cx="300" cy="50" r="9" fill="#FFC22E"/><g class="walker">${mascot('think', '', 'x="-32" y="-61" width="64" height="64"')}</g></svg><h3>AI đang xếp lịch trình</h3><p>Bạn có thể rời màn này, lịch vẫn được tạo tiếp.</p></div>`;
-const PLANS = () => `<h3>Chọn một phương án</h3><div class="plans">${[['Tiết kiệm', '2.850.000 đ', 'Ưu tiên quán bình dân và điểm miễn phí'], ['Vừa', '3.900.000 đ', 'Gần biển, ít di chuyển'], ['Thoải mái', '4.760.000 đ', 'Nơi ở sát biển, lịch thưa hơn']].map(([a, b, c], i) => `<button type="button" class="plan" aria-pressed="false" style="--n:${i}"><svg aria-hidden="true"><rect class="da" x="1" y="1" width="99.400%" height="98%" rx="23"/><rect class="so" pathLength="1" x="1.500" y="1.500" width="99%" height="97%" rx="23"/></svg><span>${a}</span><b>${b}</b><span>${c}</span></button>`).join('')}</div><button type="button" class="btn" data-use hidden>Dùng phương án này</button>`;
+const PLANS = () => `${back('Chọn một phương án', 2)}<div class="plans">${[['Tiết kiệm', '2.850.000 đ', 'Ưu tiên quán bình dân và điểm miễn phí'], ['Vừa', '3.900.000 đ', 'Gần biển, ít di chuyển'], ['Thoải mái', '4.760.000 đ', 'Nơi ở sát biển, lịch thưa hơn']].map(([a, b, c], i) => `<button type="button" class="plan" aria-pressed="false" style="--n:${i}"><svg aria-hidden="true"><rect class="da" x="1" y="1" width="99.400%" height="98%" rx="23"/><rect class="so" pathLength="1" x="1.500" y="1.500" width="99%" height="97%" rx="23"/></svg><span>${a}</span>${TOP.strip(a)}<b>${b}</b><span>${c}</span></button>`).join('')}</div><button type="button" class="btn" data-use hidden>Dùng phương án này</button>`;
 
 const DONE = () => `<div class="done"><div class="who">${cheer()}${mascot('happy')}</div><h3>Lịch trình đã sẵn sàng</h3><button type="button" class="btn" data-home>Xem chuyến đi</button></div>`;
 
-const st = { logo: 'tc', nav: 'n2', tab: 0 }; let timer, dates;
+const st = { logo: 'tc', nav: 'n2', tab: 0, from: 0 }; let timer, dates;
 const phone = $('#phone');
 const swap = (html, dir) => {
-  const old = $('.view', phone), v = document.createElement('div'); v.className = 'view'; v.innerHTML = html; phone.prepend(v); const dt = $('[data-dates]', v); dates = dt && mountDates(dt, { host: phone });
+  const old = $('.view', phone), v = document.createElement('div'); v.className = 'view'; v.innerHTML = html; phone.prepend(v); const tf = $('.tf', v); dates = tf && mountForm(tf, { host: phone }); phone.classList.toggle('sub', !!$('.sub-top', v)); $('.nav', phone).inert = phone.classList.contains('sub');
   if (!old) return; if (calm.matches) return old.remove();
   v.animate([{ opacity: 0, transform: `translateX(${dir * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.9,.25,1)' });
   old.style.pointerEvents = 'none'; old.animate([{ opacity: 1 }, { opacity: 0, transform: `translateX(${dir * -16}px)` }], { duration: 120, easing: 'ease-in', fill: 'forwards' }).onfinish = () => old.remove();
 };
-const go = i => { if (i === st.tab && i !== 2 && !$('.gen,.plans,.done', phone)) { setTab($('.nav', phone), i); return; } clearTimeout(timer); $('.dr-sheet', phone)?.remove(); const d = Math.sign(i - st.tab) || 1; st.tab = i; setTab($('.nav', phone), i); swap(VIEW[i](), d); };
+const go = i => { if (i === st.tab && i !== 2 && !$('.gen,.plans,.done', phone)) { setTab($('.nav', phone), i); return; } clearTimeout(timer); $('.dr-sheet', phone)?.remove(); const d = Math.sign(i - st.tab) || 1; if (st.tab !== 2) st.from = st.tab; st.tab = i; setTab($('.nav', phone), i); swap(VIEW[i](), d); };
 const splash = () => {
-  clearTimeout(timer); $('.detail', phone)?.remove(); st.tab = 0; const b = B[st.logo];
+  clearTimeout(timer); $('.detail', phone)?.remove(); phone.classList.remove('sub'); st.tab = st.from = 0; const b = B[st.logo];
   phone.innerHTML = `<div class="view">${VIEW[0]()}</div>${navHTML(st.nav, st.logo)}<div class="splash play" style="--bg:${b.bg}">${st.logo === 'tc' ? mascot('hi', 'inv') : mark(st.logo, { cls: 'm' })}${two(st.logo)}</div>`;
   const s = $('.splash', phone);
   const bye = () => { clearTimeout(timer); if (s.dataset.bye) return; s.dataset.bye = 1; if (calm.matches) return s.remove(); s.animate([{ clipPath: 'circle(130% at 50% 45%)' }, { clipPath: 'circle(0% at 50% 94%)' }], { duration: 380, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).onfinish = () => s.remove(); };

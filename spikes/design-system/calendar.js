@@ -15,6 +15,7 @@ const mountDates = (() => {
       const f = (k, t, v) => `<div><span class="dr-l">${t}</span><button type="button" class="dr-f" data-side="${k}" aria-label="${t}: ${v ? full(v) : 'chưa chọn'}" ${panel && side === k ? 'data-on' : ''}>${icon('calendar')}<span${v ? '' : ' class="ph"'}>${v ? dmy(v) : 'Chọn ngày'}</span></button></div>`;
       el.querySelector('.dr-fs').innerHTML = f('from', 'Ngày đi', a) + f('to', 'Ngày về', b);
       if (a && b) el.querySelector('.dr-e').textContent = '';
+      el.dispatchEvent(new Event('dates', { bubbles: true }));
     };
     const cal = () => {
       const y = month.getFullYear(), m = month.getMonth(), lead = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
@@ -62,6 +63,6 @@ const mountDates = (() => {
     el.classList.add('dr'); el.innerHTML = '<div class="dr-fs"></div><p class="dr-e" role="alert"></p>';
     el.addEventListener('click', e => { const t = e.target.closest('[data-side]'); if (t) open(t.dataset.side); });
     fields(); if (!host) open(a ? 'to' : 'from');
-    return { valid: () => { const ok = !!(a && b); el.querySelector('.dr-e').textContent = ok ? '' : a ? 'Chọn ngày về.' : 'Chọn ngày đi và ngày về.'; return ok; } };
+    return { days: () => a && b ? days(a, b) : 0, valid: () => { const ok = !!(a && b); el.querySelector('.dr-e').textContent = ok ? '' : a ? 'Chọn ngày về.' : 'Chọn ngày đi và ngày về.'; return ok; } };
   };
 })();

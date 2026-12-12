@@ -33,7 +33,7 @@ const th = p => `<span class="thumb" style="${ph(p)}"></span>`, thi = i => `<spa
 const leg = (i, t, ai = '') => `<div class="leg ${ai}"><span></span><span class="ln"></span><span>${I(i, 's')}${t}</span></div>`;
 const warn = t => `<p class="warnline">${I('warning')}<span>${t}</span></p>`;
 const dayList = (ai = '') => `<div class="day">${act(1, '08:00', '09:00', 'Quán bánh khọt', 'Bữa sáng', thi('restaurant'), `<p class="t-body-sm">120.000 đ ${est}</p>`, ai)}${leg('car', '9 phút, 2,1 km', ai)}${act(2, '09:30', '11:00', 'Hải đăng Vũng Tàu', 'Ngắm toàn cảnh thành phố từ núi Nhỏ', thi('landscape'), warn('chưa rõ giờ mở cửa, kiểm trước khi đi'), ai)}${leg('walk', '12 phút ' + est, ai)}${act(3, '15:30', '17:30', 'Bãi Trước', 'Đi dạo và ngắm hoàng hôn', th('vungtau'), '', ai)}</div>`;
-const plan = (n, m, r, w, sel, over) => `<article class="${sel ? 'decided' : 'proposal'} plan ${over ? 'over' : ''}"><div class="row">${sel ? chosen : aimark()}<span class="t-body-sm sec">${n}</span></div><p class="t-money">${m} đ</p><div class="budget ${over ? 'over' : ''}" role="img" aria-label="${over ? 'Vượt ngân sách' : 'Dùng ' + w + '% ngân sách'}"><i style="width:${Math.min(w, 100)}%"></i></div>${over ? warn('Vượt ngân sách 350.000 đ') : ''}<p class="reason">${r}</p></article>`;
+const plan = (n, m, r, w, sel, over) => `<article class="${sel ? 'decided' : 'proposal'} plan ${over ? 'over' : ''}"><div class="row">${sel ? chosen : aimark()}<span class="t-body-sm sec">${n}</span></div>${TOP.strip(n)}<p class="t-money">${m} đ</p><div class="budget ${over ? 'over' : ''}" role="img" aria-label="${over ? 'Vượt ngân sách' : 'Dùng ' + w + '% ngân sách'}"><i style="width:${Math.min(w, 100)}%"></i></div>${over ? warn('Vượt ngân sách 350.000 đ') : ''}<p class="reason">${r}</p></article>`;
 const P = [['Tiết kiệm', '2.850.000', 'Ưu tiên quán bình dân và điểm miễn phí.', 57], ['Vừa', '3.900.000', 'Gần biển, ít di chuyển, ba bữa đồ địa phương.', 78], ['Thoải mái', '4.760.000', 'Nơi ở sát biển, lịch thưa hơn.', 95]];
 const msgs = `<div class="gap"><p class="msg me">Mình đi Vũng Tàu 3 ngày, hai người, thích biển và đồ ăn địa phương, khoảng 5 triệu.</p><div class="msg ai">${aimark('AI')}<p style="margin-top:8px">Mình cần thêm ngày đi. Bạn muốn đi ngày nào?</p></div><div class="chips"><button type="button" class="chip">Cuối tuần này</button><button type="button" class="chip">${I('calendar', 's')}Chọn ngày</button></div></div>`;
 const composer = `<div class="composer"><div class="fbox"><textarea rows="1" aria-label="Nhập yêu cầu" placeholder="Bạn muốn đi đâu?"></textarea></div><button type="button" class="iconbtn" aria-label="Gửi">${I('send')}</button></div>`;
@@ -94,7 +94,7 @@ const C = [
   ['AskBar', 'ai', 'M1', TOP.ask, 'Lối vào AI ở đầu Trang chủ. M1 mở biểu mẫu chuyến đi, M3 mở phần trò chuyện.'],
   ['AiMark', 'ai', 'M1', `<div class="rowx">${aimark()}<span class="aidisc" style="margin:0">${HAT}</span></div>`, 'Chỉ gắn cho đề xuất đang chờ bạn quyết.'],
   ['Mascot', 'ai', 'M1', `<div class="moods">${[['hi', 'Chào'], ['think', 'Đang nghĩ'], ['happy', 'Xong việc'], ['oops', 'Có lỗi'], ['sleep', 'Mất mạng']].map(x => `<button type="button" data-mood>${mascot(x[0])}${x[1]}</button>`).join('')}</div>`, 'Bấm để xem lại. Chỉ lặp khi đang chờ AI, còn lại chạy một lần rồi đứng yên.'],
-  ['PlanCard', 'ai', 'M1', `<div data-plans class="gap">${P.map((p, i) => plan(...p, i === 1)).join('')}</div>`, 'Nét đứt là đề xuất, nét liền là đã chọn. Bấm thử một thẻ.'],
+  ['PlanCard', 'ai', 'M1', `<div data-plans class="gap">${P.map((p, i) => plan(...p, i === 1)).join('')}</div>`, 'Nét đứt là đề xuất, nét liền là đã chọn. Ba ảnh là nơi có trong phương án, ưu tiên nơi khác nhau giữa ba thẻ. Bấm thử một thẻ.'],
   ['PlanOverBudget', 'ai', 'M1', plan('Gần ngân sách nhất', '5.350.000', 'Không có lịch nào trong 5.000.000 đ, đây là lịch gần nhất.', 107, 0, 1), 'Khi không có lịch nào vừa ngân sách.'],
   ['GeneratingProgress', 'ai', 'M1', gen, 'Nhân vật nhún nhảy đi dọc tuyến đường. Máy tắt hiệu ứng thì đứng yên.'],
   ['GenerationLimit', 'ai', 'M1', `<div class="limit"><div class="ticks" aria-hidden="true">${Array(10).fill().map((_, i) => `<i class="${i > 6 ? 'used' : ''}"></i>`).join('')}</div><span>Còn 7 trên 10 lần tạo hôm nay</span></div>`, 'Hiện trước khi bấm tạo, không đợi hết lượt mới báo.'],
@@ -115,16 +115,20 @@ $$('[data-dates]').forEach(x => mountDates(x, { from: new Date(2026, 11, 18), to
 const phone = (t, b, foot = '') => `<figure class="ph0"><div class="phone ui"><div class="sbar${/photohead|tl-cover/.test(b) ? " w" : ""}" aria-hidden="true">09:30<i></i></div><div class="scr">${b}</div>${foot}</div><figcaption>${t}</figcaption></figure>`;
 const pad = x => `<div class="pad">${x}</div>`;
 $('#screens').innerHTML = [
-  phone('Trang chủ, M1, màn mới', TOP.home(), nav(0)),
+  phone('Trang chủ, người mới', TOP.fresh(), nav(0)),
+  phone('Trang chủ, sắp đi', TOP.home(), nav(0)),
+  phone('Trang chủ, đang đi', TOP.now(), nav(0)),
   phone('Khám phá, M1, màn mới', TOP.find(), nav(1)),
   phone('Hành trình, M1', TOP.trips(), nav(3)),
   phone('Tài khoản, M1', TOP.me(), nav(4)),
+  phone('Biểu mẫu chuyến đi, M1', appbar('Chuyến đi mới') + pad(tripForm('../mockups/photos/')), `<div class="tf-foot"><p>Còn 7 trên 10 lần tạo hôm nay</p>${btn('Tạo lịch trình', 'primary', 'data-gen')}</div>`),
   phone('Chờ tạo lịch trình, M1', appbar('Vũng Tàu', 'T6, 18/12/2026 đến CN, 20/12/2026') + pad(`<div style="padding:56px 0 24px">${gen}</div><div class="banner">${I('info')}<div>Dựa trên thông tin bạn nhập: 3 ngày, 2 người, 5.000.000 đ, thích biển và ẩm thực.</div></div>`)),
   phone('So sánh phương án, M1', appbar('Chọn một phương án', 'Vũng Tàu, 3 ngày, 2 người') + pad(P.map(p => plan(...p)).join(''))),
   phone('Xem trước một phương án, M1', appbar('Phương án vừa', 'Vũng Tàu, 3 ngày, 2 người') + pad(`<div class="rowx" style="justify-content:space-between">${aimark()}<span class="t-money">3.900.000 đ</span></div>${dayTabs}${dayList('ai')}`), `<div class="decidebar">${btn('Quay lại so sánh', 'secondary')}${btn('Chọn phương án này')}</div>`),
   phone('Lịch trình đã chọn, M1', photobar('honba', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', moreBtn) + `<div class="over">${tabs}${pad(dayTabs + dayList() + `<h3 class="t-title-md" style="margin:4px 0 0">Ngày 2 bắt đầu với</h3>` + act(1, '07:30', '08:30', 'Quán cà phê gần biển', 'Bữa sáng', `<span class="thumb">${DUO('restaurant')}</span>`) + `<h3 class="t-title-md" style="margin:4px 0 0">Ngày 3 bắt đầu với</h3>` + act(1, '08:00', '09:00', 'Bãi Sau', 'Tắm biển buổi sáng', `<span class="thumb">${DUO('landscape')}</span>`))}</div>`),
   phone('Trò chuyện với AI, M3', appbar('Trò chuyện với AI') + pad(msgs + `<p class="msg me">Cuối tuần này</p><div class="proposal">${aimark()}<p style="margin:8px 0 12px">Vũng Tàu, 3 ngày, từ T6, 18/12/2026. Mình có ba phương án trong 5.000.000 đ.</p>${btn('Xem ba phương án', 'primary block')}</div>`), `<div style="padding:8px 12px 12px;background:var(--color-surface)">${composer}</div>`)
 ].join('');
+$$('#screens .tf').forEach(x => mountForm(x, { host: x.closest('.phone'), fill: true }));
 
 /* ---------- Nền tảng ---------- */
 const rgb = n => { const d = document.createElement('i'); d.style.color = `var(${n})`; document.body.append(d); const m = getComputedStyle(d).color.match(/\d+/g).slice(0, 3).map(Number); d.remove(); return m; };
