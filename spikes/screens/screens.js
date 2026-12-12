@@ -376,6 +376,19 @@ const waiting = ({ step = 0, slow = false, again = false, run = false, over = ''
 };
 const wstop = `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="wq"><h3 id="wq">Chuyến đi vừa được đổi</h3><p>App đã dừng lượt xếp lịch này vì thông tin không còn đúng. Xem lại chuyến rồi tạo lịch mới.</p><div class="acts"><button type="button" class="btn text">Để sau</button><button type="button" class="btn primary">Xem lại chuyến</button></div></div>`;
 const WAIT = [['', waiting({ run: true })], ['Đang xếp lịch', waiting({ step: 2 })], ['Lâu hơn 40 giây', waiting({ step: 3, slow: true })], ['Đã xong', waiting({ step: 4 })], ['Tạo lại lịch đã có', waiting({ step: 1, again: true })], ['Chuyến đi vừa được đổi', waiting({ step: 1, over: wstop })]];
+/* SCR-APP-17. Câu báo theo `failure.code`; lượt lỗi không trả `stage` nên không vẽ lỗi ở chặng nào. fix: các dòng nên sửa, bấm thì mở đúng bước của biểu mẫu */
+const FAIL = {
+  ai: ['Dịch vụ AI đang lỗi. Bạn thử lại sau ít phút nhé.'],
+  slow: ['Lần này AI xếp lịch quá lâu. Bạn thử lại nhé.'],
+  none: ['Chưa có phương án nào hợp với chuyến này. Bạn thử đổi ngày hoặc nơi đến nhé.', [0, 1]],
+  place: ['Nơi đến này chưa đủ dữ liệu để xếp lịch. Bạn thử chọn nơi khác nhé.', [0]]
+};
+const failed = (k, { at = 'Vũng Tàu', img = 'vungtau', kept = false } = {}) => {
+  const [say, fix = []] = FAIL[k], row = [['pin', 'Nơi đến', at], ['calendar', 'Ngày đi', 'T6, 18/12 đến CN, 20/12'], ['wallet', 'Số người, ngân sách', '2 người, 5.000.000 đ']];
+  return `<div class="view ui page wait16 fail17">${sysbar}<div class="whero"><i ${pic(img)}></i><div class="trek" aria-hidden="true"><svg viewBox="0 0 360 170"><path class="on" d="M-10 118C50 60 110 150 180 112"/><path d="M180 112C250 76 300 140 370 70"/></svg><span style="left:180px;top:112px">${mascot('oops')}</span></div><h3>Chưa tạo được lịch trình</h3><p>${say.replace('. ', '.<br>')}</p></div>
+<div class="wbody"><div class="keep"><h4>${fix.length ? 'Chạm vào mục muốn đổi' : 'Thông tin bạn nhập vẫn còn đủ'}</h4><div class="rows">${row.map(([i, t, d], n) => `<button type="button" class="${fix.includes(n) ? 'fix' : ''}"><i>${icon(i, 'd', 'duo')}</i><span>${t}<b>${d}</b></span><em>Đổi</em></button>`).join('')}</div>${kept ? `<p class="safe">${icon('check', 'b')}Lịch hiện tại vẫn còn nguyên.</p>` : ''}</div><div class="two"><button type="button" class="btn primary block" ${fix.length ? '' : 'data-again'}>${fix.length ? (fix.length > 1 ? 'Đổi ngày hoặc nơi đến' : 'Chọn nơi khác') : 'Thử lại'}</button>${kept ? '<button type="button" class="btn text block">Về lịch hiện tại</button>' : fix.length ? '<button type="button" class="btn text block" data-again>Vẫn thử lại</button>' : '<button type="button" class="btn text block">Về Trang chủ</button>'}</div></div>${homebar}</div>`;
+};
+const FAILS = [['', failed('ai')], ['Chờ quá lâu', failed('slow')], ['Không có phương án phù hợp', failed('none')], ['Nơi đến chưa đủ dữ liệu', failed('place', { at: 'Hà Tiên', img: 'hatien' })], ['Tạo lại bị lỗi, lịch cũ còn nguyên', failed('ai', { kept: true })]];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -393,6 +406,7 @@ const DONE = {
   '13': ROUND,
   '14': STAY,
   '16': WAIT,
+  '17': FAILS,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -529,3 +543,5 @@ document.querySelectorAll('.wait16[data-run]').forEach(v => {
 /* Chữ lớn: bốn chặng cuộn riêng, chặng đang làm luôn thấy được */
 const seeNow = () => document.querySelectorAll('.wait16 .now').forEach(l => { const o = l.parentElement; o.scrollTop = l.offsetTop - o.offsetTop - (o.clientHeight - l.offsetHeight) / 2; });
 seeNow(); document.fonts.ready.then(seeNow);
+/* SCR-APP-17: Thử lại chỉ gửi một lần; bản thật chuyển sang SCR-APP-16 */
+document.addEventListener('click', e => { const b = e.target.closest('.fail17 [data-again]'); if (!b || b.dataset.busy) return; const t = b.textContent; b.dataset.busy = 1; b.textContent = 'Đang gửi…'; setTimeout(() => { b.textContent = t; delete b.dataset.busy; }, 1500); });
