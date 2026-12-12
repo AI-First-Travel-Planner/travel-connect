@@ -75,6 +75,7 @@ figure{margin:0;min-width:0}.cgrid .wide{grid-column:1/-1}
 [data-plans] .plan{cursor:pointer}
 .phones{display:flex;flex-wrap:wrap;gap:40px 32px}.ph0 figcaption{margin:12px 8px 0;font-weight:600}
 .phone{width:360px;height:740px;border-radius:32px;box-shadow:0 0 0 8px #101B2B;background:var(--color-background);display:flex;flex-direction:column;overflow:hidden;margin:8px}
+.phone .bottomnav{margin-top:-30px}.phone:has(.bottomnav) .scr{padding-bottom:40px}.proto{display:block;width:392px;max-width:100%;height:800px;border:0;margin-top:28px}
 .scr{flex:1;overflow-y:auto;min-height:0;scrollbar-width:none}
 .copy td:first-child{width:24%}
 .filters{display:flex;gap:8px;margin-bottom:16px}.filters button{font:600 14px var(--type-family);min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--ink-500);background:#fff;cursor:pointer}
@@ -91,3 +92,4 @@ figure{margin:0;min-width:0}.cgrid .wide{grid-column:1/-1}
   .phone{width:min(360px,calc(100vw - 56px))}.tw,.clip:has(.qt){overflow-x:auto}.qt{min-width:720px}#hero text{font-size:30px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#hero .solid{transition:none}}
+.brand img[src$="app-icon.svg"]{border-radius:24%}

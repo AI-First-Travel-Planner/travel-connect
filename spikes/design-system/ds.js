@@ -14,10 +14,9 @@ const chosen = `<span class="aimark">${I('check')}Bạn đã chọn</span>`;
 const btn = (t, v = 'primary', o = '') => `<button type="button" class="btn ${v}" ${o}>${t}</button>`;
 
 /* ---------- Component ---------- */
-const nav = (m, cur = 0) => {
-  const it = m === 3 ? [['luggage', 'Chuyến đi'], ['group', 'Cộng đồng'], 0, ['bookmark', 'Đã lưu'], ['person', 'Tài khoản']] : [['luggage', 'Chuyến đi'], 0, ['person', 'Tài khoản']];
-  return `<nav class="bottomnav" aria-label="Điều hướng chính, mẫu M${m}">${it.map((x, i) => x ? `<button type="button" ${i === cur ? 'aria-current="page"' : ''}>${I(x[0])}${x[1]}</button>` : `<button type="button" class="ai"><span class="aidisc">${HAT}</span>${m === 3 ? 'Hỏi AI' : 'Tạo với AI'}</button>`).join('')}</nav>`;
-};
+const MASCOT = `<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff" d="M50 95C38 80 23 69 23 48V40H77V48C77 69 62 80 50 95Z"/><g fill="var(--blue-900)"><circle cx="40" cy="56" r="3.800"/><circle cx="60" cy="56" r="3.800"/></g><path d="M41 65Q50 74 59 65" fill="none" stroke="var(--blue-900)" stroke-width="4" stroke-linecap="round"/><path class="cap" fill="var(--color-ai)" d="M50 7C58 23 72 34 91 40C95 41.500 94 47 89 47H11C6 47 5 41.500 9 40C28 34 42 23 50 7Z"/></svg>`;
+const NI = [['Chuyến đi', '<g class="bag"><path class="handle" d="M9 8V5.500A1.500 1.500 0 0 1 10.500 4h3A1.500 1.500 0 0 1 15 5.500V8"/><rect class="f" x="3" y="8" width="18" height="12.500" rx="3.500"/></g>'], ['Cộng đồng', '<g class="p1"><circle class="f" cx="9" cy="8.500" r="3.300"/><path class="f" d="M3 19.500c0-3.300 2.700-5.300 6-5.300s6 2 6 5.300z"/></g><g class="p2"><path d="M15.800 5.400a3.300 3.300 0 0 1 0 6.200M18 14.700c1.900.7 3 2.400 3 4.800"/></g>'], 0, ['Đã lưu', '<path class="mark f" d="M7.500 3.500h9A2 2 0 0 1 18.500 5.500V20.500L12 16.500L5.500 20.500V5.500A2 2 0 0 1 7.500 3.500z"/>'], ['Tài khoản', '<g class="head"><circle class="f" cx="12" cy="7.800" r="3.800"/></g><path class="body f" d="M4.500 20.500c0-4 3.300-6.300 7.500-6.300s7.500 2.300 7.500 6.300z"/>']];
+const nav = () => `<nav class="bottomnav" style="--i:0" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0C16 0 20 5 24 15C30 32 43 41 60 41C77 41 90 32 96 15C100 5 104 0 120 0V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NI.map((x, i) => x ? `<button type="button" ${i ? '' : 'aria-current="page"'}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${x[1]}</svg>${x[0]}</button>` : `<button type="button" class="ai"><span class="aidisc">${MASCOT}</span>Tạo với AI</button>`).join('')}</nav>`;
 const appbar = (t, right = '') => `<div class="appbar"><button type="button" class="iconbtn" aria-label="Quay lại">${I('back')}</button><span class="t-title-lg">${t}</span>${right}</div>`;
 const bigbar = `<div class="appbar big"><p class="t-body-sm">Xin chào Minh Anh</p><p class="t-title-lg">Chuyến đi của bạn</p></div>`;
 const st = { draft: ['', 'edit', 'Nháp'], planned: ['planned', 'check', 'Đã có lịch'], going: ['going', 'pin', 'Đang đi'], past: ['', 'schedule', 'Đã qua'], gen: ['planned', 'refresh', 'Đang tạo'], fail: ['fail', 'error', 'Tạo chưa thành công'] };
@@ -38,7 +37,7 @@ const cost = `<div class="cost"><p class="t-body-sm sec">Chi phí ước tính c
 const map = h => `<div class="mapbox" style="height:${h}px"><svg class="m" viewBox="0 0 400 260" preserveAspectRatio="xMidYMin slice" role="img" aria-label="Bản đồ mẫu: ba điểm đánh số, nối bằng đường tuyến"><path fill="#F7F9FB" d="M70 0C60 50 120 70 110 120S60 190 120 220S230 230 240 260H400V0Z"/><path fill="#DDF0E0" d="M130 110C160 80 200 110 190 150S130 170 130 110Z"/><g fill="none" stroke="#DCE4EC" stroke-width="7"><path d="M400 60C300 70 210 60 130 30M260 0C250 90 290 160 270 260M400 170C320 180 240 170 170 200"/></g><path fill="none" stroke="var(--color-map-day-1)" stroke-width="5" stroke-linecap="round" d="M138 34C170 50 200 62 262 62C254 100 270 130 274 176"/>${[[138, 34], [262, 62], [274, 176]].map((p, i) => `<g transform="translate(${p})"><circle r="15" fill="var(--color-map-day-1)" stroke="#fff" stroke-width="3"/><text y="5" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">${i + 1}</text></g>`).join('')}</svg></div>`;
 const state = k => ({
   loading: `<div class="gap" style="padding:16px" role="img" aria-label="Đang tải"><div class="skel" style="height:110px;border-radius:20px"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:45%"></div></div>`,
-  empty: `<div class="state"><svg class="art" viewBox="0 0 112 84" aria-hidden="true"><path d="M8 70C30 34 52 82 74 52S92 46 94 44" fill="none" stroke="var(--color-primary)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/><circle cx="8" cy="70" r="5" fill="var(--color-primary)"/><svg x="68" y="4" width="42" height="44" viewBox="14 14 80 82"><path fill="var(--color-primary)" d="M33 54C33 69 45 78 54 90C63 78 75 69 75 54Z"/><path fill="var(--color-ai)" d="${HATD}"/></svg></svg><h3 class="t-title-md">Bạn chưa có chuyến đi nào</h3>${btn('Tạo chuyến đi')}</div>`,
+  empty: `<div class="state"><svg class="art" viewBox="0 0 112 84" aria-hidden="true"><path d="M8 70C30 34 52 82 74 52S92 46 94 44" fill="none" stroke="var(--color-primary)" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/><circle cx="8" cy="70" r="5" fill="var(--color-primary)"/><svg x="66" y="2" width="46" height="46" viewBox="0 0 100 100"><path fill="var(--color-primary)" d="M50 95C38 80 23 69 23 48V40H77V48C77 69 62 80 50 95Z"/><circle fill="#fff" cx="40" cy="56" r="4"/><circle fill="#fff" cx="60" cy="56" r="4"/><path d="M41 65Q50 74 59 65" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path fill="var(--color-ai)" d="M50 7C58 23 72 34 91 40C95 41.500 94 47 89 47H11C6 47 5 41.500 9 40C28 34 42 23 50 7Z"/></svg></svg><h3 class="t-title-md">Bạn chưa có chuyến đi nào</h3>${btn('Tạo chuyến đi')}</div>`,
   error: `<div class="state">${I('error')}<p>Đã có lỗi xảy ra. Vui lòng thử lại.</p><p class="src">Mã tham chiếu: {correlationId}</p>${btn('Thử lại', 'secondary')}</div>`,
   offline: `<div class="state">${I('cloudOff')}<p>Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.</p>${btn('Thử lại', 'secondary')}</div>`
 })[k];
@@ -62,8 +61,7 @@ const C = [
   ['SearchField', 'inp', 'M1', `<div class="fbox">${I('search')}<input aria-label="Tìm địa điểm" placeholder="Tìm trong Vũng Tàu"></div>`, 'Dùng ở Chọn địa điểm và trang quản trị.'],
   ['RatingInput', 'inp', 'M3', `<div class="stars" data-stars role="group" aria-label="Chấm sao">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="iconbtn ${i < 5 ? 'on' : ''}" aria-label="${i} sao">${I('star')}</button>`).join('')}</div>`, 'Chỉ mình người dùng thấy.'],
   ['AppBar', 'nav', 'M1', `<div class="gap"><div class="clip">${appbar('Lịch trình', `<button type="button" class="iconbtn" aria-label="Thêm thao tác">${I('more')}</button>`)}</div><div class="clip">${bigbar}</div></div>`, 'Bản cao chỉ dùng cho màn cấp đầu.'],
-  ['BottomNav', 'nav', 'M1', `<div style="padding-top:26px">${nav(1)}</div>`, 'M1 và M2: ba mục, AI ở giữa. Nút AI mở biểu mẫu tạo chuyến đi.'],
-  ['BottomNav5', 'nav', 'M3', `<div style="padding-top:26px">${nav(3)}</div>`, 'M3: đủ năm mục, AI vẫn ở giữa. Nút AI mở phần trò chuyện.'],
+  ['BottomNav', 'nav', 'M1', `<div style="padding-top:34px">${nav()}</div>`, 'Năm mục từ M1, AI ở giữa. Bấm thử: mỗi icon có hiệu ứng riêng. Từ M3 nút AI mở phần trò chuyện.'],
   ['DayTabs', 'nav', 'M1', dayTabs, 'Trượt ngang khi chuyến dài hơn màn.'],
   ['Tabs', 'nav', 'M1', tabs, 'M3 thêm tab Chi tiêu.'],
   ['ListRow', 'nav', 'M1', `<button type="button" class="listrow">${I('info')}<span>Thông tin ứng dụng</span>${I('arrowRight')}</button><button type="button" class="listrow">${I('hotel')}<span>Trang đặt chỗ của khách sạn</span>${I('openInNew', 's')}</button>`, 'Mở ra ngoài app thì có icon mũi tên ra.'],
@@ -104,7 +102,7 @@ $('#components').innerHTML = Object.entries(G).map(([k, t]) => `<div class="cgro
 const phone = (t, b, foot = '') => `<figure class="ph0"><div class="phone ui"><div class="scr">${b}</div>${foot}</div><figcaption>${t}</figcaption></figure>`;
 const pad = x => `<div class="pad">${x}</div>`;
 $('#screens').innerHTML = [
-  phone('Danh sách chuyến đi, M1', bigbar + pad(trip('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', 'planned') + trip('danang', 'Đà Nẵng', 'Chưa chọn phương án', 'draft')), nav(1)),
+  phone('Danh sách chuyến đi, M1', bigbar + pad(trip('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', 'planned') + trip('danang', 'Đà Nẵng', 'Chưa chọn phương án', 'draft')), nav()),
   phone('Chờ tạo lịch trình, M1', appbar('Vũng Tàu') + pad(`<div style="padding:56px 0 24px">${gen}</div><div class="banner">${I('info')}<div>Dựa trên thông tin bạn nhập: 3 ngày, 2 người, 5.000.000 đ, thích biển và ẩm thực.</div></div>`)),
   phone('So sánh phương án, M1', appbar('Chọn một phương án') + pad(P.map(p => plan(...p)).join(''))),
   phone('Xem trước một phương án, M1', appbar('Phương án vừa') + pad(`<div class="rowx" style="justify-content:space-between">${aimark()}<span class="t-money">3.900.000 đ</span></div>${dayTabs}${dayList('ai')}`), `<div class="decidebar">${btn('Quay lại so sánh', 'secondary')}${btn('Chọn phương án này')}</div>`),
@@ -128,7 +126,7 @@ $('#contrast').innerHTML = PAIRS.slice(0, 12).map(([a, b, m]) => { const r = rat
 const TY = [['display', '30 / 36', '700', 'Đi đâu cuối tuần này?'], ['title.lg', '22 / 28', '700', 'Lịch trình Vũng Tàu'], ['title.md', '16 / 24', '700', 'Hải đăng Vũng Tàu'], ['body', '16 / 24', '400', 'Ngắm toàn cảnh thành phố từ núi Nhỏ.'], ['body.sm', '14 / 20', '400', 'T6, 18/12/2026 đến CN, 20/12/2026'], ['label', '14 / 20', '600', 'Chọn phương án này'], ['caption', '12 / 16', '500', 'Nguồn: OpenStreetMap'], ['money', '18 / 24', '700', '3.900.000 đ']];
 $('#type').innerHTML = TY.map(t => `<div><code>type.${t[0]}</code><span>${t[1]}, đậm ${t[2]}</span><div class="ui"><p class="t-${t[0].replace('.', '-')}">${t[3]}</p></div></div>`).join('');
 $('#space').innerHTML = [4, 8, 12, 16, 24, 32, 48].map((v, i) => `<div><i style="width:${v}px;height:${v}px"></i><code>space.${i + 1}</code><span>${v}</span></div>`).join('');
-$('#radius').innerHTML = [['sm', '6', 'Nhãn'], ['md', '12', 'Nút, trường, ảnh nhỏ'], ['lg', '20', 'Thẻ, hộp thoại, tấm trượt'], ['full', 'Tròn', 'Nút icon, nút AI']].map(r => `<div><i style="border-radius:var(--radius-${r[0]})"></i><code>radius.${r[0]}</code><span>${r[1]}: ${r[2]}</span></div>`).join('');
+$('#radius').innerHTML = [['sm', '8', 'Nhãn'], ['md', '16', 'Nút, trường, ảnh nhỏ'], ['lg', '24', 'Thẻ, hộp thoại, tấm trượt'], ['full', 'Tròn', 'Nút icon, nút AI']].map(r => `<div><i style="border-radius:var(--radius-${r[0]})"></i><code>radius.${r[0]}</code><span>${r[1]}: ${r[2]}</span></div>`).join('');
 $('#elev').innerHTML = [['card', 'Thẻ'], ['sheet', 'Tấm trượt, thanh quyết định'], ['dialog', 'Hộp thoại']].map(r => `<div><i style="box-shadow:var(--elevation-${r[0]})"></i><code>elevation.${r[0]}</code><span>${r[1]}</span></div>`).join('');
 $('#icons').innerHTML = Object.keys(PATH).map(k => `<span>${I(k)}<small>${k}</small></span>`).join('');
 
@@ -168,8 +166,8 @@ APP-32|Thay địa điểm|M3|PlaceRow Banner Button
 APP-33|Gợi ý gần đây|M3|PlaceRow StateView
 APP-34|Thành viên chuyến đi|M3|Members ListRow Dialog
 APP-35|Chia chi phí|M3|ExpenseRow Members
-APP-36|Địa điểm đã lưu|M3|PlaceRow BottomNav5 StateView
-APP-37|Cộng đồng|M3|PostCard SearchField BottomNav5 StateView
+APP-36|Địa điểm đã lưu|M3|PlaceRow BottomNav StateView
+APP-37|Cộng đồng|M3|PostCard SearchField BottomNav StateView
 APP-38|Bài đăng|M3|PostCard ActivityRow
 APP-39|Đăng chuyến đi|M3|TextField TripCard Checkbox Button
 APP-40|Điều khoản đăng bài|M3|Dialog Checkbox
@@ -208,6 +206,7 @@ $$('[data-plans] .plan').forEach(p => { p.tabIndex = 0; p.setAttribute('role', '
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) { const p = e.target.closest('[data-plans] .plan'); if (p) pick(p); return; }
+  const bn = b.closest('.bottomnav'); if (bn) { const all = [...bn.querySelectorAll('button')], k = all.indexOf(b); bn.style.setProperty('--i', k); bn.querySelector('.ind').style.opacity = k === 2 ? 0 : 1; all.forEach(x => { x.classList.remove('go'); x.removeAttribute('aria-current'); }); b.setAttribute('aria-current', 'page'); void b.offsetWidth; b.classList.add('go'); }
   if (b.dataset.step) { const o = b.parentElement.querySelector('output'); o.textContent = Math.max(1, Math.min(20, +o.textContent + +b.dataset.step)); }
   if (b.closest('[data-toggle]')) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); const c = b.querySelector('svg'); if (on) b.insertAdjacentHTML('afterbegin', I('check', 's')); else if (c) c.remove(); }
   const rd = b.closest('[data-radio]'); if (rd) [...rd.children].forEach(x => x.setAttribute('aria-pressed', x === b));
