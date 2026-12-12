@@ -20,10 +20,10 @@
   --color-info:#1F5FA8;--color-focus:#0B57D0;
   --color-map-day-1:#0862D2;--color-map-day-2:#B3400F;--color-map-day-3:#16703F;--color-map-day-4:#7A3FA8;--color-map-day-5:#A3195B;--color-map-day-6:#0B6576;--color-map-day-7:#6B5200;
   /* Chữ: cỡ / dòng / độ đậm */
-  --type-family:"Be Vietnam Pro",Roboto,"Noto Sans",system-ui,sans-serif;--type-brand:"Phudu","Be Vietnam Pro",sans-serif;
+  --type-family:"Be Vietnam Pro",Roboto,"Noto Sans",system-ui,sans-serif;
   /* Khoảng cách, bo góc, kích thước */
   --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;
-  --radius-sm:6px;--radius-md:12px;--radius-lg:20px;--radius-full:999px;
+  --radius-sm:8px;--radius-md:16px;--radius-lg:24px;--radius-full:999px;
   --size-touch-min:48px;--size-field:56px;--size-icon:24px;--layout-gutter:16px;
   /* Độ nổi */
   --elevation-card:0 1px 2px rgba(13,48,100,.06),0 4px 14px rgba(13,48,100,.08);
@@ -32,4 +32,5 @@
   /* Chuyển động */
   --motion-fast:120ms;--motion-base:220ms;--motion-slow:420ms;--motion-route:900ms;
   --ease-standard:cubic-bezier(.2,0,0,1);--ease-exit:cubic-bezier(.3,0,1,1);
+  --motion-spring:600ms;--ease-spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1);
 }

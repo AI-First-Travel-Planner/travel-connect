@@ -15,7 +15,9 @@ const L = {
   v: [42, x => `M${x} 40L${x + 21} 90L${x + 42} 40`], o: [50, x => `M${x} 65a25 25 0 1 0 50 0a25 25 0 1 0 -50 0`],
   e: [50, x => `M${x} 65H${x + 50}A25 25 0 1 0 ${x + 42.7} 82.700`], r: [25, x => `M${x} 90V40M${x} 65A25 25 0 0 1 ${x + 25} 40`],
   d: [60, x => `M${x} 65a25 25 0 1 0 50 0a25 25 0 1 0 -50 0M${x + 50} 90V12M${x + 28} 25H${x + 60}`], i: [0, x => `M${x} 90V40`],
-  n: [50, x => `M${x} 90V40M${x} 65A25 25 0 0 1 ${x + 50} 65V90`], h: [50, x => `M${x} 90V12M${x} 65A25 25 0 0 1 ${x + 50} 65V90`], ' ': [8, () => '']
+  n: [50, x => `M${x} 90V40M${x} 65A25 25 0 0 1 ${x + 50} 65V90`], h: [50, x => `M${x} 90V12M${x} 65A25 25 0 0 1 ${x + 50} 65V90`], ' ': [8, () => ''],
+  a: [50, x => `M${x} 65a25 25 0 1 0 50 0a25 25 0 1 0 -50 0M${x + 50} 90V40`], l: [0, x => `M${x} 90V12`],
+  t: [28, x => `M${x + 11} 20V76A14 14 0 0 0 ${x + 25} 90H${x + 28}M${x} 40H${x + 28}`], c: [43, x => `M${x + 42.7} 47.300A25 25 0 1 0 ${x + 42.7} 82.700`]
 };
 const word = (txt, marks, m, a, cls = '', label = '') => {
   let x = 9, out = '', n = 0, pos = [];
@@ -25,12 +27,14 @@ const word = (txt, marks, m, a, cls = '', label = '') => {
 };
 const huyen = (c, a) => S(`M${c - 13} 9L${c + 7} 18`, a, 12, 420), sac = (c, a) => S(`M${c - 5} 18L${c + 14} 8`, a, 12, 620), nga = (c, a) => S(`M${c - 20} 17Q${c - 11} 5 ${c} 12T${c + 20} 8`, a, 11, 380), cham = (c, a) => `<circle class="pop" style="--d:420" cx="${c}" cy="17" r="8.500" fill="${a}"/>`;
 const B = {
+  tc: { name: 'Travel Connect', bg: '#0862D2', fg: '#fff', m: '#fff', a: '#FFC22E', f: '#0B2E5E', t: 'travel connect', mk: [], why: 'Tên đã chọn. Ghim bản đồ đội nón lá giữ nguyên, phần chữ vẽ lại.' },
   veo: { name: 'Vèo', bg: '#0862D2', fg: '#fff', m: '#fff', a: '#FFC22E', f: '#0B2E5E', t: 'veo', mk: [[1, huyen]], why: 'Vèo một cái là có lịch. Chữ V cũng là dấu tích: AI đề xuất, bạn chốt.' },
   re: { name: 'Rẽ', bg: '#FFC22E', fg: '#0B2E5E', m: '#0B2E5E', a: '#0862D2', f: '#0B2E5E', t: 're', mk: [[1, nga]], why: 'Rẽ vào nơi bạn thích. Chữ r là mũi tên rẽ phải trên biển chỉ đường.' },
   nhe: { name: 'Đi Nhé', bg: '#0B2E5E', fg: '#fff', m: '#fff', a: '#FFC22E', f: '#0B2E5E', t: 'di nhe', mk: [[1, cham], [5, sac]], why: 'Lời rủ, không phải lệnh. Ghim bản đồ đội nón lá thành nhân vật đồng hành.' }
 };
-const mark = (k, o = {}) => { const b = B[k]; return `<svg class="${o.cls || ''}" viewBox="0 0 100 100" aria-hidden="true">${MARK[k](o.m || b.m, o.a || b.a, o.f || b.f)}</svg>`; };
-const onWhite = k => k === 'nhe' ? { m: '#0862D2', a: '#FFC22E', f: '#fff' } : k === 're' ? { m: '#0862D2', a: '#FFC22E' } : { m: '#0862D2', a: '#FFC22E' };
+const two = k => k === 'tc' ? `<span class="w2">${['travel', 'connect'].map(t => word(t, [], B.tc.m, B.tc.a, '', t)).join('')}</span>` : wm(k, 'w');
+const mark = (k, o = {}) => { const b = B[k]; return `<svg class="${o.cls || ''}" viewBox="0 0 100 100" aria-hidden="true">${MARK[k === 'tc' ? 'nhe' : k](o.m || b.m, o.a || b.a, o.f || b.f)}</svg>`; };
+const onWhite = k => k === 'nhe' || k === 'tc' ? { m: '#0862D2', a: '#FFC22E', f: '#fff' } : k === 're' ? { m: '#0862D2', a: '#FFC22E' } : { m: '#0862D2', a: '#FFC22E' };
 const wm = (k, cls) => word(B[k].t, B[k].mk, B[k].m, B[k].a, cls, B[k].name);
 const replay = el => { el.classList.remove('play'); void el.getBoundingClientRect(); el.classList.add('play'); };
 
@@ -67,7 +71,7 @@ const VIEW = [
 const GEN = () => `<div class="gen"><svg viewBox="0 0 320 150" aria-hidden="true"><path class="draw" pathLength="1" d="M20 120C70 30 110 140 160 80S250 10 300 50" fill="none" stroke="#0862D2" stroke-width="6" stroke-linecap="round"/>${[[20, 120, 0], [92, 88, 500], [160, 80, 950], [232, 35, 1400]].map(([x, y, d]) => `<circle class="pop" style="--d:${d}" cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#0862D2" stroke-width="5"/>`).join('')}<circle class="pop" style="--d:1900" cx="300" cy="50" r="15" fill="#FFC22E"/></svg><h3>AI đang xếp lịch trình</h3><p>Đang chọn nơi hợp với bạn</p></div>`;
 const PLANS = () => `<h3>Chọn một phương án</h3><div class="plans">${[['Tiết kiệm', '2.850.000 đ', 'Ưu tiên quán bình dân và điểm miễn phí'], ['Vừa', '3.900.000 đ', 'Gần biển, ít di chuyển'], ['Thoải mái', '4.760.000 đ', 'Nơi ở sát biển, lịch thưa hơn']].map(([a, b, c], i) => `<button type="button" class="plan" aria-pressed="false" style="--n:${i}"><svg aria-hidden="true"><rect class="da" x="1" y="1" width="99.400%" height="98%" rx="23"/><rect class="so" pathLength="1" x="1.500" y="1.500" width="99%" height="97%" rx="23"/></svg><span>${a}</span><b>${b}</b><span>${c}</span></button>`).join('')}</div><button type="button" class="btn" data-use hidden>Dùng phương án này</button>`;
 
-const st = { logo: 'veo', nav: 'n1', tab: 0 }; let timer;
+const st = { logo: 'tc', nav: 'n2', tab: 0 }; let timer;
 const phone = $('#phone');
 const swap = (html, dir) => {
   const old = $('.view', phone), v = document.createElement('div'); v.className = 'view'; v.innerHTML = html; phone.prepend(v);
@@ -78,7 +82,7 @@ const swap = (html, dir) => {
 const go = i => { if (i === st.tab && i !== 2) { setTab($('.nav', phone), i); return; } clearTimeout(timer); const d = Math.sign(i - st.tab) || 1; st.tab = i; setTab($('.nav', phone), i); swap(VIEW[i](), d); };
 const splash = () => {
   clearTimeout(timer); $('.detail', phone)?.remove(); st.tab = 0; const b = B[st.logo];
-  phone.innerHTML = `<div class="view">${VIEW[0]()}</div>${navHTML(st.nav, st.logo)}<div class="splash play" style="--bg:${b.bg}">${mark(st.logo, { cls: 'm' })}${wm(st.logo, 'w')}</div>`;
+  phone.innerHTML = `<div class="view">${VIEW[0]()}</div>${navHTML(st.nav, st.logo)}<div class="splash play" style="--bg:${b.bg}">${mark(st.logo, { cls: 'm' })}${two(st.logo)}</div>`;
   const s = $('.splash', phone);
   timer = setTimeout(() => { if (calm.matches) return s.remove(); s.animate([{ clipPath: 'circle(130% at 50% 45%)' }, { clipPath: 'circle(0% at 50% 94%)' }], { duration: 620, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' }).onfinish = () => s.remove(); }, 1700);
 };
@@ -107,5 +111,6 @@ const drawNavs = () => { $('#navs').innerHTML = Object.entries(NAV).map(([n, [t,
 $('#logos').innerHTML = Object.entries(B).map(([k, b]) => `<button type="button" role="radio" class="logo play" data-k="${k}" style="--bg:${b.bg};--fg:${b.fg}">${mark(k, { cls: 'big' })}<span class="tx">${wm(k, 'wm')}<p>${b.why}</p></span><span class="icon">${mark(k, onWhite(k))}</span><span class="tick">Đang xem</span></button>`).join('');
 $('#logos').onclick = e => { const b = e.target.closest('.logo'); if (!b) return; st.logo = b.dataset.k; replay(b); drawNavs(); now(); splash(); };
 $('#navs').onclick = e => { const b = e.target.closest('.navpick'); if (b) { st.nav = b.dataset.n; now(); const n = $('.nav', phone); n.outerHTML = navHTML(st.nav, st.logo); setTab($('.nav', phone), st.tab); return; } const t = e.target.closest('.nav button'); if (t) setTab(t.closest('.nav'), +t.dataset.i); };
+if (location.hash === '#chon') document.body.classList.add('only');
 $('#again').onclick = splash;
 drawNavs(); now(); splash();

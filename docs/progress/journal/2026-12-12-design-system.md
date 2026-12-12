@@ -30,3 +30,10 @@
 - Tên: mới tra web sơ bộ, chưa thấy app du lịch trùng tên; chưa tra nhãn hiệu và chưa tra trực tiếp trên Google Play.
 - Còn mở: ở M1, hai mục Cộng đồng và Đã lưu chưa có chức năng (Feature List để ở M3). Trong bản thử đang hiện màn báo "có ở bản sau".
 - Chưa đo: thanh điều hướng 5 mục ở cỡ chữ 130%; độ mượt trên máy thật.
+
+## Chốt tên, logo, thanh điều hướng
+
+- Ghi nhận: **Sang chốt** logo của phương án "Đi Nhé" (ghim đội nón lá có mặt cười), thanh **Ôm nút**, và tên app **Travel Connect** ("Đặt tên Travel Connect"). Trả lời một phần DQ-18; tên nhà phát triển và email liên hệ vẫn mở. Cần ghi vào MASTER §11 ở repo spec khi design system được duyệt.
+- Làm: design system lên bản đề xuất 1.1 (logo, tên, thanh 5 mục, bo góc 8/16/24, token `motion.spring`, điện thoại chạy thử). Bộ file `spikes/brand/logo/` thay bằng logo mới; mockup cũ nhận logo mới theo, chữ "AI Travel Planner" trong mockup chưa đổi.
+- Còn mở: Cộng đồng và Đã lưu ở M1 (tạm hiện "có ở bản sau"); tra trùng nhãn hiệu cho tên Travel Connect; CR cho thanh 5 mục.
+- Kiểm trên trình duyệt: không tràn trang ở 1440 và 360, cỡ chữ 130% nhãn thanh điều hướng xuống hai dòng, không lỗi console. Chưa thử trên máy thật.
