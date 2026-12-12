@@ -80,3 +80,11 @@
 - Thay `DateTimeField` bằng hai component: `DateRangePicker` (một lịch cho cả ngày đi và ngày về) và `TimeField` (khung giờ mỗi ngày). Tổng 48 component.
 - Cách dùng: ô để trống ban đầu, chọn ngày đi xong lịch chuyển sang ngày về, ngày đã qua bị khoá, chuyến trong ngày được phép, thiếu ngày thì báo ngay tại ô. Tuần bắt đầu từ thứ Hai.
 - Còn mở: chưa tìm thấy giới hạn số ngày tối đa của một chuyến trong BRD v1.3, nên lịch chưa chặn chuyến dài.
+
+## Làm lại AppBar
+
+- Ghi nhận: **Sang yêu cầu** "AppBar quá xấu hãy tìm hiểu" ⇒ bỏ khối xanh đặc chữ trắng. Bản mới chờ Sang xem.
+- Ba kiểu: màn cấp đầu (tên lớn trên nền, cuộn thì thu thành thanh nhỏ), màn con (nút quay lại tròn, tên màn, một dòng ngữ cảnh), màn của chuyến đi (ảnh nơi đến tràn sau thanh trạng thái, cuộn thì thu lại).
+- Căn cứ: app bar của Material 3 dùng màu surface và đổi sang surface container khi cuộn (tài liệu SAP Fiori Android, nguồn thứ cấp, chưa đọc được trang gốc m3.material.io); target SDK 35 trở lên thì nội dung tràn sau thanh trạng thái (developer.android.com).
+- Khác Material: khi cuộn dùng nền trắng kèm viền mảnh, không dùng surface container.
+- Ảnh đầu trang cần lớp phủ tối để chữ trắng đọc được; nơi chưa có ảnh thì dùng kiểu màn con.

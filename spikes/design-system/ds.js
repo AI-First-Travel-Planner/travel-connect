@@ -15,8 +15,17 @@ const btn = (t, v = 'primary', o = '') => `<button type="button" class="btn ${v}
 /* ---------- Component ---------- */
 const NI = [['Trang chủ', 'home'], ['Khám phá', 'explore'], 0, ['Hành trình', 'luggage'], ['Tài khoản', 'person']];
 const nav = (k = 0) => `<nav class="bottomnav" style="--i:${k}" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NI.map((x, i) => x ? `<button type="button" ${i === k ? 'aria-current="page"' : ''}>${navIcon(x[1])}${x[0]}</button>` : `<button type="button" class="ai" aria-label="Tạo với AI"><span class="aidisc">${mascot('hi', 'inv still')}</span></button>`).join('')}</nav>`;
-const appbar = (t, right = '') => `<div class="appbar"><button type="button" class="iconbtn" aria-label="Quay lại">${I('back')}</button><span class="t-title-lg">${t}</span>${right}</div>`;
-const big = (t, s = '') => `<div class="appbar big">${s && `<p class="t-body-sm">${s}</p>`}<p class="t-title-lg">${t}</p></div>`;
+/* Ba kiểu AppBar: appbar cho màn con, big cho màn cấp đầu, photobar cho màn của một chuyến đi */
+const ttl = (t, s = '') => `<div class="ttl"><b>${t}</b>${s && `<small>${s}</small>`}</div>`;
+const backBtn = `<button type="button" class="iconbtn" aria-label="Quay lại">${I('back')}</button>`, moreBtn = `<button type="button" class="iconbtn" aria-label="Thêm thao tác">${I('more')}</button>`;
+const appbar = (t, sub = '', right = '') => `<div class="appbar" data-at="4">${backBtn}${ttl(t, sub)}${right}</div>`;
+const big = (t, s = '') => `<div class="appbar top" data-at="40" aria-hidden="true">${ttl(t)}</div><div class="bighead">${s && `<p>${s}</p>`}<h3>${t}</h3></div>`;
+const photobar = (p, t, s, right = '') => `<div class="appbar photo" data-at="130">${backBtn}<div class="ttl" aria-hidden="true"><b>${t}</b></div>${right}</div><div class="photohead" style="${ph(p)}"><div><h3>${t}</h3><p>${s}</p></div></div>`;
+document.addEventListener('scroll', e => {
+  const b = e.target.querySelector(':scope > .appbar'); if (!b) return;
+  const on = e.target.scrollTop > +b.dataset.at; b.classList.toggle('on', on);
+  if (b.matches('.photo')) e.target.parentNode.querySelector(':scope > .sbar')?.classList.toggle('w', !on);
+}, true);
 const bigbar = big('Còn 6 ngày nữa lên đường', 'Xin chào Minh Anh');
 const st = { draft: ['', 'edit', 'Nháp'], planned: ['planned', 'check', 'Đã có lịch'], going: ['going', 'pin', 'Đang đi'], past: ['', 'schedule', 'Đã qua'], gen: ['planned', 'refresh', 'Đang tạo'], fail: ['fail', 'error', 'Tạo chưa thành công'] };
 const status = k => `<span class="status ${st[k][0]}">${I(st[k][1])}${st[k][2]}</span>`;
@@ -60,7 +69,7 @@ const C = [
   ['Switch', 'inp', 'M3', `<label class="switchrow"><span>Nhắc lịch trước 30 phút</span><input type="checkbox" class="switch" role="switch" checked></label><label class="switchrow"><span>Theo dõi vị trí khi đang mở app</span><input type="checkbox" class="switch" role="switch"></label>`, 'Mặc định tắt. Bật lần đầu mới xin quyền.'],
   ['SearchField', 'inp', 'M1', `<div class="fbox">${I('search')}<input aria-label="Tìm địa điểm" placeholder="Tìm trong Vũng Tàu"></div>`, 'Dùng ở Chọn địa điểm và trang quản trị.'],
   ['RatingInput', 'inp', 'M3', `<div class="stars" data-stars role="group" aria-label="Chấm sao">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="iconbtn ${i < 5 ? 'on' : ''}" aria-label="${i} sao">${I('star')}</button>`).join('')}</div>`, 'Chỉ mình người dùng thấy.'],
-  ['AppBar', 'nav', 'M1', `<div class="gap"><div class="clip">${appbar('Lịch trình', `<button type="button" class="iconbtn" aria-label="Thêm thao tác">${I('more')}</button>`)}</div><div class="clip">${bigbar}</div></div>`, 'Bản cao chỉ dùng cho màn cấp đầu.'],
+  ['AppBar', 'nav', 'M1', `<div class="bars">${[['Màn cấp đầu', bigbar], ['Màn con', appbar('Chọn một phương án', 'Vũng Tàu, 3 ngày, 2 người')], ['Màn của chuyến đi', photobar('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026', moreBtn)]].map(([n, x], i) => `<div><div class="scr" tabindex="0" role="region" aria-label="${n}, cuộn thử">${x}<div class="${i === 2 ? 'over ' : ''}fill"><i></i><i></i><i></i><i></i></div></div><b>${n}</b></div>`).join('')}</div>`, 'Cuộn thử từng khung. Thanh hoà vào nền, khi cuộn mới có nền trắng và tên màn. Màu xanh để dành cho nút bấm. Nơi chưa có ảnh thì dùng kiểu màn con.'],
   ['BottomNav', 'nav', 'M1', `<div style="padding-top:34px">${nav()}</div>`, 'Năm mục từ M1, AI ở giữa. Nền xanh nhạt trượt theo mục đang chọn. Khe quanh nút AI đều 7. Từ M3 nút AI mở phần trò chuyện.'],
   ['DayTabs', 'nav', 'M1', dayTabs, 'Trượt ngang khi chuyến dài hơn màn.'],
   ['Tabs', 'nav', 'M1', tabs, 'M3 thêm tab Chi tiêu.'],
@@ -96,22 +105,22 @@ const C = [
   ['AdminTable', 'qt', 'M1', `<div class="clip"><div class="qt"><aside><b style="padding:0 12px 12px">Quản trị</b>${['Địa điểm', 'Phường, xã', 'Giá trị mặc định', 'Báo cáo nội dung AI'].map((x, i) => `<a href="#cmp-AdminTable" ${i ? '' : 'aria-current="page"'}>${x}</a>`).join('')}</aside><div class="qm"><p class="t-title-lg" style="margin-bottom:12px">Địa điểm, Vũng Tàu</p><div class="fbox" style="min-height:40px;margin-bottom:12px">${I('search', 's')}<input aria-label="Tìm theo tên" placeholder="Tìm theo tên" style="padding:6px 0"></div><table><thead><tr><th>Tên</th><th>Loại</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${[['Hải đăng Vũng Tàu', 'Tham quan', 'planned', 'Đã duyệt', 'Loại bỏ'], ['Bãi Trước', 'Biển', 'planned', 'Đã duyệt', 'Loại bỏ'], ['Quán chưa đủ trường', 'Ăn uống', '', 'Chưa duyệt', ''], ['Điểm đã đóng cửa', 'Tham quan', 'fail', 'Đã loại bỏ', 'Khôi phục']].map(r => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td><span class="status ${r[2]}">${r[3]}</span></td><td>${r[4] ? btn(r[4], 'secondary') : ''}</td></tr>`).join('')}</tbody></table></div></div></div>`, 'Dày hơn app: chữ 14, nút cao 36. Chỉ chạy trên máy tính.']
 ];
 const G = { act: 'Hành động', inp: 'Nhập liệu', nav: 'Điều hướng', fb: 'Phản hồi', tr: 'Chuyến đi', ai: 'AI', qt: 'Quản trị' };
-const wide = new Set(['Mascot', 'Button', 'TextField', 'StateView', 'TripCard', 'AdminTable']);
+const wide = new Set(['AppBar', 'Mascot', 'Button', 'TextField', 'StateView', 'TripCard', 'AdminTable']);
 $('#components').innerHTML = Object.entries(G).map(([k, t]) => `<div class="cgroup" id="c-${k}"><h3>${t}</h3><div class="cgrid">${C.filter(c => c[1] === k).map(c => `<figure class="${wide.has(c[0]) ? 'wide' : ''}" id="cmp-${c[0]}"><figcaption><b>${c[0]}</b><span>${c[2]}</span></figcaption><div class="ui demo">${c[3]}</div><p>${c[4]}</p></figure>`).join('')}</div></div>`).join('');
 
 $$('[data-dates]').forEach(x => mountDates(x, { from: new Date(2026, 11, 18), to: new Date(2026, 11, 20) }));
 
 /* ---------- Màn mẫu ---------- */
-const phone = (t, b, foot = '') => `<figure class="ph0"><div class="phone ui"><div class="scr">${b}</div>${foot}</div><figcaption>${t}</figcaption></figure>`;
+const phone = (t, b, foot = '') => `<figure class="ph0"><div class="phone ui"><div class="sbar${b.includes("photohead") ? " w" : ""}" aria-hidden="true">09:30<i></i></div><div class="scr">${b}</div>${foot}</div><figcaption>${t}</figcaption></figure>`;
 const pad = x => `<div class="pad">${x}</div>`;
 $('#screens').innerHTML = [
   phone('Trang chủ, M1, màn mới', bigbar + pad(trip('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', 'planned') + `<h3 class="t-title-md" style="margin:4px 0 0">Ngày 1 bắt đầu với</h3>` + act(1, '08:00', '09:00', 'Quán bánh khọt', 'Bữa sáng', `<span class="thumb">${DUO('restaurant')}</span>`)), nav(0)),
   phone('Khám phá, M1, màn mới', big('Khám phá Vũng Tàu') + pad(`<div class="rowx">${['Tham quan', 'Ăn uống', 'Lưu trú'].map((x, i) => `<button type="button" class="chip" aria-pressed="${!i}">${x}</button>`).join('')}</div>${[['vungtau', 'Hải đăng Vũng Tàu', 'Ngắm toàn cảnh từ núi Nhỏ'], ['', 'Bãi Trước', 'Đi dạo và ngắm hoàng hôn']].map(x => `<article class="trip">${x[0] ? `<div class="ph" style="${ph(x[0])}"></div>` : ''}<div class="bd"><h3 class="t-title-md">${x[1]}</h3><p class="t-body-sm sec">${x[2]}</p></div></article>`).join('')}<div><h3 class="t-title-md">Sắp mở</h3><p class="t-body-sm sec">Hà Tiên, Nha Trang, TP.HCM, Đà Nẵng, Huế</p></div>`), nav(1)),
   phone('Hành trình, M1', big('Hành trình của bạn') + pad(trip('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', 'planned') + trip('vungtau', 'Vũng Tàu cùng gia đình', 'Chưa chọn phương án', 'draft')), nav(3)),
-  phone('Chờ tạo lịch trình, M1', appbar('Vũng Tàu') + pad(`<div style="padding:56px 0 24px">${gen}</div><div class="banner">${I('info')}<div>Dựa trên thông tin bạn nhập: 3 ngày, 2 người, 5.000.000 đ, thích biển và ẩm thực.</div></div>`)),
-  phone('So sánh phương án, M1', appbar('Chọn một phương án') + pad(P.map(p => plan(...p)).join(''))),
-  phone('Xem trước một phương án, M1', appbar('Phương án vừa') + pad(`<div class="rowx" style="justify-content:space-between">${aimark()}<span class="t-money">3.900.000 đ</span></div>${dayTabs}${dayList('ai')}`), `<div class="decidebar">${btn('Quay lại so sánh', 'secondary')}${btn('Chọn phương án này')}</div>`),
-  phone('Lịch trình đã chọn, M1', appbar('Vũng Tàu cuối tuần', `<button type="button" class="iconbtn" aria-label="Thêm thao tác">${I('more')}</button>`) + tabs + pad(dayTabs + dayList())),
+  phone('Chờ tạo lịch trình, M1', appbar('Vũng Tàu', 'T6, 18/12/2026 đến CN, 20/12/2026') + pad(`<div style="padding:56px 0 24px">${gen}</div><div class="banner">${I('info')}<div>Dựa trên thông tin bạn nhập: 3 ngày, 2 người, 5.000.000 đ, thích biển và ẩm thực.</div></div>`)),
+  phone('So sánh phương án, M1', appbar('Chọn một phương án', 'Vũng Tàu, 3 ngày, 2 người') + pad(P.map(p => plan(...p)).join(''))),
+  phone('Xem trước một phương án, M1', appbar('Phương án vừa', 'Vũng Tàu, 3 ngày, 2 người') + pad(`<div class="rowx" style="justify-content:space-between">${aimark()}<span class="t-money">3.900.000 đ</span></div>${dayTabs}${dayList('ai')}`), `<div class="decidebar">${btn('Quay lại so sánh', 'secondary')}${btn('Chọn phương án này')}</div>`),
+  phone('Lịch trình đã chọn, M1', photobar('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', moreBtn) + `<div class="over">${tabs}${pad(dayTabs + dayList() + `<h3 class="t-title-md" style="margin:4px 0 0">Ngày 2 bắt đầu với</h3>` + act(1, '07:30', '08:30', 'Quán cà phê gần biển', 'Bữa sáng', `<span class="thumb">${DUO('restaurant')}</span>`) + `<h3 class="t-title-md" style="margin:4px 0 0">Ngày 3 bắt đầu với</h3>` + act(1, '08:00', '09:00', 'Bãi Sau', 'Tắm biển buổi sáng', `<span class="thumb">${DUO('landscape')}</span>`))}</div>`),
   phone('Trò chuyện với AI, M3', appbar('Trò chuyện với AI') + pad(msgs + `<p class="msg me">Cuối tuần này</p><div class="proposal">${aimark()}<p style="margin:8px 0 12px">Vũng Tàu, 3 ngày, từ T6, 18/12/2026. Mình có ba phương án trong 5.000.000 đ.</p>${btn('Xem ba phương án', 'primary block')}</div>`), `<div style="padding:8px 12px 12px;background:var(--color-surface)">${composer}</div>`)
 ].join('');
 
