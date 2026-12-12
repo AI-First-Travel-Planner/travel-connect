@@ -99,3 +99,14 @@
 - Avatar M1 là hình vẽ mặc định; đổi ảnh thuộc FL2-46 (M2).
 - Thêm 9 ảnh Wikimedia Commons, tác giả và giấy phép ở `spikes/mockups/photos/CREDITS.md`.
 - Cần thêm vào CR: số chuyến ở Tài khoản, ô tìm và nhóm địa điểm ở Khám phá, dải địa điểm nên ghé ở Trang chủ. Feature List v1.2 chưa có các phần này.
+
+## Bốn đề xuất và phiếu CR
+
+- Ghi nhận: **Sang chốt** "làm cả 4 đề xuất, đồng ý đưa vào CR". Bản vẽ chờ Sang xem.
+- Trang chủ có ba dạng: người mới (ảnh lớn, một nút), sắp đi, đang đi (điểm tiếp theo, giờ, thời gian di chuyển theo lịch, không dùng GPS).
+- Biểu mẫu chuyến đi: chọn điểm đến bằng ảnh, số người và ngân sách tách riêng, không điền sẵn, thiếu ô nào báo ngay tại ô đó. Phần không bắt buộc gom vào "Thêm lựa chọn".
+- Chọn phương án: mỗi thẻ có ba ảnh và ba tên địa điểm.
+- Bản chạy thử: biểu mẫu và chọn phương án là màn con, có nút quay lại, ẩn thanh điều hướng.
+- Đã kiểm trên Chrome: không lỗi console, không tràn ngang ở 360 px với chữ 130%, nút từ 48 px, chạy hết luồng tạo chuyến. Chưa kiểm trên máy Android thật.
+- Phiếu CR nháp: `docs/progress/cr-drafts/CR-NHAP-trang-chu-kham-pha-thanh-dieu-huong.md`, chưa cấp mã, sẽ chuyển sang `travel-spec` bằng nhánh riêng.
+- Còn mở: duyệt design system, số ngày tối đa của một chuyến (đề xuất 7 ngày ở M1), chọn phương án A, B hay C của phiếu.
