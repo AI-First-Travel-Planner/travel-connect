@@ -1,4 +1,4 @@
-/* Component dùng chung cho trang design system và các màn mockup. Nạp sau icons.js, mascot.js, calendar.js, form.js, top.js. */
+/* Component dùng chung cho trang design system và các màn mockup. Nạp sau icons.js, mascot.js, calendar.js, top.js. */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const FILL = new Set(['error', 'warning', 'info', 'star']), BOLD = new Set(['check', 'back', 'close', 'add', 'remove', 'more']);
 /* Icon thao tác chỉ dùng nét, bản hai màu thành ô vàng khó đọc */

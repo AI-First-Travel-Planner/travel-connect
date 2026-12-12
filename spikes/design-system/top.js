@@ -1,6 +1,6 @@
 /* Bốn màn cấp đầu: Trang chủ, Khám phá, Hành trình, Tài khoản. Dùng chung cho trang design system và điện thoại chạy thử.
  * Cần nạp sau icons.js và mascot.js. Tên quán, giờ, số chuyến là dữ liệu minh hoạ.
- * Ảnh chỉ có cho sáu điểm đến; địa điểm hiện khung theo loại vì backend chưa có ảnh. */
+ * Nơi chưa có ảnh thì nền xanh và nhân vật; địa điểm hiện khung theo loại vì backend chưa có ảnh. */
 const AVATAR = '<svg viewBox="0 0 96 96" aria-hidden="true"><path fill="#BFDDFF" d="M0 0h96v96H0z"/><path fill="#0B2E5E" d="M27 40h42v24a8 8 0 0 1-8 8H35a8 8 0 0 1-8-8z"/><path fill="#0862D2" d="M12 96c2-18 16-25 36-25s34 7 36 25z"/><path fill="#F2BC92" d="M41 58h14v13a7 7 0 0 1-14 0z"/><ellipse cx="48" cy="48" rx="17" ry="18" fill="#FFD5B2"/><path fill="#FFC22E" d="M48 7c9 14 24 24 38 29 3 2 2 6-2 6H12c-4 0-5-4-2-6C24 31 39 21 48 7z"/><g fill="#0B2E5E"><circle cx="41" cy="50" r="2.300"/><circle cx="55" cy="50" r="2.300"/></g><path fill="none" stroke="#0B2E5E" stroke-width="2.400" stroke-linecap="round" d="M42 57c3 4 9 4 12 0"/></svg>';
 const topScreens = base => {
   const bg = p => `style="background-image:url(${base}${p}.jpg)"`;
@@ -24,7 +24,7 @@ const topScreens = base => {
   /* Đang đi: điểm kế tiếp lấy theo giờ trong lịch, quãng đường tính từ điểm liền trước, không dùng vị trí điện thoại (GPS là M3) */
   const LATER = [['10:30', 'Tượng Chúa Kitô Vua', 'Tham quan'], ['15:30', 'Công viên Bãi Trước', 'Tham quan']];
   const now = () => head('Ngày 2 ở Vũng Tàu', 'T7, 19/12/2026') + `<div class="tl-pad"><article class="tl-trip"><span class="tl-ph" ${bg('vungtau')}><em>Tiếp theo, 08:30</em><span class="tl-cap"><b>Hải đăng Vũng Tàu</b>08:30 đến 10:00</span></span><div class="tl-go"><p>${icon('walk', 'r')}<span>12 phút đi bộ từ nơi ở, ước tính</span></p><p class="warn">${icon('warning', 'f')}<span>Chưa rõ giờ mở cửa, kiểm trước khi đi</span></p><div><button type="button" class="btn primary">Xem bản đồ</button><button type="button" class="btn tonal">Lịch hôm nay</button></div></div></article></div>${sec('Sau đó')}<div class="tl-pad"><ol class="tl-later">${LATER.map(([h, n, d]) => `<li><time>${h}</time><span><b>${n}</b>${d}</span></li>`).join('')}</ol></div>`;
-  const fresh = () => head('Đi đâu đầu tiên?', 'Chào buổi sáng') + `<div class="tl-pad"><article class="tl-trip tl-new"><span class="tl-ph" ${bg('vungtau')}><span class="tl-cap"><b>Vũng Tàu</b>Một trong sáu điểm đến</span></span><div class="tl-go"><p>${mascot('hi', 'still')}<span>Cho biết điểm đến, ngày đi và ngân sách. AI gợi ý tối đa ba phương án để bạn chọn.</span></p><button type="button" class="btn primary" data-go="2">Tạo chuyến đầu tiên</button></div></article></div>${ideas()}`;
+  const fresh = () => head('Đi đâu đầu tiên?', 'Chào buổi sáng') + `<div class="tl-pad"><article class="tl-trip tl-new"><span class="tl-ph" ${bg('vungtau')}><span class="tl-cap"><b>Vũng Tàu</b>Biển, nghỉ dưỡng</span></span><div class="tl-go"><p>${mascot('hi', 'still')}<span>Cho biết điểm đến, ngày đi và ngân sách. AI gợi ý tối đa ba phương án để bạn chọn.</span></p><button type="button" class="btn primary" data-go="2">Tạo chuyến đầu tiên</button></div></article></div>${ideas()}`;
   return {
     strip, now, fresh,
     avatar, bar, head, ask, hero, first, row, tile: i => tile(PLACE[i]),
