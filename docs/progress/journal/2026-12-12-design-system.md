@@ -121,3 +121,9 @@
 - Spec 53 màn: rút 06, 07; thêm 53 Đăng ký, 54 Quên mật khẩu, 55 Xác minh email. Bảng lệch BRD ở `MASTER.md` §12, nhánh `design/app-toan-bo-m1-m3` của `travel-spec`.
 - Dữ liệu địa điểm: 329 nơi, 43 nơi có giá, 189 nơi có giờ mở cửa, 0 nơi có điểm đánh giá ⇒ "Ước tính chưa đủ" và "chưa xác định" là trạng thái thường gặp.
 - Đã kiểm trên Chrome: không lỗi script, không tràn ngang, tương phản đạt, lịch từ 18/12 khoá sau 31/12, 4 điểm đến cho chuyến 3 ngày thì nút tạo mờ. Repo không khai báo lệnh kiểm nào. Chưa kiểm trên máy Android thật.
+
+## Artboard màn app, SCR-APP-01 Splash
+
+- `spikes/screens/index.html`: một artboard, tám cụm luồng, 53 màn có mã và tên. Chỉ SCR-APP-01 đã thiết kế, các màn khác là khung trống.
+- Splash: nhân vật đứng giữa màn trên tuyến đường nét đứt, nón nảy một nhịp, tên hiện sau; cả chuỗi 1 giây. Có trạng thái chờ quá 3 giây. Máy tắt hiệu ứng thì đứng yên.
+- Chờ Sang duyệt rồi mới sang SCR-APP-02.

@@ -1,0 +1,30 @@
+/* Artboard: mỗi cụm luồng một hàng, màn 360 x 780. Giá trị lấy từ tokens.css */
+body{margin:0;background:#DDE5EE;color:var(--color-text-primary);font-family:var(--type-family)}
+#board{width:max-content;padding:64px}
+.flow{margin-bottom:96px}.flow>h2{margin:0 0 32px;font-size:40px;line-height:1.2;letter-spacing:-.02em}
+.row{display:flex;align-items:flex-start;gap:48px}
+.shot{width:360px;margin:0}.shot+.shot{margin-top:40px}
+.shot figcaption{min-height:48px;font-size:18px;line-height:24px;font-weight:700}.shot figcaption b{display:block;font-size:14px;line-height:20px;font-weight:500;color:var(--color-text-secondary)}
+.more figcaption{font-size:14px;line-height:20px;min-height:32px;font-weight:600}
+.view{position:relative;width:360px;height:780px;border-radius:36px;overflow:hidden;background:var(--color-background);--fs:1}
+.view.todo{box-sizing:border-box;background:none;border:2px dashed #A9B8C8}
+button.view{display:block;padding:0;border:0;font:inherit;text-align:center;cursor:pointer}button.view:focus-visible{outline:4px solid var(--color-focus);outline-offset:4px}
+.sys{position:absolute;z-index:2;inset:0 0 auto;height:36px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;color:#fff}.sys i{width:20px;height:10px;border:1.5px solid;border-radius:3px;background:linear-gradient(currentColor 0 0) left/70% 100% no-repeat}
+.home{position:absolute;z-index:2;left:50%;bottom:8px;width:108px;height:4px;margin-left:-54px;border-radius:2px;background:#fff}
+
+/* SCR-APP-01. Nhân vật nằm đúng tâm màn, trùng icon của màn mở app do Android vẽ, nên không bị nhảy hình */
+.splash{background:var(--color-primary)}
+.splash .sky{position:absolute;inset:0;width:100%;height:100%}
+.splash .mc{position:absolute;left:108px;top:318px;width:144px;height:144px;--pin:#fff;--face:var(--blue-900)}
+.splash .word{position:absolute;left:60px;top:492px;width:240px}
+.splash .spin{position:absolute;left:50%;top:576px;width:28px;height:28px;margin-left:-14px;box-sizing:border-box;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .9s linear infinite}
+/* Cả chuỗi dưới 1,2 giây: đường vẽ tới, nón nảy, tên hiện */
+.splash .mc .all,.splash .mc .eyes{animation:none!important}
+.play .draw{stroke-dasharray:1;animation:draw 700ms var(--ease-standard) backwards}
+.play .mc .cap{animation:hat 620ms 380ms var(--ease-standard) backwards!important}
+.play .word{animation:word 420ms 560ms var(--ease-standard) backwards}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes hat{0%{transform:none}40%{transform:translateY(-20px) rotate(-8deg)}75%{transform:translateY(2px)}100%{transform:none}}
+@keyframes word{from{opacity:0;transform:translateY(10px)}}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.play *,.splash .mc .cap{animation:none!important}.splash .spin{animation-duration:2.4s}}
