@@ -321,6 +321,22 @@ const JOURNEY = [
   ['Đã qua', jwrap(jbody('soon', [], 'past'), { on: 'past' })],
   ['Chưa có chuyến sắp tới', jwrap(jbody('none'), { m: 'none' })]
 ];
+/* SCR-APP-42. Email, cách đăng nhập, trạng thái xác minh lấy từ `GET /account/me`. "Nơi đã đi" app tự tính từ các chuyến đã qua có lịch trình, đứng ở cùng dữ liệu mẫu với SCR-APP-11. Tên người dùng chờ DQ-30 */
+const CITY = [['hcm', 'TP.HCM', '10/2026'], ['hoian', 'Hội An', '09/2026'], ['vungtau', 'Vũng Tàu'], ['dalat', 'Đà Lạt'], ['danang', 'Đà Nẵng'], ['hanoi', 'Hà Nội']];
+const stamps = n => `<section class="been" aria-label="Nơi đã đi"><h4>Nơi đã đi<span>${n} trên ${CITY.length}</span></h4><ul class="stamps">${CITY.map(([p, t, d], k) => `<li class="${k < n ? 'in' : ''}" aria-label="${t}, ${k < n ? `đã đi tháng ${d}` : 'chưa đi'}"><i ${pic(p)}></i><b>${t}</b><small>${k < n ? d : 'Chưa đi'}</small></li>`).join('')}</ul></section>`;
+const arow = (i, t, s) => `<button type="button" class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>${s}</span>${icon('arrowRight', 'r')}</button>`;
+const asw = (i, t, s) => `<label class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>${s}</span><input type="checkbox" class="switch" role="switch" aria-label="${t}"></label>`;
+const acct = ({ named = true, n = 2, verify = false, load = false, go = false, over = '' } = {}) => `<div class="view ui main acct">${sysbar}<div class="roll"><div class="acov" ${pic(n || load ? 'hoian' : 'vungtau')}></div><header class="awho"><span class="tl-avatar lg">${AVATAR}</span>${load ? `<div role="status" aria-label="Đang tải">${bone('130px', 26)}${bone('170px', 18)}</div>` : `<div><h3 class="${named ? '' : 'mail'}">${named ? USERNAME : ME.replace('@', '@<wbr>')}</h3><p>${named ? ME : 'Đăng nhập bằng email'}</p></div>`}</header>
+<div class="alist">${verify ? `<div class="banner warning averify" role="status">${icon('mail')}<div><b>Email chưa xác minh</b>Xác minh để đặt lại được mật khẩu khi quên.</div><button type="button" class="btn text">Xác minh</button></div>` : ''}${load ? bone('100%', 158, 24) : n ? stamps(n) : ''}${go ? `<section class="acard" aria-label="Khi đi đường">${asw('bell', 'Nhắc lịch', 'Trước giờ đi 30 phút')}${asw('pin', 'Theo dõi vị trí', 'Chỉ khi đang mở app')}</section>` : ''}<section class="acard">${arow('person', 'Hồ sơ du lịch', 'Sở thích, phương tiện')}${arow('mail', 'Cách đăng nhập', named && !verify ? 'Email, Google' : 'Email')}${arow('eyeOff', 'Quyền riêng tư', 'Dữ liệu của bạn, xoá tài khoản')}${arow('info', 'Thông tin ứng dụng', 'Phiên bản, nguồn dữ liệu, ảnh')}</section><button type="button" class="tl-out aout">Đăng xuất</button></div></div>${navbar(4)}${homebar}${over}</div>`;
+const aask = `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="aq"><h3 id="aq">Đăng xuất?</h3><p>Chuyến đi của bạn vẫn được giữ. Đăng nhập lại là thấy.</p><div class="acts"><button type="button" class="btn text">Ở lại</button><button type="button" class="btn primary">Đăng xuất</button></div></div>`;
+const ACCOUNT = [
+  ['', acct()],
+  ['Email chưa xác minh', acct({ verify: true })],
+  ['Người mới, chưa có tên', acct({ named: false, n: 0 })],
+  ['Hỏi lại khi đăng xuất', acct({ over: aask })],
+  ['Đang tải', acct({ load: true })],
+  ['Khi có Nhắc lịch, Vị trí', acct({ go: true })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -335,6 +351,7 @@ const DONE = {
   '10': [['', gterms()], ['Cuối trang, đã đánh dấu', gterms({ end: true, agree: true })], ['Bấm nút khi chưa đánh dấu', gterms({ end: true, mood: 'oops', err: NEED })], ['Đang tải', gterms({ end: true, mood: 'think', agree: true, busy: true })]],
   '11': JOURNEY,
   '15': CHAT,
+  '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
   '52': [['', explore()], ['Đang gõ tìm', finder('bai', true)], ['Không tìm thấy', finder('thủy cung')], ['Đang tải', explore({ load: true })], ['Khi có Đã lưu, Cộng đồng', explore({ later: true })], ['Thêm vào chuyến', explore({ sheet: addSheet('vungtau', 'Hồ Mây Park') })], ['Bản đồ', mapPage()], ['Mở một nhóm', setPage], ['Chưa có chuyến tới nơi đó', explore({ d: 'hanoi', sheet: addSheet('hanoi', 'Chùa Trấn Quốc') })], ['Đã thêm', asHad(explore({ snack: added(2) }), 'vungtau', 'Hồ Mây Park', 2)]]
 };
@@ -434,4 +451,14 @@ document.addEventListener('click', e => {
     const s = v.querySelector('.jseg'), to = s.style.getPropertyValue('--k'); s.style.setProperty('--k', from); s.offsetWidth; s.style.setProperty('--k', to); s.querySelector('[aria-selected=true]').focus({ preventScroll: true });
   }
   else if (b.matches('.kill')) { const out = [...v.dataset.out.split('|').filter(Boolean), b.dataset.id]; v.dataset.out = out.join('|'); v.querySelector('.roll').innerHTML = jbody(v.dataset.m, out, v.dataset.on); jshow(v, jgone(b.dataset.id)); }
+});
+
+/* SCR-APP-42: hỏi lại trước khi đăng xuất; cuộn qua ảnh thì thanh trạng thái có nền */
+document.querySelectorAll('.acct .roll').forEach(r => r.addEventListener('scroll', () => r.closest('.view').classList.toggle('plainbar', r.scrollTop > 84), { passive: true }));
+const aShut = v => v.querySelectorAll('.dim,.jdlg').forEach(x => x.remove());
+document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest('.acct'); if (v && v.querySelector('.jdlg')) { aShut(v); v.querySelector('.aout').focus({ preventScroll: true }); } });
+document.addEventListener('click', e => {
+  const v = e.target.closest('.acct'); if (!v) return;
+  if (e.target.closest('.aout')) { aShut(v); v.insertAdjacentHTML('beforeend', aask); v.querySelector('.jdlg .text').focus({ preventScroll: true }); }
+  else if (e.target.closest('.dim,.jdlg .btn')) aShut(v);
 });
