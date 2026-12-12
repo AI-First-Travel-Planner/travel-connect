@@ -51,7 +51,8 @@ const C = [
   ['TextField', 'inp', 'M1', `<div class="g2">${tf('Tên hiển thị', 'Minh Anh', '', '', '', 'f1')}${tf('Ghi chú', 'Mang theo áo mưa', 'focus', '', '', 'f2')}${tf('Số điện thoại', '09012', 'error', 'Nhập đủ 10 số.', '', 'f3')}${tf('Điểm đến', 'Vũng Tàu', 'disabled', 'Không đổi được khi chuyến đã có lịch.', '', 'f4')}</div>`, 'Thường, đang nhập, lỗi, khoá. Lỗi nằm ngay dưới trường, kèm icon.'],
   ['MoneyField', 'inp', 'M1', tf('Ngân sách cả chuyến', '5.000.000', '', '', 'đ', 'f5'), 'Tự chèn dấu chấm khi gõ.'],
   ['OtpField', 'inp', 'M1', `<div class="otp" role="group" aria-label="Mã OTP 6 số">${[4, 1, 9, '', '', ''].map((x, i) => `<input inputmode="numeric" maxlength="1" value="${x}" aria-label="Số thứ ${i + 1}">`).join('')}</div><p class="help">Gửi lại mã sau 0:42</p>`, 'Dán cả mã một lần được.'],
-  ['DateTimeField', 'inp', 'M1', `<div class="gap"><div class="field"><label for="f6">Ngày về</label><div class="fbox">${I('calendar')}<input id="f6" value="20/12/2026"></div></div><div class="field"><label for="f7">Giờ bắt đầu mỗi ngày</label><div class="fbox">${I('schedule')}<input id="f7" value="07:00"></div></div></div>`, 'Bấm mở bảng chọn của Material.'],
+  ['DateRangePicker', 'inp', 'M1', `<div data-dates></div>`, 'Bấm thử. Chọn ngày đi xong, lịch chuyển sang ngày về. Trong app, lịch mở từ dưới lên. Ngày đã qua không chọn được; đi về trong ngày thì bấm cùng một ngày hai lần.'],
+  ['TimeField', 'inp', 'M1', `<div class="gap">${[['Giờ bắt đầu mỗi ngày', '07:00', 'f6'], ['Giờ kết thúc mỗi ngày', '21:00', 'f7']].map(x => `<div class="field"><label for="${x[2]}">${x[0]}</label><div class="fbox">${I('schedule')}<input id="${x[2]}" value="${x[1]}"></div></div>`).join('')}</div>`, 'Bấm mở bảng chọn giờ của Material.'],
   ['NumberStepper', 'inp', 'M1', `<div class="stepper"><span class="t-label">Số người</span><div><button type="button" class="iconbtn" data-step="-1" aria-label="Bớt một người">${I('remove')}</button><output>2</output><button type="button" class="iconbtn" data-step="1" aria-label="Thêm một người">${I('add')}</button></div></div>`, 'Không điền sẵn số người khi tạo chuyến mới.'],
   ['ChipGroup', 'inp', 'M1', `<div class="chips" data-toggle>${['Biển', 'Ẩm thực', 'Lịch sử', 'Thiên nhiên'].map((x, i) => `<button type="button" class="chip" aria-pressed="${i < 2}">${i < 2 ? I('check', 's') : ''}${x}</button>`).join('')}</div>`, 'Đang chọn có cả viền đậm và dấu tích.'],
   ['DestinationCard', 'inp', 'M1', `<div class="dest" data-radio>${[['vungtau', 'Vũng Tàu'], ['danang', 'Đà Nẵng'], ['hcm', 'TP.HCM']].map((x, i) => `<button type="button" aria-pressed="${!i}" style="${ph(x[0])}"><span>${x[1]}</span></button>`).join('')}</div>`, 'M1 chỉ mở Vũng Tàu, M2 đủ sáu điểm đến.'],
@@ -97,6 +98,8 @@ const C = [
 const G = { act: 'Hành động', inp: 'Nhập liệu', nav: 'Điều hướng', fb: 'Phản hồi', tr: 'Chuyến đi', ai: 'AI', qt: 'Quản trị' };
 const wide = new Set(['Mascot', 'Button', 'TextField', 'StateView', 'TripCard', 'AdminTable']);
 $('#components').innerHTML = Object.entries(G).map(([k, t]) => `<div class="cgroup" id="c-${k}"><h3>${t}</h3><div class="cgrid">${C.filter(c => c[1] === k).map(c => `<figure class="${wide.has(c[0]) ? 'wide' : ''}" id="cmp-${c[0]}"><figcaption><b>${c[0]}</b><span>${c[2]}</span></figcaption><div class="ui demo">${c[3]}</div><p>${c[4]}</p></figure>`).join('')}</div></div>`).join('');
+
+$$('[data-dates]').forEach(x => mountDates(x, { from: new Date(2026, 11, 18), to: new Date(2026, 11, 20) }));
 
 /* ---------- Màn mẫu ---------- */
 const phone = (t, b, foot = '') => `<figure class="ph0"><div class="phone ui"><div class="scr">${b}</div>${foot}</div><figcaption>${t}</figcaption></figure>`;
@@ -144,7 +147,7 @@ APP-08|Tạo tài khoản|M1|TextField Checkbox Button
 APP-09|Điều khoản và chính sách|M1|AppBar Tabs StateView
 APP-10|Đồng ý lại điều khoản|M2|Checkbox Button
 APP-11|Danh sách chuyến đi|M1|AppBar TripCard TripStatus BottomNav StateView Dialog
-APP-12|Biểu mẫu chuyến đi|M1|DestinationCard DateTimeField NumberStepper MoneyField ChipGroup TextField GenerationLimit
+APP-12|Biểu mẫu chuyến đi|M1|DestinationCard DateRangePicker TimeField NumberStepper MoneyField ChipGroup TextField GenerationLimit
 APP-13|Thứ tự điểm đến|M3|BottomSheet ListRow AiMark Button
 APP-14|Nơi ở đã đặt|M1|BottomSheet SearchField PlaceRow
 APP-15|Trò chuyện với AI|M3|ChatMessage Composer ReportContent GenerationLimit
@@ -157,7 +160,7 @@ APP-21|Bản đồ|M1|MapView DayTabs StateView
 APP-22|Chi phí|M1|CostSummary DayTabs
 APP-23|Chi tiêu|M3|ExpenseRow Button StateView
 APP-24|Chi tiết hoạt động|M1|PlaceDetail RatingInput Button
-APP-25|Sửa hoạt động|M1|BottomSheet DateTimeField TextField Banner
+APP-25|Sửa hoạt động|M1|BottomSheet TimeField TextField Banner
 APP-26|Chọn địa điểm|M1|SearchField ChipGroup PlaceRow StateView
 APP-27|Chặng di chuyển|M1|BottomSheet ListRow LegRow
 APP-28|Đổi thông tin chuyến|M1|Dialog Banner
