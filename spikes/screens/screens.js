@@ -78,6 +78,27 @@ const SIGNUP = [
   ['Mất mạng', signup({ mood: 'oops', email: ME, pass: PW, agree: true, top: bar('error', 'cloudOff', 'Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.') })]
 ];
 
+/* SCR-APP-54. Không gửi được vì lý do nào thì nút chính đổi sang đúng việc người dùng nên làm */
+let nForgot = 0;
+const forgot = ({ mood = 'hi', top = '', email = ME, opt = {}, busy = false, kb = false, act = '' } = {}) => page({ title: 'Đặt lại mật khẩu', mood, kb, body: `<div class="form"><p class="sub">Nhập email bạn đã dùng để tạo tài khoản.</p>${top}${field('q' + ++nForgot, 'Email', 'email', email, { off: busy ? 'disabled' : '', ...opt })}<div class="go1">${act || `<button type="button" class="btn primary block ${busy ? 'busy' : ''}" ${busy ? 'aria-busy="true"' : ''}>${busy ? '<span class="spin"></span>Đang gửi…' : 'Gửi liên kết'}</button>`}</div></div>` });
+/* Lá thư bay theo tuyến đường tới nhân vật */
+const LETTER = `<div class="letter" data-replay><svg viewBox="0 0 312 200" aria-hidden="true"><path d="M4 150C50 90 78 176 122 132" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/><g class="env"><rect x="100" y="52" width="136" height="96" rx="14" fill="#fff" stroke="var(--blue-600)" stroke-width="4"/><path d="M106 62L160 104Q168 110 176 104L230 62" fill="none" stroke="var(--blue-600)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>${mascot('happy')}</div>`;
+const sent = (snack = '') => `<div class="view ui page sent play"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="appbar"><button type="button" class="iconbtn" aria-label="Quay lại">${icon('back')}</button><div class="ttl"></div></div><div class="scroll">${LETTER}<div class="mailmsg" role="status"><h3 class="t-display">Kiểm tra hộp thư</h3><p class="to">${ME}</p><p>Không thấy thư? Xem mục thư rác.</p></div><div class="acts"><button type="button" class="btn primary block">Về Đăng nhập</button><button type="button" class="btn text block">Gửi lại</button></div></div>${snack ? `<div class="snackbar" role="status"><span>${snack}</span></div>` : ''}<span class="home dark" aria-hidden="true"></span></div>`;
+const FORGOT = [
+  ['', forgot()],
+  ['Gửi xong', sent()],
+  ['Đã gửi lại', sent('Đã gửi lại email.')],
+  ['Đang gõ email', forgot({ email: 'ban@vi', opt: { c: 'focus' }, kb: true })],
+  ['Đang tải', forgot({ mood: 'think', busy: true })],
+  ['Email sai định dạng', forgot({ mood: 'oops', email: 'ban@vidu', opt: { err: 'Email không đúng định dạng.' } })],
+  ['Email chưa đăng ký', forgot({ mood: 'oops', opt: { err: 'Email này chưa có tài khoản. <button type="button" class="linkbtn">Tạo tài khoản</button>' } })],
+  ['Chỉ dùng Google', forgot({ top: bar('', 'info', 'Tài khoản này đăng nhập bằng Google, không có mật khẩu.'), act: `<button type="button" class="btn block google">${GLOGO}Tiếp tục bằng Google</button>` })],
+  ['Email chưa xác minh', forgot({ mood: 'oops', top: bar('warning', 'warning', 'Email này chưa được xác minh nên chưa đặt lại mật khẩu được.'), act: '<button type="button" class="btn primary block">Về Đăng nhập</button>' })],
+  ['Gửi quá nhiều', forgot({ mood: 'oops', top: bar('warning', 'warning', 'Bạn thao tác quá nhanh, vui lòng thử lại sau.') })],
+  ['Gửi lỗi', forgot({ mood: 'oops', top: bar('error', 'error', 'Chưa gửi được email, vui lòng thử lại.') })],
+  ['Mất mạng', forgot({ mood: 'oops', top: bar('error', 'cloudOff', 'Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.') })]
+];
+
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -85,7 +106,8 @@ const DONE = {
   '03': [['', `<div class="view ui intro play">${intro(2, art2, 'AI đề xuất, bạn so sánh', 'Tối đa ba phương án, có lịch từng ngày và chi phí.')}</div>`]],
   '04': [['', `<div class="view ui intro play">${intro(3, art3, 'Bạn chọn, bạn sửa', 'Đổi giờ, đổi nơi, đổi&nbsp;quán lúc nào cũng được.')}</div>`]],
   '05': LOGIN,
-  '53': SIGNUP
+  '53': SIGNUP,
+  '54': FORGOT
 };
 const shot = ([no, name]) => `<div class="col ${(DONE[no] || []).length > 3 ? 'many' : ''}" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
 document.getElementById('board').innerHTML = FLOWS.map(([t, l]) => `<section class="flow"><h2>${t}</h2><div class="row">${l.map(shot).join('')}</div></section>`).join('');
