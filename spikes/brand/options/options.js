@@ -39,8 +39,8 @@ const wm = (k, cls) => word(B[k].t, B[k].mk, B[k].m, B[k].a, cls, B[k].name);
 const replay = el => { el.classList.remove('play'); void el.getBoundingClientRect(); el.classList.add('play'); };
 
 /* ---------- Navbar ---------- */
-const IC = { trip: 'luggage', feed: 'group', save: 'bookmark', me: 'person' };
-const TABS = [['trip', 'Chuyến đi'], ['feed', 'Cộng đồng'], ['ai', 'Tạo với AI'], ['save', 'Đã lưu'], ['me', 'Tài khoản']];
+const IC = { home: 'home', find: 'explore', trip: 'luggage', me: 'person' };
+const TABS = [['home', 'Trang chủ'], ['find', 'Khám phá'], ['ai', 'Tạo với AI'], ['trip', 'Hành trình'], ['me', 'Tài khoản']];
 const NAV = { n1: ['Đảo nổi', 'Thanh nổi bo tròn, nền xanh trượt theo mục đang chọn. Đủ nhãn.'], n2: ['Ôm nút', 'Thanh lượn cong ôm nút AI nổi lên trên. Nền xanh nhạt trượt theo mục đang chọn. Nút AI không có chữ.'], n3: ['Bung nhãn', 'Thanh tối gọn nhất. Chỉ mục đang chọn hiện nhãn, nên người mới khó đoán hơn.'] };
 const navHTML = (n, k) => {
   const c = n === 'n3' ? { m: '#0B2E5E', a: '#0862D2', f: '#FFC22E' } : { m: '#fff', a: '#FFC22E', f: '#0862D2' };
@@ -55,13 +55,13 @@ const setTab = (nav, i) => {
 
 /* ---------- Màn trong điện thoại ---------- */
 const img = n => `background-image:url(../../mockups/photos/${n}.jpg)`;
-const soon = (ic, h, p) => `<div class="empty">${mascot('hi')}<h3>${h}</h3><p>${p}</p></div>`;
+const PLACES = [['Tham quan', 'landscape', 'Hải đăng Vũng Tàu', 'Ngắm toàn cảnh từ núi Nhỏ'], ['Tham quan', 'sun', 'Bãi Trước', 'Đi dạo và ngắm hoàng hôn'], ['Ăn uống', 'restaurant', 'Quán bánh khọt', 'Bữa sáng, món địa phương'], ['Lưu trú', 'hotel', 'Khách sạn gần Bãi Sau', 'Đi bộ ra biển']];
 const VIEW = [
-  () => `<h3>Chuyến đi của bạn</h3><button type="button" class="trip" data-open="vungtau|Vũng Tàu cuối tuần"><i style="${img('vungtau')}"></i><div><b>Vũng Tàu cuối tuần</b><span>T6, 18/12/2026 đến CN, 20/12/2026</span></div></button><button type="button" class="trip" data-open="danang|Đà Nẵng"><i style="${img('danang')}"></i><div><b>Đà Nẵng</b><span>Chưa chọn phương án</span></div></button>`,
-  () => soon('feed', 'Cộng đồng sắp mở', 'Nơi xem lịch trình người khác chia sẻ. Có ở bản sau.'),
+  () => `<p class="hi">Xin chào Minh Anh</p><h3>Còn 6 ngày nữa lên đường</h3><button type="button" class="trip" data-open="vungtau|Vũng Tàu cuối tuần"><i style="${img('vungtau')}"></i><div><b>Vũng Tàu cuối tuần</b><span>T6, 18/12/2026 đến CN, 20/12/2026</span></div></button><h4>Ngày 1 bắt đầu với</h4><div class="list"><div class="pl">${icon('restaurant', 'd', 'duo')}<span><b>Quán bánh khọt</b>08:00, bữa sáng</span></div></div>`,
+  () => `<h3>Khám phá Vũng Tàu</h3><div class="chips one">${['Tất cả', 'Tham quan', 'Ăn uống', 'Lưu trú'].map((c, i) => `<button type="button" data-f="${i ? c : ''}" aria-pressed="${!i}">${c}</button>`).join('')}</div><div class="list">${PLACES.map(([g, i, n, d]) => `<div class="pl" data-g="${g}">${icon(i, 'd', 'duo')}<span><b>${n}</b>${d}</span></div>`).join('')}</div><h4>Sắp mở</h4><p class="soon">Hà Tiên, Nha Trang, TP.HCM, Đà Nẵng, Huế</p>`,
   () => `<h3>Bạn muốn đi đâu?</h3><div class="ask">Vũng Tàu, 3 ngày, 2 người, 5.000.000 đ</div><div class="chips">${['Biển', 'Ẩm thực', 'Lịch sử', 'Thiên nhiên'].map((c, i) => `<button type="button" aria-pressed="${i < 2}">${c}</button>`).join('')}</div><button type="button" class="btn" data-gen>Tạo lịch trình</button>`,
-  () => soon('save', 'Chưa lưu nơi nào', 'Lưu địa điểm bạn thích để đưa vào chuyến sau. Có ở bản sau.'),
-  () => '<h3>Tài khoản</h3><div class="list"><div>Thông báo</div><div>Điều khoản và chính sách</div><div>Thông tin ứng dụng</div><div>Đăng xuất</div></div>'
+  () => `<h3>Hành trình của bạn</h3><button type="button" class="trip" data-open="vungtau|Vũng Tàu cuối tuần"><i style="${img('vungtau')}"></i><div><b>Vũng Tàu cuối tuần</b><span>T6, 18/12/2026 đến CN, 20/12/2026</span></div></button><button type="button" class="trip" data-plans><div><b>Vũng Tàu cùng gia đình</b><span>Chưa chọn phương án</span></div></button>`,
+  () => '<h3>Tài khoản</h3><div class="list"><div>Thông tin ứng dụng</div><div>Đăng xuất</div></div>'
 ];
 const GEN = () => `<div class="gen"><svg viewBox="0 0 320 150" aria-hidden="true"><path d="M20 120C70 30 110 140 160 80S250 10 300 50" fill="none" stroke="#0862D2" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 10"/>${[[20, 120, 0], [92, 88, 500], [160, 80, 950], [232, 35, 1400]].map(([x, y, d]) => `<circle class="pop" style="--d:${d}" cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#0862D2" stroke-width="5"/>`).join('')}<circle class="pop" style="--d:1800" cx="300" cy="50" r="9" fill="#FFC22E"/><g class="walker">${mascot('think', '', 'x="-32" y="-61" width="64" height="64"')}</g></svg><h3>AI đang xếp lịch trình</h3><p>Bạn có thể rời màn này, lịch vẫn được tạo tiếp.</p></div>`;
 const PLANS = () => `<h3>Chọn một phương án</h3><div class="plans">${[['Tiết kiệm', '2.850.000 đ', 'Ưu tiên quán bình dân và điểm miễn phí'], ['Vừa', '3.900.000 đ', 'Gần biển, ít di chuyển'], ['Thoải mái', '4.760.000 đ', 'Nơi ở sát biển, lịch thưa hơn']].map(([a, b, c], i) => `<button type="button" class="plan" aria-pressed="false" style="--n:${i}"><svg aria-hidden="true"><rect class="da" x="1" y="1" width="99.400%" height="98%" rx="23"/><rect class="so" pathLength="1" x="1.500" y="1.500" width="99%" height="97%" rx="23"/></svg><span>${a}</span><b>${b}</b><span>${c}</span></button>`).join('')}</div><button type="button" class="btn" data-use hidden>Dùng phương án này</button>`;
@@ -76,7 +76,7 @@ const swap = (html, dir) => {
   v.animate([{ opacity: 0, transform: `translateX(${dir * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.9,.25,1)' });
   old.style.pointerEvents = 'none'; old.animate([{ opacity: 1 }, { opacity: 0, transform: `translateX(${dir * -16}px)` }], { duration: 120, easing: 'ease-in', fill: 'forwards' }).onfinish = () => old.remove();
 };
-const go = i => { if (i === st.tab && i !== 2) { setTab($('.nav', phone), i); return; } clearTimeout(timer); const d = Math.sign(i - st.tab) || 1; st.tab = i; setTab($('.nav', phone), i); swap(VIEW[i](), d); };
+const go = i => { if (i === st.tab && i !== 2 && !$('.gen,.plans,.done', phone)) { setTab($('.nav', phone), i); return; } clearTimeout(timer); const d = Math.sign(i - st.tab) || 1; st.tab = i; setTab($('.nav', phone), i); swap(VIEW[i](), d); };
 const splash = () => {
   clearTimeout(timer); $('.detail', phone)?.remove(); st.tab = 0; const b = B[st.logo];
   phone.innerHTML = `<div class="view">${VIEW[0]()}</div>${navHTML(st.nav, st.logo)}<div class="splash play" style="--bg:${b.bg}">${st.logo === 'tc' ? mascot('hi', 'inv') : mark(st.logo, { cls: 'm' })}${two(st.logo)}</div>`;
@@ -97,11 +97,13 @@ phone.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.closest('.nav')) return go(+b.dataset.i);
   if (b.dataset.open) return open(b);
+  if ('plans' in b.dataset) return swap(PLANS(), 1);
+  if ('f' in b.dataset) { $$('.one button', phone).forEach(x => x.setAttribute('aria-pressed', x === b)); $$('[data-g]', phone).forEach(x => { x.hidden = !!b.dataset.f && x.dataset.g !== b.dataset.f; }); return; }
   if (b.closest('.chips')) return b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
   if ('gen' in b.dataset) { swap(GEN(), 1); timer = setTimeout(() => swap(PLANS(), 1), calm.matches ? 600 : 2900); return; }
   if (b.classList.contains('plan')) { b.parentElement.classList.add('has'); $$('.plan', b.parentElement).forEach(p => p.setAttribute('aria-pressed', p === b)); $('[data-use]', phone).hidden = false; return; }
   if ('use' in b.dataset) return swap(DONE(), 1);
-  if ('home' in b.dataset) go(0);
+  if ('home' in b.dataset) go(3);
 });
 
 /* ---------- Trang chọn ---------- */

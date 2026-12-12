@@ -13,8 +13,8 @@
 @keyframes mcbreath{50%{transform:scaleY(1.035)}}@keyframes mclook{0%,40%{transform:translate(-3px,-1px)}50%,90%{transform:translate(3px,-1px)}}@keyframes mchop{0%,100%{transform:none}50%{transform:translateY(-6px)}}
 .pi{position:relative;display:block;width:26px;height:26px;flex:none}.pi svg{position:absolute;inset:0;width:26px!important;height:26px!important;fill:currentColor;transition:opacity var(--motion-fast)}.pi .on,[aria-current] .pi .off{opacity:0}[aria-current] .pi .on{opacity:1}
 .pi .lo,.duo .lo{fill:var(--sun-400);opacity:1}
-.go .pi{animation:pihop var(--motion-spring) var(--ease-spring)}.go .pi[data-k=luggage]{animation-name:piroll}.go .pi[data-k=bookmark]{animation-name:pidrop}.go .pi[data-k=person]{animation-name:pinod}
-@keyframes pihop{from{transform:translateY(5px) scale(.94)}}@keyframes piroll{from{transform:translateX(-8px) rotate(-9deg)}}@keyframes pidrop{from{transform:translateY(-8px)}}@keyframes pinod{from{transform:rotate(-12deg) scale(.94)}}
+.go .pi{animation:pihop var(--motion-spring) var(--ease-spring)}.go .pi[data-k=luggage]{animation-name:piroll}.go .pi[data-k=home]{animation-name:pidrop}.go .pi[data-k=explore]{animation-name:pispin}.go .pi[data-k=person]{animation-name:pinod}
+@keyframes pihop{from{transform:translateY(5px) scale(.94)}}@keyframes piroll{from{transform:translateX(-8px) rotate(-9deg)}}@keyframes pispin{from{transform:rotate(-70deg)}}@keyframes pidrop{from{transform:translateY(-8px)}}@keyframes pinod{from{transform:rotate(-12deg) scale(.94)}}
 .cheer{position:absolute;left:50%;top:50%;pointer-events:none}.cheer i{position:absolute;width:9px;height:9px;margin:-4px;border-radius:50%;background:var(--sun-400);opacity:0;animation:cheer .9s .15s ease-out}.cheer i:nth-child(3n){background:var(--blue-300)}.cheer i:nth-child(3n+1){background:var(--blue-600)}
 @keyframes cheer{0%{transform:rotate(var(--a)) translateX(20px) scale(.4);opacity:1}70%{opacity:1}100%{transform:rotate(var(--a)) translateX(var(--r)) scale(1);opacity:0}}
 @media(prefers-reduced-motion:reduce){.mc *,.pi,.cheer i{animation:none!important}}
