@@ -24,10 +24,17 @@ const TELL = [['pin', 'Vũng Tàu', 24, 100], ['calendar', '18/12 đến 20/12',
 const TELLR = 'M76 118C150 112 226 136 226 182S112 206 82 250S176 296 236 310S214 396 94 410';
 const art1 = `<div class="photo" style="background-image:url(../mockups/photos/vungtau.jpg)"></div><svg class="sky" viewBox="0 0 360 456" aria-hidden="true"><defs><mask id="t1" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="456"><path class="draw" pathLength="1" d="${TELLR}" fill="none" stroke="#fff" stroke-width="12"/></mask></defs><path mask="url(#t1)" d="${TELLR}" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/></svg>${TELL.map(([i, s, x, y], k) => `<span class="tell" style="left:${x}px;top:${y}px;--k:${k}">${icon(i, 'b')}${s}</span>`).join('')}${mascot('hi')}`;
 
+/* Ba phương án là ba thẻ nét đứt nối nhau trên cùng tuyến đường; chỉ để xem, không bấm được */
+const PLAN3 = [['Phương án 1', '3.960.000 đ', 'Hải đăng, Tượng Chúa Kitô', 92, 54], ['Phương án 2', '2.850.000 đ', 'Công viên Bãi Trước, Bãi Sau', 20, 147], ['Phương án 3', '4.760.000 đ', 'Bãi Sau, Hòn Bà', 92, 240]];
+const PLANR = 'M-12 70C40 60 60 96 130 96S330 130 300 176S60 220 40 250S90 290 200 290S214 396 94 410';
+const HAT = '<i class="hatdisc"><svg viewBox="17 18 74 38" aria-hidden="true"><path fill="var(--sun-400)" d="M54 20C62 35 74 44 87 49C90 50.500 89 54 86 54H22C19 54 18 50.500 21 49C34 44 46 35 54 20Z"/></svg></i>';
+const art2 = `<svg class="sky" viewBox="0 0 360 456" aria-hidden="true"><defs><mask id="t2" maskUnits="userSpaceOnUse" x="-12" y="0" width="372" height="456"><path class="draw" pathLength="1" d="${PLANR}" fill="none" stroke="#fff" stroke-width="12"/></mask></defs><path mask="url(#t2)" d="${PLANR}" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/></svg>${PLAN3.map(([n, m, s, x, y], k) => `<div class="offer" style="left:${x}px;top:${y}px;--k:${k}"><p>${HAT}${n}</p><b>${m}</b><small>${s}</small></div>`).join('')}${mascot('happy', 'inv')}`;
+
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
-  '02': [['', `<div class="view ui intro play">${intro(1, art1, 'Kể chuyến đi bạn muốn', 'Chọn nơi đến, ngày đi, số người và ngân sách.')}</div>`]]
+  '02': [['', `<div class="view ui intro play">${intro(1, art1, 'Kể chuyến đi bạn muốn', 'Chọn nơi đến, ngày đi, số người và ngân sách.')}</div>`]],
+  '03': [['', `<div class="view ui intro play">${intro(2, art2, 'AI đề xuất, bạn so sánh', 'Tối đa ba phương án, có lịch từng ngày và chi phí.')}</div>`]]
 };
 const shot = ([no, name]) => `<div class="col" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
 document.getElementById('board').innerHTML = FLOWS.map(([t, l]) => `<section class="flow"><h2>${t}</h2><div class="row">${l.map(shot).join('')}</div></section>`).join('');

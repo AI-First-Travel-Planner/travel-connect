@@ -130,3 +130,5 @@
 - Ghi nhận: **Sang duyệt** SCR-APP-01 ("duyệt Splash, làm tiếp Hướng dẫn 1").
 - SCR-APP-02: ảnh Vũng Tàu, bốn thông tin người dùng kể là bốn chặng trên tuyến nét đứt, nhân vật ở cuối tuyến. Đã thử chữ 130%, không tràn. Chờ Sang duyệt.
 - Ghi nhận: **Sang chốt** "bỏ button Bỏ qua" ⇒ bỏ ở cả ba màn hướng dẫn 02, 03, 04, đã sửa spec. Người dùng đi hết ba màn mới tới Đăng nhập.
+- Ghi nhận: **Sang duyệt** SCR-APP-02 ("duyệt Hướng dẫn 1, làm tiếp Hướng dẫn 2").
+- SCR-APP-03: ba thẻ phương án nét đứt trên tuyến đường, nền xanh. Tiêu đề đổi thành "AI đề xuất, bạn so sánh" vì backend trả tối đa ba phương án, có thể ít hơn. Chờ Sang duyệt.

@@ -36,9 +36,12 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 .edge{position:absolute;left:0;bottom:-1px;width:100%;height:48px;fill:var(--color-background)}
 .tell{position:absolute;display:flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 10px;border-radius:var(--radius-sm);background:var(--color-surface);font-size:14px;font-weight:600;white-space:nowrap;box-shadow:var(--elevation-card)}.tell .i{width:18px;height:18px;color:var(--color-primary)}
 .art .mc{position:absolute;z-index:1;left:36px;top:305px;width:112px;height:112px}
+.art{background:var(--color-primary)}
+.offer{position:absolute;width:248px;height:74px;padding:4px 12px;border:2px dashed var(--color-ai-outline);border-radius:var(--radius-md);background:var(--color-surface);box-shadow:0 0 0 4px var(--color-surface);display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;gap:2px 8px;font-size:14px}.offer p{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600;line-height:20px}.offer b{white-space:nowrap;text-align:right;font-size:15px;line-height:24px;font-variant-numeric:tabular-nums}.offer small{grid-column:1/-1;font-size:13px;line-height:18px;color:var(--color-text-secondary)}
+.hatdisc{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:var(--color-primary)}.hatdisc svg{width:13px}
 .say{flex:1;padding:16px 24px 0}.say h3,.say p{text-wrap:balance}.say p{margin-top:8px;color:var(--color-text-secondary)}
 .foot{padding:0 24px 32px}.dots{display:flex;justify-content:center;gap:8px;margin-bottom:20px}.dots i{width:8px;height:8px;border-radius:4px;background:var(--color-border)}.dots .on{width:24px;background:var(--color-primary)}
-.play .tell{animation:tell var(--motion-spring) calc(var(--k)*160ms + 80ms) var(--ease-spring) backwards}
+.play .tell,.play .offer{animation:tell var(--motion-spring) calc(var(--k)*160ms + 80ms) var(--ease-spring) backwards}
 @keyframes tell{from{opacity:0;transform:translateY(10px) scale(.94)}}
 
 @media(prefers-reduced-motion:reduce){.play *,.splash .mc .cap{animation:none!important}.splash .spin{animation-duration:2.4s}}
