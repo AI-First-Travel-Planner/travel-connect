@@ -174,6 +174,29 @@ const home = {
   load: () => main(0, `${TL.bar()}<div class="tl-head"><p><span>Chào buổi sáng</span><span class="skel" style="width:88px;height:16px;margin-top:4px"></span></p><div class="skel" style="width:220px;height:30px;margin-top:8px"></div></div><div class="tl-pad" role="status" aria-label="Đang tải"><div class="skel" style="height:64px;border-radius:32px"></div><div class="skel" style="height:148px;border-radius:24px"></div></div><div class="tl-sec"><div class="skel" style="width:190px;height:20px"></div></div><div class="kinds">${'<span class="skel"></span>'.repeat(8)}</div><div class="tl-sec"><div class="skel" style="width:150px;height:20px"></div></div><div class="tl-rail">${'<div class="skel" style="width:220px;height:200px;border-radius:24px"></div>'.repeat(2)}</div>`)
 };
 
+/* SCR-APP-15. AI chỉ đọc lại điều người dùng nói: thẻ tóm tắt viền nét đứt, chưa bấm "Tạo lịch trình" thì chưa có chuyến nào.
+ * Thiếu mục bắt buộc thì hỏi đúng mục đó; ngày chỉ chọn bằng lịch. Mỗi câu của AI có "..." để báo cáo */
+const me = t => `<p class="msg me">${t}</p>`;
+const ai = (t, { more = '', open = false } = {}) => `<div class="turn"><div class="msg ai"><div class="who"><span class="aimark">${HAT}Trợ lý AI</span><button type="button" class="iconbtn dot3" aria-label="Tuỳ chọn cho câu trả lời này" aria-expanded="${open}">${icon('more', 'b')}</button><div class="mmenu"><button type="button">${icon('copy')}Chép câu trả lời</button><button type="button">${icon('flag')}Báo cáo</button></div></div>${t}</div>${more}</div>`;
+const composerBar = ({ text = '', busy = false } = {}) => `<div class="cbar"><div class="composer"><div class="fbox"><textarea rows="${text.length > 28 ? 2 : 1}" aria-label="Nhập tin nhắn" placeholder="Nhập tin nhắn">${text}</textarea></div>${busy ? '<button type="button" class="iconbtn halt" aria-label="Dừng trả lời"><i></i></button>' : `<button type="button" class="iconbtn ${text ? '' : 'idle'}" aria-label="Gửi" ${text ? '' : 'aria-disabled="true"'}>${icon('send', 'f')}</button>`}</div><p>AI có thể sai, bạn kiểm lại trước khi đi.</p></div>`;
+const chat = (body, { kb = false, ...c } = {}) => `<div class="view ui page chat ${kb ? 'kb' : ''}"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="appbar on"><button type="button" class="iconbtn" aria-label="Quay lại">${icon('back')}</button><div class="ttl"><b>Trợ lý AI</b></div><button type="button" class="btn text">Điền biểu mẫu</button></div><div class="scroll" role="log" aria-label="Cuộc trò chuyện">${body}</div>${composerBar(c)}${kb ? KEYS : ''}<span class="home dark" aria-hidden="true"></span></div>`;
+const SAY = [['calendar', 'Đà Lạt 3 ngày, 2 người, 5 triệu'], ['restaurant', 'Ăn gì ở Hội An?'], ['beach', 'Đi biển với con nhỏ ở đâu?']];
+const opening = `<div class="hello">${mascot('hi')}<h3 class="t-display">Bạn muốn đi đâu?</h3><p>Kể chuyến đi để AI lên lịch, hoặc hỏi về một địa điểm.</p></div><div class="tries">${SAY.map(([i, t]) => `<button type="button"><i>${icon(i, 'd', 'duo')}</i><span>${t}</span></button>`).join('')}</div>`;
+const brief = `<div class="brief">${[['pin', 'Nơi đến', 'Đà Lạt'], ['calendar', 'Ngày', `T6, 25/12/2026 ${nb('đến CN, 27/12/2026')}`], ['group', 'Số người', '2 người'], ['wallet', 'Ngân sách cả chuyến', '5.000.000 đ']].map(([i, l, v]) => `<button type="button" aria-label="Sửa ${l}: ${v.replace(/&nbsp;/g, ' ')}">${icon(i, 'd', 'duo')}<span>${l}<b>${v}</b></span>${icon('edit')}</button>`).join('')}<button type="button" class="btn primary block">Tạo lịch trình</button></div>`;
+const FOOD = [['Cao lầu', 'Sợi mì dày, thịt xá xíu, rau sống'], ['Cơm gà', 'Gà xé, rau răm, cơm nấu nước luộc gà'], ['Bánh mì', 'Ăn nhanh, hợp buổi sáng']];
+const food = open => chat(me('Ăn gì ở Hội An?') + ai(`<p>Ba món nên thử ở Hội An:</p><ul class="foods">${FOOD.map(([n, d]) => `<li><b>${n}</b>${d}</li>`).join('')}</ul>`, { open, more: '<div class="chips"><button type="button" class="chip">Lên lịch đi Hội An</button><button type="button" class="chip">Quán nào gần phố cổ?</button></div>' }));
+const ASKED = me(SAY[0][1]);
+const CHAT = [
+  ['', chat(opening)],
+  ['Đang gõ', chat(opening, { kb: true, text: 'Hội An 4 ngày, thích chụp ảnh' })],
+  ['AI đang trả lời', chat(ASKED + `<div class="msg ai wait" role="status"><span class="aimark">${HAT}Đang trả lời</span><span class="dot-wave" aria-hidden="true"><i></i><i></i><i></i></span></div>`, { busy: true })],
+  ['AI hỏi mục còn thiếu', chat(ASKED + ai('<p>Đà Lạt 3 ngày, 2 người, 5 triệu. Bạn đi từ ngày nào?</p>', { more: `<button type="button" class="btn secondary pickday">${icon('calendar')}Chọn ngày</button>` }))],
+  ['Đủ thông tin, chờ tạo', chat(ASKED + me('Đi T6, 25/12/2026') + ai('<p>Mình hiểu chuyến đi như sau. Chạm vào dòng cần sửa.</p>', { more: brief }))],
+  ['Hỏi địa điểm', food()],
+  ['Nơi chưa có trong app', chat(me('Phú Quốc 4 ngày, đi 2 người') + ai('<p>App chưa có Phú Quốc nên mình chưa lên lịch được. Bạn chọn một trong sáu nơi đang có nhé.</p>', { more: `<div class="chips">${['Hà Nội', 'Đà Nẵng', 'Hội An', 'Đà Lạt', 'TP.HCM', 'Vũng Tàu'].map(n => `<button type="button" class="chip">${n}</button>`).join('')}</div>` }))],
+  ['Mở tuỳ chọn câu trả lời', food(true)]
+];
+
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -186,6 +209,7 @@ const DONE = {
   '55': VERIFY,
   '09': [['', legal()], ['Tab Quyền riêng tư', legal(1)], ['Đang tải', legal(0, true)]],
   '10': [['', gterms()], ['Cuối trang, đã đánh dấu', gterms({ end: true, agree: true })], ['Bấm nút khi chưa đánh dấu', gterms({ end: true, mood: 'oops', err: NEED })], ['Đang tải', gterms({ end: true, mood: 'think', agree: true, busy: true })]],
+  '15': CHAT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]]
 };
 /* Mỗi khung một mã: khung chính là SCR-APP-51, các khung sau là 51b, 51c… Mã đã đặt thì không dùng lại: bỏ một khung thì thay bằng null để các khung sau giữ nguyên mã */
@@ -235,3 +259,10 @@ document.addEventListener('click', e => {
   if (v && !e.target.closest('.combo')) v.querySelectorAll('.combo.open').forEach(c => setCombo(c, false));
 });
 document.addEventListener('keydown', e => { const c = e.key === 'Escape' && e.target.closest('.combo.open'); if (c) { setCombo(c, false); c.querySelector('.more').focus(); } });
+/* SCR-APP-15: nút "..." mở Chép, Báo cáo; chạm ra ngoài hoặc phím Esc thì đóng */
+const closeDots = v => v.querySelectorAll('.dot3[aria-expanded=true]').forEach(b => b.setAttribute('aria-expanded', false));
+document.addEventListener('click', e => { const v = e.target.closest('.chat'), b = e.target.closest('.dot3'); if (!v) return; const on = b && b.getAttribute('aria-expanded') === 'false'; closeDots(v); if (on) b.setAttribute('aria-expanded', true); });
+document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest('.chat'), b = v && v.querySelector('.dot3[aria-expanded=true]'); if (b) { closeDots(v); b.focus(); } });
+/* Cuộc trò chuyện luôn đứng ở câu mới nhất */
+const chatEnd = () => document.querySelectorAll('.chat .scroll').forEach(b => { if (b.querySelector('.msg')) b.scrollTop = b.scrollHeight; });
+chatEnd(); document.fonts.ready.then(chatEnd);
