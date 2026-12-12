@@ -37,3 +37,9 @@
 - Làm: design system lên bản đề xuất 1.1 (logo, tên, thanh 5 mục, bo góc 8/16/24, token `motion.spring`, điện thoại chạy thử). Bộ file `spikes/brand/logo/` thay bằng logo mới; mockup cũ nhận logo mới theo, chữ "AI Travel Planner" trong mockup chưa đổi.
 - Còn mở: Cộng đồng và Đã lưu ở M1 (tạm hiện "có ở bản sau"); tra trùng nhãn hiệu cho tên Travel Connect; CR cho thanh 5 mục.
 - Kiểm trên trình duyệt: không tràn trang ở 1440 và 360, cỡ chữ 130% nhãn thanh điều hướng xuống hai dòng, không lỗi console. Chưa thử trên máy thật.
+
+## So sánh bộ icon
+
+- Ghi nhận: **Sang hỏi** "có bộ icon nào hiện đại và đẹp hơn không" ⇒ dựng `spikes/brand/icons/`: Solar (CC BY 4.0, phải ghi nguồn), Phosphor (MIT), Hugeicons (MIT), Material Symbols bo tròn (Apache 2.0). Đề xuất Phosphor hai màu. Chờ Sang chọn, chưa áp vào design system.
+- Nếu chọn Solar hoặc Phosphor hai màu: vàng không còn dành riêng cho AI ⇒ sửa quy tắc màu trong design system; dấu AI vẫn là nón lá và nét đứt.
+- Khi dựng app: cần duyệt thêm dependency hoặc nhúng riêng các icon cần dùng (hard rule #5).
