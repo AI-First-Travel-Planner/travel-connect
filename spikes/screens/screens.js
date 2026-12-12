@@ -335,7 +335,9 @@ const T12 = {
 const TRIP = ['', 'Bước 4, đã điền đủ', 'Bước 2, chọn ngày', 'Đi nhiều nơi', 'Giờ giấc và đi lại', 'Bấm tiếp khi chưa chọn nơi', 'Nhiều nơi hơn số ngày', null, 'Tìm nơi đến', 'Đang gõ tìm', 'Không tìm thấy', 'Nơi chưa có ảnh', 'Bước 3, số người và ngân sách', 'Đông hơn bốn người', 'Đã chọn ngày', 'Đã chọn một nơi'].map((n, i) => n === null ? null : [n, `<div class="view ui page v12" data-i="${i ? String.fromCharCode(97 + i) : '_'}"></div>`]);
 /* SCR-APP-13. Thứ tự điểm đến: tấm trượt trên bước 1 của SCR-APP-12, nội dung và xử lý cũng ở bieu-mau.js */
 const ROUND = ['', 'Có thứ tự nhanh hơn', 'Đã đổi sang thứ tự nhanh hơn', 'Chưa có thời gian đi lại', 'Đang kéo đổi chỗ', 'Đi năm nơi', 'Đang tính'].map((n, i) => [n, `<div class="view ui page v12" data-i="13${i ? String.fromCharCode(97 + i) : ''}"></div>`]);
-/* Hết SCR-APP-12, 13 */
+/* SCR-APP-14. Nơi ở đã đặt: mở từ bước 4 của SCR-APP-12, nội dung và xử lý cũng ở bieu-mau.js */
+const STAY = ['', 'Đang gõ tìm', 'Nhập giá', 'Đã nhập giá', 'Bấm lưu khi chưa nhập giá', 'Nhập địa chỉ', 'Đã thấy vị trí', 'Chưa tìm được vị trí', 'Đi nhiều nơi', 'Đã lưu nơi ở', 'Giá cao hơn ngân sách', 'Không có tên đang tìm'].map((n, i) => [n, `<div class="view ui page v12" data-i="14${i ? String.fromCharCode(97 + i) : ''}"></div>`]);
+/* Hết SCR-APP-12, 13, 14 */
 /* SCR-APP-42. Email, cách đăng nhập, trạng thái xác minh lấy từ `GET /account/me`. "Nơi đã đi" app tự tính từ các chuyến đã qua có lịch trình, đứng ở cùng dữ liệu mẫu với SCR-APP-11. Tên người dùng chờ DQ-30 */
 const CITY = [['hcm', 'TP.HCM', '10/2026'], ['hoian', 'Hội An', '09/2026'], ['vungtau', 'Vũng Tàu'], ['dalat', 'Đà Lạt'], ['danang', 'Đà Nẵng'], ['hanoi', 'Hà Nội']];
 const stamps = n => `<section class="been" aria-label="Nơi đã đi"><h4>Nơi đã đi<span>${n} nơi</span></h4><ul class="stamps">${CITY.slice(0, n).map(([p, t, d]) => `<li class="in" aria-label="${t}, đã đi tháng ${d}"><i ${pic(p)}></i><b>${t}</b><small>${d}</small></li>`).join('')}</ul></section>`;
@@ -379,6 +381,7 @@ const DONE = {
   '11': JOURNEY,
   '12': TRIP,
   '13': ROUND,
+  '14': STAY,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
