@@ -30,11 +30,17 @@ const PLANR = 'M-12 84C20 60 30 120 60 150M290 270C350 320 330 372 270 372S170 4
 const HAT = '<i class="hatdisc"><svg viewBox="17 18 74 38" aria-hidden="true"><path fill="var(--sun-400)" d="M54 20C62 35 74 44 87 49C90 50.500 89 54 86 54H22C19 54 18 50.500 21 49C34 44 46 35 54 20Z"/></svg></i>';
 const art2 = `<svg class="sky" viewBox="0 0 360 456" aria-hidden="true"><defs><mask id="t2" maskUnits="userSpaceOnUse" x="-12" y="0" width="372" height="456"><path class="draw" pathLength="1" d="${PLANR}" fill="none" stroke="#fff" stroke-width="12"/></mask></defs><path mask="url(#t2)" d="${PLANR}" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/></svg>${PLAN3.map(([n, m, days], k) => `<div class="offer o${k}" style="--k:${k}"><p>${HAT}${n}<b>${m}</b></p>${days ? `<ol>${days.map((d, i) => `<li><span>Ngày ${i + 1}</span>${d}</li>`).join('')}</ol>` : ''}</div>`).join('')}${mascot('happy', 'inv')}`;
 
+/* Lịch đã chọn: cùng chỗ với thẻ trước của Hướng dẫn 2 nhưng nền liền, không nón lá. Dòng giữa đang được đổi giờ. App đổi giờ chứ không kéo thả (SCR-APP-20) */
+const DAY1 = [['08:30', 'landscape', 'Hải đăng', 'Tham quan'], ['12:00', 'restaurant', 'Quán bánh khọt', 'Ăn uống', '11:30'], ['15:30', 'landscape', 'Bãi Trước', 'Tham quan']];
+const DAYR = 'M-12 84C20 60 30 120 60 150M290 270C350 320 330 372 270 372S170 420 94 410';
+const art3 = `<svg class="sky" viewBox="0 0 360 456" aria-hidden="true"><defs><mask id="t3" maskUnits="userSpaceOnUse" x="-12" y="0" width="372" height="456"><path class="draw" pathLength="1" d="${DAYR}" fill="none" stroke="#fff" stroke-width="12"/></mask></defs><path mask="url(#t3)" d="${DAYR}" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/></svg><div class="dayc"><p><i class="okdisc">${icon('check', 'b')}</i>Ngày 1<span>T6, 18/12</span></p>${DAY1.map(([t, i, n, d, old]) => `<div class="stop ${old ? 'edit' : ''}"><time>${old ? `<s>${old}</s>` : ''}${t}</time><i class="ic">${icon(i, 'd')}</i><div><b>${n}</b>${d}</div>${old ? `<i class="pen">${icon('edit', 'b')}</i>` : ''}</div>`).join('')}</div>${mascot('hi', 'inv')}`;
+
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
   '02': [['', `<div class="view ui intro play">${intro(1, art1, 'Kể chuyến đi bạn muốn', 'Chọn nơi đến, ngày đi, số người và ngân sách.')}</div>`]],
-  '03': [['', `<div class="view ui intro play">${intro(2, art2, 'AI đề xuất, bạn so sánh', 'Tối đa ba phương án, có lịch từng ngày và chi phí.')}</div>`]]
+  '03': [['', `<div class="view ui intro play">${intro(2, art2, 'AI đề xuất, bạn so sánh', 'Tối đa ba phương án, có lịch từng ngày và chi phí.')}</div>`]],
+  '04': [['', `<div class="view ui intro play">${intro(3, art3, 'Bạn chọn, bạn sửa', 'Đổi giờ, đổi nơi, đổi&nbsp;quán lúc nào cũng được.')}</div>`]]
 };
 const shot = ([no, name]) => `<div class="col" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
 document.getElementById('board').innerHTML = FLOWS.map(([t, l]) => `<section class="flow"><h2>${t}</h2><div class="row">${l.map(shot).join('')}</div></section>`).join('');
