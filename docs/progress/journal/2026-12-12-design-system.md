@@ -129,3 +129,4 @@
 - Chờ Sang duyệt rồi mới sang SCR-APP-02.
 - Ghi nhận: **Sang duyệt** SCR-APP-01 ("duyệt Splash, làm tiếp Hướng dẫn 1").
 - SCR-APP-02: ảnh Vũng Tàu, bốn thông tin người dùng kể là bốn chặng trên tuyến nét đứt, nhân vật ở cuối tuyến. Đã thử chữ 130%, không tràn. Chờ Sang duyệt.
+- Ghi nhận: **Sang chốt** "bỏ button Bỏ qua" ⇒ bỏ ở cả ba màn hướng dẫn 02, 03, 04, đã sửa spec. Người dùng đi hết ba màn mới tới Đăng nhập.
