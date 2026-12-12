@@ -105,11 +105,4 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 .play .env{animation:fly 700ms var(--ease-standard) backwards}.play .letter .mc{animation:tell var(--motion-spring) 480ms var(--ease-spring) backwards}
 @keyframes fly{from{opacity:0;transform:translate(-110px,40px) rotate(-10deg)}}
 
-/* SCR-APP-08 */
-.consent .scroll{margin-top:0!important;padding:64px 0 28px!important}.last{position:relative;flex:none;height:232px;overflow:hidden}.last>svg:first-child{position:absolute;inset:0;width:100%;height:100%}.last .mc{position:absolute;left:146px;top:88px;width:100px;height:100px}
-.consent .form{flex:none;padding-top:20px;padding-bottom:12px}.who{display:flex;align-items:center;gap:8px;margin:10px 0 12px!important;color:var(--color-text-secondary);overflow-wrap:anywhere}.who .g{width:20px;height:20px;flex:none}
-.consent .agree{margin:0;padding:8px 16px;border-radius:var(--radius-md);background:var(--color-surface);box-shadow:var(--elevation-card)}
-.play .last .mc{animation:tell var(--motion-spring) 420ms var(--ease-spring) backwards}.play .flag{animation:rise 420ms 620ms var(--ease-standard) backwards}
-@keyframes rise{from{opacity:0;transform:translateY(18px)}}
-
 @media(prefers-reduced-motion:reduce){.play *,.play .mc .cap{animation:none!important}.splash .spin{animation-duration:2.4s}}
