@@ -6,7 +6,8 @@ const topScreens = base => {
   const bg = p => `style="background-image:url(${base}${p}.jpg)"`;
   const duo = n => icon(n, 'd', 'duo');
   const avatar = (c = '') => `<span class="tl-avatar ${c}">${AVATAR}</span>`;
-  const head = (t, s) => `<div class="tl-bar"><b aria-hidden="true">${t}</b><button type="button" data-go="4" aria-label="Mở tài khoản">${avatar()}</button></div><div class="tl-head"><p>${s}</p><h3>${t}</h3></div>`;
+  const bar = (t = '') => `<div class="tl-bar"><button type="button" data-go="4" aria-label="Mở tài khoản">${avatar()}</button><b aria-hidden="true">${t}</b><button type="button" class="tl-bell" aria-label="Thông báo">${icon('bell', 'r')}</button></div>`;
+  const head = (t, s) => `${bar(t)}<div class="tl-head"><p>${s}</p><h3>${t}</h3></div>`;
   const ask = `<button type="button" class="tl-ask" data-go="2"><span class="tl-disc">${mascot('hi', 'inv still')}</span><span><b>Bạn muốn đi đâu tiếp?</b>AI gợi ý tối đa ba phương án</span></button>`;
   const hero = (foot = '') => `<button type="button" class="tl-trip" data-open="vungtau|Vũng Tàu"><span class="tl-ph" ${bg('vungtau')}><em>Còn 6 ngày</em><span class="tl-cap"><b>Vũng Tàu</b>T6, 18/12/2026 đến CN, 20/12/2026</span></span>${foot}</button>`;
   const first = `<span class="tl-next"><i>${duo('landscape')}</i><span><small>Điểm đầu tiên, 08:30</small><b>Hải đăng Vũng Tàu</b></span></span>`;
@@ -26,7 +27,7 @@ const topScreens = base => {
   const fresh = () => head('Đi đâu đầu tiên?', 'Chào buổi sáng') + `<div class="tl-pad"><article class="tl-trip tl-new"><span class="tl-ph" ${bg('vungtau')}><span class="tl-cap"><b>Vũng Tàu</b>Một trong sáu điểm đến</span></span><div class="tl-go"><p>${mascot('hi', 'still')}<span>Cho biết điểm đến, ngày đi và ngân sách. AI gợi ý tối đa ba phương án để bạn chọn.</span></p><button type="button" class="btn primary" data-go="2">Tạo chuyến đầu tiên</button></div></article></div>${ideas()}`;
   return {
     strip, now, fresh,
-    avatar, head, ask, hero, first, row, tile: i => tile(PLACE[i]),
+    avatar, bar, head, ask, hero, first, row, tile: i => tile(PLACE[i]),
     home: () => head('Sắp đi Vũng Tàu rồi!', 'Chào buổi sáng') + `<div class="tl-pad">${ask}${hero(first)}</div>${ideas()}`,
     find: () => head('Khám phá', 'Tìm nơi muốn ghé') + `<div class="tl-pad"><label class="tl-search">${icon('search', 'r')}<input type="search" aria-label="Tìm địa điểm" placeholder="Tìm ở Vũng Tàu"></label></div><div class="tl-rail tl-dest">${DEST.map(([p, t], k) => `<span ${k ? '' : 'aria-current="true"'}><i ${bg(p)}></i>${t}</span>`).join('')}</div><div class="tl-rail tl-cats">${CAT.map(([f, i, t], k) => `<button type="button" data-f="${f}" aria-pressed="${!k}"><i>${duo(i)}</i>${t}</button>`).join('')}</div><div class="tl-pad"><div class="tl-grid">${PLACE.map(tile).join('')}</div><p class="tl-none" role="status" hidden>Chưa có địa điểm nào khớp. Thử từ khác hoặc chọn Tất cả.</p></div>`,
     trips: () => head('Hành trình', '1 chuyến sắp đi') + `<div class="tl-pad">${hero()}</div>${sec('Bản nháp')}<div class="tl-pad">${row('danang', 'Đà Nẵng, Hội An', 'Có phương án, chưa chọn', 'data-plans')}</div>${sec('Đã qua')}<div class="tl-pad">${row('dalat', 'Đà Lạt', 'T7, 12/09/2026 đến CN, 13/09/2026')}</div>`,
