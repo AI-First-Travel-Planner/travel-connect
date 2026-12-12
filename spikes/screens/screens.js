@@ -251,6 +251,73 @@ const mapPage = (on = 0) => {
   return `<div class="view ui main find mapv" data-d="vungtau">${sea}${PINS.map(([n, a, o], k) => `<button type="button" class="pinx ${k === on ? 'on' : ''}" style="left:${Math.round((o - 107.0585) * 9000)}px;top:${Math.round((10.3625 - a) * 9146) + 165}px" aria-label="${n}"><i>${icon(at[k][2], 'd', 'duo')}</i></button>`).join('')}${sysbar}${ftop('vungtau', '', false)}${fcats('a')}<div class="low-map"><p class="credit">© Mapbox © OpenStreetMap</p><div class="tl-rail peek">${at.map(([, n, i, g, h, p, , day]) => `<article class="card"><i>${icon(i, 'd', 'duo')}</i><span><b>${n}</b>${g}${line(h, p) ? `<small>${line(h, p)}</small>` : ''}</span><button type="button" class="btn ${day ? 'tonal' : 'primary'} plus-in" data-n="${n}">${day ? `Đã có ở ngày ${day}` : 'Thêm vào chuyến'}</button></article>`).join('')}</div></div>${homebar}</div>`;
 };
 
+/* SCR-APP-11. Chỉ dùng những gì danh sách chuyến (`TripSummary`) trả về: điểm đến, ngày, số ngày, ngân sách, đã có lịch chưa, lịch có lệch không, AI đang làm tới đâu.
+ * Chuyến đang đi hoặc sắp đi gần nhất là tấm vé; nhân vật đứng trên tuyến theo số ngày đã đi. Chuyến còn lại là dòng nhỏ.
+ * Mỗi chuyến: mã · ảnh · tên · nhóm · ngày đi · ngày về · số ngày · ngân sách · nhãn · việc cần làm */
+const TRIPS = {
+  vt: [['vungtau'], 'Vũng Tàu', 'soon', 'T6, 18/12/2026', 'CN, 20/12/2026', 3, '5.000.000 đ', 'Còn 6 ngày'],
+  dl: [['dalat'], 'Đà Lạt', 'soon', 'T6, 25/12/2026', 'CN, 27/12/2026', 3, '', 'Còn 13 ngày'],
+  dn: [['danang', 'hoian'], 'Đà Nẵng, Hội An', 'draft', 'T7, 09/01/2027', 'T3, 12/01/2027', 4, '', '', 'Chọn phương án'],
+  hn: [['hanoi'], 'Hà Nội', 'draft', 'T6, 26/02/2027', 'CN, 28/02/2027', 3, '', '', 'Tạo lịch trình'],
+  old: [['hanoi'], 'Hà Nội', 'draft', 'T7, 28/11/2026', 'CN, 29/11/2026', 2, '', '', 'Chọn lại ngày'],
+  hcm: [['hcm'], 'TP.HCM', 'past', 'T7, 10/10/2026', 'CN, 11/10/2026', 2],
+  ha: [['hoian'], 'Hội An', 'past', 'T7, 12/09/2026', 'CN, 13/09/2026', 2]
+};
+const GROUPS = [['go', 'Đang đi'], ['soon', 'Sắp đi'], ['draft', 'Bản nháp'], ['past', 'Đã qua']];
+const ddmm = (a, b) => `${a.slice(4, 9)} đến ${b.slice(4)}`;
+const jdots = (id, n) => `<button type="button" class="jdots" data-id="${id}" aria-label="Tuỳ chọn cho chuyến ${n}">${icon('more', 'b')}</button>`;
+/* at: vị trí nhân vật trên tuyến, từ 0 tới 1 */
+const tix = (id, { at = 0, badge = '', warn = false } = {}) => {
+  const [p, n, , a, b, d, m, t] = TRIPS[id];
+  return `<article class="tix"><button type="button" class="open"><span class="tl-ph" ${pic(p[0])}><em>${badge || t}</em><span class="tl-cap"><b>${n}</b></span></span><span class="stub"><span class="way" style="--at:${at}" aria-hidden="true"><i></i>${mascot(at ? 'happy' : 'hi', 'still')}</span><span class="ends"><span><small>Ngày đi</small><b>${a}</b></span><span><small>Ngày về</small><b>${b}</b></span></span><span class="sum"><span>${d} ngày</span><span>Ngân sách ${nb(m)}</span></span>${warn ? `<span class="warn">${icon('warning', 'f')}<span>Lịch chưa khớp với thông tin chuyến</span></span>` : ''}</span></button>${jdots(id, n)}</article>`;
+};
+const jrow = (id, { ai, who, owner, note, left } = {}) => {
+  const [p, n, g, a, b, , , t, todo] = TRIPS[id], hat = ai || todo === 'Chọn phương án';
+  return `<article class="jrow ${hat ? 'pend' : ''} ${g}"><button type="button" class="open"><span class="jp">${p.map(x => `<i ${pic(x)}></i>`).join('')}</span><span class="jt"><b>${n}</b>${ddmm(a, b)}${owner ? `<small>${owner}</small>` : ''}${who || ''}${ai ? `<small class="ai">${HAT}AI đang xếp lịch<span class="dot-wave" aria-hidden="true"><i></i><i></i><i></i></span></small>` : todo ? `${note ? `<small class="late">${note}</small>` : ''}<small class="do">${hat ? HAT : ''}${todo}</small>` : t ? `<small class="left">${left || t}</small>` : ''}</span></button>${jdots(id, n)}</article>`;
+};
+/* Mỗi dạng: chuyến nào thuộc nhóm nào và chuyến nào là tấm vé */
+const faces = k => `<span class="faces" role="img" aria-label="${k} người cùng đi">${'<i></i>'.repeat(Math.min(k, 3)).replace(/<i>/g, () => `<i>${AVATAR}`)}<span>${k} người</span></span>`;
+const MODES = {
+  soon: { soon: ['vt', 'dl'], draft: ['dn', 'hn'], past: ['hcm', 'ha'] },
+  go: { tix: { at: .5, badge: 'Ngày 2 trên 3' }, go: ['vt'], soon: ['dl'], draft: ['dn', 'hn'], past: ['hcm', 'ha'], row: { dl: { left: 'Còn 6 ngày' } } },
+  making: { soon: ['vt'], draft: ['dn', 'hn'], past: ['hcm', 'ha'], row: { dn: { ai: true } } },
+  warn: { tix: { warn: true }, soon: ['vt', 'dl'], draft: ['hn'], past: ['hcm', 'ha'] },
+  late: { soon: ['vt'], draft: ['old'], past: ['hcm', 'ha'], row: { old: { note: 'Đã quá ngày đi' } } },
+  team: { soon: ['vt', 'dl'], draft: ['hn'], past: ['hcm'], saved: true, row: { dl: { owner: 'Chuyến của Thu Hà', who: faces(3) } } }
+};
+const newTrip = `<button type="button" class="btn primary jnew">${icon('add', 'b')}Tạo chuyến</button>`;
+const jhead = (btn = newTrip) => `<header class="jhead"><h3>Hành trình</h3>${btn}</header>`;
+const jbody = (m, out = []) => {
+  const M = MODES[m]; let first = true;
+  const list = GROUPS.map(([g, t]) => {
+    const ids = (M[g] || []).filter(x => !out.includes(x)); if (!ids.length) return '';
+    return `<section><h4>${t}</h4>${ids.map(id => { const big = first && (g === 'go' || g === 'soon'); if (big) first = false; return big ? tix(id, M.tix) : jrow(id, (M.row || {})[id]); }).join('')}</section>`;
+  }).join('');
+  return list ? jhead() + `<div class="jlist">${M.saved ? `<button type="button" class="tl-row jsaved"><i>${icon('bookmark', 'd', 'duo')}</i><span><b>Địa điểm đã lưu</b></span>${icon('arrowRight', 'r')}</button>` : ''}${list}</div>` : jhead('') + jnone;
+};
+const jnone = `<div class="none jnone">${mascot('hi')}<div><h4>Chưa có chuyến nào</h4><p>Chọn nơi đến, ngày đi và ngân sách. AI đề xuất tối đa ba phương án.</p></div><button type="button" class="btn primary">${icon('add', 'b')}Tạo chuyến</button></div>`;
+const jwrap = (body, { m = 'soon', over = '' } = {}) => `<div class="view ui main trips" data-m="${m}" data-out="">${sysbar}<div class="roll">${body}</div>${navbar(3)}${homebar}${over}</div>`;
+/* Chuyến đã qua không sửa được ngày nên chỉ còn Xoá. Chuyến của người khác (M3) thì chỉ còn Rời chuyến */
+const jsheet = (id, leave) => {
+  const [p, n, g, a, b] = TRIPS[id], it = (i, t, s, c) => `<button type="button" class="jact ${c}" data-id="${id}">${icon(i)}<span><b>${t}</b>${s}</span></button>`;
+  return `<div class="dim"></div><div class="sheet low jmenu" role="dialog" aria-label="Tuỳ chọn cho chuyến ${n}"><h3>${n}</h3><p>${ddmm(a, b)}</p>${leave ? it('back', 'Rời chuyến', '', 'bad') : (g === 'past' ? '' : it('edit', 'Sửa thông tin', 'Nơi đến, ngày, số người, ngân sách', '')) + it('delete', 'Xoá chuyến', '', 'bad ask')}</div>`;
+};
+const jask = id => { const [, n, g] = TRIPS[id]; return `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="jq-${id}"><h3 id="jq-${id}">Xoá chuyến ${nb(n)}?</h3><p>${g === 'draft' ? 'Thông tin bạn đã nhập' : 'Lịch trình của chuyến'} sẽ mất. Không lấy lại được.</p><div class="acts"><button type="button" class="btn text keep">Giữ lại</button><button type="button" class="btn destructive kill" data-id="${id}">Xoá chuyến</button></div></div>`; };
+const jgone = id => `<div class="snackbar fsnack" role="status"><span>Đã xoá chuyến ${TRIPS[id][1]}.</span></div>`;
+const jwait = `<header class="jhead"><h3>Hành trình</h3>${newTrip}</header><div class="jlist" role="status" aria-label="Đang tải"><section>${bone('90px', 22)}${bone('100%', 300, 24)}</section><section>${bone('110px', 22)}${bone('100%', 92, 20)}${bone('100%', 92, 20)}</section></div>`;
+const JOURNEY = [
+  ['', jwrap(jbody('soon'))],
+  ['Chưa có chuyến nào', jwrap(jhead('') + jnone)],
+  ['Đang đi', jwrap(jbody('go'), { m: 'go' })],
+  ['AI đang xếp lịch', jwrap(jbody('making'), { m: 'making' })],
+  ['Lịch chưa khớp', jwrap(jbody('warn'), { m: 'warn' })],
+  ['Bản nháp đã quá ngày đi', jwrap(jbody('late'), { m: 'late' })],
+  ['Mở tuỳ chọn', jwrap(jbody('soon'), { over: jsheet('vt') })],
+  ['Hỏi lại trước khi xoá', jwrap(jbody('soon'), { over: jask('vt') })],
+  ['Đã xoá', jwrap(jbody('soon', ['hn']), { over: jgone('hn') }).replace('data-out=""', 'data-out="hn"')],
+  ['Đang tải', jwrap(jwait)],
+  ['Khi có Đã lưu, chuyến nhóm', jwrap(jbody('team'), { m: 'team' })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -263,6 +330,7 @@ const DONE = {
   '55': VERIFY,
   '09': [['', legal()], ['Tab Quyền riêng tư', legal(1)], ['Đang tải', legal(0, true)]],
   '10': [['', gterms()], ['Cuối trang, đã đánh dấu', gterms({ end: true, agree: true })], ['Bấm nút khi chưa đánh dấu', gterms({ end: true, mood: 'oops', err: NEED })], ['Đang tải', gterms({ end: true, mood: 'think', agree: true, busy: true })]],
+  '11': JOURNEY,
   '15': CHAT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
   '52': [['', explore()], ['Đang gõ tìm', finder('bai', true)], ['Không tìm thấy', finder('thủy cung')], ['Đang tải', explore({ load: true })], ['Khi có Đã lưu, Cộng đồng', explore({ later: true })], ['Thêm vào chuyến', explore({ sheet: addSheet('vungtau', 'Hồ Mây Park') })], ['Bản đồ', mapPage()], ['Mở một nhóm', setPage], ['Chưa có chuyến tới nơi đó', explore({ d: 'hanoi', sheet: addSheet('hanoi', 'Chùa Trấn Quốc') })], ['Đã thêm', asHad(explore({ snack: added(2) }), 'vungtau', 'Hồ Mây Park', 2)]]
@@ -347,3 +415,15 @@ document.querySelectorAll('.peek').forEach(r => r.addEventListener('scroll', () 
   r.closest('.view').querySelectorAll('.pinx').forEach((p, i) => p.classList.toggle('on', i === k));
 }, { passive: true }));
 document.querySelectorAll('.guide .roll').forEach(r => r.addEventListener('scroll', () => r.closest('.view').classList.toggle('plainbar', r.scrollTop > 220), { passive: true }));
+
+/* SCR-APP-11: mở tuỳ chọn, hỏi lại rồi xoá; chạm ra ngoài hoặc phím Esc thì đóng */
+const jshut = v => v.querySelectorAll('.dim,.sheet.low,.jdlg').forEach(x => x.remove());
+const jshow = (v, html, to) => { jshut(v); v.querySelector('.fsnack')?.remove(); v.insertAdjacentHTML('beforeend', html); if (to) v.querySelector(to).focus({ preventScroll: true }); };
+document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest('.trips'); if (v) jshut(v); });
+document.addEventListener('click', e => {
+  const v = e.target.closest('.trips'), b = e.target.closest('button,.dim'); if (!v || !b) return;
+  if (b.matches('.jdots')) jshow(v, jsheet(b.dataset.id, v.dataset.m === 'team' && b.dataset.id === 'dl'), '.jact');
+  else if (b.matches('.ask') && b.matches('.jact')) jshow(v, jask(b.dataset.id), '.keep');
+  else if (b.matches('.dim,.keep')) jshut(v);
+  else if (b.matches('.kill')) { const out = [...v.dataset.out.split('|').filter(Boolean), b.dataset.id]; v.dataset.out = out.join('|'); v.querySelector('.roll').innerHTML = jbody(v.dataset.m, out); jshow(v, jgone(b.dataset.id)); }
+});
