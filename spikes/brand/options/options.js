@@ -41,10 +41,10 @@ const replay = el => { el.classList.remove('play'); void el.getBoundingClientRec
 /* ---------- Navbar ---------- */
 const IC = { trip: 'luggage', feed: 'group', save: 'bookmark', me: 'person' };
 const TABS = [['trip', 'Chuyến đi'], ['feed', 'Cộng đồng'], ['ai', 'Tạo với AI'], ['save', 'Đã lưu'], ['me', 'Tài khoản']];
-const NAV = { n1: ['Đảo nổi', 'Thanh nổi bo tròn, nền xanh trượt theo mục đang chọn. Đủ nhãn.'], n2: ['Ôm nút', 'Thanh lượn cong ôm nút AI nổi lên trên. Vạch vàng chạy theo. Nút AI không có chữ.'], n3: ['Bung nhãn', 'Thanh tối gọn nhất. Chỉ mục đang chọn hiện nhãn, nên người mới khó đoán hơn.'] };
+const NAV = { n1: ['Đảo nổi', 'Thanh nổi bo tròn, nền xanh trượt theo mục đang chọn. Đủ nhãn.'], n2: ['Ôm nút', 'Thanh lượn cong ôm nút AI nổi lên trên. Nền xanh nhạt trượt theo mục đang chọn. Nút AI không có chữ.'], n3: ['Bung nhãn', 'Thanh tối gọn nhất. Chỉ mục đang chọn hiện nhãn, nên người mới khó đoán hơn.'] };
 const navHTML = (n, k) => {
   const c = n === 'n3' ? { m: '#0B2E5E', a: '#0862D2', f: '#FFC22E' } : { m: '#fff', a: '#FFC22E', f: '#0862D2' };
-  return `<nav class="nav ${n}" style="--i:0" aria-label="${NAV[n][0]}">${n === 'n2' ? '<span class="bg"><i></i><svg viewBox="0 0 120 84"><path d="M0 0C16 0 20 5 24 15C30 32 43 41 60 41C77 41 90 32 96 15C100 5 104 0 120 0V84H0Z"/></svg><i></i></span>' : ''}<span class="ind"></span>${TABS.map(([id, t], i) => id === 'ai'
+  return `<nav class="nav ${n}" style="--i:0" aria-label="${NAV[n][0]}">${n === 'n2' ? '<span class="bg"><i></i><svg viewBox="0 0 120 84"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V84H0Z"/></svg><i></i></span>' : ''}<span class="ind"></span>${TABS.map(([id, t], i) => id === 'ai'
     ? `<button type="button" class="ai" data-i="${i}" aria-label="${t}"><span class="orb">${k === 'tc' ? mascot('hi', n === 'n3' ? 'still' : 'inv still') : mark(k, c)}</span></button>`
     : `<button type="button" data-i="${i}" ${n === 'n3' ? `aria-label="${t}"` : ''} ${i ? '' : 'aria-current="page"'}>${navIcon(IC[id])}${n === 'n3' ? `<b>${t}</b>` : t}</button>`).join('')}</nav>`;
 };

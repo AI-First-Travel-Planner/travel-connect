@@ -14,7 +14,7 @@ const btn = (t, v = 'primary', o = '') => `<button type="button" class="btn ${v}
 
 /* ---------- Component ---------- */
 const NI = [['Chuyến đi', 'luggage'], ['Cộng đồng', 'group'], 0, ['Đã lưu', 'bookmark'], ['Tài khoản', 'person']];
-const nav = () => `<nav class="bottomnav" style="--i:0" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0C16 0 20 5 24 15C30 32 43 41 60 41C77 41 90 32 96 15C100 5 104 0 120 0V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NI.map((x, i) => x ? `<button type="button" ${i ? '' : 'aria-current="page"'}>${navIcon(x[1])}${x[0]}</button>` : `<button type="button" class="ai" aria-label="Tạo với AI"><span class="aidisc">${mascot('hi', 'inv still')}</span></button>`).join('')}</nav>`;
+const nav = () => `<nav class="bottomnav" style="--i:0" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NI.map((x, i) => x ? `<button type="button" ${i ? '' : 'aria-current="page"'}>${navIcon(x[1])}${x[0]}</button>` : `<button type="button" class="ai" aria-label="Tạo với AI"><span class="aidisc">${mascot('hi', 'inv still')}</span></button>`).join('')}</nav>`;
 const appbar = (t, right = '') => `<div class="appbar"><button type="button" class="iconbtn" aria-label="Quay lại">${I('back')}</button><span class="t-title-lg">${t}</span>${right}</div>`;
 const bigbar = `<div class="appbar big"><p class="t-body-sm">Xin chào Minh Anh</p><p class="t-title-lg">Chuyến đi của bạn</p></div>`;
 const st = { draft: ['', 'edit', 'Nháp'], planned: ['planned', 'check', 'Đã có lịch'], going: ['going', 'pin', 'Đang đi'], past: ['', 'schedule', 'Đã qua'], gen: ['planned', 'refresh', 'Đang tạo'], fail: ['fail', 'error', 'Tạo chưa thành công'] };
@@ -59,7 +59,7 @@ const C = [
   ['SearchField', 'inp', 'M1', `<div class="fbox">${I('search')}<input aria-label="Tìm địa điểm" placeholder="Tìm trong Vũng Tàu"></div>`, 'Dùng ở Chọn địa điểm và trang quản trị.'],
   ['RatingInput', 'inp', 'M3', `<div class="stars" data-stars role="group" aria-label="Chấm sao">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="iconbtn ${i < 5 ? 'on' : ''}" aria-label="${i} sao">${I('star')}</button>`).join('')}</div>`, 'Chỉ mình người dùng thấy.'],
   ['AppBar', 'nav', 'M1', `<div class="gap"><div class="clip">${appbar('Lịch trình', `<button type="button" class="iconbtn" aria-label="Thêm thao tác">${I('more')}</button>`)}</div><div class="clip">${bigbar}</div></div>`, 'Bản cao chỉ dùng cho màn cấp đầu.'],
-  ['BottomNav', 'nav', 'M1', `<div style="padding-top:34px">${nav()}</div>`, 'Năm mục từ M1, AI ở giữa. Bấm thử: mỗi icon có hiệu ứng riêng. Từ M3 nút AI mở phần trò chuyện.'],
+  ['BottomNav', 'nav', 'M1', `<div style="padding-top:34px">${nav()}</div>`, 'Năm mục từ M1, AI ở giữa. Nền xanh nhạt trượt theo mục đang chọn. Khe quanh nút AI đều 7. Từ M3 nút AI mở phần trò chuyện.'],
   ['DayTabs', 'nav', 'M1', dayTabs, 'Trượt ngang khi chuyến dài hơn màn.'],
   ['Tabs', 'nav', 'M1', tabs, 'M3 thêm tab Chi tiêu.'],
   ['ListRow', 'nav', 'M1', `<button type="button" class="listrow">${I('info')}<span>Thông tin ứng dụng</span>${I('arrowRight')}</button><button type="button" class="listrow">${I('hotel')}<span>Trang đặt chỗ của khách sạn</span>${I('openInNew', 's')}</button>`, 'Mở ra ngoài app thì có icon mũi tên ra.'],

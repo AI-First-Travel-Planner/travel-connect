@@ -48,11 +48,11 @@ main>section{margin-top:56px}.live{position:sticky;top:24px;align-self:start}.li
 .n1 .ind{left:5px;top:5px;width:calc((100% - 10px)/5);height:64px;border-radius:26px;background:var(--blue-50);transform:translateX(calc(var(--i)*100%))}
 .n1 .orb{width:54px;height:54px;border-radius:22px}.n1 .ai[aria-current] .orb{border-radius:50%}.n1 .orb{transition:transform .5s var(--spring),border-radius .4s var(--soft)}
 /* 2. Ôm nút */
-.n2{height:84px;padding:12px 6px 8px;filter:drop-shadow(0 -6px 18px rgba(13,48,100,.16))}
-.n2 .bg{position:absolute;inset:0;display:flex}.n2 .bg i{flex:1;background:#fff;margin:0 -.5px}.n2 .bg i:first-child{border-top-left-radius:28px}.n2 .bg i:last-child{border-top-right-radius:28px}.n2 .bg svg{width:120px;height:84px;fill:#fff;flex:none}
-.n2 .orb{width:62px;height:62px;border-radius:50%;position:absolute;top:-42px;box-shadow:0 8px 20px rgba(8,98,210,.4)}.n2 .ai{justify-content:flex-end;padding-bottom:9px}
-.n2 .ind{left:6px;top:8px;width:calc((100% - 12px)/5);height:5px;transform:translateX(calc(var(--i)*100%))}.n2 .ind::before{content:"";display:block;width:22px;height:5px;border-radius:3px;background:var(--sun-400);margin:auto}
-.n2 .ai[aria-current] .orb{transform:translateY(-6px);box-shadow:0 0 0 3px var(--sun-400),0 8px 20px rgba(8,98,210,.4)}
+.n2{height:78px;padding:0 4px;filter:drop-shadow(0 -1px 0 rgba(13,48,100,.1)) drop-shadow(0 -3px 10px rgba(13,48,100,.07))}.n2 button{height:78px;justify-content:flex-start;padding:12px 0 0;gap:7px;letter-spacing:-.01em;color:var(--ink-700)}
+.n2 .bg{position:absolute;inset:0;display:flex}.n2 .bg i{flex:1;background:#fff;margin:0 -.5px}.n2 .bg i:first-child{border-top-left-radius:24px}.n2 .bg i:last-child{border-top-right-radius:24px}.n2 .bg svg{width:120px;height:84px;fill:#fff;flex:none}
+.n2 .orb{width:60px;height:60px;border-radius:50%;position:absolute;top:-22px}
+.n2 .ind{left:4px;top:9px;width:calc((100% - 8px)/5);transform:translateX(calc(var(--i)*100%))}.n2 .ind::before{content:"";display:block;width:min(54px,70%);height:32px;border-radius:16px;background:var(--blue-50);margin:auto}
+.n2 .ai[aria-current] .orb{box-shadow:0 0 0 3px var(--sun-400)}
 /* 3. Bung nhãn */
 .n3{left:12px;right:12px;bottom:14px;background:var(--blue-900);border-radius:34px;padding:8px;gap:2px;box-shadow:0 12px 30px rgba(11,46,94,.36)}
 .n3 button{height:52px;flex-direction:row;gap:0;color:#D6E4F7;border-radius:26px;transition:flex-grow .5s var(--soft),background .25s,color .2s}
@@ -90,3 +90,4 @@ main>section{margin-top:56px}.live{position:sticky;top:24px;align-self:start}.li
 .empty .mc{width:120px;height:120px;margin:0 auto 20px;stroke:none;fill:none}.walker{offset-rotate:0deg;offset-path:path("M20 120C70 30 110 140 160 80S250 10 300 50");animation:trek 2.5s ease-in-out both}@keyframes trek{from{offset-distance:0%}to{offset-distance:100%}}
 .done{text-align:center;padding-top:150px}.done .who{position:relative;width:140px;margin:0 auto 26px}.done .btn{margin-top:26px}.btn[data-use]{animation:rise .5s var(--ease-spring)}
 @media(prefers-reduced-motion:reduce){.splash *{animation:none!important}.walker{offset-distance:100%}}
+.n2 .orb .mc{width:40px;height:40px}
