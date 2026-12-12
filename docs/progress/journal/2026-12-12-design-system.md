@@ -56,3 +56,11 @@
 ## Bỏ chữ ở nút AI trên thanh điều hướng
 
 - Ghi nhận: **Sang chốt** "ở thanh nav bỏ chữ Tạo với AI". Nút giữa chỉ còn nhân vật nón lá, có viền vàng khi đang chọn; tên "Tạo với AI" giữ cho trình đọc màn hình. Bốn mục còn lại vẫn có chữ.
+
+## Căn lại thanh điều hướng
+
+- Ghi nhận: **Sang yêu cầu** "căn chỉnh lại nav đẹp hơn nhìn clear hơn".
+- Khe cong vẽ lại theo cung tròn đồng tâm với nút AI, hở đều 7. Nút AI 60, hạ thấp để bớt khoảng trống bên dưới. Thanh cao 78, icon 26, chữ 12.
+- Mục đang chọn: nền xanh nhạt cao 32, rộng tối đa 54, trượt theo, thay vạch vàng nhỏ. Icon và chữ của mục chưa chọn đậm màu hơn.
+- Bóng đổ nhẹ lại, thêm viền mảnh để tách thanh khỏi nội dung.
+- Ở cỡ chữ 130%, nhãn dài xuống hai dòng, không bị cắt.
