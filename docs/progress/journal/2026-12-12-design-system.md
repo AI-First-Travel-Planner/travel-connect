@@ -52,3 +52,7 @@
 - Thêm component `Mascot` (chào, đang nghĩ, xong việc, có lỗi, mất mạng), dùng ở nút AI, màn rỗng, lỗi, mất mạng, chờ AI. Tổng 47 component.
 - Tuyến đường lúc chờ AI đổi sang nét đứt cho đúng quy tắc: nét liền chỉ khi người dùng đã chọn.
 - Chưa thử trên máy thật và với trình đọc màn hình. Khi dựng app vẫn cần duyệt dependency hoặc nhúng icon (hard rule #5).
+
+## Bỏ chữ ở nút AI trên thanh điều hướng
+
+- Ghi nhận: **Sang chốt** "ở thanh nav bỏ chữ Tạo với AI". Nút giữa chỉ còn nhân vật nón lá, có viền vàng khi đang chọn; tên "Tạo với AI" giữ cho trình đọc màn hình. Bốn mục còn lại vẫn có chữ.
