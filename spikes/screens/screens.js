@@ -476,6 +476,28 @@ const ITIN = [
   ['Vừa được sửa ở máy khác', trip20({ over: '<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="cf"><h3 id="cf">Lịch vừa được sửa ở máy khác</h3><p>Tải lại để xem bản mới nhất rồi sửa tiếp.</p><div class="acts"><button type="button" class="btn primary">Tải lại</button></div></div>' })],
   ['Khi có thời tiết, chia sẻ, đi cùng', trip20({ soon: true, sub: 'T6, 18/12 đến CN, 20/12, 3 người' })]
 ];
+/* SCR-APP-21. Theo ItineraryMap: `points` là ghim, `segments` là tuyến (unavailable thì không vẽ), `unlocatable` là nơi chưa có vị trí.
+ * Bản đồ minh hoạ dùng lại nền Vũng Tàu của SCR-APP-52; toạ độ và tuyến nằm trong khung 360 x 560 của nền đó. Bản thật vẽ bằng SDK bản đồ */
+const AT21 = { 'Hải đăng Vũng Tàu': [173, 360], 'Bạch Dinh': [106, 208], 'Mũi Nghinh Phong': [225, 482], 'Bãi Dứa': [186, 424], 'Tượng Chúa Kitô Vua': [236, 429], 'Công viên Bãi Trước': [144, 290], 'Bãi Sau': [316, 272], 'Hòn Bà': [251, 464], 'Chợ Vũng Tàu': [207, 246] };
+const WAY21 = [
+  ['M173 360C160 346 148 310 142 276C138 250 130 226 106 208', 'M106 208C130 226 138 250 142 276C150 330 170 400 214 470L225 482'],
+  ['M186 424C196 446 206 460 214 470C224 456 230 442 236 429', 'M236 429C230 442 224 456 214 470C172 404 152 336 144 290', 'M144 290C176 262 246 250 292 226C308 238 314 256 316 272'],
+  ['M251 464C258 430 290 350 338 296C310 262 256 250 207 246']
+];
+const M21 = [];
+const pts21 = s => s.days.flatMap((d, k) => s.at < 0 || s.at === k ? d.a.map((a, n) => ({ a, k, n, g: d.g[n], xy: s.lost && a[2] === s.lost ? null : AT21[a[2]] })) : []);
+const fit21 = s => { const p = pts21(s).filter(x => x.xy).map(x => x.xy), X = p.map(q => q[0]), Y = p.map(q => q[1]), w = Math.max(...X) - Math.min(...X), h = Math.max(...Y) - Math.min(...Y), z = Math.min(1.9, 250 / (w || 1), 250 / (h || 1)); return { z, x: 180 - z * (Math.max(...X) + Math.min(...X)) / 2, y: 345 - z * (Math.max(...Y) + Math.min(...Y)) / 2 }; };
+const pins21 = s => pts21(s).map((p, i) => p.xy ? `<button type="button" class="pin21 ${i === s.on ? 'on' : ''}" data-pin="${i}" style="--c:var(--color-map-day-${p.k + 1});left:${p.xy[0] * s.m.z + s.m.x}px;top:${p.xy[1] * s.m.z + s.m.y}px" aria-label="Ngày ${p.k + 1}, điểm ${p.n + 1}, ${p.a[2]}">${i === s.on ? mascot('hi') : ''}<i>${p.n + 1}</i></button>` : '').join('');
+const base21 = s => `transform:translate(${s.m.x}px,${s.m.y}px) scale(${s.m.z})`;
+const ways21 = s => s.days.map((d, k) => s.at >= 0 && s.at !== k ? '' : WAY21[k].map((w, n) => s.gap === `${k}-${n}` ? '' : `<path class="case" d="${w}"/><path d="${w}" style="stroke:var(--color-map-day-${k + 1})"/>`).join('')).join('');
+const card21 = (p, i, s) => { const [t, e, n, ph, ic] = p.a, next = p.g && `${icon(p.g[0])}${s.gap === `${p.k}-${p.n}` ? `Tuyến tới điểm ${p.n + 2}: không có dữ liệu` : `${p.g[1]}, ${p.g[2]} tới điểm ${p.n + 2}`}`; return `<button type="button" class="card21" data-card="${i}"><span class="th ${ph ? '' : 'no'}" ${ph ? pic(ph) : ''}>${ph ? '' : icon(ic, 'd', 'duo')}</span><span class="tx"><time>${s.at < 0 ? `Ngày ${p.k + 1}, ` : ''}${t} đến ${e}</time><b>${p.n + 1}. ${n}</b>${!p.xy ? `<small class="warn">${icon('warning', 'f')}Chưa có vị trí</small>` : next ? `<small class="to">${next}</small>` : ''}</span></button>`; };
+const lost21 = s => `<div class="dim" data-shut></div><div class="sheet low sh20" role="dialog" aria-modal="true" aria-label="Nơi chưa có vị trí" tabindex="-1"><h3>1 nơi chưa có vị trí</h3><p>Nơi này vẫn có trong lịch, chỉ chưa hiện được trên bản đồ.</p><ul>${pts21(s).filter(p => !p.xy).map(p => `<li><button type="button"><span class="th no">${icon(p.a[4], 'd', 'duo')}</span><span class="tx"><time>${p.a[0]} đến ${p.a[1]}</time><b>${p.a[2]}</b></span>${icon('arrowRight', 'b')}</button></li>`).join('')}</ul></div>`;
+const map21 = s => `<div class="land21" data-land><div class="base21" style="${base21(s)}">${sea}<svg class="ways21" viewBox="0 0 360 560" aria-hidden="true"><path class="land" d="M359-700H900V-260C700-40 520 130 359 293Z"/>${s.load ? '' : ways21(s)}</svg></div><div class="pins21">${s.load ? '' : pins21(s)}</div></div>
+<div class="top21"><button type="button" class="c" aria-label="Quay lại">${icon('back')}</button><div class="seg20" role="tablist" aria-label="Xem chuyến đi theo">${['Theo ngày', 'Bản đồ', 'Chi phí'].map((t, k) => `<button type="button" role="tab" aria-selected="${k === 1}">${t}</button>`).join('')}</div></div>
+<div class="day21" role="tablist" aria-label="Các ngày">${['Tất cả', ...s.days.map((_, k) => `Ngày ${k + 1}`)].map((t, k) => `<button type="button" role="tab" data-day="${k - 1}" aria-selected="${s.at === k - 1}">${k ? `<i style="background:var(--color-map-day-${k})"></i>` : ''}${t}</button>`).join('')}</div>
+<div class="foot21">${s.load ? `<p class="wait21" role="status">${mascot('think')}Đang mở bản đồ…</p>` : `<div class="tool21">${s.lost ? `<button type="button" class="lost21" data-lost>${icon('warning', 'f')}1 nơi chưa có vị trí</button>` : '<span class="cr21">© Mapbox © OpenStreetMap</span>'}<div><button type="button" data-z="1.3" aria-label="Phóng to">${icon('add', 'b')}</button><button type="button" data-z="0.77" aria-label="Thu nhỏ">${icon('remove', 'b')}</button><button type="button" data-fit aria-label="Xem toàn tuyến">${icon('map', 'd', 'duo')}</button></div></div>${s.lost ? '<span class="cr21">© Mapbox © OpenStreetMap</span>' : ''}<div class="rail21">${pts21(s).map((p, i) => card21(p, i, s)).join('')}</div>`}</div>${s.open ? lost21(s) : ''}`;
+const trip21 = (o = {}) => { const s = { at: 0, on: 0, days: DAY20, ...o }; s.m = fit21(s); M21.push(s); return `<div class="view ui page map21" data-s="${M21.length - 1}"><div class="root21">${map21(s)}</div>${sysbar}${homebar}</div>`; };
+const MAPS = [['', trip21()], ['Tất cả các ngày', trip21({ at: -1, on: 4 })], ['Có nơi chưa có vị trí', trip21({ at: 1, on: 1, lost: 'Bãi Sau', gap: '1-2' })], ['Danh sách nơi chưa có vị trí', trip21({ at: 1, on: 1, lost: 'Bãi Sau', gap: '1-2', open: true })], ['Đang mở bản đồ', trip21({ load: true })]];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -497,6 +519,7 @@ const DONE = {
   '18': LIMITS,
   '19': COMPARE,
   '20': ITIN,
+  '21': MAPS,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -662,3 +685,20 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { const v = e.target.closest?.('.it20'); if (e.key === 'Escape' && v?.querySelector('[data-shut]')) v.querySelector('[data-shut]').click(); });
 document.querySelectorAll('.it20 .days20').forEach(d => { const on = d.querySelector('[aria-selected=true]'); if (on) d.scrollLeft = Math.max(0, on.offsetLeft - d.offsetLeft - 100); });
+/* SCR-APP-21: ghim và thẻ đi cùng nhau; đổi ngày; kéo bản đồ; phóng to, thu nhỏ, về toàn tuyến */
+const rail21 = (v, smooth) => { const s = M21[v.dataset.s], r = v.querySelector('.rail21'), c = r?.children[s.on]; if (c) { s.auto = Date.now(); r.scrollTo({ left: c.offsetLeft - (r.clientWidth - c.offsetWidth) / 2, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' }); } };
+const land21 = v => { const s = M21[v.dataset.s]; v.querySelector('.base21').style.cssText = base21(s); v.querySelector('.pins21').innerHTML = pins21(s); };
+const all21 = (v, focus) => { v.querySelector('.root21').innerHTML = map21(M21[v.dataset.s]); rail21(v); if (focus) v.querySelector(focus)?.focus({ preventScroll: true }); };
+document.addEventListener('click', e => {
+  const v = e.target.closest('.map21'), b = e.target.closest('button,[data-shut]'); if (!v || !b) return; const s = M21[v.dataset.s], x = b.dataset;
+  if (x.day) { s.at = +x.day; s.on = 0; s.m = fit21(s); all21(v, `[data-day="${x.day}"]`); }
+  else if (x.pin) { s.on = +x.pin; land21(v); v.querySelector(`[data-pin="${x.pin}"]`).focus({ preventScroll: true }); rail21(v, true); }
+  else if (x.z) { const z = Math.max(.7, Math.min(3, s.m.z * x.z)), k = z / s.m.z; s.m = { z, x: 180 - (180 - s.m.x) * k, y: 345 - (345 - s.m.y) * k }; land21(v); }
+  else if ('fit' in x) { s.m = fit21(s); land21(v); }
+  else if ('lost' in x) { s.open = true; all21(v, '.sh20'); }
+  else if ('shut' in x) { s.open = false; all21(v, '[data-lost]'); }
+});
+document.addEventListener('keydown', e => { const x = e.key === 'Escape' && e.target.closest?.('.map21')?.querySelector('[data-shut]'); if (x) x.click(); });
+document.addEventListener('scroll', e => { const r = e.target; if (!r.classList?.contains('rail21')) return; const v = r.closest('.view'), s = M21[v.dataset.s]; if (Date.now() - (s.auto || 0) < 700) return; const i = [...r.children].reduce((m, c, k) => Math.abs(c.offsetLeft + c.offsetWidth / 2 - r.scrollLeft - r.clientWidth / 2) < m[1] ? [k, Math.abs(c.offsetLeft + c.offsetWidth / 2 - r.scrollLeft - r.clientWidth / 2)] : m, [0, 1e9])[0]; if (i !== s.on) { s.on = i; land21(v); } }, true);
+document.addEventListener('pointerdown', e => { const l = e.target.closest('[data-land]'); if (!l || e.target.closest('button')) return; e.preventDefault(); const v = l.closest('.view'), s = M21[v.dataset.s], z = v.getBoundingClientRect().width / 360, a = [e.clientX, e.clientY], m = { ...s.m }; const move = q => { s.m = { z: m.z, x: m.x + (q.clientX - a[0]) / z, y: m.y + (q.clientY - a[1]) / z }; land21(v); }; addEventListener('pointermove', move); addEventListener('pointerup', () => removeEventListener('pointermove', move), { once: true }); });
+document.querySelectorAll('.map21').forEach(v => rail21(v));
