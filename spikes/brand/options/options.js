@@ -86,7 +86,7 @@ const splash = () => {
 };
 const open = c => {
   const [p, t] = c.dataset.open.split('|'), r = c.getBoundingClientRect(), f = phone.getBoundingClientRect(), d = document.createElement('div');
-  d.className = 'detail'; d.innerHTML = `<div class="hero" style="${img(p)}"></div><button type="button" class="back" aria-label="Quay lại"><svg width="24" viewBox="0 0 24 24"><path d="M20 11H7.830l5.590-5.590L12 4l-8 8 8 8 1.410-1.410L7.830 13H20v-2z"/></svg></button><div class="in"><h3>${t}</h3><ol class="stops">${[['08:00', 'Quán bánh khọt'], ['09:30', 'Hải đăng'], ['15:30', 'Đi dạo biển']].map(([h, n], i) => `<li style="--n:${i}"><i>${i + 1}</i><div><b>${n}</b><span>${h}</span></div></li>`).join('')}</ol></div>`;
+  d.className = 'detail'; d.innerHTML = `<div class="hero" style="${img(p)}"><h3>${t}</h3></div><button type="button" class="back" aria-label="Quay lại"><svg width="24" viewBox="0 0 24 24"><path d="M20 11H7.830l5.590-5.590L12 4l-8 8 8 8 1.410-1.410L7.830 13H20v-2z"/></svg></button><div class="in"><ol class="stops">${[['08:00', 'Quán bánh khọt'], ['09:30', 'Hải đăng'], ['15:30', 'Đi dạo biển']].map(([h, n], i) => `<li style="--n:${i}"><i>${i + 1}</i><div><b>${n}</b><span>${h}</span></div></li>`).join('')}</ol></div>`;
   const from = `inset(${Math.max(0, r.top - f.top - 8)}px ${f.right - r.right - 8}px ${Math.max(0, f.bottom - r.bottom - 8)}px ${r.left - f.left - 8}px round 24px)`;
   phone.append(d); $('.back', d).focus({ preventScroll: true });
   const run = rev => d.animate([{ clipPath: from, opacity: rev ? 0 : 1 }, { clipPath: 'inset(0px 0px 0px 0px round 40px)', opacity: 1 }], { duration: rev ? 320 : 520, easing: 'cubic-bezier(.2,.9,.25,1)', direction: rev ? 'reverse' : 'normal', fill: 'both' });

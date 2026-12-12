@@ -95,3 +95,4 @@ main>section{margin-top:56px}.live{position:sticky;top:24px;align-self:start}.li
 .list .pl{display:flex;gap:14px;align-items:center}.list .pl[hidden]{display:none}.pl svg{width:32px;height:32px;flex:none;color:var(--blue-600);fill:currentColor}.pl span{font-size:14px;color:var(--ink-600);font-weight:400}.pl b{display:block;font-size:16px;color:var(--ink-900)}
 .chips.one{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 16px;padding:0 16px;scrollbar-width:none}.chips.one button{flex:none}
 .view [data-dates]{margin-bottom:16px}
+.detail .hero{display:flex;align-items:flex-end;position:relative}.detail .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,26,54,0) 40%,rgba(8,26,54,.8) 78%)}.detail .hero h3{position:relative;color:#fff;font-size:28px;line-height:1.22;margin:0;padding:0 20px 44px}.detail .in{position:relative;margin-top:-24px;border-radius:24px 24px 0 0;background:#fff;padding-top:28px}
