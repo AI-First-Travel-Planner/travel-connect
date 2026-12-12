@@ -119,4 +119,19 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 .gterms .appbar.on{border-color:var(--color-divider)}.gterms article{padding-bottom:28px}.gterms h3{margin:0 0 4px}
 .sign{position:relative;margin:56px -24px 0;padding:20px 24px 4px;background:var(--blue-50);border-radius:28px 28px 0 0}.sign .mc{position:absolute;right:32px;top:-70px;width:80px;height:80px}.sign .agree{margin:0 0 12px}.sign .check b{font-weight:600}.gterms.legal:not(.kb) .scroll{padding-bottom:0}.foot{position:relative;flex:none;margin-top:-1px;padding:12px 24px 32px;background:var(--blue-50)}
 
+/* SCR-APP-51 và ba màn chính còn lại */
+.main .roll{--sb:36px;height:100%;overflow-y:auto;scrollbar-width:none;padding-bottom:124px;overflow-anchor:none}.main .sys{z-index:4}.main .tl-bar:not(.on){background:linear-gradient(var(--color-background) 36px,transparent 36px) no-repeat}
+.main .bottomnav{position:absolute;left:0;right:0;bottom:0}.main .bottomnav button{padding-bottom:22px}
+.main .tl-head h3{font-size:calc(30px*var(--fs));line-height:1.2}.main .tl-sec h4{text-wrap:balance}
+/* Đang chờ người dùng chọn hoặc AI đang làm: viền nét đứt bao cả thẻ, ảnh lùi vào trong */
+.main .tl-trip.pend{padding:6px;border:2px dashed var(--color-ai-outline)}.pend .tl-ph{border-radius:18px;overflow:hidden;height:calc(180px + 12px*var(--fs))}.pend .tl-go,.pend .cook{padding:14px 10px 10px}.pend .hatdisc{width:40px;height:40px}.pend .hatdisc svg{width:26px}
+.tl-ph.slim{height:148px}.tl-go.flat{padding-top:0}.main .tl-next span{min-width:0;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--color-text-secondary)}.main .tl-next b{display:block;color:var(--color-text-primary)}
+/* Nội dung mờ dần sau thanh đáy nên không lộ chữ quanh nút AI */
+.main::after{content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:116px;pointer-events:none;background:linear-gradient(rgba(241,246,252,0),var(--color-background) 46px)}
+.cook{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:12px;padding:20px 16px 18px;color:var(--color-text-secondary)}.cook .mc{width:56px;height:56px}.cook b{display:block;font-size:calc(16px*var(--fs));color:var(--color-text-primary)}
+.steps{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.steps i{height:6px;border-radius:3px;background:var(--color-primary)}.steps .now{background:linear-gradient(90deg,var(--color-primary) 50%,var(--blue-100) 50%)}.steps .now~i{background:var(--blue-100)}
+/* Lịch đã chọn nên đường nối là nét liền */
+.after{list-style:none;margin:0;padding:0;position:relative;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--color-text-secondary)}.after li{display:grid;grid-template-columns:calc(44px*var(--fs)) 48px minmax(0,1fr);align-items:center;gap:12px;min-height:72px;position:relative}.after time{font-weight:700;font-variant-numeric:tabular-nums;color:var(--color-text-primary)}.after li>i{position:relative;z-index:1;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--color-primary-container);color:var(--color-primary)}.after li:not(:last-child)::after{content:"";position:absolute;left:calc(44px*var(--fs) + 35px);top:50%;height:100%;border-left:2px solid var(--color-primary)}.after b{display:block;font-size:calc(16px*var(--fs));color:var(--color-text-primary)}
+.rest{display:grid;justify-items:center;gap:8px;padding:16px 0;text-align:center;color:var(--color-text-secondary)}.rest .mc{width:88px;height:88px}
+
 @media(prefers-reduced-motion:reduce){.legal summary .i{transition:none!important}.play *,.play .mc .cap{animation:none!important}.splash .spin{animation-duration:2.4s}}

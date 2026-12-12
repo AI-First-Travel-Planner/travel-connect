@@ -124,6 +124,28 @@ const gterms = ({ mood = 'hi', end = false, agree = false, err = '', busy = fals
   return `<div class="view ui page legal gterms"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="appbar on"><button type="button" class="iconbtn" aria-label="Quay lại Đăng nhập" ${off}>${icon('back')}</button><div class="ttl"><b>Điều khoản và chính sách</b></div></div><div class="scroll" tabindex="0" ${end ? 'data-end' : ''}>${LEGAL.map(([, h, l], i) => `<article><h3 class="t-title-lg">${h}</h3>${i ? '' : '<p class="ver">Phiên bản 2026-10-25</p>'}${l.map(([q, x]) => `<section><h4 class="t-title-md">${q}</h4><p>${x}</p></section>`).join('')}</article>`).join('')}<div class="sign">${mascot(mood)}${gAgree({ id, agree, err, off })}</div></div><div class="foot"><button type="button" class="btn primary block go-on ${busy ? 'busy' : ''}" ${busy ? 'aria-busy="true"' : ''}>${busy ? '<span class="spin"></span>Đang tạo tài khoản…' : 'Đồng ý và tiếp tục'}</button></div><span class="home dark" aria-hidden="true"></span></div>`;
 };
 
+/* SCR-APP-51. Bốn màn chính chung khung: thân cuộn được, thanh đáy nổi trên thân. Đầu màn, thẻ chuyến, dải địa điểm lấy từ design-system/top.js */
+const TL = topScreens('../mockups/photos/');
+const NAVS = [['Trang chủ', 'home'], ['Khám phá', 'explore'], 0, ['Hành trình', 'luggage'], ['Tài khoản', 'person']];
+const navbar = k => `<nav class="bottomnav" style="--i:${k}" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NAVS.map((x, i) => x ? `<button type="button" ${i === k ? 'aria-current="page"' : ''}>${navIcon(x[1])}${x[0]}</button>` : `<button type="button" class="ai" aria-label="Tạo với AI"><span class="aidisc">${mascot('hi', 'inv still')}</span></button>`).join('')}</nav>`;
+const main = (k, body, { at = '09:30', down = 0 } = {}) => `<div class="view ui main"><span class="sys ink" aria-hidden="true">${at}<i></i></span><div class="roll" ${down ? `data-top="${down}"` : ''}>${body}</div>${navbar(k)}<span class="home dark" aria-hidden="true"></span></div>`;
+const nb = t => t.replace(/ /g, '&nbsp;');
+const pic = p => `style="background-image:url(../mockups/photos/${p}.jpg)"`;
+const rail = (city = 'Vũng Tàu', list = ['Công viên Bãi Trước', 'Tượng Chúa Kitô Vua', 'Hải đăng Vũng Tàu']) => `<div class="tl-sec"><h4>Nơi tham quan ở ${nb(city)}</h4><button type="button">Xem tất cả</button></div><div class="tl-rail">${list.map(n => `<article class="tl-tile no">${icon('landscape', 'd', 'duo')}<span class="tl-cap"><b>${n}</b>Tham quan</span></article>`).join('')}</div>`;
+const DN = ['Đà Nẵng', ['Cầu Rồng', 'Bán đảo Sơn Trà', 'Bãi biển Mỹ Khê']];
+const draft = TL.row('danang', 'Đà Nẵng, Hội An', 'Có phương án, chưa chọn', 'data-plans');
+/* Nơi trong lịch không có ảnh từ backend: ảnh trên thẻ là ảnh điểm đến và không ghi tên nơi đó lên ảnh */
+const spot = (ic, small, name, desc = '') => `<div class="tl-next"><i>${icon(ic, 'd', 'duo')}</i><span><small>${small}</small><b>${name}</b>${desc}</span></div>`;
+const home = {
+  soon: down => main(0, TL.head(`Sắp đi ${nb('Vũng Tàu')} rồi!`, 'Chào buổi sáng') + `<div class="tl-pad">${TL.ask}${TL.hero(TL.first)}${draft}</div>` + rail(), { down }),
+  fresh: () => main(0, TL.fresh()),
+  pick: () => main(0, TL.head('Làm tiếp chuyến của bạn nhé', 'Chào buổi sáng') + `<div class="tl-pad"><article class="tl-trip pend"><span class="tl-ph" ${pic('danang')}><span class="tl-cap"><b>Đà Nẵng, Hội An</b>T7, 09/01/2027 đến T3, 12/01/2027</span></span><div class="tl-go"><p>${HAT}<span>AI đã đề xuất phương án cho chuyến này. Bạn xem rồi chọn một.</span></p><button type="button" class="btn primary">Chọn phương án</button></div></article></div>` + rail(...DN)),
+  making: () => main(0, TL.head('Đang lên lịch cho bạn', 'Chào buổi sáng') + `<div class="tl-pad"><button type="button" class="tl-trip pend"><span class="tl-ph" ${pic('danang')}><span class="tl-cap"><b>Đà Nẵng, Hội An</b>T7, 09/01/2027 đến T3, 12/01/2027</span></span><span class="cook">${mascot('think')}<span><b>AI đang xếp lịch</b>Bước 3 trên 4. Bạn cứ làm việc khác, lịch vẫn được tạo tiếp.</span><span class="steps" role="progressbar" aria-label="Tiến độ xếp lịch" aria-valuemin="0" aria-valuemax="4" aria-valuenow="3"><i></i><i></i><i class="now"></i><i></i></span></span></button></div>` + rail(...DN)),
+  going: () => main(0, TL.head(`Ngày 2 ở ${nb('Vũng Tàu')}`, 'T7, 19/12/2026') + `<div class="tl-pad"><article class="tl-trip"><span class="tl-ph slim" ${pic('vungtau')}><em>Tiếp theo, 10:30</em></span>${spot('landscape', 'Tham quan, 10:30 đến 11:30', 'Tượng Chúa Kitô Vua')}<div class="tl-go flat"><p>${icon('car')}<span>9 phút, 2,1 km từ Hải đăng Vũng Tàu</span></p><p class="warn">${icon('warning', 'f')}<span>Chưa rõ giờ mở cửa, kiểm trước khi đi</span></p><div><button type="button" class="btn primary">Xem bản đồ</button><button type="button" class="btn tonal">Lịch hôm nay</button></div></div></article></div><div class="tl-sec"><h4>Sau đó</h4></div><div class="tl-pad"><ol class="after">${[['15:30', 'landscape', 'Công viên Bãi Trước', 'Tham quan'], ['18:00', 'landscape', 'Bãi Sau', 'Tham quan']].map(([t, i, n, d]) => `<li><time>${t}</time><i>${icon(i, 'd', 'duo')}</i><span><b>${n}</b>${d}</span></li>`).join('')}</ol></div>`),
+  done: () => main(0, TL.head('Hôm nay đã xong', 'Ngày 2 ở Vũng Tàu') + `<div class="tl-pad"><article class="tl-trip"><span class="tl-ph slim" ${pic('vungtau')}><em>Ngày mai, 08:30</em></span>${spot('landscape', 'Điểm đầu tiên của ngày 3', 'Hòn Bà', 'Tham quan')}<div class="tl-go flat"><div><button type="button" class="btn primary">Xem lịch ngày mai</button></div></div></article><div class="rest">${mascot('sleep')}<p>Nghỉ ngơi nhé, mai mình đi tiếp.</p></div></div>`, { at: '20:15' }),
+  load: () => main(0, `<div class="tl-bar"><b></b><button type="button" aria-label="Mở tài khoản">${TL.avatar()}</button></div><div class="tl-head"><p>Chào buổi sáng</p><div class="skel" style="width:220px;height:30px;margin-top:8px"></div></div><div class="tl-pad" role="status" aria-label="Đang tải"><div class="skel" style="height:64px;border-radius:32px"></div><div class="skel" style="height:296px;border-radius:24px"></div></div><div class="tl-sec"><div class="skel" style="width:190px;height:20px"></div></div><div class="tl-rail">${'<div class="skel" style="width:148px;height:184px;border-radius:20px"></div>'.repeat(3)}</div>`)
+};
+
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -135,7 +157,8 @@ const DONE = {
   '54': FORGOT,
   '55': VERIFY,
   '09': [['', legal()], ['Tab Quyền riêng tư', legal(1)], ['Đang tải', legal(0, true)]],
-  '10': [['', gterms()], ['Cuối trang, đã đánh dấu', gterms({ end: true, agree: true })], ['Bấm nút khi chưa đánh dấu', gterms({ end: true, mood: 'oops', err: NEED })], ['Đang tải', gterms({ end: true, mood: 'think', agree: true, busy: true })]]
+  '10': [['', gterms()], ['Cuối trang, đã đánh dấu', gterms({ end: true, agree: true })], ['Bấm nút khi chưa đánh dấu', gterms({ end: true, mood: 'oops', err: NEED })], ['Đang tải', gterms({ end: true, mood: 'think', agree: true, busy: true })]],
+  '51': [['', home.soon()], ['Cuộn xuống', home.soon(400)], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()]]
 };
 const shot = ([no, name]) => `<div class="col ${(DONE[no] || []).length > 2 ? 'many' : ''}" style="--n:${Math.min((DONE[no] || []).length, 4)}" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
 document.getElementById('board').innerHTML = FLOWS.map(([t, l]) => `<section class="flow"><h2>${t}</h2><div class="row">${l.map(shot).join('')}</div></section>`).join('');
@@ -160,3 +183,5 @@ document.addEventListener('click', e => {
   box.scrollTo({ top: box.scrollHeight, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 });
 document.addEventListener('change', e => { const v = e.target.closest('.gterms'); if (v && e.target.checked && v.querySelector('.agree.error')) { setAgree(v, '', true); v.querySelector('.agree input').focus({ preventScroll: true }); } });
+/* Khung của bốn màn chính mở sẵn ở đoạn giữa */
+document.querySelectorAll('.roll[data-top]').forEach(b => { b.scrollTop = +b.dataset.top; });
