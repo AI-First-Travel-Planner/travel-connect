@@ -17,10 +17,18 @@ const SYS = '<span class="sys" aria-hidden="true">09:30<i></i></span>', HOME = '
 const ROUTE = 'M-12 150C60 96 168 132 150 206S24 262 40 356S110 466 180 455S292 362 372 402';
 const splash = (slow = false) => `${SYS}<svg class="sky" viewBox="0 0 360 780" aria-hidden="true"><defs><mask id="m${+slow}" maskUnits="userSpaceOnUse" x="-20" y="0" width="400" height="780"><path class="draw" pathLength="1" d="${ROUTE}" fill="none" stroke="#fff" stroke-width="12"/></mask></defs><path fill="var(--blue-700)" opacity=".45" d="M0 664C60 640 120 640 180 664S300 688 360 664V780H0Z"/><path fill="var(--blue-700)" d="M0 712C60 692 120 692 180 712S300 732 360 712V780H0Z"/><path mask="url(#m${+slow})" d="${ROUTE}" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/></svg>${mascot('hi')}${WORD}${slow ? '<span class="spin" role="status" aria-label="Đang tải"></span>' : ''}${HOME}`;
 
+/* SCR-APP-02, 03, 04 chung khung: hình minh hoạ nửa trên, mép sóng, chữ, ba chấm, nút chính */
+const intro = (n, art, title, text) => `${SYS}<div class="art" data-replay>${art}<svg class="edge" viewBox="0 0 360 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24C60 0 120 0 180 24S300 48 360 24V49H0Z"/></svg></div>${n < 3 ? '<button type="button" class="btn skip">Bỏ qua</button>' : ''}<div class="say"><h3 class="t-display">${title}</h3><p>${text}</p></div><div class="foot"><div class="dots" role="img" aria-label="Màn ${n} trên 3">${[1, 2, 3].map(i => `<i ${i === n ? 'class="on"' : ''}></i>`).join('')}</div><button type="button" class="btn primary block">${n < 3 ? 'Tiếp' : 'Bắt đầu'}</button></div><span class="home dark" aria-hidden="true"></span>`;
+/* Bốn điều người dùng kể là bốn chặng trên tuyến đường, nhân vật đứng ở cuối */
+const TELL = [['pin', 'Vũng Tàu', 24, 100], ['calendar', '18/12 đến 20/12', 148, 164], ['person', '2 người', 36, 232], ['wallet', '5.000.000 đ', 176, 292]];
+const TELLR = 'M76 118C150 112 226 136 226 182S112 206 82 250S176 296 236 310S214 396 94 410';
+const art1 = `<div class="photo" style="background-image:url(../mockups/photos/vungtau.jpg)"></div><svg class="sky" viewBox="0 0 360 456" aria-hidden="true"><defs><mask id="t1" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="456"><path class="draw" pathLength="1" d="${TELLR}" fill="none" stroke="#fff" stroke-width="12"/></mask></defs><path mask="url(#t1)" d="${TELLR}" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/></svg>${TELL.map(([i, s, x, y], k) => `<span class="tell" style="left:${x}px;top:${y}px;--k:${k}">${icon(i, 'b')}${s}</span>`).join('')}${mascot('hi')}`;
+
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
-  '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]]
+  '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
+  '02': [['', `<div class="view ui intro play">${intro(1, art1, 'Kể chuyến đi bạn muốn', 'Chọn nơi đến, ngày đi, số người và ngân sách.')}</div>`]]
 };
 const shot = ([no, name]) => `<div class="col" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
 document.getElementById('board').innerHTML = FLOWS.map(([t, l]) => `<section class="flow"><h2>${t}</h2><div class="row">${l.map(shot).join('')}</div></section>`).join('');
-document.addEventListener('click', e => { const v = e.target.closest('button.splash'); if (v) { v.classList.remove('play'); void v.offsetWidth; v.classList.add('play'); } });
+document.addEventListener('click', e => { const v = e.target.closest('button.splash,[data-replay]')?.closest('.view'); if (v) { v.classList.remove('play'); void v.offsetWidth; v.classList.add('play'); } });

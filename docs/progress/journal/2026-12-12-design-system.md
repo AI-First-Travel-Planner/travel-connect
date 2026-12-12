@@ -127,3 +127,5 @@
 - `spikes/screens/index.html`: một artboard, tám cụm luồng, 53 màn có mã và tên. Chỉ SCR-APP-01 đã thiết kế, các màn khác là khung trống.
 - Splash: nhân vật đứng giữa màn trên tuyến đường nét đứt, nón nảy một nhịp, tên hiện sau; cả chuỗi 1 giây. Có trạng thái chờ quá 3 giây. Máy tắt hiệu ứng thì đứng yên.
 - Chờ Sang duyệt rồi mới sang SCR-APP-02.
+- Ghi nhận: **Sang duyệt** SCR-APP-01 ("duyệt Splash, làm tiếp Hướng dẫn 1").
+- SCR-APP-02: ảnh Vũng Tàu, bốn thông tin người dùng kể là bốn chặng trên tuyến nét đứt, nhân vật ở cuối tuyến. Đã thử chữ 130%, không tràn. Chờ Sang duyệt.
