@@ -136,11 +136,14 @@ const DN = ['Đà Nẵng', ['Cầu Rồng', 'Bán đảo Sơn Trà', 'Bãi biể
 const draft = TL.row('danang', 'Đà Nẵng, Hội An', 'Có phương án, chưa chọn', 'data-plans');
 /* Nơi trong lịch không có ảnh từ backend: ảnh trên thẻ là ảnh điểm đến và không ghi tên nơi đó lên ảnh */
 const spot = (ic, small, name, desc = '') => `<div class="tl-next"><i>${icon(ic, 'd', 'duo')}</i><span><small>${small}</small><b>${name}</b>${desc}</span></div>`;
-/* SCR-APP-51b, người mới: ô tìm, Lịch trình gợi ý, Kiểu đi. Cả ba đều mở Biểu mẫu chuyến đi, chỉ khác phần điền sẵn.
+/* SCR-APP-51b, người mới: ô tìm, banner, Kiểu đi, Lịch trình gợi ý. Cả bốn đều mở Biểu mẫu chuyến đi, chỉ khác phần điền sẵn.
  * Ý tưởng là nội dung đặt sẵn trong app, không phải kết quả AI: không nón lá, không nét đứt, không ghi giá. Sở thích lấy từ tám nhóm của backend */
 const HINTS = ['Cuối tuần ở Đà Lạt', 'Đi biển 3 ngày', 'Ăn uống ở Hội An'];
 const IDEAS = [[['dalat'], 'Đà Lạt', 3, 'Thiên nhiên, chụp ảnh'], [['danang', 'hoian'], 'Đà Nẵng, Hội An', 4, 'Biển, ẩm thực'], [['hanoi'], 'Hà Nội', 2, 'Văn hoá, lịch sử'], [['vungtau'], 'Vũng Tàu', 2, 'Biển, nghỉ dưỡng']];
 const ideas = `<div class="tl-sec"><h4>Lịch trình gợi ý</h4></div><div class="tl-rail">${IDEAS.map(([ps, n, d, t]) => `<button type="button" class="idea" aria-label="Dùng ý tưởng ${n} ${d} ngày, ${t}">${ps.map(p => `<i ${pic(p)}></i>`).join('')}<em>${d} ngày</em><span class="tl-cap"><b>${n}</b>${t}</span></button>`).join('')}</div>`;
+/* Banner tự chạy 5 giây một tấm; vuốt, chạm hoặc bấm dừng thì thôi chạy. Nội dung đặt sẵn trong app, không phải quảng cáo */
+const PROMO = [['', 'AI lên lịch, bạn chọn', 'Tối đa ba phương án cho mỗi chuyến'], ['vungtau', 'Cuối tuần đi biển?', 'Vũng Tàu, 2 ngày'], ['hoian', 'Ăn gì ở Hội An?', 'Lên một chuyến ẩm thực']];
+const promo = `<section class="promo" aria-roledescription="băng chuyền" aria-label="Gợi ý cho bạn"><div class="track">${PROMO.map(([p, t, d], k) => `<button type="button" class="${p ? '' : 'ai'}" ${p ? pic(p) : ''} aria-label="${k + 1} trên ${PROMO.length}: ${t} ${d}"><span><b>${t}</b>${d}</span>${p ? '' : mascot('hi', 'still')}</button>`).join('')}</div><div class="ctl"><span class="pg" aria-hidden="true">${PROMO.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</span><button type="button" class="pp" aria-label="Dừng banner">${icon('pause', 'f')}</button></div></section>`;
 /* Tám nhóm sở thích của backend (`Interest`), bấm một nhóm thì biểu mẫu mở ra với nhóm đó đã chọn */
 const KINDS = [['beach', 'Biển'], ['nature', 'Thiên nhiên'], ['restaurant', 'Ẩm thực'], ['culture', 'Văn hoá, lịch sử'], ['camera', 'Chụp ảnh'], ['shopping', 'Mua sắm'], ['fun', 'Vui chơi'], ['relax', 'Nghỉ dưỡng']];
 const kinds = `<div class="tl-sec"><h4>Bạn thích kiểu đi nào?</h4></div><div class="kinds">${KINDS.map(([i, n]) => `<button type="button"><i>${icon(i, 'd', 'duo')}</i>${n}</button>`).join('')}</div>`;
@@ -153,7 +156,7 @@ const seeking = `<div class="view ui page seekpage"><span class="sys ink" aria-h
 const USERNAME = 'Minh Anh';
 const home = {
   soon: () => main(0, TL.head(`Sắp đi ${nb('Vũng Tàu')} rồi!`, 'Chào buổi sáng', USERNAME) + `<div class="tl-pad">${TL.ask}${TL.hero(TL.first)}${draft}</div>` + rail()),
-  fresh: () => main(0, TL.head('Bạn muốn đi đâu?', 'Chào buổi sáng', USERNAME) + askNew + ideas + kinds),
+  fresh: () => main(0, TL.head('Bạn muốn đi đâu?', 'Chào buổi sáng', USERNAME) + askNew + promo + kinds + ideas),
   pick: () => main(0, TL.head('Làm tiếp chuyến của bạn nhé', 'Chào buổi sáng', USERNAME) + `<div class="tl-pad"><article class="tl-trip pend"><span class="tl-ph" ${pic('danang')}><span class="tl-cap"><b>Đà Nẵng, Hội An</b>T7, 09/01/2027 đến T3, 12/01/2027</span></span><div class="tl-go"><p>${HAT}<span>AI đã đề xuất phương án cho chuyến này. Bạn xem rồi chọn một.</span></p><button type="button" class="btn primary">Chọn phương án</button></div></article></div>` + rail(...DN)),
   making: () => main(0, TL.head('Đang lên lịch cho bạn', 'Chào buổi sáng', USERNAME) + `<div class="tl-pad"><button type="button" class="tl-trip pend"><span class="tl-ph" ${pic('danang')}><span class="tl-cap"><b>Đà Nẵng, Hội An</b>T7, 09/01/2027 đến T3, 12/01/2027</span></span><span class="cook">${mascot('think')}<span><b>AI đang xếp lịch</b>Bước 3 trên 4. Bạn cứ làm việc khác, lịch vẫn được tạo tiếp.</span><span class="steps" role="progressbar" aria-label="Tiến độ xếp lịch" aria-valuemin="0" aria-valuemax="4" aria-valuenow="3"><i></i><i></i><i class="now"></i><i></i></span></span></button></div>` + rail(...DN)),
   going: () => main(0, TL.head(`Ngày 2 ở ${nb('Vũng Tàu')}`, 'T7, 19/12/2026', USERNAME) + `<div class="tl-pad"><article class="tl-trip"><span class="tl-ph slim" ${pic('vungtau')}><em>Tiếp theo, 10:30</em></span>${spot('landscape', 'Tham quan, 10:30 đến 11:30', 'Tượng Chúa Kitô Vua')}<div class="tl-go flat"><p>${icon('car')}<span>9 phút, 2,1 km từ Hải đăng Vũng Tàu</span></p><p class="warn">${icon('warning', 'f')}<span>Chưa rõ giờ mở cửa, kiểm trước khi đi</span></p><div><button type="button" class="btn primary">Xem bản đồ</button><button type="button" class="btn tonal">Lịch hôm nay</button></div></div></article></div><div class="tl-sec"><h4>Sau đó</h4></div><div class="tl-pad"><ol class="after">${[['15:30', 'landscape', 'Công viên Bãi Trước', 'Tham quan'], ['18:00', 'landscape', 'Bãi Sau', 'Tham quan']].map(([t, i, n, d]) => `<li><time>${t}</time><i>${icon(i, 'd', 'duo')}</i><span><b>${n}</b>${d}</span></li>`).join('')}</ol></div>`),
@@ -200,3 +203,16 @@ document.addEventListener('click', e => {
   box.scrollTo({ top: box.scrollHeight, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 });
 document.addEventListener('change', e => { const v = e.target.closest('.gterms'); if (v && e.target.checked && v.querySelector('.agree.error')) { setAgree(v, '', true); v.querySelector('.agree input').focus({ preventScroll: true }); } });
+/* SCR-APP-51b: banner tự chạy, chỉ khi đang thấy trên màn; tắt hiệu ứng thì đứng yên, vẫn vuốt được */
+document.querySelectorAll('.promo').forEach(b => {
+  const tr = b.querySelector('.track'), pp = b.querySelector('.pp'), calm = matchMedia('(prefers-reduced-motion:reduce)'), n = tr.children.length;
+  let run = !calm.matches, seen = false;
+  const at = () => Math.round(tr.scrollLeft / tr.clientWidth);
+  const set = r => { run = r; pp.innerHTML = icon(r ? 'pause' : 'play', 'f'); pp.setAttribute('aria-label', r ? 'Dừng banner' : 'Chạy banner'); };
+  set(run);
+  pp.addEventListener('click', () => set(!run));
+  ['pointerdown', 'wheel', 'focusin'].forEach(e => tr.addEventListener(e, () => set(false), { passive: true }));
+  tr.addEventListener('scroll', () => b.querySelectorAll('.pg i').forEach((d, k) => d.classList.toggle('on', k === at())), { passive: true });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; }, { threshold: .6 }).observe(tr);
+  setInterval(() => { if (run && seen && !document.hidden) tr.scrollTo({ left: (at() + 1) % n * tr.clientWidth, behavior: calm.matches ? 'auto' : 'smooth' }); }, 5000);
+});
