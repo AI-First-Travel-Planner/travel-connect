@@ -197,31 +197,58 @@ const CHAT = [
   ['Mở tuỳ chọn câu trả lời', food(true)]
 ];
 
-/* SCR-APP-52. Tên, sở thích, giờ, giá lấy từ bộ dữ liệu địa điểm của backend, đứng ở T7 lúc 09:30. Thiếu mục nào thì bỏ mục đó, không ghi số 0.
- * Mỗi nơi: loại (a tham quan, d ăn uống, l nơi ở) · tên · icon · nhóm · giờ · giá (0 là miễn phí, thiếu là chưa biết). Địa điểm không có ảnh */
+/* SCR-APP-52: cẩm nang từng điểm đến, có bản đồ. Tên, sở thích, giờ, giá, thời lượng và số nơi lấy từ bộ dữ liệu địa điểm của backend, đứng ở T7 lúc 09:30.
+ * Thiếu mục nào thì bỏ mục đó, không ghi số 0. Địa điểm không có ảnh.
+ * Mỗi nơi: loại (a tham quan, d ăn uống, l nơi ở) · tên · icon · nhóm · giờ · giá (0 là miễn phí, thiếu là chưa biết) · số phút ghé · ngày đã có trong chuyến */
 const SEE = {
-  vungtau: ['Vũng Tàu', [['a', 'Hải đăng Vũng Tàu', 'culture', 'Văn hoá, lịch sử', '+đến 22:00', 0], ['a', 'Tượng Chúa Kitô Vua', 'culture', 'Văn hoá, lịch sử', '+đến 11:30', 0], ['a', 'Bạch Dinh', 'landscape', 'Tham quan', '+đến 17:00', 30000], ['d', 'Ông Già Cali - Hủ Tiếu Mực', 'restaurant', 'Ăn uống', '+đến 21:00'], ['a', 'Mũi Nghinh Phong', 'nature', 'Thiên nhiên', '', 0], ['a', 'Hồ Mây Park', 'fun', 'Vui chơi', '+đến 22:00', 500000], ['a', 'Công viên Bãi Trước', 'nature', 'Thiên nhiên', '', 0], ['a', 'Bãi Dứa', 'beach', 'Biển', '', 0], ['a', 'Bãi tắm Thủy Tiên', 'landscape', 'Tham quan', ''], ['d', 'Dâu Tây Shop - Ăn Vặt & Sữa Chua', 'restaurant', 'Ăn uống', 'Mở cửa lúc 10:00'], ['d', 'Emily’s Kitchen', 'restaurant', 'Ăn uống', '+đến 22:00'], ['l', 'Pullman Vung Tau', 'hotel', 'Nơi ở', ''], ['l', 'Green hotel', 'hotel', 'Nơi ở', '']]],
-  hanoi: ['Hà Nội', [['a', 'Cầu Thê Húc', 'landscape', 'Tham quan', ''], ['a', 'Nhà thờ Lớn', 'culture', 'Văn hoá, lịch sử', ''], ['a', 'Công viên Thủ Lệ', 'fun', 'Vui chơi', '+đến 18:00'], ['d', 'Skyline Coffee', 'restaurant', 'Ăn uống', '+đến 23:00'], ['l', 'The Artisan Lakeview Hotel', 'hotel', 'Nơi ở', '']]],
-  danang: ['Đà Nẵng', [['a', 'Bảo tàng Nghệ thuật Điêu khắc Chăm Đà Nẵng', 'culture', 'Văn hoá, lịch sử', '+đến 17:00', 60000], ['a', 'Bảo tàng Đà Nẵng', 'culture', 'Văn hoá, lịch sử', '+đến 17:00', 50000], ['d', 'Luk Lak', 'restaurant', 'Ăn uống', '+đến 22:30'], ['l', 'Sanouva Danang Hotel', 'hotel', 'Nơi ở', '']]],
-  hoian: ['Hội An', [['a', 'Chùa Cầu', 'landscape', 'Tham quan', ''], ['a', 'Làng mộc Kim Bồng', 'culture', 'Văn hoá, lịch sử', '', 35000], ['a', 'Bảo tàng Hội An', 'culture', 'Văn hoá, lịch sử', '+đến 11:30'], ['a', 'Chợ Đêm', 'landscape', 'Tham quan', 'Mở cửa lúc 18:00'], ['d', 'Hoa Hiên', 'restaurant', 'Ăn uống', '+đến 21:30'], ['l', 'Lantern Boutique Hoi An', 'hotel', 'Nơi ở', '']]],
-  dalat: ['Đà Lạt', [['a', 'Thác Datanla', 'landscape', 'Tham quan', ''], ['a', 'Dinh III Bảo Đại', 'culture', 'Văn hoá, lịch sử', '+đến 11:00', 60000], ['a', 'Bảo Tàng Lâm Đồng', 'culture', 'Văn hoá, lịch sử', '+đến 11:30'], ['d', 'Moto Laurie', 'restaurant', 'Ăn uống', '+đến 21:00'], ['l', 'The Green House Da Lat', 'hotel', 'Nơi ở', '']]],
-  hcm: ['TP.HCM', [['a', 'Dinh Độc Lập', 'culture', 'Văn hoá, lịch sử', '+đến 18:00', 80000], ['a', 'Chợ Bến Thành', 'culture', 'Văn hoá, lịch sử', '+đến 18:00'], ['a', 'Bảo tàng Chứng tích Chiến tranh', 'culture', 'Văn hoá, lịch sử', '+đến 17:30', 60000], ['d', 'O Plant Based', 'restaurant', 'Ăn uống', '+đến 22:00'], ['l', 'Hilton Saigon', 'hotel', 'Nơi ở', '']]]
+  vungtau: ['Vũng Tàu', [['a', 'Hồ Mây Park', 'fun', 'Vui chơi', '+đến 22:00', 500000, 180], ['a', 'Bãi Dứa', 'beach', 'Biển', '', 0, 45], ['a', 'Hải đăng Vũng Tàu', 'culture', 'Văn hoá, lịch sử', '+đến 22:00', 0, 60, 1], ['d', 'Ông Già Cali - Hủ Tiếu Mực', 'restaurant', 'Ăn uống', '+đến 21:00'], ['a', 'Tượng Chúa Kitô Vua', 'culture', 'Văn hoá, lịch sử', '+đến 11:30', 0, 105, 2], ['a', 'Niết Bàn Tịnh Xá', 'culture', 'Văn hoá, lịch sử', '+đến 17:30', 0, 60], ['a', 'Công viên Bãi Trước', 'nature', 'Thiên nhiên', '', 0, 90, 2], ['a', 'Mũi Nghinh Phong', 'nature', 'Thiên nhiên', '', 0, 60, 1], ['a', 'Bạch Dinh', 'landscape', 'Tham quan', '+đến 17:00', 30000, 75, 1], ['a', 'Bãi tắm Thủy Tiên', 'landscape', 'Tham quan', ''], ['d', 'Emily’s Kitchen', 'restaurant', 'Ăn uống', '+đến 22:00'], ['l', 'Pullman Vung Tau', 'hotel', 'Nơi ở', '']], [43, 38, 6, 16, 27, 8]],
+  hanoi: ['Hà Nội', [['a', 'Chùa Trấn Quốc', 'culture', 'Văn hoá, lịch sử', '', 0, 45], ['a', 'Hoàng thành Thăng Long', 'culture', 'Văn hoá, lịch sử', '', 70000, 150], ['a', 'Cầu Thê Húc', 'landscape', 'Tham quan', '', null, 30], ['d', 'Skyline Coffee', 'restaurant', 'Ăn uống', '+đến 23:00']], [20, 12, 3, 3, 14, 0]],
+  danang: ['Đà Nẵng', [['a', 'Cầu Rồng', 'landscape', 'Tham quan', '', 0, 30], ['a', 'Chùa Linh Ứng Sơn Trà', 'culture', 'Văn hoá, lịch sử', '', 0, 60], ['a', 'Bảo tàng Đà Nẵng', 'culture', 'Văn hoá, lịch sử', '+đến 17:00', 50000, 90], ['d', 'Luk Lak', 'restaurant', 'Ăn uống', '+đến 22:30']], [30, 20, 5, 20, 13, 2]],
+  hoian: ['Hội An', [['a', 'Chùa Cầu', 'landscape', 'Tham quan', '', null, 30], ['a', 'Làng mộc Kim Bồng', 'culture', 'Văn hoá, lịch sử', '', 35000, 120], ['a', 'Bảo tàng Hội An', 'culture', 'Văn hoá, lịch sử', '+đến 11:30', null, 60], ['d', 'Hoa Hiên', 'restaurant', 'Ăn uống', '+đến 21:30']], [27, 20, 0, 17, 16, 2]],
+  dalat: ['Đà Lạt', [['a', 'Thác Datanla', 'landscape', 'Tham quan', '', null, 60], ['a', 'Dinh III Bảo Đại', 'culture', 'Văn hoá, lịch sử', '+đến 11:00', 60000, 60], ['a', 'Thiền viện Trúc Lâm Đà Lạt', 'landscape', 'Tham quan', '', 0, 90], ['d', 'Moto Laurie', 'restaurant', 'Ăn uống', '+đến 21:00']], [31, 20, 2, 20, 15, 6]],
+  hcm: ['TP.HCM', [['a', 'Dinh Độc Lập', 'culture', 'Văn hoá, lịch sử', '+đến 18:00', 80000, 75], ['a', 'Chợ Bến Thành', 'culture', 'Văn hoá, lịch sử', '+đến 18:00', null, 60], ['a', 'Bảo tàng Chứng tích Chiến tranh', 'culture', 'Văn hoá, lịch sử', '+đến 17:30', 60000, 90], ['d', 'O Plant Based', 'restaurant', 'Ăn uống', '+đến 22:00']], [30, 20, 4, 24, 21, 3]]
 };
+/* Nhóm gợi ý: app tự nhóm từ danh sách địa điểm; nhóm không có nơi nào thì không hiện */
+const SETS = [['ticket', 'Vào cửa miễn phí', 2], ['schedule', 'Mở tới tối', 3], ['culture', 'Di tích, bảo tàng', 4], ['restaurant', 'Ăn uống', 1], ['nature', 'Biển, thiên nhiên', 5]];
 const KIND = [['', 'explore', 'Tất cả'], ['a', 'landscape', 'Tham quan'], ['d', 'restaurant', 'Ăn uống'], ['l', 'hotel', 'Nơi ở']];
-const seeRow = ([, n, i, g, h, p]) => { const m = p === 0 ? 'Miễn phí' : p ? `${p.toLocaleString('vi-VN')} đ` : '', o = h[0] === '+' ? `<em>Đang mở</em> ${h.slice(1)}` : h; return `<li><button type="button"><i>${icon(i, 'd', 'duo')}</i><span><b>${n}</b>${g}${o || m ? `<small>${o ? `<span>${o}</span>` : ''}${m ? `<span>${m}</span>` : ''}</small>` : ''}</span></button></li>`; };
+const span = m => `${m >= 60 ? `${Math.floor(m / 60)} giờ ` : ''}${m % 60 ? `${m % 60} phút` : ''}`.trim();
+const cost = p => p === 0 ? 'Miễn phí' : p ? `${p.toLocaleString('vi-VN')} đ` : '';
+const line = (h, p) => [h[0] === '+' ? `<em>Đang mở</em> ${h.slice(1)}` : h, cost(p)].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+const seeRow = ([, n, i, g, h, p, , day]) => `<li><button type="button" class="it"><i>${icon(i, 'd', 'duo')}</i><span><b>${n}</b>${g}${line(h, p) ? `<small>${line(h, p)}</small>` : ''}${day ? `<small class="had">Đã có ở ngày ${day}</small>` : ''}</span></button><button type="button" class="plus ${day ? 'had' : ''}" data-n="${n}" aria-label="${day ? `${n} đã có ở ngày ${day}, thêm lần nữa` : `Thêm ${n} vào chuyến`}">${icon(day ? 'check' : 'add', 'b')}</button></li>`;
+const seeRows = l => `<ul class="see">${l.map(seeRow).join('')}</ul>`;
 const seeList = (d, f = '', q = '') => {
   const l = SEE[d][1].filter(x => (!f || x[0] === f) && plain(x[1]).includes(plain(q.trim())));
-  return l.length ? `<ul class="see">${l.map(seeRow).join('')}</ul>` : `<div class="none" role="status">${mascot('oops')}<p>Chưa có địa điểm nào khớp với “${q.trim().replace(/[<&]/g, '')}” ở ${nb(SEE[d][0])}.</p><button type="button" class="btn secondary wipe">Xoá từ khoá</button></div>`;
+  return l.length ? seeRows(l) : `<div class="none" role="status">${mascot('oops')}<p>Chưa có địa điểm nào khớp với “${q.trim().replace(/[<&]/g, '')}” ở ${nb(SEE[d][0])}.</p><button type="button" class="btn secondary wipe">Xoá từ khoá</button></div>`;
 };
-const bones = `<div class="see" role="status" aria-label="Đang tải">${[62, 48, 70, 55].map(w => `<div><span class="skel"></span><p><span class="skel" style="width:${w}%"></span><span class="skel" style="width:${w - 18}%"></span></p></div>`).join('')}</div>`;
-const explore = ({ d = 'vungtau', q = '', kb = false, load = false, later = false } = {}) => {
-  const bar = `<div class="fsearch">${icon('search', 'r')}<input type="search" aria-label="Tìm địa điểm" placeholder="Tìm ở ${SEE[d][0]}" value="${q}"><button type="button" class="iconbtn wipe" aria-label="Xoá từ khoá" ${q ? '' : 'hidden'}>${icon('close', 'b')}</button></div>`;
-  const cats = `<div class="tl-rail fcats" role="group" aria-label="Loại địa điểm">${KIND.map(([f, i, t], k) => `<button type="button" class="chip" data-f="${f}" aria-pressed="${!k}">${icon(i, 'd', 'duo')}${t}</button>`).join('')}</div>`;
-  const list = `<div class="tl-pad flist">${load ? bones : seeList(d, '', q)}</div>`;
-  if (kb) return `<div class="view ui main find kb" data-d="${d}"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="ftop"><button type="button" class="iconbtn" aria-label="Đóng tìm kiếm">${icon('back')}</button>${bar.replace('fsearch', 'fsearch on')}</div><div class="roll">${cats}${list}</div>${KEYS}<span class="home dark" aria-hidden="true"></span></div>`;
-  const dest = `<div class="tl-rail fdest" role="group" aria-label="Điểm đến">${Object.entries(SEE).map(([p, [n]]) => `<button type="button" data-d="${p}" aria-pressed="${p === d}" ${pic(p)}><span>${n}</span><i>${icon('check', 'b')}</i></button>`).join('')}</div>`;
-  const doors = later ? `<div class="doors"><button type="button"><i>${icon('bookmark', 'd', 'duo')}</i>Đã lưu</button><button type="button"><i>${icon('group', 'd', 'duo')}</i>Cộng đồng</button></div>` : '';
-  return main(1, `${TL.bar('Khám phá')}<h3 class="ftitle">Khám phá</h3><div class="tl-pad">${bar}</div>${doors}${dest}${cats}${list}`).replace('class="view ui main"', `class="view ui main find" data-d="${d}"`);
+const ftop = (d, q, on) => `<div class="ftop"><button type="button" class="iconbtn" aria-label="Quay lại Khám phá">${icon('back')}</button><div class="fsearch ${on ? 'on' : ''}">${icon('search', 'r')}<input type="search" aria-label="Tìm địa điểm" placeholder="Tìm ở ${SEE[d][0]}" value="${q}"><button type="button" class="iconbtn wipe" aria-label="Xoá từ khoá" ${q ? '' : 'hidden'}>${icon('close', 'b')}</button></div></div>`;
+const fcats = (on = '') => `<div class="tl-rail fcats" role="group" aria-label="Loại địa điểm">${KIND.map(([f, i, t]) => `<button type="button" class="chip" data-f="${f}" aria-pressed="${f === on}">${icon(i, 'd', 'duo')}${t}</button>`).join('')}</div>`;
+const sysbar = `<span class="sys ink" aria-hidden="true">09:30<i></i></span>`, homebar = `<span class="home dark" aria-hidden="true"></span>`;
+const finder = (q, kb) => `<div class="view ui main find sub" data-d="vungtau">${sysbar}${ftop('vungtau', q, kb)}<div class="roll">${fcats()}<div class="tl-pad flist">${seeList('vungtau', '', q)}</div></div>${kb ? KEYS : ''}${homebar}</div>`;
+/* Bảng thêm vào chuyến. Chưa có lịch trình tới điểm đến này thì dẫn sang biểu mẫu. Giờ đến là khoảng trống đầu tiên đủ dài trong ngày, người dùng đổi được */
+const FREE = { 1: ['12:00', 'Ngày 1 trống từ 11:45 đến 15:30'], 2: ['12:00', 'Ngày 2 trống từ 11:30 đến 15:30'], 3: ['13:00', 'Ngày 3 trống từ 12:30'] };
+const addSheet = (d, n, day = 2) => {
+  const [, , , , h, p, m] = SEE[d][1].find(x => x[1] === n), dn = SEE[d][0], has = d === 'vungtau';
+  const facts = [m && `ghé khoảng ${span(m)}`, h[0] === '+' ? `mở ${h.slice(1)}` : '', p ? `${cost(p)} mỗi người` : cost(p).toLowerCase()].filter(Boolean).join(', ');
+  return `<div class="dim"></div><div class="sheet low" role="dialog" aria-modal="true" aria-label="Thêm ${n} vào chuyến" data-n="${n}"><h3>${has ? 'Thêm ' : ''}${n}</h3>${facts ? `<p>${facts[0].toUpperCase() + facts.slice(1)}</p>` : ''}${has ? `${TL.row('vungtau', 'Chuyến Vũng Tàu', `T6, 18/12/2026 ${nb('đến CN, 20/12/2026')}`)}<div class="chips" role="group" aria-label="Ngày">${[1, 2, 3].map(x => `<button type="button" class="chip" data-day="${x}" aria-pressed="${x === day}">Ngày ${x}</button>`).join('')}</div><button type="button" class="when" aria-label="Đổi giờ đến, đang là ${FREE[day][0]}">${icon('schedule', 'd', 'duo')}<span>Giờ đến<small>${FREE[day][1]}</small></span><b>${FREE[day][0]}</b>${icon('edit')}</button><button type="button" class="btn primary block add">Thêm vào ngày ${day}</button>` : `<div class="nogo">${mascot('think')}<p>Bạn chưa có lịch trình đi ${nb(dn)}. Tạo chuyến trước, rồi thêm nơi này vào lịch.</p></div><button type="button" class="btn primary block">Lên lịch đi ${dn}</button>`}<button type="button" class="btn text block shut">Để sau</button></div>`;
+};
+const added = day => `<div class="snackbar fsnack" role="status"><span>Đã thêm vào ngày ${day}.</span><button type="button">Xem lịch</button></div>`;
+const guide = (d, later) => {
+  const [n, l, c] = SEE[d];
+  return `<div class="cover" ${pic(d)}><h3>${n}</h3><p>${c[0]} nơi tham quan, ${c[1]} chỗ ăn uống</p><button type="button" class="btn primary">Lên lịch đi ${n}</button></div><div class="tl-rail other" role="group" aria-label="Điểm đến khác">${Object.entries(SEE).filter(([k]) => k !== d).map(([k, [t]]) => `<button type="button" data-d="${k}"><i ${pic(k)}></i>${t}</button>`).join('')}</div>${later ? `<div class="doors"><button type="button"><i>${icon('bookmark', 'd', 'duo')}</i>Đã lưu</button><button type="button"><i>${icon('group', 'd', 'duo')}</i>Cộng đồng</button></div>` : ''}<div class="tl-sec"><h4>Chọn theo ý bạn</h4></div><div class="tl-rail sets">${SETS.filter(x => c[x[2]]).map(([i, t, k]) => `<button type="button">${icon(i, 'd', 'duo')}<span><b>${t}</b>${c[k]} nơi</span></button>`).join('')}</div><div class="tl-sec"><h4>Nên ghé ở ${nb(n)}</h4><button type="button">Xem tất cả</button></div><div class="tl-pad">${seeRows(l.slice(0, 5))}</div>`;
+};
+const bone = (w, h, r = 8) => `<span class="skel" style="width:${w};height:${h}px;border-radius:${r}px"></span>`;
+const bones = `<div role="status" aria-label="Đang tải"><div class="cover wait">${bone('190px', 38)}${bone('230px', 18)}${bone('100%', 48, 16)}</div><div class="tl-rail other">${bone('112px', 48, 24).repeat(3)}</div><div class="tl-sec">${bone('160px', 20)}</div><div class="tl-rail sets">${bone('140px', 132, 24).repeat(3)}</div><div class="tl-sec">${bone('190px', 20)}</div><div class="tl-pad">${bone('100%', 200, 24)}</div></div>`;
+const explore = ({ d = 'vungtau', load = false, later = false, sheet = '', snack = '' } = {}) => `<div class="view ui main find guide ${load ? 'plainbar' : ''}" data-d="${d}">${sysbar}<div class="topbar"><button type="button" class="q">${icon('search')}Tìm địa điểm</button><button type="button" class="r" aria-label="Xem bản đồ">${icon('map', 'd', 'duo')}</button></div><div class="roll">${load ? bones : guide(d, later)}</div>${navbar(1)}${homebar}${snack}${sheet}</div>`;
+/* Vừa thêm xong thì dòng đó đổi thành đã có */
+const asHad = (html, d, n, day) => { const x = SEE[d][1].find(y => y[1] === n); return html.replace(seeRow(x), seeRow([...Array.from({ length: 7 }, (_, k) => x[k]), day])); };
+const FREELIST = SEE.vungtau[1].filter(x => x[5] === 0);
+const setPage = `<div class="view ui page find sub" data-d="vungtau">${sysbar}<div class="appbar on"><button type="button" class="iconbtn" aria-label="Quay lại Khám phá">${icon('back')}</button><div class="ttl"><b>Vào cửa miễn phí</b><small>${FREELIST.length} nơi ở Vũng Tàu</small></div><button type="button" class="iconbtn" aria-label="Xem bản đồ">${icon('map', 'd', 'duo')}</button></div><div class="roll"><div class="tl-pad">${seeRows(FREELIST)}</div></div>${homebar}</div>`;
+/* Bản đồ minh hoạ: ghim đặt theo toạ độ thật, đường bờ biển vẽ tay. Bản thật dùng Mapbox nên phải giữ dòng ghi nguồn */
+const PINS = [['Hồ Mây Park', 10.3594711, 107.0676503], ['Bạch Dinh', 10.3508692, 107.0685578], ['Công viên Bãi Trước', 10.3416835, 107.0740903], ['Hải đăng Vũng Tàu', 10.3341108, 107.0776913], ['Niết Bàn Tịnh Xá', 10.3306953, 107.0770547], ['Bãi Dứa', 10.3269594, 107.0806191], ['Tượng Chúa Kitô Vua', 10.3265347, 107.0845192], ['Mũi Nghinh Phong', 10.3204661, 107.083721]];
+const sea = `<svg class="sea" viewBox="0 0 360 560" aria-hidden="true"><path fill="#BFDDF8" d="M0-160h360v960H0z"/><path fill="#F3F6EF" stroke="#fff" stroke-width="3" d="M60-160C48 20 30 96 44 140C54 178 72 206 92 226C108 240 124 262 134 290C138 312 146 336 152 366C160 396 180 412 192 426C200 448 208 474 218 490C230 492 240 478 244 462C252 430 268 404 292 372C316 340 340 312 362 290V-160Z"/><path fill="#CFE6CF" d="M70 92C92 84 108 108 104 146C102 180 92 204 76 178C62 152 56 112 70 92ZM164 330C188 328 214 384 222 424C214 446 196 428 182 404C168 382 158 350 164 330Z"/><g fill="none" stroke="#fff" stroke-linecap="round"><path stroke-width="8" d="M136 270C170 262 250 250 360 190M128-160C124 80 134 190 142 276"/><path stroke-width="5" d="M142 276C150 330 170 400 214 470M214 470C236 420 290 350 360 270M200-160L214 258M280-160L292 226M130 110L360 84M134 190L360 140"/></g></svg>`;
+const mapPage = (on = 0) => {
+  const at = PINS.map(p => SEE.vungtau[1].find(x => x[1] === p[0]));
+  return `<div class="view ui main find mapv" data-d="vungtau">${sea}${PINS.map(([n, a, o], k) => `<button type="button" class="pinx ${k === on ? 'on' : ''}" style="left:${Math.round((o - 107.0585) * 9000)}px;top:${Math.round((10.3625 - a) * 9146) + 165}px" aria-label="${n}"><i>${icon(at[k][2], 'd', 'duo')}</i></button>`).join('')}${sysbar}${ftop('vungtau', '', false)}${fcats('a')}<div class="low-map"><p class="credit">© Mapbox © OpenStreetMap</p><div class="tl-rail peek">${at.map(([, n, i, g, h, p, , day]) => `<article class="card"><i>${icon(i, 'd', 'duo')}</i><span><b>${n}</b>${g}${line(h, p) ? `<small>${line(h, p)}</small>` : ''}</span><button type="button" class="btn ${day ? 'tonal' : 'primary'} plus-in" data-n="${n}">${day ? `Đã có ở ngày ${day}` : 'Thêm vào chuyến'}</button></article>`).join('')}</div></div>${homebar}</div>`;
 };
 
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
@@ -238,7 +265,7 @@ const DONE = {
   '10': [['', gterms()], ['Cuối trang, đã đánh dấu', gterms({ end: true, agree: true })], ['Bấm nút khi chưa đánh dấu', gterms({ end: true, mood: 'oops', err: NEED })], ['Đang tải', gterms({ end: true, mood: 'think', agree: true, busy: true })]],
   '15': CHAT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
-  '52': [['', explore()], ['Đang gõ tìm', explore({ q: 'bai', kb: true })], ['Không tìm thấy', explore({ q: 'thủy cung' })], ['Đang tải', explore({ load: true })], ['Khi có Đã lưu, Cộng đồng', explore({ later: true })]]
+  '52': [['', explore()], ['Đang gõ tìm', finder('bai', true)], ['Không tìm thấy', finder('thủy cung')], ['Đang tải', explore({ load: true })], ['Khi có Đã lưu, Cộng đồng', explore({ later: true })], ['Thêm vào chuyến', explore({ sheet: addSheet('vungtau', 'Hồ Mây Park') })], ['Bản đồ', mapPage()], ['Mở một nhóm', setPage], ['Chưa có chuyến tới nơi đó', explore({ d: 'hanoi', sheet: addSheet('hanoi', 'Chùa Trấn Quốc') })], ['Đã thêm', asHad(explore({ snack: added(2) }), 'vungtau', 'Hồ Mây Park', 2)]]
 };
 /* Mỗi khung một mã: khung chính là SCR-APP-51, các khung sau là 51b, 51c… Mã đã đặt thì không dùng lại: bỏ một khung thì thay bằng null để các khung sau giữ nguyên mã */
 const code = (no, k) => `SCR-APP-${no}${k ? String.fromCharCode(97 + k) : ''}`;
@@ -294,13 +321,29 @@ document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.ta
 /* Cuộc trò chuyện luôn đứng ở câu mới nhất */
 const chatEnd = () => document.querySelectorAll('.chat .scroll').forEach(b => { if (b.querySelector('.msg')) b.scrollTop = b.scrollHeight; });
 chatEnd(); document.fonts.ready.then(chatEnd);
-/* SCR-APP-52: đổi điểm đến giữ nguyên từ khoá và loại; gõ từ 2 chữ mới lọc, không dấu cũng ra */
-const seeAgain = v => { const q = v.querySelector('.fsearch input'); v.querySelector('.flist').innerHTML = seeList(v.dataset.d, v.querySelector('.fcats [aria-pressed=true]').dataset.f, q.value.trim().length > 1 ? q.value : ''); v.querySelector('.fsearch .wipe').hidden = !q.value; };
+/* SCR-APP-52: tìm không dấu; đổi điểm đến; mở và đóng bảng thêm vào chuyến; ghim và thẻ trên bản đồ đi cùng nhau */
+const seeAgain = v => {
+  const q = v.querySelector('.fsearch input'), l = v.querySelector('.flist'); if (!l || !q) return;
+  l.innerHTML = seeList(v.dataset.d, v.querySelector('.fcats [aria-pressed=true]').dataset.f, q.value.trim().length > 1 ? q.value : ''); v.querySelector('.fsearch .wipe').hidden = !q.value;
+};
+const shutSheet = v => v.querySelectorAll('.dim,.sheet.low').forEach(x => x.remove());
+const putSheet = (v, n, day, to) => { shutSheet(v); v.querySelector('.fsnack')?.remove(); v.insertAdjacentHTML('beforeend', addSheet(v.dataset.d, n, day)); v.querySelector(to).focus({ preventScroll: true }); };
 document.addEventListener('input', e => { const v = e.target.closest('.find'); if (v) seeAgain(v); });
+document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest('.find'); if (v) shutSheet(v); });
 document.addEventListener('click', e => {
-  const v = e.target.closest('.find'), b = e.target.closest('.fdest button,.fcats button,.wipe'); if (!v || !b) return;
-  const q = v.querySelector('.fsearch input');
-  if (b.matches('.wipe')) { q.value = ''; q.focus(); } else b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  if (b.dataset.d) { v.dataset.d = b.dataset.d; q.placeholder = `Tìm ở ${SEE[b.dataset.d][0]}`; }
-  seeAgain(v);
+  const v = e.target.closest('.find'), b = e.target.closest('button,.dim'); if (!v || !b) return;
+  const q = v.querySelector('.fsearch input'), s = b.closest('.sheet');
+  if (b.matches('.wipe')) { q.value = ''; q.focus(); seeAgain(v); }
+  else if (b.matches('.fcats button')) { [...b.parentElement.children].forEach(x => x.setAttribute('aria-pressed', x === b)); seeAgain(v); }
+  else if (b.matches('.other button')) { v.dataset.d = b.dataset.d; const r = v.querySelector('.roll'); r.innerHTML = guide(b.dataset.d, !!v.querySelector('.doors')); r.scrollTop = 0; }
+  else if (b.matches('.plus,.plus-in')) putSheet(v, b.dataset.n, 2, '.sheet .btn');
+  else if (b.matches('[data-day]')) putSheet(v, s.dataset.n, +b.dataset.day, '.sheet [aria-pressed=true]');
+  else if (b.matches('.dim,.shut')) shutSheet(v);
+  else if (b.matches('.add')) { const d = s.querySelector('[aria-pressed=true]').dataset.day, n = s.dataset.n, li = [...v.querySelectorAll('.see .plus')].find(x => x.dataset.n === n)?.parentElement; shutSheet(v); if (li) li.outerHTML = seeRow([...Array.from({ length: 7 }, (_, k) => SEE[v.dataset.d][1].find(y => y[1] === n)[k]), d]); v.insertAdjacentHTML('beforeend', added(d)); }
+  else if (b.matches('.pinx')) { const r = v.querySelector('.peek'), k = [...v.querySelectorAll('.pinx')].indexOf(b); r.scrollTo({ left: r.children[k].offsetLeft - 16, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
 });
+document.querySelectorAll('.peek').forEach(r => r.addEventListener('scroll', () => {
+  const w = r.children[1].offsetLeft - r.children[0].offsetLeft, k = r.scrollLeft + r.clientWidth >= r.scrollWidth - 2 ? r.children.length - 1 : Math.round(r.scrollLeft / w);
+  r.closest('.view').querySelectorAll('.pinx').forEach((p, i) => p.classList.toggle('on', i === k));
+}, { passive: true }));
+document.querySelectorAll('.guide .roll').forEach(r => r.addEventListener('scroll', () => r.closest('.view').classList.toggle('plainbar', r.scrollTop > 220), { passive: true }));

@@ -21,6 +21,7 @@
 </style></head><body><main id="board"></main>
 <script src="../design-system/icons.js"></script><script src="../design-system/mascot.js"></script><script src="../design-system/top.js"></script><script src="screens.js"></script>
 <script>
+{
 const wrap = (cls, inner) => `<div class="view ui main ${cls}"><span class="sys ${cls === 'a' ? '' : 'ink'}" ${cls === 'a' ? 'style="color:#fff;z-index:4"' : ''} aria-hidden="true">09:30<i></i></span>${inner}${navbar(1)}<span class="home dark" aria-hidden="true"></span></div>`;
 const plus = n => `<button type="button" class="plus" aria-label="Thêm ${n} vào chuyến">${icon('add', 'b')}</button>`;
 const rows = `<ul class="rows">${[['culture', 'Hải đăng Vũng Tàu', '<em class="ok">Đang mở</em> đến 22:00, miễn phí'], ['culture', 'Tượng Chúa Kitô Vua', '<em class="ok">Đang mở</em> đến 11:30, miễn phí'], ['nature', 'Mũi Nghinh Phong', 'Thiên nhiên, miễn phí'], ['fun', 'Hồ Mây Park', '<em class="ok">Đang mở</em> đến 22:00, 500.000 đ']].map(([i, n, d]) => `<li><i>${icon(i, 'd', 'duo')}</i><span><b>${n}</b>${d}</span>${plus(n)}</li>`).join('')}</ul>`;
@@ -43,4 +44,4 @@ document.getElementById('board').innerHTML = [
   ['Hướng C. Chọn nơi thích, AI xếp lịch', 'Chạm chọn những nơi muốn ghé, app cộng thời gian tham quan, rồi AI xếp thành lịch. Chạm thử được.', fig('Đã chọn ba nơi', wrap('pick', C))]
 ].map(([t, d, f], k) => `<section class="dir" id="huong-${'abc'[k]}"><h2>${t}</h2><p>${d}</p><div class="pair">${f}</div></section>`).join('');
 document.addEventListener('click', e => { const b = e.target.closest('.picks button'); if (!b) return; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); const on = [...b.parentElement.querySelectorAll('[aria-pressed=true]')]; b.closest('.view').querySelector('.tray').innerHTML = tray(on.length, on.reduce((s, x) => s + +x.dataset.m, 0)); });
-</script></body></html>
+}</script></body></html>
