@@ -1,4 +1,4 @@
-/* SCR-APP-12, 13. Biểu mẫu chuyến đi: bốn bước, mỗi bước một câu hỏi. Nạp sau screens.js: điền vào các khung .view.v12 và gắn xử lý. Field theo TripInput của trip-api. */
+/* SCR-APP-12, 13, 14. Biểu mẫu chuyến đi: bốn bước, mỗi bước một câu hỏi. Nạp sau screens.js: điền vào các khung .view.v12 và gắn xử lý. Field theo TripInput của trip-api. */
 {
 const { PL, PIC, NAME, shot, list, search } = Places, LIKE = Object.fromEntries(T12.like), PROV = Object.fromEntries(PL.map(p => [p[0], p[2]]));
 const ZONE = [['b', 'Miền Bắc', 'hanoi'], ['t', 'Miền Trung', 'hoian'], ['y', 'Tây Nguyên', 'dalat'], ['n', 'Miền Nam', 'hatien']];
@@ -21,12 +21,13 @@ ${s.d.length ? '' : `<h4>Hoặc xem theo vùng</h4><div class="zone">${ZONE.map(
 <section class="box"><h4 id="mny${s.id}">Ngân sách cả chuyến</h4><label class="mny ${s.miss && !s.m ? 'bad' : ''}"><input inputmode="numeric" autocomplete="off" aria-labelledby="mny${s.id}" placeholder="Nhập số tiền" value="${s.m ? vnd(s.m) : ''}"><span>đ</span></label><div class="cash" role="group" aria-label="Chọn nhanh số tiền">${MONEY.map(n => `<button type="button" data-m="${n}" aria-pressed="${s.m === n * 1e6}">${n} triệu</button>`).join('')}</div>${s.miss && !s.m ? err(s) : `<p class="tip each" aria-live="polite">${each(s)}</p>`}</section>`,
   s => `<p class="tip free">Chọn bao nhiêu cũng được, hoặc bỏ qua.</p><div class="lkg">${T12.like.map(([k, t]) => `<button type="button" data-l="${k}" aria-pressed="${s.l.includes(k)}"><i>${icon(k, 'd', 'duo')}</i>${t}</button>`).join('')}</div>
 <button type="button" class="line" data-like aria-haspopup="dialog"><i>${icon('schedule', 'd', 'duo')}</i><span><b>Giờ giấc và đi lại</b>${[...s.go, s.h1 && `đi ${s.h1}`, s.h2 && `về ${s.h2}`].filter(Boolean).join(', ') || 'Không bắt buộc'}</span>${icon('arrowRight', 'b')}</button>
+<button type="button" class="line" data-ht aria-haspopup="dialog"><i>${icon('hotel', 'd', 'duo')}</i><span><b>Nơi ở đã đặt</b>${kept(s).length ? `${kept(s).length > 1 ? `${kept(s).length} nơi` : s.stay[kept(s)[0]].pick[0]}<br>${vnd(paid(s))} đ` : 'Không bắt buộc'}</span>${icon('arrowRight', 'b')}</button>
 <button type="button" class="line" data-to="0"><i>${icon('calendar', 'd', 'duo')}</i><span><b>${s.d.map(k => NAME[k]).join(', ')}</b>${dm(s.a)} đến ${dm(s.b)}<br>${s.n || 'Tạm tính 1'} người, ${vnd(s.m)} đ</span><em>Sửa</em></button>`
 ];
 const hour = (k, t, a, b, s) => `<label>${t}<select data-h="${k}"><option value="">Chưa chọn</option>${Array.from({ length: (b - a) * 2 + 1 }, (_, i) => `${String(a + (i >> 1)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`).map(x => `<option ${s[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`;
 const chips = (l, s, g) => `<div class="ch">${l.map(t => `<button type="button" data-g="${g}" aria-pressed="${s.go[g] === t}">${t}</button>`).join('')}</div>`;
 const sheet = s => s.open ? `<div class="dim" data-x></div><div class="sheet low lk" tabindex="-1" style="outline:0" role="dialog" aria-modal="true" aria-label="Giờ giấc và đi lại"><h3>Giờ giấc và đi lại</h3><p>Không bắt buộc, chọn mục nào bạn đã chắc.</p><div class="hh">${hour('h1', 'Ngày đầu đi lúc', 5, 22, s)}${hour('h2', 'Ngày cuối về lúc', 5, 23, s)}</div><h4>Đi lại ở nơi đến</h4>${chips(T12.local, s, 0)}${s.d.length > 1 ? `<h4>Đi giữa các nơi</h4>${chips(T12.inter, s, 1)}` : ''}<div class="dn"><button type="button" class="btn primary block" data-x>Xong</button></div></div>` : '';
-const view = s => `${hero(s)}<div class="body">${step[s.at](s)}</div><div class="ft"><button type="button" class="btn primary block" data-go>${s.busy ? 'Đang gửi…' : s.at === 3 ? 'Tạo lịch trình' : 'Tiếp tục'}</button></div>${sheet(s)}${order(s)}${search({ ...s, one: 1 })}`;
+const view = s => `${hero(s)}<div class="body">${step[s.at](s)}</div><div class="ft"><button type="button" class="btn primary block" data-go>${s.busy ? 'Đang gửi…' : s.at === 3 ? 'Tạo lịch trình' : 'Tiếp tục'}</button></div>${sheet(s)}${order(s)}${stay(s)}${search({ ...s, one: 1 })}`;
 /* SCR-APP-13. Thời gian mẫu theo phút giữa hai nơi; cặp nào không có thì cả thứ tự là "chưa xác định", như GET /routing/destination-order */
 const GO = [['plane', 'Máy bay'], ['train', 'Tàu hoả'], ['bus', 'Xe khách'], ['car', 'Ô tô cá nhân']];
 const LEG = { 'Xe khách': { 'danang-hoian': 60, 'danang-hue': 150, 'hoian-hue': 195 }, 'Ô tô cá nhân': { 'danang-hoian': 45, 'danang-hue': 120, 'hoian-hue': 165 }, 'Tàu hoả': { 'danang-hue': 150 } };
@@ -46,12 +47,31 @@ const hint = s => {
 const order = s => s.ord ? `<div class="dim" data-oc></div><div class="sheet low lk od" tabindex="-1" style="outline:0" role="dialog" aria-modal="true" aria-label="Thứ tự điểm đến"><h3>Đi nơi nào trước?</h3><p>Kéo, hoặc bấm mũi tên để đổi chỗ.</p>
 <ol>${s.ord.map((k, i) => `<li data-k="${k}"><span class="mv">${shot(k)}<em>${i + 1}</em><span><b>${NAME[k]}</b>${PROV[k]}</span></span><button type="button" data-mv="-1" aria-label="Chuyển ${NAME[k]} lên" ${i ? '' : 'disabled'}>${icon('arrowUp', 'b')}</button><button type="button" data-mv="1" aria-label="Chuyển ${NAME[k]} xuống" ${i < s.ord.length - 1 ? '' : 'disabled'}>${icon('arrowDown', 'b')}</button></li>`).join('')}</ol>
 <h4>Đi giữa các nơi bằng gì?</h4><div class="lkg">${GO.map(([k, t]) => `<button type="button" data-by="${t}" aria-pressed="${s.by === t}"><i>${icon(k, 'd', 'duo')}</i>${t}</button>`).join('')}</div><div class="tipbox" aria-live="polite">${hint(s)}</div><div class="dn"><button type="button" class="btn primary block" data-use>Dùng thứ tự này</button></div></div>` : '';
+/* SCR-APP-14. Tên nơi ở là tên mẫu, không phải cơ sở có thật. s.hb là chỗ đang đứng: list, find, addr, price; s.stay là nơi ở đã lưu theo từng điểm đến */
+const HOTEL = [['Khách sạn Sóng Xanh', '12 Trần Phú'], ['Khách sạn Song Ngư', '48 Hạ Long'], ['Homestay Nhà Bên Biển', '5 Phan Chu Trinh'], ['Căn hộ Gió Khơi', '160 Thuỳ Vân'], ['Nhà nghỉ Hoa Giấy', '27 Lê Hồng Phong']];
+const bare = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+const clean = t => t.replace(/[<>&"]/g, '');
+const kept = s => s.d.filter(k => s.stay[k]), paid = s => kept(s).reduce((t, k) => t + s.stay[k].m, 0);
+const byHand = `<button type="button" class="hand" data-w="addr"><i>${icon('pin', 'd', 'duo')}</i><span><b>Nhập địa chỉ</b>Khi không thấy tên nơi ở</span>${icon('arrowRight', 'b')}</button>`;
+const stays = h => { const q = bare(h.q), l = q.length < 2 ? [] : HOTEL.filter(x => bare(x.join(' ')).includes(q)); return `${q.length < 2 ? `<div class="none">${mascot('hi')}<b>Bạn ở đâu tại ${NAME[h.k]}?</b>Gõ tên khách sạn, homestay hoặc căn hộ đã đặt.</div>` : l.length ? l.map(x => `<button type="button" data-w="pick" data-v="${HOTEL.indexOf(x)}"><i>${icon('hotel', 'd', 'duo')}</i><span><b>${x[0]}</b>${x[1]}, ${NAME[h.k]}</span>${icon('arrowRight', 'b')}</button>`).join('') : `<div class="none">${mascot('think')}<b>Không thấy “${clean(h.q)}”</b>Nhập địa chỉ, app sẽ tìm vị trí trên bản đồ.</div>`}${byHand}`; };
+const who = h => `<div class="who"><i>${icon(h.pick[2] ? 'pin' : 'hotel', 'd', 'duo')}</i><span><b>${h.pick[0]}</b>${h.pick[2] ? '' : `${h.pick[1]}, `}${NAME[h.k]}</span><button type="button" class="btn text" data-w="find">Đổi</button></div>`;
+const rest = (s, h) => { const n = s.m - paid(s) + (s.stay[h.k]?.m || 0) - h.m; return !h.m ? 'Tiền phòng tính vào ngân sách cả chuyến' : n < 0 ? `Cao hơn ngân sách cả chuyến ${vnd(-n)} đ` : `Còn ${vnd(n)} đ cho ăn uống, vé và việc khác`; };
+const panel = (t, b) => `<div class="dim" data-w="shut"></div><div class="sheet low lk hb" tabindex="-1" style="outline:0" role="dialog" aria-modal="true" aria-label="${t}"><h3>${t}</h3>${b}</div>`;
+const stay = s => {
+  const h = s.hb; if (!h) return '';
+  if (h.at === 'find') return `<div class="sr hs" role="dialog" aria-modal="true" aria-label="Tìm nơi ở"><div class="top"><button type="button" class="hback" data-w="back" aria-label="Quay lại">${icon('back')}</button><label>${icon('search')}<input type="text" autocomplete="off" enterkeyhint="search" aria-label="Tên nơi ở" placeholder="Tên nơi ở" value="${clean(h.q)}"></label></div><div class="sl" aria-live="polite">${stays(h)}</div></div>`;
+  if (h.at === 'list') return panel('Bạn đã đặt nơi ở chưa?', `<p>Nơi nào đặt rồi thì thêm vào, chưa đặt thì để trống.</p><div class="each3">${s.d.map(k => { const y = s.stay[k]; return `<button type="button" data-w="one" data-v="${k}">${shot(k)}<span><b>${NAME[k]}</b>${y ? `${y.pick[0]}<br>${vnd(y.m)} đ` : 'Chưa có nơi ở'}</span><em>${y ? 'Sửa' : 'Thêm'}</em></button>`; }).join('')}</div><div class="dn"><button type="button" class="btn primary block" data-w="shut">Xong</button></div>`);
+  if (h.at === 'addr') return panel('Nơi ở nằm ở đâu?', `<p>Nhập số nhà, tên đường, phường.</p><label class="txt ${h.miss ? 'bad' : ''}"><input type="text" autocomplete="off" enterkeyhint="search" aria-label="Địa chỉ nơi ở" placeholder="Vd 12 Trần Phú, phường 5" value="${clean(h.a)}"></label>${h.miss ? '<p class="er" role="alert">Chưa tìm được vị trí. Thử thêm tên đường và phường.</p>' : ''}${h.ok ? `<div class="mini" role="img" aria-label="Vị trí nơi ở trên bản đồ">${sea}<i>${mascot('hi')}</i><small>© Mapbox © OpenStreetMap</small></div><p class="tip">Ghim chưa đúng chỗ thì sửa địa chỉ rồi tìm lại.</p>` : ''}<div class="dn"><button type="button" class="btn primary block" data-w="${h.ok ? 'here' : 'seek'}">${h.wait ? 'Đang tìm…' : h.ok ? 'Đúng chỗ này' : 'Tìm vị trí'}</button></div>`);
+  return panel('Tiền phòng bao nhiêu?', `${who(h)}<h4 id="hm${s.id}">${s.d.length > 1 ? `Tổng tiền phòng ở ${NAME[h.k]}` : 'Tổng tiền phòng cả chuyến'}</h4><label class="mny ${h.miss ? 'bad' : ''}"><input inputmode="numeric" autocomplete="off" aria-labelledby="hm${s.id}" placeholder="Nhập số tiền" value="${h.m ? vnd(h.m) : ''}"><span>đ</span></label>${h.miss ? '<p class="er" role="alert">Nhập giá nơi ở để tính vào ngân sách.</p>' : `<p class="tip rest ${rest(s, h).startsWith('Cao') ? 'warn' : ''}" aria-live="polite">${rest(s, h)}</p>`}<div class="dn"><button type="button" class="btn primary block" data-w="save">Lưu nơi ở</button>${s.stay[h.k] ? '<button type="button" class="btn text block" data-w="drop">Bỏ nơi ở này</button>' : ''}</div>`);
+};
 const D = (a, b) => ({ a: new Date(2026, 11, a), b: new Date(2026, 11, b) });
 /* Khoá là mã khung: '' là SCR-APP-12, b là SCR-APP-12b… Tên khung ở TRIP trong screens.js; h đã bỏ, không dùng lại */
 const FULL = { d: ['vungtau'], ...D(18, 20), m: 5e6, n: 2 };
 const SHOTS = { _: {}, b: { ...FULL, at: 3, l: ['beach', 'restaurant'] }, c: { d: ['vungtau'], at: 1 }, d: { d: ['hue', 'danang', 'hoian'] }, e: { ...FULL, at: 3, l: ['beach', 'restaurant'], open: 1 }, f: { miss: 1 }, g: { d: ['hue', 'danang', 'hoian'], ...D(18, 19), at: 1, miss: 1 }, i: { find: 1, r: 't' }, j: { find: 1, q: 'phu' }, k: { find: 1, q: 'Bangkok' }, l: { d: ['phuquoc'] }, m: { d: ['vungtau'], ...D(18, 20), at: 2 }, n: { ...FULL, n: 6, m: 1e7, at: 2 }, o: { ...FULL, at: 1 }, p: { d: ['vungtau'] } };
 const THREE = ['hoian', 'hue', 'danang'], CAR = 'Ô tô cá nhân';
 Object.assign(SHOTS, { 13: { d: THREE, ord: THREE }, '13b': { d: THREE, ord: THREE, by: CAR }, '13c': { d: THREE, ord: ['hoian', 'danang', 'hue'], by: CAR }, '13d': { d: THREE, ord: THREE, by: 'Máy bay' }, '13e': { d: THREE, ord: THREE, lift: 1 }, '13f': { d: ['hanoi', 'ninhbinh', 'hue', 'danang', 'hoian'], ord: ['hanoi', 'ninhbinh', 'hue', 'danang', 'hoian'] }, '13g': { d: THREE, ord: THREE, by: CAR, wait: 1 } });
+const H = x => ({ ...FULL, at: 3, l: ['beach', 'restaurant'], hb: { at: 'price', k: 'vungtau', q: '', a: '', m: 0, pick: HOTEL[0], ...x } }), BOOK = { pick: HOTEL[0], m: 18e5 };
+Object.assign(SHOTS, { 14: H({ at: 'find' }), '14b': H({ at: 'find', q: 'song' }), '14c': H(), '14d': { ...H({ m: 18e5 }), stay: { vungtau: BOOK } }, '14e': H({ miss: 1 }), '14f': H({ at: 'addr' }), '14g': H({ at: 'addr', a: '12 Trần Phú, phường 5', ok: 1 }), '14h': H({ at: 'addr', a: 'gần biển', miss: 1 }), '14i': { ...H({ at: 'list' }), d: ['hue', 'danang', 'hoian'], ...D(18, 22), m: 12e6, stay: { hue: { pick: HOTEL[4], m: 9e5 } } }, '14j': { ...H(), hb: null, stay: { vungtau: BOOK } }, '14k': H({ m: 62e5 }), '14l': H({ at: 'find', q: 'nha chi Lan' }) });
 /* Xếp khung theo thứ tự người dùng đi qua, mã giữ nguyên */
 const ORDER = '_ijpdlcomnbefgk';
 document.querySelectorAll('.view.v12').forEach((v, id) => {
@@ -59,7 +79,7 @@ document.querySelectorAll('.view.v12').forEach((v, id) => {
 });
 document.querySelectorAll('.view.v12').forEach((v, id) => {
   v.innerHTML = `${sysbar}<div class="root"></div>${homebar}`;
-  const s = { id, at: 0, d: [], a: null, b: null, m: 0, n: 0, l: [], go: [], h1: '', h2: '', open: 0, find: 0, q: '', r: '', ord: null, by: '', wait: 0, miss: 0, busy: false, ...structuredClone(SHOTS[v.dataset.i]) }, root = v.querySelector('.root'), cal = document.createElement('div'), $ = q => root.querySelector(q);
+  const s = { id, at: 0, d: [], a: null, b: null, m: 0, n: 0, l: [], go: [], h1: '', h2: '', open: 0, find: 0, q: '', r: '', stay: {}, hb: null, ord: null, by: '', wait: 0, miss: 0, busy: false, ...structuredClone(SHOTS[v.dataset.i]) }, root = v.querySelector('.root'), cal = document.createElement('div'), $ = q => root.querySelector(q);
   const draw = (f, keep = true) => {
     const was = $('.road .mc')?.style.left, img = $('.pics')?.style.backgroundImage, top = keep && $('.body')?.scrollTop || 0, open = !!$('.sr');
     root.innerHTML = view(s); $('.slot')?.append(cal); $('.body').scrollTop = top;
@@ -72,12 +92,31 @@ document.querySelectorAll('.view.v12').forEach((v, id) => {
   const redo = f => { const at = Object.fromEntries(rows().map(l => [l.dataset.k, l.getBoundingClientRect().top])), t = $('.od').scrollTop; draw(f); $('.od').style.animation = 'none'; $('.od').scrollTop = t; if (!matchMedia('(prefers-reduced-motion:reduce)').matches) rows().forEach(l => { const y = at[l.dataset.k] - l.getBoundingClientRect().top; if (y) l.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,0,0,1)' }); }); };
   const calc = f => { clearTimeout(s.t); s.wait = !!s.by; redo(f); if (s.by) s.t = setTimeout(() => { s.wait = 0; if (s.ord) $('.tipbox').innerHTML = hint(s); }, 600); };
   const shift = (i, j) => { s.ord.splice(j, 0, ...s.ord.splice(i, 1)); };
+  /* Nơi ở: một điểm đến thì vào thẳng ô tìm hoặc giá đã lưu, nhiều điểm đến thì chọn nơi trước */
+  const room = k => { const y = s.stay[k]; s.hb = { at: y ? 'price' : 'find', k, q: '', a: '', m: y?.m || 0, pick: y?.pick }; };
+  const still = f => { draw(f); const p = $('.hb,.hs'); if (p) p.style.animation = 'none'; };
+  const out = () => { s.hb = s.d.length > 1 && s.hb.at !== 'list' ? { at: 'list' } : null; draw(s.hb ? '.hb' : '[data-ht]'); };
+  const stayDo = (w, x) => {
+    const h = s.hb;
+    if (w === 'shut') return out();
+    if (w === 'back') return s.stay[h.k] && h.pick ? (h.at = 'price', draw('.hb')) : out();
+    if (w === 'one') { room(x); return draw(s.hb.at === 'find' ? '.hs input' : '.hb'); }
+    if (w === 'find') { h.at = 'find'; return draw('.hs input'); }
+    if (w === 'pick') { h.pick = HOTEL[x]; h.at = 'price'; h.miss = 0; return draw('.hb .mny input'); }
+    if (w === 'addr') { h.at = 'addr'; h.ok = h.miss = 0; return draw('.txt input'); }
+    if (w === 'seek') { if (h.wait) return; h.wait = 1; h.miss = 0; still(); s.t = setTimeout(() => { if (s.hb !== h || h.at !== 'addr') return; h.wait = 0; h.ok = /\d+\s+\S+\s+\S+/.test(h.a); h.miss = !h.ok; still(h.ok ? '[data-w=here]' : '.txt input'); }, 900); return; }
+    if (w === 'here') { h.pick = [clean(h.a), '', 1]; h.at = 'price'; h.miss = 0; return draw('.hb .mny input'); }
+    if (w === 'save') { if (!h.m) { h.miss = 1; return still('.hb .mny input'); } s.stay[h.k] = { pick: h.pick, m: h.m }; return out(); }
+    if (w === 'drop') { delete s.stay[h.k]; return out(); }
+  };
   const go = at => { s.at = at; s.miss = 0; draw('h3', false); };
   mountDates(cal, { from: s.a, to: s.b });
   cal.addEventListener('dates', () => { const [a, b] = [...cal.querySelectorAll('.dr-f span')].map(x => x.textContent.split('/')).map(x => x.length === 3 ? new Date(+x[2], +x[1] - 1, +x[0]) : null); s.a = a; s.b = b; s.miss = over(s) ? 1 : 0; if (s.at === 1) $('.er').textContent = s.miss ? need(s) : ''; });
   v.addEventListener('click', e => {
-    const b = e.target.closest('button,[data-x],[data-oc]'); if (!b || !root.contains(b) || cal.contains(b)) return; const x = b.dataset;
-    if (x.d) { if (!s.d.includes(x.d)) s.d.push(x.d); s.find = 0; s.miss = 0; draw('[data-go]'); }
+    const b = e.target.closest('button,[data-x],[data-oc],[data-w]'); if (!b || !root.contains(b) || cal.contains(b)) return; const x = b.dataset;
+    if (x.w) return stayDo(x.w, x.v);
+    if ('ht' in x) { if (s.d.length > 1) s.hb = { at: 'list' }; else room(s.d[0]); draw(s.hb.at === 'find' ? '.hs input' : '.hb'); }
+    else if (x.d) { if (!s.d.includes(x.d)) s.d.push(x.d); s.find = 0; s.miss = 0; draw('[data-go]'); }
     else if (x.off) { s.d = s.d.filter(k => k !== x.off); draw('.find'); }
     else if ('find' in x) { s.find = 1; s.q = s.r = ''; draw('.sr input'); }
     else if (x.z) { s.find = 1; s.q = ''; s.r = x.z; draw(`[data-r="${x.z}"]`); }
@@ -113,6 +152,10 @@ document.querySelectorAll('.view.v12').forEach((v, id) => {
     h.addEventListener('pointermove', move); h.addEventListener('pointerup', end, { once: true }); h.addEventListener('pointercancel', () => { j = i; end(); }, { once: true });
   });
   v.addEventListener('input', e => {
+    const h = s.hb, end = q => { const i = $(q); i.setSelectionRange(i.value.length, i.value.length); };
+    if (e.target.closest('.hs')) { h.q = e.target.value.trim(); $('.sl').innerHTML = stays(h); $('.sl').scrollTop = 0; return; }
+    if (e.target.closest('.txt')) { h.a = e.target.value; if (h.ok || h.miss) { h.ok = h.miss = 0; still('.txt input'); end('.txt input'); } return; }
+    if (e.target.closest('.hb')) { h.m = Math.min(999999999, +e.target.value.replace(/\D/g, '')); h.miss = 0; still('.hb .mny input'); return end('.hb .mny input'); }
     if (e.target.closest('.sr')) { s.q = e.target.value.trim(); $('.rg').hidden = !!s.q; $('.sl').innerHTML = list({ ...s, one: 1 }); $('.sl').scrollTop = 0; return; }
     if (!e.target.closest('.mny')) return;
     s.m = Math.min(999999999, +e.target.value.replace(/\D/g, '')); e.target.value = s.m ? vnd(s.m) : '';
@@ -120,7 +163,7 @@ document.querySelectorAll('.view.v12').forEach((v, id) => {
     if (s.miss) { s.miss = 0; draw('.mny input'); const i = $('.mny input'); i.setSelectionRange(i.value.length, i.value.length); } else $('.each').textContent = each(s);
   });
   v.addEventListener('change', e => { const k = e.target.dataset.h; if (k) s[k] = e.target.value; });
-  v.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (s.ord) { s.ord = null; draw('[data-od]'); } else if (s.find) { s.find = 0; draw('.find'); } else if (s.open) { s.open = 0; draw('[data-like]'); } });
+  v.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.txt')) return stayDo('seek'); if (e.key !== 'Escape') return; if (s.hb) out(); else if (s.ord) { s.ord = null; draw('[data-od]'); } else if (s.find) { s.find = 0; draw('.find'); } else if (s.open) { s.open = 0; draw('[data-like]'); } });
   draw(); if (s.lift) { const [a, b] = rows(); b.classList.add('lift'); b.style.transform = 'translateY(-46px)'; a.style.transform = `translateY(${b.offsetTop - a.offsetTop}px)`; }
 });
 }
