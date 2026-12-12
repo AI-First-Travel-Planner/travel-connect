@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/formatting/money_input_formatter.dart';
 import '../../../core/theme/app_theme.dart';
 import 'trip_options_screen.dart';
 
@@ -101,8 +102,7 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
 
   void _onContinue() {
     final destination = _destinationController.text.trim();
-    final budgetText = _budgetController.text.trim();
-    final budget = double.tryParse(budgetText.replaceAll('.', ''));
+    final budget = parseThousands(_budgetController.text);
 
     setState(() {
       _destinationError =
@@ -113,7 +113,7 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
           : (_departDate != null && _returnDate!.isBefore(_departDate!)
                 ? 'Ngày về phải từ ngày đi trở đi'
                 : null);
-      _budgetError = budgetText.isEmpty
+      _budgetError = _budgetController.text.trim().isEmpty
           ? 'Vui lòng nhập ngân sách'
           : (budget == null || budget <= 0 ? 'Ngân sách không hợp lệ' : null);
     });
@@ -150,7 +150,7 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
           ],
           departDate: _formatDate(_departDate!),
           returnDate: _formatDate(_returnDate!),
-          budget: budgetText,
+          budget: budget!,
         ),
       ),
     );
@@ -338,10 +338,8 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
                           style: valueStyle,
                           hint: 'Ví dụ: 8.000.000',
                           keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[0-9.]'),
-                            ),
+                          inputFormatters: const [
+                            ThousandsSeparatorFormatter(),
                           ],
                           onChanged: (_) {
                             if (_budgetError != null) {
