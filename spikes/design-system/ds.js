@@ -15,21 +15,19 @@ const btn = (t, v = 'primary', o = '') => `<button type="button" class="btn ${v}
 /* ---------- Component ---------- */
 const NI = [['Trang chủ', 'home'], ['Khám phá', 'explore'], 0, ['Hành trình', 'luggage'], ['Tài khoản', 'person']];
 const nav = (k = 0) => `<nav class="bottomnav" style="--i:${k}" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NI.map((x, i) => x ? `<button type="button" ${i === k ? 'aria-current="page"' : ''}>${navIcon(x[1])}${x[0]}</button>` : `<button type="button" class="ai" aria-label="Tạo với AI"><span class="aidisc">${mascot('hi', 'inv still')}</span></button>`).join('')}</nav>`;
-/* Ba kiểu AppBar: appbar cho màn con, big cho màn cấp đầu, photobar cho màn của một chuyến đi */
+/* Ba kiểu AppBar: appbar cho màn con, TOP.head cho màn cấp đầu (top.js), photobar cho màn của một chuyến đi */
 const ttl = (t, s = '') => `<div class="ttl"><b>${t}</b>${s && `<small>${s}</small>`}</div>`;
 const backBtn = `<button type="button" class="iconbtn" aria-label="Quay lại">${I('back')}</button>`, moreBtn = `<button type="button" class="iconbtn" aria-label="Thêm thao tác">${I('more')}</button>`;
 const appbar = (t, sub = '', right = '') => `<div class="appbar" data-at="4">${backBtn}${ttl(t, sub)}${right}</div>`;
-const big = (t, s = '') => `<div class="appbar top" data-at="40" aria-hidden="true">${ttl(t)}</div><div class="bighead">${s && `<p>${s}</p>`}<h3>${t}</h3></div>`;
+const TOP = topScreens('../mockups/photos/');
 const photobar = (p, t, s, right = '') => `<div class="appbar photo" data-at="130">${backBtn}<div class="ttl" aria-hidden="true"><b>${t}</b></div>${right}</div><div class="photohead" style="${ph(p)}"><div><h3>${t}</h3><p>${s}</p></div></div>`;
 document.addEventListener('scroll', e => {
   const b = e.target.querySelector(':scope > .appbar'); if (!b) return;
   const on = e.target.scrollTop > +b.dataset.at; b.classList.toggle('on', on);
   if (b.matches('.photo')) e.target.parentNode.querySelector(':scope > .sbar')?.classList.toggle('w', !on);
 }, true);
-const bigbar = big('Còn 6 ngày nữa lên đường', 'Xin chào Minh Anh');
 const st = { draft: ['', 'edit', 'Nháp'], planned: ['planned', 'check', 'Đã có lịch'], going: ['going', 'pin', 'Đang đi'], past: ['', 'schedule', 'Đã qua'], gen: ['planned', 'refresh', 'Đang tạo'], fail: ['fail', 'error', 'Tạo chưa thành công'] };
 const status = k => `<span class="status ${st[k][0]}">${I(st[k][1])}${st[k][2]}</span>`;
-const trip = (p, t, d, s) => `<article class="trip"><div class="ph" style="${ph(p)}">${status(s)}</div><div class="bd"><h3 class="t-title-md">${t}</h3><p class="t-body-sm sec">${d}</p></div></article>`;
 const act = (n, a, b, name, desc, thumb, extra = '', ai = '') => `<div class="act ${ai}"><div class="tm">${a}<small>${b}</small></div><div class="ln"><b>${n}</b></div><div class="bx"><div><h4 class="t-title-md">${name}</h4><p class="t-body-sm sec">${desc}</p>${extra}</div>${thumb}</div></div>`;
 const th = p => `<span class="thumb" style="${ph(p)}"></span>`, thi = i => `<span class="thumb">${DUO(i)}</span>`;
 const leg = (i, t, ai = '') => `<div class="leg ${ai}"><span></span><span class="ln"></span><span>${I(i, 's')}${t}</span></div>`;
@@ -69,7 +67,7 @@ const C = [
   ['Switch', 'inp', 'M3', `<label class="switchrow"><span>Nhắc lịch trước 30 phút</span><input type="checkbox" class="switch" role="switch" checked></label><label class="switchrow"><span>Theo dõi vị trí khi đang mở app</span><input type="checkbox" class="switch" role="switch"></label>`, 'Mặc định tắt. Bật lần đầu mới xin quyền.'],
   ['SearchField', 'inp', 'M1', `<div class="fbox">${I('search')}<input aria-label="Tìm địa điểm" placeholder="Tìm trong Vũng Tàu"></div>`, 'Dùng ở Chọn địa điểm và trang quản trị.'],
   ['RatingInput', 'inp', 'M3', `<div class="stars" data-stars role="group" aria-label="Chấm sao">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="iconbtn ${i < 5 ? 'on' : ''}" aria-label="${i} sao">${I('star')}</button>`).join('')}</div>`, 'Chỉ mình người dùng thấy.'],
-  ['AppBar', 'nav', 'M1', `<div class="bars">${[['Màn cấp đầu', bigbar], ['Màn con', appbar('Chọn một phương án', 'Vũng Tàu, 3 ngày, 2 người')], ['Màn của chuyến đi', photobar('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026', moreBtn)]].map(([n, x], i) => `<div><div class="scr" tabindex="0" role="region" aria-label="${n}, cuộn thử">${x}<div class="${i === 2 ? 'over ' : ''}fill"><i></i><i></i><i></i><i></i></div></div><b>${n}</b></div>`).join('')}</div>`, 'Cuộn thử từng khung. Thanh hoà vào nền, khi cuộn mới có nền trắng và tên màn. Màu xanh để dành cho nút bấm. Nơi chưa có ảnh thì dùng kiểu màn con.'],
+  ['AppBar', 'nav', 'M1', `<div class="bars">${[['Màn cấp đầu', TOP.head('Sắp đi Vũng Tàu rồi!', 'Xin chào Minh Anh')], ['Màn con', appbar('Chọn một phương án', 'Vũng Tàu, 3 ngày, 2 người')], ['Màn của chuyến đi', photobar('honba', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026', moreBtn)]].map(([n, x], i) => `<div><div class="scr" tabindex="0" role="region" aria-label="${n}, cuộn thử">${x}<div class="${i === 2 ? 'over ' : ''}fill"><i></i><i></i><i></i><i></i></div></div><b>${n}</b></div>`).join('')}</div>`, 'Cuộn thử từng khung. Thanh hoà vào nền, khi cuộn mới có nền trắng và tên màn. Màu xanh để dành cho nút bấm. Nơi chưa có ảnh thì dùng kiểu màn con.'],
   ['BottomNav', 'nav', 'M1', `<div style="padding-top:34px">${nav()}</div>`, 'Năm mục từ M1, AI ở giữa. Nền xanh nhạt trượt theo mục đang chọn. Khe quanh nút AI đều 7. Từ M3 nút AI mở phần trò chuyện.'],
   ['DayTabs', 'nav', 'M1', dayTabs, 'Trượt ngang khi chuyến dài hơn màn.'],
   ['Tabs', 'nav', 'M1', tabs, 'M3 thêm tab Chi tiêu.'],
@@ -79,7 +77,9 @@ const C = [
   ['Dialog', 'fb', 'M1', `<div class="dialog"><h3 class="t-title-lg">Xoá chuyến đi này?</h3><p class="t-body">Lịch trình và ghi chú của chuyến Vũng Tàu sẽ mất. Không khôi phục được.</p><div class="acts">${btn('Giữ lại', 'text')}${btn('Xoá chuyến', 'destructive')}</div></div>`, 'Nút nói đúng việc sẽ xảy ra.'],
   ['BottomSheet', 'fb', 'M1', `<div class="sheet"><h3 class="t-title-lg">Đổi phương tiện</h3>${[['car', 'Ô tô', '9 phút'], ['walk', 'Đi bộ', '28 phút']].map(x => `<button type="button" class="listrow">${I(x[0])}<span>${x[1]}</span><span class="sec t-body-sm" style="flex:none">${x[2]}</span></button>`).join('')}</div>`, 'Cho panel và việc sửa nhanh.'],
   ['StateView', 'fb', 'M1', `<div class="states">${['loading', 'empty', 'error', 'offline'].map(k => `<div>${state(k)}</div>`).join('')}</div>`, 'Màn nào lấy dữ liệu từ máy chủ cũng có đủ bốn trạng thái.'],
-  ['TripCard', 'tr', 'M1', `<div class="g2">${trip('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', 'planned')}${trip('danang', 'Đà Nẵng', 'Chưa chọn phương án', 'draft')}</div>`, 'Ảnh lấy theo điểm đến.'],
+  ['TripCard', 'tr', 'M1', `<div class="g2"><div>${TOP.hero(TOP.first)}</div><div class="gap" style="align-content:start">${TOP.row('tuongchua', 'Vũng Tàu cùng gia đình', 'Có ba phương án, chưa chọn', 'data-x')}${TOP.row('baisau', 'Vũng Tàu cùng bạn bè', 'T7, 12/09/2026 đến CN, 13/09/2026')}</div></div>`, 'Thẻ lớn cho chuyến gần nhất, dòng nhỏ cho bản nháp và chuyến đã qua. Trang chủ thêm dòng điểm đầu tiên.'],
+  ['PlaceTile', 'tr', 'M1', `<div class="rowx">${[1, 3, 5].map(TOP.tile).join('')}</div>`, 'Ảnh thật của địa điểm. Chưa có ảnh thì hiện khung theo loại địa điểm, không mượn ảnh nơi khác.'],
+  ['Avatar', 'nav', 'M1', `<div class="rowx">${TOP.avatar('lg')}${TOP.avatar()}<span class="avatar">MA</span></div>`, 'M1 dùng hình vẽ mặc định. M2 cho đổi ảnh (FL2-46). Chữ cái đầu tên chỉ dùng trong danh sách nhóm.'],
   ['TripStatus', 'tr', 'M1', `<div class="rowx">${Object.keys(st).map(status).join('')}</div>`, 'Bốn trạng thái của chuyến, thêm hai trạng thái của lần tạo.'],
   ['ActivityRow', 'tr', 'M1', dayList(), 'Nét liền vì đây là lịch đã chọn. Cảnh báo nằm ngay trong dòng.'],
   ['LegRow', 'tr', 'M1', `<div>${leg('car', '9 phút, 2,1 km')}${leg('walk', '12 phút ' + est)}</div>`, 'Không lấy được tuyến thì gắn "ước tính" và không vẽ đường trên bản đồ.'],
@@ -91,6 +91,7 @@ const C = [
   ['ExpenseRow', 'tr', 'M3', `<div class="cost"><div class="r"><span><span class="avatar">MA</span>Ăn tối, Minh Anh trả</span><b>480.000 đ</b></div><div class="r"><span><span class="avatar">TH</span>Vé, Thu Hà trả</span><b>100.000 đ</b></div></div><div class="budget" style="margin-top:12px"><i style="width:42%"></i></div><p class="t-body-sm sec" style="margin-top:6px">Đã chi 2.100.000 đ trên 5.000.000 đ</p>`, 'Vượt ngân sách thì thanh đổi màu kèm dòng cảnh báo.'],
   ['Members', 'tr', 'M3', `<div class="rowx" style="justify-content:space-between"><div class="avatars"><span class="avatar">MA</span><span class="avatar">TH</span><span class="avatar">QB</span></div>${btn(I('share', 's') + 'Gửi lời mời', 'tonal')}</div>`, 'Thành viên là tài khoản đã tham gia chuyến.'],
   ['PostCard', 'tr', 'M3', `<article class="trip"><div class="ph" style="${ph('mykhe')}"></div><div class="bd"><h3 class="t-title-md">3 ngày ở Đà Nẵng cùng gia đình</h3><p class="t-body-sm sec">Thu Hà, 3 ngày</p><div class="rowx" style="justify-content:space-between">${btn('Xem lịch trình', 'tonal')}<button type="button" class="iconbtn" aria-label="Báo cáo bài đăng">${I('flag')}</button></div></div></article>`, 'Bài của người dùng không mang dấu AI.'],
+  ['AskBar', 'ai', 'M1', TOP.ask, 'Lối vào AI ở đầu Trang chủ. M1 mở biểu mẫu chuyến đi, M3 mở phần trò chuyện.'],
   ['AiMark', 'ai', 'M1', `<div class="rowx">${aimark()}<span class="aidisc" style="margin:0">${HAT}</span></div>`, 'Chỉ gắn cho đề xuất đang chờ bạn quyết.'],
   ['Mascot', 'ai', 'M1', `<div class="moods">${[['hi', 'Chào'], ['think', 'Đang nghĩ'], ['happy', 'Xong việc'], ['oops', 'Có lỗi'], ['sleep', 'Mất mạng']].map(x => `<button type="button" data-mood>${mascot(x[0])}${x[1]}</button>`).join('')}</div>`, 'Bấm để xem lại. Chỉ lặp khi đang chờ AI, còn lại chạy một lần rồi đứng yên.'],
   ['PlanCard', 'ai', 'M1', `<div data-plans class="gap">${P.map((p, i) => plan(...p, i === 1)).join('')}</div>`, 'Nét đứt là đề xuất, nét liền là đã chọn. Bấm thử một thẻ.'],
@@ -111,16 +112,17 @@ $('#components').innerHTML = Object.entries(G).map(([k, t]) => `<div class="cgro
 $$('[data-dates]').forEach(x => mountDates(x, { from: new Date(2026, 11, 18), to: new Date(2026, 11, 20) }));
 
 /* ---------- Màn mẫu ---------- */
-const phone = (t, b, foot = '') => `<figure class="ph0"><div class="phone ui"><div class="sbar${b.includes("photohead") ? " w" : ""}" aria-hidden="true">09:30<i></i></div><div class="scr">${b}</div>${foot}</div><figcaption>${t}</figcaption></figure>`;
+const phone = (t, b, foot = '') => `<figure class="ph0"><div class="phone ui"><div class="sbar${/photohead|tl-cover/.test(b) ? " w" : ""}" aria-hidden="true">09:30<i></i></div><div class="scr">${b}</div>${foot}</div><figcaption>${t}</figcaption></figure>`;
 const pad = x => `<div class="pad">${x}</div>`;
 $('#screens').innerHTML = [
-  phone('Trang chủ, M1, màn mới', bigbar + pad(trip('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', 'planned') + `<h3 class="t-title-md" style="margin:4px 0 0">Ngày 1 bắt đầu với</h3>` + act(1, '08:00', '09:00', 'Quán bánh khọt', 'Bữa sáng', `<span class="thumb">${DUO('restaurant')}</span>`)), nav(0)),
-  phone('Khám phá, M1, màn mới', big('Khám phá Vũng Tàu') + pad(`<div class="rowx">${['Tham quan', 'Ăn uống', 'Lưu trú'].map((x, i) => `<button type="button" class="chip" aria-pressed="${!i}">${x}</button>`).join('')}</div>${[['vungtau', 'Hải đăng Vũng Tàu', 'Ngắm toàn cảnh từ núi Nhỏ'], ['', 'Bãi Trước', 'Đi dạo và ngắm hoàng hôn']].map(x => `<article class="trip">${x[0] ? `<div class="ph" style="${ph(x[0])}"></div>` : ''}<div class="bd"><h3 class="t-title-md">${x[1]}</h3><p class="t-body-sm sec">${x[2]}</p></div></article>`).join('')}<div><h3 class="t-title-md">Sắp mở</h3><p class="t-body-sm sec">Hà Tiên, Nha Trang, TP.HCM, Đà Nẵng, Huế</p></div>`), nav(1)),
-  phone('Hành trình, M1', big('Hành trình của bạn') + pad(trip('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', 'planned') + trip('vungtau', 'Vũng Tàu cùng gia đình', 'Chưa chọn phương án', 'draft')), nav(3)),
+  phone('Trang chủ, M1, màn mới', TOP.home(), nav(0)),
+  phone('Khám phá, M1, màn mới', TOP.find(), nav(1)),
+  phone('Hành trình, M1', TOP.trips(), nav(3)),
+  phone('Tài khoản, M1', TOP.me(), nav(4)),
   phone('Chờ tạo lịch trình, M1', appbar('Vũng Tàu', 'T6, 18/12/2026 đến CN, 20/12/2026') + pad(`<div style="padding:56px 0 24px">${gen}</div><div class="banner">${I('info')}<div>Dựa trên thông tin bạn nhập: 3 ngày, 2 người, 5.000.000 đ, thích biển và ẩm thực.</div></div>`)),
   phone('So sánh phương án, M1', appbar('Chọn một phương án', 'Vũng Tàu, 3 ngày, 2 người') + pad(P.map(p => plan(...p)).join(''))),
   phone('Xem trước một phương án, M1', appbar('Phương án vừa', 'Vũng Tàu, 3 ngày, 2 người') + pad(`<div class="rowx" style="justify-content:space-between">${aimark()}<span class="t-money">3.900.000 đ</span></div>${dayTabs}${dayList('ai')}`), `<div class="decidebar">${btn('Quay lại so sánh', 'secondary')}${btn('Chọn phương án này')}</div>`),
-  phone('Lịch trình đã chọn, M1', photobar('vungtau', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', moreBtn) + `<div class="over">${tabs}${pad(dayTabs + dayList() + `<h3 class="t-title-md" style="margin:4px 0 0">Ngày 2 bắt đầu với</h3>` + act(1, '07:30', '08:30', 'Quán cà phê gần biển', 'Bữa sáng', `<span class="thumb">${DUO('restaurant')}</span>`) + `<h3 class="t-title-md" style="margin:4px 0 0">Ngày 3 bắt đầu với</h3>` + act(1, '08:00', '09:00', 'Bãi Sau', 'Tắm biển buổi sáng', `<span class="thumb">${DUO('landscape')}</span>`))}</div>`),
+  phone('Lịch trình đã chọn, M1', photobar('honba', 'Vũng Tàu cuối tuần', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', moreBtn) + `<div class="over">${tabs}${pad(dayTabs + dayList() + `<h3 class="t-title-md" style="margin:4px 0 0">Ngày 2 bắt đầu với</h3>` + act(1, '07:30', '08:30', 'Quán cà phê gần biển', 'Bữa sáng', `<span class="thumb">${DUO('restaurant')}</span>`) + `<h3 class="t-title-md" style="margin:4px 0 0">Ngày 3 bắt đầu với</h3>` + act(1, '08:00', '09:00', 'Bãi Sau', 'Tắm biển buổi sáng', `<span class="thumb">${DUO('landscape')}</span>`))}</div>`),
   phone('Trò chuyện với AI, M3', appbar('Trò chuyện với AI') + pad(msgs + `<p class="msg me">Cuối tuần này</p><div class="proposal">${aimark()}<p style="margin:8px 0 12px">Vũng Tàu, 3 ngày, từ T6, 18/12/2026. Mình có ba phương án trong 5.000.000 đ.</p>${btn('Xem ba phương án', 'primary block')}</div>`), `<div style="padding:8px 12px 12px;background:var(--color-surface)">${composer}</div>`)
 ].join('');
 
@@ -155,7 +157,7 @@ APP-07|Mã OTP|M1|AppBar OtpField Button
 APP-08|Tạo tài khoản|M1|TextField Checkbox Button
 APP-09|Điều khoản và chính sách|M1|AppBar Tabs StateView
 APP-10|Đồng ý lại điều khoản|M2|Checkbox Button
-APP-11|Danh sách chuyến đi|M1|AppBar TripCard TripStatus BottomNav StateView Dialog
+APP-11|Danh sách chuyến đi|M1|AppBar Avatar TripCard TripStatus BottomNav StateView Dialog
 APP-12|Biểu mẫu chuyến đi|M1|DestinationCard DateRangePicker TimeField NumberStepper MoneyField ChipGroup TextField GenerationLimit
 APP-13|Thứ tự điểm đến|M3|BottomSheet ListRow AiMark Button
 APP-14|Nơi ở đã đặt|M1|BottomSheet SearchField PlaceRow
@@ -186,7 +188,7 @@ APP-38|Bài đăng|M3|PostCard ActivityRow
 APP-39|Đăng chuyến đi|M3|TextField TripCard Checkbox Button
 APP-40|Điều khoản đăng bài|M3|Dialog Checkbox
 APP-41|Báo cáo bài đăng|M3|ReportContent
-APP-42|Cài đặt|M1|ListRow Switch BottomNav Dialog
+APP-42|Cài đặt|M1|Avatar ListRow Switch BottomNav Dialog
 APP-43|Thông tin ứng dụng|M1|ListRow AppBar
 APP-44|Hồ sơ|M2|TextField ChipGroup Button
 APP-45|Liên kết tài khoản|M2|ListRow Banner

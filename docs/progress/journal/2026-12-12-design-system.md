@@ -88,3 +88,14 @@
 - Căn cứ: app bar của Material 3 dùng màu surface và đổi sang surface container khi cuộn (tài liệu SAP Fiori Android, nguồn thứ cấp, chưa đọc được trang gốc m3.material.io); target SDK 35 trở lên thì nội dung tràn sau thanh trạng thái (developer.android.com).
 - Khác Material: khi cuộn dùng nền trắng kèm viền mảnh, không dùng surface container.
 - Ảnh đầu trang cần lớp phủ tối để chữ trắng đọc được; nơi chưa có ảnh thì dùng kiểu màn con.
+
+## Làm lại bốn màn cấp đầu
+
+- Ghi nhận: **Sang yêu cầu** "sửa màn cấp đầu theo các app du lịch hiện tại, hiện tại bị thô, có thêm avatar, hình ảnh và đề xuất chỉnh sửa thêm". Bản mới chờ Sang xem.
+- Trang chủ: lời chào kèm avatar, ô hỏi AI, thẻ chuyến sắp đi có ảnh lớn và số ngày còn lại, dải địa điểm nên ghé.
+- Khám phá: ô tìm (gõ không dấu cũng ra), nhóm địa điểm bằng icon, lưới ảnh, dải điểm đến sắp mở.
+- Hành trình: chuyến sắp đi là thẻ lớn, bản nháp và chuyến đã qua là dòng nhỏ. Tài khoản: thêm màn mẫu, có ảnh bìa, avatar, số chuyến.
+- Mã dùng chung ở `spikes/design-system/top.js` và `top.css`, điện thoại chạy thử cũng dùng. Thêm component Avatar, AskBar, PlaceTile; TripCard làm lại.
+- Avatar M1 là hình vẽ mặc định; đổi ảnh thuộc FL2-46 (M2).
+- Thêm 9 ảnh Wikimedia Commons, tác giả và giấy phép ở `spikes/mockups/photos/CREDITS.md`.
+- Cần thêm vào CR: số chuyến ở Tài khoản, ô tìm và nhóm địa điểm ở Khám phá, dải địa điểm nên ghé ở Trang chủ. Feature List v1.2 chưa có các phần này.
