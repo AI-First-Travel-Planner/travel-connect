@@ -389,6 +389,18 @@ const failed = (k, { at = 'Vũng Tàu', img = 'vungtau', kept = false } = {}) =>
 <div class="wbody"><div class="keep"><h4>${fix.length ? 'Chạm vào mục muốn đổi' : 'Thông tin bạn nhập vẫn còn đủ'}</h4><div class="rows">${row.map(([i, t, d], n) => `<button type="button" class="${fix.includes(n) ? 'fix' : ''}"><i>${icon(i, 'd', 'duo')}</i><span>${t}<b>${d}</b></span><em>Đổi</em></button>`).join('')}</div>${kept ? `<p class="safe">${icon('check', 'b')}Lịch hiện tại vẫn còn nguyên.</p>` : ''}</div><div class="two"><button type="button" class="btn primary block" ${fix.length ? '' : 'data-again'}>${fix.length ? (fix.length > 1 ? 'Đổi ngày hoặc nơi đến' : 'Chọn nơi khác') : 'Thử lại'}</button>${kept ? '<button type="button" class="btn text block">Về lịch hiện tại</button>' : fix.length ? '<button type="button" class="btn text block" data-again>Vẫn thử lại</button>' : '<button type="button" class="btn text block">Về Trang chủ</button>'}</div></div>${homebar}</div>`;
 };
 const FAILS = [['', failed('ai')], ['Chờ quá lâu', failed('slow')], ['Không có phương án phù hợp', failed('none')], ['Nơi đến chưa đủ dữ liệu', failed('place', { at: 'Hà Tiên', img: 'hatien' })], ['Tạo lại bị lỗi, lịch cũ còn nguyên', failed('ai', { kept: true })]];
+/* SCR-APP-18. Hộp thoại khi máy chủ trả COMMON_RATE_LIMITED. left: số giây còn phải chờ, lấy từ Retry-After; không có thì không ghi số. day: giới hạn 10 lần mỗi ngày của BRD, chờ backend */
+const mmss = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+const LIM = {
+  wait: ['sleep', 'Nghỉ tay một chút nhé', 'Bạn vừa tạo lịch nhiều lần liên tiếp. Thông tin chuyến đi vẫn được giữ.'],
+  soon: ['sleep', 'Nghỉ tay một chút nhé', 'Bạn vừa tạo lịch nhiều lần liên tiếp. Thử lại sau ít phút, thông tin chuyến đi vẫn được giữ.'],
+  ready: ['happy', 'Tạo tiếp được rồi', 'Thông tin chuyến đi vẫn còn đủ.'],
+  day: ['sleep', 'Hôm nay đã đủ 10 lần tạo', 'Bạn tạo tiếp được từ 00:00 ngày mai, 13/12. Lần tạo bị lỗi không tính.']
+};
+const limitIn = (k, left, kept) => { const [m, t, d] = LIM[k]; return `<span class="lring ${k}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/>${k === 'wait' ? `<circle class="on" cx="60" cy="60" r="54" pathLength="60" style="stroke-dashoffset:${60 - Math.min(left, 60)}"/>` : ''}</svg>${mascot(m)}</span><h3>${t}</h3><p>${d}</p>${k === 'wait' ? `<p class="clock" role="timer" aria-label="Tạo tiếp được sau ${left} giây">${mmss(left)}</p>` : ''}<div class="acts">${k === 'ready' ? '<button type="button" class="btn primary block">Tạo lịch trình</button><button type="button" class="btn text block">Để sau</button>' : `<button type="button" class="btn primary block">Đã hiểu</button>${kept ? '<button type="button" class="btn text block">Sửa lịch bằng tay</button>' : ''}`}</div>`; };
+const limit = (k, { left = 45, kept = false, run = false } = {}) => `<div class="dim"></div><div class="dialog lim18" role="alertdialog" aria-label="${LIM[k][1]}" ${run ? `data-left="${left}"` : ''}>${limitIn(k, left, kept)}</div>`;
+const onForm = over => `<div class="view ui page v12" data-i="18">${over}</div>`;
+const LIMITS = [['', onForm(limit('wait', { run: true }))], ['Chưa biết phải chờ bao lâu', onForm(limit('soon'))], ['Hết giờ chờ', onForm(limit('ready'))], ['Chuyến đã có lịch', failed('ai', { kept: true }).replace(/<\/div>$/, `${limit('wait', { left: 20, kept: true })}</div>`)], ['Khi có giới hạn 10 lần mỗi ngày', onForm(limit('day'))]];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -407,6 +419,7 @@ const DONE = {
   '14': STAY,
   '16': WAIT,
   '17': FAILS,
+  '18': LIMITS,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -545,3 +558,10 @@ const seeNow = () => document.querySelectorAll('.wait16 .now').forEach(l => { co
 seeNow(); document.fonts.ready.then(seeNow);
 /* SCR-APP-17: Thử lại chỉ gửi một lần; bản thật chuyển sang SCR-APP-16 */
 document.addEventListener('click', e => { const b = e.target.closest('.fail17 [data-again]'); if (!b || b.dataset.busy) return; const t = b.textContent; b.dataset.busy = 1; b.textContent = 'Đang gửi…'; setTimeout(() => { b.textContent = t; delete b.dataset.busy; }, 1500); });
+/* SCR-APP-18: khung chính đếm ngược khi đang thấy trên màn, về 0 thì đổi sang Tạo tiếp được rồi */
+const countdown = () => document.querySelectorAll('.lim18[data-left]').forEach(b => {
+  let n = +b.dataset.left, t = 0;
+  const tick = () => { n -= 1; if (n <= 0) { clearInterval(t); b.innerHTML = limitIn('ready'); b.setAttribute('aria-label', LIM.ready[1]); return; } b.querySelector('.clock').textContent = mmss(n); b.querySelector('.on').style.strokeDashoffset = 60 - Math.min(n, 60); };
+  const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); t = setInterval(() => { if (!document.hidden) tick(); }, 1000); } }, { threshold: .9 }); eye.observe(b);
+});
+addEventListener('load', countdown); // chờ bieu-mau.js điền xong các khung

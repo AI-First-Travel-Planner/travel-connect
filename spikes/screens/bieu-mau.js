@@ -68,6 +68,7 @@ const D = (a, b) => ({ a: new Date(2026, 11, a), b: new Date(2026, 11, b) });
 /* Khoá là mã khung: '' là SCR-APP-12, b là SCR-APP-12b… Tên khung ở TRIP trong screens.js; h đã bỏ, không dùng lại */
 const FULL = { d: ['vungtau'], ...D(18, 20), m: 5e6, n: 2 };
 const SHOTS = { _: {}, b: { ...FULL, at: 3, l: ['beach', 'restaurant'] }, c: { d: ['vungtau'], at: 1 }, d: { d: ['hue', 'danang', 'hoian'] }, e: { ...FULL, at: 3, l: ['beach', 'restaurant'], open: 1 }, f: { miss: 1 }, g: { d: ['hue', 'danang', 'hoian'], ...D(18, 19), at: 1, miss: 1 }, i: { find: 1, r: 't' }, j: { find: 1, q: 'phu' }, k: { find: 1, q: 'Bangkok' }, l: { d: ['phuquoc'] }, m: { d: ['vungtau'], ...D(18, 20), at: 2 }, n: { ...FULL, n: 6, m: 1e7, at: 2 }, o: { ...FULL, at: 1 }, p: { d: ['vungtau'] } };
+SHOTS[18] = { ...FULL, at: 3, l: ['beach', 'restaurant'] };
 const THREE = ['hoian', 'hue', 'danang'], CAR = 'Ô tô cá nhân';
 Object.assign(SHOTS, { 13: { d: THREE, ord: THREE }, '13b': { d: THREE, ord: THREE, by: CAR }, '13c': { d: THREE, ord: ['hoian', 'danang', 'hue'], by: CAR }, '13d': { d: THREE, ord: THREE, by: 'Máy bay' }, '13e': { d: THREE, ord: THREE, lift: 1 }, '13f': { d: ['hanoi', 'ninhbinh', 'hue', 'danang', 'hoian'], ord: ['hanoi', 'ninhbinh', 'hue', 'danang', 'hoian'] }, '13g': { d: THREE, ord: THREE, by: CAR, wait: 1 } });
 const H = x => ({ ...FULL, at: 3, l: ['beach', 'restaurant'], hb: { at: 'price', k: 'vungtau', q: '', a: '', m: 0, pick: HOTEL[0], ...x } }), BOOK = { pick: HOTEL[0], m: 18e5 };
@@ -78,7 +79,7 @@ document.querySelectorAll('.view.v12').forEach((v, id) => {
   const fig = v.closest('.shot'); fig.parentElement.append(...[...fig.parentElement.children].sort((x, y) => ORDER.indexOf(x.querySelector('.view').dataset.i) - ORDER.indexOf(y.querySelector('.view').dataset.i)));
 });
 document.querySelectorAll('.view.v12').forEach((v, id) => {
-  v.innerHTML = `${sysbar}<div class="root"></div>${homebar}`;
+  v.innerHTML = `${sysbar}<div class="root"></div>${homebar}${v.innerHTML}`;
   const s = { id, at: 0, d: [], a: null, b: null, m: 0, n: 0, l: [], go: [], h1: '', h2: '', open: 0, find: 0, q: '', r: '', stay: {}, hb: null, ord: null, by: '', wait: 0, miss: 0, busy: false, ...structuredClone(SHOTS[v.dataset.i]) }, root = v.querySelector('.root'), cal = document.createElement('div'), $ = q => root.querySelector(q);
   const draw = (f, keep = true) => {
     const was = $('.road .mc')?.style.left, img = $('.pics')?.style.backgroundImage, top = keep && $('.body')?.scrollTop || 0, open = !!$('.sr');

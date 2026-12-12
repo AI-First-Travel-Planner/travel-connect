@@ -261,3 +261,9 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 .ui .rows .fix{background:var(--sun-100)}.rows .fix i{background:#fff}
 .ui .safe{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:calc(15px*var(--fs));line-height:1.4;font-weight:600;color:var(--color-success)}.safe .i{flex:none;width:20px;height:20px}
 .two{flex:none;display:grid;gap:2px;padding-top:6px}.ui .wbody .two .text{min-height:48px}
+/* SCR-APP-18 Giới hạn tạo lịch trình */
+.ui .lim18{position:absolute;z-index:8;left:24px;right:24px;top:50%;transform:translateY(-50%);justify-items:center;gap:0;padding:24px 24px 16px;border-radius:28px;text-align:center}
+.lring{position:relative;display:grid;place-items:center;width:120px;height:120px;margin-bottom:14px}.lring>svg:first-child{position:absolute;inset:0;width:120px;height:120px;transform:rotate(-90deg)}.lring circle{fill:var(--color-primary-container)}.lring circle.on{fill:none;stroke:var(--sun-400);stroke-width:8;stroke-linecap:round;stroke-dasharray:60;transition:stroke-dashoffset 1s linear}.lring.ready circle{fill:var(--sun-100)}.ui .lring .mc{position:relative;z-index:1;inset:auto;width:76px;height:76px}
+.ui .lim18 h3{font-size:calc(22px*var(--fs));line-height:1.3;text-wrap:balance}.ui .lim18 p{margin:6px 0 0;font-size:calc(15px*var(--fs));line-height:1.5;color:var(--color-text-secondary);text-wrap:balance}.ui .lim18 .clock{margin-top:10px;font-size:calc(34px*var(--fs));line-height:1.2;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--color-text-primary)}
+.ui .lim18 .acts{display:grid;justify-content:stretch;gap:2px;width:100%;margin-top:18px;padding:0}.ui .lim18 .btn{min-height:52px;border-radius:26px;font-size:calc(16px*var(--fs))!important}.ui .lim18 .btn:last-child{margin-bottom:4px}
+@media(prefers-reduced-motion:reduce){.lring circle{transition:none!important}}
