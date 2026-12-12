@@ -97,13 +97,12 @@ $('#radius').innerHTML = [['sm', '8', 'Nhãn'], ['md', '16', 'Nút, trường, �
 $('#elev').innerHTML = [['card', 'Thẻ'], ['sheet', 'Tấm trượt, thanh quyết định'], ['dialog', 'Hộp thoại']].map(r => `<div><i style="box-shadow:var(--elevation-${r[0]})"></i><code>elevation.${r[0]}</code><span>${r[1]}</span></div>`).join('');
 $('#icons').innerHTML = Object.keys(ICON).map(k => `<span>${LINE.has(k) ? icon(k, 'b') : DUO(k)}<small>${k}</small></span>`).join('');
 
-/* ---------- Phủ 68 màn: 53 màn app theo design spec, 4 trang web, 11 trang quản trị ---------- */
+/* ---------- Phủ 67 màn: 52 màn app theo design spec, 4 trang web, 11 trang quản trị ---------- */
 const S = `APP-01|Splash|M1|Mascot
 APP-02|Hướng dẫn 1|M1|Button Mascot
 APP-03|Hướng dẫn 2|M1|Button PlanCard AiMark
 APP-04|Hướng dẫn 3|M1|Button ActivityRow
 APP-05|Đăng nhập|M1|TextField Button Banner Snackbar
-APP-08|Đồng ý điều khoản|M1|Mascot Checkbox Button Banner
 APP-09|Điều khoản và chính sách|M1|AppBar Tabs StateView
 APP-10|Đồng ý lại điều khoản|M2|Button ListRow StateView
 APP-11|Hành trình (Danh sách chuyến đi)|M1|BottomNav TripCard TripStatus ListRow Dialog Snackbar Members StateView

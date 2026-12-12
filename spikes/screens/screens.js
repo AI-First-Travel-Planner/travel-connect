@@ -61,12 +61,13 @@ const page = ({ title, mood = 'hi', kb = false, body, cls = '' }) => `<div class
 /* Ô đồng ý, SCR-APP-53 */
 const agreeBox = ({ id, agree = false, err = '', off = '' }) => `<div class="agree ${err ? 'error' : ''}"><label class="check"><input type="checkbox" ${agree ? 'checked' : ''} ${off} ${err ? `aria-invalid="true" aria-describedby="${id}c"` : ''}><span>Tôi đủ 18 tuổi, đồng ý <a href="#scr-app-09">Điều khoản sử dụng</a> và việc xử lý dữ liệu cá nhân theo <a href="#scr-app-09">Chính sách quyền riêng tư</a>.</span></label>${err ? `<p class="errline" id="${id}c">${icon('error', 'r', 's')}<span>${err}</span></p>` : ''}</div>`;
 let nSign = 0;
-const signup = ({ mood = 'hi', top = '', email = '', emailErr = '', pass = '', passOpt = {}, agree = false, agreeErr = '', busy = false, kb = false, lock = false, snack = '' } = {}) => {
+const signup = ({ mood = 'hi', top = '', email = '', emailErr = '', pass = '', passOpt = {}, agree = false, agreeErr = '', google = false, busy = false, kb = false, lock = false } = {}) => {
   const id = `s${++nSign}`, off = busy ? 'disabled' : '';
-  return page({ title: 'Tạo tài khoản', mood, kb, body: `<div class="form">${top}${field(id + 'a', 'Email', 'email', email, { off, err: emailErr })}${field(id + 'b', 'Mật khẩu', 'password', pass, { help: 'Ít nhất 8 ký tự.', off, ...passOpt })}${agreeBox({ id, agree, err: agreeErr, off })}<button type="button" class="btn primary block ${busy ? 'busy' : ''}" ${busy ? 'aria-busy="true"' : ''} ${lock ? 'disabled' : ''}>${busy ? '<span class="spin"></span>Đang tạo tài khoản…' : 'Tạo tài khoản'}</button>${kb ? '' : `<p class="or">hoặc</p><button type="button" class="btn block google" ${off}>${GLOGO}Tiếp tục bằng Google</button><p class="new">Đã có tài khoản?<button type="button" class="btn text" ${off}>Đăng nhập</button></p>`}</div>` });
+  return page({ title: 'Tạo tài khoản', mood, kb, body: `<div class="form">${top}${google ? `<p class="who">${GLOGO}<span>${ME}</span></p>` : field(id + 'a', 'Email', 'email', email, { off, err: emailErr }) + field(id + 'b', 'Mật khẩu', 'password', pass, { help: 'Ít nhất 8 ký tự.', off, ...passOpt })}${agreeBox({ id, agree, err: agreeErr, off })}<button type="button" class="btn primary block ${busy ? 'busy' : ''}" ${busy ? 'aria-busy="true"' : ''} ${lock ? 'disabled' : ''}>${busy ? '<span class="spin"></span>Đang tạo tài khoản…' : 'Tạo tài khoản'}</button>${kb || google ? '' : `<p class="or">hoặc</p><button type="button" class="btn block google" ${off}>${GLOGO}Tiếp tục bằng Google</button><p class="new">Đã có tài khoản?<button type="button" class="btn text" ${off}>Đăng nhập</button></p>`}</div>` });
 };
 const SIGNUP = [
   ['', signup()],
+  ['Vào bằng Google lần đầu', signup({ google: true })],
   ['Đang gõ mật khẩu', signup({ mood: 'sleep', email: ME, pass: 'matkhau', passOpt: { c: 'focus' }, kb: true })],
   ['Đang tải', signup({ mood: 'think', email: ME, pass: PW, agree: true, busy: true })],
   ['Lỗi nhập', signup({ mood: 'oops', email: 'ban@vidu', emailErr: 'Email không đúng định dạng.', pass: 'matkh', passOpt: { err: 'Mật khẩu cần ít nhất 8 ký tự.' }, agree: true })],
@@ -103,6 +104,18 @@ const VERIFY = [
   ['Vừa gửi lại', verify({ snack: 'Đã gửi lại thư.' })]
 ];
 
+/* SCR-APP-09. Hai văn bản là trang web hiện ngay trong app. Chữ ở đây là văn bản mẫu để xem bố cục, bản thật do chủ dự án duyệt */
+const LEGAL = [
+  ['Điều khoản', 'Điều khoản sử dụng', [['Ai dùng được ứng dụng', 'Bạn cần đủ 18 tuổi và đồng ý với điều khoản này để tạo tài khoản.'], ['Lịch trình do AI đề xuất', '<strong>Lịch trình chỉ để tham khảo.</strong> Bạn là người chọn phương án và có thể sửa lịch bất cứ lúc nào. Hãy kiểm giờ mở cửa trước khi đi.'], ['Chi phí là ước tính', 'Số tiền trong ứng dụng là ước tính và có thể khác giá thực tế. Phần chưa có giá được ghi rõ là chưa gồm.'], ['Tài khoản của bạn', 'Giữ kín mật khẩu. Bạn có thể xoá tài khoản ngay trong ứng dụng.']]],
+  ['Quyền riêng tư', 'Chính sách quyền riêng tư', [['Dữ liệu chúng tôi thu thập', 'Email, cách bạn đăng nhập, thông tin chuyến đi và những thay đổi bạn làm trên lịch trình.'], ['Vì sao cần dữ liệu này', 'Để bạn đăng nhập, để lập lịch trình, ước tính chi phí và lưu chuyến đi.'], ['Chia sẻ với bên xử lý', 'Dịch vụ AI chỉ nhận thông tin chuyến đi cần cho việc lập lịch, không nhận email của bạn.'], ['Xoá dữ liệu', 'Khi bạn xoá tài khoản, dữ liệu đang dùng được xoá ngay.']]]
+];
+let nLegal = 0;
+const legal = (on = 0, wait = false) => {
+  const id = `g${++nLegal}`;
+  const text = ([, h, l], i) => `<article id="${id}p${i}" role="tabpanel" aria-labelledby="${id}t${i}" ${i === on ? '' : 'hidden'}><p class="ver">Phiên bản 2026-10-25</p><h3 class="t-title-lg">${h}</h3><details><summary>Mục lục${icon('arrowDown', 'r', 's')}</summary><ol>${l.map(([q], k) => `<li><a href="#${id}s${i}${k}">${q}</a></li>`).join('')}</ol></details>${l.map(([q, a], k) => `<section id="${id}s${i}${k}"><h4 class="t-title-md">${q}</h4><p>${a}</p></section>`).join('')}</article>`;
+  return `<div class="view ui page legal"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="appbar on"><button type="button" class="iconbtn" aria-label="Quay lại">${icon('back')}</button><div class="ttl"><b>Điều khoản và chính sách</b></div></div><div class="tabs" role="tablist" aria-label="Văn bản">${LEGAL.map(([n], i) => `<button type="button" role="tab" id="${id}t${i}" aria-controls="${id}p${i}" aria-selected="${i === on}">${n}</button>`).join('')}</div><div class="scroll" tabindex="0">${wait ? `<div class="wait" role="img" aria-label="Đang tải">${[40, 70, 0, 100, 100, 60, 0, 55, 100, 90].map(w => w ? `<div class="skel" style="width:${w}%"></div>` : '<br>').join('')}</div>` : LEGAL.map(text).join('')}</div><span class="home dark" aria-hidden="true"></span></div>`;
+};
+
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -112,10 +125,17 @@ const DONE = {
   '05': LOGIN,
   '53': SIGNUP,
   '54': FORGOT,
-  '55': VERIFY
+  '55': VERIFY,
+  '09': [['', legal()], ['Tab Quyền riêng tư', legal(1)], ['Đang tải', legal(0, true)]]
 };
-const shot = ([no, name]) => `<div class="col ${(DONE[no] || []).length > 3 ? 'many' : ''}" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
+const shot = ([no, name]) => `<div class="col ${(DONE[no] || []).length > 2 ? 'many' : ''}" style="--n:${Math.min((DONE[no] || []).length, 4)}" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
 document.getElementById('board').innerHTML = FLOWS.map(([t, l]) => `<section class="flow"><h2>${t}</h2><div class="row">${l.map(shot).join('')}</div></section>`).join('');
 /* Nút con mắt đổi hiện hoặc ẩn mật khẩu */
 document.addEventListener('click', e => { const b = e.target.closest('.seen'); if (!b) return; if (b.closest('.banner')) return b.closest('.banner').remove(); const i = b.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.innerHTML = icon(show ? 'eyeOff' : 'eye'); b.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'); });
 document.addEventListener('click', e => { const v = e.target.closest('button.splash,[data-replay]')?.closest('.view'); if (v) { v.classList.remove('play'); void v.offsetWidth; v.classList.add('play'); } });
+/* SCR-APP-09: đổi tab; mục lục cuộn trong khung máy, không cuộn cả artboard */
+document.addEventListener('click', e => {
+  const t = e.target.closest('.legal [role=tab]'), a = e.target.closest('.legal details a');
+  if (t) { const v = t.closest('.view'); v.querySelectorAll('[role=tab]').forEach(b => b.setAttribute('aria-selected', b === t)); v.querySelectorAll('article').forEach(p => { p.hidden = p.id !== t.getAttribute('aria-controls'); }); v.querySelector('.scroll').scrollTop = 0; }
+  if (a) { e.preventDefault(); const to = document.getElementById(a.hash.slice(1)), box = a.closest('.scroll'); box.scrollTop += to.getBoundingClientRect().top - box.getBoundingClientRect().top - 16; }
+});

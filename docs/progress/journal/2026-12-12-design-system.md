@@ -146,3 +146,5 @@
 - Ghi nhận: **Sang duyệt** SCR-APP-55 ("duyệt Xác minh email, làm tiếp Đồng ý điều khoản").
 - SCR-APP-08: bốn khung (chính, đang tải, chưa đánh dấu, điều khoản vừa đổi). Nhân vật cách lá cờ một bước. Ô đồng ý dùng chung mã với Đăng ký. Đã thử trên Chrome: chữ 130% không tràn ngang, tắt hiệu ứng thì đứng yên. Chưa kiểm trên máy Android thật. Chờ Sang duyệt.
 - Ghi nhận: **Sang chốt** "APP-08 không hợp lý bỏ" ⇒ gỡ SCR-APP-08 khỏi artboard. Còn mở: `POST /account/me` vẫn bắt buộc có đồng ý điều khoản (account-api.md, `403 ACCOUNT_NOT_REGISTERED`), nên cần chốt nơi người vào bằng Google lần đầu đồng ý. Chưa sửa design spec cho tới khi chốt.
+- Ghi nhận: **Sang chốt** "cách 1" ⇒ người vào bằng Google lần đầu được đưa sang SCR-APP-53, chỉ còn ô đồng ý và nút "Tạo tài khoản". Design spec đã rút SCR-APP-08, còn 52 màn.
+- SCR-APP-09: ba khung (Điều khoản, Quyền riêng tư, đang tải), đổi tab và mục lục bấm được. Nội dung trong khung là văn bản mẫu để xem bố cục, bản thật chờ chủ dự án duyệt. Đã thử trên Chrome: chữ 130% không tràn ngang. Chưa kiểm trên máy Android thật. Chờ Sang duyệt.
