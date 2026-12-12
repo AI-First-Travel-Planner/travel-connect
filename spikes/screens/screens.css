@@ -37,11 +37,19 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 .tell{position:absolute;display:flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 10px;border-radius:var(--radius-sm);background:var(--color-surface);font-size:14px;font-weight:600;white-space:nowrap;box-shadow:var(--elevation-card)}.tell .i{width:18px;height:18px;color:var(--color-primary)}
 .art .mc{position:absolute;z-index:1;left:36px;top:305px;width:112px;height:112px}
 .art{background:var(--color-primary)}
-.offer{position:absolute;width:248px;height:74px;padding:4px 12px;border:2px dashed var(--color-ai-outline);border-radius:var(--radius-md);background:var(--color-surface);box-shadow:0 0 0 4px var(--color-surface);display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;gap:2px 8px;font-size:14px}.offer p{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600;line-height:20px}.offer b{white-space:nowrap;text-align:right;font-size:15px;line-height:24px;font-variant-numeric:tabular-nums}.offer small{grid-column:1/-1;font-size:13px;line-height:18px;color:var(--color-text-secondary)}
+.offer{position:absolute;z-index:calc(3 - var(--k));left:calc(32px + var(--k)*12px);right:calc(32px + var(--k)*12px);top:calc(146px - var(--k)*44px);box-sizing:border-box;height:72px;padding:0 16px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:0 -1px 10px rgba(8,26,54,.16);font-size:14px}
+.offer p{display:flex;align-items:center;gap:8px;height:44px;white-space:nowrap;font-weight:600}.offer b{margin-left:auto;font-variant-numeric:tabular-nums}
+.o1{background:var(--blue-50)}.o2{background:var(--blue-100)}
+.o0{height:auto;padding-bottom:14px;border:1.5px dashed var(--color-ai-outline);box-shadow:0 8px 24px rgba(8,26,54,.28)}.o0 p{height:52px}.o0 b{font-size:18px;letter-spacing:-.01em}
+.offer ol{position:relative;margin:0;padding:0;list-style:none}.offer ol::before{content:"";position:absolute;left:9px;top:12px;bottom:12px;border-left:2px dotted var(--sun-400)}
+.offer li{position:relative;padding-left:28px;line-height:28px;white-space:nowrap}.offer li::before{content:"";position:absolute;left:5px;top:9px;width:10px;height:10px;box-sizing:border-box;border:2.5px solid var(--color-primary);border-radius:50%;background:var(--color-surface)}.offer li span{display:inline-block;width:56px;color:var(--color-text-secondary)}
 .hatdisc{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:var(--color-primary)}.hatdisc svg{width:13px}
 .say{flex:1;padding:16px 24px 0}.say h3,.say p{text-wrap:balance}.say p{margin-top:8px;color:var(--color-text-secondary)}
 .foot{padding:0 24px 32px}.dots{display:flex;justify-content:center;gap:8px;margin-bottom:20px}.dots i{width:8px;height:8px;border-radius:4px;background:var(--color-border)}.dots .on{width:24px;background:var(--color-primary)}
-.play .tell,.play .offer{animation:tell var(--motion-spring) calc(var(--k)*160ms + 80ms) var(--ease-spring) backwards}
+.play .offer{animation:deal var(--motion-spring) calc(var(--k)*140ms + 120ms) var(--ease-spring) backwards}
+/* Thẻ sau trượt lên từ sau thẻ trước, như rút bài */
+@keyframes deal{from{opacity:0;transform:translateY(44px) scale(.97)}}
+.play .tell{animation:tell var(--motion-spring) calc(var(--k)*160ms + 80ms) var(--ease-spring) backwards}
 @keyframes tell{from{opacity:0;transform:translateY(10px) scale(.94)}}
 
-@media(prefers-reduced-motion:reduce){.play *,.splash .mc .cap{animation:none!important}.splash .spin{animation-duration:2.4s}}
+@media(prefers-reduced-motion:reduce){.play *,.play .mc .cap{animation:none!important}.splash .spin{animation-duration:2.4s}}
