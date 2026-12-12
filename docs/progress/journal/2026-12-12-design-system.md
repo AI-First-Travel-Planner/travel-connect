@@ -133,3 +133,5 @@
 - Ghi nhận: **Sang duyệt** SCR-APP-02 ("duyệt Hướng dẫn 1, làm tiếp Hướng dẫn 2").
 - SCR-APP-03: ba thẻ phương án nét đứt trên tuyến đường, nền xanh. Tiêu đề đổi thành "AI đề xuất, bạn so sánh" vì backend trả tối đa ba phương án, có thể ít hơn. Chờ Sang duyệt.
 - Ghi nhận: **Sang** phản hồi "mấy cái phương án hiện tại nhìn thô" ⇒ SCR-APP-03 đổi ba ô giống nhau thành chồng thẻ xếp lớp: thẻ trước mở lịch từng ngày và chi phí, hai thẻ sau lộ tên và chi phí. Chỉ thẻ trước có viền nét đứt, cả ba giữ nón lá. Chữ trong hình minh hoạ giữ cỡ cố định; tiêu đề và câu mô tả vẫn phóng theo cỡ chữ hệ thống. Sửa nón vẫn nảy khi máy tắt hiệu ứng (cả SCR-APP-01, 02). Chờ Sang duyệt.
+- Ghi nhận: **Sang duyệt** SCR-APP-03 ("duyệt Hướng dẫn 2, làm tiếp Hướng dẫn 3").
+- SCR-APP-04: lịch Ngày 1 nền liền, không nón lá, dòng giữa nhấc lên đang đổi giờ 11:30 thành 12:00. Không vẽ kéo thả vì SCR-APP-20 đổi thứ tự bằng cách đổi giờ. Đã thử trên Chrome: chữ 130% không tràn, tắt hiệu ứng thì đứng yên. Chưa kiểm trên máy Android thật. Chờ Sang duyệt.

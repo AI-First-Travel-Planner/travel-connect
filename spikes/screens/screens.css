@@ -44,11 +44,24 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 .offer ol{position:relative;margin:0;padding:0;list-style:none}.offer ol::before{content:"";position:absolute;left:9px;top:12px;bottom:12px;border-left:2px dotted var(--sun-400)}
 .offer li{position:relative;padding-left:28px;line-height:28px;white-space:nowrap}.offer li::before{content:"";position:absolute;left:5px;top:9px;width:10px;height:10px;box-sizing:border-box;border:2.5px solid var(--color-primary);border-radius:50%;background:var(--color-surface)}.offer li span{display:inline-block;width:56px;color:var(--color-text-secondary)}
 .hatdisc{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:var(--color-primary)}.hatdisc svg{width:13px}
+.dayc{position:absolute;left:32px;right:32px;top:60px;padding-bottom:6px;border-radius:var(--radius-lg);background:var(--color-surface);box-shadow:0 8px 24px rgba(8,26,54,.28);font-size:14px}
+.dayc>p{display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;font-size:16px;font-weight:700}.dayc>p span{margin-left:auto;font-size:14px;font-weight:500;color:var(--color-text-secondary)}
+.okdisc,.pen{display:grid;place-items:center;border-radius:50%;background:var(--color-primary);color:#fff}.okdisc{width:20px;height:20px}.dayc .okdisc .i{width:12px;height:12px}
+.stop{position:relative;display:grid;grid-template-columns:44px 40px 1fr;align-items:center;gap:12px;height:58px;padding:0 16px;font-size:13px;line-height:18px;color:var(--color-text-secondary);white-space:nowrap}
+.stop time{font-size:15px;line-height:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--color-text-primary)}.stop s{display:block;font-size:13px;line-height:16px;font-weight:500;color:var(--color-text-secondary)}.stop b{display:block;font-size:15px;line-height:20px;color:var(--color-text-primary)}
+.stop .ic{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--color-primary-container);color:var(--color-primary)}.stop .ic .i{width:22px;height:22px}
+.stop.edit{z-index:1;height:68px;margin:2px -12px;padding:0 28px;border-radius:20px;background:var(--color-surface);box-shadow:0 0 0 2px var(--color-primary),0 10px 24px rgba(8,26,54,.3)}.stop.edit time{color:var(--color-primary)}
+.pen{position:absolute;right:16px;top:50%;width:32px;height:32px;margin-top:-16px}.pen .i{width:16px;height:16px}
 .say{flex:1;padding:16px 24px 0}.say h3,.say p{text-wrap:balance}.say p{margin-top:8px;color:var(--color-text-secondary)}
 .foot{padding:0 24px 32px}.dots{display:flex;justify-content:center;gap:8px;margin-bottom:20px}.dots i{width:8px;height:8px;border-radius:4px;background:var(--color-border)}.dots .on{width:24px;background:var(--color-primary)}
 .play .offer{animation:deal var(--motion-spring) calc(var(--k)*140ms + 120ms) var(--ease-spring) backwards}
 /* Thẻ sau trượt lên từ sau thẻ trước, như rút bài */
 @keyframes deal{from{opacity:0;transform:translateY(44px) scale(.97)}}
+.play .dayc{animation:tell var(--motion-spring) 80ms var(--ease-spring) backwards}
+/* Dòng giữa nhấc lên khỏi lịch, rồi cây bút hiện ra */
+.play .stop.edit{animation:lift var(--motion-spring) 620ms var(--ease-spring) backwards}.play .pen{animation:pop var(--motion-spring) 860ms var(--ease-spring) backwards}
+@keyframes lift{from{transform:scale(.93);box-shadow:0 0 0 0 var(--color-primary),0 0 0 rgba(8,26,54,0)}}
+@keyframes pop{from{opacity:0;transform:scale(.4)}}
 .play .tell{animation:tell var(--motion-spring) calc(var(--k)*160ms + 80ms) var(--ease-spring) backwards}
 @keyframes tell{from{opacity:0;transform:translateY(10px) scale(.94)}}
 
