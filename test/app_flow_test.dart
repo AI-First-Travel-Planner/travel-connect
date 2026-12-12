@@ -108,7 +108,7 @@ void main() {
     // Mở lại màn 21: dữ liệu vẫn còn trong phiên.
     await tester.tap(find.text('Thiết lập hồ sơ du lịch (tuỳ chọn)'));
     await tester.pumpAndSettle();
-    expect(find.text('5000000'), findsOneWidget);
+    expect(find.text('5.000.000'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(Wrap).first,
@@ -269,7 +269,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Đà Nẵng, Hội An'), findsOneWidget);
-    expect(find.text('8000000'), findsOneWidget);
+    expect(find.text('8.000.000'), findsOneWidget);
     expect(find.text('Vui lòng nhập điểm đến'), findsNothing);
   });
 
@@ -346,14 +346,88 @@ void main() {
     expect(find.text('Ngân sách tham khảo: 8.000.000 ₫'), findsOneWidget);
     expect(find.textContaining('ngày'), findsOneWidget);
 
-    // Huỷ: về màn 03, giữ nguyên dữ liệu bước 1.
-    await tester.tap(find.text('Huỷ'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    // Tự chuyển sang màn 06 sau khi mô phỏng xong, mang đúng dữ liệu đã nhập.
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pumpAndSettle();
+    expect(find.text('Chọn lịch trình'), findsOneWidget);
+    expect(find.text('Phương án 1'), findsOneWidget);
+    expect(find.text('Phương án 2'), findsOneWidget);
+    expect(find.text('Phương án 3'), findsOneWidget);
+    expect(find.text('Đà Nẵng'), findsOneWidget);
+    expect(find.text('Ngân sách 8.000.000 ₫'), findsOneWidget);
+    expect(find.text('Lưu phương án đã chọn'), findsOneWidget);
 
+    // Chọn phương án khác bằng trạng thái cục bộ.
+    await tester.tap(find.text('Phương án 3'));
+    await tester.pump();
+    expect(find.text('Vượt ngân sách 2.500.000 ₫'), findsOneWidget);
+
+    // Xem chi tiết mở màn 07 với đúng phương án đang chọn.
+    await tester.tap(find.text('Xem chi tiết'));
+    await tester.pumpAndSettle();
+    expect(find.text('Phương án 3'), findsOneWidget);
+    expect(find.textContaining('Ngày 1 · '), findsOneWidget);
+    expect(find.text('Lưu lịch trình'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+
+    // Quay lại màn 04 rồi 03: dữ liệu đã nhập vẫn còn.
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('Tuỳ chọn thêm'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
     expect(find.text('Tạo chuyến đi'), findsOneWidget);
     expect(find.text('Đà Nẵng'), findsOneWidget);
     expect(find.text('8.000.000'), findsOneWidget);
+  });
+
+  testWidgets('ô ngân sách tự chèn dấu chấm khi gõ và xoá hết hiện lại hint',
+      (tester) async {
+    await tester.pumpWidget(_host(const TripCreateScreen()));
+
+    final budget = find.byType(TextField).last;
+    await tester.enterText(budget, '8000000');
+    await tester.pump();
+    expect(find.text('8.000.000'), findsOneWidget);
+
+    await tester.enterText(budget, '');
+    await tester.pump();
+    expect(find.text('8.000.000'), findsNothing);
+    expect(find.text('Ví dụ: 8.000.000'), findsOneWidget);
+  });
+
+  testWidgets('Huỷ ở màn chờ trước khi chuyển màn thì không mở màn kết quả',
+      (tester) async {
+    await tester.pumpWidget(_host(const TripCreateScreen()));
+
+    await tester.enterText(find.byType(TextField).first, 'Huế');
+    await tester.tap(find.byIcon(Icons.calendar_month_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '3000000');
+    await tester.pump();
+
+    await tester.tap(find.text('Tiếp tục'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tạo lịch trình'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Đang tạo lịch trình'), findsOneWidget);
+    await tester.tap(find.text('Huỷ'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    // Timer đã bị huỷ: không có màn 06 nào bật lên.
+    expect(find.text('Chọn lịch trình'), findsNothing);
+    expect(find.text('Tạo chuyến đi'), findsOneWidget);
   });
 
   testWidgets('Back của thiết bị từ màn chờ về màn 04 rồi màn 03 giữ dữ liệu',
