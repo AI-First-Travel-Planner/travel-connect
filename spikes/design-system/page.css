@@ -93,3 +93,5 @@ figure{margin:0;min-width:0}.cgrid .wide{grid-column:1/-1}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#hero .solid{transition:none}}
 .brand img[src$="app-icon.svg"]{border-radius:24%}
+.moods{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-around}.moods button{border:0;background:none;font:600 14px var(--type-family);color:var(--ink-700);cursor:pointer;min-width:104px;padding:16px 8px 8px;display:grid;justify-items:center;gap:10px}.moods .mc{width:84px}
+#icons .i{width:32px;height:32px;color:var(--blue-600)}

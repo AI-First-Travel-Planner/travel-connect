@@ -43,3 +43,12 @@
 - Ghi nhận: **Sang hỏi** "có bộ icon nào hiện đại và đẹp hơn không" ⇒ dựng `spikes/brand/icons/`: Solar (CC BY 4.0, phải ghi nguồn), Phosphor (MIT), Hugeicons (MIT), Material Symbols bo tròn (Apache 2.0). Đề xuất Phosphor hai màu. Chờ Sang chọn, chưa áp vào design system.
 - Nếu chọn Solar hoặc Phosphor hai màu: vàng không còn dành riêng cho AI ⇒ sửa quy tắc màu trong design system; dấu AI vẫn là nón lá và nét đứt.
 - Khi dựng app: cần duyệt thêm dependency hoặc nhúng riêng các icon cần dùng (hard rule #5).
+
+## Chốt icon Phosphor, chuyển động thân thiện hơn
+
+- Ghi nhận: **Sang chốt** "Phosphor, chuyển động animation thân thiện người dùng hơn" ⇒ design system lên bản đề xuất 1.2. Luật treo như trên, chỉ trong spike.
+- Icon: 44 icon Phosphor 2.1 (MIT) nhúng trong `icons.js`. Nét thường cho phần lớn màn, nét đậm cho cỡ nhỏ và icon thao tác, hai màu cho mục đang chọn và icon lớn. Vàng thành màu nhấn chung; AI nhận ra bằng nón lá, nét đứt và chữ.
+- Chuyển động: nảy tối đa 5%; màn mở app khoảng 1,5 giây, chạm để bỏ qua; đổi tab 220 ms; chỉ lặp khi chờ AI; máy tắt hiệu ứng thì đứng yên.
+- Thêm component `Mascot` (chào, đang nghĩ, xong việc, có lỗi, mất mạng), dùng ở nút AI, màn rỗng, lỗi, mất mạng, chờ AI. Tổng 47 component.
+- Tuyến đường lúc chờ AI đổi sang nét đứt cho đúng quy tắc: nét liền chỉ khi người dùng đã chọn.
+- Chưa thử trên máy thật và với trình đọc màn hình. Khi dựng app vẫn cần duyệt dependency hoặc nhúng icon (hard rule #5).
