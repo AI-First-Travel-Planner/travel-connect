@@ -35,13 +35,40 @@ const DAY1 = [['08:30', 'landscape', 'Hải đăng', 'Tham quan'], ['12:00', 're
 const DAYR = 'M-12 84C20 60 30 120 60 150M290 270C350 320 330 372 270 372S170 420 94 410';
 const art3 = `<svg class="sky" viewBox="0 0 360 456" aria-hidden="true"><defs><mask id="t3" maskUnits="userSpaceOnUse" x="-12" y="0" width="372" height="456"><path class="draw" pathLength="1" d="${DAYR}" fill="none" stroke="#fff" stroke-width="12"/></mask></defs><path mask="url(#t3)" d="${DAYR}" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/></svg><div class="dayc"><p><i class="okdisc">${icon('check', 'b')}</i>Ngày 1<span>T6, 18/12</span></p>${DAY1.map(([t, i, n, d, old]) => `<div class="stop ${old ? 'edit' : ''}"><time>${old ? `<s>${old}</s>` : ''}${t}</time><i class="ic">${icon(i, 'd')}</i><div><b>${n}</b>${d}</div>${old ? `<i class="pen">${icon('edit', 'b')}</i>` : ''}</div>`).join('')}</div>${mascot('hi', 'inv')}`;
 
+/* SCR-APP-05. Nhân vật phản ứng theo trạng thái: nhắm mắt khi gõ mật khẩu, bối rối khi lỗi */
+const GLOGO = '<svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>';
+const field = (id, label, type, value, { c = '', err = '', off = '' } = {}) => `<div class="field ${err ? 'error' : c}"><label for="${id}">${label}</label><div class="fbox"><input id="${id}" type="${type}" value="${value}" ${off} ${err ? `aria-invalid="true" aria-describedby="${id}e"` : ''}>${type === 'password' ? `<button type="button" class="seen" aria-label="Hiện mật khẩu" ${off}>${icon('eye')}</button>` : ''}</div>${err ? `<p class="help" id="${id}e">${icon('error', 'r', 's')}${err}</p>` : ''}</div>`;
+const bar = (kind, ic, text, shut = false) => `<div class="banner ${kind}" role="status">${icon(ic)}<div>${text}</div>${shut ? `<button type="button" class="seen" aria-label="Đóng thông báo">${icon('close')}</button>` : ''}</div>`;
+const KEYS = `<div class="keys" aria-hidden="true">${['1234567890', 'qwertyuiop', 'asdfghjkl', '⇧zxcvbnm⌫'].map(r => `<p>${[...r].map(k => `<i>${k}</i>`).join('')}</p>`).join('')}<p><i class="w">?123</i><i class="sp">Tiếng Việt</i><i class="w go">Xong</i></p></div>`;
+let nLogin = 0;
+const login = ({ mood = 'hi', top = '', email = '', emailOpt = {}, pass = '', passOpt = {}, busy = false, kb = false, snack = '' } = {}) => {
+  const id = `l${++nLogin}`, off = busy ? 'disabled' : '';
+  return `<div class="view ui login ${kb ? 'kb' : ''}">${SYS}<div class="hero"><svg class="edge" viewBox="0 0 360 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24C60 0 120 0 180 24S300 48 360 24V49H0Z"/></svg><div class="brand">${WORD}<p>Lên kế hoạch chuyến đi trong vài phút</p></div>${mascot(mood, 'inv')}</div><div class="form">${top}${field(id + 'a', 'Email', 'email', email, { off, ...emailOpt })}${field(id + 'b', 'Mật khẩu', 'password', pass, { off, ...passOpt })}<button type="button" class="btn text forgot" ${off}>Quên mật khẩu?</button><button type="button" class="btn primary block ${busy ? 'busy' : ''}" ${busy ? 'aria-busy="true"' : ''}>${busy ? '<span class="spin"></span>Đang đăng nhập…' : 'Đăng nhập'}</button>${kb ? '' : `<p class="or">hoặc</p><button type="button" class="btn block google" ${off}>${GLOGO}Tiếp tục bằng Google</button><p class="new">Chưa có tài khoản?<button type="button" class="btn text" ${off}>Tạo tài khoản</button></p>`}</div>${snack ? `<div class="snackbar" role="status"><span>${snack}</span><button type="button">Thử lại</button></div>` : ''}${kb ? KEYS : ''}<span class="home dark" aria-hidden="true"></span></div>`;
+};
+const ME = 'ban@vidu.vn', PW = 'matkhau123';
+const LOGIN = [
+  ['', login()],
+  ['Đang gõ mật khẩu', login({ mood: 'sleep', email: ME, pass: 'matkh', passOpt: { c: 'focus' }, kb: true })],
+  ['Bỏ trống email', login({ emailOpt: { err: 'Nhập email của bạn.' } })],
+  ['Đang tải', login({ mood: 'think', email: ME, pass: PW, busy: true })],
+  ['Sai email hoặc mật khẩu', login({ mood: 'oops', email: ME, pass: PW, passOpt: { err: 'Email hoặc mật khẩu chưa đúng.' } })],
+  ['Sai nhiều lần', login({ mood: 'oops', email: ME, top: bar('warning', 'warning', 'Bạn đã thử sai nhiều lần. Thử lại sau ít phút.') })],
+  ['Lỗi', login({ mood: 'oops', email: ME, pass: PW, snack: 'Chưa đăng nhập được.' })],
+  ['Mất mạng', login({ mood: 'oops', email: ME, pass: PW, top: bar('error', 'cloudOff', 'Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.') })],
+  ['Phiên hết hạn', login({ email: ME, top: bar('', 'info', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.') })],
+  ['Sau khi xoá tài khoản', login({ top: bar('', 'info', 'Tài khoản của bạn đã được xoá.', true) })]
+];
+
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
   '02': [['', `<div class="view ui intro play">${intro(1, art1, 'Kể chuyến đi bạn muốn', 'Chọn nơi đến, ngày đi, số người và ngân sách.')}</div>`]],
   '03': [['', `<div class="view ui intro play">${intro(2, art2, 'AI đề xuất, bạn so sánh', 'Tối đa ba phương án, có lịch từng ngày và chi phí.')}</div>`]],
-  '04': [['', `<div class="view ui intro play">${intro(3, art3, 'Bạn chọn, bạn sửa', 'Đổi giờ, đổi nơi, đổi&nbsp;quán lúc nào cũng được.')}</div>`]]
+  '04': [['', `<div class="view ui intro play">${intro(3, art3, 'Bạn chọn, bạn sửa', 'Đổi giờ, đổi nơi, đổi&nbsp;quán lúc nào cũng được.')}</div>`]],
+  '05': LOGIN
 };
-const shot = ([no, name]) => `<div class="col" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
+const shot = ([no, name]) => `<div class="col ${(DONE[no] || []).length > 3 ? 'many' : ''}" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
 document.getElementById('board').innerHTML = FLOWS.map(([t, l]) => `<section class="flow"><h2>${t}</h2><div class="row">${l.map(shot).join('')}</div></section>`).join('');
+/* Nút con mắt đổi hiện hoặc ẩn mật khẩu */
+document.addEventListener('click', e => { const b = e.target.closest('.seen'); if (!b) return; if (b.closest('.banner')) return b.closest('.banner').remove(); const i = b.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.innerHTML = icon(show ? 'eyeOff' : 'eye'); b.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'); });
 document.addEventListener('click', e => { const v = e.target.closest('button.splash,[data-replay]')?.closest('.view'); if (v) { v.classList.remove('play'); void v.offsetWidth; v.classList.add('play'); } });
