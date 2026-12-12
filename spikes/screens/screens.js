@@ -1,6 +1,6 @@
 /* Artboard màn app. Mỗi lần chỉ thiết kế một màn, chủ dự án duyệt rồi mới sang màn kế tiếp. Mã và tên màn theo design spec. */
 const FLOWS = [
-  ['Bắt đầu', [['01', 'Splash'], ['02', 'Hướng dẫn 1'], ['03', 'Hướng dẫn 2'], ['04', 'Hướng dẫn 3'], ['05', 'Đăng nhập'], ['53', 'Đăng ký'], ['54', 'Quên mật khẩu'], ['55', 'Xác minh email'], ['08', 'Đồng ý điều khoản'], ['09', 'Điều khoản và chính sách'], ['10', 'Đồng ý lại điều khoản']]],
+  ['Bắt đầu', [['01', 'Splash'], ['02', 'Hướng dẫn 1'], ['03', 'Hướng dẫn 2'], ['04', 'Hướng dẫn 3'], ['05', 'Đăng nhập'], ['53', 'Đăng ký'], ['54', 'Quên mật khẩu'], ['55', 'Xác minh email'], ['09', 'Điều khoản và chính sách'], ['10', 'Đồng ý lại điều khoản']]],
   ['Bốn màn chính', [['51', 'Trang chủ'], ['52', 'Khám phá'], ['11', 'Hành trình (Danh sách chuyến đi)'], ['42', 'Tài khoản']]],
   ['Tạo chuyến', [['12', 'Biểu mẫu chuyến đi'], ['13', 'Thứ tự điểm đến'], ['14', 'Nơi ở đã đặt'], ['16', 'Chờ tạo lịch trình'], ['17', 'Lỗi tạo lịch trình'], ['18', 'Giới hạn tạo lịch trình'], ['19', 'So sánh phương án']]],
   ['Chuyến đi', [['20', 'Lịch trình'], ['21', 'Bản đồ'], ['22', 'Chi phí'], ['24', 'Chi tiết hoạt động'], ['25', 'Sửa hoạt động'], ['26', 'Chọn địa điểm'], ['27', 'Chặng di chuyển'], ['28', 'Đổi thông tin chuyến'], ['30', 'Báo cáo nội dung']]],
@@ -58,7 +58,7 @@ const LOGIN = [
 
 /* SCR-APP-53. Khung màn con: thanh trên có nút quay lại, tiêu đề lớn, tuyến đường dẫn tới nhân vật; thân cuộn được. Có bàn phím thì tiêu đề lên thanh trên */
 const page = ({ title, mood = 'hi', kb = false, body, cls = '' }) => `<div class="view ui page ${cls} ${kb ? 'kb' : ''}"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="appbar ${kb ? 'on' : ''}"><button type="button" class="iconbtn" aria-label="Quay lại">${icon('back')}</button><div class="ttl">${kb ? `<b>${title}</b>` : ''}</div>${kb ? mascot(mood) : ''}</div><div class="scroll">${kb ? '' : `<div class="lead"><h3 class="t-display">${title}</h3><svg class="path" viewBox="0 0 312 40" aria-hidden="true"><path d="M2 12C60 40 130 -4 190 16S250 38 268 30" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/></svg>${mascot(mood)}</div>`}${body}</div>${kb ? KEYS : ''}<span class="home dark" aria-hidden="true"></span></div>`;
-/* Ô đồng ý, dùng chung cho SCR-APP-53 và 08 */
+/* Ô đồng ý, SCR-APP-53 */
 const agreeBox = ({ id, agree = false, err = '', off = '' }) => `<div class="agree ${err ? 'error' : ''}"><label class="check"><input type="checkbox" ${agree ? 'checked' : ''} ${off} ${err ? `aria-invalid="true" aria-describedby="${id}c"` : ''}><span>Tôi đủ 18 tuổi, đồng ý <a href="#scr-app-09">Điều khoản sử dụng</a> và việc xử lý dữ liệu cá nhân theo <a href="#scr-app-09">Chính sách quyền riêng tư</a>.</span></label>${err ? `<p class="errline" id="${id}c">${icon('error', 'r', 's')}<span>${err}</span></p>` : ''}</div>`;
 let nSign = 0;
 const signup = ({ mood = 'hi', top = '', email = '', emailErr = '', pass = '', passOpt = {}, agree = false, agreeErr = '', busy = false, kb = false, lock = false, snack = '' } = {}) => {
@@ -103,16 +103,6 @@ const VERIFY = [
   ['Vừa gửi lại', verify({ snack: 'Đã gửi lại thư.' })]
 ];
 
-/* SCR-APP-08. Nhân vật còn cách lá cờ đúng một bước */
-const LAST = mood => `<div class="last" data-replay><svg viewBox="0 0 360 232" aria-hidden="true"><defs><mask id="s${++nSign}" maskUnits="userSpaceOnUse" x="-10" y="0" width="380" height="232"><path class="draw" pathLength="1" d="M-10 120C40 70 70 190 128 178C150 172 172 178 188 186" fill="none" stroke="#fff" stroke-width="12"/></mask></defs><path d="M0 196C70 160 130 206 200 190S310 158 360 176V232H0Z" fill="var(--blue-100)"/><path d="M0 214C90 190 160 226 240 206S330 196 360 202V232H0Z" fill="var(--blue-50)"/><path d="M0 230C80 214 150 236 230 224S330 216 360 222V233H0Z" fill="var(--color-background)"/><path mask="url(#s${nSign})" d="M-10 120C40 70 70 190 128 178C150 172 172 178 188 186" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/><path d="M206 186C222 184 236 180 252 174" fill="none" stroke="var(--blue-300)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/><g class="flag"><path d="M268 172V84" stroke="var(--blue-900)" stroke-width="6" stroke-linecap="round"/><path d="M271 86C288 76 300 96 322 86V122C300 132 288 112 271 122Z" fill="var(--sun-400)"/></g></svg>${mascot(mood)}</div>`;
-const consent = ({ mood = 'hi', top = '', agree = false, err = '', busy = false } = {}) => `<div class="view ui page consent play"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="scroll">${LAST(mood)}<div class="form"><h3 class="t-display">Một bước nữa</h3><p class="who">${GLOGO}<span>${ME}</span></p>${top}${agreeBox({ id: 'c' + ++nSign, agree, err, off: busy ? 'disabled' : '' })}</div><div class="acts"><button type="button" class="btn primary block ${busy ? 'busy' : ''}" ${busy ? 'aria-busy="true"' : ''}>${busy ? '<span class="spin"></span>Đang tạo tài khoản…' : 'Đồng ý và tiếp tục'}</button><button type="button" class="btn text block" ${busy ? 'disabled' : ''}>Không đồng ý</button></div></div><span class="home dark" aria-hidden="true"></span></div>`;
-const CONSENT = [
-  ['', consent()],
-  ['Đang tải', consent({ mood: 'think', agree: true, busy: true })],
-  ['Chưa đánh dấu', consent({ mood: 'oops', err: 'Bạn cần xác nhận đủ 18 tuổi và đồng ý điều khoản để tạo tài khoản.' })],
-  ['Điều khoản vừa đổi', consent({ top: bar('warning', 'warning', 'Điều khoản đã được cập nhật, vui lòng xem lại.') })]
-];
-
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -122,8 +112,7 @@ const DONE = {
   '05': LOGIN,
   '53': SIGNUP,
   '54': FORGOT,
-  '55': VERIFY,
-  '08': CONSENT
+  '55': VERIFY
 };
 const shot = ([no, name]) => `<div class="col ${(DONE[no] || []).length > 3 ? 'many' : ''}" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
 document.getElementById('board').innerHTML = FLOWS.map(([t, l]) => `<section class="flow"><h2>${t}</h2><div class="row">${l.map(shot).join('')}</div></section>`).join('');

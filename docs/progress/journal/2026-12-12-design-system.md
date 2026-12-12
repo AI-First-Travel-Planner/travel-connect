@@ -145,3 +145,4 @@
 - SCR-APP-55: bốn khung (chính, đang tải, chưa xác minh, vừa gửi lại). Vào từ Đăng ký thì không có nút quay lại, dùng "Để sau"; mở từ Tài khoản thì có. Đã thử trên Chrome, chữ 130%: khung có dải nhắc phải cuộn dọc, các khung khác vừa màn. Chưa kiểm trên máy Android thật. Chờ Sang duyệt.
 - Ghi nhận: **Sang duyệt** SCR-APP-55 ("duyệt Xác minh email, làm tiếp Đồng ý điều khoản").
 - SCR-APP-08: bốn khung (chính, đang tải, chưa đánh dấu, điều khoản vừa đổi). Nhân vật cách lá cờ một bước. Ô đồng ý dùng chung mã với Đăng ký. Đã thử trên Chrome: chữ 130% không tràn ngang, tắt hiệu ứng thì đứng yên. Chưa kiểm trên máy Android thật. Chờ Sang duyệt.
+- Ghi nhận: **Sang chốt** "APP-08 không hợp lý bỏ" ⇒ gỡ SCR-APP-08 khỏi artboard. Còn mở: `POST /account/me` vẫn bắt buộc có đồng ý điều khoản (account-api.md, `403 ACCOUNT_NOT_REGISTERED`), nên cần chốt nơi người vào bằng Google lần đầu đồng ý. Chưa sửa design spec cho tới khi chốt.
