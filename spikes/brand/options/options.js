@@ -59,7 +59,7 @@ const PLACES = [['Tham quan', 'landscape', 'Hải đăng Vũng Tàu', 'Ngắm to
 const VIEW = [
   () => `<p class="hi">Xin chào Minh Anh</p><h3>Còn 6 ngày nữa lên đường</h3><button type="button" class="trip" data-open="vungtau|Vũng Tàu cuối tuần"><i style="${img('vungtau')}"></i><div><b>Vũng Tàu cuối tuần</b><span>T6, 18/12/2026 đến CN, 20/12/2026</span></div></button><h4>Ngày 1 bắt đầu với</h4><div class="list"><div class="pl">${icon('restaurant', 'd', 'duo')}<span><b>Quán bánh khọt</b>08:00, bữa sáng</span></div></div>`,
   () => `<h3>Khám phá Vũng Tàu</h3><div class="chips one">${['Tất cả', 'Tham quan', 'Ăn uống', 'Lưu trú'].map((c, i) => `<button type="button" data-f="${i ? c : ''}" aria-pressed="${!i}">${c}</button>`).join('')}</div><div class="list">${PLACES.map(([g, i, n, d]) => `<div class="pl" data-g="${g}">${icon(i, 'd', 'duo')}<span><b>${n}</b>${d}</span></div>`).join('')}</div><h4>Sắp mở</h4><p class="soon">Hà Tiên, Nha Trang, TP.HCM, Đà Nẵng, Huế</p>`,
-  () => `<h3>Bạn muốn đi đâu?</h3><div class="ask">Vũng Tàu, 3 ngày, 2 người, 5.000.000 đ</div><div class="chips">${['Biển', 'Ẩm thực', 'Lịch sử', 'Thiên nhiên'].map((c, i) => `<button type="button" aria-pressed="${i < 2}">${c}</button>`).join('')}</div><button type="button" class="btn" data-gen>Tạo lịch trình</button>`,
+  () => `<h3>Bạn muốn đi đâu?</h3><div class="ask">Vũng Tàu, 2 người, 5.000.000 đ</div><div data-dates></div><div class="chips">${['Biển', 'Ẩm thực', 'Lịch sử', 'Thiên nhiên'].map((c, i) => `<button type="button" aria-pressed="${i < 2}">${c}</button>`).join('')}</div><button type="button" class="btn" data-gen>Tạo lịch trình</button>`,
   () => `<h3>Hành trình của bạn</h3><button type="button" class="trip" data-open="vungtau|Vũng Tàu cuối tuần"><i style="${img('vungtau')}"></i><div><b>Vũng Tàu cuối tuần</b><span>T6, 18/12/2026 đến CN, 20/12/2026</span></div></button><button type="button" class="trip" data-plans><div><b>Vũng Tàu cùng gia đình</b><span>Chưa chọn phương án</span></div></button>`,
   () => '<h3>Tài khoản</h3><div class="list"><div>Thông tin ứng dụng</div><div>Đăng xuất</div></div>'
 ];
@@ -68,15 +68,15 @@ const PLANS = () => `<h3>Chọn một phương án</h3><div class="plans">${[['T
 
 const DONE = () => `<div class="done"><div class="who">${cheer()}${mascot('happy')}</div><h3>Lịch trình đã sẵn sàng</h3><button type="button" class="btn" data-home>Xem chuyến đi</button></div>`;
 
-const st = { logo: 'tc', nav: 'n2', tab: 0 }; let timer;
+const st = { logo: 'tc', nav: 'n2', tab: 0 }; let timer, dates;
 const phone = $('#phone');
 const swap = (html, dir) => {
-  const old = $('.view', phone), v = document.createElement('div'); v.className = 'view'; v.innerHTML = html; phone.prepend(v);
+  const old = $('.view', phone), v = document.createElement('div'); v.className = 'view'; v.innerHTML = html; phone.prepend(v); const dt = $('[data-dates]', v); dates = dt && mountDates(dt, { host: phone });
   if (!old) return; if (calm.matches) return old.remove();
   v.animate([{ opacity: 0, transform: `translateX(${dir * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.9,.25,1)' });
   old.style.pointerEvents = 'none'; old.animate([{ opacity: 1 }, { opacity: 0, transform: `translateX(${dir * -16}px)` }], { duration: 120, easing: 'ease-in', fill: 'forwards' }).onfinish = () => old.remove();
 };
-const go = i => { if (i === st.tab && i !== 2 && !$('.gen,.plans,.done', phone)) { setTab($('.nav', phone), i); return; } clearTimeout(timer); const d = Math.sign(i - st.tab) || 1; st.tab = i; setTab($('.nav', phone), i); swap(VIEW[i](), d); };
+const go = i => { if (i === st.tab && i !== 2 && !$('.gen,.plans,.done', phone)) { setTab($('.nav', phone), i); return; } clearTimeout(timer); $('.dr-sheet', phone)?.remove(); const d = Math.sign(i - st.tab) || 1; st.tab = i; setTab($('.nav', phone), i); swap(VIEW[i](), d); };
 const splash = () => {
   clearTimeout(timer); $('.detail', phone)?.remove(); st.tab = 0; const b = B[st.logo];
   phone.innerHTML = `<div class="view">${VIEW[0]()}</div>${navHTML(st.nav, st.logo)}<div class="splash play" style="--bg:${b.bg}">${st.logo === 'tc' ? mascot('hi', 'inv') : mark(st.logo, { cls: 'm' })}${two(st.logo)}</div>`;
@@ -100,7 +100,7 @@ phone.addEventListener('click', e => {
   if ('plans' in b.dataset) return swap(PLANS(), 1);
   if ('f' in b.dataset) { $$('.one button', phone).forEach(x => x.setAttribute('aria-pressed', x === b)); $$('[data-g]', phone).forEach(x => { x.hidden = !!b.dataset.f && x.dataset.g !== b.dataset.f; }); return; }
   if (b.closest('.chips')) return b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
-  if ('gen' in b.dataset) { swap(GEN(), 1); timer = setTimeout(() => swap(PLANS(), 1), calm.matches ? 600 : 2900); return; }
+  if ('gen' in b.dataset) { if (dates && !dates.valid()) return; swap(GEN(), 1); timer = setTimeout(() => swap(PLANS(), 1), calm.matches ? 600 : 2900); return; }
   if (b.classList.contains('plan')) { b.parentElement.classList.add('has'); $$('.plan', b.parentElement).forEach(p => p.setAttribute('aria-pressed', p === b)); $('[data-use]', phone).hidden = false; return; }
   if ('use' in b.dataset) return swap(DONE(), 1);
   if ('home' in b.dataset) go(3);

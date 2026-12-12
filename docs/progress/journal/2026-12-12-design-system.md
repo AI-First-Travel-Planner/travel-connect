@@ -73,3 +73,10 @@
 - Hành trình: là Danh sách chuyến đi (SCR-APP-11). Tài khoản: là Cài đặt (SCR-APP-42).
 - Hai màn mới, và việc màn đầu tiên sau đăng nhập đổi từ Danh sách chuyến đi sang Trang chủ, đều khác Feature List v1.2 (mục 2 Sitemap) ⇒ ghi vào cùng phiếu CR của thanh 5 mục.
 - Nguồn Feature List v1.2 là bản nháp ở repo `travel-spec`, nhánh `ba/docs-ba-rewrite`. Bản trong submodule `specs/` là v2.3 cũ (28/10/2026), không dùng làm nền.
+
+## Ngày đi và ngày về chọn trên lịch
+
+- Ghi nhận: **Sang chốt** "ngày về là dạng chọn calendar". BRD FR-ATP2-11 và BRULE-ATP2-10 đang ghi "ngày về (hoặc số ngày)" ⇒ giao diện dùng lịch, không có ô nhập số ngày; cần cập nhật hai mã này khi làm CR.
+- Thay `DateTimeField` bằng hai component: `DateRangePicker` (một lịch cho cả ngày đi và ngày về) và `TimeField` (khung giờ mỗi ngày). Tổng 48 component.
+- Cách dùng: ô để trống ban đầu, chọn ngày đi xong lịch chuyển sang ngày về, ngày đã qua bị khoá, chuyến trong ngày được phép, thiếu ngày thì báo ngay tại ô. Tuần bắt đầu từ thứ Hai.
+- Còn mở: chưa tìm thấy giới hạn số ngày tối đa của một chuyến trong BRD v1.3, nên lịch chưa chặn chuyến dài.
