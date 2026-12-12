@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chọn bộ icon</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../design-system/tokens.css"><link rel="stylesheet" href="../../design-system/components.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink-900);font:400 16px/1.5 var(--type-family);padding:48px 40px 72px;max-width:1280px;margin:auto}
+h1{font-size:clamp(30px,3.6vw,46px);letter-spacing:-.02em;margin:0 0 36px}h2{font-size:24px;margin:0}p{margin:4px 0 0;color:var(--ink-700)}.lic{font-size:14px;color:var(--ink-600)}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:48px 40px}
+.card{background:var(--ink-50);border-radius:28px;margin-top:18px;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 8px;padding:26px 16px 34px}.grid div{text-align:center;font-size:13px;color:var(--ink-700)}
+.grid i{display:grid;place-items:center;width:60px;height:60px;border-radius:20px;background:#fff;margin:0 auto 6px;color:var(--blue-600);box-shadow:var(--elevation-card)}.grid svg{width:32px;height:32px;display:block}
+.two .grid .lo,.two .bottomnav [aria-current] .lo{fill:var(--sun-400);opacity:1}
+.card .bottomnav .ic{fill:initial;stroke:none;stroke-width:initial;width:28px;height:28px;display:grid;position:relative}.card .bottomnav .ic svg{width:28px;height:28px;grid-area:1/1;transition:opacity .2s,transform .6s var(--ease-spring)}
+.bottomnav .on,.bottomnav [aria-current] .off{opacity:0}.bottomnav [aria-current] .on{opacity:1}.bottomnav .on{transform:scale(.5)}.bottomnav [aria-current] .on{transform:none}
+@media(max-width:600px){body{padding:28px 16px 56px}.grid i{width:54px;height:54px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><h1>Chọn bộ icon</h1><main id="m"></main>
+<script src="icons-data.js"></script><script>
+const T=['Chuyến đi','Cộng đồng',0,'Đã lưu','Tài khoản'],M='<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff" d="M50 95C38 80 23 69 23 48V40H77V48C77 69 62 80 50 95Z"/><g fill="#0B2E5E"><circle cx="40" cy="56" r="3.8"/><circle cx="60" cy="56" r="3.8"/></g><path d="M41 65Q50 74 59 65" fill="none" stroke="#0B2E5E" stroke-width="4" stroke-linecap="round"/><path fill="#FFC22E" d="M50 7C58 23 72 34 91 40C95 41.5 94 47 89 47H11C6 47 5 41.5 9 40C28 34 42 23 50 7Z"/></svg>';
+m.innerHTML=SETS.map(s=>{const nv=T.map((t,i)=>{const k=i>2?i-1:i;return t?`<button type="button" ${i?'':'aria-current="page"'}><span class="ic">${s.off[k].replace('<svg','<svg class="off"')}${s.on[k].replace('<svg','<svg class="on"')}</span>${t}</button>`:`<button type="button" class="ai"><span class="aidisc">${M}</span>Tạo với AI</button>`}).join('');
+return `<section class="${['solar','ph'].includes(s.id)?'two':''}" id="${s.id}"><h2>${s.name}</h2><p>${s.desc}</p><p class="lic">Giấy phép: ${s.lic}</p><div class="card ui"><div class="grid">${s.rest.map((x,i)=>`<div><i>${x}</i>${NAMES[i+4]}</div>`).join('')}</div><div style="padding-top:26px"><nav class="bottomnav" style="--i:0" aria-label="${s.name}"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0C16 0 20 5 24 15C30 32 43 41 60 41C77 41 90 32 96 15C100 5 104 0 120 0V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${nv}</nav></div></div></section>`}).join('');
+m.onclick=e=>{const b=e.target.closest('.bottomnav button');if(!b)return;const n=b.closest('nav'),a=[...n.querySelectorAll('button')],k=a.indexOf(b);n.style.setProperty('--i',k);n.querySelector('.ind').style.opacity=k===2?0:1;a.forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page')};
+</script></body></html>
