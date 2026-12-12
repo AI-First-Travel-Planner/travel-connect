@@ -68,14 +68,12 @@ $('#screens').innerHTML = [
   phone('Khám phá, M1, màn mới', TOP.find(), nav(1)),
   phone('Hành trình, M1', TOP.trips(), nav(3)),
   phone('Tài khoản, M1', TOP.me(), nav(4)),
-  phone('Biểu mẫu chuyến đi, M1', appbar('Chuyến đi mới') + pad(tripForm('../mockups/photos/')), `<div class="tf-foot">${btn('Tạo lịch trình', 'primary', 'data-gen')}</div>`),
   phone('Chờ tạo lịch trình, M1', appbar('Vũng Tàu', 'T6, 18/12/2026 đến CN, 20/12/2026') + pad(`<div style="padding:56px 0 24px">${gen}</div><div class="banner">${I('info')}<div>Dựa trên thông tin bạn nhập: 3 ngày, 2 người, 5.000.000 đ.</div></div>`)),
   phone('So sánh phương án, M1', appbar('Chọn một phương án', 'Vũng Tàu, 3 ngày, 2 người') + pad(P.map(p => plan(...p)).join(''))),
   phone('Xem trước một phương án, M1', appbar('Phương án 1', 'Vũng Tàu, 3 ngày, 2 người') + pad(`<div class="rowx" style="justify-content:space-between">${aimark()}<span class="t-money">3.960.000 đ</span></div>${dayTabs}${dayList('ai')}`), `<div class="decidebar">${btn('Quay lại so sánh', 'secondary')}${btn('Chọn phương án này')}</div>`),
   phone('Lịch trình đã chọn, M1', photobar('vungtau', 'Vũng Tàu', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', moreBtn) + `<div class="over">${tabs}${pad(dayTabs + dayList())}</div>`),
   phone('Trò chuyện với AI, M3', appbar('Trò chuyện với AI') + pad(msgs + `<p class="msg me">Cuối tuần này</p><div class="proposal">${aimark()}<p style="margin:8px 0 12px">Vũng Tàu, 3 ngày, từ T6, 18/12/2026. Mình có ba phương án trong 5.000.000 đ.</p>${btn('Xem ba phương án', 'primary block')}</div>`), `<div style="padding:8px 12px 12px;background:var(--color-surface)">${composer}</div>`)
 ].join('');
-$$('#screens .tf').forEach(x => mountForm(x, { host: x.closest('.phone'), fill: true }));
 
 /* ---------- Nền tảng ---------- */
 const rgb = n => { const d = document.createElement('i'); d.style.color = `var(${n})`; document.body.append(d); const m = getComputedStyle(d).color.match(/\d+/g).slice(0, 3).map(Number); d.remove(); return m; };
