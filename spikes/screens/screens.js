@@ -366,6 +366,16 @@ const ACCOUNT = [
   ['Giải thích trước khi xin quyền', acct({ over: pask('bell') })],
   ['Máy đang chặn quyền', acct({ off: true })]
 ];
+/* SCR-APP-16. Bốn chặng là bốn `stage` thật của lượt tạo, hỏi lại 2 giây một lần; không chạy phần trăm giả. step 4 là đã xong */
+const STAGE = [['flag', 'Đọc yêu cầu', 'Nơi đến, ngày đi, ngân sách'], ['pin', 'Lấy địa điểm', 'Tham quan, quán ăn, nơi ở'], ['calendar', 'Xếp lịch', 'Chia việc cho từng ngày'], ['wallet', 'Kiểm tra và tính chi phí', 'Giờ mở cửa, quãng đường']];
+const STOP = [[44, 132], [136, 64], [232, 112], [314, 44]], SEG = ['M44 132C90 132 92 64 136 64', 'M136 64C180 64 186 112 232 112', 'M232 112C276 112 274 44 314 44'];
+const waiting = ({ step = 0, slow = false, again = false, run = false, over = '' } = {}) => {
+  const end = step > 3, [x, y] = STOP[Math.min(step, 3)];
+  return `<div class="view ui page wait16" data-step="${step}" ${run ? 'data-run' : ''}>${sysbar}<div class="whero"><i ${pic('vungtau')}></i><div class="trek" aria-hidden="true"><svg viewBox="0 0 360 170">${SEG.map((d, k) => `<path d="${d}" class="${k < step ? 'on' : ''}"/>`).join('')}${STOP.map(([a, b], k) => `<circle cx="${a}" cy="${b}" r="8" class="${k <= step ? 'on' : ''}"/>`).join('')}</svg><span style="left:${x}px;top:${y}px">${mascot(end ? 'happy' : 'think')}${end ? cheer() : ''}</span></div><h3>${end ? 'Xong rồi!' : again ? 'AI đang xếp lại lịch trình' : 'AI đang xếp lịch trình'}</h3><p>${end ? 'Có 3 phương án cho bạn chọn' : 'Vũng Tàu, 3 ngày, 2 người, 5.000.000 đ'}</p></div>
+<div class="wbody"><ol>${STAGE.map(([i, t, d], k) => `<li class="${k < step ? 'did' : k === step ? 'now' : ''}" ${k === step ? 'aria-current="step"' : ''}><i>${k < step ? icon('check', 'b') : icon(i, 'd', 'duo')}</i><span><b>${t}</b>${k === step ? d : ''}</span>${k === step ? '<em aria-hidden="true"><u></u><u></u><u></u></em>' : ''}</li>`).join('')}</ol><p class="wnote" role="status">${end ? 'Đang mở các phương án…' : slow ? '<b>Sắp xong rồi.</b> App đang kiểm tra lại giờ và chi phí.' : again ? '<b>Lịch hiện tại vẫn còn nguyên</b> cho tới khi bạn chọn phương án mới.' : '<b>Thường mất dưới một phút.</b> Bạn rời màn này thì lịch vẫn được tạo tiếp.'}</p>${end ? '' : '<button type="button" class="btn tonal block">Về Trang chủ</button>'}</div>${homebar}${over}</div>`;
+};
+const wstop = `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="wq"><h3 id="wq">Chuyến đi vừa được đổi</h3><p>App đã dừng lượt xếp lịch này vì thông tin không còn đúng. Xem lại chuyến rồi tạo lịch mới.</p><div class="acts"><button type="button" class="btn text">Để sau</button><button type="button" class="btn primary">Xem lại chuyến</button></div></div>`;
+const WAIT = [['', waiting({ run: true })], ['Đang xếp lịch', waiting({ step: 2 })], ['Lâu hơn 40 giây', waiting({ step: 3, slow: true })], ['Đã xong', waiting({ step: 4 })], ['Tạo lại lịch đã có', waiting({ step: 1, again: true })], ['Chuyến đi vừa được đổi', waiting({ step: 1, over: wstop })]];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -382,6 +392,7 @@ const DONE = {
   '12': TRIP,
   '13': ROUND,
   '14': STAY,
+  '16': WAIT,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -502,3 +513,19 @@ document.addEventListener('click', e => {
     if (k && yes) { const s = v.querySelector(`.switch[data-k="${k}"]`); s.checked = true; s.dataset.ok = 1; }
   }
 });
+/* SCR-APP-16: khung chính tự đi qua bốn chặng một lần khi đang thấy trên màn; chạm vào phần ảnh để xem lại. Chỉ để duyệt mockup */
+document.querySelectorAll('.wait16[data-run]').forEach(v => {
+  let n = 0, t = 0;
+  const show = () => {
+    const d = document.createElement('div'); d.innerHTML = waiting({ step: n }); const w = d.firstChild, a = v.querySelector('.trek>span'), b = w.querySelector('.trek>span');
+    v.querySelectorAll('.trek>svg path,.trek>svg circle').forEach((p, k) => p.setAttribute('class', w.querySelectorAll('.trek>svg path,.trek>svg circle')[k].getAttribute('class') || ''));
+    a.style.cssText = b.style.cssText; if (n > 3 || !n) a.innerHTML = b.innerHTML;
+    ['h3', '.whero>p', '.wbody'].forEach(q => { const o = v.querySelector(q), x = w.querySelector(q); if (o.innerHTML !== x.innerHTML) o.innerHTML = x.innerHTML; }); seeNow();
+  };
+  const play = () => { clearInterval(t); n = 0; show(); t = setInterval(() => { if (document.hidden) return; n += 1; show(); if (n > 3) clearInterval(t); }, 2600); };
+  v.querySelector('.whero').addEventListener('click', play);
+  const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); play(); } }, { threshold: .6 }); eye.observe(v);
+});
+/* Chữ lớn: bốn chặng cuộn riêng, chặng đang làm luôn thấy được */
+const seeNow = () => document.querySelectorAll('.wait16 .now').forEach(l => { const o = l.parentElement; o.scrollTop = l.offsetTop - o.offsetTop - (o.clientHeight - l.offsetHeight) / 2; });
+seeNow(); document.fonts.ready.then(seeNow);
