@@ -401,6 +401,30 @@ const limitIn = (k, left, kept) => { const [m, t, d] = LIM[k]; return `<span cla
 const limit = (k, { left = 45, kept = false, run = false } = {}) => `<div class="dim"></div><div class="dialog lim18" role="alertdialog" aria-label="${LIM[k][1]}" ${run ? `data-left="${left}"` : ''}>${limitIn(k, left, kept)}</div>`;
 const onForm = over => `<div class="view ui page v12" data-i="18">${over}</div>`;
 const LIMITS = [['', onForm(limit('wait', { run: true }))], ['Chưa biết phải chờ bao lâu', onForm(limit('soon'))], ['Hết giờ chờ', onForm(limit('ready'))], ['Chuyến đã có lịch', failed('ai', { kept: true }).replace(/<\/div>$/, `${limit('wait', { left: 20, kept: true })}</div>`)], ['Khi có giới hạn 10 lần mỗi ngày', onForm(limit('day'))]];
+/* SCR-APP-19. Theo PlanOption: thứ tự là `rank`; tổng tiền, vượt, thiếu ở `costEstimate`; ba ảnh là ba nơi tham quan đầu; số nơi và thời gian đi lại app tự đếm từ `days`. Không gắn nhãn "tốt nhất".
+ * Mỗi phương án: tổng · ba nơi [tên, ảnh hoặc rỗng, icon] · số nơi tham quan · đi lại · nơi ở · những gì chưa gồm */
+const VT = { chua: ['Tượng Chúa Kitô Vua', 'tuongchua', 'culture'], den: ['Hải đăng', 'haidang', 'camera'], sau: ['Bãi Sau', 'baisau', 'beach'], dinh: ['Bạch Dinh', '', 'culture'], may: ['Hồ Mây Park', '', 'fun'], truoc: ['Bãi Trước', 'vungtau', 'beach'], honba: ['Hòn Bà', 'honba', 'nature'] };
+const PLANS = [[4600000, ['may', 'chua', 'sau'], 9, '2 giờ 40', 'Khách sạn Sóng Xanh'], [3900000, ['den', 'truoc', 'dinh'], 8, '1 giờ 50', 'Căn hộ Gió Khơi'], [3150000, ['sau', 'honba', 'den'], 7, '2 giờ 10', 'Nhà nghỉ Hoa Giấy']];
+const MT = [[['Đại Nội Huế', 'hue', 'culture'], ['Bà Nà Hills', '', 'fun'], ['Phố cổ Hội An', 'hoianst', 'culture']], [['Bán đảo Sơn Trà', 'sontra', 'nature'], ['Bảo tàng Chăm', 'cham', 'culture'], ['Chùa Cầu', 'hoian', 'culture']], [['Biển Mỹ Khê', 'mykhe', 'beach'], ['Đại Nội Huế', 'hue', 'culture'], ['Chợ Hội An', '', 'shopping']]];
+const dong = n => `${n.toLocaleString('vi-VN').replace(/,/g, '.')} đ`;
+const planCard = ([sum, seen, n, move, bed, less = []], k, { budget = 5000000, menu = false } = {}) => {
+  const gap = budget - sum, say = less.length ? 'Ước tính chưa đủ' : gap < 0 ? `Vượt ${dong(-gap)}` : `Còn ${dong(gap)}`;
+  return `<article class="plan19 ${gap < 0 ? 'over' : ''} ${less.length ? 'less' : ''}"><button type="button" class="open" aria-label="Phương án ${k + 1}, ước tính ${dong(sum)}, ${say}, ${seen.map(x => (VT[x] || x)[0]).join(', ')}. Xem lịch"></button><div class="trio" aria-hidden="true">${seen.map(x => VT[x] || x).map(([t, p, i]) => `<span ${p ? pic(p) : 'class="no"'}>${p ? '' : icon(i, 'd', 'duo')}<b>${t}</b></span>`).join('')}<em>${k + 1}</em></div><button type="button" class="dots" aria-label="Tuỳ chọn cho phương án ${k + 1}" aria-expanded="${menu}">${icon('more', 'b')}</button>${menu ? `<div class="menu19" role="menu"><button type="button" role="menuitem">${icon('flag')}Báo không phù hợp</button></div>` : ''}
+<div class="sum"><b>${dong(sum)}</b><span>${say}</span></div><div class="bar19" aria-hidden="true"><i style="width:${Math.min(100, sum / budget * 100)}%"></i></div>${less.length ? `<p class="lack">${less.join('. ')}</p>` : ''}<div class="facts"><div><span>${icon('pin', 'd', 'duo')}${n} nơi tham quan</span><span>${icon('car', 'd', 'duo')}${move ? `${move} đi lại` : 'Đi lại: chưa xác định'}</span><span>${icon('hotel', 'd', 'duo')}${bed}</span></div>${icon('arrowRight', 'b', 'go19')}</div></article>`;
+};
+const compare = ({ list = PLANS, trip = 'Vũng Tàu, 3 ngày, 2 người', budget = 5000000, banner = '', foot = '', menu = -1, load = false, over = '' } = {}) => `<div class="view ui page cmp19 ${foot ? 'feet' : ''}">${sysbar}<header><button type="button" class="hback" aria-label="Quay lại">${icon('back')}</button>${mascot('happy')}<h3>Bạn thích lịch nào?</h3><p>AI gợi ý cho ${trip}<br>Ngân sách ${dong(budget)}, giá là ước tính</p></header><div class="opts19">${banner}${load ? `<div role="status" aria-label="Đang tải các phương án">${Array.from({ length: 3 }, () => `<div class="plan19 bones">${bone('100%', 92, 0)}<div>${bone('46%', 24)}${bone('100%', 8)}${bone('80%', 18)}</div></div>`).join('')}</div>` : list.map((p, k) => planCard(p, k, { budget, menu: k === menu })).join('')}</div>${foot}${homebar}${over}</div>`;
+const asOver = [PLANS[1], PLANS[2], [5600000, ['may', 'chua', 'sau'], 10, '2 giờ 40', 'Khách sạn Sóng Xanh']];
+const asLess = [[9800000, MT[0], 12, '', 'Khách sạn An Nhiên', ['Chưa gồm chi phí di chuyển liên tỉnh']], [8400000, MT[1], 11, '', 'Homestay Vườn Cau', ['Chưa gồm: vé tham quan, chi phí di chuyển liên tỉnh']], [7100000, MT[2], 10, '', 'Nhà nghỉ Hoa Giấy', ['Chưa gồm chi phí di chuyển liên tỉnh']]];
+const COMPARE = [
+  ['', compare()],
+  ['Có phương án vượt ngân sách', compare({ list: asOver })],
+  ['Chưa đủ chi phí, chưa chọn số người', compare({ list: asLess, trip: 'Huế, Đà Nẵng, Hội An, 5 ngày, tạm tính 1 người', budget: 12000000 })],
+  ['Chỉ có phương án gần nhất', compare({ list: [[4600000, ['may', 'chua', 'sau'], 9, '2 giờ 40', 'Khách sạn Sóng Xanh']], banner: `<div class="note19" role="status">${mascot('think')}<p><b>Chưa có lịch khớp hoàn toàn</b>Đây là lịch gần nhất, còn 2 hoạt động trùng giờ hoặc ngoài giờ mở cửa.</p></div>`, foot: '<div class="foot19"><button type="button" class="btn tonal block">Đổi thông tin chuyến đi</button></div>' })],
+  ['Tạo lại, vẫn giữ được lịch cũ', compare({ foot: `<div class="foot19"><button type="button" class="btn tonal block">Giữ lịch hiện tại, ${dong(3960000)}</button></div>` })],
+  ['Mở tuỳ chọn', compare({ menu: 0 })],
+  ['Đang tải', compare({ load: true })],
+  ['Phương án không còn', compare({ over: '<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="pg"><h3 id="pg">Các phương án này không còn</h3><p>Chuyến đi đã đổi hoặc đã có lịch mới. Mở lại chuyến để xem bản mới nhất.</p><div class="acts"><button type="button" class="btn primary">Mở chuyến đi</button></div></div>' })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -420,6 +444,7 @@ const DONE = {
   '16': WAIT,
   '17': FAILS,
   '18': LIMITS,
+  '19': COMPARE,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -565,3 +590,7 @@ const countdown = () => document.querySelectorAll('.lim18[data-left]').forEach(b
   const eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) { eye.disconnect(); t = setInterval(() => { if (!document.hidden) tick(); }, 1000); } }, { threshold: .9 }); eye.observe(b);
 });
 addEventListener('load', countdown); // chờ bieu-mau.js điền xong các khung
+/* SCR-APP-19: mở và đóng tuỳ chọn của một phương án; chạm ra ngoài hoặc phím Esc thì đóng */
+const shut19 = v => v.querySelectorAll('.menu19').forEach(m => { m.previousElementSibling.setAttribute('aria-expanded', false); m.remove(); });
+document.addEventListener('click', e => { const v = e.target.closest('.cmp19'); if (!v) return; const b = e.target.closest('.dots'), was = b && b.getAttribute('aria-expanded') === 'true'; shut19(v); if (b && !was) { b.setAttribute('aria-expanded', true); b.insertAdjacentHTML('afterend', `<div class="menu19" role="menu"><button type="button" role="menuitem">${icon('flag')}Báo không phù hợp</button></div>`); } });
+document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest('.cmp19'); if (v) { const b = v.querySelector('.dots[aria-expanded=true]'); shut19(v); b?.focus(); } });
