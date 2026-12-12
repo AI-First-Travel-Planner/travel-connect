@@ -116,10 +116,8 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 .wait{display:grid;gap:14px}
 
 /* SCR-APP-10 */
-.renew:not(.kb) .scroll{margin-top:0;padding:60px 0 28px}.paper{position:relative;flex:none;width:200px;height:170px;margin:0 auto}.paper>svg:first-child{width:100%;height:100%}.paper .mc{position:absolute;right:-12px;bottom:-4px;width:92px;height:92px}
-.renew .form{flex:none;padding:20px 24px 16px}.renew h3{text-wrap:balance}.from{margin-top:8px!important;color:var(--color-text-secondary)}
-.news{margin-top:16px;border-radius:var(--radius-md);background:var(--color-surface);box-shadow:var(--elevation-card)}.news ul{margin:0;padding:12px 16px 4px;list-style:none}.news li{position:relative;padding:4px 0 8px 22px;line-height:1.45}.news li::before{content:"";position:absolute;left:0;top:calc(4px + .725em - 5px);width:10px;height:10px;border-radius:50%;background:var(--sun-400)}
-.more1{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 16px;color:var(--color-primary);font-weight:600;text-decoration:none}.news ul+.more1{border-top:1px solid var(--color-divider)}
-.play .new{stroke-dasharray:1;animation:draw 500ms 420ms var(--ease-standard) backwards}.play .new+.new{animation-delay:640ms}.play .paper .mc{animation:tell var(--motion-spring) 120ms var(--ease-spring) backwards}
+.gterms .appbar.on{border-color:var(--color-divider)}.gterms article{padding-bottom:28px}.gterms h3{margin:0 0 4px}.gterms .who{margin-bottom:16px}
+.sign{position:relative;margin:56px -24px -48px;padding:20px 24px 40px;background:var(--blue-50);border-radius:28px 28px 0 0}.sign .mc{position:absolute;right:32px;top:-70px;width:80px;height:80px}.sign .agree{margin:0 0 12px}.sign .check b{font-weight:600}
+.down{position:absolute;z-index:3;left:50%;bottom:32px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:var(--blue-900);color:#fff!important;font-size:calc(14px*var(--fs))!important;font-weight:600!important;white-space:nowrap;box-shadow:var(--elevation-dialog);cursor:pointer}.down[hidden]{display:none}
 
 @media(prefers-reduced-motion:reduce){.legal summary .i{transition:none!important}.play *,.play .mc .cap{animation:none!important}.splash .spin{animation-duration:2.4s}}

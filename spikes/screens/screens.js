@@ -1,6 +1,6 @@
 /* Artboard màn app. Mỗi lần chỉ thiết kế một màn, chủ dự án duyệt rồi mới sang màn kế tiếp. Mã và tên màn theo design spec. */
 const FLOWS = [
-  ['Bắt đầu', [['01', 'Splash'], ['02', 'Hướng dẫn 1'], ['03', 'Hướng dẫn 2'], ['04', 'Hướng dẫn 3'], ['05', 'Đăng nhập'], ['53', 'Đăng ký'], ['54', 'Quên mật khẩu'], ['55', 'Xác minh email'], ['09', 'Điều khoản và chính sách'], ['10', 'Đồng ý lại điều khoản']]],
+  ['Bắt đầu', [['01', 'Splash'], ['02', 'Hướng dẫn 1'], ['03', 'Hướng dẫn 2'], ['04', 'Hướng dẫn 3'], ['05', 'Đăng nhập'], ['53', 'Đăng ký'], ['54', 'Quên mật khẩu'], ['55', 'Xác minh email'], ['09', 'Điều khoản và chính sách'], ['10', 'Điều khoản khi vào bằng Google']]],
   ['Bốn màn chính', [['51', 'Trang chủ'], ['52', 'Khám phá'], ['11', 'Hành trình (Danh sách chuyến đi)'], ['42', 'Tài khoản']]],
   ['Tạo chuyến', [['12', 'Biểu mẫu chuyến đi'], ['13', 'Thứ tự điểm đến'], ['14', 'Nơi ở đã đặt'], ['16', 'Chờ tạo lịch trình'], ['17', 'Lỗi tạo lịch trình'], ['18', 'Giới hạn tạo lịch trình'], ['19', 'So sánh phương án']]],
   ['Chuyến đi', [['20', 'Lịch trình'], ['21', 'Bản đồ'], ['22', 'Chi phí'], ['24', 'Chi tiết hoạt động'], ['25', 'Sửa hoạt động'], ['26', 'Chọn địa điểm'], ['27', 'Chặng di chuyển'], ['28', 'Đổi thông tin chuyến'], ['30', 'Báo cáo nội dung']]],
@@ -61,13 +61,12 @@ const page = ({ title, mood = 'hi', kb = false, body, cls = '' }) => `<div class
 /* Ô đồng ý, SCR-APP-53 */
 const agreeBox = ({ id, agree = false, err = '', off = '' }) => `<div class="agree ${err ? 'error' : ''}"><label class="check"><input type="checkbox" ${agree ? 'checked' : ''} ${off} ${err ? `aria-invalid="true" aria-describedby="${id}c"` : ''}><span>Tôi đủ 18 tuổi, đồng ý <a href="#scr-app-09">Điều khoản sử dụng</a> và việc xử lý dữ liệu cá nhân theo <a href="#scr-app-09">Chính sách quyền riêng tư</a>.</span></label>${err ? `<p class="errline" id="${id}c">${icon('error', 'r', 's')}<span>${err}</span></p>` : ''}</div>`;
 let nSign = 0;
-const signup = ({ mood = 'hi', top = '', email = '', emailErr = '', pass = '', passOpt = {}, agree = false, agreeErr = '', google = false, busy = false, kb = false, lock = false } = {}) => {
+const signup = ({ mood = 'hi', top = '', email = '', emailErr = '', pass = '', passOpt = {}, agree = false, agreeErr = '', busy = false, kb = false, lock = false } = {}) => {
   const id = `s${++nSign}`, off = busy ? 'disabled' : '';
-  return page({ title: 'Tạo tài khoản', mood, kb, body: `<div class="form">${top}${google ? `<p class="who">${GLOGO}<span>${ME}</span></p>` : field(id + 'a', 'Email', 'email', email, { off, err: emailErr }) + field(id + 'b', 'Mật khẩu', 'password', pass, { help: 'Ít nhất 8 ký tự.', off, ...passOpt })}${agreeBox({ id, agree, err: agreeErr, off })}<button type="button" class="btn primary block ${busy ? 'busy' : ''}" ${busy ? 'aria-busy="true"' : ''} ${lock ? 'disabled' : ''}>${busy ? '<span class="spin"></span>Đang tạo tài khoản…' : 'Tạo tài khoản'}</button>${kb || google ? '' : `<p class="or">hoặc</p><button type="button" class="btn block google" ${off}>${GLOGO}Tiếp tục bằng Google</button><p class="new">Đã có tài khoản?<button type="button" class="btn text" ${off}>Đăng nhập</button></p>`}</div>` });
+  return page({ title: 'Tạo tài khoản', mood, kb, body: `<div class="form">${top}${field(id + 'a', 'Email', 'email', email, { off, err: emailErr })}${field(id + 'b', 'Mật khẩu', 'password', pass, { help: 'Ít nhất 8 ký tự.', off, ...passOpt })}${agreeBox({ id, agree, err: agreeErr, off })}<button type="button" class="btn primary block ${busy ? 'busy' : ''}" ${busy ? 'aria-busy="true"' : ''} ${lock ? 'disabled' : ''}>${busy ? '<span class="spin"></span>Đang tạo tài khoản…' : 'Tạo tài khoản'}</button>${kb ? '' : `<p class="or">hoặc</p><button type="button" class="btn block google" ${off}>${GLOGO}Tiếp tục bằng Google</button><p class="new">Đã có tài khoản?<button type="button" class="btn text" ${off}>Đăng nhập</button></p>`}</div>` });
 };
 const SIGNUP = [
   ['', signup()],
-  ['Vào bằng Google lần đầu', signup({ google: true })],
   ['Đang gõ mật khẩu', signup({ mood: 'sleep', email: ME, pass: 'matkhau', passOpt: { c: 'focus' }, kb: true })],
   ['Đang tải', signup({ mood: 'think', email: ME, pass: PW, agree: true, busy: true })],
   ['Lỗi nhập', signup({ mood: 'oops', email: 'ban@vidu', emailErr: 'Email không đúng định dạng.', pass: 'matkh', passOpt: { err: 'Mật khẩu cần ít nhất 8 ký tự.' }, agree: true })],
@@ -116,10 +115,12 @@ const legal = (on = 0, wait = false) => {
   return `<div class="view ui page legal"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="appbar on"><button type="button" class="iconbtn" aria-label="Quay lại">${icon('back')}</button><div class="ttl"><b>Điều khoản và chính sách</b></div></div><div class="tabs" role="tablist" aria-label="Văn bản">${LEGAL.map(([n], i) => `<button type="button" role="tab" id="${id}t${i}" aria-controls="${id}p${i}" aria-selected="${i === on}">${n}</button>`).join('')}</div><div class="scroll" tabindex="0">${wait ? `<div class="wait" role="img" aria-label="Đang tải">${[40, 70, 0, 100, 100, 60, 0, 55, 100, 90].map(w => w ? `<div class="skel" style="width:${w}%"></div>` : '<br>').join('')}</div>` : LEGAL.map(text).join('')}</div><span class="home dark" aria-hidden="true"></span></div>`;
 };
 
-/* SCR-APP-10. Tờ điều khoản có vài dòng tô vàng là chỗ đã đổi; tối đa năm ý. Ý ở đây là chữ mẫu */
-const CHANGES = ['Thêm quy định khi đăng chuyến đi lên Cộng đồng.', 'Người đi cùng xem được khoản chi chung của nhóm.', 'Bạn rút lại được từng quyền dùng dữ liệu.'];
-const PAPER = mood => `<div class="paper" data-replay><svg viewBox="0 0 200 170" aria-hidden="true"><path d="M44 12H120L152 44V146A12 12 0 0 1 140 158H44A12 12 0 0 1 32 146V24A12 12 0 0 1 44 12Z" fill="#fff" stroke="var(--blue-600)" stroke-width="4" stroke-linejoin="round"/><path d="M120 12V36A8 8 0 0 0 128 44H152" fill="none" stroke="var(--blue-600)" stroke-width="4" stroke-linejoin="round"/><g fill="none" stroke-linecap="round" stroke-width="8"><path stroke="var(--blue-100)" d="M52 44H92M52 92H130M52 140H84"/><path class="new" pathLength="1" stroke="var(--sun-400)" d="M52 68H126"/><path class="new" pathLength="1" stroke="var(--sun-400)" d="M52 116H108"/></g></svg>${mascot(mood)}</div>`;
-const reconsent = ({ busy = false, list = CHANGES } = {}) => `<div class="view ui page renew play"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="scroll">${PAPER(busy ? 'think' : 'hi')}<div class="form"><h3 class="t-display">Điều khoản đã thay đổi</h3><p class="from">Có hiệu lực từ 01/03/2027</p><div class="news">${list.length ? `<ul>${list.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<a class="more1" href="#scr-app-09">Đọc toàn văn${icon('arrowRight', 'r')}</a></div></div><div class="acts"><button type="button" class="btn primary block ${busy ? 'busy' : ''}" ${busy ? 'aria-busy="true"' : ''}>${busy ? '<span class="spin"></span>Đang lưu…' : 'Đồng ý'}</button><button type="button" class="btn secondary block" ${busy ? 'disabled' : ''}>Đăng xuất</button></div></div><span class="home dark" aria-hidden="true"></span></div>`;
+/* SCR-APP-10. Vào bằng Google lần đầu: đọc cả hai văn bản trên một trang cuộn, ô đồng ý và nút đi tiếp nằm ở cuối. Nút nổi báo còn phần dưới, tới cuối thì tự ẩn */
+let nG = 0;
+const gterms = ({ mood = 'hi', end = false, agree = false, err = '', busy = false } = {}) => {
+  const id = `t${++nG}`, off = busy ? 'disabled' : '';
+  return `<div class="view ui page legal gterms"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="appbar on"><button type="button" class="iconbtn" aria-label="Quay lại Đăng nhập" ${off}>${icon('back')}</button><div class="ttl"><b>Điều khoản và chính sách</b></div></div><div class="scroll" tabindex="0" ${end ? 'data-end' : ''}><p class="who">${GLOGO}<span>${ME}</span></p>${LEGAL.map(([, h, l], i) => `<article><h3 class="t-title-lg">${h}</h3>${i ? '' : '<p class="ver">Phiên bản 2026-10-25</p>'}${l.map(([q, x]) => `<section><h4 class="t-title-md">${q}</h4><p>${x}</p></section>`).join('')}</article>`).join('')}<div class="sign">${mascot(mood)}${agreeBox({ id, agree, err, off }).replace(/<a [^>]*>/g, '<b>').replace(/<\/a>/g, '</b>')}<button type="button" class="btn primary block go-on ${busy ? 'busy' : ''}" ${busy ? 'aria-busy="true"' : ''}>${busy ? '<span class="spin"></span>Đang tạo tài khoản…' : 'Đồng ý và tiếp tục'}</button></div></div><button type="button" class="down">Cuộn xuống để đồng ý${icon('arrowDown', 'b', 's')}</button><span class="home dark" aria-hidden="true"></span></div>`;
+};
 
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
@@ -132,7 +133,7 @@ const DONE = {
   '54': FORGOT,
   '55': VERIFY,
   '09': [['', legal()], ['Tab Quyền riêng tư', legal(1)], ['Đang tải', legal(0, true)]],
-  '10': [['', reconsent()], ['Đang tải', reconsent({ busy: true })], ['Không có danh sách ý đã đổi', reconsent({ list: [] })]]
+  '10': [['', gterms()], ['Cuộn tới cuối, đã đánh dấu', gterms({ end: true, agree: true })], ['Chưa đánh dấu', gterms({ end: true, mood: 'oops', err: 'Bạn cần xác nhận đủ 18 tuổi và đồng ý điều khoản để tạo tài khoản.' })], ['Đang tải', gterms({ end: true, mood: 'think', agree: true, busy: true })]]
 };
 const shot = ([no, name]) => `<div class="col ${(DONE[no] || []).length > 2 ? 'many' : ''}" style="--n:${Math.min((DONE[no] || []).length, 4)}" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
 document.getElementById('board').innerHTML = FLOWS.map(([t, l]) => `<section class="flow"><h2>${t}</h2><div class="row">${l.map(shot).join('')}</div></section>`).join('');
@@ -144,4 +145,10 @@ document.addEventListener('click', e => {
   const t = e.target.closest('.legal [role=tab]'), a = e.target.closest('.legal details a');
   if (t) { const v = t.closest('.view'); v.querySelectorAll('[role=tab]').forEach(b => b.setAttribute('aria-selected', b === t)); v.querySelectorAll('article').forEach(p => { p.hidden = p.id !== t.getAttribute('aria-controls'); }); v.querySelector('.scroll').scrollTop = 0; }
   if (a) { e.preventDefault(); const to = document.getElementById(a.hash.slice(1)), box = a.closest('.scroll'); box.scrollTop += to.getBoundingClientRect().top - box.getBoundingClientRect().top - 16; }
+});
+/* SCR-APP-10: nút nổi nhảy xuống cuối, ẩn khi đã tới cuối */
+document.querySelectorAll('.gterms .scroll').forEach(b => {
+  const pill = b.parentElement.querySelector('.down'), see = () => { pill.hidden = b.scrollHeight - b.scrollTop - b.clientHeight < 120; };
+  b.addEventListener('scroll', see); const go = () => { if ('end' in b.dataset) b.scrollTop = b.scrollHeight; see(); }; go(); document.fonts.ready.then(go);
+  pill.addEventListener('click', () => b.scrollTo({ top: b.scrollHeight, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }));
 });
