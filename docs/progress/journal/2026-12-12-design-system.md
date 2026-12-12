@@ -148,3 +148,5 @@
 - Ghi nhận: **Sang chốt** "APP-08 không hợp lý bỏ" ⇒ gỡ SCR-APP-08 khỏi artboard. Còn mở: `POST /account/me` vẫn bắt buộc có đồng ý điều khoản (account-api.md, `403 ACCOUNT_NOT_REGISTERED`), nên cần chốt nơi người vào bằng Google lần đầu đồng ý. Chưa sửa design spec cho tới khi chốt.
 - Ghi nhận: **Sang chốt** "cách 1" ⇒ người vào bằng Google lần đầu được đưa sang SCR-APP-53, chỉ còn ô đồng ý và nút "Tạo tài khoản". Design spec đã rút SCR-APP-08, còn 52 màn.
 - SCR-APP-09: ba khung (Điều khoản, Quyền riêng tư, đang tải), đổi tab và mục lục bấm được. Nội dung trong khung là văn bản mẫu để xem bố cục, bản thật chờ chủ dự án duyệt. Đã thử trên Chrome: chữ 130% không tràn ngang. Chưa kiểm trên máy Android thật. Chờ Sang duyệt.
+- Ghi nhận: **Sang duyệt** SCR-APP-53 bản có Google và SCR-APP-09 ("duyệt, làm tiếp Đồng ý lại điều khoản").
+- SCR-APP-10: ba khung (chính, đang tải, không có danh sách ý đã đổi). Ý đã đổi và ngày hiệu lực là chữ mẫu. Backend chưa có phần này. Đã thử trên Chrome: chữ 130% cuộn dọc, không tràn ngang, tắt hiệu ứng thì đứng yên. Chưa kiểm trên máy Android thật. Chờ Sang duyệt. Đây là màn cuối của cụm Bắt đầu.

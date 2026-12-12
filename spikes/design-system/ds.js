@@ -104,7 +104,7 @@ APP-03|Hướng dẫn 2|M1|Button PlanCard AiMark
 APP-04|Hướng dẫn 3|M1|Button ActivityRow
 APP-05|Đăng nhập|M1|TextField Button Banner Snackbar
 APP-09|Điều khoản và chính sách|M1|AppBar Tabs StateView
-APP-10|Đồng ý lại điều khoản|M2|Button ListRow StateView
+APP-10|Đồng ý lại điều khoản|M2|Mascot Button ListRow StateView
 APP-11|Hành trình (Danh sách chuyến đi)|M1|BottomNav TripCard TripStatus ListRow Dialog Snackbar Members StateView
 APP-12|Biểu mẫu chuyến đi|M1|AppBar DestinationCard DateRangePicker NumberStepper MoneyField ChipGroup TimeField ListRow Button Banner Dialog
 APP-13|Thứ tự điểm đến|M3|BottomSheet ChipGroup ListRow Button

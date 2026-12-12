@@ -116,6 +116,11 @@ const legal = (on = 0, wait = false) => {
   return `<div class="view ui page legal"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="appbar on"><button type="button" class="iconbtn" aria-label="Quay lại">${icon('back')}</button><div class="ttl"><b>Điều khoản và chính sách</b></div></div><div class="tabs" role="tablist" aria-label="Văn bản">${LEGAL.map(([n], i) => `<button type="button" role="tab" id="${id}t${i}" aria-controls="${id}p${i}" aria-selected="${i === on}">${n}</button>`).join('')}</div><div class="scroll" tabindex="0">${wait ? `<div class="wait" role="img" aria-label="Đang tải">${[40, 70, 0, 100, 100, 60, 0, 55, 100, 90].map(w => w ? `<div class="skel" style="width:${w}%"></div>` : '<br>').join('')}</div>` : LEGAL.map(text).join('')}</div><span class="home dark" aria-hidden="true"></span></div>`;
 };
 
+/* SCR-APP-10. Tờ điều khoản có vài dòng tô vàng là chỗ đã đổi; tối đa năm ý. Ý ở đây là chữ mẫu */
+const CHANGES = ['Thêm quy định khi đăng chuyến đi lên Cộng đồng.', 'Người đi cùng xem được khoản chi chung của nhóm.', 'Bạn rút lại được từng quyền dùng dữ liệu.'];
+const PAPER = mood => `<div class="paper" data-replay><svg viewBox="0 0 200 170" aria-hidden="true"><path d="M44 12H120L152 44V146A12 12 0 0 1 140 158H44A12 12 0 0 1 32 146V24A12 12 0 0 1 44 12Z" fill="#fff" stroke="var(--blue-600)" stroke-width="4" stroke-linejoin="round"/><path d="M120 12V36A8 8 0 0 0 128 44H152" fill="none" stroke="var(--blue-600)" stroke-width="4" stroke-linejoin="round"/><g fill="none" stroke-linecap="round" stroke-width="8"><path stroke="var(--blue-100)" d="M52 44H92M52 92H130M52 140H84"/><path class="new" pathLength="1" stroke="var(--sun-400)" d="M52 68H126"/><path class="new" pathLength="1" stroke="var(--sun-400)" d="M52 116H108"/></g></svg>${mascot(mood)}</div>`;
+const reconsent = ({ busy = false, list = CHANGES } = {}) => `<div class="view ui page renew play"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="scroll">${PAPER(busy ? 'think' : 'hi')}<div class="form"><h3 class="t-display">Điều khoản đã thay đổi</h3><p class="from">Có hiệu lực từ 01/03/2027</p><div class="news">${list.length ? `<ul>${list.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}<a class="more1" href="#scr-app-09">Đọc toàn văn${icon('arrowRight', 'r')}</a></div></div><div class="acts"><button type="button" class="btn primary block ${busy ? 'busy' : ''}" ${busy ? 'aria-busy="true"' : ''}>${busy ? '<span class="spin"></span>Đang lưu…' : 'Đồng ý'}</button><button type="button" class="btn secondary block" ${busy ? 'disabled' : ''}>Đăng xuất</button></div></div><span class="home dark" aria-hidden="true"></span></div>`;
+
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -126,7 +131,8 @@ const DONE = {
   '53': SIGNUP,
   '54': FORGOT,
   '55': VERIFY,
-  '09': [['', legal()], ['Tab Quyền riêng tư', legal(1)], ['Đang tải', legal(0, true)]]
+  '09': [['', legal()], ['Tab Quyền riêng tư', legal(1)], ['Đang tải', legal(0, true)]],
+  '10': [['', reconsent()], ['Đang tải', reconsent({ busy: true })], ['Không có danh sách ý đã đổi', reconsent({ list: [] })]]
 };
 const shot = ([no, name]) => `<div class="col ${(DONE[no] || []).length > 2 ? 'many' : ''}" style="--n:${Math.min((DONE[no] || []).length, 4)}" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
 document.getElementById('board').innerHTML = FLOWS.map(([t, l]) => `<section class="flow"><h2>${t}</h2><div class="row">${l.map(shot).join('')}</div></section>`).join('');
