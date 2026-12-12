@@ -21,3 +21,12 @@
 - Trình duyệt ở 1440, 768, 360: trang không tràn ngang, không lỗi console. Các cặp màu trong bảng đều đạt mức tối thiểu.
 - Cỡ chữ 130%: không tràn ở 1440 và 768. Ở 360, khung mẫu hẹp hơn máy thật nên thanh điều hướng năm mục tràn 3px và bảng so sánh của `DecisionBar` tràn 20px ⇒ đo lại khi dựng màn.
 - Chưa thử trên máy thật và với trình đọc màn hình.
+
+## Phản hồi của Sang cùng ngày
+
+- Ghi nhận: **Sang chốt** (1) design spec dựa trên Feature List v1.2 dù chưa ký; (2) thanh điều hướng **5 mục ngay từ M1**, AI ở giữa, khác tài liệu ⇒ cần CR; (3) không làm chế độ tối bây giờ.
+- Ghi nhận: **Sang chưa duyệt hình ảnh**, yêu cầu "đổi bộ logo đẹp và đặt ên app hay hơn ngoài ra animation chuyển động đẹp hơn, và thanh bottom nav hiệu ứng icon đẹp , bo góc hay làm sao đó đẹp bắt trend thiết kế". Luật treo như trên, chỉ trong spike.
+- Làm: `spikes/brand/options/` gồm 3 tên kèm logo (Vèo, Rẽ, Đi Nhé), 3 thanh điều hướng (Đảo nổi, Ôm nút, Bung nhãn), điện thoại chạy thử để ghép và xem chuyển động. Chờ Sang chọn, chưa áp vào design system.
+- Tên: mới tra web sơ bộ, chưa thấy app du lịch trùng tên; chưa tra nhãn hiệu và chưa tra trực tiếp trên Google Play.
+- Còn mở: ở M1, hai mục Cộng đồng và Đã lưu chưa có chức năng (Feature List để ở M3). Trong bản thử đang hiện màn báo "có ở bản sau".
+- Chưa đo: thanh điều hướng 5 mục ở cỡ chữ 130%; độ mượt trên máy thật.
