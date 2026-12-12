@@ -324,18 +324,30 @@ const JOURNEY = [
 /* SCR-APP-42. Email, cách đăng nhập, trạng thái xác minh lấy từ `GET /account/me`. "Nơi đã đi" app tự tính từ các chuyến đã qua có lịch trình, đứng ở cùng dữ liệu mẫu với SCR-APP-11. Tên người dùng chờ DQ-30 */
 const CITY = [['hcm', 'TP.HCM', '10/2026'], ['hoian', 'Hội An', '09/2026'], ['vungtau', 'Vũng Tàu'], ['dalat', 'Đà Lạt'], ['danang', 'Đà Nẵng'], ['hanoi', 'Hà Nội']];
 const stamps = n => `<section class="been" aria-label="Nơi đã đi"><h4>Nơi đã đi<span>${n} trên ${CITY.length}</span></h4><ul class="stamps">${CITY.map(([p, t, d], k) => `<li class="${k < n ? 'in' : ''}" aria-label="${t}, ${k < n ? `đã đi tháng ${d}` : 'chưa đi'}"><i ${pic(p)}></i><b>${t}</b><small>${k < n ? d : 'Chưa đi'}</small></li>`).join('')}</ul></section>`;
-const arow = (i, t, s) => `<button type="button" class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>${s}</span>${icon('arrowRight', 'r')}</button>`;
-const asw = (i, t, s) => `<label class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>${s}</span><input type="checkbox" class="switch" role="switch" aria-label="${t}"></label>`;
-const acct = ({ named = true, n = 2, verify = false, load = false, go = false, over = '' } = {}) => `<div class="view ui main acct">${sysbar}<div class="roll"><div class="acov" ${pic(n || load ? 'hoian' : 'vungtau')}></div><header class="awho"><span class="tl-avatar lg">${AVATAR}</span>${load ? `<div role="status" aria-label="Đang tải">${bone('130px', 26)}${bone('170px', 18)}</div>` : `<div><h3 class="${named ? '' : 'mail'}">${named ? USERNAME : ME.replace('@', '@<wbr>')}</h3><p>${named ? ME : 'Đăng nhập bằng email'}</p></div>`}</header>
-<div class="alist">${verify ? `<div class="banner warning averify" role="status">${icon('mail')}<div><b>Email chưa xác minh</b>Xác minh để đặt lại được mật khẩu khi quên.</div><button type="button" class="btn text">Xác minh</button></div>` : ''}${load ? bone('100%', 158, 24) : n ? stamps(n) : ''}${go ? `<section class="acard" aria-label="Khi đi đường">${asw('bell', 'Nhắc lịch', 'Trước giờ đi 30 phút')}${asw('pin', 'Theo dõi vị trí', 'Chỉ khi đang mở app')}</section>` : ''}<section class="acard">${arow('person', 'Hồ sơ du lịch', 'Sở thích, phương tiện')}${arow('mail', 'Cách đăng nhập', named && !verify ? 'Email, Google' : 'Email')}${arow('eyeOff', 'Quyền riêng tư', 'Dữ liệu của bạn, xoá tài khoản')}${arow('info', 'Thông tin ứng dụng', 'Phiên bản, nguồn dữ liệu, ảnh')}</section><button type="button" class="tl-out aout">Đăng xuất</button></div></div>${navbar(4)}${homebar}${over}</div>`;
-const aask = `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="aq"><h3 id="aq">Đăng xuất?</h3><p>Chuyến đi của bạn vẫn được giữ. Đăng nhập lại là thấy.</p><div class="acts"><button type="button" class="btn text">Ở lại</button><button type="button" class="btn primary">Đăng xuất</button></div></div>`;
+const arow = (i, t, s = '') => `<button type="button" class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>${s}</span>${icon('arrowRight', 'r')}</button>`;
+/* Sở thích đang lưu hiện ngay trên thẻ, bấm cả thẻ để sửa (SCR-APP-44) */
+const likes = on => `<button type="button" class="acard likes"><span class="lh"><b>Sở thích du lịch</b><span>${on ? 'Sửa' : 'Thêm'}</span></span>${on ? `<span class="lc">${[['beach', 'Biển'], ['restaurant', 'Ẩm thực'], ['car', 'Ô tô']].map(([k, t]) => `<span>${icon(k, 'd', 'duo')}${t}</span>`).join('')}</span>` : '<span class="ld">Chọn một lần, lần sau khỏi nhập lại khi tạo chuyến.</span>'}</button>`;
+const asw = (i, t, s) => `<label class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>${s}</span><input type="checkbox" class="switch" role="switch" data-k="${i}" aria-label="${t}"></label>`;
+/* Quyền truy cập: bật lần đầu thì app giải thích trước, rồi điện thoại mới hỏi quyền. Máy đang chặn thì dòng dẫn sang cài đặt máy */
+const PERM = {
+  bell: ['Nhắc bạn trước giờ đi?', 'App báo trước 30 phút để bạn kịp chuẩn bị. Tiếp theo, điện thoại sẽ hỏi quyền gửi thông báo.'],
+  pin: ['Cho app biết vị trí?', 'Để chỉ bạn đang ở đâu trên lịch trình. App chỉ dùng khi đang mở. Tiếp theo, điện thoại sẽ hỏi quyền vị trí.']
+};
+const pask = k => `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="pq" data-ask="${k}"><i class="pico">${icon(k, 'd', 'duo')}</i><h3 id="pq">${PERM[k][0]}</h3><p>${PERM[k][1]}</p><div class="acts"><button type="button" class="btn text">Để sau</button><button type="button" class="btn primary">Tiếp tục</button></div></div>`;
+const ablk = (i, t) => `<button type="button" class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>Đang chặn. Mở cài đặt máy</span>${icon('openInNew')}</button>`;
+const perms = off => `<section class="acard titled"><h4>Quyền truy cập</h4>${off ? ablk('bell', 'Thông báo') + ablk('pin', 'Vị trí') : asw('bell', 'Thông báo', 'Nhắc trước giờ đi 30 phút') + asw('pin', 'Vị trí', 'Chỉ khi đang mở app')}</section>`;
+const acct = ({ named = true, n = 2, verify = false, load = false, off = false, end = false, over = '' } = {}) => `<div class="view ui main acct${end ? ' end' : ''}">${sysbar}<div class="roll"><div class="acov" ${pic(n || load ? 'hoian' : 'vungtau')}></div><header class="awho"><span class="tl-avatar lg">${AVATAR}</span>${load ? `<div role="status" aria-label="Đang tải">${bone('130px', 26)}${bone('170px', 18)}</div>` : `<div><h3 class="${named ? '' : 'mail'}">${named ? USERNAME : ME.replace('@', '@<wbr>')}</h3><p>${named ? ME : 'Đăng nhập bằng email'}</p></div>`}</header>
+<div class="alist">${verify ? `<div class="banner warning averify" role="status">${icon('mail')}<div><b>Email chưa xác minh</b>Xác minh để đặt lại được mật khẩu khi quên.</div><button type="button" class="btn text">Xác minh</button></div>` : ''}${load ? bone('100%', 158, 24) : n ? stamps(n) : ''}${load ? bone('100%', 96, 24) : likes(named)}${perms(off)}<section class="acard titled"><h4>Tài khoản</h4>${arow('mail', 'Đăng nhập và mật khẩu', named && !verify ? 'Email, Google' : 'Email')}${arow('eyeOff', 'Dữ liệu và quyền riêng tư', 'Gồm xoá tài khoản')}</section><button type="button" class="btn destructive block aout">Đăng xuất</button><div class="alinks"><button type="button">Điều khoản</button><button type="button">Thông tin ứng dụng</button></div></div></div>${navbar(4)}${homebar}${over}</div>`;
+const aask = `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="aq"><h3 id="aq">Đăng xuất?</h3><p>Chuyến đi của bạn vẫn được giữ. Đăng nhập lại là thấy.</p><div class="acts"><button type="button" class="btn text">Ở lại</button><button type="button" class="btn destructive">Đăng xuất</button></div></div>`;
 const ACCOUNT = [
   ['', acct()],
   ['Email chưa xác minh', acct({ verify: true })],
   ['Người mới, chưa có tên', acct({ named: false, n: 0 })],
-  ['Hỏi lại khi đăng xuất', acct({ over: aask })],
+  ['Hỏi lại khi đăng xuất', acct({ end: true, over: aask })],
   ['Đang tải', acct({ load: true })],
-  ['Khi có Nhắc lịch, Vị trí', acct({ go: true })]
+  null,
+  ['Giải thích trước khi xin quyền', acct({ over: pask('bell') })],
+  ['Máy đang chặn quyền', acct({ off: true })]
 ];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
@@ -453,12 +465,17 @@ document.addEventListener('click', e => {
   else if (b.matches('.kill')) { const out = [...v.dataset.out.split('|').filter(Boolean), b.dataset.id]; v.dataset.out = out.join('|'); v.querySelector('.roll').innerHTML = jbody(v.dataset.m, out, v.dataset.on); jshow(v, jgone(b.dataset.id)); }
 });
 
-/* SCR-APP-42: hỏi lại trước khi đăng xuất; cuộn qua ảnh thì thanh trạng thái có nền */
+/* SCR-APP-42: hỏi lại trước khi đăng xuất, giải thích trước khi xin quyền; cuộn qua ảnh thì thanh trạng thái có nền */
 document.querySelectorAll('.acct .roll').forEach(r => r.addEventListener('scroll', () => r.closest('.view').classList.toggle('plainbar', r.scrollTop > 84), { passive: true }));
+document.querySelectorAll('.acct.end .roll').forEach(r => { r.scrollTop = r.scrollHeight; });
 const aShut = v => v.querySelectorAll('.dim,.jdlg').forEach(x => x.remove());
-document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest('.acct'); if (v && v.querySelector('.jdlg')) { aShut(v); v.querySelector('.aout').focus({ preventScroll: true }); } });
+document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest('.acct'); if (v && v.querySelector('.jdlg')) { const k = v.querySelector('.jdlg').dataset.ask; aShut(v); (k ? v.querySelector(`.switch[data-k="${k}"]`) : v.querySelector('.aout')).focus({ preventScroll: true }); } });
 document.addEventListener('click', e => {
   const v = e.target.closest('.acct'); if (!v) return;
   if (e.target.closest('.aout')) { aShut(v); v.insertAdjacentHTML('beforeend', aask); v.querySelector('.jdlg .text').focus({ preventScroll: true }); }
-  else if (e.target.closest('.dim,.jdlg .btn')) aShut(v);
+  else if (e.target.matches('.switch') && e.target.checked && !e.target.dataset.ok) { e.preventDefault(); aShut(v); v.insertAdjacentHTML('beforeend', pask(e.target.dataset.k)); v.querySelector('.jdlg .primary').focus({ preventScroll: true }); }
+  else if (e.target.closest('.dim,.jdlg .btn')) {
+    const k = v.querySelector('.jdlg').dataset.ask, yes = e.target.closest('.primary'); aShut(v);
+    if (k && yes) { const s = v.querySelector(`.switch[data-k="${k}"]`); s.checked = true; s.dataset.ok = 1; }
+  }
 });
