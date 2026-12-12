@@ -52,7 +52,7 @@ main>section{margin-top:56px}.live{position:sticky;top:24px;align-self:start}.li
 .n2 .bg{position:absolute;inset:0;display:flex}.n2 .bg i{flex:1;background:#fff;margin:0 -.5px}.n2 .bg i:first-child{border-top-left-radius:28px}.n2 .bg i:last-child{border-top-right-radius:28px}.n2 .bg svg{width:120px;height:84px;fill:#fff;flex:none}
 .n2 .orb{width:62px;height:62px;border-radius:50%;position:absolute;top:-42px;box-shadow:0 8px 20px rgba(8,98,210,.4)}.n2 .ai{justify-content:flex-end;padding-bottom:9px}
 .n2 .ind{left:6px;top:8px;width:calc((100% - 12px)/5);height:5px;transform:translateX(calc(var(--i)*100%))}.n2 .ind::before{content:"";display:block;width:22px;height:5px;border-radius:3px;background:var(--sun-400);margin:auto}
-.n2 .ai[aria-current] .orb{transform:translateY(-6px)}
+.n2 .ai[aria-current] .orb{transform:translateY(-6px);box-shadow:0 0 0 3px var(--sun-400),0 8px 20px rgba(8,98,210,.4)}
 /* 3. Bung nhãn */
 .n3{left:12px;right:12px;bottom:14px;background:var(--blue-900);border-radius:34px;padding:8px;gap:2px;box-shadow:0 12px 30px rgba(11,46,94,.36)}
 .n3 button{height:52px;flex-direction:row;gap:0;color:#D6E4F7;border-radius:26px;transition:flex-grow .5s var(--soft),background .25s,color .2s}
