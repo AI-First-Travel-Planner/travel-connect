@@ -110,3 +110,14 @@
 - Đã kiểm trên Chrome: không lỗi console, không tràn ngang ở 360 px với chữ 130%, nút từ 48 px, chạy hết luồng tạo chuyến. Chưa kiểm trên máy Android thật.
 - Phiếu CR nháp: `docs/progress/cr-drafts/CR-NHAP-trang-chu-kham-pha-thanh-dieu-huong.md`, chưa cấp mã, sẽ chuyển sang `travel-spec` bằng nhánh riêng.
 - Còn mở: duyệt design system, số ngày tối đa của một chuyến (đề xuất 7 ngày ở M1), chọn phương án A, B hay C của phiếu.
+
+## Duyệt design system, rồi sửa theo backend
+
+- Ghi nhận: **Sang chốt** "duyệt design system, tối đa 7 ngày, viết desgin toàn bộ M3 luôn chứ không theo giai đoạn nữa".
+- Ghi nhận: **Sang chốt** "sửa theo backend" ⇒ design spec theo contract đã ký và `travel-backend` `main` 25b341f. Mục "tối đa 7 ngày" thay bằng 14 ngày. Không sửa mã backend.
+- Ghi nhận: **Sang chốt** "design từng màn tôi duyệt mới thiết kế màn tiếp theo làm lại" ⇒ bỏ `spikes/screens/index.html` bộ 52 màn, làm lại một artboard chia theo cụm luồng, bắt đầu từ SCR-APP-01.
+- Design system: lịch 14 ngày; biểu mẫu chọn 1 đến 5 trong sáu điểm đến, số người không bắt buộc, tám sở thích; phương án đánh số 1, 2, 3, không tên mức, không lý do; sáu nhóm chi phí; địa điểm hiện khung theo loại, không có ảnh; báo cáo bằng một ô chữ. Rút `GenerationLimit`. `OtpField` chỉ còn cho trang web xoá tài khoản. Còn 50 component.
+- Tách phần dùng chung của `ds.js` sang `parts.js` để artboard dùng lại. Sửa lỗi lớp `.over` làm thẻ vượt ngân sách lệch lên.
+- Spec 53 màn: rút 06, 07; thêm 53 Đăng ký, 54 Quên mật khẩu, 55 Xác minh email. Bảng lệch BRD ở `MASTER.md` §12, nhánh `design/app-toan-bo-m1-m3` của `travel-spec`.
+- Dữ liệu địa điểm: 329 nơi, 43 nơi có giá, 189 nơi có giờ mở cửa, 0 nơi có điểm đánh giá ⇒ "Ước tính chưa đủ" và "chưa xác định" là trạng thái thường gặp.
+- Đã kiểm trên Chrome: không lỗi script, không tràn ngang, tương phản đạt, lịch từ 18/12 khoá sau 31/12, 4 điểm đến cho chuyến 3 ngày thì nút tạo mờ. Repo không khai báo lệnh kiểm nào. Chưa kiểm trên máy Android thật.
