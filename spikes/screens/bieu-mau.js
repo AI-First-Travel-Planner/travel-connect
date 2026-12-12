@@ -1,4 +1,4 @@
-/* SCR-APP-12 Biểu mẫu chuyến đi: bốn bước, mỗi bước một câu hỏi. Nạp sau screens.js: điền vào các khung .view.v12 và gắn xử lý. Field theo TripInput của trip-api. */
+/* SCR-APP-12, 13. Biểu mẫu chuyến đi: bốn bước, mỗi bước một câu hỏi. Nạp sau screens.js: điền vào các khung .view.v12 và gắn xử lý. Field theo TripInput của trip-api. */
 {
 const { PL, PIC, NAME, shot, list, search } = Places, LIKE = Object.fromEntries(T12.like), PROV = Object.fromEntries(PL.map(p => [p[0], p[2]]));
 const ZONE = [['b', 'Miền Bắc', 'hanoi'], ['t', 'Miền Trung', 'hoian'], ['y', 'Tây Nguyên', 'dalat'], ['n', 'Miền Nam', 'hatien']];
@@ -14,7 +14,7 @@ const err = s => `<p class="er" role="alert">${s.miss ? need(s) : ''}</p>`;
 const hero = s => `<div class="hero"><i class="pics" ${pic(s.d.find(k => PIC[k]) || 'palms')}></i><div class="nav"><button type="button" class="hback" data-back aria-label="Quay lại">${icon('back')}</button><span class="road" role="img" aria-label="Bước ${s.at + 1} trên 4">${mascot(s.miss && need(s) ? 'oops' : s.at === 3 ? 'happy' : 'hi', '', `style="left:${s.at / 3 * 100}%"`)}${[0, 1, 2, 3].map(i => `<u class="${i <= s.at ? 'on' : ''}" style="left:${i / 3 * 100}%"></u>`).join('')}</span></div><h3>${ASK[s.at]}</h3></div>`;
 const step = [
   s => `${s.d.length ? `<ul class="got">${s.d.map(k => `<li>${shot(k)}<span><b>${NAME[k]}</b>${PROV[k]}</span><button type="button" data-off="${k}" aria-label="Bỏ ${NAME[k]}">${icon('close')}</button></li>`).join('')}</ul>` : ''}
-${s.d.length < 5 ? `<button type="button" class="find ${s.miss && !s.d.length ? 'bad' : ''}" data-find>${icon(s.d.length ? 'add' : 'search')}${s.d.length ? 'Thêm nơi khác' : 'Gõ tên nơi muốn đến'}</button>` : '<p class="tip">Một chuyến đi tối đa 5 nơi.</p>'}${err(s)}
+${s.d.length < 5 ? `<button type="button" class="find ${s.miss && !s.d.length ? 'bad' : ''}" data-find>${icon(s.d.length ? 'add' : 'search')}${s.d.length ? 'Thêm nơi khác' : 'Gõ tên nơi muốn đến'}</button>` : '<p class="tip">Một chuyến đi tối đa 5 nơi.</p>'}${s.d.length > 1 ? `<button type="button" class="btn text swap" data-od>${icon('arrowUp', 'b')}${icon('arrowDown', 'b')}Đổi thứ tự đi</button>` : ''}${err(s)}
 ${s.d.length ? '' : `<h4>Hoặc xem theo vùng</h4><div class="zone">${ZONE.map(([k, t, p]) => `<button type="button" data-z="${k}" ${pic(p)}><span>${t}</span></button>`).join('')}</div>`}`,
   s => `${err(s)}<div class="slot"></div>`,
   s => `<section class="box"><h4>Số người</h4><div class="ppl" role="group" aria-label="Số người">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-p="${n}" aria-pressed="${n === 5 ? s.n > 4 : s.n === n}" aria-label="${n === 5 ? 'Từ 5 người' : `${n} người`}">${n === 5 ? '5+' : n}</button>`).join('')}</div>${s.n > 4 ? `<div class="more"><button type="button" class="st" data-n="-1" aria-label="Bớt một người">${icon('remove', 'b')}</button><output aria-live="polite">${s.n} người</output><button type="button" class="st" data-n="1" aria-label="Thêm một người" ${s.n > 19 ? 'disabled' : ''}>${icon('add', 'b')}</button></div>` : s.n ? '' : '<p class="tip">Chưa chọn thì tạm tính 1 người.</p>'}</section>
@@ -26,11 +26,32 @@ ${s.d.length ? '' : `<h4>Hoặc xem theo vùng</h4><div class="zone">${ZONE.map(
 const hour = (k, t, a, b, s) => `<label>${t}<select data-h="${k}"><option value="">Chưa chọn</option>${Array.from({ length: (b - a) * 2 + 1 }, (_, i) => `${String(a + (i >> 1)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`).map(x => `<option ${s[k] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`;
 const chips = (l, s, g) => `<div class="ch">${l.map(t => `<button type="button" data-g="${g}" aria-pressed="${s.go[g] === t}">${t}</button>`).join('')}</div>`;
 const sheet = s => s.open ? `<div class="dim" data-x></div><div class="sheet low lk" tabindex="-1" style="outline:0" role="dialog" aria-modal="true" aria-label="Giờ giấc và đi lại"><h3>Giờ giấc và đi lại</h3><p>Không bắt buộc, chọn mục nào bạn đã chắc.</p><div class="hh">${hour('h1', 'Ngày đầu đi lúc', 5, 22, s)}${hour('h2', 'Ngày cuối về lúc', 5, 23, s)}</div><h4>Đi lại ở nơi đến</h4>${chips(T12.local, s, 0)}${s.d.length > 1 ? `<h4>Đi giữa các nơi</h4>${chips(T12.inter, s, 1)}` : ''}<div class="dn"><button type="button" class="btn primary block" data-x>Xong</button></div></div>` : '';
-const view = s => `${hero(s)}<div class="body">${step[s.at](s)}</div><div class="ft"><button type="button" class="btn primary block" data-go>${s.busy ? 'Đang gửi…' : s.at === 3 ? 'Tạo lịch trình' : 'Tiếp tục'}</button></div>${sheet(s)}${search({ ...s, one: 1 })}`;
+const view = s => `${hero(s)}<div class="body">${step[s.at](s)}</div><div class="ft"><button type="button" class="btn primary block" data-go>${s.busy ? 'Đang gửi…' : s.at === 3 ? 'Tạo lịch trình' : 'Tiếp tục'}</button></div>${sheet(s)}${order(s)}${search({ ...s, one: 1 })}`;
+/* SCR-APP-13. Thời gian mẫu theo phút giữa hai nơi; cặp nào không có thì cả thứ tự là "chưa xác định", như GET /routing/destination-order */
+const GO = [['plane', 'Máy bay'], ['train', 'Tàu hoả'], ['bus', 'Xe khách'], ['car', 'Ô tô cá nhân']];
+const LEG = { 'Xe khách': { 'danang-hoian': 60, 'danang-hue': 150, 'hoian-hue': 195 }, 'Ô tô cá nhân': { 'danang-hoian': 45, 'danang-hue': 120, 'hoian-hue': 165 }, 'Tàu hoả': { 'danang-hue': 150 } };
+const total = (o, by) => o.slice(1).reduce((t, k, i) => t + (LEG[by]?.[[o[i], k].sort().join('-')] ?? NaN), 0);
+const perms = l => l.length < 2 ? [l] : l.flatMap((k, i) => perms(l.filter((_, j) => j !== i)).map(r => [k, ...r]));
+const best = (o, by) => perms(o).reduce((m, p) => total(p, by) < total(m, by) ? p : m, o);
+const hm = n => [n >= 60 && `${Math.floor(n / 60)} giờ`, n % 60 && `${n % 60} phút`].filter(Boolean).join(' ');
+const names = o => o.map(k => NAME[k]).join(', ');
+const hint = s => {
+  const by = s.by, now = by && total(s.ord, by), top = now ? best(s.ord, by) : s.ord;
+  if (!by) return `<p>Chọn phương tiện để xem thứ tự nào đi nhanh nhất.</p>`;
+  if (s.wait) return `<div role="status" aria-label="Đang tính thời gian đi lại">${bone('72%', 20)}${bone('48%', 16)}</div>`;
+  if (!now) return `<p><b>Thời gian đi lại: chưa xác định</b>Bạn vẫn tự sắp được thứ tự.</p>`;
+  if (now === total(top, by)) return `<i class="ok">${icon('check', 'b')}</i><p><b>Thứ tự này nhanh nhất</b>Ước tính ${hm(now)} đi lại</p>`;
+  return `<p><b>Nhanh hơn ${hm(now - total(top, by))}</b>${names(top)}<br>Ước tính ${hm(total(top, by))} đi lại</p><button type="button" class="btn tonal" data-sug>Đổi</button>`;
+};
+const order = s => s.ord ? `<div class="dim" data-oc></div><div class="sheet low lk od" tabindex="-1" style="outline:0" role="dialog" aria-modal="true" aria-label="Thứ tự điểm đến"><h3>Đi nơi nào trước?</h3><p>Kéo, hoặc bấm mũi tên để đổi chỗ.</p>
+<ol>${s.ord.map((k, i) => `<li data-k="${k}"><span class="mv">${shot(k)}<em>${i + 1}</em><span><b>${NAME[k]}</b>${PROV[k]}</span></span><button type="button" data-mv="-1" aria-label="Chuyển ${NAME[k]} lên" ${i ? '' : 'disabled'}>${icon('arrowUp', 'b')}</button><button type="button" data-mv="1" aria-label="Chuyển ${NAME[k]} xuống" ${i < s.ord.length - 1 ? '' : 'disabled'}>${icon('arrowDown', 'b')}</button></li>`).join('')}</ol>
+<h4>Đi giữa các nơi bằng gì?</h4><div class="lkg">${GO.map(([k, t]) => `<button type="button" data-by="${t}" aria-pressed="${s.by === t}"><i>${icon(k, 'd', 'duo')}</i>${t}</button>`).join('')}</div><div class="tipbox" aria-live="polite">${hint(s)}</div><div class="dn"><button type="button" class="btn primary block" data-use>Dùng thứ tự này</button></div></div>` : '';
 const D = (a, b) => ({ a: new Date(2026, 11, a), b: new Date(2026, 11, b) });
 /* Khoá là mã khung: '' là SCR-APP-12, b là SCR-APP-12b… Tên khung ở TRIP trong screens.js; h đã bỏ, không dùng lại */
 const FULL = { d: ['vungtau'], ...D(18, 20), m: 5e6, n: 2 };
 const SHOTS = { _: {}, b: { ...FULL, at: 3, l: ['beach', 'restaurant'] }, c: { d: ['vungtau'], at: 1 }, d: { d: ['hue', 'danang', 'hoian'] }, e: { ...FULL, at: 3, l: ['beach', 'restaurant'], open: 1 }, f: { miss: 1 }, g: { d: ['hue', 'danang', 'hoian'], ...D(18, 19), at: 1, miss: 1 }, i: { find: 1, r: 't' }, j: { find: 1, q: 'phu' }, k: { find: 1, q: 'Bangkok' }, l: { d: ['phuquoc'] }, m: { d: ['vungtau'], ...D(18, 20), at: 2 }, n: { ...FULL, n: 6, m: 1e7, at: 2 }, o: { ...FULL, at: 1 }, p: { d: ['vungtau'] } };
+const THREE = ['hoian', 'hue', 'danang'], CAR = 'Ô tô cá nhân';
+Object.assign(SHOTS, { 13: { d: THREE, ord: THREE }, '13b': { d: THREE, ord: THREE, by: CAR }, '13c': { d: THREE, ord: ['hoian', 'danang', 'hue'], by: CAR }, '13d': { d: THREE, ord: THREE, by: 'Máy bay' }, '13e': { d: THREE, ord: THREE, lift: 1 }, '13f': { d: ['hanoi', 'ninhbinh', 'hue', 'danang', 'hoian'], ord: ['hanoi', 'ninhbinh', 'hue', 'danang', 'hoian'] }, '13g': { d: THREE, ord: THREE, by: CAR, wait: 1 } });
 /* Xếp khung theo thứ tự người dùng đi qua, mã giữ nguyên */
 const ORDER = '_ijpdlcomnbefgk';
 document.querySelectorAll('.view.v12').forEach((v, id) => {
@@ -38,7 +59,7 @@ document.querySelectorAll('.view.v12').forEach((v, id) => {
 });
 document.querySelectorAll('.view.v12').forEach((v, id) => {
   v.innerHTML = `${sysbar}<div class="root"></div>${homebar}`;
-  const s = { id, at: 0, d: [], a: null, b: null, m: 0, n: 0, l: [], go: [], h1: '', h2: '', open: 0, find: 0, q: '', r: '', miss: 0, busy: false, ...structuredClone(SHOTS[v.dataset.i]) }, root = v.querySelector('.root'), cal = document.createElement('div'), $ = q => root.querySelector(q);
+  const s = { id, at: 0, d: [], a: null, b: null, m: 0, n: 0, l: [], go: [], h1: '', h2: '', open: 0, find: 0, q: '', r: '', ord: null, by: '', wait: 0, miss: 0, busy: false, ...structuredClone(SHOTS[v.dataset.i]) }, root = v.querySelector('.root'), cal = document.createElement('div'), $ = q => root.querySelector(q);
   const draw = (f, keep = true) => {
     const was = $('.road .mc')?.style.left, img = $('.pics')?.style.backgroundImage, top = keep && $('.body')?.scrollTop || 0, open = !!$('.sr');
     root.innerHTML = view(s); $('.slot')?.append(cal); $('.body').scrollTop = top;
@@ -46,17 +67,28 @@ document.querySelectorAll('.view.v12').forEach((v, id) => {
     const m = $('.road .mc'), to = m.style.left; if (was && was !== to) { m.style.left = was; m.getBoundingClientRect(); m.style.left = to; }
     if (f) $(f)?.focus({ preventScroll: true });
   };
+  /* Tấm thứ tự: vẽ lại thì giữ chỗ cuộn, các dòng trượt từ chỗ cũ sang chỗ mới */
+  const rows = () => [...root.querySelectorAll('.od li')];
+  const redo = f => { const at = Object.fromEntries(rows().map(l => [l.dataset.k, l.getBoundingClientRect().top])), t = $('.od').scrollTop; draw(f); $('.od').style.animation = 'none'; $('.od').scrollTop = t; if (!matchMedia('(prefers-reduced-motion:reduce)').matches) rows().forEach(l => { const y = at[l.dataset.k] - l.getBoundingClientRect().top; if (y) l.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,0,0,1)' }); }); };
+  const calc = f => { clearTimeout(s.t); s.wait = !!s.by; redo(f); if (s.by) s.t = setTimeout(() => { s.wait = 0; if (s.ord) $('.tipbox').innerHTML = hint(s); }, 600); };
+  const shift = (i, j) => { s.ord.splice(j, 0, ...s.ord.splice(i, 1)); };
   const go = at => { s.at = at; s.miss = 0; draw('h3', false); };
   mountDates(cal, { from: s.a, to: s.b });
   cal.addEventListener('dates', () => { const [a, b] = [...cal.querySelectorAll('.dr-f span')].map(x => x.textContent.split('/')).map(x => x.length === 3 ? new Date(+x[2], +x[1] - 1, +x[0]) : null); s.a = a; s.b = b; s.miss = over(s) ? 1 : 0; if (s.at === 1) $('.er').textContent = s.miss ? need(s) : ''; });
   v.addEventListener('click', e => {
-    const b = e.target.closest('button,[data-x]'); if (!b || !root.contains(b) || cal.contains(b)) return; const x = b.dataset;
+    const b = e.target.closest('button,[data-x],[data-oc]'); if (!b || !root.contains(b) || cal.contains(b)) return; const x = b.dataset;
     if (x.d) { if (!s.d.includes(x.d)) s.d.push(x.d); s.find = 0; s.miss = 0; draw('[data-go]'); }
     else if (x.off) { s.d = s.d.filter(k => k !== x.off); draw('.find'); }
     else if ('find' in x) { s.find = 1; s.q = s.r = ''; draw('.sr input'); }
     else if (x.z) { s.find = 1; s.q = ''; s.r = x.z; draw(`[data-r="${x.z}"]`); }
     else if ('shut' in x) { s.find = 0; draw('.find'); }
     else if ('r' in x) { s.r = x.r; draw(`[data-r="${x.r}"]`); $('.sl').scrollTop = 0; }
+    else if ('od' in x) { s.ord = [...s.d]; s.by = s.go[1] || ''; s.wait = 0; draw('.od'); }
+    else if ('oc' in x) { s.ord = null; draw('[data-od]'); }
+    else if (x.mv) { const k = b.parentElement.dataset.k, i = s.ord.indexOf(k), j = i + +x.mv; shift(i, j); calc(`[data-k="${k}"] [data-mv="${j === 0 ? 1 : j === s.ord.length - 1 ? -1 : x.mv}"]`); }
+    else if (x.by) { s.by = s.by === x.by ? '' : x.by; calc(`[data-by="${x.by}"]`); $('.od').scrollTop = 1e4; }
+    else if ('sug' in x) { s.ord = best(s.ord, s.by); redo('[data-use]'); }
+    else if ('use' in x) { s.d = s.ord; s.go[1] = s.by || undefined; s.ord = null; draw('[data-go]'); }
     else if ('back' in x) { if (s.at) go(s.at - 1); }
     else if (x.to) go(+x.to);
     else if (x.p) { s.n = s.n === +x.p ? 0 : +x.p; draw(`[data-p="${x.p}"]`); }
@@ -72,6 +104,14 @@ document.querySelectorAll('.view.v12').forEach((v, id) => {
       s.busy = true; draw(); setTimeout(() => { s.busy = false; draw(); }, 1500);
     }
   });
+  v.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.mv'); if (!h || e.button) return; e.preventDefault();
+    const l = h.parentElement, all = rows(), i = all.indexOf(l), H = all[1].offsetTop - all[0].offsetTop, y0 = e.clientY; let j = i;
+    l.classList.add('lift'); h.setPointerCapture(e.pointerId);
+    const move = m => { const y = Math.max(-i * H, Math.min((all.length - 1 - i) * H, m.clientY - y0)); j = i + Math.round(y / H); l.style.transform = `translateY(${y}px)`; all.forEach((o, n) => { if (o !== l) o.style.transform = n > i && n <= j ? `translateY(${-H}px)` : n < i && n >= j ? `translateY(${H}px)` : ''; }); };
+    const end = () => { h.removeEventListener('pointermove', move); if (j !== i) { shift(i, j); calc(); } else redo(); };
+    h.addEventListener('pointermove', move); h.addEventListener('pointerup', end, { once: true }); h.addEventListener('pointercancel', () => { j = i; end(); }, { once: true });
+  });
   v.addEventListener('input', e => {
     if (e.target.closest('.sr')) { s.q = e.target.value.trim(); $('.rg').hidden = !!s.q; $('.sl').innerHTML = list({ ...s, one: 1 }); $('.sl').scrollTop = 0; return; }
     if (!e.target.closest('.mny')) return;
@@ -80,7 +120,7 @@ document.querySelectorAll('.view.v12').forEach((v, id) => {
     if (s.miss) { s.miss = 0; draw('.mny input'); const i = $('.mny input'); i.setSelectionRange(i.value.length, i.value.length); } else $('.each').textContent = each(s);
   });
   v.addEventListener('change', e => { const k = e.target.dataset.h; if (k) s[k] = e.target.value; });
-  v.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (s.find) { s.find = 0; draw('.find'); } else if (s.open) { s.open = 0; draw('[data-like]'); } });
-  draw();
+  v.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (s.ord) { s.ord = null; draw('[data-od]'); } else if (s.find) { s.find = 0; draw('.find'); } else if (s.open) { s.open = 0; draw('[data-like]'); } });
+  draw(); if (s.lift) { const [a, b] = rows(); b.classList.add('lift'); b.style.transform = 'translateY(-46px)'; a.style.transform = `translateY(${b.offsetTop - a.offsetTop}px)`; }
 });
 }
