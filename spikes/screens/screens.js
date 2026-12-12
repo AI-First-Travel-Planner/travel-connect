@@ -160,7 +160,9 @@ const DONE = {
   '10': [['', gterms()], ['Cuối trang, đã đánh dấu', gterms({ end: true, agree: true })], ['Bấm nút khi chưa đánh dấu', gterms({ end: true, mood: 'oops', err: NEED })], ['Đang tải', gterms({ end: true, mood: 'think', agree: true, busy: true })]],
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()]]
 };
-const shot = ([no, name]) => `<div class="col ${(DONE[no] || []).length > 2 ? 'many' : ''}" style="--n:${Math.min((DONE[no] || []).length, 4)}" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
+/* Mỗi khung một mã: khung chính là SCR-APP-51, các khung sau là 51b, 51c… Mã đã đặt thì không dùng lại: bỏ một khung thì thay bằng null để các khung sau giữ nguyên mã */
+const code = (no, k) => `SCR-APP-${no}${k ? String.fromCharCode(97 + k) : ''}`;
+const shot = ([no, name]) => `<div class="col ${(DONE[no] || []).length > 2 ? 'many' : ''}" style="--n:${Math.min((DONE[no] || []).length, 4)}" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map((f, k) => f && `<figure class="shot ${k ? 'more' : ''}" ${k ? `id="${code(no, k).toLowerCase()}"` : ''}><figcaption><b>${code(no, k)}</b>${f[0] || name}</figcaption>${f[1]}</figure>`).filter(Boolean).join('')}</div>`;
 document.getElementById('board').innerHTML = FLOWS.map(([t, l]) => `<section class="flow"><h2>${t}</h2><div class="row">${l.map(shot).join('')}</div></section>`).join('');
 /* Nút con mắt đổi hiện hoặc ẩn mật khẩu */
 document.addEventListener('click', e => { const b = e.target.closest('.seen'); if (!b) return; if (b.closest('.banner')) return b.closest('.banner').remove(); const i = b.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.innerHTML = icon(show ? 'eyeOff' : 'eye'); b.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'); });

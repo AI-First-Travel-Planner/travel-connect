@@ -5,7 +5,7 @@ body{margin:0;background:#DDE5EE;color:var(--color-text-primary);font-family:var
 .row{display:flex;align-items:flex-start;gap:48px}
 .shot{width:360px;margin:0}.shot+.shot{margin-top:40px}
 .shot figcaption{min-height:48px;font-size:18px;line-height:24px;font-weight:700}.shot figcaption b{display:block;font-size:14px;line-height:20px;font-weight:500;color:var(--color-text-secondary)}
-.more figcaption{font-size:14px;line-height:20px;min-height:32px;font-weight:600}
+
 .view{position:relative;width:360px;height:780px;border-radius:36px;overflow:hidden;background:var(--color-background);--fs:1}
 .view.todo{box-sizing:border-box;background:none;border:2px dashed #A9B8C8}
 button.view{display:block;padding:0;border:0;font:inherit;text-align:center;cursor:pointer}button.view:focus-visible{outline:4px solid var(--color-focus);outline-offset:4px}
@@ -66,7 +66,7 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 @keyframes tell{from{opacity:0;transform:translateY(10px) scale(.94)}}
 
 /* Màn có nhiều trạng thái: bốn khung một hàng, khung đầu là màn chính */
-.many{display:grid;grid-template-columns:repeat(var(--n),360px);gap:40px 24px}.many .shot+.shot{margin-top:0}.many .shot figcaption{min-height:48px;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:8px;box-sizing:border-box}.many .shot:first-child figcaption{padding:0}
+.many{display:grid;grid-template-columns:repeat(var(--n),360px);gap:40px 24px}.many .shot+.shot{margin-top:0}
 
 /* SCR-APP-05. Ảnh co lại nhường chỗ khi có dải thông báo, chữ lớn hoặc bàn phím; biểu mẫu không bị cắt */
 .login{display:flex;flex-direction:column}
