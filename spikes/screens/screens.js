@@ -37,7 +37,7 @@ const art3 = `<svg class="sky" viewBox="0 0 360 456" aria-hidden="true"><defs><m
 
 /* SCR-APP-05. Nhân vật phản ứng theo trạng thái: nhắm mắt khi gõ mật khẩu, bối rối khi lỗi */
 const GLOGO = '<svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>';
-const field = (id, label, type, value, { c = '', err = '', off = '' } = {}) => `<div class="field ${err ? 'error' : c}"><label for="${id}">${label}</label><div class="fbox"><input id="${id}" type="${type}" value="${value}" ${off} ${err ? `aria-invalid="true" aria-describedby="${id}e"` : ''}>${type === 'password' ? `<button type="button" class="seen" aria-label="Hiện mật khẩu" ${off}>${icon('eye')}</button>` : ''}</div>${err ? `<p class="help" id="${id}e">${icon('error', 'r', 's')}${err}</p>` : ''}</div>`;
+const field = (id, label, type, value, { c = '', err = '', help = '', off = '' } = {}) => `<div class="field ${err ? 'error' : c}"><label for="${id}">${label}</label><div class="fbox"><input id="${id}" type="${type}" value="${value}" ${off} ${err ? `aria-invalid="true" aria-describedby="${id}e"` : ''}>${type === 'password' ? `<button type="button" class="seen" aria-label="Hiện mật khẩu" ${off}>${icon('eye')}</button>` : ''}</div>${err ? `<p class="help" id="${id}e">${icon('error', 'r', 's')}<span>${err}</span></p>` : help ? `<p class="help">${help}</p>` : ''}</div>`;
 const bar = (kind, ic, text, shut = false) => `<div class="banner ${kind}" role="status">${icon(ic)}<div>${text}</div>${shut ? `<button type="button" class="seen" aria-label="Đóng thông báo">${icon('close')}</button>` : ''}</div>`;
 const KEYS = `<div class="keys" aria-hidden="true">${['1234567890', 'qwertyuiop', 'asdfghjkl', '⇧zxcvbnm⌫'].map(r => `<p>${[...r].map(k => `<i>${k}</i>`).join('')}</p>`).join('')}<p><i class="w">?123</i><i class="sp">Tiếng Việt</i><i class="w go">Xong</i></p></div>`;
 let nLogin = 0;
@@ -59,13 +59,33 @@ const LOGIN = [
   ['Sau khi xoá tài khoản', login({ top: bar('', 'info', 'Tài khoản của bạn đã được xoá.', true) })]
 ];
 
+/* SCR-APP-53. Khung màn con: thanh trên có nút quay lại, tiêu đề lớn, tuyến đường dẫn tới nhân vật; thân cuộn được. Có bàn phím thì tiêu đề lên thanh trên */
+const page = ({ title, mood = 'hi', kb = false, body, cls = '' }) => `<div class="view ui page ${cls} ${kb ? 'kb' : ''}"><span class="sys ink" aria-hidden="true">09:30<i></i></span><div class="appbar ${kb ? 'on' : ''}"><button type="button" class="iconbtn" aria-label="Quay lại">${icon('back')}</button><div class="ttl">${kb ? `<b>${title}</b>` : ''}</div>${kb ? mascot(mood) : ''}</div><div class="scroll">${kb ? '' : `<div class="lead"><h3 class="t-display">${title}</h3><svg class="path" viewBox="0 0 312 40" aria-hidden="true"><path d="M2 12C60 40 130 -4 190 16S250 38 268 30" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/></svg>${mascot(mood)}</div>`}${body}</div>${kb ? KEYS : ''}<span class="home dark" aria-hidden="true"></span></div>`;
+let nSign = 0;
+const signup = ({ mood = 'hi', top = '', email = '', emailErr = '', pass = '', passOpt = {}, agree = false, agreeErr = '', busy = false, kb = false, lock = false, snack = '' } = {}) => {
+  const id = `s${++nSign}`, off = busy ? 'disabled' : '';
+  return page({ title: 'Tạo tài khoản', mood, kb, body: `<div class="form">${top}${field(id + 'a', 'Email', 'email', email, { off, err: emailErr })}${field(id + 'b', 'Mật khẩu', 'password', pass, { help: 'Ít nhất 8 ký tự.', off, ...passOpt })}<div class="agree ${agreeErr ? 'error' : ''}"><label class="check"><input type="checkbox" ${agree ? 'checked' : ''} ${off} ${agreeErr ? `aria-invalid="true" aria-describedby="${id}c"` : ''}><span>Tôi đủ 18 tuổi, đồng ý <a href="#scr-app-09">Điều khoản sử dụng</a> và việc xử lý dữ liệu cá nhân theo <a href="#scr-app-09">Chính sách quyền riêng tư</a>.</span></label>${agreeErr ? `<p class="errline" id="${id}c">${icon('error', 'r', 's')}<span>${agreeErr}</span></p>` : ''}</div><button type="button" class="btn primary block ${busy ? 'busy' : ''}" ${busy ? 'aria-busy="true"' : ''} ${lock ? 'disabled' : ''}>${busy ? '<span class="spin"></span>Đang tạo tài khoản…' : 'Tạo tài khoản'}</button>${kb ? '' : `<p class="or">hoặc</p><button type="button" class="btn block google" ${off}>${GLOGO}Tiếp tục bằng Google</button><p class="new">Đã có tài khoản?<button type="button" class="btn text" ${off}>Đăng nhập</button></p>`}</div>` });
+};
+const SIGNUP = [
+  ['', signup()],
+  ['Đang gõ mật khẩu', signup({ mood: 'sleep', email: ME, pass: 'matkhau', passOpt: { c: 'focus' }, kb: true })],
+  ['Đang tải', signup({ mood: 'think', email: ME, pass: PW, agree: true, busy: true })],
+  ['Lỗi nhập', signup({ mood: 'oops', email: 'ban@vidu', emailErr: 'Email không đúng định dạng.', pass: 'matkh', passOpt: { err: 'Mật khẩu cần ít nhất 8 ký tự.' }, agree: true })],
+  ['Email đã có tài khoản', signup({ mood: 'oops', email: ME, emailErr: 'Email này đã có tài khoản. <button type="button" class="linkbtn">Đăng nhập</button>', pass: PW, agree: true })],
+  ['Chưa đánh dấu', signup({ mood: 'oops', email: ME, pass: PW, agreeErr: 'Bạn cần xác nhận đủ 18 tuổi và đồng ý điều khoản để tạo tài khoản.' })],
+  ['Điều khoản vừa đổi', signup({ email: ME, pass: PW, top: bar('warning', 'warning', 'Điều khoản đã được cập nhật, vui lòng xem lại.') })],
+  ['Không tải được điều khoản', signup({ mood: 'oops', email: ME, pass: PW, lock: true, top: bar('error', 'error', 'Chưa tải được điều khoản nên chưa tạo được tài khoản. <button type="button" class="linkbtn">Thử lại</button>') })],
+  ['Mất mạng', signup({ mood: 'oops', email: ME, pass: PW, agree: true, top: bar('error', 'cloudOff', 'Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.') })]
+];
+
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
   '02': [['', `<div class="view ui intro play">${intro(1, art1, 'Kể chuyến đi bạn muốn', 'Chọn nơi đến, ngày đi, số người và ngân sách.')}</div>`]],
   '03': [['', `<div class="view ui intro play">${intro(2, art2, 'AI đề xuất, bạn so sánh', 'Tối đa ba phương án, có lịch từng ngày và chi phí.')}</div>`]],
   '04': [['', `<div class="view ui intro play">${intro(3, art3, 'Bạn chọn, bạn sửa', 'Đổi giờ, đổi nơi, đổi&nbsp;quán lúc nào cũng được.')}</div>`]],
-  '05': LOGIN
+  '05': LOGIN,
+  '53': SIGNUP
 };
 const shot = ([no, name]) => `<div class="col ${(DONE[no] || []).length > 3 ? 'many' : ''}" id="scr-app-${no}">${(DONE[no] || [['', '<div class="view todo"></div>']]).map(([s, v]) => `<figure class="shot ${s ? 'more' : ''}"><figcaption>${s || `<b>SCR-APP-${no}</b>${name}`}</figcaption>${v}</figure>`).join('')}</div>`;
 document.getElementById('board').innerHTML = FLOWS.map(([t, l]) => `<section class="flow"><h2>${t}</h2><div class="row">${l.map(shot).join('')}</div></section>`).join('');

@@ -82,8 +82,17 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 .btn.google{background:#fff;color:#1F1F1F!important;box-shadow:inset 0 0 0 1px #747775}.google .g{width:20px;height:20px;flex:none}.btn.google:disabled{color:var(--color-text-muted)!important;box-shadow:inset 0 0 0 1px var(--color-divider)}.google:disabled .g{opacity:.4}
 .new{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:4px!important;font-size:calc(14px*var(--fs));color:var(--color-text-secondary)}.new .btn{padding-inline:8px}
 .login .snackbar{position:absolute;z-index:3;left:16px;right:16px;bottom:20px}
-.login .btn.text:disabled{background:none}
+.login .btn.text:disabled,.page .btn.text:disabled{background:none}
 .kb .form{padding-bottom:16px}.kb .hero{min-height:108px}
 .keys{flex:none;padding:8px 4px 32px;background:#D5DCE5;color:#1B2733;font-size:18px}.keys p{display:flex;justify-content:center;gap:5px;margin-bottom:8px}.keys i{flex:0 1 31px;height:40px;display:grid;place-items:center;border-radius:6px;background:#fff;font-style:normal}.keys .w{flex-basis:64px;background:#B9C4D1;font-size:14px}.keys .sp{flex:1;font-size:13px}.keys .go{background:var(--color-primary);color:#fff}
+
+/* SCR-APP-53 và các màn con có biểu mẫu */
+.page{display:flex;flex-direction:column}.sys.ink{z-index:4;color:var(--color-text-primary)}
+.page .appbar{flex:none;--sb:36px}.page .appbar .mc{width:44px;height:44px;margin-right:12px}
+.scroll{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
+.lead{position:relative;flex:none;padding:0 24px 42px}.lead h3{width:212px;text-wrap:balance}.lead .path{position:absolute;left:24px;bottom:4px;width:312px;height:40px}.lead .mc{position:absolute;right:16px;bottom:9px;width:88px;height:88px}
+.page .appbar:not(.on){background:none}.page:not(.kb) .scroll{margin-top:-40px;padding-top:40px}.page .form{flex:1 0 auto;padding-top:6px;padding-bottom:26px}.page .new{margin-top:auto!important}
+.agree{margin:4px 0 12px}.agree .check{line-height:1.6}.agree a{color:var(--color-primary);font-weight:600;text-underline-offset:3px}.agree.error input{outline:2px solid var(--color-error);outline-offset:0;border-radius:4px}.agree .errline{margin-bottom:4px}
+.help .linkbtn,.banner .linkbtn{min-height:48px;margin:-14px 0;padding:0 4px}.banner.error .linkbtn{color:inherit!important}
 
 @media(prefers-reduced-motion:reduce){.play *,.play .mc .cap{animation:none!important}.splash .spin{animation-duration:2.4s}}
