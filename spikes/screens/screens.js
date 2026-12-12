@@ -263,7 +263,8 @@ const TRIPS = {
   hcm: [['hcm'], 'TP.HCM', 'past', 'T7, 10/10/2026', 'CN, 11/10/2026', 2],
   ha: [['hoian'], 'Hội An', 'past', 'T7, 12/09/2026', 'CN, 13/09/2026', 2]
 };
-const GROUPS = [['go', 'Đang đi'], ['soon', 'Sắp đi'], ['draft', 'Bản nháp'], ['past', 'Đã qua']];
+/* Nút gạt ba trạng thái. Chuyến đang đi nằm ở Sắp tới. Số trên Nháp để người dùng không quên chuyến còn dở */
+const TABS = [['draft', 'Nháp'], ['soon', 'Sắp tới'], ['past', 'Đã qua']];
 const ddmm = (a, b) => `${a.slice(4, 9)} đến ${b.slice(4)}`;
 const jdots = (id, n) => `<button type="button" class="jdots" data-id="${id}" aria-label="Tuỳ chọn cho chuyến ${n}">${icon('more', 'b')}</button>`;
 /* at: vị trí nhân vật trên tuyến, từ 0 tới 1 */
@@ -279,24 +280,23 @@ const jrow = (id, { ai, who, owner, note, left } = {}) => {
 const faces = k => `<span class="faces" role="img" aria-label="${k} người cùng đi">${'<i></i>'.repeat(Math.min(k, 3)).replace(/<i>/g, () => `<i>${AVATAR}`)}<span>${k} người</span></span>`;
 const MODES = {
   soon: { soon: ['vt', 'dl'], draft: ['dn', 'hn'], past: ['hcm', 'ha'] },
-  go: { tix: { at: .5, badge: 'Ngày 2 trên 3' }, go: ['vt'], soon: ['dl'], draft: ['dn', 'hn'], past: ['hcm', 'ha'], row: { dl: { left: 'Còn 6 ngày' } } },
+  go: { tix: { at: .5, badge: 'Ngày 2 trên 3' }, soon: ['vt', 'dl'], draft: ['dn', 'hn'], past: ['hcm', 'ha'], row: { dl: { left: 'Còn 6 ngày' } } },
   making: { soon: ['vt'], draft: ['dn', 'hn'], past: ['hcm', 'ha'], row: { dn: { ai: true } } },
   warn: { tix: { warn: true }, soon: ['vt', 'dl'], draft: ['hn'], past: ['hcm', 'ha'] },
   late: { soon: ['vt'], draft: ['old'], past: ['hcm', 'ha'], row: { old: { note: 'Đã quá ngày đi' } } },
+  none: { soon: [], draft: ['dn', 'hn'], past: ['hcm', 'ha'] },
   team: { soon: ['vt', 'dl'], draft: ['hn'], past: ['hcm'], saved: true, row: { dl: { owner: 'Chuyến của Thu Hà', who: faces(3) } } }
 };
-const newTrip = `<button type="button" class="btn primary jnew">${icon('add', 'b')}Tạo chuyến</button>`;
-const jhead = (btn = newTrip) => `<header class="jhead"><h3>Hành trình</h3>${btn}</header>`;
-const jbody = (m, out = []) => {
-  const M = MODES[m]; let first = true;
-  const list = GROUPS.map(([g, t]) => {
-    const ids = (M[g] || []).filter(x => !out.includes(x)); if (!ids.length) return '';
-    return `<section><h4>${t}</h4>${ids.map(id => { const big = first && (g === 'go' || g === 'soon'); if (big) first = false; return big ? tix(id, M.tix) : jrow(id, (M.row || {})[id]); }).join('')}</section>`;
-  }).join('');
-  return list ? jhead() + `<div class="jlist">${M.saved ? `<button type="button" class="tl-row jsaved"><i>${icon('bookmark', 'd', 'duo')}</i><span><b>Địa điểm đã lưu</b></span>${icon('arrowRight', 'r')}</button>` : ''}${list}</div>` : jhead('') + jnone;
+const jhead = (on, M, out) => `<header class="jhead"><h3>Hành trình</h3>${on ? `<div class="jseg" role="tablist" aria-label="Trạng thái chuyến" style="--k:${TABS.findIndex(t => t[0] === on)}"><i aria-hidden="true"></i>${TABS.map(([g, t]) => { const c = g === 'draft' && (M[g] || []).filter(x => !out.includes(x)).length; return `<button type="button" role="tab" data-g="${g}" aria-selected="${g === on}" ${c ? `aria-label="${t}, ${c} chuyến"` : ''}>${t}${c ? `<b aria-hidden="true">${c}</b>` : ''}</button>`; }).join('')}</div>` : ''}</header>`;
+const jnone = `<div class="none jnone">${mascot('hi')}<div><h4>Chưa có chuyến nào</h4><p>Chọn nơi đến, ngày đi và ngân sách. AI đề xuất tối đa ba phương án.</p></div><button type="button" class="btn primary">Tạo chuyến</button></div>`;
+/* Một trạng thái không có chuyến nào nhưng trạng thái khác thì có */
+const jempty = (on, drafts) => `<div class="none jnone">${mascot('hi')}<div><h4>${{ draft: 'Không có bản nháp', soon: 'Chưa có chuyến sắp tới', past: 'Chưa có chuyến đã qua' }[on]}</h4>${on === 'soon' && drafts ? `<p>Bạn còn ${drafts} bản nháp làm dở.</p></div><button type="button" class="btn tonal jgo" data-g="draft">Xem bản nháp</button>` : '</div>'}</div>`;
+const jbody = (m, out = [], on = 'soon') => {
+  const M = MODES[m], of = g => (M[g] || []).filter(x => !out.includes(x)), ids = of(on);
+  if (!TABS.some(([g]) => of(g).length)) return jhead() + jnone;
+  return jhead(on, M, out) + (ids.length || (M.saved && on === 'soon') ? `<div class="jlist" role="tabpanel">${M.saved && on === 'soon' ? `<button type="button" class="tl-row jsaved"><i>${icon('bookmark', 'd', 'duo')}</i><span><b>Địa điểm đã lưu</b></span>${icon('arrowRight', 'r')}</button>` : ''}${ids.map((id, k) => on === 'soon' && !k ? tix(id, M.tix) : jrow(id, (M.row || {})[id])).join('')}</div>` : jempty(on, of('draft').length));
 };
-const jnone = `<div class="none jnone">${mascot('hi')}<div><h4>Chưa có chuyến nào</h4><p>Chọn nơi đến, ngày đi và ngân sách. AI đề xuất tối đa ba phương án.</p></div><button type="button" class="btn primary">${icon('add', 'b')}Tạo chuyến</button></div>`;
-const jwrap = (body, { m = 'soon', over = '' } = {}) => `<div class="view ui main trips" data-m="${m}" data-out="">${sysbar}<div class="roll">${body}</div>${navbar(3)}${homebar}${over}</div>`;
+const jwrap = (body, { m = 'soon', on = 'soon', over = '' } = {}) => `<div class="view ui main trips" data-m="${m}" data-on="${on}" data-out="">${sysbar}<div class="roll">${body}</div>${navbar(3)}${homebar}${over}</div>`;
 /* Chuyến đã qua không sửa được ngày nên chỉ còn Xoá. Chuyến của người khác (M3) thì chỉ còn Rời chuyến */
 const jsheet = (id, leave) => {
   const [p, n, g, a, b] = TRIPS[id], it = (i, t, s, c) => `<button type="button" class="jact ${c}" data-id="${id}">${icon(i)}<span><b>${t}</b>${s}</span></button>`;
@@ -304,19 +304,22 @@ const jsheet = (id, leave) => {
 };
 const jask = id => { const [, n, g] = TRIPS[id]; return `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="jq-${id}"><h3 id="jq-${id}">Xoá chuyến ${nb(n)}?</h3><p>${g === 'draft' ? 'Thông tin bạn đã nhập' : 'Lịch trình của chuyến'} sẽ mất. Không lấy lại được.</p><div class="acts"><button type="button" class="btn text keep">Giữ lại</button><button type="button" class="btn destructive kill" data-id="${id}">Xoá chuyến</button></div></div>`; };
 const jgone = id => `<div class="snackbar fsnack" role="status"><span>Đã xoá chuyến ${TRIPS[id][1]}.</span></div>`;
-const jwait = `<header class="jhead"><h3>Hành trình</h3>${newTrip}</header><div class="jlist" role="status" aria-label="Đang tải"><section>${bone('90px', 22)}${bone('100%', 300, 24)}</section><section>${bone('110px', 22)}${bone('100%', 92, 20)}${bone('100%', 92, 20)}</section></div>`;
+const jwait = `${jhead('soon', {}, [])}<div class="jlist" role="status" aria-label="Đang tải">${bone('100%', 284, 24)}${bone('100%', 92, 20)}</div>`;
 const JOURNEY = [
   ['', jwrap(jbody('soon'))],
-  ['Chưa có chuyến nào', jwrap(jhead('') + jnone)],
+  ['Chưa có chuyến nào', jwrap(jhead() + jnone)],
   ['Đang đi', jwrap(jbody('go'), { m: 'go' })],
-  ['AI đang xếp lịch', jwrap(jbody('making'), { m: 'making' })],
+  ['Nháp, AI đang xếp lịch', jwrap(jbody('making', [], 'draft'), { m: 'making', on: 'draft' })],
   ['Lịch chưa khớp', jwrap(jbody('warn'), { m: 'warn' })],
-  ['Bản nháp đã quá ngày đi', jwrap(jbody('late'), { m: 'late' })],
+  ['Nháp đã quá ngày đi', jwrap(jbody('late', [], 'draft'), { m: 'late', on: 'draft' })],
   ['Mở tuỳ chọn', jwrap(jbody('soon'), { over: jsheet('vt') })],
   ['Hỏi lại trước khi xoá', jwrap(jbody('soon'), { over: jask('vt') })],
-  ['Đã xoá', jwrap(jbody('soon', ['hn']), { over: jgone('hn') }).replace('data-out=""', 'data-out="hn"')],
+  ['Đã xoá', jwrap(jbody('soon', ['hn'], 'draft'), { on: 'draft', over: jgone('hn') }).replace('data-out=""', 'data-out="hn"')],
   ['Đang tải', jwrap(jwait)],
-  ['Khi có Đã lưu, chuyến nhóm', jwrap(jbody('team'), { m: 'team' })]
+  ['Khi có Đã lưu, chuyến nhóm', jwrap(jbody('team'), { m: 'team' })],
+  ['Nháp', jwrap(jbody('soon', [], 'draft'), { on: 'draft' })],
+  ['Đã qua', jwrap(jbody('soon', [], 'past'), { on: 'past' })],
+  ['Chưa có chuyến sắp tới', jwrap(jbody('none'), { m: 'none' })]
 ];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
@@ -416,7 +419,7 @@ document.querySelectorAll('.peek').forEach(r => r.addEventListener('scroll', () 
 }, { passive: true }));
 document.querySelectorAll('.guide .roll').forEach(r => r.addEventListener('scroll', () => r.closest('.view').classList.toggle('plainbar', r.scrollTop > 220), { passive: true }));
 
-/* SCR-APP-11: mở tuỳ chọn, hỏi lại rồi xoá; chạm ra ngoài hoặc phím Esc thì đóng */
+/* SCR-APP-11: mở tuỳ chọn, gạt trạng thái, hỏi lại rồi xoá; chạm ra ngoài hoặc phím Esc thì đóng */
 const jshut = v => v.querySelectorAll('.dim,.sheet.low,.jdlg').forEach(x => x.remove());
 const jshow = (v, html, to) => { jshut(v); v.querySelector('.fsnack')?.remove(); v.insertAdjacentHTML('beforeend', html); if (to) v.querySelector(to).focus({ preventScroll: true }); };
 document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest('.trips'); if (v) jshut(v); });
@@ -425,5 +428,10 @@ document.addEventListener('click', e => {
   if (b.matches('.jdots')) jshow(v, jsheet(b.dataset.id, v.dataset.m === 'team' && b.dataset.id === 'dl'), '.jact');
   else if (b.matches('.ask') && b.matches('.jact')) jshow(v, jask(b.dataset.id), '.keep');
   else if (b.matches('.dim,.keep')) jshut(v);
-  else if (b.matches('.kill')) { const out = [...v.dataset.out.split('|').filter(Boolean), b.dataset.id]; v.dataset.out = out.join('|'); v.querySelector('.roll').innerHTML = jbody(v.dataset.m, out); jshow(v, jgone(b.dataset.id)); }
+  else if (b.matches('.jseg button,.jgo')) {
+    v.querySelector('.fsnack')?.remove(); v.dataset.on = b.dataset.g; const r = v.querySelector('.roll'), from = v.querySelector('.jseg').style.getPropertyValue('--k');
+    r.innerHTML = jbody(v.dataset.m, v.dataset.out.split('|').filter(Boolean), b.dataset.g); r.scrollTop = 0;
+    const s = v.querySelector('.jseg'), to = s.style.getPropertyValue('--k'); s.style.setProperty('--k', from); s.offsetWidth; s.style.setProperty('--k', to); s.querySelector('[aria-selected=true]').focus({ preventScroll: true });
+  }
+  else if (b.matches('.kill')) { const out = [...v.dataset.out.split('|').filter(Boolean), b.dataset.id]; v.dataset.out = out.join('|'); v.querySelector('.roll').innerHTML = jbody(v.dataset.m, out, v.dataset.on); jshow(v, jgone(b.dataset.id)); }
 });
