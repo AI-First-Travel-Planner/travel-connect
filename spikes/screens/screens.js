@@ -878,11 +878,11 @@ const SAVED36 = [
 /* SCR-APP-37, bảng tin kiểu OnDetour theo Sang chốt 13/12. Backend chưa có; theo dõi, tim, bình luận, check-in chưa có trong BRD. Mới đăng ở trước. Bài check-in có sao; bài lịch trình có trip: [số ngày, tổng chi phí] */
 const WHO37 = { 'Hoài An': 'var(--sun-400)', 'Gia Bảo': 'var(--blue-100)', 'Mai Phương': '#CDEBD6', 'Lan Chi': '#FFD9CC', 'Đức Huy': '#E3DBFF' };
 const POSTS = [
-  { n: 'Bánh khọt Sao Biển', d: ['Vũng Tàu'], k: 'eat', ph: ['banhkhot', 'baisau', 'haidang'], r: 5, who: 'Hoài An', t: '2 giờ trước', say: 'Bánh nóng giòn, nên đi trước 11 giờ.', like: 24, talk: 6 },
-  { n: 'Đà Lạt đi chậm', d: ['Đà Lạt'], k: 'trip', ph: ['dalat'], trip: [3, 5400000], who: 'Lan Chi', t: '5 giờ trước', say: 'Ba ngày, mỗi ngày chỉ hai nơi.', like: 41, talk: 12 },
-  { n: 'Biển Mỹ Khê', d: ['Đà Nẵng'], k: 'see', ph: ['mykhe', 'sontra', 'danang'], r: 4, who: 'Gia Bảo', t: 'Hôm qua', say: 'Sáng sớm vắng, nước trong.', like: 18, talk: 3 },
-  { n: 'Phố cổ Hội An', d: ['Hội An'], k: 'see', ph: ['hoianst', 'hoian', 'miquang'], r: 5, who: 'Mai Phương', t: 'Hôm qua', say: 'Chiều tối lên đèn đẹp nhất.', like: 57, talk: 9 },
-  { n: 'Huế cho cả nhà', d: ['Huế'], k: 'trip', ph: ['hue'], trip: [3, 7500000], who: 'Đức Huy', t: '2 ngày trước', say: 'Đi cùng ông bà, không phải vội.', like: 33, talk: 5 }
+  { n: 'Bánh khọt Sao Biển', d: ['Vũng Tàu'], k: 'eat', ph: ['banhkhot', 'baisau', 'haidang'], r: 5, who: 'Hoài An', t: '2 giờ trước', say: 'Bánh nóng giòn, nên đi trước 11 giờ.', like: 24, talk: 2 },
+  { n: 'Đà Lạt đi chậm', d: ['Đà Lạt'], k: 'trip', ph: ['dalat'], trip: [3, 5400000], who: 'Lan Chi', t: '5 giờ trước', say: 'Ba ngày, mỗi ngày chỉ hai nơi.', like: 41, talk: 2 },
+  { n: 'Biển Mỹ Khê', d: ['Đà Nẵng'], k: 'see', ph: ['mykhe', 'sontra', 'danang'], r: 4, who: 'Gia Bảo', t: 'Hôm qua', say: 'Sáng sớm vắng, nước trong.', like: 18, talk: 1 },
+  { n: 'Phố cổ Hội An', d: ['Hội An'], k: 'see', ph: ['hoianst', 'hoian', 'miquang'], r: 5, who: 'Mai Phương', t: 'Hôm qua', say: 'Chiều tối lên đèn đẹp nhất.', like: 57, talk: 1 },
+  { n: 'Huế cho cả nhà', d: ['Huế'], k: 'trip', ph: ['hue'], trip: [3, 7500000], who: 'Đức Huy', t: '2 ngày trước', say: 'Đi cùng ông bà, không phải vội.', like: 33, talk: 1 }
 ];
 const KIND37 = [['', 'Tất cả', ''], ['trip', 'Lịch trình', 'map'], ['eat', 'Ăn uống', 'restaurant'], ['see', 'Tham quan', 'landscape']], AT37 = { 'Vũng Tàu': 'vungtau', 'Đà Nẵng': 'danang', 'Hội An': 'hoian', 'Huế': 'hue', 'Đà Lạt': 'dalat', 'Hà Tiên': 'hatien' };
 const K37 = [], av37 = w => `<i class="av37" style="background:${WHO37[w]}" aria-hidden="true">${w.split(' ').pop()[0]}</i>`;
@@ -890,11 +890,11 @@ const fol37 = (s, w) => `<button type="button" class="fol37" data-fol37="${w}" a
 const post37 = (s, p) => { const on = s.like.has(p.n), kept = s.keep.has(p.n); return `<li class="post37"><div class="by37">${av37(p.who)}<span><b>${p.who}</b>${p.t}</span>${s.mine.has(p.who) ? '' : fol37(s, p.who)}</div>
 <button type="button" class="ph37 ${p.trip ? 'one' : ''}" data-post37="${p.n}" aria-label="Xem bài ${p.n}">${p.ph.map(x => `<i ${pic(x)}></i>`).join('')}${p.trip ? `<span><b>${p.n}</b>${p.trip[0]} ngày, ${cost(p.trip[1])}</span>` : ''}</button>
 ${p.trip ? '' : `<p class="at37"><span><b>${p.n}</b>${p.d[0]}</span><em aria-label="Chấm ${p.r} sao">${icon('star', 'f')}${p.r}</em></p>`}<p class="say37">${p.say}</p>
-<div class="do37"><button type="button" class="${on ? 'on' : ''}" data-like37="${p.n}" aria-pressed="${on}" aria-label="Thích, ${p.like + on} lượt">${icon('heart', on ? 'f' : 'r')}${p.like + on}</button><button type="button" data-talk37 aria-label="Bình luận, ${p.talk}">${icon('chat')}${p.talk}</button><button type="button" data-send37 aria-label="Gửi cho bạn bè">${icon('send')}</button><button type="button" class="kp37 ${kept ? 'on' : ''}" data-keep37="${p.n}" aria-pressed="${kept}" aria-label="${kept ? 'Bỏ lưu' : 'Lưu'} ${p.n}">${icon('bookmark', kept ? 'f' : 'r')}</button></div></li>`; };
+<div class="do37"><button type="button" class="${on ? 'on' : ''}" data-like37="${p.n}" aria-pressed="${on}" aria-label="Thích, ${p.like + on} lượt">${icon('heart', on ? 'f' : 'r')}${p.like + on}</button><button type="button" data-talk37 aria-label="Bình luận, ${p.talk + (s.said?.[p.n]?.length || 0)}">${icon('chat')}${p.talk + (s.said?.[p.n]?.length || 0)}</button><button type="button" data-send37 aria-label="Gửi cho bạn bè">${icon('send')}</button><button type="button" class="kp37 ${kept ? 'on' : ''}" data-keep37="${p.n}" aria-pressed="${kept}" aria-label="${kept ? 'Bỏ lưu' : 'Lưu'} ${p.n}">${icon('bookmark', kept ? 'f' : 'r')}</button></div></li>`; };
 const low37 = s => !s.low ? '' : `<div class="o24 o37"><div class="dim" data-shut37></div><div class="low s37" role="dialog" aria-modal="true" aria-labelledby="h37">${s.low === 'at' ? `<h3 id="h37">Xem bài ở đâu?</h3><div class="to37" role="radiogroup" aria-labelledby="h37"><button type="button" role="radio" aria-checked="${!s.at}" data-at37=""><i class="all">${icon('explore', 'd', 'duo')}</i>Mọi nơi</button>${Object.entries(AT37).map(([n, p]) => `<button type="button" role="radio" aria-checked="${s.at === n}" data-at37="${n}"><i ${pic(p)}></i>${n}</button>`).join('')}</div>`
   : `<h3 id="h37">Bạn muốn chia sẻ gì?</h3><div class="pick37"><button type="button" data-new37="spot"><i>${icon('camera', 'd', 'duo')}</i><span><b>Một nơi vừa ghé</b>Chụp ảnh, chấm sao</span>${icon('arrowRight', 'b')}</button><button type="button" data-new37="trip"><i>${icon('map', 'd', 'duo')}</i><span><b>Cả chuyến đi</b>Lịch từng ngày, chi phí</span>${icon('arrowRight', 'b')}</button></div>`}</div></div>`;
 const page37 = s => {
-  const pals = [...s.mine], l = POSTS.filter(p => (s.tab === 'all' || s.mine.has(p.who)) && (!s.k || p.k === s.k) && (!s.at || p.d.includes(s.at)) && (!s.pal || p.who === s.pal));
+  const pals = [...s.mine], l = POSTS.filter(p => (s.tab === 'all' || s.mine.has(p.who)) && (!s.k || p.k === s.k) && (!s.at || p.d.includes(s.at)) && (!s.pal || p.who === s.pal) && !s.cut?.has(p.who));
   const give = `<button type="button" class="btn primary block" data-give37>${icon('add', 'b')}Chia sẻ</button>`, kind = KIND37.find(x => x[0] === s.k)[1].toLowerCase();
   const none = s.tab === 'pals' && !pals.length ? `<div class="roll37 meet37"><div class="big29">${mascot('hi')}<h3>Theo dõi vài người nhé</h3><p>Bài của họ sẽ hiện ở đây.</p></div><ul>${['Hoài An', 'Lan Chi', 'Đức Huy'].map(w => `<li>${av37(w)}<span><b>${w}</b>${POSTS.find(p => p.who === w).d[0]}</span>${fol37(s, w)}</li>`).join('')}</ul></div>`
     : `<div class="nil36 nil37"><div class="big29">${mascot('hi')}<h3>Chưa có bài${s.k ? ` ${kind}` : ''}${s.at ? ` ở ${nb(s.at)}` : ''}</h3>${s.locked || !s.at ? '' : '<p>Bạn từng tới đây? Chia sẻ cho người đi sau nhé.</p>'}</div></div>`;
@@ -915,6 +915,54 @@ const COMM37 = [
   ['Chưa theo dõi ai', comm37({ tab: 'pals', fol: [] })],
   ['Chọn điểm đến', comm37({ low: 'at' })],
   ['Bấm Chia sẻ', comm37({ low: 'new' })]
+];
+/* SCR-APP-38. Mở từ SCR-APP-37, vẽ kiểu trang bài của OnDetour. Backend chưa có. marks: điểm người đăng chấm từng mặt; plan: lịch chụp lại lúc đăng, chỉ có giờ và nơi; avg: [sao trung bình, số người chấm] */
+const MORE38 = {
+  'Bánh khọt Sao Biển': { ic: 'restaurant', tag: 'Quán ăn', marks: [['Món ăn', 5], ['Giá cả', 5], ['Không gian', 4], ['Phục vụ', 5]], talks: [['Gia Bảo', '1 giờ trước', 'Quán này có chỗ để xe không bạn?'], ['Mai Phương', '40 phút trước', 'Mình ăn tuần trước, ngon thật.']] },
+  'Biển Mỹ Khê': { ic: 'beach', tag: 'Biển', marks: [['Cảnh đẹp', 5], ['Sạch sẽ', 4], ['Dễ đi', 4]], talks: [['Lan Chi', 'Hôm qua', 'Đi lúc mấy giờ vậy bạn?']] },
+  'Phố cổ Hội An': { ic: 'culture', tag: 'Văn hoá, lịch sử', marks: [['Cảnh đẹp', 5], ['Sạch sẽ', 5], ['Dễ đi', 4]], talks: [['Đức Huy', 'Hôm qua', 'Ảnh đẹp quá.']] },
+  'Đà Lạt đi chậm': { avg: [4.6, 9], talks: [['Hoài An', '3 giờ trước', 'Lịch nhẹ, hợp đi với bố mẹ.'], ['Đức Huy', '2 giờ trước', 'Bạn thuê xe máy ở đâu?']], plan: [[['09:00', 'Hồ Xuân Hương', 'nature'], ['15:00', 'Ga Đà Lạt', 'train']], [['08:00', 'Đồi chè Cầu Đất', 'nature'], ['16:00', 'Vườn hoa thành phố', 'nature']], [['08:30', 'Chùa Linh Phước', 'culture'], ['11:00', 'Chợ Đà Lạt', 'shopping']]] },
+  'Huế cho cả nhà': { avg: [4.2, 5], talks: [['Gia Bảo', 'Hôm qua', 'Đại Nội đi bộ nhiều không bạn?']], plan: [[['08:30', 'Đại Nội Huế', 'culture'], ['16:30', 'Cầu Trường Tiền', 'landscape']], [['08:30', 'Lăng Tự Đức', 'culture'], ['16:00', 'Đồi Vọng Cảnh', 'landscape']], [['08:00', 'Chùa Thiên Mụ', 'culture'], ['10:30', 'Chợ Đông Ba', 'shopping']]] }
+};
+const PIC38 = { nature: 'Thiên nhiên', train: 'Văn hoá, lịch sử', culture: 'Văn hoá, lịch sử', shopping: 'Mua sắm', landscape: 'Tham quan' }, P38 = [];
+const num38 = n => n.toFixed(1).replace('.0', '').replace('.', ','), face38 = w => w === USERNAME ? `<i class="av37 me38">${AVATAR}</i>` : av37(w);
+const talk38 = ([w, t, say]) => `<li>${face38(w)}<div><p><b>${w}</b>${say}</p><small>${t}</small></div></li>`;
+const over38 = s => {
+  const w = s.p.who;
+  if (s.over === 'menu') return `<button type="button" class="veil38" data-x38="shut" aria-label="Đóng" tabindex="-1"></button><div class="menu38" role="menu" aria-label="Tuỳ chọn">${s.own ? `<button type="button" role="menuitem" class="red" data-x38="ask-drop">${icon('delete')}Gỡ bài</button>` : `<button type="button" role="menuitem" data-x38="report">${icon('flag')}Báo cáo bài</button><button type="button" role="menuitem" data-x38="ask-block">${icon('person')}Chặn ${w}</button>`}</div>`;
+  if (s.over === 'block' || s.over === 'drop') { const b = s.over === 'block'; return `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-modal="true" aria-labelledby="q38"><h3 id="q38">${b ? `Chặn ${nb(w)}?` : 'Gỡ bài này?'}</h3><p>${b ? 'Bạn sẽ không thấy bài của người này.' : 'Bài và bình luận sẽ mất. Không lấy lại được.'}</p><div class="acts"><button type="button" class="btn text" data-x38="shut">${b ? 'Thôi' : 'Giữ lại'}</button><button type="button" class="btn destructive" data-x38="${s.over}">${b ? 'Chặn' : 'Gỡ bài'}</button></div></div>`; }
+  if (s.over === 'send') return `<div class="dim" data-x38="shut"></div><div class="low s37" role="dialog" aria-modal="true" aria-labelledby="q38"><h3 id="q38">Gửi cho ai?</h3><ul class="to38">${[...s.f.fol].map(q => `<li>${av37(q)}<b>${q}</b><button type="button" data-to38="${q}" ${s.sent.has(q) ? 'disabled' : ''}>${s.sent.has(q) ? `${icon('check', 'b')}Đã gửi` : 'Gửi'}</button></li>`).join('')}</ul><button type="button" class="out38" data-x38="out">${icon('share', 'b')}Gửi qua ứng dụng khác</button></div>`;
+  return '';
+};
+const page38 = s => {
+  const p = s.p, m = MORE38[p.n], on = s.f.like.has(p.n), kept = s.f.keep.has(p.n), n = m.avg && (s.star ? (m.avg[0] * m.avg[1] + s.star) / (m.avg[1] + 1) : m.avg[0]), many = p.ph.length > 1;
+  const bk = `<button type="button" class="c" data-x38="back" aria-label="Quay lại">${icon('back')}</button>`;
+  if (s.gone) { const own = s.gone === 'own'; return `${sysbar}<header class="hd36">${bk}</header><div class="nil36 nil37"><div class="big29">${mascot(own ? 'happy' : 'oops')}<h3>${own ? 'Đã gỡ bài' : 'Bài này không còn nữa'}</h3><p>${own ? 'Không ai thấy bài này nữa.' : 'Người đăng đã gỡ, hoặc bài vi phạm quy định.'}</p></div><button type="button" class="btn primary block" data-x38="back">Về Cộng đồng</button></div>${homebar}`; }
+  if (s.load) return `${sysbar}<header class="tb38">${bk}</header><div class="roll38" role="status" aria-label="Đang tải bài">${bone('100%', 350, 0)}<div class="in38">${bone('70%', 30)}${bone('40%', 20)}${bone('100%', 76, 24)}${bone('100%', 60, 24)}</div></div>${homebar}`;
+  return `${sysbar}<header class="tb38">${bk}<b class="nm38" aria-hidden="true">${p.n}</b><button type="button" class="c ${kept ? 'on' : ''}" data-x38="keep" aria-pressed="${kept}" aria-label="${kept ? 'Bỏ lưu' : 'Lưu'}">${icon('bookmark', kept ? 'f' : 'r')}</button><button type="button" class="c" data-x38="menu" aria-haspopup="menu" aria-expanded="${s.over === 'menu'}" aria-label="Tuỳ chọn">${icon('more', 'b')}</button></header>
+<div class="roll38"><div class="hero38" ${many ? `role="group" tabindex="0" aria-label="${p.ph.length} ảnh, vuốt ngang để xem"` : ''}>${p.ph.map(x => `<i ${pic(x)}></i>`).join('')}</div>${many ? `<div class="dot38" aria-hidden="true">${p.ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+<div class="in38"><div class="tt38"><h3>${p.n}</h3>${p.trip ? `<p>${p.trip[0]} ngày, ${cost(p.trip[1])}</p>` : `<button type="button" data-spot38="${p.n}">${icon('pin', 'f')}${p.d[0]}${icon('arrowRight', 'b')}</button>`}<em aria-label="${num38(n || p.r)} sao">${icon('star', 'f')}${num38(n || p.r)}</em></div>
+<div class="who38">${face38(p.who)}<span><b>${s.own ? 'Bạn' : p.who}</b>${p.t}</span>${s.own || s.was ? '' : fol37(s.f, p.who).replace('data-fol37', 'data-fol38')}</div><p class="say38">${p.say}</p>
+${m.marks ? `<dl class="mk38">${m.marks.map(([t, k]) => `<div><dt>${t}</dt><dd>${icon('star', 'f')}${k}</dd></div>`).join('')}</dl>` : ''}
+${m.plan ? `<section class="pl38"><div class="dy38" role="tablist" aria-label="Các ngày">${m.plan.map((_, i) => `<button type="button" role="tab" aria-selected="${i === s.day}" data-day38="${i}">Ngày ${i + 1}</button>`).join('')}</div><ol>${m.plan[s.day].map(([t, q, i]) => `<li><button type="button" data-spot38="${q}" data-ic="${i}"><time>${t}</time><i>${icon(i, 'd', 'duo')}</i><b>${q}</b>${icon('arrowRight', 'b')}</button></li>`).join('')}</ol></section>
+${s.own ? `<p class="avg38">${m.avg[1]} người đã chấm bài của bạn</p>` : `<section class="rt38"><h4>${s.star ? `Bạn chấm ${s.star} sao` : 'Bạn thấy lịch này thế nào?'}</h4><div role="radiogroup" aria-label="Chấm sao">${[1, 2, 3, 4, 5].map(i => `<button type="button" role="radio" aria-checked="${i === s.star}" class="${i <= s.star ? 'on' : ''}" data-star38="${i}" aria-label="${i} sao">${icon('star', 'f')}</button>`).join('')}</div></section>`}` : ''}
+<section class="tk38"><h4>${s.talks.length ? `${s.talks.length} bình luận` : 'Chưa có bình luận'}</h4>${s.talks.length ? `<ul>${s.talks.map(talk38).join('')}</ul>` : '<p>Hỏi hoặc khen một câu nhé.</p>'}</section></div></div>
+<form class="sayf38"><input type="text" maxlength="300" placeholder="Viết bình luận" aria-label="Viết bình luận" value="${s.txt}"><button type="submit" class="go38" aria-label="Đăng bình luận">${icon('arrowUp', 'b')}</button><button type="button" class="${on ? 'on' : ''}" data-x38="like" aria-pressed="${on}" aria-label="Thích, ${p.like + on} lượt">${icon('heart', on ? 'f' : 'r')}${p.like + on}</button><button type="button" data-x38="send" aria-label="Gửi cho bạn bè">${icon('send')}</button></form>${s.kb ? KEYS : ''}${s.snack ? `<div class="snackbar snack20" role="status"><span>${s.snack}</span>${s.undo ? '<button type="button" data-x38="undo">Hoàn tác</button>' : ''}</div>` : ''}${homebar}${over38(s)}`;
+};
+/* f: thích, lưu, theo dõi dùng chung với bảng tin; was: đã theo dõi từ trước thì không hiện nút */
+const layer38 = (n, f, o = {}) => { const p = { ...POSTS.find(x => x.n === n), ...(o.own ? { who: USERNAME } : {}) }, s = { p, f, was: f.fol.has(p.who), talks: [...MORE38[n].talks, ...(f.said?.[n] || [])], day: 0, star: 0, txt: '', over: '', sent: new Set(), days: DAY20, at: 0, ...o }; P38.push(s); return `<div class="b38 ${s.txt ? 'typing' : ''}" data-p="${P38.length - 1}">${page38(s)}</div>`; };
+const at38 = (n, o) => `<div class="view ui page sv38">${layer38(n, { like: new Set(), keep: new Set(), fol: new Set(['Hoài An', 'Gia Bảo', 'Mai Phương']) }, o)}</div>`;
+const POST38 = [
+  ['', at38('Bánh khọt Sao Biển')],
+  ['Bài lịch trình', at38('Đà Lạt đi chậm')],
+  ['Đang viết bình luận', at38('Bánh khọt Sao Biển', { kb: true, txt: 'Quán mở tới mấy giờ bạn?' })],
+  ['Tuỳ chọn', at38('Bánh khọt Sao Biển', { over: 'menu' })],
+  ['Hỏi lại trước khi chặn', at38('Bánh khọt Sao Biển', { over: 'block' })],
+  ['Gửi cho bạn bè', at38('Bánh khọt Sao Biển', { over: 'send', sent: new Set(['Hoài An']) })],
+  ['Bài của mình', at38('Huế cho cả nhà', { own: true, over: 'menu' })],
+  ['Hỏi lại trước khi gỡ', at38('Huế cho cả nhà', { own: true, over: 'drop' })],
+  ['Bài không còn nữa', at38('Bánh khọt Sao Biển', { gone: 'yes' })],
+  ['Đang tải', at38('Bánh khọt Sao Biển', { load: true })]
 ];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
@@ -955,6 +1003,7 @@ const DONE = {
   '35': DEBT,
   '36': SAVED36,
   '37': COMM37,
+  '38': POST38,
   '49': INVITE,
   '15': CHAT,
   '42': ACCOUNT,
@@ -1160,7 +1209,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { const c = e.key === 'Escape' && e.target.closest?.('.o24')?.querySelector('[data-close]'); if (c) c.click(); });
 /* SCR-APP-25: mở từ nút Sửa hoặc Thêm vào lịch của SCR-APP-24; lưu, xoá, hoàn tác đổi thật lịch của khung đang xem */
-const host25 = v => v.matches('.it20') ? [I20[v.dataset.s], () => draw20(v)] : v.matches('.map21') ? [M21[v.dataset.s], () => all21(v)] : v.matches('.near33') ? [G33[v.dataset.g], () => draw33(v)] : v.matches('.sv36:not(.cm37)') ? [K36[v.dataset.k], () => draw36(v)] : [null, () => {}];
+const host25 = v => v.querySelector('.b38') ? [P38[v.querySelector('.b38').dataset.p], () => draw38(v.querySelector('.b38'))] : v.matches('.it20') ? [I20[v.dataset.s], () => draw20(v)] : v.matches('.map21') ? [M21[v.dataset.s], () => all21(v)] : v.matches('.near33') ? [G33[v.dataset.g], () => draw33(v)] : v.matches('.sv36:not(.cm37)') ? [K36[v.dataset.k], () => draw36(v)] : [null, () => {}];
 const legOf = (a, b) => DAY20.flatMap(d => d.g.map((g, k) => [d.a[k][2], d.a[k + 1][2], g])).find(x => x.includes(a) && x.includes(b))?.[2] || ['car', '10 phút', '2,5 km'];
 const edit25 = (v, o, p) => {
   const [h] = host25(v), days = h?.days || DAY20, i = p.trip ? days.findIndex(d => d.d === p.trip.d) : Math.max(0, h?.at ?? 0), known = P24[p.name], add = !p.trip;
@@ -1336,7 +1385,7 @@ document.addEventListener('click', e => {
 const draw37 = (v, f, top) => { const r = v.querySelector('.root36'), t = top ? 0 : r.querySelector('.roll37')?.scrollTop || 0, c = r.querySelector('.chips26,.pals37')?.scrollLeft || 0; r.innerHTML = page37(K37[v.dataset.k]); const q = r.querySelector('.roll37'), h = r.querySelector('.chips26,.pals37'); if (q) q.scrollTop = t; if (h) h.scrollLeft = c; if (f) r.querySelector(f)?.focus({ preventScroll: true }); };
 const shut37 = v => { const s = K37[v.dataset.k], w = s.low; s.low = ''; draw37(v, w === 'at' ? '[data-low37]' : '[data-give37]'); };
 document.addEventListener('click', e => {
-  const v = e.target.closest('.cm37'), b = e.target.closest('button,[data-shut37]'); if (!v || !b) return; const s = K37[v.dataset.k], x = b.dataset, flip = (set, k) => set.has(k) ? set.delete(k) : set.add(k);
+  const v = e.target.closest('.cm37'), b = e.target.closest('button,[data-shut37]'); if (!v || !b || b.closest('.b38,.o24:not(.o37)')) return; const s = K37[v.dataset.k], x = b.dataset, flip = (set, k) => set.has(k) ? set.delete(k) : set.add(k);
   if ('shut37' in x) shut37(v);
   else if (x.tab37) { s.tab = x.tab37; s.pal = ''; s.mine = new Set(s.fol); draw37(v, `[data-tab37=${s.tab}]`, true); }
   else if ('k37' in x) { s.k = x.k37; draw37(v, `[data-k37="${s.k}"]`, true); }
@@ -1348,5 +1397,48 @@ document.addEventListener('click', e => {
   else if (x.fol37) { flip(s.fol, x.fol37); draw37(v, `[data-fol37="${x.fol37}"]`); }
   else if (x.keep37) { const k = x.keep37; flip(s.keep, k); const put = () => draw37(v); tell20(v, s, put, `${s.keep.has(k) ? 'Đã lưu' : 'Đã bỏ lưu'} ${k}`, () => { flip(s.keep, k); clearTimeout(s.bye); s.snack = ''; s.undo = null; put(); }); v.querySelector(`[data-keep37="${k}"]`)?.focus({ preventScroll: true }); }
   else if ('undo37' in x) s.undo?.();
+  else if (x.post37 || 'talk37' in x || 'send37' in x) { const n = x.post37 || b.closest('li').querySelector('[data-post37]').dataset.post37; v.insertAdjacentHTML('beforeend', layer38(n, s, 'send37' in x ? { over: 'send' } : {})); const o = v.querySelector('.b38'); o.classList.add('in'); if ('talk37' in x) { const r = o.querySelector('.roll38'); r.scrollTop = r.scrollHeight; } o.querySelector('talk37' in x ? 'input' : 'send37' in x ? '.to38 button' : '.c').focus({ preventScroll: true }); }
 });
 document.addEventListener('keydown', e => { const v = e.target.closest?.('.cm37'); if (v && e.key === 'Escape' && K37[v.dataset.k].low) shut37(v); });
+/* SCR-APP-38. Báo cáo bài chờ SCR-APP-41 */
+const draw38 = (o, f) => {
+  const t = o.querySelector('.roll38')?.scrollTop || 0, h = o.querySelector('.hero38')?.scrollLeft || 0, s = P38[o.dataset.p];
+  s.txt = (o.querySelector('input')?.value ?? s.txt).replace(/"/g, '&quot;'); o.innerHTML = page38(s);
+  const r = o.querySelector('.roll38'), q = o.querySelector('.hero38'); if (r) r.scrollTop = t; if (q) q.scrollLeft = h;
+  o.classList.toggle('typing', !!s.txt); if (f) o.querySelector(f)?.focus({ preventScroll: true });
+};
+const back38 = (o, msg, undo) => {
+  const v = o.closest('.view'); if (!v.matches('.cm37')) return false; const s = K37[v.dataset.k], n = P38[o.dataset.p].p.n; clearTimeout(P38[o.dataset.p].bye); o.remove();
+  if (msg) tell20(v, s, () => draw37(v), msg, () => { undo(); clearTimeout(s.bye); s.snack = ''; s.undo = null; draw37(v); }); else draw37(v);
+  (v.querySelector(`[data-post37="${n}"]`) || v.querySelector('.hd37 .c')).focus({ preventScroll: true }); return true;
+};
+const shut38 = o => { const s = P38[o.dataset.p], w = s.over; s.over = ''; draw38(o, `[data-x38=${w === 'send' ? 'send' : 'menu'}]`); };
+document.addEventListener('click', e => {
+  const o = e.target.closest('.b38'), b = e.target.closest('button,[data-x38]'); if (!o || !b) return;
+  const s = P38[o.dataset.p], x = b.dataset, v = o.closest('.view'), flip = (set, k) => set.has(k) ? set.delete(k) : set.add(k), n = s.p.n, tell = (t, u) => tell20(o, s, () => draw38(o), t, u);
+  if (x.day38) { s.day = +x.day38; draw38(o, `[data-day38="${s.day}"]`); }
+  else if (x.star38) { s.star = +x.star38; draw38(o, `[data-star38="${s.star}"]`); }
+  else if (x.fol38) { flip(s.f.fol, x.fol38); draw38(o, '[data-fol38]'); }
+  else if (x.to38) { s.sent.add(x.to38); draw38(o, '.to38 button:not([disabled])'); if (!o.contains(document.activeElement)) o.querySelector('.out38').focus(); }
+  else if (x.spot38) { const m = MORE38[n]; v.insertAdjacentHTML('beforeend', open24({ name: x.spot38, ph: m.plan ? '' : s.p.ph[0], ic: x.ic || m.ic, tag: m.plan ? PIC38[x.ic] : m.tag, none: s.p.d[0] === 'Vũng Tàu' ? false : s.p.d[0], back: b })); v.querySelector('.p24').focus({ preventScroll: true }); }
+  else if (x.x38 === 'back') back38(o);
+  else if (x.x38 === 'like') { flip(s.f.like, n); draw38(o, '[data-x38=like]'); if (s.f.like.has(n)) o.querySelector('[data-x38=like]').classList.add('pop'); }
+  else if (x.x38 === 'keep') { flip(s.f.keep, n); tell(`${s.f.keep.has(n) ? 'Đã lưu' : 'Đã bỏ lưu'} ${n}`, () => { flip(s.f.keep, n); clearTimeout(s.bye); s.snack = ''; s.undo = null; draw38(o); }); o.querySelector('[data-x38=keep]').focus({ preventScroll: true }); }
+  else if (x.x38 === 'undo') s.undo?.();
+  else if (x.x38 === 'menu') { s.over = 'menu'; draw38(o, '.menu38 button'); }
+  else if (x.x38 === 'send') { s.over = 'send'; draw38(o, '.to38 button:not([disabled])'); }
+  else if (x.x38 === 'shut') shut38(o);
+  else if (x.x38?.startsWith('ask-')) { s.over = x.x38.slice(4); draw38(o, '.jdlg [data-x38=shut]'); }
+  else if (x.x38 === 'block') { const w = s.p.who, f = s.f, had = f.fol.has(w), mine = f.mine?.has(w); s.over = ''; f.fol.delete(w); f.mine?.delete(w); (f.cut ||= new Set()).add(w); if (!back38(o, `Đã chặn ${w}`, () => { f.cut.delete(w); if (had) f.fol.add(w); if (mine) f.mine.add(w); })) tell(`Đã chặn ${w}`); }
+  else if (x.x38 === 'drop') { s.over = ''; s.gone = 'own'; draw38(o, '.btn'); }
+});
+document.addEventListener('submit', e => {
+  const o = e.target.closest('.b38'); if (!o) return; e.preventDefault(); const s = P38[o.dataset.p], i = o.querySelector('input'), t = i.value.trim(); if (!t) return i.focus();
+  const one = [USERNAME, 'Vừa xong', t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])]; s.talks.push(one); ((s.f.said ||= {})[s.p.n] ||= []).push(one); i.value = ''; s.kb = false; draw38(o); const r = o.querySelector('.roll38'); r.scrollTop = r.scrollHeight;
+});
+document.addEventListener('input', e => { const o = e.target.closest('.b38'); if (o) o.classList.toggle('typing', !!e.target.value.trim()); });
+document.addEventListener('keydown', e => { const o = e.target.closest?.('.b38'); if (o && e.key === 'Escape' && P38[o.dataset.p].over) shut38(o); });
+document.addEventListener('scroll', e => {
+  const t = e.target; if (t.classList?.contains('roll38')) t.closest('.b38').classList.toggle('up', t.scrollTop > 250);
+  else if (t.classList?.contains('hero38')) { const k = Math.round(t.scrollLeft / t.clientWidth); t.parentNode.querySelectorAll('.dot38 i').forEach((d, i) => d.classList.toggle('on', i === k)); }
+}, true);
