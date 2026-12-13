@@ -821,6 +821,27 @@ const SPEND = [
   ['Sắp hết ngân sách', trip23({ budget: 2850000 })],
   ['Vượt ngân sách', trip23({ budget: 2000000 })]
 ];
+/* SCR-APP-50. Vẽ trước theo FR-ATP2-99, 104, backend chưa có. Chỉ số tiền là bắt buộc; không đặt tên thì lấy tên nhóm. Bàn phím số là của điện thoại, vẽ để minh hoạ và bấm thử */
+const E50 = [];
+const pay50 = s => s.team.length < 2 ? '' : s.m ? `Chia đều cho ${s.team.length} người, mỗi người ${dong(Math.round(s.m / s.team.length))}` : `Chia đều cho ${s.team.length} người`;
+const sheet50 = s => `<div class="dim" data-e50="shut"></div><div class="sheet low s50 ${s.pad ? 'pad' : ''}" role="dialog" aria-modal="true" aria-label="${s.i == null ? 'Thêm khoản chi' : 'Sửa khoản chi'}" tabindex="-1"><button type="button" class="c" data-e50="shut" aria-label="Đóng">${icon('close')}</button><h3>${s.i == null ? 'Bạn vừa chi bao nhiêu?' : 'Sửa khoản chi'}</h3>
+<label class="m50 ${s.miss ? 'bad' : ''}"><input inputmode="numeric" autocomplete="off" aria-label="Số tiền" placeholder="0" value="${s.m ? dong(s.m).slice(0, -2) : ''}"><span>đ</span></label><p class="er50" role="alert">${s.miss ? 'Nhập số tiền đã chi.' : ''}</p>
+<h4>Chi cho việc gì?</h4><div class="cat50" role="radiogroup" aria-label="Nhóm">${Object.entries(KIND23).map(([k, [i, t]]) => `<button type="button" role="radio" data-k50="${k}" aria-checked="${k === s.k}"><i>${icon(i, 'd', 'duo')}</i>${t}</button>`).join('')}</div>
+${s.team.length > 1 ? `<h4>Ai trả?</h4><div class="by50" role="radiogroup" aria-label="Ai trả">${s.team.map(k => `<button type="button" role="radio" data-b50="${k}" aria-checked="${k === s.by}">${face(k)}${k === 'me' ? 'Bạn' : PAL[k][0].split(' ').pop()}</button>`).join('')}</div><p class="eq50">${pay50(s)}</p>` : ''}
+<h4>Ngày nào?</h4><div class="day50" role="radiogroup" aria-label="Ngày">${DAY20.map((d, k) => k > s.today ? '' : `<button type="button" role="radio" data-d50="${k}" aria-checked="${k === s.day}">${k === s.today ? 'Hôm nay' : d.d}</button>`).join('')}</div>
+<label class="t50"><span>Tên khoản, không bắt buộc</span><input type="text" autocomplete="off" maxlength="60" placeholder="${KIND23[s.k][1]}" value="${s.t.replace(/"/g, '&quot;')}"></label>
+<div class="f50"><button type="button" class="btn primary block" data-e50="save">Lưu</button>${s.i == null ? '' : '<button type="button" class="btn text block red25" data-e50="del">Xoá khoản này</button>'}</div></div>${s.pad ? `<div class="pad50" role="group" aria-label="Bàn phím số của điện thoại">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', 'del'].map(n => `<button type="button" data-n50="${n}" aria-label="${n === 'del' ? 'Xoá một số' : n}">${n === 'del' ? icon('back') : n}</button>`).join('')}</div>` : ''}`;
+const open50 = (o = {}) => { const s = { m: 0, k: 'food', by: 'me', day: 1, t: '', i: null, team: ['me', 'n', 't'], today: 1, ...o }; E50.push(s); return `<div class="o24 o50" data-z50="${E50.length - 1}">${sheet50(s)}</div>`; };
+const NEW50 = [['Ăn uống', 'food', 180000, 'me', 1], ...SPENT];
+const ITEM = [
+  ['', trip23({ over: open50({ pad: true }) })],
+  ['Đã điền xong', trip23({ over: open50({ m: 180000 }) })],
+  ['Chưa nhập số tiền', trip23({ over: open50({ miss: true }) })],
+  ['Sửa một khoản', trip23({ over: open50({ i: 0, m: 240000, by: 'n', t: 'Bánh khọt' }) })],
+  ['Đi một mình', trip23({ team: ['me'], items: SPENT.map(x => [...x.slice(0, 3), 'me', x[4]]), over: open50({ team: ['me'], m: 180000 }) })],
+  ['Vừa lưu', trip23({ items: NEW50, snack: 'Đã ghi 180.000 đ' })],
+  ['Vừa xoá', trip23({ items: SPENT.slice(1), snack: 'Đã xoá Bánh khọt', undo: true })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -856,6 +877,7 @@ const DONE = {
   '32': GONE,
   '33': NEARBY,
   '34': TEAM,
+  '50': ITEM,
   '49': INVITE,
   '15': CHAT,
   '42': ACCOUNT,
@@ -1053,7 +1075,7 @@ document.addEventListener('click', e => {
     else { const all = v.matches('.it20') ? I20[v.dataset.s] : M21[v.dataset.s], d = all.days.findIndex((x, k) => (all.at < 0 || k === all.at) && x.a.some(a => a[2] === n)), a = all.days[d].a.find(x => x[2] === n); s = { name: n, ph: a[3], ic: a[4], pin: !!a[5]?.pin, pre: v.matches('.pre'), trip: { d: all.days[d].d, wd: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].indexOf(all.days[d].d.slice(0, 2)), t: a[0], e: a[1] } }; }
     s.back = box; v.insertAdjacentHTML('beforeend', open24(s)); v.lastElementChild.querySelector('.p24').focus({ preventScroll: true }); return;
   }
-  if (!o || o.matches('.o25,.o27,.o29,.o30,.o31,.o34')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
+  if (!o || o.matches('.o25,.o27,.o29,.o30,.o31,.o34,.o50')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
   if ('close' in x) { o.remove(); s.back?.isConnected && s.back.focus({ preventScroll: true }); return; }
   if ('edit' in x) return edit25(v, o, s);
   if ('week' in x) s.week = !s.week; else if ('hold' in x) { s.pin = !s.pin; s.note = s.pin ? 'Đã cố định. Tạo lại lịch vẫn giữ nguyên.' : 'Đã bỏ cố định.'; } else if (x.rate) s.rate = +x.rate; else return;
@@ -1194,3 +1216,25 @@ document.addEventListener('keydown', e => { const o = e.key === 'Escape' && e.ta
 document.addEventListener('click', e => { const b = e.target.closest('[data-j49=join]'); if (!b || b.dataset.busy) return; b.dataset.busy = 1; b.textContent = 'Đang vào chuyến…'; setTimeout(() => { const v = b.closest('.view'); if (v) v.outerHTML = team20({ mates: 3, sub: 'T6, 18/12 đến CN, 20/12, 4 người', snack: 'Bạn đã vào chuyến đi' }); }, 1200); });
 /* SCR-APP-23: chỉ trong mockup, Dự tính đưa tới cụm khung SCR-APP-22 */
 document.addEventListener('click', e => { if (e.target.closest('[data-plan23]')) document.getElementById('scr-app-22')?.scrollIntoView(); });
+/* SCR-APP-50: thêm, sửa, xoá khoản chi; đổi thật danh sách và tổng của SCR-APP-23 */
+const draw23 = v => { const r = v.querySelector('.root23'), t = r.querySelector('.roll23').scrollTop; r.innerHTML = page23(C23[v.dataset.x]); r.querySelector('.roll23').scrollTop = t; };
+const tell23 = (v, t, undo) => { const h = C23[v.dataset.x]; h.snack = t; h.undo = undo; draw23(v); clearTimeout(h.bye); h.bye = setTimeout(() => { h.snack = ''; h.undo = null; if (v.isConnected) draw23(v); }, 6000); };
+document.addEventListener('click', e => {
+  const v = e.target.closest('.ex23'), o = e.target.closest('.o50'), b = e.target.closest('button,[data-e50]'); if (!v) return; const h = C23[v.dataset.x];
+  if (!o) { if (!b) return; const x = b.dataset;
+    if ('undo23' in x && typeof h.undo === 'function') return h.undo();
+    if ('add23' in x) { v.insertAdjacentHTML('beforeend', open50({ team: h.team, day: h.today, today: h.today, pad: true })); v.querySelector('.s50').focus({ preventScroll: true }); }
+    else if (x.item) { const [t, k, m, by, day] = h.items[x.item]; v.insertAdjacentHTML('beforeend', open50({ team: h.team, today: h.today, i: +x.item, t, k, m, by, day })); v.querySelector('.s50').focus({ preventScroll: true }); }
+    return; }
+  const s = E50[o.dataset.z50], put = f => { const q = o.querySelector('.s50').scrollTop; o.innerHTML = sheet50(s); const p = o.querySelector('.s50'); p.style.animation = 'none'; p.scrollTop = q; if (f) p.parentElement.querySelector(f)?.focus({ preventScroll: true }); };
+  if (e.target.closest('.m50')) { if (!s.pad) { s.pad = true; put('.m50 input'); } return; }
+  if (!b) return; const x = b.dataset;
+  if (x.e50 === 'shut') { o.remove(); return v.querySelector('[data-add23]')?.focus({ preventScroll: true }); }
+  if (x.n50) { s.m = x.n50 === 'del' ? Math.floor(s.m / 10) : +`${s.m}${x.n50}` > 999999999 ? s.m : +`${s.m}${x.n50}`; s.miss = false; return put(`[data-n50="${x.n50}"]`); }
+  if (x.e50 === 'save') { if (!s.m) { s.miss = s.pad = true; return put('.m50 input'); } const it = [s.t.trim() || KIND23[s.k][1], s.k, s.m, s.by, s.day]; h.items = s.i == null ? [it, ...h.items] : h.items.map((q, i) => i === s.i ? it : q); o.remove(); return tell23(v, s.i == null ? `Đã ghi ${dong(s.m)}` : 'Đã lưu'); }
+  if (x.e50 === 'del') { const old = h.items; h.items = old.filter((_, i) => i !== s.i); o.remove(); return tell23(v, `Đã xoá ${old[s.i][0]}`, () => { h.items = old; tell23(v, 'Đã hoàn tác'); }); }
+  const f = x.k50 ? `[data-k50="${x.k50}"]` : x.b50 ? `[data-b50="${x.b50}"]` : x.d50 ? `[data-d50="${x.d50}"]` : ''; if (!f) return;
+  if (x.k50) s.k = x.k50; if (x.b50) s.by = x.b50; if (x.d50) s.day = +x.d50; s.pad = false; put(f);
+});
+document.addEventListener('input', e => { const o = e.target.closest('.o50'); if (!o) return; const s = E50[o.dataset.z50]; if (e.target.closest('.t50')) { s.t = e.target.value; return; } s.m = Math.min(999999999, +e.target.value.replace(/\D/g, '')); e.target.value = s.m ? dong(s.m).slice(0, -2) : ''; s.miss = false; o.querySelector('.m50').classList.remove('bad'); o.querySelector('.er50').textContent = ''; const q = o.querySelector('.eq50'); if (q) q.textContent = pay50(s); });
+document.addEventListener('keydown', e => { const b = e.key === 'Escape' && e.target.closest?.('.o50')?.querySelector('.dim'); if (b) b.click(); });
