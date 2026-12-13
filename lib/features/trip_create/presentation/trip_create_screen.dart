@@ -124,24 +124,36 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
   }
 
   void _removeDestination(String name) {
-    setState(() => _destinations.remove(name));
+    setState(() {
+      _destinations.remove(name);
+      if (_destinations.isNotEmpty) _destinationError = null;
+    });
   }
 
   void _onContinue() {
     final budget = parseThousands(_budgetController.text);
+    final today = DateTime.now();
+    final startOfToday = DateTime(today.year, today.month, today.day);
 
     setState(() {
-      _destinationError =
-          _destinations.isEmpty ? 'Vui lòng chọn điểm đến' : null;
-      _departError = _departDate == null ? 'Vui lòng chọn ngày đi' : null;
+      _destinationError = _destinations.isEmpty
+          ? 'Vui lòng chọn ít nhất một điểm đến.'
+          : null;
+      _departError = _departDate == null
+          ? 'Vui lòng chọn ngày đi.'
+          : (_departDate!.isBefore(startOfToday)
+                ? 'Ngày đi không được trước ngày hiện tại.'
+                : null);
       _returnError = _returnDate == null
-          ? 'Vui lòng chọn ngày về'
+          ? 'Vui lòng chọn ngày về.'
           : (_departDate != null && _returnDate!.isBefore(_departDate!)
-                ? 'Ngày về phải từ ngày đi trở đi'
+                ? 'Ngày về không được trước ngày đi.'
                 : null);
       _budgetError = _budgetController.text.trim().isEmpty
-          ? 'Vui lòng nhập ngân sách'
-          : (budget == null || budget <= 0 ? 'Ngân sách không hợp lệ' : null);
+          ? 'Vui lòng nhập ngân sách.'
+          : (budget == null || budget <= 0
+                ? 'Ngân sách phải lớn hơn 0.'
+                : null);
     });
 
     final firstErrorKey = _destinationError != null
@@ -196,7 +208,6 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
       fontSize: 12,
       height: 16 / 12,
     );
-    final errorStyle = helperStyle.copyWith(color: const Color(0xFFDC2626));
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -265,10 +276,11 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
                           hintStyle: valueStyle.copyWith(color: _hintColor),
                           onTap: _openDestinationPicker,
                           onRemove: _removeDestination,
+                          hasError: _destinationError != null,
                         ),
                         const SizedBox(height: 4),
                         if (_destinationError != null)
-                          Text(_destinationError!, style: errorStyle)
+                          _FieldError(_destinationError!)
                         else
                           Text(
                             'Chạm để chọn một hoặc nhiều điểm đến tại Việt Nam',
@@ -323,10 +335,11 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
                                 hint: 'Chọn ngày đi',
                                 readOnly: true,
                                 onTap: () => _pickDate(isDepart: true),
+                                hasError: _departError != null,
                               ),
                               if (_departError != null) ...[
                                 const SizedBox(height: 4),
-                                Text(_departError!, style: errorStyle),
+                                _FieldError(_departError!),
                               ],
                             ],
                           ),
@@ -345,10 +358,11 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
                                 hint: 'Chọn ngày về',
                                 readOnly: true,
                                 onTap: () => _pickDate(isDepart: false),
+                                hasError: _returnError != null,
                               ),
                               if (_returnError != null) ...[
                                 const SizedBox(height: 4),
-                                Text(_returnError!, style: errorStyle),
+                                _FieldError(_returnError!),
                               ],
                             ],
                           ),
@@ -372,15 +386,22 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
                           inputFormatters: const [
                             ThousandsSeparatorFormatter(),
                           ],
-                          onChanged: (_) {
-                            if (_budgetError != null) {
+                          hasError: _budgetError != null,
+                          onChanged: (value) {
+                            if (_budgetError == null) return;
+                            final parsed = parseThousands(value);
+                            final valid =
+                                value.trim().isNotEmpty &&
+                                parsed != null &&
+                                parsed > 0;
+                            if (valid) {
                               setState(() => _budgetError = null);
                             }
                           },
                         ),
                         const SizedBox(height: 4),
                         if (_budgetError != null)
-                          Text(_budgetError!, style: errorStyle)
+                          _FieldError(_budgetError!)
                         else
                           Text(
                             'Chỉ để tham khảo. Lịch trình vẫn hiển thị nếu '
@@ -471,6 +492,7 @@ class _InputField extends StatelessWidget {
     this.onChanged,
     this.keyboardType,
     this.inputFormatters,
+    this.hasError = false,
   });
 
   final TextEditingController controller;
@@ -482,6 +504,14 @@ class _InputField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
+  final bool hasError;
+
+  static const _errorColor = Color(0xFFDC2626);
+
+  OutlineInputBorder _border(Color color) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: BorderSide(color: color),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -498,10 +528,50 @@ class _InputField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: style.copyWith(color: const Color(0xFF94A3B8)),
-          prefixIcon: Icon(icon, size: 20, color: AppColors.textSecondary),
+          prefixIcon: Icon(
+            icon,
+            size: 20,
+            color: hasError ? _errorColor : AppColors.textSecondary,
+          ),
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          enabledBorder: hasError ? _border(_errorColor) : null,
+          focusedBorder: hasError ? _border(_errorColor) : null,
+          border: hasError ? _border(_errorColor) : null,
         ),
       ),
+    );
+  }
+}
+
+class _FieldError extends StatelessWidget {
+  const _FieldError(this.message);
+
+  final String message;
+
+  static const _errorColor = Color(0xFFDC2626);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 1),
+          child: Icon(Icons.error_outline, size: 14, color: _errorColor),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            message,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.4,
+              color: _errorColor,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -513,6 +583,7 @@ class _DestinationField extends StatelessWidget {
     required this.hintStyle,
     required this.onTap,
     required this.onRemove,
+    this.hasError = false,
   });
 
   final List<String> destinations;
@@ -520,6 +591,7 @@ class _DestinationField extends StatelessWidget {
   final TextStyle hintStyle;
   final VoidCallback onTap;
   final ValueChanged<String> onRemove;
+  final bool hasError;
 
   @override
   Widget build(BuildContext context) {
@@ -533,7 +605,9 @@ class _DestinationField extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.outline),
+          border: Border.all(
+            color: hasError ? const Color(0xFFDC2626) : AppColors.outline,
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
