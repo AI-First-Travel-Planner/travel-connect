@@ -46,7 +46,7 @@ Object.assign(ACT, {
   redo2(app) {
     const { S } = app, j = S.jobs[S.job];
     app.close();
-    if (S.jobs.some(x => !x.done)) return app.toast('AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé');
+    if (keys11(S).some(k => !S.jobs[k].done)) return app.toast('AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé');
     Object.assign(j, { again: (j.again || 0) + 1, done: false, sel: 0, bad: {}, keep: keeps(trip(S)), moves: trip(S).days.map(l => l.moves), drafts: {}, fresh: true });
     ACT.seeJob(app, S.job);
     runJob(app, j);

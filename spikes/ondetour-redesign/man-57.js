@@ -15,7 +15,7 @@ const list57 = (h, l, none, k) => `<h2 class="sec">${h}</h2>${l?.length ? l.map(
 STATE.stop = () => 0;
 SCREEN.stop = S => {
   const s = stop57(S), day = list63(S), i = day.indexOf(s), pr = day[i - 1], leg = pr?.leg?.[0] === s.id ? pr.leg : null, n = nameOf(s);
-  const r = RATE[n], img = s.img && !s.opts ? s.img : r?.[0], city = where(job(S).q)?.[0] || 'Chuyến mới', w = warn(s, day).filter(x => !x.startsWith('Chưa')), to = w.length && free57(s, day), x = date63(S.day);
+  const r = RATE[n], img = s.img && !s.opts ? s.img : r?.[0], city = where(job(S).q)?.[0] || 'Chuyến mới', w = warn(s, day).filter(x => !x.startsWith('Chưa')), to = w.length && free57(s, day), x = date63(S, S.day);
   const plan = s.budget ?? (s.opts ? s.opts[s.o][1] * 1000 : PRICE19[n] ?? null);
   return `<div class="d57"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>${n}</h1>${ib('dots-three', 'Tuỳ chọn hoạt động', a('menu57'), 'dots')}</header>
 <div class="scroll" data-k="s${s.id}"><div class="rail" data-k="chips">${chip57('calendar-blank', dayName(S, S.day), a('day57'), 'Ngày')}${chip57('clock', clock(s.t), a('time57'), 'Giờ bắt đầu', 0)}${chip57('hourglass', long(s.len), a('len57'), 'Ở lại', 0)}${pr ? chip57(leg ? LEG[leg[1]][0] : 'car', leg ? LEG[leg[1]][1] : 'Chọn phương tiện', a('legs63', pr.id), 'Phương tiện') : ''}</div>
