@@ -50,7 +50,7 @@ const WAYS = [
   [/^19/, '.foot19 .primary', '', () => { const v = view(), k = at19(v), c = C19[v.dataset.c].list[k], p = frame('20b').querySelector('.view'); I20[p.dataset.s].sub = `Lịch ${k + 1}, ${dong(c[0])} ước tính`; draw20(p); go('20b'); }],
   [/^20b/, '.pre20 .primary', '', () => { Object.assign(use, { home: '51', list: '11', me: '42' }); past = [use.home]; show(use.trip); }], [/^20b/, '.pre20 .text', '', goBack],
   [/^(20|33f|49)/, '.acts20 button', /^Tạo lại lịch/, () => go('16')], [/^28/, '[data-go=save]', '', () => { if (view().querySelector('.a28')) return; const n = S28[view().dataset.s].n, p = frame(use.trip).querySelector('.view'), h = I20[p.dataset.s]; h.sub = h.sub.replace(/\d+ người/, `${n} người`); draw20(p); clearTimeout(wait); wait = setTimeout(() => { wait = 0; goBack(); }, 1500); }], [/^28/, '[data-go=keep]', '', () => goBack()], [/^28/, '[data-go=new]', '', () => go('16')], [/^33/, '.text', /^Để sau/, goBack],
-  [/^42/, '.arow', /^Đăng nhập và/, () => go('45')], [/^42/, '.arow', /^Dữ liệu/, () => go('46')], [/^42/, 'button', /^Điều khoản/, () => go('09')], [/^42/, 'button', /^Thông tin ứng dụng/, () => go('43')], [/^42/, '.jdlg .destructive', '', () => root('05')],
+  [/^42/, '.arow', /^Đăng nhập và/, () => go('45')], [/^42/, '.arow', /^Dữ liệu/, () => go('46')], [/^42/, 'button', /^Điều khoản/, () => go('09')], [/^42/, 'button', /^Thông tin ứng dụng/, () => go('43')], [/^42/, '.jdlg .destructive', '', () => root('05')], [/^42/, '[data-tile42=trip]', '', () => go(use.list)], [/^42/, '[data-tile42=keep]', '', () => go('36')], [/^42/, '.go42 .btn', '', () => go('12')],
   [/^49/, 'button', /^Để sau/, home]
 ];
 const label = b => (b.getAttribute('aria-label') || b.textContent).replace(/\s+/g, ' ').trim();
