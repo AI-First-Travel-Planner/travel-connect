@@ -778,6 +778,23 @@ const TEAM = [
   ['Hỏi lại khi mời ra', team20({ over: open34({ ask: 'kick', who: 't' }) })],
   ['Chủ chuyến muốn rời', team20({ over: open34({ ask: 'leave' }) })]
 ];
+/* SCR-APP-49. Vẽ trước theo FR-ATP2-100, backend chưa có. Người xem là bạn được mời, người mời là Minh Anh. Chỉ có phần tóm tắt của chuyến, chưa thấy lịch */
+const BAD49 = {
+  dead: ['oops', 'Lời mời không dùng được nữa', 'Đường dẫn đã hết hạn hoặc đã bị thu lại. Nhờ bạn của bạn gửi lại nhé.'],
+  full: ['think', 'Chuyến đi đã đủ người', 'Chuyến này có 4 người và đã đủ chỗ. Nhờ Minh Anh tăng số người rồi mở lại lời mời.']
+};
+const invite = ({ st = '', guest = false } = {}) => {
+  const bad = BAD49[st];
+  return `<div class="view ui page in49 ${bad ? 'bad49' : ''}" data-st="${st}">${sysbar}<div class="ph49 ${st === 'dead' || st === 'load' ? 'no' : ''}" ${st === 'dead' || st === 'load' ? '' : pic('vungtau')}></div><div class="b49">${st === 'load' ? `<span class="skel who49"></span><div role="status" aria-label="Đang mở lời mời">${bone('240px', 30)}${bone('200px', 20)}${bone('160px', 20)}</div>` : bad ? `<div class="big29">${mascot(bad[0])}<h3>${bad[1]}</h3><p>${bad[2]}</p></div><button type="button" class="btn primary block">Về Trang chủ</button>` : `<span class="who49">${AVATAR}</span><h3>${USERNAME} rủ bạn<br>đi Vũng Tàu</h3><ul><li>${icon('calendar', 'd', 'duo')}T6, 18/12 đến CN, 20/12</li><li><span class="f49">${face('me')}${face('n')}${face('t')}</span>3 người tham gia</li></ul><p>Mọi người trong chuyến sẽ thấy tên và ảnh đại diện của bạn.</p><button type="button" class="btn primary block" data-j49="${guest ? 'login' : 'join'}">${guest ? 'Đăng nhập để tham gia' : 'Tham gia'}</button><button type="button" class="btn text block">Để sau</button>`}</div>${homebar}</div>`;
+};
+const INVITE = [
+  ['', invite()],
+  ['Chưa đăng nhập', invite({ guest: true })],
+  ['Vừa tham gia', team20({ mates: 3, sub: 'T6, 18/12 đến CN, 20/12, 4 người', snack: 'Bạn đã vào chuyến đi' })],
+  ['Lời mời không dùng được', invite({ st: 'dead' })],
+  ['Chuyến đi đã đủ người', invite({ st: 'full' })],
+  ['Đang mở lời mời', invite({ st: 'load' })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -812,6 +829,7 @@ const DONE = {
   '32': GONE,
   '33': NEARBY,
   '34': TEAM,
+  '49': INVITE,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -1145,3 +1163,5 @@ document.addEventListener('click', e => {
   else if (x.p34 === 'invite') { s.share = true; put('.os34 button'); } else if (x.p34 === 'unshare') { s.share = false; if (b.innerText.includes('Sao chép')) s.note = 'Đã sao chép lời mời'; put('[data-p34=invite]'); }
 });
 document.addEventListener('keydown', e => { const o = e.key === 'Escape' && e.target.closest?.('.o34'); if (o) (o.querySelector('[data-p34=no]') || o.querySelector('[data-p34=unshare]') || o.querySelector('[data-p34=shut]')).click(); });
+/* SCR-APP-49: Tham gia chỉ gửi một lần, xong thì vào thẳng Lịch trình */
+document.addEventListener('click', e => { const b = e.target.closest('[data-j49=join]'); if (!b || b.dataset.busy) return; b.dataset.busy = 1; b.textContent = 'Đang vào chuyến…'; setTimeout(() => { const v = b.closest('.view'); if (v) v.outerHTML = team20({ mates: 3, sub: 'T6, 18/12 đến CN, 20/12, 4 người', snack: 'Bạn đã vào chuyến đi' }); }, 1200); });
