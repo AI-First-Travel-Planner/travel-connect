@@ -50,31 +50,30 @@ OVER.menu22 = (S, at) => pop63([S.v22.by === 'd' ? ['chart-bar', 'Xem theo nhóm
 /* Ghi một khoản chi. Bắt buộc: số tiền, nhóm. Không có mô tả thì lấy tên nhóm */
 const sumw22 = x => x.to.reduce((n, i) => n + (x.w[i] || 0), 0);
 const lack22 = x => [!x.v && 'số tiền', x.g == null && 'nhóm chi phí', x.how === 2 && x.v && sumw22(x) !== x.v && 'cách chia'].filter(Boolean);
-const foot22 = S => { const { x, i } = S.p22, m = lack22(x); return `${m.length ? `<p>Còn thiếu: ${m.join(', ')}</p>` : ''}<div>${i == null ? `<button type="button" class="btn tonal" ${a('go', 'bill', 'Quét hoá đơn')}>${I('scan')}Quét hoá đơn</button>` : ''}<button type="button" class="btn primary" ${m.length ? 'disabled' : ''} ${a('save22')}>${i == null ? 'Thêm chi tiêu' : 'Lưu'}</button></div>`; };
+const foot22 = S => { const { x, i } = S.p22, m = lack22(x); return `${m.length ? `<p>Còn thiếu: ${m.join(', ')}</p>` : ''}<div>${i == null ? `<button type="button" class="btn tonal" ${a('scan54')}>${I('scan')}Quét hoá đơn</button>` : ''}<button type="button" class="btn primary" ${m.length ? 'disabled' : ''} ${a('save22')}>${i == null ? 'Thêm chi tiêu' : 'Lưu'}</button></div>`; };
 const each22 = x => !x.how && x.v ? `Mỗi người ${money(Math.floor(x.v / x.to.length))}` : '';
 SCREEN.pay = S => {
   const { x, i } = S.p22, j = job(S), m = mem22(j), pl = stopAt22(S, x);
   const who = (f, on) => m.map((_, k) => `<button type="button" class="chip" aria-pressed="${on(k)}" ${a(f, k)}>${ava22(j, k)}${name22(j, k)}</button>`).join('');
   return `<div class="c64 p22"><header>${ib('x', 'Đóng', a('shut22'))}<h1>${i == null ? 'Thêm chi tiêu' : 'Sửa chi tiêu'}</h1>${i == null ? '' : ib('trash', 'Xoá khoản chi', a('del22'))}</header><div class="scroll" data-k="p22">
-<label class="am22"><span>Số tiền</span><span><input class="v22" inputmode="numeric" aria-label="Số tiền" placeholder="0" value="${x.v ? num57(x.v) : ''}"><b>₫</b></span></label>
+<div class="nt54">${note54(S)}</div><label class="am22"><span>Số tiền</span><span><input class="v22" inputmode="numeric" aria-label="Số tiền" placeholder="0" value="${x.v ? num57(x.v) : ''}"><b>₫</b></span></label>
 <h3>Nhóm chi phí</h3><div class="gr22">${G22.map(([ic, n, c], k) => `<button type="button" aria-pressed="${x.g === k}" style="--c:${DC(c)}" ${a('g22', k)}><i>${I(ic)}</i>${n}</button>`).join('')}</div>
 <h3>Mô tả</h3><input class="n22" aria-label="Mô tả" placeholder="Chi cho việc gì?" value="${esc(x.n)}">
 <div class="box11"><button type="button" ${a('date22')}>${I('calendar-blank')}<span><small>Ngày chi</small><b>${when22(S, x.d)}</b></span>${I('caret-right')}</button><button type="button" ${a('at22')}>${I('map-pin')}<span><small>Ở đâu</small><b class="${pl ? '' : 'no'}">${pl || 'Chọn một nơi trong lịch trình'}</b></span>${I('caret-right')}</button></div>
 ${m.length > 1 ? `<h3>Người trả</h3><div class="opt wh22">${who('payer22', k => k === x.by)}</div>` : ''}
 <h3>Chia với</h3><div class="opt wh22">${who('to22', k => x.to.includes(k))}<button type="button" class="chip add" ${a('mem22')}>${I('user-plus')}Thêm người</button></div>
 ${x.to.length > 1 ? `<button type="button" class="ct22" ${a('cut22')}><span><b>${CUT22[x.how]}</b><small>${each22(x)}</small></span>${I('caret-right')}</button>` : ''}
-<h3>Hoá đơn</h3>${x.img ? `<div class="im22"><i>${I('receipt')}</i><span>Ảnh hoá đơn</span>${ib('x', 'Bỏ ảnh hoá đơn', a('img22', 0))}</div>` : `<button type="button" class="im22" ${a('ask22')}><i>${I('image')}</i>Thêm ảnh</button>`}</div><footer class="ft22">${foot22(S)}</footer></div>`;
+<h3>Hoá đơn</h3>${x.img ? `<div class="im22"><button type="button" ${a('see54')}>${pic54(x.img)}Xem ảnh hoá đơn</button>${ib('x', 'Bỏ ảnh hoá đơn', a('noimg22'))}</div>` : `<button type="button" class="im22" ${a('ask22')}><i>${I('image')}</i>Thêm ảnh</button>`}</div><footer class="ft22">${foot22(S)}</footer></div>`;
 };
 SCREEN.pay.input = (app, e) => {
   SCREEN.stop.input(app, e);
   const { x, c } = app.S.p22, num = () => { const v = +e.value.replace(/\D/g, '').slice(0, 10); e.value = v ? num57(v) : ''; return v; };
   if (e.matches('.n22')) x.n = e.value;
-  if (e.matches('.v22')) { x.v = num(); app.el.querySelector('.ft22').innerHTML = foot22(app.S); const l = app.el.querySelector('.ct22 small'); if (l) l.textContent = each22(x); }
+  if (e.matches('.v22')) { x.v = num(); app.el.querySelector('.ft22').innerHTML = foot22(app.S); const l = app.el.querySelector('.ct22 small'); if (l) l.textContent = each22(x); app.el.querySelector('.nt54').innerHTML = note54(app.S); }
   if (e.matches('.w22')) { c.w[e.dataset.i] = num(); app.el.querySelector('.fc22').innerHTML = footc22(c); }
 };
 OVER.date22 = S => { const { x } = S.p22; return sheet63('Ngày chi', '', `<div class="long22" data-k="date22">${rows63([-1, ...trip(S).days.keys()].map(d => [when22(S, d), d < 0 ? 'Đặt cọc, mua vé trước' : `Ngày ${d + 1}`, a('setd22', d), d === x.d]))}</div>`); };
 OVER.at22 = S => { const { x } = S.p22; return sheet63('Ở đâu', '', `<div class="long22" data-k="at22">${rows63([...x.at || x.pl ? [['Không gắn nơi nào', '', a('setat22', 0)]] : [], ...trip(S).days.flatMap((l, d) => l.map(s => [nameOf(s), `${dayName(S, d)}, ${clock(s.t)}`, a('setat22', s.id), s.id === x.at]))])}</div>`); };
-OVER.img22 = () => sheet63('Ảnh hoá đơn', '', rows63([['Chụp ảnh', '', a('img22', 1)], ['Chọn ảnh từ máy', '', a('img22', 1)]]));
 OVER.mem22 = () => form57('Thêm người', 'Chỉ để chia tiền, người này chưa được mời vào chuyến đi.', '<input class="what req" aria-label="Tên" placeholder="Tên" maxlength="30">', 'savemem22', 'Thêm');
 OVER.leave22 = () => dlg31('Bỏ thay đổi vừa nhập?', '', 'Ở lại', ['out22'], 'Bỏ');
 /* Cách chia: sửa trên bản nháp, bấm Xong mới nhận */
@@ -124,8 +123,7 @@ Object.assign(ACT, {
   to22(app, k) { const { x } = app.S.p22; if (x.to.includes(k)) { if (x.to.length < 2) return app.toast('Cần ít nhất một người'); x.to = x.to.filter(i => i !== k); } else x.to.push(k); who22(x); app.draw(); },
   mem22(app) { form(app, 'mem22'); },
   savemem22(app) { const m = mem22(job(app.S)), n = val(app, '.req'), { x } = app.S.p22; if (m.some(y => y.toLowerCase() === n.toLowerCase())) return app.toast('Đã có người tên này'); x.to.push(m.push(n) - 1); who22(x); app.close(); app.draw(); },
-  ask22(app) { app.open('img22'); },
-  img22(app, on) { app.S.p22.x.img = on; app.close(); app.draw(); },
+  noimg22(app) { app.S.p22.x.img = 0; app.draw(); },
   cut22(app) { const { p22 } = app.S, { x } = p22; p22.c = { ...x, w: { ...x.w } }; app.open('cut22'); },
   /* Sang nhập số tiền thì điền sẵn phần đang chia để chỉ phải sửa chỗ khác */
   how22(app, k) { const { c } = app.S.p22; if (k === c.how) return; c.w = k === 2 ? cut22(c) : {}; c.how = k; still58(app, 'cut22'); },
