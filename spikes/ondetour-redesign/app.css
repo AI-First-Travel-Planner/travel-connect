@@ -568,6 +568,50 @@ figcaption a{margin-right:8px;font-weight:700;color:var(--color-text-primary)}
 .ui .nt18{margin:4px 12px 0 0;font-size:14px;line-height:20px;color:var(--color-text-secondary)}
 .ui .a63 .sg18{width:auto;min-height:48px;margin:8px 0 0}
 
+/* Di chuyển giữa hai nơi */
+.ui .l58{display:flex;flex-direction:column;box-sizing:border-box;max-height:730px;padding:16px 0 0}
+.l58 .sh{flex:none;padding:0 8px 0 20px}
+.l58 .in63{padding:4px 20px 16px}
+.ft58{position:relative;list-style:none;margin:8px 0 0;padding:0}
+.ft58 li{position:relative;padding:0 0 14px 28px;font-size:14px;line-height:20px;color:var(--color-text-secondary)}
+.ft58 li:last-child{padding-bottom:0}
+.ft58 li::before{content:"";position:absolute;left:2px;top:5px;box-sizing:border-box;width:13px;height:13px;border:3px solid var(--color-primary);border-radius:50%}
+.ft58 li:last-child::before{background:var(--color-primary)}
+.ft58 li:first-child::after{content:"";position:absolute;left:7px;top:20px;bottom:-3px;border-left:3px dotted var(--color-primary)}
+.ft58 b{display:block;font-size:17px;line-height:24px;color:var(--color-text-primary)}
+.fx58{display:grid;grid-template-columns:4fr 5fr 5fr;gap:10px;margin:16px 0 0;padding:14px 16px;border-radius:20px;background:var(--color-surface-variant)}
+.fx58 dt{font-size:13px;line-height:18px;color:var(--color-text-secondary)}
+.fx58 dd{margin:2px 0 0;font-size:15px;line-height:20px;font-weight:700}
+.ui .es58{margin:6px 0 0;font-size:13px;line-height:18px;color:var(--color-text-secondary)}
+.vh58{margin:6px -20px 0}
+.ui .vh58 button{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 20px;border:0;background:none;text-align:left;font-size:14px;color:var(--color-text-secondary);cursor:pointer}
+.vh58 i,.rw58 i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--color-surface-variant);color:var(--color-primary)}
+.vh58 b{flex:1;font-size:16px;font-weight:600;color:var(--color-text-primary)}
+.ui .vh58 [aria-pressed=true]{background:var(--color-primary-container);color:var(--color-on-primary-container)}
+.vh58 [aria-pressed=true] i{background:var(--color-primary);color:#fff}
+.ui .l58 footer{flex:none;display:flex;gap:8px;padding:12px 20px 20px;box-shadow:var(--elevation-sheet)}
+.ui .l58 footer .btn{flex:1;min-height:52px;border-radius:18px;font-size:16px!important}
+.m58 .sh b{flex:1}
+.ui .m58 .pr18{margin-top:10px}
+.m58 .pr18 .no{font-weight:500;color:var(--color-text-muted)}
+.m58 .pr18 em{font-style:normal;font-weight:600}
+.m58 .ws63{margin:8px 20px 0}
+.ui .nt58{display:block;box-sizing:border-box;width:calc(100% - 40px);margin:10px 20px 0;padding:14px 16px;border:0;border-radius:20px;resize:none;background:var(--color-surface-variant);font-family:inherit;font-size:16px;line-height:1.5;color:var(--color-text-primary)}
+.nt58::placeholder{color:var(--color-text-muted);opacity:1}
+.ui .rw58{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:8px 20px;border:0;background:none;text-align:left;cursor:pointer}
+.rw58 span{flex:1;min-width:0}
+.rw58 b{display:block;font-size:16px;line-height:22px;color:var(--color-text-primary);overflow-wrap:anywhere}
+.rw58 small{display:block;overflow:hidden;font-size:13px;line-height:18px;text-overflow:ellipsis;white-space:nowrap;color:var(--color-text-secondary)}
+.t63 .pd63{justify-content:safe center;margin:12px 0}
+.mv58{grid-column:1/-1;display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding-bottom:4px}
+.mvs58{margin:0 16px 12px 8px}
+.ui .mv58 .st63{gap:12px;min-height:84px;padding:12px 16px 12px 12px;border:0;text-align:left;background:var(--color-primary-container);box-shadow:none;font-size:13px;color:var(--color-text-secondary);cursor:pointer}
+.mv58 i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--color-surface);color:var(--color-primary)}
+.mv58 .st63>span{min-width:0}
+.mv58 b{display:flex;align-items:center;gap:6px;font-size:15px;line-height:21px;color:var(--color-text-primary);overflow-wrap:anywhere}
+.ui .mv58 b svg.i{width:15px;height:15px;color:var(--color-primary)}
+.mv58 small{font-size:13px;line-height:18px}
+
 /* Lớp phủ */
 .osheet{position:absolute;z-index:7;inset:auto 0 0;padding:12px 8px 32px 20px;border-radius:28px 28px 0 0;background:var(--color-surface);box-shadow:var(--elevation-sheet);animation:rise var(--motion-base) var(--ease-standard)}
 @keyframes rise{from{transform:translateY(100%)}}

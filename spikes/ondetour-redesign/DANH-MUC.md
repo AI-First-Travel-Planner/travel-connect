@@ -23,7 +23,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 |---|---|---|---|---|---|
 | RD-11 | Chuyến đi của tôi | Danh sách, sửa, xoá chuyến, ảnh bìa, ghi chú, việc cần làm, kỷ niệm | FL-15 | OFL-12, OFL-13 | Chưa vẽ |
 | RD-57 | Chi tiết hoạt động | Giờ mở cửa, gợi ý giờ, đổi ngày, giờ, phương tiện, cố định, dự phòng, ghi chú, chi tiêu, ngân sách, lối vào check-in, liên kết nhà cung cấp | FL-14, FL-16, FL-30 | OFL-09, OFL-10 | Đã duyệt |
-| RD-58 | Di chuyển giữa hai nơi | Đổi phương tiện, thêm chặng có giờ đi và giờ tới | FL-09 | OFL-11 | Chưa vẽ |
+| RD-58 | Di chuyển giữa hai nơi | Thời gian, quãng đường, chi phí từng chặng; tám phương tiện, báo trễ; thêm chuyến đi lại có giờ đi, giờ tới, qua đêm | FL-09 | OFL-11 | Đã duyệt |
 | RD-18 | Thêm vào lịch | Tìm nơi tham quan, quán ăn, chỗ ở, tour; giờ mở cửa, chọn thời lượng và giờ, nhập thủ công, ghim vị trí | FL-10, FL-11, FL-12, FL-16 | OFL-08 | Đã duyệt |
 | RD-19 | Tour | Danh sách và chi tiết, mở trang đối tác, không đặt trong app | FL-30 | OFL-21 | Chưa vẽ |
 | RD-56 | Bản đồ chuyến đi | Điểm theo thứ tự, tuyến, chọn ngày hoặc cả chuyến, danh sách chặng, chỉ đường, nơi thiếu vị trí | FL-17 | OFL-17 | Đã duyệt |
