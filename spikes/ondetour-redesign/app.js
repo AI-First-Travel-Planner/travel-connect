@@ -1,0 +1,102 @@
+/* Bộ chạy chung. Mỗi khung là một app riêng: trạng thái S, chồng màn, lớp phủ. Dữ liệu là dữ liệu minh hoạ, nằm trong bộ nhớ. */
+const I = (n, w = 0, c = '') => { if (!PH[n]) throw new Error('Thiếu biểu tượng ' + n); return `<svg class="i ${c}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${PH[n][w]}</svg>`; };
+/* Hai ảnh có chủ thể lệch phải */
+const IMG = p => `style="background-image:url(../mockups/photos/${p}.jpg)${{ danang: ';background-position:82% 50%', dalat: ';background-position:72% 50%' }[p] || ''}"`;
+/* Hành động gắn vào phần tử: a('tên', tham số…) */
+const a = (...x) => `data-a='${JSON.stringify(x)}'`;
+const ib = (n, label, act, c = '', w = 0) => `<button type="button" class="iconbtn ${c}" aria-label="${label}" ${act}>${I(n, w)}</button>`;
+const ava = (t, c = '') => `<span class="ava ${c}" aria-hidden="true">${t === 'me' ? AVATAR : t}</span>`;
+const star = (r, n = '') => `<span class="star">${I('star', 1)}${r}${n ? `<i>(${n})</i>` : ''}</span>`;
+const empty = (t, p) => `<div class="state">${mascot('hi', 'still')}<b>${t}</b><p>${p}</p></div>`;
+const NAVS = [['home', 'Trang chủ', 'house'], ['explore', 'Khám phá', 'compass'], ['new', 'Tạo mới', 'camera'], ['social', 'Cộng đồng', 'users-three'], ['me', 'Tài khoản', 'user']];
+const NAV = k => `<nav class="bottomnav" style="--i:${k}" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NAVS.map(([n, t, ic], i) => `<button type="button" ${a('go', n, t)} ${i === k ? 'aria-current="page"' : ''} ${i === 2 ? `aria-label="${t}"><span class="aidisc">${I(ic, 1)}</span>` : `>${I(ic, i === k ? 1 : 0)}${t}`}</button>`).join('')}</nav>`;
+
+const SCREEN = {}, OVER = {}, STATE = {}, MAN = [];
+const ACT = {
+  /* Màn chưa vẽ thì nói rõ, không để nút im lặng */
+  go(app, n, label) { if (n === app.top().n) { [...app.el.querySelectorAll('.scroll')].find(x => !x.inert)?.scrollTo({ top: 0, behavior: 'smooth' }); return; } if (!SCREEN[n]) return app.toast(`${label}: màn này chưa vẽ`); if (NAVS.some(x => x[0] === n)) app.stack = []; app.stack.push({ n }); app.draw(); },
+  back(app) { if (app.stack.length > 1) app.stack.pop(); app.draw(); },
+  close(app) { app.close(); },
+};
+
+function App(el, first) {
+  const app = { el, S: {}, stack: [{ n: first }], over: null, from: null, quiet: true };
+  for (const k in STATE) app.S[k] = STATE[k]();
+  el.innerHTML = '<span class="sys" aria-hidden="true">09:30<i></i></span><div class="lay"></div><div class="lov"></div><div class="lto" role="status"></div>';
+  const [, lay, lov, lto] = el.children;
+  const find = k => [...el.querySelectorAll('[data-a]')].find(x => x.dataset.a === k && !x.closest('[inert]'));
+  let timer;
+  app.top = () => app.stack.at(-1);
+  app.draw = () => {
+    const at = {}, focus = !app.quiet && document.activeElement?.dataset?.a;
+    lay.querySelectorAll('[data-k]').forEach(e => { at[e.dataset.k] = [e.scrollLeft, e.scrollTop]; });
+    lay.innerHTML = SCREEN[app.top().n](app.S);
+    lay.querySelectorAll('[data-k]').forEach(e => { const p = at[e.dataset.k]; if (p) { e.scrollLeft = p[0]; e.scrollTop = p[1]; } });
+    el.classList.remove('blue');
+    SCREEN[app.top().n].after?.(app);
+    if (app.hit) find(app.hit)?.classList.add('hit');
+    app.hit = null;
+    if (focus) find(focus)?.focus({ preventScroll: true });
+  };
+  app.open = (n, p, modal = 1) => {
+    app.over = { n, modal, from: app.from };
+    lov.innerHTML = (modal ? `<div class="scrim" ${a('close')}></div>` : '') + OVER[n](app.S, p);
+    lay.inert = !!modal;
+    if (modal && !app.quiet) lov.querySelector('button')?.focus({ preventScroll: true });
+  };
+  app.close = () => {
+    if (!app.over) return;
+    const { from, modal } = app.over;
+    app.over = null; lov.innerHTML = ''; lay.inert = false;
+    if (modal && from && !app.quiet) find(from)?.focus({ preventScroll: true });
+  };
+  app.toast = (t, undo) => {
+    clearTimeout(timer); app.undo = undo;
+    lto.innerHTML = `<div class="snackbar"><span>${t}</span>${undo ? `<button type="button" ${a('undo')}>Hoàn tác</button>` : ''}</div>`;
+    timer = setTimeout(() => { lto.innerHTML = ''; }, undo ? 5000 : 2800);
+  };
+  app.clear = () => { clearTimeout(timer); lto.innerHTML = ''; };
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]');
+    if (app.over && !app.over.modal && !b?.closest('.lov')) { const same = b && b.dataset.a === app.over.from; app.close(); if (same) return; }
+    if (!b) return;
+    const [f, ...x] = JSON.parse(b.dataset.a);
+    if (!b.closest('.lov')) app.from = b.dataset.a;
+    ACT[f](app, ...x, b);
+  });
+  el.addEventListener('scroll', e => SCREEN[app.top().n].scroll?.(app, e.target), true);
+  /* Trên máy tính: giữ chuột kéo ngang thay cho vuốt tay */
+  el.addEventListener('pointerdown', e => {
+    const g = e.pointerType === 'mouse' && e.target.closest('.rail,.pics,.pager');
+    if (!g) return;
+    const x = e.clientX, at = g.scrollLeft; let on = false;
+    const move = m => { if (!on && Math.abs(m.clientX - x) < 8) return; on = true; g.style.scrollSnapType = 'none'; g.scrollLeft = at + x - m.clientX; };
+    const up = m => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      if (!on) return;
+      addEventListener('click', c => c.stopPropagation(), { capture: true, once: true });
+      const w = g.clientWidth, d = x - m.clientX;
+      if (g.matches('.pager')) g.scrollTo({ left: (Math.round(at / w) + (Math.abs(d) > 60 ? Math.sign(d) : 0)) * w, behavior: 'smooth' });
+      setTimeout(() => { g.style.scrollSnapType = ''; }, 500);
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  });
+  el.addEventListener('input', e => SCREEN[app.top().n].input?.(app, e.target));
+  el.addEventListener('keydown', e => { if (e.key === 'Escape') app.close(); });
+  app.draw();
+  return app;
+}
+ACT.undo = app => { app.undo?.(); app.clear(); app.draw(); };
+/* Vị trí của nút trong khung, để đặt bảng chọn cạnh nút vừa bấm */
+const spot = (app, b) => { const r = b.getBoundingClientRect(), f = app.el.getBoundingClientRect(); return { r: f.right - r.right, t: r.top - f.top, b: r.bottom - f.top }; };
+
+/* MAN: [mã, tên màn, màn đầu, [[hậu tố, trạng thái, hàm đưa app tới trạng thái đó]]]. Thêm ?man=01c để chỉ mở một khung. */
+const start = () => document.fonts.ready.then(() => {
+  const only = new URLSearchParams(location.search).get('man'), board = document.getElementById('board');
+  const shots = MAN.flatMap(([c, n, s, l]) => l.map(([x, t, f]) => ({ c: c + x, n, s, t, f })));
+  const run = (el, { s, f }) => { const app = App(el, s); f?.(app); app.quiet = false; return app; };
+  const one = shots.find(s => s.c === only);
+  if (one) { document.body.className = 'solo'; board.innerHTML = '<div class="view ui"></div>'; run(board.firstChild, one); return; }
+  board.innerHTML = MAN.map(([c, n, , l]) => `<section class="man"><h2><small>RD-${c}</small>${n}</h2><div>${l.map(([x, t]) => `<figure id="RD-${c}${x}"><figcaption><a href="?man=${c}${x}">RD-${c}${x}</a>${t}</figcaption><div class="view ui"></div></figure>`).join('')}</div></section>`).join('');
+  shots.forEach(s => run(document.querySelector(`#RD-${s.c} .view`), s));
+});
