@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/time_sheet.dart';
 import 'trip_loading_screen.dart';
 
 /// Màu bổ sung bám Figma Screen 04 (13:310).
@@ -65,10 +66,9 @@ class _TripOptionsScreenState extends State<TripOptionsScreen> {
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   Future<void> _pickTime({required bool isStart}) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime:
-          (isStart ? _startTime : _endTime) ?? const TimeOfDay(hour: 8, minute: 0),
+    final picked = await showTimeSheet(
+      context,
+      initial: isStart ? _startTime : _endTime,
     );
     if (picked == null) return;
     setState(() {
@@ -322,6 +322,7 @@ class _TripOptionsScreenState extends State<TripOptionsScreen> {
                               departDate: widget.departDate,
                               returnDate: widget.returnDate,
                               budget: widget.budget,
+                              travelers: widget.draft.travelers,
                             ),
                           ),
                         );

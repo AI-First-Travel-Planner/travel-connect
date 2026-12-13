@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/time_sheet.dart';
 import '../domain/itinerary_ops.dart';
 import '../domain/sample_itinerary.dart';
 
@@ -99,14 +100,7 @@ class _ActivityFormSheetState extends State<_ActivityFormSheet> {
   }
 
   Future<void> _pickStart() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _startTime ?? const TimeOfDay(hour: 8, minute: 0),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
-    );
+    final picked = await showTimeSheet(context, initial: _startTime);
     if (picked == null) return;
     setState(() {
       _startTime = picked;
