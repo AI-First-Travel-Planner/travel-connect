@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../domain/budget_status.dart';
 import '../domain/trip_request.dart';
 import 'itinerary_detail_screen.dart';
+import 'trip_save_flow.dart';
 
 class ItineraryOption {
   const ItineraryOption({
@@ -24,9 +25,14 @@ class ItineraryOption {
 /// trả về); tóm tắt chuyến lấy đúng dữ liệu đã nhập ở màn 03/04. Chọn thẻ
 /// bằng trạng thái cục bộ.
 class TripOptionsResultScreen extends StatefulWidget {
-  const TripOptionsResultScreen({super.key, required this.trip});
+  const TripOptionsResultScreen({
+    super.key,
+    required this.trip,
+    this.travelers,
+  });
 
   final TripRequest trip;
+  final int? travelers;
 
   @override
   State<TripOptionsResultScreen> createState() =>
@@ -151,6 +157,8 @@ class _TripOptionsResultScreenState extends State<TripOptionsResultScreen> {
                             builder: (_) => ItineraryDetailScreen(
                               trip: trip,
                               optionName: _options[_selected].name,
+                              travelers: widget.travelers,
+                              estimate: _options[_selected].estimate,
                             ),
                           ),
                         );
@@ -170,7 +178,13 @@ class _TripOptionsResultScreenState extends State<TripOptionsResultScreen> {
                     child: SizedBox(
                       height: 48,
                       child: FilledButton(
-                        onPressed: () {},
+                        onPressed: () => saveTripAndOpen(
+                          context,
+                          trip: trip,
+                          optionName: _options[_selected].name,
+                          estimate: _options[_selected].estimate,
+                          travelers: widget.travelers,
+                        ),
                         child: const Text('Lưu phương án đã chọn'),
                       ),
                     ),
@@ -301,13 +315,15 @@ class _OptionCard extends StatelessWidget {
                     color: status.withinBudget ? successText : errorText,
                   ),
                   const SizedBox(width: 4),
-                  Text(
-                    status.label,
-                    style: TextStyle(
-                      color: status.withinBudget ? successText : errorText,
-                      fontSize: 12,
-                      height: 16 / 12,
-                      fontWeight: FontWeight.w500,
+                  Flexible(
+                    child: Text(
+                      status.label,
+                      style: TextStyle(
+                        color: status.withinBudget ? successText : errorText,
+                        fontSize: 12,
+                        height: 16 / 12,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],

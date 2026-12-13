@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../trip_create/domain/saved_trip.dart';
+import '../../trip_create/domain/saved_trip_store.dart';
 import '../../trip_create/presentation/trip_create_screen.dart';
+import '../../trip_create/presentation/trip_saved_screen.dart';
 
 /// Màu bổ sung bám Figma Screen 02 (13:162): CTA nền xanh rất nhạt,
 /// viền xanh mảnh; tab/nhãn đã lưu dùng xanh nhạt bo tròn.
@@ -18,47 +21,47 @@ const _selectedPill = Color(0xFFD9F2EE);
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
+  static const routeName = '/home';
+
+  static final ValueNotifier<int> requestedTab = ValueNotifier<int>(0);
+
+  static int _mountedCount = 0;
+
+  static bool get isMounted => _mountedCount > 0;
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
-
-class _SavedTrip {
-  const _SavedTrip({
-    required this.title,
-    required this.dateRange,
-    required this.meta,
-    required this.cost,
-    required this.status,
-  });
-
-  final String title;
-  final String dateRange;
-  final String meta;
-  final String cost;
-  final String status;
-}
-
-const _savedTrips = [
-  _SavedTrip(
-    title: 'Đà Nẵng – Hội An',
-    dateRange: '20/12 – 23/12/2026',
-    meta: '4 ngày · Phương án 2',
-    cost: '≈ 7.850.000 đ',
-    status: 'Đã lưu',
-  ),
-  _SavedTrip(
-    title: 'Đà Lạt',
-    dateRange: '12/01 – 14/01/2027',
-    meta: '3 ngày · Phương án 1',
-    cost: '≈ 4.900.000 đ',
-    status: 'Đã lưu',
-  ),
-];
 
 class _HomeScreenState extends State<HomeScreen> {
   int _navIndex = 0;
 
   static const _navLabels = ['Trang chủ', 'Chuyến đi', 'Bản đồ', 'Tài khoản'];
+
+  @override
+  void initState() {
+    super.initState();
+    HomeScreen._mountedCount++;
+    HomeScreen.requestedTab.addListener(_onTabRequested);
+    _navIndex = HomeScreen.requestedTab.value;
+    SavedTripStore.instance.addListener(_onTripsChanged);
+  }
+
+  @override
+  void dispose() {
+    HomeScreen.requestedTab.removeListener(_onTabRequested);
+    HomeScreen._mountedCount--;
+    SavedTripStore.instance.removeListener(_onTripsChanged);
+    super.dispose();
+  }
+
+  void _onTabRequested() {
+    if (mounted) setState(() => _navIndex = HomeScreen.requestedTab.value);
+  }
+
+  void _onTripsChanged() {
+    if (mounted) setState(() {});
+  }
 
   void _showMockMessage(String message) {
     ScaffoldMessenger.of(
@@ -69,6 +72,14 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openCreateTrip() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const TripCreateScreen()),
+    );
+  }
+
+  void _openSavedTrip(SavedTrip trip) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TripSavedScreen(savedTrip: trip),
+      ),
     );
   }
 
@@ -171,14 +182,18 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 8),
               // Danh sách chuyến đi đã lưu (mỗi thẻ 120dp theo Figma).
-              for (var i = 0; i < _savedTrips.length; i++) ...[
-                if (i > 0) const SizedBox(height: 24),
-                _TripCard(
-                  trip: _savedTrips[i],
-                  onTap: () =>
-                      _showMockMessage('Mở ${_savedTrips[i].title} (mock)'),
-                ),
-              ],
+              if (SavedTripStore.instance.isEmpty)
+                _EmptyTrips(textTheme: textTheme)
+              else
+                for (var i = 0; i < SavedTripStore.instance.trips.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 24),
+                  _TripCard(
+                    trip: SavedTripStore.instance.trips[i],
+                    onTap: () => _openSavedTrip(
+                      SavedTripStore.instance.trips[i],
+                    ),
+                  ),
+                ],
             ],
           ),
         ),
@@ -196,10 +211,33 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+class _EmptyTrips extends StatelessWidget {
+  const _EmptyTrips({required this.textTheme});
+
+  final TextTheme textTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.outline),
+      ),
+      child: Text(
+        'Chưa có chuyến đi nào. Lên kế hoạch rồi bấm Lưu lịch trình để giữ '
+        'lại trong tài khoản.',
+        style: textTheme.bodySmall,
+      ),
+    );
+  }
+}
+
 class _TripCard extends StatelessWidget {
   const _TripCard({required this.trip, required this.onTap});
 
-  final _SavedTrip trip;
+  final SavedTrip trip;
   final VoidCallback onTap;
 
   @override
@@ -230,7 +268,7 @@ class _TripCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: Text(trip.title, style: titleStyle)),
+                  Expanded(child: Text(trip.name, style: titleStyle)),
                   const SizedBox(width: 12),
                   // Nhãn "Đã lưu": nền xanh nhạt, chữ xanh đậm.
                   Chip(
@@ -255,17 +293,22 @@ class _TripCard extends StatelessWidget {
                     color: AppColors.textSecondary,
                   ),
                   const SizedBox(width: 6),
-                  Expanded(child: Text(trip.dateRange, style: textTheme.bodySmall)),
+                  Expanded(
+                    child: Text(
+                      trip.dateRangeLabel,
+                      style: textTheme.bodySmall,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 4),
-              Text(trip.meta, style: textTheme.bodySmall),
+              Text(trip.metaLabel, style: textTheme.bodySmall),
               const SizedBox(height: 12),
               // Chi phí ở góc dưới-phải của thẻ.
               Align(
                 alignment: Alignment.centerRight,
                 child: Text(
-                  trip.cost,
+                  trip.costLabel,
                   style: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
                     color: AppColors.textPrimary,
                     fontWeight: FontWeight.w700,

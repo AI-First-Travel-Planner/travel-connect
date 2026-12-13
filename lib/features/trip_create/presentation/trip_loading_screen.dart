@@ -22,6 +22,7 @@ class TripLoadingScreen extends StatefulWidget {
     required this.departDate,
     required this.returnDate,
     required this.budget,
+    this.travelers,
     this.delay = const Duration(milliseconds: 1200),
   });
 
@@ -29,6 +30,7 @@ class TripLoadingScreen extends StatefulWidget {
   final String departDate;
   final String returnDate;
   final int budget;
+  final int? travelers;
   final Duration delay;
 
   @override
@@ -61,6 +63,7 @@ class _TripLoadingScreenState extends State<TripLoadingScreen> {
             returnDate: widget.returnDate,
             budget: widget.budget,
           ),
+          travelers: widget.travelers,
         ),
       ),
     );

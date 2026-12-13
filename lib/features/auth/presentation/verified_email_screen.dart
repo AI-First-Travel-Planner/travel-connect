@@ -15,7 +15,10 @@ class VerifiedEmailScreen extends StatelessWidget {
 
   void _goHome(BuildContext context) {
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: HomeScreen.routeName),
+        builder: (_) => const HomeScreen(),
+      ),
       (route) => false,
     );
   }
