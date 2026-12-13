@@ -9,7 +9,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 | Màn | Tên | Có gì | travel-connect | OnDetour | Trạng thái |
 |---|---|---|---|---|---|
 | RD-01 | Trang chủ | Kể một câu để AI lên lịch, chuyến của bạn, ý tưởng, lịch của mọi người | FL-07, FL-26 | OFL-38 | Đã duyệt |
-| RD-31 | Thông tin chuyến | Nhiều điểm đến, đổi thứ tự, ngày đi và về, ngân sách, số người, phương tiện | FL-04, FL-05, FL-18 | OFL-07 | Chưa vẽ |
+| RD-31 | Thông tin chuyến | Tự điền chuyến mới hoặc sửa chuyến đã có: 1 tới 5 điểm đến, so thứ tự hiện tại với AI đề xuất, lịch tháng chọn ngày đi và về, ngân sách; không bắt buộc: số người, giờ đi và về, sở thích, phương tiện. Lưu để lên lịch sau, báo lịch trình chưa khớp, hỏi trước khi bỏ phương án đang chờ | FL-04, FL-05, FL-18 | OFL-07 | Đã duyệt |
 | RD-61 | AI đang lên lịch trình | Chờ, rời màn vẫn chạy, báo khi xong | FL-07 | OFL-38 | Đã duyệt |
 | RD-62 | So sánh 3 phương án | Chọn, báo phương án không phù hợp, lên lịch lại. Còn thiếu: phương án thay thế kèm các điểm vi phạm | FL-07, FL-08, FL-13, FL-20 | OFL-38 | Đã duyệt |
 | RD-63 | Lịch từng ngày, tùy chỉnh | Thêm, bớt, đổi giờ, đổi thứ tự, giữ cố định, gợi ý chưa xếp giờ, dự phòng, đổi phương tiện, 3 lựa chọn ăn và ở, lên lịch lại phần chưa cố định | FL-10, FL-11, FL-12, FL-14, FL-15, FL-16, FL-20 | OFL-08, OFL-09, OFL-10, OFL-12 | Đã duyệt |

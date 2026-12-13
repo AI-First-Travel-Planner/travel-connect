@@ -15,9 +15,11 @@ STATE.jobs = () => Object.assign([], {
 const keys11 = S => { const l = Object.keys(S.jobs); return [...S.home.mine ? l.filter(isNaN) : [], ...l.filter(k => !isNaN(k)).map(Number)]; };
 /* Ngày thứ mấy của chuyến: âm là chưa đi, quá số ngày là đã đi xong */
 const today11 = j => j.cur ? Math.round((NOW - (j.at || D63)) / 864e5) : -1;
-const cover11 = j => j.cover || COVER[where(j.q)?.[0]] || where(j.q)?.[1] || 'palms';
-const city11 = j => where(j.q)?.[0] || 'Chuyến mới';
-const when11 = j => { const s = j.at || D63, e = new Date(s); e.setDate(e.getDate() + j.cur.days.length - 1); return `${dm(s)} – ${dm(e)}/${e.getFullYear()}`; };
+const cover11 = j => { const w = where(j.to?.[0] || j.q); return j.cover || COVER[w?.[0]] || w?.[1] || 'palms'; };
+const city11 = j => j.to ? j.to.slice(0, 2).join(', ') + (j.to.length > 2 ? ` và ${j.to.length - 2} nơi` : '') : where(j.q)?.[0] || 'Chuyến mới';
+/* Số ngày của chuyến: theo thông tin chuyến khi lịch trình chưa khớp, còn lại theo lịch trình */
+const len31 = j => j.len || (j.cur ? j.cur.days.length : days62(j));
+const when11 = j => { const s = j.at || D63, e = new Date(s); e.setDate(e.getDate() + len31(j) - 1); return `${dm(s)} – ${dm(e)}/${e.getFullYear()}`; };
 /* Chuyến đang đi: ảnh lớn, việc kế tiếp trong hôm nay */
 const now11 = (S, k) => {
   const j = S.jobs[k], d = today11(j), n = j.cur.days[d].find(s => s.t > 570);
@@ -27,13 +29,13 @@ const live11 = S => keys11(S).filter(k => { const j = S.jobs[k], d = today11(j);
 const gone11 = j => j.done && !j.fresh && j.cur && today11(j) >= j.cur.days.length;
 const dots11 = (j, k) => ib('dots-three-vertical', `Tuỳ chọn chuyến ${city11(j)}`, a('menu11', k), 'dots');
 const tix11 = (S, k) => {
-  const j = S.jobs[k], p = ppl(j), wait = !j.done ? 'AI đang lên lịch trình' : !j.cur ? 'Chờ chọn phương án' : j.fresh ? 'Có phương án mới' : '';
-  return `<article class="tix11"><button type="button" ${a('seeJob', k)}><span><b>${city11(j)}</b><span class="${wait ? 'ai' : ''}">${wait ? I('sparkle', 1) + wait : when11(j)}</span><span class="nums"><span>Ngày<b>${j.cur ? j.cur.days.length : plans(j)[0].days}</b></span>${p ? `<span>Người đi<b>${p}</b></span>` : ''}</span></span><i ${IMG(cover11(j))}></i></button>${dots11(j, k)}</article>`;
+  const j = S.jobs[k], p = ppl(j), wait = j.idle ? 'Chưa có lịch trình' : !j.done ? 'AI đang lên lịch trình' : !j.cur ? 'Chờ chọn phương án' : j.fresh ? 'Có phương án mới' : j.off ? 'Lịch trình chưa khớp' : '';
+  return `<article class="tix11"><button type="button" ${a('seeJob', k)}><span><b>${city11(j)}</b><span class="${j.off && !j.fresh ? 'off' : wait ? 'ai' : ''}">${wait ? I(j.idle ? 'calendar-blank' : j.off && !j.fresh ? 'warning-circle' : 'sparkle', 1) + wait : when11(j)}</span><span class="nums"><span>Ngày<b>${len31(j)}</b></span>${p ? `<span>Người đi<b>${p}</b></span>` : ''}</span></span><i ${IMG(cover11(j))}></i></button>${dots11(j, k)}</article>`;
 };
 SCREEN.trips = S => {
   const ks = keys11(S).reverse(), on = live11(S), past = ks.filter(k => gone11(S.jobs[k])), next = ks.filter(k => !on.includes(k) && !past.includes(k));
   const group = (h, l, f) => l.length ? `<h2 class="sec">${h}</h2>${l.map(k => f(S, k)).join('')}` : '';
-  return `<div class="c64 l11"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>Chuyến đi của tôi</h1></header><div class="scroll" data-k="l11">${ks.length ? group('Đang đi', on, (S, k) => `<div class="big11">${now11(S, k)}${dots11(S.jobs[k], k)}</div>`) + group('Sắp đi', next, tix11) + group('Đã đi', past, tix11) : `<div class="state">${mascot('hi', 'still')}<b>Bạn chưa có chuyến đi nào</b><p>Kể nơi bạn muốn đến, AI sẽ lên lịch.</p><button type="button" class="btn primary" ${a('new11')}>${I('sparkle', 1)}Lên lịch với AI</button></div>`}</div>${ks.length ? `<button type="button" class="fab63" aria-label="Lên lịch chuyến mới" ${a('new11')}>${I('plus')}</button>` : ''}</div>`;
+  return `<div class="c64 l11"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>Chuyến đi của tôi</h1></header><div class="scroll" data-k="l11">${ks.length ? group('Đang đi', on, (S, k) => `<div class="big11">${now11(S, k)}${dots11(S.jobs[k], k)}</div>`) + group('Sắp đi', next, tix11) + group('Đã đi', past, tix11) : `<div class="state">${mascot('hi', 'still')}<b>Bạn chưa có chuyến đi nào</b><p>Kể nơi bạn muốn đến, AI sẽ lên lịch.</p><button type="button" class="btn primary" ${a('new11')}>${I('sparkle', 1)}Lên lịch với AI</button><button type="button" class="btn text" ${a('blank31')}>Tự điền thông tin</button></div>`}</div>${ks.length ? `<button type="button" class="fab63" aria-label="Lên lịch chuyến mới" ${a('plus31')}>${I('plus')}</button>` : ''}</div>`;
 };
 OVER.menu11 = (S, at) => pop63([['sliders-horizontal', 'Quản lý chuyến đi', a('manage11')], ['image', 'Đổi ảnh bìa', a('cover11')], ['trash', 'Xoá chuyến đi', a('del11'), 0, 1]], `right:${Math.min(at.r + 8, 130)}px;${near(at, 170)}`);
 
@@ -41,7 +43,7 @@ OVER.menu11 = (S, at) => pop63([['sliders-horizontal', 'Quản lý chuyến đi'
 SCREEN.manage = S => {
   const j = job(S), row = (ic, n, act, red) => `<button type="button" class="${red ? 'red' : ''}" ${act}>${I(ic)}<span>${n}</span>${red ? '' : I('caret-right')}</button>`, to = (ic, n, s) => row(ic, n, a('go', s, n));
   return `<div class="c64 m11"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>${city11(j)}</h1></header><div class="scroll" data-k="m11"><nav class="sub11" aria-label="Quản lý chuyến đi"><button type="button" ${a('go', 'members', 'Thành viên')}>Thành viên</button><button type="button" ${a('go', 'log', 'Hoạt động')}>Hoạt động</button><button type="button" aria-current="page" ${a('go', 'manage', 'Quản lý')}>Quản lý</button></nav>
-<div class="box11">${to('chat-circle', 'Trò chuyện', 'chat')}${to('share-network', 'Chia sẻ chuyến đi', 'share')}${row('image', 'Đổi ảnh bìa', a('cover11'))}${to('calendar-blank', 'Điểm đến và ngày đi', 'info')}</div>
+<div class="box11">${to('chat-circle', 'Trò chuyện', 'chat')}${to('share-network', 'Chia sẻ chuyến đi', 'share')}${row('image', 'Đổi ảnh bìa', a('cover11'))}${row('calendar-blank', 'Điểm đến và ngày đi', a('info31'))}</div>
 ${j.cur ? `<h2 class="sec">Kể lại chuyến đi</h2><div class="box11">${to('film-slate', 'Nhìn lại chuyến đi', 'recap')}${to('file-arrow-down', 'Xuất lịch trình', 'export')}</div>` : ''}
 <div class="box11">${row('trash', 'Xoá chuyến đi', a('del11'), 1)}</div></div></div>`;
 };
@@ -86,7 +88,7 @@ Object.assign(ACT, {
   setcover11(app, p) { const j = job(app.S), was = j.cover, same = p === cover11(j); app.close(); if (same) return; j.cover = p; app.draw(); app.toast('Đã đổi ảnh bìa', () => { j.cover = was; }); },
   del11(app) { app.open('del11'); },
   delok11(app) { delete app.S.jobs[app.S.job]; app.close(); app.stack = [{ n: 'home' }, { n: 'trips' }]; app.draw(); app.toast('Đã xoá chuyến đi.'); },
-  new11(app) { ACT.go(app, 'home'); if (!app.quiet) app.el.querySelector('.cmp textarea').focus(); },
+  new11(app) { app.close(); ACT.go(app, 'home'); if (!app.quiet) app.el.querySelector('.cmp textarea').focus(); },
   /* Đổi tab thì thay màn đang đứng, để nút quay lại vẫn ra khỏi chuyến đi */
   tab11(app, n, t) { if (!SCREEN[n]) return ACT.go(app, n, t); app.top().n = n; app.draw(); },
   pick11(app) { app.open('roll11', 'got11'); },
