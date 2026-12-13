@@ -349,17 +349,16 @@ const S44 = [], face44 = s => `<span class="tl-avatar lg ph44" ${s.ph ? pic(s.ph
 const who44 = s => `<button type="button" class="fc44" data-low44="face" aria-label="Đổi ảnh">${face44(s)}<i>${icon('camera', 'b')}</i></button><div><h3 class="${s.name ? '' : 'mail'}">${s.name ? s.name.replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`) : ME.replace('@', '@<wbr>')}</h3><p>${s.name ? ME : 'Đăng nhập bằng email'}</p></div><button type="button" class="me44" data-low44="name" aria-label="${s.name ? 'Đổi tên' : 'Thêm tên'}">${icon('edit')}</button>`;
 const likes = s => {
   const t = s.like.map(k => T12.like.find(x => x[0] === k)).map(([k, t]) => `<span>${icon(k, 'd', 'duo')}${t}</span>`).join(''), row = (k, i, t, v) => `<button type="button" class="rw44" data-low44="${k}"><i>${icon(i, 'd', 'duo')}</i><span>${t}</span><b class="${v ? '' : 'no'}">${v || 'Thêm'}</b>${icon('arrowRight', 'b')}</button>`;
-  return `<section class="acard my44"><button type="button" class="likes" data-low44="like"><span class="lh"><b>Sở thích du lịch</b><span>${t ? 'Sửa' : 'Thêm'}</span></span>${t ? `<span class="lc">${t}</span>` : '<span class="ld">Chọn một lần, lần sau khỏi nhập lại khi tạo chuyến.</span>'}</button>${row('go', s.go ? GO44[s.go][0] : 'car', 'Đi lại', s.go && GO44[s.go][1])}${row('way', 'luggage', 'Kiểu đi', s.way)}${row('m', 'wallet', 'Ngân sách', s.m ? dong(s.m) : '')}${row('age', 'person', 'Tuổi', s.age)}</section>`;
+  return `<section class="acard titled my44"><h4>Cho chuyến sau</h4><p>Điền sẵn khi bạn tạo chuyến mới.</p><button type="button" class="likes" data-low44="like"><span class="lh"><b>Sở thích</b><span>${t ? 'Sửa' : 'Thêm'}</span></span>${t ? `<span class="lc">${t}</span>` : ''}</button>${row('go', s.go ? GO44[s.go][0] : 'car', 'Đi lại', s.go && GO44[s.go][1])}${row('way', 'luggage', 'Kiểu đi', s.way)}${row('m', 'wallet', 'Ngân sách', s.m ? dong(s.m) : '')}${row('age', 'person', 'Tuổi', s.age)}</section>`;
 };
 const asw = (i, t, s) => `<label class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>${s}</span><input type="checkbox" class="switch" role="switch" data-k="${i}" aria-label="${t}"></label>`;
-/* Quyền truy cập: bật lần đầu thì app giải thích trước, rồi điện thoại mới hỏi quyền. Máy đang chặn thì dòng dẫn sang cài đặt máy */
+/* Nhắc trước giờ đi: bật lần đầu thì app giải thích trước, rồi điện thoại mới hỏi quyền. Máy đang chặn thì dòng dẫn sang cài đặt máy */
 const PERM = {
-  bell: ['Nhắc bạn trước giờ đi?', 'App báo trước 30 phút để bạn kịp chuẩn bị. Tiếp theo, điện thoại sẽ hỏi quyền gửi thông báo.'],
-  pin: ['Cho app biết vị trí?', 'Để chỉ bạn đang ở đâu trên lịch trình. App chỉ dùng khi đang mở. Tiếp theo, điện thoại sẽ hỏi quyền vị trí.']
+  bell: ['Nhắc bạn trước giờ đi?', 'App báo trước 30 phút để bạn kịp chuẩn bị. Tiếp theo, điện thoại sẽ hỏi quyền gửi thông báo.']
 };
 const pask = k => `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="pq" data-ask="${k}"><i class="pico">${icon(k, 'd', 'duo')}</i><h3 id="pq">${PERM[k][0]}</h3><p>${PERM[k][1]}</p><div class="acts"><button type="button" class="btn text">Để sau</button><button type="button" class="btn primary">Tiếp tục</button></div></div>`;
 const ablk = (i, t) => `<button type="button" class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>Đang chặn. Mở cài đặt máy</span>${icon('openInNew')}</button>`;
-const perms = off => `<section class="acard titled"><h4>Quyền truy cập</h4>${off ? ablk('bell', 'Thông báo') + ablk('pin', 'Vị trí') : asw('bell', 'Thông báo', 'Nhắc trước giờ đi 30 phút') + asw('pin', 'Vị trí', 'Chỉ khi đang mở app')}</section>`;
+const perms = off => `<section class="acard">${off ? ablk('bell', 'Nhắc trước giờ đi') : asw('bell', 'Nhắc trước giờ đi', 'Báo trước 30 phút')}</section>`;
 const acct = ({ named = true, n = 2, verify = false, load = false, off = false, end = false, over = '', me = {} } = {}) => { const s = { ...(named ? ME44 : NEW44), low: '', val: '', miss: '', ...me }; S44.push(s); return `<div class="view ui main acct${end ? ' end' : ''}" data-h="${S44.length - 1}">${sysbar}<div class="roll"><div class="acov" ${pic(n || load ? 'hoian' : 'vungtau')}></div><header class="awho">${load ? `<span class="tl-avatar lg">${AVATAR}</span><div role="status" aria-label="Đang tải">${bone('130px', 26)}${bone('170px', 18)}</div>` : who44(s)}</header>
 <div class="alist">${verify ? `<div class="banner warning averify" role="status">${icon('mail')}<div><b>Email chưa xác minh</b>Xác minh để đặt lại được mật khẩu khi quên.</div><button type="button" class="btn text">Xác minh</button></div>` : ''}${load ? bone('100%', 158, 24) : n ? stamps(n) : ''}${load ? bone('100%', 330, 24) : likes(s)}${perms(off)}<section class="acard titled"><h4>Tài khoản</h4>${arow('mail', 'Đăng nhập và mật khẩu', named && !verify ? 'Email, Google' : 'Email')}${arow('eyeOff', 'Dữ liệu và quyền riêng tư', 'Gồm xoá tài khoản')}</section><button type="button" class="btn destructive block aout">Đăng xuất</button><div class="alinks"><button type="button">Điều khoản</button><button type="button">Thông tin ứng dụng</button></div></div></div>${navbar(4)}${homebar}${over}<div class="l44">${lay44(s)}</div></div>`; };
 const lay44 = s => `${s.snack ? `<div class="snackbar snack20" role="status"><span>${s.snack}</span></div>` : ''}${s.low ? low44(s) + homebar : ''}`;
@@ -1084,7 +1083,7 @@ const low44 = s => {
     : k === 'way' ? pick44(s, 'way', WAY44)
     : k === 'm' ? `${num44(s, 'Ngân sách mỗi chuyến', 'đ', 11)}${miss44(s)}<p class="nt44">Để trống nếu chưa chắc.</p>${save}`
     : `${num44(s, 'Tuổi', 'tuổi', 3)}${miss44(s)}<p class="nt44">Chỉ mình bạn thấy. Để trống cũng được.</p>${save}`;
-  return `<div class="dim" data-x44="shut"></div><form class="low s37 s44" novalidate role="dialog" aria-modal="true" aria-labelledby="q44"><h3 id="q44">${open44[k]}</h3>${body}</form>`;
+  return `<div class="dim" data-x44="shut"></div><form class="low s37 s44" novalidate role="dialog" aria-modal="true" aria-labelledby="q44"><header><h3 id="q44">${open44[k]}</h3><button type="button" class="x44" data-x44="x" aria-label="Đóng">${icon('close')}</button></header>${body}</form>`;
 };
 const at42 = me => acct({ me });
 const ACCOUNT = [
@@ -1676,13 +1675,13 @@ document.addEventListener('input', e => { const o = e.target.closest('.b56'); if
 document.addEventListener('keydown', e => { const o = e.target.closest?.('.b56'); if (o && e.key === 'Escape' && D56[o.dataset.c].over) { D56[o.dataset.c].over = false; draw56(o, '.c'); } });
 /* SCR-APP-42, sửa hồ sơ: bấm mục nào mở bảng của mục đó, lưu xong thì dòng vừa sửa đổi theo */
 const draw44 = (v, f) => { v.querySelector('.l44').innerHTML = lay44(S44[v.dataset.h]); if (f) { const x = v.querySelector(f); x?.focus({ preventScroll: true }); if (x?.matches('input')) x.setSelectionRange(99, 99); } };
-const show44 = (v, k) => { const s = S44[v.dataset.h]; s.low = k; s.miss = ''; s.snack = ''; s.val = k === 'like' ? [...s.like] : k === 'm' ? s.m ? dong(s.m).slice(0, -2) : '' : k === 'age' ? s.age || '' : s.name; draw44(v, '.s44 input,.s44 button'); };
+const show44 = (v, k) => { const s = S44[v.dataset.h]; s.low = k; s.miss = ''; s.snack = ''; s.val = k === 'like' ? [...s.like] : k === 'm' ? s.m ? dong(s.m).slice(0, -2) : '' : k === 'age' ? s.age || '' : s.name; s.was = String(s.val); draw44(v, '.s44 input,.s44 :not(header)>button'); };
 const shut44 = v => { const s = S44[v.dataset.h], k = s.low; s.low = ''; s.miss = ''; draw44(v, `[data-low44=${k}]`); };
 const keep44 = (v, k, val) => { const s = S44[v.dataset.h]; s[k] = val; s.low = ''; s.busy = false; v.querySelector('.awho').innerHTML = who44(s); v.querySelector('.my44').outerHTML = likes(s); tell20(v, s, () => draw44(v), 'Đã lưu'); v.querySelector(`[data-low44=${k === 'ph' ? 'face' : k}]`).focus({ preventScroll: true }); };
 document.addEventListener('click', e => {
   const v = e.target.closest('.acct'), b = e.target.closest('[data-low44],.l44 button,[data-x44]'); if (!v || !b) return; const s = S44[v.dataset.h], x = b.dataset; if (s.busy) return;
   if (x.low44) show44(v, x.low44);
-  else if (x.x44) shut44(v);
+  else if (x.x44) { if (x.x44 === 'x' || String(s.val) === s.was) shut44(v); } /* đang sửa dở thì bấm ra ngoài không đóng */
   else if ('set44' in x) keep44(v, s.low, x.set44);
   else if ('face44' in x) keep44(v, 'ph', x.face44 && 'palms');
   else if (x.like44) { const l = s.val, i = l.indexOf(x.like44); i < 0 ? l.push(x.like44) : l.splice(i, 1); b.setAttribute('aria-pressed', i < 0); }
