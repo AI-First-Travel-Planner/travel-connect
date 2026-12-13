@@ -926,16 +926,16 @@ const MORE38 = {
 };
 const PIC38 = { nature: 'Thiên nhiên', train: 'Văn hoá, lịch sử', culture: 'Văn hoá, lịch sử', shopping: 'Mua sắm', landscape: 'Tham quan' }, P38 = [];
 const num38 = n => n.toFixed(1).replace('.0', '').replace('.', ','), face38 = av37;
-const talk38 = ([w, t, say]) => `<li>${face38(w)}<div><p><b>${w}</b>${say}</p><small>${t}</small></div></li>`;
+const talk38 = ([w, t, say], i, told) => `<li>${face38(w)}<div><p><b>${w}</b>${say}</p><small>${t}${told ? ', đã báo cáo' : ''}</small></div>${w === USERNAME || told ? '' : `<button type="button" class="rp41" data-rp41="${i}" aria-label="Báo cáo bình luận của ${w}">${icon('flag')}</button>`}</li>`;
 const over38 = s => {
   const w = s.p.who;
-  if (s.over === 'menu') return `<button type="button" class="veil38" data-x38="shut" aria-label="Đóng" tabindex="-1"></button><div class="menu38" role="menu" aria-label="Tuỳ chọn">${s.own ? `<button type="button" role="menuitem" class="red" data-x38="ask-drop">${icon('delete')}Gỡ bài</button>` : `<button type="button" role="menuitem" data-x38="report">${icon('flag')}Báo cáo bài</button><button type="button" role="menuitem" data-x38="ask-block">${icon('person')}Chặn ${w}</button>`}</div>`;
+  if (s.over === 'menu') return `<button type="button" class="veil38" data-x38="shut" aria-label="Đóng" tabindex="-1"></button><div class="menu38" role="menu" aria-label="Tuỳ chọn">${s.own ? `<button type="button" role="menuitem" class="red" data-x38="ask-drop">${icon('delete')}Gỡ bài</button>` : `<button type="button" role="menuitem" data-x38="report" ${s.told || s.f.flag?.has(s.p.n) ? 'disabled' : ''}>${icon('flag')}${s.told || s.f.flag?.has(s.p.n) ? 'Đã báo cáo bài' : 'Báo cáo bài'}</button><button type="button" role="menuitem" data-x38="ask-block">${icon('person')}Chặn ${w}</button>`}</div>`;
   if (s.over === 'block' || s.over === 'drop') { const b = s.over === 'block'; return `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-modal="true" aria-labelledby="q38"><h3 id="q38">${b ? `Chặn ${nb(w)}?` : 'Gỡ bài này?'}</h3><p>${b ? 'Bạn sẽ không thấy bài của người này.' : 'Bài và bình luận sẽ mất. Không lấy lại được.'}</p><div class="acts"><button type="button" class="btn text" data-x38="shut">${b ? 'Thôi' : 'Giữ lại'}</button><button type="button" class="btn destructive" data-x38="${s.over}">${b ? 'Chặn' : 'Gỡ bài'}</button></div></div>`; }
   if (s.over === 'send') return `<div class="dim" data-x38="shut"></div><div class="low s37" role="dialog" aria-modal="true" aria-labelledby="q38"><h3 id="q38">Gửi cho ai?</h3><ul class="to38">${[...s.f.fol].map(q => `<li>${av37(q)}<b>${q}</b><button type="button" data-to38="${q}" ${s.sent.has(q) ? 'disabled' : ''}>${s.sent.has(q) ? `${icon('check', 'b')}Đã gửi` : 'Gửi'}</button></li>`).join('')}</ul><button type="button" class="out38" data-x38="out">${icon('share', 'b')}Gửi qua ứng dụng khác</button></div>`;
   return '';
 };
 const page38 = s => {
-  const p = s.p, m = MORE38[p.n], on = s.f.like.has(p.n), kept = s.f.keep.has(p.n), n = m.avg && (s.star ? (m.avg[0] * m.avg[1] + s.star) / (m.avg[1] + 1) : m.avg[0]), many = p.ph.length > 1;
+  const p = s.p, m = MORE38[p.n], on = s.f.like.has(p.n), kept = s.f.keep.has(p.n), n = m.avg && (s.star ? (m.avg[0] * m.avg[1] + s.star) / (m.avg[1] + 1) : m.avg[0]), many = p.ph.length > 1, tk = s.talks.map((t, i) => [t, i]).filter(([t]) => !s.f.cut?.has(t[0]));
   const bk = `<button type="button" class="c" data-x38="back" aria-label="Quay lại">${icon('back')}</button>`;
   if (s.gone) { const own = s.gone === 'own'; return `${sysbar}<header class="hd36">${bk}</header><div class="nil36 nil37"><div class="big29">${mascot(own ? 'happy' : 'oops')}<h3>${own ? 'Đã gỡ bài' : 'Bài này không còn nữa'}</h3><p>${own ? 'Không ai thấy bài này nữa.' : 'Người đăng đã gỡ, hoặc bài vi phạm quy định.'}</p></div><button type="button" class="btn primary block" data-x38="back">Về Cộng đồng</button></div>${homebar}`; }
   if (s.load) return `${sysbar}<header class="tb38">${bk}</header><div class="roll38" role="status" aria-label="Đang tải bài">${bone('100%', 350, 0)}<div class="in38">${bone('70%', 30)}${bone('40%', 20)}${bone('100%', 76, 24)}${bone('100%', 60, 24)}</div></div>${homebar}`;
@@ -946,7 +946,7 @@ const page38 = s => {
 ${m.marks ? `<dl class="mk38">${m.marks.map(([t, k]) => `<div><dt>${t}</dt><dd>${icon('star', 'f')}${k}</dd></div>`).join('')}</dl>` : ''}
 ${m.plan ? `<section class="pl38"><div class="dy38" role="tablist" aria-label="Các ngày">${m.plan.map((_, i) => `<button type="button" role="tab" aria-selected="${i === s.day}" data-day38="${i}">Ngày ${i + 1}</button>`).join('')}</div><ol>${m.plan[s.day].map(([t, q, i]) => `<li><button type="button" data-spot38="${q}" data-ic="${i}"><time>${t}</time><i>${icon(i, 'd', 'duo')}</i><b>${q}</b>${icon('arrowRight', 'b')}</button></li>`).join('')}</ol></section>
 ${s.own ? `<p class="avg38">${m.avg ? `${m.avg[1]} người đã chấm bài của bạn` : 'Chưa có đánh giá'}</p>` : `<section class="rt38"><h4>${s.star ? `Bạn chấm ${s.star} sao` : 'Bạn thấy lịch này thế nào?'}</h4><div role="radiogroup" aria-label="Chấm sao">${[1, 2, 3, 4, 5].map(i => `<button type="button" role="radio" aria-checked="${i === s.star}" class="${i <= s.star ? 'on' : ''}" data-star38="${i}" aria-label="${i} sao">${icon('star', 'f')}</button>`).join('')}</div></section>`}` : ''}
-<section class="tk38"><h4>${s.talks.length ? `${s.talks.length} bình luận` : 'Chưa có bình luận'}</h4>${s.talks.length ? `<ul>${s.talks.map(talk38).join('')}</ul>` : '<p>Hỏi hoặc khen một câu nhé.</p>'}</section></div></div>
+<section class="tk38"><h4>${tk.length ? `${tk.length} bình luận` : 'Chưa có bình luận'}</h4>${tk.length ? `<ul>${tk.map(([t, i]) => talk38(t, i, s.f.flag?.has(`${p.n}|${i}`))).join('')}</ul>` : '<p>Hỏi hoặc khen một câu nhé.</p>'}</section></div></div>
 <form class="sayf38"><input type="text" maxlength="300" placeholder="Viết bình luận" aria-label="Viết bình luận" value="${s.txt}"><button type="submit" class="go38" aria-label="Đăng bình luận">${icon('arrowUp', 'b')}</button><button type="button" class="${on ? 'on' : ''}" data-x38="like" aria-pressed="${on}" aria-label="Thích, ${p.like + on} lượt">${icon('heart', on ? 'f' : 'r')}${p.like + on}</button><button type="button" data-x38="send" aria-label="Gửi cho bạn bè">${icon('send')}</button></form>${s.kb ? KEYS : ''}${s.snack ? `<div class="snackbar snack20" role="status"><span>${s.snack}</span>${s.undo ? '<button type="button" data-x38="undo">Hoàn tác</button>' : ''}</div>` : ''}${homebar}${over38(s)}`;
 };
 /* f: thích, lưu, theo dõi dùng chung với bảng tin; was: đã theo dõi từ trước thì không hiện nút */
@@ -1015,6 +1015,26 @@ const TERMS40 = [
   ['Đang lưu', on40(comm37(), { busy: true })],
   ['Trước bình luận đầu tiên', on40(at38('Bánh khọt Sao Biển', { txt: 'Quán mở tới mấy giờ bạn?' }), { why: 'talk' })]
 ];
+/* SCR-APP-41. Mở từ SCR-APP-38: tuỳ chọn của bài hoặc cờ cạnh bình luận. Hai bước: chọn lý do, gửi. at: '' là bài, số là thứ tự bình luận. Danh sách lý do là đề xuất, BRD chưa liệt kê */
+const R41 = [], TELL41 = ['Xúc phạm người khác', 'Bạo lực, khiêu dâm', 'Quảng cáo, lừa đảo', 'Lộ thông tin cá nhân', 'Thông tin sai', 'Lý do khác'];
+const page41 = s => {
+  const other = s.why === 'Lý do khác';
+  return `<div class="dim" data-x41="shut"></div><div class="low s37 s41" role="dialog" aria-modal="true" aria-labelledby="q41">${!s.why
+    ? `<h3 id="q41">${s.at === '' ? 'Bài' : 'Bình luận'} này có gì không ổn?</h3><ul>${TELL41.map(t => `<li><button type="button" data-why41="${t}">${t}${icon('arrowRight', 'b')}</button></li>`).join('')}</ul>`
+    : `<header><button type="button" class="c" data-x41="back" aria-label="Chọn lý do khác">${icon('back')}</button><h3 id="q41">${s.why}</h3></header><form novalidate><label class="fd39 ${s.miss ? 'bad' : ''}"><span>${other ? 'Có chuyện gì vậy?' : 'Kể thêm, không bắt buộc'}</span><textarea name="more" rows="2" maxlength="300" ${s.miss ? 'aria-invalid="true" aria-describedby="e41"' : ''}>${esc39(s.more)}</textarea></label>${s.miss ? `<p class="er39" id="e41" role="alert">${icon('error', 'f')}Viết vài chữ giúp mình nhé.</p>` : ''}
+<label class="cut41"><span><b>Chặn luôn ${s.who}</b>Ẩn bài và bình luận của họ</span><input type="checkbox" name="cut" ${s.cut ? 'checked' : ''}></label><button type="submit" class="btn primary block" ${s.busy ? 'aria-disabled="true"' : ''}>${s.busy ? '<span class="spin39" aria-hidden="true"></span>Đang gửi' : 'Gửi báo cáo'}</button><p class="hush41">${s.who} không biết ai đã báo cáo.</p></form>`}</div>${homebar}`;
+};
+const layer41 = o => { const s = { at: '', why: '', more: '', cut: false, ...o }; R41.push(s); return `<div class="b41" data-r="${R41.length - 1}">${page41(s)}</div>`; };
+const on41 = o => at38('Bánh khọt Sao Biển').replace(/<\/div>$/, `${layer41({ who: 'Hoài An', ...o })}</div>`);
+const REPORT41 = [
+  ['', on41({})],
+  ['Gửi báo cáo', on41({ why: 'Quảng cáo, lừa đảo' })],
+  ['Lý do khác còn trống', on41({ why: 'Lý do khác', miss: true })],
+  ['Đang gửi', on41({ why: 'Quảng cáo, lừa đảo', busy: true, cut: true })],
+  ['Đã gửi', at38('Bánh khọt Sao Biển', { snack: 'Đã gửi báo cáo' })],
+  ['Bài đã báo cáo', at38('Bánh khọt Sao Biển', { over: 'menu', told: true })],
+  ['Báo cáo bình luận', on41({ at: '0', who: 'Gia Bảo' })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -1057,6 +1077,7 @@ const DONE = {
   '38': POST38,
   '39': PUB39,
   '40': TERMS40,
+  '41': REPORT41,
   '49': INVITE,
   '15': CHAT,
   '42': ACCOUNT,
@@ -1454,7 +1475,7 @@ document.addEventListener('click', e => {
   else if (x.post37 || 'talk37' in x || 'send37' in x) { const n = x.post37 || b.closest('li').querySelector('[data-post37]').dataset.post37; v.insertAdjacentHTML('beforeend', layer38(n, s, { own: s.extra?.some(p => p.n === n), ...('send37' in x ? { over: 'send' } : {}) })); const o = v.querySelector('.b38'); o.classList.add('in'); if ('talk37' in x) { const r = o.querySelector('.roll38'); r.scrollTop = r.scrollHeight; } o.querySelector('talk37' in x ? 'input' : 'send37' in x ? '.to38 button' : '.c').focus({ preventScroll: true }); }
 });
 document.addEventListener('keydown', e => { const v = e.target.closest?.('.cm37'); if (v && e.key === 'Escape' && K37[v.dataset.k].low) shut37(v); });
-/* SCR-APP-38. Báo cáo bài chờ SCR-APP-41 */
+/* SCR-APP-38 */
 const draw38 = (o, f) => {
   const t = o.querySelector('.roll38')?.scrollTop || 0, h = o.querySelector('.hero38')?.scrollLeft || 0, s = P38[o.dataset.p];
   s.txt = (o.querySelector('input')?.value ?? s.txt).replace(/"/g, '&quot;'); o.innerHTML = page38(s);
@@ -1465,6 +1486,12 @@ const back38 = (o, msg, undo) => {
   const v = o.closest('.view'); if (!v.matches('.cm37')) return false; const s = K37[v.dataset.k], n = P38[o.dataset.p].p.n; clearTimeout(P38[o.dataset.p].bye); o.remove();
   if (msg) tell20(v, s, () => draw37(v), msg, () => { undo(); clearTimeout(s.bye); s.snack = ''; s.undo = null; draw37(v); }); else draw37(v);
   (v.querySelector(`[data-post37="${n}"]`) || v.querySelector('.hd37 .c')).focus({ preventScroll: true }); return true;
+};
+/* Chặn người đăng thì về bảng tin, chặn người bình luận thì ở lại bài */
+const cut38 = (o, w, msg) => {
+  const s = P38[o.dataset.p], f = s.f, had = f.fol.has(w), mine = f.mine?.has(w); f.fol.delete(w); f.mine?.delete(w); (f.cut ||= new Set()).add(w);
+  const undo = () => { f.cut.delete(w); if (had) f.fol.add(w); if (mine) f.mine.add(w); };
+  if (w !== s.p.who || !back38(o, msg, undo)) { tell20(o, s, () => draw38(o), msg, () => { undo(); clearTimeout(s.bye); s.snack = ''; s.undo = null; draw38(o); }); o.querySelector('[data-x38=menu]').focus({ preventScroll: true }); }
 };
 const shut38 = o => { const s = P38[o.dataset.p], w = s.over; s.over = ''; draw38(o, `[data-x38=${w === 'send' ? 'send' : 'menu'}]`); };
 document.addEventListener('click', e => {
@@ -1483,7 +1510,9 @@ document.addEventListener('click', e => {
   else if (x.x38 === 'send') { s.over = 'send'; draw38(o, '.to38 button:not([disabled])'); }
   else if (x.x38 === 'shut') shut38(o);
   else if (x.x38?.startsWith('ask-')) { s.over = x.x38.slice(4); draw38(o, '.jdlg [data-x38=shut]'); }
-  else if (x.x38 === 'block') { const w = s.p.who, f = s.f, had = f.fol.has(w), mine = f.mine?.has(w); s.over = ''; f.fol.delete(w); f.mine?.delete(w); (f.cut ||= new Set()).add(w); if (!back38(o, `Đã chặn ${w}`, () => { f.cut.delete(w); if (had) f.fol.add(w); if (mine) f.mine.add(w); })) tell(`Đã chặn ${w}`); }
+  else if (x.x38 === 'block') { s.over = ''; cut38(o, s.p.who, `Đã chặn ${s.p.who}`); }
+  else if (x.x38 === 'report') { s.over = ''; draw38(o); open41(v, ''); }
+  else if (x.rp41) open41(v, x.rp41);
   else if (x.x38 === 'drop') { s.over = ''; if (s.f.extra) s.f.extra = s.f.extra.filter(p => p.n !== n); s.gone = 'own'; draw38(o, '.btn'); }
 });
 document.addEventListener('submit', e => {
@@ -1530,3 +1559,24 @@ document.addEventListener('click', e => {
   else if (x === 'ok') { s.busy = true; draw40(o, '[data-x40=ok]'); setTimeout(() => { if (!o.isConnected) return; o.remove(); if (v.matches('.cm37')) K37[v.dataset.k].ok40 = true; if (s.why === 'talk') v.querySelector('.sayf38').requestSubmit(); else open39(v); }, 700); }
 });
 document.addEventListener('keydown', e => { const o = e.target.closest?.('.b40'); if (!o || e.key !== 'Escape') return; const s = G40[o.dataset.g]; if (s.busy) return; if (s.read) { s.read = false; draw40(o, '[data-x40=read]'); } else later40(o); });
+/* SCR-APP-41 */
+const open41 = (v, at) => { const s = P38[v.querySelector('.b38').dataset.p]; v.insertAdjacentHTML('beforeend', layer41({ at, who: at === '' ? s.p.who : s.talks[at][0] })); v.querySelector('.s41 li button').focus({ preventScroll: true }); };
+const draw41 = (o, f) => { o.innerHTML = page41(R41[o.dataset.r]); o.querySelector(f)?.focus({ preventScroll: true }); };
+const shut41 = o => { const v = o.closest('.view'), at = R41[o.dataset.r].at; o.remove(); v.querySelector(at === '' ? '[data-x38=menu]' : `[data-rp41="${at}"]`)?.focus({ preventScroll: true }); };
+const back41 = o => { const s = R41[o.dataset.r], w = s.why; s.why = ''; s.miss = false; draw41(o, `[data-why41="${w}"]`); };
+document.addEventListener('click', e => {
+  const o = e.target.closest('.b41'), b = e.target.closest('[data-x41],[data-why41]'); if (!o || !b) return; const s = R41[o.dataset.r]; if (s.busy) return;
+  if (b.dataset.why41) { s.why = b.dataset.why41; draw41(o, s.why === 'Lý do khác' ? 'textarea' : '[type=submit]'); }
+  else if (b.dataset.x41 === 'back') back41(o);
+  else shut41(o);
+});
+document.addEventListener('input', e => { const o = e.target.closest('.b41'); if (!o) return; const s = R41[o.dataset.r], t = e.target; if (t.name === 'cut') s.cut = t.checked; else { s.more = t.value; if (s.miss && s.more.trim()) { s.miss = false; t.removeAttribute('aria-invalid'); o.querySelector('.fd39').classList.remove('bad'); o.querySelector('.er39')?.remove(); } } });
+document.addEventListener('submit', e => {
+  const o = e.target.closest('.b41'); if (!o) return; e.preventDefault(); const s = R41[o.dataset.r], v = o.closest('.view'); if (s.busy) return;
+  if (s.why === 'Lý do khác' && !s.more.trim()) { s.miss = true; return draw41(o, 'textarea'); }
+  s.busy = true; draw41(o, '[type=submit]'); setTimeout(() => {
+    if (!o.isConnected) return; o.remove(); const p = v.querySelector('.b38'), q = P38[p.dataset.p]; (q.f.flag ||= new Set()).add(s.at === '' ? q.p.n : `${q.p.n}|${s.at}`);
+    if (s.cut) cut38(p, s.who, `Đã gửi báo cáo, đã chặn ${s.who}`); else { tell20(p, q, () => draw38(p), 'Đã gửi báo cáo'); p.querySelector('[data-x38=menu]').focus({ preventScroll: true }); }
+  }, 900);
+});
+document.addEventListener('keydown', e => { const o = e.target.closest?.('.b41'); if (!o || e.key !== 'Escape') return; const s = R41[o.dataset.r]; if (!s.busy) s.why ? back41(o) : shut41(o); });
