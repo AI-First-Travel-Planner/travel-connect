@@ -3,17 +3,26 @@ STATE.jobs = () => [];
 const PLACES = [['Đà Lạt', 'dalat'], ['Hội An', 'hoianst'], ['Vũng Tàu', 'vungtau'], ['Huế', 'hue'], ['Đà Nẵng', 'danang'], ['Nha Trang', 'nhatrang'], ['Hà Nội', 'hanoi'], ['Hà Tiên', 'hatien'], ['Hồ Chí Minh', 'hcm'], ['Sài Gòn', 'hcm']];
 const where = q => PLACES.find(([n]) => q.toLowerCase().includes(n.toLowerCase()));
 const jobName = j => [city11(j), j.d].filter(Boolean).join(', ');
-const jobRow = (j, i) => `<button type="button" class="mini job ${j.done ? 'done' : ''}" ${a('seeJob', i)}><i ${j.done && where(j.q) ? IMG(where(j.q)[1]) : ''}>${j.done && where(j.q) ? '' : mascot(j.done ? 'happy' : 'think', 'inv')}</i><span><b>${jobName(j)}</b>${j.idle ? 'Chưa có lịch trình' : j.off && !j.fresh && j.done ? 'Lịch trình chưa khớp' : j.done && j.cur && !j.fresh ? 'Đã lưu lịch trình' : j.done ? 'Có 3 phương án, chọn một' : 'AI đang lên lịch trình'}</span>${I('caret-right')}</button>`;
+const jobRow = (j, i) => `<button type="button" class="mini job ${j.done ? 'done' : ''}" ${a('seeJob', i)}><i ${j.done && where(j.q) ? IMG(where(j.q)[1]) : ''}>${j.done && where(j.q) ? '' : LaCa.dau('chibi')}</i><span><b>${jobName(j)}</b>${j.idle ? 'Chưa có lịch trình' : j.off && !j.fresh && j.done ? 'Lịch trình chưa khớp' : j.done && j.cur && !j.fresh ? 'Đã lưu lịch trình' : j.done ? 'Có 3 phương án, chọn một' : 'AI đang lên lịch trình'}</span>${I('caret-right')}</button>`;
 /* Cảnh nền lặp sau mỗi 360px nên trôi liền mạch */
-const hill = (c, d) => `<svg class="${c}" viewBox="0 0 720 300" aria-hidden="true"><path d="${d}"/><path d="${d}" transform="translate(360)"/></svg>`;
-const SIGHTS = ['hoianst', 'mykhe', 'cham', 'dalat'];
-const planBody = j => `<div class="say"><h1>${j.done ? 'Xong rồi!<br>Có 3 phương án' : 'AI đang<br>lên lịch trình'}</h1><p>${j.done ? 'Chọn một phương án, rồi chỉnh tiếp.' : 'Thường mất dưới một phút.'}</p></div>
-${j.done ? `<div class="fan" aria-hidden="true">${[SIGHTS[1], SIGHTS[0], SIGHTS[3]].map(p => `<i ${IMG(p)}></i>`).join('')}</div>` : SIGHTS.map((p, i) => `<span class="sight" style="--n:${i}" aria-hidden="true"><i ${IMG(p)}></i></span>`).join('')}
-<div class="walker">${mascot(j.done ? 'happy' : 'think', 'inv')}${j.done ? cheer() : ''}</div>
-<div class="foot">${j.done ? `<button type="button" class="btn block see" ${a('options')}>Xem 3 phương án</button>` : ''}<button type="button" class="btn text block" ${a('go', 'home', 'Trang chủ')}>${j.done ? 'Để sau' : 'Về Trang chủ, xong sẽ báo'}</button></div>`;
+const hill = (c, d, more = '') => `<svg class="${c}" viewBox="0 0 720 300" aria-hidden="true">${[0, 360].map(x => `<g transform="translate(${x})"><path d="${d}"/>${more}</g>`).join('')}</svg>`;
+const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-3" y="-10" width="6" height="16" rx="2" fill="#7A4B25"/><circle cy="-26" r="19" fill="#1F7A55"/><circle cx="-6" cy="-32" r="9" fill="#45A673"/></g>`;
+const CLOUD = '<svg class="cloud" viewBox="0 0 120 50" aria-hidden="true"><path d="M22 46A16 16 0 0 1 24 14A24 24 0 0 1 68 11A18 18 0 0 1 98 22A12 12 0 0 1 98 46Z"/></svg>';
+/* Việc AI làm, La Cà kể lần lượt. Không phải tiến độ nên không ghi phần trăm */
+const TELL = [['map-pin', 'Mình chọn nơi đáng ghé'], ['clock', 'Xếp giờ cho thong thả'], ['path', 'Tính đường đi lại'], ['fork-knife', 'Tìm quán ăn gần đó']];
+const ORBIT = ['camera', 'bed', 'fork-knife', 'car', 'umbrella'];
+const planBody = j => {
+  const name = city11(j).split(/(, | và )/).map((x, i) => i % 2 ? x : x.replace(/ /g, '\u00a0')).join(''), p = where(city11(j))?.[1], size = name.length < 8 ? 68 : name.length < 12 ? 52 : 34, sub = [j.d, j.n].filter(Boolean).join(', ');
+  return `<div class="say"><p>${j.done ? 'Lịch trình đã sẵn sàng' : 'AI đang lên lịch trình'}</p><h1 style="font-size:${size}px" data-t="${name}">${name}</h1>${sub ? `<small>${sub}</small>` : ''}</div>
+${j.done ? `<div class="fan" aria-hidden="true">${[1, 2, 3].map(n => `<i ${p ? IMG(p) : ''}><b>${n}</b></i>`).join('')}</div>`
+    : `<div class="globe" aria-hidden="true"><i ${p ? IMG(p) : ''}>${p ? '' : I('map-trifold', 2)}</i><div class="orbit">${ORBIT.map((k, i) => `<span style="--n:${i}"><em>${I(k)}</em></span>`).join('')}</div></div>`}
+<div class="tell"${j.done ? '' : ' aria-hidden="true"'}>${j.done ? '<span>Mình có 3 phương án cho bạn!</span>' : TELL.map(([k, t], i) => `<span style="--n:${i}">${I(k)}${t}</span>`).join('')}</div>
+<div class="walker">${j.done ? mascot('happy') + cheer() : LaCa.lc('bando', 'mc')}</div>
+<div class="foot">${j.done ? `<button type="button" class="btn block see" ${a('options')}>Xem 3 phương án</button><button type="button" class="btn text block" ${a('go', 'home', 'Trang chủ')}>Để sau</button>` : `<p>Thường mất dưới một phút</p><button type="button" class="btn block wait" ${a('go', 'home', 'Trang chủ')}>${I('bell')}Về Trang chủ, xong sẽ báo</button>`}</div>`;
+};
 SCREEN.plan = S => {
   const j = S.jobs[S.job];
-  return `<div class="trip61 ${j.done ? 'done' : ''}"><span class="sun"></span>${hill('far', 'M0 300V150C50 150 70 60 120 60S190 130 230 130S290 90 310 100S340 150 360 150V300Z')}${hill('near', 'M0 300V120C60 120 80 170 150 160S240 70 290 80S330 120 360 120V300Z')}<span class="ground"></span><span class="road"></span><div class="act" role="status">${planBody(j)}</div></div>`;
+  return `<div class="trip61 ${j.done ? 'done' : ''}"><span class="sun"></span>${CLOUD + CLOUD}${hill('far', 'M0 300V150C50 150 70 60 120 60S190 130 230 130S290 90 310 100S340 150 360 150V300Z')}${hill('near', 'M0 300V120C60 120 80 170 150 160S240 70 290 80S330 120 360 120V300Z', tree(36, 126, .9) + tree(64, 138, .65) + tree(262, 92, .8) + tree(318, 96, 1))}<span class="ground"></span><span class="road"></span><div class="act" role="status">${planBody(j)}</div></div>`;
 };
 SCREEN.plan.after = app => app.el.classList.add('blue');
 const finish = (app, j) => {
