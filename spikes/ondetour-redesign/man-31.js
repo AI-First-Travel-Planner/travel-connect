@@ -82,7 +82,7 @@ OVER.move31 = S => sheet63('Phương tiện', '', `${Object.entries(MOVE31).map(
 const dlg31 = (h, p, no, act, yes) => `<section class="dialog dlg" role="alertdialog" aria-label="${h}"><b>${h}</b>${p ? `<p>${p}</p>` : ''}<div class="acts"><button type="button" class="btn text" ${a('close')}>${no}</button><button type="button" class="btn destructive" ${a(...act)}>${yes}</button></div></section>`;
 OVER.drop31 = () => dlg31('Bỏ phương án đang có?', 'Đổi ngày, điểm đến, ngân sách hoặc số người sẽ dừng lượt tạo đang chạy và bỏ các phương án chờ chọn.', 'Không lưu', ['save31', 1], 'Lưu và bỏ phương án');
 OVER.leave31 = () => dlg31('Bỏ thông tin vừa nhập?', '', 'Ở lại', ['out31'], 'Bỏ');
-OVER.new31 = () => `<div class="pop m63 rev63 add63" style="right:16px;bottom:24px">${[['sparkle', 'Kể cho AI', 'new11'], ['pencil-simple', 'Tự điền thông tin', 'blank31']].map(([ic, n, f]) => `<button type="button" ${a(f)}><i>${I(ic)}</i>${n}</button>`).join('')}<button type="button" class="x63" aria-label="Đóng" ${a('close')}>${I('x')}</button></div>`;
+OVER.new31 = () => `<div class="pop m63 rev63 add63" style="right:16px;bottom:24px">${[['sparkle', 'Kể cho AI', 'new11'], ['pencil-simple', 'Tự điền thông tin', 'blank31'], ['key', 'Nhập mã tham gia', 'join13']].map(([ic, n, f]) => `<button type="button" ${a(f)}><i>${I(ic)}</i>${n}</button>`).join('')}<button type="button" class="x63" aria-label="Đóng" ${a('close')}>${I('x')}</button></div>`;
 
 /* Ghi bản đang sửa vào chuyến. Đổi điểm đến hoặc ngày khi đã có lịch trình thì giữ lịch trình và báo chưa khớp */
 const put31 = (S, drop) => {
