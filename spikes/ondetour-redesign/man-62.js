@@ -17,7 +17,7 @@ const city62 = (j, d, days) => { const l = j.to?.length > 1 ? j.to : [where(j.q)
 const plans = j => {
   const w = where(j.q), own = SAMPLE[w?.[0]], days = days62(j), n = ppl(j);
   const alt = (j.again || 0) % 2;
-  return (alt ? AGAIN : STYLES).map((name, k) => [name, (k + alt) % 3]).map(([name, i]) => ({
+  return (!j.again && j.names || (alt ? AGAIN : STYLES)).map((name, k) => [name, (k + alt) % 3]).map(([name, i]) => ({
     name, days,
     img: own ? IMG(own[i][0]) : `style="background-image:url(../mockups/photos/${w?.[1] || 'palms'}.jpg);background-size:auto 420px;background-position:${['20% 90%', '85% 85%', '50% 70%'][i]}"`,
     who: n > 1 ? `cho ${n} người` : n ? '' : 'mỗi người',
@@ -26,16 +26,16 @@ const plans = j => {
   })).map((p, i) => {
     /* Đã chỉnh ở màn lịch từng ngày thì hiện đúng theo bản đã chỉnh */
     const t = j.drafts?.[i], c = cost64(t || makeTrip(j, p));
-    return { ...p, miss: c.miss.join(', '), name: p.name, days: t ? t.days.length : days, cost: money(c.total), list: t ? t.days.slice(0, 3).map(l => l.filter(s => s.name).map((s, k) => k ? s.name[0].toLowerCase() + s.name.slice(1) : s.name).join(', ') || 'Chưa có hoạt động') : p.list0 };
+    return { ...p, src: t?.src, miss: c.miss.join(', '), not: [t?.note, j.money && c.total > j.money ? `Vượt ngân sách của bạn ${money(c.total - j.money)}` : ''].filter(Boolean), name: p.name, days: t ? t.days.length : days, cost: money(c.total), list: t ? t.days.slice(0, 3).map(l => l.filter(s => s.name).map((s, k) => k && !t.src ? s.name[0].toLowerCase() + s.name.slice(1) : s.name).join(', ') || 'Chưa có hoạt động') : p.list0 };
   });
 };
 const flag62 = (j, i) => `<button type="button" class="iconbtn flag" ${j.bad?.[i] ? 'disabled aria-label="Đã báo phương án này"' : 'aria-label="Báo phương án không phù hợp"'} ${a('flag62', i)}>${I('flag', j.bad?.[i] ? 1 : 0)}</button>`;
 SCREEN.options = S => {
   S.cur63 = false; S.day = 0;
   const j = S.jobs[S.job], on = j.sel || 0;
-  return `<div class="cmp62"><header><h1>Bạn thích lịch nào?<small>3 phương án cho ${j.to ? city11(j) : where(j.q)?.[0] || 'chuyến mới'}</small></h1>${j.cur ? ib('x', 'Đóng, giữ lịch đang dùng', a('keepOld')) : ib('x', 'Đóng, về Trang chủ', a('go', 'home', 'Trang chủ'))}</header>
+  return `<div class="cmp62"><header><h1>Bạn thích lịch nào?<small>${!j.again && j.names ? `3 phương án từ lịch của ${SH10[j.src].who[2]}` : `3 phương án cho ${j.to ? city11(j) : where(j.q)?.[0] || 'chuyến mới'}`}</small></h1>${j.cur ? ib('x', 'Đóng, giữ lịch đang dùng', a('keepOld')) : ib('x', 'Đóng, về Trang chủ', a('go', 'home', 'Trang chủ'))}</header>
 ${plans(j).map((p, i) => `<article class="opt62 ${i === on ? 'on' : ''}"><button type="button" class="ph" aria-expanded="${i === on}" ${a('openOpt', i)} ${p.img}><span><b>${p.name}</b>Ước tính ${p.cost} ${p.who}</span></button>${flag62(j, i)}
-<div class="more" ${i === on ? '' : 'inert'}><div><ul>${p.list.map((t, k) => `<li><em>Ngày ${k + 1}</em>${t}</li>`).join('')}</ul>${p.days > 3 || p.miss ? `<p>${[p.days > 3 ? `Còn ${p.days - 3} ngày nữa` : '', p.miss ? `Ước tính chưa gồm ${p.miss}` : ''].filter(Boolean).join('. ')}</p>` : ''}
+<div class="more" ${i === on ? '' : 'inert'}><div><ul${p.src ? ' class="ln62"' : ''}>${p.list.map((t, k) => `<li><em>Ngày ${k + 1}</em>${t}</li>`).join('')}</ul>${p.not.map(t => `<p class="not10">${I('warning-circle', 1)}${t}</p>`).join('')}${p.days > 3 || p.miss ? `<p>${[p.days > 3 ? `Còn ${p.days - 3} ngày nữa` : '', p.miss ? `Ước tính chưa gồm ${p.miss}` : ''].filter(Boolean).join('. ')}</p>` : ''}
 <div class="two"><button type="button" class="btn tonal" ${a('go', 'detail', 'Lịch từng ngày')}>Xem và chỉnh</button><button type="button" class="btn primary" ${a('ask62', i)}>Chọn</button></div></div></div></article>`).join('')}
 <button type="button" class="btn text redo" ${a('redo')}>${I('sparkle', 1)}Chưa ưng? Lên lịch lại</button></div>`;
 };

@@ -11,32 +11,32 @@ const POSTS = [
   { id: 'p6', t: 6, who: ['QH', 'a', 'Quốc Huy'], when: '10 thg 12', place: 'Bãi biển Mỹ Khê', r: '4.7', n: '4.699', km: 3, ad: 'Võ Nguyên Giáp, Sơn Trà, Đà Nẵng', txt: 'Sáng sớm nước êm, có chỗ gửi xe ngay lối xuống.', s: [4, 5, 5, 4], ph: 'mykhe', l: 31, c: 5 },
   { id: 'p7', t: 2, who: ['NP', 'c', 'Nam Phong'], when: '12 thg 12', place: 'Ngọ Môn', r: '4.6', n: '12.480', km: 98, ad: 'Phú Hậu, Huế', txt: '', s: [4, 4, 5, 4], ph: 'hue', l: 12, c: 0 },
   { id: 'p8', t: 8, who: ['TH', 'c', 'Thu Hà'], when: '8 thg 12', place: 'Khu nghỉ Hàng Dừa', r: '4.8', n: '1.276', km: 6, ad: 'Trường Sa, Ngũ Hành Sơn, Đà Nẵng', txt: 'Hồ bơi sát bãi biển, phòng sạch. Nên đặt phòng tầng cao.', s: [4, 3, 5, 5], ph: 'palms', l: 9, c: 1 },
-  { id: 't1', t: 1.5, who: ['MA', 'b', 'Minh Anh'], when: '12 thg 12', title: 'Da Nang', at: 'Đà Nẵng', num: [3, 21, 2], txt: 'A 3 days 2 nights trip explore Da Nang & Hoi An for 2 people by motobike', vi: 'Chuyến 3 ngày 2 đêm khám phá Đà Nẵng và Hội An cho 2 người, đi bằng xe máy', ph: 'danang', pics: ['miquang', 'hoian', 'mykhe'], l: 11, c: 0 },
-  { id: 't2', t: 10, who: ['TH', 'c', 'Thu Hà'], when: '02/07/2026', title: 'Hội An, Đà Nẵng', at: 'Đà Nẵng', num: [4, 34, 2], ph: 'hoian', pics: ['hoianst', 'cham', 'sontra'], l: 8, c: 2 },
+  { id: 't1', t: 1.5, who: ['MA', 'b', 'Minh Anh'], when: '12 thg 12', title: SH10.t1.title, at: 'Đà Nẵng', num: num10(SH10.t1), txt: SH10.t1.txt, vi: SH10.t1.vi, ph: 'danang', pics: SH10.t1.pics, l: 11, c: 0 },
+  { id: 't2', t: 10, who: ['TH', 'c', 'Thu Hà'], when: '02/07/2026', title: SH10.t2.title, at: 'Đà Nẵng', num: num10(SH10.t2), ph: 'hoian', pics: SH10.t2.pics, l: 8, c: 2 },
 ];
-const post = id => POSTS.find(p => p.id === id);
+const post = id => POSTS.find(p => p.id === id) || SH10[id];
 /* near: tab nơi đang ở, bài trong 15 km, gần trước */
 const listOf = (S, near) => [...mine14(S), ...POSTS].filter(p => (!near || p.km <= 15) && !S.feed.hide.has(p.id) && !S.feed.mute.has(p.who[2])).sort((x, y) => near ? x.km - y.km : x.t - y.t);
 const acts = (S, p) => {
-  const on = S.feed.like.has(p.id), sv = S.feed.save.has(p.id);
-  return `<div class="acts"><button type="button" class="lk" aria-label="Thích" aria-pressed="${on}" ${a('like', p.id)}>${I('heart', on ? 1 : 0)}${p.l + on}</button><button type="button" aria-label="Bình luận, ${p.c}" ${a('go', 'post', 'Chi tiết bài viết')}>${I('chat-circle')}${p.c}</button><button type="button" aria-label="Gửi vào nhóm" ${a('go', 'share', 'Gửi vào nhóm')}>${I('paper-plane-tilt')}</button><span class="sp"></span><button type="button" class="sv" aria-label="Lưu" aria-pressed="${sv}" ${a('save', p.id)}>${I('bookmark-simple', sv ? 1 : 0)}</button></div>`;
+  const on = S.feed.like.has(p.id), sv = S.feed.save.has(p.id), c = p.pics ? say10(S, p.id).length : p.c;
+  return `<div class="acts"><button type="button" class="lk" aria-label="Thích" aria-pressed="${on}" ${a('like', p.id)}>${I('heart', on ? 1 : 0)}${p.l + on}</button><button type="button" aria-label="Bình luận, ${c}" ${p.pics ? a('see10', p.id, 1) : a('go', 'post', 'Chi tiết bài viết')}>${I('chat-circle')}${c}</button><button type="button" aria-label="Gửi vào nhóm" ${a('go', 'share', 'Gửi vào nhóm')}>${I('paper-plane-tilt')}</button><span class="sp"></span><button type="button" class="sv" aria-label="Lưu" aria-pressed="${sv}" ${a('save', p.id)}>${I('bookmark-simple', sv ? 1 : 0)}</button></div>`;
 };
 /* Mọi bài chung một khuôn: người đăng, ảnh có tên nơi đè lên, hàng nút, lời kể */
 const card = (S, p) => {
   const t = p.pics, vi = S.feed.tr.has(p.id);
   return `<article class="post"><div class="hd"><button type="button" class="who" ${p.me == null ? a('go', 'user', 'Trang của ' + p.who[2]) : a('go', 'me', 'Tài khoản')}>${ava(p.who[0], p.who[1])}<span><b>${p.who[2]}</b><small>${t ? 'Chia sẻ chuyến đi · ' : ''}${p.when}</small></span></button>${ib('dots-three', 'Tuỳ chọn bài của ' + p.who[2], p.me == null ? a('menu', p.id) : a('mine14', p.me))}</div>
-<div class="pic"><div class="pics" data-k="pics-${p.id}">${(t || [p.ph]).map((x, i) => `<button type="button" aria-label="Mở ảnh ${i + 1} của ${p.place || p.title}" ${IMG(x)} ${a('go', t ? 'shared' : 'post', t ? 'Chuyến đi được chia sẻ' : 'Chi tiết bài viết')}></button>`).join('')}</div>
-<div class="cap"><button type="button" ${t ? a('go', 'shared', 'Chuyến đi được chia sẻ') : a('go', 'place', p.place)}><b>${p.place || p.title}</b><span>${p.line ? `<span style="display:block">${p.line}</span>` : t ? `${p.num[0]} ngày · ${p.num[1]} điểm dừng · ${p.num[2]} người` : `${star(p.r, p.n)}${p.km} km`}</span></button>${t ? `<span class="dots" aria-hidden="true">${t.map((x, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : ib('info', 'Vị trí của bài', a('tip', p.id))}</div></div>
+<div class="pic"><div class="pics" data-k="pics-${p.id}">${(t || [p.ph]).map((x, i) => `<button type="button" aria-label="Mở ảnh ${i + 1} của ${p.place || p.title}" ${IMG(x)} ${t ? a('see10', p.id) : a('go', 'post', 'Chi tiết bài viết')}></button>`).join('')}</div>
+<div class="cap"><button type="button" ${t ? a('see10', p.id) : a('go', 'place', p.place)}><b>${p.place || p.title}</b><span>${p.line ? `<span style="display:block">${p.line}</span>` : t ? `${p.num[0]} ngày · ${p.num[1]} điểm dừng · ${p.num[2]} người` : `${star(p.r, p.n)}${p.km} km`}</span></button>${t ? `<span class="dots" aria-hidden="true">${t.map((x, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : ib('info', 'Vị trí của bài', a('tip', p.id))}</div></div>
 ${acts(S, p)}${p.txt ? `<p class="tx">${vi ? p.vi : p.txt}</p>` : ''}${p.vi ? `<button type="button" class="dich" ${a('tr', p.id)}>${vi ? 'Xem bản gốc' : 'Dịch sang tiếng Việt'}</button>` : ''}</article>`;
 };
 const feed = (S, l) => `<div class="feed">${l.map(p => card(S, p)).join('')}<p class="end">Bạn đã xem hết bài</p></div>`;
 /* Ba bảng tin nằm cạnh nhau, vuốt ngang để đổi; vạch dưới tab chạy theo tay */
 SCREEN.explore = S => {
-  const h = S.feed, l = listOf(S), n = listOf(S, 1);
+  const h = S.feed, l = listOf(S), n = listOf(S, 1), f = l.filter(p => S.fol.has(p.who[2]));
   return `<header class="home-t"><div class="htabs" role="tablist">${[h.at, 'Dành cho bạn', 'Bạn bè'].map((t, i) => `<button type="button" role="tab" aria-selected="${i === h.tab}" ${a('tab', i)}>${t}</button>`).join('')}<i></i></div>${ib('magnifying-glass', 'Tìm', a('go', 'find', 'Tìm'))}</header>
 <div class="pager" data-k="pager"><div class="scroll" data-k="feed0" role="tabpanel" aria-label="${h.at}">${n.length ? feed(S, n) : empty('Hết bài để xem', `Không còn bài nào quanh ${h.at}.`)}</div>
 <div class="scroll" data-k="feed1" role="tabpanel" aria-label="Dành cho bạn">${l.length ? feed(S, l) : empty('Hết bài để xem', 'Check-in và chuyến đi công khai của mọi người sẽ hiện ở đây.')}</div>
-<div class="scroll" data-k="feed2" role="tabpanel" aria-label="Bạn bè">${empty('Bạn bè chưa có bài nào', 'Những người bạn theo dõi chưa chia sẻ check-in hay lịch trình công khai. Theo dõi thêm người để tab này có nội dung.')}</div></div>${NAV(1)}`;
+<div class="scroll" data-k="feed2" role="tabpanel" aria-label="Bạn bè">${f.length ? feed(S, f) : empty('Bạn bè chưa có bài nào', 'Những người bạn theo dõi chưa chia sẻ check-in hay lịch trình công khai. Theo dõi thêm người để tab này có nội dung.')}</div></div>${NAV(1)}`;
 };
 const pager = app => app.el.querySelector('[data-k=pager]');
 /* Đặt vạch và tab đang chọn theo vị trí vuốt */
