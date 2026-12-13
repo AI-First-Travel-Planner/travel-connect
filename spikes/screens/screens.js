@@ -513,6 +513,37 @@ ${part ? `<section class="lack22"><h4>Chưa gồm</h4><ul>${s.lack.map(([i, t]) 
 };
 const trip22 = (o = {}) => { const s = { cost: COST, budget: 5000000, lack: [], open: '', ...o }; C22.push(s); return `<div class="view ui page cost22" data-s="${C22.length - 1}"><div class="root22">${s.load ? `<div class="top21">${bone('52px', 52, 26)}${bone('100%', 52, 26)}</div><div class="roll22" role="status" aria-label="Đang tải chi phí"><div class="sum22">${bone('184px', 184, 92)}</div>${bone('180px', 26)}${bone('100%', 308, 24)}</div>` : cost22(s)}</div>${sysbar}${homebar}</div>`; };
 const COSTS = [['', trip22()], ['Mở một khoản', trip22({ open: 'lodging' })], ['Vượt ngân sách', trip22({ budget: 4300000 })], ['Chưa đủ chi phí, chưa chọn số người', trip22({ cost: FARCOST, budget: 12000000, part: 'tickets', one: true, lack: [['ticket', 'Một số vé tham quan chưa có giá'], ['train', 'Chi phí di chuyển liên tỉnh']] })], ['Đang tải', trip22({ load: true })]];
+/* SCR-APP-24. Theo Place: openingHours, visitDuration, price, dishes, rating, providerUrl; thiếu thì "chưa xác định", không hiện 0. Giờ, giá, đánh giá là số mẫu.
+ * hrs: giờ của T2 đến CN, 0 là đóng cửa, null là chưa rõ. trip có thì là hoạt động trong lịch, không có thì là xem địa điểm */
+const same7 = h => Array(7).fill(h), WEEK = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
+const P24 = {
+  'Hải đăng Vũng Tàu': { ph: 'haidang', ic: 'camera', tag: 'Tham quan, chụp ảnh', hrs: same7('07:00 đến 22:00'), cost: '10.000 đ mỗi người', dur: '1 giờ 30 phút', url: true, say: 'Ngọn hải đăng trên núi Nhỏ, đứng ở chân tháp nhìn được cả thành phố và hai bãi biển.', at: 'Núi Nhỏ, Vũng Tàu' },
+  'Bạch Dinh': { ic: 'culture', tag: 'Văn hoá, lịch sử', hrs: [0, ...Array(6).fill('07:30 đến 17:00')], cost: '15.000 đ mỗi người', dur: '1 giờ' },
+  'Mũi Nghinh Phong': { ph: 'nhinhaidang', ic: 'landscape', tag: 'Tham quan, thiên nhiên', hrs: null, cost: '', dur: '1 giờ 30 phút' },
+  'Quán bánh khọt Sao Biển': { ph: 'banhkhot', ic: 'restaurant', tag: 'Quán ăn', hrs: same7('10:00 đến 14:00, 16:00 đến 21:00'), cost: '80.000 đ mỗi người một bữa', dishes: 'Bánh khọt, bánh xèo', star: ['4,6', '1.285'], url: true }
+};
+const D24 = [];
+const sheet24 = s => {
+  const p = P24[s.name] || { ph: s.ph, ic: s.ic || 'landscape', tag: 'Tham quan', hrs: same7('07:00 đến 18:00'), cost: '', dur: '1 giờ' }, wd = s.trip ? s.trip.wd : 4, h = p.hrs && p.hrs[wd];
+  const line = (i, t, v, on, sub = '') => `<li class="${s.week && on ? 'on' : ''}">${on ? `<button type="button" data-week aria-expanded="${!!s.week}">` : '<div>'}<i>${icon(i, 'd', 'duo')}</i><span>${t}<b>${v}</b>${sub}</span>${on ? `${icon('arrowDown', 'b', 'chev')}</button>` : '</div>'}${on && s.week ? `<dl>${p.hrs.map((x, k) => `<div class="${k === wd ? 'now' : ''}"><dt>${WEEK[k]}</dt><dd>${x || 'Đóng cửa'}</dd></div>`).join('')}</dl>` : ''}</li>`;
+  return `<div class="dim" data-close></div><div class="sheet low p24" role="dialog" aria-modal="true" aria-label="${s.name}" tabindex="-1"><div class="ph24 ${p.ph ? '' : 'no'}" ${p.ph ? pic(p.ph) : ''}>${p.ph ? '' : icon(p.ic, 'd', 'duo')}</div><div class="x24">${s.soon ? `<button type="button" aria-label="Lưu địa điểm">${icon('bookmark')}</button>` : ''}<button type="button" data-close aria-label="Đóng">${icon('close')}</button></div>
+<div class="b24"><h3>${s.name}</h3><p>${p.tag}${p.star ? `<span class="star24">${icon('star', 'f')}${p.star[0]} (${p.star[1]} lượt)</span>` : ''}</p>${s.soon && p.say ? `<p class="say24">${p.say}</p>` : ''}
+${s.trip ? `<div class="when24"><span>${s.trip.d}</span><b>${s.trip.t} đến ${s.trip.e}</b></div>` : ''}
+<ul>${p.hrs ? line('schedule', s.trip ? 'Hôm đó mở cửa' : 'Hôm nay mở cửa', h || 'Đóng cửa', true) : line('schedule', 'Giờ mở cửa', 'Chưa xác định', false, '<small>Chưa rõ giờ mở cửa, kiểm trước khi đi</small>')}${line('ticket', p.ic === 'restaurant' ? 'Giá bữa ăn, ước tính' : 'Giá vé, ước tính', p.cost || 'Chưa xác định')}${p.dishes ? line('restaurant', 'Món', p.dishes) : line('flag', 'Thời gian tham quan', p.dur || 'Chưa xác định')}${s.soon && p.at ? line('pin', 'Địa chỉ', p.at) : ''}</ul>
+${p.url ? `<button type="button" class="btn text out24">Mở trang của nơi này${icon('openInNew')}</button>` : ''}${s.soon ? `<div class="rate24"><b>Bạn đã đến đây chưa?</b><div role="radiogroup" aria-label="Chấm sao">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="${n === s.rate}" data-rate="${n}" aria-label="${n} sao" class="${n <= (s.rate || 0) ? 'on' : ''}">${icon('star', n <= (s.rate || 0) ? 'f' : 'r')}</button>`).join('')}</div></div>` : ''}<p class="src24">Nguồn: dữ liệu địa điểm, cập nhật 20/10/2026</p></div>
+${s.pre ? '' : `<div class="f24">${s.trip ? `<button type="button" class="btn primary">Sửa</button><button type="button" class="btn tonal" data-hold aria-pressed="${!!s.pin}">${icon('pin', s.pin ? 'f' : 'r')}${s.pin ? 'Đã cố định' : 'Cố định'}</button>` : `<button type="button" class="btn primary">${s.none ? 'Tạo chuyến ở Vũng Tàu' : 'Thêm vào lịch'}</button>`}</div>`}</div>${s.note ? `<div class="snackbar snack24" role="status"><span>${s.note}</span></div>` : ''}`;
+};
+const open24 = s => { D24.push(s); return `<div class="o24" data-p="${D24.length - 1}">${sheet24(s)}</div>`; };
+const when = (d, n) => ({ d: DAY20[d].d, wd: 4 + d, t: DAY20[d].a[n][0], e: DAY20[d].a[n][1] });
+const PLACES24 = [
+  ['', trip20({ over: open24({ name: 'Hải đăng Vũng Tàu', trip: when(0, 0) }) })],
+  ['Xem giờ cả tuần', trip20({ over: open24({ name: 'Bạch Dinh', trip: when(0, 1), week: true }) })],
+  ['Chưa rõ giờ và giá', trip20({ over: open24({ name: 'Mũi Nghinh Phong', trip: when(0, 2) }) })],
+  ['Đã cố định', trip20({ over: open24({ name: 'Hải đăng Vũng Tàu', trip: when(0, 0), pin: true, note: 'Đã cố định. Tạo lại lịch vẫn giữ nguyên.' }) })],
+  ['Xem một quán ăn', trip20({ over: open24({ name: 'Quán bánh khọt Sao Biển' }) })],
+  ['Chưa có chuyến đi', explore({ sheet: open24({ name: 'Hải đăng Vũng Tàu', none: true }) })],
+  ['Khi có lưu, chấm sao, mô tả', trip20({ over: open24({ name: 'Hải đăng Vũng Tàu', trip: when(0, 0), soon: true, rate: 4 }) })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -536,6 +567,7 @@ const DONE = {
   '20': ITIN,
   '21': MAPS,
   '22': COSTS,
+  '24': PLACES24,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -722,3 +754,19 @@ document.querySelectorAll('.map21').forEach(v => rail21(v));
 document.addEventListener('click', e => { const b = e.target.closest('.cost22 [data-cat]'); if (!b) return; const v = b.closest('.view'), s = C22[v.dataset.s], r = v.querySelector('.root22'), t = r.querySelector('.roll22').scrollTop; s.open = s.open === b.dataset.cat ? '' : b.dataset.cat; r.innerHTML = cost22(s); r.classList.add('calm'); r.querySelector('.roll22').scrollTop = t; r.querySelector(`[data-cat="${b.dataset.cat}"]`).focus({ preventScroll: true }); });
 /* Chỉ trong mockup: nút gạt Theo ngày, Bản đồ, Chi phí đưa tới cụm khung của màn đó */
 document.addEventListener('click', e => { const b = e.target.closest('.seg20 button'); if (!b || b.getAttribute('aria-selected') === 'true') return; document.getElementById(`scr-app-${20 + [...b.parentElement.children].indexOf(b)}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
+/* SCR-APP-24: mở giờ cả tuần, cố định, chấm sao, đóng. Bấm một hoạt động ở SCR-APP-20 hoặc thẻ ở SCR-APP-21 thì mở */
+document.addEventListener('click', e => {
+  const v = e.target.closest('.view'), o = e.target.closest('.o24'); if (!v) return;
+  const card = e.target.closest('.act20 button, .card21'), fold = e.target.closest('.it20 .sh20 li button');
+  if (!o && (card || fold)) {
+    let s; const box = card || fold, n = box.querySelector('b').textContent.replace(/^\d+\. /, '');
+    if (fold) s = { name: n, ic: 'restaurant' };
+    else { const all = v.matches('.it20') ? I20[v.dataset.s] : M21[v.dataset.s], d = all.days.findIndex((x, k) => (all.at < 0 || k === all.at) && x.a.some(a => a[2] === n)), a = all.days[d].a.find(x => x[2] === n); s = { name: n, ph: a[3], ic: a[4], pre: v.matches('.pre'), trip: { d: all.days[d].d, wd: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].indexOf(all.days[d].d.slice(0, 2)), t: a[0], e: a[1] } }; }
+    s.back = box; v.insertAdjacentHTML('beforeend', open24(s)); v.lastElementChild.querySelector('.p24').focus({ preventScroll: true }); return;
+  }
+  if (!o) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
+  if ('close' in x) { o.remove(); s.back?.isConnected && s.back.focus({ preventScroll: true }); return; }
+  if ('week' in x) s.week = !s.week; else if ('hold' in x) { s.pin = !s.pin; s.note = s.pin ? 'Đã cố định. Tạo lại lịch vẫn giữ nguyên.' : 'Đã bỏ cố định.'; } else if (x.rate) s.rate = +x.rate; else return;
+  const t = o.querySelector('.p24').scrollTop, f = 'week' in x ? '[data-week]' : 'hold' in x ? '[data-hold]' : `[data-rate="${x.rate}"]`; o.innerHTML = sheet24(s); const p = o.querySelector('.p24'); p.style.animation = 'none'; p.scrollTop = t; p.querySelector(f).focus({ preventScroll: true });
+});
+document.addEventListener('keydown', e => { const c = e.key === 'Escape' && e.target.closest?.('.o24')?.querySelector('[data-close]'); if (c) c.click(); });
