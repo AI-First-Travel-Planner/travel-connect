@@ -125,6 +125,49 @@ figcaption a{margin-right:8px;font-weight:700;color:var(--color-text-primary)}
 .ui .plan .by{align-items:center;gap:8px;margin:8px 8px 12px}
 .plan .ava{width:26px;height:26px;font-size:11px}
 
+/* AI đang lên lịch trình */
+.job{margin-bottom:12px!important}
+.job i{display:grid;place-items:center;background-color:var(--color-primary)}
+.job .mc{width:40px}
+.job.done{color:var(--color-primary)!important;font-weight:600}
+.trip61{position:relative;flex:1;overflow:hidden;background:var(--color-primary);color:#fff}
+.trip61>*,.act>*{position:absolute}
+.act{inset:0}
+.sun{left:264px;top:196px;width:72px;height:72px;border-radius:50%;background:var(--sun-400);animation:sun 12s ease-in-out infinite alternate}
+@keyframes sun{from{transform:translateY(24px)}to{transform:translate(-40px,-8px)}}
+.trip61 svg.far,.trip61 svg.near{left:0;width:720px;height:300px;animation:land 14s linear infinite}
+.trip61 svg.far{top:300px;fill:var(--blue-500)}
+.trip61 svg.near{top:380px;fill:var(--blue-700);animation-duration:8s}
+@keyframes land{to{transform:translateX(-360px)}}
+.ground{inset:588px 0 0;background:var(--blue-900)}
+.road{left:0;right:-24px;top:612px;height:5px;background:radial-gradient(circle,var(--blue-300) 2.5px,transparent 3px) 0 0/24px 5px;animation:road .7s linear infinite}
+@keyframes road{to{transform:translateX(-24px)}}
+.say{left:24px;right:24px;top:64px}
+.ui .say h1{margin:0;font-size:36px;line-height:1.18;font-weight:700;letter-spacing:-.02em;color:#fff}
+.ui .say p{margin:10px 0 0;font-size:17px;line-height:1.5;color:#fff}
+/* Ảnh các nơi đi ngang qua, tới giữa màn thì lớn lên */
+.sight{left:calc(var(--n)*110px - 40px);top:330px;animation:pass 10s calc(var(--n)*-2.5s) linear infinite}
+.sight i,.fan i{display:block;box-sizing:border-box;border:4px solid #fff;background:center/cover;box-shadow:var(--elevation-dialog)}
+.sight i{width:104px;height:104px;border-radius:50%;animation:near 10s calc(var(--n)*-2.5s) infinite}
+@keyframes pass{from{left:0;transform:translateX(380px)}to{left:0;transform:translateX(-130px)}}
+@keyframes near{0%,28%,72%,100%{transform:scale(.72)}50%{transform:translateY(-14px) scale(1.16)}}
+.walker{left:110px;top:474px;width:140px}
+.walker .mc{width:140px}
+.trip61:not(.done) .walker .mc .all{animation:walk .62s infinite ease-in-out}
+@keyframes walk{0%,100%{transform:scale(1.05,.94)}50%{transform:translateY(-16px) rotate(4deg) scale(.98,1.03)}}
+.walker .cheer{transform:scale(1.8)}
+.trip61.done>*{animation-play-state:paused}
+.fan{left:50%;top:262px}
+.fan i{position:absolute;width:124px;height:164px;margin-left:-62px;border-radius:22px;transform-origin:50% 130%;transform:translateX(var(--x)) rotate(var(--t));animation:fan var(--motion-spring) var(--w) var(--ease-spring) backwards}
+.fan i:nth-child(1){--x:-84px;--t:-9deg;--w:.1s}
+.fan i:nth-child(2){--x:0px;--t:0deg;--w:.2s;z-index:1}
+.fan i:nth-child(3){--x:84px;--t:9deg;--w:.3s}
+@keyframes fan{from{opacity:0;transform:translateY(120px) scale(.3)}}
+.foot{left:20px;right:20px;bottom:24px}
+.ui .foot .btn{min-height:54px;border-radius:18px;font-size:16px!important}
+.ui .foot .see{background:#fff;color:var(--color-primary)}
+.ui .foot .text{color:#fff}
+
 /* Lớp phủ */
 .osheet{position:absolute;z-index:7;inset:auto 0 0;padding:12px 8px 32px 20px;border-radius:28px 28px 0 0;background:var(--color-surface);box-shadow:var(--elevation-sheet);animation:rise var(--motion-base) var(--ease-standard)}
 @keyframes rise{from{transform:translateY(100%)}}

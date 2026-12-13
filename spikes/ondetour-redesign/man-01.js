@@ -8,11 +8,11 @@ SCREEN.home = S => {
   const h = S.home;
   return `<div class="scroll home" data-k="main"><header class="top"><svg class="way" viewBox="0 0 360 230" aria-hidden="true"><path d="M-10 196C60 150 96 214 168 176S236 60 372 84"/></svg>
 <div class="me"><button type="button" ${a('go', 'me', 'Tài khoản')}>${ava('me')}<span>Chào Hoài An</span></button>${ib('bell', 'Thông báo', a('go', 'noti', 'Thông báo'))}</div><h1>Bạn muốn<br>đi đâu?</h1>${mascot('hi', 'still inv')}</header>
-<div class="cmp"><textarea rows="2" aria-label="Kể chuyến đi bạn muốn" placeholder="Ví dụ: Đà Lạt, thích cà phê">${h.q}</textarea>
+<div class="cmp"><textarea rows="2" aria-label="Kể chuyến đi bạn muốn" placeholder="Ví dụ: Đà Lạt, thích cà phê">${esc(h.q)}</textarea>
 <div class="pk">${Object.entries(PICK).map(([k, [t]]) => `<button type="button" class="${h[k] ? 'on' : ''}" aria-haspopup="dialog" ${a('pick', k)}>${h[k] || t}</button>`).join('')}</div>
-<button type="button" class="btn primary block send" ${h.q.trim() ? '' : 'disabled'} ${a('go', 'wait', 'Đang lên lịch trình')}>${I('sparkle', 1)}Lên lịch với AI</button></div>
-${h.mine ? sec('Chuyến của bạn', `<button type="button" class="tk" ${a('go', 'trip', 'Chuyến đi Đà Nẵng')}><span class="im" ${IMG('danang')}></span><span class="bd"><em>Ngày 2/3</em><b>Đà Nẵng</b>14:00 Bảo tàng Chăm</span></button>
-<button type="button" class="mini" ${a('go', 'draft', 'Bản nháp Huế')}><i ${IMG('hue')}></i><span><b>Huế, 3 ngày</b>Bản nháp, có 2 phương án</span>${I('caret-right')}</button>`) : ''}
+<button type="button" class="btn primary block send" ${h.q.trim() ? '' : 'disabled'} ${a('plan')}>${I('sparkle', 1)}Lên lịch với AI</button></div>
+${h.mine || S.jobs.length ? sec('Chuyến của bạn', S.jobs.map(jobRow).reverse().join('') + (h.mine ? `<button type="button" class="tk" ${a('go', 'trip', 'Chuyến đi Đà Nẵng')}><span class="im" ${IMG('danang')}></span><span class="bd"><em>Ngày 2/3</em><b>Đà Nẵng</b>14:00 Bảo tàng Chăm</span></button>
+<button type="button" class="mini" ${a('go', 'draft', 'Bản nháp Huế')}><i ${IMG('hue')}></i><span><b>Huế, 3 ngày</b>Bản nháp, có 2 phương án</span>${I('caret-right')}</button>` : '')) : ''}
 ${sec('Thử một ý tưởng', `<div class="rail" data-k="ideas">${IDEAS.map(([n, t, p], i) => `<button type="button" class="idea" ${IMG(p)} ${a('idea', i)}><span><b>${n}</b>${t}</span></button>`).join('')}</div>`)}
 ${sec('Lịch trình mọi người đã đi', `<div class="rail" data-k="plans">${PLANS.map(([n, t, p, w, c, who]) => `<article class="plan"><button type="button" ${a('go', 'shared', 'Lịch trình ' + n)}><i ${IMG(p)}></i><b>${n}</b><span>${t}</span><span class="by">${ava(w, c)}${who}</span></button><button type="button" class="btn tonal block" ${a('go', 'use', 'Chỉnh lịch với AI')}>Dùng lịch này</button></article>`).join('')}</div>`)}</div>${NAV(0)}`;
 };

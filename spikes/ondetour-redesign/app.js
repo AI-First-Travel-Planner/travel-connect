@@ -6,6 +6,7 @@ const IMG = p => `style="background-image:url(../mockups/photos/${p}.jpg)${{ dan
 const a = (...x) => `data-a='${JSON.stringify(x)}'`;
 const ib = (n, label, act, c = '', w = 0) => `<button type="button" class="iconbtn ${c}" aria-label="${label}" ${act}>${I(n, w)}</button>`;
 const ava = (t, c = '') => `<span class="ava ${c}" aria-hidden="true">${t === 'me' ? AVATAR : t}</span>`;
+const esc = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const star = (r, n = '') => `<span class="star">${I('star', 1)}${r}${n ? `<i>(${n})</i>` : ''}</span>`;
 const empty = (t, p) => `<div class="state">${mascot('hi', 'still')}<b>${t}</b><p>${p}</p></div>`;
 const NAVS = [['home', 'Trang chủ', 'house'], ['explore', 'Khám phá', 'compass'], ['new', 'Tạo mới', 'camera'], ['social', 'Cộng đồng', 'users-three'], ['me', 'Tài khoản', 'user']];
