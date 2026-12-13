@@ -29,7 +29,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 | RD-56 | Bản đồ chuyến đi | Điểm theo thứ tự, tuyến, chọn ngày hoặc cả chuyến, danh sách chặng, chỉ đường, nơi thiếu vị trí | FL-17 | OFL-17 | Đã duyệt |
 | RD-66 | Hôm nay trên đường đi | Việc kế tiếp, cảnh báo trễ, gợi ý gần, thời tiết và phương án khi mưa | FL-23, FL-24, FL-29 | | Chưa vẽ |
 | RD-13 | Đi cùng nhau | Thành viên, lời mời, mã tham gia, bình chọn, nhật ký thay đổi | FL-27 | OFL-30, OFL-31 | Chưa vẽ |
-| RD-22 | Chi tiêu | Ghi khoản chi, số dư, cảnh báo 80% và 100%, chia tiền, gom các chuyến | FL-27, FL-28 | OFL-34, OFL-35 | Chưa vẽ |
+| RD-22 | Chi tiêu | Tab Chi tiêu của chuyến: đã chi trên ngân sách, còn lại, cảnh báo 80% và 100%, xem theo ngày hoặc theo nhóm. Ghi, sửa, xoá khoản chi: số tiền, sáu nhóm, ngày, nơi, người trả, ảnh hoá đơn. Chia đều, theo phần, theo số tiền; ai đưa ai bao nhiêu, đánh dấu đã đưa. Ví gom mọi chuyến | FL-27, FL-28 | OFL-34, OFL-35 | Đã duyệt |
 | RD-54 | Quét hoá đơn | Chụp hoặc chọn ảnh | FL-28 | OFL-36 | Chưa vẽ |
 | RD-14 | Chia sẻ chuyến đi | Riêng tư, chỉ link, công khai | FL-25 | OFL-32 | Chưa vẽ |
 | RD-16 | Xuất lịch trình | PDF, mẫu xin visa | | OFL-14 | Chưa vẽ |

@@ -6,10 +6,12 @@ SAMPLE['Đà Nẵng'] = [['danang', ['Biển Mỹ Khê, Cầu Rồng', 'Ngũ Hà
 Object.assign(SPOT, { 'Cầu Rồng': 'danang', 'Bảo tàng Chăm': 'cham', 'Bán đảo Sơn Trà': 'sontra' });
 /* Ba chuyến có sẵn mang khoá chữ, nằm cùng chỗ với chuyến người dùng tạo nên mọi màn khác mở được như nhau */
 const had = (o, more) => { const j = { done: true, ...o }; j.picked = plans(j)[0].name; Object.assign(j.cur = makeTrip(j, plans(j)[0]), more); return j; };
+/* Khoản chi có sẵn, chia đều cho n người */
+const pay11 = n => ([v, t, g, d, by]) => ({ v, n: t, g, d, at: 0, pl: '', by, to: [...Array(n).keys()], how: 0, w: {}, img: 0 });
 STATE.jobs = () => Object.assign([], {
-  dn: had({ q: 'Đà Nẵng', d: '3 ngày', n: '2 người', at: new Date(2026, 11, 12) }, { notes: [{ t: 'Mang áo khoác mỏng, tối ở Sơn Trà khá lạnh' }, { t: 'Thuê xe máy', task: 1, ok: 1 }, { t: 'Mua quà ở chợ Hàn', task: 1 }] }),
+  dn: had({ q: 'Đà Nẵng', d: '3 ngày', n: '2 người', at: new Date(2026, 11, 12), money: 3000000, mem: ['Bạn', 'Minh Anh'] }, { pay: [[1120000, 'Khách sạn Sông Xanh', 2, -1, 0], [150000, 'Taxi từ sân bay', 1, 0, 1], [120000, 'Vé Bảo tàng Chăm', 3, 0, 1], [100000, 'Mì Quảng Cô Bảy', 0, 0, 0], [70000, 'Cà phê sáng', 0, 1, 0]].map(pay11(2)), notes: [{ t: 'Mang áo khoác mỏng, tối ở Sơn Trà khá lạnh' }, { t: 'Thuê xe máy', task: 1, ok: 1 }, { t: 'Mua quà ở chợ Hàn', task: 1 }] }),
   hue: { q: 'Huế', d: '3 ngày', n: 'Nhóm bạn', done: true },
-  vt: had({ q: 'Vũng Tàu', d: '2 ngày', n: 'Cả nhà', p: 4, at: new Date(2026, 10, 7) }, { pics: [{ p: 'baisau', n: 'Bãi Sau lúc sáu giờ', d: 'Cả nhà dậy sớm, nước rất êm.' }, { p: 'haidang', n: 'Lên hải đăng', d: '' }, { p: 'banhkhot', n: 'Bánh khọt nóng', d: '' }] }),
+  vt: had({ q: 'Vũng Tàu', d: '2 ngày', n: 'Cả nhà', p: 4, at: new Date(2026, 10, 7), money: 2500000, mem: ['Bạn', 'Thu Hà', 'Quốc Huy', 'Lan Chi'] }, { pay: [[1040000, 'Homestay Gió Biển', 2, -1, 0], [640000, 'Xe khách khứ hồi', 1, 0, 2], [480000, 'Lẩu cá đuối', 0, 0, 1], [40000, 'Vé hải đăng', 3, 1, 1]].map(pay11(4)), back: [{ f: 3, t: 0, v: 490000 }, { f: 3, t: 2, v: 60000 }, { f: 1, t: 2, v: 30000 }], pics: [{ p: 'baisau', n: 'Bãi Sau lúc sáu giờ', d: 'Cả nhà dậy sớm, nước rất êm.' }, { p: 'haidang', n: 'Lên hải đăng', d: '' }, { p: 'banhkhot', n: 'Bánh khọt nóng', d: '' }] }),
 });
 /* Cũ trước, mới sau: chuyến có sẵn rồi tới chuyến người dùng tạo */
 const keys11 = S => { const l = Object.keys(S.jobs); return [...S.home.mine ? l.filter(isNaN) : [], ...l.filter(k => !isNaN(k)).map(Number)]; };
@@ -35,7 +37,7 @@ const tix11 = (S, k) => {
 SCREEN.trips = S => {
   const ks = keys11(S).reverse(), on = live11(S), past = ks.filter(k => gone11(S.jobs[k])), next = ks.filter(k => !on.includes(k) && !past.includes(k));
   const group = (h, l, f) => l.length ? `<h2 class="sec">${h}</h2>${l.map(k => f(S, k)).join('')}` : '';
-  return `<div class="c64 l11"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>Chuyến đi của tôi</h1></header><div class="scroll" data-k="l11">${ks.length ? group('Đang đi', on, (S, k) => `<div class="big11">${now11(S, k)}${dots11(S.jobs[k], k)}</div>`) + group('Sắp đi', next, tix11) + group('Đã đi', past, tix11) : `<div class="state">${mascot('hi', 'still')}<b>Bạn chưa có chuyến đi nào</b><p>Kể nơi bạn muốn đến, AI sẽ lên lịch.</p><button type="button" class="btn primary" ${a('new11')}>${I('sparkle', 1)}Lên lịch với AI</button><button type="button" class="btn text" ${a('blank31')}>Tự điền thông tin</button></div>`}</div>${ks.length ? `<button type="button" class="fab63" aria-label="Lên lịch chuyến mới" ${a('plus31')}>${I('plus')}</button>` : ''}</div>`;
+  return `<div class="c64 l11"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>Chuyến đi của tôi</h1>${ks.some(k => S.jobs[k].cur) ? ib('wallet', 'Ví', a('wal22')) : ''}</header><div class="scroll" data-k="l11">${ks.length ? group('Đang đi', on, (S, k) => `<div class="big11">${now11(S, k)}${dots11(S.jobs[k], k)}</div>`) + group('Sắp đi', next, tix11) + group('Đã đi', past, tix11) : `<div class="state">${mascot('hi', 'still')}<b>Bạn chưa có chuyến đi nào</b><p>Kể nơi bạn muốn đến, AI sẽ lên lịch.</p><button type="button" class="btn primary" ${a('new11')}>${I('sparkle', 1)}Lên lịch với AI</button><button type="button" class="btn text" ${a('blank31')}>Tự điền thông tin</button></div>`}</div>${ks.length ? `<button type="button" class="fab63" aria-label="Lên lịch chuyến mới" ${a('plus31')}>${I('plus')}</button>` : ''}</div>`;
 };
 OVER.menu11 = (S, at) => pop63([['sliders-horizontal', 'Quản lý chuyến đi', a('manage11')], ['image', 'Đổi ảnh bìa', a('cover11')], ['trash', 'Xoá chuyến đi', a('del11'), 0, 1]], `right:${Math.min(at.r + 8, 130)}px;${near(at, 170)}`);
 
