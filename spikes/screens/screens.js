@@ -343,7 +343,10 @@ const CITY = [['hcm', 'TP.HCM', '10/2026'], ['hoian', 'Hội An', '09/2026'], ['
 const stamps = n => `<section class="been" aria-label="Nơi đã đi"><h4>Nơi đã đi<span>${n} nơi</span></h4><ul class="stamps">${CITY.slice(0, n).map(([p, t, d]) => `<li class="in" aria-label="${t}, đã đi tháng ${d}"><i ${pic(p)}></i><b>${t}</b><small>${d}</small></li>`).join('')}</ul></section>`;
 const arow = (i, t, s = '') => `<button type="button" class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>${s}</span>${icon('arrowRight', 'r')}</button>`;
 /* Sở thích đang lưu hiện ngay trên thẻ, bấm cả thẻ để sửa (SCR-APP-44) */
-const likes = on => `<button type="button" class="acard likes"><span class="lh"><b>Sở thích du lịch</b><span>${on ? 'Sửa' : 'Thêm'}</span></span>${on ? `<span class="lc">${[['beach', 'Biển'], ['restaurant', 'Ẩm thực'], ['car', 'Ô tô']].map(([k, t]) => `<span>${icon(k, 'd', 'duo')}${t}</span>`).join('')}</span>` : '<span class="ld">Chọn một lần, lần sau khỏi nhập lại khi tạo chuyến.</span>'}</button>`;
+const GO44 = { 'Đi bộ': ['walk', 'Đi bộ'], 'Xe máy': ['moto', 'Xe máy'], 'Taxi, xe công nghệ': ['car', 'Taxi'], 'Ô tô cá nhân': ['car', 'Ô tô'] };
+const ME44 = { name: USERNAME, ph: '', like: ['beach', 'restaurant'], go: 'Ô tô cá nhân', way: 'Cân bằng', m: 5000000, age: 0 }, NEW44 = { name: '', ph: '', like: [], go: '', way: '', m: 0, age: 0 };
+const tags44 = s => [...s.like.map(k => T12.like.find(x => x[0] === k)), ...(s.go ? [GO44[s.go]] : [])].map(([k, t]) => `<span>${icon(k, 'd', 'duo')}${t}</span>`).join('');
+const likes = s => { const t = tags44(s); return `<button type="button" class="acard likes"><span class="lh"><b>Sở thích du lịch</b><span>${t ? 'Sửa' : 'Thêm'}</span></span>${t ? `<span class="lc">${t}</span>` : '<span class="ld">Chọn một lần, lần sau khỏi nhập lại khi tạo chuyến.</span>'}</button>`; };
 const asw = (i, t, s) => `<label class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>${s}</span><input type="checkbox" class="switch" role="switch" data-k="${i}" aria-label="${t}"></label>`;
 /* Quyền truy cập: bật lần đầu thì app giải thích trước, rồi điện thoại mới hỏi quyền. Máy đang chặn thì dòng dẫn sang cài đặt máy */
 const PERM = {
@@ -353,8 +356,8 @@ const PERM = {
 const pask = k => `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="pq" data-ask="${k}"><i class="pico">${icon(k, 'd', 'duo')}</i><h3 id="pq">${PERM[k][0]}</h3><p>${PERM[k][1]}</p><div class="acts"><button type="button" class="btn text">Để sau</button><button type="button" class="btn primary">Tiếp tục</button></div></div>`;
 const ablk = (i, t) => `<button type="button" class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>Đang chặn. Mở cài đặt máy</span>${icon('openInNew')}</button>`;
 const perms = off => `<section class="acard titled"><h4>Quyền truy cập</h4>${off ? ablk('bell', 'Thông báo') + ablk('pin', 'Vị trí') : asw('bell', 'Thông báo', 'Nhắc trước giờ đi 30 phút') + asw('pin', 'Vị trí', 'Chỉ khi đang mở app')}</section>`;
-const acct = ({ named = true, n = 2, verify = false, load = false, off = false, end = false, over = '' } = {}) => `<div class="view ui main acct${end ? ' end' : ''}">${sysbar}<div class="roll"><div class="acov" ${pic(n || load ? 'hoian' : 'vungtau')}></div><header class="awho"><span class="tl-avatar lg">${AVATAR}</span>${load ? `<div role="status" aria-label="Đang tải">${bone('130px', 26)}${bone('170px', 18)}</div>` : `<div><h3 class="${named ? '' : 'mail'}">${named ? USERNAME : ME.replace('@', '@<wbr>')}</h3><p>${named ? ME : 'Đăng nhập bằng email'}</p></div>`}</header>
-<div class="alist">${verify ? `<div class="banner warning averify" role="status">${icon('mail')}<div><b>Email chưa xác minh</b>Xác minh để đặt lại được mật khẩu khi quên.</div><button type="button" class="btn text">Xác minh</button></div>` : ''}${load ? bone('100%', 158, 24) : n ? stamps(n) : ''}${load ? bone('100%', 96, 24) : likes(named)}${perms(off)}<section class="acard titled"><h4>Tài khoản</h4>${arow('mail', 'Đăng nhập và mật khẩu', named && !verify ? 'Email, Google' : 'Email')}${arow('eyeOff', 'Dữ liệu và quyền riêng tư', 'Gồm xoá tài khoản')}</section><button type="button" class="btn destructive block aout">Đăng xuất</button><div class="alinks"><button type="button">Điều khoản</button><button type="button">Thông tin ứng dụng</button></div></div></div>${navbar(4)}${homebar}${over}</div>`;
+const acct = ({ named = true, n = 2, verify = false, load = false, off = false, end = false, over = '' } = {}) => `<div class="view ui main acct${end ? ' end' : ''}">${sysbar}<div class="roll"><div class="acov" ${pic(n || load ? 'hoian' : 'vungtau')}></div><header class="awho"><span class="tl-avatar lg">${AVATAR}</span>${load ? `<div role="status" aria-label="Đang tải">${bone('130px', 26)}${bone('170px', 18)}</div>` : `<div><h3 class="${named ? '' : 'mail'}">${named ? USERNAME : ME.replace('@', '@<wbr>')}</h3><p>${named ? ME : 'Đăng nhập bằng email'}</p></div><button type="button" class="me44" aria-label="Sửa hồ sơ">${icon('edit')}</button>`}</header>
+<div class="alist">${verify ? `<div class="banner warning averify" role="status">${icon('mail')}<div><b>Email chưa xác minh</b>Xác minh để đặt lại được mật khẩu khi quên.</div><button type="button" class="btn text">Xác minh</button></div>` : ''}${load ? bone('100%', 158, 24) : n ? stamps(n) : ''}${load ? bone('100%', 96, 24) : likes(named ? ME44 : NEW44)}${perms(off)}<section class="acard titled"><h4>Tài khoản</h4>${arow('mail', 'Đăng nhập và mật khẩu', named && !verify ? 'Email, Google' : 'Email')}${arow('eyeOff', 'Dữ liệu và quyền riêng tư', 'Gồm xoá tài khoản')}</section><button type="button" class="btn destructive block aout">Đăng xuất</button><div class="alinks"><button type="button">Điều khoản</button><button type="button">Thông tin ứng dụng</button></div></div></div>${navbar(4)}${homebar}${over}</div>`;
 const aask = `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="aq"><h3 id="aq">Đăng xuất?</h3><p>Chuyến đi của bạn vẫn được giữ. Đăng nhập lại là thấy.</p><div class="acts"><button type="button" class="btn text">Ở lại</button><button type="button" class="btn destructive">Đăng xuất</button></div></div>`;
 const ACCOUNT = [
   ['', acct()],
@@ -1071,6 +1074,47 @@ const SPOTS56 = [
   ['Bỏ bài đang viết', at56({ ...MI56, over: true })],
   ['Đang tải', at56({ load: true })]
 ];
+/* SCR-APP-44. Mở từ SCR-APP-42. Mỗi mục một bảng riêng, lưu ngay mục đó. Sở thích, đi lại, kiểu đi, ngân sách, tuổi theo `travel-profile`; tên và ảnh chờ backend (DQ-30) */
+const S44 = [], WAY44 = [['Tiết kiệm', 'Chi ít, vẫn đủ vui'], ['Cân bằng', 'Vừa túi tiền, vừa thoải mái'], ['Thoải mái', 'Ưu tiên tiện nghi']];
+const face44 = (s, c) => `<span class="${c}" ${s.ph ? pic(s.ph) : ''}>${s.ph ? '' : AVATAR}</span>`;
+const pick44 = (s, k, l) => `<ul class="pk44">${l.map(([t, d, i]) => `<li><button type="button" data-set44="${t}" aria-pressed="${s[k] === t}">${i ? `<i>${icon(i, 'd', 'duo')}</i>` : ''}<span><b>${t}</b>${d}</span>${s[k] === t ? icon('check', 'b') : ''}</button></li>`).join('')}</ul>${s[k] ? '<button type="button" class="btn text block" data-set44="">Bỏ chọn</button>' : ''}`;
+const num44 = (s, name, unit, max) => `<label class="m50 ${s.miss ? 'bad' : ''}"><input name="val" inputmode="numeric" autocomplete="off" aria-label="${name}" maxlength="${max}" placeholder="0" value="${s.val}" ${s.miss ? 'aria-invalid="true" aria-describedby="e44"' : ''}><span>${unit}</span></label>`;
+const miss44 = s => s.miss ? `<p class="er39" id="e44" role="alert">${icon('error', 'f')}${s.miss}</p>` : '';
+const open44 = { name: 'Tên của bạn', face: 'Ảnh của bạn', like: 'Bạn thích gì?', go: 'Bạn hay đi lại bằng gì?', way: 'Bạn thích đi kiểu nào?', m: 'Ngân sách mỗi chuyến', age: 'Tuổi của bạn' };
+const low44 = s => {
+  const save = `<button type="submit" class="btn primary block" ${s.busy ? 'aria-disabled="true"' : ''}>${s.busy ? '<span class="spin39" aria-hidden="true"></span>Đang lưu' : 'Lưu'}</button>`, k = s.low;
+  const body = k === 'name' ? `<label class="fd39 ${s.miss ? 'bad' : ''}"><span>Tên</span><input type="text" name="val" maxlength="40" autocomplete="name" value="${esc39(s.val)}" ${s.miss ? 'aria-invalid="true" aria-describedby="e44"' : ''}></label>${miss44(s)}<p class="nt44">Bạn đi cùng và Cộng đồng thấy tên này.</p>${save}`
+    : k === 'face' ? `<ul class="pk44"><li><button type="button" data-face44="pick"><i>${icon('camera', 'd', 'duo')}</i><span><b>Chọn ảnh trong điện thoại</b></span></button></li>${s.ph ? `<li><button type="button" data-face44=""><i class="hat44">${AVATAR}</i><span><b>Dùng hình nón lá</b></span></button></li>` : ''}</ul>`
+    : k === 'like' ? `<div class="lk44">${T12.like.map(([x, t]) => `<button type="button" data-like44="${x}" aria-pressed="${s.val.includes(x)}">${icon(x, 'd', 'duo')}${t}</button>`).join('')}</div>${save}`
+    : k === 'go' ? pick44(s, 'go', T12.local.map(t => [t, '', GO44[t][0]]))
+    : k === 'way' ? pick44(s, 'way', WAY44)
+    : k === 'm' ? `${num44(s, 'Ngân sách mỗi chuyến', 'đ', 11)}${miss44(s)}<p class="nt44">Để trống nếu chưa chắc.</p>${save}`
+    : `${num44(s, 'Tuổi', 'tuổi', 3)}${miss44(s)}<p class="nt44">Chỉ mình bạn thấy. Để trống cũng được.</p>${save}`;
+  return `<div class="dim" data-x44="shut"></div><form class="low s37 s44" novalidate role="dialog" aria-modal="true" aria-labelledby="q44"><h3 id="q44">${open44[k]}</h3>${body}</form>`;
+};
+const page44 = s => {
+  const row = (k, i, t, v) => `<button type="button" class="rw44" data-low44="${k}"><i>${icon(i, 'd', 'duo')}</i><span>${t}</span><b class="${v ? '' : 'no'}">${v || 'Thêm'}</b>${icon('arrowRight', 'b')}</button>`, t = tags44({ like: s.like, go: '' });
+  return `${sysbar}<header class="hd36"><button type="button" class="c" data-x44="back" aria-label="Quay lại">${icon('back')}</button><h3>Hồ sơ</h3></header><div class="roll44" ${s.load ? 'role="status" aria-label="Đang tải hồ sơ"' : ''}>${s.load ? `<div class="top44">${bone('116px', 116, 58)}${bone('150px', 30)}${bone('180px', 20)}</div>${bone('100%', 112, 26)}<br>${bone('100%', 256, 26)}`
+    : `<div class="top44"><button type="button" class="fc44" data-low44="face" aria-label="Đổi ảnh">${face44(s, 'pf44')}<i>${icon('camera', 'b')}</i></button><button type="button" class="nm44 ${s.name ? '' : 'no'}" data-low44="name" aria-label="${s.name ? `Đổi tên, ${s.name}` : 'Thêm tên'}">${esc39(s.name) || 'Thêm tên của bạn'}${icon('edit')}</button><p>${ME}</p></div>
+<button type="button" class="acard likes lk4" data-low44="like"><span class="lh"><b>Sở thích du lịch</b><span>${t ? 'Sửa' : 'Thêm'}</span></span>${t ? `<span class="lc">${t}</span>` : '<span class="ld">Biển, ẩm thực, chụp ảnh</span>'}</button>
+<section class="acard">${row('go', s.go ? GO44[s.go][0] : 'car', 'Đi lại', s.go && GO44[s.go][1])}${row('way', 'luggage', 'Kiểu đi', s.way)}${row('m', 'wallet', 'Ngân sách', s.m ? dong(s.m) : '')}${row('age', 'person', 'Tuổi', s.age)}</section><p class="end44">Điền sẵn khi bạn tạo chuyến mới.</p>`}</div>${s.snack ? `<div class="snackbar snack20" role="status"><span>${s.snack}</span></div>` : ''}${homebar}${s.low ? low44(s) : ''}`;
+};
+const layer44 = o => { const s = { ...ME44, low: '', val: '', miss: '', ...o }; S44.push(s); return `<div class="b44" data-h="${S44.length - 1}">${page44(s)}</div>`; };
+const at44 = o => `<div class="view ui page sv44">${layer44(o)}</div>`;
+const PROFILE44 = [
+  ['', at44({})],
+  ['Người mới, chưa có gì', at44(NEW44)],
+  ['Đổi tên', at44({ low: 'name', val: USERNAME })],
+  ['Chưa nhập tên', at44({ ...NEW44, low: 'name', miss: 'Nhập tên của bạn.' })],
+  ['Đổi ảnh', at44({ low: 'face', ph: 'palms' })],
+  ['Chọn sở thích', at44({ low: 'like', val: ['beach', 'restaurant', 'camera'] })],
+  ['Chọn cách đi lại', at44({ low: 'go' })],
+  ['Chọn kiểu đi', at44({ low: 'way' })],
+  ['Nhập ngân sách', at44({ low: 'm', val: '5.000.000' })],
+  ['Tuổi chưa hợp lệ', at44({ low: 'age', val: '12', miss: 'Tuổi chưa hợp lệ. Nhập từ 18 đến 120.' })],
+  ['Đã lưu', at44({ like: ['beach', 'restaurant', 'camera'], snack: 'Đã lưu' })],
+  ['Đang tải', at44({ load: true })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -1118,6 +1162,7 @@ const DONE = {
   '49': INVITE,
   '15': CHAT,
   '42': ACCOUNT,
+  '44': PROFILE44,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
   '52': [['', explore()], ['Đang gõ tìm', finder('bai', true)], ['Không tìm thấy', finder('thủy cung')], ['Đang tải', explore({ load: true })], ['Khi có Đã lưu, Cộng đồng', explore({ later: true })], ['Thêm vào chuyến', explore({ sheet: addSheet('vungtau', 'Hồ Mây Park') })], ['Bản đồ', mapPage()], ['Mở một nhóm', setPage], ['Chưa có chuyến tới nơi đó', explore({ d: 'hanoi', sheet: addSheet('hanoi', 'Chùa Trấn Quốc') })], ['Đã thêm', asHad(explore({ snack: added(2) }), 'vungtau', 'Hồ Mây Park', 2)], ['Chọn nơi khác', explore({ sheet: Places.overlay('vungtau') })], ['Nơi chưa có ảnh', explore({ d: 'phuquoc' })]]
 };
@@ -1228,7 +1273,7 @@ document.querySelectorAll('.acct.end .roll').forEach(r => { r.scrollTop = r.scro
 const aShut = v => v.querySelectorAll('.dim,.jdlg').forEach(x => x.remove());
 document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest('.acct'); if (v && v.querySelector('.jdlg')) { const k = v.querySelector('.jdlg').dataset.ask; aShut(v); (k ? v.querySelector(`.switch[data-k="${k}"]`) : v.querySelector('.aout')).focus({ preventScroll: true }); } });
 document.addEventListener('click', e => {
-  const v = e.target.closest('.acct'); if (!v) return;
+  const v = e.target.closest('.acct'); if (!v || e.target.closest('.b44')) return;
   if (e.target.closest('.aout')) { aShut(v); v.insertAdjacentHTML('beforeend', aask); v.querySelector('.jdlg .text').focus({ preventScroll: true }); }
   else if (e.target.matches('.switch') && e.target.checked && !e.target.dataset.ok) { e.preventDefault(); aShut(v); v.insertAdjacentHTML('beforeend', pask(e.target.dataset.k)); v.querySelector('.jdlg .primary').focus({ preventScroll: true }); }
   else if (e.target.closest('.dim,.jdlg .btn')) {
@@ -1639,3 +1684,29 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { const o = e.target.closest('.b56'); if (!o) return; const s = D56[o.dataset.c]; s[e.target.name] = e.target.value; if (e.target.name === 'q') { o.querySelector('.ls56').innerHTML = list56(s); o.querySelector('.wipe').hidden = !s.q; } });
 document.addEventListener('keydown', e => { const o = e.target.closest?.('.b56'); if (o && e.key === 'Escape' && D56[o.dataset.c].over) { D56[o.dataset.c].over = false; draw56(o, '.c'); } });
+/* SCR-APP-44. Mở từ SCR-APP-42: nút sửa cạnh tên mở Hồ sơ, thẻ Sở thích mở thẳng bảng sở thích. Lưu xong thì màn Tài khoản đổi theo */
+const draw44 = (o, f) => { const t = o.querySelector('.roll44')?.scrollTop || 0; o.innerHTML = page44(S44[o.dataset.h]); o.querySelector('.roll44').scrollTop = t; if (f) { const x = o.querySelector(f); x?.focus({ preventScroll: true }); if (x?.matches('input')) x.setSelectionRange(99, 99); } };
+const show44 = (o, k) => { const s = S44[o.dataset.h]; s.low = k; s.miss = ''; s.val = k === 'like' ? [...s.like] : k === 'm' ? s.m ? dong(s.m).slice(0, -2) : '' : k === 'age' ? s.age || '' : s.name; draw44(o, '.s44 input,.s44 button'); };
+const shut44 = o => { const s = S44[o.dataset.h], k = s.low; s.low = ''; s.miss = ''; draw44(o, `[data-low44=${k}]`); };
+const sync44 = (v, s) => { if (!v.matches('.acct')) return; v.querySelector('.alist>.likes').outerHTML = likes(s); const h = v.querySelector('.awho'); h.querySelector('.tl-avatar').outerHTML = face44(s, 'tl-avatar lg ph44'); if (s.name) { h.querySelector('h3').className = ''; h.querySelector('h3').textContent = s.name; h.querySelector('p').textContent = ME; } };
+const keep44 = (o, k, val) => { const s = S44[o.dataset.h]; s[k] = val; s.low = ''; s.busy = false; tell20(o, s, () => draw44(o), 'Đã lưu'); sync44(o.closest('.view'), s); o.querySelector(`[data-low44=${k === 'ph' ? 'face' : k}]`).focus({ preventScroll: true }); };
+document.addEventListener('click', e => {
+  const a = e.target.closest('.acct .me44,.acct .alist>.likes'); if (a && !a.closest('.b44')) {
+    const v = a.closest('.view'), was = S44[v.dataset.me]; v.insertAdjacentHTML('beforeend', layer44(was ? { ...was, snack: '' } : v.querySelector('.awho h3.mail') ? NEW44 : {})); const o = v.querySelector('.b44'); v.dataset.me = o.dataset.h; o.classList.add('in'); a.matches('.likes') ? show44(o, 'like') : o.querySelector('.c').focus({ preventScroll: true }); return;
+  }
+  const o = e.target.closest('.b44'), b = e.target.closest('button,[data-x44]'); if (!o || !b) return; const s = S44[o.dataset.h], x = b.dataset; if (s.busy) return;
+  if (x.low44) show44(o, x.low44);
+  else if (x.x44 === 'shut') shut44(o);
+  else if (x.x44 === 'back') { const v = o.closest('.view'); if (v.matches('.acct')) { clearTimeout(s.bye); o.remove(); v.querySelector('.me44').focus({ preventScroll: true }); } }
+  else if ('set44' in x) keep44(o, s.low, x.set44);
+  else if ('face44' in x) keep44(o, 'ph', x.face44 && 'palms');
+  else if (x.like44) { const l = s.val, i = l.indexOf(x.like44); i < 0 ? l.push(x.like44) : l.splice(i, 1); b.setAttribute('aria-pressed', i < 0); }
+});
+document.addEventListener('input', e => { const o = e.target.closest('.b44'); if (!o) return; const s = S44[o.dataset.h], t = e.target; if (s.low !== 'name') { const n = t.value.replace(/\D/g, ''); t.value = s.low === 'm' && n ? dong(+n).slice(0, -2) : n; } s.val = t.value; if (s.miss) { s.miss = ''; t.removeAttribute('aria-invalid'); t.closest('label').classList.remove('bad'); o.querySelector('.er39')?.remove(); } });
+document.addEventListener('submit', e => {
+  const o = e.target.closest('.b44'); if (!o) return; e.preventDefault(); const s = S44[o.dataset.h], k = s.low, n = +String(s.val).replace(/\D/g, ''); if (s.busy) return;
+  s.miss = k === 'name' && !s.val.trim() ? 'Nhập tên của bạn.' : k === 'm' && s.val && !n ? 'Ngân sách phải lớn hơn 0.' : k === 'age' && s.val !== '' && (n < 18 || n > 120) ? 'Tuổi chưa hợp lệ. Nhập từ 18 đến 120.' : '';
+  if (s.miss) return draw44(o, '.s44 input');
+  const val = k === 'name' ? s.val.trim() : k === 'like' ? T12.like.map(x => x[0]).filter(x => s.val.includes(x)) : n; s.busy = true; draw44(o, '[type=submit]'); setTimeout(() => { if (o.isConnected) keep44(o, k, val); }, 700);
+});
+document.addEventListener('keydown', e => { const o = e.target.closest?.('.b44'); if (o && e.key === 'Escape' && S44[o.dataset.h].low && !S44[o.dataset.h].busy) shut44(o); });
