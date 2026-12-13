@@ -1,0 +1,29 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mascot Travel Connect</title>
+<link rel="stylesheet" href="../fonts/fonts.css"><link rel="stylesheet" href="../../design-system/tokens.css">
+<style>
+body{margin:0;background:#fff;color:var(--color-text-primary);font:16px/1.5 var(--type-family)}
+#o{display:grid;gap:32px}section{margin:0!important}main{max-width:1180px;margin:auto;padding:48px 24px 80px}
+h1{margin:0 0 40px;font-size:36px;line-height:1.2;letter-spacing:-.02em}
+section{display:grid;grid-template-columns:360px 1fr;gap:24px 48px;align-items:center;padding:40px;border-radius:32px;margin-bottom:32px;background:var(--bg)}
+h2{margin:0;font-size:30px;line-height:1.2}section p{margin:6px 0 0;color:var(--color-text-secondary)}
+.big .nv{width:100%;display:block}
+.moods{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:24px 0}
+.moods button{border:0;background:none;padding:8px 0;font:600 14px var(--type-family);color:inherit;cursor:pointer;border-radius:16px}
+.moods button[aria-pressed=true]{background:rgba(255,255,255,.6)}.moods .nv{width:100%;display:block;margin-bottom:6px}
+.dangs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:16px}.dangs button{border:0;background:none;padding:8px 0;font:600 16px var(--type-family);color:inherit;cursor:pointer}.dangs .nv{width:100%;display:block;margin-bottom:8px}.go.dang .all{animation:sway 1.4s 4 ease-in-out alternate}.small{display:flex;align-items:center;gap:20px}.small span{display:grid;place-items:center;border-radius:50%;background:#0862D2;overflow:hidden}.small span .nv{width:94%}
+.small span:nth-child(1){width:96px;height:96px}.small span:nth-child(2){width:60px;height:60px}.small span:nth-child(3){width:36px;height:36px}
+@media(max-width:860px){section{grid-template-columns:1fr;padding:24px}.big{max-width:300px;margin:auto}.moods{grid-template-columns:repeat(3,1fr)}.dangs{grid-template-columns:repeat(2,1fr);gap:12px}}
+.nv{overflow:visible}.nv .l{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.nv .all{transform-origin:120px 262px}.nv .arm{transform-origin:154px 196px}.nv .a0{transform-origin:86px 196px}.nv.k-chibi .all{transform-origin:120px 290px}.nv.k-chibi .arm{transform-origin:146px 224px}.nv.k-chibi .a0{transform-origin:94px 224px}.nv .eyes,.nv .hat,.nv .drop{transform-box:fill-box;transform-origin:center}
+.go.hi .a1{animation:wave .5s 4 ease-in-out alternate}.go.happy .all{animation:jump .5s 3 ease-in-out}.go.happy .hat{animation:lift .5s 3 ease-in-out}.go.think .all{animation:sway 1.6s infinite ease-in-out alternate}.go.think .dash{animation:fade 1.6s infinite ease-in-out alternate}.go.oops .all{animation:shake .45s ease-in-out}.go.oops .drop{animation:fall .9s 2 ease-in}.go.sleep .all{animation:breath 1.6s 4 ease-in-out alternate}.go.sleep .zz{animation:fade 1.6s 4 ease-in-out alternate}
+.go:is(.hi,.think) .eyes{animation:blink 3s 2}
+@keyframes wave{from{transform:rotate(-6deg)}to{transform:rotate(14deg)}}@keyframes jump{0%,100%{transform:none}15%{transform:scale(1.04,.95)}55%{transform:translateY(-18px)}}@keyframes lift{55%{transform:translateY(-8px)}}@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}@keyframes fade{from{opacity:.35}}@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}@keyframes fall{from{transform:translateY(-8px);opacity:0}}@keyframes breath{to{transform:scale(1.015,.98)}}@keyframes blink{0%,44%,50%,100%{transform:none}47%{transform:scaleY(.1)}}
+@media(prefers-reduced-motion:reduce){.nv *{animation:none!important}}
+</style></head><body><main><h1>Mascot Travel Connect</h1><div id="o"></div></main>
+<script src="mascots.js"></script><script>
+const {nv,dau,lc,DANG}=LaCa;
+const M=[['hi','Chào'],['think','Đang nghĩ'],['happy','Xong việc'],['oops','Có lỗi'],['sleep','Mất mạng']];
+const K=[['chibi','La Cà','Cổ dài nhìn xa, tìm đường giúp bạn','#E3F1FC'],['huou','G. Hươu cao cổ','Cổ dài nhìn xa, tìm đường giúp bạn','#E3F1FC'],['ngua','I. Gấu ngựa','Gấu rừng Việt Nam, mang vầng trăng trước ngực','#FFF0CF'],['gau','H. Gấu trúc','Thong thả đi chơi, cành tre luôn mang theo','#E6F4DF'],['ghim','A. Ghim nón lá','Chính là logo, thêm tay chân','#E4EFFD'],['saola','B. Sao la','Thú quý hiếm của dãy Trường Sơn','#FFF1D2'],['voc','C. Voọc chà vá','Loài voọc chân nâu ở Sơn Trà','#E2F2E8'],['nghe','D. Nghé con','Bạn đồng hành của làng quê Việt','#FBE9E2'],['rong','E. Rồng con','Từ truyền thuyết vịnh Hạ Long','#E0F3F3'],['seu','F. Sếu đầu đỏ','Loài chim quý ở Tràm Chim, Đồng Tháp','#ECE9FA']];
+o.innerHTML=K.map(([k,t,p,b])=>`<section data-k="${k}" style="--bg:${b}"><div class="big">${nv(k,'hi','go')}</div><div><h2>${t}</h2><p>${p}</p><div class="moods">${M.map(([m,n],i)=>`<button type="button" data-m="${m}" aria-pressed="${!i}">${nv(k,m)}${n}</button>`).join('')}</div><div class="small"><span>${dau(k)}</span><span>${dau(k)}</span><span>${dau(k)}</span></div></div>${k==='chibi'?`<div class="dangs">${Object.keys(DANG).map(d=>`<button type="button" data-d="${d}">${lc(d)}${DANG[d].ten}</button>`).join('')}</div>`:''}</section>`).join('');
+o.onclick=e=>{const g=e.target.closest('[data-d]');if(g){const s=g.closest('section');s.querySelectorAll('[aria-pressed]').forEach(x=>x.setAttribute('aria-pressed',false));s.querySelector('.big').innerHTML=lc(g.dataset.d,'go');s.scrollIntoView({block:'start',behavior:'smooth'});return}const b=e.target.closest('[data-m]');if(!b)return;const s=b.closest('section');s.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));s.querySelector('.big').innerHTML=nv(s.dataset.k,b.dataset.m,'go')};
+</script></body></html>
