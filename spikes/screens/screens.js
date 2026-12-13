@@ -795,6 +795,32 @@ const INVITE = [
   ['Chuyến đi đã đủ người', invite({ st: 'full' })],
   ['Đang mở lời mời', invite({ st: 'load' })]
 ];
+/* SCR-APP-23. Vẽ trước theo FR-ATP2-99, backend chưa có. Số liệu là mẫu, tổng và "ai nợ ai" app tự tính từ danh sách khoản chi, dùng chung cho SCR-APP-50, 35.
+ * Khoản: [tên, nhóm, số tiền, người trả, ngày 0..2], mới nhất ở trên */
+const KIND23 = { food: ['restaurant', 'Ăn uống'], bed: ['hotel', 'Nơi ở'], move: ['car', 'Đi lại'], tick: ['ticket', 'Vé'], other: ['star', 'Khác'] };
+const SPENT = [['Bánh khọt', 'food', 240000, 'n', 1], ['Cà phê sáng', 'food', 135000, 'me', 1], ['Taxi', 'move', 90000, 't', 1], ['Ăn tối hải sản', 'food', 575000, 'n', 0], ['Vé tham quan', 'tick', 100000, 'me', 0], ['Khách sạn', 'bed', 1200000, 'me', 0]];
+const spent23 = s => s.items.reduce((t, x) => t + x[2], 0);
+/* Số dư từng người: đã trả trừ phần phải chịu khi chia đều */
+const due23 = s => { const all = s.team, each = spent23(s) / all.length; return Object.fromEntries(all.map(k => [k, Math.round(s.items.filter(x => x[3] === k).reduce((t, x) => t + x[2], 0) - each)])); };
+const C23 = [];
+const row23 = (s, x, i) => `<li><button type="button" data-item="${i}"><i>${icon(KIND23[x[1]][0], 'd', 'duo')}</i><span><b>${x[0]}</b>${s.team.length > 1 ? (x[3] === 'me' ? 'Bạn trả' : `${PAL[x[3]][0]} trả`) : KIND23[x[1]][1]}</span><strong>${dong(x[2])}</strong></button></li>`;
+const page23 = s => {
+  const sum = spent23(s), gap = s.budget - sum, rate = sum / s.budget, hot = rate >= .8, d = due23(s).me || 0, days = [...new Set(s.items.map(x => x[4]))].sort((a, b) => b - a);
+  return `<div class="top21"><button type="button" class="c" aria-label="Quay lại">${icon('back')}</button><div class="seg20" role="tablist" aria-label="Xem chuyến đi theo">${['Theo ngày', 'Bản đồ', 'Chi phí'].map((t, k) => `<button type="button" role="tab" aria-selected="${k === 2}">${t}</button>`).join('')}</div></div>
+<div class="roll22 roll23"><div class="two23" role="tablist" aria-label="Chi phí"><button type="button" role="tab" aria-selected="false" data-plan23>Dự tính</button><button type="button" role="tab" aria-selected="true">Đã chi</button></div>
+${s.items.length ? `<section class="sum23 ${hot ? 'warn' : ''}"><p>Đã chi</p><b>${dong(sum)}</b><div class="bar23" role="img" aria-label="Đã dùng ${Math.round(rate * 100)}% ngân sách"><i style="width:${Math.min(100, rate * 100)}%"></i></div><p class="say23">${hot ? icon('warning', 'f') : ''}<span>${gap < 0 ? `Đã vượt ${dong(-gap)}` : hot ? `Đã dùng ${Math.round(rate * 100)}%, còn ${dong(gap)}` : `Còn ${dong(gap)} trên ${dong(s.budget)}`}</span></p></section>
+${s.team.length > 1 ? `<button type="button" class="fold20 owe23" data-owe><i>${icon('group', 'd', 'duo')}</i><span><b>${d > 0 ? `Bạn được trả ${dong(d)}` : d < 0 ? `Bạn còn nợ ${dong(-d)}` : 'Mọi người đã đều nhau'}</b>Xem ai nợ ai</span>${icon('arrowRight', 'b')}</button>` : ''}
+${days.map(k => `<h4>${s.today === k ? 'Hôm nay' : `Ngày ${k + 1}`}, ${DAY20[k].d}</h4><ul class="list23">${s.items.map((x, i) => x[4] === k ? row23(s, x, i) : '').join('')}</ul>`).join('')}` : `<div class="big29 nil23">${mascot('hi')}<h3>Chưa ghi khoản nào</h3><p>Ghi lại mỗi lần chi để biết còn bao nhiêu tiền.</p></div>`}</div>
+<div class="foot22"><button type="button" class="btn primary block edit22" data-add23>${icon('add', 'b')}Thêm khoản chi</button></div>${s.snack ? `<div class="snackbar snack20 snack23" role="status"><span>${s.snack}</span>${s.undo ? '<button type="button" data-undo23>Hoàn tác</button>' : ''}</div>` : ''}`;
+};
+const trip23 = (o = {}) => { const s = { items: SPENT, team: ['me', 'n', 't'], budget: 5000000, today: 1, ...o }; C23.push(s); return `<div class="view ui page cost22 ex23" data-x="${C23.length - 1}"><div class="root22 root23">${page23(s)}</div>${sysbar}${homebar}${s.over || ''}</div>`; };
+const SPEND = [
+  ['', trip23()],
+  ['Đi một mình', trip23({ team: ['me'], items: SPENT.map(x => [...x.slice(0, 3), 'me', x[4]]) })],
+  ['Chưa ghi khoản nào', trip23({ items: [] })],
+  ['Sắp hết ngân sách', trip23({ budget: 2850000 })],
+  ['Vượt ngân sách', trip23({ budget: 2000000 })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -818,6 +844,7 @@ const DONE = {
   '20': ITIN,
   '21': MAPS,
   '22': COSTS,
+  '23': SPEND,
   '24': PLACES24,
   '25': EDITS,
   '26': PICKS,
@@ -1165,3 +1192,5 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { const o = e.key === 'Escape' && e.target.closest?.('.o34'); if (o) (o.querySelector('[data-p34=no]') || o.querySelector('[data-p34=unshare]') || o.querySelector('[data-p34=shut]')).click(); });
 /* SCR-APP-49: Tham gia chỉ gửi một lần, xong thì vào thẳng Lịch trình */
 document.addEventListener('click', e => { const b = e.target.closest('[data-j49=join]'); if (!b || b.dataset.busy) return; b.dataset.busy = 1; b.textContent = 'Đang vào chuyến…'; setTimeout(() => { const v = b.closest('.view'); if (v) v.outerHTML = team20({ mates: 3, sub: 'T6, 18/12 đến CN, 20/12, 4 người', snack: 'Bạn đã vào chuyến đi' }); }, 1200); });
+/* SCR-APP-23: chỉ trong mockup, Dự tính đưa tới cụm khung SCR-APP-22 */
+document.addEventListener('click', e => { if (e.target.closest('[data-plan23]')) document.getElementById('scr-app-22')?.scrollIntoView(); });
