@@ -13,7 +13,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 | RD-61 | AI đang lên lịch trình | Chờ, rời màn vẫn chạy, báo khi xong | FL-07 | OFL-38 | Đã duyệt |
 | RD-62 | So sánh 3 phương án | Chọn, báo phương án không phù hợp, lên lịch lại. Còn thiếu: phương án thay thế kèm các điểm vi phạm | FL-07, FL-08, FL-13, FL-20 | OFL-38 | Đã duyệt |
 | RD-63 | Lịch từng ngày, tùy chỉnh | Thêm, bớt, đổi giờ, đổi thứ tự, giữ cố định, gợi ý chưa xếp giờ, dự phòng, đổi phương tiện, 3 lựa chọn ăn và ở, lên lịch lại phần chưa cố định | FL-10, FL-11, FL-12, FL-14, FL-15, FL-16, FL-20 | OFL-08, OFL-09, OFL-10, OFL-12 | Đã duyệt |
-| RD-64 | Chi phí ước tính | Theo nhóm, dự phòng, phần vượt, phần chưa gồm | FL-13 | | Chưa vẽ |
+| RD-64 | Chi phí ước tính | Tổng theo số người, so với ngân sách, sáu nhóm chạm để xem chi tiết, dự phòng, phần chưa gồm, tạm tính khi thiếu số người, nhờ AI tiết kiệm hơn | FL-13 | | Đã duyệt |
 | RD-65 | Tối ưu lịch trình | Gần hơn, rẻ hơn, sắp lại điểm dừng, so trước và sau | FL-19, FL-37 | | Chưa vẽ |
 | RD-28 | Trợ lý AI | Hỏi đáp, sửa lịch bằng câu nói, gửi ảnh, số lượt còn lại, ghi nhớ sở thích | FL-21 | OFL-37, OFL-39 | Chưa vẽ |
 
