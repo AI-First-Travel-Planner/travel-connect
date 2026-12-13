@@ -444,7 +444,7 @@ const LOOSE20 = [['Bảo tàng Vũ khí cổ', 'Tham quan', 'Chưa rõ cần bao
 const FOLD = { food: ['restaurant', 'Ăn ở đâu trong ngày?', '3 quán gần nơi bạn đi', 'Quán đầu dùng để tính chi phí.', FOOD20, 'restaurant'], bed: ['hotel', 'Nơi ở', 'Khách sạn Sóng Xanh và 2 nơi khác', 'Nơi đầu dùng để tính chi phí.', BED20, 'hotel'], loose: ['star', 'Gợi ý chưa xếp giờ', '2 nơi có thể ghé thêm', 'Thêm vào ngày nào thì bạn tự đặt giờ.', LOOSE20, 'landscape'] };
 const WARN20 = { over: n => `Trùng giờ với ${n}`, shut: () => 'Ngoài giờ mở cửa', ask: () => 'Chưa rõ giờ mở cửa, kiểm trước khi đi' };
 const act20 = ([t, e, n, p, i, o = {}]) => `<li class="act20 ${o.st || ''}"><button type="button"><span class="th ${p ? '' : 'no'}" ${p ? pic(p) : ''}>${p ? '' : icon(i, 'd', 'duo')}${o.st === 'done' ? `<u>${icon('check', 'b')}</u>` : ''}</span><span class="tx"><time>${t} đến ${e}</time><b>${n}</b>${o.st === 'next' ? '<em>Tiếp theo</em>' : ''}${o.pin ? `<small>${icon('pin', 'f')}Cố định</small>` : ''}${o.warn ? `<small class="warn">${icon('warning', 'f')}${WARN20[o.warn[0]](o.warn[1])}</small>` : ''}</span></button></li>`;
-const leg20 = g => `<li class="leg20">${g ? `${icon(g[0])}${g[1]}, ${g[2]}` : `${icon('car')}Thời gian đi lại: chưa xác định`}</li>`;
+const leg20 = g => `<li class="leg20">${g === 'calc' ? `${icon('refresh')}Đang tính lại…` : g ? `${icon(g[0])}${g[1]}, ${g[2]}` : `${icon('car')}Thời gian đi lại: chưa xác định`}</li>`;
 const fold20 = k => `<button type="button" class="fold20" data-fold="${k}" aria-haspopup="dialog"><i>${icon(FOLD[k][0], 'd', 'duo')}</i><span><b>${FOLD[k][1]}</b>${FOLD[k][2]}</span>${icon('arrowRight', 'b')}</button>`;
 const foldSheet = k => { const [, t, , d, l, i] = FOLD[k]; return `<div class="dim" data-shut></div><div class="sheet low sh20" role="dialog" aria-modal="true" aria-label="${t}" tabindex="-1"><h3>${t}</h3><p>${d}</p><ul>${l.map(([n, a, b, p], x) => `<li><button type="button"><span class="th ${p ? '' : 'no'}" ${p ? pic(p) : ''}>${p ? '' : icon(i, 'd', 'duo')}</span><span class="tx"><b>${n}</b>${a}<br>${b}${!x && k !== 'loose' ? '<em>Dùng để tính chi phí</em>' : ''}</span>${k === 'loose' ? `<i class="plus">${icon('add', 'b')}</i>` : ''}</button></li>`).join('')}</ul></div>`; };
 const menuSheet = more => `<div class="dim" data-shut></div><div class="sheet low sh20 acts20" role="dialog" aria-modal="true" aria-label="Tuỳ chọn" tabindex="-1">${[more && ['wallet', 'Tối ưu lịch trình', 'Rẻ hơn hoặc gần hơn'], ['edit', 'Đổi thông tin chuyến đi', 'Nơi đến, ngày, số người, ngân sách'], ['refresh', 'Tạo lại lịch trình', 'Lịch này vẫn giữ tới khi bạn chọn lịch mới'], ['delete', 'Xoá chuyến đi', '', 1]].filter(Boolean).map(([i, t, d, red]) => `<button type="button" class="${red ? 'red' : ''}"><i>${icon(i, red ? 'r' : 'd', red ? '' : 'duo')}</i><span><b>${t}</b>${d}</span></button>`).join('')}</div>`;
@@ -456,7 +456,7 @@ const itin20 = s => {
 <div class="days20" role="tablist" aria-label="Các ngày">${s.days.map((x, k) => `<button type="button" role="tab" data-day="${k}" aria-selected="${k === s.at}">${s.today === k ? 'Hôm nay' : `Ngày ${k + 1}`}<b>${x.d}</b>${x.to ? `<small>${x.to}</small>` : ''}${s.soon ? `<small>${sky[k]}</small>` : ''}</button>`).join('')}</div>
 ${day.a.length ? `<ol class="list20">${day.far ? `<li class="far20"><i>${icon(day.far[0], 'd', 'duo')}</i><span><b>${day.far[1]}</b>${day.far[2]}</span></li>` : ''}${day.a.map((a, k) => act20(a) + (k < day.a.length - 1 ? leg20(day.g[k]) : '')).join('')}</ol>` : `<div class="none20">${mascot('hi')}<b>Ngày này chưa có hoạt động</b></div>`}
 ${s.pre ? '' : `<button type="button" class="btn tonal block add20">${icon('add', 'b')}Thêm hoạt động</button>`}${day.a.length ? fold20('food') : ''}${day.last ? `${fold20('bed')}${fold20('loose')}<p class="check20">Hãy kiểm tra giờ mở cửa và giá trước khi đi.</p>` : ''}</div></div>
-<div class="bar20"><button type="button" class="c" aria-label="Quay lại">${icon('back')}</button><b aria-hidden="true">${s.name}</b>${s.soon ? `<button type="button" class="c" aria-label="Chia sẻ">${icon('share')}</button>` : ''}${s.pre ? '' : `<button type="button" class="c" data-menu aria-label="Tuỳ chọn" aria-haspopup="dialog">${icon('more', 'b')}</button>`}</div>${s.pre ? `<div class="foot19 pre20"><button type="button" class="btn primary block">Chọn lịch này</button><button type="button" class="btn text block">Quay lại so sánh</button></div>` : ''}${s.open === 'menu' ? menuSheet(s.soon) : s.open ? foldSheet(s.open) : ''}${s.snack ? `<div class="snackbar snack20" role="status"><span>${s.snack}</span></div>` : ''}`;
+<div class="bar20"><button type="button" class="c" aria-label="Quay lại">${icon('back')}</button><b aria-hidden="true">${s.name}</b>${s.soon ? `<button type="button" class="c" aria-label="Chia sẻ">${icon('share')}</button>` : ''}${s.pre ? '' : `<button type="button" class="c" data-menu aria-label="Tuỳ chọn" aria-haspopup="dialog">${icon('more', 'b')}</button>`}</div>${s.pre ? `<div class="foot19 pre20"><button type="button" class="btn primary block">Chọn lịch này</button><button type="button" class="btn text block">Quay lại so sánh</button></div>` : ''}${s.open === 'menu' ? menuSheet(s.soon) : s.open ? foldSheet(s.open) : ''}${s.snack ? `<div class="snackbar snack20" role="status"><span>${s.snack}</span>${s.undo ? '<button type="button" data-undo>Hoàn tác</button>' : ''}</div>` : ''}`;
 };
 const trip20 = (o = {}) => { const s = { at: 0, img: 'vungtau', name: 'Vũng Tàu', sub: 'T6, 18/12 đến CN, 20/12, 2 người', days: DAY20, ...o }; I20.push(s); return `<div class="view ui page it20 ${s.pre ? 'pre' : ''}" data-s="${I20.length - 1}"><div class="root20">${s.load ? `<div class="top20 wait" role="status" aria-label="Đang tải lịch trình"></div><div class="in20">${bone('100%', 52, 26)}<div class="days20">${bone('100%', 64, 20).repeat(3)}</div>${bone('100%', 88, 24).repeat(3)}</div>` : itin20(s)}</div>${sysbar}${homebar}${s.over || ''}</div>`; };
 const mark = (d, o) => d.map((x, k) => k === o.day ? { ...x, a: x.a.map((a, n) => o[n] ? [...a.slice(0, 5), o[n]] : a) } : x);
@@ -489,7 +489,7 @@ const pts21 = s => s.days.flatMap((d, k) => s.at < 0 || s.at === k ? d.a.map((a,
 const fit21 = s => { const p = pts21(s).filter(x => x.xy).map(x => x.xy), X = p.map(q => q[0]), Y = p.map(q => q[1]), w = Math.max(...X) - Math.min(...X), h = Math.max(...Y) - Math.min(...Y), z = Math.min(1.9, 250 / (w || 1), 250 / (h || 1)); return { z, x: 180 - z * (Math.max(...X) + Math.min(...X)) / 2, y: 345 - z * (Math.max(...Y) + Math.min(...Y)) / 2 }; };
 const pins21 = s => pts21(s).map((p, i) => p.xy ? `<button type="button" class="pin21 ${i === s.on ? 'on' : ''}" data-pin="${i}" style="--c:var(--color-map-day-${p.k + 1});left:${p.xy[0] * s.m.z + s.m.x}px;top:${p.xy[1] * s.m.z + s.m.y}px" aria-label="Ngày ${p.k + 1}, điểm ${p.n + 1}, ${p.a[2]}">${i === s.on ? mascot('hi') : ''}<i>${p.n + 1}</i></button>` : '').join('');
 const base21 = s => `transform:translate(${s.m.x}px,${s.m.y}px) scale(${s.m.z})`;
-const ways21 = s => s.days.map((d, k) => s.at >= 0 && s.at !== k ? '' : WAY21[k].map((w, n) => s.gap === `${k}-${n}` ? '' : `<path class="case" d="${w}"/><path d="${w}" style="stroke:var(--color-map-day-${k + 1})"/>`).join('')).join('');
+const ways21 = s => s.days.map((d, k) => s.at >= 0 && s.at !== k || s.moved?.includes(k) ? '' : WAY21[k].map((w, n) => s.gap === `${k}-${n}` ? '' : `<path class="case" d="${w}"/><path d="${w}" style="stroke:var(--color-map-day-${k + 1})"/>`).join('')).join('');
 const card21 = (p, i, s) => { const [t, e, n, ph, ic] = p.a, next = p.g && `${icon(p.g[0])}${s.gap === `${p.k}-${p.n}` ? `Tuyến tới điểm ${p.n + 2}: không có dữ liệu` : `${p.g[1]}, ${p.g[2]} tới điểm ${p.n + 2}`}`; return `<button type="button" class="card21" data-card="${i}"><span class="th ${ph ? '' : 'no'}" ${ph ? pic(ph) : ''}>${ph ? '' : icon(ic, 'd', 'duo')}</span><span class="tx"><time>${s.at < 0 ? `Ngày ${p.k + 1}, ` : ''}${t} đến ${e}</time><b>${p.n + 1}. ${n}</b>${!p.xy ? `<small class="warn">${icon('warning', 'f')}Chưa có vị trí</small>` : next ? `<small class="to">${next}</small>` : ''}</span></button>`; };
 const lost21 = s => `<div class="dim" data-shut></div><div class="sheet low sh20" role="dialog" aria-modal="true" aria-label="Nơi chưa có vị trí" tabindex="-1"><h3>1 nơi chưa có vị trí</h3><p>Nơi này vẫn có trong lịch, chỉ chưa hiện được trên bản đồ.</p><ul>${pts21(s).filter(p => !p.xy).map(p => `<li><button type="button"><span class="th no">${icon(p.a[4], 'd', 'duo')}</span><span class="tx"><time>${p.a[0]} đến ${p.a[1]}</time><b>${p.a[2]}</b></span>${icon('arrowRight', 'b')}</button></li>`).join('')}</ul></div>`;
 const map21 = s => `<div class="land21" data-land><div class="base21" style="${base21(s)}">${sea}<svg class="ways21" viewBox="0 0 360 560" aria-hidden="true"><path class="land" d="M359-700H900V-260C700-40 520 130 359 293Z"/>${s.load ? '' : ways21(s)}</svg></div><div class="pins21">${s.load ? '' : pins21(s)}</div></div>
@@ -531,7 +531,7 @@ const sheet24 = s => {
 ${s.trip ? `<div class="when24"><span>${s.trip.d}</span><b>${s.trip.t} đến ${s.trip.e}</b></div>` : ''}
 <ul>${p.hrs ? line('schedule', s.trip ? 'Hôm đó mở cửa' : 'Hôm nay mở cửa', h || 'Đóng cửa', true) : line('schedule', 'Giờ mở cửa', 'Chưa xác định', false, '<small>Chưa rõ giờ mở cửa, kiểm trước khi đi</small>')}${line('ticket', p.ic === 'restaurant' ? 'Giá bữa ăn, ước tính' : 'Giá vé, ước tính', p.cost || 'Chưa xác định')}${p.dishes ? line('restaurant', 'Món', p.dishes) : line('flag', 'Thời gian tham quan', p.dur || 'Chưa xác định')}${s.soon && p.at ? line('pin', 'Địa chỉ', p.at) : ''}</ul>
 ${p.url ? `<button type="button" class="btn text out24">Mở trang của nơi này${icon('openInNew')}</button>` : ''}${s.soon ? `<div class="rate24"><b>Bạn đã đến đây chưa?</b><div role="radiogroup" aria-label="Chấm sao">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="${n === s.rate}" data-rate="${n}" aria-label="${n} sao" class="${n <= (s.rate || 0) ? 'on' : ''}">${icon('star', n <= (s.rate || 0) ? 'f' : 'r')}</button>`).join('')}</div></div>` : ''}<p class="src24">Nguồn: dữ liệu địa điểm, cập nhật 20/10/2026</p></div>
-${s.pre ? '' : `<div class="f24">${s.trip ? `<button type="button" class="btn primary">Sửa</button><button type="button" class="btn tonal" data-hold aria-pressed="${!!s.pin}">${icon('pin', s.pin ? 'f' : 'r')}${s.pin ? 'Đã cố định' : 'Cố định'}</button>` : `<button type="button" class="btn primary">${s.none ? 'Tạo chuyến ở Vũng Tàu' : 'Thêm vào lịch'}</button>`}</div>`}</div>${s.note ? `<div class="snackbar snack24" role="status"><span>${s.note}</span></div>` : ''}`;
+${s.pre ? '' : `<div class="f24">${s.trip ? `<button type="button" class="btn primary" data-edit>Sửa</button><button type="button" class="btn tonal" data-hold aria-pressed="${!!s.pin}">${icon('pin', s.pin ? 'f' : 'r')}${s.pin ? 'Đã cố định' : 'Cố định'}</button>` : `<button type="button" class="btn primary" ${s.none ? '' : 'data-edit'}>${s.none ? 'Tạo chuyến ở Vũng Tàu' : 'Thêm vào lịch'}</button>`}</div>`}</div>${s.note ? `<div class="snackbar snack24" role="status"><span>${s.note}</span></div>` : ''}`;
 };
 const open24 = s => { D24.push(s); return `<div class="o24" data-p="${D24.length - 1}">${sheet24(s)}</div>`; };
 const when = (d, n) => ({ d: DAY20[d].d, wd: 4 + d, t: DAY20[d].a[n][0], e: DAY20[d].a[n][1] });
@@ -543,6 +543,40 @@ const PLACES24 = [
   ['Xem một quán ăn', trip20({ over: open24({ name: 'Quán bánh khọt Sao Biển' }) })],
   ['Chưa có chuyến đi', explore({ sheet: open24({ name: 'Hải đăng Vũng Tàu', none: true }) })],
   ['Khi có lưu, chấm sao, mô tả', trip20({ over: open24({ name: 'Hải đăng Vũng Tàu', trip: when(0, 0), soon: true, rate: 4 }) })]
+];
+/* SCR-APP-25. Giờ đổi từng 15 phút; đổi giờ bắt đầu thì giờ kết thúc dời theo để giữ nguyên thời lượng. long null là nơi chưa có thời lượng, phải chọn.
+ * Cảnh báo chỉ để biết, vẫn lưu được */
+const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3), toHm = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+const LONG = [30, 60, 90, 120, 180];
+const clash25 = s => {
+  const a = s.from, b = a + (s.long || 0), hit = s.days[s.at].a.find(x => x[2] !== s.name && a < toMin(x[1]) && b > toMin(x[0])), p = P24[s.name], h = p ? p.hrs && p.hrs[4 + s.at] : '07:00 đến 18:00';
+  if (hit) return ['over', hit[2], `Trùng giờ với ${hit[2]} (${hit[0]} đến ${hit[1]}).`];
+  if (p && !p.hrs) return ['ask', '', 'Chưa rõ giờ mở cửa, kiểm trước khi đi.'];
+  if (h === 0) return ['shut', '', `${WEEK[4 + s.at]} nơi này đóng cửa.`];
+  if (h && !h.split(', ').some(r => a >= toMin(r.slice(0, 5)) && b <= toMin(r.slice(-5)))) return ['shut', '', `Ngoài giờ mở cửa. Nơi này mở ${h}.`];
+  return null;
+};
+const E25 = [];
+const sheet25 = s => {
+  const p = P24[s.name] || {}, ph = p.ph || s.ph, w = s.long ? clash25(s) : null;
+  const tile = (k, t, v, lo, hi) => `<div class="t25"><span>${t}</span><div><button type="button" data-t="${k}" data-by="-15" aria-label="${t} sớm hơn 15 phút" ${lo ? 'disabled' : ''}>${icon('remove', 'b')}</button><output aria-live="polite">${v}</output><button type="button" data-t="${k}" data-by="15" aria-label="${t} muộn hơn 15 phút" ${hi ? 'disabled' : ''}>${icon('add', 'b')}</button></div></div>`;
+  return `<div class="dim" data-close></div><div class="sheet low e25" role="dialog" aria-modal="true" aria-label="${s.add ? 'Thêm vào lịch' : 'Sửa hoạt động'}" tabindex="-1"><div class="who25"><span class="th ${ph ? '' : 'no'}" ${ph ? pic(ph) : ''}>${ph ? '' : icon(p.ic || s.ic || 'landscape', 'd', 'duo')}</span><span><b>${s.name}</b>${s.add ? '' : '<button type="button" class="btn text">Đổi nơi khác</button>'}</span><button type="button" class="c" data-close aria-label="Đóng">${icon('close')}</button></div>
+<h4>Ngày nào?</h4><div class="days20" role="radiogroup" aria-label="Ngày">${s.days.map((x, k) => `<button type="button" role="radio" data-d="${k}" aria-checked="${k === s.at}" aria-selected="${k === s.at}">Ngày ${k + 1}<b>${x.d}</b></button>`).join('')}</div>
+${s.ask ? `<h4>Ở đây bao lâu?</h4><div class="long25" role="radiogroup" aria-label="Ở đây bao lâu">${LONG.map(n => `<button type="button" role="radio" data-long="${n}" aria-checked="${n === s.long}">${hm(n)}</button>`).join('')}</div>` : ''}
+<h4>Mấy giờ?</h4>${tile('from', 'Bắt đầu', toHm(s.from), s.from <= 300, s.from + (s.long || 0) >= 1425)}${s.ask ? '' : tile('to', 'Kết thúc', toHm(s.from + s.long), s.long <= 15, s.from + s.long >= 1425)}
+<p class="note25 ${w || s.miss ? 'warn' : ''}" role="status">${s.miss ? `${icon('warning', 'f')}<span>Chọn bạn muốn ở đây bao lâu.</span>` : w ? `${icon('warning', 'f')}<span>${w[2]} Vẫn lưu được.</span>` : s.long ? `<span>${s.ask ? `Kết thúc lúc ${toHm(s.from + s.long)}` : `Ở đây ${hm(s.long)}`}</span>` : ''}</p>
+${s.add ? '' : `<label class="pin25"><span><b>Cố định hoạt động này</b>Tạo lại lịch vẫn giữ nguyên</span><input type="checkbox" class="switch" role="switch" ${s.pin ? 'checked' : ''}></label>`}
+<div class="f25"><button type="button" class="btn primary block" data-save>${s.add ? 'Thêm vào lịch' : 'Lưu'}</button>${s.add ? '' : '<button type="button" class="btn text block red25" data-del>Xoá khỏi lịch</button>'}</div></div>`;
+};
+const hm = n => [n >= 60 && `${Math.floor(n / 60)} giờ`, n % 60 && `${n % 60} phút`].filter(Boolean).join(' ');
+const open25 = o => { const s = { days: DAY20, at: 0, from: 510, long: 90, name: 'Hải đăng Vũng Tàu', ...o }; E25.push(s); return `<div class="o24 o25" data-e="${E25.length - 1}">${sheet25(s)}</div>`; };
+const EDITS = [
+  ['', trip20({ over: open25() })],
+  ['Trùng giờ', trip20({ over: open25({ long: 135 }) })],
+  ['Ngoài giờ mở cửa', trip20({ over: open25({ name: 'Bạch Dinh', from: 1020, long: 60 }) })],
+  ['Thêm nơi chưa rõ cần bao lâu', trip20({ at: 2, over: open25({ name: 'Đồi Con Heo', ic: 'camera', add: true, ask: true, long: null, at: 2, from: 840 }) })],
+  ['Vừa xoá', trip20({ days: [{ ...DAY20[0], a: DAY20[0].a.slice(1), g: DAY20[0].g.slice(1) }, DAY20[1], DAY20[2]], snack: 'Đã xoá Hải đăng Vũng Tàu', undo: true })],
+  ['Vừa lưu, đang tính lại đường đi', trip20({ days: [{ ...DAY20[0], a: [['09:00', '10:15', ...DAY20[0].a[0].slice(2)], ...DAY20[0].a.slice(1)], g: ['calc', 'calc'] }, DAY20[1], DAY20[2]], snack: 'Đã lưu' })]
 ];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
@@ -568,6 +602,7 @@ const DONE = {
   '21': MAPS,
   '22': COSTS,
   '24': PLACES24,
+  '25': EDITS,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -761,12 +796,47 @@ document.addEventListener('click', e => {
   if (!o && (card || fold)) {
     let s; const box = card || fold, n = box.querySelector('b').textContent.replace(/^\d+\. /, '');
     if (fold) s = { name: n, ic: 'restaurant' };
-    else { const all = v.matches('.it20') ? I20[v.dataset.s] : M21[v.dataset.s], d = all.days.findIndex((x, k) => (all.at < 0 || k === all.at) && x.a.some(a => a[2] === n)), a = all.days[d].a.find(x => x[2] === n); s = { name: n, ph: a[3], ic: a[4], pre: v.matches('.pre'), trip: { d: all.days[d].d, wd: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].indexOf(all.days[d].d.slice(0, 2)), t: a[0], e: a[1] } }; }
+    else { const all = v.matches('.it20') ? I20[v.dataset.s] : M21[v.dataset.s], d = all.days.findIndex((x, k) => (all.at < 0 || k === all.at) && x.a.some(a => a[2] === n)), a = all.days[d].a.find(x => x[2] === n); s = { name: n, ph: a[3], ic: a[4], pin: !!a[5]?.pin, pre: v.matches('.pre'), trip: { d: all.days[d].d, wd: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].indexOf(all.days[d].d.slice(0, 2)), t: a[0], e: a[1] } }; }
     s.back = box; v.insertAdjacentHTML('beforeend', open24(s)); v.lastElementChild.querySelector('.p24').focus({ preventScroll: true }); return;
   }
-  if (!o) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
+  if (!o || o.matches('.o25')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
   if ('close' in x) { o.remove(); s.back?.isConnected && s.back.focus({ preventScroll: true }); return; }
+  if ('edit' in x) return edit25(v, o, s);
   if ('week' in x) s.week = !s.week; else if ('hold' in x) { s.pin = !s.pin; s.note = s.pin ? 'Đã cố định. Tạo lại lịch vẫn giữ nguyên.' : 'Đã bỏ cố định.'; } else if (x.rate) s.rate = +x.rate; else return;
   const t = o.querySelector('.p24').scrollTop, f = 'week' in x ? '[data-week]' : 'hold' in x ? '[data-hold]' : `[data-rate="${x.rate}"]`; o.innerHTML = sheet24(s); const p = o.querySelector('.p24'); p.style.animation = 'none'; p.scrollTop = t; p.querySelector(f).focus({ preventScroll: true });
 });
 document.addEventListener('keydown', e => { const c = e.key === 'Escape' && e.target.closest?.('.o24')?.querySelector('[data-close]'); if (c) c.click(); });
+/* SCR-APP-25: mở từ nút Sửa hoặc Thêm vào lịch của SCR-APP-24; lưu, xoá, hoàn tác đổi thật lịch của khung đang xem */
+const host25 = v => v.matches('.it20') ? [I20[v.dataset.s], () => draw20(v)] : v.matches('.map21') ? [M21[v.dataset.s], () => all21(v)] : [null, () => {}];
+const legOf = (a, b) => DAY20.flatMap(d => d.g.map((g, k) => [d.a[k][2], d.a[k + 1][2], g])).find(x => x.includes(a) && x.includes(b))?.[2] || ['car', '10 phút', '2,5 km'];
+const edit25 = (v, o, p) => {
+  const [h] = host25(v), days = h?.days || DAY20, i = p.trip ? days.findIndex(d => d.d === p.trip.d) : Math.max(0, h?.at ?? 0), known = P24[p.name], add = !p.trip;
+  const s = { days, at: i, was: i, name: p.name, ph: p.ph, ic: p.ic, pin: p.pin, add, ask: add && !known, from: p.trip ? toMin(p.trip.t) : 840, long: p.trip ? toMin(p.trip.e) - toMin(p.trip.t) : known ? 60 : null };
+  o.insertAdjacentHTML('afterend', open25(s)); o.remove(); v.querySelector('.e25').focus({ preventScroll: true });
+};
+const tell20 = (v, h, draw, t, undo) => { h.snack = t; h.undo = undo; draw(); clearTimeout(h.bye); h.bye = setTimeout(() => { h.snack = ''; h.undo = null; if (v.isConnected) draw(); }, 6000); };
+const save25 = (v, s, del) => {
+  const [h, draw] = host25(v); if (!h) return; const old = h.days, name = s.name;
+  const days = old.map(d => { const a = d.a.filter(x => x[2] !== name); return { ...d, a }; });
+  const info = old.flatMap(d => d.a).find(x => x[2] === name) || [0, 0, name, P24[name]?.ph || s.ph || '', P24[name]?.ic || s.ic || 'landscape'], w = !del && clash25({ ...s, days });
+  if (!del) days[s.at].a = [...days[s.at].a, [toHm(s.from), toHm(s.from + s.long), name, info[3], info[4], { ...(s.pin ? { pin: 1 } : {}), ...(w ? { warn: w } : {}) }]].sort((a, b) => a[0] < b[0] ? -1 : 1);
+  /* Hoạt động kia đã dời hoặc xoá thì cảnh báo trùng giờ cũng hết */
+  days.forEach(d => { d.a = d.a.map(a => { const w = a[5]?.warn, b = w?.[0] === 'over' && d.a.find(q => q[2] === w[1]); return w?.[0] === 'over' && !(b && toMin(a[0]) < toMin(b[1]) && toMin(a[1]) > toMin(b[0])) ? [...a.slice(0, 5), { ...a[5], warn: null }] : a; }); });
+  if (h.m) h.moved = [...(h.moved || []), s.at, s.was];
+  const legs = calc => days.forEach((d, k) => { d.g = d.a.slice(1).map((x, n) => calc && (k === s.at || k === s.was) ? 'calc' : legOf(d.a[n][2], x[2])); });
+  legs(v.matches('.it20')); h.days = days; if (h.at >= 0) h.at = s.at; if (h.m) { h.on = 0; if (pts21(h).some(p => p.xy)) h.m = fit21(h); }
+  tell20(v, h, draw, del ? `Đã xoá ${name}` : s.add ? 'Đã thêm vào lịch' : 'Đã lưu', del ? () => { h.days = old; tell20(v, h, draw, 'Đã hoàn tác'); } : null);
+  setTimeout(() => { if (h.days === days) { legs(false); draw(); } }, 1200);
+};
+document.addEventListener('click', e => {
+  const v = e.target.closest('.view'), o = e.target.closest('.o25'), b = e.target.closest('button,[data-close]'); if (!v || !b) return; const x = b.dataset;
+  if ('undo' in x && v.matches('.it20')) { const h = I20[v.dataset.s]; if (typeof h.undo === 'function') h.undo(); return; }
+  if (!o) return; const s = E25[o.dataset.e];
+  if ('close' in x) return o.remove();
+  if ('del' in x) { o.remove(); return save25(v, s, true); }
+  if ('save' in x) { if (!s.long) { s.miss = true; } else { o.remove(); return save25(v, s); } }
+  else if (x.d) s.at = +x.d; else if (x.long) { s.long = +x.long; s.miss = false; }
+  else if (x.t === 'from') s.from = Math.max(300, Math.min(1425 - (s.long || 0), s.from + +x.by)); else if (x.t === 'to') s.long = Math.max(15, Math.min(1425 - s.from, s.long + +x.by)); else return;
+  const f = x.d ? `[data-d="${x.d}"]` : x.long ? `[data-long="${x.long}"]` : x.t ? `[data-t="${x.t}"][data-by="${x.by}"]` : '[data-long]', q = o.querySelector('.e25').scrollTop; o.innerHTML = sheet25(s); const p = o.querySelector('.e25'); p.style.animation = 'none'; p.scrollTop = q; p.querySelector(f)?.focus({ preventScroll: true });
+});
+document.addEventListener('change', e => { const o = e.target.closest('.o25'); if (o && e.target.matches('.switch')) E25[o.dataset.e].pin = e.target.checked; });
