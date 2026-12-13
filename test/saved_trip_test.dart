@@ -64,13 +64,10 @@ void main() {
     SavedTripStore.instance.clear();
   });
 
-  testWidgets('Lưu lịch trình ở màn 07 mở màn 35 với dữ liệu chuyến vừa tạo',
-      (tester) async {
-    await _openItineraryFromHome(
-      tester,
-      travelers: 3,
-      estimate: 7350000,
-    );
+  testWidgets('Lưu lịch trình ở màn 07 mở màn 35 với dữ liệu chuyến vừa tạo', (
+    tester,
+  ) async {
+    await _openItineraryFromHome(tester, travelers: 3, estimate: 7350000);
 
     expect(find.byType(TripSavedScreen), findsOneWidget);
     expect(find.text('Chuyến đi'), findsOneWidget);
@@ -85,20 +82,19 @@ void main() {
     expect(find.text('Về trang chủ'), findsNothing);
   });
 
-  testWidgets('có số người thì hiện số đó và không hiện ô thông báo',
-      (tester) async {
+  testWidgets('có số người thì hiện số đó và không hiện ô thông báo', (
+    tester,
+  ) async {
     await _openItineraryFromHome(tester, travelers: 2);
 
     expect(find.text('Số người: 2'), findsOneWidget);
     expect(find.text('Số người: chưa nhập'), findsNothing);
-    expect(
-      find.textContaining('Chưa nhập số người'),
-      findsNothing,
-    );
+    expect(find.textContaining('Chưa nhập số người'), findsNothing);
   });
 
-  testWidgets('bỏ trống số người thì ghi chưa nhập và hiện ô thông báo',
-      (tester) async {
+  testWidgets('bỏ trống số người thì ghi chưa nhập và hiện ô thông báo', (
+    tester,
+  ) async {
     await _openItineraryFromHome(tester);
 
     expect(find.text('Số người: chưa nhập'), findsOneWidget);
@@ -112,11 +108,7 @@ void main() {
   });
 
   testWidgets('thanh thông báo đã lưu hiện ở đáy rồi tự ẩn', (tester) async {
-    await _openItineraryFromHome(
-      tester,
-      travelers: 2,
-      waitForNotice: false,
-    );
+    await _openItineraryFromHome(tester, travelers: 2, waitForNotice: false);
 
     expect(find.text('Đã lưu lịch trình vào tài khoản'), findsOneWidget);
 
@@ -125,8 +117,9 @@ void main() {
     expect(find.text('Đã lưu lịch trình vào tài khoản'), findsNothing);
   });
 
-  testWidgets('mũi tên quay lại ở màn 35 về Trang chủ, xoá luồng tạo chuyến',
-      (tester) async {
+  testWidgets('mũi tên quay lại ở màn 35 về Trang chủ, xoá luồng tạo chuyến', (
+    tester,
+  ) async {
     await _openItineraryFromHome(tester, travelers: 2);
 
     await tester.tap(find.byIcon(Icons.arrow_back));
@@ -147,17 +140,21 @@ void main() {
     expect(find.byType(TripSavedScreen), findsNothing);
   });
 
-  testWidgets('lưu cùng một chuyến hai lần chỉ cập nhật, không nhân bản',
-      (tester) async {
+  testWidgets('lưu cùng một chuyến hai lần chỉ cập nhật, không nhân bản', (
+    tester,
+  ) async {
     await _openItineraryFromHome(tester, travelers: 2);
     expect(SavedTripStore.instance.trips, hasLength(1));
 
     await tester.tap(find.text('Mở lịch trình'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Chỉnh sửa lịch trình'));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.byIcon(Icons.delete_outline).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lưu lịch trình'));
+    await tester.tap(find.text('Lưu thay đổi'));
     await tester.pumpAndSettle();
 
     final trips = SavedTripStore.instance.trips;
@@ -169,8 +166,9 @@ void main() {
     );
   });
 
-  testWidgets('lưu phương án ở màn 06 sang màn 35 với phương án đang chọn',
-      (tester) async {
+  testWidgets('lưu phương án ở màn 06 sang màn 35 với phương án đang chọn', (
+    tester,
+  ) async {
     await _pump(
       tester,
       const TripOptionsResultScreen(trip: _hueTrip, travelers: 2),
@@ -188,8 +186,9 @@ void main() {
     expect(find.text('Số người: 2'), findsOneWidget);
   });
 
-  testWidgets('Mở lịch trình từ màn 35 giữ chỉnh sửa, Back về lại màn 35',
-      (tester) async {
+  testWidgets('Mở lịch trình từ màn 35 giữ chỉnh sửa, Back về lại màn 35', (
+    tester,
+  ) async {
     await _openItineraryFromHome(tester, travelers: 2);
 
     await tester.tap(find.text('Mở lịch trình'));
@@ -212,8 +211,9 @@ void main() {
     expect(find.byType(MapPlaceholderScreen), findsOneWidget);
   });
 
-  testWidgets('màn 35 ở 400x626 vẫn đọc được và không overflow',
-      (tester) async {
+  testWidgets('màn 35 ở 400x626 vẫn đọc được và không overflow', (
+    tester,
+  ) async {
     await _pump(
       tester,
       const ItineraryDetailScreen(
