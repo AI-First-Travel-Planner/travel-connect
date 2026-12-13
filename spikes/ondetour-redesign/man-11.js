@@ -45,7 +45,7 @@ OVER.menu11 = (S, at) => pop63([['sliders-horizontal', 'Quản lý chuyến đi'
 SCREEN.manage = S => {
   const j = job(S), row = (ic, n, act, red) => `<button type="button" class="${red ? 'red' : ''}" ${act}>${I(ic)}<span>${n}</span>${red ? '' : I('caret-right')}</button>`, to = (ic, n, s) => row(ic, n, a('go', s, n));
   return `<div class="c64 m11 g13"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>${city11(j)}</h1></header><div class="scroll" data-k="m11">${nav13(j, 'manage')}
-<div class="box11">${to('chat-circle', 'Trò chuyện', 'chat')}${to('share-network', 'Chia sẻ chuyến đi', 'share')}${row('image', 'Đổi ảnh bìa', a('cover11'))}${row('calendar-blank', 'Điểm đến và ngày đi', a('info31'))}</div>
+<div class="box11">${to('chat-circle', 'Trò chuyện', 'chat')}${row('share-network', `Chia sẻ chuyến đi${see14(j) === 'me' ? '' : `<small>${SEE14.find(x => x[0] === see14(j))[2]}</small>`}`, a('share14'))}${row('image', 'Đổi ảnh bìa', a('cover11'))}${row('calendar-blank', 'Điểm đến và ngày đi', a('info31'))}</div>
 ${j.cur ? `<h2 class="sec">Kể lại chuyến đi</h2><div class="box11">${to('film-slate', 'Nhìn lại chuyến đi', 'recap')}${to('file-arrow-down', 'Xuất lịch trình', 'export')}</div>` : ''}
 <div class="box11">${row('trash', 'Xoá chuyến đi', a('del11'), 1)}</div></div></div>`;
 };
