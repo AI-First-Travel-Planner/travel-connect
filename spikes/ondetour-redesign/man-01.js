@@ -4,6 +4,8 @@ const PICK = { d: ['Mấy ngày', ['1 ngày', '2 ngày', '3 ngày', '4 ngày', '
 const IDEAS = [['Đà Lạt', '3 ngày, 2 người', 'dalat', 'Đà Lạt, thích cà phê và đi bộ', '3 ngày', '2 người'], ['Hội An', '2 ngày, một mình', 'hoianst', 'Hội An, đi chậm, ăn món địa phương', '2 ngày', 'Một mình'], ['Vũng Tàu', '2 ngày, cả nhà', 'vungtau', 'Vũng Tàu, có trẻ nhỏ, gần biển', '2 ngày', 'Cả nhà'], ['Huế', '3 ngày, nhóm bạn', 'hue', 'Huế, xem di tích và ăn vặt', '3 ngày', 'Nhóm bạn']];
 const PLANS = [['Đà Nẵng, Hội An', '3 ngày · 21 điểm dừng', 'mykhe', 'MA', 'b', 'Minh Anh'], ['Nha Trang nghỉ biển', '4 ngày · 16 điểm dừng', 'nhatrang', 'QH', 'a', 'Quốc Huy'], ['Hà Nội cuối tuần', '2 ngày · 12 điểm dừng', 'hanoi', 'TH', 'c', 'Thu Hà']];
 const sec = (t, body) => `<section><h2 class="sec">${t}</h2>${body}</section>`;
+/* Chuyến vừa tạo nằm trên cùng; nhiều nhất hai dòng, còn lại xem ở Chuyến đi của tôi */
+const rows01 = (S, own) => keys11(S).filter(k => !live11(S).includes(k) && !gone11(S.jobs[k])).reverse().slice(0, 2).filter(k => isNaN(k) !== !!own).map(k => jobRow(S.jobs[k], k)).join('');
 SCREEN.home = S => {
   const h = S.home;
   return `<div class="scroll home" data-k="main"><header class="top"><svg class="way" viewBox="0 0 360 230" aria-hidden="true"><path d="M-10 196C60 150 96 214 168 176S236 60 372 84"/></svg>
@@ -11,8 +13,7 @@ SCREEN.home = S => {
 <div class="cmp"><textarea rows="2" aria-label="Kể chuyến đi bạn muốn" placeholder="Ví dụ: Đà Lạt, thích cà phê">${esc(h.q)}</textarea>
 <div class="pk">${Object.entries(PICK).map(([k, [t]]) => `<button type="button" class="${h[k] ? 'on' : ''}" aria-haspopup="dialog" ${a('pick', k)}>${h[k] || t}</button>`).join('')}</div>
 <button type="button" class="btn primary block send" ${h.q.trim() ? '' : 'disabled'} ${a('plan')}>${I('sparkle', 1)}Lên lịch với AI</button></div>
-${h.mine || S.jobs.length ? sec('Chuyến của bạn', S.jobs.map(jobRow).reverse().join('') + (h.mine ? `<button type="button" class="tk" ${a('go', 'trip', 'Chuyến đi Đà Nẵng')}><span class="im" ${IMG('danang')}></span><span class="bd"><em>Ngày 2/3</em><b>Đà Nẵng</b>14:00 Bảo tàng Chăm</span></button>
-<button type="button" class="mini" ${a('go', 'draft', 'Bản nháp Huế')}><i ${IMG('hue')}></i><span><b>Huế, 3 ngày</b>Bản nháp, có 2 phương án</span>${I('caret-right')}</button>` : '')) : ''}
+${keys11(S).length ? `<section>${head63('Chuyến của bạn', '', 'trips', 'Chuyến đi của tôi')}${rows01(S, 1)}${live11(S).map(k => now11(S, k)).join('')}${rows01(S, 0)}</section>` : ''}
 ${sec('Thử một ý tưởng', `<div class="rail" data-k="ideas">${IDEAS.map(([n, t, p], i) => `<button type="button" class="idea" ${IMG(p)} ${a('idea', i)}><span><b>${n}</b>${t}</span></button>`).join('')}</div>`)}
 ${sec('Lịch trình mọi người đã đi', `<div class="rail" data-k="plans">${PLANS.map(([n, t, p, w, c, who]) => `<article class="plan"><button type="button" ${a('go', 'shared', 'Lịch trình ' + n)}><i ${IMG(p)}></i><b>${n}</b><span>${t}</span><span class="by">${ava(w, c)}${who}</span></button><button type="button" class="btn tonal block" ${a('go', 'use', 'Chỉnh lịch với AI')}>Dùng lịch này</button></article>`).join('')}</div>`)}</div>${NAV(0)}`;
 };

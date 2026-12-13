@@ -17,27 +17,30 @@ SCREEN.plan = S => {
 };
 SCREEN.plan.after = app => app.el.classList.add('blue');
 const finish = (app, j) => {
+  const k = keys11(app.S).find(k => app.S.jobs[k] === j);
+  /* Chuyến đã bị xoá trong lúc chờ */
+  if (k == null) return;
   j.done = true;
   /* Giữ nguyên cảnh nền để không bị giật, chỉ thay phần phía trước */
   const now = app.top().n === 'plan' && app.S.jobs[app.S.job] === j && app.el.querySelector('.trip61');
   if (now) { now.classList.add('done'); now.querySelector('.act').innerHTML = planBody(j); return; }
   /* Đang gõ ở Trang chủ thì chỉ thay đúng dòng này, không vẽ lại cả màn */
-  const row = app.el.querySelector(`[data-a='["seeJob",${app.S.jobs.indexOf(j)}]']`);
-  if (row) row.outerHTML = jobRow(j, app.S.jobs.indexOf(j));
+  const row = app.el.querySelector(`[data-a='${JSON.stringify(['seeJob', k])}']`);
+  if (row) row.outerHTML = jobRow(j, k);
   app.toast(`${jobName(j)}: đã có 3 phương án`);
 };
 const runJob = (app, j) => { if (!app.quiet) setTimeout(() => finish(app, j), 8000); };
 Object.assign(ACT, {
   plan(app) {
-    const { S } = app, { q, d, n, b } = S.home, run = S.jobs.findIndex(j => !j.done);
-    if (run >= 0) { ACT.seeJob(app, run); return app.toast('Chuyến này sắp xong. Bạn đợi một chút rồi lên chuyến tiếp nhé'); }
+    const { S } = app, { q, d, n, b } = S.home, run = keys11(S).find(k => !S.jobs[k].done);
+    if (run != null) { ACT.seeJob(app, run); return app.toast('Chuyến này sắp xong. Bạn đợi một chút rồi lên chuyến tiếp nhé'); }
     const j = { q: q.trim(), d, n, b, done: false };
     S.jobs.push(j);
     Object.assign(S.home, { q: '', d: '', n: '', b: '' });
     ACT.seeJob(app, S.jobs.length - 1);
     runJob(app, j);
   },
-  seeJob(app, i) { const j = app.S.jobs[i]; app.S.job = i; if (j.done && j.cur && !j.fresh) { app.S.day = 0; return ACT.go(app, 'itinerary', 'Lịch trình ' + jobName(j)); } if (j.done) return ACT.options(app); app.stack.push({ n: 'plan' }); app.draw(); },
+  seeJob(app, i) { const j = app.S.jobs[i]; app.S.job = i; if (j.done && j.cur && !j.fresh) { app.S.day = today11(j) < j.cur.days.length ? Math.max(0, today11(j)) : 0; return ACT.go(app, 'itinerary', 'Lịch trình ' + jobName(j)); } if (j.done) return ACT.options(app); app.stack.push({ n: 'plan' }); app.draw(); },
 });
 const ask = app => { ACT.idea(app, 0); ACT.plan(app); };
 MAN.push(['61', 'AI đang lên lịch trình', 'home', [
