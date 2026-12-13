@@ -21,6 +21,7 @@ class TravelConnectApp extends StatelessWidget {
 
     return MaterialApp(
       title: 'AI Travel Planner',
+      debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       home: startHome
           ? const HomeScreen()
@@ -29,6 +30,7 @@ class TravelConnectApp extends StatelessWidget {
                 onLoginSuccess: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
+                      settings: const RouteSettings(name: HomeScreen.routeName),
                       builder: (_) => const HomeScreen(),
                     ),
                   );
