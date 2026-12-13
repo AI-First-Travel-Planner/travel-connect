@@ -25,11 +25,8 @@ const TOUR = {
   'Hội An': [['Bán đảo Sơn Trà nửa ngày', 'sontra', 455000, 4.7, '543'], ['Phố cổ lúc lên đèn', 'hoianst', 135000, 4.7, '1.000'], ['Đà Nẵng trong một ngày', 'danang', 425000, 4.6, '812']],
   'Vũng Tàu': [['Hải đăng lúc mặt trời mọc', 'haidang', 180000, 4.6, '312'], ['Chèo thuyền quanh Hòn Bà', 'honba', 350000, 4.5, '204']],
 };
-/* Chuyến người khác chia sẻ: tên, ba ảnh, số ảnh còn lại, số ngày, số người, chữ tắt, màu, ai, ngày */
-const TRIPS = {
-  'Hội An': [['Đà Nẵng, Hội An', ['mykhe', 'hoianst', 'danang'], 44, 3, 4, 'MA', 'b', 'Minh Anh', '08/11/2026'], ['Hội An đi chậm', ['hoian', 'miquang', 'cham'], 12, 2, 1, 'QH', 'a', 'Quốc Huy', '16/11/2026']],
-  'Vũng Tàu': [['Vũng Tàu cuối tuần', ['vungtau', 'baisau', 'banhkhot'], 18, 2, 4, 'TH', 'c', 'Thu Hà', '02/11/2026']],
-};
+/* Chuyến người khác chia sẻ, xem SH10 ở RD-10 */
+const TRIPS = { 'Hội An': ['t1', 's4'], 'Vũng Tàu': ['s5'] };
 const AWAY = ['Cách 300 m', 'Cách 650 m', 'Cách 1,2 km'];
 const LEG = [['person-simple-walk', 'Đi bộ'], ['motorcycle', 'Xe máy'], ['car', 'Ô tô'], ['bus', 'Xe khách'], ['train', 'Tàu hoả'], ['boat', 'Tàu thuỷ'], ['airplane', 'Máy bay'], ['taxi', 'Taxi, xe công nghệ']];
 const KM = ['0.6 km', '3.1 km', '4.8 km'];
@@ -85,7 +82,7 @@ const stop63 = (s, i, day, city, cur) => {
 const D63 = new Date(2026, 11, 25);
 const date63 = (S, i) => { const x = new Date(job(S).at || D63); x.setDate(x.getDate() + i); return x; };
 const dm = x => `${x.getDate()}/${x.getMonth() + 1}`;
-const dayName = (S, i) => { const x = date63(S, i); return S.cur63 ? `${x.getDate()} thg ${x.getMonth() + 1}` : `Ngày ${i + 1}`; };
+const dayName = (S, i) => { const x = date63(S, i); return S.cur63 && !job(S).hid ? `${x.getDate()} thg ${x.getMonth() + 1}` : `Ngày ${i + 1}`; };
 const rail63 = (h, sub, l, d, k) => l ? `<h2 class="sec">${h}<small>${sub}</small></h2><div class="rail" data-k="${k}">${l.map(([n, p, s5, c, km, ad]) => `<article class="hot63"><button type="button" ${a('go', 'place', n)}><i ${IMG(p)}></i><b>${n}</b><span>${star(s5, c)} · ${km}</span><small>${full(ad)}</small></button>${ib('plus', `Thêm ${n} vào ngày ${d + 1}`, a('hot63', n, p))}</article>`).join('')}</div>` : '';
 const head63 = (h, sub, to, label) => `<div class="hd63"><h2 class="sec">${h}${sub ? `<small>${sub}</small>` : ''}</h2>${ib('arrow-right', 'Xem tất cả ' + label, a('go', to, label))}</div>`;
 const loose63 = (h, l, f) => l.length ? `<h2 class="sec">${h}</h2>${l.map((n, i) => `<div class="idea63"><b>${n}</b><button type="button" class="btn tonal" ${a(f, i)}>Đưa vào lịch</button></div>`).join('')}` : '';
@@ -103,7 +100,7 @@ const day63 = S => {
   return `<div class="d63">${bar63(S)}
 <div class="scroll main" data-k="d${d}">${cov63(S, 'itinerary')}
 ${cur && j.off ? `<section class="off31" role="status">${I('warning-circle', 1)}<span><b>Lịch trình chưa khớp</b>Ngày hoặc điểm đến đã đổi. Lịch trình được giữ nguyên, bạn có thể tạo lại.</span><button type="button" class="btn tonal" ${a('redo')}>${I('sparkle', 1)}Lên lịch lại</button></section>` : ''}
-${note13(S)}${cur ? `<input class="desc63" aria-label="Mô tả chuyến đi" placeholder="Thêm mô tả" value="${esc(t.desc || '')}">` : ''}
+${note13(S)}${cur ? `<input class="desc63" aria-label="Mô tả chuyến đi" placeholder="Thêm mô tả" value="${esc(t.desc || '')}">${by10(t)}` : ''}
 <div class="rail days63" role="tablist" aria-label="Các ngày" data-k="days">${t.days.map((_, i) => `<button type="button" role="tab" aria-selected="${i === d}" ${a('day63', i)}>${dayName(S, i)}</button>${i === d ? ib('dots-three-vertical', `Tuỳ chọn ${dayName(S, i)}`, a('daymenu63'), 'dm63 dots') : ''}`).join('')}<button type="button" class="add" ${a('more63')}>${I('plus')}Thêm ngày</button></div>
 ${day.length ? `<ol>${day.map((s, i) => stop63(s, i, day, name, cur)).join('')}</ol>${after58(day)}` : after58(day) + (cur ? `<button type="button" class="state" ${a('fab63')}>${mascot('hi', 'still')}<b>Thêm hoạt động vào ngày ${d + 1}</b><p>Nhấn để chọn mục muốn thêm</p></button>` : `<div class="state">${mascot('hi', 'still')}<b>Ngày này chưa có hoạt động.</b></div><div class="plus63"><button type="button" class="btn text" ${a('less63')}>Bỏ ngày này</button></div>`)}
 ${last || !day.length ? '' : `<div class="night63"><div class="ax63"><time>Đêm</time></div><button type="button" class="st63 bed63" ${a('swap63', 0)}><span><b>${bed[0]}</b><small>${full(ADDR[bed[0]] || name)}</small></span>${I('arrows-left-right')}</button></div>`}
@@ -113,7 +110,7 @@ ${rail63('Mọi người hay đến', 'Được thêm và check-in nhiều nhấ
 ${rail63('Điểm đến quanh ' + name, 'Các điểm tham quan gần trung tâm', NEAR[name], d, 'near')}
 ${rail63('Quán ăn quanh ' + name, 'Gần các nơi trong ngày của bạn', EATS[name], d, 'eats')}
 ${TOUR[name] ? `${head63('Hoạt động quanh ' + name, '', 'tours', 'Tour')}<div class="rail" data-k="tour">${TOUR[name].map(([n, p, c, s5, k]) => `<article class="hot63 tour63"><button type="button" ${a('tour19', n)}><i ${IMG(p)}></i><b>${n}</b><span>${money(c)} · ${star(s5, k)}</span></button>${ib('plus', `Thêm ${n} vào ngày ${d + 1}`, a('hot63', n, p, 7))}</article>`).join('')}</div>` : ''}
-${TRIPS[name] ? `${head63('Lịch trình đi ' + name, 'Chuyến đi công khai của người khác', 'shared', 'Lịch trình mọi người đã đi')}<div class="rail" data-k="trips">${TRIPS[name].map(([n, p, more, dd, pp, wd, c, who, at]) => `<article class="trip63"><button type="button" ${a('go', 'shared', 'Lịch trình ' + n)}><span class="mos63">${p.map((x, i) => `<i ${IMG(x)}>${i === 2 ? `<em>+${more}</em>` : ''}</i>`).join('')}</span><b>${n}</b><span class="inf63">${I('calendar-blank')}${dd} ngày<span>•</span>${I('users')}${pp} người</span><span class="by63">${ava(wd, c)}<span><b>${who}</b>đã chia sẻ • ${at}</span></span></button></article>`).join('')}</div>` : ''}</div>
+${TRIPS[name] ? `${head63('Lịch trình đi ' + name, 'Chuyến đi công khai của người khác', 'explore', 'Lịch trình mọi người đã đi')}<div class="rail" data-k="trips">${TRIPS[name].filter(id => ok10(S, id)).map(id => { const x = SH10[id], p = x.pics.slice(0, 3), more = x.pics.length - 3; return `<article class="trip63"><button type="button" ${a('see10', id)}><span class="mos63">${p.map((y, i) => `<i ${IMG(y)}>${i === 2 && more > 0 ? `<em>+${more}</em>` : ''}</i>`).join('')}</span><b>${x.title}</b><span class="inf63">${I('calendar-blank')}${x.day.length} ngày<span>•</span>${I('users')}${x.p} người</span><span class="by63">${ava(x.who[0], x.who[1])}<span><b>${x.who[2]}</b>đã chia sẻ • ${x.when}</span></span></button></article>`; }).join('')}</div>` : ''}</div>
 <button type="button" class="fab63 ${cur ? '' : 'hi'}" aria-label="Thêm vào ngày ${d + 1}" ${a('fab63')}>${I('plus')}</button>
 ${cur ? '' : `<footer class="two"><button type="button" class="btn tonal" ${a('redo')}>${I('sparkle', 1)}Lên lịch lại</button><button type="button" class="btn primary" ${a('ask62', j.sel || 0)}>Chọn lịch này</button></footer>`}</div>`;
 };
@@ -128,7 +125,7 @@ const pop63 = (l, st) => `<div class="pop m63" style="${st}">${l.map(([ic, n, ac
 OVER.menu63 = () => pop63([['coins', 'Chi phí ước tính', 'cost'], ['share-network', 'Chia sẻ chuyến đi', 'share'], ['users', 'Thành viên', 'members'], ['sliders-horizontal', 'Quản lý chuyến đi', 'manage']].map(([ic, n, to]) => [ic, n, to === 'cost' ? a('cost64') : to === 'share' ? a('share14') : a('menugo63', to, n)]), 'right:12px;top:84px');
 OVER.daymenu63 = (S, at) => { const one = trip(S).days.length < 2; return pop63([['arrow-line-left', 'Thêm ngày trước', a('ins63', 0)], ['arrow-line-right', 'Thêm ngày sau', a('ins63', 1)], ['arrows-left-right', 'Chuyển ngày này tới…', a('goto63'), one], ['list-numbers', 'Sắp xếp các ngày', a('sort63'), one], ['trash', 'Xoá ngày này', a('rm63'), one, 1]], `right:${Math.min(Math.max(at.r - 130, 12), 130)}px;${at.b + 290 > 780 ? `bottom:${780 - at.t}px` : `top:${at.b}px`}`); };
 const WD = ['CN', 'Th 2', 'Th 3', 'Th 4', 'Th 5', 'Th 6', 'Th 7'];
-const dayLine = (S, i) => S.cur63 ? `${WD[date63(S, i).getDay()]}, ${dayName(S, i)}` : `${trip(S).days[i].length} hoạt động`;
+const dayLine = (S, i) => S.cur63 && !job(S).hid ? `${WD[date63(S, i).getDay()]}, ${dayName(S, i)}` : `${trip(S).days[i].length} hoạt động`;
 const sheet63 = (h, sub, body, c = '') => `<section class="osheet ${c}" role="dialog" aria-label="${h}"><div class="sh"><b>${h}${sub ? `<small>${sub}</small>` : ''}</b>${ib('x', 'Đóng', a('close'))}</div>${body}</section>`;
 const rows63 = l => `<div class="rows63">${l.map(([n, s, act, on]) => `<button type="button" ${on ? 'aria-current="true" disabled' : ''} ${act}><span><b>${n}</b>${s}</span>${I(on ? 'check' : 'caret-right')}</button>`).join('')}</div>`;
 OVER.goto63 = S => sheet63(`Chuyển ngày ${S.day + 1}`, 'Chọn vị trí mới. Các ngày ở giữa dồn lại, ngày tháng giữ nguyên.', rows63(trip(S).days.map((_, i) => [`Thành ngày ${i + 1}`, dayLine(S, i), a('mv63', S.day, i)]).filter((_, i) => i !== S.day)));

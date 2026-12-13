@@ -2,7 +2,7 @@
 STATE.home = () => ({ q: '', d: '', n: '', b: '', mine: true });
 const PICK = { d: ['Mấy ngày', ['1 ngày', '2 ngày', '3 ngày', '4 ngày', '5 ngày', '1 tuần']], n: ['Mấy người', ['Một mình', '2 người', 'Nhóm bạn', 'Cả nhà']], b: ['Ngân sách', ['Tiết kiệm', 'Vừa phải', 'Thoải mái']] };
 const IDEAS = [['Đà Lạt', '3 ngày, 2 người', 'dalat', 'Đà Lạt, thích cà phê và đi bộ', '3 ngày', '2 người'], ['Hội An', '2 ngày, một mình', 'hoianst', 'Hội An, đi chậm, ăn món địa phương', '2 ngày', 'Một mình'], ['Vũng Tàu', '2 ngày, cả nhà', 'vungtau', 'Vũng Tàu, có trẻ nhỏ, gần biển', '2 ngày', 'Cả nhà'], ['Huế', '3 ngày, nhóm bạn', 'hue', 'Huế, xem di tích và ăn vặt', '3 ngày', 'Nhóm bạn']];
-const PLANS = [['Đà Nẵng, Hội An', '3 ngày · 21 điểm dừng', 'mykhe', 'MA', 'b', 'Minh Anh'], ['Nha Trang nghỉ biển', '4 ngày · 16 điểm dừng', 'nhatrang', 'QH', 'a', 'Quốc Huy'], ['Hà Nội cuối tuần', '2 ngày · 12 điểm dừng', 'hanoi', 'TH', 'c', 'Thu Hà']];
+const PLANS = ['t1', 's1', 's2'];
 const sec = (t, body) => `<section><h2 class="sec">${t}</h2>${body}</section>`;
 /* Chuyến vừa tạo nằm trên cùng; nhiều nhất hai dòng, còn lại xem ở Chuyến đi của tôi */
 const rows01 = (S, own) => keys11(S).filter(k => !live11(S).includes(k) && !gone11(S.jobs[k])).reverse().slice(0, 2).filter(k => isNaN(k) !== !!own).map(k => jobRow(S.jobs[k], k)).join('');
@@ -15,7 +15,7 @@ SCREEN.home = S => {
 <button type="button" class="btn primary block send" ${h.q.trim() ? '' : 'disabled'} ${a('plan')}>${I('sparkle', 1)}Lên lịch với AI</button></div>
 ${keys11(S).length ? `<section>${head63('Chuyến của bạn', '', 'trips', 'Chuyến đi của tôi')}${rows01(S, 1)}${live11(S).map(k => now11(S, k)).join('')}${rows01(S, 0)}</section>` : ''}
 ${sec('Thử một ý tưởng', `<div class="rail" data-k="ideas">${IDEAS.map(([n, t, p], i) => `<button type="button" class="idea" ${IMG(p)} ${a('idea', i)}><span><b>${n}</b>${t}</span></button>`).join('')}</div>`)}
-${sec('Lịch trình mọi người đã đi', `<div class="rail" data-k="plans">${PLANS.map(([n, t, p, w, c, who]) => `<article class="plan"><button type="button" ${a('go', 'shared', 'Lịch trình ' + n)}><i ${IMG(p)}></i><b>${n}</b><span>${t}</span><span class="by">${ava(w, c)}${who}</span></button><button type="button" class="btn tonal block" ${a('go', 'use', 'Chỉnh lịch với AI')}>Dùng lịch này</button></article>`).join('')}</div>`)}</div>${NAV(0)}`;
+${sec('Lịch trình mọi người đã đi', `<div class="rail" data-k="plans">${PLANS.filter(id => ok10(S, id)).map(id => { const x = SH10[id], [d, k] = num10(x); return `<article class="plan"><button type="button" ${a('see10', id)}><i ${IMG(x.pics[0])}></i><b>${x.title}</b><span>${d} ngày · ${k} điểm dừng</span><span class="by">${ava(x.who[0], x.who[1])}${x.who[2]}</span></button><button type="button" class="btn tonal block" ${a('use10', id)}>Dùng lịch này</button></article>`; }).join('')}</div>`)}</div>${NAV(0)}`;
 };
 /* Đầu trang nền xanh thì giờ và pin màu trắng, cuộn qua thì đổi lại */
 SCREEN.home.after = app => app.el.classList.toggle('blue', app.el.querySelector('.home').scrollTop < 190);
