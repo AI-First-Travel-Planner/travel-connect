@@ -9,6 +9,56 @@ import 'package:travel_connect/features/trip_create/presentation/trip_create_scr
 
 Widget _host(Widget home) => MaterialApp(theme: buildAppTheme(), home: home);
 
+Future<void> _pickDestinations(
+  WidgetTester tester,
+  List<String> names,
+) async {
+  await tester.tap(find.text('Thêm điểm đến khác'));
+  await tester.pumpAndSettle();
+  for (final name in names) {
+    await tester.tap(find.text(name).last);
+    await tester.pump();
+  }
+  await tester.tap(find.textContaining('Xác nhận'));
+  await tester.pumpAndSettle();
+}
+
+DateTime _dayFromToday(int offset) {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day + offset);
+}
+
+Future<void> _pickDates(
+  WidgetTester tester, {
+  int departInDays = 1,
+  int nights = 2,
+}) async {
+  final depart = _dayFromToday(departInDays);
+  final target = _dayFromToday(departInDays + nights);
+  await tester.tap(find.byIcon(Icons.calendar_month_outlined).first);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('${depart.day}').last);
+  await tester.pump();
+  if (target.month != depart.month) {
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.text('${target.day}').last);
+  await tester.pump();
+  await tester.tap(find.text('Xác nhận'));
+  await tester.pumpAndSettle();
+}
+
+String _rangeLabel({int departInDays = 1, int nights = 2}) {
+  final depart = _dayFromToday(departInDays);
+  final target = _dayFromToday(departInDays + nights);
+  String two(int v) => v.toString().padLeft(2, '0');
+  String full(DateTime d) => '${two(d.day)}/${two(d.month)}/${d.year}';
+  return depart.year == target.year
+      ? '${two(depart.day)}/${two(depart.month)} – ${full(target)}'
+      : '${full(depart)} – ${full(target)}';
+}
+
 void main() {
   testWidgets('màn 01 bấm Đăng ký mở màn 10 trống, quay lại về màn 01', (tester) async {
     await tester.pumpWidget(_host(const LoginScreen()));
@@ -202,7 +252,7 @@ void main() {
     await tester.pumpWidget(_host(const TripCreateScreen()));
 
     for (final hint in [
-      'Nhập điểm đến',
+      'Chọn điểm đến',
       'Chọn ngày đi',
       'Chọn ngày về',
       'Ví dụ: 8.000.000',
@@ -221,7 +271,7 @@ void main() {
     await tester.tap(find.text('Tiếp tục'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Vui lòng nhập điểm đến'), findsOneWidget);
+    expect(find.text('Vui lòng chọn điểm đến'), findsOneWidget);
     expect(find.text('Vui lòng chọn ngày đi'), findsOneWidget);
     expect(find.text('Vui lòng chọn ngày về'), findsOneWidget);
     expect(find.text('Vui lòng nhập ngân sách'), findsOneWidget);
@@ -229,33 +279,162 @@ void main() {
     expect(find.text('Tạo chuyến đi (2/2)'), findsNothing);
   });
 
-  testWidgets('Thêm điểm đến khác tạo thêm ô trống', (tester) async {
+  testWidgets('màn 23 chọn nhiều điểm đến, chip ở màn 03 xoá được từng cái',
+      (tester) async {
     await tester.pumpWidget(_host(const TripCreateScreen()));
 
-    final before = tester.widgetList(find.byType(TextField)).length;
     await tester.tap(find.text('Thêm điểm đến khác'));
     await tester.pumpAndSettle();
 
-    expect(
-      tester.widgetList(find.byType(TextField)).length,
-      before + 1,
+    expect(find.text('Chọn điểm đến'), findsWidgets);
+    expect(find.text('Điểm đến phổ biến'), findsOneWidget);
+    expect(find.text('Miền Trung'), findsOneWidget);
+    // Chưa chọn gì thì nút xác nhận bị vô hiệu.
+    final confirm = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Xác nhận'),
     );
+    expect(confirm.onPressed, isNull);
+
+    await tester.tap(find.text('Đà Nẵng').last);
+    await tester.pump();
+    await tester.tap(find.text('Hội An').last);
+    await tester.pump();
+    expect(find.text('Đã chọn (2)'), findsOneWidget);
+    expect(find.text('Xác nhận (2 điểm đến)'), findsOneWidget);
+
+    await tester.tap(find.text('Xác nhận (2 điểm đến)'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đà Nẵng'), findsOneWidget);
+    expect(find.text('Hội An'), findsOneWidget);
+
+    // Mở lại màn 23 vẫn thấy 2 điểm đã chọn.
+    await tester.tap(find.text('Thêm điểm đến khác'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đã chọn (2)'), findsOneWidget);
+
+    // Back chưa xác nhận: dữ liệu màn 03 giữ nguyên.
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('Đà Nẵng'), findsOneWidget);
+
+    // x trên chip ở màn 03 xoá riêng từng điểm.
+    await tester.tap(find.byIcon(Icons.close).first);
+    await tester.pump();
+    expect(find.text('Đà Nẵng'), findsNothing);
+    expect(find.text('Hội An'), findsOneWidget);
+  });
+
+  testWidgets('màn 23 tìm kiếm bỏ dấu, không phân biệt hoa thường, có trạng thái trống',
+      (tester) async {
+    await tester.pumpWidget(_host(const TripCreateScreen()));
+
+    await tester.tap(find.text('Thêm điểm đến khác'));
+    await tester.pumpAndSettle();
+
+    final search = find.byType(TextField).first;
+    await tester.enterText(search, 'da nang');
+    await tester.pump();
+    expect(find.text('Đà Nẵng'), findsOneWidget);
+    expect(find.text('Hà Nội'), findsNothing);
+
+    await tester.enterText(search, 'PHU QUOC');
+    await tester.pump();
+    expect(find.text('Phú Quốc'), findsOneWidget);
+
+    // Đổi từ khoá vẫn giữ điểm đã chọn.
+    await tester.tap(find.text('Phú Quốc').last);
+    await tester.pump();
+    await tester.enterText(search, 'khong-co-dau');
+    await tester.pump();
+    expect(find.text('Không tìm thấy điểm đến phù hợp'), findsOneWidget);
+    expect(find.text('Đã chọn (1)'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close).first);
+    await tester.pump();
+    expect(find.text('Điểm đến phổ biến'), findsOneWidget);
+  });
+
+  testWidgets('màn 24 chọn khoảng ngày, đóng thì giữ dữ liệu cũ',
+      (tester) async {
+    await tester.pumpWidget(_host(const TripCreateScreen()));
+
+    await tester.tap(find.byIcon(Icons.calendar_month_outlined).first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chọn ngày'), findsWidgets);
+    expect(find.text('Ngày đi'), findsOneWidget);
+    expect(find.text('Ngày về'), findsOneWidget);
+    final now = DateTime.now();
+    expect(find.text('Tháng ${now.month} năm ${now.year}'), findsOneWidget);
+    for (final label in ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('Chọn ngày đi rồi chọn ngày về'), findsOneWidget);
+
+    final confirm = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Xác nhận'),
+    );
+    expect(confirm.onPressed, isNull);
+
+    await tester.tap(find.text('${_dayFromToday(1).day}').last);
+    await tester.pump();
+    await tester.tap(find.text('${_dayFromToday(4).day}').last);
+    await tester.pump();
+    expect(find.text('4 ngày 3 đêm'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.text('Chọn ngày đi'), findsOneWidget);
+
+    await _pickDates(tester);
+    expect(find.text(_rangeLabel()), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
+    await tester.pumpAndSettle();
+    expect(find.text('4 ngày 3 đêm'), findsOneWidget);
+    await tester.tap(find.text('Đặt lại'));
+    await tester.pump();
+    expect(find.text('Chọn ngày đi rồi chọn ngày về'), findsOneWidget);
+  });
+
+  testWidgets('chọn giờ bằng bottom sheet kim giờ phút ở màn 04',
+      (tester) async {
+    await tester.pumpWidget(_host(const TripCreateScreen()));
+
+    await _pickDestinations(tester, ['Đà Nẵng']);
+    await _pickDates(tester);
+    await tester.enterText(find.byType(TextField).last, '8000000');
+    await tester.pump();
+    await tester.tap(find.text('Tiếp tục'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('--:--'), findsNWidgets(2));
+    await tester.tap(find.text('--:--').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chọn giờ'), findsOneWidget);
+    expect(find.text('Huỷ'), findsOneWidget);
+    expect(find.text('Xác nhận'), findsOneWidget);
+    expect(find.text('08'), findsWidgets);
+
+    await tester.tap(find.text('Huỷ'));
+    await tester.pumpAndSettle();
+    expect(find.text('--:--'), findsNWidgets(2));
+
+    await tester.tap(find.text('--:--').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xác nhận'));
+    await tester.pumpAndSettle();
+    expect(find.text('08:00'), findsOneWidget);
   });
 
   testWidgets('nhập đủ dữ liệu, sang bước 2 (Bước 2/2) rồi quay lại vẫn giữ dữ liệu',
       (tester) async {
     await tester.pumpWidget(_host(const TripCreateScreen()));
 
-    await tester.enterText(find.byType(TextField).first, 'Đà Nẵng, Hội An');
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    await _pickDestinations(tester, ['Đà Nẵng', 'Hội An']);
+    await _pickDates(tester);
 
     await tester.enterText(find.byType(TextField).last, '8000000');
     await tester.pump();
@@ -268,24 +447,18 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
 
-    expect(find.text('Đà Nẵng, Hội An'), findsOneWidget);
+    expect(find.text('Đà Nẵng'), findsOneWidget);
+    expect(find.text('Hội An'), findsOneWidget);
     expect(find.text('8.000.000'), findsOneWidget);
-    expect(find.text('Vui lòng nhập điểm đến'), findsNothing);
+    expect(find.text('Vui lòng chọn điểm đến'), findsNothing);
   });
 
   testWidgets('màn 04 có đủ mục theo Figma và trạng thái chọn ban đầu',
       (tester) async {
     await tester.pumpWidget(_host(const TripCreateScreen()));
 
-    await tester.enterText(find.byType(TextField).first, 'Đà Nẵng');
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    await _pickDestinations(tester, ['Đà Nẵng']);
+    await _pickDates(tester);
     await tester.enterText(find.byType(TextField).last, '5000000');
     await tester.pump();
 
@@ -314,15 +487,8 @@ void main() {
       (tester) async {
     await tester.pumpWidget(_host(const TripCreateScreen()));
 
-    await tester.enterText(find.byType(TextField).first, 'Đà Nẵng');
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    await _pickDestinations(tester, ['Đà Nẵng']);
+    await _pickDates(tester);
     await tester.enterText(find.byType(TextField).last, '8.000.000');
     await tester.pump();
 
@@ -401,15 +567,8 @@ void main() {
       (tester) async {
     await tester.pumpWidget(_host(const TripCreateScreen()));
 
-    await tester.enterText(find.byType(TextField).first, 'Huế');
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    await _pickDestinations(tester, ['Huế']);
+    await _pickDates(tester);
     await tester.enterText(find.byType(TextField).last, '3000000');
     await tester.pump();
 
@@ -434,15 +593,8 @@ void main() {
       (tester) async {
     await tester.pumpWidget(_host(const TripCreateScreen()));
 
-    await tester.enterText(find.byType(TextField).first, 'Đà Lạt');
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    await _pickDestinations(tester, ['Đà Lạt']);
+    await _pickDates(tester);
     await tester.enterText(find.byType(TextField).last, '4.900.000');
     await tester.pump();
 
@@ -472,15 +624,8 @@ void main() {
     await tester.pumpWidget(_host(const TripCreateScreen()));
 
     Future<void> fillStep1({required String destination}) async {
-      await tester.enterText(find.byType(TextField).first, destination);
-      await tester.tap(find.byIcon(Icons.calendar_month_outlined).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.calendar_month_outlined).last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
+      await _pickDestinations(tester, [destination]);
+      await _pickDates(tester);
       await tester.enterText(find.byType(TextField).last, '6000000');
       await tester.pump();
     }
@@ -498,7 +643,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Sửa điểm đến rồi Tiếp tục lần nữa.
-    await tester.enterText(find.byType(TextField).first, 'Đà Lạt');
+    await tester.tap(find.text('Thêm điểm đến khác'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Đà Lạt').last);
+    await tester.pump();
+    await tester.tap(find.textContaining('Xác nhận'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Tiếp tục'));
     await tester.pumpAndSettle();
 
