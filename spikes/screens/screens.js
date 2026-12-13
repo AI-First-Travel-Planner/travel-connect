@@ -452,7 +452,7 @@ const I20 = [];
 const itin20 = s => {
   const day = s.days[s.at], sky = ['Nắng, 31°', 'Ít mây, 30°', 'Mưa rào, 28°'];
   return `<div class="roll20"><div class="top20" ${pic(s.img)}><h3>${s.name}</h3><p>${s.sub}</p>${s.soon ? `<div class="pals"><span>${AVATAR}</span><span class="b">N</span><span class="c">T</span>Đi cùng 2 người</div>` : ''}</div>
-<div class="in20">${s.pre ? '' : `<div class="seg20" role="tablist" aria-label="Xem chuyến đi theo">${['Theo ngày', 'Bản đồ', 'Chi phí'].map((t, k) => `<button type="button" role="tab" aria-selected="${!k}">${t}</button>`).join('')}</div>`}${s.old ? `<div class="old20" role="status"><p><b>Lịch này lập theo thông tin cũ</b>${s.old}</p><button type="button" class="btn primary">Tạo lại</button></div>` : ''}
+<div class="in20">${s.pre ? '' : `<div class="seg20" role="tablist" aria-label="Xem chuyến đi theo">${['Theo ngày', 'Bản đồ', 'Chi phí'].map((t, k) => `<button type="button" role="tab" aria-selected="${!k}">${t}</button>`).join('')}</div>`}${s.old ? `<div class="old20" role="status"><p><b>Lịch này lập theo thông tin cũ</b>${s.old}</p><button type="button" class="btn primary">Tạo lại</button></div>` : ''}${s.tip ? `<div class="old20" role="status"><p><b>AI đã tìm được lịch ${s.tip === 'near' ? 'gần' : 'rẻ'} hơn</b>${s.tip === 'near' ? 'Bớt 9 phút đi lại' : `Giảm ${dong(330000)}`}</p><button type="button" class="btn primary" data-tip="${s.tip}">Xem</button></div>` : ''}
 <div class="days20" role="tablist" aria-label="Các ngày">${s.days.map((x, k) => `<button type="button" role="tab" data-day="${k}" aria-selected="${k === s.at}">${s.today === k ? 'Hôm nay' : `Ngày ${k + 1}`}<b>${x.d}</b>${x.to ? `<small>${x.to}</small>` : ''}${s.soon ? `<small>${sky[k]}</small>` : ''}</button>`).join('')}</div>
 ${day.a.length ? `<ol class="list20">${day.far ? `<li><button type="button" class="far20" data-leg="far" aria-haspopup="dialog"><i>${icon(day.far[0], 'd', 'duo')}</i><span><b>${day.far[1]}</b>${day.far[2]}</span>${icon('arrowRight', 'b')}</button></li>` : ''}${day.a.map((a, k) => act20(a) + (k < day.a.length - 1 ? leg20(day.g[k], k) : '')).join('')}</ol>` : `<div class="none20">${mascot('hi')}<b>Ngày này chưa có hoạt động</b></div>`}
 ${s.pre ? '' : `<button type="button" class="btn tonal block add20">${icon('add', 'b')}Thêm hoạt động</button>`}${day.a.length ? fold20('food') : ''}${day.last ? `${fold20('bed')}${fold20('loose')}<p class="check20">Hãy kiểm tra giờ mở cửa và giá trước khi đi.</p>` : ''}</div></div>
@@ -671,6 +671,38 @@ const REPORT = [
   ['Đã gửi', compare({ over: note30('Cảm ơn bạn. Chúng tôi sẽ xem lại.') })],
   ['Đã báo lịch này rồi', compare({ over: note30('Bạn đã báo lịch này rồi.') })]
 ];
+/* SCR-APP-29. Vẽ trước theo FR-ATP2-73, backend chưa có. Chi phí lấy từ COST (SCR-APP-22), thời gian đi lại cộng từ DAY20, nên khớp các màn khác.
+ * Rẻ hơn: đổi nơi ở từ 600.000 sang 450.000 đ một đêm, 2 đêm, cộng 10% dự phòng. Gần hơn: dời Bãi Dứa từ ngày 2 sang ngày 1 */
+const NEAR29 = [{ ...DAY20[0], a: [DAY20[0].a[1], ['08:30', '10:00', ...DAY20[0].a[0].slice(2)], ['14:00', '15:15', ...DAY20[1].a[0].slice(2)], DAY20[0].a[2]].sort((x, y) => x[0] < y[0] ? -1 : 1), g: [['car', '12 phút', '3,2 km'], ['car', '10 phút', '2,9 km'], ['walk', '5 phút', '400 m']] }, { ...DAY20[1], a: DAY20[1].a.slice(1), g: DAY20[1].g.slice(1) }, DAY20[2]];
+const road29 = d => hm(d.flatMap(x => x.g).reduce((t, g) => t + mins(g[1]), 0));
+const BEST29 = {
+  cheap: { ic: 'wallet', name: 'Rẻ hơn', sub: 'Tổng chi phí thấp hơn', busy: 'AI đang tìm lịch rẻ hơn', win: `Rẻ hơn ${dong(330000)}`, cost: [4600000, 4270000], road: [road29(DAY20), road29(DAY20)], change: [['hotel', 'Nơi ở', 'Khách sạn Sóng Xanh', 'Căn hộ Gió Khơi']], days: DAY20 },
+  near: { ic: 'car', name: 'Gần hơn', sub: 'Ít thời gian đi lại hơn', busy: 'AI đang tìm lịch gần hơn', win: `Bớt ${mins(road29(DAY20)) - mins(road29(NEAR29))} phút đi lại`, cost: [4600000, 4600000], road: [road29(DAY20), road29(NEAR29)], change: [['beach', 'Bãi Dứa', 'Ngày 2', 'Ngày 1']], days: NEAR29 }
+};
+const O29 = [];
+const sheet29 = s => {
+  const p = BEST29[s.k], other = s.k === 'cheap' ? 'near' : 'cheap', shut = `<button type="button" class="c" data-o="shut" aria-label="Đóng">${icon('close')}</button>`;
+  const row = (i, t, [a, b], f = x => x) => `<li><i>${icon(i, 'd', 'duo')}</i><span>${t}${a === b ? `<b>${f(b)}</b><small>Không đổi</small>` : `<b>${f(b)}</b><s>${f(a)}</s>`}</span></li>`;
+  const body = {
+    ask: () => `${shut}<h3>Bạn muốn lịch thế nào?</h3><div class="pick29">${Object.entries(BEST29).map(([k, x]) => `<button type="button" data-o="go" data-v="${k}"><i>${icon(x.ic, 'd', 'duo')}</i><span><b>${x.name}</b>${x.sub}</span>${icon('arrowRight', 'b')}</button>`).join('')}</div><p class="keep28">${icon('check', 'b')}<span>Hoạt động cố định vẫn giữ nguyên. Lịch này không đổi tới khi bạn chọn lịch mới.</span></p>`,
+    busy: () => `<div class="big29" role="status">${mascot('think')}<h3>${p.busy}</h3><p>Thường mất dưới một phút. Đóng lại thì AI vẫn tìm tiếp.</p></div><button type="button" class="btn tonal block" data-o="shut">Đóng</button>`,
+    done: () => `${shut}<div class="big29">${mascot('happy')}<h3>${p.win}</h3></div><ul class="cmp29">${row('wallet', 'Chi phí, ước tính', p.cost, dong)}${row('car', 'Thời gian đi lại', p.road)}</ul><h4>1 chỗ thay đổi</h4><ul class="chg29">${p.change.map(([i, t, a, b]) => `<li><i>${icon(i, 'd', 'duo')}</i><span>${t}<div><s>${a}</s>${icon('arrowRight', 'b')}<b>${b}</b></div></span></li>`).join('')}</ul><button type="button" class="btn primary block" data-o="use">Dùng lịch mới</button><button type="button" class="btn text block" data-o="shut">Giữ lịch hiện tại</button>`,
+    best: () => `<div class="big29">${mascot('happy')}<h3>Lịch của bạn đã ${s.k === 'cheap' ? 'rẻ' : 'gọn'} nhất</h3><p>AI không tìm được lịch nào ${p.name.toLowerCase()}.</p></div><button type="button" class="btn primary block" data-o="shut">Đã hiểu</button><button type="button" class="btn text block" data-o="go" data-v="${other}">Tìm lịch ${BEST29[other].name.toLowerCase()}</button>`,
+    fail: () => `<div class="big29">${mascot('oops')}<h3>Chưa tìm được lịch mới</h3><p>AI đang gặp lỗi. Lịch của bạn không đổi.</p></div><button type="button" class="btn primary block" data-o="go" data-v="${s.k}">Thử lại</button><button type="button" class="btn text block" data-o="shut">Để sau</button>`
+  }[s.at]();
+  return `<div class="dim" data-o="shut"></div><div class="sheet low s29 ${s.at}" role="dialog" aria-modal="true" aria-label="Tối ưu lịch trình" tabindex="-1">${body}</div>`;
+};
+const open29 = (at = 'ask', k = 'cheap') => { O29.push({ at, k }); return `<div class="o24 o29" data-q="${O29.length - 1}">${sheet29(O29[O29.length - 1])}</div>`; };
+const TUNE = [
+  ['', trip20({ over: open29() })],
+  ['AI đang tìm', trip20({ over: open29('busy') })],
+  ['Có lịch rẻ hơn', trip20({ over: open29('done') })],
+  ['Có lịch gần hơn', trip20({ over: open29('done', 'near') })],
+  ['Lịch đã gọn nhất', trip20({ over: open29('best', 'near') })],
+  ['Chưa tìm được', trip20({ over: open29('fail') })],
+  ['Đã dùng lịch mới', trip20({ days: NEAR29, snack: 'Đã dùng lịch mới' })],
+  ['Đóng tấm rồi AI mới tìm xong', trip20({ tip: 'cheap' })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -699,6 +731,7 @@ const DONE = {
   '26': PICKS,
   '27': LEGS27,
   '28': CHANGE,
+  '29': TUNE,
   '30': REPORT,
   '15': CHAT,
   '42': ACCOUNT,
@@ -896,7 +929,7 @@ document.addEventListener('click', e => {
     else { const all = v.matches('.it20') ? I20[v.dataset.s] : M21[v.dataset.s], d = all.days.findIndex((x, k) => (all.at < 0 || k === all.at) && x.a.some(a => a[2] === n)), a = all.days[d].a.find(x => x[2] === n); s = { name: n, ph: a[3], ic: a[4], pin: !!a[5]?.pin, pre: v.matches('.pre'), trip: { d: all.days[d].d, wd: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].indexOf(all.days[d].d.slice(0, 2)), t: a[0], e: a[1] } }; }
     s.back = box; v.insertAdjacentHTML('beforeend', open24(s)); v.lastElementChild.querySelector('.p24').focus({ preventScroll: true }); return;
   }
-  if (!o || o.matches('.o25,.o27,.o30')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
+  if (!o || o.matches('.o25,.o27,.o29,.o30')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
   if ('close' in x) { o.remove(); s.back?.isConnected && s.back.focus({ preventScroll: true }); return; }
   if ('edit' in x) return edit25(v, o, s);
   if ('week' in x) s.week = !s.week; else if ('hold' in x) { s.pin = !s.pin; s.note = s.pin ? 'Đã cố định. Tạo lại lịch vẫn giữ nguyên.' : 'Đã bỏ cố định.'; } else if (x.rate) s.rate = +x.rate; else return;
@@ -988,3 +1021,13 @@ document.addEventListener('click', e => {
 }, true); // chạy trước đoạn đóng menu của SCR-APP-19
 document.addEventListener('input', e => { const o = e.target.closest('.o30'); if (!o) return; const s = R30[o.dataset.r]; s.t = e.target.value; const d = document.createElement('div'); d.innerHTML = sheet30(s); ['.n30', '.txt30'].forEach(q => { o.querySelector(q).className = d.querySelector(q).className; }); o.querySelector('.n30').textContent = d.querySelector('.n30').textContent; });
 document.addEventListener('keydown', e => { const b = e.key === 'Escape' && e.target.closest?.('.o30')?.querySelector('.dim'); if (b) b.click(); });
+/* SCR-APP-29: mở từ "Tối ưu lịch trình" trong tuỳ chọn của SCR-APP-20m; chọn một kiểu thì chờ rồi ra kết quả; dùng lịch mới thì đổi thật lịch của khung */
+document.addEventListener('click', e => {
+  const v = e.target.closest('.it20'), o = e.target.closest('.o29'), b = e.target.closest('button,[data-o]'); if (!v || !b) return;
+  if (!o) { if (b.dataset.tip) { const h = I20[v.dataset.s], k = h.tip; h.tip = ''; draw20(v); v.insertAdjacentHTML('beforeend', open29('done', k)); v.querySelector('[data-o=use]').focus({ preventScroll: true }); return; } if (b.closest('.acts20') && b.innerText.startsWith('Tối ưu')) { I20[v.dataset.s].open = ''; draw20(v); v.insertAdjacentHTML('beforeend', open29()); v.querySelector('.s29').focus({ preventScroll: true }); } return; }
+  const s = O29[o.dataset.q], x = b.dataset, put = f => { o.innerHTML = sheet29(s); o.querySelector('.s29').style.animation = 'none'; (o.querySelector(f) || o.querySelector('.s29')).focus({ preventScroll: true }); };
+  if (x.o === 'shut') { o.remove(); v.querySelector('[data-menu]')?.focus({ preventScroll: true }); }
+  else if (x.o === 'go') { s.k = x.v; s.at = 'busy'; put(); setTimeout(() => { if (s.at !== 'busy') return; if (!o.isConnected) { if (v.isConnected) { I20[v.dataset.s].tip = s.k; draw20(v); } return; } s.at = 'done'; put('[data-o=use]'); }, 2200); }
+  else if (x.o === 'use') { const h = I20[v.dataset.s]; h.days = BEST29[s.k].days; h.at = 0; o.remove(); tell20(v, h, () => draw20(v), 'Đã dùng lịch mới'); }
+});
+document.addEventListener('keydown', e => { const b = e.key === 'Escape' && e.target.closest?.('.o29')?.querySelector('.dim'); if (b) b.click(); });
