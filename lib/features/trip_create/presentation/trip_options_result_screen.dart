@@ -3,40 +3,36 @@ import 'package:flutter/material.dart';
 import '../../../core/formatting/money_input_formatter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../domain/budget_status.dart';
+import '../domain/itinerary_option.dart';
 import '../domain/trip_request.dart';
 import 'itinerary_detail_screen.dart';
 import 'trip_save_flow.dart';
-
-class ItineraryOption {
-  const ItineraryOption({
-    required this.name,
-    required this.detail,
-    required this.estimate,
-  });
-
-  final String name;
-  final String detail;
-  final int estimate;
-}
 
 /// Screen 06 · So sánh phương án — frame Figma 13:459 (393x852).
 ///
 /// Kết quả đầu tiên sau màn 05. Phần phương án là dữ liệu mẫu (sau này API
 /// trả về); tóm tắt chuyến lấy đúng dữ liệu đã nhập ở màn 03/04. Chọn thẻ
 /// bằng trạng thái cục bộ.
+///
+/// Screen 28 · Không đủ 3 phương án dùng chung màn hình này: khi hệ thống
+/// chỉ trả về 1 hoặc 2 phương án hợp lệ thì hiện ô thông báo xanh dương nhạt
+/// phía trên danh sách. Danh sách luôn render động theo dữ liệu trả về.
 class TripOptionsResultScreen extends StatefulWidget {
   const TripOptionsResultScreen({
     super.key,
     required this.trip,
     this.travelers,
+    this.options,
+    this.onAdjustRequest,
   });
 
   final TripRequest trip;
   final int? travelers;
+  final List<ItineraryOption>? options;
+  final VoidCallback? onAdjustRequest;
 
   @override
-  State<TripOptionsResultScreen> createState() =>
-      _TripOptionsResultScreenState();
+  State<TripOptionsResultScreen> createState() => _TripOptionsResultScreenState();
 }
 
 class _TripOptionsResultScreenState extends State<TripOptionsResultScreen> {
@@ -46,31 +42,19 @@ class _TripOptionsResultScreenState extends State<TripOptionsResultScreen> {
   static const _errorText = Color(0xFFB91C1C);
   static const _selectedBackground = Color(0xFFF0FDFA);
 
-  final _options = const [
-    ItineraryOption(
-      name: 'Phương án 1',
-      detail: 'Mỗi ngày 3–4 điểm',
-      estimate: 7350000,
-    ),
-    ItineraryOption(
-      name: 'Phương án 2',
-      detail: 'Mỗi ngày 3–4 điểm',
-      estimate: 7950000,
-    ),
-    ItineraryOption(
-      name: 'Phương án 3',
-      detail: 'Mỗi ngày 3–4 điểm',
-      estimate: 10500000,
-    ),
-  ];
+  late final List<ItineraryOption> _options =
+      widget.options ?? sampleItineraryOptionsFor(widget.trip);
+  int _selected = 0;
 
-  int _selected = 1;
+  ItineraryOption get _current => _options[_selected];
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final trip = widget.trip;
     final days = trip.dayCount;
+    final options = _options;
+    final limited = options.length < 3;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -107,8 +91,13 @@ class _TripOptionsResultScreenState extends State<TripOptionsResultScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
+                  if (limited) ...[
+                    _LimitedNotice(count: options.length),
+                    const SizedBox(height: 16),
+                  ],
                   Text(
-                    '3 phương án gợi ý · giá là ước tính, chỉ để tham khảo',
+                    '${options.length} phương án gợi ý · giá là ước tính, '
+                    'chỉ để tham khảo',
                     style: (textTheme.bodySmall ?? const TextStyle()).copyWith(
                       color: const Color(0xFF64748B),
                       fontSize: 12,
@@ -116,15 +105,16 @@ class _TripOptionsResultScreenState extends State<TripOptionsResultScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  for (var i = 0; i < _options.length; i++) ...[
+                  for (var i = 0; i < options.length; i++) ...[
                     if (i > 0) const SizedBox(height: 16),
                     _OptionCard(
-                      option: _options[i],
+                      option: options[i],
                       days: days == null ? null : '$days ngày',
                       status: budgetStatusFor(
-                        estimate: _options[i].estimate,
+                        estimate: options[i].estimate,
                         budget: trip.budget,
-                      ),                      selected: _selected == i,
+                      ),
+                      selected: _selected == i,
                       successSubtle: _successSubtle,
                       successText: _successText,
                       errorSubtle: _errorSubtle,
@@ -146,51 +136,127 @@ class _TripOptionsResultScreenState extends State<TripOptionsResultScreen> {
             ),
             child: SafeArea(
               top: false,
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(
-                    height: 48,
-                    child: OutlinedButton(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => ItineraryDetailScreen(
-                              trip: trip,
-                              optionName: _options[_selected].name,
-                              travelers: widget.travelers,
-                              estimate: _options[_selected].estimate,
+                  Row(
+                    children: [
+                      SizedBox(
+                        height: 48,
+                        child: OutlinedButton(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ItineraryDetailScreen(
+                                  trip: trip,
+                                  optionName: _current.name,
+                                  travelers: widget.travelers,
+                                  estimate: _current.estimate,
+                                ),
+                              ),
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            side: const BorderSide(color: AppColors.primary),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                        );
-                      },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.primary,
-                        side: const BorderSide(color: AppColors.primary),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          child: const Text('Xem chi tiết'),
                         ),
                       ),
-                      child: const Text('Xem chi tiết'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SizedBox(
-                      height: 48,
-                      child: FilledButton(
-                        onPressed: () => saveTripAndOpen(
-                          context,
-                          trip: trip,
-                          optionName: _options[_selected].name,
-                          estimate: _options[_selected].estimate,
-                          travelers: widget.travelers,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: FilledButton(
+                            onPressed: () => saveTripAndOpen(
+                              context,
+                              trip: trip,
+                              optionName: _current.name,
+                              estimate: _current.estimate,
+                              travelers: widget.travelers,
+                            ),
+                            child: const Text('Lưu phương án đã chọn'),
+                          ),
                         ),
-                        child: const Text('Lưu phương án đã chọn'),
+                      ),
+                    ],
+                  ),
+                  if (limited) ...[
+                    const SizedBox(height: 4),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 44,
+                      child: TextButton(
+                        onPressed: widget.onAdjustRequest,
+                        child: const Text('Điều chỉnh yêu cầu'),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LimitedNotice extends StatelessWidget {
+  const _LimitedNotice({required this.count});
+
+  final int count;
+
+  static const _infoSubtle = Color(0xFFEFF6FF);
+  static const _infoBorder = Color(0xFFBFDBFE);
+  static const _infoIcon = Color(0xFF2563EB);
+  static const _infoText = Color(0xFF1E3A8A);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _infoSubtle,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _infoBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(Icons.info_outline, size: 20, color: _infoIcon),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Chúng tôi tìm được $count phương án phù hợp với yêu cầu '
+                  'của bạn.',
+                  style: const TextStyle(
+                    color: _infoText,
+                    fontSize: 13,
+                    height: 18 / 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Bạn có thể điều chỉnh thông tin chuyến đi để có thêm '
+                  'lựa chọn.',
+                  style: TextStyle(
+                    color: _infoText,
+                    fontSize: 12,
+                    height: 16 / 12,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -286,9 +352,7 @@ class _OptionCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              days == null
-                  ? option.detail
-                  : '$days · ${option.detail}',
+              days == null ? option.detail : '$days · ${option.detail}',
               style: const TextStyle(
                 color: Color(0xFF475569),
                 fontSize: 14,
