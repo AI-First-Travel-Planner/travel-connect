@@ -364,15 +364,18 @@ const pask = k => `<div class="dim"></div><div class="dialog jdlg" role="alertdi
 const ablk = (i, t) => `<button type="button" class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>Đang chặn. Mở cài đặt máy</span>${icon('openInNew')}</button>`;
 const perms = off => `<section class="acard">${off ? ablk('bell', 'Nhắc trước giờ đi') : asw('bell', 'Nhắc trước giờ đi', 'Báo trước 30 phút')}</section>`;
 /* Trang cá nhân, rồi hai lớp phủ: Cài đặt (nút bánh răng) và Nơi đã đi (bấm bản đồ) */
-const CHECK42 = [['Phố cổ Hội An', 'Hội An', 'hoianst', 5, '09/2026'], ['Mì Quảng Bếp Phố', 'Hội An', 'miquang', 4, '09/2026'], ['Phố đi bộ Nguyễn Huệ', 'TP.HCM', 'hcm', 4, '10/2026']];
+const CHECK42 = [['Phố đi bộ Nguyễn Huệ', 'TP.HCM', 'hcm', 4, '10/2026'], ['Phố cổ Hội An', 'Hội An', 'hoianst', 5, '09/2026'], ['Mì Quảng Bếp Phố', 'Hội An', 'miquang', 4, '09/2026']];
 const tiles42 = n => `<ul class="ti42">${[['luggage', n, 'Chuyến đi', 'trip'], ['camera', n && 3, 'Check-in', 'spot'], ['bookmark', n && 7, 'Đã lưu', 'keep']].map(([i, k, t, g]) => `<li><button type="button" data-tile42="${g}">${icon(i, 'd', 'duo')}<b>${k}</b>${t}</button></li>`).join('')}</ul>`;
-const body42 = (s, load) => load ? `<div class="sk42" role="status" aria-label="Đang tải">${bone('100%', 104, 26)}${bone('100%', 400, 30)}</div>` : `${tiles42(s.n)}<section class="mp42" aria-label="Nơi đã đi">${s.n ? `<button type="button" class="op42" data-big42 aria-label="Đã đi 2 trên 34 tỉnh, thành. Xem bản đồ lớn"><span class="ct42"><b>2/34</b>tỉnh, thành đã đi</span><em>${WIDE42}</em>${vn42(s.n)}</button>` : `<div class="go42">${vn42(0)}<div><span class="ct42"><b>0/34</b>tỉnh, thành đã đi</span><p>Đi tới đâu, bản đồ sáng tới đó.</p></div><button type="button" class="btn primary block">Tạo chuyến đi</button></div>`}</section>
-${s.n ? `<section class="ck42"><h4>Check-in của bạn</h4><ul>${CHECK42.map(([t, d, p, r, m]) => `<li><button type="button" ${pic(p)} aria-label="${t}, ${d}, ${m}, ${r} sao"><span><b>${t}</b>${d}, ${m}</span><em>${icon('star', 'f')}${r}</em></button></li>`).join('')}</ul></section>` : ''}`;
+/* Hai tab dưới bản đồ. Mỗi thẻ: ảnh, tên, dòng phụ, sao (chuyến đi thì không có) */
+const list42 = s => `<div role="tablist" aria-label="Của bạn">${[['spot', 'Check-in', CHECK42.length], ['trip', 'Chuyến đi', s.n]].map(([k, t, c]) => `<button type="button" role="tab" aria-selected="${s.tab === k}" data-tab42="${k}">${t}<small>${c}</small></button>`).join('')}</div>
+<ul role="tabpanel">${(s.tab === 'spot' ? CHECK42.map(([t, d, p, r, m]) => [p, t, `${d}, ${m}`, r]) : [...GONE42].reverse().map(([t, p, m, n]) => [p, t, `${m}, ${n}`])).map(([p, t, d, r]) => `<li><button type="button" class="cd42" ${pic(p)} aria-label="${t}, ${d}${r ? `, ${r} sao` : ''}"><span><b>${t}</b>${d}</span>${r ? `<em>${icon('star', 'f')}${r}</em>` : ''}</button></li>`).join('')}</ul>`;
+const body42 = (s, load) => load ? `<div class="sk42" role="status" aria-label="Đang tải">${bone('100%', 104, 26)}${bone('100%', 400, 30)}</div>` : `${s.n ? tiles42(s.n) : ''}<section class="mp42" aria-label="Nơi đã đi">${s.n ? `<button type="button" class="op42" data-big42 aria-label="Đã đi 2 trên 34 tỉnh, thành. Xem bản đồ lớn"><span class="ct42"><b>2/34</b>tỉnh, thành đã đi</span><em>${WIDE42}</em>${vn42(s.n)}</button>` : `<div class="go42">${vn42(0)}<div><span class="ct42"><b>0/34</b>tỉnh, thành đã đi</span><p>Đi tới đâu, bản đồ sáng tới đó.</p></div><button type="button" class="btn primary block">Tạo chuyến đi</button></div>`}</section>
+${s.n ? `<section class="ck42">${list42(s)}</section>` : ''}`;
 const big42 = s => `<header class="hd36"><button type="button" class="c" data-shut42 aria-label="Quay lại">${icon('back')}</button><h3>Nơi đã đi</h3></header><div class="bm42">${vn42(s.n, s.at, true)}</div><div class="bt42">${s.at < 0 ? `<p class="ct42"><b>2/34</b>tỉnh, thành đã đi</p>` : `<p class="at42"><i ${pic(GONE42[s.at][1])}></i><span><b>${GONE42[s.at][0]}</b>${GONE42[s.at][2]}, ${GONE42[s.at][3]}</span></p>`}<button type="button" class="btn primary block" data-send42>${icon('share')}Chia sẻ bản đồ</button></div>`;
-const acct = ({ named = true, n = 2, verify = false, load = false, off = false, end = false, set = false, big = false, over = '', me = {} } = {}) => { const s = { ...(named ? ME44 : NEW44), n, at: -1, low: '', val: '', miss: '', ...me }; S44.push(s); return `<div class="view ui main acct${end ? ' end' : ''}" data-h="${S44.length - 1}">${sysbar}<div class="roll"><button type="button" class="gr42" data-set42 aria-label="Cài đặt">${GEAR42}</button><header class="awho">${load ? `${bone('96px', 96, 48)}${bone('150px', 30)}${bone('210px', 20)}` : who44(s)}</header>
+const acct = ({ named = true, n = 2, verify = false, load = false, off = false, end = false, set = false, big = false, over = '', me = {} } = {}) => { const s = { ...(named ? ME44 : NEW44), n, at: -1, tab: 'spot', low: '', val: '', miss: '', ...me }; S44.push(s); return `<div class="view ui main acct${end ? ' end' : ''}" data-h="${S44.length - 1}">${sysbar}<div class="roll"><button type="button" class="gr42" data-set42 aria-label="Cài đặt">${GEAR42}</button><header class="awho">${load ? `${bone('96px', 96, 48)}${bone('150px', 30)}${bone('210px', 20)}` : who44(s)}</header>
 <div class="alist">${verify ? `<div class="banner warning averify" role="status">${icon('mail')}<div><b>Email chưa xác minh</b>Xác minh để đặt lại được mật khẩu khi quên.</div><button type="button" class="btn text">Xác minh</button></div>` : ''}${body42(s, load)}</div></div>${navbar(4)}
 <div class="lv42" data-lv="big" ${big ? '' : 'hidden'}>${big42(s)}</div>
-<div class="lv42" data-lv="set" ${set ? '' : 'hidden'}><header class="hd36"><button type="button" class="c" data-shut42 aria-label="Quay lại">${icon('back')}</button><h3>Cài đặt</h3></header><div class="sr42">${likes(s)}${perms(off)}<section class="acard titled"><h4>Tài khoản</h4>${arow('mail', 'Đăng nhập và mật khẩu', ME)}${arow('eyeOff', 'Dữ liệu và quyền riêng tư', 'Gồm xoá tài khoản')}</section><div class="alinks"><button type="button">Điều khoản</button><button type="button">Thông tin ứng dụng</button></div></div><div class="ft42"><button type="button" class="btn destructive block aout">Đăng xuất</button></div></div>
+<div class="lv42" data-lv="set" ${set ? '' : 'hidden'}><header class="hd36"><button type="button" class="c" data-shut42 aria-label="Quay lại">${icon('back')}</button><h3>Cài đặt</h3></header><div class="sr42">${likes(s)}${perms(off)}<section class="acard titled"><h4>Tài khoản</h4>${arow('mail', 'Đăng nhập và mật khẩu', ME)}${arow('eyeOff', 'Dữ liệu và quyền riêng tư', 'Gồm xoá tài khoản')}</section><section class="acard">${arow('chat', 'Góp ý và báo lỗi', 'Gửi email cho Travel Connect')}</section><section class="acard"><button type="button" class="aout">Đăng xuất</button></section><div class="alinks"><button type="button">Điều khoản</button><button type="button">Thông tin ứng dụng</button></div></div></div>
 ${homebar}${over}<div class="l44">${lay44(s)}</div></div>`; };
 const lay44 = s => `${s.snack ? `<div class="snackbar snack20" role="status"><span>${s.snack}</span></div>` : ''}${s.low ? low44(s) + homebar : ''}`;
 const aask = `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="aq"><h3 id="aq">Đăng xuất?</h3><p>Chuyến đi của bạn vẫn được giữ. Đăng nhập lại là thấy.</p><div class="acts"><button type="button" class="btn text">Ở lại</button><button type="button" class="btn destructive">Đăng xuất</button></div></div>`;
@@ -1119,7 +1122,8 @@ const ACCOUNT = [
   ['Đã lưu', at42({ like: ['beach', 'restaurant', 'camera'], snack: 'Đã lưu' })],
   ['Cài đặt', acct({ set: true })],
   ['Bản đồ nơi đã đi', acct({ big: true })],
-  ['Chọn một nơi trên bản đồ', acct({ big: true, me: { at: 0 } })]
+  ['Chọn một nơi trên bản đồ', acct({ big: true, me: { at: 0 } })],
+  ['Chuyến đi đã qua', acct({ end: true, me: { tab: 'trip' } })]
 ];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
@@ -1273,7 +1277,7 @@ document.addEventListener('click', e => {
 });
 
 /* SCR-APP-42: hỏi lại trước khi đăng xuất, giải thích trước khi xin quyền */
-document.querySelectorAll('.acct.end .sr42').forEach(r => { r.scrollTop = r.scrollHeight; });
+const end42 = () => document.querySelectorAll('.acct.end .sr42,.acct.end .roll').forEach(r => { r.scrollTop = r.scrollHeight; }); end42();
 const aShut = v => v.querySelectorAll('.dim,.jdlg').forEach(x => x.remove());
 document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest('.acct'); if (v && v.querySelector('.jdlg')) { const k = v.querySelector('.jdlg').dataset.ask; aShut(v); (k ? v.querySelector(`.switch[data-k="${k}"]`) : v.querySelector('.aout')).focus({ preventScroll: true }); } });
 document.addEventListener('click', e => {
@@ -1709,7 +1713,7 @@ document.addEventListener('submit', e => {
   const val = k === 'name' ? s.val.trim() : k === 'like' ? T12.like.map(x => x[0]).filter(x => s.val.includes(x)) : n; s.busy = true; draw44(v, '[type=submit]'); setTimeout(() => keep44(v, k, val), 700);
 });
 document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest?.('.s44')?.closest('.acct'); if (v && !S44[v.dataset.h].busy) shut44(v); });
-/* SCR-APP-42: mở Cài đặt, mở bản đồ lớn, chọn nơi trên bản đồ, ô Check-in cuộn tới bài */
+/* SCR-APP-42: mở Cài đặt, mở bản đồ lớn, chọn nơi trên bản đồ, ô số và tab mở danh sách bên dưới */
 const lift42 = (v, k) => { const l = v.querySelector(`[data-lv=${k}]`); l.hidden = false; l.classList.add('in'); l.querySelector('.c').focus({ preventScroll: true }); };
 const drop42 = l => { const v = l.closest('.acct'); l.hidden = true; l.classList.remove('in'); v.querySelector(l.dataset.lv === 'set' ? '.gr42' : '.op42').focus({ preventScroll: true }); };
 document.addEventListener('click', e => {
@@ -1718,6 +1722,9 @@ document.addEventListener('click', e => {
   else if ('big42' in x) { s.at = -1; v.querySelector('[data-lv=big]').innerHTML = big42(s); lift42(v, 'big'); }
   else if ('shut42' in x) drop42(b.closest('.lv42'));
   else if (x.pin42) { s.at = s.at === +x.pin42 ? -1 : +x.pin42; v.querySelector('[data-lv=big]').innerHTML = big42(s); v.querySelector(`[data-pin42="${x.pin42}"]`).focus({ preventScroll: true }); }
-  else if (x.tile42 === 'spot') v.querySelector('.ck42')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  else if (x.tab42 || x.tile42 === 'spot' || x.tile42 === 'trip') {
+    const c = v.querySelector('.ck42'); s.tab = x.tab42 || x.tile42; c.innerHTML = list42(s);
+    if (x.tab42) c.querySelector(`[data-tab42=${s.tab}]`).focus({ preventScroll: true }); else c.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
 });
 document.addEventListener('keydown', e => { const l = e.key === 'Escape' && !e.defaultPrevented && e.target.closest?.('.lv42'); if (l && !l.closest('.acct').querySelector('.jdlg,.s44')) drop42(l); });
