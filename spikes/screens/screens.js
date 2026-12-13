@@ -627,6 +627,33 @@ const LEGS27 = [
   ['Chưa chọn phương tiện liên tỉnh', trip20({ at: 2, days: MANY, name: 'Huế, Đà Nẵng, Hội An', sub: 'T6, 18/12 đến T3, 22/12, 2 người', img: 'danang', over: open27({ a: 'Huế', b: 'Đà Nẵng', g: null, by: '', far: true }) })],
   ['Khi đổi được phương tiện từng chặng', trip20({ over: open27({ ...A27, pick: 'car', picks: { walk: ['walk', '42 phút', '3 km'], moto: ['moto', '10 phút', '3,2 km'], car: ['car', '12 phút', '3,2 km'] } }) })]
 ];
+/* SCR-APP-28. Sửa từng mục của chuyến đã có lịch. Đổi ngày hoặc nơi đến thì lịch lệch (itineraryMismatch), app hỏi tạo lại; chỉ đổi số người, ngân sách thì tính lại chi phí, không hỏi */
+const dm28 = d => `${['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][d.getDay()]}, ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+const OLD28 = { d: 'vungtau', a: new Date(2026, 11, 18), b: new Date(2026, 11, 20), n: 2, m: 5000000 };
+const len28 = s => Math.round((s.b - s.a) / 864e5) + 1;
+const diff28 = s => { const o = s.old, r = []; if (s.d !== o.d) r.push(['Nơi đến', Places.NAME[o.d], Places.NAME[s.d], 1]); if (+s.a !== +o.a) r.push(['Ngày đi', dm28(o.a), dm28(s.a), 1]); if (+s.b !== +o.b) r.push(['Ngày về', dm28(o.b), dm28(s.b), 1]); if (s.n !== o.n) r.push(['Số người', `${o.n} người`, `${s.n} người`]); if (s.m !== o.m) r.push(['Ngân sách', dong(o.m), dong(s.m)]); return r; };
+const S28 = [];
+const ask28 = s => { const r = diff28(s), days = len28(s) !== len28(s.old); return `<div class="dim" data-go="stay"></div><div class="sheet low a28" role="dialog" aria-modal="true" aria-label="Tạo lại lịch trình" tabindex="-1">${mascot(s.busy ? 'think' : 'hi')}<h3>${s.busy ? 'Dừng lượt xếp lịch đang chạy?' : 'Tạo lại lịch cho khớp nhé?'}</h3><p>${s.busy ? 'AI đang xếp lịch theo thông tin cũ. Lưu thì lượt này dừng, bạn tạo lại theo thông tin mới.' : days ? `Lịch hiện tại có ${len28(s.old)} ngày, chuyến mới có ${len28(s)} ngày.` : 'Lịch hiện tại không còn khớp với chuyến đi.'}</p>
+<ul>${r.map(([t, a, b]) => `<li><span>${t}</span><div><s>${a}</s>${icon('arrowRight', 'b')}<b>${b}</b></div></li>`).join('')}</ul>${s.busy ? '' : `<p class="keep28">${icon('check', 'b')}<span>Hoạt động cố định hoặc đã sửa tay vẫn được giữ. Lịch cũ còn tới khi bạn chọn lịch mới.</span></p>`}
+<button type="button" class="btn primary block" data-go="new">${s.busy ? 'Lưu và tạo lại' : 'Tạo lại lịch trình'}</button><button type="button" class="btn text block" data-go="${s.busy ? 'stay' : 'keep'}">${s.busy ? 'Quay lại' : 'Giữ lịch hiện tại'}</button></div>`; };
+const few28 = s => `<div class="dim" data-go="shut"></div><div class="sheet low f28" role="dialog" aria-modal="true" aria-label="Số người, ngân sách" tabindex="-1"><h3>Mấy người, chi bao nhiêu?</h3><div class="t25"><span>Số người</span><div><button type="button" data-n="-1" aria-label="Bớt một người" ${s.n < 2 ? 'disabled' : ''}>${icon('remove', 'b')}</button><output aria-live="polite">${s.n}</output><button type="button" data-n="1" aria-label="Thêm một người" ${s.n > 19 ? 'disabled' : ''}>${icon('add', 'b')}</button></div></div><label class="m28"><span>Ngân sách cả chuyến</span><div><input inputmode="numeric" autocomplete="off" value="${s.m ? dong(s.m).slice(0, -2) : ''}" placeholder="Nhập số tiền"><em>đ</em></div></label><button type="button" class="btn primary block" data-go="shut">Xong</button></div>`;
+const page28 = s => {
+  const ch = diff28(s).map(x => x[0]), has = (...k) => ch.some(x => k.includes(x)), o = s.old;
+  const row = (k, i, t, v, was) => `<button type="button" class="${was ? 'fix' : ''}" data-row="${k}"><i>${icon(i, 'd', 'duo')}</i><span>${t}<b>${v}</b>${was ? `<s>${was}</s>` : ''}</span><em>Đổi</em></button>`;
+  return `<div class="h28" ${Places.PIC[s.d] ? pic(s.d) : ''}><button type="button" class="c" aria-label="Quay lại">${icon('back')}</button><h3>Đổi thông tin chuyến đi</h3></div><div class="b28"><div class="rows">${row('d', 'pin', 'Nơi đến', Places.NAME[s.d], has('Nơi đến') && Places.NAME[o.d])}${row('t', 'calendar', `Ngày đi, ngày về`, `${dm28(s.a)} đến ${dm28(s.b)}`, has('Ngày đi', 'Ngày về') && `${dm28(o.a)} đến ${dm28(o.b)}`)}${row('n', 'wallet', 'Số người, ngân sách', `${s.n} người, ${dong(s.m)}`, has('Số người', 'Ngân sách') && `${o.n} người, ${dong(o.m)}`)}${row('l', 'star', 'Sở thích, giờ giấc, đi lại', 'Biển, Ẩm thực')}</div><p>${has('Nơi đến', 'Ngày đi', 'Ngày về') ? 'Lưu xong, app sẽ hỏi bạn có tạo lại lịch không.' : has('Số người', 'Ngân sách') ? 'Lưu xong, app tính lại chi phí, lịch không đổi.' : 'Chạm vào mục muốn đổi.'}</p></div>
+<div class="foot19"><button type="button" class="btn primary block" data-go="save">Lưu</button></div>${s.ask ? ask28(s) : ''}${s.few ? few28(s) : ''}${s.where ? Places.overlay(s.d) : ''}${s.said ? `<div class="snackbar snack20" role="status"><span>${s.said}</span></div>` : ''}`;
+};
+const trip28 = (o = {}) => { const s = { ...OLD28, old: OLD28, ...o }; S28.push(s); return `<div class="view ui page ed28" data-s="${S28.length - 1}"><div class="root28">${page28(s)}</div><div class="cal28" hidden></div>${sysbar}${homebar}</div>`; };
+const later = { b: new Date(2026, 11, 22) };
+const CHANGE = [
+  ['', trip28()],
+  ['Đã đổi ngày về', trip28(later)],
+  ['Hỏi tạo lại lịch', trip28({ ...later, ask: true })],
+  ['Đổi sang nơi khác', trip28({ d: 'dalat', ask: true })],
+  ['Sửa số người, ngân sách', trip28({ n: 3, m: 7000000, few: true })],
+  ['Chỉ đổi số người, ngân sách', trip20({ sub: 'T6, 18/12 đến CN, 20/12, 3 người', snack: 'Đã tính lại chi phí' })],
+  ['AI đang xếp lịch dở', trip28({ ...later, ask: true, busy: true })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -654,6 +681,7 @@ const DONE = {
   '25': EDITS,
   '26': PICKS,
   '27': LEGS27,
+  '28': CHANGE,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -721,7 +749,7 @@ const seeAgain = v => {
 const shutSheet = v => v.querySelectorAll('.dim,.sheet.low').forEach(x => x.remove());
 const putSheet = (v, n, day, to) => { shutSheet(v); v.querySelector('.fsnack')?.remove(); v.insertAdjacentHTML('beforeend', addSheet(v.dataset.d, n, day)); v.querySelector(to).focus({ preventScroll: true }); };
 const seePlace = (v, d) => { v.dataset.d = d; const r = v.querySelector('.roll'); r.innerHTML = guide(d, !!v.querySelector('.doors')); r.scrollTop = 0; };
-document.addEventListener('input', e => { const v = e.target.closest('.find'), o = e.target.closest('.one'); if (o) { const q = e.target.value.trim(); o.querySelector('.rg').hidden = !!q; o.querySelector('.sl').innerHTML = Places.list({ d: [v.dataset.d], q, r: '', one: 1 }); } else if (v) seeAgain(v); });
+document.addEventListener('input', e => { const v = e.target.closest('.find'), o = v && e.target.closest('.one'); if (o) { const q = e.target.value.trim(); o.querySelector('.rg').hidden = !!q; o.querySelector('.sl').innerHTML = Places.list({ d: [v.dataset.d], q, r: '', one: 1 }); } else if (v) seeAgain(v); });
 document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest('.find'); if (!v) return; const o = v.querySelector('.one'); if (o) { o.remove(); v.querySelector('.any').focus({ preventScroll: true }); } else shutSheet(v); });
 document.addEventListener('click', e => {
   const v = e.target.closest('.find'), b = e.target.closest('button,.dim'); if (!v || !b) return;
@@ -913,3 +941,20 @@ document.addEventListener('click', e => {
   if ('close' in x) { o.remove(); if (s.back?.isConnected) s.back.focus({ preventScroll: true }); }
   else if (x.ride) { s.pick = x.ride; o.innerHTML = sheet27(s); o.querySelector('.g27').style.animation = 'none'; o.querySelector(`[data-ride="${x.ride}"]`).focus({ preventScroll: true }); }
 });
+/* SCR-APP-28: sửa từng mục rồi lưu. Ở mockup, tạo lại hoặc giữ lịch chỉ hiện câu báo; bản thật sang SCR-APP-16 hoặc SCR-APP-20 */
+const put28 = (v, f) => { v.querySelector('.root28').innerHTML = page28(S28[v.dataset.s]); if (f) v.querySelector(f)?.focus({ preventScroll: true }); };
+if (typeof mountDates === 'function') document.querySelectorAll('.ed28').forEach(v => { const s = S28[v.dataset.s], c = v.querySelector('.cal28'); mountDates(c, { host: v, from: s.a, to: s.b }); c.addEventListener('dates', () => { const [a, b] = [...c.querySelectorAll('.dr-f span')].map(x => x.textContent.split('/')).map(x => x.length === 3 ? new Date(+x[2], +x[1] - 1, +x[0]) : null); if (a && b && (+a !== +s.a || +b !== +s.b)) { s.a = a; s.b = b; put28(v); } }); });
+document.addEventListener('click', e => {
+  const m = e.target.closest('.acts20 button'); if (m && m.innerText.startsWith('Đổi thông tin')) return document.getElementById('scr-app-28')?.scrollIntoView();
+  const v = e.target.closest('.ed28'), b = e.target.closest('button,[data-go]'); if (!v || !b || !b.closest('.root28')) return; const s = S28[v.dataset.s], x = b.dataset; s.said = '';
+  if (x.row === 't') v.querySelector('.cal28 [data-side=from]').click();
+  else if (x.row === 'n') { s.few = true; put28(v, '.f28'); } else if (x.row === 'd') { s.where = true; put28(v, '.sr input'); }
+  else if (x.n) { s.n += +x.n; put28(v, `[data-n="${x.n}"]`); v.querySelector('.f28').style.animation = 'none'; }
+  else if ('shut' in x) { s.where = false; put28(v, '[data-row=d]'); } else if (x.d) { s.d = x.d; s.where = false; put28(v, '[data-row=d]'); }
+  else if (x.go === 'shut') { s.few = false; s.m = s.m || s.old.m; put28(v, '[data-row=n]'); } else if (x.go === 'stay') { s.ask = false; put28(v, '[data-go=save]'); }
+  else if (x.go === 'save') { const r = diff28(s); if (r.some(q => q[3])) { s.ask = true; put28(v, '.a28'); } else if (r.length) { s.old = { d: s.d, a: s.a, b: s.b, n: s.n, m: s.m }; s.said = 'Đã tính lại chi phí'; put28(v); } }
+  else if (x.go) { s.ask = s.busy = false; s.old = { d: s.d, a: s.a, b: s.b, n: s.n, m: s.m }; s.said = x.go === 'new' ? 'AI bắt đầu xếp lịch mới' : 'Đã lưu. Lịch cũ được giữ nguyên'; put28(v, '[data-go=save]'); }
+});
+document.addEventListener('input', e => { const v = e.target.closest('.ed28'); if (!v) return; const s = S28[v.dataset.s]; if (e.target.closest('.m28')) { s.m = Math.min(999999999, +e.target.value.replace(/\D/g, '')); e.target.value = s.m ? dong(s.m).slice(0, -2) : ''; } else if (e.target.closest('.sr')) { const q = { d: [s.d], q: e.target.value.trim(), r: '', one: 1 }; v.querySelector('.rg').hidden = !!q.q; v.querySelector('.sl').innerHTML = Places.list(q); } });
+document.addEventListener('click', e => { const r = e.target.closest('.ed28 .rg button'); if (!r) return; const v = r.closest('.ed28'); v.querySelectorAll('.rg button').forEach(b => b.setAttribute('aria-pressed', b === r)); v.querySelector('.sl').innerHTML = Places.list({ d: [S28[v.dataset.s].d], q: '', r: r.dataset.r, one: 1 }); });
+document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest?.('.ed28'), b = v && v.querySelector('.root28 [data-shut],.root28 .dim'); if (b) b.click(); });
