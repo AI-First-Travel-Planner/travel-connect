@@ -4,17 +4,20 @@ import 'package:flutter/material.dart';
 
 import '../../../core/formatting/money_input_formatter.dart';
 import '../../../core/theme/app_theme.dart';
+import '../domain/itinerary_option.dart';
 import '../domain/trip_request.dart';
+import 'trip_create_error_screen.dart';
 import 'trip_options_result_screen.dart';
+
+enum _GenerateState { loading, success, failure }
 
 /// Screen 05 · Đang tạo lịch trình — frame Figma 13:420 (393x852).
 ///
 /// Màn chờ trước màn kết quả: hiển thị tóm tắt dữ liệu người dùng đã nhập
 /// ở bước 1 (điểm đến, ngày, ngân sách) và skeleton cho các phương án.
-/// Mô phỏng quá trình tạo bằng trạng thái cục bộ rồi tự chuyển sang màn 06;
-/// nếu người dùng quay lại trong lúc chờ thì huỷ lần chuyển màn đó.
-/// Chạy thử cục bộ, chưa gọi REST API. "Huỷ" quay về màn 03 để chỉnh sửa,
-/// giữ nguyên dữ liệu bước 1 và lựa chọn ở bước 2.
+/// Quá trình tạo tách rõ trạng thái loading/success/failure để sau này
+/// nối API AI. Hiện dùng dữ liệu mock cục bộ, chưa gọi REST API.
+/// "Huỷ" quay về màn 03 để chỉnh sửa, giữ nguyên dữ liệu bước 1 và 2.
 class TripLoadingScreen extends StatefulWidget {
   const TripLoadingScreen({
     super.key,
@@ -24,6 +27,8 @@ class TripLoadingScreen extends StatefulWidget {
     required this.budget,
     this.travelers,
     this.delay = const Duration(milliseconds: 1200),
+    this.simulateFailure = false,
+    this.options,
   });
 
   final List<String> destinations;
@@ -32,6 +37,8 @@ class TripLoadingScreen extends StatefulWidget {
   final int budget;
   final int? travelers;
   final Duration delay;
+  final bool simulateFailure;
+  final List<ItineraryOption>? options;
 
   @override
   State<TripLoadingScreen> createState() => _TripLoadingScreenState();
@@ -39,17 +46,45 @@ class TripLoadingScreen extends StatefulWidget {
 
 class _TripLoadingScreenState extends State<TripLoadingScreen> {
   Timer? _timer;
+  _GenerateState _state = _GenerateState.loading;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer(widget.delay, _openResult);
+    _timer = Timer(widget.delay, _finish);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  void _finish() {
+    if (!mounted || _state != _GenerateState.loading) return;
+    if (widget.simulateFailure) {
+      setState(() => _state = _GenerateState.failure);
+      _openError();
+    } else {
+      setState(() => _state = _GenerateState.success);
+      _openResult();
+    }
+  }
+
+  void _openError() {
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => TripCreateErrorScreen(
+          destinations: widget.destinations,
+          departDate: widget.departDate,
+          returnDate: widget.returnDate,
+          budget: widget.budget,
+          travelers: widget.travelers,
+          simulateFailure: widget.simulateFailure,
+        ),
+      ),
+    );
   }
 
   void _openResult() {
@@ -64,6 +99,7 @@ class _TripLoadingScreenState extends State<TripLoadingScreen> {
             budget: widget.budget,
           ),
           travelers: widget.travelers,
+          options: widget.options,
         ),
       ),
     );
