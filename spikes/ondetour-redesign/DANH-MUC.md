@@ -1,0 +1,74 @@
+# Danh mục màn RD
+
+Mockup gồm đủ tính năng của travel-connect (mã FL) và OnDetour (mã OFL). Mỗi mã nằm ở ít nhất một màn. Vẽ từng màn, duyệt xong mới vẽ màn sau.
+
+Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) · [feature-list.md của OnDetour](../../reports/ondetour/feature-list.md)
+
+## Lên lịch bằng AI
+
+| Màn | Tên | Có gì | travel-connect | OnDetour | Trạng thái |
+|---|---|---|---|---|---|
+| RD-01 | Trang chủ | Kể một câu để AI lên lịch, chuyến của bạn, ý tưởng, lịch của mọi người | FL-07, FL-26 | OFL-38 | Đã duyệt |
+| RD-31 | Thông tin chuyến | Nhiều điểm đến, đổi thứ tự, ngày đi và về, ngân sách, số người, phương tiện | FL-04, FL-05, FL-18 | OFL-07 | Chưa vẽ |
+| RD-61 | AI đang lên lịch trình | Chờ, rời màn vẫn chạy, báo khi xong | FL-07 | OFL-38 | Đã duyệt |
+| RD-62 | So sánh 3 phương án | Chọn, báo phương án không phù hợp, lên lịch lại. Còn thiếu: phương án thay thế kèm các điểm vi phạm | FL-07, FL-08, FL-13, FL-20 | OFL-38 | Đã duyệt |
+| RD-63 | Lịch từng ngày, tùy chỉnh | Thêm, bớt, đổi giờ, đổi thứ tự, giữ cố định, gợi ý chưa xếp giờ, 3 lựa chọn ăn và ở, lên lịch lại phần chưa cố định | FL-10, FL-11, FL-12, FL-14, FL-15, FL-16, FL-20 | OFL-08, OFL-09, OFL-10, OFL-12 | Chưa vẽ |
+| RD-64 | Chi phí ước tính | Theo nhóm, dự phòng, phần vượt, phần chưa gồm | FL-13 | | Chưa vẽ |
+| RD-65 | Tối ưu lịch trình | Gần hơn, rẻ hơn, sắp lại điểm dừng, so trước và sau | FL-19, FL-37 | | Chưa vẽ |
+| RD-28 | Trợ lý AI | Hỏi đáp, sửa lịch bằng câu nói, gửi ảnh, số lượt còn lại, ghi nhớ sở thích | FL-21 | OFL-37, OFL-39 | Chưa vẽ |
+
+## Chuyến đi
+
+| Màn | Tên | Có gì | travel-connect | OnDetour | Trạng thái |
+|---|---|---|---|---|---|
+| RD-11 | Chuyến đi của tôi | Danh sách, sửa, xoá chuyến, ảnh bìa, ghi chú, việc cần làm, kỷ niệm | FL-15 | OFL-12, OFL-13 | Chưa vẽ |
+| RD-57 | Chi tiết hoạt động | Giờ mở cửa, gợi ý giờ, dự phòng, liên kết nhà cung cấp | FL-14, FL-30 | OFL-09, OFL-10 | Chưa vẽ |
+| RD-58 | Di chuyển giữa hai nơi | Đổi phương tiện, thêm chặng có giờ đi và giờ tới | FL-09 | OFL-11 | Chưa vẽ |
+| RD-18 | Thêm vào lịch | Nơi tham quan, chỗ ở, quán ăn, xếp vào ngày | FL-10, FL-11, FL-12, FL-16 | OFL-08 | Chưa vẽ |
+| RD-19 | Tour | Danh sách và chi tiết, mở trang đối tác, không đặt trong app | FL-30 | OFL-21 | Chưa vẽ |
+| RD-56 | Bản đồ chuyến đi | Điểm theo thứ tự, tuyến, chỉ đường, nơi thiếu vị trí | FL-17 | OFL-17 | Chưa vẽ |
+| RD-66 | Hôm nay trên đường đi | Việc kế tiếp, cảnh báo trễ, gợi ý gần, thời tiết và phương án khi mưa | FL-23, FL-24, FL-29 | | Chưa vẽ |
+| RD-13 | Đi cùng nhau | Thành viên, lời mời, mã tham gia, bình chọn, nhật ký thay đổi | FL-27 | OFL-30, OFL-31 | Chưa vẽ |
+| RD-22 | Chi tiêu | Ghi khoản chi, số dư, cảnh báo 80% và 100%, chia tiền, gom các chuyến | FL-27, FL-28 | OFL-34, OFL-35 | Chưa vẽ |
+| RD-54 | Quét hoá đơn | Chụp hoặc chọn ảnh | FL-28 | OFL-36 | Chưa vẽ |
+| RD-14 | Chia sẻ chuyến đi | Riêng tư, chỉ link, công khai | FL-25 | OFL-32 | Chưa vẽ |
+| RD-16 | Xuất lịch trình | PDF, mẫu xin visa | | OFL-14 | Chưa vẽ |
+| RD-15 | Nhìn lại chuyến đi | Phim ngắn trên bản đồ | | OFL-15 | Chưa vẽ |
+
+## Khám phá và cộng đồng
+
+| Màn | Tên | Có gì | travel-connect | OnDetour | Trạng thái |
+|---|---|---|---|---|---|
+| RD-60 | Khám phá | Bảng tin ba tab, thích, lưu, dịch, ẩn, báo cáo | FL-25 | OFL-22, OFL-26, OFL-28, OFL-29 | Đã duyệt |
+| RD-04 | Tìm | Người, bài, lịch trình, nơi, chỗ ở, tour, sự kiện | | OFL-18 | Chưa vẽ |
+| RD-02 | Bản đồ khám phá | Các lớp, đổi thành phố | | OFL-16 | Chưa vẽ |
+| RD-06 | Chi tiết địa điểm | Đánh giá, ảnh, check-in, gần đó, lưu, thêm vào chuyến | FL-11, FL-12, FL-25 | OFL-19 | Chưa vẽ |
+| RD-25 | Sự kiện | Lịch, nơi tổ chức, tham gia | | OFL-20 | Chưa vẽ |
+| RD-09 | Bài đăng và bình luận | Bình luận, gửi cho bạn, báo cáo | FL-25 | OFL-26, OFL-28 | Chưa vẽ |
+| RD-10 | Chuyến được chia sẻ | Xem kiểu câu chuyện hoặc gọn, dùng lại và nhờ AI chỉnh | FL-25, FL-26 | OFL-24, OFL-25 | Chưa vẽ |
+| RD-50 | Check-in | Chụp, chọn nơi, viết và chấm điểm | FL-25 | OFL-23 | Chưa vẽ |
+| RD-08 | Trang người khác | Bản đồ nơi đã tới, bài, theo dõi, chặn | FL-25 | OFL-26, OFL-27 | Chưa vẽ |
+| RD-03 | Cộng đồng, trò chuyện | Nhóm chat của chuyến, nhắn tin, hỏi AI trong nhóm | | OFL-33 | Chưa vẽ |
+| RD-42 | Đóng góp địa điểm | Thêm nơi mới, đề xuất sửa, báo đóng cửa | | OFL-29 | Chưa vẽ |
+
+## Tài khoản
+
+| Màn | Tên | Có gì | travel-connect | OnDetour | Trạng thái |
+|---|---|---|---|---|---|
+| RD-70 | Hướng dẫn lần đầu | Ba bước ngắn | FL-36 | OFL-06 | Chưa vẽ |
+| RD-71 | Đăng ký, đăng nhập | Email, Google, xác nhận 18+, điều khoản, khoá sau 5 lần sai | FL-01, FL-31 | | Chưa vẽ |
+| RD-72 | Xác minh email, đặt lại mật khẩu | | FL-01 | | Chưa vẽ |
+| RD-36 | Trang cá nhân | Ảnh, giới thiệu, mạng xã hội, bài và chuyến đi | | OFL-01 | Chưa vẽ |
+| RD-73 | Hồ sơ du lịch | Tuổi, sở thích, phong cách, phương tiện, bỏ trống được | FL-02 | OFL-39 | Chưa vẽ |
+| RD-05 | Thông báo | Tất cả, lời mời, yêu cầu, nhắc lịch | FL-29 | OFL-40 | Chưa vẽ |
+| RD-39 | Cài đặt | Ngôn ngữ, tiền tệ, sáng tối, dùng khi mất mạng, mã giới thiệu, đăng xuất | FL-01, FL-22 | OFL-02, OFL-05, OFL-06 | Chưa vẽ |
+| RD-47 | Quyền riêng tư | Dữ liệu sử dụng, ghi nhớ của AI, người đã chặn, chính sách | FL-31 | OFL-03, OFL-28 | Chưa vẽ |
+| RD-74 | Xoá tài khoản | Hai bước xác nhận, xoá xong thì đăng xuất | FL-03 | OFL-04 | Chưa vẽ |
+
+## Không có màn riêng
+
+| Mã | Vì sao |
+|---|---|
+| FL-06 | Xử lý bên trong |
+| FL-32, FL-33, FL-35 | Hiệu năng, đánh giá chất lượng, dữ liệu 6 điểm đến |
+| FL-34 | Việc phát hành. Phần người dùng thấy nằm ở RD-62 (báo phương án) và RD-74 (xoá tài khoản) |
