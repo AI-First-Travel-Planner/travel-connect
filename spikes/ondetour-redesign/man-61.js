@@ -3,7 +3,7 @@ STATE.jobs = () => [];
 const PLACES = [['Đà Lạt', 'dalat'], ['Hội An', 'hoianst'], ['Vũng Tàu', 'vungtau'], ['Huế', 'hue'], ['Đà Nẵng', 'danang'], ['Nha Trang', 'nhatrang'], ['Hà Nội', 'hanoi'], ['Hà Tiên', 'hatien'], ['Hồ Chí Minh', 'hcm'], ['Sài Gòn', 'hcm']];
 const where = q => PLACES.find(([n]) => q.toLowerCase().includes(n.toLowerCase()));
 const jobName = j => [where(j.q)?.[0] || 'Chuyến mới', j.d].filter(Boolean).join(', ');
-const jobRow = (j, i) => `<button type="button" class="mini job ${j.done ? 'done' : ''}" ${a('seeJob', i)}><i ${j.done && where(j.q) ? IMG(where(j.q)[1]) : ''}>${j.done && where(j.q) ? '' : mascot(j.done ? 'happy' : 'think', 'inv')}</i><span><b>${jobName(j)}</b>${j.picked ? 'Đã lưu lịch trình' : j.done ? 'Có 3 phương án, chọn một' : 'AI đang lên lịch trình'}</span>${I('caret-right')}</button>`;
+const jobRow = (j, i) => `<button type="button" class="mini job ${j.done ? 'done' : ''}" ${a('seeJob', i)}><i ${j.done && where(j.q) ? IMG(where(j.q)[1]) : ''}>${j.done && where(j.q) ? '' : mascot(j.done ? 'happy' : 'think', 'inv')}</i><span><b>${jobName(j)}</b>${j.done && j.cur && !j.fresh ? 'Đã lưu lịch trình' : j.done ? 'Có 3 phương án, chọn một' : 'AI đang lên lịch trình'}</span>${I('caret-right')}</button>`;
 /* Cảnh nền lặp sau mỗi 360px nên trôi liền mạch */
 const hill = (c, d) => `<svg class="${c}" viewBox="0 0 720 300" aria-hidden="true"><path d="${d}"/><path d="${d}" transform="translate(360)"/></svg>`;
 const SIGHTS = ['hoianst', 'mykhe', 'cham', 'dalat'];
@@ -37,7 +37,7 @@ Object.assign(ACT, {
     ACT.seeJob(app, S.jobs.length - 1);
     runJob(app, j);
   },
-  seeJob(app, i) { const j = app.S.jobs[i]; app.S.job = i; if (j.picked) return ACT.go(app, 'itinerary', 'Lịch trình ' + jobName(j)); if (j.done) return ACT.options(app); app.stack.push({ n: 'plan' }); app.draw(); },
+  seeJob(app, i) { const j = app.S.jobs[i]; app.S.job = i; if (j.done && j.cur && !j.fresh) { app.S.day = 0; return ACT.go(app, 'itinerary', 'Lịch trình ' + jobName(j)); } if (j.done) return ACT.options(app); app.stack.push({ n: 'plan' }); app.draw(); },
 });
 const ask = app => { ACT.idea(app, 0); ACT.plan(app); };
 MAN.push(['61', 'AI đang lên lịch trình', 'home', [
