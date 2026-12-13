@@ -338,15 +338,19 @@ const ROUND = ['', 'Có thứ tự nhanh hơn', 'Đã đổi sang thứ tự nha
 /* SCR-APP-14. Nơi ở đã đặt: mở từ bước 4 của SCR-APP-12, nội dung và xử lý cũng ở bieu-mau.js */
 const STAY = ['', 'Đang gõ tìm', 'Nhập giá', 'Đã nhập giá', 'Bấm lưu khi chưa nhập giá', 'Nhập địa chỉ', 'Đã thấy vị trí', 'Chưa tìm được vị trí', 'Đi nhiều nơi', 'Đã lưu nơi ở', 'Giá cao hơn ngân sách', 'Không có tên đang tìm'].map((n, i) => [n, `<div class="view ui page v12" data-i="14${i ? String.fromCharCode(97 + i) : ''}"></div>`]);
 /* Hết SCR-APP-12, 13, 14 */
-/* SCR-APP-42. Email, cách đăng nhập, trạng thái xác minh lấy từ `GET /account/me`. "Nơi đã đi" app tự tính từ các chuyến đã qua có lịch trình, đứng ở cùng dữ liệu mẫu với SCR-APP-11. Tên người dùng chờ DQ-30 */
-const CITY = [['hcm', 'TP.HCM', '10/2026'], ['hoian', 'Hội An', '09/2026'], ['vungtau', 'Vũng Tàu'], ['dalat', 'Đà Lạt'], ['danang', 'Đà Nẵng'], ['hanoi', 'Hà Nội']];
-const stamps = n => `<section class="been" aria-label="Nơi đã đi"><h4>Nơi đã đi<span>${n} nơi</span></h4><ul class="stamps">${CITY.slice(0, n).map(([p, t, d]) => `<li class="in" aria-label="${t}, đã đi tháng ${d}"><i ${pic(p)}></i><b>${t}</b><small>${d}</small></li>`).join('')}</ul></section>`;
+/* SCR-APP-42. Email, cách đăng nhập, trạng thái xác minh lấy từ `GET /account/me`. Vẽ lại theo trang cá nhân của OnDetour, Sang chốt 13/12: ba ô số, bản đồ nơi đã đi, bài check-in; cài đặt nằm sau nút bánh răng. Nơi đã đi tính từ các chuyến đã qua có lịch trình. Số người theo dõi và check-in backend chưa có. Tên người dùng chờ DQ-30 */
+/* Bản đồ Việt Nam vẽ tay từ toạ độ, có Hoàng Sa, Trường Sa, Phú Quốc, Côn Đảo. Chỉ để nhìn tổng quan, không dùng dẫn đường. Hai ô màu là quanh nơi đã đi */
+const LAND42 = 'M123.1 44.5Q126.0 45.3 123.7 47.2L115.5 53.7Q113.2 55.6 110.7 57.3L103.9 61.6Q101.4 63.3 100.3 66.0L98.6 70.4Q97.4 73.1 94.8 74.5L88.3 77.9Q85.6 79.3 84.8 82.2L82.5 90.9Q81.7 93.7 81.3 96.7L80.8 100.1Q80.3 103.0 81.9 105.5L84.0 108.7Q85.6 111.3 88.1 113.0L93.1 116.7Q95.5 118.5 96.3 121.4L97.6 125.9Q98.4 128.8 100.4 131.0L107.3 138.9Q109.3 141.1 111.5 143.1L117.8 148.5Q120.1 150.4 122.6 152.1L127.5 155.5Q129.9 157.2 131.1 158.6L131.7 159.3Q132.9 160.7 134.8 163.0L140.8 169.8Q142.7 172.0 143.6 174.9L146.4 183.6Q147.3 186.5 147.8 189.4L150.0 201.0Q150.6 204.0 150.8 207.0L151.4 214.4Q151.6 217.4 152.3 220.3L153.4 224.8Q154.1 227.7 153.1 230.5L150.6 237.2Q149.6 240.0 148.8 242.9L146.5 250.6Q145.7 253.4 143.3 255.2L135.3 261.3Q132.9 263.1 130.4 264.8L120.6 271.3Q118.1 273.0 115.3 274.0L110.7 275.5Q107.9 276.5 105.3 276.3L104.0 276.3Q101.4 276.1 101.0 279.1L100.4 284.4Q100.0 287.4 97.9 289.5L92.7 294.6Q90.6 296.7 87.9 298.2L78.4 303.5Q75.8 304.9 73.2 306.5L65.6 311.2Q63.0 312.8 63.1 309.8L63.5 296.6Q63.6 293.6 64.9 290.9L66.6 287.1Q67.9 284.3 65.6 282.4L59.4 277.4Q57.1 275.5 59.3 273.4L66.7 266.2Q68.9 264.1 71.9 264.3L80.7 264.6Q83.7 264.8 86.2 263.5L87.4 262.9Q90.0 261.7 88.4 259.1L85.2 253.9Q83.7 251.4 86.6 250.6L92.6 249.0Q95.5 248.3 97.9 246.5L103.9 241.9Q106.3 240.0 109.0 238.6L113.5 236.3Q116.1 234.9 116.4 231.9L117.8 216.2Q118.1 213.3 117.5 210.3L114.8 197.6Q114.2 194.7 114.9 191.8L118.3 179.1Q119.1 176.2 117.6 173.6L111.7 163.3Q110.2 160.7 108.2 158.5L100.5 150.5Q98.4 148.3 96.9 145.8L92.1 137.5Q90.6 135.0 88.8 132.6L81.5 122.9Q79.7 120.5 78.0 118.1L71.6 108.6Q69.9 106.1 67.3 104.6L59.7 100.4Q57.1 98.9 54.6 97.2L48.8 93.4Q46.3 91.7 48.0 89.2L49.5 87.0Q51.2 84.5 53.9 83.2L62.2 79.5Q65.0 78.3 63.2 75.9L56.9 67.3Q55.1 64.9 52.2 64.5L44.3 63.3Q41.3 62.8 38.5 62.0L33.4 60.6Q30.5 59.8 29.4 56.9L25.7 47.1Q24.6 44.3 22.8 41.9L13.7 30.2Q11.8 27.8 14.5 26.5L19.9 24.0Q22.6 22.7 25.6 22.7L32.4 22.7Q35.4 22.7 38.4 22.4L44.3 21.9Q47.2 21.6 50.0 20.4L60.3 15.7Q63.0 14.4 65.6 12.9L71.2 9.7Q73.8 8.2 76.2 10.1L82.3 14.7Q84.6 16.5 87.6 17.1L97.5 19.0Q100.4 19.6 99.9 22.5L98.9 28.0Q98.4 30.9 100.6 33.0L106.1 38.1Q108.3 40.2 111.2 41.0ZM46.5 276.1Q47.2 274.0 48.0 276.1L48.4 277.1Q49.2 279.2 48.6 280.7L48.3 281.4Q47.6 282.9 46.7 281.4L46.2 280.7Q45.3 279.2 46.1 277.1Z';
+const line42 = d => `<svg class="i" viewBox="0 0 256 256" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const GEAR42 = line42('M108 55L111 29L145 29L148 55L166 62L186 47L209 70L194 90L201 108L227 111L227 145L201 148L194 166L209 186L186 209L166 194L148 201L145 227L111 227L108 201L90 194L70 209L47 186L62 166L55 148L29 145L29 111L55 108L62 90L47 70L70 47L90 62ZM128 96a32 32 0 1 0 .01 0Z'), WIDE42 = line42('M160 48h48v48M96 208H48v-48M208 160v48h-48M48 96V48h48');
+const GONE42 = [['Hội An', 'hoian', '09/2026', '3 ngày', '47.0%;top:46.7%'], ['TP.HCM', 'hcm', '10/2026', '2 ngày', '35.6%;top:76.9%']];
+const vn42 = (n, at = -1, big = false) => `<div class="vn42"><svg viewBox="0 0 282 347" aria-hidden="true"><defs><clipPath id="c42"><path d="${LAND42}"/></clipPath></defs><path class="ld" d="${LAND42}"/>${n ? '<g clip-path="url(#c42)"><circle cx="100" cy="267" r="17"/><circle cx="128" cy="162" r="17"/></g>' : ''}<path class="is" d="M189.0 163.8h.01M196.9 148.3h.01M204.7 140.1h.01M211.6 142.2h.01M218.5 157.6h.01M199.8 155.6h.01M202.8 311.1h.01M222.5 291.5h.01M238.2 279.2h.01M251.0 260.6h.01M250.0 275.1h.01M224.4 318.3h.01M261.8 287.4h.01M216.5 268.9h.01M242.1 303.9h.01M98.4 310.5h.01"/><text x="207" y="124">Hoàng Sa</text><text x="232" y="243">Trường Sa</text></svg>${GONE42.slice(0, n).map(([t, p, , , xy], i) => big ? `<button type="button" class="pn42" style="left:${xy}" data-pin42="${i}" aria-pressed="${i === at}" aria-label="${t}"><i ${pic(p)}></i></button>` : `<span class="pn42" style="left:${xy}"><i ${pic(p)}></i></span>`).join('')}</div>`;
 const arow = (i, t, s = '') => `<button type="button" class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>${s}</span>${icon('arrowRight', 'r')}</button>`;
 /* Sở thích đang lưu hiện ngay trên thẻ, bấm mục nào sửa mục đó. SCR-APP-44 Hồ sơ đã gộp vào đây, mã không dùng lại */
 const GO44 = { 'Đi bộ': ['walk', 'Đi bộ'], 'Xe máy': ['moto', 'Xe máy'], 'Taxi, xe công nghệ': ['car', 'Taxi'], 'Ô tô cá nhân': ['car', 'Ô tô'] };
 const ME44 = { name: USERNAME, ph: '', like: ['beach', 'restaurant'], go: 'Ô tô cá nhân', way: 'Cân bằng', m: 5000000, age: 0 }, NEW44 = { name: '', ph: '', like: [], go: '', way: '', m: 0, age: 0 };
-const S44 = [], face44 = s => `<span class="tl-avatar lg ph44" ${s.ph ? pic(s.ph) : ''}>${s.ph ? '' : AVATAR}</span>`;
-const who44 = s => `<button type="button" class="fc44" data-low44="face" aria-label="Đổi ảnh">${face44(s)}<i>${icon('camera', 'b')}</i></button><div><h3 class="${s.name ? '' : 'mail'}">${s.name ? s.name.replace(/[&<>]/g, c => `&#${c.charCodeAt(0)};`) : ME.replace('@', '@<wbr>')}</h3><p>${s.name ? ME : 'Đăng nhập bằng email'}</p></div><button type="button" class="me44" data-low44="name" aria-label="${s.name ? 'Đổi tên' : 'Thêm tên'}">${icon('edit')}</button>`;
+const esc42 = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), S44 = [], face44 = s => `<span class="tl-avatar lg ph44" ${s.ph ? pic(s.ph) : ''}>${s.ph ? '' : AVATAR}</span>`;
+const who44 = s => `<button type="button" class="fc44" data-low44="face" aria-label="Đổi ảnh">${face44(s)}<i>${icon('camera', 'b')}</i></button><button type="button" class="nm42 ${s.name ? '' : 'no'}" data-low44="name" aria-label="${s.name ? `${esc42(s.name)}, đổi tên` : 'Thêm tên của bạn'}"><h3>${s.name ? esc42(s.name) : 'Thêm tên của bạn'}</h3>${icon('edit')}</button>${s.n ? '<p class="fo42"><span><b>8</b> người theo dõi</span><span><b>3</b> đang theo dõi</span></p>' : ''}`;
 const likes = s => {
   const t = s.like.map(k => T12.like.find(x => x[0] === k)).map(([k, t]) => `<span>${icon(k, 'd', 'duo')}${t}</span>`).join(''), row = (k, i, t, v) => `<button type="button" class="rw44" data-low44="${k}"><i>${icon(i, 'd', 'duo')}</i><span>${t}</span><b class="${v ? '' : 'no'}">${v || 'Thêm'}</b>${icon('arrowRight', 'b')}</button>`;
   return `<section class="acard titled my44"><h4>Cho chuyến sau</h4><p>Điền sẵn khi bạn tạo chuyến mới.</p><button type="button" class="likes" data-low44="like"><span class="lh"><b>Sở thích</b><span>${t ? 'Sửa' : 'Thêm'}</span></span>${t ? `<span class="lc">${t}</span>` : ''}</button>${row('go', s.go ? GO44[s.go][0] : 'car', 'Đi lại', s.go && GO44[s.go][1])}${row('way', 'luggage', 'Kiểu đi', s.way)}${row('m', 'wallet', 'Ngân sách', s.m ? dong(s.m) : '')}${row('age', 'person', 'Tuổi', s.age)}</section>`;
@@ -359,8 +363,17 @@ const PERM = {
 const pask = k => `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="pq" data-ask="${k}"><i class="pico">${icon(k, 'd', 'duo')}</i><h3 id="pq">${PERM[k][0]}</h3><p>${PERM[k][1]}</p><div class="acts"><button type="button" class="btn text">Để sau</button><button type="button" class="btn primary">Tiếp tục</button></div></div>`;
 const ablk = (i, t) => `<button type="button" class="arow"><i>${icon(i, 'd', 'duo')}</i><span><b>${t}</b>Đang chặn. Mở cài đặt máy</span>${icon('openInNew')}</button>`;
 const perms = off => `<section class="acard">${off ? ablk('bell', 'Nhắc trước giờ đi') : asw('bell', 'Nhắc trước giờ đi', 'Báo trước 30 phút')}</section>`;
-const acct = ({ named = true, n = 2, verify = false, load = false, off = false, end = false, over = '', me = {} } = {}) => { const s = { ...(named ? ME44 : NEW44), low: '', val: '', miss: '', ...me }; S44.push(s); return `<div class="view ui main acct${end ? ' end' : ''}" data-h="${S44.length - 1}">${sysbar}<div class="roll"><div class="acov" ${pic(n || load ? 'hoian' : 'vungtau')}></div><header class="awho">${load ? `<span class="tl-avatar lg">${AVATAR}</span><div role="status" aria-label="Đang tải">${bone('130px', 26)}${bone('170px', 18)}</div>` : who44(s)}</header>
-<div class="alist">${verify ? `<div class="banner warning averify" role="status">${icon('mail')}<div><b>Email chưa xác minh</b>Xác minh để đặt lại được mật khẩu khi quên.</div><button type="button" class="btn text">Xác minh</button></div>` : ''}${load ? bone('100%', 158, 24) : n ? stamps(n) : ''}${load ? bone('100%', 330, 24) : likes(s)}${perms(off)}<section class="acard titled"><h4>Tài khoản</h4>${arow('mail', 'Đăng nhập và mật khẩu', named && !verify ? 'Email, Google' : 'Email')}${arow('eyeOff', 'Dữ liệu và quyền riêng tư', 'Gồm xoá tài khoản')}</section><button type="button" class="btn destructive block aout">Đăng xuất</button><div class="alinks"><button type="button">Điều khoản</button><button type="button">Thông tin ứng dụng</button></div></div></div>${navbar(4)}${homebar}${over}<div class="l44">${lay44(s)}</div></div>`; };
+/* Trang cá nhân, rồi hai lớp phủ: Cài đặt (nút bánh răng) và Nơi đã đi (bấm bản đồ) */
+const CHECK42 = [['Phố cổ Hội An', 'Hội An', 'hoianst', 5, '09/2026'], ['Mì Quảng Bếp Phố', 'Hội An', 'miquang', 4, '09/2026'], ['Phố đi bộ Nguyễn Huệ', 'TP.HCM', 'hcm', 4, '10/2026']];
+const tiles42 = n => `<ul class="ti42">${[['luggage', n, 'Chuyến đi', 'trip'], ['camera', n && 3, 'Check-in', 'spot'], ['bookmark', n && 7, 'Đã lưu', 'keep']].map(([i, k, t, g]) => `<li><button type="button" data-tile42="${g}">${icon(i, 'd', 'duo')}<b>${k}</b>${t}</button></li>`).join('')}</ul>`;
+const body42 = (s, load) => load ? `<div class="sk42" role="status" aria-label="Đang tải">${bone('100%', 104, 26)}${bone('100%', 400, 30)}</div>` : `${tiles42(s.n)}<section class="mp42" aria-label="Nơi đã đi">${s.n ? `<button type="button" class="op42" data-big42 aria-label="Đã đi 2 trên 34 tỉnh, thành. Xem bản đồ lớn"><span class="ct42"><b>2/34</b>tỉnh, thành đã đi</span><em>${WIDE42}</em>${vn42(s.n)}</button>` : `<div class="go42">${vn42(0)}<div><span class="ct42"><b>0/34</b>tỉnh, thành đã đi</span><p>Đi tới đâu, bản đồ sáng tới đó.</p></div><button type="button" class="btn primary block">Tạo chuyến đi</button></div>`}</section>
+${s.n ? `<section class="ck42"><h4>Check-in của bạn</h4><ul>${CHECK42.map(([t, d, p, r, m]) => `<li><button type="button" ${pic(p)} aria-label="${t}, ${d}, ${m}, ${r} sao"><span><b>${t}</b>${d}, ${m}</span><em>${icon('star', 'f')}${r}</em></button></li>`).join('')}</ul></section>` : ''}`;
+const big42 = s => `<header class="hd36"><button type="button" class="c" data-shut42 aria-label="Quay lại">${icon('back')}</button><h3>Nơi đã đi</h3></header><div class="bm42">${vn42(s.n, s.at, true)}</div><div class="bt42">${s.at < 0 ? `<p class="ct42"><b>2/34</b>tỉnh, thành đã đi</p>` : `<p class="at42"><i ${pic(GONE42[s.at][1])}></i><span><b>${GONE42[s.at][0]}</b>${GONE42[s.at][2]}, ${GONE42[s.at][3]}</span></p>`}<button type="button" class="btn primary block" data-send42>${icon('share')}Chia sẻ bản đồ</button></div>`;
+const acct = ({ named = true, n = 2, verify = false, load = false, off = false, end = false, set = false, big = false, over = '', me = {} } = {}) => { const s = { ...(named ? ME44 : NEW44), n, at: -1, low: '', val: '', miss: '', ...me }; S44.push(s); return `<div class="view ui main acct${end ? ' end' : ''}" data-h="${S44.length - 1}">${sysbar}<div class="roll"><button type="button" class="gr42" data-set42 aria-label="Cài đặt">${GEAR42}</button><header class="awho">${load ? `${bone('96px', 96, 48)}${bone('150px', 30)}${bone('210px', 20)}` : who44(s)}</header>
+<div class="alist">${verify ? `<div class="banner warning averify" role="status">${icon('mail')}<div><b>Email chưa xác minh</b>Xác minh để đặt lại được mật khẩu khi quên.</div><button type="button" class="btn text">Xác minh</button></div>` : ''}${body42(s, load)}</div></div>${navbar(4)}
+<div class="lv42" data-lv="big" ${big ? '' : 'hidden'}>${big42(s)}</div>
+<div class="lv42" data-lv="set" ${set ? '' : 'hidden'}><header class="hd36"><button type="button" class="c" data-shut42 aria-label="Quay lại">${icon('back')}</button><h3>Cài đặt</h3></header><div class="sr42">${likes(s)}${perms(off)}<section class="acard titled"><h4>Tài khoản</h4>${arow('mail', 'Đăng nhập và mật khẩu', ME)}${arow('eyeOff', 'Dữ liệu và quyền riêng tư', 'Gồm xoá tài khoản')}</section><div class="alinks"><button type="button">Điều khoản</button><button type="button">Thông tin ứng dụng</button></div></div><div class="ft42"><button type="button" class="btn destructive block aout">Đăng xuất</button></div></div>
+${homebar}${over}<div class="l44">${lay44(s)}</div></div>`; };
 const lay44 = s => `${s.snack ? `<div class="snackbar snack20" role="status"><span>${s.snack}</span></div>` : ''}${s.low ? low44(s) + homebar : ''}`;
 const aask = `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-labelledby="aq"><h3 id="aq">Đăng xuất?</h3><p>Chuyến đi của bạn vẫn được giữ. Đăng nhập lại là thấy.</p><div class="acts"><button type="button" class="btn text">Ở lại</button><button type="button" class="btn destructive">Đăng xuất</button></div></div>`;
 /* SCR-APP-16. Bốn chặng là bốn `stage` thật của lượt tạo, hỏi lại 2 giây một lần; không chạy phần trăm giả. step 4 là đã xong */
@@ -1085,25 +1098,28 @@ const low44 = s => {
     : `${num44(s, 'Tuổi', 'tuổi', 3)}${miss44(s)}<p class="nt44">Chỉ mình bạn thấy. Để trống cũng được.</p>${save}`;
   return `<div class="dim" data-x44="shut"></div><form class="low s37 s44" novalidate role="dialog" aria-modal="true" aria-labelledby="q44"><header><h3 id="q44">${open44[k]}</h3><button type="button" class="x44" data-x44="x" aria-label="Đóng">${icon('close')}</button></header>${body}</form>`;
 };
-const at42 = me => acct({ me });
+const at42 = (me, set = true) => acct({ me, set });
 const ACCOUNT = [
   ['', acct()],
   ['Email chưa xác minh', acct({ verify: true })],
   ['Người mới, chưa có tên', acct({ named: false, n: 0 })],
-  ['Hỏi lại khi đăng xuất', acct({ end: true, over: aask })],
+  ['Hỏi lại khi đăng xuất', acct({ set: true, end: true, over: aask })],
   ['Đang tải', acct({ load: true })],
   null,
-  ['Giải thích trước khi xin quyền', acct({ over: pask('bell') })],
-  ['Máy đang chặn quyền', acct({ off: true })],
-  ['Đổi tên', at42({ low: 'name', val: USERNAME })],
+  ['Giải thích trước khi xin quyền', acct({ set: true, over: pask('bell') })],
+  ['Máy đang chặn quyền', acct({ set: true, off: true })],
+  ['Đổi tên', at42({ low: 'name', val: USERNAME }, false)],
   ['Chưa nhập tên', acct({ named: false, n: 0, me: { low: 'name', miss: 'Nhập tên của bạn.' } })],
-  ['Đổi ảnh', at42({ low: 'face', ph: 'palms' })],
+  ['Đổi ảnh', at42({ low: 'face', ph: 'palms' }, false)],
   ['Chọn sở thích', at42({ low: 'like', val: ['beach', 'restaurant', 'camera'] })],
   ['Chọn cách đi lại', at42({ low: 'go' })],
   ['Chọn kiểu đi', at42({ low: 'way' })],
   ['Nhập ngân sách', at42({ low: 'm', val: '5.000.000' })],
   ['Tuổi chưa hợp lệ', at42({ low: 'age', val: '12', miss: 'Tuổi chưa hợp lệ. Nhập từ 18 đến 120.' })],
-  ['Đã lưu', at42({ like: ['beach', 'restaurant', 'camera'], snack: 'Đã lưu' })]
+  ['Đã lưu', at42({ like: ['beach', 'restaurant', 'camera'], snack: 'Đã lưu' })],
+  ['Cài đặt', acct({ set: true })],
+  ['Bản đồ nơi đã đi', acct({ big: true })],
+  ['Chọn một nơi trên bản đồ', acct({ big: true, me: { at: 0 } })]
 ];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
@@ -1256,9 +1272,8 @@ document.addEventListener('click', e => {
   else if (b.matches('.kill')) { const out = [...v.dataset.out.split('|').filter(Boolean), b.dataset.id]; v.dataset.out = out.join('|'); v.querySelector('.roll').innerHTML = jbody(v.dataset.m, out, v.dataset.on); jshow(v, jgone(b.dataset.id)); }
 });
 
-/* SCR-APP-42: hỏi lại trước khi đăng xuất, giải thích trước khi xin quyền; cuộn qua ảnh thì thanh trạng thái có nền */
-document.querySelectorAll('.acct .roll').forEach(r => r.addEventListener('scroll', () => r.closest('.view').classList.toggle('plainbar', r.scrollTop > 84), { passive: true }));
-document.querySelectorAll('.acct.end .roll').forEach(r => { r.scrollTop = r.scrollHeight; });
+/* SCR-APP-42: hỏi lại trước khi đăng xuất, giải thích trước khi xin quyền */
+document.querySelectorAll('.acct.end .sr42').forEach(r => { r.scrollTop = r.scrollHeight; });
 const aShut = v => v.querySelectorAll('.dim,.jdlg').forEach(x => x.remove());
 document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest('.acct'); if (v && v.querySelector('.jdlg')) { const k = v.querySelector('.jdlg').dataset.ask; aShut(v); (k ? v.querySelector(`.switch[data-k="${k}"]`) : v.querySelector('.aout')).focus({ preventScroll: true }); } });
 document.addEventListener('click', e => {
@@ -1677,7 +1692,7 @@ document.addEventListener('keydown', e => { const o = e.target.closest?.('.b56')
 const draw44 = (v, f) => { v.querySelector('.l44').innerHTML = lay44(S44[v.dataset.h]); if (f) { const x = v.querySelector(f); x?.focus({ preventScroll: true }); if (x?.matches('input')) x.setSelectionRange(99, 99); } };
 const show44 = (v, k) => { const s = S44[v.dataset.h]; s.low = k; s.miss = ''; s.snack = ''; s.val = k === 'like' ? [...s.like] : k === 'm' ? s.m ? dong(s.m).slice(0, -2) : '' : k === 'age' ? s.age || '' : s.name; s.was = String(s.val); draw44(v, '.s44 input,.s44 :not(header)>button'); };
 const shut44 = v => { const s = S44[v.dataset.h], k = s.low; s.low = ''; s.miss = ''; draw44(v, `[data-low44=${k}]`); };
-const keep44 = (v, k, val) => { const s = S44[v.dataset.h]; s[k] = val; s.low = ''; s.busy = false; v.querySelector('.awho').innerHTML = who44(s); v.querySelector('.my44').outerHTML = likes(s); tell20(v, s, () => draw44(v), 'Đã lưu'); v.querySelector(`[data-low44=${k === 'ph' ? 'face' : k}]`).focus({ preventScroll: true }); };
+const keep44 = (v, k, val) => { const s = S44[v.dataset.h]; s[k] = val; s.low = ''; s.busy = false; if (k === 'name' || k === 'ph') v.querySelector('.awho').innerHTML = who44(s); else v.querySelector('.my44').outerHTML = likes(s); tell20(v, s, () => draw44(v), 'Đã lưu'); v.querySelector(`[data-low44=${k === 'ph' ? 'face' : k}]`).focus({ preventScroll: true }); };
 document.addEventListener('click', e => {
   const v = e.target.closest('.acct'), b = e.target.closest('[data-low44],.l44 button,[data-x44]'); if (!v || !b) return; const s = S44[v.dataset.h], x = b.dataset; if (s.busy) return;
   if (x.low44) show44(v, x.low44);
@@ -1694,3 +1709,15 @@ document.addEventListener('submit', e => {
   const val = k === 'name' ? s.val.trim() : k === 'like' ? T12.like.map(x => x[0]).filter(x => s.val.includes(x)) : n; s.busy = true; draw44(v, '[type=submit]'); setTimeout(() => keep44(v, k, val), 700);
 });
 document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest?.('.s44')?.closest('.acct'); if (v && !S44[v.dataset.h].busy) shut44(v); });
+/* SCR-APP-42: mở Cài đặt, mở bản đồ lớn, chọn nơi trên bản đồ, ô Check-in cuộn tới bài */
+const lift42 = (v, k) => { const l = v.querySelector(`[data-lv=${k}]`); l.hidden = false; l.classList.add('in'); l.querySelector('.c').focus({ preventScroll: true }); };
+const drop42 = l => { const v = l.closest('.acct'); l.hidden = true; l.classList.remove('in'); v.querySelector(l.dataset.lv === 'set' ? '.gr42' : '.op42').focus({ preventScroll: true }); };
+document.addEventListener('click', e => {
+  const b = e.target.closest('.acct button'); if (!b || b.closest('.l44,.jdlg')) return; const v = b.closest('.acct'), s = S44[v.dataset.h], x = b.dataset;
+  if ('set42' in x) lift42(v, 'set');
+  else if ('big42' in x) { s.at = -1; v.querySelector('[data-lv=big]').innerHTML = big42(s); lift42(v, 'big'); }
+  else if ('shut42' in x) drop42(b.closest('.lv42'));
+  else if (x.pin42) { s.at = s.at === +x.pin42 ? -1 : +x.pin42; v.querySelector('[data-lv=big]').innerHTML = big42(s); v.querySelector(`[data-pin42="${x.pin42}"]`).focus({ preventScroll: true }); }
+  else if (x.tile42 === 'spot') v.querySelector('.ck42')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+});
+document.addEventListener('keydown', e => { const l = e.key === 'Escape' && !e.defaultPrevented && e.target.closest?.('.lv42'); if (l && !l.closest('.acct').querySelector('.jdlg,.s44')) drop42(l); });
