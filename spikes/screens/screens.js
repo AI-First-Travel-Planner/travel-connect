@@ -463,7 +463,7 @@ const itin20 = s => {
 <div class="days20" role="tablist" aria-label="Các ngày">${s.days.map((x, k) => `<button type="button" role="tab" data-day="${k}" aria-selected="${k === s.at}">${s.today === k ? 'Hôm nay' : `Ngày ${k + 1}`}<b>${x.d}</b>${x.to ? `<small>${x.to}</small>` : ''}${s.soon ? `<small>${sky[k]}</small>` : ''}</button>`).join('')}</div>
 ${s.rain === s.at ? `<div class="old20 rain20" role="status"><i>${icon('rain', 'd', 'duo')}</i><p><b>Chiều T7 có thể mưa</b>${SWAP31.rain.name} ở ngoài trời</p><button type="button" class="btn primary" data-swap31="rain">Đổi nơi</button></div>` : ''}${day.a.length ? `<ol class="list20">${day.far ? `<li><button type="button" class="far20" data-leg="far" aria-haspopup="dialog"><i>${icon(day.far[0], 'd', 'duo')}</i><span><b>${day.far[1]}</b>${day.far[2]}</span>${icon('arrowRight', 'b')}</button></li>` : ''}${day.a.map((a, k) => act20(a) + (k < day.a.length - 1 ? leg20(day.g[k], k) : '')).join('')}</ol>` : `<div class="none20">${mascot('hi')}<b>Ngày này chưa có hoạt động</b></div>`}
 ${s.pre ? '' : `<button type="button" class="btn tonal block add20">${icon('add', 'b')}Thêm hoạt động</button>`}${day.a.length ? fold20('food') : ''}${day.last ? `${fold20('bed')}${fold20('loose')}<p class="check20">Hãy kiểm tra giờ mở cửa và giá trước khi đi.</p>` : ''}</div></div>
-<div class="bar20"><button type="button" class="c" aria-label="Quay lại">${icon('back')}</button><b aria-hidden="true">${s.name}</b>${s.soon ? `<button type="button" class="c" aria-label="Chia sẻ">${icon('share')}</button>` : ''}${s.pre ? '' : `<button type="button" class="c" data-menu aria-label="Tuỳ chọn" aria-haspopup="dialog">${icon('more', 'b')}</button>`}</div>${s.pre ? `<div class="foot19 pre20"><button type="button" class="btn primary block">Chọn lịch này</button><button type="button" class="btn text block">Quay lại so sánh</button></div>` : ''}${s.open === 'menu' ? menuSheet(s.soon) : s.open ? foldSheet(s.open) : ''}${s.snack ? `<div class="snackbar snack20" role="status"><span>${s.snack}</span>${s.undo ? '<button type="button" data-undo>Hoàn tác</button>' : ''}</div>` : ''}`;
+<div class="bar20"><button type="button" class="c" aria-label="Quay lại">${icon('back')}</button><b aria-hidden="true">${s.name}</b>${s.soon ? `<button type="button" class="c" aria-label="Chia sẻ">${icon('share')}</button>` : ''}${s.pre ? '' : `<button type="button" class="c" data-menu aria-label="Tuỳ chọn" aria-haspopup="dialog">${icon('more', 'b')}</button>`}</div>${s.pre ? `<div class="foot19 pre20"><button type="button" class="btn primary block">Chọn lịch này</button><button type="button" class="btn text block">Quay lại so sánh</button></div>` : ''}${s.near ? `<button type="button" class="near20">${icon('pin', 'd', 'duo')}Gần tôi</button>` : ''}${s.open === 'menu' ? menuSheet(s.soon) : s.open ? foldSheet(s.open) : ''}${s.snack ? `<div class="snackbar snack20" role="status"><span>${s.snack}</span>${s.undo ? '<button type="button" data-undo>Hoàn tác</button>' : ''}</div>` : ''}`;
 };
 const trip20 = (o = {}) => { const s = { at: 0, img: 'vungtau', name: 'Vũng Tàu', sub: 'T6, 18/12 đến CN, 20/12, 2 người', days: DAY20, ...o }; I20.push(s); return `<div class="view ui page it20 ${s.pre ? 'pre' : ''}" data-s="${I20.length - 1}"><div class="root20">${s.load ? `<div class="top20 wait" role="status" aria-label="Đang tải lịch trình"></div><div class="in20">${bone('100%', 52, 26)}<div class="days20">${bone('100%', 64, 20).repeat(3)}</div>${bone('100%', 88, 24).repeat(3)}</div>` : itin20(s)}</div>${sysbar}${homebar}${s.over || ''}</div>`; };
 const mark = (d, o) => d.map((x, k) => k === o.day ? { ...x, a: x.a.map((a, n) => o[n] ? [...a.slice(0, 5), o[n]] : a) } : x);
@@ -731,6 +731,31 @@ const GONE = [
   ['Chưa có nơi thay', trip20({ days: LOST, gone: ['dinh'], over: open31('dinh', { none: true }) })],
   ['Đã thay', trip20({ days: put31(DAY20, 'dinh', 1), snack: 'Đã thay bằng Thích Ca Phật Đài', undo: true })]
 ];
+/* SCR-APP-33. Vẽ trước theo FR-ATP2-98, backend chưa có. Vị trí chỉ dùng khi app đang mở. Nơi, giờ, phút đi bộ là mẫu: [tên, a tham quan hoặc d ăn uống, phút đi bộ, mở tới (rỗng là chưa rõ), ảnh, icon, toạ độ trên nền, loại, giá] */
+const NEAR33 = [['Công viên Bãi Trước', 'a', 4, 'cả ngày', 'vungtau', 'landscape', [140, 282], 'Tham quan', ''], ['Quán bánh khọt Sao Biển', 'd', 6, 'tới 21:00', 'banhkhot', 'restaurant', [186, 268], 'Quán ăn', '80.000 đ mỗi người'], ['Cà phê sách Gió Biển', 'd', 8, 'tới 22:00', '', 'restaurant', [204, 318], 'Quán cà phê', '45.000 đ mỗi người'], ['Chợ Vũng Tàu', 'a', 12, 'tới 18:00', '', 'shopping', [212, 236], 'Mua sắm', ''], ['Bạch Dinh', 'a', 14, 'tới 17:00', '', 'culture', [106, 212], 'Văn hoá, lịch sử', '15.000 đ mỗi người'], ['Hải đăng Vũng Tàu', 'a', 22, '', 'haidang', 'camera', [173, 366], 'Chụp ảnh', '10.000 đ mỗi người']];
+const ME33 = [162, 306], Z33 = 1.4, at33 = ([x, y]) => `left:${180 + (x - 160) * Z33}px;top:${178 + (y - 288) * Z33}px`;
+const ASK33 = {
+  off: ['pin', 'Xem nơi gần bạn nhé?', 'Bật vị trí để app tìm nơi hay quanh bạn. App chỉ dùng vị trí khi đang mở.', 'Bật vị trí', 'Để sau'],
+  deny: ['pin', 'App chưa có quyền vị trí', 'Mở cài đặt máy, chọn Quyền, rồi cho phép Vị trí khi dùng app.', 'Mở cài đặt máy', 'Để sau'],
+  none: ['explore', 'Quanh đây chưa có nơi nào', 'App chưa có địa điểm nào trong 2 km quanh bạn.', 'Về lịch trình', '']
+};
+const G33 = [];
+const list33 = s => NEAR33.filter(x => !s.f || x[1] === s.f);
+const body33 = s => {
+  if (ASK33[s.ask]) { const [i, t, d, a, b] = ASK33[s.ask]; return `<div class="ask33"><div class="big29">${mascot(s.ask === 'off' ? 'hi' : s.ask === 'deny' ? 'oops' : 'think')}<h3>${t}</h3><p>${d}</p></div><button type="button" class="btn primary block" data-g33="${s.ask}">${a}</button>${b ? `<button type="button" class="btn text block">${b}</button>` : ''}</div>`; }
+  return `<h3>${s.load ? 'Đang tìm quanh bạn' : 'Gần bạn'}</h3><div class="chips26" role="radiogroup" aria-label="Loại địa điểm">${[['', 'Tất cả'], ['a', 'Tham quan'], ['d', 'Ăn uống']].map(([k, t]) => `<button type="button" role="radio" data-f33="${k}" aria-checked="${k === s.f}">${t}</button>`).join('')}</div>
+<div class="roll33">${s.load ? `<div role="status" aria-label="Đang tìm quanh bạn">${Array.from({ length: 4 }, () => `<div class="bone26">${bone('72px', 72, 18)}<div>${bone('70%', 20)}${bone('45%', 16)}</div></div>`).join('')}</div>` : `<ul>${list33(s).map(([n, , m, o, p, i], k) => `<li><button type="button" data-near="${n}"><span class="th ${p ? '' : 'no'}" ${p ? pic(p) : ''}>${p ? '' : icon(i, 'd', 'duo')}<u>${k + 1}</u></span><span class="tx"><b>${n}</b><span class="go33">${icon('walk')}${m} phút đi bộ</span><span class="${o ? 'open33' : ''}">${o ? `Đang mở, ${o}` : 'Chưa rõ giờ mở cửa'}</span></span>${icon('arrowRight', 'b')}</button></li>`).join('')}</ul>`}</div>`;
+};
+const page33 = s => { const on = !ASK33[s.ask]; return `<div class="map33"><div class="base21" style="transform:translate(${180 - 160 * Z33}px,${178 - 288 * Z33}px) scale(${Z33})">${sea}</div>${on ? `<span class="me33" style="${at33(ME33)}" role="img" aria-label="Vị trí của bạn"></span>${s.load ? '' : list33(s).map((x, k) => `<button type="button" class="pin21" data-near="${x[0]}" style="--c:var(--color-primary);${at33(x[6])}" aria-label="${x[0]}, ${x[2]} phút đi bộ"><i>${k + 1}</i></button>`).join('')}` : ''}<button type="button" class="c" aria-label="Quay lại">${icon('back')}</button><small>© Mapbox © OpenStreetMap</small></div><div class="b33 ${on ? '' : 'asking'}">${body33(s)}</div>${s.snack ? `<div class="snackbar snack20" role="status"><span>${s.snack}</span></div>` : ''}`; };
+const trip33 = (o = {}) => { const s = { f: '', ask: '', days: DAY20, at: 1, ...o }; G33.push(s); return `<div class="view ui page near33" data-g="${G33.length - 1}"><div class="root33">${page33(s)}</div>${sysbar}${homebar}</div>`; };
+const NEARBY = [
+  ['', trip33()],
+  ['Chưa bật vị trí', trip33({ ask: 'off' })],
+  ['Máy đang chặn quyền', trip33({ ask: 'deny' })],
+  ['Quanh đây chưa có nơi nào', trip33({ ask: 'none' })],
+  ['Đang tìm', trip33({ load: true })],
+  ['Nút Gần tôi khi đang đi', trip20({ at: 1, today: 1, near: true, sub: 'Ngày 2 trên 3', days: mark(DAY20, { day: 1, 0: { st: 'done' }, 1: { st: 'next' } }) })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -763,6 +788,7 @@ const DONE = {
   '30': REPORT,
   '31': RAIN,
   '32': GONE,
+  '33': NEARBY,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -967,7 +993,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { const c = e.key === 'Escape' && e.target.closest?.('.o24')?.querySelector('[data-close]'); if (c) c.click(); });
 /* SCR-APP-25: mở từ nút Sửa hoặc Thêm vào lịch của SCR-APP-24; lưu, xoá, hoàn tác đổi thật lịch của khung đang xem */
-const host25 = v => v.matches('.it20') ? [I20[v.dataset.s], () => draw20(v)] : v.matches('.map21') ? [M21[v.dataset.s], () => all21(v)] : [null, () => {}];
+const host25 = v => v.matches('.it20') ? [I20[v.dataset.s], () => draw20(v)] : v.matches('.map21') ? [M21[v.dataset.s], () => all21(v)] : v.matches('.near33') ? [G33[v.dataset.g], () => draw33(v)] : [null, () => {}];
 const legOf = (a, b) => DAY20.flatMap(d => d.g.map((g, k) => [d.a[k][2], d.a[k + 1][2], g])).find(x => x.includes(a) && x.includes(b))?.[2] || ['car', '10 phút', '2,5 km'];
 const edit25 = (v, o, p) => {
   const [h] = host25(v), days = h?.days || DAY20, i = p.trip ? days.findIndex(d => d.d === p.trip.d) : Math.max(0, h?.at ?? 0), known = P24[p.name], add = !p.trip;
@@ -1074,3 +1100,12 @@ document.addEventListener('click', e => {
   const old = h.days, flag = h[s.k], n = SWAP31[s.k].list[+x.v][0]; h.days = put31(old, s.k, +x.v); h[s.k] = null; tell20(v, h, () => draw20(v), `Đã thay bằng ${n}`, () => { h.days = old; h[s.k] = flag; tell20(v, h, () => draw20(v), 'Đã hoàn tác'); });
 });
 document.addEventListener('keydown', e => { const b = e.key === 'Escape' && e.target.closest?.('.o31')?.querySelector('.dim'); if (b) b.click(); });
+/* SCR-APP-33: lọc loại, bật vị trí, bấm một nơi thì mở SCR-APP-24 rồi thêm vào lịch được */
+const draw33 = (v, f) => { const r = v.querySelector('.root33'), t = r.querySelector('.roll33')?.scrollTop || 0; r.innerHTML = page33(G33[v.dataset.g]); const q = r.querySelector('.roll33'); if (q) q.scrollTop = t; if (f) r.querySelector(f)?.focus({ preventScroll: true }); };
+document.addEventListener('click', e => {
+  if (e.target.closest('.near20')) return document.getElementById('scr-app-33')?.scrollIntoView();
+  const v = e.target.closest('.near33'), b = e.target.closest('button'); if (!v || !b || !b.closest('.root33')) return; const s = G33[v.dataset.g], x = b.dataset;
+  if ('f33' in x) { s.f = x.f33; v.querySelector('.roll33').scrollTop = 0; draw33(v, `[data-f33="${x.f33}"]`); }
+  else if (x.g33 === 'off') { s.ask = ''; s.load = true; draw33(v); setTimeout(() => { s.load = false; draw33(v, '[data-near]'); }, 1400); }
+  else if (x.near) { const p = NEAR33.find(q => q[0] === x.near); v.insertAdjacentHTML('beforeend', open24({ name: p[0], ph: p[4], ic: p[5], tag: p[7], cost: p[8], back: b })); v.querySelector('.p24').focus({ preventScroll: true }); }
+});
