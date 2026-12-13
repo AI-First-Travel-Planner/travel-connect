@@ -41,7 +41,7 @@ SCREEN.stop.input = (app, e) => {
 OVER.menu57 = S => { const l = list63(S), i = l.findIndex(s => s.id === S.stop); return pop63([['caret-up', 'Đưa lên trước', a('mv57', -1), !i], ['caret-down', 'Đưa xuống sau', a('mv57', 1), i === l.length - 1], ['hourglass', 'Chuyển vào dự phòng', a('spare57')], ['trash', 'Xoá hoạt động', a('qdel63', S.stop), 0, 1]], 'right:12px;top:88px'); };
 OVER.day57 = S => sheet63('Chuyển sang ngày khác', '', rows63(trip(S).days.map((_, i) => [`Ngày ${i + 1}`, dayLine(S, i), a('today57', i), i === S.day])));
 OVER.len57 = S => { const s = stop57(S); return sheet63('Ở lại bao lâu?', '', `<div class="opt">${[30, 60, 90, 120, 150, 180, 240].map(m => `<button type="button" class="chip" aria-pressed="${m === s.len}" ${a('setlen57', m)}>${long(m)}</button>`).join('')}</div>`); };
-OVER.dir57 = S => sheet63('Chỉ đường', nameOf(stop57(S)), rows63([['Google Maps', 'Rời ứng dụng để dẫn đường', a('map57')], ['Bản đồ chuyến đi', 'Xem nơi này cùng các nơi khác', a('menugo63', 'tripmap', 'Bản đồ chuyến đi')]]));
+OVER.dir57 = S => sheet63('Chỉ đường', nameOf(stop57(S)), rows63([['Google Maps', 'Rời ứng dụng để dẫn đường', a('map57')], ['Bản đồ chuyến đi', 'Xem nơi này cùng các nơi khác', a('map56', S.stop)]]));
 const form57 = (h, sub, body, act, btn) => sheet63(h, sub, `${body}<button type="button" class="btn primary block" disabled ${a(act)}>${btn}</button>`, 'f57');
 OVER.memo57 = () => form57('Thêm ghi chú', '', '<textarea class="req" rows="3" aria-label="Ghi chú" placeholder="Nhớ mang theo, số điện thoại, mã đặt chỗ…"></textarea>', 'savememo57', 'Lưu ghi chú');
 const cash = v => `<div class="cash57"><input class="mn57 req" inputmode="numeric" aria-label="Số tiền" placeholder="0" value="${v ? num57(v) : ''}"><b>₫</b></div>`;
