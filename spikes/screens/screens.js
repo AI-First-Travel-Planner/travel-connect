@@ -654,6 +654,23 @@ const CHANGE = [
   ['Chỉ đổi số người, ngân sách', trip20({ sub: 'T6, 18/12 đến CN, 20/12, 3 người', snack: 'Đã tính lại chi phí' })],
   ['AI đang xếp lịch dở', trip28({ ...later, ask: true, busy: true })]
 ];
+/* SCR-APP-30. API chỉ nhận một ô lý do, không bắt buộc, tối đa 1.000 ký tự: app ghép các mục đã chọn với phần viết thêm. Độ dài tính trên cả câu đã ghép */
+const WHY30 = [['schedule', 'Có nơi đã đóng cửa'], ['calendar', 'Lịch quá dày'], ['wallet', 'Giờ hoặc giá sai']], MAX30 = 1000;
+const text30 = s => [...s.on.map(k => WHY30[k][1]), s.t.trim()].filter(Boolean).join('. ');
+const R30 = [];
+const sheet30 = s => { const n = text30(s).length, long = n > MAX30; return `<div class="dim" data-go30="shut"></div><div class="sheet low r30" role="dialog" aria-modal="true" aria-label="Báo lịch không phù hợp" tabindex="-1"><button type="button" class="c" data-go30="shut" aria-label="Đóng">${icon('close')}</button><h3>Có gì chưa ổn?</h3><p>Bỏ trống cũng gửi được.</p>
+<div class="why30" role="group" aria-label="Lý do">${WHY30.map(([i, t], k) => `<button type="button" data-why="${k}" aria-pressed="${s.on.includes(k)}"><i>${icon(i, 'd', 'duo')}</i><span>${t}</span><u>${s.on.includes(k) ? icon('check', 'b') : ''}</u></button>`).join('')}</div>
+<label class="txt30 ${long ? 'bad' : ''}"><span>Viết thêm</span><textarea rows="3" placeholder="Vd nơi này đang sửa chữa">${s.t.replace(/</g, '&lt;')}</textarea></label><p class="n30 ${long ? 'bad' : ''}" role="status">${long ? `Dài quá ${n - MAX30} ký tự, bạn rút gọn giúp nhé.` : s.t ? `${n} trên 1.000 ký tự` : ''}</p>
+<div class="f30"><button type="button" class="btn primary block" data-go30="send">${s.busy ? 'Đang gửi…' : 'Gửi'}</button></div></div>`; };
+const open30 = (o = {}) => { const s = { on: [], t: '', ...o }; R30.push(s); return `<div class="o24 o30" data-r="${R30.length - 1}">${sheet30(s)}</div>`; };
+const note30 = t => `<div class="snackbar snack30" role="status"><span>${t}</span></div>`;
+const REPORT = [
+  ['', compare({ over: open30() })],
+  ['Đã chọn và viết thêm', compare({ over: open30({ on: [0], t: 'Bạch Dinh đang sửa chữa, không vào được.' }) })],
+  ['Viết quá dài', compare({ over: open30({ t: 'Bạch Dinh đang sửa chữa, không vào được. '.repeat(25) }) })],
+  ['Đã gửi', compare({ over: note30('Cảm ơn bạn. Chúng tôi sẽ xem lại.') })],
+  ['Đã báo lịch này rồi', compare({ over: note30('Bạn đã báo lịch này rồi.') })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -682,6 +699,7 @@ const DONE = {
   '26': PICKS,
   '27': LEGS27,
   '28': CHANGE,
+  '30': REPORT,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -878,7 +896,7 @@ document.addEventListener('click', e => {
     else { const all = v.matches('.it20') ? I20[v.dataset.s] : M21[v.dataset.s], d = all.days.findIndex((x, k) => (all.at < 0 || k === all.at) && x.a.some(a => a[2] === n)), a = all.days[d].a.find(x => x[2] === n); s = { name: n, ph: a[3], ic: a[4], pin: !!a[5]?.pin, pre: v.matches('.pre'), trip: { d: all.days[d].d, wd: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].indexOf(all.days[d].d.slice(0, 2)), t: a[0], e: a[1] } }; }
     s.back = box; v.insertAdjacentHTML('beforeend', open24(s)); v.lastElementChild.querySelector('.p24').focus({ preventScroll: true }); return;
   }
-  if (!o || o.matches('.o25,.o27')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
+  if (!o || o.matches('.o25,.o27,.o30')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
   if ('close' in x) { o.remove(); s.back?.isConnected && s.back.focus({ preventScroll: true }); return; }
   if ('edit' in x) return edit25(v, o, s);
   if ('week' in x) s.week = !s.week; else if ('hold' in x) { s.pin = !s.pin; s.note = s.pin ? 'Đã cố định. Tạo lại lịch vẫn giữ nguyên.' : 'Đã bỏ cố định.'; } else if (x.rate) s.rate = +x.rate; else return;
@@ -958,3 +976,15 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { const v = e.target.closest('.ed28'); if (!v) return; const s = S28[v.dataset.s]; if (e.target.closest('.m28')) { s.m = Math.min(999999999, +e.target.value.replace(/\D/g, '')); e.target.value = s.m ? dong(s.m).slice(0, -2) : ''; } else if (e.target.closest('.sr')) { const q = { d: [s.d], q: e.target.value.trim(), r: '', one: 1 }; v.querySelector('.rg').hidden = !!q.q; v.querySelector('.sl').innerHTML = Places.list(q); } });
 document.addEventListener('click', e => { const r = e.target.closest('.ed28 .rg button'); if (!r) return; const v = r.closest('.ed28'); v.querySelectorAll('.rg button').forEach(b => b.setAttribute('aria-pressed', b === r)); v.querySelector('.sl').innerHTML = Places.list({ d: [S28[v.dataset.s].d], q: '', r: r.dataset.r, one: 1 }); });
 document.addEventListener('keydown', e => { const v = e.key === 'Escape' && e.target.closest?.('.ed28'), b = v && v.querySelector('.root28 [data-shut],.root28 .dim'); if (b) b.click(); });
+/* SCR-APP-30: mở từ "Báo không phù hợp" ở SCR-APP-19; mỗi lịch báo được một lần */
+const say30 = (v, t) => { v.querySelectorAll('.snack30').forEach(x => x.remove()); v.insertAdjacentHTML('beforeend', note30(t)); const n = v.lastElementChild; setTimeout(() => n.remove(), 5000); };
+document.addEventListener('click', e => {
+  const v = e.target.closest('.cmp19'), o = e.target.closest('.o30'), b = e.target.closest('button,[data-go30]'); if (!v || !b) return; const x = b.dataset;
+  if (!o && b.closest('.menu19')) { const k = Math.max(0, at19(v)), was = (v.dataset.told || '').split(','); if (was.includes(String(k))) return say30(v, 'Bạn đã báo lịch này rồi.'); v.insertAdjacentHTML('beforeend', open30({ k })); return v.querySelector('.r30').focus({ preventScroll: true }); }
+  if (!o) return; const s = R30[o.dataset.r];
+  if (x.go30 === 'shut') { o.remove(); return v.querySelector('.dots')?.focus({ preventScroll: true }); }
+  if (x.go30 === 'send') { if (s.busy) return; if (text30(s).length > MAX30) return o.querySelector('textarea').focus(); s.busy = true; b.textContent = 'Đang gửi…'; setTimeout(() => { if (!o.isConnected) return; o.remove(); v.dataset.told = [v.dataset.told, s.k ?? 0].filter(q => q !== undefined).join(','); say30(v, 'Cảm ơn bạn. Chúng tôi sẽ xem lại.'); v.querySelector('.dots')?.focus({ preventScroll: true }); }, 900); return; }
+  if (x.why) { const k = +x.why; s.on = s.on.includes(k) ? s.on.filter(q => q !== k) : [...s.on, k].sort(); const t = o.querySelector('.r30').scrollTop; o.innerHTML = sheet30(s); const p = o.querySelector('.r30'); p.style.animation = 'none'; p.scrollTop = t; p.querySelector(`[data-why="${k}"]`).focus({ preventScroll: true }); }
+}, true); // chạy trước đoạn đóng menu của SCR-APP-19
+document.addEventListener('input', e => { const o = e.target.closest('.o30'); if (!o) return; const s = R30[o.dataset.r]; s.t = e.target.value; const d = document.createElement('div'); d.innerHTML = sheet30(s); ['.n30', '.txt30'].forEach(q => { o.querySelector(q).className = d.querySelector(q).className; }); o.querySelector('.n30').textContent = d.querySelector('.n30').textContent; });
+document.addEventListener('keydown', e => { const b = e.key === 'Escape' && e.target.closest?.('.o30')?.querySelector('.dim'); if (b) b.click(); });
