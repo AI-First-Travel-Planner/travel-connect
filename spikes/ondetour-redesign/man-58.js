@@ -17,7 +17,7 @@ OVER.leg58 = (S, id) => {
   return `<section class="osheet l58" role="dialog" aria-label="Di chuyển"><div class="sh"><b>Di chuyển</b>${ib('x', 'Đóng', a('close'))}</div><div class="in63" data-k="l58">
 <ol class="ft58"><li><b>${nameOf(s)}</b>Xong lúc ${clock(s.t + s.len)}</li><li><b>${nameOf(n)}</b>Bắt đầu ${clock(n.t)}</li></ol>
 ${late > 0 ? `<div class="ws63" role="status">${warnBox([`Tới nơi lúc ${clock(s.t + s.len + m)}, trễ ${long(late)}`])}</div>` : ''}
-<dl class="fx58"><div><dt>Thời gian</dt><dd>${m ? long(m) : no}</dd></div><div><dt>Quãng đường</dt><dd>${km ? l[2] : no}</dd></div><div><dt>Chi phí</dt><dd>${no}</dd></div></dl>
+<dl class="fx58"><div><dt>Thời gian</dt><dd>${m ? long(m) : no}</dd></div><div><dt>Quãng đường</dt><dd>${km ? l[2] : no}</dd></div><div><dt>Chi phí</dt><dd>${fee58(l) == null ? no : fee58(l) ? money(fee58(l)) : 'Miễn phí'}</dd></div></dl>
 ${m ? '<p class="es58">Ước tính theo dữ liệu bản đồ</p>' : ''}
 <h3>Trong thành phố</h3><div class="vh58">${CITYGO.map(row).join('')}</div>
 <h3>Đi xa</h3><div class="vh58">${FARGO.map(row).join('')}</div></div>

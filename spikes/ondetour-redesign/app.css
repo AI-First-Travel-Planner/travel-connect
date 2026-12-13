@@ -660,6 +660,46 @@ figcaption a{margin-right:8px;font-weight:700;color:var(--color-text-primary)}
 .t19 footer b{display:block;font-size:19px;line-height:26px;color:var(--color-text-primary)}
 .ui .t19 footer .btn{min-height:52px;padding-inline:22px;border-radius:18px;font-size:16px!important}
 
+/* Chi phí ước tính */
+.c64{flex:1;min-height:0;display:flex;flex-direction:column}
+.c64 header{flex:none;display:flex;align-items:center;gap:4px;padding:40px 16px 8px 6px}
+.ui .c64 h1{margin:0;font-size:22px;line-height:1.35;font-weight:700}
+.c64 .scroll{padding:4px 16px 32px}
+.sum64{padding:20px;border-radius:28px;background:var(--color-surface);box-shadow:var(--elevation-card)}
+.ui .sum64>p{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;font-size:15px;line-height:22px;color:var(--color-text-secondary)}
+.sum64 em{flex:none;padding:3px 10px;border-radius:12px;background:var(--color-warning-container);font-style:normal;font-size:13px;line-height:18px;font-weight:600;color:var(--color-on-warning-container)}
+.sum64>b{display:block;margin:2px 0 16px;font-size:34px;line-height:42px;font-weight:700;letter-spacing:-.02em}
+.bar64{position:relative;display:flex;gap:2px;height:14px;border-radius:7px;background:var(--color-surface-variant)}
+.bar64 i:first-child{border-radius:7px 0 0 7px}
+.bar64 u{position:absolute;top:-5px;width:3px;height:24px;margin-left:-1px;border-radius:2px;background:var(--color-text-primary);box-shadow:0 0 0 2px var(--color-surface)}
+.ui .sum64 .btn{min-height:50px;margin-top:16px;border-radius:18px;font-size:16px!important}
+.bd64{display:flex;align-items:center;margin:14px -12px -8px 0}
+.bd64 span{position:relative;flex:1;padding-left:32px;font-size:14px;line-height:20px;color:var(--color-text-secondary)}
+.bd64 b{display:block;font-size:16px;line-height:22px;color:var(--color-success)}
+.ui .bd64 span svg.i{position:absolute;left:0;top:0;width:22px;height:22px;color:var(--color-success)}
+.over b,.ui .over span svg.i{color:var(--color-warning)}
+.ui .nt64{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:14px 16px;border:0;border-radius:22px;background:var(--color-warning-container);text-align:left;font-size:14px;line-height:20px;color:var(--color-on-warning-container);cursor:pointer}
+.nt64 span{flex:1}
+.nt64 b{display:block;font-size:16px;line-height:22px}
+.gs64{margin-top:20px}
+.ui .g64>button{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:8px 4px;border:0;background:none;text-align:left;font-size:13px;line-height:18px;color:var(--color-warning);cursor:pointer}
+.g64 i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:var(--c);color:#fff}
+.g64 button>span{flex:1}
+.g64 button b{display:block;font-size:16px;line-height:22px;font-weight:600;color:var(--color-text-primary)}
+.g64 strong{font-size:16px;color:var(--color-text-primary)}
+.ui .g64>button>svg.i{width:16px;height:16px;color:var(--color-text-muted);transition:transform var(--motion-base)}
+.ui .g64.on>button>svg.i{transform:rotate(180deg)}
+.g64 .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--motion-base) var(--ease-standard)}
+.g64.on .more{grid-template-rows:1fr}
+.g64 .more>div{overflow:hidden;min-height:0}
+.ui .g64 p{display:flex;justify-content:space-between;gap:16px;margin:0;padding:6px 32px 6px 62px;font-size:14px;line-height:20px;color:var(--color-text-primary)}
+.g64 p b{flex:none;font-weight:600}
+.g64 small{display:block;font-size:13px;line-height:18px;color:var(--color-text-secondary)}
+.ui .g64 .tp64{color:var(--color-text-secondary)}
+.g64 p:last-child{margin-bottom:10px!important}
+.ui .ft64{margin:20px 4px 0;font-size:13px;line-height:20px;color:var(--color-text-secondary)}
+.ui .p64 .btn{width:calc(100% - 12px);min-height:54px;margin-top:12px;border-radius:18px;font-size:16px!important}
+
 /* Lớp phủ */
 .osheet{position:absolute;z-index:7;inset:auto 0 0;padding:12px 8px 32px 20px;border-radius:28px 28px 0 0;background:var(--color-surface);box-shadow:var(--elevation-sheet);animation:rise var(--motion-base) var(--ease-standard)}
 @keyframes rise{from{transform:translateY(100%)}}

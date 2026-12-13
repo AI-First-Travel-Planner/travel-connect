@@ -1,7 +1,7 @@
 /* RD-62 Chọn một phương án: ba phương án trên cùng một màn, theo đúng thứ tự máy chủ trả về. Chạm để mở, hai cái còn lại vẫn thấy tên và chi phí */
-const STYLES = [['Thong thả', 640000, ''], ['Đi được nhiều nơi', 890000, 'vé tham quan'], ['Ăn là chính', 760000, '']];
+const STYLES = ['Thong thả', 'Đi được nhiều nơi', 'Ăn là chính'];
 /* Bộ mẫu thứ hai, để thấy kết quả khác đi sau khi lên lịch lại */
-const AGAIN = [['Sáng đi, chiều nghỉ', 610000, ''], ['Ít di chuyển', 580000, 'vé tham quan'], ['Theo người địa phương', 690000, '']];
+const AGAIN = ['Sáng đi, chiều nghỉ', 'Ít di chuyển', 'Theo người địa phương'];
 const WISH = ['Thong thả hơn', 'Ít di chuyển', 'Tiết kiệm hơn', 'Nhiều món ngon', 'Nhiều nơi ngoài trời'];
 /* Nơi có sẵn ảnh thì có lịch mẫu riêng, nơi khác dùng lịch mẫu chung */
 const SAMPLE = {
@@ -10,18 +10,17 @@ const SAMPLE = {
 };
 const COMMON = [['Dạo trung tâm, cà phê', 'Một điểm ngắm cảnh, nghỉ trưa dài', 'Mua quà, về sớm'], ['Bốn điểm trong trung tâm', 'Ba điểm ngoại thành', 'Bảo tàng, chợ'], ['Món đặc sản, chợ đêm', 'Quán lâu năm, lớp nấu ăn', 'Ăn sáng ở chợ, mua quà']];
 const plans = j => {
-  const w = where(j.q), own = SAMPLE[w?.[0]], days = { '1 tuần': 7 }[j.d] || parseInt(j.d) || 2, two = j.n === '2 người';
+  const w = where(j.q), own = SAMPLE[w?.[0]], days = { '1 tuần': 7 }[j.d] || parseInt(j.d) || 2, n = ppl(j);
   const alt = (j.again || 0) % 2;
-  return (alt ? AGAIN : STYLES).map(([name, perDay, miss], k) => [name, perDay, miss, (k + alt) % 3]).map(([name, perDay, miss, i]) => ({
-    name, miss, days,
+  return (alt ? AGAIN : STYLES).map((name, k) => [name, (k + alt) % 3]).map(([name, i]) => ({
+    name, days,
     img: own ? IMG(own[i][0]) : `style="background-image:url(../mockups/photos/${w?.[1] || 'palms'}.jpg);background-size:auto 420px;background-position:${['20% 90%', '85% 85%', '50% 70%'][i]}"`,
-    num: perDay * days * (two ? 2 : 1),
-    who: two ? 'cho 2 người' : j.n === 'Một mình' ? '' : 'mỗi người',
+    who: n > 1 ? `cho ${n} người` : n ? '' : 'mỗi người',
     list0: (own ? own[i][1] : COMMON[i]).slice(0, days),
   })).map((p, i) => {
     /* Đã chỉnh ở màn lịch từng ngày thì hiện đúng theo bản đã chỉnh */
-    const t = j.drafts?.[i];
-    return { ...p, name: p.name, days: t ? t.days.length : days, cost: money(t ? total(t) : p.num), list: t ? t.days.slice(0, 3).map(l => l.filter(s => s.name).map((s, k) => k ? s.name[0].toLowerCase() + s.name.slice(1) : s.name).join(', ') || 'Chưa có hoạt động') : p.list0 };
+    const t = j.drafts?.[i], c = cost64(t || makeTrip(j, p));
+    return { ...p, miss: c.miss.join(', '), name: p.name, days: t ? t.days.length : days, cost: money(c.total), list: t ? t.days.slice(0, 3).map(l => l.filter(s => s.name).map((s, k) => k ? s.name[0].toLowerCase() + s.name.slice(1) : s.name).join(', ') || 'Chưa có hoạt động') : p.list0 };
   });
 };
 const flag62 = (j, i) => `<button type="button" class="iconbtn flag" ${j.bad?.[i] ? 'disabled aria-label="Đã báo phương án này"' : 'aria-label="Báo phương án không phù hợp"'} ${a('flag62', i)}>${I('flag', j.bad?.[i] ? 1 : 0)}</button>`;
