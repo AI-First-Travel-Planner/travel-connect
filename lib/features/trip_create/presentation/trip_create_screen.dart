@@ -3,7 +3,13 @@ import 'package:flutter/services.dart';
 
 import '../../../core/formatting/money_input_formatter.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/date_range_sheet.dart';
+import 'destination_picker_screen.dart';
 import 'trip_options_screen.dart';
+
+const _chipSubtle = Color(0xFFF0FDFA);
+const _chipBorder = Color(0xFF99D5CC);
+const _hintColor = Color(0xFF94A3B8);
 
 /// Screen 03 · Tạo chuyến đi (1/2) — frame Figma 13:234 (393x852).
 ///
@@ -22,11 +28,10 @@ class TripCreateScreen extends StatefulWidget {
 }
 
 class _TripCreateScreenState extends State<TripCreateScreen> {
-  final _destinationController = TextEditingController();
   final _budgetController = TextEditingController();
   final _departController = TextEditingController();
   final _returnController = TextEditingController();
-  final _extraDestinations = <TextEditingController>[];
+  final _destinations = <String>[];
 
   /// Lựa chọn ở bước 2 giữ tại màn 03 để sửa bước 1 rồi Tiếp tục
   /// không làm mất lựa chọn đã nhập.
@@ -46,13 +51,9 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
 
   @override
   void dispose() {
-    _destinationController.dispose();
     _budgetController.dispose();
     _departController.dispose();
     _returnController.dispose();
-    for (final c in _extraDestinations) {
-      c.dispose();
-    }
     super.dispose();
   }
 
@@ -63,50 +64,48 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
   }
 
   Future<void> _pickDate({required bool isDepart}) async {
-    final now = DateTime.now();
-    final firstDate = DateTime(now.year, now.month, now.day);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: isDepart
-          ? (_departDate ?? firstDate)
-          : (_returnDate ?? _departDate ?? firstDate),
-      firstDate: isDepart ? firstDate : (_departDate ?? firstDate),
-      lastDate: DateTime(firstDate.year + 5),
+    final picked = await showDateRangeSheet(
+      context,
+      depart: _departDate,
+      returnDate: _returnDate,
+      focus: isDepart ? RangeField.depart : RangeField.returning,
     );
     if (picked == null) return;
     setState(() {
-      if (isDepart) {
-        _departDate = picked;
-        _departController.text = _formatDate(picked);
-        _departError = null;
-        if (_returnDate != null && _returnDate!.isBefore(picked)) {
-          _returnDate = null;
-          _returnController.clear();
-        }
-      } else {
-        _returnDate = picked;
-        _returnController.text = _formatDate(picked);
-        _returnError = null;
-      }
+      _departDate = picked.depart;
+      _returnDate = picked.returnDate;
+      _departController.text = _formatDate(picked.depart);
+      _returnController.text = _formatDate(picked.returnDate);
+      _departError = null;
+      _returnError = null;
     });
   }
 
-  void _addDestination() {
+  Future<void> _openDestinationPicker() async {
+    final picked = await Navigator.of(context).push<List<String>>(
+      MaterialPageRoute<List<String>>(
+        builder: (_) => DestinationPickerScreen(initial: _destinations),
+      ),
+    );
+    if (picked == null || !mounted) return;
     setState(() {
-      _extraDestinations.add(TextEditingController());
+      _destinations
+        ..clear()
+        ..addAll(picked);
+      _destinationError = null;
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      FocusScope.of(context).requestFocus(FocusNode());
-    });
+  }
+
+  void _removeDestination(String name) {
+    setState(() => _destinations.remove(name));
   }
 
   void _onContinue() {
-    final destination = _destinationController.text.trim();
     final budget = parseThousands(_budgetController.text);
 
     setState(() {
       _destinationError =
-          destination.isEmpty ? 'Vui lòng nhập điểm đến' : null;
+          _destinations.isEmpty ? 'Vui lòng chọn điểm đến' : null;
       _departError = _departDate == null ? 'Vui lòng chọn ngày đi' : null;
       _returnError = _returnDate == null
           ? 'Vui lòng chọn ngày về'
@@ -143,11 +142,7 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
       MaterialPageRoute<void>(
         builder: (_) => TripOptionsScreen(
           draft: _optionsDraft,
-          destinations: [
-            destination,
-            for (final extra in _extraDestinations)
-              if (extra.text.trim().isNotEmpty) extra.text.trim(),
-          ],
+          destinations: List.of(_destinations),
           departDate: _formatDate(_departDate!),
           returnDate: _formatDate(_returnDate!),
           budget: budget!,
@@ -237,41 +232,40 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
                       children: [
                         Text('Điểm đến', style: labelStyle),
                         const SizedBox(height: 4),
-                        _InputField(
-                          controller: _destinationController,
-                          icon: Icons.place_outlined,
+                        _DestinationField(
+                          destinations: _destinations,
                           style: valueStyle,
-                          hint: 'Nhập điểm đến',
-                          onChanged: (_) {
-                            if (_destinationError != null) {
-                              setState(() => _destinationError = null);
-                            }
-                          },
+                          hintStyle: valueStyle.copyWith(color: _hintColor),
+                          onTap: _openDestinationPicker,
+                          onRemove: _removeDestination,
                         ),
                         const SizedBox(height: 4),
                         if (_destinationError != null)
                           Text(_destinationError!, style: errorStyle)
                         else
                           Text(
-                            'Có thể thêm nhiều thành phố hoặc khu vực tại '
-                            'Việt Nam',
+                            'Chạm để chọn một hoặc nhiều điểm đến tại Việt Nam',
                             style: helperStyle,
                           ),
                       ],
                     ),
-                    for (final extra in _extraDestinations) ...[
-                      const SizedBox(height: 8),
-                      _InputField(
-                        controller: extra,
-                        icon: Icons.place_outlined,
-                        style: valueStyle,
-                        hint: 'Nhập điểm đến',
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: _openDestinationPicker,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 40),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        child: const Text('Thêm điểm đến khác'),
                       ),
-                    ],
-                    const SizedBox(height: 4),
-                    TextButton(
-                      onPressed: _addDestination,
-                      child: const Text('Thêm điểm đến khác'),
                     ),
                     const SizedBox(height: 8),
                     // Ngày đi / Ngày về (Figma 361x96, hai ô cách 12).
@@ -438,6 +432,117 @@ class _InputField extends StatelessWidget {
           hintStyle: style.copyWith(color: const Color(0xFF94A3B8)),
           prefixIcon: Icon(icon, size: 20, color: AppColors.textSecondary),
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+      ),
+    );
+  }
+}
+
+class _DestinationField extends StatelessWidget {
+  const _DestinationField({
+    required this.destinations,
+    required this.style,
+    required this.hintStyle,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  final List<String> destinations;
+  final TextStyle style;
+  final TextStyle hintStyle;
+  final VoidCallback onTap;
+  final ValueChanged<String> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.outline),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Icon(
+                Icons.place_outlined,
+                size: 20,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: destinations.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text('Chọn điểm đến', style: hintStyle),
+                    )
+                  : Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final name in destinations)
+                          Container(
+                            padding: const EdgeInsets.only(
+                              left: 12,
+                              right: 4,
+                              top: 4,
+                              bottom: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _chipSubtle,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: _chipBorder),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: style.copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                                InkWell(
+                                  onTap: () => onRemove(name),
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(4),
+                                    child: Icon(
+                                      Icons.close,
+                                      size: 16,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Icon(
+                Icons.chevron_right,
+                size: 20,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
         ),
       ),
     );
