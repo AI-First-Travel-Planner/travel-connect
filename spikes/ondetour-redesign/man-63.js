@@ -43,10 +43,10 @@ let uid = 0;
 /* Dựng lịch của một phương án từ đúng các nơi đã ghi ở màn so sánh; nơi người dùng giữ thì đặt lại đúng chỗ */
 const makeTrip = (j, p) => {
   const L = LOCAL[where(j.q)?.[0]] || ANY;
-  const eat = (t, k) => ({ id: ++uid, kind: 'eat', t, len: 60, opts: L.eat.map((_, x) => L.eat[(x + k) % 3]), o: 0, open: [390, 1260] });
+  const eat = (t, k, L) => ({ id: ++uid, kind: 'eat', t, len: 60, opts: L.eat.map((_, x) => L.eat[(x + k) % 3]), o: 0, open: [390, 1260] });
   const days = p.list0.map((txt, d) => {
-    const [one, two] = txt.split(', ').map(cap), spot = (name, t, open) => ({ id: ++uid, kind: 'spot', food: FOOD.test(name), name, t, len: FOOD.test(name) ? 60 : 120, img: SPOT[name], open });
-    const day = [spot(one, 480, [420, 1050]), eat(690, d * 2), two && spot(two, 840, d === 1 ? null : [420, 1050]), eat(1110, d * 2 + 1)].filter(Boolean);
+    const E = LOCAL[p.at?.[d]] || ANY, [one, two] = txt.split(', ').map(cap), spot = (name, t, open) => ({ id: ++uid, kind: 'spot', food: FOOD.test(name), name, t, len: FOOD.test(name) ? 60 : 120, img: SPOT[name], open });
+    const day = [spot(one, 480, [420, 1050]), eat(690, d * 2, E), two && spot(two, 840, d === 1 ? null : [420, 1050]), eat(1110, d * 2 + 1, E)].filter(Boolean);
     day.forEach((s, i) => { if (day[i + 1]) s.leg = [day[i + 1].id, (i + d) % 3, KM[(i + d) % 3]]; });
     return day;
   });
@@ -93,7 +93,7 @@ const loose63 = (h, l, f) => l.length ? `<h2 class="sec">${h}</h2>${l.map((n, i)
 const TABS63 = [['itinerary', 'Lịch trình'], ['spend', 'Chi tiêu'], ['memory', 'Kỷ niệm'], ['notes', 'Ghi chú']];
 const bar63 = S => `<div class="bar63">${ib('arrow-left', 'Quay lại', a('back'))}<b aria-hidden="true">${city11(job(S))}</b>${S.cur63 ? ib('dots-three-vertical', 'Tuỳ chọn chuyến đi', a('menu63'), 'dots') : ib('coins', 'Chi phí ước tính', a('cost64'))}</div>`;
 const cov63 = (S, on) => {
-  const t = trip(S), j = job(S), cur = S.cur63, end = date63(S, t.days.length - 1);
+  const t = trip(S), j = job(S), cur = S.cur63, end = date63(S, (cur ? len31(j) : t.days.length) - 1);
   return `<header class="cov63 ${cur ? '' : 'no63'}" ${IMG(cover11(j))}><div><div class="ttl63"><div><h1>${city11(j)} <small>${t.name}</small></h1><p>${I('calendar-blank')}${cur ? `${dm(date63(S, 0))} – ${dm(end)}/${end.getFullYear()}` : `${t.days.length} ngày`}<i>•</i>${I('users')}${ppl(j) || j.n || 1}<i>•</i>${t.days.flat().length} hoạt động</p></div>${on === 'itinerary' ? ib('path', 'Xem đường đi trên bản đồ', a('map56')) : ''}</div>
 ${cur ? `<nav class="tabs63" aria-label="Các phần của chuyến đi">${TABS63.map(([n, t]) => `<button type="button" ${n === on ? `aria-current="page" ${a('top63')}` : a('tab11', n, t)}>${t}</button>`).join('')}</nav>` : ''}</div></header>`;
 };
@@ -102,11 +102,12 @@ const day63 = S => {
   const j = job(S), w = where(j.q), name = w?.[0] || 'Chuyến mới', cur = S.cur63;
   return `<div class="d63">${bar63(S)}
 <div class="scroll main" data-k="d${d}">${cov63(S, 'itinerary')}
+${cur && j.off ? `<section class="off31" role="status">${I('warning-circle', 1)}<span><b>Lịch trình chưa khớp</b>Ngày hoặc điểm đến đã đổi. Lịch trình được giữ nguyên, bạn có thể tạo lại.</span><button type="button" class="btn tonal" ${a('redo')}>${I('sparkle', 1)}Lên lịch lại</button></section>` : ''}
 ${cur ? `<input class="desc63" aria-label="Mô tả chuyến đi" placeholder="Thêm mô tả" value="${esc(t.desc || '')}">` : ''}
 <div class="rail days63" role="tablist" aria-label="Các ngày" data-k="days">${t.days.map((_, i) => `<button type="button" role="tab" aria-selected="${i === d}" ${a('day63', i)}>${dayName(S, i)}</button>${i === d ? ib('dots-three-vertical', `Tuỳ chọn ${dayName(S, i)}`, a('daymenu63'), 'dm63 dots') : ''}`).join('')}<button type="button" class="add" ${a('more63')}>${I('plus')}Thêm ngày</button></div>
 ${day.length ? `<ol>${day.map((s, i) => stop63(s, i, day, name, cur)).join('')}</ol>${after58(day)}` : after58(day) + (cur ? `<button type="button" class="state" ${a('fab63')}>${mascot('hi', 'still')}<b>Thêm hoạt động vào ngày ${d + 1}</b><p>Nhấn để chọn mục muốn thêm</p></button>` : `<div class="state">${mascot('hi', 'still')}<b>Ngày này chưa có hoạt động.</b></div><div class="plus63"><button type="button" class="btn text" ${a('less63')}>Bỏ ngày này</button></div>`)}
 ${last || !day.length ? '' : `<div class="night63"><div class="ax63"><time>Đêm</time></div><button type="button" class="st63 bed63" ${a('swap63', 0)}><span><b>${bed[0]}</b><small>${full(ADDR[bed[0]] || name)}</small></span>${I('arrows-left-right')}</button></div>`}
-${cur ? `<footer class="one63"><button type="button" class="btn tonal block" ${a('redo')}>${I('sparkle', 1)}Lên lịch lại</button></footer>` : ''}
+${cur && !j.off ? `<footer class="one63"><button type="button" class="btn tonal block" ${a('redo')}>${I('sparkle', 1)}Lên lịch lại</button></footer>` : ''}
 ${loose63('Chưa xếp giờ', t.ideas, 'put63')}${loose63('Dự phòng', t.spare, 'use63')}
 ${rail63('Mọi người hay đến', 'Được thêm và check-in nhiều nhất quanh đây', HOT[name], d, 'hot')}
 ${rail63('Điểm đến quanh ' + name, 'Các điểm tham quan gần trung tâm', NEAR[name], d, 'near')}
