@@ -57,7 +57,7 @@ const makeTrip = (j, p) => {
   return t;
 };
 const clash = (x, y) => x.t < y.t + y.len && y.t < x.t + x.len;
-const nameOf = s => s.opts ? s.opts[s.o][0] : s.name;
+const nameOf = s => s.opts ? s.opts[s.o][0] : s.own ? esc(s.name) : s.name;
 const spend = t => (t.days.flat().reduce((n, s) => n + (s.opts ? s.opts[s.o][1] : 0), 0) + t.bed.opts[t.bed.o][1]) * (t.two ? 2 : 1) * 1000;
 const total = t => t.cost + spend(t) - t.start;
 const keeps = t => t.days.flatMap((l, d) => l.filter(s => s.pin || s.mine).map(s => ({ d, s })));
@@ -131,17 +131,18 @@ OVER.shift63 = (S, id) => sheet63('Chuyển sang ngày khác', nameOf(list63(S).
 const near = (at, h) => at.b + h > 770 ? `bottom:${Math.max(780 - at.t, 16)}px` : `top:${at.b}px`;
 OVER.hold63 = (S, { id, at }) => { const s = list63(S).find(x => x.id === id); return pop63([['navigation-arrow', 'Chỉ đường', a('menugo63', 'route', 'Chỉ đường')], ['calendar-blank', 'Chuyển', a('shift63', id), trip(S).days.length < 2], ['push-pin', s.pin ? 'Bỏ cố định' : 'Cố định', a('qpin63', id)], ['trash', 'Xoá', a('qdel63', id), 0, 1]], `right:12px;${near(at, 225)}`); };
 OVER.legs63 = (S, { id, at }) => `<div class="pop m63 rev63" style="left:54px;${at.t > 430 ? 'bottom:90px' : `top:${Math.max(at.t - 60, 90)}px`}">${LEG.map(([ic, n], k) => `<button type="button" aria-pressed="${list63(S).find(s => s.id === id).leg?.[1] === k}" ${a('leg63', id, k)}><i>${I(ic)}</i>${n}</button>`).join('')}</div>`;
-OVER.fab63 = S => `<div class="pop m63 rev63 add63" style="right:16px;bottom:${S.cur63 ? 24 : 100}px">${[['map-pin', 'Địa điểm tham quan', 'add'], ['mask-happy', 'Tìm tour', 'tours'], ['bed', 'Khách sạn, nơi lưu trú', 'add'], ['fork-knife', 'Nhà hàng', 'add'], ['bus', 'Di chuyển', 'leg'], ...(S.cur63 ? [['wallet', 'Chi phí', 'spend'], ['scan', 'Quét hoá đơn', 'bill']] : [])].map(([ic, n, to]) => `<button type="button" ${a('menugo63', to, n)}><i>${I(ic)}</i>${n}</button>`).join('')}${S.cur63 ? `<button type="button" class="ci63" ${a('menugo63', 'checkin', 'Check-in')}>${I('map-pin-plus')}Check-in</button>` : ''}<button type="button" class="x63" aria-label="Đóng" ${a('close')}>${I('x')}</button></div>`;
+OVER.fab63 = S => `<div class="pop m63 rev63 add63" style="right:16px;bottom:${S.cur63 ? 24 : 100}px">${[['map-pin', 'Địa điểm tham quan', 0], ['mask-happy', 'Tìm tour', 3], ['bed', 'Khách sạn, nơi lưu trú', 2], ['fork-knife', 'Nhà hàng', 1], ['bus', 'Di chuyển', 'leg'], ...(S.cur63 ? [['wallet', 'Chi phí', 'spend'], ['scan', 'Quét hoá đơn', 'bill']] : [])].map(([ic, n, to]) => `<button type="button" ${typeof to === 'number' ? a('add18', to) : a('menugo63', to, n)}><i>${I(ic)}</i>${n}</button>`).join('')}${S.cur63 ? `<button type="button" class="ci63" ${a('menugo63', 'checkin', 'Check-in')}>${I('map-pin-plus')}Check-in</button>` : ''}<button type="button" class="x63" aria-label="Đóng" ${a('close')}>${I('x')}</button></div>`;
 OVER.add63 = S => {
-  const { s, d, as = 0 } = S.ed, j = job(S), t = trip(S), name = where(j.q)?.[0] || 'Chuyến mới', w = as ? [] : warn(s, t.days[d]);
-  return `<section class="osheet e63 a63" role="dialog" aria-label="Thêm vào chuyến đi"><div class="sh"><b>Thêm vào chuyến đi<small>${s.name}</small></b>${ib('x', 'Đóng', a('close'))}</div><div class="in63" data-k="add">
+  const { s, d, as = 0 } = S.ed, j = job(S), t = trip(S), name = where(j.q)?.[0] || 'Chuyến mới', w = as ? [] : warn(s, t.days[d]), to = as ? 0 : free57(s, t.days[d]);
+  return `<section class="osheet e63 a63" role="dialog" aria-label="Thêm vào chuyến đi"><div class="sh"><b>Thêm vào chuyến đi<small>${esc(s.name)}</small></b>${ib('x', 'Đóng', a('close'))}</div><div class="in63" data-k="add">
 <div class="tc63">${I('suitcase')}<span>Chuyến đi<b>${name}</b>${S.cur63 ? `${dm(date63(0))} – ${dm(date63(t.days.length - 1))}/2026` : `${t.days.length} ngày`}</span></div>
 <h3>Thêm thành</h3><div class="opt">${['Xếp vào ngày', 'Chưa xác định ngày giờ', 'Dự phòng'].map((n, k) => `<button type="button" class="chip" aria-pressed="${k === as}" ${a('as63', k)}>${n}</button>`).join('')}</div>
 ${as ? '' : `<h3>Chọn ngày</h3><div class="pd63">${t.days.map((_, i) => `<button type="button" aria-pressed="${i === d}" aria-label="Ngày ${i + 1}" ${a('pd63', i)}>Ngày<b>${i + 1}</b></button>`).join('')}</div>
-<h3>Giờ bắt đầu</h3><button type="button" class="tm63" ${a('time63')}>${I('clock')}<b>${clock(s.t)}</b>${I('caret-right')}</button>${w.length ? `<div class="ws63" role="status">${warnBox(w)}</div>` : ''}`}
+<h3>Giờ bắt đầu</h3><button type="button" class="tm63" ${a('time63')}>${I('clock')}<b>${clock(s.t)}</b>${I('caret-right')}</button>${w.length ? `<div class="ws63" role="status">${warnBox(w)}</div>` : ''}${w.some(x => !x.startsWith('Chưa')) && to ? `<button type="button" class="btn tonal sg18" ${a('sug18', to)}>Đổi sang ${clock(to)}</button>` : ''}
+<h3>Ở lại bao lâu?</h3>${s.len ? '' : '<p class="nt18">Chưa có thời lượng tham quan, bạn chọn giúp nhé.</p>'}<div class="pd63 ln18" data-k="len">${[30, 60, 90, 120, 180, 240].map(m => `<button type="button" aria-pressed="${m === s.len}" ${a('len18', m)}>${long(m)}</button>`).join('')}</div>`}
 <h3>Loại địa điểm</h3><div class="kd63">${KIND.map(([ic, n], k) => `<button type="button" aria-pressed="${k === (s.type ?? 3)}" ${a('kd63', k)}>${I(ic)}${n}</button>`).join('')}</div>
 <h3>Bạn sẽ làm gì ở đây?</h3><textarea rows="2" aria-label="Bạn sẽ làm gì ở đây" placeholder="Tham quan, chụp ảnh, ngắm hoàng hôn…">${esc(s.note || '')}</textarea></div>
-<button type="button" class="btn primary block" ${a('save63')}>Thêm vào chuyến đi</button></section>`;
+<button type="button" class="btn primary block" ${s.len || as ? '' : 'disabled'} ${a('save63')}>Thêm vào chuyến đi</button></section>`;
 };
 /* Hai cột số cuộn, dừng ở giữa là số được chọn; mỗi nấc 48px */
 OVER.time63 = (S, [ok, no] = ['set63t', 'back63']) => { const m = S.ed.s.t, col = (n, step, v, l) => `<div class="wh63" tabindex="0" role="listbox" aria-label="${l}" data-v="${v}">${Array.from({ length: n }, (_, i) => `<span>${String(i * step).padStart(2, '0')}</span>`).join('')}</div>`;
@@ -211,7 +212,7 @@ const again63 = (app, b) => {
   const n = [...app.el.querySelectorAll('.osheet [data-a]')].find(e => e.dataset.a === b.dataset.a); (n?.disabled ? app.el.querySelector('.osheet .primary') : n)?.focus();
 };
 /* i là vị trí trong gợi ý chưa xếp giờ, -1 là nơi lấy từ chỗ khác */
-const new63 = (app, name, i, img, type, from) => { const z = list63(app.S).at(-1); app.S.ed = { idea: i, from, d: app.S.day, s: { id: ++uid, kind: 'spot', name, img, type, t: z ? Math.min(z.t + z.len + 30, 1320) : 540, len: 60, open: null } }; app.open('add63'); };
+const new63 = (app, name, i, img, type, from) => { const z = list63(app.S).at(-1), k = info18(app.S, name); app.S.ed = { idea: i, from, d: app.S.day, s: { id: ++uid, kind: 'spot', name, img, type, t: z ? Math.min(z.t + z.len + 30, 1320) : 540, len: k?.len || null, open: k?.open || null } }; app.open('add63'); };
 const rest63 = (app, b) => { const e = app.el.querySelector('.a63'), y = e.querySelector('.in63').scrollTop; app.S.ed.s.note = e.querySelector('textarea').value; const x = document.createElement('div'); x.innerHTML = OVER.add63(app.S); x.firstChild.style.animation = 'none'; e.replaceWith(x.firstChild); app.el.querySelector('.in63').scrollTop = y; [...app.el.querySelectorAll('.a63 [data-a]')].find(n => n.dataset.a === b.dataset.a)?.focus({ preventScroll: true }); };
 const wheel63 = app => app.el.querySelectorAll('.wh63').forEach(e => { e.scrollTop = e.dataset.v * 48; });
 const read63 = app => { const [h, m] = [...app.el.querySelectorAll('.wh63')].map(e => Math.round(e.scrollTop / 48)); return h * 60 + m * 5; };

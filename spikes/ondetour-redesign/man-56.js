@@ -28,7 +28,7 @@ const PLAIN = {
   main: 'M-1500 1110H3500M980 -1500V2600M-1500 560C200 700 700 400 3500 620', text: [['Trung tâm', 1030, 1155, 1]], pos: { 'Quán cơm Mẹ Nấu': [860, 1020], 'Bếp Nhà Quê': [1180, 1200], 'Bún Cô Hạnh': [1080, 930] },
 };
 const base56 = S => BASE[where(job(S).q)?.[0]] || PLAIN;
-const pos56 = (S, s) => base56(S).pos[nameOf(s)];
+const pos56 = (S, s) => s.at || (s.own ? null : base56(S).pos[nameOf(s)]);
 /* Đi theo đường: nơi ở xa thì qua trục dọc của nó rồi mới rẽ vào trục ngang chính */
 const way56 = ({ y }, A, B) => {
   const out = ([x, v, s]) => s ? [[x, v], [s, v], [s, y]] : [[x, v]];
@@ -58,13 +58,14 @@ const list56 = (S, l) => {
   const lost = l.filter(x => !x.p), row = (x, w) => `<button type="button" class="rw56" ${a(x.p ? 'pick56' : 'see56', x.s.id, x.d)}>${num56(S, x)}<span><b>${nameOf(x.s)}</b>${w !== 1 ? '' : `Nơi thứ ${x.i + 1} của ngày ${x.d + 1}`}</span><time>${clock(x.s.t)}</time></button>`;
   return `<div class="ls56" data-k="list56">${l.map((x, i) => `${S.m.d < 0 && !x.i ? `<h3>${dayName(S, x.d)}</h3>` : ''}${x.i ? `<p>${line56(seg56(l[i - 1], x))}</p>` : ''}${row(x)}`).join('')}${lost.length ? `<h3>Không định vị được (${lost.length})</h3>${lost.map(x => row(x, 1)).join('')}` : ''}</div>`;
 };
+/* Bản đồ nền và tên khu; RD-18 dùng lại để ghim vị trí */
+const svg56 = (S, routes) => {
+  const b = base56(S), road = (c, d) => `<path class="${c}" d="${d}"/>`, small = b.h.map(([y, x, z]) => `M${x} ${y}H${z}`).join('') + b.v.map(([x, y, z]) => `M${x} ${y}V${z}`).join('');
+  return `<svg width="360" height="780" aria-hidden="true" class="${b.all || ''}"><g class="cam"><g transform="rotate(${b.turn} 980 1180)">${b.land ? road('land', b.land) : ''}${b.green ? road('green', b.green) : ''}${(b.river || []).map(d => road('river', d)).join('')}${b.sea ? road('seaf', b.sea) : ''}${road('st', small)}${road('mn', b.main)}${routes}</g></g></svg>${b.text.map(([n, x, y, z]) => `<span class="tx56 ${z ? 'near' : ''}" data-p="${x},${y}">${n}</span>`).join('')}`;
+};
 SCREEN.tripmap = S => {
   const b = base56(S), t = trip(S), l = all56(S), on = l.filter(x => x.p), k = Math.max(0, l.findIndex(x => x.s.id === S.m.id)), sel = l[k], seen = {}, city = where(job(S).q)?.[0] || 'Chuyến mới';
-  const road = (c, d) => `<path class="${c}" d="${d}"/>`, small = b.h.map(([y, x, z]) => `M${x} ${y}H${z}`).join('') + b.v.map(([x, y, z]) => `M${x} ${y}V${z}`).join('');
-  const turn = `rotate(${b.turn} 980 1180)`;
-  return `<div class="m56"><div class="map56" aria-label="Bản đồ, kéo để di chuyển"><svg width="360" height="780" aria-hidden="true" class="${b.all || ''}"><g class="cam"><g transform="${turn}">${b.land ? road('land', b.land) : ''}${b.green ? road('green', b.green) : ''}${(b.river || []).map(d => road('river', d)).join('')}${b.sea ? road('seaf', b.sea) : ''}${road('st', small)}${road('mn', b.main)}
-${l.map((x, i) => { const q = l[i + 1], g = q && seg56(x, q); return g ? `<path class="rt0" d="M${way56(b, x.p, q.p).map(p => p.slice(0, 2)).join('L')}"/><path class="rt" style="stroke:${DC(x.d)}" d="M${way56(b, x.p, q.p).map(p => p.slice(0, 2)).join('L')}"/>` : ''; }).join('')}</g></g></svg>
-${b.text.map(([n, x, y, z]) => `<span class="tx56 ${z ? 'near' : ''}" data-p="${x},${y}">${n}</span>`).join('')}
+  return `<div class="m56"><div class="map56" aria-label="Bản đồ, kéo để di chuyển">${svg56(S, l.map((x, i) => { const q = l[i + 1], g = q && seg56(x, q), w = g && way56(b, x.p, q.p).map(p => p.slice(0, 2)).join('L'); return g ? `<path class="rt0" d="M${w}"/><path class="rt" style="stroke:${DC(x.d)}" d="M${w}"/>` : ''; }).join(''))}
 ${on.map(x => { const c = seen[x.p] = (seen[x.p] || 0) + 1; return `<button type="button" class="pn56 ${S.m.d < 0 ? 'all' : ''} ${x.p[3] ? 'over' : ''}" style="--c:${DC(x.d)};--k:${c - 1}" data-p="${x.p[0]},${x.p[1]}" ${x === sel ? 'aria-current="true"' : ''} aria-label="Nơi ${x.i + 1}, ngày ${x.d + 1}: ${nameOf(x.s)}" ${a('pick56', x.s.id)}><i>${no56(S, x)}</i><span>${nameOf(x.s)}</span></button>`; }).join('')}</div>
 <header>${ib('arrow-left', 'Quay lại', a('back'))}<b>${city}</b>${ib('crosshair', 'Thấy hết các nơi', a('fit56'))}</header>
 <div class="rail dy56" role="tablist" aria-label="Các ngày" data-k="days56">${[-1, ...t.days.keys()].map(d => `<button type="button" role="tab" aria-selected="${d === S.m.d}" ${a('mday56', d)}>${d < 0 ? 'Tất cả' : dayName(S, d)}</button>`).join('')}</div>
@@ -94,6 +95,30 @@ const glide56 = (app, to) => {
   const tick = now => { if (S.run !== run) return; const k = Math.min(1, Math.max(0, now - t0) / 320), e = 1 - (1 - k) ** 3; cam56(app, { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, z: from.z + (to.z - from.z) * e }); if (k < 1) requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 };
+const at56 = (app, e) => { const r = app.el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const eat56 = () => { const stop = c => c.stopPropagation(); addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 80); };
+const pan56 = (app, m) => {
+  const { S } = app;
+  const zoom = (f, x, y) => { const c = S.cam, z = Math.min(2.4, Math.max(.12, c.z * f)), g = z / c.z; cam56(app, { z, x: x - (x - c.x) * g, y: y - (y - c.y) * g }); };
+  /* Một ngón kéo, hai ngón phóng to thu nhỏ, bánh xe chuột cũng phóng */
+  const on = new Map(); let moved = false;
+  m.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, ...at56(app, e)); }, { passive: false });
+  m.addEventListener('pointerdown', e => {
+    S.run = null; if (!on.size) moved = false;
+    on.set(e.pointerId, at56(app, e));
+    if (on.size > 1) return;
+    const move = v => {
+      const p = on.get(v.pointerId); if (!p) return;
+      const q = at56(app, v), o = [...on].find(([id]) => id !== v.pointerId)?.[1], c = S.cam;
+      if (!moved && !o && Math.hypot(q[0] - p[0], q[1] - p[1]) < 6) return;
+      moved = true; on.set(v.pointerId, q);
+      if (o) zoom(Math.hypot(q[0] - o[0], q[1] - o[1]) / (Math.hypot(p[0] - o[0], p[1] - o[1]) || 1), (q[0] + o[0]) / 2, (q[1] + o[1]) / 2);
+      else cam56(app, { z: c.z, x: c.x + q[0] - p[0], y: c.y + q[1] - p[1] });
+    };
+    const up = v => { on.delete(v.pointerId); if (on.size) return; ['pointerup', 'pointercancel'].forEach(n => removeEventListener(n, up)); removeEventListener('pointermove', move); if (moved) eat56(app, ); };
+    addEventListener('pointermove', move); ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, up));
+  });
+};
 SCREEN.tripmap.after = app => {
   const { S } = app, key = S.m.d + ' ' + S.job + ' ' + S.cur63, m = app.el.querySelector('.map56'), sh = app.el.querySelector('.sh56'), old = S.cam;
   const to = old && S.camk === key ? old : fit56(S);
@@ -101,35 +126,15 @@ SCREEN.tripmap.after = app => {
   S.camk = key;
   const tab = app.el.querySelector('.dy56 [aria-selected=true]'), rail = tab.parentNode;
   if (tab.offsetLeft + tab.offsetWidth > rail.scrollLeft + 350 || tab.offsetLeft < rail.scrollLeft) rail.scrollLeft = tab.offsetLeft - 16;
-  const zoom = (f, x, y) => { const c = S.cam, z = Math.min(2.4, Math.max(.12, c.z * f)), g = z / c.z; cam56(app, { z, x: x - (x - c.x) * g, y: y - (y - c.y) * g }); };
-  const at = e => { const r = app.el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const eat = () => { const stop = c => c.stopPropagation(); addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 80); };
-  /* Một ngón kéo, hai ngón phóng to thu nhỏ, bánh xe chuột cũng phóng */
-  const on = new Map(); let moved = false;
-  m.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, ...at(e)); }, { passive: false });
-  m.addEventListener('pointerdown', e => {
-    S.run = null; if (!on.size) moved = false;
-    on.set(e.pointerId, at(e));
-    if (on.size > 1) return;
-    const move = v => {
-      const p = on.get(v.pointerId); if (!p) return;
-      const q = at(v), o = [...on].find(([id]) => id !== v.pointerId)?.[1], c = S.cam;
-      if (!moved && !o && Math.hypot(q[0] - p[0], q[1] - p[1]) < 6) return;
-      moved = true; on.set(v.pointerId, q);
-      if (o) zoom(Math.hypot(q[0] - o[0], q[1] - o[1]) / (Math.hypot(p[0] - o[0], p[1] - o[1]) || 1), (q[0] + o[0]) / 2, (q[1] + o[1]) / 2);
-      else cam56(app, { z: c.z, x: c.x + q[0] - p[0], y: c.y + q[1] - p[1] });
-    };
-    const up = v => { on.delete(v.pointerId); if (on.size) return; ['pointerup', 'pointercancel'].forEach(n => removeEventListener(n, up)); removeEventListener('pointermove', move); if (moved) eat(); };
-    addEventListener('pointermove', move); ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, up));
-  });
+  pan56(app, m);
   /* Tấm dưới: vuốt ngang đổi nơi, kéo tay nắm lên xuống để mở hoặc thu danh sách */
   sh.addEventListener('pointerdown', e => {
-    const [x, y] = at(e), grip = e.target.closest('.hd56,.nv56') || !S.m.up;
+    const [x, y] = at56(app, e), grip = e.target.closest('.hd56,.nv56') || !S.m.up;
     const end = v => {
       ['pointerup', 'pointercancel'].forEach(n => removeEventListener(n, end));
-      const [p, q] = at(v), dx = p - x, dy = q - y;
+      const [p, q] = at56(app, v), dx = p - x, dy = q - y;
       if (v.type !== 'pointerup' || Math.max(Math.abs(dx), Math.abs(dy)) < 40 || !sh.isConnected) return;
-      if (Math.abs(dx) > Math.abs(dy)) { if (!S.m.up) { eat(); ACT.step56(app, dx < 0 ? 1 : -1); } } else if (grip && (dy < 0) !== S.m.up) { eat(); ACT.up56(app); }
+      if (Math.abs(dx) > Math.abs(dy)) { if (!S.m.up) { eat56(); ACT.step56(app, dx < 0 ? 1 : -1); } } else if (grip && (dy < 0) !== S.m.up) { eat56(); ACT.up56(app); }
     };
     ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, end));
   });
