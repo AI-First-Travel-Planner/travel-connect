@@ -40,9 +40,11 @@ const DC = d => `var(--color-map-day-${d % 7 + 1})`;
 /* Các nơi đang xem: của một ngày, hoặc cả chuyến khi d là -1. Nơi không có toạ độ vẫn giữ số thứ tự của nó */
 const all56 = S => trip(S).days.flatMap((l, d) => S.m.d < 0 || S.m.d === d ? l.map((s, i) => ({ s, d, i, p: s.lost ? null : pos56(S, s) })) : []);
 const no56 = (S, x) => S.m.d < 0 ? `${x.d + 1}·${x.i + 1}` : x.i + 1;
-const MIN = [12, 3, 2.3, 3, 2, 4, 1];
+/* Phút cho mỗi km; xe khách, tàu, máy bay chạy theo lịch riêng nên không ước tính */
+const MIN = [12, 3, 2.3, 0, 0, 0, 0, 2.3];
+const mins56 = l => { const n = parseFloat(l[2]) * MIN[l[1]]; return n ? Math.max(1, Math.round(n)) : 0; };
 const seg56 = (x, y) => { const l = x.s.leg; return x.p && y.p && x.d === y.d && l?.[0] === y.s.id && parseFloat(l[2]) ? l : null; };
-const line56 = l => l ? `${I(LEG[l[1]][0])}${LEG[l[1]][1]} · ${Math.max(1, Math.round(parseFloat(l[2]) * MIN[l[1]]))} phút · ${l[2]}` : 'Không có dữ liệu tuyến đường';
+const line56 = l => l ? `${I(LEG[l[1]][0])}${LEG[l[1]][1]} · ${mins56(l) ? mins56(l) + ' phút' : 'thời gian chưa xác định'} · ${l[2]}` : 'Không có dữ liệu tuyến đường';
 const PICS = { 'Phố cổ': ['hoianst', 'hoian'] };
 const num56 = (S, x) => `<em style="background:${DC(x.d)}">${no56(S, x)}</em>`;
 STATE.m = () => ({ d: 0, id: 0, up: false });
