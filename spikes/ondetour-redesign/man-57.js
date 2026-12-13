@@ -16,10 +16,10 @@ STATE.stop = () => 0;
 SCREEN.stop = S => {
   const s = stop57(S), day = list63(S), i = day.indexOf(s), pr = day[i - 1], leg = pr?.leg?.[0] === s.id ? pr.leg : null, n = nameOf(s);
   const r = RATE[n], img = s.img && !s.opts ? s.img : r?.[0], city = where(job(S).q)?.[0] || 'Chuyến mới', w = warn(s, day).filter(x => !x.startsWith('Chưa')), to = w.length && free57(s, day), x = date63(S.day);
-  const plan = s.budget ?? (s.opts ? s.opts[s.o][1] * 1000 : null);
+  const plan = s.budget ?? (s.opts ? s.opts[s.o][1] * 1000 : PRICE19[n] ?? null);
   return `<div class="d57"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>${n}</h1>${ib('dots-three', 'Tuỳ chọn hoạt động', a('menu57'), 'dots')}</header>
 <div class="scroll" data-k="s${s.id}"><div class="rail" data-k="chips">${chip57('calendar-blank', dayName(S, S.day), a('day57'), 'Ngày')}${chip57('clock', clock(s.t), a('time57'), 'Giờ bắt đầu', 0)}${chip57('hourglass', long(s.len), a('len57'), 'Ở lại', 0)}${pr ? chip57(leg ? LEG[leg[1]][0] : 'car', leg ? LEG[leg[1]][1] : 'Chọn phương tiện', a('legs63', pr.id), 'Phương tiện') : ''}</div>
-<section class="tk57"><div><button type="button" ${a('go', 'place', n)}><i ${img ? IMG(img) : ''}>${img ? '' : I(KIND[kindOf(s)][0])}</i><span><b>${n}</b><small>${full(ADDR[n] || city)}</small>${r ? star(r[1], r[2]) : '<small>Đánh giá: chưa xác định</small>'}</span></button>${s.opts ? ib('arrows-left-right', 'Đổi quán khác', a('swap63', s.id)) : ''}</div>
+<section class="tk57"><div><button type="button" ${TINFO[n] ? a('tour19', n) : a('go', 'place', n)}><i ${img ? IMG(img) : ''}>${img ? '' : I(KIND[kindOf(s)][0])}</i><span><b>${n}</b><small>${full(ADDR[n] || city)}</small>${r ? star(r[1], r[2]) : '<small>Đánh giá: chưa xác định</small>'}</span></button>${s.opts ? ib('arrows-left-right', 'Đổi quán khác', a('swap63', s.id)) : ''}</div>
 <p>${I('clock')}<span>${s.open ? `Giờ mở cửa · ${WD[x.getDay()]}` : 'Chưa có giờ mở cửa — hãy kiểm tra trước khi đi'}</span>${s.open ? `<b>${s.open.map(clock).join('–')}</b>` : ''}</p></section>
 ${w.length ? `<div class="wr57" role="status"><div>${warnBox(w)}</div>${to ? `<button type="button" class="btn tonal" ${a('at57', to)}>Đổi sang ${clock(to)}</button>` : ''}</div>` : ''}
 <div class="tools63">${tool('navigation-arrow', 'Chỉ đường', a('dir57'))}${tool('note', 'Ghi chú', a('memo57'))}${tool('wallet', 'Chi tiêu', a('pay57'))}</div>
@@ -30,7 +30,7 @@ ${(s.back || []).map((b, k) => `<div class="bk57"><span><small>Dự phòng</smal
 <label class="switchrow"><span><b>Cố định</b>AI sẽ không di chuyển hoặc xoá hoạt động này khi tạo lại lịch trình.</span><input type="checkbox" class="switch" role="switch" ${s.pin ? 'checked' : ''} ${a('pin57')}></label>
 <div class="bg57"><span>Dự kiến <b>${plan == null ? 'chưa xác định' : money(plan)}</b><br>Đã chi <b>${money(paid(s))}</b></span><button type="button" class="btn tonal" ${a('budget57')}>${s.budget == null ? 'Đặt ngân sách' : 'Sửa ngân sách'}</button></div>
 ${list57('Ghi chú', s.memo, 'Chưa có ghi chú', 'memo')}${list57('Chi tiêu', s.paid, 'Chưa có chi tiêu nào', 'paid')}
-${r ? `<button type="button" class="lk57" ${a('web57')}><span><b>Xem trên trang nhà cung cấp</b>Ứng dụng không đặt chỗ hay thanh toán.</span>${I('caret-right')}</button>` : ''}</div></div>`;
+${r && (!TINFO[n] || TINFO[n].web) ? `<button type="button" class="lk57" ${a('web57')}><span><b>Xem trên trang nhà cung cấp</b>Ứng dụng không đặt chỗ hay thanh toán.</span>${I('caret-right')}</button>` : ''}</div></div>`;
 };
 /* Số tiền gõ tới đâu chấm nghìn tới đó; chưa có số thì chưa lưu được */
 SCREEN.stop.input = (app, e) => {

@@ -16,7 +16,7 @@ const data18 = S => {
     ...(SITE[c] || []).map(([n, open, len, km]) => ({ n, k: 0, type: kindOf({ name: n }), open, len, km })),
     ...[...L.eat.map(([n], i) => [n, AWAY[i].slice(5)]), ...(EATS[c] || []).map(x => [x[0], x[4]])].filter(([n]) => !seen[n] && (seen[n] = 1)).map(([n, km]) => ({ n, k: 1, type: 0, open: [390, 1260], len: 60, km })),
     ...L.bed.map(([n, p], i) => ({ n, k: 2, type: 1, price: p * 1000, km: AWAY[i].slice(5), o: i })),
-    ...(TOUR[c] || []).map(([n, img, price, s5, cnt]) => ({ n, k: 3, type: 7, img, price, r: [img, s5, cnt], open: null, len: null })),
+    ...(TOUR[c] || []).map(([n, img, price, s5, cnt]) => ({ n, k: 3, type: 7, img, price, r: [img, s5, cnt], open: null, len: TINFO[n].len || null })),
   ];
 };
 const info18 = (S, n) => data18(S).find(x => x.n === n);
@@ -25,7 +25,7 @@ STATE.add = () => ({ k: 0, q: '', name: '', at: null, old: [] });
 const row18 = (S, x) => {
   const r = x.r || RATE[x.n], img = x.img || r?.[0], t = trip(S), bed = x.k === 2 && t.bed.opts[t.bed.o][0] === x.n, d = x.k === 2 ? -1 : t.days.findIndex(l => l.some(s => nameOf(s) === x.n));
   const open = x.k > 1 ? `${money(x.price)}${x.k === 2 ? ' một đêm' : ''}` : x.open ? `Mở cửa ${x.open.map(clock).join('–')}` : 'Chưa có giờ mở cửa';
-  return `<button type="button" class="rw18" ${bed ? 'aria-current="true" disabled' : ''} ${a(x.k === 2 ? 'bed18' : 'pick18', x.k === 2 ? x.o : x.n)}><i ${img ? IMG(img) : ''}>${img ? '' : I(KIND[x.type][0])}</i><span><b>${x.n}</b>${x.k === 3 ? '' : `<small>${full(ADDR[x.n] || city18(S))}</small>`}<em>${r ? star(r[1], r[2]) : ''}${x.km ? `<u>${x.km}</u>` : ''}</em>${open}${x.len === null ? '<br>Chưa có thời lượng' : ''}${d >= 0 ? `<strong>${I('check')}Đã có trong ngày ${d + 1}</strong>` : bed ? `<strong>${I('check')}Đang chọn</strong>` : ''}</span>${I('caret-right')}</button>`;
+  return `<button type="button" class="rw18" ${bed ? 'aria-current="true" disabled' : ''} ${a(x.k === 2 ? 'bed18' : x.k === 3 ? 'tour18' : 'pick18', x.k === 2 ? x.o : x.n)}><i ${img ? IMG(img) : ''}>${img ? '' : I(KIND[x.type][0])}</i><span><b>${x.n}</b>${x.k === 3 ? '' : `<small>${full(ADDR[x.n] || city18(S))}</small>`}<em>${r ? star(r[1], r[2]) : ''}${x.km ? `<u>${x.km}</u>` : ''}</em>${open}${x.len === null ? '<br>Chưa có thời lượng' : x.k === 3 ? ` · ${long(x.len)}` : ''}${d >= 0 ? `<strong>${I('check')}Đã có trong ngày ${d + 1}</strong>` : bed ? `<strong>${I('check')}Đang chọn</strong>` : ''}</span>${I('caret-right')}</button>`;
 };
 /* Đang gõ thì tìm trong mọi loại; chưa gõ thì theo loại đang chọn */
 const res18 = S => {
@@ -56,6 +56,8 @@ SCREEN.itinerary.input = SCREEN.detail.input = (app, e) => {
   if (e.matches('.q18')) { S.add.q = e.value; app.el.querySelector('.rs18').innerHTML = res18(S); app.el.querySelector('.se18 .iconbtn').hidden = !e.value; }
   if (e.matches('.nm18')) { S.add.name = e.value; app.el.querySelector('.a18 footer .btn').disabled = !e.value.trim(); }
 };
+/* Chỉ nhớ chữ đã tìm ra nơi người dùng chọn */
+const keep18 = S => { const q = S.add.q.trim(); if (q) S.add.old = [q, ...S.add.old.filter(o => o !== q)].slice(0, 4); };
 const show18 = (app, n) => { app.open(n); const x = app.el.querySelector('.a18'); if (x) x.style.animation = 'none'; };
 Object.assign(ACT, {
   add18(app, k) { app.close(); Object.assign(app.S.add, { k, q: '', name: '', at: null }); app.open('add18'); },
@@ -63,8 +65,8 @@ Object.assign(ACT, {
   clear18(app) { app.S.add.q = ''; show18(app, 'add18'); app.el.querySelector('.q18').focus(); },
   old18(app, i) { app.S.add.q = app.S.add.old[i]; show18(app, 'add18'); },
   wipe18(app) { app.S.add.old = []; show18(app, 'add18'); },
-  /* Chỉ nhớ chữ đã tìm ra nơi người dùng chọn */
-  pick18(app, n) { const { S } = app, x = info18(S, n), q = S.add.q.trim(); if (q) S.add.old = [q, ...S.add.old.filter(o => o !== q)].slice(0, 4); new63(app, n, -1, x.img || RATE[n]?.[0], x.type); },
+  pick18(app, n) { const { S } = app, x = info18(S, n); keep18(S); new63(app, n, -1, x.img || RATE[n]?.[0], x.type); },
+  tour18(app, n) { keep18(app.S); ACT.tour19(app, n); },
   bed18(app, o) { const b = trip(app.S).bed, old = b.o; b.o = o; app.close(); app.draw(); app.toast(`Đã đổi chỗ ở sang ${b.opts[o][0]}`, () => { b.o = old; }); },
   hand18(app) { if (app.S.add.q.trim() && !info18(app.S, app.S.add.q)) app.S.add.name ||= app.S.add.q.trim(); show18(app, 'hand18'); },
   find18(app) { show18(app, 'add18'); },
@@ -84,7 +86,7 @@ MAN.push(['18', 'Thêm vào lịch', 'home', [
   ['c', 'Chỗ ở', on18(2)],
   ['d', 'Tour', on18(3)],
   ['e', 'Gõ để tìm', on18(0, app => key18(app, '.q18', 'bien'))],
-  ['f', 'Nơi chưa có thời lượng', on18(3, app => tap(app, '.rw18'))],
+  ['f', 'Nơi chưa có thời lượng', on18(3, app => { app.el.querySelectorAll('.rw18')[1].click(); tap(app, '.t19 .primary'); })],
   ['g', 'Nhập thủ công', on18(0, app => { tap(app, '[data-a*=hand18]'); key18(app, '.nm18', 'Thăm nhà cô Ba'); })],
   ['h', 'Ghim vị trí', on18(0, app => tap(app, '[data-a*=pin18]'))],
 ]]);
