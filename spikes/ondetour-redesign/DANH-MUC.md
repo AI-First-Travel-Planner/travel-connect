@@ -31,7 +31,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 | RD-13 | Đi cùng nhau | Thành viên, mời bằng tên người dùng hoặc mã, thêm người chưa có tài khoản, duyệt người xin vào, lời mời chờ và hết hạn; xin vào chuyến bằng mã. Bình chọn: mỗi người một phiếu, đổi được, trưởng nhóm đóng và chọn khi hoà, đưa vào lịch. Nhật ký thay đổi, chọn bản giữ lại khi hai người cùng sửa | FL-27 | OFL-30, OFL-31 | Đã duyệt |
 | RD-22 | Chi tiêu | Tab Chi tiêu của chuyến: đã chi trên ngân sách, còn lại, cảnh báo 80% và 100%, xem theo ngày hoặc theo nhóm. Ghi, sửa, xoá khoản chi: số tiền, sáu nhóm, ngày, nơi, người trả, ảnh hoá đơn. Chia đều, theo phần, theo số tiền; ai đưa ai bao nhiêu, đánh dấu đã đưa. Ví gom mọi chuyến | FL-27, FL-28 | OFL-34, OFL-35 | Đã duyệt |
 | RD-54 | Quét hoá đơn | Chụp hoặc chọn ảnh, đọc rồi điền số tiền, mô tả, nhóm, ngày vào khoản chi để người dùng kiểm tra; giữ số đã gõ, báo khi chưa đọc được số tiền hoặc ảnh không có hoá đơn; xem lại ảnh | FL-28 | OFL-36 | Đã duyệt |
-| RD-14 | Chia sẻ chuyến đi | Riêng tư, chỉ link, công khai | FL-25 | OFL-32 | Chưa vẽ |
+| RD-14 | Chia sẻ chuyến đi | Riêng tư, chỉ link, công khai; chép, gửi, đổi link; chọn phần người xem thấy: ngày đi, chi phí, ảnh kỷ niệm; đăng lên Khám phá, sửa và gỡ bài | FL-25 | OFL-32 | Đã duyệt |
 | RD-16 | Xuất lịch trình | PDF, mẫu xin visa | | OFL-14 | Chưa vẽ |
 | RD-15 | Nhìn lại chuyến đi | Phim ngắn trên bản đồ | | OFL-15 | Chưa vẽ |
 

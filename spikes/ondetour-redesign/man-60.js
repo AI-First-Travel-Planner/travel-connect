@@ -16,7 +16,7 @@ const POSTS = [
 ];
 const post = id => POSTS.find(p => p.id === id);
 /* near: tab nơi đang ở, bài trong 15 km, gần trước */
-const listOf = (S, near) => POSTS.filter(p => (!near || p.km <= 15) && !S.feed.hide.has(p.id) && !S.feed.mute.has(p.who[2])).sort((x, y) => near ? x.km - y.km : x.t - y.t);
+const listOf = (S, near) => [...mine14(S), ...POSTS].filter(p => (!near || p.km <= 15) && !S.feed.hide.has(p.id) && !S.feed.mute.has(p.who[2])).sort((x, y) => near ? x.km - y.km : x.t - y.t);
 const acts = (S, p) => {
   const on = S.feed.like.has(p.id), sv = S.feed.save.has(p.id);
   return `<div class="acts"><button type="button" class="lk" aria-label="Thích" aria-pressed="${on}" ${a('like', p.id)}>${I('heart', on ? 1 : 0)}${p.l + on}</button><button type="button" aria-label="Bình luận, ${p.c}" ${a('go', 'post', 'Chi tiết bài viết')}>${I('chat-circle')}${p.c}</button><button type="button" aria-label="Gửi vào nhóm" ${a('go', 'share', 'Gửi vào nhóm')}>${I('paper-plane-tilt')}</button><span class="sp"></span><button type="button" class="sv" aria-label="Lưu" aria-pressed="${sv}" ${a('save', p.id)}>${I('bookmark-simple', sv ? 1 : 0)}</button></div>`;
@@ -24,9 +24,9 @@ const acts = (S, p) => {
 /* Mọi bài chung một khuôn: người đăng, ảnh có tên nơi đè lên, hàng nút, lời kể */
 const card = (S, p) => {
   const t = p.pics, vi = S.feed.tr.has(p.id);
-  return `<article class="post"><div class="hd"><button type="button" class="who" ${a('go', 'user', 'Trang của ' + p.who[2])}>${ava(p.who[0], p.who[1])}<span><b>${p.who[2]}</b><small>${t ? 'Chia sẻ chuyến đi · ' : ''}${p.when}</small></span></button>${ib('dots-three', 'Tuỳ chọn bài của ' + p.who[2], a('menu', p.id))}</div>
+  return `<article class="post"><div class="hd"><button type="button" class="who" ${p.me == null ? a('go', 'user', 'Trang của ' + p.who[2]) : a('go', 'me', 'Tài khoản')}>${ava(p.who[0], p.who[1])}<span><b>${p.who[2]}</b><small>${t ? 'Chia sẻ chuyến đi · ' : ''}${p.when}</small></span></button>${ib('dots-three', 'Tuỳ chọn bài của ' + p.who[2], p.me == null ? a('menu', p.id) : a('mine14', p.me))}</div>
 <div class="pic"><div class="pics" data-k="pics-${p.id}">${(t || [p.ph]).map((x, i) => `<button type="button" aria-label="Mở ảnh ${i + 1} của ${p.place || p.title}" ${IMG(x)} ${a('go', t ? 'shared' : 'post', t ? 'Chuyến đi được chia sẻ' : 'Chi tiết bài viết')}></button>`).join('')}</div>
-<div class="cap"><button type="button" ${t ? a('go', 'shared', 'Chuyến đi được chia sẻ') : a('go', 'place', p.place)}><b>${p.place || p.title}</b><span>${t ? `${p.num[0]} ngày · ${p.num[1]} điểm dừng · ${p.num[2]} người` : `${star(p.r, p.n)}${p.km} km`}</span></button>${t ? `<span class="dots" aria-hidden="true">${t.map((x, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : ib('info', 'Vị trí của bài', a('tip', p.id))}</div></div>
+<div class="cap"><button type="button" ${t ? a('go', 'shared', 'Chuyến đi được chia sẻ') : a('go', 'place', p.place)}><b>${p.place || p.title}</b><span>${p.line ? `<span style="display:block">${p.line}</span>` : t ? `${p.num[0]} ngày · ${p.num[1]} điểm dừng · ${p.num[2]} người` : `${star(p.r, p.n)}${p.km} km`}</span></button>${t ? `<span class="dots" aria-hidden="true">${t.map((x, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : ib('info', 'Vị trí của bài', a('tip', p.id))}</div></div>
 ${acts(S, p)}${p.txt ? `<p class="tx">${vi ? p.vi : p.txt}</p>` : ''}${p.vi ? `<button type="button" class="dich" ${a('tr', p.id)}>${vi ? 'Xem bản gốc' : 'Dịch sang tiếng Việt'}</button>` : ''}</article>`;
 };
 const feed = (S, l) => `<div class="feed">${l.map(p => card(S, p)).join('')}<p class="end">Bạn đã xem hết bài</p></div>`;
