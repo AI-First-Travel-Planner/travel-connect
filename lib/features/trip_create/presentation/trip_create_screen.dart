@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/formatting/money_input_formatter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/date_range_sheet.dart';
+import 'destination_order_screen.dart';
 import 'destination_picker_screen.dart';
 import 'trip_options_screen.dart';
 
@@ -88,10 +89,36 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
       ),
     );
     if (picked == null || !mounted) return;
+    var result = picked;
+    if (picked.length >= 2) {
+      final ordered = await Navigator.of(context).push<List<String>>(
+        MaterialPageRoute<List<String>>(
+          builder: (_) => DestinationOrderScreen(initial: picked),
+        ),
+      );
+      if (ordered == null) return;
+      result = ordered;
+    }
+    if (!mounted) return;
     setState(() {
       _destinations
         ..clear()
-        ..addAll(picked);
+        ..addAll(result);
+      _destinationError = null;
+    });
+  }
+
+  Future<void> _openDestinationOrder() async {
+    final ordered = await Navigator.of(context).push<List<String>>(
+      MaterialPageRoute<List<String>>(
+        builder: (_) => DestinationOrderScreen(initial: _destinations),
+      ),
+    );
+    if (ordered == null || !mounted) return;
+    setState(() {
+      _destinations
+        ..clear()
+        ..addAll(ordered);
       _destinationError = null;
     });
   }
@@ -250,23 +277,33 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: _openDestinationPicker,
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.primary,
-                          padding: EdgeInsets.zero,
-                          minimumSize: const Size(0, 40),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          textStyle: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                    if (_destinations.length >= 2)
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          _DestinationAction(
+                            icon: Icons.swap_vert,
+                            label: 'Sắp xếp thứ tự',
+                            onTap: _openDestinationOrder,
                           ),
+                          _DestinationAction(
+                            icon: Icons.add,
+                            label: 'Thêm điểm đến khác',
+                            onTap: _openDestinationPicker,
+                          ),
+                        ],
+                      )
+                    else
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: _DestinationAction(
+                          icon: Icons.add,
+                          label: 'Thêm điểm đến khác',
+                          onTap: _openDestinationPicker,
                         ),
-                        child: const Text('Thêm điểm đến khác'),
                       ),
-                    ),
                     const SizedBox(height: 8),
                     // Ngày đi / Ngày về (Figma 361x96, hai ô cách 12).
                     Row(
@@ -369,6 +406,37 @@ class _TripCreateScreenState extends State<TripCreateScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DestinationAction extends StatelessWidget {
+  const _DestinationAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        minimumSize: const Size(0, 40),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        textStyle: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
         ),
       ),
     );
