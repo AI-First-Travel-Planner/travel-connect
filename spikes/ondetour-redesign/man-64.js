@@ -48,7 +48,8 @@ Object.assign(ACT, {
   ppl64(app) { app.S.p64 = ppl(trip(app.S).j) || 2; app.open('ppl64'); },
   step64(app, by) { app.S.p64 += by; still58(app, 'ppl64'); },
   okppl64(app) { trip(app.S).j.p = app.S.p64; app.close(); app.draw(); },
-  save64(app) { app.open('redo'); [...app.el.querySelectorAll('.osheet .chip')].find(x => x.textContent === 'Tiết kiệm hơn').setAttribute('aria-pressed', true); },
+  /* Lịch đã lưu thì tìm cách rẻ hơn ngay trên lịch đó; phương án đang xem thì lên lịch lại */
+  save64(app) { if (app.S.cur63) return ACT.run65(app, 'cheap'); app.open('redo'); [...app.el.querySelectorAll('.osheet .chip')].find(x => x.textContent === 'Tiết kiệm hơn').setAttribute('aria-pressed', true); },
   cost64(app) { app.close(); app.S.c64 = -1; app.stack.push({ n: 'cost' }); app.draw(); },
 });
 const on64 = f => app => { kept63(app); f?.(trip(app.S), app); ACT.cost64(app); };
