@@ -6,7 +6,7 @@ const FLOWS = [
   ['Chuyến đi', [['20', 'Lịch trình'], ['21', 'Bản đồ'], ['22', 'Chi phí'], ['24', 'Chi tiết hoạt động'], ['25', 'Sửa hoạt động'], ['26', 'Chọn địa điểm'], ['27', 'Chặng di chuyển'], ['28', 'Đổi thông tin chuyến'], ['30', 'Báo cáo nội dung']]],
   ['Chỉnh lịch với AI', [['15', 'Trò chuyện với AI'], ['29', 'Tối ưu lịch trình'], ['31', 'Hoạt động thay thế'], ['32', 'Thay địa điểm'], ['33', 'Gợi ý gần đây']]],
   ['Đi cùng nhau', [['34', 'Thành viên chuyến đi'], ['49', 'Lời mời chuyến đi'], ['23', 'Chi tiêu'], ['50', 'Khoản chi'], ['35', 'Chia chi phí']]],
-  ['Cộng đồng', [['36', 'Địa điểm đã lưu'], ['37', 'Cộng đồng'], ['38', 'Bài đăng'], ['39', 'Đăng chuyến đi'], ['40', 'Điều khoản đăng bài'], ['41', 'Báo cáo bài đăng']]],
+  ['Cộng đồng', [['36', 'Địa điểm đã lưu'], ['37', 'Cộng đồng'], ['38', 'Bài đăng'], ['39', 'Đăng chuyến đi'], ['56', 'Một nơi vừa ghé'], ['40', 'Điều khoản đăng bài'], ['41', 'Báo cáo bài đăng']]],
   ['Tài khoản và lỗi', [['44', 'Hồ sơ'], ['45', 'Liên kết tài khoản'], ['46', 'Quyền riêng tư'], ['47', 'Xoá tài khoản'], ['43', 'Thông tin ứng dụng'], ['48', 'Lỗi chung']]]
 ];
 /* Chữ Travel Connect, lấy từ brand/logo/horizontal-on-blue.svg */
@@ -1001,7 +1001,7 @@ const PUB39 = [
   ['Chưa có chuyến để đăng', at39({ none: true })],
   ['Đang tải', at39({ load: true })]
 ];
-/* SCR-APP-40. Hỏi một lần cho mỗi tài khoản, trước nội dung đầu tiên: bài đăng hoặc bình luận. why: trip | talk. Câu chữ là mẫu, cần duyệt pháp lý */
+/* SCR-APP-40. Hỏi một lần cho mỗi tài khoản, trước nội dung đầu tiên: bài đăng hoặc bình luận. why: trip | spot | talk. Câu chữ là mẫu, cần duyệt pháp lý */
 const G40 = [], RULE40 = [['camera', 'Ảnh và lời của bạn'], ['heart', 'Không xúc phạm ai'], ['shopping', 'Không quảng cáo, lừa đảo'], ['eyeOff', 'Không lộ thông tin người khác']];
 const TERM40 = [['Nội dung của bạn', 'Chỉ đăng ảnh và lời do bạn tự làm, hoặc đã được phép dùng. Bạn chịu trách nhiệm về nội dung mình đăng.'], ['Không được đăng', ['Lời xúc phạm, đe doạ, phân biệt đối xử', 'Hình ảnh bạo lực hoặc khiêu dâm', 'Quảng cáo, lừa đảo, thông tin cố ý sai', 'Số điện thoại, địa chỉ, giấy tờ của người khác', 'Nội dung trái pháp luật Việt Nam']], ['Ai thấy bài của bạn', 'Mọi người dùng ứng dụng đều xem được. Bài hiện ngay khi bạn đăng. Bạn gỡ bài của mình lúc nào cũng được.'], ['Báo cáo và chặn', 'Gặp nội dung không phù hợp, bạn báo cáo bài hoặc chặn người đăng.'], ['Khi vi phạm', 'Bài vi phạm bị ẩn với mọi người, kể cả bạn, và không có thông báo. Người vi phạm có thể bị khoá quyền đăng. <b>Quyền đăng đã khoá thì không mở lại.</b>']];
 const page40 = s => s.read
@@ -1034,6 +1034,42 @@ const REPORT41 = [
   ['Đã gửi', at38('Bánh khọt Sao Biển', { snack: 'Đã gửi báo cáo' })],
   ['Bài đã báo cáo', at38('Bánh khọt Sao Biển', { over: 'menu', told: true })],
   ['Báo cáo bình luận', on41({ at: '0', who: 'Gia Bảo' })]
+];
+/* SCR-APP-56. Mở từ "Một nơi vừa ghé" ở SCR-APP-37. Ba bước: chọn nơi, ảnh và cảm nhận, chấm sao. Máy ảnh và bảng chọn ảnh là của điện thoại, không vẽ. Mỗi nơi: [tên, điểm đến, biểu tượng, loại bài, nhãn, ảnh mẫu, đã có trong chuyến] */
+const SPOT56 = [['Phố cổ Hội An', 'Hội An', 'culture', 'see', 'Văn hoá, lịch sử', ['hoianst', 'hoian'], 1], ['Mì Quảng Bếp Phố', 'Hội An', 'restaurant', 'eat', 'Quán ăn', ['miquang', 'hoian'], 1], ['Phố đi bộ Nguyễn Huệ', 'TP.HCM', 'landscape', 'see', 'Tham quan', ['hcm'], 1], ['Hải đăng Vũng Tàu', 'Vũng Tàu', 'landscape', 'see', 'Tham quan', ['haidang', 'nhinhaidang', 'baisau']], ['Bãi Sau', 'Vũng Tàu', 'beach', 'see', 'Biển', ['baisau', 'honba']], ['Biển Mỹ Khê', 'Đà Nẵng', 'beach', 'see', 'Biển', ['mykhe', 'danang']], ['Bánh khọt Sao Biển', 'Vũng Tàu', 'restaurant', 'eat', 'Quán ăn', ['banhkhot']]];
+const D56 = [], SIDE56 = { eat: ['Món ăn', 'Giá cả', 'Không gian', 'Phục vụ'], see: ['Cảnh đẹp', 'Sạch sẽ', 'Dễ đi'] }, FEEL56 = ['', 'Không ưng', 'Tạm được', 'Ổn', 'Thích', 'Rất thích'];
+const star56 = (n, name, cls = '') => `<div class="${cls}" role="radiogroup" aria-label="${name}">${[1, 2, 3, 4, 5].map(i => `<button type="button" role="radio" aria-checked="${i === n}" class="${i <= n ? 'on' : ''}" data-star56="${i}" data-side56="${cls ? '' : name}" aria-label="${name}, ${i} sao">${icon('star', 'f')}</button>`).join('')}</div>`;
+const list56 = s => {
+  const q = bare26(s.q.trim()), l = SPOT56.filter(p => q ? bare26(`${p[0]} ${p[1]}`).includes(q) : p[6]);
+  return l.length ? `${q ? '' : '<h4>Trong chuyến đi của bạn</h4>'}<ul>${l.map(p => `<li><button type="button" data-spot56="${p[0]}"><i ${pic(p[5][0])}></i><span><b>${p[0]}</b>${p[1]}</span>${icon('arrowRight', 'b')}</button></li>`).join('')}</ul>`
+    : `<div class="big29">${mascot('oops')}<h3>${q ? 'Chưa thấy nơi này' : 'Bạn vừa ghé đâu?'}</h3><p>${q ? 'Thử gõ tên ngắn hơn nhé.' : 'Gõ tên nơi đó vào ô tìm.'}</p></div>`;
+};
+const page56 = s => {
+  const p = SPOT56.find(x => x[0] === s.n), top = (h, k) => `${sysbar}<header class="hd36 hd56"><button type="button" class="c" data-x56="back" aria-label="Quay lại">${icon('back')}</button><h3>${h}</h3><small aria-label="Bước ${k} trên 3">${k}/3</small></header>`;
+  const end = `${homebar}${s.over ? `<div class="dim"></div><div class="dialog jdlg" role="alertdialog" aria-modal="true" aria-labelledby="q56"><h3 id="q56">Bỏ bài đang viết?</h3><p>Ảnh và cảm nhận sẽ mất.</p><div class="acts"><button type="button" class="btn text" data-x56="stay">Viết tiếp</button><button type="button" class="btn destructive" data-x56="quit">Bỏ bài</button></div></div>` : ''}`;
+  if (s.step === 1) return `${top('Bạn vừa ghé đâu?', 1)}<div class="fsearch f56">${icon('search')}<input type="search" name="q" aria-label="Tìm nơi vừa ghé" placeholder="Tên quán, bãi biển, chùa" value="${esc39(s.q)}"><button type="button" class="iconbtn wipe" data-x56="wipe" aria-label="Xoá từ khoá" ${s.q ? '' : 'hidden'}>${icon('close', 'b')}</button></div><div class="roll56 ls56" ${s.load ? 'role="status" aria-label="Đang tải nơi đã ghé"' : ''}>${s.load ? bone('100%', 84, 26).repeat(4) : list56(s)}</div>${end}`;
+  if (s.step === 2) return `${top(p[0], 2)}${s.ph.length ? `<div class="roll56"><div class="cv56" ${pic(s.ph[s.at])}><button type="button" class="c" data-x56="drop" aria-label="Bỏ ảnh ${s.at + 1}">${icon('delete')}</button></div><div class="th39" role="radiogroup" aria-label="Ảnh của bạn">${s.ph.map((x, i) => `<button type="button" role="radio" aria-checked="${i === s.at}" aria-label="Ảnh ${i + 1}" data-at56="${i}" ${pic(x)}></button>`).join('')}${s.ph.length < 5 ? `<button type="button" class="add" data-x56="photo" aria-label="Thêm ảnh">${icon('camera', 'd', 'duo')}</button>` : ''}</div>
+<label class="fd39"><span>Cảm nhận, không bắt buộc</span><textarea name="say" rows="2" maxlength="300" placeholder="Có gì đáng nhớ ở đây?">${esc39(s.say)}</textarea></label></div><div class="give37"><button type="button" class="btn primary block" data-x56="next">Tiếp tục</button></div>`
+    : `<div class="roll56 no56"><div class="big29">${mascot('hi')}<h3>Thêm một tấm ảnh nhé</h3><p>Tối đa 5 ảnh.</p></div></div><div class="give37 two56"><button type="button" class="btn primary block" data-x56="photo">${icon('camera', 'b')}Chụp ảnh</button><button type="button" class="btn tonal block" data-x56="photo">Chọn ảnh có sẵn</button></div>`}${end}`;
+  return `${top('Bạn thấy sao?', 3)}<div class="roll56 st56"><div class="of56"><i ${pic(s.ph[0])}></i><b>${p[0]}</b></div>${star56(s.star, 'Chấm chung', 'all56')}<p class="say56 ${s.miss ? 'bad' : ''}" ${s.miss ? 'role="alert"' : 'aria-live="polite"'}>${s.miss ? `${icon('error', 'f')}Chấm sao trước nhé.` : FEEL56[s.star] || 'Bấm vào sao để chấm'}</p>${s.star ? `<section class="side56"><h4>Chấm thêm, không bắt buộc</h4>${SIDE56[p[3]].map(t => `<div><span>${t}</span>${star56(s.marks[t] || 0, t)}</div>`).join('')}</section>` : ''}</div><div class="give37"><button type="button" class="btn primary block" data-x56="post" ${s.busy ? 'aria-disabled="true"' : ''}>${s.busy ? '<span class="spin39" aria-hidden="true"></span>Đang đăng' : 'Đăng bài'}</button></div>${end}`;
+};
+const layer56 = (o = {}) => { D56.push({ step: 1, q: '', n: '', ph: [], at: 0, say: '', star: 0, marks: {}, ...o }); return `<div class="b56" data-c="${D56.length - 1}">${page56(D56[D56.length - 1])}</div>`; };
+const put56 = (s, f) => { const p = SPOT56.find(x => x[0] === s.n), marks = SIDE56[p[3]].filter(t => s.marks[t]).map(t => [t, s.marks[t]]); let n = s.n; while (MORE38[n]) n += '\u00a0'; (f.extra ||= []).unshift({ n, d: [p[1]], k: p[3], ph: [...s.ph], r: s.star, who: USERNAME, t: 'Vừa xong', say: esc39(s.say.trim()), like: 0, talk: 0 }); MORE38[n] = { ic: p[2], tag: p[4], marks: marks.length ? marks : null, talks: [] }; return n; };
+const at56 = o => `<div class="view ui page sv56">${layer56(o)}</div>`, MI56 = { n: 'Mì Quảng Bếp Phố', ph: ['miquang', 'hoian'], say: 'Nước dùng đậm, phần nhiều. Nên đi sớm kẻo đông.' }, MI56S = { ...MI56, star: 4, marks: { 'Món ăn': 5, 'Giá cả': 4 } };
+const done56 = () => { const f = { like: new Set(), keep: new Set(), fol: new Set() }; return `<div class="view ui page sv38">${layer38(put56(MI56S, f), f, { own: true, snack: 'Đã đăng lên Cộng đồng' })}</div>`; };
+const SPOTS56 = [
+  ['', at56()],
+  ['Đang tìm nơi', at56({ q: 'bien' })],
+  ['Không tìm thấy nơi', at56({ q: 'quán cô Ba' })],
+  ['Chưa có ảnh', at56({ step: 2, n: MI56.n })],
+  ['Có ảnh và cảm nhận', at56({ step: 2, ...MI56 })],
+  ['Chấm sao', at56({ step: 3, ...MI56 })],
+  ['Chấm thêm từng mặt', at56({ step: 3, ...MI56S })],
+  ['Chưa chấm sao', at56({ step: 3, ...MI56, miss: true })],
+  ['Đang đăng', at56({ step: 3, ...MI56S, busy: true })],
+  ['Đã đăng', done56()],
+  ['Bỏ bài đang viết', at56({ ...MI56, over: true })],
+  ['Đang tải', at56({ load: true })]
 ];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
@@ -1076,6 +1112,7 @@ const DONE = {
   '37': COMM37,
   '38': POST38,
   '39': PUB39,
+  '56': SPOTS56,
   '40': TERMS40,
   '41': REPORT41,
   '49': INVITE,
@@ -1455,11 +1492,11 @@ document.addEventListener('click', e => {
   else if (x.off36) { const old = s.list, f = s.f; s.list = old.filter(q => q[0] !== x.off36); if (!s.list.some(q => q[1] === s.f)) s.f = ''; tell20(v, s, () => draw36(v), `Đã bỏ lưu ${x.off36}`, () => { s.list = old; s.f = f; tell20(v, s, () => draw36(v), 'Đã lưu lại'); }); }
   else if (x.open36) { const p = s.list.find(q => q[0] === x.open36); v.insertAdjacentHTML('beforeend', open24({ name: p[0], ph: p[2], ic: p[3], tag: p[4], none: p[1] === 'Vũng Tàu' ? false : p[1], back: b })); v.querySelector('.p24').focus({ preventScroll: true }); }
 });
-/* SCR-APP-37: đổi tab, lọc, thích, lưu, theo dõi, hai bảng kéo. "Một nơi vừa ghé" chưa có màn */
+/* SCR-APP-37: đổi tab, lọc, thích, lưu, theo dõi, hai bảng kéo. */
 const draw37 = (v, f, top) => { const r = v.querySelector('.root36'), t = top ? 0 : r.querySelector('.roll37')?.scrollTop || 0, c = r.querySelector('.chips26,.pals37')?.scrollLeft || 0; r.innerHTML = page37(K37[v.dataset.k]); const q = r.querySelector('.roll37'), h = r.querySelector('.chips26,.pals37'); if (q) q.scrollTop = t; if (h) h.scrollLeft = c; if (f) r.querySelector(f)?.focus({ preventScroll: true }); };
 const shut37 = v => { const s = K37[v.dataset.k], w = s.low; s.low = ''; draw37(v, w === 'at' ? '[data-low37]' : '[data-give37]'); };
 document.addEventListener('click', e => {
-  const v = e.target.closest('.cm37'), b = e.target.closest('button,[data-shut37]'); if (!v || !b || b.closest('.b38,.b39,.b40,.o24:not(.o37)')) return; const s = K37[v.dataset.k], x = b.dataset, flip = (set, k) => set.has(k) ? set.delete(k) : set.add(k);
+  const v = e.target.closest('.cm37'), b = e.target.closest('button,[data-shut37]'); if (!v || !b || b.closest('.b38,.b39,.b40,.b56,.o24:not(.o37)')) return; const s = K37[v.dataset.k], x = b.dataset, flip = (set, k) => set.has(k) ? set.delete(k) : set.add(k);
   if ('shut37' in x) shut37(v);
   else if (x.tab37) { s.tab = x.tab37; s.pal = ''; s.mine = new Set(s.fol); draw37(v, `[data-tab37=${s.tab}]`, true); }
   else if ('k37' in x) { s.k = x.k37; draw37(v, `[data-k37="${s.k}"]`, true); }
@@ -1471,7 +1508,7 @@ document.addEventListener('click', e => {
   else if (x.fol37) { flip(s.fol, x.fol37); draw37(v, `[data-fol37="${x.fol37}"]`); }
   else if (x.keep37) { const k = x.keep37; flip(s.keep, k); const put = () => draw37(v); tell20(v, s, put, `${s.keep.has(k) ? 'Đã lưu' : 'Đã bỏ lưu'} ${k}`, () => { flip(s.keep, k); clearTimeout(s.bye); s.snack = ''; s.undo = null; put(); }); v.querySelector(`[data-keep37="${k}"]`)?.focus({ preventScroll: true }); }
   else if ('undo37' in x) s.undo?.();
-  else if (x.new37 === 'trip') { s.low = ''; draw37(v); s.ok40 ? open39(v) : ask40(v, 'trip'); }
+  else if (x.new37) { const spot = x.new37 === 'spot'; s.low = ''; draw37(v); s.ok40 ? (spot ? open56 : open39)(v) : ask40(v, x.new37); }
   else if (x.post37 || 'talk37' in x || 'send37' in x) { const n = x.post37 || b.closest('li').querySelector('[data-post37]').dataset.post37; v.insertAdjacentHTML('beforeend', layer38(n, s, { own: s.extra?.some(p => p.n === n), ...('send37' in x ? { over: 'send' } : {}) })); const o = v.querySelector('.b38'); o.classList.add('in'); if ('talk37' in x) { const r = o.querySelector('.roll38'); r.scrollTop = r.scrollHeight; } o.querySelector('talk37' in x ? 'input' : 'send37' in x ? '.to38 button' : '.c').focus({ preventScroll: true }); }
 });
 document.addEventListener('keydown', e => { const v = e.target.closest?.('.cm37'); if (v && e.key === 'Escape' && K37[v.dataset.k].low) shut37(v); });
@@ -1528,6 +1565,8 @@ document.addEventListener('scroll', e => {
 }, true);
 /* SCR-APP-39. "Thêm ảnh từ điện thoại" là bảng chọn ảnh của điện thoại, không vẽ */
 const draw39 = (o, f) => { const t = o.querySelector('.roll39')?.scrollTop || 0; o.innerHTML = page39(D39[o.dataset.d]); const r = o.querySelector('.roll39'); if (r) r.scrollTop = t; if (f) o.querySelector(f)?.focus({ preventScroll: true }); };
+/* Đăng xong: đưa bài lên đầu bảng tin rồi mở bài */
+const land38 = (o, put) => { const v = o.closest('.view'), f = v.matches('.cm37') ? K37[v.dataset.k] : { like: new Set(), keep: new Set(), fol: new Set() }, n = put(f); if (v.matches('.cm37')) { Object.assign(f, { tab: 'all', k: '', at: '', pal: '' }); draw37(v, '', true); } o.remove(); v.insertAdjacentHTML('beforeend', layer38(n, f, { own: true })); const p = v.querySelector('.b38'), q = P38[p.dataset.p]; tell20(p, q, () => draw38(p), 'Đã đăng lên Cộng đồng'); p.querySelector('.c').focus({ preventScroll: true }); };
 const quitTo37 = o => { const v = o.closest('.view'); if (v.matches('.cm37')) { o.remove(); v.querySelector('[data-give37]')?.focus({ preventScroll: true }); } else { D39[o.dataset.d] = { step: 1, k: '', say: '', over: '' }; draw39(o, '.c'); } };
 const shut39 = o => { const s = D39[o.dataset.d], w = s.over; s.over = ''; draw39(o, w === 'see' ? '[data-x39=see]' : '.c'); };
 document.addEventListener('click', e => {
@@ -1543,7 +1582,7 @@ document.addEventListener('input', e => { const o = e.target.closest('.b39'); if
 document.addEventListener('submit', e => {
   const o = e.target.closest('.b39'); if (!o) return; e.preventDefault(); const s = D39[o.dataset.d], v = o.closest('.view'); if (s.busy) return;
   if (!s.name.trim()) { s.miss = true; return draw39(o, '[name=name]'); }
-  s.busy = true; draw39(o); setTimeout(() => { if (!o.isConnected) return; const f = v.matches('.cm37') ? K37[v.dataset.k] : { like: new Set(), keep: new Set(), fol: new Set() }, n = put39(s, f); if (v.matches('.cm37')) { Object.assign(f, { tab: 'all', k: '', at: '', pal: '' }); draw37(v, '', true); } o.remove(); v.insertAdjacentHTML('beforeend', layer38(n, f, { own: true })); const p = v.querySelector('.b38'), q = P38[p.dataset.p]; tell20(p, q, () => draw38(p), 'Đã đăng lên Cộng đồng'); p.querySelector('.c').focus({ preventScroll: true }); }, 1200);
+  s.busy = true; draw39(o); setTimeout(() => { if (!o.isConnected) return; land38(o, f => put39(s, f)); }, 1200);
 });
 document.addEventListener('keydown', e => { const o = e.target.closest?.('.b39'); if (o && e.key === 'Escape' && D39[o.dataset.d].over) shut39(o); });
 /* SCR-APP-40. Đồng ý xong làm tiếp đúng việc đang dở; Để sau thì giữ nguyên bình luận đã gõ */
@@ -1556,7 +1595,7 @@ document.addEventListener('click', e => {
   if (x === 'read') { s.read = true; draw40(o, '.c'); }
   else if (x === 'unread') { s.read = false; draw40(o, '[data-x40=read]'); }
   else if (x === 'later') later40(o);
-  else if (x === 'ok') { s.busy = true; draw40(o, '[data-x40=ok]'); setTimeout(() => { if (!o.isConnected) return; o.remove(); if (v.matches('.cm37')) K37[v.dataset.k].ok40 = true; if (s.why === 'talk') v.querySelector('.sayf38').requestSubmit(); else open39(v); }, 700); }
+  else if (x === 'ok') { s.busy = true; draw40(o, '[data-x40=ok]'); setTimeout(() => { if (!o.isConnected) return; o.remove(); if (v.matches('.cm37')) K37[v.dataset.k].ok40 = true; if (s.why === 'talk') v.querySelector('.sayf38').requestSubmit(); else (s.why === 'spot' ? open56 : open39)(v); }, 700); }
 });
 document.addEventListener('keydown', e => { const o = e.target.closest?.('.b40'); if (!o || e.key !== 'Escape') return; const s = G40[o.dataset.g]; if (s.busy) return; if (s.read) { s.read = false; draw40(o, '[data-x40=read]'); } else later40(o); });
 /* SCR-APP-41 */
@@ -1580,3 +1619,23 @@ document.addEventListener('submit', e => {
   }, 900);
 });
 document.addEventListener('keydown', e => { const o = e.target.closest?.('.b41'); if (!o || e.key !== 'Escape') return; const s = R41[o.dataset.r]; if (!s.busy) s.why ? back41(o) : shut41(o); });
+/* SCR-APP-56. Nút ảnh lấy lần lượt ảnh mẫu của nơi đó */
+const open56 = v => { v.insertAdjacentHTML('beforeend', layer56()); const o = v.querySelector('.b56'); o.classList.add('in'); o.querySelector('.c').focus({ preventScroll: true }); };
+const draw56 = (o, f, keep) => { const t = o.querySelector('.roll56')?.scrollTop || 0; o.innerHTML = page56(D56[o.dataset.c]); if (keep) o.querySelector('.roll56').scrollTop = t; if (f) o.querySelector(f)?.focus({ preventScroll: true }); };
+const quit56 = o => { const v = o.closest('.view'); if (v.matches('.cm37')) { o.remove(); v.querySelector('[data-give37]')?.focus({ preventScroll: true }); } else { Object.assign(D56[o.dataset.c], { step: 1, q: '', n: '', ph: [], at: 0, say: '', star: 0, marks: {}, over: false }); draw56(o, '.c'); } };
+document.addEventListener('click', e => {
+  const o = e.target.closest('.b56'), b = e.target.closest('button'); if (!o || !b) return; const s = D56[o.dataset.c], x = b.dataset; if (s.busy || s.load && x.x56 !== 'back') return;
+  if (x.spot56) { const p = n => SPOT56.find(q => q[0] === n)?.[3]; if (s.n && p(s.n) !== p(x.spot56)) s.marks = {}; s.n = x.spot56; s.step = 2; draw56(o, s.ph.length ? '[data-x56=next]' : '[data-x56=photo]'); }
+  else if (x.at56) { s.at = +x.at56; draw56(o, `[data-at56="${s.at}"]`, true); }
+  else if (x.star56) { if (x.side56) s.marks[x.side56] = +x.star56; else { s.star = +x.star56; s.miss = false; } draw56(o, `[data-side56="${x.side56}"][data-star56="${x.star56}"]`, true); }
+  else if (x.x56 === 'photo') { const l = SPOT56.find(q => q[0] === s.n)[5]; s.ph.push(l[s.ph.length % l.length]); s.at = s.ph.length - 1; draw56(o, '[data-x56=next]', true); }
+  else if (x.x56 === 'drop') { s.ph.splice(s.at, 1); s.at = Math.max(0, s.at - 1); draw56(o, s.ph.length ? '[data-x56=drop]' : '[data-x56=photo]', true); }
+  else if (x.x56 === 'next') { s.step = 3; draw56(o, '[data-star56="1"]'); }
+  else if (x.x56 === 'wipe') { s.q = ''; draw56(o, '[name=q]'); }
+  else if (x.x56 === 'stay') { s.over = false; draw56(o, '.c'); }
+  else if (x.x56 === 'quit') quit56(o);
+  else if (x.x56 === 'back') { if (s.step > 1) { s.step--; s.miss = false; draw56(o, '.c'); } else if (s.ph.length || s.say.trim()) { s.over = true; draw56(o, '.jdlg button'); } else quit56(o); }
+  else if (x.x56 === 'post') { if (!s.star) { s.miss = true; return draw56(o, '[data-star56="1"]', true); } s.busy = true; draw56(o, '[data-x56=post]', true); setTimeout(() => { if (o.isConnected) land38(o, f => put56(s, f)); }, 1200); }
+});
+document.addEventListener('input', e => { const o = e.target.closest('.b56'); if (!o) return; const s = D56[o.dataset.c]; s[e.target.name] = e.target.value; if (e.target.name === 'q') { o.querySelector('.ls56').innerHTML = list56(s); o.querySelector('.wipe').hidden = !s.q; } });
+document.addEventListener('keydown', e => { const o = e.target.closest?.('.b56'); if (o && e.key === 'Escape' && D56[o.dataset.c].over) { D56[o.dataset.c].over = false; draw56(o, '.c'); } });
