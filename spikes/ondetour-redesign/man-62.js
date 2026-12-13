@@ -15,22 +15,31 @@ const plans = j => {
   return (alt ? AGAIN : STYLES).map(([name, perDay, miss], k) => [name, perDay, miss, (k + alt) % 3]).map(([name, perDay, miss, i]) => ({
     name, miss, days,
     img: own ? IMG(own[i][0]) : `style="background-image:url(../mockups/photos/${w?.[1] || 'palms'}.jpg);background-size:auto 420px;background-position:${['20% 90%', '85% 85%', '50% 70%'][i]}"`,
-    cost: (perDay * days * (two ? 2 : 1)).toLocaleString('vi-VN') + ' ₫',
+    num: perDay * days * (two ? 2 : 1),
     who: two ? 'cho 2 người' : j.n === 'Một mình' ? '' : 'mỗi người',
-    list: (own ? own[i][1] : COMMON[i]).slice(0, days),
-  }));
+    list0: (own ? own[i][1] : COMMON[i]).slice(0, days),
+  })).map((p, i) => {
+    /* Đã chỉnh ở màn lịch từng ngày thì hiện đúng theo bản đã chỉnh */
+    const t = j.drafts?.[i];
+    return { ...p, name: p.name, days: t ? t.days.length : days, cost: money(t ? total(t) : p.num), list: t ? t.days.slice(0, 3).map(l => l.filter(s => s.name).map((s, k) => k ? s.name[0].toLowerCase() + s.name.slice(1) : s.name).join(', ') || 'Chưa có hoạt động') : p.list0 };
+  });
 };
 const flag62 = (j, i) => `<button type="button" class="iconbtn flag" ${j.bad?.[i] ? 'disabled aria-label="Đã báo phương án này"' : 'aria-label="Báo phương án không phù hợp"'} ${a('flag62', i)}>${I('flag', j.bad?.[i] ? 1 : 0)}</button>`;
 SCREEN.options = S => {
+  S.cur63 = false; S.day = 0;
   const j = S.jobs[S.job], on = j.sel || 0;
-  return `<div class="cmp62"><header><h1>Bạn thích lịch nào?<small>3 phương án cho ${where(j.q)?.[0] || 'chuyến mới'}</small></h1>${ib('x', 'Đóng, về Trang chủ', a('go', 'home', 'Trang chủ'))}</header>
+  return `<div class="cmp62"><header><h1>Bạn thích lịch nào?<small>3 phương án cho ${where(j.q)?.[0] || 'chuyến mới'}</small></h1>${j.cur ? ib('x', 'Đóng, giữ lịch đang dùng', a('keepOld')) : ib('x', 'Đóng, về Trang chủ', a('go', 'home', 'Trang chủ'))}</header>
 ${plans(j).map((p, i) => `<article class="opt62 ${i === on ? 'on' : ''}"><button type="button" class="ph" aria-expanded="${i === on}" ${a('openOpt', i)} ${p.img}><span><b>${p.name}</b>Ước tính ${p.cost} ${p.who}</span></button>${flag62(j, i)}
 <div class="more" ${i === on ? '' : 'inert'}><div><ul>${p.list.map((t, k) => `<li><em>Ngày ${k + 1}</em>${t}</li>`).join('')}</ul>${p.days > 3 || p.miss ? `<p>${[p.days > 3 ? `Còn ${p.days - 3} ngày nữa` : '', p.miss ? `Ước tính chưa gồm ${p.miss}` : ''].filter(Boolean).join('. ')}</p>` : ''}
 <div class="two"><button type="button" class="btn tonal" ${a('go', 'detail', 'Lịch từng ngày')}>Xem và chỉnh</button><button type="button" class="btn primary" ${a('ask62', i)}>Chọn</button></div></div></div></article>`).join('')}
 <button type="button" class="btn text redo" ${a('redo')}>${I('sparkle', 1)}Chưa ưng? Lên lịch lại</button></div>`;
 };
 OVER.pick62 = (S, i) => `<section class="dialog dlg" role="alertdialog" aria-label="Chọn phương án"><b>Chọn “${plans(S.jobs[S.job])[i].name}”?</b><p>Phương án này sẽ thành lịch trình của chuyến đi. Hai phương án còn lại sẽ không được lưu.</p><div class="acts"><button type="button" class="btn text" ${a('close')}>Xem lại</button><button type="button" class="btn primary" ${a('save62', i)}>Chọn</button></div></section>`;
-OVER.redo = S => `<section class="osheet bad62" role="dialog" aria-label="Lên lịch lại"><div class="sh"><b>Bạn muốn đổi gì?</b>${ib('x', 'Đóng', a('close'))}</div><div class="opt">${WISH.map((t, k) => `<button type="button" class="chip" aria-pressed="false" ${a('wish', k)}>${t}</button>`).join('')}</div><textarea rows="2" aria-label="Điều khác bạn muốn đổi" placeholder="Hoặc kể thêm cho AI"></textarea><p class="note">Kết quả mới sẽ thay ba phương án này.</p><button type="button" class="btn primary block" ${a('redo2')}>${I('sparkle', 1)}Lên lịch lại</button></section>`;
+const redoNote = S => {
+  const k = keeps(trip(S)), n = k.map(x => nameOf(x.s));
+  return (k.length ? `Giữ nguyên ${n.slice(0, 2).join(', ')}${n.length > 2 ? ` và ${n.length - 2} nơi khác` : ''}. ` : '') + (S.cur63 ? 'Lịch đang dùng chỉ đổi khi bạn chọn phương án mới.' : 'Kết quả mới sẽ thay ba phương án này.');
+};
+OVER.redo = S => `<section class="osheet bad62" role="dialog" aria-label="Lên lịch lại"><div class="sh"><b>Bạn muốn đổi gì?</b>${ib('x', 'Đóng', a('close'))}</div><div class="opt">${WISH.map((t, k) => `<button type="button" class="chip" aria-pressed="false" ${a('wish', k)}>${t}</button>`).join('')}</div><textarea rows="2" aria-label="Điều khác bạn muốn đổi" placeholder="Hoặc kể thêm cho AI"></textarea><p class="note">${redoNote(S)}</p><button type="button" class="btn primary block" ${a('redo2')}>${I('sparkle', 1)}Lên lịch lại</button></section>`;
 OVER.bad62 = (S, i) => `<section class="osheet bad62" role="dialog" aria-label="Báo phương án không phù hợp"><div class="sh"><b>Phương án này chưa ổn?</b>${ib('x', 'Đóng', a('close'))}</div><p>Báo để AI đề xuất tốt hơn. Phương án và lịch trình của bạn không bị thay đổi.</p><textarea rows="3" aria-label="Lý do, không bắt buộc" placeholder="Lý do (không bắt buộc)"></textarea><button type="button" class="btn primary block" ${a('sent62', i)}>Gửi báo cáo</button></section>`;
 Object.assign(ACT, {
   redo(app) { app.open('redo'); },
@@ -39,7 +48,7 @@ Object.assign(ACT, {
     const { S } = app, j = S.jobs[S.job];
     app.close();
     if (S.jobs.some(x => !x.done)) return app.toast('AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé');
-    Object.assign(j, { again: (j.again || 0) + 1, done: false, sel: 0, bad: {} });
+    Object.assign(j, { again: (j.again || 0) + 1, done: false, sel: 0, bad: {}, keep: keeps(trip(S)), drafts: {}, fresh: true });
     ACT.seeJob(app, S.job);
     runJob(app, j);
   },
@@ -57,7 +66,7 @@ Object.assign(ACT, {
     });
   },
   ask62(app, i) { app.open('pick62', i); },
-  save62(app, i) { const j = app.S.jobs[app.S.job]; j.picked = plans(j)[i].name; app.close(); ACT.go(app, 'home'); app.toast('Đã lưu lịch trình.'); },
+  save62(app, i) { const j = app.S.jobs[app.S.job]; j.picked = plans(j)[i].name; j.cur = draft(j, i); j.drafts = {}; j.fresh = false; app.close(); ACT.go(app, 'home'); app.toast('Đã lưu lịch trình.'); },
   /* Xem phương án thì bỏ màn chờ khỏi đường quay lại */
   options(app) { app.stack = [{ n: 'home' }, { n: 'options' }]; app.draw(); },
 });
