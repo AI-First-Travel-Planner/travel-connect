@@ -458,7 +458,7 @@ const gone20 = s => (s.gone || []).filter(k => s.days.some(d => d.a.some(a => a[
 const I20 = [];
 const itin20 = s => {
   const day = s.days[s.at], sky = ['Nắng, 31°', 'Ít mây, 30°', 'Mưa rào, 28°'];
-  return `<div class="roll20"><div class="top20" ${pic(s.img)}><h3>${s.name}</h3><p>${s.sub}</p>${s.soon ? `<div class="pals"><span>${AVATAR}</span><span class="b">N</span><span class="c">T</span>Đi cùng 2 người</div>` : ''}</div>
+  return `<div class="roll20"><div class="top20" ${pic(s.img)}><h3>${s.name}</h3><p>${s.sub}</p>${s.soon ? `<button type="button" class="pals" data-pals aria-haspopup="dialog"><span>${AVATAR}</span><span class="b">N</span>${s.mates === 3 ? '<span class="b" style="background:#CDEBD6">H</span>' : ''}<span class="c">T</span>Đi cùng ${s.mates || 2} người</button>` : ''}</div>
 <div class="in20">${s.pre ? '' : `<div class="seg20" role="tablist" aria-label="Xem chuyến đi theo">${['Theo ngày', 'Bản đồ', 'Chi phí'].map((t, k) => `<button type="button" role="tab" aria-selected="${!k}">${t}</button>`).join('')}</div>`}${s.old ? `<div class="old20" role="status"><p><b>Lịch này lập theo thông tin cũ</b>${s.old}</p><button type="button" class="btn primary">Tạo lại</button></div>` : ''}${s.tip ? `<div class="old20" role="status"><p><b>AI đã tìm được lịch ${s.tip === 'near' ? 'gần' : 'rẻ'} hơn</b>${s.tip === 'near' ? 'Bớt 9 phút đi lại' : `Giảm ${dong(330000)}`}</p><button type="button" class="btn primary" data-tip="${s.tip}">Xem</button></div>` : ''}${gone20(s).length ? `<div class="old20 gone20" role="status"><i>${icon('warning', 'f')}</i><p><b>${gone20(s).length > 1 ? `${gone20(s).length} nơi có thể đã đóng cửa` : `${SWAP31[gone20(s)[0]].name} có thể đã đóng cửa`}</b>${gone20(s).length > 1 ? 'Xem từng nơi để thay' : `Ngày ${SWAP31[gone20(s)[0]].day + 1} trong lịch`}</p><button type="button" class="btn primary" data-swap31="${gone20(s)[0]}">Thay nơi</button></div>` : ''}
 <div class="days20" role="tablist" aria-label="Các ngày">${s.days.map((x, k) => `<button type="button" role="tab" data-day="${k}" aria-selected="${k === s.at}">${s.today === k ? 'Hôm nay' : `Ngày ${k + 1}`}<b>${x.d}</b>${x.to ? `<small>${x.to}</small>` : ''}${s.soon ? `<small>${sky[k]}</small>` : ''}</button>`).join('')}</div>
 ${s.rain === s.at ? `<div class="old20 rain20" role="status"><i>${icon('rain', 'd', 'duo')}</i><p><b>Chiều T7 có thể mưa</b>${SWAP31.rain.name} ở ngoài trời</p><button type="button" class="btn primary" data-swap31="rain">Đổi nơi</button></div>` : ''}${day.a.length ? `<ol class="list20">${day.far ? `<li><button type="button" class="far20" data-leg="far" aria-haspopup="dialog"><i>${icon(day.far[0], 'd', 'duo')}</i><span><b>${day.far[1]}</b>${day.far[2]}</span>${icon('arrowRight', 'b')}</button></li>` : ''}${day.a.map((a, k) => act20(a) + (k < day.a.length - 1 ? leg20(day.g[k], k) : '')).join('')}</ol>` : `<div class="none20">${mascot('hi')}<b>Ngày này chưa có hoạt động</b></div>`}
@@ -756,6 +756,28 @@ const NEARBY = [
   ['Đang tìm', trip33({ load: true })],
   ['Nút Gần tôi khi đang đi', trip20({ at: 1, today: 1, near: true, sub: 'Ngày 2 trên 3', days: mark(DAY20, { day: 1, 0: { st: 'done' }, 1: { st: 'next' } }) })]
 ];
+/* SCR-APP-34. Vẽ trước theo FR-ATP2-100, backend chưa có. Chỉ hiện tên và ảnh đại diện. Người đầu danh sách là chủ chuyến, tiếp theo xếp theo lúc tham gia; chủ chuyến rời thì quyền chuyển cho người vào sớm nhất */
+const PAL = { me: [USERNAME, '', ''], n: ['Ngọc Trâm', 'N', 'var(--sun-400)'], t: ['Quốc Tuấn', 'T', 'var(--blue-100)'], h: ['Thu Hà', 'H', '#CDEBD6'] };
+const face = (k, c = '') => `<span class="face34 ${c}" ${PAL[k][1] ? `style="background:${PAL[k][2]}"` : ''} aria-hidden="true">${PAL[k][1] || AVATAR}</span>`;
+const P34 = [];
+const DLG34 = {
+  kick: s => [`Mời ${PAL[s.who][0]} ra khỏi chuyến?`, 'Khoản chi đã ghi vẫn giữ. Người này không vào lại được bằng đường dẫn cũ.', 'Mời ra'],
+  leave: s => ['Rời chuyến đi này?', s.list[0] === 'me' && s.list[1] ? `${PAL[s.list[1]][0]} sẽ là chủ chuyến. Khoản chi bạn đã ghi vẫn giữ.` : 'Khoản chi bạn đã ghi vẫn giữ. Muốn vào lại thì nhờ bạn bè mời.', 'Rời chuyến']
+};
+const sheet34 = s => { const own = s.list[0] === 'me', solo = s.list.length < 2, g = s.ask && DLG34[s.ask](s); return `<div class="dim" data-p34="shut"></div><div class="sheet low s34" role="dialog" aria-modal="true" aria-label="Đi cùng nhau" tabindex="-1"><button type="button" class="c" data-p34="shut" aria-label="Đóng">${icon('close')}</button>
+${solo ? `<div class="big29">${mascot('hi')}<h3>Rủ bạn bè đi cùng nhé?</h3><p>Mọi người cùng xem, cùng sửa lịch và ghi chi tiêu.</p></div>` : `<h3>Đi cùng nhau</h3><p>${s.list.length} người trong chuyến này</p><ul>${s.list.map((k, i) => `<li>${face(k)}<span><b>${PAL[k][0]}</b>${k === 'me' ? (i ? 'Bạn' : 'Bạn, chủ chuyến') : i ? '' : 'Chủ chuyến'}</span>${own && k !== 'me' ? `<button type="button" class="btn text red25" data-p34="kick" data-who="${k}" aria-label="Mời ${PAL[k][0]} ra khỏi chuyến">Mời ra</button>` : ''}</li>`).join('')}</ul>`}
+<button type="button" class="btn primary block" data-p34="invite">${icon('share')}Mời bạn cùng đi</button>${solo ? '' : '<button type="button" class="btn text block red25" data-p34="leave">Rời chuyến</button>'}</div>
+${g ? `<div class="dim two34"></div><div class="dialog jdlg ask34" role="alertdialog" aria-labelledby="k34"><h3 id="k34">${g[0]}</h3><p>${g[1]}</p><div class="acts"><button type="button" class="btn text" data-p34="no">Để sau</button><button type="button" class="btn destructive" data-p34="yes">${g[2]}</button></div></div>` : ''}${s.share ? `<div class="dim two34" data-p34="unshare"></div><div class="sheet low os34" role="dialog" aria-label="Chia sẻ, của điện thoại"><h4>Chia sẻ</h4><p>Đi Vũng Tàu cùng mình nhé! T6, 18/12 đến CN, 20/12. Bấm vào đây để tham gia: <u>đường dẫn mời</u></p><div>${[['copy', 'Sao chép'], ['chat', 'Tin nhắn'], ['mail', 'Email'], ['more', 'Khác']].map(([i, t]) => `<button type="button" data-p34="unshare"><i>${icon(i)}</i>${t}</button>`).join('')}</div></div>` : ''}${s.note ? `<div class="snackbar snack34" role="status"><span>${s.note}</span></div>` : ''}`; };
+const open34 = (o = {}) => { const s = { list: ['me', 'n', 't'], ...o }; P34.push(s); return `<div class="o24 o34" data-p="p${P34.length - 1}">${sheet34(s)}</div>`; };
+const team20 = (o = {}) => trip20({ soon: true, sub: 'T6, 18/12 đến CN, 20/12, 3 người', ...o });
+const TEAM = [
+  ['', team20({ over: open34() })],
+  ['Bạn là thành viên', team20({ mates: 3, sub: 'T6, 18/12 đến CN, 20/12, 4 người', over: open34({ list: ['n', 'me', 't', 'h'] }) })],
+  ['Đi một mình', trip20({ sub: 'T6, 18/12 đến CN, 20/12, 1 người', over: open34({ list: ['me'] }) })],
+  ['Gửi lời mời', team20({ over: open34({ share: true }) })],
+  ['Hỏi lại khi mời ra', team20({ over: open34({ ask: 'kick', who: 't' }) })],
+  ['Chủ chuyến muốn rời', team20({ over: open34({ ask: 'leave' }) })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -789,6 +811,7 @@ const DONE = {
   '31': RAIN,
   '32': GONE,
   '33': NEARBY,
+  '34': TEAM,
   '15': CHAT,
   '42': ACCOUNT,
   '51': [['', home.soon()], ['Người mới', home.fresh()], ['Có phương án chờ chọn', home.pick()], ['AI đang xếp lịch', home.making()], ['Đang đi', home.going()], ['Đang đi, hết lịch hôm nay', home.done()], ['Đang tải', home.load()], null, null, ['Sắp đi, mở lịch sắp tới', home.soon(true)], ['Đang đi, mở lịch hôm nay', home.going(true)]],
@@ -985,7 +1008,7 @@ document.addEventListener('click', e => {
     else { const all = v.matches('.it20') ? I20[v.dataset.s] : M21[v.dataset.s], d = all.days.findIndex((x, k) => (all.at < 0 || k === all.at) && x.a.some(a => a[2] === n)), a = all.days[d].a.find(x => x[2] === n); s = { name: n, ph: a[3], ic: a[4], pin: !!a[5]?.pin, pre: v.matches('.pre'), trip: { d: all.days[d].d, wd: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].indexOf(all.days[d].d.slice(0, 2)), t: a[0], e: a[1] } }; }
     s.back = box; v.insertAdjacentHTML('beforeend', open24(s)); v.lastElementChild.querySelector('.p24').focus({ preventScroll: true }); return;
   }
-  if (!o || o.matches('.o25,.o27,.o29,.o30,.o31')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
+  if (!o || o.matches('.o25,.o27,.o29,.o30,.o31,.o34')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
   if ('close' in x) { o.remove(); s.back?.isConnected && s.back.focus({ preventScroll: true }); return; }
   if ('edit' in x) return edit25(v, o, s);
   if ('week' in x) s.week = !s.week; else if ('hold' in x) { s.pin = !s.pin; s.note = s.pin ? 'Đã cố định. Tạo lại lịch vẫn giữ nguyên.' : 'Đã bỏ cố định.'; } else if (x.rate) s.rate = +x.rate; else return;
@@ -1109,3 +1132,16 @@ document.addEventListener('click', e => {
   else if (x.g33 === 'off') { s.ask = ''; s.load = true; draw33(v); setTimeout(() => { s.load = false; draw33(v, '[data-near]'); }, 1400); }
   else if (x.near) { const p = NEAR33.find(q => q[0] === x.near); v.insertAdjacentHTML('beforeend', open24({ name: p[0], ph: p[4], ic: p[5], tag: p[7], cost: p[8], back: b })); v.querySelector('.p24').focus({ preventScroll: true }); }
 });
+/* SCR-APP-34: mở từ hàng ảnh người đi cùng ở SCR-APP-20m; mời, mời ra, rời chuyến */
+document.addEventListener('click', e => {
+  const v = e.target.closest('.it20'), o = e.target.closest('.o34'), b = e.target.closest('button,[data-p34]'); if (!v || !b) return; const x = b.dataset;
+  if (!o) { if ('pals' in x) { v.insertAdjacentHTML('beforeend', open34()); v.querySelector('.s34').focus({ preventScroll: true }); } return; }
+  const s = P34[+o.dataset.p.slice(1)], put = f => { o.innerHTML = sheet34(s); o.querySelector('.s34').style.animation = 'none'; (f && o.querySelector(f))?.focus({ preventScroll: true }); };
+  if (x.p34 === 'shut') { o.remove(); v.querySelector('[data-pals]')?.focus({ preventScroll: true }); return; }
+  s.note = '';
+  if (x.p34 === 'kick' || x.p34 === 'leave') { s.ask = x.p34; s.who = x.who; put('[data-p34=no]'); }
+  else if (x.p34 === 'no') { s.ask = ''; put('[data-p34=invite]'); }
+  else if (x.p34 === 'yes') { if (s.ask === 'kick') { s.list = s.list.filter(k => k !== s.who); s.note = `Đã mời ${PAL[s.who][0]} ra khỏi chuyến`; s.ask = ''; put('[data-p34=invite]'); } else { o.remove(); tell20(v, I20[v.dataset.s], () => draw20(v), 'Bạn đã rời chuyến'); } }
+  else if (x.p34 === 'invite') { s.share = true; put('.os34 button'); } else if (x.p34 === 'unshare') { s.share = false; if (b.innerText.includes('Sao chép')) s.note = 'Đã sao chép lời mời'; put('[data-p34=invite]'); }
+});
+document.addEventListener('keydown', e => { const o = e.key === 'Escape' && e.target.closest?.('.o34'); if (o) (o.querySelector('[data-p34=no]') || o.querySelector('[data-p34=unshare]') || o.querySelector('[data-p34=shut]')).click(); });
