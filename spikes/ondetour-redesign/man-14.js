@@ -7,7 +7,7 @@ const cost14 = j => spent22(j) ? `Đã chi ${money(spent22(j))}` : `Ước tính
 const pics14 = (j, show) => [...new Set([cover11(j), ...(show.pic ? (j.cur.pics || []).map(x => x.p) : []), ...j.cur.days.flat().map(s => im13(raw58(s))).filter(Boolean)])].slice(0, 5);
 const line14 = (j, show) => `${j.cur.days.length} ngày · ${j.cur.days.flat().length} điểm dừng${ppl(j) ? ` · ${ppl(j)} người` : ''}${show.at ? `<br>${when11(j)}` : ''}${show.cost ? `<br>${cost14(j)}` : ''}`;
 /* Bài của mình trong bảng tin dựng thẳng từ chuyến đi, nên luôn khớp lịch trình và mức xem hiện tại */
-const mine14 = S => keys11(S).filter(k => see14(S.jobs[k]) === 'all').map(k => { const j = S.jobs[k], show = show14(j); return { id: 'me-' + k, me: k, t: 0, km: city11(j) === S.feed.at ? 0 : 999, who: ['me', '', 'Bạn'], when: 'Vừa xong', title: city11(j), line: line14(j, show), txt: esc(j.txt || ''), pics: pics14(j, show), l: 0, c: 0 }; });
+const mine14 = S => keys11(S).filter(k => see14(S.jobs[k]) === 'all').map(k => { const j = S.jobs[k], show = show14(j); return { id: 'me-' + k, me: k, t: 0, km: city11(j) === S.feed.at ? 0 : 999, who: ['me', '', 'Bạn'], when: 'Vừa xong', title: city11(j), line: line14(j, show), txt: esc(j.txt || ''), pics: pics14(j, show), l: 0 }; });
 OVER.mine14 = (S, { at }) => pop63([['pencil-simple', 'Sửa bài đăng', a('post14')], ['eye', 'Ai xem được', a('share14')]], `right:${at.r}px;${at.b + 120 > 690 ? `bottom:${Math.max(780 - at.t, 96)}px` : `top:${at.b}px`}`);
 
 const what14 = show => ['Lịch trình', ...[['at', 'ngày đi'], ['cost', 'chi phí'], ['pic', 'ảnh kỷ niệm']].filter(([k]) => show[k]).map(x => x[1])].join(', ');
@@ -55,6 +55,7 @@ Object.assign(ACT, {
     app.toast(edit ? 'Đã lưu bài đăng' : 'Đã đăng lên Khám phá', () => Object.assign(j, was));
   },
   feed14(app) { app.close(); app.S.feed.tab = 1; ACT.go(app, 'explore'); pager(app).children[1].scrollTop = 0; },
+  mine14s(app, k) { app.S.job = k; ACT.share14(app); },
   mine14(app, k, b) { app.S.job = k; app.open('mine14', { at: spot(app, b) }); },
 });
 const on14 = (k, f) => app => { open11(k, 'manage')(app); ACT.share14(app); f?.(app); };

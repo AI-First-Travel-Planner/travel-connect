@@ -21,8 +21,6 @@ for (const k in SH10) SH10[k].id = k;
 const num10 = x => [x.day.length, x.day.join().split(',').length, x.p];
 const ok10 = (S, id) => !S.feed.hide.has(id) && !S.feed.mute.has(SH10[id].who[2]);
 STATE.fol = () => new Set();
-STATE.say = () => ({});
-const say10 = (S, id) => [...SH10[id]?.say || [], ...S.say[id] || []];
 
 /* Nối quãng đường cho hai nơi liền nhau sau khi bớt hoặc thêm nơi */
 const link10 = t => { t.days.forEach((l, d) => l.forEach((s, i) => { const n = l[i + 1]; if (!n) delete s.leg; else if (s.leg?.[0] !== n.id) s.leg = [n.id, (i + d) % 3, KM[(i + d) % 3]]; })); return t; };
@@ -58,31 +56,30 @@ const day10 = (x, l, d, short) => {
   return `<section class="dy10"><header><div><h2>Ngày ${d + 1}</h2><p>${at ? `${WEEK10[at.getDay()]}, ${dm(at)}<br>` : ''}${l.length ? `${l.length} điểm dừng, ${clock(l[0].t)} – ${clock(l.at(-1).t)}` : 'Chưa có hoạt động'}</p></div><em aria-hidden="true">NGÀY<b>${String(d + 1).padStart(2, '0')}</b></em></header>
 ${l.length ? (short ? brief10 : story10)(l) : ''}${d < x.t.days.length - 1 ? `<p class="bd10">${I('bed')}Nghỉ đêm: ${bed}</p>` : ''}</section>`;
 };
-STATE.sh = () => ({ id: 't1', short: 0, v: '' });
+STATE.sh = () => ({ id: 't1', short: 0 });
 SCREEN.shared = S => {
   /* Mở bản đồ thì mượn chỗ của chuyến đang xem, quay lại thì trả về như cũ */
   if (S.sh.was) { [S.job, S.cur63, S.day] = S.sh.was; S.sh.was = null; }
-  const { id, short, v } = S.sh, x = src10(S, id), n = x.t.days.flat(), on = S.feed.like.has(id), sv = S.feed.save.has(id), fol = S.fol.has(x.who[2]), vi = S.feed.tr.has(id), says = say10(S, id), got = !x.me && copy10(S, id) != null;
+  const { id, short } = S.sh, x = src10(S, id), n = x.t.days.flat(), on = S.feed.like.has(id), sv = S.feed.save.has(id), fol = S.fol.has(x.who[2]), vi = S.feed.tr.has(id), says = cms09(S, id).length, got = !x.me && copy10(S, id) != null;
   const kinds = KIND.map(([ic, t], k) => [ic, t, n.filter(s => kindOf(s) === k).length]).filter(k => k[2]).sort((p, q) => q[2] - p[2]);
   return `<div class="sh10"><div class="bar10">${ib('arrow-left', 'Quay lại', a('back'))}<b aria-hidden="true">${x.title}</b>${ib('share-network', 'Chia sẻ', a('send10'))}${ib('dots-three', 'Tuỳ chọn', a('menu10'), 'dots')}</div>
 <div class="scroll main" data-k="sh10"><div class="ph10"><div class="pics" data-k="pics10">${x.pics.map(p => `<i ${IMG(p)}></i>`).join('')}</div>${x.pics.length > 1 ? `<span class="dots" aria-hidden="true">${x.pics.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : ''}</div>
 <div class="tk10"><div><h1>${x.title}</h1>${x.go || x.pay ? `<p>${[x.go, x.pay].filter(Boolean).join('<u></u>')}</p>` : ''}<dl><div><dt>Ngày</dt><dd>${x.t.days.length}</dd></div><div><dt>Điểm dừng</dt><dd>${n.length}</dd></div>${x.p ? `<div><dt>Người</dt><dd>${x.p}</dd></div>` : ''}</dl>
 <div class="by10"><button type="button" ${x.me ? a('go', 'me', 'Tài khoản') : a('go', 'user', 'Trang của ' + x.who[2])}>${ava(x.who[0], x.who[1])}<span><b>${x.who[2]}</b>${x.when}</span></button>${x.me ? '' : `<button type="button" class="btn tonal" aria-pressed="${fol}" ${a('fol10', x.who[2])}>${fol ? 'Đang theo dõi' : 'Theo dõi'}</button>`}</div></div></div>
-<div class="ac10"><button type="button" class="lk" aria-label="Thích" aria-pressed="${on}" ${a('like', id)}>${I('heart', on ? 1 : 0)}${x.l + on}</button><button type="button" aria-label="Bình luận, ${says.length}" ${a('says10')}>${I('chat-circle')}${says.length}</button>${x.me ? '' : `<button type="button" class="sv" aria-label="Lưu" aria-pressed="${sv}" ${a('save', id)}>${I('bookmark-simple', sv ? 1 : 0)}</button>`}<span>${x.use + got} lượt dùng<br>${x.see} lượt xem</span></div>
+<div class="ac10"><button type="button" class="lk" aria-label="Thích" aria-pressed="${on}" ${a('like', id)}>${I('heart', on ? 1 : 0)}${x.l + on}</button><button type="button" aria-label="Bình luận, ${says}" ${a('says10')}>${I('chat-circle')}${says}</button>${x.me ? '' : `<button type="button" class="sv" aria-label="Lưu" aria-pressed="${sv}" ${a('save', id)}>${I('bookmark-simple', sv ? 1 : 0)}</button>`}<span>${x.use + got} lượt dùng<br>${x.see} lượt xem</span></div>
 ${x.txt ? `<p class="tx10">${vi ? x.vi : x.txt}</p>${x.vi ? `<button type="button" class="dich" ${a('tr', id)}>${vi ? 'Xem bản gốc' : 'Dịch sang tiếng Việt'}</button>` : ''}` : ''}
 <div class="go10"><button type="button" class="btn tonal" ${a('go', 'recap', 'Nhìn lại chuyến đi')}>${I('film-slate')}Video</button><button type="button" class="btn tonal" ${a('map10')}>${I('map-trifold')}Bản đồ</button>${x.me ? `<button type="button" class="btn primary" ${a('mine10')}>Mở lịch trình</button>` : `<button type="button" class="btn primary" ${a('use10', id)}>Dùng lịch này</button>`}</div>
 <ul class="kd10" aria-label="${n.length} điểm dừng theo loại">${kinds.map(([ic, t, c]) => `<li>${I(ic)}<b>${c}</b>${t}</li>`).join('')}</ul>
 <div class="sg10" role="tablist" aria-label="Kiểu xem">${['Câu chuyện', 'Lịch trình gọn'].map((t, i) => `<button type="button" role="tab" aria-selected="${i === short}" ${a('mode10', i)}>${t}</button>`).join('')}</div>
 ${x.t.days.map((l, d) => day10(x, l, d, short)).join('')}
-<section class="cm10"><h2>Bình luận</h2>${says.length ? says.map((c, i) => `<article>${ava(c[0], c[1])}<div><b>${c[2]}</b><small>${c[3]}</small><p>${c[0] === 'me' ? esc(c[4]) : c[4]}</p></div>${c[0] === 'me' ? ib('trash', 'Xoá bình luận', a('unsay10', i - (says.length - S.say[id].length))) : ''}</article>`).join('') : '<p>Chưa có bình luận nào.</p>'}</section></div>
-<footer class="sy10">${ava('me')}<input aria-label="Viết bình luận" placeholder="Viết bình luận" maxlength="300" value="${esc(v)}">${ib('paper-plane-tilt', 'Gửi', `${v.trim() ? '' : 'disabled'} ${a('say10')}`, '', 1)}</footer></div>`;
+<section class="cm10"><h2>Bình luận</h2>${says ? list09(S, id) : '<p>Chưa có bình luận nào.</p>'}</section></div>
+${bar09(S, id)}</div>`;
 };
 const past10 = app => { const e = app.el.querySelector('.sh10'); e.classList.toggle('past', e.querySelector('.main').scrollTop > 196); };
 SCREEN.shared.after = past10;
 SCREEN.shared.scroll = (app, e) => { if (e.matches('.main')) past10(app); if (e.matches('.pics')) e.parentNode.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i === Math.round(e.scrollLeft / e.clientWidth))); };
-SCREEN.shared.input = (app, e) => { app.S.sh.v = e.value; app.el.querySelector('.sy10 .iconbtn').disabled = !e.value.trim(); };
+SCREEN.shared.input = (app, e) => type09(app, e);
 
-OVER.send10 = () => sheet63('Gửi chuyến đi này', '', `${rows63([['Gửi vào nhóm chuyến đi', 'Bạn đồng hành cùng xem', a('chat10')]])}<div class="two"><button type="button" class="btn tonal" ${a('copy14')}>${I('copy')}Chép link</button><button type="button" class="btn primary" ${a('link13')}>${I('share-network')}Gửi link</button></div>`, 's13');
 OVER.menu10 = (S, { at }) => pop63([['eye-slash', 'Ẩn chuyến này', a('hide10', 0)], ['user-minus', 'Ẩn bài của ' + SH10[S.sh.id].who[2], a('hide10', 1)], ['flag', 'Báo cáo', a('report', S.sh.id)]], `right:${at.r}px;top:${at.b}px`);
 /* Đã chép rồi thì mở lại bản đã chép, không tạo thêm bản trùng */
 OVER.use10 = (S, id) => sheet63('Dùng lịch này', SH10[id].title, `<div class="us10">${[copy10(S, id) == null ? ['copy', 'Chép nguyên lịch', 'Thành chuyến của bạn, sửa thoải mái', a('copy10', id)] : ['check-circle', 'Mở chuyến đã chép', 'Bạn đã chép lịch này', a('open10', id)], ['sparkle', 'Nhờ AI chỉnh', 'Theo số ngày, số người và ngân sách', a('tune10', id)]].map(([ic, t, s, act], i) => `<button type="button" ${act}><i>${I(ic, i)}</i><span><b>${t}</b>${s}</span>${I('caret-right')}</button>`).join('')}</div>`);
@@ -124,19 +121,14 @@ const fit10 = (j, k, wish) => {
 const by10 = t => SH10[t.src] ? `<button type="button" class="ln10" ${a('see10', t.src)}>${ava(SH10[t.src].who[0], SH10[t.src].who[1])}<span>Từ lịch của <b>${SH10[t.src].who[2]}</b></span>${I('caret-right')}</button>` : '';
 
 Object.assign(ACT, {
-  see10(app, id, say) {
+  see10(app, id) {
     const { S } = app;
     if (!SH10[id]) S.job = id.slice(3);
-    S.sh = { id, short: 0, v: '' }; app.stack.push({ n: 'shared' }); app.draw(); app.el.querySelector('.sh10 .main').scrollTop = 0; past10(app);
-    if (say === 1) ACT.says10(app);
+    S.cid = id; S.sh = { id, short: 0 }; app.stack.push({ n: 'shared' }); app.draw(); app.el.querySelector('.sh10 .main').scrollTop = 0; past10(app);
   },
-  says10(app) { app.el.querySelector('.cm10').scrollIntoView({ block: 'end', behavior: app.quiet ? 'instant' : 'smooth' }); if (!app.quiet) app.el.querySelector('.sy10 input').focus({ preventScroll: true }); },
   mode10(app, i) { app.S.sh.short = i; app.draw(); },
   fol10(app, n) { flip(app.S.fol, n); app.draw(); },
-  say10(app) { const { S } = app, { id, v } = S.sh; (S.say[id] ??= []).push(['me', '', 'Bạn', 'Vừa xong', v.trim()]); S.sh.v = ''; app.draw(); ACT.says10(app); },
-  unsay10(app, i) { const l = app.S.say[app.S.sh.id], [x] = l.splice(i, 1); app.draw(); app.toast('Đã xoá bình luận', () => l.splice(i, 0, x)); },
-  send10(app) { if (!SH10[app.S.sh.id]) return ACT.share14(app); app.open('send10'); },
-  chat10(app) { app.close(); ACT.go(app, 'chat', 'Trò chuyện'); },
+  send10(app) { if (!SH10[app.S.sh.id]) return ACT.share14(app); ACT.send09(app); },
   menu10(app, b) { app.open(SH10[app.S.sh.id] ? 'menu10' : 'mine14', { at: spot(app, b) }); },
   hide10(app, all) {
     const { feed, sh } = app.S, n = SH10[sh.id].who[2], s = all ? feed.mute : feed.hide, x = all ? n : sh.id;

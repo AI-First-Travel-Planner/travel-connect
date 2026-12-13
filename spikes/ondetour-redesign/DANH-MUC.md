@@ -44,7 +44,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 | RD-02 | Bản đồ khám phá | Các lớp, đổi thành phố | | OFL-16 | Chưa vẽ |
 | RD-06 | Chi tiết địa điểm | Đánh giá, ảnh, check-in, gần đó, lưu, thêm vào chuyến | FL-11, FL-12, FL-25 | OFL-19 | Chưa vẽ |
 | RD-25 | Sự kiện | Lịch, nơi tổ chức, tham gia | | OFL-20 | Chưa vẽ |
-| RD-09 | Bài đăng và bình luận | Bình luận, gửi cho bạn, báo cáo | FL-25 | OFL-26, OFL-28 | Chưa vẽ |
+| RD-09 | Bài đăng và bình luận | Bình luận ngay trên bảng tin, trả lời, thích, xoá, báo cáo bình luận; bài đầy đủ có điểm chấm từng mặt; gửi cho bạn bè và nhóm; thêm nơi trong bài vào chuyến đi | FL-25 | OFL-26, OFL-28 | Đã duyệt |
 | RD-10 | Chuyến được chia sẻ | Xem kiểu câu chuyện hoặc gọn, thích, lưu, theo dõi, bình luận, bản đồ, chia sẻ, ẩn, báo cáo; chép nguyên thành chuyến của mình hoặc nhờ AI chỉnh theo số ngày, số người, ngân sách | FL-25, FL-26 | OFL-24, OFL-25, OFL-26, OFL-28 | Đã duyệt |
 | RD-50 | Check-in | Chụp, chọn nơi, viết và chấm điểm | FL-25 | OFL-23 | Chưa vẽ |
 | RD-08 | Trang người khác | Bản đồ nơi đã tới, bài, theo dõi, chặn | FL-25 | OFL-26, OFL-27 | Chưa vẽ |
