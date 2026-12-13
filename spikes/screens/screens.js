@@ -875,24 +875,46 @@ const SAVED36 = [
   ['Chưa lưu nơi nào', trip36({ list: [] })],
   ['Đang tải', trip36({ load: true })]
 ];
-/* SCR-APP-37. Vẽ trước theo BRD, backend chưa có. Mới đăng ở trước. Mỗi bài: [tên, các điểm đến, ảnh, số ngày, tổng chi phí ước tính, sao trung bình (0 là chưa có đánh giá), người đăng, màu] */
-const POSTS = [['Ba ngày nghe sóng', ['Vũng Tàu'], 'honba', 3, 3960000, 4.8, 'Hoài An', 'var(--sun-400)'], ['Từ biển Mỹ Khê tới phố cổ', ['Đà Nẵng', 'Hội An'], 'mykhe', 4, 8200000, 4.6, 'Gia Bảo', 'var(--blue-100)'], ['Đà Lạt đi chậm', ['Đà Lạt'], 'dalat', 3, 5400000, 0, 'Lan Chi', '#CDEBD6'], ['Hội An lên đèn', ['Hội An'], 'hoianst', 2, 3100000, 4.9, 'Mai Phương', 'var(--sun-400)'], ['Huế cho cả nhà', ['Huế'], 'hue', 3, 7500000, 4.2, 'Đức Huy', 'var(--blue-100)'], ['Cuối tuần Nha Trang', ['Nha Trang'], 'palms', 2, 4650000, 4.5, 'Hoài An', 'var(--sun-400)']];
-const SORT37 = { new: 'Mới nhất', star: 'Nhiều sao' }, K37 = [];
-const post37 = ([n, d, p, k, c, r, who, col]) => `<li><button type="button" class="post37" ${pic(p)} data-post37="${n}"><span class="by37"><i style="background:${col}" aria-hidden="true">${who.split(' ').pop()[0]}</i>${who}</span><span class="tx37"><b>${n}</b><span>${d.join(', ')}</span><span class="ln37"><em>${k} ngày</em><em>${cost(c)}</em>${r ? `<em aria-label="${String(r).replace('.', ',')} sao">${icon('star', 'f')}${String(r).replace('.', ',')}</em>` : '<em>Chưa có đánh giá</em>'}</span></span></button></li>`;
+/* SCR-APP-37, bảng tin kiểu OnDetour theo Sang chốt 13/12. Backend chưa có; theo dõi, tim, bình luận, check-in chưa có trong BRD. Mới đăng ở trước. Bài check-in có sao; bài lịch trình có trip: [số ngày, tổng chi phí] */
+const WHO37 = { 'Hoài An': 'var(--sun-400)', 'Gia Bảo': 'var(--blue-100)', 'Mai Phương': '#CDEBD6', 'Lan Chi': '#FFD9CC', 'Đức Huy': '#E3DBFF' };
+const POSTS = [
+  { n: 'Bánh khọt Sao Biển', d: ['Vũng Tàu'], k: 'eat', ph: ['banhkhot', 'baisau', 'haidang'], r: 5, who: 'Hoài An', t: '2 giờ trước', say: 'Bánh nóng giòn, nên đi trước 11 giờ.', like: 24, talk: 6 },
+  { n: 'Đà Lạt đi chậm', d: ['Đà Lạt'], k: 'trip', ph: ['dalat'], trip: [3, 5400000], who: 'Lan Chi', t: '5 giờ trước', say: 'Ba ngày, mỗi ngày chỉ hai nơi.', like: 41, talk: 12 },
+  { n: 'Biển Mỹ Khê', d: ['Đà Nẵng'], k: 'see', ph: ['mykhe', 'sontra', 'danang'], r: 4, who: 'Gia Bảo', t: 'Hôm qua', say: 'Sáng sớm vắng, nước trong.', like: 18, talk: 3 },
+  { n: 'Phố cổ Hội An', d: ['Hội An'], k: 'see', ph: ['hoianst', 'hoian', 'miquang'], r: 5, who: 'Mai Phương', t: 'Hôm qua', say: 'Chiều tối lên đèn đẹp nhất.', like: 57, talk: 9 },
+  { n: 'Huế cho cả nhà', d: ['Huế'], k: 'trip', ph: ['hue'], trip: [3, 7500000], who: 'Đức Huy', t: '2 ngày trước', say: 'Đi cùng ông bà, không phải vội.', like: 33, talk: 5 }
+];
+const KIND37 = [['', 'Tất cả', ''], ['trip', 'Lịch trình', 'map'], ['eat', 'Ăn uống', 'restaurant'], ['see', 'Tham quan', 'landscape']], AT37 = { 'Vũng Tàu': 'vungtau', 'Đà Nẵng': 'danang', 'Hội An': 'hoian', 'Huế': 'hue', 'Đà Lạt': 'dalat', 'Hà Tiên': 'hatien' };
+const K37 = [], av37 = w => `<i class="av37" style="background:${WHO37[w]}" aria-hidden="true">${w.split(' ').pop()[0]}</i>`;
+const fol37 = (s, w) => `<button type="button" class="fol37" data-fol37="${w}" aria-pressed="${s.fol.has(w)}" aria-label="${s.fol.has(w) ? 'Đang theo dõi' : 'Theo dõi'} ${w}">${s.fol.has(w) ? 'Đang theo dõi' : 'Theo dõi'}</button>`;
+const post37 = (s, p) => { const on = s.like.has(p.n), kept = s.keep.has(p.n); return `<li class="post37"><div class="by37">${av37(p.who)}<span><b>${p.who}</b>${p.t}</span>${s.mine.has(p.who) ? '' : fol37(s, p.who)}</div>
+<button type="button" class="ph37 ${p.trip ? 'one' : ''}" data-post37="${p.n}" aria-label="Xem bài ${p.n}">${p.ph.map(x => `<i ${pic(x)}></i>`).join('')}${p.trip ? `<span><b>${p.n}</b>${p.trip[0]} ngày, ${cost(p.trip[1])}</span>` : ''}</button>
+${p.trip ? '' : `<p class="at37"><span><b>${p.n}</b>${p.d[0]}</span><em aria-label="Chấm ${p.r} sao">${icon('star', 'f')}${p.r}</em></p>`}<p class="say37">${p.say}</p>
+<div class="do37"><button type="button" class="${on ? 'on' : ''}" data-like37="${p.n}" aria-pressed="${on}" aria-label="Thích, ${p.like + on} lượt">${icon('heart', on ? 'f' : 'r')}${p.like + on}</button><button type="button" data-talk37 aria-label="Bình luận, ${p.talk}">${icon('chat')}${p.talk}</button><button type="button" data-send37 aria-label="Gửi cho bạn bè">${icon('send')}</button><button type="button" class="kp37 ${kept ? 'on' : ''}" data-keep37="${p.n}" aria-pressed="${kept}" aria-label="${kept ? 'Bỏ lưu' : 'Lưu'} ${p.n}">${icon('bookmark', kept ? 'f' : 'r')}</button></div></li>`; };
+const low37 = s => !s.low ? '' : `<div class="o24 o37"><div class="dim" data-shut37></div><div class="low s37" role="dialog" aria-modal="true" aria-labelledby="h37">${s.low === 'at' ? `<h3 id="h37">Xem bài ở đâu?</h3><div class="to37" role="radiogroup" aria-labelledby="h37"><button type="button" role="radio" aria-checked="${!s.at}" data-at37=""><i class="all">${icon('explore', 'd', 'duo')}</i>Mọi nơi</button>${Object.entries(AT37).map(([n, p]) => `<button type="button" role="radio" aria-checked="${s.at === n}" data-at37="${n}"><i ${pic(p)}></i>${n}</button>`).join('')}</div>`
+  : `<h3 id="h37">Bạn muốn chia sẻ gì?</h3><div class="pick37"><button type="button" data-new37="spot"><i>${icon('camera', 'd', 'duo')}</i><span><b>Một nơi vừa ghé</b>Chụp ảnh, chấm sao</span>${icon('arrowRight', 'b')}</button><button type="button" data-new37="trip"><i>${icon('map', 'd', 'duo')}</i><span><b>Cả chuyến đi</b>Lịch từng ngày, chi phí</span>${icon('arrowRight', 'b')}</button></div>`}</div></div>`;
 const page37 = s => {
-  const at = [...new Set([...(s.from ? [s.from] : []), ...s.list.flatMap(x => x[1])])], l = s.list.filter(x => !s.f || x[1].includes(s.f)); if (s.by === 'star') l.sort((a, b) => b[5] - a[5]);
-  const give = `<button type="button" class="btn primary" data-give37>${icon('share', 'b')}Đăng chuyến đi</button>`;
-  return `<header class="hd36 hd37"><button type="button" class="c" aria-label="Quay lại">${icon('back')}</button><h3>Cộng đồng</h3>${s.load || l.length < 2 ? '' : `<div class="sort37"><button type="button" data-sort37 aria-haspopup="menu" aria-expanded="${!!s.menu}" aria-label="Xếp theo: ${SORT37[s.by]}">${SORT37[s.by]}${icon('arrowDown', 'b')}</button>${s.menu ? `<div class="menu37" role="menu" aria-label="Xếp theo">${Object.entries(SORT37).map(([k, t]) => `<button type="button" role="menuitemradio" aria-checked="${k === s.by}" data-by37="${k}">${t}${k === s.by ? icon('check', 'b') : ''}</button>`).join('')}</div>` : ''}</div>`}</header>
-${s.load ? `<div class="list37" role="status" aria-label="Đang tải bài đăng">${bone('100%', 364, 30).repeat(2)}</div>` : `<div class="chips26" role="radiogroup" aria-label="Điểm đến">${['', ...at].map(k => `<button type="button" role="radio" data-f37="${k}" aria-checked="${k === s.f}">${k || 'Tất cả'}</button>`).join('')}</div>${s.locked ? `<p class="lock37" role="status">${icon('info', 'd', 'duo')}Tài khoản của bạn không đăng bài được nữa.</p>` : ''}
-${l.length ? `<div class="roll37"><ul class="list37">${l.map(post37).join('')}</ul></div>${s.locked ? '' : `<div class="give37">${give}</div>`}` : `<div class="nil36 nil37"><div class="big29">${mascot('hi')}<h3>Chưa có chuyến nào ở ${nb(s.f)}</h3>${s.locked ? '' : '<p>Bạn đã đi nơi này? Chia sẻ lịch để người sau dễ đi hơn.</p>'}</div>${s.locked ? '' : give.replace('btn primary', 'btn primary block')}</div>`}`}`;
+  const pals = [...s.mine], l = POSTS.filter(p => (s.tab === 'all' || s.mine.has(p.who)) && (!s.k || p.k === s.k) && (!s.at || p.d.includes(s.at)) && (!s.pal || p.who === s.pal));
+  const give = `<button type="button" class="btn primary block" data-give37>${icon('add', 'b')}Chia sẻ</button>`, kind = KIND37.find(x => x[0] === s.k)[1].toLowerCase();
+  const none = s.tab === 'pals' && !pals.length ? `<div class="roll37 meet37"><div class="big29">${mascot('hi')}<h3>Theo dõi vài người nhé</h3><p>Bài của họ sẽ hiện ở đây.</p></div><ul>${['Hoài An', 'Lan Chi', 'Đức Huy'].map(w => `<li>${av37(w)}<span><b>${w}</b>${POSTS.find(p => p.who === w).d[0]}</span>${fol37(s, w)}</li>`).join('')}</ul></div>`
+    : `<div class="nil36 nil37"><div class="big29">${mascot('hi')}<h3>Chưa có bài${s.k ? ` ${kind}` : ''}${s.at ? ` ở ${nb(s.at)}` : ''}</h3>${s.locked || !s.at ? '' : '<p>Bạn từng tới đây? Chia sẻ cho người đi sau nhé.</p>'}</div></div>`;
+  return `<header class="hd36 hd37"><button type="button" class="c" aria-label="Quay lại">${icon('back')}</button><div role="tablist" aria-label="Cộng đồng">${[['all', 'Dành cho bạn'], ['pals', 'Bạn bè']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${s.tab === k}" data-tab37="${k}">${t}</button>`).join('')}</div></header>
+${s.load ? `<div class="list37" role="status" aria-label="Đang tải bài đăng">${bone('100%', 470, 30).repeat(2)}</div>` : `${s.tab === 'pals' ? pals.length ? `<div class="pals37" role="radiogroup" aria-label="Người bạn theo dõi"><button type="button" role="radio" aria-checked="${!s.pal}" data-pal37=""><i class="av37 all">${icon('group', 'd', 'duo')}</i>Tất cả</button>${pals.map(w => `<button type="button" role="radio" aria-checked="${s.pal === w}" data-pal37="${w}">${av37(w)}${w}</button>`).join('')}</div>` : ''
+  : `<div class="chips26 ch37"><button type="button" class="${s.at ? 'sun on' : ''}" data-low37="at" aria-haspopup="dialog" aria-label="Điểm đến: ${s.at || 'Mọi nơi'}">${icon('pin', 'f')}${s.at || 'Mọi nơi'}${icon('arrowDown', 'b')}</button><span role="radiogroup" aria-label="Loại bài">${KIND37.map(([k, t, i]) => `<button type="button" role="radio" data-k37="${k}" aria-checked="${k === s.k}">${i ? icon(i, 'b') : ''}${t}</button>`).join('')}</span></div>`}${s.locked ? `<p class="lock37" role="status">${icon('info', 'd', 'duo')}Tài khoản của bạn không đăng bài được nữa.</p>` : ''}
+${l.length ? `<div class="roll37"><ul class="list37">${l.map(p => post37(s, p)).join('')}</ul></div>` : none}${s.locked ? '' : `<div class="give37">${give}</div>`}`}${s.snack ? `<div class="snackbar snack20" role="status"><span>${s.snack}</span>${s.undo ? '<button type="button" data-undo37>Hoàn tác</button>' : ''}</div>` : ''}${low37(s)}`;
 };
-const comm37 = (o = {}) => { const s = { list: POSTS, f: '', by: 'new', ...o }; K37.push(s); return `<div class="view ui page sv36 cm37" data-k="${K37.length - 1}"><div class="root36">${page37(s)}</div>${sysbar}${homebar}</div>`; };
+/* mine: người đang theo dõi lúc mở tab, để bấm "Theo dõi" xong nút còn đó cho bấm lại */
+const comm37 = (o = {}) => { const f = o.fol || ['Hoài An', 'Gia Bảo', 'Mai Phương'], s = { tab: 'all', k: '', at: '', pal: '', like: new Set(['Phố cổ Hội An']), keep: new Set(), ...o, fol: new Set(f), mine: new Set(f) }; K37.push(s); return `<div class="view ui page sv36 cm37" data-k="${K37.length - 1}"><div class="root36">${page37(s)}</div>${sysbar}${homebar}</div>`; };
 const COMM37 = [
   ['', comm37()],
-  ['Đổi cách xếp', comm37({ menu: true })],
-  ['Nơi chưa có bài nào', comm37({ from: 'Hà Tiên', f: 'Hà Tiên' })],
+  null,
+  ['Nơi chưa có bài nào', comm37({ at: 'Hà Tiên' })],
   ['Bị khoá đăng bài', comm37({ locked: true })],
-  ['Đang tải', comm37({ load: true })]
+  ['Đang tải', comm37({ load: true })],
+  ['Bạn bè', comm37({ tab: 'pals' })],
+  ['Chưa theo dõi ai', comm37({ tab: 'pals', fol: [] })],
+  ['Chọn điểm đến', comm37({ low: 'at' })],
+  ['Bấm Chia sẻ', comm37({ low: 'new' })]
 ];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
@@ -1130,7 +1152,7 @@ document.addEventListener('click', e => {
     else { const all = v.matches('.it20') ? I20[v.dataset.s] : M21[v.dataset.s], d = all.days.findIndex((x, k) => (all.at < 0 || k === all.at) && x.a.some(a => a[2] === n)), a = all.days[d].a.find(x => x[2] === n); s = { name: n, ph: a[3], ic: a[4], pin: !!a[5]?.pin, pre: v.matches('.pre'), trip: { d: all.days[d].d, wd: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].indexOf(all.days[d].d.slice(0, 2)), t: a[0], e: a[1] } }; }
     s.back = box; v.insertAdjacentHTML('beforeend', open24(s)); v.lastElementChild.querySelector('.p24').focus({ preventScroll: true }); return;
   }
-  if (!o || o.matches('.o25,.o27,.o29,.o30,.o31,.o34,.o35,.o50')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
+  if (!o || o.matches('.o25,.o27,.o29,.o30,.o31,.o34,.o35,.o37,.o50')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
   if ('close' in x) { o.remove(); s.back?.isConnected && s.back.focus({ preventScroll: true }); return; }
   if ('edit' in x) return edit25(v, o, s);
   if ('week' in x) s.week = !s.week; else if ('hold' in x) { s.pin = !s.pin; s.note = s.pin ? 'Đã cố định. Tạo lại lịch vẫn giữ nguyên.' : 'Đã bỏ cố định.'; } else if (x.rate) s.rate = +x.rate; else return;
@@ -1310,13 +1332,21 @@ document.addEventListener('click', e => {
   else if (x.off36) { const old = s.list, f = s.f; s.list = old.filter(q => q[0] !== x.off36); if (!s.list.some(q => q[1] === s.f)) s.f = ''; tell20(v, s, () => draw36(v), `Đã bỏ lưu ${x.off36}`, () => { s.list = old; s.f = f; tell20(v, s, () => draw36(v), 'Đã lưu lại'); }); }
   else if (x.open36) { const p = s.list.find(q => q[0] === x.open36); v.insertAdjacentHTML('beforeend', open24({ name: p[0], ph: p[2], ic: p[3], tag: p[4], none: p[1] === 'Vũng Tàu' ? false : p[1], back: b })); v.querySelector('.p24').focus({ preventScroll: true }); }
 });
-/* SCR-APP-37: lọc theo điểm đến, đổi cách xếp. Bấm bài chờ SCR-APP-38, nút đăng chờ SCR-APP-40 */
-const draw37 = (v, f, top) => { const r = v.querySelector('.root36'), t = top ? 0 : r.querySelector('.roll37')?.scrollTop || 0, c = r.querySelector('.chips26')?.scrollLeft || 0; r.innerHTML = page37(K37[v.dataset.k]); const q = r.querySelector('.roll37'), h = r.querySelector('.chips26'); if (q) q.scrollTop = t; if (h) h.scrollLeft = c; if (f) r.querySelector(f)?.focus({ preventScroll: true }); };
+/* SCR-APP-37: đổi tab, lọc, thích, lưu, theo dõi, hai bảng kéo. Bấm bài, bình luận, gửi chờ SCR-APP-38; Cả chuyến đi chờ SCR-APP-39, 40 */
+const draw37 = (v, f, top) => { const r = v.querySelector('.root36'), t = top ? 0 : r.querySelector('.roll37')?.scrollTop || 0, c = r.querySelector('.chips26,.pals37')?.scrollLeft || 0; r.innerHTML = page37(K37[v.dataset.k]); const q = r.querySelector('.roll37'), h = r.querySelector('.chips26,.pals37'); if (q) q.scrollTop = t; if (h) h.scrollLeft = c; if (f) r.querySelector(f)?.focus({ preventScroll: true }); };
+const shut37 = v => { const s = K37[v.dataset.k], w = s.low; s.low = ''; draw37(v, w === 'at' ? '[data-low37]' : '[data-give37]'); };
 document.addEventListener('click', e => {
-  const v = e.target.closest('.cm37'); if (!v) return; const s = K37[v.dataset.k], x = e.target.closest('button')?.dataset || {};
-  if ('sort37' in x) { s.menu = !s.menu; draw37(v, s.menu ? '[data-by37][aria-checked=true]' : '[data-sort37]'); }
-  else if (x.by37) { s.by = x.by37; s.menu = false; draw37(v, '[data-sort37]', true); }
-  else if ('f37' in x) { s.f = x.f37; s.menu = false; draw37(v, `[data-f37="${x.f37}"]`, true); }
-  else if (s.menu) { s.menu = false; draw37(v, '[data-sort37]'); }
+  const v = e.target.closest('.cm37'), b = e.target.closest('button,[data-shut37]'); if (!v || !b) return; const s = K37[v.dataset.k], x = b.dataset, flip = (set, k) => set.has(k) ? set.delete(k) : set.add(k);
+  if ('shut37' in x) shut37(v);
+  else if (x.tab37) { s.tab = x.tab37; s.pal = ''; s.mine = new Set(s.fol); draw37(v, `[data-tab37=${s.tab}]`, true); }
+  else if ('k37' in x) { s.k = x.k37; draw37(v, `[data-k37="${s.k}"]`, true); }
+  else if ('pal37' in x) { s.pal = x.pal37; draw37(v, `[data-pal37="${s.pal}"]`, true); }
+  else if (x.low37) { s.low = x.low37; draw37(v, '.s37 [aria-checked=true]'); }
+  else if ('at37' in x) { s.at = x.at37; s.low = ''; draw37(v, '[data-low37]', true); }
+  else if ('give37' in x) { s.low = 'new'; draw37(v, '.s37 button'); }
+  else if (x.like37) { flip(s.like, x.like37); draw37(v, `[data-like37="${x.like37}"]`); if (s.like.has(x.like37)) v.querySelector(`[data-like37="${x.like37}"]`).classList.add('pop'); }
+  else if (x.fol37) { flip(s.fol, x.fol37); draw37(v, `[data-fol37="${x.fol37}"]`); }
+  else if (x.keep37) { const k = x.keep37; flip(s.keep, k); const put = () => draw37(v); tell20(v, s, put, `${s.keep.has(k) ? 'Đã lưu' : 'Đã bỏ lưu'} ${k}`, () => { flip(s.keep, k); clearTimeout(s.bye); s.snack = ''; s.undo = null; put(); }); v.querySelector(`[data-keep37="${k}"]`)?.focus({ preventScroll: true }); }
+  else if ('undo37' in x) s.undo?.();
 });
-document.addEventListener('keydown', e => { const v = e.target.closest?.('.cm37'); if (!v || !K37[v.dataset.k].menu) return; if (e.key === 'Escape') { K37[v.dataset.k].menu = false; draw37(v, '[data-sort37]'); } else if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const l = [...v.querySelectorAll('[data-by37]')]; l[(l.indexOf(document.activeElement) + 1) % l.length].focus(); } });
+document.addEventListener('keydown', e => { const v = e.target.closest?.('.cm37'); if (v && e.key === 'Escape' && K37[v.dataset.k].low) shut37(v); });
