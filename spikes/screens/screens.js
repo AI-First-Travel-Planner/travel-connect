@@ -1001,6 +1001,20 @@ const PUB39 = [
   ['Chưa có chuyến để đăng', at39({ none: true })],
   ['Đang tải', at39({ load: true })]
 ];
+/* SCR-APP-40. Hỏi một lần cho mỗi tài khoản, trước nội dung đầu tiên: bài đăng hoặc bình luận. why: trip | talk. Câu chữ là mẫu, cần duyệt pháp lý */
+const G40 = [], RULE40 = [['camera', 'Ảnh và lời của bạn'], ['heart', 'Không xúc phạm ai'], ['shopping', 'Không quảng cáo, lừa đảo'], ['eyeOff', 'Không lộ thông tin người khác']];
+const TERM40 = [['Nội dung của bạn', 'Chỉ đăng ảnh và lời do bạn tự làm, hoặc đã được phép dùng. Bạn chịu trách nhiệm về nội dung mình đăng.'], ['Không được đăng', ['Lời xúc phạm, đe doạ, phân biệt đối xử', 'Hình ảnh bạo lực hoặc khiêu dâm', 'Quảng cáo, lừa đảo, thông tin cố ý sai', 'Số điện thoại, địa chỉ, giấy tờ của người khác', 'Nội dung trái pháp luật Việt Nam']], ['Ai thấy bài của bạn', 'Mọi người dùng ứng dụng đều xem được. Bài hiện ngay khi bạn đăng. Bạn gỡ bài của mình lúc nào cũng được.'], ['Báo cáo và chặn', 'Gặp nội dung không phù hợp, bạn báo cáo bài hoặc chặn người đăng.'], ['Khi vi phạm', 'Bài vi phạm bị ẩn với mọi người, kể cả bạn, và không có thông báo. Người vi phạm có thể bị khoá quyền đăng. <b>Quyền đăng đã khoá thì không mở lại.</b>']];
+const page40 = s => s.read
+  ? `${sysbar}<header class="hd36"><button type="button" class="c" data-x40="unread" aria-label="Quay lại">${icon('back')}</button><h3>Điều khoản đăng bài</h3></header><div class="roll40" tabindex="0" role="region" aria-label="Điều khoản đăng bài">${TERM40.map(([h, t]) => `<section><h4>${h}</h4>${Array.isArray(t) ? `<ul>${t.map(x => `<li>${icon('close', 'b')}${x}</li>`).join('')}</ul>` : `<p>${t}</p>`}</section>`).join('')}</div>${homebar}`
+  : `<div class="dim" data-x40="later"></div><div class="low s37 s40" role="dialog" aria-modal="true" aria-labelledby="q40"><h3 id="q40">Trước khi đăng</h3><ul>${RULE40.map(([i, t]) => `<li><i>${icon(i, 'd', 'duo')}</i>${t}</li>`).join('')}</ul><p class="ban40">Bài vi phạm sẽ bị gỡ. Bạn có thể mất quyền đăng vĩnh viễn.</p><button type="button" class="all40" data-x40="read">Đọc điều khoản đầy đủ${icon('arrowRight', 'b')}</button><button type="button" class="btn primary block" data-x40="ok" ${s.busy ? 'aria-disabled="true"' : ''}>${s.busy ? '<span class="spin39" aria-hidden="true"></span>Đang lưu' : s.why === 'talk' ? 'Đồng ý và gửi bình luận' : 'Đồng ý và tiếp tục'}</button><button type="button" class="btn text block" data-x40="later">Để sau</button></div>${homebar}`;
+const layer40 = (o = {}) => { const s = { why: 'trip', ...o }; G40.push(s); return `<div class="b40 ${s.read ? 'read' : ''}" data-g="${G40.length - 1}">${page40(s)}</div>`; };
+const on40 = (view, o) => view.replace(/<\/div>$/, `${layer40(o)}</div>`);
+const TERMS40 = [
+  ['', on40(comm37())],
+  ['Đọc điều khoản đầy đủ', on40(comm37(), { read: true })],
+  ['Đang lưu', on40(comm37(), { busy: true })],
+  ['Trước bình luận đầu tiên', on40(at38('Bánh khọt Sao Biển', { txt: 'Quán mở tới mấy giờ bạn?' }), { why: 'talk' })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -1042,6 +1056,7 @@ const DONE = {
   '37': COMM37,
   '38': POST38,
   '39': PUB39,
+  '40': TERMS40,
   '49': INVITE,
   '15': CHAT,
   '42': ACCOUNT,
@@ -1419,11 +1434,11 @@ document.addEventListener('click', e => {
   else if (x.off36) { const old = s.list, f = s.f; s.list = old.filter(q => q[0] !== x.off36); if (!s.list.some(q => q[1] === s.f)) s.f = ''; tell20(v, s, () => draw36(v), `Đã bỏ lưu ${x.off36}`, () => { s.list = old; s.f = f; tell20(v, s, () => draw36(v), 'Đã lưu lại'); }); }
   else if (x.open36) { const p = s.list.find(q => q[0] === x.open36); v.insertAdjacentHTML('beforeend', open24({ name: p[0], ph: p[2], ic: p[3], tag: p[4], none: p[1] === 'Vũng Tàu' ? false : p[1], back: b })); v.querySelector('.p24').focus({ preventScroll: true }); }
 });
-/* SCR-APP-37: đổi tab, lọc, thích, lưu, theo dõi, hai bảng kéo. Bấm bài, bình luận, gửi chờ SCR-APP-38; Cả chuyến đi chờ SCR-APP-39, 40 */
+/* SCR-APP-37: đổi tab, lọc, thích, lưu, theo dõi, hai bảng kéo. "Một nơi vừa ghé" chưa có màn */
 const draw37 = (v, f, top) => { const r = v.querySelector('.root36'), t = top ? 0 : r.querySelector('.roll37')?.scrollTop || 0, c = r.querySelector('.chips26,.pals37')?.scrollLeft || 0; r.innerHTML = page37(K37[v.dataset.k]); const q = r.querySelector('.roll37'), h = r.querySelector('.chips26,.pals37'); if (q) q.scrollTop = t; if (h) h.scrollLeft = c; if (f) r.querySelector(f)?.focus({ preventScroll: true }); };
 const shut37 = v => { const s = K37[v.dataset.k], w = s.low; s.low = ''; draw37(v, w === 'at' ? '[data-low37]' : '[data-give37]'); };
 document.addEventListener('click', e => {
-  const v = e.target.closest('.cm37'), b = e.target.closest('button,[data-shut37]'); if (!v || !b || b.closest('.b38,.b39,.o24:not(.o37)')) return; const s = K37[v.dataset.k], x = b.dataset, flip = (set, k) => set.has(k) ? set.delete(k) : set.add(k);
+  const v = e.target.closest('.cm37'), b = e.target.closest('button,[data-shut37]'); if (!v || !b || b.closest('.b38,.b39,.b40,.o24:not(.o37)')) return; const s = K37[v.dataset.k], x = b.dataset, flip = (set, k) => set.has(k) ? set.delete(k) : set.add(k);
   if ('shut37' in x) shut37(v);
   else if (x.tab37) { s.tab = x.tab37; s.pal = ''; s.mine = new Set(s.fol); draw37(v, `[data-tab37=${s.tab}]`, true); }
   else if ('k37' in x) { s.k = x.k37; draw37(v, `[data-k37="${s.k}"]`, true); }
@@ -1435,7 +1450,7 @@ document.addEventListener('click', e => {
   else if (x.fol37) { flip(s.fol, x.fol37); draw37(v, `[data-fol37="${x.fol37}"]`); }
   else if (x.keep37) { const k = x.keep37; flip(s.keep, k); const put = () => draw37(v); tell20(v, s, put, `${s.keep.has(k) ? 'Đã lưu' : 'Đã bỏ lưu'} ${k}`, () => { flip(s.keep, k); clearTimeout(s.bye); s.snack = ''; s.undo = null; put(); }); v.querySelector(`[data-keep37="${k}"]`)?.focus({ preventScroll: true }); }
   else if ('undo37' in x) s.undo?.();
-  else if (x.new37 === 'trip') { s.low = ''; draw37(v); v.insertAdjacentHTML('beforeend', layer39()); const o = v.querySelector('.b39'); o.classList.add('in'); o.querySelector('.c').focus({ preventScroll: true }); }
+  else if (x.new37 === 'trip') { s.low = ''; draw37(v); s.ok40 ? open39(v) : ask40(v, 'trip'); }
   else if (x.post37 || 'talk37' in x || 'send37' in x) { const n = x.post37 || b.closest('li').querySelector('[data-post37]').dataset.post37; v.insertAdjacentHTML('beforeend', layer38(n, s, { own: s.extra?.some(p => p.n === n), ...('send37' in x ? { over: 'send' } : {}) })); const o = v.querySelector('.b38'); o.classList.add('in'); if ('talk37' in x) { const r = o.querySelector('.roll38'); r.scrollTop = r.scrollHeight; } o.querySelector('talk37' in x ? 'input' : 'send37' in x ? '.to38 button' : '.c').focus({ preventScroll: true }); }
 });
 document.addEventListener('keydown', e => { const v = e.target.closest?.('.cm37'); if (v && e.key === 'Escape' && K37[v.dataset.k].low) shut37(v); });
@@ -1473,6 +1488,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('submit', e => {
   const o = e.target.closest('.b38'); if (!o) return; e.preventDefault(); const s = P38[o.dataset.p], i = o.querySelector('input'), t = i.value.trim(); if (!t) return i.focus();
+  const v = o.closest('.view'); if (v.matches('.cm37') && !s.f.ok40) { i.blur(); return ask40(v, 'talk'); }
   const one = [USERNAME, 'Vừa xong', t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])]; s.talks.push(one); ((s.f.said ||= {})[s.p.n] ||= []).push(one); i.value = ''; s.kb = false; draw38(o); const r = o.querySelector('.roll38'); r.scrollTop = r.scrollHeight;
 });
 document.addEventListener('input', e => { const o = e.target.closest('.b38'); if (o) o.classList.toggle('typing', !!e.target.value.trim()); });
@@ -1501,3 +1517,16 @@ document.addEventListener('submit', e => {
   s.busy = true; draw39(o); setTimeout(() => { if (!o.isConnected) return; const f = v.matches('.cm37') ? K37[v.dataset.k] : { like: new Set(), keep: new Set(), fol: new Set() }, n = put39(s, f); if (v.matches('.cm37')) { Object.assign(f, { tab: 'all', k: '', at: '', pal: '' }); draw37(v, '', true); } o.remove(); v.insertAdjacentHTML('beforeend', layer38(n, f, { own: true })); const p = v.querySelector('.b38'), q = P38[p.dataset.p]; tell20(p, q, () => draw38(p), 'Đã đăng lên Cộng đồng'); p.querySelector('.c').focus({ preventScroll: true }); }, 1200);
 });
 document.addEventListener('keydown', e => { const o = e.target.closest?.('.b39'); if (o && e.key === 'Escape' && D39[o.dataset.d].over) shut39(o); });
+/* SCR-APP-40. Đồng ý xong làm tiếp đúng việc đang dở; Để sau thì giữ nguyên bình luận đã gõ */
+const open39 = v => { v.insertAdjacentHTML('beforeend', layer39()); const o = v.querySelector('.b39'); o.classList.add('in'); o.querySelector('.c').focus({ preventScroll: true }); };
+const ask40 = (v, why) => { v.insertAdjacentHTML('beforeend', layer40({ why })); v.querySelector('.b40 [data-x40=ok]').focus({ preventScroll: true }); };
+const draw40 = (o, f) => { const s = G40[o.dataset.g]; o.classList.toggle('read', !!s.read); o.innerHTML = page40(s); o.querySelector(f)?.focus({ preventScroll: true }); };
+const later40 = o => { const v = o.closest('.view'), talk = G40[o.dataset.g].why === 'talk'; o.remove(); v.querySelector(talk ? '.sayf38 input' : '[data-give37]')?.focus({ preventScroll: true }); };
+document.addEventListener('click', e => {
+  const o = e.target.closest('.b40'), b = e.target.closest('[data-x40]'); if (!o || !b) return; const s = G40[o.dataset.g], x = b.dataset.x40, v = o.closest('.view'); if (s.busy) return;
+  if (x === 'read') { s.read = true; draw40(o, '.c'); }
+  else if (x === 'unread') { s.read = false; draw40(o, '[data-x40=read]'); }
+  else if (x === 'later') later40(o);
+  else if (x === 'ok') { s.busy = true; draw40(o, '[data-x40=ok]'); setTimeout(() => { if (!o.isConnected) return; o.remove(); if (v.matches('.cm37')) K37[v.dataset.k].ok40 = true; if (s.why === 'talk') v.querySelector('.sayf38').requestSubmit(); else open39(v); }, 700); }
+});
+document.addEventListener('keydown', e => { const o = e.target.closest?.('.b40'); if (!o || e.key !== 'Escape') return; const s = G40[o.dataset.g]; if (s.busy) return; if (s.read) { s.read = false; draw40(o, '[data-x40=read]'); } else later40(o); });
