@@ -800,8 +800,9 @@ const INVITE = [
 const KIND23 = { food: ['restaurant', 'Ăn uống'], bed: ['hotel', 'Nơi ở'], move: ['car', 'Đi lại'], tick: ['ticket', 'Vé'], other: ['star', 'Khác'] };
 const SPENT = [['Bánh khọt', 'food', 240000, 'n', 1], ['Cà phê sáng', 'food', 135000, 'me', 1], ['Taxi', 'move', 90000, 't', 1], ['Ăn tối hải sản', 'food', 575000, 'n', 0], ['Vé tham quan', 'tick', 100000, 'me', 0], ['Khách sạn', 'bed', 1200000, 'me', 0]];
 const spent23 = s => s.items.reduce((t, x) => t + x[2], 0);
-/* Số dư từng người: đã trả trừ phần phải chịu khi chia đều */
-const due23 = s => { const all = s.team, each = spent23(s) / all.length; return Object.fromEntries(all.map(k => [k, Math.round(s.items.filter(x => x[3] === k).reduce((t, x) => t + x[2], 0) - each)])); };
+/* Mỗi người: [đã trả, phần phải chịu]. Khoản chia đều cho người trong chuyến lúc ghi (phần tử thứ sáu của khoản; không có thì là cả nhóm hiện tại). gone là người đã rời */
+const part23 = s => Object.fromEntries([...s.team, ...(s.gone || [])].map(k => [k, [s.items.filter(x => x[3] === k).reduce((t, x) => t + x[2], 0), s.items.reduce((t, x) => { const w = x[5] || s.team; return w.includes(k) ? t + x[2] / w.length : t; }, 0)]]));
+const due23 = s => Object.fromEntries(Object.entries(part23(s)).map(([k, [a, b]]) => [k, Math.round(a - b)]));
 const C23 = [];
 const row23 = (s, x, i) => `<li><button type="button" data-item="${i}"><i>${icon(KIND23[x[1]][0], 'd', 'duo')}</i><span><b>${x[0]}</b>${s.team.length > 1 ? (x[3] === 'me' ? 'Bạn trả' : `${PAL[x[3]][0]} trả`) : KIND23[x[1]][1]}</span><strong>${dong(x[2])}</strong></button></li>`;
 const page23 = s => {
@@ -842,6 +843,24 @@ const ITEM = [
   ['Vừa lưu', trip23({ items: NEW50, snack: 'Đã ghi 180.000 đ' })],
   ['Vừa xoá', trip23({ items: SPENT.slice(1), snack: 'Đã xoá Bánh khọt', undo: true })]
 ];
+/* SCR-APP-35. Vẽ trước theo FR-ATP2-104, backend chưa có. Người nợ nhiều nhất trả người được trả nhiều nhất trước, nên số lần chuyển luôn ít hơn số người; lệch dưới 2 đ do làm tròn thì bỏ qua */
+const settle = s => { const d = due23(s), r = []; for (let i = 0; i < 20; i++) { const k = Object.keys(d).sort((a, b) => d[a] - d[b]), lo = k[0], hi = k.at(-1), n = Math.min(-d[lo], d[hi]); if (n < 2) break; r.push([lo, hi, n]); d[lo] += n; d[hi] -= n; } return r.sort((a, b) => (b.includes('me') - a.includes('me')) || b[2] - a[2]); };
+const who35 = (k, cap) => k === 'me' ? (cap ? 'Bạn' : 'bạn') : PAL[k][0];
+const W35 = [];
+const sheet35 = (s, h) => { const d = due23(h).me || 0, l = settle(h), p = part23(h); return `<div class="dim" data-w35="shut"></div><div class="sheet low s35" role="dialog" aria-modal="true" aria-label="Ai nợ ai" tabindex="-1"><button type="button" class="c" data-w35="shut" aria-label="Đóng">${icon('close')}</button>
+${l.length ? `<div class="top35"><p>${d > 1 ? 'Bạn được trả' : d < -1 ? 'Bạn còn nợ' : 'Phần của bạn đã đủ'}</p>${Math.abs(d) > 1 ? `<b class="${d > 0 ? 'good' : 'owe'}">${dong(Math.abs(d))}</b>` : ''}</div><ul class="pay35">${l.map(([a, b, n]) => `<li class="${a === 'me' || b === 'me' ? 'mine' : ''}"><span class="duo35">${face(a)}${icon('arrowRight', 'b')}${face(b)}</span><span class="tx35">${who35(a, 1)} trả ${who35(b)}${(h.gone || []).includes(a) ? '<small>Đã rời chuyến</small>' : ''}<b>${dong(n)}</b></span></li>`).join('')}</ul>
+<button type="button" class="how35" data-w35="how" aria-expanded="${!!s.how}">Cách tính${icon('arrowDown', 'b', 'chev')}</button>${s.how ? `<ul class="sum35">${Object.entries(p).map(([k, [a, b]]) => `<li>${face(k)}<span><b>${who35(k, 1)}</b>Đã trả ${dong(Math.round(a))}<br>Phần phải chịu ${dong(Math.round(b))}</span></li>`).join('')}</ul>` : ''}` : `<div class="big29">${mascot('happy')}<h3>Mọi người đã đều nhau</h3><p>Không ai còn nợ ai.</p></div>`}
+<p class="src31">Khoản chi được chia đều. App không chuyển tiền, mọi người tự trả cho nhau.</p></div>`; };
+const open35 = (h, o = {}) => { W35.push(o); return `<div class="o24 o35" data-w="w${W35.length - 1}">${sheet35(o, h)}</div>`; };
+const split35 = (o, p) => { const h = { items: SPENT, team: ['me', 'n', 't'], ...o }; return trip23({ ...h, over: open35(h, p) }); };
+const turn35 = SPENT.map(x => [...x.slice(0, 3), x[3] === 'me' ? 't' : x[3] === 't' ? 'me' : x[3], x[4]]), even35 = [['Khách sạn', 'bed', 900000, 'me', 0], ['Ăn tối hải sản', 'food', 900000, 'n', 0], ['Vé tham quan', 'tick', 900000, 't', 0]], left35 = SPENT.map(x => x[4] ? x : [...x, ['me', 'n', 't', 'h']]);
+const DEBT = [
+  ['', split35()],
+  ['Bạn còn nợ', split35({ items: turn35 })],
+  ['Xem cách tính', split35({}, { how: true })],
+  ['Mọi người đã đều nhau', split35({ items: even35 })],
+  ['Có người đã rời chuyến', split35({ items: left35, gone: ['h'] })]
+];
 /* Màn đã thiết kế: mã màn → các trạng thái, trạng thái đầu là màn chính */
 const DONE = {
   '01': [['', `<button type="button" class="view splash play" aria-label="Splash, bấm để xem lại chuyển động">${splash()}</button>`], ['Chờ quá 3 giây', `<div class="view splash">${splash(true)}</div>`]],
@@ -878,6 +897,7 @@ const DONE = {
   '33': NEARBY,
   '34': TEAM,
   '50': ITEM,
+  '35': DEBT,
   '49': INVITE,
   '15': CHAT,
   '42': ACCOUNT,
@@ -1075,7 +1095,7 @@ document.addEventListener('click', e => {
     else { const all = v.matches('.it20') ? I20[v.dataset.s] : M21[v.dataset.s], d = all.days.findIndex((x, k) => (all.at < 0 || k === all.at) && x.a.some(a => a[2] === n)), a = all.days[d].a.find(x => x[2] === n); s = { name: n, ph: a[3], ic: a[4], pin: !!a[5]?.pin, pre: v.matches('.pre'), trip: { d: all.days[d].d, wd: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].indexOf(all.days[d].d.slice(0, 2)), t: a[0], e: a[1] } }; }
     s.back = box; v.insertAdjacentHTML('beforeend', open24(s)); v.lastElementChild.querySelector('.p24').focus({ preventScroll: true }); return;
   }
-  if (!o || o.matches('.o25,.o27,.o29,.o30,.o31,.o34,.o50')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
+  if (!o || o.matches('.o25,.o27,.o29,.o30,.o31,.o34,.o35,.o50')) return; const s = D24[o.dataset.p], b = e.target.closest('button,[data-close]'), x = b?.dataset; if (!x) return;
   if ('close' in x) { o.remove(); s.back?.isConnected && s.back.focus({ preventScroll: true }); return; }
   if ('edit' in x) return edit25(v, o, s);
   if ('week' in x) s.week = !s.week; else if ('hold' in x) { s.pin = !s.pin; s.note = s.pin ? 'Đã cố định. Tạo lại lịch vẫn giữ nguyên.' : 'Đã bỏ cố định.'; } else if (x.rate) s.rate = +x.rate; else return;
@@ -1238,3 +1258,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { const o = e.target.closest('.o50'); if (!o) return; const s = E50[o.dataset.z50]; if (e.target.closest('.t50')) { s.t = e.target.value; return; } s.m = Math.min(999999999, +e.target.value.replace(/\D/g, '')); e.target.value = s.m ? dong(s.m).slice(0, -2) : ''; s.miss = false; o.querySelector('.m50').classList.remove('bad'); o.querySelector('.er50').textContent = ''; const q = o.querySelector('.eq50'); if (q) q.textContent = pay50(s); });
 document.addEventListener('keydown', e => { const b = e.key === 'Escape' && e.target.closest?.('.o50')?.querySelector('.dim'); if (b) b.click(); });
+/* SCR-APP-35: mở từ "Xem ai nợ ai" ở SCR-APP-23, tính theo danh sách khoản chi đang có */
+document.addEventListener('click', e => {
+  const v = e.target.closest('.ex23'), o = e.target.closest('.o35'), b = e.target.closest('button,[data-w35]'); if (!v || !b) return; const h = C23[v.dataset.x];
+  if (!o) { if ('owe' in b.dataset) { v.insertAdjacentHTML('beforeend', open35(h)); v.querySelector('.s35').focus({ preventScroll: true }); } return; }
+  if (b.dataset.w35 === 'shut') { o.remove(); return v.querySelector('[data-owe]')?.focus({ preventScroll: true }); }
+  const s = W35[+o.dataset.w.slice(1)]; s.how = !s.how; o.innerHTML = sheet35(s, h); const p = o.querySelector('.s35'); p.style.animation = 'none'; p.querySelector('.how35').focus({ preventScroll: true }); if (s.how) p.scrollTo({ top: p.querySelector('.how35').offsetTop - 20, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+});
+document.addEventListener('keydown', e => { const b = e.key === 'Escape' && e.target.closest?.('.o35')?.querySelector('.dim'); if (b) b.click(); });
