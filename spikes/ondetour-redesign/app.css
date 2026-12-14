@@ -2130,6 +2130,59 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 .ui .w72 .f71 p.bad{color:var(--color-error)}
 .l11 .scroll>.vf39{margin:0 16px 16px}
 
+/* RD-70 Hướng dẫn lần đầu */
+.ob70{position:relative;background:var(--ink-900);overflow:hidden}
+.c64.ob70 header{position:absolute;top:0;right:0;z-index:3;padding:44px 16px 0}
+.ui .ob70 .sk70{min-height:44px;padding-inline:18px;border-radius:var(--radius-full);background:color-mix(in srgb,var(--ink-900) 30%,transparent);backdrop-filter:blur(12px);color:var(--color-on-primary);font-size:15px!important;font-weight:600}
+.ph70{position:absolute;inset:0;overflow:hidden}
+.ph70::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--ink-900) 60%,transparent) 0,transparent 30%,transparent 42%,color-mix(in srgb,var(--ink-900) 82%,transparent) 68%,var(--ink-900) 100%)}
+.im70{position:absolute;inset:0;background-position:center;background-size:cover;clip-path:circle(0 at var(--x) var(--y))}
+.im70.on{clip-path:circle(150% at var(--x) var(--y))}
+.rt70{position:absolute;top:92px;left:24px;z-index:2;width:312px;height:100px;pointer-events:none}
+.rt70 svg{display:block;width:312px;height:72px;overflow:visible}
+.tk70,.dn70{fill:none;stroke-linecap:round}
+.tk70{stroke:color-mix(in srgb,var(--color-on-primary) 70%,transparent);stroke-width:2;stroke-dasharray:1 7}
+.dn70{stroke:var(--color-ai);stroke-width:3;stroke-dasharray:100}
+.pn70{fill:var(--ink-900);stroke:var(--color-on-primary);stroke-width:2}
+.pn70.on{fill:var(--color-ai)}
+.lb70{position:absolute;transform:translateX(-50%);font-size:13px;font-weight:700;white-space:nowrap;color:color-mix(in srgb,var(--color-on-primary) 70%,transparent);text-shadow:0 1px 6px color-mix(in srgb,var(--ink-900) 70%,transparent)}
+.lb70:first-of-type{transform:translateX(-12px)}.lb70:last-of-type{transform:translateX(calc(-100% + 12px))}
+.lb70.on{color:var(--color-on-primary)}
+.pf70{position:absolute;top:0;left:0;display:flex;width:30px;height:30px;offset-anchor:center;offset-rotate:auto 90deg;color:var(--color-on-primary);filter:drop-shadow(0 2px 6px color-mix(in srgb,var(--ink-900) 60%,transparent))}
+.ui .pf70 svg.i{width:30px;height:30px}
+.ui .pg70{position:relative;z-index:1}
+.ui .pg70>.sc70{display:flex;flex-direction:column;justify-content:flex-end;padding:0 24px 120px;background:none}
+.tx70 small{display:block;margin-bottom:12px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--color-ai)}
+.ui .pg70 h1{margin:0 0 14px;font-size:40px;line-height:46px;font-weight:800;letter-spacing:-.025em;color:var(--color-on-primary)}
+.w70{display:inline-block;overflow:hidden;vertical-align:top;padding:.14em 0 .06em;margin:-.14em 0 -.06em}
+.w70>span{display:inline-block}
+.w70.hi{color:var(--color-ai)}
+.ui .pg70 p{margin:0;font-size:16px;line-height:24px;color:color-mix(in srgb,var(--color-on-primary) 84%,transparent)}
+.nv70{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px 30px}
+.ct70{font-size:15px;font-weight:600;color:color-mix(in srgb,var(--color-on-primary) 60%,transparent)}
+.ct70 b{font-size:22px;font-weight:800;color:var(--color-on-primary)}
+.ui .ob70 .nx70{flex:none;display:flex;align-items:center;justify-content:center;width:60px;min-height:60px;padding:0;border-radius:var(--radius-full);font-size:16px!important;box-shadow:0 10px 28px color-mix(in srgb,var(--color-primary) 50%,transparent)}
+.nx70 span{max-width:0;opacity:0;overflow:hidden;white-space:nowrap}
+.ui .ob70 .nx70.go{width:150px}
+.nx70.go span{max-width:96px;margin-right:8px;opacity:1}
+.ui .ob70 .nx70 svg.i{flex:none;width:22px;height:22px}
+@media (prefers-reduced-motion:no-preference){
+.im70{transform:scale(1.12);transition:clip-path 1100ms var(--ease-standard),transform 1.2s var(--ease-standard)}
+.im70.cur{transform:none;transition:clip-path 1100ms var(--ease-standard),transform 8s var(--ease-standard)}
+.dn70{transition:stroke-dashoffset 1100ms var(--ease-standard)}
+.pf70{transition:offset-distance 1100ms var(--ease-standard)}
+.pn70{transition:fill var(--motion-base) 900ms}
+.lb70{transition:color var(--motion-base) 900ms}
+.w70>span{translate:0 115%;transition:translate var(--motion-fast) var(--ease-exit)}
+.sc70.on .w70>span{translate:0;transition:translate 720ms var(--ease-standard) calc(300ms + var(--d) * 55ms)}
+.tx70 small,.tx70 p{opacity:0;transition:opacity var(--motion-fast)}
+.sc70.on .tx70 small{opacity:1;transition:opacity var(--motion-slow) 250ms}
+.sc70.on .tx70 p{opacity:1;transition:opacity var(--motion-slow) 650ms}
+.ui .ob70 .nx70{transition:width var(--motion-spring) var(--ease-spring),transform var(--motion-fast)}
+.nx70 span{transition:max-width var(--motion-spring) var(--ease-spring),opacity var(--motion-base),margin var(--motion-spring) var(--ease-spring)}
+.nx70:active{transform:scale(.94)}
+}
+
 /* Lớp phủ */
 .osheet{position:absolute;z-index:7;inset:auto 0 0;padding:12px 8px 32px 20px;border-radius:28px 28px 0 0;background:var(--color-surface);box-shadow:var(--elevation-sheet);animation:rise var(--motion-base) var(--ease-standard)}
 @keyframes rise{from{transform:translateY(100%)}}
