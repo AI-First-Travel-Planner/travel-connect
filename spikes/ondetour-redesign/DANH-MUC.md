@@ -47,7 +47,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 | RD-09 | Bài đăng và bình luận | Bình luận ngay trên bảng tin, trả lời, thích, xoá, báo cáo bình luận; bài đầy đủ có điểm chấm từng mặt; gửi cho bạn bè và nhóm; thêm nơi trong bài vào chuyến đi | FL-25 | OFL-26, OFL-28 | Đã duyệt |
 | RD-10 | Chuyến được chia sẻ | Xem kiểu câu chuyện hoặc gọn, thích, lưu, theo dõi, bình luận, bản đồ, chia sẻ, ẩn, báo cáo; chép nguyên thành chuyến của mình hoặc nhờ AI chỉnh theo số ngày, số người, ngân sách | FL-25, FL-26 | OFL-24, OFL-25, OFL-26, OFL-28 | Đã duyệt |
 | RD-50 | Check-in | Chụp trong app hoặc chọn ảnh có sẵn, bộ lọc, khung ảnh, sửa từng ảnh; chọn nơi trong lịch hôm nay, gần đây, ghim bản đồ, tự đặt tên; viết cảm nghĩ, chấm bốn mặt, ngày, chi phí; báo khi ở xa; ai xem được; ảnh vào Kỷ niệm, tiền vào Chi tiêu; sửa, xoá bài | FL-25 | OFL-23 | Đã duyệt |
-| RD-08 | Trang người khác | Bản đồ nơi đã tới, bài, theo dõi, chặn | FL-25 | OFL-26, OFL-27 | Chưa vẽ |
+| RD-08 | Trang người khác | Giới thiệu, người theo dõi, lượt thích; theo dõi, nhắn tin; chuyến đi cùng nhau; bản đồ thành phố đã tới, bản đồ lớn; bài check-in và chuyến đi được chia sẻ; mời vào chuyến đi; ẩn bài, chặn, bỏ chặn, báo cáo | FL-25, FL-27 | OFL-26, OFL-27, OFL-28 | Đã duyệt |
 | RD-03 | Cộng đồng, trò chuyện | Nhóm chat của chuyến, nhắn tin, hỏi AI trong nhóm | | OFL-33 | Chưa vẽ |
 | RD-42 | Đóng góp địa điểm | Thêm nơi mới, đề xuất sửa, báo đóng cửa | | OFL-29 | Chưa vẽ |
 

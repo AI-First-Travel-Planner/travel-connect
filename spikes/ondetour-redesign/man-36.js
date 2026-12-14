@@ -10,21 +10,23 @@ STATE.d36 = () => null;
 STATE.t36 = () => 0;
 STATE.s36 = () => 0;
 STATE.m36 = () => null;
-const fan36 = S => S.home.mine ? ['Minh Anh', 'Quốc Huy'] : [];
+const fan36 = S => S.home.mine ? ['Minh Anh', 'Quốc Huy'].filter(n => !S.blk.has(n)) : [];
 const USED36 = new Set(['minhanh', 'quochuy', 'thuha', 'namphong', 'lanchi']);
 const face36 = n => { const w = PAL09.find(p => p[2] === n) || [...POSTS, ...Object.values(SH10)].find(p => p.who[2] === n)?.who || [n.split(' ').slice(-2).map(x => x[0]).join(''), 'c']; return ava(w[0], w[1]); };
 const pic36 = d => d.ph ? `<span class="ava" aria-hidden="true"><i ${IMG(d.ph)}></i></span>` : `<span class="ava" aria-hidden="true">${AVATAR}</span>`;
 
 /* Thành phố đã tới: lấy từ chuyến đang đi, đã đi và từ check-in. Nơi tự đặt tên chưa có vị trí thì không lên bản đồ */
-const been36 = S => {
+const city36 = at => Object.keys(MID06).sort((x, y) => far06(at, MID06[x]) - far06(at, MID06[y]))[0];
+const been36 = (S, who) => {
+  if (who) return been08(S, who);
   const m = {}, add = (n, ph) => MID06[n] && (m[n] ??= { n, at: MID06[n], ph, trips: [], ci: [] });
-  mine50(S).forEach(p => { const at = at50(p.ck.pl); if (at) add(Object.keys(MID06).sort((x, y) => far06(at, MID06[x]) - far06(at, MID06[y]))[0], p.ph)?.ci.push(p); });
+  mine50(S).forEach(p => { const at = at50(p.ck.pl); if (at) add(city36(at), p.ph)?.ci.push(p); });
   keys11(S).reverse().forEach(k => { const j = S.jobs[k]; if (j.cur && !j.fresh && today11(j) >= 0) (j.to || [where(j.q)?.[0]]).forEach(n => add(n, cover11(j))?.trips.push(k)); });
   return Object.values(m);
 };
 /* Hai thành phố sát nhau thì chung một ghim, chạm vào thấy cả hai */
-const pins36 = (S, z) => been36(S).reduce((l, c) => { const p = XY36(c.at), g = l.find(g => Math.hypot(g.p[0] - p[0], g.p[1] - p[1]) * z < 64); if (g) g.l.push(c); else l.push({ p, l: [c] }); return l; }, []);
-const map36 = (S, { z, x, y }, big) => `<svg aria-hidden="true"><g transform="translate(${x} ${y}) scale(${z})"><path d="${LAND36[1]}"/><path class="vn" d="${LAND36[0]}"/></g></svg>${SEA36.map(([n, ...at]) => { const [u, v] = XY36(at); return `<span class="sea36" style="left:${x + u * z}px;top:${y + v * z}px">${n}<small>Việt Nam</small></span>`; }).join('')}${pins36(S, z).map(({ p: [u, v], l }) => `<button type="button" class="pin36" style="left:${x + u * z}px;top:${y + v * z}px" aria-label="${l.map(c => c.n).join(', ')}" ${a('pin36', l.map(c => c.n))}><i ${IMG(l[0].ph)}></i>${l.length > 1 ? `<u>${l.length}</u>` : ''}${big ? `<b>${l[0].n}${l.length > 1 ? ` và ${l.length - 1} nơi` : ''}</b>` : ''}</button>`).join('')}`;
+const pins36 = (S, z, who) => been36(S, who).reduce((l, c) => { const p = XY36(c.at), g = l.find(g => Math.hypot(g.p[0] - p[0], g.p[1] - p[1]) * z < 64); if (g) g.l.push(c); else l.push({ p, l: [c] }); return l; }, []);
+const map36 = (S, { z, x, y, who }, big) => `<svg aria-hidden="true"><g transform="translate(${x} ${y}) scale(${z})"><path d="${LAND36[1]}"/><path class="vn" d="${LAND36[0]}"/></g></svg>${SEA36.map(([n, ...at]) => { const [u, v] = XY36(at); return `<span class="sea36" style="left:${x + u * z}px;top:${y + v * z}px">${n}<small>Việt Nam</small></span>`; }).join('')}${pins36(S, z, who).map(({ p: [u, v], l }) => `<button type="button" class="pin36" style="left:${x + u * z}px;top:${y + v * z}px" aria-label="${l.map(c => c.n).join(', ')}" ${a('pin36', l.map(c => c.n))}><i ${IMG(l[0].ph)}></i>${l.length > 1 ? `<u>${l.length}</u>` : ''}${big ? `<b>${l[0].n}${l.length > 1 ? ` và ${l.length - 1} nơi` : ''}</b>` : ''}</button>`).join('')}`;
 
 const trip36 = (S, k) => { const j = S.jobs[k], see = SEE14.find(x => x[0] === see14(j)); return `<article class="tr36"><div class="hd"><span class="who">${ava('me')}<span><b>Bạn</b><small>Chuyến đi · ${see[2]}</small></span></span>${ib(see[1], `Ai xem được chuyến ${city11(j)}`, a('see36', k))}</div>${tix11(S, k).replace(/<button type="button" class="iconbtn.*?<\/button>/s, '')}</article>`; };
 const bio36 = m => m.bio || m.ig || m.fb ? `${m.bio ? `<p>${esc(m.bio)}</p>` : ''}${m.ig || m.fb ? `<div>${[['ig', 'instagram-logo', 'Instagram'], ['fb', 'facebook-logo', 'Facebook']].filter(([k]) => m[k]).map(([k, ic, t]) => ib(ic, `Mở ${t} của bạn`, a('web36', t))).join('')}</div>` : ''}` : `<button type="button" class="add36" ${a('edit36')}>Thêm vài dòng giới thiệu và liên kết mạng xã hội để mọi người biết thêm về bạn.</button>`;
@@ -65,13 +67,13 @@ const paint36 = app => { const { ph } = app.S.me36; app.el.classList.toggle('my3
 const nick36 = v => v.trim().replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop().replace(/^@/, '');
 
 /* Danh sách giữ nguyên dòng vừa bỏ theo dõi, để lỡ tay còn bấm lại được */
-OVER.fans36 = (S, i) => sheet63(i ? 'Đang theo dõi' : 'Người theo dõi', '', S.f36.length ? `<div class="to09 fn36" data-k="fn36">${S.f36.map((n, x) => { const on = S.fol.has(n); return `<div><button type="button" ${a('go', 'user', 'Trang của ' + n)}>${face36(n)}<span><b>${n}</b></span></button><button type="button" class="btn ${on ? 'tonal' : 'primary'}" aria-label="${on ? 'Bỏ theo dõi' : 'Theo dõi'} ${n}" ${a('folw36', x, i)}>${on ? 'Đang theo dõi' : i ? 'Theo dõi' : 'Theo dõi lại'}</button></div>`; }).join('')}</div>` : `<p class="nt14">${i ? 'Bạn chưa theo dõi ai. Mở một bài ở Khám phá rồi chọn Theo dõi, bài của họ sẽ có ở tab Bạn bè.' : 'Chưa có ai theo dõi bạn. Check-in công khai sẽ giúp mọi người tìm thấy bạn.'}</p>`, 's13');
+OVER.fans36 = (S, i) => sheet63(i ? 'Đang theo dõi' : 'Người theo dõi', '', S.f36.length ? `<div class="to09 fn36" data-k="fn36">${S.f36.map((n, x) => { const on = S.fol.has(n); return `<div><button type="button" ${a('user08', n)}>${face36(n)}<span><b>${n}</b></span></button><button type="button" class="btn ${on ? 'tonal' : 'primary'}" aria-label="${on ? 'Bỏ theo dõi' : 'Theo dõi'} ${n}" ${a('folw36', x, i)}>${on ? 'Đang theo dõi' : i ? 'Theo dõi' : 'Theo dõi lại'}</button></div>`; }).join('')}</div>` : `<p class="nt14">${i ? 'Bạn chưa theo dõi ai. Mở một bài ở Khám phá rồi chọn Theo dõi, bài của họ sẽ có ở tab Bạn bè.' : 'Chưa có ai theo dõi bạn. Check-in công khai sẽ giúp mọi người tìm thấy bạn.'}</p>`, 's13');
 
 /* Bản đồ lớn: kéo để xem, phóng to thu nhỏ */
 const Z36 = 2.1, TOP36 = 10;
 const fit36 = v => { v.z = Math.min(TOP36, Math.max(Z36, v.z)); v.x = Math.min(0, Math.max(360 - 336 * v.z, v.x)); v.y = Math.min(0, Math.max(780 - 372 * v.z, v.y)); return v; };
-const to36 = (l, z) => { const p = l.map(c => XY36(c.at)), m = i => p.reduce((s, q) => s + q[i], 0) / p.length; return fit36({ z, x: 180 - m(0) * z, y: 400 - m(1) * z }); };
-SCREEN.map36 = S => `<div class="bg36"><div class="mv36">${map36(S, S.m36, 1)}</div><div class="top36">${ib('arrow-left', 'Quay lại', a('back'))}<b>Đã tới ${been36(S).length} thành phố</b></div><div class="zm36"><button type="button" aria-label="Phóng to" ${S.m36.z >= TOP36 ? 'disabled' : ''} ${a('zoom36', 1.7)}>${I('plus')}</button><button type="button" aria-label="Thu nhỏ" ${S.m36.z <= Z36 ? 'disabled' : ''} ${a('zoom36', 1 / 1.7)}><i></i></button></div></div>`;
+const to36 = (l, z, who) => { const p = l.map(c => XY36(c.at)), m = i => p.reduce((s, q) => s + q[i], 0) / p.length; return fit36({ who, z, x: 180 - m(0) * z, y: 400 - m(1) * z }); };
+SCREEN.map36 = S => `<div class="bg36"><div class="mv36">${map36(S, S.m36, 1)}</div><div class="top36">${ib('arrow-left', 'Quay lại', a('back'))}<b>${S.m36.who || 'Đã tới'} ${S.m36.who ? '· ' : ''}${been36(S, S.m36.who).length} thành phố</b></div><div class="zm36"><button type="button" aria-label="Phóng to" ${S.m36.z >= TOP36 ? 'disabled' : ''} ${a('zoom36', 1.7)}>${I('plus')}</button><button type="button" aria-label="Thu nhỏ" ${S.m36.z <= Z36 ? 'disabled' : ''} ${a('zoom36', 1 / 1.7)}><i></i></button></div></div>`;
 SCREEN.map36.after = app => {
   const g = app.el.querySelector('.mv36'), { S } = app;
   g.onpointerdown = e => {
@@ -81,10 +83,11 @@ SCREEN.map36.after = app => {
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   };
 };
+const open36 = (app, m36) => { app.S.m36 = m36; app.stack.push({ n: 'map36', s: { m36 } }); app.draw(); };
 const li36 = (act, img, t, s) => `<button type="button" ${act}><i ${IMG(img)}></i><span><b>${t}</b>${s}</span>${I('caret-right')}</button>`;
 OVER.city36 = (S, l) => {
-  const c = been36(S).filter(c => l.includes(c.n)), ks = [...new Set(c.flatMap(c => c.trips))], ci = c.flatMap(c => c.ci);
-  return sheet63(l.join(', '), [ks.length && `${ks.length} chuyến đi`, ci.length && `${ci.length} check-in`].filter(Boolean).join(' · '), `<div class="to09 tr06" data-k="ct36">${ks.map(k => li36(a('open36', k), cover11(S.jobs[k]), 'Chuyến ' + city11(S.jobs[k]), when11(S.jobs[k]))).join('')}${ci.map(p => li36(a('see36x', p.id), p.phs[0], p.place, p.when)).join('')}</div>`);
+  const { who } = S.m36, c = been36(S, who).filter(c => l.includes(c.n)), ks = [...new Set(c.flatMap(c => c.trips))], ci = c.flatMap(c => c.ci);
+  return sheet63(l.join(', '), [ks.length && `${ks.length} chuyến đi`, ci.length && `${ci.length} check-in`].filter(Boolean).join(' · '), `<div class="to09 tr06" data-k="ct36">${ks.map(k => who ? li36(a('see06', k), SH10[k].pics[0], SH10[k].title, SH10[k].when) : li36(a('open36', k), cover11(S.jobs[k]), 'Chuyến ' + city11(S.jobs[k]), when11(S.jobs[k]))).join('')}${ci.map(p => li36(a('see36x', p.id), p.phs?.[0] || p.ph, p.place, p.when)).join('')}</div>`);
 };
 
 /* Đã lưu: nơi (kèm ghi chú lúc lưu), bài check-in, lịch trình của mọi người */
@@ -108,9 +111,10 @@ Object.assign(ACT, {
   fans36(app, i) { const { S } = app; S.f36 = i ? [...S.fol] : fan36(S); app.open('fans36', i); },
   folw36(app, x, i) { flip(app.S.fol, app.S.f36[x]); app.draw(); still58(app, 'fans36', i); app.el.querySelectorAll('.fn36 .btn')[x].focus({ preventScroll: true }); },
   see36(app, k) { app.S.job = k; ACT.share14(app); },
-  big36(app) { app.S.m36 = to36(been36(app.S), Z36); ACT.go(app, 'map36'); },
-  pin36(app, l) { const { S } = app; if (app.top().n !== 'map36') { S.m36 = to36(been36(S).filter(c => l.includes(c.n)), 4); ACT.go(app, 'map36'); } app.open('city36', l); },
-  zoom36(app, f) { const m = app.S.m36, z = Math.min(TOP36, Math.max(Z36, m.z * f)), r = z / m.z; app.S.m36 = fit36({ z, x: 180 - (180 - m.x) * r, y: 390 - (390 - m.y) * r }); app.draw(); },
+  /* Mở từ trang của ai thì là bản đồ của người đó */
+  big36(app, who) { if (typeof who !== 'string') who = undefined; open36(app, to36(been36(app.S, who), Z36, who)); },
+  pin36(app, l) { const { S } = app; if (app.top().n !== 'map36') { const who = app.top().n === 'user' ? S.us.n : undefined; open36(app, to36(been36(S, who).filter(c => l.includes(c.n)), 4, who)); } app.open('city36', l); },
+  zoom36(app, f) { const m = app.S.m36, z = Math.min(TOP36, Math.max(Z36, m.z * f)), r = z / m.z; Object.assign(m, fit36({ z, x: 180 - (180 - m.x) * r, y: 390 - (390 - m.y) * r })); app.draw(); },
   open36(app, k) { app.close(); ACT.seeJob(app, k); },
   see36x(app, id) { app.close(); ACT.post09(app, id); },
   s36(app, i) { app.S.s36 = i; app.draw(); },
