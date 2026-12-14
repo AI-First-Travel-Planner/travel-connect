@@ -1,7 +1,8 @@
 # CR nháp · Trang chủ, Khám phá, thanh điều hướng 5 mục và biểu mẫu chuyến đi
 
 > Bản nháp theo `afp-ecosystem/cr/CR-TEMPLATE.md`, đặt tạm ở repo app. Chưa cấp mã CR: cấp khi chuyển sang `travel-spec`.
-> Căn cứ: BRD v1.3 và Feature List v1.2, cả hai là bản nháp chưa ký. Hình mẫu: `spikes/design-system/index.html` và `spikes/brand/options/index.html`.
+> Căn cứ: BRD v1.3 và Feature List v1.2, cả hai là bản nháp chưa ký. Hình mẫu: `spikes/design/design-system/index.html`. Trang so sánh phương án brand đã xoá ngày 14/12, còn trong lịch sử nhánh `spike/mockups`.
+> **Lưu ý (15/12):** mục 1 (thanh điều hướng) đã được thay bằng quyết định 13/12, xem `docs/progress/journal/2026-12-14-chot-design.md`. Phần còn lại của phiếu chưa soát lại theo bộ RD.
 
 | Trường | Nội dung |
 |---|---|
