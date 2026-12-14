@@ -47,3 +47,19 @@ Còn lại:
 
 - `docs/progress/cr-drafts/` nằm ngoài cấu trúc SpecFlow; chỗ đúng là `afp-ecosystem/cr/` ở repo `travel-spec`.
 - `spikes/design/` chưa đưa vào `specs/afp-design/app/`; việc đó đi bằng PR riêng ở `travel-spec`.
+
+## Bộ màn RD (13 và 14/12)
+
+- Ghi nhận: **Sang chốt** "lưu ý thêm vẽ từng màn tôi duyệt mới vẽ tiếp". 41 màn RD, trạng thái duyệt ghi ở `spikes/design/DANH-MUC.md`, mỗi màn một commit trên nhánh `spike/mockups`.
+- Ghi nhận: **Sang chốt** "luôn kết hợp thôi cái travel-connect của tôi ví dụ bên ondetour không có thì thêm vô". Bộ màn gồm tính năng của cả travel-connect (mã FL) và OnDetour (mã OFL).
+- Ghi nhận: **Sang chốt** "ngay từ đầu vẫn dùng design system nhưng bố cục thì giống ondetour".
+- Treo: rule 08 "Màn ngoài phạm vi" đối với bản vẽ trong `spikes/design/`. RD-02, 04, 15, 16, 25, 42 chỉ mang mã OFL, không có FL.
+- Việc treo chỉ cho bản vẽ. Chưa có quyết định nào cho build sáu màn đó; khi viết task, rule 08 vẫn áp (cần phiếu CR).
+
+## Theo review PR #9
+
+- Ghi nhận: **Sang chốt** sửa hết các mục review nêu; gỡ ảnh chụp OnDetour khỏi PR; đưa vào `main` bằng squash merge và giữ nhánh `spike/mockups`.
+- Treo: quy ước "spike không merge" của rule 02 đối với PR #9: bộ màn `spikes/design/` và khảo sát `spikes/research/` vào `main`.
+- Khảo sát đưa vào git gồm cả `spikes/research/ondetour/` và `spikes/research/ondetour-architecture.html` (trang này chứa tên miền và đường dẫn API của app bên thứ ba).
+- Ảnh ở `spikes/research/ondetour/img/` chỉ giữ trên máy (đã thêm vào `.gitignore`). `thong-ke.html` chỉ hiện ảnh trên máy có sẵn thư mục này. Lịch sử nhánh `spike/mockups` vẫn còn ảnh.
+- Sửa thêm: link gãy ở CR nháp và `feature-list.md`, email mẫu sang `@example.com`, bỏ đường dẫn máy cá nhân trong ghi chú, thêm `spikes/design/LICENSE-phosphor.txt`.

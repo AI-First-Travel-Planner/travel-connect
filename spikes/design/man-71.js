@@ -1,7 +1,7 @@
 /* RD-71 Đăng ký, đăng nhập. OnDetour không có ảnh các màn này; bố cục và câu chữ theo page spec auth-welcome, auth-register, auth-login, auth-google-consent */
 /* acc: các tài khoản có trong bản mẫu; ok false là email chưa xác minh. Mật khẩu của tài khoản có sẵn: dulich2026 */
 STATE.au = () => ({ mail: MAIL39, ok: null, g: false, bad: 0, exp: false, gm: '', msg: '', f: { e: '', p: '', ck: false, show: false }, er: {}, acc: [{ m: MAIL39, p: 'dulich2026', ok: true, old: true }] });
-const GG71 = [[MAIL39, 'Hoài An'], ['an.nguyen@gmail.com', 'Nguyễn An']];
+const GG71 = [[MAIL39, 'Hoài An'], ['an.nguyen@example.com', 'Nguyễn An']];
 const MAIL71 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const fd71 = (S, k, t, type, more = '', hint = '') => {
   const { f, er } = S.au, e = er[k];
@@ -79,5 +79,5 @@ MAN.push(['71', 'Đăng ký, đăng nhập', 'welcome', [
   ['e', 'Sai mật khẩu 5 lần', app => { ACT.to71(app, 'login'); for (let i = 0; i < 5; i++) { fill71(MAIL39, 'matkhau123')(app); ACT.in71(app); } }],
   ['f', 'Phiên đăng nhập hết hạn', app => { app.stack = [{ n: 'home' }, { n: 'trips' }]; app.S.au.exp = true; app.S.au.f.e = MAIL39; ACT.go(app, 'login', ''); }],
   ['g', 'Chọn tài khoản Google', app => ACT.gg71(app)],
-  ['h', 'Hoàn tất đăng ký bằng Google', app => ACT.pick71(app, 'an.nguyen@gmail.com')],
+  ['h', 'Hoàn tất đăng ký bằng Google', app => ACT.pick71(app, 'an.nguyen@example.com')],
 ]]);

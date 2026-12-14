@@ -1,5 +1,5 @@
 /* Design system ATP, bản đề xuất 1.0 (12/12/2026). Nguồn duy nhất cho giá trị token của mockup.
- * Tên token theo afp-design/app/MASTER.md §3: color.primary → --color-primary. Spike, không merge. */
+ * Tên token theo afp-design/app/MASTER.md §3: color.primary → --color-primary. Spike, chưa phải mã sản phẩm. */
 @import url("../brand/fonts/fonts.css");
 :root{
   /* Màu gốc */

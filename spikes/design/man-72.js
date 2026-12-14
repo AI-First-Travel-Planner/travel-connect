@@ -69,7 +69,7 @@ MAN.push(['72', 'Xác minh email, đặt lại mật khẩu', 'welcome', [
   ['c', 'Đã xác minh email', app => { new72(app); ACT.link72(app, 'v'); }],
   ['d', 'Nhắc xác minh ở danh sách chuyến đi', app => { new72(app); ACT.next72(app); ACT.go(app, 'trips'); }],
   ['e', 'Quên mật khẩu', fg72(MAIL39)],
-  ['f', 'Tài khoản Google không có mật khẩu', app => { app.S.au.acc.push({ m: 'an.nguyen@gmail.com', ok: true, g: true }); fg72('an.nguyen@gmail.com', ACT.send72)(app); }],
+  ['f', 'Tài khoản Google không có mật khẩu', app => { app.S.au.acc.push({ m: 'an.nguyen@example.com', ok: true, g: true }); fg72('an.nguyen@example.com', ACT.send72)(app); }],
   ['g', 'Đã gửi liên kết', fg72(MAIL39, ACT.send72)],
   ['h', 'Đặt mật khẩu mới', fg72(MAIL39, app => { ACT.send72(app); ACT.link72(app, 'r'); })],
   ['i', 'Đã đặt mật khẩu mới', fg72(MAIL39, app => { ACT.send72(app); ACT.link72(app, 'r'); Object.assign(app.S.rs.w, { a: 'dalat2027', b: 'dalat2027' }); ACT.save72(app); })],

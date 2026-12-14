@@ -6,7 +6,6 @@ Evidence labels used below:
 - **[Search summary]**: read only in a search-result summary; the page itself was not opened. Treat as weaker.
 - "Not verified": no source describes it.
 
-Screenshots of the observed screens (temporary folder, may be cleared): `C:/Users/lenovo/AppData/Local/Temp/claude/s/500188148523/scratchpad/shots/` (files `rs-ab*.png` Airbnb, `rs-bk*.png` Booking.com, `rs-tp*.png` and `rs-gen*.png` Trip.Planner).
 
 ## 1. How are where / when / who split, and what is shown collapsed?
 
