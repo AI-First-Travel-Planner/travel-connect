@@ -16,7 +16,7 @@ const C = [
   ['SearchField', 'inp', 'M1', `<div class="fbox">${I('search')}<input aria-label="Tìm địa điểm" placeholder="Tìm trong Vũng Tàu"></div>`, 'Dùng ở Tìm nơi đến, Chọn địa điểm và trang quản trị.'],
   ['RatingInput', 'inp', 'M3', `<div class="stars" data-stars role="group" aria-label="Chấm sao">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="iconbtn ${i < 5 ? 'on' : ''}" aria-label="${i} sao">${I('star')}</button>`).join('')}</div>`, 'Chỉ mình người dùng thấy. Chờ backend.'],
   ['AppBar', 'nav', 'M1', `<div class="bars">${[['Màn cấp đầu', TOP.head('Sắp đi Vũng Tàu rồi!', 'Chào buổi sáng', 'Minh Anh')], ['Màn con', appbar('Chọn một phương án', 'Vũng Tàu, 3 ngày, 2 người')], ['Màn của chuyến đi', photobar('vungtau', 'Vũng Tàu', 'T6, 18/12/2026 đến CN, 20/12/2026', moreBtn)]].map(([n, x], i) => `<div><div class="scr" tabindex="0" role="region" aria-label="${n}, cuộn thử">${x}<div class="${i === 2 ? 'over ' : ''}fill"><i></i><i></i><i></i><i></i></div></div><b>${n}</b></div>`).join('')}</div>`, 'Cuộn thử từng khung. Thanh hoà vào nền, khi cuộn mới có nền trắng và tên màn. Màu xanh để dành cho nút bấm. Ảnh là ảnh điểm đến có sẵn trong app.'],
-  ['BottomNav', 'nav', 'M1', `<div style="padding-top:34px">${nav()}</div>`, 'Năm mục từ M1, AI ở giữa. Nền xanh nhạt trượt theo mục đang chọn. Khe quanh nút AI đều 7. Nút AI mở biểu mẫu chuyến đi; mở phần trò chuyện khi backend có.'],
+  ['BottomNav', 'nav', 'M1', `<div class="ui navdemo"><div class="lay"><p class="navdemo-t">Trang chủ</p>${nav(0)}</div></div>`, 'Bấm thử. Năm mục: Trang chủ, Khám phá, nút máy ảnh, Cộng đồng, Tài khoản. Nút máy ảnh không chữ, có nhãn cho trình đọc màn hình, mở màn chụp check-in. Thanh nổi cách mép 10. Đổi tab: vệt chọn trượt, mỗi biểu tượng một cử động, La Cà nhảy theo. Cuộn xuống thì thanh lùi đi, cuộn lên hiện lại. Máy bật giảm chuyển động thì đổi ngay.'],
   ['DayTabs', 'nav', 'M1', dayTabs, 'Trượt ngang khi chuyến dài hơn màn.'],
   ['Tabs', 'nav', 'M1', tabs, 'M3 thêm tab Chi tiêu.'],
   ['ListRow', 'nav', 'M1', `<button type="button" class="listrow">${I('info')}<span>Thông tin ứng dụng</span>${I('arrowRight')}</button><button type="button" class="listrow">${I('hotel')}<span>Trang đặt chỗ của khách sạn</span>${I('openInNew', 's')}</button>`, 'Mở ra ngoài app thì có icon mũi tên ra.'],
@@ -41,7 +41,7 @@ const C = [
   ['PostCard', 'tr', 'M3', `<article class="trip"><div class="ph" style="${ph('mykhe')}"></div><div class="bd"><h3 class="t-title-md">3 ngày ở Đà Nẵng cùng gia đình</h3><p class="t-body-sm sec">Thu Hà, 3 ngày</p><div class="rowx" style="justify-content:space-between">${btn('Xem lịch trình', 'tonal')}<button type="button" class="iconbtn" aria-label="Báo cáo bài đăng">${I('flag')}</button></div></div></article>`, 'Bài của người dùng không mang dấu AI.'],
   ['AskBar', 'ai', 'M1', TOP.ask, 'Chưa màn nào dùng: Trang chủ dùng thanh Trợ lý AI màu xanh. Giữ lại cho phần trò chuyện với AI khi backend có.'],
   ['AiMark', 'ai', 'M1', `<div class="rowx">${aimark()}<span class="aidisc" style="margin:0">${HAT}</span></div>`, 'Chỉ gắn cho đề xuất đang chờ bạn quyết.'],
-  ['Mascot', 'ai', 'M1', `<div class="moods">${[['hi', 'Chào'], ['think', 'Đang nghĩ'], ['happy', 'Xong việc'], ['oops', 'Có lỗi'], ['sleep', 'Mất mạng']].map(x => `<button type="button" data-mood>${mascot(x[0])}${x[1]}</button>`).join('')}</div>`, 'Bấm để xem lại. Chỉ lặp khi đang chờ AI, còn lại chạy một lần rồi đứng yên.'],
+  ['Mascot', 'ai', 'M1', `<div class="moods">${[['hi', 'Chào'], ['think', 'Đang nghĩ'], ['happy', 'Xong việc'], ['oops', 'Có lỗi'], ['sleep', 'Mất mạng']].map(x => `<button type="button" data-mood>${mascot(x[0])}${x[1]}</button>`).join('')}</div>`, 'La Cà, hươu cao cổ đội nón lá. Bấm để xem lại. Chỉ lặp khi đang chờ AI, còn lại chạy một lần rồi đứng yên.'],
   ['PlanCard', 'ai', 'M1', `<div data-plans class="gap">${P.map((p, i) => plan(...p, i === 1)).join('')}</div>`, 'Một đến ba thẻ theo thứ hạng trả về. Nét đứt là đề xuất, nét liền là đã chọn. Mỗi thẻ có ba nơi tham quan đầu tiên, tổng tiền, nơi ở và nhãn thiếu dữ liệu. Không có tên mức, không có lý do. Bấm thử một thẻ.'],
   ['PlanOverBudget', 'ai', 'M1', plan('Phương án 1', '5.350.000', 'Chưa có phương án đạt mọi điều kiện. Đây là phương án gần nhất.', 107, 0, 1), 'Khi vượt ngân sách hoặc chỉ có phương án thay thế. Vẫn chọn được.'],
   ['GeneratingProgress', 'ai', 'M1', gen, 'Nhân vật nhún nhảy đi dọc tuyến đường. Máy tắt hiệu ứng thì đứng yên.'],
@@ -58,22 +58,10 @@ $('#components').innerHTML = Object.entries(G).map(([k, t]) => `<div class="cgro
 
 $$('[data-dates]').forEach(x => mountDates(x, { from: new Date(2026, 11, 18), to: new Date(2026, 11, 20) }));
 
-/* ---------- Màn mẫu ---------- */
-const phone = (t, b, foot = '') => `<figure class="ph0"><div class="phone ui"><div class="sbar${/photohead|tl-cover/.test(b) ? " w" : ""}" aria-hidden="true">09:30<i></i></div><div class="scr">${b}</div>${foot}</div><figcaption>${t}</figcaption></figure>`;
-const pad = x => `<div class="pad">${x}</div>`;
-$('#screens').innerHTML = [
-  phone('Trang chủ, người mới', TOP.fresh(), nav(0)),
-  phone('Trang chủ, sắp đi', TOP.home(), nav(0)),
-  phone('Trang chủ, đang đi', TOP.now(), nav(0)),
-  phone('Khám phá, M1, màn mới', TOP.find(), nav(1)),
-  phone('Hành trình, M1', TOP.trips(), nav(3)),
-  phone('Tài khoản, M1', TOP.me(), nav(4)),
-  phone('Chờ tạo lịch trình, M1', appbar('Vũng Tàu', 'T6, 18/12/2026 đến CN, 20/12/2026') + pad(`<div style="padding:56px 0 24px">${gen}</div><div class="banner">${I('info')}<div>Dựa trên thông tin bạn nhập: 3 ngày, 2 người, 5.000.000 đ.</div></div>`)),
-  phone('So sánh phương án, M1', appbar('Chọn một phương án', 'Vũng Tàu, 3 ngày, 2 người') + pad(P.map(p => plan(...p)).join(''))),
-  phone('Xem trước một phương án, M1', appbar('Phương án 1', 'Vũng Tàu, 3 ngày, 2 người') + pad(`<div class="rowx" style="justify-content:space-between">${aimark()}<span class="t-money">3.960.000 đ</span></div>${dayTabs}${dayList('ai')}`), `<div class="decidebar">${btn('Quay lại so sánh', 'secondary')}${btn('Chọn phương án này')}</div>`),
-  phone('Lịch trình đã chọn, M1', photobar('vungtau', 'Vũng Tàu', 'T6, 18/12/2026 đến CN, 20/12/2026, 2 người', moreBtn) + `<div class="over">${tabs}${pad(dayTabs + dayList())}</div>`),
-  phone('Trò chuyện với AI, M3', appbar('Trò chuyện với AI') + pad(msgs + `<p class="msg me">Cuối tuần này</p><div class="proposal">${aimark()}<p style="margin:8px 0 12px">Vũng Tàu, 3 ngày, từ T6, 18/12/2026. Mình có ba phương án trong 5.000.000 đ.</p>${btn('Xem ba phương án', 'primary block')}</div>`), `<div style="padding:8px 12px 12px;background:var(--color-surface)">${composer}</div>`)
-].join('');
+/* ---------- Màn mẫu: khung thật của bộ màn RD, cùng nguồn với ../index.html ---------- */
+const RDS = [['01', 'Trang chủ'], ['61', 'AI đang lên lịch trình'], ['62', 'So sánh 3 phương án'], ['63', 'Lịch từng ngày'], ['60', 'Khám phá'], ['36', 'Trang cá nhân']];
+$('#screens').innerHTML = RDS.map(([c, t]) => `<figure class="ph0"><iframe class="rdf" src="../index.html?man=${c}" title="RD-${c}, ${t}" loading="lazy"></iframe><figcaption><a href="../index.html#man-${c}">RD-${c}</a> ${t}</figcaption></figure>`).join('');
+$('#brandLaca').innerHTML = mascot('hi');
 
 /* ---------- Nền tảng ---------- */
 const rgb = n => { const d = document.createElement('i'); d.style.color = `var(${n})`; document.body.append(d); const m = getComputedStyle(d).color.match(/\d+/g).slice(0, 3).map(Number); d.remove(); return m; };
@@ -95,59 +83,48 @@ $('#radius').innerHTML = [['sm', '8', 'Nhãn'], ['md', '16', 'Nút, trường, �
 $('#elev').innerHTML = [['card', 'Thẻ'], ['sheet', 'Tấm trượt, thanh quyết định'], ['dialog', 'Hộp thoại']].map(r => `<div><i style="box-shadow:var(--elevation-${r[0]})"></i><code>elevation.${r[0]}</code><span>${r[1]}</span></div>`).join('');
 $('#icons').innerHTML = Object.keys(ICON).map(k => `<span>${LINE.has(k) ? icon(k, 'b') : DUO(k)}<small>${k}</small></span>`).join('');
 
-/* ---------- Phủ 67 màn: 52 màn app theo design spec, 4 trang web, 11 trang quản trị ---------- */
-const S = `APP-01|Splash|M1|Mascot
-APP-02|Hướng dẫn 1|M1|Button Mascot
-APP-03|Hướng dẫn 2|M1|Button PlanCard AiMark
-APP-04|Hướng dẫn 3|M1|Button ActivityRow
-APP-05|Đăng nhập|M1|TextField Button Banner Snackbar
-APP-09|Điều khoản và chính sách|M1|AppBar Tabs StateView
-APP-10|Điều khoản khi vào bằng Google|M1|AppBar Mascot Checkbox Button
-APP-11|Hành trình (Danh sách chuyến đi)|M1|BottomNav TripCard TripStatus ListRow Dialog Snackbar Members StateView
-APP-12|Biểu mẫu chuyến đi|M1|SearchField DestinationCard DateRangePicker NumberStepper MoneyField ChipGroup TimeField ListRow BottomSheet Button Banner Dialog
-APP-13|Thứ tự điểm đến|M3|BottomSheet ChipGroup ListRow Button
-APP-14|Nơi ở đã đặt|M1|BottomSheet SearchField PlaceRow TextField MoneyField MapView Button
-APP-15|Trò chuyện với AI|M3|AppBar ChatMessage Composer AiMark Mascot ChipGroup Button Banner
-APP-16|Chờ tạo lịch trình|M1|GeneratingProgress Mascot Button
-APP-17|Lỗi tạo lịch trình|M1|StateView Mascot Button
-APP-18|Giới hạn tạo lịch trình|M1|Dialog Button
-APP-19|So sánh phương án|M1|AppBar PlanCard PlanOverBudget AiMark CostSummary Button Banner
-APP-20|Lịch trình|M1|AppBar Tabs DayTabs ActivityRow LegRow PlaceRow DecisionBar AiMark WeatherDay Members Banner Snackbar Dialog StateView
-APP-21|Bản đồ|M1|Tabs DayTabs MapView ActivityRow ListRow StateView
-APP-22|Chi phí|M1|Tabs CostSummary ListRow Banner StateView
-APP-23|Chi tiêu|M3|Tabs CostSummary ExpenseRow Button Banner StateView
-APP-24|Chi tiết hoạt động|M1|BottomSheet PlaceDetail ListRow RatingInput IconButton Button
-APP-25|Sửa hoạt động|M1|BottomSheet TimeField TextField Switch Banner Button Snackbar
-APP-26|Chọn địa điểm|M1|BottomSheet SearchField ChipGroup PlaceRow StateView
-APP-27|Chặng di chuyển|M1|BottomSheet LegRow ListRow Button
-APP-28|Đổi thông tin chuyến|M1|Dialog Button Snackbar
-APP-29|Tối ưu lịch trình|M2|BottomSheet OptimizeOptions AiMark GeneratingProgress DecisionBar
-APP-30|Báo cáo nội dung|M2|BottomSheet ReportContent ChipGroup TextField Button Snackbar
-APP-31|Hoạt động thay thế|M3|BottomSheet WeatherDay AiMark PlaceRow Button Snackbar
-APP-32|Thay địa điểm|M3|BottomSheet PlaceRow Button Banner Snackbar
-APP-33|Gợi ý gần đây|M3|BottomSheet MapView ChipGroup PlaceRow StateView
-APP-34|Thành viên chuyến đi|M3|BottomSheet Members Avatar ListRow Button Dialog Snackbar
-APP-35|Chia chi phí|M3|BottomSheet Avatar ExpenseRow ListRow StateView
-APP-36|Địa điểm đã lưu|M3|AppBar ChipGroup PlaceTile Snackbar StateView
-APP-37|Cộng đồng|M3|AppBar ChipGroup PostCard Button StateView
-APP-38|Bài đăng|M3|AppBar DayTabs ActivityRow RatingInput Avatar Dialog Snackbar StateView
-APP-39|Đăng chuyến đi|M3|AppBar ListRow TextField Banner Button StateView
-APP-40|Điều khoản đăng bài|M3|Dialog ListRow Button
-APP-41|Báo cáo bài đăng|M3|BottomSheet ReportContent Checkbox TextField Button Snackbar
-APP-42|Tài khoản|M1|BottomNav Avatar ListRow Switch Dialog Banner
-APP-43|Thông tin ứng dụng|M1|AppBar ListRow
-APP-44|Hồ sơ|M2|AppBar ChipGroup MoneyField TextField Button Dialog Snackbar StateView
-APP-45|Liên kết tài khoản|M2|AppBar ListRow Button
-APP-46|Quyền riêng tư|M2|AppBar ListRow Button
-APP-47|Xoá tài khoản|M2|Dialog Button
-APP-48|Lỗi chung|M1|StateView Mascot Button
-APP-49|Lời mời chuyến đi|M3|Dialog TripCard Avatar Members Button StateView
-APP-50|Khoản chi|M3|BottomSheet MoneyField TextField ChipGroup Members Button Dialog Snackbar
-APP-51|Trang chủ|M1|BottomNav Mascot Avatar TripCard LegRow ActivityRow Button StateView
-APP-52|Khám phá|M1|BottomNav SearchField ChipGroup PlaceTile DestinationCard StateView
-APP-53|Đăng ký|M1|AppBar TextField Checkbox Button Banner Snackbar
-APP-54|Quên mật khẩu|M1|AppBar TextField Button Banner Mascot
-APP-55|Xác minh email|M1|AppBar Mascot Button Banner Snackbar
+/* ---------- Phủ màn: 41 màn RD (component dò từ man-NN.js, phần dùng từ design system), 4 trang web, 11 trang quản trị ---------- */
+const S = `RD-70|Hướng dẫn lần đầu|Bắt đầu|Button
+RD-71|Đăng ký, đăng nhập|Bắt đầu|Button IconButton Snackbar Mascot
+RD-72|Xác minh email, đặt lại mật khẩu|Bắt đầu|Button IconButton Snackbar StateView
+RD-73|Hồ sơ du lịch|Bắt đầu|Button IconButton ChipGroup Snackbar
+RD-01|Trang chủ|Lên lịch bằng AI|Button IconButton ChipGroup BottomNav
+RD-31|Thông tin chuyến|Lên lịch bằng AI|Button IconButton ChipGroup Snackbar Dialog StateView Mascot
+RD-61|AI đang lên lịch trình|Lên lịch bằng AI|IconButton Snackbar Mascot
+RD-62|So sánh 3 phương án|Lên lịch bằng AI|Button IconButton ChipGroup Snackbar Dialog
+RD-28|Trợ lý AI|Lên lịch bằng AI|Button IconButton Switch Snackbar Mascot
+RD-63|Lịch từng ngày, tùy chỉnh|Chỉnh lịch trình|Button IconButton ChipGroup Snackbar Dialog StateView Mascot
+RD-57|Chi tiết hoạt động|Chỉnh lịch trình|Button IconButton Switch ChipGroup Snackbar
+RD-58|Di chuyển giữa hai nơi|Chỉnh lịch trình|Button IconButton ChipGroup Snackbar
+RD-18|Thêm vào lịch|Chỉnh lịch trình|Button IconButton ChipGroup Snackbar StateView Mascot
+RD-19|Tour|Chỉnh lịch trình|Button IconButton
+RD-56|Bản đồ chuyến đi|Chỉnh lịch trình|Button IconButton StateView
+RD-64|Chi phí ước tính|Chỉnh lịch trình|Button IconButton
+RD-65|Tối ưu lịch trình|Chỉnh lịch trình|Button IconButton Snackbar StateView Mascot
+RD-11|Chuyến đi của tôi|Chuyến đi và nhóm|Button IconButton Snackbar Dialog StateView Mascot
+RD-13|Đi cùng nhau|Chuyến đi và nhóm|Button IconButton ChipGroup Snackbar StateView Mascot
+RD-14|Chia sẻ chuyến đi|Chuyến đi và nhóm|Button IconButton Switch Snackbar
+RD-16|Xuất lịch trình|Chuyến đi và nhóm|Button IconButton ChipGroup Snackbar
+RD-66|Hôm nay trên đường đi|Trên đường và nhìn lại|Button IconButton Switch ChipGroup Snackbar Dialog StateView Mascot
+RD-50|Check-in|Trên đường và nhìn lại|Button IconButton Switch ChipGroup Snackbar
+RD-22|Chi tiêu|Trên đường và nhìn lại|Button IconButton ChipGroup Snackbar StateView Mascot
+RD-54|Quét hoá đơn|Trên đường và nhìn lại|Button IconButton
+RD-15|Nhìn lại chuyến đi|Trên đường và nhìn lại|Button IconButton ChipGroup Snackbar StateView Mascot
+RD-60|Khám phá|Khám phá|Button IconButton BottomNav Snackbar Dialog StateView
+RD-04|Tìm|Khám phá|Button IconButton ChipGroup StateView Mascot
+RD-02|Bản đồ khám phá|Khám phá|Button IconButton ChipGroup Snackbar Dialog StateView Mascot
+RD-06|Chi tiết địa điểm|Khám phá|Button IconButton ChipGroup Snackbar
+RD-25|Sự kiện|Khám phá|Button IconButton ChipGroup Snackbar
+RD-42|Đóng góp địa điểm|Khám phá|Button IconButton ChipGroup Snackbar StateView Mascot
+RD-09|Bài đăng và bình luận|Cộng đồng|Button IconButton Snackbar Dialog StateView Mascot
+RD-10|Chuyến được chia sẻ|Cộng đồng|Button IconButton ChipGroup Snackbar
+RD-08|Trang người khác|Cộng đồng|Button IconButton Snackbar StateView Mascot
+RD-03|Trò chuyện|Cộng đồng|Button IconButton Switch ChipGroup BottomNav Snackbar StateView Mascot
+RD-36|Trang cá nhân|Cá nhân|Button IconButton BottomNav Snackbar StateView Mascot
+RD-05|Thông báo|Cá nhân|Button IconButton Snackbar Dialog StateView Mascot
+RD-39|Cài đặt|Cá nhân|Button IconButton Switch ChipGroup BottomNav Snackbar Dialog StateView Mascot
+RD-47|Quyền riêng tư|Cá nhân|Button IconButton Snackbar StateView Mascot
+RD-74|Xoá tài khoản|Cá nhân|Button IconButton Snackbar Dialog
 WEB-01|Chính sách quyền riêng tư|M2|WebPage
 WEB-02|Xoá tài khoản qua web|M2|WebPage TextField Banner Button
 WEB-03|Xác minh OTP|M2|WebPage OtpField Button
@@ -164,7 +141,7 @@ QT-09|Chi tiết báo cáo|M2|AdminTable Button
 QT-10|Kiểm duyệt cộng đồng|M3|AdminTable
 QT-11|Chi tiết bài đăng|M3|AdminTable PostCard Dialog`.split('\n').map(l => l.split('|'));
 const link = n => n === 'Logo' ? 'brand' : n === 'WebPage' ? 'web' : 'cmp-' + n;
-$('#cover').innerHTML = S.map(s => `<tr data-m="${s[2]}"><td>SCR-${s[0]}</td><td>${s[1]}</td><td>${s[2]}</td><td>${s[3].split(' ').map(n => `<a href="#${link(n)}">${n}</a>`).join(', ')}</td></tr>`).join('');
+$('#cover').innerHTML = S.map(s => `<tr data-m="${s[0].split('-')[0]}"><td>${s[0].startsWith('RD-') ? `<a href="../index.html#man-${s[0].slice(3)}">${s[0]}</a>` : 'SCR-' + s[0]}</td><td>${s[1]}</td><td>${s[2]}</td><td>${s[3].split(' ').map(n => `<a href="#${link(n)}">${n}</a>`).join(', ')}</td></tr>`).join('');
 $('#ncomp').textContent = C.length;
 
 /* ---------- Tương tác trang ---------- */

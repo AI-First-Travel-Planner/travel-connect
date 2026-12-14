@@ -97,3 +97,7 @@ figure{margin:0;min-width:0}.cgrid .wide{grid-column:1/-1}
 #icons .i{width:32px;height:32px;color:var(--blue-600)}
 .phone{position:relative;--sb:30px}.sbar{position:absolute;z-index:4;left:0;right:0;top:0;height:30px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;pointer-events:none;transition:color var(--motion-base)}.sbar.w{color:#fff}.sbar i{width:20px;height:10px;border:1.5px solid;border-radius:3px;box-shadow:inset 12px 0 0 currentColor}
 .bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:20px}.bars .scr{height:340px;background:var(--color-background);border-radius:16px;box-shadow:0 0 0 1px var(--color-divider)}.bars>div>b{display:block;margin-top:10px;font-size:14px}.fill{display:grid;gap:12px;padding:16px}.fill i{height:104px;border-radius:16px;background:var(--color-surface)}
+/* Màn mẫu là khung thật của bộ RD; khung thử BottomNav có chỗ cho La Cà nhảy lên */
+.rdf{display:block;width:360px;height:780px;border:0;border-radius:36px;box-shadow:0 0 0 8px #101B2B;margin:8px;background:#DDE5EE}
+.navdemo{position:relative;height:210px;border-radius:24px;overflow:hidden;background:var(--color-background)}.navdemo .lay{position:absolute;inset:0;display:flex;flex-direction:column}.navdemo-t{margin:0;padding:20px 24px;font-weight:700;font-size:18px}
+#brandLaca{display:grid;place-items:center}#brandLaca .mc{width:120px}
