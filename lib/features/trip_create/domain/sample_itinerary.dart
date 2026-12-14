@@ -1,3 +1,6 @@
+import 'package:latlong2/latlong.dart';
+
+import 'place_category.dart';
 import 'trip_request.dart';
 
 class ItineraryTravel {
@@ -17,6 +20,9 @@ class ItineraryActivity {
     this.start,
     this.durationMinutes,
     this.travelToNext,
+    this.location,
+    this.category,
+    this.imageUrl,
   });
 
   final String id;
@@ -25,6 +31,11 @@ class ItineraryActivity {
   final String? start;
   final int? durationMinutes;
   final ItineraryTravel? travelToNext;
+  final LatLng? location;
+  final PlaceCategory? category;
+  final String? imageUrl;
+
+  PlaceCategory get resolvedCategory => category ?? PlaceCategory.sightseeing;
 
   bool get hasSchedule => start != null && durationMinutes != null;
 
@@ -37,6 +48,9 @@ class ItineraryActivity {
     bool clearDuration = false,
     ItineraryTravel? travelToNext,
     bool clearTravel = false,
+    LatLng? location,
+    PlaceCategory? category,
+    String? imageUrl,
   }) {
     return ItineraryActivity(
       id: id,
@@ -47,6 +61,9 @@ class ItineraryActivity {
           clearDuration ? null : (durationMinutes ?? this.durationMinutes),
       travelToNext:
           clearTravel ? null : (travelToNext ?? this.travelToNext),
+      location: location ?? this.location,
+      category: category ?? this.category,
+      imageUrl: imageUrl ?? this.imageUrl,
     );
   }
 }
@@ -127,6 +144,8 @@ const _hueDay1 = [
     start: '08:00',
     durationMinutes: 90,
     travelToNext: _legCity,
+    location: LatLng(16.4698, 107.5787),
+    category: PlaceCategory.sightseeing,
   ),
   ItineraryActivity(
     id: 'hue1-a2',
@@ -135,11 +154,15 @@ const _hueDay1 = [
     start: '12:00',
     durationMinutes: 60,
     travelToNext: _legUnknown,
+    location: LatLng(16.4672, 107.5795),
+    category: PlaceCategory.food,
   ),
   ItineraryActivity(
     id: 'hue1-a3',
     title: 'Tham quan chùa Thiên Mụ',
     place: 'Chùa Thiên Mụ, đường Kim Long',
+    location: LatLng(16.4537, 107.5448),
+    category: PlaceCategory.sightseeing,
   ),
 ];
 
@@ -151,6 +174,8 @@ const _hueDay1Alt = [
     start: '07:30',
     durationMinutes: 120,
     travelToNext: _legCar,
+    location: LatLng(16.4698, 107.5787),
+    category: PlaceCategory.sightseeing,
   ),
   ItineraryActivity(
     id: 'hue1b-a2',
@@ -159,6 +184,8 @@ const _hueDay1Alt = [
     start: '11:30',
     durationMinutes: 45,
     travelToNext: _legCar20,
+    location: LatLng(16.4600, 107.5850),
+    category: PlaceCategory.food,
   ),
   ItineraryActivity(
     id: 'hue1b-a3',
@@ -166,6 +193,8 @@ const _hueDay1Alt = [
     place: 'Chùa Thiên Mụ, đường Kim Long',
     start: '13:30',
     durationMinutes: 60,
+    location: LatLng(16.4537, 107.5448),
+    category: PlaceCategory.sightseeing,
   ),
 ];
 
@@ -177,6 +206,8 @@ const _hueDay2 = [
     start: '08:30',
     durationMinutes: 120,
     travelToNext: _leg25,
+    location: LatLng(16.4683, 107.5794),
+    category: PlaceCategory.sightseeing,
   ),
   ItineraryActivity(
     id: 'hue2-a2',
@@ -185,6 +216,8 @@ const _hueDay2 = [
     start: '11:00',
     durationMinutes: 60,
     travelToNext: _legShort,
+    location: LatLng(16.4637, 107.5905),
+    category: PlaceCategory.food,
   ),
   ItineraryActivity(
     id: 'hue2-a3',
@@ -192,6 +225,8 @@ const _hueDay2 = [
     place: 'Lăng Tự Đức, phường Thuỷ Xuân',
     start: '14:00',
     durationMinutes: 90,
+    location: LatLng(16.4300, 107.5638),
+    category: PlaceCategory.sightseeing,
   ),
 ];
 
@@ -203,6 +238,8 @@ const _hueDay2Alt = [
     start: '09:00',
     durationMinutes: 90,
     travelToNext: _legUnknown,
+    location: LatLng(16.4683, 107.5794),
+    category: PlaceCategory.sightseeing,
   ),
   ItineraryActivity(
     id: 'hue2b-a2',
@@ -211,6 +248,8 @@ const _hueDay2Alt = [
     start: '12:00',
     durationMinutes: 45,
     travelToNext: _leg15Car,
+    location: LatLng(16.4590, 107.5853),
+    category: PlaceCategory.food,
   ),
   ItineraryActivity(
     id: 'hue2b-a3',
@@ -218,6 +257,8 @@ const _hueDay2Alt = [
     place: 'Lăng Tự Đức, phường Thuỷ Xuân',
     start: '14:00',
     durationMinutes: 120,
+    location: LatLng(16.4300, 107.5638),
+    category: PlaceCategory.sightseeing,
   ),
 ];
 
@@ -229,6 +270,8 @@ const _hoiAnDay1 = [
     start: '08:00',
     durationMinutes: 120,
     travelToNext: _legShort,
+    location: LatLng(15.8801, 108.3380),
+    category: PlaceCategory.sightseeing,
   ),
   ItineraryActivity(
     id: 'hoian1-a2',
@@ -237,11 +280,15 @@ const _hoiAnDay1 = [
     start: '11:00',
     durationMinutes: 60,
     travelToNext: _legCity,
+    location: LatLng(15.8778, 108.3276),
+    category: PlaceCategory.food,
   ),
   ItineraryActivity(
     id: 'hoian1-a3',
     title: 'Tham quan chùa Cầu',
     place: 'Chùa Cầu, phố cổ',
+    location: LatLng(15.8773, 108.3262),
+    category: PlaceCategory.sightseeing,
   ),
 ];
 
@@ -253,6 +300,8 @@ const _hoiAnDay2 = [
     start: '08:00',
     durationMinutes: 90,
     travelToNext: _leg20,
+    location: LatLng(15.8936, 108.3751),
+    category: PlaceCategory.entertainment,
   ),
   ItineraryActivity(
     id: 'hoian2-a2',
@@ -260,6 +309,8 @@ const _hoiAnDay2 = [
     place: 'Nhà hàng ven sông Hoài',
     start: '11:30',
     durationMinutes: 60,
+    location: LatLng(15.8770, 108.3298),
+    category: PlaceCategory.food,
   ),
 ];
 
@@ -271,6 +322,8 @@ const _daNangDay1 = [
     start: '08:00',
     durationMinutes: 180,
     travelToNext: _leg25,
+    location: LatLng(15.9977, 107.9888),
+    category: PlaceCategory.entertainment,
   ),
   ItineraryActivity(
     id: 'danang1-a2',
@@ -279,11 +332,15 @@ const _daNangDay1 = [
     start: '12:30',
     durationMinutes: 60,
     travelToNext: _legUnknown,
+    location: LatLng(16.0600, 108.2200),
+    category: PlaceCategory.food,
   ),
   ItineraryActivity(
     id: 'danang1-a3',
     title: 'Tham quan cầu Rồng',
     place: 'Đường Nguyễn Văn Linh',
+    location: LatLng(16.0614, 108.2274),
+    category: PlaceCategory.sightseeing,
   ),
 ];
 
@@ -295,6 +352,8 @@ const _daNangDay2 = [
     start: '08:00',
     durationMinutes: 120,
     travelToNext: _leg20,
+    location: LatLng(16.1150, 108.2700),
+    category: PlaceCategory.sightseeing,
   ),
   ItineraryActivity(
     id: 'danang2-a2',
@@ -302,6 +361,8 @@ const _daNangDay2 = [
     place: 'Bánh xèo bà Dưỡng',
     start: '11:30',
     durationMinutes: 45,
+    location: LatLng(16.0640, 108.2169),
+    category: PlaceCategory.food,
   ),
 ];
 
@@ -313,6 +374,8 @@ const _daLatDay1 = [
     start: '08:00',
     durationMinutes: 60,
     travelToNext: _legShort,
+    location: LatLng(11.9419, 108.4382),
+    category: PlaceCategory.sightseeing,
   ),
   ItineraryActivity(
     id: 'dalat1-a2',
@@ -320,6 +383,8 @@ const _daLatDay1 = [
     place: 'Bánh căn đường Hoàng Diệu',
     start: '11:00',
     durationMinutes: 45,
+    location: LatLng(11.9386, 108.4405),
+    category: PlaceCategory.food,
   ),
 ];
 
@@ -331,6 +396,8 @@ const _daLatDay2 = [
     start: '08:30',
     durationMinutes: 120,
     travelToNext: _legCity,
+    location: LatLng(11.9036, 108.4461),
+    category: PlaceCategory.entertainment,
   ),
   ItineraryActivity(
     id: 'dalat2-a2',
@@ -338,6 +405,8 @@ const _daLatDay2 = [
     place: 'Quán nem nướng bà Hùng',
     start: '12:00',
     durationMinutes: 60,
+    location: LatLng(11.9420, 108.4320),
+    category: PlaceCategory.food,
   ),
 ];
 

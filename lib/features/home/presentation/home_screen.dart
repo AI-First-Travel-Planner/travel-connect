@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../map/presentation/trip_map_screen.dart';
 import '../../trip_create/domain/saved_trip.dart';
 import '../../trip_create/domain/saved_trip_store.dart';
 import '../../trip_create/presentation/trip_create_screen.dart';
@@ -85,6 +86,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_navIndex == 2) return const TripMapScreen();
+
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -202,7 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
         currentIndex: _navIndex,
         onTap: (index) {
           setState(() => _navIndex = index);
-          if (index != 0) {
+          if (index != 0 && index != 2) {
             _showMockMessage('Màn ${_navLabels[index]} (mock)');
           }
         },

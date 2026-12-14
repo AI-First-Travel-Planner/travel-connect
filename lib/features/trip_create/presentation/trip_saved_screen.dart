@@ -5,7 +5,8 @@ import '../domain/budget_status.dart';
 import '../domain/itinerary_ops.dart';
 import '../domain/saved_trip.dart';
 import '../domain/saved_trip_store.dart';
-import '../../map/presentation/map_placeholder_screen.dart';
+import '../../map/domain/map_day.dart';
+import '../../map/presentation/trip_map_screen.dart';
 import 'itinerary_detail_screen.dart';
 
 const String tripSavedMessage = 'Đã lưu lịch trình vào tài khoản';
@@ -105,8 +106,23 @@ class _TripSavedScreenState extends State<TripSavedScreen> {
   }
 
   void _openMap() {
+    final days = _trip.days;
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const MapPlaceholderScreen()),
+      MaterialPageRoute<void>(
+        builder: (_) => TripMapScreen(
+          title: _trip.optionName,
+          destinationNames: _trip.destinations,
+          dateRange: _trip.dateRangeLabel,
+          initialDayIndex: 0,
+          days: [
+            for (var i = 0; i < days.length; i++)
+              MapDay(
+                date: _trip.trip.depart?.add(Duration(days: i)),
+                activities: days[i].activities,
+              ),
+          ],
+        ),
+      ),
     );
   }
 

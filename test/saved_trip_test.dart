@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/theme/app_theme.dart';
 import 'package:travel_connect/features/home/presentation/home_screen.dart';
-import 'package:travel_connect/features/map/presentation/map_placeholder_screen.dart';
+import 'package:travel_connect/features/map/presentation/trip_map_screen.dart';
 import 'package:travel_connect/features/trip_create/domain/itinerary_ops.dart';
 import 'package:travel_connect/features/trip_create/domain/saved_trip_store.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_request.dart';
@@ -208,7 +208,7 @@ void main() {
     await tester.tap(find.text('Xem bản đồ'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(MapPlaceholderScreen), findsOneWidget);
+    expect(find.byType(TripMapScreen), findsOneWidget);
   });
 
   testWidgets('màn 35 ở 400x626 vẫn đọc được và không overflow', (

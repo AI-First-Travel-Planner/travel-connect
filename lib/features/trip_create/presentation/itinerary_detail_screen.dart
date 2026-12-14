@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../home/presentation/home_screen.dart';
+import '../../map/presentation/trip_map_screen.dart';
 import '../domain/itinerary_ops.dart';
 import '../domain/sample_itinerary.dart';
 import '../domain/saved_trip.dart';
@@ -241,6 +242,25 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen> {
         optionName: widget.optionName,
         dayNumber: index + 1,
       ).days.first.activities,
+    );
+  }
+
+  void _openMap() {
+    final days = _days;
+    if (days.isEmpty) return;
+    final index = _selectedDay.clamp(0, days.length - 1);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TripMapScreen(
+          title: widget.optionName,
+          destinationNames: widget.trip.destinations,
+          dateRange: tripDateRange(widget.trip),
+          initialDayIndex: index,
+          days: mapDaysFromTrip(widget.trip, [
+            for (var i = 0; i < days.length; i++) _planFor(i),
+          ]),
+        ),
+      ),
     );
   }
 
@@ -540,7 +560,7 @@ class _ItineraryDetailScreenState extends State<ItineraryDetailScreen> {
                     SizedBox(
                       height: 48,
                       child: OutlinedButton(
-                        onPressed: () {},
+                        onPressed: days.isEmpty ? null : _openMap,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.primary,
                           side: const BorderSide(color: AppColors.primary),
