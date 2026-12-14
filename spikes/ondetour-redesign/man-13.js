@@ -2,7 +2,7 @@
 const USERS13 = { 'Minh Anh': 'minhanh', 'Quốc Huy': 'quochuy', 'Thu Hà': 'thuha', 'Nam Phong': 'namphong', 'Lan Chi': 'lanchi' };
 const JOIN13 = { NT8Q2M: 'Nam Phong' };
 const acc13 = j => j.acc ??= {};
-const av13 = (n, k = 0) => ava(esc(n.trim().split(/\s+/).slice(-2).map(w => [...w][0].toUpperCase()).join('')), 'abc'[k % 3]);
+const av13 = (n, k = 0) => USERS13[n] ? face36(n) : ava(esc(n.trim().split(/\s+/).slice(-2).map(w => [...w][0].toUpperCase()).join('')), 'abc'[k % 3]);
 const CODES13 = ['7K2M', '4Q9T', '8HX3'];
 const code13 = j => (bare18(city11(j)).replace(/[^a-z]/g, '').slice(0, 2) + CODES13[(j.code || 0) % 3]).toUpperCase();
 const same13 = (l, n) => l.some(x => x.toLowerCase() === n.toLowerCase());
@@ -153,7 +153,7 @@ Object.assign(ACT, {
   opt13(app, n) { const { o } = app.S.n13, i = o.indexOf(n); if (i < 0 && o.length > 4) return app.toast('Chọn nhiều nhất 5 nơi'); if (i < 0) o.push(n); else o.splice(i, 1); app.draw(); },
   own13(app) { const { n13 } = app.S, n = n13.s.trim(); if (same13(n13.o, n)) return app.toast('Nơi này đã có trong bình chọn'); if (n13.o.length > 4) return app.toast('Chọn nhiều nhất 5 nơi'); n13.o.push(n); n13.s = ''; app.draw(); },
   rm13(app, i) { app.S.n13.o.splice(i, 1); app.draw(); },
-  savepoll13(app) { const { S } = app, { q, o, k } = S.n13; poll13(S).unshift({ q: q.trim() || ASK13[k], o, v: {} }); ACT.back(app); app.el.querySelector('.scroll').scrollTop = 0; app.toast('Đã gửi cho cả nhóm'); },
+  savepoll13(app) { const { S } = app, { q, o, k } = S.n13; const p = { q: q.trim() || ASK13[k], o, v: {} }; poll13(S).unshift(p); put03(S, 'g:' + S.job, { poll: p }); ACT.back(app); if (app.top().n === 'chat') return; app.el.querySelector('.scroll').scrollTop = 0; app.toast('Đã gửi cho cả nhóm'); },
   log13(app, i) { const { S } = app, x = job(S).log[i]; if (x.to) return ACT.go(app, x.to, ''); S.day = x.d; ACT.go(app, 'itinerary', ''); },
   tab13(app) { ACT.go(app, 'log', 'Hoạt động'); },
   fix13(app, k) { const { S } = app, j = job(S), c = j.clash, s = stop13(S, c), was = s.t; if (k) s.t = c.t; j.clash = null; undo13(app, k ? `Đã dùng bản của ${name22(j, c.w)}` : 'Đã giữ bản của bạn', () => { s.t = was; j.clash = c; }); },

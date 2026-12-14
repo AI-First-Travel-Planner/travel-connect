@@ -4,7 +4,7 @@ const CUT22 = ['Chia đều', 'Theo phần', 'Số tiền'];
 /* Người trong chuyến để chia tiền; số 0 luôn là người dùng */
 const mem22 = j => j.mem ??= ['Bạn'];
 const name22 = (j, i, mid) => i ? esc(mem22(j)[i]) : mid ? 'bạn' : 'Bạn';
-const ava22 = (j, i) => i ? ava(esc(mem22(j)[i].trim().split(/\s+/).slice(-2).map(w => [...w][0].toUpperCase()).join('')), 'abc'[(i - 1) % 3]) : ava('me');
+const ava22 = (j, i) => i ? USERS13[mem22(j)[i]] ? face36(mem22(j)[i]) : ava(esc(mem22(j)[i].trim().split(/\s+/).slice(-2).map(w => [...w][0].toUpperCase()).join('')), 'abc'[(i - 1) % 3]) : ava('me');
 const pays22 = j => j.cur.pay ??= [];
 const spent22 = j => pays22(j).reduce((n, x) => n + x.v, 0);
 /* Phần của từng người. Phần dư khi chia cộng cho người trả, người trả không chia thì cộng cho người đầu */
