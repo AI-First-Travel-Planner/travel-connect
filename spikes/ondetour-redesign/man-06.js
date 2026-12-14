@@ -224,9 +224,9 @@ Object.assign(ACT, {
   menu06(app, b) { app.open('menu06', spot(app, b)); },
   fix06(app) { app.S.fx06 = 2; form(app, 'fix06'); },
   fx06(app, i) { app.S.fx06 = i; redo06(app, 'fix06'); },
-  sent06(app) { app.close(); app.toast('Đã gửi đề xuất. Cảm ơn bạn'); },
+  sent06(app) { const { S } = app; fix42(S, S.pl.n, `Đề xuất sửa: ${FIX06[S.fx06]}`, app.el.querySelector('.f57 textarea').value); app.close(); app.toast('Đã gửi đề xuất. Cảm ơn bạn'); },
   gone06(app) { app.open('gone06'); },
-  bad06(app, i) { const { S } = app, { n } = S.pl; S.bad06[n] = GONE06[i].toLowerCase(); app.close(); app.draw(); app.toast('Đã gửi báo cáo', () => { delete S.bad06[n]; }); },
+  bad06(app, i) { const { S } = app, { n } = S.pl; S.bad06[n] = GONE06[i].toLowerCase(); const x = fix42(S, n, `Báo: ${GONE06[i]}`, '', true); app.close(); app.draw(); app.toast('Đã gửi báo cáo', () => { delete S.bad06[n]; S.gv.fix.splice(S.gv.fix.indexOf(x), 1); }); },
 });
 const on06 = (n, f) => app => { ACT.place06(app, n); f?.(app); };
 const down06 = (app, q) => { const e = app.el.querySelector('.p06 .main'); e.scrollTop += app.el.querySelector(q).getBoundingClientRect().top - app.el.getBoundingClientRect().top - 110; past06(app); };
