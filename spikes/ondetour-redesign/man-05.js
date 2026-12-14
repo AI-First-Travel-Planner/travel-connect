@@ -19,7 +19,10 @@ const list05 = S => {
     const s = j.clash && j.cur.days[j.clash.d]?.find(x => raw58(x) === j.clash.n);
     if (s) add('c' + k, 13, '08:20', icon('warning-circle', 'wa05'), 'Hai người cùng sửa', `Giờ ở ${nameOf(s)}, giữ bản nào?`, ['in05', k, 'log'], 1);
     (j.log || []).forEach((x, i) => add(`l${k}${x.at}${x.h}`, day05(x.at), x.h, USERS13[j.mem[x.w]] ? face36(j.mem[x.w]) : ava('?'), `${name22(j, x.w)} <small>${c}</small>`, x.x.replace(' ₫', '\u00a0₫'), ['log05', k, i], x.h === '08:12'));
-    const day = live11(S).includes(k) && on05(S) && j.cur.days[today11(j)];
+    const on = live11(S).includes(k), w = on && rain66(S, k), g = on && go66(S, k);
+    if (w) add('w' + w.s.id, 13, '09:00', icon('cloud-rain'), `${w.when} có thể mưa`, `${nameOf(w.s)}, xem cách đổi`, ['today66', k], 1);
+    if (g?.late) add('t' + g.s.id, 13, clock(S.now.t), icon('warning-circle', 'wa05'), `Có thể trễ ${long(g.late)}`, `${nameOf(g.s)}, xem cách điều chỉnh`, ['today66', k], 1);
+    const day = on && on05(S) && j.cur.days[today11(j)];
     (day || []).forEach((x, i) => { const im = im13(raw58(x)); if (x.t <= 600) add('r' + x.id, 13, clock(x.t - 30), im ? `<i ${IMG(im)}></i>` : icon('clock'), nameOf(x), `Lúc ${clock(x.t)}${i ? '. ' + way05(day, i) : ', hoạt động đầu tiên'}`, ['stop05', k, x.id]); });
   });
   all03(S).forEach(([key, c]) => { const m = c.m.findLast(x => x.w && x.w !== 'ai'); if (key[0] === 'd' && m && (c.un || m.at === 'Hôm nay')) add('m' + key, day05(m.at), m.h || '12:00', face36(m.w), m.w, 'đã nhắn tin cho bạn', ['chat03', key], c.un); });

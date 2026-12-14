@@ -23,9 +23,9 @@ const city11 = j => j.to ? j.to.slice(0, 2).join(', ') + (j.to.length > 2 ? ` v�
 const len31 = j => j.len || (j.cur ? j.cur.days.length : days62(j));
 const when11 = j => { const s = j.at || D63, e = new Date(s); e.setDate(e.getDate() + len31(j) - 1); return `${dm(s)} – ${dm(e)}/${e.getFullYear()}`; };
 /* Chuyến đang đi: ảnh lớn, việc kế tiếp trong hôm nay */
-const now11 = (S, k) => {
+const now11 = (S, k, all) => {
   const j = S.jobs[k], d = today11(j), n = j.cur.days[d].find(s => s.t > 570);
-  return `<button type="button" class="tk" ${a('seeJob', k)}><span class="im" ${IMG(cover11(j))}></span><span class="bd"><em>Ngày ${d + 1}/${j.cur.days.length}</em><b>${city11(j)}</b>${n ? `${clock(n.t)} ${nameOf(n)}` : 'Hôm nay không còn hoạt động'}</span></button>`;
+  return `<button type="button" class="tk" ${a(all ? 'seeJob' : 'today66', k)}><span class="im" ${IMG(cover11(j))}></span><span class="bd"><em>Ngày ${d + 1}/${j.cur.days.length}</em><b>${city11(j)}</b>${n ? `${clock(n.t)} ${nameOf(n)}` : 'Hôm nay không còn hoạt động'}</span></button>`;
 };
 const live11 = S => keys11(S).filter(k => { const j = S.jobs[k], d = today11(j); return j.done && !j.fresh && d >= 0 && d < j.cur?.days.length; });
 const gone11 = j => j.done && !j.fresh && j.cur && today11(j) >= j.cur.days.length;
@@ -37,7 +37,7 @@ const tix11 = (S, k) => {
 SCREEN.trips = S => {
   const ks = keys11(S).reverse(), on = live11(S), past = ks.filter(k => gone11(S.jobs[k])), next = ks.filter(k => !on.includes(k) && !past.includes(k));
   const group = (h, l, f) => l.length ? `<h2 class="sec">${h}</h2>${l.map(k => f(S, k)).join('')}` : '';
-  return `<div class="c64 l11"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>Chuyến đi của tôi</h1>${ks.some(k => S.jobs[k].cur) ? ib('wallet', 'Ví', a('wal22')) : ''}</header><div class="scroll" data-k="l11">${wait13(S)}${ks.length ? group('Đang đi', on, (S, k) => `<div class="big11">${now11(S, k)}${dots11(S.jobs[k], k)}</div>`) + group('Sắp đi', next, tix11) + group('Đã đi', past, tix11) : `<div class="state">${mascot('hi', 'still')}<b>Bạn chưa có chuyến đi nào</b><p>Kể nơi bạn muốn đến, AI sẽ lên lịch.</p><button type="button" class="btn primary" ${a('new11')}>${I('sparkle', 1)}Lên lịch với AI</button><button type="button" class="btn text" ${a('blank31')}>Tự điền thông tin</button></div>`}</div>${ks.length ? `<button type="button" class="fab63" aria-label="Lên lịch chuyến mới" ${a('plus31')}>${I('plus')}</button>` : ''}</div>`;
+  return `<div class="c64 l11"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>Chuyến đi của tôi</h1>${ks.some(k => S.jobs[k].cur) ? ib('wallet', 'Ví', a('wal22')) : ''}</header><div class="scroll" data-k="l11">${wait13(S)}${ks.length ? group('Đang đi', on, (S, k) => `<div class="big11">${now11(S, k, 1)}${dots11(S.jobs[k], k)}</div>`) + group('Sắp đi', next, tix11) + group('Đã đi', past, tix11) : `<div class="state">${mascot('hi', 'still')}<b>Bạn chưa có chuyến đi nào</b><p>Kể nơi bạn muốn đến, AI sẽ lên lịch.</p><button type="button" class="btn primary" ${a('new11')}>${I('sparkle', 1)}Lên lịch với AI</button><button type="button" class="btn text" ${a('blank31')}>Tự điền thông tin</button></div>`}</div>${ks.length ? `<button type="button" class="fab63" aria-label="Lên lịch chuyến mới" ${a('plus31')}>${I('plus')}</button>` : ''}</div>`;
 };
 OVER.menu11 = (S, at) => pop63([['sliders-horizontal', 'Quản lý chuyến đi', a('manage11')], ['image', 'Đổi ảnh bìa', a('cover11')], [job(S).own ? 'sign-out' : 'trash', `${job(S).own ? 'Rời' : 'Xoá'} chuyến đi`, a('del11'), 0, 1]], `right:${Math.min(at.r + 8, 130)}px;${near(at, 170)}`);
 
