@@ -57,7 +57,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 |---|---|---|---|---|---|
 | RD-70 | Hướng dẫn lần đầu | Ba bước ngắn | FL-36 | OFL-06 | Chưa vẽ |
 | RD-71 | Đăng ký, đăng nhập | Màn chào, đăng ký bằng email, đăng nhập, Google lần đầu thì đồng ý điều khoản, xác nhận 18+, khoá 15 phút sau 5 lần sai, phiên hết hạn; đăng xuất và xoá tài khoản về màn chào | FL-01, FL-31 | | Đã duyệt |
-| RD-72 | Xác minh email, đặt lại mật khẩu | | FL-01 | | Chưa vẽ |
+| RD-72 | Xác minh email, đặt lại mật khẩu | Kiểm tra hộp thư sau đăng ký, nhắc xác minh ở danh sách chuyến đi và Cài đặt, gửi lại email; quên mật khẩu, tài khoản Google hoặc chưa xác minh thì báo rõ; trang web xác minh và đặt mật khẩu mới mở từ email | FL-01 | | Đã duyệt |
 | RD-36 | Trang cá nhân | Tên, tên người dùng, ảnh đại diện, giới thiệu, Instagram, Facebook; người theo dõi, đang theo dõi; bản đồ thành phố đã tới, bản đồ lớn; bài check-in và chuyến đi của mình kèm ai xem được; Đã lưu: địa điểm, bài viết, lịch trình; lối vào Ví và Cài đặt | FL-25 | OFL-01, OFL-26, OFL-27 | Đã duyệt |
 | RD-73 | Hồ sơ du lịch | Sở thích, phong cách, phương tiện, ngân sách thường dùng, tuổi; bỏ trống hoặc xoá được từng mục; chuyến mới không chọn riêng thì dùng hồ sơ | FL-02, FL-05 | | Đã duyệt |
 | RD-05 | Thông báo | Ba thẻ Tất cả, Lời mời, Yêu cầu; nhắc 30 phút trước hoạt động kèm thời gian đi, cả trên màn khoá; nhận lời mời thì vào chuyến của bạn bè và rời được; đồng ý hoặc từ chối người xin vào; hai người cùng sửa, phương án AI đã xong, tin nhắn, người theo dõi; đọc hết; chỉ xin quyền khi bấm bật | FL-29, FL-07, FL-27 | OFL-40, OFL-30 | Đã duyệt |
