@@ -100,7 +100,7 @@ const CLOSED06 = new Set(['Chè bắp Cẩm Nam']);
 const DISH06 = /^(cao lầu|cơm gà|mì quảng|bánh khọt|bánh xèo|bánh mì|bún chả cá|bún chả|bún cá|bún riêu|bún sứa|lẩu cá đuối|nem nướng|chả cá|chè bắp|phở|hải sản|cà phê trứng|cà phê|café)/i;
 /* Một nơi có thể được người đăng ghi tên hơi khác */
 const name06 = n => ({ 'Bãi biển Mỹ Khê': 'Biển Mỹ Khê' })[n] || n;
-const posts06 = (S, n) => POSTS.filter(p => p.place && name06(p.place) === n && !S.feed.hide.has(p.id) && !S.feed.mute.has(p.who[2]));
+const posts06 = (S, n) => [...mine50(S), ...POSTS].filter(p => p.place && !p.own && name06(p.place) === n && !S.feed.hide.has(p.id) && !S.feed.mute.has(p.who[2]));
 const num06 = t => +String(t).replace(/\./g, '');
 /* Điểm chung cộng với lần chấm của mình; chưa ai chấm thì null */
 const score06 = (S, n) => {
@@ -153,8 +153,8 @@ ${pics.length ? `<div class="rail ph06 ${pics.length > 1 ? '' : 'one'}" data-k="
 <button type="button" class="mp06" aria-expanded="${!!map}" ${a('mapon06')}>${I('map-trifold')}<b>Bản đồ</b>${I('caret-down')}</button>${map ? f.at ? `<div class="mb06"><div class="map56" aria-hidden="true">${map06(n)}</div><span class="mk06" aria-hidden="true">${I('map-pin', 1)}</span><button type="button" class="btn tonal" ${a('map57')}>${I('navigation-arrow')}Chỉ đường</button></div>` : '<p class="sc06">Không định vị được trên bản đồ.</p>' : ''}
 ${RATE[n] ? `<button type="button" class="lk57" ${a('web57')}><span><b>Xem trên trang nhà cung cấp</b>Ứng dụng không đặt chỗ hay thanh toán.</span>${I('caret-right')}</button>` : ''}
 <section class="me06">${me ? `<div class="my06">${ava('me')}<span><b>Đánh giá của bạn</b><em role="img" aria-label="${me.v} sao">${I('star', 1).repeat(me.v)}</em></span>${ib('pencil-simple', 'Sửa đánh giá', a('star06', me.v))}</div>${me.txt ? `<p>${esc(me.txt)}</p>` : ''}` : `<b>Bạn đã tới đây chưa?</b>${row5(0, 'star06')}`}</section>
-<div class="ci06"><h2 class="sec">Check-in tại đây</h2><button type="button" ${a('go', 'checkin', 'Check-in')}>${I('camera')}Check-in</button></div>
-${posts.length ? `<div class="po06">${posts.map(p => card(S, p).replace('<div class="pic">', `<dl class="mk09">${MARK09.map((t, i) => `<div><dt>${t}</dt><dd>${I('star', 1)}${p.s[i]}</dd></div>`).join('')}</dl><div class="pic">`)).join('')}</div>` : '<p class="sc06">Chưa có ai check-in ở đây.</p>'}
+<div class="ci06"><h2 class="sec">Check-in tại đây</h2><button type="button" ${a('cam50')}>${I('camera')}Check-in</button></div>
+${posts.length ? `<div class="po06">${posts.map(p => card(S, p).replace('<div class="pic">', `<dl class="mk09">${marks50(p).map(([t, v]) => `<div><dt>${t}</dt><dd>${I('star', 1)}${v}</dd></div>`).join('')}</dl><div class="pic">`)).join('')}</div>` : '<p class="sc06">Chưa có ai check-in ở đây.</p>'}
 ${rail06(S, 'Tham quan gần đây', near06(S, n, false), 'go06')}${rail06(S, 'Ăn uống gần đây', near06(S, n, true), 'ea06')}</div>
 <button type="button" class="fab63" aria-label="Lưu hoặc thêm vào chuyến đi" ${a('more06')}>${I('plus')}</button></div>`;
 };

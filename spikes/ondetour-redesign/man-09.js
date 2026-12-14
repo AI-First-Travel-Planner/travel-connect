@@ -31,7 +31,7 @@ const type09 = (app, e) => { const f = e.closest('.sy10'); if (!f) return; cw09(
 
 OVER.say09 = (S, id) => {
   const n = cms09(S, id).length, x = post(id) || mine14(S).find(p => p.id === id), on = S.feed.like.has(id);
-  return `<section class="osheet s09" role="dialog" aria-label="Bình luận"><button type="button" class="hd56" aria-label="Đóng" ${a('close')}></button><div class="ac10"><button type="button" class="lk" aria-label="Thích bài" aria-pressed="${on}" ${a('like09', id)}>${I('heart', on ? 1 : 0)}${x.l + on}</button><b>${n ? n + ' bình luận' : 'Bình luận'}</b>${x.me == null ? ib('flag', 'Báo cáo bài', a('report', id)) : ''}</div>
+  return `<section class="osheet s09" role="dialog" aria-label="Bình luận"><button type="button" class="hd56" aria-label="Đóng" ${a('close')}></button><div class="ac10"><button type="button" class="lk" aria-label="Thích bài" aria-pressed="${on}" ${a('like09', id)}>${I('heart', on ? 1 : 0)}${x.l + on}</button><b>${n ? n + ' bình luận' : 'Bình luận'}</b>${x.me == null && !x.mine ? ib('flag', 'Báo cáo bài', a('report', id)) : ''}</div>
 <div class="cm10" data-k="cm09">${n ? list09(S, id) : `<div class="state">${mascot('hi', 'still')}<b>Chưa có bình luận nào</b></div>`}</div>${bar09(S, id)}</section>`;
 };
 
@@ -40,18 +40,18 @@ const MARK09 = ['Đồ ăn', 'Giá cả', 'Không gian', 'Dịch vụ'];
 STATE.po = () => 'p2';
 SCREEN.post = S => {
   const id = S.po, p = post(id), on = S.feed.like.has(id), sv = S.feed.save.has(id), fol = S.fol.has(p.who[2]), n = cms09(S, id).length;
-  return `<div class="sh10 p09"><div class="bar10">${ib('arrow-left', 'Quay lại', a('back'))}<b aria-hidden="true">${p.place}</b>${ib('dots-three', 'Tuỳ chọn', a('menu09'), 'dots')}</div>
-<div class="scroll main" data-k="p09"><div class="ph10" role="img" aria-label="Ảnh chụp tại ${p.place}" ${IMG(p.ph)}></div>
-<div class="tk10"><div><button type="button" class="pl09" ${a('place06', p.place)}><h1>${p.place}</h1><p>${star(p.r, p.n)}<u></u>${p.km} km</p><p>${p.ad}</p></button>
-<dl aria-label="Điểm ${p.who[2]} chấm">${MARK09.map((t, i) => `<div><dt>${t}</dt><dd>${p.s[i]}${I('star', 1)}</dd></div>`).join('')}</dl>
-<div class="by10"><button type="button" ${a('go', 'user', 'Trang của ' + p.who[2])}>${ava(p.who[0], p.who[1])}<span><b>${p.who[2]}</b>${p.when}</span></button><button type="button" class="btn tonal" aria-pressed="${fol}" ${a('fol10', p.who[2])}>${fol ? 'Đang theo dõi' : 'Theo dõi'}</button></div></div></div>
+  return `<div class="sh10 p09"><div class="bar10">${ib('arrow-left', 'Quay lại', a('back'))}<b aria-hidden="true">${p.place}</b>${ib('dots-three', 'Tuỳ chọn', p.mine ? a('menu50', id) : a('menu09'), 'dots')}</div>
+<div class="scroll main" data-k="p09">${p.mine ? `<div class="ph10 my50"><div class="pics" data-k="my${id}">${p.phs.map(x => shot50(x, p.place, date50(p.ck.d))).join('')}</div>${p.phs.length > 1 ? `<span class="dots" aria-hidden="true">${p.phs.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : ''}${S.st50 === id ? `<span class="st50 ${S.new50 ? 'go' : ''}" aria-hidden="true"><b>Đã tới</b>${date50(p.ck.d)}</span>` : ''}</div>` : `<div class="ph10" role="img" aria-label="Ảnh chụp tại ${p.place}" ${IMG(p.ph)}></div>`}
+<div class="tk10"><div><button type="button" class="pl09" ${p.own ? 'disabled' : a('place06', p.place)}><h1>${p.place}</h1><p>${[p.r && star(p.r, p.n), p.mine ? p.dist : p.km + ' km'].filter(Boolean).join('<u></u>')}</p><p>${p.ad}</p></button>
+<dl aria-label="Điểm ${p.who[2]} chấm">${marks50(p).map(([t, v]) => `<div><dt>${t}</dt><dd>${v}${I('star', 1)}</dd></div>`).join('')}</dl>
+<div class="by10"><button type="button" ${p.mine ? a('go', 'me', 'Tài khoản') : a('go', 'user', 'Trang của ' + p.who[2])}>${ava(p.who[0], p.who[1])}<span><b>${p.who[2]}</b>${p.when}</span></button>${p.mine ? '' : `<button type="button" class="btn tonal" aria-pressed="${fol}" ${a('fol10', p.who[2])}>${fol ? 'Đang theo dõi' : 'Theo dõi'}</button>`}</div></div></div>
 <div class="ac10"><button type="button" class="lk" aria-label="Thích" aria-pressed="${on}" ${a('like', id)}>${I('heart', on ? 1 : 0)}${p.l + on}</button><button type="button" aria-label="Bình luận, ${n}" ${a('says10')}>${I('chat-circle')}${n}</button><button type="button" aria-label="Gửi cho bạn bè" ${a('send09', id)}>${I('paper-plane-tilt')}</button><button type="button" class="sv" aria-label="Lưu" aria-pressed="${sv}" ${a('save', id)}>${I('bookmark-simple', sv ? 1 : 0)}</button></div>
-${p.txt ? `<p class="tx10">${p.txt}</p>` : ''}
-<div class="go10"><button type="button" class="btn primary" ${a('add09')}>${I('plus')}Thêm vào chuyến đi</button></div>
+${p.txt ? p.mine ? `<div class="tx10">${p.txt}</div>` : `<p class="tx10">${p.txt}</p>` : ''}${cost50(p)}
+${p.mine ? '' : `<div class="go10"><button type="button" class="btn primary" ${a('add09')}>${I('plus')}Thêm vào chuyến đi</button></div>`}
 <section class="cm10"><h2>Bình luận</h2>${n ? list09(S, id) : '<p>Chưa có bình luận nào.</p>'}</section></div>${bar09(S, id)}</div>`;
 };
 SCREEN.post.after = app => past10(app);
-SCREEN.post.scroll = (app, e) => { if (e.matches('.main')) past10(app); };
+SCREEN.post.scroll = (app, e) => { if (e.matches('.main')) past10(app); SCREEN.explore.scroll(app, e); };
 SCREEN.post.input = type09;
 OVER.menu09 = (S, { at }) => pop63([['eye-slash', 'Ẩn bài này', a('hide09', 'hide')], ['user-minus', 'Ẩn bài của ' + post(S.po).who[2], a('hide09', 'mute')], ['flag', 'Báo cáo', a('report', S.po)]], `right:${at.r}px;top:${at.b}px`);
 OVER.bad09 = () => `<section class="dialog dlg" role="alertdialog" aria-label="Báo cáo bình luận"><b>Báo cáo bình luận này?</b><p>Bình luận sẽ được gửi đi kiểm duyệt và ẩn khỏi máy bạn. Người viết không biết ai báo cáo.</p><div class="acts"><button type="button" class="btn text" ${a('back09')}>Huỷ</button><button type="button" class="btn destructive" ${a('badok09')}>Báo cáo</button></div></section>`;

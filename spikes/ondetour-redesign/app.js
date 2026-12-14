@@ -1,7 +1,7 @@
 /* Bộ chạy chung. Mỗi khung là một app riêng: trạng thái S, chồng màn, lớp phủ. Dữ liệu là dữ liệu minh hoạ, nằm trong bộ nhớ. */
 const I = (n, w = 0, c = '') => { if (!PH[n]) throw new Error('Thiếu biểu tượng ' + n); return `<svg class="i ${c}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${PH[n][w]}</svg>`; };
-/* Hai ảnh có chủ thể lệch phải */
-const IMG = p => `style="background-image:url(../mockups/photos/${p}.jpg)${{ danang: ';background-position:82% 50%', dalat: ';background-position:72% 50%' }[p] || ''}"`;
+/* Hai ảnh có chủ thể lệch phải. Ảnh check-in là { p, f }, f là bộ lọc đã chọn */
+const IMG = x => { const p = x?.p || x; return `style="background-image:url(../mockups/photos/${p}.jpg)${{ danang: ';background-position:82% 50%', dalat: ';background-position:72% 50%' }[p] || ''}${x?.f ? `;filter:${FX50[x.f][3]}` : ''}"`; };
 /* Hành động gắn vào phần tử: a('tên', tham số…) */
 const a = (...x) => `data-a='${JSON.stringify(x)}'`;
 const ib = (n, label, act, c = '', w = 0) => `<button type="button" class="iconbtn ${c}" aria-label="${label}" ${act}>${I(n, w)}</button>`;
@@ -10,7 +10,7 @@ const esc = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const star = (r, n = '') => `<span class="star">${I('star', 1)}${r}${n ? `<i>(${n})</i>` : ''}</span>`;
 const empty = (t, p) => `<div class="state">${mascot('hi', 'still')}<b>${t}</b><p>${p}</p></div>`;
 const NAVS = [['home', 'Trang chủ', 'house'], ['explore', 'Khám phá', 'compass'], ['new', 'Tạo mới', 'camera'], ['social', 'Cộng đồng', 'users-three'], ['me', 'Tài khoản', 'user']];
-const NAV = k => `<nav class="bottomnav" style="--i:${k}" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NAVS.map(([n, t, ic], i) => `<button type="button" ${a('go', n, t)} ${i === k ? 'aria-current="page"' : ''} ${i === 2 ? `aria-label="${t}"><span class="aidisc">${I(ic, 1)}</span>` : `>${I(ic, i === k ? 1 : 0)}${t}`}</button>`).join('')}</nav>`;
+const NAV = k => `<nav class="bottomnav" style="--i:${k}" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NAVS.map(([n, t, ic], i) => `<button type="button" ${i === 2 ? a('cam50') : a('go', n, t)} ${i === k ? 'aria-current="page"' : ''} ${i === 2 ? `aria-label="${t}"><span class="aidisc">${I(ic, 1)}</span>` : `>${I(ic, i === k ? 1 : 0)}${t}`}</button>`).join('')}</nav>`;
 
 const SCREEN = {}, OVER = {}, STATE = {}, MAN = [];
 const ACT = {
