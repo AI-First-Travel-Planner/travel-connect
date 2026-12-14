@@ -13,10 +13,8 @@ const chosen = `<span class="aimark">${I('check')}Bạn đã chọn</span>`;
 const btn = (t, v = 'primary', o = '') => `<button type="button" class="btn ${v}" ${o}>${t}</button>`;
 
 /* ---------- Component ---------- */
-/* Thanh dưới theo bộ màn RD: nút giữa là máy ảnh, không chữ. Biểu tượng từ ../icons.js như bộ màn; chuyển động ở nav.css, nav.js */
-const NI = [['Trang chủ', 'house'], ['Khám phá', 'compass'], ['Tạo mới', 'camera'], ['Cộng đồng', 'users-three'], ['Tài khoản', 'user']];
-const PI = (n, w = 0) => `<svg class="i" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${PH[n][w]}</svg>`;
-const nav = (k = 0) => `<nav class="bottomnav" style="--i:${k}" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NI.map(([t, ic], i) => `<button type="button" ${i === k ? 'aria-current="page"' : ''} ${i === 2 ? `aria-label="${t}"><span class="aidisc">${PI(ic, 1)}</span>` : `>${PI(ic, i === k ? 1 : 0)}${t}`}</button>`).join('')}</nav>`;
+/* Thanh dưới theo bộ màn RD: dựng, chuyển động ở nav.js, nav.css (một nguồn với bộ màn) */
+const nav = (k = 0) => navBar(k);
 /* Ba kiểu AppBar: appbar cho màn con, TOP.head cho màn cấp đầu (top.js), photobar cho màn của một chuyến đi */
 const ttl = (t, s = '') => `<div class="ttl"><b>${t}</b>${s && `<small>${s}</small>`}</div>`;
 const backBtn = `<button type="button" class="iconbtn" aria-label="Quay lại">${I('back')}</button>`, moreBtn = `<button type="button" class="iconbtn" aria-label="Thêm thao tác">${I('more')}</button>`;
@@ -59,7 +57,7 @@ const tabs = `<div class="tabs" data-tabs role="tablist" aria-label="Phần củ
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   /* Đổi tab ở khung thử của BottomNav: vẽ lại thanh rồi cho chạy chuyển động như bộ màn (moveNav ở nav.js). Nút máy ảnh mở màn chụp, ở đây không đổi tab */
-  const bn = b.closest('.bottomnav'); if (bn) { const k = [...bn.querySelectorAll('button')].indexOf(b), box = bn.closest('.navdemo'); if (k === 2 || !box) return; box.app ??= { el: box, nav: +bn.style.getPropertyValue('--i'), navOn: true }; box.querySelector('.navdemo-t').textContent = NI[k][0]; bn.outerHTML = nav(k); moveNav(box.app); return; }
+  const bn = b.closest('.bottomnav'); if (bn) { const k = [...bn.querySelectorAll('button')].indexOf(b), box = bn.closest('.navdemo'); if (k === 2 || !box) return; box.app ??= { el: box, nav: +bn.style.getPropertyValue('--i'), navOn: true }; box.querySelector('.navdemo-t').textContent = NAVS[k][1]; bn.outerHTML = nav(k); moveNav(box.app); return; }
   if (b.dataset.step) { const o = b.parentElement.querySelector('output'); o.textContent = Math.max(1, Math.min(20, +o.textContent + +b.dataset.step)); }
   if (b.closest('[data-toggle]')) { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); const c = b.querySelector('svg'); if (on) b.insertAdjacentHTML('afterbegin', I('check', 's')); else if (c) c.remove(); }
   const rd = b.closest('[data-radio]'); if (rd) [...rd.children].forEach(x => x.setAttribute('aria-pressed', x === b));
