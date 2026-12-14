@@ -24,7 +24,7 @@ const at70 = (app, i) => { app.S.ob.i = i; const q = x => app.el.querySelector(x
 SCREEN.intro.scroll = SCREEN.guide.scroll = (app, e) => { if (!e.matches('.pg70')) return; const i = Math.round(e.scrollLeft / e.clientWidth); if (i !== app.S.ob.i) at70(app, i); };
 SCREEN.intro.after = SCREEN.guide.after = app => { const e = app.el.querySelector('.pg70'); e.scrollLeft = app.S.ob.i * e.clientWidth; };
 Object.assign(ACT, {
-  next70(app) { const { ob } = app.S; if (ob.i >= 2) return ACT.skip70(app); const e = app.el.querySelector('.pg70'); at70(app, ob.i + 1); e.scrollTo({ left: ob.i * e.clientWidth, behavior: app.quiet || calm.matches ? 'auto' : 'smooth' }); },
+  next70(app) { const { ob } = app.S; if (ob.i >= 2) return ACT.skip70(app); const e = app.el.querySelector('.pg70'); at70(app, ob.i + 1); e.scrollTo({ left: ob.i * e.clientWidth, behavior: app.quiet || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); },
   /* Đã xem hoặc bỏ qua thì không tự hiện lại. Mở từ Cài đặt thì quay về Cài đặt */
   skip70(app) { const { ob } = app.S; ob.seen = true; ob.i = 0; if (app.top().n === 'guide') return ACT.back(app); app.stack = [{ n: 'welcome' }]; app.draw(); },
 });
