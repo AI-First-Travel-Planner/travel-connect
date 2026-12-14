@@ -102,7 +102,7 @@ SCREEN.log = S => {
 ${l.length ? [...new Set(l.map(x => x.at))].map(at => `<h2 class="sec">${at}</h2><div class="box11">${l.filter(x => x.at === at).map(x => `<button type="button" class="pe13 lg13" ${a('log13', l.indexOf(x))}>${ava22(j, x.w)}<span><b>${name22(j, x.w)}</b>${x.x}</span><time>${x.h}</time></button>`).join('')}</div>`).join('') : s ? '' : `<div class="state">${mascot('hi', 'still')}<b>Chưa có hoạt động</b><p>Những gì người khác thêm hoặc sửa trong chuyến sẽ hiện ở đây.</p></div>`}`);
 };
 /* Báo ngay trên lịch trình, để không ai mất phần mình sửa mà không biết */
-const note13 = S => { const s = S.cur63 && stop13(S, job(S).clash); return s ? `<button type="button" class="nc13" ${a('tab13')}>${I('warning-circle', 1)}<span><b>${nameOf(s)}: hai người cùng sửa</b>Chọn bản muốn giữ</span>${I('caret-right')}</button>` : ''; };
+const note13 = S => { const s = S.cur63 && stop13(S, job(S).clash); return strip66(S) + (s ? `<button type="button" class="nc13" ${a('tab13')}>${I('warning-circle', 1)}<span><b>${nameOf(s)}: hai người cùng sửa</b>Chọn bản muốn giữ</span>${I('caret-right')}</button>` : ''); };
 
 /* Xin vào chuyến của người khác. Chưa được đồng ý thì chỉ biết tên người tạo chuyến */
 STATE.j13 = () => ({ v: '', err: '' });

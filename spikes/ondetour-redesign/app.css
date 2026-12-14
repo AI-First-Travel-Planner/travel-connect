@@ -1877,6 +1877,67 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 .lk05 article>div{display:flex;gap:20px;margin-top:4px}
 .ui .lk05 article>div button{min-height:48px;padding:0;font-size:15px;font-weight:700;color:var(--color-primary)}
 
+/* RD-66 Hôm nay trên đường đi */
+.ui .d66 h1{flex:1}
+.ui .d66 h1 small{display:block;font-size:14px;line-height:20px;font-weight:500;letter-spacing:0;color:var(--color-text-secondary)}
+.ui .d66 header .iconbtn:last-child{color:var(--color-primary)}
+.ui .d66 .scroll{padding:8px 0 40px}
+.nx66{margin:0 16px;border-radius:28px;background:var(--color-surface);box-shadow:var(--elevation-card);overflow:hidden}
+.nx66>i{display:block;height:170px;background-position:center;background-size:cover}
+.nx66>div{padding:20px}
+.ui .nx66 p{margin:0;font-size:15px;line-height:22px;color:var(--color-text-secondary)}
+.ui .nx66 p:first-child{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--color-primary)}
+.ui .nx66.late p:first-child{font-size:17px;font-weight:700;color:var(--color-warning)}
+.ui .nx66 p svg.i{width:20px;height:20px}
+.ui .pl66{display:block;width:100%;margin-top:6px;padding:0;border:0;background:none;text-align:left;font-size:15px;line-height:22px;color:var(--color-text-secondary);cursor:pointer}
+.pl66 strong{display:block;font-size:52px;line-height:60px;font-weight:700;letter-spacing:-.04em;color:var(--color-text-primary)}
+.pl66 b{display:block;margin:2px 0;font-size:22px;line-height:30px;color:var(--color-text-primary)}
+.ln66{display:flex;align-items:center;gap:8px;margin:20px 0 10px;color:var(--color-primary)}
+.ln66 i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--color-primary-container)}
+.ln66 s{flex:1;border-top:3px dotted var(--color-primary);opacity:.45}
+.ln66 span{display:flex;align-items:center;gap:6px;font-size:16px;line-height:24px;font-weight:700;white-space:nowrap}
+.ui .ln66 svg.i{width:20px;height:20px}
+.late .ln66{color:var(--color-warning)}
+.late .ln66 i{background:var(--color-warning-container)}
+.late .ln66 s{border-color:var(--color-warning)}
+.gt66 b{color:var(--color-text-primary)}
+.nx66 .two{padding:18px 0 0}
+.lo66,.rn66{display:flex;gap:14px;margin:16px 16px 0;padding:18px;border-radius:28px;background:var(--color-primary-container);color:var(--color-on-primary-container)}
+.lo66>i,.rn66>i{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--color-surface);color:var(--color-primary)}
+.ui .lo66>i svg.i,.ui .rn66>i svg.i{width:26px;height:26px}
+.lo66 b,.rn66 b{font-size:18px;line-height:25px}
+.ui .lo66 p,.ui .rn66 p{margin:2px 0 12px;font-size:15px;line-height:22px}
+.ui .lo66 .btn,.ui .rn66 .btn{min-height:48px;padding-inline:18px;border-radius:16px;font-size:16px!important}
+.ui .lo66 .btn{background:var(--color-surface)}
+.ui .d66 .sec{padding:28px 20px 10px}
+.ui .d66 .sec small{margin-top:2px;font-size:14px;line-height:20px;font-weight:400}
+.ui .af66 button{display:flex;align-items:center;gap:16px;width:100%;min-height:68px;padding:8px 20px;border:0;background:none;text-align:left;font-size:15px;line-height:22px;color:var(--color-text-secondary);cursor:pointer}
+.ui .af66 button:focus-visible{outline-offset:-3px;border-radius:20px}
+.af66 time{flex:none;width:48px;font-size:17px;font-weight:700;color:var(--color-primary)}
+.af66 span{flex:1;min-width:0}
+.af66 b{display:block;font-size:17px;line-height:24px;font-weight:600;color:var(--color-text-primary)}
+.ui .af66 svg.i{width:16px;height:16px;color:var(--color-text-muted)}
+.ui .wx66{gap:8px;padding-inline:16px}
+.wx66>div{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:72px;box-sizing:border-box;padding:14px 8px;border-radius:22px;background:var(--color-surface);font-size:14px;line-height:20px;color:var(--color-text-secondary)}
+.ui .wx66 svg.i{width:30px;height:30px;color:var(--sun-400)}
+.ui .wx66 .wet svg.i{color:var(--color-primary)}
+.wx66 b{font-size:17px;line-height:24px;color:var(--color-text-primary)}
+.wx66 small{display:flex;align-items:center;gap:3px;font-size:13px;line-height:18px}
+.ui .wx66 small svg.i,.ui .wx66 .wet small svg.i{width:14px;height:14px;color:inherit}
+.wx66 .wet{background:var(--color-primary-container)}
+.wx66 .wet small{font-weight:700;color:var(--color-on-primary-container)}
+.nw66{display:flex;align-items:center;gap:12px;margin:0 16px;padding:14px 16px;border-radius:22px;background:var(--color-surface);font-size:15px;line-height:22px;color:var(--color-text-secondary)}
+.nw66 span{flex:1}
+.hd66{display:flex;align-items:flex-end;justify-content:space-between;padding-right:16px}
+.ui .hd66 .chip{flex:none;margin-bottom:12px}
+.d66 .sw66{margin:28px 16px 0;padding:16px;border-radius:22px;background:var(--color-surface);font-size:14px;line-height:20px;color:var(--color-text-secondary)}
+.ui .st66{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);min-height:72px;margin:16px 16px 0;padding:12px 16px;border:0;border-radius:22px;background:var(--color-primary);text-align:left;font-size:14px;line-height:20px;color:var(--color-on-primary);cursor:pointer}
+.st66 span{flex:1;min-width:0}
+.st66 b{display:block;font-size:17px;line-height:24px}
+.st66 i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.18)}
+.ui .st66 svg.i{width:20px;height:20px}
+.ui .st66 span+svg.i{width:16px;height:16px}
+
 /* Lớp phủ */
 .osheet{position:absolute;z-index:7;inset:auto 0 0;padding:12px 8px 32px 20px;border-radius:28px 28px 0 0;background:var(--color-surface);box-shadow:var(--elevation-sheet);animation:rise var(--motion-base) var(--ease-standard)}
 @keyframes rise{from{transform:translateY(100%)}}
