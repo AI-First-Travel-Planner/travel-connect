@@ -2,7 +2,7 @@
 
 Mockup gồm đủ tính năng của travel-connect (mã FL) và OnDetour (mã OFL). Mỗi mã nằm ở ít nhất một màn. Vẽ từng màn, duyệt xong mới vẽ màn sau.
 
-Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) · [feature-list.md của OnDetour](../../reports/ondetour/feature-list.md)
+Nguồn: [feature-list.md của dự án](../specs/Docs-BA/feature-list.md) · [feature-list.md của OnDetour](../reports/ondetour/feature-list.md)
 
 ## Lên lịch bằng AI
 

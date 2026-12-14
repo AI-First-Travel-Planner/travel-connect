@@ -1,4 +1,4 @@
-/* La Cà thay nhân vật cũ ở mọi màn. Hình vẽ ở ../brand/mascot/mascots.js */
+/* La Cà thay nhân vật cũ ở mọi màn. Hình vẽ ở ../spikes/brand/mascot/mascots.js */
 const mascot = (mood = 'hi', c = '') => LaCa.nv('chibi', mood, 'mc ' + c);
 const replayMascot = el => { el.classList.add('still'); void el.getBoundingClientRect(); el.classList.remove('still'); };
 /* Chấm màu bung ra một lần khi xong việc */
