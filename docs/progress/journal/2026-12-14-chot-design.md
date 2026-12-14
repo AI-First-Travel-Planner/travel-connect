@@ -29,3 +29,21 @@ Trang design system vẫn dùng nhân vật ghim cũ trong `mascot.js`, chưa đ
 - Spec design chính thức ở `specs/afp-design/app/` chưa đổi theo (submodule chỉ đọc, sửa ở repo `travel-spec`).
 - Journal cũ giữ nguyên đường dẫn cũ.
 - `spikes/brand-cu/options/` thiếu `form.css`, `form.js` trong `design/design-system/` từ trước khi đổi tên.
+
+## Dọn repo theo SpecFlow
+
+Sang yêu cầu "sau khi tôi design thì repo rác nhiều quá dọn sạch và chuẩn specflow"; chọn gom khảo sát vào `spikes/research/`, xoá bản cũ, chuyển design về `spikes/design/`.
+
+| Việc | Chi tiết |
+|---|---|
+| Chuyển | `design/` sang `spikes/design/`; `reports/` và `research_notes/` sang `spikes/research/` (ghi chú ở `notes/`) |
+| Xoá khỏi git | `spikes/mockups-cu/`, `spikes/screens-cu/`, `spikes/brand-cu/`; lấy lại từ lịch sử nhánh `spike/mockups` |
+| Xoá file cục bộ | cache build (`flutter clean`), log crash Java, ảnh và log trong `.playwright-mcp/` |
+| Sửa | khung "Chạy thử" của trang design system (nhúng demo trong `brand-cu`) thành link tới bộ màn đã chốt |
+
+Dòng "Treo: cây thư mục ở rule 03" ở đầu file hết hiệu lực vì design đã về lại `spikes/`.
+
+Còn lại:
+
+- `docs/progress/cr-drafts/` nằm ngoài cấu trúc SpecFlow; chỗ đúng là `afp-ecosystem/cr/` ở repo `travel-spec`.
+- `spikes/design/` chưa đưa vào `specs/afp-design/app/`; việc đó đi bằng PR riêng ở `travel-spec`.
