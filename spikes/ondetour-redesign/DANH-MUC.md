@@ -42,7 +42,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 | RD-60 | Khám phá | Bảng tin ba tab, thích, lưu, dịch, ẩn, báo cáo | FL-25 | OFL-22, OFL-26, OFL-28, OFL-29 | Đã duyệt |
 | RD-04 | Tìm | Người, bài, lịch trình, nơi, chỗ ở, tour, sự kiện | | OFL-18 | Chưa vẽ |
 | RD-02 | Bản đồ khám phá | Các lớp, đổi thành phố | | OFL-16 | Chưa vẽ |
-| RD-06 | Chi tiết địa điểm | Đánh giá, ảnh, check-in, gần đó, lưu, thêm vào chuyến | FL-11, FL-12, FL-25 | OFL-19 | Chưa vẽ |
+| RD-06 | Chi tiết địa điểm | Ảnh, điểm, giờ mở cửa, thời lượng, chi phí, món, bản đồ, trang nhà cung cấp; chấm sao và viết đánh giá; check-in của mọi người; có trong lịch trình nào; nơi gần đó; lưu kèm ghi chú, thêm vào chuyến; gửi; đề xuất sửa, báo đóng cửa | FL-10, FL-11, FL-12, FL-25 | OFL-19, OFL-29 | Đã duyệt |
 | RD-25 | Sự kiện | Lịch, nơi tổ chức, tham gia | | OFL-20 | Chưa vẽ |
 | RD-09 | Bài đăng và bình luận | Bình luận ngay trên bảng tin, trả lời, thích, xoá, báo cáo bình luận; bài đầy đủ có điểm chấm từng mặt; gửi cho bạn bè và nhóm; thêm nơi trong bài vào chuyến đi | FL-25 | OFL-26, OFL-28 | Đã duyệt |
 | RD-10 | Chuyến được chia sẻ | Xem kiểu câu chuyện hoặc gọn, thích, lưu, theo dõi, bình luận, bản đồ, chia sẻ, ẩn, báo cáo; chép nguyên thành chuyến của mình hoặc nhờ AI chỉnh theo số ngày, số người, ngân sách | FL-25, FL-26 | OFL-24, OFL-25, OFL-26, OFL-28 | Đã duyệt |

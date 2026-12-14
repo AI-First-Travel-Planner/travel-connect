@@ -16,7 +16,8 @@ const SCREEN = {}, OVER = {}, STATE = {}, MAN = [];
 const ACT = {
   /* Màn chưa vẽ thì nói rõ, không để nút im lặng */
   go(app, n, label) { if (n === app.top().n) { [...app.el.querySelectorAll('.scroll')].find(x => !x.inert)?.scrollTo({ top: 0, behavior: 'smooth' }); return; } if (!SCREEN[n]) return app.toast(`${label}: màn này chưa vẽ`); if (NAVS.some(x => x[0] === n)) app.stack = []; app.stack.push({ n }); app.draw(); },
-  back(app) { if (app.stack.length > 1) app.stack.pop(); app.draw(); },
+  /* Màn nào mở chồng lên chính nó thì mang theo s, là dữ liệu của lần mở đó; w là dữ liệu của màn bên dưới cần trả lại */
+  back(app) { if (app.stack.length > 1) Object.assign(app.S, app.stack.pop().w, app.top().s); app.draw(); },
   close(app) { app.close(); },
 };
 

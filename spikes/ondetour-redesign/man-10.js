@@ -49,8 +49,8 @@ const WEEK10 = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ nă
 const pic10 = s => { const p = im13(raw58(s)); return `<i ${p ? IMG(p) : ''}>${p ? '' : I(KIND[kindOf(s)][0])}</i>`; };
 const path10 = (x, y, h = 44) => `<svg viewBox="0 0 328 ${h}" height="${h}" aria-hidden="true"><path d="M${x} 2C${x} ${h * .7} ${y} ${h * .3} ${y} ${h - 2}"/></svg>`;
 /* Câu chuyện: các nơi nằm so le hai bên, nối bằng một đường chấm. Gọn: mỗi ngày một bảng giờ và tên */
-const story10 = l => l.map((s, i) => `${path10(i ? (i % 2 ? 90 : 238) : 170, i % 2 ? 238 : 90)}<button type="button" class="sp10 ${i % 2 ? 'r' : ''}" ${a('go', 'place', nameOf(s))}>${pic10(s)}<span><b>${nameOf(s)}</b>${clock(s.t)}</span></button>`).join('');
-const brief10 = l => `<div class="box11">${l.map(s => `<button type="button" ${a('go', 'place', nameOf(s))}><time>${clock(s.t)}</time><span>${nameOf(s)}</span>${I(KIND[kindOf(s)][0])}</button>`).join('')}</div>`;
+const story10 = l => l.map((s, i) => `${path10(i ? (i % 2 ? 90 : 238) : 170, i % 2 ? 238 : 90)}<button type="button" class="sp10 ${i % 2 ? 'r' : ''}" ${a('place06', nameOf(s))}>${pic10(s)}<span><b>${nameOf(s)}</b>${clock(s.t)}</span></button>`).join('');
+const brief10 = l => `<div class="box11">${l.map(s => `<button type="button" ${a('place06', nameOf(s))}><time>${clock(s.t)}</time><span>${nameOf(s)}</span>${I(KIND[kindOf(s)][0])}</button>`).join('')}</div>`;
 const day10 = (x, l, d, short) => {
   const at = x.at && new Date(+x.at + d * 864e5), bed = x.t.bed.opts[x.t.bed.o][0];
   return `<section class="dy10"><header><div><h2>Ngày ${d + 1}</h2><p>${at ? `${WEEK10[at.getDay()]}, ${dm(at)}<br>` : ''}${l.length ? `${l.length} điểm dừng, ${clock(l[0].t)} – ${clock(l.at(-1).t)}` : 'Chưa có hoạt động'}</p></div><em aria-hidden="true">NGÀY<b>${String(d + 1).padStart(2, '0')}</b></em></header>
@@ -124,7 +124,7 @@ Object.assign(ACT, {
   see10(app, id) {
     const { S } = app;
     if (!SH10[id]) S.job = id.slice(3);
-    S.cid = id; S.sh = { id, short: 0 }; app.stack.push({ n: 'shared' }); app.draw(); app.el.querySelector('.sh10 .main').scrollTop = 0; past10(app);
+    S.cid = id; S.sh = { id, short: 0 }; app.stack.push({ n: 'shared', s: { cid: id, sh: S.sh } }); app.draw(); app.el.querySelector('.sh10 .main').scrollTop = 0; past10(app);
   },
   mode10(app, i) { app.S.sh.short = i; app.draw(); },
   fol10(app, n) { flip(app.S.fol, n); app.draw(); },
