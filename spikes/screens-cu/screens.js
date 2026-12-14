@@ -22,7 +22,7 @@ const intro = (n, art, title, text) => `${SYS}<div class="art" data-replay>${art
 /* Bốn điều người dùng kể là bốn chặng trên tuyến đường, nhân vật đứng ở cuối */
 const TELL = [['pin', 'Vũng Tàu', 24, 100], ['calendar', '18/12 đến 20/12', 148, 164], ['person', '2 người', 36, 232], ['wallet', '5.000.000 đ', 176, 292]];
 const TELLR = 'M76 118C150 112 226 136 226 182S112 206 82 250S176 296 236 310S214 396 94 410';
-const art1 = `<div class="photo" style="background-image:url(../mockups-cu/photos/vungtau.jpg)"></div><svg class="sky" viewBox="0 0 360 456" aria-hidden="true"><defs><mask id="t1" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="456"><path class="draw" pathLength="1" d="${TELLR}" fill="none" stroke="#fff" stroke-width="12"/></mask></defs><path mask="url(#t1)" d="${TELLR}" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/></svg>${TELL.map(([i, s, x, y], k) => `<span class="tell" style="left:${x}px;top:${y}px;--k:${k}">${icon(i, 'b')}${s}</span>`).join('')}${mascot('hi')}`;
+const art1 = `<div class="photo" style="background-image:url(../../design/photos/vungtau.jpg)"></div><svg class="sky" viewBox="0 0 360 456" aria-hidden="true"><defs><mask id="t1" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="456"><path class="draw" pathLength="1" d="${TELLR}" fill="none" stroke="#fff" stroke-width="12"/></mask></defs><path mask="url(#t1)" d="${TELLR}" fill="none" stroke="var(--sun-400)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 13"/></svg>${TELL.map(([i, s, x, y], k) => `<span class="tell" style="left:${x}px;top:${y}px;--k:${k}">${icon(i, 'b')}${s}</span>`).join('')}${mascot('hi')}`;
 
 /* Ba phương án là một chồng thẻ: thẻ trước mở lịch từng ngày, hai thẻ sau lộ tên và chi phí để so sánh; chỉ để xem, không bấm được */
 const PLAN3 = [['Phương án 1', '3.960.000 đ', ['Hải đăng, Bãi Trước', 'Bãi Sau, Hòn Bà', 'Tượng Chúa Kitô']], ['Phương án 2', '2.850.000 đ'], ['Phương án 3', '4.760.000 đ']];
@@ -125,12 +125,12 @@ const gterms = ({ mood = 'hi', end = false, agree = false, err = '', busy = fals
 };
 
 /* SCR-APP-51. Bốn màn chính chung khung: thân cuộn được, thanh đáy nổi trên thân. Đầu màn, thẻ chuyến, dải địa điểm lấy từ design-system/top.js */
-const TL = topScreens('../mockups-cu/photos/');
+const TL = topScreens('../../design/photos/');
 const NAVS = [['Trang chủ', 'home'], ['Khám phá', 'explore'], 0, ['Hành trình', 'luggage'], ['Tài khoản', 'person']];
 const navbar = k => `<nav class="bottomnav" style="--i:${k}" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NAVS.map((x, i) => x ? `<button type="button" ${i === k ? 'aria-current="page"' : ''}>${navIcon(x[1])}${x[0]}</button>` : `<button type="button" class="ai" aria-label="Tạo với AI"><span class="aidisc">${mascot('hi', 'inv still')}</span></button>`).join('')}</nav>`;
 const main = (k, body, { at = '09:30' } = {}) => `<div class="view ui main"><span class="sys ink" aria-hidden="true">${at}<i></i></span><div class="roll">${body}</div>${navbar(k)}<span class="home dark" aria-hidden="true"></span></div>`;
 const nb = t => t.replace(/ /g, '&nbsp;');
-const pic = p => `style="background-image:url(../mockups-cu/photos/${p}.jpg)"`;
+const pic = p => `style="background-image:url(../../design/photos/${p}.jpg)"`;
 /* Nơi trong lịch không có ảnh từ backend: ảnh trên thẻ là ảnh điểm đến và không ghi tên nơi đó lên ảnh */
 const spot = (ic, small, name, desc = '') => `<div class="tl-next"><i>${icon(ic, 'd', 'duo')}</i><span><small>${small}</small><b>${name}</b>${desc}</span></div>`;
 /* SCR-APP-51b là bố cục chuẩn của Trang chủ: trợ lý AI, banner, Kiểu đi, Lịch trình gợi ý. Đã có chuyến thì thẻ chuyến đứng vào chỗ banner.

@@ -1160,7 +1160,7 @@ function actCard(k,it,i){
   const warn=it.w==='hours'?`<span class="act-warn">${icon('warning')}${T3.NO_HOURS}</span>`
     :it.w==='viol-hours'?`<span class="act-warn viol">${icon('warning')}Ngoài giờ mở cửa (07:00–17:00)</span>`:'';
   return `<li class="tl-item"><span class="tl-dot" aria-hidden="true">${i+1}</span><button type="button" class="act-card" id="${k}-act-${i}" data-act="openPlace" data-scr="${k}" data-p="${it.a}">
-    <span class="thumb th-${p.type}${PLACE_PH[it.a]?` has-ph" style="--ph:url(../photos/${PLACE_PH[it.a]}.jpg)`:''}" aria-hidden="true">${PLACE_PH[it.a]?'':icon(THUMB_IC[p.type])}</span>
+    <span class="thumb th-${p.type}${PLACE_PH[it.a]?` has-ph" style="--ph:url(../../../design/photos/${PLACE_PH[it.a]}.jpg)`:''}" aria-hidden="true">${PLACE_PH[it.a]?'':icon(THUMB_IC[p.type])}</span>
     <span class="ac-body"><span class="time">${it.t}</span><span class="nm">${p.name}</span><span class="meta">${TYPE_VI[p.type]} · ${durTxt(p.dur)}</span>${warn}</span></button></li>`;
 }
 function legItem(l){
@@ -1218,12 +1218,12 @@ FRAMES.find(f=>f.key==='plan-detail').view=(s,k)=>detailPlanView(s,k);
 
 /* ---- SCR-01 onboarding: mỗi trang là một mảnh giao diện thật của app. Hình chỉ để minh hoạ, ẩn với trình đọc màn hình ---- */
 const obDest=[['Hà Nội','hanoi'],['Đà Nẵng','danang',1],['Hội An','hoian',2],['Đà Lạt','dalat'],['TP.HCM','hcm'],['Vũng Tàu','vungtau']];
-const obPlan=(n,cls,ph,cost,fit)=>`<div class="ob-pl ${cls}"><i style="background-image:url(photos/${ph}.jpg)"></i><b>Phương án ${n}</b><small>Tổng chi phí ước tính</small><strong>${cost}</strong>${fit?`<em>Phần đã tính nằm trong ngân sách</em><span class="ob-tick">${icon('check')}</span>`:''}</div>`;
+const obPlan=(n,cls,ph,cost,fit)=>`<div class="ob-pl ${cls}"><i style="background-image:url(../../design/photos/${ph}.jpg)"></i><b>Phương án ${n}</b><small>Tổng chi phí ước tính</small><strong>${cost}</strong>${fit?`<em>Phần đã tính nằm trong ngân sách</em><span class="ob-tick">${icon('check')}</span>`:''}</div>`;
 const OB_ART=[
   `<div class="ob-grid">${obDest.map(([n,c,sel])=>`<span class="cover cover-${c}${sel?' sel':''}"><b>${n}</b>${sel?`<i>${sel}</i>`:''}</span>`).join('')}</div>
    <div class="ob-bar3"><span>${icon('calendar')}20/12 – 22/12/2026</span><span>${icon('wallet')}10.000.000 đ</span></div>`,
   `<div class="ob-deck">${obPlan(2,'l','hoian','7.000.000 đ')}${obPlan(3,'r','danang','10.500.000 đ')}${obPlan(1,'c','mykhe','9.075.000 đ',true)}</div>`,
-  `<div class="ob-notes"><div class="ob-nt"><i style="background-image:url(photos/cham.jpg)"></i><span><small>11:00 – 12:00</small><b>Bảo tàng Điêu khắc Chăm</b><span>Giá vé <mark>chưa xác định</mark></span></span></div>
+  `<div class="ob-notes"><div class="ob-nt"><i style="background-image:url(../../design/photos/cham.jpg)"></i><span><small>11:00 – 12:00</small><b>Bảo tàng Điêu khắc Chăm</b><span>Giá vé <mark>chưa xác định</mark></span></span></div>
    <div class="ob-nt sh"><span><small>Tổng chi phí ước tính</small><strong>9.075.000 đ</strong><span><mark>chưa gồm</mark> vé tham quan</span></span></div>
    <div class="ob-nt"><span class="ob-nic">${icon('schedule')}</span><span><b><mark>Gợi ý chưa xếp giờ</mark></b><span>Chợ Hàn</span></span></div></div>`
 ];
@@ -1258,11 +1258,11 @@ FRAMES.find(f=>f.key==='welcome').view=welcomeView2;
 
 /* ---- SCR-03 → 08: đầu trang ảnh điểm đến + tấm nền trắng; thư = phong bì kèm bưu thiếp. Ảnh chỉ trang trí ---- */
 function auTop(k,title,kind,busy,ph){
-  return `<header class="au-top"><i aria-hidden="true" style="background-image:url(photos/${ph}.jpg)"></i>
+  return `<header class="au-top"><i aria-hidden="true" style="background-image:url(../../design/photos/${ph}.jpg)"></i>
     <button id="${k}-btn-nav" type="button" class="icon-btn" data-act="nav" data-scr="${k}" aria-label="${kind==='back'?'Quay lại':'Đóng'}"${busy?' disabled':''}>${icon(kind)}</button><h2>${title}</h2></header>`;
 }
 const auForm=(k,top,body)=>`<div class="screen au">${top}<form class="content sheet" data-form="${k}" novalidate>${body}</form></div>`;
-const auMail=ph=>`<div class="au-mail" aria-hidden="true"><div class="env"><span class="env-back"></span><span class="env-card"><i style="background-image:url(photos/${ph}.jpg)"></i><img src="../brand/logo/app-icon.svg" alt=""></span>
+const auMail=ph=>`<div class="au-mail" aria-hidden="true"><div class="env"><span class="env-back"></span><span class="env-card"><i style="background-image:url(../../design/photos/${ph}.jpg)"></i><img src="../brand/logo/app-icon.svg" alt=""></span>
   <svg class="env-front" viewBox="0 0 240 150"><path class="f1" d="M0 8 120 92 240 8V138a12 12 0 0 1-12 12H12A12 12 0 0 1 0 138z"/><path class="f2" d="M4 147 120 66 236 147a12 12 0 0 1-8 3H12a12 12 0 0 1-8-3z"/></svg></div></div>`;
 const viewOf=(key,fn)=>{ FRAMES.find(f=>f.key===key).view=fn; };
 

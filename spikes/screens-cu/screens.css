@@ -70,7 +70,7 @@ button.view{display:block;padding:0;border:0;font:inherit;text-align:center;curs
 
 /* SCR-APP-05. Ảnh co lại nhường chỗ khi có dải thông báo, chữ lớn hoặc bàn phím; biểu mẫu không bị cắt */
 .login{display:flex;flex-direction:column}
-.hero{position:relative;flex:1 1 0;min-height:140px;background:linear-gradient(rgba(4,40,104,.88),rgba(4,40,104,.74) 120px,rgba(4,60,150,0) 230px),url(../mockups-cu/photos/hoian.jpg) 45% 60%/cover}
+.hero{position:relative;flex:1 1 0;min-height:140px;background:linear-gradient(rgba(4,40,104,.88),rgba(4,40,104,.74) 120px,rgba(4,60,150,0) 230px),url(../../design/photos/hoian.jpg) 45% 60%/cover}
 .hero .edge{height:32px}.hero .brand{position:absolute;left:24px;top:52px;width:212px;color:#fff;font-size:calc(14px*var(--fs));line-height:1.43;font-weight:500;text-wrap:balance}.hero .word{display:block;width:204px;margin-bottom:8px}
 .hero .mc{position:absolute;right:28px;bottom:6px;width:92px;height:92px}
 .form{flex:none;padding:8px 24px 28px;display:flex;flex-direction:column}.form .field+.field{margin-top:12px}.form .banner{margin-bottom:12px}

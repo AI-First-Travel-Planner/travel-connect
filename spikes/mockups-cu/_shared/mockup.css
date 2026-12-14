@@ -353,14 +353,14 @@ body.scale-130 .snackbar{font-size:18.2px;line-height:26px}
 /* ---------- Phong cách app du lịch (thử 4 màn: SCR-09, 12, 14, 16) — Sang chốt 11/12/2026 ---------- */
 .btn{border-radius:999px;font-weight:600}
 .btn-secondary{border-color:var(--color-primary)}
-/* Ảnh điểm đến: Wikimedia Commons, tác giả và giấy phép ở photos/CREDITS.md */
+/* Ảnh điểm đến: Wikimedia Commons, tác giả và giấy phép ở design/photos/CREDITS.md */
 .cover{position:relative;display:block;overflow:hidden;background:#BFD3EA center/cover}
-.cover-danang{background-image:url(../photos/mykhe.jpg)}
-.cover-hoian{background-image:url(../photos/hoian.jpg)}
-.cover-hanoi{background-image:url(../photos/hanoi.jpg)}
-.cover-dalat{background-image:url(../photos/dalat.jpg)}
-.cover-hcm{background-image:url(../photos/hcm.jpg)}
-.cover-vungtau{background-image:url(../photos/vungtau.jpg)}
+.cover-danang{background-image:url(../../../design/photos/mykhe.jpg)}
+.cover-hoian{background-image:url(../../../design/photos/hoian.jpg)}
+.cover-hanoi{background-image:url(../../../design/photos/hanoi.jpg)}
+.cover-dalat{background-image:url(../../../design/photos/dalat.jpg)}
+.cover-hcm{background-image:url(../../../design/photos/hcm.jpg)}
+.cover-vungtau{background-image:url(../../../design/photos/vungtau.jpg)}
 /* Danh sách chuyến đi */
 .list-head{padding:var(--space-4) var(--layout-gutter) var(--space-1)}
 .list-head h2{margin:0;font-size:1.75em;line-height:1.25;font-weight:700;letter-spacing:-.01em}
@@ -568,7 +568,7 @@ body.scale-130 .snackbar{font-size:18.2px;line-height:26px}
 .ob-nt mark{padding:1px 5px;border-radius:4px;background:var(--color-accent);color:var(--color-text-primary);font-weight:600}
 
 /* ================= SCR-02: phương án B, ảnh tràn màn ================= */
-.wlB{justify-content:flex-end;padding:0 var(--space-5) var(--space-2);color:#fff;background:linear-gradient(180deg,rgba(4,28,62,.05) 22%,rgba(4,28,62,.84) 66%),url(../photos/palms.jpg) 42%/cover}
+.wlB{justify-content:flex-end;padding:0 var(--space-5) var(--space-2);color:#fff;background:linear-gradient(180deg,rgba(4,28,62,.05) 22%,rgba(4,28,62,.84) 66%),url(../../../design/photos/palms.jpg) 42%/cover}
 .wl-logo{width:56px;height:56px;border-radius:24%;margin-bottom:var(--space-3)}
 .wlB h1{margin:0;max-width:8ch;font-size:2.5em;line-height:1.1;font-weight:700;letter-spacing:-.03em}
 .wlB>p{margin:var(--space-3) 0 var(--space-5);line-height:1.5}
@@ -582,7 +582,7 @@ body.scale-130 .snackbar{font-size:18.2px;line-height:26px}
 /* Chừa chỗ cho snackbar để "Đăng nhập" và chính sách không bị che (AC-F04.4) */
 .host.has-snack .wlB{padding-bottom:120px}
 .scale-130 .host.has-snack .wlB{padding-bottom:148px}
-.host.has-snack .wlB,.scale-130 .wlB{background-image:linear-gradient(180deg,rgba(4,28,62,.1) 8%,rgba(4,28,62,.84) 50%),url(../photos/palms.jpg)}
+.host.has-snack .wlB,.scale-130 .wlB{background-image:linear-gradient(180deg,rgba(4,28,62,.1) 8%,rgba(4,28,62,.84) 50%),url(../../../design/photos/palms.jpg)}
 
 /* ================= SCR-03 → 08: ảnh điểm đến + tấm nền trắng ================= */
 .phone:has(.au-top,.au-mail) .host{top:0}

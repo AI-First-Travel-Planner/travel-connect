@@ -54,13 +54,13 @@ const setTab = (nav, i) => {
 };
 
 /* ---------- Màn trong điện thoại ---------- */
-const img = n => `background-image:url(../../mockups-cu/photos/${n}.jpg)`;
-const TOP = topScreens('../../mockups-cu/photos/');
+const img = n => `background-image:url(../../../design/photos/${n}.jpg)`;
+const TOP = topScreens('../../../design/photos/');
 const back = (t, i) => `<div class="sub-top"><button type="button" data-go="${i}" aria-label="Quay lại"><svg width="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 11H7.830l5.590-5.590L12 4l-8 8 8 8 1.410-1.410L7.830 13H20v-2z"/></svg></button><h3>${t}</h3></div>`;
 const VIEW = [
   TOP.home,
   TOP.find,
-  () => `${back('Chuyến đi mới', st.from)}${tripForm('../../mockups-cu/photos/')}<div class="tf-foot"><button type="button" class="btn" data-gen>Tạo lịch trình</button></div>`,
+  () => `${back('Chuyến đi mới', st.from)}${tripForm('../../../design/photos/')}<div class="tf-foot"><button type="button" class="btn" data-gen>Tạo lịch trình</button></div>`,
   TOP.trips,
   TOP.me
 ];

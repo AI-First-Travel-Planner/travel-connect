@@ -64,7 +64,7 @@ SCREEN.me.input = (app, e) => {
 };
 OVER.pic36 = S => { const cur = (S.d36 || S.me36).ph; return sheet63('Ảnh đại diện', '', `<div class="roll11 ro36" data-k="roll"><button type="button" aria-label="Hình mặc định" aria-pressed="${!cur}" ${a('setpic36', 0)}>${AVATAR}${cur ? '' : I('check-circle', 1)}</button>${ROLL.map((p, i) => `<button type="button" aria-label="Ảnh ${i + 1}" aria-pressed="${p === cur}" ${IMG(p)} ${a('setpic36', p)}>${p === cur ? I('check-circle', 1) : ''}</button>`).join('')}</div>`); };
 /* Ảnh mới hiện ở mọi chỗ có hình của mình */
-const paint36 = app => { const { ph } = app.S.me36; app.el.classList.toggle('my36', !!ph); app.el.style.setProperty('--me36', ph ? `url(../spikes/mockups-cu/photos/${ph}.jpg)` : ''); };
+const paint36 = app => { const { ph } = app.S.me36; app.el.classList.toggle('my36', !!ph); app.el.style.setProperty('--me36', ph ? `url(photos/${ph}.jpg)` : ''); };
 /* Dán cả đường link thì chỉ giữ tên */
 const nick36 = v => v.trim().replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop().replace(/^@/, '');
 
