@@ -2020,6 +2020,37 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 .ui .er73{min-height:22px;margin:8px 12px 0 0;text-align:center;font-size:14px;line-height:22px;font-weight:600;color:var(--color-error)}
 .ui .er73:empty{display:none}
 
+/* RD-47 Quyền riêng tư */
+.no47{margin:0 12px 8px 0;padding:0;list-style:none}
+.no47 li{display:flex;align-items:center;min-height:60px;font-size:17px;line-height:24px}
+.no47 li+li{box-shadow:inset 0 1px var(--color-divider)}
+.no47 span{flex:1;min-width:0}
+.ui .no47 svg.i{width:22px;height:22px;color:var(--color-text-muted)}
+.bg47{margin:8px 12px 16px 0}
+.ui .bg47 .switchrow{gap:14px;font-size:16px;line-height:24px;font-weight:600}
+.bg47 small{display:block;font-size:14px;line-height:20px;font-weight:400;color:var(--color-text-secondary)}
+.bl47{display:flex;align-items:center;gap:8px;min-height:80px;padding-right:14px}
+.ui .m11 .box11 .bl47 button:first-child{flex:1;min-width:0;min-height:80px}
+.ui .m11 .box11 .bl47 button+button{box-shadow:none}
+.m11 .box11 .bl47 .ava{flex:none;width:48px;height:48px}
+.bl47 b{display:block;font-size:17px;line-height:24px}
+.ui .m11 .box11 .bl47 .btn{flex:none;width:auto;min-height:48px;padding:0 16px;border-radius:16px;background:var(--color-primary-container);color:var(--color-on-primary-container);font-size:15px;font-weight:600}
+.w47{background:var(--color-surface)}
+.ui .w47 header{box-shadow:inset 0 -1px var(--color-divider);padding-right:6px}
+.w47 header div{flex:1;min-width:0;font-size:13px;line-height:18px;color:var(--color-text-secondary)}
+.w47 header b{display:block;font-size:16px;line-height:22px;color:var(--color-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w47 .scroll{padding:24px 20px 40px}
+.ui .w47 h1{font-size:28px;line-height:36px;text-wrap:balance}
+.ui .w47 p{margin:0 0 14px;font-size:16px;line-height:26px;color:var(--color-text-secondary)}
+.ui .w47 h1+p{margin:8px 0 16px;font-size:14px;line-height:20px}
+.w47 p b{color:var(--color-text-primary)}
+.w47 section{box-shadow:inset 0 1px var(--color-divider)}
+.ui .w47 h2{margin:0}
+.ui .w47 h2 button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 0;border:0;background:none;text-align:left;font-size:17px;line-height:24px;font-weight:600;color:var(--color-text-primary);cursor:pointer}
+.w47 h2 span{flex:1}
+.ui .w47 h2 svg.i{width:18px;height:18px;color:var(--color-text-muted)}
+.w47 footer{padding-top:20px;box-shadow:inset 0 1px var(--color-divider);font-size:14px;line-height:22px;color:var(--color-text-secondary)}
+
 /* Lớp phủ */
 .osheet{position:absolute;z-index:7;inset:auto 0 0;padding:12px 8px 32px 20px;border-radius:28px 28px 0 0;background:var(--color-surface);box-shadow:var(--elevation-sheet);animation:rise var(--motion-base) var(--ease-standard)}
 @keyframes rise{from{transform:translateY(100%)}}

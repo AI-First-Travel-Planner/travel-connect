@@ -62,7 +62,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 | RD-73 | Hồ sơ du lịch | Sở thích, phong cách, phương tiện, ngân sách thường dùng, tuổi; bỏ trống hoặc xoá được từng mục; chuyến mới không chọn riêng thì dùng hồ sơ | FL-02, FL-05 | | Đã duyệt |
 | RD-05 | Thông báo | Ba thẻ Tất cả, Lời mời, Yêu cầu; nhắc 30 phút trước hoạt động kèm thời gian đi, cả trên màn khoá; nhận lời mời thì vào chuyến của bạn bè và rời được; đồng ý hoặc từ chối người xin vào; hai người cùng sửa, phương án AI đã xong, tin nhắn, người theo dõi; đọc hết; chỉ xin quyền khi bấm bật | FL-29, FL-07, FL-27 | OFL-40, OFL-30 | Đã duyệt |
 | RD-39 | Cài đặt | Tài khoản và xác minh email, ngôn ngữ, tự dịch bài, tiền tệ, giao diện tối, chọn loại thông báo, tải chuyến để dùng khi mất mạng, gửi thay đổi sau, mã giới thiệu, góp ý, đăng xuất | FL-01, FL-22, FL-29 | OFL-02, OFL-05, OFL-06, OFL-29 | Đã duyệt |
-| RD-47 | Quyền riêng tư | Dữ liệu sử dụng, ghi nhớ của AI, người đã chặn, chính sách | FL-31 | OFL-03, OFL-28 | Chưa vẽ |
+| RD-47 | Quyền riêng tư | Gửi báo cáo lỗi, ghi nhớ của AI và xoá từng điều, hiện trang cá nhân trên Google, quyền vị trí và thông báo, người đã chặn, chính sách và điều khoản mở trong ứng dụng | FL-31, FL-34 | OFL-03, OFL-28, OFL-39 | Đã duyệt |
 | RD-74 | Xoá tài khoản | Hai bước xác nhận, xoá xong thì đăng xuất | FL-03 | OFL-04 | Chưa vẽ |
 
 ## Không có màn riêng
