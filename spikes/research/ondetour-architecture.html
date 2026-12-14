@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kiến trúc hệ thống OnDetour</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1280px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Kiến trúc · Android 1.0.29 · 12/12/2026</p>
+    <h1>Kiến trúc hệ thống OnDetour</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 80 1280 568" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ondetour-architecture-title ondetour-architecture-desc">
+        <title id="ondetour-architecture-title">Kiến trúc hệ thống OnDetour</title>
+        <desc id="ondetour-architecture-desc">App Flutter gọi backend của OnDetour qua Cloudflare và nginx, gọi thẳng Mapbox và Firebase; Goong và dịch vụ AI được suy luận là nằm sau backend.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect y="80" width="100%" height="100%" fill="#f5f5f5"/>
+
+        <rect x="40" y="96" width="264" height="456" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+        <text x="56" y="115" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">ĐIỆN THOẠI · FLUTTER</text>
+        <rect x="432" y="240" width="568" height="168" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.18)" stroke-width="0.8"/>
+        <text x="448" y="259" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">MÁY CHỦ ONDETOUR</text>
+        <path d="M172,200 V272" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M172,384 V448" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <path d="M280,164 H456" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="332" y="144" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="368" y="153" fill="#5a6580" font-size="8" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SDK BẢN ĐỒ</text>
+        <path d="M280,300 H456" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="328" y="280" width="80" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="368" y="289" fill="#5a6580" font-size="8" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS · REST</text>
+        <path d="M280,328 H456" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <rect x="346" y="308" width="44" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="368" y="317" fill="#5a6580" font-size="8" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">STOMP</text>
+        <path d="M280,356 H360 Q368,356 368,364 V480 Q368,488 376,488 H456" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="378" y="468" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="414" y="477" fill="#5a6580" font-size="8" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SDK FIREBASE</text>
+        <path d="M640,328 H776" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <path d="M976,309 H1020 Q1028,309 1028,301 V252 Q1028,244 1036,244 H1080" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <path d="M976,347 H1020 Q1028,347 1028,355 V404 Q1028,412 1036,412 H1080" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <rect x="64" y="128" width="216" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="64" y="128" width="216" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="172" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Màn hình và state</text>
+        <text x="172" y="177" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Riverpod · go_router</text>
+        <rect x="64" y="272" width="216" height="112" rx="6" fill="#f5f5f5"/>
+        <rect x="64" y="272" width="216" height="112" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="172" y="308" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Tầng dữ liệu</text>
+        <text x="172" y="325" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">repository theo tính năng</text>
+        <text x="172" y="340" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">dio · freezed</text>
+        <text x="172" y="355" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">WebSocket</text>
+        <rect x="64" y="448" width="216" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="64" y="448" width="216" height="80" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+        <text x="172" y="476" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Kho trên máy (offline)</text>
+        <text x="172" y="493" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sqflite · shared_preferences</text>
+        <text x="172" y="508" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">flutter_secure_storage</text>
+        <rect x="456" y="128" width="184" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="456" y="128" width="184" height="72" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.40)" stroke-width="1"/>
+        <text x="548" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Mapbox</text>
+        <text x="548" y="177" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">mapbox_maps_flutter</text>
+        <rect x="456" y="272" width="184" height="112" rx="6" fill="#f5f5f5"/>
+        <rect x="456" y="272" width="184" height="112" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="548" y="316" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Cổng vào</text>
+        <text x="548" y="333" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Cloudflare → nginx</text>
+        <text x="548" y="348" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">onestudy.id.vn</text>
+        <rect x="456" y="448" width="184" height="80" rx="6" fill="#f5f5f5"/>
+        <rect x="456" y="448" width="184" height="80" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.40)" stroke-width="1"/>
+        <text x="548" y="476" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Firebase</text>
+        <text x="548" y="493" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Auth · Messaging</text>
+        <text x="548" y="508" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Analytics · Crashlytics</text>
+        <rect x="776" y="272" width="200" height="112" rx="6" fill="#f5f5f5"/>
+        <rect x="776" y="272" width="200" height="112" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+        <text x="876" y="308" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Backend API</text>
+        <text x="876" y="325" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/v1/api/...</text>
+        <text x="876" y="340" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">chuyến đi · check-in · chat</text>
+        <text x="876" y="355" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">trợ lý Pengoo · đặt chỗ</text>
+        <rect x="1080" y="208" width="160" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="1080" y="208" width="160" height="72" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="1160" y="232" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Goong</text>
+        <text x="1160" y="249" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">tìm địa điểm</text>
+        <text x="1160" y="264" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/v1/api/goong</text>
+        <rect x="1080" y="376" width="160" height="72" rx="6" fill="#f5f5f5"/>
+        <rect x="1080" y="376" width="160" height="72" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="1160" y="400" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Dịch vụ AI</text>
+        <text x="1160" y="417" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">chưa rõ nhà cung cấp</text>
+        <text x="1160" y="432" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/ai-trip-generations</text>
+        <text x="776" y="152" fill="#4f5d75" font-size="14" font-weight="400" font-family="'Noto Serif', serif" text-anchor="start" font-style="italic">Trong app không có tên miền của Goong hay dịch vụ AI:</text>
+        <text x="776" y="172" fill="#4f5d75" font-size="14" font-weight="400" font-family="'Noto Serif', serif" text-anchor="start" font-style="italic">cả hai chỉ xuất hiện qua đường dẫn của backend.</text>
+        <text x="776" y="496" fill="#4f5d75" font-size="14" font-weight="400" font-family="'Noto Serif', serif" text-anchor="start" font-style="italic">Chưa xác định: cơ sở dữ liệu, ngôn ngữ backend</text>
+        <text x="776" y="516" fill="#4f5d75" font-size="14" font-weight="400" font-family="'Noto Serif', serif" text-anchor="start" font-style="italic">(STOMP gợi ý Spring Boot) và model AI.</text>
+        <line x1="40" y1="592" x2="1240" y2="592" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+        <text x="40" y="620" fill="#4f5d75" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">CHÚ GIẢI</text>
+        <path d="M136,617 H172" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+        <text x="182" y="621" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Trong app</text>
+        <path d="M296,617 H332" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <text x="342" y="621" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Gọi qua mạng</text>
+        <path d="M472,617 H508" fill="none" stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <text x="518" y="621" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Suy luận, chưa quan sát</text>
+        <path d="M712,617 H748" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+        <text x="758" y="621" fill="#4f5d75" font-size="12" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Đường chính vào backend</text>
+
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
