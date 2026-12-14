@@ -53,7 +53,7 @@ const body04 = S => {
 ${ask04('Đi đâu, ăn gì?', HINT04.map(x => `<button type="button" class="chip" ${a('hint04', x)}>${esc(x)}</button>`).join(''))}
 ${old.length ? '' : `<div class="state">${mascot('hi', 'still')}<b>Tìm mọi thứ cho chuyến đi</b><p>Người để theo dõi, địa điểm, chỗ ở, tour, sự kiện, bài check-in và lịch trình được chia sẻ công khai. Gõ không dấu cũng được.</p></div>`}</div>`;
   const all = all04(S), tabs = [0, ...TAB04.map((_, i) => i + 1).filter(i => all[i - 1].length)];
-  if (tabs.length < 2) return `<div class="scroll"><div class="state">${mascot('oops', 'still')}<b>Không thấy kết quả cho <span class="nw04">“${esc(q.trim())}”</span></b><p>Thử tên thành phố, tên quán hoặc tên người.</p><div class="opt">${HINT04.slice(0, 3).map(x => `<button type="button" class="chip" ${a('hint04', x)}>${x}</button>`).join('')}</div></div></div>`;
+  if (tabs.length < 2) return `<div class="scroll"><div class="state">${mascot('oops', 'still')}<b>Không thấy kết quả cho <span class="nw04">“${esc(q.trim())}”</span></b><p>Thử tên thành phố, tên quán hoặc tên người.</p><div class="opt">${HINT04.slice(0, 3).map(x => `<button type="button" class="chip" ${a('hint04', x)}>${x}</button>`).join('')}</div><button type="button" class="btn text" ${a('add42')}>${I('map-pin-plus')}Đóng góp địa điểm</button></div></div>`;
   const on = tabs.includes(t) ? t : 0;
   const bar = `<div class="tb04" role="tablist" data-k="tb04">${tabs.map(i => `<button type="button" role="tab" aria-selected="${i === on}" ${a('tab04', i)}>${i ? `${TAB04[i - 1]} · ${n04(all[i - 1].length)}` : 'Tất cả'}</button>`).join('')}</div>`;
   const list = on ? `<div class="ls04">${all[on - 1].map(x => row04(S, on - 1, x)).join('')}</div><p class="end04">Đã hiện hết kết quả</p>`
