@@ -5,7 +5,7 @@ const IMG = x => { const p = x?.p || x; return `style="background-image:url(../m
 /* Hành động gắn vào phần tử: a('tên', tham số…) */
 const a = (...x) => `data-a='${JSON.stringify(x)}'`;
 const ib = (n, label, act, c = '', w = 0) => `<button type="button" class="iconbtn ${c}" aria-label="${label}" ${act}>${I(n, w)}</button>`;
-const ava = (t, c = '') => `<span class="ava ${c}" aria-hidden="true">${t === 'me' ? AVATAR : t}</span>`;
+const ava = (t, c = '') => `<span class="ava ${t === 'me' ? 'own' : c}" aria-hidden="true">${t === 'me' ? AVATAR : t}</span>`;
 const esc = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const star = (r, n = '') => `<span class="star">${I('star', 1)}${r}${n ? `<i>(${n})</i>` : ''}</span>`;
 const empty = (t, p) => `<div class="state">${mascot('hi', 'still')}<b>${t}</b><p>${p}</p></div>`;

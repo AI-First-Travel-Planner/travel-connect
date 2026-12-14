@@ -9,7 +9,7 @@ const rows01 = (S, own) => keys11(S).filter(k => !live11(S).includes(k) && !gone
 SCREEN.home = S => {
   const h = S.home;
   return `<div class="scroll home" data-k="main"><header class="top"><svg class="way" viewBox="0 0 360 230" aria-hidden="true"><path d="M-10 196C60 150 96 214 168 176S236 60 372 84"/></svg>
-<div class="me"><button type="button" ${a('go', 'me', 'Tài khoản')}>${ava('me')}<span>Chào Hoài An</span></button>${ib('bell', 'Thông báo', a('go', 'noti', 'Thông báo'))}</div><h1>Bạn muốn<br>đi đâu?</h1>${LaCa.lc('vali', 'mc')}</header>
+<div class="me"><button type="button" ${a('go', 'me', 'Tài khoản')}>${ava('me')}<span>Chào ${esc(S.me36.n)}</span></button>${ib('bell', 'Thông báo', a('go', 'noti', 'Thông báo'))}</div><h1>Bạn muốn<br>đi đâu?</h1>${LaCa.lc('vali', 'mc')}</header>
 <div class="cmp"><textarea rows="2" aria-label="Kể chuyến đi bạn muốn" placeholder="Ví dụ: Đà Lạt, thích cà phê">${esc(h.q)}</textarea>
 <div class="pk">${Object.entries(PICK).map(([k, [t]]) => `<button type="button" class="${h[k] ? 'on' : ''}" aria-haspopup="dialog" ${a('pick', k)}>${h[k] || t}</button>`).join('')}</div>
 <button type="button" class="btn primary block send" ${h.q.trim() ? '' : 'disabled'} ${a('plan')}>${I('sparkle', 1)}Lên lịch với AI</button></div>
