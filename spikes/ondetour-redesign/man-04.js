@@ -6,6 +6,7 @@ const EV04 = [
   ['Ngắm bình minh trên Hải đăng', 'haidang', '5:30 sáng cuối tuần', 'Hải đăng', 'Vũng Tàu'],
   ['Tuần lễ ẩm thực biển', 'banhkhot', null, 'Bãi Sau', 'Vũng Tàu'],
   ['Đêm nhạc bên sông Hương', 'hue', null, 'Đại Nội', 'Huế'],
+  ['Không gian đèn lồng sông Hoài', 'hoian', '07/12/2026 – 20/02/2027', 'Chùa Cầu', 'Hội An'],
 ];
 const TAB04 = ['Người dùng', 'Bài viết', 'Lịch trình', 'Địa điểm', 'Lưu trú', 'Tour', 'Sự kiện'];
 const HINT04 = ['Đà Nẵng', 'Hội An', 'Vũng Tàu', 'Cà phê', 'Bánh khọt', 'Biển'];
@@ -70,13 +71,10 @@ const sel04 = app => { const b = app.el.querySelector('.tb04 [aria-selected=true
 SCREEN.find.after = app => { sel04(app); if (!app.quiet && !app.S.f04.q) app.el.querySelector('.q04')?.focus(); };
 /* Mở một kết quả thì lưu lời tìm, như OnDetour giữ "da nang" ở Tìm gần đây */
 const keep04 = S => { const q = S.f04.q.trim(); if (q) S.f04.old = [q, ...S.f04.old.filter(x => bare18(x) !== bare18(q))].slice(0, 6); };
-OVER.ev04 = (S, i) => { const [n, img, when, at, c] = EV04[i], sv = S.f04.ev.has(i); return sheet63(n, `${at}, ${c}`, `<div class="ph04" ${IMG(img)}></div>
-<ul class="in04"><li>${I('calendar-blank')}<span><b>Thời gian</b>${when || 'Chưa xác định, hãy kiểm tra trước khi đi'}</span></li><li>${I('map-pin')}<span><b>Nơi tổ chức</b>${at}, ${c}</span></li><li>${I('ticket')}<span><b>Vé</b>Chưa xác định</span></li></ul>
-<div class="two"><button type="button" class="btn tonal" aria-pressed="${sv}" ${a('sv04', i)}>${I('bookmark-simple', sv ? 1 : 0)}${sv ? 'Đã lưu' : 'Lưu'}</button><button type="button" class="btn primary" ${a('go04', 3, at)}>${I('map-pin')}Xem nơi tổ chức</button></div>`, 'o04'); };
 Object.assign(ACT, {
   go04(app, k, v) {
     keep04(app.S); app.close();
-    if (k === 6) return app.open('ev04', v);
+    if (k === 6) return ACT.open25(app, v);
     if (k === 5 && !job(app.S)) { const c = Object.keys(TOUR).find(c => TOUR[c].some(x => x[0] === v)), ks = Object.keys(app.S.jobs), j = ks.find(i => where(app.S.jobs[i].q || '')?.[0] === c) ?? ks[0]; Object.assign(app.S, { job: j, cur63: !!app.S.jobs[j].cur }); }
     [() => ACT.user08(app, v), () => ACT.post09(app, v), () => ACT.see10(app, v), () => ACT.place06(app, v), () => ACT.place06(app, v), () => ACT.tour19(app, v)][k]();
   },
@@ -85,7 +83,6 @@ Object.assign(ACT, {
   old04(app, i) { Object.assign(app.S.f04, { q: app.S.f04.old[i], t: 0 }); app.draw(); },
   hint04(app, x) { Object.assign(app.S.f04, { q: x, t: 0 }); app.draw(); },
   wipe04(app) { app.S.f04.old = []; app.draw(); },
-  sv04(app, i) { flip(app.S.f04.ev, i); app.draw(); app.toast(app.S.f04.ev.has(i) ? 'Đã lưu sự kiện.' : 'Đã bỏ lưu.'); },
 });
 /* Khung: mở từ nút Tìm ở Khám phá */
 const on04 = (q, t = 0, f) => app => { Object.assign(app.S.f04, { q, t }); ACT.go(app, 'find', 'Tìm'); f?.(app); };
@@ -96,6 +93,6 @@ MAN.push(['04', 'Tìm', 'explore', [
   ['d', 'Người dùng', on04('da nang', 1)],
   ['e', 'Lịch trình', on04('da nang', 3)],
   ['f', 'Sự kiện', on04('vung tau', 7)],
-  ['g', 'Xem sự kiện', on04('vung tau', 7, app => app.open('ev04', 3))],
+  ['g', 'Xem sự kiện', on04('vung tau', 7, app => ACT.open25(app, 3))],
   ['h', 'Không thấy kết quả', on04('Phú Quốc')],
 ]]);

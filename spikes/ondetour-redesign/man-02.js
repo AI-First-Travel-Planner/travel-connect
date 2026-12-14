@@ -30,11 +30,12 @@ const pins02 = S => {
   const { c, l } = S.m02, b = base02(c), cx = cross02(b), used = new Set();
   const at = n => { let p = b.pos[n]; if (!p) { let h = [...n].reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) >>> 0, 7) % cx.length; for (let k = 0; k < cx.length && used.has(cx[h] + ''); k++) h = (h + 1) % cx.length; p = cx[h]; } used.add(p.slice(0, 2) + ''); return p; };
   const pin = (x, act, face) => ({ n: x.n, ic: x.ic, act, face, p: at(x.n) });
-  const sp = x => pin(x, a('go02', 'pl', x.n)), ev = x => pin(x, a('ev02', x.i)), tr = x => pin(x, a('go02', 'tr', x.n));
+  const sp = x => pin(x, a('go02', 'pl', x.n)), ev = x => pin(x, a('open25', x.i)), tr = x => pin(x, a('go02', 'tr', x.n));
   return [
     () => [...spot02(c).slice(0, 4).map(sp), ...spot02(c, 1).slice(0, 2).map(sp), ...ev02(c).map(ev), ...tour02(c).slice(0, 1).map(tr)],
     () => pal02(S, c).map(p => pin({ n: p.place }, a('go02', 'po', p.id), face36(p.who[2]))),
-    () => ev02(c).map(ev),
+    /* Ở lớp Sự kiện, ghim nằm đúng nơi tổ chức */
+    () => ev02(c).filter(x => keep25(S, [x.i]).length).map(x => b.pos[x.at] ? { ...ev(x), p: b.pos[x.at] } : ev(x)),
     () => spot02(c).map(sp),
     () => spot02(c, 1).map(sp),
     () => tour02(c).map(tr),
@@ -68,9 +69,8 @@ ${top.length ? `<button type="button" class="h02 go" ${a('lay02', 3)}><b>Nổi b
     return `${h(`Bạn bè ở ${c}<small>${ps.length} check-in</small>`)}${ps.map(p => `<button type="button" class="rw18 pl02" ${a('go02', 'po', p.id)}><i ${IMG(p.ph)}></i><span><b>${esc(p.place)}</b><small>${p.who[2]} · ${p.when}</small>${rate02({ r: p.r, cnt: p.n })}</span>${I('caret-right')}</button>`).join('')}`;
   }
   if (l === 2) {
-    const all = ev02(c), es = all.filter([() => 1, e => /cuối tuần|thứ bảy|chủ nhật/i.test(e.when || ''), e => !e.when][f]);
-    if (!all.length) return `${h(`Sự kiện tại ${c}`)}${none02(S, 'sự kiện')}`;
-    return `${h(`Sự kiện tại ${c}<small>${all.length} sự kiện</small>`)}${sort02(S, [[0, 'Tất cả'], [0, 'Cuối tuần'], [0, 'Chưa rõ ngày']])}${es.length ? es.map(e => `<button type="button" class="rw18" ${a('ev02', e.i)}><i ${IMG(e.img)}></i><span><b>${esc(e.n)}</b><small>${e.when || 'Thời gian chưa xác định'}</small><small>${e.at}, ${c}</small></span>${I('caret-right')}</button>`).join('') : '<p class="nt02">Không có sự kiện nào hợp với bộ lọc này.</p>'}`;
+    const all = ev02(c);
+    return `${h(`Sự kiện tại ${c}${all.length ? `<small>${all.length} sự kiện</small>` : ''}`)}${all.length ? list25(S, all.map(e => e.i)) : none02(S, 'sự kiện')}`;
   }
   if (l === 3 || l === 4) {
     const eat = l === 4, all = spot02(c, eat), by = f ? (p, q) => km02(p.km) - km02(q.km) : (p, q) => num02(q.cnt) - num02(p.cnt);
@@ -95,7 +95,7 @@ SCREEN.map02 = S => {
 const fit02 = app => {
   const all = pins02(app.S).map(x => x.p), near = all.filter(([x, y]) => Math.hypot(x - 980, y - 1180) < 520), p = (near.length ? near : all).map(q => spin56(app.S, q)); if (!p.length) p.push(spin56(app.S, [980, base02(app.S.m02.c).y]));
   const X = p.map(q => q[0]), Y = p.map(q => q[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y);
-  const z = Math.max(.3, Math.min(280 / (x1 - x0 || 1), 190 / (y1 - y0 || 1), 1));
+  const z = Math.max(.3, Math.min((app.S.m02.l === 2 ? 150 : 280) / (x1 - x0 || 1), 190 / (y1 - y0 || 1), 1));
   return { z, x: 180 - z * (x0 + x1) / 2, y: 300 - z * (y0 + y1) / 2 };
 };
 SCREEN.map02.after = app => {
@@ -133,7 +133,6 @@ Object.assign(ACT, {
   sv02(app, n) { flip(app.S.m02.sv, n); app.draw(); app.toast(app.S.m02.sv.has(n) ? `Đã lưu ${n}.` : 'Đã bỏ lưu.'); },
   ar02(app) { app.S.m02.moved = false; app.el.querySelector('.ar02').hidden = true; app.toast('Đã tìm lại trong khu vực đang xem.'); },
   go02(app, k, v) { app.close(); ({ pl: () => ACT.place06(app, v), tr: () => ACT.tour19(app, v), sh: () => ACT.see10(app, v), po: () => ACT.post09(app, v), jb: () => { leave02(app.S); ACT.seeJob(app, v); } })[k](); },
-  ev02(app, i) { app.open('ev04', i); },
   find02(app) { Object.assign(app.S.f04, { q: '', t: 0 }); ACT.go(app, 'find', 'Tìm'); },
   pals02(app) { ACT.find02(app); },
   plan02(app) { const { S } = app; leave02(S); S.home.q = `${S.m02.c}, `; app.close(); app.stack = [{ n: 'home' }]; app.draw(); if (!app.quiet) { const t = app.el.querySelector('.cmp textarea'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); } },
