@@ -65,7 +65,7 @@ const has09 = (j, n) => [...j.cur.ideas, ...j.cur.days.flat().map(raw58)].some(x
 
 /* Gửi cho bạn bè hoặc nhóm của chuyến đi, chọn được nhiều nơi nhận */
 const PAL09 = [['MA', 'b', 'Minh Anh'], ['QH', 'a', 'Quốc Huy'], ['TH', 'c', 'Thu Hà'], ['NP', 'c', 'Nam Phong']];
-const to09 = S => [...keys11(S).filter(k => S.jobs[k].cur && mem22(S.jobs[k]).length > 1).reverse().map(k => [city11(S.jobs[k]), `Nhóm ${mem22(S.jobs[k]).length} người`, `<i ${IMG(cover11(S.jobs[k]))}></i>`]), ...PAL09.map(p => [p[2], 'Bạn bè', ava(p[0], p[1])])];
+const to09 = S => [...keys11(S).filter(k => S.jobs[k].cur && mem22(S.jobs[k]).length > 1).reverse().map(k => [city11(S.jobs[k]), `Nhóm ${mem22(S.jobs[k]).length} người`, `<i ${IMG(cover11(S.jobs[k]))}></i>`, 'g:' + k]), ...PAL09.filter(p => !S.blk.has(p[2])).map(p => [p[2], 'Bạn bè', ava(p[0], p[1]), 'd:' + p[2]])];
 OVER.send09 = S => {
   const on = S.sd09;
   return sheet63('Gửi cho ai?', '', `<div class="to09" data-k="to09">${to09(S).map(([n, t, im], i) => `<button type="button" role="checkbox" aria-checked="${on.has(i)}" ${a('to09', i)}>${im}<span><b>${n}</b>${t}</span><u>${on.has(i) ? I('check') : ''}</u></button>`).join('')}</div><div class="two"><button type="button" class="btn tonal" ${a('copy14')}>${I('copy')}Chép link</button><button type="button" class="btn primary" ${on.size ? a('sent09') : a('link13')}>${on.size ? `${I('paper-plane-tilt')}Gửi${on.size > 1 ? ` ${on.size} nơi` : ''}` : `${I('share-network')}Gửi cách khác`}</button></div>`, 's13');
@@ -98,9 +98,10 @@ Object.assign(ACT, {
   hide09(app, f) { app.stack.pop(); ACT[f](app, app.S.po); },
   add09(app) { app.open('add09'); },
   put09(app, k) { const { S } = app, j = S.jobs[k], { place } = post(S.po), { ideas } = j.cur; ideas.push(place); app.close(); app.toast(`Đã thêm vào chuyến ${city11(j)}, phần Chưa xếp giờ`, () => ideas.splice(ideas.lastIndexOf(place), 1)); },
-  send09(app) { app.S.sd09 = new Set(); app.open('send09'); },
+  /* Mở từ một bài, một chuyến được chia sẻ hoặc một địa điểm */
+  send09(app, id) { const { S } = app; S.it09 = typeof id === 'string' ? { post: id } : app.top().n === 'place' ? { place: S.pl.n } : { post: S.sh.id }; S.sd09 = new Set(); app.open('send09'); },
   to09(app, i) { flip(app.S.sd09, i); still58(app, 'send09'); app.el.querySelectorAll('.to09 button')[i].focus({ preventScroll: true }); },
-  sent09(app) { const { S } = app, l = [...S.sd09].map(i => to09(S)[i][0]); app.close(); app.toast(l.length > 1 ? `Đã gửi tới ${l.length} nơi` : `Đã gửi cho ${l[0]}`); },
+  sent09(app) { const { S } = app, l = [...S.sd09].map(i => to09(S)[i]).map(x => { put03(S, x[3], { ...S.it09 }); return x[0]; }); app.close(); app.toast(l.length > 1 ? `Đã gửi tới ${l.length} nơi` : `Đã gửi cho ${l[0]}`); },
 });
 const at09 = (id, f) => app => { ACT.post09(app, id); f?.(app); };
 MAN.push(['09', 'Bài đăng và bình luận', 'explore', [
@@ -109,7 +110,7 @@ MAN.push(['09', 'Bài đăng và bình luận', 'explore', [
   ['c', 'Trả lời một bình luận', app => { ACT.says09(app, 'p6'); ACT.re09(app, 'p6.3'); const i = app.el.querySelector('.lov .sy10 input'); i.value = 'Mình cũng đang định hỏi câu này'; type09(app, i); }],
   ['d', 'Bài đầy đủ', at09('p2')],
   ['e', 'Bình luận trong bài', at09('p2', app => ACT.says10(app))],
-  ['f', 'Gửi cho bạn bè', at09('p2', app => { ACT.send09(app); ACT.to09(app, 1); ACT.to09(app, 2); })],
+  ['f', 'Gửi cho bạn bè', at09('p2', app => { ACT.send09(app, 'p2'); ACT.to09(app, 1); ACT.to09(app, 2); })],
   ['g', 'Thêm nơi này vào chuyến đi', at09('p2', app => ACT.add09(app))],
   ['h', 'Báo cáo bình luận', app => { ACT.says09(app, 'p6'); ACT.bad09(app, 'p6.0'); }],
 ]]);
