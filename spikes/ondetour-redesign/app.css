@@ -2143,7 +2143,10 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 .l11 .scroll>.vf39{margin:0 16px 16px}
 
 /* RD-70 Hướng dẫn lần đầu */
-.ob70{position:relative;background:var(--ink-900);overflow:hidden}
+.view:has(.ob70)::before{background:none}
+.view:has(.ob70) .sys{color:#fff}
+/* Chữ luôn nằm trên ảnh tối, nên nền tối của máy cũng dùng màu của nền sáng */
+.ob70{--color-primary:var(--blue-600);--color-on-primary:#fff;position:relative;background:var(--ink-900);overflow:hidden}
 .c64.ob70 header{position:absolute;top:0;right:0;z-index:3;padding:44px 16px 0}
 .ui .ob70 .sk70{min-height:44px;padding-inline:18px;border-radius:var(--radius-full);background:color-mix(in srgb,var(--ink-900) 30%,transparent);backdrop-filter:blur(12px);color:var(--color-on-primary);font-size:15px!important;font-weight:600}
 .ph70{position:absolute;inset:0;overflow:hidden}
