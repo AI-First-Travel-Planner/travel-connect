@@ -33,7 +33,7 @@ const feed = (S, l) => `<div class="feed">${l.map(p => card(S, p)).join('')}<p c
 /* Ba bảng tin nằm cạnh nhau, vuốt ngang để đổi; vạch dưới tab chạy theo tay */
 SCREEN.explore = S => {
   const h = S.feed, l = listOf(S), n = listOf(S, 1), f = l.filter(p => S.fol.has(p.who[2]));
-  return `<header class="home-t"><div class="htabs" role="tablist">${[h.at, 'Dành cho bạn', 'Bạn bè'].map((t, i) => `<button type="button" role="tab" aria-selected="${i === h.tab}" ${a('tab', i)}>${t}</button>`).join('')}<i></i></div>${ib('magnifying-glass', 'Tìm', a('go', 'find', 'Tìm'))}</header>
+  return `<header class="home-t">${ib('map-trifold', 'Bản đồ', a('open02'))}<div class="htabs" role="tablist">${[h.at, 'Dành cho bạn', 'Bạn bè'].map((t, i) => `<button type="button" role="tab" aria-selected="${i === h.tab}" ${a('tab', i)}>${t}</button>`).join('')}<i></i></div>${ib('magnifying-glass', 'Tìm', a('go', 'find', 'Tìm'))}</header>
 <div class="pager" data-k="pager"><div class="scroll" data-k="feed0" role="tabpanel" aria-label="${h.at}">${n.length ? feed(S, n) : empty('Hết bài để xem', `Không còn bài nào quanh ${h.at}.`)}</div>
 <div class="scroll" data-k="feed1" role="tabpanel" aria-label="Dành cho bạn">${l.length ? feed(S, l) : empty('Hết bài để xem', 'Check-in và chuyến đi công khai của mọi người sẽ hiện ở đây.')}</div>
 <div class="scroll" data-k="feed2" role="tabpanel" aria-label="Bạn bè">${f.length ? feed(S, f) : empty('Bạn bè chưa có bài nào', 'Những người bạn theo dõi chưa chia sẻ check-in hay lịch trình công khai. Theo dõi thêm người để tab này có nội dung.')}</div></div>${NAV(1)}`;
