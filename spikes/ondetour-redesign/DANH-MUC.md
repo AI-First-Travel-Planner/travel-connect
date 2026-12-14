@@ -61,7 +61,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 | RD-36 | Trang cá nhân | Tên, tên người dùng, ảnh đại diện, giới thiệu, Instagram, Facebook; người theo dõi, đang theo dõi; bản đồ thành phố đã tới, bản đồ lớn; bài check-in và chuyến đi của mình kèm ai xem được; Đã lưu: địa điểm, bài viết, lịch trình; lối vào Ví và Cài đặt | FL-25 | OFL-01, OFL-26, OFL-27 | Đã duyệt |
 | RD-73 | Hồ sơ du lịch | Tuổi, sở thích, phong cách, phương tiện, bỏ trống được | FL-02 | OFL-39 | Chưa vẽ |
 | RD-05 | Thông báo | Ba thẻ Tất cả, Lời mời, Yêu cầu; nhắc 30 phút trước hoạt động kèm thời gian đi, cả trên màn khoá; nhận lời mời thì vào chuyến của bạn bè và rời được; đồng ý hoặc từ chối người xin vào; hai người cùng sửa, phương án AI đã xong, tin nhắn, người theo dõi; đọc hết; chỉ xin quyền khi bấm bật | FL-29, FL-07, FL-27 | OFL-40, OFL-30 | Đã duyệt |
-| RD-39 | Cài đặt | Ngôn ngữ, tiền tệ, sáng tối, dùng khi mất mạng, mã giới thiệu, đăng xuất | FL-01, FL-22 | OFL-02, OFL-05, OFL-06 | Chưa vẽ |
+| RD-39 | Cài đặt | Tài khoản và xác minh email, ngôn ngữ, tự dịch bài, tiền tệ, giao diện tối, chọn loại thông báo, tải chuyến để dùng khi mất mạng, gửi thay đổi sau, mã giới thiệu, góp ý, đăng xuất | FL-01, FL-22, FL-29 | OFL-02, OFL-05, OFL-06, OFL-29 | Đã duyệt |
 | RD-47 | Quyền riêng tư | Dữ liệu sử dụng, ghi nhớ của AI, người đã chặn, chính sách | FL-31 | OFL-03, OFL-28 | Chưa vẽ |
 | RD-74 | Xoá tài khoản | Hai bước xác nhận, xoá xong thì đăng xuất | FL-03 | OFL-04 | Chưa vẽ |
 

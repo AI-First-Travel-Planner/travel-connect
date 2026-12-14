@@ -31,8 +31,8 @@ const live11 = S => keys11(S).filter(k => { const j = S.jobs[k], d = today11(j);
 const gone11 = j => j.done && !j.fresh && j.cur && today11(j) >= j.cur.days.length;
 const dots11 = (j, k) => ib('dots-three-vertical', `Tuỳ chọn chuyến ${city11(j)}`, a('menu11', k), 'dots');
 const tix11 = (S, k) => {
-  const j = S.jobs[k], p = ppl(j), wait = j.idle ? 'Chưa có lịch trình' : !j.done ? 'AI đang lên lịch trình' : !j.cur ? 'Chờ chọn phương án' : j.fresh ? 'Có phương án mới' : j.off ? 'Lịch trình chưa khớp' : '';
-  return `<article class="tix11"><button type="button" ${a('seeJob', k)}><span><b>${city11(j)}</b><span class="${j.off && !j.fresh ? 'off' : wait ? 'ai' : ''}">${wait ? I(j.idle ? 'calendar-blank' : j.off && !j.fresh ? 'warning-circle' : 'sparkle', 1) + wait : when11(j)}</span><span class="nums"><span>Ngày<b>${len31(j)}</b></span>${p ? `<span>Người đi<b>${p}</b></span>` : ''}</span></span><i ${IMG(cover11(j))}></i></button>${dots11(j, k)}</article>`;
+  const j = S.jobs[k], p = ppl(j), far = far39(S, k), wait = far ? 'Chưa tải về máy' : j.idle ? 'Chưa có lịch trình' : !j.done ? 'AI đang lên lịch trình' : !j.cur ? 'Chờ chọn phương án' : j.fresh ? 'Có phương án mới' : j.off ? 'Lịch trình chưa khớp' : '';
+  return `<article class="tix11"><button type="button" ${a('seeJob', k)}><span><b>${city11(j)}</b><span class="${j.off && !j.fresh ? 'off' : wait ? 'ai' : ''}">${wait ? I(far ? 'wifi-slash' : j.idle ? 'calendar-blank' : j.off && !j.fresh ? 'warning-circle' : 'sparkle', 1) + wait : when11(j)}</span><span class="nums"><span>Ngày<b>${len31(j)}</b></span>${p ? `<span>Người đi<b>${p}</b></span>` : ''}</span></span><i ${IMG(cover11(j))}></i></button>${dots11(j, k)}</article>`;
 };
 SCREEN.trips = S => {
   const ks = keys11(S).reverse(), on = live11(S), past = ks.filter(k => gone11(S.jobs[k])), next = ks.filter(k => !on.includes(k) && !past.includes(k));
