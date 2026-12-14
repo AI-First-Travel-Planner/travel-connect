@@ -68,7 +68,7 @@ SCREEN.shared = S => {
 <div class="by10"><button type="button" ${x.me ? a('go', 'me', 'Tài khoản') : a('user08', x.who[2])}>${ava(x.who[0], x.who[1])}<span><b>${x.who[2]}</b>${x.when}</span></button>${x.me ? '' : `<button type="button" class="btn tonal" aria-pressed="${fol}" ${a('fol10', x.who[2])}>${fol ? 'Đang theo dõi' : 'Theo dõi'}</button>`}</div></div></div>
 <div class="ac10"><button type="button" class="lk" aria-label="Thích" aria-pressed="${on}" ${a('like', id)}>${I('heart', on ? 1 : 0)}${x.l + on}</button><button type="button" aria-label="Bình luận, ${says}" ${a('says10')}>${I('chat-circle')}${says}</button>${x.me ? '' : `<button type="button" class="sv" aria-label="Lưu" aria-pressed="${sv}" ${a('save', id)}>${I('bookmark-simple', sv ? 1 : 0)}</button>`}<span>${x.use + got} lượt dùng<br>${x.see} lượt xem</span></div>
 ${x.txt ? `<p class="tx10">${vi ? x.vi : x.txt}</p>${x.vi ? `<button type="button" class="dich" ${a('tr', id)}>${vi ? 'Xem bản gốc' : 'Dịch sang tiếng Việt'}</button>` : ''}` : ''}
-<div class="go10"><button type="button" class="btn tonal" ${a('go', 'recap', 'Nhìn lại chuyến đi')}>${I('film-slate')}Video</button><button type="button" class="btn tonal" ${a('map10')}>${I('map-trifold')}Bản đồ</button>${x.me ? `<button type="button" class="btn primary" ${a('mine10')}>Mở lịch trình</button>` : `<button type="button" class="btn primary" ${a('use10', id)}>Dùng lịch này</button>`}</div>
+<div class="go10"><button type="button" class="btn tonal" ${a('rec10')}>${I('film-slate')}Video</button><button type="button" class="btn tonal" ${a('map10')}>${I('map-trifold')}Bản đồ</button>${x.me ? `<button type="button" class="btn primary" ${a('mine10')}>Mở lịch trình</button>` : `<button type="button" class="btn primary" ${a('use10', id)}>Dùng lịch này</button>`}</div>
 <ul class="kd10" aria-label="${n.length} điểm dừng theo loại">${kinds.map(([ic, t, c]) => `<li>${I(ic)}<b>${c}</b>${t}</li>`).join('')}</ul>
 <div class="sg10" role="tablist" aria-label="Kiểu xem">${['Câu chuyện', 'Lịch trình gọn'].map((t, i) => `<button type="button" role="tab" aria-selected="${i === short}" ${a('mode10', i)}>${t}</button>`).join('')}</div>
 ${x.t.days.map((l, d) => day10(x, l, d, short)).join('')}
@@ -135,11 +135,13 @@ Object.assign(ACT, {
     s.add(x); app.close(); ACT.back(app); app.toast(all ? `Đã ẩn mọi bài của ${n}` : 'Đã ẩn chuyến này', () => s.delete(x));
   },
   /* Chuyến của người khác nằm tạm cạnh các chuyến của mình dưới một khoá ẩn, không lọt vào danh sách nào */
-  map10(app) {
+  map10(app) { ACT.lend10(app); ACT.map56(app); },
+  rec10(app) { ACT.lend10(app); ACT.go(app, 'recap', 'Nhìn lại chuyến đi'); },
+  lend10(app) {
     const { S } = app, { id } = S.sh, x = src10(S, id);
     S.sh.was = [S.job, S.cur63, S.day];
     if (!x.me) Object.defineProperty(S.jobs, 'xem', { value: SH10[id].job, configurable: true, enumerable: false });
-    Object.assign(S, { job: x.me || 'xem', cur63: true, day: 0 }); ACT.map56(app);
+    Object.assign(S, { job: x.me || 'xem', cur63: true, day: 0 });
   },
   mine10(app) { const k = app.S.sh.id.slice(3); app.stack = [{ n: 'home' }]; ACT.seeJob(app, isNaN(k) ? k : +k); },
   use10(app, id) { app.open('use10', id); },
