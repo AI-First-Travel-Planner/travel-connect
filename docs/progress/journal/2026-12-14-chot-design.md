@@ -15,7 +15,7 @@
 
 ## Còn lại
 
-- `design/` vẫn lấy ảnh từ `spikes/mockups-cu/photos/`; muốn xoá bản cũ thì phải chuyển ảnh (kèm `CREDITS.md`) trước.
+- Ảnh và `CREDITS.md` đã chuyển sang `design/photos/` (Sang yêu cầu "chuyển ảnh sang design/ luôn đi"). `design/` không còn lấy gì từ bản cũ; bản cũ và `spikes/design-system/`, `spikes/brand/options/` lấy ảnh từ đây.
 - Spec design chính thức ở `specs/afp-design/app/` chưa đổi theo (submodule chỉ đọc, sửa ở repo `travel-spec`).
 - Journal cũ giữ nguyên đường dẫn cũ.
 - `spikes/brand/options/` thiếu `form.css`, `form.js` trong `spikes/design-system/` từ trước khi đổi tên.

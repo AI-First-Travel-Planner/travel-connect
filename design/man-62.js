@@ -19,7 +19,7 @@ const plans = j => {
   const alt = (j.again || 0) % 2;
   return (!j.again && j.names || (alt ? AGAIN : STYLES)).map((name, k) => [name, (k + alt) % 3]).map(([name, i]) => ({
     name, days,
-    img: own ? IMG(own[i][0]) : `style="background-image:url(../spikes/mockups-cu/photos/${w?.[1] || 'palms'}.jpg);background-size:auto 420px;background-position:${['20% 90%', '85% 85%', '50% 70%'][i]}"`,
+    img: own ? IMG(own[i][0]) : `style="background-image:url(photos/${w?.[1] || 'palms'}.jpg);background-size:auto 420px;background-position:${['20% 90%', '85% 85%', '50% 70%'][i]}"`,
     who: n > 1 ? `cho ${n} người` : n ? '' : 'mỗi người',
     at: Array.from({ length: days }, (_, d) => city62(j, d, days)[0]),
     list0: Array.from({ length: days }, (_, d) => { const [c, x] = city62(j, d, days); return (SAMPLE[c]?.[i][1] || COMMON[i])[x] || MORE62[(d + i * 2) % 6]; }),

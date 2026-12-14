@@ -1,7 +1,7 @@
 /* Bộ chạy chung. Mỗi khung là một app riêng: trạng thái S, chồng màn, lớp phủ. Dữ liệu là dữ liệu minh hoạ, nằm trong bộ nhớ. */
 const I = (n, w = 0, c = '') => { if (!PH[n]) throw new Error('Thiếu biểu tượng ' + n); return `<svg class="i ${c}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${PH[n][w]}</svg>`; };
 /* Hai ảnh có chủ thể lệch phải. Ảnh check-in là { p, f }, f là bộ lọc đã chọn */
-const IMG = x => { const p = x?.p || x; return `style="background-image:url(../spikes/mockups-cu/photos/${p}.jpg)${{ danang: ';background-position:82% 50%', dalat: ';background-position:72% 50%' }[p] || ''}${x?.f ? `;filter:${FX50[x.f][3]}` : ''}"`; };
+const IMG = x => { const p = x?.p || x; return `style="background-image:url(photos/${p}.jpg)${{ danang: ';background-position:82% 50%', dalat: ';background-position:72% 50%' }[p] || ''}${x?.f ? `;filter:${FX50[x.f][3]}` : ''}"`; };
 /* Hành động gắn vào phần tử: a('tên', tham số…) */
 const a = (...x) => `data-a='${JSON.stringify(x)}'`;
 const ib = (n, label, act, c = '', w = 0) => `<button type="button" class="iconbtn ${c}" aria-label="${label}" ${act}>${I(n, w)}</button>`;
