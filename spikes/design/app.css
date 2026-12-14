@@ -202,6 +202,7 @@ figcaption a{margin-right:8px;font-weight:700;color:var(--color-text-primary)}
 .ui .foot p{margin:0;text-align:center;font-size:15px;line-height:1.5;color:#fff}
 .foot b{display:block;font-size:17px}
 .ui .min61{left:12px;top:44px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff}
+.ui .stop61{position:absolute;right:12px;top:44px;min-height:48px;padding:0 18px;border:0;border-radius:24px;background:rgba(255,255,255,.2);color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.trip61 *,.trip61{animation:none!important}.trip61 .tell span:first-child{opacity:1!important}}
 
 /* So sánh 3 phương án */

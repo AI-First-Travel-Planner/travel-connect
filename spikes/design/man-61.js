@@ -18,7 +18,7 @@ ${j.done ? `<button type="button" class="fan" aria-label="Xem 3 phương án" ${
     : `<div class="globe" aria-hidden="true"><i ${p ? IMG(p) : ''}>${p ? '' : I('map-trifold', 2)}</i><div class="orbit">${ORBIT.map((k, i) => `<span style="--n:${i}"><em>${I(k)}</em></span>`).join('')}</div></div>`}
 <div class="tell"${j.done ? '' : ' aria-hidden="true"'}>${j.done ? '<span>Mình có 3 phương án cho bạn!</span>' : TELL.map(([k, t], i) => `<span style="--n:${i}">${I(k)}${t}</span>`).join('')}</div>
 <div class="walker">${j.done ? mascot('happy') + cheer() : LaCa.lc('bando', 'mc')}</div>
-<div class="foot"><p>${j.done ? 'Đang mở các phương án' : '<b>Thường mất dưới một phút</b>Bạn cứ dùng app, xong mình báo'}</p></div>${j.done ? '' : ib('caret-down', 'Thu nhỏ, AI vẫn làm tiếp', a('min61'), 'min61')}`;
+<div class="foot"><p>${j.done ? 'Đang mở các phương án' : '<b>Thường mất dưới một phút</b>Bạn cứ dùng app, xong mình báo'}</p></div>${j.done ? '' : ib('caret-down', 'Thu nhỏ, AI vẫn làm tiếp', a('min61'), 'min61') + `<button type="button" class="stop61" ${a('stop61')}>Huỷ</button>`}`;
 };
 SCREEN.plan = S => {
   const j = S.jobs[S.job];
@@ -45,7 +45,15 @@ const finish = (app, j) => {
 };
 /* Đổi thông tin chuyến giữa chừng thì lượt cũ bị bỏ, kết quả của nó không tính nữa */
 const runJob = (app, j) => { const run = j.run = (j.run || 0) + 1; if (!app.quiet) setTimeout(() => run === j.run && finish(app, j), 8000); };
+/* Huỷ: chuyến vẫn giữ thông tin đã nhập; đang lên lịch lại thì lịch trình cũ giữ nguyên. Không trừ lượt AI */
+OVER.stop61 = S => { const old = S.jobs[S.job].cur; return `<section class="dialog dlg" role="alertdialog" aria-label="Huỷ lên lịch"><b>Huỷ lên lịch?</b><p>${old ? 'AI sẽ dừng. Lịch trình hiện tại của chuyến giữ nguyên.' : 'AI sẽ dừng. Chuyến đi vẫn được lưu với thông tin bạn đã nhập, bạn lên lịch lại lúc nào cũng được.'} Lượt này không bị tính.</p><div class="acts"><button type="button" class="btn text" ${a('close')}>Tiếp tục chờ</button><button type="button" class="btn primary" ${a('stop61b')}>Huỷ lên lịch</button></div></section>`; };
 Object.assign(ACT, {
+  stop61(app) { app.open('stop61'); },
+  stop61b(app) {
+    const j = app.S.jobs[app.S.job];
+    j.run = (j.run || 0) + 1; Object.assign(j, { done: true, fresh: false, drafts: {}, sel: 0, idle: !j.cur });
+    app.close(); app.stack = [{ n: 'home' }]; app.draw(); app.toast(j.cur ? 'Đã huỷ. Lịch trình cũ giữ nguyên' : 'Đã huỷ. Chuyến đi vẫn được lưu');
+  },
   plan(app) {
     const { S } = app, { q, d, n, b } = S.home, run = keys11(S).find(k => !S.jobs[k].done);
     if (run != null) { ACT.seeJob(app, run); return app.toast('Chuyến này sắp xong. Bạn đợi một chút rồi lên chuyến tiếp nhé'); }
@@ -63,4 +71,6 @@ MAN.push(['61', 'AI đang lên lịch trình', 'home', [
   ['', 'Đang lên lịch', ask],
   ['b', 'Thu nhỏ về Trang chủ', app => { ask(app); ACT.min61(app); }],
   ['c', 'Vừa xong, tự mở màn chọn phương án', app => { ask(app); app.S.jobs[0].done = true; app.draw(); }],
+  ['d', 'Hỏi trước khi huỷ', app => { ask(app); ACT.stop61(app); }],
+  ['e', 'Đã huỷ, chuyến vẫn được lưu', app => { ask(app); ACT.stop61b(app); }],
 ]]);
