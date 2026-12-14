@@ -71,4 +71,4 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 |---|---|
 | FL-06 | Xử lý bên trong |
 | FL-32, FL-33, FL-35 | Hiệu năng, đánh giá chất lượng, dữ liệu 6 điểm đến |
-| FL-34 | Việc phát hành. Phần người dùng thấy nằm ở RD-62 (báo phương án) và RD-74 (xoá tài khoản) |
+| FL-34 | Việc phát hành. Phần người dùng thấy nằm ở RD-47 (quyền riêng tư) và RD-74 (xoá tài khoản) |

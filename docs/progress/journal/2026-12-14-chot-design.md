@@ -78,3 +78,10 @@ Còn lại:
 | MASTER lên v1.4, trỏ bản xem được sang `prototype/` | `afp-design/app/MASTER.md` |
 
 - Gitlink `specs` ở repo này chưa đổi; cập nhật sau khi PR bên `travel-spec` merge.
+
+## Trang chủ và thanh dưới của bộ RD (chốt 13/12, ghi bổ sung 15/12)
+
+- Ghi nhận: **Sang chốt** "app tôi tập trung vào lên plan bằng AI" → Trang chủ là màn lên lịch bằng AI (RD-01); bảng tin check-in chuyển sang tab Khám phá (RD-60).
+- Thanh dưới của bộ RD: Trang chủ, Khám phá, nút máy ảnh không chữ, Cộng đồng, Tài khoản. Ngày 14/12 Sang duyệt thanh dưới nổi, giữ nguyên năm mục này (`2026-12-14-navbar.md`).
+- Thay quyết định 12/12 "sửa thành Trang chủ Khám phá Hành trình Tài khoản", nút AI ở giữa (`2026-12-12-design-system.md`).
+- Chưa đổi theo: CR nháp ở `docs/progress/cr-drafts/` và trang `spikes/design/design-system/` vẫn vẽ bộ 12/12. Bộ 13/12 là bản hiện hành.
