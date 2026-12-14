@@ -83,7 +83,7 @@ const D63 = new Date(2026, 11, 25);
 const date63 = (S, i) => { const x = new Date(job(S).at || D63); x.setDate(x.getDate() + i); return x; };
 const dm = x => `${x.getDate()}/${x.getMonth() + 1}`;
 const dayName = (S, i) => { const x = date63(S, i); return S.cur63 && !job(S).hid ? `${x.getDate()} thg ${x.getMonth() + 1}` : `Ngày ${i + 1}`; };
-const rail63 = (h, sub, l, d, k) => l ? `<h2 class="sec">${h}<small>${sub}</small></h2><div class="rail" data-k="${k}">${l.map(([n, p, s5, c, km, ad]) => `<article class="hot63"><button type="button" ${a('go', 'place', n)}><i ${IMG(p)}></i><b>${n}</b><span>${star(s5, c)} · ${km}</span><small>${full(ad)}</small></button>${ib('plus', `Thêm ${n} vào ngày ${d + 1}`, a('hot63', n, p))}</article>`).join('')}</div>` : '';
+const rail63 = (h, sub, l, d, k) => l ? `<h2 class="sec">${h}<small>${sub}</small></h2><div class="rail" data-k="${k}">${l.map(([n, p, s5, c, km, ad]) => `<article class="hot63"><button type="button" ${a('place06', n)}><i ${IMG(p)}></i><b>${n}</b><span>${star(s5, c)} · ${km}</span><small>${full(ad)}</small></button>${ib('plus', `Thêm ${n} vào ngày ${d + 1}`, a('hot63', n, p))}</article>`).join('')}</div>` : '';
 const head63 = (h, sub, to, label) => `<div class="hd63"><h2 class="sec">${h}${sub ? `<small>${sub}</small>` : ''}</h2>${ib('arrow-right', 'Xem tất cả ' + label, a('go', to, label))}</div>`;
 const loose63 = (h, l, f) => l.length ? `<h2 class="sec">${h}</h2>${l.map((n, i) => `<div class="idea63"><b>${n}</b><button type="button" class="btn tonal" ${a(f, i)}>Đưa vào lịch</button></div>`).join('')}` : '';
 /* Thanh trên và ảnh bìa, dùng chung cho các tab của chuyến đi */
@@ -206,7 +206,7 @@ ${idea == null ? `<div class="tools63">${tool('push-pin', 'Cố định', a('pin
 };
 OVER.swap63 = (S, id) => {
   const s = id ? list63(S).find(x => x.id === id) : trip(S).bed;
-  return `<section class="osheet s63" role="dialog" aria-label="Lựa chọn khác"><div class="sh"><b>${id ? 'Ăn ở đâu?' : 'Nghỉ đêm ở đâu?'}</b>${ib('x', 'Đóng', a('close'))}</div>${s.opts.map(([n, p], k) => `<button type="button" aria-pressed="${k === s.o}" ${a('set63', id, k)}><i>${I(id ? 'fork-knife' : 'bed', 1)}</i><span><b>${n}</b>${AWAY[k]}, ${money(p * 1000)}</span>${k === s.o ? I('check-circle', 1) : ''}</button>`).join('')}</section>`;
+  return `<section class="osheet s63" role="dialog" aria-label="Lựa chọn khác"><div class="sh"><b>${id ? 'Ăn ở đâu?' : 'Nghỉ đêm ở đâu?'}</b>${ib('x', 'Đóng', a('close'))}</div>${s.opts.map(([n, p], k) => `<button type="button" aria-pressed="${k === s.o}" ${a('set63', id, k)}><i>${I(id ? 'fork-knife' : 'bed', 1)}</i><span><b>${n}</b>${AWAY[k] ? AWAY[k] + ', ' : ''}${money(p * 1000)}</span>${k === s.o ? I('check-circle', 1) : ''}</button>`).join('')}</section>`;
 };
 OVER.del63 = S => `<section class="dialog dlg" role="alertdialog" aria-label="Xoá hoạt động"><b>Xoá hoạt động ${nameOf(S.ed.s)}?</b><p>Các nơi khác giữ nguyên giờ.</p><div class="acts"><button type="button" class="btn text" ${a('close')}>Huỷ</button><button type="button" class="btn destructive" ${a('del63ok')}>Xoá</button></div></section>`;
 /* Vẽ lại bảng đang mở tại chỗ, không chạy lại hiệu ứng trượt lên */

@@ -42,7 +42,7 @@ SCREEN.post = S => {
   const id = S.po, p = post(id), on = S.feed.like.has(id), sv = S.feed.save.has(id), fol = S.fol.has(p.who[2]), n = cms09(S, id).length;
   return `<div class="sh10 p09"><div class="bar10">${ib('arrow-left', 'Quay lại', a('back'))}<b aria-hidden="true">${p.place}</b>${ib('dots-three', 'Tuỳ chọn', a('menu09'), 'dots')}</div>
 <div class="scroll main" data-k="p09"><div class="ph10" role="img" aria-label="Ảnh chụp tại ${p.place}" ${IMG(p.ph)}></div>
-<div class="tk10"><div><button type="button" class="pl09" ${a('go', 'place', p.place)}><h1>${p.place}</h1><p>${star(p.r, p.n)}<u></u>${p.km} km</p><p>${p.ad}</p></button>
+<div class="tk10"><div><button type="button" class="pl09" ${a('place06', p.place)}><h1>${p.place}</h1><p>${star(p.r, p.n)}<u></u>${p.km} km</p><p>${p.ad}</p></button>
 <dl aria-label="Điểm ${p.who[2]} chấm">${MARK09.map((t, i) => `<div><dt>${t}</dt><dd>${p.s[i]}${I('star', 1)}</dd></div>`).join('')}</dl>
 <div class="by10"><button type="button" ${a('go', 'user', 'Trang của ' + p.who[2])}>${ava(p.who[0], p.who[1])}<span><b>${p.who[2]}</b>${p.when}</span></button><button type="button" class="btn tonal" aria-pressed="${fol}" ${a('fol10', p.who[2])}>${fol ? 'Đang theo dõi' : 'Theo dõi'}</button></div></div></div>
 <div class="ac10"><button type="button" class="lk" aria-label="Thích" aria-pressed="${on}" ${a('like', id)}>${I('heart', on ? 1 : 0)}${p.l + on}</button><button type="button" aria-label="Bình luận, ${n}" ${a('says10')}>${I('chat-circle')}${n}</button><button type="button" aria-label="Gửi cho bạn bè" ${a('send09', id)}>${I('paper-plane-tilt')}</button><button type="button" class="sv" aria-label="Lưu" aria-pressed="${sv}" ${a('save', id)}>${I('bookmark-simple', sv ? 1 : 0)}</button></div>
@@ -77,7 +77,7 @@ const find09 = (app, k) => cms09(app.S, app.S.cid).find(c => c.k === k);
 const focus09 = app => { if (!app.quiet) app.el.querySelector(`${app.over ? '.lov ' : ''}.sy10 input`)?.focus({ preventScroll: true }); };
 STATE.cid = () => '';
 Object.assign(ACT, {
-  post09(app, id) { const { S } = app; S.po = S.cid = id; app.stack.push({ n: 'post' }); app.draw(); app.el.querySelector('.p09 .main').scrollTop = 0; past10(app); },
+  post09(app, id) { const { S } = app; S.po = S.cid = id; app.stack.push({ n: 'post', s: { po: id, cid: id } }); app.draw(); app.el.querySelector('.p09 .main').scrollTop = 0; past10(app); },
   says09(app, id) { app.S.cid = id; app.open('say09', id); },
   like09(app, id) { flip(app.S.feed.like, id); draw09(app); },
   says10(app) { app.el.querySelector('.cm10').scrollIntoView({ block: 'end', behavior: app.quiet ? 'instant' : 'smooth' }); focus09(app); },

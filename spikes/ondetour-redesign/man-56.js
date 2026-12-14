@@ -156,7 +156,7 @@ Object.assign(ACT, {
   up56(app) { app.S.m.up = !app.S.m.up; app.draw(); },
   fit56(app) { glide56(app, fit56(app.S)); },
   /* Mở từ chi tiết hoạt động thì quay lại chính màn đó, không chồng thêm */
-  see56(app, id, d) { if (app.S.job === 'xem') return ACT.go(app, 'place', nameOf(trip(app.S).days[d].find(s => s.id === id))); app.S.day = d; if (!app.S.cur63) return ACT.edit63(app, id); if (app.stack.at(-2)?.n === 'stop') app.stack.pop(), app.stack.pop(); ACT.stop57(app, id); },
+  see56(app, id, d) { if (app.S.job === 'xem') return ACT.place06(app, nameOf(trip(app.S).days[d].find(s => s.id === id))); app.S.day = d; if (!app.S.cur63) return ACT.edit63(app, id); if (app.stack.at(-2)?.n === 'stop') app.stack.pop(), app.stack.pop(); ACT.stop57(app, id); },
 });
 const on56 = (f, g) => app => { kept63(app); f?.(app); tap(app, '[data-a*=map56]'); g?.(app); };
 MAN.push(['56', 'Bản đồ chuyến đi', 'home', [
