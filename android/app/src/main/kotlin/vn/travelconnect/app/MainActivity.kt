@@ -1,4 +1,4 @@
-package com.example.travel_connect
+package vn.travelconnect.app
 
 import io.flutter.embedding.android.FlutterActivity
 
