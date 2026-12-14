@@ -4,6 +4,17 @@ body{margin:0;background:#DDE5EE;color:var(--color-text-primary);font-family:var
 .man h2{margin:0 0 24px;font-size:32px;line-height:1.2;letter-spacing:-.02em}
 .man h2 small{display:block;margin-bottom:4px;font-size:15px;letter-spacing:0;color:var(--color-primary)}
 .man>div{display:flex;flex-wrap:wrap;gap:40px 32px}
+html{scroll-padding-top:76px}
+.cums{position:sticky;top:0;z-index:20;display:flex;gap:8px;padding:12px 40px;overflow-x:auto;scrollbar-width:none;background:#DDE5EE}
+.cums a{display:flex;align-items:center;gap:8px;flex:none;min-height:44px;padding:0 16px 0 8px;border-radius:22px;background:var(--color-surface);font-size:15px;font-weight:600;text-decoration:none;color:var(--color-text-primary)}
+.cums b,.cum>header>b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--color-primary);font-size:15px;color:var(--color-on-primary)}
+.cum{margin:24px 40px 72px;padding-bottom:16px;border-radius:40px;background:color-mix(in srgb,var(--color-surface) 45%,transparent)}
+.cum>header{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px 20px;padding:40px 40px 0}
+.cum>header>b{width:56px;height:56px;font-size:28px}
+.cum h1{margin:0;font-size:44px;line-height:1.2;letter-spacing:-.02em}
+.cum>header p{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0;font-size:16px;color:var(--color-text-secondary)}
+.cum>header p a{display:flex;align-items:center;min-height:44px;font-weight:600;color:var(--color-primary)}
+.cum>header svg.i{width:18px;height:18px}
 figure{margin:0;width:360px}
 figcaption{margin-bottom:10px;font-size:14px;line-height:20px;color:var(--color-text-secondary)}
 figcaption a{margin-right:8px;font-weight:700;color:var(--color-text-primary)}

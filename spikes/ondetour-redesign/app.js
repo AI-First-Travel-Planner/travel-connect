@@ -93,6 +93,16 @@ ACT.undo = app => { app.undo?.(); app.clear(); app.draw(); };
 /* Vị trí của nút trong khung, để đặt bảng chọn cạnh nút vừa bấm */
 const spot = (app, b) => { const r = b.getBoundingClientRect(), f = app.el.getBoundingClientRect(); return { r: f.right - r.right, t: r.top - f.top, b: r.bottom - f.top }; };
 
+/* Tám cụm theo đường đi của người dùng, từ lúc mở app lần đầu tới lúc quản lý tài khoản. Màn chưa có trong cụm nào thì nằm ở cuối bảng */
+const CUM = [
+  ['Bắt đầu', ['70', '71', '72', '73']],
+  ['Lên lịch bằng AI', ['01', '31', '61', '62', '28']],
+  ['Chỉnh lịch trình', ['63', '57', '58', '18', '19', '56', '64', '65']],
+  ['Chuyến đi và nhóm', ['11', '13', '14', '16']],
+  ['Trên đường và nhìn lại', ['66', '50', '22', '54', '15']],
+  ['Khám phá', ['60', '04', '02', '06', '25', '42']],
+  ['Cộng đồng', ['09', '10', '08', '03']],
+  ['Cá nhân', ['36', '05', '39', '47', '74']]];
 /* MAN: [mã, tên màn, màn đầu, [[hậu tố, trạng thái, hàm đưa app tới trạng thái đó]]]. Thêm ?man=01c để chỉ mở một khung. */
 const start = () => document.fonts.ready.then(() => {
   const only = new URLSearchParams(location.search).get('man'), board = document.getElementById('board');
@@ -100,6 +110,12 @@ const start = () => document.fonts.ready.then(() => {
   const run = (el, { s, f }) => { const app = App(el, s); f?.(app); app.quiet = false; return app; };
   const one = shots.find(s => s.c === only);
   if (one) { document.body.className = 'solo'; board.innerHTML = '<div class="view ui"></div>'; run(board.firstChild, one); return; }
-  board.innerHTML = MAN.map(([c, n, , l]) => `<section class="man"><h2><small>RD-${c}</small>${n}</h2><div>${l.map(([x, t]) => `<figure id="RD-${c}${x}"><figcaption><a href="?man=${c}${x}">RD-${c}${x}</a>${t}</figcaption><div class="view ui"></div></figure>`).join('')}</div></section>`).join('');
+  const man = ([c, n, , l]) => `<section class="man" id="man-${c}"><h2><small>RD-${c}</small>${n}</h2><div>${l.map(([x, t]) => `<figure id="RD-${c}${x}"><figcaption><a href="?man=${c}${x}">RD-${c}${x}</a>${t}</figcaption><div class="view ui"></div></figure>`).join('')}</div></section>`;
+  const rest = MAN.map(m => m[0]).filter(c => !CUM.some(k => k[1].includes(c)));
+  const cum = [...CUM, ...rest.length ? [['Chưa xếp cụm', rest]] : []].map(([t, l]) => [t, l.map(c => MAN.find(m => m[0] === c)).filter(Boolean)]);
+  board.innerHTML = `<nav class="cums" aria-label="Các cụm">${cum.map(([t], i) => `<a href="#cum-${i + 1}"><b>${i + 1}</b>${t}</a>`).join('')}</nav>` + cum.map(([t, l], i) => `<section class="cum" id="cum-${i + 1}"><header><b>${i + 1}</b><h1>${t}</h1><p>${l.map(m => `<a href="#man-${m[0]}">${m[1]}</a>`).join(I('arrow-right'))}</p></header>${l.map(man).join('')}</section>`).join('');
   shots.forEach(s => run(document.querySelector(`#RD-${s.c} .view`), s));
+  /* Khung có ô nhập tự kéo trang xuống, nên đưa về đầu bảng hoặc về cụm ghi trong địa chỉ */
+  const to = location.hash && document.getElementById(location.hash.slice(1));
+  if (to) to.scrollIntoView(); else scrollTo(0, 0);
 });
