@@ -37,6 +37,7 @@ function App(el, first) {
     el.classList.remove('blue'); el.classList.toggle('new03', unread03(app.S)); el.classList.toggle('new05', unread05(app.S));
     if (!need) SCREEN[app.top().n].after?.(app);
     paint39(app, lay);
+    moveNav(app);
     if (app.hit) find(app.hit)?.classList.add('hit');
     app.hit = null;
     if (focus) find(focus)?.focus({ preventScroll: true });
