@@ -2102,6 +2102,34 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 .ui .a71 .ft31 .sw71{margin-top:2px}
 .c64.a71 header:not(:has(.iconbtn)){min-height:48px;padding-left:20px}
 
+/* RD-72 Xác minh email, đặt lại mật khẩu */
+.v72{background:var(--color-surface)}
+.ui .v72 .scroll>.state{padding-inline:28px}
+.ic72{display:grid;place-items:center;width:112px;height:112px;margin-bottom:8px;border-radius:50%;background:var(--color-primary-container);color:var(--color-primary)}
+.ui .ic72 svg.i{width:52px;height:52px}
+.ui .v72 .state b{font-size:24px;line-height:32px;text-wrap:balance}
+.ui .v72 .state p{font-size:16px;line-height:25px}
+.v72 .state p b,.em72 b{color:var(--color-text-primary)}
+.ui .v72 .state p b{font-size:inherit;line-height:inherit;overflow-wrap:anywhere}
+.ui .v72 .ft31{display:flex;flex-direction:column;gap:2px;background:none}
+.ui .v72 .ft31 .text{gap:8px}
+.ui .v72 .ft31 .text svg.i{width:20px;height:20px}
+.go72{margin-top:14px}
+.ui .go72 .btn{min-height:54px;border-radius:18px;font-size:16px!important}
+.em72{margin:0 12px 8px 0}
+.em72 small{font-size:13px;color:var(--color-text-secondary)}
+.em72 b{display:block;margin:6px 0 8px;font-size:18px;line-height:26px}
+.ui .em72 p{margin:0 0 18px;font-size:15px;line-height:23px;color:var(--color-text-secondary)}
+.ui .em72 .btn{min-height:54px;border-radius:18px;font-size:16px!important}
+.ui .w72 .scroll>.state{flex:1 0 auto;padding:0 12px}
+.ui .w72 .ok72{width:72px;height:72px;color:var(--color-success)}
+.ui .w72 .state:has([d*="M128,24"]) .ok72{color:var(--color-success)}
+.ui .w72 .f71{padding:0 0 20px}
+.ui .w72 .btn.primary{min-height:54px;border-radius:18px;font-size:16px!important}
+.ui .w72 .f71 p{margin:6px 4px 0;font-size:14px;line-height:20px}
+.ui .w72 .f71 p.bad{color:var(--color-error)}
+.l11 .scroll>.vf39{margin:0 16px 16px}
+
 /* Lớp phủ */
 .osheet{position:absolute;z-index:7;inset:auto 0 0;padding:12px 8px 32px 20px;border-radius:28px 28px 0 0;background:var(--color-surface);box-shadow:var(--elevation-sheet);animation:rise var(--motion-base) var(--ease-standard)}
 @keyframes rise{from{transform:translateY(100%)}}

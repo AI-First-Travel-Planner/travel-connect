@@ -32,7 +32,7 @@ SCREEN.settings = S => {
   const { st, of } = S, old = S.home.mine, ok = S.au.ok ?? old, inv = inv05(S).length, rq = req05(S).length;
   return `<div class="c64 m11 st39"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>Cài đặt</h1></header><div class="scroll" data-k="st39">
 <section class="ac39">${pic36(S.me36)}<div><b>${esc(S.me36.n)}</b><span>${S.au.mail}</span><small>Đăng nhập bằng ${S.au.g ? 'Google' : 'email'}${ok ? `<i>${I('check-circle', 1)}Đã xác minh</i>` : ''}</small></div></section>
-${ok ? '' : `<section class="vf39"><p>Email của bạn chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.</p><button type="button" class="btn tonal" ${a('mail39')}>Gửi lại email</button></section>`}
+${vf72(S)}
 <div class="box11">${row39('suitcase', 'Hồ sơ du lịch', a('go', 'profile', 'Hồ sơ du lịch'), { sub: 'Sở thích và cách đi của bạn' })}</div>
 <h2 class="sec">Tuỳ chọn</h2><div class="box11">${tog39(S, 'translate', 'Ngôn ngữ', 'lang', st.lang)}${pick39(S, 'lang', LANG39.map(x => [x, x]))}
 ${sw39('translate', 'Tự động dịch bài viết', a('auto39'), st.auto)}
