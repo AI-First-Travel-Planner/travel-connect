@@ -88,7 +88,7 @@ const head63 = (h, sub, to, label) => `<div class="hd63"><h2 class="sec">${h}${s
 const loose63 = (h, l, f) => l.length ? `<h2 class="sec">${h}</h2>${l.map((n, i) => `<div class="idea63"><b>${n}</b><button type="button" class="btn tonal" ${a(f, i)}>Đưa vào lịch</button></div>`).join('')}` : '';
 /* Thanh trên và ảnh bìa, dùng chung cho các tab của chuyến đi */
 const TABS63 = [['itinerary', 'Lịch trình'], ['spend', 'Chi tiêu'], ['memory', 'Kỷ niệm'], ['notes', 'Ghi chú']];
-const bar63 = S => `<div class="bar63">${ib('arrow-left', 'Quay lại', a('back'))}<b aria-hidden="true">${city11(job(S))}</b>${S.cur63 ? ib('dots-three-vertical', 'Tuỳ chọn chuyến đi', a('menu63'), 'dots') : ib('coins', 'Chi phí ước tính', a('cost64'))}</div>`;
+const bar63 = S => `<div class="bar63">${ib('arrow-left', 'Quay lại', a('back'))}<b aria-hidden="true">${city11(job(S))}</b>${S.cur63 ? `<button type="button" class="ask28" aria-label="Nhờ La Cà sửa lịch trình" ${a('ask28', 1)}><i>${LaCa.dau('chibi')}</i></button>` + ib('dots-three-vertical', 'Tuỳ chọn chuyến đi', a('menu63'), 'dots') : ib('coins', 'Chi phí ước tính', a('cost64'))}</div>`;
 const cov63 = (S, on) => {
   const t = trip(S), j = job(S), cur = S.cur63, end = date63(S, (cur ? len31(j) : t.days.length) - 1);
   return `<header class="cov63 ${cur ? '' : 'no63'}" ${IMG(cover11(j))}><div><div class="ttl63"><div><h1>${city11(j)} <small>${t.name}</small></h1><p>${I('calendar-blank')}${cur ? `${dm(date63(S, 0))} – ${dm(end)}/${end.getFullYear()}` : `${t.days.length} ngày`}<i>•</i>${I('users')}${ppl(j) || j.n || 1}<i>•</i>${t.days.flat().length} hoạt động</p></div>${on === 'itinerary' ? ib('path', 'Xem đường đi trên bản đồ', a('map56')) : ''}</div>
