@@ -1,5 +1,5 @@
 /* RD-72 Xác minh email, đặt lại mật khẩu. Câu chữ theo page spec auth-verify-email, auth-forgot-password, web/email-verify, web/password-reset. Liên kết trong email mở trang web, nên bản mẫu có hộp thư và trang web giả để bấm hết luồng */
-STATE.rs = () => ({ sent: false, msg: '', g: false, used: false, w: null });
+STATE.rs = () => ({ sent: false, used: false, w: null });
 const ok72 = S => !!(S.au.g || (S.au.ok ?? S.home.mine));
 /* Dòng nhắc ở đầu danh sách chuyến đi và Cài đặt. Không đóng hẳn được, xác minh xong thì tự mất */
 const vf72 = S => ok72(S) ? '' : `<section class="vf39"><p>Email của bạn chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.</p><button type="button" class="btn tonal" ${a('mail39')}>Gửi lại email</button></section>`;
@@ -8,10 +8,10 @@ const sent72 = (h, p, btns) => `<div class="c64 v72"><div class="scroll"><div cl
 SCREEN.verify = S => sent72('Kiểm tra hộp thư của bạn', `Chúng tôi đã gửi email xác minh tới <b>${esc(S.au.mail)}</b>. Bạn vẫn dùng đầy đủ ứng dụng trong lúc chưa xác minh.`, `<button type="button" class="btn primary block" ${a('next72')}>Tiếp tục</button><button type="button" class="btn text block" ${a('mail39')}>Gửi lại email xác minh</button>${mailbtn72('v')}`);
 SCREEN.forgot = S => {
   const { rs, au } = S, e = au.f.e.trim();
-  if (rs.sent) return sent72('Đã gửi liên kết', `Đã gửi liên kết đặt lại mật khẩu tới <b>${esc(e)}</b>. Mở email và làm theo hướng dẫn.`, `<button type="button" class="btn primary block" ${a('login72')}>Về đăng nhập</button><button type="button" class="btn text block" ${a('again72')}>Gửi lại</button>${mailbtn72('r')}`);
-  return page71('Quên mật khẩu', `<p class="gm71">Nhập email đã đăng ký. Chúng tôi sẽ gửi liên kết đặt lại mật khẩu.</p>${fd71(S, 'e', 'Email', 'email')}${rs.msg ? `<p class="bad" role="alert">${rs.msg}</p>` : ''}${rs.g ? `<div class="go72">${gbtn71}</div>` : ''}`, `<button type="button" class="btn primary block" ${a('send72')}>Gửi liên kết</button>`);
+  if (rs.sent) return sent72('Kiểm tra hộp thư của bạn', `Nếu <b>${esc(e)}</b> có tài khoản đăng nhập bằng mật khẩu, bạn sẽ nhận được liên kết đặt lại mật khẩu trong vài phút. Không thấy email thì xem thêm trong thư rác.`, `<button type="button" class="btn primary block" ${a('login72')}>Về đăng nhập</button><button type="button" class="btn text block" ${a('again72')}>Gửi lại</button>${mailbtn72('r')}`);
+  return page71('Quên mật khẩu', `<p class="gm71">Nhập email đã đăng ký. Chúng tôi sẽ gửi liên kết đặt lại mật khẩu.</p>${fd71(S, 'e', 'Email', 'email')}`, `<button type="button" class="btn primary block" ${a('send72')}>Gửi liên kết</button>`);
 };
-SCREEN.forgot.input = (app, e) => { SCREEN.login.input(app, e); const { rs } = app.S; if (rs.msg) { rs.msg = ''; rs.g = false; app.el.querySelector('.f71 p.bad[role=alert]')?.remove(); app.el.querySelector('.go72')?.remove(); } };
+SCREEN.forgot.input = (app, e) => SCREEN.login.input(app, e);
 
 /* Hộp thư giả: một email mới nhất */
 OVER.box72 = (S, k) => { const v = k === 'v'; return sheet63('Hộp thư', '', `<article class="em72"><small>Lịch trình AI · 09:30</small><b>${v ? 'Xác minh email của bạn' : 'Đặt lại mật khẩu'}</b><p>${v ? 'Bấm nút bên dưới để xác minh email cho tài khoản của bạn.' : 'Bạn vừa yêu cầu đặt lại mật khẩu. Nếu không phải bạn, hãy bỏ qua email này.'}</p><button type="button" class="btn primary block" ${a('link72', k)}>${v ? 'Xác minh email' : 'Đặt mật khẩu mới'}</button></article>`, 's13'); };
@@ -33,13 +33,11 @@ Object.assign(ACT, {
   next72(app) { app.stack = [{ n: 'home' }]; app.draw(); },
   login72(app) { app.S.rs.sent = false; app.top().n = 'login'; app.draw(); },
   send72(app) {
-    const { au, rs } = app.S, e = au.f.e.trim(), ac = au.acc.find(x => x.m === e);
-    Object.assign(rs, { msg: '', g: false }); au.er = { e: !e ? 'Nhập email.' : !MAIL71.test(e) ? 'Email không đúng định dạng.' : '' };
+    const { au, rs } = app.S, e = au.f.e.trim();
+    au.er = { e: !e ? 'Nhập email.' : !MAIL71.test(e) ? 'Email không đúng định dạng.' : '' };
     if (au.er.e) return bad71(app);
-    if (!ac) rs.msg = 'Email này chưa có tài khoản.';
-    else if (ac.g && !ac.p) { rs.msg = 'Tài khoản này đăng nhập bằng Google nên không có mật khẩu. Hãy chọn "Tiếp tục với Google".'; rs.g = true; }
-    else if (!ac.ok) rs.msg = 'Email này chưa được xác minh nên chưa đặt lại mật khẩu được. Hãy mở email xác minh chúng tôi đã gửi khi bạn đăng ký.';
-    else { rs.sent = true; rs.used = false; }
+    /* Mọi email đúng định dạng nhận cùng một câu, để không lộ email có tài khoản hay không, là Google hay chưa xác minh (Sang chốt 15/12) */
+    rs.sent = true; rs.used = false;
     app.draw();
   },
   again72(app) { app.S.rs.used = false; app.toast(`Đã gửi lại liên kết tới ${app.S.au.f.e.trim()}`); },
@@ -69,7 +67,6 @@ MAN.push(['72', 'Xác minh email, đặt lại mật khẩu', 'welcome', [
   ['c', 'Đã xác minh email', app => { new72(app); ACT.link72(app, 'v'); }],
   ['d', 'Nhắc xác minh ở danh sách chuyến đi', app => { new72(app); ACT.next72(app); ACT.go(app, 'trips'); }],
   ['e', 'Quên mật khẩu', fg72(MAIL39)],
-  ['f', 'Tài khoản Google không có mật khẩu', app => { app.S.au.acc.push({ m: 'an.nguyen@example.com', ok: true, g: true }); fg72('an.nguyen@example.com', ACT.send72)(app); }],
   ['g', 'Đã gửi liên kết', fg72(MAIL39, ACT.send72)],
   ['h', 'Đặt mật khẩu mới', fg72(MAIL39, app => { ACT.send72(app); ACT.link72(app, 'r'); })],
   ['i', 'Đã đặt mật khẩu mới', fg72(MAIL39, app => { ACT.send72(app); ACT.link72(app, 'r'); Object.assign(app.S.rs.w, { a: 'dalat2027', b: 'dalat2027' }); ACT.save72(app); })],
