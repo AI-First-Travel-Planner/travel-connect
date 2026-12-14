@@ -58,7 +58,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 | RD-70 | Hướng dẫn lần đầu | Ba bước ngắn | FL-36 | OFL-06 | Chưa vẽ |
 | RD-71 | Đăng ký, đăng nhập | Email, Google, xác nhận 18+, điều khoản, khoá sau 5 lần sai | FL-01, FL-31 | | Chưa vẽ |
 | RD-72 | Xác minh email, đặt lại mật khẩu | | FL-01 | | Chưa vẽ |
-| RD-36 | Trang cá nhân | Ảnh, giới thiệu, mạng xã hội, bài và chuyến đi | | OFL-01 | Chưa vẽ |
+| RD-36 | Trang cá nhân | Tên, tên người dùng, ảnh đại diện, giới thiệu, Instagram, Facebook; người theo dõi, đang theo dõi; bản đồ thành phố đã tới, bản đồ lớn; bài check-in và chuyến đi của mình kèm ai xem được; Đã lưu: địa điểm, bài viết, lịch trình; lối vào Ví và Cài đặt | FL-25 | OFL-01, OFL-26, OFL-27 | Đã duyệt |
 | RD-73 | Hồ sơ du lịch | Tuổi, sở thích, phong cách, phương tiện, bỏ trống được | FL-02 | OFL-39 | Chưa vẽ |
 | RD-05 | Thông báo | Tất cả, lời mời, yêu cầu, nhắc lịch | FL-29 | OFL-40 | Chưa vẽ |
 | RD-39 | Cài đặt | Ngôn ngữ, tiền tệ, sáng tối, dùng khi mất mạng, mã giới thiệu, đăng xuất | FL-01, FL-22 | OFL-02, OFL-05, OFL-06 | Chưa vẽ |
