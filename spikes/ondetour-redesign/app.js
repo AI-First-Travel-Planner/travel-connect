@@ -32,17 +32,18 @@ function App(el, first) {
   app.draw = () => {
     const at = {}, focus = !app.quiet && document.activeElement?.dataset?.a;
     lay.querySelectorAll('[data-k]').forEach(e => { at[e.dataset.k] = [e.scrollLeft, e.scrollTop]; });
-    lay.innerHTML = SCREEN[app.top().n](app.S);
+    const need = need39(app.S, app.top().n); lay.innerHTML = need || SCREEN[app.top().n](app.S);
     lay.querySelectorAll('[data-k]').forEach(e => { const p = at[e.dataset.k]; if (p) { e.scrollLeft = p[0]; e.scrollTop = p[1]; } });
     el.classList.remove('blue'); el.classList.toggle('new03', unread03(app.S)); el.classList.toggle('new05', unread05(app.S));
-    SCREEN[app.top().n].after?.(app);
+    if (!need) SCREEN[app.top().n].after?.(app);
+    paint39(app, lay);
     if (app.hit) find(app.hit)?.classList.add('hit');
     app.hit = null;
     if (focus) find(focus)?.focus({ preventScroll: true });
   };
   app.open = (n, p, modal = 1) => {
     app.over = { n, modal, from: app.from };
-    lov.innerHTML = (modal ? `<div class="scrim" ${a('close')}></div>` : '') + OVER[n](app.S, p);
+    lov.innerHTML = (modal ? `<div class="scrim" ${a('close')}></div>` : '') + OVER[n](app.S, p); paint39(app, lov);
     lay.inert = !!modal;
     if (modal && !app.quiet) lov.querySelector('button')?.focus({ preventScroll: true });
   };
@@ -64,9 +65,9 @@ function App(el, first) {
     if (!b) return;
     const [f, ...x] = JSON.parse(b.dataset.a);
     if (!b.closest('.lov')) app.from = b.dataset.a;
-    ACT[f](app, ...x, b);
+    if (!stop39(app, f)) ACT[f](app, ...x, b);
   });
-  el.addEventListener('scroll', e => SCREEN[app.top().n].scroll?.(app, e.target), true);
+  el.addEventListener('scroll', e => !need39(app.S, app.top().n) && SCREEN[app.top().n].scroll?.(app, e.target), true);
   /* Trên máy tính: giữ chuột kéo ngang thay cho vuốt tay */
   el.addEventListener('pointerdown', e => {
     const g = e.pointerType === 'mouse' && e.target.closest('.rail,.pics,.pager');
