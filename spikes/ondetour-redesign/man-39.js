@@ -29,10 +29,10 @@ const pick39 = (S, k, l, note) => S.st.open === k ? `<div class="pk39"><div>${l.
 const tog39 = (S, ic, n, k, val) => row39(ic, n, a('open39', k), { val, go: S.st.open === k ? 'caret-up' : 'caret-down', more: `aria-expanded="${S.st.open === k}"` });
 const MAIL39 = 'hoaian@example.com';
 SCREEN.settings = S => {
-  const { st, of } = S, old = S.home.mine, inv = inv05(S).length, rq = req05(S).length;
+  const { st, of } = S, old = S.home.mine, ok = S.au.ok ?? old, inv = inv05(S).length, rq = req05(S).length;
   return `<div class="c64 m11 st39"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>Cài đặt</h1></header><div class="scroll" data-k="st39">
-<section class="ac39">${pic36(S.me36)}<div><b>${esc(S.me36.n)}</b><span>${MAIL39}</span><small>Đăng nhập bằng email${old ? `<i>${I('check-circle', 1)}Đã xác minh</i>` : ''}</small></div></section>
-${old ? '' : `<section class="vf39"><p>Email của bạn chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.</p><button type="button" class="btn tonal" ${a('mail39')}>Gửi lại email</button></section>`}
+<section class="ac39">${pic36(S.me36)}<div><b>${esc(S.me36.n)}</b><span>${S.au.mail}</span><small>Đăng nhập bằng ${S.au.g ? 'Google' : 'email'}${ok ? `<i>${I('check-circle', 1)}Đã xác minh</i>` : ''}</small></div></section>
+${ok ? '' : `<section class="vf39"><p>Email của bạn chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.</p><button type="button" class="btn tonal" ${a('mail39')}>Gửi lại email</button></section>`}
 <div class="box11">${row39('suitcase', 'Hồ sơ du lịch', a('go', 'profile', 'Hồ sơ du lịch'), { sub: 'Sở thích và cách đi của bạn' })}</div>
 <h2 class="sec">Tuỳ chọn</h2><div class="box11">${tog39(S, 'translate', 'Ngôn ngữ', 'lang', st.lang)}${pick39(S, 'lang', LANG39.map(x => [x, x]))}
 ${sw39('translate', 'Tự động dịch bài viết', a('auto39'), st.auto)}
@@ -82,8 +82,6 @@ SCREEN.settings.input = (app, e) => {
 };
 /* Chữ theo MSG-LOGOUT. Còn thay đổi chưa gửi thì phải nói trước, không để mất */
 OVER.out39 = S => pend39(S).length ? `<section class="dialog dlg" role="alertdialog" aria-label="Còn thay đổi chưa gửi"><b>Còn thay đổi chưa gửi</b><p>Thay đổi ở chuyến ${pend39(S).map(k => city11(S.jobs[k])).join(', ')} mới chỉ có trên máy này. Dùng mạng để gửi rồi hãy đăng xuất.</p><div class="acts"><button type="button" class="btn text" ${a('close')}>Đóng</button><button type="button" class="btn primary" ${a('net39')}>Dùng mạng và gửi</button></div></section>` : dlg31('Đăng xuất?', 'Chuyến đi đã lưu vẫn còn khi bạn đăng nhập lại.', 'Huỷ', ['bye39'], 'Đăng xuất');
-/* Chỗ dừng tạm sau khi đăng xuất, màn đăng nhập thật là RD-71 */
-SCREEN.out39 = () => `<div class="c64"><div class="scroll"><div class="state by39">${mascot('hi', 'still')}<b>Bạn đã đăng xuất</b><p>Hẹn gặp lại ở chuyến đi tới.</p><button type="button" class="btn primary" ${a('in39')}>Đăng nhập lại</button></div></div></div>`;
 
 const open39 = ACT.seeJob, today39 = ACT.today66;
 Object.assign(ACT, {
@@ -98,7 +96,7 @@ Object.assign(ACT, {
   dark39(app) { const { st } = app.S; st.dark = !st.dark; app.draw(); },
   push39(app, k) { flip(app.S.st.push, k); app.draw(); },
   nt39(app, i) { app.S.nt.t = i; ACT.go(app, 'noti', 'Thông báo'); },
-  mail39(app) { app.toast(`Đã gửi lại email xác minh tới ${MAIL39}.`); },
+  mail39(app) { app.toast(`Đã gửi lại email xác minh tới ${app.S.au.mail}.`); },
   code39(app) { app.open('code39'); },
   okcode39(app) {
     const { st } = app.S, u = st.in.trim().replace(/^inv-/i, '').toLowerCase(), t = app.el.querySelector('#er39');
@@ -127,8 +125,8 @@ Object.assign(ACT, {
     of.dl.delete(k); app.draw(); app.toast('Đã xoá bản trên máy, chuyến đi vẫn còn', () => { of.dl.set(k, at); });
   },
   out39(app) { app.open('out39'); },
-  bye39(app) { app.close(); app.stack = [{ n: 'out39' }]; app.draw(); },
-  in39(app) { app.stack = [{ n: 'home' }]; app.draw(); },
+  /* Về màn chào ở RD-71. Đăng nhập lại thì chuyến đi vẫn còn */
+  bye39(app) { app.close(); app.stack = [{ n: 'welcome' }]; app.draw(); },
 });
 
 const on39 = (f, n) => app => { ACT.go(app, 'me'); ACT.go(app, 'settings', ''); if (n) ACT.go(app, n, ''); f?.(app); };
