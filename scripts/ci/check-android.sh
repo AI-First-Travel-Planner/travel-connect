@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Kiểm manifest gộp và phụ thuộc cấm (ADR-E10 mục 4, ADR-E09). Chạy sau `flutter build` của cùng variant.
+# Dùng: bash scripts/ci/check-android.sh <variant>   (devDebug, stagingRelease, prodRelease)
+set -euo pipefail
+variant="${1:?thiếu variant, ví dụ devDebug}"
+fail=0
+
+manifest=$(find build/app/intermediates/merged_manifests/"$variant" -name AndroidManifest.xml 2>/dev/null | head -1)
+[ -n "$manifest" ] || { echo "Không thấy manifest gộp của $variant: build trước đã."; exit 2; }
+
+# Quyền cho phép ở GĐ1. Thêm quyền = cập nhật Data safety trước, rồi thêm vào đây và rule 02.
+extra=$(grep -oE '<uses-permission(-sdk-23)?[^>]*android:name="[^"]+"' "$manifest" |
+  sed -E 's/.*android:name="([^"]+)"/\1/' |
+  grep -vxE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)|.+\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
+if [ -n "$extra" ]; then echo "Quyền ngoài danh sách cho phép trong $variant:"; echo "$extra"; fail=1; fi
+
+if grep -qE '^  firebase_analytics:' pubspec.lock; then echo "Plugin cấm trong pubspec.lock: firebase_analytics"; fail=1; fi
+
+if ! deps=$(cd android && ./gradlew -q :app:dependencies --configuration "${variant}RuntimeClasspath" 2>&1); then
+  echo "$deps"; echo "Không lấy được cây phụ thuộc Android (kiểm JAVA_HOME: cần JDK 17 trở lên)."; exit 2
+fi
+banned=$(echo "$deps" | grep -oE '(com\.google\.firebase:firebase-analytics|com\.google\.android\.gms:play-services-(measurement|ads)|com\.facebook\.android:audience-network|com\.applovin|com\.unity3d\.ads)[^ ]*' | sort -u || true)
+if [ -n "$banned" ]; then echo "Thư viện Android cấm trong $variant:"; echo "$banned"; fail=1; fi
+
+[ "$fail" = 0 ] && echo "$variant: quyền và phụ thuộc đạt"
+exit "$fail"
