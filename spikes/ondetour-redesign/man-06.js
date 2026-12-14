@@ -195,6 +195,7 @@ Object.assign(ACT, {
   place06(app, n) {
     const { S } = app; n = name06(n);
     if (TINFO[n]) return ACT.tour19(app, n);
+    const ev = EV04.findIndex(e => e[0] === n); if (ev >= 0) return ACT.open25(app, ev);
     const s = { pl: { n, map: 0, c: where(job(S)?.q || '')?.[0] } }, w = { job: S.job, cur63: S.cur63, day: S.day, stop: S.stop };
     Object.assign(S, s); app.close(); app.stack.push({ n: 'place', s, w }); app.draw();
   },
