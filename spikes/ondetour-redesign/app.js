@@ -34,7 +34,7 @@ function App(el, first) {
     lay.querySelectorAll('[data-k]').forEach(e => { at[e.dataset.k] = [e.scrollLeft, e.scrollTop]; });
     lay.innerHTML = SCREEN[app.top().n](app.S);
     lay.querySelectorAll('[data-k]').forEach(e => { const p = at[e.dataset.k]; if (p) { e.scrollLeft = p[0]; e.scrollTop = p[1]; } });
-    el.classList.remove('blue'); el.classList.toggle('new03', unread03(app.S));
+    el.classList.remove('blue'); el.classList.toggle('new03', unread03(app.S)); el.classList.toggle('new05', unread05(app.S));
     SCREEN[app.top().n].after?.(app);
     if (app.hit) find(app.hit)?.classList.add('hit');
     app.hit = null;

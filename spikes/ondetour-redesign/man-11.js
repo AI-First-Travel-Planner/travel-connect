@@ -39,7 +39,7 @@ SCREEN.trips = S => {
   const group = (h, l, f) => l.length ? `<h2 class="sec">${h}</h2>${l.map(k => f(S, k)).join('')}` : '';
   return `<div class="c64 l11"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>Chuyến đi của tôi</h1>${ks.some(k => S.jobs[k].cur) ? ib('wallet', 'Ví', a('wal22')) : ''}</header><div class="scroll" data-k="l11">${wait13(S)}${ks.length ? group('Đang đi', on, (S, k) => `<div class="big11">${now11(S, k)}${dots11(S.jobs[k], k)}</div>`) + group('Sắp đi', next, tix11) + group('Đã đi', past, tix11) : `<div class="state">${mascot('hi', 'still')}<b>Bạn chưa có chuyến đi nào</b><p>Kể nơi bạn muốn đến, AI sẽ lên lịch.</p><button type="button" class="btn primary" ${a('new11')}>${I('sparkle', 1)}Lên lịch với AI</button><button type="button" class="btn text" ${a('blank31')}>Tự điền thông tin</button></div>`}</div>${ks.length ? `<button type="button" class="fab63" aria-label="Lên lịch chuyến mới" ${a('plus31')}>${I('plus')}</button>` : ''}</div>`;
 };
-OVER.menu11 = (S, at) => pop63([['sliders-horizontal', 'Quản lý chuyến đi', a('manage11')], ['image', 'Đổi ảnh bìa', a('cover11')], ['trash', 'Xoá chuyến đi', a('del11'), 0, 1]], `right:${Math.min(at.r + 8, 130)}px;${near(at, 170)}`);
+OVER.menu11 = (S, at) => pop63([['sliders-horizontal', 'Quản lý chuyến đi', a('manage11')], ['image', 'Đổi ảnh bìa', a('cover11')], [job(S).own ? 'sign-out' : 'trash', `${job(S).own ? 'Rời' : 'Xoá'} chuyến đi`, a('del11'), 0, 1]], `right:${Math.min(at.r + 8, 130)}px;${near(at, 170)}`);
 
 /* Quản lý: đúng thứ tự của bản gốc. Chuyến chưa có lịch trình thì chưa có gì để xuất hay xem lại */
 SCREEN.manage = S => {
@@ -47,9 +47,9 @@ SCREEN.manage = S => {
   return `<div class="c64 m11 g13"><header>${ib('arrow-left', 'Quay lại', a('back'))}<h1>${city11(j)}</h1></header><div class="scroll" data-k="m11">${nav13(j, 'manage')}
 <div class="box11">${row('chat-circle', 'Trò chuyện', a('chat03'))}${row('share-network', `Chia sẻ chuyến đi${see14(j) === 'me' ? '' : `<small>${SEE14.find(x => x[0] === see14(j))[2]}</small>`}`, a('share14'))}${row('image', 'Đổi ảnh bìa', a('cover11'))}${row('calendar-blank', 'Điểm đến và ngày đi', a('info31'))}</div>
 ${j.cur ? `<h2 class="sec">Kể lại chuyến đi</h2><div class="box11">${to('film-slate', 'Nhìn lại chuyến đi', 'recap')}${to('file-arrow-down', 'Xuất lịch trình', 'export')}</div>` : ''}
-<div class="box11">${row('trash', 'Xoá chuyến đi', a('del11'), 1)}</div></div></div>`;
+<div class="box11">${row(j.own ? 'sign-out' : 'trash', `${j.own ? 'Rời' : 'Xoá'} chuyến đi`, a('del11'), 1)}</div></div></div>`;
 };
-OVER.del11 = S => `<section class="dialog dlg" role="alertdialog" aria-label="Xoá chuyến đi"><b>Xoá chuyến ${city11(job(S))}?</b><p>Chuyến đi, lịch trình và các phương án chờ chọn của chuyến đi này sẽ bị xoá và không khôi phục được.</p><div class="acts"><button type="button" class="btn text" ${a('close')}>Huỷ</button><button type="button" class="btn destructive" ${a('delok11')}>Xoá</button></div></section>`;
+OVER.del11 = S => job(S).own ? dlg31(`Rời chuyến ${city11(job(S))}?`, 'Bạn sẽ không xem và sửa được lịch trình nữa. Muốn vào lại thì cần được mời.', 'Huỷ', ['delok11'], 'Rời chuyến') : `<section class="dialog dlg" role="alertdialog" aria-label="Xoá chuyến đi"><b>Xoá chuyến ${city11(job(S))}?</b><p>Chuyến đi, lịch trình và các phương án chờ chọn của chuyến đi này sẽ bị xoá và không khôi phục được.</p><div class="acts"><button type="button" class="btn text" ${a('close')}>Huỷ</button><button type="button" class="btn destructive" ${a('delok11')}>Xoá</button></div></section>`;
 /* Ảnh trong máy, dùng chung cho ảnh bìa và kỷ niệm */
 const ROLL = ['danang', 'hoianst', 'mykhe', 'hue', 'vungtau', 'dalat', 'sontra', 'baisau', 'haidang', 'miquang', 'cham', 'hoian'];
 OVER.roll11 = (S, f) => {
@@ -89,7 +89,7 @@ Object.assign(ACT, {
   cover11(app) { app.open('roll11', 'setcover11'); },
   setcover11(app, p) { const j = job(app.S), was = j.cover, same = p === cover11(j); app.close(); if (same) return; j.cover = p; app.draw(); app.toast('Đã đổi ảnh bìa', () => { j.cover = was; }); },
   del11(app) { app.open('del11'); },
-  delok11(app) { delete app.S.jobs[app.S.job]; app.close(); app.stack = [{ n: 'home' }, { n: 'trips' }]; app.draw(); app.toast('Đã xoá chuyến đi.'); },
+  delok11(app) { const { own } = job(app.S); delete app.S.jobs[app.S.job]; app.close(); app.stack = [{ n: 'home' }, { n: 'trips' }]; app.draw(); app.toast(own ? 'Đã rời chuyến đi.' : 'Đã xoá chuyến đi.'); },
   new11(app) { app.close(); ACT.go(app, 'home'); if (!app.quiet) app.el.querySelector('.cmp textarea').focus(); },
   /* Đổi tab thì thay màn đang đứng, để nút quay lại vẫn ra khỏi chuyến đi */
   tab11(app, n, t) { if (!SCREEN[n]) return ACT.go(app, n, t); app.top().n = n; app.draw(); },
