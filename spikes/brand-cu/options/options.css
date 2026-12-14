@@ -1,5 +1,5 @@
 /* Phương án logo, tên, navbar, chuyển động. Spike, không merge. */
-@import url("../../design-system/tokens.css");
+@import url("../../../design/design-system/tokens.css");
 :root{--spring:var(--ease-spring);--soft:cubic-bezier(.2,.9,.25,1)}
 *{box-sizing:border-box}body{margin:0;font:400 16px/1.55 var(--type-family);color:var(--ink-900);background:#fff}
 button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px}

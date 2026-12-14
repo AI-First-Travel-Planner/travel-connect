@@ -6,7 +6,7 @@ const LINE = new Set([...BOLD, 'arrowUp', 'arrowDown', 'arrowRight', 'refresh', 
 const I = (n, c = '') => icon(n, FILL.has(n) ? 'f' : BOLD.has(n) || c === 's' ? 'b' : 'r', c), DUO = n => icon(n, 'd', 'duo');
 const HATD = 'M54 20C62 35 74 44 87 49C90 50.500 89 54 86 54H22C19 54 18 50.500 21 49C34 44 46 35 54 20Z';
 const HAT = `<svg class="hat" viewBox="17 18 74 38" aria-hidden="true"><path d="${HATD}"/></svg>`;
-const ph = n => `background-image:url(../../design/photos/${n}.jpg)`;
+const ph = n => `background-image:url(../photos/${n}.jpg)`;
 const est = '<span class="est">ước tính</span>';
 const aimark = (t = 'AI đề xuất') => `<span class="aimark"><i>${HAT}</i>${t}</span>`;
 const chosen = `<span class="aimark">${I('check')}Bạn đã chọn</span>`;
@@ -19,7 +19,7 @@ const nav = (k = 0) => `<nav class="bottomnav" style="--i:${k}" aria-label="Đi�
 const ttl = (t, s = '') => `<div class="ttl"><b>${t}</b>${s && `<small>${s}</small>`}</div>`;
 const backBtn = `<button type="button" class="iconbtn" aria-label="Quay lại">${I('back')}</button>`, moreBtn = `<button type="button" class="iconbtn" aria-label="Thêm thao tác">${I('more')}</button>`;
 const appbar = (t, sub = '', right = '') => `<div class="appbar" data-at="4">${backBtn}${ttl(t, sub)}${right}</div>`;
-const TOP = topScreens('../../design/photos/');
+const TOP = topScreens('../photos/');
 const photobar = (p, t, s, right = '') => `<div class="appbar photo" data-at="130">${backBtn}<div class="ttl" aria-hidden="true"><b>${t}</b></div>${right}</div><div class="photohead" style="${ph(p)}"><div><h3>${t}</h3><p>${s}</p></div></div>`;
 document.addEventListener('scroll', e => {
   const b = e.target.querySelector(':scope > .appbar'); if (!b) return;

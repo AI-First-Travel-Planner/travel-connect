@@ -1246,7 +1246,7 @@ document.addEventListener('pointerup',e=>{ if(!obX)return; const [k,x]=obX, dx=e
 /* ---- SCR-02 auth-welcome: ảnh tràn màn (phương án B) ---- */
 function welcomeView2(s,k){
   const busy=!!s.loading;
-  return `<div class="screen wlB"><img class="wl-logo" src="../brand/logo/app-icon.svg" alt=""><h1>AI Travel Planner</h1><p>Lập lịch trình du lịch trong nước với AI.</p>
+  return `<div class="screen wlB"><img class="wl-logo" src="../../design/brand/logo/app-icon.svg" alt=""><h1>AI Travel Planner</h1><p>Lập lịch trình du lịch trong nước với AI.</p>
     <div class="wl-actions">
       ${btn({scr:k,act:'google',variant:'secondary',label:'Tiếp tục với Google',icon:GOOGLE,loading:s.loading==='google',disabled:busy})}
       ${btn({scr:k,act:'goRegister',variant:'primary',label:'Đăng ký bằng email',disabled:busy})}
@@ -1262,7 +1262,7 @@ function auTop(k,title,kind,busy,ph){
     <button id="${k}-btn-nav" type="button" class="icon-btn" data-act="nav" data-scr="${k}" aria-label="${kind==='back'?'Quay lại':'Đóng'}"${busy?' disabled':''}>${icon(kind)}</button><h2>${title}</h2></header>`;
 }
 const auForm=(k,top,body)=>`<div class="screen au">${top}<form class="content sheet" data-form="${k}" novalidate>${body}</form></div>`;
-const auMail=ph=>`<div class="au-mail" aria-hidden="true"><div class="env"><span class="env-back"></span><span class="env-card"><i style="background-image:url(../../design/photos/${ph}.jpg)"></i><img src="../brand/logo/app-icon.svg" alt=""></span>
+const auMail=ph=>`<div class="au-mail" aria-hidden="true"><div class="env"><span class="env-back"></span><span class="env-card"><i style="background-image:url(../../design/photos/${ph}.jpg)"></i><img src="../../design/brand/logo/app-icon.svg" alt=""></span>
   <svg class="env-front" viewBox="0 0 240 150"><path class="f1" d="M0 8 120 92 240 8V138a12 12 0 0 1-12 12H12A12 12 0 0 1 0 138z"/><path class="f2" d="M4 147 120 66 236 147a12 12 0 0 1-8 3H12a12 12 0 0 1-8-3z"/></svg></div></div>`;
 const viewOf=(key,fn)=>{ FRAMES.find(f=>f.key===key).view=fn; };
 

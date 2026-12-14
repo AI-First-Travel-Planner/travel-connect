@@ -1,7 +1,7 @@
 /* Mockup afp-app — CSS dùng chung cho mọi file nhóm màn.
  * Spike, không merge. Token theo MASTER.md v0.3 §3; màu và phông theo
  * spikes/brand/ (nhận diện đề xuất 11/12/2026). */
-@import url("../../brand/fonts/fonts.css");
+@import url("../../../design/brand/fonts/fonts.css");
 :root{
   /* §3.1 màu — Sang chọn phong cách "xanh biển tươi", phương án A + màn chào B (journal 2026-12-11-brand-de-xuat). Vàng chỉ để trang trí. */
   --color-primary:#0862D2; --color-on-primary:#FFFFFF; --color-primary-soft:#E6F0FD;
