@@ -1,0 +1,2 @@
+# Script chạy bằng bash trên cả Windows và runner Linux.
+*.sh text eol=lf
