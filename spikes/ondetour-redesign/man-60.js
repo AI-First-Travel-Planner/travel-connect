@@ -14,20 +14,20 @@ const POSTS = [
   { id: 't1', t: 1.5, who: ['MA', 'b', 'Minh Anh'], when: '12 thg 12', title: SH10.t1.title, at: 'Đà Nẵng', num: num10(SH10.t1), txt: SH10.t1.txt, vi: SH10.t1.vi, ph: 'danang', pics: SH10.t1.pics, l: 11 },
   { id: 't2', t: 10, who: ['TH', 'c', 'Thu Hà'], when: '02/07/2026', title: SH10.t2.title, at: 'Đà Nẵng', num: num10(SH10.t2), ph: 'hoian', pics: SH10.t2.pics, l: 8 },
 ];
-const post = id => POSTS.find(p => p.id === id) || SH10[id];
+const post = id => POSTS.find(p => p.id === id) || SH10[id] || MY50[id];
 /* near: tab nơi đang ở, bài trong 15 km, gần trước */
-const listOf = (S, near) => [...mine14(S), ...POSTS].filter(p => (!near || p.km <= 15) && !S.feed.hide.has(p.id) && !S.feed.mute.has(p.who[2])).sort((x, y) => near ? x.km - y.km : x.t - y.t);
+const listOf = (S, near) => [...mine14(S), ...mine50(S).filter(p => p.see !== 'me'), ...POSTS].filter(p => (!near || p.km <= 15) && !S.feed.hide.has(p.id) && !S.feed.mute.has(p.who[2])).sort((x, y) => near ? x.km - y.km : x.t - y.t);
 const acts = (S, p) => {
   const on = S.feed.like.has(p.id), sv = S.feed.save.has(p.id), c = cms09(S, p.id).length;
   return `<div class="acts"><button type="button" class="lk" aria-label="Thích" aria-pressed="${on}" ${a('like', p.id)}>${I('heart', on ? 1 : 0)}${p.l + on}</button><button type="button" aria-label="Bình luận, ${c}" ${a('says09', p.id)}>${I('chat-circle')}${c}</button><button type="button" aria-label="Gửi cho bạn bè" ${p.me == null ? a('send09', p.id) : a('mine14s', p.me)}>${I('paper-plane-tilt')}</button><span class="sp"></span><button type="button" class="sv" aria-label="Lưu" aria-pressed="${sv}" ${a('save', p.id)}>${I('bookmark-simple', sv ? 1 : 0)}</button></div>`;
 };
 /* Mọi bài chung một khuôn: người đăng, ảnh có tên nơi đè lên, hàng nút, lời kể */
 const card = (S, p) => {
-  const t = p.pics, vi = S.feed.tr.has(p.id);
-  return `<article class="post"><div class="hd"><button type="button" class="who" ${p.me == null ? a('go', 'user', 'Trang của ' + p.who[2]) : a('go', 'me', 'Tài khoản')}>${ava(p.who[0], p.who[1])}<span><b>${p.who[2]}</b><small>${t ? 'Chia sẻ chuyến đi · ' : ''}${p.when}</small></span></button>${ib('dots-three', 'Tuỳ chọn bài của ' + p.who[2], p.me == null ? a('menu', p.id) : a('mine14', p.me))}</div>
-<div class="pic"><div class="pics" data-k="pics-${p.id}">${(t || [p.ph]).map((x, i) => `<button type="button" aria-label="Mở ảnh ${i + 1} của ${p.place || p.title}" ${IMG(x)} ${t ? a('see10', p.id) : a('post09', p.id)}></button>`).join('')}</div>
-<div class="cap"><button type="button" ${t ? a('see10', p.id) : a('place06', p.place)}><b>${p.place || p.title}</b><span>${p.line ? `<span style="display:block">${p.line}</span>` : t ? `${p.num[0]} ngày · ${p.num[1]} điểm dừng · ${p.num[2]} người` : `${star(p.r, p.n)}${p.km} km`}</span></button>${t ? `<span class="dots" aria-hidden="true">${t.map((x, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : ib('info', 'Vị trí của bài', a('tip', p.id))}</div></div>
-${acts(S, p)}${p.txt ? `<p class="tx">${vi ? p.vi : p.txt}</p>` : ''}${p.vi ? `<button type="button" class="dich" ${a('tr', p.id)}>${vi ? 'Xem bản gốc' : 'Dịch sang tiếng Việt'}</button>` : ''}</article>`;
+  const t = p.pics, vi = S.feed.tr.has(p.id), l = t || p.phs || [p.ph];
+  return `<article class="post"><div class="hd"><button type="button" class="who" ${p.me == null && !p.mine ? a('go', 'user', 'Trang của ' + p.who[2]) : a('go', 'me', 'Tài khoản')}>${ava(p.who[0], p.who[1])}<span><b>${p.who[2]}</b><small>${t ? 'Chia sẻ chuyến đi · ' : ''}${p.when}</small></span></button>${ib('dots-three', 'Tuỳ chọn bài của ' + p.who[2], p.mine ? a('menu50', p.id) : p.me == null ? a('menu', p.id) : a('mine14', p.me))}</div>
+<div class="pic"><div class="pics" data-k="pics-${p.id}">${l.map((x, i) => `<button type="button" aria-label="Mở ảnh ${i + 1} của ${p.place || p.title}" ${p.phs ? '' : IMG(x)} ${t ? a('see10', p.id) : a('post09', p.id)}>${p.phs ? shot50(x, p.place, date50(p.ck.d)) : ''}</button>`).join('')}</div>
+<div class="cap"><button type="button" ${t ? a('see10', p.id) : p.own ? 'disabled' : a('place06', p.place)}><b>${p.place || p.title}</b><span>${p.line ? `<span style="display:block">${p.line}</span>` : t ? `${p.num[0]} ngày · ${p.num[1]} điểm dừng · ${p.num[2]} người` : `${p.r ? star(p.r, p.n) : ''}${p.mine ? p.dist : p.km + ' km'}`}</span></button>${l.length > 1 ? `<span class="dots" aria-hidden="true">${l.map((x, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : ''}${t ? '' : ib('info', 'Vị trí của bài', a('tip', p.id))}</div></div>
+${acts(S, p)}${p.txt ? p.mine ? `<div class="tx">${p.txt}</div>` : `<p class="tx">${vi ? p.vi : p.txt}</p>` : ''}${cost50(p)}${p.vi ? `<button type="button" class="dich" ${a('tr', p.id)}>${vi ? 'Xem bản gốc' : 'Dịch sang tiếng Việt'}</button>` : ''}</article>`;
 };
 const feed = (S, l) => `<div class="feed">${l.map(p => card(S, p)).join('')}<p class="end">Bạn đã xem hết bài</p></div>`;
 /* Ba bảng tin nằm cạnh nhau, vuốt ngang để đổi; vạch dưới tab chạy theo tay */
@@ -54,7 +54,7 @@ SCREEN.explore.scroll = (app, e) => {
   if (e.matches('.pics')) e.parentNode.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i === Math.round(e.scrollLeft / e.clientWidth)));
 };
 OVER.menu = (S, { p, at }) => `<div class="pop" role="menu" aria-label="Tuỳ chọn bài" style="right:${at.r}px;${at.b + 160 > 690 ? `bottom:${Math.max(780 - at.t, 96)}px` : `top:${at.b}px`}">${[['eye-slash', 'Ẩn bài này', 'hide'], ['user-minus', 'Ẩn bài của ' + p.who[2], 'mute'], ['flag', 'Báo cáo', 'report']].map(([ic, t, f]) => `<button type="button" role="menuitem" ${a(f, p.id)}><i>${I(ic)}</i>${t}</button>`).join('')}</div>`;
-OVER.tip = (S, { at }) => `<div class="tip" role="tooltip" style="right:${at.r + 8}px;bottom:${780 - at.t - 4}px">Chưa xác thực vị trí</div>`;
+OVER.tip = (S, { at, p }) => `<div class="tip" role="tooltip" style="right:${at.r + 8}px;bottom:${780 - at.t - 4}px">${p.ok ? 'Đã' : 'Chưa'} xác thực vị trí</div>`;
 OVER.report = (S, { p }) => `<div class="dialog dlg" role="alertdialog" aria-label="Báo cáo bài này?"><b>Báo cáo bài này?</b><p>Bài của ${p.who[2]} sẽ được gửi đi kiểm duyệt. Người đăng không biết ai báo cáo.</p><div class="acts"><button type="button" class="btn text" ${a('close')}>Huỷ</button><button type="button" class="btn destructive" ${a('sent')}>Báo cáo</button></div></div>`;
 
 const flip = (s, k) => { s.has(k) ? s.delete(k) : s.add(k); return s.has(k); };
@@ -63,7 +63,7 @@ Object.assign(ACT, {
   like(app, id) { if (flip(app.S.feed.like, id)) app.hit = JSON.stringify(['like', id]); app.draw(); },
   save(app, id) { const on = flip(app.S.feed.save, id); if (on) app.hit = JSON.stringify(['save', id]); app.draw(); },
   tr(app, id) { flip(app.S.feed.tr, id); app.draw(); },
-  tip(app, id, b) { app.open('tip', { at: spot(app, b) }, 0); },
+  tip(app, id, b) { app.open('tip', { at: spot(app, b), p: post(id) }, 0); },
   menu(app, id, b) { app.open('menu', { p: post(id), at: spot(app, b) }); },
   hide(app, id) { const s = app.S.feed.hide; s.add(id); app.close(); app.draw(); app.toast('Đã ẩn bài này', () => s.delete(id)); },
   mute(app, id) { const s = app.S.feed.mute, n = post(id).who[2]; s.add(n); app.close(); app.draw(); app.toast(`Đã ẩn mọi bài của ${n}`, () => s.delete(n)); },
