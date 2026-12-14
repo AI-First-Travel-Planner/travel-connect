@@ -2004,6 +2004,22 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 .dark :is(.map56,.mp36,.mv36,.bg36,.mb06,.tell,.rc54){--color-text-primary:var(--ink-900);--color-text-secondary:var(--ink-600);color:var(--ink-900)}
 .view.dark:has(.lay :is(.m56,.bg36,.pin18)) .sys{color:var(--ink-900)}
 
+/* RD-73 Hồ sơ du lịch */
+.ui .in73{margin:0 20px 4px;font-size:15px;line-height:23px;color:var(--color-text-secondary)}
+.hd73{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 8px 0 16px}
+.ui .hd73 .sec{margin:0;padding:0 4px;font-size:18px}
+.ui .hd73 .btn{min-height:48px;padding-inline:12px;font-size:15px!important}
+.gr73{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 8px}
+.ui .gr73 button{position:relative;display:flex;align-items:flex-end;height:116px;padding:0;border:0;border-radius:22px;overflow:hidden;background-position:center;background-size:cover;text-align:left;cursor:pointer}
+.gr73 b{flex:1;padding:36px 14px 12px;font-size:16px;line-height:22px;color:#fff;background:linear-gradient(rgba(8,26,54,0),rgba(8,26,54,.82))}
+.gr73 [aria-pressed=true]::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 4px var(--color-primary)}
+.ui .gr73 svg.i{position:absolute;right:12px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--color-surface);color:var(--color-primary)}
+.sg73{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 16px 8px}
+.ui .sg73 button{min-height:58px;padding:0 4px;border:0;border-radius:20px;background:var(--color-surface);box-shadow:var(--elevation-card);font-size:15px;font-weight:600;color:var(--color-text-primary);cursor:pointer}
+.ui .sg73 [aria-pressed=true]{background:var(--color-primary-container);color:var(--color-on-primary-container);box-shadow:inset 0 0 0 2px var(--color-primary)}
+.ui .er73{min-height:22px;margin:8px 12px 0 0;text-align:center;font-size:14px;line-height:22px;font-weight:600;color:var(--color-error)}
+.ui .er73:empty{display:none}
+
 /* Lớp phủ */
 .osheet{position:absolute;z-index:7;inset:auto 0 0;padding:12px 8px 32px 20px;border-radius:28px 28px 0 0;background:var(--color-surface);box-shadow:var(--elevation-sheet);animation:rise var(--motion-base) var(--ease-standard)}
 @keyframes rise{from{transform:translateY(100%)}}
