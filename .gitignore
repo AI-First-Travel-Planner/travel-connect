@@ -52,3 +52,6 @@ app.*.map.json
 
 # Cấu hình chạy cục bộ của VS Code
 .vscode/launch.json
+
+# Ảnh chụp app tham khảo: chỉ giữ trên máy, không đưa vào main
+spikes/research/ondetour/img/

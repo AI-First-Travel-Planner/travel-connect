@@ -8,7 +8,7 @@
 - **Mã OFL-nn** là mã riêng của danh sách này, khác mã FL-nn của dự án.
 - **Màn** là mã OD-nn trong `thong-ke.html`.
 - **Mức kiểm:** *Đã thử* là đã bấm và thấy kết quả chính. *Một phần* là thử được một số bước. *Chỉ thấy* là có nút hoặc biểu mẫu, chưa chạy.
-- **FL của ta:** feature gần nhất trong [Feature List của dự án](../../specs/Docs-BA/feature-list.md). Gần nhau về mục đích, không có nghĩa là giống hệt. Dấu "—" là không có feature tương ứng.
+- **FL của ta:** feature gần nhất trong [Feature List của dự án](../../../specs/Docs-BA/feature-list.md). Gần nhau về mục đích, không có nghĩa là giống hệt. Dấu "—" là không có feature tương ứng.
 
 ## 2. Module
 

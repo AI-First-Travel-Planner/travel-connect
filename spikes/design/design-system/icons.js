@@ -1,4 +1,4 @@
-/* Phosphor Icons 2.1, giấy phép MIT, https://github.com/phosphor-icons/core
+/* Phosphor Icons 2.1, giấy phép MIT (../LICENSE-phosphor.txt), https://github.com/phosphor-icons/core
  * r: nét thường, b: nét đậm cho cỡ nhỏ, f: đặc, d: hai màu (lớp .lo tô vàng) */
 const ICON = {
  "back": {
