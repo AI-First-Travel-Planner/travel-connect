@@ -2183,6 +2183,57 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 .nx70:active{transform:scale(.94)}
 }
 
+/* RD-16 Xuất lịch trình */
+.ch16{margin:8px 12px 0 -8px}
+.ui .ch16 button{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:12px 12px 12px 8px;border:0;border-radius:20px;background:none;text-align:left;font-size:14px;line-height:20px;color:var(--color-text-secondary);cursor:pointer}
+.ui .ch16 button:active{background:var(--color-surface-variant)}
+.ch16 button+button{box-shadow:inset 0 1px var(--color-divider)}
+.ch16 i{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:var(--color-primary-container);color:var(--color-on-primary-container)}
+.ui .ch16 i svg.i{width:24px;height:24px}
+.ch16 span{flex:1}
+.ch16 b{display:block;margin-bottom:2px;font-size:16px;color:var(--color-text-primary)}
+.ui .ch16>button>svg.i{flex:none;width:20px;height:20px;color:var(--color-text-muted)}
+.pp16{margin:4px 0 16px;padding:22px 18px 18px;border-radius:12px;background:#FFFFFF;box-shadow:var(--elevation-card);color:var(--ink-900);font-size:12px;line-height:17px}
+.pp16>header{display:block;margin-bottom:14px;padding:0}
+.pp16>header b{display:block;font-size:17px;line-height:24px;font-weight:800}
+.pp16>header span{color:var(--ink-600)}
+.pp16 table{width:100%;border-collapse:collapse}
+.pp16 th,.pp16 td{padding:6px 4px;text-align:left;vertical-align:top;border-bottom:1px solid var(--ink-100)}
+.pp16 thead th{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-600);border-bottom:2px solid var(--ink-900)}
+.pp16 td:first-child{width:44px;font-variant-numeric:tabular-nums;color:var(--ink-600)}
+.pp16 td:last-child:not(:nth-child(2)),.pp16 thead th:last-child:not(:nth-child(2)){text-align:right;white-space:nowrap}
+.pp16 .dh16 th{padding-top:12px;font-size:12px;font-weight:700;color:var(--blue-700);border-bottom:0}
+.pp16 em{font-style:normal;color:var(--ink-500)}
+.sm16{margin-top:12px}
+.sm16 span{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.sm16 span b{margin-left:auto;white-space:nowrap}
+.pp16 .sm16 em{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:var(--radius-full);background:var(--color-warning-container);font-size:11px;font-weight:600;color:var(--color-on-warning-container)}
+.sm16 p{margin:4px 0 0;color:var(--ink-600)}
+.two16{display:flex;gap:10px}
+.ui .two16 .btn{flex:1;gap:8px}
+.ui .two16 .btn.primary{flex:1.6}
+.ui .ft31 .btn svg.i{width:20px;height:20px}
+.ui .v16 .to16{margin:0 4px 4px;font-size:16px;line-height:24px;color:var(--color-text-secondary)}
+.ui .v16 .fm36 p.hn16{margin-top:6px}
+.v16 .opt{margin:0 0 18px}
+.nt16,.v16 .vf39{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;padding:14px 16px;border-radius:20px}
+.nt16{background:var(--color-primary-container);color:var(--color-on-primary-container)}
+.ui .nt16 svg.i,.ui .v16 .vf39 svg.i{flex:none;width:22px;height:22px;margin-top:1px}
+.ui .nt16 p,.ui .v16 .vf39 p{margin:0;font-size:14px;line-height:21px}
+.lb16{display:block;margin:0 0 8px 4px;font-size:14px;font-weight:600;color:var(--color-text-secondary)}
+.dl16{display:flex;gap:8px}
+.ui .dl16 .btn{flex:1;gap:6px;padding-inline:8px}
+.d16 .scroll{background:var(--color-surface-variant)}
+.c64.d16 header h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
+.en16{margin-top:8px}
+.en16>header b{letter-spacing:.08em}
+.en16 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 14px}
+.en16 dt{color:var(--ink-600)}.en16 dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.en16 td:last-child{text-align:left!important;white-space:normal!important}
+.en16 td:first-child{width:36px}
+.en16 td:nth-child(2){white-space:nowrap}
+.en16>p{margin:12px 0 0;font-style:italic;color:var(--ink-600)}
+
 /* Lớp phủ */
 .osheet{position:absolute;z-index:7;inset:auto 0 0;padding:12px 8px 32px 20px;border-radius:28px 28px 0 0;background:var(--color-surface);box-shadow:var(--elevation-sheet);animation:rise var(--motion-base) var(--ease-standard)}
 @keyframes rise{from{transform:translateY(100%)}}
