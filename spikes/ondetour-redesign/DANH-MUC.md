@@ -33,7 +33,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 | RD-54 | Quét hoá đơn | Chụp hoặc chọn ảnh, đọc rồi điền số tiền, mô tả, nhóm, ngày vào khoản chi để người dùng kiểm tra; giữ số đã gõ, báo khi chưa đọc được số tiền hoặc ảnh không có hoá đơn; xem lại ảnh | FL-28 | OFL-36 | Đã duyệt |
 | RD-14 | Chia sẻ chuyến đi | Riêng tư, chỉ link, công khai; chép, gửi, đổi link; chọn phần người xem thấy: ngày đi, chi phí, ảnh kỷ niệm; đăng lên Khám phá, sửa và gỡ bài | FL-25 | OFL-32 | Đã duyệt |
 | RD-16 | Xuất lịch trình | Chọn kiểu xuất từ Quản lý chuyến; bảng lịch trình xem trước khổ A4, bật tắt chi phí ước tính, chỗ thiếu giá ghi "chưa xác định" và "chưa gồm", tải PDF, gửi vào trò chuyện của chuyến; mẫu xin visa tiếng Anh có thông tin hộ chiếu không lưu lại, mục đích chuyến đi, tải PDF, ảnh hoặc Word, xem tệp đã tạo | | OFL-14 | Đã duyệt |
-| RD-15 | Nhìn lại chuyến đi | Phim ngắn trên bản đồ | | OFL-15 | Chưa vẽ |
+| RD-15 | Nhìn lại chuyến đi | Phim ngắn trên bản đồ: La Cà đi theo đường qua từng nơi có toạ độ, tuyến đã đi hiện dần, giờ và thẻ nơi đổi theo, chuyển cảnh sang ngày mới; phát, dừng, kéo thanh thời gian; tốc độ và chọn ngày; xuất video dọc hoặc vuông, đang tạo, đã lưu; chuyến chưa có nơi định vị được thì hiện trạng thái rỗng | | OFL-15 | Đã duyệt |
 
 ## Khám phá và cộng đồng
 
