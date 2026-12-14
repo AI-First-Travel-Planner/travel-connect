@@ -40,7 +40,7 @@ Nguồn: [feature-list.md của dự án](../../specs/Docs-BA/feature-list.md) �
 | Màn | Tên | Có gì | travel-connect | OnDetour | Trạng thái |
 |---|---|---|---|---|---|
 | RD-60 | Khám phá | Bảng tin ba tab, thích, lưu, dịch, ẩn, báo cáo | FL-25 | OFL-22, OFL-26, OFL-28, OFL-29 | Đã duyệt |
-| RD-04 | Tìm | Người, bài, lịch trình, nơi, chỗ ở, tour, sự kiện | | OFL-18 | Chưa vẽ |
+| RD-04 | Tìm | Mở từ nút Tìm ở Khám phá; một ô tìm cho người, bài check-in, lịch trình chia sẻ, địa điểm, chỗ ở, tour, sự kiện; gõ không dấu được; thẻ theo loại có số kết quả, thẻ Tất cả chia nhóm có mũi tên sang thẻ riêng; tìm gần đây lưu khi mở kết quả, xoá hết; gợi ý đi đâu ăn gì; theo dõi ngay trong kết quả; sự kiện lưu được, xem nơi tổ chức, giờ và vé chưa có ghi chưa xác định; không thấy kết quả có gợi ý | | OFL-18 | Đã duyệt |
 | RD-02 | Bản đồ khám phá | Các lớp, đổi thành phố | | OFL-16 | Chưa vẽ |
 | RD-06 | Chi tiết địa điểm | Ảnh, điểm, giờ mở cửa, thời lượng, chi phí, món, bản đồ, trang nhà cung cấp; chấm sao và viết đánh giá; check-in của mọi người; có trong lịch trình nào; nơi gần đó; lưu kèm ghi chú, thêm vào chuyến; gửi; đề xuất sửa, báo đóng cửa | FL-10, FL-11, FL-12, FL-25 | OFL-19, OFL-29 | Đã duyệt |
 | RD-25 | Sự kiện | Lịch, nơi tổ chức, tham gia | | OFL-20 | Chưa vẽ |
