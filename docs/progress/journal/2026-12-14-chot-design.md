@@ -63,3 +63,18 @@ Còn lại:
 - Khảo sát đưa vào git gồm cả `spikes/research/ondetour/` và `spikes/research/ondetour-architecture.html` (trang này chứa tên miền và đường dẫn API của app bên thứ ba).
 - Ảnh ở `spikes/research/ondetour/img/` chỉ giữ trên máy (đã thêm vào `.gitignore`). `thong-ke.html` chỉ hiện ảnh trên máy có sẵn thư mục này. Lịch sử nhánh `spike/mockups` vẫn còn ảnh.
 - Sửa thêm: link gãy ở CR nháp và `feature-list.md`, email mẫu sang `@example.com`, bỏ đường dẫn máy cá nhân trong ghi chú, thêm `spikes/design/LICENSE-phosphor.txt`.
+
+## Đưa bộ RD sang `travel-spec`
+
+- Ghi nhận: **Sang chốt** "Chọn viết lại page spec theo RD nhưng không cần đối chiếu SCR-APP và chép cả thư mục và export/screen từng màn" → ở `travel-spec`, nhánh `design/app-bo-man-rd`, PR vào `main`.
+- Treo: không. Việc ở repo spec, đi bằng PR (hard rule #8).
+
+| Việc | Chỗ ở `travel-spec` |
+|---|---|
+| Chép nguyên `spikes/design/` | `afp-design/app/prototype/` |
+| Ảnh khung chính và ảnh ghép mọi khung của 41 màn, 360 × 780 @2x | `afp-design/app/exports/screens/rd-NN-<tên>.png`, `rd-NN-<tên>@states.png` |
+| 41 page spec theo bộ RD, không đối chiếu SCR-APP | `afp-design/app/pages/rd-*.md` |
+| Mục lục bộ RD; bộ SCR-APP giữ để tra | `afp-design/app/pages/README.md` |
+| MASTER lên v1.4, trỏ bản xem được sang `prototype/` | `afp-design/app/MASTER.md` |
+
+- Gitlink `specs` ở repo này chưa đổi; cập nhật sau khi PR bên `travel-spec` merge.
