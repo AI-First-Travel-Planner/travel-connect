@@ -2551,3 +2551,5 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 .ui .o54{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border-radius:16px;background:var(--color-surface-variant);font-size:14px;line-height:20px;color:var(--color-text-secondary)}
 .ui .o54 b{display:block;font-size:15px;color:var(--color-text-primary)}
 .ui .o54 svg.i{flex:none;width:20px;height:20px;color:var(--color-warning)}
+.ui .out62{display:flex;gap:6px;align-items:flex-start;color:var(--color-warning)}
+.ui .out62 svg.i{flex:none;width:18px;height:18px;margin-top:1px}

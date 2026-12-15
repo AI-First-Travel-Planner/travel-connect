@@ -50,7 +50,7 @@ const redoNote = S => {
   const k = keeps(trip(S)), n = k.map(x => nameOf(x.s));
   return (k.length ? `Giữ nguyên ${n.slice(0, 2).join(', ')}${n.length > 2 ? ` và ${n.length - 2} nơi khác` : ''}. ` : '') + (S.cur63 ? 'Lịch đang dùng chỉ đổi khi bạn chọn phương án mới.' : 'Kết quả mới sẽ thay ba phương án này.');
 };
-OVER.redo = S => `<section class="osheet bad62" role="dialog" aria-label="Lên lịch lại"><div class="sh"><b>Bạn muốn đổi gì?</b>${ib('x', 'Đóng', a('close'))}</div><div class="opt">${WISH.map((t, k) => `<button type="button" class="chip" aria-pressed="false" ${a('wish', k)}>${t}</button>`).join('')}</div><textarea rows="2" aria-label="Điều khác bạn muốn đổi" placeholder="Hoặc kể thêm cho AI"></textarea><p class="note">${redoNote(S)}</p><button type="button" class="btn primary block" ${a('redo2')}>${I('sparkle', 1)}Lên lịch lại</button></section>`;
+OVER.redo = S => `<section class="osheet bad62" role="dialog" aria-label="Lên lịch lại"><div class="sh"><b>Bạn muốn đổi gì?</b>${ib('x', 'Đóng', a('close'))}</div><div class="opt">${WISH.map((t, k) => `<button type="button" class="chip" aria-pressed="false" ${a('wish', k)}>${t}</button>`).join('')}</div><textarea rows="2" aria-label="Điều khác bạn muốn đổi" placeholder="Hoặc kể thêm cho AI"></textarea>${S.home.left ? `<p class="note">${redoNote(S)}</p>` : `<p class="note out62">${I('warning-circle', 1)}Hết lượt lên lịch hôm nay. Ngày mai bạn lên lịch lại được, ba phương án này vẫn giữ nguyên.</p>`}<button type="button" class="btn primary block" ${S.home.left ? '' : 'disabled'} ${a('redo2')}>${I('sparkle', 1)}Lên lịch lại</button></section>`;
 OVER.bad62 = (S, i) => `<section class="osheet bad62" role="dialog" aria-label="Báo phương án không phù hợp"><div class="sh"><b>Phương án này chưa ổn?</b>${ib('x', 'Đóng', a('close'))}</div><p>Báo để AI đề xuất tốt hơn. Phương án và lịch trình của bạn không bị thay đổi.</p><textarea rows="3" aria-label="Lý do, không bắt buộc" placeholder="Lý do (không bắt buộc)"></textarea><button type="button" class="btn primary block" ${a('sent62', i)}>Gửi báo cáo</button></section>`;
 Object.assign(ACT, {
   redo(app) { app.open('redo'); },
@@ -59,6 +59,8 @@ Object.assign(ACT, {
     const { S } = app, j = S.jobs[S.job];
     app.close();
     if (keys11(S).some(k => !S.jobs[k].done)) return app.toast('AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé');
+    if (!S.home.left) return;
+    S.home.left--;
     /* Từ đây AI lên lịch theo điểm đến mới */
     const keep = keeps(trip(S)), moves = trip(S).days.map(l => l.moves), end = j.off ? days62(j) : 1 / 0;
     if (j.to) j.q = j.to[0];
@@ -90,5 +92,6 @@ MAN.push(['62', 'So sánh 3 phương án', 'home', [
   ['b', 'Hỏi lại trước khi chọn', app => { ready(app); tap(app, '[data-a*=ask62]'); }],
   ['c', 'Báo phương án không phù hợp', app => { ready(app); tap(app, '[data-a*=flag62]'); }],
   ['d', 'Lên lịch lại', app => { ready(app); tap(app, '[data-a*=redo]'); app.el.querySelector('.osheet .chip').setAttribute('aria-pressed', true); }],
+  ['f', 'Hết lượt lên lịch lại', app => { ready(app); app.S.home.left = 0; tap(app, '[data-a*=redo]'); }],
   ['e', 'Không có lịch đúng hết yêu cầu: một phương án thay thế', app => ready(app, j => { j.alt = true; })],
 ]]);
