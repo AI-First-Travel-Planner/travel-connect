@@ -1,5 +1,5 @@
 /* RD-39 Cài đặt. Nhóm và thứ tự theo OnDetour. Thêm của travel-connect: khối tài khoản, loại thông báo, tải trước từng chuyến, thay đổi chờ gửi, xoá tài khoản ngay trong một lần chạm */
-STATE.st = () => ({ open: '', lang: 'Tiếng Việt', cur: 'VND', auto: false, dark: false, push: new Set(['r', 'l', 'i', 'g', 'm']), code: '', in: '', fb: { k: 0, v: '' } });
+STATE.st = () => ({ open: '', lang: 'Tiếng Việt', cur: 'VND', auto: false, dark: false, push: new Set(['r', 'l', 'i', 'g', 'm']), fb: { k: 0, v: '' } });
 /* on: đang tắt mạng; dl: các chuyến đã tải và lúc tải; was: bản chụp lúc mất mạng, để biết chuyến nào đã sửa; q: các chuyến đang gửi lên */
 STATE.of = () => ({ on: false, dl: new Map([['dn', '08:40 hôm nay']]), load: null, was: {}, q: [] });
 const LANG39 = ['Tiếng Việt', 'English', 'ไทย', '日本語', '繁體中文', '简体中文', 'Русский', 'हिन्दी', '한국어', 'Français', 'Deutsch', 'Español'];
@@ -15,7 +15,7 @@ const paint39 = (app, root) => {
 
 /* Những màn và việc phải có mạng mới làm được. Còn lại dùng dữ liệu đã tải */
 const NET39 = { explore: ['Khám phá', 1], social: ['Cộng đồng', 3], chat: ['Trò chuyện'], user: ['Trang cá nhân'], post: ['Bài viết'], shared: ['Lịch trình được chia sẻ'], place: ['Địa điểm'], tours: ['Tour'], tour: ['Tour'] };
-const DO39 = new Set(['plan', 'start31', 'go31', 'redo', 'redo2', 'goal65', 'run65', 'ask28', 'add18', 'send50', 'yes05', 'req05', 'join13', 'dl39', 'mail39', 'send39', 'okcode39']);
+const DO39 = new Set(['plan', 'start31', 'go31', 'redo', 'redo2', 'goal65', 'run65', 'ask28', 'add18', 'send50', 'yes05', 'req05', 'join13', 'dl39', 'mail39', 'send39']);
 const need39 = (S, n) => S.of.on && NET39[n] && `<div class="c64"><header class="nh39">${NET39[n][1] ? '' : ib('arrow-left', 'Quay lại', a('back'))}<h1>${NET39[n][0]}</h1></header><div class="scroll"><div class="state">${mascot('hi', 'still')}<b>Phần này cần có mạng</b><p>Các chuyến đi đã tải vẫn xem và sửa được.</p><button type="button" class="btn primary" ${a('net39')}>Dùng mạng trở lại</button><button type="button" class="btn text" ${a('go', 'trips', 'Chuyến đi')}>Xem chuyến đã tải</button></div></div></div>${NET39[n][1] ? NAV(NET39[n][1]) : ''}`;
 const stop39 = (app, f) => app.S.of.on && DO39.has(f) && (app.toast('Việc này cần có mạng. Bạn đang tắt mạng trong Cài đặt'), true);
 const far39 = (S, k) => S.of.on && !S.of.dl.has(k);
@@ -37,7 +37,6 @@ ${vf72(S)}
 <h2 class="sec">Tuỳ chọn</h2><div class="box11">${tog39(S, 'translate', 'Ngôn ngữ', 'lang', st.lang)}${pick39(S, 'lang', LANG39.map(x => [x, x]))}
 ${sw39('translate', 'Tự động dịch bài viết', a('auto39'), st.auto)}
 ${tog39(S, 'coins', 'Tiền tệ', 'cur', st.cur)}${pick39(S, 'cur', Object.entries(CUR39).map(([k, c]) => [k, `${c[0]} ${c[1]}`]), 'Giá gốc là đồng Việt Nam. Tiền khác là số quy đổi ước tính.')}
-${old ? '' : st.code ? row39('gift', 'Đã nhập mã giới thiệu', 'disabled', { sub: st.code, go: '' }) : row39('gift', 'Nhập mã giới thiệu', a('code39'), { sub: 'Bạn còn 3 ngày để nhập mã' })}
 ${sw39('moon', 'Giao diện tối', a('dark39'), st.dark)}
 ${row39('bell', 'Thông báo', a('go', 'push39', 'Thông báo'), { val: on05(S) ? '' : 'Đang tắt' })}
 ${row39('wifi-slash', 'Dùng khi mất mạng', a('go', 'off39', 'Dùng khi mất mạng'), { val: of.on ? 'Đang bật' : '' })}</div>
@@ -73,11 +72,10 @@ SCREEN.off39 = S => {
 };
 OVER.far39 = (S, k) => `<section class="dialog dlg" role="alertdialog" aria-label="Chuyến đi chưa tải"><b>Chuyến ${city11(S.jobs[k])} chưa tải về máy</b><p>Cần có mạng để mở chuyến đi này.</p><div class="acts"><button type="button" class="btn text" ${a('close')}>Đóng</button><button type="button" class="btn primary" ${a('net39')}>Dùng mạng trở lại</button></div></section>`;
 
-OVER.code39 = S => sheet63('Nhập mã giới thiệu', '', `<p class="ht39">Nhập mã của người đã giới thiệu ứng dụng cho bạn. Mã chỉ dùng được trong 3 ngày sau khi đăng ký.</p><div class="fm36"><label><small>Mã giới thiệu</small><span><input class="cd39" type="text" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="INV-tennguoidung" aria-describedby="er39" value="${esc(S.st.in)}"></span></label><p id="er39" role="status"></p></div><button type="button" class="btn primary block" ${S.st.in.trim() ? '' : 'disabled'} ${a('okcode39')}>Nhập mã</button>`, 's13 e36 f39');
 OVER.fb39 = S => { const { k, v } = S.st.fb; return sheet63('Góp ý và báo lỗi', '', `<div class="opt">${['Góp ý', 'Báo lỗi'].map((t, i) => `<button type="button" class="chip" aria-pressed="${i === k}" ${a('kind39', i)}>${t}</button>`).join('')}</div><div class="fm36"><label><small>Nội dung</small><textarea class="tx39" rows="4" maxlength="1000" placeholder="${k ? 'Bạn đang làm gì thì gặp lỗi?' : 'Bạn muốn ứng dụng tốt hơn ở chỗ nào?'}">${esc(v)}</textarea></label></div><p class="ht39 dv39">${I('info')}Gửi kèm phiên bản ứng dụng, đời máy, phiên bản Android và màn đang mở. Không gửi vị trí.</p><button type="button" class="btn primary block" ${v.trim() ? '' : 'disabled'} ${a('send39')}>Gửi</button>`, 's13 e36 f39'); };
 SCREEN.settings.input = (app, e) => {
   const { st } = app.S, btn = app.el.querySelector('.f39 .primary'); if (!btn) return;
-  if (e.matches('.cd39')) { st.in = e.value; const t = app.el.querySelector('#er39'); t.textContent = t.className = ''; } else if (e.matches('.tx39')) st.fb.v = e.value; else return;
+  if (e.matches('.tx39')) st.fb.v = e.value; else return;
   btn.disabled = !e.value.trim();
 };
 /* Chữ theo MSG-LOGOUT. Còn thay đổi chưa gửi thì phải nói trước, không để mất */
@@ -97,12 +95,6 @@ Object.assign(ACT, {
   push39(app, k) { flip(app.S.st.push, k); app.draw(); },
   nt39(app, i) { app.S.nt.t = i; ACT.go(app, 'noti', 'Thông báo'); },
   mail39(app) { app.toast(`Đã gửi lại email xác minh tới ${app.S.au.mail}.`); },
-  code39(app) { app.open('code39'); },
-  okcode39(app) {
-    const { st } = app.S, u = st.in.trim().replace(/^inv-/i, '').toLowerCase(), t = app.el.querySelector('#er39');
-    if (!USED36.has(u)) { t.textContent = 'Không tìm thấy mã này. Bạn kiểm tra lại giúp nhé.'; t.className = 'bad'; return; }
-    st.code = `INV-${u}`; st.in = ''; app.close(); app.draw(); app.toast('Đã nhập mã giới thiệu');
-  },
   fb39(app) { app.open('fb39'); },
   kind39(app, i) { app.S.st.fb.k = i; still58(app, 'fb39'); },
   send39(app) { app.S.st.fb.v = ''; app.close(); app.toast('Đã gửi. Cảm ơn bạn đã góp ý'); },
@@ -144,7 +136,6 @@ MAN.push(['39', 'Cài đặt', 'home', [
   ['i', 'Danh sách chuyến khi không có mạng', app => { ACT.net39(app); app.clear(); ACT.go(app, 'trips'); }],
   ['k', 'Phần cần có mạng', app => { ACT.net39(app); app.clear(); ACT.go(app, 'explore'); }],
   ['l', 'Người mới, chưa xác minh email', app => { app.S.home.mine = false; on39()(app); }],
-  ['m', 'Nhập mã giới thiệu', app => { app.S.home.mine = false; on39(app => ACT.code39(app))(app); }],
   ['n', 'Góp ý và báo lỗi', on39(app => ACT.fb39(app))],
   ['o', 'Đăng xuất', on39(app => ACT.out39(app))],
   ['p', 'Đã đăng xuất', on39(app => ACT.bye39(app))],
