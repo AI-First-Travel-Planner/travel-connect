@@ -1,30 +1,43 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// Kiểm thử khung app: Trang chủ hiện đúng phần chính, gõ câu thì bật nút lên lịch.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:travel_connect/main.dart';
+import 'package:travel_connect/app/app.dart';
+import 'package:travel_connect/app/launch_store.dart';
+import 'package:travel_connect/core/l10n/strings.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Trang chủ hiện lời chào và ô kể chuyến đi', (tester) async {
+    await tester.pumpWidget(TravelConnectApp(launch: LaunchStore(onboarded: true, signedIn: true)));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text(L10n.homeQuestion), findsOneWidget);
+    expect(find.text(L10n.homeComposerHint), findsOneWidget);
+    expect(find.text(L10n.homePlan), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    // Chưa gõ gì thì nút lên lịch bị tắt.
+    final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, L10n.homePlan));
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('Gõ câu thì bật nút lên lịch và mở màn AI đang lên lịch', (tester) async {
+    await tester.pumpWidget(TravelConnectApp(launch: LaunchStore(onboarded: true, signedIn: true)));
+
+    await tester.enterText(find.byType(TextField), 'Đà Lạt, thích cà phê');
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    final button = tester.widget<FilledButton>(find.widgetWithText(FilledButton, L10n.homePlan));
+    expect(button.onPressed, isNotNull);
+
+    await tester.tap(find.widgetWithText(FilledButton, L10n.homePlan));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text(L10n.planning), findsWidgets);
+
+    // Chờ AI xong thì mở màn so sánh phương án (một nhịp mừng ngắn trước khi mở).
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text(L10n.optionsQuestion), findsOneWidget);
   });
 }
