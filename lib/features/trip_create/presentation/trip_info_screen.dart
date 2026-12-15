@@ -1,0 +1,935 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/data/destination_catalog.dart';
+import '../../../core/l10n/strings.dart';
+import '../../../core/models/models.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/place_image.dart';
+import '../../itinerary/presentation/itinerary_screen.dart';
+import '../../itinerary_options/data/mock_planner.dart';
+import '../../itinerary_options/presentation/planning_screen.dart';
+
+/// Thông tin chuyến (RD-31): điểm đến theo thứ tự, ngày đi và về, ngân sách;
+/// phần không bắt buộc để riêng. Dùng cho cả chuyến mới và chuyến đã có.
+class TripInfoScreen extends StatefulWidget {
+  const TripInfoScreen({super.key, this.existingTrip});
+
+  /// Sửa chuyến đã có: nạp lại thông tin cũ vào nháp.
+  final Trip? existingTrip;
+
+  @override
+  State<TripInfoScreen> createState() => _TripInfoScreenState();
+}
+
+class _TripInfoScreenState extends State<TripInfoScreen> {
+  late TripDraft _draft = _fromTrip();
+
+  TripDraft _fromTrip() {
+    final trip = widget.existingTrip;
+    if (trip == null) return TripDraft();
+    return TripDraft(
+      destinations: trip.destinations,
+      start: trip.start,
+      end: trip.end,
+      budget: trip.budget,
+      people: trip.people,
+    );
+  }
+
+  static const _like = ['Ẩm thực', 'Thiên nhiên', 'Biển', 'Văn hoá – lịch sử', 'Mua sắm', 'Vui chơi giải trí', 'Chụp ảnh', 'Nghỉ dưỡng'];
+  static const _moveFar = ['Máy bay', 'Tàu hoả', 'Xe khách', 'Ô tô cá nhân'];
+  static const _moveNear = ['Đi bộ', 'Xe máy', 'Taxi, xe công nghệ', 'Ô tô cá nhân'];
+
+  bool get _isNew => widget.existingTrip == null;
+
+  bool get _ok {
+    final n = _draft.dayCount;
+    final tooMany = _draft.hasDates && _draft.destinations.length > n;
+    return _draft.destinations.isNotEmpty &&
+        (n > 0) &&
+        !tooMany &&
+        (widget.existingTrip != null || _draft.budget != null || !_isNew);
+  }
+
+  Future<void> _openWhere() async {
+    final picked = await Navigator.of(context).push<List<Destination>>(
+      MaterialPageRoute(builder: (_) => WhereScreen(initial: _draft.destinations)),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _draft.destinations
+        ..clear()
+        ..addAll(picked);
+    });
+  }
+
+  Future<void> _openOrder() async {
+    final ordered = await Navigator.of(context).push<List<Destination>>(
+      MaterialPageRoute(builder: (_) => DestinationOrderScreen(initial: _draft.destinations)),
+    );
+    if (ordered == null || !mounted) return;
+    setState(() {
+      _draft.destinations
+        ..clear()
+        ..addAll(ordered);
+    });
+  }
+
+  Future<void> _openDates() async {
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDateRange: _draft.hasDates ? DateTimeRange(start: _draft.start!, end: _draft.end!) : null,
+      helpText: L10n.dates,
+      saveText: L10n.done,
+      errorFormatText: 'Ngày không hợp lệ',
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: Theme.of(ctx).colorScheme.copyWith(primary: AppColors.primary),
+        ),
+        child: child!,
+      ),
+    );
+    if (range == null || !mounted) return;
+    final days = range.duration.inDays + 1;
+    if (days > 14) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.max14Days)));
+      return;
+    }
+    setState(() {
+      _draft.start = range.start;
+      _draft.end = range.end;
+    });
+  }
+
+  Future<void> _openBudget() async {
+    final controller = TextEditingController(text: _draft.budget == null ? '' : '${_draft.budget}');
+    final value = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, MediaQuery.viewInsetsOf(ctx).bottom + 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(L10n.budgetWholeTrip, style: AppText.titleMd)),
+                IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+              ],
+            ),
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              autofocus: true,
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.payments_outlined),
+                suffixText: '₫',
+                hintText: L10n.enterAmount,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final m in [1, 3, 5, 10, 20])
+                  ActionChip(
+                    label: Text('$m triệu'),
+                    onPressed: () => controller.text = '${m * 1000000}',
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            AppButton(
+              label: L10n.done,
+              block: true,
+              onPressed: () {
+                final n = int.tryParse(controller.text.replaceAll(RegExp(r'\D'), ''));
+                if (n != null && n > 0) Navigator.pop(ctx, n);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (value == null || !mounted) return;
+    setState(() => _draft.budget = value);
+  }
+
+  Future<void> _openPeople() async {
+    var n = _draft.people ?? 2;
+    final value = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text(L10n.people, style: AppText.titleMd)),
+                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                ],
+              ),
+              Row(
+                children: [
+                  const Expanded(child: Text('Số người')),
+                  IconButton(
+                    onPressed: n < 2 ? null : () => setSheet(() => n--),
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                  Text('$n', style: AppText.titleLg),
+                  IconButton(
+                    onPressed: n > 19 ? null : () => setSheet(() => n++),
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(ctx, n)),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (value == null || !mounted) return;
+    setState(() => _draft.people = value);
+  }
+
+  Future<void> _openChips({required String title, required List<String> values, required Set<int> set}) async {
+    final result = await showModalBottomSheet<Set<int>>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) {
+        final local = Set<int>.of(set);
+        return StatefulBuilder(
+          builder: (ctx, setSheet) => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(title, style: AppText.titleMd)),
+                    IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                  ],
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (var i = 0; i < values.length; i++)
+                      AppChip(
+                        label: values[i],
+                        selected: local.contains(i),
+                        onPressed: () => setSheet(() => local.contains(i) ? local.remove(i) : local.add(i)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(ctx, local)),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      set
+        ..clear()
+        ..addAll(result);
+    });
+  }
+
+  void _startPlanning() {
+    final existing = widget.existingTrip;
+    if (existing != null) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: existing)));
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => PlanningScreen(draft: _draft.copy()),
+    ));
+  }
+
+  void _saveOnly() {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã lưu chuyến đi')));
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _draft;
+    final n = d.dayCount;
+    final tooMany = d.hasDates && d.destinations.length > n;
+    final ride = MockPlanner.totalRide(d.destinations);
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text(_isNew ? L10n.infoNewTrip : L10n.infoTripInfo),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 120),
+        children: [
+          _DestinationRail(destinations: d.destinations, onTap: _openWhere),
+          if (tooMany)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: AppBanner(
+                tone: AppBannerTone.warning,
+                text: '${L10n.tooManyDestinations} ($n ngày).',
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: AppColors.divider),
+              ),
+              child: Column(
+                children: [
+                  if (d.destinations.length > 1)
+                    _InfoRow(
+                      icon: Icons.route,
+                      title: L10n.destinationOrder,
+                      value: '${L10n.travelTime} ${MockPlanner.rideText(ride)}',
+                      onTap: _openOrder,
+                    ),
+                  _InfoRow(
+                    icon: Icons.calendar_today_outlined,
+                    title: L10n.dates,
+                    value: d.hasDates ? '${dateRange(d.start!, d.end!)}' : '',
+                    trailing: d.hasDates ? '$n ngày' : null,
+                    placeholder: L10n.chooseDates,
+                    onTap: _openDates,
+                  ),
+                  _InfoRow(
+                    icon: Icons.payments_outlined,
+                    title: L10n.budgetWholeTrip,
+                    value: d.budget == null ? '' : money(d.budget!),
+                    placeholder: L10n.enterAmount,
+                    onTap: _openBudget,
+                    last: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 24, 20, 8),
+            child: Text(L10n.optional, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: AppColors.divider),
+              ),
+              child: Column(
+                children: [
+                  _InfoRow(
+                    icon: Icons.group_outlined,
+                    title: L10n.people,
+                    value: d.people == null ? '' : '${d.people} người',
+                    placeholder: L10n.notChosen,
+                    onTap: _openPeople,
+                  ),
+                  _InfoRow(
+                    icon: Icons.favorite_border,
+                    title: L10n.interests,
+                    value: d.likes.isEmpty ? '' : d.likes.take(2).map((i) => _like[i]).join(', ') + (d.likes.length > 2 ? ' và ${d.likes.length - 2} mục khác' : ''),
+                    placeholder: L10n.notChosen,
+                    onTap: () => _openChips(title: 'Bạn thích gì?', values: _like, set: d.likes),
+                  ),
+                  _InfoRow(
+                    icon: Icons.directions_bus_outlined,
+                    title: L10n.transport,
+                    value: [...d.far.map((i) => _moveFar[i]), ...d.near.map((i) => _moveNear[i])].take(2).join(', '),
+                    placeholder: L10n.notChosen,
+                    last: true,
+                    onTap: () => _openChips(title: L10n.transport, values: [..._moveFar, ..._moveNear], set: d.far),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          boxShadow: [BoxShadow(color: Color(0x140D3064), offset: Offset(0, -2), blurRadius: 24)],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppButton(
+                label: L10n.homePlan,
+                icon: Icons.auto_awesome,
+                block: true,
+                onPressed: _ok ? _startPlanning : null,
+              ),
+              if (_isNew)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: AppButton(
+                    label: L10n.saveForLater,
+                    variant: AppButtonVariant.text,
+                    block: true,
+                    onPressed: _ok ? _saveOnly : null,
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: AppButton(
+                    label: L10n.saveChanges,
+                    variant: AppButtonVariant.text,
+                    block: true,
+                    onPressed: _saveOnly,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DestinationRail extends StatelessWidget {
+  const _DestinationRail({required this.destinations, required this.onTap});
+
+  final List<Destination> destinations;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final one = destinations.length < 2;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: SizedBox(
+        height: one ? 128 : 148,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          children: [
+            for (var i = 0; i < destinations.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: _DestinationCard(destination: destinations[i], index: i, showIndex: !one, onTap: onTap),
+              ),
+            if (destinations.length < 5)
+              _AddDestination(onTap: onTap, hasAny: destinations.isNotEmpty),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DestinationCard extends StatelessWidget {
+  const _DestinationCard({required this.destination, required this.index, required this.showIndex, required this.onTap});
+
+  final Destination destination;
+  final int index;
+  final bool showIndex;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = DestinationCatalog.coverFor(destination.name);
+    return Semantics(
+      button: true,
+      label: 'Điểm đến ${index + 1}: ${destination.name}',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: SizedBox(
+          width: 124,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (photo != null)
+                  PlacePhoto(name: photo)
+                else
+                  const ColoredBox(color: AppColors.primaryContainer, child: Center(child: Icon(Icons.place_outlined, color: AppColors.primary))),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(10, 24, 10, 10),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, Colors.black.withValues(alpha: 0.72)],
+                      ),
+                    ),
+                    child: Text(
+                      destination.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
+                    ),
+                  ),
+                ),
+                if (showIndex)
+                  Positioned(
+                    left: 8,
+                    top: 8,
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                      child: Text('${index + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AddDestination extends StatelessWidget {
+  const _AddDestination({required this.onTap, required this.hasAny});
+
+  final VoidCallback onTap;
+  final bool hasAny;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Container(
+        width: 124,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.add, color: AppColors.primary),
+            const SizedBox(height: 4),
+            Text(hasAny ? L10n.addDestination : L10n.chooseDestination, textAlign: TextAlign.center, style: AppText.bodySm.copyWith(fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onTap,
+    this.placeholder,
+    this.trailing,
+    this.last = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final String? placeholder;
+  final String? trailing;
+  final VoidCallback onTap;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final has = value.isNotEmpty;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 60),
+        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+        decoration: BoxDecoration(
+          border: last ? null : const Border(bottom: BorderSide(color: AppColors.divider)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: AppColors.textSecondary, size: 22),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title, style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          has ? value : (placeholder ?? ''),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.body.copyWith(
+                            fontWeight: has ? FontWeight.w600 : FontWeight.w400,
+                            color: has ? AppColors.textPrimary : AppColors.textMuted,
+                          ),
+                        ),
+                      ),
+                      if (trailing != null)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: Text(trailing!, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Chọn điểm đến (màn con của RD-31): tìm thành phố, tỉnh; chọn theo thứ tự sẽ đi.
+class WhereScreen extends StatefulWidget {
+  const WhereScreen({super.key, required this.initial});
+
+  final List<Destination> initial;
+
+  @override
+  State<WhereScreen> createState() => _WhereScreenState();
+}
+
+class _WhereScreenState extends State<WhereScreen> {
+  late final List<Destination> _picked = List.of(widget.initial);
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final results = DestinationCatalog.search(_query);
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(title: const Text(L10n.whereTitle)),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: TextField(
+              onChanged: (v) => setState(() => _query = v),
+              maxLength: 60,
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: L10n.whereHint,
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: AppColors.surface,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
+              ),
+            ),
+          ),
+          if (_picked.isNotEmpty)
+            SizedBox(
+              height: 56,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: _picked.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final d = _picked[i];
+                  return AppChip(
+                    label: d.name,
+                    selected: true,
+                    leading: Container(
+                      width: 20,
+                      height: 20,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                      child: Text('${i + 1}', style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w700)),
+                    ),
+                    onPressed: () => setState(() => _picked.remove(d)),
+                  );
+                },
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(L10n.whereRule, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+              ),
+            ),
+          Expanded(
+            child: results.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.search_off, size: 48, color: AppColors.textSecondary),
+                        const SizedBox(height: 12),
+                        Text(L10n.noPlace, style: AppText.titleMd),
+                        const SizedBox(height: 4),
+                        Text(L10n.noPlaceHint, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                      ],
+                    ),
+                  )
+                : ListView.separated(
+                    itemCount: results.length,
+                    separatorBuilder: (_, __) => const Divider(indent: 72, endIndent: 16),
+                    itemBuilder: (_, i) {
+                      final d = results[i];
+                      final at = _picked.indexOf(d);
+                      return ListTile(
+                        onTap: () {
+                          setState(() {
+                            if (at >= 0) {
+                              _picked.remove(d);
+                            } else if (_picked.length < 5) {
+                              _picked.add(d);
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.maxDestinations)));
+                            }
+                          });
+                        },
+                        leading: Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(12)),
+                          child: const Icon(Icons.place_outlined, color: AppColors.primary),
+                        ),
+                        title: Text(d.name, style: AppText.titleMd),
+                        subtitle: Text(d.province == d.name ? 'Việt Nam' : d.province, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                        trailing: at < 0
+                            ? null
+                            : Container(
+                                width: 24,
+                                height: 24,
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                                child: Text('${at + 1}', style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w700)),
+                              ),
+                        selected: at >= 0,
+                        selectedTileColor: AppColors.primaryContainer.withValues(alpha: 0.4),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: AppButton(
+            label: _picked.length > 1 ? 'Chọn ${_picked.length} nơi' : L10n.done,
+            block: true,
+            onPressed: _picked.isEmpty ? null : () => Navigator.pop(context, _picked),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Thứ tự điểm đến: so thứ tự đang có với đề xuất, người dùng chọn hoặc tự xếp.
+class DestinationOrderScreen extends StatefulWidget {
+  const DestinationOrderScreen({super.key, required this.initial});
+
+  final List<Destination> initial;
+
+  @override
+  State<DestinationOrderScreen> createState() => _DestinationOrderScreenState();
+}
+
+class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
+  late final List<Destination> _list = List.of(widget.initial);
+  bool _ai = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final best = MockPlanner.bestOrder(_list);
+    final canSuggest = MockPlanner.totalRide(_list) != null;
+    final show = _ai && canSuggest ? best : _list;
+    final same = best.join() == _list.join();
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(title: const Text(L10n.orderTitle)),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppRadius.md)),
+              child: Row(
+                children: [
+                  _seg(L10n.orderCurrent, MockPlanner.rideText(MockPlanner.totalRide(_list)), 0),
+                  _seg(L10n.orderAi, canSuggest ? MockPlanner.rideText(MockPlanner.totalRide(best)) : L10n.notDetermined, 1),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: _ai && !canSuggest
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.route, size: 48, color: AppColors.textSecondary),
+                          const SizedBox(height: 12),
+                          Text(L10n.orderNoData, style: AppText.titleMd),
+                          const SizedBox(height: 4),
+                          Text(L10n.orderNoDataHint, textAlign: TextAlign.center, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    children: [
+                      if (_ai && same)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.check_circle, size: 18, color: AppColors.success),
+                              const SizedBox(width: 6),
+                              Expanded(child: Text(L10n.orderSame, style: AppText.bodySm)),
+                            ],
+                          ),
+                        ),
+                      for (var i = 0; i < show.length; i++) ...[
+                        if (i > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 44),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.arrow_downward, size: 16, color: AppColors.textSecondary),
+                                const SizedBox(width: 6),
+                                Text(
+                                  MockPlanner.rideText(MockPlanner.ride(show[i - 1], show[i])),
+                                  style: AppText.caption.copyWith(color: AppColors.textSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                        Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.md)),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 24,
+                                height: 24,
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
+                                child: Text('${i + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.onPrimaryContainer)),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text(show[i].name, style: AppText.body.copyWith(fontWeight: FontWeight.w600))),
+                              if (!_ai) ...[
+                                IconButton(
+                                  onPressed: i == 0 ? null : () => setState(() {
+                                    final x = _list.removeAt(i);
+                                    _list.insert(i - 1, x);
+                                  }),
+                                  icon: const Icon(Icons.keyboard_arrow_up),
+                                  tooltip: 'Đưa ${show[i].name} lên',
+                                ),
+                                IconButton(
+                                  onPressed: i == _list.length - 1 ? null : () => setState(() {
+                                    final x = _list.removeAt(i);
+                                    _list.insert(i + 1, x);
+                                  }),
+                                  icon: const Icon(Icons.keyboard_arrow_down),
+                                  tooltip: 'Đưa ${show[i].name} xuống',
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(L10n.orderEstimate, style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: AppButton(
+            label: L10n.orderUse,
+            block: true,
+            onPressed: show.join() == widget.initial.join() ? null : () => Navigator.pop(context, show),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _seg(String label, String sub, int i) {
+    final on = (_ai ? 1 : 0) == i;
+    return Expanded(
+      child: Material(
+        color: on ? AppColors.surface : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: () => setState(() => _ai = i == 1),
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(
+              children: [
+                Text(label, style: AppText.bodySm.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? AppColors.primary : AppColors.textSecondary)),
+                Text(sub, style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
