@@ -1986,6 +1986,9 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 .ui .pk39 p{margin:12px 0 0;font-size:14px;line-height:21px;color:var(--color-text-secondary)}
 .ui .nt39{margin:0 4px 16px;font-size:14px;line-height:21px;color:var(--color-text-secondary)}
 .ui .ht39{margin:4px 12px 4px 0;font-size:15px;line-height:22px;color:var(--color-text-secondary)}
+/* 39n: báo gửi kèm thông tin máy (quy tắc AD-09) */
+.ui .dv39{display:flex;gap:8px;align-items:flex-start;margin:0 4px 12px}
+.ui .dv39 svg{flex:none;width:20px;height:20px;margin-top:1px}
 .st39 .scroll footer{display:flex;flex-wrap:wrap;justify-content:center;gap:0 12px;padding-top:4px}
 .ui .st39 .scroll footer button{min-height:48px;padding:0 4px;border:0;background:none;font-size:13px!important;font-weight:500;color:var(--color-text-secondary);cursor:pointer}
 .ui .st39 .scroll footer p{width:100%;margin:0;text-align:center;font-size:13px;color:var(--color-text-muted)}
