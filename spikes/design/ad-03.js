@@ -28,7 +28,7 @@ SCREEN.report = (S, id) => {
 <button type="button" class="btn tonal block" ${a('keep03', id)}>${I('check')}Giữ nguyên</button>
 <button type="button" class="btn text block red03" ${a('ask03', 'lock', id)}>${I('lock-simple')}Khoá tài khoản</button>
 <p class="foot">Xử lý xong, ${x.n} người báo nhận thông báo. Người đăng không biết ai báo.</p></section>`;
-  return shell(S, 'reports', `<header class="hd hd03">${ib('arrow-left', 'Về hàng báo cáo', a('back'))}<div><h1>Chi tiết báo cáo</h1><p>${KIND02[x.k]} · báo lần đầu ${ago02(x.h)}</p></div></header>
+  return shell(S, 'reports', `<header class="hd hd03">${ib('arrow-left', 'Quay lại', a('back'))}<div><h1>Chi tiết báo cáo</h1><p>${KIND02[x.k]} · báo lần đầu ${ago02(x.h)}</p></div></header>
 <div class="g03"><div>
 <section class="card03"><h2>Nội dung bị báo</h2>${d.at ? `<p class="at03">${I(x.k === 2 || x.k === 3 ? 'chat-circle' : 'map-pin')}${esc(d.at)}</p>` : ''}${view03(x, d)}</section>
 <section class="card03"><h2>Lý do báo <em>${x.n} lượt</em></h2><ul class="rs03">${d.rs.map(([t, n]) => `<li><span>${t}</span><i><b style="width:${n / top * 100}%"></b></i><span class="num">${n}</span></li>`).join('')}</ul></section>
