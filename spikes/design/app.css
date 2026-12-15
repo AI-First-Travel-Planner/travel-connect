@@ -2547,3 +2547,4 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
 @media(prefers-reduced-motion:reduce){.view *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:480px){.man{padding-inline:0}.man h2{padding-inline:16px}.man>div{justify-content:center}}
+.ui .cmp .o01{margin:0 0 12px;padding:4px 4px 4px 0;box-shadow:none}

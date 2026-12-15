@@ -51,12 +51,14 @@ Object.assign(ACT, {
   stop61(app) { app.open('stop61'); },
   stop61b(app) {
     const j = app.S.jobs[app.S.job];
-    j.run = (j.run || 0) + 1; Object.assign(j, { done: true, fresh: false, drafts: {}, sel: 0, idle: !j.cur });
+    j.run = (j.run || 0) + 1; app.S.home.left++; Object.assign(j, { done: true, fresh: false, drafts: {}, sel: 0, idle: !j.cur });
     app.close(); app.stack = [{ n: 'home' }]; app.draw(); app.toast(j.cur ? 'Đã huỷ. Lịch trình cũ giữ nguyên' : 'Đã huỷ. Chuyến đi vẫn được lưu');
   },
   plan(app) {
     const { S } = app, { q, d, n, b } = S.home, run = keys11(S).find(k => !S.jobs[k].done);
     if (run != null) { ACT.seeJob(app, run); return app.toast('Chuyến này sắp xong. Bạn đợi một chút rồi lên chuyến tiếp nhé'); }
+    if (!S.home.left) { app.stack = [{ n: 'home' }]; return app.draw(); }
+    S.home.left--;
     const j = { q: q.trim(), d, n, b, done: false };
     S.jobs.push(j);
     Object.assign(S.home, { q: '', d: '', n: '', b: '' });
