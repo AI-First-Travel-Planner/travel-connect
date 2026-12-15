@@ -3,7 +3,7 @@ STATE.jobs = () => [];
 const PLACES = [['Đà Lạt', 'dalat'], ['Hội An', 'hoianst'], ['Vũng Tàu', 'vungtau'], ['Huế', 'hue'], ['Đà Nẵng', 'danang'], ['Nha Trang', 'nhatrang'], ['Hà Nội', 'hanoi'], ['Hà Tiên', 'hatien'], ['Hồ Chí Minh', 'hcm'], ['Sài Gòn', 'hcm']];
 const where = q => PLACES.find(([n]) => q.toLowerCase().includes(n.toLowerCase()));
 const jobName = j => [city11(j), j.d].filter(Boolean).join(', ');
-const jobRow = (j, i) => `<button type="button" class="mini job ${j.done ? 'done' : ''}" ${a('seeJob', i)}><i ${j.done && where(j.q) ? IMG(where(j.q)[1]) : ''}>${j.done && where(j.q) ? '' : LaCa.dau('chibi')}</i><span><b>${jobName(j)}</b>${j.idle ? 'Chưa có lịch trình' : j.off && !j.fresh && j.done ? 'Lịch trình chưa khớp' : j.done && j.cur && !j.fresh ? 'Đã lưu lịch trình' : j.done ? 'Có 3 phương án, chọn một' : 'AI đang lên lịch trình'}</span>${I('caret-right')}</button>`;
+const jobRow = (j, i) => `<button type="button" class="mini job ${j.done ? 'done' : ''}" ${a('seeJob', i)}><i ${j.done && where(j.q) ? IMG(where(j.q)[1]) : ''}>${j.done && where(j.q) ? '' : LaCa.dau('chibi')}</i><span><b>${jobName(j)}</b>${j.err ? 'Chưa lên được lịch trình' : j.idle ? 'Chưa có lịch trình' : j.off && !j.fresh && j.done ? 'Lịch trình chưa khớp' : j.done && j.cur && !j.fresh ? 'Đã lưu lịch trình' : j.done ? 'Có 3 phương án, chọn một' : 'AI đang lên lịch trình'}</span>${I('caret-right')}</button>`;
 /* Cảnh nền lặp sau mỗi 360px nên trôi liền mạch */
 const hill = (c, d, more = '') => `<svg class="${c}" viewBox="0 0 720 300" aria-hidden="true">${[0, 360].map(x => `<g transform="translate(${x})"><path d="${d}"/>${more}</g>`).join('')}</svg>`;
 const tree = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-3" y="-10" width="6" height="16" rx="2" fill="#7A4B25"/><circle cy="-26" r="19" fill="#1F7A55"/><circle cx="-6" cy="-32" r="9" fill="#45A673"/></g>`;
@@ -11,18 +11,24 @@ const CLOUD = '<svg class="cloud" viewBox="0 0 120 50" aria-hidden="true"><path 
 /* Việc AI làm, La Cà kể lần lượt. Không phải tiến độ nên không ghi phần trăm */
 const TELL = [['map-pin', 'Mình chọn nơi đáng ghé'], ['clock', 'Xếp giờ cho thong thả'], ['path', 'Tính đường đi lại'], ['fork-knife', 'Tìm quán ăn gần đó']];
 const ORBIT = ['camera', 'bed', 'fork-knife', 'car', 'umbrella'];
+/* AI lỗi hoặc quá 60 giây: máy chủ dừng lượt, trả lại lượt, chuyến giữ thông tin đã nhập. Một trạng thái cho cả hai, người dùng chỉ cần biết thử lại được */
+const errBody = j => { const name = city11(j).replace(/ /g, '\u00a0'); return `<div class="say"><p>Chưa lên được lịch trình</p><h1 style="font-size:${name.length < 8 ? 68 : name.length < 12 ? 52 : 34}px" data-t="${name}">${name}</h1></div>
+<div class="tell"><span>${I('check-circle', 1)}Lượt này không bị tính</span></div>
+<div class="walker">${mascot('oops')}</div>
+<div class="foot"><p>AI gặp trục trặc hoặc chạy quá lâu. Chuyến vẫn giữ thông tin bạn đã nhập.</p><button type="button" class="btn primary block try61" ${a('retry61')}>${I('arrow-counter-clockwise')}Thử lại</button><button type="button" class="btn text block home61" ${a('go', 'home', 'Trang chủ')}>Về Trang chủ</button></div>`; };
 const planBody = j => {
+  if (j.err) return errBody(j);
   const name = city11(j).split(/(, | và )/).map((x, i) => i % 2 ? x : x.replace(/ /g, '\u00a0')).join(''), p = where(city11(j))?.[1], size = name.length < 8 ? 68 : name.length < 12 ? 52 : 34, sub = [j.d, j.n].filter(Boolean).join(', ');
   return `<div class="say"><p>${j.done ? 'Lịch trình đã sẵn sàng' : 'AI đang lên lịch trình'}</p><h1 style="font-size:${size}px" data-t="${name}">${name}</h1>${sub ? `<small>${sub}</small>` : ''}</div>
 ${j.done ? `<button type="button" class="fan" aria-label="Xem 3 phương án" ${a('options')}>${[1, 2, 3].map(n => `<i ${p ? IMG(p) : ''}><b>${n}</b></i>`).join('')}</button>`
     : `<div class="globe" aria-hidden="true"><i ${p ? IMG(p) : ''}>${p ? '' : I('map-trifold', 2)}</i><div class="orbit">${ORBIT.map((k, i) => `<span style="--n:${i}"><em>${I(k)}</em></span>`).join('')}</div></div>`}
 <div class="tell"${j.done ? '' : ' aria-hidden="true"'}>${j.done ? '<span>Mình có 3 phương án cho bạn!</span>' : TELL.map(([k, t], i) => `<span style="--n:${i}">${I(k)}${t}</span>`).join('')}</div>
 <div class="walker">${j.done ? mascot('happy') + cheer() : LaCa.lc('bando', 'mc')}</div>
-<div class="foot"><p>${j.done ? 'Đang mở các phương án' : '<b>Thường mất dưới một phút</b>Bạn cứ dùng app, xong mình báo'}</p></div>${j.done ? '' : ib('caret-down', 'Thu nhỏ, AI vẫn làm tiếp', a('min61'), 'min61')}`;
+<div class="foot"><p>${j.done ? 'Đang mở các phương án' : '<b>Thường mất dưới một phút</b>Bạn cứ dùng app, xong mình báo'}</p></div>${j.done ? '' : ib('caret-down', 'Thu nhỏ, AI vẫn làm tiếp', a('min61'), 'min61') + `<button type="button" class="stop61" ${a('stop61')}>Huỷ</button>`}`;
 };
 SCREEN.plan = S => {
   const j = S.jobs[S.job];
-  return `<div class="trip61 ${j.done ? 'done' : ''}"><span class="sun"></span>${CLOUD + CLOUD}${hill('far', 'M0 300V150C50 150 70 60 120 60S190 130 230 130S290 90 310 100S340 150 360 150V300Z')}${hill('near', 'M0 300V120C60 120 80 170 150 160S240 70 290 80S330 120 360 120V300Z', tree(36, 126, .9) + tree(64, 138, .65) + tree(262, 92, .8) + tree(318, 96, 1))}<span class="ground"></span><span class="road"></span><div class="act" role="status">${planBody(j)}</div></div>`;
+  return `<div class="trip61 ${j.done ? 'done' : ''} ${j.err ? 'done err61' : ''}"><span class="sun"></span>${CLOUD + CLOUD}${hill('far', 'M0 300V150C50 150 70 60 120 60S190 130 230 130S290 90 310 100S340 150 360 150V300Z')}${hill('near', 'M0 300V120C60 120 80 170 150 160S240 70 290 80S330 120 360 120V300Z', tree(36, 126, .9) + tree(64, 138, .65) + tree(262, 92, .8) + tree(318, 96, 1))}<span class="ground"></span><span class="road"></span><div class="act" role="status">${planBody(j)}</div></div>`;
 };
 SCREEN.plan.after = app => app.el.classList.add('blue');
 const finish = (app, j) => {
@@ -45,15 +51,39 @@ const finish = (app, j) => {
 };
 /* Đổi thông tin chuyến giữa chừng thì lượt cũ bị bỏ, kết quả của nó không tính nữa */
 const runJob = (app, j) => { const run = j.run = (j.run || 0) + 1; if (!app.quiet) setTimeout(() => run === j.run && finish(app, j), 8000); };
+/* Huỷ: chuyến vẫn giữ thông tin đã nhập; đang lên lịch lại thì lịch trình cũ giữ nguyên. Không trừ lượt AI */
+OVER.stop61 = S => { const old = S.jobs[S.job].cur; return `<section class="dialog dlg" role="alertdialog" aria-label="Huỷ lên lịch"><b>Huỷ lên lịch?</b><p>${old ? 'AI sẽ dừng. Lịch trình hiện tại của chuyến giữ nguyên.' : 'AI sẽ dừng. Chuyến đi vẫn được lưu với thông tin bạn đã nhập, bạn lên lịch lại lúc nào cũng được.'} Lượt này không bị tính.</p><div class="acts"><button type="button" class="btn text" ${a('close')}>Tiếp tục chờ</button><button type="button" class="btn primary" ${a('stop61b')}>Huỷ lên lịch</button></div></section>`; };
 Object.assign(ACT, {
+  stop61(app) { app.open('stop61'); },
+  stop61b(app) {
+    const j = app.S.jobs[app.S.job];
+    j.run = (j.run || 0) + 1; app.S.home.left++; Object.assign(j, { done: true, fresh: false, drafts: {}, sel: 0, idle: !j.cur });
+    app.close(); app.stack = [{ n: 'home' }]; app.draw(); app.toast(j.cur ? 'Đã huỷ. Lịch trình cũ giữ nguyên' : 'Đã huỷ. Chuyến đi vẫn được lưu');
+  },
   plan(app) {
-    const { S } = app, { q, d, n, b } = S.home, run = keys11(S).find(k => !S.jobs[k].done);
+    const { S } = app, { q, d, n, b } = S.home, run = keys11(S).find(k => !S.jobs[k].done && !S.jobs[k].err);
     if (run != null) { ACT.seeJob(app, run); return app.toast('Chuyến này sắp xong. Bạn đợi một chút rồi lên chuyến tiếp nhé'); }
+    if (!S.home.left) { app.stack = [{ n: 'home' }]; return app.draw(); }
+    S.home.left--;
     const j = { q: q.trim(), d, n, b, done: false };
     S.jobs.push(j);
     Object.assign(S.home, { q: '', d: '', n: '', b: '' });
     ACT.seeJob(app, S.jobs.length - 1);
     runJob(app, j);
+  },
+  /* Máy chủ báo lỗi hoặc quá 60 giây */
+  err61(app) {
+    const k = app.S.job, j = app.S.jobs[k];
+    j.run = (j.run || 0) + 1; j.err = 1; app.S.home.left++;
+    if (app.top().n === 'plan') return app.draw();
+    const row = app.el.querySelector(`[data-a='${JSON.stringify(['seeJob', k])}']`);
+    if (row) row.outerHTML = jobRow(j, k);
+    app.toast(`${jobName(j)}: chưa lên được lịch trình`);
+  },
+  retry61(app) {
+    const j = app.S.jobs[app.S.job];
+    if (!app.S.home.left) { app.stack = [{ n: 'home' }]; return app.draw(); }
+    app.S.home.left--; j.err = 0; app.draw(); runJob(app, j);
   },
   min61(app) { ACT.go(app, 'home'); app.toast('AI vẫn đang lên lịch trình, xong sẽ báo'); },
   seeJob(app, i) { const j = app.S.jobs[i]; app.S.job = i; if (j.idle) return ACT.info31(app); if (j.done && j.cur && !j.fresh) { app.S.day = today11(j) < j.cur.days.length ? Math.max(0, today11(j)) : 0; return ACT.go(app, 'itinerary', 'Lịch trình ' + jobName(j)); } if (j.done) return ACT.options(app); app.stack.push({ n: 'plan' }); app.draw(); },
@@ -63,4 +93,8 @@ MAN.push(['61', 'AI đang lên lịch trình', 'home', [
   ['', 'Đang lên lịch', ask],
   ['b', 'Thu nhỏ về Trang chủ', app => { ask(app); ACT.min61(app); }],
   ['c', 'Vừa xong, tự mở màn chọn phương án', app => { ask(app); app.S.jobs[0].done = true; app.draw(); }],
+  ['d', 'Hỏi trước khi huỷ', app => { ask(app); ACT.stop61(app); }],
+  ['e', 'Đã huỷ, chuyến vẫn được lưu', app => { ask(app); ACT.stop61b(app); }],
+  ['f', 'AI lỗi hoặc quá 60 giây', app => { ask(app); ACT.err61(app); }],
+  ['g', 'Lỗi khi đã thu nhỏ về Trang chủ', app => { ask(app); ACT.min61(app); ACT.err61(app); }],
 ]]);

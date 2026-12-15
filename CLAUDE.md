@@ -4,6 +4,7 @@
 - AI Travel Planner — ứng dụng Android cho du khách lập lịch trình trong nước, 6 điểm đến · bắt buộc phát hành Google Play
 - Giai đoạn: GĐ1 (cổng M1; thử bằng APK) · GĐ2 (M2) · GĐ3 (M3; gồm phát hành Google Play: closed testing rồi xin production), không chia lịch theo ngày
 - Specs: `specs/afp-app/docs/specs/PRD.md` · `architecture.md` · `TEST_PLAN.md` · `RELEASE-GOOGLE-PLAY.md` · `tasks/` · design: `specs/afp-design/app/`
+- Vẽ hoặc soát mockup (`spikes/design`): đọc `DESIGN.md` ở gốc trước — màu, chữ, component, nhãn. Giá trị màu/phông là đề xuất; mã app lấy token theo MASTER (rule 08)
 - Nguyên tắc: AI đề xuất, người dùng quyết định · hiện rõ dữ liệu thiếu ("chưa xác định", "chưa gồm", "ước tính chưa đủ") · không tự đổi lịch trình
 
 ## Ecosystem

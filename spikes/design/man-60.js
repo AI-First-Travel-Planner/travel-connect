@@ -1,4 +1,6 @@
 /* RD-60 Khám phá: bảng tin check-in, vẽ lại theo OD-01 */
+/* Bài đang hiện bản dịch thì ghi rõ là bản dịch và dịch từ tiếng nào */
+const dich60 = l => `<small>Đã dịch từ ${l || 'tiếng nước ngoài'} · </small>Xem bản gốc`;
 STATE.feed = () => ({ tab: 1, at: 'Đà Nẵng', like: new Set(), save: new Set(), hide: new Set(), mute: new Set(), tr: new Set() });
 
 /* t: thứ tự thời gian, số nhỏ là mới hơn · s: điểm đồ ăn, giá cả, không gian, dịch vụ, hiện ở trang chi tiết */
@@ -11,7 +13,7 @@ const POSTS = [
   { id: 'p6', t: 6, who: ['QH', 'a', 'Quốc Huy'], when: '10 thg 12', place: 'Bãi biển Mỹ Khê', r: '4.7', n: '4.699', km: 3, ad: 'Võ Nguyên Giáp, Sơn Trà, Đà Nẵng', txt: 'Sáng sớm nước êm, có chỗ gửi xe ngay lối xuống.', s: [4, 5, 5, 4], ph: 'mykhe', l: 31 },
   { id: 'p7', t: 2, who: ['NP', 'c', 'Nam Phong'], when: '12 thg 12', place: 'Ngọ Môn', r: '4.6', n: '12.480', km: 98, ad: 'Phú Hậu, Huế', txt: '', s: [4, 4, 5, 4], ph: 'hue', l: 12 },
   { id: 'p8', t: 8, who: ['TH', 'c', 'Thu Hà'], when: '8 thg 12', place: 'Khu nghỉ Hàng Dừa', r: '4.8', n: '1.276', km: 6, ad: 'Trường Sa, Ngũ Hành Sơn, Đà Nẵng', txt: 'Hồ bơi sát bãi biển, phòng sạch. Nên đặt phòng tầng cao.', s: [4, 3, 5, 5], ph: 'palms', l: 9 },
-  { id: 't1', t: 1.5, who: ['MA', 'b', 'Minh Anh'], when: '12 thg 12', title: SH10.t1.title, at: 'Đà Nẵng', num: num10(SH10.t1), txt: SH10.t1.txt, vi: SH10.t1.vi, ph: 'danang', pics: SH10.t1.pics, l: 11 },
+  { id: 't1', lang: SH10.t1.lang, t: 1.5, who: ['MA', 'b', 'Minh Anh'], when: '12 thg 12', title: SH10.t1.title, at: 'Đà Nẵng', num: num10(SH10.t1), txt: SH10.t1.txt, vi: SH10.t1.vi, ph: 'danang', pics: SH10.t1.pics, l: 11 },
   { id: 't2', t: 10, who: ['TH', 'c', 'Thu Hà'], when: '02/07/2026', title: SH10.t2.title, at: 'Đà Nẵng', num: num10(SH10.t2), ph: 'hoian', pics: SH10.t2.pics, l: 8 },
 ];
 const post = id => POSTS.find(p => p.id === id) || SH10[id] || MY50[id];
@@ -27,7 +29,7 @@ const card = (S, p) => {
   return `<article class="post"><div class="hd"><button type="button" class="who" ${p.me == null && !p.mine ? a('user08', p.who[2]) : a('go', 'me', 'Tài khoản')}>${ava(p.who[0], p.who[1])}<span><b>${p.who[2]}</b><small>${t ? 'Chia sẻ chuyến đi · ' : ''}${p.when}</small></span></button>${ib('dots-three', 'Tuỳ chọn bài của ' + p.who[2], p.mine ? a('menu50', p.id) : p.me == null ? a('menu', p.id) : a('mine14', p.me))}</div>
 <div class="pic"><div class="pics" data-k="pics-${p.id}">${l.map((x, i) => `<button type="button" aria-label="Mở ảnh ${i + 1} của ${p.place || p.title}" ${p.phs ? '' : IMG(x)} ${t ? a('see10', p.id) : a('post09', p.id)}>${p.phs ? shot50(x, p.place, date50(p.ck.d)) : ''}</button>`).join('')}</div>
 <div class="cap"><button type="button" ${t ? a('see10', p.id) : p.own ? 'disabled' : a('place06', p.place)}><b>${p.place || p.title}</b><span>${p.line ? `<span style="display:block">${p.line}</span>` : t ? `${p.num[0]} ngày · ${p.num[1]} điểm dừng · ${p.num[2]} người` : `${p.r ? star(p.r, p.n) : ''}${p.mine ? p.dist : p.km + ' km'}`}</span></button>${l.length > 1 ? `<span class="dots" aria-hidden="true">${l.map((x, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</span>` : ''}${t ? '' : ib('info', 'Vị trí của bài', a('tip', p.id))}</div></div>
-${acts(S, p)}${p.txt ? p.mine ? `<div class="tx">${p.txt}</div>` : `<p class="tx">${vi ? p.vi : p.txt}</p>` : ''}${cost50(p)}${p.vi ? `<button type="button" class="dich" ${a('tr', p.id)}>${vi ? 'Xem bản gốc' : 'Dịch sang tiếng Việt'}</button>` : ''}</article>`;
+${acts(S, p)}${p.txt ? p.mine ? `<div class="tx">${p.txt}</div>` : `<p class="tx">${vi ? p.vi : p.txt}</p>` : ''}${cost50(p)}${p.vi ? `<button type="button" class="dich" ${a('tr', p.id)}>${vi ? dich60(p.lang) : 'Dịch sang tiếng Việt'}</button>` : ''}</article>`;
 };
 const feed = (S, l) => `<div class="feed">${l.map(p => card(S, p)).join('')}<p class="end">Bạn đã xem hết bài</p></div>`;
 /* Ba bảng tin nằm cạnh nhau, vuốt ngang để đổi; vạch dưới tab chạy theo tay */
@@ -75,4 +77,5 @@ MAN.push(['60', 'Khám phá', 'explore', [
   ['', 'Dành cho bạn'],
   ['b', 'Bạn bè, chưa có bài', app => ACT.tab(app, 2)],
   ['g', 'Tuỳ chọn của bài', app => tap(app, '[data-k=feed1] [data-a*=menu]')],
+  ['h', 'Bài đã dịch', app => { ACT.tr(app, 't1'); const e = app.el.querySelector('[data-k=feed1] .dich').closest('article'), sc = app.el.querySelector('[data-k=feed1]'); sc.scrollTop += e.getBoundingClientRect().top - sc.getBoundingClientRect().top - 8; }],
 ]]);

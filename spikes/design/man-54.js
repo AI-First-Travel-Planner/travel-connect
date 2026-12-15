@@ -8,7 +8,9 @@ const BILL54 = [
 const SHOT54 = [0, 1, 2, 'miquang', 'danang'];
 const paper54 = b => { const c = v => v == null ? '<u></u>' : v.toLocaleString('vi-VN'); return `<span class="rc54"><b>${b.n}</b><small>${dm(b.at)}/2026</small>${b.l.map(([n, v]) => `<span>${n}<i>${c(v)}</i></span>`).join('')}<strong>TỔNG<i>${c(b.v)}</i></strong></span>`; };
 const pic54 = (img, c = '') => { const s = SHOT54[img - 1]; return typeof s === 'string' ? `<span class="pt54 ${c}" ${IMG(s)}></span>` : `<span class="pt54 ${c}">${paper54(BILL54[s])}</span>`; };
-OVER.pick54 = () => sheet63('Chọn ảnh hoá đơn', '', `<div class="gl54" data-k="gl54"><button type="button" class="cm54" aria-label="Chụp ảnh" ${a('cam54')}>${I('camera')}</button>${SHOT54.map((_, k) => `<button type="button" aria-label="Ảnh ${k + 1}" ${a('got54', k + 1)}>${pic54(k + 1)}</button>`).join('')}</div>`);
+/* Mỗi ngày 10 lượt quét; hết lượt thì ảnh chỉ đính kèm, không đọc */
+STATE.q54 = () => ({ left: 10 });
+OVER.pick54 = S => sheet63('Chọn ảnh hoá đơn', '', `${S.s54?.out ? `<p class="o54" role="status">${I('warning-circle', 1)}<span><b>Hết lượt quét hôm nay</b>Ảnh vẫn được đính kèm, bạn tự nhập số tiền nhé. Ngày mai quét tiếp được.</span></p>` : ''}<div class="gl54" data-k="gl54"><button type="button" class="cm54" aria-label="Chụp ảnh" ${a('cam54')}>${I('camera')}</button>${SHOT54.map((_, k) => `<button type="button" aria-label="Ảnh ${k + 1}" ${a('got54', k + 1)}>${pic54(k + 1)}</button>`).join('')}</div>`);
 OVER.see54 = S => sheet63('Ảnh hoá đơn', '', pic54(S.p22.x.img, 'big54'));
 
 SCREEN.cam54 = () => `<div class="vf54"><header>${ib('x', 'Đóng', a('back'))}</header><div class="fr54">${paper54(BILL54[0])}<i></i><i></i><i></i><i></i></div><p>Đặt trọn hoá đơn vào khung</p><footer>${ib('images', 'Chọn ảnh từ máy', a('roll54'))}<button type="button" class="sh54" aria-label="Chụp" ${a('got54', 1)}></button><span></span></footer></div>`;
@@ -37,7 +39,7 @@ const fill54 = (S, img) => {
 };
 Object.assign(ACT, {
   /* Từ lịch trình thì mở biểu mẫu trước, đóng bảng chọn vẫn còn biểu mẫu để tự nhập */
-  scan54(app) { if (app.top().n !== 'pay') ACT.pay22(app); app.S.s54 = { read: 1 }; app.open('pick54'); },
+  scan54(app) { if (app.top().n !== 'pay') ACT.pay22(app); const n = app.S.q54.left; app.S.s54 = { read: n ? 1 : 0, out: !n }; app.open('pick54'); },
   ask22(app) { app.S.s54 = { read: 0 }; app.open('pick54'); },
   cam54(app) { app.close(); app.stack.push({ n: 'cam54' }); app.draw(); },
   roll54(app) { app.open('pick54'); },
@@ -48,6 +50,7 @@ Object.assign(ACT, {
     app.close();
     while (app.top().n !== 'pay') app.stack.pop();
     if (!s.read) { S.p22.x.img = img; return app.draw(); }
+    S.q54.left--;
     const run = s.run = {};
     Object.assign(s, { img, no: false });
     app.stack.push({ n: 'read54' }); app.draw();
@@ -69,4 +72,5 @@ MAN.push(['54', 'Quét hoá đơn', 'home', [
   ['e', 'Chưa đọc được số tiền', scan54f(3)],
   ['f', 'Số đã gõ khác số trên hoá đơn', scan54f(1, app => type22(app, '.v22', '300000'))],
   ['g', 'Ảnh không có hoá đơn', scan54f(4)],
+  ['h', 'Hết lượt quét hôm nay', scan54f(0, app => { app.S.q54.left = 0; })],
 ]]);

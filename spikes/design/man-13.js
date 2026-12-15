@@ -5,6 +5,9 @@ const acc13 = j => j.acc ??= {};
 const av13 = (n, k = 0) => USERS13[n] ? face36(n) : ava(esc(n.trim().split(/\s+/).slice(-2).map(w => [...w][0].toUpperCase()).join('')), 'abc'[k % 3]);
 const CODES13 = ['7K2M', '4Q9T', '8HX3'];
 const code13 = j => (bare18(city11(j)).replace(/[^a-z]/g, '').slice(0, 2) + CODES13[(j.code || 0) % 3]).toUpperCase();
+/* Vai trò trong chuyến: Chủ chuyến là người tạo; người có tài khoản là Người sửa hoặc Người xem, mặc định Người sửa */
+const ROLE13 = { edit: ['Người sửa', 'Sửa lịch trình, thêm chi tiêu, bình chọn'], view: ['Người xem', 'Xem lịch trình và chi tiêu, không sửa được'] };
+const role13 = (j, n) => j.role?.[n] || 'edit';
 const same13 = (l, n) => l.some(x => x.toLowerCase() === n.toLowerCase());
 const paid13 = (j, i) => (j.cur?.pay || []).some(x => x.by === i || x.to.includes(i)) || (j.cur?.back || []).some(r => r.f === i || r.t === i);
 /* Bỏ một người: các số thứ tự phía sau lùi một bậc ở khoản chi và phiếu bầu */
@@ -26,7 +29,7 @@ const st13 = { sent: 'Chờ trả lời', no: 'Đã từ chối', old: 'Lời m�
 SCREEN.members = S => {
   const j = job(S), m = mem22(j), req = j.req || [], inv = j.inv || [], p = ppl(j) || 1;
   return page13(j, 'members', `${req.map((x, i) => `<section class="rq13">${av13(x.n, 2)}<span><b>${x.n}</b>muốn tham gia chuyến đi</span><div class="two"><button type="button" class="btn tonal" ${a('req13', i, 0)}>Từ chối</button><button type="button" class="btn primary" ${a('req13', i, 1)}>Đồng ý</button></div></section>`).join('')}
-<div class="box11">${m.map((n, i) => i ? `<button type="button" class="pe13" ${a('one13', i)}>${ava22(j, i)}<span><b>${esc(n)}</b>${acc13(j)[n] ? `${n === j.own ? 'Trưởng nhóm, ' : ''}@${acc13(j)[n]}` : 'Chưa có tài khoản'}</span>${I('caret-right')}</button>` : `<div class="pe13">${ava22(j, 0)}<span><b>Bạn</b>${j.own ? 'Thành viên' : 'Trưởng nhóm'}</span></div>`).join('')}</div>
+<div class="box11">${m.map((n, i) => i ? `<button type="button" class="pe13" ${a('one13', i)}>${ava22(j, i)}<span><b>${esc(n)}</b>${acc13(j)[n] ? `${n === j.own ? 'Chủ chuyến' : ROLE13[role13(j, n)][0]} · @${acc13(j)[n]}` : 'Chưa có tài khoản'}</span>${I('caret-right')}</button>` : `<div class="pe13">${ava22(j, 0)}<span><b>Bạn</b>${j.own ? ROLE13[role13(j, 'Bạn')][0] : 'Chủ chuyến'}</span></div>`).join('')}</div>
 ${m.length > p ? `<section class="pp13">${I('users')}<span>Chi phí đang tính cho ${p} người</span><button type="button" class="btn tonal" ${a('ppl13')}>Tính cho ${m.length} người</button></section>` : ''}
 ${inv.length ? `<h2 class="sec">Đã mời<small>Chưa nhận lời thì chưa xem được lịch trình</small></h2><div class="box11">${inv.map((x, i) => `<button type="button" class="pe13" ${a('inv13', i)}>${av13(x.n, i)}<span><b>${x.n}</b><em class="${x.st}">${st13[x.st]}</em></span>${I('caret-right')}</button>`).join('')}</div>` : ''}
 ${m.length < 2 && !inv.length && !req.length ? `<div class="state">${mascot('hi', 'still')}<b>Rủ thêm người đi cùng</b><p>Mọi người cùng sửa lịch, bình chọn và chia tiền.</p></div>` : ''}`,
@@ -43,12 +46,12 @@ OVER.user13 = S => `<section class="osheet a18 u13" role="dialog" aria-label="M�
 OVER.code13 = S => sheet63('Mời bằng mã', 'Ai nhập mã này cũng cần bạn đồng ý mới vào được', `<div class="cd13"><strong>${code13(job(S))}</strong><span>Dùng được trong 7 ngày</span></div><div class="two"><button type="button" class="btn tonal" ${a('copy13')}>${I('copy')}Sao chép</button><button type="button" class="btn primary" ${a('link13')}>${I('share-network')}Gửi mã</button></div><button type="button" class="btn text block" ${a('new13')}>Đổi mã khác</button>`, 's13');
 OVER.one13 = (S, i) => {
   const j = job(S), n = j.mem[i], u = acc13(j)[n], stay = paid13(j, i);
-  return sheet63(esc(n), u ? `@${u}` : 'Chưa có tài khoản', `${u ? rows63([['Xem trang cá nhân', '', a('user08', n)]]) : `<button type="button" class="btn tonal block" ${a('user13')}>Mời vào chuyến đi</button>`}${j.own ? '' : !u && stay ? '<p class="nt13">Đang có tên trong khoản chi nên chưa bỏ được.</p>' : `<button type="button" class="btn text block red11" ${a('out13', i)}>${u ? 'Đưa ra khỏi chuyến' : 'Bỏ khỏi chuyến'}</button>`}`, 's13');
+  return sheet63(esc(n), u ? `@${u}` : 'Chưa có tài khoản', `${u ? rows63([['Xem trang cá nhân', '', a('user08', n)]]) + (j.own ? '' : `<h3 class="rl13">Vai trò</h3>${rows63(Object.entries(ROLE13).map(([r, [t, d]]) => [t, d, a('role13', i, r), role13(j, n) === r]))}`) : `<button type="button" class="btn tonal block" ${a('user13')}>Mời vào chuyến đi</button>`}${j.own ? '' : !u && stay ? '<p class="nt13">Đang có tên trong khoản chi nên chưa bỏ được.</p>' : `<button type="button" class="btn text block red11" ${a('out13', i)}>${u ? 'Đưa ra khỏi chuyến' : 'Bỏ khỏi chuyến'}</button>`}`, 's13');
 };
 OVER.out13 = (S, i) => { const j = job(S), n = esc(j.mem[i]), u = acc13(j)[j.mem[i]]; return dlg31(u ? `Đưa ${n} ra khỏi chuyến?` : `Bỏ ${n}?`, u ? `${n} sẽ không xem và sửa được lịch trình nữa.${paid13(j, i) ? ' Tên vẫn còn trong các khoản chi.' : ''}` : 'Tên này sẽ không còn trong chuyến đi.', 'Huỷ', ['outok13', i], u ? 'Đưa ra' : 'Bỏ'); };
 OVER.inv13 = (S, i) => { const x = job(S).inv[i]; return sheet63(x.n, st13[x.st], `<button type="button" class="btn tonal block" ${a('resend13', i)}>${x.st === 'sent' ? 'Nhắc lại' : 'Mời lại'}</button><button type="button" class="btn text block red11" ${a('recall13', i)}>${x.st === 'sent' ? 'Thu hồi lời mời' : 'Xoá khỏi danh sách'}</button>`, 's13'); };
 
-/* Bình chọn: mỗi người một phiếu, đổi được tới khi trưởng nhóm đóng; hoà thì trưởng nhóm chọn */
+/* Bình chọn: mỗi người một phiếu, đổi được tới khi Chủ chuyến đóng; hoà thì Chủ chuyến chọn */
 const im13 = n => RATE[n]?.[0] || SPOT[n] || (/^Mì Quảng/.test(n) ? 'miquang' : '');
 /* Ảnh của nơi, chưa có ảnh thì biểu tượng theo loại */
 const pic13 = (S, n) => { const im = im13(n), x = info18(S, n); return `<i ${im ? IMG(im) : ''}>${im ? '' : I(x ? KIND[x.type][0] : 'map-pin')}</i>`; };
@@ -71,7 +74,7 @@ SCREEN.polls = S => {
   return page13(j, 'polls', l.length ? [...l.filter(([p]) => p.win == null), ...l.filter(([p]) => p.win != null)].map(([p, i]) => card13(S, p, i)).join('') : `<div class="state">${mascot('hi', 'still')}<b>Chưa có bình chọn nào</b><p>Đưa vài nơi lên để cả nhóm cùng chọn.</p></div>`,
     `<button type="button" class="fab63" aria-label="Tạo bình chọn" ${a('new13p')}>${I('plus')}</button>`);
 };
-OVER.tie13 = (S, i) => { const p = poll13(S)[i]; return sheet63('Đang hoà phiếu', 'Trưởng nhóm chọn giúp nhé', `<div class="ti13">${top13(p).map(k => { return `<button type="button" ${a('win13', i, k)}>${pic13(S, p.o[k])}<b>${esc(p.o[k])}</b></button>`; }).join('')}</div>`, 's13'); };
+OVER.tie13 = (S, i) => { const p = poll13(S)[i]; return sheet63('Đang hoà phiếu', 'Chủ chuyến chọn giúp nhé', `<div class="ti13">${top13(p).map(k => { return `<button type="button" ${a('win13', i, k)}>${pic13(S, p.o[k])}<b>${esc(p.o[k])}</b></button>`; }).join('')}</div>`, 's13'); };
 const ASK13 = ['Mình đi đâu?', 'Mình ăn ở đâu?', 'Mình ở đâu?'];
 const opts13 = S => {
   const { o, s, k } = S.n13, q = bare18(s), l = data18(S).filter(x => x.k < 3 && (q ? bare18(x.n).includes(q) : x.k === k)), own = s.trim();
@@ -130,6 +133,7 @@ Object.assign(ACT, {
   link13(app) { app.toast('Đang mở bảng chia sẻ của điện thoại'); },
   new13(app) { const j = job(app.S); j.code = (j.code || 0) + 1; still58(app, 'code13'); app.toast('Mã cũ không dùng được nữa'); },
   one13(app, i) { app.open('one13', i); },
+  role13(app, i, r) { const j = job(app.S), n = j.mem[i], was = role13(j, n); (j.role ??= {})[n] = r; undo13(app, `${n} giờ là ${ROLE13[r][0]}`, () => { j.role[n] = was; }); },
   out13(app, i) { app.open('out13', i); },
   /* Còn trong khoản chi thì giữ tên để sổ chi không lệch, chỉ mất quyền vào chuyến */
   outok13(app, i) { const j = job(app.S), n = j.mem[i]; if (paid13(j, i)) { delete acc13(j)[n]; (j.polls || []).forEach(p => { if (p.win == null) delete p.v[i]; }); } else cut13(j, i); undo13(app, `Đã bỏ ${esc(n)} khỏi chuyến`); },
@@ -175,6 +179,8 @@ MAN.push(['13', 'Đi cùng nhau', 'home', [
   ['b', 'Ba cách thêm người', on13('members', app => ACT.add13(app))],
   ['c', 'Mời bằng tên người dùng', on13('members', app => ACT.user13(app))],
   ['d', 'Mời bằng mã', on13('members', app => ACT.code13(app))],
+  ['n', 'Đổi vai trò', on13('members', app => ACT.one13(app, 1))],
+  ['o', 'Đã đổi thành Người xem', on13('members', app => ACT.role13(app, 1, 'view'))],
   ['e', 'Bình chọn', on13('polls')],
   ['f', 'Hoà phiếu', on13('polls', app => { ACT.vote13(app, 0, 0); ACT.end13(app, 0); })],
   ['g', 'Đã đóng, đưa vào lịch', on13('polls', app => { ACT.vote13(app, 0, 1); ACT.end13(app, 0); app.clear(); })],

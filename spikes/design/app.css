@@ -193,6 +193,13 @@ figcaption a{margin-right:8px;font-weight:700;color:var(--color-text-primary)}
 .ui .foot p{margin:0;text-align:center;font-size:15px;line-height:1.5;color:#fff}
 .foot b{display:block;font-size:17px}
 .ui .min61{left:12px;top:44px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff}
+.ui .stop61{position:absolute;right:12px;top:44px;min-height:48px;padding:0 18px;border:0;border-radius:24px;background:rgba(255,255,255,.2);color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+/* AI lỗi hoặc quá 60 giây */
+.err61 .tell{top:196px}
+.err61 .walker{top:256px}
+.err61 .foot{top:auto;bottom:16px;left:16px;right:16px;padding:16px;border-radius:24px;background:#fff;box-shadow:0 12px 28px rgba(11,46,94,.28)}
+.ui .err61 .foot p{margin-bottom:12px;color:var(--color-text-primary)}
+.ui .err61 .home61{margin-top:4px}
 @media(prefers-reduced-motion:reduce){.trip61 *,.trip61{animation:none!important}.trip61 .tell span:first-child{opacity:1!important}}
 
 /* So sánh 3 phương án */
@@ -1288,6 +1295,8 @@ button.pe13{cursor:pointer}
 .ln62 em{display:inline-block;width:66px}
 .ui .opt62 .not10{display:flex;align-items:flex-start;gap:6px;color:var(--color-warning)}
 .ui .not10 svg.i{flex:none;width:18px;height:18px;margin-top:1px}
+.ui .opt62 .alt62{display:block;width:max-content;margin-bottom:6px;padding:2px 10px;border-radius:12px;background:var(--color-warning);color:#fff;font-size:13px;font-style:normal;font-weight:600}
+.ui .opt62 .vio62{margin:14px 0 4px;font-weight:600;color:var(--color-warning)}
 .tn10 .scroll{padding:4px 20px 24px}
 .fr10{display:flex;align-items:center;gap:14px;font-size:14px;line-height:20px;color:var(--color-text-secondary)}
 .fr10 i{flex:none;width:72px;height:72px;border-radius:20px;background:center/cover}
@@ -1968,6 +1977,9 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 .ui .pk39 p{margin:12px 0 0;font-size:14px;line-height:21px;color:var(--color-text-secondary)}
 .ui .nt39{margin:0 4px 16px;font-size:14px;line-height:21px;color:var(--color-text-secondary)}
 .ui .ht39{margin:4px 12px 4px 0;font-size:15px;line-height:22px;color:var(--color-text-secondary)}
+/* 39n: báo gửi kèm thông tin máy (quy tắc AD-09) */
+.ui .dv39{display:flex;gap:8px;align-items:flex-start;margin:0 4px 12px}
+.ui .dv39 svg{flex:none;width:20px;height:20px;margin-top:1px}
 .st39 .scroll footer{display:flex;flex-wrap:wrap;justify-content:center;gap:0 12px;padding-top:4px}
 .ui .st39 .scroll footer button{min-height:48px;padding:0 4px;border:0;background:none;font-size:13px!important;font-weight:500;color:var(--color-text-secondary);cursor:pointer}
 .ui .st39 .scroll footer p{width:100%;margin:0;text-align:center;font-size:13px;color:var(--color-text-muted)}
@@ -2117,8 +2129,6 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 .ui .v72 .ft31{display:flex;flex-direction:column;gap:2px;background:none}
 .ui .v72 .ft31 .text{gap:8px}
 .ui .v72 .ft31 .text svg.i{width:20px;height:20px}
-.go72{margin-top:14px}
-.ui .go72 .btn{min-height:54px;border-radius:18px;font-size:16px!important}
 .em72{margin:0 12px 8px 0}
 .em72 small{font-size:13px;color:var(--color-text-secondary)}
 .em72 b{display:block;margin:6px 0 8px;font-size:18px;line-height:26px}
@@ -2537,3 +2547,14 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 @keyframes up{from{opacity:0;transform:translateY(16px)}}
 @media(prefers-reduced-motion:reduce){.view *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:480px){.man{padding-inline:0}.man h2{padding-inline:16px}.man>div{justify-content:center}}
+.ui .cmp .o01{margin:0 0 12px;padding:4px 4px 4px 0;box-shadow:none}
+.ui .o54{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border-radius:16px;background:var(--color-surface-variant);font-size:14px;line-height:20px;color:var(--color-text-secondary)}
+.ui .o54 b{display:block;font-size:15px;color:var(--color-text-primary)}
+.ui .o54 svg.i{flex:none;width:20px;height:20px;color:var(--color-warning)}
+.ui .out62{display:flex;gap:6px;align-items:flex-start;color:var(--color-warning)}
+.ui .out62 svg.i{flex:none;width:18px;height:18px;margin-top:1px}
+.ui .s13 .rl13{margin:18px 0 6px;padding:0;font-size:15px;font-weight:700;color:var(--color-text-secondary)}
+.ui .dich small{font-size:14px;font-weight:500;color:var(--color-text-secondary)}
+.ui .w47 .nt74{margin:14px 0 0;font-size:14px;line-height:20px;text-align:center}
+.ui .w47 .li74,.ui .w47 .wa74{margin:0 0 16px}
+.ui .w47 .wa74 p{margin:0;font-size:14px;line-height:20px}
