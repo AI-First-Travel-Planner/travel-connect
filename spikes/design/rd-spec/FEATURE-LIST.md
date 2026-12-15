@@ -1,10 +1,10 @@
 # Feature List — AI Travel Planner theo bộ prototype RD
 
-> Schema: FL-1.0 · Version: v1.4 · Ngày: 15/12/2026
+> Schema: FL-1.0 · Version: v1.5 · Ngày: 15/12/2026
 > Nguồn: prototype `spikes/design/` (41 màn, 365 khung) · trang quản trị `spikes/design/admin.html` (10 màn AD) · [DANH-MUC.md](../DANH-MUC.md) · [TINH-NANG.md](../TINH-NANG.md)
 > PRD nguồn: chưa có. Thứ tự do Sang chốt: FL → userflow → PRD → API contract. Mã tính năng `F-NN` đặt ở file này, PRD viết sau sẽ dùng lại đúng mã.
 > Quyết định nền: [journal 2026-12-15-fl-prd-api-rd.md](../../../docs/progress/journal/2026-12-15-fl-prd-api-rd.md)
-> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27). · v1.4: theo câu hỏi mở của PRD, F-11 bỏ chọn ngôn ngữ (chỉ tiếng Việt), F-10 bỏ vị trí nền, F-01 đăng ký dùng câu chung; RD-71, RD-39b, RD-47d chờ sửa (journal mục 34–36).
+> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27). · v1.4: theo câu hỏi mở của PRD, F-11 bỏ chọn ngôn ngữ (chỉ tiếng Việt), F-10 bỏ vị trí nền, F-01 đăng ký dùng câu chung; RD-71, RD-39b, RD-47d chờ sửa (journal mục 34–36). · v1.5: F-79 sang Won't (không có trang web công khai, journal mục 43); F-36 thêm chấm điểm tour của người dùng, chờ vẽ màn (journal mục 40).
 
 ## Config digest
 
@@ -259,7 +259,7 @@ Cột "Hợp đồng": `SOW` = có trong SOW hoặc BRD · `Cần CR` = vượt 
 | F-76 | Hộp thông báo trong app: Tất cả, Lời mời, Yêu cầu; đọc hết | EU-05: 05–05d | Should | SOW |
 | F-77 | Thông báo đẩy; chỉ xin quyền khi người dùng bấm bật | EU-05: 05e, 05f · M05 | Should | SOW |
 | F-78 | Tự dịch bài | EU-39 · EU-60 | Could | Cần CR |
-| F-79 | Hiện trang cá nhân trên Google | EU-47 | Could | Cần CR |
+| F-79 | Hiện trang cá nhân trên Google — bỏ, không có trang web công khai (Sang chốt 15/12) | EU-47 (công tắc chờ gỡ) | Won't | — |
 
 ### F. Quản trị `[ĐỀ XUẤT]`
 
@@ -366,7 +366,7 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-76 | Should | EU-05 | Đủ | |
 | F-77 | Should | EU-05, M05 | Đủ | |
 | F-78 | Could | EU-39, EU-60 | Đủ | Bài đã dịch và nút xem bản gốc ở 60h |
-| F-79 | Could | EU-47 | Đủ | |
+| F-79 | Won't | — | N/A | Bỏ, không có API. RD-47 gỡ công tắc |
 | F-80 | Must | AD-02, AD-03 | Đủ | Khung 02, 02b…, 03 tới 03f |
 | F-81 | Must | AD-03, AD-04 | Đủ | AD-04 khung 04 tới 04d; phía app ở 71i |
 | F-82 | Could | AD-05 | Đủ | Khung 05 tới 05f |
@@ -389,7 +389,7 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | Won't | 1 | 0 |
 | **Cộng** | **90** | **30** |
 
-Trạng thái phủ: Đủ 82 · Thiếu một phần 3 (F-01, F-10, F-11) · Thiếu 0 · N/A 5. 90 mã ở mục 3 đều có dòng ở mục 4.
+Trạng thái phủ: Đủ 81 · Thiếu một phần 3 (F-01, F-10, F-11) · Thiếu 0 · N/A 6. 90 mã ở mục 3 đều có dòng ở mục 4.
 
 ## 5. Việc cần làm trước tầng sau
 
@@ -398,4 +398,4 @@ Trạng thái phủ: Đủ 82 · Thiếu một phần 3 (F-01, F-10, F-11) · Th
 | 1 | ✅ Vẽ khung còn thiếu (Sang chốt 15/12), xong cả F-19 (61f, 61g), F-15 (39n), F-14 (gỡ 39m) | Design | — |
 | 2 | ✅ Vẽ workspace `AD` (10 màn web, `admin.html`), Sang duyệt từng màn | Design | — |
 | 3 | Lập phiếu CR với khách cho các mã `Cần CR` | PO | Nghiệm thu hợp đồng, không chặn viết API |
-| 4 | Sửa RD-71 (đăng ký câu chung), gỡ RD-39b (chọn ngôn ngữ), gỡ công tắc ở RD-47d (vị trí nền) | Design | Không chặn PRD, API |
+| 4 | Sửa RD-71 (đăng ký câu chung), gỡ RD-39b (chọn ngôn ngữ), gỡ công tắc ở RD-47d (vị trí nền) và RD-47 (hiện trên Google); vẽ màn chấm điểm tour (F-36) | Design | Không chặn PRD, API |

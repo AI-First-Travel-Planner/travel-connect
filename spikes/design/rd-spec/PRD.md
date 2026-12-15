@@ -1,6 +1,6 @@
 # PRD — AI Travel Planner theo bộ prototype RD
 
-> Schema: DEV-PRD-1.1 · Version: v0.5 (khung chung, nhóm A tới D đã duyệt; E tới G đang viết) · Ngày: 2026-12-15
+> Schema: DEV-PRD-1.1 · Version: v0.6 (khung chung, nhóm A tới E đã duyệt; F, G đang viết) · Ngày: 2026-12-15
 > Nguồn, theo thứ tự ưu tiên khi vênh nhau:
 > 1. Quyết định của Sang (chủ dự án) ghi ở [journal 2026-12-15-fl-prd-api-rd.md](../../../docs/progress/journal/2026-12-15-fl-prd-api-rd.md), trích bằng "journal mục N"
 > 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.3 (Sang duyệt), trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
@@ -9,7 +9,7 @@
 > 5. Rule dự án `.claude/rules/00`, `02`, `04` (stack, quy ước, quyền riêng tư, Google Play)
 >
 > Terminology lock: đã áp, theo FL mục "Khoá thuật ngữ"
-> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42)
+> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42) · v0.6 — nhóm E (FR-KP, 22 FR), thực thể Địa điểm, Bài check-in, Bình luận, Theo dõi, Chặn, Báo cáo, Tin nhắn, Đóng góp, Sự kiện, Thông báo; E-11; OQ-24, OQ-25; Sang duyệt nhóm E, chốt OQ-24 (F-79 sang Won't), OQ-25 (dịch máy riêng) (journal mục 43–44)
 
 ## Cách đọc cho agent
 
@@ -45,6 +45,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 | Không làm | Nguồn |
 |---|---|
 | Nhập mã giới thiệu (F-14, Won't) | FL F-14, journal mục 11 |
+| Hiện trang cá nhân trên Google (F-79, Won't): không có trang web công khai nào xem được nội dung | FL F-79, journal mục 43 |
 | Bán tour, vé, đặt chỗ trong app; app chỉ mở trang nhà cung cấp | journal mục 8, F-36 |
 | Chuyển tiền giữa người đi cùng; chi tiêu chỉ ghi lại | R-09.8 |
 | Trang web xem chuyến được chia sẻ, đường đọc công khai không cần app | journal mục 10 |
@@ -211,7 +212,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 - **Nguồn:** F-09; UF-13; RD-39o, 39p.
 
 ### FR-TK-10 — Quyền riêng tư
-- **Mô tả:** Màn Quyền riêng tư gom: bật tắt gửi báo cáo lỗi, quyền vị trí (chỉ khi đang dùng app), ghi nhớ của La Cà, hiện trang cá nhân trên Google, người đã chặn, chính sách quyền riêng tư và điều khoản mở ngay trong app, lối xoá tài khoản.
+- **Mô tả:** Màn Quyền riêng tư gom: bật tắt gửi báo cáo lỗi, quyền vị trí (chỉ khi đang dùng app), ghi nhớ của La Cà, người đã chặn, chính sách quyền riêng tư và điều khoản mở ngay trong app, lối xoá tài khoản.
 - **Actor:** EU; KH (chỉ đọc chính sách và điều khoản).
 - **Input/Output:** Công tắc → cài đặt lưu; trang chính sách, điều khoản → nội dung đọc trong app.
 - **AC:**
@@ -220,7 +221,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
   - AC-TK-10.3 — Given bất kỳ lúc nào When app không mở Then app không dùng vị trí; app không xin quyền vị trí nền. Nhắc 30 phút trước hoạt động vẫn chạy theo giờ trong lịch, không đo từ chỗ đang đứng. (Sang chốt OQ-07 ngày 15/12)
   - AC-TK-10.4 — Given KH ở màn đăng ký When bấm chính sách hoặc điều khoản Then mở trong app, không cần đăng nhập.
 - **Business rules áp dụng:** R-09.1.
-- **Phụ thuộc:** E-07; FR-AI-38 (ghi nhớ); FR-KP-71 (chặn); FR-KP-79 (hiện trên Google).
+- **Phụ thuộc:** E-07; FR-LT-38 (ghi nhớ); FR-KP-71 (chặn).
 - **Priority:** Must · SOW.
 - **Nguồn:** F-10; UF-13; RD-47, 47d, 47g, 47h.
 
@@ -861,9 +862,250 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
 - **Priority:** Could · Cần CR.
 - **Nguồn:** F-57; UF-09; RD-54, 54b–54h; man-54.
 
-### Nhóm E tới G
+### Nhóm E · Khám phá và cộng đồng (FR-KP)
 
-Chưa viết: E `FR-KP-58 → 79` · F `FR-QT-80 → 86` · G `FR-NN-87 → 90`.
+Quy tắc chung của nhóm E: người đã chặn nhau không thấy bài, trang, tin nhắn của nhau (R-12.1). Ảnh tải lên bỏ toạ độ GPS, tối đa 10 MB, kiểm nội dung trước khi công khai (NFR-03). Dữ liệu thiếu hiện "chưa xác định" (BR-01).
+
+### FR-KP-58 — Chi tiết địa điểm
+- **Mô tả:** Ảnh, điểm đánh giá, giờ mở cửa, thời lượng, chi phí, món, bản đồ nhỏ, nơi gần trong 15 km, liên kết nhà cung cấp. Thêm nơi vào một chuyến chưa đi xong.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-58.1 — Given thiếu giờ mở cửa, giá, thời lượng hoặc đánh giá Then ghi "chưa xác định" từng phần (RD-06d–06g); không hiện 0.
+  - AC-KP-58.2 — Given phần nơi gần Then chỉ nơi trong 15 km, gần trước.
+  - AC-KP-58.3 — Given thêm vào chuyến (RD-06h, 06i, M02) Then chỉ chọn chuyến chưa đi xong; chuyến ở xa nơi này thì nói trước. Chỗ ở thì thành chỗ nghỉ của chuyến ("Đã đổi chỗ ở của chuyến <tên>"); nơi khác chọn ngày và giờ như FR-LT-30.
+  - AC-KP-58.4 — Given nơi chưa có dữ liệu ở thành phố đó Then ghi "chưa hỗ trợ" (R-11.1).
+- **Business rules áp dụng:** R-11.1, BR-01.
+- **Phụ thuộc:** E-06, E-05.
+- **Priority:** Must · SOW.
+- **Nguồn:** F-58; UF-11; RD-06, 06b, 06d–06i; man-06.
+
+### FR-KP-59 — Đã lưu
+- **Mô tả:** Lưu địa điểm kèm ghi chú, lưu bài check-in, lưu lịch trình của người khác. Danh sách Đã lưu ở trang cá nhân.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-59.1 — Given lưu một nơi Then ghi chú lúc lưu đi kèm, hiện ở Đã lưu (RD-36m, 36n).
+  - AC-KP-59.2 — Given bỏ lưu Then báo "Đã bỏ lưu".
+  - AC-KP-59.3 — Given nội dung đã lưu bị gỡ hoặc người đăng chặn mình Then mục đó không còn hiện. `[derived]`
+- **Priority:** Should · SOW.
+- **Nguồn:** F-59; UF-11; RD-06h, 36m, 36n, 02; man-36.
+
+### FR-KP-60 — Chấm sao và đánh giá địa điểm
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-60.1 — Given chấm sao Then điểm chung cộng lần chấm của mình; chưa ai chấm thì "Đánh giá: chưa xác định".
+  - AC-KP-60.2 — Given xoá đánh giá của mình Then báo "Đã xoá đánh giá", điểm chung tính lại.
+  - AC-KP-60.3 — Given "có trong lịch trình của ai" (RD-06l) Then chỉ hiện chuyến công khai có ghé nơi này, của mình chỉ khi đã đăng công khai.
+- **Priority:** Could · SOW.
+- **Nguồn:** F-60; UF-11; RD-06k, 06l; man-06.
+
+### FR-KP-61 — Bảng tin Khám phá
+- **Mô tả:** Ba tab vuốt ngang: nơi đang ở (bài trong 15 km, gần trước), Dành cho bạn, Bạn bè.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-61.1 — Given tab nơi đang ở Then bài trong 15 km, gần trước; chưa cho vị trí thì theo thành phố của chuyến đang đi hoặc thành phố đã chọn `[derived]`.
+  - AC-KP-61.2 — Given tab Bạn bè Then bài của người mình theo dõi, mới trước.
+  - AC-KP-61.3 — Given ẩn một bài hoặc mọi bài của một người Then báo "Đã ẩn bài này" hoặc "Đã ẩn mọi bài của <tên>" (FR-KP-71).
+  - AC-KP-61.4 — Given bài đang hiện bản dịch Then ghi rõ là bản dịch và dịch từ tiếng nào (FR-KP-78).
+- **Priority:** Should · SOW.
+- **Nguồn:** F-61; UF-12; RD-60, 60b; man-60.
+
+### FR-KP-62 — Check-in
+- **Mô tả:** Ba bước: chụp hoặc chọn ảnh (bộ lọc, khung), chọn nơi, viết và chấm. Chỉ cần ảnh và nơi, mọi phần khác bỏ trống được. Ai xem được. Gắn chuyến thì ảnh vào Kỷ niệm, tiền vào Chi tiêu.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-62.1 — Given chọn quá 6 ảnh Then báo "Mỗi bài tối đa 6 ảnh".
+  - AC-KP-62.2 — Given chọn nơi Then gợi ý các nơi trong lịch trình hôm nay và nơi gần chỗ đang đứng; không cho vị trí thì vẫn tìm nơi được (R-09.1).
+  - AC-KP-62.3 — Given đăng trong vòng 1 km và trong ngày Then bài được coi là đã xác thực; ở xa vẫn đăng được, chỉ báo (R-09.6).
+  - AC-KP-62.4 — Given chấm 4 mặt (đồ ăn, giá cả, không gian, dịch vụ) Then hiện ở trang chi tiết bài; nơi không bán đồ ăn thì không hỏi mặt đồ ăn.
+  - AC-KP-62.5 — Given đang đi một chuyến và nơi nằm trong vùng của chuyến Then gắn sẵn chuyến; chỉ chuyến đã bắt đầu mới gắn được; gỡ chuyến thì gỡ đúng ảnh và khoản chi đã thêm (R-09.7).
+  - AC-KP-62.6 — Given lời kể Then chỉ giữ in đậm, in nghiêng, danh sách và xuống dòng.
+  - AC-KP-62.7 — Given sửa hoặc xoá bài Then báo "Đã lưu bài" hoặc "Đã xoá bài".
+- **Business rules áp dụng:** R-09.1, R-09.6, R-09.7, NFR-03.
+- **Phụ thuộc:** FR-CD-44, FR-CD-54.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-62; UF-09; RD-50, M05; man-50.
+
+### FR-KP-63 — Bình luận, thích, gửi bài
+- **Mô tả:** Bình luận mở thành tấm trượt trên bảng tin; trả lời, thích, xoá. Bài đầy đủ. Gửi bài cho bạn bè hoặc nhóm của chuyến. Đưa nơi trong bài vào một chuyến.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-63.1 — Given trả lời một bình luận Then câu trả lời đứng ngay dưới câu được trả lời.
+  - AC-KP-63.2 — Given xoá bình luận Then các câu trả lời của nó cũng không hiện, báo "Đã xoá bình luận".
+  - AC-KP-63.3 — Given thêm nơi trong bài vào chuyến Then chỉ chuyến chưa đi xong, nơi vào "gợi ý chưa xếp giờ", báo "Đã thêm vào chuyến <tên>, phần Chưa xếp giờ".
+  - AC-KP-63.4 — Given gửi bài (M04) Then chọn được nhiều nơi nhận: bạn bè, nhóm của chuyến.
+- **Priority:** Should · SOW (gửi cho nhóm: Cần CR).
+- **Nguồn:** F-63; UF-12; RD-09, M04; man-09.
+
+### FR-KP-64 — Xem chuyến được chia sẻ, chép, nhờ AI chỉnh
+- **Mô tả:** Xem chuyến của người khác kiểu câu chuyện hoặc gọn. Chép nguyên vào Chuyến đi của tôi, hoặc nhờ AI chỉnh theo số ngày, số người, ngân sách.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-64.1 — Given xem Then chỉ thấy những phần người đăng cho xem (R-08.7).
+  - AC-KP-64.2 — Given chép Then báo "Đã chép vào Chuyến đi của tôi"; đã chép rồi thì mở lại bản đã chép, không tạo bản trùng (R-08.5).
+  - AC-KP-64.3 — Given nhờ AI chỉnh Then mở ra đã chọn sẵn theo chuyến gốc; dùng một lượt lên lịch; ba bản chỉnh dựng từ lịch gốc, không giữ được hết thì ghi rõ đã bỏ gì (R-08.6).
+  - AC-KP-64.4 — Given đang có lượt AI khác chạy Then báo "AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé" (R-03.1).
+  - AC-KP-64.5 — Given Trang chủ "Lịch trình mọi người đã đi" When bấm "Dùng lịch này" Then như AC-KP-64.3, RD-62 ghi "3 phương án từ lịch của <tên>".
+- **Business rules áp dụng:** R-08.5 → R-08.7, R-03.1, R-00.3.
+- **Phụ thuộc:** FR-AI-19, FR-AI-20.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-64; UF-08; RD-10–10i, 01; man-10, man-62.
+
+### FR-KP-65 — Tìm tổng hợp
+- **Mô tả:** Một ô tìm cho người, bài check-in, lịch trình chia sẻ, địa điểm, chỗ ở, tour, sự kiện. Gõ không dấu. Tìm gần đây.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-65.1 — Given chưa gõ Then hiện gợi ý và tìm gần đây; gõ rồi thì thẻ lọc loại và kết quả từng loại.
+  - AC-KP-65.2 — Given gõ không dấu Then ra kết quả có dấu tương ứng (như AC-LT-30.2).
+  - AC-KP-65.3 — Given mở một kết quả Then lưu lời tìm vào tìm gần đây.
+  - AC-KP-65.4 — Given người đã chặn mình hoặc bị mình chặn Then không ra trong kết quả (R-12.1). `[derived]`
+- **Priority:** Should · Cần CR.
+- **Nguồn:** F-65; UF-11; RD-04; man-04.
+
+### FR-KP-66 — Bản đồ khám phá
+- **Mô tả:** Bản đồ cả thành phố, 7 lớp: đề xuất, bạn bè, sự kiện, tham quan, ăn uống, tour và vé, lịch trình. Tìm lại ở khu vực đang xem, đổi thành phố, gần bạn.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-66.1 — Given kéo bản đồ đi xa Then hiện nút tìm lại ở khu vực đang xem; bấm thì báo "Đã tìm lại trong khu vực đang xem."
+  - AC-KP-66.2 — Given bấm gần bạn Then xin quyền vị trí lúc đó, kèm lý do; từ chối thì báo "Bản đồ vẫn dùng được khi không bật vị trí." (NFR-06).
+  - AC-KP-66.3 — Given lớp Sự kiện Then ghim nằm đúng nơi tổ chức.
+  - AC-KP-66.4 — Given tên ghim đè nhau Then ẩn tên, ghim vẫn bấm được.
+- **Phụ thuộc:** E-05, E-06.
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-66; UF-11; RD-02, M05; man-02.
+
+### FR-KP-67 — Sự kiện
+- **Mô tả:** Danh sách sự kiện theo thời gian, trang một sự kiện, tham gia, lưu, thêm vào chuyến đúng ngày diễn ra, ai tham gia.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-67.1 — Given sự kiện Then nhãn đang diễn ra, sắp tới hoặc chưa rõ ngày; ngày, giờ, phí chưa rõ thì "chưa xác định" (R-11.3).
+  - AC-KP-67.2 — Given thêm vào chuyến Then chỉ hiện chuyến trùng ngày diễn ra; sự kiện chưa rõ ngày thì người dùng tự chọn ngày (R-11.3).
+  - AC-KP-67.3 — Given lịch hằng tháng theo ngày âm lịch Then app đổi sang ngày dương (journal mục 21).
+  - AC-KP-67.4 — Given quản trị đổi ngày hoặc giờ Then người đã tham gia nhận thông báo; quá ngày kết thúc thì sự kiện rời app; quản trị ẩn thì người đã thêm vào chuyến vẫn giữ (journal mục 21).
+- **Business rules áp dụng:** R-11.3, BR-01.
+- **Phụ thuộc:** AD-07.
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-67; UF-11; RD-25, 04f, 04g; man-25; journal mục 21.
+
+### FR-KP-68 — Trang cá nhân
+- **Mô tả:** Tên, tên người dùng duy nhất, ảnh đại diện, giới thiệu, liên kết mạng xã hội, bản đồ thành phố đã tới, bài và chuyến kèm mức xem.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-68.1 — Given đổi tên người dùng trùng người khác Then không lưu được; tên người dùng là thứ người khác gõ để mời vào chuyến (R-12.4).
+  - AC-KP-68.2 — Given dán cả đường link mạng xã hội Then chỉ giữ tên.
+  - AC-KP-68.3 — Given bản đồ nơi đã tới Then lấy từ chuyến đang đi, đã đi và check-in; nơi tự đặt tên không có vị trí thì không lên bản đồ.
+  - AC-KP-68.4 — Given hồ sơ mới Then mặc định riêng tư (R-12.4).
+  - AC-KP-68.5 — Given lưu hồ sơ hoặc đổi ảnh đại diện Then báo "Đã lưu hồ sơ" hoặc "Đã đổi ảnh đại diện"; ảnh mới hiện ở mọi chỗ có hình của mình.
+- **Business rules áp dụng:** R-12.4, NFR-03.
+- **Priority:** Should · SOW (trang cá nhân) · Cần CR (liên kết mạng xã hội).
+- **Nguồn:** F-68; UF-12; RD-36–36h, 36k, 36l; man-36.
+
+### FR-KP-69 — Theo dõi
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-69.1 — Given bỏ theo dõi trong danh sách Then dòng đó vẫn giữ để lỡ tay còn bấm lại được.
+  - AC-KP-69.2 — Given chặn một người Then bỏ theo dõi luôn hai chiều; bỏ chặn không tự theo dõi lại.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-69; UF-12; RD-36i, 08, 04d; man-36, man-08.
+
+### FR-KP-70 — Trang người khác
+- **Mô tả:** Giới thiệu, bài, chuyến được chia sẻ, chuyến hai người đã đi cùng nhau, mời vào chuyến, nhắn tin.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-70.1 — Given xem Then chỉ thấy bài và chuyến người đó cho mình xem; chuyến đi cùng nhau xếp gần đây trước.
+  - AC-KP-70.2 — Given mời vào chuyến Then chọn chuyến của mình (M02), báo "Đã mời <tên> vào chuyến <tên chuyến>" (FR-CD-45).
+- **Priority:** Should · SOW.
+- **Nguồn:** F-70; UF-12; RD-08–08h; man-08.
+
+### FR-KP-71 — Ẩn, chặn, báo cáo
+- **Mô tả:** Ẩn một bài, ẩn mọi bài của một người, chặn, bỏ chặn, báo cáo người, bài, bình luận, tin nhắn. Danh sách người đã chặn ở Quyền riêng tư.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-71.1 — Given chặn Then báo "Đã chặn <tên>"; hai người không thấy bài, trang, tin nhắn của nhau (R-12.1).
+  - AC-KP-71.2 — Given bỏ chặn ở Quyền riêng tư (RD-47e, 47f) Then báo "Đã bỏ chặn <tên>".
+  - AC-KP-71.3 — Given báo cáo Then chọn lý do (M03), báo "Đã gửi báo cáo"; vào hàng AD-02; người bị báo không biết ai báo; báo tin nhắn thì quản trị chỉ thấy đúng tin đó (R-12.2).
+  - AC-KP-71.4 — Given quản trị xử lý xong Then mọi người báo nhận thông báo kết quả (journal mục 17).
+- **Business rules áp dụng:** R-12.1, R-12.2.
+- **Phụ thuộc:** AD-02, AD-03.
+- **Priority:** Must · SOW.
+- **Nguồn:** F-71; UF-12; RD-08g, 08i–08l, 60g, 47e, 47f, M03; journal mục 16, 17.
+
+### FR-KP-72 — Trò chuyện nhóm của chuyến
+- **Mô tả:** Mỗi chuyến có người đi cùng có một nhóm chat. Gọi @La Cà, bình chọn trong chat, gửi ảnh và nơi trong lịch, trả lời, thả tim, thu hồi, tắt thông báo.
+- **Actor:** EU (thành viên chuyến).
+- **AC:**
+  - AC-KP-72.1 — Given gõ @ Then hiện người để gọi; gọi La Cà thì hiện câu hỏi mẫu; dùng lượt trợ lý của người gọi (R-12.3).
+  - AC-KP-72.2 — Given La Cà trả lời trong nhóm Then chỉ đọc dữ liệu của chuyến; điều không có thì nói là "chưa xác định".
+  - AC-KP-72.3 — Given thu hồi tin nhắn Then báo "Đã thu hồi tin nhắn".
+  - AC-KP-72.4 — Given tin mới hoặc thay đổi chuyến Then đồng bộ tức thì; rớt kết nối thì tải lại theo con trỏ `since` (R-12.5).
+  - AC-KP-72.5 — Given chuyến đi một mình Then nhóm chỉ hiện khi đã mở chat.
+- **Business rules áp dụng:** R-12.3, R-12.5.
+- **Phụ thuộc:** E-04; E-03.
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-72; UF-12; RD-03–03f, 03h–03k, 03m, 03n; man-03.
+
+### FR-KP-73 — Nhắn riêng
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-73.1 — Given nhắn riêng Then gửi được nơi mình đã lưu (nhóm thì gửi nơi trong lịch của chuyến).
+  - AC-KP-73.2 — Given người đã chặn nhau Then không nhắn được (R-12.1).
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-73; UF-12; RD-03g, 03l, M04; man-03.
+
+### FR-KP-74 — Đóng góp địa điểm
+- **Mô tả:** Gửi nơi mới bằng link Google Maps hoặc ghim trên bản đồ. Đóng góp của tôi: trạng thái đang chờ, đã nhận, chưa nhận kèm lý do; sửa, rút lại.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-74.1 — Given dán link Then nhận link rút gọn hoặc link đầy đủ có tên nơi; kết quả kiểm link nằm ngay dưới ô.
+  - AC-KP-74.2 — Given nơi đã có trong app Then không gửi trùng, mở nơi có sẵn (R-11.5).
+  - AC-KP-74.3 — Given rút lại khi đang chờ Then báo "Đã rút lại".
+  - AC-KP-74.4 — Given quản trị chưa nhận Then người gửi thấy đúng lý do quản trị chọn (journal mục 19).
+- **Business rules áp dụng:** R-11.2, R-11.5.
+- **Phụ thuộc:** AD-05.
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-74; UF-11; RD-42–42h, 42j; man-42.
+
+### FR-KP-75 — Đề xuất sửa, báo đóng cửa
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-75.1 — Given gửi đề xuất sửa hoặc báo đóng cửa Then báo "Đã gửi đề xuất. Cảm ơn bạn", vào hàng AD-05; kết quả ở Đóng góp của tôi (R-11.2).
+- **Business rules áp dụng:** R-11.2.
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-75; UF-11; RD-06m, 06n, 42i; man-06.
+
+### FR-KP-76 — Hộp thông báo
+- **Mô tả:** Ba tab: Tất cả, Lời mời, Yêu cầu. Gồm nhắc lịch, hai người cùng sửa, phương án AI đã xong, bài mới của người mình theo dõi. Đọc hết.
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-76.1 — Given bấm đọc hết Then mọi thông báo thành đã đọc, báo "Đã đọc hết".
+  - AC-KP-76.2 — Given tab Yêu cầu trống Then ghi chưa có yêu cầu (RD-05d).
+  - AC-KP-76.3 — Given chạm thông báo phương án AI đã xong Then mở RD-62 của chuyến đó (R-03.7).
+- **Priority:** Should · SOW.
+- **Nguồn:** F-76; UF-03, UF-07; RD-05–05d; man-05.
+
+### FR-KP-77 — Thông báo đẩy
+- **Actor:** SYS → EU.
+- **AC:**
+  - AC-KP-77.1 — Given chưa có chuyến nào Then chưa từng xin quyền thông báo; chỉ xin khi người dùng bấm bật (R-13.1, RD-05e, 05f).
+  - AC-KP-77.2 — Given loại thông báo bị tắt ở Cài đặt (FR-TK-12) Then không gửi loại đó.
+- **Business rules áp dụng:** R-13.1, NFR-06.
+- **Phụ thuộc:** E-03.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-77; UF-13; RD-05e, 05f, M05; man-05.
+
+### FR-KP-78 — Tự dịch bài
+- **Mô tả:** Bài viết tiếng khác dịch sang tiếng Việt. Công tắc "Tự động dịch bài viết" ở Cài đặt; từng bài có nút "Dịch sang tiếng Việt".
+- **Actor:** EU.
+- **AC:**
+  - AC-KP-78.1 — Given bài đang hiện bản dịch Then ghi "Đã dịch từ <tiếng>", xem lại bản gốc được.
+  - AC-KP-78.2 — Given app chỉ có tiếng Việt (journal mục 36) Then chỉ dịch sang tiếng Việt.
+  - AC-KP-78.3 — Given dịch Then app gọi Backend, Backend gọi dịch vụ dịch máy riêng (E-11); không thuộc ba loại hạn mức AI (journal mục 22, 44).
+- **Phụ thuộc:** E-11 (dịch máy riêng qua Backend, Sang chốt OQ-25 ngày 15/12).
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-78; RD-39, 60; man-39, man-60.
+
+### Nhóm F tới G
+
+Chưa viết: F `FR-QT-80 → 86` · G `FR-NN-87 → 90`.
 
 ## Mục 4 — Non-Functional Requirements
 
@@ -889,14 +1131,14 @@ Chưa viết: E `FR-KP-58 → 79` · F `FR-QT-80 → 86` · G `FR-NN-87 → 90`.
 
 ## Mục 5 — Data entities
 
-Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và lên lịch bằng AI, nhóm C khai lịch trình và trợ lý, nhóm D khai chuyến chung, chia sẻ, chi tiêu. Thực thể các nhóm sau bổ sung khi viết nhóm đó.
+Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và lên lịch bằng AI, nhóm C khai lịch trình và trợ lý, nhóm D khai chuyến chung, chia sẻ, chi tiêu, nhóm E khai khám phá và cộng đồng. Thực thể các nhóm sau bổ sung khi viết nhóm đó.
 
 | Entity | Thuộc tính chính | Quan hệ | PII / nhạy cảm | Nguồn |
 |---|---|---|---|---|
 | Tài khoản | email, cách đăng nhập (mật khẩu · Google), mật khẩu, lúc xác nhận 18 tuổi, trạng thái, tên người dùng | 1-1 Hồ sơ du lịch, 1-1 Cài đặt, 1-n Phiên | email: PII · mật khẩu: nhạy cảm | F-01, F-02, F-68 |
 | Phiên đăng nhập | máy, lúc mở, lúc hết hạn | n-1 Tài khoản | token: nhạy cảm | F-05, NFR-01 |
 | Hồ sơ du lịch | sở thích, phong cách, phương tiện đi xa, đi gần, ngân sách thường dùng, tuổi | 1-1 Tài khoản | tuổi: PII | F-07 |
-| Cài đặt | tiền tệ, giao diện tối, công tắc từng loại thông báo, gửi báo cáo lỗi, La Cà nhớ sở thích, hiện trang trên Google | 1-1 Tài khoản | — | F-10 → F-12 |
+| Cài đặt | tiền tệ, giao diện tối, công tắc từng loại thông báo, gửi báo cáo lỗi, La Cà nhớ sở thích | 1-1 Tài khoản | — | F-10 → F-12 |
 | Liên kết email | loại (xác minh · đặt lại mật khẩu · xoá tài khoản), hết hạn lúc nào, đã dùng chưa | n-1 Tài khoản | — | F-03, F-04, F-08 |
 | Góp ý | loại (Góp ý · Báo lỗi), nội dung ≤1000 ký tự, phiên bản app, đời máy, phiên bản Android, màn đang mở, lúc gửi, trạng thái, ai xử lý lúc nào | n-1 Tài khoản | — | F-15, journal mục 23 |
 | Chuyến đi | câu kể gốc, 1 tới 5 điểm đến có thứ tự, ngày đi, ngày về (tối đa 14 ngày), ngân sách (số tiền, hoặc mức Tiết kiệm · Vừa phải · Thoải mái khi tạo từ Trang chủ), số người, giờ đi và về, sở thích, phương tiện đi xa và đi gần, trạng thái lịch, cờ "chưa khớp" | n-1 Tài khoản (Chủ chuyến), 1-n Lượt lên lịch, 0-1 Lịch trình | — | F-16, F-17, F-23 |
@@ -919,6 +1161,17 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 | Lần đưa tiền | chuyến, từ, tới, số tiền, đã đưa | n-1 Chuyến đi | — | F-55 |
 | Kỷ niệm | chuyến, ảnh (bỏ GPS), tiêu đề, lời kể | n-1 Chuyến đi | ảnh | F-44 |
 | Ghi chú chuyến | chuyến, loại (ghi chú · việc cần làm), nội dung, đã xong | n-1 Chuyến đi | — | F-43 |
+| Địa điểm | tên, loại, toạ độ (có thể trống), địa chỉ, giờ mở cửa, thời lượng, giá, món, ảnh, liên kết nhà cung cấp, điểm chung | — | — | F-58, R-11.1 |
+| Lưu | người dùng, loại (nơi · bài · lịch trình), đối tượng, ghi chú | n-1 Tài khoản | — | F-59 |
+| Đánh giá địa điểm | nơi, người dùng, số sao, lời đánh giá | n-1 Địa điểm, n-1 Tài khoản | — | F-60 |
+| Bài check-in | người đăng, nơi, tối đa 6 ảnh (bộ lọc, khung), lời kể, điểm 4 mặt, chi phí, ai xem được, chuyến gắn, đã xác thực, ngôn ngữ | n-1 Tài khoản, n-1 Địa điểm | ảnh (bỏ GPS) | F-62, R-09.6 |
+| Bình luận, lượt thích | bài, người viết, lời, trả lời câu nào | n-1 Bài | — | F-63 |
+| Theo dõi, chặn, ẩn | người làm, người bị (hoặc bài bị ẩn) | n-1 Tài khoản | — | F-69, F-71 |
+| Báo cáo | người báo, đối tượng (người · bài · bình luận · tin nhắn), lý do, trạng thái xử lý | n-1 Tài khoản | — | F-71, journal mục 16, 17 |
+| Cuộc trò chuyện, tin nhắn | loại (nhóm của chuyến · riêng), người gửi, nội dung (chữ · ảnh · nơi · bình chọn), trả lời, thả tim, đã thu hồi | n-1 Chuyến đi hoặc 2 Tài khoản | nội dung riêng tư | F-72, F-73 |
+| Đóng góp địa điểm | người gửi, loại (nơi mới · đề xuất sửa · báo đóng cửa), link hoặc ghim, trạng thái (đang chờ · đã nhận · chưa nhận), lý do | n-1 Tài khoản | — | F-74, F-75 |
+| Sự kiện, tham gia | sự kiện (từ AD-07), người tham gia, đã lưu | n-1 Tài khoản | — | F-67 |
+| Thông báo | người nhận, loại, đối tượng, đã đọc | n-1 Tài khoản | — | F-76, F-77 |
 | Thao tác chờ gửi (trên máy) | loại thao tác, đối tượng, `version` lúc sửa, khoá chống trùng | n-1 Chuyến đi | theo dữ liệu chuyến | F-13 |
 
 **Vòng đời Tài khoản.** Transition không có trong bảng là bị cấm.
@@ -964,6 +1217,7 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 | E-07 | Firebase Crashlytics | Ghi | Báo cáo lỗi, tắt được | Có (ADR-E09) | F-10 |
 | E-08 | Google Play, trang web chờ của Backend | Đọc | Link mời, link chia sẻ mở trang web chờ có nút Mở app và Tải từ Google Play; không App Links | Chốt (OQ-23) | journal mục 10, 42 |
 | E-09 | Dự báo thời tiết theo giờ | Đọc | Nhiệt độ, xác suất mưa | Chưa rõ (OQ-15) | F-52 |
+| E-11 | Dịch máy riêng, vd Google Translate (qua Backend) | Đọc | Bản dịch bài sang tiếng Việt | Chốt hướng (OQ-25); nhà cung cấp chốt ở ADR phía Backend | F-78, journal mục 44 |
 | E-10 | Tỷ giá | Đọc | Tỷ giá quy đổi hiển thị | Chưa rõ (OQ-09) | F-11 |
 
 ## Mục 7 — Business rules
@@ -984,6 +1238,10 @@ Quy tắc của userflow (`R-NN.n`) là quy tắc nghiệp vụ của PRD, giữ
 | R-08.1 → R-08.4, R-08.7 | Chia sẻ: riêng tư mặc định, bài dựng từ chuyến, link mới khi bật lại, bắt buộc cài app, phần cho xem | FR-CD-48 | USERFLOW |
 | R-09.1 → R-09.5, R-09.7, R-09.8 | Trên đường: quyền vị trí, gợi ý chỉ đổi khi chọn, nhắc 30 phút, quét hoá đơn, cảnh báo ngân sách, ảnh, chia tiền | FR-CD-44, 52 → 57 | USERFLOW |
 | R-10.1 → R-10.4 | Xuất và nhìn lại cần lịch trình, hộ chiếu không rời máy, dựng trên máy, chỉ Chủ chuyến xoá | FR-CD-41, 49 → 51 | USERFLOW |
+| R-08.5 → R-08.7 | Chép không trùng, nhờ AI chỉnh dùng lượt, chỉ thấy phần cho xem | FR-KP-64 | USERFLOW |
+| R-09.6 | Check-in trong 1 km và trong ngày là đã xác thực | FR-KP-62 | USERFLOW |
+| R-11.1 → R-11.5 | Khám phá: nơi chưa hỗ trợ, đóng góp vào AD-05, sự kiện, không bán tour, không gửi trùng | FR-KP-58, 67, 74, 75 | USERFLOW |
+| R-12.1 → R-12.5 | Cộng đồng: chặn, báo cáo, La Cà trong nhóm, tên người dùng duy nhất, đồng bộ tức thì | FR-KP-61 → 73 | USERFLOW |
 | BR-01 | Dữ liệu thiếu hiện đúng nhãn "chưa xác định" · "chưa gồm" · "ước tính chưa đủ" · "gợi ý chưa xếp giờ" · "tạm tính 1 người"; không hiện 0 thay cho không biết | cắt ngang | FL Config digest, rule 04 |
 | BR-02 | Thông báo lỗi của máy chủ: `messageEn` trống thì dùng `messageVi`; không hiện chuỗi trống | cắt ngang | rule 04 |
 | BR-03 | Đăng ký, quên mật khẩu, xoá trên web trả cùng một kết quả cho mọi email đúng định dạng, không lộ email nào có tài khoản. Thông tin riêng gửi qua email tới chính hộp thư đó | FR-TK-01, FR-TK-04, FR-TK-08 | journal mục 8, 34; RD-72g, RD-74 |
@@ -995,7 +1253,7 @@ Nguồn không phân kỳ: Sang chốt bỏ chia giai đoạn, chỉ dùng mức
 
 ## Mục 9 — Coverage nguồn ràng buộc
 
-Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A tới D:
+Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A tới E:
 
 | Mã F | Nội dung | Cover bởi | Trạng thái |
 |---|---|---|---|
@@ -1056,7 +1314,29 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A tới D:
 | F-55 | Chia tiền nhóm | FR-CD-55 | Đã cover |
 | F-56 | Ví | FR-CD-56 | Đã cover |
 | F-57 | Quét hoá đơn | FR-CD-57 | Đã cover |
-| F-58 → F-90 | Nhóm E tới G | — | Chưa viết |
+| F-58 | Chi tiết địa điểm | FR-KP-58 | Đã cover |
+| F-59 | Đã lưu | FR-KP-59 | Đã cover |
+| F-60 | Chấm sao, đánh giá | FR-KP-60 | Đã cover |
+| F-61 | Bảng tin Khám phá | FR-KP-61 | Đã cover |
+| F-62 | Check-in | FR-KP-62 | Đã cover |
+| F-63 | Bình luận, gửi bài | FR-KP-63 | Đã cover |
+| F-64 | Chuyến được chia sẻ, chép, AI chỉnh | FR-KP-64 | Đã cover |
+| F-65 | Tìm tổng hợp | FR-KP-65 | Đã cover |
+| F-66 | Bản đồ khám phá | FR-KP-66 | Đã cover |
+| F-67 | Sự kiện | FR-KP-67 | Đã cover |
+| F-68 | Trang cá nhân | FR-KP-68 | Đã cover |
+| F-69 | Theo dõi | FR-KP-69 | Đã cover |
+| F-70 | Trang người khác | FR-KP-70 | Đã cover |
+| F-71 | Ẩn, chặn, báo cáo | FR-KP-71 | Đã cover |
+| F-72 | Trò chuyện nhóm | FR-KP-72 | Đã cover |
+| F-73 | Nhắn riêng | FR-KP-73 | Đã cover |
+| F-74 | Đóng góp địa điểm | FR-KP-74 | Đã cover |
+| F-75 | Đề xuất sửa, báo đóng cửa | FR-KP-75 | Đã cover |
+| F-76 | Hộp thông báo | FR-KP-76 | Đã cover |
+| F-77 | Thông báo đẩy | FR-KP-77 | Đã cover |
+| F-78 | Tự dịch bài | FR-KP-78 | Đã cover |
+| F-79 | Hiện trang cá nhân trên Google | Mục 1 Non-goals | Không cover — Won't (journal mục 43) |
+| F-80 → F-90 | Nhóm F, G | — | Chưa viết |
 
 ## Mục 10 — Open Questions
 
@@ -1085,6 +1365,8 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A tới D:
 | OQ-21 | Điểm đánh giá của tour lấy từ nhà cung cấp hay người dùng app chấm? | AC-LT-36.5 | RD-19 hiện sao và số đánh giá; journal mục 20 để mở tới lúc viết API | Sang chốt 15/12: người dùng app chấm; cần vẽ màn chấm tour và lập CR |
 | OQ-22 | Cuộc trò chuyện La Cà lưu bao lâu, có giới hạn số cuộc không? | AC-LT-37.7 | Nguồn im lặng | Sang chốt 15/12: giữ tới khi người dùng xoá cuộc hoặc xoá tài khoản |
 | OQ-23 | Link mời và link chia sẻ "bắt buộc cài app" cần App Links, rule 02 ghi GĐ1 không dùng App Links (link trong email mở trang web Backend). Đổi rule 02 bằng ADR cho App Links, hay link mở một trang web Backend chỉ có nút mở app hoặc tải từ Google Play? | AC-CD-45.3, AC-CD-48.6, E-08 | R-08.4 vênh rule 02; USERFLOW Còn mở | Sang chốt 15/12: trang web chờ có nút Mở app và Tải từ Google Play, không App Links |
+| OQ-24 | F-79 "Hiện trang cá nhân trên Google" cần một trang web công khai có nội dung trang cá nhân, trong khi R-08.4 và OQ-23 chốt không có trang web xem nội dung. Làm trang web công khai chỉ cho trang cá nhân (tên, ảnh, giới thiệu, bài công khai), hay bỏ F-79? | AC-KP-79.2 | F-79 vênh R-08.4, journal mục 42 | Sang chốt 15/12: bỏ F-79, sang Won't; RD-47 gỡ công tắc |
+| OQ-25 | Dịch bài dùng dịch vụ nào (dịch máy hay mô hình AI qua Backend), có tính vào hạn mức AI không? | FR-KP-78, E-11 | Nguồn im lặng | Sang chốt 15/12: dịch máy riêng qua Backend, nhà cung cấp chốt ở ADR phía Backend |
 
 ## Mục 11 — Các mục điều kiện
 
@@ -1105,6 +1387,7 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A tới D:
 | RD-39b | Gỡ mục chọn ngôn ngữ | OQ-08 |
 | RD-47d | Gỡ công tắc "Báo trễ khi không mở ứng dụng" | OQ-07 |
 | RD-62 | Chưa có số người thì nhãn chi phí ghi "tạm tính 1 người" thay cho "mỗi người" | BR-01, R-03.2 |
+| RD-47 | Gỡ công tắc "Hiện trang cá nhân trên Google" | OQ-24 |
 | RD-19 + màn mới | Thêm chấm điểm tour của người dùng app (ai chấm, lúc nào); FL thêm mã F mới, lập CR | OQ-21 |
 | RD-01 | Gửi từ Trang chủ khi chưa chọn số người: thêm bước hỏi số người một lần như RD-31m (prototype chỉ hỏi ở RD-31) | R-03.2, UF-03 |
 
