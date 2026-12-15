@@ -1,6 +1,6 @@
 # PRD — AI Travel Planner theo bộ prototype RD
 
-> Schema: DEV-PRD-1.1 · Version: v0.6 (khung chung, nhóm A tới E đã duyệt; F, G đang viết) · Ngày: 2026-12-15
+> Schema: DEV-PRD-1.1 · Version: v0.7 (đủ 7 nhóm, Sang duyệt; còn 14 câu hỏi mở, chốt khi viết API) · Ngày: 2026-12-15
 > Nguồn, theo thứ tự ưu tiên khi vênh nhau:
 > 1. Quyết định của Sang (chủ dự án) ghi ở [journal 2026-12-15-fl-prd-api-rd.md](../../../docs/progress/journal/2026-12-15-fl-prd-api-rd.md), trích bằng "journal mục N"
 > 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.3 (Sang duyệt), trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
@@ -9,7 +9,7 @@
 > 5. Rule dự án `.claude/rules/00`, `02`, `04` (stack, quy ước, quyền riêng tư, Google Play)
 >
 > Terminology lock: đã áp, theo FL mục "Khoá thuật ngữ"
-> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42) · v0.6 — nhóm E (FR-KP, 22 FR), thực thể Địa điểm, Bài check-in, Bình luận, Theo dõi, Chặn, Báo cáo, Tin nhắn, Đóng góp, Sự kiện, Thông báo; E-11; OQ-24, OQ-25; Sang duyệt nhóm E, chốt OQ-24 (F-79 sang Won't), OQ-25 (dịch máy riêng) (journal mục 43–44)
+> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42) · v0.6 — nhóm E (FR-KP, 22 FR), thực thể Địa điểm, Bài check-in, Bình luận, Theo dõi, Chặn, Báo cáo, Tin nhắn, Đóng góp, Sự kiện, Thông báo; E-11; OQ-24, OQ-25; Sang duyệt nhóm E, chốt OQ-24 (F-79 sang Won't), OQ-25 (dịch máy riêng) (journal mục 43–44) · v0.7 — nhóm F (FR-QT, 7 FR) và G (FR-NN, 4 FR), thực thể quản trị; OQ-26, OQ-27; Sang duyệt F và G, chốt OQ-26, OQ-27 (journal mục 45–46)
 
 ## Cách đọc cho agent
 
@@ -62,7 +62,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 | KH | Khách chưa đăng nhập (app) | Hướng dẫn lần đầu, đăng ký, đăng nhập, quên mật khẩu, đọc chính sách và điều khoản | Mọi dữ liệu chuyến đi, cộng đồng |
 | EU | Du khách đã đăng nhập, từ 18 tuổi | Mọi tính năng app với dữ liệu của mình và dữ liệu người khác cho xem | Dữ liệu riêng tư của người khác; thao tác quản trị |
 | WB | Người mở liên kết trong email (web) | Xác minh email, đặt mật khẩu mới, xoá tài khoản bằng liên kết đúng của mình | Mọi thứ khác |
-| AD | Quản trị viên (web) `[ĐỀ XUẤT]` | AD-01 tới AD-10 | Sửa nội dung người dùng; đọc tin nhắn ngoài tin bị báo cáo (journal mục 17) |
+| AD | Quản trị viên (web), một cấp, tài khoản tạo bằng lệnh trên máy chủ (OQ-26) | AD-01 tới AD-10 | Sửa nội dung người dùng; đọc tin nhắn ngoài tin bị báo cáo (journal mục 17) |
 | SYS | Hệ thống: La Cà qua Backend, bộ lập lịch, bộ kiểm ảnh | Việc chạy nền | — |
 
 **Vai trò trong một chuyến đi (quyền theo dữ liệu, FL mục 1):**
@@ -1103,9 +1103,130 @@ Quy tắc chung của nhóm E: người đã chặn nhau không thấy bài, tra
 - **Priority:** Could · Cần CR.
 - **Nguồn:** F-78; RD-39, 60; man-39, man-60.
 
-### Nhóm F tới G
+### Nhóm F · Quản trị (FR-QT, web `admin.html`)
 
-Chưa viết: F `FR-QT-80 → 86` · G `FR-NN-87 → 90`.
+Quy tắc chung của nhóm F: quản trị viên đăng nhập ở AD-01, bắt buộc nhập mã 6 số mỗi lần (R-14.1). Tài khoản quản trị do kỹ thuật tạo và thu hồi bằng lệnh trên máy chủ; lần đầu đăng nhập thì quét mã để cài ứng dụng tạo mã 6 số; chỉ một cấp quản trị, không có màn quản lý quản trị viên (Sang chốt OQ-26 ngày 15/12). Mọi thao tác ở AD-01 tới AD-09, kể cả đăng nhập, ghi vào nhật ký (FR-QT-86). Việc nào hoàn tác được thì nút hiện 5 giây. Quản trị viên không sửa nội dung của người dùng, không đọc tin nhắn ngoài tin bị báo cáo (Mục 2).
+
+### FR-QT-80 — Xử lý báo cáo
+- **Mô tả:** Hàng chờ báo cáo (AD-02) và chi tiết một báo cáo (AD-03): xem nội dung, giữ nguyên, ẩn, hoặc khoá người đăng (FR-QT-81). Người báo nhận kết quả.
+- **Actor:** AD.
+- **AC:**
+  - AC-QT-80.1 — Given nhiều người báo cùng một nội dung Then gộp một dòng; hàng xếp theo lượt báo giảm dần, bằng nhau thì cái chờ lâu hơn trước (R-14.2).
+  - AC-QT-80.2 — Given báo cáo tin nhắn Then chỉ hiện đúng tin bị báo (R-12.2).
+  - AC-QT-80.3 — Given bấm "Giữ nguyên" Then làm ngay; ẩn thì phải xác nhận. Cả hai hoàn tác được trong 5 giây (R-14.4).
+  - AC-QT-80.4 — Given xử lý xong Then mọi người báo nhận thông báo kết quả; người bị báo không biết ai báo (R-14.4, R-12.2).
+  - AC-QT-80.5 — Given nội dung bị ẩn Then người đăng nhận "vi phạm quy tắc cộng đồng", không ghi lý do cụ thể (R-14.4).
+- **Business rules áp dụng:** R-12.2, R-14.2, R-14.4.
+- **Priority:** Must · Cần CR.
+- **Nguồn:** F-80; UF-14; AD-02, AD-03; ad-02.js, ad-03.js; journal mục 16, 17.
+
+### FR-QT-81 — Khoá và mở khoá tài khoản
+- **Actor:** AD.
+- **AC:**
+  - AC-QT-81.1 — Given khoá tài khoản (phải xác nhận) Then đăng xuất mọi máy; mọi bài, bình luận, lịch trình chia sẻ ẩn với tất cả (R-14.3); người đó đăng nhập thì thấy màn tài khoản bị khoá (FR-TK-05).
+  - AC-QT-81.2 — Given mở khoá ở AD-04 (phải xác nhận) Then người dùng nhận email; nội dung hiện lại, trừ nội dung đã ẩn vì báo cáo (R-14.5).
+  - AC-QT-81.3 — Given khoá hoặc mở khoá Then hoàn tác được trong 5 giây (R-14.4, R-14.5).
+  - AC-QT-81.4 — Given người bị khoá muốn xem lại Then qua email hỗ trợ (RD-71); AD-04 không có hàng chờ yêu cầu xem lại (journal mục 18).
+- **Business rules áp dụng:** R-14.3 → R-14.5.
+- **Phụ thuộc:** E-02.
+- **Priority:** Must · Cần CR.
+- **Nguồn:** F-81; UF-14; AD-03, AD-04; journal mục 17, 18.
+
+### FR-QT-82 — Duyệt đóng góp địa điểm
+- **Mô tả:** Hàng chờ AD-05: địa điểm mới, đề xuất sửa, báo đóng cửa. Nhận hoặc chưa nhận kèm lý do có sẵn.
+- **Actor:** AD.
+- **AC:**
+  - AC-QT-82.1 — Given chưa nhận Then chọn lý do có sẵn; người gửi thấy đúng câu đó ở Đóng góp của tôi (R-14.6).
+  - AC-QT-82.2 — Given nhiều báo đóng cửa cùng một nơi Then gộp theo địa điểm (R-14.6).
+  - AC-QT-82.3 — Given nơi mới gần nơi có sẵn và tên giống Then hệ thống gắn nhãn "Có thể trùng"; quản trị viên quyết (R-14.6).
+  - AC-QT-82.4 — Given xử lý xong Then mục rời hàng chờ, lịch sử xem ở AD-10.
+- **Business rules áp dụng:** R-14.6, R-11.2.
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-82; UF-14; AD-05; journal mục 19.
+
+### FR-QT-83 — Danh mục tour và sự kiện
+- **Actor:** AD.
+- **AC:**
+  - AC-QT-83.1 — Given lưu tour Then bắt buộc tên, điểm đến, nhà cung cấp, ít nhất một ảnh; link nhà cung cấp không bắt buộc; giá và thời lượng để trống thì app hiện "chưa xác định" (journal mục 20).
+  - AC-QT-83.2 — Given lưu sự kiện Then bắt buộc tên, loại, điểm đến, nơi tổ chức, ít nhất một ảnh; link ban tổ chức không bắt buộc, phải là https; lịch chọn một trong 5 kiểu: chưa công bố, một ngày, từ ngày đến ngày, hằng tuần theo thứ, hằng tháng theo ngày âm lịch; phí chọn miễn phí, có phí (nhập giá) hoặc chưa rõ (journal mục 21).
+  - AC-QT-83.3 — Given lưu Then hiện trong app ngay, không duyệt lần hai (R-14.7).
+  - AC-QT-83.4 — Given muốn bỏ một tour hoặc sự kiện Then chỉ ẩn, không xoá; người đã thêm vào lịch vẫn giữ (R-14.7).
+  - AC-QT-83.5 — Given đổi ngày hoặc giờ sự kiện Then người đã tham gia nhận thông báo; qua ngày kết thúc thì tự rời app, nằm ở tab Đã kết thúc (journal mục 21).
+- **Business rules áp dụng:** R-14.7, R-11.3, R-11.4, BR-01.
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-83; UF-14; AD-06, AD-07; journal mục 20, 21.
+
+### FR-QT-84 — Hạn mức AI
+- **Actor:** AD.
+- **AC:**
+  - AC-QT-84.1 — Given ba loại lên lịch, trợ lý, quét hoá đơn Then mỗi loại một mức chung cho mọi người dùng; không có mức riêng từng người (R-14.8).
+  - AC-QT-84.2 — Given nhập mức ngoài 1 tới 100 Then không nhận; không tắt hẳn một loại ở màn này.
+  - AC-QT-84.3 — Given đổi Then áp dụng ngay, không cần xác nhận, hoàn tác được trong 5 giây; lượt đã dùng hôm nay vẫn tính (R-14.8).
+  - AC-QT-84.4 — Given xem thẻ một loại Then thấy số người hết lượt hôm qua.
+- **Business rules áp dụng:** R-14.8, R-00.3.
+- **Priority:** Should · Cần CR.
+- **Nguồn:** F-84; UF-14; AD-08; journal mục 22.
+
+### FR-QT-85 — Góp ý và báo lỗi
+- **Actor:** AD.
+- **AC:**
+  - AC-QT-85.1 — Given danh sách Then mới nhất lên đầu; mỗi mục kèm phiên bản app, đời máy, phiên bản Android, màn đang mở.
+  - AC-QT-85.2 — Given đánh dấu đã xử lý hoặc mở lại Then không cần xác nhận, hoàn tác được trong 5 giây; chỉ lưu ai xử lý lúc nào; người gửi không nhận thông báo (R-14.9).
+  - AC-QT-85.3 — Given xem Then không có ghi chú nội bộ, không gắn người phụ trách (journal mục 23).
+- **Business rules áp dụng:** R-14.9, R-13.2.
+- **Priority:** Should · Cần CR.
+- **Nguồn:** F-85; UF-14; AD-09; journal mục 23.
+
+### FR-QT-86 — Nhật ký thao tác quản trị
+- **Actor:** AD.
+- **AC:**
+  - AC-QT-86.1 — Given mọi thao tác ở AD-01 tới AD-09, kể cả đăng nhập quản trị (trình duyệt, máy, có mã 6 số) Then ghi một dòng (R-14.10).
+  - AC-QT-86.2 — Given thao tác đổi giá trị Then ghi giá trị trước và sau.
+  - AC-QT-86.3 — Given hoàn tác trong 5 giây Then vẫn ghi; dòng gốc gắn nhãn "Đã hoàn tác".
+  - AC-QT-86.4 — Given bất kỳ ai Then không sửa, không xoá được dòng nhật ký.
+  - AC-QT-86.5 — Given lọc Then lọc theo khu vực và người làm; chưa có lọc khoảng ngày và xuất tệp. Thời gian lưu: OQ-10.
+- **Business rules áp dụng:** R-14.10, NFR-14, NFR-15.
+- **Priority:** Should · Cần CR.
+- **Nguồn:** F-86; UF-14; AD-10; journal mục 24.
+
+### Nhóm G · Nền tảng (FR-NN, không có màn)
+
+### FR-NN-87 — Xử lý ảnh tải lên
+- **Actor:** SYS.
+- **AC:**
+  - AC-NN-87.1 — Given ảnh tải lên (bìa, kỷ niệm, check-in, hoá đơn, ảnh đại diện, ảnh gửi La Cà) Then máy chủ bỏ toạ độ GPS trước khi lưu (R-09.7, NFR-03).
+  - AC-NN-87.2 — Given ảnh quá 10 MB Then không nhận, báo cho người dùng.
+  - AC-NN-87.3 — Given ảnh sẽ công khai (bài, ảnh đại diện) Then kiểm nội dung trước khi công khai; không đạt thì không hiện. Kiểm ngay khi tải lên; ảnh không đạt thì bài chưa đăng được, báo "Ảnh này không phù hợp quy tắc cộng đồng", người dùng bỏ ảnh đó rồi đăng (Sang chốt OQ-27 ngày 15/12).
+- **Priority:** Must · SOW.
+- **Nguồn:** F-87; R-09.7; journal mục 8.
+
+### FR-NN-88 — Danh mục điểm đến và dữ liệu địa điểm
+- **Actor:** SYS.
+- **AC:**
+  - AC-NN-88.1 — Given điểm đến Then mọi nơi ở Việt Nam chọn được; dữ liệu nạp dần (R-11.1).
+  - AC-NN-88.2 — Given nơi chưa có dữ liệu Then app hiện "chưa hỗ trợ"; thiếu từng phần thì "chưa xác định" (BR-01).
+  - AC-NN-88.3 — Given ảnh địa điểm Then theo E-06; chưa có field ảnh thì hiện biểu tượng (BLOCKERS B-06).
+- **Phụ thuộc:** E-06.
+- **Priority:** Must · SOW.
+- **Nguồn:** F-88; R-11.1; FL Config digest.
+
+### FR-NN-89 — Đồng bộ tức thì
+- **Actor:** SYS.
+- **AC:**
+  - AC-NN-89.1 — Given chat và thay đổi chuyến chung Then đồng bộ tức thì qua WebSocket (R-12.5).
+  - AC-NN-89.2 — Given rớt kết nối Then khi nối lại, tải phần còn thiếu theo con trỏ `since`, không mất tin, không trùng tin.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-89; R-12.5; journal mục 8.
+
+### FR-NN-90 — Bộ lập lịch nhắc và thông báo đẩy
+- **Actor:** SYS.
+- **AC:**
+  - AC-NN-90.1 — Given hoạt động có giờ trong chuyến đang đi Then máy chủ đặt nhắc đúng 30 phút trước, chỉ khi người dùng bật loại thông báo này (R-09.3, FR-CD-53).
+  - AC-NN-90.2 — Given giờ hoạt động đổi hoặc hoạt động bị xoá Then nhắc cũ bị huỷ, nhắc mới đặt theo giờ mới. `[derived]`
+  - AC-NN-90.3 — Given thông báo đẩy khác (lời mời, phương án AI xong, hai người cùng sửa, kết quả báo cáo) Then gửi qua E-03 theo công tắc từng loại (FR-TK-12).
+- **Phụ thuộc:** E-03.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-90; R-09.3.
 
 ## Mục 4 — Non-Functional Requirements
 
@@ -1131,7 +1252,7 @@ Chưa viết: F `FR-QT-80 → 86` · G `FR-NN-87 → 90`.
 
 ## Mục 5 — Data entities
 
-Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và lên lịch bằng AI, nhóm C khai lịch trình và trợ lý, nhóm D khai chuyến chung, chia sẻ, chi tiêu, nhóm E khai khám phá và cộng đồng. Thực thể các nhóm sau bổ sung khi viết nhóm đó.
+Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và lên lịch bằng AI, nhóm C khai lịch trình và trợ lý, nhóm D khai chuyến chung, chia sẻ, chi tiêu, nhóm E khai khám phá và cộng đồng, nhóm F khai quản trị. Thực thể các nhóm sau bổ sung khi viết nhóm đó.
 
 | Entity | Thuộc tính chính | Quan hệ | PII / nhạy cảm | Nguồn |
 |---|---|---|---|---|
@@ -1172,6 +1293,11 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 | Đóng góp địa điểm | người gửi, loại (nơi mới · đề xuất sửa · báo đóng cửa), link hoặc ghim, trạng thái (đang chờ · đã nhận · chưa nhận), lý do | n-1 Tài khoản | — | F-74, F-75 |
 | Sự kiện, tham gia | sự kiện (từ AD-07), người tham gia, đã lưu | n-1 Tài khoản | — | F-67 |
 | Thông báo | người nhận, loại, đối tượng, đã đọc | n-1 Tài khoản | — | F-76, F-77 |
+| Tài khoản quản trị | email, mật khẩu, khoá tạo mã 6 số (bắt buộc), trạng thái; tạo và thu hồi bằng lệnh trên máy chủ, một cấp | 1-n Nhật ký quản trị | email: PII · mật khẩu, khoá mã: nhạy cảm | R-14.1, OQ-26 |
+| Nhật ký quản trị | ai, lúc nào, khu vực (AD-01 tới AD-09), thao tác, đối tượng, trước, sau, đã hoàn tác, trình duyệt và máy khi đăng nhập | n-1 Tài khoản quản trị | — | F-86, R-14.10 |
+| Tour | tên, điểm đến, nhà cung cấp, link (https, không bắt buộc), ảnh (≥1), giá, thời lượng, gồm và chưa gồm, đang hiện hay ẩn; điểm do người dùng chấm (OQ-21) | — | — | F-36, F-83 |
+| Sự kiện | tên, loại, điểm đến, nơi tổ chức, ảnh (≥1), link ban tổ chức, kiểu lịch (5 kiểu), giờ, phí (miễn phí · có phí · chưa rõ), đang hiện hay ẩn | 1-n Tham gia | — | F-67, F-83 |
+| Hạn mức AI (cấu hình) | loại (lên lịch · trợ lý · quét hoá đơn), mức 1 tới 100 | — | — | F-84, R-14.8 |
 | Thao tác chờ gửi (trên máy) | loại thao tác, đối tượng, `version` lúc sửa, khoá chống trùng | n-1 Chuyến đi | theo dữ liệu chuyến | F-13 |
 
 **Vòng đời Tài khoản.** Transition không có trong bảng là bị cấm.
@@ -1242,6 +1368,7 @@ Quy tắc của userflow (`R-NN.n`) là quy tắc nghiệp vụ của PRD, giữ
 | R-09.6 | Check-in trong 1 km và trong ngày là đã xác thực | FR-KP-62 | USERFLOW |
 | R-11.1 → R-11.5 | Khám phá: nơi chưa hỗ trợ, đóng góp vào AD-05, sự kiện, không bán tour, không gửi trùng | FR-KP-58, 67, 74, 75 | USERFLOW |
 | R-12.1 → R-12.5 | Cộng đồng: chặn, báo cáo, La Cà trong nhóm, tên người dùng duy nhất, đồng bộ tức thì | FR-KP-61 → 73 | USERFLOW |
+| R-14.1 → R-14.10 | Quản trị: mã 6 số, gộp báo cáo, khoá, kết quả cho người báo, mở khoá, đóng góp, danh mục, hạn mức, góp ý, nhật ký | FR-QT-80 → 86 | USERFLOW |
 | BR-01 | Dữ liệu thiếu hiện đúng nhãn "chưa xác định" · "chưa gồm" · "ước tính chưa đủ" · "gợi ý chưa xếp giờ" · "tạm tính 1 người"; không hiện 0 thay cho không biết | cắt ngang | FL Config digest, rule 04 |
 | BR-02 | Thông báo lỗi của máy chủ: `messageEn` trống thì dùng `messageVi`; không hiện chuỗi trống | cắt ngang | rule 04 |
 | BR-03 | Đăng ký, quên mật khẩu, xoá trên web trả cùng một kết quả cho mọi email đúng định dạng, không lộ email nào có tài khoản. Thông tin riêng gửi qua email tới chính hộp thư đó | FR-TK-01, FR-TK-04, FR-TK-08 | journal mục 8, 34; RD-72g, RD-74 |
@@ -1253,7 +1380,7 @@ Nguồn không phân kỳ: Sang chốt bỏ chia giai đoạn, chỉ dùng mức
 
 ## Mục 9 — Coverage nguồn ràng buộc
 
-Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A tới E:
+Tầng ràng buộc: 90 mã F của FL v1.4. Đủ 7 nhóm:
 
 | Mã F | Nội dung | Cover bởi | Trạng thái |
 |---|---|---|---|
@@ -1336,7 +1463,17 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A tới E:
 | F-77 | Thông báo đẩy | FR-KP-77 | Đã cover |
 | F-78 | Tự dịch bài | FR-KP-78 | Đã cover |
 | F-79 | Hiện trang cá nhân trên Google | Mục 1 Non-goals | Không cover — Won't (journal mục 43) |
-| F-80 → F-90 | Nhóm F, G | — | Chưa viết |
+| F-80 | Xử lý báo cáo | FR-QT-80 | Đã cover |
+| F-81 | Khoá, mở khoá | FR-QT-81 | Đã cover |
+| F-82 | Duyệt đóng góp | FR-QT-82 | Đã cover |
+| F-83 | Danh mục tour, sự kiện | FR-QT-83 | Đã cover |
+| F-84 | Hạn mức AI | FR-QT-84 | Đã cover |
+| F-85 | Góp ý và báo lỗi | FR-QT-85 | Đã cover |
+| F-86 | Nhật ký quản trị | FR-QT-86, NFR-14 | Đã cover |
+| F-87 | Xử lý ảnh | FR-NN-87, NFR-03 | Đã cover |
+| F-88 | Dữ liệu địa điểm | FR-NN-88 | Đã cover |
+| F-89 | Đồng bộ tức thì | FR-NN-89 | Đã cover |
+| F-90 | Bộ lập lịch nhắc | FR-NN-90 | Đã cover |
 
 ## Mục 10 — Open Questions
 
@@ -1367,10 +1504,12 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A tới E:
 | OQ-23 | Link mời và link chia sẻ "bắt buộc cài app" cần App Links, rule 02 ghi GĐ1 không dùng App Links (link trong email mở trang web Backend). Đổi rule 02 bằng ADR cho App Links, hay link mở một trang web Backend chỉ có nút mở app hoặc tải từ Google Play? | AC-CD-45.3, AC-CD-48.6, E-08 | R-08.4 vênh rule 02; USERFLOW Còn mở | Sang chốt 15/12: trang web chờ có nút Mở app và Tải từ Google Play, không App Links |
 | OQ-24 | F-79 "Hiện trang cá nhân trên Google" cần một trang web công khai có nội dung trang cá nhân, trong khi R-08.4 và OQ-23 chốt không có trang web xem nội dung. Làm trang web công khai chỉ cho trang cá nhân (tên, ảnh, giới thiệu, bài công khai), hay bỏ F-79? | AC-KP-79.2 | F-79 vênh R-08.4, journal mục 42 | Sang chốt 15/12: bỏ F-79, sang Won't; RD-47 gỡ công tắc |
 | OQ-25 | Dịch bài dùng dịch vụ nào (dịch máy hay mô hình AI qua Backend), có tính vào hạn mức AI không? | FR-KP-78, E-11 | Nguồn im lặng | Sang chốt 15/12: dịch máy riêng qua Backend, nhà cung cấp chốt ở ADR phía Backend |
+| OQ-26 | Ai cấp và thu hồi tài khoản quản trị, đặt mã 6 số lần đầu thế nào? Có nhiều cấp quản trị không? | Nhóm F, Mục 2 vai trò AD | AD-01 chỉ có màn đăng nhập; vai trò AD còn `[ĐỀ XUẤT]` | Sang chốt 15/12: tạo và thu hồi bằng lệnh trên máy chủ, một cấp, mã 6 số cài lúc đăng nhập lần đầu |
+| OQ-27 | Ảnh không qua kiểm nội dung: báo người đăng thế nào (bài không đăng được, hay đăng nhưng ẩn ảnh)? | AC-NN-87.3 | Nguồn im lặng | Sang chốt 15/12: chặn lúc đăng, báo rõ, bỏ ảnh rồi đăng |
 
 ## Mục 11 — Các mục điều kiện
 
-**Ngoài scope nguồn ràng buộc — chờ xác nhận:** không có. Mọi FR nhóm A trỏ về mã F của FL.
+**Ngoài scope nguồn ràng buộc — chờ xác nhận:** không có. Mọi FR trỏ về một mã F của FL.
 
 **Đề xuất bổ sung — chờ xác nhận:**
 
