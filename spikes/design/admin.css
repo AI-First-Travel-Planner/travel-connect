@@ -172,3 +172,8 @@ figcaption a{margin-right:8px;font-weight:700;color:var(--color-text-primary)}
 .ph06 .iconbtn{position:absolute;top:2px;right:2px;width:40px;height:40px;background:rgba(13,30,60,.55);color:#fff}
 .ph06 button:not(.iconbtn){display:grid;place-content:center;justify-items:center;gap:4px;border:2px dashed var(--color-border);background:none;font-size:13px;font-weight:600;color:var(--color-primary);cursor:pointer}
 .g06>div:last-child{position:sticky;top:0}
+
+/* AD-07 Danh mục sự kiện */
+.main .card03 .chips{margin:0 0 16px}
+.row07{grid-auto-flow:column;justify-content:start;gap:8px;margin-bottom:8px}
+.two06{align-items:start}
