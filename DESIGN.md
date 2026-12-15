@@ -395,7 +395,7 @@ Chưa yêu cầu ở GĐ1. Token đặt theo vai trò nên thêm sau không ph�
 
 ### Logo
 - Logo là **đầu La Cà** (`LaCa.dau('chibi')`) đặt cạnh tên app: đầu 44dp, tên `title-md`, dòng phụ `body-sm` màu `{colors.text-secondary}` (vd "Operation Portal" ở trang admin).
-- Biểu tượng ghim nón lá cũ trong `brand/logo/` **không dùng** cho màn mới (Sang chốt 15/12/2026, thay quyết định 14/12). App icon cho Play vẫn là ghim, chờ vẽ lại.
+- Biểu tượng ghim nón lá cũ trong `brand/logo/` **không dùng** cho màn mới (Sang chốt 15/12/2026, thay quyết định 14/12). App icon (`app-icon.svg`, `app-icon-512.png`) và `adaptive-foreground.svg` đã vẽ lại theo đầu La Cà (15/12/2026): nền primary, đầu chiếm 84/108; bản adaptive 70/108 (chóp tai lố vùng an toàn 66dp một chút, mặt nạ tròn vẫn hiện đủ). `mark*.svg`, `horizontal*.svg` vẫn là ghim cũ.
 
 ### Năm tâm trạng
 Gọi bằng `mascot(mood)` hoặc `LaCa.nv('chibi', mood)`; thêm lớp `still` để đứng yên (màn tĩnh, ảnh chụp).
