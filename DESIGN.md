@@ -391,7 +391,7 @@ Chưa yêu cầu ở GĐ1. Token đặt theo vai trò nên thêm sau không ph�
 
 > Nguồn: `spikes/design/brand/mascot/mascots.js` (hình vẽ) và `spikes/design/la-ca.js` (cách gọi). Đề xuất của bộ mockup, chưa có trong MASTER.
 
-**La Cà** là nhân vật chibi màu vàng cam có đốm nâu, hai sừng nhỏ, **đội nón lá**, quàng khăn caro. La Cà là gương mặt của app: thay logo, đứng ở các trạng thái màn hình, và là "người nói" khi AI đề xuất. Tên app hiển thị đi kèm: **Lịch trình AI**.
+**La Cà** là nhân vật chibi màu vàng cam có đốm nâu, hai sừng nhỏ, **đội nón lá**, quàng khăn caro. La Cà là gương mặt của app: thay logo, đứng ở các trạng thái màn hình, và là "người nói" khi AI đề xuất. Tên app hiển thị đi kèm: **Travel Connect** (Sang chốt 12/12/2026).
 
 ### Logo
 - Logo là **đầu La Cà** (`LaCa.dau('chibi')`) đặt cạnh tên app: đầu 44dp, tên `title-md`, dòng phụ `body-sm` màu `{colors.text-secondary}` (vd "Operation Portal" ở trang admin).
@@ -605,7 +605,7 @@ Không thay "chưa gồm" bằng "chưa có giá". Không hiện `0 đ` cho giá
 
 - **Màu và phông chưa chính thức.** MASTER §3 vẫn "⏳ chờ brand"; mọi mã màu và phông ở đây là đề xuất của bộ mockup. Đổi giá trị token sau khi chốt là `CASC-E`.
 - **Bo góc lệch MASTER.** MASTER đề xuất `radius.sm/md/lg` = 4 · 8 · 16dp; file này theo mockup 8 · 16 · 24dp (cộng `full`). Chờ chốt cùng brand.
-- **La Cà chưa có trong MASTER.** Mascot, logo đầu La Cà, tên "Lịch trình AI" đều từ bộ mockup; MASTER §4 chưa có component mascot, §6 ghi màn rỗng là "minh hoạ nhẹ". Muốn chính thức ⇒ thêm vào MASTER (và chốt tên app, DQ-18).
+- **La Cà chưa có trong MASTER.** Mascot, logo đầu La Cà, tên "Travel Connect" (chốt 12/12, chưa tra trùng nhãn hiệu) đều từ bộ mockup; MASTER §4 chưa có component mascot, §6 ghi màn rỗng là "minh hoạ nhẹ". Muốn chính thức ⇒ thêm vào MASTER (và chốt tên app, DQ-18).
 - **Màu ghim ngày 8–14** chưa có giá trị.
 - **Token chỉ có ở mockup**, chưa có tên trong MASTER: `primary-pressed`, `primary-container`, `on-primary-container`, `divider`, `ai`, `on-ai`, `ai-container`, `ai-outline`, `error-container`, `success-container` và các `on-…-container`, `typography.display`, `appbar-title`, `caption`, `space-7`, toàn bộ motion. Muốn dùng chính thức ⇒ thêm vào MASTER trước.
 - **Chế độ tối** chưa yêu cầu ở GĐ1.
