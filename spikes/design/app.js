@@ -11,8 +11,8 @@ const ava = (t, c = '') => `<span class="ava ${t === 'me' ? 'own' : c}" aria-hid
 const esc = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const star = (r, n = '') => `<span class="star">${I('star', 1)}${r}${n ? `<i>(${n})</i>` : ''}</span>`;
 const empty = (t, p) => `<div class="state">${mascot('hi', 'still')}<b>${t}</b><p>${p}</p></div>`;
-const NAVS = [['home', 'Trang chủ', 'house'], ['explore', 'Khám phá', 'compass'], ['new', 'Tạo mới', 'camera'], ['social', 'Cộng đồng', 'users-three'], ['me', 'Tài khoản', 'user']];
-const NAV = k => `<nav class="bottomnav" style="--i:${k}" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NAVS.map(([n, t, ic], i) => `<button type="button" ${i === 2 ? a('cam50') : a('go', n, t)} ${i === k ? 'aria-current="page"' : ''} ${i === 2 ? `aria-label="${t}"><span class="aidisc">${I(ic, 1)}</span>` : `>${I(ic, i === k ? 1 : 0)}${t}`}</button>`).join('')}</nav>`;
+/* Thanh dưới dựng ở design-system/nav.js; ở đây chỉ gắn hành động cho từng nút */
+const NAV = k => navBar(k, (i, n, t) => i === 2 ? a('cam50') : a('go', n, t));
 
 const SCREEN = {}, OVER = {}, STATE = {}, MAN = [];
 const ACT = {

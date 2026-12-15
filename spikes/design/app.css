@@ -32,18 +32,9 @@ figcaption a{margin-right:8px;font-weight:700;color:var(--color-text-primary)}
 .scroll>*{flex-shrink:0}
 .ui .scroll>.state{flex:1 0 auto;align-content:center;padding-inline:32px}
 .state .mc{width:132px}
-.nv .l{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
-.mc.nv .all{transform-origin:120px 290px}.mc.nv .arm{transform-origin:146px 224px}.mc.nv .a0{transform-origin:94px 224px}
-.mc.nv .hat,.mc.nv .eyes{transform-box:fill-box;transform-origin:center}
 .state b{font-size:18px;line-height:1.35}
 .ui .state p{margin:0;font-size:15px;line-height:1.5;color:var(--color-text-secondary)}
 
-/* Thanh dưới */
-.ui .bottomnav{position:absolute;left:0;right:0;bottom:0;z-index:5}
-.bottomnav button{z-index:1}
-.ui .bottomnav button svg.i{width:26px;height:26px}
-.ui .bottomnav .aidisc{color:#fff;box-shadow:0 0 0 8px var(--color-background)}
-.ui .bottomnav .aidisc svg.i{width:30px;height:30px}
 .ava{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;overflow:hidden;font-size:15px;font-weight:700}
 .ava svg{width:100%;height:100%}
 .ava.a{background:#FFE3D3;color:#7A3210}

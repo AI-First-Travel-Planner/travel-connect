@@ -78,6 +78,7 @@ Còn lại:
 | MASTER lên v1.4, trỏ bản xem được sang `prototype/` | `afp-design/app/MASTER.md` |
 
 - Gitlink `specs` ở repo này chưa đổi; cập nhật sau khi PR bên `travel-spec` merge.
+- 15/12: ảnh màn nén về bảng 256 màu (48 MB còn 14 MB) trước khi merge. PR travel-spec #71 đã merge (`621e42e`); gitlink `specs` đổi từ `12efb8a` sang `621e42e`.
 
 ## Trang chủ và thanh dưới của bộ RD (chốt 13/12, ghi bổ sung 15/12)
 

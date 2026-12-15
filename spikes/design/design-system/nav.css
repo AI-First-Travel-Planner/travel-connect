@@ -1,4 +1,10 @@
 /* Thanh dưới nổi. Chuyển động khi đổi tab nằm ở nav.js */
+/* Vị trí và cỡ biểu tượng trong khung màn */
+.ui .bottomnav{position:absolute;left:0;right:0;bottom:0;z-index:5}
+.bottomnav button{z-index:1}
+.ui .bottomnav button svg.i{width:26px;height:26px}
+.ui .bottomnav .aidisc{color:#fff;box-shadow:0 0 0 8px var(--color-background)}
+.ui .bottomnav .aidisc svg.i{width:30px;height:30px}
 .ui .bottomnav{left:10px;right:10px;bottom:10px;filter:drop-shadow(0 8px 18px rgba(13,48,100,.16)) drop-shadow(0 1px 2px rgba(13,48,100,.1));transition:translate var(--motion-slow) var(--ease-standard)}
 .ui .bottomnav::before{content:"";position:absolute;z-index:-2;inset:-34px -10px -10px;background:linear-gradient(transparent,var(--color-background) 46%);pointer-events:none}
 .ui .bottomnav .bg>i:first-child{border-radius:28px 0 0 28px}
