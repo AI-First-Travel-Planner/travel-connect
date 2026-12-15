@@ -1,6 +1,6 @@
 /* RD-74 Xoá tài khoản. OnDetour chỉ thấy lối vào, không mở. Hai bước và câu chữ theo page spec account-delete; không hỏi mật khẩu, không bắt gõ chữ xác nhận */
 STATE.del74 = () => false;
-/* Chuyến mình là trưởng nhóm mà có người đi cùng: xoá là mất với cả nhóm */
+/* Chuyến mình là Chủ chuyến mà có người đi cùng: xoá là mất với cả nhóm */
 const lead74 = S => keys11(S).filter(k => !S.jobs[k].own && mem22(S.jobs[k]).length > 1);
 SCREEN.erase = S => {
   const ks = keys11(S), row = (ic, t, x) => `<div>${I(ic)}<span><b>${t}</b>${x}</span></div>`;

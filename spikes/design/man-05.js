@@ -63,7 +63,7 @@ Object.assign(ACT, {
   stop05(app, k, id) { const { S } = app; if (app.top().n === 'lock05') { app.stack = [{ n: 'home' }]; ACT.seeJob(app, k); } Object.assign(S, { job: k, cur63: true, day: today11(S.jobs[k]) }); ACT.stop57(app, id); },
   req05(app, k, n, ok) { const j = app.S.jobs[app.S.job = k]; ACT.req13(app, j.req.findIndex(x => x.n === n), ok); },
   no05(app, n) { const { nt } = app.S, was = nt.inv; nt.inv = was.filter(x => x.n !== n); app.draw(); app.toast(`Đã từ chối lời mời của ${n}`, () => { nt.inv = was; }); },
-  /* Nhận lời thì chuyến của người mời nằm cùng chỗ với chuyến của mình; j.own là trưởng nhóm */
+  /* Nhận lời thì chuyến của người mời nằm cùng chỗ với chuyến của mình; j.own là Chủ chuyến */
   yes05(app, n) {
     const { S } = app, { h, ...x } = S.nt.inv.find(y => y.n === n), k = S.jobs.push(had({ ...x, n: 'Nhóm bạn', own: n }, {})) - 1;
     S.nt.inv = S.nt.inv.filter(y => y.n !== n); ACT.seeJob(app, k); app.toast(`Bạn đã vào chuyến ${x.q}`);
