@@ -1,3 +1,9 @@
+/* Thanh dưới, một nguồn cho bộ màn RD và trang design system. Nút giữa là máy ảnh, không chữ. Biểu tượng PH từ ../icons.js.
+   navBar(k, at): k là tab đang chọn; at(i, id, nhãn) trả thuộc tính gắn vào từng nút, bộ màn dùng để gắn hành động */
+const NAVS = [['home', 'Trang chủ', 'house'], ['explore', 'Khám phá', 'compass'], ['new', 'Tạo mới', 'camera'], ['social', 'Cộng đồng', 'users-three'], ['me', 'Tài khoản', 'user']];
+const navIc = (n, w) => `<svg class="i" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${PH[n][w]}</svg>`;
+const navBar = (k = 0, at = () => '') => `<nav class="bottomnav" style="--i:${k}" aria-label="Điều hướng chính"><span class="bg" aria-hidden="true"><i></i><span><svg viewBox="0 0 120 60"><path d="M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120V60H0Z"/></svg><i></i></span><i></i></span><span class="ind"></span>${NAVS.map(([n, t, ic], i) => `<button type="button" ${at(i, n, t)} ${i === k ? 'aria-current="page"' : ''} ${i === 2 ? `aria-label="${t}"><span class="aidisc">${navIc(ic, 1)}</span>` : `>${navIc(ic, i === k ? 1 : 0)}${t}`}</button>`).join('')}</nav>`;
+
 /* Chuyển động của thanh dưới. Đổi tab thì cả màn được vẽ lại, nên ở đây nhớ tab cũ rồi cho chạy từ đó tới tab mới */
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const moveNav = app => {

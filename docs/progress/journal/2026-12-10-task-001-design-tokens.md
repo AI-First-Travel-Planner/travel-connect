@@ -1,0 +1,24 @@
+# 2026-12-10 · TASK-001 · Design system nền — token, theme, định dạng hiển thị
+
+- Spec: travel-spec `12efb8a` (nhánh `app/spec/task-001-design-tokens`, PR travel-spec #63, chưa merge). PR spec bị sửa khi review thì phải ghim lại.
+- `/task-review TASK-001` (trước khi code): lần 1 NEEDS-FIX (mục E, F), lần 2 **PASS** — `task-collision.sh "Nền" TASK-001` không ra file trùng. Bản ghi PASS cũng ở mô tả PR travel-spec #63.
+- Việc đã làm: token MASTER §3 (17 token màu tạm, nhãn `⏳ chờ brand`), `AppTheme.light()`, `ThemeExtension` cho vai trò ngoài `ColorScheme`, hàm định dạng tiền / ngày / giờ / số ngày, gắn theme vào `lib/main.dart`. Không thêm package.
+- Quyết định chốt tại phiên (người chốt: Sang):
+  - Commit spec rồi ghim submodule vào commit đó trước khi code, không chờ PR spec merge.
+  - Nhánh `feat/task-001` tạo từ `chore/attach-specs-submodule` (main chưa có submodule `specs/`).
+  - Rule 05 còn `<điền>`: dùng `flutter test` · `flutter analyze` · `flutter build apk --debug`.
+- Quyết định nhỏ:
+  - TC-08 dò chuỗi con `Colors.` nên khớp nhầm `AppColors.`. Sửa phần dò thành khớp nguyên từ `\bColors\.`; giá trị kỳ vọng (không có vi phạm) giữ nguyên. Bản dò mới vẫn bắt được `Colors.deepPurple` trong `main.dart` trước khi sửa. Commit riêng `test(TASK-001)`.
+- Lệch DoD: build release không nằm trong bộ lệnh đã chốt cho task (chưa có flavor và khoá phát hành, B-05) — xem ghi chú AAB ở cuối; không có ảnh máy thật (task không có màn).
+- Môi trường: `JAVA_HOME` của máy trỏ Zulu 11 JRE không chạy được; build bằng cách đặt `JAVA_HOME` = Temurin 21 cho riêng lệnh. Build debug lần đầu mất khoảng 31 phút. Đưa vào rule 05 khi Mobile TL điền.
+- Bằng chứng DoD (10/12/2026, tại `07ae2cc`): `flutter test` 51/51 xanh · `flutter analyze` không có issue · `flutter build apk --debug` thành công.
+- Review lần 1 (tại `3bb4476`): REQUEST-CHANGES. Đã sửa ở `d41871c` (test) và `07ae2cc`:
+  - Lớp phủ focus tô đặc làm chữ không đọc được → `color.focus` phủ 12%. Viền focus (MASTER §3.1) chưa có, làm ở component (task 2/6).
+  - Thiếu `outlineVariant` nên đường chia ra màu đen → dùng `color.border`.
+  - TC-06 không thể đỏ → so kích thước chữ ở 100% và 130%, kiểm bề rộng ≤328 dp. Bố cục thật vẫn phải kiểm ở từng component.
+  - Bộ quét style bị nới quá mức ở `6a0be6a` (lọt `MaterialColor(0x…`) → chỉ `Colors.` khớp nguyên từ, thêm `Color.fromARGB/RGBO`, có test tự kiểm.
+  - Thêm test cho độ nổi, bo góc, chiều cao dòng `label`/`money`, ngày 30/02.
+- Review lần 2 (tại `58cce99`): **APPROVE**, không còn phát hiện chặn. Chuyển sang task 2/6: lớp phủ focus chỉ tương phản 1,2:1 với nền nên người dùng bàn phím khó thấy focus trên `ListTile`/`InkWell` — đưa viền focus vào AC của phiếu đó.
+- Còn chờ người quyết: (a) 10 ô `TextTheme` chưa ánh xạ token nên Material dùng cỡ mặc định (AC 1 đạt một phần); (b) `formatDayCount(<1)` ném `ArgumentError`, hành vi chưa có trong phiếu và chưa có test.
+- Làm song song: một phiên khác (`travel-connect-bc`) cùng thao tác thư mục này, đã thêm 2 test đường chia và focus (giữ lại trong `d41871c`); hai bên đã thống nhất task do một phiên giữ.
+- Phiên `travel-connect-bc` báo, chưa kiểm lại: `flutter build appbundle --release` thành công tại `3bb4476` (40,7 MB, ký khoá debug, chưa phải bản phát hành; tệp có ở `build/app/outputs/bundle/release/`, chưa chạy lại trên `07ae2cc`); một lần build debug lỗi "Access is denied" ở `stripDebugDebugSymbols`.
