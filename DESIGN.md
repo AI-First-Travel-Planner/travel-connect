@@ -303,6 +303,7 @@ Chữ là **Be Vietnam Pro** (đủ dấu tiếng Việt), tiêu đề màn 22sp
 - **Mọi số tiền là ước tính.** Số tiền luôn kèm `{component.estimate-tag}` "Ước tính" và dòng nguồn khi có.
 - **Cảnh báo không chặn, lỗi nhập chặn tại trường.** Chồng giờ, ngoài giờ mở cửa, vượt ngân sách hiện bằng icon + chữ màu `{colors.warning}`, vẫn cho lưu.
 - **Ảnh lớn, mỗi lúc một việc.** Một nút chính mỗi màn; màn thoáng, không nhồi thông tin.
+- **La Cà là gương mặt của app.** Mascot đội nón lá thay logo, đứng ở màn rỗng, màn lỗi, màn chờ AI (xem "Brand và mascot La Cà").
 - Chỉ tiếng Việt, xưng "bạn", câu ngắn.
 
 ## Principles
@@ -385,6 +386,50 @@ Chưa yêu cầu ở GĐ1. Token đặt theo vai trò nên thêm sau không ph�
 - Đơn vị `sp` để theo cỡ chữ hệ thống. **Cỡ chữ 130% không vỡ bố cục**: không cắt chữ, không chồng khối; nội dung dài thì cuộn.
 - Tiêu đề đậm nhưng không to: 22sp là trần cho tiêu đề màn. Chỗ duy nhất chữ được lớn là tên điểm đến trên ảnh và câu chào ở màn đầu.
 - Mọi cột số (tiền, giờ) dùng số đều độ rộng (`tabular-nums`) để thẳng hàng.
+
+## Brand và mascot La Cà
+
+> Nguồn: `spikes/design/brand/mascot/mascots.js` (hình vẽ) và `spikes/design/la-ca.js` (cách gọi). Đề xuất của bộ mockup, chưa có trong MASTER.
+
+**La Cà** là nhân vật chibi màu vàng cam có đốm nâu, hai sừng nhỏ, **đội nón lá**, quàng khăn caro. La Cà là gương mặt của app: thay logo, đứng ở các trạng thái màn hình, và là "người nói" khi AI đề xuất. Tên app hiển thị đi kèm: **Lịch trình AI**.
+
+### Logo
+- Logo là **đầu La Cà** (`LaCa.dau('chibi')`) đặt cạnh tên app: đầu 44dp, tên `title-md`, dòng phụ `body-sm` màu `{colors.text-secondary}` (vd "Quản trị" ở trang admin).
+- Biểu tượng nón lá cũ trong `brand/logo/` **không dùng** cho màn mới.
+
+### Năm tâm trạng
+Gọi bằng `mascot(mood)` hoặc `LaCa.nv('chibi', mood)`; thêm lớp `still` để đứng yên (màn tĩnh, ảnh chụp).
+
+| Tâm trạng | Ý nghĩa | Dùng ở |
+|---|---|---|
+| `hi` — chào | Mặc định, mời bắt đầu | Màn rỗng (chưa có gì), lời chào |
+| `think` — đang nghĩ | AI đang xử lý, chưa có kết quả | Chờ AI trả lời, "chưa có gì để nhìn lại" |
+| `happy` — xong việc | Làm xong, không còn việc | Phương án đã sẵn sàng, hết việc chờ (vd hết báo cáo chờ) |
+| `oops` — có lỗi | Không tìm thấy, có lỗi | Tìm không ra, ST-ERROR |
+| `sleep` — nghỉ | Tạm không làm được | Mất mạng (ST-OFFLINE), hết lượt AI trong ngày |
+
+### Sáu tư thế hoạt động
+`LaCa.lc(tư thế)` — La Cà đang làm một việc du lịch, có nhãn cho trình đọc màn hình ("La Cà, kéo vali"):
+`vali` kéo vali · `bando` xem bản đồ · `chup` chụp ảnh · `bien` tắm biển · `pho` ăn phở · `nui` leo núi.
+Dùng ở chỗ mời hành động hoặc màn chờ AI (vd `bando` khi AI đang lên lịch trình, `vali` ở nút hỏi trợ lý).
+
+### Kích thước
+| Chỗ | Cỡ |
+|---|---|
+| Logo, dòng việc trong danh sách | 44–48dp (chỉ đầu) |
+| Màn rỗng, lỗi, mất mạng | 132dp (cả người) |
+| Màn chờ AI, màn lớn | 184–204dp |
+
+### Giọng nói
+- La Cà xưng **"mình"**, gọi người dùng **"bạn"**; câu ngắn, thân thiện ("Mình có 3 phương án cho bạn!", "Xong mình báo").
+- La Cà **chỉ đề xuất** (P1): không nói "mình đã đổi lịch trình của bạn" khi người dùng chưa đồng ý.
+- Không dùng "chính xác", "đảm bảo", "tốt nhất".
+
+### Quy tắc
+- Một La Cà mỗi màn. Không đặt La Cà cạnh thông tin cần đọc kỹ (bảng chi phí, form) — chỉ ở trạng thái và lời mời.
+- La Cà là hình trang trí: `aria-hidden`, chữ bên cạnh phải tự đủ nghĩa (trừ tư thế `lc` có nhãn riêng).
+- Không đổi màu, không bỏ nón lá, không vẽ lại theo kiểu khác.
+- Tôn trọng "giảm chuyển động": La Cà đứng yên (`still`).
 
 ## Layout
 
@@ -489,9 +534,9 @@ Mọi màn có dữ liệu máy chủ đủ 4 trạng thái, và theo mặc đ�
 | Trạng thái | Hiển thị |
 |---|---|
 | Đang tải | Skeleton đúng hình khối của màn khi >300ms (dải `{colors.surface-variant}` lấp lánh, bo 8dp); >10 giây thêm "Đang tải, vui lòng chờ…" |
-| Rỗng | Minh hoạ nhẹ (112×84dp) + một câu nói rõ chưa có gì + đúng một nút chính |
-| Lỗi | "Đã có lỗi xảy ra. Vui lòng thử lại." + dòng nhỏ "Mã tham chiếu: {correlationId}" + nút "Thử lại" |
-| Mất mạng | "Không có kết nối mạng. Kiểm tra kết nối rồi thử lại." + "Thử lại"; không hiện dữ liệu cũ để sửa |
+| Rỗng | La Cà `hi` (132dp) + một câu nói rõ chưa có gì + đúng một nút chính; hết việc chờ thì La Cà `happy` |
+| Lỗi | La Cà `oops` + "Đã có lỗi xảy ra. Vui lòng thử lại." + dòng nhỏ "Mã tham chiếu: {correlationId}" + nút "Thử lại" |
+| Mất mạng | La Cà `sleep` + "Không có kết nối mạng. Kiểm tra kết nối rồi thử lại." + "Thử lại"; không hiện dữ liệu cũ để sửa |
 | Phiên hết hạn | Hộp thoại "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại. Dữ liệu đã lưu của bạn vẫn còn." → "Đăng nhập" |
 | Xung đột hai thiết bị | Hộp thoại "Dữ liệu này vừa được thay đổi trên thiết bị khác. Tải lại để xem bản mới nhất rồi sửa tiếp." → "Tải lại" |
 | Lưu chỉnh sửa | "Đang lưu…" → "Đã lưu"; lỗi ⇒ snackbar "Chưa lưu được thay đổi." + "Thử lại" |
@@ -560,6 +605,7 @@ Không thay "chưa gồm" bằng "chưa có giá". Không hiện `0 đ` cho giá
 
 - **Màu và phông chưa chính thức.** MASTER §3 vẫn "⏳ chờ brand"; mọi mã màu và phông ở đây là đề xuất của bộ mockup. Đổi giá trị token sau khi chốt là `CASC-E`.
 - **Bo góc lệch MASTER.** MASTER đề xuất `radius.sm/md/lg` = 4 · 8 · 16dp; file này theo mockup 8 · 16 · 24dp (cộng `full`). Chờ chốt cùng brand.
+- **La Cà chưa có trong MASTER.** Mascot, logo đầu La Cà, tên "Lịch trình AI" đều từ bộ mockup; MASTER §4 chưa có component mascot, §6 ghi màn rỗng là "minh hoạ nhẹ". Muốn chính thức ⇒ thêm vào MASTER (và chốt tên app, DQ-18).
 - **Màu ghim ngày 8–14** chưa có giá trị.
 - **Token chỉ có ở mockup**, chưa có tên trong MASTER: `primary-pressed`, `primary-container`, `on-primary-container`, `divider`, `ai`, `on-ai`, `ai-container`, `ai-outline`, `error-container`, `success-container` và các `on-…-container`, `typography.display`, `appbar-title`, `caption`, `space-7`, toàn bộ motion. Muốn dùng chính thức ⇒ thêm vào MASTER trước.
 - **Chế độ tối** chưa yêu cầu ở GĐ1.
