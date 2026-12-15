@@ -1,10 +1,10 @@
 # Feature List — AI Travel Planner theo bộ prototype RD
 
-> Schema: FL-1.0 · Version: v1.2 · Ngày: 15/12/2026
-> Nguồn: prototype `spikes/design/` (41 màn, 350 khung) · trang quản trị `spikes/design/admin.html` (10 màn AD) · [DANH-MUC.md](../DANH-MUC.md) · [TINH-NANG.md](../TINH-NANG.md)
+> Schema: FL-1.0 · Version: v1.3 · Ngày: 15/12/2026
+> Nguồn: prototype `spikes/design/` (41 màn, 365 khung) · trang quản trị `spikes/design/admin.html` (10 màn AD) · [DANH-MUC.md](../DANH-MUC.md) · [TINH-NANG.md](../TINH-NANG.md)
 > PRD nguồn: chưa có. Thứ tự do Sang chốt: FL → userflow → PRD → API contract. Mã tính năng `F-NN` đặt ở file này, PRD viết sau sẽ dùng lại đúng mã.
 > Quyết định nền: [journal 2026-12-15-fl-prd-api-rd.md](../../../docs/progress/journal/2026-12-15-fl-prd-api-rd.md)
-> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24).
+> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27).
 
 ## Config digest
 
@@ -75,7 +75,7 @@ Quy ước mã: `SCR-EU-NN` dùng đúng số của màn RD (`SCR-EU-63` = RD-63
 |---|---|---|---|---|---|---|
 | SCR-EU-01 | Trang chủ | page | top-level | 01, 01s, 01t | Thanh dưới; sau đăng nhập | F-16, F-40, F-37, F-64 |
 | SCR-EU-31 | Thông tin chuyến | page | detail | 31, 31b–31n | 01; 11b; 11d; 63 | F-17, F-18, F-23, F-07 |
-| SCR-EU-61 | AI đang lên lịch trình | page | detail | 61, 61b, 61c | 01; 31; 62d; 63d; 10h; 28b | F-19 |
+| SCR-EU-61 | AI đang lên lịch trình | page | detail | 61, 61b–61g | 01; 31; 62d; 63d; 10h; 28b | F-19 |
 | SCR-EU-62 | So sánh 3 phương án | page | detail | 62, 62b, 62c, 62d | 61c; 11; thông báo | F-20, F-21, F-22 |
 | SCR-EU-28 | Trợ lý AI | page | detail | 28, 28b–28k | 01; 63; 03 | F-37, F-38, F-39 |
 | SCR-EU-63 | Lịch từng ngày | page | detail | 63, 63b–63n | 11; 62b; 01 | F-24, F-25, F-26, F-27, F-29, F-31, F-22 |
@@ -174,7 +174,7 @@ Cột "Hợp đồng": `SOW` = có trong SOW hoặc BRD · `Cần CR` = vượt 
 | F-11 | Ngôn ngữ, tiền tệ hiển thị, giao diện tối | EU-39: 39b, 39c, 39d | Could | Cần CR |
 | F-12 | Chọn loại thông báo, mỗi loại một công tắc | EU-39: 39e | Should | SOW |
 | F-13 | Dùng khi mất mạng: tải trước chuyến, hàng đợi thay đổi, gửi khi có mạng, chọn bản khi xung đột | EU-39: 39f–39k | Should | SOW |
-| F-14 | Nhập mã giới thiệu — bỏ, chưa có luật thưởng (Sang chốt 15/12) | EU-39: 39m (gỡ khỏi prototype) | Won't | — |
+| F-14 | Nhập mã giới thiệu — bỏ, chưa có luật thưởng (Sang chốt 15/12) | EU-39: 39m (đã gỡ khỏi prototype) | Won't | — |
 | F-15 | Góp ý và báo lỗi | EU-39: 39n · AD-09 | Should | SOW |
 
 ### B. Lên lịch bằng AI
@@ -184,7 +184,7 @@ Cột "Hợp đồng": `SOW` = có trong SOW hoặc BRD · `Cần CR` = vượt 
 | F-16 | Kể một câu, chọn tuỳ ý số ngày, số người, ngân sách, rồi lên lịch với AI; ý tưởng điền sẵn | EU-01: 01, 01s, 01t | Must | SOW |
 | F-17 | Tự điền thông tin chuyến: 1 tới 5 điểm đến, ngày đi và về, ngân sách; tuỳ chọn số người, giờ, sở thích, phương tiện; lưu để lên lịch sau | EU-31: 31–31e, 31h, 31m, 31n | Must | SOW |
 | F-18 | So thứ tự điểm đến hiện tại với thứ tự AI đề xuất theo tổng giờ di chuyển | EU-31: 31f, 31g | Should | SOW |
-| F-19 | Chờ AI lên lịch: tiến trình, thu nhỏ vẫn chạy, tự mở khi xong, huỷ được | EU-61 | Must | SOW |
+| F-19 | Chờ AI lên lịch: tiến trình, thu nhỏ vẫn chạy, tự mở khi xong, huỷ được, AI lỗi hoặc quá 60 giây thì trả lượt và thử lại | EU-61 | Must | SOW |
 | F-20 | So sánh 3 phương án, xem và chỉnh trước khi chọn, chọn thì các phương án khác không lưu; phương án thay thế kèm điểm vi phạm | EU-62: 62, 62b · EU-63: 63b, 63e | Must | SOW |
 | F-21 | Báo phương án không phù hợp kèm lý do | EU-62: 62c | Should | SOW |
 | F-22 | Lên lịch lại với điều muốn đổi, giữ hoạt động đã cố định | EU-62: 62d · EU-63: 63d | Must | SOW |
@@ -301,12 +301,12 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-11 | Could | EU-39 | Đủ | |
 | F-12 | Should | EU-39 | Đủ | |
 | F-13 | Should | EU-39 | Đủ | |
-| F-14 | Won't | — | N/A | Bỏ, không có API. Khung 39m chưa gỡ khỏi prototype |
-| F-15 | Should | EU-39, AD-09 | Thiếu một phần | AD-09 đã vẽ; khung 39n cần thêm dòng báo gửi kèm thông tin máy (quy tắc AD-09, journal mục 23) |
+| F-14 | Won't | — | N/A | Bỏ, không có API. Khung 39m đã gỡ khỏi prototype |
+| F-15 | Should | EU-39, AD-09 | Đủ | 39n có dòng báo gửi kèm thông tin máy, không gửi vị trí (quy tắc AD-09, journal mục 23, 26); AD-09 đã vẽ |
 | F-16 | Must | EU-01 | Đủ | |
 | F-17 | Must | EU-31 | Đủ | |
 | F-18 | Should | EU-31 | Đủ | |
-| F-19 | Must | EU-61 | Thiếu một phần | Huỷ đã vẽ ở 61d, 61e; còn thiếu khung AI lỗi hoặc quá 60 giây |
+| F-19 | Must | EU-61 | Đủ | Huỷ ở 61d, 61e; AI lỗi hoặc quá 60 giây ở 61f, 61g (journal mục 25) |
 | F-20 | Must | EU-62, EU-63 | Đủ | Phương án thay thế ở 62e |
 | F-21 | Should | EU-62 | Đủ | |
 | F-22 | Must | EU-62, EU-63 | Đủ | |
@@ -389,12 +389,12 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | Won't | 1 | 0 |
 | **Cộng** | **90** | **30** |
 
-Trạng thái phủ: Đủ 83 · Thiếu một phần 2 (F-15, F-19) · Thiếu 0 · N/A 5. 90 mã ở mục 3 đều có dòng ở mục 4.
+Trạng thái phủ: Đủ 85 · Thiếu một phần 0 · Thiếu 0 · N/A 5. 90 mã ở mục 3 đều có dòng ở mục 4.
 
 ## 5. Việc cần làm trước tầng sau
 
 | # | Việc | Ai | Chặn gì |
 |---|---|---|---|
-| 1 | ✅ Vẽ khung còn thiếu (Sang chốt 15/12). Còn lại: F-19 khung AI lỗi hoặc quá 60 giây · F-15 dòng thông tin máy ở 39n · F-14 gỡ khung 39m | Design | Userflow nhánh lỗi của F-19 |
+| 1 | ✅ Vẽ khung còn thiếu (Sang chốt 15/12), xong cả F-19 (61f, 61g), F-15 (39n), F-14 (gỡ 39m) | Design | — |
 | 2 | ✅ Vẽ workspace `AD` (10 màn web, `admin.html`), Sang duyệt từng màn | Design | — |
 | 3 | Lập phiếu CR với khách cho các mã `Cần CR` | PO | Nghiệm thu hợp đồng, không chặn viết API |
