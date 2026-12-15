@@ -8,7 +8,7 @@ const SCREEN = {}, OVER = {}, STATE = {}, MAN = [];
 /* Menu bên trái: [màn, tên, biểu tượng]. Màn chưa vẽ thì bấm sẽ báo */
 const MENU = [['reports', 'Báo cáo', 'flag'], ['locked', 'Tài khoản bị khoá', 'lock-simple'], ['places', 'Đóng góp địa điểm', 'map-pin-plus'], ['tours', 'Tour', 'ticket'], ['events', 'Sự kiện', 'confetti'], ['quota', 'Hạn mức AI', 'sparkle'], ['feedback', 'Góp ý và báo lỗi', 'chat-text'], ['audit', 'Nhật ký thao tác', 'list-bullets']];
 STATE.me = () => ({ n: 'Thanh Tâm', m: 'tam@example.com' });
-const shell = (S, on, body) => `<div class="ad"><aside><div class="brand"><i class="lg">${LaCa.dau('chibi')}</i><span><b>Lịch trình AI</b>Quản trị</span></div><nav aria-label="Quản trị">${MENU.map(([n, t, ic]) => `<button type="button" ${n === on ? 'aria-current="page"' : ''} ${a('go', n, t)}>${I(ic, n === on ? 1 : 0)}<span>${t}</span>${n === 'reports' && S.rep?.l.some(x => !x.done) ? `<em>${S.rep.l.filter(x => !x.done).length}</em>` : ''}</button>`).join('')}</nav><div class="who"><span class="av">${S.me.n.split(' ').map(w => w[0]).join('')}</span><span><b>${S.me.n}</b>${S.me.m}</span>${ib('sign-out', 'Đăng xuất', a('out'))}</div></aside><section class="main">${body}</section></div>`;
+const shell = (S, on, body) => `<div class="ad"><aside><div class="brand"><i class="lg">${LaCa.dau('chibi')}</i><span><b>Lịch trình AI</b>Operation Portal</span></div><nav aria-label="Operation Portal">${MENU.map(([n, t, ic]) => `<button type="button" ${n === on ? 'aria-current="page"' : ''} ${a('go', n, t)}>${I(ic, n === on ? 1 : 0)}<span>${t}</span>${n === 'reports' && S.rep?.l.some(x => !x.done) ? `<em>${S.rep.l.filter(x => !x.done).length}</em>` : ''}</button>`).join('')}</nav><div class="who"><span class="av">${S.me.n.split(' ').map(w => w[0]).join('')}</span><span><b>${S.me.n}</b>${S.me.m}</span>${ib('sign-out', 'Đăng xuất', a('out'))}</div></aside><section class="main">${body}</section></div>`;
 
 const ACT = {
   go(app, n, t) { if (!SCREEN[n]) return app.toast(`${t}: màn này chưa vẽ`); app.stack = [{ n }]; app.draw(); },
@@ -49,7 +49,7 @@ const start = () => document.fonts.ready.then(() => {
   const run = (el, { s, f }) => { const app = App(el, s); f?.(app); app.quiet = false; return app; };
   const one = shots.find(s => s.c === only);
   if (one) { document.body.className = 'solo'; board.innerHTML = '<div class="view"></div>'; run(board.firstChild, one); return; }
-  board.innerHTML = `<header class="top"><h1>Quản trị</h1><p>Web máy tính, 1440 × 900. Chạm mã khung để mở đúng cỡ.</p></header>` + MAN.map(([c, n, , l]) => `<section class="man" id="ad-${c}"><h2><small>AD-${c}</small>${n}</h2><div>${l.map(([x, t]) => `<figure id="AD-${c}${x}"><figcaption><a href="?man=${c}${x}">AD-${c}${x}</a>${t}</figcaption><div class="fit"><div class="view"></div></div></figure>`).join('')}</div></section>`).join('');
+  board.innerHTML = `<header class="top"><h1>Operation Portal</h1><p>Web máy tính, 1440 × 900. Chạm mã khung để mở đúng cỡ.</p></header>` + MAN.map(([c, n, , l]) => `<section class="man" id="ad-${c}"><h2><small>AD-${c}</small>${n}</h2><div>${l.map(([x, t]) => `<figure id="AD-${c}${x}"><figcaption><a href="?man=${c}${x}">AD-${c}${x}</a>${t}</figcaption><div class="fit"><div class="view"></div></div></figure>`).join('')}</div></section>`).join('');
   shots.forEach(s => run(document.querySelector(`#AD-${s.c} .view`), s));
   const to = location.hash && document.getElementById(location.hash.slice(1));
   if (to) to.scrollIntoView(); else scrollTo(0, 0);
