@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="3 4 94 94" role="img" aria-label="Travel Connect"><path fill="#0F2137" d="M50 95C38 80 24 70 23 53H77C76 70 62 80 50 95Z"/><path fill="#0F2137" d="M50 7C58 23 72 34 91 40C95 41.5 94 47 89 47H11C6 47 5 41.5 9 40C28 34 42 23 50 7Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -32 240 240" role="img" aria-label="Travel Connect">
+<defs>
+<g id="ear"><path d="M90 62Q88 38 82 18" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round"/><circle cx="80" cy="13" r="14"/><path d="M56 104C40 76 14 72 4 82C4 106 30 124 56 120Z"/></g>
+<path id="hat" d="M120 12C131 39 161 62 199 74C206 77 204 85 195 85Q120 94 45 85C36 85 34 77 41 74C79 62 109 39 120 12Z"/>
+<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="-32" width="240" height="240">
+<g fill="#fff"><use href="#ear"/><use href="#ear" transform="matrix(-1 0 0 1 240 0)"/><path d="M120 46C174 46 200 82 198 120C196 158 162 178 120 178S44 158 42 120C40 82 66 46 120 46Z"/></g>
+<g transform="translate(120 66) scale(.84) translate(-120 -84)"><use href="#hat" fill="#000" stroke="#000" stroke-width="12" stroke-linejoin="round"/><use href="#hat" fill="#fff"/></g>
+<g fill="#000"><ellipse cx="80" cy="123" rx="15.5" ry="18.5"/><ellipse cx="160" cy="123" rx="15.5" ry="18.5"/><path d="M107 154Q120 157 133 154Q131 168 120 168T107 154Z"/></g>
+<ellipse cx="120" cy="153" rx="33" ry="20" fill="none" stroke="#000" stroke-width="4.5"/>
+<g fill="#fff"><ellipse cx="81" cy="125" rx="10" ry="12.5"/><ellipse cx="161" cy="125" rx="10" ry="12.5"/></g>
+<g fill="#000"><circle cx="85" cy="119" r="3.6"/><circle cx="165" cy="119" r="3.6"/></g>
+</mask>
+</defs>
+<rect x="0" y="-32" width="240" height="240" fill="#0F2137" mask="url(#cut)"/>
+</svg>
