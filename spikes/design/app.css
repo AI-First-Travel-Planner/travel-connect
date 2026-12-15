@@ -2548,3 +2548,6 @@ div.tx{padding:0 16px 8px;font-size:15px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){.view *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:480px){.man{padding-inline:0}.man h2{padding-inline:16px}.man>div{justify-content:center}}
 .ui .cmp .o01{margin:0 0 12px;padding:4px 4px 4px 0;box-shadow:none}
+.ui .o54{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:12px 14px;border-radius:16px;background:var(--color-surface-variant);font-size:14px;line-height:20px;color:var(--color-text-secondary)}
+.ui .o54 b{display:block;font-size:15px;color:var(--color-text-primary)}
+.ui .o54 svg.i{flex:none;width:20px;height:20px;color:var(--color-warning)}
