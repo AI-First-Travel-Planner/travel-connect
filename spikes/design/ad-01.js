@@ -2,7 +2,7 @@
 STATE.au = () => ({ step: 0, e: '', p: '', code: '', er: '' });
 SCREEN.login = S => {
   const u = S.au, two = u.step === 1;
-  return `<div class="gate"><div class="card"><div class="brand"><i class="lg">${LaCa.dau('chibi')}</i><span><b>Lịch trình AI</b>Operation Portal</span></div><h1>${two ? 'Nhập mã xác thực' : 'Đăng nhập Operation Portal'}</h1><p>${two ? `Mở ứng dụng xác thực và nhập mã 6 số cho <b>${esc(u.e)}</b>.` : 'Chỉ dành cho nhóm vận hành và kiểm duyệt.'}</p>
+  return `<div class="gate"><div class="card"><div class="brand"><i class="lg">${LaCa.dau('chibi')}</i><span><b>Travel Connect</b>Operation Portal</span></div><h1>${two ? 'Nhập mã xác thực' : 'Đăng nhập Operation Portal'}</h1><p>${two ? `Mở ứng dụng xác thực và nhập mã 6 số cho <b>${esc(u.e)}</b>.` : 'Chỉ dành cho nhóm vận hành và kiểm duyệt.'}</p>
 ${two ? `<label><small>Mã 6 số</small><input class="in code" data-f="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="${esc(u.code)}" aria-invalid="${!!u.er}"></label>` : `<label><small>Email</small><input class="in" data-f="e" type="email" autocomplete="username" value="${esc(u.e)}" aria-invalid="${!!u.er}"></label><label><small>Mật khẩu</small><input class="in" data-f="p" type="password" autocomplete="current-password" value="${esc(u.p)}" aria-invalid="${!!u.er}"></label>`}
 ${u.er ? `<p class="bad" role="alert">${I('warning-circle', 1)}${u.er}</p>` : ''}
 <button type="button" class="btn primary block" ${a(two ? 'code01' : 'in01')}>${two ? 'Xác nhận' : 'Tiếp tục'}</button>${two ? `<button type="button" class="btn text block" ${a('back01')}>Dùng tài khoản khác</button>` : ''}</div><p class="foot">Quên mật khẩu hoặc mất ứng dụng xác thực: liên hệ chủ dự án để đặt lại.</p></div>`;
