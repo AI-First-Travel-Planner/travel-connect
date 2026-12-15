@@ -1,0 +1,831 @@
+import 'package:flutter/material.dart';
+
+import '../../../app/app_state.dart';
+import '../../../app/shell/app_bottom_nav.dart';
+import '../../../app/shell/placeholder_screen.dart';
+import '../../../core/l10n/strings.dart';
+import '../../../core/models/models.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/widgets/place_image.dart';
+import '../../itinerary/presentation/itinerary_screen.dart';
+import '../../itinerary_options/presentation/options_screen.dart';
+import '../../itinerary_options/presentation/planning_screen.dart';
+import '../../trips/presentation/trips_screen.dart';
+import 'trip_info_screen.dart';
+
+/// Trang chủ (RD-01): kể một câu để AI lên lịch, chuyến của bạn, ý tưởng,
+/// lịch trình mọi người đã đi. Thanh dưới dẫn tới các mục khác.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _text = TextEditingController();
+  int _nav = 0;
+  String _days = '';
+  String _people = '';
+  String _budget = '';
+
+  static const _pick = {
+    'days': (L10n.homeDays, ['1 ngày', '2 ngày', '3 ngày', '4 ngày', '5 ngày', '1 tuần']),
+    'people': (L10n.homePeople, ['Một mình', '2 người', 'Nhóm bạn', 'Cả nhà']),
+    'budget': (L10n.homeBudget, ['Tiết kiệm', 'Vừa phải', 'Thoải mái']),
+  };
+
+  static const _ideas = [
+    ('Đà Lạt', '3 ngày, 2 người', 'dalat', 'Đà Lạt, thích cà phê và đi bộ', '3 ngày', '2 người'),
+    ('Hội An', '2 ngày, một mình', 'hoianst', 'Hội An, đi chậm, ăn món địa phương', '2 ngày', 'Một mình'),
+    ('Vũng Tàu', '2 ngày, cả nhà', 'vungtau', 'Vũng Tàu, có trẻ nhỏ, gần biển', '2 ngày', 'Cả nhà'),
+    ('Huế', '3 ngày, nhóm bạn', 'hue', 'Huế, xem di tích và ăn vặt', '3 ngày', 'Nhóm bạn'),
+  ];
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickOption(String key) async {
+    final (title, values) = _pick[key]!;
+    final current = switch (key) {
+      'days' => _days,
+      'people' => _people,
+      _ => _budget,
+    };
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      builder: (_) => _OptionSheet(title: title, values: values, current: current),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      final value = chosen == current ? '' : chosen;
+      if (key == 'days') _days = value;
+      if (key == 'people') _people = value;
+      if (key == 'budget') _budget = value;
+    });
+  }
+
+  int? _daysFromChip() {
+    if (_days.isEmpty) return null;
+    if (_days == '1 tuần') return 7;
+    return int.tryParse(_days.split(' ').first);
+  }
+
+  int? _peopleFromChip() {
+    if (_people.isEmpty) return null;
+    return switch (_people) {
+      'Một mình' => 1,
+      '2 người' => 2,
+      'Nhóm bạn' => 4,
+      _ => 5,
+    };
+  }
+
+  void _plan() {
+    if (_text.text.trim().isEmpty) return;
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => PlanningScreen(
+        draft: TripDraft.fromPrompt(
+          prompt: _text.text.trim(),
+          hintDays: _daysFromChip(),
+          people: _peopleFromChip(),
+        ),
+      ),
+    ));
+    setState(() {
+      _text.clear();
+      _days = _people = _budget = '';
+    });
+  }
+
+  void _navTo(int index) {
+    setState(() => _nav = index);
+    final placeholder = switch (index) {
+      1 => const PlaceholderScreen(code: 'RD-60', title: L10n.navExplore, note: 'Màn Khám phá sẽ làm sau luồng tạo chuyến và lịch trình.'),
+      3 => const PlaceholderScreen(code: 'RD-03', title: L10n.navSocial, note: 'Màn Cộng đồng sẽ làm sau luồng tạo chuyến và lịch trình.'),
+      4 => const PlaceholderScreen(code: 'RD-36', title: L10n.navMe, note: 'Màn Tài khoản sẽ làm sau luồng tạo chuyến và lịch trình.'),
+      _ => null,
+    };
+    if (placeholder != null) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => placeholder));
+      setState(() => _nav = 0);
+    }
+  }
+
+  void _openTrips() {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripsScreen()));
+  }
+
+  void _openDetail(Trip trip) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
+  }
+
+  void _openJob(PlanningJob job) {
+    if (job.trip.idle && !job.trip.hasPlan) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => TripInfoScreen(existingTrip: job.trip)));
+    } else if (job.done) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => OptionsScreen(job: job)));
+    } else {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanningScreen(draft: job.draft, existingJob: job)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final trips = state.trips;
+    final pending = [if (state.running != null) state.running!, if (state.results != null) state.results!];
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Stack(
+        children: [
+          ListView(
+            padding: const EdgeInsets.only(bottom: AppSize.bottomNav + 40),
+            children: [
+              _Header(onAccount: () {}, onBell: () {}),
+              _Composer(
+                controller: _text,
+                days: _days,
+                people: _people,
+                budget: _budget,
+                onPick: _pickOption,
+                onPlan: _plan,
+                onChanged: () => setState(() {}),
+              ),
+              if (trips.isNotEmpty || pending.isNotEmpty)
+                _TripSection(
+                  trips: trips,
+                  pending: pending,
+                  onOpenTrip: _openDetail,
+                  onOpenJob: _openJob,
+                  onSeeAll: _openTrips,
+                ),
+              const _SectionHeader(title: L10n.homeIdeas),
+              SizedBox(
+                height: 196,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  itemCount: _ideas.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (_, i) {
+                    final (name, sub, photo, prompt, days, people) = _ideas[i];
+                    return _IdeaCard(
+                      name: name,
+                      sub: sub,
+                      photo: photo,
+                      onTap: () => setState(() {
+                        _text.text = prompt;
+                        _days = days;
+                        _people = people;
+                      }),
+                    );
+                  },
+                ),
+              ),
+              const _SectionHeader(title: L10n.homeSharedPlans),
+              const _SharedPlansRail(),
+              const SizedBox(height: 24),
+            ],
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AppBottomNav(
+              index: _nav,
+              onSelect: _navTo,
+              onCreate: () => _showCreateSheet(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showCreateSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 36,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.auto_awesome, color: AppColors.primary),
+              title: const Text(L10n.tellAi),
+              onTap: () {
+                Navigator.pop(ctx);
+                FocusScope.of(context).requestFocus(FocusNode());
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined, color: AppColors.primary),
+              title: const Text(L10n.fillInfo),
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.key_outlined, color: AppColors.primary),
+              title: const Text(L10n.joinByCode),
+              subtitle: const Text('Sẽ làm ở màn Đi cùng nhau (RD-13)'),
+              enabled: false,
+              onTap: () {},
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.onAccount, required this.onBell});
+
+  final VoidCallback onAccount;
+  final VoidCallback onBell;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 38, 8, 96),
+      decoration: const BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(painter: _RoutePainter()),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  InkWell(
+                    onTap: onAccount,
+                    borderRadius: BorderRadius.circular(24),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: AppColors.blue300,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                            child: const Icon(Icons.person, size: 20, color: AppColors.blue900),
+                          ),
+                          const SizedBox(width: 10),
+                          const Text('Chào bạn', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.white)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: onBell,
+                    tooltip: 'Thông báo',
+                    icon: const Icon(Icons.notifications_none, color: Colors.white),
+                  ),
+                ],
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: Text(
+                  L10n.homeQuestion,
+                  style: TextStyle(fontSize: 34, height: 1.18, fontWeight: FontWeight.w700, letterSpacing: -0.7, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoutePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..color = AppColors.blue300.withValues(alpha: 0.8);
+
+    // Đường nét đứt kiểu hành trình, vẽ lại path "M-10 196C60 150 96 214 168 176S236 60 372 84"
+    // trên khung 360x230 của prototype.
+    final sx = size.width / 360;
+    final sy = size.height / 230;
+    final path = Path()
+      ..moveTo(-10 * sx, 196 * sy)
+      ..cubicTo(60 * sx, 150 * sy, 96 * sx, 214 * sy, 168 * sx, 176 * sy)
+      ..cubicTo(236 * sx, 140 * sy, 236 * sx, 60 * sy, 372 * sx, 84 * sy);
+
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(metric.extractPath(d, d + 1), paint);
+        d += 12;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RoutePainter oldDelegate) => false;
+}
+
+class _Composer extends StatelessWidget {
+  const _Composer({
+    required this.controller,
+    required this.days,
+    required this.people,
+    required this.budget,
+    required this.onPick,
+    required this.onPlan,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String days;
+  final String people;
+  final String budget;
+  final ValueChanged<String> onPick;
+  final VoidCallback onPlan;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final canSend = controller.text.trim().isNotEmpty;
+    return Transform.translate(
+      offset: const Offset(0, -72),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: AppElevation.dialog,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              minLines: 2,
+              maxLines: 3,
+              onChanged: (_) => onChanged(),
+              decoration: const InputDecoration(
+                hintText: L10n.homeComposerHint,
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(horizontal: 8),
+                hintStyle: TextStyle(color: AppColors.textMuted),
+              ),
+              style: const TextStyle(fontSize: 17, height: 1.5, color: AppColors.textPrimary),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _PickChip(label: days.isEmpty ? L10n.homeDays : days, on: days.isNotEmpty, onTap: () => onPick('days')),
+                const SizedBox(width: 8),
+                _PickChip(label: people.isEmpty ? L10n.homePeople : people, on: people.isNotEmpty, onTap: () => onPick('people')),
+                const SizedBox(width: 8),
+                _PickChip(label: budget.isEmpty ? L10n.homeBudget : budget, on: budget.isNotEmpty, onTap: () => onPick('budget')),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: FilledButton.icon(
+                onPressed: canSend ? onPlan : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  disabledBackgroundColor: AppColors.surfaceVariant,
+                  disabledForegroundColor: AppColors.textMuted,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+                icon: const Icon(Icons.auto_awesome, size: 20),
+                label: const Text(L10n.homePlan),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PickChip extends StatelessWidget {
+  const _PickChip({required this.label, required this.on, required this.onTap});
+
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Material(
+        color: on ? AppColors.primaryContainer : AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.bodySm.copyWith(
+                fontWeight: FontWeight.w600,
+                color: on ? AppColors.onPrimaryContainer : AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OptionSheet extends StatelessWidget {
+  const _OptionSheet({required this.title, required this.values, required this.current});
+
+  final String title;
+  final List<String> values;
+  final String current;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 36,
+            height: 4,
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+          ),
+          Row(
+            children: [
+              Expanded(child: Text(title, style: AppText.titleMd)),
+              IconButton(
+                onPressed: () => Navigator.pop(context),
+                tooltip: L10n.close,
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final v in values)
+                ChoiceChip(
+                  label: Text(v),
+                  selected: v == current,
+                  onSelected: (_) => Navigator.pop(context, v),
+                  selectedColor: AppColors.primaryContainer,
+                  backgroundColor: AppColors.surface,
+                  side: BorderSide(color: v == current ? AppColors.primary : AppColors.border),
+                  labelStyle: AppText.bodySm.copyWith(
+                    fontWeight: v == current ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TripSection extends StatelessWidget {
+  const _TripSection({
+    required this.trips,
+    required this.pending,
+    required this.onOpenTrip,
+    required this.onOpenJob,
+    required this.onSeeAll,
+  });
+
+  final List<Trip> trips;
+  final List<PlanningJob> pending;
+  final ValueChanged<Trip> onOpenTrip;
+  final ValueChanged<PlanningJob> onOpenJob;
+  final VoidCallback onSeeAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final recent = trips.reversed.take(2).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 12, 4),
+          child: Row(
+            children: [
+              Expanded(child: Text(L10n.homeMyTrips, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
+              TextButton(onPressed: onSeeAll, child: const Text(L10n.homeSeeTrips)),
+            ],
+          ),
+        ),
+        for (final job in pending)
+          _JobRow(
+            job: job,
+            onTap: () => onOpenJob(job),
+          ),
+        for (final trip in recent)
+          _TripRow(
+            trip: trip,
+            onTap: () => onOpenTrip(trip),
+          ),
+      ],
+    );
+  }
+}
+
+class _JobRow extends StatelessWidget {
+  const _JobRow({required this.job, required this.onTap});
+
+  final PlanningJob job;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final trip = job.trip;
+    final label = !job.done
+        ? L10n.tripWaitingAi
+        : trip.hasPlan
+            ? 'Đã lưu lịch trình'
+            : 'Có 3 phương án, chọn một';
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(job.done ? Icons.auto_awesome : Icons.hourglass_top, color: AppColors.primary, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(trip.title, style: AppText.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(label, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TripRow extends StatelessWidget {
+  const _TripRow({required this.trip, required this.onTap});
+
+  final Trip trip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cover = PlaceImage.keyFor(trip.destinations.isEmpty ? 'Đà Lạt' : trip.destinations.first.name);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                PlaceImage(name: cover, width: 44, height: 44, borderRadius: 12),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(trip.title, style: AppText.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(
+                        '${dateRange(trip.start, trip.end)} · ${trip.dayCount} ngày',
+                        style: AppText.bodySm.copyWith(color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 8),
+      child: Text(title, style: const TextStyle(fontSize: 20, height: 1.35, fontWeight: FontWeight.w700)),
+    );
+  }
+}
+
+class _IdeaCard extends StatelessWidget {
+  const _IdeaCard({required this.name, required this.sub, required this.photo, required this.onTap});
+
+  final String name;
+  final String sub;
+  final String photo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 148,
+      height: 184,
+      child: Material(
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              PlaceImage(name: photo),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(14, 36, 14, 12),
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x00081A36), Color(0x9E081A36), Color(0xD1081A36)],
+                      stops: [0, 0.5, 1],
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(name, style: const TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w700, color: Colors.white)),
+                      Text(sub, style: const TextStyle(fontSize: 13, height: 1.4, color: Colors.white)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SharedPlansRail extends StatelessWidget {
+  const _SharedPlansRail();
+
+  static const _plans = [
+    ('Đà Nẵng 3 ngày cùng gia đình', 'danang', 'Minh Anh', 3, 6),
+    ('Hội An đi chậm, ăn địa phương', 'hoianst', 'Thu Hà', 2, 5),
+    ('Vũng Tàu cuối tuần cho trẻ nhỏ', 'vungtau', 'Quốc Huy', 2, 4),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 250,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        itemCount: _plans.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (_, i) {
+          final (title, photo, who, days, stops) = _plans[i];
+          return Container(
+            width: 236,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: AppElevation.card,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InkWell(
+                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Màn Chuyến được chia sẻ (RD-10) sẽ làm sau.')),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Stack(
+                        children: [
+                          PlaceImage(name: photo, height: 110, width: double.infinity, borderRadius: 16),
+                          Positioned(
+                            left: 8,
+                            top: 8,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(8)),
+                              child: Text('$days ngày · $stops điểm', style: AppText.caption.copyWith(fontWeight: FontWeight.w600)),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(title, style: AppText.bodySm.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 2),
+                      Text(who, style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => PlanningScreen(
+                        draft: TripDraft.fromPrompt(prompt: title, hintDays: days, people: 2),
+                      ),
+                    )),
+                    style: TextButton.styleFrom(
+                      backgroundColor: AppColors.primaryContainer,
+                      foregroundColor: AppColors.onPrimaryContainer,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+                      minimumSize: const Size.fromHeight(44),
+                    ),
+                    child: const Text(L10n.homeUsePlan),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+
