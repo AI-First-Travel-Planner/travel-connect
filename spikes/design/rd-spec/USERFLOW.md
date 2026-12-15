@@ -360,7 +360,7 @@ flowchart TD
 | R-08.1 | Chuyến mới luôn riêng tư | journal mục 9, man-14 |
 | R-08.2 | Bài trên Khám phá dựng thẳng từ chuyến, luôn khớp lịch trình và mức xem hiện tại. Chuyến chưa kết thúc thì nhắc vì ngày đi cho người lạ biết bạn đang ở đâu | man-14 |
 | R-08.3 | Về Riêng tư thì mọi link đã gửi hết hiệu lực. Bật lại là link mới | man-14 |
-| R-08.4 | Link bắt buộc cài app: chưa cài thì mở Google Play. Không có trang web xem chuyến, không có đường đọc công khai. Cần App Links, lệch rule 02 | journal mục 10, F-48 |
+| R-08.4 | Link bắt buộc cài app: link mở trang web chờ của Backend chỉ có nút Mở app và Tải từ Google Play. Không có trang web xem chuyến, không có đường đọc công khai. Không dùng App Links (rule 02) | journal mục 10, 42; F-48 |
 | R-08.5 | Đã chép rồi thì mở lại bản đã chép, không tạo bản trùng | man-10 |
 | R-08.6 | Nhờ AI chỉnh dùng một lượt lên lịch. Mở ra đã chọn sẵn theo chuyến gốc. Ba bản chỉnh dựng từ lịch gốc, không giữ được hết thì ghi rõ đã bỏ gì | F-64, man-10, R-00.3 |
 | R-08.7 | Người xem chỉ thấy những phần người đăng đã cho xem | F-48, man-10 |
@@ -610,4 +610,4 @@ flowchart TD
 |---|---|---|---|
 | 1 | ✅ Sửa câu trên RD-74 theo R-13.5: mục "Chuyển cho người đi cùng" trong app, cảnh báo chung trên web (Sang duyệt 15/12) | Design | — |
 | 2 | `SCR-EU-S01` màn khởi động và `S04` bắt buộc cập nhật bản mới chưa vẽ | Không vẽ, ghi ở PRD là màn hệ thống | Không chặn |
-| 3 | Link chia sẻ cần App Links, lệch rule 02 | Mobile TL sửa rule khi viết API | API chia sẻ |
+| 3 | ✅ Link chia sẻ cần App Links, lệch rule 02 | Sang chốt 15/12 (PRD OQ-23): trang web chờ có nút Mở app, không App Links | — |

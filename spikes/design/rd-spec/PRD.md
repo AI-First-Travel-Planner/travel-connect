@@ -1,6 +1,6 @@
 # PRD — AI Travel Planner theo bộ prototype RD
 
-> Schema: DEV-PRD-1.1 · Version: v0.4 (khung chung, nhóm A, B, C đã duyệt; D tới G đang viết) · Ngày: 2026-12-15
+> Schema: DEV-PRD-1.1 · Version: v0.5 (khung chung, nhóm A tới D đã duyệt; E tới G đang viết) · Ngày: 2026-12-15
 > Nguồn, theo thứ tự ưu tiên khi vênh nhau:
 > 1. Quyết định của Sang (chủ dự án) ghi ở [journal 2026-12-15-fl-prd-api-rd.md](../../../docs/progress/journal/2026-12-15-fl-prd-api-rd.md), trích bằng "journal mục N"
 > 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.3 (Sang duyệt), trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
@@ -9,7 +9,7 @@
 > 5. Rule dự án `.claude/rules/00`, `02`, `04` (stack, quy ước, quyền riêng tư, Google Play)
 >
 > Terminology lock: đã áp, theo FL mục "Khoá thuật ngữ"
-> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41)
+> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42)
 
 ## Cách đọc cho agent
 
@@ -649,9 +649,221 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
 - **Priority:** Must · SOW.
 - **Nguồn:** F-39; UF-00, UF-03, UF-06; RD-28h, 28k, 28g, 01u, 62f, 54h, S05; journal mục 22.
 
-### Nhóm D tới G
+### Nhóm D · Chuyến đi, đi cùng nhau, trên đường (FR-CD)
 
-Chưa viết: D `FR-CD-40 → 57` · E `FR-KP-58 → 79` · F `FR-QT-80 → 86` · G `FR-NN-87 → 90`.
+### FR-CD-40 — Danh sách chuyến
+- **Mô tả:** Chuyến đi của tôi chia Đang đi, Sắp đi, Đã đi. Dòng chuyến có nhãn trạng thái lịch (FR-AI) và nhãn chờ duyệt vào chuyến. Trang chủ hiện chuyến đang đi và tối đa hai chuyến gần nhất.
+- **Actor:** EU.
+- **AC:**
+  - AC-CD-40.1 — Given có chuyến Then xếp vào Đang đi, Sắp đi, Đã đi theo ngày đi và về so với hôm nay; chuyến chưa có ngày nằm ở Sắp đi. `[derived]`
+  - AC-CD-40.2 — Given chuyến đang đi Then hiện ảnh lớn và việc kế tiếp trong hôm nay.
+  - AC-CD-40.3 — Given dòng chuyến Then ghi đúng trạng thái: "AI đang lên lịch trình" · "Có 3 phương án, chọn một" · "Chưa lên được lịch trình" · "Chưa có lịch trình" · "Lịch trình chưa khớp" · chờ duyệt vào chuyến (R-03.4, R-04.4).
+  - AC-CD-40.4 — Given chưa có chuyến nào Then ghi "Bạn chưa có chuyến đi nào" và "Kể nơi bạn muốn đến, AI sẽ lên lịch." (RD-11b).
+  - AC-CD-40.5 — Given Trang chủ Then chuyến vừa tạo nằm trên cùng, tối đa hai dòng, còn lại xem ở Chuyến đi của tôi.
+- **Business rules áp dụng:** R-03.4, R-04.4.
+- **Priority:** Must · SOW.
+- **Nguồn:** F-40; UF-10; RD-11, 11b, 01; man-11, man-01.
+
+### FR-CD-41 — Quản lý và xoá chuyến
+- **Mô tả:** Màn Quản lý chuyến gom: thông tin chuyến, đi cùng nhau, chia sẻ, xuất, nhìn lại, ảnh bìa, xoá chuyến. Chỉ Chủ chuyến xoá; chuyến có người đi cùng thì nói rõ cả nhóm mất chuyến.
+- **Actor:** EU (xoá: chỉ CC).
+- **AC:**
+  - AC-CD-41.1 — Given chuyến chưa có lịch trình Then mục xuất và nhìn lại không mở được (R-10.1).
+  - AC-CD-41.2 — Given Chủ chuyến bấm xoá (RD-11f) Then hỏi trước, nói rõ dữ liệu mất (lịch, chi tiêu, kỷ niệm); có người đi cùng thì nói cả nhóm mất chuyến (R-10.4).
+  - AC-CD-41.3 — Given Người sửa hoặc Người xem Then không có mục xoá chuyến; có mục rời chuyến (FR-CD-45).
+  - AC-CD-41.4 — Given xoá trong lúc AI đang lên lịch Then lượt bị bỏ, trả lượt (AC-AI-19.11).
+- **Business rules áp dụng:** R-10.1, R-10.4.
+- **Priority:** Must · SOW.
+- **Nguồn:** F-41; UF-10; RD-11c, 11d, 11f; man-11.
+
+### FR-CD-42 — Đổi ảnh bìa
+- **Actor:** EU (CC, NS `[derived]`).
+- **AC:**
+  - AC-CD-42.1 — Given chọn ảnh trong máy hoặc chụp Then ảnh thành bìa, báo "Đã đổi ảnh bìa".
+  - AC-CD-42.2 — Given ảnh tải lên Then bỏ toạ độ GPS, tối đa 10 MB (NFR-03).
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-42; RD-11e; man-11.
+
+### FR-CD-43 — Ghi chú và việc cần làm
+- **Mô tả:** Một ô gõ, nút bên trái đổi giữa ghi chú và việc cần làm; việc cần làm đánh dấu xong được.
+- **Actor:** EU (CC, NS; NX chỉ xem `[derived]`).
+- **AC:**
+  - AC-CD-43.1 — Given chưa có gì Then ghi "Chưa có ghi chú nào" và "Ghi điều cần nhớ, hoặc lập danh sách việc cần làm."
+  - AC-CD-43.2 — Given thêm, đánh dấu xong, xoá Then lưu ngay; xoá báo "Đã xoá".
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-43; RD-11g; man-11.
+
+### FR-CD-44 — Kỷ niệm
+- **Mô tả:** Ảnh của chuyến, mỗi ảnh có tiêu đề và lời kể riêng. Ảnh check-in gắn chuyến vào đây.
+- **Actor:** EU (thành viên chuyến).
+- **AC:**
+  - AC-CD-44.1 — Given chưa có ảnh Then ghi "Thêm ảnh cho chuyến đi" và "Chụp ngay hoặc chọn ảnh có sẵn. Mỗi ảnh có tiêu đề và lời kể riêng."
+  - AC-CD-44.2 — Given thêm ảnh Then bỏ toạ độ GPS, tối đa 10 MB; xoá báo "Đã xoá ảnh" (NFR-03, R-09.7).
+  - AC-CD-44.3 — Given đăng check-in có gắn chuyến Then ảnh vào Kỷ niệm của chuyến đó (R-09.7).
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-44; RD-11h, 11i, 11k, 57 (Check-in tại đây); man-11.
+
+### FR-CD-45 — Đi cùng nhau
+- **Mô tả:** Thành viên và lời mời. Ba cách thêm người: mời bằng tên người dùng, bằng mã hoặc link, thêm người chỉ có tên để chia tiền. Người có mã xin vào, Chủ chuyến duyệt. Lời mời hết hạn sau 7 ngày. Chủ chuyến đổi vai trò. Rời chuyến.
+- **Actor:** EU (mời: CC, NS; duyệt, đổi vai trò: CC).
+- **AC:**
+  - AC-CD-45.1 — Given mời bằng tên người dùng không có Then ghi "Không tìm thấy người này" và "Kiểm tra lại tên người dùng, hoặc mời bằng mã."
+  - AC-CD-45.2 — Given người được mời có tài khoản Then mặc định là Người sửa; lời mời hết hạn sau 7 ngày; Người sửa mời thì Chủ chuyến phải duyệt (R-07.2).
+  - AC-CD-45.3 — Given chép mã hoặc gửi link Then báo "Đã sao chép mã" hoặc mở bảng chia sẻ của điện thoại; đổi mã thì mã cũ báo "Mã cũ không dùng được nữa". Link mở trang web của Backend chỉ có nút "Mở app" và "Tải từ Google Play", không hiện nội dung chuyến; không dùng App Links, khớp rule 02 (Sang chốt OQ-23 ngày 15/12).
+  - AC-CD-45.4 — Given người có mã xin vào (RD-13k) Then báo "Đã gửi yêu cầu tới <tên>"; cho tới khi được đồng ý chỉ biết tên người tạo chuyến (R-07.3, RD-13l).
+  - AC-CD-45.5 — Given thêm người chỉ có tên trùng tên đã có Then báo "Đã có người tên này"; người chỉ có tên không có tài khoản, không thấy gì (R-07.1).
+  - AC-CD-45.6 — Given Chủ chuyến đổi vai trò Then người đó nhận quyền mới ngay (RD-13n, 13o) (R-07.4).
+  - AC-CD-45.7 — Given rời chuyến hoặc bị bỏ khỏi chuyến Then mất quyền vào chuyến; tên vẫn giữ trong khoản chi để sổ chi không lệch (R-07.7).
+  - AC-CD-45.8 — Given nhận lời mời ở Thông báo Then chuyến vào danh sách của mình, báo "Bạn đã vào chuyến <tên>"; từ chối báo "Đã từ chối lời mời của <tên>".
+- **Business rules áp dụng:** R-07.1 → R-07.4, R-07.7.
+- **Phụ thuộc:** E-03; E-08.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-45; UF-07; RD-13–13d, 13k, 13l, 13n, 13o, 05b, 05c, 05d, 05h, M02; man-13, man-05.
+
+### FR-CD-46 — Bình chọn
+- **Mô tả:** Đưa tối đa 5 nơi lên để cả nhóm chọn. Mỗi người một phiếu, đổi được tới khi Chủ chuyến đóng. Hoà thì Chủ chuyến chọn. Nơi thắng vào lịch.
+- **Actor:** EU (tạo: CC, NS; bầu: CC, NS, NX; đóng: CC).
+- **AC:**
+  - AC-CD-46.1 — Given chọn quá 5 nơi Then báo "Chọn nhiều nhất 5 nơi"; nơi đã có báo "Nơi này đã có trong bình chọn".
+  - AC-CD-46.2 — Given đã bầu Then đổi phiếu được tới khi Chủ chuyến đóng.
+  - AC-CD-46.3 — Given đóng mà hoà Then Chủ chuyến chọn một nơi (RD-13f).
+  - AC-CD-46.4 — Given bình chọn bữa ăn của một ngày Then nơi thắng thay đúng bữa đó, báo "Bữa tối ngày N: <tên>" (R-07.5).
+- **Business rules áp dụng:** R-07.5.
+- **Priority:** Could · SOW.
+- **Nguồn:** F-46; UF-07; RD-13e–13h, 03b; man-13.
+
+### FR-CD-47 — Nhật ký thay đổi, hai người cùng sửa
+- **Mô tả:** Tab Hoạt động ghi việc người khác thêm hoặc sửa trong chuyến. Hai người sửa cùng một hoạt động thì báo ngay trên lịch, người dùng chọn bản giữ lại.
+- **Actor:** EU (thành viên chuyến).
+- **AC:**
+  - AC-CD-47.1 — Given chưa có thay đổi Then ghi "Chưa có hoạt động" và "Những gì người khác thêm hoặc sửa trong chuyến sẽ hiện ở đây."
+  - AC-CD-47.2 — Given hai người sửa cùng một hoạt động (khác `version`) Then báo trên lịch trình (RD-13m), người dùng chọn bản giữ; không ai mất phần mình sửa mà không biết (R-07.6).
+  - AC-CD-47.3 — Given sửa khác hoạt động Then không xung đột, cả hai cùng lưu.
+  - AC-CD-47.4 — Given sửa lúc mất mạng rồi có mạng lại Then áp dụng như AC-CD-47.2 (R-00.4, RD-39h).
+- **Business rules áp dụng:** R-07.6, R-00.4, NFR-13, NFR-14.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-47; UF-07; RD-13i, 13m, 39h; man-13.
+
+### FR-CD-48 — Chia sẻ chuyến
+- **Mô tả:** Ba mức: Riêng tư, Chỉ link, Công khai. Chọn phần người xem thấy. Đăng lên Khám phá, sửa và gỡ bài. Người nhận link phải cài app và đăng nhập mới xem được.
+- **Actor:** EU (đổi mức chia sẻ: chỉ CC).
+- **AC:**
+  - AC-CD-48.1 — Given chuyến mới Then mức Riêng tư (R-08.1).
+  - AC-CD-48.2 — Given chọn Chỉ link Then có link, "Đã chép link" khi chép; về Riêng tư thì mọi link đã gửi hết hiệu lực, báo "Link cũ không mở được nữa"; bật lại là link mới (R-08.3).
+  - AC-CD-48.3 — Given chọn phần người xem thấy (RD-14c) Then người xem chỉ thấy đúng những phần đó (R-08.7). Chi phí hiện số đã chi nếu có, chưa thì số ước tính.
+  - AC-CD-48.4 — Given đăng lên Khám phá Then bài dựng thẳng từ chuyến, luôn khớp lịch trình và mức xem hiện tại; chuyến chưa kết thúc thì nhắc ngày đi cho người lạ biết bạn đang ở đâu (R-08.2).
+  - AC-CD-48.5 — Given chuyến chưa có lịch trình Then không chia sẻ được (RD-14g).
+  - AC-CD-48.6 — Given người nhận mở link Then link mở trang web của Backend chỉ có nút "Mở app" và "Tải từ Google Play", không hiện nội dung chuyến; không dùng App Links, khớp rule 02 (Sang chốt OQ-23 ngày 15/12); trong app mới xem được chuyến (R-08.4).
+- **Business rules áp dụng:** R-08.1 → R-08.4, R-08.7.
+- **Phụ thuộc:** E-08.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-48; UF-08; RD-14, 14b–14g, 10k; man-14; journal mục 10.
+
+### FR-CD-49 — Xuất bảng lịch trình PDF
+- **Mô tả:** Bảng lịch trình khổ A4, bật tắt chi phí, lưu vào Tải xuống, mở bảng chia sẻ, hoặc gửi vào trò chuyện của chuyến. Dựng trên máy.
+- **Actor:** EU.
+- **AC:**
+  - AC-CD-49.1 — Given xem trước Then trang A4 nền trắng kể cả khi máy để nền tối; khoản thiếu giá ghi "chưa gồm".
+  - AC-CD-49.2 — Given lưu Then báo "Đã lưu "<tên tệp>" vào Tải xuống."; gửi vào trò chuyện báo "Đã gửi bảng lịch trình vào trò chuyện của chuyến."
+  - AC-CD-49.3 — Given tạo tệp Then dựng trên máy, không gửi lên máy chủ (R-10.3, NFR-04).
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-49; UF-10; RD-16, 16b, 16c; man-16.
+
+### FR-CD-50 — Mẫu lịch trình xin visa
+- **Mô tả:** Trang tiếng Anh theo mẫu Schedule of Stay. Thông tin hộ chiếu chỉ ở trong máy để tạo tệp.
+- **Actor:** EU.
+- **AC:**
+  - AC-CD-50.1 — Given thiếu thông tin hộ chiếu Then báo phần thiếu, chưa tạo tệp (RD-16e).
+  - AC-CD-50.2 — Given rời màn Then thông tin hộ chiếu bị xoá khỏi máy; không bao giờ gửi lên máy chủ (R-10.2, NFR-04).
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-50; UF-10; RD-16d, 16e, 16f; man-16.
+
+### FR-CD-51 — Nhìn lại chuyến
+- **Mô tả:** Phim ngắn trên bản đồ: La Cà đi lần lượt qua các nơi có toạ độ, chọn ngày, tốc độ, xuất video dọc hoặc vuông trên máy.
+- **Actor:** EU.
+- **AC:**
+  - AC-CD-51.1 — Given chuyến không có nơi nào có toạ độ Then ghi chưa có gì để nhìn lại, báo "Mở tab Lịch trình để thêm địa điểm có vị trí." (RD-15i).
+  - AC-CD-51.2 — Given mở phim Then tự phát, trừ khi máy bật giảm chuyển động.
+  - AC-CD-51.3 — Given xuất video Then dựng trên máy, có tiến trình, huỷ được ("Đã huỷ tạo video."); không gửi lên máy chủ (R-10.3).
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-51; UF-10; RD-15, 15b–15i; man-15.
+
+### FR-CD-52 — Hôm nay trên đường
+- **Mô tả:** Trong chuyến đang đi: nơi kế tiếp, giờ nên đi, cảnh báo trễ từ 15 phút, thời tiết theo giờ, cách đổi khi mưa từ 60%, nơi gần theo thời gian đi. Đổi lịch chỉ khi người dùng chọn.
+- **Actor:** EU (CC, NS đổi lịch; NX chỉ xem `[derived]`).
+- **AC:**
+  - AC-CD-52.1 — Given chưa cho dùng vị trí Then mọi phần vẫn chạy, thời gian đi lấy theo chặng trong lịch; xin quyền chỉ khi người dùng bấm bật (R-09.1). Chỉ dùng vị trí khi app đang mở, không lưu toạ độ (journal mục 35, NFR-02).
+  - AC-CD-52.2 — Given dự kiến tới nơi kế tiếp trễ từ 15 phút Then cảnh báo; chọn điều chỉnh thì lùi giờ nơi này, nơi sau chỉ lùi khi bị đè giờ, hoặc bỏ qua để đi thẳng nơi sau; hoàn tác được (R-09.2).
+  - AC-CD-52.3 — Given xác suất mưa từ 60% ở giờ của một nơi ngoài trời (hôm nay hoặc ngày mai) Then gợi ý đổi giờ với nơi trong nhà cùng ngày hoặc thay bằng nơi trong nhà khác; chỉ đổi khi người dùng chọn.
+  - AC-CD-52.4 — Given chưa có dự báo Then báo "Vẫn chưa có dự báo. Thử lại sau nhé"; không hiện 0% (BR-01). Nguồn dự báo: OQ-15.
+  - AC-CD-52.5 — Given nơi gần Then xếp theo số phút đi bằng phương tiện đang chọn, không theo bán kính.
+  - AC-CD-52.6 — Given hôm nay đi xong (RD-66g) Then báo đã xong ngày, không còn nơi kế tiếp.
+- **Business rules áp dụng:** R-09.1, R-09.2, BR-01, NFR-06.
+- **Phụ thuộc:** E-09, E-05, E-06.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-52; UF-09; RD-66, 66b–66g, M05; man-66.
+
+### FR-CD-53 — Nhắc 30 phút trước hoạt động
+- **Actor:** SYS → EU.
+- **AC:**
+  - AC-CD-53.1 — Given người dùng bật loại thông báo nhắc lịch Then đúng 30 phút trước giờ bắt đầu hoạt động kế tiếp có thông báo kèm thời gian đi, hiện cả trên màn khoá (RD-05g) (R-09.3).
+  - AC-CD-53.2 — Given thời gian đi Then theo chặng trong lịch, không đo từ chỗ đang đứng (journal mục 35).
+  - AC-CD-53.3 — Given giờ hoạt động đổi Then giờ nhắc đổi theo. `[derived]`
+  - AC-CD-53.4 — Given chưa từng bật thông báo Then xin quyền gửi thông báo chỉ khi người dùng bấm bật (RD-05e, 05f, NFR-06).
+- **Business rules áp dụng:** R-09.3, R-13.1.
+- **Phụ thuộc:** E-03; FR-TK-12.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-53; UF-09; RD-05, 05g; man-05.
+
+### FR-CD-54 — Chi tiêu
+- **Mô tả:** Tab Chi tiêu của chuyến: ghi, sửa, xoá khoản chi; nhóm chi; đặt ngân sách; cảnh báo 80% và 100%; xem theo ngày hoặc nhóm; chi tiêu gắn hoạt động. Chỉ ghi lại, không chuyển tiền.
+- **Actor:** EU (ghi: CC, NS; NX xem).
+- **AC:**
+  - AC-CD-54.1 — Given ghi khoản chi Then bắt buộc số tiền và nhóm; không có mô tả thì lấy tên nhóm.
+  - AC-CD-54.2 — Given tổng chi tới 80% ngân sách Then báo "Đã dùng 80% ngân sách"; vượt 100% thì báo vượt; không chặn ghi (R-09.5).
+  - AC-CD-54.3 — Given chưa có chi tiêu và chưa đặt ngân sách (RD-22b) Then có lối đặt ngân sách và ghi khoản đầu.
+  - AC-CD-54.4 — Given thêm chi tiêu từ một hoạt động (RD-57h) Then khoản chi gắn hoạt động đó, hiện ở chi tiết hoạt động.
+  - AC-CD-54.5 — Given xoá khoản chi Then báo "Đã xoá khoản chi".
+- **Business rules áp dụng:** R-09.5, R-09.8.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-54; UF-09; RD-22–22g, 57h, 50m; man-22.
+
+### FR-CD-55 — Chia tiền nhóm
+- **Mô tả:** Mỗi khoản chia đều, theo phần, hoặc theo số tiền. Bảng ai đưa ai bao nhiêu, đánh dấu đã đưa.
+- **Actor:** EU (CC, NS).
+- **AC:**
+  - AC-CD-55.1 — Given chia Then cần ít nhất một người ("Cần ít nhất một người"); phần dư khi chia cộng cho người trả, người trả không chia thì cộng cho người đầu (R-09.8).
+  - AC-CD-55.2 — Given chia theo số tiền chưa đủ tổng (RD-22i) Then báo phần còn thiếu, chưa nhận.
+  - AC-CD-55.3 — Given đổi số người chia Then số tiền từng người trở về chia đều.
+  - AC-CD-55.4 — Given bảng ai đưa ai Then ghép người nợ nhiều nhất với người được nhận nhiều nhất để ít lần đưa tiền; đánh dấu đã đưa báo "Đã ghi: A đưa B <số tiền>".
+- **Business rules áp dụng:** R-09.8, R-07.1.
+- **Priority:** Could · SOW.
+- **Nguồn:** F-55; UF-09; RD-22h, 22i, 22k; man-22.
+
+### FR-CD-56 — Ví
+- **Actor:** EU.
+- **AC:**
+  - AC-CD-56.1 — Given mở Ví Then gom chi tiêu của mọi chuyến mình là thành viên; chưa có thì ghi "Chưa có chi tiêu" và "Khoản chi của mọi chuyến đi sẽ gom ở đây."
+- **Priority:** Could · SOW.
+- **Nguồn:** F-56; RD-22l, 36; man-22.
+
+### FR-CD-57 — Quét hoá đơn
+- **Mô tả:** Chụp hoặc chọn ảnh hoá đơn, AI đọc số tiền, mô tả, nhóm, ngày rồi điền vào biểu mẫu chi tiêu. Chỉ điền ô còn trống, không tự lưu.
+- **Actor:** EU.
+- **AC:**
+  - AC-CD-57.1 — Given còn lượt quét When chọn ảnh Then trừ một lượt quét, đọc rồi điền các ô còn trống (RD-54d); người dùng kiểm rồi tự lưu (R-09.4).
+  - AC-CD-57.2 — Given người dùng đã gõ số tiền khác số trên hoá đơn Then giữ số đã gõ, chỉ báo số trên hoá đơn (RD-54f).
+  - AC-CD-57.3 — Given không đọc được số tiền (RD-54e) hoặc ảnh không có hoá đơn (RD-54g) Then báo rõ, không trừ lượt (R-00.3).
+  - AC-CD-57.4 — Given hết lượt quét hôm nay (RD-54h) Then ảnh chỉ đính kèm, không đọc (R-00.3).
+  - AC-CD-57.5 — Given ảnh hoá đơn Then bỏ toạ độ GPS, tối đa 10 MB (NFR-03).
+- **Business rules áp dụng:** R-09.4, R-00.3.
+- **Phụ thuộc:** E-04.
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-57; UF-09; RD-54, 54b–54h; man-54.
+
+### Nhóm E tới G
+
+Chưa viết: E `FR-KP-58 → 79` · F `FR-QT-80 → 86` · G `FR-NN-87 → 90`.
 
 ## Mục 4 — Non-Functional Requirements
 
@@ -677,7 +889,7 @@ Chưa viết: D `FR-CD-40 → 57` · E `FR-KP-58 → 79` · F `FR-QT-80 → 86` 
 
 ## Mục 5 — Data entities
 
-Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và lên lịch bằng AI, nhóm C khai lịch trình và trợ lý. Thực thể các nhóm sau bổ sung khi viết nhóm đó.
+Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và lên lịch bằng AI, nhóm C khai lịch trình và trợ lý, nhóm D khai chuyến chung, chia sẻ, chi tiêu. Thực thể các nhóm sau bổ sung khi viết nhóm đó.
 
 | Entity | Thuộc tính chính | Quan hệ | PII / nhạy cảm | Nguồn |
 |---|---|---|---|---|
@@ -697,6 +909,16 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 | Chặng | từ, tới, phương tiện (8 loại), thời gian, quãng đường, chi phí; chặng tự nhập có giờ đi, giờ tới, ngày tới | n-1 Lịch trình | — | F-31, F-32 |
 | Cuộc trò chuyện La Cà | chuyến (có thể trống), các tin (câu hỏi, ảnh, câu trả lời, đề xuất sửa lịch kèm trạng thái đồng ý), lúc tạo | n-1 Tài khoản, n-1 Chuyến đi | ảnh người dùng gửi | F-37 |
 | Ghi nhớ La Cà | từng điều nhớ, lúc ghi; công tắc bật tắt | n-1 Tài khoản | sở thích cá nhân | F-38 |
+| Thành viên chuyến | chuyến, tài khoản (trống với người chỉ có tên), tên hiển thị, vai trò (CC · NS · NX · TEN), lúc vào | n-1 Chuyến đi, n-1 Tài khoản | — | F-45, R-07.1 |
+| Lời mời, yêu cầu vào | chuyến, người mời hoặc người xin, cách (tên người dùng · mã · link), trạng thái, hết hạn (7 ngày), cần Chủ chuyến duyệt | n-1 Chuyến đi | — | F-45, R-07.2, R-07.3 |
+| Mã tham gia | chuyến, mã, còn hiệu lực | 1-1 Chuyến đi | — | F-45 |
+| Bình chọn | chuyến, loại (nơi · bữa ăn của một ngày), tối đa 5 nơi, phiếu (mỗi thành viên một), trạng thái, nơi thắng | n-1 Chuyến đi | — | F-46 |
+| Nhật ký thay đổi | chuyến, ai, lúc nào, thao tác, đối tượng, trước, sau | n-1 Chuyến đi | — | F-47, NFR-14 |
+| Chia sẻ | chuyến, mức (riêng tư · chỉ link · công khai), link (đổi khi về riêng tư), phần cho xem, bài trên Khám phá | 1-1 Chuyến đi | — | F-48 |
+| Khoản chi | chuyến, số tiền, mô tả, nhóm, ngày, người trả, người chia, cách chia (đều · phần · số tiền), hoạt động gắn, ảnh hoá đơn | n-1 Chuyến đi | ảnh hoá đơn | F-54, F-55, F-57 |
+| Lần đưa tiền | chuyến, từ, tới, số tiền, đã đưa | n-1 Chuyến đi | — | F-55 |
+| Kỷ niệm | chuyến, ảnh (bỏ GPS), tiêu đề, lời kể | n-1 Chuyến đi | ảnh | F-44 |
+| Ghi chú chuyến | chuyến, loại (ghi chú · việc cần làm), nội dung, đã xong | n-1 Chuyến đi | — | F-43 |
 | Thao tác chờ gửi (trên máy) | loại thao tác, đối tượng, `version` lúc sửa, khoá chống trùng | n-1 Chuyến đi | theo dữ liệu chuyến | F-13 |
 
 **Vòng đời Tài khoản.** Transition không có trong bảng là bị cấm.
@@ -740,7 +962,7 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 | E-05 | Bản đồ hiển thị Mapbox | Đọc | Nền bản đồ, tuyến | Có (ADR-E05) | F-35, F-66 |
 | E-06 | Dữ liệu địa điểm (qua Backend) | Đọc | Nơi, giờ mở cửa, giá, ảnh | Một phần: chưa có ảnh (BLOCKERS B-06) | F-58, F-88 |
 | E-07 | Firebase Crashlytics | Ghi | Báo cáo lỗi, tắt được | Có (ADR-E09) | F-10 |
-| E-08 | Google Play, App Links | Đọc | Mở app hoặc Play từ link chia sẻ | Chưa rõ: lệch rule 02 | journal mục 10 |
+| E-08 | Google Play, trang web chờ của Backend | Đọc | Link mời, link chia sẻ mở trang web chờ có nút Mở app và Tải từ Google Play; không App Links | Chốt (OQ-23) | journal mục 10, 42 |
 | E-09 | Dự báo thời tiết theo giờ | Đọc | Nhiệt độ, xác suất mưa | Chưa rõ (OQ-15) | F-52 |
 | E-10 | Tỷ giá | Đọc | Tỷ giá quy đổi hiển thị | Chưa rõ (OQ-09) | F-11 |
 
@@ -758,6 +980,10 @@ Quy tắc của userflow (`R-NN.n`) là quy tắc nghiệp vụ của PRD, giữ
 | R-04.1 → R-04.5 | Tự điền chuyến, thứ tự điểm đến, lưu lên lịch sau, "chưa khớp", bỏ phương án chờ | FR-AI-17, 18, 23 | USERFLOW |
 | R-05.1 → R-05.10 | Sửa tay, trùng giờ, cố định, gợi ý chưa xếp giờ, chặng tự nhập, xoá ngày, tối ưu, chi phí, bản đồ | FR-LT-24 → 35 | USERFLOW |
 | R-06.1 → R-06.4 | La Cà chỉ đề xuất, không làm được không trừ lượt, ghi nhớ, cuộc chưa hỏi không lưu | FR-LT-37, 38, 39 | USERFLOW |
+| R-07.1 → R-07.7 | Đi cùng nhau: người chỉ có tên, lời mời 7 ngày, xin vào, vai trò, bình chọn, sửa theo thao tác, rời chuyến | FR-CD-45 → 47 | USERFLOW |
+| R-08.1 → R-08.4, R-08.7 | Chia sẻ: riêng tư mặc định, bài dựng từ chuyến, link mới khi bật lại, bắt buộc cài app, phần cho xem | FR-CD-48 | USERFLOW |
+| R-09.1 → R-09.5, R-09.7, R-09.8 | Trên đường: quyền vị trí, gợi ý chỉ đổi khi chọn, nhắc 30 phút, quét hoá đơn, cảnh báo ngân sách, ảnh, chia tiền | FR-CD-44, 52 → 57 | USERFLOW |
+| R-10.1 → R-10.4 | Xuất và nhìn lại cần lịch trình, hộ chiếu không rời máy, dựng trên máy, chỉ Chủ chuyến xoá | FR-CD-41, 49 → 51 | USERFLOW |
 | BR-01 | Dữ liệu thiếu hiện đúng nhãn "chưa xác định" · "chưa gồm" · "ước tính chưa đủ" · "gợi ý chưa xếp giờ" · "tạm tính 1 người"; không hiện 0 thay cho không biết | cắt ngang | FL Config digest, rule 04 |
 | BR-02 | Thông báo lỗi của máy chủ: `messageEn` trống thì dùng `messageVi`; không hiện chuỗi trống | cắt ngang | rule 04 |
 | BR-03 | Đăng ký, quên mật khẩu, xoá trên web trả cùng một kết quả cho mọi email đúng định dạng, không lộ email nào có tài khoản. Thông tin riêng gửi qua email tới chính hộp thư đó | FR-TK-01, FR-TK-04, FR-TK-08 | journal mục 8, 34; RD-72g, RD-74 |
@@ -769,7 +995,7 @@ Nguồn không phân kỳ: Sang chốt bỏ chia giai đoạn, chỉ dùng mức
 
 ## Mục 9 — Coverage nguồn ràng buộc
 
-Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A, B và C:
+Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A tới D:
 
 | Mã F | Nội dung | Cover bởi | Trạng thái |
 |---|---|---|---|
@@ -812,7 +1038,25 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A, B và C:
 | F-37 | Trợ lý La Cà | FR-LT-37 | Đã cover |
 | F-38 | Ghi nhớ của La Cà | FR-LT-38 | Đã cover |
 | F-39 | Hạn mức AI theo ngày | FR-LT-39, NFR-17 | Đã cover |
-| F-40 → F-90 | Nhóm D tới G | — | Chưa viết |
+| F-40 | Danh sách chuyến | FR-CD-40 | Đã cover |
+| F-41 | Quản lý, xoá chuyến | FR-CD-41 | Đã cover |
+| F-42 | Ảnh bìa | FR-CD-42 | Đã cover |
+| F-43 | Ghi chú, việc cần làm | FR-CD-43 | Đã cover |
+| F-44 | Kỷ niệm | FR-CD-44 | Đã cover |
+| F-45 | Đi cùng nhau | FR-CD-45 | Đã cover |
+| F-46 | Bình chọn | FR-CD-46 | Đã cover |
+| F-47 | Nhật ký, hai người cùng sửa | FR-CD-47 | Đã cover |
+| F-48 | Chia sẻ chuyến | FR-CD-48 | Đã cover |
+| F-49 | Xuất PDF | FR-CD-49 | Đã cover |
+| F-50 | Mẫu xin visa | FR-CD-50, NFR-04 | Đã cover |
+| F-51 | Nhìn lại chuyến | FR-CD-51 | Đã cover |
+| F-52 | Hôm nay trên đường | FR-CD-52 | Đã cover; dự báo chờ OQ-15 |
+| F-53 | Nhắc 30 phút | FR-CD-53 | Đã cover |
+| F-54 | Chi tiêu | FR-CD-54 | Đã cover |
+| F-55 | Chia tiền nhóm | FR-CD-55 | Đã cover |
+| F-56 | Ví | FR-CD-56 | Đã cover |
+| F-57 | Quét hoá đơn | FR-CD-57 | Đã cover |
+| F-58 → F-90 | Nhóm E tới G | — | Chưa viết |
 
 ## Mục 10 — Open Questions
 
@@ -840,6 +1084,7 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A, B và C:
 | OQ-20 | Lượt bị bỏ vì đổi thông tin chuyến hoặc xoá chuyến có trả lại lượt không? | AC-AI-19.10, vòng đời Lượt lên lịch | R-00.3 chỉ nêu lỗi, huỷ, không làm được | Sang chốt 15/12: trả lại lượt như huỷ |
 | OQ-21 | Điểm đánh giá của tour lấy từ nhà cung cấp hay người dùng app chấm? | AC-LT-36.5 | RD-19 hiện sao và số đánh giá; journal mục 20 để mở tới lúc viết API | Sang chốt 15/12: người dùng app chấm; cần vẽ màn chấm tour và lập CR |
 | OQ-22 | Cuộc trò chuyện La Cà lưu bao lâu, có giới hạn số cuộc không? | AC-LT-37.7 | Nguồn im lặng | Sang chốt 15/12: giữ tới khi người dùng xoá cuộc hoặc xoá tài khoản |
+| OQ-23 | Link mời và link chia sẻ "bắt buộc cài app" cần App Links, rule 02 ghi GĐ1 không dùng App Links (link trong email mở trang web Backend). Đổi rule 02 bằng ADR cho App Links, hay link mở một trang web Backend chỉ có nút mở app hoặc tải từ Google Play? | AC-CD-45.3, AC-CD-48.6, E-08 | R-08.4 vênh rule 02; USERFLOW Còn mở | Sang chốt 15/12: trang web chờ có nút Mở app và Tải từ Google Play, không App Links |
 
 ## Mục 11 — Các mục điều kiện
 

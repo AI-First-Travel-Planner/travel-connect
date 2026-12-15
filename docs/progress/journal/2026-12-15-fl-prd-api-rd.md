@@ -65,3 +65,6 @@
 - Ghi nhận: Sang chốt hai câu hỏi mở của nhóm C, không treo luật nào:
   40. OQ-21, điểm đánh giá tour: "Người dùng app chấm" (không theo đề xuất lấy từ nhà cung cấp). Điểm và số đánh giá do người dùng app chấm, chưa có lượt chấm thì "chưa xác định". Cần vẽ màn chấm tour (ai chấm, lúc nào), thêm mã F mới ở FL và lập CR; đã ghi vào bảng việc design của PRD.
   41. OQ-22, cuộc trò chuyện La Cà: "Tới khi người dùng xoá". Giữ tới khi xoá cuộc hoặc xoá tài khoản, không giới hạn số cuộc.
+- PRD v0.5 (Sang: "Duyệt, commit, viết D"): nhóm D Chuyến đi, đi cùng nhau, trên đường, 18 FR-CD (40 tới 57); thực thể Thành viên, Lời mời, Mã tham gia, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Lần đưa tiền, Kỷ niệm, Ghi chú; câu hỏi mở OQ-23 (App Links cho link bắt buộc cài app, vênh rule 02). Sang duyệt nhóm D ("Duyệt, commit, viết E").
+- Ghi nhận: Sang chốt câu hỏi mở của nhóm D, không treo luật nào:
+  42. OQ-23, link mời và link chia sẻ: "Trang web chờ, nút mở app". Link mở một trang web của Backend chỉ có nút "Mở app" và "Tải từ Google Play", không hiện nội dung chuyến; không dùng App Links, giữ đúng rule 02, không cần ADR. Sửa theo: PRD AC-CD-45.3, AC-CD-48.6, E-08; USERFLOW R-08.4 và dòng Còn mở 3.
