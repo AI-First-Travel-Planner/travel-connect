@@ -1,0 +1,214 @@
+/// Mô hình dữ liệu dùng chung giữa các feature (điểm đến, bản nháp chuyến, lịch trình).
+/// Prototype: `man-31.js`, `man-62.js`, `man-63.js`, `man-11.js`.
+library;
+
+/// Một nơi chọn được: tên, tỉnh thành, toạ độ (có thể thiếu).
+class Destination {
+  const Destination({required this.name, required this.province, this.lat, this.lng});
+
+  final String name;
+  final String province;
+  final double? lat;
+  final double? lng;
+
+  bool get hasCoords => lat != null && lng != null;
+
+  @override
+  bool operator ==(Object other) => other is Destination && other.name == name;
+
+  @override
+  int get hashCode => name.hashCode;
+}
+
+/// Nháp chuyến đang nhập ở màn Thông tin chuyến (RD-31) hoặc từ Trang chủ (RD-01).
+class TripDraft {
+  TripDraft({
+    List<Destination>? destinations,
+    this.start,
+    this.end,
+    this.budget,
+    this.people,
+    this.goTime,
+    this.backTime,
+    Set<int>? likes,
+    Set<int>? far,
+    Set<int>? near,
+    this.hintDays,
+  })  : destinations = List.of(destinations ?? const []),
+        likes = Set.of(likes ?? const {}),
+        far = Set.of(far ?? const {}),
+        near = Set.of(near ?? const {});
+
+  final List<Destination> destinations;
+  DateTime? start;
+  DateTime? end;
+  int? budget;
+  int? people;
+  int? goTime;
+  int? backTime;
+  final Set<int> likes;
+  final Set<int> far;
+  final Set<int> near;
+
+  /// Số ngày ước lượng khi chưa chọn ngày đi và về (chip "Mấy ngày" ở Trang chủ).
+  int? hintDays;
+
+  /// Nháp từ câu người dùng kể ở Trang chủ: nhận ra tên nơi có trong câu,
+  /// theo đúng thứ tự chúng xuất hiện.
+  factory TripDraft.fromPrompt({
+    required String prompt,
+    int? hintDays,
+    int? people,
+    String? budget,
+  }) {
+    final lower = prompt.toLowerCase();
+    final found = <(int, Destination)>[];
+    for (final d in _knownPlaces) {
+      final at = lower.indexOf(d.name.toLowerCase());
+      if (at >= 0) found.add((at, d));
+    }
+    found.sort((a, b) => a.$1.compareTo(b.$1));
+    return TripDraft(
+      destinations: found.map((x) => x.$2).toList(),
+      hintDays: hintDays,
+      people: people,
+    );
+  }
+
+  static const _knownPlaces = <Destination>[
+    Destination(name: 'Đà Nẵng', province: 'Đà Nẵng'),
+    Destination(name: 'Hội An', province: 'Đà Nẵng'),
+    Destination(name: 'Huế', province: 'Huế'),
+    Destination(name: 'Đà Lạt', province: 'Lâm Đồng'),
+    Destination(name: 'Nha Trang', province: 'Khánh Hoà'),
+    Destination(name: 'Hà Nội', province: 'Hà Nội'),
+    Destination(name: 'Vũng Tàu', province: 'TP. Hồ Chí Minh'),
+    Destination(name: 'Hồ Chí Minh', province: 'TP. Hồ Chí Minh'),
+    Destination(name: 'Hà Tiên', province: 'An Giang'),
+    Destination(name: 'Sa Pa', province: 'Lào Cai'),
+    Destination(name: 'Ninh Bình', province: 'Ninh Bình'),
+    Destination(name: 'Hạ Long', province: 'Quảng Ninh'),
+    Destination(name: 'Quy Nhơn', province: 'Gia Lai'),
+    Destination(name: 'Phan Thiết', province: 'Lâm Đồng'),
+    Destination(name: 'Cần Thơ', province: 'Cần Thơ'),
+    Destination(name: 'Phú Quốc', province: 'An Giang'),
+    Destination(name: 'Lý Sơn', province: 'Quảng Ngãi'),
+  ];
+
+  int get dayCount =>
+      start != null && end != null ? end!.difference(start!).inDays + 1 : (hintDays ?? 2);
+
+  bool get hasDates => start != null && end != null;
+
+  TripDraft copy() => TripDraft(
+        destinations: destinations,
+        start: start,
+        end: end,
+        budget: budget,
+        people: people,
+        goTime: goTime,
+        backTime: backTime,
+        likes: likes,
+        far: far,
+        near: near,
+        hintDays: hintDays,
+      );
+}
+
+enum StopKind { spot, eat, bed, move }
+
+/// Một hoạt động trong ngày.
+class Stop {
+  Stop({
+    required this.id,
+    required this.name,
+    required this.time,
+    required this.length,
+    required this.kind,
+    required this.address,
+    this.pinned = false,
+    this.mine = false,
+    this.note,
+    this.entryFee,
+  });
+
+  final int id;
+  String name;
+  int time;
+  int length;
+  StopKind kind;
+  String address;
+  bool pinned;
+  bool mine;
+  String? note;
+  int? entryFee;
+}
+
+/// Một ngày của lịch trình.
+class PlanDay {
+  PlanDay({required this.date, required this.stops});
+
+  final DateTime date;
+  final List<Stop> stops;
+}
+
+/// Phương án lịch do AI đề xuất (RD-62).
+class PlanOption {
+  PlanOption({
+    required this.name,
+    required this.summary,
+    required this.estimatedCost,
+    required this.who,
+    required this.days,
+    required this.overBudget,
+    required this.missing,
+  });
+
+  final String name;
+  final String summary;
+  final int estimatedCost;
+  final String who;
+  final List<PlanDay> days;
+  final bool overBudget;
+  final List<String> missing;
+
+  int get activityCount => days.fold(0, (total, day) => total + day.stops.length);
+
+  List<String> get preview => days
+      .take(3)
+      .map((day) => day.stops.map((stop) => stop.name).join(', '))
+      .toList();
+}
+
+/// Chuyến đã lưu.
+class Trip {
+  Trip({
+    required this.id,
+    required this.destinations,
+    required this.start,
+    required this.end,
+    this.budget,
+    this.people,
+    this.planName,
+    List<PlanDay>? days,
+  }) : days = days ?? [];
+
+  final int id;
+  final List<Destination> destinations;
+  final DateTime start;
+  final DateTime end;
+  final int? budget;
+  final int? people;
+  String? planName;
+  final List<PlanDay> days;
+
+  bool get hasPlan => days.isNotEmpty;
+  bool get idle => !hasPlan;
+
+  String get title => destinations.isEmpty
+      ? 'Chuyến mới'
+      : destinations.take(2).map((d) => d.name).join(', ') +
+          (destinations.length > 2 ? ' và ${destinations.length - 2} nơi' : '');
+
+  int get dayCount => end.difference(start).inDays + 1;
+}
