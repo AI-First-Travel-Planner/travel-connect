@@ -150,4 +150,5 @@ MAN.push(['36', 'Trang cá nhân', 'home', [
   ['l', 'Chạm một thành phố', me36(app => tap(app, '.pin36'))],
   ['m', 'Địa điểm đã lưu', keep36(0)],
   ['n', 'Lịch trình đã lưu', keep36(2)],
+  ['o', 'Bài viết đã lưu', keep36(1)],
 ]]);
