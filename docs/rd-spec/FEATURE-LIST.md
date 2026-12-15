@@ -1,9 +1,9 @@
 # Feature List — AI Travel Planner theo bộ prototype RD
 
 > Schema: FL-1.0 · Version: v1.5 · Ngày: 15/12/2026
-> Nguồn: prototype `spikes/design/` (41 màn, 365 khung) · trang quản trị `spikes/design/admin.html` (10 màn AD) · [DANH-MUC.md](../DANH-MUC.md) · [TINH-NANG.md](../TINH-NANG.md)
+> Nguồn: prototype `spikes/design/` (41 màn, 365 khung) · trang quản trị `spikes/design/admin.html` (10 màn AD) · [DANH-MUC.md](../../spikes/design/DANH-MUC.md) · [TINH-NANG.md](../../spikes/design/TINH-NANG.md)
 > PRD nguồn: chưa có. Thứ tự do Sang chốt: FL → userflow → PRD → API contract. Mã tính năng `F-NN` đặt ở file này, PRD viết sau sẽ dùng lại đúng mã.
-> Quyết định nền: [journal 2026-12-15-fl-prd-api-rd.md](../../../docs/progress/journal/2026-12-15-fl-prd-api-rd.md)
+> Quyết định nền: [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md)
 > Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27). · v1.4: theo câu hỏi mở của PRD, F-11 bỏ chọn ngôn ngữ (chỉ tiếng Việt), F-10 bỏ vị trí nền, F-01 đăng ký dùng câu chung; RD-71, RD-39b, RD-47d chờ sửa (journal mục 34–36). · v1.5: F-79 sang Won't (không có trang web công khai, journal mục 43); F-36 thêm chấm điểm tour của người dùng, chờ vẽ màn (journal mục 40).
 
 ## Config digest

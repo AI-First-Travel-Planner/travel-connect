@@ -2,7 +2,7 @@
 
 > Schema: DEV-PRD-1.1 · Version: v0.7 (đủ 7 nhóm, Sang duyệt; còn 14 câu hỏi mở, chốt khi viết API) · Ngày: 2026-12-15
 > Nguồn, theo thứ tự ưu tiên khi vênh nhau:
-> 1. Quyết định của Sang (chủ dự án) ghi ở [journal 2026-12-15-fl-prd-api-rd.md](../../../docs/progress/journal/2026-12-15-fl-prd-api-rd.md), trích bằng "journal mục N"
+> 1. Quyết định của Sang (chủ dự án) ghi ở [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md), trích bằng "journal mục N"
 > 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.3 (Sang duyệt), trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
 > 3. [USERFLOW.md](USERFLOW.md) v1.0 (Sang duyệt), trích bằng mã luồng `UF-NN` và mã quy tắc `R-NN.n`
 > 4. Prototype `spikes/design/` (`man-*.js`, `ad-*.js`), trích bằng mã khung `RD-NNx`, `AD-NNx`

@@ -1,9 +1,9 @@
 # Userflow — AI Travel Planner theo bộ prototype RD
 
 > Version: v1.0 · Ngày: 15/12/2026 · Trạng thái: Sang duyệt 15/12/2026
-> Nguồn: [FEATURE-LIST.md](FEATURE-LIST.md) v1.3 (mã `F-NN`, `SCR-*`) · prototype `spikes/design/` (41 màn, 365 khung) · `spikes/design/admin.html` (10 màn AD) · [journal 2026-12-15-fl-prd-api-rd.md](../../../docs/progress/journal/2026-12-15-fl-prd-api-rd.md)
+> Nguồn: [FEATURE-LIST.md](FEATURE-LIST.md) v1.3 (mã `F-NN`, `SCR-*`) · prototype `spikes/design/` (41 màn, 365 khung) · `spikes/design/admin.html` (10 màn AD) · [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md)
 > Thứ tự đã chốt: FL → **userflow** → PRD → API contract. PRD viết sau dùng lại mã luồng `UF-NN` và mã quy tắc `R-NN.n` ở file này.
-> Khác với [../USERFLOW.md](../USERFLOW.md): tệp đó vẽ mọi cạnh điều hướng của bản 350 khung, không có quy tắc, còn nhãn giai đoạn. Tệp này vẽ luồng nghiệp vụ, mỗi cạnh có quy tắc, dùng mã của FL v1.3.
+> Bản userflow cũ vẽ mọi cạnh điều hướng của bản 350 khung (`spikes/design/USERFLOW.md`) đã xoá ngày 15/12/2026, xem lại trong lịch sử git. Tệp này vẽ luồng nghiệp vụ, mỗi cạnh có quy tắc, dùng mã của FL v1.3.
 
 ## Cách đọc
 

@@ -1,6 +1,6 @@
 # Tính năng và thao tác theo bộ prototype RD
 
-Nguồn: prototype `spikes/design/` (41 màn, 350 khung), [DANH-MUC.md](DANH-MUC.md), contract `specs/afp-ecosystem/api-contracts/`, page spec `specs/afp-design/app/pages/`. Userflow: [USERFLOW.md](USERFLOW.md).
+Nguồn: prototype `spikes/design/` (41 màn, 350 khung), [DANH-MUC.md](DANH-MUC.md), contract `specs/afp-ecosystem/api-contracts/`, page spec `specs/afp-design/app/pages/`. Userflow: [docs/rd-spec/USERFLOW.md](../../docs/rd-spec/USERFLOW.md).
 
 Prototype là chuẩn. Chỗ lệch với page spec hoặc contract ghi ở mục "Lệch cần xử lý" của từng màn; `specs/` chỉ đọc, sửa qua đúng flow.
 
