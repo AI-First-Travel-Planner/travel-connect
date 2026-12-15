@@ -34,7 +34,7 @@ SCREEN.web74 = S => {
   return `<div class="c64 w47 w72"><header>${ib('x', 'Đóng', a('x74'))}<div><b>Xoá tài khoản</b><small>example.com/xoa-tai-khoan</small></div></header><div class="scroll" data-k="w74">${body}</div></div>`;
 };
 SCREEN.web74.input = (app, e) => { if (!e.matches('.i74')) return; const { w74 } = app.S; w74.e = e.value; if (w74.er) { w74.er = ''; e.setAttribute('aria-invalid', 'false'); app.el.querySelector('#e74')?.remove(); } };
-OVER.box74 = () => sheet63('Hộp thư', '', `<article class="em72"><small>Lịch trình AI · 09:30</small><b>Xác nhận xoá tài khoản</b><p>Bạn vừa yêu cầu xoá tài khoản. Nếu không phải bạn, hãy bỏ qua email này, tài khoản vẫn giữ nguyên.</p><button type="button" class="btn destructive block" ${a('link74')}>Xác nhận xoá tài khoản</button></article>`, 's13');
+OVER.box74 = () => sheet63('Hộp thư', '', `<article class="em72"><small>Travel Connect · 09:30</small><b>Xác nhận xoá tài khoản</b><p>Bạn vừa yêu cầu xoá tài khoản. Nếu không phải bạn, hãy bỏ qua email này, tài khoản vẫn giữ nguyên.</p><button type="button" class="btn destructive block" ${a('link74')}>Xác nhận xoá tài khoản</button></article>`, 's13');
 Object.assign(ACT, {
   web74(app) { app.S.w74 = STATE.w74(); app.stack = [{ n: 'web74' }]; app.draw(); },
   x74(app) { app.stack = [{ n: 'welcome' }]; app.draw(); },
