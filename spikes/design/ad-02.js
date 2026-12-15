@@ -20,7 +20,7 @@ SCREEN.reports = S => {
   return shell(S, 'reports', `<header class="hd"><h1>Báo cáo</h1><p>Nội dung người dùng báo vi phạm. Mở từng báo cáo để ẩn nội dung, giữ nguyên hoặc khoá tài khoản.</p></header>
 <div class="adtabs" role="tablist">${['Chờ xử lý', 'Đã xử lý'].map((t, i) => `<button type="button" role="tab" aria-selected="${i === r.tab}" ${a('tab02', i)}>${t}${i ? '' : ` <em>${wait}</em>`}</button>`).join('')}</div>
 <div class="chips">${['Tất cả', ...KIND02].map((t, i) => `<button type="button" class="chip" aria-pressed="${i - 1 === r.k}" ${a('kind02', i - 1)}>${t}</button>`).join('')}</div>
-${l.length ? `<table class="tb"><thead><tr>${head}</tr></thead><tbody>${l.map(row).join('')}</tbody></table>` : `<div class="empty">${I('check-circle', 1)}<b>${r.tab ? 'Chưa có báo cáo nào được xử lý' : 'Không còn báo cáo chờ xử lý'}</b><p>${r.tab ? 'Báo cáo đã xử lý sẽ nằm ở đây.' : 'Báo cáo mới sẽ hiện ở đây.'}</p></div>`}`);
+${l.length ? `<table class="tb"><thead><tr>${head}</tr></thead><tbody>${l.map(row).join('')}</tbody></table>` : `<div class="empty">${LaCa.nv('chibi', r.tab ? 'hi' : 'happy', 'mc still')}<b>${r.tab ? 'Chưa có báo cáo nào được xử lý' : 'Không còn báo cáo chờ xử lý'}</b><p>${r.tab ? 'Báo cáo đã xử lý sẽ nằm ở đây.' : 'Báo cáo mới sẽ hiện ở đây.'}</p></div>`}`);
 };
 Object.assign(ACT, {
   tab02(app, i) { Object.assign(app.S.rep, { tab: i, k: -1 }); app.draw(); },
