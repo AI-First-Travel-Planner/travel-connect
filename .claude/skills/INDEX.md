@@ -16,3 +16,4 @@
 - **grill-me** → /grill-me — xem grill-me/SKILL.md · added 2026-10-25
 - **grill-with-docs** → /grill-with-docs — xem grill-with-docs/SKILL.md · added 2026-10-25
 - **domain-modeling** → /domain-modeling — xem domain-modeling/SKILL.md · added 2026-10-25
+- **design-ref** → /design-ref — xem design-ref/SKILL.md · added 2026-12-15
