@@ -1,10 +1,10 @@
 # Feature List — AI Travel Planner theo bộ prototype RD
 
-> Schema: FL-1.0 · Version: v1.1 · Ngày: 15/12/2026
-> Nguồn: prototype `spikes/design/` (41 màn, 350 khung) · [DANH-MUC.md](../DANH-MUC.md) · [TINH-NANG.md](../TINH-NANG.md)
+> Schema: FL-1.0 · Version: v1.2 · Ngày: 15/12/2026
+> Nguồn: prototype `spikes/design/` (41 màn, 350 khung) · trang quản trị `spikes/design/admin.html` (10 màn AD) · [DANH-MUC.md](../DANH-MUC.md) · [TINH-NANG.md](../TINH-NANG.md)
 > PRD nguồn: chưa có. Thứ tự do Sang chốt: FL → userflow → PRD → API contract. Mã tính năng `F-NN` đặt ở file này, PRD viết sau sẽ dùng lại đúng mã.
 > Quyết định nền: [journal 2026-12-15-fl-prd-api-rd.md](../../../docs/progress/journal/2026-12-15-fl-prd-api-rd.md)
-> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow.
+> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24).
 
 ## Config digest
 
@@ -138,7 +138,7 @@ Quy ước mã: `SCR-EU-NN` dùng đúng số của màn RD (`SCR-EU-63` = RD-63
 | SCR-WB-02 | Đặt mật khẩu mới | page | 72h, 72i | `[HỆ THỐNG]` | F-04 |
 | SCR-WB-03 | Yêu cầu xoá tài khoản trên web | page | — | `[HỆ THỐNG]` `[ĐỀ XUẤT]` (Google Play yêu cầu lối xoá ngoài app) | F-08 |
 
-### 2.5 Workspace `AD` `[ĐỀ XUẤT]` (prototype chưa vẽ)
+### 2.5 Workspace `AD` `[ĐỀ XUẤT]` (vẽ ở `admin.html`)
 
 | SCR-ID | Tên | Loại | Lối vào | Mã F |
 |---|---|---|---|---|
@@ -291,23 +291,23 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-01 | Must | EU-71 | Đủ | |
 | F-02 | Must | EU-71 | Đủ | |
 | F-03 | Should | EU-72, EU-39, WB-01 | Đủ | |
-| F-04 | Must | EU-72, WB-02 | Thiếu một phần | Khung 72f báo "tài khoản Google" phải đổi thành câu chung (quyết định Q12) |
+| F-04 | Must | EU-72, WB-02 | Đủ | Khung 72f đã gỡ, 72g dùng câu chung cho mọi email |
 | F-05 | Must | EU-71, S03 | Đủ | |
 | F-06 | Should | EU-70 | Đủ | |
 | F-07 | Must | EU-73, EU-31 | Đủ | |
-| F-08 | Must | EU-74, WB-03 | Thiếu một phần | Chưa vẽ trang xoá trên web (WB-03) |
+| F-08 | Must | EU-74, WB-03 | Đủ | WB-03 vẽ ở 74e tới 74h |
 | F-09 | Must | EU-39 | Đủ | |
 | F-10 | Must | EU-47 | Đủ | |
 | F-11 | Could | EU-39 | Đủ | |
 | F-12 | Should | EU-39 | Đủ | |
 | F-13 | Should | EU-39 | Đủ | |
-| F-14 | Won't | — | N/A | Bỏ, không có API. Gỡ khung 39m |
-| F-15 | Should | EU-39, AD-09 | Thiếu một phần | AD-09 chưa vẽ |
+| F-14 | Won't | — | N/A | Bỏ, không có API. Khung 39m chưa gỡ khỏi prototype |
+| F-15 | Should | EU-39, AD-09 | Thiếu một phần | AD-09 đã vẽ; khung 39n cần thêm dòng báo gửi kèm thông tin máy (quy tắc AD-09, journal mục 23) |
 | F-16 | Must | EU-01 | Đủ | |
 | F-17 | Must | EU-31 | Đủ | |
 | F-18 | Should | EU-31 | Đủ | |
-| F-19 | Must | EU-61 | Thiếu một phần | Chưa có khung huỷ và khung AI lỗi hoặc quá 60 giây |
-| F-20 | Must | EU-62, EU-63 | Thiếu một phần | Chưa có khung phương án thay thế kèm điểm vi phạm |
+| F-19 | Must | EU-61 | Thiếu một phần | Huỷ đã vẽ ở 61d, 61e; còn thiếu khung AI lỗi hoặc quá 60 giây |
+| F-20 | Must | EU-62, EU-63 | Đủ | Phương án thay thế ở 62e |
 | F-21 | Should | EU-62 | Đủ | |
 | F-22 | Must | EU-62, EU-63 | Đủ | |
 | F-23 | Must | EU-31 | Đủ | |
@@ -326,13 +326,13 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-36 | Could | EU-19, EU-18 | Đủ | |
 | F-37 | Should | EU-28 | Đủ | |
 | F-38 | Could | EU-28, EU-47 | Đủ | |
-| F-39 | Must | EU-28, S05 | Thiếu một phần | Chỉ vẽ ở Trợ lý; chưa có khung hết lượt cho lập lịch (EU-01, EU-62d) và quét hoá đơn (EU-54) |
+| F-39 | Must | EU-28, S05 | Đủ | Hết lượt ở 28k, 01u, 62f, 54h; quản trị đặt hạn mức ở AD-08 |
 | F-40 | Must | EU-11, EU-01 | Đủ | |
 | F-41 | Must | EU-11 | Đủ | |
 | F-42 | Could | EU-11 | Đủ | |
 | F-43 | Could | EU-11 | Đủ | |
 | F-44 | Could | EU-11 | Đủ | |
-| F-45 | Should | EU-13, EU-05, M02 | Thiếu một phần | Chưa có khung đổi vai trò Người sửa và Người xem; chữ "trưởng nhóm" đổi thành "Chủ chuyến" |
+| F-45 | Should | EU-13, EU-05, M02 | Đủ | Đổi vai trò ở 13n, 13o; dùng chữ "Chủ chuyến" |
 | F-46 | Could | EU-13, EU-03 | Đủ | |
 | F-47 | Should | EU-13, EU-39 | Đủ | |
 | F-48 | Should | EU-14, EU-10 | Đủ | Link mở app nếu đã cài, chưa cài thì mở Google Play (Sang chốt 15/12). Cần App Links: lệch rule 02 ("không dùng App Links"), ghi ở API |
@@ -346,7 +346,7 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-56 | Could | EU-22, EU-36 | Đủ | |
 | F-57 | Could | EU-54 | Đủ | |
 | F-58 | Must | EU-06 | Đủ | |
-| F-59 | Should | EU-06, EU-36 | Thiếu một phần | Chưa có khung Đã lưu: bài viết (36 chỉ có địa điểm, lịch trình) |
+| F-59 | Should | EU-06, EU-36 | Đủ | Đã lưu: bài viết ở 36o |
 | F-60 | Could | EU-06 | Đủ | |
 | F-61 | Should | EU-60 | Đủ | |
 | F-62 | Should | EU-50, M05 | Đủ | |
@@ -365,15 +365,15 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-75 | Could | EU-06, EU-42 | Đủ | |
 | F-76 | Should | EU-05 | Đủ | |
 | F-77 | Should | EU-05, M05 | Đủ | |
-| F-78 | Could | EU-39, EU-60 | Thiếu một phần | Chưa có khung bài đã dịch và nút xem bản gốc |
+| F-78 | Could | EU-39, EU-60 | Đủ | Bài đã dịch và nút xem bản gốc ở 60h |
 | F-79 | Could | EU-47 | Đủ | |
-| F-80 | Must | AD-02, AD-03 | Thiếu | `[ĐỀ XUẤT]` chưa có design |
-| F-81 | Must | AD-03, AD-04 | Thiếu | `[ĐỀ XUẤT]` chưa có design; phía app cần khung "tài khoản bị khoá" khi đăng nhập |
-| F-82 | Could | AD-05 | Thiếu | `[ĐỀ XUẤT]` chưa có design |
-| F-83 | Could | AD-06, AD-07 | Thiếu | `[ĐỀ XUẤT]` chưa có design |
-| F-84 | Should | AD-08 | Thiếu | `[ĐỀ XUẤT]` chưa có design |
-| F-85 | Should | AD-09 | Thiếu | `[ĐỀ XUẤT]` chưa có design |
-| F-86 | Should | AD-10 | Thiếu | `[ĐỀ XUẤT]` chưa có design |
+| F-80 | Must | AD-02, AD-03 | Đủ | Khung 02, 02b…, 03 tới 03f |
+| F-81 | Must | AD-03, AD-04 | Đủ | AD-04 khung 04 tới 04d; phía app ở 71i |
+| F-82 | Could | AD-05 | Đủ | Khung 05 tới 05f |
+| F-83 | Could | AD-06, AD-07 | Đủ | Tour 06 tới 06e; sự kiện 07 tới 07e |
+| F-84 | Should | AD-08 | Đủ | Khung 08 tới 08d |
+| F-85 | Should | AD-09 | Đủ | Khung 09 tới 09e |
+| F-86 | Should | AD-10 | Đủ | Khung 10 tới 10d |
 | F-87 | Must | — | N/A | Non-UI, chạy ở máy chủ |
 | F-88 | Must | — | N/A | Non-UI, dữ liệu nền |
 | F-89 | Should | — | N/A | Non-UI, hạ tầng |
@@ -389,12 +389,12 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | Won't | 1 | 0 |
 | **Cộng** | **90** | **30** |
 
-Trạng thái phủ: Đủ 69 · Thiếu một phần 9 · Thiếu 7 (đều ở `AD`) · N/A 5. 90 mã ở mục 3 đều có dòng ở mục 4.
+Trạng thái phủ: Đủ 83 · Thiếu một phần 2 (F-15, F-19) · Thiếu 0 · N/A 5. 90 mã ở mục 3 đều có dòng ở mục 4.
 
 ## 5. Việc cần làm trước tầng sau
 
 | # | Việc | Ai | Chặn gì |
 |---|---|---|---|
-| 1 | Vẽ khung còn thiếu trước userflow (Sang chốt 15/12): F-04 (72f), F-19 (huỷ, lỗi AI), F-20 (phương án thay thế), F-39 (hết lượt ở lập lịch và quét hoá đơn), F-45 (đổi vai trò), F-59 (Đã lưu: bài), F-78 (bài đã dịch), F-81 (tài khoản bị khoá), WB-03 | Design | Userflow nhánh lỗi của các mã này |
-| 2 | Vẽ workspace `AD` (10 màn web) trước userflow (Sang chốt 15/12) | Design | F-80 tới F-86 |
+| 1 | ✅ Vẽ khung còn thiếu (Sang chốt 15/12). Còn lại: F-19 khung AI lỗi hoặc quá 60 giây · F-15 dòng thông tin máy ở 39n · F-14 gỡ khung 39m | Design | Userflow nhánh lỗi của F-19 |
+| 2 | ✅ Vẽ workspace `AD` (10 màn web, `admin.html`), Sang duyệt từng màn | Design | — |
 | 3 | Lập phiếu CR với khách cho các mã `Cần CR` | PO | Nghiệm thu hợp đồng, không chặn viết API |
