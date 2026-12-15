@@ -608,6 +608,6 @@ flowchart TD
 
 | # | Việc | Đề xuất | Chặn gì |
 |---|---|---|---|
-| 1 | Sửa câu trên RD-74 theo R-13.5: chuyến chuyển cho Người sửa vào chuyến sớm nhất (Sang chốt 15/12) | Design vẽ lại, Sang duyệt | Không chặn PRD |
+| 1 | ✅ Sửa câu trên RD-74 theo R-13.5: mục "Chuyển cho người đi cùng" trong app, cảnh báo chung trên web (Sang duyệt 15/12) | Design | — |
 | 2 | `SCR-EU-S01` màn khởi động và `S04` bắt buộc cập nhật bản mới chưa vẽ | Không vẽ, ghi ở PRD là màn hệ thống | Không chặn |
 | 3 | Link chia sẻ cần App Links, lệch rule 02 | Mobile TL sửa rule khi viết API | API chia sẻ |

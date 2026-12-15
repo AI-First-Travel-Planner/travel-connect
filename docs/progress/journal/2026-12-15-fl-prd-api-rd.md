@@ -46,3 +46,4 @@
   28. RD-74 vênh mục 8: "Chuyển cho Người sửa" → giữ quyết định mục 8 (Chủ chuyến xoá tài khoản thì chuyến chuyển cho Người sửa vào chuyến sớm nhất, không có thì xoá chuyến); câu trên RD-74 phải sửa theo, vẽ lại rồi duyệt.
   29. Năm quy tắc suy luận: "Duyệt cả 5" → R-02.3, R-03.9, R-05.6, R-07.7, R-12.3 ghi nguồn "Sang duyệt 15/12".
   30. Tệp cũ `spikes/design/USERFLOW.md`: "Thêm dòng trỏ sang" → giữ tệp, thêm dòng đầu trỏ sang `rd-spec/USERFLOW.md`. Không treo luật nào. Tầng tiếp: PRD.
+  31. Sang duyệt RD-74 ("ok duyệt RD-74"): màn xoá trong app tách chuyến mình tạo có Người sửa thành mục "Chuyển cho người đi cùng" (Người sửa vào sớm nhất thành Chủ chuyến, mình rời chuyến, khoản chi giữ cho nhóm); chuyến không có Người sửa ghi người đi cùng cũng mất; chỉ đếm chuyến mình tạo; hộp xác nhận lần hai ghi trừ chuyến được chuyển; web 74g ghi cả hai trường hợp. Đóng mục Còn mở 1 của userflow. Không treo luật nào.
