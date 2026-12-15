@@ -56,6 +56,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  # `flutter run` không kèm --flavor thì chạy bản dev.
+  default-flavor: dev
 
   # Ảnh bìa điểm đến lấy từ bộ prototype (nguồn và giấy phép: assets/photos/CREDITS.md)
   assets:

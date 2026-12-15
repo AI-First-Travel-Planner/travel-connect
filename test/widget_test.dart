@@ -40,4 +40,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(L10n.optionsQuestion), findsOneWidget);
   });
+
+  testWidgets('TC-07: MaterialApp.theme là AppTheme.light()', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.theme, same(AppTheme.light()));
+  });
 }
