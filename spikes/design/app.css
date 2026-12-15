@@ -203,6 +203,12 @@ figcaption a{margin-right:8px;font-weight:700;color:var(--color-text-primary)}
 .foot b{display:block;font-size:17px}
 .ui .min61{left:12px;top:44px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff}
 .ui .stop61{position:absolute;right:12px;top:44px;min-height:48px;padding:0 18px;border:0;border-radius:24px;background:rgba(255,255,255,.2);color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+/* AI lỗi hoặc quá 60 giây */
+.err61 .tell{top:196px}
+.err61 .walker{top:256px}
+.err61 .foot{top:auto;bottom:16px;left:16px;right:16px;padding:16px;border-radius:24px;background:#fff;box-shadow:0 12px 28px rgba(11,46,94,.28)}
+.ui .err61 .foot p{margin-bottom:12px;color:var(--color-text-primary)}
+.ui .err61 .home61{margin-top:4px}
 @media(prefers-reduced-motion:reduce){.trip61 *,.trip61{animation:none!important}.trip61 .tell span:first-child{opacity:1!important}}
 
 /* So sánh 3 phương án */
