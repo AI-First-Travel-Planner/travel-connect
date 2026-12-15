@@ -1,10 +1,10 @@
 # Feature List — AI Travel Planner theo bộ prototype RD
 
-> Schema: FL-1.0 · Version: v1.3 · Ngày: 15/12/2026
+> Schema: FL-1.0 · Version: v1.4 · Ngày: 15/12/2026
 > Nguồn: prototype `spikes/design/` (41 màn, 365 khung) · trang quản trị `spikes/design/admin.html` (10 màn AD) · [DANH-MUC.md](../DANH-MUC.md) · [TINH-NANG.md](../TINH-NANG.md)
 > PRD nguồn: chưa có. Thứ tự do Sang chốt: FL → userflow → PRD → API contract. Mã tính năng `F-NN` đặt ở file này, PRD viết sau sẽ dùng lại đúng mã.
 > Quyết định nền: [journal 2026-12-15-fl-prd-api-rd.md](../../../docs/progress/journal/2026-12-15-fl-prd-api-rd.md)
-> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27).
+> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27). · v1.4: theo câu hỏi mở của PRD, F-11 bỏ chọn ngôn ngữ (chỉ tiếng Việt), F-10 bỏ vị trí nền, F-01 đăng ký dùng câu chung; RD-71, RD-39b, RD-47d chờ sửa (journal mục 34–36).
 
 ## Config digest
 
@@ -171,7 +171,7 @@ Cột "Hợp đồng": `SOW` = có trong SOW hoặc BRD · `Cần CR` = vượt 
 | F-08 | Xoá tài khoản 2 bước, nói rõ dữ liệu xoá ngay và trong 30 ngày, cảnh báo chuyến có người đi cùng, đăng xuất sau khi xoá; xoá được từ web | EU-74 · WB-03 | Must | SOW |
 | F-09 | Đăng xuất, báo trước khi còn thay đổi chưa gửi | EU-39: 39o, 39p | Must | SOW |
 | F-10 | Quyền riêng tư: bật tắt gửi báo cáo lỗi, quyền vị trí, chính sách và điều khoản mở trong app | EU-47: 47, 47d, 47g, 47h · EU-71 | Must | SOW |
-| F-11 | Ngôn ngữ, tiền tệ hiển thị, giao diện tối | EU-39: 39b, 39c, 39d | Could | Cần CR |
+| F-11 | Tiền tệ hiển thị, giao diện tối. Chỉ tiếng Việt, không chọn ngôn ngữ (Sang chốt 15/12) | EU-39: 39c, 39d | Could | Cần CR |
 | F-12 | Chọn loại thông báo, mỗi loại một công tắc | EU-39: 39e | Should | SOW |
 | F-13 | Dùng khi mất mạng: tải trước chuyến, hàng đợi thay đổi, gửi khi có mạng, chọn bản khi xung đột | EU-39: 39f–39k | Should | SOW |
 | F-14 | Nhập mã giới thiệu — bỏ, chưa có luật thưởng (Sang chốt 15/12) | EU-39: 39m (đã gỡ khỏi prototype) | Won't | — |
@@ -288,7 +288,7 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 
 | Mã | Ưu tiên | SCR | Trạng thái | Ghi chú |
 |---|---|---|---|---|
-| F-01 | Must | EU-71 | Đủ | |
+| F-01 | Must | EU-71 | Thiếu một phần | Đăng ký với email đã có tài khoản phải dùng câu chung, bỏ câu "Email này đã có tài khoản" |
 | F-02 | Must | EU-71 | Đủ | |
 | F-03 | Should | EU-72, EU-39, WB-01 | Đủ | |
 | F-04 | Must | EU-72, WB-02 | Đủ | Khung 72f đã gỡ, 72g dùng câu chung cho mọi email |
@@ -297,8 +297,8 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-07 | Must | EU-73, EU-31 | Đủ | |
 | F-08 | Must | EU-74, WB-03 | Đủ | WB-03 vẽ ở 74e tới 74h |
 | F-09 | Must | EU-39 | Đủ | |
-| F-10 | Must | EU-47 | Đủ | |
-| F-11 | Could | EU-39 | Đủ | |
+| F-10 | Must | EU-47 | Thiếu một phần | RD-47d phải gỡ công tắc báo trễ khi không mở app (không xin vị trí nền) |
+| F-11 | Could | EU-39 | Thiếu một phần | Khung 39b (chọn ngôn ngữ) phải gỡ |
 | F-12 | Should | EU-39 | Đủ | |
 | F-13 | Should | EU-39 | Đủ | |
 | F-14 | Won't | — | N/A | Bỏ, không có API. Khung 39m đã gỡ khỏi prototype |
@@ -389,7 +389,7 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | Won't | 1 | 0 |
 | **Cộng** | **90** | **30** |
 
-Trạng thái phủ: Đủ 85 · Thiếu một phần 0 · Thiếu 0 · N/A 5. 90 mã ở mục 3 đều có dòng ở mục 4.
+Trạng thái phủ: Đủ 82 · Thiếu một phần 3 (F-01, F-10, F-11) · Thiếu 0 · N/A 5. 90 mã ở mục 3 đều có dòng ở mục 4.
 
 ## 5. Việc cần làm trước tầng sau
 
@@ -398,3 +398,4 @@ Trạng thái phủ: Đủ 85 · Thiếu một phần 0 · Thiếu 0 · N/A 5. 9
 | 1 | ✅ Vẽ khung còn thiếu (Sang chốt 15/12), xong cả F-19 (61f, 61g), F-15 (39n), F-14 (gỡ 39m) | Design | — |
 | 2 | ✅ Vẽ workspace `AD` (10 màn web, `admin.html`), Sang duyệt từng màn | Design | — |
 | 3 | Lập phiếu CR với khách cho các mã `Cần CR` | PO | Nghiệm thu hợp đồng, không chặn viết API |
+| 4 | Sửa RD-71 (đăng ký câu chung), gỡ RD-39b (chọn ngôn ngữ), gỡ công tắc ở RD-47d (vị trí nền) | Design | Không chặn PRD, API |
