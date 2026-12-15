@@ -1,5 +1,7 @@
 # Userflow theo bộ prototype RD
 
+> Đã thay bằng [rd-spec/USERFLOW.md](rd-spec/USERFLOW.md) (luồng nghiệp vụ có quy tắc trên cạnh, theo FL v1.3, Sang duyệt 15/12/2026). Tệp này giữ lại để tra mọi cạnh điều hướng của bản 350 khung; nhãn giai đoạn ở đây không còn dùng.
+
 Sinh từ điều hướng trong `spikes/design/man-*.js`: 41 màn, 350 khung, 575 cạnh. Chi tiết từng màn ở [TINH-NANG.md](TINH-NANG.md).
 
 Cách đọc: ô là màn hoặc khung. Mã `RD-XX` là màn, chữ cái sau mã là khung con (bước, tấm dưới, trạng thái). Mũi tên là thao tác người dùng. Ô viền đứt là màn khác mà khung dẫn ra hoặc dẫn vào.
