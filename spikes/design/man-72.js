@@ -14,7 +14,7 @@ SCREEN.forgot = S => {
 SCREEN.forgot.input = (app, e) => SCREEN.login.input(app, e);
 
 /* Hộp thư giả: một email mới nhất */
-OVER.box72 = (S, k) => { const v = k === 'v'; return sheet63('Hộp thư', '', `<article class="em72"><small>Lịch trình AI · 09:30</small><b>${v ? 'Xác minh email của bạn' : 'Đặt lại mật khẩu'}</b><p>${v ? 'Bấm nút bên dưới để xác minh email cho tài khoản của bạn.' : 'Bạn vừa yêu cầu đặt lại mật khẩu. Nếu không phải bạn, hãy bỏ qua email này.'}</p><button type="button" class="btn primary block" ${a('link72', k)}>${v ? 'Xác minh email' : 'Đặt mật khẩu mới'}</button></article>`, 's13'); };
+OVER.box72 = (S, k) => { const v = k === 'v'; return sheet63('Hộp thư', '', `<article class="em72"><small>Travel Connect · 09:30</small><b>${v ? 'Xác minh email của bạn' : 'Đặt lại mật khẩu'}</b><p>${v ? 'Bấm nút bên dưới để xác minh email cho tài khoản của bạn.' : 'Bạn vừa yêu cầu đặt lại mật khẩu. Nếu không phải bạn, hãy bỏ qua email này.'}</p><button type="button" class="btn primary block" ${a('link72', k)}>${v ? 'Xác minh email' : 'Đặt mật khẩu mới'}</button></article>`, 's13'); };
 /* Trang web mở từ email */
 const hide72 = m => m.replace(/^(.{2})[^@]*/, (_, x) => x + '•••');
 SCREEN.web72 = S => {
