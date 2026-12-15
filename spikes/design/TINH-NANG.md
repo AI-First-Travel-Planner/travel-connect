@@ -8,7 +8,7 @@ Mỗi màn gồm: giai đoạn · PO (story, tiêu chí chấp nhận, ưu tiên
 
 ## Quy ước chung của frontend
 
-Nguồn: `spikes/design/man-XX.js`, `app.js`, design system ở `spikes/design/design-system/`, MASTER.md và page spec ở `specs/afp-design/app/`. Tên component lấy theo danh mục design system (`ds.js`). Token lấy theo `tokens.css` (`--color-*`, `--space-*`, `--radius-*`, `--motion-*`). Thanh dưới năm mục: Trang chủ, Khám phá, nút máy ảnh, Cộng đồng, Tài khoản.
+Nguồn: `spikes/design/man-XX.js`, `app.js`, token và style gốc ở `spikes/design/design-system/` (`tokens.css`, `components.css`, `motion.css`), MASTER.md và page spec ở `specs/afp-design/app/`. Token lấy theo `tokens.css` (`--color-*`, `--space-*`, `--radius-*`, `--motion-*`). Thanh dưới năm mục: Trang chủ, Khám phá, nút máy ảnh, Cộng đồng, Tài khoản.
 
 Quy ước chung cho mọi màn:
 - 4 trạng thái dùng `StateView` theo MASTER §6: đang tải là skeleton đúng hình khối, rỗng có một câu và một nút, lỗi là MSG-ERR kèm mã tham chiếu và nút "Thử lại", mất mạng là MSG-NET kèm "Thử lại".

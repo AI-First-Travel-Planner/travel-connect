@@ -5,6 +5,8 @@ const IMG = x => { const p = x?.p || x; return `style="background-image:url(phot
 /* Hành động gắn vào phần tử: a('tên', tham số…) */
 const a = (...x) => `data-a='${JSON.stringify(x)}'`;
 const ib = (n, label, act, c = '', w = 0) => `<button type="button" class="iconbtn ${c}" aria-label="${label}" ${act}>${I(n, w)}</button>`;
+/* Hình đại diện mặc định khi người dùng chưa chọn ảnh */
+const AVATAR = '<svg viewBox="0 0 96 96" aria-hidden="true"><path fill="#BFDDFF" d="M0 0h96v96H0z"/><path fill="#0B2E5E" d="M27 40h42v24a8 8 0 0 1-8 8H35a8 8 0 0 1-8-8z"/><path fill="#0862D2" d="M12 96c2-18 16-25 36-25s34 7 36 25z"/><path fill="#F2BC92" d="M41 58h14v13a7 7 0 0 1-14 0z"/><ellipse cx="48" cy="48" rx="17" ry="18" fill="#FFD5B2"/><path fill="#FFC22E" d="M48 7c9 14 24 24 38 29 3 2 2 6-2 6H12c-4 0-5-4-2-6C24 31 39 21 48 7z"/><g fill="#0B2E5E"><circle cx="41" cy="50" r="2.300"/><circle cx="55" cy="50" r="2.300"/></g><path fill="none" stroke="#0B2E5E" stroke-width="2.400" stroke-linecap="round" d="M42 57c3 4 9 4 12 0"/></svg>';
 const ava = (t, c = '') => `<span class="ava ${t === 'me' ? 'own' : c}" aria-hidden="true">${t === 'me' ? AVATAR : t}</span>`;
 const esc = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const star = (r, n = '') => `<span class="star">${I('star', 1)}${r}${n ? `<i>(${n})</i>` : ''}</span>`;
