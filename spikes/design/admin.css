@@ -138,3 +138,19 @@ figcaption a{margin-right:8px;font-weight:700;color:var(--color-text-primary)}
 .av04{border-radius:50%!important;font-size:14px;font-style:normal;font-weight:700}
 .go04{text-align:right;white-space:nowrap}
 .none04{margin:24px 0;text-align:center;color:var(--color-text-secondary)}
+
+/* Đóng góp địa điểm (AD-05) */
+.kv05{display:grid;grid-template-columns:96px 1fr;gap:8px 16px;margin:4px 0 0;font-size:14px;line-height:20px}
+.kv05 dt{color:var(--color-text-secondary)}.kv05 dd{margin:0;font-weight:600}
+.lk05{display:inline-flex;align-items:center;gap:6px;color:var(--color-primary);font-weight:600;text-decoration:none}.lk05 .i{width:18px;height:18px}
+.star05{display:flex;align-items:center;gap:4px;font-weight:700;color:var(--color-text-primary)}.star05 .i{width:20px;height:20px;color:var(--color-warning)}
+.ba05{display:grid;grid-template-columns:1fr 24px 1fr;gap:16px;align-items:center}
+.ba05>div{display:grid;gap:4px;padding:16px;border-radius:var(--radius-md);background:var(--color-surface-variant)}
+.ba05 small{font-size:12px;line-height:16px;color:var(--color-text-secondary)}.ba05 b{font-size:16px;line-height:24px}
+.ba05 .nw05{background:var(--color-primary-container);color:var(--color-on-primary-container)}
+.ba05>.i{color:var(--color-text-secondary)}
+.rd05{display:grid;gap:4px}
+.rd05 label{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 12px;border-radius:var(--radius-md);cursor:pointer}
+.rd05 label:has(:checked){background:var(--color-primary-container)}
+.rd05 input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--color-primary)}
+.tb05{margin-top:24px}
