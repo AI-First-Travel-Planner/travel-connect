@@ -1,0 +1,646 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/l10n/strings.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_mascot.dart';
+import 'widgets/auth_field.dart';
+import 'widgets/auth_hero.dart';
+import 'widgets/google_button.dart';
+
+enum AuthPage { welcome, signup, login }
+
+/// RD-71: màn chào, đăng ký và đăng nhập.
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({
+    super.key,
+    this.initialPage = AuthPage.welcome,
+    this.onGoogle,
+    this.onLogin,
+    this.onForgotPassword,
+    this.onVerifyEmail,
+    this.onTerms,
+    this.onPrivacy,
+  });
+
+  final AuthPage initialPage;
+  final VoidCallback? onGoogle;
+  final VoidCallback? onLogin;
+  final VoidCallback? onForgotPassword;
+  final ValueChanged<String>? onVerifyEmail;
+  final VoidCallback? onTerms;
+  final VoidCallback? onPrivacy;
+
+  @override
+  State<AuthScreen> createState() => _AuthScreenState();
+}
+
+class _AuthScreenState extends State<AuthScreen> {
+  static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  late AuthPage _page = widget.initialPage;
+
+  final _username = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+
+  bool _showPassword = false;
+  bool _showConfirm = false;
+  bool _consent = false;
+  String _message = '';
+
+  String? _usernameError;
+  String? _emailError;
+  String? _passwordError;
+  String? _confirmError;
+  String? _consentError;
+
+  @override
+  void dispose() {
+    _username.dispose();
+    _email.dispose();
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  void _go(AuthPage page) {
+    setState(() {
+      _page = page;
+      _message = '';
+      _usernameError = null;
+      _emailError = null;
+      _passwordError = null;
+      _confirmError = null;
+      _consentError = null;
+      _password.clear();
+      _confirm.clear();
+      _showPassword = false;
+      _showConfirm = false;
+    });
+  }
+
+  void _back() {
+    if (_page == AuthPage.welcome) return;
+    _go(AuthPage.welcome);
+  }
+
+  void _submitSignup() {
+    final username = _username.text.trim();
+    final email = _email.text.trim();
+    final password = _password.text;
+    final confirm = _confirm.text;
+
+    setState(() {
+      _usernameError = username.isEmpty ? L10n.authUsernameRequired : null;
+      _emailError = email.isEmpty
+          ? L10n.authEmailRequired
+          : !_emailPattern.hasMatch(email)
+              ? L10n.authEmailInvalid
+              : null;
+      _passwordError = password.isEmpty
+          ? L10n.authPasswordRequired
+          : password.length < 8
+              ? L10n.authPasswordShort
+              : null;
+      _confirmError = confirm.isEmpty
+          ? L10n.authConfirmRequired
+          : confirm != password
+              ? L10n.authConfirmMismatch
+              : null;
+      _consentError = _consent ? null : L10n.authConsentError;
+    });
+
+    final invalid = _usernameError != null ||
+        _emailError != null ||
+        _passwordError != null ||
+        _confirmError != null ||
+        _consentError != null;
+    if (invalid) return;
+
+    widget.onVerifyEmail?.call(email);
+  }
+
+  void _submitLogin() {
+    final email = _email.text.trim();
+    final password = _password.text;
+
+    setState(() {
+      _emailError = email.isEmpty ? L10n.authEmailRequired : !_emailPattern.hasMatch(email) ? L10n.authEmailInvalid : null;
+      _passwordError = password.isEmpty ? L10n.authPasswordRequired : null;
+      _message = '';
+    });
+    if (_emailError != null || _passwordError != null) return;
+
+    if (widget.onLogin != null) {
+      widget.onLogin!();
+      return;
+    }
+    setState(() => _message = L10n.authWrongCredentials);
+  }
+
+  void _clear(void Function() clear) {
+    if (!mounted) return;
+    setState(clear);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        top: false,
+        child: switch (_page) {
+          AuthPage.welcome => _Welcome(
+              onGoogle: widget.onGoogle,
+              onSignup: () => _go(AuthPage.signup),
+              onLogin: () => _go(AuthPage.login),
+              onPrivacy: widget.onPrivacy,
+            ),
+          AuthPage.signup => _FormPage(
+              hero: const AuthHero(title: L10n.authSignup, subtitle: L10n.authSignupSub),
+              onBack: _back,
+              fields: [
+                AuthField(
+                  label: L10n.authUsername,
+                  controller: _username,
+                  icon: Icons.person_outline,
+                  hint: L10n.authUsernameHint,
+                  textInputAction: TextInputAction.next,
+                  error: _usernameError,
+                  onChanged: (_) => _clear(() => _usernameError = null),
+                ),
+                AuthField(
+                  label: L10n.authEmail,
+                  controller: _email,
+                  icon: Icons.mail_outline,
+                  hint: L10n.authEmailHint,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  error: _emailError,
+                  onChanged: (_) => _clear(() => _emailError = null),
+                ),
+                AuthField(
+                  label: L10n.authPassword,
+                  controller: _password,
+                  icon: Icons.lock_outline,
+                  obscure: !_showPassword,
+                  hint: L10n.authPasswordHint,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.newPassword],
+                  error: _passwordError,
+                  onChanged: (_) => _clear(() => _passwordError = null),
+                  trailing: _EyeButton(
+                    shown: _showPassword,
+                    onPressed: () => setState(() => _showPassword = !_showPassword),
+                  ),
+                ),
+                AuthField(
+                  label: L10n.authConfirmPassword,
+                  controller: _confirm,
+                  icon: Icons.lock_outline,
+                  obscure: !_showConfirm,
+                  hint: L10n.authConfirmPasswordHint,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.newPassword],
+                  error: _confirmError,
+                  onSubmitted: (_) => _submitSignup(),
+                  onChanged: (_) => _clear(() => _confirmError = null),
+                  trailing: _EyeButton(
+                    shown: _showConfirm,
+                    onPressed: () => setState(() => _showConfirm = !_showConfirm),
+                  ),
+                ),
+                _ConsentCheckbox(
+                  key: const Key('consent'),
+                  checked: _consent,
+                  invalid: _consentError != null,
+                  onChanged: (value) => setState(() {
+                    _consent = value;
+                    _consentError = null;
+                  }),
+                  onTerms: widget.onTerms,
+                  onPrivacy: widget.onPrivacy,
+                ),
+                if (_consentError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, top: 2),
+                    child: Text(
+                      _consentError!,
+                      style: const TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600, color: AppColors.error),
+                    ),
+                  ),
+              ],
+              actions: [
+                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _submitSignup),
+                _SwitchLine(
+                  text: L10n.authHaveAccount,
+                  action: L10n.authLogin,
+                  onPressed: () => _go(AuthPage.login),
+                ),
+              ],
+            ),
+          AuthPage.login => _FormPage(
+              hero: const AuthHero(title: L10n.authLogin, subtitle: L10n.authLoginSub, mood: MascotMood.happy),
+              onBack: _back,
+              fields: [
+                AuthField(
+                  label: L10n.authEmail,
+                  controller: _email,
+                  icon: Icons.mail_outline,
+                  hint: L10n.authLoginEmailHint,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  error: _emailError,
+                  onChanged: (_) => _clear(() => _emailError = null),
+                ),
+                AuthField(
+                  label: L10n.authPassword,
+                  controller: _password,
+                  icon: Icons.lock_outline,
+                  obscure: !_showPassword,
+                  hint: L10n.authPasswordHint,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
+                  error: _passwordError,
+                  onSubmitted: (_) => _submitLogin(),
+                  onChanged: (_) => _clear(() => _passwordError = null),
+                  trailing: _EyeButton(
+                    shown: _showPassword,
+                    onPressed: () => setState(() => _showPassword = !_showPassword),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: widget.onForgotPassword,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(0, 48),
+                      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                    ),
+                    child: const Text(L10n.authForgot),
+                  ),
+                ),
+              ],
+              actions: [
+                _PrimaryButton(label: L10n.authLogin, onPressed: _submitLogin),
+                if (_message.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.errorContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(Icons.error_outline, size: 20, color: AppColors.error),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(_message, style: const TextStyle(fontSize: 14, height: 20 / 14, color: AppColors.error)),
+                        ),
+                      ],
+                    ),
+                  ),
+                Row(
+                  children: [
+                    const Expanded(child: Divider(color: AppColors.divider)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(L10n.authOr, style: const TextStyle(fontSize: 14, color: AppColors.textMuted)),
+                    ),
+                    const Expanded(child: Divider(color: AppColors.divider)),
+                  ],
+                ),
+                GoogleButton(label: L10n.authContinueGoogle, onPressed: widget.onGoogle),
+                _SwitchLine(
+                  text: L10n.authNoAccount,
+                  action: L10n.authSignup,
+                  onPressed: () => _go(AuthPage.signup),
+                ),
+              ],
+            ),
+        },
+      ),
+    );
+  }
+}
+
+class _Welcome extends StatelessWidget {
+  const _Welcome({
+    required this.onGoogle,
+    required this.onSignup,
+    required this.onLogin,
+    required this.onPrivacy,
+  });
+
+  final VoidCallback? onGoogle;
+  final VoidCallback onSignup;
+  final VoidCallback onLogin;
+  final VoidCallback? onPrivacy;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Expanded(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(40)),
+                  child: Image.asset(
+                    'assets/photos/hoian.jpg',
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, _, _) => const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [AppColors.blue100, AppColors.blue50, AppColors.sun100],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: -56,
+                child: Center(
+                  child: Container(
+                    width: 112,
+                    height: 112,
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      shape: BoxShape.circle,
+                      boxShadow: AppElevation.card,
+                    ),
+                    alignment: Alignment.center,
+                    child: const AppMascot(size: 70),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 68, 24, 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                L10n.authWelcomeTitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 26,
+                  height: 34 / 26,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 20),
+              GoogleButton(label: L10n.authContinueGoogle, onPressed: onGoogle),
+              const SizedBox(height: 12),
+              _PrimaryButton(label: L10n.authSignupEmail, onPressed: onSignup),
+              const SizedBox(height: 2),
+              _SwitchLine(text: L10n.authHaveAccount, action: L10n.authLogin, onPressed: onLogin),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 44,
+          child: TextButton(
+            onPressed: onPrivacy,
+            style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+            child: const Text(L10n.authPrivacy, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FormPage extends StatelessWidget {
+  const _FormPage({
+    required this.hero,
+    required this.onBack,
+    required this.fields,
+    required this.actions,
+  });
+
+  final Widget hero;
+  final VoidCallback onBack;
+  final List<Widget> fields;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Stack(
+          children: [
+            hero,
+            Positioned(
+              left: 4,
+              top: MediaQuery.paddingOf(context).top + 4,
+              child: IconButton(
+                onPressed: onBack,
+                icon: const Icon(Icons.arrow_back),
+                color: AppColors.blue900,
+                tooltip: L10n.back,
+              ),
+            ),
+          ],
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final field in fields) ...[field, const SizedBox(height: 14)],
+                const SizedBox(height: 2),
+                ...actions,
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PrimaryButton extends StatelessWidget {
+  const _PrimaryButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 56,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.6), offset: const Offset(0, 8), blurRadius: 18, spreadRadius: -8)],
+        ),
+        child: FilledButton(
+          onPressed: onPressed,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.onPrimary,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            elevation: 0,
+            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          child: Text(label),
+        ),
+      ),
+    );
+  }
+}
+
+class _SwitchLine extends StatelessWidget {
+  const _SwitchLine({required this.text, required this.action, required this.onPressed});
+
+  final String text;
+  final String action;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(text, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+          TextButton(
+            onPressed: onPressed,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EyeButton extends StatelessWidget {
+  const _EyeButton({required this.shown, required this.onPressed});
+
+  final bool shown;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: shown ? L10n.authHidePassword : L10n.authShowPassword,
+      icon: Icon(shown ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 22),
+      color: AppColors.textMuted,
+    );
+  }
+}
+
+class _ConsentCheckbox extends StatelessWidget {
+  const _ConsentCheckbox({
+    super.key,
+    required this.checked,
+    required this.invalid,
+    required this.onChanged,
+    required this.onTerms,
+    required this.onPrivacy,
+  });
+
+  final bool checked;
+  final bool invalid;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback? onTerms;
+  final VoidCallback? onPrivacy;
+
+  @override
+  Widget build(BuildContext context) {
+    final link = TextStyle(
+      fontSize: 15,
+      height: 24 / 15,
+      fontWeight: FontWeight.w600,
+      color: AppColors.primary,
+      decoration: TextDecoration.underline,
+    );
+    return InkWell(
+      onTap: () => onChanged(!checked),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: checked ? AppColors.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(
+                    color: invalid ? AppColors.error : checked ? AppColors.primary : AppColors.textMuted,
+                    width: 2,
+                  ),
+                ),
+                child: checked ? const Icon(Icons.check, size: 16, color: AppColors.onPrimary) : null,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  style: const TextStyle(fontSize: 15, height: 24 / 15, color: AppColors.textSecondary),
+                  children: [
+                    const TextSpan(text: L10n.authConsentPrefix),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.baseline,
+                      baseline: TextBaseline.alphabetic,
+                      child: GestureDetector(
+                        onTap: onTerms,
+                        child: Text(L10n.authTerms, style: link),
+                      ),
+                    ),
+                    const TextSpan(text: L10n.authConsentAnd),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.baseline,
+                      baseline: TextBaseline.alphabetic,
+                      child: GestureDetector(
+                        onTap: onPrivacy,
+                        child: Text(L10n.authPrivacy, style: link),
+                      ),
+                    ),
+                    const TextSpan(text: L10n.authConsentEnd),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

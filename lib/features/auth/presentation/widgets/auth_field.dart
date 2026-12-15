@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+
+class AuthField extends StatefulWidget {
+  const AuthField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.icon,
+    this.obscure = false,
+    this.error,
+    this.trailing,
+    this.hint,
+    this.keyboardType,
+    this.textInputAction,
+    this.autofillHints,
+    this.focusNode,
+    this.onChanged,
+    this.onSubmitted,
+    this.textCapitalization = TextCapitalization.none,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final IconData? icon;
+  final bool obscure;
+  final String? error;
+  final Widget? trailing;
+  final String? hint;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final Iterable<String>? autofillHints;
+  final FocusNode? focusNode;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final TextCapitalization textCapitalization;
+
+  @override
+  State<AuthField> createState() => _AuthFieldState();
+}
+
+class _AuthFieldState extends State<AuthField> {
+  FocusNode? _ownFocus;
+  late FocusNode _focus;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus = widget.focusNode ?? (_ownFocus = FocusNode());
+    _focus.addListener(_onFocus);
+  }
+
+  @override
+  void didUpdateWidget(covariant AuthField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.focusNode != oldWidget.focusNode) {
+      _focus.removeListener(_onFocus);
+      _ownFocus?.dispose();
+      _ownFocus = null;
+      _focus = widget.focusNode ?? (_ownFocus = FocusNode());
+      _focus.addListener(_onFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_onFocus);
+    _ownFocus?.dispose();
+    super.dispose();
+  }
+
+  void _onFocus() => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
+    final focused = _focus.hasFocus;
+    final error = widget.error;
+    final borderColor = error != null
+        ? AppColors.error
+        : focused
+            ? AppColors.primary
+            : AppColors.divider;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 6),
+          child: Text(
+            widget.label,
+            style: const TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+          ),
+        ),
+        AnimatedContainer(
+          duration: AppMotion.fast,
+          constraints: const BoxConstraints(minHeight: 58),
+          padding: EdgeInsets.only(left: 16, right: widget.trailing == null ? 16 : 4),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: borderColor, width: error != null || focused ? 2 : 1.5),
+            boxShadow: focused && error == null
+                ? [const BoxShadow(color: AppColors.blue50, spreadRadius: 4)]
+                : const [BoxShadow(color: Color(0x0D0D3064), offset: Offset(0, 1), blurRadius: 2)],
+          ),
+          child: Row(
+            children: [
+              if (widget.icon != null) ...[
+                Icon(widget.icon, size: 22, color: focused ? AppColors.primary : AppColors.textMuted),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: _focus,
+                  obscureText: widget.obscure,
+                  keyboardType: widget.keyboardType,
+                  textInputAction: widget.textInputAction,
+                  autofillHints: widget.autofillHints,
+                  textCapitalization: widget.textCapitalization,
+                  onChanged: widget.onChanged,
+                  onSubmitted: widget.onSubmitted,
+                  style: const TextStyle(fontSize: 16, color: AppColors.textPrimary),
+                  cursorColor: AppColors.primary,
+                  decoration: InputDecoration(
+                    isCollapsed: true,
+                    border: InputBorder.none,
+                    hintText: widget.hint,
+                    hintStyle: const TextStyle(fontSize: 16, color: AppColors.ink500),
+                  ),
+                ),
+              ),
+              if (widget.trailing != null) widget.trailing!,
+            ],
+          ),
+        ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 4, top: 6),
+            child: Text(
+              error,
+              style: const TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600, color: AppColors.error),
+            ),
+          ),
+      ],
+    );
+  }
+}
