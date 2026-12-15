@@ -61,3 +61,7 @@
   37. OQ-16, câu kể không có điểm đến ở Việt Nam: "AI tự chọn nơi". AI chọn điểm đến hợp với câu kể, ghi rõ trên từng phương án; chuyến lấy điểm đến của phương án được chọn (AC-AI-16.8).
   38. OQ-19, chuyến chung: "Chỉ Chủ chuyến". Chỉ Chủ chuyến sửa thông tin chuyến và lên lịch lại bằng AI, lượt trừ vào hạn mức của Chủ chuyến; Người sửa chỉ sửa lịch từng ngày (AC-AI-22.7, AC-AI-23.7, vai trò NS ở Mục 2).
   39. OQ-20, lượt bị bỏ vì đổi thông tin chuyến hoặc xoá chuyến: "Trả lại lượt", như huỷ (AC-AI-19.10, 19.11, vòng đời Lượt lên lịch).
+- PRD v0.4 (Sang: "Duyệt, commit, viết C"): nhóm C Lịch trình và trợ lý, 16 FR-LT (24 tới 39), 78 AC, 4 chỗ `[derived]` (AC-LT-26.4, 27.3, 38.3 và mô tả FR-LT-34: tối ưu không dùng lượt AI); thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện La Cà, Ghi nhớ La Cà; câu hỏi mở OQ-21 (nguồn điểm đánh giá tour), OQ-22 (thời gian lưu cuộc trò chuyện). Sang duyệt nhóm C ("Duyệt, commit, viết D").
+- Ghi nhận: Sang chốt hai câu hỏi mở của nhóm C, không treo luật nào:
+  40. OQ-21, điểm đánh giá tour: "Người dùng app chấm" (không theo đề xuất lấy từ nhà cung cấp). Điểm và số đánh giá do người dùng app chấm, chưa có lượt chấm thì "chưa xác định". Cần vẽ màn chấm tour (ai chấm, lúc nào), thêm mã F mới ở FL và lập CR; đã ghi vào bảng việc design của PRD.
+  41. OQ-22, cuộc trò chuyện La Cà: "Tới khi người dùng xoá". Giữ tới khi xoá cuộc hoặc xoá tài khoản, không giới hạn số cuộc.

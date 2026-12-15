@@ -1,6 +1,6 @@
 # PRD — AI Travel Planner theo bộ prototype RD
 
-> Schema: DEV-PRD-1.1 · Version: v0.3 (khung chung, nhóm A và B đã duyệt; C tới G đang viết) · Ngày: 2026-12-15
+> Schema: DEV-PRD-1.1 · Version: v0.4 (khung chung, nhóm A, B, C đã duyệt; D tới G đang viết) · Ngày: 2026-12-15
 > Nguồn, theo thứ tự ưu tiên khi vênh nhau:
 > 1. Quyết định của Sang (chủ dự án) ghi ở [journal 2026-12-15-fl-prd-api-rd.md](../../../docs/progress/journal/2026-12-15-fl-prd-api-rd.md), trích bằng "journal mục N"
 > 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.3 (Sang duyệt), trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
@@ -9,7 +9,7 @@
 > 5. Rule dự án `.claude/rules/00`, `02`, `04` (stack, quy ước, quyền riêng tư, Google Play)
 >
 > Terminology lock: đã áp, theo FL mục "Khoá thuật ngữ"
-> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39)
+> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41)
 
 ## Cách đọc cho agent
 
@@ -421,9 +421,237 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 - **Priority:** Must · SOW.
 - **Nguồn:** F-23; UF-04; RD-31i, 31k, 31l; man-31.
 
-### Nhóm C tới G
+### Nhóm C · Lịch trình và trợ lý (FR-LT)
 
-Chưa viết: C `FR-LT-24 → 39` · D `FR-CD-40 → 57` · E `FR-KP-58 → 79` · F `FR-QT-80 → 86` · G `FR-NN-87 → 90`.
+Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Người xem chỉ xem, không có nút sửa, máy chủ từ chối nếu vẫn gửi (R-07.4). Mọi sửa tay chỉ đổi đúng chỗ được sửa (R-05.1). Việc sửa có "Hoàn tác" thì nút hiện 5 giây trên thanh báo (`app.js`).
+
+### FR-LT-24 — Xem lịch từng ngày
+- **Mô tả:** Lịch trình đã lưu hiện theo ngày: hoạt động theo giờ, chặng giữa hai nơi, mục "gợi ý chưa xếp giờ". Thanh trên có bốn tab của chuyến, cuộn xuống thì bốn tab ở lại trên đầu.
+- **Actor:** EU (CC, NS, NX).
+- **Input/Output:** Chuyến → lịch theo ngày.
+- **AC:**
+  - AC-LT-24.1 — Given mở chuyến có lịch Then mỗi hoạt động có giờ, tên, địa chỉ; giữa hai nơi liền nhau có quãng đường và giờ đi.
+  - AC-LT-24.2 — Given cuộn qua ảnh bìa Then thanh trên thành nền sáng, có tên chuyến; bốn tab ở lại trên đầu (RD-63h).
+  - AC-LT-24.3 — Given ngày không có hoạt động Then ngày vẫn hiện, ghi ngày còn trống (RD-63g).
+  - AC-LT-24.4 — Given thiếu giờ mở cửa, đánh giá hoặc quãng đường Then ghi "chưa xác định", không hiện 0 (BR-01).
+- **Business rules áp dụng:** R-05.4, BR-01.
+- **Phụ thuộc:** FR-AI-20.
+- **Priority:** Must · SOW.
+- **Nguồn:** F-24; UF-05; RD-63, 63h; man-63.
+
+### FR-LT-25 — Sửa hoạt động
+- **Mô tả:** Thêm, xoá, đổi giờ, chuyển ngày, đổi thứ tự (giữ lâu rồi kéo), cố định một hoạt động. Trùng giờ hoặc ngoài giờ mở cửa thì cảnh báo và gợi ý giờ khác, không chặn lưu. Mỗi sửa hoàn tác được.
+- **Actor:** EU (CC, NS).
+- **Input/Output:** Thao tác sửa trên một hoạt động → lịch cập nhật, mỗi hoạt động một `version`.
+- **AC:**
+  - AC-LT-25.1 — Given đổi giờ ở bảng chọn giờ (M01) Then hoạt động nằm đúng chỗ theo giờ mới, báo "Bắt đầu lúc HH:MM" kèm Hoàn tác.
+  - AC-LT-25.2 — Given giờ mới trùng nơi khác hoặc ngoài giờ mở cửa Then ghi "Trùng giờ với <tên>" hoặc "Ngoài giờ mở cửa (HH:MM – HH:MM)" và gợi ý giờ gần nhất hợp lệ; không có giờ hợp lệ thì không gợi ý; vẫn lưu được (R-05.2).
+  - AC-LT-25.3 — Given kéo đổi thứ tự trong ngày Then giờ từng nơi giữ nguyên, báo "Đã đổi thứ tự. Giờ từng nơi giữ nguyên" kèm Hoàn tác.
+  - AC-LT-25.4 — Given chuyển sang ngày khác Then đặt vào ngày đó theo đúng thứ tự giờ, báo "Đã chuyển sang ngày N" kèm Hoàn tác.
+  - AC-LT-25.5 — Given xoá một hoạt động Then hỏi "Xoá hoạt động <tên>?" kèm "Các nơi khác giữ nguyên giờ."; xoá xong báo "Đã xoá" kèm Hoàn tác.
+  - AC-LT-25.6 — Given bấm Cố định Then hoạt động giữ nguyên ngày và giờ khi lên lịch lại hoặc tối ưu (R-05.3).
+  - AC-LT-25.7 — Given hai người sửa cùng một hoạt động Then báo ngay trên lịch, người dùng chọn bản giữ lại; sửa hoạt động khác không xung đột (R-07.6, NFR-13).
+- **Business rules áp dụng:** R-05.1 → R-05.3, R-07.6.
+- **Phụ thuộc:** E-06 (giờ mở cửa).
+- **Priority:** Must · SOW.
+- **Nguồn:** F-25; UF-05; RD-63i, 63m, 63n, 57, 57b, 57d, 57e, 57g, M01; man-57, man-63.
+
+### FR-LT-26 — Quản lý ngày
+- **Mô tả:** Tuỳ chọn của một ngày: thêm ngày trước hoặc sau, chuyển ngày, sắp xếp, xoá ngày. Ngày trống vẫn giữ trong lịch.
+- **Actor:** EU (CC, NS).
+- **Input/Output:** Thao tác trên một ngày → lịch cập nhật.
+- **AC:**
+  - AC-LT-26.1 — Given chuyển một ngày sang chỗ khác Then cả ngày đổi chỗ, giờ trong ngày giữ nguyên, báo "Đã chuyển tới <ngày>" kèm Hoàn tác.
+  - AC-LT-26.2 — Given xoá một ngày Then hỏi "Xoá <ngày>?" kèm số hoạt động và số chuyến di chuyển cũng bị xoá (R-05.6).
+  - AC-LT-26.3 — Given xoá hết hoạt động của một ngày Then ngày vẫn giữ trong lịch, ghi ngày còn trống.
+  - AC-LT-26.4 — Given thêm hoặc xoá ngày Then ngày về của chuyến đổi theo, chuyến không dài quá 14 ngày (AC-AI-17.3). `[derived]`
+- **Business rules áp dụng:** R-05.6.
+- **Phụ thuộc:** FR-LT-24.
+- **Priority:** Should · Cần CR.
+- **Nguồn:** F-26; UF-05; RD-63f, 63g; man-63.
+
+### FR-LT-27 — Gợi ý chưa xếp giờ
+- **Mô tả:** Nơi chưa có thời lượng hoặc chưa có giờ nằm ở mục "gợi ý chưa xếp giờ", kéo vào một ngày được.
+- **Actor:** EU (CC, NS).
+- **AC:**
+  - AC-LT-27.1 — Given thêm một nơi chưa có thời lượng (RD-18f) Then nơi đó vào "gợi ý chưa xếp giờ", không vào ngày (R-05.4).
+  - AC-LT-27.2 — Given kéo một nơi từ gợi ý vào ngày và chọn giờ Then nơi đó rời mục gợi ý, nằm đúng chỗ theo giờ.
+  - AC-LT-27.3 — Given mục gợi ý trống Then không hiện mục. `[derived]`
+- **Business rules áp dụng:** R-05.4, BR-01.
+- **Priority:** Must · SOW.
+- **Nguồn:** F-27; UF-05; RD-63, 18f; man-18, man-63.
+
+### FR-LT-28 — Dự phòng, ghi chú, ngân sách của hoạt động
+- **Mô tả:** Mỗi hoạt động có nơi dự phòng, ghi chú và ngân sách riêng. Nơi thiếu thông tin ghi rõ phần thiếu.
+- **Actor:** EU (CC, NS).
+- **AC:**
+  - AC-LT-28.1 — Given thêm dự phòng (RD-57f) Then nơi dự phòng gắn với hoạt động; đổi sang dự phòng thì nơi cũ lui về dự phòng, giờ giữ nguyên, báo "Đã đổi sang <tên>" kèm Hoàn tác.
+  - AC-LT-28.2 — Given nhập ngân sách Then số tiền chấm nghìn khi gõ; chưa có số thì chưa lưu được. Ngân sách hoạt động thay giá ước tính ở FR-LT-33.
+  - AC-LT-28.3 — Given nơi thiếu giờ mở cửa hoặc đánh giá (RD-57i) Then ghi "chưa xác định" từng phần thiếu.
+- **Business rules áp dụng:** BR-01.
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-28; RD-57c, 57f, 57i; man-57.
+
+### FR-LT-29 — Đổi quán ăn hoặc chỗ ở
+- **Mô tả:** Quán ăn và chỗ ở có 3 lựa chọn, mỗi lựa chọn có tên, cách bao xa, giá. Chọn cái khác thì thay đúng chỗ đó.
+- **Actor:** EU (CC, NS).
+- **AC:**
+  - AC-LT-29.1 — Given mở đổi quán (RD-63c) Then hiện 3 lựa chọn kèm cách bao xa và giá; giá thiếu ghi "chưa xác định".
+  - AC-LT-29.2 — Given chọn quán khác Then chỉ thay quán đó, giờ giữ nguyên; hai chặng nối với quán tính lại (R-05.1).
+  - AC-LT-29.3 — Given đổi chỗ ở Then báo "Đã đổi chỗ ở sang <tên>" kèm Hoàn tác; chi phí lưu trú tính lại.
+- **Business rules áp dụng:** R-05.1.
+- **Phụ thuộc:** E-06.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-29; UF-05; RD-63c, 18c; man-63, man-18.
+
+### FR-LT-30 — Thêm vào lịch
+- **Mô tả:** Tấm "Thêm vào lịch" có 4 loại: nơi tham quan, quán ăn, chỗ ở, tour. Gõ để tìm trong mọi loại, gõ không dấu vẫn ra. Không có nơi cần thì nhập thủ công hoặc ghim vị trí trên bản đồ. Chọn ngày và giờ (M01); thêm từ ngoài chuyến thì chọn chuyến (M02).
+- **Actor:** EU (CC, NS).
+- **Input/Output:** Nơi (có sẵn, nhập tay hoặc ghim), ngày, giờ → hoạt động mới.
+- **AC:**
+  - AC-LT-30.1 — Given chưa gõ Then danh sách theo loại đang chọn; đang gõ thì tìm trong mọi loại.
+  - AC-LT-30.2 — Given gõ không dấu (vd "bien") Then ra nơi có dấu tương ứng; gõ có dấu thì so đúng dấu.
+  - AC-LT-30.3 — Given không có kết quả Then ghi "Không tìm thấy địa điểm phù hợp trong dữ liệu của <thành phố>." kèm lối nhập thủ công và ghim vị trí.
+  - AC-LT-30.4 — Given nhập thủ công (RD-18g) Then cần tên; nơi không có toạ độ thì giờ di chuyển ghi "chưa xác định".
+  - AC-LT-30.5 — Given ghim vị trí (RD-18h) Then ghim đứng giữa, người dùng kéo bản đồ; vị trí ghim là toạ độ của nơi.
+  - AC-LT-30.6 — Given thêm xong Then báo "Đã thêm vào <ngày>"; nơi chưa có thời lượng vào "gợi ý chưa xếp giờ" (FR-LT-27).
+  - AC-LT-30.7 — Given ô tìm Then chỉ nhớ chữ đã tìm ra nơi người dùng chọn.
+- **Business rules áp dụng:** R-05.4, BR-01.
+- **Phụ thuộc:** E-06, E-05.
+- **Priority:** Must · SOW.
+- **Nguồn:** F-30; UF-05; RD-18, 18b–18h, M01, M02, 06h, 06i, 09g; man-18.
+
+### FR-LT-31 — Chặng di chuyển
+- **Mô tả:** Chặng giữa hai nơi liền nhau có thời gian, quãng đường, chi phí. Đổi phương tiện trong 8 loại: Đi bộ, Xe máy, Ô tô, Xe khách, Tàu hoả, Tàu thuỷ, Máy bay, Taxi và xe công nghệ. Tới nơi sau giờ hoạt động kế tiếp thì báo trễ.
+- **Actor:** EU (CC, NS).
+- **AC:**
+  - AC-LT-31.1 — Given mở một chặng (RD-58) Then hiện thời gian, quãng đường, chi phí; phần không có ghi "chưa xác định".
+  - AC-LT-31.2 — Given đổi phương tiện (RD-63k) Then thời gian và chi phí chặng tính lại, phần khác của lịch không đổi (R-05.1).
+  - AC-LT-31.3 — Given giờ tới muộn hơn giờ bắt đầu nơi kế tiếp Then ghi "Tới nơi lúc HH:MM, trễ N phút"; không tự dời giờ.
+  - AC-LT-31.4 — Given phương tiện là xe khách, tàu hoặc máy bay Then không ước tính giờ theo quãng đường; dùng chặng tự nhập (FR-LT-32).
+- **Business rules áp dụng:** R-05.1, BR-01.
+- **Phụ thuộc:** E-05, E-06.
+- **Priority:** Must · SOW.
+- **Nguồn:** F-31; UF-05; RD-58, 63k, 56c; man-58.
+
+### FR-LT-32 — Chặng tự nhập
+- **Mô tả:** Thêm chuyến bay, xe khách, tàu: điểm đầu, điểm cuối, giờ đi, giờ tới; tới hôm sau được.
+- **Actor:** EU (CC, NS).
+- **AC:**
+  - AC-LT-32.1 — Given chọn điểm đầu hoặc cuối Then chọn được nơi trong lịch, bến xe, nhà ga, sân bay, hoặc gõ tên (RD-58c).
+  - AC-LT-32.2 — Given giờ tới qua nửa đêm Then giờ tới kèm ngày tới, ghi tới nơi hôm sau (RD-58e).
+  - AC-LT-32.3 — Given dời giờ đi Then giờ tới dời theo; sửa giờ tới thì giờ đi đứng yên.
+  - AC-LT-32.4 — Given lưu Then chặng nằm trước nơi bắt đầu sau nó, không có thì nằm cuối ngày (RD-58f); trùng giờ thì ghi "Trùng giờ với <tên>", không chặn.
+  - AC-LT-32.5 — Given xoá chặng Then báo "Đã xoá di chuyển" kèm Hoàn tác.
+- **Business rules áp dụng:** R-05.5, R-05.2.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-32; UF-05; RD-58b–58f; man-58.
+
+### FR-LT-33 — Chi phí ước tính
+- **Mô tả:** Tổng chi phí theo số người, so với ngân sách. 6 nhóm: Di chuyển, Lưu trú, Ăn uống, Vé tham quan, Gửi xe, Dự phòng; chạm một nhóm để xem từng khoản. Khoản thiếu giá ghi "chưa gồm". Số ở đây là số hiện ở RD-62.
+- **Actor:** EU (CC, NS, NX).
+- **Input/Output:** Lịch trình, số người, ngân sách → tổng, từng nhóm, phần "chưa gồm".
+- **AC:**
+  - AC-LT-33.1 — Given đủ giá Then tổng = tổng các khoản + dự phòng; dự phòng bằng 10% phần đã biết giá, làm tròn lên nghìn đồng (man-64).
+  - AC-LT-33.2 — Given khoản thiếu giá Then khoản ghi "chưa gồm", nhóm ghi "N khoản chưa gồm", tổng ghi "ước tính chưa đủ"; không cộng như 0 (R-05.9).
+  - AC-LT-33.3 — Given chưa có số người Then tính cho 1 người, ghi "tạm tính 1 người", có lối nhập số người (RD-64f).
+  - AC-LT-33.4 — Given chưa đặt ngân sách Then có lối đặt (RD-64e); đã đặt thì ghi trong hay vượt ngân sách bao nhiêu (RD-64b, 64c).
+  - AC-LT-33.5 — Given vượt ngân sách Then có lối "Tìm cách rẻ hơn": lịch đã lưu mở FR-LT-34, phương án đang xem mở FR-AI-22.
+  - AC-LT-33.6 — Given tính khoản Then lưu trú theo số phòng (2 người một phòng) × số đêm; ăn uống 3 bữa mỗi ngày theo giá quán; vé theo số người. (man-64)
+- **Business rules áp dụng:** R-05.9, BR-01.
+- **Phụ thuộc:** E-06 (giá).
+- **Priority:** Must · SOW.
+- **Nguồn:** F-33; UF-05; RD-64, 64b–64f; man-64.
+
+### FR-LT-34 — Tối ưu lịch trình
+- **Mô tả:** Chọn mục tiêu gần hơn, rẻ hơn hoặc sắp lại điểm dừng. Xem trước và sau, bỏ từng thay đổi không muốn, rồi áp dụng. Không tìm được cách tốt hơn thì nói thẳng. Không dùng lượt AI lên lịch. `[derived]`
+- **Actor:** EU (CC, NS).
+- **AC:**
+  - AC-LT-34.1 — Given đang tính (RD-65b) Then ghi "AI đang so các cách đi" và "Lịch trình chỉ đổi khi bạn áp dụng."
+  - AC-LT-34.2 — Given có cách tốt hơn Then liệt kê từng thay đổi theo ngày, ghi giờ cũ hoặc quán cũ, kèm so trước và sau (phút đi lại, tiền đi lại).
+  - AC-LT-34.3 — Given bỏ một thay đổi (RD-65e) Then số so sánh tính lại, thay đổi đó không áp dụng.
+  - AC-LT-34.4 — Given áp dụng Then lịch đổi theo đúng các thay đổi còn lại, báo "Đã đổi lịch: <mục tiêu>" kèm Hoàn tác (RD-65h).
+  - AC-LT-34.5 — Given không tìm được cách tốt hơn Then nói rõ lý do theo ngày và "Lịch trình của bạn giữ nguyên." (R-05.7).
+  - AC-LT-34.6 — Given tối ưu Then giữ nơi đã cố định, ngày đã qua và hôm nay; không sinh thêm trùng giờ hay ngoài giờ mở cửa; ngày thiếu dữ liệu chặng không so (R-05.8).
+- **Business rules áp dụng:** R-05.7, R-05.8, R-05.3.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-34; UF-05; RD-65, 65b–65h; man-65.
+
+### FR-LT-35 — Bản đồ chuyến đi
+- **Mô tả:** Ghim đánh số theo thứ tự trong ngày, tuyến giữa hai nơi liền nhau, tấm dưới cho từng nơi. Chọn một ngày hoặc cả chuyến, mở danh sách chặng. Nơi không định vị được liệt kê riêng.
+- **Actor:** EU (CC, NS, NX).
+- **AC:**
+  - AC-LT-35.1 — Given chọn một ngày Then ghim đánh số theo thứ tự, tuyến nối hai nơi liền nhau; vuốt tấm dưới thì đổi nơi, bản đồ dời tới ghim nếu bị che.
+  - AC-LT-35.2 — Given chọn cả chuyến (RD-56d) Then hiện mọi ngày, số thứ tự giữ theo ngày.
+  - AC-LT-35.3 — Given nơi không có toạ độ Then không đặt ghim giả; nơi đó vẫn giữ số thứ tự và nằm trong danh sách riêng (R-05.10, RD-56e).
+  - AC-LT-35.4 — Given ngày không có hoạt động Then ghi "Ngày này chưa có hoạt động."
+  - AC-LT-35.5 — Given chặng xe khách, tàu, máy bay Then thời gian theo giờ đã nhập, không ước tính theo quãng đường.
+- **Business rules áp dụng:** R-05.10, BR-01.
+- **Phụ thuộc:** E-05.
+- **Priority:** Must · SOW.
+- **Nguồn:** F-35; UF-05; RD-56, 56b–56e, 10e; man-56.
+
+### FR-LT-36 — Tour
+- **Mô tả:** Danh sách tour quanh điểm đến và chi tiết một tour: giá, phần gồm và chưa gồm, thời lượng, điểm đánh giá. Thêm vào lịch, mở trang nhà cung cấp. App không bán, không đặt chỗ, không thanh toán.
+- **Actor:** EU.
+- **AC:**
+  - AC-LT-36.1 — Given tour thiếu giá hoặc thời lượng Then ghi "chưa xác định", không hiện 0 (journal mục 20).
+  - AC-LT-36.2 — Given tour có link nhà cung cấp Then có nút mở trang nhà cung cấp, báo "Đang mở trang nhà cung cấp"; không có link thì không có nút.
+  - AC-LT-36.3 — Given bấm "Thêm vào lịch" Then chọn ngày và giờ (M01); tour đã có trong lịch thì ghi đã có (RD-19e).
+  - AC-LT-36.4 — Given quản trị ẩn tour Then tour không còn ở danh sách; người đã thêm vào lịch vẫn giữ (journal mục 20).
+  - AC-LT-36.5 — Given hiện điểm đánh giá Then điểm và số đánh giá do người dùng app chấm; chưa có lượt chấm thì ghi "Đánh giá: chưa xác định". Cách chấm (ai, lúc nào, màn nào) chờ vẽ màn mới, cần CR. (Sang chốt OQ-21 ngày 15/12)
+- **Business rules áp dụng:** BR-01.
+- **Phụ thuộc:** AD-06 (danh mục tour).
+- **Priority:** Could · SOW.
+- **Nguồn:** F-36; UF-05, UF-11; RD-19, 19b–19e, 18d; man-19; journal mục 20.
+
+### FR-LT-37 — Trợ lý La Cà
+- **Mô tả:** Hỏi đáp, gợi ý nơi nên đi, gửi ảnh để hỏi. Mở từ một chuyến thì La Cà đề xuất sửa lịch kèm so trước và sau; người dùng đồng ý thì lịch mới đổi. Nhiều cuộc trò chuyện.
+- **Actor:** EU. Sửa lịch qua La Cà theo quyền sửa lịch (CC, NS).
+- **Input/Output:** Câu hỏi hoặc ảnh, chuyến (nếu có) → câu trả lời, nơi gợi ý, hoặc đề xuất sửa lịch.
+- **AC:**
+  - AC-LT-37.1 — Given mở từ Trang chủ Then cuộc mới, hỏi chung; mở từ một chuyến thì nói tiếp cuộc gần nhất về chuyến đó (RD-28d).
+  - AC-LT-37.2 — Given hỏi hoặc gửi ảnh Then trừ một lượt trợ lý (R-00.3); câu trả lời có thể kèm nơi nên đi với tên, ảnh, lý do.
+  - AC-LT-37.3 — Given nhờ sửa lịch Then La Cà trả đề xuất kèm so trước và sau từng chỗ đổi; lịch chưa đổi (R-06.1).
+  - AC-LT-37.4 — Given đồng ý Then lịch đổi, báo "Đã đổi lịch trình" kèm Hoàn tác; không đồng ý thì lịch giữ nguyên.
+  - AC-LT-37.5 — Given lịch đã bị sửa tay sau lúc đề xuất Then đồng ý không áp dụng đè lên phần đã sửa tay. (man-28)
+  - AC-LT-37.6 — Given La Cà không hiểu hoặc không làm được (vd đặt vé) Then nói rõ, lịch giữ nguyên, không trừ lượt (R-06.2).
+  - AC-LT-37.7 — Given cuộc chưa hỏi gì Then không lưu (R-06.4); xoá cuộc báo "Đã xoá cuộc trò chuyện" kèm Hoàn tác. Cuộc đã lưu giữ tới khi người dùng xoá cuộc hoặc xoá tài khoản, không giới hạn số cuộc. (Sang chốt OQ-22 ngày 15/12)
+- **Business rules áp dụng:** R-00.3, R-06.1, R-06.2, R-06.4.
+- **Phụ thuộc:** E-04.
+- **Priority:** Should · SOW (sửa lịch bằng câu nói) · Cần CR (hỏi đáp, gửi ảnh).
+- **Nguồn:** F-37; UF-06; RD-28, 28b–28g, 28i; man-28.
+
+### FR-LT-38 — Ghi nhớ sở thích của La Cà
+- **Mô tả:** La Cà ghi nhớ sở thích người dùng kể (vd ăn chay). Người dùng xem từng điều, quên từng điều, tắt và xoá hết.
+- **Actor:** EU.
+- **AC:**
+  - AC-LT-38.1 — Given mở số lượt và ghi nhớ (RD-28h) Then thấy từng điều La Cà nhớ, quên được từng điều.
+  - AC-LT-38.2 — Given tắt ghi nhớ Then xoá hết, báo "Đã tắt và xoá hết ghi nhớ" kèm Hoàn tác (R-06.3).
+  - AC-LT-38.3 — Given ghi nhớ đang tắt Then La Cà không ghi điều mới. `[derived]`
+  - AC-LT-38.4 — Given xoá tài khoản Then ghi nhớ bị xoá (BR-04).
+- **Business rules áp dụng:** R-06.3, BR-04.
+- **Phụ thuộc:** FR-TK-10 (công tắc ở Quyền riêng tư, RD-47b, 47c).
+- **Priority:** Could · Cần CR.
+- **Nguồn:** F-38; UF-06; RD-28h, 47b, 47c; man-28.
+
+### FR-LT-39 — Hạn mức AI theo ngày
+- **Mô tả:** Ba loại hạn mức: lên lịch, trợ lý, quét hoá đơn, mỗi loại một mức chung cho mọi người dùng, quản trị đổi ở AD-08. Người dùng thấy số lượt còn; hết lượt thì khoá ô gõ và báo giờ dùng lại.
+- **Actor:** EU, SYS.
+- **AC:**
+  - AC-LT-39.1 — Given mở RD-28h Then thấy số lượt trợ lý còn hôm nay.
+  - AC-LT-39.2 — Given hết lượt trợ lý Then ô gõ khoá, báo giờ dùng lại (RD-28k, S05); hết lượt lên lịch xem AC-AI-16.6, AC-AI-22.5; hết lượt quét xem nhóm D (RD-54h).
+  - AC-LT-39.3 — Given 00:00 giờ Việt Nam Then lượt tính lại (R-00.3).
+  - AC-LT-39.4 — Given AI lỗi, huỷ, không làm được, hoặc lượt bị bỏ Then không trừ lượt (R-00.3, journal mục 39).
+  - AC-LT-39.5 — Given quản trị đổi mức Then áp dụng ngay; lượt đã dùng hôm nay vẫn tính (journal mục 22).
+- **Business rules áp dụng:** R-00.3.
+- **Phụ thuộc:** AD-08; E-04.
+- **Priority:** Must · SOW.
+- **Nguồn:** F-39; UF-00, UF-03, UF-06; RD-28h, 28k, 28g, 01u, 62f, 54h, S05; journal mục 22.
+
+### Nhóm D tới G
+
+Chưa viết: D `FR-CD-40 → 57` · E `FR-KP-58 → 79` · F `FR-QT-80 → 86` · G `FR-NN-87 → 90`.
 
 ## Mục 4 — Non-Functional Requirements
 
@@ -449,7 +677,7 @@ Chưa viết: C `FR-LT-24 → 39` · D `FR-CD-40 → 57` · E `FR-KP-58 → 79` 
 
 ## Mục 5 — Data entities
 
-Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và lên lịch bằng AI. Thực thể các nhóm sau bổ sung khi viết nhóm đó.
+Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và lên lịch bằng AI, nhóm C khai lịch trình và trợ lý. Thực thể các nhóm sau bổ sung khi viết nhóm đó.
 
 | Entity | Thuộc tính chính | Quan hệ | PII / nhạy cảm | Nguồn |
 |---|---|---|---|---|
@@ -464,6 +692,11 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 | Phương án | thứ tự máy chủ trả, tên kiểu đi, các ngày và hoạt động, ước tính chi phí, phần "chưa gồm", là phương án thay thế không, danh sách vi phạm, bản đã chỉnh trước khi chọn | n-1 Lượt lên lịch | — | F-20, R-03.11 |
 | Báo phương án | phương án, lý do, lúc gửi | n-1 Phương án, n-1 Tài khoản | — | F-21 |
 | Hạn mức AI theo ngày | người dùng, ngày (giờ Việt Nam), loại (lên lịch · trợ lý · quét hoá đơn), số lượt đã dùng | n-1 Tài khoản | — | R-00.3, journal mục 22 |
+| Lịch trình | các ngày (theo thứ tự, ngày trống được), mục "gợi ý chưa xếp giờ", chỗ ở đang chọn | 1-1 Chuyến đi, 1-n Hoạt động, 1-n Chặng | — | F-24, F-26, F-27 |
+| Hoạt động | nơi (có sẵn · nhập tay · ghim, toạ độ có thể trống), loại (tham quan · quán · chỗ ở · tour), ngày, giờ bắt đầu, thời lượng, cố định, dự phòng, ghi chú, ngân sách, 3 lựa chọn (quán, chỗ ở), `version` | n-1 Lịch trình | toạ độ do người dùng ghim | F-25, F-28 → F-30 |
+| Chặng | từ, tới, phương tiện (8 loại), thời gian, quãng đường, chi phí; chặng tự nhập có giờ đi, giờ tới, ngày tới | n-1 Lịch trình | — | F-31, F-32 |
+| Cuộc trò chuyện La Cà | chuyến (có thể trống), các tin (câu hỏi, ảnh, câu trả lời, đề xuất sửa lịch kèm trạng thái đồng ý), lúc tạo | n-1 Tài khoản, n-1 Chuyến đi | ảnh người dùng gửi | F-37 |
+| Ghi nhớ La Cà | từng điều nhớ, lúc ghi; công tắc bật tắt | n-1 Tài khoản | sở thích cá nhân | F-38 |
 | Thao tác chờ gửi (trên máy) | loại thao tác, đối tượng, `version` lúc sửa, khoá chống trùng | n-1 Chuyến đi | theo dữ liệu chuyến | F-13 |
 
 **Vòng đời Tài khoản.** Transition không có trong bảng là bị cấm.
@@ -523,6 +756,8 @@ Quy tắc của userflow (`R-NN.n`) là quy tắc nghiệp vụ của PRD, giữ
 | R-13.1 → R-13.6 | Quyền thông báo, góp ý, đăng xuất, xoá tài khoản | FR-TK-08, 09, 12, 15 | USERFLOW |
 | R-03.1 → R-03.12 | Lên lịch bằng AI: một lượt mỗi lúc, hỏi số người, chờ, huỷ, lỗi, chọn, báo, lên lịch lại, phương án thay thế | FR-AI-16, 19 → 22 | USERFLOW |
 | R-04.1 → R-04.5 | Tự điền chuyến, thứ tự điểm đến, lưu lên lịch sau, "chưa khớp", bỏ phương án chờ | FR-AI-17, 18, 23 | USERFLOW |
+| R-05.1 → R-05.10 | Sửa tay, trùng giờ, cố định, gợi ý chưa xếp giờ, chặng tự nhập, xoá ngày, tối ưu, chi phí, bản đồ | FR-LT-24 → 35 | USERFLOW |
+| R-06.1 → R-06.4 | La Cà chỉ đề xuất, không làm được không trừ lượt, ghi nhớ, cuộc chưa hỏi không lưu | FR-LT-37, 38, 39 | USERFLOW |
 | BR-01 | Dữ liệu thiếu hiện đúng nhãn "chưa xác định" · "chưa gồm" · "ước tính chưa đủ" · "gợi ý chưa xếp giờ" · "tạm tính 1 người"; không hiện 0 thay cho không biết | cắt ngang | FL Config digest, rule 04 |
 | BR-02 | Thông báo lỗi của máy chủ: `messageEn` trống thì dùng `messageVi`; không hiện chuỗi trống | cắt ngang | rule 04 |
 | BR-03 | Đăng ký, quên mật khẩu, xoá trên web trả cùng một kết quả cho mọi email đúng định dạng, không lộ email nào có tài khoản. Thông tin riêng gửi qua email tới chính hộp thư đó | FR-TK-01, FR-TK-04, FR-TK-08 | journal mục 8, 34; RD-72g, RD-74 |
@@ -534,7 +769,7 @@ Nguồn không phân kỳ: Sang chốt bỏ chia giai đoạn, chỉ dùng mức
 
 ## Mục 9 — Coverage nguồn ràng buộc
 
-Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A và B:
+Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A, B và C:
 
 | Mã F | Nội dung | Cover bởi | Trạng thái |
 |---|---|---|---|
@@ -561,7 +796,23 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A và B:
 | F-21 | Báo phương án không phù hợp | FR-AI-21 | Đã cover; AC-AI-21.2 chờ OQ-18 |
 | F-22 | Lên lịch lại | FR-AI-22 | Đã cover |
 | F-23 | Sửa chuyến đã có lịch | FR-AI-23 | Đã cover |
-| F-24 → F-90 | Nhóm C tới G | — | Chưa viết |
+| F-24 | Xem lịch từng ngày | FR-LT-24 | Đã cover |
+| F-25 | Sửa hoạt động | FR-LT-25 | Đã cover |
+| F-26 | Quản lý ngày | FR-LT-26 | Đã cover |
+| F-27 | Gợi ý chưa xếp giờ | FR-LT-27 | Đã cover |
+| F-28 | Dự phòng, ghi chú, ngân sách | FR-LT-28 | Đã cover |
+| F-29 | Đổi quán ăn, chỗ ở | FR-LT-29 | Đã cover |
+| F-30 | Thêm vào lịch | FR-LT-30 | Đã cover |
+| F-31 | Chặng di chuyển | FR-LT-31 | Đã cover |
+| F-32 | Chặng tự nhập | FR-LT-32 | Đã cover |
+| F-33 | Chi phí ước tính | FR-LT-33 | Đã cover |
+| F-34 | Tối ưu lịch trình | FR-LT-34 | Đã cover |
+| F-35 | Bản đồ chuyến đi | FR-LT-35 | Đã cover |
+| F-36 | Tour | FR-LT-36 | Đã cover; chấm điểm tour chờ màn mới (OQ-21) |
+| F-37 | Trợ lý La Cà | FR-LT-37 | Đã cover |
+| F-38 | Ghi nhớ của La Cà | FR-LT-38 | Đã cover |
+| F-39 | Hạn mức AI theo ngày | FR-LT-39, NFR-17 | Đã cover |
+| F-40 → F-90 | Nhóm D tới G | — | Chưa viết |
 
 ## Mục 10 — Open Questions
 
@@ -587,6 +838,8 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A và B:
 | OQ-18 | Báo phương án: lý do bắt buộc hay không bắt buộc? Dữ liệu báo dùng ở đâu, quản trị có xem không? | AC-AI-21.2 | RD-62c ghi "không bắt buộc", F-21 ghi "kèm lý do"; AD-01 tới AD-10 không có màn đọc | Mở |
 | OQ-19 | Chuyến chung: Người sửa có sửa thông tin chuyến và lên lịch lại không? Lên lịch lại trừ lượt của ai? | FR-AI-23, FR-AI-22 | R-07.4 ghi Người sửa "sửa lịch", không nói thông tin chuyến | Sang chốt 15/12: chỉ Chủ chuyến sửa thông tin và lên lịch lại, trừ lượt của Chủ chuyến |
 | OQ-20 | Lượt bị bỏ vì đổi thông tin chuyến hoặc xoá chuyến có trả lại lượt không? | AC-AI-19.10, vòng đời Lượt lên lịch | R-00.3 chỉ nêu lỗi, huỷ, không làm được | Sang chốt 15/12: trả lại lượt như huỷ |
+| OQ-21 | Điểm đánh giá của tour lấy từ nhà cung cấp hay người dùng app chấm? | AC-LT-36.5 | RD-19 hiện sao và số đánh giá; journal mục 20 để mở tới lúc viết API | Sang chốt 15/12: người dùng app chấm; cần vẽ màn chấm tour và lập CR |
+| OQ-22 | Cuộc trò chuyện La Cà lưu bao lâu, có giới hạn số cuộc không? | AC-LT-37.7 | Nguồn im lặng | Sang chốt 15/12: giữ tới khi người dùng xoá cuộc hoặc xoá tài khoản |
 
 ## Mục 11 — Các mục điều kiện
 
@@ -607,6 +860,7 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A và B:
 | RD-39b | Gỡ mục chọn ngôn ngữ | OQ-08 |
 | RD-47d | Gỡ công tắc "Báo trễ khi không mở ứng dụng" | OQ-07 |
 | RD-62 | Chưa có số người thì nhãn chi phí ghi "tạm tính 1 người" thay cho "mỗi người" | BR-01, R-03.2 |
+| RD-19 + màn mới | Thêm chấm điểm tour của người dùng app (ai chấm, lúc nào); FL thêm mã F mới, lập CR | OQ-21 |
 | RD-01 | Gửi từ Trang chủ khi chưa chọn số người: thêm bước hỏi số người một lần như RD-31m (prototype chỉ hỏi ở RD-31) | R-03.2, UF-03 |
 
 **Giả định:** không có.
