@@ -394,7 +394,7 @@ Chưa yêu cầu ở GĐ1. Token đặt theo vai trò nên thêm sau không ph�
 **La Cà** là nhân vật chibi màu vàng cam có đốm nâu, hai sừng nhỏ, **đội nón lá**, quàng khăn caro. La Cà là gương mặt của app: thay logo, đứng ở các trạng thái màn hình, và là "người nói" khi AI đề xuất. Tên app hiển thị đi kèm: **Lịch trình AI**.
 
 ### Logo
-- Logo là **đầu La Cà** (`LaCa.dau('chibi')`) đặt cạnh tên app: đầu 44dp, tên `title-md`, dòng phụ `body-sm` màu `{colors.text-secondary}` (vd "Quản trị" ở trang admin).
+- Logo là **đầu La Cà** (`LaCa.dau('chibi')`) đặt cạnh tên app: đầu 44dp, tên `title-md`, dòng phụ `body-sm` màu `{colors.text-secondary}` (vd "Operation Portal" ở trang admin).
 - Biểu tượng nón lá cũ trong `brand/logo/` **không dùng** cho màn mới.
 
 ### Năm tâm trạng
