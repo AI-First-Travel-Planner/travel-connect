@@ -1,6 +1,6 @@
 # PRD — AI Travel Planner theo bộ prototype RD
 
-> Schema: DEV-PRD-1.1 · Version: v0.2 (khung chung + nhóm A đã duyệt; nhóm B tới G đang viết) · Ngày: 2026-12-15
+> Schema: DEV-PRD-1.1 · Version: v0.3 (khung chung, nhóm A và B đã duyệt; C tới G đang viết) · Ngày: 2026-12-15
 > Nguồn, theo thứ tự ưu tiên khi vênh nhau:
 > 1. Quyết định của Sang (chủ dự án) ghi ở [journal 2026-12-15-fl-prd-api-rd.md](../../../docs/progress/journal/2026-12-15-fl-prd-api-rd.md), trích bằng "journal mục N"
 > 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.3 (Sang duyệt), trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
@@ -9,7 +9,7 @@
 > 5. Rule dự án `.claude/rules/00`, `02`, `04` (stack, quy ước, quyền riêng tư, Google Play)
 >
 > Terminology lock: đã áp, theo FL mục "Khoá thuật ngữ"
-> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36)
+> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39)
 
 ## Cách đọc cho agent
 
@@ -69,7 +69,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 | Mã | Role | Được làm | Không được làm |
 |---|---|---|---|
 | CC | Chủ chuyến | Mọi việc: sửa, mời, duyệt người xin vào, đổi vai trò, đổi mức chia sẻ, đóng bình chọn, xoá chuyến | — |
-| NS | Người sửa | Sửa lịch, ghi chi tiêu, tạo và bầu bình chọn, mời (Chủ chuyến duyệt) | Xoá chuyến, đổi vai trò, đổi mức chia sẻ |
+| NS | Người sửa | Sửa lịch, ghi chi tiêu, tạo và bầu bình chọn, mời (Chủ chuyến duyệt) | Xoá chuyến, đổi vai trò, đổi mức chia sẻ, sửa thông tin chuyến, lên lịch lại bằng AI (OQ-19) |
 | NX | Người xem | Xem lịch trình, bình luận, bầu bình chọn | Sửa lịch, ghi chi tiêu |
 | TEN | Người chỉ có tên | Không có tài khoản, chỉ dùng để chia tiền | Không đăng nhập, không thấy gì |
 
@@ -280,9 +280,150 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 - **Priority:** Should · SOW.
 - **Nguồn:** F-15; UF-13; RD-39n; journal mục 23, 26.
 
-### Nhóm B tới G
+### Nhóm B · Lên lịch bằng AI (FR-AI)
 
-Chưa viết. Viết theo đúng cách của nhóm A sau khi nhóm A được duyệt (journal mục 33): B `FR-AI-16 → 23` · C `FR-LT-24 → 39` · D `FR-CD-40 → 57` · E `FR-KP-58 → 79` · F `FR-QT-80 → 86` · G `FR-NN-87 → 90`.
+### FR-AI-16 — Kể một câu rồi lên lịch với AI
+- **Mô tả:** Ở Trang chủ, người dùng kể chuyến đi bằng một câu, chọn tuỳ ý số ngày, số người, ngân sách, rồi bấm "Lên lịch với AI". App tạo chuyến từ câu kể và gửi lên máy chủ. Thẻ "Thử một ý tưởng" điền sẵn câu kể, số ngày, số người.
+- **Actor:** EU.
+- **Input/Output:** Câu kể (bắt buộc); số ngày (1 ngày tới 5 ngày, 1 tuần); số người (Một mình, 2 người, Nhóm bạn, Cả nhà); ngân sách (Tiết kiệm, Vừa phải, Thoải mái) → chuyến mới và một lượt lên lịch đang chạy.
+- **AC:**
+  - AC-AI-16.1 — Given ô kể trống When ở Trang chủ Then nút "Lên lịch với AI" mờ, không bấm được.
+  - AC-AI-16.2 — Given chạm một thẻ ý tưởng Then câu kể, số ngày, số người điền theo thẻ, trang cuộn lên ô kể; chưa gửi gì, chưa trừ lượt.
+  - AC-AI-16.3 — Given đang chọn một mục trong bảng chọn When chạm lại đúng mục đó Then bỏ chọn, ô trở về nhãn mặc định ("Mấy ngày" · "Mấy người" · "Ngân sách").
+  - AC-AI-16.4 — Given còn lượt và không có lượt nào đang chạy When bấm "Lên lịch với AI" Then trừ một lượt, tạo chuyến, mở RD-61; ô kể và ba lựa chọn về trống.
+  - AC-AI-16.5 — Given đang có một lượt chạy (R-03.1) When bấm Then mở lượt đang chạy, báo "Chuyến này sắp xong. Bạn đợi một chút rồi lên chuyến tiếp nhé", không tạo chuyến, không trừ lượt.
+  - AC-AI-16.6 — Given hết lượt hôm nay Then Trang chủ thay ô kể bằng RD-01u "Hết lượt lên lịch hôm nay" kèm lối tự tạo chuyến (FR-AI-17) (R-00.3).
+  - AC-AI-16.7 — Given chưa chọn số người When gửi Then hỏi số người một lần như RD-31m; bỏ qua thì chi phí ghi "tạm tính 1 người" (R-03.2).
+  - AC-AI-16.8 — Given câu kể không nhận ra điểm đến nào ở Việt Nam When gửi Then AI tự chọn điểm đến hợp với câu kể; mỗi phương án ghi rõ điểm đến đã chọn, chuyến lấy điểm đến của phương án được chọn. (Sang chốt OQ-16 ngày 15/12)
+- **Business rules áp dụng:** R-00.3, R-03.1, R-03.2, R-03.3.
+- **Phụ thuộc:** E-04; FR-AI-19.
+- **Priority:** Must · SOW.
+- **Nguồn:** F-16; UF-03; RD-01, 01s, 01t, 01u; man-01.
+
+### FR-AI-17 — Tự điền thông tin chuyến
+- **Mô tả:** Từ RD-31n chọn "Tự điền thông tin". Bắt buộc: 1 tới 5 điểm đến theo thứ tự đi, ngày đi và về, ngân sách cả chuyến. Tuỳ chọn: số người, giờ đi và về, sở thích, phương tiện đi xa và đi gần; để trống thì lấy từ hồ sơ du lịch. Lưu để lên lịch sau, hoặc lên lịch với AI ngay.
+- **Actor:** EU.
+- **Input/Output:** Thông tin chuyến → chuyến "Chưa có lịch trình", hoặc chuyến kèm một lượt lên lịch đang chạy.
+- **AC:**
+  - AC-AI-17.1 — Given đã chọn 5 điểm đến When chọn thêm Then báo "Chọn tối đa 5 điểm đến." và không thêm.
+  - AC-AI-17.2 — Given số điểm đến nhiều hơn số ngày Then báo "Số điểm đến không được nhiều hơn số ngày của chuyến đi (N ngày)." ngay dưới hàng điểm đến; không lưu, không lên lịch được.
+  - AC-AI-17.3 — Given chọn ngày trên lịch tháng When ngày về cách ngày đi quá 13 ngày Then không nhận ngày về đó: chuyến dài tối đa 14 ngày.
+  - AC-AI-17.4 — Given chuyến đi trong ngày When giờ về không sau giờ đi Then báo "Đi trong ngày thì giờ về phải sau giờ đi." và không nhận.
+  - AC-AI-17.5 — Given thiếu điểm đến, ngày hoặc ngân sách Then nút "Lên lịch với AI" mờ và không có nút lưu.
+  - AC-AI-17.6 — Given đủ thông tin bắt buộc When bấm "Lưu, lên lịch sau" Then chuyến lưu với nhãn "Chưa có lịch trình", mở Chuyến đi của tôi, báo "Đã lưu chuyến đi" (R-04.3). Không trừ lượt. `[derived]`
+  - AC-AI-17.7 — Given đủ thông tin bắt buộc When bấm "Lên lịch với AI" Then đi như AC-AI-16.4 tới 16.7, kiểm lượt đang chạy, hạn mức và số người.
+  - AC-AI-17.8 — Given đã nhập mà chưa lưu When bấm quay lại Then hỏi "Bỏ thông tin vừa nhập?" (Ở lại · Bỏ).
+  - AC-AI-17.9 — Given trường tuỳ chọn để trống When tạo chuyến mới Then sở thích hiện theo hồ sơ du lịch (R-04.1); không có trong hồ sơ thì ghi "Chưa chọn".
+- **Business rules áp dụng:** R-01.7, R-04.1, R-04.3.
+- **Phụ thuộc:** FR-TK-07; FR-AI-16; E-06 (danh sách nơi).
+- **Priority:** Must · SOW.
+- **Nguồn:** F-17; UF-04; RD-31, 31b–31e, 31h, 31m, 31n; man-31.
+
+### FR-AI-18 — So thứ tự điểm đến
+- **Mô tả:** Chuyến từ 2 điểm đến có dòng "Thứ tự điểm đến" kèm tổng giờ di chuyển. Mở ra thì so thứ tự hiện tại với thứ tự đề xuất có tổng giờ ngắn nhất; người dùng chọn đề xuất hoặc tự xếp.
+- **Actor:** EU.
+- **Input/Output:** Danh sách điểm đến → tổng giờ di chuyển của từng cách xếp; thứ tự được chọn.
+- **AC:**
+  - AC-AI-18.1 — Given chuyến chỉ có 1 điểm đến Then không có dòng "Thứ tự điểm đến", thẻ điểm đến không đánh số.
+  - AC-AI-18.2 — Given 2 điểm đến trở lên Then giờ di chuyển ước tính theo đường bộ, làm tròn 15 phút (R-04.2).
+  - AC-AI-18.3 — Given thứ tự đang có đã ngắn nhất, kể cả khi đi ngược lại bằng giờ Then đề xuất giữ nguyên thứ tự đang có.
+  - AC-AI-18.4 — Given có nơi không có toạ độ Then tổng giờ ghi "chưa xác định" và đề xuất giữ nguyên thứ tự.
+  - AC-AI-18.5 — Given chọn đề xuất hoặc tự xếp When bấm dùng Then thứ tự điểm đến của chuyến đổi theo; không gọi AI, không trừ lượt. `[derived]`
+- **Business rules áp dụng:** R-04.2, BR-01.
+- **Phụ thuộc:** E-06 (toạ độ nơi).
+- **Priority:** Should · SOW.
+- **Nguồn:** F-18; UF-04; RD-31f, 31g; man-31.
+
+### FR-AI-19 — Chờ AI lên lịch
+- **Mô tả:** Màn chờ cho thấy AI đang làm gì. Người dùng thu nhỏ được, AI vẫn chạy; xong thì tự mở màn chọn hoặc báo. Huỷ được. AI lỗi hoặc quá 60 giây thì trả lượt và cho thử lại.
+- **Actor:** EU, SYS.
+- **Input/Output:** Mã lượt → trạng thái lượt (đang chạy · có phương án · đã huỷ · lỗi).
+- **AC:**
+  - AC-AI-19.1 — Given vừa gửi When máy chủ nhận Then trả `202` kèm mã lượt; app hỏi trạng thái 2 giây một lần; mở lại chuyến thì đọc trạng thái từ máy chủ (R-03.3).
+  - AC-AI-19.2 — Given đang chạy Then màn chờ kể lần lượt việc AI làm, không ghi phần trăm, có dòng "Thường mất dưới một phút".
+  - AC-AI-19.3 — Given đang chạy When bấm thu nhỏ Then về Trang chủ, AI chạy tiếp, dòng chuyến ghi "AI đang lên lịch trình" (R-03.4).
+  - AC-AI-19.4 — Given xong khi người dùng còn ở màn chờ Then màn ghi "Lịch trình đã sẵn sàng" rồi tự mở RD-62 (R-03.7).
+  - AC-AI-19.5 — Given xong khi người dùng ở màn khác Then không tự mở; dòng chuyến đổi thành "Có 3 phương án, chọn một" và có thông báo "<tên chuyến>: đã có 3 phương án".
+  - AC-AI-19.6 — Given đang chạy When bấm Huỷ và đồng ý Then máy chủ dừng lượt, không trừ lượt. Chuyến chưa có lịch: giữ thông tin đã nhập, báo "Đã huỷ. Chuyến đi vẫn được lưu". Đang lên lịch lại: lịch cũ giữ nguyên, báo "Đã huỷ. Lịch trình cũ giữ nguyên" (R-03.5).
+  - AC-AI-19.7 — Given AI lỗi hoặc chạy quá 60 giây Then máy chủ dừng lượt, trả lại lượt; RD-61f ghi "Chưa lên được lịch trình" và "Lượt này không bị tính", có nút Thử lại và Về Trang chủ (R-03.6).
+  - AC-AI-19.8 — Given lỗi khi đã thu nhỏ Then dòng chuyến ở Trang chủ đổi thành "Chưa lên được lịch trình" và có thông báo (RD-61g).
+  - AC-AI-19.9 — Given ở RD-61f When bấm Thử lại Then dùng một lượt mới như AC-AI-16.4; hết lượt thì về Trang chủ RD-01u.
+  - AC-AI-19.10 — Given đang chạy When thông tin chuyến bị đổi (FR-AI-23) Then lượt đó bị bỏ, kết quả của nó không tính, lượt được trả lại như khi huỷ (R-03.12). (Sang chốt OQ-20 ngày 15/12)
+  - AC-AI-19.11 — Given chuyến bị xoá trong lúc chờ Then kết quả của lượt bị bỏ, lượt được trả lại, không có thông báo.
+- **Business rules áp dụng:** R-03.3 → R-03.7, R-03.12, R-00.3.
+- **Phụ thuộc:** E-04, E-03 (thông báo).
+- **Priority:** Must · SOW.
+- **Nguồn:** F-19; UF-03; RD-61, 61b–61g; man-61; journal mục 25.
+
+### FR-AI-20 — So sánh 3 phương án và chọn
+- **Mô tả:** Ba phương án trên một màn, theo thứ tự máy chủ trả. Chạm mở một phương án, hai cái còn lại vẫn thấy tên và chi phí. Xem và chỉnh từng ngày trước khi chọn. Chọn thì phương án đó thành lịch trình của chuyến, hai cái kia không lưu. Không có lịch đúng hết yêu cầu thì máy chủ trả một phương án thay thế kèm từng điểm vi phạm.
+- **Actor:** EU.
+- **Input/Output:** Lượt có phương án → lịch trình của chuyến.
+- **AC:**
+  - AC-AI-20.1 — Given mở RD-62 Then ba phương án theo đúng thứ tự máy chủ trả, phương án đầu mở sẵn; mỗi thẻ có tên kiểu đi, ước tính chi phí, tóm tắt tới 3 ngày đầu.
+  - AC-AI-20.2 — Given hiện chi phí Then ghi "Ước tính X cho N người"; chưa có số người thì theo nhãn "tạm tính 1 người" (BR-01). Thiếu giá thì thêm "Ước tính chưa gồm …"; vượt ngân sách thì "Vượt ngân sách của bạn X"; chuyến hơn 3 ngày thì "Còn N ngày nữa".
+  - AC-AI-20.3 — Given bấm "Xem và chỉnh" Then mở RD-63e; phần đã chỉnh hiện lại trên thẻ phương án và đi theo phương án khi được chọn (R-03.8).
+  - AC-AI-20.4 — Given bấm Chọn Then hỏi "Chọn “<tên>”?" kèm "Phương án này sẽ thành lịch trình của chuyến đi. Hai phương án còn lại sẽ không được lưu." (Xem lại · Chọn).
+  - AC-AI-20.5 — Given đồng ý Then phương án thành lịch trình của chuyến, mở RD-63; hai phương án kia bị xoá (R-03.8).
+  - AC-AI-20.6 — Given đóng RD-62 khi chưa chọn Then chuyến chưa có lịch về Trang chủ, phương án vẫn chờ ở dòng "Có 3 phương án, chọn một"; chuyến đang lên lịch lại thì giữ lịch đang dùng. Phương án chờ giữ bao lâu `[chờ xác nhận — OQ-17]`.
+  - AC-AI-20.7 — Given máy chủ trả phương án thay thế (R-03.11) Then màn ghi "Lịch gần nhất" và "Chưa có lịch đúng hết yêu cầu", thẻ có nhãn "Phương án thay thế", dòng "N chỗ chưa đúng yêu cầu" và liệt kê từng vi phạm (vd "Ngày 2: … đóng cửa lúc 17:00, lịch xếp tới 17:30").
+  - AC-AI-20.8 — Given chọn phương án thay thế Then câu hỏi lại ghi "Phương án này sẽ thành lịch trình của chuyến đi, kể cả những chỗ chưa đúng yêu cầu. Bạn chỉnh lại lúc nào cũng được."
+- **Business rules áp dụng:** R-03.8, R-03.11, R-05.9, BR-01.
+- **Phụ thuộc:** FR-AI-19; nhóm C (sửa lịch ở RD-63e).
+- **Priority:** Must · SOW.
+- **Nguồn:** F-20; UF-03; RD-62, 62b, 62e, 63e; man-62.
+
+### FR-AI-21 — Báo phương án không phù hợp
+- **Mô tả:** Mỗi thẻ phương án có nút cờ để báo phương án chưa ổn, kèm lý do. Báo chỉ để ghi nhận, không đổi gì.
+- **Actor:** EU.
+- **Input/Output:** Phương án, lý do → bản ghi báo phương án.
+- **AC:**
+  - AC-AI-21.1 — Given bấm cờ Then mở RD-62c "Phương án này chưa ổn?" với dòng "Báo để AI đề xuất tốt hơn. Phương án và lịch trình của bạn không bị thay đổi.", ô lý do và nút "Gửi báo cáo".
+  - AC-AI-21.2 — Given ô lý do trống When gửi Then `[chờ xác nhận — OQ-18]` (RD-62c ghi "không bắt buộc"; F-21 ghi "kèm lý do").
+  - AC-AI-21.3 — Given đã gửi Then cờ của phương án đó tắt, đọc là "Đã báo phương án này"; không báo lần hai trên cùng phương án.
+  - AC-AI-21.4 — Given đã gửi Then không lên lịch lại, không trừ lượt, không đổi phương án nào (R-03.9).
+- **Business rules áp dụng:** R-03.9.
+- **Phụ thuộc:** FR-AI-20.
+- **Priority:** Should · SOW.
+- **Nguồn:** F-21; UF-03; RD-62c; man-62.
+
+### FR-AI-22 — Lên lịch lại
+- **Mô tả:** Chưa ưng ba phương án, hoặc muốn đổi lịch đã lưu, người dùng chọn điều muốn đổi và lên lịch lại. Nơi đã cố định giữ nguyên chỗ. Dùng một lượt.
+- **Actor:** EU, chỉ Chủ chuyến; lượt trừ vào hạn mức của Chủ chuyến (Sang chốt OQ-19 ngày 15/12).
+- **Input/Output:** Điều muốn đổi, nơi cố định → lượt lên lịch mới, kết quả là ba phương án mới.
+- **AC:**
+  - AC-AI-22.1 — Given bấm "Chưa ưng? Lên lịch lại" ở RD-62 hoặc lên lịch lại ở RD-63 Then mở "Bạn muốn đổi gì?" với các mục chọn nhiều (Thong thả hơn · Ít di chuyển · Tiết kiệm hơn · Nhiều món ngon · Nhiều nơi ngoài trời) và ô "Hoặc kể thêm cho AI".
+  - AC-AI-22.2 — Given chuyến có nơi đã cố định Then bảng ghi "Giữ nguyên A, B và N nơi khác."; lượt mới giữ những nơi đó đúng ngày và giờ (R-03.10, R-05.3).
+  - AC-AI-22.3 — Given mở từ lịch đã lưu Then ghi "Lịch đang dùng chỉ đổi khi bạn chọn phương án mới."; mở từ RD-62 thì ghi "Kết quả mới sẽ thay ba phương án này."
+  - AC-AI-22.4 — Given còn lượt When gửi Then trừ một lượt, sang FR-AI-19; ba phương án cũ và các lần báo trên chúng bị bỏ.
+  - AC-AI-22.5 — Given hết lượt Then bảng ghi "Hết lượt lên lịch hôm nay…" (RD-62f), không gửi được (R-00.3).
+  - AC-AI-22.6 — Given đang có lượt khác chạy When gửi Then báo "AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé", không trừ lượt (R-03.1).
+  - AC-AI-22.7 — Given người dùng là Người sửa hoặc Người xem Then không có nút lên lịch lại. (OQ-19)
+- **Business rules áp dụng:** R-00.3, R-03.1, R-03.10, R-05.3.
+- **Phụ thuộc:** FR-AI-19; nhóm C (cố định hoạt động).
+- **Priority:** Must · SOW.
+- **Nguồn:** F-22; UF-03; RD-62d, 62f, 63d; man-62.
+
+### FR-AI-23 — Sửa chuyến đã có lịch
+- **Mô tả:** Sửa thông tin chuyến không tự đổi lịch trình. Đổi điểm đến hoặc ngày khi đã có lịch thì cảnh báo trước khi lưu, lưu xong gắn "chưa khớp". Còn phương án chờ chọn hoặc lượt đang chạy thì hỏi trước khi bỏ.
+- **Actor:** EU, chỉ Chủ chuyến. Người sửa và Người xem không sửa được thông tin chuyến (Sang chốt OQ-19 ngày 15/12).
+- **Input/Output:** Thông tin chuyến đã sửa → chuyến cập nhật; lịch trình giữ nguyên.
+- **AC:**
+  - AC-AI-23.1 — Given chuyến đã có lịch When đổi điểm đến hoặc ngày Then hiện ngay "Chuyến đi đã có lịch trình. Lịch trình hiện tại được giữ nguyên nhưng sẽ không khớp thông tin mới; bạn có thể tạo lại lịch trình sau." trước khi lưu (RD-31i).
+  - AC-AI-23.2 — Given lưu thay đổi đó Then lịch trình giữ nguyên, có banner "chưa khớp", dòng chuyến ghi "Lịch trình chưa khớp"; banner còn tới khi lên lịch lại hoặc tự chỉnh (R-04.4).
+  - AC-AI-23.3 — Given đổi điểm đến và ngày về đúng như lúc có lịch Then hết "chưa khớp".
+  - AC-AI-23.4 — Given chỉ đổi ngân sách, số người hoặc phần tuỳ chọn Then không gắn "chưa khớp".
+  - AC-AI-23.5 — Given còn phương án chờ chọn hoặc lượt đang chạy When lưu thay đổi ngày, điểm đến, ngân sách hoặc số người Then hỏi "Bỏ phương án đang có?" kèm "Đổi ngày, điểm đến, ngân sách hoặc số người sẽ dừng lượt tạo đang chạy và bỏ các phương án chờ chọn." (Không lưu · Lưu và bỏ phương án) (R-04.5, R-03.12).
+  - AC-AI-23.6 — Given chưa đổi gì Then nút "Lưu thay đổi" mờ; lưu xong báo "Đã lưu".
+  - AC-AI-23.7 — Given người dùng là Người sửa hoặc Người xem của chuyến Then Thông tin chuyến chỉ đọc, không có nút lưu; máy chủ từ chối nếu vẫn gửi. (OQ-19)
+- **Business rules áp dụng:** R-03.12, R-04.4, R-04.5.
+- **Phụ thuộc:** FR-AI-17, FR-AI-19; nhóm D (vai trò trong chuyến).
+- **Priority:** Must · SOW.
+- **Nguồn:** F-23; UF-04; RD-31i, 31k, 31l; man-31.
+
+### Nhóm C tới G
+
+Chưa viết: C `FR-LT-24 → 39` · D `FR-CD-40 → 57` · E `FR-KP-58 → 79` · F `FR-QT-80 → 86` · G `FR-NN-87 → 90`.
 
 ## Mục 4 — Non-Functional Requirements
 
@@ -308,7 +449,7 @@ Chưa viết. Viết theo đúng cách của nhóm A sau khi nhóm A được du
 
 ## Mục 5 — Data entities
 
-Nhóm A khai các thực thể của tài khoản. Thực thể các nhóm sau bổ sung khi viết nhóm đó.
+Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và lên lịch bằng AI. Thực thể các nhóm sau bổ sung khi viết nhóm đó.
 
 | Entity | Thuộc tính chính | Quan hệ | PII / nhạy cảm | Nguồn |
 |---|---|---|---|---|
@@ -318,6 +459,11 @@ Nhóm A khai các thực thể của tài khoản. Thực thể các nhóm sau b
 | Cài đặt | tiền tệ, giao diện tối, công tắc từng loại thông báo, gửi báo cáo lỗi, La Cà nhớ sở thích, hiện trang trên Google | 1-1 Tài khoản | — | F-10 → F-12 |
 | Liên kết email | loại (xác minh · đặt lại mật khẩu · xoá tài khoản), hết hạn lúc nào, đã dùng chưa | n-1 Tài khoản | — | F-03, F-04, F-08 |
 | Góp ý | loại (Góp ý · Báo lỗi), nội dung ≤1000 ký tự, phiên bản app, đời máy, phiên bản Android, màn đang mở, lúc gửi, trạng thái, ai xử lý lúc nào | n-1 Tài khoản | — | F-15, journal mục 23 |
+| Chuyến đi | câu kể gốc, 1 tới 5 điểm đến có thứ tự, ngày đi, ngày về (tối đa 14 ngày), ngân sách (số tiền, hoặc mức Tiết kiệm · Vừa phải · Thoải mái khi tạo từ Trang chủ), số người, giờ đi và về, sở thích, phương tiện đi xa và đi gần, trạng thái lịch, cờ "chưa khớp" | n-1 Tài khoản (Chủ chuyến), 1-n Lượt lên lịch, 0-1 Lịch trình | — | F-16, F-17, F-23 |
+| Lượt lên lịch | chuyến, loại (lần đầu · lên lịch lại), điều muốn đổi, nơi giữ nguyên, trạng thái, lúc bắt đầu, khoá chống trùng | n-1 Chuyến đi, 0-n Phương án | — | F-19, F-22, R-03.3 |
+| Phương án | thứ tự máy chủ trả, tên kiểu đi, các ngày và hoạt động, ước tính chi phí, phần "chưa gồm", là phương án thay thế không, danh sách vi phạm, bản đã chỉnh trước khi chọn | n-1 Lượt lên lịch | — | F-20, R-03.11 |
+| Báo phương án | phương án, lý do, lúc gửi | n-1 Phương án, n-1 Tài khoản | — | F-21 |
+| Hạn mức AI theo ngày | người dùng, ngày (giờ Việt Nam), loại (lên lịch · trợ lý · quét hoá đơn), số lượt đã dùng | n-1 Tài khoản | — | R-00.3, journal mục 22 |
 | Thao tác chờ gửi (trên máy) | loại thao tác, đối tượng, `version` lúc sửa, khoá chống trùng | n-1 Chuyến đi | theo dữ liệu chuyến | F-13 |
 
 **Vòng đời Tài khoản.** Transition không có trong bảng là bị cấm.
@@ -333,6 +479,20 @@ Nhóm A khai các thực thể của tài khoản. Thực thể các nhóm sau b
 | Bị khoá | Đã xoá | `[chờ xác nhận — OQ-13]` | — |
 
 **Vòng đời Góp ý.** Chưa xử lý → Đã xử lý (AD đánh dấu) · Đã xử lý → Chưa xử lý (AD mở lại). Cả hai hoàn tác được trong 5 giây (journal mục 23).
+
+**Vòng đời Lượt lên lịch.** Transition không có trong bảng là bị cấm.
+
+| Từ | Tới | Kích hoạt | Lượt AI | Tầng |
+|---|---|---|---|---|
+| — | Đang chạy | Gửi từ Trang chủ, RD-31, Thử lại hoặc Lên lịch lại | Trừ 1 | sourced (R-03.3, R-03.10) |
+| Đang chạy | Có phương án | Máy chủ xong, trả 3 phương án hoặc 1 phương án thay thế | — | sourced (R-03.7, R-03.11) |
+| Đang chạy | Đã huỷ | Người dùng huỷ | Trả lại | sourced (R-03.5) |
+| Đang chạy | Lỗi | AI lỗi hoặc quá 60 giây | Trả lại | sourced (R-03.6) |
+| Đang chạy | Bị bỏ | Thông tin chuyến đổi, hoặc chuyến bị xoá | Trả lại | sourced (R-03.12; OQ-20 Sang chốt 15/12) |
+| Có phương án | Đã chọn | Người dùng chọn một phương án; các phương án khác xoá | — | sourced (R-03.8) |
+| Có phương án | Bị bỏ | Lên lịch lại thay ba phương án, hoặc đổi thông tin chuyến | — | sourced (R-04.5, RD-62d) |
+
+**Trạng thái lịch của Chuyến đi** (dòng chuyến ở Trang chủ và Chuyến đi của tôi): "Chưa có lịch trình" (lưu chưa lên lịch, huỷ, bị bỏ khi chưa có lịch) · "AI đang lên lịch trình" · "Có 3 phương án, chọn một" · "Chưa lên được lịch trình" · "Đã lưu lịch trình" · "Lịch trình chưa khớp". Nguồn: man-61, R-03.4, R-04.4.
 
 **Vòng đời Liên kết email.** Còn hạn → Đã dùng (mở và hoàn tất) · Còn hạn → Hết hạn (quá thời hạn). Đã dùng và Hết hạn không quay lại Còn hạn. `[derived]`
 
@@ -361,6 +521,8 @@ Quy tắc của userflow (`R-NN.n`) là quy tắc nghiệp vụ của PRD, giữ
 | R-01.1 → R-01.7 | Hướng dẫn, đăng ký, xác minh, khoá đăng nhập, tài khoản bị khoá, Google, hồ sơ | FR-TK-01 → FR-TK-07 | USERFLOW |
 | R-02.1 → R-02.3 | Xác minh email, câu chung khi quên mật khẩu, liên kết dùng một lần | FR-TK-03, FR-TK-04 | USERFLOW |
 | R-13.1 → R-13.6 | Quyền thông báo, góp ý, đăng xuất, xoá tài khoản | FR-TK-08, 09, 12, 15 | USERFLOW |
+| R-03.1 → R-03.12 | Lên lịch bằng AI: một lượt mỗi lúc, hỏi số người, chờ, huỷ, lỗi, chọn, báo, lên lịch lại, phương án thay thế | FR-AI-16, 19 → 22 | USERFLOW |
+| R-04.1 → R-04.5 | Tự điền chuyến, thứ tự điểm đến, lưu lên lịch sau, "chưa khớp", bỏ phương án chờ | FR-AI-17, 18, 23 | USERFLOW |
 | BR-01 | Dữ liệu thiếu hiện đúng nhãn "chưa xác định" · "chưa gồm" · "ước tính chưa đủ" · "gợi ý chưa xếp giờ" · "tạm tính 1 người"; không hiện 0 thay cho không biết | cắt ngang | FL Config digest, rule 04 |
 | BR-02 | Thông báo lỗi của máy chủ: `messageEn` trống thì dùng `messageVi`; không hiện chuỗi trống | cắt ngang | rule 04 |
 | BR-03 | Đăng ký, quên mật khẩu, xoá trên web trả cùng một kết quả cho mọi email đúng định dạng, không lộ email nào có tài khoản. Thông tin riêng gửi qua email tới chính hộp thư đó | FR-TK-01, FR-TK-04, FR-TK-08 | journal mục 8, 34; RD-72g, RD-74 |
@@ -372,7 +534,7 @@ Nguồn không phân kỳ: Sang chốt bỏ chia giai đoạn, chỉ dùng mức
 
 ## Mục 9 — Coverage nguồn ràng buộc
 
-Tầng ràng buộc: 90 mã F của FL v1.3. Nhóm A:
+Tầng ràng buộc: 90 mã F của FL v1.4. Nhóm A và B:
 
 | Mã F | Nội dung | Cover bởi | Trạng thái |
 |---|---|---|---|
@@ -391,7 +553,15 @@ Tầng ràng buộc: 90 mã F của FL v1.3. Nhóm A:
 | F-13 | Dùng khi mất mạng | FR-TK-13 | Đã cover |
 | F-14 | Mã giới thiệu | Mục 1 Non-goals | Không cover — Won't (journal mục 11) |
 | F-15 | Góp ý và báo lỗi | FR-TK-15 | Đã cover |
-| F-16 → F-90 | Nhóm B tới G | — | Chưa viết |
+| F-16 | Kể một câu, lên lịch với AI | FR-AI-16 | Đã cover |
+| F-17 | Tự điền thông tin chuyến | FR-AI-17 | Đã cover |
+| F-18 | So thứ tự điểm đến | FR-AI-18 | Đã cover |
+| F-19 | Chờ AI lên lịch | FR-AI-19, NFR-09 | Đã cover |
+| F-20 | So sánh 3 phương án, chọn, phương án thay thế | FR-AI-20 | Đã cover; AC-AI-20.6 chờ OQ-17 |
+| F-21 | Báo phương án không phù hợp | FR-AI-21 | Đã cover; AC-AI-21.2 chờ OQ-18 |
+| F-22 | Lên lịch lại | FR-AI-22 | Đã cover |
+| F-23 | Sửa chuyến đã có lịch | FR-AI-23 | Đã cover |
+| F-24 → F-90 | Nhóm C tới G | — | Chưa viết |
 
 ## Mục 10 — Open Questions
 
@@ -412,6 +582,11 @@ Tầng ràng buộc: 90 mã F của FL v1.3. Nhóm A:
 | OQ-13 | Tài khoản đang bị khoá có tự xoá được không (Google Play yêu cầu lối xoá cho mọi người dùng)? | Vòng đời Tài khoản, FR-TK-08 | Nguồn im lặng | Mở |
 | OQ-14 | Dịch vụ gửi email nào, Backend đã có chưa? | E-02; FR-TK-01, 03, 04, 08 | Nguồn im lặng | Mở |
 | OQ-15 | Nguồn dự báo thời tiết theo giờ? | E-09, FR-CD-52 | Nguồn im lặng | Mở |
+| OQ-16 | Câu kể không nhận ra điểm đến nào ở Việt Nam (vd "đi biển cho mát"): AI tự chọn nơi, hay app hỏi lại điểm đến trước khi gửi (không trừ lượt)? | AC-AI-16.8 | Prototype đặt tên "chuyến mới", nguồn im lặng | Sang chốt 15/12: AI tự chọn nơi, ghi rõ trên phương án |
+| OQ-17 | Phương án chờ chọn giữ bao lâu: tới khi chọn, hay tự bỏ sau một thời hạn (vd qua ngày đi)? | AC-AI-20.6 | Nguồn im lặng | Mở |
+| OQ-18 | Báo phương án: lý do bắt buộc hay không bắt buộc? Dữ liệu báo dùng ở đâu, quản trị có xem không? | AC-AI-21.2 | RD-62c ghi "không bắt buộc", F-21 ghi "kèm lý do"; AD-01 tới AD-10 không có màn đọc | Mở |
+| OQ-19 | Chuyến chung: Người sửa có sửa thông tin chuyến và lên lịch lại không? Lên lịch lại trừ lượt của ai? | FR-AI-23, FR-AI-22 | R-07.4 ghi Người sửa "sửa lịch", không nói thông tin chuyến | Sang chốt 15/12: chỉ Chủ chuyến sửa thông tin và lên lịch lại, trừ lượt của Chủ chuyến |
+| OQ-20 | Lượt bị bỏ vì đổi thông tin chuyến hoặc xoá chuyến có trả lại lượt không? | AC-AI-19.10, vòng đời Lượt lên lịch | R-00.3 chỉ nêu lỗi, huỷ, không làm được | Sang chốt 15/12: trả lại lượt như huỷ |
 
 ## Mục 11 — Các mục điều kiện
 
@@ -431,5 +606,7 @@ Tầng ràng buộc: 90 mã F của FL v1.3. Nhóm A:
 | RD-71b, 71c | Đăng ký với email đã có tài khoản: bỏ câu "Email này đã có tài khoản", sang RD-72 như đăng ký mới | OQ-02 |
 | RD-39b | Gỡ mục chọn ngôn ngữ | OQ-08 |
 | RD-47d | Gỡ công tắc "Báo trễ khi không mở ứng dụng" | OQ-07 |
+| RD-62 | Chưa có số người thì nhãn chi phí ghi "tạm tính 1 người" thay cho "mỗi người" | BR-01, R-03.2 |
+| RD-01 | Gửi từ Trang chủ khi chưa chọn số người: thêm bước hỏi số người một lần như RD-31m (prototype chỉ hỏi ở RD-31) | R-03.2, UF-03 |
 
 **Giả định:** không có.

@@ -56,3 +56,8 @@
   35. OQ-07, vị trí nền: "Bỏ vị trí nền". App chỉ dùng vị trí khi đang mở; không xin quyền vị trí nền; nhắc 30 phút trước hoạt động chạy theo giờ trong lịch. RD-47d phải gỡ công tắc "Báo trễ khi không mở ứng dụng".
   36. OQ-08, ngôn ngữ: "Chỉ tiếng Việt". F-11 bỏ chọn ngôn ngữ, giữ tiền tệ và giao diện tối; khớp rule 02 (một locale `vi`). RD-39b phải gỡ.
 - PRD v0.2: viết lại AC-TK-01.3, AC-TK-10.3, AC-TK-11.3, FR-TK-11, NFR-06, BR-03; ba câu hỏi mở chuyển "Sang chốt 15/12"; thêm bảng việc design (RD-71, RD-39b, RD-47d). FL v1.4: F-01, F-10, F-11 về Thiếu một phần (Đủ 82 · Thiếu một phần 3 · N/A 5), mục 5 thêm việc 4.
+- PRD v0.3 (Sang: "Duyệt, viết tiếp B"): nhóm B Lên lịch bằng AI, 8 FR-AI (16 tới 23), 57 AC, 2 AC `[derived]` (17.6, 18.5); thực thể Chuyến đi, Lượt lên lịch, Phương án, Báo phương án, Hạn mức AI; vòng đời Lượt lên lịch; câu hỏi mở OQ-16 tới OQ-20; thêm 2 việc design (RD-62 nhãn "tạm tính 1 người", RD-01 hỏi số người). Sang duyệt nhóm B ("Duyệt, commit, viết C").
+- Ghi nhận: Sang chốt ba câu hỏi mở của nhóm B, không treo luật nào:
+  37. OQ-16, câu kể không có điểm đến ở Việt Nam: "AI tự chọn nơi". AI chọn điểm đến hợp với câu kể, ghi rõ trên từng phương án; chuyến lấy điểm đến của phương án được chọn (AC-AI-16.8).
+  38. OQ-19, chuyến chung: "Chỉ Chủ chuyến". Chỉ Chủ chuyến sửa thông tin chuyến và lên lịch lại bằng AI, lượt trừ vào hạn mức của Chủ chuyến; Người sửa chỉ sửa lịch từng ngày (AC-AI-22.7, AC-AI-23.7, vai trò NS ở Mục 2).
+  39. OQ-20, lượt bị bỏ vì đổi thông tin chuyến hoặc xoá chuyến: "Trả lại lượt", như huỷ (AC-AI-19.10, 19.11, vòng đời Lượt lên lịch).
