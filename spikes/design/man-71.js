@@ -1,6 +1,8 @@
 /* RD-71 Đăng ký, đăng nhập. OnDetour không có ảnh các màn này; bố cục và câu chữ theo page spec auth-welcome, auth-register, auth-login, auth-google-consent */
+/* Tài khoản bị quản trị viên khoá vì vi phạm. Chỉ báo khoá khi đã đúng mật khẩu hoặc đúng tài khoản Google, để không lộ email nào có tài khoản */
+const BAN71 = 'lan.chi@example.com';
 /* acc: các tài khoản có trong bản mẫu; ok false là email chưa xác minh. Mật khẩu của tài khoản có sẵn: dulich2026 */
-STATE.au = () => ({ mail: MAIL39, ok: null, g: false, bad: 0, exp: false, gm: '', msg: '', f: { e: '', p: '', ck: false, show: false }, er: {}, acc: [{ m: MAIL39, p: 'dulich2026', ok: true, old: true }] });
+STATE.au = () => ({ mail: MAIL39, ok: null, g: false, bad: 0, exp: false, gm: '', msg: '', f: { e: '', p: '', ck: false, show: false }, er: {}, acc: [{ m: MAIL39, p: 'dulich2026', ok: true, old: true }, { m: BAN71, p: 'dulich2026', ok: true, ban: true }] });
 const GG71 = [[MAIL39, 'Hoài An'], ['an.nguyen@example.com', 'Nguyễn An']];
 const MAIL71 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const fd71 = (S, k, t, type, more = '', hint = '') => {
@@ -22,6 +24,7 @@ SCREEN.signup = S => page71('Đăng ký', `${fd71(S, 'e', 'Email', 'email')}${pw
 SCREEN.login = S => page71('Đăng nhập', `${S.au.exp ? `<section class="vf39 ex71">${I('clock', 1)}<p>Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</p></section>` : ''}${fd71(S, 'e', 'Email', 'email')}${pw71(S)}<div class="fg71"><button type="button" ${a('go', 'forgot', 'Quên mật khẩu')}>Quên mật khẩu?</button></div>`,
   `<button type="button" class="btn primary block" ${a('in71')}>Đăng nhập</button>${S.au.msg ? `<p class="er71" role="alert">${I('warning-circle', 1)}<span>${S.au.msg}</span></p>` : ''}<p class="or71"><span>hoặc</span></p>${gbtn71}${swap71('Chưa có tài khoản?', 'signup', 'Đăng ký')}`, !S.au.exp);
 SCREEN.gconsent = S => page71('Hoàn tất đăng ký', `<p class="gm71">Bạn đang đăng ký bằng tài khoản Google <b>${S.au.gm}</b>.</p>${ck71(S)}`, `<button type="button" class="btn primary block" ${a('gc71')}>Tạo tài khoản</button><button type="button" class="btn text block" ${a('back71')}>Huỷ</button>`, 'x');
+OVER.ban71 = () => `<section class="dialog dlg" role="alertdialog" aria-label="Tài khoản đã bị khoá"><b>Tài khoản đã bị khoá</b><p>Tài khoản này bị khoá vì vi phạm quy tắc cộng đồng, nên bạn chưa đăng nhập được. Nếu bạn cho là có nhầm lẫn, hãy gửi yêu cầu xem lại.</p><div class="acts"><button type="button" class="btn text" ${a('close')}>Đóng</button><button type="button" class="btn primary" ${a('appeal71')}>Gửi yêu cầu xem lại</button></div></section>`;
 OVER.gg71 = () => sheet63('Chọn tài khoản Google', '', `<div class="to09">${GG71.map(([m, n]) => `<button type="button" ${a('pick71', m)}>${face36(n)}<span><b>${n}</b>${m}</span></button>`).join('')}</div>`, 's13');
 SCREEN.signup.input = SCREEN.login.input = (app, e) => {
   if (!e.matches('.i71')) return; const { au } = app.S, k = e.dataset.f; au.f[k] = e.value;
@@ -57,6 +60,7 @@ Object.assign(ACT, {
     au.msg = ''; au.er = er; if (er.e || er.p) return bad71(app);
     if (au.bad >= 5) { au.msg = 'Bạn đã nhập sai mật khẩu 5 lần. Đăng nhập bằng mật khẩu tạm khoá 15 phút. Vui lòng thử lại sau.'; return app.draw(); }
     const ac = au.acc.find(x => x.m === e.trim() && x.p === p);
+    if (ac?.ban) { au.f.p = ''; app.draw(); return app.open('ban71'); }
     if (ac) return enter71(app, ac);
     au.bad++; au.msg = au.bad >= 5 ? 'Bạn đã nhập sai mật khẩu 5 lần. Đăng nhập bằng mật khẩu tạm khoá 15 phút. Vui lòng thử lại sau.' : 'Email hoặc mật khẩu không đúng.'; app.draw();
   },
@@ -66,8 +70,10 @@ Object.assign(ACT, {
     const { au } = app.S, ac = au.acc.find(x => x.m === m); app.close();
     if (!ac) { au.gm = m; au.f.ck = false; au.er = {}; return ACT.go(app, 'gconsent', ''); }
     if (ac.ok === false) { Object.assign(au, { er: {}, msg: '', f: { ...STATE.au().f, e: m } }); if (app.top().n !== 'login') ACT.to71(app, 'login'); else app.draw(); return app.toast('Email này đã đăng ký bằng mật khẩu nhưng chưa xác minh. Hãy đăng nhập bằng email và mật khẩu trước.'); }
+    if (ac.ban) return app.open('ban71');
     enter71(app, ac, { g: true });
   },
+  appeal71(app) { app.close(); app.toast('Đang mở ứng dụng email để gửi yêu cầu xem lại'); },
   gc71(app) { const { S } = app; if (!check71(S)) return bad71(app); const ac = { m: S.au.gm, ok: true, g: true }; S.au.acc.push(ac); enter71(app, ac); },
 });
 const fill71 = (e, p) => app => { Object.assign(app.S.au.f, { e, p }); app.draw(); };
@@ -80,4 +86,5 @@ MAN.push(['71', 'Đăng ký, đăng nhập', 'welcome', [
   ['f', 'Phiên đăng nhập hết hạn', app => { app.stack = [{ n: 'home' }, { n: 'trips' }]; app.S.au.exp = true; app.S.au.f.e = MAIL39; ACT.go(app, 'login', ''); }],
   ['g', 'Chọn tài khoản Google', app => ACT.gg71(app)],
   ['h', 'Hoàn tất đăng ký bằng Google', app => ACT.pick71(app, 'an.nguyen@example.com')],
+  ['i', 'Tài khoản đã bị khoá', app => { ACT.to71(app, 'login'); fill71(BAN71, 'dulich2026')(app); ACT.in71(app); }],
 ]]);
