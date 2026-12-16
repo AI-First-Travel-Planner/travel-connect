@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/theme/app_colors.dart';
+import 'package:travel_connect/core/theme/app_theme.dart';
 
 void main() {
   testWidgets('Trang chủ hiện lời chào và ô kể chuyến đi', (tester) async {
@@ -41,9 +43,12 @@ void main() {
     expect(find.text(L10n.optionsQuestion), findsOneWidget);
   });
 
-  testWidgets('TC-07: MaterialApp.theme là AppTheme.light()', (tester) async {
-    await tester.pumpWidget(const MyApp());
+  testWidgets('TC-07: MaterialApp.theme là AppTheme.light() của app', (tester) async {
+    await tester.pumpWidget(TravelConnectApp(launch: LaunchStore(onboarded: true, signedIn: true)));
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
-    expect(app.theme, same(AppTheme.light()));
+    expect(app.theme, AppTheme.light());
+    expect(app.theme!.useMaterial3, isTrue);
+    expect(app.theme!.colorScheme.primary, AppColors.primary);
+    expect(app.theme!.scaffoldBackgroundColor, AppColors.background);
   });
 }
