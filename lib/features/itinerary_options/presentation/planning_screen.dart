@@ -238,7 +238,7 @@ class _GlobeState extends State<_Globe> with SingleTickerProviderStateMixin {
           ),
           AnimatedBuilder(
             animation: _spin,
-            builder: (_, __) => Transform.rotate(
+            builder: (_, _) => Transform.rotate(
               angle: _spin.value * 2 * math.pi,
               child: SizedBox(
                 width: 220,

@@ -391,7 +391,7 @@ class _PhotoLayer extends StatelessWidget {
           fit: BoxFit.cover,
           width: double.infinity,
           height: double.infinity,
-          errorBuilder: (context, _, __) => const ColoredBox(color: AppColors.ink700),
+          errorBuilder: (context, _, _) => const ColoredBox(color: AppColors.ink700),
         ),
       ),
     );
