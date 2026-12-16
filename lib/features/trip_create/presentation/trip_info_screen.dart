@@ -26,7 +26,7 @@ class TripInfoScreen extends StatefulWidget {
 }
 
 class _TripInfoScreenState extends State<TripInfoScreen> {
-  late TripDraft _draft = _fromTrip();
+  late final TripDraft _draft = _fromTrip();
 
   TripDraft _fromTrip() {
     final trip = widget.existingTrip;
@@ -314,7 +314,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                   _InfoRow(
                     icon: Icons.calendar_today_outlined,
                     title: L10n.dates,
-                    value: d.hasDates ? '${dateRange(d.start!, d.end!)}' : '',
+                    value: d.hasDates ? dateRange(d.start!, d.end!) : '',
                     trailing: d.hasDates ? '$n ngày' : null,
                     placeholder: L10n.chooseDates,
                     onTap: _openDates,
@@ -668,7 +668,7 @@ class _WhereScreenState extends State<WhereScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: _picked.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (_, i) {
                   final d = _picked[i];
                   return AppChip(
@@ -710,7 +710,7 @@ class _WhereScreenState extends State<WhereScreen> {
                   )
                 : ListView.separated(
                     itemCount: results.length,
-                    separatorBuilder: (_, __) => const Divider(indent: 72, endIndent: 16),
+                    separatorBuilder: (_, _) => const Divider(indent: 72, endIndent: 16),
                     itemBuilder: (_, i) {
                       final d = results[i];
                       final at = _picked.indexOf(d);

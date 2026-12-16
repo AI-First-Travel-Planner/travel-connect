@@ -344,7 +344,7 @@ class DayPlanViewState extends State<DayPlanView> {
                 cover: cover,
                 saved: widget.saved,
                 range: widget.saved
-                    ? '${dateRange(widget.start, end)}'
+                    ? dateRange(widget.start, end)
                     : '${_days.length} ngày',
                 people: widget.people,
                 activities: _days.fold(0, (t, d) => t + d.stops.length),
@@ -500,7 +500,7 @@ class DayPlanViewState extends State<DayPlanView> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
                   itemCount: _nearby.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
                   itemBuilder: (_, i) {
                     final (name, photo) = _nearby[i];
                     return SizedBox(

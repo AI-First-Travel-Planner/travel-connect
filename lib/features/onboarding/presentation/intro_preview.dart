@@ -5,7 +5,7 @@ import 'intro_screen.dart';
 
 void main() {
   final messenger = GlobalKey<ScaffoldMessengerState>();
-  final notice = (String text) => messenger.currentState?.showSnackBar(SnackBar(content: Text(text)));
+  void notice(String text) => messenger.currentState?.showSnackBar(SnackBar(content: Text(text)));
 
   runApp(
     MaterialApp(

@@ -175,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                   itemCount: _ideas.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
                   itemBuilder: (_, i) {
                     final (name, sub, photo, prompt, days, people) = _ideas[i];
                     return _IdeaCard(
@@ -759,7 +759,7 @@ class _SharedPlansRail extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
         itemCount: _plans.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
         itemBuilder: (_, i) {
           final (title, photo, who, days, stops) = _plans[i];
           return Container(

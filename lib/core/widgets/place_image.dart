@@ -12,7 +12,7 @@ class PlacePhoto extends StatelessWidget {
   Widget build(BuildContext context) => Image.asset(
         'assets/photos/$name.jpg',
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => const ColoredBox(
+        errorBuilder: (_, _, _) => const ColoredBox(
           color: AppColors.primaryContainer,
           child: Center(child: Icon(Icons.landscape_outlined, color: AppColors.primary)),
         ),
@@ -62,7 +62,7 @@ class PlaceImage extends StatelessWidget {
       width: width,
       height: height,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => Container(
+      errorBuilder: (_, _, _) => Container(
         width: width,
         height: height,
         color: AppColors.primaryContainer,
