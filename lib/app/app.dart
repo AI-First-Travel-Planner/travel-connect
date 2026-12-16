@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import 'app_state.dart';
 import 'launch_persistence.dart';
 import 'launch_store.dart';
+import '../core/l10n/strings.dart';
 import '../core/theme/app_theme.dart';
+import 'package:travel_connect/features/auth/data/account_service.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
+import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';
+import 'package:travel_connect/features/auth/presentation/verify_email_screen.dart';
 import 'package:travel_connect/features/onboarding/presentation/intro_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
@@ -26,7 +30,9 @@ enum _Stage { loading, onboarding, auth, home }
 
 class _TravelConnectAppState extends State<TravelConnectApp> {
   final _appState = AppState();
+  final _accounts = LocalAccountService();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  final _navigatorKey = GlobalKey<NavigatorState>();
   late LaunchStore _launch = widget.launch ?? LaunchStore();
   LaunchPersistence? _persistence;
   _Stage _stage = _Stage.loading;
@@ -75,6 +81,36 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
     _messengerKey.currentState?.showSnackBar(SnackBar(content: Text(text)));
   }
 
+  /// Màn phụ của nhánh xác thực (RD-72): đẩy chồng lên khung hiện tại.
+  void _push(Widget screen) {
+    _navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
+  void _pop() => _navigatorKey.currentState?.pop();
+
+  void _forgotPassword() => _push(ForgotPasswordScreen(
+        service: _accounts,
+        onBack: _pop,
+        onLogin: () {
+          _pop();
+          _go(_Stage.auth);
+        },
+        onGoogle: () {
+          _pop();
+          _signIn();
+        },
+      ));
+
+  void _verifyEmail(String email) {
+    _notice('${L10n.authEmailSent} $email');
+    _push(VerifyEmailScreen(
+      email: email,
+      service: _accounts,
+      onContinue: _pop,
+      onBackToLogin: _pop,
+    ));
+  }
+
   @override
   void dispose() {
     _appState.dispose();
@@ -92,14 +128,15 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
           scaffoldMessengerKey: _messengerKey,
+          navigatorKey: _navigatorKey,
           home: switch (_stage) {
             _Stage.loading => const Scaffold(body: SizedBox.shrink()),
             _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
             _Stage.auth => AuthScreen(
                 onGoogle: _signIn,
                 onLogin: _signIn,
-                onForgotPassword: () => _notice('Quên mật khẩu: chuyển RD-72.'),
-                onVerifyEmail: (email) => _notice('Đã gửi email xác minh tới $email'),
+                onForgotPassword: _forgotPassword,
+                onVerifyEmail: _verifyEmail,
                 onTerms: () => _notice('Điều khoản sử dụng'),
                 onPrivacy: () => _notice('Chính sách quyền riêng tư'),
               ),

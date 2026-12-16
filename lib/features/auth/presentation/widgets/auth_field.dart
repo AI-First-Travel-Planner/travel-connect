@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/design_system/tokens/app_colors.dart';
+import '../../../../core/design_system/tokens/app_typography.dart';
 
 class AuthField extends StatefulWidget {
   const AuthField({
@@ -81,7 +81,7 @@ class _AuthFieldState extends State<AuthField> {
         ? AppColors.error
         : focused
             ? AppColors.primary
-            : AppColors.divider;
+            : AppColors.border;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,11 +91,11 @@ class _AuthFieldState extends State<AuthField> {
           padding: const EdgeInsets.only(left: 4, bottom: 6),
           child: Text(
             widget.label,
-            style: const TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+            style: AppTypography.label.copyWith(color: AppColors.textSecondary),
           ),
         ),
         AnimatedContainer(
-          duration: AppMotion.fast,
+          duration: const Duration(milliseconds: 120),
           constraints: const BoxConstraints(minHeight: 58),
           padding: EdgeInsets.only(left: 16, right: widget.trailing == null ? 16 : 4),
           decoration: BoxDecoration(
@@ -103,7 +103,7 @@ class _AuthFieldState extends State<AuthField> {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: borderColor, width: error != null || focused ? 2 : 1.5),
             boxShadow: focused && error == null
-                ? [const BoxShadow(color: AppColors.blue50, spreadRadius: 4)]
+                ? [const BoxShadow(color: AppColors.focus, spreadRadius: 4)]
                 : const [BoxShadow(color: Color(0x0D0D3064), offset: Offset(0, 1), blurRadius: 2)],
           ),
           child: Row(
@@ -123,13 +123,13 @@ class _AuthFieldState extends State<AuthField> {
                   textCapitalization: widget.textCapitalization,
                   onChanged: widget.onChanged,
                   onSubmitted: widget.onSubmitted,
-                  style: const TextStyle(fontSize: 16, color: AppColors.textPrimary),
+                  style: AppTypography.body.copyWith(color: AppColors.textPrimary),
                   cursorColor: AppColors.primary,
                   decoration: InputDecoration(
                     isCollapsed: true,
                     border: InputBorder.none,
                     hintText: widget.hint,
-                    hintStyle: const TextStyle(fontSize: 16, color: AppColors.ink500),
+                    hintStyle: AppTypography.body.copyWith(color: AppColors.textMuted),
                   ),
                 ),
               ),
@@ -142,7 +142,7 @@ class _AuthFieldState extends State<AuthField> {
             padding: const EdgeInsets.only(left: 4, top: 6),
             child: Text(
               error,
-              style: const TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600, color: AppColors.error),
+              style: AppTypography.label.copyWith(color: AppColors.error),
             ),
           ),
       ],
