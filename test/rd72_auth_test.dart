@@ -6,6 +6,7 @@ import 'package:travel_connect/features/auth/data/account_service.dart';
 import 'package:travel_connect/features/auth/data/deep_link_service.dart';
 import 'package:travel_connect/features/auth/presentation/email_link_screen.dart';
 import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';
+import 'package:travel_connect/features/auth/presentation/unverified_email_screen.dart';
 import 'package:travel_connect/features/auth/presentation/verify_email_screen.dart';
 
 Widget _host(Widget child) => MaterialApp(theme: AppTheme.light(), home: child);
@@ -174,6 +175,35 @@ void main() {
       await tester.pumpWidget(_host(EmailLinkScreen(service: service, token: 'sai', kind: EmailLinkKind.reset)));
 
       expect(find.text(L10n.authPasswordInvalid), findsOneWidget);
+    });
+  });
+
+  group('nhắc xác minh email trong lúc dùng app (RD-72d)', () {
+    testWidgets('hiện email chưa xác minh, gửi lại và điều hướng', (tester) async {
+      final service = LocalAccountService(latency: Duration.zero);
+      var review = 0;
+      var login = 0;
+      await tester.pumpWidget(_host(
+        UnverifiedEmailScreen(
+          email: 'minh@example.com',
+          service: service,
+          onBackToVerification: () => review++,
+          onLogin: () => login++,
+        ),
+      ));
+
+      expect(find.textContaining('minh@example.com'), findsOneWidget);
+      await _tapVisible(tester, find.byKey(const Key('unverified-resend')));
+      expect(find.text(L10n.authResendSuccess), findsOneWidget);
+
+      service.nextSend = SendOutcome.failed;
+      await _tapVisible(tester, find.byKey(const Key('unverified-resend')));
+      expect(find.text(L10n.authResendFailed), findsOneWidget);
+
+      await _tapVisible(tester, find.text(L10n.authReviewVerifyMail));
+      await _tapVisible(tester, find.text(L10n.authBackToLogin));
+      expect(review, 1);
+      expect(login, 1);
     });
   });
 
