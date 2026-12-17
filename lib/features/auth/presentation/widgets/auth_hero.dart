@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/design_system/tokens/app_colors.dart';
+import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/widgets/app_mascot.dart';
 
 class AuthHero extends StatelessWidget {
@@ -22,7 +23,7 @@ class AuthHero extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppColors.blue100, AppColors.blue50, AppColors.sun100],
+            colors: [AppColors.surfaceVariant, AppColors.surfaceVariant, AppColors.warningContainer],
             stops: [0, 0.6, 1],
           ),
         ),
@@ -41,12 +42,11 @@ class AuthHero extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(
-                            fontSize: 30,
+                          style: AppTypography.headline.copyWith(
                             height: 1.15,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.8,
-                            color: AppColors.blue900,
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         if (subtitle != null)
@@ -54,7 +54,7 @@ class AuthHero extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 6),
                             child: Text(
                               subtitle!,
-                              style: const TextStyle(fontSize: 15, height: 22 / 15, color: AppColors.textSecondary),
+                              style: AppTypography.bodyMd.copyWith(height: 22 / 15, color: AppColors.textSecondary),
                             ),
                           ),
                       ],
@@ -81,7 +81,7 @@ class _DottedWayPainter extends CustomPainter {
       ..cubicTo(size.width * 0.83, 0, size.width * 0.83, -size.height * 0.02, size.width * 1.03, size.height * 0.06);
 
     final paint = Paint()
-      ..color = AppColors.blue300.withValues(alpha: 0.75)
+      ..color = AppColors.border.withValues(alpha: 0.75)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;

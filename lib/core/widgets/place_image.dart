@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../design_system/tokens/app_colors.dart';
 
 class PlacePhoto extends StatelessWidget {
   const PlacePhoto({super.key, required this.name});
@@ -13,7 +13,7 @@ class PlacePhoto extends StatelessWidget {
         'assets/photos/$name.jpg',
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => const ColoredBox(
-          color: AppColors.primaryContainer,
+          color: AppColors.surfaceVariant,
           child: Center(child: Icon(Icons.landscape_outlined, color: AppColors.primary)),
         ),
       );
@@ -65,7 +65,7 @@ class PlaceImage extends StatelessWidget {
       errorBuilder: (_, _, _) => Container(
         width: width,
         height: height,
-        color: AppColors.primaryContainer,
+        color: AppColors.surfaceVariant,
         child: const Icon(Icons.landscape_outlined, color: AppColors.primary),
       ),
     );
@@ -79,12 +79,16 @@ class PlaceImage extends StatelessWidget {
                 image,
                 Positioned.fill(
                   child: DecoratedBox(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x00081A36), Color(0x9E081A36), Color(0xD1081A36)],
-                        stops: [0.0, 0.55, 1.0],
+                        colors: [
+                          AppColors.textPrimary.withValues(alpha: 0),
+                          AppColors.textPrimary.withValues(alpha: 0.62),
+                          AppColors.textPrimary.withValues(alpha: 0.82),
+                        ],
+                        stops: const [0.0, 0.55, 1.0],
                       ),
                     ),
                   ),

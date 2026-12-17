@@ -4,7 +4,7 @@ import 'app_state.dart';
 import 'launch_persistence.dart';
 import 'launch_store.dart';
 import '../core/l10n/strings.dart';
-import '../core/theme/app_theme.dart';
+import '../core/design_system/app_theme.dart';
 import 'package:travel_connect/features/auth/data/account_service.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
 import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';

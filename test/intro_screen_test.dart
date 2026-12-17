@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
-import 'package:travel_connect/core/theme/app_theme.dart';
+import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/features/onboarding/presentation/intro_screen.dart';
 
 Widget _host({VoidCallback? onFinish, VoidCallback? onSkip}) => MaterialApp(

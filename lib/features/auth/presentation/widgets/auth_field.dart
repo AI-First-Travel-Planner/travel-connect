@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/tokens/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 
 class AuthField extends StatefulWidget {
@@ -104,7 +105,7 @@ class _AuthFieldState extends State<AuthField> {
             border: Border.all(color: borderColor, width: error != null || focused ? 2 : 1.5),
             boxShadow: focused && error == null
                 ? [const BoxShadow(color: AppColors.focus, spreadRadius: 4)]
-                : const [BoxShadow(color: Color(0x0D0D3064), offset: Offset(0, 1), blurRadius: 2)],
+                : AppShadows.field,
           ),
           child: Row(
             children: [

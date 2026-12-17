@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/strings.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_overlay.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_mascot.dart';
 import 'widgets/auth_field.dart';
@@ -229,7 +231,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     padding: const EdgeInsets.only(left: 4, top: 2),
                     child: Text(
                       _consentError!,
-                      style: const TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w600, color: AppColors.error),
+                      style: AppTypography.label.copyWith(fontWeight: FontWeight.w600, color: AppColors.error),
                     ),
                   ),
               ],
@@ -281,7 +283,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       foregroundColor: AppColors.primary,
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       minimumSize: const Size(0, 48),
-                      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      textStyle: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w700),
                     ),
                     child: const Text(L10n.authForgot),
                   ),
@@ -293,7 +295,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.errorContainer,
+                      color: AppColors.error,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
@@ -302,19 +304,19 @@ class _AuthScreenState extends State<AuthScreen> {
                         const Icon(Icons.error_outline, size: 20, color: AppColors.error),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(_message, style: const TextStyle(fontSize: 14, height: 20 / 14, color: AppColors.error)),
+                          child: Text(_message, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
                         ),
                       ],
                     ),
                   ),
                 Row(
                   children: [
-                    const Expanded(child: Divider(color: AppColors.divider)),
+                    const Expanded(child: Divider(color: AppColors.border)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(L10n.authOr, style: const TextStyle(fontSize: 14, color: AppColors.textMuted)),
+                      child: Text(L10n.authOr, style: AppTypography.bodySm.copyWith(color: AppColors.textMuted)),
                     ),
-                    const Expanded(child: Divider(color: AppColors.divider)),
+                    const Expanded(child: Divider(color: AppColors.border)),
                   ],
                 ),
                 GoogleButton(label: L10n.authContinueGoogle, onPressed: widget.onGoogle),
@@ -363,7 +365,7 @@ class _Welcome extends StatelessWidget {
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [AppColors.blue100, AppColors.blue50, AppColors.sun100],
+                          colors: [AppColors.surfaceVariant, AppColors.surfaceVariant, AppColors.warningContainer],
                         ),
                       ),
                     ),
@@ -378,10 +380,10 @@ class _Welcome extends StatelessWidget {
                   child: Container(
                     width: 112,
                     height: 112,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.surface,
                       shape: BoxShape.circle,
-                      boxShadow: AppElevation.card,
+                      boxShadow: AppShadows.card,
                     ),
                     alignment: Alignment.center,
                     child: const AppMascot(size: 70),
@@ -397,11 +399,10 @@ class _Welcome extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 L10n.authWelcomeTitle,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 26,
+                style: AppTypography.headlineXs.copyWith(
                   height: 34 / 26,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.4,
@@ -422,7 +423,7 @@ class _Welcome extends StatelessWidget {
           child: TextButton(
             onPressed: onPrivacy,
             style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
-            child: const Text(L10n.authPrivacy, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+            child: Text(L10n.authPrivacy, style: AppTypography.caption.copyWith(fontWeight: FontWeight.w500)),
           ),
         ),
       ],
@@ -456,7 +457,7 @@ class _FormPage extends StatelessWidget {
               child: IconButton(
                 onPressed: onBack,
                 icon: const Icon(Icons.arrow_back),
-                color: AppColors.blue900,
+                color: AppColors.textPrimary,
                 tooltip: L10n.back,
               ),
             ),
@@ -502,7 +503,7 @@ class _PrimaryButton extends StatelessWidget {
             foregroundColor: AppColors.onPrimary,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             elevation: 0,
-            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
           ),
           child: Text(label),
         ),
@@ -526,14 +527,14 @@ class _SwitchLine extends StatelessWidget {
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text(text, style: const TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+          Text(text, style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary)),
           TextButton(
             onPressed: onPressed,
             style: TextButton.styleFrom(
               foregroundColor: AppColors.primary,
               minimumSize: const Size(0, 48),
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              textStyle: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w700),
             ),
             child: Text(action),
           ),
@@ -578,8 +579,7 @@ class _ConsentCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final link = TextStyle(
-      fontSize: 15,
+    final link = AppTypography.bodyMd.copyWith(
       height: 24 / 15,
       fontWeight: FontWeight.w600,
       color: AppColors.primary,
@@ -599,7 +599,7 @@ class _ConsentCheckbox extends StatelessWidget {
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: checked ? AppColors.primary : Colors.transparent,
+                  color: checked ? AppColors.primary : AppOverlay.transparent,
                   borderRadius: BorderRadius.circular(7),
                   border: Border.all(
                     color: invalid ? AppColors.error : checked ? AppColors.primary : AppColors.textMuted,
@@ -613,7 +613,7 @@ class _ConsentCheckbox extends StatelessWidget {
             Expanded(
               child: Text.rich(
                 TextSpan(
-                  style: const TextStyle(fontSize: 15, height: 24 / 15, color: AppColors.textSecondary),
+                  style: AppTypography.bodyMd.copyWith(height: 24 / 15, color: AppColors.textSecondary),
                   children: [
                     const TextSpan(text: L10n.authConsentPrefix),
                     WidgetSpan(

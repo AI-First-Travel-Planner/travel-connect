@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/design_system/tokens/app_colors.dart';
+import '../../../../core/design_system/tokens/app_illustration.dart';
+import '../../../../core/design_system/tokens/app_typography.dart';
 
 class GoogleButton extends StatelessWidget {
   const GoogleButton({super.key, required this.label, required this.onPressed});
@@ -21,7 +23,7 @@ class GoogleButton extends StatelessWidget {
           color: AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: AppColors.divider, width: 1.5),
+            side: const BorderSide(color: AppColors.border, width: 1.5),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -40,7 +42,7 @@ class GoogleButton extends StatelessWidget {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                        style: AppTypography.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -72,14 +74,14 @@ class _GoogleLogoPainter extends CustomPainter {
       ..strokeWidth = stroke;
 
     final rect = Rect.fromCircle(center: center, radius: radius);
-    canvas.drawArc(rect, math.pi * 1.25, math.pi * 0.5, false, arc(const Color(0xFFEA4335)));
-    canvas.drawArc(rect, math.pi * 0.75, math.pi * 0.5, false, arc(const Color(0xFFFBBC05)));
-    canvas.drawArc(rect, math.pi * 0.25, math.pi * 0.5, false, arc(const Color(0xFF34A853)));
-    canvas.drawArc(rect, math.pi * -0.25, math.pi * 0.5, false, arc(const Color(0xFF4285F4)));
+    canvas.drawArc(rect, math.pi * 1.25, math.pi * 0.5, false, arc(AppIllustration.googleRed));
+    canvas.drawArc(rect, math.pi * 0.75, math.pi * 0.5, false, arc(AppIllustration.googleYellow));
+    canvas.drawArc(rect, math.pi * 0.25, math.pi * 0.5, false, arc(AppIllustration.googleGreen));
+    canvas.drawArc(rect, math.pi * -0.25, math.pi * 0.5, false, arc(AppIllustration.googleBlue));
 
     canvas.drawRect(
       const Rect.fromLTRB(24, 20, 45, 28),
-      Paint()..color = const Color(0xFF4285F4),
+      Paint()..color = AppIllustration.googleBlue,
     );
   }
 

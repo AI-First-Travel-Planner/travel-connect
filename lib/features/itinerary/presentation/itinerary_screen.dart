@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../app/app_state.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
@@ -33,8 +34,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 
     if (!trip.hasPlan) {
       return Scaffold(
-        backgroundColor: const Color(0xFFF1F6FC),
-        appBar: AppBar(title: Text(trip.title)),
+      backgroundColor: AppColors.background,
+      appBar: AppBar(title: Text(trip.title)),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -43,7 +44,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
               children: [
                 const Icon(Icons.event_note, size: 48, color: AppColors.textMuted),
                 const SizedBox(height: 12),
-                const Text(L10n.tripIdle, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                Text(L10n.tripIdle, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: () => Navigator.of(context).push(
@@ -59,7 +60,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F6FC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(trip.title),
         actions: [
@@ -110,14 +111,14 @@ class _SpendTab extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.md),
-            boxShadow: AppElevation.card,
+            boxShadow: AppShadows.card,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Đã chi (ước tính)', style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+              Text('Đã chi (ước tính)', style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
               const SizedBox(height: 4),
-              Text(money(spent), style: AppText.titleLg),
+              Text(money(spent), style: AppTypography.titleLg),
               const SizedBox(height: 8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
@@ -135,7 +136,7 @@ class _SpendTab extends StatelessWidget {
                     : ratio >= 1
                         ? 'Đã hết ngân sách · vượt ${money(spent - budget)}'
                         : 'Còn lại ${money(budget - spent)} / ${money(budget)}',
-                style: AppText.bodySm.copyWith(color: ratio >= 1 ? AppColors.warning : AppColors.textSecondary),
+                style: AppTypography.bodySm.copyWith(color: ratio >= 1 ? AppColors.warning : AppColors.textSecondary),
               ),
             ],
           ),
@@ -148,11 +149,11 @@ class _SpendTab extends StatelessWidget {
               text: ratio >= 1 ? 'Đã dùng hết ngân sách của chuyến đi.' : 'Đã dùng 80% ngân sách của chuyến đi.',
             ),
           ),
-        const Padding(
-          padding: EdgeInsets.only(top: 24),
+        Padding(
+          padding: const EdgeInsets.only(top: 24),
           child: Text(
             'Ghi, sửa, xoá khoản chi và chia tiền giữa các thành viên sẽ làm ở RD-22 đầy đủ.',
-            style: TextStyle(fontSize: 14, color: AppColors.textMuted),
+            style: AppTypography.bodySm.copyWith(color: AppColors.textMuted),
           ),
         ),
       ],
@@ -197,7 +198,7 @@ class _MemoryTab extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              const Text('Thêm ảnh cho chuyến đi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              Text('Thêm ảnh cho chuyến đi', style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               const Text(
                 'Chụp ngay hoặc chọn ảnh có sẵn. Mỗi ảnh có tiêu đề và lời kể riêng.',
@@ -259,7 +260,7 @@ class _NotesTabState extends State<_NotesTab> {
                     children: [
                       const Icon(Icons.sticky_note_2_outlined, size: 48, color: AppColors.textMuted),
                       const SizedBox(height: 12),
-                      const Text('Chưa có ghi chú nào', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      Text('Chưa có ghi chú nào', style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
                       const Text('Ghi điều cần nhớ, hoặc lập danh sách việc cần làm.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
                     ],
@@ -268,7 +269,7 @@ class _NotesTabState extends State<_NotesTab> {
               if (todo.isNotEmpty) ...[
                 Text(
                   'Việc cần làm · Xong ${todo.where((x) => x.$3).length}/${todo.length}',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 8),
                 for (final item in todo)
@@ -285,7 +286,7 @@ class _NotesTabState extends State<_NotesTab> {
               ],
               if (txt.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                const Text('Ghi chú', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                Text('Ghi chú', style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
                 for (final item in txt)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -302,7 +303,7 @@ class _NotesTabState extends State<_NotesTab> {
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
             decoration: const BoxDecoration(
               color: AppColors.surface,
-              border: Border(top: BorderSide(color: AppColors.divider)),
+              border: Border(top: BorderSide(color: AppColors.border)),
             ),
             child: Row(
               children: [
@@ -337,4 +338,3 @@ class _NotesTabState extends State<_NotesTab> {
     );
   }
 }
-

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../design_system/tokens/app_illustration.dart';
 import 'svg_path.dart';
 
 /// Tâm trạng của nhân vật La Cà, khớp prototype.
@@ -32,13 +33,13 @@ class _LaCaPainter extends CustomPainter {
   static const _vbTop = -16.0;
   static const _vbWidth = 280.0;
 
-  static const _mat = [Color(0xFFFFE9B8), Color(0xFFFDC66C), Color(0xFFE59C40)];
-  static const _dom = [Color(0xFFDDA066), Color(0xFFC47F42), Color(0xFF9C5C28)];
-  static const _cream = [Color(0xFFFFFDF7), Color(0xFFFFF0DA), Color(0xFFF0D3AC)];
-  static const _dark = [Color(0xFF70503F), Color(0xFF42281B), Color(0xFF26150D)];
-  static const _red = [Color(0xFFFF8A70), Color(0xFFE8533C), Color(0xFFB5301F)];
-  static const _pink = [Color(0xFFFFD3C2), Color(0xFFF3AE96), Color(0xFFD98468)];
-  static const _ink = Color(0xFF2A1710);
+  static const _mat = AppIllustration.mascotMat;
+  static const _dom = AppIllustration.mascotDom;
+  static const _cream = AppIllustration.mascotCream;
+  static const _dark = AppIllustration.mascotDark;
+  static const _red = AppIllustration.mascotRed;
+  static const _pink = AppIllustration.mascotPink;
+  static const _ink = AppIllustration.mascotInk;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -47,7 +48,7 @@ class _LaCaPainter extends CustomPainter {
     canvas.scale(scale);
     canvas.translate(-_vbLeft, -_vbTop);
 
-    final shadow = Paint()..color = const Color(0xFF0B2E5E).withValues(alpha: 0.16);
+    final shadow = Paint()..color = AppIllustration.shadow.withValues(alpha: 0.16);
     canvas.drawOval(Rect.fromCenter(center: const Offset(120, 291), width: 124, height: 14), shadow);
 
     _paintUnder(canvas);
@@ -81,7 +82,7 @@ class _LaCaPainter extends CustomPainter {
 
   void _paintUnder(Canvas canvas) {
     final tail = Paint()
-      ..color = const Color(0xFFF0AE54)
+      ..color = AppIllustration.tail
       ..style = PaintingStyle.stroke
       ..strokeWidth = 7
       ..strokeCap = StrokeCap.round;
@@ -139,7 +140,7 @@ class _LaCaPainter extends CustomPainter {
     canvas.restore();
     canvas.drawPath(
       parseSvgPath('M102 180Q120 190 138 180L140 170H100Z'),
-      Paint()..color = const Color(0xFF7A3E12).withValues(alpha: 0.3),
+      Paint()..color = AppIllustration.neckShade.withValues(alpha: 0.3),
     );
 
     canvas.save();
@@ -157,7 +158,7 @@ class _LaCaPainter extends CustomPainter {
       ..lineTo(160, 184)
       ..quadraticBezierTo(120, 212, 80, 184)
       ..close();
-    canvas.drawPath(band, Paint()..color = const Color(0xFF0F6BE0));
+    canvas.drawPath(band, Paint()..color = AppIllustration.scarf);
     final tail = Path()
       ..moveTo(112, 192)
       ..lineTo(100, 222)
@@ -165,13 +166,13 @@ class _LaCaPainter extends CustomPainter {
       ..lineTo(121, 226)
       ..lineTo(127, 194)
       ..close();
-    canvas.drawPath(tail, Paint()..color = const Color(0xFF0F6BE0));
+    canvas.drawPath(tail, Paint()..color = AppIllustration.scarf);
     canvas.drawOval(
       Rect.fromCenter(center: const Offset(119, 194), width: 18, height: 16),
-      Paint()..color = const Color(0xFF0862D2),
+      Paint()..color = AppIllustration.scarfKnot,
     );
     final stripe = Paint()
-      ..color = Colors.white.withValues(alpha: 0.35)
+      ..color = AppIllustration.mascotCream[0].withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     canvas.drawPath(
@@ -184,12 +185,12 @@ class _LaCaPainter extends CustomPainter {
 
   void _paintHead(Canvas canvas) {
     final antler = Paint()
-      ..color = const Color(0xFFE59C40)
+      ..color = AppIllustration.mascotMat[2]
       ..style = PaintingStyle.stroke
       ..strokeWidth = 17
       ..strokeCap = StrokeCap.round;
     final antlerLight = Paint()
-      ..color = const Color(0xFFFDC66C)
+      ..color = AppIllustration.mascotMat[1]
       ..style = PaintingStyle.stroke
       ..strokeWidth = 11
       ..strokeCap = StrokeCap.round;
@@ -233,7 +234,7 @@ class _LaCaPainter extends CustomPainter {
     canvas.restore();
     canvas.drawOval(
       Rect.fromCenter(center: const Offset(120, 64), width: 136, height: 26),
-      Paint()..color = const Color(0xFF5A2C0C).withValues(alpha: 0.2),
+      Paint()..color = AppIllustration.mascotDark[2].withValues(alpha: 0.2),
     );
     canvas.restore();
 
@@ -241,7 +242,7 @@ class _LaCaPainter extends CustomPainter {
       Rect.fromCenter(center: const Offset(120, 153), width: 66, height: 40),
       _tone(_cream, const Rect.fromLTWH(87, 133, 66, 40)),
     );
-    final nostril = Paint()..color = const Color(0xFFA66A42);
+    final nostril = Paint()..color = AppIllustration.nose;
     canvas.drawOval(Rect.fromCenter(center: const Offset(112, 144), width: 5.6, height: 4), nostril);
     canvas.drawOval(Rect.fromCenter(center: const Offset(128, 144), width: 5.6, height: 4), nostril);
 
@@ -255,12 +256,12 @@ class _LaCaPainter extends CustomPainter {
       }
       canvas.drawPath(
         parseSvgPath('M67 99Q78 92 91 96'),
-        _stroke(const Color(0xFF6E3512), 6),
+        _stroke(AppIllustration.brow, 6),
       );
       canvas.restore();
     }
 
-    final blush = Paint()..color = const Color(0xFFFF8A6B).withValues(alpha: 0.34);
+    final blush = Paint()..color = AppIllustration.blush.withValues(alpha: 0.34);
     canvas.drawOval(Rect.fromCenter(center: const Offset(64, 149), width: 20, height: 12), blush);
     canvas.drawOval(Rect.fromCenter(center: const Offset(176, 149), width: 20, height: 12), blush);
 
@@ -307,7 +308,7 @@ class _LaCaPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFF1A1220), Color(0xFF7A4B32)],
+        colors: [AppIllustration.irisTop, AppIllustration.irisBottom],
         stops: [0.35, 1],
       ).createShader(Rect.fromCenter(center: Offset(0, y), width: 24, height: 28));
 
@@ -316,16 +317,16 @@ class _LaCaPainter extends CustomPainter {
       canvas.drawOval(rect, iris);
       canvas.drawOval(
         Rect.fromCenter(center: Offset(x + 4, y - 7.5), width: 12, height: 14),
-        Paint()..color = Colors.white,
+        Paint()..color = AppIllustration.mascotCream[0],
       );
-      canvas.drawCircle(Offset(x - 5.5, y + 8), 3.5, Paint()..color = Colors.white.withValues(alpha: 0.92));
-      canvas.drawCircle(Offset(x + 6, y + 9), 1.8, Paint()..color = Colors.white.withValues(alpha: 0.7));
+      canvas.drawCircle(Offset(x - 5.5, y + 8), 3.5, Paint()..color = AppIllustration.mascotCream[0].withValues(alpha: 0.92));
+      canvas.drawCircle(Offset(x + 6, y + 9), 1.8, Paint()..color = AppIllustration.mascotCream[0].withValues(alpha: 0.7));
     }
   }
 
   void _paintMouth(Canvas canvas, double y) {
-    final fill = Paint()..color = const Color(0xFF4A1F18);
-    final line = _stroke(const Color(0xFF4A1F18), 4);
+    final fill = Paint()..color = AppIllustration.mouth;
+    final line = _stroke(AppIllustration.mouth, 4);
 
     switch (mood) {
       case MascotMood.hi:
@@ -333,7 +334,7 @@ class _LaCaPainter extends CustomPainter {
           parseSvgPath('M107 ${y}Q120 ${y + 3} 133 ${y}Q131 ${y + 14} 120 ${y + 14}T107 $y Z'),
           fill,
         );
-        canvas.drawOval(Rect.fromCenter(center: Offset(120, y + 10), width: 13, height: 7), Paint()..color = const Color(0xFFFF8A7A));
+        canvas.drawOval(Rect.fromCenter(center: Offset(120, y + 10), width: 13, height: 7), Paint()..color = AppIllustration.tongue);
       case MascotMood.think:
         canvas.drawPath(parseSvgPath('M113 ${y + 5}Q120 ${y + 1} 127 ${y + 5}'), line);
       case MascotMood.happy:
@@ -341,7 +342,7 @@ class _LaCaPainter extends CustomPainter {
           parseSvgPath('M102 ${y - 2}Q120 ${y + 3} 138 ${y - 2}Q136 ${y + 18} 120 ${y + 18}T102 ${y - 2}Z'),
           fill,
         );
-        canvas.drawOval(Rect.fromCenter(center: Offset(120, y + 13), width: 18, height: 9), Paint()..color = const Color(0xFFFF8A7A));
+        canvas.drawOval(Rect.fromCenter(center: Offset(120, y + 13), width: 18, height: 9), Paint()..color = AppIllustration.tongue);
       case MascotMood.oops:
         canvas.drawPath(parseSvgPath('M109 ${y + 7}Q114.5 $y 120 ${y + 6}T131 ${y + 5}'), line);
       case MascotMood.sleep:
@@ -357,7 +358,7 @@ class _LaCaPainter extends CustomPainter {
 
     canvas.drawOval(
       Rect.fromCenter(center: const Offset(120, 82), width: 154, height: 20),
-      Paint()..color = const Color(0xFFA86405),
+      Paint()..color = AppIllustration.hatBase,
     );
 
     final cap = parseSvgPath(
@@ -369,13 +370,13 @@ class _LaCaPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFFE9A0), Color(0xFFFFC936), Color(0xFFE58E0B)],
+          colors: AppIllustration.hatCap,
           stops: [0, 0.42, 1],
         ).createShader(cap.getBounds()),
     );
 
     final rib = Paint()
-      ..color = const Color(0xFFA86405).withValues(alpha: 0.28)
+      ..color = AppIllustration.hatBase.withValues(alpha: 0.28)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.3;
     for (final x in [56.0, 76.0, 98.0, 120.0, 142.0, 164.0, 184.0]) {
@@ -383,14 +384,14 @@ class _LaCaPainter extends CustomPainter {
     }
 
     final weave = Paint()
-      ..color = const Color(0xFFA86405).withValues(alpha: 0.5)
+      ..color = AppIllustration.hatBase.withValues(alpha: 0.5)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2;
     canvas.drawPath(parseSvgPath('M104 42Q120 49 136 42M86 60Q120 71 154 60M60 74Q120 87 180 74'), weave);
     canvas.drawPath(
       parseSvgPath('M42 82Q120 92 198 82'),
       Paint()
-        ..color = const Color(0xFFFFF0B8).withValues(alpha: 0.75)
+        ..color = AppIllustration.hatHighlight.withValues(alpha: 0.75)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );
@@ -398,7 +399,7 @@ class _LaCaPainter extends CustomPainter {
     canvas.drawPath(
       parseSvgPath('M113 34C104 50 88 62 66 72'),
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.5)
+        ..color = AppIllustration.mascotCream[0].withValues(alpha: 0.5)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 5
         ..strokeCap = StrokeCap.round,

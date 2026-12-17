@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/strings.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../core/theme/app_text.dart';
+import '../../core/design_system/tokens/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../core/design_system/tokens/app_typography.dart';
 
 /// Thanh điều hướng dưới kiểu "ôm nút" của prototype (`NAV`/`.bottomnav`):
 /// khung trắng lượn cong ôm nút AI ở giữa, vệt chọn trượt theo mục đang mở.
@@ -30,7 +30,7 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: AppSize.bottomNav + 22,
+      height: AppMetrics.bottomNav + 22,
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
@@ -38,7 +38,7 @@ class AppBottomNav extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            height: AppSize.bottomNav,
+            height: AppMetrics.bottomNav,
             child: CustomPaint(
               painter: _NavPainter(),
               child: Row(
@@ -85,7 +85,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.ink700;
+    final color = selected ? AppColors.primary : AppColors.textSecondary;
     return Semantics(
       button: true,
       selected: selected,
@@ -103,7 +103,7 @@ class _NavItem extends StatelessWidget {
                 width: 54,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.primaryContainer : Colors.transparent,
+                  color: selected ? AppColors.surfaceVariant : AppColors.surface.withValues(alpha: 0),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Icon(selected ? activeIcon : icon, size: 24, color: color),
@@ -113,7 +113,7 @@ class _NavItem extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppText.caption.copyWith(
+                style: AppTypography.captionSm.copyWith(
                   letterSpacing: -0.12,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: color,
@@ -150,12 +150,12 @@ class _CenterButton extends StatelessWidget {
                 width: 60,
                 height: 60,
                 decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                child: const Icon(Icons.auto_awesome, color: Colors.white, size: 30),
+                child: const Icon(Icons.auto_awesome, color: AppColors.onPrimary, size: 30),
               ),
             ),
             Transform.translate(
               offset: const Offset(0, -16),
-              child: Text(label, style: AppText.caption.copyWith(color: AppColors.ink700)),
+              child: Text(label, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
             ),
           ],
         ),
@@ -190,11 +190,10 @@ class _NavPainter extends CustomPainter {
       ..lineTo(0, h)
       ..close();
 
-    canvas.drawShadow(path, const Color(0x1A0D3064), 3, false);
+    canvas.drawShadow(path, AppColors.textPrimary.withValues(alpha: 0.10), 3, false);
     canvas.drawPath(path, paint);
   }
 
   @override
   bool shouldRepaint(covariant _NavPainter oldDelegate) => false;
 }
-

@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../core/data/destination_catalog.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_overlay.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
@@ -108,59 +110,12 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   }
 
   Future<void> _openBudget() async {
-    final controller = TextEditingController(text: _draft.budget == null ? '' : '${_draft.budget}');
     final value = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, MediaQuery.viewInsetsOf(ctx).bottom + 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(L10n.budgetWholeTrip, style: AppText.titleMd)),
-                IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
-              ],
-            ),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              autofocus: true,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.payments_outlined),
-                suffixText: '₫',
-                hintText: L10n.enterAmount,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final m in [1, 3, 5, 10, 20])
-                  ActionChip(
-                    label: Text('$m triệu'),
-                    onPressed: () => controller.text = '${m * 1000000}',
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            AppButton(
-              label: L10n.done,
-              block: true,
-              onPressed: () {
-                final n = int.tryParse(controller.text.replaceAll(RegExp(r'\D'), ''));
-                if (n != null && n > 0) Navigator.pop(ctx, n);
-              },
-            ),
-          ],
-        ),
-      ),
+      builder: (ctx) => _BudgetSheet(initial: _draft.budget),
     );
-    controller.dispose();
     if (value == null || !mounted) return;
     setState(() => _draft.budget = value);
   }
@@ -178,7 +133,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(L10n.people, style: AppText.titleMd)),
+                  Expanded(child: Text(L10n.people, style: AppTypography.titleMd)),
                   IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
                 ],
               ),
@@ -189,7 +144,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     onPressed: n < 2 ? null : () => setSheet(() => n--),
                     icon: const Icon(Icons.remove_circle_outline),
                   ),
-                  Text('$n', style: AppText.titleLg),
+                  Text('$n', style: AppTypography.titleLg),
                   IconButton(
                     onPressed: n > 19 ? null : () => setSheet(() => n++),
                     icon: const Icon(Icons.add_circle_outline),
@@ -222,7 +177,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(title, style: AppText.titleMd)),
+                    Expanded(child: Text(title, style: AppTypography.titleMd)),
                     IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
                   ],
                 ),
@@ -304,7 +259,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.divider),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 children: [
@@ -335,9 +290,9 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
               ),
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 24, 20, 8),
-            child: Text(L10n.optional, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+            child: Text(L10n.optional, style: AppTypography.titleSm.copyWith(color: AppColors.textSecondary)),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -345,7 +300,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.divider),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 children: [
@@ -391,9 +346,9 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surface,
-          boxShadow: [BoxShadow(color: Color(0x140D3064), offset: Offset(0, -2), blurRadius: 24)],
+          boxShadow: AppShadows.sheet,
         ),
         child: SafeArea(
           top: false,
@@ -491,7 +446,7 @@ class _DestinationCard extends StatelessWidget {
                 if (photo != null)
                   PlacePhoto(name: photo)
                 else
-                  const ColoredBox(color: AppColors.primaryContainer, child: Center(child: Icon(Icons.place_outlined, color: AppColors.primary))),
+                  const ColoredBox(color: AppColors.surfaceVariant, child: Center(child: Icon(Icons.place_outlined, color: AppColors.primary))),
                 Positioned(
                   left: 0,
                   right: 0,
@@ -502,14 +457,14 @@ class _DestinationCard extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Colors.black.withValues(alpha: 0.72)],
+                        colors: [AppOverlay.transparent, AppColors.textPrimary.withValues(alpha: 0.72)],
                       ),
                     ),
                     child: Text(
                       destination.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
+                      style: AppTypography.label.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -521,8 +476,8 @@ class _DestinationCard extends StatelessWidget {
                       width: 22,
                       height: 22,
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      child: Text('${index + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                      decoration: const BoxDecoration(color: AppColors.onPrimary, shape: BoxShape.circle),
+                      child: Text('${index + 1}', style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                     ),
                   ),
               ],
@@ -557,7 +512,7 @@ class _AddDestination extends StatelessWidget {
           children: [
             const Icon(Icons.add, color: AppColors.primary),
             const SizedBox(height: 4),
-            Text(hasAny ? L10n.addDestination : L10n.chooseDestination, textAlign: TextAlign.center, style: AppText.bodySm.copyWith(fontWeight: FontWeight.w600)),
+            Text(hasAny ? L10n.addDestination : L10n.chooseDestination, textAlign: TextAlign.center, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -593,7 +548,7 @@ class _InfoRow extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 60),
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
         decoration: BoxDecoration(
-          border: last ? null : const Border(bottom: BorderSide(color: AppColors.divider)),
+          border: last ? null : const Border(bottom: BorderSide(color: AppColors.border)),
         ),
         child: Row(
           children: [
@@ -604,7 +559,7 @@ class _InfoRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+                  Text(title, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
                   Row(
                     children: [
                       Flexible(
@@ -612,7 +567,7 @@ class _InfoRow extends StatelessWidget {
                           has ? value : (placeholder ?? ''),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: AppText.body.copyWith(
+                          style: AppTypography.body.copyWith(
                             fontWeight: has ? FontWeight.w600 : FontWeight.w400,
                             color: has ? AppColors.textPrimary : AppColors.textMuted,
                           ),
@@ -621,7 +576,7 @@ class _InfoRow extends StatelessWidget {
                       if (trailing != null)
                         Padding(
                           padding: const EdgeInsets.only(left: 8),
-                          child: Text(trailing!, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                          child: Text(trailing!, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                         ),
                     ],
                   ),
@@ -695,7 +650,7 @@ class _WhereScreenState extends State<WhereScreen> {
                       height: 20,
                       alignment: Alignment.center,
                       decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                      child: Text('${i + 1}', style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w700)),
+                      child: Text('${i + 1}', style: AppTypography.micro.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
                     ),
                     onPressed: () => setState(() => _picked.remove(d)),
                   );
@@ -707,7 +662,7 @@ class _WhereScreenState extends State<WhereScreen> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: Text(L10n.whereRule, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                child: Text(L10n.whereRule, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
               ),
             ),
           Expanded(
@@ -718,9 +673,9 @@ class _WhereScreenState extends State<WhereScreen> {
                       children: [
                         const Icon(Icons.search_off, size: 48, color: AppColors.textSecondary),
                         const SizedBox(height: 12),
-                        Text(L10n.noPlace, style: AppText.titleMd),
+                        Text(L10n.noPlace, style: AppTypography.titleMd),
                         const SizedBox(height: 4),
-                        Text(L10n.noPlaceHint, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                        Text(L10n.noPlaceHint, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                       ],
                     ),
                   )
@@ -745,11 +700,11 @@ class _WhereScreenState extends State<WhereScreen> {
                         leading: Container(
                           width: 44,
                           height: 44,
-                          decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(12)),
+                          decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(12)),
                           child: const Icon(Icons.place_outlined, color: AppColors.primary),
                         ),
-                        title: Text(d.name, style: AppText.titleMd),
-                        subtitle: Text(d.province == d.name ? 'Việt Nam' : d.province, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                        title: Text(d.name, style: AppTypography.titleMd),
+                        subtitle: Text(d.province == d.name ? 'Việt Nam' : d.province, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                         trailing: at < 0
                             ? null
                             : Container(
@@ -757,10 +712,10 @@ class _WhereScreenState extends State<WhereScreen> {
                                 height: 24,
                                 alignment: Alignment.center,
                                 decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                                child: Text('${at + 1}', style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w700)),
+                                child: Text('${at + 1}', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
                               ),
                         selected: at >= 0,
-                        selectedTileColor: AppColors.primaryContainer.withValues(alpha: 0.4),
+                        selectedTileColor: AppColors.surfaceVariant.withValues(alpha: 0.4),
                       );
                     },
                   ),
@@ -795,7 +750,7 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
   late final List<Destination> _list = List.of(widget.initial);
   bool _ai = false;
 
-  /// So hai thß╗⌐ tß╗▒ theo tß╗½ng ─æiß╗âm ─æß║┐n (Destination bß║▒ng nhau khi tr├╣ng t├¬n).
+  /// So hai thứ tự theo từng điểm đến (Destination bằng nhau khi trùng tên).
   static bool _sameOrder(List<Destination> a, List<Destination> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
@@ -839,9 +794,9 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
                         children: [
                           const Icon(Icons.route, size: 48, color: AppColors.textSecondary),
                           const SizedBox(height: 12),
-                          Text(L10n.orderNoData, style: AppText.titleMd),
+                          Text(L10n.orderNoData, style: AppTypography.titleMd),
                           const SizedBox(height: 4),
-                          Text(L10n.orderNoDataHint, textAlign: TextAlign.center, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                          Text(L10n.orderNoDataHint, textAlign: TextAlign.center, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                         ],
                       ),
                     ),
@@ -856,7 +811,7 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
                             children: [
                               const Icon(Icons.check_circle, size: 18, color: AppColors.success),
                               const SizedBox(width: 6),
-                              Expanded(child: Text(L10n.orderSame, style: AppText.bodySm)),
+                              Expanded(child: Text(L10n.orderSame, style: AppTypography.bodySm)),
                             ],
                           ),
                         ),
@@ -870,7 +825,7 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
                                 const SizedBox(width: 6),
                                 Text(
                                   MockPlanner.rideText(MockPlanner.ride(show[i - 1], show[i])),
-                                  style: AppText.caption.copyWith(color: AppColors.textSecondary),
+                                  style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
                                 ),
                               ],
                             ),
@@ -885,11 +840,11 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
                                 width: 24,
                                 height: 24,
                                 alignment: Alignment.center,
-                                decoration: const BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
-                                child: Text('${i + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.onPrimaryContainer)),
+                                decoration: const BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
+                                child: Text('${i + 1}', style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary)),
                               ),
                               const SizedBox(width: 12),
-                              Expanded(child: Text(show[i].name, style: AppText.body.copyWith(fontWeight: FontWeight.w600))),
+                              Expanded(child: Text(show[i].name, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600))),
                               if (!_ai) ...[
                                 IconButton(
                                   onPressed: i == 0 ? null : () => setState(() {
@@ -914,7 +869,7 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
                       ],
                       Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Text(L10n.orderEstimate, style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+                        child: Text(L10n.orderEstimate, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
                       ),
                     ],
                   ),
@@ -927,7 +882,7 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
           child: AppButton(
             label: L10n.orderUse,
             block: true,
-            onPressed: show.join() == widget.initial.join() ? null : () => Navigator.pop(context, show),
+            onPressed: _sameOrder(show, widget.initial) ? null : () => Navigator.pop(context, show),
           ),
         ),
       ),
@@ -938,7 +893,7 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
     final on = (_ai ? 1 : 0) == i;
     return Expanded(
       child: Material(
-        color: on ? AppColors.surface : Colors.transparent,
+        color: on ? AppColors.surface : AppOverlay.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: () => setState(() => _ai = i == 1),
@@ -947,8 +902,8 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Column(
               children: [
-                Text(label, style: AppText.bodySm.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? AppColors.primary : AppColors.textSecondary)),
-                Text(sub, style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+                Text(label, style: AppTypography.captionSm.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? AppColors.primary : AppColors.textSecondary)),
+                Text(sub, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
               ],
             ),
           ),
@@ -958,3 +913,73 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
   }
 }
 
+
+/// Tấm nhập ngân sách cả chuyến, giữ ô nhập riêng để dùng tấm là giải phóng dùng lúc.
+class _BudgetSheet extends StatefulWidget {
+  const _BudgetSheet({this.initial});
+
+  final int? initial;
+
+  @override
+  State<_BudgetSheet> createState() => _BudgetSheetState();
+}
+
+class _BudgetSheetState extends State<_BudgetSheet> {
+  late final _controller = TextEditingController(text: widget.initial == null ? '' : '${widget.initial}');
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, MediaQuery.viewInsetsOf(context).bottom + 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(L10n.budgetWholeTrip, style: AppTypography.titleMd)),
+              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+            ],
+          ),
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            autofocus: true,
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.payments_outlined),
+              suffixText: L10n.currencySuffix,
+              hintText: L10n.enterAmount,
+            ),
+          ),
+          const SizedBox(height: AppSpace.s3),
+          Wrap(
+            spacing: AppSpace.s2,
+            children: [
+              for (final m in [1, 3, 5, 10, 20])
+                ActionChip(
+                  label: Text(L10n.millionShortcut(m)),
+                  onPressed: () => _controller.text = '${m * 1000000}',
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s4),
+          AppButton(
+            label: L10n.done,
+            block: true,
+            onPressed: () {
+              final n = int.tryParse(_controller.text.replaceAll(RegExp(r'\D'), ''));
+              if (n != null && n > 0) Navigator.pop(context, n);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}

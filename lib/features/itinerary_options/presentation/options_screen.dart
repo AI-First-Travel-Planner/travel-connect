@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../app/app_state.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../itinerary/presentation/detail_screen.dart';
@@ -72,7 +72,7 @@ class _OptionsScreenState extends State<OptionsScreen> {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(L10n.optionsWishTitle, style: AppText.titleMd)),
+                  Expanded(child: Text(L10n.optionsWishTitle, style: AppTypography.titleMd)),
                   IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
                 ],
               ),
@@ -101,7 +101,7 @@ class _OptionsScreenState extends State<OptionsScreen> {
               const SizedBox(height: 8),
               Text(
                 'Kết quả mới sẽ thay ba phương án này.',
-                style: AppText.caption.copyWith(color: AppColors.textSecondary),
+                style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
               AppButton(
@@ -148,11 +148,11 @@ class _OptionsScreenState extends State<OptionsScreen> {
           children: [
             Row(
               children: [
-                Expanded(child: Text(L10n.optionsFlag, style: AppText.titleMd)),
+                Expanded(child: Text(L10n.optionsFlag, style: AppTypography.titleMd)),
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
               ],
             ),
-            Text(L10n.optionsFlagBody, style: AppText.bodySm),
+            Text(L10n.optionsFlagBody, style: AppTypography.bodySm),
             const SizedBox(height: 12),
             const TextField(
               minLines: 3,
@@ -184,8 +184,8 @@ class _OptionsScreenState extends State<OptionsScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(L10n.optionsQuestion, style: TextStyle(fontSize: 27, height: 1.25, fontWeight: FontWeight.w700, letterSpacing: -0.6)),
-            Text('${L10n.optionsSub} $city', style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+            Text(L10n.optionsQuestion, style: AppTypography.headlineSm),
+            Text('${L10n.optionsSub} $city', style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
           ],
         ),
         actions: [
@@ -252,7 +252,7 @@ class _OptionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: AppElevation.card,
+        boxShadow: AppShadows.card,
         border: open ? Border.all(color: AppColors.primary, width: 2) : null,
       ),
       clipBehavior: Clip.antiAlias,
@@ -270,18 +270,18 @@ class _OptionCard extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [AppColors.primaryContainer, AppColors.surface],
+                      colors: [AppColors.surfaceVariant, AppColors.surface],
                     ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Text(option.name, style: AppText.titleLg),
+                      Text(option.name, style: AppTypography.titleLg),
                       const SizedBox(height: 2),
                       Text(
                         '${L10n.optionsEstimate} ${money(option.estimatedCost)} ${option.who}'.trim(),
-                        style: AppText.bodySm.copyWith(color: AppColors.textSecondary),
+                        style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
                       ),
                     ],
                   ),
@@ -310,9 +310,9 @@ class _OptionCard extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Ngày ${k + 1}', style: AppText.caption.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary)),
+                          Text('Ngày ${k + 1}', style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary)),
                           const SizedBox(width: 8),
-                          Expanded(child: Text(option.preview[k], style: AppText.bodySm)),
+                          Expanded(child: Text(option.preview[k], style: AppTypography.bodySm)),
                         ],
                       ),
                     ),
@@ -326,7 +326,7 @@ class _OptionCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               'Vượt ngân sách của bạn',
-                              style: AppText.caption.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600),
+                              style: AppTypography.captionSm.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
@@ -340,7 +340,7 @@ class _OptionCard extends StatelessWidget {
                           if (option.days.length > 3) 'Còn ${option.days.length - 3} ngày nữa',
                           if (option.missing.isNotEmpty) '${L10n.optionsMissing} ${option.missing.join(', ')}',
                         ].join('. '),
-                        style: AppText.caption.copyWith(color: AppColors.textSecondary),
+                        style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
                       ),
                     ),
                   const SizedBox(height: 10),

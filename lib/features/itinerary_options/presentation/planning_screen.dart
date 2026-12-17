@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import '../../../app/app_state.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../data/mock_planner.dart';
 import 'options_screen.dart';
@@ -98,7 +98,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.onPrimary,
         leading: IconButton(
           icon: const Icon(Icons.keyboard_arrow_down),
           tooltip: L10n.planningMinimize,
@@ -112,7 +112,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColors.blue100, AppColors.background],
+            colors: [AppColors.surfaceVariant, AppColors.background],
           ),
         ),
         child: Column(
@@ -122,16 +122,16 @@ class _PlanningScreenState extends State<PlanningScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
                 child: Column(
                   children: [
-                    Text(done ? L10n.planningReady : L10n.planning, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                    Text(done ? L10n.planningReady : L10n.planning, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                     const SizedBox(height: 4),
                     Text(
                       city,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 40, height: 1.1, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: -1),
+                      style: AppTypography.numeral.copyWith(color: AppColors.textPrimary, letterSpacing: -1),
                     ),
                     if (sub.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Text(sub, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                      Text(sub, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                     ],
                     const SizedBox(height: 24),
                     _Globe(done: done),
@@ -155,13 +155,13 @@ class _PlanningScreenState extends State<PlanningScreen> {
                         Text(
                           L10n.planningQuick,
                           textAlign: TextAlign.center,
-                          style: AppText.body.copyWith(fontWeight: FontWeight.w700),
+                          style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           L10n.planningKeepUsing,
                           textAlign: TextAlign.center,
-                          style: AppText.bodySm.copyWith(color: AppColors.textSecondary),
+                          style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
                         ),
                         const SizedBox(height: 12),
                         AppButton(
@@ -229,10 +229,10 @@ class _GlobeState extends State<_Globe> with SingleTickerProviderStateMixin {
             width: 150,
             height: 150,
             decoration: BoxDecoration(
-              color: AppColors.primaryContainer,
+              color: AppColors.surfaceVariant,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.blue100, width: 6),
-              boxShadow: AppElevation.card,
+              border: Border.all(color: AppColors.surfaceVariant, width: 6),
+              boxShadow: AppShadows.card,
             ),
             child: Icon(widget.done ? Icons.check_rounded : Icons.map_outlined, size: 56, color: AppColors.primary),
           ),
@@ -257,7 +257,7 @@ class _GlobeState extends State<_Globe> with SingleTickerProviderStateMixin {
                           child: Container(
                             width: 40,
                             height: 40,
-                            decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle, boxShadow: AppElevation.card),
+                            decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle, boxShadow: AppShadows.card),
                             child: Icon(orbit[i], size: 20, color: AppColors.primary),
                           ),
                         ),
@@ -294,7 +294,7 @@ class _Tell extends StatelessWidget {
         children: [
           const Icon(Icons.celebration_outlined, color: AppColors.primary),
           const SizedBox(width: 8),
-          Flexible(child: Text(L10n.planningOptions, style: AppText.body.copyWith(fontWeight: FontWeight.w600))),
+          Flexible(child: Text(L10n.planningOptions, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600))),
         ],
       );
     }
@@ -308,7 +308,7 @@ class _Tell extends StatelessWidget {
               children: [
                 Icon(_items[i].$1, size: 18, color: AppColors.primary),
                 const SizedBox(width: 8),
-                Flexible(child: Text(_items[i].$2, style: AppText.bodySm.copyWith(color: AppColors.textSecondary))),
+                Flexible(child: Text(_items[i].$2, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary))),
               ],
             ),
           ),

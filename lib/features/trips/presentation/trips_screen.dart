@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../app/app_state.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_overlay.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
@@ -58,9 +59,9 @@ class TripsScreen extends StatelessWidget {
                   children: [
                     const Icon(Icons.luggage_outlined, size: 56, color: AppColors.textSecondary),
                     const SizedBox(height: 12),
-                    Text(L10n.tripsEmpty, style: AppText.titleMd),
+                    Text(L10n.tripsEmpty, style: AppTypography.titleMd),
                     const SizedBox(height: 4),
-                    Text(L10n.tripsEmptyHint, textAlign: TextAlign.center, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                    Text(L10n.tripsEmptyHint, textAlign: TextAlign.center, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                     const SizedBox(height: 16),
                     AppButton(
                       label: L10n.homePlan,
@@ -102,7 +103,7 @@ class TripsScreen extends StatelessWidget {
 
   static Widget _group(String title) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-        child: Text(title, style: AppText.titleMd),
+        child: Text(title, style: AppTypography.titleMd),
       );
 
   void _open(BuildContext context, Trip trip) {
@@ -222,7 +223,7 @@ class _JobTicket extends StatelessWidget {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(color: AppColors.aiContainer, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(12)),
                   child: Icon(job.done ? Icons.auto_awesome : Icons.hourglass_top, color: AppColors.primary),
                 ),
                 const SizedBox(width: 12),
@@ -230,8 +231,8 @@ class _JobTicket extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(job.trip.title, style: AppText.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text(label, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                      Text(job.trip.title, style: AppTypography.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(label, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                     ],
                   ),
                 ),
@@ -273,18 +274,18 @@ class _TripTicket extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(trip.title, style: AppText.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(trip.title, style: AppTypography.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
                       Text(
                         trip.hasPlan ? dateRange(trip.start, trip.end) : L10n.tripIdle,
-                        style: AppText.bodySm.copyWith(color: trip.hasPlan ? AppColors.textSecondary : AppColors.primary),
+                        style: AppTypography.bodySm.copyWith(color: trip.hasPlan ? AppColors.textSecondary : AppColors.primary),
                       ),
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          Text('${L10n.dayN}: ${trip.dayCount}', style: AppText.caption),
+                          Text('${L10n.dayN}: ${trip.dayCount}', style: AppTypography.captionSm),
                           if (trip.people != null) ...[
                             const SizedBox(width: 12),
-                            Text('${trip.people} người', style: AppText.caption),
+                            Text('${trip.people} người', style: AppTypography.captionSm),
                           ],
                         ],
                       ),
@@ -335,7 +336,7 @@ class _NowCard extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Color(0xCC081A36)],
+                      colors: AppOverlay.scrimShort,
                     ),
                   ),
                 ),
@@ -348,14 +349,14 @@ class _NowCard extends StatelessWidget {
                     children: [
                       Text(
                         '${L10n.dayOf} ${todayIndex + 1}/${trip.days.length}',
-                        style: AppText.caption.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                        style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 2),
-                      Text(trip.title, style: AppText.titleLg.copyWith(color: Colors.white)),
+                      Text(trip.title, style: AppTypography.titleLg.copyWith(color: AppColors.onPrimary)),
                       const SizedBox(height: 2),
                       Text(
                         next != null ? '${clock(next.time)} ${next.name}' : L10n.tripNoActivities,
-                        style: AppText.bodySm.copyWith(color: Colors.white),
+                        style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary),
                       ),
                     ],
                   ),
