@@ -207,12 +207,12 @@ Ghi chú: các file nhóm C đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-C04 | Nơi tuỳ chọn lưu và xoá cùng chuyến; chỗ ở là hoạt động có giờ | itinerary.md §2.3 | Mở |
 | CQ-C05 | Thêm hoặc xoá ngày có đổi ngày về của chuyến | itinerary.md §2.11, 2.13 | Mở, tạm có, kèm `Trip.version` + 1 |
 | CQ-C06 | Người sửa được thêm, chuyển, xoá ngày không | itinerary.md §2.11 → 2.13 | Mở, tạm chỉ Chủ chuyến thêm và xoá ngày |
-| CQ-C07 | Tối ưu có dùng AI và tính hạn mức không | optimize.md §1.2 | Mở, tạm không dùng AI, không tính hạn mức |
+| CQ-C07 | Tối ưu có dùng AI và tính hạn mức không | optimize.md §1.2 | Đã chốt 17/12/2026 (Sang): không dùng AI, không tính hạn mức |
 | CQ-C08 | Hạn chờ tối ưu và thời gian giữ kết quả | optimize.md §1.2 | Mở, tạm 30 giây, giữ 24 giờ |
 | CQ-C09 | Có đề xuất đổi hoạt động đã sửa tay không | optimize.md §2.1 | Mở, tạm có, người dùng quyết từng thay đổi |
 | CQ-C10 | Bỏ một thay đổi mà thay đổi khác phụ thuộc vào nó | optimize.md §2.3 | Mở, tạm Backend bỏ theo và báo |
 | CQ-C11 | Tour đã thêm vào lịch rồi bị ẩn: giữ bản chụp hay đọc lại | tour.md §2.2 | Mở, tạm giữ bản chụp |
 | CQ-C12 | Thứ tự danh sách tour, thang điểm đánh giá (OQ-21) | tour.md §2.1, §3.1 | Mở, tạm quản trị đặt thứ tự, `rating = null` |
-| CQ-C13 | Ảnh người dùng gửi cho La Cà: tải lên bằng dịch vụ nào, `mediaId` từ đâu | assistant.md §2.2 | Mở, chờ contract `media` |
-| CQ-C14 | Giới hạn câu hỏi trợ lý, hạn 60 giây, một câu chờ mỗi cuộc, hạn đề xuất 24 giờ | assistant.md §1.2, §2.2 | Mở, tạm 1.000 ký tự, 60 giây, một câu, 24 giờ |
-| CQ-C15 | `note` hoạt động có gửi cho AI không; số điều nhớ tối đa | assistant.md §3.8, §2.8 | Mở, tạm không gửi, tối đa 100 điều |
+| CQ-C13 | Ảnh người dùng gửi cho La Cà: tải lên bằng dịch vụ nào, `mediaId` từ đâu | assistant.md §2.2 | Sang chốt hướng 17/12/2026: viết `media.md` sau nhóm D. Chờ |
+| CQ-C14 | Giới hạn câu hỏi trợ lý, hạn 60 giây, một câu chờ mỗi cuộc, hạn đề xuất 24 giờ | assistant.md §1.2, §2.2 | Đã chốt 17/12/2026 (Sang): 1.000 ký tự, 60 giây, một câu, 24 giờ |
+| CQ-C15 | `note` hoạt động có gửi cho AI không; số điều nhớ tối đa | assistant.md §3.8, §2.8 | Đã chốt 17/12/2026 (Sang): không gửi, tối đa 100 điều |

@@ -31,7 +31,7 @@ calls_ai: yes
 ### 1.2 Quy ước áp dụng cho file này
 
 - **Đường dẫn:** domain `assistant`, tiền tố `/api/app/v1/`. Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
-- **Trả lời chạy lâu:** hỏi xong trả `202`; app hỏi kết quả 2 giây một lần tới khi xong (`_conventions.md` §6). Quá 60 giây thì `failed` và trả lượt `[chờ xác nhận — CQ-C14]`.
+- **Trả lời chạy lâu:** hỏi xong trả `202`; app hỏi kết quả 2 giây một lần tới khi xong (`_conventions.md` §6). Quá 60 giây thì `failed` và trả lượt (Sang chốt 17/12/2026, CQ-C14).
 - **Chỉ đề xuất, không tự đổi lịch** (R-06.1): lịch chỉ đổi khi người dùng bấm đồng ý (§2.6).
 - **Quyền sửa lịch:** chỉ Chủ chuyến và Người sửa nhận được đề xuất sửa lịch và áp dụng được (FR-LT-37 Actor). Người xem hỏi đáp được, không nhận đề xuất sửa; áp dụng nhận `403 TRIP_NOT_EDITOR` `[phụ thuộc nhóm D]`.
 - **Cuộc chưa hỏi gì không lưu** (R-06.4): cuộc trò chuyện chỉ tồn tại sau tin đầu tiên (§2.2); mở trợ lý không tạo gì ở máy chủ.
@@ -104,7 +104,7 @@ calls_ai: yes
 |---|---|---|---|---|---|---|
 | body | `conversationId` | UUIDv7 \| null | — | Cuộc của người gọi | thường | `null` ⇒ tạo cuộc mới |
 | body | `tripId` | UUIDv7 \| null | — | Chỉ khi `conversationId = null` | thường | Gắn cuộc mới với một chuyến để La Cà đọc lịch |
-| body | `text` | string | ✔ nếu không có ảnh | 1–1.000 ký tự `[chờ xác nhận — CQ-C14]` | PII | Câu hỏi |
+| body | `text` | string | ✔ nếu không có ảnh | 1–1.000 ký tự (Sang chốt 17/12/2026, CQ-C14) | PII | Câu hỏi |
 | body | `attachments` | `{ mediaId }[]` | — | 0–3 ảnh | PII (ảnh người dùng) | Ảnh đã tải lên ([CQ-C13]) |
 
 ```json
@@ -115,7 +115,7 @@ calls_ai: yes
 - **Response `202`:** `{ "conversationId", "userMessage": Message, "reply": { "id", "status": "pending" } }` (§3.2).
 - **Quy tắc nghiệp vụ:**
   1. Thứ tự kiểm: hợp lệ → hạn mức → tạo tin và cuộc → chạy AI. Hết lượt trả `429 ASSISTANT_QUOTA_EXCEEDED`, không tạo gì.
-  2. Gửi cùng lúc hai câu hỏi trong một cuộc: câu thứ hai nhận `409 ASSISTANT_REPLY_PENDING` cho tới khi câu trước xong `[chờ xác nhận — CQ-C14]`.
+  2. Gửi cùng lúc hai câu hỏi trong một cuộc: câu thứ hai nhận `409 ASSISTANT_REPLY_PENDING` cho tới khi câu trước xong (Sang chốt 17/12/2026, CQ-C14).
   3. Khi cuộc gắn một chuyến, Backend đưa vào ngữ cảnh lịch của chuyến theo quyền người gọi (§3.8). Người xem chỉ nhận hỏi đáp, không nhận đề xuất sửa lịch.
   4. La Cà không đặt vé, không thanh toán, không làm việc ngoài khả năng: trả `status = unsupported` kèm lời giải thích và **trả lượt** (AC-LT-37.6).
   5. Ghi nhớ (§2.8): nếu `assistantMemoryEnabled = true`, La Cà có thể lưu thêm điều người dùng kể về sở thích; nếu `false` thì không ghi điều mới (AC-LT-38.3).
@@ -133,7 +133,7 @@ calls_ai: yes
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng tin, không trừ lượt lần hai, không gọi AI lần hai.
 - **Dữ liệu và quyền riêng tư:** gửi sang nhà cung cấp AI những gì khai ở §3.8. `text` và ảnh là PII, không ghi log.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có.
-- **Câu hỏi mở:** CQ-C13, CQ-C14.
+- **Câu hỏi mở:** CQ-C13 (chờ `media.md`, viết sau nhóm D).
 
 ### 2.3 `GET /api/app/v1/assistant/conversations/{conversationId}` — nội dung một cuộc
 
@@ -235,7 +235,7 @@ calls_ai: yes
 - **Màn gọi và luồng:** RD-28h.
 - **Auth:** Bearer.
 - **Response `200`:** `{ "enabled": boolean, "items": [ Memory ] }` (§3.4). `enabled` lấy từ `assistantMemoryEnabled`; tắt thì `items = []`.
-- **Quy tắc nghiệp vụ:** `items` mới nhất trước, không phân trang (tối đa 100 điều `[chờ xác nhận — CQ-C15]`).
+- **Quy tắc nghiệp vụ:** `items` mới nhất trước, không phân trang (tối đa 100 điều (Sang chốt 17/12/2026, CQ-C15)).
 - **Lỗi:** `AUTH_*`.
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** ghi nhớ là sở thích cá nhân (PII), chỉ chủ đọc.
@@ -325,7 +325,7 @@ calls_ai: yes
 | `baseItineraryVersion` | integer | — | Bản lịch lúc đề xuất |
 | `changes[]` | object[] | — | Mỗi thay đổi: `id`, `kind` ∈ `move_time` · `replace_place` · `add_activity` · `remove_activity` · `reorder` · `change_transport`, `activityId` (null khi `add_activity`), `baseActivityVersion`, `date`, `description` (câu tiếng Việt), `before`, `after` (so trước và sau, AC-LT-37.3) |
 
-`expired` khi lịch đã đổi nhiều khiến mọi thay đổi không áp dụng được, hoặc cuộc bị xoá, hoặc quá 24 giờ `[chờ xác nhận — CQ-C14]`.
+`expired` khi lịch đã đổi nhiều khiến mọi thay đổi không áp dụng được, hoặc cuộc bị xoá, hoặc quá 24 giờ (Sang chốt 17/12/2026, CQ-C14).
 
 ### 3.4 `Memory`
 
@@ -378,7 +378,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3.
 
 | Gửi | Không gửi |
 |---|---|
-| Câu hỏi; ảnh người dùng gửi; vài tin gần nhất của cuộc; khi cuộc gắn chuyến và người gọi sửa được lịch: tóm tắt lịch (điểm đến, ngày, tên nơi, giờ, chặng, ngân sách, số người); các điều La Cà nhớ **khi** `assistantMemoryEnabled = true`; danh sách nơi ứng viên của điểm đến khi cần gợi ý nơi | Email, mã tài khoản, mã danh tính IdP, tên hiển thị, tuổi và phong cách trong hồ sơ, vị trí thiết bị, cuộc trò chuyện khác, dữ liệu của tài khoản khác, ghi chú `note` của hoạt động `[chờ xác nhận — CQ-C15]` |
+| Câu hỏi; ảnh người dùng gửi; vài tin gần nhất của cuộc; khi cuộc gắn chuyến và người gọi sửa được lịch: tóm tắt lịch (điểm đến, ngày, tên nơi, giờ, chặng, ngân sách, số người); các điều La Cà nhớ **khi** `assistantMemoryEnabled = true`; danh sách nơi ứng viên của điểm đến khi cần gợi ý nơi | Email, mã tài khoản, mã danh tính IdP, tên hiển thị, tuổi và phong cách trong hồ sơ, vị trí thiết bị, cuộc trò chuyện khác, dữ liệu của tài khoản khác, ghi chú `note` của hoạt động (Sang chốt 17/12/2026, CQ-C15) |
 
 Hàng "Gửi" có ba mục **mới so với GĐ1** (GĐ1 `itinerary-api.md` §3.11 không có trợ lý): **ảnh người dùng**, **câu hỏi tự do**, **ghi nhớ sở thích**. Khai Data safety phải thêm các mục này. Người dùng có thể gõ thông tin nhạy cảm vào câu hỏi; app nhắc đừng nhập thông tin cá nhân nhạy cảm `[chờ xác nhận — CQ-B02]`.
 
@@ -431,6 +431,6 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:viewer` (Người xem). Mỗi câu 
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-C13 | Ảnh người dùng gửi cho La Cà: tải lên bằng dịch vụ ảnh nào, `mediaId` từ đâu | §2.2 | Chờ contract `media` (Cloudinary, TECH-ARCHITECTURE v0.3 4.8) |
-| CQ-C14 | Độ dài tối đa câu hỏi; hạn 60 giây; chỉ một câu `pending` mỗi cuộc; hạn đề xuất 24 giờ | §1.2, §2.2, §3.3 | 1.000 ký tự; 60 giây; một câu; 24 giờ |
-| CQ-C15 | `note` của hoạt động có gửi cho AI không; số điều nhớ tối đa | §3.8, §2.8 | Không gửi `note`; tối đa 100 điều |
+| CQ-C13 | Ảnh người dùng gửi cho La Cà: tải lên bằng dịch vụ ảnh nào, `mediaId` từ đâu | §2.2 | Sang chốt 17/12/2026: viết `media.md` sau nhóm D, dùng chung với quét hoá đơn và ảnh nhật ký. Tới lúc đó `attachments` giữ nguyên, chờ (Cloudinary, TECH-ARCHITECTURE v0.3 4.8) |
+| CQ-C14 | Độ dài tối đa câu hỏi; hạn 60 giây; chỉ một câu `pending` mỗi cuộc; hạn đề xuất 24 giờ | §1.2, §2.2, §3.3 | **Đã chốt 17/12/2026 (Sang):** 1.000 ký tự; 60 giây; một câu; 24 giờ |
+| CQ-C15 | `note` của hoạt động có gửi cho AI không; số điều nhớ tối đa | §3.8, §2.8 | **Đã chốt 17/12/2026 (Sang):** không gửi `note`; tối đa 100 điều |

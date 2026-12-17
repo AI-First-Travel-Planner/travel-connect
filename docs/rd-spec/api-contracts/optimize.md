@@ -27,7 +27,7 @@ Ai được dùng: Chủ chuyến và Người sửa (FR-LT-34 Actor CC, NS; R-0
 
 - **Đường dẫn:** domain `itinerary`, tiền tố `/api/app/v1/`. Header, envelope, kiểu dữ liệu, lỗi theo trường: [trip.md](trip.md) §1.2. Quyền sửa lịch: [itinerary.md](itinerary.md) §1.2 (`TRIP_NOT_EDITOR` 403).
 - **Thao tác chạy lâu:** `202` + `optimizationId`, app hỏi trạng thái 2 giây một lần (`_conventions.md` §6, NFR-09). Quá 30 giây thì dừng với `failed` `OPTIMIZE_TIMEOUT` `[chờ xác nhận — CQ-C08]`.
-- **Không dùng hạn mức AI** (loại `plan`, `assistant`, `receipt_scan`): tối ưu không tính lượt (PRD FR-LT-34, AC-LT-39). `[chờ xác nhận — CQ-C07]`
+- **Không dùng hạn mức AI** (loại `plan`, `assistant`, `receipt_scan`): tối ưu không tính lượt (PRD FR-LT-34, AC-LT-39). (Sang chốt 17/12/2026, CQ-C07)
 - **Mỗi chuyến tối đa một lượt tối ưu đang chạy** (`queued` hoặc `running`).
 - **Lịch trình chỉ đổi khi người dùng áp dụng** (AC-LT-34.1, R-05.7): tạo và xem kết quả không đổi lịch.
 
@@ -276,7 +276,7 @@ Kịch bản chọn theo `goal`, mỗi giai đoạn 1,5 giây, trừ khi ghi kh�
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-C07 | Tối ưu có dùng AI không? Có tính hạn mức không? | calls_ai, §1.2 | Không dùng AI, không tính hạn mức |
+| CQ-C07 | Tối ưu có dùng AI không? Có tính hạn mức không? | calls_ai, §1.2 | **Đã chốt 17/12/2026 (Sang):** không dùng AI, không tính hạn mức |
 | CQ-C08 | Hạn chờ tối ưu và thời gian giữ kết quả | §1.2, §3 Lưu trữ | 30 giây; giữ 24 giờ hoặc tới khi lịch đổi |
 | CQ-C09 | Có đề xuất đổi hoạt động đã sửa tay (`isManuallyEdited`) không | §2.1 | Có, người dùng quyết từng thay đổi |
 | CQ-C10 | Khi bỏ một thay đổi mà thay đổi khác phụ thuộc vào nó: Backend tự bỏ theo hay báo người dùng | §2.3 | Backend tự bỏ theo và báo ở `includedChangeIds` |
