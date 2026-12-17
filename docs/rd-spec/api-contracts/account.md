@@ -553,6 +553,7 @@ calls_ai: no
   "darkMode": false,
   "crashReportsEnabled": true,
   "assistantMemoryEnabled": true,
+  "autoTranslatePosts": false,
   "notifications": {
     "activityReminder": true, "delayAndWeather": true,
     "invitesAndRequests": true, "tripChanges": true,
@@ -562,7 +563,7 @@ calls_ai: no
 ```
 
 - **Quy tắc nghiệp vụ:**
-  1. Loại thông báo đang tắt thì Backend không gửi thông báo đẩy loại đó; hộp thông báo trong app vẫn ghi (AC-TK-12.1 `[derived]`).
+  1. Loại thông báo đang tắt thì Backend không gửi thông báo đẩy loại đó; hộp thông báo trong app vẫn ghi, trừ loại `community` ([notification.md](notification.md) §1.2) (AC-TK-12.1 `[derived]`).
   2. `crashReportsEnabled` do app áp ngay trên máy; máy chủ chỉ lưu để cài lại app vẫn giữ lựa chọn (AC-TK-10.1).
   3. `displayCurrency` chỉ đổi cách hiển thị. Mọi số tiền app gửi lên và máy chủ lưu vẫn là VND (AC-TK-11.2).
 - **Lỗi:**
@@ -846,13 +847,15 @@ Tài khoản của người đang đăng nhập. Trả ở §2.3, §2.5, §2.6.
 | `id` | UUIDv7 | — | | | thường | máy chủ | Mã tài khoản |
 | `email` | string | — | | Chữ thường | PII | người nhập | Không ghi log |
 | `displayName` | string | ✔ | Tài khoản Google mà token không có tên `[chờ xác nhận — OQ-29]` | Đăng ký email: 1–50 ký tự sau khi bỏ khoảng trắng hai đầu `[chờ xác nhận — OQ-28]` | PII | người nhập (email) · token Google (Google) | Tên hiển thị. Không ghi log |
+| `username` | string | ✔ | Chưa đặt tên người dùng | 3–30 ký tự, luật ở [profile.md](profile.md) §1.2 | PII | người nhập | Tên người dùng duy nhất, người khác gõ để mời vào chuyến. Chỉ đọc ở đây; đặt và đổi ở [profile.md](profile.md) §2.2. Không ghi log |
+| `avatar` | `MediaRef` | ✔ | Chưa có ảnh đại diện | | PII | người chọn | Ảnh đại diện ([media.md](media.md) §3, đặt ở [profile.md](profile.md) §2.4) |
 | `signInMethods` | `SignInMethod[]` | — | | ≥ 1 phần tử | thường | máy chủ | Cách đăng nhập tài khoản có |
 | `emailVerification` | enum | — | | `verified` · `unverified` | thường | máy chủ | Google luôn `verified` (PRD Mục 5) |
 | `consent.termsVersion` | string | — | | | thường | người nhập | Phiên bản điều khoản đã đồng ý |
 | `consent.acceptedAt` | ISO UTC | — | | | thường | máy chủ | Lúc đồng ý |
 | `createdAt` | ISO UTC | — | | | thường | máy chủ | Lúc tạo tài khoản |
 
-`displayName` có từ nhóm A vì ô "Tên của bạn" ở RD-71b. Nhóm E sẽ thêm `username` và `avatarUrl` (F-68), cùng endpoint để người dùng đổi `displayName` ở trang cá nhân (RD-36). Không có field trạng thái khoá: tài khoản bị khoá không gọi được endpoint nào, mọi lời gọi trả `403 ACCOUNT_SUSPENDED`.
+`displayName` có từ nhóm A vì ô "Tên của bạn" ở RD-71b. Nhóm E thêm `username` và `avatar` (F-68, chỉ đọc ở đây) và endpoint để người dùng đổi `displayName`, `username`, ảnh đại diện ở trang cá nhân (RD-36): [profile.md](profile.md) §2.2, §2.4. Không có field trạng thái khoá: tài khoản bị khoá không gọi được endpoint nào, mọi lời gọi trả `403 ACCOUNT_SUSPENDED`.
 
 ### 3.2 `TravelProfile`
 
@@ -878,6 +881,7 @@ Cài đặt của người dùng. Trả và nhận ở §2.10. Không trường 
 | `darkMode` | boolean | `false` | thường | người chọn | Giao diện tối |
 | `crashReportsEnabled` | boolean | `true` | thường | người chọn | Gửi báo cáo lỗi. Mặc định bật như RD-47 `[derived]` |
 | `assistantMemoryEnabled` | boolean | `true` | thường | người chọn | La Cà nhớ sở thích; hành vi khai ở nhóm C (FR-LT-38) |
+| `autoTranslatePosts` | boolean | `false` | thường | người chọn | Tự động dịch bài viết tiếng khác sang tiếng Việt ([feed.md](feed.md) §1.2, §2.9; FR-KP-78, RD-39) |
 | `notifications.activityReminder` | boolean | `true` | thường | người chọn | Nhắc lịch 30 phút trước mỗi hoạt động |
 | `notifications.delayAndWeather` | boolean | `true` | thường | người chọn | Trễ giờ và thời tiết |
 | `notifications.invitesAndRequests` | boolean | `true` | thường | người chọn | Lời mời và yêu cầu |
@@ -934,7 +938,7 @@ Dùng cho mọi lỗi `*_INVALID` của file này, để app báo lỗi đúng t
 | Email, mật khẩu (Firebase giữ dạng băm), danh tính Google | PII, nhạy cảm | Firebase Authentication | Tới khi xoá | Xoá ở §2.14 bước 5 |
 | `Account`, bản ghi đồng ý | PII | Cơ sở dữ liệu Backend | Tới khi xoá | Xoá ngay |
 | `TravelProfile`, `Settings` | PII (`age`), thường | Cơ sở dữ liệu Backend | Tới khi xoá | Xoá ngay |
-| Máy nhận thông báo (`deviceId`, `fcmToken`) | nhạy cảm | Cơ sở dữ liệu Backend | Tới khi đăng xuất hoặc xoá | Xoá ngay |
+| Máy nhận thông báo (`deviceId`, `fcmToken`, trạng thái quyền `granted`/`denied`/`unknown` theo [notification.md](notification.md) §2.5) | nhạy cảm | Cơ sở dữ liệu Backend | Tới khi đăng xuất hoặc xoá | Xoá ngay |
 | Bộ đếm sai mật khẩu | PII | Bộ nhớ đệm của Backend. Khoá là dấu băm có khoá bí mật (HMAC) của email, không lưu email thô `[derived]` | 15 phút kể từ lần sai cuối | Không gắn với tài khoản; tự hết |
 | Danh sách token đã thu hồi | thường | Backend, chỉ lưu dấu băm token | Tới khi token hết hạn | Tự hết |
 | `Idempotency-Key` và response đã trả | thường | Backend | 24 giờ `[derived]` | Tự hết |
@@ -1048,3 +1052,4 @@ Môi trường thử bật mock theo ADR-E07. Giá trị mock chỉ có ở môi
 | v0.2-draft | 15/12/2026 | Viết lại theo `_TEMPLATE.md` bản đầu (journal mục 49). Không đổi hình dạng API | — |
 | v0.3-draft | 15/12/2026 | Viết lại theo `_TEMPLATE.md` bản `_conventions.md` làm gốc (journal mục 50): mọi endpoint viết đủ, có mục đích, đường dẫn đầy đủ, JSON mẫu request và response đủ envelope, quy tắc viết thành câu có lý do, bảng lỗi có cột "App làm gì"; thêm §1.2 quy ước áp dụng, §1.3 thuật ngữ, §3.6 lỗi theo trường; §4 ghi đủ hai câu thông báo cho mọi mã, kể cả mã chung. Không đổi hình dạng API. Câu `ACCOUNT_PROFILE_AGE_OUT_OF_RANGE` theo AC-TK-07.2 ("Tuổi không hợp lệ."), khác GĐ1 ("Tuổi chưa hợp lệ.") | — |
 | v0.4-draft | 17/12/2026 | Thêm `displayName`: bắt buộc ở §2.2, thêm vào `Account` (§3.1) nên §2.3, §2.5, §2.6 trả thêm field này, §2.5 lấy từ token Google; thêm mã lỗi `ACCOUNT_DISPLAY_NAME_REQUIRED`, `ACCOUNT_DISPLAY_NAME_TOO_LONG` và mock tương ứng. Theo phiếu `docs/progress/cr-drafts/CR-NHAP-ten-hien-thi-dang-ky.md` và PRD v0.8 (AC-TK-01.6, 01.7, 02.5; OQ-28, OQ-29). Đổi hình dạng API: request §2.2 thêm field bắt buộc, `Account` thêm field. Hai câu hỏi mở: OQ-28, OQ-29 | — (cấp khi chuyển sang `specs/`) |
+| v0.1-draft | 17/12/2026 | Nhóm E: thêm `Account.username`, `Account.avatar` (chỉ đọc), `Settings.autoTranslatePosts`, trạng thái quyền thông báo của máy ([profile.md](profile.md), [feed.md](feed.md), [notification.md](notification.md) §2.5) | Chưa. Additive |

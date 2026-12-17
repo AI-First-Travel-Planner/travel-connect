@@ -382,6 +382,7 @@ Ví dụ phương án thay thế (rút gọn `violations`):
 | `cancelReason` | enum | ✔ | Không `cancelled` | thường | `trip_changed` · `user_request` |
 | `quotaCharged` | boolean | — | | thường | Đã trừ một lượt khi tạo; luôn `true` với lượt được tạo |
 | `quotaRefunded` | boolean | — | | thường | Đã trả lại lượt (`failed`, `cancelled`) |
+| `source` | `{ kind, postId, authorDisplayName }` | ✔ | Lượt lên lịch thường, không dựa lịch của người khác | PII (`authorDisplayName`) | Chỉ có `kind = shared_trip` khi lượt tạo từ chuyến chia sẻ của người khác ([shared-trip.md](shared-trip.md) §2.4); RD-62 ghi "3 phương án từ lịch của <tên>" |
 | `createdAt`, `startedAt`, `finishedAt` | ISO UTC | — · ✔ · ✔ | Chưa tới giai đoạn đó | thường | |
 
 ### 3.2 `PlanOption`
@@ -393,6 +394,8 @@ Giữ nguyên GĐ1 §3.2 (`id`, `jobId`, `rank`, `kind`, `violations`, `calendar
 | `title` | string | — | | thường | AI | Tên kiểu đi hiện trên thẻ, ≤ 60 ký tự. Backend cắt hoặc thay bằng tên mặc định nếu AI trả sai |
 | `destinations` | `{ destinationId, name, order, dataCoverage }[]` | — | | thường | máy chủ | Điểm đến của phương án, 1–5 |
 | `destinationsChosenByAi` | boolean | — | | thường | máy chủ | `true` khi chuyến chưa có điểm đến và AI chọn |
+| `droppedFromSource` | `{ placeName, reason }[]` | — | Rỗng khi không bỏ gì hoặc lượt không từ chuyến chia sẻ | thường | máy chủ | Hoạt động của lịch gốc không có trong phương án, kèm lý do (`over_day_count` · `over_budget` · `no_place_data` · `closed_on_date` · `conflict`); [shared-trip.md](shared-trip.md) §3.4 |
+| `addedByAi` | boolean (trên từng hoạt động) | — | | thường | máy chủ | `true` cho nơi AI thêm để lấp ngày khi lịch gốc ngắn hơn số ngày mới ([shared-trip.md](shared-trip.md) §2.4 quy tắc 5); app có thể đánh dấu |
 
 `costEstimate.budgetVnd` nay có thể `null` (§2.4 quy tắc 2).
 
@@ -521,3 +524,4 @@ Backend bật mock khi `INTEGRATION_*` đặt `mock`. Kịch bản lượt chọ
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm B phần 2: §2.1 tạo lượt (thêm `adjustments`, `extraNarrative`, giới hạn một lượt theo người dùng, hạn mức theo ngày), §2.2 hỏi trạng thái, §2.3 huỷ (bỏ điều kiện chờ DX-03), §2.4 phương án (thêm `title`, `destinations`, `destinationsChosenByAi`), §2.5 báo phương án, §2.6 chọn phương án (chuyến lấy điểm đến của phương án), §2.7 hạn mức lượt (mới). Nguồn: PRD v0.8 FR-AI-19 → 22; quyết định chủ dự án 17/12/2026. Chờ duyệt | Chưa. Cần CASC-E khi Backend nhận: đổi giới hạn lượt theo người dùng, hạn mức theo ngày, `narrative` gửi AI (khai Data safety) |
+| v0.1-draft | 17/12/2026 | Nhóm E: thêm `PlanJob.source`, `PlanOption.droppedFromSource`, `addedByAi` cho lượt AI từ chuyến chia sẻ ([shared-trip.md](shared-trip.md) §2.4) | Chưa. Additive |

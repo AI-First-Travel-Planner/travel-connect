@@ -8,7 +8,7 @@ calls_ai: no
 ---
 # media.md — Dịch vụ ảnh dùng chung: tải ảnh lên, kiểm, cấp `mediaId` (nhóm D, phần 7)
 
-> Contract giữa app Android và Backend cho việc **tải một ảnh lên** để dùng ở nhiều nơi: ảnh bìa chuyến, ảnh kỷ niệm, ảnh hoá đơn, ảnh gửi cho La Cà, và (nhóm E, chưa viết) ảnh bài check-in, ảnh đại diện. Mọi file khác chỉ nhận **`mediaId`**, không bao giờ nhận byte ảnh.
+> Contract giữa app Android và Backend cho việc **tải một ảnh lên** để dùng ở nhiều nơi: ảnh bìa chuyến, ảnh kỷ niệm, ảnh hoá đơn, ảnh gửi cho La Cà, ảnh bài check-in, ảnh đại diện, ảnh trong tin nhắn và ảnh đóng góp địa điểm (nhóm E). Mọi file khác chỉ nhận **`mediaId`**, không bao giờ nhận byte ảnh.
 > Luồng: app xin tải lên → Backend cấp chữ ký → app tải thẳng lên kho ảnh → app báo xong → Backend kiểm lại và kiểm nội dung → app lấy `mediaId` đem gắn vào chuyến, khoản chi, tin nhắn. Quy ước chung: [trip.md](trip.md) §1.2. Cách viết: [_TEMPLATE.md](_TEMPLATE.md).
 > **Contract này không gọi AI.** Nó gọi **kho ảnh bên ngoài** (Cloudinary, Sang chốt 16/12/2026) và dịch vụ kiểm nội dung ảnh của kho đó. Ảnh người dùng chụp là dữ liệu cá nhân; dữ liệu gửi ra ngoài khai ở §3.4 để phục vụ khai Data safety.
 > **Phần này chạm ADR đã chốt:** app tải ảnh thẳng lên kho ảnh là một ngoại lệ mới của "không gọi thẳng dịch vụ ngoài" (rule 09, ADR-E05/E06 chỉ ghi bản đồ và đăng nhập Google). Hard rule #6 không nới được: Sang đã chốt hướng tải thẳng (17/12/2026, CQ-M01) nhưng **ADR sửa ngoại lệ vẫn phải viết và duyệt trước khi Backend và app làm**.
@@ -23,7 +23,9 @@ calls_ai: no
 | FR-CD-42, 44 | Ảnh bìa, ảnh kỷ niệm | `mediaId` loại `trip_cover`, `trip_memory` ([trip-manage.md](trip-manage.md) §2.4, §2.10) | Cắt ảnh, bộ lọc, khung (nếu có) |
 | FR-CD-57 | Ảnh hoá đơn | `mediaId` loại `receipt` ([receipt.md](receipt.md) §2.1, [expense.md](expense.md) §2.3) | Chụp hoá đơn |
 | FR-LT-37 | Ảnh gửi La Cà | `mediaId` loại `assistant_attachment` ([assistant.md](assistant.md) §2.2) | Chọn ảnh, tối đa 3 |
-| FR-KP-62, 68 | Ảnh bài check-in, ảnh đại diện | Loại `checkin`, `avatar`. **Nhóm E sẽ dùng, chưa có contract**; hai loại này khai sẵn ở đây để `media.md` không phải sửa lại | Bộ lọc, khung ảnh |
+| FR-KP-62, 68 | Ảnh bài check-in, ảnh đại diện | Loại `checkin` ([checkin.md](checkin.md) §2.2), `avatar` ([profile.md](profile.md) §2.4) | Bộ lọc, khung ảnh |
+| FR-KP-72, 73 | Ảnh trong tin nhắn | Loại `chat_image` ([chat.md](chat.md) §2.5) | Chọn ảnh, một ảnh một tin |
+| FR-KP-74, 75 | Ảnh đóng góp địa điểm | Loại `contribution` ([place.md](place.md) §2.9), tối đa 3 ảnh | Chọn ảnh |
 
 ### 1.2 Quy ước áp dụng cho file này
 
@@ -42,8 +44,10 @@ calls_ai: no
 | `trip_memory` | [trip-manage.md](trip-manage.md) §2.10 | Có | Như trên |
 | `receipt` | [receipt.md](receipt.md) §2.1 · [expense.md](expense.md) §2.3 | Không | Người tải; thành viên chuyến khi ảnh đính kèm khoản chi |
 | `assistant_attachment` | [assistant.md](assistant.md) §2.2 | Không | Người tải |
-| `checkin` | Nhóm E (chưa viết) | Có | Công khai theo mức xem của bài |
-| `avatar` | Nhóm E (chưa viết) | Có | Công khai |
+| `checkin` | [checkin.md](checkin.md) §2.2 | Có | Công khai theo mức xem của bài |
+| `avatar` | [profile.md](profile.md) §2.4 | Có | Công khai |
+| `chat_image` | [chat.md](chat.md) §2.5 | Có | Thành viên cuộc trò chuyện; người báo cáo tin đó với quản trị ([safety.md](safety.md) §2.6) |
+| `contribution` | [place.md](place.md) §2.9 | Có | Người gửi; quản trị khi duyệt; ảnh của đóng góp được nhận thì chuyển thành ảnh nơi |
 
   Kiểm nội dung theo AC-NN-87.3 (ảnh công khai) và NFR-03 ("kiểm nội dung trước khi công khai"). Ảnh bìa và ảnh kỷ niệm cũng kiểm vì có thể lộ ra ngoài chuyến qua trang chia sẻ. Sang chốt 17/12/2026 (CQ-M03): kiểm mọi loại trừ `receipt` và `assistant_attachment`, một luồng duy nhất cho app.
 - **Giới hạn** (AC-NN-87.1, 87.2, NFR-03): tối đa **10 MB** mỗi ảnh (10.485.760 byte); định dạng JPEG, PNG, WebP, HEIC, HEIF; **toạ độ GPS và dữ liệu EXIF khác bị bỏ hai lần**: trên máy trước khi tải (việc của app, CQ-M02), và ở kho ảnh khi nhận, phòng ảnh còn sót `[chờ xác nhận — CQ-M04]`. Ảnh được thu nhỏ cạnh dài tối đa 2.048 px.
@@ -87,7 +91,7 @@ calls_ai: no
 
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
-| body | `kind` | enum | ✔ | `trip_cover` · `trip_memory` · `receipt` · `assistant_attachment` · `checkin` · `avatar` | thường | Ảnh dùng làm gì |
+| body | `kind` | enum | ✔ | `trip_cover` · `trip_memory` · `receipt` · `assistant_attachment` · `checkin` · `avatar` · `chat_image` · `contribution` | thường | Ảnh dùng làm gì |
 | body | `contentType` | string | ✔ | `image/jpeg` · `image/png` · `image/webp` · `image/heic` · `image/heif` `[chờ xác nhận — CQ-M04]` | thường | Định dạng tệp |
 | body | `sizeBytes` | integer | ✔ | 1 tới 10.485.760 | thường | Dung lượng app khai; Backend kiểm lại ở §2.2 |
 
@@ -220,7 +224,7 @@ calls_ai: no
 | Field | Kiểu | Null | Nghĩa của null | Phân loại | Mô tả |
 |---|---|---|---|---|---|
 | `mediaId` | UUIDv7 | — | | thường | Mã ảnh; thứ duy nhất các file khác nhận |
-| `kind` | enum | — | | thường | `trip_cover` · `trip_memory` · `receipt` · `assistant_attachment` · `checkin` · `avatar` |
+| `kind` | enum | — | | thường | `trip_cover` · `trip_memory` · `receipt` · `assistant_attachment` · `checkin` · `avatar` · `chat_image` · `contribution` |
 | `status` | enum | — | | thường | `awaiting_upload` · `processing` · `ready` · `rejected` · `failed` |
 | `moderation` | enum | — | | thường | `not_required` · `pending` · `passed` · `failed` |
 | `rejectionReason` | enum | ✔ | Không bị từ chối | thường | `too_large` · `unsupported_type` · `unreadable_image` · `moderation_failed` |
@@ -260,7 +264,7 @@ calls_ai: no
 
 | Enum | Giá trị → nghĩa | Nguồn |
 |---|---|---|
-| `MediaObject.kind` | `trip_cover` ảnh bìa · `trip_memory` ảnh kỷ niệm · `receipt` ảnh hoá đơn · `assistant_attachment` ảnh gửi La Cà · `checkin` ảnh bài check-in · `avatar` ảnh đại diện | §1.2 |
+| `MediaObject.kind` | `trip_cover` ảnh bìa · `trip_memory` ảnh kỷ niệm · `receipt` ảnh hoá đơn · `assistant_attachment` ảnh gửi La Cà · `checkin` ảnh bài check-in · `avatar` ảnh đại diện · `chat_image` ảnh trong tin nhắn · `contribution` ảnh đóng góp địa điểm | §1.2 |
 | `MediaObject.status` | `awaiting_upload` chờ tải lên · `processing` đang kiểm nội dung · `ready` dùng được · `rejected` bị từ chối · `failed` kiểm không xong | AC-NN-87.3 |
 | `MediaObject.moderation` | `not_required` loại ảnh không kiểm · `pending` chờ kiểm · `passed` đạt · `failed` không đạt | NFR-03 |
 | `MediaObject.rejectionReason` | `too_large` quá 10 MB · `unsupported_type` sai định dạng · `unreadable_image` hỏng · `moderation_failed` không phù hợp quy tắc cộng đồng | AC-NN-87.2, 87.3 |
@@ -289,7 +293,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường: `kind`, `con
 | Gửi cho | Gửi gì | Không gửi |
 |---|---|---|
 | Kho ảnh (Cloudinary) | Byte ảnh người dùng chọn; thư mục có `accountId` | Email, tên hiển thị, thông tin chuyến, vị trí thiết bị, tên tệp gốc |
-| Dịch vụ kiểm nội dung ảnh của kho | Ảnh loại `trip_cover`, `trip_memory`, `checkin`, `avatar` | Như trên; không gửi `receipt`, `assistant_attachment` |
+| Dịch vụ kiểm nội dung ảnh của kho | Ảnh loại `trip_cover`, `trip_memory`, `checkin`, `avatar`, `chat_image`, `contribution` | Như trên; không gửi `receipt`, `assistant_attachment` |
 
 Ảnh người dùng chụp có thể chứa khuôn mặt, biển số, tên người. App bỏ toạ độ GPS trên máy trước khi tải (CQ-M02), nên ảnh tới kho ảnh thường không còn GPS; kho ảnh bỏ thêm một lần ở bước giảm cỡ, phòng ảnh còn sót. Mục "ảnh và video" thuộc dữ liệu người dùng, **chia sẻ với bên thứ ba (kho ảnh)**, cần thêm vào khai Data safety (Luật 91/2025). Vùng lưu dữ liệu của kho ảnh: chờ kiểm gói (TECH-ARCHITECTURE §4.8).
 
@@ -345,6 +349,7 @@ Bearer `mock:user-a`, `mock:user-b` (ảnh của `user-a` gọi bằng `user-b` 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm D phần 7: xin chữ ký tải ảnh, báo xong và kiểm, trạng thái, xoá ảnh chưa dùng; mã `MEDIA_*` dùng chung. Nguồn: PRD v0.8 FR-NN-87, NFR-03; TECH-ARCHITECTURE v0.3 §4.8. Chờ duyệt | Chưa. Endpoint mới; **app tải thẳng lên kho ảnh bên ngoài cần ADR** (rule 09); cần khai Data safety mục ảnh |
+| v0.1-draft | 17/12/2026 | Nhóm E: thêm loại ảnh `chat_image`, `contribution`; nối `checkin`, `avatar` tới checkin.md, profile.md | Chưa. Additive |
 
 ## 7. Câu hỏi mở của file này
 

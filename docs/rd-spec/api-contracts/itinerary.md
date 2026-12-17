@@ -160,9 +160,10 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
 | body | `itineraryVersion` | integer | ✔ | Bản app đang giữ | thường | |
-| body | `source` | enum | ✔ | `catalog` · `manual` · `pinned` · `tour` | thường | Cách chọn nơi |
+| body | `source` | enum | ✔ | `catalog` · `manual` · `pinned` · `tour` · `event` | thường | Cách chọn nơi |
 | body | `placeId` | UUIDv7 | khi `catalog` | Có trong §2.2 | thường | |
 | body | `tourId` | UUIDv7 | khi `tour` | Có trong [tour.md](tour.md) | thường | |
+| body | `eventId` | UUIDv7 | khi `event` | Có trong [event.md](event.md) §2.2, chưa kết thúc | thường | Sự kiện (FR-KP-67); `date` phải là một lần diễn ra khi sự kiện đã có lịch |
 | body | `custom` | object | khi `manual`, `pinned` | `{ name, kind, address, coordinates }` | PII (tên, địa chỉ có thể là nơi ở) | `name` 1–100 ký tự bắt buộc; `kind` ∈ `attraction` · `dining` · `lodging`; `address` ≤ 200 ký tự, tuỳ chọn; `coordinates` bắt buộc khi `pinned`, `null` khi `manual` (AC-LT-30.4, 30.5) |
 | body | `date` | `YYYY-MM-DD` | ✔ | Một ngày của lịch | thường | |
 | body | `startTime` | `HH:mm` \| null | — | | thường | `null` ⇒ vào "gợi ý chưa xếp giờ" |
@@ -179,14 +180,16 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
   2. Nơi `manual` không toạ độ: chặng nối tới nó có `duration.status = unknown` (AC-LT-30.4). Nơi `pinned` dùng đúng toạ độ ghim.
   3. Nơi tuỳ chọn không thuộc danh mục nơi chung; chỉ nằm trong lịch của chuyến này, xoá cùng chuyến. Backend không xét giờ mở cửa, giá cho nó: `openingHours.status = unknown`, `price.status = unknown`.
   4. `tour` ghi `kind = tour`, `tourId`; thời lượng lấy từ tour nếu có (AC-LT-36.3, xem [tour.md](tour.md)).
-  5. Backend chỉ tính lại chặng nối với hoạt động mới và chi phí (R-05.1).
+  5. `event` ghi `kind = attraction`, `eventId` và **bản chụp** tên sự kiện, nơi tổ chức, toạ độ, giờ, phí tại lúc thêm (AC-KP-67.4: quản trị ẩn sự kiện hoặc đổi giờ sau đó thì hoạt động **giữ nguyên**, không tự đổi). Sự kiện đã có lịch: `date` phải nằm trong `upcomingDates` ([event.md](event.md) §3.1), không thì `422` fieldError `ITINERARY_EVENT_DATE_INVALID`. Sự kiện chưa rõ ngày: người dùng chọn `date` tuỳ ý (AC-KP-67.2). `startTime` và `durationMinutes` lấy giờ sự kiện nếu có và người dùng không nhập. Phí miễn phí ghi `budgetVnd = 0` có nhãn miễn phí; phí chưa rõ ghi `null` (BR-01).
+  6. Backend chỉ tính lại chặng nối với hoạt động mới và chi phí (R-05.1).
 - **Lỗi:**
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
 |---|---|---|---|
 | `ITINERARY_VERSION_CONFLICT` | 409 | `itineraryVersion` cũ. `details.currentVersion` | Gọi §2.1 rồi thử lại nếu người dùng muốn |
-| `ITINERARY_VALIDATION_FAILED` | 422 | fieldError: `ITINERARY_PLACE_NOT_ALLOWED` (`placeId` không thuộc điểm đến của chuyến), `ITINERARY_CUSTOM_PLACE_INVALID` (thiếu tên, thiếu toạ độ khi ghim), `ITINERARY_DAYS_MISMATCH` (`date` ngoài lịch), `ITINERARY_ACTIVITY_TIME_INVALID`, `ITINERARY_TIME_FORMAT_INVALID`, `ITINERARY_DURATION_OUT_OF_RANGE` | Hiện dưới ô |
+| `ITINERARY_VALIDATION_FAILED` | 422 | fieldError: `ITINERARY_PLACE_NOT_ALLOWED` (`placeId` không thuộc điểm đến của chuyến), `ITINERARY_CUSTOM_PLACE_INVALID` (thiếu tên, thiếu toạ độ khi ghim), `ITINERARY_DAYS_MISMATCH` (`date` ngoài lịch), `ITINERARY_ACTIVITY_TIME_INVALID`, `ITINERARY_TIME_FORMAT_INVALID`, `ITINERARY_DURATION_OUT_OF_RANGE`, `ITINERARY_EVENT_DATE_INVALID` (`date` không phải ngày diễn ra của sự kiện) | Hiện dưới ô |
 | `TOUR_NOT_FOUND` | 404 | Tour không còn hoặc đã bị ẩn | Báo "Tour không còn" |
+| `EVENT_NOT_FOUND`, `EVENT_ENDED` | 404, 409 | Sự kiện không còn, bị ẩn hoặc đã kết thúc | Báo "Sự kiện không còn" |
 | `TRIP_NOT_EDITOR`, `TRIP_NOT_FOUND`, `ITINERARY_NOT_FOUND`, `COMMON_IDEMPOTENCY_*` | | Như §1.2 | |
 
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ nhận lại đúng kết quả, không thêm lần hai. Hai thiết bị thêm cùng lúc: một bên nhận `409` do `itineraryVersion`.
@@ -524,6 +527,7 @@ Giữ GĐ1 §3.4 và thêm:
 | `kind` | enum | — | | thường | `attraction` · `dining` · `lodging` · `tour` |
 | `durationMinutes` | integer | ✔ | Chưa biết thời lượng | thường | |
 | `tourId` | UUIDv7 | ✔ | Không phải tour | thường | |
+| `eventId` | UUIDv7 | ✔ | Không phải sự kiện | thường | Sự kiện đã thêm ([event.md](event.md)); tên, nơi, giờ là bản chụp lúc thêm |
 | `backup` | `{ place: Place }` | ✔ | Chưa có dự phòng | thường | |
 | `note` | string | ✔ | Chưa có ghi chú | PII | ≤ 500 ký tự |
 | `budgetVnd` | integer | ✔ | Dùng giá của nơi | thường | |
@@ -588,7 +592,7 @@ Không gửi dữ liệu của file này ra dịch vụ ngoài, trừ dịch v�
 
 ## 4. Mã lỗi
 
-Mã chung: README §1.3. `TRIP_NOT_FOUND`, `TRIP_NOT_OWNER`: [trip.md](trip.md) §4. `ITINERARY_NOT_FOUND`, `ITINERARY_VERSION_CONFLICT`, `ITINERARY_VALIDATION_FAILED`, `ITINERARY_ACTIVITY_NOT_FOUND`, `ITINERARY_ACTIVITY_TIME_INVALID`, `ITINERARY_TIME_FORMAT_INVALID`, `ITINERARY_DAYS_MISMATCH`, `ITINERARY_PLACE_NOT_ALLOWED`: GĐ1 `itinerary-api.md` §4.1. `TOUR_NOT_FOUND`: [tour.md](tour.md) §4.
+Mã chung: README §1.3. `TRIP_NOT_FOUND`, `TRIP_NOT_OWNER`: [trip.md](trip.md) §4. `ITINERARY_NOT_FOUND`, `ITINERARY_VERSION_CONFLICT`, `ITINERARY_VALIDATION_FAILED`, `ITINERARY_ACTIVITY_NOT_FOUND`, `ITINERARY_ACTIVITY_TIME_INVALID`, `ITINERARY_TIME_FORMAT_INVALID`, `ITINERARY_DAYS_MISMATCH`, `ITINERARY_PLACE_NOT_ALLOWED`: GĐ1 `itinerary-api.md` §4.1. `TOUR_NOT_FOUND`: [tour.md](tour.md) §4. `EVENT_NOT_FOUND`, `EVENT_ENDED`: [event.md](event.md) §4.
 
 | Code | HTTP | messageVi | messageEn | App làm gì |
 |---|---|---|---|---|
@@ -648,6 +652,7 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm C phần 1: xem lịch, tìm nơi, thêm, sửa, xoá hoạt động, đổi thứ tự, gợi ý chưa xếp giờ, dự phòng, đổi quán hay chỗ ở, quản lý ngày, chặng, chặng tự nhập, chi phí chi tiết, bản đồ (giữ GĐ1), hoàn tác. Nguồn: PRD v0.8 FR-LT-24 → 33, 35. Chờ duyệt | Chưa. Cần CASC-E khi Backend nhận: sửa theo thao tác với `version` từng hoạt động, nơi tuỳ chọn, thứ tự tách khỏi giờ, `ferry`, hoàn tác |
+| v0.1-draft | 17/12/2026 | Nhóm E: thêm `source = event`, `eventId`, bản chụp sự kiện, lỗi `ITINERARY_EVENT_DATE_INVALID` ([event.md](event.md) §2.5) | Chưa. Additive |
 
 ## 7. Câu hỏi mở của file này
 

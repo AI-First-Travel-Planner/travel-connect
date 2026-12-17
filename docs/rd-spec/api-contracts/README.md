@@ -2,7 +2,7 @@
 
 > **Trạng thái: nháp đề xuất cho Backend**, chưa `signed`. Nguồn: [PRD.md](../PRD.md) v0.8 (88 FR), [USERFLOW.md](../USERFLOW.md), [FEATURE-LIST.md](../FEATURE-LIST.md) v1.5.
 > App là CONSUMER, `afp-backend` là PROVIDER. Bản chính thức nằm ở `specs/afp-ecosystem/api-contracts/` (chỉ đọc ở repo này). Backend duyệt bản nháp này thì chuyển sang đó qua PR của repo spec, cùng dòng `registry.md` và `CASC-E`.
-> Viết theo từng nhóm như PRD, mỗi nhóm dừng chờ Sang duyệt. Đã viết: **khung chung + nhóm A + nhóm B + nhóm C + nhóm D + dịch vụ ảnh `media.md`** (Chuyến đi, đi cùng nhau, trên đường; nhóm D và `media.md` chờ duyệt).
+> Viết theo từng nhóm như PRD, mỗi nhóm dừng chờ Sang duyệt. Đã viết: **khung chung + nhóm A + nhóm B + nhóm C + nhóm D + dịch vụ ảnh `media.md` + nhóm E** (Khám phá và cộng đồng, 13 file; nhóm D, `media.md` và nhóm E chờ duyệt).
 > Khuôn viết từng file và từng endpoint: [_TEMPLATE.md](_TEMPLATE.md).
 
 ## 1. Khung chung
@@ -20,6 +20,7 @@
 | Giá trị lạ | Field lạ: app bỏ qua (rule 04). Giá trị enum lạ: app coi như "chưa xác định", không báo lỗi, không ẩn cả mục `[derived]`. Thêm giá trị enum là minor |
 | Header | `Authorization: Bearer` · `X-Correlation-Id` · `Accept-Language` · `Idempotency-Key` (UUIDv7) cho mọi POST tạo dữ liệu hoặc gọi AI |
 | Việc chạy lâu | `202` + `jobId`, app hỏi trạng thái 2 giây một lần (NFR-09) |
+| Danh sách cuộn vô tận | Nhóm E trả `page {nextCursor, hasMore}` và nhận `limit`, `cursor` thay `pagination` (§1.5) |
 | Phiên bản | vX.Y; thêm field là minor, đổi nghĩa hoặc bỏ field là breaking, cần consumer ACK |
 | Riêng tư | Không trả mật khẩu, token. Lời gọi AI chỉ gửi dữ liệu chuyến, không gửi email, tên. Contract nào gọi AI phải ghi rõ |
 
@@ -61,10 +62,22 @@ Mã chung của các nhóm sau (vd xung đột `version`, vai trò trong chuyế
 | Hạn mức AI theo ngày, loại quét hoá đơn | Mặc định đề xuất 10 lượt mỗi ngày (R-00.3, chưa đo); quản trị đổi ở AD-08; đặt lại 00:00 giờ Việt Nam | `429 RECEIPT_QUOTA_EXCEEDED` | receipt.md §2.1, §2.3 · R-00.3, NFR-17 |
 | Xin tải ảnh lên | Tạm 60 lượt mỗi giờ mỗi người `[chờ xác nhận — OQ-12]` | `429 COMMON_RATE_LIMITED` + `Retry-After` | media.md §1.2, §2.1 |
 | Một lượt lên lịch chạy mỗi lúc cho mỗi người | 1 | `409 PLANNER_JOB_ALREADY_RUNNING` | plan.md §2.1 · R-03.1 |
+| Gửi tin nhắn | 30 tin mỗi phút mỗi người `[chờ xác nhận — CQ-E21]` | `429 CHAT_RATE_LIMITED` | chat.md §2.5 |
+| Gọi @La Cà trong nhóm | Dùng lượt trợ lý của người gọi; một câu chạy mỗi nhóm một lúc | `429 ASSISTANT_QUOTA_EXCEEDED`, `409 CHAT_ASSISTANT_BUSY` | chat.md §2.5 · R-12.3 |
+| Tìm tổng hợp | 60 lần mỗi phút | `429 COMMON_RATE_LIMITED` | search.md §2.2 |
+| Ghim bản đồ khám phá | 60 lần mỗi phút | `429 COMMON_RATE_LIMITED` | discover-map.md §2.1 |
+| Kiểm link nơi mới; gửi đóng góp | 20 lần kiểm mỗi giờ; 10 đóng góp mỗi ngày `[chờ xác nhận — CQ-E12]` | `429 COMMON_RATE_LIMITED`, `429 CONTRIBUTION_LIMIT_EXCEEDED` | place.md §2.8, §2.9 |
+| Báo cáo | 20 mỗi ngày `[chờ xác nhận — CQ-E16]` | `429 SAFETY_REPORT_LIMIT_EXCEEDED` | safety.md §2.6 |
+| Kiểm tên người dùng | 30 lần mỗi phút | `429 COMMON_RATE_LIMITED` | profile.md §2.3 |
+| Vé nối thời gian thực | 20 mỗi phút | `429 COMMON_RATE_LIMITED` | realtime.md §2.1 |
 
 ### 1.5 Phân trang
 
-Mọi danh sách trả `pagination {limit, offset, total}` (`_conventions.md`). Mặc định `limit=20`, tối đa `100`, `offset=0`. Danh sách cuộn vô tận (bảng tin, tin nhắn) có thể cần kiểu con trỏ: quyết khi viết nhóm E, đổi quy ước thì sửa `_conventions.md` trước.
+Danh sách có ít phần tử (chuyến, tour, thành viên) giữ `pagination {limit, offset, total}` của `_conventions.md`: mặc định `limit=20`, tối đa `100`, `offset=0`.
+
+**Danh sách cuộn vô tận của nhóm E** (bảng tin, bình luận, tin nhắn, thông báo, đánh giá, Đã lưu, theo dõi, tìm kiếm, đóng góp) dùng **con trỏ**: request `limit` (mặc định theo từng endpoint, tối đa 50) và `cursor`; response `page { nextCursor, hasMore }`, không có `total` và `offset`. Lý do: danh sách đổi liên tục (bài mới chen vào), `offset` làm trùng hoặc sót dòng. `cursor` là chuỗi do Backend cấp, app **không phân tích**, hết hạn sau 1 giờ (`400 COMMON_CURSOR_INVALID`, app tải lại từ đầu) `[chờ xác nhận — CQ-E01]`. Tin nhắn dùng thêm `before`, `since` ([chat.md](chat.md) §2.4).
+
+Đây là khác với `_conventions.md` v0.1: cần sửa `_conventions.md` (governance zone, bump version, `CASC-E`) trước khi Backend làm nhóm E; việc đó đi qua PR của repo spec, không sửa ở đây.
 
 ### 1.6 Mock
 
@@ -90,7 +103,20 @@ Mỗi file có mục 5 Mock, theo cách của GĐ1: token giả `Bearer mock:<t�
 | D | [receipt.md](receipt.md) | app | Nháp, chờ duyệt |
 | D | [ontrip.md](ontrip.md) | app | Nháp, chờ duyệt |
 | D | [media.md](media.md) | app | Nháp, chờ duyệt (dịch vụ ảnh dùng chung; nhóm C, D, E dùng) |
-| E → G | Chưa viết | | |
+| E | [feed.md](feed.md) | app | Nháp, chờ duyệt (bảng tin, bài, bình luận, thích, dịch) |
+| E | [checkin.md](checkin.md) | app | Nháp, chờ duyệt |
+| E | [shared-trip.md](shared-trip.md) | app | Nháp, chờ duyệt; **gọi AI** |
+| E | [place.md](place.md) | app | Nháp, chờ duyệt (chi tiết nơi, chấm sao, đóng góp) |
+| E | [saved.md](saved.md) | app | Nháp, chờ duyệt |
+| E | [search.md](search.md) | app | Nháp, chờ duyệt |
+| E | [discover-map.md](discover-map.md) | app | Nháp, chờ duyệt |
+| E | [event.md](event.md) | app | Nháp, chờ duyệt |
+| E | [profile.md](profile.md) | app | Nháp, chờ duyệt (`AuthorRef`) |
+| E | [safety.md](safety.md) | app | Nháp, chờ duyệt |
+| E | [chat.md](chat.md) | app | Nháp, chờ duyệt; **gọi AI** khi @La Cà |
+| E | [realtime.md](realtime.md) | app | Nháp, chờ duyệt (WebSocket) |
+| E | [notification.md](notification.md) | app | Nháp, chờ duyệt (hộp thông báo, FCM) |
+| F → G | Chưa viết | | |
 
 ## 3. So với contract GĐ1 (nhóm A)
 
@@ -160,6 +186,26 @@ Ghi chú: các file nhóm C đọc theo Backend ở commit `24ed059` (16/12/2026
 
 Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026). Nhóm D gần như toàn bộ là mới; việc lớn nhất là bảng `trip_member` và kiểm quyền theo vai trò, vì mọi endpoint hiện có lọc theo `trip.account_id`. Nên tách phiếu CR riêng cho "chuyến chung" (vai trò, thành viên, nhật ký) và cho "chi tiêu".
 
+### Nhóm E
+
+| Contract GĐ1 hoặc nhóm trước | Thay đổi đề xuất | Căn cứ | Mức |
+|---|---|---|---|
+| `_conventions.md` §3 phân trang `offset` | Danh sách cuộn vô tận dùng con trỏ `limit`, `cursor`, `page` (§1.5) | CQ-E01 | **Breaking về quy ước**; phải sửa `_conventions.md` trước, kèm `CASC-E` |
+| Chưa có bảng tin, bài, bình luận, thích | feed.md, checkin.md: bảng tin ba tab, bài check-in, bình luận hai tầng, thích, dịch bài | FR-KP-61 → 63, 78 | Module mới; cần ADR dịch máy (E-11) và khai Data safety |
+| Chưa có trang chi tiết nơi, chấm sao | place.md: mở rộng `Place` GĐ1 bằng `PlaceDetail`, nơi gần 15 km, chuyến thêm được, đánh giá | FR-KP-58, 60 | Endpoint mới; thêm `address`, ảnh nơi, điểm cộng đồng |
+| Chưa có đóng góp nơi | place.md §2.8 → §2.12: kiểm link, gửi, Đóng góp của tôi (hàng AD-05 ở web quản trị) | FR-KP-74, 75 | Cần CR; gọi tên miền Google Maps (chống SSRF) |
+| Chưa có tên người dùng, ảnh đại diện, theo dõi | profile.md; `Account.username`, `Account.avatar` (account.md §3.1) | FR-KP-68 → 70 | Endpoint mới; additive với account.md |
+| Chưa có chặn, ẩn, báo cáo | safety.md; mọi endpoint nhóm E coi người đã chặn nhau là không tồn tại | FR-KP-71, R-12.1, R-12.2 | Module mới; hàng AD-02 ở web quản trị |
+| Chưa có chat, thời gian thực | chat.md, realtime.md: nhóm chuyến, nhắn riêng, @La Cà, WebSocket với con trỏ `since` | FR-KP-72, 73, FR-NN-89 | Module mới, **gọi AI**; giao thức WebSocket cần ADR; app cần thêm thư viện (CQ-E22, rule 00 §C) |
+| Chưa có hộp thông báo, FCM | notification.md; thêm trạng thái quyền vào bản ghi máy (account.md §3.7); `Settings.autoTranslatePosts` | FR-KP-76, 77, FR-NN-90 | Module mới; Data safety khai FCM |
+| Chưa có sự kiện, tham gia | event.md; `itinerary.md` §2.3 thêm `source = event`, `eventId` | FR-KP-67 | Cần CR; dữ liệu do web quản trị nhập (AD-07) |
+| Chưa có tìm tổng hợp, bản đồ khám phá | search.md, discover-map.md; `Tour.meetingPoint` (tour.md §3.2) | FR-KP-65, 66 | Cần CR; truy vấn theo khung (PostGIS) |
+| Chưa có Đã lưu | saved.md | FR-KP-59 | Endpoint mới |
+| Chưa có chép, nhờ AI chỉnh chuyến chia sẻ | shared-trip.md; `PlanJob.source`, `PlanOption.droppedFromSource` (plan.md §3) | FR-KP-64 | Endpoint mới, **gọi AI** (một lượt `plan`) |
+| Loại ảnh | media.md thêm `chat_image`, `contribution`; dùng `checkin`, `avatar` | FR-NN-87 | Additive |
+
+Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026); gần như toàn bộ là mới (chưa có `username`, bài, theo dõi, chặn, chat, FCM, sự kiện). Việc lớn nhất: (1) đổi quy ước phân trang; (2) WebSocket và FCM; (3) bảng quan hệ người dùng (theo dõi, chặn, ẩn) làm đổi cách kiểm quyền xem của bài, bình luận, tin nhắn, tìm kiếm; (4) quản trị (AD-02, AD-05, AD-07) ở web ngoài file này. Nên tách phiếu CR riêng cho từng cụm đó (hard rule #6).
+
 ## 4. Truy vết FR → endpoint
 
 | FR | Endpoint | File |
@@ -204,10 +250,10 @@ Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026
 | FR-LT-39 | `GET /planner/quota` (lên lịch) · `GET /assistant/quota` (trợ lý) · quản trị AD-08: nhóm F | plan.md §2.7 · assistant.md §2.11 |
 | FR-CD-40 | `GET /trip/trips` | trip-manage.md §2.1 |
 | FR-CD-41 | `GET …/deletion-preview` · `DELETE /trip/trips/{tripId}` · `DELETE …/members/me` (rời chuyến) | trip-manage.md §2.2, 2.3 · collab.md §2.11 |
-| FR-NN-87 | `POST /media/uploads` · `POST …/{mediaId}/complete` · `GET`, `DELETE /media/{mediaId}`. Nhóm E (bài check-in, ảnh đại diện) sẽ dùng cùng luồng | media.md §2.1 → 2.4 |
+| FR-NN-87 | `POST /media/uploads` · `POST …/{mediaId}/complete` · `GET`, `DELETE /media/{mediaId}`. Nhóm E dùng cùng luồng (bài check-in, ảnh đại diện, tin nhắn, đóng góp) | media.md §2.1 → 2.4 |
 | FR-CD-42 | `PUT`, `DELETE …/cover`; ảnh tải bằng media.md | trip-manage.md §2.4 · media.md |
 | FR-CD-43 | `GET`, `POST …/notes` · `PATCH`, `DELETE …/notes/{noteId}` | trip-manage.md §2.5 → 2.8 |
-| FR-CD-44 | `GET`, `POST …/memories` · `PATCH`, `DELETE …/memories/{memoryId}`; ảnh tải bằng media.md. Ảnh từ check-in: nhóm E | trip-manage.md §2.9 → 2.12 · media.md |
+| FR-CD-44 | `GET`, `POST …/memories` · `PATCH`, `DELETE …/memories/{memoryId}`; ảnh tải bằng media.md. Ảnh từ check-in: checkin.md §2.2 | trip-manage.md §2.9 → 2.12 · media.md |
 | FR-CD-45 | `GET …/members` · `POST …/invitations` · `GET`, `POST …/join-code`, `…/rotate` · `POST /trip/join-requests` · `POST …/members/named` · `GET /trip/invitations` · `POST …/accept`, `…/decline` · `POST …/decision` · `PATCH`, `DELETE …/members/{memberId}` | collab.md §2.1 → 2.12 |
 | FR-CD-46 | `GET`, `POST …/polls` · `PUT …/polls/{pollId}/vote` · `POST …/close` | collab.md §2.13 → 2.16 |
 | FR-CD-47 | `GET …/activity-log`; xung đột: `409` của itinerary.md §2.4 | collab.md §2.17 · itinerary.md §2.4 |
@@ -219,6 +265,29 @@ Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026
 | FR-CD-55 | `POST`, `PATCH …/expenses` (`split`) · `GET …/settlement` · `POST`, `DELETE …/payments` | expense.md §2.3, 2.4, 2.6 → 2.8 |
 | FR-CD-56 | `GET /expense/wallet` | expense.md §2.9 |
 | FR-CD-57 | `POST …/receipt-scans` · `GET /expense/receipt-scans/{scanId}` · `GET /expense/receipt-quota`; ảnh tải bằng media.md | receipt.md §2.1 → 2.3 · media.md |
+| FR-KP-58 | `GET /place/places/{placeId}` · `GET …/nearby` · `GET …/addable-trips` | place.md §2.1, 2.2, 2.4 |
+| FR-KP-59 | `PUT`, `DELETE /saved/{kind}/{targetId}` · `GET /saved` | saved.md §2.1 → 2.3 |
+| FR-KP-60 | `PUT`, `DELETE …/places/{placeId}/review` · `GET …/reviews` · `GET …/shared-trips` | place.md §2.3, 2.5 → 2.7 |
+| FR-KP-61 | `POST /feed/timeline` · `GET /feed/posts/{postId}` | feed.md §2.1, 2.2 |
+| FR-KP-62 | `POST /feed/checkin/place-suggestions` · `POST /feed/posts` · `PATCH`, `DELETE /feed/posts/{postId}` · `PUT`, `DELETE …/trip` | checkin.md §2.1 → 2.5 |
+| FR-KP-63 | `GET`, `POST …/comments` · `DELETE /feed/comments/{id}` · `PUT`, `DELETE …/like` · đưa nơi vào "gợi ý chưa xếp giờ" · `POST /chat/shares` (gửi bài) | feed.md §2.3 → 2.8 · chat.md §2.6 |
+| FR-KP-64 | `GET /feed/shared-trips` · `GET …/{postId}` · `POST …/copy` · `POST /planner/shared-trips/{postId}/plan-jobs` | shared-trip.md §2.1 → 2.4 |
+| FR-KP-65 | `GET /search/home` · `POST /search/results` · `POST`, `DELETE /search/recent` | search.md §2.1 → 2.5 |
+| FR-KP-66 | `GET /discover/map/pins` (gần bạn và đổi thành phố xử lý ở máy, trip.md §2.1) | discover-map.md §2.1 |
+| FR-KP-67 | `GET /event/events` · `GET …/{eventId}` · `PUT`, `DELETE …/participation` · `GET …/participants` · `GET …/addable-trips` · thêm vào lịch bằng itinerary.md §2.3 `source = event` | event.md §2.1 → 2.5 · itinerary.md §2.3 |
+| FR-KP-68 | `GET`, `PATCH /profile/me` · `POST /profile/username-checks` · `PUT`, `DELETE /profile/me/avatar` · `GET …/visited-cities` | profile.md §2.1 → 2.6 |
+| FR-KP-69 | `PUT`, `DELETE /profile/{accountId}/follow` · `GET /profile/me/following`, `…/followers` | profile.md §2.10 → 2.12 |
+| FR-KP-70 | `GET /profile/{accountId}` · `GET …/posts` · `GET …/trips-together` · mời vào chuyến: collab.md §2.2 | profile.md §2.7 → 2.9 |
+| FR-KP-71 | `PUT`, `DELETE /safety/hidden-posts/{postId}`, `…/hidden-authors/{accountId}`, `…/blocks/{accountId}` · `GET /safety/blocks` · `POST /safety/reports` | safety.md §2.1 → 2.6 |
+| FR-KP-72 | `GET /chat/conversations` · `POST /chat/trips/{tripId}/group` · `GET`, `POST …/messages` · thu hồi, thả tim, đã đọc, tắt thông báo | chat.md §2.1, 2.3 → 2.5, 2.7 → 2.10 |
+| FR-KP-73 | `POST /chat/direct` · gửi nơi đã lưu, bài | chat.md §2.2, 2.5, 2.6 |
+| FR-KP-74 | `POST /place/contributions/check-link` · `POST /place/contributions` · `GET …/mine` · `PATCH`, `DELETE …/{id}` | place.md §2.8 → 2.12 |
+| FR-KP-75 | `POST /place/contributions` (`kind = correction`, `closed_report`) | place.md §2.9 |
+| FR-KP-76 | `GET /notification/notifications` · `POST …/{id}/read` · `POST …/read-all` · `GET …/unread-count` | notification.md §2.1 → 2.4 |
+| FR-KP-77 | `PUT /notification/devices/{deviceId}/permission` · đẩy FCM; thiết bị: account.md §2.15 | notification.md §2.5, 2.6 |
+| FR-KP-78 | `POST /feed/posts/{postId}/translation` · công tắc `autoTranslatePosts` | feed.md §2.9 · account.md §2.10 |
+| FR-NN-89 | `POST /realtime/tickets` · WebSocket `…/realtime/socket` | realtime.md §2.1, §3 |
+| FR-NN-90 | Không có endpoint riêng: nhắc 30 phút và đẩy theo loại | notification.md §1.4, §2.6 · ontrip.md §1.4 |
 
 ## 5. Câu hỏi của contract
 
@@ -291,4 +360,28 @@ Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-M05 | Chữ ký 15 phút; ảnh chưa gắn xoá sau 24 giờ; kiểm quá 60 giây là lỗi | media.md §1.2, §2.2, §3.3 | Mở, tạm như vậy |
 | CQ-M06 | URL ký có tự hết hạn không | media.md §1.2, §2.3 | Mở, tạm không; ẩn hoặc xoá thì đổi sang `private` |
 | OQ-15 | Nguồn dự báo thời tiết theo giờ | ontrip.md §2.1 | Mở |
-| OQ-27 | Nhà cung cấp AI có giữ ảnh gửi đến không | receipt.md §3.5, assistant.md §3.8 | Mở, chờ ADR-E03 |
+| CQ-E01 | Phân trang theo con trỏ cho danh sách cuộn vô tận (đổi `_conventions.md`); `cursor` hết hạn 1 giờ | §1.5 · feed.md §2.1 | Mở, tạm như ghi; cần sửa `_conventions.md` |
+| CQ-E02 | Cách xếp tab "Dành cho bạn"; thứ tự chuyến chia sẻ | feed.md §2.1 · shared-trip.md §2.1 | Mở, tạm hợp điểm đến và sở thích rồi mới trước; nhiều lượt thích rồi mới trước |
+| CQ-E03 | Bình luận 1.000 ký tự, hai tầng, không danh sách người thích, xoá tài khoản; lời kể check-in 2.000 ký tự | feed.md §2.4 · checkin.md §2.2 | Mở, tạm như ghi |
+| CQ-E04 | Giới hạn tần suất dịch bài | feed.md §2.9 | Mở, theo OQ-12 |
+| CQ-E05 | Bộ mức "ai xem được" của bài: `public`, `followers`, `private`, bắt buộc chọn | feed.md §3.1 · checkin.md §1.2 | Mở, tạm như ghi |
+| CQ-E06 | Bán kính "nơi gần chỗ đang đứng" khi check-in | checkin.md §2.1 | Mở, tạm 2 km |
+| CQ-E07 | Khoản chi tự tạo từ check-in: chia cho ai, gỡ chuyến có xoá khi đã sửa tay | checkin.md §2.2 → 2.4 | Mở, tạm chỉ người đăng; gỡ cả khi đã sửa tay |
+| CQ-E08 | Ngày lịch của chuyến chưa kết thúc có lộ cho người lạ không | shared-trip.md §1.2, §2.2 | Mở, tạm không lộ, chỉ `dayCount` |
+| CQ-E09 | Số người, ngày đi của chuyến chép; chủ chuyến có nhận thông báo khi có người chép | shared-trip.md §2.3 | Mở, tạm 1 người, ngày mai, không thông báo |
+| CQ-E10 | Điểm chung gộp chấm sao và bốn tiêu chí check-in; nhận xét 500 ký tự; không cần đã đến nơi | place.md §1.2, §2.5 | Mở, tạm như ghi |
+| CQ-E11 | Ảnh nơi lấy từ đâu ngoài bài check-in (B-06) | place.md §2.1 | Mở, tạm chỉ ảnh bài check-in |
+| CQ-E12 | Trùng nơi (50 m và tên gần giống); hạn mức kiểm link, đóng góp; giữ đóng góp 12 tháng | place.md §2.8, §2.9 | Mở, tạm như ghi |
+| CQ-E13 | Đóng góp có kèm ảnh (loại `contribution`) | place.md §2.9 | Mở, tạm có, tối đa 3 |
+| CQ-E14 | Luật tên người dùng, đổi 1 lần mỗi 30 ngày, nền tảng liên kết, trả tên sau 30 ngày | profile.md §1.2, §2.2 | Mở, tạm như ghi |
+| CQ-E15 | Hồ sơ `private` ẩn gì; theo dõi không cần chấp nhận; chuyến đi cùng; chỉ trả thành phố đã tới | profile.md §1.2, §2.7, §2.9 | Mở, tạm như ghi |
+| CQ-E16 | Chặn trong chuyến chung; bài ẩn mở bằng đường dẫn; hạn mức chặn, báo cáo; `note` khi `other`; giữ báo cáo 12 tháng | safety.md §1.2, §2.1, §2.3, §2.6 | Mở, tạm như ghi |
+| CQ-E17 | Bài đã ẩn vẫn ở Đã lưu; không lưu bài của mình; tối đa 1.000 mục; tác giả không thấy số lượt lưu | saved.md §1.2, §2.1 | Mở, tạm như ghi |
+| CQ-E18 | Ai đổi âm sang dương (Backend, khác PRD "app đổi"); tham gia tự lưu; người hồ sơ riêng tư chỉ được đếm; chuyến xa vẫn thêm được | event.md §1.2, §2.3 → 2.5 | Mở, tạm như ghi |
+| CQ-E19 | Tìm gần đây lưu ở máy chủ; tìm người theo tên hiển thị; nguồn gợi ý; lớp "Lịch trình" ghim ở điểm dừng đầu tiên | search.md §1.2, §2.1 · discover-map.md §2.1 | Mở, tạm như ghi |
+| CQ-E20 | Tour thêm `meetingPoint` để lên bản đồ | discover-map.md §2.1 · tour.md §3.2 | Mở, tạm thêm additive |
+| CQ-E21 | Người mới vào nhóm chỉ thấy tin từ lúc vào; thu hồi bất kỳ lúc nào; nhóm một người gọi được La Cà; 30 tin mỗi phút; không có "đã xem" | chat.md §1.2, §2.3, §2.5, §2.7, §2.9 | Mở, tạm như ghi |
+| CQ-E22 | App cần thêm thư viện WebSocket (`web_socket_channel`, BSD-3) ngoài `02-tech-stack.md`; cần Sang gật, ghim phiên bản, ADR giao thức | realtime.md §2.1, §3 | Mở, chưa thêm |
+| CQ-E23 | Hộp thông báo 90 ngày; loại tắt vẫn ghi hộp trừ `community`; chat không vào hộp; `plan.job.completed`, `event.changed` theo `tripChanges`; không đẩy `delayAndWeather`; đẩy chat chỉ "Tin nhắn mới" | notification.md §1.2, §1.4, §2.6 | Mở, tạm như ghi |
+| OQ-25 | Nhà cung cấp dịch máy; có giữ nội dung gửi tới không | feed.md §3.5 | Sang chốt hướng 15/12 (dịch máy riêng); nhà cung cấp chốt ở ADR phía Backend |
+| OQ-27 | Nhà cung cấp AI có giữ nội dung gửi đến không (ảnh, câu hỏi, lịch chuyến) | receipt.md §3.5, assistant.md §3.8, shared-trip.md §3.5, chat.md §3.6 | Mở, chờ ADR-E03 |

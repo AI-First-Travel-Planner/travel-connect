@@ -140,6 +140,7 @@ calls_ai: no
 | `providerUrl` | string (URL https) | ✔ | Không có liên kết | thường | |
 | `includes`, `excludes` | string[] | — | Rỗng = chưa xác định | thường | Theo từng dòng quản trị nhập |
 | `isInItinerary` | boolean | ✔ | Không gửi `tripId` | thường | |
+| `meetingPoint` | `{ name, coordinates }` | ✔ | Chưa có điểm gặp; tour không có ghim ở bản đồ khám phá | thường | **Thêm ở nhóm E** (additive). Nơi tập trung đón khách; quản trị nhập ở AD-06 `[chờ xác nhận — CQ-E20]` |
 
 ### Enum
 
@@ -188,6 +189,7 @@ Mã chung: README §1.3. `TRIP_NOT_FOUND`: [trip.md](trip.md) §4.
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm C phần 3: danh sách và chi tiết tour. Nguồn: PRD v0.8 FR-LT-36. Chờ duyệt | Chưa. Endpoint mới, Backend chưa có |
+| v0.1-draft | 17/12/2026 | Nhóm E: thêm `Tour.meetingPoint` (điểm gặp) để lớp Tour của bản đồ khám phá ghim được ([discover-map.md](discover-map.md) §1.2, CQ-E20) | Chưa. Additive |
 
 ## 7. Câu hỏi mở của file này
 

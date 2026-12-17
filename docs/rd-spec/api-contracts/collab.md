@@ -23,10 +23,10 @@ calls_ai: no
 | FR-CD-47 | Nhật ký thay đổi, hai người cùng sửa | Danh sách nhật ký (§2.17). Xung đột cùng một hoạt động do endpoint sửa của [itinerary.md](itinerary.md) §2.4 báo | Hiện báo xung đột trên lịch, chọn bản giữ (RD-13m), hàng đợi thao tác lúc mất mạng (R-00.4) |
 
 **Ngoài file này:**
-- Thông báo đẩy và hộp thông báo cho lời mời, thay đổi trong chuyến: nhóm E (FR-KP-76, 77), nhóm G (FR-NN-90). Contract này chỉ nói sự kiện nào Backend phát ra (§1.4).
+- Thông báo đẩy và hộp thông báo cho lời mời, thay đổi trong chuyến: [notification.md](notification.md) (FR-KP-76, 77, FR-NN-90). Contract này chỉ nói sự kiện nào Backend phát ra (§1.4).
 - Đẩy thay đổi tức thì tới người đang mở chuyến qua WebSocket: nhóm G (FR-NN-89). Khi chưa có, app lấy lại §2.17 và [itinerary.md](itinerary.md) §2.1 khi mở màn.
-- Trò chuyện nhóm của chuyến: nhóm E (FR-KP-72).
-- Tên người dùng (`username`) là field của nhóm E (F-68); §2.2 cần field đó `[phụ thuộc nhóm E]`.
+- Trò chuyện nhóm của chuyến: [chat.md](chat.md) (FR-KP-72). Sự kiện `trip.poll.*` thành tin hệ thống trong nhóm ([chat.md](chat.md) §3.2).
+- Tên người dùng (`username`) là field của nhóm E (F-68): [profile.md](profile.md) §1.2, §2.2. Tài khoản chưa đặt `username` thì không mời được bằng tên, chỉ bằng mã (§2.3, §2.4).
 
 ### 1.2 Quy ước áp dụng cho file này
 
@@ -132,7 +132,7 @@ calls_ai: no
 
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
-| body | `username` | string | ✔ | Tên người dùng đã có, không phân biệt hoa thường `[phụ thuộc nhóm E]` | PII | Người được mời |
+| body | `username` | string | ✔ | Tên người dùng đã có, không phân biệt hoa thường ([profile.md](profile.md) §1.2) | PII | Người được mời |
 | body | `role` | enum | — | `editor` (mặc định) · `viewer` | thường | Vai trò khi vào |
 
 ```json
@@ -143,7 +143,7 @@ calls_ai: no
 - **Quy tắc nghiệp vụ:**
   1. Người được mời có tài khoản mặc định là Người sửa (AC-CD-45.2).
   2. Lời mời hết hạn sau 7 ngày kể từ lúc gửi; với lời mời chờ duyệt, hạn tính từ lúc Chủ chuyến duyệt.
-  3. Không tìm thấy `username` trả `404 TRIP_INVITEE_NOT_FOUND`; app hiện "Không tìm thấy người này" và "Kiểm tra lại tên người dùng, hoặc mời bằng mã." (AC-CD-45.1). Backend **không** nói người đó tồn tại hay không với tài khoản đã chặn người mời `[phụ thuộc nhóm E: chặn]`.
+  3. Không tìm thấy `username` trả `404 TRIP_INVITEE_NOT_FOUND`; app hiện "Không tìm thấy người này" và "Kiểm tra lại tên người dùng, hoặc mời bằng mã." (AC-CD-45.1). Backend **không** nói người đó tồn tại hay không với tài khoản đã chặn người mời hoặc bị người mời chặn: cả hai đều `404 TRIP_INVITEE_NOT_FOUND` ([safety.md](safety.md) §1.2).
   4. Mời người đã là thành viên: `409 TRIP_MEMBER_ALREADY_EXISTS`. Mời người đã có lời mời `pending`: trả lời mời cũ, `200`, không tạo lời mời thứ hai.
 - **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_INVITEE_NOT_FOUND` 404 · `TRIP_MEMBER_ALREADY_EXISTS` 409 · `TRIP_MEMBER_LIMIT_REACHED` 422 · `TRIP_NOT_EDITOR` 403 (Người xem không mời được) · `COMMON_VALIDATION_FAILED` 422 · `COMMON_IDEMPOTENCY_*`.
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng lời mời.
@@ -584,6 +584,7 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm D phần 2: thành viên, lời mời, mã tham gia, xin vào, người chỉ có tên, đổi vai trò, rời và bỏ khỏi chuyến, bình chọn, nhật ký thay đổi. Nguồn: PRD v0.8 FR-CD-45 đến 47. Chờ duyệt | Chưa. Toàn bộ endpoint mới, cần bảng `trip_member` và đổi cách kiểm quyền của mọi contract hiện có (itinerary, route, place) |
+| v0.1-draft | 17/12/2026 | Nhóm E: bỏ dấu `[phụ thuộc nhóm E]` ở §2.2, nối `username` tới profile.md, chặn tới safety.md, thông báo tới notification.md, chat tới chat.md | Chưa. Không đổi hành vi |
 
 ## 7. Câu hỏi mở của file này
 
