@@ -284,9 +284,9 @@ Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-D22 | Dữ liệu địa điểm có `isIndoor` không | ontrip.md §3.2 | Mở, cần bổ sung |
 | CQ-D23 | Tính thời gian đi từ vị trí thiết bị có gửi vị trí ra dịch vụ ngoài không | ontrip.md §2.1, §3.4 | Đã chốt 17/12/2026 (Sang): gửi vị trí cho dịch vụ tuyến đường khi người dùng đã bật; khai Data safety |
 | CQ-D24 | Giờ hiện tại theo máy chủ; làm mới 5 phút; đệm dự báo 30 phút | ontrip.md §1.2 | Mở, tạm như vậy |
-| CQ-M01 | App tải thẳng lên kho ảnh là ngoại lệ mới của "chỉ qua Backend" (rule 09); sửa ADR hay tải qua Backend | media.md §2.1, §2.2 | Mở, tạm tải thẳng, chờ ADR |
-| CQ-M02 | Bỏ toạ độ GPS ở kho ảnh, trên máy, hay cả hai | media.md §1.2, §3.4 | Mở, tạm ở kho ảnh; thêm bước trên máy cần duyệt package |
-| CQ-M03 | Kiểm nội dung ảnh bìa và ảnh kỷ niệm lúc tải hay lúc bật chia sẻ | media.md §1.2 | Mở, tạm kiểm mọi loại trừ hoá đơn và ảnh gửi La Cà |
+| CQ-M01 | App tải thẳng lên kho ảnh là ngoại lệ mới của "chỉ qua Backend" (rule 09); sửa ADR hay tải qua Backend | media.md §2.1, §2.2 | Đã chốt hướng 17/12/2026 (Sang): tải thẳng lên Cloudinary. Còn viết và duyệt ADR |
+| CQ-M02 | Bỏ toạ độ GPS ở kho ảnh, trên máy, hay cả hai | media.md §1.2, §2.1, §3.4 | Đã chốt 17/12/2026 (Sang): cả hai. Còn chọn package bỏ GPS trên máy (rule 02, license, bảo trì) |
+| CQ-M03 | Kiểm nội dung loại ảnh nào | media.md §1.2 | Đã chốt 17/12/2026 (Sang): mọi loại trừ hoá đơn và ảnh gửi La Cà |
 | CQ-M04 | Định dạng ảnh (HEIC), cạnh dài tối đa, "10 MB" tính thế nào | media.md §1.2, §2.1 | Mở, tạm JPEG, PNG, WebP, HEIC, HEIF; 2.048 px; 10.485.760 byte |
 | CQ-M05 | Chữ ký 15 phút; ảnh chưa gắn xoá sau 24 giờ; kiểm quá 60 giây là lỗi | media.md §1.2, §2.2, §3.3 | Mở, tạm như vậy |
 | CQ-M06 | URL ký có tự hết hạn không | media.md §1.2, §2.3 | Mở, tạm không; ẩn hoặc xoá thì đổi sang `private` |

@@ -11,7 +11,7 @@ calls_ai: no
 > Contract giữa app Android và Backend cho việc **tải một ảnh lên** để dùng ở nhiều nơi: ảnh bìa chuyến, ảnh kỷ niệm, ảnh hoá đơn, ảnh gửi cho La Cà, và (nhóm E, chưa viết) ảnh bài check-in, ảnh đại diện. Mọi file khác chỉ nhận **`mediaId`**, không bao giờ nhận byte ảnh.
 > Luồng: app xin tải lên → Backend cấp chữ ký → app tải thẳng lên kho ảnh → app báo xong → Backend kiểm lại và kiểm nội dung → app lấy `mediaId` đem gắn vào chuyến, khoản chi, tin nhắn. Quy ước chung: [trip.md](trip.md) §1.2. Cách viết: [_TEMPLATE.md](_TEMPLATE.md).
 > **Contract này không gọi AI.** Nó gọi **kho ảnh bên ngoài** (Cloudinary, Sang chốt 16/12/2026) và dịch vụ kiểm nội dung ảnh của kho đó. Ảnh người dùng chụp là dữ liệu cá nhân; dữ liệu gửi ra ngoài khai ở §3.4 để phục vụ khai Data safety.
-> **Phần này chạm ADR đã chốt:** app tải ảnh thẳng lên kho ảnh là một ngoại lệ mới của "không gọi thẳng dịch vụ ngoài" (rule 09, ADR-E05/E06 chỉ ghi bản đồ và đăng nhập Google). Hard rule #6 không nới được, nên đây là **đề xuất chờ ADR** (CQ-M01).
+> **Phần này chạm ADR đã chốt:** app tải ảnh thẳng lên kho ảnh là một ngoại lệ mới của "không gọi thẳng dịch vụ ngoài" (rule 09, ADR-E05/E06 chỉ ghi bản đồ và đăng nhập Google). Hard rule #6 không nới được: Sang đã chốt hướng tải thẳng (17/12/2026, CQ-M01) nhưng **ADR sửa ngoại lệ vẫn phải viết và duyệt trước khi Backend và app làm**.
 
 ## 1. Phạm vi
 
@@ -19,7 +19,7 @@ calls_ai: no
 
 | FR | Tên | Phần máy chủ làm (qua API này) | Phần app tự làm, không qua API |
 |---|---|---|---|
-| FR-NN-87 | Xử lý ảnh tải lên | Cấp chữ ký tải lên, kiểm dung lượng và định dạng, bỏ toạ độ GPS, kiểm nội dung, cấp `mediaId`, phát URL ảnh, xoá ảnh (§2.1 → §2.4) | Chọn ảnh trong máy hoặc chụp; hiện tiến trình tải; báo "Ảnh quá 10 MB" hoặc "Ảnh này không phù hợp quy tắc cộng đồng" |
+| FR-NN-87 | Xử lý ảnh tải lên | Cấp chữ ký tải lên, kiểm dung lượng và định dạng, bỏ toạ độ GPS, kiểm nội dung, cấp `mediaId`, phát URL ảnh, xoá ảnh (§2.1 → §2.4) | Chọn ảnh trong máy hoặc chụp; **bỏ toạ độ GPS và EXIF trên máy trước khi tải** (CQ-M02); hiện tiến trình tải; báo "Ảnh quá 10 MB" hoặc "Ảnh này không phù hợp quy tắc cộng đồng" |
 | FR-CD-42, 44 | Ảnh bìa, ảnh kỷ niệm | `mediaId` loại `trip_cover`, `trip_memory` ([trip-manage.md](trip-manage.md) §2.4, §2.10) | Cắt ảnh, bộ lọc, khung (nếu có) |
 | FR-CD-57 | Ảnh hoá đơn | `mediaId` loại `receipt` ([receipt.md](receipt.md) §2.1, [expense.md](expense.md) §2.3) | Chụp hoá đơn |
 | FR-LT-37 | Ảnh gửi La Cà | `mediaId` loại `assistant_attachment` ([assistant.md](assistant.md) §2.2) | Chọn ảnh, tối đa 3 |
@@ -45,8 +45,8 @@ calls_ai: no
 | `checkin` | Nhóm E (chưa viết) | Có | Công khai theo mức xem của bài |
 | `avatar` | Nhóm E (chưa viết) | Có | Công khai |
 
-  Kiểm nội dung theo AC-NN-87.3 (ảnh công khai) và NFR-03 ("kiểm nội dung trước khi công khai"). Ảnh bìa và ảnh kỷ niệm cũng kiểm vì có thể lộ ra ngoài chuyến qua trang chia sẻ; xem CQ-M03.
-- **Giới hạn** (AC-NN-87.1, 87.2, NFR-03): tối đa **10 MB** mỗi ảnh (10.485.760 byte); định dạng JPEG, PNG, WebP, HEIC, HEIF; **toạ độ GPS và dữ liệu EXIF khác bị bỏ trước khi ảnh được lưu hoặc phát** `[chờ xác nhận — CQ-M02, CQ-M04]`. Ảnh được thu nhỏ cạnh dài tối đa 2.048 px.
+  Kiểm nội dung theo AC-NN-87.3 (ảnh công khai) và NFR-03 ("kiểm nội dung trước khi công khai"). Ảnh bìa và ảnh kỷ niệm cũng kiểm vì có thể lộ ra ngoài chuyến qua trang chia sẻ. Sang chốt 17/12/2026 (CQ-M03): kiểm mọi loại trừ `receipt` và `assistant_attachment`, một luồng duy nhất cho app.
+- **Giới hạn** (AC-NN-87.1, 87.2, NFR-03): tối đa **10 MB** mỗi ảnh (10.485.760 byte); định dạng JPEG, PNG, WebP, HEIC, HEIF; **toạ độ GPS và dữ liệu EXIF khác bị bỏ hai lần**: trên máy trước khi tải (việc của app, CQ-M02), và ở kho ảnh khi nhận, phòng ảnh còn sót `[chờ xác nhận — CQ-M04]`. Ảnh được thu nhỏ cạnh dài tối đa 2.048 px.
 - **Hạn dùng:** chữ ký tải lên có hiệu lực 15 phút; ảnh đã tải mà **chưa gắn vào đâu** bị xoá sau 24 giờ `[chờ xác nhận — CQ-M05]`.
 - **URL ảnh:** Backend sinh URL khi trả dữ liệu, ảnh chỉ phát qua URL có ký (kiểu `authenticated`). **App không lưu URL lâu dài**; cần ảnh thì lấy lại từ endpoint của đối tượng chứa ảnh. URL có hết hạn không còn chờ kiểm gói Cloudinary `[chờ xác nhận — CQ-M06]`.
 - **Giữ ảnh theo đối tượng:** một ảnh có thể được nhiều đối tượng cùng giữ (vd ảnh hoá đơn giữ bởi lượt quét rồi khoản chi). Ảnh bị xoá khi **không còn đối tượng nào giữ** (§3.3).
@@ -117,6 +117,7 @@ calls_ai: no
   4. `moderation` ở bước này là `pending` với loại có kiểm, `not_required` với `receipt` và `assistant_attachment`.
   5. Ảnh ở `awaiting_upload` quá 24 giờ bị xoá (§1.2).
   6. Chữ ký hết hạn trước khi tải xong: app xin lại bằng `Idempotency-Key` mới, không dùng lại chữ ký cũ. Ảnh cũ ở `awaiting_upload` tự bị dọn.
+  7. **App bỏ GPS và EXIF trên máy trước khi gọi §2.1** (CQ-M02), để toạ độ không bao giờ rời máy. Backend không kiểm được việc này; kho ảnh vẫn bỏ lần nữa (quy tắc 1). Dùng package nào để bỏ chưa chọn: xem CQ-M02.
 - **Lỗi:**
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
@@ -130,7 +131,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng `mediaId` và **cùng chữ ký** (không cấp lần hai). `Idempotency-Key` mới ⇒ ảnh mới, chữ ký mới.
 - **Dữ liệu và quyền riêng tư:** chữ ký là bí mật ngắn hạn, không ghi log. Tên tệp gốc trên máy **không** gửi và không lưu (có thể chứa tên người, địa điểm).
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có module `media`, chưa có kho ảnh (TECH-ARCHITECTURE v0.3 §4.8).
-- **Câu hỏi mở:** CQ-M01, CQ-M02, CQ-M04, OQ-12.
+- **Câu hỏi mở:** CQ-M04, OQ-12. CQ-M01, CQ-M02 đã chốt hướng, còn việc ADR và chọn package (§7).
 
 ### 2.2 `POST /api/app/v1/media/uploads/{mediaId}/complete` — báo đã tải xong, kiểm ảnh
 
@@ -170,7 +171,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** gọi lại an toàn (quy tắc 5).
 - **Dữ liệu và quyền riêng tư:** ảnh gửi nhà cung cấp kiểm nội dung (§3.4). Không ghi log nội dung ảnh.
 - **Khác GĐ1:** **endpoint mới**.
-- **Câu hỏi mở:** CQ-M03, CQ-M05.
+- **Câu hỏi mở:** CQ-M05.
 
 ### 2.3 `GET /api/app/v1/media/{mediaId}` — trạng thái ảnh
 
@@ -290,7 +291,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường: `kind`, `con
 | Kho ảnh (Cloudinary) | Byte ảnh người dùng chọn; thư mục có `accountId` | Email, tên hiển thị, thông tin chuyến, vị trí thiết bị, tên tệp gốc |
 | Dịch vụ kiểm nội dung ảnh của kho | Ảnh loại `trip_cover`, `trip_memory`, `checkin`, `avatar` | Như trên; không gửi `receipt`, `assistant_attachment` |
 
-Ảnh người dùng chụp có thể chứa khuôn mặt, biển số, tên người. **Ảnh gốc có thể còn toạ độ GPS lúc tới kho ảnh** và chỉ bị bỏ ở bước giảm cỡ ngay sau đó (CQ-M02). Mục "ảnh và video" thuộc dữ liệu người dùng, **chia sẻ với bên thứ ba (kho ảnh)**, cần thêm vào khai Data safety (Luật 91/2025). Vùng lưu dữ liệu của kho ảnh: chờ kiểm gói (TECH-ARCHITECTURE §4.8).
+Ảnh người dùng chụp có thể chứa khuôn mặt, biển số, tên người. App bỏ toạ độ GPS trên máy trước khi tải (CQ-M02), nên ảnh tới kho ảnh thường không còn GPS; kho ảnh bỏ thêm một lần ở bước giảm cỡ, phòng ảnh còn sót. Mục "ảnh và video" thuộc dữ liệu người dùng, **chia sẻ với bên thứ ba (kho ảnh)**, cần thêm vào khai Data safety (Luật 91/2025). Vùng lưu dữ liệu của kho ảnh: chờ kiểm gói (TECH-ARCHITECTURE §4.8).
 
 ### Lưu trữ và quyền riêng tư
 
@@ -349,9 +350,9 @@ Bearer `mock:user-a`, `mock:user-b` (ảnh của `user-a` gọi bằng `user-b` 
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-M01 | App tải thẳng lên kho ảnh là ngoại lệ mới của "chỉ qua Backend" (rule 09, ADR-E05/E06). Hoặc sửa ADR cho phép ngoại lệ này, hoặc đổi sang tải ảnh **qua Backend** (đơn giản về ADR, nhưng Backend gánh băng thông, mỗi ảnh tới 10 MB) | §2.1, §2.2 | Tải thẳng lên kho (TECH-ARCHITECTURE §4.8); ghi là đề xuất, chờ ADR |
-| CQ-M02 | Bỏ toạ độ GPS ở đâu: ở kho ảnh sau khi nhận (ảnh có GPS đã tới bên thứ ba) hay trên máy trước khi tải (cần package nén ảnh, thêm vào rule 02, hard rule #5) hay cả hai | §1.2, §3.4 | Ở kho ảnh. Khuyến nghị thêm bước trên máy nếu duyệt thêm package |
-| CQ-M03 | Kiểm nội dung cả ảnh bìa và ảnh kỷ niệm (mỗi ảnh tốn một lượt kiểm) hay chỉ kiểm khi chuyến bật chia sẻ phần đó | §1.2 | Kiểm mọi loại trừ `receipt`, `assistant_attachment`; một luồng cho app |
+| CQ-M01 | App tải thẳng lên kho ảnh là ngoại lệ mới của "chỉ qua Backend" (rule 09, ADR-E05/E06) | §2.1, §2.2 | **Đã chốt hướng 17/12/2026 (Sang): tải thẳng lên Cloudinary.** Còn việc: viết và duyệt ADR sửa ngoại lệ trước khi làm (hard rule #6) |
+| CQ-M02 | Bỏ toạ độ GPS ở đâu | §1.2, §2.1, §3.4 | **Đã chốt 17/12/2026 (Sang): cả trên máy lẫn ở kho ảnh.** Còn việc: chọn package bỏ GPS và EXIF trên máy; theo 00-authority §C cùng lượt phải ghim version, thêm một dòng vào `02-tech-stack.md`, nêu license và tình trạng bảo trì. Chưa chọn package, chưa sửa rule 02 |
+| CQ-M03 | Kiểm nội dung loại ảnh nào (mỗi ảnh tốn một lượt kiểm) | §1.2 | **Đã chốt 17/12/2026 (Sang):** mọi loại trừ `receipt`, `assistant_attachment` |
 | CQ-M04 | Danh sách định dạng (có HEIC, HEIF không), cạnh dài tối đa 2.048 px, "10 MB" là 10.485.760 byte | §1.2, §2.1 | Như đã ghi |
 | CQ-M05 | Chữ ký 15 phút; ảnh chưa gắn xoá sau 24 giờ; kiểm nội dung quá 60 giây là `failed` | §1.2, §2.2, §3.3 | Như đã ghi |
 | CQ-M06 | URL ký có tự hết hạn không (theo tài liệu Cloudinary thường không; hạn theo URL có thể nằm ở gói trả phí, chưa thử) | §1.2, §2.3, §2.4 | Không hết hạn; ẩn hoặc xoá ảnh thì đổi sang `private` để URL cũ hết dùng (TECH-ARCHITECTURE §4.8 mục 4) |
