@@ -302,4 +302,27 @@ abstract final class L10n {
   static const authPasswordMismatch = 'Hai mật khẩu chưa giống nhau.';
   static const authOpenVerifyMail = 'Mở hộp thư xác minh';
   static const authReviewVerifyMail = 'Xem lại hộp thư xác minh';
+
+  // Hồ sơ du lịch (RD-73)
+  static const profileTitle = 'Hồ sơ du lịch';
+  static const profileNote = 'Mọi thông tin đều không bắt buộc. Hồ sơ được dùng khi chuyến đi không nhập sở thích hoặc phương tiện.';
+  static const profileLikes = 'Sở thích';
+  static const profileStyle = 'Phong cách';
+  static const profileOther = 'Thông tin khác';
+  static const profileMove = 'Phương tiện yêu thích';
+  static const profileMoney = 'Ngân sách thường dùng';
+  static const profileAge = 'Tuổi';
+  static const profileSave = 'Lưu hồ sơ';
+  static const profileSaved = 'Đã lưu hồ sơ du lịch.';
+  static const profileMoneyFor = 'Cho một chuyến đi';
+  static const profileMoneyInvalid = 'Ngân sách thường dùng phải lớn hơn 0 đ.';
+  static const profileAgeInvalid = 'Tuổi không hợp lệ.';
+  static const profileAgeUnit = 'tuổi';
+  static const profileLeaveTitle = 'Bỏ thay đổi chưa lưu?';
+  static const profileStay = 'Ở lại';
+  static const profileDiscard = 'Bỏ';
+  static const profileClear = 'Xoá';
+  static String fromProfile(String value) => 'Theo hồ sơ: $value';
+  static String moreItems(int count) => 'và $count mục khác';
+  static String profileAgeValue(int age) => '$age tuổi';
 }
