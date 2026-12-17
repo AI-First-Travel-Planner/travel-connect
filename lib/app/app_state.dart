@@ -1,12 +1,21 @@
 import 'package:flutter/widgets.dart';
 
 import '../core/models/models.dart';
+import '../core/models/travel_profile.dart';
 
 /// Trạng thái chung của app trong một phiên chạy: các chuyến, lượt AI đang chạy
 /// và phương án đang chờ chọn. Dữ liệu nằm trong bộ nhớ; nối backend thì thay
 /// phần lưu trữ ở tầng data của từng feature.
 class AppState extends ChangeNotifier {
   final List<Trip> trips = [];
+
+  /// Hồ sơ du lịch (RD-73): chuyến mới không chọn riêng thì dùng hồ sơ.
+  final TravelProfile profile = TravelProfile();
+
+  void saveProfile(TravelProfile edited) {
+    profile.setFrom(edited);
+    notifyListeners();
+  }
 
   /// Lượt lên lịch đang chạy (mỗi lúc một lượt, như prototype).
   PlanningJob? running;
