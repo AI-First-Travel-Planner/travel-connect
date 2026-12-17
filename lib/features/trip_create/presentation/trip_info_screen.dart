@@ -207,7 +207,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     setState(() => _draft.people = value);
   }
 
-  Future<void> _openChips({required String title, required List<String> values, required Set<int> set}) async {
+  Future<void> _openChips({required String title, required List<String> values, required Set<int> set, void Function(Set<int> picked)? onDone}) async {
     final result = await showModalBottomSheet<Set<int>>(
       context: context,
       useSafeArea: true,
@@ -248,9 +248,13 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     );
     if (result == null || !mounted) return;
     setState(() {
-      set
-        ..clear()
-        ..addAll(result);
+      if (onDone != null) {
+        onDone(result);
+      } else {
+        set
+          ..clear()
+          ..addAll(result);
+      }
     });
   }
 
@@ -365,7 +369,19 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     value: [...d.far.map((i) => _moveFar[i]), ...d.near.map((i) => _moveNear[i])].take(2).join(', '),
                     placeholder: L10n.notChosen,
                     last: true,
-                    onTap: () => _openChips(title: L10n.transport, values: [..._moveFar, ..._moveNear], set: d.far),
+                    onTap: () => _openChips(
+                      title: L10n.transport,
+                      values: [..._moveFar, ..._moveNear],
+                      set: {...d.far, ...d.near.map((i) => i + _moveFar.length)},
+                      onDone: (picked) {
+                        d.far
+                          ..clear()
+                          ..addAll(picked.where((i) => i < _moveFar.length));
+                        d.near
+                          ..clear()
+                          ..addAll(picked.where((i) => i >= _moveFar.length).map((i) => i - _moveFar.length));
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -779,12 +795,21 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
   late final List<Destination> _list = List.of(widget.initial);
   bool _ai = false;
 
+  /// So hai thß╗⌐ tß╗▒ theo tß╗½ng ─æiß╗âm ─æß║┐n (Destination bß║▒ng nhau khi tr├╣ng t├¬n).
+  static bool _sameOrder(List<Destination> a, List<Destination> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final best = MockPlanner.bestOrder(_list);
     final canSuggest = MockPlanner.totalRide(_list) != null;
     final show = _ai && canSuggest ? best : _list;
-    final same = best.join() == _list.join();
+    final same = _sameOrder(best, _list);
 
     return Scaffold(
       backgroundColor: AppColors.background,
