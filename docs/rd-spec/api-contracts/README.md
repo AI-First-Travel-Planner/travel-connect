@@ -314,18 +314,18 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-B07 | Chuyến không có ngân sách: xếp hạng phương án theo gì, có "Vượt ngân sách" không | plan.md §2.4 | Mở, tạm theo tổng thấp nhất và không có dòng vượt |
 | OQ-17 | Phương án chờ chọn giữ bao lâu | plan.md §2.4 | Mở, tạm không tự hết hạn như GĐ1 |
 | OQ-18 | Báo phương án: lý do bắt buộc không; ai đọc báo cáo | plan.md §2.5 | Mở, tạm không bắt buộc, ≤ 1.000 ký tự |
-| CQ-C01 | Thứ tự trong ngày độc lập với giờ hay suy từ giờ như GĐ1 | itinerary.md §2.6 | Mở, tạm độc lập, `position` riêng (AC-LT-25.3) |
-| CQ-C02 | Hoàn tác do Backend giữ hay app tự gửi thao tác ngược | itinerary.md §2.19 | Mở, tạm Backend giữ 30 giây |
-| CQ-C03 | Bỏ ràng buộc loại phương tiện nội thành, liên tỉnh của GĐ1 | itinerary.md §2.14 | Mở, tạm bỏ, 8 phương tiện cho mọi chặng |
-| CQ-C04 | Nơi tuỳ chọn lưu và xoá cùng chuyến; chỗ ở là hoạt động có giờ | itinerary.md §2.3 | Mở |
-| CQ-C05 | Thêm hoặc xoá ngày có đổi ngày về của chuyến | itinerary.md §2.11, 2.13 | Mở, tạm có, kèm `Trip.version` + 1 |
-| CQ-C06 | Người sửa được thêm, chuyển, xoá ngày không | itinerary.md §2.11 → 2.13 | Mở, tạm chỉ Chủ chuyến thêm và xoá ngày |
+| CQ-C01 | Thứ tự trong ngày độc lập với giờ hay suy từ giờ như GĐ1 | itinerary.md §2.6 | **Đã chốt 17/12/2026 như bản nháp:** độc lập, `position` riêng (AC-LT-25.3) |
+| CQ-C02 | Hoàn tác do Backend giữ hay app tự gửi thao tác ngược | itinerary.md §2.19 | **Đã chốt 17/12/2026 như bản nháp:** Backend giữ 30 giây |
+| CQ-C03 | Bỏ ràng buộc loại phương tiện nội thành, liên tỉnh của GĐ1 | itinerary.md §2.14 | **Đã chốt 17/12/2026 như bản nháp:** bỏ, 8 phương tiện cho mọi chặng |
+| CQ-C04 | Nơi tuỳ chọn lưu và xoá cùng chuyến; chỗ ở là hoạt động có giờ | itinerary.md §2.3 | **Đã chốt 17/12/2026 như bản nháp:** Mở |
+| CQ-C05 | Thêm hoặc xoá ngày có đổi ngày về của chuyến | itinerary.md §2.11, 2.13 | **Đã chốt 17/12/2026 như bản nháp:** có, kèm `Trip.version` + 1 |
+| CQ-C06 | Người sửa được thêm, chuyển, xoá ngày không | itinerary.md §2.11 → 2.13 | **Đã chốt 17/12/2026 như bản nháp:** chỉ Chủ chuyến thêm và xoá ngày |
 | CQ-C07 | Tối ưu có dùng AI và tính hạn mức không | optimize.md §1.2 | Đã chốt 17/12/2026 (Sang): không dùng AI, không tính hạn mức |
-| CQ-C08 | Hạn chờ tối ưu và thời gian giữ kết quả | optimize.md §1.2 | Mở, tạm 30 giây, giữ 24 giờ |
-| CQ-C09 | Có đề xuất đổi hoạt động đã sửa tay không | optimize.md §2.1 | Mở, tạm có, người dùng quyết từng thay đổi |
-| CQ-C10 | Bỏ một thay đổi mà thay đổi khác phụ thuộc vào nó | optimize.md §2.3 | Mở, tạm Backend bỏ theo và báo |
-| CQ-C11 | Tour đã thêm vào lịch rồi bị ẩn: giữ bản chụp hay đọc lại | tour.md §2.2 | Mở, tạm giữ bản chụp |
-| CQ-C12 | Thứ tự danh sách tour, thang điểm đánh giá (OQ-21) | tour.md §2.1, §3.1 | Mở, tạm quản trị đặt thứ tự, `rating = null` |
+| CQ-C08 | Hạn chờ tối ưu và thời gian giữ kết quả | optimize.md §1.2 | **Đã chốt 17/12/2026 như bản nháp:** 30 giây, giữ 24 giờ |
+| CQ-C09 | Có đề xuất đổi hoạt động đã sửa tay không | optimize.md §2.1 | **Đã chốt 17/12/2026 như bản nháp:** có, người dùng quyết từng thay đổi |
+| CQ-C10 | Bỏ một thay đổi mà thay đổi khác phụ thuộc vào nó | optimize.md §2.3 | **Đã chốt 17/12/2026 như bản nháp:** Backend bỏ theo và báo |
+| CQ-C11 | Tour đã thêm vào lịch rồi bị ẩn: giữ bản chụp hay đọc lại | tour.md §2.2 | **Đã chốt 17/12/2026 như bản nháp:** giữ bản chụp |
+| CQ-C12 | Thứ tự danh sách tour, thang điểm đánh giá (OQ-21) | tour.md §2.1, §3.1 | **Đã chốt 17/12/2026 như bản nháp:** quản trị đặt thứ tự, `rating = null` |
 | CQ-C13 | Ảnh người dùng gửi cho La Cà: tải lên bằng dịch vụ nào, `mediaId` từ đâu | assistant.md §2.2 | Đã giải bằng media.md (loại `assistant_attachment`), chờ duyệt cùng media.md |
 | CQ-C14 | Giới hạn câu hỏi trợ lý, hạn 60 giây, một câu chờ mỗi cuộc, hạn đề xuất 24 giờ | assistant.md §1.2, §2.2 | Đã chốt 17/12/2026 (Sang): 1.000 ký tự, 60 giây, một câu, 24 giờ |
 | CQ-C15 | `note` hoạt động có gửi cho AI không; số điều nhớ tối đa | assistant.md §3.8, §2.8 | Đã chốt 17/12/2026 (Sang): không gửi, tối đa 100 điều |

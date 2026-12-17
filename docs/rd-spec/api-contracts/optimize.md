@@ -26,7 +26,7 @@ Ai được dùng: Chủ chuyến và Người sửa (FR-LT-34 Actor CC, NS; R-0
 ### 1.2 Quy ước áp dụng cho file này
 
 - **Đường dẫn:** domain `itinerary`, tiền tố `/api/app/v1/`. Header, envelope, kiểu dữ liệu, lỗi theo trường: [trip.md](trip.md) §1.2. Quyền sửa lịch: [itinerary.md](itinerary.md) §1.2 (`TRIP_NOT_EDITOR` 403).
-- **Thao tác chạy lâu:** `202` + `optimizationId`, app hỏi trạng thái 2 giây một lần (`_conventions.md` §6, NFR-09). Quá 30 giây thì dừng với `failed` `OPTIMIZE_TIMEOUT` `[chờ xác nhận — CQ-C08]`.
+- **Thao tác chạy lâu:** `202` + `optimizationId`, app hỏi trạng thái 2 giây một lần (`_conventions.md` §6, NFR-09). Quá 30 giây thì dừng với `failed` `OPTIMIZE_TIMEOUT` `[Sang chốt 17/12/2026 — CQ-C08]`.
 - **Không dùng hạn mức AI** (loại `plan`, `assistant`, `receipt_scan`): tối ưu không tính lượt (PRD FR-LT-34, AC-LT-39). (Sang chốt 17/12/2026, CQ-C07)
 - **Mỗi chuyến tối đa một lượt tối ưu đang chạy** (`queued` hoặc `running`).
 - **Lịch trình chỉ đổi khi người dùng áp dụng** (AC-LT-34.1, R-05.7): tạo và xem kết quả không đổi lịch.
@@ -82,7 +82,7 @@ Ai được dùng: Chủ chuyến và Người sửa (FR-LT-34 Actor CC, NS; R-0
 
 - **Quy tắc nghiệp vụ:**
   1. Ràng buộc luôn giữ (AC-LT-34.6, R-05.8, R-05.3): nơi đã cố định (`isPinned`), ngày đã qua và hôm nay không đổi; không sinh thêm trùng giờ hay ngoài giờ mở cửa; ngày thiếu dữ liệu chặng thì **không so** và được ghi lý do ở kết quả.
-  2. Hoạt động đã sửa tay (`isManuallyEdited`) có thể được đề xuất đổi, vì người dùng chọn áp dụng từng thay đổi; Backend không tự đổi `isManuallyEdited` `[chờ xác nhận — CQ-C09]`.
+  2. Hoạt động đã sửa tay (`isManuallyEdited`) có thể được đề xuất đổi, vì người dùng chọn áp dụng từng thay đổi; Backend không tự đổi `isManuallyEdited` `[Sang chốt 17/12/2026 — CQ-C09]`.
   3. Không đổi lịch ở bước này, không trừ lượt nào.
 - **Lỗi:**
 
@@ -145,7 +145,7 @@ Ai được dùng: Chủ chuyến và Người sửa (FR-LT-34 Actor CC, NS; R-0
 - **Auth:** Bearer; Chủ chuyến, Người sửa.
 - **Header:** `Authorization`.
 - **Request:** `excludedChangeIds` (UUIDv7[], 0 phần tử trở lên, mỗi id thuộc lượt này).
-- **Response `200`:** `{ "summary": { "before", "after" }, "includedChangeIds": [...] }`. Backend loại các thay đổi phụ thuộc vào thay đổi đã bỏ (ví dụ đổi giờ dựa trên thứ tự mới) và báo ở `includedChangeIds`; app tắt hiển thị thay đổi không còn áp dụng được `[chờ xác nhận — CQ-C10]`.
+- **Response `200`:** `{ "summary": { "before", "after" }, "includedChangeIds": [...] }`. Backend loại các thay đổi phụ thuộc vào thay đổi đã bỏ (ví dụ đổi giờ dựa trên thứ tự mới) và báo ở `includedChangeIds`; app tắt hiển thị thay đổi không còn áp dụng được `[Sang chốt 17/12/2026 — CQ-C10]`.
 - **Lỗi:** `OPTIMIZE_NOT_FOUND` 404 · `OPTIMIZE_NOT_COMPLETED` 409 · `OPTIMIZE_CHANGE_NOT_FOUND` 422 (fieldError) · `TRIP_NOT_EDITOR` 403.
 - **Gọi lại và đồng thời:** POST chỉ tính, không ghi; gọi lại bao nhiêu lần cũng được, không cần `Idempotency-Key`.
 - **Dữ liệu và quyền riêng tư:** không có.
@@ -223,7 +223,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3.
 
 | Dữ liệu | Phân loại | Nằm ở | Giữ bao lâu | Khi xoá tài khoản |
 |---|---|---|---|---|
-| Lượt tối ưu và kết quả | thường | Cơ sở dữ liệu Backend | 24 giờ sau khi xong, hoặc tới khi lịch đổi `[chờ xác nhận — CQ-C08]` | Xoá |
+| Lượt tối ưu và kết quả | thường | Cơ sở dữ liệu Backend | 24 giờ sau khi xong, hoặc tới khi lịch đổi `[Sang chốt 17/12/2026 — CQ-C08]` | Xoá |
 
 Không gửi dữ liệu ra dịch vụ ngoài. Dịch vụ tuyến đường nhận toạ độ khi cần tính chặng mới (như [itinerary.md](itinerary.md) §3).
 
@@ -277,6 +277,6 @@ Kịch bản chọn theo `goal`, mỗi giai đoạn 1,5 giây, trừ khi ghi kh�
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
 | CQ-C07 | Tối ưu có dùng AI không? Có tính hạn mức không? | calls_ai, §1.2 | **Đã chốt 17/12/2026 (Sang):** không dùng AI, không tính hạn mức |
-| CQ-C08 | Hạn chờ tối ưu và thời gian giữ kết quả | §1.2, §3 Lưu trữ | 30 giây; giữ 24 giờ hoặc tới khi lịch đổi |
-| CQ-C09 | Có đề xuất đổi hoạt động đã sửa tay (`isManuallyEdited`) không | §2.1 | Có, người dùng quyết từng thay đổi |
-| CQ-C10 | Khi bỏ một thay đổi mà thay đổi khác phụ thuộc vào nó: Backend tự bỏ theo hay báo người dùng | §2.3 | Backend tự bỏ theo và báo ở `includedChangeIds` |
+| CQ-C08 | Hạn chờ tối ưu và thời gian giữ kết quả | §1.2, §3 Lưu trữ | **Đã chốt 17/12/2026 như bản nháp:** 30 giây; giữ 24 giờ hoặc tới khi lịch đổi |
+| CQ-C09 | Có đề xuất đổi hoạt động đã sửa tay (`isManuallyEdited`) không | §2.1 | **Đã chốt 17/12/2026 như bản nháp:** Có, người dùng quyết từng thay đổi |
+| CQ-C10 | Khi bỏ một thay đổi mà thay đổi khác phụ thuộc vào nó: Backend tự bỏ theo hay báo người dùng | §2.3 | **Đã chốt 17/12/2026 như bản nháp:** Backend tự bỏ theo và báo ở `includedChangeIds` |

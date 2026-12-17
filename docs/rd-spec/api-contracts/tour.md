@@ -76,7 +76,7 @@ calls_ai: no
   1. Chỉ trả tour đang hiện (AC-LT-36.4).
   2. Tour thiếu giá hoặc thời lượng: `price.status = unknown`, `duration.status = unknown`, giá trị `null`; app ghi "chưa xác định" (AC-LT-36.1).
   3. Điểm đánh giá do người dùng app chấm; chưa có lượt chấm thì `rating = null`, `ratingCount = null` và app ghi "Đánh giá: chưa xác định" (AC-LT-36.5). Cách chấm chưa có màn, cần CR (OQ-21 Sang chốt 15/12); **endpoint chấm tour không có trong contract này**.
-  4. Thứ tự: `[chờ xác nhận — CQ-C12]`, tạm theo thứ tự quản trị đặt.
+  4. Thứ tự: `[Sang chốt 17/12/2026 — CQ-C12]`, tạm theo thứ tự quản trị đặt.
 - **Lỗi:** `TOUR_QUERY_INVALID` 422 (fieldError tại `destinationId`, `q`, `limit`, `offset`) · `TRIP_DESTINATION_NOT_FOUND` 404 · `AUTH_*`, `ACCOUNT_NOT_REGISTERED` như [trip.md](trip.md) §2.1.
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** không có dữ liệu cá nhân.
@@ -113,7 +113,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** không có dữ liệu cá nhân. `tripId` chỉ để kiểm "đã có trong lịch", không ghi log.
 - **Khác GĐ1:** **endpoint mới**.
-- **Câu hỏi mở:** CQ-C11.
+- **Đã chốt 17/12/2026:** CQ-C11.
 
 ## 3. Mô hình dữ liệu
 
@@ -193,5 +193,5 @@ Mã chung: README §1.3. `TRIP_NOT_FOUND`: [trip.md](trip.md) §4.
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-C11 | Tour đã thêm vào lịch rồi bị ẩn: hoạt động giữ bản chụp (tên, giá, thời lượng, liên kết) hay đọc lại tour (sẽ 404)? | §2.2, [itinerary.md](itinerary.md) §2.3 | Giữ bản chụp lúc thêm |
-| CQ-C12 | Thứ tự danh sách tour và thang điểm đánh giá (OQ-21: cách chấm chờ vẽ màn mới) | §2.1, §3.1 | Thứ tự quản trị đặt; `rating = null` |
+| CQ-C11 | Tour đã thêm vào lịch rồi bị ẩn: hoạt động giữ bản chụp (tên, giá, thời lượng, liên kết) hay đọc lại tour (sẽ 404)? | §2.2, [itinerary.md](itinerary.md) §2.3 | **Đã chốt 17/12/2026 như bản nháp:** Giữ bản chụp lúc thêm |
+| CQ-C12 | Thứ tự danh sách tour và thang điểm đánh giá (OQ-21: cách chấm chờ vẽ màn mới) | §2.1, §3.1 | **Đã chốt 17/12/2026 như bản nháp:** Thứ tự quản trị đặt; `rating = null` |

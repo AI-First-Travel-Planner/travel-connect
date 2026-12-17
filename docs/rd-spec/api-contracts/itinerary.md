@@ -110,7 +110,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 
 - **Quy tắc nghiệp vụ:**
   1. Ngày không có hoạt động vẫn có trong `days` với `activities = []` (AC-LT-24.3, R-05.6). `unscheduledSuggestions` rỗng thì app ẩn mục (AC-LT-27.3).
-  2. Hoạt động trong ngày xếp theo `position` tăng dần. `position` **độc lập với giờ** (AC-LT-25.3 "giờ từng nơi giữ nguyên" khi kéo đổi thứ tự) `[chờ xác nhận — CQ-C01, mở lại CQ-IT-03 của GĐ1]`.
+  2. Hoạt động trong ngày xếp theo `position` tăng dần. `position` **độc lập với giờ** (AC-LT-25.3 "giờ từng nơi giữ nguyên" khi kéo đổi thứ tự) `[Sang chốt 17/12/2026 — CQ-C01, mở lại CQ-IT-03 của GĐ1]`.
   3. Giờ mở cửa, đánh giá, quãng đường thiếu: `null` kèm `status = unknown`, app ghi "chưa xác định" (AC-LT-24.4).
   4. Chi phí tính theo `budgetVnd` và `travelerCount` **hiện tại** của chuyến, như GĐ1.
 - **Lỗi:** `TRIP_NOT_FOUND` 404 · `ITINERARY_NOT_FOUND` 404 (chuyến chưa chọn phương án; app mở RD-62 hoặc chuyến) · `AUTH_*`, `ACCOUNT_NOT_REGISTERED` như [trip.md](trip.md) §2.1.
@@ -195,7 +195,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ nhận lại đúng kết quả, không thêm lần hai. Hai thiết bị thêm cùng lúc: một bên nhận `409` do `itineraryVersion`.
 - **Dữ liệu và quyền riêng tư:** `custom.name` và `custom.address` là PII, không ghi log, không gửi ra ngoài. Toạ độ ghim do người dùng chọn, không phải vị trí thiết bị.
 - **Khác GĐ1:** **endpoint mới**. GĐ1 chỉ thêm qua `PUT …/activities` và chỉ nơi có trong dữ liệu điểm đến hoặc "gợi ý chưa xếp giờ" (AC-F28.7). Thêm nơi tuỳ chọn là **thay đổi hành vi** (R-01 của GĐ1 "chỉ nơi có trong dữ liệu"), cần CR. Hiện trạng Backend (24ed059): chưa có nơi tuỳ chọn.
-- **Câu hỏi mở:** CQ-C04.
+- **Đã chốt 17/12/2026:** CQ-C04.
 
 ### 2.4 `PATCH /api/app/v1/itinerary/trips/{tripId}/itinerary/activities/{activityId}` — sửa một hoạt động
 
@@ -231,7 +231,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Gọi lại và đồng thời:** gửi lại cùng body với `version` cũ sau khi lần đầu đã lưu ⇒ `409`; app đọc §2.1 để thấy đã lưu. Hai người sửa **hoạt động khác nhau** không xung đột (R-07.6).
 - **Dữ liệu và quyền riêng tư:** `note` là PII, không ghi log nội dung. Mọi lần sửa vào nhật ký thay đổi của chuyến (R-07.6) `[vai trò và nhật ký khai ở collab.md]`.
 - **Khác GĐ1:** **thay đổi cách sửa**: GĐ1 chỉ có `PUT …/activities` (thay cả danh sách) và `PATCH …/activities/{id}` chỉ cho `isPinned`, kèm `version` của cả lịch. Bản này sửa theo thao tác và `version` của hoạt động. Breaking với client GĐ1; GĐ1 chưa có app thật nên ảnh hưởng chủ yếu ở Backend. Hiện trạng Backend (24ed059): `PUT` cả danh sách và `PATCH isPinned` đã chạy.
-- **Câu hỏi mở:** CQ-C01, CQ-C02.
+- **Đã chốt 17/12/2026:** CQ-C01, CQ-C02.
 
 ### 2.5 `DELETE /api/app/v1/itinerary/trips/{tripId}/itinerary/activities/{activityId}` — xoá hoạt động
 
@@ -273,7 +273,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Gọi lại và đồng thời:** như §2.4.
 - **Dữ liệu và quyền riêng tư:** không có dữ liệu mới.
 - **Khác GĐ1:** **endpoint mới**. GĐ1: thứ tự = thứ tự `startTime`, "đổi thứ tự" trên app gửi lên dưới dạng đổi giờ (GĐ1 §2.8). Bản này tách thứ tự khỏi giờ theo AC-LT-25.3.
-- **Câu hỏi mở:** CQ-C01.
+- **Đã chốt 17/12/2026:** CQ-C01.
 
 ### 2.7 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/unscheduled-suggestions/{suggestionId}/schedule` — xếp một gợi ý vào ngày
 
@@ -328,14 +328,14 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Gọi lại và đồng thời:** như §2.4.
 - **Dữ liệu và quyền riêng tư:** không có.
 - **Khác GĐ1:** **endpoint mới**. GĐ1 không có API đổi lựa chọn riêng.
-- **Câu hỏi mở:** CQ-C04 (chỗ ở là hoạt động có giờ hay chỉ là lựa chọn theo điểm đến).
+- **Đã chốt 17/12/2026:** CQ-C04 (chỗ ở là hoạt động có giờ).
 
 ### 2.11 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/days` — thêm ngày
 
 - **Mục đích:** thêm một ngày trống trước ngày đầu hoặc sau ngày cuối.
 - **Phủ:** AC-LT-26.4 · R-05.6.
 - **Màn gọi và luồng:** RD-63f "Thêm ngày trước" hoặc "Thêm ngày sau".
-- **Auth:** Bearer; Chủ chuyến (Người sửa: CQ-C06).
+- **Auth:** Bearer; Chủ chuyến (Người sửa không được, CQ-C06 đã chốt).
 - **Header:** `Authorization`; `Idempotency-Key` bắt buộc.
 - **Request:** `itineraryVersion` (✔), `position` ∈ `before_first` · `after_last` (✔).
 - **Response `201`:** `ItineraryResult`. Ngày đi hoặc ngày về của chuyến đổi theo; `Trip.version` tăng 1, `calendarDays` tăng 1. Không gắn "chưa khớp" vì thay đổi do chính lịch (CQ-C05).
@@ -355,14 +355,14 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Lỗi:** `ITINERARY_VALIDATION_FAILED` 422 (`ITINERARY_DAYS_MISMATCH`) · `ITINERARY_VERSION_CONFLICT` 409 · `TRIP_NOT_EDITOR` 403.
 - **Gọi lại và đồng thời:** gọi lại với `itineraryVersion` cũ ⇒ `409`.
 - **Dữ liệu và quyền riêng tư:** không có.
-- **Khác GĐ1:** **endpoint mới**. `destinationId` và chặng liên tỉnh đi theo nội dung ngày `[chờ xác nhận — CQ-C06]`.
+- **Khác GĐ1:** **endpoint mới**. `destinationId` và chặng liên tỉnh đi theo nội dung ngày `[Sang chốt 17/12/2026 — CQ-C06]`.
 
 ### 2.13 `DELETE /api/app/v1/itinerary/trips/{tripId}/itinerary/days/{date}` — xoá ngày
 
 - **Mục đích:** xoá một ngày cùng hoạt động và chặng của ngày đó.
 - **Phủ:** AC-LT-26.2, 26.3 · R-05.6.
 - **Màn gọi và luồng:** RD-63g sau khi hỏi "Xoá <ngày>?" kèm số hoạt động và số chuyến di chuyển bị xoá. Hai số này app lấy từ §2.1.
-- **Auth:** Bearer; Chủ chuyến (Người sửa: CQ-C06).
+- **Auth:** Bearer; Chủ chuyến (Người sửa không được, CQ-C06 đã chốt).
 - **Header:** `Authorization`. Request: query `itineraryVersion` (✔).
 - **Response `200`:** `ItineraryResult`. Các ngày sau dồn lên; chuyến rút một ngày (`Trip.version` + 1).
 - **Quy tắc nghiệp vụ:** xoá hết hoạt động của một ngày **không** xoá ngày (AC-LT-26.3); chỉ endpoint này xoá ngày. Lịch còn 1 ngày thì không xoá được.
@@ -396,7 +396,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Lỗi:** `ITINERARY_LEG_NOT_FOUND` 404 · `ITINERARY_LEG_TIME_INVALID` 422 · `ITINERARY_ENUM_INVALID` 422 · `ITINERARY_LEG_ENDPOINT_INVALID` 422 · `ITINERARY_VERSION_CONFLICT` 409 · `TRIP_NOT_EDITOR` 403.
 - **Gọi lại và đồng thời:** theo `itineraryVersion`; như §2.4.
 - **Dữ liệu và quyền riêng tư:** tên bến, sân bay gõ tay là dữ liệu của chuyến, không ghi log.
-- **Khác GĐ1:** **endpoint mới**. `TransportMode` thêm `ferry`; GĐ1 chia nội thành và liên tỉnh (BRULE-ATP-32), bản này cho mọi chặng `computed` chọn 1 trong 8 (AC-LT-31) — **đổi hành vi** `[chờ xác nhận — CQ-C03]`.
+- **Khác GĐ1:** **endpoint mới**. `TransportMode` thêm `ferry`; GĐ1 chia nội thành và liên tỉnh (BRULE-ATP-32), bản này cho mọi chặng `computed` chọn 1 trong 8 (AC-LT-31) — **đổi hành vi** `[Sang chốt 17/12/2026 — CQ-C03]`.
 
 ### 2.15 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/legs` — thêm chặng tự nhập
 
@@ -497,7 +497,7 @@ Auth, quyền, lỗi như GĐ1; thành viên mọi vai trò xem được. Hiện
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng kết quả.
 - **Dữ liệu và quyền riêng tư:** giữ bản sao ngắn hạn của phần bị đổi (gồm `note`), xoá sau 30 giây.
 - **Khác GĐ1:** **endpoint mới**. Cách khác là app tự gửi thao tác ngược, sẽ mất `note`, `backup` của hoạt động đã xoá. Chờ chốt ở CQ-C02.
-- **Câu hỏi mở:** CQ-C02.
+- **Đã chốt 17/12/2026:** CQ-C02.
 
 ## 3. Mô hình dữ liệu
 
@@ -658,9 +658,9 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-C01 | Thứ tự trong ngày độc lập với giờ (AC-LT-25.3) hay suy từ giờ như GĐ1 (CQ-IT-03)? | §2.1, §2.6, §2.18 | Độc lập, `position` riêng |
-| CQ-C02 | Hoàn tác do Backend giữ (mã `undo`, 30 giây) hay app tự gửi thao tác ngược? | §2.19 | Backend giữ |
-| CQ-C03 | Bỏ ràng buộc "nội thành chỉ đi bộ, xe máy, taxi, ô tô; liên tỉnh chỉ máy bay, tàu, xe khách, ô tô" của GĐ1 để mọi chặng chọn 1 trong 8? | §2.14 | Cho chọn 1 trong 8 |
-| CQ-C04 | Nơi tuỳ chọn (nhập tay, ghim) lưu và xoá cùng chuyến? Chỗ ở là hoạt động có giờ (nhận phòng) hay chỉ là lựa chọn theo điểm đến như GĐ1? Có bỏ được một gợi ý chưa xếp giờ không? | §2.3, §2.10 | Có; chỗ ở là hoạt động; chưa có cách bỏ gợi ý |
-| CQ-C05 | Thêm hoặc xoá ngày trong lịch có đổi ngày về của chuyến không | §2.11, §2.13 | Có, kèm `Trip.version` + 1 |
-| CQ-C06 | Người sửa được thêm, chuyển, xoá ngày không (đổi ngày chuyến là quyền Chủ chuyến theo OQ-19)? | §2.11 → §2.13 | Chỉ Chủ chuyến thêm và xoá ngày; chuyển ngày cho cả Người sửa |
+| CQ-C01 | Thứ tự trong ngày độc lập với giờ (AC-LT-25.3) hay suy từ giờ như GĐ1 (CQ-IT-03)? | §2.1, §2.6, §2.18 | **Đã chốt 17/12/2026 như bản nháp:** Độc lập, `position` riêng |
+| CQ-C02 | Hoàn tác do Backend giữ (mã `undo`, 30 giây) hay app tự gửi thao tác ngược? | §2.19 | **Đã chốt 17/12/2026 như bản nháp:** Backend giữ |
+| CQ-C03 | Bỏ ràng buộc "nội thành chỉ đi bộ, xe máy, taxi, ô tô; liên tỉnh chỉ máy bay, tàu, xe khách, ô tô" của GĐ1 để mọi chặng chọn 1 trong 8? | §2.14 | **Đã chốt 17/12/2026 như bản nháp:** Cho chọn 1 trong 8 |
+| CQ-C04 | Nơi tuỳ chọn (nhập tay, ghim) lưu và xoá cùng chuyến? Chỗ ở là hoạt động có giờ (nhận phòng) hay chỉ là lựa chọn theo điểm đến như GĐ1? Có bỏ được một gợi ý chưa xếp giờ không? | §2.3, §2.10 | **Đã chốt 17/12/2026 như bản nháp:** Có; chỗ ở là hoạt động; chưa có cách bỏ gợi ý |
+| CQ-C05 | Thêm hoặc xoá ngày trong lịch có đổi ngày về của chuyến không | §2.11, §2.13 | **Đã chốt 17/12/2026 như bản nháp:** Có, kèm `Trip.version` + 1 |
+| CQ-C06 | Người sửa được thêm, chuyển, xoá ngày không (đổi ngày chuyến là quyền Chủ chuyến theo OQ-19)? | §2.11 → §2.13 | **Đã chốt 17/12/2026 như bản nháp:** Chỉ Chủ chuyến thêm và xoá ngày; chuyển ngày cho cả Người sửa |
