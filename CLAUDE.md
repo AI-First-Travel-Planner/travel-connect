@@ -20,6 +20,9 @@
 - `/task-write` → `/task-review` (PASS) → `/implement-task` → agent `reviewer` → `/finish-task` · bug: `/fix-bug` · bản build: `/deploy`
 - Quy trình đầy đủ: `specs/docs/specflow/WORKFLOW.md` · thay đổi: `specs/docs/specflow/NEW-FEATURE-WORKFLOW.md`
 
+## Tham khảo mã nguồn mở
+- For unfamiliar or complex features, research existing open-source projects on GitHub before implementing. Compare their approaches, architecture, licenses, and trade-offs. Choose the most suitable solution for the current project instead of reinventing the wheel.
+
 ## Nhóm việc hiện tại
 - Nền (GĐ1): ADR-E01/E05/E08 · khung app đăng nhập + tạo chuyến đi · bản APK thử (staging) · audit harness
 - Blockers: `docs/progress/BLOCKERS.md`
