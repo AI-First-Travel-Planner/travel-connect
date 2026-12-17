@@ -7,11 +7,12 @@
 
 ## Phiếu page spec và contract (làm cùng ngày)
 
-- Ghi nhận: **Chủ dự án chốt** "làm phiếu page spec và contract cho ô tên hiển thị" ⇒ lập phiếu CR nháp và sửa contract bộ RD. Không sửa `specs/` (chỉ đọc) và không sửa PRD bộ RD trong lượt này.
+- Ghi nhận: **Chủ dự án chốt** "làm phiếu page spec và contract cho ô tên hiển thị" ⇒ lập phiếu CR nháp và sửa contract bộ RD. Không sửa `specs/` (chỉ đọc).
 - Phiếu: `docs/progress/cr-drafts/CR-NHAP-ten-hien-thi-dang-ky.md`. Chưa cấp mã CR. Đề xuất nấc L2, lên L1 nếu AC-TK-01.1 đã ký. Ghi mười một điểm cần sửa ở page spec RD-71, `scr-app-53`, PRD và contract, kèm AC đề xuất AC-TK-01.6.
 - Contract: `docs/rd-spec/api-contracts/account.md` v0.3 → v0.4-draft. Thêm `displayName` (bắt buộc) ở §2.2, vào `Account` §3.1 (nên §2.3, §2.5, §2.6 trả thêm), §2.5 lấy từ token Google, hai mã lỗi `ACCOUNT_DISPLAY_NAME_REQUIRED` và `ACCOUNT_DISPLAY_NAME_TOO_LONG`, mock, changelog. Kiểm tên chạy trước khi tra email đã có tài khoản, để không lộ email nào đã đăng ký (BR-03).
-- Câu hỏi mở **OQ-28** (độ dài, ký tự cho phép; tạm 50) và **OQ-29** (Google không có tên; tạm `null`). Lúc đầu tôi đặt OQ-15, OQ-16 rồi phát hiện trùng với hai OQ đã có trong PRD (thời tiết, câu kể không có điểm đến), nên đổi sang mã tiếp theo trước khi commit. Mã OQ của contract dùng chung bảng với PRD; PRD chưa có hai dòng này, ghi trong phiếu (điểm 10).
-- Chưa làm: page spec RD-71 và `scr-app-53` (trong `specs/`); PRD bộ RD (FR-TK-01, 02, Mục 5, bảng OQ); sửa mockup RD-71h lấy tên từ tài khoản Google; rule 04 thêm "tên" vào danh sách không ghi log; Data safety kiểm đã khai loại "Tên" chưa.
+- Câu hỏi mở **OQ-28** (độ dài, ký tự cho phép; tạm 50) và **OQ-29** (Google không có tên; tạm `null`). Lúc đầu tôi đặt OQ-15, OQ-16 rồi phát hiện trùng với hai OQ đã có trong PRD (thời tiết, câu kể không có điểm đến), nên đổi sang mã tiếp theo trước khi commit. Mã OQ của contract dùng chung bảng với PRD, nên hai dòng này cũng thêm vào PRD (xem dưới).
+- Ghi nhận: **Chủ dự án chốt** "sửa PRD bộ RD luôn" ⇒ PRD `docs/rd-spec/PRD.md` v0.7 → **v0.8, chờ duyệt** (v0.7 đã Sang duyệt, nên các sửa này chưa tính là đã duyệt). Sửa: FR-TK-01 (Mô tả, Input/Output, AC-TK-01.1, AC-TK-01.3 thêm "không đổi tên hiển thị cũ" `[derived]`, thêm AC-TK-01.6, 01.7), FR-TK-02 (Input/Output, thêm AC-TK-02.5), thực thể Tài khoản ở Mục 5, OQ-28 và OQ-29 ở Mục 10 (số câu mở 14 → 16), hai dòng việc design ở Mục 11, tiêu đề và changelog. `account.md` đổi `source` sang PRD v0.8 và dòng "Phủ" ở §2.2, §2.5; phiếu CR đánh dấu các điểm 7 đến 10 đã sửa. Không đổi số AC có sẵn nên không có tham chiếu nào gãy.
+- Chưa làm: page spec RD-71 và `scr-app-53` (trong `specs/`); Feature List F-01 nếu có liệt kê các ô; sửa mockup RD-71h lấy tên từ tài khoản Google; rule 04 thêm "tên" vào danh sách không ghi log; Data safety kiểm đã khai loại "Tên" chưa.
 
 ## Lỗi `AVATAR` khai báo hai lần (đã sửa cùng ngày, commit riêng)
 

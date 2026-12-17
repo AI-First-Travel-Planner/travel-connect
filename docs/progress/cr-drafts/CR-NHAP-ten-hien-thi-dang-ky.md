@@ -13,7 +13,7 @@
 | **Nấc vào** | Đề xuất **L2** (đổi bố cục một màn, kèm đổi contract). Lên **L1** nếu AC-TK-01.1 trong PRD đã ký; người thẩm định xác nhận |
 | **Hệ bị chạm** | design, app, backend |
 | **Contract đổi?** | Có: `account.md` §2.2, §2.5, §3.1 (đã sửa ở v0.4-draft, chờ chuyển lên `specs/afp-ecosystem/api-contracts/` khi duyệt) |
-| **Feature / mã BRD liên quan** | FL-01, F-01 · FR-TK-01, FR-TK-02 · AC-TK-01.1, AC-TK-02.2 |
+| **Feature / mã BRD liên quan** | FL-01, F-01 · FR-TK-01, FR-TK-02 · AC-TK-01.1, 01.6, 01.7 · AC-TK-02.5 |
 
 ## 1. Cần gì
 
@@ -29,17 +29,18 @@ Chủ dự án chốt tại chỗ ngày 17/12/2026: đây là **tên hiển th�
 | 4 | Page spec RD-71 · **Tiêu chí hiển thị** | Không có | "Người dùng đăng ký xong → Trang chủ chào đúng tên vừa nhập, đã bỏ khoảng trắng hai đầu" |
 | 5 | Page spec RD-71 · **Mã khung** | RD-71b, 71c | Không đổi mã. Nội dung khung 71b, 71c vẽ lại theo mockup |
 | 6 | Page spec cũ `scr-app-53-dang-ky.md` dòng 60 | "Không hỏi tên hiển thị vì tài khoản chỉ có email." | Trái với quyết định này. Đánh dấu bị RD-71 thay thế, hoặc sửa theo |
-| 7 | PRD · FR-TK-01 | Input chỉ có email, mật khẩu, ô xác nhận. AC-TK-01.1 chỉ có ba lỗi | Thêm "tên hiển thị" vào Input/Output. Thêm lỗi "Nhập tên của bạn." vào AC-TK-01.1. Thêm AC-TK-01.6 (đề xuất ở dưới) |
-| 8 | PRD · FR-TK-02, AC-TK-02.2 | Không nói tên | Ghi: tên hiển thị lấy từ tài khoản Google, không hỏi lại |
-| 9 | PRD · Mục 5, thực thể Tài khoản | Có "tên người dùng", chưa có tên hiển thị | Thêm "tên hiển thị" (PII), tách khỏi "tên người dùng" (duy nhất) |
-| 10 | PRD · bảng câu hỏi mở | OQ-01 đến OQ-27 | Thêm OQ-28 và OQ-29 (mục 3.3). Contract đã dẫn hai mã này; mã OQ của contract dùng chung bảng với PRD |
+| 7 | PRD · FR-TK-01 | Input chỉ có email, mật khẩu, ô xác nhận. AC-TK-01.1 chỉ có ba lỗi | **Đã sửa ở PRD v0.8** (chờ duyệt): "tên hiển thị" vào Mô tả và Input/Output; lỗi "Nhập tên của bạn." vào AC-TK-01.1; AC-TK-01.3 thêm "không đổi tên hiển thị cũ"; thêm AC-TK-01.6, 01.7 |
+| 8 | PRD · FR-TK-02 | Không nói tên | **Đã sửa ở PRD v0.8**: Input/Output ghi tên lấy từ tài khoản Google; thêm AC-TK-02.5 |
+| 9 | PRD · Mục 5, thực thể Tài khoản | Có "tên người dùng", chưa có tên hiển thị | **Đã sửa ở PRD v0.8**: thêm "tên hiển thị" (PII), tách khỏi "tên người dùng" (duy nhất) |
+| 10 | PRD · bảng câu hỏi mở, Mục 11 | OQ-01 đến OQ-27 | **Đã sửa ở PRD v0.8**: thêm OQ-28, OQ-29 (mục 3.3); Mục 11 thêm hai dòng việc design cho RD-71b, 71c và RD-71h. Mã OQ của contract dùng chung bảng với PRD |
 | 11 | Contract `account.md` | Chưa có `displayName` | **Đã sửa ở v0.4-draft**: field `displayName` ở §2.2 (bắt buộc), §3.1; §2.5 lấy từ token Google; mã lỗi `ACCOUNT_DISPLAY_NAME_REQUIRED`, `ACCOUNT_DISPLAY_NAME_TOO_LONG`; mock tương ứng |
 
-**AC đề xuất cho PRD** (cùng kiểu với AC hiện có):
+**AC đã thêm vào PRD v0.8** (chờ duyệt):
 
 - **AC-TK-01.1** (sửa): thêm vào danh sách lỗi: tên trống hoặc chỉ có khoảng trắng → "Nhập tên của bạn."
 - **AC-TK-01.6** (mới): Given khách đăng ký bằng email thành công When vào Trang chủ Then tên đã bỏ khoảng trắng hai đầu là tên hiển thị của tài khoản và Trang chủ chào bằng tên đó.
-- **AC-TK-02.2** (sửa): thêm: tài khoản Google lấy tên hiển thị từ tài khoản Google, màn RD-71h không có ô tên.
+- **AC-TK-01.7** (mới): Given tên dài hơn giới hạn When gửi Then báo lỗi ngay tại ô tên và không tạo tài khoản. `[chờ xác nhận — OQ-28]`
+- **AC-TK-02.5** (mới): Given tài khoản Google chưa từng đăng ký When hoàn tất ở RD-71h Then tên hiển thị lấy từ tên của tài khoản Google, RD-71h không có ô tên. Tài khoản Google không có tên: `[chờ xác nhận — OQ-29]`.
 
 ## 2. Vì sao
 

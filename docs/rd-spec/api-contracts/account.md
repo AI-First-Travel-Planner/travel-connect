@@ -3,7 +3,7 @@ version: v0.4-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
-source: PRD v0.7 · FR-TK-01..13
+source: PRD v0.8 · FR-TK-01..13
 calls_ai: no
 ---
 # account.md — Tài khoản, phiên, hồ sơ, cài đặt (nhóm A)
@@ -127,7 +127,7 @@ calls_ai: no
 ### 2.2 `POST /api/app/v1/account/registrations` — đăng ký bằng email
 
 - **Mục đích:** khách tạo tài khoản bằng email và mật khẩu, kèm xác nhận đủ 18 tuổi và đồng ý điều khoản. Endpoint luôn trả cùng một kết quả cho mọi email đúng định dạng, kể cả email đã có tài khoản, để không ai dùng màn đăng ký dò được email nào đã đăng ký.
-- **Phủ:** AC-TK-01.1, 01.2, 01.3 · BR-03 · R-01.2. Ô tên hiển thị (RD-71b) chưa có AC trong PRD v0.7; phiếu `docs/progress/cr-drafts/CR-NHAP-ten-hien-thi-dang-ky.md` đề xuất AC-TK-01.6.
+- **Phủ:** AC-TK-01.1, 01.2, 01.3, 01.6, 01.7 · BR-03 · R-01.2. AC-TK-01.6, 01.7 mới ở PRD v0.8 (chờ duyệt), theo phiếu `docs/progress/cr-drafts/CR-NHAP-ten-hien-thi-dang-ky.md`.
 - **Màn gọi và luồng:** RD-71b, người dùng bấm "Tạo tài khoản" khi các ô đã hợp lệ tại chỗ. Trước đó app đã gọi §2.1 để có `termsVersion`. Nhận `202` thì app mở RD-72 "Kiểm tra hộp thư". Người dùng bấm "Tiếp tục" thì app gọi §2.3 bằng chính email và mật khẩu vừa nhập (journal mục 48).
 - **Auth:** không. Người gọi chưa có tài khoản.
 - **Header:** `Idempotency-Key` bắt buộc, vì endpoint tạo dữ liệu và gửi email.
@@ -315,7 +315,7 @@ calls_ai: no
 ### 2.5 `POST /api/app/v1/account/me` — ghi đồng ý cho tài khoản Google lần đầu
 
 - **Mục đích:** sau khi khách đăng nhập Google lần đầu và tích ô xác nhận đủ 18 tuổi, đồng ý điều khoản ở RD-71h, app gửi bản đồng ý để Backend tạo tài khoản. Chưa đồng ý thì chưa có tài khoản.
-- **Phủ:** AC-TK-02.2.
+- **Phủ:** AC-TK-02.2, 02.5.
 - **Màn gọi và luồng:** RD-71h, khách bấm "Tiếp tục" sau khi tích ô. Thành công thì app gọi §2.15 rồi mở RD-01.
 - **Auth:** Bearer ID token Firebase. Người gọi đã có danh tính Google nhưng chưa có tài khoản.
 - **Header:** `Idempotency-Key` bắt buộc, vì endpoint tạo tài khoản.
@@ -1047,4 +1047,4 @@ Môi trường thử bật mock theo ADR-E07. Giá trị mock chỉ có ở môi
 | v0.1-draft | 15/12/2026 | Bản nháp đầu, từ PRD v0.7 nhóm A. Đăng ký, đăng nhập qua Backend (journal mục 47, 48) | — |
 | v0.2-draft | 15/12/2026 | Viết lại theo `_TEMPLATE.md` bản đầu (journal mục 49). Không đổi hình dạng API | — |
 | v0.3-draft | 15/12/2026 | Viết lại theo `_TEMPLATE.md` bản `_conventions.md` làm gốc (journal mục 50): mọi endpoint viết đủ, có mục đích, đường dẫn đầy đủ, JSON mẫu request và response đủ envelope, quy tắc viết thành câu có lý do, bảng lỗi có cột "App làm gì"; thêm §1.2 quy ước áp dụng, §1.3 thuật ngữ, §3.6 lỗi theo trường; §4 ghi đủ hai câu thông báo cho mọi mã, kể cả mã chung. Không đổi hình dạng API. Câu `ACCOUNT_PROFILE_AGE_OUT_OF_RANGE` theo AC-TK-07.2 ("Tuổi không hợp lệ."), khác GĐ1 ("Tuổi chưa hợp lệ.") | — |
-| v0.4-draft | 17/12/2026 | Thêm `displayName`: bắt buộc ở §2.2, thêm vào `Account` (§3.1) nên §2.3, §2.5, §2.6 trả thêm field này, §2.5 lấy từ token Google; thêm mã lỗi `ACCOUNT_DISPLAY_NAME_REQUIRED`, `ACCOUNT_DISPLAY_NAME_TOO_LONG` và mock tương ứng. Theo phiếu `docs/progress/cr-drafts/CR-NHAP-ten-hien-thi-dang-ky.md`. Đổi hình dạng API: request §2.2 thêm field bắt buộc, `Account` thêm field. Hai câu hỏi mở: OQ-28, OQ-29 | — (cấp khi chuyển sang `specs/`) |
+| v0.4-draft | 17/12/2026 | Thêm `displayName`: bắt buộc ở §2.2, thêm vào `Account` (§3.1) nên §2.3, §2.5, §2.6 trả thêm field này, §2.5 lấy từ token Google; thêm mã lỗi `ACCOUNT_DISPLAY_NAME_REQUIRED`, `ACCOUNT_DISPLAY_NAME_TOO_LONG` và mock tương ứng. Theo phiếu `docs/progress/cr-drafts/CR-NHAP-ten-hien-thi-dang-ky.md` và PRD v0.8 (AC-TK-01.6, 01.7, 02.5; OQ-28, OQ-29). Đổi hình dạng API: request §2.2 thêm field bắt buộc, `Account` thêm field. Hai câu hỏi mở: OQ-28, OQ-29 | — (cấp khi chuyển sang `specs/`) |
