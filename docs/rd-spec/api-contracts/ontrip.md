@@ -55,7 +55,7 @@ calls_ai: no
 3. Thông báo kèm **thời gian đi theo chặng trong lịch** tới hoạt động đó, **không** đo từ chỗ người dùng đang đứng (AC-CD-53.2, journal mục 35). Hoạt động đầu ngày không có chặng tới thì không kèm thời gian đi (`travelMinutes = null`).
 4. Giờ hoạt động đổi, hoạt động bị xoá hoặc chuyển sang "gợi ý chưa xếp giờ": nhắc cũ huỷ, nhắc mới đặt theo giờ mới (AC-CD-53.3, AC-NN-90.2). Hoạt động mới thêm cũng được đặt nhắc.
 5. Nhắc đã qua giờ gửi thì không gửi bù.
-6. Thông điệp theo §3.3. Cách đặt nhắc (Backend đẩy qua FCM theo PRD FR-NN-90, hay app đặt thông báo cục bộ theo TECH-ARCHITECTURE v0.3 §4.9): `[chờ xác nhận — CQ-D21]`. Cả hai cách cho cùng nội dung; nếu chọn cục bộ thì không cần endpoint nào ngoài đọc lịch ([itinerary.md](itinerary.md) §2.1).
+6. Thông điệp theo §3.3. **Backend đặt nhắc và đẩy qua FCM**, đúng PRD FR-NN-90 (Sang chốt 17/12/2026, CQ-D21); app không đặt thông báo cục bộ. TECH-ARCHITECTURE v0.3 §4.9 ghi app đặt cục bộ, cần sửa theo quyết định này.
 
 ### 1.5 Luồng gọi
 
@@ -208,9 +208,9 @@ Nội dung chữ **không** chứa vị trí người dùng.
 | Gửi | Tới | Không gửi |
 |---|---|---|
 | Toạ độ của nơi cần dự báo và giờ (§2.1 `weather`) | Nhà cung cấp dự báo thời tiết (E-09, OQ-15) | Mã tài khoản, tên, tên chuyến, vị trí người dùng |
-| Toạ độ xuất phát (vị trí thiết bị khi có `position`, hoặc nơi trong lịch) và toạ độ đích | Dịch vụ tính thời gian đi (như `route-api`) `[chờ xác nhận — CQ-D23]` | Mã tài khoản, tên, tên chuyến |
+| Toạ độ xuất phát (vị trí thiết bị khi có `position`, hoặc nơi trong lịch) và toạ độ đích | Dịch vụ tính thời gian đi (như `route-api`) (Sang chốt 17/12/2026, CQ-D23) | Mã tài khoản, tên, tên chuyến |
 
-Toạ độ của **nơi du lịch** là dữ liệu công khai. **Vị trí thiết bị** chỉ đi sang dịch vụ tuyến đường khi người dùng đã bật vị trí; nếu dịch vụ đó là bên thứ ba thì phải khai Data safety là "vị trí gần đúng/chính xác, chia sẻ cho bên thứ ba" và có thể thay bằng ước tính đường chim bay để không gửi vị trí `[chờ xác nhận — CQ-D23]`.
+Toạ độ của **nơi du lịch** là dữ liệu công khai. **Vị trí thiết bị** được gửi sang dịch vụ tuyến đường **chỉ khi người dùng đã bật vị trí** và chỉ để tính thời gian đi (Sang chốt 17/12/2026, CQ-D23). Hệ quả: Data safety phải khai "vị trí chính xác, chia sẻ với bên cung cấp dịch vụ tuyến đường" khi dịch vụ đó là bên thứ ba; Backend gửi toạ độ thuần, không kèm mã tài khoản, và không lưu lại ở phía mình. Người dùng không bật vị trí thì không có vị trí nào đi ra ngoài (dùng chặng trong lịch).
 
 ### Enum
 
@@ -284,8 +284,8 @@ Bearer `mock:user-a`, `mock:viewer`. Chuyến `…0b0001` đang đi, hôm nay l�
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
 | CQ-D20 | "Bỏ qua, đi thẳng nơi sau" xử lý hoạt động bị bỏ thế nào: xoá, đánh dấu bỏ qua, hay chuyển sang "gợi ý chưa xếp giờ" | §2.2 | Chuyển sang "gợi ý chưa xếp giờ" |
-| CQ-D21 | Nhắc 30 phút do Backend đẩy qua FCM (PRD FR-NN-90) hay app đặt thông báo cục bộ (TECH-ARCHITECTURE v0.3 §4.9) | §1.4 | Theo PRD: Backend đẩy. Nếu chọn cục bộ thì bỏ §3.3 |
+| CQ-D21 | Nhắc 30 phút do Backend đẩy qua FCM (PRD FR-NN-90) hay app đặt thông báo cục bộ (TECH-ARCHITECTURE v0.3 §4.9) | §1.4 | **Đã chốt 17/12/2026 (Sang):** Backend đẩy qua FCM |
 | CQ-D22 | Dữ liệu địa điểm có `isIndoor` không; danh sách `nearbyKind` | §2.1, §3.2 | Cần bổ sung `isIndoor`; chưa có thì `rainAlerts` rỗng |
-| CQ-D23 | Tính thời gian đi từ vị trí thiết bị: gửi vị trí cho dịch vụ tuyến đường bên thứ ba, hay ước tính đường chim bay để không gửi vị trí | §2.1, §3.4 | Đường chim bay nhân hệ số theo phương tiện, không gửi vị trí ra ngoài |
+| CQ-D23 | Tính thời gian đi từ vị trí thiết bị: gửi vị trí cho dịch vụ tuyến đường bên thứ ba, hay ước tính đường chim bay để không gửi vị trí | §2.1, §3.4 | **Đã chốt 17/12/2026 (Sang):** gửi vị trí cho dịch vụ tuyến đường khi người dùng đã bật vị trí; khai Data safety |
 | CQ-D24 | Giờ hiện tại theo máy chủ; tần suất làm mới 5 phút; bộ nhớ đệm dự báo 30 phút | §1.2, §2.1 | Như vừa nêu |
 | OQ-15 | Nguồn dự báo thời tiết theo giờ | §2.1 | Mở |

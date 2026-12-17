@@ -335,7 +335,7 @@ calls_ai: no
 ], "pagination": { "limit": 20, "offset": 0, "total": 1 } }
 ```
 
-- **Quy tắc nghiệp vụ:** `voteCount` hiện cho mọi thành viên; **ai bầu gì** chỉ Chủ chuyến thấy `[chờ xác nhận — CQ-D09]`. Bình chọn đã đóng có `winnerOptionId`.
+- **Quy tắc nghiệp vụ:** `voteCount` hiện cho mọi thành viên; **ai bầu gì** chỉ Chủ chuyến thấy (Sang chốt 17/12/2026, CQ-D09). Bình chọn đã đóng có `winnerOptionId`.
 - **Lỗi:** `TRIP_NOT_FOUND` 404.
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** phiếu bầu theo người là PII nhẹ, không ghi log.
@@ -400,7 +400,7 @@ calls_ai: no
 - **Quy tắc nghiệp vụ:**
   1. Hoà mà không gửi `winnerOptionId`: `409 TRIP_POLL_TIE` kèm `details.tiedOptionIds`; app cho Chủ chuyến chọn (AC-CD-46.3, RD-13f).
   2. `kind = meal`: nơi thắng thay đúng bữa đó của ngày đó (R-07.5, AC-CD-46.4); chưa có hoạt động bữa đó thì thêm mới theo giờ bữa mặc định. Lịch tăng `version`.
-  3. `kind = place`: nơi thắng vào mục "gợi ý chưa xếp giờ" của lịch, để người dùng xếp giờ sau (BR-01; [itinerary.md](itinerary.md) §2.7) `[chờ xác nhận — CQ-D09]`.
+  3. `kind = place`: nơi thắng vào mục "gợi ý chưa xếp giờ" của lịch, để người dùng xếp giờ sau, không tự đổi lịch (BR-01; [itinerary.md](itinerary.md) §2.7; Sang chốt 17/12/2026, CQ-D09).
   4. Chuyến chưa có lịch trình: `kind = place` chỉ đóng và ghi `winnerOptionId`, `result = null`.
   5. Mọi thay đổi vào lịch ghi nhật ký (§2.17).
 - **Lỗi:** `TRIP_POLL_NOT_FOUND` 404 · `TRIP_POLL_CLOSED` 409 · `TRIP_POLL_TIE` 409 · `TRIP_NOT_OWNER` 403 · `ITINERARY_VERSION_CONFLICT` 409 · `COMMON_IDEMPOTENCY_*`.
@@ -593,6 +593,6 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 | CQ-D06 | Mã tham gia có hết hạn không | §2.3 | Không hết hạn, chỉ đổi khi người dùng bấm "Đổi mã" |
 | CQ-D07 | Người chỉ có tên về sau có tài khoản thì gộp thế nào | §2.5 | Chưa làm, không gộp |
 | CQ-D08 | Chủ chuyến có chuyển quyền rồi rời không | §2.11 | Không; Chủ chuyến muốn rời thì xoá chuyến |
-| CQ-D09 | Ai thấy phiếu bầu theo người; giới hạn số bình chọn mở; bỏ phiếu được không; nơi thắng của bình chọn nơi chung đi vào đâu | §2.13 → §2.16 | Chỉ Chủ chuyến thấy ai bầu gì; tối đa 10 bình chọn mở; không bỏ phiếu, chỉ đổi; nơi thắng vào "gợi ý chưa xếp giờ" |
+| CQ-D09 | Ai thấy phiếu bầu theo người; giới hạn số bình chọn mở; bỏ phiếu được không; nơi thắng của bình chọn nơi chung đi vào đâu | §2.13 → §2.16 | **Đã chốt 17/12/2026 (Sang):** chỉ Chủ chuyến thấy ai bầu gì; nơi thắng vào "gợi ý chưa xếp giờ". **Còn tạm:** tối đa 10 bình chọn mở; không bỏ phiếu, chỉ đổi |
 | CQ-D10 | Nhật ký giữ bao lâu | §2.17 | 90 ngày |
 | OQ-12 | Giới hạn tần suất đoán mã | §2.4 | Mở, tạm theo mức chung |

@@ -264,7 +264,7 @@ Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-D06 | Mã tham gia có hết hạn không | collab.md §2.3 | Mở, tạm không, chỉ đổi khi bấm |
 | CQ-D07 | Người chỉ có tên sau có tài khoản thì gộp thế nào | collab.md §2.5 | Mở, tạm không gộp |
 | CQ-D08 | Chủ chuyến rời chuyến thế nào | collab.md §2.11 | Mở, tạm xoá chuyến |
-| CQ-D09 | Phiếu bầu: ai thấy theo người, giới hạn, bỏ phiếu; nơi thắng của bình chọn nơi vào đâu | collab.md §2.13 → 2.16 | Mở, tạm: Chủ chuyến thấy, 10 bình chọn mở, không bỏ phiếu, vào "gợi ý chưa xếp giờ" |
+| CQ-D09 | Phiếu bầu: ai thấy theo người, giới hạn, bỏ phiếu; nơi thắng của bình chọn nơi vào đâu | collab.md §2.13 → 2.16 | Đã chốt 17/12/2026 (Sang): Chủ chuyến thấy ai bầu gì; nơi thắng vào "gợi ý chưa xếp giờ". Còn tạm: 10 bình chọn mở, không bỏ phiếu |
 | CQ-D10 | Nhật ký giữ bao lâu | collab.md §2.17 | Mở, tạm 90 ngày |
 | CQ-D11 | Người sửa, người xem thấy `shareUrl` không | share.md §2.1 | Mở, tạm có |
 | CQ-D12 | Danh sách phần cho xem; gỡ bài có đổi mức không | share.md §2.2, 2.4 | Mở, tạm 4 phần, giữ mức |
@@ -276,9 +276,9 @@ Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-D18 | Hạn 30 giây quét hoá đơn; giữ kết quả 24 giờ | receipt.md §1.2 | Mở, tạm như vậy |
 | CQ-D19 | Hoá đơn ngoại tệ | receipt.md §2.2 | Mở, tạm để trống số tiền |
 | CQ-D20 | "Bỏ qua, đi thẳng nơi sau" xử lý hoạt động thế nào | ontrip.md §2.2 | Mở, tạm chuyển sang "gợi ý chưa xếp giờ" |
-| CQ-D21 | Nhắc 30 phút do Backend đẩy hay app đặt cục bộ (PRD FR-NN-90 khác TECH-ARCHITECTURE §4.9) | ontrip.md §1.4 | Mở, tạm theo PRD: Backend đẩy |
+| CQ-D21 | Nhắc 30 phút do Backend đẩy hay app đặt cục bộ (PRD FR-NN-90 khác TECH-ARCHITECTURE §4.9) | ontrip.md §1.4 | Đã chốt 17/12/2026 (Sang): Backend đẩy qua FCM. TECH-ARCHITECTURE §4.9 cần sửa theo |
 | CQ-D22 | Dữ liệu địa điểm có `isIndoor` không | ontrip.md §3.2 | Mở, cần bổ sung |
-| CQ-D23 | Tính thời gian đi từ vị trí thiết bị có gửi vị trí ra dịch vụ ngoài không | ontrip.md §2.1, §3.4 | Mở, tạm ước tính đường chim bay, không gửi |
+| CQ-D23 | Tính thời gian đi từ vị trí thiết bị có gửi vị trí ra dịch vụ ngoài không | ontrip.md §2.1, §3.4 | Đã chốt 17/12/2026 (Sang): gửi vị trí cho dịch vụ tuyến đường khi người dùng đã bật; khai Data safety |
 | CQ-D24 | Giờ hiện tại theo máy chủ; làm mới 5 phút; đệm dự báo 30 phút | ontrip.md §1.2 | Mở, tạm như vậy |
 | OQ-15 | Nguồn dự báo thời tiết theo giờ | ontrip.md §2.1 | Mở |
 | OQ-27 | Nhà cung cấp AI có giữ ảnh gửi đến không | receipt.md §3.5, assistant.md §3.8 | Mở, chờ ADR-E03 |
