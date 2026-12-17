@@ -11,7 +11,7 @@ calls_ai: no
 > Contract giữa app Android và Backend cho tab Chi tiêu của chuyến (RD-22 đến 22g): ghi, sửa, xoá khoản chi, cảnh báo ngân sách 80% và 100%, xem theo ngày hoặc theo nhóm chi; chia tiền nhóm (RD-22h, 22i, 22k) gồm bảng ai đưa ai và đánh dấu đã đưa; và Ví gom chi tiêu mọi chuyến (RD-22l, RD-36).
 > **Chỉ ghi lại, không chuyển tiền** (R-09.8, FR-CD-54): không có thanh toán, không có cổng ngân hàng.
 > Quét hoá đơn để điền khoản chi ở [receipt.md](receipt.md). Thành viên chuyến, người chỉ có tên ở [collab.md](collab.md). Ngân sách cả chuyến là `budgetVnd` của chuyến ([trip.md](trip.md) §2.5). Quy ước chung: [trip.md](trip.md) §1.2. Cách viết: [_TEMPLATE.md](_TEMPLATE.md).
-> **Contract này không gọi AI.** Ảnh hoá đơn đính kèm cần dịch vụ ảnh `media` (chưa có contract).
+> **Contract này không gọi AI.** Ảnh hoá đơn đính kèm tải lên bằng dịch vụ ảnh [media.md](media.md) (loại `receipt`).
 
 ## 1. Phạm vi
 
@@ -367,7 +367,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3.
 
 ## 4. Mã lỗi
 
-Mã chung: README §1.3. `TRIP_NOT_FOUND`: [trip.md](trip.md) §4. `TRIP_NOT_EDITOR`: [itinerary.md](itinerary.md) §4. `MEDIA_*`: `media.md` (chưa viết).
+Mã chung: README §1.3. `TRIP_NOT_FOUND`: [trip.md](trip.md) §4. `TRIP_NOT_EDITOR`: [itinerary.md](itinerary.md) §4. `MEDIA_*`: [media.md](media.md) §4.
 
 | Code | HTTP | messageVi | messageEn | App làm gì |
 |---|---|---|---|---|

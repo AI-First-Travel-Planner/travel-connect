@@ -10,7 +10,7 @@ calls_ai: yes
 
 > Contract giữa app Android và Backend cho việc chụp hoặc chọn ảnh hoá đơn, AI đọc số tiền, mô tả, nhóm, ngày rồi app điền vào biểu mẫu chi tiêu (RD-54 đến 54h). **AI chỉ đọc; không tự lưu khoản chi** (R-09.4). Người dùng kiểm rồi tự lưu bằng [expense.md](expense.md) §2.3.
 > Hạn mức quét hoá đơn theo ngày dùng chung cơ chế hạn mức của [plan.md](plan.md) §3.4 (loại `receipt_scan`). Thành viên và vai trò: [collab.md](collab.md). Quy ước chung: [trip.md](trip.md) §1.2. Cách viết: [_TEMPLATE.md](_TEMPLATE.md).
-> **Contract này có gọi nhà cung cấp AI** (đọc ảnh). Dữ liệu gửi đi khai ở §3.5 để phục vụ khai Data safety. Ảnh hoá đơn là dữ liệu cá nhân. Ảnh tải lên bằng dịch vụ ảnh `media` (chưa có contract, Sang chốt 17/12/2026 viết sau nhóm D).
+> **Contract này có gọi nhà cung cấp AI** (đọc ảnh). Dữ liệu gửi đi khai ở §3.5 để phục vụ khai Data safety. Ảnh hoá đơn là dữ liệu cá nhân. Ảnh tải lên bằng dịch vụ ảnh [media.md](media.md) (loại `receipt`, không qua kiểm nội dung).
 
 ## 1. Phạm vi
 
@@ -20,7 +20,7 @@ calls_ai: yes
 |---|---|---|---|
 | FR-CD-57 | Quét hoá đơn | Nhận ảnh, trừ lượt quét, đọc, trả kết quả, trả lượt khi không đọc được (§2.1, §2.2); số lượt quét còn (§2.3) | Chụp hoặc chọn ảnh; **điền vào các ô còn trống**; giữ số tiền đã gõ và chỉ báo số trên hoá đơn khi khác (AC-CD-57.2); đính kèm ảnh khi hết lượt (AC-CD-57.4) |
 
-**Ngoài file này:** lưu khoản chi ở [expense.md](expense.md) §2.3. Ảnh bỏ toạ độ GPS và giới hạn 10 MB ở bước tải lên `media.md` (AC-CD-57.5, NFR-03).
+**Ngoài file này:** lưu khoản chi ở [expense.md](expense.md) §2.3. Ảnh bỏ toạ độ GPS và giới hạn 10 MB ở bước tải lên [media.md](media.md) §1.2 (AC-CD-57.5, NFR-03).
 
 ### 1.2 Quy ước áp dụng cho file này
 
@@ -47,7 +47,7 @@ calls_ai: yes
 | Chức năng | Màn | Thứ tự gọi |
 |---|---|---|
 | Mở quét | RD-54 | §2.3 (số lượt còn) |
-| Gửi ảnh | RD-54b, 54c | `media.md` tải ảnh → §2.1 |
+| Gửi ảnh | RD-54b, 54c | [media.md](media.md) §2.1, §2.2 tải ảnh → §2.1 |
 | Chờ đọc | RD-54c | §2.2 hỏi 2 giây một lần |
 | Đã đọc, điền ô | RD-54d | App điền từ `result`; người dùng sửa rồi lưu bằng [expense.md](expense.md) §2.3 |
 | Không đọc được số tiền | RD-54e | §2.2 trả `unreadable` |

@@ -10,7 +10,7 @@ calls_ai: no
 
 > Contract giữa app Android và Backend cho phần quản lý chuyến đã tạo: danh sách "Chuyến đi của tôi" chia Đang đi, Sắp đi, Đã đi (RD-11, RD-11b), màn Quản lý chuyến (RD-11c, 11d), xoá chuyến (RD-11f), ảnh bìa (RD-11e), ghi chú và việc cần làm (RD-11g), kỷ niệm (RD-11h, 11i, 11k).
 > Tạo chuyến, đọc và sửa thông tin chuyến ở [trip.md](trip.md). Thành viên, lời mời, bình chọn, nhật ký ở [collab.md](collab.md). Chia sẻ ở [share.md](share.md). Chi tiêu ở [expense.md](expense.md). Quy ước chung: [trip.md](trip.md) §1.2. Cách viết: [_TEMPLATE.md](_TEMPLATE.md).
-> **Contract này không gọi AI.** Ảnh bìa và ảnh kỷ niệm cần dịch vụ ảnh `media` (chưa có contract, sẽ viết ngay sau nhóm D, Sang chốt 17/12/2026); trong file này ảnh được tham chiếu bằng `mediaId` do `media.md` cấp.
+> **Contract này không gọi AI.** Ảnh bìa và ảnh kỷ niệm cần dịch vụ ảnh [media.md](media.md); trong file này ảnh được tham chiếu bằng `mediaId` do `media.md` cấp.
 
 ## 1. Phạm vi
 
@@ -53,7 +53,7 @@ calls_ai: no
 | Mở Chuyến đi của tôi | RD-11 | §2.1 ba lần theo `phase`, hoặc một lần không `phase` rồi app chia nhóm theo `phase` trả về |
 | Trang chủ | RD-01 | §2.1 với `phase` rỗng, `limit = 2` |
 | Xoá chuyến | RD-11f | §2.2 → §2.3 |
-| Đổi ảnh bìa | RD-11e | `media.md` cấp `mediaId` → §2.4 |
+| Đổi ảnh bìa | RD-11e | [media.md](media.md) §2.1, §2.2 cấp `mediaId` → §2.4 |
 | Ghi chú | RD-11g | §2.5, rồi §2.6 → §2.8 |
 | Kỷ niệm | RD-11h, 11i, 11k | §2.9, rồi §2.10 → §2.12 |
 
@@ -174,7 +174,7 @@ calls_ai: no
 
 - **Response `200`:** `{ "coverImageUrl": "https://cdn.example.test/trip/0b0001/cover.jpg" }`. Với `DELETE`: `{ "coverImageUrl": null }`, app dùng ảnh mặc định.
 - **Quy tắc nghiệp vụ:** ảnh được Backend bỏ toạ độ GPS và giới hạn 10 MB ở bước tải lên (AC-CD-42.2, NFR-03); endpoint này chỉ gắn ảnh đã xử lý xong vào chuyến. Ảnh bìa cũ bị xoá khỏi kho ảnh.
-- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `MEDIA_NOT_FOUND` 404, `MEDIA_NOT_READY` 409, `MEDIA_KIND_MISMATCH` 422 (định nghĩa ở `media.md`) · `COMMON_IDEMPOTENCY_*`.
+- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `MEDIA_NOT_FOUND` 404, `MEDIA_NOT_READY` 409, `MEDIA_KIND_MISMATCH` 422, `MEDIA_REJECTED` 422 (định nghĩa ở [media.md](media.md) §4) · `COMMON_IDEMPOTENCY_*`.
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng kết quả. Hai người đổi cùng lúc: người sau thắng, không cần `version`.
 - **Dữ liệu và quyền riêng tư:** ảnh có thể chứa người; chỉ thành viên chuyến và người xem chuyến theo mức chia sẻ ([share.md](share.md)) thấy được.
 - **Khác GĐ1:** **endpoint mới**. Phụ thuộc `media.md`.
@@ -302,7 +302,7 @@ calls_ai: no
 ```
 
 - **Response `201`:** `TripMemory`, `version = 1`.
-- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `TRIP_MEMORY_INVALID` 422 · `TRIP_MEMORY_LIMIT_REACHED` 422 (quá 100 ảnh mỗi chuyến `[chờ xác nhận — CQ-D03]`) · `MEDIA_*` · `COMMON_IDEMPOTENCY_*`.
+- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `TRIP_MEMORY_INVALID` 422 · `TRIP_MEMORY_LIMIT_REACHED` 422 (quá 100 ảnh mỗi chuyến `[chờ xác nhận — CQ-D03]`) · `MEDIA_*` ([media.md](media.md) §4) · `COMMON_IDEMPOTENCY_*`.
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng ảnh, không trùng.
 - **Dữ liệu và quyền riêng tư:** như §2.9. Ảnh được kiểm nội dung trước khi người khác ngoài chuyến thấy (NFR-03) `[phụ thuộc FR-NN-87]`.
 - **Khác GĐ1:** **endpoint mới**. Phụ thuộc `media.md`.
@@ -430,7 +430,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3.
 
 ## 4. Mã lỗi
 
-Mã chung: README §1.3. `TRIP_NOT_FOUND`, `TRIP_NOT_OWNER`: [trip.md](trip.md) §4. `TRIP_NOT_EDITOR`: [itinerary.md](itinerary.md) §4. `MEDIA_*`: `media.md` (chưa viết).
+Mã chung: README §1.3. `TRIP_NOT_FOUND`, `TRIP_NOT_OWNER`: [trip.md](trip.md) §4. `TRIP_NOT_EDITOR`: [itinerary.md](itinerary.md) §4. `MEDIA_*`: [media.md](media.md) §4.
 
 | Code | HTTP | messageVi | messageEn | App làm gì |
 |---|---|---|---|---|

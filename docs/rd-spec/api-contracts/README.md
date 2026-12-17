@@ -2,7 +2,7 @@
 
 > **Trạng thái: nháp đề xuất cho Backend**, chưa `signed`. Nguồn: [PRD.md](../PRD.md) v0.8 (88 FR), [USERFLOW.md](../USERFLOW.md), [FEATURE-LIST.md](../FEATURE-LIST.md) v1.5.
 > App là CONSUMER, `afp-backend` là PROVIDER. Bản chính thức nằm ở `specs/afp-ecosystem/api-contracts/` (chỉ đọc ở repo này). Backend duyệt bản nháp này thì chuyển sang đó qua PR của repo spec, cùng dòng `registry.md` và `CASC-E`.
-> Viết theo từng nhóm như PRD, mỗi nhóm dừng chờ Sang duyệt. Đã viết: **khung chung + nhóm A + nhóm B + nhóm C + nhóm D** (Chuyến đi, đi cùng nhau, trên đường; nhóm D chờ duyệt).
+> Viết theo từng nhóm như PRD, mỗi nhóm dừng chờ Sang duyệt. Đã viết: **khung chung + nhóm A + nhóm B + nhóm C + nhóm D + dịch vụ ảnh `media.md`** (Chuyến đi, đi cùng nhau, trên đường; nhóm D và `media.md` chờ duyệt).
 > Khuôn viết từng file và từng endpoint: [_TEMPLATE.md](_TEMPLATE.md).
 
 ## 1. Khung chung
@@ -59,6 +59,7 @@ Mã chung của các nhóm sau (vd xung đột `version`, vai trò trong chuyế
 | Hạn mức AI theo ngày, loại lên lịch | Mức do quản trị đặt `[chờ xác nhận — CQ-B05]`; đặt lại 00:00 giờ Việt Nam | `429 PLANNER_QUOTA_EXCEEDED` | plan.md §2.1, §2.7 · R-00.3, NFR-17 |
 | Hạn mức AI theo ngày, loại trợ lý | Mặc định đề xuất 30 câu mỗi ngày (R-00.3, chưa đo); quản trị đổi ở AD-08; đặt lại 00:00 giờ Việt Nam | `429 ASSISTANT_QUOTA_EXCEEDED` | assistant.md §2.2, §2.11 · R-00.3, NFR-17 |
 | Hạn mức AI theo ngày, loại quét hoá đơn | Mặc định đề xuất 10 lượt mỗi ngày (R-00.3, chưa đo); quản trị đổi ở AD-08; đặt lại 00:00 giờ Việt Nam | `429 RECEIPT_QUOTA_EXCEEDED` | receipt.md §2.1, §2.3 · R-00.3, NFR-17 |
+| Xin tải ảnh lên | Tạm 60 lượt mỗi giờ mỗi người `[chờ xác nhận — OQ-12]` | `429 COMMON_RATE_LIMITED` + `Retry-After` | media.md §1.2, §2.1 |
 | Một lượt lên lịch chạy mỗi lúc cho mỗi người | 1 | `409 PLANNER_JOB_ALREADY_RUNNING` | plan.md §2.1 · R-03.1 |
 
 ### 1.5 Phân trang
@@ -88,7 +89,8 @@ Mỗi file có mục 5 Mock, theo cách của GĐ1: token giả `Bearer mock:<t�
 | D | [expense.md](expense.md) | app | Nháp, chờ duyệt |
 | D | [receipt.md](receipt.md) | app | Nháp, chờ duyệt |
 | D | [ontrip.md](ontrip.md) | app | Nháp, chờ duyệt |
-| E → G, `media.md` | Chưa viết. `media.md` (dịch vụ ảnh dùng chung) viết ngay sau nhóm D, Sang chốt 17/12/2026 | | |
+| D | [media.md](media.md) | app | Nháp, chờ duyệt (dịch vụ ảnh dùng chung; nhóm C, D, E dùng) |
+| E → G | Chưa viết | | |
 
 ## 3. So với contract GĐ1 (nhóm A)
 
@@ -145,7 +147,8 @@ Ghi chú: các file nhóm C đọc theo Backend ở commit `24ed059` (16/12/2026
 |---|---|---|---|
 | `trip-api.md` §2.3 danh sách chỉ chuyến của chủ, sắp theo `updatedAt` | Mọi chuyến là thành viên; thêm `phase`, `scheduleStatus`, `membership`, `myRole`, `nextActivity`, `counts` (trip-manage.md §2.1) | FR-CD-40, R-07.3 | Breaking về shape và phạm vi; cần bảng `trip_member` |
 | `trip-api.md` §2.6 xoá chuyến, một chủ | Chỉ Chủ chuyến xoá, thêm `deletion-preview`, xoá cả dữ liệu cộng tác (trip-manage.md §2.2, §2.3) | FR-CD-41, R-10.4 | Đổi hành vi |
-| Chưa có ảnh bìa, ghi chú, kỷ niệm | trip-manage.md §2.4 → §2.12; ảnh qua `media.md` (chưa viết) | FR-CD-42, 43, 44 | Endpoint mới |
+| Chưa có ảnh bìa, ghi chú, kỷ niệm | trip-manage.md §2.4 → §2.12; ảnh qua `media.md` | FR-CD-42, 43, 44 | Endpoint mới |
+| Chưa có tải ảnh, kho ảnh | media.md: xin chữ ký, tải thẳng lên kho (Cloudinary), báo xong và kiểm nội dung, trạng thái, xoá ảnh chưa dùng; mã `MEDIA_*` | FR-NN-87, NFR-03 | Endpoint mới; **app tải thẳng lên dịch vụ ngoài cần ADR** (rule 09); khai Data safety mục ảnh, chia sẻ với kho ảnh |
 | Chuyến thuộc một tài khoản (`trip.account_id`) | Thành viên, lời mời, mã tham gia, xin vào, người chỉ có tên, đổi vai trò, rời chuyến (collab.md §2.1 → §2.12) | FR-CD-45, R-07.1 → 07.4, 07.7 | Endpoint mới; thay cách kiểm quyền của mọi contract (itinerary, route, place, plan) |
 | Chưa có bình chọn | Tạo, bầu, đóng; nơi thắng vào lịch (collab.md §2.13 → §2.16) | FR-CD-46, R-07.5 | Endpoint mới |
 | Chưa có nhật ký thay đổi | `GET …/activity-log`; xung đột cùng hoạt động do itinerary.md §2.4 báo (collab.md §2.17) | FR-CD-47, R-07.6 | Endpoint mới; cần `trip_change_log` |
@@ -201,9 +204,10 @@ Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026
 | FR-LT-39 | `GET /planner/quota` (lên lịch) · `GET /assistant/quota` (trợ lý) · quản trị AD-08: nhóm F | plan.md §2.7 · assistant.md §2.11 |
 | FR-CD-40 | `GET /trip/trips` | trip-manage.md §2.1 |
 | FR-CD-41 | `GET …/deletion-preview` · `DELETE /trip/trips/{tripId}` · `DELETE …/members/me` (rời chuyến) | trip-manage.md §2.2, 2.3 · collab.md §2.11 |
-| FR-CD-42 | `PUT`, `DELETE …/cover` | trip-manage.md §2.4 |
+| FR-NN-87 | `POST /media/uploads` · `POST …/{mediaId}/complete` · `GET`, `DELETE /media/{mediaId}`. Nhóm E (bài check-in, ảnh đại diện) sẽ dùng cùng luồng | media.md §2.1 → 2.4 |
+| FR-CD-42 | `PUT`, `DELETE …/cover`; ảnh tải bằng media.md | trip-manage.md §2.4 · media.md |
 | FR-CD-43 | `GET`, `POST …/notes` · `PATCH`, `DELETE …/notes/{noteId}` | trip-manage.md §2.5 → 2.8 |
-| FR-CD-44 | `GET`, `POST …/memories` · `PATCH`, `DELETE …/memories/{memoryId}`. Ảnh từ check-in: nhóm E | trip-manage.md §2.9 → 2.12 |
+| FR-CD-44 | `GET`, `POST …/memories` · `PATCH`, `DELETE …/memories/{memoryId}`; ảnh tải bằng media.md. Ảnh từ check-in: nhóm E | trip-manage.md §2.9 → 2.12 · media.md |
 | FR-CD-45 | `GET …/members` · `POST …/invitations` · `GET`, `POST …/join-code`, `…/rotate` · `POST /trip/join-requests` · `POST …/members/named` · `GET /trip/invitations` · `POST …/accept`, `…/decline` · `POST …/decision` · `PATCH`, `DELETE …/members/{memberId}` | collab.md §2.1 → 2.12 |
 | FR-CD-46 | `GET`, `POST …/polls` · `PUT …/polls/{pollId}/vote` · `POST …/close` | collab.md §2.13 → 2.16 |
 | FR-CD-47 | `GET …/activity-log`; xung đột: `409` của itinerary.md §2.4 | collab.md §2.17 · itinerary.md §2.4 |
@@ -214,7 +218,7 @@ Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026
 | FR-CD-54 | `GET …/summary` · `GET`, `POST …/expenses` · `PATCH`, `DELETE …/expenses/{expenseId}`. Đặt ngân sách: trip.md §2.5 | expense.md §2.1 → 2.5 |
 | FR-CD-55 | `POST`, `PATCH …/expenses` (`split`) · `GET …/settlement` · `POST`, `DELETE …/payments` | expense.md §2.3, 2.4, 2.6 → 2.8 |
 | FR-CD-56 | `GET /expense/wallet` | expense.md §2.9 |
-| FR-CD-57 | `POST …/receipt-scans` · `GET /expense/receipt-scans/{scanId}` · `GET /expense/receipt-quota` | receipt.md §2.1 → 2.3 |
+| FR-CD-57 | `POST …/receipt-scans` · `GET /expense/receipt-scans/{scanId}` · `GET /expense/receipt-quota`; ảnh tải bằng media.md | receipt.md §2.1 → 2.3 · media.md |
 
 ## 5. Câu hỏi của contract
 
@@ -253,7 +257,7 @@ Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-C10 | Bỏ một thay đổi mà thay đổi khác phụ thuộc vào nó | optimize.md §2.3 | Mở, tạm Backend bỏ theo và báo |
 | CQ-C11 | Tour đã thêm vào lịch rồi bị ẩn: giữ bản chụp hay đọc lại | tour.md §2.2 | Mở, tạm giữ bản chụp |
 | CQ-C12 | Thứ tự danh sách tour, thang điểm đánh giá (OQ-21) | tour.md §2.1, §3.1 | Mở, tạm quản trị đặt thứ tự, `rating = null` |
-| CQ-C13 | Ảnh người dùng gửi cho La Cà: tải lên bằng dịch vụ nào, `mediaId` từ đâu | assistant.md §2.2 | Sang chốt hướng 17/12/2026: viết `media.md` sau nhóm D. Chờ |
+| CQ-C13 | Ảnh người dùng gửi cho La Cà: tải lên bằng dịch vụ nào, `mediaId` từ đâu | assistant.md §2.2 | Đã giải bằng media.md (loại `assistant_attachment`), chờ duyệt cùng media.md |
 | CQ-C14 | Giới hạn câu hỏi trợ lý, hạn 60 giây, một câu chờ mỗi cuộc, hạn đề xuất 24 giờ | assistant.md §1.2, §2.2 | Đã chốt 17/12/2026 (Sang): 1.000 ký tự, 60 giây, một câu, 24 giờ |
 | CQ-C15 | `note` hoạt động có gửi cho AI không; số điều nhớ tối đa | assistant.md §3.8, §2.8 | Đã chốt 17/12/2026 (Sang): không gửi, tối đa 100 điều |
 | CQ-D01 | Ngày về còn tính "đang đi"; thứ tự Trang chủ | trip-manage.md §2.1 | Mở, tạm còn tính, Trang chủ theo `createdAt` |
@@ -280,5 +284,11 @@ Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-D22 | Dữ liệu địa điểm có `isIndoor` không | ontrip.md §3.2 | Mở, cần bổ sung |
 | CQ-D23 | Tính thời gian đi từ vị trí thiết bị có gửi vị trí ra dịch vụ ngoài không | ontrip.md §2.1, §3.4 | Đã chốt 17/12/2026 (Sang): gửi vị trí cho dịch vụ tuyến đường khi người dùng đã bật; khai Data safety |
 | CQ-D24 | Giờ hiện tại theo máy chủ; làm mới 5 phút; đệm dự báo 30 phút | ontrip.md §1.2 | Mở, tạm như vậy |
+| CQ-M01 | App tải thẳng lên kho ảnh là ngoại lệ mới của "chỉ qua Backend" (rule 09); sửa ADR hay tải qua Backend | media.md §2.1, §2.2 | Mở, tạm tải thẳng, chờ ADR |
+| CQ-M02 | Bỏ toạ độ GPS ở kho ảnh, trên máy, hay cả hai | media.md §1.2, §3.4 | Mở, tạm ở kho ảnh; thêm bước trên máy cần duyệt package |
+| CQ-M03 | Kiểm nội dung ảnh bìa và ảnh kỷ niệm lúc tải hay lúc bật chia sẻ | media.md §1.2 | Mở, tạm kiểm mọi loại trừ hoá đơn và ảnh gửi La Cà |
+| CQ-M04 | Định dạng ảnh (HEIC), cạnh dài tối đa, "10 MB" tính thế nào | media.md §1.2, §2.1 | Mở, tạm JPEG, PNG, WebP, HEIC, HEIF; 2.048 px; 10.485.760 byte |
+| CQ-M05 | Chữ ký 15 phút; ảnh chưa gắn xoá sau 24 giờ; kiểm quá 60 giây là lỗi | media.md §1.2, §2.2, §3.3 | Mở, tạm như vậy |
+| CQ-M06 | URL ký có tự hết hạn không | media.md §1.2, §2.3 | Mở, tạm không; ẩn hoặc xoá thì đổi sang `private` |
 | OQ-15 | Nguồn dự báo thời tiết theo giờ | ontrip.md §2.1 | Mở |
 | OQ-27 | Nhà cung cấp AI có giữ ảnh gửi đến không | receipt.md §3.5, assistant.md §3.8 | Mở, chờ ADR-E03 |

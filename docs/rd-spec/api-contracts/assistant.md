@@ -26,7 +26,7 @@ calls_ai: yes
 **Ngoài file này:**
 - Gọi La Cà trong chuyện nhóm của chuyến (FR-KP-72, R-12.3) dùng lượt trợ lý của người gọi; thuộc nhóm E.
 - Quét hoá đơn có hạn mức riêng (nhóm D, RD-54h). Quản trị đổi mức ở AD-08 (nhóm F).
-- Ảnh người dùng gửi cần dịch vụ ảnh (`media`), chưa có contract (CQ-C13).
+- Ảnh người dùng gửi tải lên bằng dịch vụ ảnh [media.md](media.md), loại `assistant_attachment` (CQ-C13 đã giải bằng file đó, chờ duyệt).
 
 ### 1.2 Quy ước áp dụng cho file này
 
@@ -105,7 +105,7 @@ calls_ai: yes
 | body | `conversationId` | UUIDv7 \| null | — | Cuộc của người gọi | thường | `null` ⇒ tạo cuộc mới |
 | body | `tripId` | UUIDv7 \| null | — | Chỉ khi `conversationId = null` | thường | Gắn cuộc mới với một chuyến để La Cà đọc lịch |
 | body | `text` | string | ✔ nếu không có ảnh | 1–1.000 ký tự (Sang chốt 17/12/2026, CQ-C14) | PII | Câu hỏi |
-| body | `attachments` | `{ mediaId }[]` | — | 0–3 ảnh | PII (ảnh người dùng) | Ảnh đã tải lên ([CQ-C13]) |
+| body | `attachments` | `{ mediaId }[]` | — | 0–3 ảnh, mỗi ảnh loại `assistant_attachment`, `status = ready`, của người gọi; lỗi `MEDIA_*` ở [media.md](media.md) §4 | PII (ảnh người dùng) | Ảnh đã tải lên bằng [media.md](media.md) §2.1, §2.2 |
 
 ```json
 { "conversationId": null, "tripId": "01900000-0000-7000-8000-0000000b0001",
@@ -133,7 +133,7 @@ calls_ai: yes
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng tin, không trừ lượt lần hai, không gọi AI lần hai.
 - **Dữ liệu và quyền riêng tư:** gửi sang nhà cung cấp AI những gì khai ở §3.8. `text` và ảnh là PII, không ghi log.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có.
-- **Câu hỏi mở:** CQ-C13 (chờ `media.md`, viết sau nhóm D).
+- **Câu hỏi mở:** CQ-C13 đã giải bằng [media.md](media.md); còn các câu hỏi mở của chính file đó (CQ-M01 → M06).
 
 ### 2.3 `GET /api/app/v1/assistant/conversations/{conversationId}` — nội dung một cuộc
 
@@ -431,6 +431,6 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:viewer` (Người xem). Mỗi câu 
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-C13 | Ảnh người dùng gửi cho La Cà: tải lên bằng dịch vụ ảnh nào, `mediaId` từ đâu | §2.2 | Sang chốt 17/12/2026: viết `media.md` sau nhóm D, dùng chung với quét hoá đơn và ảnh nhật ký. Tới lúc đó `attachments` giữ nguyên, chờ (Cloudinary, TECH-ARCHITECTURE v0.3 4.8) |
+| CQ-C13 | Ảnh người dùng gửi cho La Cà: tải lên bằng dịch vụ ảnh nào, `mediaId` từ đâu | §2.2 | Sang chốt 17/12/2026: viết `media.md` sau nhóm D, dùng chung với quét hoá đơn và ảnh nhật ký. **Đã giải:** [media.md](media.md), loại `assistant_attachment`, không qua kiểm nội dung; ảnh tới nhà cung cấp AI thì khai ở §3.8 (OQ-27) |
 | CQ-C14 | Độ dài tối đa câu hỏi; hạn 60 giây; chỉ một câu `pending` mỗi cuộc; hạn đề xuất 24 giờ | §1.2, §2.2, §3.3 | **Đã chốt 17/12/2026 (Sang):** 1.000 ký tự; 60 giây; một câu; 24 giờ |
 | CQ-C15 | `note` của hoạt động có gửi cho AI không; số điều nhớ tối đa | §3.8, §2.8 | **Đã chốt 17/12/2026 (Sang):** không gửi `note`; tối đa 100 điều |
