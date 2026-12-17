@@ -1,10 +1,10 @@
 # Feature List — AI Travel Planner theo bộ prototype RD
 
-> Schema: FL-1.0 · Version: v1.5 · Ngày: 15/12/2026
+> Schema: FL-1.0 · Version: v1.6 · Ngày: 17/12/2026
 > Nguồn: prototype `spikes/design/` (41 màn, 365 khung) · trang quản trị `spikes/design/admin.html` (10 màn AD) · [DANH-MUC.md](../../spikes/design/DANH-MUC.md) · [TINH-NANG.md](../../spikes/design/TINH-NANG.md)
-> PRD nguồn: chưa có. Thứ tự do Sang chốt: FL → userflow → PRD → API contract. Mã tính năng `F-NN` đặt ở file này, PRD viết sau sẽ dùng lại đúng mã.
+> PRD nguồn: [PRD.md](PRD.md) v0.8. Khi FL, userflow và PRD vênh nhau thì theo PRD (ghi nhận 17/12/2026, journal 2026-12-17-doi-scope-lay-rd-spec-lam-nen). Thứ tự viết: FL → userflow → PRD → API contract. Mã tính năng `F-NN` đặt ở file này, PRD dùng lại đúng mã.
 > Quyết định nền: [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md)
-> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27). · v1.4: theo câu hỏi mở của PRD, F-11 bỏ chọn ngôn ngữ (chỉ tiếng Việt), F-10 bỏ vị trí nền, F-01 đăng ký dùng câu chung; RD-71, RD-39b, RD-47d chờ sửa (journal mục 34–36). · v1.5: F-79 sang Won't (không có trang web công khai, journal mục 43); F-36 thêm chấm điểm tour của người dùng, chờ vẽ màn (journal mục 40).
+> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27). · v1.4: theo câu hỏi mở của PRD, F-11 bỏ chọn ngôn ngữ (chỉ tiếng Việt), F-10 bỏ vị trí nền, F-01 đăng ký dùng câu chung; RD-71, RD-39b, RD-47d chờ sửa (journal mục 34–36). · v1.5: F-79 sang Won't (không có trang web công khai, journal mục 43); F-36 thêm chấm điểm tour của người dùng, chờ vẽ màn (journal mục 40). · v1.6 (17/12/2026, đồng bộ theo PRD v0.8): F-48 link chưa cài app mở trang web chờ của Backend, không App Links; ghi chấm điểm tour vào dòng F-36 (Cần CR) và coverage F-36 thành Thiếu một phần; sửa bảng Đếm (Could 24, Won't 2); F-78 vào sitemap.
 
 ## Config digest
 
@@ -94,7 +94,7 @@ Quy ước mã: `SCR-EU-NN` dùng đúng số của màn RD (`SCR-EU-63` = RD-63
 | SCR-EU-66 | Hôm nay trên đường đi | page | detail | 66, 66b–66g | 11 (chuyến đang đi); 05g | F-52, F-53 |
 | SCR-EU-22 | Chi tiêu | tab | detail | 22, 22b–22l | 63; 36; 57h | F-54, F-55, F-56 |
 | SCR-EU-54 | Quét hoá đơn | modal | detail | 54, 54b–54g | 22f; 63l | F-57 |
-| SCR-EU-60 | Khám phá | page | top-level | 60, 60b, 60g | Thanh dưới | F-61, F-71 |
+| SCR-EU-60 | Khám phá | page | top-level | 60, 60b, 60g | Thanh dưới | F-61, F-71, F-78 |
 | SCR-EU-04 | Tìm | page | detail | 04, 04b–04h | 60 | F-65 |
 | SCR-EU-02 | Bản đồ khám phá | page | detail | 02, 02b–02l | 60 | F-66 |
 | SCR-EU-06 | Chi tiết địa điểm | page | detail | 06, 06b–06n | 02; 04; 09d; 10b; 56 | F-58, F-59, F-60, F-75 |
@@ -120,7 +120,7 @@ Quy ước mã: `SCR-EU-NN` dùng đúng số của màn RD (`SCR-EU-63` = RD-63
 | SCR-EU-71 | Đăng ký, đăng nhập | page | 71, 71b–71h | `[HỆ THỐNG]` | F-01, F-02, F-05 |
 | SCR-EU-72 | Xác minh email, đặt lại mật khẩu | page | 72, 72d, 72e, 72f, 72g | `[HỆ THỐNG]` | F-03, F-04 |
 | SCR-EU-73 | Hồ sơ du lịch | page | 73, 73b–73g | `[HỆ THỐNG]` | F-07 |
-| SCR-EU-39 | Cài đặt | page | 39, 39b–39l, 39n–39p | `[HỆ THỐNG]` | F-09, F-11, F-12, F-13, F-15 |
+| SCR-EU-39 | Cài đặt | page | 39, 39b–39l, 39n–39p | `[HỆ THỐNG]` | F-09, F-11, F-12, F-13, F-15, F-78 |
 | SCR-EU-47 | Quyền riêng tư | page | 47, 47b–47h | `[HỆ THỐNG]` | F-10, F-38, F-71 |
 | SCR-EU-74 | Xoá tài khoản | page | 74, 74b, 74c, 74d | `[HỆ THỐNG]` | F-08 |
 | SCR-EU-05 | Thông báo | page | 05, 05b–05h | `[HỆ THỐNG]` | F-76, F-77, F-53, F-45 |
@@ -206,7 +206,7 @@ Cột "Hợp đồng": `SOW` = có trong SOW hoặc BRD · `Cần CR` = vượt 
 | F-33 | Chi phí ước tính: tổng theo số người, 6 nhóm có chi tiết, dự phòng, phần chưa gồm, so với ngân sách, tạm tính 1 người | EU-64 | Must | SOW |
 | F-34 | Tối ưu lịch trình: gần hơn, rẻ hơn, sắp lại điểm dừng; so trước và sau; bỏ từng thay đổi; giữ nơi cố định và ngày đã qua; hoàn tác | EU-65 | Should | SOW |
 | F-35 | Bản đồ chuyến đi: điểm đánh số, tuyến, chọn ngày hoặc cả chuyến, danh sách chặng, nơi không định vị được | EU-56 · EU-10: 10e | Must | SOW |
-| F-36 | Tour: danh sách, chi tiết, giá gồm và chưa gồm, thêm vào lịch, mở trang nhà cung cấp; app không bán | EU-19 · EU-18: 18d | Could | SOW |
+| F-36 | Tour: danh sách, chi tiết, giá gồm và chưa gồm, thêm vào lịch, mở trang nhà cung cấp, điểm đánh giá do người dùng app chấm; app không bán | EU-19 · EU-18: 18d · màn chấm điểm chưa vẽ | Could | SOW (chấm điểm: Cần CR) |
 | F-37 | Trợ lý La Cà: hỏi đáp, gợi ý nơi, gửi ảnh, đề xuất sửa lịch có so trước và sau, đồng ý mới đổi; nhiều cuộc trò chuyện | EU-28: 28–28g, 28i · EU-01 | Should | SOW (sửa lịch bằng câu nói) · Cần CR (hỏi đáp, gửi ảnh) |
 | F-38 | Ghi nhớ sở thích của La Cà: xem, quên từng điều, tắt và xoá hết | EU-28: 28h · EU-47: 47b, 47c | Could | Cần CR |
 | F-39 | Hạn mức AI theo ngày: số lượt còn, hết lượt khoá ô gõ và báo giờ dùng lại; lỗi của AI không trừ lượt | EU-28: 28h, 28k, 28g · S05 | Must | SOW |
@@ -223,7 +223,7 @@ Cột "Hợp đồng": `SOW` = có trong SOW hoặc BRD · `Cần CR` = vượt 
 | F-45 | Đi cùng nhau: thành viên, mời bằng tên người dùng, mã hoặc link, người chỉ có tên, xin vào bằng mã, duyệt, lời mời hết hạn, rời chuyến | EU-13: 13–13d, 13k, 13l · EU-05: 05b, 05c, 05d, 05h · M02 | Should | SOW |
 | F-46 | Bình chọn: tối đa 5 nơi, mỗi người một phiếu đổi được, Chủ chuyến đóng và chọn khi hoà, nơi thắng vào lịch | EU-13: 13e–13h · EU-03: 03b | Could | SOW |
 | F-47 | Nhật ký thay đổi và xử lý hai người cùng sửa một hoạt động | EU-13: 13i, 13m · EU-39: 39h | Should | SOW |
-| F-48 | Chia sẻ chuyến 3 mức (riêng tư, chỉ link, công khai), đổi link, chọn phần người xem thấy, đăng lên Khám phá, sửa và gỡ bài. Người nhận link phải cài app và đăng nhập mới xem được: chưa cài thì link mở Google Play | EU-14 · EU-10: 10k | Should | SOW |
+| F-48 | Chia sẻ chuyến 3 mức (riêng tư, chỉ link, công khai), đổi link, chọn phần người xem thấy, đăng lên Khám phá, sửa và gỡ bài. Người nhận link phải cài app và đăng nhập mới xem được: chưa cài thì link mở trang web chờ của Backend, có nút Mở app và Tải từ Google Play | EU-14 · EU-10: 10k | Should | SOW |
 | F-49 | Xuất bảng lịch trình A4 thành PDF, bật tắt chi phí, gửi vào trò chuyện của chuyến | EU-16: 16, 16b, 16c | Could | Cần CR |
 | F-50 | Mẫu lịch trình xin visa tiếng Anh; thông tin hộ chiếu chỉ ở máy | EU-16: 16d, 16e, 16f | Could | Cần CR |
 | F-51 | Nhìn lại chuyến: phim trên bản đồ, chọn ngày, tốc độ, xuất video dọc hoặc vuông trên máy | EU-15 | Could | Cần CR |
@@ -323,7 +323,7 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-33 | Must | EU-64 | Đủ | |
 | F-34 | Should | EU-65 | Đủ | |
 | F-35 | Must | EU-56 | Đủ | |
-| F-36 | Could | EU-19, EU-18 | Đủ | |
+| F-36 | Could | EU-19, EU-18 | Thiếu một phần | Chấm điểm tour của người dùng chờ vẽ màn (PRD OQ-21) |
 | F-37 | Should | EU-28 | Đủ | |
 | F-38 | Could | EU-28, EU-47 | Đủ | |
 | F-39 | Must | EU-28, S05 | Đủ | Hết lượt ở 28k, 01u, 62f, 54h; quản trị đặt hạn mức ở AD-08 |
@@ -335,7 +335,7 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-45 | Should | EU-13, EU-05, M02 | Đủ | Đổi vai trò ở 13n, 13o; dùng chữ "Chủ chuyến" |
 | F-46 | Could | EU-13, EU-03 | Đủ | |
 | F-47 | Should | EU-13, EU-39 | Đủ | |
-| F-48 | Should | EU-14, EU-10 | Đủ | Link mở app nếu đã cài, chưa cài thì mở Google Play (Sang chốt 15/12). Cần App Links: lệch rule 02 ("không dùng App Links"), ghi ở API |
+| F-48 | Should | EU-14, EU-10 | Đủ | Link mở trang web chờ của Backend, chỉ có nút Mở app và Tải từ Google Play; không App Links, khớp rule 02 (PRD OQ-23) |
 | F-49 | Could | EU-16 | Đủ | |
 | F-50 | Could | EU-16 | Đủ | |
 | F-51 | Could | EU-15 | Đủ | |
@@ -385,11 +385,11 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 |---|---|---|
 | Must | 30 | 2 (F-80, F-81) |
 | Should | 34 | 8 |
-| Could | 25 | 20 |
-| Won't | 1 | 0 |
+| Could | 24 | 20 |
+| Won't | 2 | 0 |
 | **Cộng** | **90** | **30** |
 
-Trạng thái phủ: Đủ 81 · Thiếu một phần 3 (F-01, F-10, F-11) · Thiếu 0 · N/A 6. 90 mã ở mục 3 đều có dòng ở mục 4.
+Trạng thái phủ: Đủ 80 · Thiếu một phần 4 (F-01, F-10, F-11, F-36) · Thiếu 0 · N/A 6. 90 mã ở mục 3 đều có dòng ở mục 4.
 
 ## 5. Việc cần làm trước tầng sau
 
