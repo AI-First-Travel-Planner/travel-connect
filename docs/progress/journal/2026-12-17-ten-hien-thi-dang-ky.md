@@ -1,16 +1,17 @@
 # 2026-12-17 · spike/rd-71-ten-hien-thi · Thêm ô tên hiển thị ở màn Đăng ký (RD-71b)
 
-- Ghi nhận: **Chủ dự án chốt** "Tôi muốn đổi thêm tên người dùng vào màn đăng ký", rồi chọn tại chỗ: (1) là **tên hiển thị**, không phải tên người dùng duy nhất (F-68, R-12.4); (2) **bắt buộc**, chỉ ở đăng ký bằng email, đăng ký Google (RD-71h) không hỏi; (3) lượt này chỉ sửa mockup, page spec và contract để phiếu riêng. Treo: `08-design-spec` luật 1 không bị treo (RD-71 đã có page spec); chỉ đi trước page spec ở ô mới, ghi ở mục "Chờ" dưới.
+- Ghi nhận: **Chủ dự án chốt** "Tôi muốn đổi thêm tên người dùng vào màn đăng ký", rồi chọn tại chỗ: (1) là **tên hiển thị**, không phải tên người dùng duy nhất (F-68, R-12.4); (2) **bắt buộc**, chỉ ở đăng ký bằng email, đăng ký Google (RD-71h) không hỏi; (3) lượt này chỉ sửa mockup, page spec và contract để phiếu riêng. Treo: `08-design-spec` luật 1 không bị treo (RD-71 đã có page spec); chỉ đi trước page spec ở ô mới, ghi ở mục "Phiếu page spec và contract" dưới.
 - AC (EARS): (1) Khi mở Đăng ký, thấy ô "Tên của bạn" (biểu tượng người) trên ô Email. (2) Khi bấm "Tạo tài khoản" mà ô tên trống hoặc chỉ có dấu cách, dưới ô hiện "Nhập tên của bạn." và con trỏ nhảy vào ô tên nếu đó là ô lỗi đầu tiên; gõ lại thì lỗi mất. (3) Khi đăng ký xong, tên đã cắt dấu cách hai đầu thành tên trong hồ sơ, Trang chủ chào đúng tên đó. (4) Đăng ký bằng Google không thêm ô nào.
 - Làm: `spikes/design/man-71.js`, thêm ô `n` vào `STATE.au.f`, `fd71` (biểu tượng, `autocomplete="name"`), `SCREEN.signup`, `check71`, `make71`, `enter71` (ghi `S.me36.n`).
 - Đã kiểm trên trình duyệt: khung RD-71b có ba ô; khung RD-71c hiện bốn lỗi, con trỏ ở ô tên; đăng ký xong sang RD-72, Trang chủ "Chào Minh Thư"; nút "Tạo tài khoản" còn trong khung khi chưa cuộn. Chưa thử trên máy thật, chưa xem giao diện tối.
 
-## Chờ (không làm ở lượt này)
+## Phiếu page spec và contract (làm cùng ngày)
 
-- Page spec `rd-71-dang-ky-dang-nhap.md` (trong `specs/`, chỉ đọc): thêm ô "Tên của bạn" vào bố cục Đăng ký, câu lỗi "Nhập tên của bạn." vào bảng Trạng thái, mục Dữ liệu hiển thị. Page spec cũ `scr-app-53-dang-ky.md` còn ghi "Không hỏi tên hiển thị", cần soát lại.
-- Contract `account.md` §2.2: request thêm `displayName` (bắt buộc), `fieldErrors` thêm lỗi ô này, đổi là bump version và `CASC-E`. `account.md` dòng 848 đang ghi nhóm E mới thêm `displayName`.
-- Độ dài tối đa và ký tự cho phép của tên chưa có trong PRD; mockup chưa giới hạn.
-- Đăng nhập Google lần đầu giữ tên mặc định của mockup, chưa lấy tên từ tài khoản Google ở RD-71h (đã có từ trước).
+- Ghi nhận: **Chủ dự án chốt** "làm phiếu page spec và contract cho ô tên hiển thị" ⇒ lập phiếu CR nháp và sửa contract bộ RD. Không sửa `specs/` (chỉ đọc) và không sửa PRD bộ RD trong lượt này.
+- Phiếu: `docs/progress/cr-drafts/CR-NHAP-ten-hien-thi-dang-ky.md`. Chưa cấp mã CR. Đề xuất nấc L2, lên L1 nếu AC-TK-01.1 đã ký. Ghi mười một điểm cần sửa ở page spec RD-71, `scr-app-53`, PRD và contract, kèm AC đề xuất AC-TK-01.6.
+- Contract: `docs/rd-spec/api-contracts/account.md` v0.3 → v0.4-draft. Thêm `displayName` (bắt buộc) ở §2.2, vào `Account` §3.1 (nên §2.3, §2.5, §2.6 trả thêm), §2.5 lấy từ token Google, hai mã lỗi `ACCOUNT_DISPLAY_NAME_REQUIRED` và `ACCOUNT_DISPLAY_NAME_TOO_LONG`, mock, changelog. Kiểm tên chạy trước khi tra email đã có tài khoản, để không lộ email nào đã đăng ký (BR-03).
+- Câu hỏi mở **OQ-28** (độ dài, ký tự cho phép; tạm 50) và **OQ-29** (Google không có tên; tạm `null`). Lúc đầu tôi đặt OQ-15, OQ-16 rồi phát hiện trùng với hai OQ đã có trong PRD (thời tiết, câu kể không có điểm đến), nên đổi sang mã tiếp theo trước khi commit. Mã OQ của contract dùng chung bảng với PRD; PRD chưa có hai dòng này, ghi trong phiếu (điểm 10).
+- Chưa làm: page spec RD-71 và `scr-app-53` (trong `specs/`); PRD bộ RD (FR-TK-01, 02, Mục 5, bảng OQ); sửa mockup RD-71h lấy tên từ tài khoản Google; rule 04 thêm "tên" vào danh sách không ghi log; Data safety kiểm đã khai loại "Tên" chưa.
 
 ## Lỗi `AVATAR` khai báo hai lần (đã sửa cùng ngày, commit riêng)
 
