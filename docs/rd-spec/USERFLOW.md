@@ -1,9 +1,9 @@
 # Userflow — AI Travel Planner theo bộ prototype RD
 
-> Version: v1.0 · Ngày: 15/12/2026 · Trạng thái: Sang duyệt 15/12/2026
-> Nguồn: [FEATURE-LIST.md](FEATURE-LIST.md) v1.3 (mã `F-NN`, `SCR-*`) · prototype `spikes/design/` (41 màn, 365 khung) · `spikes/design/admin.html` (10 màn AD) · [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md)
+> Version: v1.1 · Ngày: 17/12/2026 · Trạng thái: Sang duyệt 15/12/2026; v1.1 đồng bộ theo PRD v0.8 (thêm R-11.6, sửa F-79, link chưa cài app)
+> Nguồn: [FEATURE-LIST.md](FEATURE-LIST.md) v1.6 (mã `F-NN`, `SCR-*`) · prototype `spikes/design/` (41 màn, 365 khung) · `spikes/design/admin.html` (10 màn AD) · [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md)
 > Thứ tự đã chốt: FL → **userflow** → PRD → API contract. PRD viết sau dùng lại mã luồng `UF-NN` và mã quy tắc `R-NN.n` ở file này.
-> Bản userflow cũ vẽ mọi cạnh điều hướng của bản 350 khung (`spikes/design/USERFLOW.md`) đã xoá ngày 15/12/2026, xem lại trong lịch sử git. Tệp này vẽ luồng nghiệp vụ, mỗi cạnh có quy tắc, dùng mã của FL v1.3.
+> Bản userflow cũ vẽ mọi cạnh điều hướng của bản 350 khung (`spikes/design/USERFLOW.md`) đã xoá ngày 15/12/2026, xem lại trong lịch sử git. Tệp này vẽ luồng nghiệp vụ, mỗi cạnh có quy tắc, dùng mã của FL v1.6.
 
 ## Cách đọc
 
@@ -38,7 +38,7 @@ Nguyên tắc chung cho mọi luồng (FL, Config digest):
 | UF-10 | Quản lý chuyến, sau chuyến: kỷ niệm, nhìn lại, xuất, xoá | F-41 → F-44, F-49, F-50, F-51 | Must |
 | UF-11 | Khám phá: tìm, bản đồ, địa điểm, sự kiện, tour, đóng góp | F-58 → F-61, F-65 → F-67, F-74, F-75, F-78 | Must |
 | UF-12 | Cộng đồng: bài, bình luận, theo dõi, chặn, báo cáo, trò chuyện | F-63, F-68 → F-73 | Must |
-| UF-13 | Cài đặt, quyền riêng tư, thông báo, đăng xuất, xoá tài khoản | F-08 → F-13, F-15, F-77, F-79 | Must |
+| UF-13 | Cài đặt, quyền riêng tư, thông báo, đăng xuất, xoá tài khoản | F-08 → F-13, F-15, F-77 | Must |
 | UF-14 | Quản trị: báo cáo, khoá tài khoản, đóng góp, danh mục, hạn mức, góp ý, nhật ký | F-80 → F-86 | Must |
 
 ---
@@ -345,7 +345,7 @@ flowchart TD
   b14 -->|"Về Riêng tư · R-08.3"| a14
   nolich["Chuyến chưa có lịch"] --> g14["RD-14g Chưa chia sẻ được"]
   link(["Người nhận bấm link"]) --> app{"Đã cài app?"}
-  app -->|"Chưa · R-08.4"| play["Mở Google Play"]
+  app -->|"Chưa · R-08.4"| play["Trang web chờ: nút Mở app, Tải từ Google Play"]
   app -->|"Rồi, chưa đăng nhập"| login["UF-01, xong mở đúng chuyến"]
   app -->|"Rồi, đã đăng nhập"| v10["RD-10 Chuyến được chia sẻ"]
   login --> v10
@@ -444,6 +444,7 @@ flowchart TD
 flowchart TD
   a60["RD-60 Khám phá"] -->|"Tìm"| a04["RD-04 Tìm"]
   a60 -->|"Bản đồ"| a02["RD-02 Bản đồ khám phá"]
+  a60 -->|"Dịch bài · R-11.6"| h60["RD-60h Bài đã dịch, xem lại bản gốc"]
   a02 -->|"Gần bạn, chưa có quyền · R-09.1"| k02["RD-02k"]
   a02 -->|"Thành phố chưa có dữ liệu · R-11.1"| l02["RD-02l Chưa hỗ trợ"]
   a04 -->|"Không thấy"| h04["RD-04h"]
@@ -474,6 +475,7 @@ flowchart TD
 | R-11.3 | Thêm sự kiện vào chuyến chỉ hiện các chuyến trùng ngày. Sự kiện chưa rõ ngày, giờ, phí thì hiện "chưa xác định" | F-67, journal mục 21 |
 | R-11.4 | App không bán tour hay vé. Không có link nhà cung cấp thì không có nút mở trang | F-36, journal mục 20 |
 | R-11.5 | Nơi đã có trong app thì không gửi trùng, mở nơi có sẵn | RD-42e |
+| R-11.6 | Công tắc "Tự động dịch bài viết" ở Cài đặt, từng bài có nút "Dịch sang tiếng Việt" (RD-60h), xem lại được bản gốc. Chỉ dịch sang tiếng Việt, dịch máy qua Backend, không tính vào hạn mức AI | F-78, PRD OQ-25 |
 
 ---
 
@@ -600,7 +602,7 @@ flowchart TD
 | F-13 | UF-00, UF-13 | F-45 → F-47 | UF-07 | F-76 | UF-03, UF-07 |
 | F-14 | Won't, không có luồng | F-48 | UF-08 | F-77 | UF-13 |
 | F-15 | UF-13, UF-14 | F-49 → F-51 | UF-10 | F-78 | UF-11 |
-| F-16, F-19 → F-22 | UF-03 | F-52 → F-57 | UF-09 | F-79 | UF-13 |
+| F-16, F-19 → F-22 | UF-03 | F-52 → F-57 | UF-09 | F-79 | Won't, không có luồng |
 | F-17, F-18, F-23 | UF-04 | F-58 → F-61 | UF-11 | F-80 → F-86 | UF-14 |
 | F-24 → F-29 | UF-05 | | | F-87 → F-90 | Không có màn; quy tắc ở R-09.7, R-11.1, R-12.5, R-09.3 |
 
