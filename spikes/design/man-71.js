@@ -2,7 +2,7 @@
 /* Tài khoản bị quản trị viên khoá vì vi phạm. Chỉ báo khoá khi đã đúng mật khẩu hoặc đúng tài khoản Google, để không lộ email nào có tài khoản */
 const BAN71 = 'lan.chi@example.com';
 /* acc: các tài khoản có trong bản mẫu; ok false là email chưa xác minh. Mật khẩu của tài khoản có sẵn: dulich2026 */
-STATE.au = () => ({ mail: MAIL39, ok: null, g: false, bad: 0, exp: false, gm: '', msg: '', f: { n: '', e: '', p: '', ck: false, show: false }, er: {}, acc: [{ m: MAIL39, p: 'dulich2026', ok: true, old: true }, { m: BAN71, p: 'dulich2026', ok: true, ban: true }] });
+STATE.au = () => ({ mail: MAIL39, ok: null, g: false, bad: 0, exp: false, gm: '', gn: '', msg: '', f: { n: '', e: '', p: '', ck: false, show: false }, er: {}, acc: [{ m: MAIL39, p: 'dulich2026', ok: true, old: true }, { m: BAN71, p: 'dulich2026', ok: true, ban: true }] });
 const GG71 = [[MAIL39, 'Hoài An'], ['an.nguyen@example.com', 'Nguyễn An']];
 const MAIL71 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const fd71 = (S, k, t, type, more = '', hint = '') => {
@@ -70,13 +70,13 @@ Object.assign(ACT, {
   /* Huỷ ở bước Google thì chỉ đóng, không báo lỗi */
   pick71(app, m) {
     const { au } = app.S, ac = au.acc.find(x => x.m === m); app.close();
-    if (!ac) { au.gm = m; au.f.ck = false; au.er = {}; return ACT.go(app, 'gconsent', ''); }
+    if (!ac) { au.gm = m; au.gn = GG71.find(g => g[0] === m)?.[1] || ''; au.f.ck = false; au.er = {}; return ACT.go(app, 'gconsent', ''); }
     if (ac.ok === false) { Object.assign(au, { er: {}, msg: '', f: { ...STATE.au().f, e: m } }); if (app.top().n !== 'login') ACT.to71(app, 'login'); else app.draw(); return app.toast('Email này đã đăng ký bằng mật khẩu nhưng chưa xác minh. Hãy đăng nhập bằng email và mật khẩu trước.'); }
     if (ac.ban) return app.open('ban71');
     enter71(app, ac, { g: true });
   },
   appeal71(app) { app.close(); app.toast('Đang mở ứng dụng email để gửi yêu cầu xem lại'); },
-  gc71(app) { const { S } = app; if (!check71(S)) return bad71(app); const ac = { m: S.au.gm, ok: true, g: true }; S.au.acc.push(ac); enter71(app, ac); },
+  gc71(app) { const { S } = app; if (!check71(S)) return bad71(app); const ac = { m: S.au.gm, ok: true, g: true, n: S.au.gn }; S.au.acc.push(ac); enter71(app, ac); },
 });
 const fill71 = (e, p) => app => { Object.assign(app.S.au.f, { e, p }); app.draw(); };
 MAN.push(['71', 'Đăng ký, đăng nhập', 'welcome', [

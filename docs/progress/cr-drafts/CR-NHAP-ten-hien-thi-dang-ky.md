@@ -70,6 +70,7 @@ Chủ dự án chốt tại chỗ ngày 17/12/2026: đây là **tên hiển th�
 ### 3.2 Đã làm sẵn
 
 - Mockup RD-71b, 71c: `spikes/design/man-71.js`. Kiểm trên trình duyệt: bốn lỗi hiện đúng, con trỏ ở ô tên, đăng ký xong Trang chủ chào đúng tên.
+- Mockup RD-71h: đăng ký Google lấy tên từ tài khoản Google đã chọn, khớp contract §2.5 và AC-TK-02.5. Kiểm trên trình duyệt: tài khoản Google mới "Nguyễn An" thì Trang chủ chào "Nguyễn An"; tài khoản có sẵn và đăng ký email không đổi.
 - Contract `account.md` v0.4-draft, README §5 thêm OQ-28, OQ-29.
 
 ### 3.3 Câu còn mở
@@ -78,7 +79,6 @@ Chủ dự án chốt tại chỗ ngày 17/12/2026: đây là **tên hiển th�
 |---|---|---|
 | OQ-28 | Độ dài tối đa và ký tự cho phép của tên hiển thị | 1 đến 50 ký tự sau khi bỏ khoảng trắng hai đầu, không cấm ký tự. Mockup chưa giới hạn. Suy luận, chưa đo |
 | OQ-29 | Tài khoản Google mà token không có tên thì `displayName` là gì, và màn nào hiện nhãn thiếu dữ liệu | `null`. Chờ người thẩm định chọn: nhãn thiếu dữ liệu theo design spec, hoặc yêu cầu nhập tên ở lần đầu |
-| — | Mockup đăng ký Google (RD-71h) chưa lấy tên từ tài khoản Google; vẫn dùng tên mặc định của mockup | Sửa mockup khi phiếu được duyệt, để khớp contract §2.5 |
 
 ### 3.4 Rủi ro
 

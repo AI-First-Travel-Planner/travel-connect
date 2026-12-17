@@ -1529,7 +1529,7 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Đủ 7 nhóm:
 |---|---|---|
 | RD-71b, 71c | Đăng ký với email đã có tài khoản: bỏ câu "Email này đã có tài khoản", sang RD-72 như đăng ký mới | OQ-02 |
 | RD-71b, 71c | Thêm ô "Tên của bạn" trên ô Email, lỗi "Nhập tên của bạn." Đã vẽ trong mockup (commit `a32866c`) | AC-TK-01.1, 01.6 |
-| RD-71h | Đăng ký Google: tên hiển thị lấy từ tài khoản Google đã chọn; mockup chưa làm | AC-TK-02.5 |
+| RD-71h | Đăng ký Google: tên hiển thị lấy từ tài khoản Google đã chọn. Đã làm trong mockup | AC-TK-02.5 |
 | RD-39b | Gỡ mục chọn ngôn ngữ | OQ-08 |
 | RD-47d | Gỡ công tắc "Báo trễ khi không mở ứng dụng" | OQ-07 |
 | RD-62 | Chưa có số người thì nhãn chi phí ghi "tạm tính 1 người" thay cho "mỗi người" | BR-01, R-03.2 |
