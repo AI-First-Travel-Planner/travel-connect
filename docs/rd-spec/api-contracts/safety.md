@@ -78,7 +78,7 @@ calls_ai: no
 - **Phủ:** AC-KP-71.1, AC-KP-69.2 · R-12.1.
 - **Màn gọi và luồng:** RD-08g, sau bước hỏi xác nhận; app báo "Đã chặn <tên>".
 - **Auth:** Bearer.
-- **Response `200`:** `{ "block": Block }` (§3.1).
+- **Response `200`:** `{ "block": BlockedPerson }` (§3.1).
 - **Quy tắc nghiệp vụ:**
   1. Hiệu lực ngay, hai chiều (§1.2). Cùng giao dịch: bỏ theo dõi **cả hai chiều**; huỷ lời mời và yêu cầu vào chuyến đang chờ giữa hai người; hết lời mời nhắn tin đang mở.
   2. Chặn lại người đã chặn: `200`, không đổi (idempotent).
@@ -102,7 +102,7 @@ calls_ai: no
 
 - **Phủ:** AC-KP-71.2. **Màn:** RD-47e (Quyền riêng tư). **Auth:** Bearer.
 - **Request:** query `limit` (1–50, mặc định 30), `cursor`.
-- **Response `200`:** `Block[]` (§3.1), mới chặn trước, `page`.
+- **Response `200`:** `BlockedPerson[]` (§3.1), mới chặn trước, `page`.
 
 ```json
 { "success": true, "data": [
@@ -158,7 +158,7 @@ calls_ai: no
 
 ## 3. Mô hình dữ liệu
 
-### 3.1 `Block`
+### 3.1 `BlockedPerson`
 
 | Field | Kiểu | Null | Nghĩa của null | Phân loại | Mô tả |
 |---|---|---|---|---|---|
