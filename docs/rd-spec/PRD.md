@@ -1,6 +1,6 @@
 # PRD — AI Travel Planner theo bộ prototype RD
 
-> Schema: DEV-PRD-1.1 · Version: v0.8 (đủ 7 nhóm, Sang duyệt; còn 15 câu hỏi mở, chốt khi viết API) · Ngày: 2026-12-17
+> Schema: DEV-PRD-1.1 · Version: v0.8 (v0.7 đủ 7 nhóm, Sang duyệt; v0.8 thêm tên hiển thị ở đăng ký, chờ duyệt; còn 16 câu hỏi mở, chốt khi viết API) · Ngày: 2026-12-17
 > Nguồn, theo thứ tự ưu tiên khi vênh nhau:
 > 1. Quyết định của Sang (chủ dự án) ghi ở [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md), trích bằng "journal mục N"
 > 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.6, trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
@@ -9,7 +9,7 @@
 > 5. Rule dự án `.claude/rules/00`, `02`, `04` (stack, quy ước, quyền riêng tư, Google Play)
 >
 > Terminology lock: đã áp, theo FL mục "Khoá thuật ngữ"
-> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42) · v0.6 — nhóm E (FR-KP, 22 FR), thực thể Địa điểm, Bài check-in, Bình luận, Theo dõi, Chặn, Báo cáo, Tin nhắn, Đóng góp, Sự kiện, Thông báo; E-11; OQ-24, OQ-25; Sang duyệt nhóm E, chốt OQ-24 (F-79 sang Won't), OQ-25 (dịch máy riêng) (journal mục 43–44) · v0.7 — nhóm F (FR-QT, 7 FR) và G (FR-NN, 4 FR), thực thể quản trị; OQ-26, OQ-27; Sang duyệt F và G, chốt OQ-26, OQ-27 (journal mục 45–46) · v0.8 — đồng bộ theo FL v1.6 và USERFLOW v1.1 (17/12/2026): thêm R-11.6 cho FR-KP-78; OQ-28 (nơi tính khoảng cách check-in); AC-TK-04.6, AC-TK-11.4 viết lại theo Given/When/Then; Mục 11 thêm bảng hạng mục cần ADR-AP; sửa chữ còn sót ở Mục 5, Mục 6, OQ-24
+> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42) · v0.6 — nhóm E (FR-KP, 22 FR), thực thể Địa điểm, Bài check-in, Bình luận, Theo dõi, Chặn, Báo cáo, Tin nhắn, Đóng góp, Sự kiện, Thông báo; E-11; OQ-24, OQ-25; Sang duyệt nhóm E, chốt OQ-24 (F-79 sang Won't), OQ-25 (dịch máy riêng) (journal mục 43–44) · v0.7 — nhóm F (FR-QT, 7 FR) và G (FR-NN, 4 FR), thực thể quản trị; OQ-26, OQ-27; Sang duyệt F và G, chốt OQ-26, OQ-27 (journal mục 45–46) · v0.8 — thêm tên hiển thị ở đăng ký bằng email: FR-TK-01 (sửa AC-TK-01.1, 01.3; thêm AC-TK-01.6, 01.7), FR-TK-02 (thêm AC-TK-02.5), thực thể Tài khoản, Mục 11; OQ-28, OQ-29. Chủ dự án chốt ngày 17/12, chờ duyệt (journal 2026-12-17-ten-hien-thi-dang-ky.md)
 
 ## Cách đọc cho agent
 
@@ -79,29 +79,32 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 ### Nhóm A · Tài khoản và hệ thống (FR-TK)
 
 ### FR-TK-01 — Đăng ký và đăng nhập bằng email
-- **Mô tả:** Khách tạo tài khoản bằng email và mật khẩu, xác nhận đủ 18 tuổi và đồng ý điều khoản trong một ô. Gửi đăng ký xong luôn sang màn kiểm tra hộp thư, kể cả khi email đã có tài khoản, để không lộ email nào đã đăng ký. Người đã có tài khoản đăng nhập bằng email và mật khẩu.
+- **Mô tả:** Khách tạo tài khoản bằng tên hiển thị, email và mật khẩu, xác nhận đủ 18 tuổi và đồng ý điều khoản trong một ô. Gửi đăng ký xong luôn sang màn kiểm tra hộp thư, kể cả khi email đã có tài khoản, để không lộ email nào đã đăng ký. Người đã có tài khoản đăng nhập bằng email và mật khẩu.
 - **Actor:** KH.
-- **Input/Output:** Email, mật khẩu, ô xác nhận → tài khoản "chưa xác minh", phiên đăng nhập mở. Đăng nhập: email, mật khẩu → phiên đăng nhập.
+- **Input/Output:** Tên hiển thị, email, mật khẩu, ô xác nhận → tài khoản "chưa xác minh", phiên đăng nhập mở. Đăng nhập: email, mật khẩu → phiên đăng nhập.
 - **AC:**
-  - AC-TK-01.1 — Given khách ở RD-71b When gửi với email sai định dạng, mật khẩu dưới 8 ký tự hoặc chưa tích ô xác nhận Then báo lỗi ngay tại ô đó ("Email không đúng định dạng." · "Mật khẩu cần tối thiểu 8 ký tự." · "Bạn cần xác nhận đủ 18 tuổi và đồng ý điều khoản để tạo tài khoản.") và không tạo tài khoản.
+  - AC-TK-01.1 — Given khách ở RD-71b When gửi với tên trống hoặc chỉ có khoảng trắng, email sai định dạng, mật khẩu dưới 8 ký tự hoặc chưa tích ô xác nhận Then báo lỗi ngay tại ô đó ("Nhập tên của bạn." · "Email không đúng định dạng." · "Mật khẩu cần tối thiểu 8 ký tự." · "Bạn cần xác nhận đủ 18 tuổi và đồng ý điều khoản để tạo tài khoản.") và không tạo tài khoản.
   - AC-TK-01.2 — Given thông tin hợp lệ When bấm Tạo tài khoản Then tài khoản được tạo ở trạng thái "chưa xác minh", email xác minh được gửi, app mở RD-72.
-  - AC-TK-01.3 — Given email đã có tài khoản When đăng ký Then app vẫn mở RD-72 như AC-TK-01.2, không tạo tài khoản mới, không đổi mật khẩu cũ; email đó nhận thư báo đã có tài khoản kèm lối đăng nhập và đặt lại mật khẩu. (Sang chốt OQ-02 ngày 15/12)
+  - AC-TK-01.3 — Given email đã có tài khoản When đăng ký Then app vẫn mở RD-72 như AC-TK-01.2, không tạo tài khoản mới, không đổi mật khẩu cũ, không đổi tên hiển thị cũ `[derived]`; email đó nhận thư báo đã có tài khoản kèm lối đăng nhập và đặt lại mật khẩu. (Sang chốt OQ-02 ngày 15/12)
   - AC-TK-01.4 — Given email hoặc mật khẩu sai When đăng nhập Then báo đúng một câu "Email hoặc mật khẩu không đúng.", không nói phần nào sai.
   - AC-TK-01.5 — Given đăng nhập đúng When tài khoản không bị khoá Then mở RD-01 Trang chủ.
+  - AC-TK-01.6 — Given khách đăng ký bằng email thành công When vào Trang chủ Then tên đã bỏ khoảng trắng hai đầu là tên hiển thị của tài khoản và Trang chủ chào bằng tên đó.
+  - AC-TK-01.7 — Given tên dài hơn giới hạn When gửi Then báo lỗi ngay tại ô tên và không tạo tài khoản. `[chờ xác nhận — OQ-28]`
 - **Business rules áp dụng:** R-01.2, R-01.4, BR-03.
 - **Phụ thuộc:** E-02 (gửi email).
 - **Priority:** Must · SOW.
-- **Nguồn:** F-01; UF-01; RD-71b, 71c, 71d.
+- **Nguồn:** F-01; UF-01; RD-71b, 71c, 71d; journal 2026-12-17-ten-hien-thi-dang-ky.md (tên hiển thị).
 
 ### FR-TK-02 — Đăng nhập bằng Google `[AT-RISK — E-01]`
 - **Mô tả:** Khách chọn tài khoản Google. Lần đầu thì xác nhận đủ 18 tuổi và đồng ý điều khoản rồi mới tạo tài khoản. Lần sau vào thẳng Trang chủ.
 - **Actor:** KH.
-- **Input/Output:** Tài khoản Google được chọn → phiên đăng nhập; lần đầu thêm ô xác nhận.
+- **Input/Output:** Tài khoản Google được chọn → phiên đăng nhập; lần đầu thêm ô xác nhận. Tên hiển thị lấy từ tài khoản Google, không hỏi lại.
 - **AC:**
   - AC-TK-02.1 — Given khách bấm Google When huỷ ở bước chọn tài khoản Then chỉ đóng, không báo lỗi.
   - AC-TK-02.2 — Given tài khoản Google chưa từng đăng ký When chọn Then mở RD-71h, phải tích ô xác nhận mới hoàn tất.
   - AC-TK-02.3 — Given tài khoản Google đã đăng ký When chọn Then mở Trang chủ.
   - AC-TK-02.4 — Given email Google trùng email đã đăng ký bằng mật khẩu When chọn Then `[chờ xác nhận — OQ-03]`.
+  - AC-TK-02.5 — Given tài khoản Google chưa từng đăng ký When hoàn tất ở RD-71h Then tên hiển thị lấy từ tên của tài khoản Google, RD-71h không có ô tên. Tài khoản Google không có tên: `[chờ xác nhận — OQ-29]`.
 - **Business rules áp dụng:** R-01.6.
 - **Phụ thuộc:** E-01; FR-TK-01.
 - **Priority:** Must · SOW.
@@ -1257,7 +1260,7 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 
 | Entity | Thuộc tính chính | Quan hệ | PII / nhạy cảm | Nguồn |
 |---|---|---|---|---|
-| Tài khoản | email, cách đăng nhập (mật khẩu · Google), mật khẩu, lúc xác nhận 18 tuổi, trạng thái, tên người dùng | 1-1 Hồ sơ du lịch, 1-1 Cài đặt, 1-n Phiên | email: PII · mật khẩu: nhạy cảm | F-01, F-02, F-68 |
+| Tài khoản | email, tên hiển thị, cách đăng nhập (mật khẩu · Google), mật khẩu, lúc xác nhận 18 tuổi, trạng thái, tên người dùng (duy nhất, khác tên hiển thị) | 1-1 Hồ sơ du lịch, 1-1 Cài đặt, 1-n Phiên | email, tên hiển thị: PII · mật khẩu: nhạy cảm | F-01, F-02, F-68 |
 | Phiên đăng nhập | máy, lúc mở, lúc hết hạn | n-1 Tài khoản | token: nhạy cảm | F-05, NFR-01 |
 | Hồ sơ du lịch | sở thích, phong cách, phương tiện đi xa, đi gần, ngân sách thường dùng, tuổi | 1-1 Tài khoản | tuổi: PII | F-07 |
 | Cài đặt | tiền tệ, giao diện tối, công tắc từng loại thông báo, gửi báo cáo lỗi, La Cà nhớ sở thích | 1-1 Tài khoản | — | F-10 → F-12 |
@@ -1507,7 +1510,8 @@ Tầng ràng buộc: 90 mã F của FL v1.6. Đủ 7 nhóm:
 | OQ-25 | Dịch bài dùng dịch vụ nào (dịch máy hay mô hình AI qua Backend), có tính vào hạn mức AI không? | FR-KP-78, E-11 | Nguồn im lặng | Sang chốt 15/12: dịch máy riêng qua Backend, nhà cung cấp chốt ở ADR phía Backend |
 | OQ-26 | Ai cấp và thu hồi tài khoản quản trị, đặt mã 6 số lần đầu thế nào? Có nhiều cấp quản trị không? | Nhóm F, Mục 2 vai trò AD | AD-01 chỉ có màn đăng nhập; vai trò AD còn `[ĐỀ XUẤT]` | Sang chốt 15/12: tạo và thu hồi bằng lệnh trên máy chủ, một cấp, mã 6 số cài lúc đăng nhập lần đầu |
 | OQ-27 | Ảnh không qua kiểm nội dung: báo người đăng thế nào (bài không đăng được, hay đăng nhưng ẩn ảnh)? | AC-NN-87.3 | Nguồn im lặng | Sang chốt 15/12: chặn lúc đăng, báo rõ, bỏ ảnh rồi đăng |
-| OQ-28 | Xác thực check-in trong 1 km: tính khoảng cách ở máy rồi gửi cờ (người dùng giả được cờ), hay ở máy chủ (phải nhận toạ độ tạm thời, vênh NFR-02 "không lưu toạ độ")? | AC-KP-62.3 | R-09.6 vênh NFR-02, NFR-03; không AC nào nói tính ở đâu | Mở |
+| OQ-28 | Tên hiển thị tối đa bao nhiêu ký tự, có cấm ký tự nào không? | AC-TK-01.7 | Nguồn im lặng; mockup chưa giới hạn | Mở, tạm 50 ký tự (suy luận, chưa đo) |
+| OQ-29 | Tài khoản Google không có tên: tên hiển thị là gì, và màn nào hiện nhãn thiếu dữ liệu? | AC-TK-02.5 | Nguồn im lặng | Mở, tạm trống (`null`) |
 
 ## Mục 11 — Các mục điều kiện
 
@@ -1525,6 +1529,8 @@ Tầng ràng buộc: 90 mã F của FL v1.6. Đủ 7 nhóm:
 | Màn | Sửa | Quyết định |
 |---|---|---|
 | RD-71b, 71c | Đăng ký với email đã có tài khoản: bỏ câu "Email này đã có tài khoản", sang RD-72 như đăng ký mới | OQ-02 |
+| RD-71b, 71c | Thêm ô "Tên của bạn" trên ô Email, lỗi "Nhập tên của bạn." Đã vẽ trong mockup (commit `a32866c`) | AC-TK-01.1, 01.6 |
+| RD-71h | Đăng ký Google: tên hiển thị lấy từ tài khoản Google đã chọn. Đã làm trong mockup | AC-TK-02.5 |
 | RD-39b | Gỡ mục chọn ngôn ngữ | OQ-08 |
 | RD-47d | Gỡ công tắc "Báo trễ khi không mở ứng dụng" | OQ-07 |
 | RD-62 | Chưa có số người thì nhãn chi phí ghi "tạm tính 1 người" thay cho "mỗi người" | BR-01, R-03.2 |

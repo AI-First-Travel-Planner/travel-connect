@@ -120,3 +120,5 @@ Các thay đổi trên là breaking với contract GĐ1. Backend nhận thì bum
 | OQ-12 | Giới hạn tần suất | README §1.4 | Mở |
 | OQ-13 | Tài khoản bị khoá tự xoá được không | account.md §2.14, web-account.md §2.3 | Mở |
 | OQ-14 | Dịch vụ gửi email | Mọi endpoint gửi email | Mở, không đổi hình dạng API |
+| OQ-28 | Độ dài tối đa và ký tự cho phép của tên hiển thị | account.md §2.2, §3.1 | Mở, tạm 50 ký tự, mockup chưa giới hạn |
+| OQ-29 | Tài khoản Google mà token không có tên thì `displayName` là gì | account.md §2.5, §3.1 | Mở, tạm `null` |

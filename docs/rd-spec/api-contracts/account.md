@@ -1,9 +1,9 @@
 ---
-version: v0.3-draft
+version: v0.4-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
-source: PRD v0.7 · FR-TK-01..13
+source: PRD v0.8 · FR-TK-01..13
 calls_ai: no
 ---
 # account.md — Tài khoản, phiên, hồ sơ, cài đặt (nhóm A)
@@ -19,7 +19,7 @@ calls_ai: no
 
 | FR | Tên | Phần máy chủ làm (qua API này) | Phần app tự làm, không qua API |
 |---|---|---|---|
-| FR-TK-01 | Đăng ký và đăng nhập bằng email | Tạo tài khoản, gửi email xác minh, kiểm mật khẩu, đếm số lần sai | Kiểm định dạng email, độ dài mật khẩu, ô xác nhận ngay tại ô trước khi gửi |
+| FR-TK-01 | Đăng ký và đăng nhập bằng email | Tạo tài khoản và lưu tên hiển thị, gửi email xác minh, kiểm mật khẩu, đếm số lần sai | Kiểm tên không trống, định dạng email, độ dài mật khẩu, ô xác nhận ngay tại ô trước khi gửi |
 | FR-TK-02 | Đăng nhập bằng Google | Kiểm ID token Google, cấp phiên, tạo tài khoản sau khi khách đồng ý điều khoản | Bước chọn tài khoản Google; khách huỷ thì đóng, không báo lỗi (AC-TK-02.1) |
 | FR-TK-03 | Xác minh email | Trả trạng thái xác minh, gửi lại email xác minh | Dòng nhắc trên danh sách chuyến và Cài đặt |
 | FR-TK-04 | Quên mật khẩu | Nhận yêu cầu, gửi email đặt lại khi đủ điều kiện | Màn RD-72e, RD-72g |
@@ -127,7 +127,7 @@ calls_ai: no
 ### 2.2 `POST /api/app/v1/account/registrations` — đăng ký bằng email
 
 - **Mục đích:** khách tạo tài khoản bằng email và mật khẩu, kèm xác nhận đủ 18 tuổi và đồng ý điều khoản. Endpoint luôn trả cùng một kết quả cho mọi email đúng định dạng, kể cả email đã có tài khoản, để không ai dùng màn đăng ký dò được email nào đã đăng ký.
-- **Phủ:** AC-TK-01.1, 01.2, 01.3 · BR-03 · R-01.2.
+- **Phủ:** AC-TK-01.1, 01.2, 01.3, 01.6, 01.7 · BR-03 · R-01.2. AC-TK-01.6, 01.7 mới ở PRD v0.8 (chờ duyệt), theo phiếu `docs/progress/cr-drafts/CR-NHAP-ten-hien-thi-dang-ky.md`.
 - **Màn gọi và luồng:** RD-71b, người dùng bấm "Tạo tài khoản" khi các ô đã hợp lệ tại chỗ. Trước đó app đã gọi §2.1 để có `termsVersion`. Nhận `202` thì app mở RD-72 "Kiểm tra hộp thư". Người dùng bấm "Tiếp tục" thì app gọi §2.3 bằng chính email và mật khẩu vừa nhập (journal mục 48).
 - **Auth:** không. Người gọi chưa có tài khoản.
 - **Header:** `Idempotency-Key` bắt buộc, vì endpoint tạo dữ liệu và gửi email.
@@ -136,13 +136,15 @@ calls_ai: no
 
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
+| body | `displayName` | string | ✔ | Sau khi bỏ khoảng trắng hai đầu: 1–50 ký tự `[chờ xác nhận — OQ-28]` | PII | Tên người dùng nhập ở ô "Tên của bạn". Backend chuẩn hoá: bỏ khoảng trắng hai đầu |
 | body | `email` | string | ✔ | Định dạng email, ≤ 254 ký tự | PII | Backend chuẩn hoá: chữ thường, bỏ khoảng trắng hai đầu |
 | body | `password` | string | ✔ | 8–128 ký tự | nhạy cảm | Backend chuyển cho Firebase một lần, không lưu |
 | body | `consent.accepted` | boolean | ✔ | Phải là `true` | thường | Một ô: xác nhận đủ 18 tuổi và đồng ý điều khoản |
 | body | `consent.termsVersion` | string | ✔ | Bằng `termsVersion` của §2.1 | thường | Phiên bản điều khoản người dùng đã thấy |
 
 ```json
-{ "email": "an.nguyen@example.com",
+{ "displayName": "Nguyễn An",
+  "email": "an.nguyen@example.com",
   "password": "MatKhau#2026",
   "consent": { "accepted": true, "termsVersion": "2026-12-15" } }
 ```
@@ -158,10 +160,10 @@ calls_ai: no
 ```
 
 - **Quy tắc nghiệp vụ:**
-  1. Backend kiểm định dạng. Email sai, mật khẩu dưới 8 ký tự, hoặc `consent.accepted` khác `true` thì trả `422` kèm lỗi theo từng ô, không tạo gì (AC-TK-01.1).
+  1. Backend kiểm định dạng. Tên hiển thị trống sau khi bỏ khoảng trắng hoặc quá dài, email sai, mật khẩu dưới 8 ký tự, hoặc `consent.accepted` khác `true` thì trả `422` kèm lỗi theo từng ô, không tạo gì (AC-TK-01.1). Bước này chạy trước khi tra email đã có tài khoản chưa, nên mọi lỗi ô chỉ phụ thuộc dữ liệu gửi lên, không lộ email nào đã đăng ký (BR-03).
   2. Backend so `consent.termsVersion` với bản hiện hành. Khác nhau thì trả `409`, vì người dùng chưa thấy điều khoản mới.
-  3. Email chưa có tài khoản: Backend tạo danh tính ở Firebase, tạo tài khoản ở trạng thái `unverified`, lưu phiên bản và thời điểm đồng ý, rồi xếp email xác minh vào hàng gửi (AC-TK-01.2).
-  4. Email đã có tài khoản, bằng mật khẩu hay Google: Backend không tạo tài khoản mới, không đổi mật khẩu cũ, mà xếp vào hàng gửi một email báo "đã có tài khoản" kèm lối đăng nhập và đặt lại mật khẩu (AC-TK-01.3).
+  3. Email chưa có tài khoản: Backend tạo danh tính ở Firebase, tạo tài khoản ở trạng thái `unverified`, lưu `displayName`, phiên bản và thời điểm đồng ý, rồi xếp email xác minh vào hàng gửi (AC-TK-01.2).
+  4. Email đã có tài khoản, bằng mật khẩu hay Google: Backend không tạo tài khoản mới, không đổi mật khẩu cũ, không đổi tên hiển thị cũ, mà xếp vào hàng gửi một email báo "đã có tài khoản" kèm lối đăng nhập và đặt lại mật khẩu (AC-TK-01.3).
   5. Bước 3 và bước 4 trả cùng `202`, với thời gian trả lời gần như nhau. Vì vậy email được xếp hàng gửi sau, không gửi trong lúc trả lời.
   - Trạng thái thay đổi: `Account` từ chưa có sang `unverified` (§3.5).
   - Tác dụng phụ: email gửi qua hàng đợi. Gửi lỗi không huỷ tài khoản; người dùng gửi lại được ở §2.7.
@@ -170,7 +172,7 @@ calls_ai: no
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
 |---|---|---|---|
-| `ACCOUNT_REGISTRATION_INVALID` | 422 | Có ô sai; chi tiết trong `fieldErrors` gồm `ACCOUNT_EMAIL_INVALID`, `ACCOUNT_PASSWORD_TOO_SHORT`, `ACCOUNT_CONSENT_REQUIRED` | Báo lỗi tại đúng ô (AC-TK-01.1) |
+| `ACCOUNT_REGISTRATION_INVALID` | 422 | Có ô sai; chi tiết trong `fieldErrors` gồm `ACCOUNT_DISPLAY_NAME_REQUIRED`, `ACCOUNT_DISPLAY_NAME_TOO_LONG`, `ACCOUNT_EMAIL_INVALID`, `ACCOUNT_PASSWORD_TOO_SHORT`, `ACCOUNT_CONSENT_REQUIRED` | Báo lỗi tại đúng ô (AC-TK-01.1) |
 | `ACCOUNT_TERMS_VERSION_OUTDATED` | 409 | Điều khoản vừa đổi sau lúc app gọi §2.1 | Gọi lại §2.1, hiện điều khoản mới, bỏ tích ô đồng ý để người dùng tích lại `[derived]` |
 | `COMMON_RATE_LIMITED` | 429 | Gửi quá nhiều lần trong thời gian ngắn | Báo thử lại sau; chờ theo `Retry-After` |
 | `COMMON_IDEMPOTENCY_KEY_REQUIRED` | 400 | Thiếu `Idempotency-Key` | Lỗi của app; không xảy ra nếu app làm đúng |
@@ -194,7 +196,7 @@ calls_ai: no
   - Idempotency: gọi lại cùng key thì nhận lại đúng `202` lần trước, không tạo thêm, không gửi email lần hai.
   - Đồng thời: hai request cùng email nhưng khác key chỉ tạo một tài khoản, vì email là duy nhất; request sau đi theo bước 4.
   - Giới hạn tần suất: `[chờ xác nhận — OQ-12]`.
-- **Dữ liệu và quyền riêng tư:** không ghi log `password` và `email`. `email` và `password` được gửi cho Firebase Authentication đúng một lần qua HTTPS. `email` được gửi cho dịch vụ gửi email (`[chờ xác nhận — OQ-14]`).
+- **Dữ liệu và quyền riêng tư:** không ghi log `password`, `email` và `displayName`. `displayName` là dữ liệu cá nhân, lưu ở `Account` (§3.7). `email` và `password` được gửi cho Firebase Authentication đúng một lần qua HTTPS. `email` được gửi cho dịch vụ gửi email (`[chờ xác nhận — OQ-14]`).
 - **Khác GĐ1:** endpoint mới. Ở GĐ1, app tự tạo danh tính ở nhà cung cấp danh tính rồi gọi `POST /account/me`. Nay đăng ký đi qua Backend để giữ BR-03 và đếm lần sai mật khẩu (journal mục 47, chờ sửa ADR-E06). Đây là thay đổi breaking với GĐ1 (README §3).
 
 ### 2.3 `POST /api/app/v1/account/sessions` — đăng nhập bằng email
@@ -229,6 +231,7 @@ calls_ai: no
   "account": {
     "id": "01940000-0000-7000-8000-0000000a0001",
     "email": "an.nguyen@example.com",
+    "displayName": "Nguyễn An",
     "signInMethods": ["email_password"],
     "emailVerification": "unverified",
     "consent": { "termsVersion": "2026-12-15", "acceptedAt": "2026-12-15T02:10:00Z" },
@@ -312,7 +315,7 @@ calls_ai: no
 ### 2.5 `POST /api/app/v1/account/me` — ghi đồng ý cho tài khoản Google lần đầu
 
 - **Mục đích:** sau khi khách đăng nhập Google lần đầu và tích ô xác nhận đủ 18 tuổi, đồng ý điều khoản ở RD-71h, app gửi bản đồng ý để Backend tạo tài khoản. Chưa đồng ý thì chưa có tài khoản.
-- **Phủ:** AC-TK-02.2.
+- **Phủ:** AC-TK-02.2, 02.5.
 - **Màn gọi và luồng:** RD-71h, khách bấm "Tiếp tục" sau khi tích ô. Thành công thì app gọi §2.15 rồi mở RD-01.
 - **Auth:** Bearer ID token Firebase. Người gọi đã có danh tính Google nhưng chưa có tài khoản.
 - **Header:** `Idempotency-Key` bắt buộc, vì endpoint tạo tài khoản.
@@ -333,6 +336,7 @@ calls_ai: no
 { "success": true, "data": {
   "id": "01940000-0000-7000-8000-0000000a0002",
   "email": "binh.tran@gmail.com",
+  "displayName": "Trần Bình",
   "signInMethods": ["google"],
   "emailVerification": "verified",
   "consent": { "termsVersion": "2026-12-15", "acceptedAt": "2026-12-15T03:00:00Z" },
@@ -344,6 +348,7 @@ calls_ai: no
   1. Backend chỉ nhận endpoint này cho danh tính Google chưa có tài khoản. Tài khoản email đã đồng ý ngay lúc đăng ký ở §2.2.
   2. Backend lưu phiên bản và thời điểm đồng ý.
   3. Tài khoản Google được tạo với `emailVerification = verified`, vì Google đã xác minh email; Backend không gửi email xác minh.
+  4. RD-71h không hỏi tên, nên Backend lấy `displayName` từ claim `name` trong ID token. Token không có `name` thì `displayName = null` `[chờ xác nhận — OQ-29]`.
   - Trạng thái thay đổi: `Account` từ chưa có sang `verified` (§3.5).
 - **Lỗi:**
 
@@ -356,7 +361,7 @@ calls_ai: no
 | `COMMON_IDEMPOTENCY_IN_PROGRESS` | 409 | Lần gửi trước cùng key đang xử lý | Chờ 1 giây rồi gọi lại cùng key |
 
 - **Gọi lại và đồng thời:** idempotent theo `Idempotency-Key` và theo danh tính: một danh tính chỉ có một tài khoản.
-- **Dữ liệu và quyền riêng tư:** không nhận dữ liệu cá nhân mới; email lấy từ token Google.
+- **Dữ liệu và quyền riêng tư:** không nhận dữ liệu cá nhân mới từ app; email và tên hiển thị lấy từ token Google.
 - **Khác GĐ1:** thu hẹp. GĐ1 dùng endpoint này cho cả tài khoản email và Google; nay chỉ cho Google. Tài khoản Google là `verified`, GĐ1 là `not_required`. Breaking với GĐ1 (README §3).
 
 ### 2.6 `GET /api/app/v1/account/me` — lấy tài khoản hiện tại
@@ -373,6 +378,7 @@ calls_ai: no
 { "success": true, "data": {
   "id": "01940000-0000-7000-8000-0000000a0001",
   "email": "an.nguyen@example.com",
+  "displayName": "Nguyễn An",
   "signInMethods": ["email_password"],
   "emailVerification": "verified",
   "consent": { "termsVersion": "2026-12-15", "acceptedAt": "2026-12-15T02:10:00Z" },
@@ -839,13 +845,14 @@ Tài khoản của người đang đăng nhập. Trả ở §2.3, §2.5, §2.6.
 |---|---|---|---|---|---|---|---|
 | `id` | UUIDv7 | — | | | thường | máy chủ | Mã tài khoản |
 | `email` | string | — | | Chữ thường | PII | người nhập | Không ghi log |
+| `displayName` | string | ✔ | Tài khoản Google mà token không có tên `[chờ xác nhận — OQ-29]` | Đăng ký email: 1–50 ký tự sau khi bỏ khoảng trắng hai đầu `[chờ xác nhận — OQ-28]` | PII | người nhập (email) · token Google (Google) | Tên hiển thị. Không ghi log |
 | `signInMethods` | `SignInMethod[]` | — | | ≥ 1 phần tử | thường | máy chủ | Cách đăng nhập tài khoản có |
 | `emailVerification` | enum | — | | `verified` · `unverified` | thường | máy chủ | Google luôn `verified` (PRD Mục 5) |
 | `consent.termsVersion` | string | — | | | thường | người nhập | Phiên bản điều khoản đã đồng ý |
 | `consent.acceptedAt` | ISO UTC | — | | | thường | máy chủ | Lúc đồng ý |
 | `createdAt` | ISO UTC | — | | | thường | máy chủ | Lúc tạo tài khoản |
 
-Nhóm E sẽ thêm `username`, `displayName`, `avatarUrl` (F-68). Không có field trạng thái khoá: tài khoản bị khoá không gọi được endpoint nào, mọi lời gọi trả `403 ACCOUNT_SUSPENDED`.
+`displayName` có từ nhóm A vì ô "Tên của bạn" ở RD-71b. Nhóm E sẽ thêm `username` và `avatarUrl` (F-68), cùng endpoint để người dùng đổi `displayName` ở trang cá nhân (RD-36). Không có field trạng thái khoá: tài khoản bị khoá không gọi được endpoint nào, mọi lời gọi trả `403 ACCOUNT_SUSPENDED`.
 
 ### 3.2 `TravelProfile`
 
@@ -948,6 +955,8 @@ Mọi mã file này dùng, gồm cả mã chung (README §1.3, `account-api.md` 
 | `ACCOUNT_REGISTRATION_INVALID` | 422 | Thông tin đăng ký chưa hợp lệ. | Some registration fields are invalid. | §2.2 có ô sai | Báo tại từng ô theo `fieldErrors` |
 | `ACCOUNT_EMAIL_INVALID` | 422 (`fieldErrors` hoặc lỗi chính) | Email không đúng định dạng. | Invalid email format. | Email sai định dạng | Báo tại ô email |
 | `ACCOUNT_PASSWORD_TOO_SHORT` | 422 (`fieldErrors`) | Mật khẩu cần tối thiểu 8 ký tự. | Password must be at least 8 characters. | Mật khẩu dưới 8 ký tự | Báo tại ô mật khẩu |
+| `ACCOUNT_DISPLAY_NAME_REQUIRED` | 422 (`fieldErrors`) | Nhập tên của bạn. | Enter your name. | `displayName` trống sau khi bỏ khoảng trắng hai đầu | Báo tại ô tên |
+| `ACCOUNT_DISPLAY_NAME_TOO_LONG` | 422 (`fieldErrors`) | Tên tối đa 50 ký tự. `[chờ xác nhận — OQ-28]` | Name must be at most 50 characters. | `displayName` dài quá giới hạn | Báo tại ô tên |
 | `ACCOUNT_CONSENT_REQUIRED` | 422 | Bạn cần xác nhận đủ 18 tuổi và đồng ý điều khoản để tạo tài khoản. | You must confirm you are 18+ and accept the terms. | Chưa tích ô xác nhận | Báo tại ô xác nhận |
 | `ACCOUNT_TERMS_VERSION_OUTDATED` | 409 | Điều khoản đã được cập nhật, vui lòng xem lại. | The terms have been updated, please review them. | Điều khoản đổi sau lúc app gọi §2.1 | Gọi lại §2.1, hiện điều khoản mới, bỏ tích ô đồng ý `[derived]` |
 | `AUTH_INVALID_CREDENTIALS` | 401 | Email hoặc mật khẩu không đúng. | Incorrect email or password. | Email không có hoặc mật khẩu sai | Hiện câu chung, không đánh dấu ô nào |
@@ -990,7 +999,8 @@ Môi trường thử bật mock theo ADR-E07. Giá trị mock chỉ có ở môi
 
 | Đầu vào | Kết quả |
 |---|---|
-| `Bearer mock:user-a` | Tài khoản `01940000-0000-7000-8000-0000000a0001`, email đã xác minh |
+| `Bearer mock:user-a` | Tài khoản `01940000-0000-7000-8000-0000000a0001`, email đã xác minh, `displayName = "Nguyễn An"` |
+| `Bearer mock:google-no-name` | §2.5 trả `201` với `displayName = null` `[chờ xác nhận — OQ-29]` |
 | `Bearer mock:unverified` | `emailVerification = unverified`, để thử dòng nhắc (AC-TK-03.1) |
 | `Bearer mock:suspended` | Mọi endpoint trả `403 ACCOUNT_SUSPENDED` |
 | `Bearer mock:expired` | Mọi endpoint trả `401 AUTH_TOKEN_EXPIRED` |
@@ -1001,6 +1011,8 @@ Môi trường thử bật mock theo ADR-E07. Giá trị mock chỉ có ở môi
 | §2.1 header `X-Mock: fail` | `500 COMMON_INTERNAL_ERROR` |
 | §2.2 `email = "bad"` | `422 ACCOUNT_REGISTRATION_INVALID`, `fieldErrors` có `ACCOUNT_EMAIL_INVALID` |
 | §2.2 `password = "short"` | `422 ACCOUNT_REGISTRATION_INVALID`, `fieldErrors` có `ACCOUNT_PASSWORD_TOO_SHORT` |
+| §2.2 `displayName = "   "` (chỉ khoảng trắng) hoặc thiếu | `422 ACCOUNT_REGISTRATION_INVALID`, `fieldErrors` có `ACCOUNT_DISPLAY_NAME_REQUIRED` |
+| §2.2 `displayName` dài 51 ký tự | `422 ACCOUNT_REGISTRATION_INVALID`, `fieldErrors` có `ACCOUNT_DISPLAY_NAME_TOO_LONG` `[chờ xác nhận — OQ-28]` |
 | §2.2, §2.5 `consent.accepted = false` | `422`, có `ACCOUNT_CONSENT_REQUIRED` |
 | §2.2, §2.5 `consent.termsVersion = "old"` | `409 ACCOUNT_TERMS_VERSION_OUTDATED` |
 | §2.2 `email = "flaky@example.com"` | Lần đầu `503 COMMON_SERVICE_UNAVAILABLE`, gọi lại cùng key thì `202` |
@@ -1035,3 +1047,4 @@ Môi trường thử bật mock theo ADR-E07. Giá trị mock chỉ có ở môi
 | v0.1-draft | 15/12/2026 | Bản nháp đầu, từ PRD v0.7 nhóm A. Đăng ký, đăng nhập qua Backend (journal mục 47, 48) | — |
 | v0.2-draft | 15/12/2026 | Viết lại theo `_TEMPLATE.md` bản đầu (journal mục 49). Không đổi hình dạng API | — |
 | v0.3-draft | 15/12/2026 | Viết lại theo `_TEMPLATE.md` bản `_conventions.md` làm gốc (journal mục 50): mọi endpoint viết đủ, có mục đích, đường dẫn đầy đủ, JSON mẫu request và response đủ envelope, quy tắc viết thành câu có lý do, bảng lỗi có cột "App làm gì"; thêm §1.2 quy ước áp dụng, §1.3 thuật ngữ, §3.6 lỗi theo trường; §4 ghi đủ hai câu thông báo cho mọi mã, kể cả mã chung. Không đổi hình dạng API. Câu `ACCOUNT_PROFILE_AGE_OUT_OF_RANGE` theo AC-TK-07.2 ("Tuổi không hợp lệ."), khác GĐ1 ("Tuổi chưa hợp lệ.") | — |
+| v0.4-draft | 17/12/2026 | Thêm `displayName`: bắt buộc ở §2.2, thêm vào `Account` (§3.1) nên §2.3, §2.5, §2.6 trả thêm field này, §2.5 lấy từ token Google; thêm mã lỗi `ACCOUNT_DISPLAY_NAME_REQUIRED`, `ACCOUNT_DISPLAY_NAME_TOO_LONG` và mock tương ứng. Theo phiếu `docs/progress/cr-drafts/CR-NHAP-ten-hien-thi-dang-ky.md` và PRD v0.8 (AC-TK-01.6, 01.7, 02.5; OQ-28, OQ-29). Đổi hình dạng API: request §2.2 thêm field bắt buộc, `Account` thêm field. Hai câu hỏi mở: OQ-28, OQ-29 | — (cấp khi chuyển sang `specs/`) |

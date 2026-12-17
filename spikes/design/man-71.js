@@ -2,12 +2,12 @@
 /* Tài khoản bị quản trị viên khoá vì vi phạm. Chỉ báo khoá khi đã đúng mật khẩu hoặc đúng tài khoản Google, để không lộ email nào có tài khoản */
 const BAN71 = 'lan.chi@example.com';
 /* acc: các tài khoản có trong bản mẫu; ok false là email chưa xác minh. Mật khẩu của tài khoản có sẵn: dulich2026 */
-STATE.au = () => ({ mail: MAIL39, ok: null, g: false, bad: 0, exp: false, gm: '', msg: '', f: { e: '', p: '', ck: false, show: false }, er: {}, acc: [{ m: MAIL39, p: 'dulich2026', ok: true, old: true }, { m: BAN71, p: 'dulich2026', ok: true, ban: true }] });
+STATE.au = () => ({ mail: MAIL39, ok: null, g: false, bad: 0, exp: false, gm: '', gn: '', msg: '', f: { n: '', e: '', p: '', ck: false, show: false }, er: {}, acc: [{ m: MAIL39, p: 'dulich2026', ok: true, old: true }, { m: BAN71, p: 'dulich2026', ok: true, ban: true }] });
 const GG71 = [[MAIL39, 'Hoài An'], ['an.nguyen@example.com', 'Nguyễn An']];
 const MAIL71 = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const fd71 = (S, k, t, type, more = '', hint = '') => {
   const { f, er } = S.au, e = er[k];
-  return `<label><small>${t}</small><span>${I(k === 'e' ? 'envelope-simple' : 'lock-simple')}<input class="i71" data-f="${k}" type="${type}" value="${esc(f[k])}" aria-invalid="${!!e}" ${e || hint ? `aria-describedby="e71${k}"` : ''} ${k === 'e' ? 'autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false"' : 'autocomplete="current-password"'}>${more}</span></label>${e ? `<p class="bad" id="e71${k}">${e}</p>` : hint ? `<p id="e71${k}">${hint}</p>` : ''}`;
+  return `<label><small>${t}</small><span>${I(k === 'n' ? 'user' : k === 'e' ? 'envelope-simple' : 'lock-simple')}<input class="i71" data-f="${k}" type="${type}" value="${esc(f[k])}" aria-invalid="${!!e}" ${e || hint ? `aria-describedby="e71${k}"` : ''} ${k === 'n' ? 'autocomplete="name"' : k === 'e' ? 'autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false"' : 'autocomplete="current-password"'}>${more}</span></label>${e ? `<p class="bad" id="e71${k}">${e}</p>` : hint ? `<p id="e71${k}">${hint}</p>` : ''}`;
 };
 const pw71 = (S, hint) => fd71(S, 'p', 'Mật khẩu', S.au.f.show ? 'text' : 'password', ib(S.au.f.show ? 'eye-slash' : 'eye', S.au.f.show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu', a('eye71')), hint);
 const ck71 = S => `<div class="ck71"><button type="button" role="checkbox" aria-checked="${S.au.f.ck}" aria-label="Xác nhận đủ 18 tuổi và đồng ý điều khoản" aria-invalid="${!!S.au.er.ck}" ${a('ck71')}><u>${S.au.f.ck ? I('check', 1) : ''}</u></button><p>Tôi xác nhận đã đủ 18 tuổi và đồng ý với <button type="button" class="lk71" ${a('go', 'terms', 'Điều khoản sử dụng')}>Điều khoản sử dụng</button> và việc xử lý dữ liệu cá nhân theo <button type="button" class="lk71" ${a('go', 'policy', 'Chính sách quyền riêng tư')}>Chính sách quyền riêng tư</button>.</p></div>${S.au.er.ck ? '<p class="bad ce71" role="alert">Bạn cần xác nhận đủ 18 tuổi và đồng ý điều khoản để tạo tài khoản.</p>' : ''}`;
@@ -20,7 +20,7 @@ const page71 = (h, body, foot, back = 1) => `<div class="c64 a71"><header>${back
 const swap71 = (t, n, w) => `<p class="sw71">${t} <button type="button" ${a('to71', n)}>${w}</button></p>`;
 
 SCREEN.welcome = () => `<div class="c64 w71"><div class="hr71" ${IMG('hoian')}><span>${mascot('hi', 'still')}</span></div><div class="bd71"><h1>Lập lịch trình du lịch trong nước với AI.</h1>${gbtn71}<button type="button" class="btn primary block" ${a('to71', 'signup')}>Đăng ký bằng email</button>${swap71('Đã có tài khoản?', 'login', 'Đăng nhập')}</div><footer><button type="button" ${a('go', 'policy', 'Chính sách quyền riêng tư')}>Chính sách quyền riêng tư</button></footer></div>`;
-SCREEN.signup = S => page71('Đăng ký', `${fd71(S, 'e', 'Email', 'email')}${pw71(S, 'Tối thiểu 8 ký tự.')}${ck71(S)}`, `<button type="button" class="btn primary block" ${a('make71')}>Tạo tài khoản</button>${swap71('Đã có tài khoản?', 'login', 'Đăng nhập')}`);
+SCREEN.signup = S => page71('Đăng ký', `${fd71(S, 'n', 'Tên của bạn', 'text')}${fd71(S, 'e', 'Email', 'email')}${pw71(S, 'Tối thiểu 8 ký tự.')}${ck71(S)}`, `<button type="button" class="btn primary block" ${a('make71')}>Tạo tài khoản</button>${swap71('Đã có tài khoản?', 'login', 'Đăng nhập')}`);
 SCREEN.login = S => page71('Đăng nhập', `${S.au.exp ? `<section class="vf39 ex71">${I('clock', 1)}<p>Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</p></section>` : ''}${fd71(S, 'e', 'Email', 'email')}${pw71(S)}<div class="fg71"><button type="button" ${a('go', 'forgot', 'Quên mật khẩu')}>Quên mật khẩu?</button></div>`,
   `<button type="button" class="btn primary block" ${a('in71')}>Đăng nhập</button>${S.au.msg ? `<p class="er71" role="alert">${I('warning-circle', 1)}<span>${S.au.msg}</span></p>` : ''}<p class="or71"><span>hoặc</span></p>${gbtn71}${swap71('Chưa có tài khoản?', 'signup', 'Đăng ký')}`, !S.au.exp);
 SCREEN.gconsent = S => page71('Hoàn tất đăng ký', `<p class="gm71">Bạn đang đăng ký bằng tài khoản Google <b>${S.au.gm}</b>.</p>${ck71(S)}`, `<button type="button" class="btn primary block" ${a('gc71')}>Tạo tài khoản</button><button type="button" class="btn text block" ${a('back71')}>Huỷ</button>`, 'x');
@@ -36,10 +36,12 @@ const enter71 = (app, ac, patch = {}) => {
   const { S } = app, same = ac.m === S.au.mail, { acc, exp } = S.au;
   if (!same) { for (const k in S) delete S[k]; for (const k in STATE) S[k] = STATE[k](); S.home.mine = !!ac.old; S.au.acc = acc; }
   Object.assign(S.au, { mail: ac.m, ok: ac.ok, g: !!ac.g, bad: 0, exp: false, msg: '', f: STATE.au().f, er: {} }, patch);
+  if (ac.n) S.me36.n = ac.n;
   app.close(); if (exp && same) { ACT.back(app); return; } app.stack = [{ n: 'home' }]; app.draw();
 };
 const check71 = (S, mail) => {
   const { f } = S.au, er = {}, e = f.e.trim();
+  if (mail) er.n = f.n.trim() ? '' : 'Nhập tên của bạn.';
   if (mail) er.e = !e ? 'Nhập email.' : !MAIL71.test(e) ? 'Email không đúng định dạng.' : S.au.acc.some(x => x.m === e) ? 'Email này đã có tài khoản. Hãy đăng nhập hoặc dùng "Quên mật khẩu".' : '';
   if (mail) er.p = !f.p ? 'Nhập mật khẩu.' : f.p.length < 8 ? 'Mật khẩu cần tối thiểu 8 ký tự.' : '';
   er.ck = !f.ck; S.au.er = er; return !Object.values(er).some(Boolean);
@@ -53,7 +55,7 @@ Object.assign(ACT, {
   ck71(app) { const { au } = app.S; au.f.ck = !au.f.ck; au.er.ck = false; app.draw(); },
   make71(app) {
     const { S } = app, e = S.au.f.e.trim(); if (!check71(S, 1)) return bad71(app);
-    const ac = { m: e, p: S.au.f.p, ok: false }; S.au.acc.push(ac); enter71(app, ac); app.toast(`Đã gửi email xác minh tới ${e}`);
+    const ac = { m: e, p: S.au.f.p, ok: false, n: S.au.f.n.trim() }; S.au.acc.push(ac); enter71(app, ac); app.toast(`Đã gửi email xác minh tới ${e}`);
   },
   in71(app) {
     const { au } = app.S, { e, p } = au.f, er = { e: e.trim() ? '' : 'Nhập email.', p: p ? '' : 'Nhập mật khẩu.' };
@@ -68,13 +70,13 @@ Object.assign(ACT, {
   /* Huỷ ở bước Google thì chỉ đóng, không báo lỗi */
   pick71(app, m) {
     const { au } = app.S, ac = au.acc.find(x => x.m === m); app.close();
-    if (!ac) { au.gm = m; au.f.ck = false; au.er = {}; return ACT.go(app, 'gconsent', ''); }
+    if (!ac) { au.gm = m; au.gn = GG71.find(g => g[0] === m)?.[1] || ''; au.f.ck = false; au.er = {}; return ACT.go(app, 'gconsent', ''); }
     if (ac.ok === false) { Object.assign(au, { er: {}, msg: '', f: { ...STATE.au().f, e: m } }); if (app.top().n !== 'login') ACT.to71(app, 'login'); else app.draw(); return app.toast('Email này đã đăng ký bằng mật khẩu nhưng chưa xác minh. Hãy đăng nhập bằng email và mật khẩu trước.'); }
     if (ac.ban) return app.open('ban71');
     enter71(app, ac, { g: true });
   },
   appeal71(app) { app.close(); app.toast('Đang mở ứng dụng email để gửi yêu cầu xem lại'); },
-  gc71(app) { const { S } = app; if (!check71(S)) return bad71(app); const ac = { m: S.au.gm, ok: true, g: true }; S.au.acc.push(ac); enter71(app, ac); },
+  gc71(app) { const { S } = app; if (!check71(S)) return bad71(app); const ac = { m: S.au.gm, ok: true, g: true, n: S.au.gn }; S.au.acc.push(ac); enter71(app, ac); },
 });
 const fill71 = (e, p) => app => { Object.assign(app.S.au.f, { e, p }); app.draw(); };
 MAN.push(['71', 'Đăng ký, đăng nhập', 'welcome', [
