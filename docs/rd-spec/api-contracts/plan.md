@@ -353,11 +353,11 @@ Ví dụ phương án thay thế (rút gọn `violations`):
 - **Response `200`:** `PlanQuota` (§3.4).
 
 ```json
-{ "success": true, "data": { "kind": "plan", "dailyLimit": 3, "used": 3, "remaining": 0, "resetsAt": "2026-12-17T17:00:00Z" } }
+{ "success": true, "data": { "kind": "plan", "dailyLimit": 5, "used": 5, "remaining": 0, "resetsAt": "2026-12-17T17:00:00Z" } }
 ```
 
 - **Quy tắc nghiệp vụ:**
-  1. `dailyLimit` là mức chung cho mọi người, do quản trị đổi và áp dụng ngay; lượt đã dùng hôm nay vẫn tính (AC-LT-39.5). Ví dụ `3` chỉ là số minh hoạ `[chờ xác nhận — CQ-B05]`.
+  1. `dailyLimit` là mức chung cho mọi người, do quản trị đổi và áp dụng ngay; lượt đã dùng hôm nay vẫn tính (AC-LT-39.5). PRD R-00.3 đề xuất mặc định 5 lần lên lịch mỗi ngày, chưa đo `[chờ xác nhận — CQ-B05]`.
   2. `resetsAt` là 00:00 giờ Việt Nam kế tiếp, trả bằng giờ UTC (ví dụ trên ứng với 00:00 ngày 18/12 giờ Việt Nam).
   3. Số trả chỉ để hiển thị; máy chủ vẫn kiểm lại ở §2.1. App không tự trừ.
 - **Lỗi:** `AUTH_TOKEN_*`, `ACCOUNT_NOT_REGISTERED` như [trip.md](trip.md) §2.1.

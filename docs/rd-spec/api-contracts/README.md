@@ -2,7 +2,7 @@
 
 > **Trạng thái: nháp đề xuất cho Backend**, chưa `signed`. Nguồn: [PRD.md](../PRD.md) v0.8 (88 FR), [USERFLOW.md](../USERFLOW.md), [FEATURE-LIST.md](../FEATURE-LIST.md) v1.5.
 > App là CONSUMER, `afp-backend` là PROVIDER. Bản chính thức nằm ở `specs/afp-ecosystem/api-contracts/` (chỉ đọc ở repo này). Backend duyệt bản nháp này thì chuyển sang đó qua PR của repo spec, cùng dòng `registry.md` và `CASC-E`.
-> Viết theo từng nhóm như PRD, mỗi nhóm dừng chờ Sang duyệt. Đã viết: **khung chung + nhóm A + nhóm B** (Lên lịch bằng AI; nhóm B chờ duyệt).
+> Viết theo từng nhóm như PRD, mỗi nhóm dừng chờ Sang duyệt. Đã viết: **khung chung + nhóm A + nhóm B + nhóm C** (Lịch trình và trợ lý; nhóm C chờ duyệt).
 > Khuôn viết từng file và từng endpoint: [_TEMPLATE.md](_TEMPLATE.md).
 
 ## 1. Khung chung
@@ -57,7 +57,8 @@ Mã chung của các nhóm sau (vd xung đột `version`, vai trò trong chuyế
 | Sai mật khẩu | 5 lần liên tiếp ⇒ khoá đăng nhập bằng mật khẩu 15 phút | `429 AUTH_PASSWORD_SIGN_IN_LOCKED` | AC-TK-05.1, NFR-17 |
 | Đăng ký, quên mật khẩu, xoá trên web, gửi lại email xác minh | `[chờ xác nhận — OQ-12]` | `429 COMMON_RATE_LIMITED` + `Retry-After` | NFR-17 |
 | Hạn mức AI theo ngày, loại lên lịch | Mức do quản trị đặt `[chờ xác nhận — CQ-B05]`; đặt lại 00:00 giờ Việt Nam | `429 PLANNER_QUOTA_EXCEEDED` | plan.md §2.1, §2.7 · R-00.3, NFR-17 |
-| Hạn mức AI theo ngày, loại trợ lý và quét hoá đơn | Khai ở nhóm C, D | Khai ở nhóm C, D | R-00.3, NFR-17 |
+| Hạn mức AI theo ngày, loại trợ lý | Mặc định đề xuất 30 câu mỗi ngày (R-00.3, chưa đo); quản trị đổi ở AD-08; đặt lại 00:00 giờ Việt Nam | `429 ASSISTANT_QUOTA_EXCEEDED` | assistant.md §2.2, §2.11 · R-00.3, NFR-17 |
+| Hạn mức AI theo ngày, loại quét hoá đơn | Khai ở nhóm D | Khai ở nhóm D | R-00.3, NFR-17 |
 | Một lượt lên lịch chạy mỗi lúc cho mỗi người | 1 | `409 PLANNER_JOB_ALREADY_RUNNING` | plan.md §2.1 · R-03.1 |
 
 ### 1.5 Phân trang
@@ -77,7 +78,11 @@ Mỗi file có mục 5 Mock, theo cách của GĐ1: token giả `Bearer mock:<t�
 | A | [feedback.md](feedback.md) | app | Nháp, chờ duyệt |
 | B | [trip.md](trip.md) | app | Nháp, chờ duyệt |
 | B | [plan.md](plan.md) | app | Nháp, chờ duyệt |
-| C → G | Chưa viết | | |
+| C | [itinerary.md](itinerary.md) | app | Nháp, chờ duyệt |
+| C | [optimize.md](optimize.md) | app | Nháp, chờ duyệt |
+| C | [tour.md](tour.md) | app | Nháp, chờ duyệt |
+| C | [assistant.md](assistant.md) | app | Nháp, chờ duyệt |
+| D → G | Chưa viết | | |
 
 ## 3. So với contract GĐ1 (nhóm A)
 
@@ -110,6 +115,24 @@ Các thay đổi trên là breaking với contract GĐ1. Backend nhận thì bum
 
 Ghi chú: `trip.md` và `plan.md` đọc theo Backend ở commit `24ed059` (16/12/2026); mỗi endpoint có dòng "Hiện trạng Backend". Các thay đổi ở nhóm B đều cần phiếu CR trước khi Backend làm, vì chạm cấu trúc, schema hoặc contract (hard rule #6).
 
+### Nhóm C
+
+| Contract GĐ1 | Thay đổi đề xuất | Căn cứ | Mức |
+|---|---|---|---|
+| `itinerary-api.md` §2.4 sửa bằng `PUT` cả danh sách, một `version` của cả lịch | Sửa theo thao tác (thêm, sửa một phần, xoá, đổi thứ tự), mỗi hoạt động có `version` riêng; sai bản trả `ITINERARY_ACTIVITY_VERSION_CONFLICT` (itinerary.md §2.3 → §2.6) | FR-LT-25, R-07.6 | Breaking. Backend chưa có; cần CR, chạm schema |
+| Thứ tự hoạt động suy từ giờ bắt đầu | `position` độc lập giờ; kéo đổi thứ tự không đổi giờ (itinerary.md §2.6) | AC-LT-25.3 | Breaking. Thêm cột, cần CR |
+| Chỉ nơi trong danh mục | Thêm nơi tuỳ chọn (nhập tay, ghim từ bản đồ), chỗ ở là một hoạt động (itinerary.md §2.3) | FR-LT-30, 28 | Additive; PII mới (tên và địa chỉ nơi) |
+| 7 loại phương tiện, ràng buộc nội thành hoặc liên tỉnh | Thêm `ferry`, bỏ ràng buộc loại phương tiện (itinerary.md §2.14, CQ-C03) | FR-LT-31 | Đổi hành vi, cần CR |
+| Không có chặng tự nhập | `POST` và `DELETE` chặng tự nhập, `origin`, `lateByMinutes` (itinerary.md §2.15, §2.16) | FR-LT-32 | Endpoint mới |
+| Không có hoàn tác | Hoàn tác ở Backend 30 giây, `undoToken` (itinerary.md §2.19, CQ-C02) | FR-LT-25, 26, 29 | Endpoint mới; cần bảng lịch sử |
+| Chi phí tổng theo loại | Thêm `items[]` từng khoản (itinerary.md §2.17) | FR-LT-33 | Additive |
+| Chưa có quản lý ngày | Thêm, chuyển, xoá ngày; đổi ngày về của chuyến (itinerary.md §2.11 → §2.13, CQ-C05, C06) | FR-LT-26 | Endpoint mới; thay đổi `Trip` |
+| Chưa có tối ưu lịch | `optimize.md`: bắt đầu, hỏi kết quả, xem trước, áp dụng; tất định, không dùng AI (CQ-C07) | FR-LT-34 | Endpoint mới |
+| Chưa có tour | `tour.md`: danh sách, chi tiết tour (CQ-C11, C12) | FR-LT-36 | Endpoint mới; cần nguồn dữ liệu tour |
+| Chưa có trợ lý | `assistant.md`: cuộc trò chuyện, tin nhắn, đề xuất sửa lịch, ghi nhớ, hạn mức trợ lý | FR-LT-37, 38, 39 | Endpoint mới; **gọi AI**, dữ liệu gửi mới (ảnh, câu hỏi, ghi nhớ) cần khai Data safety |
+
+Ghi chú: các file nhóm C đọc theo Backend ở commit `24ed059` (16/12/2026); mỗi endpoint có dòng "Hiện trạng Backend" hoặc "Khác GĐ1". Mọi thay đổi ở nhóm C cần phiếu CR trước khi Backend làm (hard rule #6). Phần sửa theo thao tác là thay đổi lớn nhất, nên tách phiếu CR riêng.
+
 ## 4. Truy vết FR → endpoint
 
 | FR | Endpoint | File |
@@ -136,6 +159,22 @@ Ghi chú: `trip.md` và `plan.md` đọc theo Backend ở commit `24ed059` (16/1
 | FR-AI-21 | `POST /planner/plan-jobs/{jobId}/options/{optionId}/report` | plan.md §2.5 |
 | FR-AI-22 | `POST /planner/trips/{tripId}/plan-jobs` kèm `adjustments`, `extraNarrative` · `GET /planner/quota` | plan.md §2.1, 2.7 |
 | FR-AI-23 | `GET`, `PATCH /trip/trips/{tripId}` | trip.md §2.4, 2.5 |
+| FR-LT-24 | `GET …/itinerary` · `GET /routing/trips/{tripId}/itinerary/map` | itinerary.md §2.1, 2.18 |
+| FR-LT-25 | `PATCH`, `DELETE …/activities/{activityId}` · `PUT …/days/{date}/order` · `POST …/itinerary/undo` | itinerary.md §2.4, 2.5, 2.6, 2.19 |
+| FR-LT-26 | `POST …/days` · `POST …/days/{date}/move` · `DELETE …/days/{date}` | itinerary.md §2.11, 2.12, 2.13 |
+| FR-LT-27 | `POST …/unscheduled-suggestions/{suggestionId}/schedule` | itinerary.md §2.7 |
+| FR-LT-28 | `PATCH …/activities/{activityId}` (ghi chú, ngân sách) · `POST …/activities/{activityId}/backup-swap` · `POST …/activities` (chỗ ở) | itinerary.md §2.3, 2.4, 2.8 |
+| FR-LT-29 | `GET …/activities/{activityId}/alternatives` · `POST …/activities/{activityId}/replacement` | itinerary.md §2.9, 2.10 |
+| FR-LT-30 | `GET /place/trips/{tripId}/places` · `POST …/activities` | itinerary.md §2.2, 2.3 |
+| FR-LT-31 | `PATCH …/legs/{legId}` | itinerary.md §2.14 |
+| FR-LT-32 | `POST …/legs` · `DELETE …/legs/{legId}` | itinerary.md §2.15, 2.16 |
+| FR-LT-33 | `GET …/itinerary/cost` | itinerary.md §2.17 |
+| FR-LT-34 | `POST …/itinerary/optimizations` · `GET`, `POST …/preview`, `POST …/apply` của `/itinerary/optimizations/{id}` | optimize.md §2.1 → 2.4 |
+| FR-LT-35 | `GET /routing/trips/{tripId}/itinerary/map` | itinerary.md §2.18 |
+| FR-LT-36 | `GET /tour/tours` · `GET /tour/tours/{tourId}` · thêm vào lịch bằng `POST …/activities` với `source = tour` | tour.md §2.1, 2.2 · itinerary.md §2.3 |
+| FR-LT-37 | `POST /assistant/messages` · `GET /assistant/messages/{messageId}` · `GET /assistant/conversations` · `GET`, `DELETE /assistant/conversations/{id}` · `POST /assistant/proposals/{id}/accept`, `decline` | assistant.md §2.1 → 2.7 |
+| FR-LT-38 | `GET`, `DELETE /assistant/memories` · `DELETE /assistant/memories/{id}` · công tắc `assistantMemoryEnabled` | assistant.md §2.8 → 2.10 · account.md §2.10 |
+| FR-LT-39 | `GET /planner/quota` (lên lịch) · `GET /assistant/quota` (trợ lý) · quản trị AD-08: nhóm F | plan.md §2.7 · assistant.md §2.11 |
 
 ## 5. Câu hỏi của contract
 
@@ -157,8 +196,23 @@ Ghi chú: `trip.md` và `plan.md` đọc theo Backend ở commit `24ed059` (16/1
 | CQ-B02 | Độ dài tối đa của câu kể và `extraNarrative`; có nhắc "đừng nhập thông tin cá nhân" không | trip.md §2.3 · plan.md §2.1, §3.8 | Mở, tạm 500 ký tự |
 | CQ-B03 | Ngày đi mặc định khi chỉ chọn số ngày; số ngày mặc định khi thiếu | trip.md §2.3 | Mở, tạm ngày mai theo `Asia/Ho_Chi_Minh`, 3 ngày |
 | CQ-B04 | Quy đổi "Nhóm bạn", "Cả nhà" sang số người | trip.md §2.3 | Mở, app quy đổi, chưa có số |
-| CQ-B05 | Mức hạn mức lượt lên lịch mỗi ngày, ai đặt, hiển thị ra sao | plan.md §2.1, §2.7 | Mở, `3` chỉ là ví dụ. PRD: quản trị đổi ở AD-08 |
+| CQ-B05 | Mức hạn mức lượt lên lịch mỗi ngày, ai đặt, hiển thị ra sao | plan.md §2.1, §2.7 | Mở, tạm 5 lần lên lịch mỗi ngày theo PRD R-00.3 (chưa đo). Quản trị đổi ở AD-08 |
 | CQ-B06 | Lưu phần sửa tay trên phương án chưa chọn (RD-63e): endpoint ở đâu | plan.md §2.4 | Mở, chờ nhóm C |
 | CQ-B07 | Chuyến không có ngân sách: xếp hạng phương án theo gì, có "Vượt ngân sách" không | plan.md §2.4 | Mở, tạm theo tổng thấp nhất và không có dòng vượt |
 | OQ-17 | Phương án chờ chọn giữ bao lâu | plan.md §2.4 | Mở, tạm không tự hết hạn như GĐ1 |
 | OQ-18 | Báo phương án: lý do bắt buộc không; ai đọc báo cáo | plan.md §2.5 | Mở, tạm không bắt buộc, ≤ 1.000 ký tự |
+| CQ-C01 | Thứ tự trong ngày độc lập với giờ hay suy từ giờ như GĐ1 | itinerary.md §2.6 | Mở, tạm độc lập, `position` riêng (AC-LT-25.3) |
+| CQ-C02 | Hoàn tác do Backend giữ hay app tự gửi thao tác ngược | itinerary.md §2.19 | Mở, tạm Backend giữ 30 giây |
+| CQ-C03 | Bỏ ràng buộc loại phương tiện nội thành, liên tỉnh của GĐ1 | itinerary.md §2.14 | Mở, tạm bỏ, 8 phương tiện cho mọi chặng |
+| CQ-C04 | Nơi tuỳ chọn lưu và xoá cùng chuyến; chỗ ở là hoạt động có giờ | itinerary.md §2.3 | Mở |
+| CQ-C05 | Thêm hoặc xoá ngày có đổi ngày về của chuyến | itinerary.md §2.11, 2.13 | Mở, tạm có, kèm `Trip.version` + 1 |
+| CQ-C06 | Người sửa được thêm, chuyển, xoá ngày không | itinerary.md §2.11 → 2.13 | Mở, tạm chỉ Chủ chuyến thêm và xoá ngày |
+| CQ-C07 | Tối ưu có dùng AI và tính hạn mức không | optimize.md §1.2 | Mở, tạm không dùng AI, không tính hạn mức |
+| CQ-C08 | Hạn chờ tối ưu và thời gian giữ kết quả | optimize.md §1.2 | Mở, tạm 30 giây, giữ 24 giờ |
+| CQ-C09 | Có đề xuất đổi hoạt động đã sửa tay không | optimize.md §2.1 | Mở, tạm có, người dùng quyết từng thay đổi |
+| CQ-C10 | Bỏ một thay đổi mà thay đổi khác phụ thuộc vào nó | optimize.md §2.3 | Mở, tạm Backend bỏ theo và báo |
+| CQ-C11 | Tour đã thêm vào lịch rồi bị ẩn: giữ bản chụp hay đọc lại | tour.md §2.2 | Mở, tạm giữ bản chụp |
+| CQ-C12 | Thứ tự danh sách tour, thang điểm đánh giá (OQ-21) | tour.md §2.1, §3.1 | Mở, tạm quản trị đặt thứ tự, `rating = null` |
+| CQ-C13 | Ảnh người dùng gửi cho La Cà: tải lên bằng dịch vụ nào, `mediaId` từ đâu | assistant.md §2.2 | Mở, chờ contract `media` |
+| CQ-C14 | Giới hạn câu hỏi trợ lý, hạn 60 giây, một câu chờ mỗi cuộc, hạn đề xuất 24 giờ | assistant.md §1.2, §2.2 | Mở, tạm 1.000 ký tự, 60 giây, một câu, 24 giờ |
+| CQ-C15 | `note` hoạt động có gửi cho AI không; số điều nhớ tối đa | assistant.md §3.8, §2.8 | Mở, tạm không gửi, tối đa 100 điều |
