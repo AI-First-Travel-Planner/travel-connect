@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_state.dart';
 import '../../../core/data/destination_catalog.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
+import '../../../core/models/travel_profile.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
@@ -47,6 +49,20 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   static const _moveNear = ['Đi bộ', 'Xe máy', 'Taxi, xe công nghệ', 'Ô tô cá nhân'];
 
   bool get _isNew => widget.existingTrip == null;
+
+  /// Chuyến mới chưa chọn riêng thì gợi ý lấy từ hồ sơ du lịch (RD-73).
+  String _fromProfile(String kind) {
+    final p = AppScope.read(context).profile;
+    final String text;
+    if (kind == 'like') {
+      final names = p.likes.map((i) => _like[i]).toList();
+      text = names.isEmpty ? '' : names.take(2).join(', ') + (names.length > 2 ? ' và ${names.length - 2} mục khác' : '');
+    } else {
+      final names = TravelOptions.moveNames(p.far, p.near);
+      text = names.isEmpty ? '' : names.take(2).join(', ') + (names.length > 2 ? ' và ${names.length - 2} mục khác' : '');
+    }
+    return text.isEmpty ? L10n.notChosen : L10n.fromProfile(text);
+  }
 
   bool get _ok {
     final n = _draft.dayCount;
@@ -315,14 +331,14 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     icon: Icons.favorite_border,
                     title: L10n.interests,
                     value: d.likes.isEmpty ? '' : d.likes.take(2).map((i) => _like[i]).join(', ') + (d.likes.length > 2 ? ' và ${d.likes.length - 2} mục khác' : ''),
-                    placeholder: L10n.notChosen,
+                    placeholder: _isNew ? _fromProfile('like') : L10n.notChosen,
                     onTap: () => _openChips(title: 'Bạn thích gì?', values: _like, set: d.likes),
                   ),
                   _InfoRow(
                     icon: Icons.directions_bus_outlined,
                     title: L10n.transport,
                     value: [...d.far.map((i) => _moveFar[i]), ...d.near.map((i) => _moveNear[i])].take(2).join(', '),
-                    placeholder: L10n.notChosen,
+                    placeholder: _isNew ? _fromProfile('move') : L10n.notChosen,
                     last: true,
                     onTap: () => _openChips(
                       title: L10n.transport,
