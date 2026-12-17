@@ -232,7 +232,8 @@ calls_ai: no
 | body | `durationDays` | integer \| null | — | 1–14; app chỉ cho 1–5 và "1 tuần" (= 7) | thường | Số ngày. Thay cho ngày đi và về |
 | body | `startDate` | `YYYY-MM-DD` \| null | — | Không trước hôm nay | thường | Ngày đi. Bỏ trống thì Backend đặt ngày mai `[chờ xác nhận — CQ-B03]` |
 | body | `travelerCount` | integer \| null | — | 1–20; "Một mình" = 1, "2 người" = 2, "Nhóm bạn" và "Cả nhà" app tự quy đổi `[chờ xác nhận — CQ-B04]` | thường | Số người |
-| body | `budgetVnd` | integer \| null | — | > 0 nếu có | thường | Tổng ngân sách cả chuyến. Bỏ trống thì `null`, hiện "chưa xác định" (BR-01) |
+| body | `budgetVnd` | integer \| null | — | > 0 nếu có | thường | Ngân sách **lịch** (đầu vào cho AI và so "vượt ngân sách" của chi phí lịch). Bỏ trống thì `null`, hiện "chưa xác định" (BR-01) |
+| body | `spendingBudgetVnd` | integer \| null | — | > 0 nếu có | thường | Ngân sách **chi tiêu thực** của tab Chi tiêu, riêng với `budgetVnd` (Sang chốt 17/12/2026, CQ-D14). Chỉ Chủ chuyến đặt. `null` = chưa đặt |
 
 ```json
 {
@@ -460,7 +461,8 @@ Chuyến đi, các endpoint §2.2 → §2.5 trả. Gồm các field của `TripI
 | `startDate`, `endDate` | `YYYY-MM-DD` | — | | | thường | người nhập hoặc máy chủ | Ngày đi và về |
 | `calendarDays` | integer | — | | 1–14 | thường | máy chủ tính | Số ngày lịch |
 | `timezone` | IANA | — | | | thường | máy chủ | `Asia/Ho_Chi_Minh` |
-| `budgetVnd` | integer | ✔ | Chuyến từ câu kể không nhập ngân sách: hiện "chưa xác định" | > 0 nếu có | thường | người nhập | Tổng ngân sách |
+| `budgetVnd` | integer | ✔ | Chuyến từ câu kể không nhập ngân sách: hiện "chưa xác định" | > 0 nếu có | thường | người nhập | Ngân sách lịch (cho AI) |
+| `spendingBudgetVnd` | integer | ✔ | Chưa đặt ngân sách chi tiêu | > 0 nếu có | thường | Chủ chuyến | Ngân sách chi tiêu thực của tab Chi tiêu (CQ-D14). Không dùng cho AI |
 | `hasItinerary` | boolean | — | | | thường | máy chủ tính | Đã chọn phương án |
 | `itineraryMismatch` | boolean | — | | | thường | máy chủ tính | Lịch lệch thông tin chuyến |
 | `itineraryMismatchReasons` | enum[] | — | | rỗng khi không lệch | thường | máy chủ tính | `dates_changed` · `destinations_changed` · `destination_order_changed` |

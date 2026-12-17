@@ -33,7 +33,7 @@ calls_ai: no
 - **Đường dẫn:** domain `trip`, tiền tố `/api/app/v1/trip/`. Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
 - **Vai trò:** `owner` (Chủ chuyến), `editor` (Người sửa), `viewer` (Người xem), `named_only` (người chỉ có tên, không có tài khoản). Định nghĩa đầy đủ ở [collab.md](collab.md) §1.3.
 - **Ai làm được gì trong file này:** đọc ghi chú và kỷ niệm: `owner`, `editor`, `viewer`. Thêm, sửa, xoá ghi chú, việc cần làm, kỷ niệm: `owner`, `editor` (R-07.4; PRD nói Người xem chỉ xem ghi chú `[derived]`). Đổi ảnh bìa: `owner`, `editor` `[derived]`. Xoá chuyến: chỉ `owner` (R-10.4).
-- **Phân nhóm Đang đi, Sắp đi, Đã đi do Backend tính** theo ngày đi, ngày về và ngày hôm nay ở múi giờ `Asia/Ho_Chi_Minh` (AC-CD-40.1), để mọi thiết bị cho cùng kết quả. Ngày về tính là còn đang đi `[chờ xác nhận — CQ-D01]`.
+- **Phân nhóm Đang đi, Sắp đi, Đã đi do Backend tính** theo ngày đi, ngày về và ngày hôm nay ở múi giờ `Asia/Ho_Chi_Minh` (AC-CD-40.1), để mọi thiết bị cho cùng kết quả. Chuyến còn là "đang đi" tới hết ngày về (23:59 giờ Việt Nam); sang ngày kế tiếp là "đã đi" ([Sang chốt 17/12/2026 — CQ-D01]).
 - **Xoá là xoá hẳn** như GĐ1 ([trip-api.md](../../../specs/afp-ecosystem/api-contracts/trip-api.md) §2.6). Không có hoàn tác `[Sang chốt 17/12/2026 — CQ-D02]`; app hỏi xác nhận trước (AC-CD-41.2).
 
 ### 1.3 Thuật ngữ
@@ -98,14 +98,14 @@ calls_ai: no
   2. `nextActivity` chỉ có khi `phase = ongoing`: hoạt động kế tiếp chưa qua giờ của hôm nay. Hôm nay đã xong hết, hoặc chuyến không đang đi: `null` (AC-CD-40.2, AC-CD-52.6). Là giờ địa phương của chuyến, không đoán từ vị trí người dùng (NFR-02).
   3. `scheduleStatus` lấy đúng một trong sáu giá trị ở §3.1; app hiện đúng chữ của PRD (AC-CD-40.3, BR-01) và không tự diễn đạt lại.
   4. Dòng chờ duyệt: `membership.status = pending_approval`; mọi field về chuyến là `null` trừ `id` và `membership.ownerDisplayName`. Lý do: người xin vào chỉ được biết tên người tạo chuyến cho tới khi được đồng ý (R-07.3, RD-13l).
-  5. Thứ tự: `phase = ongoing` trước, rồi `upcoming` theo ngày đi tăng dần, rồi `past` theo ngày về giảm dần. Trong Trang chủ, chuyến vừa tạo nằm trên cùng (AC-CD-40.5): khi gọi với `phase` rỗng và `limit = 2`, thứ tự là `createdAt` giảm dần `[chờ xác nhận — CQ-D01]`.
+  5. Thứ tự: `phase = ongoing` trước, rồi `upcoming` theo ngày đi tăng dần, rồi `past` theo ngày về giảm dần. **Trang chủ dùng cùng thứ tự này** (Sang chốt 17/12/2026, CQ-D01: xếp theo ngày đi gần nhất): không còn ngoại lệ `createdAt`. Khác AC-CD-40.5 "chuyến vừa tạo nằm trên cùng" của PRD v0.8, cần sửa PRD. Hệ quả: chuyến mới tạo ở xa trong tương lai không nằm trên cùng; chuyến chưa có ngày đi xếp cuối nhóm `upcoming`.
   6. Mọi chuyến người gọi là thành viên đều hiện, kể cả chuyến người khác là Chủ chuyến.
 - **Lỗi:** `COMMON_VALIDATION_FAILED` 422 (`phase` không hợp lệ, fieldError tại `phase`) · lỗi `AUTH_*` như [trip.md](trip.md) §2.1.
 - **Gọi lại và đồng thời:** GET tự idempotent; kết quả đổi khi sang ngày mới hoặc khi trạng thái lập lịch đổi.
 - **Dữ liệu và quyền riêng tư:** `title`, tên điểm đến và tên nơi là dữ liệu chuyến, không ghi log. `ownerDisplayName` chỉ trả ở dòng chờ duyệt.
 - **Khác GĐ1:** **breaking về shape**. GĐ1 [trip-api.md](../../../specs/afp-ecosystem/api-contracts/trip-api.md) §2.3 chỉ trả chuyến do người gọi sở hữu, không có `phase`, `scheduleStatus`, `membership`, `myRole`, `nextActivity`, `counts`; sắp theo `updatedAt`. Field mới là additive; thứ tự và phạm vi "mọi chuyến là thành viên" là đổi hành vi, phụ thuộc bảng `trip_member` (TECH-ARCHITECTURE v0.3 §4.5).
 - **Hiện trạng Backend (24ed059):** có `GET /trip/trips` GĐ1, chưa có các field mới và chưa có thành viên.
-- **Câu hỏi mở:** CQ-D01.
+- **Đã chốt 17/12/2026:** CQ-D01.
 
 ### 2.2 `GET /api/app/v1/trip/trips/{tripId}/deletion-preview` — xem trước điều sẽ mất khi xoá
 
@@ -214,14 +214,14 @@ calls_ai: no
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
 | body | `kind` | enum | ✔ | `note` · `todo` | thường | Ghi chú hoặc việc cần làm |
-| body | `text` | string | ✔ | 1–1.000 ký tự sau khi bỏ khoảng trắng hai đầu `[chờ xác nhận — CQ-D03]` | PII | Nội dung |
+| body | `text` | string | ✔ | 1–1.000 ký tự sau khi bỏ khoảng trắng hai đầu `[Sang chốt 17/12/2026 — CQ-D03]` | PII | Nội dung |
 
 ```json
 { "kind": "todo", "text": "Mua vé Bà Nà" }
 ```
 
 - **Response `201`:** `TripNote` mới, `version = 1`.
-- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `TRIP_NOTE_INVALID` 422 (fieldError tại `kind`, `text`) · `TRIP_NOTE_LIMIT_REACHED` 422 (quá 200 mục `[chờ xác nhận — CQ-D03]`) · `COMMON_IDEMPOTENCY_*`.
+- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `TRIP_NOTE_INVALID` 422 (fieldError tại `kind`, `text`) · `TRIP_NOTE_LIMIT_REACHED` 422 (quá 200 mục `[Sang chốt 17/12/2026 — CQ-D03]`) · `COMMON_IDEMPOTENCY_*`.
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng ghi chú, không tạo bản trùng.
 - **Dữ liệu và quyền riêng tư:** như §2.5.
 - **Khác GĐ1:** **endpoint mới**.
@@ -287,7 +287,7 @@ calls_ai: no
 - **Mục đích:** gắn một ảnh đã tải lên vào Kỷ niệm của chuyến.
 - **Phủ:** AC-CD-44.2 · NFR-03.
 - **Màn gọi và luồng:** RD-11i sau khi chọn hoặc chụp ảnh; mỗi ảnh một lần gọi.
-- **Auth:** Bearer; `owner`, `editor` `[chờ xác nhận — CQ-D04]`.
+- **Auth:** Bearer; `owner`, `editor` `[Sang chốt 17/12/2026 — CQ-D04]`.
 - **Header:** `Authorization`; `Idempotency-Key` bắt buộc.
 - **Request:**
 
@@ -302,7 +302,7 @@ calls_ai: no
 ```
 
 - **Response `201`:** `TripMemory`, `version = 1`.
-- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `TRIP_MEMORY_INVALID` 422 · `TRIP_MEMORY_LIMIT_REACHED` 422 (quá 100 ảnh mỗi chuyến `[chờ xác nhận — CQ-D03]`) · `MEDIA_*` ([media.md](media.md) §4) · `COMMON_IDEMPOTENCY_*`.
+- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `TRIP_MEMORY_INVALID` 422 · `TRIP_MEMORY_LIMIT_REACHED` 422 (quá 100 ảnh mỗi chuyến `[Sang chốt 17/12/2026 — CQ-D03]`) · `MEDIA_*` ([media.md](media.md) §4) · `COMMON_IDEMPOTENCY_*`.
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng ảnh, không trùng.
 - **Dữ liệu và quyền riêng tư:** như §2.9. Ảnh được kiểm nội dung trước khi người khác ngoài chuyến thấy (NFR-03) `[phụ thuộc FR-NN-87]`.
 - **Khác GĐ1:** **endpoint mới**. Phụ thuộc `media.md`.
@@ -469,7 +469,7 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-D01 | Ngày về của chuyến còn tính "đang đi" không; thứ tự Trang chủ theo `createdAt` | §1.2, §2.1 | Còn tính đang đi tới hết ngày về, múi giờ `Asia/Ho_Chi_Minh`; Trang chủ theo `createdAt` giảm dần |
+| CQ-D01 | Ngày về của chuyến còn tính "đang đi" không; thứ tự Trang chủ | §1.2, §2.1 | **Đã chốt 17/12/2026:** đang đi tới hết ngày về (giờ Việt Nam); Trang chủ xếp theo ngày đi gần nhất (khác đề xuất `createdAt`; PRD AC-CD-40.5 cần sửa) |
 | CQ-D02 | Xoá chuyến xoá hẳn hay giữ vài ngày để khôi phục; ảnh xoá khỏi kho sau bao lâu | §2.3, §2.12 | **Đã chốt 17/12/2026 như bản nháp:** Xoá hẳn, không khôi phục; ảnh xoá sau 7 ngày |
-| CQ-D03 | Giới hạn: ghi chú 1.000 ký tự, 200 mục; kỷ niệm 100 ảnh mỗi chuyến | §2.6, §2.10 | Như vừa nêu |
-| CQ-D04 | Người xem có được thêm ảnh kỷ niệm không (PRD: "thành viên chuyến"; R-07.4 ghi Người xem chỉ xem, bình luận, bầu) | §2.10 | Không, chỉ `owner`, `editor` |
+| CQ-D03 | Giới hạn: ghi chú 1.000 ký tự, 200 mục; kỷ niệm 100 ảnh mỗi chuyến | §2.6, §2.10 | **Đã chốt 17/12/2026 như bản nháp:** Như vừa nêu |
+| CQ-D04 | Người xem có được thêm ảnh kỷ niệm không (PRD: "thành viên chuyến"; R-07.4 ghi Người xem chỉ xem, bình luận, bầu) | §2.10 | **Đã chốt 17/12/2026 như bản nháp:** Không, chỉ `owner`, `editor` |

@@ -33,7 +33,7 @@ calls_ai: no
 - **Ai dùng được:** `owner`, `editor`, `viewer` xem được §2.1; đổi lịch ở §2.2 chỉ `owner`, `editor` (R-07.4; Người xem chỉ xem `[derived]`).
 - **Vị trí không nằm trong URL.** §2.1 dùng `POST` với vị trí trong thân, **dù chỉ đọc dữ liệu**, vì URL thường bị ghi vào nhật ký truy cập của máy chủ và cổng. Đây là ngoại lệ có chủ ý của quy ước "đọc bằng GET" (`_conventions.md` §3); §2.1 không đổi dữ liệu, không cần `Idempotency-Key`.
 - **Không có vị trí vẫn chạy đủ** (AC-CD-52.1, R-09.1): thời gian đi lấy theo chặng trong lịch; app không gửi `position`; Backend không đoán vị trí.
-- **Thời gian hiện tại là giờ máy chủ** theo `Asia/Ho_Chi_Minh`, không tin giờ máy điện thoại, để mọi thiết bị cùng kết quả `[chờ xác nhận — CQ-D24]`.
+- **Thời gian hiện tại là giờ máy chủ** theo `Asia/Ho_Chi_Minh`, không tin giờ máy điện thoại, để mọi thiết bị cùng kết quả `[Sang chốt 17/12/2026 — CQ-D24]`.
 - **Ngày xem:** hôm nay hoặc ngày mai (AC-CD-52.3). Ngày khác: `422 ONTRIP_DATE_OUT_OF_RANGE`.
 - **Số liệu không biết thì `null`, không phải 0** (BR-01): chưa có dự báo thì không hiện 0% (AC-CD-52.4).
 
@@ -75,7 +75,7 @@ calls_ai: no
 
 - **Mục đích:** trả toàn bộ dữ liệu của màn Hôm nay trong một lần gọi.
 - **Phủ:** AC-CD-52.1 → 52.6 · R-09.1, R-09.2 · BR-01.
-- **Màn gọi và luồng:** RD-66 khi mở; gọi lại khi người dùng bật vị trí, khi kéo làm mới, và mỗi 5 phút khi màn đang mở `[chờ xác nhận — CQ-D24]`.
+- **Màn gọi và luồng:** RD-66 khi mở; gọi lại khi người dùng bật vị trí, khi kéo làm mới, và mỗi 5 phút khi màn đang mở `[Sang chốt 17/12/2026 — CQ-D24]`.
 - **Auth:** Bearer; `owner`, `editor`, `viewer`.
 - **Header:** `Authorization`. Không cần `Idempotency-Key` (chỉ đọc, xem §1.2).
 - **Request:**
@@ -129,7 +129,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** kết quả đổi theo thời gian; gọi lại tuỳ ý. Nên giới hạn tần suất `[chờ xác nhận — OQ-12]`.
 - **Dữ liệu và quyền riêng tư:** khai ở §3.4. `position` là nhạy cảm, không ghi log (`04-conventions`: không log vị trí).
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): có `route-api` tính thời gian đi, chưa có thời tiết, chưa có `isIndoor`.
-- **Câu hỏi mở:** CQ-D22, CQ-D23, CQ-D24.
+- **Đã chốt 17/12/2026:** CQ-D22, CQ-D23, CQ-D24.
 
 ### 2.2 `POST /api/app/v1/trip/trips/{tripId}/today/adjustments` — áp dụng cách đổi người dùng đã chọn
 
@@ -156,7 +156,7 @@ calls_ai: no
 - **Response `200`:** `ItineraryResult` ([itinerary.md](itinerary.md) §3.1) gồm lịch mới, `changedActivityIds` và `undo` (30 giây).
 - **Quy tắc nghiệp vụ:**
   1. `shift_later`: lùi giờ bắt đầu của **hoạt động này**; hoạt động sau **chỉ lùi khi bị đè giờ** (R-09.2, AC-CD-52.2). Lùi qua nửa đêm: `422 ITINERARY_VALIDATION_FAILED`.
-  2. `skip_to_next`: chuyển hoạt động sang mục "gợi ý chưa xếp giờ" của lịch (không xoá, dễ hoàn tác), và tính lại chặng tới hoạt động sau `[chờ xác nhận — CQ-D20]`.
+  2. `skip_to_next`: chuyển hoạt động sang mục "gợi ý chưa xếp giờ" của lịch (không xoá, dễ hoàn tác), và tính lại chặng tới hoạt động sau `[Sang chốt 17/12/2026 — CQ-D20]`.
   3. `swap_with_indoor`: đổi giờ bắt đầu giữa hai hoạt động cùng ngày; chặng tính lại.
   4. `replace_with_indoor`: thay nơi của hoạt động bằng `placeId`, giữ giờ, tính lại chặng; dùng đúng quy tắc [itinerary.md](itinerary.md) §2.10.
   5. Mọi cách đổi được ghi vào nhật ký chuyến ([collab.md](collab.md) §2.17) và đặt lại nhắc 30 phút (§1.4).
@@ -165,7 +165,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng kết quả, không áp dụng hai lần.
 - **Dữ liệu và quyền riêng tư:** không nhận vị trí; chỉ đổi dữ liệu lịch.
 - **Khác GĐ1:** **endpoint mới**.
-- **Câu hỏi mở:** CQ-D20.
+- **Đã chốt 17/12/2026:** CQ-D20.
 
 ## 3. Mô hình dữ liệu
 
@@ -186,7 +186,7 @@ calls_ai: no
 
 ### 3.2 `Place.isIndoor`
 
-Field mới của `Place` (itinerary.md §3): boolean, `null` là chưa biết. Cần Backend bổ sung vào dữ liệu địa điểm (GĐ1 [place-api.md](../../../specs/afp-ecosystem/api-contracts/place-api.md) chưa có) `[chờ xác nhận — CQ-D22]`.
+Field mới của `Place` (itinerary.md §3): boolean, `null` là chưa biết. Cần Backend bổ sung vào dữ liệu địa điểm (GĐ1 [place-api.md](../../../specs/afp-ecosystem/api-contracts/place-api.md) chưa có) `[Sang chốt 17/12/2026 — CQ-D22]`.
 
 ### 3.3 Thông điệp đẩy nhắc lịch (`activity_reminder`)
 
@@ -220,7 +220,7 @@ Toạ độ của **nơi du lịch** là dữ liệu công khai. **Vị trí thi
 | `delay.options[]` | `shift_later` lùi giờ nơi này · `skip_to_next` bỏ qua đi thẳng nơi sau | AC-CD-52.2 |
 | `rainAlerts[].options[].type` | `swap_with_indoor` đổi giờ với nơi trong nhà · `replace_with_indoor` thay bằng nơi trong nhà khác | AC-CD-52.3 |
 | `travelSource` | `position` từ vị trí thiết bị · `leg` từ chặng trong lịch | AC-CD-52.1 |
-| `nearbyKind` | `food` · `cafe` · `attraction` · `any` | AC-CD-52.5 `[chờ xác nhận — CQ-D22]` |
+| `nearbyKind` | `food` · `cafe` · `attraction` · `any` | AC-CD-52.5 `[Sang chốt 17/12/2026 — CQ-D22]` |
 
 App gặp giá trị lạ: README §1.1.
 
@@ -241,7 +241,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3.
 | Dữ liệu | Phân loại | Nằm ở | Giữ bao lâu | Khi xoá tài khoản |
 |---|---|---|---|---|
 | Vị trí thiết bị (`position`) | **Nhạy cảm** | Chỉ trong bộ nhớ lúc xử lý | Không lưu, không log | Không có |
-| Dự báo thời tiết | thường | Bộ nhớ đệm Backend | Tối đa 30 phút `[chờ xác nhận — CQ-D24]` | Không liên quan tài khoản |
+| Dự báo thời tiết | thường | Bộ nhớ đệm Backend | Tối đa 30 phút `[Sang chốt 17/12/2026 — CQ-D24]` | Không liên quan tài khoản |
 | Lịch nhắc | thường | Cơ sở dữ liệu Backend | Tới giờ nhắc hoặc khi huỷ | Xoá |
 | Mã thiết bị nhận đẩy | thường | [account.md](account.md) §2.15 | Tới khi đăng xuất, xoá thiết bị | Xoá |
 
@@ -283,9 +283,9 @@ Bearer `mock:user-a`, `mock:viewer`. Chuyến `…0b0001` đang đi, hôm nay l�
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-D20 | "Bỏ qua, đi thẳng nơi sau" xử lý hoạt động bị bỏ thế nào: xoá, đánh dấu bỏ qua, hay chuyển sang "gợi ý chưa xếp giờ" | §2.2 | Chuyển sang "gợi ý chưa xếp giờ" |
+| CQ-D20 | "Bỏ qua, đi thẳng nơi sau" xử lý hoạt động bị bỏ thế nào: xoá, đánh dấu bỏ qua, hay chuyển sang "gợi ý chưa xếp giờ" | §2.2 | **Đã chốt 17/12/2026 như bản nháp:** Chuyển sang "gợi ý chưa xếp giờ" |
 | CQ-D21 | Nhắc 30 phút do Backend đẩy qua FCM (PRD FR-NN-90) hay app đặt thông báo cục bộ (TECH-ARCHITECTURE v0.3 §4.9) | §1.4 | **Đã chốt 17/12/2026 (Sang):** Backend đẩy qua FCM |
-| CQ-D22 | Dữ liệu địa điểm có `isIndoor` không; danh sách `nearbyKind` | §2.1, §3.2 | Cần bổ sung `isIndoor`; chưa có thì `rainAlerts` rỗng |
+| CQ-D22 | Dữ liệu địa điểm có `isIndoor` không; danh sách `nearbyKind` | §2.1, §3.2 | **Đã chốt 17/12/2026 như bản nháp:** Cần bổ sung `isIndoor`; chưa có thì `rainAlerts` rỗng |
 | CQ-D23 | Tính thời gian đi từ vị trí thiết bị: gửi vị trí cho dịch vụ tuyến đường bên thứ ba, hay ước tính đường chim bay để không gửi vị trí | §2.1, §3.4 | **Đã chốt 17/12/2026 (Sang):** gửi vị trí cho dịch vụ tuyến đường khi người dùng đã bật vị trí; khai Data safety |
-| CQ-D24 | Giờ hiện tại theo máy chủ; tần suất làm mới 5 phút; bộ nhớ đệm dự báo 30 phút | §1.2, §2.1 | Như vừa nêu |
+| CQ-D24 | Giờ hiện tại theo máy chủ; tần suất làm mới 5 phút; bộ nhớ đệm dự báo 30 phút | §1.2, §2.1 | **Đã chốt 17/12/2026 như bản nháp:** Như vừa nêu |
 | OQ-15 | Nguồn dự báo thời tiết theo giờ | §2.1 | Mở |

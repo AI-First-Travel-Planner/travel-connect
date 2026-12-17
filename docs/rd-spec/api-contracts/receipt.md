@@ -26,7 +26,7 @@ calls_ai: yes
 
 - **Đường dẫn:** domain `expense`, tiền tố `/api/app/v1/expense/`. Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
 - **Ai quét được:** `owner`, `editor` của chuyến (cùng quyền ghi chi tiêu). `viewer` nhận `403 TRIP_NOT_EDITOR`.
-- **Việc chạy lâu:** gửi ảnh nhận `202` + `scanId`, app hỏi kết quả 2 giây một lần (`_conventions.md` §6, NFR-09). Quá 30 giây thì `failed` và trả lượt `[chờ xác nhận — CQ-D18]`.
+- **Việc chạy lâu:** gửi ảnh nhận `202` + `scanId`, app hỏi kết quả 2 giây một lần (`_conventions.md` §6, NFR-09). Quá 30 giây thì `failed` và trả lượt `[Sang chốt 17/12/2026 — CQ-D18]`.
 - **Hạn mức** (R-00.3, AC-CD-57.1, 57.3, 57.4):
   - Mỗi lượt quét trừ **một lượt** `receipt_scan` lúc Backend nhận ảnh hợp lệ. Mặc định đề xuất 10 lượt mỗi ngày (chưa đo), quản trị đổi ở AD-08, đặt lại 00:00 giờ Việt Nam.
   - **Trả lại lượt** khi không đọc được số tiền (`unreadable`), ảnh không phải hoá đơn (`not_a_receipt`), AI lỗi hoặc quá hạn (`failed`).
@@ -92,7 +92,7 @@ calls_ai: yes
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng `scanId`, không trừ lượt lần hai, không gọi AI lần hai.
 - **Dữ liệu và quyền riêng tư:** khai ở §3.5. Ảnh và kết quả đọc là PII, không ghi log.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có `expense`, `ai`, `media` (TECH-ARCHITECTURE v0.3 §4.6, 4.8).
-- **Câu hỏi mở:** CQ-D18.
+- **Đã chốt 17/12/2026:** CQ-D18.
 
 ### 2.2 `GET /api/app/v1/expense/receipt-scans/{scanId}` — trạng thái và kết quả đọc
 
@@ -116,12 +116,12 @@ calls_ai: yes
   4. `failed`: AI lỗi hoặc quá hạn; `quotaRefunded = true`. App cho gửi lại, không tự gửi lại.
   5. `result.category` chỉ lấy giá trị `category` của [expense.md](expense.md) §3.2; giá trị AI không khớp thì `null`.
   6. `result.date` ngoài khoảng ngày của chuyến vẫn trả; app tự quyết dùng hay không.
-  7. Số tiền không âm và là số nguyên VND; hoá đơn ngoại tệ: `result.amountVnd = null` `[chờ xác nhận — CQ-D19]`.
+  7. Số tiền không âm và là số nguyên VND; hoá đơn ngoại tệ: `result.amountVnd = null` `[Sang chốt 17/12/2026 — CQ-D19]`.
 - **Lỗi:** `RECEIPT_SCAN_NOT_FOUND` 404.
 - **Gọi lại và đồng thời:** GET tự idempotent.
-- **Dữ liệu và quyền riêng tư:** như §2.1. Kết quả giữ 24 giờ rồi xoá; ảnh theo vòng đời khoản chi nếu được đính kèm, ngược lại xoá cùng lúc `[chờ xác nhận — CQ-D18]`.
+- **Dữ liệu và quyền riêng tư:** như §2.1. Kết quả giữ 24 giờ rồi xoá; ảnh theo vòng đời khoản chi nếu được đính kèm, ngược lại xoá cùng lúc `[Sang chốt 17/12/2026 — CQ-D18]`.
 - **Khác GĐ1:** **endpoint mới**.
-- **Câu hỏi mở:** CQ-D19.
+- **Đã chốt 17/12/2026:** CQ-D19.
 
 ### 2.3 `GET /api/app/v1/expense/receipt-quota` — số lượt quét còn
 
@@ -201,7 +201,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3.
 
 | Dữ liệu | Phân loại | Nằm ở | Giữ bao lâu | Khi xoá tài khoản |
 |---|---|---|---|---|
-| Lượt quét và kết quả | PII | Cơ sở dữ liệu Backend | 24 giờ `[chờ xác nhận — CQ-D18]` | Xoá |
+| Lượt quét và kết quả | PII | Cơ sở dữ liệu Backend | 24 giờ `[Sang chốt 17/12/2026 — CQ-D18]` | Xoá |
 | Ảnh hoá đơn | PII | Kho ảnh | Như khoản chi nếu đính kèm; không đính kèm thì xoá cùng lượt quét | Như [expense.md](expense.md) §3 |
 | Bộ đếm hạn mức | thường | Cơ sở dữ liệu Backend | Theo ngày | Xoá |
 | Dữ liệu ở nhà cung cấp AI | xem §3.5 | Nhà cung cấp AI | Chờ OQ-27 | Không xoá được ở phía nhà cung cấp |
@@ -241,6 +241,6 @@ Bearer `mock:user-a`, `mock:viewer`, `mock:quota-empty`. Mỗi lượt đọc m�
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-D18 | Hạn 30 giây cho một lượt quét; kết quả và ảnh không đính kèm giữ 24 giờ | §1.2, §3 | 30 giây; 24 giờ |
-| CQ-D19 | Hoá đơn ngoại tệ: đọc ra số tiền ngoại tệ rồi quy đổi, hay để trống | §2.2 | Để trống `amountVnd`, người dùng tự nhập |
+| CQ-D18 | Hạn 30 giây cho một lượt quét; kết quả và ảnh không đính kèm giữ 24 giờ | §1.2, §3 | **Đã chốt 17/12/2026 như bản nháp:** 30 giây; 24 giờ |
+| CQ-D19 | Hoá đơn ngoại tệ: đọc ra số tiền ngoại tệ rồi quy đổi, hay để trống | §2.2 | **Đã chốt 17/12/2026 như bản nháp:** Để trống `amountVnd`, người dùng tự nhập |
 | OQ-27 | Nhà cung cấp AI có giữ ảnh gửi đến không | §3.5 | Mở, chờ ADR-E03 |

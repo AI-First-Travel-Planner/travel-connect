@@ -10,7 +10,7 @@ calls_ai: no
 
 > Contract giữa app Android và Backend cho tab Chi tiêu của chuyến (RD-22 đến 22g): ghi, sửa, xoá khoản chi, cảnh báo ngân sách 80% và 100%, xem theo ngày hoặc theo nhóm chi; chia tiền nhóm (RD-22h, 22i, 22k) gồm bảng ai đưa ai và đánh dấu đã đưa; và Ví gom chi tiêu mọi chuyến (RD-22l, RD-36).
 > **Chỉ ghi lại, không chuyển tiền** (R-09.8, FR-CD-54): không có thanh toán, không có cổng ngân hàng.
-> Quét hoá đơn để điền khoản chi ở [receipt.md](receipt.md). Thành viên chuyến, người chỉ có tên ở [collab.md](collab.md). Ngân sách cả chuyến là `budgetVnd` của chuyến ([trip.md](trip.md) §2.5). Quy ước chung: [trip.md](trip.md) §1.2. Cách viết: [_TEMPLATE.md](_TEMPLATE.md).
+> Quét hoá đơn để điền khoản chi ở [receipt.md](receipt.md). Thành viên chuyến, người chỉ có tên ở [collab.md](collab.md). Ngân sách chi tiêu là `spendingBudgetVnd` của chuyến, riêng với `budgetVnd` là ngân sách lịch cho AI ([trip.md](trip.md) §2.5). Quy ước chung: [trip.md](trip.md) §1.2. Cách viết: [_TEMPLATE.md](_TEMPLATE.md).
 > **Contract này không gọi AI.** Ảnh hoá đơn đính kèm tải lên bằng dịch vụ ảnh [media.md](media.md) (loại `receipt`).
 
 ## 1. Phạm vi
@@ -24,14 +24,14 @@ calls_ai: no
 | FR-CD-56 | Ví | Gom chi tiêu mọi chuyến mình là thành viên (§2.9) | Hiện theo chuyến |
 
 **Ngoài file này:**
-- Đặt ngân sách cả chuyến (AC-CD-54.3): dùng `PATCH /trip/trips/{tripId}` với `budgetVnd` ([trip.md](trip.md) §2.5); chỉ Chủ chuyến sửa được thông tin chuyến (OQ-19). Tab Chi tiêu chỉ **đọc** `budgetVnd`.
+- Đặt ngân sách cả chuyến (AC-CD-54.3): dùng `PATCH /trip/trips/{tripId}` với `spendingBudgetVnd` ([trip.md](trip.md) §2.5); chỉ Chủ chuyến sửa được thông tin chuyến (OQ-19). Tab Chi tiêu chỉ **đọc** `spendingBudgetVnd`. Hai số `budgetVnd` (lịch) và `spendingBudgetVnd` (chi tiêu) độc lập (Sang chốt 17/12/2026, CQ-D14; đổi từ đề xuất cùng một số): đổi số này không đổi số kia, app ghi rõ "Ngân sách chi tiêu" để không nhầm.
 - Chi phí ước tính của lịch trình: [itinerary.md](itinerary.md) §2.17. Khác với chi tiêu thực tế ở file này.
 - Quy đổi tiền ra ngoại tệ để hiển thị: [account.md](account.md) §2.17. Mọi số tiền trong contract này là VND số nguyên.
 
 ### 1.2 Quy ước áp dụng cho file này
 
 - **Đường dẫn:** domain `expense`, tiền tố `/api/app/v1/expense/`. Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2. Tiền VND là số nguyên, hậu tố `Vnd` (BR, `_conventions.md` §4); Backend không làm tròn lại.
-- **Ai làm được gì** (FR-CD-54 Actor, R-07.4): ghi, sửa, xoá khoản chi và đánh dấu đã đưa: `owner`, `editor`. Xem: `owner`, `editor`, `viewer`. `named_only` không có tài khoản nên không gọi API; họ chỉ xuất hiện như người trả hoặc người chia (R-07.1). Người sửa được sửa và xoá khoản chi do người khác ghi `[chờ xác nhận — CQ-D17]`.
+- **Ai làm được gì** (FR-CD-54 Actor, R-07.4): ghi, sửa, xoá khoản chi và đánh dấu đã đưa: `owner`, `editor`. Xem: `owner`, `editor`, `viewer`. `named_only` không có tài khoản nên không gọi API; họ chỉ xuất hiện như người trả hoặc người chia (R-07.1). Người sửa được sửa và xoá khoản chi do người khác ghi `[Sang chốt 17/12/2026 — CQ-D17]`.
 - **Không chặn khi vượt ngân sách** (R-09.5, AC-CD-54.2): ghi khoản chi luôn thành công về mặt ngân sách; Backend chỉ báo ngưỡng đã chạm.
 - **Sửa theo `version` từng khoản chi** (giống [trip-manage.md](trip-manage.md) §2.7): hai người sửa cùng một khoản ⇒ `409 EXPENSE_VERSION_CONFLICT`.
 - **Chia tiền** (R-09.8):
@@ -80,7 +80,7 @@ calls_ai: no
 { "success": true, "data": {
   "tripId": "01900000-0000-7000-8000-0000000b0001",
   "totalSpentVnd": 2150000, "expenseCount": 6,
-  "budget": { "budgetVnd": 5000000, "usedPercent": 43, "remainingVnd": 2850000, "threshold": "none" },
+  "budget": { "spendingBudgetVnd": 5000000, "usedPercent": 43, "remainingVnd": 2850000, "threshold": "none" },
   "byDay": [ { "date": "2027-01-10", "spentVnd": 1200000 }, { "date": "2027-01-11", "spentVnd": 950000 } ],
   "byCategory": [ { "category": "food", "spentVnd": 1100000 }, { "category": "transport", "spentVnd": 600000 } ]
 } }
@@ -145,7 +145,7 @@ calls_ai: no
 
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
-| body | `amountVnd` | integer | ✔ | 1 đến 10.000.000.000 `[chờ xác nhận — CQ-D16]` | thường | Số tiền |
+| body | `amountVnd` | integer | ✔ | 1 đến 10.000.000.000 `[Sang chốt 17/12/2026 — CQ-D16]` | thường | Số tiền |
 | body | `category` | enum | ✔ | Xem §3.2 | thường | Nhóm chi (AC-CD-54.1) |
 | body | `description` | string \| null | — | ≤ 100 ký tự | PII | Mô tả; trống thì lấy tên nhóm |
 | body | `date` | `YYYY-MM-DD` | — | Mặc định hôm nay theo `Asia/Ho_Chi_Minh` | thường | Ngày chi |
@@ -173,14 +173,14 @@ calls_ai: no
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng khoản chi, không ghi hai lần (kể cả khi gửi lại từ hàng đợi mất mạng, R-00.4).
 - **Dữ liệu và quyền riêng tư:** như §2.2.
 - **Khác GĐ1:** **endpoint mới**.
-- **Câu hỏi mở:** CQ-D16.
+- **Đã chốt 17/12/2026:** CQ-D16.
 
 ### 2.4 `PATCH /api/app/v1/expense/trips/{tripId}/expenses/{expenseId}` — sửa khoản chi
 
 - **Mục đích:** đổi số tiền, nhóm, mô tả, ngày, người trả, cách chia, hoạt động gắn.
 - **Phủ:** AC-CD-54.1 · AC-CD-55.1 → 55.3.
 - **Màn gọi và luồng:** RD-22e khi sửa.
-- **Auth:** Bearer; `owner`, `editor` `[chờ xác nhận — CQ-D17]`.
+- **Auth:** Bearer; `owner`, `editor` `[Sang chốt 17/12/2026 — CQ-D17]`.
 - **Header:** `Authorization`. `Content-Type: application/merge-patch+json`.
 - **Request:** `version` (bắt buộc) cùng field nào của §2.3 muốn đổi. Gửi `split` là thay cả cách chia; đổi `amountVnd` mà không gửi `split` ⇒ Backend chia lại **theo cách chia và danh sách người chia cũ**: `equal` và `shares` chia lại, `amounts` thì từ chối `EXPENSE_SPLIT_AMOUNTS_MISMATCH`.
 - **Response `200`:** `{ "expense": Expense, "summary": ExpenseSummary, "budgetAlert": … }`, `version` tăng 1.
@@ -194,7 +194,7 @@ calls_ai: no
 - **Mục đích:** xoá một khoản chi.
 - **Phủ:** AC-CD-54.5 (báo "Đã xoá khoản chi").
 - **Màn gọi và luồng:** RD-22e.
-- **Auth:** Bearer; `owner`, `editor` `[chờ xác nhận — CQ-D17]`.
+- **Auth:** Bearer; `owner`, `editor` `[Sang chốt 17/12/2026 — CQ-D17]`.
 - **Response `200`:** `{ "id": "<expenseId>", "deletedAt": ISO UTC, "summary": ExpenseSummary }`.
 - **Quy tắc nghiệp vụ:** xoá khoản chi làm bảng ai đưa ai tính lại. Lần đưa tiền đã ghi (§2.7) **không** bị xoá theo; nếu thành ra đưa thừa thì số dư ròng của người nhận âm và hiện ở bảng ai đưa ai như khoản phải đưa lại.
 - **Lỗi:** `EXPENSE_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403.
@@ -254,7 +254,7 @@ calls_ai: no
 ```
 
 - **Response `201`:** `{ "payment": Payment, "settlement": Settlement }`.
-- **Quy tắc nghiệp vụ:** app thường gửi đúng một dòng của `transfers`, nhưng Backend nhận bất kỳ số tiền hợp lệ giữa hai thành viên (đưa một phần). Không kiểm tra người đưa có đúng người đưa không: ai trong nhóm có quyền ghi đều ghi giúp được `[chờ xác nhận — CQ-D17]`.
+- **Quy tắc nghiệp vụ:** app thường gửi đúng một dòng của `transfers`, nhưng Backend nhận bất kỳ số tiền hợp lệ giữa hai thành viên (đưa một phần). Không kiểm tra người đưa có đúng người đưa không: ai trong nhóm có quyền ghi đều ghi giúp được `[Sang chốt 17/12/2026 — CQ-D17]`.
 - **Lỗi:** `EXPENSE_PAYMENT_INVALID` 422 (fieldError, hai người trùng nhau, số tiền ≤ 0) · `EXPENSE_MEMBER_INVALID` 422 · `TRIP_NOT_EDITOR` 403 · `COMMON_IDEMPOTENCY_*`.
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng lần đưa, không ghi hai lần.
 - **Dữ liệu và quyền riêng tư:** như §2.6.
@@ -306,7 +306,7 @@ calls_ai: no
 | `tripId` | UUIDv7 | — | | thường | |
 | `totalSpentVnd` | integer | — | | thường | Tổng chi; 0 là "chưa chi gì" |
 | `expenseCount` | integer | — | | thường | |
-| `budget` | object | ✔ | Chuyến chưa đặt ngân sách | thường | `budgetVnd`, `usedPercent`, `remainingVnd` (có thể âm), `threshold` |
+| `budget` | object | ✔ | Chuyến chưa đặt ngân sách chi tiêu | thường | `spendingBudgetVnd`, `usedPercent`, `remainingVnd` (có thể âm), `threshold` |
 | `byDay` | `{date, spentVnd}[]` | — | | thường | |
 | `byCategory` | `{category, spentVnd}[]` | — | | thường | |
 
@@ -316,7 +316,7 @@ calls_ai: no
 |---|---|---|---|---|---|
 | `id` | UUIDv7 | — | | thường | |
 | `amountVnd` | integer | — | | thường | |
-| `category` | enum | — | | thường | `food` · `transport` · `lodging` · `tickets` · `shopping` · `other` `[chờ xác nhận — CQ-D15]` |
+| `category` | enum | — | | thường | `food` · `transport` · `lodging` · `tickets` · `shopping` · `other` `[Sang chốt 17/12/2026 — CQ-D15]` |
 | `description` | string | — | | PII | Không bao giờ rỗng (thay bằng tên nhóm) |
 | `date` | `YYYY-MM-DD` | — | | thường | |
 | `paidBy` | `{memberId, displayName}` | — | | PII | |
@@ -339,7 +339,7 @@ calls_ai: no
 
 | Enum | Giá trị → nghĩa | Nguồn |
 |---|---|---|
-| `category` | `food` ăn uống · `transport` đi lại · `lodging` chỗ ở · `tickets` vé · `shopping` mua sắm · `other` khác | AC-CD-54.1 `[chờ xác nhận — CQ-D15]` |
+| `category` | `food` ăn uống · `transport` đi lại · `lodging` chỗ ở · `tickets` vé · `shopping` mua sắm · `other` khác | AC-CD-54.1 `[Sang chốt 17/12/2026 — CQ-D15]` |
 | `split.mode` | `equal` chia đều · `shares` theo phần · `amounts` theo số tiền | FR-CD-55 |
 | `budget.threshold` | `none` · `reached_80` · `exceeded_100` | R-09.5 |
 
@@ -384,7 +384,7 @@ Mã chung: README §1.3. `TRIP_NOT_FOUND`: [trip.md](trip.md) §4. `TRIP_NOT_EDI
 
 ## 5. Mock
 
-Bearer `mock:user-a` (Chủ chuyến), `mock:editor`, `mock:viewer`. Chuyến `…0b0001`: 3 thành viên (Lan, Minh, Bà ngoại), `budgetVnd = 5.000.000`, 6 khoản chi, tổng 2.150.000.
+Bearer `mock:user-a` (Chủ chuyến), `mock:editor`, `mock:viewer`. Chuyến `…0b0001`: 3 thành viên (Lan, Minh, Bà ngoại), `spendingBudgetVnd = 5.000.000`, 6 khoản chi, tổng 2.150.000.
 
 | Đầu vào | Kết quả |
 |---|---|
@@ -410,7 +410,7 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor`, `mock:viewer`. Chuyến `�
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-D14 | Ngân sách ở tab Chi tiêu có phải `budgetVnd` của chuyến không; ai đặt | §1.1, §2.1 | Cùng một số, chỉ Chủ chuyến đặt qua [trip.md](trip.md) §2.5 |
-| CQ-D15 | Danh sách nhóm chi cố định hay người dùng tự thêm | §3.2 | Sáu nhóm cố định `food`, `transport`, `lodging`, `tickets`, `shopping`, `other` |
-| CQ-D16 | Giới hạn số tiền một khoản chi | §2.3 | Từ 1 tới 10.000.000.000 VND |
-| CQ-D17 | Người sửa có sửa, xoá khoản chi do người khác ghi và ghi "đã đưa" giúp người khác không | §1.2, §2.4, §2.5, §2.7 | Có |
+| CQ-D14 | Ngân sách ở tab Chi tiêu có phải `budgetVnd` của chuyến không; ai đặt | §1.1, §2.1 | **Đã chốt 17/12/2026: hai số riêng** (`budgetVnd` lịch, `spendingBudgetVnd` chi tiêu), chỉ Chủ chuyến đặt qua [trip.md](trip.md) §2.5. Khác đề xuất cùng một số |
+| CQ-D15 | Danh sách nhóm chi cố định hay người dùng tự thêm | §3.2 | **Đã chốt 17/12/2026 như bản nháp:** Sáu nhóm cố định `food`, `transport`, `lodging`, `tickets`, `shopping`, `other` |
+| CQ-D16 | Giới hạn số tiền một khoản chi | §2.3 | **Đã chốt 17/12/2026 như bản nháp:** Từ 1 tới 10.000.000.000 VND |
+| CQ-D17 | Người sửa có sửa, xoá khoản chi do người khác ghi và ghi "đã đưa" giúp người khác không | §1.2, §2.4, §2.5, §2.7 | **Đã chốt 17/12/2026 như bản nháp:** Có |

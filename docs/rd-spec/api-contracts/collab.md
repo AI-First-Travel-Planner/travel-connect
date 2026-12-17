@@ -46,7 +46,7 @@ calls_ai: no
 
 - **Lời mời hết hạn sau 7 ngày** (R-07.2). Hết hạn thì trạng thái thành `expired`, không tự xoá ngay.
 - **Một người, một vai trò, một chuyến.** Mời lại người đã là thành viên trả `409 TRIP_MEMBER_ALREADY_EXISTS`.
-- **Số thành viên tối đa mỗi chuyến** `[chờ xác nhận — CQ-D05]`: tạm 20 (trùng giới hạn số người 1–20 của `travelerCount`, [trip.md](trip.md) §4).
+- **Số thành viên tối đa mỗi chuyến: 10**, tính cả người có tài khoản và người chỉ có tên, kể cả Chủ chuyến (Sang chốt 17/12/2026, CQ-D05; đổi từ đề xuất 20). `travelerCount` của chuyến vẫn 1–20 ([trip.md](trip.md) §4): số người đi có thể lớn hơn số thành viên trong app.
 - **Sửa theo thao tác, không ghi đè** (R-07.6, NFR-13): mỗi hoạt động có `version` riêng; sửa khác hoạt động thì cả hai cùng lưu; sửa cùng một hoạt động lệch `version` thì `409 ITINERARY_ACTIVITY_VERSION_CONFLICT` kèm bản hiện tại ([itinerary.md](itinerary.md) §2.4). Mọi thao tác thành công ghi vào nhật ký (§2.17).
 
 ### 1.3 Thuật ngữ
@@ -149,7 +149,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng lời mời.
 - **Dữ liệu và quyền riêng tư:** `username` là PII; không ghi log.
 - **Khác GĐ1:** **endpoint mới**.
-- **Câu hỏi mở:** CQ-D05.
+- **Đã chốt 17/12/2026:** CQ-D05.
 
 ### 2.3 `GET /api/app/v1/trip/trips/{tripId}/join-code` và `POST …/join-code/rotate` — mã tham gia
 
@@ -161,19 +161,19 @@ calls_ai: no
 - **Response `200`:**
 
 ```json
-{ "success": true, "data": { "code": "K7M2-9QXA", "joinUrl": "https://api.example.test/j/K7M2-9QXA", "createdAt": "2027-01-05T02:00:00Z" } }
+{ "success": true, "data": { "code": "K7M2-9QXA", "joinUrl": "https://api.example.test/j/K7M2-9QXA", "createdAt": "2027-01-05T02:00:00Z", "expiresAt": "2027-01-12T02:00:00Z" } }
 ```
 
 - **Quy tắc nghiệp vụ:**
   1. Mỗi chuyến chỉ có **một** mã đang dùng. `GET` tạo mã nếu chưa có.
   2. `rotate` tạo mã mới; mã cũ dùng ở §2.4 trả `410 TRIP_JOIN_CODE_REVOKED` để app báo "Mã cũ không dùng được nữa" (AC-CD-45.3).
-  3. `joinUrl` mở **trang web của Backend** chỉ có hai nút "Mở app" và "Tải từ Google Play", không hiện nội dung chuyến; không dùng App Links (Sang chốt OQ-23, 15/12/2026; rule 02; R-08.4).
-  4. Mã không tự hết hạn; chỉ hết hiệu lực khi đổi mã hoặc xoá chuyến `[chờ xác nhận — CQ-D06]`.
+  3. `joinUrl` là **App Links** (https, tên miền Backend): đã cài app thì mở app thẳng và app lấy mã từ đường dẫn; chưa cài thì mở **trang web của Backend** chỉ có hai nút "Mở app" và "Tải từ Google Play", không hiện nội dung chuyến (Sang chốt 17/12/2026, CQ-D13: đảo OQ-23 ngày 15/12/2026, rule 02; R-08.4).
+  4. **Mã hết hạn sau 7 ngày kể từ `createdAt` và tự đổi** (Sang chốt 17/12/2026, CQ-D06; đổi từ đề xuất không hết hạn). Hết hạn: Backend tạo mã mới ngay lúc đọc (`GET` trả mã mới); mã cũ dùng ở §2.4 trả `410 TRIP_JOIN_CODE_REVOKED`. Yêu cầu xin vào đã gửi trước đó vẫn giữ, Chủ chuyến vẫn duyệt được. App hiển thị "Mã còn hiệu lực tới <ngày>" từ `expiresAt`.
 - **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `COMMON_IDEMPOTENCY_*`.
 - **Gọi lại và đồng thời:** `GET` tự idempotent. `rotate` cùng `Idempotency-Key` ⇒ cùng mã mới.
 - **Dữ liệu và quyền riêng tư:** mã là khoá vào chuyến; không ghi log, không trả cho `viewer` hay người ngoài chuyến.
 - **Khác GĐ1:** **endpoint mới**. Trang web chờ `/j/{code}` là việc của Backend, ngoài `/api/app/v1`.
-- **Câu hỏi mở:** CQ-D06.
+- **Đã chốt 17/12/2026:** CQ-D06.
 
 ### 2.4 `POST /api/app/v1/trip/join-requests` — xin vào bằng mã
 
@@ -202,12 +202,12 @@ calls_ai: no
 - **Header:** `Authorization`; `Idempotency-Key` bắt buộc.
 - **Request:** body `{ "displayName": "Bà ngoại" }` (`displayName` ✔, 1–50 ký tự `[chờ xác nhận — OQ-28]`, PII).
 - **Response `201`:** `Member` (§3.1) với `role = named_only`, `accountId = null`.
-- **Quy tắc nghiệp vụ:** tên trùng (không phân biệt hoa thường, bỏ khoảng trắng hai đầu) với tên đã có trong chuyến: `409 TRIP_MEMBER_NAME_DUPLICATE`, app báo "Đã có người tên này" (AC-CD-45.5). Người chỉ có tên không thể được mời lên thành tài khoản; muốn vậy thì mời bằng §2.2 và gộp khoản chi là việc ngoài phạm vi `[chờ xác nhận — CQ-D07]`.
+- **Quy tắc nghiệp vụ:** tên trùng (không phân biệt hoa thường, bỏ khoảng trắng hai đầu) với tên đã có trong chuyến: `409 TRIP_MEMBER_NAME_DUPLICATE`, app báo "Đã có người tên này" (AC-CD-45.5). Người chỉ có tên không thể được mời lên thành tài khoản; muốn vậy thì mời bằng §2.2 và gộp khoản chi là việc ngoài phạm vi `[Sang chốt 17/12/2026 — CQ-D07]`.
 - **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `TRIP_MEMBER_NAME_DUPLICATE` 409 · `TRIP_MEMBER_LIMIT_REACHED` 422 · `COMMON_VALIDATION_FAILED` 422 · `COMMON_IDEMPOTENCY_*`.
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng người.
 - **Dữ liệu và quyền riêng tư:** tên là PII của một người có thể không biết mình được ghi; chỉ thành viên chuyến thấy.
 - **Khác GĐ1:** **endpoint mới**.
-- **Câu hỏi mở:** CQ-D07.
+- **Đã chốt 17/12/2026:** CQ-D07.
 
 ### 2.6 `GET /api/app/v1/trip/invitations` — lời mời gửi cho tôi
 
@@ -366,12 +366,12 @@ calls_ai: no
 - **Quy tắc nghiệp vụ:**
   1. Quá 5 nơi: `422 TRIP_POLL_TOO_MANY_OPTIONS`, app báo "Chọn nhiều nhất 5 nơi". Nơi đã có trong bình chọn: `422 TRIP_POLL_OPTION_DUPLICATED`, app báo "Nơi này đã có trong bình chọn" (AC-CD-46.1).
   2. `kind = meal` mà ngày đó chưa có hoạt động bữa tương ứng: vẫn tạo được; khi đóng, nơi thắng được thêm vào đúng bữa đó (§2.16).
-  3. Mỗi chuyến tối đa 10 bình chọn đang mở `[chờ xác nhận — CQ-D09]`.
+  3. Mỗi chuyến tối đa 10 bình chọn đang mở `[Sang chốt 17/12/2026 — CQ-D09]`.
 - **Lỗi:** `TRIP_POLL_TOO_MANY_OPTIONS` 422 · `TRIP_POLL_OPTION_DUPLICATED` 422 · `TRIP_POLL_INVALID` 422 (fieldError tại `kind`, `date`, `mealSlot`, `placeIds`) · `TRIP_NOT_EDITOR` 403 · `PLACE_NOT_FOUND` 404 · `COMMON_IDEMPOTENCY_*`.
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng bình chọn.
 - **Dữ liệu và quyền riêng tư:** không có dữ liệu cá nhân ngoài người tạo.
 - **Khác GĐ1:** **endpoint mới**.
-- **Câu hỏi mở:** CQ-D09.
+- **Đã chốt 17/12/2026:** CQ-D09.
 
 ### 2.15 `PUT /api/app/v1/trip/trips/{tripId}/polls/{pollId}/vote` — bầu hoặc đổi phiếu
 
@@ -382,7 +382,7 @@ calls_ai: no
 - **Header:** `Authorization`. `PUT` đặt trạng thái nên không cần `Idempotency-Key`.
 - **Request:** body `{ "optionId": "…" }` (✔).
 - **Response `200`:** `Poll` sau khi bầu.
-- **Quy tắc nghiệp vụ:** bầu lại là thay phiếu cũ; không có thao tác "bỏ phiếu" `[chờ xác nhận — CQ-D09]`. Bình chọn đã đóng: `409 TRIP_POLL_CLOSED`.
+- **Quy tắc nghiệp vụ:** bầu lại là thay phiếu cũ; không có thao tác "bỏ phiếu" `[Sang chốt 17/12/2026 — CQ-D09]`. Bình chọn đã đóng: `409 TRIP_POLL_CLOSED`.
 - **Lỗi:** `TRIP_POLL_NOT_FOUND` 404 · `TRIP_POLL_OPTION_NOT_FOUND` 404 · `TRIP_POLL_CLOSED` 409.
 - **Gọi lại và đồng thời:** `PUT` cùng nội dung hai lần ⇒ cùng kết quả.
 - **Dữ liệu và quyền riêng tư:** như §2.13.
@@ -432,12 +432,12 @@ calls_ai: no
   2. `summary` là câu tiếng Việt do Backend dựng theo ngôn ngữ `Accept-Language`; `before`, `after` chỉ có các field thật sự đổi (rút gọn, không chứa PII ngoài tên nơi).
   3. Xung đột (AC-CD-47.2) **không** nằm ở endpoint này: endpoint sửa trả `409 ITINERARY_ACTIVITY_VERSION_CONFLICT` kèm `currentActivity`, app báo trên lịch và cho chọn bản giữ ([itinerary.md](itinerary.md) §2.4). Người chọn giữ bản của mình thì gọi lại endpoint sửa với `version` mới; thao tác đó vào nhật ký như một thao tác thường.
   4. Sửa lúc mất mạng rồi có mạng: app gửi lại từng thao tác theo hàng đợi, giữ `version` lúc sửa và `Idempotency-Key`; xung đột xử lý như mục 3 (AC-CD-47.4, R-00.4).
-  5. Nhật ký giữ tối thiểu 90 ngày `[chờ xác nhận — CQ-D10]`.
+  5. Nhật ký giữ tối thiểu 90 ngày `[Sang chốt 17/12/2026 — CQ-D10]`.
 - **Lỗi:** `TRIP_NOT_FOUND` 404 · `COMMON_VALIDATION_FAILED` 422.
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** nhật ký gắn tên người làm; thành viên đã rời vẫn hiện tên trong dòng cũ; tài khoản đã xoá hiện "Người dùng đã xoá" (BR-04).
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có `trip_change_log` (TECH-ARCHITECTURE v0.3 §4.5).
-- **Câu hỏi mở:** CQ-D10.
+- **Đã chốt 17/12/2026:** CQ-D10.
 
 ### 2.18 `POST /api/app/v1/trip/trips/{tripId}/ownership-transfer` — chuyển quyền Chủ chuyến
 
@@ -548,7 +548,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3.
 | Thành viên, lời mời, yêu cầu | PII | Cơ sở dữ liệu Backend | Tới khi rời chuyến hoặc xoá chuyến; lời mời hết hạn dọn sau 30 ngày | Bị xoá khỏi chuyến; tên giữ ở khoản chi và nhật ký là "Người dùng đã xoá" (BR-04) |
 | Mã tham gia | Nhạy cảm (khoá vào chuyến) | Cơ sở dữ liệu Backend | Tới khi đổi mã hoặc xoá chuyến | — |
 | Phiếu bầu | PII nhẹ | Cơ sở dữ liệu Backend | Tới khi xoá chuyến | Phiếu giữ, người bầu thành "Người dùng đã xoá" |
-| Nhật ký | PII | Cơ sở dữ liệu Backend | 90 ngày hoặc tới khi xoá chuyến `[chờ xác nhận — CQ-D10]` | Như trên |
+| Nhật ký | PII | Cơ sở dữ liệu Backend | 90 ngày hoặc tới khi xoá chuyến `[Sang chốt 17/12/2026 — CQ-D10]` | Như trên |
 
 ## 4. Mã lỗi
 
@@ -614,11 +614,11 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-D05 | Số thành viên tối đa mỗi chuyến | §1.2, §2.2 | 20, theo giới hạn số người |
-| CQ-D06 | Mã tham gia có hết hạn không | §2.3 | Không hết hạn, chỉ đổi khi người dùng bấm "Đổi mã" |
-| CQ-D07 | Người chỉ có tên về sau có tài khoản thì gộp thế nào | §2.5 | Chưa làm, không gộp |
+| CQ-D05 | Số thành viên tối đa mỗi chuyến | §1.2, §2.2 | **Đã chốt 17/12/2026: 10** (khác đề xuất 20) |
+| CQ-D06 | Mã tham gia có hết hạn không | §2.3 | **Đã chốt 17/12/2026: hết hạn sau 7 ngày, tự đổi** (khác đề xuất không hết hạn) |
+| CQ-D07 | Người chỉ có tên về sau có tài khoản thì gộp thế nào | §2.5 | **Đã chốt 17/12/2026 như bản nháp:** Chưa làm, không gộp |
 | CQ-D08 | Chủ chuyến muốn rời khi còn thành viên khác | §2.11, §2.18 | **Đã chốt 17/12/2026: phải chuyển quyền trước (§2.18); chỉ còn một mình thì xoá chuyến.** Khác bản nháp đầu (chỉ cho xoá chuyến). RD chưa có màn chọn Chủ chuyến mới |
 | CQ-D09 | Ai thấy phiếu bầu theo người; giới hạn số bình chọn mở; bỏ phiếu được không; nơi thắng của bình chọn nơi chung đi vào đâu | §2.13 → §2.16 | **Đã chốt 17/12/2026 (Sang):** chỉ Chủ chuyến thấy ai bầu gì; nơi thắng vào "gợi ý chưa xếp giờ". **Còn tạm:** tối đa 10 bình chọn mở; không bỏ phiếu, chỉ đổi |
-| CQ-D10 | Nhật ký giữ bao lâu | §2.17 | 90 ngày |
+| CQ-D10 | Nhật ký giữ bao lâu | §2.17 | **Đã chốt 17/12/2026 như bản nháp:** 90 ngày |
 | OQ-12 | Giới hạn tần suất đoán mã | §2.4 | Mở, tạm theo mức chung |
 | CQ-D25 | Có thông báo đẩy cho người mới nhận quyền Chủ chuyến không | §2.18 | Không; chỉ nhật ký và `trip.changed` |

@@ -329,31 +329,31 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-C13 | Ảnh người dùng gửi cho La Cà: tải lên bằng dịch vụ nào, `mediaId` từ đâu | assistant.md §2.2 | Đã giải bằng media.md (loại `assistant_attachment`), chờ duyệt cùng media.md |
 | CQ-C14 | Giới hạn câu hỏi trợ lý, hạn 60 giây, một câu chờ mỗi cuộc, hạn đề xuất 24 giờ | assistant.md §1.2, §2.2 | Đã chốt 17/12/2026 (Sang): 1.000 ký tự, 60 giây, một câu, 24 giờ |
 | CQ-C15 | `note` hoạt động có gửi cho AI không; số điều nhớ tối đa | assistant.md §3.8, §2.8 | Đã chốt 17/12/2026 (Sang): không gửi, tối đa 100 điều |
-| CQ-D01 | Ngày về còn tính "đang đi"; thứ tự Trang chủ | trip-manage.md §2.1 | Mở, tạm còn tính, Trang chủ theo `createdAt` |
+| CQ-D01 | Ngày về còn tính "đang đi"; thứ tự Trang chủ | trip-manage.md §2.1 | **Đã chốt 17/12/2026:** đang đi tới hết ngày về; Trang chủ xếp theo ngày đi gần nhất (khác đề xuất; PRD AC-CD-40.5 cần sửa) |
 | CQ-D02 | Xoá chuyến xoá hẳn hay giữ để khôi phục; ảnh xoá khỏi kho sau bao lâu | trip-manage.md §2.3 | **Đã chốt 17/12/2026 như bản nháp:** xoá hẳn, ảnh sau 7 ngày |
-| CQ-D03 | Giới hạn ghi chú và ảnh kỷ niệm | trip-manage.md §2.6, 2.10 | Mở, tạm 1.000 ký tự, 200 mục, 100 ảnh |
-| CQ-D04 | Người xem thêm ảnh kỷ niệm được không | trip-manage.md §2.10 | Mở, tạm không |
-| CQ-D05 | Số thành viên tối đa mỗi chuyến | collab.md §1.2 | Mở, tạm 20 |
-| CQ-D06 | Mã tham gia có hết hạn không | collab.md §2.3 | Mở, tạm không, chỉ đổi khi bấm |
-| CQ-D07 | Người chỉ có tên sau có tài khoản thì gộp thế nào | collab.md §2.5 | Mở, tạm không gộp |
+| CQ-D03 | Giới hạn ghi chú và ảnh kỷ niệm | trip-manage.md §2.6, 2.10 | **Đã chốt 17/12/2026 như bản nháp:** 1.000 ký tự, 200 mục, 100 ảnh |
+| CQ-D04 | Người xem thêm ảnh kỷ niệm được không | trip-manage.md §2.10 | **Đã chốt 17/12/2026 như bản nháp:** không |
+| CQ-D05 | Số thành viên tối đa mỗi chuyến | collab.md §1.2 | **Đã chốt 17/12/2026: 10** (khác đề xuất 20) |
+| CQ-D06 | Mã tham gia có hết hạn không | collab.md §2.3 | **Đã chốt 17/12/2026: hết hạn sau 7 ngày, tự đổi** (khác đề xuất) |
+| CQ-D07 | Người chỉ có tên sau có tài khoản thì gộp thế nào | collab.md §2.5 | **Đã chốt 17/12/2026 như bản nháp:** không gộp |
 | CQ-D08 | Chủ chuyến rời chuyến khi còn thành viên khác | collab.md §2.11, §2.18 | **Đã chốt 17/12/2026: phải chuyển quyền trước, chỉ một mình thì xoá chuyến** (khác bản nháp đầu; thêm endpoint §2.18, RD chưa có màn) |
 | CQ-D25 | Thông báo đẩy cho người mới nhận quyền Chủ chuyến | collab.md §2.18 | Mở, tạm không |
 | CQ-D09 | Phiếu bầu: ai thấy theo người, giới hạn, bỏ phiếu; nơi thắng của bình chọn nơi vào đâu | collab.md §2.13 → 2.16 | Đã chốt 17/12/2026 (Sang): Chủ chuyến thấy ai bầu gì; nơi thắng vào "gợi ý chưa xếp giờ". Còn tạm: 10 bình chọn mở, không bỏ phiếu |
-| CQ-D10 | Nhật ký giữ bao lâu | collab.md §2.17 | Mở, tạm 90 ngày |
-| CQ-D11 | Người sửa, người xem thấy `shareUrl` không | share.md §2.1 | Mở, tạm có |
-| CQ-D12 | Danh sách phần cho xem; gỡ bài có đổi mức không | share.md §2.2, 2.4 | Mở, tạm 4 phần, giữ mức |
-| CQ-D13 | "Mở app" truyền token cho app thế nào khi không dùng App Links | share.md §2.5, collab.md §2.3 | Mở, tạm đường riêng của app |
-| CQ-D14 | Ngân sách ở tab Chi tiêu có phải `budgetVnd` chuyến | expense.md §2.1 | Mở, tạm cùng một số, Chủ chuyến đặt |
-| CQ-D15 | Nhóm chi cố định hay tự thêm | expense.md §3.2 | Mở, tạm 6 nhóm cố định |
-| CQ-D16 | Giới hạn số tiền một khoản chi | expense.md §2.3 | Mở, tạm 1 tới 10 tỷ VND |
-| CQ-D17 | Người sửa sửa, xoá khoản chi của người khác, ghi đã đưa giúp | expense.md §2.4, 2.5, 2.7 | Mở, tạm có |
-| CQ-D18 | Hạn 30 giây quét hoá đơn; giữ kết quả 24 giờ | receipt.md §1.2 | Mở, tạm như vậy |
-| CQ-D19 | Hoá đơn ngoại tệ | receipt.md §2.2 | Mở, tạm để trống số tiền |
-| CQ-D20 | "Bỏ qua, đi thẳng nơi sau" xử lý hoạt động thế nào | ontrip.md §2.2 | Mở, tạm chuyển sang "gợi ý chưa xếp giờ" |
+| CQ-D10 | Nhật ký giữ bao lâu | collab.md §2.17 | **Đã chốt 17/12/2026 như bản nháp:** 90 ngày |
+| CQ-D11 | Người sửa, người xem thấy `shareUrl` không | share.md §2.1 | **Đã chốt 17/12/2026 như bản nháp:** có |
+| CQ-D12 | Danh sách phần cho xem; gỡ bài có đổi mức không | share.md §2.2, 2.4 | **Đã chốt 17/12/2026 như bản nháp:** 4 phần, giữ mức |
+| CQ-D13 | "Mở app" truyền token cho app thế nào khi không dùng App Links | share.md §2.5, collab.md §2.3 | **Đã chốt 17/12/2026: dùng App Links** (đảo OQ-23 và rule 02; cần ADR) |
+| CQ-D14 | Ngân sách ở tab Chi tiêu có phải `budgetVnd` chuyến | expense.md §2.1 | **Đã chốt 17/12/2026: hai số riêng** `budgetVnd`, `spendingBudgetVnd` (khác đề xuất) |
+| CQ-D15 | Nhóm chi cố định hay tự thêm | expense.md §3.2 | **Đã chốt 17/12/2026 như bản nháp:** 6 nhóm cố định |
+| CQ-D16 | Giới hạn số tiền một khoản chi | expense.md §2.3 | **Đã chốt 17/12/2026 như bản nháp:** 1 tới 10 tỷ VND |
+| CQ-D17 | Người sửa sửa, xoá khoản chi của người khác, ghi đã đưa giúp | expense.md §2.4, 2.5, 2.7 | **Đã chốt 17/12/2026 như bản nháp:** có |
+| CQ-D18 | Hạn 30 giây quét hoá đơn; giữ kết quả 24 giờ | receipt.md §1.2 | **Đã chốt 17/12/2026 như bản nháp:** như vậy |
+| CQ-D19 | Hoá đơn ngoại tệ | receipt.md §2.2 | **Đã chốt 17/12/2026 như bản nháp:** để trống số tiền |
+| CQ-D20 | "Bỏ qua, đi thẳng nơi sau" xử lý hoạt động thế nào | ontrip.md §2.2 | **Đã chốt 17/12/2026 như bản nháp:** chuyển sang "gợi ý chưa xếp giờ" |
 | CQ-D21 | Nhắc 30 phút do Backend đẩy hay app đặt cục bộ (PRD FR-NN-90 khác TECH-ARCHITECTURE §4.9) | ontrip.md §1.4 | Đã chốt 17/12/2026 (Sang): Backend đẩy qua FCM. TECH-ARCHITECTURE §4.9 cần sửa theo |
-| CQ-D22 | Dữ liệu địa điểm có `isIndoor` không | ontrip.md §3.2 | Mở, cần bổ sung |
+| CQ-D22 | Dữ liệu địa điểm có `isIndoor` không | ontrip.md §3.2 | **Đã chốt 17/12/2026 như bản nháp:** cần bổ sung |
 | CQ-D23 | Tính thời gian đi từ vị trí thiết bị có gửi vị trí ra dịch vụ ngoài không | ontrip.md §2.1, §3.4 | Đã chốt 17/12/2026 (Sang): gửi vị trí cho dịch vụ tuyến đường khi người dùng đã bật; khai Data safety |
-| CQ-D24 | Giờ hiện tại theo máy chủ; làm mới 5 phút; đệm dự báo 30 phút | ontrip.md §1.2 | Mở, tạm như vậy |
+| CQ-D24 | Giờ hiện tại theo máy chủ; làm mới 5 phút; đệm dự báo 30 phút | ontrip.md §1.2 | **Đã chốt 17/12/2026 như bản nháp:** như vậy |
 | CQ-M01 | App tải thẳng lên kho ảnh là ngoại lệ mới của "chỉ qua Backend" (rule 09); sửa ADR hay tải qua Backend | media.md §2.1, §2.2 | Đã chốt hướng 17/12/2026 (Sang): tải thẳng lên Cloudinary. Còn viết và duyệt ADR |
 | CQ-M02 | Bỏ toạ độ GPS ở kho ảnh, trên máy, hay cả hai | media.md §1.2, §2.1, §3.4 | Đã chốt 17/12/2026 (Sang): cả hai. Còn chọn package bỏ GPS trên máy (rule 02, license, bảo trì) |
 | CQ-M03 | Kiểm nội dung loại ảnh nào | media.md §1.2 | Đã chốt 17/12/2026 (Sang): mọi loại trừ hoá đơn và ảnh gửi La Cà |
