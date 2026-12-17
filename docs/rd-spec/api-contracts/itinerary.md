@@ -142,7 +142,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 ], "pagination": { "limit": 20, "offset": 0, "total": 1 } }
 ```
 
-- **Quy tắc nghiệp vụ:** thứ tự như GĐ1 `place-api.md` §2.1 (điểm đánh giá, số đánh giá giảm dần, thiếu đánh giá xếp cuối). Không có kết quả thì trả danh sách rỗng; app ghi "Không tìm thấy địa điểm phù hợp trong dữ liệu của <thành phố>" kèm lối nhập tay, ghim (AC-LT-30.3). Điểm đến `dataCoverage = limited` ([trip.md](trip.md) §3.1) cho ít kết quả `[chờ xác nhận — CQ-B01]`.
+- **Quy tắc nghiệp vụ:** thứ tự như GĐ1 `place-api.md` §2.1 (điểm đánh giá, số đánh giá giảm dần, thiếu đánh giá xếp cuối). Không có kết quả thì trả danh sách rỗng; app ghi "Không tìm thấy địa điểm phù hợp trong dữ liệu của <thành phố>" kèm lối nhập tay, ghim (AC-LT-30.3). Điểm đến `dataCoverage = limited` ([trip.md](trip.md) §3.1) cho ít kết quả `[Sang chốt 17/12/2026 — CQ-B01]`.
 - **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `PLACE_QUERY_INVALID` 422 (fieldError tại `kind`, `q`, `limit`, `offset`).
 - **Gọi lại và đồng thời:** GET tự idempotent; app bỏ kết quả cũ khi người dùng gõ tiếp.
 - **Dữ liệu và quyền riêng tư:** `q` là tên địa danh, không ghi log kèm tài khoản.

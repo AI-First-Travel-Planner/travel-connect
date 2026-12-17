@@ -256,7 +256,7 @@ calls_ai: no
 | Ảnh `awaiting_upload` quá 24 giờ | Xoá `[chờ xác nhận — CQ-M05]` |
 | Ảnh `ready` nhưng chưa gắn đối tượng nào quá 24 giờ | Xoá |
 | Ảnh `rejected`, `failed` | Đã xoá khỏi kho ngay; bản ghi giữ 24 giờ cho app hỏi §2.3 rồi xoá |
-| Đối tượng giữ ảnh bị xoá (kỷ niệm, bìa cũ, khoản chi, cuộc trò chuyện) | Bỏ giữ; hết đối tượng giữ thì xoá ảnh trong vòng 7 ngày `[chờ xác nhận — CQ-D02]` |
+| Đối tượng giữ ảnh bị xoá (kỷ niệm, bìa cũ, khoản chi, cuộc trò chuyện) | Bỏ giữ; hết đối tượng giữ thì xoá ảnh trong vòng 7 ngày `[Sang chốt 17/12/2026 — CQ-D02]` |
 | Đổi ảnh bìa | Ảnh bìa cũ hết người giữ, bị xoá |
 | Xoá chuyến, xoá tài khoản | Xoá hết ảnh liên quan trong vòng 7 ngày |
 

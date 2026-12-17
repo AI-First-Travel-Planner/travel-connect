@@ -279,7 +279,7 @@ calls_ai: yes
 { "success": true, "data": { "kind": "assistant", "dailyLimit": 30, "used": 12, "remaining": 18, "resetsAt": "2026-12-17T17:00:00Z" } }
 ```
 
-- **Quy tắc nghiệp vụ:** mức mặc định đề xuất 30 câu mỗi ngày (R-00.3, chưa đo, `[chờ xác nhận — CQ-B05]`); quản trị đổi ở AD-08 và áp dụng ngay, lượt đã dùng vẫn tính (AC-LT-39.5). Chỉ để hiển thị; máy chủ kiểm lại ở §2.2.
+- **Quy tắc nghiệp vụ:** mức mặc định đề xuất 30 câu mỗi ngày (R-00.3, chưa đo, `[Sang chốt 17/12/2026 — CQ-B05]`); quản trị đổi ở AD-08 và áp dụng ngay, lượt đã dùng vẫn tính (AC-LT-39.5). Chỉ để hiển thị; máy chủ kiểm lại ở §2.2.
 - **Lỗi:** `AUTH_*`.
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** chỉ số đếm của chính người gọi.

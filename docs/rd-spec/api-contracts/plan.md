@@ -117,7 +117,7 @@ Thân rỗng `{}` vẫn hợp lệ và là cách gọi của GĐ1.
   4. Tạo lượt mới khi còn phương án chờ chọn của lượt trước: phương án cũ và các lần báo trên chúng bị bỏ (AC-AI-22.4, GĐ1 AC-F16.5).
   5. Chuyến có `destinationsPending = true` ([trip.md](trip.md) §3.4): AI tự chọn điểm đến từ `narrative` và ghi rõ trên từng phương án (§3.2 `destinationsChosenByAi`); không hỏi lại người dùng (OQ-16, đã chốt 15/12).
   6. Thiếu `travelerCount` thì AI tính tạm 1 người và phương án ghi `isTravelerCountAssumed = true` (GĐ1 §3.8). App đã hỏi số người một lần ở RD-31m trước khi gọi (AC-AI-16.7).
-  7. Phương án chỉ chứa địa điểm có trong dữ liệu địa điểm của điểm đến; tính hợp lệ do bộ kiểm tất định của Backend quyết, không phải AI (GĐ1 R-01, R-06). Điểm đến `dataCoverage = limited` ([trip.md](trip.md) §3.1) có thể cho ít phương án hơn hoặc lượt `failed` với `PLANNER_PLACE_DATA_UNAVAILABLE` `[chờ xác nhận — CQ-B01]`.
+  7. Phương án chỉ chứa địa điểm có trong dữ liệu địa điểm của điểm đến; tính hợp lệ do bộ kiểm tất định của Backend quyết, không phải AI (GĐ1 R-01, R-06). Điểm đến `dataCoverage = limited` ([trip.md](trip.md) §3.1) có thể cho ít phương án hơn hoặc lượt `failed` với `PLANNER_PLACE_DATA_UNAVAILABLE` `[Sang chốt 17/12/2026 — CQ-B01]`.
   8. Lượt kết thúc trong 60 giây; quá thì `failed` với `PLANNER_TIMEOUT` (AC-AI-19.7, NFR-09).
 - **Lỗi:**
 
@@ -135,7 +135,7 @@ Thân rỗng `{}` vẫn hợp lệ và là cách gọi của GĐ1.
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng lượt, không trừ lượt lần hai, không gọi AI lần hai. Hai thiết bị bấm cùng lúc với key khác nhau: một bên thắng, bên kia nhận `409 PLANNER_JOB_ALREADY_RUNNING`.
 - **Dữ liệu và quyền riêng tư:** gửi sang nhà cung cấp AI những gì khai ở §3.8. `narrative` và `extraNarrative` là PII, không ghi log.
 - **Khác GĐ1:** giới hạn một lượt chạy tính **theo người dùng** (GĐ1: theo chuyến); thêm `adjustments`, `extraNarrative` vào body (thân `{}` vẫn chạy); thêm `quotaCharged`, `quotaRefunded` vào `PlanJob`; thay `COMMON_RATE_LIMITED` (chờ OQ-16 ở GĐ1) bằng `PLANNER_QUOTA_EXCEEDED`. Đổi giới hạn theo người dùng là **thay đổi hành vi**, cần CR. Hiện trạng Backend (24ed059): endpoint có, giới hạn theo chuyến, chưa có hạn mức theo ngày.
-- **Câu hỏi mở:** CQ-B02, CQ-B05.
+- **Câu hỏi mở:** CQ-B02. **Đã chốt 17/12/2026:** CQ-B05.
 
 ### 2.2 `GET /api/app/v1/planner/plan-jobs/{jobId}` — trạng thái và giai đoạn
 
@@ -357,14 +357,14 @@ Ví dụ phương án thay thế (rút gọn `violations`):
 ```
 
 - **Quy tắc nghiệp vụ:**
-  1. `dailyLimit` là mức chung cho mọi người, do quản trị đổi và áp dụng ngay; lượt đã dùng hôm nay vẫn tính (AC-LT-39.5). PRD R-00.3 đề xuất mặc định 5 lần lên lịch mỗi ngày, chưa đo `[chờ xác nhận — CQ-B05]`.
+  1. `dailyLimit` là mức chung cho mọi người, do quản trị đổi và áp dụng ngay; lượt đã dùng hôm nay vẫn tính (AC-LT-39.5). PRD R-00.3 đề xuất mặc định 5 lần lên lịch mỗi ngày, chưa đo `[Sang chốt 17/12/2026 — CQ-B05]`.
   2. `resetsAt` là 00:00 giờ Việt Nam kế tiếp, trả bằng giờ UTC (ví dụ trên ứng với 00:00 ngày 18/12 giờ Việt Nam).
   3. Số trả chỉ để hiển thị; máy chủ vẫn kiểm lại ở §2.1. App không tự trừ.
 - **Lỗi:** `AUTH_TOKEN_*`, `ACCOUNT_NOT_REGISTERED` như [trip.md](trip.md) §2.1.
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** chỉ số đếm của chính người gọi.
 - **Khác GĐ1:** **endpoint mới**. GĐ1 không có hạn mức theo ngày (OQ-16 mở). Hiện trạng Backend (24ed059): chưa có; cần CR và bảng đếm theo người dùng, ngày, loại (PRD Mục 5, "Hạn mức AI theo ngày").
-- **Câu hỏi mở:** CQ-B05.
+- **Đã chốt 17/12/2026:** CQ-B05.
 
 ## 3. Mô hình dữ liệu
 

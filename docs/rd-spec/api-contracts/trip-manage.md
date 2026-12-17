@@ -34,7 +34,7 @@ calls_ai: no
 - **Vai trò:** `owner` (Chủ chuyến), `editor` (Người sửa), `viewer` (Người xem), `named_only` (người chỉ có tên, không có tài khoản). Định nghĩa đầy đủ ở [collab.md](collab.md) §1.3.
 - **Ai làm được gì trong file này:** đọc ghi chú và kỷ niệm: `owner`, `editor`, `viewer`. Thêm, sửa, xoá ghi chú, việc cần làm, kỷ niệm: `owner`, `editor` (R-07.4; PRD nói Người xem chỉ xem ghi chú `[derived]`). Đổi ảnh bìa: `owner`, `editor` `[derived]`. Xoá chuyến: chỉ `owner` (R-10.4).
 - **Phân nhóm Đang đi, Sắp đi, Đã đi do Backend tính** theo ngày đi, ngày về và ngày hôm nay ở múi giờ `Asia/Ho_Chi_Minh` (AC-CD-40.1), để mọi thiết bị cho cùng kết quả. Ngày về tính là còn đang đi `[chờ xác nhận — CQ-D01]`.
-- **Xoá là xoá hẳn** như GĐ1 ([trip-api.md](../../../specs/afp-ecosystem/api-contracts/trip-api.md) §2.6). Không có hoàn tác `[chờ xác nhận — CQ-D02]`; app hỏi xác nhận trước (AC-CD-41.2).
+- **Xoá là xoá hẳn** như GĐ1 ([trip-api.md](../../../specs/afp-ecosystem/api-contracts/trip-api.md) §2.6). Không có hoàn tác `[Sang chốt 17/12/2026 — CQ-D02]`; app hỏi xác nhận trước (AC-CD-41.2).
 
 ### 1.3 Thuật ngữ
 
@@ -147,13 +147,13 @@ calls_ai: no
   1. Backend xoá lịch trình, phương án chờ chọn, ghi chú, kỷ niệm, bình chọn, nhật ký, khoản chi, lần đưa tiền, lời mời, mã tham gia, chia sẻ và bài đăng Khám phá dựng từ chuyến này.
   2. Lượt AI đang chạy bị bỏ (`cancelReason = trip_deleted`) và **trả lượt** (AC-CD-41.4, [plan.md](plan.md) §2.3).
   3. Thành viên khác nhận thông báo "Chuyến <tên> đã bị xoá" `[phụ thuộc nhóm E, hộp thông báo]`.
-  4. Ảnh kỷ niệm, ảnh bìa, ảnh hoá đơn bị xoá khỏi kho ảnh trong vòng 7 ngày `[chờ xác nhận — CQ-D02]`.
+  4. Ảnh kỷ niệm, ảnh bìa, ảnh hoá đơn bị xoá khỏi kho ảnh trong vòng 7 ngày `[Sang chốt 17/12/2026 — CQ-D02]`.
 - **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_OWNER` 403.
 - **Gọi lại và đồng thời:** gọi lại ⇒ `404 TRIP_NOT_FOUND`; app coi là đã xoá.
 - **Dữ liệu và quyền riêng tư:** xoá hẳn dữ liệu cá nhân gắn chuyến; tin trong chuyện nhóm thuộc chuyến bị xoá cùng chuyến.
 - **Khác GĐ1:** **đổi hành vi**: GĐ1 [trip-api.md](../../../specs/afp-ecosystem/api-contracts/trip-api.md) §2.6 chỉ có một chủ. Nay chỉ `owner` xoá được và dữ liệu cộng tác bị xoá theo.
 - **Hiện trạng Backend (24ed059):** có `DELETE /trip/trips/{tripId}` GĐ1, chưa kiểm vai trò, chưa có dữ liệu cộng tác để xoá theo.
-- **Câu hỏi mở:** CQ-D02.
+- **Đã chốt 17/12/2026:** CQ-D02.
 
 ### 2.4 `PUT /api/app/v1/trip/trips/{tripId}/cover` và `DELETE …/cover` — đặt hoặc bỏ ảnh bìa
 
@@ -336,7 +336,7 @@ calls_ai: no
 - **Quy tắc nghiệp vụ:** ảnh có `source = checkin` chỉ gỡ khỏi Kỷ niệm của chuyến, bài check-in giữ nguyên.
 - **Lỗi:** `TRIP_MEMORY_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403.
 - **Gọi lại và đồng thời:** gọi lại ⇒ `404`; app coi là đã xoá.
-- **Dữ liệu và quyền riêng tư:** ảnh xoá khỏi kho trong vòng 7 ngày `[chờ xác nhận — CQ-D02]`.
+- **Dữ liệu và quyền riêng tư:** ảnh xoá khỏi kho trong vòng 7 ngày `[Sang chốt 17/12/2026 — CQ-D02]`.
 - **Khác GĐ1:** **endpoint mới**.
 
 ## 3. Mô hình dữ liệu
@@ -470,6 +470,6 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
 | CQ-D01 | Ngày về của chuyến còn tính "đang đi" không; thứ tự Trang chủ theo `createdAt` | §1.2, §2.1 | Còn tính đang đi tới hết ngày về, múi giờ `Asia/Ho_Chi_Minh`; Trang chủ theo `createdAt` giảm dần |
-| CQ-D02 | Xoá chuyến xoá hẳn hay giữ vài ngày để khôi phục; ảnh xoá khỏi kho sau bao lâu | §2.3, §2.12 | Xoá hẳn, không khôi phục; ảnh xoá sau 7 ngày |
+| CQ-D02 | Xoá chuyến xoá hẳn hay giữ vài ngày để khôi phục; ảnh xoá khỏi kho sau bao lâu | §2.3, §2.12 | **Đã chốt 17/12/2026 như bản nháp:** Xoá hẳn, không khôi phục; ảnh xoá sau 7 ngày |
 | CQ-D03 | Giới hạn: ghi chú 1.000 ký tự, 200 mục; kỷ niệm 100 ảnh mỗi chuyến | §2.6, §2.10 | Như vừa nêu |
 | CQ-D04 | Người xem có được thêm ảnh kỷ niệm không (PRD: "thành viên chuyến"; R-07.4 ghi Người xem chỉ xem, bình luận, bầu) | §2.10 | Không, chỉ `owner`, `editor` |

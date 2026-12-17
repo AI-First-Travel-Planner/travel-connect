@@ -57,7 +57,7 @@ Mã chung của các nhóm sau (vd xung đột `version`, vai trò trong chuyế
 |---|---|---|---|
 | Sai mật khẩu | 5 lần liên tiếp ⇒ khoá đăng nhập bằng mật khẩu 15 phút | `429 AUTH_PASSWORD_SIGN_IN_LOCKED` | AC-TK-05.1, NFR-17 |
 | Đăng ký, quên mật khẩu, xoá trên web, gửi lại email xác minh | `[chờ xác nhận — OQ-12]` | `429 COMMON_RATE_LIMITED` + `Retry-After` | NFR-17 |
-| Hạn mức AI theo ngày, loại lên lịch | Mức do quản trị đặt `[chờ xác nhận — CQ-B05]`; đặt lại 00:00 giờ Việt Nam | `429 PLANNER_QUOTA_EXCEEDED` | plan.md §2.1, §2.7 · R-00.3, NFR-17 |
+| Hạn mức AI theo ngày, loại lên lịch | Mức do quản trị đặt `[Sang chốt 17/12/2026 — CQ-B05]`; đặt lại 00:00 giờ Việt Nam | `429 PLANNER_QUOTA_EXCEEDED` | plan.md §2.1, §2.7 · R-00.3, NFR-17 |
 | Hạn mức AI theo ngày, loại trợ lý | Mặc định đề xuất 30 câu mỗi ngày (R-00.3, chưa đo); quản trị đổi ở AD-08; đặt lại 00:00 giờ Việt Nam | `429 ASSISTANT_QUOTA_EXCEEDED` | assistant.md §2.2, §2.11 · R-00.3, NFR-17 |
 | Hạn mức AI theo ngày, loại quét hoá đơn | Mặc định đề xuất 10 lượt mỗi ngày (R-00.3, chưa đo); quản trị đổi ở AD-08; đặt lại 00:00 giờ Việt Nam | `429 RECEIPT_QUOTA_EXCEEDED` | receipt.md §2.1, §2.3 · R-00.3, NFR-17 |
 | Xin tải ảnh lên | Tạm 60 lượt mỗi giờ mỗi người `[chờ xác nhận — OQ-12]` | `429 COMMON_RATE_LIMITED` + `Retry-After` | media.md §1.2, §2.1 |
@@ -175,7 +175,7 @@ Ghi chú: các file nhóm C đọc theo Backend ở commit `24ed059` (16/12/2026
 | `trip-api.md` §2.6 xoá chuyến, một chủ | Chỉ Chủ chuyến xoá, thêm `deletion-preview`, xoá cả dữ liệu cộng tác (trip-manage.md §2.2, §2.3) | FR-CD-41, R-10.4 | Đổi hành vi |
 | Chưa có ảnh bìa, ghi chú, kỷ niệm | trip-manage.md §2.4 → §2.12; ảnh qua `media.md` | FR-CD-42, 43, 44 | Endpoint mới |
 | Chưa có tải ảnh, kho ảnh | media.md: xin chữ ký, tải thẳng lên kho (Cloudinary), báo xong và kiểm nội dung, trạng thái, xoá ảnh chưa dùng; mã `MEDIA_*` | FR-NN-87, NFR-03 | Endpoint mới; **app tải thẳng lên dịch vụ ngoài cần ADR** (rule 09); khai Data safety mục ảnh, chia sẻ với kho ảnh |
-| Chuyến thuộc một tài khoản (`trip.account_id`) | Thành viên, lời mời, mã tham gia, xin vào, người chỉ có tên, đổi vai trò, rời chuyến (collab.md §2.1 → §2.12) | FR-CD-45, R-07.1 → 07.4, 07.7 | Endpoint mới; thay cách kiểm quyền của mọi contract (itinerary, route, place, plan) |
+| Chuyến thuộc một tài khoản (`trip.account_id`) | Thành viên, lời mời, mã tham gia, xin vào, người chỉ có tên, đổi vai trò, rời chuyến, chuyển quyền Chủ chuyến (collab.md §2.1 → §2.12, §2.18) | FR-CD-45, R-07.1 → 07.4, 07.7 | Endpoint mới; thay cách kiểm quyền của mọi contract (itinerary, route, place, plan) |
 | Chưa có bình chọn | Tạo, bầu, đóng; nơi thắng vào lịch (collab.md §2.13 → §2.16) | FR-CD-46, R-07.5 | Endpoint mới |
 | Chưa có nhật ký thay đổi | `GET …/activity-log`; xung đột cùng hoạt động do itinerary.md §2.4 báo (collab.md §2.17) | FR-CD-47, R-07.6 | Endpoint mới; cần `trip_change_log` |
 | Chưa có chia sẻ | Ba mức, link, phần cho xem, bài Khám phá, trang web chờ ngoài `/api` (share.md) | FR-CD-48, R-08.1 → 08.4, 08.7 | Endpoint mới; trang web chờ là việc ngoài `/api` |
@@ -254,7 +254,7 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | FR-CD-42 | `PUT`, `DELETE …/cover`; ảnh tải bằng media.md | trip-manage.md §2.4 · media.md |
 | FR-CD-43 | `GET`, `POST …/notes` · `PATCH`, `DELETE …/notes/{noteId}` | trip-manage.md §2.5 → 2.8 |
 | FR-CD-44 | `GET`, `POST …/memories` · `PATCH`, `DELETE …/memories/{memoryId}`; ảnh tải bằng media.md. Ảnh từ check-in: checkin.md §2.2 | trip-manage.md §2.9 → 2.12 · media.md |
-| FR-CD-45 | `GET …/members` · `POST …/invitations` · `GET`, `POST …/join-code`, `…/rotate` · `POST /trip/join-requests` · `POST …/members/named` · `GET /trip/invitations` · `POST …/accept`, `…/decline` · `POST …/decision` · `PATCH`, `DELETE …/members/{memberId}` | collab.md §2.1 → 2.12 |
+| FR-CD-45 | `GET …/members` · `POST …/ownership-transfer` · `POST …/invitations` · `GET`, `POST …/join-code`, `…/rotate` · `POST /trip/join-requests` · `POST …/members/named` · `GET /trip/invitations` · `POST …/accept`, `…/decline` · `POST …/decision` · `PATCH`, `DELETE …/members/{memberId}` | collab.md §2.1 → 2.12 |
 | FR-CD-46 | `GET`, `POST …/polls` · `PUT …/polls/{pollId}/vote` · `POST …/close` | collab.md §2.13 → 2.16 |
 | FR-CD-47 | `GET …/activity-log`; xung đột: `409` của itinerary.md §2.4 | collab.md §2.17 · itinerary.md §2.4 |
 | FR-CD-48 | `GET`, `PUT …/share` · `PUT`, `DELETE …/share/post` · trang `GET /s/{token}` | share.md §2.1 → 2.5 |
@@ -305,11 +305,11 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | OQ-14 | Dịch vụ gửi email | Mọi endpoint gửi email | Mở, không đổi hình dạng API |
 | OQ-28 | Độ dài tối đa và ký tự cho phép của tên hiển thị | account.md §2.2, §3.1 | Mở, tạm 50 ký tự, mockup chưa giới hạn |
 | OQ-29 | Tài khoản Google mà token không có tên thì `displayName` là gì | account.md §2.5, §3.1 | Mở, tạm `null` |
-| CQ-B01 | Nguồn dữ liệu địa điểm và cách nạp cho điểm đến ngoài 6 nơi; điểm đến `limited` cho ít phương án hay lỗi | trip.md §2.1, §2.6 · plan.md §2.1 | Mở, tạm: `limited` vẫn chọn được, app nhắc dữ liệu còn ít |
+| CQ-B01 | Nguồn dữ liệu địa điểm và cách nạp cho điểm đến ngoài 6 nơi; điểm đến `limited` cho ít phương án hay lỗi | trip.md §2.1, §2.6 · plan.md §2.1 | **Đã chốt 17/12/2026 như bản nháp:** Mở, tạm: `limited` vẫn chọn được, app nhắc dữ liệu còn ít |
 | CQ-B02 | Độ dài tối đa của câu kể và `extraNarrative`; có nhắc "đừng nhập thông tin cá nhân" không | trip.md §2.3 · plan.md §2.1, §3.8 | Mở, tạm 500 ký tự |
 | CQ-B03 | Ngày đi mặc định khi chỉ chọn số ngày; số ngày mặc định khi thiếu | trip.md §2.3 | Mở, tạm ngày mai theo `Asia/Ho_Chi_Minh`, 3 ngày |
 | CQ-B04 | Quy đổi "Nhóm bạn", "Cả nhà" sang số người | trip.md §2.3 | Mở, app quy đổi, chưa có số |
-| CQ-B05 | Mức hạn mức lượt lên lịch mỗi ngày, ai đặt, hiển thị ra sao | plan.md §2.1, §2.7 | Mở, tạm 5 lần lên lịch mỗi ngày theo PRD R-00.3 (chưa đo). Quản trị đổi ở AD-08 |
+| CQ-B05 | Mức hạn mức lượt lên lịch mỗi ngày, ai đặt, hiển thị ra sao | plan.md §2.1, §2.7 | **Đã chốt 17/12/2026 như bản nháp:** 5 lần lên lịch mỗi ngày theo PRD R-00.3 (chưa đo). Quản trị đổi ở AD-08 |
 | CQ-B06 | Lưu phần sửa tay trên phương án chưa chọn (RD-63e): endpoint ở đâu | plan.md §2.4 | Mở, chờ nhóm C |
 | CQ-B07 | Chuyến không có ngân sách: xếp hạng phương án theo gì, có "Vượt ngân sách" không | plan.md §2.4 | Mở, tạm theo tổng thấp nhất và không có dòng vượt |
 | OQ-17 | Phương án chờ chọn giữ bao lâu | plan.md §2.4 | Mở, tạm không tự hết hạn như GĐ1 |
@@ -330,13 +330,14 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-C14 | Giới hạn câu hỏi trợ lý, hạn 60 giây, một câu chờ mỗi cuộc, hạn đề xuất 24 giờ | assistant.md §1.2, §2.2 | Đã chốt 17/12/2026 (Sang): 1.000 ký tự, 60 giây, một câu, 24 giờ |
 | CQ-C15 | `note` hoạt động có gửi cho AI không; số điều nhớ tối đa | assistant.md §3.8, §2.8 | Đã chốt 17/12/2026 (Sang): không gửi, tối đa 100 điều |
 | CQ-D01 | Ngày về còn tính "đang đi"; thứ tự Trang chủ | trip-manage.md §2.1 | Mở, tạm còn tính, Trang chủ theo `createdAt` |
-| CQ-D02 | Xoá chuyến xoá hẳn hay giữ để khôi phục; ảnh xoá khỏi kho sau bao lâu | trip-manage.md §2.3 | Mở, tạm xoá hẳn, ảnh sau 7 ngày |
+| CQ-D02 | Xoá chuyến xoá hẳn hay giữ để khôi phục; ảnh xoá khỏi kho sau bao lâu | trip-manage.md §2.3 | **Đã chốt 17/12/2026 như bản nháp:** xoá hẳn, ảnh sau 7 ngày |
 | CQ-D03 | Giới hạn ghi chú và ảnh kỷ niệm | trip-manage.md §2.6, 2.10 | Mở, tạm 1.000 ký tự, 200 mục, 100 ảnh |
 | CQ-D04 | Người xem thêm ảnh kỷ niệm được không | trip-manage.md §2.10 | Mở, tạm không |
 | CQ-D05 | Số thành viên tối đa mỗi chuyến | collab.md §1.2 | Mở, tạm 20 |
 | CQ-D06 | Mã tham gia có hết hạn không | collab.md §2.3 | Mở, tạm không, chỉ đổi khi bấm |
 | CQ-D07 | Người chỉ có tên sau có tài khoản thì gộp thế nào | collab.md §2.5 | Mở, tạm không gộp |
-| CQ-D08 | Chủ chuyến rời chuyến thế nào | collab.md §2.11 | Mở, tạm xoá chuyến |
+| CQ-D08 | Chủ chuyến rời chuyến khi còn thành viên khác | collab.md §2.11, §2.18 | **Đã chốt 17/12/2026: phải chuyển quyền trước, chỉ một mình thì xoá chuyến** (khác bản nháp đầu; thêm endpoint §2.18, RD chưa có màn) |
+| CQ-D25 | Thông báo đẩy cho người mới nhận quyền Chủ chuyến | collab.md §2.18 | Mở, tạm không |
 | CQ-D09 | Phiếu bầu: ai thấy theo người, giới hạn, bỏ phiếu; nơi thắng của bình chọn nơi vào đâu | collab.md §2.13 → 2.16 | Đã chốt 17/12/2026 (Sang): Chủ chuyến thấy ai bầu gì; nơi thắng vào "gợi ý chưa xếp giờ". Còn tạm: 10 bình chọn mở, không bỏ phiếu |
 | CQ-D10 | Nhật ký giữ bao lâu | collab.md §2.17 | Mở, tạm 90 ngày |
 | CQ-D11 | Người sửa, người xem thấy `shareUrl` không | share.md §2.1 | Mở, tạm có |

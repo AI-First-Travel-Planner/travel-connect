@@ -293,14 +293,14 @@ calls_ai: no
 - **Mục đích:** thành viên tự rời chuyến.
 - **Phủ:** AC-CD-41.3, 45.7 · R-07.7.
 - **Màn gọi và luồng:** RD-13 (mục "Rời chuyến"), sau khi xác nhận.
-- **Auth:** Bearer; `editor`, `viewer`. `owner` không rời được.
+- **Auth:** Bearer; `editor`, `viewer`. `owner` không rời được bằng endpoint này: phải chuyển quyền trước (§2.18), hoặc xoá chuyến nếu chỉ còn một mình (CQ-D08).
 - **Response `200`:** `{ "tripId": "…", "leftAt": ISO UTC }`.
 - **Quy tắc nghiệp vụ:** người rời mất quyền vào chuyến ngay. Khoản chi đã ghi giữ lại cho nhóm; tên người rời còn trong khoản chi để sổ chi không lệch (AC-CD-45.7). Bình chọn đang mở: phiếu đã bầu vẫn tính. Người rời có thể xin vào lại bằng mã.
-- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_OWNER_CANNOT_LEAVE` 422 (Chủ chuyến muốn rời thì xoá chuyến, [trip-manage.md](trip-manage.md) §2.3) `[chờ xác nhận — CQ-D08]`.
+- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_OWNER_CANNOT_LEAVE` 422 (Chủ chuyến gọi endpoint này. Còn thành viên có tài khoản khác: app dẫn tới chuyển quyền §2.18. Không còn ai: app dẫn tới xoá chuyến, [trip-manage.md](trip-manage.md) §2.3. Người chỉ có tên không tính là thành viên). Sang chốt 17/12/2026 (CQ-D08).
 - **Gọi lại và đồng thời:** gọi lại ⇒ `404 TRIP_NOT_FOUND`; app coi là đã rời.
 - **Dữ liệu và quyền riêng tư:** không có.
 - **Khác GĐ1:** **endpoint mới**.
-- **Câu hỏi mở:** CQ-D08.
+- **Đã chốt 17/12/2026:** CQ-D08.
 
 ### 2.12 `DELETE /api/app/v1/trip/trips/{tripId}/members/{memberId}` — bỏ một người khỏi chuyến
 
@@ -439,6 +439,26 @@ calls_ai: no
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có `trip_change_log` (TECH-ARCHITECTURE v0.3 §4.5).
 - **Câu hỏi mở:** CQ-D10.
 
+### 2.18 `POST /api/app/v1/trip/trips/{tripId}/ownership-transfer` — chuyển quyền Chủ chuyến
+
+- **Mục đích:** Chủ chuyến giao quyền cho một thành viên khác, để rồi rời chuyến được (CQ-D08). Cũng dùng khi Chủ chuyến muốn nhường quyền mà vẫn ở lại.
+- **Phủ:** R-07.7 (Chủ chuyến rời chuyến). PRD v0.8 chưa có yêu cầu chuyển quyền; endpoint này sinh ra từ quyết định CQ-D08 của Sang 17/12/2026, cần thêm vào PRD và vẽ màn.
+- **Màn gọi và luồng:** **RD chưa có màn** chọn Chủ chuyến mới (rule 08: không dựng màn chưa có design page). Mở từ RD-13 mục "Rời chuyến" khi gặp `TRIP_OWNER_CANNOT_LEAVE`.
+- **Auth:** Bearer; chỉ `owner`.
+- **Header:** `Authorization`, `Idempotency-Key`. `Content-Type: application/json`.
+- **Request:** body `{ "memberId": "<UUIDv7>" }`, bắt buộc. Phải là thành viên có tài khoản (`editor` hoặc `viewer`); không phải chính mình; không phải `named_only`.
+- **Response `200`:** `{ "tripId": "…", "newOwner": Member, "previousOwner": Member }`. `previousOwner.role = "editor"`.
+- **Quy tắc nghiệp vụ:**
+  1. Đổi vai trò và đổi `Trip.ownerId` trong một giao dịch; `Trip.version` + 1. Quyền mới có hiệu lực ngay cho cả hai người.
+  2. Người cũ thành Người sửa. Sau đó người cũ rời chuyến được bằng §2.11.
+  3. Mã tham gia, lời mời đang chờ, bình chọn đang mở giữ nguyên; khoản chi đã ghi giữ nguyên người trả và người nợ.
+  4. Nhật ký (§2.17) ghi "chuyển quyền Chủ chuyến" với tên hai người. Kênh thời gian thực phát `trip.changed` ([realtime.md](realtime.md)). Chưa có thông báo đẩy riêng cho người mới `[chờ xác nhận — CQ-D25]`.
+- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_OWNER` 403 · `TRIP_MEMBER_NOT_FOUND` 404 · `TRIP_MEMBER_ROLE_INVALID` 422 (chính mình hoặc `named_only`) · `COMMON_VALIDATION_FAILED` 422.
+- **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng kết quả; hai Chủ chuyến chuyển quyền cùng lúc không thể xảy ra vì chỉ một `owner`; người gọi đã không còn là `owner` ⇒ `403 TRIP_NOT_OWNER`.
+- **Dữ liệu và quyền riêng tư:** không có dữ liệu mới.
+- **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có thành viên, vai trò.
+- **Câu hỏi mở:** CQ-D25.
+
 ## 3. Mô hình dữ liệu
 
 ### 3.1 `TripMembers` và `Member`
@@ -542,7 +562,7 @@ Mã chung: README §1.3. `TRIP_NOT_FOUND`, `TRIP_NOT_OWNER`: [trip.md](trip.md) 
 | `TRIP_MEMBER_LIMIT_REACHED` | 422 | Chuyến này đã đủ người. | This trip is full. | Báo |
 | `TRIP_MEMBER_NOT_FOUND` | 404 | Không tìm thấy thành viên này. | Member not found. | Tải lại §2.1 |
 | `TRIP_MEMBER_ROLE_INVALID` | 422 | Không đổi được vai trò này. | This role can't be changed. | Báo |
-| `TRIP_OWNER_CANNOT_LEAVE` | 422 | Chủ chuyến không rời chuyến được. Hãy xoá chuyến nếu không cần nữa. | The owner can't leave. Delete the trip instead. | Hiện hướng dẫn xoá chuyến |
+| `TRIP_OWNER_CANNOT_LEAVE` | 422 | Chủ chuyến cần chuyển quyền cho người khác trước khi rời. Nếu không còn ai, hãy xoá chuyến. | The owner must transfer ownership before leaving. If nobody else is left, delete the trip. | Còn thành viên có tài khoản thì mở màn chọn Chủ chuyến mới (§2.18); không thì dẫn tới xoá chuyến |
 | `TRIP_JOIN_CODE_INVALID` | 404 | Mã chưa đúng. | This code isn't valid. | Hiện dưới ô |
 | `TRIP_JOIN_CODE_REVOKED` | 410 | Mã cũ không dùng được nữa. | This code no longer works. | Báo (AC-CD-45.3) |
 | `TRIP_JOIN_REQUEST_NOT_FOUND` | 404 | Không tìm thấy yêu cầu. | Request not found. | Tải lại |
@@ -574,6 +594,9 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 | `PATCH …/members/{editorId}` `role = viewer` với `mock:user-a` | `200` |
 | `PATCH` như trên với `mock:editor` | `403 TRIP_NOT_OWNER` |
 | `DELETE …/members/me` với `mock:user-a` | `422 TRIP_OWNER_CANNOT_LEAVE` |
+| `POST …/ownership-transfer` `memberId` = Người sửa, với `mock:user-a` | `200`, người đó thành `owner`, `mock:user-a` thành `editor` |
+| `POST …/ownership-transfer` `memberId` là người chỉ có tên | `422 TRIP_MEMBER_ROLE_INVALID` |
+| `POST …/ownership-transfer` với `mock:editor` | `403 TRIP_NOT_OWNER` |
 | `POST …/polls` 6 nơi | `422 TRIP_POLL_TOO_MANY_OPTIONS` |
 | `POST …/polls/{id}/close` khi hoà, không `winnerOptionId` | `409 TRIP_POLL_TIE` |
 | `GET …/activity-log` khi chưa có thay đổi | `data = []`, `hasMore = false` |
@@ -584,6 +607,7 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm D phần 2: thành viên, lời mời, mã tham gia, xin vào, người chỉ có tên, đổi vai trò, rời và bỏ khỏi chuyến, bình chọn, nhật ký thay đổi. Nguồn: PRD v0.8 FR-CD-45 đến 47. Chờ duyệt | Chưa. Toàn bộ endpoint mới, cần bảng `trip_member` và đổi cách kiểm quyền của mọi contract hiện có (itinerary, route, place) |
+| v0.1-draft | 17/12/2026 | Sang chốt CQ-D08: Chủ chuyến phải chuyển quyền trước khi rời; thêm §2.18 `POST …/ownership-transfer`; sửa `TRIP_OWNER_CANNOT_LEAVE` | Chưa. Endpoint mới; chưa có màn RD |
 | v0.1-draft | 17/12/2026 | Nhóm E: bỏ dấu `[phụ thuộc nhóm E]` ở §2.2, nối `username` tới profile.md, chặn tới safety.md, thông báo tới notification.md, chat tới chat.md | Chưa. Không đổi hành vi |
 
 ## 7. Câu hỏi mở của file này
@@ -593,7 +617,8 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 | CQ-D05 | Số thành viên tối đa mỗi chuyến | §1.2, §2.2 | 20, theo giới hạn số người |
 | CQ-D06 | Mã tham gia có hết hạn không | §2.3 | Không hết hạn, chỉ đổi khi người dùng bấm "Đổi mã" |
 | CQ-D07 | Người chỉ có tên về sau có tài khoản thì gộp thế nào | §2.5 | Chưa làm, không gộp |
-| CQ-D08 | Chủ chuyến có chuyển quyền rồi rời không | §2.11 | Không; Chủ chuyến muốn rời thì xoá chuyến |
+| CQ-D08 | Chủ chuyến muốn rời khi còn thành viên khác | §2.11, §2.18 | **Đã chốt 17/12/2026: phải chuyển quyền trước (§2.18); chỉ còn một mình thì xoá chuyến.** Khác bản nháp đầu (chỉ cho xoá chuyến). RD chưa có màn chọn Chủ chuyến mới |
 | CQ-D09 | Ai thấy phiếu bầu theo người; giới hạn số bình chọn mở; bỏ phiếu được không; nơi thắng của bình chọn nơi chung đi vào đâu | §2.13 → §2.16 | **Đã chốt 17/12/2026 (Sang):** chỉ Chủ chuyến thấy ai bầu gì; nơi thắng vào "gợi ý chưa xếp giờ". **Còn tạm:** tối đa 10 bình chọn mở; không bỏ phiếu, chỉ đổi |
 | CQ-D10 | Nhật ký giữ bao lâu | §2.17 | 90 ngày |
 | OQ-12 | Giới hạn tần suất đoán mã | §2.4 | Mở, tạm theo mức chung |
+| CQ-D25 | Có thông báo đẩy cho người mới nhận quyền Chủ chuyến không | §2.18 | Không; chỉ nhật ký và `trip.changed` |

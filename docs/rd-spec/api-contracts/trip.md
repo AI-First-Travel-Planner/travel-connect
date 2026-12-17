@@ -117,7 +117,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** GET tự idempotent. Nên bỏ qua kết quả cũ khi người dùng đã gõ tiếp (app huỷ lời gọi trước).
 - **Dữ liệu và quyền riêng tư:** `q` là tên địa danh, không phải dữ liệu cá nhân. Backend không ghi log `q` kèm mã tài khoản.
 - **Khác GĐ1:** **có, breaking với giả định "chỉ 6 điểm đến"** nhưng additive về hình dạng. GĐ1 trả đúng 6 dòng và không có tham số `q`. Bản này thêm `q`, thêm field `province` và `dataCoverage`, và danh mục không còn giới hạn 6. App cũ bỏ qua field lạ được. Hiện trạng Backend (commit 24ed059): bảng `destination` chỉ có 6 dòng (V5) và dữ liệu địa điểm chỉ có 6 nơi, nên endpoint này cần CR contract và sửa ADR-E04 trước khi làm.
-- **Câu hỏi mở:** CQ-B01.
+- **Đã chốt 17/12/2026:** CQ-B01.
 
 ### 2.2 `POST /api/app/v1/trip/trips` — tạo chuyến từ thông tin đầy đủ
 
@@ -399,7 +399,7 @@ calls_ai: no
 - **Quy tắc nghiệp vụ:**
   1. Tổng đề xuất không lớn hơn tổng thứ tự nhập. Thứ tự nhập đã ngắn nhất thì `suggestedOrder` bằng `inputOrder` (AC-AI-18.3).
   2. Thời gian mỗi cặp lấy từ bảng chặng liên tỉnh theo chiều đi và đúng `intercityTransport`, cùng nguồn với chặng liên tỉnh của lịch trình. Tổng cộng các cặp liền nhau, không tính chặng quay về.
-  3. Thiếu thời gian của bất kỳ cặp nào ở thứ tự nhập thì `status = insufficient_data`, `suggestedOrder = null`, hai tổng bằng `null`. Backend không dùng giờ của phương tiện khác để thay. App giữ thứ tự đang có và hiện tổng "chưa xác định" (AC-AI-18.4, BR-01). **Với điểm đến mới ngoài 6 nơi, hầu như mọi cặp chưa có dữ liệu nên kết quả thường là `insufficient_data`**; đây là hành vi đúng, không phải lỗi `[chờ xác nhận — CQ-B01]`.
+  3. Thiếu thời gian của bất kỳ cặp nào ở thứ tự nhập thì `status = insufficient_data`, `suggestedOrder = null`, hai tổng bằng `null`. Backend không dùng giờ của phương tiện khác để thay. App giữ thứ tự đang có và hiện tổng "chưa xác định" (AC-AI-18.4, BR-01). **Với điểm đến mới ngoài 6 nơi, hầu như mọi cặp chưa có dữ liệu nên kết quả thường là `insufficient_data`**; đây là hành vi đúng, không phải lỗi `[Sang chốt 17/12/2026 — CQ-B01]`.
   4. Không gọi AI, không gọi dịch vụ tuyến đường lúc xử lý; không gửi dữ liệu tài khoản ra ngoài. Giờ di chuyển làm tròn 15 phút ở lớp hiển thị (AC-AI-18.2).
 - **Lỗi:**
 

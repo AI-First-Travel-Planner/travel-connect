@@ -199,7 +199,7 @@ calls_ai: no
 - **Quy tắc nghiệp vụ:** xoá khoản chi làm bảng ai đưa ai tính lại. Lần đưa tiền đã ghi (§2.7) **không** bị xoá theo; nếu thành ra đưa thừa thì số dư ròng của người nhận âm và hiện ở bảng ai đưa ai như khoản phải đưa lại.
 - **Lỗi:** `EXPENSE_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403.
 - **Gọi lại và đồng thời:** gọi lại ⇒ `404`; app coi là đã xoá.
-- **Dữ liệu và quyền riêng tư:** xoá hẳn; ảnh hoá đơn gắn khoản chi xoá khỏi kho trong 7 ngày `[chờ xác nhận — CQ-D02]`.
+- **Dữ liệu và quyền riêng tư:** xoá hẳn; ảnh hoá đơn gắn khoản chi xoá khỏi kho trong 7 ngày `[Sang chốt 17/12/2026 — CQ-D02]`.
 - **Khác GĐ1:** **endpoint mới**.
 
 ### 2.6 `GET /api/app/v1/expense/trips/{tripId}/settlement` — ai đưa ai bao nhiêu
