@@ -1,9 +1,9 @@
 # afp-app — Claude Code context
 
 ## Project
-- AI Travel Planner — ứng dụng Android cho du khách lập lịch trình trong nước, 6 điểm đến · bắt buộc phát hành Google Play
-- Giai đoạn: GĐ1 (cổng M1; thử bằng APK) · GĐ2 (M2) · GĐ3 (M3; gồm phát hành Google Play: closed testing rồi xin production), không chia lịch theo ngày
-- Specs: `specs/afp-app/docs/specs/PRD.md` · `architecture.md` · `TEST_PLAN.md` · `RELEASE-GOOGLE-PLAY.md` · `tasks/` · design: `specs/afp-design/app/`
+- AI Travel Planner — ứng dụng Android cho du khách lập lịch trình trong nước, điểm đến là mọi nơi ở Việt Nam, dữ liệu nạp dần (R-11.1) · bắt buộc phát hành Google Play
+- Phạm vi (chốt 17/12/2026): `docs/rd-spec/` là nền — `FEATURE-LIST.md` (FL v1.6, 90 mã F) · `USERFLOW.md` (v1.1) · `PRD.md` (v0.8, 88 FR); khi vênh nhau theo PRD. Không chia giai đoạn, mỗi yêu cầu một mức MoSCoW. GĐ1/GĐ2/GĐ3 và `PRD-GDn` cũ trong `specs/` chỉ để tra lịch sử. Phát hành Google Play vẫn bắt buộc
+- Specs: `docs/rd-spec/{FEATURE-LIST,USERFLOW,PRD}.md` + `api-contracts/` (nháp) · cũ: `specs/afp-app/docs/specs/PRD.md` · `architecture.md` · `TEST_PLAN.md` · `RELEASE-GOOGLE-PLAY.md` · `tasks/` · design: `specs/afp-design/app/`
 - Vẽ hoặc soát mockup (`spikes/design`): đọc `DESIGN.md` ở gốc trước — màu, chữ, component, nhãn. Giá trị màu/phông là đề xuất; mã app lấy token theo MASTER (rule 08)
 - Nguyên tắc: AI đề xuất, người dùng quyết định · hiện rõ dữ liệu thiếu ("chưa xác định", "chưa gồm", "ước tính chưa đủ") · không tự đổi lịch trình
 

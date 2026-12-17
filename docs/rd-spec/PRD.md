@@ -3,8 +3,8 @@
 > Schema: DEV-PRD-1.1 · Version: v0.8 (v0.7 đủ 7 nhóm, Sang duyệt; v0.8 thêm tên hiển thị ở đăng ký, chờ duyệt; còn 16 câu hỏi mở, chốt khi viết API) · Ngày: 2026-12-17
 > Nguồn, theo thứ tự ưu tiên khi vênh nhau:
 > 1. Quyết định của Sang (chủ dự án) ghi ở [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md), trích bằng "journal mục N"
-> 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.3 (Sang duyệt), trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
-> 3. [USERFLOW.md](USERFLOW.md) v1.0 (Sang duyệt), trích bằng mã luồng `UF-NN` và mã quy tắc `R-NN.n`
+> 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.6, trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
+> 3. [USERFLOW.md](USERFLOW.md) v1.1, trích bằng mã luồng `UF-NN` và mã quy tắc `R-NN.n`
 > 4. Prototype `spikes/design/` (`man-*.js`, `ad-*.js`), trích bằng mã khung `RD-NNx`, `AD-NNx`
 > 5. Rule dự án `.claude/rules/00`, `02`, `04` (stack, quy ước, quyền riêng tư, Google Play)
 >
@@ -135,7 +135,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
   - AC-TK-04.3 — Given trang WB-02 When nhập mật khẩu mới dưới 8 ký tự hoặc hai ô không khớp Then báo lỗi tại ô, không đổi.
   - AC-TK-04.4 — Given liên kết đã dùng hoặc hết hạn When mở Then báo "Liên kết đặt lại mật khẩu đã hết hạn hoặc đã được dùng" kèm hướng dẫn xin liên kết mới.
   - AC-TK-04.5 — Given đặt mật khẩu mới thành công When xong Then mọi phiên đăng nhập cũ của tài khoản bị đóng. `[derived]`
-  - AC-TK-04.6 — Thời hạn của liên kết `[chờ xác nhận — OQ-04]`.
+  - AC-TK-04.6 — Given liên kết đặt lại mật khẩu được tạo When tính hạn dùng Then hết hạn sau thời hạn do OQ-04 chốt `[chờ xác nhận — OQ-04]`.
 - **Business rules áp dụng:** R-02.2, R-02.3, BR-03.
 - **Phụ thuộc:** E-02.
 - **Priority:** Must · SOW.
@@ -236,7 +236,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
   - AC-TK-11.1 — Given chọn tiền tệ khác VND When xem chi phí Then số hiện theo tiền đã chọn kèm ghi chú là số quy đổi ước tính; ô nhập tiền vẫn nhận đồng.
   - AC-TK-11.2 — Given đang hiển thị tiền khác VND When lưu chi tiêu Then giá trị lưu là đồng, không lưu số đã quy đổi. `[derived]`
   - AC-TK-11.3 — Given mở Cài đặt When tìm mục ngôn ngữ Then không có; mọi chuỗi giao diện là tiếng Việt. (Sang chốt OQ-08 ngày 15/12, theo rule 02)
-  - AC-TK-11.4 — Nguồn tỷ giá và tần suất cập nhật `[chờ xác nhận — OQ-09]`.
+  - AC-TK-11.4 — Given chọn tiền tệ khác VND When quy đổi để hiển thị Then dùng nguồn tỷ giá và tần suất cập nhật do OQ-09 chốt `[chờ xác nhận — OQ-09]`.
 - **Business rules áp dụng:** —
 - **Phụ thuộc:** E-10.
 - **Priority:** Could · Cần CR.
@@ -606,7 +606,7 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
   - AC-LT-36.5 — Given hiện điểm đánh giá Then điểm và số đánh giá do người dùng app chấm; chưa có lượt chấm thì ghi "Đánh giá: chưa xác định". Cách chấm (ai, lúc nào, màn nào) chờ vẽ màn mới, cần CR. (Sang chốt OQ-21 ngày 15/12)
 - **Business rules áp dụng:** BR-01.
 - **Phụ thuộc:** AD-06 (danh mục tour).
-- **Priority:** Could · SOW.
+- **Priority:** Could · SOW (chấm điểm: Cần CR).
 - **Nguồn:** F-36; UF-05, UF-11; RD-19, 19b–19e, 18d; man-19; journal mục 20.
 
 ### FR-LT-37 — Trợ lý La Cà
@@ -918,7 +918,7 @@ Quy tắc chung của nhóm E: người đã chặn nhau không thấy bài, tra
 - **AC:**
   - AC-KP-62.1 — Given chọn quá 6 ảnh Then báo "Mỗi bài tối đa 6 ảnh".
   - AC-KP-62.2 — Given chọn nơi Then gợi ý các nơi trong lịch trình hôm nay và nơi gần chỗ đang đứng; không cho vị trí thì vẫn tìm nơi được (R-09.1).
-  - AC-KP-62.3 — Given đăng trong vòng 1 km và trong ngày Then bài được coi là đã xác thực; ở xa vẫn đăng được, chỉ báo (R-09.6).
+  - AC-KP-62.3 — Given đăng trong vòng 1 km và trong ngày Then bài được coi là đã xác thực; ở xa vẫn đăng được, chỉ báo (R-09.6). Nơi tính khoảng cách `[chờ xác nhận — OQ-28]`.
   - AC-KP-62.4 — Given chấm 4 mặt (đồ ăn, giá cả, không gian, dịch vụ) Then hiện ở trang chi tiết bài; nơi không bán đồ ăn thì không hỏi mặt đồ ăn.
   - AC-KP-62.5 — Given đang đi một chuyến và nơi nằm trong vùng của chuyến Then gắn sẵn chuyến; chỉ chuyến đã bắt đầu mới gắn được; gỡ chuyến thì gỡ đúng ảnh và khoản chi đã thêm (R-09.7).
   - AC-KP-62.6 — Given lời kể Then chỉ giữ in đậm, in nghiêng, danh sách và xuống dòng.
@@ -1102,9 +1102,10 @@ Quy tắc chung của nhóm E: người đã chặn nhau không thấy bài, tra
   - AC-KP-78.1 — Given bài đang hiện bản dịch Then ghi "Đã dịch từ <tiếng>", xem lại bản gốc được.
   - AC-KP-78.2 — Given app chỉ có tiếng Việt (journal mục 36) Then chỉ dịch sang tiếng Việt.
   - AC-KP-78.3 — Given dịch Then app gọi Backend, Backend gọi dịch vụ dịch máy riêng (E-11); không thuộc ba loại hạn mức AI (journal mục 22, 44).
+- **Business rules áp dụng:** R-11.6.
 - **Phụ thuộc:** E-11 (dịch máy riêng qua Backend, Sang chốt OQ-25 ngày 15/12).
 - **Priority:** Could · Cần CR.
-- **Nguồn:** F-78; RD-39, 60; man-39, man-60.
+- **Nguồn:** F-78; UF-11; RD-39, 60; man-39, man-60.
 
 ### Nhóm F · Quản trị (FR-QT, web `admin.html`)
 
@@ -1255,7 +1256,7 @@ Quy tắc chung của nhóm F: quản trị viên đăng nhập ở AD-01, bắt
 
 ## Mục 5 — Data entities
 
-Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và lên lịch bằng AI, nhóm C khai lịch trình và trợ lý, nhóm D khai chuyến chung, chia sẻ, chi tiêu, nhóm E khai khám phá và cộng đồng, nhóm F khai quản trị. Thực thể các nhóm sau bổ sung khi viết nhóm đó.
+Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và lên lịch bằng AI, nhóm C khai lịch trình và trợ lý, nhóm D khai chuyến chung, chia sẻ, chi tiêu, nhóm E khai khám phá và cộng đồng, nhóm F khai quản trị.
 
 | Entity | Thuộc tính chính | Quan hệ | PII / nhạy cảm | Nguồn |
 |---|---|---|---|---|
@@ -1346,8 +1347,8 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 | E-07 | Firebase Crashlytics | Ghi | Báo cáo lỗi, tắt được | Có (ADR-E09) | F-10 |
 | E-08 | Google Play, trang web chờ của Backend | Đọc | Link mời, link chia sẻ mở trang web chờ có nút Mở app và Tải từ Google Play; không App Links | Chốt (OQ-23) | journal mục 10, 42 |
 | E-09 | Dự báo thời tiết theo giờ | Đọc | Nhiệt độ, xác suất mưa | Chưa rõ (OQ-15) | F-52 |
-| E-11 | Dịch máy riêng, vd Google Translate (qua Backend) | Đọc | Bản dịch bài sang tiếng Việt | Chốt hướng (OQ-25); nhà cung cấp chốt ở ADR phía Backend | F-78, journal mục 44 |
 | E-10 | Tỷ giá | Đọc | Tỷ giá quy đổi hiển thị | Chưa rõ (OQ-09) | F-11 |
+| E-11 | Dịch máy riêng, vd Google Translate (qua Backend) | Đọc | Bản dịch bài sang tiếng Việt | Chốt hướng (OQ-25); nhà cung cấp chốt ở ADR phía Backend | F-78, journal mục 44 |
 
 ## Mục 7 — Business rules
 
@@ -1369,7 +1370,7 @@ Quy tắc của userflow (`R-NN.n`) là quy tắc nghiệp vụ của PRD, giữ
 | R-10.1 → R-10.4 | Xuất và nhìn lại cần lịch trình, hộ chiếu không rời máy, dựng trên máy, chỉ Chủ chuyến xoá | FR-CD-41, 49 → 51 | USERFLOW |
 | R-08.5 → R-08.7 | Chép không trùng, nhờ AI chỉnh dùng lượt, chỉ thấy phần cho xem | FR-KP-64 | USERFLOW |
 | R-09.6 | Check-in trong 1 km và trong ngày là đã xác thực | FR-KP-62 | USERFLOW |
-| R-11.1 → R-11.5 | Khám phá: nơi chưa hỗ trợ, đóng góp vào AD-05, sự kiện, không bán tour, không gửi trùng | FR-KP-58, 67, 74, 75 | USERFLOW |
+| R-11.1 → R-11.6 | Khám phá: nơi chưa hỗ trợ, đóng góp vào AD-05, sự kiện, không bán tour, không gửi trùng, dịch bài | FR-KP-58, 67, 74, 75, 78 | USERFLOW |
 | R-12.1 → R-12.5 | Cộng đồng: chặn, báo cáo, La Cà trong nhóm, tên người dùng duy nhất, đồng bộ tức thì | FR-KP-61 → 73 | USERFLOW |
 | R-14.1 → R-14.10 | Quản trị: mã 6 số, gộp báo cáo, khoá, kết quả cho người báo, mở khoá, đóng góp, danh mục, hạn mức, góp ý, nhật ký | FR-QT-80 → 86 | USERFLOW |
 | BR-01 | Dữ liệu thiếu hiện đúng nhãn "chưa xác định" · "chưa gồm" · "ước tính chưa đủ" · "gợi ý chưa xếp giờ" · "tạm tính 1 người"; không hiện 0 thay cho không biết | cắt ngang | FL Config digest, rule 04 |
@@ -1379,11 +1380,11 @@ Quy tắc của userflow (`R-NN.n`) là quy tắc nghiệp vụ của PRD, giữ
 
 ## Mục 8 — Scope & Phasing
 
-Nguồn không phân kỳ: Sang chốt bỏ chia giai đoạn, chỉ dùng mức ưu tiên (journal mục 1). Cột "Hợp đồng" của FL (`SOW` · `Cần CR`) ghi ở dòng Priority của từng FR.
+Nguồn không phân kỳ: Sang chốt bỏ chia giai đoạn, chỉ dùng mức ưu tiên (journal mục 1). Từ 17/12/2026 bộ FL, PRD, USERFLOW là nền của phạm vi; `.claude/rules/02-tech-stack.md` và `CLAUDE.md` đã cập nhật theo (journal 2026-12-17-doi-scope-lay-rd-spec-lam-nen). Cột "Hợp đồng" của FL (`SOW` · `Cần CR`) ghi ở dòng Priority của từng FR.
 
 ## Mục 9 — Coverage nguồn ràng buộc
 
-Tầng ràng buộc: 90 mã F của FL v1.4. Đủ 7 nhóm:
+Tầng ràng buộc: 90 mã F của FL v1.6. Đủ 7 nhóm:
 
 | Mã F | Nội dung | Cover bởi | Trạng thái |
 |---|---|---|---|
@@ -1505,7 +1506,7 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Đủ 7 nhóm:
 | OQ-21 | Điểm đánh giá của tour lấy từ nhà cung cấp hay người dùng app chấm? | AC-LT-36.5 | RD-19 hiện sao và số đánh giá; journal mục 20 để mở tới lúc viết API | Sang chốt 15/12: người dùng app chấm; cần vẽ màn chấm tour và lập CR |
 | OQ-22 | Cuộc trò chuyện La Cà lưu bao lâu, có giới hạn số cuộc không? | AC-LT-37.7 | Nguồn im lặng | Sang chốt 15/12: giữ tới khi người dùng xoá cuộc hoặc xoá tài khoản |
 | OQ-23 | Link mời và link chia sẻ "bắt buộc cài app" cần App Links, rule 02 ghi GĐ1 không dùng App Links (link trong email mở trang web Backend). Đổi rule 02 bằng ADR cho App Links, hay link mở một trang web Backend chỉ có nút mở app hoặc tải từ Google Play? | AC-CD-45.3, AC-CD-48.6, E-08 | R-08.4 vênh rule 02; USERFLOW Còn mở | Sang chốt 15/12: trang web chờ có nút Mở app và Tải từ Google Play, không App Links |
-| OQ-24 | F-79 "Hiện trang cá nhân trên Google" cần một trang web công khai có nội dung trang cá nhân, trong khi R-08.4 và OQ-23 chốt không có trang web xem nội dung. Làm trang web công khai chỉ cho trang cá nhân (tên, ảnh, giới thiệu, bài công khai), hay bỏ F-79? | AC-KP-79.2 | F-79 vênh R-08.4, journal mục 42 | Sang chốt 15/12: bỏ F-79, sang Won't; RD-47 gỡ công tắc |
+| OQ-24 | F-79 "Hiện trang cá nhân trên Google" cần một trang web công khai có nội dung trang cá nhân, trong khi R-08.4 và OQ-23 chốt không có trang web xem nội dung. Làm trang web công khai chỉ cho trang cá nhân (tên, ảnh, giới thiệu, bài công khai), hay bỏ F-79? | AC của F-79 (đã bỏ) | F-79 vênh R-08.4, journal mục 42 | Sang chốt 15/12: bỏ F-79, sang Won't; RD-47 gỡ công tắc |
 | OQ-25 | Dịch bài dùng dịch vụ nào (dịch máy hay mô hình AI qua Backend), có tính vào hạn mức AI không? | FR-KP-78, E-11 | Nguồn im lặng | Sang chốt 15/12: dịch máy riêng qua Backend, nhà cung cấp chốt ở ADR phía Backend |
 | OQ-26 | Ai cấp và thu hồi tài khoản quản trị, đặt mã 6 số lần đầu thế nào? Có nhiều cấp quản trị không? | Nhóm F, Mục 2 vai trò AD | AD-01 chỉ có màn đăng nhập; vai trò AD còn `[ĐỀ XUẤT]` | Sang chốt 15/12: tạo và thu hồi bằng lệnh trên máy chủ, một cấp, mã 6 số cài lúc đăng nhập lần đầu |
 | OQ-27 | Ảnh không qua kiểm nội dung: báo người đăng thế nào (bài không đăng được, hay đăng nhưng ẩn ảnh)? | AC-NN-87.3 | Nguồn im lặng | Sang chốt 15/12: chặn lúc đăng, báo rõ, bỏ ảnh rồi đăng |
@@ -1534,7 +1535,17 @@ Tầng ràng buộc: 90 mã F của FL v1.4. Đủ 7 nhóm:
 | RD-47d | Gỡ công tắc "Báo trễ khi không mở ứng dụng" | OQ-07 |
 | RD-62 | Chưa có số người thì nhãn chi phí ghi "tạm tính 1 người" thay cho "mỗi người" | BR-01, R-03.2 |
 | RD-47 | Gỡ công tắc "Hiện trang cá nhân trên Google" | OQ-24 |
-| RD-19 + màn mới | Thêm chấm điểm tour của người dùng app (ai chấm, lúc nào); FL thêm mã F mới, lập CR | OQ-21 |
+| RD-19 + màn mới | Thêm chấm điểm tour của người dùng app (ai chấm, lúc nào); FL ghi vào F-36 (v1.6), lập CR | OQ-21 |
 | RD-01 | Gửi từ Trang chủ khi chưa chọn số người: thêm bước hỏi số người một lần như RD-31m (prototype chỉ hỏi ở RD-31) | R-03.2, UF-03 |
+
+**Hạng mục kỹ thuật cần ADR-AP (rule 02, hard rule #5 và #6):** chưa chọn package, chưa ghim, chưa duyệt.
+
+| Hạng mục | Vì sao cần | FR |
+|---|---|---|
+| Thông báo đẩy FCM ở app | Nhắc 30 phút, lời mời, phương án AI xong, hai người cùng sửa | FR-KP-77, FR-NN-90 |
+| Kết nối WebSocket và tải theo `since` | Chat, thay đổi chuyến chung đồng bộ tức thì | FR-NN-89, FR-KP-72 |
+| Kho lưu trên máy có mã hoá | Chuyến tải trước, hàng đợi thao tác lúc mất mạng | FR-TK-13 |
+| Dựng PDF, Word, video trên máy | Xuất lịch, mẫu visa, nhìn lại chuyến; không gửi lên máy chủ | FR-CD-49, 50, 51 |
+| Camera, chọn ảnh, vị trí | Check-in, quét hoá đơn, gợi ý nơi gần, gợi ý trễ giờ | FR-KP-62, FR-CD-52, 57 |
 
 **Giả định:** không có.
