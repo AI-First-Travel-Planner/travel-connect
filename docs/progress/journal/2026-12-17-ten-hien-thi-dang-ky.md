@@ -12,6 +12,11 @@
 - Độ dài tối đa và ký tự cho phép của tên chưa có trong PRD; mockup chưa giới hạn.
 - Đăng nhập Google lần đầu giữ tên mặc định của mockup, chưa lấy tên từ tài khoản Google ở RD-71h (đã có từ trước).
 
-## Phát hiện ngoài phạm vi
+## Lỗi `AVATAR` khai báo hai lần (đã sửa cùng ngày, commit riêng)
 
-- `spikes/design/index.html` đang nạp cả `app.js` và `design-system/top.js`, cả hai khai báo `const AVATAR` ⇒ `SyntaxError`, `app.js` không chạy, cả bộ mockup hỏng ở trạng thái đã commit. Kiểm lượt này phải chặn `top.js` ở trình duyệt. Chưa sửa, cần người quyết xóa bản nào.
+- Ghi nhận: **Chủ dự án chốt** "sửa lỗi AVATAR trước" ⇒ sửa lỗi này trước khi làm page spec và contract.
+- Hiện tượng: `spikes/design/index.html` nạp cả `app.js` và `design-system/top.js`, cả hai khai báo `const AVATAR` ⇒ `SyntaxError`, `app.js` không chạy, cả bộ mockup hỏng ở trạng thái đã commit.
+- Nguyên nhân: commit `05b28d2` (nhánh spike) đã xoá `design-system/top.js` cùng các tệp design system cũ và chuyển `AVATAR` sang `app.js`. Commit `45202c3` (main) chuyển thư mục design lại, đưa `top.js` và dòng nạp nó trong `index.html` quay lại sau merge.
+- Sửa: bỏ dòng `<script src="design-system/top.js">` khỏi `spikes/design/index.html`. Bộ RD không dùng gì từ `top.js` (`topScreens`, `plain`, `tlFilter` chỉ có trong `design-system/`). Không sửa `top.js`, vì `design-system/index.html` nạp nó mà không nạp `app.js`, nên cần `AVATAR` của chính nó.
+- Kiểm trên trình duyệt, không chặn gì: `index.html` 365 khung RD, không lỗi; `design-system/index.html` 56 khung, không lỗi; RD-71b có ba ô, bấm "Tạo tài khoản" hiện đủ bốn lỗi. Spike chưa có bộ test, bằng chứng là kiểm trên trình duyệt.
+- Còn lại: `design-system/` đã bị `05b28d2` xoá ý định "bộ RD không dùng" nhưng đang còn trong cây sau merge. Có giữ hay xoá là việc người quyết, chưa làm.
