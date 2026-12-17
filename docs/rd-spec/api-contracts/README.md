@@ -145,6 +145,9 @@ Các thay đổi trên là breaking với contract GĐ1. Backend nhận thì bum
 | `POST …/cancel` chờ DX-03, app chưa dựng | Bỏ điều kiện chờ, thêm `quotaRefunded` (plan.md §2.3) | AC-AI-19.6 | Backend chưa làm đường huỷ |
 | `PlanOption` không có tên, điểm đến | Thêm `title`, `destinations`, `destinationsChosenByAi` (plan.md §3.2) | AC-AI-20.1, 16.8 | Additive; AI phải trả thêm tên và chọn điểm đến |
 | Chọn phương án không đổi điểm đến chuyến | Chuyến lấy điểm đến của phương án, `destinationsPending = false` (plan.md §2.6) | OQ-16 | Additive |
+| `itinerary-api.md` chỉ sửa được lịch đã lưu | Nhóm endpoint sửa phương án chờ chọn, thêm `PlanOption.version` (plan.md §2.8, CQ-B06) | AC-AI-20.3, R-03.8 | Endpoint mới, cần CR |
+| `PlanOption.rank` luôn theo tổng tiền | Chuyến không có ngân sách thì xếp theo tỷ lệ hoạt động khớp nhãn sở thích (plan.md §2.4, CQ-B07) | Sang chốt 18/12/2026 | Đổi hành vi, chỉ khi `budgetVnd = null` |
+| Phương án chờ chọn không tự hết hạn | Tự bỏ sau ngày đi của chuyến (plan.md §2.4, OQ-17) | Sang chốt 18/12/2026 | Đổi hành vi, cần việc dọn hằng ngày |
 | §3.11 dữ liệu gửi AI | Thêm `narrative`, `adjustments`, `extraNarrative` (plan.md §3.8) | FR-AI-16, 22 | Cập nhật khai Data safety |
 
 Ghi chú: `trip.md` và `plan.md` đọc theo Backend ở commit `24ed059` (16/12/2026); mỗi endpoint có dòng "Hiện trạng Backend". Các thay đổi ở nhóm B đều cần phiếu CR trước khi Backend làm, vì chạm cấu trúc, schema hoặc contract (hard rule #6).
@@ -228,7 +231,7 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | FR-AI-17 | `GET /trip/destinations` · `POST /trip/trips` · `POST /planner/trips/{tripId}/plan-jobs` | trip.md §2.1, 2.2 · plan.md §2.1 |
 | FR-AI-18 | `GET /routing/destination-order` | trip.md §2.6 |
 | FR-AI-19 | `GET /planner/plan-jobs/{jobId}` · `POST …/cancel` | plan.md §2.2, 2.3. Thông báo đẩy: chưa có contract |
-| FR-AI-20 | `GET /planner/plan-jobs/{jobId}/options` · `POST /itinerary/trips/{tripId}/itinerary/selection`. Sửa phương án trước khi chọn: nhóm C | plan.md §2.4, 2.6 |
+| FR-AI-20 | `GET /planner/plan-jobs/{jobId}/options` · `POST /itinerary/trips/{tripId}/itinerary/selection` · sửa trước khi chọn: `…/options/{optionId}/itinerary/…` | plan.md §2.4, 2.6, 2.8 |
 | FR-AI-21 | `POST /planner/plan-jobs/{jobId}/options/{optionId}/report` | plan.md §2.5 |
 | FR-AI-22 | `POST /planner/trips/{tripId}/plan-jobs` kèm `adjustments`, `extraNarrative` · `GET /planner/quota` | plan.md §2.1, 2.7 |
 | FR-AI-23 | `GET`, `PATCH /trip/trips/{tripId}` | trip.md §2.4, 2.5 |
@@ -306,14 +309,16 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | OQ-28 | Độ dài tối đa và ký tự cho phép của tên hiển thị | account.md §2.2, §3.1 | Mở, tạm 50 ký tự, mockup chưa giới hạn |
 | OQ-29 | Tài khoản Google mà token không có tên thì `displayName` là gì | account.md §2.5, §3.1 | Mở, tạm `null` |
 | CQ-B01 | Nguồn dữ liệu địa điểm và cách nạp cho điểm đến ngoài 6 nơi; điểm đến `limited` cho ít phương án hay lỗi | trip.md §2.1, §2.6 · plan.md §2.1 | **Đã chốt 17/12/2026 như bản nháp:** Mở, tạm: `limited` vẫn chọn được, app nhắc dữ liệu còn ít |
-| CQ-B02 | Độ dài tối đa của câu kể và `extraNarrative`; có nhắc "đừng nhập thông tin cá nhân" không | trip.md §2.3 · plan.md §2.1, §3.8 | Mở, tạm 500 ký tự |
-| CQ-B03 | Ngày đi mặc định khi chỉ chọn số ngày; số ngày mặc định khi thiếu | trip.md §2.3 | Mở, tạm ngày mai theo `Asia/Ho_Chi_Minh`, 3 ngày |
-| CQ-B04 | Quy đổi "Nhóm bạn", "Cả nhà" sang số người | trip.md §2.3 | Mở, app quy đổi, chưa có số |
+| CQ-B02 | Độ dài tối đa của câu kể và `extraNarrative`; có nhắc "đừng nhập thông tin cá nhân" không | trip.md §2.3 · plan.md §2.1, §3.8 | **Đã chốt 18/12/2026:** 500 ký tự, có dòng nhắc |
+| CQ-B03 | Ngày đi mặc định khi chỉ chọn số ngày; số ngày mặc định khi thiếu | trip.md §2.3 | **Đã chốt 18/12/2026: bắt buộc chọn ngày đi và số ngày** (khác đề xuất; PRD FR-AI-16, RD-01 cần sửa) |
+| CQ-B04 | Quy đổi "Nhóm bạn", "Cả nhà" sang số người | trip.md §2.3 | **Đã chốt 18/12/2026: bắt buộc hỏi số người cụ thể** (khác đề xuất) |
 | CQ-B05 | Mức hạn mức lượt lên lịch mỗi ngày, ai đặt, hiển thị ra sao | plan.md §2.1, §2.7 | **Đã chốt 17/12/2026 như bản nháp:** 5 lần lên lịch mỗi ngày theo PRD R-00.3 (chưa đo). Quản trị đổi ở AD-08 |
-| CQ-B06 | Lưu phần sửa tay trên phương án chưa chọn (RD-63e): endpoint ở đâu | plan.md §2.4 | Mở, chờ nhóm C |
-| CQ-B07 | Chuyến không có ngân sách: xếp hạng phương án theo gì, có "Vượt ngân sách" không | plan.md §2.4 | Mở, tạm theo tổng thấp nhất và không có dòng vượt |
-| OQ-17 | Phương án chờ chọn giữ bao lâu | plan.md §2.4 | Mở, tạm không tự hết hạn như GĐ1 |
-| OQ-18 | Báo phương án: lý do bắt buộc không; ai đọc báo cáo | plan.md §2.5 | Mở, tạm không bắt buộc, ≤ 1.000 ký tự |
+| CQ-B06 | Lưu phần sửa tay trên phương án chưa chọn (RD-63e): endpoint ở đâu | plan.md §2.4 | **Đã chốt 18/12/2026:** nhóm endpoint sửa phương án, plan.md §2.8 |
+| CQ-B07 | Chuyến không có ngân sách: xếp hạng phương án theo gì, có "Vượt ngân sách" không | plan.md §2.4 | **Đã chốt 18/12/2026: hợp sở thích nhất trước**, đo bằng tỷ lệ hoạt động khớp nhãn; không có dòng vượt |
+| OQ-17 | Phương án chờ chọn giữ bao lâu | plan.md §2.4 | **Đã chốt 18/12/2026:** tự bỏ sau ngày đi của chuyến |
+| OQ-18 | Báo phương án: lý do bắt buộc không; ai đọc báo cáo | plan.md §2.5 | **Đã chốt 18/12/2026:** không bắt buộc; nhóm phát triển đọc từ cơ sở dữ liệu |
+| CQ-B08 | Phương án của lượt lên lịch lại tạo trong lúc đang đi giữ tới lúc nào | plan.md §2.4 | Mở, tạm tới hết ngày về |
+| CQ-B09 | Phương án chưa chọn có thêm, xoá ngày được không | plan.md §2.8 | Mở, tạm không |
 | CQ-C01 | Thứ tự trong ngày độc lập với giờ hay suy từ giờ như GĐ1 | itinerary.md §2.6 | **Đã chốt 17/12/2026 như bản nháp:** độc lập, `position` riêng (AC-LT-25.3) |
 | CQ-C02 | Hoàn tác do Backend giữ hay app tự gửi thao tác ngược | itinerary.md §2.19 | **Đã chốt 17/12/2026 như bản nháp:** Backend giữ 30 giây |
 | CQ-C03 | Bỏ ràng buộc loại phương tiện nội thành, liên tỉnh của GĐ1 | itinerary.md §2.14 | **Đã chốt 17/12/2026 như bản nháp:** bỏ, 8 phương tiện cho mọi chặng |

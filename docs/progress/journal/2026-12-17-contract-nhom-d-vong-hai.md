@@ -7,7 +7,7 @@ Luật treo: không treo hard rule nào. Riêng CQ-D13 đảo quyết định đ
 
 | Mã | Quyết định | Ảnh hưởng |
 |---|---|---|
-| CQ-D01 | Chuyến "đang đi" tới hết ngày về (giờ Việt Nam), sang ngày kế tiếp là "đã đi"; Trang chủ xếp theo ngày đi gần nhất | `trip-manage.md` §1.2, §2.1: bỏ ngoại lệ `createdAt`. PRD v0.8 AC-CD-40.5 ("chuyến vừa tạo nằm trên cùng") cần sửa. Lưu ý: em hiểu "hết ngày về là đã xong" là mốc sau 23:59 ngày về; nếu ý anh là ngày về cũng đã là "đã đi" thì sửa lại ở §1.2 |
+| CQ-D01 | Chuyến "đang đi" tới hết ngày về (giờ Việt Nam), sang ngày kế tiếp là "đã đi"; Trang chủ xếp theo ngày đi gần nhất | `trip-manage.md` §1.2, §2.1: bỏ ngoại lệ `createdAt`. PRD v0.8 AC-CD-40.5 ("chuyến vừa tạo nằm trên cùng") cần sửa. Cách hiểu đang dùng: "hết ngày về" là sau 23:59 ngày về; chờ Sang xác nhận nếu muốn tính chính ngày về là "đã đi" (sửa ở §1.2) |
 | CQ-D05 | Tối đa **10** thành viên mỗi chuyến (đề xuất 20) | `collab.md` §1.2. `travelerCount` vẫn 1 đến 20 |
 | CQ-D06 | Mã tham gia **hết hạn sau 7 ngày và tự đổi** (đề xuất không hết hạn) | `collab.md` §2.3: thêm `expiresAt`; mã cũ trả `410 TRIP_JOIN_CODE_REVOKED` |
 | CQ-D13 | **Dùng App Links** (đề xuất đường riêng của app) | `share.md` §1.2, §2.5; `collab.md` §2.3. **Đảo OQ-23 (15/12/2026) và `02-tech-stack.md` ("GĐ1 không dùng App Links")**; cần ADR, sửa rule 02, tệp `/.well-known/assetlinks.json` ở Backend, kiểm Data safety |

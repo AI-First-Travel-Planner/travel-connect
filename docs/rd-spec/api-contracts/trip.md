@@ -219,7 +219,7 @@ calls_ai: no
 
 ### 2.3 `POST /api/app/v1/trip/trips/from-narrative` — tạo chuyến từ câu kể
 
-- **Mục đích:** ở Trang chủ người dùng chỉ gõ một câu, có thể chọn thêm số ngày, số người, ngân sách. Endpoint này tạo ra một chuyến "Chưa có lịch trình" từ chừng đó thông tin; AI chọn điểm đến và lập phương án ở bước lên lịch kế tiếp. Tách riêng khỏi §2.2 vì chuyến từ câu kể chưa có điểm đến, chưa có ngày cụ thể.
+- **Mục đích:** ở Trang chủ người dùng gõ một câu, chọn ngày đi và số ngày, có thể chọn thêm số người, ngân sách. Endpoint này tạo ra một chuyến "Chưa có lịch trình" từ chừng đó thông tin; AI chọn điểm đến và lập phương án ở bước lên lịch kế tiếp. Tách riêng khỏi §2.2 vì chuyến từ câu kể chưa có điểm đến và không bắt buộc ngân sách.
 - **Phủ:** AC-AI-16.4, 16.7, 16.8 · R-03.2, R-03.3 · OQ-16.
 - **Màn gọi và luồng:** RD-01 khi bấm "Lên lịch với AI". App gọi endpoint này, nhận `tripId`, rồi gọi [plan.md](plan.md) §2.1 và mở RD-61. Câu kể được lưu để lần lên lịch lại sau vẫn dùng (AC-AI-22.1 có ô "Hoặc kể thêm cho AI").
 - **Auth:** Bearer.
@@ -228,18 +228,17 @@ calls_ai: no
 
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
-| body | `narrative` | string | ✔ | 1–500 ký tự sau khi bỏ khoảng trắng hai đầu `[chờ xác nhận — CQ-B02]` | PII | Câu kể. Có thể chứa tên, nơi ở nên coi là dữ liệu cá nhân |
-| body | `durationDays` | integer \| null | — | 1–14; app chỉ cho 1–5 và "1 tuần" (= 7) | thường | Số ngày. Thay cho ngày đi và về |
-| body | `startDate` | `YYYY-MM-DD` \| null | — | Không trước hôm nay | thường | Ngày đi. Bỏ trống thì Backend đặt ngày mai `[chờ xác nhận — CQ-B03]` |
-| body | `travelerCount` | integer \| null | — | 1–20; "Một mình" = 1, "2 người" = 2, "Nhóm bạn" và "Cả nhà" app tự quy đổi `[chờ xác nhận — CQ-B04]` | thường | Số người |
+| body | `narrative` | string | ✔ | 1–500 ký tự sau khi bỏ khoảng trắng hai đầu `[Sang chốt 18/12/2026 — CQ-B02]` | PII | Câu kể. Có thể chứa tên, nơi ở nên coi là dữ liệu cá nhân; app có dòng nhắc người dùng đừng nhập thông tin cá nhân |
+| body | `durationDays` | integer | ✔ | 1–14; app chỉ cho 1–5 và "1 tuần" (= 7) | thường | Số ngày. Bắt buộc `[Sang chốt 18/12/2026 — CQ-B03]` |
+| body | `startDate` | `YYYY-MM-DD` | ✔ | Không trước hôm nay (giờ `Asia/Ho_Chi_Minh`) | thường | Ngày đi. Bắt buộc, Backend không tự điền `[Sang chốt 18/12/2026 — CQ-B03]` |
+| body | `travelerCount` | integer \| null | — | 1–20; "Một mình" = 1, "2 người" = 2, chọn "Nhóm bạn" hoặc "Cả nhà" thì app **bắt buộc hỏi số người cụ thể** rồi gửi số đó, không tự quy đổi `[Sang chốt 18/12/2026 — CQ-B04]` | thường | Số người |
 | body | `budgetVnd` | integer \| null | — | > 0 nếu có | thường | Ngân sách **lịch** (đầu vào cho AI và so "vượt ngân sách" của chi phí lịch). Bỏ trống thì `null`, hiện "chưa xác định" (BR-01) |
-| body | `spendingBudgetVnd` | integer \| null | — | > 0 nếu có | thường | Ngân sách **chi tiêu thực** của tab Chi tiêu, riêng với `budgetVnd` (Sang chốt 17/12/2026, CQ-D14). Chỉ Chủ chuyến đặt. `null` = chưa đặt |
 
 ```json
 {
   "narrative": "Đà Lạt, thích cà phê và đi bộ",
   "durationDays": 3,
-  "startDate": null,
+  "startDate": "2026-12-18",
   "travelerCount": 2,
   "budgetVnd": 3000000
 }
@@ -267,20 +266,20 @@ calls_ai: no
 - **Quy tắc nghiệp vụ:**
   1. Backend chỉ lưu câu kể và các giá trị người dùng chọn; **không gọi AI ở bước này**, nên tạo chuyến không tốn lượt (AC-AI-17.6 đi cùng tinh thần). Việc trừ lượt xảy ra ở [plan.md](plan.md) §2.1.
   2. Backend không tự suy điểm đến từ câu kể ở endpoint này. `destinations` để rỗng và `destinationsPending = true`; điểm đến do AI chọn ở lượt lên lịch và mỗi phương án ghi rõ điểm đến đã chọn (AC-AI-16.8, OQ-16). Chọn phương án thì chuyến lấy điểm đến của phương án đó ([plan.md](plan.md) §2.5).
-  3. Có `durationDays` thì `endDate = startDate + durationDays − 1`. Không có `durationDays` thì Backend mặc định 3 ngày `[chờ xác nhận — CQ-B03]`.
-  4. `travelerCount` để `null` thì chuyến vẫn tạo; app hỏi số người một lần ở RD-31m, bỏ qua thì chi phí ghi "tạm tính 1 người" (AC-AI-16.7, R-03.2).
+  3. `endDate = startDate + durationDays − 1`. Thiếu `startDate` hoặc `durationDays` ⇒ `422`, fieldError `TRIP_FIELD_REQUIRED`; Backend không tự điền ngày mai hay 3 ngày (Sang chốt 18/12/2026, CQ-B03). App giữ nút "Lên lịch với AI" mờ tới khi đủ câu kể, ngày đi, số ngày. Khác PRD v0.8 FR-AI-16 (chỉ bắt buộc câu kể, AC-AI-16.1) và RD-01 chưa có ô chọn ngày đi: cần sửa PRD và vẽ lại trước khi dựng.
+  4. Người dùng **không chọn mục nào** ở ô "Mấy người": `travelerCount = null`, chuyến vẫn tạo; app hỏi số người một lần ở RD-31m, bỏ qua thì chi phí ghi "tạm tính 1 người" (AC-AI-16.7, R-03.2).
 - **Lỗi:**
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
 |---|---|---|---|
-| `TRIP_VALIDATION_FAILED` | 422 | `narrative` trống hoặc quá dài, `durationDays` ngoài 1–14, `startDate` trong quá khứ, `travelerCount` ngoài 1–20, `budgetVnd` ≤ 0 | Đọc `fieldErrors`; với `narrative` thì giữ nguyên câu người dùng gõ |
+| `TRIP_VALIDATION_FAILED` | 422 | `narrative` trống hoặc quá dài, `durationDays` thiếu hoặc ngoài 1–14, `startDate` thiếu hoặc trong quá khứ, `travelerCount` ngoài 1–20, `budgetVnd` ≤ 0 | Đọc `fieldErrors`; với `narrative` thì giữ nguyên câu người dùng gõ |
 | `COMMON_IDEMPOTENCY_KEY_REQUIRED`, `COMMON_IDEMPOTENCY_IN_PROGRESS` | 400, 409 | Như §2.2 | Như §2.2 |
 | `AUTH_TOKEN_*`, `ACCOUNT_NOT_REGISTERED` | 401, 403 | Như §2.2 | Như §2.2 |
 
 - **Gọi lại và đồng thời:** Idempotency như §2.2: cùng key trả lại cùng chuyến, không tạo bản hai. Hai lần bấm nhanh liên tiếp dùng chung một key nên không sinh hai chuyến.
 - **Dữ liệu và quyền riêng tư:** `narrative` là `PII`: không ghi log, không gửi cho dịch vụ nào ở endpoint này. Nó chỉ được gửi cho AI ở [plan.md](plan.md) §2.1, nơi contract khai rõ. Câu kể được lưu cùng chuyến và xoá cùng chuyến hoặc cùng tài khoản (§3 Lưu trữ).
 - **Khác GĐ1:** **endpoint mới**, GĐ1 không có. Additive. Hiện trạng Backend (24ed059): chưa có; `TripInput` GĐ1 bắt buộc `destinationIds` và `startDate`, `endDate` nên cần CR contract `trip-api` (TINH-NANG, RD-01 "Lệch cần xử lý").
-- **Câu hỏi mở:** CQ-B02, CQ-B03, CQ-B04.
+- **Đã chốt 18/12/2026:** CQ-B02, CQ-B03, CQ-B04.
 
 ### 2.4 `GET /api/app/v1/trip/trips/{tripId}` — xem chi tiết chuyến
 
@@ -334,7 +333,7 @@ calls_ai: no
 - **Màn gọi và luồng:** RD-31 khi bấm "Lưu thay đổi". Trước đó app gọi §2.4. Nếu `planning` khác `null` và thay đổi chạm ngày, điểm đến, ngân sách hoặc số người, app hiện hộp "Bỏ phương án đang có?" trước (AC-AI-23.5), chỉ gọi khi người dùng chọn "Lưu và bỏ phương án".
 - **Auth:** Bearer. Chỉ Chủ chuyến được sửa thông tin chuyến (OQ-19); Người sửa và Người xem nhận `403 TRIP_NOT_OWNER` (AC-AI-23.7). `[vai trò và nhật ký khai ở collab.md]`
 - **Header:** `Authorization`; `Content-Type: application/merge-patch+json`. Không cần `Idempotency-Key` vì `version` đã chặn ghi hai lần.
-- **Request:** `version` (bắt buộc) cộng bất kỳ field nào của `TripInput` §3.2, và `narrative`. Field vắng thì giữ nguyên; field tuỳ chọn gửi `null` thì xoá giá trị; `destinationIds` thay cả mảng, đổi thứ tự là gửi mảng theo thứ tự mới.
+- **Request:** `version` (bắt buộc) cộng bất kỳ field nào của `TripInput` §3.2, `narrative`, và `spendingBudgetVnd` (integer > 0 hoặc `null`; ngân sách **chi tiêu thực** của tab Chi tiêu, riêng với `budgetVnd`, CQ-D14; chỉ đặt được ở endpoint này, không có lúc tạo chuyến). Field vắng thì giữ nguyên; field tuỳ chọn gửi `null` thì xoá giá trị; `destinationIds` thay cả mảng, đổi thứ tự là gửi mảng theo thứ tự mới.
 
 ```json
 { "version": 4, "endDate": "2027-01-14", "travelerCount": 3 }
@@ -349,6 +348,7 @@ calls_ai: no
 |---|---|---|---|
 | `startDate`, `endDate`, `destinationIds` (kể cả đổi thứ tự) | Lịch giữ nguyên; `itineraryMismatch = true`, ghi lý do. Backend không tự sửa lịch | Lượt đang chạy bị huỷ (`cancelReason = trip_changed`), lượt được trả lại, phương án chờ chọn bị bỏ | AC-AI-23.1, 23.2, 19.10 · R-03.12 |
 | `budgetVnd`, `travelerCount` | Hoạt động giữ nguyên; chi phí và số tiền vượt tính lại khi đọc lịch | Như trên | AC-AI-23.4, 23.5 |
+| `spendingBudgetVnd` | Không ảnh hưởng lịch, chi phí ước tính | Không huỷ lượt, không bỏ phương án | CQ-D14 |
 | `departureTime`, `returnTime`, `interests`, `preferredTransport`, `intercityTransport`, `narrative` | Không đổi lịch, không gắn "chưa khớp" | Không huỷ lượt `[chờ xác nhận — GĐ1 CQ-TR-04]` | AC-AI-23.4 |
 
   3. Đổi `startDate`, `endDate`, `destinationIds` về đúng giá trị lúc lịch được lập thì Backend bỏ cờ "chưa khớp" (AC-AI-23.3).
@@ -564,6 +564,9 @@ Backend bật mock khi `INTEGRATION_*` đặt `mock` (môi trường dev, stagin
 | Cùng `Idempotency-Key` gửi lại | `201` cùng chuyến, không tạo bản hai |
 | `POST /trip/trips/from-narrative` với `narrative = "Đà Lạt, thích cà phê"` | `201`, `destinationsPending = true`, `destinations = []` |
 | `POST /trip/trips/from-narrative` với `narrative` trống | `422`, fieldError `TRIP_FIELD_REQUIRED` |
+| `POST /trip/trips/from-narrative` thiếu `startDate` hoặc `durationDays` | `422`, fieldError `TRIP_FIELD_REQUIRED` tại field thiếu |
+| `POST /trip/trips/from-narrative` với `narrative` 501 ký tự | `422`, fieldError `TRIP_NARRATIVE_TOO_LONG` |
+| `POST /trip/trips/from-narrative` với `durationDays = 15` | `422`, fieldError `TRIP_DURATION_OUT_OF_RANGE` |
 | `GET /trip/trips/…b0001` (Bearer `mock:user-a`) | Chuyến Đà Nẵng – Hội An, đã có lịch |
 | Cùng id với Bearer `mock:user-b` | `404 TRIP_NOT_FOUND` |
 | `PATCH` với `version` khác hiện tại | `409 TRIP_VERSION_CONFLICT`, `details.currentVersion` |
@@ -573,10 +576,11 @@ Backend bật mock khi `INTEGRATION_*` đặt `mock` (môi trường dev, stagin
 | `GET /routing/destination-order` với một điểm đến | `422 ROUTING_ORDER_NOT_APPLICABLE` |
 | `GET /routing/destination-order` với điểm đến `limited` | `200`, `insufficient_data` |
 
-Mỗi mã thành công và lỗi của từng endpoint có ít nhất một dòng ở trên; riêng `TRIP_NARRATIVE_TOO_LONG`, `TRIP_DURATION_OUT_OF_RANGE`, `TRIP_RETURN_BEFORE_DEPARTURE` sẽ thêm khi Backend chốt CQ-B02, CQ-B03.
+Mỗi mã thành công và lỗi của từng endpoint có ít nhất một dòng ở trên; riêng `TRIP_RETURN_BEFORE_DEPARTURE` chưa có dòng mock.
 
 ## 6. Changelog
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm B phần 1: §2.1 tìm điểm đến (nơi bất kỳ), §2.2 tạo chuyến đầy đủ, §2.3 tạo chuyến từ câu kể (mới), §2.4 xem, §2.5 sửa, §2.6 thứ tự điểm đến. Nguồn: PRD v0.8 FR-AI-16, 17, 18, 23; quyết định chủ dự án 17/12/2026 về điểm đến và ngân sách. Chờ duyệt | Chưa. Cần CASC-E khi Backend nhận: đổi phạm vi danh mục điểm đến, thêm endpoint §2.3 |
+| v0.1-draft | 18/12/2026 | Sang chốt CQ-B02 (500 ký tự, có dòng nhắc), CQ-B03 (§2.3 bắt buộc `startDate`, `durationDays`), CQ-B04 (hỏi số người cụ thể). Sửa chỗ đặt `spendingBudgetVnd` (CQ-D14): thuộc §2.5, không thuộc §2.3 | Chưa |

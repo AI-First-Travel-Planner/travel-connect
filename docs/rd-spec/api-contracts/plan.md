@@ -9,7 +9,7 @@ calls_ai: yes
 # plan.md — Lên lịch bằng AI: lượt chạy, chờ, huỷ, phương án, chọn, báo, lên lịch lại (nhóm B, phần 2)
 
 > Contract giữa app Android (bên gọi) và Backend (bên cung cấp) cho phần lên lịch bằng AI: bắt đầu một lượt lên lịch, chờ và hỏi trạng thái (RD-61), huỷ, xem hạn mức lượt, so sánh phương án và chọn (RD-62), báo phương án chưa ổn (RD-62c), lên lịch lại (RD-62 → "Bạn muốn đổi gì?").
-> Phần tạo chuyến, đọc, sửa chuyến, tìm điểm đến, thứ tự điểm đến nằm ở [trip.md](trip.md). Xem và sửa lịch trình đã lưu (RD-63, RD-63e) thuộc nhóm C, chưa viết.
+> Phần tạo chuyến, đọc, sửa chuyến, tìm điểm đến, thứ tự điểm đến nằm ở [trip.md](trip.md). Xem và sửa lịch trình đã lưu (RD-63) nằm ở [itinerary.md](itinerary.md); sửa phương án chưa chọn (RD-63e) ở §2.8.
 > Quy ước gốc: [`_conventions.md`](../../../specs/afp-ecosystem/api-contracts/_conventions.md) v0.1 (§6 thao tác chạy lâu). Quy ước chung của bộ nháp: [README.md](README.md) §1. Cách viết: [_TEMPLATE.md](_TEMPLATE.md).
 > Kế thừa contract GĐ1 đã ký `specs/afp-ecosystem/api-contracts/itinerary-api.md` v0.8 §2.1 → §2.6 và §3.1 → §3.8. Mỗi endpoint có dòng "Khác GĐ1" nói rõ chỗ đổi; tổng hợp ở README §3.
 > **Contract này có gọi nhà cung cấp AI.** Dữ liệu gửi đi khai ở §3.8 để phục vụ khai Data safety (`_conventions.md` §8). Câu kể (`narrative`) là dữ liệu cá nhân và là thứ mới so với GĐ1.
@@ -21,19 +21,18 @@ calls_ai: yes
 | FR | Tên | Phần máy chủ làm (qua API này) | Phần app tự làm, không qua API |
 |---|---|---|---|
 | FR-AI-19 | Chờ AI lên lịch | Tạo lượt, chạy AI, báo giai đoạn, dừng quá 60 giây, huỷ, trả lượt (§2.1, §2.2, §2.3) | Màn chờ kể việc AI làm, thu nhỏ về Trang chủ, tự mở RD-62 khi xong (AC-AI-19.2 → 19.5) |
-| FR-AI-20 | So sánh 3 phương án và chọn | Trả phương án đã xếp hạng, phương án thay thế kèm vi phạm, lưu phương án được chọn thành lịch trình (§2.4, §2.6) | Mở sẵn phương án đầu, hộp xác nhận "Chọn …?", đóng màn khi chưa chọn (AC-AI-20.1, 20.4, 20.6) |
+| FR-AI-20 | So sánh 3 phương án và chọn | Trả phương án đã xếp hạng, phương án thay thế kèm vi phạm, lưu phần chỉnh trước khi chọn, lưu phương án được chọn thành lịch trình (§2.4, §2.6, §2.8) | Mở sẵn phương án đầu, hộp xác nhận "Chọn …?", đóng màn khi chưa chọn (AC-AI-20.1, 20.4, 20.6) |
 | FR-AI-21 | Báo phương án không phù hợp | Lưu báo cáo kèm bản chụp phương án, không báo hai lần (§2.5) | Đổi cờ thành "Đã báo phương án này" (AC-AI-21.3) |
 | FR-AI-22 | Lên lịch lại | Nhận điều muốn đổi, giữ nơi đã cố định, trừ lượt của Chủ chuyến (§2.1 cùng endpoint tạo lượt) | Bảng "Bạn muốn đổi gì?", dòng "Giữ nguyên A, B và N nơi khác" (AC-AI-22.1 → 22.3) |
 | FR-AI-16, 17 (phần AI) | Bắt đầu lượt từ Trang chủ hoặc form | Kiểm lượt đang chạy và hạn mức, trừ lượt (§2.1, §2.7) | Màn RD-01u "Hết lượt lên lịch hôm nay" (AC-AI-16.6) |
 
 **Ngoài file này:**
 - Thông báo "đã có 3 phương án" khi người dùng ở màn khác (AC-AI-19.5, AC-AI-19.8) cần đẩy thông báo; Backend hiện chưa có (TECH-ARCHITECTURE v0.3 §1.1). App tự hỏi §2.2 khi đang mở; thông báo đẩy thuộc contract riêng của nhóm thông báo.
-- Sửa từng ngày của một phương án trước khi chọn (RD-63e, AC-AI-20.3, R-03.8) chưa có endpoint ở GĐ1. Phụ thuộc nhóm C, xem CQ-B06.
 - Số lượt còn của loại "trợ lý" và "quét hoá đơn" (AC-LT-39) thuộc nhóm khác; file này chỉ khai loại `plan`.
 
 ### 1.2 Quy ước áp dụng cho file này
 
-- **Đường dẫn:** surface `app`; domain `planner` cho §2.1 → §2.5 và §2.7, domain `itinerary` cho §2.6 (giữ đúng đường dẫn GĐ1); tiền tố `/api/app/v1/`.
+- **Đường dẫn:** surface `app`; domain `planner` cho §2.1 → §2.5, §2.7 và §2.8, domain `itinerary` cho §2.6 (giữ đúng đường dẫn GĐ1); tiền tố `/api/app/v1/`.
 - **Envelope, kiểu dữ liệu, xác thực:** như [trip.md](trip.md) §1.2. App hiển thị `messageVi`; `messageEn` có thể `null`.
 - **Header:**
 
@@ -41,7 +40,7 @@ calls_ai: yes
 |---|---|---|
 | `Authorization: Bearer <ID token Firebase>` | Mọi endpoint | |
 | `X-Correlation-Id` | Mọi lời gọi | UUIDv7 do app sinh |
-| `Idempotency-Key` | POST ở §2.1, §2.5, §2.6 | UUIDv7 mỗi lần người dùng bấm; thử lại giữ nguyên key. §2.3 không cần |
+| `Idempotency-Key` | POST ở §2.1, §2.5, §2.6, và POST của §2.8 | UUIDv7 mỗi lần người dùng bấm; thử lại giữ nguyên key. §2.3 không cần |
 
 - **Kiểm quyền theo đối tượng:** tài nguyên không thuộc người gọi trả `404`, như không tồn tại (GĐ1 R-03). Lên lịch lại và huỷ lượt là việc của Chủ chuyến (OQ-19); người khác trong chuyến chung nhận `403 TRIP_NOT_OWNER` `[vai trò và nhật ký khai ở collab.md]`.
 - **Hỏi trạng thái:** 2 giây một lần tới khi `status` ∈ `succeeded`, `failed`, `cancelled` (AC-AI-19.1, ADR-E03 Decision 5). Đóng rồi mở lại chuyến: lấy `jobId` từ `Trip.planning` ([trip.md](trip.md) §3.4), không gửi lại yêu cầu.
@@ -87,7 +86,7 @@ calls_ai: yes
 |---|---|---|---|---|---|---|
 | path | `tripId` | UUIDv7 | ✔ | Chuyến của người gọi | thường | |
 | body | `adjustments` | `PlanAdjustment[]` | — | 0–5 phần tử, không trùng | thường | Điều muốn đổi ở bảng "Bạn muốn đổi gì?". Chỉ có ý nghĩa khi lên lịch lại; lần đầu bỏ trống |
-| body | `extraNarrative` | string \| null | — | 1–500 ký tự sau khi bỏ khoảng trắng hai đầu `[chờ xác nhận — CQ-B02]` | PII | Ô "Hoặc kể thêm cho AI". Gửi kèm `narrative` đã lưu của chuyến; không ghi đè nó |
+| body | `extraNarrative` | string \| null | — | 1–500 ký tự sau khi bỏ khoảng trắng hai đầu `[Sang chốt 18/12/2026 — CQ-B02]` | PII | Ô "Hoặc kể thêm cho AI". Gửi kèm `narrative` đã lưu của chuyến; không ghi đè nó |
 
 `PlanAdjustment` (§3.3): `more_relaxed` Thong thả hơn · `less_travel` Ít di chuyển · `cheaper` Tiết kiệm hơn · `more_food` Nhiều món ngon · `more_outdoor` Nhiều nơi ngoài trời.
 
@@ -135,7 +134,7 @@ Thân rỗng `{}` vẫn hợp lệ và là cách gọi của GĐ1.
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng lượt, không trừ lượt lần hai, không gọi AI lần hai. Hai thiết bị bấm cùng lúc với key khác nhau: một bên thắng, bên kia nhận `409 PLANNER_JOB_ALREADY_RUNNING`.
 - **Dữ liệu và quyền riêng tư:** gửi sang nhà cung cấp AI những gì khai ở §3.8. `narrative` và `extraNarrative` là PII, không ghi log.
 - **Khác GĐ1:** giới hạn một lượt chạy tính **theo người dùng** (GĐ1: theo chuyến); thêm `adjustments`, `extraNarrative` vào body (thân `{}` vẫn chạy); thêm `quotaCharged`, `quotaRefunded` vào `PlanJob`; thay `COMMON_RATE_LIMITED` (chờ OQ-16 ở GĐ1) bằng `PLANNER_QUOTA_EXCEEDED`. Đổi giới hạn theo người dùng là **thay đổi hành vi**, cần CR. Hiện trạng Backend (24ed059): endpoint có, giới hạn theo chuyến, chưa có hạn mức theo ngày.
-- **Câu hỏi mở:** CQ-B02. **Đã chốt 17/12/2026:** CQ-B05.
+- **Đã chốt:** CQ-B05 (17/12/2026), CQ-B02 (18/12/2026).
 
 ### 2.2 `GET /api/app/v1/planner/plan-jobs/{jobId}` — trạng thái và giai đoạn
 
@@ -254,22 +253,26 @@ Ví dụ phương án thay thế (rút gọn `violations`):
 
 - **Quy tắc nghiệp vụ:**
   1. Thứ tự `rank` do máy chủ quyết theo GĐ1 (không vượt ngân sách lên trước; trong nhóm không vượt, tổng cao nhất đứng đầu; đều vượt thì vượt ít nhất đứng đầu). App **không xếp lại** (AC-AI-20.1).
-  2. `budgetVnd = null` ([trip.md](trip.md) §3.4, chuyến từ câu kể không nhập ngân sách) thì `costEstimate.budgetVnd = null`, `isOverBudget = false`, `overBudgetVnd = 0` và không có dòng "Vượt ngân sách"; xếp hạng không dùng điều kiện vượt `[chờ xác nhận — CQ-B07]`.
+  2. `budgetVnd = null` ([trip.md](trip.md) §3.4, chuyến từ câu kể không nhập ngân sách) thì `costEstimate.budgetVnd = null`, `isOverBudget = false`, `overBudgetVnd = 0` và không có dòng "Vượt ngân sách"; xếp hạng theo **mức hợp sở thích** thay cho tổng tiền `[Sang chốt 18/12/2026 — CQ-B07]`:
+     - Sở thích dùng để so: `Trip.interests`; trống thì lấy từ hồ sơ du lịch (AC-AI-17.9).
+     - Điểm = số hoạt động có ít nhất một nhãn `interestTags` trùng sở thích, chia cho số hoạt động có nhãn. Nơi không có nhãn không tính (GĐ1 `place-api.md`, AC-F34.6). Không hoạt động nào có nhãn thì điểm = 0.
+     - Điểm cao đứng trước. Bằng điểm, hoặc không có sở thích nào: ít khoản "chưa gồm" hơn đứng trước, rồi tới thứ tự sinh.
+     - Tính ở Backend, tất định, không hỏi AI. Chuyến **có** ngân sách giữ nguyên quy tắc 1.
   3. `destinationsChosenByAi = true` khi điểm đến của phương án do AI chọn (chuyến `destinationsPending`); app ghi rõ trên thẻ (AC-AI-16.8). Phương án khác nhau có thể có điểm đến khác nhau.
-  4. Phần đã sửa tay trên phương án (RD-63e) hiện lại trên thẻ (AC-AI-20.3). Cách lưu phần sửa chờ nhóm C (CQ-B06); response của endpoint này đã gồm phần sửa nếu có.
-  5. Phương án chờ chọn giữ tới khi người dùng chọn, tạo lượt mới, đổi thông tin chuyến hay xoá chuyến. Giữ bao lâu nếu người dùng không làm gì `[chờ xác nhận — OQ-17]`; tạm là không tự hết hạn như GĐ1.
+  4. Phần đã sửa tay trên phương án (RD-63e) hiện lại trên thẻ (AC-AI-20.3). Phần sửa lưu ở Backend qua §2.8 `[Sang chốt 18/12/2026 — CQ-B06]`; response của endpoint này đã gồm phần sửa. `rank` **không tính lại** sau khi sửa, để thẻ không đổi chỗ.
+  5. Phương án chờ chọn giữ tới khi người dùng chọn, tạo lượt mới, đổi thông tin chuyến hay xoá chuyến. Người dùng không làm gì thì **tự bỏ sau 23:59 ngày đi** của chuyến, giờ Việt Nam `[Sang chốt 18/12/2026 — OQ-17]`; khác GĐ1 (không tự hết hạn). Chuyến chưa có lịch thì về "Chưa có lịch trình"; chuyến đã có lịch giữ lịch đang dùng. Lượt đã dùng không được trả. Lượt lên lịch lại tạo từ ngày đi trở đi: tạm giữ tới hết ngày về `[chờ xác nhận — CQ-B08]`.
 - **Lỗi:**
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
 |---|---|---|---|
 | `PLANNER_JOB_NOT_FOUND` | 404 | | Về Trang chủ |
 | `PLANNER_JOB_NOT_COMPLETED` | 409 | Lượt chưa `succeeded` | Quay lại §2.2 |
-| `PLANNER_OPTIONS_DISCARDED` | 410 | Đã chọn phương án, tạo lượt mới hoặc đổi chuyến | Mở chuyến để xem trạng thái hiện tại |
+| `PLANNER_OPTIONS_DISCARDED` | 410 | Đã chọn phương án, tạo lượt mới, đổi chuyến hoặc đã qua ngày đi | Mở chuyến để xem trạng thái hiện tại |
 
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** không có dữ liệu cá nhân ngoài chuyến của chính người gọi.
 - **Khác GĐ1:** additive: thêm `title`, `destinations`, `destinationsChosenByAi` vào `PlanOption`; `costEstimate.budgetVnd` nay có thể `null`. Hiện trạng Backend (24ed059): endpoint có; ba field mới chưa có và AI chưa được hỏi tên phương án hay chọn điểm đến.
-- **Câu hỏi mở:** CQ-B06, CQ-B07, OQ-17.
+- **Đã chốt 18/12/2026:** CQ-B06, CQ-B07, OQ-17. **Câu hỏi mở:** CQ-B08.
 
 ### 2.5 `POST /api/app/v1/planner/plan-jobs/{jobId}/options/{optionId}/report` — báo phương án không phù hợp
 
@@ -282,7 +285,7 @@ Ví dụ phương án thay thế (rút gọn `violations`):
 
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
-| body | `reason` | string \| null | — | ≤ 1.000 ký tự `[chờ xác nhận — OQ-18]` | PII | Lý do. Tạm cho bỏ trống như RD-62c ghi "không bắt buộc" |
+| body | `reason` | string \| null | — | ≤ 1.000 ký tự | PII | Lý do. Không bắt buộc, như RD-62c `[Sang chốt 18/12/2026 — OQ-18]` |
 
 ```json
 { "reason": "Ngày 2 lịch quá dày, có chỗ đã đóng cửa." }
@@ -293,7 +296,7 @@ Ví dụ phương án thay thế (rút gọn `violations`):
   1. Backend lưu báo cáo kèm chuyến và **bản chụp phương án** tại lúc báo, để đội dự án xem lại sau khi phương án bị bỏ. Báo cáo không đổi phương án hay lịch trình, không trừ lượt, không lên lịch lại (AC-AI-21.4).
   2. Đã có báo cáo của người dùng cho `optionId` ⇒ `200` kèm báo cáo cũ, không ghi đè `reason`, kể cả khi phương án đã bị bỏ sau lần báo đầu. Báo **lần đầu** khi phương án đã bị bỏ ⇒ `410`.
   3. `reason` **không gửi** cho nhà cung cấp AI.
-  4. Ai đọc báo cáo, và quản trị có xem không `[chờ xác nhận — OQ-18]`. Bộ màn quản trị AD-01 → AD-10 chưa có màn đọc.
+  4. **Nhóm phát triển đọc báo cáo** từ cơ sở dữ liệu để cải thiện chất lượng AI; không có màn quản trị đọc báo cáo `[Sang chốt 18/12/2026 — OQ-18]`. `reason` là PII nên quyền đọc giới hạn trong nhóm phát triển.
 - **Lỗi:**
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
@@ -366,6 +369,52 @@ Ví dụ phương án thay thế (rút gọn `violations`):
 - **Khác GĐ1:** **endpoint mới**. GĐ1 không có hạn mức theo ngày (OQ-16 mở). Hiện trạng Backend (24ed059): chưa có; cần CR và bảng đếm theo người dùng, ngày, loại (PRD Mục 5, "Hạn mức AI theo ngày").
 - **Đã chốt 17/12/2026:** CQ-B05.
 
+### 2.8 Sửa phương án chờ chọn — `/api/app/v1/planner/plan-jobs/{jobId}/options/{optionId}/itinerary/…`
+
+- **Mục đích:** người dùng bấm "Xem và chỉnh" trên một thẻ, sửa phương án **trước khi chọn**. Phần sửa lưu ở Backend nên đóng app hay đổi máy vẫn còn (CQ-B06).
+- **Phủ:** AC-AI-20.3 · R-03.8 · UF-05 ("một màn cho hai lúc").
+- **Màn gọi và luồng:** RD-62 "Xem và chỉnh" → RD-63e. Dữ liệu ban đầu là phương án đã có từ §2.4. Sửa xong, bấm "Chọn phương án này" → §2.6.
+- **Auth:** Bearer; chỉ Chủ chuyến, như §2.6.
+- **Đường dẫn và thân:** đây là một nhóm thao tác, **không** phải contract mới cho từng thao tác. Phần đuôi đường dẫn, header, thân request, ràng buộc của mỗi thao tác **giống hệt** mục tương ứng ở [itinerary.md](itinerary.md); chỉ đổi tiền tố `/itinerary/trips/{tripId}/itinerary` thành tiền tố ở tên mục này.
+
+| Thao tác | Phương thức và phần đuôi | Theo mục |
+|---|---|---|
+| Thêm hoạt động | `POST activities` | itinerary.md §2.3 |
+| Sửa một hoạt động | `PATCH activities/{activityId}` | §2.4 |
+| Xoá hoạt động | `DELETE activities/{activityId}` | §2.5 |
+| Đổi thứ tự trong ngày | `PUT days/{date}/order` | §2.6 |
+| Xếp một gợi ý vào ngày | `POST unscheduled-suggestions/{suggestionId}/schedule` | §2.7 |
+| Đổi sang nơi dự phòng | `POST activities/{activityId}/backup-swap` | §2.8 |
+| Xem 3 lựa chọn thay thế, thay quán hoặc chỗ ở | `GET activities/{activityId}/alternatives` · `POST activities/{activityId}/replacement` | §2.9, §2.10 |
+| Chuyển ngày | `POST days/{date}/move` | §2.12 |
+| Đổi phương tiện, thêm hoặc xoá chặng tự nhập | `PATCH legs/{legId}` · `POST legs` · `DELETE legs/{legId}` | §2.14 → §2.16 |
+| Hoàn tác | `POST undo` | §2.19 |
+
+Không có ở đây:
+  - **Thêm ngày, xoá ngày** (itinerary.md §2.11, §2.13): hai thao tác đó đổi ngày của chuyến (CQ-C05), mà đổi ngày chuyến thì mọi phương án chờ chọn bị bỏ ([trip.md](trip.md) §2.5). App ẩn hai mục này ở RD-63e `[chờ xác nhận — CQ-B09]`.
+  - **Chi phí:** đọc từ `costEstimate` của phương án trong response.
+
+- **Response:** mã HTTP như mục tương ứng. Thân `{ "option": PlanOption, "changedActivityIds": UUIDv7[], "undo": { … } | null }`; `undo` có hình dạng như `ItineraryResult` ([itinerary.md](itinerary.md) §3.1). `GET …/alternatives` trả đúng như itinerary.md §2.9.
+- **Quy tắc nghiệp vụ:**
+  1. Chỉ đổi phương án được sửa; hai phương án còn lại, lịch trình đã lưu và chuyến không đổi.
+  2. Backend tính lại chặng nối và `costEstimate`, trả cảnh báo như khi sửa lịch đã lưu; cảnh báo không chặn (R-05.2). **Không gọi AI, không trừ lượt.**
+  3. Hoạt động đã sửa có `isManuallyEdited = true`; phần sửa đi theo phương án khi được chọn (§2.6 quy tắc 6).
+  4. Phương án thay thế (`kind = alternative`): vi phạm nào đã hết sau khi sửa thì bỏ khỏi `violations`. `kind` và `rank` không đổi.
+  5. Phương án bị bỏ thì phần sửa mất theo. App nhắc trước khi lên lịch lại nếu có phương án đã sửa.
+- **Lỗi:** các mã của mục tương ứng ở itinerary.md (trừ `ITINERARY_NOT_FOUND`), và:
+
+| Mã | HTTP | Khi nào xảy ra | App làm gì |
+|---|---|---|---|
+| `PLANNER_JOB_NOT_FOUND`, `PLANNER_OPTION_NOT_FOUND` | 404 | Lượt hoặc phương án không có, hoặc của người khác | Tải lại §2.4 |
+| `PLANNER_JOB_NOT_COMPLETED` | 409 | Lượt chưa `succeeded` | Quay lại §2.2 |
+| `PLANNER_OPTIONS_DISCARDED` | 410 | Phương án đã bị bỏ: đã chọn, lên lịch lại, đổi chuyến, qua ngày đi | Mở chuyến |
+| `TRIP_NOT_OWNER` | 403 | Người gọi không phải Chủ chuyến | Ẩn nút "Xem và chỉnh" |
+
+- **Gọi lại và đồng thời:** như itinerary.md §1.2: hai cấp phiên bản, `PlanOption.version` thay `Itinerary.version`. Chọn phương án (§2.6) và sửa cùng lúc: thao tác tới sau nhận `410`.
+- **Dữ liệu và quyền riêng tư:** `note`, nơi nhập tay là PII, không ghi log. Xoá cùng phương án.
+- **Khác GĐ1:** **nhóm endpoint mới**; GĐ1 chỉ sửa được lịch đã lưu. Hiện trạng Backend (24ed059): chưa có. Cần CR.
+- **Đã chốt 18/12/2026:** CQ-B06. **Câu hỏi mở:** CQ-B09.
+
 ## 3. Mô hình dữ liệu
 
 ### 3.1 `PlanJob`
@@ -393,11 +442,14 @@ Giữ nguyên GĐ1 §3.2 (`id`, `jobId`, `rank`, `kind`, `violations`, `calendar
 |---|---|---|---|---|---|---|
 | `title` | string | — | | thường | AI | Tên kiểu đi hiện trên thẻ, ≤ 60 ký tự. Backend cắt hoặc thay bằng tên mặc định nếu AI trả sai |
 | `destinations` | `{ destinationId, name, order, dataCoverage }[]` | — | | thường | máy chủ | Điểm đến của phương án, 1–5 |
+| `version` | integer | — | | thường | máy chủ | Phiên bản của phương án, bắt đầu từ 1, tăng mỗi lần sửa ở §2.8; gửi làm `itineraryVersion` |
 | `destinationsChosenByAi` | boolean | — | | thường | máy chủ | `true` khi chuyến chưa có điểm đến và AI chọn |
 | `droppedFromSource` | `{ placeName, reason }[]` | — | Rỗng khi không bỏ gì hoặc lượt không từ chuyến chia sẻ | thường | máy chủ | Hoạt động của lịch gốc không có trong phương án, kèm lý do (`over_day_count` · `over_budget` · `no_place_data` · `closed_on_date` · `conflict`); [shared-trip.md](shared-trip.md) §3.4 |
 | `addedByAi` | boolean (trên từng hoạt động) | — | | thường | máy chủ | `true` cho nơi AI thêm để lấp ngày khi lịch gốc ngắn hơn số ngày mới ([shared-trip.md](shared-trip.md) §2.4 quy tắc 5); app có thể đánh dấu |
 
 `costEstimate.budgetVnd` nay có thể `null` (§2.4 quy tắc 2).
+
+Hoạt động và chặng trong `days` dùng hình dạng `Activity`, `Leg` của [itinerary.md](itinerary.md) §3 (có `position`, `version`), để RD-63 và RD-63e dùng chung một màn.
 
 ### 3.3 `PlanAdjustment`
 
@@ -431,7 +483,7 @@ Enum: `more_relaxed` Thong thả hơn · `less_travel` Ít di chuyển · `cheap
 | `running` | `succeeded` | Có từ một phương án |
 | `running` | `failed` | AI lỗi, quá 60 giây, không có phương án; lượt được trả |
 | `queued`, `running` | `cancelled` | §2.3 (`user_request`), hoặc đổi thông tin hay xoá chuyến (`trip_changed`); lượt được trả |
-| `succeeded` | (bỏ) | Chọn phương án §2.6, tạo lượt mới §2.1, đổi thông tin chuyến, xoá chuyến |
+| `succeeded` | (bỏ) | Chọn phương án §2.6, tạo lượt mới §2.1, đổi thông tin chuyến, xoá chuyến, qua ngày đi (OQ-17) |
 
 ### Lỗi theo trường
 
@@ -461,7 +513,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3. Ví dụ:
 |---|---|
 | Điểm đến và thứ tự (hoặc, khi chuyến chưa có điểm đến, **câu kể `narrative`** để AI chọn điểm đến); ngày đi, ngày về, số ngày lịch; khung giờ mỗi ngày; ngân sách (khi có); số người (hoặc 1 tạm tính); sở thích và phương tiện hiệu lực; hoạt động cố định hoặc sửa tay khi lên lịch lại; **`adjustments` và `extraNarrative`** khi lên lịch lại; danh sách địa điểm ứng viên của điểm đến (id, tên, loại, nhãn sở thích, giờ mở cửa, thời lượng, giá); id địa điểm của các phương án ở lần gọi trước trong cùng lượt khi gọi thêm vì các phương án quá giống nhau | Email, mã tài khoản, mã danh tính IdP, **tên hiển thị**, tuổi và phong cách trong hồ sơ, `reason` khi báo phương án, dữ liệu của tài khoản khác |
 
-Hàng "Gửi" có ba mục **mới so với GĐ1**: `narrative`, `adjustments`, `extraNarrative`. Câu kể là văn bản tự do nên có thể chứa tên, nơi ở; app nhắc người dùng đừng nhập thông tin cá nhân nhạy cảm `[chờ xác nhận — CQ-B02]`. Khai Data safety phải thêm mục này.
+Hàng "Gửi" có ba mục **mới so với GĐ1**: `narrative`, `adjustments`, `extraNarrative`. Câu kể là văn bản tự do nên có thể chứa tên, nơi ở; app có dòng nhắc người dùng đừng nhập thông tin cá nhân ở cả hai ô `[Sang chốt 18/12/2026 — CQ-B02]`. Khai Data safety phải thêm mục này.
 
 ## 4. Mã lỗi
 
@@ -518,6 +570,10 @@ Backend bật mock khi `INTEGRATION_*` đặt `mock`. Kịch bản lượt chọ
 | `POST …/report` lần hai cùng `optionId` | `200` cùng `reportId` |
 | `POST …/selection` với chuyến `destinationsPending` | `201`; `Trip.destinations` điền theo phương án, `destinationsPending = false` |
 | `GET …/options` sau khi chọn | `410 PLANNER_OPTIONS_DISCARDED` |
+| `GET …/options` của chuyến đã qua ngày đi | `410 PLANNER_OPTIONS_DISCARDED` |
+| `GET …/options`, chuyến `budgetVnd = null`, `interests = ["food"]` | `rank 1` là phương án có tỷ lệ hoạt động nhãn `food` cao nhất |
+| `PATCH …/options/{optionId}/itinerary/activities/{activityId}` đổi giờ | `200`, `option.version` tăng 1, `rank` giữ nguyên; `GET …/options` trả phần đã sửa |
+| Như trên sau khi đã chọn phương án | `410 PLANNER_OPTIONS_DISCARDED` |
 
 ## 6. Changelog
 
@@ -525,3 +581,11 @@ Backend bật mock khi `INTEGRATION_*` đặt `mock`. Kịch bản lượt chọ
 |---|---|---|---|
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm B phần 2: §2.1 tạo lượt (thêm `adjustments`, `extraNarrative`, giới hạn một lượt theo người dùng, hạn mức theo ngày), §2.2 hỏi trạng thái, §2.3 huỷ (bỏ điều kiện chờ DX-03), §2.4 phương án (thêm `title`, `destinations`, `destinationsChosenByAi`), §2.5 báo phương án, §2.6 chọn phương án (chuyến lấy điểm đến của phương án), §2.7 hạn mức lượt (mới). Nguồn: PRD v0.8 FR-AI-19 → 22; quyết định chủ dự án 17/12/2026. Chờ duyệt | Chưa. Cần CASC-E khi Backend nhận: đổi giới hạn lượt theo người dùng, hạn mức theo ngày, `narrative` gửi AI (khai Data safety) |
 | v0.1-draft | 17/12/2026 | Nhóm E: thêm `PlanJob.source`, `PlanOption.droppedFromSource`, `addedByAi` cho lượt AI từ chuyến chia sẻ ([shared-trip.md](shared-trip.md) §2.4) | Chưa. Additive |
+| v0.1-draft | 18/12/2026 | Sang chốt nhóm B: thêm §2.8 sửa phương án chờ chọn và `PlanOption.version` (CQ-B06); xếp hạng theo sở thích khi không có ngân sách (CQ-B07); phương án tự bỏ sau ngày đi (OQ-17); nhóm phát triển đọc báo cáo (OQ-18); dòng nhắc thông tin cá nhân (CQ-B02) | Chưa. Cần CR cho §2.8 |
+
+## 7. Câu hỏi mở của file này
+
+| Mã | Câu hỏi | Chặn | Tạm |
+|---|---|---|---|
+| CQ-B08 | Lượt lên lịch lại tạo từ ngày đi trở đi (đang trong chuyến) thì phương án giữ tới lúc nào | §2.4 | Tới hết ngày về |
+| CQ-B09 | Phương án chưa chọn có được thêm, xoá ngày không | §2.8 | Không, vì đổi ngày chuyến làm mọi phương án bị bỏ |

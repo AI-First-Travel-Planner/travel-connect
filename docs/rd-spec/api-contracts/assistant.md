@@ -380,7 +380,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3.
 |---|---|
 | Câu hỏi; ảnh người dùng gửi; vài tin gần nhất của cuộc; khi cuộc gắn chuyến và người gọi sửa được lịch: tóm tắt lịch (điểm đến, ngày, tên nơi, giờ, chặng, ngân sách, số người); các điều La Cà nhớ **khi** `assistantMemoryEnabled = true`; danh sách nơi ứng viên của điểm đến khi cần gợi ý nơi | Email, mã tài khoản, mã danh tính IdP, tên hiển thị, tuổi và phong cách trong hồ sơ, vị trí thiết bị, cuộc trò chuyện khác, dữ liệu của tài khoản khác, ghi chú `note` của hoạt động (Sang chốt 17/12/2026, CQ-C15) |
 
-Hàng "Gửi" có ba mục **mới so với GĐ1** (GĐ1 `itinerary-api.md` §3.11 không có trợ lý): **ảnh người dùng**, **câu hỏi tự do**, **ghi nhớ sở thích**. Khai Data safety phải thêm các mục này. Người dùng có thể gõ thông tin nhạy cảm vào câu hỏi; app nhắc đừng nhập thông tin cá nhân nhạy cảm `[chờ xác nhận — CQ-B02]`.
+Hàng "Gửi" có ba mục **mới so với GĐ1** (GĐ1 `itinerary-api.md` §3.11 không có trợ lý): **ảnh người dùng**, **câu hỏi tự do**, **ghi nhớ sở thích**. Khai Data safety phải thêm các mục này. Người dùng có thể gõ thông tin nhạy cảm vào câu hỏi; app nhắc đừng nhập thông tin cá nhân nhạy cảm `[Sang chốt 18/12/2026 — CQ-B02]`.
 
 ## 4. Mã lỗi
 

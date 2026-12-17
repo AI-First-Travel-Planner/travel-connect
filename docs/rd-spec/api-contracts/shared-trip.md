@@ -127,7 +127,7 @@ calls_ai: yes
 - **Response `201`** (chép mới) hoặc **`200`** (đã chép trước đó): `{ "tripId": "…", "alreadyCopied": false }`.
 - **Quy tắc nghiệp vụ:**
   1. Cần phần `itinerary` được cho xem; không thì `422 SHARED_TRIP_ITINERARY_HIDDEN`.
-  2. Chuyến mới: người gọi là `owner`, **không thành viên khác**, tên = tên chuyến gốc, `destinations` như gốc, `dayCount` như gốc, `startDate` = ngày mai (giờ Việt Nam) như [trip.md](trip.md) CQ-B03, `travelerCount` = 1 `[Sang chốt 17/12/2026 — CQ-E09]`. `narrative = null`. Có lịch trình đã lưu: các hoạt động, giờ, thời lượng, cờ cố định, nơi trong danh mục, chỗ ở nếu có trong danh mục.
+  2. Chuyến mới: người gọi là `owner`, **không thành viên khác**, tên = tên chuyến gốc, `destinations` như gốc, `dayCount` như gốc, `startDate` = ngày mai (giờ Việt Nam; riêng cho chép chuyến, khác [trip.md](trip.md) §2.3 bắt buộc chọn ngày), `travelerCount` = 1 `[Sang chốt 17/12/2026 — CQ-E09]`. `narrative = null`. Có lịch trình đã lưu: các hoạt động, giờ, thời lượng, cờ cố định, nơi trong danh mục, chỗ ở nếu có trong danh mục.
   3. **Không** sao: ghi chú hoạt động, ngân sách hoạt động, nơi dự phòng, nơi do người dùng ghim hay nhập tay, Kỷ niệm, ghi chú chuyến, chi tiêu, bình chọn, ảnh bìa.
   4. Mỗi người chép một lần mỗi bài: lần hai trả `200` với `alreadyCopied = true` và `tripId` cũ (AC-KP-64.2). Xoá bản chép rồi chép lại: cho phép, tạo bản mới.
   5. Không chép được bài của chính mình: `422 SHARED_TRIP_OWN`.

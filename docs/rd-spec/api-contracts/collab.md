@@ -42,7 +42,7 @@ calls_ai: no
 | Mời người (không cần duyệt) | ✔ | — | — | — |
 | Mời người (Chủ chuyến phải duyệt) | — | ✔ | — | — |
 | Duyệt người xin vào và lời mời, đổi vai trò, đóng bình chọn, xoá chuyến, đổi mức chia sẻ | ✔ | — | — | — |
-| Rời chuyến | — (xoá chuyến thay thế) | ✔ | ✔ | — |
+| Rời chuyến | Sau khi chuyển quyền (§2.18); còn một mình thì xoá chuyến | ✔ | ✔ | — |
 
 - **Lời mời hết hạn sau 7 ngày** (R-07.2). Hết hạn thì trạng thái thành `expired`, không tự xoá ngay.
 - **Một người, một vai trò, một chuyến.** Mời lại người đã là thành viên trả `409 TRIP_MEMBER_ALREADY_EXISTS`.
