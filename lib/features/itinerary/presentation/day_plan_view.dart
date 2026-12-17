@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_overlay.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
@@ -111,7 +113,7 @@ class DayPlanViewState extends State<DayPlanView> {
           children: [
             Row(
               children: [
-                Expanded(child: Text(L10n.whereEat, style: AppText.titleMd)),
+                Expanded(child: Text(L10n.whereEat, style: AppTypography.titleMd)),
                 IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
               ],
             ),
@@ -254,7 +256,7 @@ class DayPlanViewState extends State<DayPlanView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Các ngày của chuyến đi', style: AppText.titleMd),
+            Text('Các ngày của chuyến đi', style: AppTypography.titleMd),
             const SizedBox(height: 8),
             for (var i = 0; i < _days.length; i++)
               Row(
@@ -298,7 +300,7 @@ class DayPlanViewState extends State<DayPlanView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${L10n.addActivity} ${_day + 1}', style: AppText.titleMd),
+            Text('${L10n.addActivity} ${_day + 1}', style: AppTypography.titleMd),
             const SizedBox(height: 8),
             for (final t in ideas)
               ListTile(
@@ -370,9 +372,9 @@ class DayPlanViewState extends State<DayPlanView> {
                             onSelected: (_) => setState(() => _day = i),
                             selectedColor: AppColors.primary,
                             backgroundColor: AppColors.surface,
-                            labelStyle: AppText.bodySm.copyWith(
+                            labelStyle: AppTypography.bodySm.copyWith(
                               fontWeight: FontWeight.w600,
-                              color: i == _day ? Colors.white : AppColors.textPrimary,
+                              color: i == _day ? AppColors.onPrimary : AppColors.textPrimary,
                             ),
                             side: BorderSide.none,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
@@ -406,7 +408,7 @@ class DayPlanViewState extends State<DayPlanView> {
                     children: [
                       const Icon(Icons.event_available_outlined, size: 48, color: AppColors.textSecondary),
                       const SizedBox(height: 8),
-                      Text(L10n.emptyDay, style: AppText.titleMd),
+                      Text(L10n.emptyDay, style: AppTypography.titleMd),
                       const SizedBox(height: 12),
                       AppButton(
                         label: '${L10n.addActivity} ${_day + 1}',
@@ -426,7 +428,7 @@ class DayPlanViewState extends State<DayPlanView> {
                   _StopRow(
                     stop: day.stops[i],
                     index: i,
-                    dayColor: AppColors.mapDay(_day),
+                    dayColor: AppColors.mapDay[_day % AppColors.mapDay.length],
                     warnings: _warnings(day.stops[i], day.stops),
                     timeToNext: i < day.stops.length - 1 ? _estimateLeg(day.stops[i], day.stops[i + 1]) : null,
                     saved: widget.saved,
@@ -438,7 +440,7 @@ class DayPlanViewState extends State<DayPlanView> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: Row(
                     children: [
-                      const Text('Đêm', style: AppText.caption),
+                      const Text('Đêm', style: AppTypography.captionSm),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Container(
@@ -453,7 +455,7 @@ class DayPlanViewState extends State<DayPlanView> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     const Text('Khách sạn trung tâm', style: TextStyle(fontWeight: FontWeight.w600)),
-                                    Text('Trung tâm, ${widget.city}, Việt Nam', style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+                                    Text('Trung tâm, ${widget.city}, Việt Nam', style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
                                   ],
                                 ),
                               ),
@@ -510,8 +512,8 @@ class DayPlanViewState extends State<DayPlanView> {
                         children: [
                           PlaceImage(name: photo, width: 150, height: 92, borderRadius: AppRadius.md),
                           const SizedBox(height: 4),
-                          Text(name, style: AppText.bodySm.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          Text('4.6 ★ · 2 km', style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+                          Text(name, style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text('4.6 ★ · 2 km', style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                         ],
                       ),
                     );
@@ -526,9 +528,9 @@ class DayPlanViewState extends State<DayPlanView> {
             top: false,
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.surface,
-                boxShadow: [BoxShadow(color: Color(0x140D3064), offset: Offset(0, -2), blurRadius: 24)],
+                boxShadow: AppShadows.sheet,
               ),
               child: Row(
                 children: [
@@ -615,7 +617,7 @@ class _Cover extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.black.withValues(alpha: 0.35), Colors.black.withValues(alpha: 0.7)],
+                colors: [AppColors.textPrimary.withValues(alpha: 0.35), AppColors.textPrimary.withValues(alpha: 0.7)],
               ),
             ),
           ),
@@ -640,24 +642,24 @@ class _Cover extends StatelessWidget {
                             children: [
                               TextSpan(
                                 text: '  $planName',
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                                style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
-                          style: const TextStyle(fontSize: 24, height: 1.2, fontWeight: FontWeight.w700, color: Colors.white),
+                          style: AppTypography.titleXl.copyWith(color: AppColors.onPrimary),
                         ),
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            const Icon(Icons.calendar_today_outlined, size: 14, color: Colors.white),
+                            const Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.onPrimary),
                             const SizedBox(width: 4),
-                            Text(range, style: AppText.caption.copyWith(color: Colors.white)),
+                            Text(range, style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
                             const SizedBox(width: 8),
-                            const Icon(Icons.group_outlined, size: 14, color: Colors.white),
+                            const Icon(Icons.group_outlined, size: 14, color: AppColors.onPrimary),
                             const SizedBox(width: 4),
-                            Text('$people', style: AppText.caption.copyWith(color: Colors.white)),
+                            Text('$people', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
                             const SizedBox(width: 8),
-                            Text('· $activities ${L10n.activities}', style: AppText.caption.copyWith(color: Colors.white)),
+                            Text('· $activities ${L10n.activities}', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
                           ],
                         ),
                       ],
@@ -666,7 +668,7 @@ class _Cover extends StatelessWidget {
                   IconButton(
                     onPressed: onMap,
                     tooltip: 'Xem đường đi trên bản đồ',
-                    icon: const Icon(Icons.route, color: Colors.white),
+                    icon: const Icon(Icons.route, color: AppColors.onPrimary),
                   ),
                 ],
               ),
@@ -688,7 +690,7 @@ class _Cover extends StatelessWidget {
                             decoration: BoxDecoration(
                               border: Border(
                                 bottom: BorderSide(
-                                  color: key == 'itinerary' ? Colors.white : Colors.transparent,
+                                  color: key == 'itinerary' ? AppColors.onPrimary : AppOverlay.transparent,
                                   width: 3,
                                 ),
                               ),
@@ -696,9 +698,9 @@ class _Cover extends StatelessWidget {
                             child: Text(
                               label,
                               textAlign: TextAlign.center,
-                              style: AppText.bodySm.copyWith(
+                              style: AppTypography.bodySm.copyWith(
                                 fontWeight: key == 'itinerary' ? FontWeight.w700 : FontWeight.w500,
-                                color: key == 'itinerary' ? Colors.white : Colors.white70,
+                                color: key == 'itinerary' ? AppColors.onPrimary : AppColors.onPrimary.withValues(alpha: 0.7),
                               ),
                             ),
                           ),
@@ -749,7 +751,7 @@ class _StopRow extends StatelessWidget {
                 width: 48,
                 child: Padding(
                   padding: const EdgeInsets.only(top: 14),
-                  child: Text(clock(stop.time), style: AppText.bodySm.copyWith(fontWeight: FontWeight.w700)),
+                  child: Text(clock(stop.time), style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700)),
                 ),
               ),
               SizedBox(
@@ -762,12 +764,12 @@ class _StopRow extends StatelessWidget {
                       height: 20,
                       decoration: BoxDecoration(color: dayColor, shape: BoxShape.circle),
                       alignment: Alignment.center,
-                      child: Text('${index + 1}', style: const TextStyle(fontSize: 11, height: 1, color: Colors.white)),
+                      child: Text('${index + 1}', style: AppTypography.micro.copyWith(color: AppColors.onPrimary)),
                     ),
                     Container(
                       width: 2,
                       height: 70,
-                      color: index == 0 ? Colors.transparent : dayColor.withValues(alpha: 0.6),
+                      color: index == 0 ? AppOverlay.transparent : dayColor.withValues(alpha: 0.6),
                     ),
                   ],
                 ),
@@ -791,7 +793,7 @@ class _StopRow extends StatelessWidget {
                                   Flexible(
                                     child: Text(
                                       stop.name,
-                                      style: AppText.body.copyWith(fontWeight: FontWeight.w700),
+                                      style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
                                     ),
                                   ),
                                   if (stop.pinned) ...[
@@ -804,7 +806,7 @@ class _StopRow extends StatelessWidget {
                                 stop.address,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppText.caption.copyWith(color: AppColors.textSecondary),
+                                style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
                               ),
                               for (final w in warnings)
                                 Padding(
@@ -816,7 +818,7 @@ class _StopRow extends StatelessWidget {
                                       Expanded(
                                         child: Text(
                                           w,
-                                          style: AppText.caption.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600),
+                                          style: AppTypography.captionSm.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600),
                                         ),
                                       ),
                                     ],
@@ -824,7 +826,7 @@ class _StopRow extends StatelessWidget {
                                 ),
                               Text(
                                 '${clock(stop.time)} – ${clock(stop.time + stop.length)} · ${long(stop.length)}',
-                                style: AppText.caption.copyWith(color: AppColors.textMuted),
+                                style: AppTypography.captionSm.copyWith(color: AppColors.textMuted),
                               ),
                             ],
                           ),
@@ -849,7 +851,7 @@ class _StopRow extends StatelessWidget {
                 children: [
                   const Icon(Icons.directions_walk, size: 16, color: AppColors.textSecondary),
                   const SizedBox(width: 4),
-                  Text('$timeToNext phút', style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+                  Text('$timeToNext phút', style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
                 ],
               ),
             ),
@@ -901,7 +903,7 @@ class _EditStopSheetState extends State<_EditStopSheet> {
         children: [
           Row(
             children: [
-              Expanded(child: Text(s.name, style: AppText.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Expanded(child: Text(s.name, style: AppTypography.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis)),
               IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close), tooltip: 'Đóng, không đổi'),
             ],
           ),
@@ -947,7 +949,7 @@ class _EditStopSheetState extends State<_EditStopSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final w in warn)
-                    Text(w, style: AppText.caption.copyWith(color: AppColors.onWarningContainer, fontWeight: FontWeight.w600)),
+                    Text(w, style: AppTypography.captionSm.copyWith(color: AppColors.onWarningContainer, fontWeight: FontWeight.w600)),
                 ],
               ),
             ),
@@ -991,7 +993,7 @@ class _EditStopSheetState extends State<_EditStopSheet> {
           ),
           SizedBox(
             width: 72,
-            child: Text(value, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            child: Text(value, textAlign: TextAlign.center, style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
           ),
           IconButton.filledTonal(
             onPressed: canPlus ? onPlus : null,
@@ -1021,7 +1023,7 @@ class _EditStopSheetState extends State<_EditStopSheet> {
               const SizedBox(height: 2),
               Text(
                 label,
-                style: AppText.caption.copyWith(
+                style: AppTypography.captionSm.copyWith(
                   color: !enabled ? AppColors.textMuted : active ? AppColors.primary : AppColors.textSecondary,
                 ),
               ),

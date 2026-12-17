@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
+import '../../../core/design_system/app_theme.dart';
 import 'intro_screen.dart';
 
 void main() {

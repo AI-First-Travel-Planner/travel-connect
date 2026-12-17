@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/design_system/tokens/app_colors.dart';
+import '../../../../core/design_system/tokens/app_illustration.dart';
+import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/theme/app_spacing.dart';
 
 const kIntroRoutePoints = [Offset(12, 46), Offset(156, 30), Offset(300, 14)];
@@ -87,7 +89,7 @@ class _RoutePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round
-      ..color = Colors.white.withValues(alpha: 0.7);
+      ..color = AppColors.onPrimary.withValues(alpha: 0.7);
 
     for (var d = 0.0; d < length; d += 8) {
       canvas.drawPath(metric.extractPath(d, math.min(d + 1, length)), track);
@@ -97,29 +99,28 @@ class _RoutePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.ai;
+      ..color = AppColors.warning;
     canvas.drawPath(metric.extractPath(0, length * progress), flown);
 
     for (var k = 0; k < kIntroRoutePoints.length; k++) {
       final on = index >= k;
       final p = kIntroRoutePoints[k];
-      canvas.drawCircle(p, 6, Paint()..color = on ? AppColors.ai : AppColors.ink900);
+      canvas.drawCircle(p, 6, Paint()..color = on ? AppColors.warning : AppColors.textPrimary);
       canvas.drawCircle(
         p,
         6,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = Colors.white,
+          ..color = AppColors.onPrimary,
       );
       final tp = TextPainter(
         text: TextSpan(
           text: labels[k],
-          style: TextStyle(
-            fontSize: 13,
+          style: AppTypography.caption.copyWith(
             fontWeight: FontWeight.w700,
-            color: on ? Colors.white : Colors.white.withValues(alpha: 0.7),
-            shadows: const [Shadow(color: Color(0xB30F2137), blurRadius: 6, offset: Offset(0, 1))],
+            color: on ? AppColors.onPrimary : AppColors.onPrimary.withValues(alpha: 0.7),
+            shadows: const [Shadow(color: AppIllustration.shadow, blurRadius: 6, offset: Offset(0, 1))],
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -138,12 +139,10 @@ class _RoutePainter extends CustomPainter {
       final plane = TextPainter(
         text: TextSpan(
           text: String.fromCharCode(icon.codePoint),
-          style: TextStyle(
-            fontSize: 30,
+          style: AppTypography.headline.copyWith(
             fontFamily: icon.fontFamily,
-            package: icon.fontPackage,
-            color: Colors.white,
-            shadows: const [Shadow(color: Color(0x990F2137), blurRadius: 6, offset: Offset(0, 2))],
+            color: AppColors.onPrimary,
+            shadows: const [Shadow(color: AppIllustration.shadow, blurRadius: 6, offset: Offset(0, 2))],
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -162,4 +161,3 @@ class _RoutePainter extends CustomPainter {
   bool shouldRepaint(covariant _RoutePainter oldDelegate) =>
       oldDelegate.progress != progress || oldDelegate.index != index || oldDelegate.labels != labels;
 }
-

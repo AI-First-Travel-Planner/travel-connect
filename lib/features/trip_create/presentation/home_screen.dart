@@ -5,9 +5,11 @@ import '../../../app/shell/app_bottom_nav.dart';
 import '../../../app/shell/placeholder_screen.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_text.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
@@ -148,7 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Stack(
         children: [
           ListView(
-            padding: const EdgeInsets.only(bottom: AppSize.bottomNav + 40),
+            padding: const EdgeInsets.only(bottom: AppMetrics.bottomNav + 40),
             children: [
               _Header(onAccount: () {}, onBell: () {}),
               _Composer(
@@ -291,14 +293,14 @@ class _Header extends StatelessWidget {
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
-                              color: AppColors.blue300,
+                              color: AppColors.border,
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
+                              border: Border.all(color: AppColors.onPrimary, width: 2),
                             ),
-                            child: const Icon(Icons.person, size: 20, color: AppColors.blue900),
+                            child: const Icon(Icons.person, size: 20, color: AppColors.textPrimary),
                           ),
                           const SizedBox(width: 10),
-                          const Text('Chào bạn', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Colors.white)),
+                          Text(L10n.homeGreetingYou, style: AppTypography.body.copyWith(fontWeight: FontWeight.w500, color: AppColors.onPrimary)),
                         ],
                       ),
                     ),
@@ -307,15 +309,15 @@ class _Header extends StatelessWidget {
                   IconButton(
                     onPressed: onBell,
                     tooltip: 'Thông báo',
-                    icon: const Icon(Icons.notifications_none, color: Colors.white),
+                    icon: const Icon(Icons.notifications_none, color: AppColors.onPrimary),
                   ),
                 ],
               ),
-              const Padding(
-                padding: EdgeInsets.only(top: 10),
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
                 child: Text(
                   L10n.homeQuestion,
-                  style: TextStyle(fontSize: 34, height: 1.18, fontWeight: FontWeight.w700, letterSpacing: -0.7, color: Colors.white),
+                  style: AppTypography.display.copyWith(color: AppColors.onPrimary),
                 ),
               ),
             ],
@@ -333,7 +335,7 @@ class _RoutePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.blue300.withValues(alpha: 0.8);
+      ..color = AppColors.border.withValues(alpha: 0.8);
 
     // Đường nét đứt kiểu hành trình, vẽ lại path "M-10 196C60 150 96 214 168 176S236 60 372 84"
     // trên khung 360x230 của prototype.
@@ -387,7 +389,7 @@ class _Composer extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(28),
-          boxShadow: AppElevation.dialog,
+          boxShadow: AppShadows.dialog,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,7 +405,7 @@ class _Composer extends StatelessWidget {
                 contentPadding: EdgeInsets.symmetric(horizontal: 8),
                 hintStyle: TextStyle(color: AppColors.textMuted),
               ),
-              style: const TextStyle(fontSize: 17, height: 1.5, color: AppColors.textPrimary),
+              style: AppTypography.bodyLg.copyWith(color: AppColors.textPrimary),
             ),
             const SizedBox(height: 8),
             Row(
@@ -426,7 +428,7 @@ class _Composer extends StatelessWidget {
                   disabledBackgroundColor: AppColors.surfaceVariant,
                   disabledForegroundColor: AppColors.textMuted,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                  textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
                 ),
                 icon: const Icon(Icons.auto_awesome, size: 20),
                 label: const Text(L10n.homePlan),
@@ -450,22 +452,25 @@ class _PickChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Material(
-        color: on ? AppColors.primaryContainer : AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.surfaceVariant,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: on ? const BorderSide(color: AppColors.primary) : BorderSide.none,
+        ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
             alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppText.bodySm.copyWith(
+              style: AppTypography.bodySm.copyWith(
                 fontWeight: FontWeight.w600,
-                color: on ? AppColors.onPrimaryContainer : AppColors.textSecondary,
+                color: on ? AppColors.primary : AppColors.textSecondary,
               ),
             ),
           ),
@@ -498,7 +503,7 @@ class _OptionSheet extends StatelessWidget {
           ),
           Row(
             children: [
-              Expanded(child: Text(title, style: AppText.titleMd)),
+              Expanded(child: Text(title, style: AppTypography.titleMd)),
               IconButton(
                 onPressed: () => Navigator.pop(context),
                 tooltip: L10n.close,
@@ -516,10 +521,10 @@ class _OptionSheet extends StatelessWidget {
                   label: Text(v),
                   selected: v == current,
                   onSelected: (_) => Navigator.pop(context, v),
-                  selectedColor: AppColors.primaryContainer,
+                  selectedColor: AppColors.surfaceVariant,
                   backgroundColor: AppColors.surface,
                   side: BorderSide(color: v == current ? AppColors.primary : AppColors.border),
-                  labelStyle: AppText.bodySm.copyWith(
+                  labelStyle: AppTypography.bodySm.copyWith(
                     fontWeight: v == current ? FontWeight.w600 : FontWeight.w500,
                   ),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
@@ -557,7 +562,7 @@ class _TripSection extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 0, 12, 4),
           child: Row(
             children: [
-              Expanded(child: Text(L10n.homeMyTrips, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
+              Expanded(child: Text(L10n.homeMyTrips, style: AppTypography.titleSm)),
               TextButton(onPressed: onSeeAll, child: const Text(L10n.homeSeeTrips)),
             ],
           ),
@@ -606,7 +611,7 @@ class _JobRow extends StatelessWidget {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(color: AppColors.primaryContainer, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(12)),
                   child: Icon(job.done ? Icons.auto_awesome : Icons.hourglass_top, color: AppColors.primary, size: 22),
                 ),
                 const SizedBox(width: 12),
@@ -614,8 +619,8 @@ class _JobRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(trip.title, style: AppText.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text(label, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                      Text(trip.title, style: AppTypography.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(label, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                     ],
                   ),
                 ),
@@ -656,10 +661,10 @@ class _TripRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(trip.title, style: AppText.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(trip.title, style: AppTypography.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
                       Text(
                         '${dateRange(trip.start, trip.end)} · ${trip.dayCount} ngày',
-                        style: AppText.bodySm.copyWith(color: AppColors.textSecondary),
+                        style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
                       ),
                     ],
                   ),
@@ -683,7 +688,7 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 8),
-      child: Text(title, style: const TextStyle(fontSize: 20, height: 1.35, fontWeight: FontWeight.w700)),
+      child: Text(title, style: AppTypography.titleSm),
     );
   }
 }
@@ -720,7 +725,7 @@ class _IdeaCard extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0x00081A36), Color(0x9E081A36), Color(0xD1081A36)],
+                      colors: AppOverlay.scrim,
                       stops: [0, 0.5, 1],
                     ),
                   ),
@@ -728,8 +733,8 @@ class _IdeaCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(name, style: const TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w700, color: Colors.white)),
-                      Text(sub, style: const TextStyle(fontSize: 13, height: 1.4, color: Colors.white)),
+                      Text(name, style: AppTypography.subtitle.copyWith(fontWeight: FontWeight.w700, color: AppColors.onPrimary)),
+                      Text(sub, style: AppTypography.caption.copyWith(color: AppColors.onPrimary)),
                     ],
                   ),
                 ),
@@ -754,21 +759,22 @@ class _SharedPlansRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 250,
+      // Đủ chỗ cho thẻ cao nhất: ảnh 110 + tiêu đề 2 dòng + tên + nút 48 + lề.
+      height: 256,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s1, AppSpace.s4, AppSpace.s3),
         itemCount: _plans.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpace.s3),
         itemBuilder: (_, i) {
           final (title, photo, who, days, stops) = _plans[i];
           return Container(
             width: 236,
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(AppSpace.s2),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(24),
-              boxShadow: AppElevation.card,
+              boxShadow: AppShadows.card,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -782,22 +788,22 @@ class _SharedPlansRail extends StatelessWidget {
                     children: [
                       Stack(
                         children: [
-                          PlaceImage(name: photo, height: 110, width: double.infinity, borderRadius: 16),
+                          PlaceImage(name: photo, height: 110, width: double.infinity, borderRadius: AppRadius.lg),
                           Positioned(
-                            left: 8,
-                            top: 8,
+                            left: AppSpace.s2,
+                            top: AppSpace.s2,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(8)),
-                              child: Text('$days ngày · $stops điểm', style: AppText.caption.copyWith(fontWeight: FontWeight.w600)),
+                              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2, vertical: AppSpace.s1),
+                              decoration: BoxDecoration(color: AppColors.onPrimary.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(AppRadius.md)),
+                              child: Text('$days ngày · $stops điểm', style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w600)),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      Text(title, style: AppText.bodySm.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: AppSpace.s2),
+                      Text(title, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary), maxLines: 2, overflow: TextOverflow.ellipsis),
                       const SizedBox(height: 2),
-                      Text(who, style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+                      Text(who, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
                     ],
                   ),
                 ),
@@ -811,8 +817,8 @@ class _SharedPlansRail extends StatelessWidget {
                       ),
                     )),
                     style: TextButton.styleFrom(
-                      backgroundColor: AppColors.primaryContainer,
-                      foregroundColor: AppColors.onPrimaryContainer,
+                      backgroundColor: AppColors.surfaceVariant,
+                      foregroundColor: AppColors.primary,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
                       minimumSize: const Size.fromHeight(44),
                     ),
@@ -827,5 +833,4 @@ class _SharedPlansRail extends StatelessWidget {
     );
   }
 }
-
 

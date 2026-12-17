@@ -16,4 +16,77 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w700,
     fontFeatures: [FontFeature.tabularFigures()],
   );
+
+  // ── Chờ duyệt bổ sung vào MASTER §3.2 ─────────────────────────────────────
+  // Các màn đã duyệt đang dùng những cỡ chữ này nhưng MASTER chưa có token.
+  // Giữ đúng cỡ/chiều cao đang hiển thị; khi MASTER chốt thì gộp lại.
+
+  /// Số lớn (đếm ngày, chặng) trên nền thẻ.
+  static const TextStyle numeral = TextStyle(
+    fontSize: 40,
+    height: 1.1,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// Tiêu đề lớn đầu màn (Trang chủ).
+  static const TextStyle display = TextStyle(
+    fontSize: 34,
+    height: 1.18,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.7,
+  );
+
+  /// Tiêu đề màn giới thiệu / đăng nhập.
+  static const TextStyle headline = TextStyle(
+    fontSize: 30,
+    height: 1.2,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// Câu hỏi lớn (màn phương án).
+  static const TextStyle headlineSm = TextStyle(
+    fontSize: 27,
+    height: 1.25,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.6,
+  );
+
+  /// Số/tiêu đề 26sp.
+  static const TextStyle headlineXs = TextStyle(
+    fontSize: 26,
+    height: 1.2,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// Tiêu đề 24sp.
+  static const TextStyle titleXl = TextStyle(
+    fontSize: 24,
+    height: 1.2,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// Tiêu đề thẻ 20sp.
+  static const TextStyle titleSm = TextStyle(
+    fontSize: 20,
+    height: 1.35,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// Chữ 18sp thường (không phải số tiền).
+  static const TextStyle subtitle = TextStyle(fontSize: 18, height: 1.3);
+
+  /// Chữ 17sp.
+  static const TextStyle bodyLg = TextStyle(fontSize: 17, height: 1.5);
+
+  /// Chữ 15sp.
+  static const TextStyle bodyMd = TextStyle(fontSize: 15, height: 22 / 15);
+
+  /// Chữ 13sp.
+  static const TextStyle caption = TextStyle(fontSize: 13, height: 18 / 13);
+
+  /// Chữ 12sp.
+  static const TextStyle captionSm = TextStyle(fontSize: 12, height: 16 / 12);
+
+  /// Số nhỏ 11sp.
+  static const TextStyle micro = TextStyle(fontSize: 11, height: 1);
 }

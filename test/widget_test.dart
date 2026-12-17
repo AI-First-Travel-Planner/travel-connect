@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
-import 'package:travel_connect/core/theme/app_colors.dart';
-import 'package:travel_connect/core/theme/app_theme.dart';
+import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 
 void main() {
   testWidgets('Trang chủ hiện lời chào và ô kể chuyến đi', (tester) async {

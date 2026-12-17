@@ -3,8 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/strings.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
 import '../data/intro_pages.dart';
 import 'widgets/intro_route.dart';
 
@@ -57,7 +60,7 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
     final routeWidth = math.min(media.size.width - 48, 312.0);
 
     return Scaffold(
-      backgroundColor: AppColors.ink900,
+      backgroundColor: AppColors.textPrimary,
       body: Stack(
         children: [
           for (var k = 0; k < _pages.length; k++)
@@ -77,11 +80,11 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      AppColors.ink900.withValues(alpha: 0.6),
-                      Colors.transparent,
-                      Colors.transparent,
-                      AppColors.ink900.withValues(alpha: 0.82),
-                      AppColors.ink900,
+                      AppColors.textPrimary.withValues(alpha: 0.6),
+                      AppOverlay.transparent,
+                      AppOverlay.transparent,
+                      AppColors.textPrimary.withValues(alpha: 0.82),
+                      AppColors.textPrimary,
                     ],
                     stops: const [0, 0.3, 0.42, 0.68, 1],
                   ),
@@ -111,16 +114,16 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
               button: true,
               label: L10n.introSkip,
               child: Material(
-                color: AppColors.ink900.withValues(alpha: 0.3),
+                color: AppColors.textPrimary.withValues(alpha: 0.3),
                 shape: const StadiumBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: _skip,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                     child: Text(
                       L10n.introSkip,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.onPrimary),
+                      style: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w600, color: AppColors.onPrimary),
                     ),
                   ),
                 ),
@@ -145,12 +148,11 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                         children: [
                           Text(
                             '0${_index + 1}',
-                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.onPrimary),
+                            style: AppTypography.titleLg.copyWith(fontWeight: FontWeight.w800, color: AppColors.onPrimary),
                           ),
                           Text(
                             ' / 0${_pages.length}',
-                            style: TextStyle(
-                              fontSize: 15,
+                            style: AppTypography.bodyMd.copyWith(
                               fontWeight: FontWeight.w600,
                               color: AppColors.onPrimary.withValues(alpha: 0.6),
                             ),
@@ -191,7 +193,7 @@ class _NextButton extends StatelessWidget {
           width: last ? 150 : 60,
           decoration: BoxDecoration(
             color: AppColors.primary,
-            borderRadius: BorderRadius.circular(AppRadius.full),
+            borderRadius: BorderRadius.circular(AppMetrics.pill),
             boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.5), offset: const Offset(0, 10), blurRadius: 28)],
           ),
           child: Row(
@@ -201,11 +203,11 @@ class _NextButton extends StatelessWidget {
                 duration: AppMotion.spring,
                 curve: AppMotion.easeStandard,
                 child: last
-                    ? const Padding(
-                        padding: EdgeInsets.only(right: AppSpace.s2),
+                    ? Padding(
+                        padding: const EdgeInsets.only(right: AppSpace.s2),
                         child: Text(
                           L10n.introStart,
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.onPrimary),
+                          style: AppTypography.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.onPrimary),
                         ),
                       )
                     : const SizedBox.shrink(),
@@ -242,11 +244,10 @@ class _PageContent extends StatelessWidget {
             interval: const Interval(0, 0.25, curve: AppMotion.easeStandard),
             child: Text(
               page.tag.toUpperCase(),
-              style: const TextStyle(
-                fontSize: 13,
+              style: AppTypography.caption.copyWith(
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.82,
-                color: AppColors.ai,
+                color: AppColors.warning,
               ),
             ),
           ),
@@ -272,7 +273,7 @@ class _PageContent extends StatelessWidget {
             interval: const Interval(0.4, 0.75, curve: AppMotion.easeStandard),
             child: Text(
               page.body,
-              style: TextStyle(fontSize: 16, height: 1.5, color: AppColors.onPrimary.withValues(alpha: 0.84)),
+              style: AppTypography.body.copyWith(height: 1.5, color: AppColors.onPrimary.withValues(alpha: 0.84)),
             ),
           ),
         ],
@@ -314,12 +315,11 @@ class _RevealWord extends StatelessWidget {
         },
         child: Text(
           text,
-          style: TextStyle(
-            fontSize: 40,
+          style: AppTypography.numeral.copyWith(
             height: 46 / 40,
             fontWeight: FontWeight.w800,
             letterSpacing: -1,
-            color: highlight ? AppColors.ai : AppColors.onPrimary,
+            color: highlight ? AppColors.warning : AppColors.onPrimary,
           ),
         ),
       ),
@@ -391,7 +391,7 @@ class _PhotoLayer extends StatelessWidget {
           fit: BoxFit.cover,
           width: double.infinity,
           height: double.infinity,
-          errorBuilder: (context, _, _) => const ColoredBox(color: AppColors.ink700),
+          errorBuilder: (context, _, _) => const ColoredBox(color: AppColors.textSecondary),
         ),
       ),
     );

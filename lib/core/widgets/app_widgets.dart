@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../design_system/tokens/app_colors.dart';
+import '../design_system/tokens/app_dimens.dart';
+import '../design_system/tokens/app_overlay.dart';
+import '../design_system/tokens/app_typography.dart';
 import '../theme/app_spacing.dart';
-import '../theme/app_text.dart';
 
 import 'app_button.dart';
 export 'app_button.dart';
@@ -32,8 +34,8 @@ class AppHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: const TextStyle(fontSize: 20, height: 1.35, fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
-                if (subtitle != null) Text(subtitle!, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+                Text(title, style: AppTypography.titleSm, maxLines: 2, overflow: TextOverflow.ellipsis),
+                if (subtitle != null) Text(subtitle!, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
               ],
             ),
           ),
@@ -69,7 +71,7 @@ class AppIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = onSurface ? Colors.white : (selected ? AppColors.primary : AppColors.textPrimary);
+    final color = onSurface ? AppColors.onPrimary : (selected ? AppColors.primary : AppColors.textPrimary);
     return Semantics(
       button: true,
       label: label,
@@ -81,7 +83,7 @@ class AppIconButton extends StatelessWidget {
           alignment: Alignment.center,
           children: [
             Material(
-              color: filled ? AppColors.surface : Colors.transparent,
+              color: filled ? AppColors.surface : AppOverlay.transparent,
               shape: const CircleBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -90,7 +92,7 @@ class AppIconButton extends StatelessWidget {
                 child: SizedBox(
                   width: AppSize.touchMin,
                   height: AppSize.touchMin,
-                  child: Icon(icon, size: AppSize.icon, color: onPressed == null ? AppColors.textMuted : color),
+                  child: Icon(icon, size: AppMetrics.icon, color: onPressed == null ? AppColors.textMuted : color),
                 ),
               ),
             ),
@@ -128,11 +130,11 @@ class AppStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
-      AppStatusTone.neutral => (AppColors.surfaceVariant, AppColors.ink700),
-      AppStatusTone.planned => (AppColors.primaryContainer, AppColors.onPrimaryContainer),
-      AppStatusTone.going => (AppColors.successContainer, AppColors.onSuccessContainer),
+      AppStatusTone.neutral => (AppColors.surfaceVariant, AppColors.textSecondary),
+      AppStatusTone.planned => (AppColors.surfaceVariant, AppColors.primary),
+      AppStatusTone.going => (AppColors.success, AppColors.onPrimary),
       AppStatusTone.warn => (AppColors.warningContainer, AppColors.onWarningContainer),
-      AppStatusTone.fail => (AppColors.errorContainer, AppColors.onErrorContainer),
+      AppStatusTone.fail => (AppColors.error, AppColors.onPrimary),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -141,7 +143,7 @@ class AppStatusChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 6)],
-          Text(label, style: AppText.caption.copyWith(fontWeight: FontWeight.w600, color: fg)),
+          Text(label, style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w600, color: fg)),
         ],
       ),
     );
@@ -161,10 +163,10 @@ class AppBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, icon) = switch (tone) {
-      AppBannerTone.info => (AppColors.primaryContainer, AppColors.textPrimary, Icons.info_outline),
+      AppBannerTone.info => (AppColors.surfaceVariant, AppColors.textPrimary, Icons.info_outline),
       AppBannerTone.warning => (AppColors.warningContainer, AppColors.onWarningContainer, Icons.warning_amber_rounded),
-      AppBannerTone.error => (AppColors.errorContainer, AppColors.onErrorContainer, Icons.error_outline),
-      AppBannerTone.success => (AppColors.successContainer, AppColors.onSuccessContainer, Icons.check_circle_outline),
+      AppBannerTone.error => (AppColors.error, AppColors.onPrimary, Icons.error_outline),
+      AppBannerTone.success => (AppColors.success, AppColors.onPrimary, Icons.check_circle_outline),
     };
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
@@ -174,7 +176,7 @@ class AppBanner extends StatelessWidget {
         children: [
           Icon(icon, size: 20, color: fg),
           const SizedBox(width: 12),
-          Expanded(child: Text(text, style: AppText.bodySm.copyWith(color: fg))),
+          Expanded(child: Text(text, style: AppTypography.bodySm.copyWith(color: fg))),
           if (action != null) ...[const SizedBox(width: 8), action!],
         ],
       ),
@@ -203,10 +205,10 @@ class AppField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: AppText.label),
+        Text(label, style: AppTypography.label),
         const SizedBox(height: 6),
         Container(
-          constraints: const BoxConstraints(minHeight: AppSize.field),
+          constraints: const BoxConstraints(minHeight: AppMetrics.field),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(AppRadius.md),
@@ -220,11 +222,11 @@ class AppField extends StatelessWidget {
           Row(children: [
             const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.error),
             const SizedBox(width: 6),
-            Expanded(child: Text(error!, style: AppText.bodySm.copyWith(color: AppColors.error))),
+            Expanded(child: Text(error!, style: AppTypography.bodySm.copyWith(color: AppColors.error))),
           ]),
         ] else if (help != null) ...[
           const SizedBox(height: 6),
-          Text(help!, style: AppText.bodySm.copyWith(color: AppColors.textSecondary)),
+          Text(help!, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
         ],
       ],
     );
@@ -250,12 +252,12 @@ class AppChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? AppColors.onPrimaryContainer : AppColors.textPrimary;
+    final fg = selected ? AppColors.primary : AppColors.textPrimary;
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? AppColors.primaryContainer : AppColors.surface,
+        color: selected ? AppColors.surfaceVariant : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
           side: BorderSide(color: selected ? AppColors.primary : AppColors.border, width: selected ? 2 : 1),
@@ -275,7 +277,7 @@ class AppChip extends StatelessWidget {
                   Flexible(
                     child: Text(
                       label,
-                      style: AppText.bodySm.copyWith(
+                      style: AppTypography.bodySm.copyWith(
                         fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                         color: fg,
                       ),
@@ -311,11 +313,11 @@ class AppSection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: const TextStyle(fontSize: 20, height: 1.35, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                Text(title, style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),
                 if (sub != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(sub!, style: AppText.bodySm.copyWith(fontSize: 13, color: AppColors.textSecondary)),
+                    child: Text(sub!, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
                   ),
               ],
             ),
@@ -356,8 +358,8 @@ Future<bool?> showAppDialog({
   return showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(title, style: AppText.titleMd),
-      content: message == null ? null : Text(message, style: AppText.bodySm),
+      title: Text(title, style: AppTypography.titleMd),
+      content: message == null ? null : Text(message, style: AppTypography.bodySm),
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       actions: [
         AppButton(label: cancel, variant: AppButtonVariant.text, onPressed: () => Navigator.pop(ctx, false)),

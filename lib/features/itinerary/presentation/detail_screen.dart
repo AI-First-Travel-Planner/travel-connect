@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/app_state.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/widgets/app_widgets.dart';
 import 'day_plan_view.dart';
 
@@ -39,7 +40,7 @@ class _DetailScreenState extends State<DetailScreen> {
   Widget build(BuildContext context) {
     final trip = widget.job.trip;
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F6FC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(trip.title),
         actions: [

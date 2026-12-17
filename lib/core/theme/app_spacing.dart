@@ -1,32 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Lưới khoảng cách, bo góc, kích thước và chuyển động, chuyển từ `tokens.css`.
-abstract final class AppSpace {
-  static const s1 = 4.0;
-  static const s2 = 8.0;
-  static const s3 = 12.0;
-  static const s4 = 16.0;
-  static const s5 = 24.0;
-  static const s6 = 32.0;
-  static const s7 = 48.0;
+import '../design_system/tokens/app_colors.dart';
 
-  static const gutter = 16.0;
-}
+/// Giá trị bổ sung CHƯA có trong MASTER §3.3 (chỉ chuyển động, bóng đổ, kích
+/// thước). Không khai báo lại màu, cỡ chữ, khoảng cách hay bo góc chính thức:
+/// những thứ đó nằm ở `core/design_system/tokens/`. Chờ duyệt để gộp vào token.
 
-abstract final class AppRadius {
-  static const sm = 8.0;
-  static const md = 16.0;
-  static const lg = 24.0;
-  static const full = 999.0;
-}
-
-abstract final class AppSize {
-  static const touchMin = 48.0;
-  static const field = 56.0;
-  static const icon = 24.0;
-  static const bottomNav = 78.0;
-}
-
+/// Chuyển động dùng chung; MASTER §3.3 chưa có token chuyển động.
 abstract final class AppMotion {
   static const fast = Duration(milliseconds: 120);
   static const base = Duration(milliseconds: 220);
@@ -38,15 +18,32 @@ abstract final class AppMotion {
   static const easeExit = Cubic(0.3, 0, 1, 1);
 }
 
-abstract final class AppElevation {
-  static const card = [
-    BoxShadow(color: Color(0x0F0D3064), offset: Offset(0, 1), blurRadius: 2),
-    BoxShadow(color: Color(0x140D3064), offset: Offset(0, 4), blurRadius: 14),
+/// Bóng đổ theo lớp, dựng từ `color.text.primary` của token kèm độ mờ;
+/// MASTER §3.3 chỉ có độ nổi dạng số cho Material.
+abstract final class AppShadows {
+  static final card = [
+    BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.06), offset: const Offset(0, 1), blurRadius: 2),
+    BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.08), offset: const Offset(0, 4), blurRadius: 14),
   ];
-  static const sheet = [
-    BoxShadow(color: Color(0x290D3064), offset: Offset(0, -2), blurRadius: 24),
+  static final sheet = [
+    BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.16), offset: const Offset(0, -2), blurRadius: 24),
   ];
-  static const dialog = [
-    BoxShadow(color: Color(0x420D3064), offset: Offset(0, 12), blurRadius: 40),
+  static final dialog = [
+    BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.26), offset: const Offset(0, 12), blurRadius: 40),
   ];
+
+  /// Bóng mảnh của trường nhập.
+  static final field = [
+    BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.05), offset: const Offset(0, 1), blurRadius: 2),
+  ];
+}
+
+/// Kích thước chưa có token chính thức.
+abstract final class AppMetrics {
+  static const double bottomNav = 78;
+  static const double field = 56;
+  static const double icon = 24;
+
+  /// Bo tròn hoàn toàn (chip, chấm, avatar tròn).
+  static const double pill = 999;
 }
