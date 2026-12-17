@@ -24,6 +24,7 @@ abstract final class L10n {
 
   // Trang chủ (RD-01)
   static const homeGreeting = 'Chào';
+  static const homeGreetingYou = 'Chào bạn';
   static const homeQuestion = 'Bạn muốn\nđi đâu?';
   static const homeAskAi = 'Hỏi La Cà';
   static const homeComposerHint = 'Ví dụ: Đà Lạt, thích cà phê';
@@ -49,6 +50,8 @@ abstract final class L10n {
   static const chooseDates = 'Chọn ngày';
   static const budgetWholeTrip = 'Ngân sách cả chuyến';
   static const enterAmount = 'Nhập số tiền';
+  static const currencySuffix = '₫';
+  static String millionShortcut(int millions) => '$millions triệu';
   static const optional = 'Không bắt buộc';
   static const people = 'Số người';
   static const notChosen = 'Chưa chọn';
