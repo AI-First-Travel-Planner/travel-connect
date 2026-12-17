@@ -163,4 +163,4 @@ Bearer `mock:user-a`.
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E22 | App cần thêm thư viện WebSocket (`web_socket_channel`, BSD-3, do đội Dart duy trì) ngoài danh sách `02-tech-stack.md`: cần Sang gật (rule 00 §C: ghim phiên bản, thêm dòng ở `02-tech-stack.md`, nêu license, bảo trì) và ADR giao thức ở Backend | §2.1, §3 | Chưa thêm; contract nháp theo giao thức WebSocket chuẩn |
+| CQ-E22 | App cần thêm thư viện WebSocket (`web_socket_channel`, BSD-3, do đội Dart duy trì) ngoài danh sách `02-tech-stack.md`: cần Sang gật (rule 00 §C: ghim phiên bản, thêm dòng ở `02-tech-stack.md`, nêu license, bảo trì) và ADR giao thức ở Backend | §2.1, §3 | **Đã chốt 17/12/2026:** dùng WebSocket + vé nối 30 giây. Chưa làm: ghim phiên bản `web_socket_channel` và thêm dòng ở `02-tech-stack.md` (đã thêm dòng chờ ghim), ADR giao thức ở Backend |

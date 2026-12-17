@@ -27,8 +27,8 @@ calls_ai: no
 - **Gõ không dấu ra kết quả có dấu** (AC-KP-65.2, như AC-LT-30.2): Backend so khớp sau khi bỏ dấu tiếng Việt và không phân biệt hoa thường; `da nang` ra "Đà Nẵng", `d` và `đ` coi như nhau. Từ ngắn nhất để tìm là **2 ký tự**; dài nhất 80.
 - **Bảy loại kết quả** (`type`): `person` người · `post` bài check-in · `trip_post` lịch trình chia sẻ · `place` nơi tham quan và quán ăn · `lodging` chỗ ở · `tour` tour · `event` sự kiện.
 - **Chỉ trả cái người gọi được thấy:** bài và lịch trình theo mức xem ([profile.md](profile.md) §1.2); người, bài của người đã chặn nhau thì **không có** (AC-KP-65.4, R-12.1); bài đã ẩn ([safety.md](safety.md) §2.1), sự kiện đã ẩn hoặc kết thúc, tour ẩn: không có.
-- **Tìm người** khớp `username` và `displayName`; kết quả chỉ là `AuthorRef`, không lộ gì thêm so với trang người ([profile.md](profile.md) §2.7). Người chưa đặt `username` vẫn tìm được theo tên hiển thị `[chờ xác nhận — CQ-E19]`.
-- **Tìm gần đây** (AC-KP-65.3): lưu **khi người dùng mở một kết quả**, không lưu khi chỉ gõ. Tối đa 20 mục mỗi người, mới trước, bỏ trùng không phân biệt dấu và hoa thường. Lưu ở máy chủ để đồng bộ giữa máy; xoá khi xoá tài khoản `[chờ xác nhận — CQ-E19]`.
+- **Tìm người** khớp `username` và `displayName`; kết quả chỉ là `AuthorRef`, không lộ gì thêm so với trang người ([profile.md](profile.md) §2.7). Người chưa đặt `username` vẫn tìm được theo tên hiển thị `[Sang chốt 17/12/2026 — CQ-E19]`.
+- **Tìm gần đây** (AC-KP-65.3): lưu **khi người dùng mở một kết quả**, không lưu khi chỉ gõ. Tối đa 20 mục mỗi người, mới trước, bỏ trùng không phân biệt dấu và hoa thường. Lưu ở máy chủ để đồng bộ giữa máy; xoá khi xoá tài khoản `[Sang chốt 17/12/2026 — CQ-E19]`.
 
 ### 1.3 Thuật ngữ
 
@@ -64,7 +64,7 @@ calls_ai: no
   "suggestions": [ { "label": "Bà Nà Hills", "type": "place" }, { "label": "Lễ hội đèn lồng", "type": "event" } ] } }
 ```
 
-- **Quy tắc nghiệp vụ:** `suggestions` tối đa 8, lấy từ nơi và sự kiện nổi bật ở điểm đến của chuyến đang đi hoặc sắp đi của người gọi, không thì nổi bật chung `[chờ xác nhận — CQ-E19]`. `recent` tối đa 20, mới trước. Cả hai có thể rỗng.
+- **Quy tắc nghiệp vụ:** `suggestions` tối đa 8, lấy từ nơi và sự kiện nổi bật ở điểm đến của chuyến đang đi hoặc sắp đi của người gọi, không thì nổi bật chung `[Sang chốt 17/12/2026 — CQ-E19]`. `recent` tối đa 20, mới trước. Cả hai có thể rỗng.
 - **Lỗi:** không có lỗi riêng.
 - **Dữ liệu và quyền riêng tư:** `recent[].q` là PII; không ghi log.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chỉ có tìm nơi theo điểm đến (`place-api.md` §2.1). Cần CR.
@@ -111,7 +111,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** không đổi dữ liệu; app huỷ lời gọi cũ khi gõ tiếp.
 - **Dữ liệu và quyền riêng tư:** `q` là PII, không ghi log, không lưu ngoài §2.3. Không dùng vị trí thiết bị.
 - **Khác GĐ1:** **endpoint mới**. Cần CR.
-- **Câu hỏi mở:** CQ-E19.
+- **Đã chốt 17/12/2026:** CQ-E19.
 
 ### 2.3 `POST /api/app/v1/search/recent` — lưu một lời tìm gần đây
 
@@ -194,4 +194,4 @@ Bearer `mock:user-a`.
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E19 | Tìm gần đây lưu ở máy chủ hay ở máy; người chưa đặt tên người dùng có tìm được theo tên hiển thị; nguồn gợi ý lúc chưa gõ; lớp "Lịch trình" của bản đồ ghim ở đâu | §1.2, §2.1; [discover-map.md](discover-map.md) §1.2 | Máy chủ; có; nổi bật theo điểm đến của chuyến; điểm dừng đầu tiên |
+| CQ-E19 | Tìm gần đây lưu ở máy chủ hay ở máy; người chưa đặt tên người dùng có tìm được theo tên hiển thị; nguồn gợi ý lúc chưa gõ; lớp "Lịch trình" của bản đồ ghim ở đâu | §1.2, §2.1; [discover-map.md](discover-map.md) §1.2 | **Đã chốt 17/12/2026:** Máy chủ; có; nổi bật theo điểm đến của chuyến; điểm dừng đầu tiên |

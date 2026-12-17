@@ -23,10 +23,10 @@ calls_ai: no
 ### 1.2 Quy ước áp dụng cho file này
 
 - **Đường dẫn:** domain `feed`, tiền tố `/api/app/v1/feed/`. Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
-- **Chỉ cần ảnh và nơi** (AC-KP-62): `placeId` và `mediaIds` bắt buộc; lời kể, điểm bốn mặt, chi phí, chuyến để trống được. `visibility` do người dùng chọn ở bước 3 nên **bắt buộc**, Backend không tự đặt mặc định `[chờ xác nhận — CQ-E05]`.
+- **Chỉ cần ảnh và nơi** (AC-KP-62): `placeId` và `mediaIds` bắt buộc; lời kể, điểm bốn mặt, chi phí, chuyến để trống được. `visibility` do người dùng chọn ở bước 3 nên **bắt buộc**, Backend không tự đặt mặc định `[Sang chốt 17/12/2026 — CQ-E05]`.
 - **Ảnh** (AC-KP-62.1, NFR-03): 1 đến 6 ảnh, mỗi ảnh đã tải bằng [media.md](media.md) loại `checkin` và `status = ready` (đã qua kiểm nội dung). Ảnh chưa xong trả `409 MEDIA_NOT_READY`; ảnh bị từ chối trả `422 MEDIA_REJECTED` và app báo "Ảnh này không phù hợp quy tắc cộng đồng", cho bỏ ảnh đó rồi đăng (AC-NN-87.3). Thứ tự `mediaIds` là thứ tự hiển thị.
 - **Điểm bốn mặt** (AC-KP-62.4): `food`, `price`, `space`, `service`, mỗi mặt 1–5 hoặc bỏ trống. Nơi **không bán đồ ăn** (`type` khác `dining`) thì không có mặt `food`: gửi `food` thì `422`.
-- **Lời kể** (AC-KP-62.6): tối đa 2.000 ký tự `[chờ xác nhận — CQ-E03]`, định dạng giới hạn ([feed.md](feed.md) §3.7).
+- **Lời kể** (AC-KP-62.6): tối đa 2.000 ký tự `[Sang chốt 17/12/2026 — CQ-E03]`, định dạng giới hạn ([feed.md](feed.md) §3.7).
 - **Chi phí:** `costVnd` số nguyên VND, 1 tới 10.000.000.000 (như [expense.md](expense.md) CQ-D16), bỏ trống được.
 - **Đã xác thực** (R-09.6, AC-KP-62.3): `verified = true` khi **cả hai** đúng: vị trí gửi kèm cách nơi dưới **1 km**, và `visitedOn` là hôm nay (giờ Việt Nam). Ở xa, hoặc không gửi vị trí, hoặc đăng bù ngày khác: vẫn đăng được, `verified = false`, app báo lý do. Vị trí chỉ dùng để tính cờ này, **không lưu**.
 - **Gắn chuyến** (AC-KP-62.5, R-09.7): chỉ chuyến **đã bắt đầu** (`phase` = `ongoing` hoặc `past`) mà người đăng là `owner` hoặc `editor`. Gắn thì: mỗi ảnh thành một mục Kỷ niệm (`source = checkin`, [trip-manage.md](trip-manage.md) §3.4); nếu có `costVnd` thì tạo một khoản chi (§2.2 quy tắc 5). Gỡ chuyến thì gỡ **đúng** những ảnh và khoản chi đó, không động vào mục khác.
@@ -87,7 +87,7 @@ calls_ai: no
 
 - **Quy tắc nghiệp vụ:**
   1. `todayPlaces`: nơi trong lịch trình của chuyến **đang đi** hôm nay (theo giờ Việt Nam) của người gọi. Không có chuyến đang đi thì rỗng.
-  2. `nearbyPlaces`: nơi trong **2 km** quanh `location`, gần trước; không có `location` thì rỗng `[chờ xác nhận — CQ-E06]`.
+  2. `nearbyPlaces`: nơi trong **2 km** quanh `location`, gần trước; không có `location` thì rỗng `[Sang chốt 17/12/2026 — CQ-E06]`.
   3. `searchResults`: có khi `q` khác `null`; tìm trong dữ liệu địa điểm mọi điểm đến, xếp theo độ khớp.
   4. `suggestedTripId`: chuyến đang đi mà điểm đến trùng nơi đầu của `todayPlaces` hoặc `nearbyPlaces`; không có thì `null`.
   5. Nơi chưa có dữ liệu địa điểm không hiện ở đây; muốn thêm nơi mới thì gửi đóng góp ([place.md](place.md) §2.8).
@@ -95,7 +95,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** đọc, tự idempotent.
 - **Dữ liệu và quyền riêng tư:** như §1 đầu file; `location` không lưu, không ghi log.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có tìm nơi gần theo toạ độ (PostGIS có sẵn, chưa dùng cho việc này).
-- **Câu hỏi mở:** CQ-E06.
+- **Đã chốt 17/12/2026:** CQ-E06.
 
 ### 2.2 `POST /api/app/v1/feed/posts` — đăng bài check-in
 
@@ -110,7 +110,7 @@ calls_ai: no
 |---|---|---|---|---|---|---|
 | body | `placeId` | UUIDv7 | ✔ | Nơi có trong dữ liệu địa điểm | thường | Nơi check-in |
 | body | `mediaIds` | UUIDv7[] | ✔ | 1–6 phần tử, không trùng; ảnh `checkin`, `ready`, của người gọi | PII | Ảnh theo thứ tự |
-| body | `story` | string \| null | — | ≤ 2.000 ký tự `[chờ xác nhận — CQ-E03]` | PII | Lời kể |
+| body | `story` | string \| null | — | ≤ 2.000 ký tự `[Sang chốt 17/12/2026 — CQ-E03]` | PII | Lời kể |
 | body | `ratings` | `FourRatings` \| null | — | Mỗi mặt 1–5 hoặc `null`; `food` chỉ khi nơi là `dining` | thường | Điểm bốn mặt ([feed.md](feed.md) §3.2) |
 | body | `costVnd` | integer \| null | — | 1 tới 10.000.000.000 | thường | Chi phí |
 | body | `visibility` | enum | ✔ | `public` · `followers` · `private` | thường | Ai xem được |
@@ -138,7 +138,7 @@ calls_ai: no
   2. Bài đăng đồng thời với kiểm nội dung đã xong (mọi ảnh `ready`), nên không có trạng thái "chờ kiểm" của bài. Ảnh chưa xong: `409 MEDIA_NOT_READY`.
   3. `language` do Backend nhận dạng từ `story` (rỗng thì `null`).
   4. `verified` theo §1.2. Ở xa nơi hoặc không có vị trí vẫn `201`; app báo "Bài chưa được xác thực vì bạn ở xa nơi này" (AC-KP-62.3).
-  5. **Gắn chuyến**, nếu có `tripId`: (a) tạo một mục Kỷ niệm cho **mỗi ảnh**, tiêu đề trống, lời kể trống, `source = checkin`; (b) nếu `costVnd` khác `null`, tạo một khoản chi của chuyến: `amountVnd = costVnd`, `description` = tên nơi, `category` = `food` nếu nơi `dining`, `lodging` nếu `lodging`, `tickets` nếu `attraction`, ngày = `visitedOn`, người trả là người đăng và **chia chỉ cho người đăng** (khoản chi cá nhân; người đăng sửa ở Chi tiêu nếu muốn chia nhóm) `[chờ xác nhận — CQ-E07]`. Các thay đổi này ghi nhật ký chuyến ([collab.md](collab.md) §2.17) với người làm là người đăng.
+  5. **Gắn chuyến**, nếu có `tripId`: (a) tạo một mục Kỷ niệm cho **mỗi ảnh**, tiêu đề trống, lời kể trống, `source = checkin`; (b) nếu `costVnd` khác `null`, tạo một khoản chi của chuyến: `amountVnd = costVnd`, `description` = tên nơi, `category` = `food` nếu nơi `dining`, `lodging` nếu `lodging`, `tickets` nếu `attraction`, ngày = `visitedOn`, người trả là người đăng và **chia chỉ cho người đăng** (khoản chi cá nhân; người đăng sửa ở Chi tiêu nếu muốn chia nhóm) `[Sang chốt 17/12/2026 — CQ-E07]`. Các thay đổi này ghi nhật ký chuyến ([collab.md](collab.md) §2.17) với người làm là người đăng.
   6. Bài `visibility = private` không hiện ở bảng tin của ai, kể cả người theo dõi; vẫn gắn chuyến được.
   7. Người theo dõi (bật loại thông báo cộng đồng) nhận `feed.post.created` khi bài `public` hoặc `followers` ([notification.md](notification.md) §1.4).
 - **Lỗi:**
@@ -157,7 +157,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng bài, không trùng bài, không trùng Kỷ niệm, không trùng khoản chi.
 - **Dữ liệu và quyền riêng tư:** ảnh, lời kể là PII; **vị trí không lưu**. Bài `public` thấy được với mọi người dùng app (không có trang web công khai, OQ-24). Không ghi log nội dung bài.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có `post`, `trip_memory`, `expense`.
-- **Câu hỏi mở:** CQ-E05, CQ-E07.
+- **Đã chốt 17/12/2026:** CQ-E05, CQ-E07.
 
 ### 2.3 `PATCH /api/app/v1/feed/posts/{postId}` — sửa bài của mình
 
@@ -176,7 +176,7 @@ calls_ai: no
 - **Quy tắc nghiệp vụ:**
   1. `mediaIds` mới thay danh sách cũ; ảnh bị bỏ khỏi bài thì bỏ giữ ảnh (xoá khỏi kho theo [media.md](media.md) §3.3) **và** bỏ mục Kỷ niệm tương ứng nếu bài gắn chuyến. Ảnh mới phải `checkin`, `ready`.
   2. Sửa `story` thì nhận dạng lại `language` và xoá bản dịch cũ ([feed.md](feed.md) §2.9).
-  3. Sửa `costVnd` khi bài gắn chuyến: cập nhật khoản chi đã tạo **nếu** người dùng chưa sửa nó ở Chi tiêu; đã sửa tay thì không đụng và trả `effects.expenseUpdated = false` `[chờ xác nhận — CQ-E07]`.
+  3. Sửa `costVnd` khi bài gắn chuyến: cập nhật khoản chi đã tạo **nếu** người dùng chưa sửa nó ở Chi tiêu; đã sửa tay thì không đụng và trả `effects.expenseUpdated = false` `[Sang chốt 17/12/2026 — CQ-E07]`.
   4. Đổi `visibility` sang hẹp hơn (vd từ `public` sang `private`): bài biến mất khỏi bảng tin ngay; bình luận và lượt thích giữ nguyên, người không còn xem được thì không thấy.
   5. `verified` không đổi khi sửa.
 - **Lỗi:** `FEED_POST_NOT_FOUND` 404 · `FEED_POST_VERSION_CONFLICT` 409 (`details.currentVersion`; app tải lại rồi sửa tiếp) · `FEED_POST_INVALID` 422 · `FEED_PHOTO_LIMIT_EXCEEDED` 422 · `MEDIA_*`.
@@ -194,7 +194,7 @@ calls_ai: no
 - **Response `200`:** `{ "post": Post, "effects": { "memoryIds": [...], "expenseId": "…" | null } }` (`PUT`); `DELETE`: `{ "post": Post, "removed": { "memoryCount": 1, "expenseRemoved": true } }`.
 - **Quy tắc nghiệp vụ:**
   1. `PUT` làm đúng như §2.2 quy tắc 5. Bài đã gắn một chuyến khác: gỡ chuyến cũ (như `DELETE`) rồi gắn mới, trong một giao dịch.
-  2. `DELETE` gỡ **đúng** các mục Kỷ niệm có `checkinPostId` = bài này và khoản chi do bài tạo (AC-KP-62.5). Khoản chi người dùng đã sửa tay vẫn bị gỡ nếu nó còn liên kết với bài `[chờ xác nhận — CQ-E07]`.
+  2. `DELETE` gỡ **đúng** các mục Kỷ niệm có `checkinPostId` = bài này và khoản chi do bài tạo (AC-KP-62.5). Khoản chi người dùng đã sửa tay vẫn bị gỡ nếu nó còn liên kết với bài `[Sang chốt 17/12/2026 — CQ-E07]`.
   3. Gỡ khoản chi đã có phần chia hay đã ghi "đã đưa" ở chuyến: không xảy ra vì khoản chi do bài tạo chỉ chia cho người đăng.
 - **Lỗi:** `FEED_POST_NOT_FOUND` 404 · `FEED_TRIP_NOT_STARTED` 422 · `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `FEED_POST_NOT_ATTACHED` 409 (`DELETE` khi chưa gắn; app coi là xong) · `COMMON_IDEMPOTENCY_*` (`PUT` cần `Idempotency-Key` vì tạo Kỷ niệm và khoản chi).
 - **Gọi lại và đồng thời:** `PUT` cùng chuyến khi đã gắn ⇒ `200` giữ nguyên, không tạo thêm.
@@ -243,7 +243,7 @@ Mô hình `Post`, `FourRatings`: [feed.md](feed.md) §3.1, §3.2. Mô hình `Med
 
 | Enum | Giá trị → nghĩa | Nguồn |
 |---|---|---|
-| `Post.visibility` | Như [feed.md](feed.md) Enum | AC-KP-62 `[chờ xác nhận — CQ-E05]` |
+| `Post.visibility` | Như [feed.md](feed.md) Enum | AC-KP-62 `[Sang chốt 17/12/2026 — CQ-E05]` |
 
 ### Lỗi theo trường
 
@@ -299,8 +299,8 @@ Bearer `mock:user-a` (có chuyến đang đi `…b0001`), `mock:viewer` (ngườ
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E03 | Lời kể tối đa 2.000 ký tự | §1.2, §2.2 | 2.000 |
-| CQ-E05 | Bộ mức "ai xem được", bắt buộc chọn | §1.2 | `public`, `followers`, `private`; bắt buộc |
-| CQ-E06 | Bán kính "nơi gần chỗ đang đứng" | §2.1 | 2 km |
-| CQ-E07 | Khoản chi tự tạo từ chi phí check-in: chia cho ai, sửa tay rồi thì gỡ chuyến có xoá không | §2.2, §2.3, §2.4 | Chỉ người đăng; cập nhật theo bài nếu chưa sửa tay; gỡ chuyến thì gỡ cả khi đã sửa tay |
+| CQ-E03 | Lời kể tối đa 2.000 ký tự | §1.2, §2.2 | **Đã chốt 17/12/2026:** 2.000 |
+| CQ-E05 | Bộ mức "ai xem được", bắt buộc chọn | §1.2 | **Đã chốt 17/12/2026:** `public`, `followers`, `private`; bắt buộc |
+| CQ-E06 | Bán kính "nơi gần chỗ đang đứng" | §2.1 | **Đã chốt 17/12/2026:** 2 km |
+| CQ-E07 | Khoản chi tự tạo từ chi phí check-in: chia cho ai, sửa tay rồi thì gỡ chuyến có xoá không | §2.2, §2.3, §2.4 | **Đã chốt 17/12/2026:** Chỉ người đăng; cập nhật theo bài nếu chưa sửa tay; gỡ chuyến thì gỡ cả khi đã sửa tay |
 | OQ-12 | Giới hạn tần suất đăng bài | §1.2 | Mở, tạm 20 bài mỗi ngày |

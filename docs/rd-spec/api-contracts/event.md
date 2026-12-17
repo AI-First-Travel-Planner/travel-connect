@@ -25,7 +25,7 @@ calls_ai: no
 - **Đường dẫn:** domain `event` (`/api/app/v1/event/…`). Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
 - **Dữ liệu sự kiện do quản trị nhập** (R-14.7): lưu là hiện trong app ngay, không duyệt lần hai (AC-QT-83.3). Muốn bỏ thì **ẩn**, không xoá (AC-QT-83.4).
 - **Năm kiểu lịch** (`schedule.type`, AC-QT-83.2): `unannounced` chưa công bố · `single_day` một ngày · `date_range` từ ngày đến ngày · `weekly` hằng tuần theo thứ · `monthly_lunar` hằng tháng theo ngày âm lịch.
-- **Backend tính ngày dương** (AC-KP-67.3): với `weekly` và `monthly_lunar`, Backend tính sẵn `upcomingDates[]` (ngày dương lịch, giờ Việt Nam, 90 ngày tới) để app **không** phải đổi âm sang dương. `[chờ xác nhận — CQ-E18]` (PRD ghi "app đổi", ở đây giao cho Backend để một nơi duy nhất sở hữu phép đổi).
+- **Backend tính ngày dương** (AC-KP-67.3): với `weekly` và `monthly_lunar`, Backend tính sẵn `upcomingDates[]` (ngày dương lịch, giờ Việt Nam, 90 ngày tới) để app **không** phải đổi âm sang dương. `[Sang chốt 17/12/2026 — CQ-E18]` (PRD ghi "app đổi", ở đây giao cho Backend để một nơi duy nhất sở hữu phép đổi).
 - **Trạng thái** (`status`) do Backend tính từ lịch và giờ hiện tại: `ongoing` đang diễn ra · `upcoming` sắp tới (còn ít nhất một ngày diễn ra) · `unscheduled` chưa rõ ngày · `ended` đã kết thúc. App hiện nhãn "Đang diễn ra", "Tối nay", "Còn n ngày", "Chưa rõ ngày" theo `status` và `nextDate` (AC-KP-67.1).
 - **Thiếu ≠ 0** (BR-01): ngày, giờ, phí chưa rõ thì `null` và app hiện "chưa xác định", "Giờ chưa xác định", "Vé chưa xác định". Phí **miễn phí** là một giá trị riêng (`free`), không phải `0` thay cho không biết.
 - **Sự kiện kết thúc** (AC-QT-83.5): quá ngày kết thúc thì **rời** danh sách chung và bản đồ; người đã tham gia vẫn thấy ở tab "Đã kết thúc" (`joinedByMe=true`, `status=ended`).
@@ -114,7 +114,7 @@ calls_ai: no
 - **Lỗi:** `EVENT_NOT_FOUND` 404.
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Khác GĐ1:** **endpoint mới**.
-- **Câu hỏi mở:** CQ-E18.
+- **Đã chốt 17/12/2026:** CQ-E18.
 
 ### 2.3 `PUT`, `DELETE /api/app/v1/event/events/{eventId}/participation` — tham gia, huỷ tham gia
 
@@ -125,7 +125,7 @@ calls_ai: no
 - **Response `200`:** `{ "joinedByMe": true, "participantCount": 129 }`.
 - **Quy tắc nghiệp vụ:**
   1. PUT hai lần, DELETE hai lần đều `200` (idempotent).
-  2. Tham gia **tự thêm sự kiện vào Đã lưu** (`kind = event`, [saved.md](saved.md) §2.1), theo thông báo "Xem ở Đã lưu" ở mockup; huỷ tham gia **không** bỏ lưu `[chờ xác nhận — CQ-E18]`.
+  2. Tham gia **tự thêm sự kiện vào Đã lưu** (`kind = event`, [saved.md](saved.md) §2.1), theo thông báo "Xem ở Đã lưu" ở mockup; huỷ tham gia **không** bỏ lưu `[Sang chốt 17/12/2026 — CQ-E18]`.
   3. Sự kiện `ended`: `409 EVENT_ENDED`.
   4. Tham gia không đặt vé, không giữ chỗ; chỉ để hiện "ai tham gia" và để nhận thông báo đổi lịch.
 - **Lỗi:** `EVENT_NOT_FOUND` 404 · `EVENT_ENDED` 409.
@@ -139,7 +139,7 @@ calls_ai: no
 - **Auth:** Bearer.
 - **Request:** query `limit` (1–50, mặc định 20), `cursor`.
 - **Response `200`:** `{ "total": 128, "people": ProfileCard[] }` (người mình theo dõi trước, rồi tới người khác), `page`.
-- **Quy tắc nghiệp vụ:** `total` đếm mọi người tham gia (trừ người đã chặn nhau). `people` chỉ gồm người mình **theo dõi** và người có hồ sơ `public` (hồ sơ `private` mà mình không theo dõi chỉ được đếm trong `total`, không hiện tên) `[chờ xác nhận — CQ-E18]`. Chính mình đứng đầu nếu đã tham gia. Chưa ai tham gia: `total = 0`, app hiện "Chưa có ai. Bạn có thể là người đầu tiên."
+- **Quy tắc nghiệp vụ:** `total` đếm mọi người tham gia (trừ người đã chặn nhau). `people` chỉ gồm người mình **theo dõi** và người có hồ sơ `public` (hồ sơ `private` mà mình không theo dõi chỉ được đếm trong `total`, không hiện tên) `[Sang chốt 17/12/2026 — CQ-E18]`. Chính mình đứng đầu nếu đã tham gia. Chưa ai tham gia: `total = 0`, app hiện "Chưa có ai. Bạn có thể là người đầu tiên."
 - **Lỗi:** `EVENT_NOT_FOUND` 404.
 - **Khác GĐ1:** **endpoint mới**.
 
@@ -159,7 +159,7 @@ calls_ai: no
 - **Quy tắc nghiệp vụ:**
   1. `matchingDates` là các ngày vừa nằm trong chuyến vừa là lần diễn ra; chỉ chuyến có ít nhất một ngày trùng mới hiện (AC-KP-67.2). `needsDatePick = false` khi chỉ có một ngày trùng, app tự chọn; nhiều ngày trùng thì người dùng chọn.
   2. Sự kiện **chưa rõ ngày** (`unscheduled`): `meta.eventDateKnown = false`, trả mọi chuyến mình sửa được, chưa kết thúc, `needsDatePick = true`, `matchingDates = []`; người dùng **tự chọn ngày** trong chuyến (AC-KP-67.2).
-  3. Điểm đến của chuyến không buộc phải trùng; app báo trước nếu xa (như [place.md](place.md) §2.4 `farFromPlace`, `[chờ xác nhận — CQ-E18]`).
+  3. Điểm đến của chuyến không buộc phải trùng; app báo trước nếu xa (như [place.md](place.md) §2.4 `farFromPlace`, `[Sang chốt 17/12/2026 — CQ-E18]`).
   4. **Thêm** thật là [itinerary.md](itinerary.md) §2.3 với `eventId` (thêm field, xem "Sửa kèm" ở README §3); hoạt động mới có `source = event`, lưu bản chụp tên, nơi tổ chức, toạ độ, giờ và phí (nếu biết).
 - **Lỗi:** `EVENT_NOT_FOUND` 404 · `EVENT_ENDED` 409.
 - **Khác GĐ1:** **endpoint mới**.
@@ -258,4 +258,4 @@ Bearer `mock:user-a`.
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E18 | Ai đổi âm sang dương (Backend, khác PRD "app đổi"); tham gia tự lưu; người hồ sơ riêng tư tham gia chỉ được đếm; chuyến xa điểm đến sự kiện vẫn thêm được | §1.2, §2.3, §2.4, §2.5 | Như ghi |
+| CQ-E18 | Ai đổi âm sang dương (Backend, khác PRD "app đổi"); tham gia tự lưu; người hồ sơ riêng tư tham gia chỉ được đếm; chuyến xa điểm đến sự kiện vẫn thêm được | §1.2, §2.3, §2.4, §2.5 | **Đã chốt 17/12/2026:** Như ghi |

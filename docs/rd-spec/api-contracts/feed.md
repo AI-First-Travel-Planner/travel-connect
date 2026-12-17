@@ -28,12 +28,12 @@ calls_ai: no
 
 - **Đường dẫn:** domain `feed`, tiền tố `/api/app/v1/feed/`. Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
 - **Hai loại bài (`kind`):** `checkin` (bài check-in, [checkin.md](checkin.md)) và `trip` (chuyến đã đăng lên Khám phá, [share.md](share.md) §2.3). Cùng mô hình `Post` (§3.1); field riêng của từng loại là `null` ở loại kia.
-- **Phân trang theo con trỏ** (khác README §1.5): bảng tin cuộn vô tận, bài mới đến liên tục nên số trang (`offset`) bị lệch. Danh sách ở file này nhận `limit` (1–50, mặc định 20) và `cursor` (chuỗi trong suốt, lấy từ `page.nextCursor`), trả `page { nextCursor, hasMore }` **thay cho** `pagination`. Việc này đổi quy ước chung, nên phải sửa `_conventions.md` trước khi chính thức `[chờ xác nhận — CQ-E01]`.
+- **Phân trang theo con trỏ** (khác README §1.5): bảng tin cuộn vô tận, bài mới đến liên tục nên số trang (`offset`) bị lệch. Danh sách ở file này nhận `limit` (1–50, mặc định 20) và `cursor` (chuỗi trong suốt, lấy từ `page.nextCursor`), trả `page { nextCursor, hasMore }` **thay cho** `pagination`. Việc này đổi quy ước chung, nên phải sửa `_conventions.md` trước khi chính thức `[Sang chốt 17/12/2026 — CQ-E01]`.
 - **Ai thấy bài** (R-12.1, R-12.4): bài chỉ hiện với người gọi khi cả bốn điều kiện đúng: (1) mức xem của bài cho phép (§3.1 `visibility`); (2) hai người **chưa chặn nhau**; (3) người gọi **chưa ẩn** bài đó hay ẩn mọi bài của tác giả; (4) bài chưa bị quản trị ẩn (`status = visible`). Không đủ một trong bốn thì bài **không có trong danh sách** và `GET` trả `404 FEED_POST_NOT_FOUND`, như không tồn tại. Backend **không bao giờ** nói là do chặn.
 - **Vị trí người gọi nằm trong thân, không nằm trong URL** (nhạy cảm, không lưu, không ghi log): bảng tin tab "nơi đang ở" dùng `POST` đọc (§2.1) như [ontrip.md](ontrip.md) §2.1.
 - **Tab "nơi đang ở"** (AC-KP-61.1): bài trong **15 km** quanh vị trí, gần trước. Chưa cho vị trí thì theo thành phố của chuyến đang đi, nếu không có thì theo thành phố người dùng đã chọn (`destinationId`). Không có cả ba: trả danh sách rỗng và `meta.basis = none`, app mời chọn thành phố.
-- **Tab "Dành cho bạn":** bài công khai, xếp theo độ hợp (điểm đến và sở thích trong hồ sơ du lịch) rồi mới trước `[chờ xác nhận — CQ-E02]`. **Tab "Bạn bè":** bài của người mình **theo dõi**, mới trước (AC-KP-61.2); gồm cả bài mức "chỉ người theo dõi".
-- **Bình luận** (AC-KP-63.1, 63.2): hai tầng. Trả lời một bình luận gốc thì nằm ngay dưới nó. Trả lời một **câu trả lời** thì vẫn xếp dưới bình luận gốc đó, kèm `replyToAccount` để app hiện "trả lời Lan". Xoá bình luận gốc thì mọi câu trả lời của nó cũng mất. Tối đa 1.000 ký tự mỗi bình luận `[chờ xác nhận — CQ-E03]`.
+- **Tab "Dành cho bạn":** bài công khai, xếp theo độ hợp (điểm đến và sở thích trong hồ sơ du lịch) rồi mới trước `[Sang chốt 17/12/2026 — CQ-E02]`. **Tab "Bạn bè":** bài của người mình **theo dõi**, mới trước (AC-KP-61.2); gồm cả bài mức "chỉ người theo dõi".
+- **Bình luận** (AC-KP-63.1, 63.2): hai tầng. Trả lời một bình luận gốc thì nằm ngay dưới nó. Trả lời một **câu trả lời** thì vẫn xếp dưới bình luận gốc đó, kèm `replyToAccount` để app hiện "trả lời Lan". Xoá bình luận gốc thì mọi câu trả lời của nó cũng mất. Tối đa 1.000 ký tự mỗi bình luận `[Sang chốt 17/12/2026 — CQ-E03]`.
 - **Ai xoá được bình luận:** người viết, và tác giả của bài (xoá bình luận dưới bài của mình).
 - **Công tắc dịch** (AC-KP-78.1, 78.2): chỉ dịch **sang tiếng Việt** (app chỉ có tiếng Việt, journal mục 36). Khi `autoTranslatePosts = true` ở Cài đặt, Backend đính sẵn `translation` vào bài có `language` khác `vi`; khi tắt, `translation = null` và người dùng bấm nút để gọi §2.9. Công tắc là field mới của Cài đặt ([account.md](account.md) §3.3, mặc định `false`).
 - **Idempotency:** `POST` tạo bình luận cần `Idempotency-Key`. `PUT`/`DELETE` thích là đặt trạng thái nên không cần.
@@ -117,10 +117,10 @@ calls_ai: no
 | `COMMON_VALIDATION_FAILED` | 422 | `tab` lạ, `limit` ngoài khoảng, `cursor` hỏng | Tải lại từ trang đầu |
 | `FEED_DESTINATION_NOT_FOUND` | 404 | `destinationId` không có | Mời chọn lại thành phố |
 
-- **Gọi lại và đồng thời:** đọc, tự idempotent. `cursor` hết hiệu lực (sau 1 giờ `[chờ xác nhận — CQ-E01]`) thì app tải lại từ trang đầu.
+- **Gọi lại và đồng thời:** đọc, tự idempotent. `cursor` hết hiệu lực (sau 1 giờ `[Sang chốt 17/12/2026 — CQ-E01]`) thì app tải lại từ trang đầu.
 - **Dữ liệu và quyền riêng tư:** `location` là vị trí chính xác, dữ liệu nhạy cảm; Backend chỉ dùng để tính khoảng cách trong lời gọi này, **không lưu, không ghi log** (như [ontrip.md](ontrip.md) §2.1). Bài là dữ liệu của người đăng, mức xem quyết ai thấy.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có `post`, `follow`, `block`, chỉ mục khoảng cách (TECH-ARCHITECTURE v0.3 §4.5).
-- **Câu hỏi mở:** CQ-E01, CQ-E02.
+- **Đã chốt 17/12/2026:** CQ-E01, CQ-E02.
 
 ### 2.2 `GET /api/app/v1/feed/posts/{postId}` — một bài đầy đủ
 
@@ -159,7 +159,7 @@ calls_ai: no
 ], "page": { "nextCursor": null, "hasMore": false } }
 ```
 
-- **Quy tắc nghiệp vụ:** bình luận của người đã chặn nhau với người gọi **không hiện** (kể cả câu trả lời). Bình luận của tài khoản đã xoá hiện tên "Người dùng đã xoá" `[chờ xác nhận — CQ-E03]`. Muốn xem hết câu trả lời của một bình luận gốc: `GET /api/app/v1/feed/comments/{commentId}/replies`, cùng khuôn `limit`, `cursor`, `page`, trả `Comment` là câu trả lời, cũ trước.
+- **Quy tắc nghiệp vụ:** bình luận của người đã chặn nhau với người gọi **không hiện** (kể cả câu trả lời). Bình luận của tài khoản đã xoá hiện tên "Người dùng đã xoá" `[Sang chốt 17/12/2026 — CQ-E03]`. Muốn xem hết câu trả lời của một bình luận gốc: `GET /api/app/v1/feed/comments/{commentId}/replies`, cùng khuôn `limit`, `cursor`, `page`, trả `Comment` là câu trả lời, cũ trước.
 - **Lỗi:** `FEED_POST_NOT_FOUND` 404 · `FEED_COMMENT_NOT_FOUND` 404 (cho `…/replies`).
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** bình luận là PII (có thể nhắc tên, nơi); không ghi log nội dung.
@@ -176,7 +176,7 @@ calls_ai: no
 
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
-| body | `text` | string | ✔ | 1–1.000 ký tự sau khi bỏ khoảng trắng hai đầu `[chờ xác nhận — CQ-E03]` | PII | Nội dung |
+| body | `text` | string | ✔ | 1–1.000 ký tự sau khi bỏ khoảng trắng hai đầu `[Sang chốt 17/12/2026 — CQ-E03]` | PII | Nội dung |
 | body | `replyToCommentId` | UUIDv7 \| null | — | Một bình luận của bài này; `null` = bình luận gốc | thường | Trả lời câu nào |
 
 ```json
@@ -210,10 +210,10 @@ calls_ai: no
 - **Màn gọi và luồng:** nút tim ở RD-60, RD-09.
 - **Auth:** Bearer; ai thấy được bài.
 - **Response `200`:** `{ "postId": "…", "likedByMe": true, "likeCount": 13 }` (`PUT`); `likedByMe = false` (`DELETE`).
-- **Quy tắc nghiệp vụ:** mỗi người một lượt thích mỗi bài. `PUT` khi đã thích, `DELETE` khi chưa thích: đều `200`, không đổi. Thích bài của người khác gửi thông báo `feed.like.received` một lần cho tác giả (không lặp khi bấm bỏ rồi thích lại trong 24 giờ `[chờ xác nhận — CQ-E03]`).
+- **Quy tắc nghiệp vụ:** mỗi người một lượt thích mỗi bài. `PUT` khi đã thích, `DELETE` khi chưa thích: đều `200`, không đổi. Thích bài của người khác gửi thông báo `feed.like.received` một lần cho tác giả (không lặp khi bấm bỏ rồi thích lại trong 24 giờ `[Sang chốt 17/12/2026 — CQ-E03]`).
 - **Lỗi:** `FEED_POST_NOT_FOUND` 404.
 - **Gọi lại và đồng thời:** `PUT`, `DELETE` đặt trạng thái nên tự idempotent.
-- **Dữ liệu và quyền riêng tư:** ai thích gì: chỉ tác giả thấy số, không có danh sách người thích `[chờ xác nhận — CQ-E03]`.
+- **Dữ liệu và quyền riêng tư:** ai thích gì: chỉ tác giả thấy số, không có danh sách người thích `[Sang chốt 17/12/2026 — CQ-E03]`.
 - **Khác GĐ1:** **endpoint mới**.
 
 ### 2.7 `PUT` và `DELETE /api/app/v1/feed/comments/{commentId}/like` — thích, bỏ thích bình luận
@@ -277,12 +277,12 @@ calls_ai: no
   1. Dịch **chữ của bài** (`story` của bài check-in, `caption` của bài chuyến), không dịch tên nơi, bình luận hay ảnh.
   2. Bài đã là tiếng Việt (`language = vi`): `422 FEED_TRANSLATION_NOT_NEEDED`. Bài chưa nhận ra ngôn ngữ (`language = null`): dịch bằng nhận dạng tự động của dịch vụ dịch.
   3. Bản dịch được lưu theo bài (một bản mỗi ngôn ngữ đích) và dùng lại cho mọi người, để không gọi dịch vụ ngoài hai lần cho cùng bài. Sửa chữ của bài thì xoá bản dịch.
-  4. **Không trừ hạn mức AI** (AC-KP-78.3). Có giới hạn tần suất chống lạm dụng `[chờ xác nhận — CQ-E04]`.
+  4. **Không trừ hạn mức AI** (AC-KP-78.3). Có giới hạn tần suất chống lạm dụng `[Sang chốt 17/12/2026 — CQ-E04]`.
 - **Lỗi:** `FEED_POST_NOT_FOUND` 404 · `FEED_TRANSLATION_NOT_NEEDED` 422 · `FEED_TRANSLATION_UNAVAILABLE` 503 (dịch vụ dịch lỗi; app báo "Chưa dịch được lúc này", thử lại sau) · `COMMON_RATE_LIMITED` 429.
 - **Gọi lại và đồng thời:** gọi lại trả bản đã lưu.
 - **Dữ liệu và quyền riêng tư:** chữ của bài được gửi cho dịch vụ dịch máy (§3.5). Không gửi tên tác giả, mã bài, ảnh.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có tích hợp dịch (TECH-ARCHITECTURE v0.3 §4.6).
-- **Câu hỏi mở:** CQ-E04.
+- **Đã chốt 17/12/2026:** CQ-E04.
 
 ## 3. Mô hình dữ liệu
 
@@ -300,7 +300,7 @@ calls_ai: no
 | `caption` | string | ✔ | Chưa viết, hoặc bài check-in | PII | Bài chuyến: lời giới thiệu ([share.md](share.md) §3.2) |
 | `ratings` | `FourRatings` | ✔ | Không chấm, hoặc bài chuyến | thường | §3.2; mặt nào không chấm là `null` |
 | `costVnd` | integer | ✔ | Không nhập | thường | VND số nguyên |
-| `visibility` | enum | — | | thường | `public` · `followers` · `private` `[chờ xác nhận — CQ-E05]`; bài chuyến luôn `public` |
+| `visibility` | enum | — | | thường | `public` · `followers` · `private` `[Sang chốt 17/12/2026 — CQ-E05]`; bài chuyến luôn `public` |
 | `verified` | boolean | — | | thường | Đã xác thực: đăng trong 1 km và trong ngày (R-09.6); bài chuyến luôn `false` |
 | `language` | string | ✔ | Chưa nhận ra | thường | ISO 639-1, Backend nhận dạng khi đăng |
 | `translation` | `Translation` | ✔ | Không cần dịch, hoặc công tắc tắt | PII | §3.4 |
@@ -369,7 +369,7 @@ Chỉ giữ **in đậm** (`**…**`), *in nghiêng* (`*…*`), danh sách (`- �
 |---|---|---|
 | `Post.kind` | `checkin` bài check-in · `trip` bài chuyến | FR-KP-62, FR-CD-48 |
 | `Post.status` | `visible` hiện · `hidden` bị ẩn | FR-QT-80 |
-| `Post.visibility` | `public` công khai · `followers` chỉ người theo dõi · `private` chỉ mình tôi | AC-KP-62 "ai xem được" `[chờ xác nhận — CQ-E05]` |
+| `Post.visibility` | `public` công khai · `followers` chỉ người theo dõi · `private` chỉ mình tôi | AC-KP-62 "ai xem được" `[Sang chốt 17/12/2026 — CQ-E05]` |
 | `tab` | `nearby` nơi đang ở · `for_you` Dành cho bạn · `following` Bạn bè | AC-KP-61 |
 | `meta.basis` | `location` · `trip_city` · `chosen_city` · `none` | AC-KP-61.1 |
 
@@ -393,7 +393,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường: `text`, `rep
 | Dữ liệu | Phân loại | Nằm ở | Giữ bao lâu | Khi xoá tài khoản |
 |---|---|---|---|---|
 | Bài, ảnh | PII | Cơ sở dữ liệu Backend; ảnh ở kho ảnh ([media.md](media.md)) | Tới khi tác giả xoá | Xoá |
-| Bình luận | PII | Cơ sở dữ liệu Backend | Tới khi xoá bình luận hoặc bài | Xoá bình luận của người đó; câu trả lời của người khác dưới nó cũng mất `[chờ xác nhận — CQ-E03]` |
+| Bình luận | PII | Cơ sở dữ liệu Backend | Tới khi xoá bình luận hoặc bài | Xoá bình luận của người đó; câu trả lời của người khác dưới nó cũng mất `[Sang chốt 17/12/2026 — CQ-E03]` |
 | Lượt thích | thường | Cơ sở dữ liệu Backend | Tới khi bỏ thích hoặc xoá bài | Xoá |
 | Bản dịch | PII | Cơ sở dữ liệu Backend | Tới khi bài sửa chữ hoặc bị xoá | Xoá cùng bài |
 | Vị trí ở §2.1 | nhạy cảm | Không lưu | Chỉ trong lời gọi | — |
@@ -441,9 +441,9 @@ Bearer `mock:user-a`, `mock:user-b` (đã chặn nhau với `user-a`), `mock:vie
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E01 | Phân trang theo con trỏ cho danh sách cuộn vô tận (đổi `_conventions.md`); `cursor` hết hạn sau bao lâu | §1.2, §2.1 | Con trỏ, `page {nextCursor, hasMore}`; hết hạn 1 giờ |
-| CQ-E02 | Cách xếp tab "Dành cho bạn" | §2.1 | Hợp điểm đến và sở thích, rồi mới trước; chưa có thuật toán |
-| CQ-E03 | Bình luận tối đa 1.000 ký tự; hai tầng; không có danh sách người thích; bình luận của tài khoản đã xoá thế nào | §1.2, §2.4, §2.6 | Như đã ghi; xoá tài khoản thì xoá bình luận và câu trả lời dưới nó |
-| CQ-E04 | Giới hạn tần suất dịch bài | §2.9 | Mở, theo OQ-12 |
-| CQ-E05 | Bộ mức "ai xem được" của bài check-in | §3.1 | `public`, `followers`, `private` |
+| CQ-E01 | Phân trang theo con trỏ cho danh sách cuộn vô tận (đổi `_conventions.md`); `cursor` hết hạn sau bao lâu | §1.2, §2.1 | **Đã chốt 17/12/2026:** Con trỏ, `page {nextCursor, hasMore}`; hết hạn 1 giờ |
+| CQ-E02 | Cách xếp tab "Dành cho bạn" | §2.1 | **Đã chốt 17/12/2026:** Hợp điểm đến và sở thích, rồi mới trước; chưa có thuật toán |
+| CQ-E03 | Bình luận tối đa 1.000 ký tự; hai tầng; không có danh sách người thích; bình luận của tài khoản đã xoá thế nào | §1.2, §2.4, §2.6 | **Đã chốt 17/12/2026:** Như đã ghi; xoá tài khoản thì xoá bình luận và câu trả lời dưới nó |
+| CQ-E04 | Giới hạn tần suất dịch bài | §2.9 | **Đã chốt 17/12/2026:** Mở, theo OQ-12 |
+| CQ-E05 | Bộ mức "ai xem được" của bài check-in | §3.1 | **Đã chốt 17/12/2026:** `public`, `followers`, `private` |
 | OQ-25 | Nhà cung cấp dịch máy; có giữ nội dung gửi tới không | §3.5 | Mở, chốt ở ADR phía Backend |

@@ -199,7 +199,7 @@ Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026
 | Chưa có chat, thời gian thực | chat.md, realtime.md: nhóm chuyến, nhắn riêng, @La Cà, WebSocket với con trỏ `since` | FR-KP-72, 73, FR-NN-89 | Module mới, **gọi AI**; giao thức WebSocket cần ADR; app cần thêm thư viện (CQ-E22, rule 00 §C) |
 | Chưa có hộp thông báo, FCM | notification.md; thêm trạng thái quyền vào bản ghi máy (account.md §3.7); `Settings.autoTranslatePosts` | FR-KP-76, 77, FR-NN-90 | Module mới; Data safety khai FCM |
 | Chưa có sự kiện, tham gia | event.md; `itinerary.md` §2.3 thêm `source = event`, `eventId` | FR-KP-67 | Cần CR; dữ liệu do web quản trị nhập (AD-07) |
-| Chưa có tìm tổng hợp, bản đồ khám phá | search.md, discover-map.md; `Tour.meetingPoint` (tour.md §3.2) | FR-KP-65, 66 | Cần CR; truy vấn theo khung (PostGIS) |
+| Chưa có tìm tổng hợp, bản đồ khám phá | search.md, discover-map.md (6 lớp, không có lớp tour) | FR-KP-65, 66 | Cần CR; truy vấn theo khung (PostGIS) |
 | Chưa có Đã lưu | saved.md | FR-KP-59 | Endpoint mới |
 | Chưa có chép, nhờ AI chỉnh chuyến chia sẻ | shared-trip.md; `PlanJob.source`, `PlanOption.droppedFromSource` (plan.md §3) | FR-KP-64 | Endpoint mới, **gọi AI** (một lượt `plan`) |
 | Loại ảnh | media.md thêm `chat_image`, `contribution`; dùng `checkin`, `avatar` | FR-NN-87 | Additive |
@@ -360,28 +360,28 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-M05 | Chữ ký 15 phút; ảnh chưa gắn xoá sau 24 giờ; kiểm quá 60 giây là lỗi | media.md §1.2, §2.2, §3.3 | Mở, tạm như vậy |
 | CQ-M06 | URL ký có tự hết hạn không | media.md §1.2, §2.3 | Mở, tạm không; ẩn hoặc xoá thì đổi sang `private` |
 | OQ-15 | Nguồn dự báo thời tiết theo giờ | ontrip.md §2.1 | Mở |
-| CQ-E01 | Phân trang theo con trỏ cho danh sách cuộn vô tận (đổi `_conventions.md`); `cursor` hết hạn 1 giờ | §1.5 · feed.md §2.1 | Mở, tạm như ghi; cần sửa `_conventions.md` |
-| CQ-E02 | Cách xếp tab "Dành cho bạn"; thứ tự chuyến chia sẻ | feed.md §2.1 · shared-trip.md §2.1 | Mở, tạm hợp điểm đến và sở thích rồi mới trước; nhiều lượt thích rồi mới trước |
-| CQ-E03 | Bình luận 1.000 ký tự, hai tầng, không danh sách người thích, xoá tài khoản; lời kể check-in 2.000 ký tự | feed.md §2.4 · checkin.md §2.2 | Mở, tạm như ghi |
-| CQ-E04 | Giới hạn tần suất dịch bài | feed.md §2.9 | Mở, theo OQ-12 |
-| CQ-E05 | Bộ mức "ai xem được" của bài: `public`, `followers`, `private`, bắt buộc chọn | feed.md §3.1 · checkin.md §1.2 | Mở, tạm như ghi |
-| CQ-E06 | Bán kính "nơi gần chỗ đang đứng" khi check-in | checkin.md §2.1 | Mở, tạm 2 km |
-| CQ-E07 | Khoản chi tự tạo từ check-in: chia cho ai, gỡ chuyến có xoá khi đã sửa tay | checkin.md §2.2 → 2.4 | Mở, tạm chỉ người đăng; gỡ cả khi đã sửa tay |
-| CQ-E08 | Ngày lịch của chuyến chưa kết thúc có lộ cho người lạ không | shared-trip.md §1.2, §2.2 | Mở, tạm không lộ, chỉ `dayCount` |
-| CQ-E09 | Số người, ngày đi của chuyến chép; chủ chuyến có nhận thông báo khi có người chép | shared-trip.md §2.3 | Mở, tạm 1 người, ngày mai, không thông báo |
-| CQ-E10 | Điểm chung gộp chấm sao và bốn tiêu chí check-in; nhận xét 500 ký tự; không cần đã đến nơi | place.md §1.2, §2.5 | Mở, tạm như ghi |
-| CQ-E11 | Ảnh nơi lấy từ đâu ngoài bài check-in (B-06) | place.md §2.1 | Mở, tạm chỉ ảnh bài check-in |
-| CQ-E12 | Trùng nơi (50 m và tên gần giống); hạn mức kiểm link, đóng góp; giữ đóng góp 12 tháng | place.md §2.8, §2.9 | Mở, tạm như ghi |
-| CQ-E13 | Đóng góp có kèm ảnh (loại `contribution`) | place.md §2.9 | Mở, tạm có, tối đa 3 |
-| CQ-E14 | Luật tên người dùng, đổi 1 lần mỗi 30 ngày, nền tảng liên kết, trả tên sau 30 ngày | profile.md §1.2, §2.2 | Mở, tạm như ghi |
-| CQ-E15 | Hồ sơ `private` ẩn gì; theo dõi không cần chấp nhận; chuyến đi cùng; chỉ trả thành phố đã tới | profile.md §1.2, §2.7, §2.9 | Mở, tạm như ghi |
-| CQ-E16 | Chặn trong chuyến chung; bài ẩn mở bằng đường dẫn; hạn mức chặn, báo cáo; `note` khi `other`; giữ báo cáo 12 tháng | safety.md §1.2, §2.1, §2.3, §2.6 | Mở, tạm như ghi |
-| CQ-E17 | Bài đã ẩn vẫn ở Đã lưu; không lưu bài của mình; tối đa 1.000 mục; tác giả không thấy số lượt lưu | saved.md §1.2, §2.1 | Mở, tạm như ghi |
-| CQ-E18 | Ai đổi âm sang dương (Backend, khác PRD "app đổi"); tham gia tự lưu; người hồ sơ riêng tư chỉ được đếm; chuyến xa vẫn thêm được | event.md §1.2, §2.3 → 2.5 | Mở, tạm như ghi |
-| CQ-E19 | Tìm gần đây lưu ở máy chủ; tìm người theo tên hiển thị; nguồn gợi ý; lớp "Lịch trình" ghim ở điểm dừng đầu tiên | search.md §1.2, §2.1 · discover-map.md §2.1 | Mở, tạm như ghi |
-| CQ-E20 | Tour thêm `meetingPoint` để lên bản đồ | discover-map.md §2.1 · tour.md §3.2 | Mở, tạm thêm additive |
-| CQ-E21 | Người mới vào nhóm chỉ thấy tin từ lúc vào; thu hồi bất kỳ lúc nào; nhóm một người gọi được La Cà; 30 tin mỗi phút; không có "đã xem" | chat.md §1.2, §2.3, §2.5, §2.7, §2.9 | Mở, tạm như ghi |
-| CQ-E22 | App cần thêm thư viện WebSocket (`web_socket_channel`, BSD-3) ngoài `02-tech-stack.md`; cần Sang gật, ghim phiên bản, ADR giao thức | realtime.md §2.1, §3 | Mở, chưa thêm |
-| CQ-E23 | Hộp thông báo 90 ngày; loại tắt vẫn ghi hộp trừ `community`; chat không vào hộp; `plan.job.completed`, `event.changed` theo `tripChanges`; không đẩy `delayAndWeather`; đẩy chat chỉ "Tin nhắn mới" | notification.md §1.2, §1.4, §2.6 | Mở, tạm như ghi |
+| CQ-E01 | Phân trang theo con trỏ cho danh sách cuộn vô tận (đổi `_conventions.md`); `cursor` hết hạn 1 giờ | §1.5 · feed.md §2.1 | **Đã chốt 17/12/2026**, giữ như bản nháp; ghi chú: cần sửa `_conventions.md` |
+| CQ-E02 | Cách xếp tab "Dành cho bạn"; thứ tự chuyến chia sẻ | feed.md §2.1 · shared-trip.md §2.1 | **Đã chốt 17/12/2026**, giữ như bản nháp: Hợp điểm đến và sở thích rồi mới trước; nhiều lượt thích rồi mới trước |
+| CQ-E03 | Bình luận 1.000 ký tự, hai tầng, không danh sách người thích, xoá tài khoản; lời kể check-in 2.000 ký tự | feed.md §2.4 · checkin.md §2.2 | **Đã chốt 17/12/2026**, giữ như bản nháp |
+| CQ-E04 | Giới hạn tần suất dịch bài | feed.md §2.9 | **Đã chốt 17/12/2026**, giữ như bản nháp: Theo OQ-12 |
+| CQ-E05 | Bộ mức "ai xem được" của bài: `public`, `followers`, `private`, bắt buộc chọn | feed.md §3.1 · checkin.md §1.2 | **Đã chốt 17/12/2026**, giữ như bản nháp |
+| CQ-E06 | Bán kính "nơi gần chỗ đang đứng" khi check-in | checkin.md §2.1 | **Đã chốt 17/12/2026**, giữ như bản nháp: 2 km |
+| CQ-E07 | Khoản chi tự tạo từ check-in: chia cho ai, gỡ chuyến có xoá khi đã sửa tay | checkin.md §2.2 → 2.4 | **Đã chốt 17/12/2026**, giữ như bản nháp: Chỉ người đăng; gỡ cả khi đã sửa tay |
+| CQ-E08 | Ngày lịch của chuyến chưa kết thúc có lộ cho người lạ không | shared-trip.md §1.2, §2.2 | **Đã chốt 17/12/2026: hiện ngày đi** (khác đề xuất giấu ngày) |
+| CQ-E09 | Số người, ngày đi của chuyến chép; chủ chuyến có nhận thông báo khi có người chép | shared-trip.md §2.3 | **Đã chốt 17/12/2026**, giữ như bản nháp: 1 người, ngày mai, không thông báo |
+| CQ-E10 | Điểm chung gộp chấm sao và bốn tiêu chí check-in; nhận xét 500 ký tự; không cần đã đến nơi | place.md §1.2, §2.5 | **Đã chốt 17/12/2026**, giữ như bản nháp |
+| CQ-E11 | Ảnh nơi lấy từ đâu ngoài bài check-in (B-06) | place.md §2.1 | **Đã chốt 17/12/2026**, giữ như bản nháp: Chỉ ảnh bài check-in |
+| CQ-E12 | Trùng nơi (50 m và tên gần giống); hạn mức kiểm link, đóng góp; giữ đóng góp 12 tháng | place.md §2.8, §2.9 | **Đã chốt 17/12/2026**, giữ như bản nháp |
+| CQ-E13 | Đóng góp có kèm ảnh (loại `contribution`) | place.md §2.9 | **Đã chốt 17/12/2026**, giữ như bản nháp: Có, tối đa 3 |
+| CQ-E14 | Luật tên người dùng, đổi 1 lần mỗi 30 ngày, nền tảng liên kết, trả tên sau 30 ngày | profile.md §1.2, §2.2 | **Đã chốt 17/12/2026**, giữ như bản nháp |
+| CQ-E15 | Hồ sơ `private` ẩn gì; theo dõi không cần chấp nhận; chuyến đi cùng; chỉ trả thành phố đã tới | profile.md §1.2, §2.7, §2.9 | **Đã chốt 17/12/2026**, giữ như bản nháp |
+| CQ-E16 | Chặn trong chuyến chung; bài ẩn mở bằng đường dẫn; hạn mức chặn, báo cáo; `note` khi `other`; giữ báo cáo 12 tháng | safety.md §1.2, §2.1, §2.3, §2.6 | **Đã chốt 17/12/2026**, giữ như bản nháp |
+| CQ-E17 | Bài đã ẩn vẫn ở Đã lưu; không lưu bài của mình; tối đa 1.000 mục; tác giả không thấy số lượt lưu | saved.md §1.2, §2.1 | **Đã chốt 17/12/2026**, giữ như bản nháp |
+| CQ-E18 | Ai đổi âm sang dương (Backend, khác PRD "app đổi"); tham gia tự lưu; người hồ sơ riêng tư chỉ được đếm; chuyến xa vẫn thêm được | event.md §1.2, §2.3 → 2.5 | **Đã chốt 17/12/2026**, giữ như bản nháp |
+| CQ-E19 | Tìm gần đây lưu ở máy chủ; tìm người theo tên hiển thị; nguồn gợi ý; lớp "Lịch trình" ghim ở điểm dừng đầu tiên | search.md §1.2, §2.1 · discover-map.md §2.1 | **Đã chốt 17/12/2026**, giữ như bản nháp |
+| CQ-E20 | Có đưa tour lên bản đồ khám phá không | discover-map.md §2.1 | **Đã chốt 17/12/2026: không**; bỏ `meetingPoint`, bản đồ 6 lớp (PRD FR-KP-66, RD-02 cần sửa) |
+| CQ-E21 | Người mới vào nhóm chỉ thấy tin từ lúc vào; thu hồi bất kỳ lúc nào; nhóm một người gọi được La Cà; 30 tin mỗi phút; không có "đã xem" | chat.md §1.2, §2.3, §2.5, §2.7, §2.9 | **Đã chốt 17/12/2026**, giữ như bản nháp |
+| CQ-E22 | App cần thêm thư viện WebSocket (`web_socket_channel`) ngoài `02-tech-stack.md` | realtime.md §2.1, §3 | **Đã chốt 17/12/2026: dùng WebSocket**; đã thêm dòng chờ ghim ở `02-tech-stack.md`, còn ADR giao thức |
+| CQ-E23 | Hộp thông báo 90 ngày; loại tắt vẫn ghi hộp trừ `community`; chat không vào hộp; `plan.job.completed`, `event.changed` theo `tripChanges`; không đẩy `delayAndWeather`; đẩy chat chỉ "Tin nhắn mới" | notification.md §1.2, §1.4, §2.6 | **Đã chốt 17/12/2026**, giữ như bản nháp |
 | OQ-25 | Nhà cung cấp dịch máy; có giữ nội dung gửi tới không | feed.md §3.5 | Sang chốt hướng 15/12 (dịch máy riêng); nhà cung cấp chốt ở ADR phía Backend |
 | OQ-27 | Nhà cung cấp AI có giữ nội dung gửi đến không (ảnh, câu hỏi, lịch chuyến) | receipt.md §3.5, assistant.md §3.8, shared-trip.md §3.5, chat.md §3.6 | Mở, chờ ADR-E03 |

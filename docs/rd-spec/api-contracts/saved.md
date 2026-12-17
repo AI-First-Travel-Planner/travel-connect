@@ -28,8 +28,8 @@ calls_ai: no
 - **Ghi chú** chỉ có với `place` (AC-KP-59.1, RD-36n): tối đa 300 ký tự, nhập lúc lưu và sửa sau được. Các loại khác `note = null`.
 - **Lưu là upsert theo (người, loại, mã):** lưu lần hai không tạo bản trùng, chỉ cập nhật ghi chú.
 - **Nội dung gốc biến mất thì mục Đã lưu cũng không hiện** (AC-KP-59.3): bài bị gỡ hoặc ẩn bởi quản trị, bài chuyển `private`, tác giả chặn mình hoặc mình chặn tác giả, sự kiện đã rời app, nơi đã xoá. Backend **bỏ mục đó khỏi danh sách** nhưng giữ bản ghi; nội dung hiện lại (vd bỏ chặn) thì mục hiện lại. Danh sách và `total` đều không tính mục ẩn.
-- **Ẩn bài** ([safety.md](safety.md) §2.1) không bỏ lưu; bài đã ẩn vẫn nằm trong Đã lưu của mình vì chính mình đã chọn lưu `[chờ xác nhận — CQ-E17]`.
-- **Giới hạn:** tối đa 1.000 mục mỗi người `[chờ xác nhận — CQ-E17]`.
+- **Ẩn bài** ([safety.md](safety.md) §2.1) không bỏ lưu; bài đã ẩn vẫn nằm trong Đã lưu của mình vì chính mình đã chọn lưu `[Sang chốt 17/12/2026 — CQ-E17]`.
+- **Giới hạn:** tối đa 1.000 mục mỗi người `[Sang chốt 17/12/2026 — CQ-E17]`.
 
 ### 1.3 Thuật ngữ
 
@@ -75,7 +75,7 @@ calls_ai: no
   "post": null, "event": null } }
 ```
 
-- **Quy tắc nghiệp vụ:** đối tượng không có hoặc không thấy được (đã chặn nhau, bài `private` của người khác, bài bị gỡ): `404` đúng mã của loại. `note` với loại không phải `place`: `422 SAVED_NOTE_NOT_ALLOWED`. Không cho lưu bài **của chính mình** ở `post`, `trip_post` (đã có "Bài của tôi"): `422 SAVED_OWN_CONTENT` `[chờ xác nhận — CQ-E17]`.
+- **Quy tắc nghiệp vụ:** đối tượng không có hoặc không thấy được (đã chặn nhau, bài `private` của người khác, bài bị gỡ): `404` đúng mã của loại. `note` với loại không phải `place`: `422 SAVED_NOTE_NOT_ALLOWED`. Không cho lưu bài **của chính mình** ở `post`, `trip_post` (đã có "Bài của tôi"): `422 SAVED_OWN_CONTENT` `[Sang chốt 17/12/2026 — CQ-E17]`.
 - **Lỗi:**
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
@@ -88,9 +88,9 @@ calls_ai: no
 | `SAVED_LIMIT_REACHED` | 422 | Quá 1.000 mục | Mời bỏ bớt |
 
 - **Gọi lại và đồng thời:** idempotent theo (người, loại, mã); `savedAt` giữ lần lưu đầu.
-- **Dữ liệu và quyền riêng tư:** `note` là PII, không ghi log. Danh sách Đã lưu là dữ liệu riêng; người khác không thấy, tác giả bài không biết bài của mình được lưu (không có "số lượt lưu" lộ ra) `[chờ xác nhận — CQ-E17]`.
+- **Dữ liệu và quyền riêng tư:** `note` là PII, không ghi log. Danh sách Đã lưu là dữ liệu riêng; người khác không thấy, tác giả bài không biết bài của mình được lưu (không có "số lượt lưu" lộ ra) `[Sang chốt 17/12/2026 — CQ-E17]`.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có.
-- **Câu hỏi mở:** CQ-E17.
+- **Đã chốt 17/12/2026:** CQ-E17.
 
 ### 2.2 `DELETE /api/app/v1/saved/{kind}/{targetId}` — bỏ lưu
 
@@ -188,4 +188,4 @@ Bearer `mock:user-a`.
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E17 | Bài đã ẩn vẫn nằm trong Đã lưu; không lưu bài của mình; tối đa 1.000 mục; tác giả không thấy số lượt lưu | §1.2, §2.1 | Như ghi |
+| CQ-E17 | Bài đã ẩn vẫn nằm trong Đã lưu; không lưu bài của mình; tối đa 1.000 mục; tác giả không thấy số lượt lưu | §1.2, §2.1 | **Đã chốt 17/12/2026:** Như ghi |

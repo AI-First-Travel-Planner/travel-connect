@@ -29,7 +29,7 @@ calls_ai: no
 - **Thiếu ≠ 0** (BR-01): giờ mở cửa, giá, thời lượng, điểm đánh giá không biết thì `null` kèm `status = unknown`; app hiện "chưa xác định" **từng phần** (AC-KP-58.1), không hiện 0.
 - **Nơi chưa hỗ trợ** (R-11.1, AC-KP-58.4): nơi ở thành phố chưa có dữ liệu không có `Place`; Backend trả `PLACE_NOT_FOUND` và app, khi người dùng đến từ một nơi tìm bằng bản đồ, hiện "chưa hỗ trợ" và mời **đóng góp** (§2.9). Mọi nơi ở Việt Nam chọn được ở bước chọn điểm đến (AC-NN-88.1), dữ liệu nạp dần.
 - **Nơi gần** chỉ trong **15 km** quanh nơi này, gần trước (AC-KP-58.2). Đây là khoảng cách giữa hai nơi trong danh mục, **không dùng vị trí thiết bị**.
-- **Điểm chung** (`averageRating`) gộp từ lần chấm sao của người dùng (§2.5) và bốn tiêu chí chấm trong bài check-in ([feed.md](feed.md) `FourRatings`) `[chờ xác nhận — CQ-E10]`. Chưa ai chấm: `null`, app hiện "Đánh giá: chưa xác định" (AC-KP-60.1). Điểm của nguồn ngoài ở GĐ1 (`Place.rating`) **giữ riêng**, không trộn.
+- **Điểm chung** (`averageRating`) gộp từ lần chấm sao của người dùng (§2.5) và bốn tiêu chí chấm trong bài check-in ([feed.md](feed.md) `FourRatings`) `[Sang chốt 17/12/2026 — CQ-E10]`. Chưa ai chấm: `null`, app hiện "Đánh giá: chưa xác định" (AC-KP-60.1). Điểm của nguồn ngoài ở GĐ1 (`Place.rating`) **giữ riêng**, không trộn.
 - **Đóng góp vào hàng AD-05** (R-11.2): người dùng chỉ **gửi**; quản trị duyệt ở web quản trị. Người dùng thấy trạng thái và, khi chưa nhận, **đúng lý do quản trị chọn** (AC-KP-74.4).
 - **Không gửi trùng** (R-11.5, AC-KP-74.2): nơi đã có thì Backend trả nơi có sẵn, không nhận đóng góp.
 - **Chặn nhau:** đánh giá và chuyến của người đã chặn nhau không hiện.
@@ -82,14 +82,14 @@ calls_ai: no
 - **Quy tắc nghiệp vụ:**
   1. `place` giữ nguyên hình dạng GĐ1; không đổi nghĩa field.
   2. `address` là `null` khi nguồn chưa có (app hiện "chưa xác định"); **thêm mới** (§3.1).
-  3. `photos` là ảnh của nơi từ nguồn danh mục **và** ảnh từ bài check-in công khai (đã qua kiểm nội dung); tối đa 12, mới trước. Rỗng thì app hiện ô biểu tượng (B-06 trong BLOCKERS: GĐ1 chưa có ảnh nơi `[chờ xác nhận — CQ-E11]`).
+  3. `photos` là ảnh của nơi từ nguồn danh mục **và** ảnh từ bài check-in công khai (đã qua kiểm nội dung); tối đa 12, mới trước. Rỗng thì app hiện ô biểu tượng (B-06 trong BLOCKERS: GĐ1 chưa có ảnh nơi `[Sang chốt 17/12/2026 — CQ-E11]`).
   4. `community.averageRating` và `reviewCount` theo §1.2; `myReview` là đánh giá của người gọi (§3.2) hoặc `null`.
   5. `inItinerariesCount` đếm chuyến công khai ghé nơi này (AC-KP-60.3), không đếm chuyến riêng.
 - **Lỗi:** `PLACE_NOT_FOUND` 404.
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** không có dữ liệu cá nhân của người khác ở endpoint này.
 - **Khác GĐ1:** **endpoint mới** (GĐ1 chỉ có tìm theo điểm đến). Hiện trạng Backend (24ed059): có bảng nơi và `GET` theo điểm đến; chưa có `address`, ảnh nơi, điểm cộng đồng.
-- **Câu hỏi mở:** CQ-E10, CQ-E11.
+- **Đã chốt 17/12/2026:** CQ-E10, CQ-E11.
 
 ### 2.2 `GET /api/app/v1/place/places/{placeId}/nearby` — nơi gần
 
@@ -157,10 +157,10 @@ calls_ai: no
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
 | body | `stars` | integer | ✔ | 1–5 | thường | |
-| body | `comment` | string \| null | — | ≤ 500 ký tự; không toàn khoảng trắng | PII | Nhận xét ngắn `[chờ xác nhận — CQ-E10]` |
+| body | `comment` | string \| null | — | ≤ 500 ký tự; không toàn khoảng trắng | PII | Nhận xét ngắn `[Sang chốt 17/12/2026 — CQ-E10]` |
 
 - **Response `200`:** `Review` (§3.2) và `community` mới (`averageRating`, `reviewCount`).
-- **Quy tắc nghiệp vụ:** mỗi người một đánh giá cho mỗi nơi; không chấm được nơi chưa hỗ trợ; không cần đã đến nơi `[chờ xác nhận — CQ-E10]`.
+- **Quy tắc nghiệp vụ:** mỗi người một đánh giá cho mỗi nơi; không chấm được nơi chưa hỗ trợ; không cần đã đến nơi `[Sang chốt 17/12/2026 — CQ-E10]`.
 - **Lỗi:** `PLACE_NOT_FOUND` 404 · `COMMON_VALIDATION_FAILED` 422 (`fieldErrors` `stars`, `comment`).
 - **Dữ liệu và quyền riêng tư:** `comment` là PII; không ghi log.
 - **Khác GĐ1:** **endpoint mới**.
@@ -202,8 +202,8 @@ calls_ai: no
 ```
 
 - `status`: `ok` dùng được · `no_name` link đúng nhưng không thấy tên nơi (người dùng tự nhập tên) · `unsupported` không phải link bản đồ nhận được · `unreachable` Backend không mở được link. `existingPlaceId` khác `null` nghĩa là nơi **đã có**; app mở nơi đó, không cho gửi (R-11.5).
-- **Quy tắc nghiệp vụ:** Backend mở link rút gọn để lấy địa chỉ đầy đủ; **chỉ** chấp nhận tên miền của Google Maps (chống SSRF); không tải nội dung trang ngoài tên và toạ độ; hết giờ 5 giây thì `unreachable`. Trùng nơi: so toạ độ trong 50 m **và** tên gần giống `[chờ xác nhận — CQ-E12]`.
-- **Lỗi:** `COMMON_VALIDATION_FAILED` 422 · `COMMON_RATE_LIMITED` 429 (tối đa 20 lần mỗi giờ mỗi tài khoản `[chờ xác nhận — CQ-E12]`).
+- **Quy tắc nghiệp vụ:** Backend mở link rút gọn để lấy địa chỉ đầy đủ; **chỉ** chấp nhận tên miền của Google Maps (chống SSRF); không tải nội dung trang ngoài tên và toạ độ; hết giờ 5 giây thì `unreachable`. Trùng nơi: so toạ độ trong 50 m **và** tên gần giống `[Sang chốt 17/12/2026 — CQ-E12]`.
+- **Lỗi:** `COMMON_VALIDATION_FAILED` 422 · `COMMON_RATE_LIMITED` 429 (tối đa 20 lần mỗi giờ mỗi tài khoản `[Sang chốt 17/12/2026 — CQ-E12]`).
 - **Dữ liệu và quyền riêng tư:** link người dùng dán là dữ liệu của họ; không ghi log URL.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có.
 
@@ -226,14 +226,14 @@ calls_ai: no
 | body | `address` | string \| null | — | ≤ 300 ký tự | PII | |
 | body | `fields` | object | có điều kiện | `correction`: nhóm trường sửa, §3.4 | thường | Ít nhất một trường |
 | body | `note` | string \| null | — | ≤ 500 ký tự | PII | Lý do, nguồn |
-| body | `mediaIds` | UUIDv7[] | — | ≤ 3, loại `contribution` | PII | Ảnh minh hoạ `[chờ xác nhận — CQ-E13]` |
+| body | `mediaIds` | UUIDv7[] | — | ≤ 3, loại `contribution` | PII | Ảnh minh hoạ `[Sang chốt 17/12/2026 — CQ-E13]` |
 
 - **Response `201`:** `Contribution` (§3.4) với `status = pending`.
 - **Quy tắc nghiệp vụ:**
   1. `new_place`: nếu nơi đã có (so như §2.8), trả `409 PLACE_ALREADY_EXISTS` kèm `details.placeId`; app mở nơi có sẵn (AC-KP-74.2).
   2. `closed_report`: một người chỉ có **một** báo đóng cửa đang chờ cho mỗi nơi; gửi lần hai trả bản đang chờ.
   3. Đóng góp **không đổi dữ liệu nơi ngay**; chỉ khi quản trị nhận ([place.md](place.md) §3.4 `accepted`) dữ liệu mới đổi.
-  4. Hạn mức: tối đa 10 đóng góp mỗi ngày mỗi tài khoản `[chờ xác nhận — CQ-E12]`.
+  4. Hạn mức: tối đa 10 đóng góp mỗi ngày mỗi tài khoản `[Sang chốt 17/12/2026 — CQ-E12]`.
 - **Lỗi:**
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
@@ -248,7 +248,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng đóng góp.
 - **Dữ liệu và quyền riêng tư:** `name`, `address`, `note`, toạ độ là PII; không ghi log. Người gửi được quản trị xem tên hiển thị để liên hệ khi cần; không lộ cho người dùng khác.
 - **Khác GĐ1:** **endpoint mới**; thuộc "Cần CR" (PRD FR-KP-74, 75). Hiện trạng Backend (24ed059): chưa có.
-- **Câu hỏi mở:** CQ-E12, CQ-E13.
+- **Đã chốt 17/12/2026:** CQ-E12, CQ-E13.
 
 ### 2.10 `GET /api/app/v1/place/contributions/mine` — Đóng góp của tôi
 
@@ -346,7 +346,7 @@ Khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường §2.5: `stars`, `co
 | Dữ liệu | Phân loại | Nằm ở | Giữ bao lâu | Khi xoá tài khoản |
 |---|---|---|---|---|
 | Đánh giá | PII | Cơ sở dữ liệu Backend | Tới khi xoá | Xoá; điểm chung tính lại |
-| Đóng góp | PII | Cơ sở dữ liệu Backend | Đang chờ: tới khi có kết quả; đã có kết quả: 12 tháng `[chờ xác nhận — CQ-E12]` | Xoá phần cá nhân; nơi đã nhận vào danh mục thì giữ, mất liên kết với người gửi |
+| Đóng góp | PII | Cơ sở dữ liệu Backend | Đang chờ: tới khi có kết quả; đã có kết quả: 12 tháng `[Sang chốt 17/12/2026 — CQ-E12]` | Xoá phần cá nhân; nơi đã nhận vào danh mục thì giữ, mất liên kết với người gửi |
 | Link kiểm | PII | Không lưu | — | — |
 
 ## 4. Mã lỗi
@@ -390,7 +390,7 @@ Bearer `mock:user-a`, `mock:no-data` (mọi nơi `PLACE_NOT_FOUND`).
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E10 | Điểm chung gộp chấm sao và bốn tiêu chí bài check-in; nhận xét ≤ 500 ký tự; có cần đã đến nơi mới được chấm | §1.2, §2.5 | Gộp cả hai; có nhận xét; không cần đã đến |
-| CQ-E11 | Ảnh nơi lấy từ đâu ngoài bài check-in (GĐ1 chưa có field ảnh, B-06) | §2.1 | Chỉ ảnh bài check-in |
-| CQ-E12 | Trùng nơi (50 m và tên gần giống); hạn mức kiểm link 20 mỗi giờ, đóng góp 10 mỗi ngày; giữ đóng góp 12 tháng | §2.8, §2.9 | Như ghi |
-| CQ-E13 | Đóng góp có kèm ảnh (cần thêm loại `contribution` vào media.md) | §2.9 | Có, tối đa 3 |
+| CQ-E10 | Điểm chung gộp chấm sao và bốn tiêu chí bài check-in; nhận xét ≤ 500 ký tự; có cần đã đến nơi mới được chấm | §1.2, §2.5 | **Đã chốt 17/12/2026:** Gộp cả hai; có nhận xét; không cần đã đến |
+| CQ-E11 | Ảnh nơi lấy từ đâu ngoài bài check-in (GĐ1 chưa có field ảnh, B-06) | §2.1 | **Đã chốt 17/12/2026:** Chỉ ảnh bài check-in |
+| CQ-E12 | Trùng nơi (50 m và tên gần giống); hạn mức kiểm link 20 mỗi giờ, đóng góp 10 mỗi ngày; giữ đóng góp 12 tháng | §2.8, §2.9 | **Đã chốt 17/12/2026:** Như ghi |
+| CQ-E13 | Đóng góp có kèm ảnh (cần thêm loại `contribution` vào media.md) | §2.9 | **Đã chốt 17/12/2026:** Có, tối đa 3 |

@@ -25,14 +25,14 @@ calls_ai: no
 ### 1.2 Quy ước áp dụng cho file này
 
 - **Đường dẫn:** domain `notification` (`/api/app/v1/notification/…`). Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
-- **Hộp thông báo là bản ghi của Backend**, không phải của máy: đọc ở máy này thì máy khác cũng thành đã đọc. Giữ 90 ngày và tối đa 200 thông báo gần nhất `[chờ xác nhận — CQ-E23]`.
+- **Hộp thông báo là bản ghi của Backend**, không phải của máy: đọc ở máy này thì máy khác cũng thành đã đọc. Giữ 90 ngày và tối đa 200 thông báo gần nhất `[Sang chốt 17/12/2026 — CQ-E23]`.
 - **Ba tab** (`tab`): `all` Tất cả (mọi loại hộp thông báo); `invites` Lời mời (§1.4 loại `invite`); `requests` Yêu cầu (loại `request`). Tab `Yêu cầu` trống: app hiện "Chưa có yêu cầu" (AC-KP-76.2).
-- **Loại tắt thì không gửi** (AC-KP-77.2): thông báo thuộc loại mà công tắc `notifications.*` tương ứng đang **tắt** thì Backend **không tạo** thông báo đẩy; hộp thông báo vẫn ghi để người dùng xem nếu muốn (trừ loại `community` tắt thì không ghi cả hộp) `[chờ xác nhận — CQ-E23]`.
+- **Loại tắt thì không gửi** (AC-KP-77.2): thông báo thuộc loại mà công tắc `notifications.*` tương ứng đang **tắt** thì Backend **không tạo** thông báo đẩy; hộp thông báo vẫn ghi để người dùng xem nếu muốn (trừ loại `community` tắt thì không ghi cả hộp) `[Sang chốt 17/12/2026 — CQ-E23]`.
 - **Xin quyền đúng lúc** (R-13.1, AC-KP-77.1, NFR-06): chưa có chuyến nào thì app **chưa từng xin** quyền thông báo; chỉ xin khi người dùng bấm bật ở RD-05e hoặc 05f. Từ chối thì app dùng được, hộp thông báo vẫn hiện, chỉ không có đẩy. App báo cho Backend trạng thái quyền ở §2.5; Backend **không đẩy** tới máy chưa cấp quyền.
 - **Nội dung đẩy tối thiểu:** để hạn chế dữ liệu cá nhân đi qua Google, đẩy chỉ mang chữ cần thiết (§2.6): không mang nội dung tin nhắn, không mang bình luận. Riêng nhắc lịch mang tên nơi và giờ đúng như [ontrip.md](ontrip.md) §3.3 (Sang chốt 17/12/2026, CQ-D21).
 - **Một thông báo, nhiều máy:** đẩy tới mọi máy đã đăng ký và cấp quyền; chạm ở máy nào cũng đánh dấu đã đọc cho tất cả.
 - **Chặn nhau:** thông báo từ người đã chặn nhau không tạo; thông báo đã tạo trước đó của người sau đó bị chặn thì **ẩn khỏi hộp**.
-- **Chat không vào hộp thông báo** `[chờ xác nhận — CQ-E23]`: tin nhắn có danh sách riêng ([chat.md](chat.md) §2.1); chỉ đẩy (loại `messages`).
+- **Chat không vào hộp thông báo** `[Sang chốt 17/12/2026 — CQ-E23]`: tin nhắn có danh sách riêng ([chat.md](chat.md) §2.1); chỉ đẩy (loại `messages`).
 
 ### 1.3 Thuật ngữ
 
@@ -56,7 +56,7 @@ Cột **Hộp** là tab (`invite`, `request`, `all`, hoặc "không" khi chỉ �
 | `trip.member.role_changed`, `trip.member.removed` | Người bị đổi, bị bỏ | [collab.md](collab.md) §2.10, §2.12 | `all` | có | `tripChanges` | `trip` (bị bỏ: không đích) |
 | `trip.poll.created`, `trip.poll.closed` | Thành viên có tài khoản | [collab.md](collab.md) §2.14, §2.16 | `all` | có | `tripChanges` | `poll` |
 | `trip.changed` | Thành viên có tài khoản trừ người làm | [collab.md](collab.md) §1.4 | `all` | có, gộp | `tripChanges` | `trip` |
-| `plan.job.completed` | Người tạo lượt AI | [plan.md](plan.md) §2.2: `status = completed` khi người dùng không còn ở màn chờ (AC-AI-19.5, 19.8) | `all` | có | `tripChanges` `[chờ xác nhận — CQ-E23]` | `plan_options` (mở RD-62, R-03.7) |
+| `plan.job.completed` | Người tạo lượt AI | [plan.md](plan.md) §2.2: `status = completed` khi người dùng không còn ở màn chờ (AC-AI-19.5, 19.8) | `all` | có | `tripChanges` `[Sang chốt 17/12/2026 — CQ-E23]` | `plan_options` (mở RD-62, R-03.7) |
 | `activity_reminder` | Thành viên có tài khoản | 30 phút trước hoạt động ([ontrip.md](ontrip.md) §1.4) | `all` | có | `activityReminder` | `activity_today` |
 | `chat.message.new` | Thành viên cuộc | [chat.md](chat.md) §2.5 | không | có, gộp | `messages` | `conversation` |
 | `chat.mention` | Người được gọi @ | [chat.md](chat.md) §2.5 | `all` | có | `messages` | `conversation` |
@@ -64,14 +64,14 @@ Cột **Hộp** là tab (`invite`, `request`, `all`, hoặc "không" khi chỉ �
 | `feed.like.received` | Tác giả bài | [feed.md](feed.md) §2.6 | `all` | có, gộp | `community` | `post` |
 | `feed.post.created` | Người theo dõi tác giả | [checkin.md](checkin.md) §2.2 | `all` | có, gộp | `community` | `post` |
 | `profile.follower.new` | Người được theo dõi | [profile.md](profile.md) §2.10 | `all` | có | `community` | `profile` |
-| `event.changed` | Người đã tham gia sự kiện | [event.md](event.md) §1.2 | `all` | có | `tripChanges` `[chờ xác nhận — CQ-E23]` | `event` |
+| `event.changed` | Người đã tham gia sự kiện | [event.md](event.md) §1.2 | `all` | có | `tripChanges` `[Sang chốt 17/12/2026 — CQ-E23]` | `event` |
 | `safety.report.resolved` | Mọi người đã báo cáo | [safety.md](safety.md) §1.2, AC-KP-71.4 | `all` | có | **không tắt được** | không có |
 | `safety.content.removed` | Người đăng bị ẩn | [safety.md](safety.md) §1.2, AC-QT-80.5 | `all` | có | **không tắt được** | không có |
 
 - **Gộp** nghĩa là nhiều sự kiện cùng loại gần nhau (trong 5 phút, cùng đối tượng) gộp thành một thông báo, vd "Hà và 2 người khác đã thích bài của bạn".
 - **Nội dung chữ do Backend dựng** bằng tiếng Việt (app chỉ có tiếng Việt, NFR-GD1-09); `messageEn` không dùng cho thông báo.
 - **Loại không tắt được** (`safety.*`) không có công tắc vì liên quan an toàn; người dùng chỉ tắt được thông báo đẩy bằng cách từ chối quyền ở hệ điều hành.
-- **Loại `delayAndWeather`**: PRD có công tắc này nhưng cảnh báo trễ giờ và thời tiết được tính **trên màn "Hôm nay"** từ dữ liệu của máy ([ontrip.md](ontrip.md) §2.1); Backend không đẩy loại này ở bản nháp `[chờ xác nhận — CQ-E23]`.
+- **Loại `delayAndWeather`**: PRD có công tắc này nhưng cảnh báo trễ giờ và thời tiết được tính **trên màn "Hôm nay"** từ dữ liệu của máy ([ontrip.md](ontrip.md) §2.1); Backend không đẩy loại này ở bản nháp `[Sang chốt 17/12/2026 — CQ-E23]`.
 
 ### 1.5 Luồng gọi
 
@@ -155,11 +155,11 @@ Backend gửi qua FCM cho máy `granted` của người nhận khi thông báo t
 | `target` | object | ✔ | Như `Notification.target` (§3.1) |
 | `title`, `body` | string | — | Chữ hiện trên màn khoá |
 
-- **Nội dung chữ:** theo loại, ngắn, **không mang nội dung riêng tư**: `chat.message.new` → "Tin nhắn mới" (không tên người, không nội dung) `[chờ xác nhận — CQ-E23]`; `feed.comment.received` → "Có bình luận mới trên bài của bạn"; `trip.invitation.received` → "Bạn có lời mời vào chuyến"; `activity_reminder` → tên nơi, giờ, thời gian đi như [ontrip.md](ontrip.md) §3.3; `safety.*` → "Có cập nhật về báo cáo của bạn", "Bài của bạn đã bị ẩn vì vi phạm quy tắc cộng đồng".
+- **Nội dung chữ:** theo loại, ngắn, **không mang nội dung riêng tư**: `chat.message.new` → "Tin nhắn mới" (không tên người, không nội dung) `[Sang chốt 17/12/2026 — CQ-E23]`; `feed.comment.received` → "Có bình luận mới trên bài của bạn"; `trip.invitation.received` → "Bạn có lời mời vào chuyến"; `activity_reminder` → tên nơi, giờ, thời gian đi như [ontrip.md](ontrip.md) §3.3; `safety.*` → "Có cập nhật về báo cáo của bạn", "Bài của bạn đã bị ẩn vì vi phạm quy tắc cộng đồng".
 - **Không có vị trí người dùng, không có email** trong mọi đẩy.
 - **Nhắc lịch** (AC-NN-90.1, 90.2): đặt đúng 30 phút trước giờ bắt đầu hoạt động có giờ trong chuyến đang đi, chỉ khi `activityReminder = true` ([ontrip.md](ontrip.md) §1.4); hoạt động đổi giờ hoặc bị xoá thì nhắc cũ bị huỷ và đặt lại; nhắc đã qua giờ không gửi bù.
 - **Token FCM chết** (FCM báo không hợp lệ): Backend gỡ máy khỏi danh sách đẩy, giữ bản ghi để app đăng ký lại ([account.md](account.md) §2.15).
-- **Hạn mức:** không quá 60 đẩy mỗi giờ mỗi người (gộp loại gộp được) `[chờ xác nhận — CQ-E23]`.
+- **Hạn mức:** không quá 60 đẩy mỗi giờ mỗi người (gộp loại gộp được) `[Sang chốt 17/12/2026 — CQ-E23]`.
 
 ## 3. Mô hình dữ liệu
 
@@ -245,4 +245,4 @@ Bearer `mock:user-a`.
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E23 | Giữ hộp 90 ngày, 200 thông báo; loại tắt vẫn ghi hộp trừ `community`; chat không vào hộp; `plan.job.completed` và `event.changed` theo công tắc `tripChanges`; Backend không đẩy `delayAndWeather`; chat đẩy chỉ "Tin nhắn mới"; 60 đẩy mỗi giờ | §1.2, §1.4, §2.6 | Như ghi |
+| CQ-E23 | Giữ hộp 90 ngày, 200 thông báo; loại tắt vẫn ghi hộp trừ `community`; chat không vào hộp; `plan.job.completed` và `event.changed` theo công tắc `tripChanges`; Backend không đẩy `delayAndWeather`; chat đẩy chỉ "Tin nhắn mới"; 60 đẩy mỗi giờ | §1.2, §1.4, §2.6 | **Đã chốt 17/12/2026:** Như ghi |

@@ -26,12 +26,12 @@ calls_ai: no
 
 - **Đường dẫn:** domain `profile` (`/api/app/v1/profile/…`). Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
 - **Một tài khoản, một trang.** `accountId` là khoá. Tên người dùng (`username`) là cái người khác gõ để mời vào chuyến ([collab.md](collab.md) §2.2).
-- **Tên người dùng duy nhất** (AC-KP-68.1, R-12.4): không phân biệt hoa thường; lưu chữ thường. Quy tắc: 3 đến 30 ký tự; chỉ `a` đến `z`, `0` đến `9`, dấu chấm và gạch dưới; không bắt đầu hoặc kết thúc bằng dấu chấm hoặc gạch dưới; không hai dấu liền nhau; không trùng danh sách giữ chỗ (`admin`, `support`, `lacasupport`, …) `[chờ xác nhận — CQ-E14]`. Tài khoản mới **chưa có** `username` (`null`) cho tới khi người dùng đặt; người chưa đặt không được mời bằng tên, vẫn mời bằng mã ([collab.md](collab.md) §2.3, §2.4).
-- **Hồ sơ mới mặc định riêng tư** (AC-KP-68.4, R-12.4): `profileVisibility = private`. Riêng tư nghĩa là người khác chỉ thấy **tên hiển thị, tên người dùng, ảnh đại diện** và các bài, chuyến mà **mức xem của chính bài đó** cho thấy; **không** thấy giới thiệu, liên kết mạng xã hội, thành phố đã tới, số liệu. `public` thì thấy đủ. Theo dõi luôn có hiệu lực ngay, không cần chấp nhận `[chờ xác nhận — CQ-E15]`.
+- **Tên người dùng duy nhất** (AC-KP-68.1, R-12.4): không phân biệt hoa thường; lưu chữ thường. Quy tắc: 3 đến 30 ký tự; chỉ `a` đến `z`, `0` đến `9`, dấu chấm và gạch dưới; không bắt đầu hoặc kết thúc bằng dấu chấm hoặc gạch dưới; không hai dấu liền nhau; không trùng danh sách giữ chỗ (`admin`, `support`, `lacasupport`, …) `[Sang chốt 17/12/2026 — CQ-E14]`. Tài khoản mới **chưa có** `username` (`null`) cho tới khi người dùng đặt; người chưa đặt không được mời bằng tên, vẫn mời bằng mã ([collab.md](collab.md) §2.3, §2.4).
+- **Hồ sơ mới mặc định riêng tư** (AC-KP-68.4, R-12.4): `profileVisibility = private`. Riêng tư nghĩa là người khác chỉ thấy **tên hiển thị, tên người dùng, ảnh đại diện** và các bài, chuyến mà **mức xem của chính bài đó** cho thấy; **không** thấy giới thiệu, liên kết mạng xã hội, thành phố đã tới, số liệu. `public` thì thấy đủ. Theo dõi luôn có hiệu lực ngay, không cần chấp nhận `[Sang chốt 17/12/2026 — CQ-E15]`.
 - **Mức xem của bài** (`Post.visibility`, [feed.md](feed.md) §3.1): `public` ai cũng thấy; `followers` người đang theo dõi tác giả và tác giả thấy; `private` chỉ tác giả. Trang người khác chỉ trả bài và chuyến người gọi **được thấy** (AC-KP-70.1).
 - **Chặn nhau** (R-12.1): hai người đã chặn nhau thì trang của nhau là `404 PROFILE_NOT_FOUND`, không hiện trong danh sách theo dõi, không theo dõi được. Không bao giờ nói là do chặn.
 - **Liên kết mạng xã hội** (AC-KP-68.2): người dùng dán cả đường link, Backend **chỉ giữ tên tài khoản** (handle) cùng nền tảng; hiển thị ghép lại từ nền tảng và tên. Tối đa 4 liên kết, mỗi nền tảng một.
-- **Thành phố đã tới** (AC-KP-68.3): lấy từ chuyến đang đi, chuyến đã đi và bài check-in; nơi người dùng tự đặt tên không có vị trí thì không tính. Chỉ trả **thành phố**, không trả từng điểm, để không lộ lịch sử di chuyển `[chờ xác nhận — CQ-E15]`.
+- **Thành phố đã tới** (AC-KP-68.3): lấy từ chuyến đang đi, chuyến đã đi và bài check-in; nơi người dùng tự đặt tên không có vị trí thì không tính. Chỉ trả **thành phố**, không trả từng điểm, để không lộ lịch sử di chuyển `[Sang chốt 17/12/2026 — CQ-E15]`.
 - **Xoá tài khoản:** trang biến mất; bài còn hiện nhưng `AuthorRef.displayName = "Người dùng đã xoá"` ([feed.md](feed.md) §3.2).
 
 ### 1.3 Thuật ngữ
@@ -100,8 +100,8 @@ calls_ai: no
 - **Response `200`:** `Profile` mới (§3.2).
 - **Quy tắc nghiệp vụ:**
   1. Tên người dùng đã có người dùng: `409 PROFILE_USERNAME_TAKEN`; app báo "Tên người dùng này đã có người dùng" và gợi ý đổi (AC-KP-68.1).
-  2. Đổi `username` tối đa **một lần mỗi 30 ngày**, vì người khác dựa vào tên để mời `[chờ xác nhận — CQ-E14]`; đặt lần đầu không bị tính. Vi phạm: `422 PROFILE_USERNAME_RECENTLY_CHANGED`, `details.nextChangeAt`.
-  3. `socialLinks[].value` dán cả link: Backend tách handle; link không nhận ra nền tảng hoặc không có handle thì `422 PROFILE_INVALID`, `fieldErrors` tại `socialLinks[n]`. Nền tảng: `instagram` · `facebook` · `tiktok` · `youtube` · `threads` `[chờ xác nhận — CQ-E14]`.
+  2. Đổi `username` tối đa **một lần mỗi 30 ngày**, vì người khác dựa vào tên để mời `[Sang chốt 17/12/2026 — CQ-E14]`; đặt lần đầu không bị tính. Vi phạm: `422 PROFILE_USERNAME_RECENTLY_CHANGED`, `details.nextChangeAt`.
+  3. `socialLinks[].value` dán cả link: Backend tách handle; link không nhận ra nền tảng hoặc không có handle thì `422 PROFILE_INVALID`, `fieldErrors` tại `socialLinks[n]`. Nền tảng: `instagram` · `facebook` · `tiktok` · `youtube` · `threads` `[Sang chốt 17/12/2026 — CQ-E14]`.
   4. Đổi `displayName` đổi luôn ở bài, bình luận, tin nhắn cũ (là tham chiếu, không sao chép).
   5. Đổi sang `public` không đổi mức xem của bài.
 - **Lỗi:**
@@ -118,7 +118,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng kết quả. Hai máy cùng sửa: máy sau nhận `PROFILE_VERSION_CONFLICT`. Hai người cùng giành một tên: một người thắng, người kia `PROFILE_USERNAME_TAKEN`.
 - **Dữ liệu và quyền riêng tư:** không ghi log `bio`, `username`, `displayName`, `handle`.
 - **Khác GĐ1:** **endpoint mới** (thay cho đổi `displayName` mà [account.md](account.md) §3.1 chờ nhóm E). Cần CR.
-- **Câu hỏi mở:** CQ-E14, CQ-E15.
+- **Đã chốt 17/12/2026:** CQ-E14, CQ-E15.
 
 ### 2.3 `POST /api/app/v1/profile/username-checks` — kiểm tên người dùng
 
@@ -187,7 +187,7 @@ calls_ai: no
 - **Phủ:** AC-KP-70.1. **Màn:** RD-08e. **Auth:** Bearer.
 - **Request:** query `limit` (1–30, mặc định 10), `cursor`.
 - **Response `200`:** danh sách `{ tripId, title, startDate, endDate, status, coverImage }`, gần đây trước, `page`.
-- **Quy tắc nghiệp vụ:** chuyến mà **cả hai** là thành viên (mọi vai trò trừ `named_only`); chỉ chuyến đã `ended` hoặc `ongoing` `[chờ xác nhận — CQ-E15]`. Hiện cho cả hai người, không lộ chuyến khác của người kia. Chính mình: trả rỗng.
+- **Quy tắc nghiệp vụ:** chuyến mà **cả hai** là thành viên (mọi vai trò trừ `named_only`); chỉ chuyến đã `ended` hoặc `ongoing` `[Sang chốt 17/12/2026 — CQ-E15]`. Hiện cho cả hai người, không lộ chuyến khác của người kia. Chính mình: trả rỗng.
 - **Lỗi:** `PROFILE_NOT_FOUND` 404.
 - **Khác GĐ1:** **endpoint mới**.
 
@@ -264,7 +264,7 @@ Lỗi theo trường (§2.2): `displayName`, `username`, `bio`, `socialLinks[n]`
 
 | Dữ liệu | Phân loại | Nằm ở | Giữ bao lâu | Khi xoá tài khoản |
 |---|---|---|---|---|
-| `username`, `bio`, `displayName`, liên kết | PII | Cơ sở dữ liệu Backend | Tới khi xoá | Xoá; `username` được trả về kho tên sau 30 ngày `[chờ xác nhận — CQ-E14]` |
+| `username`, `bio`, `displayName`, liên kết | PII | Cơ sở dữ liệu Backend | Tới khi xoá | Xoá; `username` được trả về kho tên sau 30 ngày `[Sang chốt 17/12/2026 — CQ-E14]` |
 | Quan hệ theo dõi | thường | Cơ sở dữ liệu Backend | Tới khi bỏ theo dõi | Xoá cả hai chiều |
 | Thành phố đã tới | thường | Tính từ chuyến và bài, không lưu riêng | | Theo nguồn |
 
@@ -309,5 +309,5 @@ Bearer `mock:user-a` (đã đặt `username = an.nguyen`), `mock:user-b` (`ha.tr
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E14 | Luật tên người dùng (3–30 ký tự, danh sách giữ chỗ), đổi tối đa 1 lần mỗi 30 ngày, nền tảng liên kết nhận được, trả lại tên sau 30 ngày | §1.2, §2.2 | Như ghi |
-| CQ-E15 | Hồ sơ `private` ẩn những gì; theo dõi có cần chấp nhận; chuyến đi cùng chỉ `ended`/`ongoing`; chỉ trả thành phố đã tới, không trả điểm | §1.2, §2.7, §2.9 | Ẩn giới thiệu, liên kết, thành phố, số liệu; không cần chấp nhận; có; chỉ thành phố |
+| CQ-E14 | Luật tên người dùng (3–30 ký tự, danh sách giữ chỗ), đổi tối đa 1 lần mỗi 30 ngày, nền tảng liên kết nhận được, trả lại tên sau 30 ngày | §1.2, §2.2 | **Đã chốt 17/12/2026:** Như ghi |
+| CQ-E15 | Hồ sơ `private` ẩn những gì; theo dõi có cần chấp nhận; chuyến đi cùng chỉ `ended`/`ongoing`; chỉ trả thành phố đã tới, không trả điểm | §1.2, §2.7, §2.9 | **Đã chốt 17/12/2026:** Ẩn giới thiệu, liên kết, thành phố, số liệu; không cần chấp nhận; có; chỉ thành phố |

@@ -8,7 +8,7 @@ calls_ai: no
 ---
 # discover-map.md — Bản đồ khám phá (nhóm E, phần 10)
 
-> Contract giữa app Android và Backend cho **bản đồ cả thành phố** với 7 lớp: đề xuất, bạn bè, sự kiện, tham quan, ăn uống, tour và vé, lịch trình. Tìm lại ở khu vực đang xem, đổi thành phố, "gần bạn". Màn: RD-02, M05.
+> Contract giữa app Android và Backend cho **bản đồ cả thành phố** với 6 lớp: đề xuất, bạn bè, sự kiện, tham quan, ăn uống, lịch trình (không có lớp tour, CQ-E20). Tìm lại ở khu vực đang xem, đổi thành phố, "gần bạn". Màn: RD-02, M05.
 > Bản đồ hiển thị là Mapbox ở app (ADR-E05); Backend chỉ trả **ghim** trong khung nhìn. Bản đồ của **một chuyến**: [itinerary.md](itinerary.md) §2.18. Quy ước chung: [trip.md](trip.md) §1.2. Cách viết: [_TEMPLATE.md](_TEMPLATE.md).
 > **Contract này không gọi AI.**
 
@@ -24,7 +24,7 @@ calls_ai: no
 
 - **Đường dẫn:** domain `discover` (`/api/app/v1/discover/…`). Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
 - **Backend không nhận vị trí thiết bị.** "Gần bạn" xử lý **ở máy**: app xin quyền vị trí khi người dùng bấm, rồi chỉ đưa bản đồ tới đó; sau đó lấy ghim theo **khung nhìn bản đồ** (`bbox`), không phải theo toạ độ người dùng. Từ chối quyền thì bản đồ vẫn dùng được (AC-KP-66.2, NFR-06). Vì không có vị trí thiết bị, `bbox` đi trong **query** cũng không làm lộ người dùng (khung nhìn có thể do kéo tay).
-- **Bảy lớp** (`layer`): `recommended` đề xuất · `friends` bạn bè · `events` sự kiện · `attractions` tham quan · `dining` ăn uống · `tours` tour và vé · `itineraries` lịch trình.
+- **Sáu lớp** (`layer`): `recommended` đề xuất · `friends` bạn bè · `events` sự kiện · `attractions` tham quan · `dining` ăn uống · `itineraries` lịch trình. **Không có lớp tour**: Sang chốt 17/12/2026 (CQ-E20) không đưa tour lên bản đồ. PRD v0.8 FR-KP-66 và mockup RD-02 còn nêu lớp "Tour và vé", cần sửa theo (xem journal).
 - **Một ghim = một đối tượng có toạ độ.** Đối tượng không có toạ độ (nơi không định vị được, sự kiện chưa có toạ độ) **không có ghim**, không đoán.
 - **Khung nhìn:** `bbox = minLng,minLat,maxLng,maxLat` (WGS84). Khung quá rộng (hơn 1 độ mỗi chiều, khoảng 110 km) thì `422 DISCOVER_BBOX_TOO_LARGE`; app tự thu nhỏ hoặc nhắc "Phóng to để xem ghim".
 - **Số lượng:** mỗi lớp tối đa **60** ghim, cả lời gọi tối đa **300**. Vượt thì Backend giữ ghim **xếp cao nhất** của lớp (§2.1 quy tắc 3) và đánh `truncated = true` cho lớp đó.
@@ -48,7 +48,7 @@ calls_ai: no
 | Bật hoặc tắt lớp | RD-02 | Ẩn ghim lớp đó ở máy; bật lớp chưa tải thì §2.1 `layers=<lớp>` |
 | Đổi thành phố | RD-02 | [trip.md](trip.md) §2.1 → app đưa bản đồ tới đó → §2.1 |
 | Gần bạn | RD-02, M05 | Xin quyền vị trí (ở máy) → đưa bản đồ → §2.1 |
-| Bấm ghim | RD-02 | Thẻ → chi tiết: [place.md](place.md) §2.1, [event.md](event.md) §2.2, [tour.md](tour.md) §2.2, [feed.md](feed.md) §2.2, [shared-trip.md](shared-trip.md) §2.2 |
+| Bấm ghim | RD-02 | Thẻ → chi tiết: [place.md](place.md) §2.1, [event.md](event.md) §2.2, [feed.md](feed.md) §2.2, [shared-trip.md](shared-trip.md) §2.2 |
 
 ## 2. Endpoint
 
@@ -79,8 +79,8 @@ calls_ai: no
 ```
 
 - **Quy tắc nghiệp vụ:**
-  1. **Nguồn từng lớp:** `recommended` nơi tham quan và ăn uống nổi bật (nhiều lượt lưu, đánh giá cao); `friends` bài check-in của người mình theo dõi trong 30 ngày gần đây, mỗi nơi một ghim (bài mới nhất); `events` sự kiện `ongoing` hoặc `upcoming` có toạ độ; `attractions` nơi `type = attraction`; `dining` nơi `type = dining`; `tours` tour có **điểm gặp** có toạ độ (`Tour.meetingPoint`, thêm vào [tour.md](tour.md) §3.2: `{ name, coordinates }`, tour chưa có thì không ghim; `[chờ xác nhận — CQ-E20]`); `itineraries` chuyến chia sẻ công khai có điểm dừng đầu tiên trong khung `[chờ xác nhận — CQ-E19]`.
-  2. `targetKind` ∈ `place` · `event` · `post` · `tour` · `trip_post`. Chỗ ở (`lodging`) **không** có lớp riêng ở PRD; không trả.
+  1. **Nguồn từng lớp:** `recommended` nơi tham quan và ăn uống nổi bật (nhiều lượt lưu, đánh giá cao); `friends` bài check-in của người mình theo dõi trong 30 ngày gần đây, mỗi nơi một ghim (bài mới nhất); `events` sự kiện `ongoing` hoặc `upcoming` có toạ độ; `attractions` nơi `type = attraction`; `dining` nơi `type = dining`; `itineraries` chuyến chia sẻ công khai có điểm dừng đầu tiên trong khung `[Sang chốt 17/12/2026 — CQ-E19]`.
+  2. `targetKind` ∈ `place` · `event` · `post` · `trip_post`. Chỗ ở (`lodging`) **không** có lớp riêng ở PRD; không trả.
   3. Vượt giới hạn: giữ ghim xếp cao nhất; `recommended` theo điểm nổi bật, `friends` theo mới nhất, `events` theo ngày gần nhất, nơi theo đánh giá rồi lượt lưu, `itineraries` theo lượt thích.
   4. `subtitle` do Backend ghép từ dữ liệu có sẵn, thiếu thì `null`, không hiện 0 (BR-01).
   5. Lớp `friends` có `author` để vẽ ảnh đại diện; lớp khác `author = null`.
@@ -98,7 +98,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** GET tự idempotent; app huỷ lời gọi cũ khi kéo tiếp.
 - **Dữ liệu và quyền riêng tư:** `bbox` không phải vị trí người dùng nhưng vẫn **không ghi log**. Ghim lớp `friends` chỉ lộ nơi trong bài người đó đã đăng cho mình xem; không lộ nơi hiện tại của ai.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): có PostGIS và truy vấn nơi theo điểm đến; chưa có truy vấn theo khung. Cần CR (PRD: "Cần CR").
-- **Câu hỏi mở:** CQ-E19.
+- **Đã chốt 17/12/2026:** CQ-E19.
 
 ## 3. Mô hình dữ liệu
 
@@ -107,8 +107,8 @@ calls_ai: no
 | Field | Kiểu | Null | Nghĩa của null | Phân loại | Mô tả |
 |---|---|---|---|---|---|
 | `id` | string | — | | thường | `<layer>:<targetId>` |
-| `layer` | enum | — | | thường | Bảy lớp |
-| `targetKind` | enum | — | | thường | `place` · `event` · `post` · `tour` · `trip_post` |
+| `layer` | enum | — | | thường | Sáu lớp |
+| `targetKind` | enum | — | | thường | `place` · `event` · `post` · `trip_post` |
 | `targetId` | UUIDv7 | — | | thường | |
 | `title` | string | — | | thường | |
 | `subtitle` | string | ✔ | Không có gì để ghi | thường | |
@@ -124,7 +124,7 @@ calls_ai: no
 
 | Enum | Giá trị → nghĩa | Nguồn |
 |---|---|---|
-| `layer` | `recommended` · `friends` · `events` · `attractions` · `dining` · `tours` · `itineraries` | FR-KP-66 |
+| `layer` | `recommended` · `friends` · `events` · `attractions` · `dining` · `itineraries` | FR-KP-66 |
 | `Pin.targetKind` | Như §3.1 | |
 
 App gặp lớp lạ: bỏ ghim đó (README §1.1). Không có trường nhập nên không có lỗi theo trường.
@@ -149,7 +149,7 @@ Bearer `mock:user-a`.
 
 | Đầu vào | Kết quả |
 |---|---|
-| §2.1 bbox quanh Đà Nẵng, mọi lớp | 12 ghim, đủ bảy lớp, một ghim `friends` có `author` |
+| §2.1 bbox quanh Đà Nẵng, mọi lớp | 12 ghim, đủ sáu lớp, một ghim `friends` có `author` |
 | §2.1 `layers=events` | Chỉ lớp `events` |
 | §2.1 bbox rộng 5 độ | `422 DISCOVER_BBOX_TOO_LARGE` |
 | §2.1 `layers=abc` | `422 DISCOVER_LAYER_UNKNOWN`, `details.layer = abc` |
@@ -166,5 +166,5 @@ Bearer `mock:user-a`.
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E19 | Lớp "Lịch trình" ghim ở điểm dừng đầu tiên của chuyến chia sẻ (gom ở [search.md](search.md) §7) | §2.1 | Điểm dừng đầu tiên trong khung |
-| CQ-E20 | Tour chưa có toạ độ ở [tour.md](tour.md); thêm `meetingPoint` (điểm gặp) để lên bản đồ | §2.1 | Thêm `meetingPoint` additive, tour thiếu thì không ghim |
+| CQ-E19 | Lớp "Lịch trình" ghim ở điểm dừng đầu tiên của chuyến chia sẻ (gom ở [search.md](search.md) §7) | §2.1 | **Đã chốt 17/12/2026:** Điểm dừng đầu tiên trong khung |
+| CQ-E20 | Có đưa tour lên bản đồ khám phá không (tour chưa có toạ độ ở [tour.md](tour.md)) | §2.1 | **Đã chốt 17/12/2026: không đưa tour lên bản đồ**; bỏ `meetingPoint`, bản đồ còn 6 lớp |

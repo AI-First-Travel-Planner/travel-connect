@@ -26,7 +26,7 @@ calls_ai: no
 - **Ẩn** là quyền riêng của người ẩn: chỉ **mình** không thấy nữa; người kia không biết. **Chặn** là hai chiều (R-12.1).
 - **Chặn nhau (R-12.1, AC-KP-71.1)**: hai người không thấy bài, trang, bình luận, tin nhắn, kết quả tìm kiếm của nhau; không theo dõi, không nhắn, không mời vào chuyến. Mọi endpoint của nhóm E coi người kia là **không tồn tại**: `404 *_NOT_FOUND`; Backend **không bao giờ** nói là do chặn. Người bị chặn **không được báo**.
 - **Chặn gỡ theo dõi hai chiều** (AC-KP-69.2); bỏ chặn **không** tự theo dõi lại.
-- **Chặn không đổi thành viên chuyến.** Hai người đã cùng một chuyến vẫn cùng chuyến (Backend không tự đuổi ai); trong nhóm chuyến, tin của người đã chặn bị ẩn nội dung ở phía người chặn ([chat.md](chat.md) §3). Chuyến mới: không mời được nhau ([collab.md](collab.md) §2.2 trả `TRIP_INVITEE_NOT_FOUND`) `[chờ xác nhận — CQ-E16]`.
+- **Chặn không đổi thành viên chuyến.** Hai người đã cùng một chuyến vẫn cùng chuyến (Backend không tự đuổi ai); trong nhóm chuyến, tin của người đã chặn bị ẩn nội dung ở phía người chặn ([chat.md](chat.md) §3). Chuyến mới: không mời được nhau ([collab.md](collab.md) §2.2 trả `TRIP_INVITEE_NOT_FOUND`) `[Sang chốt 17/12/2026 — CQ-E16]`.
 - **Báo cáo là ẩn danh với người bị báo** (R-12.2, AC-QT-80.4 ở web quản trị): người bị báo không biết ai báo. Quản trị thấy **người báo** để gửi kết quả nhưng người bị báo thì không.
 - **Báo cáo tin nhắn chỉ lộ đúng tin đó** (AC-KP-71.3, R-12.2): Backend chụp lại **một tin** khi nhận báo cáo; quản trị không đọc được phần còn lại của cuộc trò chuyện.
 - **Kết quả báo cáo:** khi quản trị xử lý xong, **mọi người báo** nhận một thông báo kết quả (AC-KP-71.4); người đăng bị ẩn nhận "vi phạm quy tắc cộng đồng", không ghi lý do cụ thể (AC-QT-80.5). Cả hai qua [notification.md](notification.md) §1.4.
@@ -59,7 +59,7 @@ calls_ai: no
 - **Màn gọi và luồng:** thẻ bài ở Khám phá; app hiện thanh "Đã ẩn bài này" kèm Hoàn tác.
 - **Auth:** Bearer.
 - **Response `200`:** `{ "postId": "…", "hidden": true }` (bỏ ẩn: `false`).
-- **Quy tắc nghiệp vụ:** PUT hai lần, DELETE hai lần đều `200` (idempotent). Ẩn bài của chính mình: `422 SAFETY_SELF_TARGET`. Bài không còn hiện hoặc của người đã chặn nhau: `404 FEED_POST_NOT_FOUND`. Ẩn không đổi gì với người khác, không báo cho tác giả. Bài ẩn không hiện ở bảng tin, trang tác giả, tìm kiếm, bản đồ khám phá của mình; vẫn mở được nếu có đường dẫn trực tiếp hợp lệ `[chờ xác nhận — CQ-E16]`.
+- **Quy tắc nghiệp vụ:** PUT hai lần, DELETE hai lần đều `200` (idempotent). Ẩn bài của chính mình: `422 SAFETY_SELF_TARGET`. Bài không còn hiện hoặc của người đã chặn nhau: `404 FEED_POST_NOT_FOUND`. Ẩn không đổi gì với người khác, không báo cho tác giả. Bài ẩn không hiện ở bảng tin, trang tác giả, tìm kiếm, bản đồ khám phá của mình; vẫn mở được nếu có đường dẫn trực tiếp hợp lệ `[Sang chốt 17/12/2026 — CQ-E16]`.
 - **Lỗi:** `FEED_POST_NOT_FOUND` 404 · `SAFETY_SELF_TARGET` 422.
 - **Dữ liệu và quyền riêng tư:** cặp (người ẩn, bài) là dữ liệu riêng; không lộ cho tác giả.
 - **Khác GĐ1:** **endpoint mới**.
@@ -86,7 +86,7 @@ calls_ai: no
   4. Chặn không **xoá** bài hay bình luận đã đăng của ai; chúng chỉ ẩn với nhau.
   5. Thành viên chuyến chung: xem §1.2.
   6. Người bị chặn **không** nhận thông báo, không biết.
-- **Lỗi:** `PROFILE_NOT_FOUND` 404 (tài khoản không có) · `SAFETY_SELF_TARGET` 422 · `SAFETY_BLOCK_LIMIT_REACHED` 422 (quá 500 người `[chờ xác nhận — CQ-E16]`).
+- **Lỗi:** `PROFILE_NOT_FOUND` 404 (tài khoản không có) · `SAFETY_SELF_TARGET` 422 · `SAFETY_BLOCK_LIMIT_REACHED` 422 (quá 500 người `[Sang chốt 17/12/2026 — CQ-E16]`).
 - **Gọi lại và đồng thời:** idempotent theo cặp.
 - **Dữ liệu và quyền riêng tư:** danh sách chặn là dữ liệu riêng; không lộ ra người bị chặn dù gián tiếp (không có field "bị ai chặn").
 - **Khác GĐ1:** **endpoint mới**.
@@ -126,7 +126,7 @@ calls_ai: no
 | body | `targetKind` | enum | ✔ | `account` · `post` · `comment` · `message` | thường | |
 | body | `targetId` | UUIDv7 | ✔ | Mã đối tượng; với `message`, mã tin ([chat.md](chat.md) §3) | thường | |
 | body | `reason` | enum | ✔ | `impersonation` · `offensive` · `spam` · `wrong_place_info` · `other` | thường | Lý do ở M03 |
-| body | `note` | string \| null | — | ≤ 300 ký tự | PII | Bắt buộc khi `reason = other` `[chờ xác nhận — CQ-E16]` |
+| body | `note` | string \| null | — | ≤ 300 ký tự | PII | Bắt buộc khi `reason = other` `[Sang chốt 17/12/2026 — CQ-E16]` |
 
 ```json
 { "targetKind": "post", "targetId": "01900000-0000-7000-8000-0000000d1001", "reason": "spam", "note": null }
@@ -138,7 +138,7 @@ calls_ai: no
   2. `message`: Backend lưu **bản chụp một tin** (chữ, ảnh, người gửi, giờ) tại thời điểm báo; người gửi thu hồi sau đó không xoá bản chụp (R-12.2). Người báo phải đang là thành viên của cuộc trò chuyện chứa tin; không thì `404 CHAT_MESSAGE_NOT_FOUND`.
   3. Báo cáo bài, bình luận của người đã chặn nhau: `404` (như không tồn tại). Báo chính mình: `422 SAFETY_SELF_TARGET`.
   4. Báo xong **không tự ẩn** nội dung; muốn thì người dùng ẩn hoặc chặn riêng (§2.1, §2.3). App có thể đề nghị ngay sau khi báo.
-  5. Hạn mức: tối đa 20 báo cáo mỗi ngày mỗi tài khoản `[chờ xác nhận — CQ-E16]`.
+  5. Hạn mức: tối đa 20 báo cáo mỗi ngày mỗi tài khoản `[Sang chốt 17/12/2026 — CQ-E16]`.
   6. Người bị báo **không** nhận gì cho tới khi quản trị ẩn nội dung hoặc khoá (§1.2); khi đó thông báo không nêu người báo.
 - **Lỗi:**
 
@@ -154,7 +154,7 @@ calls_ai: no
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng báo cáo; báo trùng đối tượng ⇒ `200` như trên.
 - **Dữ liệu và quyền riêng tư:** `note` và bản chụp tin là PII; không ghi log. Quản trị chỉ thấy bản chụp đúng tin và `note`. Danh tính người báo không trả cho người bị báo ở bất kỳ endpoint nào.
 - **Khác GĐ1:** **endpoint mới**; liên quan hàng AD-02 (web quản trị, ngoài file này). Cần CR.
-- **Câu hỏi mở:** CQ-E16.
+- **Đã chốt 17/12/2026:** CQ-E16.
 
 ## 3. Mô hình dữ liệu
 
@@ -184,7 +184,7 @@ Khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường §2.6: `targetKind`
 |---|---|---|---|---|
 | Ẩn bài, ẩn người | thường | Cơ sở dữ liệu Backend | Tới khi bỏ ẩn | Xoá |
 | Chặn | thường | Cơ sở dữ liệu Backend | Tới khi bỏ chặn | Xoá cả hai chiều (người kia hết bị chặn bởi tài khoản đã xoá) |
-| Báo cáo và bản chụp tin | PII | Cơ sở dữ liệu Backend (chỉ quản trị đọc) | 12 tháng sau khi xử lý `[chờ xác nhận — CQ-E16]` | Giữ tới hết hạn vì lý do an toàn; mất liên kết với người báo |
+| Báo cáo và bản chụp tin | PII | Cơ sở dữ liệu Backend (chỉ quản trị đọc) | 12 tháng sau khi xử lý `[Sang chốt 17/12/2026 — CQ-E16]` | Giữ tới hết hạn vì lý do an toàn; mất liên kết với người báo |
 
 ## 4. Mã lỗi
 
@@ -225,4 +225,4 @@ Bearer `mock:user-a`. Người dùng mock: `mock:user-b` (`ha.tran`), `mock:user
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E16 | Chặn trong chuyến chung (không đuổi, ẩn tin trong nhóm); bài ẩn mở được bằng đường dẫn; tối đa 500 người chặn, 20 báo cáo mỗi ngày; `note` bắt buộc khi `other`; giữ báo cáo 12 tháng | §1.2, §2.1, §2.3, §2.6 | Như ghi |
+| CQ-E16 | Chặn trong chuyến chung (không đuổi, ẩn tin trong nhóm); bài ẩn mở được bằng đường dẫn; tối đa 500 người chặn, 20 báo cáo mỗi ngày; `note` bắt buộc khi `other`; giữ báo cáo 12 tháng | §1.2, §2.1, §2.3, §2.6 | **Đã chốt 17/12/2026:** Như ghi |

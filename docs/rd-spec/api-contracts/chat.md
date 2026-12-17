@@ -25,7 +25,7 @@ calls_ai: yes
 
 - **Đường dẫn:** domain `chat` (`/api/app/v1/chat/…`). Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
 - **Hai loại cuộc** (`kind`): `trip_group` nhóm của một chuyến; `direct` nhắn riêng hai người. Không có nhóm tự lập ngoài chuyến.
-- **Nhóm chuyến:** thành viên = thành viên chuyến có tài khoản (vai trò `owner`, `editor`, `viewer`; `named_only` không có tài khoản nên không vào). Người được thêm hoặc rời chuyến thì vào hoặc ra nhóm ngay. Người mới **chỉ thấy tin từ lúc vào** `[chờ xác nhận — CQ-E21]`. Chuyến chỉ một người (đi một mình): nhóm **không hiện** cho tới khi người đó mở chat lần đầu bằng §2.3 (AC-KP-72.5).
+- **Nhóm chuyến:** thành viên = thành viên chuyến có tài khoản (vai trò `owner`, `editor`, `viewer`; `named_only` không có tài khoản nên không vào). Người được thêm hoặc rời chuyến thì vào hoặc ra nhóm ngay. Người mới **chỉ thấy tin từ lúc vào** `[Sang chốt 17/12/2026 — CQ-E21]`. Chuyến chỉ một người (đi một mình): nhóm **không hiện** cho tới khi người đó mở chat lần đầu bằng §2.3 (AC-KP-72.5).
 - **Nhắn riêng:** giữa hai tài khoản không chặn nhau (R-12.1, AC-KP-73.2). Mở cuộc với người đã chặn nhau hoặc không tồn tại: `404 PROFILE_NOT_FOUND`. Chặn nhau **sau** khi đã có cuộc: cuộc biến khỏi danh sách của cả hai, gửi tin trả `404 CHAT_CONVERSATION_NOT_FOUND`; bỏ chặn thì cuộc và lịch sử hiện lại.
 - **Chặn trong nhóm chuyến** ([safety.md](safety.md) §1.2): tin của người đã chặn nhau vẫn thuộc nhóm nhưng **phía người chặn** trả `hiddenByBlock = true`, `text` và `image` là `null` (§3.2). Người bị chặn không biết.
 - **Gửi tin:**
@@ -34,7 +34,7 @@ calls_ai: yes
   - **Nơi** (AC-KP-73.1): nhắn riêng chỉ gửi được nơi **mình đã lưu** ([saved.md](saved.md)); nhóm chỉ gửi được nơi **trong lịch của chuyến** (`activityId`). Gửi nơi khác: `422 CHAT_SHARE_NOT_ALLOWED`.
   - **Bài** (M04): bài người gửi thấy được; người nhận **không** thấy được bài thì tin hiện thẻ "Bài này không còn hoặc bạn chưa xem được" (`post = null`, `postUnavailable = true`) và không lộ nội dung.
   - Trả lời một tin: `replyToMessageId` cùng cuộc.
-- **Thu hồi:** chỉ tin **của mình**, bất kỳ lúc nào `[chờ xác nhận — CQ-E21]`. Tin bị thu hồi còn lại là một dòng "Tin nhắn đã thu hồi" (`recalled = true`, nội dung `null`), không biến mất để thứ tự và trả lời không vỡ. App báo "Đã thu hồi tin nhắn" (AC-KP-72.3). Báo cáo tin đã thu hồi vẫn xử lý được ([safety.md](safety.md) §2.6 giữ bản chụp).
+- **Thu hồi:** chỉ tin **của mình**, bất kỳ lúc nào `[Sang chốt 17/12/2026 — CQ-E21]`. Tin bị thu hồi còn lại là một dòng "Tin nhắn đã thu hồi" (`recalled = true`, nội dung `null`), không biến mất để thứ tự và trả lời không vỡ. App báo "Đã thu hồi tin nhắn" (AC-KP-72.3). Báo cáo tin đã thu hồi vẫn xử lý được ([safety.md](safety.md) §2.6 giữ bản chụp).
 - **Gọi @La Cà** (R-12.3, AC-KP-72.1, 72.2): chỉ ở **nhóm chuyến**. Tin có `mentions` loại `assistant` thì Backend sau khi lưu tin sẽ chạy AI và thêm **một tin trả lời** của La Cà vào nhóm.
   - **Dùng lượt trợ lý của người gọi** (`assistant`, [assistant.md](assistant.md) §2.11); hết lượt: `429 ASSISTANT_QUOTA_EXCEEDED` và **không** lưu tin.
   - La Cà **chỉ đọc** dữ liệu của chuyến (lịch, ngày, nơi, thời tiết trong chuyến, ghi chú chung); điều không có thì nói là "chưa xác định" (AC-LT-37, AC-KP-72.2). **Không đề xuất sửa lịch, không sửa gì** (không có `change_proposal`), không đọc tin nhắn khác trong nhóm trừ tin gọi nó. Người xem (`viewer`) vẫn gọi được vì chỉ đọc.
@@ -104,7 +104,7 @@ calls_ai: yes
 
 - **Phủ:** AC-KP-72.5. **Màn:** nút Chat ở trang chuyến. **Auth:** Bearer.
 - **Response `201`** (tạo mới, chuyến một người) hoặc **`200`**: `Conversation`.
-- **Quy tắc nghiệp vụ:** chuyến có từ hai thành viên có tài khoản: nhóm có sẵn, gọi trả `200`. Chuyến một người: tạo nhóm lúc này, chỉ có mình người gọi; **La Cà vẫn gọi được** trong nhóm một người `[chờ xác nhận — CQ-E21]`. Người gọi phải là thành viên có tài khoản của chuyến.
+- **Quy tắc nghiệp vụ:** chuyến có từ hai thành viên có tài khoản: nhóm có sẵn, gọi trả `200`. Chuyến một người: tạo nhóm lúc này, chỉ có mình người gọi; **La Cà vẫn gọi được** trong nhóm một người `[Sang chốt 17/12/2026 — CQ-E21]`. Người gọi phải là thành viên có tài khoản của chuyến.
 - **Lỗi:** `TRIP_NOT_FOUND` 404 (không có hoặc không phải thành viên).
 - **Khác GĐ1:** **endpoint mới**.
 
@@ -173,7 +173,7 @@ calls_ai: yes
   2. La Cà nhận câu hỏi trong tin và ngữ cảnh chuyến (§3.6); câu trả lời là tin mới `kind = assistant`, `replyTo` trỏ tin gọi.
   3. `mentions` loại `member` tạo thông báo `chat.mention` cho người đó ([notification.md](notification.md) §1.4), kể cả khi đã tắt thông báo cuộc, trừ khi tắt cả loại "tin nhắn" ở Cài đặt.
   4. Thông báo tin mới cho người khác trong cuộc: loại `messages` ([account.md](account.md) §3.3), gộp, không gửi cho cuộc đã tắt thông báo (§2.10).
-  5. Hạn mức tốc độ: tối đa 30 tin mỗi phút mỗi người `[chờ xác nhận — CQ-E21]`.
+  5. Hạn mức tốc độ: tối đa 30 tin mỗi phút mỗi người `[Sang chốt 17/12/2026 — CQ-E21]`.
 - **Lỗi:**
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
@@ -192,7 +192,7 @@ calls_ai: yes
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` hoặc `clientMessageId` ⇒ cùng tin, không trừ lượt hai lần, không gọi AI hai lần.
 - **Dữ liệu và quyền riêng tư:** `text` và ảnh là PII, không ghi log. Gửi AI gì: §3.6.
 - **Khác GĐ1:** **endpoint mới**.
-- **Câu hỏi mở:** CQ-E21.
+- **Đã chốt 17/12/2026:** CQ-E21.
 
 ### 2.6 `POST /api/app/v1/chat/shares` — gửi một nơi hoặc một bài cho nhiều người
 
@@ -233,7 +233,7 @@ calls_ai: yes
 - **Phủ:** FR-KP-72. **Màn:** RD-03c khi tin vào màn. **Auth:** Bearer.
 - **Request:** `{ "upToSeq": 42 }`.
 - **Response `200`:** `{ "unreadCount": 0 }`.
-- **Quy tắc nghiệp vụ:** chỉ tăng, không lùi (`upToSeq` nhỏ hơn đã đọc thì giữ). Người khác **không** thấy mình đã đọc (không có "đã xem") `[chờ xác nhận — CQ-E21]`. Số chưa đọc trên thẻ thông báo cập nhật cho mọi máy.
+- **Quy tắc nghiệp vụ:** chỉ tăng, không lùi (`upToSeq` nhỏ hơn đã đọc thì giữ). Người khác **không** thấy mình đã đọc (không có "đã xem") `[Sang chốt 17/12/2026 — CQ-E21]`. Số chưa đọc trên thẻ thông báo cập nhật cho mọi máy.
 - **Lỗi:** `CHAT_CONVERSATION_NOT_FOUND` 404.
 
 ### 2.10 `PUT /api/app/v1/chat/conversations/{conversationId}/mute` — tắt, bật thông báo của một cuộc
@@ -320,7 +320,7 @@ Chuyến nào La Cà đọc: lịch chung như [assistant.md](assistant.md) §3.
 | Dữ liệu | Phân loại | Nằm ở | Giữ bao lâu | Khi xoá tài khoản |
 |---|---|---|---|---|
 | Tin nhóm chuyến | PII | Cơ sở dữ liệu Backend | Tới khi xoá chuyến | Giữ, đổi tên người gửi thành "Người dùng đã xoá" |
-| Tin nhắn riêng | PII | Cơ sở dữ liệu Backend | Tới khi một bên xoá tài khoản | Xoá phía người xoá; phía kia còn `Người dùng đã xoá` `[chờ xác nhận — CQ-E21]` |
+| Tin nhắn riêng | PII | Cơ sở dữ liệu Backend | Tới khi một bên xoá tài khoản | Xoá phía người xoá; phía kia còn `Người dùng đã xoá` `[Sang chốt 17/12/2026 — CQ-E21]` |
 | Ảnh chat | PII | Kho ảnh ([media.md](media.md)) | Như tin | Như tin |
 | Đã đọc, tắt thông báo | thường | Cơ sở dữ liệu Backend | Tới khi rời cuộc | Xoá |
 
@@ -374,5 +374,5 @@ Bearer `mock:user-a`, `mock:quota-empty` (hết lượt trợ lý). Nhóm mock: 
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E21 | Người mới vào nhóm chỉ thấy tin từ lúc vào; thu hồi bất kỳ lúc nào; nhóm một người vẫn gọi La Cà; 30 tin mỗi phút; không có "đã xem"; nhắn riêng phía người còn lại giữ sau khi xoá tài khoản | §1.2, §2.3, §2.5, §2.7, §2.9 | Như ghi |
+| CQ-E21 | Người mới vào nhóm chỉ thấy tin từ lúc vào; thu hồi bất kỳ lúc nào; nhóm một người vẫn gọi La Cà; 30 tin mỗi phút; không có "đã xem"; nhắn riêng phía người còn lại giữ sau khi xoá tài khoản | §1.2, §2.3, §2.5, §2.7, §2.9 | **Đã chốt 17/12/2026:** Như ghi |
 | OQ-27 | Nhà cung cấp AI có giữ nội dung gửi không | §3.6 | Mở, chờ ADR-E03 |

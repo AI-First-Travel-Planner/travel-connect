@@ -25,7 +25,7 @@ calls_ai: yes
 - **Đường dẫn:** `§2.1` đến `§2.3` ở domain `feed` (`/api/app/v1/feed/shared-trips…`); `§2.4` ở domain `planner` (`/api/app/v1/planner/shared-trips/…`). Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
 - **Một bài chuyến = một chuyến Công khai đang được đăng** ([share.md](share.md) §2.3). `postId` ở đây chính là `SharePost.id`. Người xem **không bao giờ** nhận `tripId` gốc của chuyến.
 - **Chỉ thấy phần được cho xem** (R-08.7, AC-KP-64.1): chủ chuyến chọn `visibleParts` ∈ `itinerary` · `cost` · `map` · `memories` ([share.md](share.md) §3.1). Phần không được xem trả `null` và `visibleParts` cho app biết vì sao; Backend **không** gửi dữ liệu phần đó.
-- **Không lộ ai đi cùng, ghi chú, chi tiêu, ngày cụ thể khi chuyến chưa xong.** Người xem **không thấy**: danh sách thành viên, ghi chú và việc cần làm của chuyến, khoản chi và số dư, `note` và `budgetVnd` của từng hoạt động, nơi dự phòng. Ngày lịch (`startDate`, `endDate`) chỉ trả khi chuyến **đã kết thúc**; chưa kết thúc thì chỉ trả `dayCount` và số thứ tự ngày, vì ngày đi cho biết lúc nào chủ chuyến vắng nhà `[chờ xác nhận — CQ-E08]`.
+- **Không lộ ai đi cùng, ghi chú, chi tiêu.** Người xem **không thấy**: danh sách thành viên, ghi chú và việc cần làm của chuyến, khoản chi và số dư, `note` và `budgetVnd` của từng hoạt động, nơi dự phòng. **Ngày lịch (`startDate`, `endDate`, `date` mỗi ngày) được trả cho cả chuyến chưa kết thúc**: Sang chốt 17/12/2026 (CQ-E08), khác bản nháp đầu vốn giấu ngày để tránh lộ lúc chủ chuyến vắng nhà. Rủi ro đã nêu và được chấp nhận: người lạ biết chủ chuyến đi khi nào. Hệ quả: chủ chuyến không có công tắc ẩn ngày riêng; muốn giấu thì để bài `followers` hoặc `private` (CQ-E05).
 - **Bài bị ẩn** (quản trị) hoặc **chuyến về lại mức không công khai** thì bài biến mất; mọi endpoint của file này trả `404 FEED_POST_NOT_FOUND`. Chuyến đã chép về giữ nguyên bản đã chép.
 - **Chép là một bản độc lập** (R-08.5): sau khi chép, sửa chuyến gốc không đổi bản chép và ngược lại. Mỗi người chép **một lần** mỗi bài; chép lần hai trả lại bản đã chép.
 - **Nhờ AI chỉnh dùng một lượt lên lịch** (R-08.6, R-00.3): trừ **một lượt** `plan` của người gọi; tuân quy tắc "một lượt chạy mỗi lúc" (R-03.1). Backend dựng ba phương án **từ lịch gốc**, không tạo lịch từ đầu. Phần của lịch gốc không giữ được (vd quá số ngày mới, vượt ngân sách mới, nơi không còn dữ liệu) bị bỏ và **ghi rõ đã bỏ gì** (§3.4).
@@ -76,7 +76,7 @@ calls_ai: yes
 ], "page": { "nextCursor": null, "hasMore": false } }
 ```
 
-- **Quy tắc nghiệp vụ:** thứ tự mặc định: nhiều lượt thích rồi mới trước `[chờ xác nhận — CQ-E02]`. Bài của người đã chặn nhau, bài đã ẩn: không có (R-12.1). Chuyến **của chính mình** vẫn hiện (người dùng xem bài mình đăng); app không hiện nút "Dùng lịch này" cho bài của mình.
+- **Quy tắc nghiệp vụ:** thứ tự mặc định: nhiều lượt thích rồi mới trước `[Sang chốt 17/12/2026 — CQ-E02]`. Bài của người đã chặn nhau, bài đã ẩn: không có (R-12.1). Chuyến **của chính mình** vẫn hiện (người dùng xem bài mình đăng); app không hiện nút "Dùng lịch này" cho bài của mình.
 - **Lỗi:** `COMMON_VALIDATION_FAILED` 422.
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** như §1.2. `totalCostVnd` chỉ có khi `cost` được cho xem.
@@ -94,8 +94,8 @@ calls_ai: yes
 { "success": true, "data": {
   "post": { "id": "01900000-0000-7000-8000-0000000d3001", "kind": "trip", "caption": "3 ngày Đà Nẵng · Hội An, ăn là chính." },
   "summary": { "title": "3 ngày Đà Nẵng · Hội An", "dayCount": 3, "destinations": ["Đà Nẵng", "Hội An"], "tripEnded": false, "visibleParts": ["itinerary", "cost"],
-               "totalCostVnd": null, "copiedByMe": false, "copiedTripId": null, "startDate": null, "endDate": null },
-  "itinerary": { "days": [ { "dayIndex": 1, "date": null, "activities": [
+               "totalCostVnd": null, "copiedByMe": false, "copiedTripId": null, "startDate": "2027-02-10", "endDate": "2027-02-12" },
+  "itinerary": { "days": [ { "dayIndex": 1, "date": "2027-02-10", "activities": [
       { "placeId": "01900000-0000-7000-8000-0000000e0101", "placeName": "Quán Bà Dưỡng", "type": "dining",
         "startTime": "12:00", "durationMinutes": 60, "isFixed": false, "coordinates": { "lat": 16.0678, "lng": 108.2208 } } ] } ],
       "unscheduledSuggestions": [ { "placeId": "01900000-0000-7000-8000-0000000e0102", "placeName": "Chùa Cầu", "type": "attraction" } ] },
@@ -108,13 +108,13 @@ calls_ai: yes
   2. `itinerary` chỉ có tên nơi, loại, giờ, thời lượng, cờ cố định, toạ độ **của nơi trong danh mục** (không có toạ độ do người dùng ghim). Không có `note`, `budgetVnd`, nơi dự phòng, chặng tự nhập, chỗ ở người dùng đã đặt tên riêng.
   3. `cost` là ước tính của lịch ([itinerary.md](itinerary.md) §2.17), có "chưa gồm" như gốc (không hiện 0 thay cho thiếu, BR-01). **Không** là khoản chi thật từ tab Chi tiêu.
   4. `memories` là ảnh Kỷ niệm đã qua kiểm nội dung ([media.md](media.md)), kèm tiêu đề và lời kể; ảnh `source = checkin` cũng có.
-  5. Chuyến chưa kết thúc (`tripEnded = false`): `startDate`, `endDate`, `date` mỗi ngày đều `null` (§1.2); app ghi "Chuyến này chưa kết thúc, lịch có thể còn đổi" (AC-CD-48.4).
+  5. Chuyến chưa kết thúc (`tripEnded = false`): vẫn trả `startDate`, `endDate`, `date` mỗi ngày (§1.2, CQ-E08); chuyến chưa có ngày đi (`startDate` của chuyến gốc là `null`) thì các field này `null`; app ghi "Chuyến này chưa kết thúc, lịch có thể còn đổi" (AC-CD-48.4).
   6. `copiedByMe = true` thì app đổi nút "Chép" thành "Mở bản đã chép" (AC-KP-64.2).
 - **Lỗi:** `FEED_POST_NOT_FOUND` 404.
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** như §1.2. Không ghi log nội dung lịch.
 - **Khác GĐ1:** **endpoint mới**.
-- **Câu hỏi mở:** CQ-E08.
+- **Đã chốt 17/12/2026:** CQ-E08.
 
 ### 2.3 `POST /api/app/v1/feed/shared-trips/{postId}/copy` — chép vào Chuyến đi của tôi
 
@@ -127,17 +127,17 @@ calls_ai: yes
 - **Response `201`** (chép mới) hoặc **`200`** (đã chép trước đó): `{ "tripId": "…", "alreadyCopied": false }`.
 - **Quy tắc nghiệp vụ:**
   1. Cần phần `itinerary` được cho xem; không thì `422 SHARED_TRIP_ITINERARY_HIDDEN`.
-  2. Chuyến mới: người gọi là `owner`, **không thành viên khác**, tên = tên chuyến gốc, `destinations` như gốc, `dayCount` như gốc, `startDate` = ngày mai (giờ Việt Nam) như [trip.md](trip.md) CQ-B03, `travelerCount` = 1 `[chờ xác nhận — CQ-E09]`. `narrative = null`. Có lịch trình đã lưu: các hoạt động, giờ, thời lượng, cờ cố định, nơi trong danh mục, chỗ ở nếu có trong danh mục.
+  2. Chuyến mới: người gọi là `owner`, **không thành viên khác**, tên = tên chuyến gốc, `destinations` như gốc, `dayCount` như gốc, `startDate` = ngày mai (giờ Việt Nam) như [trip.md](trip.md) CQ-B03, `travelerCount` = 1 `[Sang chốt 17/12/2026 — CQ-E09]`. `narrative = null`. Có lịch trình đã lưu: các hoạt động, giờ, thời lượng, cờ cố định, nơi trong danh mục, chỗ ở nếu có trong danh mục.
   3. **Không** sao: ghi chú hoạt động, ngân sách hoạt động, nơi dự phòng, nơi do người dùng ghim hay nhập tay, Kỷ niệm, ghi chú chuyến, chi tiêu, bình chọn, ảnh bìa.
   4. Mỗi người chép một lần mỗi bài: lần hai trả `200` với `alreadyCopied = true` và `tripId` cũ (AC-KP-64.2). Xoá bản chép rồi chép lại: cho phép, tạo bản mới.
   5. Không chép được bài của chính mình: `422 SHARED_TRIP_OWN`.
   6. Không trừ hạn mức AI (chép không gọi AI).
-  7. Bài vẫn đếm số lần chép; chủ chuyến không nhận thông báo `[chờ xác nhận — CQ-E09]`.
+  7. Bài vẫn đếm số lần chép; chủ chuyến không nhận thông báo `[Sang chốt 17/12/2026 — CQ-E09]`.
 - **Lỗi:** `FEED_POST_NOT_FOUND` 404 · `SHARED_TRIP_ITINERARY_HIDDEN` 422 · `SHARED_TRIP_OWN` 422 · `COMMON_IDEMPOTENCY_*`.
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng kết quả; hai thiết bị cùng chép: một bên tạo, bên kia nhận `alreadyCopied = true`.
 - **Dữ liệu và quyền riêng tư:** chuyến mới thuộc riêng người gọi; không có liên kết hiển thị tới chuyến gốc, Backend chỉ ghi cặp (người, bài) để chống trùng.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có.
-- **Câu hỏi mở:** CQ-E09.
+- **Đã chốt 17/12/2026:** CQ-E09.
 
 ### 2.4 `POST /api/app/v1/planner/shared-trips/{postId}/plan-jobs` — nhờ AI chỉnh chuyến chia sẻ
 
@@ -192,7 +192,7 @@ calls_ai: yes
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng chuyến, cùng lượt, không trừ lượt hai lần.
 - **Dữ liệu và quyền riêng tư:** gửi AI những gì: §3.5. Không gửi tên chủ chuyến, tên người dùng, ảnh, ghi chú.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có.
-- **Câu hỏi mở:** CQ-E09, OQ-27.
+- **Đã chốt 17/12/2026:** CQ-E09 · **Câu hỏi mở:** OQ-27.
 
 ## 3. Mô hình dữ liệu
 
@@ -209,7 +209,7 @@ calls_ai: yes
 | `totalCostVnd` | integer | ✔ | Phần `cost` không được cho xem, hoặc ước tính chưa đủ | thường | Không hiện 0 thay cho thiếu |
 | `copiedByMe` | boolean | — | | thường | |
 | `copiedTripId` | UUIDv7 | ✔ | Chưa chép | thường | Để mở bản đã chép |
-| `startDate`, `endDate` | `YYYY-MM-DD` | ✔ | Chuyến chưa kết thúc | thường | §1.2 |
+| `startDate`, `endDate` | `YYYY-MM-DD` | ✔ | Chuyến gốc chưa đặt ngày đi | thường | §1.2, CQ-E08 |
 
 ### 3.2 `SharedTrip`
 
@@ -283,7 +283,7 @@ Bearer `mock:user-a`, `mock:quota-empty`, `mock:running` (đang có lượt AI k
 | §2.1 | 3 chuyến, một chuyến `tripEnded = false` |
 | §2.2 bài đủ bốn phần | `SharedTrip` đủ |
 | §2.2 bài chỉ cho xem `itinerary` | `cost`, `map`, `memories` đều `null` |
-| §2.2 chuyến chưa kết thúc | `startDate`, `endDate`, mọi `date` là `null` |
+| §2.2 chuyến chưa kết thúc, có ngày đi | `startDate`, `endDate`, mọi `date` có giá trị (CQ-E08) |
 | §2.3 lần đầu | `201`, `alreadyCopied = false` |
 | §2.3 lần hai | `200`, `alreadyCopied = true`, cùng `tripId` |
 | §2.3 bài của chính mình | `422 SHARED_TRIP_OWN` |
@@ -302,7 +302,7 @@ Bearer `mock:user-a`, `mock:quota-empty`, `mock:running` (đang có lượt AI k
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E02 | Thứ tự danh sách chuyến chia sẻ | §2.1 | Nhiều lượt thích rồi mới trước |
-| CQ-E08 | Ngày lịch của chuyến chưa kết thúc có được lộ cho người lạ không (AC-CD-48.4 ghi "nhắc ngày đi") | §1.2, §2.2 | Không lộ; chỉ `dayCount` |
-| CQ-E09 | Số người và ngày đi của chuyến chép; chủ chuyến có nhận thông báo khi có người chép không | §2.3 | 1 người, ngày mai; không thông báo |
+| CQ-E02 | Thứ tự danh sách chuyến chia sẻ | §2.1 | **Đã chốt 17/12/2026:** Nhiều lượt thích rồi mới trước |
+| CQ-E08 | Ngày lịch của chuyến chưa kết thúc có được lộ cho người lạ không (AC-CD-48.4 ghi "nhắc ngày đi") | §1.2, §2.2 | **Đã chốt 17/12/2026: hiện ngày đi** (khác đề xuất giấu ngày) |
+| CQ-E09 | Số người và ngày đi của chuyến chép; chủ chuyến có nhận thông báo khi có người chép không | §2.3 | **Đã chốt 17/12/2026:** 1 người, ngày mai; không thông báo |
 | OQ-27 | Nhà cung cấp AI có giữ nội dung gửi không | §3.5 | Mở, chờ ADR-E03 |
