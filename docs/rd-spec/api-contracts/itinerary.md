@@ -37,7 +37,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 ### 1.2 Quy ước áp dụng cho file này
 
 - **Đường dẫn:** domain `itinerary` (và `place` ở §2.2, `routing` ở §2.18), tiền tố `/api/app/v1/`. Phần còn lại như [trip.md](trip.md) §1.2.
-- **Ai sửa được:** Chủ chuyến và Người sửa. Người xem chỉ xem; máy chủ từ chối nếu vẫn gửi với `403 TRIP_NOT_EDITOR` (R-07.4) `[phụ thuộc nhóm D: vai trò trong chuyến]`. Chuyến không thuộc người gọi và không phải thành viên: `404 TRIP_NOT_FOUND`.
+- **Ai sửa được:** Chủ chuyến và Người sửa. Người xem chỉ xem; máy chủ từ chối nếu vẫn gửi với `403 TRIP_NOT_EDITOR` (R-07.4) `[vai trò và nhật ký khai ở collab.md]`. Chuyến không thuộc người gọi và không phải thành viên: `404 TRIP_NOT_FOUND`.
 - **Phiên bản hai cấp:** `Itinerary.version` tăng mỗi lần lịch đổi (như GĐ1); mỗi `Activity` có `version` riêng. Thao tác trên một hoạt động gửi `version` của **hoạt động** đó; xung đột chỉ khi cùng một hoạt động bị sửa ở hai nơi (R-07.6, AC-LT-25.7). Thao tác trên ngày hoặc cả lịch gửi `itineraryVersion`. Đây là **khác GĐ1**: GĐ1 chỉ có một `version` cho cả lịch và `PUT` thay cả danh sách.
 - **Mọi thao tác sửa trả `ItineraryResult`** (§3.1): lịch mới, danh sách hoạt động vừa đổi và mã hoàn tác. App không tự tính lại chặng, chi phí, cảnh báo.
 - **Idempotency:** POST tạo (§2.3, §2.7, §2.11, §2.15) và hoàn tác (§2.19) gửi `Idempotency-Key`. PATCH, PUT, DELETE dựa vào `version`, không cần key.
@@ -226,7 +226,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
   5. Sửa tay hoạt động đã cố định được phép (GĐ1 AC-F29.3).
 - **Lỗi:** `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 (`details.currentActivity` = bản hiện tại của hoạt động; app báo ngay trên lịch và cho chọn bản giữ lại, AC-LT-25.7) · `ITINERARY_ACTIVITY_NOT_FOUND` 404 · `ITINERARY_VALIDATION_FAILED` 422 (các fieldError ở §2.3, cộng `ITINERARY_NOTE_TOO_LONG`, `ITINERARY_BUDGET_NOT_POSITIVE`, `ITINERARY_BACKUP_NOT_ALLOWED`) · `TRIP_NOT_EDITOR` 403.
 - **Gọi lại và đồng thời:** gửi lại cùng body với `version` cũ sau khi lần đầu đã lưu ⇒ `409`; app đọc §2.1 để thấy đã lưu. Hai người sửa **hoạt động khác nhau** không xung đột (R-07.6).
-- **Dữ liệu và quyền riêng tư:** `note` là PII, không ghi log nội dung. Mọi lần sửa vào nhật ký thay đổi của chuyến (R-07.6) `[phụ thuộc nhóm D]`.
+- **Dữ liệu và quyền riêng tư:** `note` là PII, không ghi log nội dung. Mọi lần sửa vào nhật ký thay đổi của chuyến (R-07.6) `[vai trò và nhật ký khai ở collab.md]`.
 - **Khác GĐ1:** **thay đổi cách sửa**: GĐ1 chỉ có `PUT …/activities` (thay cả danh sách) và `PATCH …/activities/{id}` chỉ cho `isPinned`, kèm `version` của cả lịch. Bản này sửa theo thao tác và `version` của hoạt động. Breaking với client GĐ1; GĐ1 chưa có app thật nên ảnh hưởng chủ yếu ở Backend. Hiện trạng Backend (24ed059): `PUT` cả danh sách và `PATCH isPinned` đã chạy.
 - **Câu hỏi mở:** CQ-C01, CQ-C02.
 

@@ -33,7 +33,7 @@ calls_ai: yes
 - **Đường dẫn:** domain `assistant`, tiền tố `/api/app/v1/`. Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
 - **Trả lời chạy lâu:** hỏi xong trả `202`; app hỏi kết quả 2 giây một lần tới khi xong (`_conventions.md` §6). Quá 60 giây thì `failed` và trả lượt (Sang chốt 17/12/2026, CQ-C14).
 - **Chỉ đề xuất, không tự đổi lịch** (R-06.1): lịch chỉ đổi khi người dùng bấm đồng ý (§2.6).
-- **Quyền sửa lịch:** chỉ Chủ chuyến và Người sửa nhận được đề xuất sửa lịch và áp dụng được (FR-LT-37 Actor). Người xem hỏi đáp được, không nhận đề xuất sửa; áp dụng nhận `403 TRIP_NOT_EDITOR` `[phụ thuộc nhóm D]`.
+- **Quyền sửa lịch:** chỉ Chủ chuyến và Người sửa nhận được đề xuất sửa lịch và áp dụng được (FR-LT-37 Actor). Người xem hỏi đáp được, không nhận đề xuất sửa; áp dụng nhận `403 TRIP_NOT_EDITOR` `[vai trò và nhật ký khai ở collab.md]`.
 - **Cuộc chưa hỏi gì không lưu** (R-06.4): cuộc trò chuyện chỉ tồn tại sau tin đầu tiên (§2.2); mở trợ lý không tạo gì ở máy chủ.
 - **Hạn mức:** loại `assistant`, tính theo ngày giờ Việt Nam, đặt lại 00:00 (AC-LT-39.3). Trừ một lượt khi nhận câu hỏi hoặc ảnh (AC-LT-37.2); **trả lại** khi AI lỗi, quá hạn hoặc La Cà không hiểu hoặc không làm được (AC-LT-37.6, AC-LT-39.4, R-06.2).
 
@@ -212,7 +212,7 @@ calls_ai: yes
 - **Lỗi:** `ASSISTANT_PROPOSAL_NOT_FOUND` 404 · `ASSISTANT_PROPOSAL_STALE` 409 (không còn thay đổi nào áp dụng được; lịch giữ nguyên) · `ASSISTANT_PROPOSAL_NOT_PENDING` 409 (đã đồng ý, từ chối hoặc hết hạn) · `TRIP_NOT_EDITOR` 403 · `COMMON_IDEMPOTENCY_*`.
 - **Gọi lại và đồng thời:** cùng key ⇒ cùng kết quả. Hai thiết bị cùng bấm: một bên thắng, bên kia `409 ASSISTANT_PROPOSAL_NOT_PENDING`.
 - **Dữ liệu và quyền riêng tư:** không gửi dữ liệu ra ngoài; chỉ áp dụng nội dung đề xuất đã lưu.
-- **Khác GĐ1:** **endpoint mới**. Mọi thay đổi vào nhật ký của chuyến (R-07.6) `[phụ thuộc nhóm D]`.
+- **Khác GĐ1:** **endpoint mới**. Mọi thay đổi vào nhật ký của chuyến (R-07.6) `[vai trò và nhật ký khai ở collab.md]`.
 
 ### 2.7 `POST /api/app/v1/assistant/proposals/{proposalId}/decline` — không đồng ý đề xuất
 

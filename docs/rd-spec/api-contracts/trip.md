@@ -331,7 +331,7 @@ calls_ai: no
 - **Mục đích:** lưu thay đổi người dùng làm ở RD-31 trên một chuyến có sẵn: đổi điểm đến, ngày, ngân sách, số người, tuỳ chọn. Sửa thông tin **không tự đổi lịch trình** (AC-AI-23); lịch cũ giữ nguyên và bị đánh dấu "chưa khớp" khi ngày hoặc điểm đến khác đi.
 - **Phủ:** AC-AI-23.1 → 23.5, 23.7 · AC-AI-19.10 · R-03.12, R-04.4, R-04.5 · OQ-19, OQ-20.
 - **Màn gọi và luồng:** RD-31 khi bấm "Lưu thay đổi". Trước đó app gọi §2.4. Nếu `planning` khác `null` và thay đổi chạm ngày, điểm đến, ngân sách hoặc số người, app hiện hộp "Bỏ phương án đang có?" trước (AC-AI-23.5), chỉ gọi khi người dùng chọn "Lưu và bỏ phương án".
-- **Auth:** Bearer. Chỉ Chủ chuyến được sửa thông tin chuyến (OQ-19); Người sửa và Người xem nhận `403 TRIP_NOT_OWNER` (AC-AI-23.7). `[phụ thuộc nhóm D: vai trò trong chuyến]`
+- **Auth:** Bearer. Chỉ Chủ chuyến được sửa thông tin chuyến (OQ-19); Người sửa và Người xem nhận `403 TRIP_NOT_OWNER` (AC-AI-23.7). `[vai trò và nhật ký khai ở collab.md]`
 - **Header:** `Authorization`; `Content-Type: application/merge-patch+json`. Không cần `Idempotency-Key` vì `version` đã chặn ghi hai lần.
 - **Request:** `version` (bắt buộc) cộng bất kỳ field nào của `TripInput` §3.2, và `narrative`. Field vắng thì giữ nguyên; field tuỳ chọn gửi `null` thì xoá giá trị; `destinationIds` thay cả mảng, đổi thứ tự là gửi mảng theo thứ tự mới.
 
@@ -366,7 +366,7 @@ calls_ai: no
   - Idempotency: gửi lại cùng body với `version` cũ thì nhận `409 TRIP_VERSION_CONFLICT`; app gọi lại §2.4 để thấy lần lưu đã thành công, không cần `Idempotency-Key`.
   - Đồng thời: hai thiết bị sửa cùng lúc thì chỉ một bên thắng; bên kia nhận `409` (GĐ1 OQ-25).
 - **Dữ liệu và quyền riêng tư:** như §2.2 và §2.3 cho `narrative`. Backend không ghi log nội dung sửa.
-- **Khác GĐ1:** **additive**: thêm `narrative`, mã `TRIP_NOT_OWNER` (chờ nhóm D), trả lại lượt khi bị bỏ (OQ-20 đã chốt 15/12). Hiện trạng Backend (24ed059): PATCH merge-patch có `version` đã chạy; hai mục thêm chưa có.
+- **Khác GĐ1:** **additive**: thêm `narrative`, mã `TRIP_NOT_OWNER` (vai trò khai ở collab.md), trả lại lượt khi bị bỏ (OQ-20 đã chốt 15/12). Hiện trạng Backend (24ed059): PATCH merge-patch có `version` đã chạy; hai mục thêm chưa có.
 
 ### 2.6 `GET /api/app/v1/routing/destination-order` — đề xuất thứ tự điểm đến
 

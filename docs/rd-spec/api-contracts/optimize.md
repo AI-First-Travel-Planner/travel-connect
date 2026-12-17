@@ -167,7 +167,7 @@ Ai được dùng: Chủ chuyến và Người sửa (FR-LT-34 Actor CC, NS; R-0
 - **Lỗi:** `OPTIMIZE_STALE` 409 · `OPTIMIZE_NOT_COMPLETED` 409 · `OPTIMIZE_NO_CHANGES_TO_APPLY` 422 (đã bỏ hết) · `OPTIMIZE_ALREADY_APPLIED` 409 (khác key, lượt đã áp dụng) · `OPTIMIZE_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `COMMON_IDEMPOTENCY_*`.
 - **Gọi lại và đồng thời:** cùng key ⇒ cùng kết quả. Hai người áp dụng cùng lúc: một bên thắng, bên kia `OPTIMIZE_STALE` hoặc `OPTIMIZE_ALREADY_APPLIED`.
 - **Dữ liệu và quyền riêng tư:** không có.
-- **Khác GĐ1:** **endpoint mới**. Mọi thay đổi vào nhật ký của chuyến (R-07.6) `[phụ thuộc nhóm D]`.
+- **Khác GĐ1:** **endpoint mới**. Mọi thay đổi vào nhật ký của chuyến (R-07.6) `[vai trò và nhật ký khai ở collab.md]`.
 
 ## 3. Mô hình dữ liệu
 

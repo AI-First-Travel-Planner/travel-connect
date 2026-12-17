@@ -43,7 +43,7 @@ calls_ai: yes
 | `X-Correlation-Id` | Mọi lời gọi | UUIDv7 do app sinh |
 | `Idempotency-Key` | POST ở §2.1, §2.5, §2.6 | UUIDv7 mỗi lần người dùng bấm; thử lại giữ nguyên key. §2.3 không cần |
 
-- **Kiểm quyền theo đối tượng:** tài nguyên không thuộc người gọi trả `404`, như không tồn tại (GĐ1 R-03). Lên lịch lại và huỷ lượt là việc của Chủ chuyến (OQ-19); người khác trong chuyến chung nhận `403 TRIP_NOT_OWNER` `[phụ thuộc nhóm D: vai trò trong chuyến]`.
+- **Kiểm quyền theo đối tượng:** tài nguyên không thuộc người gọi trả `404`, như không tồn tại (GĐ1 R-03). Lên lịch lại và huỷ lượt là việc của Chủ chuyến (OQ-19); người khác trong chuyến chung nhận `403 TRIP_NOT_OWNER` `[vai trò và nhật ký khai ở collab.md]`.
 - **Hỏi trạng thái:** 2 giây một lần tới khi `status` ∈ `succeeded`, `failed`, `cancelled` (AC-AI-19.1, ADR-E03 Decision 5). Đóng rồi mở lại chuyến: lấy `jobId` từ `Trip.planning` ([trip.md](trip.md) §3.4), không gửi lại yêu cầu.
 - **Một lượt chạy mỗi lúc theo từng người dùng** (R-03.1, AC-AI-16.5, AC-AI-22.6): đây là chỗ khác GĐ1, nơi giới hạn tính theo chuyến.
 - **Hạn mức lượt:** loại `plan`, tính theo ngày giờ Việt Nam, đặt lại lúc 00:00 (AC-LT-39.3); mức do quản trị đổi (AD-08). Trừ một lượt khi lượt bắt đầu; trả lại khi lượt lỗi, quá 60 giây, huỷ, hoặc bị bỏ vì đổi thông tin hay xoá chuyến (R-00.3, AC-LT-39.4).
@@ -312,7 +312,7 @@ Ví dụ phương án thay thế (rút gọn `violations`):
 - **Mục đích:** người dùng chọn một phương án; nó thành lịch trình của chuyến, các phương án còn lại bị bỏ.
 - **Phủ:** AC-AI-20.4, 20.5, 20.8 · R-03.8 · GĐ1 F-GD1-16, 26.
 - **Màn gọi và luồng:** RD-62 sau khi đồng ý ở hộp "Chọn “<tên>”?". Thành công thì mở RD-63.
-- **Auth:** Bearer; Chủ chuyến `[phụ thuộc nhóm D]`.
+- **Auth:** Bearer; Chủ chuyến `[vai trò và nhật ký khai ở collab.md]`.
 - **Header:** `Authorization`; `Idempotency-Key` bắt buộc.
 - **Request:**
 
