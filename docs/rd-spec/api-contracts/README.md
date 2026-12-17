@@ -1,8 +1,8 @@
 # API contract nháp — RD (travel-connect)
 
-> **Trạng thái: nháp đề xuất cho Backend**, chưa `signed`. Nguồn: [PRD.md](../PRD.md) v0.7 (88 FR, 387 AC), [USERFLOW.md](../USERFLOW.md), [FEATURE-LIST.md](../FEATURE-LIST.md) v1.5.
+> **Trạng thái: nháp đề xuất cho Backend**, chưa `signed`. Nguồn: [PRD.md](../PRD.md) v0.8 (88 FR), [USERFLOW.md](../USERFLOW.md), [FEATURE-LIST.md](../FEATURE-LIST.md) v1.5.
 > App là CONSUMER, `afp-backend` là PROVIDER. Bản chính thức nằm ở `specs/afp-ecosystem/api-contracts/` (chỉ đọc ở repo này). Backend duyệt bản nháp này thì chuyển sang đó qua PR của repo spec, cùng dòng `registry.md` và `CASC-E`.
-> Viết theo từng nhóm như PRD, mỗi nhóm dừng chờ Sang duyệt. Đã viết: **khung chung + nhóm A**.
+> Viết theo từng nhóm như PRD, mỗi nhóm dừng chờ Sang duyệt. Đã viết: **khung chung + nhóm A + nhóm B** (Lên lịch bằng AI; nhóm B chờ duyệt).
 > Khuôn viết từng file và từng endpoint: [_TEMPLATE.md](_TEMPLATE.md).
 
 ## 1. Khung chung
@@ -56,7 +56,9 @@ Mã chung của các nhóm sau (vd xung đột `version`, vai trò trong chuyế
 |---|---|---|---|
 | Sai mật khẩu | 5 lần liên tiếp ⇒ khoá đăng nhập bằng mật khẩu 15 phút | `429 AUTH_PASSWORD_SIGN_IN_LOCKED` | AC-TK-05.1, NFR-17 |
 | Đăng ký, quên mật khẩu, xoá trên web, gửi lại email xác minh | `[chờ xác nhận — OQ-12]` | `429 COMMON_RATE_LIMITED` + `Retry-After` | NFR-17 |
-| Hạn mức AI theo ngày (lên lịch · trợ lý · quét hoá đơn) | Khai ở nhóm B | Khai ở nhóm B | R-00.3, NFR-17 |
+| Hạn mức AI theo ngày, loại lên lịch | Mức do quản trị đặt `[chờ xác nhận — CQ-B05]`; đặt lại 00:00 giờ Việt Nam | `429 PLANNER_QUOTA_EXCEEDED` | plan.md §2.1, §2.7 · R-00.3, NFR-17 |
+| Hạn mức AI theo ngày, loại trợ lý và quét hoá đơn | Khai ở nhóm C, D | Khai ở nhóm C, D | R-00.3, NFR-17 |
+| Một lượt lên lịch chạy mỗi lúc cho mỗi người | 1 | `409 PLANNER_JOB_ALREADY_RUNNING` | plan.md §2.1 · R-03.1 |
 
 ### 1.5 Phân trang
 
@@ -73,7 +75,9 @@ Mỗi file có mục 5 Mock, theo cách của GĐ1: token giả `Bearer mock:<t�
 | A | [account.md](account.md) | app | Nháp, chờ duyệt |
 | A | [web-account.md](web-account.md) | web | Nháp, chờ duyệt |
 | A | [feedback.md](feedback.md) | app | Nháp, chờ duyệt |
-| B → G | Chưa viết | | |
+| B | [trip.md](trip.md) | app | Nháp, chờ duyệt |
+| B | [plan.md](plan.md) | app | Nháp, chờ duyệt |
+| C → G | Chưa viết | | |
 
 ## 3. So với contract GĐ1 (nhóm A)
 
@@ -86,6 +90,25 @@ Mỗi file có mục 5 Mock, theo cách của GĐ1: token giả `Bearer mock:<t�
 | `emailVerification = not_required` cho Google | Google là `verified` | PRD Mục 5 vòng đời Tài khoản |
 
 Các thay đổi trên là breaking với contract GĐ1. Backend nhận thì bump major cho `account-api.md` và `web-account-deletion.md`, kèm `CASC-E`.
+
+### Nhóm B
+
+| Contract GĐ1 | Thay đổi đề xuất | Căn cứ | Mức |
+|---|---|---|---|
+| `trip-api.md` §2.1 danh sách 6 điểm đến cố định; `route-api.md` giả định 6 nơi | Điểm đến là nơi bất kỳ ở Việt Nam: tìm theo tên, thêm `province`, `dataCoverage` (trip.md §2.1) | Sang chốt 17/12/2026 | Breaking với giả định 6 nơi; chạm ADR-E04 và schema, cần CR |
+| `TripInput.budgetVnd` | Số tiền VND nhập tay; chuyến từ câu kể có thể `null` (trip.md §2.3, §3.4) | Sang chốt 17/12/2026, FR-AI-16 | Additive (nullable mới) |
+| Chỉ tạo chuyến bằng form đầy đủ | Thêm `POST /trip/trips/from-narrative` (trip.md §2.3) | FR-AI-16 | Additive, endpoint mới |
+| `Trip` | Thêm `narrative`, `destinationsPending`, `destinations[].dataCoverage` (trip.md §3.4) | FR-AI-16, OQ-16 | Additive |
+| `TRIP_RETURN_BEFORE_DEPARTURE` chưa có (GĐ1 CQ-TR-06 mở) | Thêm mã, chặn lưu | AC-AI-17.4 | Additive |
+| `itinerary-api.md` §2.1 giới hạn một lượt chạy theo chuyến | Một lượt chạy mỗi lúc cho mỗi người dùng (plan.md §2.1) | R-03.1, AC-AI-22.6 | Thay đổi hành vi, cần CR |
+| `POST …/plan-jobs` body `{}` | Thêm `adjustments`, `extraNarrative`; thân `{}` vẫn chạy (plan.md §2.1) | FR-AI-22 | Additive |
+| Không có hạn mức theo ngày (OQ-16 GĐ1 mở) | `GET /planner/quota`, `429 PLANNER_QUOTA_EXCEEDED`, trả lượt khi lỗi, huỷ, bị bỏ (plan.md §2.1, §2.7) | R-00.3, AC-LT-39 | Endpoint mới, cần bảng đếm |
+| `POST …/cancel` chờ DX-03, app chưa dựng | Bỏ điều kiện chờ, thêm `quotaRefunded` (plan.md §2.3) | AC-AI-19.6 | Backend chưa làm đường huỷ |
+| `PlanOption` không có tên, điểm đến | Thêm `title`, `destinations`, `destinationsChosenByAi` (plan.md §3.2) | AC-AI-20.1, 16.8 | Additive; AI phải trả thêm tên và chọn điểm đến |
+| Chọn phương án không đổi điểm đến chuyến | Chuyến lấy điểm đến của phương án, `destinationsPending = false` (plan.md §2.6) | OQ-16 | Additive |
+| §3.11 dữ liệu gửi AI | Thêm `narrative`, `adjustments`, `extraNarrative` (plan.md §3.8) | FR-AI-16, 22 | Cập nhật khai Data safety |
+
+Ghi chú: `trip.md` và `plan.md` đọc theo Backend ở commit `24ed059` (16/12/2026); mỗi endpoint có dòng "Hiện trạng Backend". Các thay đổi ở nhóm B đều cần phiếu CR trước khi Backend làm, vì chạm cấu trúc, schema hoặc contract (hard rule #6).
 
 ## 4. Truy vết FR → endpoint
 
@@ -105,6 +128,14 @@ Các thay đổi trên là breaking với contract GĐ1. Backend nhận thì bum
 | FR-TK-12 | `GET`, `PATCH /account/me/settings` · `PUT /account/me/devices/{deviceId}` | account.md §2.10, 2.15 |
 | FR-TK-13 | Không có endpoint riêng: hàng đợi trên máy gọi lại endpoint của nhóm C, D, giữ `Idempotency-Key` và `version` (NFR-13) | account.md §4 ghi chú |
 | FR-TK-15 | `POST /feedback` | feedback.md §2.1 |
+| FR-AI-16 | `POST /trip/trips/from-narrative` · `POST /planner/trips/{tripId}/plan-jobs` · `GET /planner/quota` | trip.md §2.3 · plan.md §2.1, 2.7 |
+| FR-AI-17 | `GET /trip/destinations` · `POST /trip/trips` · `POST /planner/trips/{tripId}/plan-jobs` | trip.md §2.1, 2.2 · plan.md §2.1 |
+| FR-AI-18 | `GET /routing/destination-order` | trip.md §2.6 |
+| FR-AI-19 | `GET /planner/plan-jobs/{jobId}` · `POST …/cancel` | plan.md §2.2, 2.3. Thông báo đẩy: chưa có contract |
+| FR-AI-20 | `GET /planner/plan-jobs/{jobId}/options` · `POST /itinerary/trips/{tripId}/itinerary/selection`. Sửa phương án trước khi chọn: nhóm C | plan.md §2.4, 2.6 |
+| FR-AI-21 | `POST /planner/plan-jobs/{jobId}/options/{optionId}/report` | plan.md §2.5 |
+| FR-AI-22 | `POST /planner/trips/{tripId}/plan-jobs` kèm `adjustments`, `extraNarrative` · `GET /planner/quota` | plan.md §2.1, 2.7 |
+| FR-AI-23 | `GET`, `PATCH /trip/trips/{tripId}` | trip.md §2.4, 2.5 |
 
 ## 5. Câu hỏi của contract
 
@@ -122,3 +153,12 @@ Các thay đổi trên là breaking với contract GĐ1. Backend nhận thì bum
 | OQ-14 | Dịch vụ gửi email | Mọi endpoint gửi email | Mở, không đổi hình dạng API |
 | OQ-28 | Độ dài tối đa và ký tự cho phép của tên hiển thị | account.md §2.2, §3.1 | Mở, tạm 50 ký tự, mockup chưa giới hạn |
 | OQ-29 | Tài khoản Google mà token không có tên thì `displayName` là gì | account.md §2.5, §3.1 | Mở, tạm `null` |
+| CQ-B01 | Nguồn dữ liệu địa điểm và cách nạp cho điểm đến ngoài 6 nơi; điểm đến `limited` cho ít phương án hay lỗi | trip.md §2.1, §2.6 · plan.md §2.1 | Mở, tạm: `limited` vẫn chọn được, app nhắc dữ liệu còn ít |
+| CQ-B02 | Độ dài tối đa của câu kể và `extraNarrative`; có nhắc "đừng nhập thông tin cá nhân" không | trip.md §2.3 · plan.md §2.1, §3.8 | Mở, tạm 500 ký tự |
+| CQ-B03 | Ngày đi mặc định khi chỉ chọn số ngày; số ngày mặc định khi thiếu | trip.md §2.3 | Mở, tạm ngày mai theo `Asia/Ho_Chi_Minh`, 3 ngày |
+| CQ-B04 | Quy đổi "Nhóm bạn", "Cả nhà" sang số người | trip.md §2.3 | Mở, app quy đổi, chưa có số |
+| CQ-B05 | Mức hạn mức lượt lên lịch mỗi ngày, ai đặt, hiển thị ra sao | plan.md §2.1, §2.7 | Mở, `3` chỉ là ví dụ. PRD: quản trị đổi ở AD-08 |
+| CQ-B06 | Lưu phần sửa tay trên phương án chưa chọn (RD-63e): endpoint ở đâu | plan.md §2.4 | Mở, chờ nhóm C |
+| CQ-B07 | Chuyến không có ngân sách: xếp hạng phương án theo gì, có "Vượt ngân sách" không | plan.md §2.4 | Mở, tạm theo tổng thấp nhất và không có dòng vượt |
+| OQ-17 | Phương án chờ chọn giữ bao lâu | plan.md §2.4 | Mở, tạm không tự hết hạn như GĐ1 |
+| OQ-18 | Báo phương án: lý do bắt buộc không; ai đọc báo cáo | plan.md §2.5 | Mở, tạm không bắt buộc, ≤ 1.000 ký tự |
