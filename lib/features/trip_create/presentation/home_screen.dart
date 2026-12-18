@@ -63,6 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final chosen = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       builder: (_) => _OptionSheet(title: title, values: values, current: current),
     );
     if (chosen == null || !mounted) return;
@@ -489,49 +490,57 @@ class _OptionSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36,
-            height: 4,
-            margin: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
-          ),
-          Row(
-            children: [
-              Expanded(child: Text(title, style: AppTypography.titleMd)),
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                tooltip: L10n.close,
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final v in values)
-                ChoiceChip(
-                  label: Text(v),
-                  selected: v == current,
-                  onSelected: (_) => Navigator.pop(context, v),
-                  selectedColor: AppColors.surfaceVariant,
-                  backgroundColor: AppColors.surface,
-                  side: BorderSide(color: v == current ? AppColors.primary : AppColors.border),
-                  labelStyle: AppTypography.bodySm.copyWith(
-                    fontWeight: v == current ? FontWeight.w600 : FontWeight.w500,
-                  ),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 36,
+              height: 4,
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+            ),
+            Row(
+              children: [
+                Expanded(child: Text(title, style: AppTypography.titleMd)),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  tooltip: L10n.close,
+                  icon: const Icon(Icons.close),
                 ),
-            ],
-          ),
-        ],
+              ],
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(top: 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final v in values)
+                      ChoiceChip(
+                        label: Text(v),
+                        selected: v == current,
+                        onSelected: (_) => Navigator.pop(context, v),
+                        selectedColor: AppColors.surfaceVariant,
+                        backgroundColor: AppColors.surface,
+                        side: BorderSide(color: v == current ? AppColors.primary : AppColors.border),
+                        labelStyle: AppTypography.bodySm.copyWith(
+                          fontWeight: v == current ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            SafeArea(top: false, child: const SizedBox(height: AppSpace.s4)),
+          ],
+        ),
       ),
     );
   }

@@ -31,6 +31,7 @@ class TripInfoScreen extends StatefulWidget {
 
 class _TripInfoScreenState extends State<TripInfoScreen> {
   late final TripDraft _draft = _fromTrip();
+  late final TripDraft _was = _fromTrip();
 
   TripDraft _fromTrip() {
     final trip = widget.existingTrip;
@@ -45,8 +46,6 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   }
 
   static const _like = ['Ẩm thực', 'Thiên nhiên', 'Biển', 'Văn hoá – lịch sử', 'Mua sắm', 'Vui chơi giải trí', 'Chụp ảnh', 'Nghỉ dưỡng'];
-  static const _moveFar = ['Máy bay', 'Tàu hoả', 'Xe khách', 'Ô tô cá nhân'];
-  static const _moveNear = ['Đi bộ', 'Xe máy', 'Taxi, xe công nghệ', 'Ô tô cá nhân'];
 
   bool get _isNew => widget.existingTrip == null;
 
@@ -70,8 +69,24 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     return _draft.destinations.isNotEmpty &&
         (n > 0) &&
         !tooMany &&
-        (widget.existingTrip != null || _draft.budget != null || !_isNew);
+        (_draft.budget != null || widget.existingTrip != null);
   }
+
+  /// Đã đổi gì so với lúc mở: nút Lưu của chuyến đã có chỉ bật khi có thay đổi
+  /// (như `dirty31` của prototype).
+  bool get _changed {
+    final a = _draft, b = _was;
+    return a.start != b.start ||
+        a.end != b.end ||
+        a.budget != b.budget ||
+        a.people != b.people ||
+        _sameSet(a.likes, b.likes) == false ||
+        _sameSet(a.far, b.far) == false ||
+        _sameSet(a.near, b.near) == false ||
+        a.destinations.map((d) => d.name).join('|') != b.destinations.map((d) => d.name).join('|');
+  }
+
+  static bool _sameSet(Set<int> a, Set<int> b) => a.length == b.length && a.containsAll(b);
 
   Future<void> _openWhere() async {
     final picked = await Navigator.of(context).push<List<Destination>>(
@@ -141,35 +156,48 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     final value = await showModalBottomSheet<int>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Text(L10n.people, style: AppTypography.titleMd)),
-                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
-                ],
-              ),
-              Row(
-                children: [
-                  const Expanded(child: Text('Số người')),
-                  IconButton(
-                    onPressed: n < 2 ? null : () => setSheet(() => n--),
-                    icon: const Icon(Icons.remove_circle_outline),
+        builder: (ctx, setSheet) => ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(L10n.people, style: AppTypography.titleMd)),
+                    IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                  ],
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Row(
+                      children: [
+                        const Expanded(child: Text('Số người')),
+                        IconButton(
+                          onPressed: n < 2 ? null : () => setSheet(() => n--),
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                        Text('$n', style: AppTypography.titleLg),
+                        IconButton(
+                          onPressed: n > 19 ? null : () => setSheet(() => n++),
+                          icon: const Icon(Icons.add_circle_outline),
+                        ),
+                      ],
+                    ),
                   ),
-                  Text('$n', style: AppTypography.titleLg),
-                  IconButton(
-                    onPressed: n > 19 ? null : () => setSheet(() => n++),
-                    icon: const Icon(Icons.add_circle_outline),
+                ),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
+                    child: AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(ctx, n)),
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(ctx, n)),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -182,36 +210,49 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     final result = await showModalBottomSheet<Set<int>>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       builder: (ctx) {
         final local = Set<int>.of(set);
         return StatefulBuilder(
-          builder: (ctx, setSheet) => Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(title, style: AppTypography.titleMd)),
-                    IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
-                  ],
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (var i = 0; i < values.length; i++)
-                      AppChip(
-                        label: values[i],
-                        selected: local.contains(i),
-                        onPressed: () => setSheet(() => local.contains(i) ? local.remove(i) : local.add(i)),
+          builder: (ctx, setSheet) => ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(title, style: AppTypography.titleMd)),
+                      IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                    ],
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (var i = 0; i < values.length; i++)
+                            AppChip(
+                              label: values[i],
+                              selected: local.contains(i),
+                              onPressed: () => setSheet(() => local.contains(i) ? local.remove(i) : local.add(i)),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(ctx, local)),
-              ],
+                    ),
+                  ),
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
+                      child: AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(ctx, local)),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -229,6 +270,80 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     });
   }
 
+  Future<void> _openMove() async {
+    final d = _draft;
+    final picked = await showModalBottomSheet<(Set<int>, Set<int>)>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (ctx) {
+        final far = Set<int>.of(d.far);
+        final near = Set<int>.of(d.near);
+        return StatefulBuilder(
+          builder: (ctx, setSheet) => ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(L10n.transport, style: AppTypography.titleMd)),
+                      IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                    ],
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _MoveGroup(
+                            title: TravelOptions.moveFarTitle,
+                            values: TravelOptions.moveFar,
+                            picked: far,
+                            onToggle: (i) => setSheet(() => far.contains(i) ? far.remove(i) : far.add(i)),
+                          ),
+                          _MoveGroup(
+                            title: TravelOptions.moveNearTitle,
+                            values: TravelOptions.moveNear,
+                            picked: near,
+                            onToggle: (i) => setSheet(() => near.contains(i) ? near.remove(i) : near.add(i)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
+                      child: AppButton(
+                        label: L10n.done,
+                        block: true,
+                        onPressed: () => Navigator.pop(ctx, (Set.of(far), Set.of(near))),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _draft.far
+        ..clear()
+        ..addAll(picked.$1);
+      _draft.near
+        ..clear()
+        ..addAll(picked.$2);
+    });
+  }
+
   void _startPlanning() {
     final existing = widget.existingTrip;
     if (existing != null) {
@@ -241,7 +356,13 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   }
 
   void _saveOnly() {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã lưu chuyến đi')));
+    final existing = widget.existingTrip;
+    if (existing != null) {
+      AppScope.read(context).updateTrip(existing, _draft.copy());
+      Navigator.of(context).pop();
+      return;
+    }
+    AppScope.read(context).addTrip(_draft.copy());
     Navigator.of(context).pop();
   }
 
@@ -337,22 +458,10 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                   _InfoRow(
                     icon: Icons.directions_bus_outlined,
                     title: L10n.transport,
-                    value: [...d.far.map((i) => _moveFar[i]), ...d.near.map((i) => _moveNear[i])].take(2).join(', '),
+                    value: TravelOptions.moveNames(d.far, d.near).take(2).join(', '),
                     placeholder: _isNew ? _fromProfile('move') : L10n.notChosen,
                     last: true,
-                    onTap: () => _openChips(
-                      title: L10n.transport,
-                      values: [..._moveFar, ..._moveNear],
-                      set: {...d.far, ...d.near.map((i) => i + _moveFar.length)},
-                      onDone: (picked) {
-                        d.far
-                          ..clear()
-                          ..addAll(picked.where((i) => i < _moveFar.length));
-                        d.near
-                          ..clear()
-                          ..addAll(picked.where((i) => i >= _moveFar.length).map((i) => i - _moveFar.length));
-                      },
-                    ),
+                    onTap: _openMove,
                   ),
                 ],
               ),
@@ -394,7 +503,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     label: L10n.saveChanges,
                     variant: AppButtonVariant.text,
                     block: true,
-                    onPressed: _saveOnly,
+                    onPressed: _changed ? _saveOnly : null,
                   ),
                 ),
             ],
@@ -531,6 +640,42 @@ class _AddDestination extends StatelessWidget {
             Text(hasAny ? L10n.addDestination : L10n.chooseDestination, textAlign: TextAlign.center, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _MoveGroup extends StatelessWidget {
+  const _MoveGroup({
+    required this.title,
+    required this.values,
+    required this.picked,
+    required this.onToggle,
+  });
+
+  final String title;
+  final List<String> values;
+  final Set<int> picked;
+  final ValueChanged<int> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.s2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+          const SizedBox(height: AppSpace.s1),
+          Wrap(
+            spacing: AppSpace.s2,
+            runSpacing: AppSpace.s2,
+            children: [
+              for (var i = 0; i < values.length; i++)
+                AppChip(label: values[i], selected: picked.contains(i), onPressed: () => onToggle(i)),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -951,50 +1096,73 @@ class _BudgetSheetState extends State<_BudgetSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final insets = MediaQuery.viewInsetsOf(context).bottom;
+    final height = MediaQuery.sizeOf(context).height;
     return Padding(
-      padding: EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, MediaQuery.viewInsetsOf(context).bottom + 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      padding: EdgeInsets.only(bottom: insets),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: (height - insets) * 0.85),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, 0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: Text(L10n.budgetWholeTrip, style: AppTypography.titleMd)),
-              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
-            ],
-          ),
-          TextField(
-            controller: _controller,
-            keyboardType: TextInputType.number,
-            autofocus: true,
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.payments_outlined),
-              suffixText: L10n.currencySuffix,
-              hintText: L10n.enterAmount,
-            ),
-          ),
-          const SizedBox(height: AppSpace.s3),
-          Wrap(
-            spacing: AppSpace.s2,
-            children: [
-              for (final m in [1, 3, 5, 10, 20])
-                ActionChip(
-                  label: Text(L10n.millionShortcut(m)),
-                  onPressed: () => _controller.text = '${m * 1000000}',
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+              Row(
+                children: [
+                  Expanded(child: Text(L10n.budgetWholeTrip, style: AppTypography.titleMd)),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+                ],
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TextField(
+                        controller: _controller,
+                        keyboardType: TextInputType.number,
+                        autofocus: true,
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.payments_outlined),
+                          suffixText: L10n.currencySuffix,
+                          hintText: L10n.enterAmount,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpace.s3),
+                      Wrap(
+                        spacing: AppSpace.s2,
+                        runSpacing: AppSpace.s2,
+                        children: [
+                          for (final m in [1, 3, 5, 10, 20])
+                            ActionChip(
+                              label: Text(L10n.millionShortcut(m)),
+                              onPressed: () => _controller.text = '${m * 1000000}',
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
+                  child: AppButton(
+                    label: L10n.done,
+                    block: true,
+                    onPressed: () {
+                      final n = int.tryParse(_controller.text.replaceAll(RegExp(r'\D'), ''));
+                      if (n != null && n > 0) Navigator.pop(context, n);
+                    },
+                  ),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: AppSpace.s4),
-          AppButton(
-            label: L10n.done,
-            block: true,
-            onPressed: () {
-              final n = int.tryParse(_controller.text.replaceAll(RegExp(r'\D'), ''));
-              if (n != null && n > 0) Navigator.pop(context, n);
-            },
-          ),
-        ],
+        ),
       ),
     );
   }

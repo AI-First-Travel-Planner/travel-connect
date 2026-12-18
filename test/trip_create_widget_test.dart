@@ -7,6 +7,7 @@ import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/core/models/travel_profile.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
@@ -25,6 +26,16 @@ Widget _host(Widget child, {AppState? state}) => AppScope(
       state: state ?? AppState(),
       child: MaterialApp(theme: AppTheme.light(), home: child),
     );
+
+/// Chạy ở đúng một cỡ khung để bắt tràn bố cục ở màn nhỏ.
+void _testAt(String description, Size size, Future<void> Function(WidgetTester) body) {
+  testWidgets(description, (tester) async {
+    tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = size * 3;
+    addTearDown(tester.view.reset);
+    await body(tester);
+  });
+}
 
 AppButton _button(WidgetTester tester, String label) =>
     tester.widget<AppButton>(find.widgetWithText(AppButton, label).first);
@@ -171,6 +182,35 @@ void main() {
       expect(find.text('Máy bay, Đi bộ'), findsOneWidget);
     });
 
+    _test('phương tiện: hai nhóm riêng, Ô tô cá nhân chọn cả hai mà tóm tắt chỉ một lần', (tester) async {
+      final state = AppState();
+      await tester.pumpWidget(_host(const TripInfoScreen(), state: state));
+      await _tap(tester, find.text(L10n.transport));
+
+      expect(_inSheet(find.text(TravelOptions.moveFarTitle)), findsOneWidget);
+      expect(_inSheet(find.text(TravelOptions.moveNearTitle)), findsOneWidget);
+      // Ô tô cá nhân có ở cả hai nhóm như thiết kế, mỗi nhóm một nút riêng.
+      expect(_inSheet(find.text('Ô tô cá nhân')), findsNWidgets(2));
+
+      await _tap(tester, _inSheet(find.text('Ô tô cá nhân')).first);
+      await _tap(tester, _inSheet(find.text('Ô tô cá nhân')).last);
+      await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
+      // Tóm tắt gộp theo tên nên chỉ kể một lần.
+      expect(find.text('Ô tô cá nhân'), findsOneWidget);
+
+      // Mở lại: cả hai nút vẫn đang chọn.
+      await _tap(tester, find.text(L10n.transport));
+      final chips = tester.widgetList<AppChip>(
+        _inSheet(find.widgetWithText(AppChip, 'Ô tô cá nhân')),
+      );
+      expect(chips.where((c) => c.selected), hasLength(2));
+
+      // Bỏ nhóm gần, chỉ còn nhóm xa.
+      await _tap(tester, _inSheet(find.text('Ô tô cá nhân')).last);
+      await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
+      expect(find.text('Ô tô cá nhân'), findsOneWidget);
+    });
+
     _test('chọn ngày: đặt ngày đi và về, hiện số ngày', (tester) async {
       await tester.pumpWidget(_host(const TripInfoScreen()));
       await _setDates(tester, 1, 3);
@@ -234,14 +274,16 @@ void main() {
     });
 
     _test('lưu, lên lịch sau: báo đã lưu và quay lại', (tester) async {
-      await tester.pumpWidget(_host(_opener(const TripInfoScreen())));
+      final state = AppState();
+      await tester.pumpWidget(_host(_opener(const TripInfoScreen()), state: state));
       await _tap(tester, find.text('Mở'));
       await _pickDestinations(tester, ['Huế']);
       await _setBudget(tester, '2000000');
 
       await _tap(tester, find.widgetWithText(AppButton, L10n.saveForLater));
-      expect(find.text('Đã lưu chuyến đi'), findsOneWidget);
       expect(find.text('Mở'), findsOneWidget);
+      expect(state.trips, hasLength(1));
+      expect(state.trips.single.budget, 2000000);
     });
 
     _test('chuyến đã có: nạp lại thông tin, lưu thay đổi, mở lịch trình', (tester) async {
@@ -253,16 +295,21 @@ void main() {
         budget: 3000000,
         people: 2,
       );
-      await tester.pumpWidget(_host(_opener(TripInfoScreen(existingTrip: trip))));
+      final state = AppState()..trips.add(trip);
+      await tester.pumpWidget(_host(_opener(TripInfoScreen(existingTrip: trip)), state: state));
       await _tap(tester, find.text('Mở'));
 
       expect(find.text(L10n.infoTripInfo), findsOneWidget);
       expect(find.text('3.000.000 ₫'), findsOneWidget);
       expect(find.text('2 người'), findsOneWidget);
       expect(find.text(L10n.saveForLater), findsNothing);
+      expect(_button(tester, L10n.saveChanges).onPressed, isNull);
 
+      await _setBudget(tester, '4000000');
+      expect(_button(tester, L10n.saveChanges).onPressed, isNotNull);
       await _tap(tester, find.widgetWithText(AppButton, L10n.saveChanges));
-      expect(find.text('Đã lưu chuyến đi'), findsOneWidget);
+      expect(find.text('Mở'), findsOneWidget);
+      expect(state.trips.single.budget, 4000000);
 
       await _tap(tester, find.text('Mở'));
       await _tap(tester, find.widgetWithText(AppButton, L10n.homePlan));
@@ -432,5 +479,52 @@ void main() {
       await _tapNoSettle(tester, find.text(L10n.homeUsePlan).first);
       expect(find.text(L10n.planning), findsWidgets);
     });
+  });
+
+  group('Tấm trượt vừa màn nhỏ', () {
+    for (final size in const [Size(400, 650), Size(360, 640)]) {
+      final label = '${size.width.toInt()}×${size.height.toInt()}';
+
+      _testAt('$label: tấm Phương tiện không tràn', size, (tester) async {
+        await tester.pumpWidget(_host(const TripInfoScreen()));
+        await _tap(tester, find.text(L10n.transport));
+        expect(_inSheet(find.text(TravelOptions.moveFarTitle)), findsOneWidget);
+        await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
+        expect(tester.takeException(), isNull);
+      });
+
+      _testAt('$label: tấm Sở thích không tràn', size, (tester) async {
+        await tester.pumpWidget(_host(const TripInfoScreen()));
+        await _tap(tester, find.text(L10n.interests));
+        await _tap(tester, _inSheet(find.text('Ẩm thực')));
+        await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
+        expect(find.text('Ẩm thực'), findsWidgets);
+        expect(tester.takeException(), isNull);
+      });
+
+      _testAt('$label: tấm Số người không tràn', size, (tester) async {
+        await tester.pumpWidget(_host(const TripInfoScreen()));
+        await _tap(tester, find.text(L10n.people));
+        await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
+        expect(tester.takeException(), isNull);
+      });
+
+      _testAt('$label: tấm Ngân sách không tràn', size, (tester) async {
+        await tester.pumpWidget(_host(const TripInfoScreen()));
+        await _tap(tester, find.text(L10n.budgetWholeTrip));
+        await _tap(tester, _inSheet(find.text('3 triệu')));
+        await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
+        expect(find.text('3.000.000 ₫'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      _testAt('$label: tấm chọn chip Trang chủ không tràn', size, (tester) async {
+        await tester.pumpWidget(_host(const HomeScreen()));
+        await _tap(tester, find.text(L10n.homeDays));
+        await _tap(tester, _inSheet(find.text('3 ngày')));
+        expect(find.text('3 ngày'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }
