@@ -95,6 +95,7 @@ class _NavItem extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.only(top: 14, bottom: 12),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.start,
             children: [
               AnimatedContainer(
@@ -109,14 +110,16 @@ class _NavItem extends StatelessWidget {
                 child: Icon(selected ? activeIcon : icon, size: 24, color: color),
               ),
               const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.captionSm.copyWith(
-                  letterSpacing: -0.12,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: color,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.captionSm.copyWith(
+                    letterSpacing: -0.12,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: color,
+                  ),
                 ),
               ),
             ],
@@ -153,9 +156,19 @@ class _CenterButton extends StatelessWidget {
                 child: const Icon(Icons.auto_awesome, color: AppColors.onPrimary, size: 30),
               ),
             ),
-            Transform.translate(
-              offset: const Offset(0, -16),
-              child: Text(label, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Transform.translate(
+                  offset: const Offset(0, -16),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
+                  ),
+                ),
+              ),
             ),
           ],
         ),

@@ -36,4 +36,12 @@ abstract final class AppIllustration {
   static const irisTop = Color(0xFF1A1220); // ⏳ chờ brand
   static const irisBottom = Color(0xFF7A4B32); // ⏳ chờ brand
   static const neckShade = Color(0xFF7A3E12); // ⏳ chờ brand
+
+  // Bản đồ Việt Nam (RD-36), chép từ `spikes/design/app.css` (.mp36, .sea36).
+  static const mapSea = Color(0xFFDCEBFA); // ⏳ chờ brand
+  static const mapLand = Color(0xFFF1F4F7); // ⏳ chờ brand
+  static const mapLandLine = Color(0xFFCBD6E2); // ⏳ chờ brand
+  static const mapVietnam = Color(0xFFCFE8D6); // ⏳ chờ brand
+  static const mapVietnamLine = Color(0xFF8DBE9D); // ⏳ chờ brand
+  static const mapSeaText = Color(0xFF064EA8); // ⏳ chờ brand (blue-700)
 }

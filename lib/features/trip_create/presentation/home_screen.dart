@@ -15,6 +15,7 @@ import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
+import '../../profile/presentation/me_screen.dart';
 import '../../trips/presentation/trips_screen.dart';
 import 'trip_info_screen.dart';
 
@@ -110,14 +111,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _navTo(int index) {
     setState(() => _nav = index);
-    final placeholder = switch (index) {
+    final screen = switch (index) {
       1 => const PlaceholderScreen(code: 'RD-60', title: L10n.navExplore, note: 'Màn Khám phá sẽ làm sau luồng tạo chuyến và lịch trình.'),
       3 => const PlaceholderScreen(code: 'RD-03', title: L10n.navSocial, note: 'Màn Cộng đồng sẽ làm sau luồng tạo chuyến và lịch trình.'),
-      4 => const PlaceholderScreen(code: 'RD-36', title: L10n.navMe, note: 'Màn Tài khoản sẽ làm sau luồng tạo chuyến và lịch trình.'),
+      4 => const MeScreen(),
       _ => null,
     };
-    if (placeholder != null) {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => placeholder));
+    if (screen != null) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
       setState(() => _nav = 0);
     }
   }
