@@ -180,6 +180,9 @@ class PlanOption {
       .toList();
 }
 
+/// Ai xem được một chuyến (`SEE14` của prototype, màn chia sẻ RD-14).
+enum TripPrivacy { me, link, all }
+
 /// Chuyến đã lưu.
 class Trip {
   Trip({
@@ -190,6 +193,7 @@ class Trip {
     this.budget,
     this.people,
     this.planName,
+    this.see = TripPrivacy.me,
     List<PlanDay>? days,
   }) : days = days ?? [];
 
@@ -197,9 +201,12 @@ class Trip {
   final List<Destination> destinations;
   final DateTime start;
   final DateTime end;
-  final int? budget;
-  final int? people;
+  int? budget;
+  int? people;
   String? planName;
+
+  /// Ai xem được chuyến; mặc định riêng tư như prototype.
+  TripPrivacy see;
   final List<PlanDay> days;
 
   bool get hasPlan => days.isNotEmpty;

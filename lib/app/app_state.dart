@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../core/models/me_content.dart';
+import '../core/models/me_profile.dart';
 import '../core/models/models.dart';
 import '../core/models/travel_profile.dart';
 
@@ -14,6 +16,47 @@ class AppState extends ChangeNotifier {
 
   void saveProfile(TravelProfile edited) {
     profile.setFrom(edited);
+    notifyListeners();
+  }
+
+  /// Trang cá nhân (RD-36): tên, ảnh đại diện, giới thiệu, người theo dõi.
+  final MeProfile me = MeProfile();
+
+  void saveMe(MeProfile edited) {
+    me.setFrom(edited);
+    notifyListeners();
+  }
+
+  void changeMePhoto(String? photo) {
+    me.photo = photo;
+    notifyListeners();
+  }
+
+  /// Theo dõi / bỏ theo dõi một người ở tấm người theo dõi (RD-36).
+  void toggleFollow(String name) {
+    if (!me.following.remove(name)) me.following.add(name);
+    notifyListeners();
+  }
+
+  /// Bài check-in của mình (RD-36, RD-50) và các mục Đã lưu.
+  final List<Checkin> checkins = [];
+  final List<SavedItem> saved = [];
+
+  /// Ai xem được chuyến, đổi từ thẻ chuyến ở Trang cá nhân (RD-36).
+  void setTripPrivacy(Trip trip, TripPrivacy see) {
+    trip.see = see;
+    notifyListeners();
+  }
+
+  /// Bỏ một mục khỏi Đã lưu; trả lại mục đó để hoàn tác.
+  SavedItem? removeSaved(SavedItem item) {
+    if (!saved.remove(item)) return null;
+    notifyListeners();
+    return item;
+  }
+
+  void restoreSaved(SavedItem item) {
+    saved.add(item);
     notifyListeners();
   }
 
@@ -57,30 +100,22 @@ class AppState extends ChangeNotifier {
   }
 
   void updateTrip(Trip trip, TripDraft draft) {
-    // Chỉ sửa được điểm đến và ngày; sửa khi đã có lịch trình thì báo chưa khớp.
-    trip.destinations
-      ..clear()
-      ..addAll(draft.destinations);
-    if (draft.start != null && draft.end != null) {
-      trip = _replaceDates(trip, draft.start!, draft.end!);
-    }
-    notifyListeners();
-  }
-
-  Trip _replaceDates(Trip trip, DateTime start, DateTime end) {
+    // Thay cả đối tượng chuyến trong danh sách thay vì sửa tại chỗ: danh sách
+    // điểm đến có thể là danh sách chỉ đọc, và màn khác đang giữ chuyến cũ.
     final index = trips.indexOf(trip);
-    final copy = Trip(
+    if (index < 0) return;
+    trips[index] = Trip(
       id: trip.id,
-      destinations: List.of(trip.destinations),
-      start: start,
-      end: end,
-      budget: trip.budget,
-      people: trip.people,
+      destinations: List.of(draft.destinations),
+      start: draft.start ?? trip.start,
+      end: draft.end ?? trip.end,
+      budget: draft.budget ?? trip.budget,
+      people: draft.people ?? trip.people,
       planName: trip.planName,
+      see: trip.see,
       days: trip.days,
     );
-    trips[index] = copy;
-    return copy;
+    notifyListeners();
   }
 
   void deleteTrip(Trip trip) {
