@@ -337,10 +337,12 @@ void main() {
     expect(find.byType(MeScreen), findsOneWidget);
   });
 
-  _test('Ví và Cài đặt báo màn chưa xây', (tester, _) async {
+  _test('Ví báo màn chưa xây, Cài đặt mở màn Cài đặt', (tester, _) async {
     await _tap(tester, find.byIcon(Icons.account_balance_wallet_outlined));
     expect(find.text(L10n.meNotBuilt), findsOneWidget);
     await _waitSnack(tester);
+    await _tap(tester, find.byIcon(Icons.settings_outlined));
+    expect(find.text(L10n.settingsTitle), findsOneWidget);
   });
 
   _test('tab Tài khoản ở thanh dưới mở Trang cá nhân', (tester, _) async {
