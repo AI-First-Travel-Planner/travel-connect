@@ -1,0 +1,43 @@
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+
+import '../mock/fixture_loader.dart';
+import '../network/api_client.dart';
+import '../network/api_interceptors.dart';
+
+/// Địa chỉ máy chủ theo flavor. Chưa có giá trị vì chưa gọi API nào (TASK-002 §11 A2).
+const _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+// Provider nền: mặc định ném lỗi để quên override là biết ngay, không chạy nhầm.
+final accessTokenSourceProvider = Provider<AccessTokenSource>(
+  (ref) => throw UnimplementedError('accessTokenSourceProvider chưa được override'),
+);
+
+final fixtureLoaderProvider = Provider<FixtureLoader>(
+  (ref) => throw UnimplementedError('fixtureLoaderProvider chưa được override'),
+);
+
+final apiClientProvider = Provider<ApiClient>(
+  (ref) => throw UnimplementedError('apiClientProvider chưa được override'),
+);
+
+/// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
+/// đổi một domain sang backend là sửa một dòng ở [remoteOverrides].
+///
+/// Bản dev (`main_dev.dart`): token giả theo account.md §5, fixture có độ trễ 400 ms.
+final List<Override> fakeOverrides = [
+  accessTokenSourceProvider.overrideWithValue(const StaticAccessTokenSource('mock:user-a')),
+  fixtureLoaderProvider.overrideWithValue(FixtureLoader(rootBundle, const Duration(milliseconds: 400))),
+];
+
+/// Bản thật (`main.dart`): không đọc fixture (master plan §2 luật 3).
+final List<Override> remoteOverrides = [
+  // chưa có backend: TASK-011 thay bằng token Firebase
+  accessTokenSourceProvider.overrideWithValue(const StaticAccessTokenSource(null)),
+  apiClientProvider.overrideWith((ref) {
+    final client = ApiClient(baseUrl: _apiBaseUrl, tokens: ref.watch(accessTokenSourceProvider));
+    ref.onDispose(client.close);
+    return client;
+  }),
+];

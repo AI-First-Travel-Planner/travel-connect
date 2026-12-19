@@ -1,7 +1,6 @@
 // TASK-002 · TC-06: bộ đọc fixture có độ trễ giả và công tắc kịch bản.
 
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

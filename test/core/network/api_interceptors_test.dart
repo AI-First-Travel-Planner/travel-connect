@@ -38,7 +38,7 @@ ResponseBody _json(String body, {int status = 200}) => ResponseBody.fromString(
       },
     );
 
-ResponseBody _ok(RequestOptions _, int __) => _json('{"success":true,"data":1}');
+ResponseBody _ok(RequestOptions _, int _) => _json('{"success":true,"data":1}');
 
 ApiClient _client(_RecordingAdapter adapter, {String? token = 'mock:user-a'}) => ApiClient(
       baseUrl: 'https://api.test',

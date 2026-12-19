@@ -1,7 +1,4 @@
-import 'package:flutter/material.dart';
+import 'bootstrap.dart';
+import 'core/di/data_overrides.dart';
 
-import 'app/app.dart';
-
-void main() {
-  runApp(const TravelConnectApp());
-}
+void main() => bootstrap(remoteOverrides);
