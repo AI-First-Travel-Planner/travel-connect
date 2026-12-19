@@ -1,0 +1,601 @@
+import 'package:flutter/material.dart';
+
+import '../../../app/app_state.dart';
+import '../../../app/launch_store.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/strings.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../onboarding/presentation/intro_screen.dart';
+import 'notifications_settings_screen.dart';
+import 'offline_screen.dart';
+import 'profile_screen.dart';
+import 'sheets/settings_sheets.dart';
+import 'widgets/me_avatar.dart';
+
+/// Cài đặt (RD-39): tài khoản và xác minh email, hồ sơ du lịch, ngôn ngữ, tiền
+/// tệ, giao diện tối, loại thông báo, dùng khi mất mạng, mã giới thiệu, góp ý,
+/// đăng xuất. Prototype: `spikes/design/man-39.js` (`SCREEN.settings`).
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  LaunchStore? _launch;
+  String _open = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _launch = LaunchScope.maybeOf(context)?.store;
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  void _save() => LaunchScope.maybeOf(context)?.onChanged?.call();
+
+  void _notice(String text) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  void _notBuilt() => _notice(L10n.meNotBuilt);
+
+  void _openScreen(Widget screen) {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => screen))
+        .then((_) => _refresh());
+  }
+
+  void _replayGuide() {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (route) => IntroScreen(
+        onFinish: () => Navigator.of(route).pop(),
+        onSkip: () => Navigator.of(route).pop(),
+      ),
+    ));
+  }
+
+  void _toggleOpen(String key) => setState(() => _open = _open == key ? '' : key);
+
+  void _pickLanguage(String code) {
+    final store = _launch;
+    if (store == null || store.language == code) return;
+    store.language = code;
+    _open = '';
+    _save();
+    _refresh();
+    _notice(L10n.settingsLanguageSavedToast);
+  }
+
+  void _pickCurrency(String code) {
+    final store = _launch;
+    if (store == null || store.currency == code) return;
+    store.currency = code;
+    _open = '';
+    _save();
+    _refresh();
+    _notice(code == 'VND' ? L10n.settingsCurrencyVndSaved : L10n.settingsCurrencySaved(currencyLabel(code)));
+  }
+
+  void _toggleDark(bool value) {
+    final store = _launch;
+    if (store == null) return;
+    store.darkMode = value;
+    _save();
+    _refresh();
+    _notice(L10n.settingsDarkSaved);
+  }
+
+  void _toggleAutoTranslate(bool value) {
+    final store = _launch;
+    if (store == null) return;
+    store.autoTranslate = value;
+    _save();
+    _refresh();
+    _notice(value ? L10n.settingsAutoTranslateOn : L10n.settingsAutoTranslateOff);
+  }
+
+  void _openNotifications() {
+    _openScreen(NotificationsSettingsScreen(onChanged: _save));
+  }
+
+  Future<void> _openReferral() async {
+    final store = _launch;
+    if (store == null) return;
+    final code = await showReferralSheet(context);
+    if (code == null) return;
+    store.referralCode = code;
+    _save();
+    _refresh();
+    _notice(L10n.settingsReferralSuccess);
+  }
+
+  Future<void> _openFeedback() async {
+    final sent = await showFeedbackSheet(context);
+    if (sent == true) _notice(L10n.settingsFeedbackSent);
+  }
+
+  void _resendEmail() {
+    final email = _launch?.email;
+    _notice(email == null ? L10n.authResendFailed : '${L10n.authEmailSent} $email');
+  }
+
+  Future<void> _signOut() async {
+    final ok = await showAppDialog(
+      context: context,
+      title: L10n.settingsSignOutTitle,
+      message: L10n.settingsSignOutBody,
+      cancel: L10n.settingsSignOutCancel,
+      confirm: L10n.settingsSignOut,
+      destructive: true,
+    );
+    if (ok != true || !mounted) return;
+    LaunchScope.maybeOf(context)?.onSignOut?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final launch = _launch;
+    final me = AppScope.of(context).me;
+    final verified = launch?.verified ?? false;
+    final offline = launch?.offline;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            AppHeader(title: L10n.settingsTitle, onBack: () => Navigator.of(context).maybePop()),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: AppSpace.s6),
+                children: [
+                  _AccountCard(
+                    name: me.name,
+                    photo: me.photo,
+                    email: launch?.email,
+                    google: launch?.google ?? false,
+                    verified: verified,
+                  ),
+                  if (!verified) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const AppBanner(text: L10n.settingsVerifyBanner, tone: AppBannerTone.warning),
+                          const SizedBox(height: AppSpace.s2),
+                          AppButton(
+                            label: L10n.settingsResendEmail,
+                            variant: AppButtonVariant.tonal,
+                            icon: Icons.mail_outline,
+                            onPressed: _resendEmail,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  _Group(children: [
+                    _Row(
+                      icon: Icons.luggage_outlined,
+                      title: L10n.settingsTravelProfile,
+                      subtitle: L10n.settingsTravelProfileSub,
+                      onTap: () => _openScreen(const ProfileScreen()),
+                    ),
+                  ]),
+                  const AppSection(title: L10n.settingsPreferences),
+                  _Group(spaced: true, children: [
+                    _Row(
+                      icon: Icons.translate,
+                      title: L10n.settingsLanguage,
+                      value: launch == null ? null : languageLabel(launch.language),
+                      caret: _open == 'lang' ? Icons.expand_less : Icons.expand_more,
+                      onTap: () => _toggleOpen('lang'),
+                    ),
+                    if (_open == 'lang')
+                      _PickOptions(
+                        options: [
+                          for (final code in L10n.languageCodes) (code, languageLabel(code)),
+                        ],
+                        current: launch?.language ?? 'vi',
+                        onPick: _pickLanguage,
+                      ),
+                    _SwitchRow(
+                      icon: Icons.translate,
+                      title: L10n.settingsAutoTranslate,
+                      value: launch?.autoTranslate ?? false,
+                      onChanged: _toggleAutoTranslate,
+                    ),
+                    _Row(
+                      icon: Icons.paid_outlined,
+                      title: L10n.settingsCurrency,
+                      value: launch?.currency,
+                      caret: _open == 'cur' ? Icons.expand_less : Icons.expand_more,
+                      onTap: () => _toggleOpen('cur'),
+                    ),
+                    if (_open == 'cur')
+                      _PickOptions(
+                        options: [
+                          for (var i = 0; i < L10n.currencyCodes.length; i++)
+                            (L10n.currencyCodes[i], '${L10n.currencySymbols[i]}  ${L10n.currencyNames[i]}'),
+                        ],
+                        current: launch?.currency ?? 'VND',
+                        note: L10n.settingsCurrencyNote,
+                        onPick: _pickCurrency,
+                      ),
+                    if (launch?.referralCode != null)
+                      _Row(
+                        icon: Icons.card_giftcard,
+                        title: L10n.settingsReferralDone,
+                        subtitle: launch!.referralCode,
+                        showCaret: false,
+                      )
+                    else
+                      _Row(
+                        icon: Icons.card_giftcard,
+                        title: L10n.settingsReferral,
+                        subtitle: L10n.settingsReferralSub,
+                        onTap: _openReferral,
+                      ),
+                    _SwitchRow(
+                      key: const ValueKey('setting-dark'),
+                      icon: Icons.dark_mode_outlined,
+                      title: L10n.settingsDark,
+                      value: launch?.darkMode ?? false,
+                      onChanged: _toggleDark,
+                    ),
+                    _Row(
+                      icon: Icons.notifications_none,
+                      title: L10n.settingsNotifications,
+                      onTap: _openNotifications,
+                    ),
+                    _Row(
+                      icon: Icons.wifi_off,
+                      title: L10n.settingsOffline,
+                      value: offline?.on == true ? L10n.settingsOfflineOn : null,
+                      onTap: () => _openScreen(const OfflineScreen()),
+                    ),
+                  ]),
+                  const AppSection(title: L10n.settingsYourActivity),
+                  _Group(children: [
+                    _Row(
+                      icon: Icons.add_location_alt_outlined,
+                      title: L10n.settingsContributePlace,
+                      onTap: _notBuilt,
+                    ),
+                    _Row(
+                      icon: Icons.description_outlined,
+                      title: L10n.settingsMyContributions,
+                      onTap: _notBuilt,
+                    ),
+                    _Row(
+                      icon: Icons.mail_outline,
+                      title: L10n.settingsInvitations,
+                      onTap: _notBuilt,
+                    ),
+                    _Row(
+                      icon: Icons.hourglass_empty,
+                      title: L10n.settingsRequests,
+                      onTap: _notBuilt,
+                    ),
+                  ]),
+                  const AppSection(title: L10n.settingsSupport),
+                  _Group(children: [
+                    _Row(
+                      icon: Icons.explore_outlined,
+                      title: L10n.settingsReplayGuide,
+                      onTap: _replayGuide,
+                    ),
+                    _Row(
+                      icon: Icons.chat_bubble_outline,
+                      title: L10n.settingsFeedback,
+                      onTap: _openFeedback,
+                    ),
+                    _Row(
+                      icon: Icons.lock_outline,
+                      title: L10n.settingsPrivacy,
+                      onTap: _notBuilt,
+                    ),
+                    _Row(
+                      icon: Icons.block,
+                      title: L10n.settingsBlockedPeople,
+                      onTap: _notBuilt,
+                    ),
+                  ]),
+                  const AppSection(title: L10n.settingsAccount),
+                  _Group(children: [
+                    _Row(
+                      icon: Icons.logout,
+                      title: L10n.settingsSignOut,
+                      showCaret: false,
+                      onTap: _signOut,
+                    ),
+                    _Row(
+                      icon: Icons.delete_outline,
+                      title: L10n.settingsDeleteAccount,
+                      destructive: true,
+                      onTap: _notBuilt,
+                    ),
+                  ]),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s5, AppSize.layoutGutter, 0),
+                    child: Column(
+                      children: [
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: AppSpace.s3,
+                          children: [
+                            _FooterLink(label: L10n.settingsPrivacyPolicy, onTap: _notBuilt),
+                            _FooterLink(label: L10n.settingsTerms, onTap: _notBuilt),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpace.s1),
+                        Text(
+                          L10n.settingsVersion,
+                          style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({
+    required this.name,
+    required this.photo,
+    required this.email,
+    required this.google,
+    required this.verified,
+  });
+
+  final String name;
+  final String? photo;
+  final String? email;
+  final bool google;
+  final bool verified;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, 0),
+      padding: const EdgeInsets.all(AppSpace.s4),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          MeAvatar(photo: photo, size: 56, showCamera: false),
+          const SizedBox(width: AppSpace.s3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary),
+                ),
+                Text(
+                  email ?? L10n.settingsEmailUnknown,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 2),
+                Wrap(
+                  spacing: AppSpace.s2,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      google ? L10n.settingsLoginGoogle : L10n.settingsLoginEmail,
+                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                    ),
+                    if (verified)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.check_circle, size: 14, color: AppColors.success),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              L10n.settingsVerified,
+                              style: AppTypography.caption.copyWith(color: AppColors.success),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PickOptions extends StatelessWidget {
+  const _PickOptions({required this.options, required this.current, required this.onPick, this.note});
+
+  final List<(String, String)> options;
+  final String current;
+  final ValueChanged<String> onPick;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: AppSpace.s2,
+            runSpacing: AppSpace.s2,
+            children: [
+              for (final (value, label) in options)
+                AppChip(
+                  label: label,
+                  selected: value == current,
+                  onPressed: () => onPick(value),
+                ),
+            ],
+          ),
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpace.s2),
+              child: Text(note!, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Group extends StatelessWidget {
+  const _Group({required this.children, this.spaced = false});
+
+  final List<Widget> children;
+  final bool spaced;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0 && (!spaced || children[i] is! _PickOptions))
+              Divider(height: 1, thickness: 1, color: AppColors.border.withValues(alpha: 0.16)),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.value,
+    this.onTap,
+    this.destructive = false,
+    this.showCaret = true,
+    this.caret,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final String? value;
+  final VoidCallback? onTap;
+  final bool destructive;
+  final bool showCaret;
+  final IconData? caret;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = destructive ? AppColors.error : AppColors.textPrimary;
+    return AppRowLayout(
+      icon: icon,
+      iconColor: destructive ? AppColors.error : AppColors.textSecondary,
+      onTap: onTap,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(title, style: AppTypography.bodyMd.copyWith(color: fg)),
+          if (subtitle != null)
+            Text(subtitle!, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+        ],
+      ),
+      trailing: [
+        if (value != null)
+          Text(
+            value!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+          ),
+        if (showCaret) Icon(caret ?? Icons.chevron_right, size: 20, color: AppColors.textMuted),
+      ],
+    );
+  }
+}
+
+class _FooterLink extends StatelessWidget {
+  const _FooterLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+        child: Center(
+          child: Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+        ),
+      ),
+    );
+  }
+}
+
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppRowLayout(
+      icon: icon,
+      onTap: () => onChanged(!value),
+      title: Text(title, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+      trailing: [Switch(value: value, onChanged: onChanged)],
+    );
+  }
+}

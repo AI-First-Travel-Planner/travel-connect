@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_state.dart';
+import '../../../app/launch_store.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -13,6 +14,7 @@ import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
+import '../../profile/presentation/offline_screen.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 
 /// Chuyến đi của tôi (RD-11): đang đi, sắp đi, đã đi; trạng thái chờ AI,
@@ -39,6 +41,7 @@ class TripsScreen extends StatelessWidget {
     final next = state.trips.where((t) => !isGoing(t) && !isPast(t)).toList().reversed.toList();
 
     final pendingJobs = [if (state.running != null) state.running!, if (state.results != null) state.results!];
+    final offline = LaunchScope.maybeOf(context)?.store.offline;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -57,7 +60,7 @@ class TripsScreen extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.luggage_outlined, size: 56, color: AppColors.textSecondary),
+                    Icon(Icons.luggage_outlined, size: 56, color: AppColors.textSecondary),
                     const SizedBox(height: 12),
                     Text(L10n.tripsEmpty, style: AppTypography.titleMd),
                     const SizedBox(height: 4),
@@ -81,6 +84,10 @@ class TripsScreen extends StatelessWidget {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               children: [
+                if (offline?.on == true) ...[
+                  AppBanner(text: L10n.offlineBadge, tone: AppBannerTone.info),
+                  const SizedBox(height: 8),
+                ],
                 for (final job in pendingJobs) ...[
                   _JobTicket(job: job, onTap: () => _openJob(context, job)),
                 ],
@@ -107,6 +114,11 @@ class TripsScreen extends StatelessWidget {
       );
 
   void _open(BuildContext context, Trip trip) {
+    final offline = LaunchScope.maybeOf(context)?.store.offline;
+    if (offline != null && offline.on && !offline.isDownloaded(trip.id)) {
+      showOfflineNeedsNetworkDialog(context, trip: trip.title);
+      return;
+    }
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
   }
 
@@ -128,7 +140,7 @@ class TripsScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.auto_awesome, color: AppColors.primary),
+              leading: Icon(Icons.auto_awesome, color: AppColors.primary),
               title: const Text(L10n.tellAi),
               subtitle: const Text('Kể một câu, AI gợi ý lịch'),
               onTap: () {
@@ -137,7 +149,7 @@ class TripsScreen extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.edit_outlined, color: AppColors.primary),
+              leading: Icon(Icons.edit_outlined, color: AppColors.primary),
               title: const Text(L10n.fillInfo),
               onTap: () {
                 Navigator.pop(ctx);
@@ -145,7 +157,7 @@ class TripsScreen extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.key_outlined, color: AppColors.primary),
+              leading: Icon(Icons.key_outlined, color: AppColors.primary),
               title: const Text(L10n.joinByCode),
               subtitle: const Text('Sẽ làm ở màn Đi cùng nhau (RD-13)'),
               enabled: false,
@@ -175,8 +187,8 @@ class TripsScreen extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: AppColors.error),
-              title: const Text('Xoá chuyến đi', style: TextStyle(color: AppColors.error)),
+              leading: Icon(Icons.delete_outline, color: AppColors.error),
+              title: Text('Xoá chuyến đi', style: TextStyle(color: AppColors.error)),
               onTap: () async {
                 Navigator.pop(ctx);
                 final ok = await showAppDialog(
@@ -236,7 +248,7 @@ class _JobTicket extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                Icon(Icons.chevron_right, color: AppColors.textSecondary),
               ],
             ),
           ),

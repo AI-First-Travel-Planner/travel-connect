@@ -415,6 +415,167 @@ abstract final class L10n {
   static String meOpening(String label) => 'Đang mở $label';
   static String meOpenProfileLink(String label) => 'Mở $label của bạn';
 
+  // Cài đặt (RD-39)
+  static const settingsTitle = 'Cài đặt';
+  static const settingsEmailUnknown = 'chưa xác định';
+  static const settingsLoginEmail = 'Đăng nhập bằng email';
+  static const settingsLoginGoogle = 'Đăng nhập bằng Google';
+  static const settingsVerified = 'Đã xác minh';
+  static const settingsVerifyBanner = 'Email của bạn chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.';
+  static const settingsResendEmail = 'Gửi lại email';
+  static const settingsTravelProfile = 'Hồ sơ du lịch';
+  static const settingsTravelProfileSub = 'Sở thích và cách đi của bạn';
+  static const settingsPreferences = 'Tuỳ chọn';
+  static const settingsLanguage = 'Ngôn ngữ';
+  static const settingsLangVi = 'Tiếng Việt';
+  static const settingsLangEn = 'English';
+  static const settingsLanguageSaved = 'Đã lưu ngôn ngữ. Bản này chỉ có chữ tiếng Việt.';
+  static const settingsAutoTranslate = 'Tự động dịch bài viết';
+  static const settingsAutoTranslateOn = 'Bài tiếng nước ngoài sẽ hiện bằng tiếng Việt';
+  static const settingsAutoTranslateOff = 'Bài viết hiện bằng tiếng gốc';
+  static const settingsCurrency = 'Tiền tệ';
+  static const settingsCurrencyNote = 'Giá gốc là đồng Việt Nam. Tiền khác là số quy đổi ước tính.';
+  static const settingsCurrencyVnd = '₫ Việt Nam Đồng';
+  static const settingsCurrencyUsd = r'$ Đô la Mỹ';
+  static const settingsCurrencyEur = '€ Euro';
+  static const settingsCurrencyJpy = '¥ Yên Nhật';
+  static const settingsCurrencyKrw = '₩ Won Hàn Quốc';
+  static const settingsCurrencyVndSaved = 'Giá hiện bằng đồng Việt Nam';
+  static String settingsCurrencySaved(String label) => 'Giá hiện bằng $label, số ước tính';
+  static const settingsReferral = 'Nhập mã giới thiệu';
+  static const settingsReferralSub = 'Bạn còn 3 ngày để nhập mã';
+  static const settingsReferralDone = 'Đã nhập mã giới thiệu';
+  static const settingsReferralTitle = 'Nhập mã giới thiệu';
+  static const settingsReferralHint = 'Nhập mã của người đã giới thiệu ứng dụng cho bạn. Mã chỉ dùng được trong 3 ngày sau khi đăng ký.';
+  static const settingsReferralLabel = 'Mã giới thiệu';
+  static const settingsReferralPlaceholder = 'INV-tennguoidung';
+  static const settingsReferralSubmit = 'Nhập mã';
+  static const settingsReferralNotFound = 'Không tìm thấy mã này. Bạn kiểm tra lại giúp nhé.';
+  static const settingsReferralSuccess = 'Đã nhập mã giới thiệu';
+  static const settingsDark = 'Giao diện tối';
+  static const settingsDarkSaved = 'Đã lưu lựa chọn giao diện tối.';
+  static const settingsNotifications = 'Thông báo';
+  static const settingsNotificationsTitle = 'Thông báo';
+  static const settingsPushOnTheWay = 'Trên đường đi';
+  static const settingsPushTogether = 'Đi cùng nhau';
+  static const settingsPushCommunity = 'Cộng đồng';
+  static const settingsPushReminder = 'Nhắc lịch';
+  static const settingsPushReminderSub = '30 phút trước mỗi hoạt động';
+  static const settingsPushDelay = 'Trễ giờ và thời tiết';
+  static const settingsPushDelaySub = 'Khi có thể trễ hoặc sắp mưa';
+  static const settingsPushInvite = 'Lời mời và yêu cầu';
+  static const settingsPushInviteSub = 'Ai mời bạn, ai xin vào chuyến';
+  static const settingsPushTrip = 'Thay đổi trong chuyến';
+  static const settingsPushTripSub = 'Khi có người sửa lịch, ghi chi tiêu';
+  static const settingsPushMessage = 'Tin nhắn';
+  static const settingsPushFollow = 'Người theo dõi và bài mới';
+  static const settingsPushNote = 'Loại đã tắt vẫn có trong mục Thông báo của ứng dụng.';
+  static const settingsSupport = 'Hỗ trợ và quyền riêng tư';
+  static const settingsReplayGuide = 'Xem lại hướng dẫn';
+  static const settingsFeedback = 'Góp ý và báo lỗi';
+  static const settingsPrivacy = 'Quyền riêng tư';
+  static const settingsAccount = 'Tài khoản';
+  static const settingsSignOut = 'Đăng xuất';
+  static const settingsDeleteAccount = 'Xoá tài khoản';
+  static const settingsSignOutTitle = 'Đăng xuất?';
+  static const settingsSignOutBody = 'Chuyến đi đã lưu vẫn còn khi bạn đăng nhập lại.';
+  static const settingsSignOutCancel = 'Huỷ';
+  static const settingsSignedOut = 'Đã đăng xuất.';
+  static const settingsFeedbackTitle = 'Góp ý và báo lỗi';
+  static const settingsFeedbackKind = 'Góp ý';
+  static const settingsFeedbackBug = 'Báo lỗi';
+  static const settingsFeedbackContent = 'Nội dung';
+  static const settingsFeedbackHint = 'Bạn muốn ứng dụng tốt hơn ở chỗ nào?';
+  static const settingsFeedbackBugHint = 'Bạn đang làm gì thì gặp lỗi?';
+  static const settingsFeedbackSend = 'Gửi';
+  static const settingsFeedbackSent = 'Đã gửi. Cảm ơn bạn đã góp ý';
+
+  // Cài đặt (RD-39): nhóm Hoạt động của bạn, offline, ngôn ngữ, tiền tệ
+  static const settingsYourActivity = 'Hoạt động của bạn';
+  static const settingsContributePlace = 'Đóng góp địa điểm';
+  static const settingsMyContributions = 'Đóng góp của tôi';
+  static const settingsInvitations = 'Lời mời';
+  static const settingsRequests = 'Yêu cầu';
+  static const settingsBlockedPeople = 'Người đã chặn';
+  static const settingsPrivacyPolicy = 'Chính sách quyền riêng tư';
+  static const settingsTerms = 'Điều khoản sử dụng';
+  static const settingsVersion = 'Phiên bản 1.0.0';
+  static const settingsNotificationsOff = 'Đang tắt';
+  static const settingsOffline = 'Dùng khi mất mạng';
+  static const settingsOfflineOn = 'Đang bật';
+  static const settingsLanguageTitle = 'Chọn ngôn ngữ';
+  static const settingsCurrencyTitle = 'Chọn tiền tệ';
+  static const settingsLanguageSavedToast = 'Bản mẫu này chỉ có chữ tiếng Việt';
+  static const languageNames = [
+    'Tiếng Việt',
+    'English',
+    'ไทย',
+    '日本語',
+    '繁體中文',
+    '简体中文',
+    'Русский',
+    'हिन्दी',
+    '한국어',
+    'Français',
+    'Deutsch',
+    'Español',
+  ];
+  static const languageCodes = ['vi', 'en', 'th', 'ja', 'zh-TW', 'zh-CN', 'ru', 'hi', 'ko', 'fr', 'de', 'es'];
+  static const currencyCodes = ['VND', 'USD', 'EUR', 'GBP', 'JPY', 'KRW', 'THB', 'SGD', 'AUD'];
+  static const currencySymbols = ['₫', r'$', '€', '£', '¥', '₩', '฿', r'S$', r'A$'];
+  static const currencyNames = [
+    'Việt Nam Đồng',
+    'Đô la Mỹ',
+    'Euro',
+    'Bảng Anh',
+    'Yên Nhật',
+    'Won Hàn Quốc',
+    'Baht Thái Lan',
+    'Đô la Singapore',
+    'Đô la Úc',
+  ];
+
+  // Dùng khi mất mạng (RD-39 f, g, h, i, k) — chỉ mô phỏng
+  static const offlineTitle = 'Dùng khi mất mạng';
+  static const offlineToggle = 'Không dùng mạng';
+  static const offlineToggleSub = 'Chỉ dùng dữ liệu đã tải. Thay đổi được gửi khi bạn dùng mạng lại.';
+  static const offlineBadge = 'Không dùng mạng';
+  static const offlinePending = 'Chờ gửi';
+  static const offlinePendingSub = 'Thay đổi đang giữ trên máy';
+  static const offlineChanges = 'Thay đổi của bạn';
+  static const offlineSending = 'Đang gửi…';
+  static const offlineSent = 'Đã gửi xong';
+  static String offlineConflict(String who, String trip) => '$who cũng sửa $trip';
+  static const offlinePickVersion = 'Chọn bản';
+  static const offlineOnTrips = 'Chuyến đi trên máy';
+  static const offlineTripsNote = 'Chuyến đã tải xem và sửa được khi không có mạng.';
+  static const offlineTripsEmpty = 'Chuyến đi có lịch trình sẽ hiện ở đây để bạn tải về trước khi đi.';
+  static const offlineDownload = 'Tải về';
+  static const offlineDownloading = 'Đang tải…';
+  static String offlineDownloaded(String time) => 'Đã tải $time';
+  static const offlineNotDownloaded = 'Chưa tải về máy';
+  static String offlineDownloadTrip(String trip) => 'Tải chuyến $trip';
+  static String offlineRemoveTrip(String trip) => 'Xoá bản đã tải của chuyến $trip';
+  static const offlineGotNetwork = 'Đang dùng dữ liệu đã tải';
+  static const offlineBackOnline = 'Đã dùng mạng trở lại';
+  static const offlineSendingChanges = 'Đang gửi thay đổi của bạn…';
+  static const offlineSentChanges = 'Đã gửi xong thay đổi của bạn';
+  static const offlineConflictToast = 'Có chỗ hai người cùng sửa, bạn chọn bản giữ lại nhé';
+  static const offlinePendingRemove = 'Chuyến này còn thay đổi chưa gửi, chưa xoá được';
+  static const offlineRemoved = 'Đã xoá bản trên máy, chuyến đi vẫn còn';
+  static String offlineDownloadedToast(String trip) => 'Đã tải chuyến $trip';
+  static const offlineNeedNetwork = 'Phần này cần có mạng';
+  static const offlineNeedNetworkBody = 'Các chuyến đi đã tải vẫn xem và sửa được.';
+  static const offlineUseNetwork = 'Dùng mạng trở lại';
+  static const offlineViewTrips = 'Xem chuyến đã tải';
+  static const offlineNotDownloadedTitle = 'Chuyến đi chưa tải';
+  static String offlineNotDownloadedBody(String trip) => 'Chuyến $trip chưa tải về máy';
+  static const offlineNotDownloadedHint = 'Cần có mạng để mở chuyến đi này.';
+  static const offlineActionBlocked = 'Việc này cần có mạng. Bạn đang tắt mạng trong Cài đặt';
+  static const offlineEditSaving = 'Đang gửi thay đổi của chuyến';
+  static const offlineEditDone = 'Đã lưu thay đổi trên máy';
+  static const offlineClose = 'Đóng';
+
   // Đã lưu (màn con của RD-36)
   static const savedTitle = 'Đã lưu';
   static const savedPlaces = 'Địa điểm';
