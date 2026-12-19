@@ -35,6 +35,12 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
 
+  # Nền dữ liệu giả và client API (TASK-002). Ghim phiên bản cụ thể, không dùng ^.
+  flutter_riverpod: 3.5.0
+  dio: 5.11.1
+  freezed_annotation: 3.1.0
+  json_annotation: 4.12.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -45,6 +51,11 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+
+  freezed: 4.0.3
+  json_serializable: 6.15.2
+  build_runner: 2.17.2
+  mocktail: 1.0.5
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -62,6 +73,8 @@ flutter:
   # Ảnh bìa điểm đến lấy từ bộ prototype (nguồn và giấy phép: assets/photos/CREDITS.md)
   assets:
     - assets/photos/
+    # Fixture chỉ bản dev đọc (main_dev.dart); main.dart không dùng.
+    - assets/fixtures/common/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -1,0 +1,12 @@
+{ "success": false, "error": {
+  "code": "ACCOUNT_PROFILE_INVALID",
+  "messageVi": "Hồ sơ có trường chưa hợp lệ.",
+  "messageEn": "Some profile fields are invalid.",
+  "details": {
+    "correlationId": "c-01940000-0000-7000-8000-000000000002",
+    "fieldErrors": [
+      { "field": "age", "code": "ACCOUNT_PROFILE_AGE_OUT_OF_RANGE", "messageVi": "Tuổi không hợp lệ." },
+      { "field": "usualBudgetVnd", "code": "ACCOUNT_PROFILE_BUDGET_NOT_POSITIVE", "messageVi": "Ngân sách thường dùng phải lớn hơn 0 đ." }
+    ]
+  }
+} }
