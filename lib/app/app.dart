@@ -60,14 +60,17 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
 
   _Stage _resolve(LaunchStore launch) {
     if (!launch.onboarded) return _Stage.onboarding;
-    if (!launch.signedIn) return _Stage.auth;
+    if (launch.expired || !launch.signedIn) return _Stage.auth;
     return _Stage.home;
   }
 
   void _go(_Stage stage, {bool onboarded = false, bool signedIn = false}) {
     setState(() {
       if (onboarded) _launch.onboarded = true;
-      if (signedIn) _launch.signedIn = true;
+      if (signedIn) {
+        _launch.signedIn = true;
+        _launch.expired = false;
+      }
       _stage = stage;
     });
     _persistence?.save(_launch);
@@ -133,6 +136,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
             _Stage.loading => const Scaffold(body: SizedBox.shrink()),
             _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
             _Stage.auth => AuthScreen(
+                service: _accounts,
+                sessionExpired: _launch.expired,
                 onGoogle: _signIn,
                 onLogin: _signIn,
                 onForgotPassword: _forgotPassword,
