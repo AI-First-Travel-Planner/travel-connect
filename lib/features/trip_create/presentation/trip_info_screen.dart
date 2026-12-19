@@ -571,7 +571,7 @@ class _DestinationCard extends StatelessWidget {
                 if (photo != null)
                   PlacePhoto(name: photo)
                 else
-                  const ColoredBox(color: AppColors.surfaceVariant, child: Center(child: Icon(Icons.place_outlined, color: AppColors.primary))),
+                  ColoredBox(color: AppColors.surfaceVariant, child: Center(child: Icon(Icons.place_outlined, color: AppColors.primary))),
                 Positioned(
                   left: 0,
                   right: 0,
@@ -601,7 +601,7 @@ class _DestinationCard extends StatelessWidget {
                       width: 22,
                       height: 22,
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(color: AppColors.onPrimary, shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: AppColors.onPrimary, shape: BoxShape.circle),
                       child: Text('${index + 1}', style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                     ),
                   ),
@@ -635,7 +635,7 @@ class _AddDestination extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.add, color: AppColors.primary),
+            Icon(Icons.add, color: AppColors.primary),
             const SizedBox(height: 4),
             Text(hasAny ? L10n.addDestination : L10n.chooseDestination, textAlign: TextAlign.center, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600)),
           ],
@@ -709,7 +709,7 @@ class _InfoRow extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 60),
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
         decoration: BoxDecoration(
-          border: last ? null : const Border(bottom: BorderSide(color: AppColors.border)),
+          border: last ? null : Border(bottom: BorderSide(color: AppColors.border)),
         ),
         child: Row(
           children: [
@@ -744,7 +744,7 @@ class _InfoRow extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            Icon(Icons.chevron_right, color: AppColors.textSecondary),
           ],
         ),
       ),
@@ -788,7 +788,7 @@ class _WhereScreenState extends State<WhereScreen> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(color: AppColors.border),
+                  borderSide: BorderSide(color: AppColors.border),
                 ),
               ),
             ),
@@ -810,7 +810,7 @@ class _WhereScreenState extends State<WhereScreen> {
                       width: 20,
                       height: 20,
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
                       child: Text('${i + 1}', style: AppTypography.micro.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
                     ),
                     onPressed: () => setState(() => _picked.remove(d)),
@@ -832,7 +832,7 @@ class _WhereScreenState extends State<WhereScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.search_off, size: 48, color: AppColors.textSecondary),
+                        Icon(Icons.search_off, size: 48, color: AppColors.textSecondary),
                         const SizedBox(height: 12),
                         Text(L10n.noPlace, style: AppTypography.titleMd),
                         const SizedBox(height: 4),
@@ -862,7 +862,7 @@ class _WhereScreenState extends State<WhereScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(12)),
-                          child: const Icon(Icons.place_outlined, color: AppColors.primary),
+                          child: Icon(Icons.place_outlined, color: AppColors.primary),
                         ),
                         title: Text(d.name, style: AppTypography.titleMd),
                         subtitle: Text(d.province == d.name ? 'Việt Nam' : d.province, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
@@ -872,7 +872,7 @@ class _WhereScreenState extends State<WhereScreen> {
                                 width: 24,
                                 height: 24,
                                 alignment: Alignment.center,
-                                decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                                decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
                                 child: Text('${at + 1}', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
                               ),
                         selected: at >= 0,
@@ -953,7 +953,7 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.route, size: 48, color: AppColors.textSecondary),
+                          Icon(Icons.route, size: 48, color: AppColors.textSecondary),
                           const SizedBox(height: 12),
                           Text(L10n.orderNoData, style: AppTypography.titleMd),
                           const SizedBox(height: 4),
@@ -970,7 +970,7 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                           child: Row(
                             children: [
-                              const Icon(Icons.check_circle, size: 18, color: AppColors.success),
+                              Icon(Icons.check_circle, size: 18, color: AppColors.success),
                               const SizedBox(width: 6),
                               Expanded(child: Text(L10n.orderSame, style: AppTypography.bodySm)),
                             ],
@@ -982,7 +982,7 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
                             padding: const EdgeInsets.only(left: 44),
                             child: Row(
                               children: [
-                                const Icon(Icons.arrow_downward, size: 16, color: AppColors.textSecondary),
+                                Icon(Icons.arrow_downward, size: 16, color: AppColors.textSecondary),
                                 const SizedBox(width: 6),
                                 Text(
                                   MockPlanner.rideText(MockPlanner.ride(show[i - 1], show[i])),
@@ -1001,7 +1001,7 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
                                 width: 24,
                                 height: 24,
                                 alignment: Alignment.center,
-                                decoration: const BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
+                                decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
                                 child: Text('${i + 1}', style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary)),
                               ),
                               const SizedBox(width: 12),

@@ -115,7 +115,7 @@ class PhotoChoice extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(6),
                     child: Container(
-                      decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
                       child: Icon(Icons.check_circle, size: 24, color: AppColors.primary),
                     ),
                   ),

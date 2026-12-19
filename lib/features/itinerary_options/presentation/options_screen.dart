@@ -266,7 +266,7 @@ class _OptionCard extends StatelessWidget {
                 child: Container(
                   height: open ? 140 : 104,
                   padding: const EdgeInsets.fromLTRB(16, 16, 56, 14),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -293,7 +293,7 @@ class _OptionCard extends StatelessWidget {
                 child: IconButton(
                   onPressed: onFlag,
                   tooltip: 'Báo phương án không phù hợp',
-                  icon: const Icon(Icons.flag_outlined, size: 20, color: AppColors.textSecondary),
+                  icon: Icon(Icons.flag_outlined, size: 20, color: AppColors.textSecondary),
                 ),
               ),
             ],
@@ -321,7 +321,7 @@ class _OptionCard extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 4),
                       child: Row(
                         children: [
-                          const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.warning),
+                          Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.warning),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(

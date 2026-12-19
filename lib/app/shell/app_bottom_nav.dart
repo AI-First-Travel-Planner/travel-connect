@@ -152,8 +152,8 @@ class _CenterButton extends StatelessWidget {
               child: Container(
                 width: 60,
                 height: 60,
-                decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                child: const Icon(Icons.auto_awesome, color: AppColors.onPrimary, size: 30),
+                decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                child: Icon(Icons.auto_awesome, color: AppColors.onPrimary, size: 30),
               ),
             ),
             Expanded(

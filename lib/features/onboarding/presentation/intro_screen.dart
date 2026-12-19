@@ -212,7 +212,7 @@ class _NextButton extends StatelessWidget {
                       )
                     : const SizedBox.shrink(),
               ),
-              const Icon(Icons.arrow_forward, size: 22, color: AppColors.onPrimary),
+              Icon(Icons.arrow_forward, size: 22, color: AppColors.onPrimary),
             ],
           ),
         ),
@@ -391,7 +391,7 @@ class _PhotoLayer extends StatelessWidget {
           fit: BoxFit.cover,
           width: double.infinity,
           height: double.infinity,
-          errorBuilder: (context, _, _) => const ColoredBox(color: AppColors.textSecondary),
+          errorBuilder: (context, _, _) => ColoredBox(color: AppColors.textSecondary),
         ),
       ),
     );

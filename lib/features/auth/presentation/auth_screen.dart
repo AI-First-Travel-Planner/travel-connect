@@ -25,6 +25,7 @@ class AuthScreen extends StatefulWidget {
     this.sessionExpired = false,
     this.onGoogle,
     this.onLogin,
+    this.onAccount,
     this.onForgotPassword,
     this.onVerifyEmail,
     this.onTerms,
@@ -36,6 +37,9 @@ class AuthScreen extends StatefulWidget {
   final bool sessionExpired;
   final VoidCallback? onGoogle;
   final VoidCallback? onLogin;
+
+  /// Tài khoản vừa đăng nhập (email), để lưu vào phiên.
+  final ValueChanged<String>? onAccount;
   final VoidCallback? onForgotPassword;
   final ValueChanged<String>? onVerifyEmail;
   final VoidCallback? onTerms;
@@ -162,6 +166,7 @@ class _AuthScreenState extends State<AuthScreen> {
       final outcome = service.login(email, password);
       if (outcome == LoginOutcome.ok) {
         _expired = false;
+        widget.onAccount?.call(email);
         widget.onLogin?.call();
         return;
       }
@@ -238,7 +243,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   width: 44,
                                   height: 44,
                                   alignment: Alignment.center,
-                                  decoration: const BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
+                                  decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
                                   child: Text(
                                     _initials(choice.name),
                                     style: AppTypography.label.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary),
@@ -301,6 +306,7 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     _expired = false;
+    widget.onAccount?.call(email);
     widget.onGoogle?.call();
   }
 
@@ -311,6 +317,7 @@ class _AuthScreenState extends State<AuthScreen> {
     }
     widget.service?.completeGoogleSignup(_googleEmail);
     _expired = false;
+    widget.onAccount?.call(_googleEmail);
     widget.onGoogle?.call();
   }
 
@@ -329,7 +336,7 @@ class _AuthScreenState extends State<AuthScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.schedule, size: 20, color: AppColors.onWarningContainer),
+          Icon(Icons.schedule, size: 20, color: AppColors.onWarningContainer),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -362,7 +369,7 @@ class _AuthScreenState extends State<AuthScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.lock_clock, size: 20, color: AppColors.onWarningContainer),
+          Icon(Icons.lock_clock, size: 20, color: AppColors.onWarningContainer),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -543,7 +550,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.error_outline, size: 20, color: AppColors.error),
+                        Icon(Icons.error_outline, size: 20, color: AppColors.error),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(_message, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
@@ -553,12 +560,12 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                 Row(
                   children: [
-                    const Expanded(child: Divider(color: AppColors.border)),
+                    Expanded(child: Divider(color: AppColors.border)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       child: Text(L10n.authOr, style: AppTypography.bodySm.copyWith(color: AppColors.textMuted)),
                     ),
-                    const Expanded(child: Divider(color: AppColors.border)),
+                    Expanded(child: Divider(color: AppColors.border)),
                   ],
                 ),
                 GoogleButton(label: L10n.authContinueGoogle, onPressed: _openGoogleSheet),
@@ -643,7 +650,7 @@ class _Welcome extends StatelessWidget {
                   child: Image.asset(
                     'assets/photos/hoian.jpg',
                     fit: BoxFit.cover,
-                    errorBuilder: (context, _, _) => const DecoratedBox(
+                    errorBuilder: (context, _, _) => DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
@@ -890,7 +897,7 @@ class _ConsentCheckbox extends StatelessWidget {
                     width: 2,
                   ),
                 ),
-                child: checked ? const Icon(Icons.check, size: 16, color: AppColors.onPrimary) : null,
+                child: checked ? Icon(Icons.check, size: 16, color: AppColors.onPrimary) : null,
               ),
             ),
             const SizedBox(width: 12),

@@ -104,7 +104,7 @@ class _AuthFieldState extends State<AuthField> {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: borderColor, width: error != null || focused ? 2 : 1.5),
             boxShadow: focused && error == null
-                ? [const BoxShadow(color: AppColors.focus, spreadRadius: 4)]
+                ? [BoxShadow(color: AppColors.focus, spreadRadius: 4)]
                 : AppShadows.field,
           ),
           child: Row(

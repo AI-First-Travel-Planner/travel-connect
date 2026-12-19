@@ -21,21 +21,21 @@ abstract final class AppMotion {
 /// Bóng đổ theo lớp, dựng từ `color.text.primary` của token kèm độ mờ;
 /// MASTER §3.3 chỉ có độ nổi dạng số cho Material.
 abstract final class AppShadows {
-  static final card = [
-    BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.06), offset: const Offset(0, 1), blurRadius: 2),
-    BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.08), offset: const Offset(0, 4), blurRadius: 14),
-  ];
-  static final sheet = [
-    BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.16), offset: const Offset(0, -2), blurRadius: 24),
-  ];
-  static final dialog = [
-    BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.26), offset: const Offset(0, 12), blurRadius: 40),
-  ];
+  static List<BoxShadow> get card => [
+        BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.06), offset: const Offset(0, 1), blurRadius: 2),
+        BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.08), offset: const Offset(0, 4), blurRadius: 14),
+      ];
+  static List<BoxShadow> get sheet => [
+        BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.16), offset: const Offset(0, -2), blurRadius: 24),
+      ];
+  static List<BoxShadow> get dialog => [
+        BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.26), offset: const Offset(0, 12), blurRadius: 40),
+      ];
 
   /// Bóng mảnh của trường nhập.
-  static final field = [
-    BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.05), offset: const Offset(0, 1), blurRadius: 2),
-  ];
+  static List<BoxShadow> get field => [
+        BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.05), offset: const Offset(0, 1), blurRadius: 2),
+      ];
 }
 
 /// Kích thước chưa có token chính thức.

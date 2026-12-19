@@ -154,7 +154,7 @@ class _Face extends StatelessWidget {
     return Container(
       width: 40,
       height: 40,
-      decoration: const BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
       clipBehavior: Clip.antiAlias,
       child: photo != null
           ? PlaceImage(name: photo!)

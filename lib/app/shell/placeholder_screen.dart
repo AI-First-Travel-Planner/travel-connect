@@ -23,7 +23,7 @@ class PlaceholderScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.construction_outlined, size: 56, color: AppColors.textSecondary),
+              Icon(Icons.construction_outlined, size: 56, color: AppColors.textSecondary),
               const SizedBox(height: AppSpace.s4),
               Text('$code · $title', style: AppTypography.titleMd, textAlign: TextAlign.center),
               const SizedBox(height: AppSpace.s2),

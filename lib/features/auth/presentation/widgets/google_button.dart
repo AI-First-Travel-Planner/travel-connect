@@ -23,7 +23,7 @@ class GoogleButton extends StatelessWidget {
           color: AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: AppColors.border, width: 1.5),
+            side: BorderSide(color: AppColors.border, width: 1.5),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

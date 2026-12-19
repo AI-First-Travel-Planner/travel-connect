@@ -231,7 +231,7 @@ class _HomeScreenState extends State<HomeScreen> {
               decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
             ),
             ListTile(
-              leading: const Icon(Icons.auto_awesome, color: AppColors.primary),
+              leading: Icon(Icons.auto_awesome, color: AppColors.primary),
               title: const Text(L10n.tellAi),
               onTap: () {
                 Navigator.pop(ctx);
@@ -239,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.edit_outlined, color: AppColors.primary),
+              leading: Icon(Icons.edit_outlined, color: AppColors.primary),
               title: const Text(L10n.fillInfo),
               onTap: () {
                 Navigator.pop(ctx);
@@ -247,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.key_outlined, color: AppColors.primary),
+              leading: Icon(Icons.key_outlined, color: AppColors.primary),
               title: const Text(L10n.joinByCode),
               subtitle: const Text('Sẽ làm ở màn Đi cùng nhau (RD-13)'),
               enabled: false,
@@ -270,7 +270,7 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 38, 8, 96),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.primary,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
       ),
@@ -299,7 +299,7 @@ class _Header extends StatelessWidget {
                               shape: BoxShape.circle,
                               border: Border.all(color: AppColors.onPrimary, width: 2),
                             ),
-                            child: const Icon(Icons.person, size: 20, color: AppColors.textPrimary),
+                            child: Icon(Icons.person, size: 20, color: AppColors.textPrimary),
                           ),
                           const SizedBox(width: 10),
                           Text(L10n.homeGreetingYou, style: AppTypography.body.copyWith(fontWeight: FontWeight.w500, color: AppColors.onPrimary)),
@@ -311,7 +311,7 @@ class _Header extends StatelessWidget {
                   IconButton(
                     onPressed: onBell,
                     tooltip: 'Thông báo',
-                    icon: const Icon(Icons.notifications_none, color: AppColors.onPrimary),
+                    icon: Icon(Icons.notifications_none, color: AppColors.onPrimary),
                   ),
                 ],
               ),
@@ -401,7 +401,7 @@ class _Composer extends StatelessWidget {
               minLines: 2,
               maxLines: 3,
               onChanged: (_) => onChanged(),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: L10n.homeComposerHint,
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.symmetric(horizontal: 8),
@@ -457,7 +457,7 @@ class _PickChip extends StatelessWidget {
         color: AppColors.surfaceVariant,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: on ? const BorderSide(color: AppColors.primary) : BorderSide.none,
+          side: on ? BorderSide(color: AppColors.primary) : BorderSide.none,
         ),
         child: InkWell(
           onTap: onTap,
@@ -634,7 +634,7 @@ class _JobRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                Icon(Icons.chevron_right, color: AppColors.textSecondary),
               ],
             ),
           ),
@@ -679,7 +679,7 @@ class _TripRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                Icon(Icons.chevron_right, color: AppColors.textSecondary),
               ],
             ),
           ),

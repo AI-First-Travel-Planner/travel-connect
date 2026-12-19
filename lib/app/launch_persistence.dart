@@ -28,7 +28,7 @@ class LaunchPersistence {
   Future<LaunchStore> load() async {
     try {
       final memory = _memory;
-      if (memory != null) return LaunchStore(onboarded: memory.onboarded, signedIn: memory.signedIn, expired: memory.expired);
+      if (memory != null) return memory.copy();
       final file = _file;
       if (file == null || !await file.exists()) return LaunchStore();
       final data = jsonDecode(await file.readAsString());
@@ -42,9 +42,7 @@ class LaunchPersistence {
     try {
       final memory = _memory;
       if (memory != null) {
-        memory.onboarded = store.onboarded;
-        memory.signedIn = store.signedIn;
-        memory.expired = store.expired;
+        memory.copyFrom(store);
         return;
       }
       await _file?.writeAsString(jsonEncode(store.toJson()));

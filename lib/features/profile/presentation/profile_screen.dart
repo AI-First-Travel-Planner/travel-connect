@@ -340,8 +340,8 @@ class _LikeCard extends StatelessWidget {
                   child: Container(
                     width: 28,
                     height: 28,
-                    decoration: const BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
-                    child: const Icon(Icons.check, size: 18, color: AppColors.primary),
+                    decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
+                    child: Icon(Icons.check, size: 18, color: AppColors.primary),
                   ),
                 ),
                 IgnorePointer(
@@ -377,7 +377,7 @@ class _StyleButton extends StatelessWidget {
         color: on ? AppColors.surfaceVariant : AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: on ? const BorderSide(color: AppColors.primary, width: 2) : BorderSide.none,
+          side: on ? BorderSide(color: AppColors.primary, width: 2) : BorderSide.none,
         ),
         child: InkWell(
           onTap: onTap,
@@ -441,7 +441,7 @@ class _InfoRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 16, color: AppColors.textMuted),
+              Icon(Icons.chevron_right, size: 16, color: AppColors.textMuted),
             ],
           ),
         ),

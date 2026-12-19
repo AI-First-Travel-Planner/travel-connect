@@ -74,7 +74,7 @@ class _UnverifiedEmailScreenState extends State<UnverifiedEmailScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.error_outline, size: 22, color: AppColors.warning),
+                    Icon(Icons.error_outline, size: 22, color: AppColors.warning),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(

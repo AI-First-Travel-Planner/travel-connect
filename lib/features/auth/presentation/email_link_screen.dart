@@ -194,7 +194,7 @@ class _EmailLinkScreenState extends State<EmailLinkScreen> {
                           const TextSpan(text: L10n.authPasswordForPrefix),
                           TextSpan(
                             text: _masked(_email),
-                            style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                            style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                           ),
                         ],
                       ),

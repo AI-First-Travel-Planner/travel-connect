@@ -41,7 +41,7 @@ class AppButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (busy)
-          const SizedBox(
+          SizedBox(
             width: 18,
             height: 18,
             child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
@@ -63,7 +63,7 @@ class AppButton extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
             side: variant == AppButtonVariant.secondary
-                ? const BorderSide(color: AppColors.border)
+                ? BorderSide(color: AppColors.border)
                 : BorderSide.none,
           ),
           clipBehavior: Clip.antiAlias,

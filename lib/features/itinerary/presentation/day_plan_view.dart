@@ -119,7 +119,7 @@ class DayPlanViewState extends State<DayPlanView> {
             ),
             for (final a in alternatives)
               ListTile(
-                leading: const Icon(Icons.restaurant, color: AppColors.primary),
+                leading: Icon(Icons.restaurant, color: AppColors.primary),
                 title: Text(a),
                 onTap: () {
                   setState(() => s
@@ -198,8 +198,8 @@ class DayPlanViewState extends State<DayPlanView> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: AppColors.error),
-              title: const Text(L10n.deleteDay, style: TextStyle(color: AppColors.error)),
+              leading: Icon(Icons.delete_outline, color: AppColors.error),
+              title: Text(L10n.deleteDay, style: TextStyle(color: AppColors.error)),
               enabled: !one,
               onTap: () async {
                 Navigator.pop(context);
@@ -305,7 +305,7 @@ class DayPlanViewState extends State<DayPlanView> {
             for (final t in ideas)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.add_circle_outline, color: AppColors.primary),
+                leading: Icon(Icons.add_circle_outline, color: AppColors.primary),
                 title: Text(t),
                 onTap: () {
                   setState(() {
@@ -406,7 +406,7 @@ class DayPlanViewState extends State<DayPlanView> {
                   padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
                   child: Column(
                     children: [
-                      const Icon(Icons.event_available_outlined, size: 48, color: AppColors.textSecondary),
+                      Icon(Icons.event_available_outlined, size: 48, color: AppColors.textSecondary),
                       const SizedBox(height: 8),
                       Text(L10n.emptyDay, style: AppTypography.titleMd),
                       const SizedBox(height: 12),
@@ -448,7 +448,7 @@ class DayPlanViewState extends State<DayPlanView> {
                           decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.md)),
                           child: Row(
                             children: [
-                              const Icon(Icons.bed_outlined, color: AppColors.primary),
+                              Icon(Icons.bed_outlined, color: AppColors.primary),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -459,7 +459,7 @@ class DayPlanViewState extends State<DayPlanView> {
                                   ],
                                 ),
                               ),
-                              const Icon(Icons.swap_horiz, size: 20, color: AppColors.textSecondary),
+                              Icon(Icons.swap_horiz, size: 20, color: AppColors.textSecondary),
                             ],
                           ),
                         ),
@@ -651,11 +651,11 @@ class _Cover extends StatelessWidget {
                         const SizedBox(height: 4),
                         Row(
                           children: [
-                            const Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.onPrimary),
+                            Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.onPrimary),
                             const SizedBox(width: 4),
                             Text(range, style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
                             const SizedBox(width: 8),
-                            const Icon(Icons.group_outlined, size: 14, color: AppColors.onPrimary),
+                            Icon(Icons.group_outlined, size: 14, color: AppColors.onPrimary),
                             const SizedBox(width: 4),
                             Text('$people', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
                             const SizedBox(width: 8),
@@ -668,7 +668,7 @@ class _Cover extends StatelessWidget {
                   IconButton(
                     onPressed: onMap,
                     tooltip: 'Xem đường đi trên bản đồ',
-                    icon: const Icon(Icons.route, color: AppColors.onPrimary),
+                    icon: Icon(Icons.route, color: AppColors.onPrimary),
                   ),
                 ],
               ),
@@ -798,7 +798,7 @@ class _StopRow extends StatelessWidget {
                                   ),
                                   if (stop.pinned) ...[
                                     const SizedBox(width: 4),
-                                    const Icon(Icons.push_pin, size: 14, color: AppColors.primary),
+                                    Icon(Icons.push_pin, size: 14, color: AppColors.primary),
                                   ],
                                 ],
                               ),
@@ -813,7 +813,7 @@ class _StopRow extends StatelessWidget {
                                   padding: const EdgeInsets.only(top: 2),
                                   child: Row(
                                     children: [
-                                      const Icon(Icons.warning_amber_rounded, size: 14, color: AppColors.warning),
+                                      Icon(Icons.warning_amber_rounded, size: 14, color: AppColors.warning),
                                       const SizedBox(width: 4),
                                       Expanded(
                                         child: Text(
@@ -835,7 +835,7 @@ class _StopRow extends StatelessWidget {
                           IconButton(
                             onPressed: onSwap,
                             tooltip: L10n.swapEatery,
-                            icon: const Icon(Icons.swap_horiz, size: 20, color: AppColors.textSecondary),
+                            icon: Icon(Icons.swap_horiz, size: 20, color: AppColors.textSecondary),
                           ),
                       ],
                     ),
@@ -849,7 +849,7 @@ class _StopRow extends StatelessWidget {
               padding: const EdgeInsets.only(left: 76, bottom: 8),
               child: Row(
                 children: [
-                  const Icon(Icons.directions_walk, size: 16, color: AppColors.textSecondary),
+                  Icon(Icons.directions_walk, size: 16, color: AppColors.textSecondary),
                   const SizedBox(width: 4),
                   Text('$timeToNext phút', style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
                 ],
