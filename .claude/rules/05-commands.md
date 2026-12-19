@@ -6,7 +6,7 @@
 | Việc | Lệnh |
 |---|---|
 | Cài đặt | `flutter pub get --enforce-lockfile` |
-| Chạy trên máy thật / giả lập | `flutter run` (mặc định flavor `dev`) · `flutter run --flavor staging` |
+| Chạy trên máy thật / giả lập | Bản dữ liệu giả: `flutter run --flavor dev -t lib/main_dev.dart` (Sang chốt 20/12, TASK-002) · bản thật: `flutter run --flavor dev` · `flutter run --flavor staging` |
 | Test toàn bộ | `flutter test --coverage && bash scripts/ci/check-coverage.sh` |
 | Test một feature (vòng sửa nhanh) | `flutter test test/features/<feature>` |
 | Lint · phân tích tĩnh | `flutter analyze` |
