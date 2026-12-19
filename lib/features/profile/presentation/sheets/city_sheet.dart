@@ -1,0 +1,139 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/design_system/tokens/app_colors.dart';
+import '../../../../core/design_system/tokens/app_dimens.dart';
+import '../../../../core/design_system/tokens/app_typography.dart';
+import '../../../../core/l10n/strings.dart';
+import '../../../../core/models/me_content.dart';
+import '../../../../core/models/models.dart';
+import '../../../../core/utils/format.dart';
+import '../../../../core/widgets/place_image.dart';
+import '../widgets/visited_map.dart';
+
+/// Tấm thành phố đã tới (`OVER.city36`): chuyến và check-in ở thành phố đó.
+class CitySheet extends StatelessWidget {
+  const CitySheet({
+    super.key,
+    required this.cities,
+    required this.trips,
+    required this.checkins,
+    required this.onOpenTrip,
+  });
+
+  final List<VisitedCity> cities;
+  final List<Trip> trips;
+  final List<Checkin> checkins;
+  final ValueChanged<Trip> onOpenTrip;
+
+  @override
+  Widget build(BuildContext context) {
+    final sub = [
+      if (trips.isNotEmpty) L10n.meTripsInCity(trips.length),
+      if (checkins.isNotEmpty) L10n.meCheckinsInCity(checkins.length),
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, AppSpace.s2, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(cities.map((c) => c.name).join(', '), style: AppTypography.titleMd),
+                    if (sub.isNotEmpty)
+                      Text(sub, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                  ],
+                ),
+              ),
+              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+            ],
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.only(top: AppSpace.s2),
+              children: [
+                for (final trip in trips)
+                  _Row(
+                    photo: trip.destinations.isEmpty ? null : PlaceImage.keyFor(trip.destinations.first.name),
+                    title: L10n.meTripCity(trip.title),
+                    sub: dateRange(trip.start, trip.end),
+                    onTap: () => onOpenTrip(trip),
+                  ),
+                for (final checkin in checkins)
+                  _Row(
+                    photo: checkin.photo,
+                    title: checkin.place,
+                    sub: dayMonth(checkin.at),
+                    onTap: null,
+                  ),
+                if (trips.isEmpty && checkins.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpace.s2),
+                    child: Text(
+                      L10n.meEmptyAllBody,
+                      style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.photo, required this.title, required this.sub, required this.onTap});
+
+  final String? photo;
+  final String title;
+  final String sub;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s1),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: photo == null
+                    ? ColoredBox(
+                        color: AppColors.surfaceVariant,
+                        child: Icon(Icons.place_outlined, color: AppColors.primary),
+                      )
+                    : PlaceImage(name: photo!),
+              ),
+            ),
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(sub, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                ],
+              ),
+            ),
+            if (onTap != null)
+              Icon(Icons.chevron_right, color: AppColors.textSecondary),
+          ],
+        ),
+      ),
+    );
+  }
+}
