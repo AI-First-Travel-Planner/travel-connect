@@ -54,6 +54,7 @@
 | `google_sign_in`, `firebase_auth` | `<ghim khi scaffold>` | Đăng nhập Google, custom token (ADR-E06 `Proposed`) | `<xác nhận khi ghim>` | Sang · 26/10/2026 (ADR-E01) |
 | `mapbox_maps_flutter` | `<ghim khi scaffold>` | Bản đồ hiển thị (ADR-E05) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 | `firebase_crashlytics` | `<ghim khi scaffold>` | Crash (ADR-E09) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
+| `web_socket_channel` | `<ghim khi scaffold>` | Kênh thời gian thực: chat, thông báo, tiến độ lập lịch (realtime.md, CQ-E22); do nhóm Dart duy trì | BSD-3 (theo nhà xuất bản, `<xác nhận khi ghim>`) | Sang · 17/12/2026 |
 | `flutter_test`, `mocktail`, `integration_test`, `flutter_lints` (dev) | `<ghim khi scaffold>` | Test và lint | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 
 ## Hạng mục cần ADR-AP (phạm vi RD 17/12/2026) — chưa duyệt
