@@ -59,7 +59,7 @@ class AuthStatusPage extends StatelessWidget {
                       child: Container(
                         width: 112,
                         height: 112,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           color: AppColors.surfaceVariant,
                           shape: BoxShape.circle,
                         ),
@@ -130,7 +130,7 @@ class AuthPrimaryButton extends StatelessWidget {
             textStyle: AppTypography.label.copyWith(fontWeight: FontWeight.w700),
           ),
           child: busy
-              ? const Row(
+              ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary)),

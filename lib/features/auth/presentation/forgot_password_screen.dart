@@ -109,7 +109,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               const TextSpan(text: L10n.authLinkSentPrefix),
               TextSpan(
                 text: _email.text.trim(),
-                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
               ),
               const TextSpan(text: L10n.authLinkSentSuffix),
             ],
@@ -195,7 +195,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.error_outline, size: 20, color: AppColors.error),
+                            Icon(Icons.error_outline, size: 20, color: AppColors.error),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(

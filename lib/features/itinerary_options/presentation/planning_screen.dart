@@ -108,7 +108,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
       ),
       body: AnimatedContainer(
         duration: AppMotion.slow,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -292,7 +292,7 @@ class _Tell extends StatelessWidget {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.celebration_outlined, color: AppColors.primary),
+          Icon(Icons.celebration_outlined, color: AppColors.primary),
           const SizedBox(width: 8),
           Flexible(child: Text(L10n.planningOptions, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600))),
         ],

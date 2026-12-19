@@ -42,7 +42,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.event_note, size: 48, color: AppColors.textMuted),
+                Icon(Icons.event_note, size: 48, color: AppColors.textMuted),
                 const SizedBox(height: 12),
                 Text(L10n.tripIdle, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 12),
@@ -200,7 +200,7 @@ class _MemoryTab extends StatelessWidget {
               const SizedBox(height: 12),
               Text('Thêm ảnh cho chuyến đi', style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Chụp ngay hoặc chọn ảnh có sẵn. Mỗi ảnh có tiêu đề và lời kể riêng.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textMuted),
@@ -258,11 +258,11 @@ class _NotesTabState extends State<_NotesTab> {
                   padding: const EdgeInsets.only(top: 64),
                   child: Column(
                     children: [
-                      const Icon(Icons.sticky_note_2_outlined, size: 48, color: AppColors.textMuted),
+                      Icon(Icons.sticky_note_2_outlined, size: 48, color: AppColors.textMuted),
                       const SizedBox(height: 12),
                       Text('Chưa có ghi chú nào', style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
-                      const Text('Ghi điều cần nhớ, hoặc lập danh sách việc cần làm.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
+                      Text('Ghi điều cần nhớ, hoặc lập danh sách việc cần làm.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
                     ],
                   ),
                 ),
@@ -301,7 +301,7 @@ class _NotesTabState extends State<_NotesTab> {
           top: false,
           child: Container(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.surface,
               border: Border(top: BorderSide(color: AppColors.border)),
             ),

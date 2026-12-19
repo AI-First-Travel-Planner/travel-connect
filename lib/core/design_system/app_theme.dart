@@ -5,29 +5,37 @@ import 'tokens/app_dimens.dart';
 import 'tokens/app_theme_extension.dart';
 import 'tokens/app_typography.dart';
 
-/// Theme Material 3 dựng hoàn toàn từ token (MASTER §3). Chế độ tối: chưa yêu cầu ở GĐ1.
+/// Theme Material 3 dựng hoàn toàn từ token (MASTER §3): bản sáng và bản tối
+/// của cùng một design system. Bảng tối lấy từ prototype (`man-39.js` artboard
+/// d) và `spikes/design/app.css`.
 abstract final class AppTheme {
-  static final ThemeData _light = _build();
+  static final ThemeData _light = _build(AppColorPalette.light, Brightness.light, AppSemanticColors.light);
+  static final ThemeData _dark = _build(AppColorPalette.dark, Brightness.dark, AppSemanticColors.dark);
 
   /// Trả cùng một instance mỗi lần gọi.
   static ThemeData light() => _light;
 
-  static ThemeData _build() {
-    const colorScheme = ColorScheme(
-      brightness: Brightness.light,
-      primary: AppColors.primary,
-      onPrimary: AppColors.onPrimary,
-      secondary: AppColors.primary,
-      onSecondary: AppColors.onPrimary,
-      error: AppColors.error,
-      onError: AppColors.onPrimary,
-      surface: AppColors.surface,
-      onSurface: AppColors.textPrimary,
-      onSurfaceVariant: AppColors.textSecondary,
-      surfaceContainerHighest: AppColors.surfaceVariant,
-      outline: AppColors.border,
-      // Đường chia (MASTER §3.1). Thiếu thì Flutter lấy onSurface (đen).
-      outlineVariant: AppColors.border,
+  /// Bản tối: cùng token, chỉ đổi bảng màu.
+  static ThemeData dark() => _dark;
+
+  static ThemeData of(Brightness brightness) => brightness == Brightness.dark ? _dark : _light;
+
+  static ThemeData _build(AppColorPalette c, Brightness brightness, AppSemanticColors semantic) {
+    final colorScheme = ColorScheme(
+      brightness: brightness,
+      primary: c.primary,
+      onPrimary: c.onPrimary,
+      secondary: c.primary,
+      onSecondary: c.onPrimary,
+      error: c.error,
+      onError: c.onPrimary,
+      surface: c.surface,
+      onSurface: c.textPrimary,
+      onSurfaceVariant: c.textSecondary,
+      surfaceContainerHighest: c.surfaceVariant,
+      outline: c.border,
+      // Đường chia (MASTER §3.1). Thiếu thì Flutter lấy onSurface.
+      outlineVariant: c.border,
     );
 
     const textTheme = TextTheme(
@@ -40,34 +48,39 @@ abstract final class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      brightness: brightness,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.background,
+      scaffoldBackgroundColor: c.background,
       // Lớp phủ khi focus phải trong suốt để chữ vẫn đọc được; viền focus (§3.1) làm ở component.
-      focusColor: AppColors.focus.withValues(alpha: 0.12),
+      focusColor: c.focus.withValues(alpha: 0.12),
       materialTapTargetSize: MaterialTapTargetSize.padded,
       textTheme: textTheme.apply(
-        bodyColor: AppColors.textPrimary,
-        displayColor: AppColors.textPrimary,
+        bodyColor: c.textPrimary,
+        displayColor: c.textPrimary,
       ),
-      cardTheme: const CardThemeData(
+      dividerColor: c.border,
+      cardTheme: CardThemeData(
+        color: c.surface,
         elevation: AppElevation.card,
-        shape: RoundedRectangleBorder(
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.surface,
         elevation: AppElevation.sheet,
-        shape: RoundedRectangleBorder(
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
         ),
       ),
-      dialogTheme: const DialogThemeData(
+      dialogTheme: DialogThemeData(
+        backgroundColor: c.surface,
         elevation: AppElevation.dialog,
-        shape: RoundedRectangleBorder(
+        shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
         ),
       ),
-      extensions: const [AppSemanticColors.light],
+      extensions: [semantic],
     );
   }
 }

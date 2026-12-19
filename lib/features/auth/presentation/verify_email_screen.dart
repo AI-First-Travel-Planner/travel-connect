@@ -50,7 +50,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
             const TextSpan(text: L10n.authVerifySentPrefix),
             TextSpan(
               text: widget.email,
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
             ),
             const TextSpan(text: L10n.authVerifySentSuffix),
           ],

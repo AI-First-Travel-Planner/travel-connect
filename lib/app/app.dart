@@ -5,6 +5,7 @@ import 'launch_persistence.dart';
 import 'launch_store.dart';
 import '../core/l10n/strings.dart';
 import '../core/design_system/app_theme.dart';
+import '../core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/features/auth/data/account_service.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
 import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';
@@ -45,12 +46,14 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
 
   Future<void> _prepare() async {
     if (widget.launch != null) {
+      AppColors.apply(_launch.darkMode ? Brightness.dark : Brightness.light);
       _stage = _resolve(_launch);
       return;
     }
     final persistence = widget.persistence ?? await LaunchPersistence.open();
     final launch = await persistence.load();
     if (!mounted) return;
+    AppColors.apply(launch.darkMode ? Brightness.dark : Brightness.light);
     setState(() {
       _persistence = persistence;
       _launch = launch;
@@ -79,6 +82,37 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   void _finishIntro() => _go(_Stage.auth, onboarded: true);
 
   void _signIn() => _go(_Stage.home, signedIn: true);
+
+  /// Ghi tài khoản vừa đăng nhập để Cài đặt biết email, cách đăng nhập và đã
+  /// xác minh hay chưa.
+  void _rememberAccount(String email) {
+    final account = _accounts.account(email);
+    _launch
+      ..email = email
+      ..google = account?.google ?? false
+      ..verified = account?.verified ?? false;
+    _persistence?.save(_launch);
+  }
+
+  /// Đăng xuất thật: xoá phiên, về màn chào RD-71 a; chuyến đi vẫn còn.
+  void _signOut() {
+    _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    setState(() {
+      _launch
+        ..signedIn = false
+        ..expired = false
+        ..email = null
+        ..verified = false
+        ..google = false;
+      _stage = _Stage.auth;
+    });
+    _persistence?.save(_launch);
+  }
+
+  void _saveLaunch() {
+    setState(() {});
+    _persistence?.save(_launch);
+  }
 
   void _notice(String text) {
     _messengerKey.currentState?.showSnackBar(SnackBar(content: Text(text)));
@@ -122,14 +156,20 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
 
   @override
   Widget build(BuildContext context) {
+    final dark = _launch.darkMode;
+    AppColors.apply(dark ? Brightness.dark : Brightness.light);
     return AppScope(
       state: _appState,
       child: LaunchScope(
         store: _launch,
+        onChanged: _saveLaunch,
+        onSignOut: _signOut,
         child: MaterialApp(
           title: 'Travel Connect',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
           scaffoldMessengerKey: _messengerKey,
           navigatorKey: _navigatorKey,
           home: switch (_stage) {
@@ -140,6 +180,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
                 sessionExpired: _launch.expired,
                 onGoogle: _signIn,
                 onLogin: _signIn,
+                onAccount: _rememberAccount,
                 onForgotPassword: _forgotPassword,
                 onVerifyEmail: _verifyEmail,
                 onTerms: () => _notice('Điều khoản sử dụng'),

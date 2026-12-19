@@ -51,7 +51,7 @@ class PrivacySheet extends StatelessWidget {
                       Container(
                         width: 44,
                         height: 44,
-                        decoration: const BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
+                        decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
                         child: Icon(icon, color: AppColors.primary),
                       ),
                       const SizedBox(width: AppSpace.s3),

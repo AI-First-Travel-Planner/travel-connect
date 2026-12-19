@@ -74,7 +74,7 @@ class _SavedScreenState extends State<SavedScreen> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               border: i == _tab
-                                  ? const Border(bottom: BorderSide(color: AppColors.textPrimary, width: 3))
+                                  ? Border(bottom: BorderSide(color: AppColors.textPrimary, width: 3))
                                   : null,
                             ),
                             child: Text(
@@ -212,7 +212,7 @@ class _PhotoTile extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           item.photo == null
-              ? const ColoredBox(color: AppColors.surfaceVariant)
+              ? ColoredBox(color: AppColors.surfaceVariant)
               : PlaceImage(name: item.photo!),
           Positioned(
             left: 0,
