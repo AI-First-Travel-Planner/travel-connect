@@ -44,14 +44,32 @@ void main() {
     expect(launch.signedIn, isTrue);
   });
 
-  testWidgets('nút Google ở màn chào vào thẳng Trang chủ', (tester) async {
+  testWidgets('chọn tài khoản Google ở màn chào vào Trang chủ', (tester) async {
     final launch = LaunchStore(onboarded: true);
     await tester.pumpWidget(TravelConnectApp(launch: launch));
 
     await tester.tap(find.text(L10n.authContinueGoogle));
     await tester.pumpAndSettle();
+    expect(find.text(L10n.authGooglePickTitle), findsOneWidget);
+    await tester.tap(find.byKey(const Key('google-an.nguyen@example.com')));
+    await tester.pumpAndSettle();
     expect(find.text(L10n.homeQuestion), findsOneWidget);
     expect(launch.signedIn, isTrue);
+  });
+
+  testWidgets('phiên hết hạn mở đăng nhập kèm lời nhắc, đăng nhập lại thì vào Trang chủ', (tester) async {
+    final launch = LaunchStore(onboarded: true, signedIn: true, expired: true);
+    await tester.pumpWidget(TravelConnectApp(launch: launch));
+    await tester.pumpAndSettle();
+
+    expect(find.text(L10n.authSessionExpired), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), 'hoaian@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'dulich2026');
+    await tester.tap(find.widgetWithText(FilledButton, L10n.authLogin));
+    await tester.pumpAndSettle();
+
+    expect(find.text(L10n.homeQuestion), findsOneWidget);
+    expect(launch.expired, isFalse);
   });
 
   testWidgets('đăng ký hợp lệ không vào Trang chủ, chỉ báo xác minh email', (tester) async {
