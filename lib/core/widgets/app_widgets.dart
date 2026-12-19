@@ -46,6 +46,54 @@ class AppHeader extends StatelessWidget {
   }
 }
 
+/// Bố cục chung của một hàng trong thẻ nhóm: icon trái, tiêu đề giãn hết
+/// phần còn lại, các nút bên phải xếp sát lề phải theo đúng thứ tự.
+class AppRowLayout extends StatelessWidget {
+  const AppRowLayout({
+    super.key,
+    this.icon,
+    this.iconColor,
+    required this.title,
+    this.trailing = const [],
+    this.onTap,
+  });
+
+  final IconData? icon;
+  final Color? iconColor;
+  final Widget title;
+  final List<Widget> trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppMetrics.field),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: AppSpace.s2),
+          child: Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: AppMetrics.icon, color: iconColor ?? AppColors.textSecondary),
+                const SizedBox(width: AppSpace.s3),
+              ],
+              Expanded(child: title),
+              if (trailing.isNotEmpty) ...[
+                const SizedBox(width: AppSpace.s2),
+                for (var i = 0; i < trailing.length; i++) ...[
+                  if (i > 0) const SizedBox(width: AppSpace.s1),
+                  trailing[i],
+                ],
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Nút tròn 48dp (.iconbtn).
 class AppIconButton extends StatelessWidget {
   const AppIconButton({
@@ -220,7 +268,7 @@ class AppField extends StatelessWidget {
         if (error != null) ...[
           const SizedBox(height: 6),
           Row(children: [
-            const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.error),
+            Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.error),
             const SizedBox(width: 6),
             Expanded(child: Text(error!, style: AppTypography.bodySm.copyWith(color: AppColors.error))),
           ]),

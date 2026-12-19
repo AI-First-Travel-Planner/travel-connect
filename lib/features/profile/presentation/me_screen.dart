@@ -17,6 +17,7 @@ import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 import 'big_map_screen.dart';
 import 'saved_screen.dart';
+import 'settings_screen.dart';
 import 'sheets/city_sheet.dart';
 import 'sheets/edit_sheet.dart';
 import 'sheets/followers_sheet.dart';
@@ -68,7 +69,7 @@ class _MeScreenState extends State<MeScreen> {
           username: me.username,
           onSaved: () => _openSaved(context),
           onWallet: () => _notBuilt(context),
-          onSettings: () => _notBuilt(context),
+          onSettings: () => _openSettings(context),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -223,6 +224,10 @@ class _MeScreenState extends State<MeScreen> {
 
   void _notBuilt(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.meNotBuilt)));
+  }
+
+  void _openSettings(BuildContext context) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
   }
 
   Future<void> _openEdit(BuildContext context) async {
@@ -498,7 +503,7 @@ class _Tabs extends StatelessWidget {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         border: i == index
-                            ? const Border(bottom: BorderSide(color: AppColors.textPrimary, width: 3))
+                            ? Border(bottom: BorderSide(color: AppColors.textPrimary, width: 3))
                             : null,
                       ),
                       child: Text(
