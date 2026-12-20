@@ -33,6 +33,12 @@ Finder _mascot(MascotMood mood) => find.byWidgetPredicate(
       description: 'AppMascot $mood 132dp',
     );
 
+/// Độ mờ hiện tại của khung xương mặc định (0,55 đến 1,0).
+double _skeletonGlow(WidgetTester tester) => tester
+    .widget<FadeTransition>(find.descendant(of: find.byType(Skeleton), matching: find.byType(FadeTransition)))
+    .opacity
+    .value;
+
 void main() {
   group('TC-01 đang tải', () {
     testWidgets('300 ms đầu trống, khung xương từ 300 ms, dòng chờ từ 10 giây', (tester) async {
@@ -53,13 +59,33 @@ void main() {
       expect(find.text('Đang tải, vui lòng chờ…'), findsOneWidget);
     });
 
-    testWidgets('gỡ widget trước mốc thì không còn hẹn giờ chạy', (tester) async {
+    testWidgets('gỡ widget trước mốc thì hẹn giờ bị huỷ: không hiện khung xương hay dòng chờ nữa', (tester) async {
       await tester.pumpWidget(_host(const StateView.loading()));
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pumpWidget(_host(const SizedBox.shrink()));
+      // Hẹn giờ còn sống sẽ gọi setState trên State đã gỡ; testWidgets cũng báo Timer còn treo.
       await tester.pump(const Duration(seconds: 11));
-      expect(tester.takeException(), isNull);
+      expect(find.byType(Skeleton), findsNothing);
+      expect(find.text('Đang tải, vui lòng chờ…'), findsNothing);
+      expect(tester.hasRunningAnimations, isFalse);
     });
+
+    for (final (name, wrap) in <(String, Widget Function(Widget))>[
+      ('Column', (child) => Column(children: [child])),
+      ('ListView', (child) => ListView(children: [child])),
+    ]) {
+      testWidgets('đặt trong $name (chiều cao không giới hạn): 300 ms đầu, khung xương và dòng chờ không lỗi layout',
+          (tester) async {
+        await tester.pumpWidget(_host(wrap(const StateView.loading())));
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.takeException(), isNull);
+        expect(find.byType(Skeleton), findsWidgets);
+        await tester.pump(const Duration(seconds: 10));
+        expect(tester.takeException(), isNull);
+        expect(find.text('Đang tải, vui lòng chờ…'), findsOneWidget);
+      });
+    }
 
     testWidgets('khung xương do màn truyền thay cho khung mặc định', (tester) async {
       await tester.pumpWidget(_host(const StateView.loading(skeleton: SizedBox(key: Key('mine'), height: 20))));
@@ -78,6 +104,39 @@ void main() {
     testWidgets('bật hiệu ứng thì khung xương lấp lánh', (tester) async {
       await tester.pumpWidget(_host(const StateView.loading()));
       await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.hasRunningAnimations, isTrue);
+    });
+
+    testWidgets('đổi disableAnimations từ false sang true khi khung xương đang chạy thì hết animation', (tester) async {
+      await tester.pumpWidget(_host(const StateView.loading()));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.hasRunningAnimations, isTrue);
+
+      await tester.pumpWidget(_host(const StateView.loading(), disableAnimations: true));
+      await tester.pump();
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('tắt hiệu ứng giữa chừng thì về đúng độ mờ cố định như khi tắt từ đầu', (tester) async {
+      await tester.pumpWidget(_host(const Skeleton(), disableAnimations: true));
+      final atRest = _skeletonGlow(tester);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_host(const Skeleton()));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(_skeletonGlow(tester), isNot(closeTo(atRest, 0.01)));
+
+      await tester.pumpWidget(_host(const Skeleton(), disableAnimations: true));
+      await tester.pump();
+      expect(_skeletonGlow(tester), atRest);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('tắt rồi bật lại hiệu ứng thì khung xương lấp lánh tiếp', (tester) async {
+      await tester.pumpWidget(_host(const Skeleton(), disableAnimations: true));
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pumpWidget(_host(const Skeleton()));
+      await tester.pump(const Duration(milliseconds: 100));
       expect(tester.hasRunningAnimations, isTrue);
     });
   });

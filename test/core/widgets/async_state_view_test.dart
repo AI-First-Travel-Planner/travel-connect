@@ -134,19 +134,97 @@ void main() {
       expect(find.byType(Skeleton), findsWidgets);
       expect(find.text('Đã có lỗi xảy ra. Vui lòng thử lại.'), findsNothing);
     });
+
+    testWidgets('AsyncError còn dữ liệu cũ (không đang tải): hiện lỗi, không giữ nội dung cũ', (tester) async {
+      final reload = _Reload();
+      await tester.pumpWidget(reload.host());
+      reload.pending.removeAt(0).complete([1]);
+      await tester.pump();
+      expect(find.text('1 mục'), findsOneWidget);
+
+      reload.container.invalidate(reload.provider);
+      await tester.pump();
+      reload.pending.removeAt(0).completeError(const ServerFailure(correlationId: 'k7'));
+      await tester.pump();
+      await tester.pump();
+      final state = reload.container.read(reload.provider);
+      expect(state.hasValue && state.hasError && !state.isLoading, isTrue);
+      expect(find.text('Đã có lỗi xảy ra. Vui lòng thử lại.'), findsOneWidget);
+      expect(find.text('Mã tham chiếu: k7'), findsOneWidget);
+      expect(find.text('1 mục'), findsNothing);
+    });
+
+    testWidgets('đang thử lại mà còn dữ liệu cũ (loading + hasValue + retrying): giữ nội dung cũ', (tester) async {
+      final reload = _Reload(autoRetry: true);
+      await tester.pumpWidget(reload.host());
+      reload.pending.removeAt(0).complete([1]);
+      await tester.pump();
+
+      reload.container.invalidate(reload.provider);
+      await tester.pump();
+      reload.pending.removeAt(0).completeError(const OfflineFailure());
+      await tester.pump();
+      expect(reload.container.read(reload.provider).retrying, isTrue);
+
+      await tester.pump(const Duration(milliseconds: 250));
+      final state = reload.container.read(reload.provider);
+      expect(state.isLoading && state.hasValue && state.retrying, isTrue);
+      expect(find.text('1 mục'), findsOneWidget);
+      expect(find.byType(Skeleton), findsNothing);
+      expect(find.text('Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      reload.container.dispose();
+    });
+  });
+
+  group('retry mặc định của Riverpod 3 (quyết định 20/12)', () {
+    testWidgets('mất mạng, không tắt retry: hiện MSG-NET, không hiện khung xương lúc đang thử lại', (tester) async {
+      const msgNet = 'Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.';
+      var calls = 0;
+      final provider = FutureProvider<List<int>>((ref) async {
+        calls++;
+        await Future<void>.delayed(const Duration(seconds: 1));
+        throw const OfflineFailure();
+      });
+      await tester.pumpWidget(ProviderScope(
+        child: Consumer(builder: (context, ref, _) => _host(ref.watch(provider))),
+      ));
+
+      // Lần gọi đầu chưa có lỗi nào: khung xương là đúng. Qua 1 giây lỗi mất mạng hiện ra.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(msgNet), findsOneWidget);
+
+      // Từ đây Riverpod thử lại (0,2 s, rồi mỗi lượt chờ 1 giây): không lúc nào được quay về khung xương.
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byType(Skeleton), findsNothing, reason: 'sau ${(i + 1) * 100} ms thử lại');
+        expect(find.text(msgNet), findsOneWidget, reason: 'sau ${(i + 1) * 100} ms thử lại');
+      }
+      expect(calls, greaterThan(1), reason: 'phải có thử lại thật thì ca này mới có ý nghĩa');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 5));
+    });
   });
 }
 
 /// Provider giả chờ ta hoàn tất từng lần gọi, để dựng đúng trạng thái "đang tải lại".
 class _Reload {
+  _Reload({this.autoRetry = false});
+
+  final bool autoRetry;
   final pending = <Completer<List<int>>>[];
   late final provider = FutureProvider<List<int>>((ref) {
     final completer = Completer<List<int>>();
     pending.add(completer);
     return completer.future;
   });
-  // Riverpod 3 tự thử lại provider lỗi; tắt đi để ca lỗi đứng yên ở AsyncError.
-  late final container = ProviderContainer(retry: (_, _) => null);
+  // Riverpod 3 tự thử lại provider lỗi; mặc định tắt để ca lỗi đứng yên ở AsyncError.
+  // `autoRetry` giữ retry mặc định của Riverpod cho ca kiểm trạng thái `retrying`.
+  late final container = ProviderContainer(retry: autoRetry ? null : (_, _) => null);
 
   Widget host() => UncontrolledProviderScope(
         container: container,
