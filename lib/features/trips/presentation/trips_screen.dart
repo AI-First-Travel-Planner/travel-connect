@@ -20,12 +20,16 @@ import '../../trip_create/presentation/trip_info_screen.dart';
 /// Chuyến đi của tôi (RD-11): đang đi, sắp đi, đã đi; trạng thái chờ AI,
 /// chờ chọn phương án; quản lý chuyến, đổi ảnh bìa, xoá chuyến.
 class TripsScreen extends StatelessWidget {
-  const TripsScreen({super.key});
+  /// [today] cho test cố định "hôm nay"; bỏ trống thì lấy giờ máy. Không tiêm được thì
+  /// test có ngày cố định chỉ đúng trong vài ngày (BUG-001).
+  const TripsScreen({super.key, this.today});
+
+  final DateTime? today;
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final now = DateTime.now();
+    final now = this.today ?? DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
     int todayIndex(Trip t) => today.difference(DateTime(t.start.year, t.start.month, t.start.day)).inDays;

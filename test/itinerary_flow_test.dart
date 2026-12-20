@@ -170,7 +170,8 @@ void main() {
     _test('menu chuyến: xoá sau khi xác nhận', (tester) async {
       final state = AppState();
       _tripWithPlan(state);
-      await tester.pumpWidget(_host(const TripsScreen(), state: state));
+      // Cố định "hôm nay" trước ngày bắt đầu 20/12/2026 để chuyến luôn ở nhóm Sắp đi (BUG-001).
+      await tester.pumpWidget(_host(TripsScreen(today: DateTime(2026, 12, 10)), state: state));
 
       await _tap(tester, find.byIcon(Icons.more_vert));
       await _tap(tester, find.text('Xoá chuyến đi'));
