@@ -1,3 +1,5 @@
+import 'package:travel_connect/bootstrap.dart';
+import 'package:travel_connect/core/di/data_overrides.dart';
 // Widget test luồng tạo chuyến đi (RD-01, RD-31): Trang chủ, Thông tin chuyến,
 // chọn điểm đến, thứ tự điểm đến, ngày đi, ngân sách, số người và sở thích.
 
@@ -22,10 +24,10 @@ void _test(String description, Future<void> Function(WidgetTester) body) {
   });
 }
 
-Widget _host(Widget child, {AppState? state}) => AppScope(
+Widget _host(Widget child, {AppState? state}) => appRoot(remoteOverrides, child: AppScope(
       state: state ?? AppState(),
       child: MaterialApp(theme: AppTheme.light(), home: child),
-    );
+    ));
 
 /// Chạy ở đúng một cỡ khung để bắt tràn bố cục ở màn nhỏ.
 void _testAt(String description, Size size, Future<void> Function(WidgetTester) body) {

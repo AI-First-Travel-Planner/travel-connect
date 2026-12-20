@@ -1,7 +1,10 @@
+import 'package:travel_connect/bootstrap.dart';
+import 'package:travel_connect/core/di/data_overrides.dart';
 // Widget test các luồng lịch trình: màn lịch từng ngày, Chi tiêu/Kỷ niệm/Ghi chú,
 // danh sách chuyến đi, so sánh phương án và xem chi tiết phương án.
 
 import 'package:flutter/material.dart';
+import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
@@ -24,10 +27,10 @@ void _test(String description, Future<void> Function(WidgetTester) body) {
   });
 }
 
-Widget _host(Widget child, {AppState? state}) => AppScope(
+Widget _host(Widget child, {AppState? state}) => appRoot(remoteOverrides, child: AppScope(
       state: state ?? AppState(),
       child: MaterialApp(theme: AppTheme.light(), home: child),
-    );
+    ));
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().length == 1) {
@@ -74,6 +77,24 @@ PlanningJob _jobWithOptions(AppState state, {int? budget}) {
 }
 
 void main() {
+ _test('RD-11: bản dev có ba nhóm và xem trước xoá', (tester) async {
+ await tester.pumpWidget(appRoot(fakeOverrides,child: AppScope(state:AppState(),child:MaterialApp(theme:AppTheme.light(),home:const TripsScreen()))));
+ await tester.pump(const Duration(milliseconds:310));
+ expect(find.byType(Skeleton),findsOneWidget);
+ await tester.pumpAndSettle();
+ expect(find.text('Ngày 2/3'),findsOneWidget);
+ expect(find.text('12:00 Quán Bà Dưỡng'),findsOneWidget);
+ expect(find.byTooltip('Lên lịch chuyến mới'),findsOneWidget);
+ await _tap(tester,find.byIcon(Icons.more_vert).first);
+ await _tap(tester,find.text('Xoá chuyến đi'));
+ await tester.pump(const Duration(milliseconds:450));
+ await tester.pumpAndSettle();
+ expect(find.text('Xoá chuyến Đà Nẵng · Hội An?'),findsOneWidget);
+ expect(find.textContaining('Cả nhóm 2 người khác'), findsOneWidget);
+ await _tap(tester,find.text('Huỷ'));
+ expect(find.text('Đà Nẵng · Hội An'), findsOneWidget);
+ });
+
   group('Lịch trình đã lưu (RD-63)', () {
     _test('chuyến chưa có lịch: báo trống và mở được Thông tin chuyến', (tester) async {
       final state = AppState();
@@ -142,6 +163,7 @@ void main() {
   group('Danh sách chuyến đi (RD-11)', () {
     _test('chưa có chuyến: hướng dẫn tạo và mở form', (tester) async {
       await tester.pumpWidget(_host(const TripsScreen()));
+      await tester.pumpAndSettle();
       expect(find.text(L10n.tripsEmpty), findsOneWidget);
       expect(find.byType(FloatingActionButton), findsNothing);
 
@@ -158,6 +180,7 @@ void main() {
       _tripWithPlan(state, start: today.subtract(const Duration(days: 10)));
 
       await tester.pumpWidget(_host(const TripsScreen(), state: state));
+      await tester.pumpAndSettle();
       expect(find.text(L10n.tripsGoing), findsOneWidget);
       expect(find.text(L10n.tripsNext), findsOneWidget);
       expect(find.text(L10n.tripsPast), findsOneWidget);
@@ -172,6 +195,7 @@ void main() {
       _tripWithPlan(state);
       // Cố định "hôm nay" trước ngày bắt đầu 20/12/2026 để chuyến luôn ở nhóm Sắp đi (BUG-001).
       await tester.pumpWidget(_host(TripsScreen(today: DateTime(2026, 12, 10)), state: state));
+      await tester.pumpAndSettle();
 
       await _tap(tester, find.byIcon(Icons.more_vert));
       await _tap(tester, find.text('Xoá chuyến đi'));
@@ -185,6 +209,7 @@ void main() {
       final state = AppState();
       _tripWithPlan(state);
       await tester.pumpWidget(_host(const TripsScreen(), state: state));
+      await tester.pumpAndSettle();
 
       await _tap(tester, find.byType(FloatingActionButton));
       expect(find.text(L10n.tellAi), findsOneWidget);

@@ -1,3 +1,5 @@
+import 'package:travel_connect/bootstrap.dart';
+import 'package:travel_connect/core/di/data_overrides.dart';
 // BUG-001: nhóm Đang đi / Sắp đi / Đã đi của RD-11 phải tính theo "hôm nay" tiêm được,
 // không theo giờ máy, để test không đổi kết quả theo ngày chạy.
 
@@ -31,11 +33,12 @@ Future<void> _pump(WidgetTester tester, DateTime today) async {
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    AppScope(
+    appRoot(remoteOverrides,child: AppScope(
       state: _stateWithTrip(),
       child: MaterialApp(theme: AppTheme.light(), home: TripsScreen(today: today)),
-    ),
+    )),
   );
+  await tester.pumpAndSettle();
 }
 
 void main() {
