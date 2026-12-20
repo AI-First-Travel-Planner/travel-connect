@@ -96,5 +96,5 @@ class _DottedWayPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _DottedWayPainter oldDelegate) => true;
 }
