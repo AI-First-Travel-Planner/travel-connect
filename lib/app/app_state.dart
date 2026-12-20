@@ -38,9 +38,32 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Người đã chặn (RD-47 e/f).
+  final Set<String> blocked = {};
+
+  void block(String name) {
+    blocked.add(name);
+    notifyListeners();
+  }
+
+  void unblock(String name) {
+    blocked.remove(name);
+    notifyListeners();
+  }
+
   /// Bài check-in của mình (RD-36, RD-50) và các mục Đã lưu.
   final List<Checkin> checkins = [];
   final List<SavedItem> saved = [];
+
+  /// Xoá tài khoản (RD-74): bỏ hết dữ liệu cục bộ của tài khoản.
+  void wipe() {
+    trips.clear();
+    checkins.clear();
+    saved.clear();
+    blocked.clear();
+    me.following.clear();
+    notifyListeners();
+  }
 
   /// Ai xem được chuyến, đổi từ thẻ chuyến ở Trang cá nhân (RD-36).
   void setTripPrivacy(Trip trip, TripPrivacy see) {
