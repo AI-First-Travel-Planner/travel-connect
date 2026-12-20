@@ -49,3 +49,8 @@ Test thay đổi (theo quyết định 20/12, không phải tự sửa cho xanh)
 - `data_overrides_test.dart`: thêm ca "cả hai bản đều có ApiClient". Các ca cũ giữ nguyên.
 - Kết quả: `flutter test test/core` 94 qua; `flutter analyze` sạch.
 
+
+## Trạng thái đóng phiếu (20/12)
+
+- Sang chốt: "Push nhung khong mở PR" ⇒ đã push `app/feat/ui-nen-mock` (travel-connect) và `app/spec/master-plan-ui-mock` (travel-spec), **chưa mở PR**. `/finish-task` TASK-002 chưa xong: còn mở PR `(app)` và ghim commit `specs/` sau khi PR spec merge.
+- Suite 295/295 xanh, analyze sạch, build debug + `check-android.sh devDebug` đạt. BUG-001 đã sửa (`d55ebea`).
