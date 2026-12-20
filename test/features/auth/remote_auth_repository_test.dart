@@ -1,0 +1,289 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:travel_connect/core/network/api_client.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/features/auth/data/account_service.dart';
+import 'package:travel_connect/features/auth/data/auth_api.dart';
+import 'package:travel_connect/features/auth/data/fake_auth_repository.dart';
+import 'package:travel_connect/features/auth/data/remote_auth_repository.dart';
+import 'package:travel_connect/features/auth/domain/auth_models.dart';
+import 'package:travel_connect/features/auth/domain/identity_client.dart';
+
+class _MockIdentityClient extends Mock implements IdentityClient {}
+
+class _RecordingAdapter implements HttpClientAdapter {
+  _RecordingAdapter(this.handler);
+
+  final ResponseBody Function(RequestOptions options, int callIndex) handler;
+  final requests = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    return handler(options, requests.length - 1);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ResponseBody _json(Object body, {int status = 200}) => ResponseBody.fromString(
+      jsonEncode(body),
+      status,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+
+Map<String, dynamic> _accountJson({
+  String id = '01940000-0000-7000-8000-0000000a0001',
+  String? displayName = 'Nguyễn An',
+  String? email = 'an.nguyen@example.com',
+  List<String> signInMethods = const ['email_password'],
+  String emailVerification = 'unverified',
+}) =>
+    {
+      'id': id,
+      'displayName': displayName,
+      'email': email,
+      'phoneNumber': null,
+      'signInMethods': signInMethods,
+      'emailVerification': emailVerification,
+      'consent': {
+        'termsVersion': '2026-12-19',
+        'acceptedAt': '2026-12-19T02:10:00Z',
+      },
+      'contactEmail': null,
+      'contactEmailVerification': null,
+      'createdAt': '2026-12-19T02:10:00Z',
+    };
+
+const _key = '01940000-0000-7000-8000-00000000000a';
+
+void main() {
+  late _MockIdentityClient identity;
+
+  setUp(() {
+    identity = _MockIdentityClient();
+    when(() => identity.idToken(forceRefresh: false)).thenAnswer((_) async => 'id-token-1');
+    when(() => identity.idToken(forceRefresh: true)).thenAnswer((_) async => 'id-token-2');
+    when(() => identity.signOut()).thenAnswer((_) async {});
+  });
+
+  RemoteAuthRepository repo(_RecordingAdapter adapter) {
+    final client = ApiClient(
+      baseUrl: 'https://travel-backend.test',
+      tokens: IdentityAccessTokenSource(identity),
+      adapter: adapter,
+    );
+    return RemoteAuthRepository(api: AuthApi(client), identity: identity, keyGenerator: () => _key);
+  }
+
+  group('RemoteAuthRepository khớp travel-backend (account-api v1.2)', () {
+    test('fetchLegal gọi GET /account/legal và map đúng trường', () async {
+      final adapter = _RecordingAdapter(
+        (_, _) => _json({
+          'success': true,
+          'data': {
+            'termsVersion': 'mock-1',
+            'termsUrl': 'https://example.invalid/terms',
+            'privacyPolicyUrl': 'https://example.invalid/privacy',
+          },
+        }),
+      );
+
+      final result = await repo(adapter).fetchLegal();
+      expect(result, isA<Ok<LegalInfo>>());
+      final legal = (result as Ok<LegalInfo>).value;
+      expect(legal.termsVersion, 'mock-1');
+      expect(adapter.requests.single.path, AuthApiPaths.legal);
+      expect(adapter.requests.single.headers['Authorization'], 'Bearer id-token-1');
+    });
+
+    test('registerWithEmail gửi POST /account/me kèm displayName, consent và Idempotency-Key', () async {
+      when(() => identity.signUpWithEmail('an@example.com', 'MatKhau#2026')).thenAnswer(
+        (_) async => const Ok(IdentitySession(email: 'an@example.com', signInMethod: SignInMethod.emailPassword)),
+      );
+      final adapter = _RecordingAdapter((_, _) => _json({'success': true, 'data': _accountJson()}, status: 201));
+
+      final result = await repo(adapter).registerWithEmail(
+        displayName: '  Nguyễn An  ',
+        email: '  an@example.com  ',
+        password: 'MatKhau#2026',
+        termsVersion: '2026-12-19',
+      );
+
+      expect(result, isA<Ok<AuthAccount>>());
+      final account = (result as Ok<AuthAccount>).value;
+      expect(account.displayName, 'Nguyễn An');
+      expect(account.emailVerification, EmailVerificationStatus.unverified);
+      final req = adapter.requests.single;
+      expect(req.path, AuthApiPaths.me);
+      expect(req.method, 'POST');
+      expect(req.headers['Idempotency-Key'], _key);
+      expect(req.data, {
+        'consent': {'accepted': true, 'termsVersion': '2026-12-19'},
+        'displayName': 'Nguyễn An',
+      });
+    });
+
+    test('signInWithGoogle trả NeedsConsent khi backend báo 403 ACCOUNT_NOT_REGISTERED', () async {
+      when(() => identity.signInWithGoogle()).thenAnswer(
+        (_) async => const Ok(
+          IdentitySession(email: 'binh@gmail.com', displayName: 'Trần Bình', signInMethod: SignInMethod.google),
+        ),
+      );
+      final adapter = _RecordingAdapter(
+        (_, _) => _json(
+          {
+            'success': false,
+            'error': {
+              'code': 'ACCOUNT_NOT_REGISTERED',
+              'messageVi': 'Vui lòng xác nhận đủ 18 tuổi và đồng ý điều khoản để tiếp tục.',
+            },
+          },
+          status: 403,
+        ),
+      );
+
+      final result = await repo(adapter).signInWithGoogle();
+      expect(result, isA<Ok<SignInOutcome>>());
+      final outcome = (result as Ok<SignInOutcome>).value;
+      expect(outcome, isA<NeedsConsent>());
+      expect((outcome as NeedsConsent).displayName, 'Trần Bình');
+    });
+
+    test('signInWithGoogle trả SignInCancelled khi người dùng đóng hộp chọn tài khoản', () async {
+      when(() => identity.signInWithGoogle()).thenAnswer((_) async => const Ok(null));
+      final adapter = _RecordingAdapter((_, _) => _json({'success': true, 'data': _accountJson()}));
+
+      final result = await repo(adapter).signInWithGoogle();
+      expect((result as Ok<SignInOutcome>).value, isA<SignInCancelled>());
+      expect(adapter.requests, isEmpty);
+    });
+
+    test('completeGoogleSignUp không gửi displayName khi null để backend lấy claim name', () async {
+      final adapter = _RecordingAdapter(
+        (_, _) => _json(
+          {
+            'success': true,
+            'data': _accountJson(
+              displayName: 'Trần Bình',
+              signInMethods: ['google'],
+              emailVerification: 'not_required',
+            ),
+          },
+          status: 201,
+        ),
+      );
+
+      final result = await repo(adapter).completeGoogleSignUp(termsVersion: '2026-12-19', idempotencyKey: 'k-google');
+      expect(result, isA<Ok<AuthAccount>>());
+      final account = (result as Ok<AuthAccount>).value;
+      expect(account.emailVerification, EmailVerificationStatus.notRequired);
+      expect(account.isGoogleOnly, isTrue);
+      expect(adapter.requests.single.headers['Idempotency-Key'], 'k-google');
+      expect(adapter.requests.single.data, {
+        'consent': {'accepted': true, 'termsVersion': '2026-12-19'},
+      });
+    });
+
+    test('fetchAccount tự refresh token 1 lần khi nhận 401 AUTH_TOKEN_EXPIRED', () async {
+      final adapter = _RecordingAdapter(
+        (_, index) => index == 0
+            ? _json(
+                {
+                  'success': false,
+                  'error': {'code': 'AUTH_TOKEN_EXPIRED', 'messageVi': 'Phiên đăng nhập đã hết hạn.'},
+                },
+                status: 401,
+              )
+            : _json({'success': true, 'data': _accountJson(emailVerification: 'verified')}),
+      );
+
+      final result = await repo(adapter).fetchAccount();
+      expect(result, isA<Ok<AuthAccount>>());
+      verify(() => identity.idToken(forceRefresh: true)).called(1);
+      expect(adapter.requests.length, 2);
+    });
+
+    test('requestPasswordReset giữ được details.reason khi trả 409', () async {
+      final adapter = _RecordingAdapter(
+        (_, _) => _json(
+          {
+            'success': false,
+            'error': {
+              'code': 'ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE',
+              'messageVi': 'Chưa đặt lại mật khẩu được cho email này (xem lý do).',
+              'details': {'reason': 'google_only'},
+            },
+          },
+          status: 409,
+        ),
+      );
+
+      final result = await repo(adapter).requestPasswordReset('binh@gmail.com');
+      expect(result, isA<Err<bool>>());
+      final failure = (result as Err<bool>).failure as ApiFailure;
+      expect(failure.code, 'ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE');
+      expect(failure.reason, 'google_only');
+      expect(adapter.requests.single.headers['Idempotency-Key'], _key);
+    });
+
+    test('signOut gửi POST không có Idempotency-Key và coi 401 là đã đăng xuất', () async {
+      final adapter = _RecordingAdapter(
+        (_, _) => _json(
+          {
+            'success': false,
+            'error': {'code': 'AUTH_SESSION_REVOKED', 'messageVi': 'Bạn đã đăng xuất.'},
+          },
+          status: 401,
+        ),
+      );
+
+      final result = await repo(adapter).signOut();
+      expect(result, isA<Ok<DateTime?>>());
+      expect((result as Ok<DateTime?>).value, isNull);
+      expect(adapter.requests.single.path, AuthApiPaths.signOut);
+      expect(adapter.requests.single.headers.containsKey('Idempotency-Key'), isFalse);
+      verify(() => identity.signOut()).called(1);
+    });
+
+    test('enum lạ từ server map về unknown, không throw', () async {
+      final adapter = _RecordingAdapter(
+        (_, _) => _json({
+          'success': true,
+          'data': _accountJson(signInMethods: ['passkey'], emailVerification: 'pending_v2'),
+        }),
+      );
+
+      final result = await repo(adapter).fetchAccount();
+      final account = (result as Ok<AuthAccount>).value;
+      expect(account.signInMethods, [SignInMethod.unknown]);
+      expect(account.emailVerification, EmailVerificationStatus.unknown);
+    });
+  });
+
+  group('FakeAuthRepository giữ luồng dev offline', () {
+    test('đăng nhập đúng và sai mật khẩu, quên mật khẩu giữ reason', () async {
+      final fake = FakeAuthRepository(LocalAccountService(latency: Duration.zero));
+
+      final ok = await fake.signInWithEmail(email: 'hoaian@example.com', password: 'dulich2026');
+      expect((ok as Ok<SignInOutcome>).value, isA<SignedInAccount>());
+
+      final wrong = await fake.signInWithEmail(email: 'hoaian@example.com', password: 'sai');
+      expect(((wrong as Err<SignInOutcome>).failure as ApiFailure).code, 'AUTH_INVALID_CREDENTIALS');
+
+      final resetGoogle = await fake.requestPasswordReset('an.nguyen@example.com');
+      expect(((resetGoogle as Err<bool>).failure as ApiFailure).reason, 'google_only');
+    });
+  });
+}
