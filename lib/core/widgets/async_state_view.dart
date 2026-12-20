@@ -32,10 +32,12 @@ class AsyncStateView<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Đang tải lại mà còn dữ liệu cũ thì giữ nội dung cũ, không nhảy về khung xương.
-    if (value.isLoading && !value.hasValue) return StateView.loading(skeleton: skeleton);
-    if (!value.isLoading && value.hasError) {
-      return StateView.failure(value.error!, onRetry: onRetry);
+    // Provider lỗi đang chờ thử lại (`retrying`) mà chưa có dữ liệu thì báo lỗi ngay, không quay về khung xương.
+    if (value.isLoading && !value.hasValue && !value.retrying) {
+      return StateView.loading(skeleton: skeleton);
     }
+    final failed = value.hasError && (!value.isLoading || (value.retrying && !value.hasValue));
+    if (failed) return StateView.failure(value.error!, onRetry: onRetry);
     final current = value.requireValue;
     if (isEmpty(current)) {
       return StateView.empty(

@@ -175,7 +175,8 @@ class _LoadingViewState extends State<_LoadingView> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_showSkeleton) return const SizedBox.expand();
+    // Không dùng SizedBox.expand: cha có chiều cao không giới hạn (Column, ListView) sẽ vỡ layout.
+    if (!_showSkeleton) return const SizedBox.shrink();
     return SingleChildScrollView(
       physics: const NeverScrollableScrollPhysics(),
       child: Column(

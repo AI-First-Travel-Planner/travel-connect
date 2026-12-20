@@ -51,3 +51,36 @@ Bằng chứng DoD:
 - Ảnh máy thật: **chưa chụp, chưa có điện thoại USB** (`adb` không có trong PATH ở máy này; phiếu §11 A2: không chặn merge phiếu nền). Ảnh 4 trạng thái chụp ở TASK-004 khi RD-11 gắn `StateView`.
 
 Ghi chú ngoài phiếu: `git status` thấy `specs` (submodule) trỏ commit `1bcd614` khác gitlink `621e42e`; không do phiếu này, không đưa vào commit.
+
+## Review và quyết định sửa (20/12)
+
+- Review: agent `reviewer` REQUEST-CHANGES nhẹ; `ecc:flutter-reviewer` REQUEST-CHANGES (1 chặn). Không vi phạm hard rule, không ghi công AI.
+- Lỗi chính (cả hai cùng thấy, đã kiểm trong `riverpod-3.5.0`): `ProviderContainer.defaultRetry` tự thử lại tới 10 lần (0,2 s nhân đôi, trần 6,4 s, khoảng 38 s), chỉ bỏ qua `Error`/`ProviderException`; `Failure` không phải `Error` nên bị thử lại. Lúc thử lại `AsyncValue` là loading có `error`, `retrying == true`, nên `AsyncStateView` hiện khung xương; mất mạng phải chờ khoảng 38 s mới thấy ST-OFFLINE. Trái NFR-10, rule 04 ("tối đa 1 lần, không vòng lặp").
+- Sang chốt: **"Cả hai: hiện lỗi + tắt retry (Recommended)"**.
+  Ghi nhận: Sang chốt → (1) `AsyncStateView` thấy `retrying` thì hiện lỗi/mất mạng ngay; (2) `lib/bootstrap.dart` đặt `ProviderScope(retry: (_, _) => null)`, tắt tự thử lại toàn app. `lib/bootstrap.dart` thêm vào §12 phiếu bằng commit `spec(TASK-003)` bổ sung.
+- Sang chốt: **"Sửa hết cùng lượt (Recommended)"**.
+  Ghi nhận: Sang chốt → sửa luôn: test lỗi khi còn dữ liệu cũ (và ca loading + hasValue + retrying giữ dữ liệu); `SizedBox.expand` 300 ms đầu; assert thừa trong test hẹn giờ + test đổi `disableAnimations` khi đang chạy; `Skeleton` đặt tên hằng, cây tĩnh không dựng lại mỗi frame, độ mờ cố định khi tắt hiệu ứng.
+- Chưa có câu chốt cho lệch TC-05 (`copyWithPrevious` là `@internal` ở Riverpod 3.5.0, thay bằng `FutureProvider` + `invalidate`): để người duyệt PR xác nhận.
+
+## Sửa theo review (20/12)
+
+Ghi nhận: Sang chốt "Cả hai: hiện lỗi + tắt retry" và "Sửa hết cùng lượt" → làm đủ các sửa dưới đây trên cùng nhánh. Không treo thêm luật nào ngoài những gì đã nêu ở mục trên (hard rule #2 vẫn giữ: `test(` đỏ trước ở `087c340`, `feat(` ngay sau).
+
+Sửa:
+- **Chặn, retry.** `AsyncStateView`: khung xương chỉ khi `isLoading && !hasValue && !retrying`; lỗi khi `hasError` và (không đang tải, hoặc `retrying` mà chưa có dữ liệu). Còn dữ liệu cũ mà đang tải (kể cả `retrying`) vẫn `data(value)`; `AsyncError` còn dữ liệu cũ, không đang tải, hiện lỗi (FR-T003-6). Kiểm thật ở `riverpod-3.5.0`: `AsyncValue.retrying` là getter công khai (`async_value.dart:63`), và ngay sau khi provider lỗi, giá trị là loading + error + `retrying`, nên ca cũ mới thấy khung xương suốt thời gian chờ thử lại.
+- `lib/bootstrap.dart`: tách `appRoot(overrides, {child})` trả `ProviderScope(retry: (_, _) => null, ...)` (chữ ký `Retry = Duration? Function(int, Object)`, `flutter_riverpod-3.5.0` `ProviderScope.retry`); `bootstrap()` gọi `runApp(appRoot(...))`. Comment dẫn rule 04 (không vòng lặp). Tách hàm chỉ để test được, không đổi hành vi chạy.
+- `state_view.dart`: 300 ms đầu trả `SizedBox.shrink()` thay `SizedBox.expand()` (vỡ layout khi cha có chiều cao không giới hạn).
+- `skeleton.dart`: hằng có tên (`_pulseHalfPeriod` 700 ms, hai chiều = 1400 ms; `_minGlow` 0,55; `_maxGlow` 1,0; `_blockCount`; `_blockHeight` 72 dp; không có token 72 trong `AppSize`). Cây 3 khối dựng một lần (`_SkeletonBlocks`, const), chỉ `FadeTransition` đổi độ mờ mỗi khung hình, bọc `RepaintBoundary`. Đường cong `easeInOutSine` đi và về cho đúng nhịp 0,55 → 1,0 → 0,55 như hàm cos cũ. Tắt hiệu ứng: `stop()` rồi `value = 0` (độ mờ 0,55, đúng như khi tắt từ đầu). Thêm `liveRegion: true` cho nhãn "Đang tải"; test ngữ nghĩa cũ vẫn xanh.
+
+Test thay đổi (không phải tự sửa cho xanh):
+- Mới, đỏ trước: `async_state_view_test.dart` "mất mạng, không tắt retry" (ProviderScope mặc định, provider chờ 1 giây rồi ném `OfflineFailure`, 40 lượt `pump` 100 ms thấy MSG-NET và không thấy `Skeleton`; dọn bằng gỡ widget và pump hết hẹn giờ); `state_view_test.dart` hai ca trong `Column` và `ListView`, và ca "tắt hiệu ứng giữa chừng về độ mờ cố định" (đọc `FadeTransition`, nên đỏ vì chưa có widget này, không phải vì giá trị); `test/bootstrap_test.dart` 2 ca (retry trả `null`; provider lỗi gọi đúng 1 lần sau 60 giây, không `retrying`), đỏ ở dạng không biên dịch vì chưa có `appRoot`.
+- Mới, xanh ngay (khoá hành vi đã đúng): AsyncError còn dữ liệu cũ hiện lỗi; loading + hasValue + retrying giữ dữ liệu (dựng bằng `ProviderContainer` retry mặc định, kiểm cờ trạng thái trước khi assert); đổi `disableAnimations` false → true khi `Skeleton` chạy; tắt rồi bật lại thì chạy tiếp.
+- Đổi: ca "gỡ widget trước mốc" bỏ `takeException` (testWidgets đã tự bắt ngoại lệ và hẹn giờ treo), thay bằng kiểm không còn `Skeleton`, dòng chờ, animation. Ca cũ "thử lại sau lỗi hiện khung xương" (invalidate thủ công, retry tắt) giữ nguyên kỳ vọng; không ca cũ nào mâu thuẫn với quyết định nên không đổi giá trị kỳ vọng nào.
+- Lưu ý khi viết test: `AsyncError(retrying:)` đánh dấu `@internal` nên không dựng trực tiếp được; trạng thái `retrying` lấy từ provider thật. Sau `completeError` cần hai lần `pump` trước khi widget cập nhật.
+
+Kết quả DoD:
+- Đỏ trước khi sửa mã: 4 ca chạy được (retry mặc định; `Column`; `ListView`; độ mờ cố định) và 1 file không biên dịch (`bootstrap_test.dart`, 2 ca).
+- `flutter analyze`: sạch.
+- `flutter test --coverage`: **344 qua, 0 đỏ** (334 cũ + 10 mới). `check-coverage.sh`: toàn hệ 91,8%, tạo chuyến đi 97,3%, hồ sơ và xoá tài khoản 92,8%; `skeleton.dart` 34/34, `state_view.dart` 68/68, `async_state_view.dart` 14/14. `bootstrap.dart` nằm ngoài báo cáo coverage như cũ.
+- `flutter build apk --flavor dev --debug`: thành công; `check-android.sh devDebug`: đạt.
+- Chưa làm: ảnh máy thật (như mục trên, chưa có điện thoại); lệch TC-05 (`copyWithPrevious` `@internal`) vẫn chờ người duyệt PR xác nhận.
