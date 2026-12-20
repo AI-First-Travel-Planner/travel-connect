@@ -215,7 +215,7 @@ class AppStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
       AppStatusTone.neutral => (AppColors.surfaceVariant, AppColors.textSecondary),
-      AppStatusTone.planned => (AppColors.surfaceVariant, AppColors.primary),
+      AppStatusTone.planned => (AppColors.primaryContainer, AppColors.onPrimaryContainer),
       AppStatusTone.going => (AppColors.success, AppColors.onPrimary),
       AppStatusTone.warn => (AppColors.warningContainer, AppColors.onWarningContainer),
       AppStatusTone.fail => (AppColors.error, AppColors.onPrimary),
