@@ -165,6 +165,42 @@ class AppIconButton extends StatelessWidget {
   }
 }
 
+/// Hàng có công tắc: bấm cả hàng là đổi trạng thái, công tắc cập nhật theo.
+class AppSwitchRow extends StatelessWidget {
+  const AppSwitchRow({
+    super.key,
+    this.icon,
+    required this.title,
+    this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData? icon;
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppRowLayout(
+      icon: icon,
+      onTap: () => onChanged(!value),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(title, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+          if (subtitle != null)
+            Text(subtitle!, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+        ],
+      ),
+      trailing: [Switch(value: value, onChanged: onChanged)],
+    );
+  }
+}
+
 /// Nhãn trạng thái nhỏ (.status): planned / going / warn / fail.
 enum AppStatusTone { neutral, planned, going, warn, fail }
 
