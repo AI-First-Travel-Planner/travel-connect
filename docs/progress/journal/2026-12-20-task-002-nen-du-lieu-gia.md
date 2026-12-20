@@ -54,3 +54,8 @@ Test thay đổi (theo quyết định 20/12, không phải tự sửa cho xanh)
 
 - Sang chốt: "Push nhung khong mở PR" ⇒ đã push `app/feat/ui-nen-mock` (travel-connect) và `app/spec/master-plan-ui-mock` (travel-spec), **chưa mở PR**. `/finish-task` TASK-002 chưa xong: còn mở PR `(app)` và ghim commit `specs/` sau khi PR spec merge.
 - Suite 295/295 xanh, analyze sạch, build debug + `check-android.sh devDebug` đạt. BUG-001 đã sửa (`d55ebea`).
+
+## PR (20/12)
+
+- Sang chốt: "ok mở PR" ⇒ đã mở travel-spec PR #102 (phiếu, master plan) và travel-connect PR #19 (code TASK-002 + BUG-001), cả hai tiêu đề `(app)`. Máy cài `gh` 2.108.0 bằng winget theo lời Sang ("cài cho tôi"), Sang tự đăng nhập.
+- PR #15 của ui-v2 đã đóng chưa merge (19/12), nên PR #19 mang theo toàn bộ code ui-v2 (183 file). Chờ Sang và Nhi quyết cách đưa ui-v2 vào `main`.
