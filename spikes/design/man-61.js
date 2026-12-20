@@ -65,7 +65,7 @@ Object.assign(ACT, {
     if (run != null) { ACT.seeJob(app, run); return app.toast('Chuyến này sắp xong. Bạn đợi một chút rồi lên chuyến tiếp nhé'); }
     if (!S.home.left) { app.stack = [{ n: 'home' }]; return app.draw(); }
     S.home.left--;
-    const j = { q: q.trim(), d, n, b, done: false };
+    const j = { q: q.trim(), d, n, b: b ? money(b) : '', done: false };
     S.jobs.push(j);
     Object.assign(S.home, { q: '', d: '', n: '', b: '' });
     ACT.seeJob(app, S.jobs.length - 1);

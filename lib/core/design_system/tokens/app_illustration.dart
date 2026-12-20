@@ -1,0 +1,47 @@
+import 'dart:ui';
+
+/// Bảng màu minh hoạ nhân vật La Cà, chép từ `spikes/design/brand/mascot/mascots.js`.
+///
+/// Đây KHÔNG phải token thương hiệu: các giá trị giữ nguyên bản vẽ gốc và đều
+/// chờ nhận diện chính thức (MASTER §3 ghi `⏳ chờ brand`). Khi có brand thì
+/// thay giá trị ở đây, không rải mã màu trong widget.
+abstract final class AppIllustration {
+  // Bộ lông hươu (3 tông).
+  static const mascotMat = [Color(0xFFFFE9B8), Color(0xFFFDC66C), Color(0xFFE59C40)]; // ⏳ chờ brand
+  static const mascotDom = [Color(0xFFDDA066), Color(0xFFC47F42), Color(0xFF9C5C28)]; // ⏳ chờ brand
+  static const mascotCream = [Color(0xFFFFFDF7), Color(0xFFFFF0DA), Color(0xFFF0D3AC)]; // ⏳ chờ brand
+  static const mascotDark = [Color(0xFF70503F), Color(0xFF42281B), Color(0xFF26150D)]; // ⏳ chờ brand
+  static const mascotRed = [Color(0xFFFF8A70), Color(0xFFE8533C), Color(0xFFB5301F)]; // ⏳ chờ brand
+  static const mascotPink = [Color(0xFFFFD3C2), Color(0xFFF3AE96), Color(0xFFD98468)]; // ⏳ chờ brand
+  static const mascotInk = Color(0xFF2A1710); // ⏳ chờ brand
+
+  static const googleRed = Color(0xFFEA4335); // ⏳ chờ brand (màu logo Google)
+  static const googleYellow = Color(0xFFFBBC05); // ⏳ chờ brand (màu logo Google)
+  static const googleGreen = Color(0xFF34A853); // ⏳ chờ brand (màu logo Google)
+  static const googleBlue = Color(0xFF4285F4); // ⏳ chờ brand (màu logo Google)
+
+  // Chi tiết phụ.
+  static const tail = Color(0xFFF0AE54); // ⏳ chờ brand
+  static const shadow = Color(0xFF0B2E5E); // ⏳ chờ brand
+  static const scarf = Color(0xFF0F6BE0); // ⏳ chờ brand
+  static const scarfKnot = Color(0xFF0862D2); // ⏳ chờ brand
+  static const hatBase = Color(0xFFA86405); // ⏳ chờ brand
+  static const hatCap = [Color(0xFFFFE9A0), Color(0xFFFFC936), Color(0xFFE58E0B)]; // ⏳ chờ brand
+  static const hatHighlight = Color(0xFFFFF0B8); // ⏳ chờ brand
+  static const nose = Color(0xFFA66A42); // ⏳ chờ brand
+  static const brow = Color(0xFF6E3512); // ⏳ chờ brand
+  static const blush = Color(0xFFFF8A6B); // ⏳ chờ brand
+  static const mouth = Color(0xFF4A1F18); // ⏳ chờ brand
+  static const tongue = Color(0xFFFF8A7A); // ⏳ chờ brand
+  static const irisTop = Color(0xFF1A1220); // ⏳ chờ brand
+  static const irisBottom = Color(0xFF7A4B32); // ⏳ chờ brand
+  static const neckShade = Color(0xFF7A3E12); // ⏳ chờ brand
+
+  // Bản đồ Việt Nam (RD-36), chép từ `spikes/design/app.css` (.mp36, .sea36).
+  static const mapSea = Color(0xFFDCEBFA); // ⏳ chờ brand
+  static const mapLand = Color(0xFFF1F4F7); // ⏳ chờ brand
+  static const mapLandLine = Color(0xFFCBD6E2); // ⏳ chờ brand
+  static const mapVietnam = Color(0xFFCFE8D6); // ⏳ chờ brand
+  static const mapVietnamLine = Color(0xFF8DBE9D); // ⏳ chờ brand
+  static const mapSeaText = Color(0xFF064EA8); // ⏳ chờ brand (blue-700)
+}

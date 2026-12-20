@@ -1,6 +1,6 @@
 # PRD — AI Travel Planner theo bộ prototype RD
 
-> Schema: DEV-PRD-1.1 · Version: v0.8 (v0.7 đủ 7 nhóm, Sang duyệt; v0.8 thêm tên hiển thị ở đăng ký, chờ duyệt; còn 16 câu hỏi mở, chốt khi viết API) · Ngày: 2026-12-17
+> Schema: DEV-PRD-1.1 · Version: v0.8 (v0.7 đủ 7 nhóm, Sang duyệt; v0.8 thêm tên hiển thị ở đăng ký và ngân sách nhập số tiền ở Trang chủ, chờ duyệt; còn 16 câu hỏi mở, chốt khi viết API) · Ngày: 2026-12-17
 > Nguồn, theo thứ tự ưu tiên khi vênh nhau:
 > 1. Quyết định của Sang (chủ dự án) ghi ở [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md), trích bằng "journal mục N"
 > 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.6, trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
@@ -9,7 +9,7 @@
 > 5. Rule dự án `.claude/rules/00`, `02`, `04` (stack, quy ước, quyền riêng tư, Google Play)
 >
 > Terminology lock: đã áp, theo FL mục "Khoá thuật ngữ"
-> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42) · v0.6 — nhóm E (FR-KP, 22 FR), thực thể Địa điểm, Bài check-in, Bình luận, Theo dõi, Chặn, Báo cáo, Tin nhắn, Đóng góp, Sự kiện, Thông báo; E-11; OQ-24, OQ-25; Sang duyệt nhóm E, chốt OQ-24 (F-79 sang Won't), OQ-25 (dịch máy riêng) (journal mục 43–44) · v0.7 — nhóm F (FR-QT, 7 FR) và G (FR-NN, 4 FR), thực thể quản trị; OQ-26, OQ-27; Sang duyệt F và G, chốt OQ-26, OQ-27 (journal mục 45–46) · v0.8 — thêm tên hiển thị ở đăng ký bằng email: FR-TK-01 (sửa AC-TK-01.1, 01.3; thêm AC-TK-01.6, 01.7), FR-TK-02 (thêm AC-TK-02.5), thực thể Tài khoản, Mục 11; OQ-28, OQ-29. Chủ dự án chốt ngày 17/12, chờ duyệt (journal 2026-12-17-ten-hien-thi-dang-ky.md)
+> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42) · v0.6 — nhóm E (FR-KP, 22 FR), thực thể Địa điểm, Bài check-in, Bình luận, Theo dõi, Chặn, Báo cáo, Tin nhắn, Đóng góp, Sự kiện, Thông báo; E-11; OQ-24, OQ-25; Sang duyệt nhóm E, chốt OQ-24 (F-79 sang Won't), OQ-25 (dịch máy riêng) (journal mục 43–44) · v0.7 — nhóm F (FR-QT, 7 FR) và G (FR-NN, 4 FR), thực thể quản trị; OQ-26, OQ-27; Sang duyệt F và G, chốt OQ-26, OQ-27 (journal mục 45–46) · v0.8 — thêm tên hiển thị ở đăng ký bằng email: FR-TK-01 (sửa AC-TK-01.1, 01.3; thêm AC-TK-01.6, 01.7), FR-TK-02 (thêm AC-TK-02.5), thực thể Tài khoản, Mục 11; OQ-28, OQ-29. Chủ dự án chốt ngày 17/12, chờ duyệt (journal 2026-12-17-ten-hien-thi-dang-ky.md); cùng v0.8: FR-AI-16 và thực thể Chuyến đi đổi ngân sách ở Trang chủ từ ba mức chữ sang số tiền VND, bỏ trống được (journal 2026-12-17-contract-nhom-b-quyet-dinh.md)
 
 ## Cách đọc cho agent
 
@@ -289,7 +289,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 ### FR-AI-16 — Kể một câu rồi lên lịch với AI
 - **Mô tả:** Ở Trang chủ, người dùng kể chuyến đi bằng một câu, chọn tuỳ ý số ngày, số người, ngân sách, rồi bấm "Lên lịch với AI". App tạo chuyến từ câu kể và gửi lên máy chủ. Thẻ "Thử một ý tưởng" điền sẵn câu kể, số ngày, số người.
 - **Actor:** EU.
-- **Input/Output:** Câu kể (bắt buộc); số ngày (1 ngày tới 5 ngày, 1 tuần); số người (Một mình, 2 người, Nhóm bạn, Cả nhà); ngân sách (Tiết kiệm, Vừa phải, Thoải mái) → chuyến mới và một lượt lên lịch đang chạy.
+- **Input/Output:** Câu kể (bắt buộc); số ngày (1 ngày tới 5 ngày, 1 tuần); số người (Một mình, 2 người, Nhóm bạn, Cả nhà); ngân sách (số tiền VND cho cả chuyến, nhập tay hoặc chạm gợi ý 1, 3, 5, 10, 20 triệu; bỏ trống được) → chuyến mới và một lượt lên lịch đang chạy.
 - **AC:**
   - AC-AI-16.1 — Given ô kể trống When ở Trang chủ Then nút "Lên lịch với AI" mờ, không bấm được.
   - AC-AI-16.2 — Given chạm một thẻ ý tưởng Then câu kể, số ngày, số người điền theo thẻ, trang cuộn lên ô kể; chưa gửi gì, chưa trừ lượt.
@@ -1266,7 +1266,7 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 | Cài đặt | tiền tệ, giao diện tối, công tắc từng loại thông báo, gửi báo cáo lỗi, La Cà nhớ sở thích | 1-1 Tài khoản | — | F-10 → F-12 |
 | Liên kết email | loại (xác minh · đặt lại mật khẩu · xoá tài khoản), hết hạn lúc nào, đã dùng chưa | n-1 Tài khoản | — | F-03, F-04, F-08 |
 | Góp ý | loại (Góp ý · Báo lỗi), nội dung ≤1000 ký tự, phiên bản app, đời máy, phiên bản Android, màn đang mở, lúc gửi, trạng thái, ai xử lý lúc nào | n-1 Tài khoản | — | F-15, journal mục 23 |
-| Chuyến đi | câu kể gốc, 1 tới 5 điểm đến có thứ tự, ngày đi, ngày về (tối đa 14 ngày), ngân sách (số tiền, hoặc mức Tiết kiệm · Vừa phải · Thoải mái khi tạo từ Trang chủ), số người, giờ đi và về, sở thích, phương tiện đi xa và đi gần, trạng thái lịch, cờ "chưa khớp" | n-1 Tài khoản (Chủ chuyến), 1-n Lượt lên lịch, 0-1 Lịch trình | — | F-16, F-17, F-23 |
+| Chuyến đi | câu kể gốc, 1 tới 5 điểm đến có thứ tự, ngày đi, ngày về (tối đa 14 ngày), ngân sách (số tiền VND cho cả chuyến, bỏ trống được), số người, giờ đi và về, sở thích, phương tiện đi xa và đi gần, trạng thái lịch, cờ "chưa khớp" | n-1 Tài khoản (Chủ chuyến), 1-n Lượt lên lịch, 0-1 Lịch trình | — | F-16, F-17, F-23 |
 | Lượt lên lịch | chuyến, loại (lần đầu · lên lịch lại), điều muốn đổi, nơi giữ nguyên, trạng thái, lúc bắt đầu, khoá chống trùng | n-1 Chuyến đi, 0-n Phương án | — | F-19, F-22, R-03.3 |
 | Phương án | thứ tự máy chủ trả, tên kiểu đi, các ngày và hoạt động, ước tính chi phí, phần "chưa gồm", là phương án thay thế không, danh sách vi phạm, bản đã chỉnh trước khi chọn | n-1 Lượt lên lịch | — | F-20, R-03.11 |
 | Báo phương án | phương án, lý do, lúc gửi | n-1 Phương án, n-1 Tài khoản | — | F-21 |

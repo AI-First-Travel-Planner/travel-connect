@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'app_colors.dart';
-
 /// Vai trò màu MASTER §3.1 không có sẵn trong [ColorScheme].
 @immutable
 class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
@@ -18,15 +16,57 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   });
 
   static const AppSemanticColors light = AppSemanticColors(
-    surfaceVariant: AppColors.surfaceVariant,
-    textMuted: AppColors.textMuted,
-    warning: AppColors.warning,
-    warningContainer: AppColors.warningContainer,
-    onWarningContainer: AppColors.onWarningContainer,
-    success: AppColors.success,
-    info: AppColors.info,
-    focus: AppColors.focus,
-    mapDay: AppColors.mapDay,
+    surfaceVariant: Color(0xFFF0F2F4),
+    textMuted: Color(0xFF616161),
+    warning: Color(0xFFB26A00),
+    warningContainer: Color(0xFFFFF3E0),
+    onWarningContainer: Color(0xFF5D3A00),
+    success: Color(0xFF2E7D32),
+    info: Color(0xFF1565C0),
+    focus: Color(0xFF0B57D0),
+    mapDay: [
+      Color(0xFF1565C0),
+      Color(0xFFC62828),
+      Color(0xFF2E7D32),
+      Color(0xFF6A1B9A),
+      Color(0xFFEF6C00),
+      Color(0xFF00838F),
+      Color(0xFFAD1457),
+      Color(0xFF4E342E),
+      Color(0xFF283593),
+      Color(0xFF558B2F),
+      Color(0xFF00695C),
+      Color(0xFF9E9D24),
+      Color(0xFF37474F),
+      Color(0xFF8E24AA),
+    ],
+  );
+
+  static const AppSemanticColors dark = AppSemanticColors(
+    surfaceVariant: Color(0xFF21354D),
+    textMuted: Color(0xFF9DAEC1),
+    warning: Color(0xFFFFB86B),
+    warningContainer: Color(0xFF472B0A),
+    onWarningContainer: Color(0xFFFFE3C2),
+    success: Color(0xFF6FD69C),
+    info: Color(0xFF7FB2F2),
+    focus: Color(0xFF7FB2F2),
+    mapDay: [
+      Color(0xFF7FB2F2),
+      Color(0xFFFF8A80),
+      Color(0xFF6FD69C),
+      Color(0xFFD3A6F0),
+      Color(0xFFFFB86B),
+      Color(0xFF6FD3E0),
+      Color(0xFFFF9EC4),
+      Color(0xFFD7BFA8),
+      Color(0xFFA8B9F5),
+      Color(0xFFB8D48A),
+      Color(0xFF7ED4C4),
+      Color(0xFFE5DD7E),
+      Color(0xFFB4C3D4),
+      Color(0xFFE0A6EF),
+    ],
   );
 
   final Color surfaceVariant;

@@ -46,15 +46,16 @@
 | Flutter SDK (stable) + FVM | `<ghim khi scaffold>` | Nền tảng app (ADR-E01) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 | `flutter_localizations` + ARB | theo Flutter SDK | Chuỗi tiếng Việt, locale `vi` | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 | `go_router` | `<ghim khi scaffold>` | Điều hướng | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
-| `flutter_riverpod` | `<ghim khi scaffold>` | State + DI | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
-| `dio` | `<ghim khi scaffold>` | Client HTTP typed, interceptor header | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
-| `freezed`, `json_serializable` (sinh mã bằng `build_runner`) | `<ghim khi scaffold>` | Model JSON bất biến theo contract | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
+| `flutter_riverpod` | `3.5.0` (ghim 20/12/2026) | State + DI. Bảo trì: nhóm Riverpod, phát hành đều | MIT (LICENSE trong pub cache) | Sang · 26/10/2026 |
+| `dio` | `5.11.1` (ghim 20/12/2026) | Client HTTP typed, interceptor header. Bảo trì: cfug, phát hành đều | MIT (LICENSE trong pub cache) | Sang · 26/10/2026 |
+| `freezed`, `json_serializable` (sinh mã bằng `build_runner`) | `freezed` `4.0.3` + `freezed_annotation` `3.1.0` · `json_serializable` `6.15.2` + `json_annotation` `4.12.0` · `build_runner` `2.17.2` (ghim 20/12/2026) | Model JSON bất biến theo contract. Bảo trì: freezed cùng tác giả Riverpod; json_serializable và build_runner do nhóm Dart duy trì, phát hành đều | freezed, freezed_annotation: MIT · json_annotation, json_serializable, build_runner: BSD-3-Clause (LICENSE trong pub cache) | Sang · 26/10/2026 |
 | `shared_preferences` | `<ghim khi scaffold>` | Cờ không nhạy cảm | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 | `flutter_secure_storage` | `<ghim khi scaffold>` | Dữ liệu nhạy cảm ở Keystore (NFR-ATP-03) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 | `google_sign_in`, `firebase_auth` | `<ghim khi scaffold>` | Đăng nhập Google, custom token (ADR-E06 `Proposed`) | `<xác nhận khi ghim>` | Sang · 26/10/2026 (ADR-E01) |
 | `mapbox_maps_flutter` | `<ghim khi scaffold>` | Bản đồ hiển thị (ADR-E05) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 | `firebase_crashlytics` | `<ghim khi scaffold>` | Crash (ADR-E09) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
-| `flutter_test`, `mocktail`, `integration_test`, `flutter_lints` (dev) | `<ghim khi scaffold>` | Test và lint | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
+| `web_socket_channel` | `<ghim khi scaffold>` | Kênh thời gian thực: chat, thông báo, tiến độ lập lịch (realtime.md, CQ-E22); do nhóm Dart duy trì | BSD-3 (theo nhà xuất bản, `<xác nhận khi ghim>`) | Sang · 17/12/2026 |
+| `flutter_test`, `mocktail`, `integration_test`, `flutter_lints` (dev) | `mocktail` `1.0.5` (ghim 20/12/2026); các gói còn lại `<ghim khi scaffold>` | Test và lint. Bảo trì mocktail: felangel, ổn định | `mocktail` MIT (LICENSE trong pub cache); còn lại `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 
 ## Hạng mục cần ADR-AP (phạm vi RD 17/12/2026) — chưa duyệt
 

@@ -1,0 +1,594 @@
+/// Chuỗi hiển thị của app, gom một chỗ thay vì rải trong view.
+/// App hiện chỉ có tiếng Việt; thêm ngôn ngữ thì thêm một lớp ở đây.
+abstract final class L10n {
+  // Chung
+  static const back = 'Quay lại';
+  static const close = 'Đóng';
+  static const cancel = 'Huỷ';
+  static const done = 'Xong';
+  static const save = 'Lưu';
+  static const next = 'Tiếp';
+  static const retry = 'Thử lại';
+  static const loading = 'Đang tải';
+  static const empty = 'Chưa có gì ở đây';
+  static const notDetermined = 'chưa xác định';
+  static const notIncluded = 'chưa gồm';
+  static const estimatedNotEnough = 'ước tính chưa đủ';
+
+  // Điều hướng
+  static const navHome = 'Trang chủ';
+  static const navExplore = 'Khám phá';
+  static const navNew = 'Tạo mới';
+  static const navSocial = 'Cộng đồng';
+  static const navMe = 'Tài khoản';
+
+  // Trang chủ (RD-01)
+  static const homeGreeting = 'Chào';
+  static const homeGreetingYou = 'Chào bạn';
+  static const homeQuestion = 'Bạn muốn\nđi đâu?';
+  static const homeAskAi = 'Hỏi La Cà';
+  static const homeComposerHint = 'Ví dụ: Đà Lạt, thích cà phê';
+  static const homeComposerLabel = 'Kể chuyến đi bạn muốn';
+  static const homePlan = 'Lên lịch với AI';
+  static const homeDays = 'Mấy ngày';
+  static const homePeople = 'Mấy người';
+  static const homeBudget = 'Ngân sách';
+  static const homeMyTrips = 'Chuyến của bạn';
+  static const homeSeeTrips = 'Chuyến đi của tôi';
+  static const homeIdeas = 'Thử một ý tưởng';
+  static const homeSharedPlans = 'Lịch trình mọi người đã đi';
+  static const homeUsePlan = 'Dùng lịch này';
+
+  // Thông tin chuyến (RD-31)
+  static const infoNewTrip = 'Chuyến đi mới';
+  static const infoTripInfo = 'Thông tin chuyến';
+  static const chooseDestination = 'Chọn điểm đến';
+  static const addDestination = 'Thêm';
+  static const destination = 'Điểm đến';
+  static const destinationOrder = 'Thứ tự điểm đến';
+  static const dates = 'Ngày đi và về';
+  static const chooseDates = 'Chọn ngày';
+  static const budgetWholeTrip = 'Ngân sách cả chuyến';
+  static const enterAmount = 'Nhập số tiền';
+  static const currencySuffix = '₫';
+  static String millionShortcut(int millions) => '$millions triệu';
+  static const optional = 'Không bắt buộc';
+  static const people = 'Số người';
+  static const notChosen = 'Chưa chọn';
+  static const goBackTime = 'Giờ đi và về';
+  static const interests = 'Sở thích';
+  static const transport = 'Phương tiện';
+  static const saveForLater = 'Lưu, lên lịch sau';
+  static const saveChanges = 'Lưu thay đổi';
+  static const travelTime = 'Di chuyển';
+  static const maxDestinations = 'Chọn tối đa 5 điểm đến.';
+  static const tooManyDestinations = 'Số điểm đến không được nhiều hơn số ngày của chuyến đi';
+  static const pickTime = 'Chọn giờ';
+  static const pickDay = 'Chọn ngày đi, rồi chạm ngày về';
+  static const pickEndDay = 'Chạm ngày về. Đi trong ngày thì chạm lại ngày này.';
+  static const max14Days = 'Chuyến đi tối đa 14 ngày, tính cả ngày đi và ngày về.';
+  static const whereTitle = 'Bạn đi đâu?';
+  static const whereHint = 'Tìm thành phố, tỉnh';
+  static const whereRule = 'Chọn theo thứ tự bạn sẽ đi, nhiều nhất 5 nơi.';
+  static const noPlace = 'Chưa tìm thấy nơi này';
+  static const noPlaceHint = 'Thử tên thành phố hoặc tỉnh gần đó.';
+  static const orderTitle = 'Thứ tự điểm đến';
+  static const orderCurrent = 'Thứ tự hiện tại';
+  static const orderAi = 'AI đề xuất';
+  static const orderSame = 'Thứ tự hiện tại đã là thứ tự AI đề xuất.';
+  static const orderNoData = 'Chưa đủ dữ liệu để đề xuất';
+  static const orderNoDataHint = 'Có chặng chưa xác định thời gian di chuyển. Bạn tự xếp ở Thứ tự hiện tại.';
+  static const orderUse = 'Dùng thứ tự này';
+  static const orderEstimate = 'Thời gian di chuyển là ước tính theo đường bộ.';
+  static const bothCities = 'Đi giữa các thành phố';
+  static const inCity = 'Đi trong thành phố';
+
+  // Chờ AI (RD-61)
+  static const planning = 'AI đang lên lịch trình';
+  static const planningReady = 'Lịch trình đã sẵn sàng';
+  static const planningQuick = 'Thường mất dưới một phút';
+  static const planningKeepUsing = 'Bạn cứ dùng app, xong mình báo';
+  static const planningMinimize = 'Thu nhỏ, AI vẫn làm tiếp';
+  static const planningOptions = 'Mình có 3 phương án cho bạn!';
+  static const planningChoices = 'Xem 3 phương án';
+  static const planningOtherTrip = 'AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé';
+  static const planningDoneToast = 'đã có 3 phương án';
+
+  // So sánh phương án (RD-62)
+  static const optionsQuestion = 'Bạn thích lịch nào?';
+  static const optionsSub = '3 phương án cho';
+  static const optionsEstimate = 'Ước tính';
+  static const optionsChoose = 'Chọn';
+  static const optionsViewDay = 'Xem và chỉnh';
+  static const optionsRedo = 'Chưa ưng? Lên lịch lại';
+  static const optionsPickTitle = 'Chọn phương án này?';
+  static const optionsPickBody = 'Phương án này sẽ thành lịch trình của chuyến đi. Hai phương án còn lại sẽ không được lưu.';
+  static const optionsReview = 'Xem lại';
+  static const optionsSaved = 'Đã lưu lịch trình.';
+  static const optionsWishTitle = 'Bạn muốn đổi gì?';
+  static const optionsWishHint = 'Hoặc kể thêm cho AI';
+  static const optionsRedoToast = 'Đang lên lịch lại';
+  static const optionsFlag = 'Phương án này chưa ổn?';
+  static const optionsFlagBody = 'Báo để AI đề xuất tốt hơn. Phương án và lịch trình của bạn không bị thay đổi.';
+  static const optionsFlagReason = 'Lý do (không bắt buộc)';
+  static const optionsFlagSend = 'Gửi báo cáo';
+  static const optionsFlagSent = 'Cảm ơn bạn đã báo. Phương án và lịch trình của bạn không thay đổi.';
+  static const optionsDayLeft = 'Còn ngày nữa';
+  static const optionsMissing = 'Ước tính chưa gồm';
+
+  // Lịch từng ngày (RD-63)
+  static const dayN = 'Ngày';
+  static const addDay = 'Thêm ngày';
+  static const activities = 'hoạt động';
+  static const addActivity = 'Thêm hoạt động vào ngày';
+  static const addActivityHint = 'Nhấn để chọn mục muốn thêm';
+  static const emptyDay = 'Ngày này chưa có hoạt động.';
+  static const removeDay = 'Bỏ ngày này';
+  static const night = 'Đêm';
+  static const optimize = 'Tối ưu';
+  static const redo = 'Lên lịch lại';
+  static const unplaced = 'Chưa xếp giờ';
+  static const spare = 'Dự phòng';
+  static const addToPlan = 'Đưa vào lịch';
+  static const popular = 'Mọi người hay đến';
+  static const popularSub = 'Được thêm và check-in nhiều nhất quanh đây';
+  static const nearby = 'Điểm đến quanh';
+  static const nearbySub = 'Các điểm tham quan gần trung tâm';
+  static const eatNearby = 'Quán ăn quanh';
+  static const eatNearbySub = 'Gần các nơi trong ngày của bạn';
+  static const chooseThisPlan = 'Chọn lịch này';
+  static const tabsItinerary = 'Lịch trình';
+  static const tabsSpend = 'Chi tiêu';
+  static const tabsMemory = 'Kỷ niệm';
+  static const tabsNotes = 'Ghi chú';
+  static const itineraryMismatch = 'Lịch trình chưa khớp';
+  static const itineraryMismatchBody = 'Ngày hoặc điểm đến đã đổi. Lịch trình được giữ nguyên, bạn có thể tạo lại.';
+  static const estimateCost = 'Chi phí ước tính';
+  static const estimatedCost = 'Chi phí ước tính';
+  static const editActivity = 'Sửa hoạt động';
+  static const startTime = 'Bắt đầu';
+  static const stayFor = 'Ở lại';
+  static const pin = 'Cố định';
+  static const unpin = 'Bỏ cố định';
+  static const delete = 'Xoá';
+  static const up = 'Lên';
+  static const down = 'Xuống';
+  static const openHours = 'Giờ mở cửa';
+  static const clash = 'Trùng giờ với';
+  static const outsideHours = 'Ngoài giờ mở cửa';
+  static const noOpenHours = 'Chưa có giờ mở cửa — hãy kiểm tra trước khi đi';
+  static const swapEatery = 'Đổi quán khác';
+  static const whereEat = 'Ăn ở đâu?';
+  static const whereSleep = 'Nghỉ đêm ở đâu?';
+  static const deleteActivity = 'Xoá hoạt động này?';
+  static const deleteActivityBody = 'Các nơi khác giữ nguyên giờ.';
+  static const saved = 'Đã lưu';
+  static const added = 'Đã thêm vào';
+  static const moveToDay = 'Chuyển sang ngày khác';
+  static const reorderToast = 'Đã đổi thứ tự. Giờ từng nơi giữ nguyên';
+  static const dayMenu = 'Tuỳ chọn của ngày';
+  static const addDayBefore = 'Thêm ngày trước';
+  static const addDayAfter = 'Thêm ngày sau';
+  static const sortDays = 'Sắp xếp các ngày';
+  static const deleteDay = 'Xoá ngày này';
+  static const moveDayTo = 'Chuyển ngày này tới…';
+  static const deleteDayTitle = 'Xoá ngày?';
+  static const deleteDayBody = 'Hoạt động và chuyến di chuyển trong ngày cũng bị xoá.';
+  static const chooseTime = 'Chọn giờ hoạt động';
+
+  // Chuyến đi của tôi (RD-11)
+  static const myTrips = 'Chuyến đi của tôi';
+  static const tripsGoing = 'Đang đi';
+  static const tripsNext = 'Sắp đi';
+  static const tripsPast = 'Đã đi';
+  static const tripsEmpty = 'Bạn chưa có chuyến đi nào';
+  static const tripsEmptyHint = 'Kể nơi bạn muốn đến, AI sẽ lên lịch.';
+  static const tripsFillManually = 'Tự điền thông tin';
+  static const tripWaitingAi = 'AI đang lên lịch trình';
+  static const tripWaitingPick = 'Chờ chọn phương án';
+  static const tripFresh = 'Có phương án mới';
+  static const tripIdle = 'Chưa có lịch trình';
+  static const tripMismatch = 'Lịch trình chưa khớp';
+  static const tripNoActivities = 'Hôm nay không còn hoạt động';
+  static const tripToday = 'Hôm nay trên đường đi';
+  static const dayOf = 'Ngày';
+  static const newTrip = 'Tạo mới';
+  static const newTripTitle = 'Tạo chuyến mới';
+  static const tellAi = 'Kể cho AI';
+  static const fillInfo = 'Tự điền thông tin';
+  static const joinByCode = 'Nhập mã tham gia';
+
+  // Màn chưa xây
+  static const notBuilt = 'Màn này chưa được xây dựng';
+
+  // Hướng dẫn lần đầu (RD-70)
+  static const introSkip = 'Bỏ qua';
+  static const introContinue = 'Tiếp';
+  static const introStart = 'Bắt đầu';
+  static const introPageOf = 'trên'; // "01 / 03" đọc là "Trang 1 trên 3"
+  static const introTagPlan = 'Lên kế hoạch';
+  static const introTitlePlan1 = 'Tạo chuyến đi trong';
+  static const introTitlePlan2 = 'vài bước';
+  static const introBodyPlan = 'Chọn điểm đến, ngày đi, ngày về và tổng ngân sách. Các thông tin khác có thể bỏ trống.';
+  static const introTagCompare = 'So sánh';
+  static const introTitleCompare1 = 'AI đề xuất tối đa';
+  static const introTitleCompare2 = '3 phương án';
+  static const introBodyCompare = 'So sánh chi phí ước tính rồi chọn một phương án làm lịch trình. Bạn sửa được lịch trình bất cứ lúc nào.';
+  static const introTagClear = 'Minh bạch';
+  static const introTitleClear1 = 'Thông tin thiếu được';
+  static const introTitleClear2 = 'ghi rõ';
+  static const introBodyClear = 'Mọi số tiền là chi phí ước tính. Chỗ thiếu dữ liệu sẽ ghi "chưa xác định", "chưa gồm" hoặc nằm trong "Gợi ý chưa xếp giờ".';
+
+  // Đăng ký, đăng nhập (RD-71)
+  static const authWelcomeTitle = 'Lập lịch trình du lịch trong nước với AI.';
+  static const authContinueGoogle = 'Tiếp tục với Google';
+  static const authSignupEmail = 'Đăng ký';
+  static const authHaveAccount = 'Đã có tài khoản?';
+  static const authNoAccount = 'Chưa có tài khoản?';
+  static const authLogin = 'Đăng nhập';
+  static const authSignup = 'Đăng ký';
+  static const authSignupSub = 'Tạo tài khoản để lưu lịch trình của bạn.';
+  static const authLoginSub = 'Chào mừng bạn quay lại.';
+  static const authUsername = 'Tên người dùng';
+  static const authUsernameHint = 'Nhập tên người dùng';
+  static const authEmail = 'Email';
+  static const authEmailHint = 'Nhập địa chỉ email';
+  static const authLoginEmailHint = 'Nhập email của bạn';
+  static const authPassword = 'Mật khẩu';
+  static const authPasswordHint = 'Nhập mật khẩu';
+  static const authConfirmPassword = 'Xác nhận mật khẩu';
+  static const authConfirmPasswordHint = 'Nhập lại mật khẩu';
+  static const authShowPassword = 'Hiện mật khẩu';
+  static const authHidePassword = 'Ẩn mật khẩu';
+  static const authForgot = 'Quên mật khẩu?';
+  static const authCreateAccount = 'Tạo tài khoản';
+  static const authOr = 'hoặc';
+  static const authPrivacy = 'Chính sách quyền riêng tư';
+  static const authTerms = 'Điều khoản sử dụng';
+  static const authConsentPrefix = 'Tôi xác nhận đã đủ 18 tuổi và đồng ý với ';
+  static const authConsentAnd = ' và việc xử lý dữ liệu cá nhân theo ';
+  static const authConsentEnd = '.';
+  static const authConsentError = 'Bạn cần xác nhận đủ 18 tuổi và đồng ý điều khoản để tạo tài khoản.';
+  static const authUsernameRequired = 'Nhập tên người dùng.';
+  static const authEmailRequired = 'Nhập email.';
+  static const authEmailInvalid = 'Email không đúng định dạng.';
+  static const authPasswordRequired = 'Nhập mật khẩu.';
+  static const authPasswordShort = 'Mật khẩu cần tối thiểu 8 ký tự.';
+  static const authConfirmRequired = 'Nhập lại mật khẩu.';
+  static const authConfirmMismatch = 'Mật khẩu xác nhận không trùng khớp.';
+  static const authWrongCredentials = 'Email hoặc mật khẩu không đúng.';
+  static const authEmailSent = 'Đã gửi email xác minh tới';
+
+  // Xác minh email, đặt lại mật khẩu (RD-72)
+  static const authCheckInbox = 'Kiểm tra hộp thư của bạn';
+  static const authVerifySentPrefix = 'Chúng tôi đã gửi email xác minh tới ';
+  static const authVerifySentSuffix = '. Bạn vẫn dùng đầy đủ ứng dụng trong lúc chưa xác minh.';
+  static const authContinue = 'Tiếp tục';
+  static const authResendVerification = 'Gửi lại email xác minh';
+  static const authOpenMail = 'Mở ứng dụng email';
+  static const authSending = 'Đang gửi…';
+  static const authResendSuccess = 'Đã gửi lại email xác minh.';
+  static const authResendFailed = 'Không gửi được email. Kiểm tra kết nối rồi thử lại.';
+  static const authBackToLogin = 'Về đăng nhập';
+  static const authForgotTitle = 'Quên mật khẩu';
+  static const authForgotGuide = 'Nhập email đã đăng ký. Chúng tôi sẽ gửi liên kết đặt lại mật khẩu.';
+  static const authSendLink = 'Gửi liên kết';
+  static const authLinkSent = 'Đã gửi liên kết';
+  static const authLinkSentPrefix = 'Đã gửi liên kết đặt lại mật khẩu tới ';
+  static const authLinkSentSuffix = '. Mở email và làm theo hướng dẫn.';
+  static const authResend = 'Gửi lại';
+  static const authNoAccountMessage = 'Email này chưa có tài khoản.';
+  static const authGoogleNoPassword = 'Tài khoản này đăng nhập bằng Google nên không có mật khẩu. Hãy chọn "Tiếp tục với Google".';
+  static const authUnverifiedReset = 'Email này chưa được xác minh nên chưa đặt lại mật khẩu được. Hãy mở email xác minh chúng tôi đã gửi khi bạn đăng ký.';
+  static const authSendFailed = 'Không gửi được liên kết. Kiểm tra kết nối rồi thử lại.';
+  static const authNewPassword = 'Mật khẩu mới';
+  static const authNewPasswordHint = 'Tối thiểu 8 ký tự.';
+  static const authReenterPassword = 'Nhập lại mật khẩu mới';
+  static const authSavePassword = 'Lưu mật khẩu mới';
+  static const authPasswordResetTitle = 'Đặt mật khẩu mới';
+  static const authPasswordForPrefix = 'Cho tài khoản ';
+  static const authPasswordInvalid = 'Liên kết không còn hiệu lực';
+  static const authPasswordInvalidBody = 'Liên kết đặt lại mật khẩu đã hết hạn hoặc đã được dùng. Mở ứng dụng, chọn "Quên mật khẩu?" để nhận liên kết mới.';
+  static const authPasswordDoneTitle = 'Đã đặt mật khẩu mới';
+  static const authPasswordDoneBody = 'Đã đặt mật khẩu mới. Mở ứng dụng và đăng nhập bằng mật khẩu mới.';
+  static const authEmailVerifiedTitle = 'Đã xác minh email';
+  static const authEmailVerifiedBody = 'Email đã được xác minh. Bạn có thể quay lại ứng dụng.';
+  static const authEmailVerifiedBefore = 'Email này đã được xác minh trước đó.';
+  static const authVerifyTitle = 'Xác minh email';
+  static const authVerifyInvalidBody = 'Liên kết xác minh không hợp lệ hoặc đã hết hạn. Mở email xác minh mới nhất để thử lại.';
+  static const authBackToApp = 'Về ứng dụng';
+  static const authNewPasswordRequired = 'Nhập mật khẩu mới.';
+  static const authReenterRequired = 'Nhập lại mật khẩu mới.';
+  static const authPasswordMismatch = 'Hai mật khẩu chưa giống nhau.';
+  static const authOpenVerifyMail = 'Mở hộp thư xác minh';
+  static const authReviewVerifyMail = 'Xem lại hộp thư xác minh';
+  static const authLocked = 'Bạn đã nhập sai mật khẩu 5 lần. Đăng nhập bằng mật khẩu tạm khoá 15 phút. Vui lòng thử lại sau.';
+  static String authLockRemaining(String time) => 'Còn $time';
+  static const authSessionExpired = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+  static const authLoginAgain = 'Đăng nhập lại';
+  static const authGooglePickTitle = 'Chọn tài khoản Google';
+  static const authGoogleConsentTitle = 'Hoàn tất đăng ký';
+  static String authGoogleConsentBody(String email) => 'Bạn đang đăng ký bằng tài khoản Google $email.';
+  static const authGoogleUnverified = 'Email này đã đăng ký bằng mật khẩu nhưng chưa xác minh. Hãy đăng nhập bằng email và mật khẩu trước.';
+  static const authCancel = 'Huỷ';
+
+  // Hồ sơ du lịch (RD-73)
+  static const profileTitle = 'Hồ sơ du lịch';
+  static const profileNote = 'Mọi thông tin đều không bắt buộc. Hồ sơ được dùng khi chuyến đi không nhập sở thích hoặc phương tiện.';
+  static const profileLikes = 'Sở thích';
+  static const profileStyle = 'Phong cách';
+  static const profileOther = 'Thông tin khác';
+  static const profileMove = 'Phương tiện yêu thích';
+  static const profileMoney = 'Ngân sách thường dùng';
+  static const profileAge = 'Tuổi';
+  static const profileSave = 'Lưu hồ sơ';
+  static const profileSaved = 'Đã lưu hồ sơ du lịch.';
+  static const profileMoneyFor = 'Cho một chuyến đi';
+  static const profileMoneyInvalid = 'Ngân sách thường dùng phải lớn hơn 0 đ.';
+  static const profileAgeInvalid = 'Tuổi không hợp lệ.';
+  static const profileAgeUnit = 'tuổi';
+  static const profileLeaveTitle = 'Bỏ thay đổi chưa lưu?';
+  static const profileStay = 'Ở lại';
+  static const profileDiscard = 'Bỏ';
+  static const profileClear = 'Xoá';
+  static String fromProfile(String value) => 'Theo hồ sơ: $value';
+  static String moreItems(int count) => 'và $count mục khác';
+  static String profileAgeValue(int age) => '$age tuổi';
+
+  // Trang cá nhân (RD-36)
+  static const meSaved = 'Đã lưu';
+  static const meWallet = 'Ví';
+  static const meSettings = 'Cài đặt';
+  static const meFollowersUnit = 'người theo dõi';
+  static const meFollowingUnit = 'đang theo dõi';
+  static const meAddBio = 'Thêm vài dòng giới thiệu và liên kết mạng xã hội để mọi người biết thêm về bạn.';
+  static const meEdit = 'Sửa hồ sơ';
+  static String meBeenTo(int cities) => 'Đã tới $cities thành phố';
+  static const meOpenBigMap = 'Mở bản đồ lớn';
+  static const meTabAll = 'Tất cả';
+  static const meTabCheckin = 'Check-in';
+  static const meTabTrips = 'Chuyến đi';
+  static const meEmptyAllTitle = 'Chưa có gì ở đây';
+  static const meEmptyAllBody = 'Check-in một nơi hoặc lên lịch chuyến đầu tiên.';
+  static const meEmptyCheckinTitle = 'Bạn chưa check-in nơi nào';
+  static const meEmptyCheckinBody = 'Chụp một tấm ảnh ở nơi bạn đang đứng để bắt đầu.';
+  static const meEmptyTripsTitle = 'Bạn chưa có chuyến đi nào';
+  static const meEmptyTripsBody = 'Kể nơi bạn muốn đến, AI sẽ lên lịch.';
+  static const meCheckin = 'Check-in';
+  static const meCheckinKind = 'Check-in';
+  static const meLike = 'Thích';
+  static const meComment = 'Bình luận';
+  static const meShare = 'Gửi cho bạn bè';
+  static const meSave = 'Lưu';
+  static const meTripDays = 'Ngày';
+  static const meTripPeople = 'Người đi';
+  static const meTripUpcoming = 'Sắp đi';
+  static const meTripOngoing = 'Đang đi';
+  static const meTripFinished = 'Đã đi';
+  static const mePrivacyMeHint = 'Chỉ thành viên chuyến đi xem được.';
+  static const mePrivacyLinkHint = 'Ai có link đều xem được.';
+  static const mePrivacyAllHint = 'Hiện ở Khám phá, mọi người xem và lưu được.';
+  static const meSavedUndo = 'Đã bỏ lưu';
+  static const meSavedRemove = 'Bỏ lưu';
+  static const meSavedAddressUnknown = 'Địa chỉ: chưa xác định';
+  static const meYou = 'Bạn';
+  static const meTripKind = 'Chuyến đi';
+  static const mePrivate = 'Riêng tư';
+  static const meLinkOnly = 'Chỉ link';
+  static const mePublic = 'Công khai';
+  static const mePrivacyTitle = 'Ai xem được chuyến đi này?';
+  static String meWhoSees(String city) => 'Ai xem được chuyến $city';
+  static const meEditTitle = 'Sửa hồ sơ';
+  static const meDisplayName = 'Tên hiển thị';
+  static const meUsername = 'Tên người dùng';
+  static const meBio = 'Giới thiệu ngắn';
+  static const meBioHint = 'Bạn thích đi đâu, ăn gì?';
+  static const meInstagram = 'Instagram';
+  static const meFacebook = 'Facebook';
+  static const meUsernameTip = 'Bạn bè gõ tên này để mời bạn đi cùng';
+  static const meUsernameChars = 'Chỉ dùng chữ cái không dấu, số và dấu gạch dưới';
+  static const meUsernameTaken = 'Tên này đã có người dùng';
+  static const meUsernameShort = 'Cần ít nhất 3 ký tự';
+  static const mePhotoTitle = 'Ảnh đại diện';
+  static const mePhotoDefault = 'Hình mặc định';
+  static String mePhotoN(int index) => 'Ảnh $index';
+  static const mePhotoChanged = 'Đã đổi ảnh đại diện';
+  static const meUndo = 'Hoàn tác';
+  static const meProfileSaved = 'Đã lưu hồ sơ';
+  static const meFollowersTitle = 'Người theo dõi';
+  static const meFollowingTitle = 'Đang theo dõi';
+  static const meFollow = 'Theo dõi';
+  static const meFollowingLabel = 'Đang theo dõi';
+  static const meFollowAgain = 'Theo dõi lại';
+  static const meNoFollowers = 'Chưa có ai theo dõi bạn. Check-in công khai sẽ giúp mọi người tìm thấy bạn.';
+  static const meNoFollowing = 'Bạn chưa theo dõi ai. Mở một bài ở Khám phá rồi chọn Theo dõi, bài của họ sẽ có ở tab Bạn bè.';
+  static const meMapCityCountUnit = 'thành phố';
+  static const meZoomIn = 'Phóng to';
+  static const meZoomOut = 'Thu nhỏ';
+  static String meTripsInCity(int trips) => '$trips chuyến đi';
+  static String meCheckinsInCity(int checkins) => '$checkins check-in';
+  static String meTripCity(String city) => 'Chuyến $city';
+  static const meNotBuilt = 'Màn này chưa được xây dựng.';
+  static const meMapVietnam = 'Việt Nam';
+  static String meAndMorePlaces(int places) => 'và $places nơi';
+  static String meDays(int days) => '$days ngày';
+  static String meOpening(String label) => 'Đang mở $label';
+  static String meOpenProfileLink(String label) => 'Mở $label của bạn';
+
+  // Cài đặt (RD-39)
+  static const settingsTitle = 'Cài đặt';
+  static const settingsEmailUnknown = 'chưa xác định';
+  static const settingsLoginEmail = 'Đăng nhập bằng email';
+  static const settingsLoginGoogle = 'Đăng nhập bằng Google';
+  static const settingsVerified = 'Đã xác minh';
+  static const settingsVerifyBanner = 'Email của bạn chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.';
+  static const settingsResendEmail = 'Gửi lại email';
+  static const settingsTravelProfile = 'Hồ sơ du lịch';
+  static const settingsTravelProfileSub = 'Sở thích và cách đi của bạn';
+  static const settingsPreferences = 'Tuỳ chọn';
+  static const settingsLanguage = 'Ngôn ngữ';
+  static const settingsLangVi = 'Tiếng Việt';
+  static const settingsLangEn = 'English';
+  static const settingsLanguageSaved = 'Đã lưu ngôn ngữ. Bản này chỉ có chữ tiếng Việt.';
+  static const settingsAutoTranslate = 'Tự động dịch bài viết';
+  static const settingsAutoTranslateOn = 'Bài tiếng nước ngoài sẽ hiện bằng tiếng Việt';
+  static const settingsAutoTranslateOff = 'Bài viết hiện bằng tiếng gốc';
+  static const settingsCurrency = 'Tiền tệ';
+  static const settingsCurrencyNote = 'Giá gốc là đồng Việt Nam. Tiền khác là số quy đổi ước tính.';
+  static const settingsCurrencyVnd = '₫ Việt Nam Đồng';
+  static const settingsCurrencyUsd = r'$ Đô la Mỹ';
+  static const settingsCurrencyEur = '€ Euro';
+  static const settingsCurrencyJpy = '¥ Yên Nhật';
+  static const settingsCurrencyKrw = '₩ Won Hàn Quốc';
+  static const settingsCurrencyVndSaved = 'Giá hiện bằng đồng Việt Nam';
+  static String settingsCurrencySaved(String label) => 'Giá hiện bằng $label, số ước tính';
+  static const settingsReferral = 'Nhập mã giới thiệu';
+  static const settingsReferralSub = 'Bạn còn 3 ngày để nhập mã';
+  static const settingsReferralDone = 'Đã nhập mã giới thiệu';
+  static const settingsReferralTitle = 'Nhập mã giới thiệu';
+  static const settingsReferralHint = 'Nhập mã của người đã giới thiệu ứng dụng cho bạn. Mã chỉ dùng được trong 3 ngày sau khi đăng ký.';
+  static const settingsReferralLabel = 'Mã giới thiệu';
+  static const settingsReferralPlaceholder = 'INV-tennguoidung';
+  static const settingsReferralSubmit = 'Nhập mã';
+  static const settingsReferralNotFound = 'Không tìm thấy mã này. Bạn kiểm tra lại giúp nhé.';
+  static const settingsReferralSuccess = 'Đã nhập mã giới thiệu';
+  static const settingsDark = 'Giao diện tối';
+  static const settingsDarkSaved = 'Đã lưu lựa chọn giao diện tối.';
+  static const settingsNotifications = 'Thông báo';
+  static const settingsNotificationsTitle = 'Thông báo';
+  static const settingsPushOnTheWay = 'Trên đường đi';
+  static const settingsPushTogether = 'Đi cùng nhau';
+  static const settingsPushCommunity = 'Cộng đồng';
+  static const settingsPushReminder = 'Nhắc lịch';
+  static const settingsPushReminderSub = '30 phút trước mỗi hoạt động';
+  static const settingsPushDelay = 'Trễ giờ và thời tiết';
+  static const settingsPushDelaySub = 'Khi có thể trễ hoặc sắp mưa';
+  static const settingsPushInvite = 'Lời mời và yêu cầu';
+  static const settingsPushInviteSub = 'Ai mời bạn, ai xin vào chuyến';
+  static const settingsPushTrip = 'Thay đổi trong chuyến';
+  static const settingsPushTripSub = 'Khi có người sửa lịch, ghi chi tiêu';
+  static const settingsPushMessage = 'Tin nhắn';
+  static const settingsPushFollow = 'Người theo dõi và bài mới';
+  static const settingsPushNote = 'Loại đã tắt vẫn có trong mục Thông báo của ứng dụng.';
+  static const settingsSupport = 'Hỗ trợ và quyền riêng tư';
+  static const settingsReplayGuide = 'Xem lại hướng dẫn';
+  static const settingsFeedback = 'Góp ý và báo lỗi';
+  static const settingsPrivacy = 'Quyền riêng tư';
+  static const settingsAccount = 'Tài khoản';
+  static const settingsSignOut = 'Đăng xuất';
+  static const settingsDeleteAccount = 'Xoá tài khoản';
+  static const settingsSignOutTitle = 'Đăng xuất?';
+  static const settingsSignOutBody = 'Chuyến đi đã lưu vẫn còn khi bạn đăng nhập lại.';
+  static const settingsSignOutCancel = 'Huỷ';
+  static const settingsSignedOut = 'Đã đăng xuất.';
+  static const settingsFeedbackTitle = 'Góp ý và báo lỗi';
+  static const settingsFeedbackKind = 'Góp ý';
+  static const settingsFeedbackBug = 'Báo lỗi';
+  static const settingsFeedbackContent = 'Nội dung';
+  static const settingsFeedbackHint = 'Bạn muốn ứng dụng tốt hơn ở chỗ nào?';
+  static const settingsFeedbackBugHint = 'Bạn đang làm gì thì gặp lỗi?';
+  static const settingsFeedbackSend = 'Gửi';
+  static const settingsFeedbackSent = 'Đã gửi. Cảm ơn bạn đã góp ý';
+
+  // Cài đặt (RD-39): nhóm Hoạt động của bạn, offline, ngôn ngữ, tiền tệ
+  static const settingsYourActivity = 'Hoạt động của bạn';
+  static const settingsContributePlace = 'Đóng góp địa điểm';
+  static const settingsMyContributions = 'Đóng góp của tôi';
+  static const settingsInvitations = 'Lời mời';
+  static const settingsRequests = 'Yêu cầu';
+  static const settingsBlockedPeople = 'Người đã chặn';
+  static const settingsPrivacyPolicy = 'Chính sách quyền riêng tư';
+  static const settingsTerms = 'Điều khoản sử dụng';
+  static const settingsVersion = 'Phiên bản 1.0.0';
+  static const settingsNotificationsOff = 'Đang tắt';
+  static const settingsOffline = 'Dùng khi mất mạng';
+  static const settingsOfflineOn = 'Đang bật';
+  static const settingsLanguageTitle = 'Chọn ngôn ngữ';
+  static const settingsCurrencyTitle = 'Chọn tiền tệ';
+  static const settingsLanguageSavedToast = 'Bản mẫu này chỉ có chữ tiếng Việt';
+  static const languageNames = [
+    'Tiếng Việt',
+    'English',
+    'ไทย',
+    '日本語',
+    '繁體中文',
+    '简体中文',
+    'Русский',
+    'हिन्दी',
+    '한국어',
+    'Français',
+    'Deutsch',
+    'Español',
+  ];
+  static const languageCodes = ['vi', 'en', 'th', 'ja', 'zh-TW', 'zh-CN', 'ru', 'hi', 'ko', 'fr', 'de', 'es'];
+  static const currencyCodes = ['VND', 'USD', 'EUR', 'GBP', 'JPY', 'KRW', 'THB', 'SGD', 'AUD'];
+  static const currencySymbols = ['₫', r'$', '€', '£', '¥', '₩', '฿', r'S$', r'A$'];
+  static const currencyNames = [
+    'Việt Nam Đồng',
+    'Đô la Mỹ',
+    'Euro',
+    'Bảng Anh',
+    'Yên Nhật',
+    'Won Hàn Quốc',
+    'Baht Thái Lan',
+    'Đô la Singapore',
+    'Đô la Úc',
+  ];
+
+  // Dùng khi mất mạng (RD-39 f, g, h, i, k) — chỉ mô phỏng
+  static const offlineTitle = 'Dùng khi mất mạng';
+  static const offlineToggle = 'Không dùng mạng';
+  static const offlineToggleSub = 'Chỉ dùng dữ liệu đã tải. Thay đổi được gửi khi bạn dùng mạng lại.';
+  static const offlineBadge = 'Không dùng mạng';
+  static const offlinePending = 'Chờ gửi';
+  static const offlinePendingSub = 'Thay đổi đang giữ trên máy';
+  static const offlineChanges = 'Thay đổi của bạn';
+  static const offlineSending = 'Đang gửi…';
+  static const offlineSent = 'Đã gửi xong';
+  static String offlineConflict(String who, String trip) => '$who cũng sửa $trip';
+  static const offlinePickVersion = 'Chọn bản';
+  static const offlineOnTrips = 'Chuyến đi trên máy';
+  static const offlineTripsNote = 'Chuyến đã tải xem và sửa được khi không có mạng.';
+  static const offlineTripsEmpty = 'Chuyến đi có lịch trình sẽ hiện ở đây để bạn tải về trước khi đi.';
+  static const offlineDownload = 'Tải về';
+  static const offlineDownloading = 'Đang tải…';
+  static String offlineDownloaded(String time) => 'Đã tải $time';
+  static const offlineNotDownloaded = 'Chưa tải về máy';
+  static String offlineDownloadTrip(String trip) => 'Tải chuyến $trip';
+  static String offlineRemoveTrip(String trip) => 'Xoá bản đã tải của chuyến $trip';
+  static const offlineGotNetwork = 'Đang dùng dữ liệu đã tải';
+  static const offlineBackOnline = 'Đã dùng mạng trở lại';
+  static const offlineSendingChanges = 'Đang gửi thay đổi của bạn…';
+  static const offlineSentChanges = 'Đã gửi xong thay đổi của bạn';
+  static const offlineConflictToast = 'Có chỗ hai người cùng sửa, bạn chọn bản giữ lại nhé';
+  static const offlinePendingRemove = 'Chuyến này còn thay đổi chưa gửi, chưa xoá được';
+  static const offlineRemoved = 'Đã xoá bản trên máy, chuyến đi vẫn còn';
+  static String offlineDownloadedToast(String trip) => 'Đã tải chuyến $trip';
+  static const offlineNeedNetwork = 'Phần này cần có mạng';
+  static const offlineNeedNetworkBody = 'Các chuyến đi đã tải vẫn xem và sửa được.';
+  static const offlineUseNetwork = 'Dùng mạng trở lại';
+  static const offlineViewTrips = 'Xem chuyến đã tải';
+  static const offlineNotDownloadedTitle = 'Chuyến đi chưa tải';
+  static String offlineNotDownloadedBody(String trip) => 'Chuyến $trip chưa tải về máy';
+  static const offlineNotDownloadedHint = 'Cần có mạng để mở chuyến đi này.';
+  static const offlineActionBlocked = 'Việc này cần có mạng. Bạn đang tắt mạng trong Cài đặt';
+  static const offlineEditSaving = 'Đang gửi thay đổi của chuyến';
+  static const offlineEditDone = 'Đã lưu thay đổi trên máy';
+  static const offlineClose = 'Đóng';
+
+  // Đã lưu (màn con của RD-36)
+  static const savedTitle = 'Đã lưu';
+  static const savedPlaces = 'Địa điểm';
+  static const savedPosts = 'Bài viết';
+  static const savedPlans = 'Lịch trình';
+  static const savedEvents = 'Sự kiện';
+  static const savedEmptyPlace = 'Chưa lưu nơi nào';
+  static const savedEmptyPlaceHint = 'Chạm dấu trang ở một địa điểm để giữ lại, kèm lý do bạn muốn tới.';
+  static const savedEmptyPost = 'Chưa lưu bài nào';
+  static const savedEmptyPostHint = 'Chạm dấu trang dưới một bài ở Khám phá.';
+  static const savedEmptyPlan = 'Chưa lưu lịch trình nào';
+  static const savedEmptyPlanHint = 'Lưu lịch trình của mọi người để dùng cho chuyến sau.';
+  static const savedEmptyEvent = 'Chưa lưu sự kiện nào';
+  static const savedEmptyEventHint = 'Sự kiện bạn lưu hoặc tham gia sẽ nằm ở đây.';
+  static const savedOpenExplore = 'Mở Khám phá';
+}
