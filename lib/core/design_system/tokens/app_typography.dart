@@ -89,4 +89,11 @@ abstract final class AppTypography {
 
   /// Số nhỏ 11sp.
   static const TextStyle micro = TextStyle(fontSize: 11, height: 1);
+
+  static const TextStyle lockClock = TextStyle(
+    fontSize: 84,
+    height: 96 / 84,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -2,
+  );
 }
