@@ -1,0 +1,37 @@
+{
+  "@@locale": "vi",
+
+  "navHome": "Trang chủ",
+  "@navHome": { "description": "Nhãn thanh điều hướng dưới: mục Trang chủ." },
+  "navExplore": "Khám phá",
+  "@navExplore": { "description": "Nhãn thanh điều hướng dưới: mục Khám phá." },
+  "navNew": "Tạo mới",
+  "@navNew": { "description": "Nhãn thanh điều hướng dưới: nút giữa, tạo chuyến đi mới." },
+  "navSocial": "Cộng đồng",
+  "@navSocial": { "description": "Nhãn thanh điều hướng dưới: mục Cộng đồng." },
+  "navMe": "Tài khoản",
+  "@navMe": { "description": "Nhãn thanh điều hướng dưới: mục Tài khoản." },
+
+  "notBuilt": "Màn này chưa được xây dựng",
+  "@notBuilt": { "description": "Dòng ghi trên màn giữ chỗ cho màn chưa làm." },
+
+  "stateLoading": "Đang tải",
+  "@stateLoading": { "description": "Nhãn trình đọc màn hình cho khung xương đang tải (ST-LOADING)." },
+  "stateLoadingLong": "Đang tải, vui lòng chờ…",
+  "@stateLoadingLong": { "description": "Dòng chữ hiện thêm khi tải quá 10 giây (ST-LOADING)." },
+  "stateEmptyDefault": "Chưa có gì ở đây",
+  "@stateEmptyDefault": { "description": "Câu mặc định của trạng thái rỗng khi màn không truyền câu riêng (ST-EMPTY)." },
+  "stateErrorMessage": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+  "@stateErrorMessage": { "description": "Câu lỗi chung của trạng thái lỗi (ST-ERROR, MSG-ERR)." },
+  "stateErrorReference": "Mã tham chiếu: {correlationId}",
+  "@stateErrorReference": {
+    "description": "Dòng nhỏ dưới câu lỗi, để người dùng đọc mã cho bộ phận hỗ trợ.",
+    "placeholders": {
+      "correlationId": { "type": "String" }
+    }
+  },
+  "stateOfflineMessage": "Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.",
+  "@stateOfflineMessage": { "description": "Câu của trạng thái mất mạng (ST-OFFLINE, MSG-NET)." },
+  "stateRetry": "Thử lại",
+  "@stateRetry": { "description": "Nhãn nút Thử lại ở trạng thái lỗi và mất mạng." }
+}

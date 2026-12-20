@@ -17,6 +17,8 @@ analyzer:
     # File sinh bởi build_runner (freezed, json_serializable), có commit nhưng không soi lint.
     - "**/*.g.dart"
     - "**/*.freezed.dart"
+    # File sinh bởi flutter gen-l10n, có commit nhưng không soi lint.
+    - lib/core/l10n/gen/**
 
 linter:
   # The lint rules applied to this project can be customized in the

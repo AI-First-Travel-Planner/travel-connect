@@ -31,6 +31,11 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # Chuỗi tiếng Việt qua ARB (TASK-003). `intl` ghim đúng bản flutter_localizations của SDK đang giải.
+  flutter_localizations:
+    sdk: flutter
+  intl: 0.20.3
+
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
@@ -62,6 +67,9 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+
+  # Sinh AppLocalizations từ ARB (l10n.yaml); file sinh được commit.
+  generate: true
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
