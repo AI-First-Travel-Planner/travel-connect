@@ -36,6 +36,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
   late LaunchStore _launch = widget.launch ?? LaunchStore();
   LaunchPersistence? _persistence;
+  late bool _dark = _launch.darkMode;
   _Stage _stage = _Stage.loading;
 
   @override
@@ -57,6 +58,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
     setState(() {
       _persistence = persistence;
       _launch = launch;
+      _dark = launch.darkMode;
       _stage = _resolve(launch);
     });
   }
@@ -110,8 +112,16 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   }
 
   void _saveLaunch() {
+    final dark = _launch.darkMode;
+    final themeChanged = dark != _dark;
+    _dark = dark;
     setState(() {});
     _persistence?.save(_launch);
+    if (themeChanged) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        WidgetsBinding.instance.reassembleApplication();
+      });
+    }
   }
 
   void _notice(String text) {

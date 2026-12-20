@@ -397,11 +397,21 @@ class AppSection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),
+                Text(
+                  title,
+                  style: AppTypography.titleSm.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
                 if (sub != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(sub!, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+                    child: Text(
+                      sub!,
+                      style: AppTypography.caption.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
               ],
             ),
