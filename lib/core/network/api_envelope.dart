@@ -36,6 +36,9 @@ abstract class ErrorDetailsDto with _$ErrorDetailsDto {
   const factory ErrorDetailsDto({
     String? correlationId,
 
+    /// Lý do phụ cho một số mã lỗi (vd `ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE`: `not_found` | `google_only` | `email_unverified`).
+    String? reason,
+
     /// Mảng có thể vắng.
     List<FieldErrorDto>? fieldErrors,
   }) = _ErrorDetailsDto;

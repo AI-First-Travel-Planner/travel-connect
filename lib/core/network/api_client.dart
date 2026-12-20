@@ -61,6 +61,15 @@ class ApiClient {
   }) =>
       _send('POST', path, body: body, query: query, idempotencyKey: idempotencyKey, parse: parse);
 
+  /// Chỉ dùng cho POST mà contract ghi rõ không cần `Idempotency-Key` (vd `POST /account/sign-out`).
+  Future<Result<T>> postWithoutIdempotency<T>(
+    String path, {
+    Object? body,
+    Map<String, dynamic>? query,
+    required T Function(Object? data) parse,
+  }) =>
+      _send('POST', path, body: body, query: query, skipIdempotency: true, parse: parse);
+
   Future<Result<T>> put<T>(String path, {Object? body, required T Function(Object? data) parse}) =>
       _send('PUT', path, body: body, parse: parse);
 
@@ -78,6 +87,7 @@ class ApiClient {
     Object? body,
     Map<String, dynamic>? query,
     String? idempotencyKey,
+    bool skipIdempotency = false,
     bool envelope = false,
     required T Function(Object? data) parse,
   }) async {
@@ -89,6 +99,7 @@ class ApiClient {
         options: Options(
           method: method,
           headers: {ApiHeaderInterceptor.idempotencyKeyHeader: ?idempotencyKey},
+          extra: skipIdempotency ? const {ApiHeaderInterceptor.skipIdempotencyKeyExtra: true} : null,
         ),
       );
       return _fromResponse(response, parse, envelope);
@@ -141,6 +152,7 @@ class ApiClient {
         for (final f in error.details?.fieldErrors ?? const <FieldErrorDto>[])
           FieldError(field: f.field, code: f.code, messageVi: f.messageVi),
       ],
+      reason: error.details?.reason,
       correlationId: correlationId,
     );
   }

@@ -12,6 +12,7 @@ import '../core/l10n/strings.dart';
 import '../core/design_system/app_theme.dart';
 import '../core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/features/auth/data/account_service.dart';
+import 'package:travel_connect/features/auth/domain/auth_repository.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
 import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';
 import 'package:travel_connect/features/auth/presentation/verify_email_screen.dart';
@@ -20,7 +21,10 @@ import 'package:travel_connect/features/trip_create/presentation/home_screen.dar
 
 /// Điểm vào ứng dụng Travel Connect UI v2.
 class TravelConnectApp extends StatefulWidget {
-  const TravelConnectApp({super.key, this.launch, this.persistence});
+  const TravelConnectApp({super.key, this.launch, this.persistence, this.authRepository});
+
+  /// Có giá trị (bản thật) thì màn đăng nhập gọi backend; bỏ trống thì dùng tài khoản giả trong máy.
+  final AuthRepository? authRepository;
 
   /// Trạng thái khởi động có sẵn (dùng cho test, preview).
   final LaunchStore? launch;
@@ -185,6 +189,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
             _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
             _Stage.auth => AuthScreen(
                 service: _accounts,
+                repository: widget.authRepository,
                 sessionExpired: _launch.expired,
                 onGoogle: _signIn,
                 onLogin: _signIn,

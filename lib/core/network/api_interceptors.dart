@@ -24,6 +24,7 @@ class ApiHeaderInterceptor extends Interceptor {
   final AccessTokenSource _tokens;
 
   static const idempotencyKeyHeader = 'Idempotency-Key';
+  static const skipIdempotencyKeyExtra = 'skipIdempotencyKey';
 
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
@@ -31,10 +32,13 @@ class ApiHeaderInterceptor extends Interceptor {
     if (token != null) options.headers['Authorization'] = 'Bearer $token';
     options.headers['X-Correlation-Id'] = generateUuidV7();
     options.headers['Accept-Language'] = 'vi';
+    final skipIdempotency = options.extra[skipIdempotencyKeyExtra] == true;
     // NFR-13: key do repository sinh một lần cho mỗi thao tác của người dùng và giữ khi thử lại.
     // Interceptor mà tự sinh thì lần thử lại có thể mang key mới và tạo bản ghi trùng.
     assert(
-      options.method != 'POST' || (options.headers[idempotencyKeyHeader] as String?)?.isNotEmpty == true,
+      options.method != 'POST' ||
+          skipIdempotency ||
+          (options.headers[idempotencyKeyHeader] as String?)?.isNotEmpty == true,
       'POST thiếu Idempotency-Key: dùng ApiClient.post và truyền idempotencyKey',
     );
     handler.next(options);

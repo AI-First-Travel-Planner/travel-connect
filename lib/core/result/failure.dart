@@ -25,6 +25,7 @@ final class ApiFailure extends Failure {
     this.messageVi,
     this.messageEn,
     this.fieldErrors = const [],
+    this.reason,
     this.correlationId,
   });
 
@@ -32,6 +33,9 @@ final class ApiFailure extends Failure {
   final String? messageVi;
   final String? messageEn;
   final List<FieldError> fieldErrors;
+
+  /// Lý do phụ trong `error.details.reason` (vd `google_only`, `email_unverified`, `not_found`).
+  final String? reason;
 
   /// Giữ để gửi kèm góp ý sau này; không hiện, không log (NFR-02).
   final String? correlationId;

@@ -13,3 +13,6 @@ key.properties
 **/*.keystore
 **/*.jks
 /build/
+
+# Cấu hình Firebase theo môi trường, không commit
+**/google-services.json

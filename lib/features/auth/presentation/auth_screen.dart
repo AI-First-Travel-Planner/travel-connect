@@ -9,7 +9,11 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/widgets/app_mascot.dart';
+import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
 import '../data/account_service.dart';
+import '../domain/auth_models.dart';
+import '../domain/auth_repository.dart';
 import 'widgets/auth_field.dart';
 import 'widgets/auth_hero.dart';
 import 'widgets/google_button.dart';
@@ -22,6 +26,7 @@ class AuthScreen extends StatefulWidget {
     super.key,
     this.initialPage = AuthPage.welcome,
     this.service,
+    this.repository,
     this.sessionExpired = false,
     this.onGoogle,
     this.onLogin,
@@ -34,6 +39,9 @@ class AuthScreen extends StatefulWidget {
 
   final AuthPage initialPage;
   final LocalAccountService? service;
+
+  /// Có giá trị (bản thật) thì đăng ký, đăng nhập và Google đi qua backend; bỏ trống thì dùng [service] giả.
+  final AuthRepository? repository;
   final bool sessionExpired;
   final VoidCallback? onGoogle;
   final VoidCallback? onLogin;
@@ -76,6 +84,10 @@ class _AuthScreenState extends State<AuthScreen> {
   Timer? _lockTimer;
 
   String _googleEmail = '';
+  String? _googleName;
+  bool _busy = false;
+
+  static const _invalidCredential = 'AUTH_IDENTITY_INVALID_CREDENTIAL';
 
   @override
   void initState() {
@@ -147,6 +159,11 @@ class _AuthScreenState extends State<AuthScreen> {
         _consentError != null;
     if (invalid) return;
 
+    final repository = widget.repository;
+    if (repository != null) {
+      _registerLive(repository, username, email, password);
+      return;
+    }
     widget.onVerifyEmail?.call(email);
   }
 
@@ -160,6 +177,12 @@ class _AuthScreenState extends State<AuthScreen> {
       _message = '';
     });
     if (_emailError != null || _passwordError != null) return;
+
+    final repository = widget.repository;
+    if (repository != null) {
+      _signInLive(repository, email, password);
+      return;
+    }
 
     final service = widget.service;
     if (service != null) {
@@ -208,6 +231,11 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _openGoogleSheet() async {
+    final repository = widget.repository;
+    if (repository != null) {
+      await _googleLive(repository);
+      return;
+    }
     final choices = widget.service?.googleAccounts ?? const <GoogleChoice>[];
     final picked = await showModalBottomSheet<String>(
       context: context,
@@ -315,10 +343,141 @@ class _AuthScreenState extends State<AuthScreen> {
       setState(() => _consentError = L10n.authConsentError);
       return;
     }
+    final repository = widget.repository;
+    if (repository != null) {
+      _completeGoogleLive(repository);
+      return;
+    }
     widget.service?.completeGoogleSignup(_googleEmail);
     _expired = false;
     widget.onAccount?.call(_googleEmail);
     widget.onGoogle?.call();
+  }
+
+  /// Đăng ký thật: `GET /account/legal` lấy phiên bản điều khoản, rồi tạo danh tính và `POST /account/me`.
+  /// Backend gửi thư xác minh khi tạo tài khoản (account-api §2.3), nên chỉ cần sang bước xác minh.
+  Future<void> _registerLive(AuthRepository repository, String username, String email, String password) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final legal = await repository.fetchLegal();
+    if (legal case Err(failure: final failure)) {
+      _endLive(failure, signup: true);
+      return;
+    }
+    final termsVersion = (legal as Ok<LegalInfo>).value.termsVersion;
+    final created = await repository.registerWithEmail(
+      displayName: username,
+      email: email,
+      password: password,
+      termsVersion: termsVersion,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (created) {
+      case Ok():
+        _expired = false;
+        widget.onVerifyEmail?.call(email);
+      case Err(failure: final failure):
+        _showFailure(failure, signup: true);
+    }
+  }
+
+  Future<void> _signInLive(AuthRepository repository, String email, String password) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final result = await repository.signInWithEmail(email: email, password: password);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (result) {
+      case Ok(value: SignedInAccount(account: final account)):
+        _expired = false;
+        widget.onAccount?.call(account.email ?? email);
+        widget.onLogin?.call();
+      case Ok():
+        setState(() => _message = L10n.authLiveError);
+      case Err(failure: final failure):
+        _showFailure(failure);
+    }
+  }
+
+  /// Hộp chọn tài khoản Google do hệ điều hành hiện; không dùng bảng chọn giả.
+  Future<void> _googleLive(AuthRepository repository) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final result = await repository.signInWithGoogle();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (result) {
+      case Ok(value: SignedInAccount(account: final account)):
+        _expired = false;
+        widget.onAccount?.call(account.email ?? '');
+        widget.onGoogle?.call();
+      case Ok(value: NeedsConsent(email: final email, displayName: final name)):
+        setState(() {
+          _googleEmail = email ?? '';
+          _googleName = name;
+          _consent = false;
+          _consentError = null;
+          _page = AuthPage.googleConsent;
+        });
+      case Ok():
+        break;
+      case Err(failure: final failure):
+        _showFailure(failure);
+    }
+  }
+
+  Future<void> _completeGoogleLive(AuthRepository repository) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final legal = await repository.fetchLegal();
+    if (legal case Err(failure: final failure)) {
+      _endLive(failure);
+      return;
+    }
+    final created = await repository.completeGoogleSignUp(
+      termsVersion: (legal as Ok<LegalInfo>).value.termsVersion,
+      displayName: _googleName,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (created) {
+      case Ok(value: final account):
+        _expired = false;
+        widget.onAccount?.call(account.email ?? _googleEmail);
+        widget.onGoogle?.call();
+      case Err(failure: final failure):
+        _showFailure(failure);
+    }
+  }
+
+  void _endLive(Failure failure, {bool signup = false}) {
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _showFailure(failure, signup: signup);
+  }
+
+  /// Lỗi của đường backend: ô form nếu liên quan một ô, còn lại hiện ở dòng thông báo (đăng nhập) hoặc snackbar.
+  void _showFailure(Failure failure, {bool signup = false}) {
+    final code = failure is ApiFailure ? failure.code : null;
+    final text = code == _invalidCredential
+        ? L10n.authWrongCredentials
+        : failure.displayMessage ?? L10n.authLiveError;
+    if (signup) {
+      if (code == 'AUTH_IDENTITY_EMAIL_IN_USE' || code == 'AUTH_IDENTITY_INVALID_EMAIL') {
+        setState(() => _emailError = text);
+        return;
+      }
+      if (code == 'AUTH_IDENTITY_WEAK_PASSWORD') {
+        setState(() => _passwordError = text);
+        return;
+      }
+    }
+    if (_page == AuthPage.login) {
+      setState(() => _message = text);
+      return;
+    }
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
   }
 
   void _clear(void Function() clear) {

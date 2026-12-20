@@ -612,7 +612,8 @@ $ErrorDetailsDtoCopyWith<$Res>? get details {
 /// @nodoc
 mixin _$ErrorDetailsDto {
 
- String? get correlationId;/// Mảng có thể vắng.
+ String? get correlationId;/// Lý do phụ cho một số mã lỗi (vd `ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE`: `not_found` | `google_only` | `email_unverified`).
+ String? get reason;/// Mảng có thể vắng.
  List<FieldErrorDto>? get fieldErrors;
 /// Create a copy of ErrorDetailsDto
 /// with the given fields replaced by the non-null parameter values.
@@ -627,20 +628,20 @@ $ErrorDetailsDtoCopyWith<ErrorDetailsDto> get copyWith => _$ErrorDetailsDtoCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as ErrorDetailsDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ErrorDetailsDto&&(identical(other.correlationId, _this.correlationId) || other.correlationId == _this.correlationId)&&const DeepCollectionEquality().equals(other.fieldErrors, _this.fieldErrors));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ErrorDetailsDto&&(identical(other.correlationId, _this.correlationId) || other.correlationId == _this.correlationId)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&const DeepCollectionEquality().equals(other.fieldErrors, _this.fieldErrors));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ErrorDetailsDto;
-  return Object.hash(runtimeType,_this.correlationId,const DeepCollectionEquality().hash(_this.fieldErrors));
+  return Object.hash(runtimeType,_this.correlationId,_this.reason,const DeepCollectionEquality().hash(_this.fieldErrors));
 }
 
 @override
 String toString() {
   final _this = this as ErrorDetailsDto;
-  return 'ErrorDetailsDto(correlationId: ${_this.correlationId}, fieldErrors: ${_this.fieldErrors})';
+  return 'ErrorDetailsDto(correlationId: ${_this.correlationId}, reason: ${_this.reason}, fieldErrors: ${_this.fieldErrors})';
 }
 
 
@@ -651,7 +652,7 @@ abstract mixin class $ErrorDetailsDtoCopyWith<$Res>  {
   factory $ErrorDetailsDtoCopyWith(ErrorDetailsDto value, $Res Function(ErrorDetailsDto) _then) = _$ErrorDetailsDtoCopyWithImpl;
 @useResult
 $Res call({
- String? correlationId, List<FieldErrorDto>? fieldErrors
+ String? correlationId, String? reason, List<FieldErrorDto>? fieldErrors
 });
 
 
@@ -668,9 +669,10 @@ class _$ErrorDetailsDtoCopyWithImpl<$Res>
 
 /// Create a copy of ErrorDetailsDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? correlationId = freezed,Object? fieldErrors = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? correlationId = freezed,Object? reason = freezed,Object? fieldErrors = freezed,}) {
   return _then(ErrorDetailsDto(
 correlationId: freezed == correlationId ? _self.correlationId : correlationId // ignore: cast_nullable_to_non_nullable
+as String?,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
 as String?,fieldErrors: freezed == fieldErrors ? _self.fieldErrors : fieldErrors // ignore: cast_nullable_to_non_nullable
 as List<FieldErrorDto>?,
   ));
@@ -757,10 +759,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? correlationId,  List<FieldErrorDto>? fieldErrors)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? correlationId,  String? reason,  List<FieldErrorDto>? fieldErrors)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ErrorDetailsDto() when $default != null:
-return $default(_that.correlationId,_that.fieldErrors);case _:
+return $default(_that.correlationId,_that.reason,_that.fieldErrors);case _:
   return orElse();
 
 }
@@ -778,10 +780,10 @@ return $default(_that.correlationId,_that.fieldErrors);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? correlationId,  List<FieldErrorDto>? fieldErrors)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? correlationId,  String? reason,  List<FieldErrorDto>? fieldErrors)  $default,) {final _that = this;
 switch (_that) {
 case _ErrorDetailsDto():
-return $default(_that.correlationId,_that.fieldErrors);case _:
+return $default(_that.correlationId,_that.reason,_that.fieldErrors);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -798,10 +800,10 @@ return $default(_that.correlationId,_that.fieldErrors);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? correlationId,  List<FieldErrorDto>? fieldErrors)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? correlationId,  String? reason,  List<FieldErrorDto>? fieldErrors)?  $default,) {final _that = this;
 switch (_that) {
 case _ErrorDetailsDto() when $default != null:
-return $default(_that.correlationId,_that.fieldErrors);case _:
+return $default(_that.correlationId,_that.reason,_that.fieldErrors);case _:
   return null;
 
 }
@@ -813,10 +815,12 @@ return $default(_that.correlationId,_that.fieldErrors);case _:
 @JsonSerializable()
 
 class _ErrorDetailsDto implements ErrorDetailsDto {
-  const _ErrorDetailsDto({this.correlationId,  List<FieldErrorDto>? fieldErrors}): _fieldErrors = fieldErrors;
+  const _ErrorDetailsDto({this.correlationId, this.reason,  List<FieldErrorDto>? fieldErrors}): _fieldErrors = fieldErrors;
   factory _ErrorDetailsDto.fromJson(Map<String, dynamic> json) => _$ErrorDetailsDtoFromJson(json);
 
 @override final  String? correlationId;
+/// Lý do phụ cho một số mã lỗi (vd `ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE`: `not_found` | `google_only` | `email_unverified`).
+@override final  String? reason;
 /// Mảng có thể vắng.
  final  List<FieldErrorDto>? _fieldErrors;
 /// Mảng có thể vắng.
@@ -842,18 +846,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ErrorDetailsDto&&(identical(other.correlationId, correlationId) || other.correlationId == correlationId)&&const DeepCollectionEquality().equals(other.fieldErrors, _fieldErrors));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ErrorDetailsDto&&(identical(other.correlationId, correlationId) || other.correlationId == correlationId)&&(identical(other.reason, reason) || other.reason == reason)&&const DeepCollectionEquality().equals(other.fieldErrors, _fieldErrors));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,correlationId,const DeepCollectionEquality().hash(_fieldErrors));
+    return Object.hash(runtimeType,correlationId,reason,const DeepCollectionEquality().hash(_fieldErrors));
 }
 
 @override
 String toString() {
-    return 'ErrorDetailsDto(correlationId: $correlationId, fieldErrors: $fieldErrors)';
+    return 'ErrorDetailsDto(correlationId: $correlationId, reason: $reason, fieldErrors: $fieldErrors)';
 }
 
 
@@ -864,7 +868,7 @@ abstract mixin class _$ErrorDetailsDtoCopyWith<$Res> implements $ErrorDetailsDto
   factory _$ErrorDetailsDtoCopyWith(_ErrorDetailsDto value, $Res Function(_ErrorDetailsDto) _then) = __$ErrorDetailsDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String? correlationId, List<FieldErrorDto>? fieldErrors
+ String? correlationId, String? reason, List<FieldErrorDto>? fieldErrors
 });
 
 
@@ -881,9 +885,10 @@ class __$ErrorDetailsDtoCopyWithImpl<$Res>
 
 /// Create a copy of ErrorDetailsDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? correlationId = freezed,Object? fieldErrors = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? correlationId = freezed,Object? reason = freezed,Object? fieldErrors = freezed,}) {
   return _then(_ErrorDetailsDto(
 correlationId: freezed == correlationId ? _self.correlationId : correlationId // ignore: cast_nullable_to_non_nullable
+as String?,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
 as String?,fieldErrors: freezed == fieldErrors ? _self._fieldErrors : fieldErrors // ignore: cast_nullable_to_non_nullable
 as List<FieldErrorDto>?,
   ));

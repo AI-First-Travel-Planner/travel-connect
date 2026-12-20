@@ -257,6 +257,7 @@ abstract final class L10n {
   static const authConfirmRequired = 'Nhập lại mật khẩu.';
   static const authConfirmMismatch = 'Mật khẩu xác nhận không trùng khớp.';
   static const authWrongCredentials = 'Email hoặc mật khẩu không đúng.';
+  static const authLiveError = 'Chưa thực hiện được. Vui lòng thử lại.';
   static const authEmailSent = 'Đã gửi email xác minh tới';
 
   // Xác minh email, đặt lại mật khẩu (RD-72)
