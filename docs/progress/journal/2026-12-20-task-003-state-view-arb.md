@@ -84,3 +84,20 @@ Kết quả DoD:
 - `flutter test --coverage`: **344 qua, 0 đỏ** (334 cũ + 10 mới). `check-coverage.sh`: toàn hệ 91,8%, tạo chuyến đi 97,3%, hồ sơ và xoá tài khoản 92,8%; `skeleton.dart` 34/34, `state_view.dart` 68/68, `async_state_view.dart` 14/14. `bootstrap.dart` nằm ngoài báo cáo coverage như cũ.
 - `flutter build apk --flavor dev --debug`: thành công; `check-android.sh devDebug`: đạt.
 - Chưa làm: ảnh máy thật (như mục trên, chưa có điện thoại); lệch TC-05 (`copyWithPrevious` `@internal`) vẫn chờ người duyệt PR xác nhận.
+
+## Đóng phiếu (20/12)
+
+- Sang gọi `/finish-task`. TASK-002 đã merge (PR #19, `b44b3bb` trên `main`), nên nhánh chỉ còn commit của TASK-003.
+- §12 phiếu thêm `test/bootstrap_test.dart` (spec `spec(TASK-003)` thứ ba ở travel-spec).
+- DoD chạy lại ngày 20/12:
+  - [x] `flutter test --coverage`: 344/344 qua (295 cũ + 49 mới), không đổi giá trị kỳ vọng test cũ.
+  - [x] `check-coverage.sh`: toàn hệ 91,8%, tạo chuyến đi 97,3%, hồ sơ và xoá tài khoản 92,8%; `state_view.dart`, `async_state_view.dart`, `skeleton.dart`, `l10n_context.dart` 100%.
+  - [x] `flutter analyze`: sạch.
+  - [x] `flutter build apk --flavor dev --debug`: thành công; `check-android.sh devDebug`: đạt.
+  - [x] `grep -rn "L10n\." lib/app/shell`: rỗng.
+  - [x] Thứ tự commit: `chore` → `test` (đỏ) → `feat`; sửa theo review `test` (đỏ) → `feat`. Không ghi công AI.
+  - [x] Review: hai review REQUEST-CHANGES, đã sửa hết theo quyết định của Sang.
+  - [ ] Ảnh máy thật: chưa chụp (máy không có `adb`); theo phiếu §11 A2, chụp 4 trạng thái ở TASK-004.
+- Còn chờ người: xác nhận lệch TC-05 (`copyWithPrevious` là `@internal`) khi duyệt PR.
+- Ngoài phiếu, không đụng: submodule `specs` lệch gitlink (`M specs`), `staging.jks` untracked ở gốc repo (keystore, không được commit).
+- TEST_PLAN: không áp dụng (Sang chốt 20/12 không căn cứ TEST_PLAN travel-spec).
