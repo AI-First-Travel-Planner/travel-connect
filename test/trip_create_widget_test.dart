@@ -24,10 +24,13 @@ void _test(String description, Future<void> Function(WidgetTester) body) {
   });
 }
 
-Widget _host(Widget child, {AppState? state}) => appRoot(remoteOverrides, child: AppScope(
-      state: state ?? AppState(),
-      child: MaterialApp(theme: AppTheme.light(), home: child),
-    ));
+Widget _host(Widget child, {AppState? state}) => appRoot(
+  remoteOverrides,
+  child: AppScope(
+    state: state ?? AppState(),
+    child: MaterialApp(theme: AppTheme.light(), home: child),
+  ),
+);
 
 /// Chạy ở đúng một cỡ khung để bắt tràn bố cục ở màn nhỏ.
 void _testAt(String description, Size size, Future<void> Function(WidgetTester) body) {

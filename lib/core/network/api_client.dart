@@ -43,6 +43,9 @@ class ApiClient {
 
   final Dio dio;
 
+  Future<Result<Map<String, dynamic>>> getEnvelope(String path, {Map<String, dynamic>? query}) =>
+      _send('GET', path, query: query, envelope: true, parse: (body) => body as Map<String, dynamic>);
+
   Future<Result<T>> get<T>(String path, {Map<String, dynamic>? query, required T Function(Object? data) parse}) =>
       _send('GET', path, query: query, parse: parse);
 
@@ -75,6 +78,7 @@ class ApiClient {
     Object? body,
     Map<String, dynamic>? query,
     String? idempotencyKey,
+    bool envelope = false,
     required T Function(Object? data) parse,
   }) async {
     try {
@@ -87,13 +91,13 @@ class ApiClient {
           headers: {ApiHeaderInterceptor.idempotencyKeyHeader: ?idempotencyKey},
         ),
       );
-      return _fromResponse(response, parse);
+      return _fromResponse(response, parse, envelope);
     } on DioException catch (e) {
       return Err(_fromDioException(e));
     }
   }
 
-  Result<T> _fromResponse<T>(Response<String> response, T Function(Object? data) parse) {
+  Result<T> _fromResponse<T>(Response<String> response, T Function(Object? data) parse, bool envelope) {
     final status = response.statusCode ?? 0;
     final body = _decode(response.data);
 
@@ -102,7 +106,7 @@ class ApiClient {
       final noBody = response.data == null || response.data!.trim().isEmpty;
       if (noBody) return _parsed(parse, null);
       if (body is! Map<String, dynamic> || body['success'] != true) return const Err(ServerFailure());
-      return _parsed(parse, body['data']);
+      return _parsed(parse, envelope ? body : body['data']);
     }
     return Err(_failureFromError(status, body));
   }

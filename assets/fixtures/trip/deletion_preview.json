@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "data": {
+    "tripId": "01900000-0000-7000-8000-0000000b0001",
+    "willDelete": {
+      "itinerary": true,
+      "activityCount": 12,
+      "expenseCount": 4,
+      "memoryCount": 6,
+      "noteCount": 3,
+      "pollCount": 1
+    },
+    "otherMemberCount": 2,
+    "planningInProgress": false
+  }
+}

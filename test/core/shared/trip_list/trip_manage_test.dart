@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:travel_connect/features/trips/state/trip_deletion_controller.dart';
 import 'package:flutter/services.dart';
 import 'package:travel_connect/core/mock/fixture_loader.dart';
 import 'package:travel_connect/core/mock/mock_scenario.dart';
@@ -35,81 +38,133 @@ ResponseBody _body(String text, int status) => ResponseBody.fromString(
   },
 );
 
-ApiClient _client(ResponseBody Function(RequestOptions) handler) => ApiClient(
-  baseUrl: 'https://api.test',
-  tokens: StaticAccessTokenSource(null),
-  adapter: _Adapter(handler),
+ApiClient _client(ResponseBody Function(RequestOptions) handler) =>
+    ApiClient(baseUrl: 'https://api.test', tokens: StaticAccessTokenSource(null), adapter: _Adapter(handler));
+
+class _BrokenPage extends FakeTripManageRepository {
+  _BrokenPage(this.second);
+  final TripListResult second;
+  int calls = 0;
+  @override
+  Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) async {
+    calls++;
+    if (calls > 2) throw StateError('Đọc trang lặp');
+    return Ok(
+      offset == 0
+          ? const TripListResult(
+              items: [_owner],
+              pagination: (limit: 1, offset: 0, total: 2),
+              counts: (past: 2, ongoing: 0, upcoming: 0),
+            )
+          : second,
+    );
+  }
+}
+
+const _owner = TripSummary(
+  id: 'one',
+  myRole: TripRole.owner,
+  membership: TripMembership(status: MembershipStatus.active),
+  phase: TripPhase.past,
 );
+
 void main() {
+  test('404 khi xác nhận là đã xoá, 404 khi xem trước vẫn báo lỗi', () async {
+    final store = FakeTripManageRepository(seed: const [_owner]);
+    var refreshes = 0;
+    final controller = TripDeletionController(store, () => refreshes++);
+    final result = await controller.request('one', (_) async {
+      await store.deleteTrip('one');
+      return true;
+    });
+    expect(result, isA<Ok>());
+    final absent = await controller.request('one', (_) async => fail('Không còn chuyến'));
+    expect(((absent as Err).failure as ApiFailure).code, 'TRIP_NOT_FOUND');
+    expect(refreshes, 2);
+  });
+  test('dừng khi trang tiếp rỗng, sai offset hoặc lặp ID', () async {
+    for (final page in [
+      const TripListResult(
+        items: [],
+        pagination: (limit: 1, offset: 1, total: 2),
+        counts: (past: 2, ongoing: 0, upcoming: 0),
+      ),
+      const TripListResult(
+        items: [_owner],
+        pagination: (limit: 1, offset: 0, total: 2),
+        counts: (past: 2, ongoing: 0, upcoming: 0),
+      ),
+      const TripListResult(
+        items: [_owner],
+        pagination: (limit: 1, offset: 1, total: 2),
+        counts: (past: 2, ongoing: 0, upcoming: 0),
+      ),
+    ]) {
+      final repo = _BrokenPage(page);
+      await expectLater(loadTrips(repo, limit: 1), throwsA(isA<ServerFailure>()));
+      expect(repo.calls, 2);
+    }
+  });
+  test('chỉ xác nhận một lần, lỗi xoá giữ chuyến', () async {
+    var scenario = MockScenario.normal;
+    final store = FakeTripManageRepository(seed: const [_owner], scenario: () => scenario);
+    var refreshes = 0;
+    final controller = TripDeletionController(store, () => refreshes++);
+    final confirmation = Completer<bool>();
+    final first = controller.request('one', (_) => confirmation.future);
+    expect(await controller.request('one', (_) async => true), isNull);
+    confirmation.complete(false);
+    expect(await first, isNull);
+    final failed = await controller.request('one', (_) async {
+      scenario = MockScenario.offline;
+      return true;
+    });
+    expect((failed as Err).failure, isA<OfflineFailure>());
+    scenario = MockScenario.normal;
+    expect((await loadTrips(store)).items.single.id, 'one');
+    expect(await controller.request('one', (_) async => true), isA<Ok<DeletedTrip>>());
+    expect(refreshes, 1);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
   test('getEnvelope giữ counts, pagination và ánh xạ lỗi', () async {
-    var response = _body(
-      '{"success":true,"data":[],"counts":{"past":0},"pagination":{"total":0}}',
-      200,
-    );
+    var response = _body('{"success":true,"data":[],"counts":{"past":0},"pagination":{"total":0}}', 200);
     final client = _client((_) => response);
     addTearDown(client.close);
     final page = (await client.getEnvelope('/trips') as Ok).value;
     expect(page['counts']['past'], 0);
     expect(page['pagination']['total'], 0);
-    response = _body(
-      '{"success":false,"error":{"code":"TRIP_NOT_OWNER","messageVi":"Chỉ chủ chuyến"}}',
-      403,
-    );
-    expect(
-      ((await client.getEnvelope('/trips') as Err).failure as ApiFailure).code,
-      'TRIP_NOT_OWNER',
-    );
+    response = _body('{"success":false,"error":{"code":"TRIP_NOT_OWNER","messageVi":"Chỉ chủ chuyến"}}', 403);
+    expect(((await client.getEnvelope('/trips') as Err).failure as ApiFailure).code, 'TRIP_NOT_OWNER');
     response = _body('bad', 200);
-    expect(
-      (await client.getEnvelope('/trips') as Err).failure,
-      isA<ServerFailure>(),
-    );
+    expect((await client.getEnvelope('/trips') as Err).failure, isA<ServerFailure>());
   });
   final loader = FixtureLoader(rootBundle, Duration.zero);
-  FakeTripManageRepository repo(String token) => FakeTripManageRepository(
-    loader: loader,
-    tokens: StaticAccessTokenSource(token),
-  );
+  FakeTripManageRepository repo(String token) =>
+      FakeTripManageRepository(loader: loader, tokens: StaticAccessTokenSource(token));
   test('phân trang, phân quyền và xoá đúng một lần', () async {
     final store = repo('mock:user-a');
     final page = await loadTrips(store, limit: 1);
     expect(page.items, hasLength(3));
     final id = page.items.first.id;
     expect(
-      (await store.fetchTrips(
-        phase: TripPhase.past,
-      ) as Ok<TripListResult>).value.items.single.phase,
+      (await store.fetchTrips(phase: TripPhase.past) as Ok<TripListResult>).value.items.single.phase,
       TripPhase.past,
     );
     final editor = repo('mock:editor');
-    expect(
-      ((await editor.fetchDeletionPreview(id) as Err).failure as ApiFailure)
-          .code,
-      'TRIP_NOT_OWNER',
-    );
+    expect(((await editor.fetchDeletionPreview(id) as Err).failure as ApiFailure).code, 'TRIP_NOT_OWNER');
     expect(await store.deleteTrip(id), isA<Ok<DeletedTrip>>());
-    expect(
-      ((await store.deleteTrip(id) as Err).failure as ApiFailure).code,
-      'TRIP_NOT_FOUND',
-    );
+    expect(((await store.deleteTrip(id) as Err).failure as ApiFailure).code, 'TRIP_NOT_FOUND');
     expect((await loadTrips(store)).items, hasLength(2));
-    expect(
-      (await loadTrips(repo('mock:pending'))).items.single.isPending,
-      isTrue,
-    );
+    expect((await loadTrips(repo('mock:pending'))).items.single.isPending, isTrue);
   });
   test('kịch bản dữ liệu giả', () async {
     for (final scenario in MockScenario.values.skip(1)) {
-      final result = await FakeTripManageRepository(scenario: () => scenario)
-          .fetchTrips();
+      final result = await FakeTripManageRepository(scenario: () => scenario).fetchTrips();
       if (scenario == MockScenario.empty) {
         expect((result as Ok<TripListResult>).value.items, isEmpty);
       } else {
-        expect(
-          (result as Err).failure.runtimeType,
-          scenarioFailure(scenario).runtimeType,
-        );
+        expect((result as Err).failure.runtimeType, scenarioFailure(scenario).runtimeType);
       }
     }
   });

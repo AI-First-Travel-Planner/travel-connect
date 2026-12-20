@@ -1,3 +1,7 @@
+import '../shared/trip_list/state/trip_list_controller.dart';
+import '../shared/trip_list/data/fake_trip_manage_repository.dart';
+import '../mock/mock_scenario.dart';
+
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -34,6 +38,14 @@ final _apiClientOverride = apiClientProvider.overrideWith((ref) {
 ///
 /// Bản dev (`main_dev.dart`): token giả theo account.md §5, fixture có độ trễ 400 ms.
 final List<Override> fakeOverrides = [
+  tripManageRepositoryProvider.overrideWith(
+    (ref, source) => FakeTripManageRepository(
+      source: source,
+      loader: ref.watch(fixtureLoaderProvider),
+      tokens: ref.watch(accessTokenSourceProvider),
+      scenario: () => ref.read(mockScenarioProvider),
+    ),
+  ),
   accessTokenSourceProvider.overrideWithValue(const StaticAccessTokenSource('mock:user-a')),
   fixtureLoaderProvider.overrideWithValue(FixtureLoader(rootBundle, const Duration(milliseconds: 400))),
   _apiClientOverride,
@@ -41,6 +53,10 @@ final List<Override> fakeOverrides = [
 
 /// Bản thật (`main.dart`): không đọc fixture (master plan §2 luật 3).
 final List<Override> remoteOverrides = [
+  // Chưa có backend: các màn cũ tiếp tục dùng chuyến trong phiên.
+  tripManageRepositoryProvider.overrideWith(
+    (ref, source) => FakeTripManageRepository(source: source, scenario: () => ref.read(mockScenarioProvider)),
+  ),
   // chưa có backend: TASK-011 thay bằng token Firebase
   accessTokenSourceProvider.overrideWithValue(const StaticAccessTokenSource(null)),
   _apiClientOverride,

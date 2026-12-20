@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": "01900000-0000-7000-8000-0000000b0001",
+      "title": null,
+      "destinations": null,
+      "startDate": null,
+      "endDate": null,
+      "calendarDays": null,
+      "phase": null,
+      "scheduleStatus": null,
+      "itineraryMismatch": null,
+      "coverImageUrl": null,
+      "memberCount": null,
+      "myRole": null,
+      "membership": {
+        "status": "pending_approval",
+        "ownerDisplayName": "Minh"
+      },
+      "nextActivity": null,
+      "updatedAt": null
+    }
+  ],
+  "pagination": {
+    "limit": 20,
+    "offset": 0,
+    "total": 1
+  },
+  "counts": {
+    "ongoing": 0,
+    "upcoming": 0,
+    "past": 0
+  }
+}

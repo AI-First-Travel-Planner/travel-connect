@@ -1,3 +1,7 @@
+import '../core/shared/trip_list/domain/trip_manage.dart';
+import '../core/network/uuid_v7.dart';
+import '../core/models/models.dart';
+import '../core/utils/format.dart' show clock;
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
@@ -195,6 +199,93 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
         ),
       ),
     );
+  }
+}
+
+/// Các màn cũ thay cả đối tượng khi sửa, nhưng giữ nguyên ID trong phiên.
+class AppTripSource implements LocalTripSource {
+  AppTripSource(this.state, {this.today});
+  final AppState state;
+  final DateTime? today;
+  static final _sessions = Expando<AppTripSource>();
+  static AppTripSource of(AppState state) => _sessions[state] ??= AppTripSource(state);
+  final _ids = <int, String>{};
+
+  Trip? resolve(String id) => state.trips.where((t) => _ids[t.id] == id).firstOrNull;
+  @override
+  void addListener(VoidCallback listener) => state.addListener(listener);
+  @override
+  void removeListener(VoidCallback listener) => state.removeListener(listener);
+
+  @override
+  List<TripSummary> snapshot() {
+    final now = today ?? vietnamTime();
+    return [for (final trip in state.trips) _summary(trip, now)];
+  }
+
+  TripSummary _summary(Trip trip, DateTime now) {
+    String date(DateTime d) => d.toIso8601String().substring(0, 10);
+    final day = date(now);
+    final start = date(trip.start);
+    final end = date(trip.end);
+    final phase = day.compareTo(start) < 0
+        ? TripPhase.upcoming
+        : day.compareTo(end) > 0
+        ? TripPhase.past
+        : TripPhase.ongoing;
+    var status = trip.hasPlan ? ScheduleStatus.saved : ScheduleStatus.none;
+    if (state.running?.trip.id == trip.id) status = ScheduleStatus.planning;
+    if (state.results?.trip.id == trip.id) status = ScheduleStatus.optionsReady;
+    final schedule = trip.days.where((d) => date(d.date) == day).firstOrNull;
+    final next = schedule?.stops.where((s) => s.time >= now.hour * 60 + now.minute).firstOrNull;
+    return TripSummary(
+      id: _ids.putIfAbsent(trip.id, generateUuidV7),
+      title: trip.title,
+      destinations: [
+        for (final (index, d) in trip.destinations.indexed)
+          TripDestinationRef(destinationId: d.name, name: d.name, order: index + 1),
+      ],
+      startDate: start,
+      endDate: end,
+      calendarDays: trip.dayCount,
+      phase: phase,
+      scheduleStatus: status,
+      myRole: TripRole.owner,
+      membership: const TripMembership(status: MembershipStatus.active),
+      nextActivity: phase != TripPhase.ongoing || next == null
+          ? null
+          : TripNextActivity(date: day, startTime: clock(next.time), placeName: next.name),
+    );
+  }
+
+  @override
+  TripDeletionPreview? preview(String id) {
+    final trip = resolve(id);
+    if (trip == null) return null;
+    return TripDeletionPreview(
+      tripId: id,
+      otherMemberCount: 0,
+      planningInProgress: state.running?.trip.id == trip.id,
+      willDelete: TripWillDelete(
+        itinerary: trip.hasPlan,
+        activityCount: trip.days.expand((d) => d.stops).length,
+        expenseCount: 0,
+        memoryCount: 0,
+        noteCount: 0,
+        pollCount: 0,
+      ),
+    );
+  }
+
+  @override
+  bool remove(String id) {
+    final trip = resolve(id);
+    if (trip == null) return false;
+    if (state.running?.trip.id == trip.id) state.running = null;
+    if (state.results?.trip.id == trip.id) state.results = null;
+    _ids.remove(trip.id);
+    state.deleteTrip(trip);
+    return true;
   }
 }
 

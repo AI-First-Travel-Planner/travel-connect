@@ -33,10 +33,16 @@ Future<void> _pump(WidgetTester tester, DateTime today) async {
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    appRoot(remoteOverrides,child: AppScope(
-      state: _stateWithTrip(),
-      child: MaterialApp(theme: AppTheme.light(), home: TripsScreen(today: today)),
-    )),
+    appRoot(
+      remoteOverrides,
+      child: AppScope(
+        state: _stateWithTrip(),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: TripsScreen(today: today),
+        ),
+      ),
+    ),
   );
   await tester.pumpAndSettle();
 }

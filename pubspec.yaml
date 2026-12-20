@@ -83,6 +83,7 @@ flutter:
     - assets/photos/
     # Fixture chỉ bản dev đọc (main_dev.dart); main.dart không dùng.
     - assets/fixtures/common/
+    - assets/fixtures/trip/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

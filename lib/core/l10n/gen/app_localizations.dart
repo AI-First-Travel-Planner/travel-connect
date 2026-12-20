@@ -171,6 +171,258 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Thử lại'**
   String get stateRetry;
+
+  /// RD-11 · Chuyến đi của tôi
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến đi của tôi'**
+  String get tripsTitle;
+
+  /// RD-11 · Đang đi
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đi'**
+  String get tripsGoing;
+
+  /// RD-11 · Sắp đi
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp đi'**
+  String get tripsNext;
+
+  /// RD-11 · Đã đi
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đi'**
+  String get tripsPast;
+
+  /// RD-11 · chưa xác định
+  ///
+  /// In vi, this message translates to:
+  /// **'chưa xác định'**
+  String get tripsGroupUnknown;
+
+  /// RD-11 · Bạn chưa có chuyến đi nào
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn chưa có chuyến đi nào'**
+  String get tripsEmpty;
+
+  /// RD-11 · Kể nơi bạn muốn đến, AI sẽ lên lịch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kể nơi bạn muốn đến, AI sẽ lên lịch.'**
+  String get tripsEmptyHint;
+
+  /// RD-11 · Lên lịch với AI
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên lịch với AI'**
+  String get tripsPlanWithAi;
+
+  /// RD-11 · Tự điền thông tin
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự điền thông tin'**
+  String get tripsFillManually;
+
+  /// RD-11 · Lên lịch chuyến mới
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên lịch chuyến mới'**
+  String get tripsNewFab;
+
+  /// RD-11 · Tuỳ chọn
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuỳ chọn'**
+  String get tripsOptions;
+
+  /// RD-11 · Xoá chuyến đi
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá chuyến đi'**
+  String get tripsDeleteAction;
+
+  /// RD-11 · Rời chuyến đi
+  ///
+  /// In vi, this message translates to:
+  /// **'Rời chuyến đi'**
+  String get tripsLeaveAction;
+
+  /// RD-11 · Rời chuyến sẽ làm ở màn Đi cùng nhau (RD-13)
+  ///
+  /// In vi, this message translates to:
+  /// **'Rời chuyến sẽ làm ở màn Đi cùng nhau (RD-13)'**
+  String get tripsLeavePlaceholder;
+
+  /// RD-11 · Kể cho AI
+  ///
+  /// In vi, this message translates to:
+  /// **'Kể cho AI'**
+  String get tripsTellAi;
+
+  /// RD-11 · Kể một câu, AI gợi ý lịch
+  ///
+  /// In vi, this message translates to:
+  /// **'Kể một câu, AI gợi ý lịch'**
+  String get tripsTellAiSubtitle;
+
+  /// RD-11 · Nhập mã tham gia
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập mã tham gia'**
+  String get tripsJoinByCode;
+
+  /// RD-11 · Sẽ làm ở màn Đi cùng nhau (RD-13)
+  ///
+  /// In vi, this message translates to:
+  /// **'Sẽ làm ở màn Đi cùng nhau (RD-13)'**
+  String get tripsJoinByCodeSubtitle;
+
+  /// RD-11 · Chuyến của {name}
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến của {name}'**
+  String tripsPendingTitle(String name);
+
+  /// RD-11 · Chờ {name} đồng ý
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ {name} đồng ý'**
+  String tripsPendingSubtitle(String name);
+
+  /// RD-11 · Ngày {day}/{total}
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày {day}/{total}'**
+  String tripsDayOf(int day, int total);
+
+  /// RD-11 · {time} {place}
+  ///
+  /// In vi, this message translates to:
+  /// **'{time} {place}'**
+  String tripsNextActivity(String time, String place);
+
+  /// RD-11 · Hôm nay không còn hoạt động
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay không còn hoạt động'**
+  String get tripsNoActivitiesToday;
+
+  /// RD-11 · Chưa có lịch trình
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có lịch trình'**
+  String get tripsStatusNone;
+
+  /// RD-11 · AI đang lên lịch trình
+  ///
+  /// In vi, this message translates to:
+  /// **'AI đang lên lịch trình'**
+  String get tripsStatusPlanning;
+
+  /// RD-11 · Có 3 phương án, chọn một
+  ///
+  /// In vi, this message translates to:
+  /// **'Có 3 phương án, chọn một'**
+  String get tripsStatusOptionsReady;
+
+  /// RD-11 · Chưa lên được lịch trình
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa lên được lịch trình'**
+  String get tripsStatusFailed;
+
+  /// RD-11 · Lịch trình chưa khớp
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình chưa khớp'**
+  String get tripsStatusMismatch;
+
+  /// RD-11 · Ngày
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày'**
+  String get tripsDayLabel;
+
+  /// RD-11 · chưa xác định
+  ///
+  /// In vi, this message translates to:
+  /// **'chưa xác định'**
+  String get notDetermined;
+
+  /// RD-11 · Xoá chuyến {name}?
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá chuyến {name}?'**
+  String tripsDeleteDialogTitle(String name);
+
+  /// RD-11 · Chuyến đi, lịch trình và các phương án chờ chọn của chuyến đi này sẽ bị xoá và không khôi phục được.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến đi, lịch trình và các phương án chờ chọn của chuyến đi này sẽ bị xoá và không khôi phục được.'**
+  String get tripsDeleteDialogMessage;
+
+  /// RD-11 · Sẽ xoá: {activities} hoạt động, {expenses} khoản chi, {memories} kỷ niệm, {notes} ghi chú, {polls} bình chọn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sẽ xoá: {activities} hoạt động, {expenses} khoản chi, {memories} kỷ niệm, {notes} ghi chú, {polls} bình chọn.'**
+  String tripsDeleteCounts(
+    int activities,
+    int expenses,
+    int memories,
+    int notes,
+    int polls,
+  );
+
+  /// RD-11 · Cả nhóm {count} người khác cũng sẽ mất chuyến đi này.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cả nhóm {count} người khác cũng sẽ mất chuyến đi này.'**
+  String tripsDeleteGroupWarning(int count);
+
+  /// RD-11 · Lượt AI đang lên lịch trình sẽ bị dừng và lượt đó được trả lại.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lượt AI đang lên lịch trình sẽ bị dừng và lượt đó được trả lại.'**
+  String get tripsDeletePlanningWarning;
+
+  /// RD-11 · Huỷ
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ'**
+  String get tripsCancel;
+
+  /// RD-11 · Xoá
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá'**
+  String get tripsDeleteConfirm;
+
+  /// RD-11 · Đã xoá chuyến đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá chuyến đi.'**
+  String get tripsDeletedToast;
+
+  /// RD-11 · Không tìm thấy chuyến đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy chuyến đi.'**
+  String get tripNotFound;
+
+  /// RD-11 · Chỉ chủ chuyến mới sửa được thông tin chuyến đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ chủ chuyến mới sửa được thông tin chuyến đi.'**
+  String get tripNotOwner;
+
+  /// RD-11 · Quản lý chuyến đi
+  ///
+  /// In vi, this message translates to:
+  /// **'Quản lý chuyến đi'**
+  String get tripsManage;
 }
 
 class _AppLocalizationsDelegate

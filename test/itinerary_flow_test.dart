@@ -1,3 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:travel_connect/app/app.dart';
+import 'package:travel_connect/app/launch_store.dart';
+import 'package:travel_connect/core/mock/mock_scenario.dart';
+import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
+import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
+import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 import 'package:travel_connect/bootstrap.dart';
 import 'package:travel_connect/core/di/data_overrides.dart';
 // Widget test các luồng lịch trình: màn lịch từng ngày, Chi tiêu/Kỷ niệm/Ghi chú,
@@ -27,10 +36,13 @@ void _test(String description, Future<void> Function(WidgetTester) body) {
   });
 }
 
-Widget _host(Widget child, {AppState? state}) => appRoot(remoteOverrides, child: AppScope(
-      state: state ?? AppState(),
-      child: MaterialApp(theme: AppTheme.light(), home: child),
-    ));
+Widget _host(Widget child, {AppState? state}) => appRoot(
+  remoteOverrides,
+  child: AppScope(
+    state: state ?? AppState(),
+    child: MaterialApp(theme: AppTheme.light(), home: child),
+  ),
+);
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().length == 1) {
@@ -43,19 +55,23 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 Trip _tripWithPlan(AppState state, {DateTime? start, int days = 2, int? budget}) {
   final day0 = start ?? DateTime(2026, 12, 20);
-  final trip = state.addTrip(TripDraft(
-    destinations: const [Destination(name: 'Hội An', province: 'Quảng Nam')],
-    start: day0,
-    end: day0.add(Duration(days: days - 1)),
-    budget: budget,
-    people: 2,
-  ));
-  final option = MockPlanner.plan(TripDraft(
-    destinations: const [Destination(name: 'Hội An', province: 'Quảng Nam')],
-    start: day0,
-    end: day0.add(Duration(days: days - 1)),
-    people: 2,
-  )).first;
+  final trip = state.addTrip(
+    TripDraft(
+      destinations: const [Destination(name: 'Hội An', province: 'Quảng Nam')],
+      start: day0,
+      end: day0.add(Duration(days: days - 1)),
+      budget: budget,
+      people: 2,
+    ),
+  );
+  final option = MockPlanner.plan(
+    TripDraft(
+      destinations: const [Destination(name: 'Hội An', province: 'Quảng Nam')],
+      start: day0,
+      end: day0.add(Duration(days: days - 1)),
+      people: 2,
+    ),
+  ).first;
   state.savePlan(trip, option);
   return trip;
 }
@@ -77,23 +93,176 @@ PlanningJob _jobWithOptions(AppState state, {int? budget}) {
 }
 
 void main() {
- _test('RD-11: bản dev có ba nhóm và xem trước xoá', (tester) async {
- await tester.pumpWidget(appRoot(fakeOverrides,child: AppScope(state:AppState(),child:MaterialApp(theme:AppTheme.light(),home:const TripsScreen()))));
- await tester.pump(const Duration(milliseconds:310));
- expect(find.byType(Skeleton),findsOneWidget);
- await tester.pumpAndSettle();
- expect(find.text('Ngày 2/3'),findsOneWidget);
- expect(find.text('12:00 Quán Bà Dưỡng'),findsOneWidget);
- expect(find.byTooltip('Lên lịch chuyến mới'),findsOneWidget);
- await _tap(tester,find.byIcon(Icons.more_vert).first);
- await _tap(tester,find.text('Xoá chuyến đi'));
- await tester.pump(const Duration(milliseconds:450));
- await tester.pumpAndSettle();
- expect(find.text('Xoá chuyến Đà Nẵng · Hội An?'),findsOneWidget);
- expect(find.textContaining('Cả nhóm 2 người khác'), findsOneWidget);
- await _tap(tester,find.text('Huỷ'));
- expect(find.text('Đà Nẵng · Hội An'), findsOneWidget);
- });
+  test('xoá đúng lượt đang chạy và giữ chuyến chờ chọn khác', () {
+    final state = AppState();
+    final ready = _jobWithOptions(state);
+    final draft = TripDraft();
+    final running = PlanningJob(draft: draft, trip: state.addTrip(draft));
+    state.running = running;
+    final source = AppTripSource.of(state);
+    final rows = source.snapshot();
+    expect(rows.first.scheduleStatus, ScheduleStatus.optionsReady);
+    expect(source.preview(rows.last.id)?.planningInProgress, isTrue);
+    expect(source.remove(rows.last.id), isTrue);
+    expect(state.running, isNull);
+    expect(state.results, same(ready));
+    expect(state.trips.single, same(ready.trip));
+  });
+  for (final dev in [false, true]) {
+    _test('RD-11 qua Trang chủ, sửa và xoá cùng chuyến (dev: $dev)', (tester) async {
+      await tester.pumpWidget(
+        appRoot(
+          dev ? fakeOverrides : remoteOverrides,
+          child: TravelConnectApp(launch: LaunchStore(onboarded: true, signedIn: true)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final state = AppScope.read(tester.element(find.byType(HomeScreen)));
+      final trip = _tripWithPlan(state);
+      final source = AppTripSource.of(state);
+      final uuid = source.snapshot().single.id;
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text(L10n.homeSeeTrips));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey(uuid)), findsOneWidget);
+      await _tap(tester, find.descendant(of: find.byKey(ValueKey(uuid)), matching: find.text(trip.title)));
+      expect(tester.widget<ItineraryScreen>(find.byType(ItineraryScreen)).trip, same(trip));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      state.updateTrip(
+        trip,
+        TripDraft(
+          destinations: const [Destination(name: 'Huế', province: 'Huế')],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(source.snapshot().single.id, uuid);
+      expect(find.text('Huế'), findsOneWidget);
+      await _tap(
+        tester,
+        find.descendant(of: find.byKey(ValueKey(uuid)), matching: find.byIcon(Icons.more_vert)),
+      );
+      await _tap(tester, find.text('Xoá chuyến đi'));
+      await _tap(tester, find.widgetWithText(AppButton, 'Xoá'));
+      expect(state.trips, isEmpty);
+      expect(find.byKey(ValueKey(uuid)), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.homeMyTrips), findsNothing);
+    });
+  }
+  _test('RD-11: mất mạng, lỗi, thử lại và rỗng ở 130%', (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    await tester.pumpWidget(
+      appRoot(
+        remoteOverrides,
+        child: AppScope(
+          state: AppState(),
+          child: MaterialApp(
+            home: MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+              child: const TripsScreen(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.byType(TripsScreen)), listen: false);
+    for (final mode in [MockScenario.offline, MockScenario.error, MockScenario.empty]) {
+      container.read(mockScenarioProvider.notifier).select(mode);
+      await tester.pumpAndSettle();
+      if (mode == MockScenario.empty) {
+        expect(find.text(L10n.tripsEmpty), findsOneWidget);
+        expect(find.text(L10n.homePlan), findsOneWidget);
+        expect(find.byType(FloatingActionButton), findsNothing);
+      } else {
+        expect(
+          find.textContaining(mode == MockScenario.offline ? 'Không có kết nối mạng' : 'Đã có lỗi xảy ra'),
+          findsOneWidget,
+        );
+        await _tap(tester, find.text('Thử lại'));
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+  _test('RD-11: chờ duyệt, vai trò người xem và nhãn lịch', (tester) async {
+    final rows = [
+      const TripSummary(
+        id: 'pending',
+        membership: TripMembership(status: MembershipStatus.pendingApproval, ownerDisplayName: 'Minh'),
+      ),
+      for (final status in ScheduleStatus.values)
+        TripSummary(
+          id: status.name,
+          title: status.name,
+          phase: TripPhase.upcoming,
+          scheduleStatus: status,
+          myRole: TripRole.viewer,
+          membership: const TripMembership(status: MembershipStatus.active),
+          startDate: '2027-01-10',
+          endDate: '2027-01-12',
+          calendarDays: 3,
+        ),
+    ];
+    await tester.pumpWidget(
+      appRoot(
+        [tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(seed: rows))],
+        child: AppScope(
+          state: AppState(),
+          child: const MaterialApp(home: TripsScreen()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Chờ Minh đồng ý'), findsOneWidget);
+    expect(find.text('Có 3 phương án, chọn một'), findsOneWidget);
+    expect(find.text('Người đi'), findsNothing);
+    await _tap(tester, find.byIcon(Icons.more_vert).first);
+    expect(find.text('Rời chuyến đi'), findsOneWidget);
+    expect(find.text('Xoá chuyến đi'), findsNothing);
+    await _tap(tester, find.text('Rời chuyến đi'));
+    await tester.drag(find.byType(ListView), const Offset(0, -520));
+    await tester.pumpAndSettle();
+    expect(find.text('10/01 – 12/01/2027'), findsOneWidget);
+    expect(find.text('Lịch trình chưa khớp'), findsOneWidget);
+  });
+
+  _test('RD-11: bản dev có ba nhóm và xem trước xoá', (tester) async {
+    // Future của asset từ ca trước gắn với đồng hồ giả đã kết thúc.
+    rootBundle.evict('assets/fixtures/trip/trips_user_a.json');
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      appRoot(
+        fakeOverrides,
+        child: AppScope(
+          state: AppState(),
+          child: MaterialApp(theme: AppTheme.light(), home: const TripsScreen()),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 310));
+    expect(find.byType(Skeleton), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Ngày 2/3'), findsOneWidget);
+    expect(find.text('12:00 Quán Bà Dưỡng'), findsOneWidget);
+    expect(find.byTooltip('Lên lịch chuyến mới'), findsOneWidget);
+    await _tap(tester, find.byIcon(Icons.more_vert).first);
+    await _tap(tester, find.text('Xoá chuyến đi'));
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pumpAndSettle();
+    expect(find.text('Xoá chuyến Đà Nẵng · Hội An?'), findsOneWidget);
+    expect(find.textContaining('Cả nhóm 2 người khác'), findsOneWidget);
+    await _tap(tester, find.text('Huỷ'));
+    expect(find.text('Đà Nẵng · Hội An'), findsOneWidget);
+    await _tap(tester, find.text('Đà Nẵng · Hội An'));
+    expect(find.byType(ItineraryScreen), findsOneWidget);
+    expect(find.byIcon(Icons.tune), findsNothing);
+    expect(find.text('chưa xác định'), findsOneWidget);
+  });
 
   group('Lịch trình đã lưu (RD-63)', () {
     _test('chuyến chưa có lịch: báo trống và mở được Thông tin chuyến', (tester) async {
