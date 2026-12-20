@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/l10n/strings.dart';
+import '../../core/l10n/l10n_context.dart';
 import '../../core/design_system/tokens/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../core/design_system/tokens/app_typography.dart';
@@ -19,16 +19,18 @@ class AppBottomNav extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final VoidCallback onCreate;
 
-  static const _items = [
-    (L10n.navHome, Icons.home_outlined, Icons.home),
-    (L10n.navExplore, Icons.explore_outlined, Icons.explore),
-    (L10n.navNew, Icons.camera_alt_outlined, Icons.camera_alt),
-    (L10n.navSocial, Icons.group_outlined, Icons.group),
-    (L10n.navMe, Icons.person_outline, Icons.person),
+  static const _icons = [
+    (Icons.home_outlined, Icons.home),
+    (Icons.explore_outlined, Icons.explore),
+    (Icons.camera_alt_outlined, Icons.camera_alt),
+    (Icons.group_outlined, Icons.group),
+    (Icons.person_outline, Icons.person),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final labels = [l10n.navHome, l10n.navExplore, l10n.navNew, l10n.navSocial, l10n.navMe];
     return SizedBox(
       height: AppMetrics.bottomNav + 22,
       child: Stack(
@@ -42,8 +44,9 @@ class AppBottomNav extends StatelessWidget {
             child: CustomPaint(
               painter: _NavPainter(),
               child: Row(
-                children: List.generate(_items.length, (i) {
-                  final (label, icon, activeIcon) = _items[i];
+                children: List.generate(_icons.length, (i) {
+                  final label = labels[i];
+                  final (icon, activeIcon) = _icons[i];
                   if (i == 2) {
                     return Expanded(
                       child: _CenterButton(label: label, onTap: onCreate),

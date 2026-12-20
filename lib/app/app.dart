@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_state.dart';
 import 'launch_persistence.dart';
 import 'launch_store.dart';
+import '../core/l10n/gen/app_localizations.dart';
 import '../core/l10n/strings.dart';
 import '../core/design_system/app_theme.dart';
 import '../core/design_system/tokens/app_colors.dart';
@@ -167,6 +168,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
         child: MaterialApp(
           title: 'Travel Connect',
           debugShowCheckedModeBanner: false,
+          locale: const Locale('vi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: dark ? ThemeMode.dark : ThemeMode.light,

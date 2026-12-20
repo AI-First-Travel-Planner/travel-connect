@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/l10n/strings.dart';
+import '../../core/l10n/l10n_context.dart';
 import '../../core/design_system/tokens/app_colors.dart';
 import '../../core/design_system/tokens/app_dimens.dart';
 import '../../core/design_system/tokens/app_typography.dart';
@@ -27,7 +27,7 @@ class PlaceholderScreen extends StatelessWidget {
               const SizedBox(height: AppSpace.s4),
               Text('$code · $title', style: AppTypography.titleMd, textAlign: TextAlign.center),
               const SizedBox(height: AppSpace.s2),
-              Text(L10n.notBuilt, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+              Text(context.l10n.notBuilt, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
               if (note != null) ...[
                 const SizedBox(height: AppSpace.s2),
                 Text(note!, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary), textAlign: TextAlign.center),

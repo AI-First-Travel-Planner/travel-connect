@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,8 +63,17 @@ void main() {
     });
 
     testWidgets('đang tải lại mà có dữ liệu cũ: giữ nội dung cũ, không khung xương', (tester) async {
-      final reloading = const AsyncLoading<List<int>>().copyWithPrevious(const AsyncData<List<int>>([1]));
-      await tester.pumpWidget(_host(reloading));
+      // copyWithPrevious chỉ dùng được trong gói Riverpod; trạng thái tải lại thật lấy từ provider bị invalidate.
+      final reload = _Reload();
+      await tester.pumpWidget(reload.host());
+      reload.pending.removeAt(0).complete([1]);
+      await tester.pump();
+      expect(find.text('1 mục'), findsOneWidget);
+
+      reload.container.invalidate(reload.provider);
+      await tester.pump();
+      final state = reload.container.read(reload.provider);
+      expect(state.isLoading && state.hasValue, isTrue);
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('1 mục'), findsOneWidget);
       expect(find.byType(Skeleton), findsNothing);
@@ -111,13 +122,36 @@ void main() {
     });
 
     testWidgets('thử lại sau lỗi (đang tải, chưa có dữ liệu) hiện khung xương', (tester) async {
-      final retrying = const AsyncLoading<List<int>>().copyWithPrevious(
-        AsyncError<List<int>>(const ServerFailure(), StackTrace.empty),
-      );
-      await tester.pumpWidget(_host(retrying));
+      final reload = _Reload();
+      await tester.pumpWidget(reload.host());
+      reload.pending.removeAt(0).completeError(const ServerFailure());
+      await tester.pump();
+      expect(find.text('Đã có lỗi xảy ra. Vui lòng thử lại.'), findsOneWidget);
+
+      reload.container.invalidate(reload.provider);
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(Skeleton), findsWidgets);
       expect(find.text('Đã có lỗi xảy ra. Vui lòng thử lại.'), findsNothing);
     });
   });
+}
+
+/// Provider giả chờ ta hoàn tất từng lần gọi, để dựng đúng trạng thái "đang tải lại".
+class _Reload {
+  final pending = <Completer<List<int>>>[];
+  late final provider = FutureProvider<List<int>>((ref) {
+    final completer = Completer<List<int>>();
+    pending.add(completer);
+    return completer.future;
+  });
+  // Riverpod 3 tự thử lại provider lỗi; tắt đi để ca lỗi đứng yên ở AsyncError.
+  late final container = ProviderContainer(retry: (_, _) => null);
+
+  Widget host() => UncontrolledProviderScope(
+        container: container,
+        child: Consumer(
+          builder: (context, ref, _) => _host(ref.watch(provider)),
+        ),
+      );
 }

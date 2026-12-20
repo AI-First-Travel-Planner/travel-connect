@@ -183,7 +183,6 @@ void main() {
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      tester.ensureSemantics();
     }
 
     testWidgets('đang tải sau 10 giây không tràn', (tester) async {
@@ -206,6 +205,7 @@ void main() {
 
     testWidgets('lỗi có mã tham chiếu: không tràn, nút cao từ 48, MSG-ERR có trong cây ngữ nghĩa', (tester) async {
       await setUpView(tester);
+      final semantics = tester.ensureSemantics();
       await tester.pumpWidget(_host(
         StateView.failure(const ServerFailure(correlationId: 'abc-123'), onRetry: () {}),
         textScale: 1.3,
@@ -213,21 +213,26 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.widgetWithText(AppButton, 'Thử lại')).height, greaterThanOrEqualTo(AppSize.touchMin));
       expect(find.bySemanticsLabel(_msgErr), findsOneWidget);
+      semantics.dispose();
     });
 
     testWidgets('mất mạng: không tràn, nút cao từ 48, MSG-NET có trong cây ngữ nghĩa', (tester) async {
       await setUpView(tester);
+      final semantics = tester.ensureSemantics();
       await tester.pumpWidget(_host(StateView.failure(const OfflineFailure(), onRetry: () {}), textScale: 1.3));
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.widgetWithText(AppButton, 'Thử lại')).height, greaterThanOrEqualTo(AppSize.touchMin));
       expect(find.bySemanticsLabel(_msgNet), findsOneWidget);
+      semantics.dispose();
     });
 
     testWidgets('khung xương có nhãn Đang tải cho trình đọc màn hình', (tester) async {
       await setUpView(tester);
+      final semantics = tester.ensureSemantics();
       await tester.pumpWidget(_host(const StateView.loading(), textScale: 1.3));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.bySemanticsLabel('Đang tải'), findsOneWidget);
+      semantics.dispose();
     });
   });
 }
