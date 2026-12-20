@@ -31,11 +31,12 @@ class ApiHeaderInterceptor extends Interceptor {
     if (token != null) options.headers['Authorization'] = 'Bearer $token';
     options.headers['X-Correlation-Id'] = generateUuidV7();
     options.headers['Accept-Language'] = 'vi';
-    // NFR-13: thử lại giữ nguyên key. Request đã có key (caller truyền hoặc gửi lại
-    // cùng RequestOptions) thì không sinh mới.
-    if (options.method == 'POST' && options.headers[idempotencyKeyHeader] == null) {
-      options.headers[idempotencyKeyHeader] = generateUuidV7();
-    }
+    // NFR-13: key do repository sinh một lần cho mỗi thao tác của người dùng và giữ khi thử lại.
+    // Interceptor mà tự sinh thì lần thử lại có thể mang key mới và tạo bản ghi trùng.
+    assert(
+      options.method != 'POST' || (options.headers[idempotencyKeyHeader] as String?)?.isNotEmpty == true,
+      'POST thiếu Idempotency-Key: dùng ApiClient.post và truyền idempotencyKey',
+    );
     handler.next(options);
   }
 }

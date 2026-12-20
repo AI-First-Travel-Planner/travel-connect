@@ -46,12 +46,14 @@ class ApiClient {
   Future<Result<T>> get<T>(String path, {Map<String, dynamic>? query, required T Function(Object? data) parse}) =>
       _send('GET', path, query: query, parse: parse);
 
-  /// [idempotencyKey]: truyền lại key của lần trước khi thử lại cùng một thao tác (NFR-13).
+  /// [idempotencyKey] bắt buộc: repository sinh bằng `generateUuidV7()` một lần cho mỗi thao tác
+  /// của người dùng và truyền lại đúng key đó khi thử lại, để máy chủ nhận ra bản trùng (NFR-13).
+  /// Client không tự sinh key vì không biết hai lần gọi có cùng một thao tác hay không.
   Future<Result<T>> post<T>(
     String path, {
     Object? body,
     Map<String, dynamic>? query,
-    String? idempotencyKey,
+    required String idempotencyKey,
     required T Function(Object? data) parse,
   }) =>
       _send('POST', path, body: body, query: query, idempotencyKey: idempotencyKey, parse: parse);
@@ -96,15 +98,22 @@ class ApiClient {
     final body = _decode(response.data);
 
     if (status >= 200 && status < 300) {
+      // Contract có 204 không body (account, place, profile, saved): thành công, dữ liệu là null.
+      final noBody = response.data == null || response.data!.trim().isEmpty;
+      if (noBody) return _parsed(parse, null);
       if (body is! Map<String, dynamic> || body['success'] != true) return const Err(ServerFailure());
-      try {
-        return Ok(parse(body['data']));
-      } catch (_) {
-        // parse sai nghĩa là máy chủ trả hình dạng khác contract: coi như lỗi máy chủ, không hiện chi tiết.
-        return const Err(ServerFailure());
-      }
+      return _parsed(parse, body['data']);
     }
     return Err(_failureFromError(status, body));
+  }
+
+  Result<T> _parsed<T>(T Function(Object? data) parse, Object? data) {
+    try {
+      return Ok(parse(data));
+    } catch (_) {
+      // parse sai nghĩa là máy chủ trả hình dạng khác contract: coi như lỗi máy chủ, không hiện chi tiết.
+      return const Err(ServerFailure());
+    }
   }
 
   /// Bảng đổi lỗi ở TASK-002 §7: nơi duy nhất quyết một phản hồi lỗi thành nhánh nào của [Failure].

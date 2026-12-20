@@ -22,6 +22,13 @@ final apiClientProvider = Provider<ApiClient>(
   (ref) => throw UnimplementedError('apiClientProvider chưa được override'),
 );
 
+/// ApiClient dùng chung cho cả hai bản: domain đã nối backend gọi qua đây dù domain khác còn giả.
+final _apiClientOverride = apiClientProvider.overrideWith((ref) {
+  final client = ApiClient(baseUrl: _apiBaseUrl, tokens: ref.watch(accessTokenSourceProvider));
+  ref.onDispose(client.close);
+  return client;
+});
+
 /// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
 /// đổi một domain sang backend là sửa một dòng ở [remoteOverrides].
 ///
@@ -29,15 +36,12 @@ final apiClientProvider = Provider<ApiClient>(
 final List<Override> fakeOverrides = [
   accessTokenSourceProvider.overrideWithValue(const StaticAccessTokenSource('mock:user-a')),
   fixtureLoaderProvider.overrideWithValue(FixtureLoader(rootBundle, const Duration(milliseconds: 400))),
+  _apiClientOverride,
 ];
 
 /// Bản thật (`main.dart`): không đọc fixture (master plan §2 luật 3).
 final List<Override> remoteOverrides = [
   // chưa có backend: TASK-011 thay bằng token Firebase
   accessTokenSourceProvider.overrideWithValue(const StaticAccessTokenSource(null)),
-  apiClientProvider.overrideWith((ref) {
-    final client = ApiClient(baseUrl: _apiBaseUrl, tokens: ref.watch(accessTokenSourceProvider));
-    ref.onDispose(client.close);
-    return client;
-  }),
+  _apiClientOverride,
 ];
