@@ -46,6 +46,8 @@ ApiClient _client(_RecordingAdapter adapter, {String? token = 'mock:user-a'}) =>
       adapter: adapter,
     );
 
+const _key = '01940000-0000-7000-8000-00000000000a';
+
 int _parse(Object? data) => data as int;
 
 void main() {
@@ -94,15 +96,25 @@ void main() {
   });
 
   group('TC-02 · Idempotency-Key', () {
-    test('POST không key thì sinh UUIDv7; GET không có key', () async {
+    // Đổi theo quyết định 20/12 của Sang (00-authority §A): key do repository sinh, interceptor không tự sinh.
+    test('POST gắn đúng key caller truyền; GET không có key', () async {
       final adapter = _RecordingAdapter(_ok);
       final client = _client(adapter);
 
-      await client.post<int>('/x', parse: _parse);
+      await client.post<int>('/x', idempotencyKey: _key, parse: _parse);
       await client.get<int>('/x', parse: _parse);
 
-      expect(adapter.requests[0].headers['Idempotency-Key'], matches(_uuidV7));
+      expect(adapter.requests[0].headers['Idempotency-Key'], _key);
       expect(adapter.requests[1].headers.containsKey('Idempotency-Key'), isFalse);
+    });
+
+    test('POST qua dio mà thiếu key là lỗi lập trình, không gửi request và không tự sinh key', () async {
+      final adapter = _RecordingAdapter(_ok);
+      final client = _client(adapter);
+
+      await expectLater(client.dio.post<String>('/x'), throwsA(anything));
+
+      expect(adapter.requests, isEmpty);
     });
 
     test('PUT, PATCH, DELETE không gắn key (contract chỉ đòi ở POST)', () async {
@@ -127,27 +139,26 @@ void main() {
       );
       final client = _client(adapter);
 
-      final first = await client.post<int>('/x', parse: _parse);
+      final first = await client.post<int>('/x', idempotencyKey: _key, parse: _parse);
       expect(first, isA<Err<int>>());
-      final k = adapter.requests[0].headers['Idempotency-Key'] as String;
 
-      final second = await client.post<int>('/x', idempotencyKey: k, parse: _parse);
+      final second = await client.post<int>('/x', idempotencyKey: _key, parse: _parse);
 
       expect(second, isA<Ok<int>>());
-      expect(adapter.requests[1].headers['Idempotency-Key'], k);
+      expect(adapter.requests[0].headers['Idempotency-Key'], _key);
+      expect(adapter.requests[1].headers['Idempotency-Key'], _key);
     });
 
     test('gửi lại cùng RequestOptions bằng dio.fetch thì key không đổi', () async {
       final adapter = _RecordingAdapter(_ok);
       final client = _client(adapter);
 
-      await client.post<int>('/x', parse: _parse);
+      await client.post<int>('/x', idempotencyKey: _key, parse: _parse);
       final original = adapter.requests.first;
-      final k = original.headers['Idempotency-Key'];
 
       await client.dio.fetch<String>(original);
 
-      expect(adapter.requests.last.headers['Idempotency-Key'], k);
+      expect(adapter.requests.last.headers['Idempotency-Key'], _key);
     });
   });
 }

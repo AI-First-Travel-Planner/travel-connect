@@ -51,6 +51,16 @@ void main() {
       expect(() => container.read(fixtureLoaderProvider), throwsA(_unimplemented));
     });
 
+    test('cả hai bản đều có ApiClient để trộn domain thật với giả', () {
+      final fake = ProviderContainer(overrides: fakeOverrides);
+      final remote = ProviderContainer(overrides: remoteOverrides);
+      addTearDown(fake.dispose);
+      addTearDown(remote.dispose);
+
+      expect(fake.read(apiClientProvider), isNotNull);
+      expect(remote.read(apiClientProvider), isNotNull);
+    });
+
     test('bản giả có fixture loader, bản thật có ApiClient và không có fixture loader', () {
       final fake = ProviderContainer(overrides: fakeOverrides);
       final remote = ProviderContainer(overrides: remoteOverrides);

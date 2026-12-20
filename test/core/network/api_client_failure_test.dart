@@ -55,12 +55,14 @@ String _profileInvalid({Object? messageEn, Object? messageVi = 'Hồ sơ có tr�
   return jsonEncode(json);
 }
 
+const _key = '01940000-0000-7000-8000-00000000000a';
+
 int _parse(Object? data) => (data! as Map<String, dynamic>)['a'] as int;
 
 void main() {
   group('TC-04 · envelope lỗi 422', () {
     test('Err(api) mang đúng code, messageVi và từng fieldError', () async {
-      final result = await _client((_) => _body(_profileInvalid(), 422)).post<int>('/x', parse: _parse);
+      final result = await _client((_) => _body(_profileInvalid(), 422)).post<int>('/x', idempotencyKey: _key, parse: _parse);
 
       final failure = _failureOf(result);
       expect(failure, isA<ApiFailure>());
@@ -75,13 +77,13 @@ void main() {
     });
 
     test('messageVi rỗng và messageEn null thì displayMessage là null, không phải chuỗi rỗng', () async {
-      final result = await _client((_) => _body(_profileInvalid(messageVi: ''), 422)).post<int>('/x', parse: _parse);
+      final result = await _client((_) => _body(_profileInvalid(messageVi: ''), 422)).post<int>('/x', idempotencyKey: _key, parse: _parse);
 
       expect(_failureOf(result).displayMessage, isNull);
     });
 
     test('messageVi rỗng, messageEn có chữ thì dùng messageEn (BR-02)', () async {
-      final result = await _client((_) => _body(_profileInvalid(messageVi: '', messageEn: 'Invalid.'), 422)).post<int>('/x', parse: _parse);
+      final result = await _client((_) => _body(_profileInvalid(messageVi: '', messageEn: 'Invalid.'), 422)).post<int>('/x', idempotencyKey: _key, parse: _parse);
 
       expect(_failureOf(result).displayMessage, 'Invalid.');
     });
@@ -185,6 +187,31 @@ void main() {
       final result = await _client((_) => _body('{"success":true,"data":{"b":1}}', 200)).get<int>('/x', parse: _parse);
 
       expect((_failureOf(result) as ServerFailure).code, isNull);
+    });
+
+    test('204 không body thì Ok(parse(null)), không phải server (contract account/place/profile/saved)', () async {
+      final result = await _client((_) => _body('', 204)).get<bool>('/x', parse: (data) => data == null);
+
+      expect(result, isA<Ok<bool>>());
+      expect((result as Ok<bool>).value, isTrue);
+    });
+
+    test('200 body rỗng cũng là Ok(parse(null))', () async {
+      final result = await _client((_) => _body('  ', 200)).get<bool>('/x', parse: (data) => data == null);
+
+      expect(result, isA<Ok<bool>>());
+    });
+
+    test('204 mà parse không chấp nhận null thì server, không throw', () async {
+      final result = await _client((_) => _body('', 204)).get<int>('/x', parse: _parse);
+
+      expect(_failureOf(result), isA<ServerFailure>());
+    });
+
+    test('204 trên POST có key vẫn Ok', () async {
+      final result = await _client((_) => _body('', 204)).post<bool>('/x', idempotencyKey: _key, parse: (data) => data == null);
+
+      expect(result, isA<Ok<bool>>());
     });
 
     test('200 mà body không phải envelope thì server', () async {
