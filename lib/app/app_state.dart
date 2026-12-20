@@ -1,14 +1,21 @@
 import 'package:flutter/widgets.dart';
 
+import '../core/l10n/strings.dart';
 import '../core/models/me_content.dart';
 import '../core/models/me_profile.dart';
 import '../core/models/models.dart';
+import '../core/models/notice.dart';
 import '../core/models/travel_profile.dart';
+import '../core/utils/format.dart';
 
 /// Trạng thái chung của app trong một phiên chạy: các chuyến, lượt AI đang chạy
 /// và phương án đang chờ chọn. Dữ liệu nằm trong bộ nhớ; nối backend thì thay
 /// phần lưu trữ ở tầng data của từng feature.
 class AppState extends ChangeNotifier {
+  AppState({bool seedNotices = true}) {
+    if (seedNotices) _seedNotices();
+  }
+
   final List<Trip> trips = [];
 
   /// Hồ sơ du lịch (RD-73): chuyến mới không chọn riêng thì dùng hồ sơ.
@@ -62,6 +69,307 @@ class AppState extends ChangeNotifier {
     saved.clear();
     blocked.clear();
     me.following.clear();
+    notices.clear();
+    invites.clear();
+    requests.clear();
+    sentRequests.clear();
+    notifyListeners();
+  }
+
+  final List<Notice> notices = [];
+  final List<TripInvite> invites = [];
+  final List<JoinRequest> requests = [];
+  final List<SentRequest> sentRequests = [];
+
+  void _seedNotices() {
+    final now = DateTime.now();
+    DateTime ago(int minutes) => now.subtract(Duration(minutes: minutes));
+    notices.addAll([
+      Notice(
+        id: 'n-plan',
+        kind: NoticeKind.plan,
+        who: '',
+        title: 'Có phương án mới',
+        detail: 'Chuyến Đà Lạt, chọn một để lưu',
+        at: ago(25),
+        unread: true,
+      ),
+      Notice(
+        id: 'n-clash',
+        kind: NoticeKind.clash,
+        who: 'Quốc Huy',
+        title: 'Hai người cùng sửa',
+        detail: 'Giờ ở Chợ đêm, giữ bản nào?',
+        at: ago(60),
+        unread: true,
+      ),
+      Notice(
+        id: 'n-expense',
+        kind: NoticeKind.expense,
+        who: 'Minh Anh',
+        title: 'Minh Anh · Hội An',
+        detail: 'Đã ghi 250.000 ₫',
+        at: ago(180),
+      ),
+      Notice(
+        id: 'n-rain',
+        kind: NoticeKind.rain,
+        who: '',
+        title: 'Chiều nay có thể mưa',
+        detail: 'Cầu Rồng, xem cách đổi',
+        at: ago(240),
+      ),
+      Notice(
+        id: 'n-late',
+        kind: NoticeKind.late,
+        who: '',
+        title: 'Có thể trễ 20 phút',
+        detail: 'Bãi biển Mỹ Khê, xem cách điều chỉnh',
+        at: ago(300),
+      ),
+      Notice(
+        id: 'n-msg',
+        kind: NoticeKind.message,
+        who: 'Thu Hà',
+        title: 'Thu Hà',
+        detail: 'đã nhắn tin cho bạn',
+        at: ago(1440),
+      ),
+      Notice(
+        id: 'n-follow',
+        kind: NoticeKind.follow,
+        who: 'Nam Phong',
+        title: 'Nam Phong',
+        detail: 'đã theo dõi bạn',
+        at: ago(2880),
+      ),
+      Notice(
+        id: 'n-post',
+        kind: NoticeKind.post,
+        who: 'Minh Anh',
+        title: 'Minh Anh',
+        detail: 'đã check-in ở Phố cổ Hội An',
+        at: ago(4320),
+      ),
+    ]);
+    invites.add(TripInvite(
+      id: 'i-quochuy',
+      from: 'Quốc Huy',
+      city: 'Hội An',
+      photo: 'hoianst',
+      start: DateTime(now.year, now.month, now.day).add(const Duration(days: 7)),
+      end: DateTime(now.year, now.month, now.day).add(const Duration(days: 8)),
+      people: 3,
+    ));
+    requests.add(JoinRequest(id: 'q-namphong', from: 'Nam Phong', tripTitle: 'Đà Nẵng 3 ngày'));
+    sentRequests.add(SentRequest(code: 'NT8Q2M', owner: 'Nam Phong'));
+  }
+
+  int get unreadNotices => feed.where((n) => n.unread).length;
+
+  bool get hasUnread => unreadNotices > 0;
+
+  Trip? get ongoingTrip {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    for (final trip in trips) {
+      final start = DateTime(trip.start.year, trip.start.month, trip.start.day);
+      if (!today.isBefore(start) && today.isBefore(start.add(Duration(days: trip.dayCount)))) return trip;
+    }
+    return null;
+  }
+
+  Notice? get nextReminder {
+    final trip = ongoingTrip;
+    if (trip == null) return null;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final minutes = now.hour * 60 + now.minute;
+    for (final day in trip.days) {
+      if (day.date.year != today.year || day.date.month != today.month || day.date.day != today.day) continue;
+      for (final stop in day.stops) {
+        if (stop.time <= minutes) continue;
+        final at = DateTime(now.year, now.month, now.day, (stop.time - 30) ~/ 60, (stop.time - 30) % 60);
+        final id = 'r-${stop.id}-${at.millisecondsSinceEpoch}';
+        return Notice(
+          id: id,
+          kind: NoticeKind.reminder,
+          who: '',
+          title: stop.name,
+          detail: L10n.noticeReminderDetail(clock(stop.time)),
+          at: at,
+          unread: !_readReminders.contains(id),
+        );
+      }
+    }
+    return null;
+  }
+
+  final Set<String> _readReminders = {};
+
+  List<TripInvite> get shownInvites => invites.where((x) => !blocked.contains(x.from)).toList();
+
+  List<JoinRequest> get shownRequests => requests.where((x) => !blocked.contains(x.from)).toList();
+
+  final Set<String> _readActions = {};
+
+  List<Notice> get feed {
+    final now = DateTime.now();
+    final extra = <Notice>[
+      for (final x in shownInvites)
+        Notice(
+          id: 'v${x.id}',
+          kind: NoticeKind.invite,
+          who: x.from,
+          title: x.from,
+          detail: L10n.noticeFeedInvite(x.city, dateRange(x.start, x.end)),
+          at: now,
+          unread: !_readActions.contains('v${x.id}'),
+        ),
+      for (final x in shownRequests)
+        Notice(
+          id: 'q${x.id}',
+          kind: NoticeKind.request,
+          who: x.from,
+          title: x.from,
+          detail: L10n.noticeFeedRequest(x.tripTitle),
+          at: now,
+          unread: !_readActions.contains('q${x.id}'),
+        ),
+    ];
+    return ([...notices, ...extra, ?nextReminder])..sort((a, b) => b.at.compareTo(a.at));
+  }
+
+  void readNotice(Notice notice) {
+    if (notice.kind == NoticeKind.invite || notice.kind == NoticeKind.request) {
+      if (_readActions.add(notice.id)) notifyListeners();
+      return;
+    }
+    if (notice.kind == NoticeKind.reminder) {
+      _readReminders.add(notice.id);
+      notifyListeners();
+      return;
+    }
+    if (!notice.unread) return;
+    notice.unread = false;
+    notifyListeners();
+  }
+
+  List<String> readAllNotices() {
+    final was = [for (final n in feed) if (n.unread) n.id];
+    for (final n in notices) {
+      n.unread = false;
+    }
+    _readActions.addAll(feed.map((n) => n.id));
+    if (nextReminder case final r?) _readReminders.add(r.id);
+    notifyListeners();
+    return was;
+  }
+
+  void restoreUnread(Iterable<String> ids) {
+    final set = ids.toSet();
+    for (final n in notices) {
+      n.unread = set.contains(n.id);
+    }
+    for (final id in ids) {
+      _readActions.remove(id);
+      _readReminders.remove(id);
+    }
+    notifyListeners();
+  }
+
+  TripInvite? _declineInvite(String id) {
+    final index = invites.indexWhere((x) => x.id == id);
+    if (index < 0) return null;
+    final invite = invites.removeAt(index);
+    notifyListeners();
+    return invite;
+  }
+
+  void restoreInvite(TripInvite invite, {int at = 0}) {
+    invites.insert(at.clamp(0, invites.length), invite);
+    notifyListeners();
+  }
+
+  Trip? _acceptInvite(String id) {
+    final index = invites.indexWhere((x) => x.id == id);
+    if (index < 0) return null;
+    final invite = invites.removeAt(index);
+    final trip = Trip(
+      id: nextTripId(),
+      destinations: [Destination(name: invite.city, province: invite.city)],
+      start: invite.start,
+      end: invite.end,
+      people: invite.people,
+      planName: L10n.tripOf(invite.from),
+    );
+    trips.add(trip);
+    notifyListeners();
+    return trip;
+  }
+
+  JoinRequest? _answerRequest(String id, {required bool accept}) {
+    final index = requests.indexWhere((x) => x.id == id);
+    if (index < 0) return null;
+    final request = requests.removeAt(index);
+    if (accept) {
+      for (final trip in trips) {
+        if (trip.title == request.tripTitle) {
+          trip.people = (trip.people ?? 1) + 1;
+          break;
+        }
+      }
+    }
+    notifyListeners();
+    return accept ? null : request;
+  }
+
+  NoticeOutcome? handleNoticeAction(NoticeAction action) {
+    switch (action) {
+      case NoticeAcceptInvite(:final id):
+        final trip = _acceptInvite(id);
+        return trip == null ? null : NoticeOutcome('${L10n.noticeInviteJoined}${trip.title}', trip: trip);
+      case NoticeDeclineInvite(:final id):
+        final invite = _declineInvite(id);
+        return invite == null
+            ? null
+            : NoticeOutcome(
+                '${L10n.noticeInviteDeclined}${invite.from}',
+                undo: () => restoreInvite(invite),
+              );
+      case NoticeAcceptRequest(:final id):
+        final request = requests.where((x) => x.id == id).firstOrNull;
+        if (request == null) return null;
+        _answerRequest(id, accept: true);
+        return NoticeOutcome('${L10n.noticeRequestAccepted}${request.from}');
+      case NoticeDeclineRequest(:final id):
+        final request = _answerRequest(id, accept: false);
+        return request == null
+            ? null
+            : NoticeOutcome(
+                '${L10n.noticeRequestDeclined}${request.from}',
+                undo: () => restoreRequest(request),
+              );
+    }
+  }
+
+  void restoreRequest(JoinRequest request, {int at = 0}) {
+    requests.insert(at.clamp(0, requests.length), request);
+    notifyListeners();
+  }
+
+  void withdrawRequest(String code) {
+    sentRequests.removeWhere((x) => x.code == code);
+    notifyListeners();
+  }
+
+  void addSentRequest(SentRequest request) {
+    sentRequests.add(request);
+    notifyListeners();
+  }
+
+  void restoreSentRequest(SentRequest request, {int at = 0}) {
+    sentRequests.insert(at.clamp(0, sentRequests.length), request);
     notifyListeners();
   }
 

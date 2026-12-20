@@ -24,6 +24,7 @@ class LaunchStore {
     this.locationBackground = false,
     this.aiMemory = true,
     List<String>? aiNotes,
+    this.notificationsOn = false,
     OfflineState? offline,
   })  : pushKinds = Set.of(pushKinds ?? defaultPushKinds),
         aiNotes = List.of(aiNotes ?? const []),
@@ -58,6 +59,8 @@ class LaunchStore {
   bool aiMemory;
   final List<String> aiNotes;
 
+  bool notificationsOn;
+
   /// Trạng thái mô phỏng của nhóm "Dùng khi mất mạng".
   final OfflineState offline;
 
@@ -82,6 +85,7 @@ class LaunchStore {
         locationBackground: locationBackground,
         aiMemory: aiMemory,
         aiNotes: aiNotes,
+        notificationsOn: notificationsOn,
         offline: offline.copy(),
       );
 
@@ -108,6 +112,7 @@ class LaunchStore {
     aiNotes
       ..clear()
       ..addAll(other.aiNotes);
+    notificationsOn = other.notificationsOn;
     offline.copyFrom(other.offline);
   }
 
@@ -129,6 +134,7 @@ class LaunchStore {
         'locationOn': locationOn,
         'locationBackground': locationBackground,
         'aiMemory': aiMemory,
+        'notificationsOn': notificationsOn,
       };
 
   static LaunchStore fromJson(Map<String, Object?> json) => LaunchStore(
@@ -149,6 +155,7 @@ class LaunchStore {
         locationOn: json['locationOn'] == true,
         locationBackground: json['locationBackground'] == true,
         aiMemory: json['aiMemory'] != false,
+        notificationsOn: json['notificationsOn'] == true,
       );
 }
 
