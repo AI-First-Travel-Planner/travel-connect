@@ -26,3 +26,10 @@
   - `flutter build apk --flavor dev --debug`: thành công. `check-android.sh devDebug`: đạt.
   - `grep -rn "LogInterceptor\|print(\|debugPrint(" lib/core/network`: rỗng.
   - Ảnh máy thật: không áp dụng, phiếu không đổi UI (rule 08).
+
+## Review và quyết định sửa (20/12)
+
+- Review: `ecc:flutter-reviewer` APPROVE có điều kiện; agent `reviewer` REQUEST-CHANGES nhẹ. Không lỗi chặn.
+- Sang chốt: "Sửa cả 3 trong TASK-002" ⇒ (1) 2xx/204 không body trả `Ok` (contract có 204: `account.md:785`, `place.md:280`, `profile.md:146`, `saved.md:100`); (2) `ApiClient.post` bắt buộc nhận `idempotencyKey` để repository giữ key khi thử lại (NFR-13); (3) override `apiClientProvider` có ở cả `fakeOverrides` và `remoteOverrides` để trộn domain thật với giả. Ghi nợ cho phiếu sau: `API_BASE_URL` rỗng, `Retry-After` của 429, 401 không envelope, log kiểu lỗi parse ở bản debug.
+- Hai sửa lint ở file test (bỏ import thừa, `__` thành `_`) nằm trong commit `feat(TASK-002)` `b904693`, không đổi giá trị kỳ vọng.
+- Sang chốt: "Ghi BUG-001, sửa ngay" cho test đỏ `test/itinerary_flow_test.dart:170` (xem `docs/progress/bugs/BUG-001.md`).
