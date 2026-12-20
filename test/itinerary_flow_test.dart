@@ -38,8 +38,15 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// Ngày tương đối để test không phụ thuộc ngày chạy: chuyến sắp tới, cách hôm
+/// nay vài ngày.
+DateTime _soon() {
+  final d = DateTime.now().add(const Duration(days: 7));
+  return DateTime(d.year, d.month, d.day);
+}
+
 Trip _tripWithPlan(AppState state, {DateTime? start, int days = 2, int? budget}) {
-  final day0 = start ?? DateTime(2026, 12, 20);
+  final day0 = start ?? _soon();
   final trip = state.addTrip(TripDraft(
     destinations: const [Destination(name: 'Hội An', province: 'Quảng Nam')],
     start: day0,
@@ -58,10 +65,11 @@ Trip _tripWithPlan(AppState state, {DateTime? start, int days = 2, int? budget})
 }
 
 PlanningJob _jobWithOptions(AppState state, {int? budget}) {
+  final start = _soon();
   final draft = TripDraft(
     destinations: const [Destination(name: 'Hội An', province: 'Quảng Nam')],
-    start: DateTime(2026, 12, 20),
-    end: DateTime(2026, 12, 21),
+    start: start,
+    end: start.add(const Duration(days: 1)),
     budget: budget,
     people: 2,
   );
@@ -167,9 +175,10 @@ void main() {
       expect(find.byType(ItineraryScreen), findsOneWidget);
     });
 
-    _test('menu chuyến: xoá sau khi xác nhận', (tester) async {
-      final state = AppState();
-      _tripWithPlan(state);
+  _test('menu chuyến: xoá sau khi xác nhận', (tester) async {
+    final state = AppState();
+    final soon = DateTime.now().add(const Duration(days: 7));
+    _tripWithPlan(state, start: DateTime(soon.year, soon.month, soon.day));
       await tester.pumpWidget(_host(const TripsScreen(), state: state));
 
       await _tap(tester, find.byIcon(Icons.more_vert));
