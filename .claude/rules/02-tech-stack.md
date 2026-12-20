@@ -44,7 +44,8 @@
 | Package | Pin | Vì sao (1 dòng) | License | Duyệt (ai · ngày) |
 |---|---|---|---|---|
 | Flutter SDK (stable) + FVM | `<ghim khi scaffold>` | Nền tảng app (ADR-E01) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
-| `flutter_localizations` + ARB | theo Flutter SDK | Chuỗi tiếng Việt, locale `vi` | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
+| `flutter_localizations` + ARB | theo Flutter SDK 3.47.9 (ghim 20/12/2026) | Chuỗi tiếng Việt, locale `vi`; chữ Material (nút, hộp chọn ngày) cũng tiếng Việt | BSD-3-Clause (cùng Flutter SDK, LICENSE ở gốc SDK) | Sang · 26/10/2026 |
+| `intl` | `0.20.3` (ghim 20/12/2026) | `flutter gen-l10n` sinh mã import `intl`; ghim đúng bản `flutter_localizations` của Flutter 3.47.9 đang giải. Bảo trì: nhóm Dart (dart.dev), phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 20/12/2026 (TASK-003, `00-authority` §C) |
 | `go_router` | `<ghim khi scaffold>` | Điều hướng | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 | `flutter_riverpod` | `3.5.0` (ghim 20/12/2026) | State + DI. Bảo trì: nhóm Riverpod, phát hành đều | MIT (LICENSE trong pub cache) | Sang · 26/10/2026 |
 | `dio` | `5.11.1` (ghim 20/12/2026) | Client HTTP typed, interceptor header. Bảo trì: cfug, phát hành đều | MIT (LICENSE trong pub cache) | Sang · 26/10/2026 |
