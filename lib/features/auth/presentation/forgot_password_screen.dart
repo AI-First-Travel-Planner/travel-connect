@@ -49,7 +49,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   Future<void> _send() async {
     if (_sending) return;
-    final email = _email.text.trim();
+    final email = _email.text.trim().toLowerCase();
     final formatError = email.isEmpty
         ? L10n.authEmailRequired
         : !_emailPattern.hasMatch(email)
@@ -62,7 +62,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (formatError != null) return;
 
     setState(() => _sending = true);
-    final result = await widget.repository.requestPasswordReset(email.toLowerCase());
+    final result = await widget.repository.requestPasswordReset(email);
     if (!mounted) return;
     setState(() {
       _sending = false;
@@ -70,7 +70,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         Ok() || Err(failure: ApiFailure(code: 'ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE')) => true,
         Err() => false,
       };
-      if (!_sent) _message = L10n.authSendFailed;
+      if (_sent) {
+        _email.text = email;
+      } else {
+        _message = L10n.authSendFailed;
+      }
     });
   }
 
