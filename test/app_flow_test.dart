@@ -250,6 +250,11 @@ void main() {
         )));
     final launch = await register(tester);
     expect(find.text('Email này đã có tài khoản.'), findsNothing);
+    final resend = find.byKey(const Key('resend-verification'));
+    await tester.ensureVisible(resend);
+    await tester.tap(resend);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('thư rác'), findsOneWidget);
     await tester.ensureVisible(find.text(L10n.authContinue));
     await tester.tap(find.text(L10n.authContinue));
     await tester.pumpAndSettle();
