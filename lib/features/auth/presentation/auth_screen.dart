@@ -485,7 +485,9 @@ class _AuthScreenState extends State<AuthScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: _busy ? null : () => widget.onForgotPassword?.call(_email.text.trim()),
+                    onPressed: _busy || widget.onForgotPassword == null
+                        ? null
+                        : () => widget.onForgotPassword?.call(_email.text.trim()),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.primary,
                       padding: const EdgeInsets.symmetric(horizontal: 6),
