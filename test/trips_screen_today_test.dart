@@ -12,6 +12,8 @@ import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
+import 'support/legacy_trip_overrides.dart';
+
 /// Chuyến 2 ngày: 20/12 và 21/12/2026.
 final _start = DateTime(2026, 12, 20);
 
@@ -35,11 +37,13 @@ Future<void> _pump(WidgetTester tester, DateTime today) async {
   await tester.pumpWidget(
     appRoot(
       remoteOverrides,
-      child: AppScope(
-        state: _stateWithTrip(),
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: TripsScreen(today: today),
+      child: withLegacyTrips(
+        AppScope(
+          state: _stateWithTrip(),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: TripsScreen(today: today),
+          ),
         ),
       ),
     ),

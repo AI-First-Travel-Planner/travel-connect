@@ -6,7 +6,7 @@ import 'core/firebase/firebase_bootstrap.dart';
 import 'core/firebase/firebase_identity_client.dart';
 import 'features/auth/data/unconfigured_identity_client.dart';
 
-/// Bản dev: đăng nhập qua Firebase + backend như bản thật, chuyến đi đọc fixture.
+/// Bản dev: đăng nhập và chuyến đi đều qua Firebase + backend staging như bản thật (TASK-019), không đọc fixture.
 /// `flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=config/staging.json`
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

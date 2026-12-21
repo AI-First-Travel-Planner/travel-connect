@@ -66,19 +66,7 @@ class FakeTripManageRepository implements TripManageRepository {
     try {
       final all = mode == MockScenario.empty ? <TripSummary>[] : await _snapshot();
       int count(TripPhase group) => all.where((t) => !t.isPending && t.phase == group).length;
-      final rows = all.where((t) => phase == null || t.phase == phase).toList();
-      // Giữ thứ tự gốc khi hai chuyến trùng ngày.
-      final order = rows.asMap().map((index, t) => MapEntry(t.id, index));
-      rows.sort((a, b) {
-        final group = (a.phase ?? TripPhase.unknown).index.compareTo((b.phase ?? TripPhase.unknown).index);
-        if (group != 0) return group;
-        final byDate = switch (a.phase) {
-          TripPhase.upcoming => (a.startDate ?? 'z').compareTo(b.startDate ?? 'z'),
-          TripPhase.past => (b.endDate ?? '').compareTo(a.endDate ?? ''),
-          _ => 0,
-        };
-        return byDate != 0 ? byDate : order[a.id]!.compareTo(order[b.id]!);
-      });
+      final rows = sortTripsForList(all.where((t) => phase == null || t.phase == phase));
       final size = limit.clamp(1, 50);
       return Ok(
         TripListResult(

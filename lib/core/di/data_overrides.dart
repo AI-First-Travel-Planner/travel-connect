@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
@@ -8,10 +7,10 @@ import '../../features/auth/data/unconfigured_identity_client.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/domain/identity_client.dart';
 import '../mock/fixture_loader.dart';
-import '../mock/mock_scenario.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
-import '../shared/trip_list/data/fake_trip_manage_repository.dart';
+import '../shared/trip_list/data/remote_trip_manage_repository.dart';
+import '../shared/trip_list/data/trip_manage_api.dart';
 import '../shared/trip_list/state/trip_list_controller.dart';
 
 /// Địa chỉ máy chủ theo flavor (vd staging Railway: `https://travel-backend-staging-50a365ac.up.railway.app`).
@@ -60,22 +59,19 @@ List<Override> _authOverrides(IdentityClient identity) => [
       _apiClientOverride,
     ];
 
+/// Chuyến đi (danh sách, xoá) đọc `travel-backend` ở mọi bản (TASK-019, Sang chốt 21/12: không mock nữa).
+/// Chuyến tạo ở app chưa lên máy chủ không hiện ở RD-11 cho đến TASK-020.
+final _tripOverride = tripManageRepositoryProvider.overrideWith(
+  (ref, _) => RemoteTripManageRepository(api: TripManageApi(ref.watch(apiClientProvider))),
+);
+
 /// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
 /// đổi một domain sang backend là sửa một dòng ở đây.
 ///
-/// Bản dev (`main_dev.dart`): đăng nhập thật; chuyến đi đọc fixture (độ trễ 400 ms) vì backend chưa có
-/// endpoint chuyến đi. Fixture chọn theo token giả account.md §5 nên repo giả giữ token riêng,
-/// không dùng token Firebase của [accessTokenSourceProvider].
+/// Bản dev (`main_dev.dart`) nay trùng bản thật về dữ liệu; chỉ khác điểm vào để chạy với flavor `dev`.
+/// `FakeTripManageRepository` và [fixtureLoaderProvider] còn lại cho test, không gắn vào app.
 List<Override> devOverridesWith(IdentityClient identity) => [
-      tripManageRepositoryProvider.overrideWith(
-        (ref, source) => FakeTripManageRepository(
-          source: source,
-          loader: ref.watch(fixtureLoaderProvider),
-          tokens: const StaticAccessTokenSource('mock:user-a'),
-          scenario: () => ref.read(mockScenarioProvider),
-        ),
-      ),
-      fixtureLoaderProvider.overrideWithValue(FixtureLoader(rootBundle, const Duration(milliseconds: 400))),
+      _tripOverride,
       ..._authOverrides(identity),
     ];
 
@@ -83,10 +79,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
 /// [identity] là danh tính đăng nhập: `main.dart` / `main_dev.dart` truyền `FirebaseIdentityClient` khi Firebase
 /// khởi tạo được, ngược lại dùng [UnconfiguredIdentityClient] (báo "chưa cấu hình").
 List<Override> remoteOverridesWith(IdentityClient identity) => [
-      // Chưa có backend chuyến đi: các màn cũ tiếp tục dùng chuyến trong phiên.
-      tripManageRepositoryProvider.overrideWith(
-        (ref, source) => FakeTripManageRepository(source: source, scenario: () => ref.read(mockScenarioProvider)),
-      ),
+      _tripOverride,
       ..._authOverrides(identity),
     ];
 

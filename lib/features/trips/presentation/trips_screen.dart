@@ -393,10 +393,12 @@ class _TripCard extends StatelessWidget {
                     children: [
                       _status(context),
                       Text(title, style: AppTypography.titleLg.copyWith(color: AppColors.onPrimary)),
-                      Text(
-                        _activity(context),
-                        style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary),
-                      ),
+                      // Chưa biết việc kế tiếp (staging chưa có): ẩn dòng, không báo "hết việc" (rule 04).
+                      if (trip.nextActivityKnown)
+                        Text(
+                          _activity(context),
+                          style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary),
+                        ),
                     ],
                   ),
                 ),
