@@ -104,16 +104,15 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   Future<void> _syncAccount() async {
     final result = await widget.authRepository.fetchAccount();
     if (!mounted || result is! Ok<AuthAccount>) return;
-    setState(() => _applyAccount(result.value));
+    final account = result.value;
+    setState(() {
+      _launch
+        ..email = account.email ?? _launch.email
+        ..google = account.signInMethods.contains(SignInMethod.google)
+        ..verified = account.emailVerification == EmailVerificationStatus.verified ||
+            account.emailVerification == EmailVerificationStatus.notRequired;
+    });
     _persistence?.save(_launch);
-  }
-
-  void _applyAccount(AuthAccount account, {String? fallbackEmail}) {
-    _launch
-      ..email = account.email ?? fallbackEmail ?? _launch.email
-      ..google = account.signInMethods.contains(SignInMethod.google)
-      ..verified = account.emailVerification == EmailVerificationStatus.verified ||
-          account.emailVerification == EmailVerificationStatus.notRequired;
   }
 
   /// Đăng xuất thật: xoá phiên, về màn chào RD-71 a; chuyến đi vẫn còn.
@@ -167,19 +166,17 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
         },
       ));
 
-  void _verifyEmail(String email, AuthAccount? account) {
-    _push(VerifyEmailScreen(
-      email: email,
-      repository: widget.authRepository,
-      hasSession: account != null,
-      onContinue: () {
-        _pop();
-        if (account == null) return;
-        _applyAccount(account, fallbackEmail: email);
-        _signIn();
-      },
-      onBackToLogin: _pop,
+  Future<bool> _verifyEmail(String email) async {
+    final proceed = await _navigatorKey.currentState?.push(MaterialPageRoute<bool>(
+      builder: (context) => VerifyEmailScreen(
+        email: email,
+        repository: widget.authRepository,
+        hasSession: false,
+        onContinue: () => Navigator.of(context).pop(true),
+        onBackToLogin: _pop,
+      ),
     ));
+    return proceed == true;
   }
 
   @override
