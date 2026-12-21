@@ -167,16 +167,23 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
       ));
 
   Future<bool> _verifyEmail(String email) async {
-    final proceed = await _navigatorKey.currentState?.push(MaterialPageRoute<bool>(
-      builder: (context) => VerifyEmailScreen(
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return false;
+    late final MaterialPageRoute<bool> route;
+    void close(bool proceed) {
+      if (route.isCurrent) navigator.pop(proceed);
+    }
+
+    route = MaterialPageRoute<bool>(
+      builder: (_) => VerifyEmailScreen(
         email: email,
         repository: widget.authRepository,
         hasSession: false,
-        onContinue: () => Navigator.of(context).pop(true),
-        onBackToLogin: _pop,
+        onContinue: () => close(true),
+        onBackToLogin: () => close(false),
       ),
-    ));
-    return proceed == true;
+    );
+    return await navigator.push(route) == true;
   }
 
   @override

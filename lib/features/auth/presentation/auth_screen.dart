@@ -200,6 +200,7 @@ class _AuthScreenState extends State<AuthScreen> {
     switch (created) {
       case Ok() || Err(failure: ApiFailure(code: 'AUTH_IDENTITY_EMAIL_IN_USE')):
         // Chỉ giữ mật khẩu trong lần gọi này, không chuyển nó cho route RD-72.
+        _email.text = email;
         _go(AuthPage.login);
         final proceed = await widget.onVerifyEmail?.call(email);
         if (mounted && proceed == true) await _signInLive(repository, email, password);
