@@ -252,5 +252,89 @@ void main() {
             termsVersion: any(named: 'termsVersion'),
           ));
     });
+
+    testWidgets('Google: mất mạng ở hộp chọn tài khoản thì hiện câu mất mạng, Thử lại mở lại hộp chọn', (tester) async {
+      var calls = 0;
+      when(() => repository.signInWithGoogle()).thenAnswer((_) async => ++calls == 1
+          ? const Err(OfflineFailure())
+          : const Ok(NeedsConsent(email: 'hoaian@example.com', displayName: 'Hoài An')));
+      await tester.pumpWidget(host(AuthPage.login));
+
+      await tapOnce(tester, find.byType(GoogleButton));
+      await tester.pump();
+
+      expect(find.text(_offlineMessage), findsOneWidget);
+      expect(find.byKey(const Key('google-consent')), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 500)); // snackbar trượt vào hẳn
+      await tester.tap(find.text(L10n.retry));
+      await tester.pumpAndSettle();
+
+      verify(() => repository.signInWithGoogle()).called(2);
+      expect(find.byKey(const Key('google-consent')), findsOneWidget);
+    });
+
+    testWidgets('Google lần đầu: mất mạng ở bước hoàn tất đăng ký thì hiện câu mất mạng, Thử lại hoàn tất', (tester) async {
+      var calls = 0;
+      when(() => repository.signInWithGoogle())
+          .thenAnswer((_) async => const Ok(NeedsConsent(email: 'moi@example.com', displayName: 'Mới')));
+      when(() => repository.completeGoogleSignUp(
+            termsVersion: any(named: 'termsVersion'),
+            displayName: any(named: 'displayName'),
+          )).thenAnswer((_) async => ++calls == 1 ? const Err(OfflineFailure()) : Ok(testAccount(email: 'moi@example.com')));
+      await tester.pumpWidget(host(AuthPage.welcome));
+      await tester.tap(find.text(L10n.authContinueGoogle));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('google-consent')));
+      await tester.pump();
+
+      await tapOnce(tester, find.widgetWithText(FilledButton, L10n.authCreateAccount));
+      await tester.pump();
+
+      expect(find.text(_offlineMessage), findsOneWidget);
+      expect(googleDone, 0);
+
+      await tester.pump(const Duration(milliseconds: 500)); // snackbar trượt vào hẳn
+      await tester.tap(find.text(L10n.retry));
+      await tester.pumpAndSettle();
+
+      verify(() => repository.completeGoogleSignUp(termsVersion: '2026-12', displayName: 'Mới')).called(2);
+      expect(googleDone, 1);
+    });
+
+    testWidgets('đổi sang trang khác thì snackbar mất mạng cũ biến mất, không còn Thử lại của thao tác cũ', (tester) async {
+      when(() => repository.signInWithEmail(email: any(named: 'email'), password: any(named: 'password')))
+          .thenAnswer((_) async => const Err(OfflineFailure()));
+      await tester.pumpWidget(host(AuthPage.login));
+      await fillLogin(tester);
+      await tapOnce(tester, find.widgetWithText(FilledButton, L10n.authLogin));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(L10n.retry), findsOneWidget);
+
+      await tapOnce(tester, find.text(L10n.authSignup).last);
+      await tester.pumpAndSettle();
+
+      expect(find.text(_offlineMessage), findsNothing);
+      expect(find.text(L10n.retry), findsNothing);
+    });
+
+    testWidgets('rời màn rồi bấm Thử lại của snackbar cũ thì không ném lỗi và không gọi lại backend', (tester) async {
+      when(() => repository.signInWithEmail(email: any(named: 'email'), password: any(named: 'password')))
+          .thenAnswer((_) async => const Err(OfflineFailure()));
+      await tester.pumpWidget(host(AuthPage.login));
+      await fillLogin(tester);
+      await tapOnce(tester, find.widgetWithText(FilledButton, L10n.authLogin));
+      await tester.pump();
+
+      await tester.pumpWidget(authHost(const Scaffold(body: SizedBox())));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text(L10n.retry), findsOneWidget, reason: 'snackbar nằm ở ScaffoldMessenger của MaterialApp nên còn lại');
+
+      await tester.tap(find.text(L10n.retry));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      verify(() => repository.signInWithEmail(email: 'hoaian@example.com', password: 'dulich2026')).called(1);
+    });
   });
 }
