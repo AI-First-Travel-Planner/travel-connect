@@ -135,10 +135,17 @@ void main() {
       expect(find.text('Hoài An'), findsNothing);
       expect(find.text('Bình'), findsNothing);
 
-      repo.fetchFailure = null;
+      repo
+        ..fetchFailure = null
+        ..fetchGate = Completer<void>();
       await tester.tap(find.text(_vi.stateRetry));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      // Đang đọc lại: hiện trạng thái đang tải, không để nguyên câu lỗi cũ.
+      expect(find.text(_vi.stateErrorMessage), findsNothing);
+      expect(find.byType(StateView), findsOneWidget);
 
+      repo.fetchGate!.complete();
+      await tester.pumpAndSettle();
       expect(repo.fetchCount, 2);
       expect(find.text('Bình'), findsOneWidget);
     });

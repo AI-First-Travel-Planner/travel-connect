@@ -125,6 +125,21 @@ void main() {
     expect(_inSheet(find.text('Giới thiệu tối đa 280 ký tự.')), findsOneWidget);
   });
 
+  testWidgets('422 chỉ có ô ngoài ba ô của tấm: vẫn báo lỗi trong tấm, không im lặng', (tester) async {
+    final repo = FakeProfileRepository(profile: _binh)
+      ..saveFailure = const ApiFailure(
+        code: 'COMMON_VALIDATION_FAILED',
+        fieldErrors: [FieldError(field: 'profileVisibility', code: 'INVALID', messageVi: 'Không hợp lệ.')],
+      );
+    await _openSheet(tester, repo);
+
+    await tester.tap(_inSheet(find.widgetWithText(AppButton, L10n.save)));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(_inSheet(find.text(_vi.stateErrorMessage)), findsOneWidget);
+  });
+
   testWidgets('lỗi máy chủ khác và mất mạng: giữ tấm và chữ đang sửa, báo lỗi trong tấm', (tester) async {
     final repo = FakeProfileRepository(profile: _binh)..saveFailure = const ServerFailure();
     await _openSheet(tester, repo);
