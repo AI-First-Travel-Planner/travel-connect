@@ -37,6 +37,6 @@ Câu chốt nguyên văn: "mục tiêu bên App cài Firebase Auth xong chạy l
 - Quên mật khẩu, xác minh email, liên kết trong thư (`forgot_password_screen`, `verify_email_screen`, `unverified_email_screen`, `email_link_screen`) vẫn dùng token giả của `LocalAccountService`.
 - `app.dart` `_rememberAccount(email)` đọc `LocalAccountService`, nên bản thật chưa hiện đúng "đã xác minh"/"Google" ở Cài đặt; đăng xuất và xoá tài khoản ở Cài đặt chưa gọi `signOut`/`deleteAccount`, nên phiên Firebase còn nguyên sau khi đăng xuất trong app.
 - Nút đăng nhập/đăng ký chỉ chặn bấm lặp, chưa hiện vòng chờ; đếm lần sai và khoá tạm vẫn là của luồng giả (bản thật dựa vào `too-many-requests` của Firebase).
-- Chưa chạy thử trên điện thoại với staging thật.
+- Sang xác nhận đã thử thành công luồng đăng nhập trên Android staging. Commit nền của TASK-012 là `cd6f94f644853456ea441529410b071f8d3ff0fb`.
 
 Phạm vi: `lib/core/firebase/firebase_identity_client.dart` là seam duy nhất import `firebase_auth` và `google_sign_in` (rule 03 luật 4). Token chỉ nằm trong kho của Firebase SDK.
