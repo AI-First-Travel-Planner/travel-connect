@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
@@ -181,7 +182,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _busy = true);
     final legal = await repository.fetchLegal();
     if (legal case Err(failure: final failure)) {
-      _endLive(failure, signup: true);
+      _endLive(failure, signup: true, retry: () => _registerLive(repository, username, email, password));
       return;
     }
     final termsVersion = (legal as Ok<LegalInfo>).value.termsVersion;
@@ -198,7 +199,7 @@ class _AuthScreenState extends State<AuthScreen> {
         _expired = false;
         widget.onVerifyEmail?.call(email);
       case Err(failure: final failure):
-        _showFailure(failure, signup: true);
+        _showFailure(failure, signup: true, retry: () => _registerLive(repository, username, email, password));
     }
   }
 
@@ -216,7 +217,7 @@ class _AuthScreenState extends State<AuthScreen> {
       case Ok():
         setState(() => _message = L10n.authLiveError);
       case Err(failure: final failure):
-        _showFailure(failure);
+        _showFailure(failure, retry: () => _signInLive(repository, email, password));
     }
   }
 
@@ -243,7 +244,7 @@ class _AuthScreenState extends State<AuthScreen> {
       case Ok():
         break;
       case Err(failure: final failure):
-        _showFailure(failure);
+        _showFailure(failure, retry: () => _googleLive(repository));
     }
   }
 
@@ -252,7 +253,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _busy = true);
     final legal = await repository.fetchLegal();
     if (legal case Err(failure: final failure)) {
-      _endLive(failure);
+      _endLive(failure, retry: () => _completeGoogleLive(repository));
       return;
     }
     final created = await repository.completeGoogleSignUp(
@@ -267,18 +268,26 @@ class _AuthScreenState extends State<AuthScreen> {
         widget.onAccount?.call(account.email ?? _googleEmail);
         widget.onGoogle?.call();
       case Err(failure: final failure):
-        _showFailure(failure);
+        _showFailure(failure, retry: () => _completeGoogleLive(repository));
     }
   }
 
-  void _endLive(Failure failure, {bool signup = false}) {
+  void _endLive(Failure failure, {bool signup = false, VoidCallback? retry}) {
     if (!mounted) return;
     setState(() => _busy = false);
-    _showFailure(failure, signup: signup);
+    _showFailure(failure, signup: signup, retry: retry);
   }
 
   /// Lỗi của đường backend: ô form nếu liên quan một ô, còn lại hiện ở dòng thông báo (đăng nhập) hoặc snackbar.
-  void _showFailure(Failure failure, {bool signup = false}) {
+  /// Mất mạng hiện snackbar MSG-NET kèm "Thử lại" gọi lại đúng thao tác (page spec auth-*, MASTER).
+  void _showFailure(Failure failure, {bool signup = false, VoidCallback? retry}) {
+    if (failure is OfflineFailure) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+        content: Text(context.l10n.stateOfflineMessage),
+        action: retry == null ? null : SnackBarAction(label: L10n.retry, onPressed: retry),
+      ));
+      return;
+    }
     final code = failure is ApiFailure ? failure.code : null;
     final text = code == _invalidCredential
         ? L10n.authWrongCredentials
