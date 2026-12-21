@@ -1,5 +1,8 @@
 // RD-72: quên mật khẩu, gọi `requestPasswordReset` (account-api.md §2.5).
 
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
@@ -54,6 +57,27 @@ void main() {
       expect(find.text(L10n.authBackToLogin), findsWidgets);
     });
   }
+
+  testWidgets('RD-72g hiển thị và gửi lại đúng email đã gửi dù ô nhập thay đổi khi chờ', (tester) async {
+    final response = Completer<Result<bool>>();
+    when(() => repo.requestPasswordReset(any())).thenAnswer((_) => response.future);
+    await pump(tester);
+    await tester.enterText(find.byType(TextField), ' First@example.com ');
+    final send = find.text(L10n.authSendLink);
+    await tester.ensureVisible(send);
+    await tester.tap(send);
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'second@example.com');
+    response.complete(const Ok(true));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('first@example.com'), findsOneWidget);
+    final resend = find.text(L10n.authResend);
+    await tester.ensureVisible(resend);
+    await tester.tap(resend);
+    await tester.pumpAndSettle();
+    verify(() => repo.requestPasswordReset('first@example.com')).called(2);
+  });
 
   testWidgets('lỗi máy chủ hiện gửi thất bại', (tester) async {
     when(() => repo.requestPasswordReset(any())).thenAnswer(
