@@ -30,7 +30,7 @@ class AppButton extends StatelessWidget {
     final enabled = onPressed != null && !busy;
     final (bg, fg) = switch (variant) {
       AppButtonVariant.primary => (AppColors.primary, AppColors.onPrimary),
-      AppButtonVariant.tonal => (AppColors.primaryContainer, AppColors.onPrimaryContainer),
+      AppButtonVariant.tonal => (AppColors.surfaceVariant, AppColors.primary),
       AppButtonVariant.secondary => (AppColors.surface, AppColors.primary),
       AppButtonVariant.text => (AppColors.surface.withValues(alpha: 0), AppColors.primary),
       AppButtonVariant.destructive => (AppColors.error, AppColors.onPrimary),
@@ -49,7 +49,7 @@ class AppButton extends StatelessWidget {
         else if (icon != null)
           Icon(icon, size: 20),
         if (busy || icon != null) const SizedBox(width: 8),
-        Flexible(child: Text(label, style: AppTypography.label.copyWith(color: enabled ? fg : AppColors.textMuted), textAlign: TextAlign.center)),
+        Flexible(child: Text(label, style: AppTypography.label.copyWith(color: fg), textAlign: TextAlign.center)),
       ],
     );
 

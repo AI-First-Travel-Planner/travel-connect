@@ -215,7 +215,7 @@ class AppStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
       AppStatusTone.neutral => (AppColors.surfaceVariant, AppColors.textSecondary),
-      AppStatusTone.planned => (AppColors.primaryContainer, AppColors.onPrimaryContainer),
+      AppStatusTone.planned => (AppColors.surfaceVariant, AppColors.primary),
       AppStatusTone.going => (AppColors.success, AppColors.onPrimary),
       AppStatusTone.warn => (AppColors.warningContainer, AppColors.onWarningContainer),
       AppStatusTone.fail => (AppColors.error, AppColors.onPrimary),
@@ -397,21 +397,11 @@ class AppSection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  title,
-                  style: AppTypography.titleSm.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
+                Text(title, style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),
                 if (sub != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      sub!,
-                      style: AppTypography.caption.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                    child: Text(sub!, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
                   ),
               ],
             ),

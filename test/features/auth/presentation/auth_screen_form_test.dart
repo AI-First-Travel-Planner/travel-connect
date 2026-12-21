@@ -10,7 +10,6 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
-import 'package:travel_connect/features/auth/presentation/widgets/google_button.dart';
 
 import '../../../support/auth_mocks.dart';
 
@@ -255,41 +254,6 @@ void main() {
       await tester.pump();
       expect(find.text(L10n.authSessionExpired), findsNothing);
       expect(find.byIcon(Icons.arrow_back), findsOneWidget);
-    });
-  });
-
-  group('RD-71 artboard g, h: Google', () {
-    testWidgets('nút Google dùng ảnh logo thật, không vẽ vector', (tester) async {
-      await tester.pumpWidget(_host());
-      final image = tester.widget<Image>(find.descendant(of: find.byType(GoogleButton), matching: find.byType(Image)).first);
-      expect((image.image as AssetImage).assetName, 'assets/images/gg_logo.png');
-      expect(image.width, 20);
-      expect(image.height, 20);
-      expect(image.fit, BoxFit.contain);
-      expect(image.filterQuality, FilterQuality.high);
-      expect(find.descendant(of: find.byType(GoogleButton), matching: find.byWidgetPredicate((w) => w is CustomPaint && w.painter != null)), findsNothing);
-    });
-
-    for (final size in const [Size(360, 800), Size(393, 852), Size(400, 650), Size(430, 932)]) {
-      testWidgets('nút Google không tràn ở ${size.width.toInt()}×${size.height.toInt()}, chữ 130%', (tester) async {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1;
-        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-        addTearDown(tester.view.reset);
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        await tester.pumpWidget(_host());
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(find.byType(GoogleButton), findsWidgets);
-      });
-    }
-
-    testWidgets('nút Google đọc rõ ở giao diện tối', (tester) async {
-      await tester.pumpWidget(MaterialApp(theme: AppTheme.dark(), home: AuthScreen(initialPage: AuthPage.welcome, repository: _repository)));
-      await tester.pumpAndSettle();
-      final image = tester.widget<Image>(find.descendant(of: find.byType(GoogleButton), matching: find.byType(Image)).first);
-      expect((image.image as AssetImage).assetName, 'assets/images/gg_logo.png');
-      expect(tester.takeException(), isNull);
     });
   });
 

@@ -16,12 +16,6 @@ import 'package:travel_connect/features/profile/presentation/widgets/me_avatar.d
 import 'package:travel_connect/features/profile/presentation/widgets/visited_map.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
-/// Ngày tương đối để test không phụ thuộc ngày chạy.
-DateTime _soon([int days = 7]) {
-  final d = DateTime.now().add(Duration(days: days));
-  return DateTime(d.year, d.month, d.day);
-}
-
 void _test(String description, Future<void> Function(WidgetTester, AppState) body) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = const Size(1200, 3600);
@@ -207,8 +201,8 @@ void main() {
   _test('có chuyến: tab chuyến đi liệt kê chuyến, mở xem nhanh', (tester, state) async {
     state.addTrip(TripDraft(
       destinations: const [Destination(name: 'Hội An', province: 'Đà Nẵng')],
-      start: _soon(),
-      end: _soon(9),
+      start: DateTime(2026, 12, 20),
+      end: DateTime(2026, 12, 22),
     ));
     await tester.pumpAndSettle();
 
@@ -224,8 +218,8 @@ void main() {
   _test('chạm ghim thành phố mở tấm thành phố', (tester, state) async {
     state.addTrip(TripDraft(
       destinations: const [Destination(name: 'Huế', province: 'Huế')],
-      start: _soon(),
-      end: _soon(9),
+      start: DateTime(2026, 12, 20),
+      end: DateTime(2026, 12, 22),
     ));
     await tester.pumpAndSettle();
     await _tap(tester, find.byType(VisitedMap));
@@ -239,8 +233,8 @@ void main() {
   _test('tấm thành phố: chạm chuyến trong thành phố mở chi tiết lịch trình', (tester, state) async {
     state.addTrip(TripDraft(
       destinations: const [Destination(name: 'Huế', province: 'Huế')],
-      start: _soon(),
-      end: _soon(9),
+      start: DateTime(2026, 12, 20),
+      end: DateTime(2026, 12, 22),
     ));
     await tester.pumpAndSettle();
     await _tap(tester, find.byType(VisitedMap));
@@ -252,8 +246,8 @@ void main() {
   _test('tấm riêng tư: đổi chuyến sang chỉ link rồi công khai', (tester, state) async {
     state.addTrip(TripDraft(
       destinations: const [Destination(name: 'Huế', province: 'Huế')],
-      start: _soon(),
-      end: _soon(9),
+      start: DateTime(2026, 12, 20),
+      end: DateTime(2026, 12, 22),
     ));
     await tester.pumpAndSettle();
     await _tap(tester, find.text('${L10n.meTabTrips} 1'));
@@ -315,8 +309,8 @@ void main() {
   _test('bản đồ lớn: phóng to, thu nhỏ, quay lại', (tester, state) async {
     state.addTrip(TripDraft(
       destinations: const [Destination(name: 'Huế', province: 'Huế')],
-      start: _soon(),
-      end: _soon(9),
+      start: DateTime(2026, 12, 20),
+      end: DateTime(2026, 12, 22),
     ));
     await tester.pumpAndSettle();
     await _tap(tester, find.byIcon(Icons.open_in_full));

@@ -370,7 +370,7 @@ class _RoutePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RoutePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _RoutePainter oldDelegate) => false;
 }
 
 class _Composer extends StatelessWidget {

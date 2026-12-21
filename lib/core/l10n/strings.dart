@@ -298,9 +298,8 @@ abstract final class L10n {
   static const authNewPasswordRequired = 'Nhập mật khẩu mới.';
   static const authReenterRequired = 'Nhập lại mật khẩu mới.';
   static const authPasswordMismatch = 'Hai mật khẩu chưa giống nhau.';
+  static const authOpenVerifyMail = 'Mở hộp thư xác minh';
   static const authReviewVerifyMail = 'Xem lại hộp thư xác minh';
-  static const authStillUsable = 'Bạn vẫn dùng đầy đủ ứng dụng trong lúc chưa xác minh.';
-  static String authUnverifiedBanner(String email) => 'Email $email chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.';
   static const authLocked = 'Bạn đã nhập sai mật khẩu 5 lần. Đăng nhập bằng mật khẩu tạm khoá 15 phút. Vui lòng thử lại sau.';
   static String authLockRemaining(String time) => 'Còn $time';
   static const authSessionExpired = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
