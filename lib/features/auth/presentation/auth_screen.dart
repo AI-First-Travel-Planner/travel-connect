@@ -95,6 +95,8 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _go(AuthPage page) {
+    // Snackbar của thao tác ở trang cũ (kể cả "Thử lại") không còn nghĩa ở trang mới.
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     setState(() {
       _page = page;
       _message = '';
@@ -178,7 +180,7 @@ class _AuthScreenState extends State<AuthScreen> {
   /// Đăng ký thật: `GET /account/legal` lấy phiên bản điều khoản, rồi tạo danh tính và `POST /account/me`.
   /// Backend gửi thư xác minh khi tạo tài khoản (account-api §2.3), nên chỉ cần sang bước xác minh.
   Future<void> _registerLive(AuthRepository repository, String username, String email, String password) async {
-    if (_busy) return;
+    if (!mounted || _busy) return; // "Thử lại" của snackbar cũ có thể chạy sau khi màn đã đóng
     setState(() => _busy = true);
     final legal = await repository.fetchLegal();
     if (legal case Err(failure: final failure)) {
@@ -204,7 +206,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _signInLive(AuthRepository repository, String email, String password) async {
-    if (_busy) return;
+    if (!mounted || _busy) return;
     setState(() => _busy = true);
     final result = await repository.signInWithEmail(email: email, password: password);
     if (!mounted) return;
@@ -223,7 +225,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   /// Hộp chọn tài khoản Google do hệ điều hành hiện; không dùng bảng chọn giả.
   Future<void> _googleLive(AuthRepository repository) async {
-    if (_busy) return;
+    if (!mounted || _busy) return;
     setState(() => _busy = true);
     final result = await repository.signInWithGoogle();
     if (!mounted) return;
@@ -249,7 +251,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _completeGoogleLive(AuthRepository repository) async {
-    if (_busy) return;
+    if (!mounted || _busy) return;
     setState(() => _busy = true);
     final legal = await repository.fetchLegal();
     if (legal case Err(failure: final failure)) {
