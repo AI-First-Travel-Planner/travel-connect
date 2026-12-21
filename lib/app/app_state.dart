@@ -28,13 +28,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Trang cá nhân (RD-36): tên, ảnh đại diện, giới thiệu, người theo dõi.
+  /// Trang cá nhân (RD-36): ảnh đại diện và người theo dõi. Tên, tên người dùng, giới thiệu
+  /// đọc và lưu qua máy chủ (`myProfileControllerProvider`, TASK-016).
   final MeProfile me = MeProfile();
-
-  void saveMe(MeProfile edited) {
-    me.setFrom(edited);
-    notifyListeners();
-  }
 
   void changeMePhoto(String? photo) {
     me.photo = photo;
