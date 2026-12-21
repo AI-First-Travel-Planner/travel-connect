@@ -238,41 +238,63 @@ void main() {
     return launch;
   }
 
-  testWidgets('RD-72 khi email trùng chỉ đưa về đăng nhập', (tester) async {
-    when(() => _repo.registerWithEmail(
-          displayName: any(named: 'displayName'),
-          email: any(named: 'email'),
-          password: any(named: 'password'),
-          termsVersion: any(named: 'termsVersion'),
-        )).thenAnswer((_) async => const Err(ApiFailure(
-          code: 'AUTH_IDENTITY_EMAIL_IN_USE',
-          messageVi: 'Email này đã có tài khoản.',
-        )));
-    final launch = await register(tester);
-    expect(find.text('Email này đã có tài khoản.'), findsNothing);
-    final resend = find.byKey(const Key('resend-verification'));
-    await tester.ensureVisible(resend);
-    await tester.tap(resend);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('thư rác'), findsOneWidget);
-    await tester.ensureVisible(find.text(L10n.authContinue));
-    await tester.tap(find.text(L10n.authContinue));
-    await tester.pumpAndSettle();
-    expect(find.text(L10n.authForgot), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField).first).controller?.text, 'hoaian@example.com');
-    expect(launch.signedIn, isFalse);
-    verifyNever(() => _repo.resendVerificationEmail());
-  });
+  for (final duplicate in [false, true]) {
+    group(duplicate ? 'RD-72 email đã đăng ký' : 'RD-72 email mới', () {
+      setUp(() {
+        if (duplicate) {
+          when(() => _repo.registerWithEmail(
+                displayName: any(named: 'displayName'),
+                email: any(named: 'email'),
+                password: any(named: 'password'),
+                termsVersion: any(named: 'termsVersion'),
+              )).thenAnswer((_) async => const Err(ApiFailure(
+                code: 'AUTH_IDENTITY_EMAIL_IN_USE',
+                messageVi: 'Email này đã có tài khoản.',
+              )));
+        }
+      });
 
-  testWidgets('RD-72 chỉ mở phiên đăng ký mới khi bấm Tiếp tục', (tester) async {
-    final launch = await register(tester);
-    await tester.ensureVisible(find.text(L10n.authContinue));
-    await tester.tap(find.text(L10n.authContinue));
-    await tester.pumpAndSettle();
-    expect(find.text(L10n.homeQuestion), findsOneWidget);
-    expect(launch.signedIn, isTrue);
-    expect(launch.email, 'hoaian@example.com');
-    expect(launch.google, isFalse);
-    expect(launch.verified, isFalse);
-  });
+      testWidgets('gửi lại hiện hướng dẫn chung, quay lại về đăng nhập', (tester) async {
+        final launch = await register(tester);
+        expect(find.text('Email này đã có tài khoản.'), findsNothing);
+        final resend = find.byKey(const Key('resend-verification'));
+        await tester.ensureVisible(resend);
+        await tester.tap(resend);
+        await tester.pumpAndSettle();
+        expect(find.text(L10n.authInboxHelp), findsOneWidget);
+        verifyNever(() => _repo.resendVerificationEmail());
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text(L10n.authForgot), findsOneWidget);
+        expect(tester.widget<TextField>(find.byType(TextField).last).controller?.text, isEmpty);
+        verifyNever(() => _repo.signInWithEmail(email: any(named: 'email'), password: any(named: 'password')));
+        expect(launch.signedIn, isFalse);
+      });
+
+      for (final valid in [false, true]) {
+        testWidgets(valid ? 'Tiếp tục đăng nhập thành công' : 'Tiếp tục sai mật khẩu giữ màn đăng nhập', (tester) async {
+          if (!valid) {
+            when(() => _repo.signInWithEmail(email: 'hoaian@example.com', password: 'dulich2026'))
+                .thenAnswer((_) async => const Err(ApiFailure(code: 'AUTH_IDENTITY_INVALID_CREDENTIAL', messageVi: 'Sai.')));
+          }
+          final launch = await register(tester);
+          await tester.ensureVisible(find.text(L10n.authContinue));
+          await tester.tap(find.text(L10n.authContinue));
+          await tester.pumpAndSettle();
+          verify(() => _repo.signInWithEmail(email: 'hoaian@example.com', password: 'dulich2026')).called(1);
+          expect(launch.signedIn, valid);
+          if (valid) {
+            expect(find.text(L10n.homeQuestion), findsOneWidget);
+            expect(launch.email, 'hoaian@example.com');
+            expect(launch.google, isFalse);
+            expect(launch.verified, isFalse);
+          } else {
+            expect(find.text(L10n.authWrongCredentials), findsOneWidget);
+            expect(find.text(L10n.authForgot), findsOneWidget);
+            expect(tester.widget<TextField>(find.byType(TextField).first).controller?.text, 'hoaian@example.com');
+          }
+        });
+      }
+    });
+  }
 }
