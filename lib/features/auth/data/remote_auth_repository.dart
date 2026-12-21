@@ -21,12 +21,10 @@ class IdentityAccessTokenSource implements AccessTokenSource {
 /// Triển khai [AuthRepository] nối thật `travel-backend` (`account-api.md` v1.2) và seam [IdentityClient].
 class RemoteAuthRepository implements AuthRepository {
   RemoteAuthRepository({
-    required AuthApi api,
-    required IdentityClient identity,
+    required this._api,
+    required this._identity,
     String Function()? keyGenerator,
-  })  : _api = api,
-        _identity = identity,
-        _newKey = keyGenerator ?? generateUuidV7;
+  }) : _newKey = keyGenerator ?? generateUuidV7;
 
   final AuthApi _api;
   final IdentityClient _identity;
