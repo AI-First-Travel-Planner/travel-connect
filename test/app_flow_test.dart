@@ -201,4 +201,19 @@ void main() {
       expect(launch.verified, isFalse);
     });
   });
+
+  Future<void> openRecovery(WidgetTester tester, LaunchStore launch) async {
+    await tester.pumpWidget(_app(launch: launch));
+    await tester.tap(find.text(L10n.authLogin));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, ' hoaian@example.com ');
+    await tester.ensureVisible(find.text(L10n.authForgot));
+    await tester.tap(find.text(L10n.authForgot));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Quên mật khẩu giữ email đã nhập ở màn đăng nhập', (tester) async {
+    await openRecovery(tester, LaunchStore(onboarded: true));
+    expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, 'hoaian@example.com');
+  });
 }
