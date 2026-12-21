@@ -140,7 +140,7 @@ void main() {
       expect(verifyEmail, 'hoaian@example.com');
     });
 
-    testWidgets('email đã có tài khoản thì báo ở ô email, không sang bước xác minh', (tester) async {
+    testWidgets('email đã có tài khoản vẫn sang bước kiểm tra hộp thư', (tester) async {
       when(() => repository.registerWithEmail(
             displayName: any(named: 'displayName'),
             email: any(named: 'email'),
@@ -155,8 +155,8 @@ void main() {
       await fillSignup(tester);
       await tapVisible(tester, find.text(L10n.authCreateAccount).last);
 
-      expect(find.text('Email này đã có tài khoản.'), findsOneWidget);
-      expect(verifyEmail, isNull);
+      expect(find.text('Email này đã có tài khoản.'), findsNothing);
+      expect(verifyEmail, 'hoaian@example.com');
     });
 
     testWidgets('form chưa hợp lệ thì không gọi backend', (tester) async {

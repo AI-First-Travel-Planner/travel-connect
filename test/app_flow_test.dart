@@ -114,7 +114,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.textContaining(L10n.authEmailSent), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text(L10n.authCheckInbox), findsOneWidget);
     expect(find.text(L10n.homeQuestion), findsNothing);
     expect(launch.signedIn, isFalse);
   });
@@ -215,5 +216,58 @@ void main() {
   testWidgets('Quên mật khẩu giữ email đã nhập ở màn đăng nhập', (tester) async {
     await openRecovery(tester, LaunchStore(onboarded: true));
     expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, 'hoaian@example.com');
+  });
+
+  Future<LaunchStore> register(WidgetTester tester) async {
+    final launch = LaunchStore(onboarded: true, google: true, verified: true);
+    await tester.pumpWidget(_app(launch: launch));
+    await tester.tap(find.text(L10n.authSignupEmail));
+    await tester.pumpAndSettle();
+    const fields = ['Hoài An', 'hoaian@example.com', 'dulich2026', 'dulich2026'];
+    for (var i = 0; i < fields.length; i++) {
+      await tester.enterText(find.byType(TextField).at(i), fields[i]);
+    }
+    for (final action in [find.byKey(const Key('consent')), find.text(L10n.authCreateAccount)]) {
+      await tester.ensureVisible(action);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text(L10n.authCheckInbox), findsOneWidget);
+    expect(launch.signedIn, isFalse);
+
+    return launch;
+  }
+
+  testWidgets('RD-72 khi email trùng chỉ đưa về đăng nhập', (tester) async {
+    when(() => _repo.registerWithEmail(
+          displayName: any(named: 'displayName'),
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+          termsVersion: any(named: 'termsVersion'),
+        )).thenAnswer((_) async => const Err(ApiFailure(
+          code: 'AUTH_IDENTITY_EMAIL_IN_USE',
+          messageVi: 'Email này đã có tài khoản.',
+        )));
+    final launch = await register(tester);
+    expect(find.text('Email này đã có tài khoản.'), findsNothing);
+    await tester.ensureVisible(find.text(L10n.authContinue));
+    await tester.tap(find.text(L10n.authContinue));
+    await tester.pumpAndSettle();
+    expect(find.text(L10n.authForgot), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField).first).controller?.text, 'hoaian@example.com');
+    expect(launch.signedIn, isFalse);
+    verifyNever(() => _repo.resendVerificationEmail());
+  });
+
+  testWidgets('RD-72 chỉ mở phiên đăng ký mới khi bấm Tiếp tục', (tester) async {
+    final launch = await register(tester);
+    await tester.ensureVisible(find.text(L10n.authContinue));
+    await tester.tap(find.text(L10n.authContinue));
+    await tester.pumpAndSettle();
+    expect(find.text(L10n.homeQuestion), findsOneWidget);
+    expect(launch.signedIn, isTrue);
+    expect(launch.email, 'hoaian@example.com');
+    expect(launch.google, isFalse);
+    expect(launch.verified, isFalse);
   });
 }
