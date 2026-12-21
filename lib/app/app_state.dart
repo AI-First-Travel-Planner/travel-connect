@@ -12,7 +12,9 @@ import '../core/utils/format.dart';
 /// và phương án đang chờ chọn. Dữ liệu nằm trong bộ nhớ; nối backend thì thay
 /// phần lưu trữ ở tầng data của từng feature.
 class AppState extends ChangeNotifier {
-  AppState({bool seedNotices = true}) {
+  /// Thông báo mẫu chỉ để xem giao diện RD-05; contract chưa có nên bản thật
+  /// không nạp (BUG-007).
+  AppState({bool seedNotices = false}) {
     if (seedNotices) _seedNotices();
   }
 

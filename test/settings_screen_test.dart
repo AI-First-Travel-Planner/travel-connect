@@ -1,7 +1,7 @@
 // Widget test Cài đặt (RD-39): khung chính a, ngôn ngữ b, tiền tệ c, giao diện
 // tối d, loại thông báo e, dùng khi mất mạng f/g/h/i/k, chưa xác minh email l,
 // mã giới thiệu m, góp ý n, đăng xuất o/p, cùng lối vào Hồ sơ du lịch và các
-// màn Quyền riêng tư, Người đã chặn, Xoá tài khoản.
+// màn Quyền riêng tư, Người đã chặn; Xoá tài khoản tạm báo chưa xây.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,7 +15,6 @@ import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
-import 'package:travel_connect/features/profile/presentation/account_delete_screen.dart';
 import 'package:travel_connect/features/profile/presentation/blocked_people_screen.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/offline_screen.dart';
@@ -251,11 +250,10 @@ void main() {
     expect(find.text(L10n.settingsFeedbackSent), findsOneWidget);
   });
 
-  _test('Quyền riêng tư, Người đã chặn, Xoá tài khoản mở đúng màn', (tester, _, _) async {
+  _test('Quyền riêng tư, Người đã chặn mở đúng màn', (tester, _, _) async {
     for (final (label, type) in [
       (L10n.settingsPrivacy, PrivacyScreen),
       (L10n.settingsBlockedPeople, BlockedPeopleScreen),
-      (L10n.settingsDeleteAccount, AccountDeleteScreen),
     ]) {
       await tester.scrollUntilVisible(find.text(label), 200, scrollable: find.byType(Scrollable).first);
       await _tap(tester, find.text(label));
@@ -263,6 +261,14 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_back));
       await tester.pumpAndSettle();
     }
+  });
+
+  // Xoá tài khoản tạm khoá tới khi nối deleteAccount() (BUG-008).
+  _test('Xoá tài khoản báo chưa xây', (tester, _, _) async {
+    await tester.scrollUntilVisible(find.text(L10n.settingsDeleteAccount), 200, scrollable: find.byType(Scrollable).first);
+    await _tap(tester, find.text(L10n.settingsDeleteAccount));
+    expect(find.text(L10n.meNotBuilt), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   _test('lối vào Hồ sơ du lịch mở RD-73', (tester, _, _) async {

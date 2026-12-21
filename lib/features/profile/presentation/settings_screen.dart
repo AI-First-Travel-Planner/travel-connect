@@ -8,7 +8,6 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../onboarding/presentation/intro_screen.dart';
-import 'account_delete_screen.dart';
 import 'blocked_people_screen.dart';
 import 'notifications_settings_screen.dart';
 import 'offline_screen.dart';
@@ -327,7 +326,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       icon: Icons.delete_outline,
                       title: L10n.settingsDeleteAccount,
                       destructive: true,
-                      onTap: () => _openScreen(const AccountDeleteScreen()),
+                      onTap: _notBuilt,
                     ),
                   ]),
                   Padding(

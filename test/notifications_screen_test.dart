@@ -57,7 +57,7 @@ void _test(
     tester.view.physicalSize = const Size(1200, 4200);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final appState = state ?? AppState();
+    final appState = state ?? AppState(seedNotices: true);
     addTearDown(appState.dispose);
     final launch = store ?? LaunchStore(notificationsOn: true);
     launch.darkMode = dark;
@@ -254,13 +254,13 @@ void main() {
   });
 
   _test('g: chưa có chuyến thì màn khoá hiện trạng thái chờ', (tester, _, _) async {
-    await tester.pumpWidget(_Host(store: LaunchStore(), state: AppState(), home: const LockReminderScreen()));
+    await tester.pumpWidget(_Host(store: LaunchStore(), state: AppState(seedNotices: true), home: const LockReminderScreen()));
     await tester.pumpAndSettle();
     expect(find.text(L10n.noticeLockEmpty), findsOneWidget);
   });
 
   test('handleNoticeAction là lối duy nhất cho Nhận lời/Từ chối, đổi hàm là nối được RD-13', () {
-    final state = AppState();
+    final state = AppState(seedNotices: true);
     addTearDown(state.dispose);
     final join = state.handleNoticeAction(NoticeAcceptInvite(state.invites.first.id));
     expect(join?.message, startsWith(L10n.noticeInviteJoined));
@@ -320,7 +320,7 @@ void main() {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     await tester.pumpWidget(AppScope(
-      state: AppState(),
+      state: AppState(seedNotices: true),
       child: LaunchScope(
         store: LaunchStore(notificationsOn: false),
         child: MaterialApp(
@@ -353,7 +353,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     for (final size in [const Size(360, 800), const Size(393, 852), const Size(400, 650), const Size(430, 932)]) {
       tester.view.physicalSize = size * 3;
-      final state = AppState();
+      final state = AppState(seedNotices: true);
       await tester.pumpWidget(AppScope(
         state: state,
         child: LaunchScope(
