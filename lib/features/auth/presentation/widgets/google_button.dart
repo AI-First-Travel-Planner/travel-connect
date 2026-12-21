@@ -1,9 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/tokens/app_colors.dart';
-import '../../../../core/design_system/tokens/app_illustration.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 
 class GoogleButton extends StatelessWidget {
@@ -35,7 +32,13 @@ class GoogleButton extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const SizedBox(width: 22, height: 22, child: CustomPaint(painter: _GoogleLogoPainter())),
+                    Image.asset(
+                      'assets/images/gg_logo.png',
+                      width: 20,
+                      height: 20,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                    ),
                     const SizedBox(width: 12),
                     Flexible(
                       child: Text(
@@ -55,36 +58,4 @@ class GoogleButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _GoogleLogoPainter extends CustomPainter {
-  const _GoogleLogoPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 48, size.height / 48);
-
-    const center = Offset(24, 24);
-    const radius = 17.0;
-    const stroke = 8.5;
-
-    Paint arc(Color color) => Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
-
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    canvas.drawArc(rect, math.pi * 1.25, math.pi * 0.5, false, arc(AppIllustration.googleRed));
-    canvas.drawArc(rect, math.pi * 0.75, math.pi * 0.5, false, arc(AppIllustration.googleYellow));
-    canvas.drawArc(rect, math.pi * 0.25, math.pi * 0.5, false, arc(AppIllustration.googleGreen));
-    canvas.drawArc(rect, math.pi * -0.25, math.pi * 0.5, false, arc(AppIllustration.googleBlue));
-
-    canvas.drawRect(
-      const Rect.fromLTRB(24, 20, 45, 28),
-      Paint()..color = AppIllustration.googleBlue,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
