@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/di/data_overrides.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/features/auth/data/remote_auth_repository.dart';
 import 'package:travel_connect/features/auth/domain/identity_client.dart';
 
 class _FakeIdentity implements IdentityClient {
@@ -41,14 +42,14 @@ void main() {
       expect(await container.read(accessTokenSourceProvider).token(), 'token-gia');
     });
 
-    test('bản thật bật nối đăng nhập backend, bản giả thì tắt', () {
-      final remote = ProviderContainer(overrides: remoteOverridesWith(_FakeIdentity()));
-      final fake = ProviderContainer(overrides: fakeOverrides);
-      addTearDown(remote.dispose);
-      addTearDown(fake.dispose);
+    test('bản dev cũng đăng nhập thật: cùng danh tính và nguồn token', () async {
+      final identity = _FakeIdentity();
+      final dev = ProviderContainer(overrides: devOverridesWith(identity));
+      addTearDown(dev.dispose);
 
-      expect(remote.read(liveAuthEnabledProvider), isTrue);
-      expect(fake.read(liveAuthEnabledProvider), isFalse);
+      expect(dev.read(identityClientProvider), same(identity));
+      expect(await dev.read(accessTokenSourceProvider).token(), 'token-gia');
+      expect(dev.read(authRepositoryProvider), isA<RemoteAuthRepository>());
     });
 
     test('remoteOverrides mặc định vẫn là bản chưa cấu hình, token null', () async {

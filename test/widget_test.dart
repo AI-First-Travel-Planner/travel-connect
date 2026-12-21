@@ -8,9 +8,11 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 
+import 'support/auth_mocks.dart';
+
 void main() {
   testWidgets('Trang chủ hiện lời chào và ô kể chuyến đi', (tester) async {
-    await tester.pumpWidget(TravelConnectApp(launch: LaunchStore(onboarded: true, signedIn: true)));
+    await tester.pumpWidget(TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true)));
 
     expect(find.text(L10n.homeQuestion), findsOneWidget);
     expect(find.text(L10n.homeComposerHint), findsOneWidget);
@@ -22,7 +24,7 @@ void main() {
   });
 
   testWidgets('Gõ câu thì bật nút lên lịch và mở màn AI đang lên lịch', (tester) async {
-    await tester.pumpWidget(TravelConnectApp(launch: LaunchStore(onboarded: true, signedIn: true)));
+    await tester.pumpWidget(TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true)));
 
     await tester.enterText(find.byType(TextField), 'Đà Lạt, thích cà phê');
     await tester.pump();
@@ -44,7 +46,7 @@ void main() {
   });
 
   testWidgets('TC-07: MaterialApp.theme là AppTheme.light() của app', (tester) async {
-    await tester.pumpWidget(TravelConnectApp(launch: LaunchStore(onboarded: true, signedIn: true)));
+    await tester.pumpWidget(TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true)));
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme, AppTheme.light());
     expect(app.theme!.useMaterial3, isTrue);

@@ -11,19 +11,17 @@ Widget appRoot(List<Override> overrides, {Widget? child}) {
   return ProviderScope(overrides: overrides, retry: (_, _) => null, child: child ?? const _LiveApp());
 }
 
-/// App thật: bản có backend (`liveAuthEnabledProvider`) đưa `AuthRepository` cho màn đăng nhập,
-/// bản dữ liệu giả để trống và giữ luồng giả.
+/// App thật: màn đăng nhập luôn nhận `AuthRepository` nối Firebase + backend.
 class _LiveApp extends ConsumerWidget {
   const _LiveApp();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final live = ref.watch(liveAuthEnabledProvider);
-    return TravelConnectApp(authRepository: live ? ref.watch(authRepositoryProvider) : null);
+    return TravelConnectApp(authRepository: ref.watch(authRepositoryProvider));
   }
 }
 
-/// Chạy app với bộ provider được chọn: `fakeOverrides` (dev) hoặc `remoteOverrides` (thật).
+/// Chạy app với bộ provider được chọn: `devOverridesWith` (chuyến đi giả) hoặc `remoteOverridesWith`.
 void bootstrap(List<Override> overrides) {
   runApp(appRoot(overrides));
 }

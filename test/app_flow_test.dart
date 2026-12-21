@@ -1,13 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/launch_persistence.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/features/auth/domain/auth_models.dart';
+
+import 'support/auth_mocks.dart';
+
+late MockAuthRepository _repo;
+
+TravelConnectApp _app({LaunchStore? launch, LaunchPersistence? persistence}) =>
+    TravelConnectApp(authRepository: _repo, launch: launch, persistence: persistence);
 
 void main() {
+  setUp(() {
+    _repo = MockAuthRepository();
+    when(() => _repo.fetchLegal()).thenAnswer((_) async => const Ok(testLegal));
+    when(() => _repo.signInWithEmail(email: 'hoaian@example.com', password: 'dulich2026'))
+        .thenAnswer((_) async => Ok(SignedInAccount(testAccount())));
+    when(() => _repo.signInWithGoogle()).thenAnswer((_) async => Ok(SignedInAccount(testAccount())));
+    when(() => _repo.registerWithEmail(
+          displayName: any(named: 'displayName'),
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+          termsVersion: any(named: 'termsVersion'),
+        )).thenAnswer((_) async => Ok(testAccount()));
+    when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(testAccount()));
+  });
+
   testWidgets('mở app lần đầu: RD-70 rồi tới màn chào RD-71', (tester) async {
-    await tester.pumpWidget(TravelConnectApp(launch: LaunchStore()));
+    await tester.pumpWidget(_app(launch: LaunchStore()));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text(L10n.introSkip), findsOneWidget);
 
@@ -17,21 +43,21 @@ void main() {
   });
 
   testWidgets('đã xem onboarding, chưa đăng nhập: mở thẳng màn chào', (tester) async {
-    await tester.pumpWidget(TravelConnectApp(launch: LaunchStore(onboarded: true)));
+    await tester.pumpWidget(_app(launch: LaunchStore(onboarded: true)));
     await tester.pump();
     expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
     expect(find.text(L10n.introSkip), findsNothing);
   });
 
   testWidgets('đã đăng nhập: mở thẳng Trang chủ', (tester) async {
-    await tester.pumpWidget(TravelConnectApp(launch: LaunchStore(onboarded: true, signedIn: true)));
+    await tester.pumpWidget(_app(launch: LaunchStore(onboarded: true, signedIn: true)));
     await tester.pump();
     expect(find.text(L10n.homeQuestion), findsOneWidget);
   });
 
   testWidgets('đăng nhập hợp lệ chuyển về Trang chủ', (tester) async {
     final launch = LaunchStore(onboarded: true);
-    await tester.pumpWidget(TravelConnectApp(launch: launch));
+    await tester.pumpWidget(_app(launch: launch));
 
     await tester.tap(find.text(L10n.authLogin));
     await tester.pumpAndSettle();
@@ -46,12 +72,9 @@ void main() {
 
   testWidgets('chọn tài khoản Google ở màn chào vào Trang chủ', (tester) async {
     final launch = LaunchStore(onboarded: true);
-    await tester.pumpWidget(TravelConnectApp(launch: launch));
+    await tester.pumpWidget(_app(launch: launch));
 
     await tester.tap(find.text(L10n.authContinueGoogle));
-    await tester.pumpAndSettle();
-    expect(find.text(L10n.authGooglePickTitle), findsOneWidget);
-    await tester.tap(find.byKey(const Key('google-an.nguyen@example.com')));
     await tester.pumpAndSettle();
     expect(find.text(L10n.homeQuestion), findsOneWidget);
     expect(launch.signedIn, isTrue);
@@ -59,7 +82,7 @@ void main() {
 
   testWidgets('phiên hết hạn mở đăng nhập kèm lời nhắc, đăng nhập lại thì vào Trang chủ', (tester) async {
     final launch = LaunchStore(onboarded: true, signedIn: true, expired: true);
-    await tester.pumpWidget(TravelConnectApp(launch: launch));
+    await tester.pumpWidget(_app(launch: launch));
     await tester.pumpAndSettle();
 
     expect(find.text(L10n.authSessionExpired), findsOneWidget);
@@ -74,7 +97,7 @@ void main() {
 
   testWidgets('đăng ký hợp lệ không vào Trang chủ, chỉ báo xác minh email', (tester) async {
     final launch = LaunchStore(onboarded: true);
-    await tester.pumpWidget(TravelConnectApp(launch: launch));
+    await tester.pumpWidget(_app(launch: launch));
 
     await tester.tap(find.text(L10n.authSignupEmail));
     await tester.pumpAndSettle();
@@ -89,6 +112,7 @@ void main() {
     await tester.ensureVisible(find.text(L10n.authCreateAccount));
     await tester.tap(find.text(L10n.authCreateAccount));
     await tester.pump();
+    await tester.pump();
 
     expect(find.textContaining(L10n.authEmailSent), findsOneWidget);
     expect(find.text(L10n.homeQuestion), findsNothing);
@@ -96,7 +120,7 @@ void main() {
   });
 
   testWidgets('quay lại từ đăng ký về màn chào', (tester) async {
-    await tester.pumpWidget(TravelConnectApp(launch: LaunchStore(onboarded: true)));
+    await tester.pumpWidget(_app(launch: LaunchStore(onboarded: true)));
     await tester.tap(find.text(L10n.authSignupEmail));
     await tester.pumpAndSettle();
     expect(find.text(L10n.authSignupSub), findsOneWidget);
@@ -108,7 +132,7 @@ void main() {
 
   testWidgets('trạng thái onboarding được giữ sau khi khởi động lại', (tester) async {
     final persistence = await LaunchPersistence.memory();
-    await tester.pumpWidget(TravelConnectApp(persistence: persistence));
+    await tester.pumpWidget(_app(persistence: persistence));
     await tester.pumpAndSettle();
 
     expect(find.text(L10n.introSkip), findsOneWidget);
@@ -117,10 +141,64 @@ void main() {
     expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(TravelConnectApp(persistence: persistence));
+    await tester.pumpWidget(_app(persistence: persistence));
     await tester.pumpAndSettle();
 
     expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
     expect(find.text(L10n.introSkip), findsNothing);
+  });
+
+  group('ghi tài khoản vào phiên từ backend', () {
+    testWidgets('đăng nhập Google: google và verified lấy từ fetchAccount', (tester) async {
+      when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(testAccount(
+            email: 'an.nguyen@example.com',
+            methods: const [SignInMethod.google],
+            verification: EmailVerificationStatus.notRequired,
+          )));
+      final launch = LaunchStore(onboarded: true);
+      await tester.pumpWidget(_app(launch: launch));
+
+      await tester.tap(find.text(L10n.authContinueGoogle));
+      await tester.pumpAndSettle();
+
+      verify(() => _repo.fetchAccount()).called(1);
+      expect(launch.email, 'an.nguyen@example.com');
+      expect(launch.google, isTrue);
+      expect(launch.verified, isTrue);
+    });
+
+    testWidgets('đăng nhập email chưa xác minh: google và verified đều false', (tester) async {
+      final launch = LaunchStore(onboarded: true, google: true, verified: true);
+      await tester.pumpWidget(_app(launch: launch));
+
+      await tester.tap(find.text(L10n.authLogin));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), 'hoaian@example.com');
+      await tester.enterText(find.byType(TextField).at(1), 'dulich2026');
+      await tester.tap(find.widgetWithText(FilledButton, L10n.authLogin));
+      await tester.pumpAndSettle();
+
+      expect(launch.email, 'hoaian@example.com');
+      expect(launch.google, isFalse);
+      expect(launch.verified, isFalse);
+    });
+
+    testWidgets('fetchAccount lỗi thì giữ email vừa đăng nhập, không đoán google/verified', (tester) async {
+      when(() => _repo.fetchAccount()).thenAnswer((_) async => const Err(NetworkFailure()));
+      final launch = LaunchStore(onboarded: true);
+      await tester.pumpWidget(_app(launch: launch));
+
+      await tester.tap(find.text(L10n.authLogin));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), 'hoaian@example.com');
+      await tester.enterText(find.byType(TextField).at(1), 'dulich2026');
+      await tester.tap(find.widgetWithText(FilledButton, L10n.authLogin));
+      await tester.pumpAndSettle();
+
+      expect(launch.signedIn, isTrue);
+      expect(launch.email, 'hoaian@example.com');
+      expect(launch.google, isFalse);
+      expect(launch.verified, isFalse);
+    });
   });
 }

@@ -2,9 +2,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
-import '../../features/auth/data/account_service.dart';
 import '../../features/auth/data/auth_api.dart';
-import '../../features/auth/data/fake_auth_repository.dart';
 import '../../features/auth/data/remote_auth_repository.dart';
 import '../../features/auth/data/unconfigured_identity_client.dart';
 import '../../features/auth/domain/auth_repository.dart';
@@ -32,10 +30,6 @@ final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => throw UnimplementedError('authRepositoryProvider chưa được override'),
 );
 
-/// Bật ở bản thật: màn đăng nhập gọi [authRepositoryProvider] (Firebase + backend). Bản dev giữ luồng giả
-/// của `LocalAccountService`, nên mặc định tắt.
-final liveAuthEnabledProvider = Provider<bool>((ref) => false);
-
 final fixtureLoaderProvider = Provider<FixtureLoader>(
   (ref) => throw UnimplementedError('fixtureLoaderProvider chưa được override'),
 );
@@ -51,35 +45,9 @@ final _apiClientOverride = apiClientProvider.overrideWith((ref) {
   return client;
 });
 
-/// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
-/// đổi một domain sang backend là sửa một dòng ở [remoteOverrides].
-///
-/// Bản dev (`main_dev.dart`): giữ dữ liệu giả, token giả theo account.md §5, fixture có độ trễ 400 ms.
-final List<Override> fakeOverrides = [
-  tripManageRepositoryProvider.overrideWith(
-    (ref, source) => FakeTripManageRepository(
-      source: source,
-      loader: ref.watch(fixtureLoaderProvider),
-      tokens: ref.watch(accessTokenSourceProvider),
-      scenario: () => ref.read(mockScenarioProvider),
-    ),
-  ),
-  authRepositoryProvider.overrideWith((ref) => FakeAuthRepository(LocalAccountService())),
-  accessTokenSourceProvider.overrideWithValue(const StaticAccessTokenSource('mock:user-a')),
-  fixtureLoaderProvider.overrideWithValue(FixtureLoader(rootBundle, const Duration(milliseconds: 400))),
-  _apiClientOverride,
-];
-
-/// Bản thật (`main.dart`): nối `travel-backend`, không đọc fixture (master plan §2 luật 3).
-/// [identity] là danh tính đăng nhập: `main.dart` truyền `FirebaseIdentityClient` khi Firebase khởi tạo được,
-/// ngược lại dùng [UnconfiguredIdentityClient] (báo "chưa cấu hình").
-List<Override> remoteOverridesWith(IdentityClient identity) => [
-      // Chưa có backend chuyến đi: các màn cũ tiếp tục dùng chuyến trong phiên.
-      tripManageRepositoryProvider.overrideWith(
-        (ref, source) => FakeTripManageRepository(source: source, scenario: () => ref.read(mockScenarioProvider)),
-      ),
+/// Đăng nhập ở mọi bản: Firebase ([identity]) + `travel-backend`, không còn tài khoản giả (Sang chốt 21/12).
+List<Override> _authOverrides(IdentityClient identity) => [
       identityClientProvider.overrideWithValue(identity),
-      liveAuthEnabledProvider.overrideWithValue(true),
       accessTokenSourceProvider.overrideWith(
         (ref) => IdentityAccessTokenSource(ref.watch(identityClientProvider)),
       ),
@@ -91,6 +59,39 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       ),
       _apiClientOverride,
     ];
+
+/// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
+/// đổi một domain sang backend là sửa một dòng ở đây.
+///
+/// Bản dev (`main_dev.dart`): đăng nhập thật; chuyến đi đọc fixture (độ trễ 400 ms) vì backend chưa có
+/// endpoint chuyến đi. Fixture chọn theo token giả account.md §5 nên repo giả giữ token riêng,
+/// không dùng token Firebase của [accessTokenSourceProvider].
+List<Override> devOverridesWith(IdentityClient identity) => [
+      tripManageRepositoryProvider.overrideWith(
+        (ref, source) => FakeTripManageRepository(
+          source: source,
+          loader: ref.watch(fixtureLoaderProvider),
+          tokens: const StaticAccessTokenSource('mock:user-a'),
+          scenario: () => ref.read(mockScenarioProvider),
+        ),
+      ),
+      fixtureLoaderProvider.overrideWithValue(FixtureLoader(rootBundle, const Duration(milliseconds: 400))),
+      ..._authOverrides(identity),
+    ];
+
+/// Bản thật (`main.dart`): nối `travel-backend`, không đọc fixture (master plan §2 luật 3).
+/// [identity] là danh tính đăng nhập: `main.dart` / `main_dev.dart` truyền `FirebaseIdentityClient` khi Firebase
+/// khởi tạo được, ngược lại dùng [UnconfiguredIdentityClient] (báo "chưa cấu hình").
+List<Override> remoteOverridesWith(IdentityClient identity) => [
+      // Chưa có backend chuyến đi: các màn cũ tiếp tục dùng chuyến trong phiên.
+      tripManageRepositoryProvider.overrideWith(
+        (ref, source) => FakeTripManageRepository(source: source, scenario: () => ref.read(mockScenarioProvider)),
+      ),
+      ..._authOverrides(identity),
+    ];
+
+/// Bản dev khi chưa gắn Firebase (test).
+final List<Override> devOverrides = devOverridesWith(const UnconfiguredIdentityClient());
 
 /// Bản thật khi chưa gắn Firebase (test và trường hợp thiếu cấu hình).
 final List<Override> remoteOverrides = remoteOverridesWith(const UnconfiguredIdentityClient());

@@ -6,9 +6,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
-import 'package:travel_connect/features/auth/data/account_service.dart';
 import 'package:travel_connect/features/auth/data/auth_api.dart';
-import 'package:travel_connect/features/auth/data/fake_auth_repository.dart';
 import 'package:travel_connect/features/auth/data/remote_auth_repository.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/domain/identity_client.dart';
@@ -269,21 +267,6 @@ void main() {
       final account = (result as Ok<AuthAccount>).value;
       expect(account.signInMethods, [SignInMethod.unknown]);
       expect(account.emailVerification, EmailVerificationStatus.unknown);
-    });
-  });
-
-  group('FakeAuthRepository giữ luồng dev offline', () {
-    test('đăng nhập đúng và sai mật khẩu, quên mật khẩu giữ reason', () async {
-      final fake = FakeAuthRepository(LocalAccountService(latency: Duration.zero));
-
-      final ok = await fake.signInWithEmail(email: 'hoaian@example.com', password: 'dulich2026');
-      expect((ok as Ok<SignInOutcome>).value, isA<SignedInAccount>());
-
-      final wrong = await fake.signInWithEmail(email: 'hoaian@example.com', password: 'sai');
-      expect(((wrong as Err<SignInOutcome>).failure as ApiFailure).code, 'AUTH_INVALID_CREDENTIALS');
-
-      final resetGoogle = await fake.requestPasswordReset('an.nguyen@example.com');
-      expect(((resetGoogle as Err<bool>).failure as ApiFailure).reason, 'google_only');
     });
   });
 }

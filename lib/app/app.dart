@@ -11,8 +11,9 @@ import '../core/l10n/gen/app_localizations.dart';
 import '../core/l10n/strings.dart';
 import '../core/design_system/app_theme.dart';
 import '../core/design_system/tokens/app_colors.dart';
-import 'package:travel_connect/features/auth/data/account_service.dart';
+import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/domain/auth_repository.dart';
+import '../core/result/result.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
 import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';
 import 'package:travel_connect/features/auth/presentation/verify_email_screen.dart';
@@ -21,10 +22,10 @@ import 'package:travel_connect/features/trip_create/presentation/home_screen.dar
 
 /// Điểm vào ứng dụng Travel Connect UI v2.
 class TravelConnectApp extends StatefulWidget {
-  const TravelConnectApp({super.key, this.launch, this.persistence, this.authRepository});
+  const TravelConnectApp({super.key, required this.authRepository, this.launch, this.persistence});
 
-  /// Có giá trị (bản thật) thì màn đăng nhập gọi backend; bỏ trống thì dùng tài khoản giả trong máy.
-  final AuthRepository? authRepository;
+  /// Đăng nhập, quên mật khẩu, xác minh email đi qua Firebase + backend.
+  final AuthRepository authRepository;
 
   /// Trạng thái khởi động có sẵn (dùng cho test, preview).
   final LaunchStore? launch;
@@ -40,7 +41,6 @@ enum _Stage { loading, onboarding, auth, home }
 
 class _TravelConnectAppState extends State<TravelConnectApp> {
   final _appState = AppState();
-  final _accounts = LocalAccountService();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   final _navigatorKey = GlobalKey<NavigatorState>();
   late LaunchStore _launch = widget.launch ?? LaunchStore();
@@ -93,13 +93,24 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   void _signIn() => _go(_Stage.home, signedIn: true);
 
   /// Ghi tài khoản vừa đăng nhập để Cài đặt biết email, cách đăng nhập và đã
-  /// xác minh hay chưa.
+  /// xác minh hay chưa; `google` và `verified` lấy từ backend (`GET /account/me`).
   void _rememberAccount(String email) {
-    final account = _accounts.account(email);
-    _launch
-      ..email = email
-      ..google = account?.google ?? false
-      ..verified = account?.verified ?? false;
+    _launch.email = email;
+    _persistence?.save(_launch);
+    _syncAccount();
+  }
+
+  Future<void> _syncAccount() async {
+    final result = await widget.authRepository.fetchAccount();
+    if (!mounted || result is! Ok<AuthAccount>) return;
+    final account = result.value;
+    setState(() {
+      _launch
+        ..email = account.email ?? _launch.email
+        ..google = account.signInMethods.contains(SignInMethod.google)
+        ..verified = account.emailVerification == EmailVerificationStatus.verified ||
+            account.emailVerification == EmailVerificationStatus.notRequired;
+    });
     _persistence?.save(_launch);
   }
 
@@ -135,7 +146,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   void _pop() => _navigatorKey.currentState?.pop();
 
   void _forgotPassword() => _push(ForgotPasswordScreen(
-        service: _accounts,
+        repository: widget.authRepository,
         onBack: _pop,
         onLogin: () {
           _pop();
@@ -151,7 +162,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
     _notice('${L10n.authEmailSent} $email');
     _push(VerifyEmailScreen(
       email: email,
-      service: _accounts,
+      repository: widget.authRepository,
       onContinue: _pop,
       onBackToLogin: _pop,
     ));
@@ -188,7 +199,6 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
             _Stage.loading => const Scaffold(body: SizedBox.shrink()),
             _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
             _Stage.auth => AuthScreen(
-                service: _accounts,
                 repository: widget.authRepository,
                 sessionExpired: _launch.expired,
                 onGoogle: _signIn,

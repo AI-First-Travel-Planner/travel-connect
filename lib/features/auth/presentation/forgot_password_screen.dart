@@ -3,34 +3,35 @@ import 'package:flutter/material.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
-import '../data/account_service.dart';
+import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
+import '../domain/auth_repository.dart';
 import 'widgets/auth_field.dart';
 import 'widgets/auth_hero.dart';
 import 'widgets/auth_status.dart';
+
+enum _ResetRequest { sent, failed, noAccount, googleAccount, unverified }
 
 /// RD-72: quên mật khẩu. Chưa gửi thì hiện form email; gửi xong hiện trạng thái
 /// "Đã gửi liên kết" với nút gửi lại.
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({
     super.key,
-    required this.service,
+    required this.repository,
     this.initialEmail = '',
     this.onBack,
     this.onLogin,
     this.onGoogle,
     this.onOpenMail,
-    this.onOpenLink,
   });
 
-  final LocalAccountService service;
+  /// Gửi yêu cầu đặt lại mật khẩu qua backend (`account-api.md` §2.5).
+  final AuthRepository repository;
   final String initialEmail;
   final VoidCallback? onBack;
   final VoidCallback? onLogin;
   final VoidCallback? onGoogle;
   final VoidCallback? onOpenMail;
-
-  /// Mở trang đặt mật khẩu mới từ liên kết trong email.
-  final ValueChanged<String>? onOpenLink;
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -69,26 +70,38 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (formatError != null) return;
 
     setState(() => _sending = true);
-    final result = await widget.service.requestPasswordReset(email);
+    final result = _fromRepository(await widget.repository.requestPasswordReset(email.toLowerCase()));
     if (!mounted) return;
     setState(() {
       _sending = false;
-      _googleHint = result == ResetRequest.googleAccount;
-      _unverifiedHint = result == ResetRequest.unverified;
+      _googleHint = result == _ResetRequest.googleAccount;
+      _unverifiedHint = result == _ResetRequest.unverified;
       switch (result) {
-        case ResetRequest.sent:
+        case _ResetRequest.sent:
           _sent = true;
-        case ResetRequest.noAccount:
+        case _ResetRequest.noAccount:
           _message = L10n.authNoAccountMessage;
-        case ResetRequest.googleAccount:
+        case _ResetRequest.googleAccount:
           _message = L10n.authGoogleNoPassword;
-        case ResetRequest.unverified:
+        case _ResetRequest.unverified:
           _message = L10n.authUnverifiedReset;
-        case ResetRequest.failed:
+        case _ResetRequest.failed:
           _message = L10n.authSendFailed;
       }
     });
   }
+
+  /// Ánh xạ kết quả backend (`account-api.md` §2.5) sang trạng thái màn hình.
+  _ResetRequest _fromRepository(Result<bool> result) => switch (result) {
+        Ok() => _ResetRequest.sent,
+        Err(failure: ApiFailure(code: 'ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE', :final reason)) => switch (reason) {
+            'not_found' => _ResetRequest.noAccount,
+            'google_only' => _ResetRequest.googleAccount,
+            'email_unverified' => _ResetRequest.unverified,
+            _ => _ResetRequest.failed,
+          },
+        Err() => _ResetRequest.failed,
+      };
 
   void _resend() {
     setState(() => _sent = false);
@@ -98,7 +111,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     if (_sent) {
-      final token = widget.service.resetToken(_email.text.trim());
       return AuthStatusPage(
         onBack: widget.onLogin,
         icon: Icons.send_outlined,
@@ -120,13 +132,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           AuthTextButton(label: L10n.authResend, onPressed: _resend),
           if (widget.onOpenMail != null)
             AuthTextButton(label: L10n.authOpenMail, onPressed: widget.onOpenMail, icon: Icons.mail_outline),
-          if (token != null && widget.onOpenLink != null)
-            AuthTextButton(
-              key: const Key('open-reset-link'),
-              label: L10n.authPasswordResetTitle,
-              onPressed: () => widget.onOpenLink!(token),
-              icon: Icons.link,
-            ),
         ],
       );
     }

@@ -27,6 +27,8 @@ import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart
 import 'package:travel_connect/features/itinerary_options/presentation/options_screen.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
+import 'support/auth_mocks.dart';
+
 void _test(String description, Future<void> Function(WidgetTester) body) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = const Size(2400, 2400);
@@ -112,8 +114,8 @@ void main() {
     _test('RD-11 qua Trang chủ, sửa và xoá cùng chuyến (dev: $dev)', (tester) async {
       await tester.pumpWidget(
         appRoot(
-          dev ? fakeOverrides : remoteOverrides,
-          child: TravelConnectApp(launch: LaunchStore(onboarded: true, signedIn: true)),
+          dev ? devOverrides : remoteOverrides,
+          child: TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true)),
         ),
       );
       await tester.pumpAndSettle();
@@ -237,7 +239,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(
       appRoot(
-        fakeOverrides,
+        devOverrides,
         child: AppScope(
           state: AppState(),
           child: MaterialApp(theme: AppTheme.light(), home: const TripsScreen()),
