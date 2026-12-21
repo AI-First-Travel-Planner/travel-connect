@@ -207,6 +207,7 @@ void main() {
       expect(find.text(L10n.retry), findsOneWidget);
       expect(loggedIn, 0);
 
+      await tester.pump(const Duration(milliseconds: 500)); // snackbar trượt vào hẳn
       await tester.tap(find.text(L10n.retry));
       await tester.pumpAndSettle();
 
@@ -227,6 +228,7 @@ void main() {
       expect(tester.widget<TextField>(find.byType(TextField).at(1)).controller?.text, 'hoaian@example.com');
       expect(verifyEmail, isNull);
 
+      await tester.pump(const Duration(milliseconds: 500)); // snackbar trượt vào hẳn
       await tester.tap(find.text(L10n.retry));
       await tester.pumpAndSettle();
 
