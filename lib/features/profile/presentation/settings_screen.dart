@@ -8,6 +8,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../onboarding/presentation/intro_screen.dart';
+import '../../auth/presentation/widgets/verify_banner.dart';
 import 'account_delete_screen.dart';
 import 'blocked_people_screen.dart';
 import 'notifications_settings_screen.dart';
@@ -127,11 +128,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (sent == true) _notice(L10n.settingsFeedbackSent);
   }
 
-  void _resendEmail() {
-    final email = _launch?.email;
-    _notice(email == null ? L10n.authResendFailed : '${L10n.authEmailSent} $email');
-  }
-
   Future<void> _signOut() async {
     final ok = await showAppDialog(
       context: context,
@@ -171,22 +167,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     verified: verified,
                   ),
                   if (!verified) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const AppBanner(text: L10n.settingsVerifyBanner, tone: AppBannerTone.warning),
-                          const SizedBox(height: AppSpace.s2),
-                          AppButton(
-                            label: L10n.settingsResendEmail,
-                            variant: AppButtonVariant.tonal,
-                            icon: Icons.mail_outline,
-                            onPressed: _resendEmail,
-                          ),
-                        ],
-                      ),
-                    ),
+                    const VerifyEmailBanner(showTitle: true),
+                    const SizedBox(height: AppSpace.s3),
                   ],
                   _Group(children: [
                     _Row(
