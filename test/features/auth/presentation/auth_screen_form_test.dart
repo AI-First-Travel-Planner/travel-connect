@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
@@ -216,6 +217,11 @@ void main() {
     await _tapVisible(tester, find.widgetWithText(FilledButton, L10n.authLogin));
     await tester.pumpAndSettle();
     expect(find.text(L10n.authWrongCredentials), findsOneWidget);
+
+    final errorMessage = find.text(L10n.authWrongCredentials);
+    final errorContainer = find.ancestor(of: errorMessage, matching: find.byType(Container)).first;
+    final decoration = tester.widget<Container>(errorContainer).decoration! as BoxDecoration;
+    expect(decoration.color, AppColors.error.withValues(alpha: 0.08));
   });
 
   testWidgets('đăng nhập có nút Google và không có trường tên/xác nhận', (tester) async {
