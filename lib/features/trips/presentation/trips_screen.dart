@@ -12,6 +12,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
+import '../../auth/presentation/widgets/verify_banner.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
 import '../../profile/presentation/offline_screen.dart';
@@ -54,36 +55,44 @@ class TripsScreen extends StatelessWidget {
             )
           : null,
       body: state.trips.isEmpty && pendingJobs.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.luggage_outlined, size: 56, color: AppColors.textSecondary),
-                    const SizedBox(height: 12),
-                    Text(L10n.tripsEmpty, style: AppTypography.titleMd),
-                    const SizedBox(height: 4),
-                    Text(L10n.tripsEmptyHint, textAlign: TextAlign.center, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                    const SizedBox(height: 16),
-                    AppButton(
-                      label: L10n.homePlan,
-                      icon: Icons.auto_awesome,
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen())),
+          ? Column(
+              children: [
+                const VerifyEmailBanner(),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.luggage_outlined, size: 56, color: AppColors.textSecondary),
+                          const SizedBox(height: 12),
+                          Text(L10n.tripsEmpty, style: AppTypography.titleMd),
+                          const SizedBox(height: 4),
+                          Text(L10n.tripsEmptyHint, textAlign: TextAlign.center, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                          const SizedBox(height: 16),
+                          AppButton(
+                            label: L10n.homePlan,
+                            icon: Icons.auto_awesome,
+                            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen())),
+                          ),
+                          const SizedBox(height: 4),
+                          AppButton(
+                            label: L10n.tripsFillManually,
+                            variant: AppButtonVariant.text,
+                            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen())),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    AppButton(
-                      label: L10n.tripsFillManually,
-                      variant: AppButtonVariant.text,
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen())),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               children: [
+                const VerifyEmailBanner(),
                 if (offline?.on == true) ...[
                   AppBanner(text: L10n.offlineBadge, tone: AppBannerTone.info),
                   const SizedBox(height: 8),
