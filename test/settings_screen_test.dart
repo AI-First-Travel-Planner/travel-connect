@@ -15,6 +15,8 @@ import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/auth/data/account_scope.dart';
+import 'package:travel_connect/features/auth/data/account_service.dart';
 import 'package:travel_connect/features/profile/presentation/account_delete_screen.dart';
 import 'package:travel_connect/features/profile/presentation/blocked_people_screen.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
@@ -42,11 +44,14 @@ class _HostState extends State<_Host> {
       child: LaunchScope(
         store: widget.store,
         onChanged: () => setState(() {}),
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: widget.store.darkMode ? ThemeMode.dark : ThemeMode.light,
-          home: widget.home,
+        child: AccountScope(
+          service: LocalAccountService(latency: Duration.zero),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: widget.store.darkMode ? ThemeMode.dark : ThemeMode.light,
+            home: widget.home,
+          ),
         ),
       ),
     );
@@ -129,7 +134,7 @@ void main() {
   _test('l: chưa xác minh email hiện dải nhắc và nút gửi lại', (tester, _, _) async {
     expect(find.text(L10n.settingsVerifyBanner), findsOneWidget);
     await _tap(tester, find.widgetWithText(AppButton, L10n.settingsResendEmail));
-    expect(find.textContaining(L10n.authEmailSent), findsOneWidget);
+    expect(find.text(L10n.authResendSuccess), findsOneWidget);
   }, launch: LaunchStore(email: 'moi@example.com'));
 
   _test('b: chọn ngôn ngữ ngay trong màn, lưu vào store', (tester, _, store) async {
