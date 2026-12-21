@@ -42,7 +42,17 @@ Future<TripListResult> loadTrips(TripManageRepository repository, {int limit = 5
     }
     items.addAll(page.items);
     if (items.length == total) {
-      return TripListResult(items: items, counts: first.counts, pagination: first.pagination);
+      // Máy chủ không trả counts (staging) và sắp theo updatedAt: tính và sắp lại trên toàn bộ các trang.
+      int count(TripPhase group) => items.where((t) => !t.isPending && t.phase == group).length;
+      return TripListResult(
+        items: sortTripsForList(items),
+        counts: (
+          ongoing: count(TripPhase.ongoing),
+          upcoming: count(TripPhase.upcoming),
+          past: count(TripPhase.past),
+        ),
+        pagination: first.pagination,
+      );
     }
     if (page.items.isEmpty) throw const ServerFailure();
   }

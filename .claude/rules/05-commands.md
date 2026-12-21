@@ -6,7 +6,7 @@
 | Việc | Lệnh |
 |---|---|
 | Cài đặt | `flutter pub get --enforce-lockfile` |
-| Chạy trên máy thật / giả lập | Đăng nhập luôn qua Firebase + backend staging (Sang chốt 21/12): `flutter run --flavor staging --dart-define-from-file=config/staging.json` · chuyến đi đọc fixture: `flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=config/staging.json` |
+| Chạy trên máy thật / giả lập | Đăng nhập luôn qua Firebase + backend staging (Sang chốt 21/12): `flutter run --flavor staging --dart-define-from-file=config/staging.json` · bản dev cùng gọi staging cho chuyến đi (TASK-019, Sang chốt 21/12; không còn đọc fixture): `flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=config/staging.json` |
 | Test toàn bộ | `flutter test --coverage && bash scripts/ci/check-coverage.sh` |
 | Test trên browser | `flutter test --platform chrome` |
 | Test một feature (vòng sửa nhanh) | `flutter test test/features/<feature>` |

@@ -21,7 +21,7 @@ class _LiveApp extends ConsumerWidget {
   }
 }
 
-/// Chạy app với bộ provider được chọn: `devOverridesWith` (chuyến đi giả) hoặc `remoteOverridesWith`.
+/// Chạy app với bộ provider được chọn: `devOverridesWith` hoặc `remoteOverridesWith` (cùng nối backend staging).
 void bootstrap(List<Override> overrides) {
   runApp(appRoot(overrides));
 }

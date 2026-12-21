@@ -28,6 +28,7 @@ import 'package:travel_connect/features/itinerary_options/presentation/options_s
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import 'support/auth_mocks.dart';
+import 'support/legacy_trip_overrides.dart';
 
 void _test(String description, Future<void> Function(WidgetTester) body) {
   testWidgets(description, (tester) async {
@@ -40,9 +41,11 @@ void _test(String description, Future<void> Function(WidgetTester) body) {
 
 Widget _host(Widget child, {AppState? state}) => appRoot(
   remoteOverrides,
-  child: AppScope(
-    state: state ?? AppState(),
-    child: MaterialApp(theme: AppTheme.light(), home: child),
+  child: withLegacyTrips(
+    AppScope(
+      state: state ?? AppState(),
+      child: MaterialApp(theme: AppTheme.light(), home: child),
+    ),
   ),
 );
 
@@ -115,7 +118,9 @@ void main() {
       await tester.pumpWidget(
         appRoot(
           dev ? devOverrides : remoteOverrides,
-          child: TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true)),
+          child: withLegacyTrips(
+            TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true)),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -159,12 +164,14 @@ void main() {
     await tester.pumpWidget(
       appRoot(
         remoteOverrides,
-        child: AppScope(
-          state: AppState(),
-          child: MaterialApp(
-            home: MediaQuery(
-              data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
-              child: const TripsScreen(),
+        child: withLegacyTrips(
+          AppScope(
+            state: AppState(),
+            child: MaterialApp(
+              home: MediaQuery(
+                data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+                child: const TripsScreen(),
+              ),
             ),
           ),
         ),
@@ -240,9 +247,12 @@ void main() {
     await tester.pumpWidget(
       appRoot(
         devOverrides,
-        child: AppScope(
-          state: AppState(),
-          child: MaterialApp(theme: AppTheme.light(), home: const TripsScreen()),
+        child: withLegacyTrips(
+          AppScope(
+            state: AppState(),
+            child: MaterialApp(theme: AppTheme.light(), home: const TripsScreen()),
+          ),
+          fixtures: true,
         ),
       ),
     );

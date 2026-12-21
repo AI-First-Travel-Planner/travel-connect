@@ -168,4 +168,67 @@ void main() {
       }
     }
   });
+
+  // TASK-019 · TC-08: staging không trả counts và sắp theo updatedAt, nên loadTrips tự tính trên mọi trang.
+  test('loadTrips tính counts từ mọi trang và sắp nhóm theo ngày', () async {
+    TripSummary trip(String id, TripPhase phase, String start, String end) => TripSummary(
+      id: id,
+      phase: phase,
+      startDate: start,
+      endDate: end,
+      membership: const TripMembership(status: MembershipStatus.active),
+      myRole: TripRole.owner,
+    );
+    String day(int i) => (i % 27 + 1).toString().padLeft(2, '0');
+    // Thứ tự máy chủ (updatedAt giảm): xen kẽ các nhóm, 60 chuyến chia hai trang.
+    final all = [
+      for (var i = 0; i < 60; i++)
+        switch (i % 3) {
+          0 => trip('past-$i', TripPhase.past, '2026-01-${day(i)}', '2026-02-${day(i)}'),
+          1 => trip('next-$i', TripPhase.upcoming, '2027-03-${day(i)}', '2027-04-01'),
+          _ => trip('now-$i', TripPhase.ongoing, '2026-12-20', '2026-12-25'),
+        },
+    ];
+    final paged = _PagedRepo(all);
+
+    final result = await loadTrips(paged);
+
+    expect(paged.calls, 2);
+    expect(result.items, hasLength(60));
+    expect(result.counts, (ongoing: 20, upcoming: 20, past: 20));
+    final order = result.items.map((t) => t.phase).toList();
+    expect(order.take(20).every((p) => p == TripPhase.ongoing), isTrue);
+    expect(order.skip(20).take(20).every((p) => p == TripPhase.upcoming), isTrue);
+    expect(order.skip(40).every((p) => p == TripPhase.past), isTrue);
+    final upcoming = result.items.where((t) => t.phase == TripPhase.upcoming).map((t) => t.startDate!).toList();
+    expect(upcoming, [...upcoming]..sort());
+    final past = result.items.where((t) => t.phase == TripPhase.past).map((t) => t.endDate!).toList();
+    expect(past, [...past]..sort((a, b) => b.compareTo(a)));
+  });
+}
+
+/// Repository trả đúng trang theo `limit`/`offset`, `counts` cố ý sai để chứng minh loadTrips không tin nó.
+class _PagedRepo implements TripManageRepository {
+  _PagedRepo(this.all);
+  final List<TripSummary> all;
+  int calls = 0;
+
+  @override
+  Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) async {
+    calls++;
+    final size = limit.clamp(1, 50);
+    return Ok(
+      TripListResult(
+        items: all.skip(offset).take(size).toList(),
+        counts: (ongoing: 0, upcoming: 0, past: 0),
+        pagination: (limit: size, offset: offset, total: all.length),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<TripDeletionPreview>> fetchDeletionPreview(String tripId) => throw UnimplementedError();
+
+  @override
+  Future<Result<DeletedTrip>> deleteTrip(String tripId) => throw UnimplementedError();
 }
