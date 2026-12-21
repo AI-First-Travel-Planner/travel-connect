@@ -34,7 +34,7 @@
 | Analytics, quảng cáo | **Không dùng** | Không thu analytics | E01 |
 
 ## Test
-- Unit + widget: `flutter_test` + `mocktail` · luồng chính: `integration_test` · ảnh chụp máy thật cho mọi thay đổi UI (rule 08)
+- Unit + widget: `flutter_test` + `mocktail` · luồng chính: `integration_test`
 - Lint: `flutter_lints`; `flutter analyze` không cảnh báo mới là điều kiện CI
 - Coverage dòng: `flutter test --coverage` · tối thiểu **≥70% toàn hệ · ≥85% cho luồng tạo chuyến đi và xoá tài khoản** (DECISIONS 25/10), đo ở CI
 
@@ -53,10 +53,10 @@
 | `shared_preferences` | `<ghim khi scaffold>` | Cờ không nhạy cảm | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 | `flutter_secure_storage` | `<ghim khi scaffold>` | Dữ liệu nhạy cảm ở Keystore (NFR-ATP-03) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 | `google_sign_in`, `firebase_auth` | `google_sign_in` `7.2.0` · `firebase_auth` `7.2.0` (ghim 20/12/2026) | Đăng nhập Google, custom token (ADR-E06 `Proposed`). Bảo trì: `firebase_auth` do nhóm FlutterFire, `google_sign_in` do nhóm Flutter, phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 26/10/2026 (ADR-E01) |
-| `firebase_core` | `5.3.0` (ghim 20/12/2026) | Khởi tạo Firebase, bắt buộc cho `firebase_auth`. Bảo trì: nhóm FlutterFire, phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 20/12/2026 (`00-authority` §C) |
-| Plugin Gradle `com.google.gms.google-services` | `4.6.0` (ghim 20/12/2026, `android/settings.gradle.kts`) | Nạp `google-services.json` cho `firebase_auth`; chỉ áp khi file có mặt. Bảo trì: Google, bản 4.6.0 phát hành 11/11/2026 | Apache-2.0 (POM trên Google Maven) | Sang · 20/12/2026 (`00-authority` §C) |
+| `firebase_core` | `5.3.0` (ghim 20/12/2026) | Khởi tạo Firebase, bắt buộc cho `firebase_auth` và `firebase_crashlytics`. Bảo trì: nhóm FlutterFire, phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 20/12/2026 (`00-authority` §C) |
+| Plugin Gradle `com.google.gms.google-services` | `4.6.0` (ghim 20/12/2026, `android/settings.gradle.kts`) | Nạp `google-services.json` cho `firebase_auth`, `firebase_crashlytics`; chỉ áp khi file có mặt. Bảo trì: Google, bản 4.6.0 phát hành 11/11/2026 | Apache-2.0 (POM trên Google Maven) | Sang · 20/12/2026 (`00-authority` §C) |
 | `mapbox_maps_flutter` | `<ghim khi scaffold>` | Bản đồ hiển thị (ADR-E05) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
-| `firebase_crashlytics` | `<ghim khi scaffold>` | Crash (ADR-E09) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
+| `firebase_crashlytics` | `6.2.0` (ghim 20/12/2026) | Crash (ADR-E09). Bảo trì: nhóm FlutterFire, phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 26/10/2026 |
 | `web_socket_channel` | `<ghim khi scaffold>` | Kênh thời gian thực: chat, thông báo, tiến độ lập lịch (realtime.md, CQ-E22); do nhóm Dart duy trì | BSD-3 (theo nhà xuất bản, `<xác nhận khi ghim>`) | Sang · 17/12/2026 |
 | `flutter_test`, `mocktail`, `integration_test`, `flutter_lints` (dev) | `mocktail` `1.0.5` (ghim 20/12/2026); các gói còn lại `<ghim khi scaffold>` | Test và lint. Bảo trì mocktail: felangel, ổn định | `mocktail` MIT (LICENSE trong pub cache); còn lại `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 

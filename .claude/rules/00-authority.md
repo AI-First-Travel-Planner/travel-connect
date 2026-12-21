@@ -31,7 +31,7 @@ Phiên tương tác dùng `AskUserQuestion` (≤4 câu, lựa chọn đề xuấ
 ## §B · Thứ tự TDD — nới hard rule #2
 
 - Bỏ ràng buộc thứ tự commit `test(` trước `feat(` khi người quyết yêu cầu.
-- Giữ: **fix bug vẫn kèm 1 test tái hiện**; thay đổi UI vẫn kèm ảnh chụp máy thật (rule 08).
+- Giữ: **fix bug vẫn kèm 1 test tái hiện**.
 
 ## §C · Phạm vi phiên và dependency — nới hard rule #4, #5
 
