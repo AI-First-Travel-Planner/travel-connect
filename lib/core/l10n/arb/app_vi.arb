@@ -34,6 +34,10 @@
   "@stateOfflineMessage": { "description": "Câu của trạng thái mất mạng (ST-OFFLINE, MSG-NET)." },
   "stateRetry": "Thử lại",
   "@stateRetry": { "description": "Nhãn nút Thử lại ở trạng thái lỗi và mất mạng." },
+  "authLegalOpenFailed": "Không mở được tài liệu. Bạn có thể mở đường dẫn bằng trình duyệt.",
+  "@authLegalOpenFailed": { "description": "Lỗi khi Android không mở được điều khoản hoặc chính sách từ màn Auth." },
+  "authCopyLegalLink": "Sao chép đường dẫn",
+  "@authCopyLegalLink": { "description": "Nút sao chép URL của tài liệu pháp lý." },
   "tripsTitle": "Chuyến đi của tôi",
   "@tripsTitle": {
     "description": "RD-11 · Chuyến đi của tôi"

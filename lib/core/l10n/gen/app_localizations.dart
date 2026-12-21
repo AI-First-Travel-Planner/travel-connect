@@ -172,6 +172,18 @@ abstract class AppLocalizations {
   /// **'Thử lại'**
   String get stateRetry;
 
+  /// Lỗi khi Android không mở được điều khoản hoặc chính sách từ màn Auth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được tài liệu. Bạn có thể mở đường dẫn bằng trình duyệt.'**
+  String get authLegalOpenFailed;
+
+  /// Nút sao chép URL của tài liệu pháp lý.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sao chép đường dẫn'**
+  String get authCopyLegalLink;
+
   /// RD-11 · Chuyến đi của tôi
   ///
   /// In vi, this message translates to:

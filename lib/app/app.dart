@@ -13,6 +13,7 @@ import '../core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/domain/auth_repository.dart';
 import '../core/result/result.dart';
+import 'package:travel_connect/features/auth/presentation/auth_legal_documents.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
 import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';
 import 'package:travel_connect/features/auth/presentation/verify_email_screen.dart';
@@ -42,6 +43,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   final _appState = AppState();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   final _navigatorKey = GlobalKey<NavigatorState>();
+  final _legalDocuments = AuthLegalDocuments();
   late LaunchStore _launch = widget.launch ?? LaunchStore();
   LaunchPersistence? _persistence;
   _Stage _stage = _Stage.loading;
@@ -134,8 +136,18 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
     _persistence?.save(_launch);
   }
 
-  void _notice(String text) {
-    _messengerKey.currentState?.showSnackBar(SnackBar(content: Text(text)));
+  void _openLegalDocument({required bool terms}) {
+    final messenger = _messengerKey.currentState;
+    if (messenger == null) return;
+    _legalDocuments.open(
+      repository: widget.authRepository,
+      messenger: messenger,
+      terms: terms,
+      isAuthVisible: () =>
+          mounted &&
+          _stage == _Stage.auth &&
+          _navigatorKey.currentState?.canPop() == false,
+    );
   }
 
   /// Màn phụ của nhánh xác thực (RD-72): đẩy chồng lên khung hiện tại.
@@ -208,8 +220,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
                 onAccount: _rememberAccount,
                 onForgotPassword: _forgotPassword,
                 onVerifyEmail: _verifyEmail,
-                onTerms: () => _notice('Điều khoản sử dụng'),
-                onPrivacy: () => _notice('Chính sách quyền riêng tư'),
+                onTerms: () => _openLegalDocument(terms: true),
+                onPrivacy: () => _openLegalDocument(terms: false),
               ),
             _Stage.home => const HomeScreen(),
           },

@@ -52,6 +52,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get stateRetry => 'Thử lại';
 
   @override
+  String get authLegalOpenFailed =>
+      'Không mở được tài liệu. Bạn có thể mở đường dẫn bằng trình duyệt.';
+
+  @override
+  String get authCopyLegalLink => 'Sao chép đường dẫn';
+
+  @override
   String get tripsTitle => 'Chuyến đi của tôi';
 
   @override
