@@ -31,7 +31,7 @@ Trả lời hai câu hỏi trước đó:
 - Xoá theo tính năng đã gỡ (không sửa expected để xanh): `test/rd72_auth_test.dart` phần liên kết email, đặt mật khẩu mới, nhắc xác minh, deep link; nhóm khoá 5 lần và chọn Google giả ở `auth_screen_form_test`; nhóm `FakeAuthRepository` ở `remote_auth_repository_test`; `TC-07` "bản giả có token mock:user-a" thay bằng "bản dev chưa có Firebase thì token null"; test `liveAuthEnabledProvider` thay bằng "bản dev dùng cùng danh tính và `RemoteAuthRepository`". Test cấp màn còn giá trị (định dạng email, nút Google, mở hộp thư) gộp vào file màn tương ứng, giữ expected.
 - Thêm: 3 test `_rememberAccount` ở `test/app_flow_test.dart` (Google + `notRequired` → `google`, `verified` true; email chưa xác minh → false; `fetchAccount` lỗi → giữ email, không đoán).
 - Thêm: `test/staging/auth_staging_test.dart` gọi staging thật (`/account/legal`, quên mật khẩu email chưa có, `/account/me` không token). Chạy 21/12: 3/3 đạt.
-- Không vào commit này: 4 dòng kiểm màu khung lỗi ở `auth_screen_form_test` "đăng nhập thiếu trường…" (sửa dở có từ trước, chờ alpha 0.08, màn dùng `AppColors.error` đặc). Vẫn nằm ở cây làm việc và đang đỏ; cần người quyết test hay màn đúng.
+- Không vào commit này: 4 dòng kiểm màu khung lỗi ở `auth_screen_form_test` "đăng nhập thiếu trường…" (sửa dở có từ trước, chờ alpha 0.08, màn dùng `AppColors.error` đặc). Ghi nhận: Sang chốt "Sửa màn, khôi phục test" → test giữ nguyên expected, sửa màn theo `BUG-002` (`fix(BUG-002)`), không đụng hard rule #3.
 - Toàn bộ suite 21/12: 390 đạt, 3 bỏ qua (staging), 1 đỏ là dòng trên.
 
 ## Chưa làm
