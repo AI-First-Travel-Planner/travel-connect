@@ -1,0 +1,196 @@
+// TASK-016 · TC-06, TC-07, TC-08, TC-12: phần hồ sơ của RD-36 đọc từ repository (community-api v0.1.3).
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/app/app_state.dart';
+import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/widgets/state_view.dart';
+import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
+import 'package:travel_connect/features/profile/domain/my_profile.dart';
+import 'package:travel_connect/features/profile/presentation/me_screen.dart';
+import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
+
+final _vi = lookupAppLocalizations(const Locale('vi'));
+
+const _binh = MyProfile(
+  accountId: '01900000-0000-7000-8000-0000000a0002',
+  displayName: 'Bình',
+  username: 'binh_ng',
+  bio: 'Mê biển',
+  followerCount: 3,
+  followingCount: 5,
+);
+
+/// Dựng RD-36 trong `ProviderScope` dùng [repo]. [visible] tắt thì gỡ màn (như rời tab hoặc đăng xuất).
+Future<void> _pump(WidgetTester tester, FakeProfileRepository repo, {ValueNotifier<bool>? visible}) async {
+  tester.view.physicalSize = const Size(1200, 3600);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  final state = AppState();
+  addTearDown(state.dispose);
+  final show = visible ?? ValueNotifier(true);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [profileRepositoryProvider.overrideWithValue(repo)],
+    retry: (_, _) => null,
+    child: AppScope(
+      state: state,
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        home: ValueListenableBuilder<bool>(
+          valueListenable: show,
+          builder: (_, on, _) => on ? const MeScreen() : const SizedBox.shrink(),
+        ),
+      ),
+    ),
+  ));
+}
+
+Finder _atLine() => find.byWidgetPredicate((w) => w is Text && (w.data ?? '').startsWith('@'));
+
+void main() {
+  testWidgets('TC-06 · hiện tên, @tên người dùng, giới thiệu của tài khoản, không còn dữ liệu mẫu', (tester) async {
+    await _pump(tester, FakeProfileRepository(profile: _binh));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bình'), findsOneWidget);
+    expect(find.text('@binh_ng'), findsOneWidget);
+    expect(find.text('Mê biển'), findsOneWidget);
+    expect(find.text('3 ${L10n.meFollowersUnit}'), findsOneWidget);
+    expect(find.text('5 ${L10n.meFollowingUnit}'), findsOneWidget);
+    expect(find.text('Hoài An'), findsNothing);
+  });
+
+  testWidgets('TC-07 · hồ sơ rỗng: "Người dùng", không có dòng @, mời thêm giới thiệu, ẩn hai nút số', (tester) async {
+    await _pump(tester, FakeProfileRepository(profile: const MyProfile(accountId: '01900000-0000-7000-8000-0000000a0003')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(L10n.meUnnamed), findsOneWidget);
+    expect(_atLine(), findsNothing);
+    expect(find.text(L10n.meAddBio), findsOneWidget);
+    expect(find.textContaining(L10n.meFollowersUnit), findsNothing);
+    expect(find.textContaining(L10n.meFollowingUnit), findsNothing);
+  });
+
+  testWidgets('AC-03 · chỉ một số null cũng ẩn cả hai nút số', (tester) async {
+    await _pump(
+      tester,
+      FakeProfileRepository(
+        profile: const MyProfile(accountId: '01900000-0000-7000-8000-0000000a0004', displayName: 'An', followerCount: 4),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining(L10n.meFollowersUnit), findsNothing);
+    expect(find.textContaining(L10n.meFollowingUnit), findsNothing);
+  });
+
+  testWidgets('Q2 · chạm số người theo dõi không mở tấm tên mẫu', (tester) async {
+    await _pump(tester, FakeProfileRepository(profile: _binh));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('3 ${L10n.meFollowersUnit}'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text(L10n.meFollowersTitle), findsNothing);
+  });
+
+  testWidgets('Q1 · không hiện nút Instagram, Facebook trên trang', (tester) async {
+    await _pump(tester, FakeProfileRepository(profile: _binh));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.facebook), findsNothing);
+    expect(find.byTooltip(L10n.meOpenProfileLink(L10n.meInstagram)), findsNothing);
+  });
+
+  group('TC-08 · bốn trạng thái của khung hồ sơ', () {
+    testWidgets('đang tải: hiện StateView, chưa có tên; xong thì hiện hồ sơ', (tester) async {
+      final repo = FakeProfileRepository(profile: _binh)..fetchGate = Completer<void>();
+      await _pump(tester, repo);
+      await tester.pump();
+
+      expect(find.byType(StateView), findsOneWidget);
+      expect(find.text('Bình'), findsNothing);
+      // Lối Đã lưu và Cài đặt vẫn dùng được trong lúc tải.
+      expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+
+      repo.fetchGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(StateView), findsNothing);
+      expect(find.text('Bình'), findsOneWidget);
+    });
+
+    testWidgets('lỗi máy chủ: câu lỗi chung kèm Thử lại; Thử lại đọc lại', (tester) async {
+      final repo = FakeProfileRepository(profile: _binh)..fetchFailure = const ServerFailure();
+      await _pump(tester, repo);
+      await tester.pumpAndSettle();
+
+      expect(find.text(_vi.stateErrorMessage), findsOneWidget);
+      expect(find.text('Hoài An'), findsNothing);
+      expect(find.text('Bình'), findsNothing);
+
+      repo.fetchFailure = null;
+      await tester.tap(find.text(_vi.stateRetry));
+      await tester.pumpAndSettle();
+
+      expect(repo.fetchCount, 2);
+      expect(find.text('Bình'), findsOneWidget);
+    });
+
+    testWidgets('mất mạng: câu mất mạng kèm Thử lại', (tester) async {
+      final repo = FakeProfileRepository(profile: _binh)..fetchFailure = const OfflineFailure();
+      await _pump(tester, repo);
+      await tester.pumpAndSettle();
+
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+      expect(find.text(_vi.stateRetry), findsOneWidget);
+    });
+
+    testWidgets('có dữ liệu: không còn StateView ở khung hồ sơ', (tester) async {
+      await _pump(tester, FakeProfileRepository(profile: _binh));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StateView), findsNothing);
+      expect(find.text(L10n.meEdit), findsOneWidget);
+    });
+  });
+
+  testWidgets('TC-12 · đổi tài khoản: không hiện hồ sơ và bản nháp của tài khoản trước, đọc lại cho tài khoản mới',
+      (tester) async {
+    final repo = FakeProfileRepository(profile: _binh);
+    final visible = ValueNotifier(true);
+    await _pump(tester, repo, visible: visible);
+    await tester.pumpAndSettle();
+    expect(find.text('Bình'), findsOneWidget);
+
+    // Sửa dở ở tài khoản Bình rồi đóng tấm.
+    await tester.tap(find.text(L10n.meEdit));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField)).first, 'Bình nháp');
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pumpAndSettle();
+
+    // Rời màn (đăng xuất), tài khoản khác đăng nhập rồi mở lại.
+    visible.value = false;
+    await tester.pumpAndSettle();
+    repo.profile = const MyProfile(accountId: '01900000-0000-7000-8000-0000000a0009', displayName: 'Chi', username: 'chi_tran');
+    visible.value = true;
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chi'), findsOneWidget);
+    expect(find.text('Bình'), findsNothing);
+    expect(repo.fetchCount, 2);
+
+    await tester.tap(find.text(L10n.meEdit));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Chi')), findsOneWidget);
+    expect(find.text('Bình nháp'), findsNothing);
+  });
+}
