@@ -74,6 +74,11 @@ void main() {
         )).thenAnswer((_) => answer());
   }
 
+  testWidgets('khoá Quên mật khẩu khi không có callback', (tester) async {
+    await tester.pumpWidget(host(AuthPage.login));
+    expect(tester.widget<TextButton>(find.widgetWithText(TextButton, L10n.authForgot)).onPressed, isNull);
+  });
+
   group('đang tải', () {
     testWidgets('đăng nhập: chờ backend thì nút hiện vòng chờ, khoá bấm, xong thì vào app', (tester) async {
       final pending = Completer<Result<SignInOutcome>>();
