@@ -8,8 +8,25 @@ import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/di/data_overrides.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
+import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 
 import '../../support/auth_mocks.dart';
+
+/// Nguồn chuyến cục bộ rỗng, chỉ để làm khoá của `tripManageRepositoryProvider`.
+class _EmptySource implements LocalTripSource {
+  @override
+  List<TripSummary> snapshot() => const [];
+  @override
+  TripDeletionPreview? preview(String id) => null;
+  @override
+  bool remove(String id) => false;
+  @override
+  void addListener(void Function() listener) {}
+  @override
+  void removeListener(void Function() listener) {}
+}
 
 /// Hiện token của nguồn token hiện hành; null hiện chuỗi rỗng.
 class _TokenProbe extends ConsumerWidget {
@@ -64,16 +81,19 @@ void main() {
       expect(remote.read(apiClientProvider), isNotNull);
     });
 
-    test('bản giả có fixture loader, bản thật có ApiClient và không có fixture loader', () {
-      final fake = ProviderContainer(overrides: devOverrides);
+    // TASK-019, Type B theo Q3 (Sang chốt 21/12, A3): bản dev không còn đọc fixture chuyến đi.
+    test('cả hai bản đều không có fixture loader, chuyến đi qua RemoteTripManageRepository', () {
+      final dev = ProviderContainer(overrides: devOverrides);
       final remote = ProviderContainer(overrides: remoteOverrides);
-      addTearDown(fake.dispose);
+      addTearDown(dev.dispose);
       addTearDown(remote.dispose);
+      final source = _EmptySource();
 
-      expect(fake.read(fixtureLoaderProvider), isNotNull);
-      expect(remote.read(apiClientProvider), isNotNull);
+      expect(() => dev.read(fixtureLoaderProvider), throwsA(_unimplemented));
       // Luật master plan: main.dart không đọc assets/fixtures/.
       expect(() => remote.read(fixtureLoaderProvider), throwsA(_unimplemented));
+      expect(dev.read(tripManageRepositoryProvider(source)), isA<RemoteTripManageRepository>());
+      expect(remote.read(tripManageRepositoryProvider(source)), isA<RemoteTripManageRepository>());
     });
   });
 
