@@ -4,6 +4,8 @@ import '../../../core/l10n/strings.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../data/account_service.dart';
+import '../data/deep_link_service.dart';
+import 'email_link_screen.dart';
 import 'widgets/auth_field.dart';
 import 'widgets/auth_hero.dart';
 import 'widgets/auth_status.dart';
@@ -18,8 +20,9 @@ class ForgotPasswordScreen extends StatefulWidget {
     this.onBack,
     this.onLogin,
     this.onGoogle,
-    this.onOpenMail,
+    this.onUnverified,
     this.onOpenLink,
+    this.onOpenMail,
   });
 
   final LocalAccountService service;
@@ -27,10 +30,12 @@ class ForgotPasswordScreen extends StatefulWidget {
   final VoidCallback? onBack;
   final VoidCallback? onLogin;
   final VoidCallback? onGoogle;
-  final VoidCallback? onOpenMail;
+  final ValueChanged<String>? onUnverified;
 
   /// Mở trang đặt mật khẩu mới từ liên kết trong email.
-  final ValueChanged<String>? onOpenLink;
+  final ValueChanged<EmailDeepLink>? onOpenLink;
+
+  final VoidCallback? onOpenMail;
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -124,7 +129,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             AuthTextButton(
               key: const Key('open-reset-link'),
               label: L10n.authPasswordResetTitle,
-              onPressed: () => widget.onOpenLink!(token),
+              onPressed: () => widget.onOpenLink!(EmailDeepLink(EmailLinkKind.reset, token)),
               icon: Icons.link,
             ),
         ],
@@ -211,8 +216,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       const SizedBox(height: 14),
                       AuthPrimaryButton(label: L10n.authContinueGoogle, onPressed: widget.onGoogle),
                     ],
-                    if (_unverifiedHint && widget.onOpenMail != null)
-                      AuthTextButton(label: L10n.authOpenVerifyMail, onPressed: widget.onOpenMail, icon: Icons.mail_outline),
+                    if (_unverifiedHint && widget.onUnverified != null)
+                      AuthTextButton(label: L10n.authReviewVerifyMail, onPressed: () => widget.onUnverified!(_email.text.trim()), icon: Icons.mark_email_unread_outlined),
                     const SizedBox(height: 16),
                     AuthPrimaryButton(label: L10n.authSendLink, onPressed: _send, busy: _sending),
                     const SizedBox(height: 2),

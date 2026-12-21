@@ -15,6 +15,7 @@ class UnverifiedEmailScreen extends StatefulWidget {
     this.onBackToVerification,
     this.onBack,
     this.onLogin,
+    this.onOpenMail,
   });
 
   final String email;
@@ -22,6 +23,7 @@ class UnverifiedEmailScreen extends StatefulWidget {
   final VoidCallback? onBackToVerification;
   final VoidCallback? onBack;
   final VoidCallback? onLogin;
+  final VoidCallback? onOpenMail;
 
   @override
   State<UnverifiedEmailScreen> createState() => _UnverifiedEmailScreenState();
@@ -78,7 +80,7 @@ class _UnverifiedEmailScreenState extends State<UnverifiedEmailScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Email ${widget.email} chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.',
+                        L10n.authUnverifiedBanner(widget.email),
                         style: AppTypography.bodySm.copyWith(height: 22 / 14, color: AppColors.onWarningContainer),
                       ),
                     ),
@@ -97,7 +99,7 @@ class _UnverifiedEmailScreenState extends State<UnverifiedEmailScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       textStyle: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700),
                     ),
-                    child: Text(_sending ? L10n.authSending : 'Gửi lại email'),
+                    child: Text(_sending ? L10n.authSending : L10n.settingsResendEmail),
                   ),
                 ),
                 if (_feedback != null)
@@ -113,11 +115,13 @@ class _UnverifiedEmailScreenState extends State<UnverifiedEmailScreen> {
           ),
           const SizedBox(height: 20),
           AuthPrimaryButton(label: L10n.authReviewVerifyMail, onPressed: widget.onBackToVerification),
+          if (widget.onOpenMail != null)
+            AuthTextButton(label: L10n.authOpenMail, onPressed: widget.onOpenMail, icon: Icons.mail_outline),
           const SizedBox(height: 2),
           AuthTextButton(label: L10n.authBackToLogin, onPressed: widget.onLogin),
           const SizedBox(height: 12),
           Text(
-            'Bạn vẫn dùng đầy đủ ứng dụng trong lúc chưa xác minh.',
+            L10n.authStillUsable,
             textAlign: TextAlign.center,
             style: AppTypography.bodySm.copyWith(color: AppColors.textMuted),
           ),
