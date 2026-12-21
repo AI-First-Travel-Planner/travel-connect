@@ -31,10 +31,19 @@ Câu chốt (chọn trong hộp hỏi): "RD-36 Trang cá nhân" · "Viết phi�
 - Kết quả: `flutter analyze` sạch · toàn suite 532 xanh (8 bỏ qua) · coverage toàn hệ 91.1%, tạo chuyến 97.3%, hồ sơ và xoá tài khoản 93.4% · `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
 - Thời gian: phiếu + review khoảng 2h, test + code khoảng 4h.
 
+## Review vòng 1: REQUEST CHANGES → sửa
+
+- Bản đang sửa còn sau khi đăng xuất (trái FR-T016-3) ⇒ `_signOut` ở `lib/app/app.dart` invalidate `profileDraftProvider`; đăng xuất từ Cài đặt và từ xoá tài khoản đều đi qua đây.
+- 422 chỉ có ô ngoài ba ô của tấm thì không hiện gì ⇒ nay báo lỗi chung trong tấm.
+- Thử lại sau lỗi vẫn giữ câu lỗi trong lúc đọc lại ⇒ `skipLoadingOnRefresh: false`.
+- Mỗi lỗi có test tái hiện, commit `test(TASK-016)` đỏ trước. Toàn suite 534 xanh, coverage không đổi.
+
 ## Còn mở
 
 - Q1 Instagram/Facebook: đã ẩn, cần CR contract nếu muốn có lại.
 - Q2 chạm hai nút số theo dõi: đã tắt, mở lại khi có API danh sách theo dõi.
+- 403 `ACCOUNT_NOT_REGISTERED` khi đọc hồ sơ hiện lỗi chung; đường riêng chỉ có ở bước đăng nhập (`auth`). Muốn nối cần qua `core`, ghi cho phiếu sau.
+- Thẻ tài khoản ở Cài đặt (`settings_screen.dart`) còn hiện tên mẫu từ `MeProfile.name`; cần phiếu riêng để đọc từ hồ sơ máy chủ.
 - Chưa chạy SP-09 trên máy thật với backend staging.
 - Nhánh spec `app/spec/task-016` ở `travel-spec` chưa push, chưa mở PR.
 - Master plan dòng 101 ghi endpoint `profile` bản nháp RD; staging dùng `community-api.md`.

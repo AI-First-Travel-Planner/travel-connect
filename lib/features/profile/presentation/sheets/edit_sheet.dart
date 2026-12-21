@@ -54,6 +54,9 @@ class _EditSheetState extends ConsumerState<EditSheet> {
   /// Tên (đã chuẩn hoá) máy chủ báo đã có người dùng, qua kiểm khi gõ hoặc `409` lúc lưu.
   String? _takenUsername;
 
+  /// Ba ô của tấm, đúng tên field trong body `PUT` (community-api §2.1).
+  static const _formFields = {'displayName', 'username', 'bio'};
+
   /// Câu lỗi theo ô từ `422` (`displayName`, `username`, `bio`); gõ lại ô đó thì bỏ.
   final Map<String, String> _fieldErrors = {};
 
@@ -160,11 +163,12 @@ class _EditSheetState extends ConsumerState<EditSheet> {
           _saving = false;
           if (failure is ApiFailure && failure.code == 'COMMUNITY_USERNAME_TAKEN') {
             _takenUsername = edit.username;
-          } else if (failure is ApiFailure && failure.fieldErrors.isNotEmpty) {
+          } else if (failure is ApiFailure && failure.fieldErrors.any((e) => _formFields.contains(e.field))) {
             for (final error in failure.fieldErrors) {
-              _fieldErrors[error.field] = error.messageVi;
+              if (_formFields.contains(error.field)) _fieldErrors[error.field] = error.messageVi;
             }
           } else {
+            // Kể cả 422 chỉ có ô ngoài ba ô của tấm: báo lỗi chung, không để người dùng không thấy gì.
             _saveFailure = failure;
           }
         });

@@ -80,6 +80,8 @@ class _MeScreenState extends ConsumerState<MeScreen> {
           onSettings: () => _openSettings(context),
         ),
         ...profile.when(
+          // Thử lại sau lỗi phải hiện đang tải, không giữ câu lỗi cũ trong lúc đọc lại.
+          skipLoadingOnRefresh: false,
           data: (p) => _profileSection(context, p, me),
           loading: () => const [StateView.loading()],
           error: (error, _) => [
