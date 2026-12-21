@@ -311,7 +311,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text(L10n.retry), findsOneWidget);
 
-      await tapOnce(tester, find.text(L10n.authSignup).last);
+      // Snackbar nằm đè liên kết "Đăng ký" ở cuối màn, nên đổi trang bằng nút quay lại ở đầu màn.
+      await tapOnce(tester, find.byIcon(Icons.arrow_back));
       await tester.pumpAndSettle();
 
       expect(find.text(_offlineMessage), findsNothing);
