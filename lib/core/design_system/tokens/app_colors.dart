@@ -9,6 +9,8 @@ class AppColorPalette {
   const AppColorPalette({
     required this.primary,
     required this.onPrimary,
+    required this.primaryContainer,
+    required this.onPrimaryContainer,
     required this.background,
     required this.surface,
     required this.surfaceVariant,
@@ -28,6 +30,8 @@ class AppColorPalette {
 
   final Color primary;
   final Color onPrimary;
+  final Color primaryContainer;
+  final Color onPrimaryContainer;
   final Color background;
   final Color surface;
   final Color surfaceVariant;
@@ -47,6 +51,8 @@ class AppColorPalette {
   static const light = AppColorPalette(
     primary: Color(0xFF37474F), // ⏳ chờ brand
     onPrimary: Color(0xFFFFFFFF), // ⏳ chờ brand
+    primaryContainer: Color(0xFFE6F0FD), // ⏳ chờ brand
+    onPrimaryContainer: Color(0xFF064EA8), // ⏳ chờ brand
     background: Color(0xFFFAFAFA), // ⏳ chờ brand
     surface: Color(0xFFFFFFFF), // ⏳ chờ brand
     surfaceVariant: Color(0xFFF0F2F4), // ⏳ chờ brand
@@ -83,6 +89,8 @@ class AppColorPalette {
   static const dark = AppColorPalette(
     primary: Color(0xFF4C95EE),
     onPrimary: Color(0xFF0F2137),
+    primaryContainer: Color(0xFF163963),
+    onPrimaryContainer: Color(0xFFC9DFFB),
     background: Color(0xFF0B1828),
     surface: Color(0xFF15263B),
     surfaceVariant: Color(0xFF21354D),
@@ -131,6 +139,8 @@ abstract final class AppColors {
 
   static Color get primary => _current.primary;
   static Color get onPrimary => _current.onPrimary;
+  static Color get primaryContainer => _current.primaryContainer;
+  static Color get onPrimaryContainer => _current.onPrimaryContainer;
   static Color get background => _current.background;
   static Color get surface => _current.surface;
   static Color get surfaceVariant => _current.surfaceVariant;

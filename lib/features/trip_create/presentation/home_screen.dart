@@ -15,6 +15,7 @@ import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../../profile/presentation/me_screen.dart';
 import '../../trips/presentation/trips_screen.dart';
 import 'trip_info_screen.dart';
@@ -127,6 +128,10 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripsScreen()));
   }
 
+  void _openNotices() {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+  }
+
   void _openDetail(Trip trip) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
   }
@@ -154,7 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ListView(
             padding: const EdgeInsets.only(bottom: AppMetrics.bottomNav + 40),
             children: [
-              _Header(onAccount: () {}, onBell: () {}),
+              _Header(onAccount: () {}, onBell: _openNotices, unread: state.unreadNotices),
               _Composer(
                 controller: _text,
                 days: _days,
@@ -261,10 +266,11 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onAccount, required this.onBell});
+  const _Header({required this.onAccount, required this.onBell, this.unread = 0});
 
   final VoidCallback onAccount;
   final VoidCallback onBell;
+  final int unread;
 
   @override
   Widget build(BuildContext context) {
@@ -310,8 +316,14 @@ class _Header extends StatelessWidget {
                   const Spacer(),
                   IconButton(
                     onPressed: onBell,
-                    tooltip: 'Thông báo',
-                    icon: Icon(Icons.notifications_none, color: AppColors.onPrimary),
+                    tooltip: L10n.noticeTitle,
+                    icon: Badge(
+                      isLabelVisible: unread > 0,
+                      backgroundColor: AppColors.error,
+                      textColor: AppColors.onPrimary,
+                      label: Text('$unread'),
+                      child: Icon(Icons.notifications_none, color: AppColors.onPrimary),
+                    ),
                   ),
                 ],
               ),
@@ -358,7 +370,7 @@ class _RoutePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RoutePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _RoutePainter oldDelegate) => true;
 }
 
 class _Composer extends StatelessWidget {

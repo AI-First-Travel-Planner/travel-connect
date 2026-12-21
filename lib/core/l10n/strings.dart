@@ -298,8 +298,9 @@ abstract final class L10n {
   static const authNewPasswordRequired = 'Nhập mật khẩu mới.';
   static const authReenterRequired = 'Nhập lại mật khẩu mới.';
   static const authPasswordMismatch = 'Hai mật khẩu chưa giống nhau.';
-  static const authOpenVerifyMail = 'Mở hộp thư xác minh';
   static const authReviewVerifyMail = 'Xem lại hộp thư xác minh';
+  static const authStillUsable = 'Bạn vẫn dùng đầy đủ ứng dụng trong lúc chưa xác minh.';
+  static String authUnverifiedBanner(String email) => 'Email $email chưa được xác minh. Chưa xác minh thì không đặt lại mật khẩu được.';
   static const authLocked = 'Bạn đã nhập sai mật khẩu 5 lần. Đăng nhập bằng mật khẩu tạm khoá 15 phút. Vui lòng thử lại sau.';
   static String authLockRemaining(String time) => 'Còn $time';
   static const authSessionExpired = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
@@ -589,4 +590,185 @@ abstract final class L10n {
   static const savedEmptyEvent = 'Chưa lưu sự kiện nào';
   static const savedEmptyEventHint = 'Sự kiện bạn lưu hoặc tham gia sẽ nằm ở đây.';
   static const savedOpenExplore = 'Mở Khám phá';
+
+  // Quyền riêng tư (RD-47)
+  static const privacyTitle = 'Quyền riêng tư';
+  static const privacyYourChoices = 'Lựa chọn của bạn';
+  static const privacyBugReports = 'Gửi báo cáo lỗi';
+  static const privacyBugReportsSub = 'Gửi chi tiết lỗi để chúng tôi sửa. Không gửi những gì bạn xem hay tìm.';
+  static const privacyBugOn = 'Cảm ơn bạn. Lỗi sẽ được gửi khi ứng dụng gặp sự cố';
+  static const privacyBugOff = 'Không gửi báo cáo lỗi nữa';
+  static const privacyAiMemory = 'La Cà nhớ sở thích';
+  static const privacyAiMemorySub = 'Ăn kiêng, nhịp độ đi, thói quen. Tắt là xoá hết.';
+  static const privacyAiMemoryOff = 'Đã tắt và xoá hết ghi nhớ';
+  static const privacyAiNotes = 'La Cà đang nhớ';
+  static const privacyAiNotesTitle = 'La Cà đang nhớ';
+  static const privacyAiNotesEmpty = 'Chưa có gì. Khi trò chuyện, bạn cứ kể, ví dụ "mình ăn chay".';
+  static const privacyAiNotesNone = 'Chưa có';
+  static const privacyForget = 'Quên: ';
+  static const privacyForgot = 'Đã quên: ';
+  static const undo = 'Hoàn tác';
+  static const privacyGoogle = 'Hiện trang cá nhân trên Google';
+  static const privacyGoogleSub = 'Trang của bạn trong ứng dụng vẫn công khai dù bật hay tắt.';
+  static const privacyGoogleOn = 'Trang của bạn có thể mất vài ngày mới hiện trên Google';
+  static const privacyGoogleOff = 'Google có thể mất vài ngày mới gỡ trang của bạn';
+  static const privacyDevicePermissions = 'Quyền trên điện thoại';
+  static const privacyLocation = 'Vị trí';
+  static const privacyLocationOff = 'Đang tắt';
+  static const privacyLocationWhileUsing = 'Khi dùng ứng dụng';
+  static const privacyLocationAlways = 'Cả khi không mở';
+  static const privacyLocationTitle = 'Vị trí';
+  static const privacyLocationBody = 'Dùng để tính giờ tới nơi, báo khi sắp trễ và gợi ý nơi gần bạn.';
+  static const privacyLocationBackground = 'Báo trễ khi không mở ứng dụng';
+  static const privacyLocationBackgroundSub = 'Chỉ trong những ngày đi, tự tắt khi chuyến đi kết thúc.';
+  static const privacyLocationAllow = 'Cho phép vị trí';
+  static const privacyLocationStop = 'Ngừng dùng vị trí';
+  static const privacyLocationStopped = 'Đã ngừng dùng vị trí';
+  static const privacyLocationAllowed = 'Sẽ báo khi bạn có thể trễ từ 15 phút';
+  static const privacyNotificationsOn = 'Đang bật';
+  static const privacyNotificationsOff = 'Đang tắt';
+  static const privacyTexts = 'Văn bản và tài khoản';
+  static const privacyPolicy = 'Chính sách quyền riêng tư';
+  static const privacyTerms = 'Điều khoản sử dụng';
+  static const privacyVersion = 'Phiên bản 1.0 · hiệu lực từ 01/12/2026';
+  static const privacyContact = 'Liên hệ về quyền riêng tư: hotro@example.com';
+  static const privacyOpenBrowser = 'Mở bằng trình duyệt';
+  static const privacyBrowserSample = 'Bản mẫu không mở trình duyệt bên ngoài';
+  static const privacyBlockedTitle = 'Người đã chặn';
+  static const privacyBlockedNone = 'Bạn chưa chặn ai';
+  static const privacyBlockedNote = 'Bạn và người đã chặn không thấy trang, bài và không nhắn tin cho nhau.';
+  static const privacyUnblock = 'Bỏ chặn';
+  static const privacyUnblocked = 'Đã bỏ chặn ';
+  static const privacyBlockedToast = 'Đã bỏ chặn';
+  static const policySections = [
+    ('Ai dùng được ứng dụng', ['Ứng dụng dành cho người từ 18 tuổi.']),
+    ('Dữ liệu chúng tôi thu thập', [
+      'Tài khoản: email, cách đăng nhập, thời điểm và phiên bản điều khoản bạn đã đồng ý. Mật khẩu chỉ lưu ở dạng không đọc được.',
+      'Hồ sơ du lịch: tuổi, sở thích, phong cách, ngân sách, phương tiện. Bạn bỏ trống được.',
+      'Chuyến đi: điểm đến, ngày, ngân sách, số người, lịch trình và những gì bạn sửa.',
+      'Nội dung bạn đăng: bài viết, ảnh, tin nhắn, chi tiêu chung.',
+      'Báo cáo lỗi: chỉ khi bạn bật.',
+    ]),
+    ('Dữ liệu chúng tôi không thu thập', ['Chúng tôi không theo dõi cách bạn dùng ứng dụng và không có quảng cáo.']),
+    ('Vị trí', [
+      'Chỉ dùng khi bạn cho phép, để tính giờ tới nơi và gợi ý nơi gần bạn. Khi không mở ứng dụng, vị trí chỉ được dùng nếu bạn bật báo trễ, và tự tắt khi chuyến đi kết thúc.',
+    ]),
+    ('Dữ liệu được dùng làm gì', [
+      'Đăng nhập, lập lịch trình, ước tính chi phí, lưu chuyến đi và sửa những phương án bạn báo là không phù hợp.',
+    ]),
+    ('Chia sẻ với bên cung cấp dịch vụ', [
+      'Dịch vụ AI nhận thông tin chuyến đi để lập lịch, không nhận email và họ tên của bạn.',
+      'Chúng tôi cũng dùng dịch vụ bản đồ, gửi email và đăng nhập Google.',
+    ]),
+    ('Lưu giữ và bảo mật', ['Dữ liệu nằm trên máy chủ và được mã hoá khi truyền. Chuyến đi được giữ tới khi bạn xoá.']),
+    ('Xoá tài khoản và dữ liệu', [
+      'Trong ứng dụng, vào Cài đặt rồi chọn Xoá tài khoản. Bạn cũng xoá được trên trang web.',
+      'Dữ liệu đang dùng bị xoá ngay. Bản sao lưu và nhật ký bị xoá trong tối đa 30 ngày. Sau khi xoá thì không khôi phục được.',
+    ]),
+    ('Khi chính sách thay đổi', ['Mỗi bản đều ghi số phiên bản và ngày có hiệu lực ở đầu trang.']),
+  ];
+  static const termsSections = [
+    ('Điều kiện sử dụng', ['Bạn từ 18 tuổi và chịu trách nhiệm giữ mật khẩu của mình.']),
+    ('Lịch trình do AI đề xuất', [
+      'AI chỉ đề xuất, bạn là người quyết định. Hãy kiểm tra lại giờ mở cửa và giá trước khi đi.',
+    ]),
+    ('Giá và thời gian', [
+      'Giá, đánh giá và thời gian di chuyển là số ước tính hoặc do bên cung cấp dữ liệu đưa ra, có thể khác thực tế.',
+    ]),
+    ('Nội dung bạn đăng', [
+      'Bài và ảnh vẫn là của bạn. Không đăng nội dung xúc phạm, giả mạo hoặc quảng cáo làm phiền người khác. Bài vi phạm có thể bị gỡ.',
+    ]),
+    ('Đi cùng người khác', [
+      'Người bạn mời vào chuyến xem và sửa được lịch trình. Bạn có thể đổi quyền hoặc đưa họ ra khỏi chuyến.',
+    ]),
+    ('Ngừng sử dụng', ['Bạn xoá tài khoản lúc nào cũng được trong Cài đặt.']),
+  ];
+
+  // Xoá tài khoản (RD-74)
+  static const deleteTitle = 'Xoá tài khoản';
+  static const deleteIntro = 'Xoá vĩnh viễn tài khoản ';
+  static const deleteNow = 'Dữ liệu bị xoá ngay';
+  static const deleteAccountRow = 'Tài khoản và Hồ sơ du lịch';
+  static const deleteAccountRowSub = 'Đăng xuất khỏi mọi thiết bị';
+  static const deleteTripsRow = 'Mọi chuyến đi';
+  static const deleteTripsRowSub = 'Cả lịch trình và phương án chờ chọn';
+  static const deleteTripsRowLeadSub = 'Cả lịch trình và phương án chờ chọn. Người đi cùng cũng mất chuyến đó';
+  static const deletePostsRow = 'Bài viết và ảnh';
+  static const deletePostsRowSub = 'Những gì bạn đã đăng';
+  static const deleteCyclic = 'Dữ liệu xoá theo chu kỳ';
+  static const deleteCyclicBody =
+      'Bản sao lưu và nhật ký hệ thống được xoá trong tối đa 30 ngày. Bản sao lưu chỉ dùng để phục hồi khi hệ thống gặp sự cố, không dùng để khôi phục tài khoản.';
+  static const deleteWarning =
+      'Không thể khôi phục tài khoản sau khi xoá. Đăng ký lại cùng email sẽ là tài khoản mới, không có dữ liệu cũ.';
+  static const deleteKeep = 'Giữ tài khoản';
+  static const deleteAskTitle = 'Xoá vĩnh viễn tài khoản?';
+  static const deleteAskBody = 'Mọi chuyến đi và lịch trình sẽ bị xoá ngay và không khôi phục được.';
+  static const deleteConfirm = 'Xoá vĩnh viễn';
+  static const deleteDeleting = 'Đang xoá…';
+  static const deleteDone = 'Tài khoản của bạn đã được xoá.';
+  static String deleteTripCount(int count) => '$count chuyến đi';
+
+  // Thông báo (RD-05)
+  static const noticeTitle = 'Thông báo';
+  static const noticeTabAll = 'Tất cả';
+  static const noticeTabInvites = 'Lời mời';
+  static const noticeTabRequests = 'Yêu cầu';
+  static const noticeToday = 'Hôm nay';
+  static const noticeEarlier = 'Trước đó';
+  static const noticeYesterday = 'Hôm qua';
+  static const noticeReadAll = 'Đọc hết';
+  static const noticeReadAllToast = 'Đã đọc hết';
+  static const noticeEmpty = 'Chưa có thông báo';
+  static const noticeEmptyBody = 'Lời mời, nhắc lịch và việc của nhóm sẽ hiện ở đây.';
+  static const noticeInvitesEmpty = 'Chưa có lời mời nào';
+  static const noticeInvitesEmptyBody = 'Khi có người mời bạn vào chuyến đi, lời mời sẽ hiện ở đây.';
+  static const noticeRequestsEmpty = 'Không có yêu cầu đang chờ';
+  static const noticeRequestsEmptyBody = 'Có mã của bạn bè? Nhập mã để xin vào chuyến đi của họ.';
+  static const noticeWaitingTitle = 'Chờ bạn đồng ý';
+  static const noticeSentTitle = 'Bạn đã gửi';
+  static const noticeAccept = 'Đồng ý';
+  static const noticeDecline = 'Từ chối';
+  static const noticeJoin = 'Tham gia';
+  static const noticeSendRequest = 'Gửi yêu cầu';
+  static const noticeRequestSent = 'Đã gửi yêu cầu tới ';
+  static const noticeCodeAlreadySent = 'Bạn đã gửi yêu cầu, đang chờ đồng ý.';
+  static const noticeCodeLabel = 'Mã chuyến đi';
+  static const noticeJoinByCode = 'Nhập mã chuyến đi';
+  static const noticeCodeHint = 'NT8Q2M';
+  static const noticeLockFrom = 'Đi từ';
+  static String noticeLockFromPlace(String place, String time) => 'Đi từ $place khoảng $time';
+  static String noticeReminderDetail(String time) => 'Lúc $time, hoạt động kế tiếp';
+  static String tripOf(String name) => 'Chuyến của $name';
+  static const noticeInviteJoined = 'Bạn đã vào chuyến ';
+  static const noticeInviteDeclined = 'Đã từ chối lời mời của ';
+  static const noticeRequestAccepted = 'Đã đồng ý ';
+  static const noticeRequestDeclined = 'Đã từ chối ';
+  static String noticeWantsToJoin(String name, String trip) => '$name muốn tham gia chuyến $trip';
+  static String noticeWaitingOwner(String owner) => 'Chờ $owner đồng ý';
+  static String noticeInvitedYou(String name) => '$name mời bạn đi cùng';
+  static String noticeInvitePeople(int people) => '$people người';
+  static const noticePermissionTitle = 'Nhắc trước 30 phút';
+  static const noticePermissionBody = 'Bật thông báo để không lỡ giờ đi.';
+  static const noticePermissionTurnOn = 'Bật thông báo';
+  static const noticePermissionAsk = 'Cho phép ứng dụng gửi thông báo cho bạn?';
+  static const noticePermissionAllow = 'Cho phép';
+  static const noticePermissionDeny = 'Không cho phép';
+  static const noticePermissionOnToast = 'Sẽ nhắc bạn 30 phút trước mỗi hoạt động';
+  static const noticePermissionOffToast = 'Lịch trình vẫn dùng được như thường';
+  static const noticeUnread = 'Chưa đọc';
+  static const noticeWithdraw = 'Thu hồi yêu cầu';
+  static const noticeWithdrawn = 'Đã thu hồi yêu cầu';
+  static const noticeLockTitle = 'Nhắc lịch';
+  static const noticeLockNow = 'bây giờ';
+  static String noticeLockAhead(int minutes, String place) => '$minutes phút nữa: $place';
+  static const noticeLockAddress = 'Địa chỉ chưa xác định';
+  static const noticeLockWay = 'Thời gian đi chưa xác định';
+  static const noticeLockDirections = 'Chỉ đường';
+  static const noticeLockMapLater = 'Bản đồ chuyến đi sẽ có ở bước bản đồ.';
+  static const noticeLockToday = 'Xem lịch hôm nay';
+  static const noticeLockEmpty = 'Chưa có hoạt động nào để nhắc';
+  static String noticeLockDay(String weekday, int day, int month) => '$weekday, $day tháng $month';
+  static String noticeDay(int day, int month) => '$day thg $month';
+  static String noticeFeedInvite(String city, String span) => 'mời bạn đi $city, $span';
+  static String noticeFeedRequest(String trip) => 'muốn tham gia chuyến $trip';
 }

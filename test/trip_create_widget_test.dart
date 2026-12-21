@@ -454,11 +454,12 @@ void main() {
     });
 
     _test('có chuyến thì hiện mục chuyến của bạn và mở được', (tester) async {
+      final soon = DateTime.now().add(const Duration(days: 7));
       final state = AppState();
       final trip = state.addTrip(TripDraft(
         destinations: const [Destination(name: 'Huế', province: 'Huế')],
-        start: DateTime(2026, 12, 20),
-        end: DateTime(2026, 12, 22),
+        start: DateTime(soon.year, soon.month, soon.day),
+        end: DateTime(soon.year, soon.month, soon.day).add(const Duration(days: 2)),
       ));
       await tester.pumpWidget(_host(const HomeScreen(), state: state));
 

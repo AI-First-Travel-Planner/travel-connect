@@ -165,6 +165,42 @@ class AppIconButton extends StatelessWidget {
   }
 }
 
+/// Hàng có công tắc: bấm cả hàng là đổi trạng thái, công tắc cập nhật theo.
+class AppSwitchRow extends StatelessWidget {
+  const AppSwitchRow({
+    super.key,
+    this.icon,
+    required this.title,
+    this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData? icon;
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppRowLayout(
+      icon: icon,
+      onTap: () => onChanged(!value),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(title, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+          if (subtitle != null)
+            Text(subtitle!, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+        ],
+      ),
+      trailing: [Switch(value: value, onChanged: onChanged)],
+    );
+  }
+}
+
 /// Nhãn trạng thái nhỏ (.status): planned / going / warn / fail.
 enum AppStatusTone { neutral, planned, going, warn, fail }
 
@@ -179,7 +215,7 @@ class AppStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (bg, fg) = switch (tone) {
       AppStatusTone.neutral => (AppColors.surfaceVariant, AppColors.textSecondary),
-      AppStatusTone.planned => (AppColors.surfaceVariant, AppColors.primary),
+      AppStatusTone.planned => (AppColors.primaryContainer, AppColors.onPrimaryContainer),
       AppStatusTone.going => (AppColors.success, AppColors.onPrimary),
       AppStatusTone.warn => (AppColors.warningContainer, AppColors.onWarningContainer),
       AppStatusTone.fail => (AppColors.error, AppColors.onPrimary),
@@ -361,11 +397,21 @@ class AppSection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(title, style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),
+                Text(
+                  title,
+                  style: AppTypography.titleSm.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
                 if (sub != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(sub!, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+                    child: Text(
+                      sub!,
+                      style: AppTypography.caption.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
               ],
             ),

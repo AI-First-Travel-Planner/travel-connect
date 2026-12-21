@@ -1,7 +1,7 @@
 // Widget test Cài đặt (RD-39): khung chính a, ngôn ngữ b, tiền tệ c, giao diện
 // tối d, loại thông báo e, dùng khi mất mạng f/g/h/i/k, chưa xác minh email l,
-// mã giới thiệu m, góp ý n, đăng xuất o/p, cùng lối vào Hồ sơ du lịch và màn
-// chưa xây.
+// mã giới thiệu m, góp ý n, đăng xuất o/p, cùng lối vào Hồ sơ du lịch và các
+// màn Quyền riêng tư, Người đã chặn, Xoá tài khoản.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,9 +15,12 @@ import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/profile/presentation/account_delete_screen.dart';
+import 'package:travel_connect/features/profile/presentation/blocked_people_screen.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/offline_screen.dart';
 import 'package:travel_connect/features/profile/presentation/profile_screen.dart';
+import 'package:travel_connect/features/profile/presentation/privacy_screen.dart';
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
 
 import 'support/auth_mocks.dart';
@@ -79,11 +82,15 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-Trip _trip(AppState state, String city) => state.addTrip(TripDraft(
-      destinations: [Destination(name: city, province: city)],
-      start: DateTime(2026, 12, 20),
-      end: DateTime(2026, 12, 22),
-    ));
+Trip _trip(AppState state, String city) {
+  final soon = DateTime.now().add(const Duration(days: 7));
+  final start = DateTime(soon.year, soon.month, soon.day);
+  return state.addTrip(TripDraft(
+    destinations: [Destination(name: city, province: city)],
+    start: start,
+    end: start.add(const Duration(days: 2)),
+  ));
+}
 
 void main() {
   setUp(AppColors.reset);
@@ -244,12 +251,17 @@ void main() {
     expect(find.text(L10n.settingsFeedbackSent), findsOneWidget);
   });
 
-  _test('Quyền riêng tư, Người đã chặn, Xoá tài khoản báo chưa xây', (tester, _, _) async {
-    for (final label in [L10n.settingsPrivacy, L10n.settingsBlockedPeople, L10n.settingsDeleteAccount]) {
+  _test('Quyền riêng tư, Người đã chặn, Xoá tài khoản mở đúng màn', (tester, _, _) async {
+    for (final (label, type) in [
+      (L10n.settingsPrivacy, PrivacyScreen),
+      (L10n.settingsBlockedPeople, BlockedPeopleScreen),
+      (L10n.settingsDeleteAccount, AccountDeleteScreen),
+    ]) {
       await tester.scrollUntilVisible(find.text(label), 200, scrollable: find.byType(Scrollable).first);
       await _tap(tester, find.text(label));
-      expect(find.text(L10n.meNotBuilt), findsOneWidget, reason: label);
-      await tester.pump(const Duration(seconds: 5));
+      expect(find.byType(type), findsOneWidget, reason: label);
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
     }
   });
 

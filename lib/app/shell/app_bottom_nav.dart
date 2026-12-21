@@ -211,5 +211,5 @@ class _NavPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _NavPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _NavPainter oldDelegate) => true;
 }
