@@ -153,10 +153,6 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
           _pop();
           _go(_Stage.auth);
         },
-        onGoogle: () {
-          _pop();
-          _signIn();
-        },
       ));
 
   void _verifyEmail(String email) {

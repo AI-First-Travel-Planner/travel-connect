@@ -10,10 +10,7 @@ import 'widgets/auth_field.dart';
 import 'widgets/auth_hero.dart';
 import 'widgets/auth_status.dart';
 
-enum _ResetRequest { sent, failed, noAccount, googleAccount, unverified }
-
-/// RD-72: quên mật khẩu. Chưa gửi thì hiện form email; gửi xong hiện trạng thái
-/// "Đã gửi liên kết" với nút gửi lại.
+/// RD-72e và RD-72g dùng cùng phản hồi cho mọi trạng thái tài khoản.
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({
     super.key,
@@ -21,7 +18,6 @@ class ForgotPasswordScreen extends StatefulWidget {
     this.initialEmail = '',
     this.onBack,
     this.onLogin,
-    this.onGoogle,
     this.onOpenMail,
   });
 
@@ -30,7 +26,6 @@ class ForgotPasswordScreen extends StatefulWidget {
   final String initialEmail;
   final VoidCallback? onBack;
   final VoidCallback? onLogin;
-  final VoidCallback? onGoogle;
   final VoidCallback? onOpenMail;
 
   @override
@@ -43,8 +38,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   late final _email = TextEditingController(text: widget.initialEmail);
   String? _emailError;
   String _message = '';
-  bool _googleHint = false;
-  bool _unverifiedHint = false;
   bool _sending = false;
   bool _sent = false;
 
@@ -55,6 +48,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _send() async {
+    if (_sending) return;
     final email = _email.text.trim();
     final formatError = email.isEmpty
         ? L10n.authEmailRequired
@@ -64,44 +58,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() {
       _emailError = formatError;
       _message = '';
-      _googleHint = false;
-      _unverifiedHint = false;
     });
     if (formatError != null) return;
 
     setState(() => _sending = true);
-    final result = _fromRepository(await widget.repository.requestPasswordReset(email.toLowerCase()));
+    final result = await widget.repository.requestPasswordReset(email.toLowerCase());
     if (!mounted) return;
     setState(() {
       _sending = false;
-      _googleHint = result == _ResetRequest.googleAccount;
-      _unverifiedHint = result == _ResetRequest.unverified;
-      switch (result) {
-        case _ResetRequest.sent:
-          _sent = true;
-        case _ResetRequest.noAccount:
-          _message = L10n.authNoAccountMessage;
-        case _ResetRequest.googleAccount:
-          _message = L10n.authGoogleNoPassword;
-        case _ResetRequest.unverified:
-          _message = L10n.authUnverifiedReset;
-        case _ResetRequest.failed:
-          _message = L10n.authSendFailed;
-      }
+      _sent = switch (result) {
+        Ok() || Err(failure: ApiFailure(code: 'ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE')) => true,
+        Err() => false,
+      };
+      if (!_sent) _message = L10n.authSendFailed;
     });
   }
-
-  /// Ánh xạ kết quả backend (`account-api.md` §2.5) sang trạng thái màn hình.
-  _ResetRequest _fromRepository(Result<bool> result) => switch (result) {
-        Ok() => _ResetRequest.sent,
-        Err(failure: ApiFailure(code: 'ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE', :final reason)) => switch (reason) {
-            'not_found' => _ResetRequest.noAccount,
-            'google_only' => _ResetRequest.googleAccount,
-            'email_unverified' => _ResetRequest.unverified,
-            _ => _ResetRequest.failed,
-          },
-        Err() => _ResetRequest.failed,
-      };
 
   void _resend() {
     setState(() => _sent = false);
@@ -114,7 +85,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       return AuthStatusPage(
         onBack: widget.onLogin,
         icon: Icons.send_outlined,
-        title: L10n.authLinkSent,
+        title: L10n.authCheckInbox,
         message: Text.rich(
           TextSpan(
             children: [
@@ -183,8 +154,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           setState(() {
                             _emailError = null;
                             _message = '';
-                            _googleHint = false;
-                            _unverifiedHint = false;
                           });
                         }
                       },
@@ -212,12 +181,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         ),
                       ),
                     ],
-                    if (_googleHint && widget.onGoogle != null) ...[
-                      const SizedBox(height: 14),
-                      AuthPrimaryButton(label: L10n.authContinueGoogle, onPressed: widget.onGoogle),
-                    ],
-                    if (_unverifiedHint && widget.onOpenMail != null)
-                      AuthTextButton(label: L10n.authOpenVerifyMail, onPressed: widget.onOpenMail, icon: Icons.mail_outline),
                     const SizedBox(height: 16),
                     AuthPrimaryButton(label: L10n.authSendLink, onPressed: _send, busy: _sending),
                     const SizedBox(height: 2),
