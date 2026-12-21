@@ -131,11 +131,13 @@ void main() {
       expect(spinner(), findsOneWidget);
       expect(tester.widget<FilledButton>(find.ancestor(of: spinner(), matching: find.byType(FilledButton))).onPressed, isNull);
 
+      await tester.enterText(find.byType(TextField).at(1), 'other@example.com');
       pending.complete(Ok(testAccount()));
       await tester.pumpAndSettle();
 
       expect(spinner(), findsNothing);
       expect(verifyEmail, 'hoaian@example.com');
+      expect(tester.widget<TextField>(find.byType(TextField).first).controller?.text, 'hoaian@example.com');
     });
 
     testWidgets('đăng ký: lấy điều khoản lỗi thì không tạo tài khoản, vòng chờ biến mất và nút bấm lại được', (tester) async {
