@@ -12,12 +12,14 @@ class VerifyEmailScreen extends StatefulWidget {
     super.key,
     required this.email,
     required this.repository,
+    this.hasSession = true,
     this.onContinue,
     this.onBackToLogin,
     this.onOpenMail,
   });
 
   final String email;
+  final bool hasSession;
   /// Gửi lại thư xác minh qua backend (`account-api.md` §2.4).
   final AuthRepository repository;
   final VoidCallback? onContinue;
@@ -34,6 +36,11 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   _Resend _status = _Resend.idle;
 
   Future<void> _resend() async {
+    if (!widget.hasSession) {
+      // Staging chưa có API gửi lại thư khi không có phiên.
+      setState(() => _status = _Resend.failed);
+      return;
+    }
     setState(() => _status = _Resend.sending);
     final sent = await widget.repository.resendVerificationEmail() is Ok<DateTime>;
     if (!mounted) return;

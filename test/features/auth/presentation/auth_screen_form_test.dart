@@ -30,7 +30,7 @@ Widget _host({
         sessionExpired: sessionExpired,
         onGoogle: onGoogle ?? () {},
         onForgotPassword: (_) => onForgot?.call(),
-        onVerifyEmail: onVerify,
+        onVerifyEmail: (email, _) => onVerify?.call(email),
       ),
     );
 

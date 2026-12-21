@@ -43,7 +43,8 @@ class AuthScreen extends StatefulWidget {
   /// Tài khoản vừa đăng nhập (email), để lưu vào phiên.
   final ValueChanged<String>? onAccount;
   final ValueChanged<String>? onForgotPassword;
-  final ValueChanged<String>? onVerifyEmail;
+  /// Tài khoản chỉ có khi đăng ký thành công. Email trùng vẫn mở RD-72.
+  final void Function(String email, AuthAccount? account)? onVerifyEmail;
   final VoidCallback? onTerms;
   final VoidCallback? onPrivacy;
 
@@ -197,9 +198,12 @@ class _AuthScreenState extends State<AuthScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     switch (created) {
-      case Ok():
+      case Ok(value: final account):
         _expired = false;
-        widget.onVerifyEmail?.call(email);
+        widget.onVerifyEmail?.call(email, account);
+      case Err(failure: ApiFailure(code: 'AUTH_IDENTITY_EMAIL_IN_USE')):
+        _go(AuthPage.login);
+        widget.onVerifyEmail?.call(email, null);
       case Err(failure: final failure):
         _showFailure(failure, signup: true, retry: () => _registerLive(repository, username, email, password));
     }
@@ -295,7 +299,7 @@ class _AuthScreenState extends State<AuthScreen> {
         ? L10n.authWrongCredentials
         : failure.displayMessage ?? L10n.authLiveError;
     if (signup) {
-      if (code == 'AUTH_IDENTITY_EMAIL_IN_USE' || code == 'AUTH_IDENTITY_INVALID_EMAIL') {
+      if (code == 'AUTH_IDENTITY_INVALID_EMAIL') {
         setState(() => _emailError = text);
         return;
       }

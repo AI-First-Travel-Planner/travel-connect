@@ -47,7 +47,7 @@ void main() {
           onAccount: (email) => accountEmail = email,
           onLogin: () => loggedIn++,
           onGoogle: () => googleDone++,
-          onVerifyEmail: (email) => verifyEmail = email,
+          onVerifyEmail: (email, _) => verifyEmail = email,
         ),
       );
 

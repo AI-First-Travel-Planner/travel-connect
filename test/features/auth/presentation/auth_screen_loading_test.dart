@@ -37,7 +37,7 @@ void main() {
         repository: repository,
         onLogin: () => loggedIn++,
         onGoogle: () => googleDone++,
-        onVerifyEmail: (email) => verifyEmail = email,
+        onVerifyEmail: (email, _) => verifyEmail = email,
       ));
 
   Future<void> tapOnce(WidgetTester tester, Finder finder) async {

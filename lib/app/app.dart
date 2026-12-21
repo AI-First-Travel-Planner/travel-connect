@@ -8,7 +8,6 @@ import 'app_state.dart';
 import 'launch_persistence.dart';
 import 'launch_store.dart';
 import '../core/l10n/gen/app_localizations.dart';
-import '../core/l10n/strings.dart';
 import '../core/design_system/app_theme.dart';
 import '../core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
@@ -103,15 +102,16 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   Future<void> _syncAccount() async {
     final result = await widget.authRepository.fetchAccount();
     if (!mounted || result is! Ok<AuthAccount>) return;
-    final account = result.value;
-    setState(() {
-      _launch
-        ..email = account.email ?? _launch.email
-        ..google = account.signInMethods.contains(SignInMethod.google)
-        ..verified = account.emailVerification == EmailVerificationStatus.verified ||
-            account.emailVerification == EmailVerificationStatus.notRequired;
-    });
+    setState(() => _applyAccount(result.value));
     _persistence?.save(_launch);
+  }
+
+  void _applyAccount(AuthAccount account, {String? fallbackEmail}) {
+    _launch
+      ..email = account.email ?? fallbackEmail ?? _launch.email
+      ..google = account.signInMethods.contains(SignInMethod.google)
+      ..verified = account.emailVerification == EmailVerificationStatus.verified ||
+          account.emailVerification == EmailVerificationStatus.notRequired;
   }
 
   /// Đăng xuất thật: xoá phiên, về màn chào RD-71 a; chuyến đi vẫn còn.
@@ -155,12 +155,17 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
         },
       ));
 
-  void _verifyEmail(String email) {
-    _notice('${L10n.authEmailSent} $email');
+  void _verifyEmail(String email, AuthAccount? account) {
     _push(VerifyEmailScreen(
       email: email,
       repository: widget.authRepository,
-      onContinue: _pop,
+      hasSession: account != null,
+      onContinue: () {
+        _pop();
+        if (account == null) return;
+        _applyAccount(account, fallbackEmail: email);
+        _signIn();
+      },
       onBackToLogin: _pop,
     ));
   }

@@ -262,8 +262,8 @@ abstract final class L10n {
 
   // Xác minh email, đặt lại mật khẩu (RD-72)
   static const authCheckInbox = 'Kiểm tra hộp thư của bạn';
-  static const authVerifySentPrefix = 'Chúng tôi đã gửi email xác minh tới ';
-  static const authVerifySentSuffix = '. Bạn vẫn dùng đầy đủ ứng dụng trong lúc chưa xác minh.';
+  static const authVerifySentPrefix = 'Hãy kiểm tra hộp thư của ';
+  static const authVerifySentSuffix = ' và làm theo hướng dẫn trong email nếu nhận được.';
   static const authContinue = 'Tiếp tục';
   static const authResendVerification = 'Gửi lại email xác minh';
   static const authOpenMail = 'Mở ứng dụng email';
