@@ -427,7 +427,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
               ],
               actions: [
-                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _submitSignup),
+                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _submitSignup, loading: _busy),
                 _SwitchLine(
                   text: L10n.authHaveAccount,
                   action: L10n.authLogin,
@@ -482,7 +482,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ],
               actions: [
-                _PrimaryButton(label: L10n.authLogin, onPressed: _submitLogin),
+                _PrimaryButton(label: L10n.authLogin, onPressed: _submitLogin, loading: _busy),
                 if (_message.isNotEmpty)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -511,7 +511,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     Expanded(child: Divider(color: AppColors.border)),
                   ],
                 ),
-                GoogleButton(label: L10n.authContinueGoogle, onPressed: _openGoogleSheet),
+                GoogleButton(label: L10n.authContinueGoogle, onPressed: _busy ? null : _openGoogleSheet),
                 _SwitchLine(
                   text: L10n.authNoAccount,
                   action: L10n.authSignup,
@@ -548,7 +548,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
               ],
               actions: [
-                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _completeGoogleSignup),
+                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _completeGoogleSignup, loading: _busy),
                 TextButton(
                   onPressed: _back,
                   style: TextButton.styleFrom(
@@ -716,10 +716,13 @@ class _FormPage extends StatelessWidget {
 }
 
 class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({required this.label, required this.onPressed});
+  const _PrimaryButton({required this.label, required this.onPressed, this.loading = false});
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// Đang chờ backend: hiện vòng chờ thay chữ, khoá bấm, giữ nguyên màu nút.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -731,15 +734,27 @@ class _PrimaryButton extends StatelessWidget {
           boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.6), offset: const Offset(0, 8), blurRadius: 18, spreadRadius: -8)],
         ),
         child: FilledButton(
-          onPressed: onPressed,
+          onPressed: loading ? null : onPressed,
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.primary,
             foregroundColor: AppColors.onPrimary,
+            disabledBackgroundColor: AppColors.primary,
+            disabledForegroundColor: AppColors.onPrimary,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             elevation: 0,
             textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
           ),
-          child: Text(label),
+          child: loading
+              ? SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: AppColors.onPrimary,
+                    semanticsLabel: L10n.loading,
+                  ),
+                )
+              : Text(label),
         ),
       ),
     );
