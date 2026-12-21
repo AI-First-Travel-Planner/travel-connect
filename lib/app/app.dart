@@ -145,7 +145,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
 
   void _pop() => _navigatorKey.currentState?.pop();
 
-  void _forgotPassword() => _push(ForgotPasswordScreen(
+  void _forgotPassword(String email) => _push(ForgotPasswordScreen(
+        initialEmail: email,
         repository: widget.authRepository,
         onBack: _pop,
         onLogin: () {

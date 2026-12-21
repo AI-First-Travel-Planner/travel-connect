@@ -29,7 +29,7 @@ Widget _host({
         repository: _repository,
         sessionExpired: sessionExpired,
         onGoogle: onGoogle ?? () {},
-        onForgotPassword: onForgot,
+        onForgotPassword: (_) => onForgot?.call(),
         onVerifyEmail: onVerify,
       ),
     );

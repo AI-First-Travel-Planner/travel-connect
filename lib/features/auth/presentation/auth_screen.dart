@@ -42,7 +42,7 @@ class AuthScreen extends StatefulWidget {
 
   /// Tài khoản vừa đăng nhập (email), để lưu vào phiên.
   final ValueChanged<String>? onAccount;
-  final VoidCallback? onForgotPassword;
+  final ValueChanged<String>? onForgotPassword;
   final ValueChanged<String>? onVerifyEmail;
   final VoidCallback? onTerms;
   final VoidCallback? onPrivacy;
@@ -481,7 +481,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: widget.onForgotPassword,
+                    onPressed: _busy ? null : () => widget.onForgotPassword?.call(_email.text.trim()),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.primary,
                       padding: const EdgeInsets.symmetric(horizontal: 6),
