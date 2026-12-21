@@ -45,6 +45,7 @@ class TripSummary {
     this.myRole,
     required this.membership,
     this.nextActivity,
+    this.nextActivityKnown = true,
     this.updatedAt,
   });
   final String id;
@@ -61,6 +62,10 @@ class TripSummary {
   final TripRole? myRole;
   final TripMembership membership;
   final TripNextActivity? nextActivity;
+
+  /// `false` khi nguồn dữ liệu không có việc kế tiếp (staging chưa có): `nextActivity == null` lúc đó
+  /// là "chưa biết", không phải "hôm nay hết việc", nên thẻ ẩn dòng thay vì báo hết việc.
+  final bool nextActivityKnown;
   final String? updatedAt;
   bool get isPending => membership.status == MembershipStatus.pendingApproval;
   bool get canDelete => membership.status == MembershipStatus.active && myRole == TripRole.owner;
@@ -121,6 +126,24 @@ abstract interface class LocalTripSource {
   bool remove(String id);
   void addListener(void Function() listener);
   void removeListener(void Function() listener);
+}
+
+/// Thứ tự hiển thị của RD-11: nhóm Đang đi, Sắp đi, Đã đi; Sắp đi theo ngày đi tăng (chưa có ngày thì cuối),
+/// Đã đi theo ngày về giảm. Bằng nhau thì giữ thứ tự gốc vì `List.sort` không ổn định.
+List<TripSummary> sortTripsForList(Iterable<TripSummary> trips) {
+  final rows = trips.toList();
+  final order = {for (final (index, t) in rows.indexed) t.id: index};
+  rows.sort((a, b) {
+    final group = (a.phase ?? TripPhase.unknown).index.compareTo((b.phase ?? TripPhase.unknown).index);
+    if (group != 0) return group;
+    final byDate = switch (a.phase) {
+      TripPhase.upcoming => (a.startDate ?? 'z').compareTo(b.startDate ?? 'z'),
+      TripPhase.past => (b.endDate ?? '').compareTo(a.endDate ?? ''),
+      _ => 0,
+    };
+    return byDate != 0 ? byDate : order[a.id]!.compareTo(order[b.id]!);
+  });
+  return rows;
 }
 
 DateTime vietnamTime() => DateTime.now().toUtc().add(const Duration(hours: 7));

@@ -11,11 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/bootstrap.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
-import 'package:travel_connect/core/di/data_overrides.dart';
 import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
@@ -46,8 +46,8 @@ ResponseBody _json(Object body, {int status = 200}) => ResponseBody.fromString(
 
 Map<String, dynamic> _trip(
   String id, {
-  String start = '2026-12-20',
-  String end = '2026-12-25',
+  String? start,
+  String? end,
   bool hasItinerary = true,
   Map<String, dynamic>? planning,
 }) => {
@@ -56,8 +56,8 @@ Map<String, dynamic> _trip(
     {'destinationId': '01900000-0000-7000-8000-000000000002', 'name': 'Đà Nẵng', 'order': 1},
     {'destinationId': '01900000-0000-7000-8000-000000000003', 'name': 'Hội An', 'order': 2},
   ],
-  'startDate': start,
-  'endDate': end,
+  'startDate': start ?? _day(-1),
+  'endDate': end ?? _day(4),
   'calendarDays': 6,
   'budgetVnd': 10000000,
   'hasItinerary': hasItinerary,
@@ -73,8 +73,9 @@ Map<String, dynamic> _page(List<Map<String, dynamic>> rows) => {
 };
 
 const _a = '01900000-0000-7000-8000-0000000b0001';
-// 21/12/2026 10:00 giờ Việt Nam.
-final _now = DateTime.utc(2026, 12, 21, 10);
+
+/// Ngày `YYYY-MM-DD` cách hôm nay (giờ Việt Nam) [offset] ngày; repository thật dùng `vietnamTime()`.
+String _day(int offset) => vietnamTime().add(Duration(days: offset)).toIso8601String().substring(0, 10);
 
 Future<_Adapter> _pump(WidgetTester tester, FutureOr<ResponseBody> Function(RequestOptions) handler) async {
   tester.view.physicalSize = const Size(2400, 2400);
@@ -83,11 +84,9 @@ Future<_Adapter> _pump(WidgetTester tester, FutureOr<ResponseBody> Function(Requ
   final adapter = _Adapter(handler);
   final client = ApiClient(baseUrl: 'https://api.test', tokens: StaticAccessTokenSource('id-token'), adapter: adapter);
   addTearDown(client.close);
+  // Màn chỉ cần repository chuyến đi; dựng đúng lớp mà `remoteOverrides` gắn (TC-12 kiểm riêng phần nối).
   final List<Override> overrides = [
-    ...remoteOverrides,
-    tripManageRepositoryProvider.overrideWith(
-      (ref, source) => RemoteTripManageRepository(api: TripManageApi(client), clock: () => _now),
-    ),
+    tripManageRepositoryProvider.overrideWith((ref, _) => RemoteTripManageRepository(api: TripManageApi(client))),
   ];
   await tester.pumpWidget(
     appRoot(
@@ -160,7 +159,7 @@ void main() {
     });
 
     testWidgets('chưa biết số người thì ẩn ô, không hiện 0', (tester) async {
-      await _pump(tester, (_) => _json(_page([_trip(_a, start: '2027-01-10', end: '2027-01-12', hasItinerary: false)])));
+      await _pump(tester, (_) => _json(_page([_trip(_a, start: _day(30), end: _day(32), hasItinerary: false)])));
       await tester.pumpAndSettle();
 
       expect(find.text('Sắp đi'), findsOneWidget);
