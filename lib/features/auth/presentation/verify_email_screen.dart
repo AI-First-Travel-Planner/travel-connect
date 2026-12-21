@@ -38,7 +38,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   Future<void> _resend() async {
     if (!widget.hasSession) {
       // Staging chưa có API gửi lại thư khi không có phiên.
-      setState(() => _status = _Resend.failed);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.authInboxHelp)));
       return;
     }
     setState(() => _status = _Resend.sending);

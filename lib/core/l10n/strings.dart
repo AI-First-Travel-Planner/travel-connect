@@ -265,6 +265,7 @@ abstract final class L10n {
   static const authVerifySentPrefix = 'Hãy kiểm tra hộp thư của ';
   static const authVerifySentSuffix = ' và làm theo hướng dẫn trong email nếu nhận được.';
   static const authContinue = 'Tiếp tục';
+  static const authInboxHelp = 'Kiểm tra cả thư rác. Nếu chưa nhận được thư, hãy thử đăng nhập hoặc đặt lại mật khẩu.';
   static const authResendVerification = 'Gửi lại email xác minh';
   static const authOpenMail = 'Mở ứng dụng email';
   static const authSending = 'Đang gửi…';
