@@ -257,13 +257,15 @@ abstract final class L10n {
   static const authConfirmRequired = 'Nhập lại mật khẩu.';
   static const authConfirmMismatch = 'Mật khẩu xác nhận không trùng khớp.';
   static const authWrongCredentials = 'Email hoặc mật khẩu không đúng.';
+  static const authLiveError = 'Chưa thực hiện được. Vui lòng thử lại.';
   static const authEmailSent = 'Đã gửi email xác minh tới';
 
   // Xác minh email, đặt lại mật khẩu (RD-72)
   static const authCheckInbox = 'Kiểm tra hộp thư của bạn';
-  static const authVerifySentPrefix = 'Chúng tôi đã gửi email xác minh tới ';
-  static const authVerifySentSuffix = '. Bạn vẫn dùng đầy đủ ứng dụng trong lúc chưa xác minh.';
+  static const authVerifySentPrefix = 'Hãy kiểm tra hộp thư của ';
+  static const authVerifySentSuffix = ' và làm theo hướng dẫn trong email nếu nhận được.';
   static const authContinue = 'Tiếp tục';
+  static const authInboxHelp = 'Kiểm tra cả thư rác. Nếu chưa nhận được thư, hãy thử đăng nhập hoặc đặt lại mật khẩu.';
   static const authResendVerification = 'Gửi lại email xác minh';
   static const authOpenMail = 'Mở ứng dụng email';
   static const authSending = 'Đang gửi…';
@@ -271,15 +273,11 @@ abstract final class L10n {
   static const authResendFailed = 'Không gửi được email. Kiểm tra kết nối rồi thử lại.';
   static const authBackToLogin = 'Về đăng nhập';
   static const authForgotTitle = 'Quên mật khẩu';
-  static const authForgotGuide = 'Nhập email đã đăng ký. Chúng tôi sẽ gửi liên kết đặt lại mật khẩu.';
+  static const authForgotGuide = 'Nhập email của bạn để yêu cầu liên kết đặt lại mật khẩu.';
   static const authSendLink = 'Gửi liên kết';
-  static const authLinkSent = 'Đã gửi liên kết';
-  static const authLinkSentPrefix = 'Đã gửi liên kết đặt lại mật khẩu tới ';
-  static const authLinkSentSuffix = '. Mở email và làm theo hướng dẫn.';
+  static const authLinkSentPrefix = 'Nếu ';
+  static const authLinkSentSuffix = ' đủ điều kiện đặt lại mật khẩu, bạn sẽ nhận được email hướng dẫn.';
   static const authResend = 'Gửi lại';
-  static const authNoAccountMessage = 'Email này chưa có tài khoản.';
-  static const authGoogleNoPassword = 'Tài khoản này đăng nhập bằng Google nên không có mật khẩu. Hãy chọn "Tiếp tục với Google".';
-  static const authUnverifiedReset = 'Email này chưa được xác minh nên chưa đặt lại mật khẩu được. Hãy mở email xác minh chúng tôi đã gửi khi bạn đăng ký.';
   static const authSendFailed = 'Không gửi được liên kết. Kiểm tra kết nối rồi thử lại.';
   static const authNewPassword = 'Mật khẩu mới';
   static const authNewPasswordHint = 'Tối thiểu 8 ký tự.';

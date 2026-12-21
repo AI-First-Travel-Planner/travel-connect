@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/strings.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
-import '../data/account_service.dart';
+import '../../../core/result/result.dart';
+import '../domain/auth_repository.dart';
 import 'widgets/auth_status.dart';
 
 /// RD-72: kiểm tra hộp thư sau khi đăng ký, gửi lại email xác minh.
@@ -10,14 +11,17 @@ class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({
     super.key,
     required this.email,
-    required this.service,
+    required this.repository,
+    this.hasSession = true,
     this.onContinue,
     this.onBackToLogin,
     this.onOpenMail,
   });
 
   final String email;
-  final LocalAccountService service;
+  final bool hasSession;
+  /// Gửi lại thư xác minh qua backend (`account-api.md` §2.4).
+  final AuthRepository repository;
   final VoidCallback? onContinue;
   final VoidCallback? onBackToLogin;
   final VoidCallback? onOpenMail;
@@ -32,10 +36,15 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   _Resend _status = _Resend.idle;
 
   Future<void> _resend() async {
+    if (!widget.hasSession) {
+      // Staging chưa có API gửi lại thư khi không có phiên.
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.authInboxHelp)));
+      return;
+    }
     setState(() => _status = _Resend.sending);
-    final outcome = await widget.service.sendVerification(widget.email);
+    final sent = await widget.repository.resendVerificationEmail() is Ok<DateTime>;
     if (!mounted) return;
-    setState(() => _status = outcome == SendOutcome.sent ? _Resend.sent : _Resend.failed);
+    setState(() => _status = sent ? _Resend.sent : _Resend.failed);
   }
 
   @override

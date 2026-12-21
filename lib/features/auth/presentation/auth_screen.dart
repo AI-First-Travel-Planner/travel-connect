@@ -1,15 +1,16 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/widgets/app_mascot.dart';
-import '../data/account_service.dart';
+import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
+import '../domain/auth_models.dart';
+import '../domain/auth_repository.dart';
 import 'widgets/auth_field.dart';
 import 'widgets/auth_hero.dart';
 import 'widgets/google_button.dart';
@@ -21,7 +22,7 @@ class AuthScreen extends StatefulWidget {
   const AuthScreen({
     super.key,
     this.initialPage = AuthPage.welcome,
-    this.service,
+    required this.repository,
     this.sessionExpired = false,
     this.onGoogle,
     this.onLogin,
@@ -33,15 +34,17 @@ class AuthScreen extends StatefulWidget {
   });
 
   final AuthPage initialPage;
-  final LocalAccountService? service;
+  /// Đăng ký, đăng nhập và Google đi qua Firebase + backend (`account-api.md`).
+  final AuthRepository repository;
   final bool sessionExpired;
   final VoidCallback? onGoogle;
   final VoidCallback? onLogin;
 
   /// Tài khoản vừa đăng nhập (email), để lưu vào phiên.
   final ValueChanged<String>? onAccount;
-  final VoidCallback? onForgotPassword;
-  final ValueChanged<String>? onVerifyEmail;
+  final ValueChanged<String>? onForgotPassword;
+  /// Trả về true khi người dùng chọn Tiếp tục ở RD-72.
+  final Future<bool> Function(String email)? onVerifyEmail;
   final VoidCallback? onTerms;
   final VoidCallback? onPrivacy;
 
@@ -71,11 +74,11 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _confirmError;
   String? _consentError;
 
-  String _lockEmail = '';
-  Duration _lockRemaining = Duration.zero;
-  Timer? _lockTimer;
-
   String _googleEmail = '';
+  String? _googleName;
+  bool _busy = false;
+
+  static const _invalidCredential = 'AUTH_IDENTITY_INVALID_CREDENTIAL';
 
   @override
   void initState() {
@@ -85,7 +88,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   void dispose() {
-    _lockTimer?.cancel();
     _username.dispose();
     _email.dispose();
     _password.dispose();
@@ -94,6 +96,8 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _go(AuthPage page) {
+    // Snackbar của thao tác ở trang cũ (kể cả "Thử lại") không còn nghĩa ở trang mới.
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     setState(() {
       _page = page;
       _message = '';
@@ -147,7 +151,7 @@ class _AuthScreenState extends State<AuthScreen> {
         _consentError != null;
     if (invalid) return;
 
-    widget.onVerifyEmail?.call(email);
+    _registerLive(widget.repository, username, email, password);
   }
 
   void _submitLogin() {
@@ -161,164 +165,154 @@ class _AuthScreenState extends State<AuthScreen> {
     });
     if (_emailError != null || _passwordError != null) return;
 
-    final service = widget.service;
-    if (service != null) {
-      final outcome = service.login(email, password);
-      if (outcome == LoginOutcome.ok) {
-        _expired = false;
-        widget.onAccount?.call(email);
-        widget.onLogin?.call();
-        return;
-      }
-      if (service.lockRemaining(email) > Duration.zero) {
-        _startLock(email);
-        return;
-      }
-      setState(() => _message = L10n.authWrongCredentials);
-      return;
-    }
-
-    if (widget.onLogin != null) {
-      widget.onLogin!();
-      return;
-    }
-    setState(() => _message = L10n.authWrongCredentials);
+    _signInLive(widget.repository, email, password);
   }
 
-  void _startLock(String email) {
-    _lockTimer?.cancel();
-    setState(() {
-      _lockEmail = email;
-      _message = '';
-      _lockRemaining = widget.service?.lockRemaining(email) ?? Duration.zero;
-    });
-    if (_lockRemaining <= Duration.zero) return;
-    _lockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      final left = widget.service?.lockRemaining(_lockEmail) ?? Duration.zero;
-      setState(() => _lockRemaining = left);
-      if (left <= Duration.zero) _lockTimer?.cancel();
-    });
-  }
-
-  String _clock(Duration d) {
-    final minutes = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final seconds = (d.inSeconds % 60).toString().padLeft(2, '0');
-    return '$minutes:$seconds';
-  }
-
-  Future<void> _openGoogleSheet() async {
-    final choices = widget.service?.googleAccounts ?? const <GoogleChoice>[];
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (ctx) => ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Text(L10n.authGooglePickTitle, style: AppTypography.titleMd)),
-                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
-                ],
-              ),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      for (final choice in choices)
-                        InkWell(
-                          key: Key('google-${choice.email}'),
-                          onTap: () => Navigator.pop(ctx, choice.email),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
-                                  child: Text(
-                                    _initials(choice.name),
-                                    style: AppTypography.label.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary),
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpace.s3),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(choice.name, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                                      Text(choice.email, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              SafeArea(top: false, child: const SizedBox(height: AppSpace.s4)),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (picked == null || !mounted) return;
-    _pickGoogle(picked);
-  }
-
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
-    return (parts.first.characters.first + parts.last.characters.first).toUpperCase();
-  }
-
-  void _pickGoogle(String email) {
-    final service = widget.service;
-    final account = service?.account(email);
-    if (account == null) {
-      setState(() {
-        _googleEmail = email;
-        _consent = false;
-        _consentError = null;
-        _page = AuthPage.googleConsent;
-      });
-      return;
-    }
-    if (!account.verified) {
-      setState(() {
-        _page = AuthPage.login;
-        _email.text = email;
-        _message = L10n.authGoogleUnverified;
-      });
-      return;
-    }
-    _expired = false;
-    widget.onAccount?.call(email);
-    widget.onGoogle?.call();
-  }
+  Future<void> _openGoogleSheet() => _googleLive(widget.repository);
 
   void _completeGoogleSignup() {
     if (!_consent) {
       setState(() => _consentError = L10n.authConsentError);
       return;
     }
-    widget.service?.completeGoogleSignup(_googleEmail);
-    _expired = false;
-    widget.onAccount?.call(_googleEmail);
-    widget.onGoogle?.call();
+    _completeGoogleLive(widget.repository);
+  }
+
+  /// Đăng ký thật: `GET /account/legal` lấy phiên bản điều khoản, rồi tạo danh tính và `POST /account/me`.
+  /// Backend gửi thư xác minh khi tạo tài khoản (account-api §2.3), nên chỉ cần sang bước xác minh.
+  Future<void> _registerLive(AuthRepository repository, String username, String email, String password) async {
+    if (!mounted || _busy) return; // "Thử lại" của snackbar cũ có thể chạy sau khi màn đã đóng
+    setState(() => _busy = true);
+    final legal = await repository.fetchLegal();
+    if (legal case Err(failure: final failure)) {
+      _endLive(failure, signup: true, retry: () => _registerLive(repository, username, email, password));
+      return;
+    }
+    final termsVersion = (legal as Ok<LegalInfo>).value.termsVersion;
+    final created = await repository.registerWithEmail(
+      displayName: username,
+      email: email,
+      password: password,
+      termsVersion: termsVersion,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (created) {
+      case Ok() || Err(failure: ApiFailure(code: 'AUTH_IDENTITY_EMAIL_IN_USE')):
+        // Chỉ giữ mật khẩu trong lần gọi này, không chuyển nó cho route RD-72.
+        _email.text = email;
+        _go(AuthPage.login);
+        final proceed = await widget.onVerifyEmail?.call(email);
+        if (mounted && proceed == true) await _signInLive(repository, email, password);
+      case Err(failure: final failure):
+        _showFailure(failure, signup: true, retry: () => _registerLive(repository, username, email, password));
+    }
+  }
+
+  Future<void> _signInLive(AuthRepository repository, String email, String password) async {
+    if (!mounted || _busy) return;
+    setState(() => _busy = true);
+    final result = await repository.signInWithEmail(email: email, password: password);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (result) {
+      case Ok(value: SignedInAccount(account: final account)):
+        _expired = false;
+        widget.onAccount?.call(account.email ?? email);
+        widget.onLogin?.call();
+      case Ok():
+        setState(() => _message = L10n.authLiveError);
+      case Err(failure: final failure):
+        _showFailure(failure, retry: () => _signInLive(repository, email, password));
+    }
+  }
+
+  /// Hộp chọn tài khoản Google do hệ điều hành hiện; không dùng bảng chọn giả.
+  Future<void> _googleLive(AuthRepository repository) async {
+    if (!mounted || _busy) return;
+    setState(() => _busy = true);
+    final result = await repository.signInWithGoogle();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (result) {
+      case Ok(value: SignedInAccount(account: final account)):
+        _expired = false;
+        widget.onAccount?.call(account.email ?? '');
+        widget.onGoogle?.call();
+      case Ok(value: NeedsConsent(email: final email, displayName: final name)):
+        setState(() {
+          _googleEmail = email ?? '';
+          _googleName = name;
+          _consent = false;
+          _consentError = null;
+          _page = AuthPage.googleConsent;
+        });
+      case Ok():
+        break;
+      case Err(failure: final failure):
+        _showFailure(failure, retry: () => _googleLive(repository));
+    }
+  }
+
+  Future<void> _completeGoogleLive(AuthRepository repository) async {
+    if (!mounted || _busy) return;
+    setState(() => _busy = true);
+    final legal = await repository.fetchLegal();
+    if (legal case Err(failure: final failure)) {
+      _endLive(failure, retry: () => _completeGoogleLive(repository));
+      return;
+    }
+    final created = await repository.completeGoogleSignUp(
+      termsVersion: (legal as Ok<LegalInfo>).value.termsVersion,
+      displayName: _googleName,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (created) {
+      case Ok(value: final account):
+        _expired = false;
+        widget.onAccount?.call(account.email ?? _googleEmail);
+        widget.onGoogle?.call();
+      case Err(failure: final failure):
+        _showFailure(failure, retry: () => _completeGoogleLive(repository));
+    }
+  }
+
+  void _endLive(Failure failure, {bool signup = false, VoidCallback? retry}) {
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _showFailure(failure, signup: signup, retry: retry);
+  }
+
+  /// Lỗi của đường backend: ô form nếu liên quan một ô, còn lại hiện ở dòng thông báo (đăng nhập) hoặc snackbar.
+  /// Mất mạng hiện snackbar MSG-NET kèm "Thử lại" gọi lại đúng thao tác (page spec auth-*, MASTER).
+  void _showFailure(Failure failure, {bool signup = false, VoidCallback? retry}) {
+    if (failure is OfflineFailure) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+        content: Text(context.l10n.stateOfflineMessage),
+        action: retry == null ? null : SnackBarAction(label: L10n.retry, onPressed: retry),
+      ));
+      return;
+    }
+    final code = failure is ApiFailure ? failure.code : null;
+    final text = code == _invalidCredential
+        ? L10n.authWrongCredentials
+        : failure.displayMessage ?? L10n.authLiveError;
+    if (signup) {
+      if (code == 'AUTH_IDENTITY_INVALID_EMAIL') {
+        setState(() => _emailError = text);
+        return;
+      }
+      if (code == 'AUTH_IDENTITY_WEAK_PASSWORD') {
+        setState(() => _passwordError = text);
+        return;
+      }
+    }
+    if (_page == AuthPage.login) {
+      setState(() => _message = text);
+      return;
+    }
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
   }
 
   void _clear(void Function() clear) {
@@ -359,43 +353,8 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  Widget _lockedNotice() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.warningContainer,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.lock_clock, size: 20, color: AppColors.onWarningContainer),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  L10n.authLocked,
-                  style: AppTypography.bodySm.copyWith(color: AppColors.onWarningContainer),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  L10n.authLockRemaining(_clock(_lockRemaining)),
-                  style: AppTypography.label.copyWith(fontWeight: FontWeight.w700, color: AppColors.onWarningContainer),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final locked = _lockRemaining > Duration.zero;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -483,7 +442,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
               ],
               actions: [
-                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _submitSignup),
+                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _submitSignup, loading: _busy),
                 _SwitchLine(
                   text: L10n.authHaveAccount,
                   action: L10n.authLogin,
@@ -526,7 +485,9 @@ class _AuthScreenState extends State<AuthScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: widget.onForgotPassword,
+                    onPressed: _busy || widget.onForgotPassword == null
+                        ? null
+                        : () => widget.onForgotPassword?.call(_email.text.trim()),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.primary,
                       padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -538,13 +499,12 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ],
               actions: [
-                _PrimaryButton(label: L10n.authLogin, onPressed: locked ? null : _submitLogin),
-                if (locked) _lockedNotice(),
-                if (!locked && _message.isNotEmpty)
+                _PrimaryButton(label: L10n.authLogin, onPressed: _submitLogin, loading: _busy),
+                if (_message.isNotEmpty)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.error,
+                      color: AppColors.error.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
@@ -568,7 +528,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     Expanded(child: Divider(color: AppColors.border)),
                   ],
                 ),
-                GoogleButton(label: L10n.authContinueGoogle, onPressed: _openGoogleSheet),
+                GoogleButton(label: L10n.authContinueGoogle, onPressed: _busy ? null : _openGoogleSheet),
                 _SwitchLine(
                   text: L10n.authNoAccount,
                   action: L10n.authSignup,
@@ -605,7 +565,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
               ],
               actions: [
-                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _completeGoogleSignup),
+                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _completeGoogleSignup, loading: _busy),
                 TextButton(
                   onPressed: _back,
                   style: TextButton.styleFrom(
@@ -773,10 +733,13 @@ class _FormPage extends StatelessWidget {
 }
 
 class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({required this.label, required this.onPressed});
+  const _PrimaryButton({required this.label, required this.onPressed, this.loading = false});
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// Đang chờ backend: hiện vòng chờ thay chữ, khoá bấm, giữ nguyên màu nút.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -788,15 +751,27 @@ class _PrimaryButton extends StatelessWidget {
           boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.6), offset: const Offset(0, 8), blurRadius: 18, spreadRadius: -8)],
         ),
         child: FilledButton(
-          onPressed: onPressed,
+          onPressed: loading ? null : onPressed,
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.primary,
             foregroundColor: AppColors.onPrimary,
+            disabledBackgroundColor: AppColors.primary,
+            disabledForegroundColor: AppColors.onPrimary,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             elevation: 0,
             textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
           ),
-          child: Text(label),
+          child: loading
+              ? SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: AppColors.onPrimary,
+                    semanticsLabel: L10n.loading,
+                  ),
+                )
+              : Text(label),
         ),
       ),
     );

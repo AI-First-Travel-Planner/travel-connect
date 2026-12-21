@@ -1,13 +1,22 @@
+// RD-71: kiểm form, placeholder, bố cục của màn đăng nhập. Luồng gọi repository: auth_screen_test.dart.
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
-import 'package:travel_connect/features/auth/data/account_service.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
+
+import '../../../support/auth_mocks.dart';
+
+late MockAuthRepository _repository;
 
 Widget _host({
   AuthPage initial = AuthPage.welcome,
-  LocalAccountService? service,
   bool sessionExpired = false,
   VoidCallback? onGoogle,
   VoidCallback? onForgot,
@@ -17,11 +26,14 @@ Widget _host({
       theme: AppTheme.light(),
       home: AuthScreen(
         initialPage: initial,
-        service: service,
+        repository: _repository,
         sessionExpired: sessionExpired,
         onGoogle: onGoogle ?? () {},
-        onForgotPassword: onForgot,
-        onVerifyEmail: onVerify,
+        onForgotPassword: (_) => onForgot?.call(),
+        onVerifyEmail: (email) async {
+          onVerify?.call(email);
+          return false;
+        },
       ),
     );
 
@@ -52,18 +64,26 @@ Future<void> _fillSignup(
 }
 
 void main() {
+  setUp(() {
+    _repository = MockAuthRepository();
+    when(() => _repository.fetchLegal()).thenAnswer((_) async => const Ok(testLegal));
+    when(() => _repository.registerWithEmail(
+          displayName: any(named: 'displayName'),
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+          termsVersion: any(named: 'termsVersion'),
+        )).thenAnswer((_) async => Ok(testAccount()));
+    when(() => _repository.signInWithEmail(email: any(named: 'email'), password: any(named: 'password')))
+        .thenAnswer((_) async => const Err(ApiFailure(code: 'AUTH_IDENTITY_INVALID_CREDENTIAL')));
+    when(() => _repository.signInWithGoogle()).thenAnswer((_) async => const Ok(SignInCancelled()));
+  });
+
   testWidgets('màn chào có Google, đăng ký email, chuyển đăng nhập', (tester) async {
     await tester.pumpWidget(_host());
 
     expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
     expect(find.text(L10n.authContinueGoogle), findsOneWidget);
     expect(find.text(L10n.authSignupEmail), findsOneWidget);
-
-    await tester.tap(find.text(L10n.authContinueGoogle));
-    await tester.pumpAndSettle();
-    expect(find.text(L10n.authGooglePickTitle), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close));
-    await tester.pumpAndSettle();
 
     await tester.tap(find.text(L10n.authSignupEmail));
     await tester.pumpAndSettle();
@@ -84,6 +104,7 @@ void main() {
 
     await _fillSignup(tester);
     await _tapVisible(tester, find.text(L10n.authCreateAccount));
+    await tester.pumpAndSettle();
 
     expect(verified, 'hoaian@example.com');
   });
@@ -197,7 +218,13 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'hoaian@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'matkhau123');
     await _tapVisible(tester, find.widgetWithText(FilledButton, L10n.authLogin));
+    await tester.pumpAndSettle();
     expect(find.text(L10n.authWrongCredentials), findsOneWidget);
+
+    final errorMessage = find.text(L10n.authWrongCredentials);
+    final errorContainer = find.ancestor(of: errorMessage, matching: find.byType(Container)).first;
+    final decoration = tester.widget<Container>(errorContainer).decoration! as BoxDecoration;
+    expect(decoration.color, AppColors.error.withValues(alpha: 0.08));
   });
 
   testWidgets('đăng nhập có nút Google và không có trường tên/xác nhận', (tester) async {
@@ -216,62 +243,6 @@ void main() {
     expect(forgot, 1);
   });
 
-  group('RD-71 artboard e: sai mật khẩu 5 lần', () {
-    testWidgets('sai 5 lần thì khoá nút Đăng nhập và hiện đếm ngược', (tester) async {
-      var now = DateTime(2026, 12, 19, 10);
-      final service = LocalAccountService(latency: Duration.zero, clock: () => now);
-      var loggedIn = 0;
-      await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.light(),
-        home: AuthScreen(initialPage: AuthPage.login, service: service, onLogin: () => loggedIn++),
-      ));
-
-      for (var i = 0; i < 5; i++) {
-        await tester.enterText(find.byType(TextField).at(0), 'hoaian@example.com');
-        await tester.enterText(find.byType(TextField).at(1), 'sai-mat-khau');
-        await tester.tap(find.widgetWithText(FilledButton, L10n.authLogin));
-        await tester.pump();
-      }
-
-      expect(loggedIn, 0);
-      expect(find.text(L10n.authLocked), findsOneWidget);
-      expect(find.text(L10n.authLockRemaining('15:00')), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, L10n.authLogin)).onPressed, isNull);
-
-      now = now.add(const Duration(minutes: 1));
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text(L10n.authLockRemaining('14:00')), findsOneWidget);
-
-      now = now.add(const Duration(minutes: 14));
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text(L10n.authLocked), findsNothing);
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, L10n.authLogin)).onPressed, isNotNull);
-    });
-
-    testWidgets('đăng nhập đúng thì vào app, đếm lại từ đầu', (tester) async {
-      final service = LocalAccountService(latency: Duration.zero);
-      var loggedIn = 0;
-      await tester.pumpWidget(MaterialApp(
-        theme: AppTheme.light(),
-        home: AuthScreen(initialPage: AuthPage.login, service: service, onLogin: () => loggedIn++),
-      ));
-
-      for (var i = 0; i < 2; i++) {
-        await tester.enterText(find.byType(TextField).at(0), 'hoaian@example.com');
-        await tester.enterText(find.byType(TextField).at(1), 'sai');
-        await tester.tap(find.widgetWithText(FilledButton, L10n.authLogin));
-        await tester.pump();
-      }
-      expect(service.attemptsLeft('hoaian@example.com'), 3);
-
-      await tester.enterText(find.byType(TextField).at(1), 'dulich2026');
-      await tester.tap(find.widgetWithText(FilledButton, L10n.authLogin));
-      await tester.pump();
-      expect(loggedIn, 1);
-      expect(service.attemptsLeft('hoaian@example.com'), 5);
-    });
-  });
-
   group('RD-71 artboard f: phiên đăng nhập hết hạn', () {
     testWidgets('hiện lời nhắc, ẩn nút quay lại, bấm Đăng nhập lại thì đóng nhắc', (tester) async {
       await tester.pumpWidget(_host(initial: AuthPage.login, sessionExpired: true));
@@ -286,74 +257,6 @@ void main() {
     });
   });
 
-  group('RD-71 artboard g, h: Google', () {
-    testWidgets('nút Google mở tấm chọn tài khoản có hai tài khoản', (tester) async {
-      final service = LocalAccountService(latency: Duration.zero);
-      await tester.pumpWidget(_host(service: service));
-
-      await tester.tap(find.text(L10n.authContinueGoogle).first);
-      await tester.pumpAndSettle();
-
-      expect(find.text(L10n.authGooglePickTitle), findsOneWidget);
-      expect(find.text('Hoài An'), findsOneWidget);
-      expect(find.text('Nguyễn An'), findsOneWidget);
-      expect(find.text('an.nguyen@example.com'), findsOneWidget);
-    });
-
-    testWidgets('chọn tài khoản đã có thì đăng nhập luôn', (tester) async {
-      final service = LocalAccountService(latency: Duration.zero);
-      var google = 0;
-      await tester.pumpWidget(_host(service: service, onGoogle: () => google++));
-
-      await tester.tap(find.text(L10n.authContinueGoogle).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('google-an.nguyen@example.com')));
-      await tester.pumpAndSettle();
-
-      expect(google, 1);
-    });
-
-    testWidgets('chọn tài khoản chưa có thì sang màn hoàn tất, cần đồng ý điều khoản', (tester) async {
-      final service = LocalAccountService(latency: Duration.zero);
-      var google = 0;
-      await tester.pumpWidget(_host(service: service, onGoogle: () => google++));
-
-      await tester.tap(find.text(L10n.authContinueGoogle).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('google-minh.tran@example.com')));
-      await tester.pumpAndSettle();
-      expect(find.text(L10n.authGoogleConsentTitle), findsOneWidget);
-
-      await tester.ensureVisible(find.text(L10n.authCreateAccount));
-      await tester.tap(find.text(L10n.authCreateAccount));
-      await tester.pump();
-      expect(find.text(L10n.authConsentError), findsOneWidget);
-      expect(google, 0);
-
-      await tester.ensureVisible(find.byKey(const Key('google-consent')));
-      await tester.tap(find.byKey(const Key('google-consent')));
-      await tester.ensureVisible(find.text(L10n.authCreateAccount));
-      await tester.tap(find.text(L10n.authCreateAccount));
-      await tester.pump();
-      expect(google, 1);
-    });
-
-    testWidgets('huỷ ở màn hoàn tất thì quay lại màn chào, không báo lỗi', (tester) async {
-      final service = LocalAccountService(latency: Duration.zero);
-      await tester.pumpWidget(_host(service: service));
-
-      await tester.tap(find.text(L10n.authContinueGoogle).first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('google-minh.tran@example.com')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text(L10n.authCancel));
-      await tester.tap(find.text(L10n.authCancel));
-      await tester.pumpAndSettle();
-
-      expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
-    });
-  });
-
   group('RD-71 khung màn và chữ lớn', () {
     for (final size in const [Size(360, 800), Size(393, 852), Size(400, 650), Size(430, 932)]) {
       testWidgets('${size.width.toInt()}×${size.height.toInt()}, chữ 130%, bàn phím: không tràn', (tester) async {
@@ -361,7 +264,6 @@ void main() {
         tester.view.physicalSize = size * 3;
         tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
         addTearDown(tester.view.reset);
-        final service = LocalAccountService(latency: Duration.zero);
 
         await tester.pumpWidget(MaterialApp(
           theme: AppTheme.light(),
@@ -369,7 +271,7 @@ void main() {
             data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
-          home: AuthScreen(initialPage: AuthPage.login, service: service, sessionExpired: true),
+          home: AuthScreen(initialPage: AuthPage.login, repository: _repository, sessionExpired: true),
         ));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
@@ -380,34 +282,26 @@ void main() {
             data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
             child: child!,
           ),
-          home: AuthScreen(initialPage: AuthPage.login, service: service),
+          home: AuthScreen(initialPage: AuthPage.login, repository: _repository),
         ));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
+        // Dòng lỗi sai mật khẩu hiện, rồi bật bàn phím lại: vẫn không tràn.
         tester.view.viewInsets = FakeViewPadding.zero;
         await tester.pumpAndSettle();
-        for (var i = 0; i < 5; i++) {
-          await tester.enterText(find.byType(TextField).at(0), 'hoaian@example.com');
-          await tester.enterText(find.byType(TextField).at(1), 'sai');
-          await tester.ensureVisible(find.widgetWithText(FilledButton, L10n.authLogin));
-          await tester.pumpAndSettle();
-          await tester.tap(find.widgetWithText(FilledButton, L10n.authLogin));
-          await tester.pumpAndSettle();
-        }
-        expect(find.text(L10n.authLocked), findsOneWidget);
+        await tester.enterText(find.byType(TextField).at(0), 'hoaian@example.com');
+        await tester.enterText(find.byType(TextField).at(1), 'sai');
+        await tester.ensureVisible(find.widgetWithText(FilledButton, L10n.authLogin));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, L10n.authLogin));
+        await tester.pumpAndSettle();
+        expect(find.text(L10n.authWrongCredentials), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
         await tester.pumpAndSettle();
-        expect(find.text(L10n.authLocked), findsOneWidget);
-        expect(tester.takeException(), isNull);
-
-        await tester.ensureVisible(find.text(L10n.authContinueGoogle).first);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(L10n.authContinueGoogle).first);
-        await tester.pumpAndSettle();
-        expect(find.text(L10n.authGooglePickTitle), findsOneWidget);
+        expect(find.text(L10n.authWrongCredentials), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

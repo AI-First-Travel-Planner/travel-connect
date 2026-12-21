@@ -3,34 +3,30 @@ import 'package:flutter/material.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
-import '../data/account_service.dart';
+import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
+import '../domain/auth_repository.dart';
 import 'widgets/auth_field.dart';
 import 'widgets/auth_hero.dart';
 import 'widgets/auth_status.dart';
 
-/// RD-72: quên mật khẩu. Chưa gửi thì hiện form email; gửi xong hiện trạng thái
-/// "Đã gửi liên kết" với nút gửi lại.
+/// RD-72e và RD-72g dùng cùng phản hồi cho mọi trạng thái tài khoản.
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({
     super.key,
-    required this.service,
+    required this.repository,
     this.initialEmail = '',
     this.onBack,
     this.onLogin,
-    this.onGoogle,
     this.onOpenMail,
-    this.onOpenLink,
   });
 
-  final LocalAccountService service;
+  /// Gửi yêu cầu đặt lại mật khẩu qua backend (`account-api.md` §2.5).
+  final AuthRepository repository;
   final String initialEmail;
   final VoidCallback? onBack;
   final VoidCallback? onLogin;
-  final VoidCallback? onGoogle;
   final VoidCallback? onOpenMail;
-
-  /// Mở trang đặt mật khẩu mới từ liên kết trong email.
-  final ValueChanged<String>? onOpenLink;
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -42,8 +38,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   late final _email = TextEditingController(text: widget.initialEmail);
   String? _emailError;
   String _message = '';
-  bool _googleHint = false;
-  bool _unverifiedHint = false;
   bool _sending = false;
   bool _sent = false;
 
@@ -54,7 +48,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _send() async {
-    final email = _email.text.trim();
+    if (_sending) return;
+    final email = _email.text.trim().toLowerCase();
     final formatError = email.isEmpty
         ? L10n.authEmailRequired
         : !_emailPattern.hasMatch(email)
@@ -63,29 +58,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() {
       _emailError = formatError;
       _message = '';
-      _googleHint = false;
-      _unverifiedHint = false;
     });
     if (formatError != null) return;
 
     setState(() => _sending = true);
-    final result = await widget.service.requestPasswordReset(email);
+    final result = await widget.repository.requestPasswordReset(email);
     if (!mounted) return;
     setState(() {
       _sending = false;
-      _googleHint = result == ResetRequest.googleAccount;
-      _unverifiedHint = result == ResetRequest.unverified;
-      switch (result) {
-        case ResetRequest.sent:
-          _sent = true;
-        case ResetRequest.noAccount:
-          _message = L10n.authNoAccountMessage;
-        case ResetRequest.googleAccount:
-          _message = L10n.authGoogleNoPassword;
-        case ResetRequest.unverified:
-          _message = L10n.authUnverifiedReset;
-        case ResetRequest.failed:
-          _message = L10n.authSendFailed;
+      _sent = switch (result) {
+        Ok() || Err(failure: ApiFailure(code: 'ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE')) => true,
+        Err() => false,
+      };
+      if (_sent) {
+        _email.text = email;
+      } else {
+        _message = L10n.authSendFailed;
       }
     });
   }
@@ -98,11 +86,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     if (_sent) {
-      final token = widget.service.resetToken(_email.text.trim());
       return AuthStatusPage(
         onBack: widget.onLogin,
         icon: Icons.send_outlined,
-        title: L10n.authLinkSent,
+        title: L10n.authCheckInbox,
         message: Text.rich(
           TextSpan(
             children: [
@@ -120,13 +107,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           AuthTextButton(label: L10n.authResend, onPressed: _resend),
           if (widget.onOpenMail != null)
             AuthTextButton(label: L10n.authOpenMail, onPressed: widget.onOpenMail, icon: Icons.mail_outline),
-          if (token != null && widget.onOpenLink != null)
-            AuthTextButton(
-              key: const Key('open-reset-link'),
-              label: L10n.authPasswordResetTitle,
-              onPressed: () => widget.onOpenLink!(token),
-              icon: Icons.link,
-            ),
         ],
       );
     }
@@ -178,8 +158,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           setState(() {
                             _emailError = null;
                             _message = '';
-                            _googleHint = false;
-                            _unverifiedHint = false;
                           });
                         }
                       },
@@ -207,12 +185,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         ),
                       ),
                     ],
-                    if (_googleHint && widget.onGoogle != null) ...[
-                      const SizedBox(height: 14),
-                      AuthPrimaryButton(label: L10n.authContinueGoogle, onPressed: widget.onGoogle),
-                    ],
-                    if (_unverifiedHint && widget.onOpenMail != null)
-                      AuthTextButton(label: L10n.authOpenVerifyMail, onPressed: widget.onOpenMail, icon: Icons.mail_outline),
                     const SizedBox(height: 16),
                     AuthPrimaryButton(label: L10n.authSendLink, onPressed: _send, busy: _sending),
                     const SizedBox(height: 2),

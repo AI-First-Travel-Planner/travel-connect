@@ -2,13 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../app/app_state.dart';
 import '../../../app/launch_store.dart';
-import '../../../core/l10n/strings.dart';
-import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
-import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
@@ -17,121 +14,214 @@ import '../../itinerary_options/presentation/planning_screen.dart';
 import '../../profile/presentation/offline_screen.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 
-/// Chuyến đi của tôi (RD-11): đang đi, sắp đi, đã đi; trạng thái chờ AI,
-/// chờ chọn phương án; quản lý chuyến, đổi ảnh bìa, xoá chuyến.
-class TripsScreen extends StatelessWidget {
-  /// [today] cho test cố định "hôm nay"; bỏ trống thì lấy giờ máy. Không tiêm được thì
-  /// test có ngày cố định chỉ đúng trong vài ngày (BUG-001).
-  const TripsScreen({super.key, this.today});
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/app.dart';
+import '../../../core/l10n/l10n_context.dart';
+import '../../../core/format/date_time_format.dart';
+import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
+import '../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../core/shared/trip_list/state/trip_list_controller.dart';
+import '../../../core/widgets/async_state_view.dart';
+import '../../../core/widgets/app_mascot.dart';
+import '../state/trip_deletion_controller.dart';
+
+class TripsScreen extends ConsumerStatefulWidget {
+  const TripsScreen({super.key, this.today});
   final DateTime? today;
+  @override
+  ConsumerState<TripsScreen> createState() => _TripsScreenState();
+}
+
+class _TripsScreenState extends ConsumerState<TripsScreen> {
+  late final AppTripSource source;
+  @override
+  void initState() {
+    super.initState();
+    final state = AppScope.read(context);
+    source = widget.today == null ? AppTripSource.of(state) : AppTripSource(state, today: widget.today);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final now = this.today ?? DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-
-    int todayIndex(Trip t) => today.difference(DateTime(t.start.year, t.start.month, t.start.day)).inDays;
-    bool isGoing(Trip t) {
-      final d = todayIndex(t);
-      return t.hasPlan && d >= 0 && d < t.dayCount;
-    }
-
-    bool isPast(Trip t) => t.hasPlan && todayIndex(t) >= t.dayCount;
-
-    final going = state.trips.where(isGoing).toList();
-    final past = state.trips.where(isPast).toList();
-    final next = state.trips.where((t) => !isGoing(t) && !isPast(t)).toList().reversed.toList();
-
-    final pendingJobs = [if (state.running != null) state.running!, if (state.results != null) state.results!];
-    final offline = LaunchScope.maybeOf(context)?.store.offline;
-
+    final l = context.l10n;
+    final provider = tripListControllerProvider(source);
+    final value = ref.watch(provider);
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text(L10n.myTrips)),
-      floatingActionButton: state.trips.isNotEmpty
-          ? FloatingActionButton(
+      appBar: AppBar(title: Text(l.tripsTitle)),
+      floatingActionButton: value.hasError || value.value?.items.isNotEmpty != true
+          ? null
+          : FloatingActionButton(
+              tooltip: l.tripsNewFab,
               onPressed: () => _showCreate(context),
-              tooltip: L10n.newTrip,
               child: const Icon(Icons.add),
-            )
-          : null,
-      body: state.trips.isEmpty && pendingJobs.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.luggage_outlined, size: 56, color: AppColors.textSecondary),
-                    const SizedBox(height: 12),
-                    Text(L10n.tripsEmpty, style: AppTypography.titleMd),
-                    const SizedBox(height: 4),
-                    Text(L10n.tripsEmptyHint, textAlign: TextAlign.center, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                    const SizedBox(height: 16),
-                    AppButton(
-                      label: L10n.homePlan,
-                      icon: Icons.auto_awesome,
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen())),
-                    ),
-                    const SizedBox(height: 4),
-                    AppButton(
-                      label: L10n.tripsFillManually,
-                      variant: AppButtonVariant.text,
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen())),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-              children: [
-                if (offline?.on == true) ...[
-                  AppBanner(text: L10n.offlineBadge, tone: AppBannerTone.info),
-                  const SizedBox(height: 8),
-                ],
-                for (final job in pendingJobs) ...[
-                  _JobTicket(job: job, onTap: () => _openJob(context, job)),
-                ],
-                if (going.isNotEmpty) ...[
-                  _group(L10n.tripsGoing),
-                  for (final t in going) _NowCard(trip: t, todayIndex: todayIndex(t), onTap: () => _open(context, t)),
-                ],
-                if (next.isNotEmpty) ...[
-                  _group(L10n.tripsNext),
-                  for (final t in next) _TripTicket(trip: t, onTap: () => _open(context, t), onMenu: () => _menu(context, t)),
-                ],
-                if (past.isNotEmpty) ...[
-                  _group(L10n.tripsPast),
-                  for (final t in past) _TripTicket(trip: t, onTap: () => _open(context, t), onMenu: () => _menu(context, t)),
-                ],
-              ],
             ),
+      body: AsyncStateView<TripListResult>(
+        value: value,
+        onRetry: () => ref.invalidate(provider),
+        // RD-11b có thêm câu hướng dẫn và hành động phụ.
+        isEmpty: (_) => false,
+        data: (page) => page.items.isEmpty ? _empty() : _list(page.items),
+      ),
     );
   }
 
-  static Widget _group(String title) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-        child: Text(title, style: AppTypography.titleMd),
-      );
-
-  void _open(BuildContext context, Trip trip) {
-    final offline = LaunchScope.maybeOf(context)?.store.offline;
-    if (offline != null && offline.on && !offline.isDownloaded(trip.id)) {
-      showOfflineNeedsNetworkDialog(context, trip: trip.title);
-      return;
-    }
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
+  Widget _empty() {
+    final l = context.l10n;
+    void create() => _push(const TripInfoScreen());
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            const ExcludeSemantics(child: AppMascot(size: 132, mood: MascotMood.hi)),
+            Text(l.tripsEmpty, style: AppTypography.titleMd, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            Text(l.tripsEmptyHint, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            AppButton(label: l.tripsPlanWithAi, onPressed: create),
+            AppButton(label: l.tripsFillManually, variant: AppButtonVariant.text, onPressed: create),
+          ],
+        ),
+      ),
+    );
   }
 
-  void _openJob(BuildContext context, PlanningJob job) {
-    if (job.done) {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => OptionsScreen(job: job)));
-    } else {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanningScreen(draft: job.draft, existingJob: job)));
+  Widget _list(List<TripSummary> items) {
+    final l = context.l10n;
+    final groups = <TripPhase, List<TripSummary>>{};
+    final children = <Widget>[];
+    for (final item in items) {
+      if (item.isPending) {
+        final name = item.membership.ownerDisplayName ?? l.notDetermined;
+        children.add(
+          ListTile(title: Text(l.tripsPendingTitle(name)), subtitle: Text(l.tripsPendingSubtitle(name))),
+        );
+      } else {
+        groups.putIfAbsent(item.phase ?? TripPhase.unknown, () => []).add(item);
+      }
     }
+    for (final phase in TripPhase.values) {
+      final rows = groups[phase];
+      if (rows == null) continue;
+      final label = switch (phase) {
+        TripPhase.ongoing => l.tripsGoing,
+        TripPhase.upcoming => l.tripsNext,
+        TripPhase.past => l.tripsPast,
+        TripPhase.unknown => l.tripsGroupUnknown,
+      };
+      children.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Text(label, style: AppTypography.titleMd),
+        ),
+      );
+      for (final row in rows) {
+        children.add(
+          _TripCard(key: ValueKey(row.id), trip: row, onTap: () => _open(row), onMenu: () => _menu(row)),
+        );
+      }
+    }
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: children);
+  }
+
+  Future<void> _push(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    if (mounted) ref.invalidate(tripListControllerProvider(source));
+  }
+
+  void _open(TripSummary row) {
+    final trip = source.resolve(row.id);
+    final offline = LaunchScope.maybeOf(context)?.store.offline;
+    if (offline != null && offline.on && (trip == null || !offline.isDownloaded(trip.id))) {
+      showOfflineNeedsNetworkDialog(context, trip: row.title ?? context.l10n.notDetermined);
+      return;
+    }
+    if (trip != null) {
+      final state = source.state;
+      if (state.running case final job? when job.trip.id == trip.id) {
+        _push(PlanningScreen(draft: job.draft, existingJob: job));
+      } else if (state.results case final job? when job.trip.id == trip.id) {
+        _push(OptionsScreen(job: job));
+      } else {
+        _push(ItineraryScreen(trip: trip));
+      }
+    } else if (_range(row) == null) {
+      _push(const TripInfoScreen());
+    } else {
+      _push(ItineraryScreen.summary(summary: row));
+    }
+  }
+
+  Future<void> _menu(TripSummary row) async {
+    final l = context.l10n;
+    final trip = source.resolve(row.id);
+    final edit = await showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (row.canDelete && trip != null)
+            ListTile(
+              leading: const Icon(Icons.tune),
+              title: Text(l.tripsManage),
+              onTap: () => Navigator.pop(ctx, true),
+            ),
+          ListTile(
+            leading: Icon(row.canDelete ? Icons.delete_outline : Icons.logout, color: AppColors.error),
+            title: Text(
+              row.canDelete ? l.tripsDeleteAction : l.tripsLeaveAction,
+              style: TextStyle(color: AppColors.error),
+            ),
+            onTap: () => Navigator.pop(ctx, false),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || edit == null) return;
+    if (edit) {
+      final current = source.resolve(row.id);
+      if (current != null) await _push(TripInfoScreen(existingTrip: current));
+      return;
+    }
+    if (!row.canDelete) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.tripsLeavePlaceholder)));
+      return;
+    }
+    final controller = ref.read(tripDeletionControllerProvider(source));
+    final result = await controller.request(row.id, (preview) async {
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return false;
+      final d = preview.willDelete;
+      final counts = [d.activityCount, d.expenseCount, d.memoryCount, d.noteCount, d.pollCount];
+      final message = [
+        l.tripsDeleteDialogMessage,
+        if (counts.any((n) => n > 0))
+          l.tripsDeleteCounts(d.activityCount, d.expenseCount, d.memoryCount, d.noteCount, d.pollCount),
+        if (preview.otherMemberCount > 0) l.tripsDeleteGroupWarning(preview.otherMemberCount),
+        if (preview.planningInProgress) l.tripsDeletePlanningWarning,
+      ].join('\n\n');
+      return await showAppDialog(
+            context: context,
+            title: l.tripsDeleteDialogTitle(row.title ?? l.notDetermined),
+            message: message,
+            cancel: l.tripsCancel,
+            confirm: l.tripsDeleteConfirm,
+            destructive: true,
+          ) ==
+          true;
+    });
+    if (!mounted || result == null || ModalRoute.of(context)?.isCurrent != true) return;
+    final message = switch (result) {
+      Ok() => l.tripsDeletedToast,
+      Err(failure: OfflineFailure()) => l.stateOfflineMessage,
+      Err(failure: ApiFailure(code: 'TRIP_NOT_OWNER')) => l.tripNotOwner,
+      Err(failure: ApiFailure(code: 'TRIP_NOT_FOUND')) => l.tripNotFound,
+      _ => l.stateErrorMessage,
+    };
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _showCreate(BuildContext context) {
@@ -145,25 +235,25 @@ class TripsScreen extends StatelessWidget {
           children: [
             ListTile(
               leading: Icon(Icons.auto_awesome, color: AppColors.primary),
-              title: const Text(L10n.tellAi),
-              subtitle: const Text('Kể một câu, AI gợi ý lịch'),
+              title: Text(context.l10n.tripsTellAi),
+              subtitle: Text(context.l10n.tripsTellAiSubtitle),
               onTap: () {
                 Navigator.pop(ctx);
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen()));
+                _push(const TripInfoScreen());
               },
             ),
             ListTile(
               leading: Icon(Icons.edit_outlined, color: AppColors.primary),
-              title: const Text(L10n.fillInfo),
+              title: Text(context.l10n.tripsFillManually),
               onTap: () {
                 Navigator.pop(ctx);
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen()));
+                _push(const TripInfoScreen());
               },
             ),
             ListTile(
               leading: Icon(Icons.key_outlined, color: AppColors.primary),
-              title: const Text(L10n.joinByCode),
-              subtitle: const Text('Sẽ làm ở màn Đi cùng nhau (RD-13)'),
+              title: Text(context.l10n.tripsJoinByCode),
+              subtitle: Text(context.l10n.tripsJoinByCodeSubtitle),
               enabled: false,
               onTap: () {},
             ),
@@ -172,182 +262,117 @@ class TripsScreen extends StatelessWidget {
       ),
     );
   }
+}
 
-  void _menu(BuildContext context, Trip trip) {
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.tune),
-              title: const Text('Quản lý chuyến đi'),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => TripInfoScreen(existingTrip: trip)));
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.delete_outline, color: AppColors.error),
-              title: Text('Xoá chuyến đi', style: TextStyle(color: AppColors.error)),
-              onTap: () async {
-                Navigator.pop(ctx);
-                final ok = await showAppDialog(
-                  context: context,
-                  title: 'Xoá chuyến ${trip.title}?',
-                  message: 'Chuyến đi, lịch trình và các phương án chờ chọn của chuyến đi này sẽ bị xoá và không khôi phục được.',
-                  confirm: 'Xoá',
-                  destructive: true,
-                );
-                if (ok == true && context.mounted) {
-                  AppScope.read(context).deleteTrip(trip);
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã xoá chuyến đi.')));
-                }
-              },
-            ),
-          ],
-        ),
-      ),
-    );
+String? _range(TripSummary trip) {
+  final start = trip.startDate, end = trip.endDate;
+  if (start == null || end == null || start.compareTo(end) > 0) return null;
+  try {
+    final from = formatCalendarDate(start), to = formatCalendarDate(end);
+    return '${from.substring(6) == to.substring(6) ? from.substring(0, 5) : from} – $to';
+  } on FormatException {
+    return null;
   }
 }
 
-class _JobTicket extends StatelessWidget {
-  const _JobTicket({required this.job, required this.onTap});
+class _TripCard extends StatelessWidget {
+  const _TripCard({super.key, required this.trip, required this.onTap, required this.onMenu});
+  final TripSummary trip;
+  final VoidCallback onTap, onMenu;
+  bool get ongoing => trip.phase == TripPhase.ongoing;
+  Widget _cover() {
+    final fallback = PlaceImage(name: PlaceImage.keyFor(trip.destinations?.firstOrNull?.name ?? ''));
+    final url = Uri.tryParse(trip.coverImageUrl ?? '');
+    return ExcludeSemantics(
+      child: url?.scheme == 'https' && url!.host.isNotEmpty
+          ? Image.network(url.toString(), fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback)
+          : fallback,
+    );
+  }
 
-  final PlanningJob job;
-  final VoidCallback onTap;
+  Widget _status(BuildContext context) {
+    final l = context.l10n;
+    final status = trip.scheduleStatus;
+    final color = ongoing ? AppColors.onPrimary : AppColors.textSecondary;
+    if (status == ScheduleStatus.saved) {
+      var text = _range(trip) ?? l.notDetermined;
+      if (ongoing) {
+        final days = trip.calendarDays;
+        final start = DateTime.tryParse(trip.startDate ?? '');
+        final current = DateTime.tryParse(trip.nextActivity?.date ?? '') ?? vietnamTime();
+        text = days == null || days <= 0 || start == null || _range(trip) == null
+            ? l.notDetermined
+            : l.tripsDayOf(
+                DateTime.utc(
+                      current.year,
+                      current.month,
+                      current.day,
+                    ).difference(DateTime.utc(start.year, start.month, start.day)).inDays.clamp(0, days - 1) +
+                    1,
+                days,
+              );
+      }
+      return Text(text, style: AppTypography.bodySm.copyWith(color: color));
+    }
+    final (label, icon) = switch (status) {
+      ScheduleStatus.none => (l.tripsStatusNone, Icons.event_note),
+      ScheduleStatus.planning => (l.tripsStatusPlanning, Icons.hourglass_top),
+      ScheduleStatus.optionsReady => (l.tripsStatusOptionsReady, Icons.compare_arrows),
+      ScheduleStatus.failed => (l.tripsStatusFailed, Icons.error_outline),
+      ScheduleStatus.mismatch => (l.tripsStatusMismatch, Icons.warning_amber),
+      _ => (l.notDetermined, Icons.help_outline),
+    };
+    final ink = status == ScheduleStatus.mismatch
+        ? AppColors.warning
+        : ongoing
+        ? AppColors.onPrimary
+        : AppColors.primary;
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: ink),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(label, style: AppTypography.bodySm.copyWith(color: ink)),
+        ),
+      ],
+    );
+  }
+
+  String _activity(BuildContext context) {
+    final l = context.l10n;
+    final next = trip.nextActivity;
+    if (next == null) return l.tripsNoActivitiesToday;
+    String time;
+    try {
+      time = formatLocalTime(next.startTime ?? '');
+    } on FormatException {
+      time = l.notDetermined;
+    }
+    return l.tripsNextActivity(time, next.placeName ?? l.notDetermined);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final label = !job.done ? L10n.tripWaitingAi : (job.trip.hasPlan ? 'Đã lưu lịch trình' : L10n.tripWaitingPick);
+    final l = context.l10n;
+    final title = trip.title ?? l.notDetermined;
+    final menu = IconButton(
+      tooltip: l.tripsOptions,
+      onPressed: onMenu,
+      icon: const Icon(Icons.more_vert),
+      color: ongoing ? AppColors.onPrimary : AppColors.textPrimary,
+    );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: AppColors.warningContainer, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(job.done ? Icons.auto_awesome : Icons.hourglass_top, color: AppColors.primary),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(job.trip.title, style: AppTypography.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text(label, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right, color: AppColors.textSecondary),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TripTicket extends StatelessWidget {
-  const _TripTicket({required this.trip, required this.onTap, required this.onMenu});
-
-  final Trip trip;
-  final VoidCallback onTap;
-  final VoidCallback onMenu;
-
-  @override
-  Widget build(BuildContext context) {
-    final cover = PlaceImage.keyFor(trip.destinations.isEmpty ? 'Đà Lạt' : trip.destinations.first.name);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                PlaceImage(name: cover, width: 72, height: 72, borderRadius: AppRadius.sm),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(trip.title, style: AppTypography.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text(
-                        trip.hasPlan ? dateRange(trip.start, trip.end) : L10n.tripIdle,
-                        style: AppTypography.bodySm.copyWith(color: trip.hasPlan ? AppColors.textSecondary : AppColors.primary),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Text('${L10n.dayN}: ${trip.dayCount}', style: AppTypography.captionSm),
-                          if (trip.people != null) ...[
-                            const SizedBox(width: 12),
-                            Text('${trip.people} người', style: AppTypography.captionSm),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: onMenu,
-                  tooltip: 'Tuỳ chọn',
-                  icon: const Icon(Icons.more_vert),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NowCard extends StatelessWidget {
-  const _NowCard({required this.trip, required this.todayIndex, required this.onTap});
-
-  final Trip trip;
-  final int todayIndex;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cover = PlaceImage.keyFor(trip.destinations.isEmpty ? 'Đà Lạt' : trip.destinations.first.name);
-    final today = trip.days[todayIndex.clamp(0, trip.days.length - 1)];
-    final next = today.stops.where((s) => s.time > 9 * 60 + 30).firstOrNull;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            height: 176,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                PlaceImage(name: cover),
-                const DecoratedBox(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Stack(
+          children: [
+            if (ongoing) Positioned.fill(child: _cover()),
+            if (ongoing)
+              const Positioned.fill(
+                child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
@@ -356,30 +381,67 @@ class _NowCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 16,
+              ),
+            if (ongoing)
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 190),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 52, 16, 16),
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${L10n.dayOf} ${todayIndex + 1}/${trip.days.length}',
-                        style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(trip.title, style: AppTypography.titleLg.copyWith(color: AppColors.onPrimary)),
-                      const SizedBox(height: 2),
-                      Text(
-                        next != null ? '${clock(next.time)} ${next.name}' : L10n.tripNoActivities,
-                        style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary),
-                      ),
+                      _status(context),
+                      Text(title, style: AppTypography.titleLg.copyWith(color: AppColors.onPrimary)),
+                      // Chưa biết việc kế tiếp (staging chưa có): ẩn dòng, không báo "hết việc" (rule 04).
+                      if (trip.nextActivityKnown)
+                        Text(
+                          _activity(context),
+                          style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary),
+                        ),
                     ],
                   ),
                 ),
-              ],
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 40),
+                            child: Text(title, style: AppTypography.titleMd),
+                          ),
+                          _status(context),
+                          const SizedBox(height: 10),
+                          Text(l.tripsDayLabel, style: AppTypography.captionSm),
+                          Text(
+                            trip.calendarDays?.toString() ?? l.notDetermined,
+                            style: AppTypography.titleMd,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      child: SizedBox(width: 80, height: 92, child: _cover()),
+                    ),
+                  ],
+                ),
+              ),
+            Positioned.fill(
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(onTap: onTap),
+              ),
             ),
-          ),
+            Positioned(right: ongoing ? 4 : 92, top: 0, child: menu),
+          ],
         ),
       ),
     );

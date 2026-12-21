@@ -1,3 +1,5 @@
+import 'package:travel_connect/bootstrap.dart';
+import 'package:travel_connect/core/di/data_overrides.dart';
 // BUG-001: nhóm Đang đi / Sắp đi / Đã đi của RD-11 phải tính theo "hôm nay" tiêm được,
 // không theo giờ máy, để test không đổi kết quả theo ngày chạy.
 
@@ -9,6 +11,8 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
+
+import 'support/legacy_trip_overrides.dart';
 
 /// Chuyến 2 ngày: 20/12 và 21/12/2026.
 final _start = DateTime(2026, 12, 20);
@@ -31,11 +35,20 @@ Future<void> _pump(WidgetTester tester, DateTime today) async {
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    AppScope(
-      state: _stateWithTrip(),
-      child: MaterialApp(theme: AppTheme.light(), home: TripsScreen(today: today)),
+    appRoot(
+      remoteOverrides,
+      child: withLegacyTrips(
+        AppScope(
+          state: _stateWithTrip(),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: TripsScreen(today: today),
+          ),
+        ),
+      ),
     ),
   );
+  await tester.pumpAndSettle();
 }
 
 void main() {

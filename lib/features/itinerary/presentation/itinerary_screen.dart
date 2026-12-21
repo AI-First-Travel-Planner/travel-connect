@@ -1,3 +1,6 @@
+import '../../../core/l10n/l10n_context.dart';
+import '../../../core/shared/trip_list/domain/trip_manage.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../app/app_state.dart';
@@ -15,9 +18,10 @@ import 'day_plan_view.dart';
 /// Lịch trình đã lưu của một chuyến (RD-63, trạng thái itinerary) kèm các tab
 /// Chi tiêu, Kỷ niệm, Ghi chú của chuyến (RD-22, RD-11).
 class ItineraryScreen extends StatefulWidget {
-  const ItineraryScreen({super.key, required this.trip});
-
-  final Trip trip;
+  const ItineraryScreen({super.key, required Trip this.trip}) : summary = null;
+  const ItineraryScreen.summary({super.key, required TripSummary this.summary}) : trip = null;
+  final TripSummary? summary;
+  final Trip? trip;
 
   @override
   State<ItineraryScreen> createState() => _ItineraryScreenState();
@@ -28,9 +32,17 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final summary = widget.summary;
+    if (summary != null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(summary.title ?? context.l10n.notDetermined)),
+        body: Center(child: Text(context.l10n.notDetermined)),
+      );
+    }
     // Theo dõi thay đổi lịch trình (lên lịch lại, sửa tay).
-    AppScope.of(context);
-    final trip = widget.trip;
+    final state = AppScope.of(context);
+    final original = widget.trip!;
+    final trip = state.trips.where((t) => t.id == original.id).firstOrNull ?? original;
 
     if (!trip.hasPlan) {
       return Scaffold(

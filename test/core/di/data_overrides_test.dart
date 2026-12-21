@@ -8,6 +8,25 @@ import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/di/data_overrides.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
+import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+
+import '../../support/auth_mocks.dart';
+
+/// Nguồn chuyến cục bộ rỗng, chỉ để làm khoá của `tripManageRepositoryProvider`.
+class _EmptySource implements LocalTripSource {
+  @override
+  List<TripSummary> snapshot() => const [];
+  @override
+  TripDeletionPreview? preview(String id) => null;
+  @override
+  bool remove(String id) => false;
+  @override
+  void addListener(void Function() listener) {}
+  @override
+  void removeListener(void Function() listener) {}
+}
 
 /// Hiện token của nguồn token hiện hành; null hiện chuỗi rỗng.
 class _TokenProbe extends ConsumerWidget {
@@ -27,12 +46,13 @@ class _TokenProbe extends ConsumerWidget {
 }
 
 void main() {
-  group('TC-07 · fakeOverrides và remoteOverrides', () {
-    testWidgets('bản giả có token mock:user-a', (tester) async {
-      await tester.pumpWidget(ProviderScope(overrides: fakeOverrides, child: const _TokenProbe()));
+  group('TC-07 · devOverrides và remoteOverrides', () {
+    // Sang chốt 21/12: bản dev đăng nhập thật, token lấy từ danh tính (chưa cấu hình Firebase là null).
+    testWidgets('bản dev chưa có Firebase nên token là null, không còn token giả', (tester) async {
+      await tester.pumpWidget(ProviderScope(overrides: devOverrides, child: const _TokenProbe()));
       await tester.pump();
 
-      expect(find.text('token=[mock:user-a]'), findsOneWidget);
+      expect(find.text('token=[]'), findsOneWidget);
     });
 
     testWidgets('bản thật chưa có backend nên token là null', (tester) async {
@@ -52,7 +72,7 @@ void main() {
     });
 
     test('cả hai bản đều có ApiClient để trộn domain thật với giả', () {
-      final fake = ProviderContainer(overrides: fakeOverrides);
+      final fake = ProviderContainer(overrides: devOverrides);
       final remote = ProviderContainer(overrides: remoteOverrides);
       addTearDown(fake.dispose);
       addTearDown(remote.dispose);
@@ -61,16 +81,19 @@ void main() {
       expect(remote.read(apiClientProvider), isNotNull);
     });
 
-    test('bản giả có fixture loader, bản thật có ApiClient và không có fixture loader', () {
-      final fake = ProviderContainer(overrides: fakeOverrides);
+    // TASK-019, Type B theo Q3 (Sang chốt 21/12, A3): bản dev không còn đọc fixture chuyến đi.
+    test('cả hai bản đều không có fixture loader, chuyến đi qua RemoteTripManageRepository', () {
+      final dev = ProviderContainer(overrides: devOverrides);
       final remote = ProviderContainer(overrides: remoteOverrides);
-      addTearDown(fake.dispose);
+      addTearDown(dev.dispose);
       addTearDown(remote.dispose);
+      final source = _EmptySource();
 
-      expect(fake.read(fixtureLoaderProvider), isNotNull);
-      expect(remote.read(apiClientProvider), isNotNull);
+      expect(() => dev.read(fixtureLoaderProvider), throwsA(_unimplemented));
       // Luật master plan: main.dart không đọc assets/fixtures/.
       expect(() => remote.read(fixtureLoaderProvider), throwsA(_unimplemented));
+      expect(dev.read(tripManageRepositoryProvider(source)), isA<RemoteTripManageRepository>());
+      expect(remote.read(tripManageRepositoryProvider(source)), isA<RemoteTripManageRepository>());
     });
   });
 
@@ -78,8 +101,8 @@ void main() {
     testWidgets('Trang chủ hiện y như trước khi đã hướng dẫn và đã đăng nhập', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
-          overrides: fakeOverrides,
-          child: TravelConnectApp(launch: LaunchStore(onboarded: true, signedIn: true)),
+          overrides: devOverrides,
+          child: TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true)),
         ),
       );
 

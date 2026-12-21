@@ -20,6 +20,8 @@ import 'package:travel_connect/features/profile/presentation/offline_screen.dart
 import 'package:travel_connect/features/profile/presentation/profile_screen.dart';
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
 
+import 'support/auth_mocks.dart';
+
 class _Host extends StatefulWidget {
   const _Host({required this.store, required this.state, required this.home});
 
@@ -181,7 +183,7 @@ void main() {
     addTearDown(tester.view.reset);
     final persistence = await LaunchPersistence.memory();
     await persistence.save(LaunchStore(onboarded: true, signedIn: true, email: 'hoaian@example.com', verified: true));
-    await tester.pumpWidget(TravelConnectApp(persistence: persistence));
+    await tester.pumpWidget(TravelConnectApp(authRepository: MockAuthRepository(), persistence: persistence));
     await tester.pumpAndSettle();
     await tester.tap(find.text(L10n.navMe));
     await tester.pumpAndSettle();
@@ -193,7 +195,7 @@ void main() {
     expect((await persistence.load()).darkMode, isTrue);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(TravelConnectApp(persistence: persistence));
+    await tester.pumpWidget(TravelConnectApp(authRepository: MockAuthRepository(), persistence: persistence));
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(find.byType(Scaffold).first)).brightness, Brightness.dark);
   });
@@ -346,7 +348,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final launch = LaunchStore(onboarded: true, signedIn: true, email: 'hoaian@example.com', verified: true);
-    await tester.pumpWidget(TravelConnectApp(launch: launch));
+    await tester.pumpWidget(TravelConnectApp(authRepository: MockAuthRepository(), launch: launch));
     await tester.pump();
 
     await tester.tap(find.text(L10n.navMe));

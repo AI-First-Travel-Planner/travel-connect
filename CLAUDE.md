@@ -20,6 +20,13 @@
 - `/task-write` → `/task-review` (PASS) → `/implement-task` → agent `reviewer` → `/finish-task` · bug: `/fix-bug` · bản build: `/deploy`
 - Quy trình đầy đủ: `specs/docs/specflow/WORKFLOW.md` · thay đổi: `specs/docs/specflow/NEW-FEATURE-WORKFLOW.md`
 
+## Phân công model
+
+- **GPT-6.2 Sol** (ưu tiên High nếu có) phụ trách `/task-write` và `/task-review`. Đối chiếu PRD, luồng người dùng và API contract. Ghi rõ phạm vi, phụ thuộc, tiêu chí nghiệm thu, trường hợp biên và cách kiểm thử.
+- **GPT-6.3 Astra** (ưu tiên Pro, sau đó Medium) phụ trách `/implement-task`, `/fix-bug`, refactor phức tạp và `/finish-task`. Có thể dùng Astra để phân tích các quyết định kiến trúc phức tạp.
+- Chỉ triển khai sau khi task đạt PASS. Ưu tiên một phiên riêng cho mỗi task. Giữ nguyên nghiệp vụ đã duyệt, báo blocker nếu thiếu trường trong API contract.
+- Sau khi chạy phân tích tĩnh và kiểm thử, ưu tiên **Sol** cho vai trò `reviewer` trong phiên độc lập. Nếu review chưa đạt, Astra sửa lỗi và kiểm thử lại trước khi gửi review tiếp. Chỉ chạy `/finish-task` khi review đạt PASS.
+
 ## Tham khảo mã nguồn mở
 - For unfamiliar or complex features, research existing open-source projects on GitHub before implementing. Compare their approaches, architecture, licenses, and trade-offs. Choose the most suitable solution for the current project instead of reinventing the wheel.
 

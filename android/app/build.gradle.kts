@@ -6,6 +6,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// google-services.json không commit (android/.gitignore); thiếu file thì bỏ plugin để build vẫn chạy.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Khoá ký chỉ có ở máy phát hành và CI (android/key.properties, không commit — ADR-E10 mục 5).
 val keyProperties = Properties().apply {
     val file = rootProject.file("key.properties")

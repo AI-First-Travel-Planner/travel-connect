@@ -1,0 +1,103 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": "01900000-0000-7000-8000-0000000b0001",
+      "title": "Đà Nẵng · Hội An",
+      "destinations": [
+        {
+          "destinationId": "01900000-0000-7000-8000-000000000002",
+          "name": "Đà Nẵng",
+          "order": 1
+        },
+        {
+          "destinationId": "01900000-0000-7000-8000-000000000003",
+          "name": "Hội An",
+          "order": 2
+        }
+      ],
+      "startDate": "2027-01-10",
+      "endDate": "2027-01-12",
+      "calendarDays": 3,
+      "phase": "ongoing",
+      "scheduleStatus": "saved",
+      "itineraryMismatch": false,
+      "coverImageUrl": "https://cdn.example.test/trip/0b0001/cover.jpg",
+      "memberCount": 3,
+      "myRole": "owner",
+      "membership": {
+        "status": "active",
+        "ownerDisplayName": null
+      },
+      "nextActivity": {
+        "activityId": "01900000-0000-7000-8000-0000000a1004",
+        "date": "2027-01-11",
+        "startTime": "12:00",
+        "placeName": "Quán Bà Dưỡng"
+      },
+      "updatedAt": "2027-01-10T03:00:00Z"
+    },
+    {
+      "id": "01900000-0000-7000-8000-0000000b0002",
+      "title": "Hội An",
+      "destinations": [
+        {
+          "destinationId": "01900000-0000-7000-8000-000000000003",
+          "name": "Hội An",
+          "order": 1
+        }
+      ],
+      "startDate": "2027-02-10",
+      "endDate": "2027-02-12",
+      "calendarDays": 3,
+      "phase": "upcoming",
+      "scheduleStatus": "planning",
+      "itineraryMismatch": false,
+      "coverImageUrl": null,
+      "memberCount": 1,
+      "myRole": "owner",
+      "membership": {
+        "status": "active",
+        "ownerDisplayName": null
+      },
+      "nextActivity": null,
+      "updatedAt": "2027-01-10T03:00:00Z"
+    },
+    {
+      "id": "01900000-0000-7000-8000-0000000b0003",
+      "title": "Đà Nẵng",
+      "destinations": [
+        {
+          "destinationId": "01900000-0000-7000-8000-000000000002",
+          "name": "Đà Nẵng",
+          "order": 1
+        }
+      ],
+      "startDate": "2026-10-10",
+      "endDate": "2026-10-12",
+      "calendarDays": 3,
+      "phase": "past",
+      "scheduleStatus": "saved",
+      "itineraryMismatch": false,
+      "coverImageUrl": null,
+      "memberCount": 1,
+      "myRole": "owner",
+      "membership": {
+        "status": "active",
+        "ownerDisplayName": null
+      },
+      "nextActivity": null,
+      "updatedAt": "2027-01-10T03:00:00Z"
+    }
+  ],
+  "pagination": {
+    "limit": 20,
+    "offset": 0,
+    "total": 3
+  },
+  "counts": {
+    "ongoing": 1,
+    "upcoming": 1,
+    "past": 1
+  }
+}

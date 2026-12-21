@@ -33,5 +33,226 @@
   "stateOfflineMessage": "Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.",
   "@stateOfflineMessage": { "description": "Câu của trạng thái mất mạng (ST-OFFLINE, MSG-NET)." },
   "stateRetry": "Thử lại",
-  "@stateRetry": { "description": "Nhãn nút Thử lại ở trạng thái lỗi và mất mạng." }
+  "@stateRetry": { "description": "Nhãn nút Thử lại ở trạng thái lỗi và mất mạng." },
+  "authLegalOpenFailed": "Không mở được tài liệu. Bạn có thể mở đường dẫn bằng trình duyệt.",
+  "@authLegalOpenFailed": { "description": "Lỗi khi Android không mở được điều khoản hoặc chính sách từ màn Auth." },
+  "authCopyLegalLink": "Sao chép đường dẫn",
+  "@authCopyLegalLink": { "description": "Nút sao chép URL của tài liệu pháp lý." },
+  "tripsTitle": "Chuyến đi của tôi",
+  "@tripsTitle": {
+    "description": "RD-11 · Chuyến đi của tôi"
+  },
+  "tripsGoing": "Đang đi",
+  "@tripsGoing": {
+    "description": "RD-11 · Đang đi"
+  },
+  "tripsNext": "Sắp đi",
+  "@tripsNext": {
+    "description": "RD-11 · Sắp đi"
+  },
+  "tripsPast": "Đã đi",
+  "@tripsPast": {
+    "description": "RD-11 · Đã đi"
+  },
+  "tripsGroupUnknown": "chưa xác định",
+  "@tripsGroupUnknown": {
+    "description": "RD-11 · chưa xác định"
+  },
+  "tripsEmpty": "Bạn chưa có chuyến đi nào",
+  "@tripsEmpty": {
+    "description": "RD-11 · Bạn chưa có chuyến đi nào"
+  },
+  "tripsEmptyHint": "Kể nơi bạn muốn đến, AI sẽ lên lịch.",
+  "@tripsEmptyHint": {
+    "description": "RD-11 · Kể nơi bạn muốn đến, AI sẽ lên lịch."
+  },
+  "tripsPlanWithAi": "Lên lịch với AI",
+  "@tripsPlanWithAi": {
+    "description": "RD-11 · Lên lịch với AI"
+  },
+  "tripsFillManually": "Tự điền thông tin",
+  "@tripsFillManually": {
+    "description": "RD-11 · Tự điền thông tin"
+  },
+  "tripsNewFab": "Lên lịch chuyến mới",
+  "@tripsNewFab": {
+    "description": "RD-11 · Lên lịch chuyến mới"
+  },
+  "tripsOptions": "Tuỳ chọn",
+  "@tripsOptions": {
+    "description": "RD-11 · Tuỳ chọn"
+  },
+  "tripsDeleteAction": "Xoá chuyến đi",
+  "@tripsDeleteAction": {
+    "description": "RD-11 · Xoá chuyến đi"
+  },
+  "tripsLeaveAction": "Rời chuyến đi",
+  "@tripsLeaveAction": {
+    "description": "RD-11 · Rời chuyến đi"
+  },
+  "tripsLeavePlaceholder": "Rời chuyến sẽ làm ở màn Đi cùng nhau (RD-13)",
+  "@tripsLeavePlaceholder": {
+    "description": "RD-11 · Rời chuyến sẽ làm ở màn Đi cùng nhau (RD-13)"
+  },
+  "tripsTellAi": "Kể cho AI",
+  "@tripsTellAi": {
+    "description": "RD-11 · Kể cho AI"
+  },
+  "tripsTellAiSubtitle": "Kể một câu, AI gợi ý lịch",
+  "@tripsTellAiSubtitle": {
+    "description": "RD-11 · Kể một câu, AI gợi ý lịch"
+  },
+  "tripsJoinByCode": "Nhập mã tham gia",
+  "@tripsJoinByCode": {
+    "description": "RD-11 · Nhập mã tham gia"
+  },
+  "tripsJoinByCodeSubtitle": "Sẽ làm ở màn Đi cùng nhau (RD-13)",
+  "@tripsJoinByCodeSubtitle": {
+    "description": "RD-11 · Sẽ làm ở màn Đi cùng nhau (RD-13)"
+  },
+  "tripsPendingTitle": "Chuyến của {name}",
+  "@tripsPendingTitle": {
+    "description": "RD-11 · Chuyến của {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tripsPendingSubtitle": "Chờ {name} đồng ý",
+  "@tripsPendingSubtitle": {
+    "description": "RD-11 · Chờ {name} đồng ý",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tripsDayOf": "Ngày {day}/{total}",
+  "@tripsDayOf": {
+    "description": "RD-11 · Ngày {day}/{total}",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tripsNextActivity": "{time} {place}",
+  "@tripsNextActivity": {
+    "description": "RD-11 · {time} {place}",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "tripsNoActivitiesToday": "Hôm nay không còn hoạt động",
+  "@tripsNoActivitiesToday": {
+    "description": "RD-11 · Hôm nay không còn hoạt động"
+  },
+  "tripsStatusNone": "Chưa có lịch trình",
+  "@tripsStatusNone": {
+    "description": "RD-11 · Chưa có lịch trình"
+  },
+  "tripsStatusPlanning": "AI đang lên lịch trình",
+  "@tripsStatusPlanning": {
+    "description": "RD-11 · AI đang lên lịch trình"
+  },
+  "tripsStatusOptionsReady": "Có 3 phương án, chọn một",
+  "@tripsStatusOptionsReady": {
+    "description": "RD-11 · Có 3 phương án, chọn một"
+  },
+  "tripsStatusFailed": "Chưa lên được lịch trình",
+  "@tripsStatusFailed": {
+    "description": "RD-11 · Chưa lên được lịch trình"
+  },
+  "tripsStatusMismatch": "Lịch trình chưa khớp",
+  "@tripsStatusMismatch": {
+    "description": "RD-11 · Lịch trình chưa khớp"
+  },
+  "tripsDayLabel": "Ngày",
+  "@tripsDayLabel": {
+    "description": "RD-11 · Ngày"
+  },
+  "notDetermined": "chưa xác định",
+  "@notDetermined": {
+    "description": "RD-11 · chưa xác định"
+  },
+  "tripsDeleteDialogTitle": "Xoá chuyến {name}?",
+  "@tripsDeleteDialogTitle": {
+    "description": "RD-11 · Xoá chuyến {name}?",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tripsDeleteDialogMessage": "Chuyến đi, lịch trình và các phương án chờ chọn của chuyến đi này sẽ bị xoá và không khôi phục được.",
+  "@tripsDeleteDialogMessage": {
+    "description": "RD-11 · Chuyến đi, lịch trình và các phương án chờ chọn của chuyến đi này sẽ bị xoá và không khôi phục được."
+  },
+  "tripsDeleteCounts": "Sẽ xoá: {activities} hoạt động, {expenses} khoản chi, {memories} kỷ niệm, {notes} ghi chú, {polls} bình chọn.",
+  "@tripsDeleteCounts": {
+    "description": "RD-11 · Sẽ xoá: {activities} hoạt động, {expenses} khoản chi, {memories} kỷ niệm, {notes} ghi chú, {polls} bình chọn.",
+    "placeholders": {
+      "activities": {
+        "type": "int"
+      },
+      "expenses": {
+        "type": "int"
+      },
+      "memories": {
+        "type": "int"
+      },
+      "notes": {
+        "type": "int"
+      },
+      "polls": {
+        "type": "int"
+      }
+    }
+  },
+  "tripsDeleteGroupWarning": "Cả nhóm {count} người khác cũng sẽ mất chuyến đi này.",
+  "@tripsDeleteGroupWarning": {
+    "description": "RD-11 · Cả nhóm {count} người khác cũng sẽ mất chuyến đi này.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tripsDeletePlanningWarning": "Lượt AI đang lên lịch trình sẽ bị dừng và lượt đó được trả lại.",
+  "@tripsDeletePlanningWarning": {
+    "description": "RD-11 · Lượt AI đang lên lịch trình sẽ bị dừng và lượt đó được trả lại."
+  },
+  "tripsCancel": "Huỷ",
+  "@tripsCancel": {
+    "description": "RD-11 · Huỷ"
+  },
+  "tripsDeleteConfirm": "Xoá",
+  "@tripsDeleteConfirm": {
+    "description": "RD-11 · Xoá"
+  },
+  "tripsDeletedToast": "Đã xoá chuyến đi.",
+  "@tripsDeletedToast": {
+    "description": "RD-11 · Đã xoá chuyến đi."
+  },
+  "tripNotFound": "Không tìm thấy chuyến đi.",
+  "@tripNotFound": {
+    "description": "RD-11 · Không tìm thấy chuyến đi."
+  },
+  "tripNotOwner": "Chỉ chủ chuyến mới sửa được thông tin chuyến đi.",
+  "@tripNotOwner": {
+    "description": "RD-11 · Chỉ chủ chuyến mới sửa được thông tin chuyến đi."
+  },
+  "tripsManage": "Quản lý chuyến đi",
+  "@tripsManage": {
+    "description": "RD-11 · Quản lý chuyến đi"
+  }
 }

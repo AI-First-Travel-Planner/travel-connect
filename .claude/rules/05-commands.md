@@ -6,12 +6,15 @@
 | Việc | Lệnh |
 |---|---|
 | Cài đặt | `flutter pub get --enforce-lockfile` |
-| Chạy trên máy thật / giả lập | Bản dữ liệu giả: `flutter run --flavor dev -t lib/main_dev.dart` (Sang chốt 20/12, TASK-002) · bản thật: `flutter run --flavor dev` · `flutter run --flavor staging` |
+| Chạy trên máy thật / giả lập | Đăng nhập luôn qua Firebase + backend staging (Sang chốt 21/12): `flutter run --flavor staging --dart-define-from-file=config/staging.json` · bản dev cùng gọi staging cho chuyến đi (TASK-019, Sang chốt 21/12; không còn đọc fixture): `flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=config/staging.json` |
 | Test toàn bộ | `flutter test --coverage && bash scripts/ci/check-coverage.sh` |
+| Test trên browser | `flutter test --platform chrome` |
 | Test một feature (vòng sửa nhanh) | `flutter test test/features/<feature>` |
+| Test gọi backend staging thật | `flutter test test/staging --dart-define-from-file=config/staging.json` (không truyền URL thì tự bỏ qua) |
 | Lint · phân tích tĩnh | `flutter analyze` |
 | Build debug | `flutter build apk --flavor dev --debug` |
 | Kiểm manifest và phụ thuộc cấm | `bash scripts/ci/check-android.sh devDebug` (sau khi build) |
 | Build release AAB | `flutter build appbundle --flavor prod --release --obfuscate --split-debug-info=build/symbols` |
-| Chụp ảnh màn hình máy thật | `adb exec-out screencap -p > screen.png` |
 | Va chạm file giữa task | `bash .claude/skills/_shared/task-collision.sh <NHOM_VIEC> [TASK-NNN]` |
+
+> Test trên browser bắt buộc dùng device profile Android thật (ví dụ Pixel 5), mô phỏng đủ viewport, DPR, touch và user agent như máy thật. Không chấp nhận test browser bằng desktop viewport; nếu browser tool không thể đặt device profile thì dừng và báo blocker thay vì coi đó là test đã đạt.

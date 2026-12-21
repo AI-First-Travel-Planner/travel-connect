@@ -36,6 +36,7 @@ Map<String, dynamic> _$ApiErrorDtoToJson(_ApiErrorDto instance) =>
 _ErrorDetailsDto _$ErrorDetailsDtoFromJson(Map<String, dynamic> json) =>
     _ErrorDetailsDto(
       correlationId: json['correlationId'] as String?,
+      reason: json['reason'] as String?,
       fieldErrors: (json['fieldErrors'] as List<dynamic>?)
           ?.map((e) => FieldErrorDto.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -44,6 +45,7 @@ _ErrorDetailsDto _$ErrorDetailsDtoFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$ErrorDetailsDtoToJson(_ErrorDetailsDto instance) =>
     <String, dynamic>{
       'correlationId': instance.correlationId,
+      'reason': instance.reason,
       'fieldErrors': instance.fieldErrors,
     };
 

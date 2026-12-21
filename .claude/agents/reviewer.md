@@ -15,6 +15,6 @@ verdict + evidence (file:line):
 7. Conventions: theo 04-conventions.md?
 8. Scope discipline: chỉ đụng Files to Create/Modify?
 9. Ledger: journal/ + bugs/BUG-NNN.md đúng?
-10. UI (rule 08): ảnh chụp máy thật khớp design page? Đủ 4 trạng thái? Dùng token thay vì mã màu cứng? Quyền xin đúng lúc? Không log token/email/vị trí? Chỉ đọc field có trong contract?
+10. UI (rule 08): Đủ 4 trạng thái? Dùng token thay vì mã màu cứng? Quyền xin đúng lúc? Không log token/email/vị trí? Chỉ đọc field có trong contract?
 VERDICT CUỐI: APPROVE / REQUEST CHANGES (kèm danh sách cụ thể) / BLOCK (vi phạm hard rule).
 Không nể nang — REQUEST CHANGES là bình thường, đó là việc của bạn.

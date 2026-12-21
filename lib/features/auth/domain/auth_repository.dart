@@ -1,0 +1,50 @@
+import '../../../core/result/result.dart';
+import 'auth_models.dart';
+
+/// Giao diện repository cho tài khoản và xác thực khớp `travel-backend` (`account-api.md` v1.2).
+/// Đổi giữa dữ liệu giả và backend thật qua `data_overrides.dart`.
+abstract interface class AuthRepository {
+  Future<Result<LegalInfo>> fetchLegal();
+
+  /// Tạo danh tính email ở IdP rồi gọi `POST /api/app/v1/account/me` kèm đồng ý 18+ và `displayName`.
+  /// Truyền lại [idempotencyKey] khi thử lại cùng thao tác.
+  Future<Result<AuthAccount>> registerWithEmail({
+    required String displayName,
+    required String email,
+    required String password,
+    required String termsVersion,
+    String? idempotencyKey,
+  });
+
+  /// Đăng nhập email ở IdP rồi đối chiếu `GET /api/app/v1/account/me`.
+  Future<Result<SignInOutcome>> signInWithEmail({
+    required String email,
+    required String password,
+  });
+
+  /// Đăng nhập Google ở IdP rồi đối chiếu `GET /api/app/v1/account/me`.
+  Future<Result<SignInOutcome>> signInWithGoogle();
+
+  /// Ghi đồng ý 18+ cho tài khoản Google lần đầu (`POST /api/app/v1/account/me`).
+  Future<Result<AuthAccount>> completeGoogleSignUp({
+    required String termsVersion,
+    String? displayName,
+    String? idempotencyKey,
+  });
+
+  Future<Result<AuthAccount>> fetchAccount();
+
+  Future<Result<AuthAccount>> updateDisplayName(String displayName);
+
+  Future<Result<DateTime>> resendVerificationEmail({String? idempotencyKey});
+
+  /// Gửi yêu cầu đặt lại mật khẩu (`POST /api/app/v1/account/password-reset-requests`).
+  /// Khi không đủ điều kiện, `Err(ApiFailure)` mang mã `ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE`.
+  Future<Result<bool>> requestPasswordReset(String email, {String? idempotencyKey});
+
+  /// Thu hồi token trên máy chủ (`POST /api/app/v1/account/sign-out`) và đăng xuất IdP.
+  /// Trả `Ok(null)` nếu token đã hết hạn/thu hồi (coi như đã đăng xuất).
+  Future<Result<DateTime?>> signOut();
+
+  Future<Result<DateTime>> deleteAccount();
+}
