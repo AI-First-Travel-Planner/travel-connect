@@ -20,8 +20,8 @@ void main() {
 
   setUp(() => repo = MockAuthRepository());
 
-  Future<void> pump(WidgetTester tester, {void Function()? onGoogle}) =>
-      tester.pumpWidget(authHost(ForgotPasswordScreen(repository: repo, onGoogle: onGoogle)));
+  Future<void> pump(WidgetTester tester) =>
+      tester.pumpWidget(authHost(ForgotPasswordScreen(repository: repo)));
 
   testWidgets('email sai định dạng báo lỗi, không gọi backend', (tester) async {
     await pump(tester);
@@ -38,41 +38,22 @@ void main() {
     await _submit(tester, '  Da.Xac.Minh@Example.com ');
 
     verify(() => repo.requestPasswordReset('da.xac.minh@example.com')).called(1);
-    expect(find.text(L10n.authLinkSent), findsOneWidget);
+    expect(find.text(L10n.authCheckInbox), findsOneWidget);
     expect(find.text(L10n.authBackToLogin), findsWidgets);
-    expect(find.text(L10n.authUnverifiedReset), findsNothing);
   });
 
-  testWidgets('reason=email_unverified hiện hướng dẫn xác minh', (tester) async {
-    when(() => repo.requestPasswordReset(any())).thenAnswer((_) async => Err(_notAvailable('email_unverified')));
-    await pump(tester);
+  for (final reason in ['email_unverified', 'not_found', 'google_only']) {
+    testWidgets('RD-72g hiện câu chung khi reason=$reason', (tester) async {
+      when(() => repo.requestPasswordReset(any())).thenAnswer((_) async => Err(_notAvailable(reason)));
+      await pump(tester);
 
-    await _submit(tester, 'a@example.com');
-    expect(find.text(L10n.authUnverifiedReset), findsOneWidget);
-  });
-
-  testWidgets('reason=not_found hiện không có tài khoản', (tester) async {
-    when(() => repo.requestPasswordReset(any())).thenAnswer((_) async => Err(_notAvailable('not_found')));
-    await pump(tester);
-
-    await _submit(tester, 'a@example.com');
-    expect(find.text(L10n.authNoAccountMessage), findsOneWidget);
-  });
-
-  testWidgets('reason=google_only hiện tài khoản Google không có mật khẩu, nút Google gọi callback', (tester) async {
-    when(() => repo.requestPasswordReset(any())).thenAnswer((_) async => Err(_notAvailable('google_only')));
-    var google = 0;
-    await pump(tester, onGoogle: () => google++);
-
-    await _submit(tester, 'a@example.com');
-    expect(find.text(L10n.authGoogleNoPassword), findsOneWidget);
-
-    final button = find.text(L10n.authContinueGoogle);
-    await tester.ensureVisible(button);
-    await tester.pumpAndSettle();
-    await tester.tap(button);
-    expect(google, 1);
-  });
+      await _submit(tester, 'a@example.com');
+      expect(find.text(L10n.authCheckInbox), findsOneWidget);
+      expect(find.textContaining('Nếu'), findsOneWidget);
+      expect(find.text(L10n.authContinueGoogle), findsNothing);
+      expect(find.text(L10n.authBackToLogin), findsWidgets);
+    });
+  }
 
   testWidgets('lỗi máy chủ hiện gửi thất bại', (tester) async {
     when(() => repo.requestPasswordReset(any())).thenAnswer(
