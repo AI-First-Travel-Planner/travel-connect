@@ -14,6 +14,7 @@ import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/initials_avatar.dart';
 import 'package:travel_connect/core/widgets/place_image.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/me_avatar.dart';
+import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/planning_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
@@ -746,7 +747,8 @@ void main() {
         expect(tester.getRect(ask).bottom, greaterThan(title.top), reason: '$label: "Hỏi La Cà" không nằm dưới phần đầu tiêu đề');
         await tester.tapAt(center);
         await tester.pump();
-        expect(find.text(L10n.homeAskLater), findsOneWidget);
+        await tester.pumpAndSettle();
+        expect(find.byType(AssistantScreen), findsOneWidget);
       });
 
       _testAt('$label: chip mặc định xám, chọn mới hiện giá trị', size, (tester) async {

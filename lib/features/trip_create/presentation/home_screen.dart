@@ -14,6 +14,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/budget_sheet.dart';
+import '../../assistant/presentation/assistant_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/pending_options_card.dart';
@@ -166,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _askAi() {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.homeAskLater)));
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AssistantScreen()));
   }
 
   void _openDetail(Trip trip) {

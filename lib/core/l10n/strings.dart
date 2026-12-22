@@ -27,7 +27,6 @@ abstract final class L10n {
   static const homeGreetingYou = 'Chào bạn';
   static const homeQuestion = 'Bạn muốn\nđi đâu?';
   static const homeAskAi = 'Hỏi La Cà';
-  static const homeAskLater = 'Trợ lý AI (RD-28) sẽ làm sau.';
   static const homeComposerHint = 'Ví dụ: Đà Lạt, thích cà phê';
   static const homeComposerLabel = 'Kể chuyến đi bạn muốn';
   static const homePlan = 'Lên lịch với AI';
@@ -231,6 +230,55 @@ abstract final class L10n {
   static const freeShort = 'Miễn phí';
   static const legEstimate = 'Ước tính theo dữ liệu bản đồ';
   static const goFar = 'Đi xa';
+
+  // Trợ lý La Cà (RD-28)
+  static const askTitle = 'La Cà';
+  static String askLeft(int n) => 'Còn $n lượt hôm nay';
+  static const askOut = 'Hết lượt';
+  static const askOutTitle = 'Hết lượt hôm nay';
+  static const askOutBody = 'Ngày mai bạn hỏi tiếp nhé. Bạn vẫn tự sửa lịch trình được.';
+  static const askHiHome = 'Mình là La Cà,\nbạn cần gì nào?';
+  static const askHiTrip = 'bạn muốn đổi gì?';
+  static String askHiTripFor(String city) => 'Chuyến $city,\nbạn muốn đổi gì?';
+  static const askHint = 'Hỏi La Cà';
+  static const askHintTrip = 'Nhờ La Cà sửa lịch';
+  static const askHintPic = 'Hỏi về ảnh này';
+  static const askThinking = 'La Cà đang nghĩ';
+  static const askThinkingTrip = 'La Cà đang xem lịch trình';
+  static const askSend = 'Gửi';
+  static const askInput = 'Nhắn cho La Cà';
+  static const askBack = 'Quay lại';
+  static const askStartWeekend = 'Gợi ý nơi đi cuối tuần';
+  static const askStartSea = 'Tháng này đi biển ở đâu?';
+  static const askStartPhoto = 'Ảnh này chụp ở đâu?';
+  static const askStartLate = 'Ngày 2 bắt đầu muộn hơn';
+  static const askStartEat = 'Đổi quán ăn ngày 1';
+  static const askStartLight = 'Ngày 2 đi nhẹ hơn';
+  static const askNoIdea = 'Mình chưa trả lời được câu này. Bạn thử hỏi như bên dưới nhé.';
+  static const askNoChange = 'Mình chưa làm được việc này nên lịch trình vẫn giữ nguyên. Bạn thử nhờ mình như bên dưới nhé.';
+  static const askKeep = 'Lịch trình giữ nguyên';
+  static const askSuggest = 'Đề xuất thay đổi';
+  static const askAgree = 'Đồng ý';
+  static const askHold = 'Giữ nguyên';
+  static const askRemember = 'Nhớ cho lần sau';
+  static const askRememberOff = 'Mình ghi nhận cho cuộc trò chuyện này. Bạn có muốn mình nhớ cho lần sau không?';
+  static const askRememberOn = 'Mình nhớ rồi, lần sau bạn không cần nhắc lại.';
+  static const askRememberToast = 'La Cà sẽ nhớ';
+  static const askTripCost = 'Xem chi phí';
+  static const askTravelUnknown = 'Tiền đi lại: chưa xác định';
+  static const askPlan = 'Lên lịch';
+  static String askGo(String name) => 'Lên lịch $name';
+  static String askDays(String place, int n) => 'Bạn định đi $place mấy ngày?';
+  static String askPlanFor(String place, int n) => '$place $n ngày, mình lên lịch cho bạn nhé?';
+  static const askSeaIntro = 'Tháng này biển phía Nam đang mùa khô. Mình gợi ý hai nơi.';
+  static const askCoolIntro = 'Muốn se lạnh thì bạn xem hai nơi này.';
+  static const askAnyIntro = 'Cuối năm hợp đi ba nơi này. Bạn thích nơi nào?';
+  static const askPhotoGuess = 'Mình đoán từ ảnh nên bạn kiểm tra lại nhé.';
+  static const askPic = 'Gửi ảnh';
+  static const askPicTitle = 'Gửi ảnh cho La Cà';
+  static const askDropPic = 'Bỏ ảnh';
+  static const askSent = 'Ảnh đã gửi';
+  static const askCost = 'Chi phí đi lại';
 
   // Chuyến đi của tôi (RD-11)
   static const myTrips = 'Chuyến đi của tôi';
