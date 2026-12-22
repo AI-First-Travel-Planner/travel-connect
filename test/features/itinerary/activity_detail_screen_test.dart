@@ -94,9 +94,6 @@ void _test(String description, Future<void> Function(WidgetTester) body, {Size s
   });
 }
 
-/// RD-63 đã lưu tràn bìa dưới ~516dp (BUG-019, lỗi có sẵn ở `day_plan_view.dart`); test đi qua RD-63 dùng khổ 600dp, sửa xong thì bỏ.
-const _rd63Size = Size(1800, 2400);
-
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -159,7 +156,7 @@ void main() {
     await _tap(tester, find.byTooltip(L10n.back));
     expect(find.byType(DayPlanView), findsOneWidget);
     expect(find.byIcon(Icons.push_pin), findsOneWidget);
-  }, size: _rd63Size);
+  });
 
   _test('nơi thứ hai trong ngày có chip phương tiện, chưa chọn thì "Chọn phương tiện"', (tester) async {
     await tester.pumpWidget(_host(ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: _cham), repo: _fixtureRepo()));
@@ -267,7 +264,7 @@ void main() {
     await _tap(tester, find.text(L10n.undo));
     expect(_stopRow('Phố cổ'), findsOneWidget);
     expect(trip.days.first.stops.map((s) => s.name), ['Cao lầu Cô Sáu', 'Phố cổ']);
-  }, size: _rd63Size);
+  });
 
   _test('TC-12 · nơi thiếu giờ mở cửa, thiếu đánh giá (RD-57i)', (tester) async {
     final (state, _) = _localTrip();
@@ -317,7 +314,7 @@ void main() {
     await _tap(tester, _pinSwitch());
     expect(find.text(L10n.activityGone), findsOneWidget);
     expect(find.byType(ActivityDetailScreen), findsNothing);
-  }, size: _rd63Size);
+  });
 
   _test('AC-4, AC-5 · Hoàn tác sau khi chọn giờ ở hộp và sau khi chuyển ngày', (tester) async {
     await tester.pumpWidget(_host(ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: _cham), repo: _fixtureRepo()));
@@ -394,7 +391,17 @@ void main() {
     expect(find.text(L10n.retry), findsNothing);
     expect(tester.takeException(), isNull);
     expect(trip.days.first.stops.first.pinned, isFalse);
-  }, size: _rd63Size);
+  });
+
+  _test('BUG-019 · RD-63 lịch đã lưu ở 360dp, chữ 130%: bìa không tràn', (tester) async {
+    final (state, trip) = _localTrip();
+    final repo = FakeItineraryRepository(local: AppItinerarySource.of(state), scenario: () => _scenario);
+    await tester.pumpWidget(_host(ItineraryScreen(trip: trip), repo: repo, state: state, textScale: 1.3));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('25 thg 12'), findsOneWidget);
+    expect(find.textContaining('3 ${L10n.activities}'), findsOneWidget);
+  }, size: const Size(1080, 2340));
 
   _test('TC-14 · chữ 130%, màn 360dp không tràn', (tester) async {
     await tester.pumpWidget(_host(

@@ -724,16 +724,30 @@ class _Cover extends StatelessWidget {
                           style: AppTypography.titleXl.copyWith(color: AppColors.onPrimary),
                         ),
                         const SizedBox(height: 4),
-                        Row(
+                        // Màn hẹp hoặc chữ lớn: xuống dòng theo cụm thay vì tràn (BUG-019).
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.onPrimary),
-                            const SizedBox(width: 4),
-                            Text(range, style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
-                            const SizedBox(width: 8),
-                            Icon(Icons.group_outlined, size: 14, color: AppColors.onPrimary),
-                            const SizedBox(width: 4),
-                            Text('$people', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
-                            const SizedBox(width: 8),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.onPrimary),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(range, style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.group_outlined, size: 14, color: AppColors.onPrimary),
+                                const SizedBox(width: 4),
+                                Text('$people', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
+                              ],
+                            ),
                             Text('· $activities ${L10n.activities}', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
                           ],
                         ),
