@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../core/l10n/strings.dart';
@@ -7,6 +9,7 @@ import '../core/models/models.dart';
 import '../core/models/notice.dart';
 import '../core/models/travel_profile.dart';
 import '../core/utils/format.dart';
+import '../features/itinerary_options/data/mock_planner.dart';
 
 /// Trạng thái chung của app trong một phiên chạy: các chuyến, lượt AI đang chạy
 /// và phương án đang chờ chọn. Dữ liệu nằm trong bộ nhớ; nối backend thì thay
@@ -396,6 +399,50 @@ class AppState extends ChangeNotifier {
 
   /// Kết quả AI gần nhất, chờ người dùng chọn phương án.
   PlanningJob? results;
+
+  Timer? _planTimer;
+
+  static const planDelay = Duration(seconds: 2);
+
+  void startPlanning(PlanningJob job) {
+    _planTimer?.cancel();
+    running = job;
+    _planTimer = Timer(planDelay, () => completePlanning(job));
+    notifyListeners();
+  }
+
+  void completePlanning(PlanningJob job) {
+    if (!identical(running, job)) return;
+    _planTimer?.cancel();
+    _planTimer = null;
+    job
+      ..options = MockPlanner.plan(job.draft, round: job.round, wish: job.wishes)
+      ..done = true;
+    running = null;
+    results = job;
+    notifyListeners();
+  }
+
+  void cancelPlanning(PlanningJob job) {
+    if (!identical(running, job)) return;
+    _planTimer?.cancel();
+    _planTimer = null;
+    running = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _planTimer?.cancel();
+    super.dispose();
+  }
+
+  void dropPending() {
+    final job = running ?? results;
+    if (job != null) cancelPlanning(job);
+    results = null;
+    notifyListeners();
+  }
 
   int _nextId = 1;
   int nextStopId = 1;
