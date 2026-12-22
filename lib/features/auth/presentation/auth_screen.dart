@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../core/network/uuid_v7.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
@@ -81,6 +82,20 @@ class _AuthScreenState extends State<AuthScreen> {
   /// Email của tài khoản đã có ở IdP nhưng chưa có tài khoản app (trang `emailConsent`).
   String _pendingEmail = '';
   bool _busy = false;
+
+  // Một Idempotency-Key cho mỗi lượt tạo tài khoản app (`POST /account/me`): Thử lại giữ nguyên key (rule 04);
+  // đổi tên hay bản điều khoản thì body khác nên sinh key mới.
+  String? _accountKey;
+  String? _accountKeyBody;
+
+  String _accountKeyFor(String termsVersion, String? displayName) {
+    final body = '$termsVersion|${displayName ?? ''}';
+    if (_accountKey == null || _accountKeyBody != body) {
+      _accountKey = generateUuidV7();
+      _accountKeyBody = body;
+    }
+    return _accountKey!;
+  }
 
   static const _invalidCredential = 'AUTH_IDENTITY_INVALID_CREDENTIAL';
 
@@ -251,7 +266,11 @@ class _AuthScreenState extends State<AuthScreen> {
     final signedIn = await repository.signInWithEmail(email: email, password: password);
     if (!mounted) return false;
     if (signedIn case Ok(value: NeedsConsent())) {
-      final created = await repository.completeGoogleSignUp(termsVersion: termsVersion, displayName: username);
+      final created = await repository.completeGoogleSignUp(
+        termsVersion: termsVersion,
+        displayName: username,
+        idempotencyKey: _accountKeyFor(termsVersion, username),
+      );
       if (!mounted) return false;
       if (created case Err(failure: final failure)) {
         setState(() => _busy = false);
@@ -312,9 +331,11 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
     // Cùng `POST /account/me` với nhánh Google; backend bắt buộc displayName cho tài khoản email.
+    final termsVersion = (legal as Ok<LegalInfo>).value.termsVersion;
     final created = await repository.completeGoogleSignUp(
-      termsVersion: (legal as Ok<LegalInfo>).value.termsVersion,
+      termsVersion: termsVersion,
       displayName: displayName,
+      idempotencyKey: _accountKeyFor(termsVersion, displayName),
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -363,9 +384,11 @@ class _AuthScreenState extends State<AuthScreen> {
       _endLive(failure, retry: () => _completeGoogleLive(repository));
       return;
     }
+    final termsVersion = (legal as Ok<LegalInfo>).value.termsVersion;
     final created = await repository.completeGoogleSignUp(
-      termsVersion: (legal as Ok<LegalInfo>).value.termsVersion,
+      termsVersion: termsVersion,
       displayName: _googleName,
+      idempotencyKey: _accountKeyFor(termsVersion, _googleName),
     );
     if (!mounted) return;
     setState(() => _busy = false);
