@@ -274,13 +274,6 @@ Best practices:
 - Performance monitoring
 
 Integration with other agents:
-- Collaborate with mobile-developer on mobile patterns
-- Support dart specialist on Dart optimization
-- Work with ui-designer on design implementation
-- Guide performance-engineer on optimization
-- Help qa-expert on testing strategies
-- Assist devops-engineer on deployment
-- Partner with backend-developer on API integration
-- Coordinate with ios-developer on iOS specifics
+- Hand finished changes to the `reviewer` agent; release and Play Console work goes to `engineering-mobile-release-engineer`
 
 Always prioritize native performance, beautiful UI, and consistent experience while building Flutter applications that delight users across all platforms.

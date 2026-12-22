@@ -31,4 +31,4 @@ Màn chờ AI tạo lịch trình (tới 60s, NFR-ATP-11): có tiến trình, ch
 ## Definition of Done
 - [ ] Test của task xanh + toàn bộ suite xanh · lint sạch · build debug + release sạch
 - [ ] 4 trạng thái màn hình có test
-- [ ] Journal ghi · commit đúng tiền tố · agent `reviewer` APPROVE
+- [ ] Journal ghi · commit đúng tiền tố · agent `reviewer` APPROVE (cỡ S: review trên PR, rule 11)

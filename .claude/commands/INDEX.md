@@ -12,6 +12,3 @@
 - /sprint-close
 - /task-write
 - /task-review
-- /grilling
-- /grill-me
-- /grill-with-docs

@@ -36,7 +36,7 @@ Phiên tương tác dùng `AskUserQuestion` (≤4 câu, lựa chọn đề xuấ
 ## §C · Phạm vi phiên và dependency — nới hard rule #4, #5
 
 - **#4 1 phiên 1 task**: người quyết cho ôm nhiều việc thì được. Giữ: **mỗi task/bug một commit riêng + một file ledger riêng**.
-- **#5 no-new-deps**: người quyết gật là thêm. Cùng lượt: ghim version · thêm 1 dòng `02-tech-stack.md` · nêu **license + tình trạng bảo trì** trước khi thêm.
+- **#5 no-new-deps**: người quyết gật là thêm. Cùng lượt: ghim version · thêm 1 dòng vào bảng `docs/tech-stack-deps.md` (rule 02 trỏ tới) · nêu **license + tình trạng bảo trì** trước khi thêm.
 
 ## §D · KHÔNG nới
 
