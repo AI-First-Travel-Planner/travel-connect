@@ -217,6 +217,10 @@ class _OptionsScreenState extends State<OptionsScreen> {
               onChoose: () => _confirm(i),
               onView: () => _openDetail(i),
               onFlag: () => _flag(i),
+              onAlternative: (name) {
+                final k = options.indexWhere((o) => o.name == name);
+                if (k >= 0) setState(() => _selected = k);
+              },
             ),
             const SizedBox(height: 12),
           ],
@@ -244,6 +248,7 @@ class _OptionCard extends StatelessWidget {
     required this.onChoose,
     required this.onView,
     required this.onFlag,
+    required this.onAlternative,
   });
 
   final PlanOption option;
@@ -255,11 +260,26 @@ class _OptionCard extends StatelessWidget {
     if (b == null || option.estimatedCost <= b) return null;
     return option.estimatedCost - b;
   }
+
+  String _issueText(PlanIssue issue) => switch (issue.kind) {
+        PlanIssueKind.overBudget => '${L10n.optionsOverBudget} ${money(issue.amount ?? 0)}',
+        PlanIssueKind.clash => '${L10n.issueClash}: ${issue.place}',
+        PlanIssueKind.outsideHours => '${L10n.issueOutside}: ${issue.place}',
+        PlanIssueKind.missingInfo => L10n.issueMissing,
+      };
+
+  List<String> get problems => [
+        for (final issue in option.issues) _issueText(issue),
+        if (overBy != null && !option.issues.any((x) => x.kind == PlanIssueKind.overBudget))
+          '${L10n.optionsOverBudget} ${money(overBy!)}',
+      ];
+
   final bool open;
   final VoidCallback onOpen;
   final VoidCallback onChoose;
   final VoidCallback onView;
   final VoidCallback onFlag;
+  final ValueChanged<String> onAlternative;
 
   @override
   Widget build(BuildContext context) {
@@ -281,7 +301,7 @@ class _OptionCard extends StatelessWidget {
               InkWell(
                 onTap: onOpen,
                 child: Container(
-                  height: open ? 140 : 104,
+                  constraints: BoxConstraints(minHeight: open ? 140 : 104),
                   padding: const EdgeInsets.fromLTRB(16, 16, 56, 14),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -292,6 +312,7 @@ class _OptionCard extends StatelessWidget {
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       Text(option.name, style: AppTypography.titleLg),
@@ -333,7 +354,7 @@ class _OptionCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                  if (overBy != null)
+                  for (final problem in problems)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Row(
@@ -342,8 +363,29 @@ class _OptionCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              '${L10n.optionsOverBudget} ${money(overBy!)}',
+                              problem,
                               style: AppTypography.captionSm.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (option.alternative != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${L10n.issueAlternative}: ${option.alternative}',
+                            style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () => onAlternative(option.alternative!),
+                              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                              child: const Text(L10n.issueSwitch),
                             ),
                           ),
                         ],

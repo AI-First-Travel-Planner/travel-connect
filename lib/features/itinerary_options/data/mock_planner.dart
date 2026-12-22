@@ -21,7 +21,7 @@ class MockPlanner {
     final people = draft.people ?? 1;
     final start = draft.start ?? _defaultStart();
 
-    return List.generate(3, (i) {
+    final out = List.generate(3, (i) {
       final style = (i + (round.isOdd ? 1 : 0)) % 3;
       final planDays = _buildDays(draft, start, days, style, wish);
       final cost = _estimate(planDays, people, style, draft);
@@ -33,8 +33,45 @@ class MockPlanner {
         days: planDays,
         overBudget: draft.budget != null && cost > draft.budget!,
         missing: _missing(draft, style),
+        issues: _issues(planDays, cost, draft),
       );
     });
+    for (final o in out) {
+      if (!o.hasIssues) continue;
+      final others = out.where((x) => x != o).toList()
+        ..sort((a, b) {
+          final byIssues = a.issues.length.compareTo(b.issues.length);
+          return byIssues != 0 ? byIssues : a.estimatedCost.compareTo(b.estimatedCost);
+        });
+      if (others.isNotEmpty) o.alternative = others.first.name;
+    }
+    return out;
+  }
+
+  static List<PlanIssue> _issues(List<PlanDay> days, int cost, TripDraft draft) {
+    final out = <PlanIssue>[];
+    final budget = draft.budget;
+    if (budget != null && cost > budget) {
+      out.add(PlanIssue(PlanIssueKind.overBudget, amount: cost - budget));
+    }
+    if (draft.people == null) out.add(const PlanIssue(PlanIssueKind.missingInfo));
+    for (final day in days) {
+      final stops = day.stops;
+      for (var i = 0; i < stops.length; i++) {
+        final s = stops[i];
+        for (var k = i + 1; k < stops.length; k++) {
+          final x = stops[k];
+          if (s.time < x.time + x.length && x.time < s.time + s.length) {
+            out.add(PlanIssue(PlanIssueKind.clash, place: s.name));
+            break;
+          }
+        }
+        if (s.time + s.length > 21 * 60) {
+          out.add(PlanIssue(PlanIssueKind.outsideHours, place: s.name));
+        }
+      }
+    }
+    return out;
   }
 
   static DateTime _defaultStart() {

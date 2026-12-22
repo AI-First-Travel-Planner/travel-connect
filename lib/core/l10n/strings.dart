@@ -147,6 +147,14 @@ abstract final class L10n {
   static const optionsMissing = 'Ước tính chưa gồm';
   static const optionsOverBudget = 'Vượt ngân sách của bạn';
 
+  // Điểm vi phạm của phương án (RD-62)
+  static const issueOverBudget = 'Vượt ngân sách';
+  static const issueClash = 'Trùng giờ';
+  static const issueOutside = 'Ngoài giờ mở cửa';
+  static const issueMissing = 'Thiếu thông tin';
+  static const issueAlternative = 'Phương án thay thế';
+  static const issueSwitch = 'Dùng phương án này';
+
   // Lịch từng ngày (RD-63)
   static const dayN = 'Ngày';
   static const addDay = 'Thêm ngày';

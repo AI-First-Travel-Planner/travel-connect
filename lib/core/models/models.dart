@@ -184,6 +184,18 @@ class PlanDay {
   final List<Stop> stops;
 }
 
+/// Lý do một phương án lịch chưa ổn (RD-62).
+enum PlanIssueKind { overBudget, clash, outsideHours, missingInfo }
+
+/// Một điểm vi phạm của phương án, tính từ dữ liệu lịch.
+class PlanIssue {
+  const PlanIssue(this.kind, {this.place, this.amount});
+
+  final PlanIssueKind kind;
+  final String? place;
+  final int? amount;
+}
+
 /// Phương án lịch do AI đề xuất (RD-62).
 class PlanOption {
   PlanOption({
@@ -194,6 +206,8 @@ class PlanOption {
     required this.days,
     required this.overBudget,
     required this.missing,
+    this.issues = const [],
+    this.alternative,
   });
 
   final String name;
@@ -203,6 +217,10 @@ class PlanOption {
   final List<PlanDay> days;
   final bool overBudget;
   final List<String> missing;
+  final List<PlanIssue> issues;
+  String? alternative;
+
+  bool get hasIssues => issues.isNotEmpty;
 
   int get activityCount => days.fold(0, (total, day) => total + day.stops.length);
 
