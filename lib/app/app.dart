@@ -109,8 +109,10 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   Future<void> _syncAccount({bool expireIfUnauthenticated = false}) async {
     final result = await widget.authRepository.fetchAccount();
     if (!mounted) return;
-    // Mất mạng hay lỗi máy chủ thì giữ nguyên Trang chủ; chỉ 401 mới đưa về đăng nhập.
-    if (expireIfUnauthenticated && result is Err<AuthAccount> && result.failure is UnauthenticatedFailure) {
+    // Mất mạng hay lỗi máy chủ thì giữ nguyên Trang chủ. 401 (phiên IdP không còn) và 403
+    // ACCOUNT_NOT_REGISTERED (tài khoản app chưa hoàn tất, mọi API khác cũng 403) thì về đăng nhập;
+    // đăng nhập lại sẽ tới trang Hoàn tất đăng ký (BUG-011).
+    if (expireIfUnauthenticated && result is Err<AuthAccount> && _needsSignInAgain(result.failure)) {
       _expireSession();
       return;
     }
@@ -125,6 +127,12 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
     });
     _persistence?.save(_launch);
   }
+
+  static bool _needsSignInAgain(Failure failure) => switch (failure) {
+        UnauthenticatedFailure() => true,
+        ApiFailure(code: 'ACCOUNT_NOT_REGISTERED') => true,
+        _ => false,
+      };
 
   /// Phiên hết hạn hoặc không còn: về màn đăng nhập kèm lời nhắc, giữ cờ đã xem hướng dẫn.
   void _expireSession() {
