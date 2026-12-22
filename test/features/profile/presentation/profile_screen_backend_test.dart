@@ -47,6 +47,11 @@ Future<AppState> _pump(WidgetTester tester, FakeTravelProfileRepository repo) as
 
 Finder _saveButton() => find.widgetWithText(AppButton, L10n.profileSave);
 
+/// Ô sở thích [label] đang ở trạng thái chọn.
+Finder _likeSelected(String label) => find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.label == label && w.properties.selected == true,
+    );
+
 AppButton _save(WidgetTester tester) => tester.widget<AppButton>(_saveButton().first);
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
@@ -94,10 +99,17 @@ void main() {
     expect(find.text(_vi.stateErrorMessage), findsOneWidget);
     expect(_saveButton(), findsNothing);
 
-    repo.fetchFailure = null;
+    repo
+      ..fetchFailure = null
+      ..fetchGate = Completer<void>();
     await tester.tap(find.text(_vi.stateRetry));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    // Đang đọc lại: hiện đang tải, không để nguyên câu lỗi cũ.
+    expect(find.text(_vi.stateErrorMessage), findsNothing);
+    expect(find.byType(StateView), findsOneWidget);
 
+    repo.fetchGate!.complete();
+    await tester.pumpAndSettle();
     expect(repo.fetchCount, 2);
     expect(find.text('Xe máy'), findsOneWidget);
   });
@@ -133,6 +145,30 @@ void main() {
     expect(find.text(L10n.profileSaved), findsOneWidget);
     expect(_save(tester).onPressed, isNull);
     expect(state.profile.style, 2);
+  });
+
+  testWidgets('TC-08b · đang lưu: bấm Lưu lần nữa không gửi lần hai, chạm mục khác không đổi gì', (tester) async {
+    final repo = FakeTravelProfileRepository(profile: _server);
+    await _pump(tester, repo);
+    await tester.pumpAndSettle();
+
+    await _tap(tester, find.text(TravelOptions.styles[2]));
+    repo.saveGate = Completer<void>();
+    await tester.ensureVisible(_saveButton());
+    await tester.tap(_saveButton());
+    await tester.pump();
+    await tester.tap(_saveButton(), warnIfMissed: false);
+    await tester.pump();
+    // Chạm một ô sở thích trong lúc đang lưu: không được nhận, để khỏi mất thay đổi khi lưu xong.
+    await tester.tap(find.text(TravelOptions.likes[1]), warnIfMissed: false);
+    await tester.pump();
+    expect(_likeSelected(TravelOptions.likes[1]), findsNothing);
+
+    repo.saveGate!.complete();
+    await tester.pumpAndSettle();
+    expect(repo.saved, hasLength(1));
+    expect(repo.saved.single.interests, {TravelInterest.food});
+    expect(_save(tester).onPressed, isNull);
   });
 
   testWidgets('TC-09 · lưu nhận 422 usualBudgetVnd: câu máy chủ dưới dòng Ngân sách, giữ lựa chọn', (tester) async {
