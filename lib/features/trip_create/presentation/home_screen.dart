@@ -16,7 +16,9 @@ import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/budget_sheet.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
+import '../../itinerary_options/presentation/pending_options_card.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
+import '../../itinerary_options/presentation/redo_sheet.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../profile/presentation/me_screen.dart';
 import '../../profile/presentation/widgets/me_avatar.dart';
@@ -181,6 +183,31 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  final _hiddenJobs = <int>{};
+
+  void _hideJob(PlanningJob job) => setState(() => _hiddenJobs.add(job.trip.id));
+
+  Future<void> _redoJob(PlanningJob job) async {
+    final state = AppScope.read(context);
+    final running = state.running;
+    if (running != null && !identical(running, job)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.planningOtherTrip)));
+      return;
+    }
+    final result = await showRedoSheet(context, note: L10n.optionsRedoReplace);
+    if (result == null || !mounted) return;
+    job
+      ..round += 1
+      ..wishes = result
+      ..done = false
+      ..options = const [];
+    state
+      ..running = job
+      ..results = null;
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanningScreen(draft: job.draft, existingJob: job)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -234,8 +261,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 _TripSection(
                   trips: trips,
                   pending: pending,
+                  hidden: _hiddenJobs,
                   onOpenTrip: _openDetail,
                   onOpenJob: _openJob,
+                  onDismissJob: _hideJob,
+                  onRedoJob: _redoJob,
                   onSeeAll: _openTrips,
                 ),
               const _SectionHeader(title: L10n.homeIdeas),
@@ -729,20 +759,28 @@ class _TripSection extends StatelessWidget {
   const _TripSection({
     required this.trips,
     required this.pending,
+    required this.hidden,
     required this.onOpenTrip,
     required this.onOpenJob,
+    required this.onDismissJob,
+    required this.onRedoJob,
     required this.onSeeAll,
   });
 
   final List<Trip> trips;
   final List<PlanningJob> pending;
+  final Set<int> hidden;
   final ValueChanged<Trip> onOpenTrip;
   final ValueChanged<PlanningJob> onOpenJob;
+  final ValueChanged<PlanningJob> onDismissJob;
+  final ValueChanged<PlanningJob> onRedoJob;
   final VoidCallback onSeeAll;
 
   @override
   Widget build(BuildContext context) {
     final recent = trips.reversed.take(2).toList();
+    final waiting = pending.where((j) => j.done && j.options.isNotEmpty && !hidden.contains(j.trip.id)).toList();
+    final others = pending.where((j) => !waiting.contains(j)).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -760,7 +798,14 @@ class _TripSection extends StatelessWidget {
             ],
           ),
         ),
-        for (final job in pending)
+        for (final job in waiting)
+          PendingOptionsCard(
+            key: ValueKey(job.trip.id),
+            job: job,
+            onDismiss: () => onDismissJob(job),
+            onRedo: () => onRedoJob(job),
+          ),
+        for (final job in others)
           _JobRow(
             job: job,
             onTap: () => onOpenJob(job),

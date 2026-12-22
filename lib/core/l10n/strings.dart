@@ -146,6 +146,8 @@ abstract final class L10n {
   static const optionsDayLeft = 'Còn ngày nữa';
   static const optionsMissing = 'Ước tính chưa gồm';
   static const optionsOverBudget = 'Vượt ngân sách của bạn';
+  static String optionsFor(int count, String city) => '$count phương án cho $city';
+  static String daysAndStops(int days, int stops) => '$days ngày · $stops hoạt động';
 
   // Điểm vi phạm của phương án (RD-62)
   static const issueOverBudget = 'Vượt ngân sách';
