@@ -316,7 +316,9 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // spaceBetween thay Spacer: Flexible và Spacer chia đôi chỗ trống nên tên bị cắt sớm.
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   // Chạm ảnh đại diện hoặc lời chào mở tab Tài khoản (RD-01 dòng 18).
                   Flexible(
@@ -352,7 +354,6 @@ class _Header extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Spacer(),
                   IconButton(
                     onPressed: onBell,
                     tooltip: L10n.noticeTitle,
