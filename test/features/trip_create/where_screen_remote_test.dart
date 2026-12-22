@@ -20,6 +20,8 @@ import 'package:travel_connect/core/shared/destinations/data/destination_api.dar
 import 'package:travel_connect/core/shared/destinations/data/remote_destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/core/widgets/skeleton.dart';
+import 'package:travel_connect/core/widgets/state_view.dart' show stateViewSkeletonDelay;
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 
 class _Adapter implements HttpClientAdapter {
@@ -121,7 +123,8 @@ Finder _place(String name) => find.widgetWithText(ListTile, name);
 
 void main() {
   group('TC-08 · bốn trạng thái', () {
-    testWidgets('đang tải: vòng chờ thay danh sách, chưa có nơi nào, dải chip vẫn hiện', (tester) async {
+    // Type B (Sang chốt 22/12): trạng thái tải chung của AsyncStateView là 300 ms trống rồi Skeleton (MASTER §6).
+    testWidgets('đang tải: khung xương thay danh sách, chưa có nơi nào, dải chip vẫn hiện', (tester) async {
       final pending = Completer<ResponseBody>();
       await _pump(
         tester,
@@ -129,8 +132,9 @@ void main() {
         (_) => pending.future,
       );
       await tester.pump();
+      await tester.pump(stateViewSkeletonDelay);
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(Skeleton), findsOneWidget);
       expect(_place('Đà Nẵng'), findsNothing);
       expect(find.widgetWithText(AppChip, 'Huế'), findsOneWidget);
       expect(find.text('Thử lại'), findsNothing);

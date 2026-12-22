@@ -15,6 +15,9 @@ import '../../features/profile/state/travel_profile_controller.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
+import '../shared/destinations/data/destination_api.dart';
+import '../shared/destinations/data/remote_destination_catalog_repository.dart';
+import '../shared/destinations/state/destination_catalog_provider.dart';
 import '../shared/trip_list/data/remote_trip_manage_repository.dart';
 import '../shared/trip_list/data/trip_manage_api.dart';
 import '../shared/trip_list/state/trip_list_controller.dart';
@@ -71,6 +74,11 @@ final _tripOverride = tripManageRepositoryProvider.overrideWith(
   (ref, _) => RemoteTripManageRepository(api: TripManageApi(ref.watch(apiClientProvider))),
 );
 
+/// Danh mục điểm đến ở RD-31 đọc `GET /trip/destinations` ở mọi bản (TASK-020, Sang chốt 22/12: lấy hết từ máy chủ).
+final _destinationOverride = destinationCatalogRepositoryProvider.overrideWith(
+  (ref) => RemoteDestinationCatalogRepository(api: DestinationApi(ref.watch(apiClientProvider))),
+);
+
 /// Trang cá nhân (RD-36) đọc và lưu hồ sơ qua `travel-backend` ở mọi bản (TASK-016, community-api v0.1.3).
 final _profileOverride = profileRepositoryProvider.overrideWith(
   (ref) => RemoteProfileRepository(api: CommunityProfileApi(ref.watch(apiClientProvider))),
@@ -88,6 +96,7 @@ final _travelProfileOverride = travelProfileRepositoryProvider.overrideWith(
 /// `FakeTripManageRepository` và [fixtureLoaderProvider] còn lại cho test, không gắn vào app.
 List<Override> devOverridesWith(IdentityClient identity) => [
       _tripOverride,
+      _destinationOverride,
       _profileOverride,
       _travelProfileOverride,
       ..._authOverrides(identity),
@@ -98,6 +107,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
 /// khởi tạo được, ngược lại dùng [UnconfiguredIdentityClient] (báo "chưa cấu hình").
 List<Override> remoteOverridesWith(IdentityClient identity) => [
       _tripOverride,
+      _destinationOverride,
       _profileOverride,
       _travelProfileOverride,
       ..._authOverrides(identity),

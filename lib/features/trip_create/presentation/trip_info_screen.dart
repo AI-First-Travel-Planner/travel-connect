@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
 import '../../../core/data/destination_catalog.dart';
@@ -11,7 +12,9 @@ import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/shared/destinations/state/destination_catalog_provider.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/async_state_view.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/data/mock_planner.dart';
@@ -753,22 +756,22 @@ class _InfoRow extends StatelessWidget {
 }
 
 /// Chọn điểm đến (màn con của RD-31): tìm thành phố, tỉnh; chọn theo thứ tự sẽ đi.
-class WhereScreen extends StatefulWidget {
+/// Chọn điểm đến (RD-31c): danh mục đọc từ `GET /trip/destinations` (TASK-020), đủ 4 trạng thái.
+class WhereScreen extends ConsumerStatefulWidget {
   const WhereScreen({super.key, required this.initial});
 
   final List<Destination> initial;
 
   @override
-  State<WhereScreen> createState() => _WhereScreenState();
+  ConsumerState<WhereScreen> createState() => _WhereScreenState();
 }
 
-class _WhereScreenState extends State<WhereScreen> {
+class _WhereScreenState extends ConsumerState<WhereScreen> {
   late final List<Destination> _picked = List.of(widget.initial);
   String _query = '';
 
   @override
   Widget build(BuildContext context) {
-    final results = DestinationCatalog.search(_query);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text(L10n.whereTitle)),
@@ -827,7 +830,33 @@ class _WhereScreenState extends State<WhereScreen> {
               ),
             ),
           Expanded(
-            child: results.isEmpty
+            // Lỗi tải danh mục không đụng tới các nơi đã chọn: dải chip ở trên vẫn hiện, bỏ chọn được.
+            child: AsyncStateView<List<Destination>>(
+              value: ref.watch(destinationCatalogProvider),
+              isEmpty: (list) => list.isEmpty,
+              emptyMessage: L10n.noPlace,
+              onRetry: () => ref.invalidate(destinationCatalogProvider),
+              data: _results,
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: AppButton(
+            label: _picked.length > 1 ? 'Chọn ${_picked.length} nơi' : L10n.done,
+            block: true,
+            onPressed: _picked.isEmpty ? null : () => Navigator.pop(context, _picked),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _results(List<Destination> catalog) {
+    final results = DestinationCatalog.searchIn(catalog, _query);
+    return results.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -865,7 +894,10 @@ class _WhereScreenState extends State<WhereScreen> {
                           child: Icon(Icons.place_outlined, color: AppColors.primary),
                         ),
                         title: Text(d.name, style: AppTypography.titleMd),
-                        subtitle: Text(d.province == d.name ? 'Việt Nam' : d.province, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                        // Danh mục máy chủ không có tỉnh thành (contract §3.1): ẩn dòng phụ, không bịa chữ (A1).
+                        subtitle: d.province.isEmpty
+                            ? null
+                            : Text(d.province == d.name ? 'Việt Nam' : d.province, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                         trailing: at < 0
                             ? null
                             : Container(
@@ -879,21 +911,7 @@ class _WhereScreenState extends State<WhereScreen> {
                         selectedTileColor: AppColors.surfaceVariant.withValues(alpha: 0.4),
                       );
                     },
-                  ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: AppButton(
-            label: _picked.length > 1 ? 'Chọn ${_picked.length} nơi' : L10n.done,
-            block: true,
-            onPressed: _picked.isEmpty ? null : () => Navigator.pop(context, _picked),
-          ),
-        ),
-      ),
-    );
+                  );
   }
 }
 

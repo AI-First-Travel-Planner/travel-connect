@@ -3,12 +3,11 @@ import 'package:travel_connect/core/di/data_overrides.dart';
 // Widget test luồng tạo chuyến đi (RD-01, RD-31): Trang chủ, Thông tin chuyến,
 // chọn điểm đến, thứ tự điểm đến, ngày đi, ngân sách, số người và sở thích.
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/data/destination_catalog.dart';
-import 'package:travel_connect/core/result/result.dart';
-import 'package:travel_connect/core/shared/destinations/domain/destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
@@ -29,17 +28,14 @@ void _test(String description, Future<void> Function(WidgetTester) body) {
   });
 }
 
-/// TASK-020: màn Chọn điểm đến đọc danh mục qua `destinationCatalogRepositoryProvider`. Test cũ chọn "Huế",
-/// "Vũng Tàu"… và tìm theo tỉnh thành, nên repository giả trả danh sách trong app; kỳ vọng giữ nguyên.
-class _LocalCatalog implements DestinationCatalogRepository {
-  @override
-  Future<Result<List<Destination>>> fetchAll() async => const Ok(DestinationCatalog.all);
-}
-
+/// TASK-020: màn Chọn điểm đến đọc danh mục qua `destinationCatalogProvider`. Test cũ chọn "Huế", "Vũng Tàu"…
+/// và tìm theo tỉnh thành, nên scope con trả danh sách trong app; kỳ vọng giữ nguyên. Override thẳng provider mà
+/// màn watch: provider phụ thuộc không tự chuyển sang scope con khi chỉ override repository. `SynchronousFuture`
+/// để danh sách có ngay khung hình đầu như trước TASK-020 (vài test chạm nơi ngay sau `pumpWidget`).
 Widget _host(Widget child, {AppState? state}) => appRoot(
   remoteOverrides,
   child: ProviderScope(
-    overrides: [destinationCatalogRepositoryProvider.overrideWithValue(_LocalCatalog())],
+    overrides: [destinationCatalogProvider.overrideWith((ref) => SynchronousFuture(DestinationCatalog.all))],
     child: AppScope(
       state: state ?? AppState(),
       child: MaterialApp(theme: AppTheme.light(), home: child),

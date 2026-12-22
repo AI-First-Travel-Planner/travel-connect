@@ -57,3 +57,14 @@ Ghi nhận: Sang chốt "ok, duyệt cả 3, commit lên nhánh task-020 rồi p
 ## Cách làm tiếp
 
 `/task-write TASK-020` → `/task-review TASK-020` → Sang duyệt → commit `spec(TASK-020)` → `/implement-task`.
+
+## Thi công TASK-020
+
+- Worktree `travel-connect-task-020`, nhánh `app/feat/task-020` tách từ `app/feat/task-014` (975640f). Sang chọn gốc task-014 (có sẵn TASK-016, TASK-014 cùng sửa `data_overrides.dart`). Ghim `specs/` ở `a5ea483`.
+- `test(TASK-020)` 97db435: đỏ vì chưa có module `core/shared/destinations` và `searchIn`.
+- Hai test cũ trong `test/trip_create_widget_test.dart` chỉ đổi phần dựng (TC-15): scope con override `destinationCatalogProvider` trả `DestinationCatalog.all` bằng `SynchronousFuture`. Override repository ở scope con không đủ, vì provider phụ thuộc vẫn chạy ở scope gốc. Không đổi kỳ vọng nào.
+- `Destination.hashCode` là hằng số: `==` theo `id` khi cả hai có, còn lại theo tên, nên không có field nào băm được mà giữ đúng luật.
+
+Ghi nhận: Sang chốt "Type B: test theo AsyncStateView" → treo hard rule #3 (`00-authority` §A) cho đúng một test: TC-08 "đang tải" trong `test/features/trip_create/where_screen_remote_test.dart`. Kỳ vọng cũ (thấy `CircularProgressIndicator` ngay) sai so với `AsyncStateView` chung (MASTER §6: 300 ms trống rồi Skeleton). Kỳ vọng mới: sau 300 ms thấy `Skeleton`, chưa có nơi nào, dải chip vẫn hiện, chưa có "Thử lại".
+- Kết quả: `flutter analyze` sạch; `flutter test` 589 đạt, 12 bỏ qua (staging, không truyền URL); coverage toàn hệ 91,2%, tạo chuyến 97,3%, file mới của danh mục 100%. `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
+- Chưa đo: TC-14 có token và thời gian hiện danh mục trên máy thật (§8), chờ chạy app với tài khoản staging.

@@ -4,20 +4,35 @@ library;
 
 /// Một nơi chọn được: tên, tỉnh thành, toạ độ (có thể thiếu).
 class Destination {
-  const Destination({required this.name, required this.province, this.lat, this.lng});
+  const Destination({this.id, this.code, required this.name, required this.province, this.lat, this.lng});
 
+  /// `id` của danh mục máy chủ (`GET /trip/destinations`, TASK-020). Null với nơi lấy từ danh sách trong app
+  /// hoặc từ câu kể ở RD-01.
+  final String? id;
+
+  /// Khoá kỹ thuật của máy chủ (`ha_noi`…); chỉ giữ lại, app không dùng cho logic.
+  final String? code;
   final String name;
+
+  /// Tỉnh thành. Contract không có field này nên nơi từ máy chủ để chuỗi rỗng.
   final String province;
   final double? lat;
   final double? lng;
 
   bool get hasCoords => lat != null && lng != null;
 
+  /// Cả hai có `id` thì so `id`; còn lại so tên như trước, để nháp từ RD-01 (không có `id`) vẫn khớp nơi máy chủ.
   @override
-  bool operator ==(Object other) => other is Destination && other.name == name;
+  bool operator ==(Object other) {
+    if (other is! Destination) return false;
+    if (id != null && other.id != null) return id == other.id;
+    return name == other.name;
+  }
 
+  /// Hằng số: hai nơi cùng `id` khác tên bằng nhau, một nơi thiếu `id` cùng tên cũng bằng, nên không có trường
+  /// nào băm được mà giữ đúng luật `==`. Danh sách nơi nhỏ (≤5 đã chọn, danh mục vài chục) nên không ảnh hưởng.
   @override
-  int get hashCode => name.hashCode;
+  int get hashCode => 0;
 }
 
 /// Nháp chuyến đang nhập ở màn Thông tin chuyến (RD-31) hoặc từ Trang chủ (RD-01).
