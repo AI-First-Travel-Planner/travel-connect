@@ -1,5 +1,4 @@
 // BUG-009: trạng thái khởi động phải còn sau khi tắt và mở lại app trên Android.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';

@@ -1,25 +1,28 @@
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'launch_store.dart';
 
-/// Đọc và ghi trạng thái khởi động vào tệp trong thư mục dữ liệu của app.
+/// Đọc và ghi trạng thái khởi động bằng `shared_preferences` (Android lưu ở kho riêng của app).
+///
+/// Chỉ lưu cờ không nhạy cảm (rule 02): đã xem hướng dẫn, đã đăng nhập, tuỳ chọn Cài đặt.
+/// Email là dữ liệu cá nhân (rule 04) nên không ghi; lấy lại từ `GET /account/me` khi mở app.
 class LaunchPersistence {
-  LaunchPersistence._(this._file, [this._memory]);
+  LaunchPersistence._(this._prefs, [this._memory]);
 
-  final File? _file;
+  final SharedPreferences? _prefs;
   final LaunchStore? _memory;
+
+  static const _key = 'launch.v1';
 
   /// Bản lưu tạm trong bộ nhớ, dùng cho test và preview.
   static Future<LaunchPersistence> memory() async => LaunchPersistence._(null, LaunchStore());
 
+  /// Nếu không mở được kho thì không lưu gì (app vẫn chạy, chỉ phải xem lại hướng dẫn).
   static Future<LaunchPersistence> open() async {
     try {
-      final base = Platform.environment['APPDATA'] ?? Platform.environment['HOME'];
-      if (base == null) return LaunchPersistence._(null);
-      final dir = Directory('$base${Platform.pathSeparator}TravelConnect');
-      await dir.create(recursive: true);
-      return LaunchPersistence._(File('${dir.path}${Platform.pathSeparator}launch.json'));
+      return LaunchPersistence._(await SharedPreferences.getInstance());
     } catch (_) {
       return LaunchPersistence._(null);
     }
@@ -29,11 +32,13 @@ class LaunchPersistence {
     try {
       final memory = _memory;
       if (memory != null) return memory.copy();
-      final file = _file;
-      if (file == null || !await file.exists()) return LaunchStore();
-      final data = jsonDecode(await file.readAsString());
-      if (data is Map<String, Object?>) return LaunchStore.fromJson(data);
-      if (data is Map) return LaunchStore.fromJson(data.cast<String, Object?>());
+      final raw = _prefs?.getString(_key);
+      if (raw == null) return LaunchStore();
+      final data = jsonDecode(raw);
+      if (data is Map) {
+        // Bỏ email dù bản cũ lỡ có: email không đi qua kho preferences.
+        return LaunchStore.fromJson(data.cast<String, Object?>()..remove('email'));
+      }
     } catch (_) {}
     return LaunchStore();
   }
@@ -45,7 +50,7 @@ class LaunchPersistence {
         memory.copyFrom(store);
         return;
       }
-      await _file?.writeAsString(jsonEncode(store.toJson()));
+      await _prefs?.setString(_key, jsonEncode(store.toJson()..remove('email')));
     } catch (_) {}
   }
 }

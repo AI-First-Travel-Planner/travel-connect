@@ -14,6 +14,7 @@ import '../core/design_system/app_theme.dart';
 import '../core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/domain/auth_repository.dart';
+import '../core/result/failure.dart';
 import '../core/result/result.dart';
 import 'package:travel_connect/features/auth/presentation/auth_legal_documents.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
@@ -71,6 +72,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
       _launch = launch;
       _stage = _resolve(launch);
     });
+    // Cờ đăng nhập lưu được nhưng phiên IdP có thể đã mất: hỏi backend, email cũng lấy lại từ đây.
+    if (_stage == _Stage.home) _syncAccount(expireIfUnauthenticated: true);
   }
 
   _Stage _resolve(LaunchStore launch) {
@@ -103,9 +106,15 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
     _syncAccount();
   }
 
-  Future<void> _syncAccount() async {
+  Future<void> _syncAccount({bool expireIfUnauthenticated = false}) async {
     final result = await widget.authRepository.fetchAccount();
-    if (!mounted || result is! Ok<AuthAccount>) return;
+    if (!mounted) return;
+    // Mất mạng hay lỗi máy chủ thì giữ nguyên Trang chủ; chỉ 401 mới đưa về đăng nhập.
+    if (expireIfUnauthenticated && result is Err<AuthAccount> && result.failure is UnauthenticatedFailure) {
+      _expireSession();
+      return;
+    }
+    if (result is! Ok<AuthAccount>) return;
     final account = result.value;
     setState(() {
       _launch
@@ -113,6 +122,17 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
         ..google = account.signInMethods.contains(SignInMethod.google)
         ..verified = account.emailVerification == EmailVerificationStatus.verified ||
             account.emailVerification == EmailVerificationStatus.notRequired;
+    });
+    _persistence?.save(_launch);
+  }
+
+  /// Phiên hết hạn hoặc không còn: về màn đăng nhập kèm lời nhắc, giữ cờ đã xem hướng dẫn.
+  void _expireSession() {
+    if (_stage != _Stage.home) return;
+    _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    setState(() {
+      _launch.expired = true;
+      _stage = _Stage.auth;
     });
     _persistence?.save(_launch);
   }
