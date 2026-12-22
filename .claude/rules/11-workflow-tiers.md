@@ -2,7 +2,7 @@
 
 > Sang chốt 22/12/2026 theo `00-authority` §A–§C; vết ở `docs/progress/journal/2026-12-22-quy-trinh-theo-co.md`.
 > 22/12: bỏ phiếu gọn cho cỡ M, `/task-write` trả về bản cũ; M viết phiếu FRS và qua `/task-review` như L.
-> Đây là quyết định đứng, không phải code "trái rule": đừng sửa ngược về quy trình 5 bước.
+> Đây là quyết định đứng, không phải code "trái rule": đừng sửa ngược: S không phiếu; M, L phiếu FRS + `/task-review`.
 > Ngưỡng cỡ chỉ ghi ở file này; file khác dẫn chiếu, không chép lại.
 
 ## Chọn cỡ trước khi làm (nói một câu: "Cỡ M vì …")
@@ -11,7 +11,7 @@
 |---|---|---|---|
 | **S** | Sang hoặc Nhi nêu việc tại chỗ: bug nhỏ, đổi chữ/màu/khoảng cách; ≤3 file; không màn mới; không chạm contract; không có dấu hiệu L | Không. 3–6 dòng AC (EARS) ghi journal hoặc `BUG-NNN.md` **trước khi code** | Trên PR |
 | **M** | Tính năng thường: ≤1 màn, ≤3 endpoint, ≤12 file, không chạm contract, không có dấu hiệu L | Phiếu FRS đầy đủ (`/task-write`) + `/task-review` PASS | Agent `reviewer` 1 lần, đọc diff + AC |
-| **L** | Có ít nhất một dấu hiệu L (dưới) | Phiếu FRS 12 mục + `/task-review` riêng | Agent `reviewer` + PR |
+| **L** | Có ít nhất một dấu hiệu L (dưới) | Phiếu FRS đầy đủ (`/task-write`) + `/task-review` PASS | Agent `reviewer` + PR |
 
 **Chạm contract** = cần thêm, đổi, hoặc thiếu field/endpoint/mã lỗi so với contract đang ghim. Gọi endpoint có sẵn với field có sẵn không tính là chạm.
 
@@ -41,5 +41,5 @@ Superpowers khác rule dự án ⇒ rule dự án thắng (ví dụ: brainstormi
 
 ## Tiết kiệm token
 - Đọc phần cần đọc của contract/design (grep theo endpoint, mục), không đọc nguyên file.
-- Phiếu M **dẫn chiếu** contract/design page (`file §mục`), không chép lại field.
+- Phiếu M, L: mục 5 chỉ trích endpoint/field dùng tới (task-write mục 5), không chép nguyên contract.
 - Reviewer đọc `git diff` + AC của phiếu, không đọc lại toàn bộ nguồn.
