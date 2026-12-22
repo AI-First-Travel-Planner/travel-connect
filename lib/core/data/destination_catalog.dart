@@ -45,12 +45,17 @@ abstract final class DestinationCatalog {
     return null;
   }
 
-  static List<Destination> search(String query) {
+  static List<Destination> search(String query) => searchIn(all, query);
+
+  /// Lọc [list] theo [query] không dấu, giữ thứ tự của [list] (danh mục máy chủ, TASK-020).
+  static List<Destination> searchIn(List<Destination> list, String query) {
     final q = _bare(query);
-    if (q.isEmpty) return all;
-    return all.where((d) => _bare('${d.name} ${d.province}').contains(q)).toList();
+    if (q.isEmpty) return list;
+    return list.where((d) => _bare('${d.name} ${d.province}').contains(q)).toList();
   }
 
+  /// Bỏ dấu thanh, đổi "đ" thành "d", rồi thay mọi ký tự không phải chữ hoặc số bằng khoảng trắng và gộp lại,
+  /// để "tp hcm" khớp "TP.HCM".
   static String _bare(String input) {
     const groups = {
       'a': 'àáạảãâầấậẩẫăằắặẳẵ',
@@ -67,6 +72,6 @@ abstract final class DestinationCatalog {
         out = out.replaceAll(ch, plain);
       }
     });
-    return out;
+    return out.replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
   }
 }

@@ -1,0 +1,77 @@
+# 2026-12-22 — TASK-020: tạo và sửa chuyến (RD-31) nối staging
+
+Tiếp nối `2026-12-21-ke-hoach-noi-backend.md` mục A, thứ tự 2. TASK-019 (danh sách + xoá chuyến) đã xong ở `7880d2e`.
+
+## Quyết định trước khi viết phiếu
+
+Ghi nhận: Sang chốt "1. lay het tu get, 2. co, 3-chan kem loi" → làm như sau, treo hard rule #1 (mô tả miệng là đủ để viết phiếu; vẫn chờ phiếu PASS và duyệt mới code):
+
+1. Danh sách điểm đến ở RD-31 lấy hết từ `GET /trip/destinations`, bỏ danh sách cục bộ.
+2. `PATCH /trip/trips/{id}` (sửa chuyến) nằm trong TASK-020, cùng `GET /trip/destinations` và `POST /trip/trips` (3 endpoint, đúng trần).
+3. Mất mạng khi tạo hoặc sửa chuyến: chặn, hiện lỗi kèm nút thử lại, giữ dữ liệu đã nhập; không dùng hàng đợi offline (hàng đợi còn chờ ADR-AP).
+
+## Bước 0 task-write: vượt ngân sách, tách chain
+
+Gộp một phiếu ước ~15h, ~9 FR, 3 màn (Thông tin chuyến, Chọn điểm đến, Thứ tự điểm đến), ~28 file; vượt trần 8h / 6 FR / 2 màn / 24 file. Gọi thử staging không token: cả 3 route trả 401 (có route); shape có token chưa kiểm.
+
+Ghi nhận: Sang chốt qua AskUserQuestion, cả ba theo đề xuất, treo hard rule #1:
+
+1. "3 phiếu, 1 chain" → `CH-020-tao-sua-chuyen`: TASK-020 danh mục điểm đến (`GET /trip/destinations`, màn Chọn điểm đến) → TASK-025 tạo chuyến (`POST /trip/trips`) → TASK-026 sửa chuyến (`GET /trips/{id}` dùng lại, `PATCH`, `409`). Số 021–024 giữ cho luồng AI theo kế hoạch 21/12.
+2. "POST rồi chạy màn giả" → trước TASK-021, nút "Lên lịch với AI" ở chuyến mới gọi `POST /trip/trips` rồi mới mở màn chờ AI giả; màn chờ không tự tạo chuyến cục bộ nữa. Thuộc TASK-025.
+3. "Mỗi nhóm chọn một" → phương tiện chọn một trong mỗi nhóm (`preferredTransport`, `intercityTransport`); nhóm giữa các thành phố chỉ hiện khi có từ 2 nơi. Cần commit `design(rd-31)` sửa mô tả. Thuộc TASK-025.
+
+## Phiếu TASK-020 và review
+
+- Viết `specs/afp-app/docs/specs/tasks/TASK-020.md` (1/3): ~5h, 6 FR, 1 endpoint, 1 màn, 19 file. `Parallel: no`: `data_overrides.dart` trùng TASK-016 (chưa làm).
+- Task-review lần 1: NEEDS-FIX 3 điểm: truy vết theo PRD v0.8 (FR-AI-17, AC-AI-17.1, E-06 thay "FL-04, R-05"); `_bare` phải bỏ dấu câu để "tp hcm" khớp "TP.HCM"; TC-05 ghi rõ `UnauthenticatedFailure`. Đã sửa, thêm AC-10 và TC-16 cho AC-AI-17.1.
+- Task-review lần 2: PASS.
+
+Ghi nhận: Sang chốt "ok" → duyệt A1 (màn Chọn điểm đến ẩn dòng tỉnh thành vì contract không có field này) và A2 (điểm đến từ máy chủ không có toạ độ, thời gian di chuyển ghi "chưa xác định", không lấy toạ độ từ danh sách trong app). Commit `design(rd-31)` sửa mô tả dòng nơi và `spec(TASK-020)` ở repo spec, nhánh `app/spec/task-020` tách từ `fc48ef0` (có phiếu TASK-016 mà TASK-020 trỏ tới). Phiếu đủ điều kiện `/implement-task`.
+
+## TASK-025 (2/3): tạo chuyến
+
+- Viết nháp `specs/afp-app/docs/specs/tasks/TASK-025.md` trong cây `specs/` (nhánh `app/spec/task-016`, chưa commit): ~8h, 6 FR, 1 endpoint (`POST /trip/trips`), 2 màn (RD-31, màn chờ RD-61 chỉ thêm tham số), 22 file. `Parallel: no`: trùng TASK-020 (`trip_info_screen.dart`), TASK-014, TASK-016 (`data_overrides.dart`), TASK-012, TASK-015, TASK-016 (`strings.dart`).
+- Task-review TASK-025: PASS, điều kiện Sang duyệt A1–A3.
+
+Ghi nhận: Sang chốt "ok, duyệt cả 3, commit lên nhánh task-020" → treo hard rule #3 (`00-authority` §A) cho đúng 5 test dưới đây, không test nào khác:
+
+- A1: kỳ vọng của 5 test trong `test/trip_create_widget_test.dart` là Type B, sửa theo TASK-025: (1) "chọn điểm đến, ngân sách rồi nút lên lịch bật"; (2) "phương tiện: chọn 3 mục chỉ hiện 2 đầu"; (3) "phương tiện: hai nhóm riêng, Ô tô cá nhân chọn cả hai mà tóm tắt chỉ một lần"; (4) "nút lên lịch mở màn AI đang lên lịch"; (5) "lưu, lên lịch sau: báo đã lưu và quay lại".
+- A2: sau khi lưu chuyến mới, mở RD-11 bằng `pushAndRemoveUntil(TripsScreen, r.isFirst)` từ mọi lối vào.
+- A3: thêm trạng thái "Nơi ngoài danh mục" và câu "{tên} chưa có trong danh sách điểm đến. Bỏ nơi này hoặc chọn nơi khác." vào design RD-31.
+
+Commit `design(rd-31)` (tấm Phương tiện chọn một mỗi nhóm, nhóm giữa các thành phố khi ≥2 nơi, trạng thái nơi ngoài danh mục) và `spec(TASK-025)` lên nhánh `app/spec/task-020`.
+
+PR #112 (nhánh `app/spec/task-020`): Sang chọn base `app/spec/master-plan-ui-mock`, vì `main` chưa có phiếu TASK-003 → TASK-019.
+
+## TASK-026 (3/3): sửa chuyến
+
+- Viết nháp `specs/afp-app/docs/specs/tasks/TASK-026.md` trong cây `specs/` (chưa commit). Ước lượng: ~8h, 6 FR, 2 endpoint (`GET`, `PATCH /trip/trips/{id}`), 1 màn (RD-31 chế độ sửa, lối vào ở RD-11), 23 file. Nằm trong ngân sách, không cần tách thêm.
+- Nguồn: PRD FR-AI-23 (AC-AI-23.1, 23.4–23.6), FR-AI-17 AC-AI-17.8; contract `trip-api.md` v0.2 §2.4, §2.5.
+- `Parallel: no`: còn chờ TASK-025 (`blocks`); đụng file `data_overrides.dart`, `trips_screen.dart`, `strings.dart`, `trip_info_screen.dart`, `api_client.dart` (kết quả `task-collision.sh` ghi ở header phiếu).
+- Task-review lần 1: NEEDS-FIX, 4 điểm: AC-AI-23.3 chưa nhắc (cờ "chưa khớp" do máy chủ tính); §7 thiếu messageEn; thiếu "nút đỏ" cho "Lưu và bỏ phương án"; dòng Dependencies thiếu TASK-015, TASK-004. Sang: "sửa 4 điểm rồi chạy lại task-review đi". Đã sửa cả 4.
+- Task-review lần 2: PASS.
+- Chờ Sang duyệt: A1 ("Tải lại" sau 409 bỏ thay đổi chưa lưu), A2 (không có chữ tự chế), A3 (thêm SP-11 vào TEST_PLAN).
+
+Ghi nhận: Sang chốt "ok, duyệt cả 3, commit lên nhánh task-020 rồi push" → duyệt A1, A2, A3 của TASK-026. Commit `spec(TASK-026)` (phiếu + SP-11 trong `TEST_PLAN.md`) lên nhánh `app/spec/task-020`, push vào PR #112. Không treo luật nào.
+
+## Cách làm tiếp
+
+`/task-write TASK-020` → `/task-review TASK-020` → Sang duyệt → commit `spec(TASK-020)` → `/implement-task`.
+
+## Thi công TASK-020
+
+- Worktree `travel-connect-task-020`, nhánh `app/feat/task-020` tách từ `app/feat/task-014` (975640f). Sang chọn gốc task-014 (có sẵn TASK-016, TASK-014 cùng sửa `data_overrides.dart`). Ghim `specs/` ở `a5ea483`.
+- `test(TASK-020)` 97db435: đỏ vì chưa có module `core/shared/destinations` và `searchIn`.
+- Hai test cũ trong `test/trip_create_widget_test.dart` chỉ đổi phần dựng (TC-15): scope con override `destinationCatalogProvider` trả `DestinationCatalog.all` bằng `SynchronousFuture`. Override repository ở scope con không đủ, vì provider phụ thuộc vẫn chạy ở scope gốc. Không đổi kỳ vọng nào.
+- `Destination.hashCode` là hằng số: `==` theo `id` khi cả hai có, còn lại theo tên, nên không có field nào băm được mà giữ đúng luật.
+
+Ghi nhận: Sang chốt "Type B: test theo AsyncStateView" → treo hard rule #3 (`00-authority` §A) cho đúng một test: TC-08 "đang tải" trong `test/features/trip_create/where_screen_remote_test.dart`. Kỳ vọng cũ (thấy `CircularProgressIndicator` ngay) sai so với `AsyncStateView` chung (MASTER §6: 300 ms trống rồi Skeleton). Kỳ vọng mới: sau 300 ms thấy `Skeleton`, chưa có nơi nào, dải chip vẫn hiện, chưa có "Thử lại".
+- Kết quả: `flutter analyze` sạch; `flutter test` 589 đạt, 12 bỏ qua (staging, không truyền URL); coverage toàn hệ 91,2%, tạo chuyến 97,3%, file mới của danh mục 100%. `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
+- Chưa đo: TC-14 có token và thời gian hiện danh mục trên máy thật (§8), chờ chạy app với tài khoản staging.
+- Review (agent `reviewer`, phiên riêng): APPROVE, không blocker. Đã sửa hai nit cơ học: dòng doc trùng trên `WhereScreen`, thụt lề thân `_results`.
+- Còn treo sau review:
+  - S-1: §10 TASK-020 ghi override repository danh mục bằng repository giả; test làm override thẳng `destinationCatalogProvider` (lý do ở trên). Sửa câu chữ §10 ở lần bump spec sau, hoặc Sang ghi nhận cách này.
+  - S-2: TC-14 mới có ca không token (401); ca có token chưa làm vì chưa có cách truyền token cho test staging. Giữ Q1 mở.
+- Lưu ý cho TASK-025:
+  - `Destination ==` không bắc cầu (A có id1 = B không id = C có id2 cùng tên, nhưng A ≠ C). Đừng dùng `Set`, `toSet()` hay khoá `Map` trên `Destination`.
+  - Nháp có "Huế" không `id` mà danh mục cũng có "Huế" có `id`: chạm dòng danh mục sẽ bỏ chọn bản không `id`, chạm lần nữa mới có bản có `id`. TASK-025 gán `id` theo tên trước khi `POST` (Q2) nên không ảnh hưởng dữ liệu gửi đi.
