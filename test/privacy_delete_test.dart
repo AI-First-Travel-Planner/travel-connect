@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/profile/state/account_deletion.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/presentation/account_delete_screen.dart';
 import 'package:travel_connect/features/profile/presentation/blocked_people_screen.dart';
@@ -54,6 +60,7 @@ void _test(
   Widget home = const PrivacyScreen(),
   VoidCallback? onSignOut,
   void Function(AppState, LaunchStore)? setup,
+  DeleteAccount? deleteAccount,
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = const Size(1200, 4200);
@@ -65,13 +72,40 @@ void _test(
     setup?.call(state, store);
     // Cài đặt đọc tên ở khối tài khoản từ hồ sơ (TASK-027): cần `ProviderScope` với repository giả.
     await tester.pumpWidget(ProviderScope(
-      overrides: [profileRepositoryProvider.overrideWithValue(FakeProfileRepository())],
+      overrides: [
+        profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+        accountDeletionProvider.overrideWithValue(deleteAccount ?? _noDeleteExpected),
+      ],
       retry: (_, _) => null,
       child: _Host(store: store, state: state, home: home, onSignOut: onSignOut),
     ));
     await tester.pumpAndSettle();
     await body(tester, state, store);
   });
+}
+
+final _vi = lookupAppLocalizations(const Locale('vi'));
+
+Future<Result<DateTime?>> _noDeleteExpected() => fail('không được gửi yêu cầu xoá tài khoản');
+
+/// Ghi lại số lần gọi xoá; mỗi lần trả kết quả kế tiếp trong [results].
+class _Deletion {
+  _Deletion(this.results);
+
+  final List<FutureOr<Result<DateTime?>>> results;
+  var calls = 0;
+
+  Future<Result<DateTime?>> call() async => results[calls++];
+}
+
+Trip _trip(int id, {int? people}) =>
+    Trip(id: id, destinations: const [], start: DateTime(2026), end: DateTime(2026), people: people);
+
+Future<void> _confirmDelete(WidgetTester tester) async {
+  await _tap(tester, find.widgetWithText(AppButton, L10n.settingsDeleteAccount));
+  expect(find.text(L10n.deleteAskTitle), findsOneWidget);
+  await tester.tap(find.text(L10n.deleteConfirm));
+  await tester.pump();
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
@@ -204,7 +238,7 @@ void main() {
       expect(find.text(L10n.deleteTripCount(1)), findsOneWidget);
       expect(find.text(L10n.deleteWarning), findsOneWidget);
     },
-    home: const AccountDeleteScreen(hold: Duration.zero),
+    home: const AccountDeleteScreen(),
     setup: (state, _) =>
         state.trips.add(Trip(id: 1, destinations: const [], start: DateTime(2026), end: DateTime(2026))),
   );
@@ -218,50 +252,153 @@ void main() {
       expect(find.text(L10n.deleteAskTitle), findsNothing);
       expect(state.trips, hasLength(1));
     },
-    home: const AccountDeleteScreen(hold: Duration.zero),
+    home: const AccountDeleteScreen(),
     setup: (state, _) =>
         state.trips.add(Trip(id: 1, destinations: const [], start: DateTime(2026), end: DateTime(2026))),
   );
 
-  testWidgets('74 b–d: xác nhận, đang xoá, xoá xong đóng phiên', (tester) async {
-    tester.view.physicalSize = const Size(1200, 4200);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    final state = AppState();
-    addTearDown(state.dispose);
-    state.trips.add(Trip(id: 1, destinations: const [], start: DateTime(2026), end: DateTime(2026)));
-    var signedOut = false;
-    final store = LaunchStore(email: 'hoaian@example.com', verified: true);
-    await tester.pumpWidget(_Host(
-      store: store,
-      state: state,
-      onSignOut: () => signedOut = true,
-      home: const AccountDeleteScreen(hold: Duration(milliseconds: 50)),
-    ));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(AppButton, L10n.settingsDeleteAccount));
-    await tester.pumpAndSettle();
-    expect(find.text(L10n.deleteAskTitle), findsOneWidget);
-    await tester.tap(find.text(L10n.deleteConfirm));
-    await tester.pump();
-    expect(find.text(L10n.deleteDeleting), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 60));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(state.trips, isEmpty);
-    expect(signedOut, isTrue);
-    expect(find.text(L10n.deleteDone), findsOneWidget);
-  });
+  _test(
+    '74 a: có email thì dòng mở đầu ghi email',
+    (tester, _, _) async {
+      expect(find.text('${L10n.deleteIntro}hoaian@example.com'), findsOneWidget);
+    },
+    home: const AccountDeleteScreen(),
+  );
 
   _test(
-    // Hàng Xoá tài khoản tạm báo chưa xây tới khi nối deleteAccount() (BUG-008).
-    'Cài đặt: hàng Quyền riêng tư, Người đã chặn mở đúng màn',
+    '74 a: không có email thì chỉ ghi "Xoá vĩnh viễn tài khoản"',
+    (tester, _, _) async {
+      expect(find.text(L10n.deleteIntro.trim()), findsOneWidget);
+    },
+    launch: LaunchStore(verified: true),
+    home: const AccountDeleteScreen(),
+  );
+
+  _test(
+    '74 a: câu "Người đi cùng cũng mất chuyến đó" luôn ẩn vì contract chưa có chuyến nhóm',
+    (tester, _, _) async {
+      expect(find.text(L10n.deleteTripsRowSub), findsOneWidget);
+      expect(find.textContaining('Người đi cùng'), findsNothing);
+    },
+    home: const AccountDeleteScreen(),
+    setup: (state, _) => state.trips.add(_trip(1, people: 3)),
+  );
+
+  // Completer tạo trong thân test (vùng FakeAsync của testWidgets), không tạo lúc đăng ký test.
+  final slow = _Deletion([]);
+  var signedOutOk = false;
+  _test(
+    '74 c–d: đang xoá khoá hộp thoại; máy chủ trả 200 thì xoá trên máy, đóng phiên, báo đã xoá',
+    (tester, state, _) async {
+      final pending = Completer<Result<DateTime?>>();
+      slow.results.add(pending.future);
+      await _confirmDelete(tester);
+      expect(slow.calls, 1);
+      expect(find.text(L10n.deleteDeleting), findsOneWidget);
+      final buttons = tester.widgetList<AppButton>(
+        find.descendant(of: find.byType(AlertDialog), matching: find.byType(AppButton)),
+      );
+      expect(buttons.every((b) => b.onPressed == null), isTrue);
+      // Chạm nền ngoài và nút quay lại đều không đóng hộp thoại khi đang xoá.
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.text(L10n.deleteDeleting), findsOneWidget);
+      expect(signedOutOk, isFalse);
+
+      pending.complete(Ok(DateTime.utc(2026, 12, 22, 9)));
+      await tester.pumpAndSettle();
+      expect(slow.calls, 1);
+      expect(state.trips, isEmpty);
+      expect(signedOutOk, isTrue);
+      expect(find.text(L10n.deleteDone), findsOneWidget);
+    },
+    home: const AccountDeleteScreen(),
+    setup: (state, _) => state.trips.add(_trip(1)),
+    deleteAccount: slow.call,
+    onSignOut: () => signedOutOk = true,
+  );
+
+  var signedOutAfter401 = false;
+  _test(
+    '74 d: gọi lại nhận 401 (repository trả Ok(null)) thì coi như đã xoá',
+    (tester, _, _) async {
+      await _confirmDelete(tester);
+      await tester.pumpAndSettle();
+      expect(signedOutAfter401, isTrue);
+      expect(find.text(L10n.deleteDone), findsOneWidget);
+    },
+    home: const AccountDeleteScreen(),
+    deleteAccount: _Deletion([const Ok(null)]).call,
+    onSignOut: () => signedOutAfter401 = true,
+  );
+
+  final flaky = _Deletion([
+    const Err(ServerFailure(code: 'COMMON_SERVICE_UNAVAILABLE', correlationId: 'ref-503')),
+    Ok(DateTime.utc(2026, 12, 22, 9)),
+  ]);
+  var signOutsAfterRetry = 0;
+  _test(
+    '74: lỗi 503 đóng hộp thoại, giữ màn và phiên, có mã tham chiếu; Thử lại gửi lại yêu cầu',
+    (tester, state, _) async {
+      await _confirmDelete(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.deleteAskTitle), findsNothing);
+      expect(find.byType(AccountDeleteScreen), findsOneWidget);
+      expect(find.text(_vi.stateErrorMessage), findsOneWidget);
+      expect(find.text(_vi.stateErrorReference('ref-503')), findsOneWidget);
+      expect(find.text(L10n.deleteDone), findsNothing);
+      expect(signOutsAfterRetry, 0);
+      expect(state.trips, hasLength(1));
+
+      await _tap(tester, find.text(_vi.stateRetry));
+      expect(flaky.calls, 2);
+      expect(signOutsAfterRetry, 1);
+      expect(find.text(L10n.deleteDone), findsOneWidget);
+    },
+    home: const AccountDeleteScreen(),
+    setup: (state, _) => state.trips.add(_trip(1)),
+    deleteAccount: flaky.call,
+    onSignOut: () => signOutsAfterRetry++,
+  );
+
+  var signedOutOffline = false;
+  _test(
+    '74: mất mạng đóng hộp thoại, giữ màn và phiên, hiện câu mất mạng và Thử lại',
+    (tester, _, _) async {
+      await _confirmDelete(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.deleteAskTitle), findsNothing);
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+      expect(find.text(_vi.stateRetry), findsOneWidget);
+      expect(signedOutOffline, isFalse);
+    },
+    home: const AccountDeleteScreen(),
+    deleteAccount: _Deletion([const Err(OfflineFailure())]).call,
+    onSignOut: () => signedOutOffline = true,
+  );
+
+  _test(
+    'Quyền riêng tư: hàng Xoá tài khoản mở RD-74',
+    (tester, _, _) async {
+      await _tap(tester, find.text(L10n.settingsDeleteAccount));
+      expect(find.byType(AccountDeleteScreen), findsOneWidget);
+    },
+  );
+
+  _test(
+    'Cài đặt: hàng Quyền riêng tư, Người đã chặn, Xoá tài khoản mở đúng màn',
     (tester, _, _) async {
       await _tap(tester, find.text(L10n.settingsPrivacy));
       expect(find.byType(PrivacyScreen), findsOneWidget);
       await _tap(tester, find.byIcon(Icons.arrow_back));
       await _tap(tester, find.text(L10n.settingsBlockedPeople));
       expect(find.byType(BlockedPeopleScreen), findsOneWidget);
+      await _tap(tester, find.byIcon(Icons.arrow_back));
+      // BUG-008: đã nối `DELETE /account/me`, mở lại hàng trước đây tạm khoá.
+      await _tap(tester, find.text(L10n.settingsDeleteAccount));
+      expect(find.byType(AccountDeleteScreen), findsOneWidget);
     },
     home: const SettingsScreen(),
   );
@@ -290,24 +427,27 @@ void main() {
           const PrivacyScreen(),
           const BlockedPeopleScreen(),
           const TextPageScreen(kind: TextPageKind.policy),
-          const AccountDeleteScreen(hold: Duration.zero),
+          const AccountDeleteScreen(),
         ]) {
           final state = AppState();
           state.block('Nam Phong');
           final store = LaunchStore(email: 'hoaian@example.com')..darkMode = dark;
-          await tester.pumpWidget(AppScope(
-            state: state,
-            child: LaunchScope(
-              store: store,
-              child: MaterialApp(
-                theme: AppTheme.light(),
-                darkTheme: AppTheme.dark(),
-                themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-                builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
-                  child: child!,
+          await tester.pumpWidget(ProviderScope(
+            overrides: [accountDeletionProvider.overrideWithValue(_noDeleteExpected)],
+            child: AppScope(
+              state: state,
+              child: LaunchScope(
+                store: store,
+                child: MaterialApp(
+                  theme: AppTheme.light(),
+                  darkTheme: AppTheme.dark(),
+                  themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+                  builder: (context, child) => MediaQuery(
+                    data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(1.3)),
+                    child: child!,
+                  ),
+                  home: home,
                 ),
-                home: home,
               ),
             ),
           ));

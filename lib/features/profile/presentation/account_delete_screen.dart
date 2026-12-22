@@ -1,78 +1,84 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
 import '../../../app/launch_store.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../state/account_deletion.dart';
 
-/// Xoá tài khoản (RD-74 a–d): nói rõ dữ liệu bị xoá, xác nhận hai bước, đang
-/// xoá, rồi đóng phiên về màn chào. Prototype: `spikes/design/man-74.js`.
-class AccountDeleteScreen extends StatefulWidget {
-  const AccountDeleteScreen({super.key, this.hold = const Duration(milliseconds: 1400)});
-
-  final Duration hold;
+/// Xoá tài khoản (RD-74 a–d): nói rõ dữ liệu bị xoá, xác nhận hai bước, gọi
+/// `DELETE /api/app/v1/account/me` (account-api §2.9), xoá xong đóng phiên về màn chào.
+/// Lỗi hoặc mất mạng: đóng hộp thoại, giữ màn và phiên, cho thử lại (BUG-008).
+/// Prototype: `spikes/design/man-74.js`.
+class AccountDeleteScreen extends ConsumerStatefulWidget {
+  const AccountDeleteScreen({super.key});
 
   @override
-  State<AccountDeleteScreen> createState() => _AccountDeleteScreenState();
+  ConsumerState<AccountDeleteScreen> createState() => _AccountDeleteScreenState();
 }
 
-class _AccountDeleteScreenState extends State<AccountDeleteScreen> {
-  bool _deleting = false;
+class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
+  /// Đang gửi lại từ nút Thử lại (lần đầu gửi trong hộp thoại).
+  bool _retrying = false;
+  Failure? _failure;
 
   Future<void> _ask() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final app = AppScope.of(context);
-    final launch = LaunchScope.maybeOf(context);
-    var deleting = false;
-    await showDialog<void>(
+    final result = await showDialog<Result<DateTime?>>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          Future<void> erase() async {
-            setDialogState(() => deleting = true);
-            setState(() => _deleting = true);
-            await Future<void>.delayed(widget.hold);
-            if (!ctx.mounted) return;
-            app.wipe();
-            Navigator.of(ctx).pop();
-            launch?.onSignOut?.call();
-            messenger
-              ..hideCurrentSnackBar()
-              ..showSnackBar(const SnackBar(content: Text(L10n.deleteDone)));
-          }
-
-          return AlertDialog(
-            title: Text(L10n.deleteAskTitle, style: AppTypography.titleMd),
-            content: Text(L10n.deleteAskBody, style: AppTypography.bodySm),
-            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            actions: [
-              AppButton(
-                label: L10n.cancel,
-                variant: AppButtonVariant.text,
-                onPressed: deleting ? null : () => Navigator.pop(ctx),
-              ),
-              AppButton(
-                label: deleting ? L10n.deleteDeleting : L10n.deleteConfirm,
-                variant: AppButtonVariant.destructive,
-                busy: deleting,
-                onPressed: deleting ? null : erase,
-              ),
-            ],
-          );
-        },
-      ),
+      builder: (_) => _ConfirmDialog(delete: ref.read(accountDeletionProvider)),
     );
+    // `null`: người dùng bấm Huỷ hoặc đóng hộp thoại trước khi xác nhận, không có lời gọi nào.
+    if (result == null || !mounted) return;
+    _settle(result);
+  }
+
+  Future<void> _retry() async {
+    setState(() => _retrying = true);
+    final result = await ref.read(accountDeletionProvider)();
+    if (!mounted) return;
+    _settle(result);
+  }
+
+  void _settle(Result<DateTime?> result) {
+    switch (result) {
+      case Ok():
+        _finish();
+      case Err(:final failure):
+        setState(() {
+          _retrying = false;
+          _failure = failure;
+        });
+    }
+  }
+
+  /// Đã xoá ở máy chủ (`200`, hoặc `401` vì danh tính đã xoá ở lần trước): repository đã đăng xuất danh tính;
+  /// ở đây xoá dữ liệu trên máy, đóng phiên về màn chào và báo.
+  void _finish() {
+    setState(() {
+      _retrying = false;
+      _failure = null;
+    });
+    final messenger = ScaffoldMessenger.of(context);
+    AppScope.of(context).wipe();
+    LaunchScope.maybeOf(context)?.onSignOut?.call();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text(L10n.deleteDone)));
   }
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final launch = LaunchScope.maybeOf(context)?.store;
+    final email = LaunchScope.maybeOf(context)?.store.email;
     final trips = state.trips.length;
-    final lead = state.trips.any((t) => (t.people ?? 0) > 1);
+    final failure = _failure;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -86,14 +92,19 @@ class _AccountDeleteScreenState extends State<AccountDeleteScreen> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, 0, AppSize.layoutGutter, AppSpace.s2),
+                    // Không có email thì bỏ đoạn "tài khoản {email}" (RD-74 "Dữ liệu hiển thị").
                     child: Text.rich(
                       TextSpan(
                         children: [
-                          TextSpan(text: L10n.deleteIntro, style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary)),
                           TextSpan(
-                            text: launch?.email ?? '',
-                            style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
+                            text: email == null ? L10n.deleteIntro.trim() : L10n.deleteIntro,
+                            style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
                           ),
+                          if (email != null)
+                            TextSpan(
+                              text: email,
+                              style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
+                            ),
                         ],
                       ),
                     ),
@@ -104,7 +115,8 @@ class _AccountDeleteScreenState extends State<AccountDeleteScreen> {
                     _DataRow(
                       icon: Icons.luggage_outlined,
                       title: trips > 0 ? L10n.deleteTripCount(trips) : L10n.deleteTripsRow,
-                      sub: lead ? L10n.deleteTripsRowLeadSub : L10n.deleteTripsRowSub,
+                      // Câu "Người đi cùng cũng mất chuyến đó" ẩn tới khi contract có chuyến nhóm (FL-27).
+                      sub: L10n.deleteTripsRowSub,
                     ),
                     _DataRow(icon: Icons.photo_camera_outlined, title: L10n.deletePostsRow, sub: L10n.deletePostsRowSub),
                   ]),
@@ -137,6 +149,7 @@ class _AccountDeleteScreenState extends State<AccountDeleteScreen> {
                       ],
                     ),
                   ),
+                  if (failure != null) _DeleteError(failure: failure, busy: _retrying, onRetry: _retry),
                 ],
               ),
             ),
@@ -148,21 +161,131 @@ class _AccountDeleteScreenState extends State<AccountDeleteScreen> {
                     label: L10n.settingsDeleteAccount,
                     variant: AppButtonVariant.destructive,
                     block: true,
-                    busy: _deleting,
-                    onPressed: _deleting ? null : _ask,
+                    onPressed: _retrying ? null : _ask,
                   ),
                   const SizedBox(height: AppSpace.s2),
                   AppButton(
                     label: L10n.deleteKeep,
                     variant: AppButtonVariant.text,
                     block: true,
-                    onPressed: _deleting ? null : () => Navigator.of(context).maybePop(),
+                    onPressed: _retrying ? null : () => Navigator.of(context).maybePop(),
                   ),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Hộp thoại xác nhận lần hai (RD-74b). Bấm "Xoá vĩnh viễn" thì gửi xoá ngay trong hộp thoại và khoá nó
+/// (RD-74c): hai nút tắt, chạm nền ngoài hay nút quay lại không đóng. Có kết quả thì đóng, trả kết quả về màn.
+class _ConfirmDialog extends StatefulWidget {
+  const _ConfirmDialog({required this.delete});
+
+  final DeleteAccount delete;
+
+  @override
+  State<_ConfirmDialog> createState() => _ConfirmDialogState();
+}
+
+class _ConfirmDialogState extends State<_ConfirmDialog> {
+  bool _busy = false;
+
+  Future<void> _confirm() async {
+    setState(() => _busy = true);
+    final result = await widget.delete();
+    if (!mounted) return;
+    Navigator.of(context).pop(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: Text(L10n.deleteAskTitle, style: AppTypography.titleMd),
+        content: Text(L10n.deleteAskBody, style: AppTypography.bodySm),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        actions: [
+          AppButton(
+            label: L10n.cancel,
+            variant: AppButtonVariant.text,
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+          ),
+          AppButton(
+            label: _busy ? L10n.deleteDeleting : L10n.deleteConfirm,
+            variant: AppButtonVariant.destructive,
+            busy: _busy,
+            onPressed: _busy ? null : _confirm,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Xoá chưa thành: câu lỗi MASTER §6 (mất mạng hoặc lỗi chung kèm mã tham chiếu) và "Thử lại" gửi lại đúng yêu cầu.
+class _DeleteError extends StatelessWidget {
+  const _DeleteError({required this.failure, required this.busy, required this.onRetry});
+
+  final Failure failure;
+  final bool busy;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final offline = failure is OfflineFailure;
+    // Câu chính luôn là câu chung của app, không hiện câu của máy chủ (như `AppStateView`).
+    final reference = switch (failure) {
+      ApiFailure(:final correlationId) => correlationId,
+      ServerFailure(:final correlationId) => correlationId,
+      UnauthenticatedFailure(:final correlationId) => correlationId,
+      _ => null,
+    };
+    return Container(
+      margin: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s4, AppSize.layoutGutter, 0),
+      padding: const EdgeInsets.all(AppSpace.s3),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.error),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(offline ? Icons.wifi_off_rounded : Icons.error_outline, size: 20, color: AppColors.error),
+          const SizedBox(width: AppSpace.s2),
+          Expanded(
+            child: Semantics(
+              liveRegion: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    offline ? l10n.stateOfflineMessage : l10n.stateErrorMessage,
+                    style: AppTypography.bodySm.copyWith(color: AppColors.textPrimary),
+                  ),
+                  if (!offline && reference != null && reference.isNotEmpty)
+                    Text(
+                      l10n.stateErrorReference(reference),
+                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                    ),
+                  const SizedBox(height: AppSpace.s2),
+                  AppButton(
+                    label: l10n.stateRetry,
+                    variant: AppButtonVariant.secondary,
+                    busy: busy,
+                    onPressed: busy ? null : onRetry,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

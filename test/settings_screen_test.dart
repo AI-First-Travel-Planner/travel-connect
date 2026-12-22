@@ -21,6 +21,7 @@ import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
 import 'package:travel_connect/features/profile/domain/my_profile.dart';
+import 'package:travel_connect/features/profile/presentation/account_delete_screen.dart';
 import 'package:travel_connect/features/profile/presentation/blocked_people_screen.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/offline_screen.dart';
@@ -288,12 +289,12 @@ void main() {
     }
   });
 
-  // Xoá tài khoản tạm khoá tới khi nối deleteAccount() (BUG-008).
-  _test('Xoá tài khoản báo chưa xây', (tester, _, _) async {
+  // BUG-008: hàng Xoá tài khoản tạm khoá (Sang chốt 22/12) nay mở RD-74 đã nối `DELETE /account/me`.
+  _test('Xoá tài khoản mở RD-74', (tester, _, _) async {
     await tester.scrollUntilVisible(find.text(L10n.settingsDeleteAccount), 200, scrollable: find.byType(Scrollable).first);
     await _tap(tester, find.text(L10n.settingsDeleteAccount));
-    expect(find.text(L10n.meNotBuilt), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
+    expect(find.byType(AccountDeleteScreen), findsOneWidget);
+    expect(find.text(L10n.meNotBuilt), findsNothing);
   });
 
   _test('lối vào Hồ sơ du lịch mở RD-73', (tester, _, _) async {

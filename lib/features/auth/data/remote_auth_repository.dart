@@ -163,13 +163,19 @@ class RemoteAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<Result<DateTime>> deleteAccount() async {
+  Future<Result<DateTime?>> deleteAccount() async {
     final result = await _api.deleteMe();
-    if (result case Ok(value: final dto)) {
-      await _identity.signOut();
-      return Ok(DateTime.parse(dto.deletedAt).toUtc());
+    switch (result) {
+      case Ok(value: final dto):
+        await _identity.signOut();
+        return Ok(DateTime.parse(dto.deletedAt).toUtc());
+      // contract §2.9: mất kết nối rồi gọi lại nhận 401 vì danh tính đã xoá ⇒ coi là đã xoá, đăng xuất trên máy.
+      case Err(failure: UnauthenticatedFailure()):
+        await _identity.signOut();
+        return const Ok(null);
+      case Err(failure: final failure):
+        return Err(failure);
     }
-    return Err((result as Err<AccountDeletedDto>).failure);
   }
 
   Future<Result<SignInOutcome>> _resolveAccount(IdentitySession session) async {

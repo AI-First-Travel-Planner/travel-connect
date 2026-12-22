@@ -11,6 +11,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../onboarding/presentation/intro_screen.dart';
 import '../domain/my_profile.dart';
 import '../state/my_profile_controller.dart';
+import 'account_delete_screen.dart';
 import 'blocked_people_screen.dart';
 import 'notifications_settings_screen.dart';
 import 'offline_screen.dart';
@@ -335,7 +336,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       icon: Icons.delete_outline,
                       title: L10n.settingsDeleteAccount,
                       destructive: true,
-                      onTap: _notBuilt,
+                      onTap: () => _openScreen(const AccountDeleteScreen()),
                     ),
                   ]),
                   Padding(
