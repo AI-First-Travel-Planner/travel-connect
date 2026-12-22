@@ -80,6 +80,16 @@ void main() {
       expect((await persistence.load()).expired, isTrue);
     });
 
+    testWidgets('tài khoản app chưa hoàn tất (403 ACCOUNT_NOT_REGISTERED) thì về đăng nhập, không kẹt ở Trang chủ', (tester) async {
+      when(() => repo.fetchAccount())
+          .thenAnswer((_) async => const Err(ApiFailure(code: 'ACCOUNT_NOT_REGISTERED')));
+      await openApp(tester);
+
+      expect(find.text(L10n.authSessionExpired), findsOneWidget);
+      expect(find.text(L10n.homeQuestion), findsNothing);
+      expect((await persistence.load()).expired, isTrue);
+    });
+
     testWidgets('mất mạng thì vẫn ở Trang chủ, không đá ra đăng nhập', (tester) async {
       when(() => repo.fetchAccount()).thenAnswer((_) async => const Err(OfflineFailure()));
       await openApp(tester);
