@@ -12,6 +12,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/budget_sheet.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/data/mock_planner.dart';
@@ -42,6 +43,11 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       end: trip.end,
       budget: trip.budget,
       people: trip.people,
+      goTime: trip.goTime,
+      backTime: trip.backTime,
+      likes: trip.likes,
+      far: trip.far,
+      near: trip.near,
     );
   }
 
@@ -113,47 +119,103 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   }
 
   Future<void> _openDates() async {
-    final range = await showDateRangePicker(
+    final range = await showModalBottomSheet<DateTimeRange>(
       context: context,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-      initialDateRange: _draft.hasDates ? DateTimeRange(start: _draft.start!, end: _draft.end!) : null,
-      helpText: L10n.dates,
-      saveText: L10n.done,
-      errorFormatText: 'Ngày không hợp lệ',
-      builder: (ctx, child) => Theme(
-        data: Theme.of(ctx).copyWith(
-          colorScheme: Theme.of(ctx).colorScheme.copyWith(primary: AppColors.primary),
-        ),
-        child: child!,
-      ),
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => _DateSheet(initial: _draft.hasDates ? DateTimeRange(start: _draft.start!, end: _draft.end!) : null),
     );
     if (range == null || !mounted) return;
-    final days = range.duration.inDays + 1;
-    if (days > 14) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.max14Days)));
-      return;
-    }
     setState(() {
       _draft.start = range.start;
       _draft.end = range.end;
     });
   }
 
-  Future<void> _openBudget() async {
-    final value = await showModalBottomSheet<int>(
+  Future<void> _openTime() async {
+    var go = _draft.goTime;
+    var back = _draft.backTime;
+    final picked = await showModalBottomSheet<(int?, int?)>(
       context: context,
-      isScrollControlled: true,
       useSafeArea: true,
-      builder: (ctx) => _BudgetSheet(initial: _draft.budget),
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          Widget row(String label, int? value, ValueChanged<int?> set) => InkWell(
+                onTap: () async {
+                  final t = await showTimePicker(
+                    context: ctx,
+                    initialTime: TimeOfDay(hour: (value ?? 480) ~/ 60, minute: (value ?? 480) % 60),
+                  );
+                  if (t == null) return;
+                  set(t.hour * 60 + t.minute);
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(label, style: AppTypography.body)),
+                      Text(value == null ? L10n.notChosen : clock(value), style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
+                      if (value != null)
+                        IconButton(
+                          tooltip: L10n.delete,
+                          onPressed: () => set(null),
+                          icon: const Icon(Icons.close),
+                        )
+                      else
+                        const Icon(Icons.chevron_right),
+                    ],
+                  ),
+                ),
+              );
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(L10n.goBackTime, style: AppTypography.titleMd)),
+                    IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
+                  ],
+                ),
+                row(L10n.goTimeShort, go, (v) => setSheet(() => go = v)),
+                row(L10n.backTimeShort, back, (v) => setSheet(() => back = v)),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
+                    child: AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(ctx, (go, back))),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _draft.goTime = picked.$1;
+      _draft.backTime = picked.$2;
+    });
+  }
+
+  Future<void> _openBudget() async {
+    final value = await showBudgetSheet(context, initial: _draft.budget);
     if (value == null || !mounted) return;
     setState(() => _draft.budget = value);
   }
 
   Future<void> _openPeople() async {
+    final value = await _askPeople();
+    if (value == null || !mounted) return;
+    setState(() => _draft.people = value);
+  }
+
+  Future<int?> _askPeople({bool ask = false}) {
     var n = _draft.people ?? 2;
-    final value = await showModalBottomSheet<int>(
+    return showModalBottomSheet<int>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
@@ -167,7 +229,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(L10n.people, style: AppTypography.titleMd)),
+                    Expanded(child: Text(ask ? L10n.peopleAsk : L10n.people, style: AppTypography.titleMd)),
                     IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
                   ],
                 ),
@@ -193,7 +255,19 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                   top: false,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
-                    child: AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(ctx, n)),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (ask)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: AppSpace.s1),
+                            child: Text(L10n.peopleSkipHint, textAlign: TextAlign.center, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
+                          ),
+                        AppButton(label: ask ? L10n.homePlan : L10n.done, block: true, onPressed: () => Navigator.pop(ctx, n)),
+                        if (ask)
+                          AppButton(label: L10n.skip, variant: AppButtonVariant.text, block: true, onPressed: () => Navigator.pop(ctx, 1)),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -202,8 +276,6 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
         ),
       ),
     );
-    if (value == null || !mounted) return;
-    setState(() => _draft.people = value);
   }
 
   Future<void> _openChips({required String title, required List<String> values, required Set<int> set, void Function(Set<int> picked)? onDone}) async {
@@ -344,18 +416,37 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     });
   }
 
-  void _startPlanning() {
+  void _startPlanning() async {
     final existing = widget.existingTrip;
     if (existing != null) {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: existing)));
       return;
     }
+    if (_draft.people == null) {
+      final n = await _askPeople(ask: true);
+      if (!mounted || n == null) return;
+      setState(() => _draft.people = n);
+    }
+    if (!mounted) return;
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => PlanningScreen(draft: _draft.copy()),
     ));
   }
 
-  void _saveOnly() {
+  void _saveOnly() async {
+    if (_hasPending) {
+      final drop = await showAppDialog(
+        context: context,
+        title: L10n.dropTitle,
+        message: L10n.dropBody,
+        cancel: L10n.keepNoSave,
+        confirm: L10n.saveAndDrop,
+        destructive: true,
+      );
+      if (!mounted || drop != true) return;
+      AppScope.read(context).dropPending();
+    }
+    if (!mounted) return;
     final existing = widget.existingTrip;
     if (existing != null) {
       AppScope.read(context).updateTrip(existing, _draft.copy());
@@ -366,6 +457,36 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     Navigator.of(context).pop();
   }
 
+  bool get _mismatch {
+    final trip = widget.existingTrip;
+    if (trip == null || !trip.hasPlan) return false;
+    final sameDates = trip.start == _draft.start && trip.end == _draft.end;
+    final samePlaces = trip.destinations.map((x) => x.name).join('|') == _draft.destinations.map((x) => x.name).join('|');
+    return !sameDates || !samePlaces;
+  }
+
+  bool get _hasPending {
+    final trip = widget.existingTrip;
+    if (trip == null) return false;
+    final state = AppScope.read(context);
+    return state.running?.trip.id == trip.id || state.results?.trip.id == trip.id;
+  }
+
+  Future<bool> _confirmLeave() async {
+    if (!_changed) return true;
+    final leave = await showAppDialog(
+      context: context,
+      title: L10n.leaveTitle,
+      cancel: L10n.stay,
+      confirm: L10n.leave,
+    );
+    return leave == true;
+  }
+
+  void _back() async {
+    if (await _confirmLeave() && mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = _draft;
@@ -373,23 +494,37 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     final tooMany = d.hasDates && d.destinations.length > n;
     final ride = MockPlanner.totalRide(d.destinations);
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(_isNew ? L10n.infoNewTrip : L10n.infoTripInfo),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 120),
-        children: [
-          _DestinationRail(destinations: d.destinations, onTap: _openWhere),
-          if (tooMany)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: AppBanner(
-                tone: AppBannerTone.warning,
-                text: '${L10n.tooManyDestinations} ($n ngày).',
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: Text(_isNew ? L10n.infoNewTrip : L10n.infoTripInfo),
+          leading: IconButton(onPressed: _back, icon: const Icon(Icons.arrow_back)),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.only(bottom: 120),
+          children: [
+            _DestinationRail(destinations: d.destinations, onTap: _openWhere),
+            if (tooMany)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: AppBanner(
+                  tone: AppBannerTone.warning,
+                  text: '${L10n.tooManyDestinations} ($n ngày).',
+                ),
               ),
-            ),
+            if (_mismatch)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: AppBanner(
+                  tone: AppBannerTone.warning,
+                  text: L10n.tripPlanMismatch,
+                ),
+              ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Container(
@@ -447,6 +582,16 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     value: d.people == null ? '' : '${d.people} người',
                     placeholder: L10n.notChosen,
                     onTap: _openPeople,
+                  ),
+                  _InfoRow(
+                    icon: Icons.schedule,
+                    title: L10n.goBackTime,
+                    value: [
+                      if (d.goTime != null) '${L10n.goTimeShort} ${clock(d.goTime!)}',
+                      if (d.backTime != null) '${L10n.backTimeShort} ${clock(d.backTime!)}',
+                    ].join(', '),
+                    placeholder: L10n.notChosen,
+                    onTap: _openTime,
                   ),
                   _InfoRow(
                     icon: Icons.favorite_border,
@@ -509,6 +654,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -1075,92 +1221,174 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
 }
 
 
-/// Tấm nhập ngân sách cả chuyến, giữ ô nhập riêng để dùng tấm là giải phóng dùng lúc.
-class _BudgetSheet extends StatefulWidget {
-  const _BudgetSheet({this.initial});
+class _DateSheet extends StatefulWidget {
+  const _DateSheet({this.initial});
 
-  final int? initial;
+  final DateTimeRange? initial;
 
   @override
-  State<_BudgetSheet> createState() => _BudgetSheetState();
+  State<_DateSheet> createState() => _DateSheetState();
 }
 
-class _BudgetSheetState extends State<_BudgetSheet> {
-  late final _controller = TextEditingController(text: widget.initial == null ? '' : '${widget.initial}');
+class _DateSheetState extends State<_DateSheet> {
+  late DateTime _month;
+  DateTime? _start;
+  DateTime? _end;
+  bool _bad = false;
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _start = widget.initial?.start;
+    _end = widget.initial?.end;
+    final x = _start ?? _today;
+    _month = DateTime(x.year, x.month);
+  }
+
+  DateTime get _today {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  int get _days => _start != null && _end != null ? _end!.difference(_start!).inDays + 1 : 0;
+
+  void _tap(DateTime t) {
+    setState(() {
+      _bad = false;
+      if (_start == null || _end != null || t.isBefore(_start!)) {
+        _start = t;
+        _end = null;
+      } else if (t.difference(_start!).inDays > 13) {
+        _bad = true;
+      } else {
+        _end = t;
+      }
+    });
+  }
+
+  void _shiftMonth(int by) {
+    setState(() => _month = DateTime(_month.year, _month.month + by));
   }
 
   @override
   Widget build(BuildContext context) {
-    final insets = MediaQuery.viewInsetsOf(context).bottom;
-    final height = MediaQuery.sizeOf(context).height;
-    return Padding(
-      padding: EdgeInsets.only(bottom: insets),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: (height - insets) * 0.85),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, 0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Text(L10n.budgetWholeTrip, style: AppTypography.titleMd)),
-                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
-                ],
-              ),
-              Flexible(
-                child: SingleChildScrollView(
+    final today = _today;
+    final lead = _month.weekday % 7;
+    final last = DateTime(_month.year, _month.month + 1, 0).day;
+    final canBack = _month.isAfter(DateTime(today.year, today.month));
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, 0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      TextField(
-                        controller: _controller,
-                        keyboardType: TextInputType.number,
-                        autofocus: true,
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.payments_outlined),
-                          suffixText: L10n.currencySuffix,
-                          hintText: L10n.enterAmount,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.s3),
-                      Wrap(
-                        spacing: AppSpace.s2,
-                        runSpacing: AppSpace.s2,
-                        children: [
-                          for (final m in [1, 3, 5, 10, 20])
-                            ActionChip(
-                              label: Text(L10n.millionShortcut(m)),
-                              onPressed: () => _controller.text = '${m * 1000000}',
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-                            ),
-                        ],
+                      Text(L10n.dates, style: AppTypography.titleMd),
+                      Text(
+                        _start != null && _end == null ? L10n.datePickEnd : L10n.datePickHint,
+                        style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
                       ),
                     ],
                   ),
                 ),
-              ),
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
-                  child: AppButton(
-                    label: L10n.done,
-                    block: true,
-                    onPressed: () {
-                      final n = int.tryParse(_controller.text.replaceAll(RegExp(r'\D'), ''));
-                      if (n != null && n > 0) Navigator.pop(context, n);
-                    },
-                  ),
+                IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+              ],
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(onPressed: canBack ? () => _shiftMonth(-1) : null, icon: const Icon(Icons.chevron_left)),
+                        Expanded(
+                          child: Text(
+                            'Tháng ${_month.month}, ${_month.year}',
+                            textAlign: TextAlign.center,
+                            style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right)),
+                      ],
+                    ),
+                    GridView.count(
+                      crossAxisCount: 7,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      childAspectRatio: 1.2,
+                      children: [
+                        for (final w in const ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'])
+                          Center(child: Text(w, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary))),
+                        for (var i = 0; i < lead + last; i++)
+                          if (i < lead)
+                            const SizedBox()
+                          else
+                            _dayCell(DateTime(_month.year, _month.month, i - lead + 1), today),
+                      ],
+                    ),
+                    if (_bad)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpace.s2),
+                        child: Row(
+                          children: [
+                            Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.warning),
+                            const SizedBox(width: 6),
+                            Expanded(child: Text(L10n.max14Days, style: AppTypography.captionSm.copyWith(color: AppColors.warning))),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
               ),
-            ],
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
+                child: AppButton(
+                  label: _days > 0 ? L10n.dateChooseDays(_days) : L10n.chooseDates,
+                  block: true,
+                  onPressed: _days > 0 ? () => Navigator.pop(context, DateTimeRange(start: _start!, end: _end ?? _start!)) : null,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dayCell(DateTime t, DateTime today) {
+    final past = t.isBefore(today);
+    final isEnd = t == _start || t == _end;
+    final inside = _start != null && _end != null && t.isAfter(_start!) && t.isBefore(_end!);
+    final color = isEnd ? AppColors.onPrimary : inside ? AppColors.primary : AppColors.textPrimary;
+    return Padding(
+      padding: const EdgeInsets.all(2),
+      child: Semantics(
+        label: 'Ngày ${t.day} tháng ${t.month} năm ${t.year}',
+        button: true,
+        enabled: !past,
+        child: Material(
+          color: isEnd ? AppColors.primary : inside ? AppColors.surfaceVariant : AppOverlay.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: InkWell(
+            onTap: past ? null : () => _tap(t),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            child: Center(
+              child: Text(
+                '${t.day}',
+                style: AppTypography.bodySm.copyWith(color: past ? AppColors.textMuted : color, fontWeight: isEnd ? FontWeight.w700 : FontWeight.w500),
+              ),
+            ),
           ),
         ),
       ),
