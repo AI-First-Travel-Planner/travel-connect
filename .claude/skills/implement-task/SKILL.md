@@ -10,8 +10,7 @@ description: Dùng khi user gõ /implement-task TASK-NNN.
 1. Đọc phiếu TASK-NNN. Contract và design page: chỉ đọc đúng mục phiếu dẫn chiếu (grep), không đọc nguyên file.
 2. Điều kiện vào:
    - Mọi cỡ: dependency loại `blocks`/`data` đã xong; loại `contract` đã ghim thì chạy bằng mock.
-   - Cỡ M: phiếu gọn đã commit `spec(`, journal của task ghi 5 cổng tự soát PASS.
-   - Cỡ L: `/task-review` = PASS.
+   - Cỡ M, L: phiếu đã commit `spec(`, `/task-review` = PASS.
    - Thiếu field contract ⇒ DỪNG, ghi BLOCKERS.md + mục 6/11 phiếu (rule 09).
 3. TDD — `superpowers:test-driven-development`: viết test theo AC → chạy thấy đỏ → code tối thiểu cho xanh. Chỉ chạm file trong mục Files.
    - Cỡ L: commit `test(TASK-NNN)` riêng trước. Cỡ M: được gộp vào commit `feat(`.

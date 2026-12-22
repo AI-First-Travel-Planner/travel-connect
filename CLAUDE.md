@@ -19,7 +19,7 @@
 ## Quy trình — chọn cỡ trước (rule 11)
 - Ngưỡng từng cỡ và dấu hiệu L: chỉ xem rule 11
 - **S**: AC trong journal → TDD → kiểm → PR
-- **M**: `/task-write` gọn (tự soát 5 cổng, ghi journal) → `/implement-task` → agent `reviewer` → `/finish-task`
+- **M**: `/task-write` → `/task-review` (PASS) → `/implement-task` → agent `reviewer` → `/finish-task`
 - **L**: `/task-write` → `/task-review` (PASS) → `/implement-task` → agent `reviewer` → `/finish-task`
 - bug: `/fix-bug` · bản build: `/deploy` · skill superpowers gắn vào từng bước, xem rule 11
 - Quy trình đầy đủ: `specs/docs/specflow/WORKFLOW.md` · thay đổi: `specs/docs/specflow/NEW-FEATURE-WORKFLOW.md`
@@ -28,7 +28,7 @@
 
 - **GPT-6.2 Sol** (ưu tiên High nếu có) phụ trách `/task-write` và `/task-review`. Đối chiếu PRD, luồng người dùng và API contract. Ghi rõ phạm vi, phụ thuộc, tiêu chí nghiệm thu, trường hợp biên và cách kiểm thử.
 - **GPT-6.3 Astra** (ưu tiên Pro, sau đó Medium) phụ trách `/implement-task`, `/fix-bug`, refactor phức tạp và `/finish-task`. Có thể dùng Astra để phân tích các quyết định kiến trúc phức tạp.
-- Cỡ L chỉ triển khai sau khi task đạt PASS; cỡ M sau khi 5 cổng tự soát PASS. Cỡ M, L ưu tiên một phiên riêng cho mỗi task. Giữ nguyên nghiệp vụ đã duyệt, báo blocker nếu thiếu trường trong API contract.
+- Cỡ M, L chỉ triển khai sau khi task đạt PASS ở `/task-review`. Cỡ M, L ưu tiên một phiên riêng cho mỗi task. Giữ nguyên nghiệp vụ đã duyệt, báo blocker nếu thiếu trường trong API contract.
 - Sau khi chạy phân tích tĩnh và kiểm thử, ưu tiên **Sol** cho vai trò `reviewer` trong phiên độc lập. Nếu review chưa đạt, Astra sửa lỗi và kiểm thử lại trước khi gửi review tiếp. Chỉ chạy `/finish-task` khi review đạt PASS.
 
 ## Tham khảo mã nguồn mở

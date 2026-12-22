@@ -30,3 +30,10 @@ Sang yêu cầu: "sửa hết theo reviewer rồi push lên PR 36".
 - Chuyển 3 lệnh `grill-*` vào `_archive/commands`; bỏ danh sách agent không tồn tại trong `flutter-expert`.
 - Không làm: tách lại commit d387591 (phải force-push, hard rule #8); `docs/rd-spec` còn chữ "02-tech-stack.md" (bản ghi quyết định spec, rule 02 đã trỏ sang file mới).
 - Còn mở: dòng `shared_preferences 2.5.6` (commit 5f5a9cb, PR #35) chuyển vào `docs/tech-stack-deps.md` khi PR nào merge sau.
+
+## Sửa sau (22/12) — bỏ phiếu gọn cỡ M
+- Câu chốt: "trả task-write lại như cũ" · "sửa luôn rule 11 và CLAUDE.md cho khớp".
+- `/task-write` trả về bản commit 917bd35 (bỏ mục Chọn cỡ và Chế độ gọn).
+- Cỡ M: phiếu FRS đầy đủ + `/task-review` PASS trước khi code. Treo #1 cho M được rút lại; #2 vẫn treo cho S, M.
+- Rule 11: bỏ dấu hiệu L "phiếu cũ vượt 6 KB" (không còn ngưỡng 6 KB).
+- Sửa: rule 11, CLAUDE.md, skill task-write, implement-task, task-review.
