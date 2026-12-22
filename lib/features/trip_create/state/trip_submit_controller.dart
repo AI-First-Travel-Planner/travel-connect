@@ -87,20 +87,27 @@ class TripSubmitController extends Notifier<TripSubmitState> {
       if (!ref.mounted) return;
     }
 
-    final TripInput input;
-    switch (tripInputFromDraft(draft, catalog)) {
-      case TripInputUnsupported(:final names):
-        state = TripSubmitUnsupported(names);
-        return;
-      case TripInputReady(input: final ready):
-        input = ready;
-    }
+    final Result<CreatedTrip> result;
+    try {
+      final TripInput input;
+      switch (tripInputFromDraft(draft, catalog)) {
+        case TripInputUnsupported(:final names):
+          state = TripSubmitUnsupported(names);
+          return;
+        case TripInputReady(input: final ready):
+          input = ready;
+      }
 
-    if (_key == null || _keyFor != input) {
-      _key = generateUuidV7();
-      _keyFor = input;
+      if (_key == null || _keyFor != input) {
+        _key = generateUuidV7();
+        _keyFor = input;
+      }
+      result = await ref.read(tripCreateRepositoryProvider).create(input, idempotencyKey: _key!);
+    } catch (_) {
+      // Lỗi bất ngờ (mapper, repository): không để trạng thái kẹt ở "đang gửi", không ném xuyên lớp (rule 04).
+      if (ref.mounted) state = const TripSubmitFailed(ServerFailure());
+      return;
     }
-    final result = await ref.read(tripCreateRepositoryProvider).create(input, idempotencyKey: _key!);
     if (!ref.mounted) return;
     switch (result) {
       case Ok(:final value):

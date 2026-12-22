@@ -58,6 +58,11 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   _Action? _action;
   final Map<_Field, String> _errors = {};
   List<String>? _unsupported;
+
+  /// Lỗi `422` không khớp dòng nào: banner trên hộp bắt buộc (§4).
+  String? _fieldBanner;
+
+  /// Mất mạng, quá giờ, lỗi máy chủ: banner trên chân màn, có "Thử lại".
   String? _banner;
   bool _canRetry = false;
 
@@ -434,8 +439,11 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     setState(() {
       _action = action;
       _banner = null;
+      _fieldBanner = null;
       _canRetry = false;
       _unsupported = null;
+      // Lỗi theo dòng là của lần gửi trước: lần này máy chủ báo lại nếu còn sai.
+      _errors.clear();
     });
     container.read(tripSubmitControllerProvider.notifier).submit(_draft.copy());
   }
@@ -487,7 +495,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
           _errors[field] = _errors[field] == null ? e.messageVi : '${_errors[field]}\n${e.messageVi}';
         }
       }
-      _banner = rest.isEmpty ? null : rest.join('\n');
+      _fieldBanner = rest.isEmpty ? null : rest.join('\n');
       _canRetry = false;
       return;
     }
@@ -495,6 +503,9 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     _banner = offline ? l10n.stateOfflineMessage : l10n.stateErrorMessage;
     _canRetry = true;
   }
+
+  /// "Thử lại" đi đúng đường của nút đã chạm: qua điều kiện bật nút (AC-1) và kiểm lượt AI đang chạy (AC-4).
+  void _retry() => _action == _Action.plan ? _startPlanning() : _saveOnly();
 
   /// `field` của `fieldErrors` (vd `destinationIds[1]`) → dòng; không khớp dòng nào thì `null` (gộp vào banner).
   static _Field? _fieldOf(String field) => switch (field.split(RegExp(r'[\[.]')).first) {
@@ -542,6 +553,11 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                 text: _unsupported!.map(L10n.destinationNotSupported).join('\n'),
                 action: TextButton(onPressed: _openWhere, child: const Text(L10n.chooseDestination)),
               ),
+            ),
+          if (_fieldBanner != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: AppBanner(tone: AppBannerTone.error, text: _fieldBanner!),
             ),
           if (tooMany)
             Padding(
@@ -662,8 +678,8 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                   child: AppBanner(
                     tone: AppBannerTone.error,
                     text: _banner!,
-                    action: _canRetry && !_submitting
-                        ? TextButton(onPressed: () => _submit(_action ?? _Action.save), child: const Text(L10n.retry))
+                    action: _canRetry
+                        ? TextButton(onPressed: _ok ? _retry : null, child: const Text(L10n.retry))
                         : null,
                   ),
                 ),
