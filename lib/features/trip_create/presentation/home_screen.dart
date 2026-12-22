@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
 import '../../../app/shell/app_bottom_nav.dart';
 import '../../../app/shell/placeholder_screen.dart';
+import '../../../core/di/account_display_name.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -159,7 +161,15 @@ class _HomeScreenState extends State<HomeScreen> {
           ListView(
             padding: const EdgeInsets.only(bottom: AppMetrics.bottomNav + 40),
             children: [
-              _Header(onAccount: () {}, onBell: _openNotices, unread: state.unreadNotices),
+              // Tên lấy qua `core` cùng nguồn với tab Tài khoản; chưa có tên thì "Chào bạn".
+              Consumer(
+                builder: (context, ref, _) => _Header(
+                  name: ref.watch(accountDisplayNameProvider),
+                  onAccount: () => _navTo(4),
+                  onBell: _openNotices,
+                  unread: state.unreadNotices,
+                ),
+              ),
               _Composer(
                 controller: _text,
                 days: _days,
@@ -272,8 +282,10 @@ const double _composerOverlap = 72;
 const double _headerBottomGap = 96;
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onAccount, required this.onBell, this.unread = 0});
+  const _Header({required this.onAccount, required this.onBell, this.name, this.unread = 0});
 
+  /// Tên hiển thị; `null` khi chưa có (đang tải, lỗi, chưa đặt tên).
+  final String? name;
   final VoidCallback onAccount;
   final VoidCallback onBell;
   final int unread;
@@ -306,26 +318,37 @@ class _Header extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  InkWell(
-                    onTap: onAccount,
-                    borderRadius: BorderRadius.circular(24),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: AppColors.border,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.onPrimary, width: 2),
+                  // Chạm ảnh đại diện hoặc lời chào mở tab Tài khoản (RD-01 dòng 18).
+                  Flexible(
+                    child: InkWell(
+                      onTap: onAccount,
+                      borderRadius: BorderRadius.circular(24),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: AppColors.border,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.onPrimary, width: 2),
+                              ),
+                              child: Icon(Icons.person, size: 20, color: AppColors.textPrimary),
                             ),
-                            child: Icon(Icons.person, size: 20, color: AppColors.textPrimary),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(L10n.homeGreetingYou, style: AppTypography.body.copyWith(fontWeight: FontWeight.w500, color: AppColors.onPrimary)),
-                        ],
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                name == null ? L10n.homeGreetingYou : L10n.homeGreetingNamed(name!),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.body.copyWith(fontWeight: FontWeight.w500, color: AppColors.onPrimary),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

@@ -10,11 +10,12 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 
 import 'support/auth_mocks.dart';
+import 'support/profile_scope.dart';
 
 late MockAuthRepository _repo;
 
-TravelConnectApp _app({LaunchStore? launch, LaunchPersistence? persistence}) =>
-    TravelConnectApp(authRepository: _repo, launch: launch, persistence: persistence);
+Widget _app({LaunchStore? launch, LaunchPersistence? persistence}) =>
+    withFakeProfile(TravelConnectApp(authRepository: _repo, launch: launch, persistence: persistence));
 
 void main() {
   setUp(() {

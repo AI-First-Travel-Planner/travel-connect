@@ -25,6 +25,10 @@ abstract final class L10n {
   // Trang chủ (RD-01)
   static const homeGreeting = 'Chào';
   static const homeGreetingYou = 'Chào bạn';
+
+  /// Lời chào có tên hiển thị (PRD AC-TK-01.6); chưa có tên thì dùng [homeGreetingYou].
+  static String homeGreetingNamed(String name) => '$homeGreeting $name';
+
   static const homeQuestion = 'Bạn muốn\nđi đâu?';
   static const homeAskAi = 'Hỏi La Cà';
   static const homeComposerHint = 'Ví dụ: Đà Lạt, thích cà phê';
