@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
+import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
 void main() {
   Future<void> pump(WidgetTester tester, Size size, {required bool dark, double scale = 1}) async {
@@ -13,7 +16,11 @@ void main() {
     final state = AppState();
     addTearDown(state.dispose);
     final store = LaunchStore(email: 'hoaian@example.com', verified: true)..darkMode = dark;
-    await tester.pumpWidget(AppScope(
+    // Khối tài khoản đọc tên từ hồ sơ (TASK-027): cần `ProviderScope` với repository giả.
+    await tester.pumpWidget(ProviderScope(
+      overrides: [profileRepositoryProvider.overrideWithValue(FakeProfileRepository())],
+      retry: (_, _) => null,
+      child: AppScope(
       state: state,
       child: LaunchScope(
         store: store,
@@ -28,7 +35,7 @@ void main() {
           home: const SettingsScreen(),
         ),
       ),
-    ));
+    )));
     await tester.pumpAndSettle();
   }
 

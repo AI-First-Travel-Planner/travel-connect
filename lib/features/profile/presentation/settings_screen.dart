@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
 import '../../../app/launch_store.dart';
@@ -8,6 +9,8 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../onboarding/presentation/intro_screen.dart';
+import '../domain/my_profile.dart';
+import '../state/my_profile_controller.dart';
 import 'blocked_people_screen.dart';
 import 'notifications_settings_screen.dart';
 import 'offline_screen.dart';
@@ -162,12 +165,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: ListView(
                 padding: const EdgeInsets.only(bottom: AppSpace.s6),
                 children: [
-                  _AccountCard(
-                    name: me.name,
-                    photo: me.photo,
-                    email: launch?.email,
-                    google: launch?.google ?? false,
-                    verified: verified,
+                  // Tên lấy từ hồ sơ của Trang cá nhân (TASK-027); đang tải hoặc lỗi thì ẩn dòng tên.
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final profile = ref.watch(myProfileControllerProvider);
+                      return _AccountCard(
+                        name: profile is AsyncData<MyProfile> ? (profile.value.displayName ?? L10n.meUnnamed) : null,
+                        photo: me.photo,
+                        email: launch?.email,
+                        google: launch?.google ?? false,
+                        verified: verified,
+                      );
+                    },
                   ),
                   if (!verified) ...[
                     Padding(
@@ -374,7 +383,8 @@ class _AccountCard extends StatelessWidget {
     required this.verified,
   });
 
-  final String name;
+  /// `null` khi hồ sơ đang tải hoặc lỗi: ẩn dòng tên.
+  final String? name;
   final String? photo;
   final String? email;
   final bool google;
@@ -399,12 +409,13 @@ class _AccountCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary),
-                ),
+                if (name case final name?)
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary),
+                  ),
                 Text(
                   email ?? L10n.settingsEmailUnknown,
                   maxLines: 1,

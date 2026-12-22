@@ -442,7 +442,7 @@ void main() {
       tester.view.physicalSize = size * 3;
       final state = AppState();
       final store = LaunchStore(email: 'hoaian@example.com');
-      await tester.pumpWidget(AppScope(
+      await tester.pumpWidget(_withProfile(AppScope(
         state: state,
         child: LaunchScope(
           store: store,
@@ -455,7 +455,7 @@ void main() {
             home: const SettingsScreen(),
           ),
         ),
-      ));
+      )));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Cài đặt ở $size');
       state.dispose();
@@ -498,7 +498,7 @@ void main() {
         final state = AppState();
         _trip(state, 'Đà Lạt');
         final store = LaunchStore(email: 'hoaian@example.com')..darkMode = true;
-        await tester.pumpWidget(AppScope(
+        await tester.pumpWidget(_withProfile(AppScope(
           state: state,
           child: LaunchScope(
             store: store,
@@ -511,7 +511,7 @@ void main() {
               home: home,
             ),
           ),
-        ));
+        )));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '${home.runtimeType} tối ở $size');
         state.dispose();
