@@ -755,8 +755,8 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-/// Chọn điểm đến (màn con của RD-31): tìm thành phố, tỉnh; chọn theo thứ tự sẽ đi.
-/// Chọn điểm đến (RD-31c): danh mục đọc từ `GET /trip/destinations` (TASK-020), đủ 4 trạng thái.
+/// Chọn điểm đến (RD-31c): tìm và chọn theo thứ tự sẽ đi; danh mục đọc từ `GET /trip/destinations` (TASK-020),
+/// đủ 4 trạng thái.
 class WhereScreen extends ConsumerStatefulWidget {
   const WhereScreen({super.key, required this.initial});
 
@@ -857,61 +857,61 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
   Widget _results(List<Destination> catalog) {
     final results = DestinationCatalog.searchIn(catalog, _query);
     return results.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.search_off, size: 48, color: AppColors.textSecondary),
-                        const SizedBox(height: 12),
-                        Text(L10n.noPlace, style: AppTypography.titleMd),
-                        const SizedBox(height: 4),
-                        Text(L10n.noPlaceHint, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                      ],
+      ? Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.search_off, size: 48, color: AppColors.textSecondary),
+              const SizedBox(height: 12),
+              Text(L10n.noPlace, style: AppTypography.titleMd),
+              const SizedBox(height: 4),
+              Text(L10n.noPlaceHint, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+            ],
+          ),
+        )
+      : ListView.separated(
+          itemCount: results.length,
+          separatorBuilder: (_, _) => const Divider(indent: 72, endIndent: 16),
+          itemBuilder: (_, i) {
+            final d = results[i];
+            final at = _picked.indexOf(d);
+            return ListTile(
+              onTap: () {
+                setState(() {
+                  if (at >= 0) {
+                    _picked.remove(d);
+                  } else if (_picked.length < 5) {
+                    _picked.add(d);
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.maxDestinations)));
+                  }
+                });
+              },
+              leading: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.place_outlined, color: AppColors.primary),
+              ),
+              title: Text(d.name, style: AppTypography.titleMd),
+              // Danh mục máy chủ không có tỉnh thành (contract §3.1): ẩn dòng phụ, không bịa chữ (A1).
+              subtitle: d.province.isEmpty
+                  ? null
+                  : Text(d.province == d.name ? 'Việt Nam' : d.province, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+              trailing: at < 0
+                  ? null
+                  : Container(
+                      width: 24,
+                      height: 24,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                      child: Text('${at + 1}', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
                     ),
-                  )
-                : ListView.separated(
-                    itemCount: results.length,
-                    separatorBuilder: (_, _) => const Divider(indent: 72, endIndent: 16),
-                    itemBuilder: (_, i) {
-                      final d = results[i];
-                      final at = _picked.indexOf(d);
-                      return ListTile(
-                        onTap: () {
-                          setState(() {
-                            if (at >= 0) {
-                              _picked.remove(d);
-                            } else if (_picked.length < 5) {
-                              _picked.add(d);
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.maxDestinations)));
-                            }
-                          });
-                        },
-                        leading: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(12)),
-                          child: Icon(Icons.place_outlined, color: AppColors.primary),
-                        ),
-                        title: Text(d.name, style: AppTypography.titleMd),
-                        // Danh mục máy chủ không có tỉnh thành (contract §3.1): ẩn dòng phụ, không bịa chữ (A1).
-                        subtitle: d.province.isEmpty
-                            ? null
-                            : Text(d.province == d.name ? 'Việt Nam' : d.province, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                        trailing: at < 0
-                            ? null
-                            : Container(
-                                width: 24,
-                                height: 24,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                                child: Text('${at + 1}', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
-                              ),
-                        selected: at >= 0,
-                        selectedTileColor: AppColors.surfaceVariant.withValues(alpha: 0.4),
-                      );
-                    },
-                  );
+              selected: at >= 0,
+              selectedTileColor: AppColors.surfaceVariant.withValues(alpha: 0.4),
+            );
+          },
+        );
   }
 }
 
