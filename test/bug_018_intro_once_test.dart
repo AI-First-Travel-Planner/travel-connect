@@ -55,6 +55,21 @@ void main() {
     expect((await persistence.load()).onboarded, isTrue);
   });
 
+  testWidgets('dữ liệu cũ đã đăng nhập, đăng xuất rồi mở lại thì vào màn đăng nhập, không hiện hướng dẫn',
+      (tester) async {
+    final persistence = await LaunchPersistence.memory();
+    await persistence.save(LaunchStore(signedIn: true));
+    await openApp(tester, persistence);
+
+    LaunchScope.maybeOf(tester.element(find.text(L10n.homeQuestion)))!.onSignOut!();
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await openApp(tester, persistence);
+
+    expect(find.text(L10n.introSkip), findsNothing);
+    expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+  });
+
   testWidgets('đăng xuất rồi mở lại app thì vào màn đăng nhập, không hiện hướng dẫn', (tester) async {
     final persistence = await LaunchPersistence.memory();
     await persistence.save(LaunchStore(onboarded: true));
