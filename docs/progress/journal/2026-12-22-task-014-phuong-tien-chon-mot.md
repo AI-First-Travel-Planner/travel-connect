@@ -26,6 +26,12 @@ Màn hiện cho chọn nhiều phương tiện ở hai nhóm (liên tỉnh, nộ
 - `test/settings_screen_test.dart`: helper `_test` bọc thêm `_withProfile`, thêm repository giả hồ sơ du lịch; chỉ đổi phần dựng.
 - Kết quả: `flutter analyze` sạch · toàn suite 556 xanh (11 bỏ qua, test staging) · coverage toàn hệ 91.2%, tạo chuyến 97.3%, hồ sơ và xoá tài khoản 93.6% · build debug và `check-android.sh devDebug` đạt.
 
+## Review vòng 1: REQUEST CHANGES → sửa
+
+- Chạm form trong lúc đang lưu bị mất khi lưu xong mà không báo ⇒ khoá form (`AbsorbPointer`) trong lúc lưu.
+- Thêm test: bấm Lưu hai lần chỉ gửi một lần; Thử lại hiện đang tải. Hai hành vi này code đã đúng, chỉ thiếu test.
+- Toàn suite xanh.
+
 ## Còn mở
 
 - RD-31 chỉ thấy hồ sơ máy chủ khi RD-73 đã mở trong phiên (A2).

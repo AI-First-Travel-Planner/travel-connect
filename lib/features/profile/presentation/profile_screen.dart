@@ -155,7 +155,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 child: profile.when(
                   // Thử lại sau lỗi phải hiện đang tải, không giữ câu lỗi cũ trong lúc đọc lại.
                   skipLoadingOnRefresh: false,
-                  data: (_) => _form(),
+                  // Đang lưu thì khoá form: lưu xong màn nhận hồ sơ máy chủ, chạm lúc này sẽ mất mà không báo.
+                  data: (_) => AbsorbPointer(absorbing: _saving, child: _form()),
                   loading: () => const StateView.loading(),
                   error: (error, _) => StateView.failure(
                     error,
