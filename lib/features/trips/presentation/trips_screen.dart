@@ -16,6 +16,7 @@ import '../../auth/presentation/widgets/verify_banner.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
 import '../../profile/presentation/offline_screen.dart';
+import '../../trip_create/presentation/story_screen.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 
 /// Chuyến đi của tôi (RD-11): đang đi, sắp đi, đã đi; trạng thái chờ AI,
@@ -154,7 +155,7 @@ class TripsScreen extends StatelessWidget {
               subtitle: const Text('Kể một câu, AI gợi ý lịch'),
               onTap: () {
                 Navigator.pop(ctx);
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen()));
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StoryScreen()));
               },
             ),
             ListTile(
