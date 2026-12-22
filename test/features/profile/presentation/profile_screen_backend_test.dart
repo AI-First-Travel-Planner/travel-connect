@@ -76,7 +76,7 @@ void main() {
 
     expect(find.byType(StateView), findsNothing);
     expect(find.text('Xe máy'), findsOneWidget);
-    expect(find.text('8.000.000 ₫'), findsOneWidget);
+    expect(find.text('8.000.000 đ'), findsOneWidget);
     expect(find.text(L10n.profileAgeValue(29)), findsOneWidget);
     expect(_save(tester).onPressed, isNull);
   });

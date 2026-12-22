@@ -139,16 +139,18 @@ void main() {
     await _tap(tester, find.text(L10n.profileMoney));
     await _tap(tester, _inSheet(find.text(L10n.millionShortcut(5))));
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
-    expect(find.text('5.000.000 ₫'), findsOneWidget);
+    expect(find.text('5.000.000 đ'), findsOneWidget);
 
     await _tap(tester, find.text(L10n.profileMoney));
+    // Hậu tố ô nhập theo MASTER §8 (BUG-020).
+    expect(_inSheet(find.text('đ')), findsOneWidget);
     await tester.enterText(_inSheet(find.byType(TextField)), '0');
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
     expect(_inSheet(find.text(L10n.profileMoneyInvalid)), findsOneWidget);
 
     await tester.enterText(_inSheet(find.byType(TextField)), '1200000');
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
-    expect(find.text('1.200.000 ₫'), findsOneWidget);
+    expect(find.text('1.200.000 đ'), findsOneWidget);
 
     await _tap(tester, find.text(L10n.profileMoney));
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.profileClear)));

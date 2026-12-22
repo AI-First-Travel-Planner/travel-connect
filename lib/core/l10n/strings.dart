@@ -54,7 +54,7 @@ abstract final class L10n {
   static const chooseDates = 'Chọn ngày';
   static const budgetWholeTrip = 'Ngân sách cả chuyến';
   static const enterAmount = 'Nhập số tiền';
-  static const currencySuffix = '₫';
+  static const currencySuffix = 'đ';
   static String millionShortcut(int millions) => '$millions triệu';
   static const optional = 'Không bắt buộc';
   static const people = 'Số người';

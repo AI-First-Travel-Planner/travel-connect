@@ -299,7 +299,7 @@ void main() {
     expect(find.descendant(of: _row(L10n.budgetWholeTrip), matching: find.text(budgetError)), findsOneWidget);
     expect(find.descendant(of: _row(L10n.dates), matching: find.text(daysError)), findsOneWidget);
     expect(find.byType(TripInfoScreen), findsOneWidget);
-    expect(find.text('10.000.000 ₫'), findsOneWidget);
+    expect(find.text('10.000.000 đ'), findsOneWidget);
     expect(find.text('Đà Nẵng'), findsWidgets);
 
     await _setBudget(tester, '12000000');
@@ -449,7 +449,7 @@ void main() {
     expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
     expect(find.byType(TripInfoScreen), findsOneWidget);
     expect(find.byType(PlanningScreen), findsNothing);
-    expect(find.text('10.000.000 ₫'), findsOneWidget);
+    expect(find.text('10.000.000 đ'), findsOneWidget);
 
     await _tap(tester, find.widgetWithText(TextButton, L10n.retry));
 
@@ -466,7 +466,7 @@ void main() {
 
     expect(find.text(_vi.stateErrorMessage), findsOneWidget);
     expect(find.widgetWithText(TextButton, L10n.retry), findsOneWidget);
-    expect(find.text('10.000.000 ₫'), findsOneWidget);
+    expect(find.text('10.000.000 đ'), findsOneWidget);
     expect(find.byType(TripInfoScreen), findsOneWidget);
   });
 

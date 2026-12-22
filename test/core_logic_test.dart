@@ -219,8 +219,8 @@ void main() {
 
   group('Định dạng dùng chung', () {
     test('tiền, giờ, thời lượng, ngày', () {
-      expect(money(1250000), '1.250.000 ₫');
-      expect(money(-500), '-500 ₫');
+      expect(money(1250000), '1.250.000 đ');
+      expect(money(-500), '-500 đ');
       expect(clock(465), '07:45');
       expect(long(90), '1 giờ 30 phút');
       expect(long(45), '45 phút');

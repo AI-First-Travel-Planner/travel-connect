@@ -106,7 +106,7 @@ class AppState extends ChangeNotifier {
         kind: NoticeKind.expense,
         who: 'Minh Anh',
         title: 'Minh Anh · Hội An',
-        detail: 'Đã ghi 250.000 ₫',
+        detail: 'Đã ghi 250.000 đ',
         at: ago(180),
       ),
       Notice(
