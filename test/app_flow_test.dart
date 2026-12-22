@@ -253,6 +253,10 @@ void main() {
         }
       });
 
+      // Email trùng: trước RD-72 app thử đăng nhập bằng mật khẩu vừa nhập để tạo nốt tài khoản app
+      // nếu thiếu (BUG-011), nên có thêm một lần signInWithEmail.
+      final probes = duplicate ? 1 : 0;
+
       testWidgets('gửi lại hiện hướng dẫn chung, quay lại về đăng nhập', (tester) async {
         final launch = await register(tester);
         expect(find.text('Email này đã có tài khoản.'), findsNothing);
@@ -266,7 +270,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(L10n.authForgot), findsOneWidget);
         expect(tester.widget<TextField>(find.byType(TextField).last).controller?.text, isEmpty);
-        verifyNever(() => _repo.signInWithEmail(email: any(named: 'email'), password: any(named: 'password')));
+        if (duplicate) {
+          verify(() => _repo.signInWithEmail(email: any(named: 'email'), password: any(named: 'password'))).called(probes);
+        } else {
+          verifyNever(() => _repo.signInWithEmail(email: any(named: 'email'), password: any(named: 'password')));
+        }
         expect(launch.signedIn, isFalse);
       });
 
@@ -280,7 +288,7 @@ void main() {
           await tester.ensureVisible(find.text(L10n.authContinue));
           await tester.tap(find.text(L10n.authContinue));
           await tester.pumpAndSettle();
-          verify(() => _repo.signInWithEmail(email: 'hoaian@example.com', password: 'dulich2026')).called(1);
+          verify(() => _repo.signInWithEmail(email: 'hoaian@example.com', password: 'dulich2026')).called(1 + probes);
           expect(launch.signedIn, valid);
           if (valid) {
             expect(find.text(L10n.homeQuestion), findsOneWidget);
