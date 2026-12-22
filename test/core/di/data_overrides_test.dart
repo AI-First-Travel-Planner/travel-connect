@@ -8,6 +8,8 @@ import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/di/data_overrides.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/shared/destinations/data/remote_destination_catalog_repository.dart';
+import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
@@ -94,6 +96,24 @@ void main() {
       expect(() => remote.read(fixtureLoaderProvider), throwsA(_unimplemented));
       expect(dev.read(tripManageRepositoryProvider(source)), isA<RemoteTripManageRepository>());
       expect(remote.read(tripManageRepositoryProvider(source)), isA<RemoteTripManageRepository>());
+    });
+
+    // TASK-020 · TC-13: danh mục điểm đến đọc `GET /trip/destinations` ở cả hai bản.
+    test('cả hai bản đều đọc danh mục điểm đến qua RemoteDestinationCatalogRepository', () {
+      final dev = ProviderContainer(overrides: devOverrides);
+      final remote = ProviderContainer(overrides: remoteOverrides);
+      addTearDown(dev.dispose);
+      addTearDown(remote.dispose);
+
+      expect(dev.read(destinationCatalogRepositoryProvider), isA<RemoteDestinationCatalogRepository>());
+      expect(remote.read(destinationCatalogRepositoryProvider), isA<RemoteDestinationCatalogRepository>());
+    });
+
+    test('provider danh mục điểm đến không override thì ném UnimplementedError', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      expect(() => container.read(destinationCatalogRepositoryProvider), throwsA(_unimplemented));
     });
   });
 

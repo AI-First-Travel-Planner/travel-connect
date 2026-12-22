@@ -4,7 +4,12 @@ import 'package:travel_connect/core/di/data_overrides.dart';
 // chọn điểm đến, thứ tự điểm đến, ngày đi, ngân sách, số người và sở thích.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/data/destination_catalog.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/destinations/domain/destination_catalog_repository.dart';
+import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
@@ -24,11 +29,21 @@ void _test(String description, Future<void> Function(WidgetTester) body) {
   });
 }
 
+/// TASK-020: màn Chọn điểm đến đọc danh mục qua `destinationCatalogRepositoryProvider`. Test cũ chọn "Huế",
+/// "Vũng Tàu"… và tìm theo tỉnh thành, nên repository giả trả danh sách trong app; kỳ vọng giữ nguyên.
+class _LocalCatalog implements DestinationCatalogRepository {
+  @override
+  Future<Result<List<Destination>>> fetchAll() async => const Ok(DestinationCatalog.all);
+}
+
 Widget _host(Widget child, {AppState? state}) => appRoot(
   remoteOverrides,
-  child: AppScope(
-    state: state ?? AppState(),
-    child: MaterialApp(theme: AppTheme.light(), home: child),
+  child: ProviderScope(
+    overrides: [destinationCatalogRepositoryProvider.overrideWithValue(_LocalCatalog())],
+    child: AppScope(
+      state: state ?? AppState(),
+      child: MaterialApp(theme: AppTheme.light(), home: child),
+    ),
   ),
 );
 
