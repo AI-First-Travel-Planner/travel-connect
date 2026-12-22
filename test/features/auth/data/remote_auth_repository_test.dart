@@ -255,6 +255,62 @@ void main() {
       verify(() => identity.signOut()).called(1);
     });
 
+    group('deleteAccount (§2.9, BUG-008)', () {
+      test('200: gửi DELETE /me không Idempotency-Key, trả deletedAt và đăng xuất danh tính', () async {
+        final adapter = _RecordingAdapter(
+          (_, _) => _json({
+            'success': true,
+            'data': {'deletedAt': '2026-12-22T09:00:00Z'},
+          }),
+        );
+
+        final result = await repo(adapter).deleteAccount();
+
+        expect(result, isA<Ok<DateTime?>>());
+        expect((result as Ok<DateTime?>).value, DateTime.utc(2026, 12, 22, 9));
+        expect(adapter.requests.single.method, 'DELETE');
+        expect(adapter.requests.single.path, AuthApiPaths.me);
+        expect(adapter.requests.single.headers.containsKey('Idempotency-Key'), isFalse);
+        verify(() => identity.signOut()).called(1);
+      });
+
+      test('401: danh tính đã xoá ở lần gọi trước, coi như đã xoá và đăng xuất trên máy', () async {
+        final adapter = _RecordingAdapter(
+          (_, _) => _json(
+            {
+              'success': false,
+              'error': {'code': 'AUTH_TOKEN_INVALID', 'messageVi': 'Phiên đăng nhập không hợp lệ.'},
+            },
+            status: 401,
+          ),
+        );
+
+        final result = await repo(adapter).deleteAccount();
+
+        expect(result, isA<Ok<DateTime?>>());
+        expect((result as Ok<DateTime?>).value, isNull);
+        verify(() => identity.signOut()).called(1);
+      });
+
+      test('503: trả lỗi kèm mã tham chiếu, giữ phiên để thử lại', () async {
+        final adapter = _RecordingAdapter(
+          (_, _) => _json(
+            {
+              'success': false,
+              'error': {'code': 'COMMON_SERVICE_UNAVAILABLE', 'messageVi': 'Dịch vụ tạm gián đoạn.'},
+            },
+            status: 503,
+          ),
+        );
+
+        final result = await repo(adapter).deleteAccount();
+
+        expect(result, isA<Err<DateTime?>>());
+        expect((result as Err<DateTime?>).failure, isA<ServerFailure>());
+        verifyNever(() => identity.signOut());
+      });
+    });
+
     test('enum lạ từ server map về unknown, không throw', () async {
       final adapter = _RecordingAdapter(
         (_, _) => _json({
