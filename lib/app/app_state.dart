@@ -400,8 +400,39 @@ class AppState extends ChangeNotifier {
 
   int nextTripId() => _nextId++;
 
-  /// Lượt lên lịch đang chạy: kết quả chờ ở Trang chủ.
-  bool get isPlanning => running != null;
+  /// Lượt lên lịch đang chạy: kết quả chờ ở Trang chủ. Lượt đã lỗi vẫn nằm ở `running` để dòng Trang chủ báo lỗi,
+  /// nhưng không chặn lên lịch chuyến khác (TASK-021 §6).
+  bool get isPlanning => running != null && !running!.failed;
+
+  /// Lượt thật bắt đầu hoặc được gắn lại: giữ chặn lượt thứ hai (AC-AI-16.5).
+  void beginPlanning(PlanningJob job) {
+    job.failed = false;
+    job.failureMessage = null;
+    running = job;
+    notifyListeners();
+  }
+
+  /// Lượt thật xong: chuyển sang chờ chọn phương án.
+  void finishPlanning(PlanningJob job) {
+    if (identical(running, job)) running = null;
+    results = job;
+    notifyListeners();
+  }
+
+  /// Lượt thật lỗi: giữ ở `running` kèm cờ lỗi, không còn chặn.
+  void failPlanning(PlanningJob job, {String? message}) {
+    job
+      ..failed = true
+      ..failureMessage = message;
+    running = job;
+    notifyListeners();
+  }
+
+  /// Lượt thật bị huỷ, không còn trên máy chủ hoặc phiên hết hạn: bỏ khỏi `running`.
+  void endPlanning(PlanningJob job) {
+    if (identical(running, job)) running = null;
+    notifyListeners();
+  }
 
   Trip addTrip(TripDraft draft) {
     final trip = _buildTrip(draft);
@@ -464,10 +495,25 @@ class AppState extends ChangeNotifier {
 
 /// Một lượt lên lịch: nháp chuyến đi kèm chuyến đã tạo và các phương án trả về.
 class PlanningJob {
-  PlanningJob({required this.draft, required this.trip});
+  PlanningJob({required this.draft, required this.trip, this.serverTripId, this.jobId});
 
   final TripDraft draft;
   final Trip trip;
+
+  /// Chuyến trên máy chủ (TASK-025). `null` là lượt giả (Trang chủ), chưa có chuyến trên máy chủ.
+  final String? serverTripId;
+
+  /// Lượt thật trên máy chủ, có sau `202` (TASK-021). TASK-022 dùng để đọc phương án.
+  String? jobId;
+
+  /// Số phương án máy chủ báo khi `succeeded`; `null` là chưa biết (§11 A4).
+  int? optionCount;
+
+  /// Lượt thật đã `failed`: vẫn ở `AppState.running` để Trang chủ báo lỗi, nhưng không chặn lượt khác.
+  bool failed = false;
+  String? failureMessage;
+
+  bool get isServerJob => serverTripId != null;
   List<PlanOption> options = const [];
   bool done = false;
   int round = 0;
