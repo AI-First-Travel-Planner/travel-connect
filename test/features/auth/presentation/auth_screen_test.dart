@@ -143,6 +143,7 @@ void main() {
       when(() => repository.completeGoogleSignUp(
             termsVersion: any(named: 'termsVersion'),
             displayName: any(named: 'displayName'),
+            idempotencyKey: any(named: 'idempotencyKey'),
           )).thenAnswer((_) async => Ok(_account()));
       await tester.pumpWidget(host(AuthPage.login));
 
@@ -154,7 +155,7 @@ void main() {
       await tester.pump();
       await tapVisible(tester, find.text(L10n.authCreateAccount).last);
 
-      verify(() => repository.completeGoogleSignUp(termsVersion: '2026-12', displayName: 'Hoài An')).called(1);
+      verify(() => repository.completeGoogleSignUp(termsVersion: '2026-12', displayName: 'Hoài An', idempotencyKey: any(named: 'idempotencyKey'))).called(1);
       expect(accountEmail, 'hoaian@example.com');
       expect(loggedIn, 1);
     });
@@ -171,6 +172,7 @@ void main() {
       verifyNever(() => repository.completeGoogleSignUp(
             termsVersion: any(named: 'termsVersion'),
             displayName: any(named: 'displayName'),
+            idempotencyKey: any(named: 'idempotencyKey'),
           ));
     });
   });
@@ -232,6 +234,7 @@ void main() {
       when(() => repository.completeGoogleSignUp(
             termsVersion: any(named: 'termsVersion'),
             displayName: any(named: 'displayName'),
+            idempotencyKey: any(named: 'idempotencyKey'),
           )).thenAnswer((_) async {
         order.add('tao-tai-khoan');
         return Ok(_account());
@@ -251,7 +254,7 @@ void main() {
       await fillSignup(tester);
       await tapVisible(tester, find.text(L10n.authCreateAccount).last);
 
-      verify(() => repository.completeGoogleSignUp(termsVersion: '2026-12', displayName: 'Hoài An')).called(1);
+      verify(() => repository.completeGoogleSignUp(termsVersion: '2026-12', displayName: 'Hoài An', idempotencyKey: any(named: 'idempotencyKey'))).called(1);
       expect(order, ['tao-tai-khoan', 'rd-72']);
       expect(find.text(L10n.authLiveError), findsNothing);
     });
@@ -323,6 +326,7 @@ void main() {
       when(() => repository.completeGoogleSignUp(
             termsVersion: any(named: 'termsVersion'),
             displayName: any(named: 'displayName'),
+            idempotencyKey: any(named: 'idempotencyKey'),
           )).thenAnswer((_) async => Ok(_account(email: 'moi@example.com')));
       await tester.pumpWidget(host(AuthPage.welcome));
 
@@ -334,7 +338,7 @@ void main() {
       await tester.pump();
       await tapVisible(tester, find.text(L10n.authCreateAccount).last);
 
-      verify(() => repository.completeGoogleSignUp(termsVersion: '2026-12', displayName: 'Mới')).called(1);
+      verify(() => repository.completeGoogleSignUp(termsVersion: '2026-12', displayName: 'Mới', idempotencyKey: any(named: 'idempotencyKey'))).called(1);
       expect(accountEmail, 'moi@example.com');
       expect(googleDone, 1);
     });
