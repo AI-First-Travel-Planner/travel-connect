@@ -38,6 +38,7 @@ class GoogleButton extends StatelessWidget {
                       height: 20,
                       fit: BoxFit.contain,
                       filterQuality: FilterQuality.high,
+                      excludeFromSemantics: true,
                     ),
                     const SizedBox(width: 12),
                     Flexible(

@@ -15,11 +15,6 @@ abstract final class AppIllustration {
   static const mascotPink = [Color(0xFFFFD3C2), Color(0xFFF3AE96), Color(0xFFD98468)]; // ⏳ chờ brand
   static const mascotInk = Color(0xFF2A1710); // ⏳ chờ brand
 
-  static const googleRed = Color(0xFFEA4335); // ⏳ chờ brand (màu logo Google)
-  static const googleYellow = Color(0xFFFBBC05); // ⏳ chờ brand (màu logo Google)
-  static const googleGreen = Color(0xFF34A853); // ⏳ chờ brand (màu logo Google)
-  static const googleBlue = Color(0xFF4285F4); // ⏳ chờ brand (màu logo Google)
-
   // Chi tiết phụ.
   static const tail = Color(0xFFF0AE54); // ⏳ chờ brand
   static const shadow = Color(0xFF0B2E5E); // ⏳ chờ brand
