@@ -36,6 +36,10 @@ abstract final class AppShadows {
   static List<BoxShadow> get field => [
         BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.05), offset: const Offset(0, 1), blurRadius: 2),
       ];
+
+  static List<BoxShadow> get globe => [
+        BoxShadow(color: AppColors.textPrimary.withValues(alpha: 0.28), offset: const Offset(0, 12), blurRadius: 28),
+      ];
 }
 
 /// Kích thước chưa có token chính thức.

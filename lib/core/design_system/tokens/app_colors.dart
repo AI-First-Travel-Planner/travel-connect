@@ -49,39 +49,39 @@ class AppColorPalette {
   final List<Color> mapDay;
 
   static const light = AppColorPalette(
-    primary: Color(0xFF37474F), // ⏳ chờ brand
-    onPrimary: Color(0xFFFFFFFF), // ⏳ chờ brand
-    primaryContainer: Color(0xFFE6F0FD), // ⏳ chờ brand
-    onPrimaryContainer: Color(0xFF064EA8), // ⏳ chờ brand
-    background: Color(0xFFFAFAFA), // ⏳ chờ brand
-    surface: Color(0xFFFFFFFF), // ⏳ chờ brand
-    surfaceVariant: Color(0xFFF0F2F4), // ⏳ chờ brand
-    border: Color(0xFF757575), // ⏳ chờ brand
-    textPrimary: Color(0xFF212121), // ⏳ chờ brand
-    textSecondary: Color(0xFF5F6368), // ⏳ chờ brand
-    textMuted: Color(0xFF616161), // ⏳ chờ brand
-    warning: Color(0xFFB26A00), // ⏳ chờ brand
-    warningContainer: Color(0xFFFFF3E0), // ⏳ chờ brand
-    onWarningContainer: Color(0xFF5D3A00), // ⏳ chờ brand
-    error: Color(0xFFB3261E), // ⏳ chờ brand
-    success: Color(0xFF2E7D32), // ⏳ chờ brand
-    info: Color(0xFF1565C0), // ⏳ chờ brand
-    focus: Color(0xFF0B57D0), // ⏳ chờ brand
+    primary: Color(0xFF0862D2),
+    onPrimary: Color(0xFFFFFFFF),
+    primaryContainer: Color(0xFFE6F0FD),
+    onPrimaryContainer: Color(0xFF064EA8),
+    background: Color(0xFFF1F6FC),
+    surface: Color(0xFFFFFFFF),
+    surfaceVariant: Color(0xFFE9F0F8),
+    border: Color(0xFF6F8197),
+    textPrimary: Color(0xFF0F2137),
+    textSecondary: Color(0xFF4A5C73),
+    textMuted: Color(0xFF52647B),
+    warning: Color(0xFF8F4700),
+    warningContainer: Color(0xFFFFEFD6),
+    onWarningContainer: Color(0xFF572B00),
+    error: Color(0xFFB3261E),
+    success: Color(0xFF16703F),
+    info: Color(0xFF1F5FA8),
+    focus: Color(0xFF0B57D0),
     mapDay: [
-      Color(0xFF1565C0), // ⏳ chờ brand
-      Color(0xFFC62828), // ⏳ chờ brand
-      Color(0xFF2E7D32), // ⏳ chờ brand
-      Color(0xFF6A1B9A), // ⏳ chờ brand
-      Color(0xFFEF6C00), // ⏳ chờ brand
-      Color(0xFF00838F), // ⏳ chờ brand
-      Color(0xFFAD1457), // ⏳ chờ brand
-      Color(0xFF4E342E), // ⏳ chờ brand
-      Color(0xFF283593), // ⏳ chờ brand
-      Color(0xFF558B2F), // ⏳ chờ brand
-      Color(0xFF00695C), // ⏳ chờ brand
-      Color(0xFF9E9D24), // ⏳ chờ brand
-      Color(0xFF37474F), // ⏳ chờ brand
-      Color(0xFF8E24AA), // ⏳ chờ brand
+      Color(0xFF0862D2),
+      Color(0xFFB3400F),
+      Color(0xFF16703F),
+      Color(0xFF7A3FA8),
+      Color(0xFFA3195B),
+      Color(0xFF0B6576),
+      Color(0xFF6B5200),
+      Color(0xFF064EA8), // ⏳ chờ brand
+      Color(0xFF8A5A00), // ⏳ chờ brand
+      Color(0xFF155C49), // ⏳ chờ brand
+      Color(0xFF7A1510), // ⏳ chờ brand
+      Color(0xFF163963), // ⏳ chờ brand
+      Color(0xFF472B0A), // ⏳ chờ brand
+      Color(0xFF33465E), // ⏳ chờ brand
     ],
   );
 

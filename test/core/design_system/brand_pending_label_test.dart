@@ -16,11 +16,14 @@ void main() {
     return src.sublist(start, end);
   }
 
-  test('bảng sáng: mỗi dòng khai báo Color(0x…) còn nhãn "⏳ chờ brand"', () {
+  test('bảng sáng: mỗi dòng khai báo Color(0x…) còn nhãn "⏳ chờ brand" hoặc đúng mã token của design system', () {
+    final tokens = File('spikes/design/design-system/tokens.css').readAsStringSync().toUpperCase();
     final colorLines = paletteLines('light').where((l) => l.contains('Color(0x')).toList();
     expect(colorLines, isNotEmpty);
     for (final l in colorLines) {
-      expect(l, contains('⏳ chờ brand'), reason: l);
+      if (l.contains('⏳ chờ brand')) continue;
+      final hex = RegExp(r'0x([0-9A-Fa-f]{6,8})').firstMatch(l)!.group(1)!.toUpperCase();
+      expect(tokens.contains(hex.substring(hex.length - 6)), isTrue, reason: l);
     }
   });
 

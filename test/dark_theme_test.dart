@@ -20,13 +20,10 @@ Set<String> _lightOnly() {
   const light = AppColorPalette.light;
   const dark = AppColorPalette.dark;
   String hex(Color c) => '#${c.toARGB32().toRadixString(16).padLeft(8, '0')}';
-  final lightHex = {
-    for (final c in [light.background, light.surface, light.surfaceVariant, light.textPrimary, light.textSecondary, light.textMuted, light.border]) hex(c),
-  };
-  final darkHex = {
-    for (final c in [dark.background, dark.surface, dark.surfaceVariant, dark.textPrimary, dark.textSecondary, dark.textMuted, dark.border]) hex(c),
-  };
-  return lightHex.difference(darkHex);
+  Set<String> all(AppColorPalette p) => {
+        for (final c in [p.primary, p.onPrimary, p.primaryContainer, p.onPrimaryContainer, p.background, p.surface, p.surfaceVariant, p.textPrimary, p.textSecondary, p.textMuted, p.border, p.warning, p.warningContainer, p.onWarningContainer, p.error, p.success, p.info, p.focus, ...p.mapDay]) hex(c),
+      };
+  return all(light).difference(all(dark));
 }
 
 String _hex(Color c) => '#${c.toARGB32().toRadixString(16).padLeft(8, '0')}';
