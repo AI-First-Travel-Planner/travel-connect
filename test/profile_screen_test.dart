@@ -142,6 +142,8 @@ void main() {
     expect(find.text('5.000.000 đ'), findsOneWidget);
 
     await _tap(tester, find.text(L10n.profileMoney));
+    // Hậu tố ô nhập theo MASTER §8 (BUG-020).
+    expect(_inSheet(find.text('đ')), findsOneWidget);
     await tester.enterText(_inSheet(find.byType(TextField)), '0');
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
     expect(_inSheet(find.text(L10n.profileMoneyInvalid)), findsOneWidget);

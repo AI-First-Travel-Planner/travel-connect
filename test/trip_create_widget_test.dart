@@ -193,6 +193,8 @@ void main() {
     _test('chip ngân sách nhanh điền số tiền', (tester) async {
       await tester.pumpWidget(_host(const TripInfoScreen()));
       await _tap(tester, find.text(L10n.budgetWholeTrip));
+      // Hậu tố ô nhập theo MASTER §8 (BUG-020).
+      expect(tester.widget<TextField>(_inSheet(find.byType(TextField))).decoration?.suffixText, 'đ');
       await _tap(tester, _inSheet(find.text('3 triệu')));
       await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
       expect(find.text('3.000.000 đ'), findsOneWidget);
