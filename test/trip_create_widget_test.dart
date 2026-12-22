@@ -4,11 +4,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
+import 'package:travel_connect/app/shell/app_bottom_nav.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/models/travel_profile.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/core/widgets/initials_avatar.dart';
+import 'package:travel_connect/core/widgets/place_image.dart';
+import 'package:travel_connect/features/profile/presentation/widgets/me_avatar.dart';
+import 'package:travel_connect/features/itinerary_options/presentation/planning_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 
@@ -22,9 +28,11 @@ void _test(String description, Future<void> Function(WidgetTester) body) {
   });
 }
 
-Widget _host(Widget child, {AppState? state}) => AppScope(
-      state: state ?? AppState(),
-      child: MaterialApp(theme: AppTheme.light(), home: child),
+Widget _host(Widget child, {AppState? state}) => _hostWith(child, state ?? AppState());
+
+Widget _hostWith(Widget child, AppState state, {bool dark = false}) => AppScope(
+      state: state,
+      child: MaterialApp(theme: dark ? AppTheme.dark() : AppTheme.light(), home: child),
     );
 
 /// Chạy ở đúng một cỡ khung để bắt tràn bố cục ở màn nhỏ.
@@ -39,6 +47,9 @@ void _testAt(String description, Size size, Future<void> Function(WidgetTester) 
 
 AppButton _button(WidgetTester tester, String label) =>
     tester.widget<AppButton>(find.widgetWithText(AppButton, label).first);
+
+FilledButton _planButton(WidgetTester tester) =>
+    tester.widget<FilledButton>(find.widgetWithText(FilledButton, L10n.homePlan).first);
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().length == 1) {
@@ -79,27 +90,27 @@ Future<void> _setBudget(WidgetTester tester, String amount) async {
   await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
 }
 
-/// Chọn khoảng ngày trong hộp chọn ngày: hôm nay + [from] tới hôm nay + [to].
+Finder _dayOf(DateTime d) => find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.byWidgetPredicate((w) => w is Semantics && (w.properties.label ?? '') == 'Ngày ${d.day} tháng ${d.month} năm ${d.year}'),
+    );
+
+Future<void> _tapDay(WidgetTester tester, DateTime d) async {
+  final month = find.descendant(of: find.byType(BottomSheet), matching: find.text('Tháng ${d.month}, ${d.year}'));
+  while (month.evaluate().isEmpty) {
+    await tester.tap(_inSheet(find.byIcon(Icons.chevron_right)).first);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(_dayOf(d));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _setDates(WidgetTester tester, int from, int to) async {
   await _tap(tester, find.text(L10n.chooseDates));
   final now = DateTime.now();
-  final start = now.add(Duration(days: from));
-  final end = now.add(Duration(days: to));
-  // Ô ngày có nhãn ngữ nghĩa "18, Friday, December 18, 2026": khớp theo ngày,
-  // tên tháng và năm để không nhầm với nhãn giờ ở thanh tiêu đề.
-  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  Finder dayOf(DateTime d) {
-    final month = months[d.month - 1];
-    return find.byWidgetPredicate((w) {
-      final label = w is Semantics ? (w.properties.label ?? '') : '';
-      return label.startsWith('${d.day}, ') && label.contains(month) && label.contains('${d.year}');
-    });
-  }
-  await tester.tap(dayOf(start));
-  await tester.pumpAndSettle();
-  await tester.tap(dayOf(end));
-  await tester.pumpAndSettle();
-  await _tap(tester, find.text(L10n.done).last);
+  await _tapDay(tester, now.add(Duration(days: from)));
+  await _tapDay(tester, now.add(Duration(days: to)));
+  await _tap(tester, find.widgetWithText(AppButton, L10n.dateChooseDays(to - from + 1)));
 }
 
 /// Mở [child] bằng một nút, để kiểm tra được cả luồng quay lại.
@@ -219,9 +230,12 @@ void main() {
 
     _test('quá 14 ngày bị nhắc', (tester) async {
       await tester.pumpWidget(_host(const TripInfoScreen()));
-      await _setDates(tester, 0, 15);
-      expect(find.text(L10n.max14Days), findsOneWidget);
-      expect(find.text(L10n.chooseDates), findsOneWidget);
+      await _tap(tester, find.text(L10n.chooseDates));
+      final now = DateTime.now();
+      await _tapDay(tester, now);
+      await _tapDay(tester, now.add(const Duration(days: 15)));
+      expect(_inSheet(find.text(L10n.max14Days)), findsOneWidget);
+      expect(_inSheet(find.widgetWithText(AppButton, L10n.chooseDates)), findsOneWidget);
     });
 
     _test('nhiều điểm đến hơn số ngày: hiện cảnh báo và tắt nút', (tester) async {
@@ -264,13 +278,17 @@ void main() {
       expect(find.text(L10n.orderEstimate), findsOneWidget);
     });
 
-    _test('nút lên lịch mở màn AI đang lên lịch', (tester) async {
+    _test('nút lên lịch: chưa có số người thì hỏi trước', (tester) async {
       await tester.pumpWidget(_host(const TripInfoScreen()));
       await _pickDestinations(tester, ['Huế']);
       await _setBudget(tester, '2000000');
 
       await _tapNoSettle(tester, find.widgetWithText(AppButton, L10n.homePlan));
+      expect(find.text(L10n.peopleAsk), findsOneWidget);
+      await _tapNoSettle(tester, _inSheet(find.widgetWithText(AppButton, L10n.homePlan)));
       expect(find.text(L10n.planning), findsWidgets);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
     });
 
     _test('lưu, lên lịch sau: báo đã lưu và quay lại', (tester) async {
@@ -399,7 +417,7 @@ void main() {
   });
 
   group('Trang chủ (RD-01)', () {
-    _test('chọn chip ngày, người, ngân sách; chọn lại để bỏ', (tester) async {
+    _test('chọn chip ngày, người; ngân sách nhập số tiền thật; chọn lại để bỏ', (tester) async {
       await tester.pumpWidget(_host(const HomeScreen()));
 
       await _tap(tester, find.text(L10n.homeDays));
@@ -411,13 +429,71 @@ void main() {
       expect(find.text('Nhóm bạn'), findsOneWidget);
 
       await _tap(tester, find.text(L10n.homeBudget));
-      await _tap(tester, _inSheet(find.text('Tiết kiệm')));
-      expect(find.text('Tiết kiệm'), findsOneWidget);
+      expect(_inSheet(find.byType(TextField)), findsOneWidget);
+      await tester.enterText(_inSheet(find.byType(TextField)), '6000000');
+      await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
+      expect(find.text('6.000.000 ₫'), findsOneWidget);
 
-      // Chọn lại đúng mục đang chọn thì bỏ chọn.
-      await _tap(tester, find.text('3 ngày'));
-      await _tap(tester, _inSheet(find.text('3 ngày')));
+      final state = AppScope.read(tester.element(find.byType(HomeScreen)));
+      await tester.enterText(find.byType(TextField), 'Đà Lạt, thích cà phê');
+      await tester.pumpAndSettle();
+      await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
+      expect(find.byType(PlanningScreen), findsOneWidget);
+      expect(state.running?.draft.budget, 6000000);
+      expect(state.running?.trip.budget, 6000000);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_host(const HomeScreen()));
+
+      await _tap(tester, find.text(L10n.homeDays));
+      await _tap(tester, _inSheet(find.text('2 ngày')));
+      expect(find.text('2 ngày'), findsOneWidget);
+      await _tap(tester, find.text('2 ngày'));
+      await _tap(tester, _inSheet(find.text('2 ngày')));
       expect(find.text(L10n.homeDays), findsOneWidget);
+    });
+
+    _test('có lượt đang chạy: bấm lên lịch mở lại lượt đó, không tạo lượt mới', (tester) async {
+      final state = AppState();
+      await tester.pumpWidget(_host(const HomeScreen(), state: state));
+      await tester.enterText(find.byType(TextField), 'Đà Lạt');
+      await tester.pumpAndSettle();
+      await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
+      final first = state.running;
+      expect(first, isNotNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_host(const HomeScreen(), state: state));
+
+      await tester.enterText(find.byType(TextField), 'Huế');
+      await tester.pumpAndSettle();
+      await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
+      expect(state.running, same(first));
+      expect(find.byType(PlanningScreen), findsOneWidget);
+      expect(find.text(L10n.planningOtherTrip), findsOneWidget);
+
+      state.cancelPlanning(first!);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      state.dispose();
+    });
+
+    _test('chưa nhập ngân sách vẫn lên lịch được, nút bật khi có câu', (tester) async {
+      await tester.pumpWidget(_host(const HomeScreen()));
+      expect(_planButton(tester).onPressed, isNull);
+      await _tap(tester, find.text(L10n.homeDays));
+      await _tap(tester, _inSheet(find.text('3 ngày')));
+      await _tap(tester, find.text(L10n.homePeople));
+      await _tap(tester, _inSheet(find.text('Nhóm bạn')));
+      expect(_planButton(tester).onPressed, isNull);
+      await tester.enterText(find.byType(TextField), 'Đà Lạt');
+      await tester.pumpAndSettle();
+      expect(_planButton(tester).onPressed, isNotNull);
+      final state = AppScope.read(tester.element(find.byType(HomeScreen)));
+      await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
+      expect(state.running?.draft.budget, isNull);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
     });
 
     _test('chọn ý tưởng điền sẵn câu và chip', (tester) async {
@@ -430,7 +506,7 @@ void main() {
 
     _test('nút tạo mới mở tấm chọn cách tạo', (tester) async {
       await tester.pumpWidget(_host(const HomeScreen()));
-      await _tap(tester, find.byIcon(Icons.auto_awesome).last);
+      await _tap(tester, find.byIcon(Icons.camera_alt));
 
       expect(find.text(L10n.tellAi), findsOneWidget);
       expect(find.text(L10n.fillInfo), findsOneWidget);
@@ -463,12 +539,41 @@ void main() {
       expect(find.text(L10n.tripIdle), findsOneWidget);
     });
 
-    _test('xem tất cả mở màn Chuyến đi của tôi', (tester) async {
+    _test('mũi tên ở tiêu đề mở màn Chuyến đi của tôi, vùng chạm ≥48dp', (tester) async {
       final state = AppState()..addTrip(TripDraft());
       await tester.pumpWidget(_host(const HomeScreen(), state: state));
-      await _tap(tester, find.text(L10n.homeSeeTrips));
+      await tester.pumpAndSettle();
+      final arrow = find.byIcon(Icons.arrow_forward);
+      expect(arrow, findsOneWidget);
+      expect(find.text(L10n.homeSeeTrips), findsNothing, reason: 'vẫn còn link chữ ở tiêu đề');
+      final rect = tester.getRect(find.ancestor(of: arrow, matching: find.byType(IconButton)).first);
+      expect(rect.width, greaterThanOrEqualTo(48));
+      expect(rect.height, greaterThanOrEqualTo(48));
+      expect(find.byTooltip('${L10n.homeSeeAll} ${L10n.homeSeeTrips}'), findsOneWidget);
+      await _tap(tester, arrow);
       expect(find.text(L10n.myTrips), findsWidgets);
     });
+
+    for (final size in const [Size(393, 852), Size(400, 650), Size(360, 640)]) {
+      for (final dark in const [false, true]) {
+        for (final scale in const [1.0, 1.3]) {
+          _testAt('${size.width.toInt()}×${size.height.toInt()} ${dark ? 'tối' : 'sáng'} chữ ${(scale * 100).round()}%: mũi tên đủ chỗ, đúng màu',
+              size, (tester) async {
+            tester.platformDispatcher.textScaleFactorTestValue = scale;
+            addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+            final state = AppState()..addTrip(TripDraft());
+            await tester.pumpWidget(_hostWith(const HomeScreen(), state, dark: dark));
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull, reason: 'tràn bố cục');
+            final arrow = tester.widget<Icon>(find.byIcon(Icons.arrow_forward));
+            expect(arrow.color, AppColors.primary);
+            final rect = tester.getRect(find.ancestor(of: find.byIcon(Icons.arrow_forward), matching: find.byType(IconButton)).first);
+            expect(rect.width, greaterThanOrEqualTo(48));
+            expect(rect.height, greaterThanOrEqualTo(48));
+          });
+        }
+      }
+    }
 
     _test('lịch trình chia sẻ: dùng lịch mở màn lên lịch', (tester) async {
       await tester.pumpWidget(_host(const HomeScreen()));
@@ -477,8 +582,12 @@ void main() {
         await tester.drag(find.byType(ListView).first, const Offset(0, -400));
         await tester.pumpAndSettle();
       }
+      await tester.ensureVisible(find.text(L10n.homeUsePlan).first);
+      await tester.pumpAndSettle();
       await _tapNoSettle(tester, find.text(L10n.homeUsePlan).first);
       expect(find.text(L10n.planning), findsWidgets);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
     });
   });
 
@@ -496,6 +605,7 @@ void main() {
 
       _testAt('$label: tấm Sở thích không tràn', size, (tester) async {
         await tester.pumpWidget(_host(const TripInfoScreen()));
+        await tester.ensureVisible(find.text(L10n.interests));
         await _tap(tester, find.text(L10n.interests));
         await _tap(tester, _inSheet(find.text('Ẩm thực')));
         await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
@@ -526,6 +636,310 @@ void main() {
         expect(find.text('3 ngày'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
+
+      _testAt('$label: tấm ngân sách Trang chủ không tràn', size, (tester) async {
+        await tester.pumpWidget(_host(const HomeScreen()));
+        await _tap(tester, find.text(L10n.homeBudget));
+        await _tap(tester, _inSheet(find.text('3 triệu')));
+        await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
+        expect(find.text('3.000.000 ₫'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      _testAt('$label: Trang chủ và màn chờ AI không tràn', size, (tester) async {
+        await tester.pumpWidget(_host(const HomeScreen()));
+        expect(tester.takeException(), isNull);
+        await tester.enterText(find.byType(TextField), 'Đà Lạt, thích cà phê');
+        await tester.pumpAndSettle();
+        await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
+        expect(find.byType(PlanningScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        AppScope.read(tester.element(find.byType(PlanningScreen).first)).dropPending();
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
     }
+  });
+
+  group('Chữ 130%', () {
+    for (final size in const [Size(360, 800), Size(393, 852), Size(400, 650), Size(430, 932)]) {
+      final label = '${size.width.toInt()}×${size.height.toInt()}';
+      _testAt('$label: Trang chủ và màn chờ AI không tràn', size, (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(_host(const HomeScreen()));
+        expect(tester.takeException(), isNull);
+        await tester.enterText(find.byType(TextField), 'Đà Lạt');
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.widgetWithText(FilledButton, L10n.homePlan));
+        await tester.pumpAndSettle();
+        await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
+        expect(find.byType(PlanningScreen), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        AppScope.read(tester.element(find.byType(PlanningScreen).first)).dropPending();
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
+  });
+
+  group('Gõ thật vào ô kể chuyến', () {
+    for (final size in const [Size(393, 852), Size(400, 650)]) {
+      for (final dark in [false, true]) {
+        final label = '${size.width.toInt()}×${size.height.toInt()} ${dark ? 'tối' : 'sáng'}';
+        _testAt('$label: bấm ô nhập là focus, gõ từng ký tự giữ focus và bật nút', size, (tester) async {
+          if (dark) {
+            AppColors.apply(Brightness.dark);
+            addTearDown(AppColors.reset);
+          }
+          await tester.pumpWidget(_host(const HomeScreen()));
+          await tester.pumpAndSettle();
+
+          final field = find.byType(TextField);
+          final center = tester.getCenter(field);
+          final hit = tester.hitTestOnBinding(center);
+          expect(
+            hit.path.any((e) => e.target.runtimeType.toString().contains('RenderEditable')),
+            isTrue,
+            reason: '$label: tâm ô nhập bị widget khác chặn: ${hit.path.map((e) => e.target.runtimeType).take(6).toList()}',
+          );
+
+          await tester.tapAt(center);
+          await tester.pump();
+          final editable = tester.widget<EditableText>(find.byType(EditableText));
+          expect(editable.focusNode.hasFocus, isTrue, reason: '$label: bấm ô nhập không focus');
+
+          var typed = '';
+          for (final ch in 'Đà Lạt'.split('')) {
+            typed += ch;
+            tester.testTextInput.enterText(typed);
+            await tester.pump();
+            expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue, reason: '$label: mất focus sau "$ch"');
+            expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, typed);
+            if (typed.length == 1) expect(_planButton(tester).onPressed, isNotNull, reason: '$label: nút chưa bật sau ký tự đầu');
+          }
+
+          await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
+          expect(find.byType(PlanningScreen), findsOneWidget, reason: '$label: bấm nút không mở màn chờ AI');
+          AppScope.read(tester.element(find.byType(PlanningScreen).first)).dropPending();
+          await tester.pumpWidget(const SizedBox.shrink());
+        });
+      }
+    }
+  });
+
+  group('Chạm thật vào thành phần trên Trang chủ', () {
+    bool reaches(WidgetTester tester, Offset point, String target) =>
+        tester.hitTestOnBinding(point).path.any((e) => e.target.runtimeType.toString() == target);
+
+    for (final size in const [Size(360, 800), Size(393, 852), Size(400, 650), Size(430, 932)]) {
+      final label = '${size.width.toInt()}×${size.height.toInt()}';
+
+      _testAt('$label: "Hỏi La Cà" bấm được ở tâm nút và nằm dưới tiêu đề', size, (tester) async {
+        await tester.pumpWidget(_host(const HomeScreen()));
+        await tester.pumpAndSettle();
+        final ask = find.text(L10n.homeAskAi);
+        final center = tester.getCenter(ask);
+        expect(reaches(tester, center, 'RenderPointerListener'), isTrue, reason: '$label: tâm "Hỏi La Cà" bị chặn');
+        final title = tester.getRect(find.text(L10n.homeQuestion));
+        expect(tester.getRect(ask).bottom, greaterThan(title.top), reason: '$label: "Hỏi La Cà" không nằm dưới phần đầu tiêu đề');
+        await tester.tapAt(center);
+        await tester.pump();
+        expect(find.text(L10n.homeAskLater), findsOneWidget);
+      });
+
+      _testAt('$label: chip mặc định xám, chọn mới hiện giá trị', size, (tester) async {
+        await tester.pumpWidget(_host(const HomeScreen()));
+        await tester.pumpAndSettle();
+        for (final chip in [L10n.homeDays, L10n.homePeople, L10n.homeBudget]) {
+          final center = tester.getCenter(find.text(chip));
+          expect(reaches(tester, center, 'RenderPointerListener'), isTrue, reason: '$label: chip "$chip" bị chặn');
+          final material = tester.widget<Material>(find.ancestor(of: find.text(chip), matching: find.byType(Material)).first);
+          expect(material.color, AppColors.surfaceVariant, reason: '$label: chip "$chip" chưa chọn mà không xám');
+        }
+        await tester.tapAt(tester.getCenter(find.text(L10n.homeDays)));
+        await tester.pumpAndSettle();
+        await _tap(tester, _inSheet(find.text('3 ngày')));
+        await tester.pumpAndSettle();
+        expect(find.text('3 ngày'), findsOneWidget);
+        expect(find.text(L10n.homeDays), findsNothing);
+      });
+
+      _testAt('$label: thanh dưới có nút máy ảnh, không lộ nội dung cuộn phía sau', size, (tester) async {
+        await tester.pumpWidget(_host(const HomeScreen()));
+        await tester.pumpAndSettle();
+        final camera = tester.getCenter(find.byIcon(Icons.camera_alt));
+        expect(reaches(tester, camera, 'RenderPointerListener'), isTrue, reason: '$label: tâm nút máy ảnh bị chặn');
+        await tester.tapAt(camera);
+        await tester.pumpAndSettle();
+        expect(find.text(L10n.tellAi), findsOneWidget, reason: '$label: bấm máy ảnh không mở tấm chọn');
+        await tester.tapAt(Offset(size.width / 2, 8));
+        await tester.pumpAndSettle();
+        final explore = tester.getCenter(find.text(L10n.navExplore));
+        await tester.tapAt(explore);
+        await tester.pumpAndSettle();
+        expect(find.text('RD-60 · ${L10n.navExplore}'), findsOneWidget, reason: '$label: bấm Khám phá không mở');
+        await tester.tapAt(tester.getCenter(find.byIcon(Icons.arrow_back)));
+        await tester.pumpAndSettle();
+        final backdrop = tester.getRect(find.byType(IgnorePointer).last);
+        final nav = tester.getRect(find.byType(AppBottomNav));
+        expect(backdrop.bottom, nav.bottom, reason: '$label: nền che không phủ hết thanh dưới');
+      });
+    }
+
+    for (final size in const [Size(393, 852), Size(400, 650)]) {
+      final label = '${size.width.toInt()}×${size.height.toInt()}';
+      _testAt('$label: bố cục hero, bong bóng, mascot, thẻ nhập đúng prototype', size, (tester) async {
+        await tester.pumpWidget(_host(const HomeScreen()));
+        await tester.pumpAndSettle();
+        void near(double actual, double expected, String name) => expect(
+              (actual - expected).abs(),
+              lessThanOrEqualTo(4),
+              reason: '$label $name: $actual, kỳ vọng $expected ±4',
+            );
+
+        final hero = tester.getRect(find.ancestor(of: find.text(L10n.homeQuestion), matching: find.byType(Container)).last);
+        final title = tester.getRect(find.text(L10n.homeQuestion));
+        final avatar = tester.getRect(find.byType(MeAvatar).first);
+        final mascot = tester.getRect(find.byWidgetPredicate((w) => w.runtimeType.toString() == 'AppMascot').first);
+        final bubble = tester.getRect(find.ancestor(
+          of: find.text(L10n.homeAskAi),
+          matching: find.byWidgetPredicate((w) => w is SizedBox && w.width == 108),
+        ));
+        final card = tester.getRect(find.ancestor(of: find.byType(TextField), matching: find.byType(AnimatedContainer)).first);
+        final field = tester.getRect(find.byType(TextField));
+        final next = tester.getRect(find.text(L10n.homeIdeas));
+
+        near(avatar.top, 68, 'avatar y');
+        near(title.top, 126, 'tiêu đề dòng 1 y');
+        near(mascot.top, 97, 'mascot y');
+        near(mascot.bottom, 217, 'mascot đáy');
+        near(bubble.top, 169, 'bong bóng y');
+        near(bubble.left, size.width - 227, 'bong bóng trái');
+        near(bubble.width, 108, 'bong bóng rộng');
+        near(card.top, 217, 'thẻ nhập trên');
+        near(card.bottom, 440, 'thẻ nhập đáy');
+        near(hero.bottom, card.top + 76, 'đáy hero');
+        near(next.top - card.bottom, 44, 'khoảng thẻ tới mục kế');
+
+        expect(title.bottom, lessThanOrEqualTo(card.top), reason: '$label tiêu đề bị thẻ che');
+        expect(mascot.bottom, lessThanOrEqualTo(card.top + 4), reason: '$label mascot đè thẻ');
+        expect(bubble.bottom, lessThanOrEqualTo(card.top), reason: '$label bong bóng đè thẻ');
+        expect(bubble.overlaps(field), isFalse, reason: '$label bong bóng che ô nhập');
+        expect(find.text(L10n.homePlanHint), findsNothing, reason: '$label chữ gợi ý vẫn nằm trong thẻ');
+      });
+    }
+
+    _testAt('393×852 chữ 130%: không che chữ, không đè thẻ', const Size(393, 852), (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(_host(const HomeScreen()));
+      await tester.pumpAndSettle();
+      final title = tester.getRect(find.text(L10n.homeQuestion));
+      final card = tester.getRect(find.ancestor(of: find.byType(TextField), matching: find.byType(AnimatedContainer)).first);
+      final bubble = tester.getRect(find.ancestor(
+        of: find.text(L10n.homeAskAi),
+        matching: find.byWidgetPredicate((w) => w is SizedBox && w.width == 108),
+      ));
+      final field = tester.getRect(find.byType(TextField));
+      expect(tester.takeException(), isNull, reason: 'chữ 130% bị tràn');
+      expect(title.bottom, lessThanOrEqualTo(card.top), reason: 'chữ 130% bị thẻ che');
+      expect(bubble.overlaps(field), isFalse, reason: 'chữ 130% bong bóng che ô nhập');
+    });
+
+    _test('hồ sơ chưa có ảnh: avatar dùng cùng fallback với Trang cá nhân', (tester) async {
+      await tester.pumpWidget(_host(const HomeScreen()));
+      await tester.pumpAndSettle();
+      final avatar = tester.widget<MeAvatar>(find.byType(MeAvatar).first);
+      expect(avatar.photo, isNull);
+      expect(find.descendant(of: find.byType(MeAvatar).first, matching: find.byIcon(Icons.person)), findsOneWidget);
+      expect(find.image(const AssetImage(InitialsAvatar.defaultAsset)), findsNothing);
+      expect(find.text(InitialsAvatar.letterOf(AppState().me.name)), findsNothing);
+    });
+
+    _test('đổi tên và ảnh ở Trang cá nhân: Trang chủ cập nhật ngay, không cần khởi động lại', (tester) async {
+      final state = AppState();
+      await tester.pumpWidget(_host(const HomeScreen(), state: state));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(state.me.name), findsWidgets);
+
+      state.saveMe(state.me.copy()..name = 'Lan Chi');
+      state.changeMePhoto('dalat');
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Lan Chi'), findsWidgets);
+      expect(find.textContaining('Hoài An'), findsNothing);
+      final avatar = tester.widget<MeAvatar>(find.byType(MeAvatar).first);
+      expect(avatar.photo, 'dalat');
+      expect(avatar.name, 'Lan Chi');
+      expect(find.descendant(of: find.byType(MeAvatar).first, matching: find.byType(PlaceImage)), findsOneWidget);
+    });
+
+    _test('đăng xuất rồi đăng nhập tài khoản khác: không giữ avatar người trước', (tester) async {
+      final state = AppState();
+      state
+        ..saveMe(state.me.copy()..name = 'Lan Chi')
+        ..changeMePhoto('dalat');
+      await tester.pumpWidget(_host(const HomeScreen(), state: state));
+      await tester.pumpAndSettle();
+      expect(tester.widget<MeAvatar>(find.byType(MeAvatar).first).photo, 'dalat');
+
+      state.resetMe();
+      await tester.pumpAndSettle();
+
+      final avatar = tester.widget<MeAvatar>(find.byType(MeAvatar).first);
+      expect(avatar.photo, isNull);
+      expect(avatar.name, 'Hoài An');
+      expect(find.textContaining('Lan Chi'), findsNothing);
+    });
+
+    _test('ô nhập có viền xanh khi focus, mất viền khi bỏ focus', (tester) async {
+      await tester.pumpWidget(_host(const HomeScreen()));
+      await tester.pumpAndSettle();
+      BoxDecoration decoration() => tester
+          .widget<AnimatedContainer>(find.ancestor(of: find.byType(TextField), matching: find.byType(AnimatedContainer)).first)
+          .decoration! as BoxDecoration;
+      expect(decoration().border, isNull);
+      await tester.tapAt(tester.getCenter(find.byType(TextField)));
+      await tester.pumpAndSettle();
+      expect(decoration().border, isNotNull);
+      expect((decoration().border! as Border).top.color, AppColors.primary);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      expect(decoration().border, isNull);
+    });
+
+    _test('lời chào lấy tên từ hồ sơ', (tester) async {
+      final state = AppState();
+      await tester.pumpWidget(_host(const HomeScreen(), state: state));
+      await tester.pumpAndSettle();
+      expect(find.text('${L10n.homeGreeting} ${state.me.name}'), findsOneWidget);
+      state.me.name = 'Lan Chi';
+      state.saveMe(state.me);
+      await tester.pumpAndSettle();
+      expect(find.text('${L10n.homeGreeting} Lan Chi'), findsOneWidget);
+    });
+
+    _test('lên lịch xong thì ô nhập và chip trở về mặc định', (tester) async {
+      await tester.pumpWidget(_host(const HomeScreen()));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Đà Lạt');
+      await tester.tapAt(tester.getCenter(find.text(L10n.homeDays)));
+      await tester.pumpAndSettle();
+      await _tap(tester, _inSheet(find.text('2 ngày')));
+      await tester.pumpAndSettle();
+      expect(find.text('2 ngày'), findsOneWidget);
+      await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
+      expect(find.byType(PlanningScreen), findsOneWidget);
+      AppScope.read(tester.element(find.byType(PlanningScreen).first)).dropPending();
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(find.text(L10n.homeDays), findsOneWidget);
+      expect(find.text('2 ngày'), findsNothing);
+      expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, isEmpty);
+    });
   });
 }
