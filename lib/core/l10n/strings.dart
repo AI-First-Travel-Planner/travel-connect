@@ -112,6 +112,14 @@ abstract final class L10n {
   static const planningChoices = 'Xem 3 phương án';
   static const planningOtherTrip = 'AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé';
   static const planningDoneToast = 'đã có 3 phương án';
+  static const planningBackground = 'Thu nhỏ, AI vẫn làm tiếp';
+  static const planningStillRunning = 'AI vẫn đang lên lịch trình, xong sẽ báo';
+  static const planningOpening = 'Đang mở các phương án';
+  static const planningStepPlace = 'Mình chọn nơi đáng ghé';
+  static const planningStepTime = 'Xếp giờ cho thong thả';
+  static const planningStepRoute = 'Tính đường đi lại';
+  static const planningStepFood = 'Tìm quán ăn gần đó';
+  static const tripNewShort = 'Chuyến mới';
 
   // So sánh phương án (RD-62)
   static const optionsQuestion = 'Bạn thích lịch nào?';
@@ -126,6 +134,9 @@ abstract final class L10n {
   static const optionsSaved = 'Đã lưu lịch trình.';
   static const optionsWishTitle = 'Bạn muốn đổi gì?';
   static const optionsWishHint = 'Hoặc kể thêm cho AI';
+  static const optionsRedoReplace = 'Kết quả mới sẽ thay ba phương án này.';
+  static const optionsRedoCurrent = 'Lịch đang dùng chỉ đổi khi bạn chọn phương án mới.';
+  static const optionsRedoKeep = 'Giữ nguyên';
   static const optionsRedoToast = 'Đang lên lịch lại';
   static const optionsFlag = 'Phương án này chưa ổn?';
   static const optionsFlagBody = 'Báo để AI đề xuất tốt hơn. Phương án và lịch trình của bạn không bị thay đổi.';

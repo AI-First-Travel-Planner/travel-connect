@@ -9,12 +9,13 @@ import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
-import '../../../core/widgets/app_widgets.dart';
-import '../data/mock_planner.dart';
+import '../../../core/widgets/app_mascot.dart';
+import '../../../core/widgets/place_image.dart';
+import '../data/option_photos.dart';
 import 'options_screen.dart';
 
-/// AI đang lên lịch trình (RD-61): chờ, rời màn vẫn chạy, báo khi xong.
-/// Mỗi lúc chỉ chạy một lượt, như prototype.
+/// AI đang lên lịch trình (RD-61): cảnh trời – đồi – La Cà kể việc,
+/// rời màn vẫn chạy, xong thì mừng 2,6 giây rồi tự mở màn chọn phương án.
 class PlanningScreen extends StatefulWidget {
   const PlanningScreen({super.key, required this.draft, this.existingJob});
 
@@ -28,187 +29,285 @@ class PlanningScreen extends StatefulWidget {
 }
 
 class _PlanningScreenState extends State<PlanningScreen> {
-  Timer? _timer;
   late PlanningJob _job;
+  AppState? _state;
+  bool _started = false;
+  bool _leaving = false;
+  Timer? _celebrate;
 
   @override
   void initState() {
     super.initState();
-    final state = AppScope.read(context);
-    if (widget.existingJob != null) {
-      _job = widget.existingJob!;
-    } else if (state.running != null) {
-      _job = state.running!;
-    } else {
-      // Không tạo chuyến trong lúc build: AppState.addTrip phát notifyListeners
-      // sẽ làm ancestor markNeedsBuild giữa build (lỗi setState during build).
-      _job = PlanningJob(draft: widget.draft, trip: state.previewTrip(widget.draft));
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final state = AppScope.read(context);
+      _state = state;
+      final job = widget.existingJob ?? state.running;
+      if (job != null) {
+        _job = job;
+      } else {
         final trip = state.addTrip(widget.draft);
         _job = PlanningJob(draft: widget.draft, trip: trip);
-        state.running = _job;
-        _timer = Timer(const Duration(seconds: 2), () => _finish(state));
-        setState(() {});
-      });
-    }
-    if (_job.done) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _openOptions();
-      });
-    }
+        state.startPlanning(_job);
+      }
+      _started = true;
+      state.addListener(_onChange);
+      setState(() {});
+      if (_job.done) _scheduleCelebration();
+    });
   }
 
-  void _finish(AppState state) {
-    if (!mounted) return;
-    final job = _job;
-    job
-      ..options = MockPlanner.plan(widget.draft, round: job.round, wish: job.wishes)
-      ..done = true;
-    state
-      ..running = null
-      ..results = job;
+  void _onChange() {
+    if (!mounted || !_started) return;
     setState(() {});
-    // Mừng một chút rồi tự mở màn chọn phương án.
-    _timer = Timer(const Duration(milliseconds: 1800), () {
+    if (_job.done) _scheduleCelebration();
+  }
+
+  void _scheduleCelebration() {
+    if (_celebrate != null) return;
+    _celebrate = Timer(const Duration(milliseconds: 2600), () {
       if (mounted && ModalRoute.of(context)?.isCurrent == true) _openOptions();
     });
   }
 
   void _openOptions() {
+    if (!mounted || _leaving) return;
+    _leaving = true;
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => OptionsScreen(job: _job)));
+  }
+
+  void _minimize() {
+    Navigator.of(context).pop();
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text(L10n.planningStillRunning)));
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _celebrate?.cancel();
+    _state?.removeListener(_onChange);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_started) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      );
+    }
     final done = _job.done;
-    final city = _job.trip.destinations.isEmpty ? 'Chuyến mới' : _job.trip.destinations.first.name;
+    final place = _job.trip.destinations.isEmpty ? null : _job.trip.destinations.first;
+    final name = place?.name ?? L10n.tripNewShort;
     final sub = [
       if (_job.draft.hasDates) '${_job.draft.dayCount} ngày',
       if (_job.draft.people != null) '${_job.draft.people} người',
     ].join(', ');
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.onPrimary,
-        leading: IconButton(
-          icon: const Icon(Icons.keyboard_arrow_down),
-          tooltip: L10n.planningMinimize,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(done ? L10n.planningReady : L10n.planning),
-      ),
-      body: AnimatedContainer(
-        duration: AppMotion.slow,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.surfaceVariant, AppColors.background],
-          ),
-        ),
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-                child: Column(
-                  children: [
-                    Text(done ? L10n.planningReady : L10n.planning, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                    const SizedBox(height: 4),
-                    Text(
-                      city,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.numeral.copyWith(color: AppColors.textPrimary, letterSpacing: -1),
-                    ),
-                    if (sub.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(sub, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                    ],
-                    const SizedBox(height: 24),
-                    _Globe(done: done),
-                    const SizedBox(height: 24),
-                    _Tell(done: done),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              child: done
-                  ? AppButton(
-                      label: L10n.planningChoices,
-                      icon: Icons.auto_awesome,
-                      block: true,
-                      onPressed: _openOptions,
-                    )
-                  : Column(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const _Sky(),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final h = box.maxHeight;
+                final w = math.min(box.maxWidth, 430.0);
+                final globeTop = h * 0.286;
+                final tellTop = globeTop + 188;
+                final walkerTop = tellTop + 46;
+                final footTop = math.max(h * 0.831, walkerTop + 140 + 4);
+                final mascotSize = math.min(
+                  done ? 184.0 : 204.0,
+                  math.min(h * 0.2394, (footTop - walkerTop - 4) / 1.142),
+                ).clamp(140.0, 204.0);
+                return Center(
+                  child: SizedBox(
+                    width: w,
+                    height: h,
+                    child: Stack(
                       children: [
-                        Text(
-                          L10n.planningQuick,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
+                        Positioned(
+                          top: h * 0.10,
+                          left: 0,
+                          right: 0,
+                          child: _Say(done: done, name: name, sub: sub),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          L10n.planningKeepUsing,
-                          textAlign: TextAlign.center,
-                          style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                        Positioned(
+                          top: globeTop,
+                          left: 16,
+                          right: 16,
+                          child: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: done
+                                  ? _Fan(photos: OptionPhotos.pick(_job.options, place?.name))
+                                  : _Globe(place: place),
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 12),
-                        AppButton(
-                          label: L10n.planningMinimize,
-                          variant: AppButtonVariant.text,
-                          icon: Icons.keyboard_arrow_down,
-                          block: true,
-                          onPressed: () => Navigator.of(context).pop(),
+                        Positioned(
+                          top: tellTop,
+                          left: 16,
+                          right: 16,
+                          child: Center(child: _Tell(done: done)),
+                        ),
+                        Positioned(
+                          top: walkerTop,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: AppMascot(size: mascotSize, mood: done ? MascotMood.happy : MascotMood.hi),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 20,
+                          right: 20,
+                          top: footTop,
+                          child: _Foot(done: done),
+                        ),
+                        Positioned(
+                          left: 12,
+                          top: 44,
+                          child: IconButton(
+                            onPressed: _minimize,
+                            tooltip: L10n.planningMinimize,
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppColors.onPrimary.withValues(alpha: 0.2),
+                              foregroundColor: AppColors.onPrimary,
+                            ),
+                            icon: const Icon(Icons.keyboard_arrow_down),
+                          ),
                         ),
                       ],
                     ),
+                  ),
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Quả địa cầu có ảnh điểm đến và các biểu tượng bay quanh (bản Flutter của `.globe`).
-class _Globe extends StatefulWidget {
-  const _Globe({required this.done});
+class _Sky extends StatelessWidget {
+  const _Sky();
+
+  @override
+  Widget build(BuildContext context) {
+    final base = AppColors.primary;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.30, 0.54, 0.70, 1],
+          colors: [
+            base,
+            Color.alphaBlend(base.withValues(alpha: 0.55), AppColors.surface),
+            Color.alphaBlend(base.withValues(alpha: 0.28), AppColors.surface),
+            Color.alphaBlend(AppColors.warningContainer, AppColors.surface),
+            AppColors.warningContainer,
+          ],
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 120,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: Color.alphaBlend(AppColors.success.withValues(alpha: 0.6), AppColors.textPrimary)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Say extends StatelessWidget {
+  const _Say({required this.done, required this.name, required this.sub});
 
   final bool done;
+  final String name;
+  final String sub;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = AppTypography.display;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          Text(
+            done ? L10n.planningReady : L10n.planning,
+            textAlign: TextAlign.center,
+            style: AppTypography.body.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w600),
+          ),
+          Transform.rotate(
+            angle: -3 * math.pi / 180,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: base.copyWith(
+                    color: AppColors.warningContainer,
+                    fontWeight: FontWeight.w700,
+                    shadows: [
+                      Shadow(color: AppColors.textPrimary, offset: const Offset(0, 5), blurRadius: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (sub.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              sub,
+              textAlign: TextAlign.center,
+              style: AppTypography.body.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Globe extends StatefulWidget {
+  const _Globe({this.place});
+
+  final Destination? place;
 
   @override
   State<_Globe> createState() => _GlobeState();
 }
 
 class _GlobeState extends State<_Globe> with SingleTickerProviderStateMixin {
-  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 12));
+  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 24))..repeat();
 
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.done) _spin.repeat();
-  }
-
-  @override
-  void didUpdateWidget(covariant _Globe oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.done) {
-      _spin.stop();
-    } else if (!_spin.isAnimating) {
-      _spin.repeat();
-    }
-  }
+  static const _orbit = [
+    Icons.photo_camera_outlined,
+    Icons.bed_outlined,
+    Icons.restaurant_outlined,
+    Icons.directions_car_outlined,
+    Icons.beach_access_outlined,
+  ];
 
   @override
   void dispose() {
@@ -218,47 +317,59 @@ class _GlobeState extends State<_Globe> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    const orbit = [Icons.photo_camera_outlined, Icons.hotel_outlined, Icons.restaurant_outlined, Icons.directions_car_outlined, Icons.beach_access_outlined];
     return SizedBox(
-      width: 220,
-      height: 220,
+      width: 188,
+      height: 188,
       child: Stack(
+        clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          Container(
-            width: 150,
-            height: 150,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceVariant,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.surfaceVariant, width: 6),
-              boxShadow: AppShadows.card,
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.onPrimary,
+                shape: BoxShape.circle,
+                boxShadow: AppShadows.globe,
+              ),
+              padding: const EdgeInsets.all(6),
+              child: ClipOval(
+                child: ColoredBox(
+                  color: AppColors.warningContainer,
+                  child: widget.place == null
+                      ? Center(child: Icon(Icons.map_outlined, size: 84, color: AppColors.textPrimary))
+                      : PlaceImage(name: PlaceImage.keyFor(widget.place!.name)),
+                ),
+              ),
             ),
-            child: Icon(widget.done ? Icons.check_rounded : Icons.map_outlined, size: 56, color: AppColors.primary),
           ),
           AnimatedBuilder(
             animation: _spin,
             builder: (_, _) => Transform.rotate(
               angle: _spin.value * 2 * math.pi,
               child: SizedBox(
-                width: 220,
-                height: 220,
+                width: 188,
+                height: 188,
                 child: Stack(
+                  clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
-                    for (var i = 0; i < orbit.length; i++)
+                    for (var i = 0; i < _orbit.length; i++)
                       Transform.translate(
                         offset: Offset(
-                          100 * math.cos(2 * math.pi * i / orbit.length),
-                          100 * math.sin(2 * math.pi * i / orbit.length),
+                          112 * math.cos(2 * math.pi * i / _orbit.length - math.pi / 2),
+                          112 * math.sin(2 * math.pi * i / _orbit.length - math.pi / 2),
                         ),
                         child: Transform.rotate(
                           angle: -_spin.value * 2 * math.pi,
                           child: Container(
                             width: 40,
                             height: 40,
-                            decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle, boxShadow: AppShadows.card),
-                            child: Icon(orbit[i], size: 20, color: AppColors.primary),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              shape: BoxShape.circle,
+                              boxShadow: AppShadows.card,
+                            ),
+                            child: Icon(_orbit[i], size: 20, color: AppColors.primary),
                           ),
                         ),
                       ),
@@ -273,46 +384,192 @@ class _GlobeState extends State<_Globe> with SingleTickerProviderStateMixin {
   }
 }
 
-/// Việc AI làm, kể lần lượt; xong thì thay bằng lời chúc.
+class _Fan extends StatelessWidget {
+  const _Fan({this.photos = const []});
+
+  final List<String> photos;
+
+  static const _turns = [(-94.0, -8.0), (0.0, 0.0), (94.0, 8.0)];
+
+  @override
+  Widget build(BuildContext context) {
+    final count = photos.isEmpty ? _turns.length : photos.length.clamp(1, 3);
+    final start = (_turns.length - count) ~/ 2;
+    final order = [for (var i = 0; i < count; i++) i];
+    if (count == 3) order..removeAt(1)..add(1);
+    return SizedBox(
+      width: 300,
+      height: 170,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          for (final i in order)
+            Positioned(
+              top: 8,
+              child: Transform.translate(
+                offset: Offset(_turns[start + i].$1, 0),
+                child: Transform.rotate(
+                  angle: _turns[start + i].$2 * math.pi / 180,
+                  alignment: Alignment.bottomCenter,
+                  child: Container(
+                    width: 112,
+                    height: 156,
+                    decoration: BoxDecoration(
+                      color: AppColors.onPrimary,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: AppShadows.dialog,
+                    ),
+                    padding: const EdgeInsets.all(5),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(17),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          PlaceImage(name: _photoAt(i)),
+                          Positioned(
+                            left: 8,
+                            top: 8,
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: AppColors.warningContainer, shape: BoxShape.circle),
+                              child: Text('${i + 1}',
+                                  style: AppTypography.bodySm.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _photoAt(int i) => photos.isEmpty ? 'palms' : photos[i % photos.length];
+}
+
 class _Tell extends StatelessWidget {
   const _Tell({required this.done});
 
   final bool done;
 
   static const _items = [
-    (Icons.place_outlined, 'Mình chọn nơi đáng ghé'),
-    (Icons.schedule, 'Xếp giờ cho thong thả'),
-    (Icons.route, 'Tính đường đi lại'),
-    (Icons.restaurant_outlined, 'Tìm quán ăn gần đó'),
+    (Icons.place_outlined, L10n.planningStepPlace),
+    (Icons.schedule, L10n.planningStepTime),
+    (Icons.route, L10n.planningStepRoute),
+    (Icons.restaurant_outlined, L10n.planningStepFood),
   ];
 
   @override
   Widget build(BuildContext context) {
-    if (done) {
-      return Row(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        width: 250,
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: AppShadows.card,
+        ),
+        child: done
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.celebration_outlined, size: 20, color: AppColors.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      L10n.planningOptions,
+                      maxLines: 1,
+                      style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                    ),
+                  ],
+                ),
+              )
+            : _Steps(items: _items),
+      ),
+    );
+  }
+}
+
+class _Steps extends StatefulWidget {
+  const _Steps({required this.items});
+
+  final List<(IconData, String)> items;
+
+  @override
+  State<_Steps> createState() => _StepsState();
+}
+
+class _StepsState extends State<_Steps> {
+  Timer? _timer;
+  int _i = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (mounted) setState(() => _i = (_i + 1) % widget.items.length);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, text) = widget.items[_i];
+    return AnimatedSwitcher(
+      duration: AppMotion.base,
+      child: Row(
+        key: ValueKey(_i),
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.celebration_outlined, color: AppColors.primary),
+          Icon(icon, size: 20, color: AppColors.primary),
           const SizedBox(width: 8),
-          Flexible(child: Text(L10n.planningOptions, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600))),
-        ],
-      );
-    }
-    return Column(
-      children: [
-        for (var i = 0; i < _items.length; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(_items[i].$1, size: 18, color: AppColors.primary),
-                const SizedBox(width: 8),
-                Flexible(child: Text(_items[i].$2, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary))),
-              ],
+          Flexible(
+            child: Text(
+              text,
+              style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
             ),
           ),
-      ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Foot extends StatelessWidget {
+  const _Foot({required this.done});
+
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      TextSpan(
+        children: done
+            ? [TextSpan(text: L10n.planningOpening)]
+            : [
+                TextSpan(text: '${L10n.planningQuick}\n', style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
+                TextSpan(text: L10n.planningKeepUsing),
+              ],
+      ),
+      textAlign: TextAlign.center,
+      style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary),
     );
   }
 }
