@@ -256,6 +256,34 @@ void main() {
       expect(find.text(L10n.authLiveError), findsNothing);
     });
 
+    testWidgets('BUG-014: sang RD-72 thì ô đang nhập đã bỏ focus, bàn phím không mang sang', (tester) async {
+      when(() => repository.registerWithEmail(
+            displayName: any(named: 'displayName'),
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+            termsVersion: any(named: 'termsVersion'),
+          )).thenAnswer((_) async => Ok(_account()));
+      bool? typingAtVerify;
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light(),
+        home: AuthScreen(
+          initialPage: AuthPage.signup,
+          repository: repository,
+          onVerifyEmail: (email) async {
+            typingAtVerify = FocusManager.instance.primaryFocus?.context?.widget is EditableText;
+            return false;
+          },
+        ),
+      ));
+
+      await fillSignup(tester);
+      await tester.showKeyboard(find.byType(TextField).at(2));
+      await tapVisible(tester, find.text(L10n.authCreateAccount).last);
+
+      expect(typingAtVerify, isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
     testWidgets('form chưa hợp lệ thì không gọi backend', (tester) async {
       await tester.pumpWidget(host(AuthPage.signup));
 
