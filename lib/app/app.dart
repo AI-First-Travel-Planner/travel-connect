@@ -128,6 +128,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   /// Đăng xuất thật: xoá phiên, về màn chào RD-71 a; chuyến đi vẫn còn.
   void _signOut() {
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    _appState.resetMe();
     setState(() {
       _launch
         ..signedIn = false

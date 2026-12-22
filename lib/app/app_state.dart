@@ -42,6 +42,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void resetMe() {
+    me.setFrom(MeProfile());
+    notifyListeners();
+  }
+
   /// Theo dõi / bỏ theo dõi một người ở tấm người theo dõi (RD-36).
   void toggleFollow(String name) {
     if (!me.following.remove(name)) me.following.add(name);

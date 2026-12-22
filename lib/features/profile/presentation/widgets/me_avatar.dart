@@ -11,6 +11,7 @@ class MeAvatar extends StatelessWidget {
   const MeAvatar({
     super.key,
     this.photo,
+    this.name = '',
     this.size = 100,
     this.onTap,
     this.showCamera = true,
@@ -18,6 +19,7 @@ class MeAvatar extends StatelessWidget {
 
   /// Khoá ảnh trong `assets/photos`; `null` là hình mặc định.
   final String? photo;
+  final String name;
   final double size;
   final VoidCallback? onTap;
   final bool showCamera;
