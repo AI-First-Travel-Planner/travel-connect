@@ -1,4 +1,5 @@
 import '../domain/itinerary.dart';
+import '../domain/itinerary_repository.dart';
 import 'dto/itinerary_dto.dart';
 
 /// `HH:mm` → số phút sau nửa đêm.
@@ -133,6 +134,16 @@ extension PlaceDtoMapper on PlaceDto {
           : PlacePrice(amountVnd: cost.amountVnd, status: _enum(_statuses, cost.status, DataStatus.unknown)),
       providerUrl: providerUrl,
     );
+  }
+}
+
+extension PlaceSearchResultDtoMapper on PlaceSearchResultDto {
+  /// `null` với dòng tour hoặc dòng không có nơi: dự phòng chỉ là nơi.
+  PlaceCandidate? toDomain() {
+    final kindValue = _enum(_kinds, kind, ActivityKind.unknown);
+    final row = place;
+    if (row == null || kindValue == ActivityKind.tour) return null;
+    return PlaceCandidate(kind: kindValue, place: row.toDomain());
   }
 }
 

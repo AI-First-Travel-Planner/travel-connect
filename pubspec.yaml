@@ -91,6 +91,8 @@ flutter:
     - assets/fixtures/trip/
     # Lịch trình (TASK-028): chỉ test đọc; bản dev và bản thật dựng repo giả không có loader.
     - assets/fixtures/itinerary/
+    # Chi tiêu (TASK-029): chỉ test đọc, như lịch trình.
+    - assets/fixtures/expense/
     - assets/images/
 
   # An image asset can refer to one or more resolution-specific "variants", see

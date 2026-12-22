@@ -835,6 +835,51 @@ abstract final class L10n {
   static String activityOpeningOn(String weekday) => '$activityOpeningHours · $weekday';
   static String activityDayRow(String weekday, int day, int month) => '$weekday, $day thg $month';
 
+  // RD-57c, 57f, 57h (TASK-029): dự phòng, ghi chú, ngân sách, chi tiêu của một hoạt động.
+  static const activityNote = 'Ghi chú';
+  static const activityExpense = 'Chi tiêu';
+  static const activityBackup = 'Dự phòng';
+  static const activityBackupSwap = 'Đổi sang';
+  static const activityBackupAdd = 'Thêm dự phòng';
+  static const activityBackupHint = 'Để sẵn một nơi khác, phòng khi mưa hoặc hết chỗ.';
+  static const activityBackupNone = 'Chưa có nơi phù hợp quanh đây.';
+  static const activityBudgetSet = 'Đặt ngân sách';
+  static const activityBudgetEdit = 'Sửa ngân sách';
+  static const activityBudgetTitle = 'Ngân sách cho nơi này';
+  static const activityBudgetSave = 'Lưu ngân sách';
+  static const activityBudgetSaved = 'Đã lưu ngân sách';
+  static const activityPlannedUnknown = 'Dự kiến chưa xác định';
+  static const activitySpentUnknown = 'Đã chi chưa xác định';
+  static const activityNoteAdd = 'Thêm ghi chú';
+  static const activityNoteHint = 'Nhớ mang theo, số điện thoại, mã đặt chỗ…';
+  static const activityNoteSave = 'Lưu ghi chú';
+  static const activityNoteSaved = 'Đã lưu ghi chú';
+  static const activityNoteEmpty = 'Chưa có ghi chú';
+  static const activityExpenseEmpty = 'Chưa có chi tiêu nào';
+  static const expenseAdd = 'Thêm chi tiêu';
+  static const expenseAmount = 'Số tiền';
+  static const expenseCategory = 'Nhóm chi phí';
+  static const expenseDescription = 'Mô tả';
+  static const expenseDescriptionHint = 'Chi cho việc gì?';
+  static const expenseDate = 'Ngày chi';
+  static const expenseWhere = 'Ở đâu';
+  static const expenseMissingAmount = 'số tiền';
+  static const expenseMissingCategory = 'nhóm chi phí';
+  static const expenseDiscardTitle = 'Bỏ thay đổi vừa nhập?';
+  static const expenseStay = 'Ở lại';
+  static const expenseDiscard = 'Bỏ';
+  static const expenseSaved = 'Đã lưu';
+  static const expenseAmountRequired = 'Nhập số tiền.';
+  static const expenseCategoryRequired = 'Chọn nhóm chi phí.';
+  static String activityBackupSwapped(String name) => 'Đã đổi sang $name';
+  static String activityBackupRemove(String name) => 'Bỏ $name';
+  static String activityRatingPoints(String rating) => '$rating điểm';
+  static String activityPlanned(String amount) => 'Dự kiến $amount';
+  static String activitySpent(String amount) => 'Đã chi $amount';
+  static String expenseMissing(List<String> parts) => 'Còn thiếu: ${parts.join(', ')}';
+  static String expenseSavedUsed(int percent) => 'Đã lưu. Đã dùng $percent% ngân sách';
+  static String expenseSavedOver(String amount) => 'Đã lưu. Vượt ngân sách $amount';
+
   // Phương tiện từng chặng: nhãn theo prototype man-63 (LEG) và design RD-58.
   static const transportWalking = 'Đi bộ';
   static const transportMotorbike = 'Xe máy';
@@ -844,4 +889,12 @@ abstract final class L10n {
   static const transportFerry = 'Tàu thuỷ';
   static const transportPlane = 'Máy bay';
   static const transportTaxi = 'Taxi, xe công nghệ';
+
+  // Nhóm chi phí (design RD-22, `expense.md` §3.2).
+  static const expenseFood = 'Ăn uống';
+  static const expenseTransport = 'Di chuyển';
+  static const expenseLodging = 'Lưu trú';
+  static const expenseTickets = 'Vé';
+  static const expenseShopping = 'Mua sắm';
+  static const expenseOther = 'Phát sinh';
 }

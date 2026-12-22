@@ -8,6 +8,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/trip_expense/domain/trip_expense.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
@@ -15,6 +16,7 @@ import '../domain/itinerary.dart';
 import '../domain/itinerary_repository.dart';
 import '../state/activity_detail_controller.dart';
 import 'activity_detail_sheets.dart';
+import 'activity_extras_sheets.dart';
 
 export 'activity_detail_sheets.dart' show activityWheelItemExtent;
 
@@ -55,6 +57,8 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
       activityDetailControllerProvider(widget.tripId);
 
   ActivityDetailController get _controller => ref.read(_provider.notifier);
+
+  ActivityExpenseKey get _expenseKey => (tripId: widget.tripId, activityId: widget.activityId);
 
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason> _snack(
     String text, {
@@ -106,6 +110,9 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
     switch (failure) {
       case ApiFailure(code: 'ITINERARY_ACTIVITY_NOT_FOUND'):
         _gone();
+      case ApiFailure(code: 'ITINERARY_NO_BACKUP'):
+        _snack(failure.displayMessage ?? l10n.stateErrorMessage);
+        _controller.reload();
       case ApiFailure(code: 'ITINERARY_ACTIVITY_VERSION_CONFLICT'):
         _conflict(failure.displayMessage ?? L10n.activityConflict);
       case ApiFailure(:final fieldErrors) when fieldErrors.any((e) => e.code == 'ITINERARY_ORDER_MISMATCH'):
@@ -218,9 +225,81 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
     );
   }
 
+  Future<void> _addBackup() async {
+    final place = await showBackupSheet(context, load: () => _controller.backupCandidates(widget.activityId));
+    final activity = ref.read(_provider).value?.find(widget.activityId)?.activity;
+    if (place == null || activity == null || !mounted) return;
+    await _patch(ActivityPatch(version: activity.version, backupPlaceId: (value: place.id)));
+  }
+
+  Future<void> _swapBackup(ItineraryActivity activity) => _guard(() async {
+    final name = activity.backup?.name;
+    final result = await _controller.swapBackup(activity.id);
+    if (!mounted || result == null) return;
+    switch (result) {
+      case Ok(:final value):
+        _snackWithUndo(L10n.activityBackupSwapped(name ?? ''), value.undoToken);
+      case Err(:final failure):
+        _handleFailure(failure, retry: () => _swapBackup(activity));
+    }
+  });
+
+  Future<void> _removeBackup(ItineraryActivity activity) => _patch(
+    ActivityPatch(version: activity.version, backupPlaceId: (value: null)),
+    message: L10n.activityDeleted,
+  );
+
+  Future<void> _editNote(ItineraryActivity activity) async {
+    final note = await showNoteSheet(context, initial: activity.note);
+    if (note == null || note == activity.note || !mounted) return;
+    final current = ref.read(_provider).value?.find(activity.id)?.activity ?? activity;
+    await _patch(
+      ActivityPatch(version: current.version, note: (value: note)),
+      message: L10n.activityNoteSaved,
+    );
+  }
+
+  Future<void> _removeNote(ItineraryActivity activity) => _patch(
+    ActivityPatch(version: activity.version, note: (value: null)),
+    message: L10n.activityDeleted,
+  );
+
+  Future<void> _editBudget(ItineraryActivity activity) async {
+    final budget = await showBudgetSheet(context, initial: activity.budgetVnd);
+    if (budget == null || budget == activity.budgetVnd || !mounted) return;
+    final current = ref.read(_provider).value?.find(activity.id)?.activity ?? activity;
+    await _patch(
+      ActivityPatch(version: current.version, budgetVnd: (value: budget)),
+      message: L10n.activityBudgetSaved,
+    );
+  }
+
+  /// Màn "Thêm chi tiêu" (RD-57h); lưu xong báo theo `budgetAlert` (AC-CD-54.2), không chặn khi vượt.
+  Future<void> _addExpense(ItineraryActivity activity) async {
+    final expenses = ref.read(activityExpensesProvider(_expenseKey).notifier);
+    final added = await Navigator.of(context).push<ExpenseAdded>(
+      MaterialPageRoute(
+        builder: (_) => AddExpenseScreen(
+          placeName: activity.place.name,
+          kind: activity.kind,
+          date: activity.date,
+          activityId: activity.id,
+          onSubmit: expenses.add,
+        ),
+      ),
+    );
+    if (added == null || !mounted) return;
+    _snack(switch (added.budgetAlert) {
+      BudgetAlert.reached80 when added.usedPercent != null => L10n.expenseSavedUsed(added.usedPercent!),
+      BudgetAlert.exceeded100 when added.remainingVnd != null => L10n.expenseSavedOver(money(-added.remainingVnd!)),
+      _ => L10n.expenseSaved,
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(_provider);
+    final expenses = ref.watch(activityExpensesProvider(_expenseKey));
     final hit = value.value?.find(widget.activityId);
     if (value.hasValue && !value.isLoading && hit == null && !_closing) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _gone());
@@ -273,6 +352,18 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
                 message: L10n.activityStartsAt(clock(time)),
               ),
               onPin: (pinned) => _patch(ActivityPatch(version: hit.activity.version, isPinned: pinned)),
+              extras: _Extras(
+                activity: hit.activity,
+                expenses: expenses,
+                onNote: () => _editNote(hit.activity),
+                onRemoveNote: () => _removeNote(hit.activity),
+                onExpense: () => _addExpense(hit.activity),
+                onAddBackup: _addBackup,
+                onSwapBackup: () => _swapBackup(hit.activity),
+                onRemoveBackup: () => _removeBackup(hit.activity),
+                onBudget: () => _editBudget(hit.activity),
+                onRetryExpenses: () => ref.read(activityExpensesProvider(_expenseKey).notifier).reload(),
+              ),
             );
           },
         ),
@@ -292,6 +383,7 @@ class _Body extends StatelessWidget {
     required this.onStay,
     required this.onShift,
     required this.onPin,
+    required this.extras,
   });
 
   final Itinerary itinerary;
@@ -303,6 +395,7 @@ class _Body extends StatelessWidget {
   final VoidCallback onStay;
   final ValueChanged<int> onShift;
   final ValueChanged<bool> onPin;
+  final _Extras extras;
 
   @override
   Widget build(BuildContext context) {
@@ -318,8 +411,8 @@ class _Body extends StatelessWidget {
         .nonNulls
         .firstOrNull;
 
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 32),
+    // Hàng chip đứng yên dưới thanh trên: phần dưới dài (TASK-029) cuộn mà vẫn thấy ngày, giờ, thời lượng.
+    return Column(
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -340,62 +433,75 @@ class _Body extends StatelessWidget {
             ],
           ),
         ),
-        _PlaceCard(activity: activity, city: city),
-        if (warnings.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.warningContainer,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Semantics(
-                liveRegion: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final line in warnings)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(Icons.warning_amber_rounded, size: 18, color: AppColors.onWarningContainer),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                line,
-                                style: AppTypography.bodySm.copyWith(
-                                  color: AppColors.onWarningContainer,
-                                  fontWeight: FontWeight.w600,
-                                ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 32),
+            children: [
+              _PlaceCard(activity: activity, city: city),
+              if (warnings.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.warningContainer,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final line in warnings)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(Icons.warning_amber_rounded, size: 18, color: AppColors.onWarningContainer),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      line,
+                                      style: AppTypography.bodySm.copyWith(
+                                        color: AppColors.onWarningContainer,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
+                          if (suggestion != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: AppButton(
+                                label: L10n.activityShiftTo(clock(suggestion)),
+                                variant: AppButtonVariant.tonal,
+                                onPressed: () => onShift(suggestion),
+                              ),
+                            ),
+                        ],
                       ),
-                    if (suggestion != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: AppButton(
-                          label: L10n.activityShiftTo(clock(suggestion)),
-                          variant: AppButtonVariant.tonal,
-                          onPressed: () => onShift(suggestion),
-                        ),
-                      ),
-                  ],
+                    ),
+                  ),
                 ),
+              const SizedBox(height: 12),
+              extras.actions(),
+              extras.backupRow(),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                value: activity.isPinned,
+                onChanged: onPin,
+                title: Text(L10n.pin, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
+                subtitle: Text(L10n.activityPinHint, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
               ),
-            ),
+              extras.budget(),
+              ...extras.noteSection(),
+              ...extras.expenseSection(context),
+            ],
           ),
-        const SizedBox(height: 8),
-        SwitchListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-          value: activity.isPinned,
-          onChanged: onPin,
-          title: Text(L10n.pin, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
-          subtitle: Text(L10n.activityPinHint, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
         ),
       ],
     );
@@ -611,3 +717,200 @@ String _transportLabel(TransportMode? mode) => switch (mode) {
       TransportMode.taxiRideHailing => L10n.transportTaxi,
       TransportMode.unknown => L10n.notDetermined,
     };
+
+/// Phần của TASK-029 trên RD-57c: hàng nút, dự phòng, ngân sách, ghi chú, chi tiêu.
+class _Extras {
+  const _Extras({
+    required this.activity,
+    required this.expenses,
+    required this.onNote,
+    required this.onRemoveNote,
+    required this.onExpense,
+    required this.onAddBackup,
+    required this.onSwapBackup,
+    required this.onRemoveBackup,
+    required this.onBudget,
+    required this.onRetryExpenses,
+  });
+
+  final ItineraryActivity activity;
+  final AsyncValue<List<TripExpense>> expenses;
+  final VoidCallback onNote;
+  final VoidCallback onRemoveNote;
+  final VoidCallback onExpense;
+  final VoidCallback onAddBackup;
+  final VoidCallback onSwapBackup;
+  final VoidCallback onRemoveBackup;
+  final VoidCallback onBudget;
+  final VoidCallback onRetryExpenses;
+
+  static const _pad = EdgeInsets.symmetric(horizontal: 16);
+
+  Widget actions() => Padding(
+    padding: _pad,
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        AppButton(label: L10n.activityNote, icon: Icons.edit_note, variant: AppButtonVariant.tonal, onPressed: onNote),
+        AppButton(
+          label: L10n.activityExpense,
+          icon: Icons.receipt_long_outlined,
+          variant: AppButtonVariant.tonal,
+          onPressed: onExpense,
+        ),
+      ],
+    ),
+  );
+
+  /// Một dự phòng mỗi hoạt động (contract §3.3): có thì một dòng, chưa có thì chip "Thêm dự phòng".
+  Widget backupRow() {
+    final backup = activity.backup;
+    if (backup == null) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: AppChip(label: L10n.activityBackupAdd, icon: Icons.add, selected: false, onPressed: onAddBackup),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 4, 0),
+      child: Row(
+        children: [
+          Icon(Icons.swap_horiz, size: 20, color: AppColors.textSecondary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(L10n.activityBackup, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+                Text(backup.name, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+          AppButton(label: L10n.activityBackupSwap, variant: AppButtonVariant.text, onPressed: onSwapBackup),
+          IconButton(
+            tooltip: L10n.activityBackupRemove(backup.name),
+            icon: const Icon(Icons.close),
+            onPressed: onRemoveBackup,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// "Dự kiến" = ngân sách hoạt động, không có thì giá nơi khi biết; không ghi 0 cho thứ chưa biết.
+  Widget budget() {
+    final price = activity.place.price;
+    final planned = activity.budgetVnd ?? (price.status == DataStatus.known ? price.amountVnd : null);
+    final spent = expenses.hasValue && !expenses.hasError
+        ? expenses.requireValue.fold<int>(0, (sum, e) => sum + e.amountVnd)
+        : null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    planned == null ? L10n.activityPlannedUnknown : L10n.activityPlanned(money(planned)),
+                    style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    spent == null ? L10n.activitySpentUnknown : L10n.activitySpent(money(spent)),
+                    style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            AppButton(
+              label: activity.budgetVnd == null ? L10n.activityBudgetSet : L10n.activityBudgetEdit,
+              variant: AppButtonVariant.text,
+              onPressed: onBudget,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> noteSection() {
+    final note = activity.note;
+    return [
+      AppSection(title: L10n.activityNote),
+      if (note == null || note.isEmpty)
+        Padding(
+          padding: _pad,
+          child: Text(L10n.activityNoteEmpty, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+        )
+      else
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 4, 0),
+          child: Row(
+            children: [
+              Expanded(child: Text(note, style: AppTypography.body)),
+              IconButton(tooltip: L10n.delete, icon: const Icon(Icons.delete_outline), onPressed: onRemoveNote),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  /// Bốn trạng thái của riêng mục "Chi tiêu"; lỗi ở đây không chặn phần còn lại của màn (FR-T029-6).
+  List<Widget> expenseSection(BuildContext context) {
+    final l10n = context.l10n;
+    Widget body;
+    if (expenses.hasError) {
+      final offline = expenses.error is OfflineFailure;
+      body = AppBanner(
+        text: offline ? l10n.stateOfflineMessage : l10n.stateErrorMessage,
+        tone: offline ? AppBannerTone.warning : AppBannerTone.info,
+        action: TextButton(onPressed: onRetryExpenses, child: Text(L10n.retry)),
+      );
+    } else if (!expenses.hasValue) {
+      body = Container(
+        key: const Key('activity-expenses-loading'),
+        height: 48,
+        decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppRadius.md)),
+      );
+    } else if (expenses.requireValue.isEmpty) {
+      body = Text(L10n.activityExpenseEmpty, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary));
+    } else {
+      body = Column(
+        children: [
+          for (final e in expenses.requireValue)
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Row(
+                children: [
+                  Icon(expenseCategoryIcon(e.category), size: 20, color: AppColors.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(e.description, style: AppTypography.body),
+                        Text(dayMonth(e.date), style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(money(e.amountVnd), style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+    return [AppSection(title: L10n.activityExpense), Padding(padding: _pad, child: body)];
+  }
+}

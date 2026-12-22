@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/mock/fixture_loader.dart';
+import 'package:travel_connect/core/shared/trip_expense/data/dto/expense_dto.dart';
+import 'package:travel_connect/core/shared/trip_expense/data/expense_mapper.dart';
+import 'package:travel_connect/core/shared/trip_expense/domain/trip_expense.dart';
 import 'package:travel_connect/core/shared/trip_list/data/dto/trip_manage_dto.dart';
 import 'package:travel_connect/features/itinerary/data/dto/itinerary_dto.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_mapper.dart';
@@ -90,5 +93,32 @@ void main() {
     expect(odd.place.rating, isNull);
     expect(odd.place.ratingCount, isNull);
     expect(odd.warnings.single.type, WarningType.unknown);
+  });
+
+  test('TC-01 (TASK-029) · nơi dự phòng và khoản chi mẫu qua DTO + mapper, chịu được field và category lạ', () async {
+    final places = (await loader.load('itinerary/places_trip_b0001')) as Map<String, dynamic>;
+    final rows = places['data'] as List;
+    final candidates = [
+      for (final row in rows) PlaceSearchResultDto.fromJson(row as Map<String, dynamic>).toDomain(),
+    ];
+    expect(candidates.nonNulls, hasLength(rows.length));
+    expect(candidates.where((c) => c!.kind == ActivityKind.attraction).length, greaterThanOrEqualTo(4));
+    expect(candidates.where((c) => c!.kind == ActivityKind.dining).length, greaterThanOrEqualTo(2));
+    expect(candidates.any((c) => c!.place.rating == null), isTrue);
+    final oddPlace = Map<String, dynamic>.of(rows.first as Map<String, dynamic>)..['newField'] = true;
+    expect(PlaceSearchResultDto.fromJson(oddPlace).toDomain()?.place.name, 'Chùa Cầu');
+    expect(PlaceSearchResultDto.fromJson({'kind': 'tour', 'place': null, 'tour': {}}).toDomain(), isNull);
+
+    final expenses = (await loader.load('expense/expenses_trip_b0001')) as Map<String, dynamic>;
+    final row = (expenses['data'] as List).single as Map<String, dynamic>;
+    final expense = ExpenseDto.fromJson(row).toDomain();
+    expect(expense.amountVnd, 450000);
+    expect(expense.category, ExpenseCategory.food);
+    expect(expense.description, 'Bữa tối Quán Bà Dưỡng');
+    expect(expense.activityId, '01900000-0000-7000-8000-0000000a1004');
+    final odd = Map<String, dynamic>.of(row)
+      ..['category'] = 'souvenir'
+      ..['newField'] = 1;
+    expect(ExpenseDto.fromJson(odd).toDomain().category, ExpenseCategory.other);
   });
 }

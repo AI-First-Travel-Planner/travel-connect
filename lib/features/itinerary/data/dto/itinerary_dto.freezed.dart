@@ -3251,4 +3251,301 @@ as String?,
 
 }
 
+
+/// @nodoc
+mixin _$PlaceSearchResultDto {
+
+ String get kind; PlaceDto? get place;
+/// Create a copy of PlaceSearchResultDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PlaceSearchResultDtoCopyWith<PlaceSearchResultDto> get copyWith => _$PlaceSearchResultDtoCopyWithImpl<PlaceSearchResultDto>(this as PlaceSearchResultDto, _$identity);
+
+  /// Serializes this PlaceSearchResultDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PlaceSearchResultDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaceSearchResultDto&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.place, _this.place) || other.place == _this.place));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as PlaceSearchResultDto;
+  return Object.hash(runtimeType,_this.kind,_this.place);
+}
+
+@override
+String toString() {
+  final _this = this as PlaceSearchResultDto;
+  return 'PlaceSearchResultDto(kind: ${_this.kind}, place: ${_this.place})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PlaceSearchResultDtoCopyWith<$Res>  {
+  factory $PlaceSearchResultDtoCopyWith(PlaceSearchResultDto value, $Res Function(PlaceSearchResultDto) _then) = _$PlaceSearchResultDtoCopyWithImpl;
+@useResult
+$Res call({
+ String kind, PlaceDto? place
+});
+
+
+$PlaceDtoCopyWith<$Res>? get place;
+
+}
+/// @nodoc
+class _$PlaceSearchResultDtoCopyWithImpl<$Res>
+    implements $PlaceSearchResultDtoCopyWith<$Res> {
+  _$PlaceSearchResultDtoCopyWithImpl(this._self, this._then);
+
+  final PlaceSearchResultDto _self;
+  final $Res Function(PlaceSearchResultDto) _then;
+
+/// Create a copy of PlaceSearchResultDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? kind = null,Object? place = freezed,}) {
+  return _then(PlaceSearchResultDto(
+kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as String,place: freezed == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
+as PlaceDto?,
+  ));
+}
+/// Create a copy of PlaceSearchResultDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PlaceDtoCopyWith<$Res>? get place {
+    if (_self.place == null) {
+    return null;
+  }
+
+  return $PlaceDtoCopyWith<$Res>(_self.place!, (value) {
+    return _then(_self.copyWith(place: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [PlaceSearchResultDto].
+extension PlaceSearchResultDtoPatterns on PlaceSearchResultDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PlaceSearchResultDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PlaceSearchResultDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PlaceSearchResultDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _PlaceSearchResultDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PlaceSearchResultDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PlaceSearchResultDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String kind,  PlaceDto? place)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PlaceSearchResultDto() when $default != null:
+return $default(_that.kind,_that.place);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String kind,  PlaceDto? place)  $default,) {final _that = this;
+switch (_that) {
+case _PlaceSearchResultDto():
+return $default(_that.kind,_that.place);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String kind,  PlaceDto? place)?  $default,) {final _that = this;
+switch (_that) {
+case _PlaceSearchResultDto() when $default != null:
+return $default(_that.kind,_that.place);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _PlaceSearchResultDto implements PlaceSearchResultDto {
+  const _PlaceSearchResultDto({required this.kind, this.place});
+  factory _PlaceSearchResultDto.fromJson(Map<String, dynamic> json) => _$PlaceSearchResultDtoFromJson(json);
+
+@override final  String kind;
+@override final  PlaceDto? place;
+
+/// Create a copy of PlaceSearchResultDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PlaceSearchResultDtoCopyWith<_PlaceSearchResultDto> get copyWith => __$PlaceSearchResultDtoCopyWithImpl<_PlaceSearchResultDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PlaceSearchResultDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaceSearchResultDto&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.place, place) || other.place == place));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,kind,place);
+}
+
+@override
+String toString() {
+    return 'PlaceSearchResultDto(kind: $kind, place: $place)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PlaceSearchResultDtoCopyWith<$Res> implements $PlaceSearchResultDtoCopyWith<$Res> {
+  factory _$PlaceSearchResultDtoCopyWith(_PlaceSearchResultDto value, $Res Function(_PlaceSearchResultDto) _then) = __$PlaceSearchResultDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String kind, PlaceDto? place
+});
+
+
+@override $PlaceDtoCopyWith<$Res>? get place;
+
+}
+/// @nodoc
+class __$PlaceSearchResultDtoCopyWithImpl<$Res>
+    implements _$PlaceSearchResultDtoCopyWith<$Res> {
+  __$PlaceSearchResultDtoCopyWithImpl(this._self, this._then);
+
+  final _PlaceSearchResultDto _self;
+  final $Res Function(_PlaceSearchResultDto) _then;
+
+/// Create a copy of PlaceSearchResultDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? kind = null,Object? place = freezed,}) {
+  return _then(_PlaceSearchResultDto(
+kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as String,place: freezed == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
+as PlaceDto?,
+  ));
+}
+
+/// Create a copy of PlaceSearchResultDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PlaceDtoCopyWith<$Res>? get place {
+    if (_self.place == null) {
+    return null;
+  }
+
+  return $PlaceDtoCopyWith<$Res>(_self.place!, (value) {
+    return _then(_self.copyWith(place: value));
+  });
+}
+}
+
 // dart format on

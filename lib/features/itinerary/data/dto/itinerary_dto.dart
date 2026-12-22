@@ -4,7 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'itinerary_dto.freezed.dart';
 part 'itinerary_dto.g.dart';
 
-// DTO đọc đúng các field TASK-028 §5 dùng từ `itinerary.md` v0.1-draft; field khác bỏ qua.
+// DTO đọc đúng các field TASK-028 §5, TASK-029 §5 dùng từ `itinerary.md` v0.1-draft; field khác bỏ qua.
 // Enum giữ dạng chuỗi để mapper đổi giá trị lạ thành "chưa xác định" thay vì lỗi.
 
 @freezed
@@ -131,4 +131,13 @@ abstract class LegDto with _$LegDto {
     String? transportMode,
   }) = _LegDto;
   factory LegDto.fromJson(Map<String, dynamic> json) => _$LegDtoFromJson(json);
+}
+
+/// Một dòng của §2.2 (`PlaceSearchResult` §3.4): đúng một trong `place`, `tour` khác `null`.
+/// App chỉ dùng dòng là nơi; `tour` không đọc (dự phòng là nơi, §2.4 quy tắc 4).
+@freezed
+abstract class PlaceSearchResultDto with _$PlaceSearchResultDto {
+  @JsonSerializable(explicitToJson: true)
+  const factory PlaceSearchResultDto({required String kind, PlaceDto? place}) = _PlaceSearchResultDto;
+  factory PlaceSearchResultDto.fromJson(Map<String, dynamic> json) => _$PlaceSearchResultDtoFromJson(json);
 }

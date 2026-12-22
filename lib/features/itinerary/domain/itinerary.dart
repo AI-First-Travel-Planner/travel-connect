@@ -102,6 +102,7 @@ class ItineraryActivity {
   /// Thời lượng dùng để tính giờ kết thúc khi đổi giờ bắt đầu.
   int get length => durationMinutes ?? endTime - startTime;
 
+  /// Field có thể xoá ([backup], [note], [budgetVnd]) nhận record: vắng là giữ, `(value: null)` là xoá.
   ItineraryActivity copyWith({
     int? version,
     int? position,
@@ -109,8 +110,12 @@ class ItineraryActivity {
     int? startTime,
     int? endTime,
     int? durationMinutes,
+    ActivityPlace? place,
     bool? isPinned,
     List<ActivityWarning>? warnings,
+    ({ActivityPlace? value})? backup,
+    ({String? value})? note,
+    ({int? value})? budgetVnd,
   }) =>
       ItineraryActivity(
         id: id,
@@ -121,12 +126,12 @@ class ItineraryActivity {
         startTime: startTime ?? this.startTime,
         endTime: endTime ?? this.endTime,
         durationMinutes: durationMinutes ?? this.durationMinutes,
-        place: place,
+        place: place ?? this.place,
         isPinned: isPinned ?? this.isPinned,
         warnings: warnings ?? this.warnings,
-        backup: backup,
-        note: note,
-        budgetVnd: budgetVnd,
+        backup: backup == null ? this.backup : backup.value,
+        note: note == null ? this.note : note.value,
+        budgetVnd: budgetVnd == null ? this.budgetVnd : budgetVnd.value,
       );
 }
 

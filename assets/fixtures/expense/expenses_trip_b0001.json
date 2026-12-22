@@ -1,0 +1,11 @@
+{ "success": true, "data": [
+  { "id": "01900000-0000-7000-8000-0000000e1001", "amountVnd": 450000, "category": "food", "description": "Bữa tối Quán Bà Dưỡng",
+    "date": "2027-01-10", "paidBy": { "memberId": "01900000-0000-7000-8000-0000000c0001", "displayName": "Lan" },
+    "split": { "mode": "equal", "parts": [
+      { "memberId": "01900000-0000-7000-8000-0000000c0001", "displayName": "Lan", "amountVnd": 150000 },
+      { "memberId": "01900000-0000-7000-8000-0000000c0002", "displayName": "Minh", "amountVnd": 150000 },
+      { "memberId": "01900000-0000-7000-8000-0000000c0003", "displayName": "Bà ngoại", "amountVnd": 150000 } ] },
+    "activityId": "01900000-0000-7000-8000-0000000a1004", "receiptUrl": null,
+    "createdBy": { "accountId": "01900000-0000-7000-8000-000000000a01", "displayName": "Lan" },
+    "createdAt": "2027-01-10T13:00:00Z", "version": 1 }
+], "pagination": { "limit": 50, "offset": 0, "total": 1 } }
