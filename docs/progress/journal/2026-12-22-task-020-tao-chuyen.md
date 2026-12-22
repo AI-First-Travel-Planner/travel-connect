@@ -68,3 +68,10 @@ Ghi nhận: Sang chốt "ok, duyệt cả 3, commit lên nhánh task-020 rồi p
 Ghi nhận: Sang chốt "Type B: test theo AsyncStateView" → treo hard rule #3 (`00-authority` §A) cho đúng một test: TC-08 "đang tải" trong `test/features/trip_create/where_screen_remote_test.dart`. Kỳ vọng cũ (thấy `CircularProgressIndicator` ngay) sai so với `AsyncStateView` chung (MASTER §6: 300 ms trống rồi Skeleton). Kỳ vọng mới: sau 300 ms thấy `Skeleton`, chưa có nơi nào, dải chip vẫn hiện, chưa có "Thử lại".
 - Kết quả: `flutter analyze` sạch; `flutter test` 589 đạt, 12 bỏ qua (staging, không truyền URL); coverage toàn hệ 91,2%, tạo chuyến 97,3%, file mới của danh mục 100%. `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
 - Chưa đo: TC-14 có token và thời gian hiện danh mục trên máy thật (§8), chờ chạy app với tài khoản staging.
+- Review (agent `reviewer`, phiên riêng): APPROVE, không blocker. Đã sửa hai nit cơ học: dòng doc trùng trên `WhereScreen`, thụt lề thân `_results`.
+- Còn treo sau review:
+  - S-1: §10 TASK-020 ghi override repository danh mục bằng repository giả; test làm override thẳng `destinationCatalogProvider` (lý do ở trên). Sửa câu chữ §10 ở lần bump spec sau, hoặc Sang ghi nhận cách này.
+  - S-2: TC-14 mới có ca không token (401); ca có token chưa làm vì chưa có cách truyền token cho test staging. Giữ Q1 mở.
+- Lưu ý cho TASK-025:
+  - `Destination ==` không bắc cầu (A có id1 = B không id = C có id2 cùng tên, nhưng A ≠ C). Đừng dùng `Set`, `toSet()` hay khoá `Map` trên `Destination`.
+  - Nháp có "Huế" không `id` mà danh mục cũng có "Huế" có `id`: chạm dòng danh mục sẽ bỏ chọn bản không `id`, chạm lần nữa mới có bản có `id`. TASK-025 gán `id` theo tên trước khi `POST` (Q2) nên không ảnh hưởng dữ liệu gửi đi.
