@@ -18,7 +18,16 @@ Màn hiện cho chọn nhiều phương tiện ở hai nhóm (liên tỉnh, nộ
 - Kiểm tuổi giữ 18–120 như màn hiện tại, chờ OQ-06 / CQ-AC-05. Câu chốt: "Giữ 18–120 như màn hiện tại (Recommended)".
 - Model `TravelProfile` ở `core` không đổi: `trip_info_screen` (TASK-020) còn dùng `far`/`near` cho bản nháp từng chuyến. RD-73 dùng model riêng trong `profile`, đọc/lưu xong chép sang `AppState.profile` để RD-31 vẫn ghi "Theo hồ sơ".
 
-## Việc khi viết TASK-014
+## Đã làm
 
-- Đổi hành vi màn ⇒ sửa design page `rd-73-ho-so-du-lich.md` trước bằng commit `design(rd-73)` (rule 08).
-- TASK-014 chưa có phiếu; chưa làm gì ở mã.
+- `design(rd-73)` 0293095 và `spec(TASK-014)` fecb4ae ở `travel-spec` nhánh `app/spec/task-014` (tách từ `app/spec/task-016`); thêm SP-10. Ghim ở 0011604. Tự soát theo checklist `/task-review`: PASS (18 file, 5 FR, 2 endpoint, 1 màn).
+- `test(TASK-014)` c85dbb3 đỏ trước (thiếu lớp).
+- Code: `domain/travel_preferences.dart` (enum theo §3.3, hồ sơ bất biến, `toLegacy()` chép sang `AppState.profile`), `domain/travel_profile_repository.dart`, `data/` (DTO freezed không có `updatedAt`, `TravelProfileApi`, repository thật và giả), `state/travel_profile_controller.dart` (autoDispose), `profile_screen.dart` đọc/lưu qua controller với 4 trạng thái, lỗi 422 dưới đúng mục, tấm phương tiện chọn một. `data_overrides.dart` gắn repository thật cho bản dev và staging.
+- `test/settings_screen_test.dart`: helper `_test` bọc thêm `_withProfile`, thêm repository giả hồ sơ du lịch; chỉ đổi phần dựng.
+- Kết quả: `flutter analyze` sạch · toàn suite 556 xanh (11 bỏ qua, test staging) · coverage toàn hệ 91.2%, tạo chuyến 97.3%, hồ sơ và xoá tài khoản 93.6% · build debug và `check-android.sh devDebug` đạt.
+
+## Còn mở
+
+- RD-31 chỉ thấy hồ sơ máy chủ khi RD-73 đã mở trong phiên (A2).
+- Export RD-73c còn vẽ chọn nhiều (A4).
+- Chưa chạy SP-10 trên máy thật với staging.
