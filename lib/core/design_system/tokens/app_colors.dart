@@ -2,7 +2,8 @@ import 'dart:ui';
 
 /// Một bảng màu đầy đủ theo vai trò (MASTER §3.1): bản sáng và bản tối.
 ///
-/// Bản sáng giữ các giá trị trung tính tạm của dự án; bản tối lấy từ khối
+/// Bản sáng theo artboard MASTER §3.1 (trừ màu bản đồ), giữ nhãn tạm
+/// tới khi chốt thương hiệu. Bản tối lấy từ khối
 /// `.view.dark` của prototype (`spikes/design/app.css`) và
 /// `spikes/design/design-system/tokens.css`.
 class AppColorPalette {
@@ -49,23 +50,23 @@ class AppColorPalette {
   final List<Color> mapDay;
 
   static const light = AppColorPalette(
-    primary: Color(0xFF37474F), // ⏳ chờ brand
+    primary: Color(0xFF0862D2), // ⏳ chờ brand
     onPrimary: Color(0xFFFFFFFF), // ⏳ chờ brand
     primaryContainer: Color(0xFFE6F0FD), // ⏳ chờ brand
     onPrimaryContainer: Color(0xFF064EA8), // ⏳ chờ brand
-    background: Color(0xFFFAFAFA), // ⏳ chờ brand
+    background: Color(0xFFF1F6FC), // ⏳ chờ brand
     surface: Color(0xFFFFFFFF), // ⏳ chờ brand
-    surfaceVariant: Color(0xFFF0F2F4), // ⏳ chờ brand
-    border: Color(0xFF757575), // ⏳ chờ brand
-    textPrimary: Color(0xFF212121), // ⏳ chờ brand
-    textSecondary: Color(0xFF5F6368), // ⏳ chờ brand
-    textMuted: Color(0xFF616161), // ⏳ chờ brand
-    warning: Color(0xFFB26A00), // ⏳ chờ brand
-    warningContainer: Color(0xFFFFF3E0), // ⏳ chờ brand
-    onWarningContainer: Color(0xFF5D3A00), // ⏳ chờ brand
+    surfaceVariant: Color(0xFFE9F0F8), // ⏳ chờ brand
+    border: Color(0xFF6F8197), // ⏳ chờ brand
+    textPrimary: Color(0xFF0F2137), // ⏳ chờ brand
+    textSecondary: Color(0xFF4A5C73), // ⏳ chờ brand
+    textMuted: Color(0xFF52647B), // ⏳ chờ brand
+    warning: Color(0xFF8F4700), // ⏳ chờ brand
+    warningContainer: Color(0xFFFFEFD6), // ⏳ chờ brand
+    onWarningContainer: Color(0xFF572B00), // ⏳ chờ brand
     error: Color(0xFFB3261E), // ⏳ chờ brand
-    success: Color(0xFF2E7D32), // ⏳ chờ brand
-    info: Color(0xFF1565C0), // ⏳ chờ brand
+    success: Color(0xFF16703F), // ⏳ chờ brand
+    info: Color(0xFF1F5FA8), // ⏳ chờ brand
     focus: Color(0xFF0B57D0), // ⏳ chờ brand
     mapDay: [
       Color(0xFF1565C0), // ⏳ chờ brand
@@ -128,6 +129,8 @@ AppColorPalette _current = AppColorPalette.light;
 
 /// Token màu theo vai trò đang dùng; đổi theo giao diện sáng/tối của app.
 abstract final class AppColors {
+  static const ai = Color(0xFFFFC22E);
+
   static AppColorPalette get palette => _current;
 
   /// Đổi bảng màu theo giao diện đang chọn.

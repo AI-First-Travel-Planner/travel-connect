@@ -60,7 +60,7 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
     final routeWidth = math.min(media.size.width - 48, 312.0);
 
     return Scaffold(
-      backgroundColor: AppColors.textPrimary,
+      backgroundColor: AppOverlay.photoInk,
       body: Stack(
         children: [
           for (var k = 0; k < _pages.length; k++)
@@ -80,11 +80,11 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      AppColors.textPrimary.withValues(alpha: 0.6),
+                      AppOverlay.photoInk.withValues(alpha: 0.6),
                       AppOverlay.transparent,
                       AppOverlay.transparent,
-                      AppColors.textPrimary.withValues(alpha: 0.82),
-                      AppColors.textPrimary,
+                      AppOverlay.photoInk.withValues(alpha: 0.82),
+                      AppOverlay.photoInk,
                     ],
                     stops: const [0, 0.3, 0.42, 0.68, 1],
                   ),
@@ -116,7 +116,7 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
               // Nhãn đã nằm trong Semantics; không loại chữ con ra thì đọc "Bỏ qua" hai lần.
               excludeSemantics: true,
               child: Material(
-                color: AppColors.textPrimary.withValues(alpha: 0.3),
+                color: AppOverlay.photoInk.withValues(alpha: 0.3),
                 shape: const StadiumBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -125,7 +125,7 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                     child: Text(
                       L10n.introSkip,
-                      style: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w600, color: AppColors.onPrimary),
+                      style: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w600, color: AppOverlay.photoWhite),
                     ),
                   ),
                 ),
@@ -151,13 +151,13 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                         children: [
                           Text(
                             '0${_index + 1}',
-                            style: AppTypography.titleLg.copyWith(fontWeight: FontWeight.w800, color: AppColors.onPrimary),
+                            style: AppTypography.titleLg.copyWith(fontWeight: FontWeight.w800, color: AppOverlay.photoWhite),
                           ),
                           Text(
                             ' / 0${_pages.length}',
                             style: AppTypography.bodyMd.copyWith(
                               fontWeight: FontWeight.w600,
-                              color: AppColors.onPrimary.withValues(alpha: 0.6),
+                              color: AppOverlay.photoWhite.withValues(alpha: 0.6),
                             ),
                           ),
                         ],
@@ -261,7 +261,7 @@ class _PageContent extends StatelessWidget {
               style: AppTypography.caption.copyWith(
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.82,
-                color: AppColors.warning,
+                color: AppColors.ai,
               ),
             ),
           ),
@@ -287,7 +287,7 @@ class _PageContent extends StatelessWidget {
             interval: const Interval(0.4, 0.75, curve: AppMotion.easeStandard),
             child: Text(
               page.body,
-              style: AppTypography.body.copyWith(height: 1.5, color: AppColors.onPrimary.withValues(alpha: 0.84)),
+              style: AppTypography.body.copyWith(height: 1.5, color: AppOverlay.photoWhite.withValues(alpha: 0.84)),
             ),
           ),
         ],
@@ -333,7 +333,7 @@ class _RevealWord extends StatelessWidget {
             height: 46 / 40,
             fontWeight: FontWeight.w800,
             letterSpacing: -1,
-            color: highlight ? AppColors.warning : AppColors.onPrimary,
+            color: highlight ? AppColors.ai : AppOverlay.photoWhite,
           ),
         ),
       ),

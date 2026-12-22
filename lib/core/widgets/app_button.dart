@@ -28,9 +28,11 @@ class AppButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
+    final disabled = onPressed == null && !busy;
     final (bg, fg) = switch (variant) {
+      _ when disabled => (AppColors.surfaceVariant, AppColors.textMuted),
       AppButtonVariant.primary => (AppColors.primary, AppColors.onPrimary),
-      AppButtonVariant.tonal => (AppColors.surfaceVariant, AppColors.primary),
+      AppButtonVariant.tonal => (AppColors.primaryContainer, AppColors.onPrimaryContainer),
       AppButtonVariant.secondary => (AppColors.surface, AppColors.primary),
       AppButtonVariant.text => (AppColors.surface.withValues(alpha: 0), AppColors.primary),
       AppButtonVariant.destructive => (AppColors.error, AppColors.onPrimary),
@@ -44,7 +46,7 @@ class AppButton extends StatelessWidget {
           SizedBox(
             width: 18,
             height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onPrimary),
+            child: CircularProgressIndicator(strokeWidth: 2, color: fg),
           )
         else if (icon != null)
           Icon(icon, size: 20),
@@ -59,10 +61,10 @@ class AppButton extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSize.touchMin),
         child: Material(
-          color: enabled ? bg : (variant == AppButtonVariant.text ? AppColors.surface.withValues(alpha: 0) : AppColors.surfaceVariant),
+          color: bg,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            side: variant == AppButtonVariant.secondary
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            side: !disabled && variant == AppButtonVariant.secondary
                 ? BorderSide(color: AppColors.border)
                 : BorderSide.none,
           ),
@@ -74,7 +76,7 @@ class AppButton extends StatelessWidget {
               child: DefaultTextStyle(
                 style: AppTypography.label,
                 child: IconTheme.merge(
-                  data: IconThemeData(color: enabled ? fg : AppColors.textMuted),
+                  data: IconThemeData(color: fg),
                   child: child,
                 ),
               ),

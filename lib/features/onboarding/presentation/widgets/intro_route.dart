@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/tokens/app_colors.dart';
 import '../../../../core/design_system/tokens/app_illustration.dart';
+import '../../../../core/design_system/tokens/app_overlay.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/theme/app_spacing.dart';
 
@@ -89,7 +90,7 @@ class _RoutePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.onPrimary.withValues(alpha: 0.7);
+      ..color = AppOverlay.photoWhite.withValues(alpha: 0.7);
 
     for (var d = 0.0; d < length; d += 8) {
       canvas.drawPath(metric.extractPath(d, math.min(d + 1, length)), track);
@@ -99,27 +100,27 @@ class _RoutePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.warning;
+      ..color = AppColors.ai;
     canvas.drawPath(metric.extractPath(0, length * progress), flown);
 
     for (var k = 0; k < kIntroRoutePoints.length; k++) {
       final on = index >= k;
       final p = kIntroRoutePoints[k];
-      canvas.drawCircle(p, 6, Paint()..color = on ? AppColors.warning : AppColors.textPrimary);
+      canvas.drawCircle(p, 6, Paint()..color = on ? AppColors.ai : AppOverlay.photoInk);
       canvas.drawCircle(
         p,
         6,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = AppColors.onPrimary,
+          ..color = AppOverlay.photoWhite,
       );
       final tp = TextPainter(
         text: TextSpan(
           text: labels[k],
           style: AppTypography.caption.copyWith(
             fontWeight: FontWeight.w700,
-            color: on ? AppColors.onPrimary : AppColors.onPrimary.withValues(alpha: 0.7),
+            color: on ? AppOverlay.photoWhite : AppOverlay.photoWhite.withValues(alpha: 0.7),
             shadows: const [Shadow(color: AppIllustration.shadow, blurRadius: 6, offset: Offset(0, 1))],
           ),
         ),
@@ -141,7 +142,7 @@ class _RoutePainter extends CustomPainter {
           text: String.fromCharCode(icon.codePoint),
           style: AppTypography.headline.copyWith(
             fontFamily: icon.fontFamily,
-            color: AppColors.onPrimary,
+            color: AppOverlay.photoWhite,
             shadows: const [Shadow(color: AppIllustration.shadow, blurRadius: 6, offset: Offset(0, 2))],
           ),
         ),

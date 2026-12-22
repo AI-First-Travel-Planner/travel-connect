@@ -16,13 +16,13 @@ class AppSemanticColors extends ThemeExtension<AppSemanticColors> {
   });
 
   static const AppSemanticColors light = AppSemanticColors(
-    surfaceVariant: Color(0xFFF0F2F4),
-    textMuted: Color(0xFF616161),
-    warning: Color(0xFFB26A00),
-    warningContainer: Color(0xFFFFF3E0),
-    onWarningContainer: Color(0xFF5D3A00),
-    success: Color(0xFF2E7D32),
-    info: Color(0xFF1565C0),
+    surfaceVariant: Color(0xFFE9F0F8),
+    textMuted: Color(0xFF52647B),
+    warning: Color(0xFF8F4700),
+    warningContainer: Color(0xFFFFEFD6),
+    onWarningContainer: Color(0xFF572B00),
+    success: Color(0xFF16703F),
+    info: Color(0xFF1F5FA8),
     focus: Color(0xFF0B57D0),
     mapDay: [
       Color(0xFF1565C0),

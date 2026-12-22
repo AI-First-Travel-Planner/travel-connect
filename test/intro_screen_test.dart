@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/features/onboarding/presentation/intro_screen.dart';
 
 Widget _host({VoidCallback? onFinish, VoidCallback? onSkip}) => MaterialApp(
@@ -10,6 +11,24 @@ Widget _host({VoidCallback? onFinish, VoidCallback? onSkip}) => MaterialApp(
     );
 
 void main() {
+  testWidgets('RD-70 giữ lớp phủ tối và chữ trắng trên ảnh ở giao diện tối', (tester) async {
+    addTearDown(AppColors.reset);
+    AppColors.apply(Brightness.dark);
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.dark(), home: const IntroScreen()));
+    await tester.pump(const Duration(seconds: 2));
+
+    final scrim = tester.widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .map((decoration) => decoration.gradient)
+        .whereType<LinearGradient>()
+        .singleWhere((gradient) => gradient.colors.length == 5);
+    expect(scrim.colors.last, AppColorPalette.light.textPrimary);
+    expect(tester.widget<Text>(find.text(L10n.introSkip)).style?.color, Colors.white);
+    expect(tester.widget<Text>(find.text('01')).style?.color, Colors.white);
+    expect(tester.widget<Icon>(find.byIcon(Icons.arrow_forward)).color, AppColorPalette.dark.onPrimary);
+  });
+
   testWidgets('hiện đủ 3 trang, chuyển trang bằng nút, nút cuối là Bắt đầu', (tester) async {
     await tester.pumpWidget(_host());
     await tester.pump(const Duration(seconds: 2));
