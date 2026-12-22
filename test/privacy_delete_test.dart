@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/launch_store.dart';
@@ -6,11 +7,13 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/presentation/account_delete_screen.dart';
 import 'package:travel_connect/features/profile/presentation/blocked_people_screen.dart';
 import 'package:travel_connect/features/profile/presentation/privacy_screen.dart';
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
 import 'package:travel_connect/features/profile/presentation/text_page_screen.dart';
+import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
 class _Host extends StatefulWidget {
   const _Host({required this.store, required this.state, required this.home, this.onSignOut});
@@ -60,7 +63,12 @@ void _test(
     addTearDown(state.dispose);
     final store = launch ?? LaunchStore(email: 'hoaian@example.com', verified: true);
     setup?.call(state, store);
-    await tester.pumpWidget(_Host(store: store, state: state, home: home, onSignOut: onSignOut));
+    // Cài đặt đọc tên ở khối tài khoản từ hồ sơ (TASK-027): cần `ProviderScope` với repository giả.
+    await tester.pumpWidget(ProviderScope(
+      overrides: [profileRepositoryProvider.overrideWithValue(FakeProfileRepository())],
+      retry: (_, _) => null,
+      child: _Host(store: store, state: state, home: home, onSignOut: onSignOut),
+    ));
     await tester.pumpAndSettle();
     await body(tester, state, store);
   });
