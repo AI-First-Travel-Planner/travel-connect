@@ -43,7 +43,7 @@ class PrivacySheet extends StatelessWidget {
                   onPick(value);
                   Navigator.pop(context);
                 },
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
                   child: Row(

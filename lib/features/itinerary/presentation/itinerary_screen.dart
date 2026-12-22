@@ -134,7 +134,7 @@ class _SpendTab extends StatelessWidget {
               Text(money(spent), style: AppTypography.titleLg),
               const SizedBox(height: 8),
               ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(AppMetrics.pill),
                 child: LinearProgressIndicator(
                   value: ratio,
                   minHeight: 8,

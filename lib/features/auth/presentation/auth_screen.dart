@@ -4,6 +4,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/network/uuid_v7.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -449,7 +450,7 @@ class _AuthScreenState extends State<AuthScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.warningContainer,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -633,7 +634,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
                       color: AppColors.error.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -784,7 +785,7 @@ class _Welcome extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(40)),
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppRadius.lg)),
                   child: Image.asset(
                     'assets/photos/hoian.jpg',
                     fit: BoxFit.cover,
@@ -925,7 +926,7 @@ class _PrimaryButton extends StatelessWidget {
       height: 56,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.6), offset: const Offset(0, 8), blurRadius: 18, spreadRadius: -8)],
         ),
         child: FilledButton(
@@ -935,7 +936,7 @@ class _PrimaryButton extends StatelessWidget {
             foregroundColor: AppColors.onPrimary,
             disabledBackgroundColor: AppColors.primary,
             disabledForegroundColor: AppColors.onPrimary,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
             elevation: 0,
             textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
           ),
@@ -1031,7 +1032,7 @@ class _ConsentCheckbox extends StatelessWidget {
     );
     return InkWell(
       onTap: () => onChanged(!checked),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
@@ -1044,7 +1045,7 @@ class _ConsentCheckbox extends StatelessWidget {
                 height: 24,
                 decoration: BoxDecoration(
                   color: checked ? AppColors.primary : AppOverlay.transparent,
-                  borderRadius: BorderRadius.circular(7),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
                   border: Border.all(
                     color: invalid ? AppColors.error : checked ? AppColors.primary : AppColors.textMuted,
                     width: 2,

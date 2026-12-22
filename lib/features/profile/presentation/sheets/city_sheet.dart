@@ -106,7 +106,7 @@ class _Row extends StatelessWidget {
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               child: SizedBox(
                 width: 56,
                 height: 56,

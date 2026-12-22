@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/tokens/app_colors.dart';
+import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/widgets/app_mascot.dart';
 
@@ -17,7 +18,7 @@ class AuthHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     return ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(AppRadius.lg)),
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(

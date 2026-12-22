@@ -252,7 +252,7 @@ class _HomeScreenState extends State<HomeScreen> {
               width: 36,
               height: 4,
               margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(AppMetrics.pill)),
             ),
             ListTile(
               leading: Icon(Icons.auto_awesome, color: AppColors.primary),
@@ -315,7 +315,7 @@ class _Header extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.primary,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.lg)),
             ),
             child: CustomPaint(painter: _RoutePainter()),
           ),
@@ -333,7 +333,7 @@ class _Header extends StatelessWidget {
                   Flexible(
                     child: InkWell(
                       onTap: onAccount,
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Row(
@@ -449,7 +449,7 @@ class _Composer extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         boxShadow: AppShadows.dialog,
       ),
       child: Column(
@@ -488,7 +488,7 @@ class _Composer extends StatelessWidget {
                 backgroundColor: AppColors.primary,
                 disabledBackgroundColor: AppColors.surfaceVariant,
                 disabledForegroundColor: AppColors.textMuted,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
                 textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
               ),
               icon: const Icon(Icons.auto_awesome, size: 20),
@@ -561,7 +561,7 @@ class _OptionSheet extends StatelessWidget {
               width: 36,
               height: 4,
               margin: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(AppMetrics.pill)),
             ),
             Row(
               children: [
@@ -681,7 +681,7 @@ class _JobRow extends StatelessWidget {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppRadius.md)),
                   child: Icon(
                     job.failed
                         ? Icons.error_outline
@@ -785,7 +785,7 @@ class _IdeaCard extends StatelessWidget {
       width: 148,
       height: 184,
       child: Material(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -851,7 +851,7 @@ class _SharedPlansRail extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpace.s2),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               boxShadow: AppShadows.card,
             ),
             child: Column(
@@ -866,7 +866,7 @@ class _SharedPlansRail extends StatelessWidget {
                     children: [
                       Stack(
                         children: [
-                          PlaceImage(name: photo, height: 110, width: double.infinity, borderRadius: AppRadius.lg),
+                          PlaceImage(name: photo, height: 110, width: double.infinity, borderRadius: AppRadius.md),
                           Positioned(
                             left: AppSpace.s2,
                             top: AppSpace.s2,

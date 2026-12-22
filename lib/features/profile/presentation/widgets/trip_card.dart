@@ -68,7 +68,7 @@ class TripCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
             child: Material(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: onOpen,
@@ -76,7 +76,7 @@ class TripCard extends StatelessWidget {
                   padding: const EdgeInsets.all(AppSpace.s2),
                   child: Row(
                     children: [
-                      PlaceImage(name: cover, width: 84, height: 84, borderRadius: AppRadius.lg),
+                      PlaceImage(name: cover, width: 84, height: 84, borderRadius: AppRadius.md),
                       const SizedBox(width: AppSpace.s3),
                       Expanded(
                         child: Column(
