@@ -61,6 +61,9 @@ class _FakeOptions implements PlanOptionsRepository {
   final selects = <({String tripId, String jobId, String optionId, String key})>[];
   final selectReplies = <Result<void> Function()>[];
 
+  /// Có thì `select` chờ tới khi hoàn tất (giữ request đang chạy).
+  Completer<void>? selectGate;
+
   @override
   Future<Result<List<PlanOption>>> list(String jobId) async {
     listIds.add(jobId);
@@ -86,6 +89,7 @@ class _FakeOptions implements PlanOptionsRepository {
     required String idempotencyKey,
   }) async {
     selects.add((tripId: tripId, jobId: jobId, optionId: optionId, key: idempotencyKey));
+    await selectGate?.future;
     return selectReplies.isEmpty ? const Ok(null) : selectReplies.removeAt(0)();
   }
 }
@@ -313,6 +317,101 @@ void main() {
     expect(L10n.optionsPickBodyFor(2), contains('Phương án còn lại'));
     expect(L10n.optionsPickBodyFor(1), isNot(contains('còn lại')));
     expect(L10n.optionsPickBodyFor(3), L10n.optionsPickBody);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('TC-05/06 trên màn: vượt ngân sách kèm số tiền, ước tính chưa đủ, chưa gồm liên tỉnh, chưa gồm nhóm, tạm tính 1 người', (
+    tester,
+  ) async {
+    final rig = _Rig(tester);
+    rig.repo.listReplies.add(
+      () => Ok([
+        PlanOption(
+          name: 'Phương án 1',
+          summary: '',
+          estimatedCost: 6237000,
+          who: 'Tạm tính 1 người',
+          days: const [],
+          overBudget: true,
+          missing: const ['vé tham quan'],
+          serverId: 'o-1',
+          jobId: _jobId,
+          rank: 1,
+          overBudgetVnd: 500000,
+          travelerCountAssumed: true,
+          excludesIntercity: true,
+          incomplete: true,
+        ),
+      ]),
+    );
+    await rig.open();
+
+    expect(find.text('${L10n.optionsEstimate} ${money(6237000)} · Tạm tính 1 người'), findsOneWidget);
+    expect(find.text('${L10n.optionsOverBudget} ${money(500000)}'), findsOneWidget);
+    expect(find.text(L10n.optionsIncomplete), findsOneWidget);
+    expect(find.text(L10n.optionsIntercity), findsOneWidget);
+    expect(find.text('${L10n.optionsMissing} vé tham quan'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('TC-12 (b): tải phương án gặp 404 PLANNER_JOB_NOT_FOUND → messageVi + Mở lại chuyến, không thẻ nào', (
+    tester,
+  ) async {
+    final rig = _Rig(tester);
+    rig.repo.listReplies.add(
+      () => const Err(ApiFailure(code: 'PLANNER_JOB_NOT_FOUND', messageVi: 'Không tìm thấy lượt lên lịch.')),
+    );
+    await rig.open();
+
+    expect(find.text('Không tìm thấy lượt lên lịch.'), findsOneWidget);
+    expect(find.text(L10n.optionsReopenTrip), findsOneWidget);
+    expect(find.text(L10n.retry), findsNothing);
+    expect(_chooseButtons(), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('TC-12 (c): báo gặp 410 → đóng tấm, messageVi + Mở lại chuyến, tắt Chọn và cờ', (tester) async {
+    final rig = _Rig(tester);
+    rig.repo.listReplies.add(() => Ok([_option(1), _option(2)]));
+    rig.repo.reportReplies.add(
+      () => const Err(ApiFailure(code: 'PLANNER_OPTIONS_DISCARDED', messageVi: 'Các phương án này không còn.')),
+    );
+    await rig.open();
+
+    await tester.tap(find.byTooltip(L10n.optionsFlagTooltip).first);
+    await rig.settle();
+    await tester.tap(find.text(L10n.optionsFlagSend));
+    await rig.settle();
+
+    expect(find.text(L10n.optionsFlagSend), findsNothing, reason: 'tấm báo đã đóng');
+    expect(find.text('Các phương án này không còn.'), findsOneWidget);
+    expect(find.text(L10n.optionsReopenTrip), findsOneWidget);
+    expect(_chooseButtons(), findsNothing);
+    expect(find.byTooltip(L10n.optionsFlagTooltip), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('đang gửi Chọn: X và Lên lịch lại bị khoá, không rời màn giữa chừng', (tester) async {
+    final rig = _Rig(tester);
+    rig.repo.listReplies.add(() => Ok([_option(1)]));
+    rig.repo.selectGate = Completer<void>();
+    await rig.open();
+
+    await tester.tap(_chooseButtons());
+    await rig.settle();
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text(L10n.optionsChoose)));
+    await rig.settle();
+    expect(rig.repo.selects, hasLength(1));
+
+    await tester.tap(find.byTooltip('Đóng, về Trang chủ'));
+    await tester.tap(find.text(L10n.optionsRedo));
+    await rig.settle();
+    expect(find.byType(OptionsScreen), findsOneWidget);
+
+    rig.repo.selectGate!.complete();
+    await rig.settle();
+    expect(find.byType(ItineraryScreen), findsOneWidget);
+    expect(rig.job.trip.days.single.stops.single.name, 'Nơi 1');
     await tester.pumpWidget(const SizedBox());
   });
 }
