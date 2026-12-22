@@ -131,6 +131,7 @@ abstract final class L10n {
   static const optionsFlagSent = 'Cảm ơn bạn đã báo. Phương án và lịch trình của bạn không thay đổi.';
   static const optionsDayLeft = 'Còn ngày nữa';
   static const optionsMissing = 'Ước tính chưa gồm';
+  static const optionsOverBudget = 'Vượt ngân sách của bạn';
 
   // Lịch từng ngày (RD-63)
   static const dayN = 'Ngày';

@@ -58,6 +58,14 @@ class _OptionsScreenState extends State<OptionsScreen> {
     _showWishSheet();
   }
 
+  String _redoNote() {
+    final pinned = _job.trip.days.expand((d) => d.stops).where((s) => s.pinned).map((s) => s.name).toList();
+    final keep = pinned.isEmpty
+        ? ''
+        : '${L10n.optionsRedoKeep} ${pinned.take(2).join(', ')}${pinned.length > 2 ? ' và ${pinned.length - 2} nơi khác' : ''}. ';
+    return keep + (_job.trip.hasPlan ? L10n.optionsRedoCurrent : L10n.optionsRedoReplace);
+  }
+
   Future<void> _showWishSheet() async {
     final wishes = <String>{};
     final controller = TextEditingController();
@@ -100,7 +108,7 @@ class _OptionsScreenState extends State<OptionsScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Kết quả mới sẽ thay ba phương án này.',
+                _redoNote(),
                 style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
@@ -203,6 +211,7 @@ class _OptionsScreenState extends State<OptionsScreen> {
             _OptionCard(
               option: options[i],
               index: i,
+              budget: _job.trip.budget,
               open: i == _selected,
               onOpen: () => i == _selected ? _openDetail(i) : setState(() => _selected = i),
               onChoose: () => _confirm(i),
@@ -229,6 +238,7 @@ class _OptionCard extends StatelessWidget {
   const _OptionCard({
     required this.option,
     required this.index,
+    required this.budget,
     required this.open,
     required this.onOpen,
     required this.onChoose,
@@ -238,6 +248,13 @@ class _OptionCard extends StatelessWidget {
 
   final PlanOption option;
   final int index;
+  final int? budget;
+
+  int? get overBy {
+    final b = budget;
+    if (b == null || option.estimatedCost <= b) return null;
+    return option.estimatedCost - b;
+  }
   final bool open;
   final VoidCallback onOpen;
   final VoidCallback onChoose;
@@ -316,7 +333,7 @@ class _OptionCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                  if (option.overBudget)
+                  if (overBy != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Row(
@@ -325,7 +342,7 @@ class _OptionCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'Vượt ngân sách của bạn',
+                              '${L10n.optionsOverBudget} ${money(overBy!)}',
                               style: AppTypography.captionSm.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600),
                             ),
                           ),
