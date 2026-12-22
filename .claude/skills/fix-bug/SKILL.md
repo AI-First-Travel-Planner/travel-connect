@@ -4,7 +4,7 @@ description: Dùng khi user gõ /fix-bug.
 ---
 <!-- GENERATED FROM KNOWLEDGE v1.7 — thuộc governance SpecFlow team; replace bằng bản official từ template repo khi có -->
 # Skill: fix-bug
-> Bug cỡ S (≤3 file, không chạm contract, rule 11): `BUG-NNN.md` chỉ cần type + mô tả + RCA 1–2 dòng + AC; không cần agent reviewer, review trên PR.
+> Bug cỡ S (ngưỡng theo rule 11): `BUG-NNN.md` chỉ cần type + mô tả + RCA 1–2 dòng + AC; không cần agent reviewer, review trên PR.
 
 ## Protocol
 1. Nhận mô tả bug → tìm gốc bằng `superpowers:systematic-debugging` (đọc lỗi, tái hiện, so chỗ chạy đúng, một giả thuyết một lần) → viết test tái hiện đỏ (`superpowers:test-driven-development`)

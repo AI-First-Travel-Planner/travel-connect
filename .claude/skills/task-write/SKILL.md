@@ -11,12 +11,13 @@ description: Dùng khi user gõ /task-write TASK-NNN — cân ngân sách, tách
 - **Claude Code /implement-task**: tầng kỹ thuật (endpoint/field/error code/ADR/Files) đủ để code không phải tự chế.
 
 ## Chọn cỡ trước (rule 11)
+- Ngưỡng và dấu hiệu L: chỉ theo rule 11.
 - **Cỡ S** → không viết phiếu, báo user và dừng skill.
-- **Cỡ M** → dùng **Chế độ gọn** ngay dưới, bỏ qua Template FRS 12 mục và `/task-review`.
-- **Cỡ L** → chạy đủ phần còn lại của skill này.
+- **Cỡ M** → dùng **Chế độ gọn** ngay dưới; **không chạy Bước 0**, cổng 5 "vẫn trong ngưỡng M" thay cho nó; bỏ Template FRS 12 mục và `/task-review`.
+- **Cỡ L** → chạy đủ phần còn lại của skill này (từ Bước 0).
 
 ## Chế độ gọn (cỡ M) — phiếu ≤6 KB
-1. Đọc phiếu cũ, **giữ nguyên AC và Test Cases đã có** (hard rule #3).
+1. Đọc phiếu cũ, **giữ nguyên AC và Test Cases đã có** (hard rule #3). Giữ nguyên mà phiếu vượt 6 KB ⇒ nâng cỡ L.
 2. Chỉ grep đúng đoạn cần trong PRD, contract, design page; không đọc nguyên file.
 3. Viết 6 mục, mỗi mục ngắn. Contract và design chỉ **dẫn chiếu** (`file §mục`), không chép lại field:
    ```
@@ -25,16 +26,16 @@ description: Dùng khi user gõ /task-write TASK-NNN — cân ngân sách, tách
    ## 1. Phạm vi          — làm gì · không làm gì (≤5 dòng)
    ## 2. Truy vết         — 1 bảng: FR/F · design page · contract endpoint (file §mục)
    ## 3. AC (EARS)        — WHEN … THE SYSTEM SHALL … (≤8 dòng, có 4 trạng thái nếu có màn)
-   ## 4. Test cases       — ≥3, mỗi case 1 dòng: tình huống → kết quả mong đợi
+   ## 4. Test cases       — ≥3 (có màn: ≥4, mỗi trạng thái một case), mỗi case 1 dòng: tình huống → kết quả mong đợi
    ## 5. Files            — đường dẫn đầy đủ từ gốc repo, `path — tạo mới|sửa`
    ## 6. Câu hỏi mở       — field contract thiếu, giả định (trống thì ghi "không")
    ```
-4. **Tự soát 5 cổng** (thay `/task-review`), in kết quả 5 dòng PASS/FAIL ở cuối câu trả lời, không ghi vào phiếu:
-   truy vết có thật · field/endpoint có trong contract · AC kiểm được · Files đầy đủ + `task-collision.sh` · vẫn trong ngưỡng cỡ M.
-   FAIL cổng contract hoặc vượt ngưỡng ⇒ nâng cỡ L.
+4. **Tự soát 5 cổng** (thay `/task-review`). Ghi 5 dòng PASS/FAIL vào journal `docs/progress/journal/YYYY-MM-DD-task-NNN.md` (phiên implement đọc ở đây, hard rule #7), không ghi vào phiếu:
+   1) truy vết có thật, gồm design page + export có thật nếu có màn (rule 08) · 2) field/endpoint/mã lỗi có trong contract · 3) AC kiểm được, đủ 4 trạng thái nếu có màn · 4) Files đầy đủ + kết quả `task-collision.sh` · 5) vẫn trong ngưỡng M, không có dấu hiệu L.
+   FAIL cổng 2 hoặc 5 ⇒ nâng cỡ L.
 5. Trình user duyệt → commit `spec(TASK-NNN)`.
 
-## Bước 0 — Ngân sách & Tách (CHẠY TRƯỚC, không bỏ qua)
+## Bước 0 — Ngân sách & Tách (cỡ L: CHẠY TRƯỚC, không bỏ qua)
 
 > Task to là thứ đắt nhất: nó chiếm trọn một session dài, đụng nhiều file, và chặn mọi task khác cùng vùng. Ngân sách dưới đây tồn tại để việc song song là **thuộc tính có sẵn**, không phải thứ dán nhãn sau.
 

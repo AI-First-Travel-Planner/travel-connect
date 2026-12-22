@@ -17,9 +17,10 @@
 - `01` hard rules · `02` stack (✅ E01, E05; ⏳ chi tiết đăng nhập chờ E06) · `03` cấu trúc · `04` quy ước · `05` lệnh · `06` commit · `08` design · `09` ecosystem · `10` không ghi AI/agent là người làm · `11` quy trình theo cỡ S/M/L
 
 ## Quy trình — chọn cỡ trước (rule 11)
-- **S** (≤3 file, không chạm contract): AC trong journal → TDD → kiểm → PR
-- **M** (thường): `/task-write` gọn (tự soát 5 cổng) → `/implement-task` → agent `reviewer` → `/finish-task`
-- **L** (contract, kiến trúc, nhiều hệ): `/task-write` → `/task-review` (PASS) → `/implement-task` → agent `reviewer` → `/finish-task`
+- Ngưỡng từng cỡ và dấu hiệu L: chỉ xem rule 11
+- **S**: AC trong journal → TDD → kiểm → PR
+- **M**: `/task-write` gọn (tự soát 5 cổng, ghi journal) → `/implement-task` → agent `reviewer` → `/finish-task`
+- **L**: `/task-write` → `/task-review` (PASS) → `/implement-task` → agent `reviewer` → `/finish-task`
 - bug: `/fix-bug` · bản build: `/deploy` · skill superpowers gắn vào từng bước, xem rule 11
 - Quy trình đầy đủ: `specs/docs/specflow/WORKFLOW.md` · thay đổi: `specs/docs/specflow/NEW-FEATURE-WORKFLOW.md`
 

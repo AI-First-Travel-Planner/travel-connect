@@ -2,6 +2,7 @@
 
 > ADR-E01, E05, E09, E10 `Accepted` (Sang 26/10/2026) · ⏳ ADR-E06 (đăng nhập Google) `Proposed`. Phạm vi theo `docs/rd-spec/` (17/12/2026); chữ GĐ1/GĐ2 bên dưới chỉ là lịch sử.
 > **Bảng dependency đã duyệt và hạng mục chờ ADR-AP: `docs/tech-stack-deps.md`** — đọc trước khi thêm hoặc ghim package (hard rule #5). Mobile TL sở hữu cả hai file.
+> Phiên bản Flutter và từng plugin ghim khi scaffold, cùng PR với task `foundation`; ADR-E01 giao Mobile TL ghim, không đoán số. Spike có nhãn đặt ở `spikes/`, không merge.
 
 ## Nền tảng
 - Hướng: **Flutter** (ADR-E01) · chỉ phát hành Android; iOS ngoài phạm vi (PRD Mục 1), thêm iOS cần CR L1
