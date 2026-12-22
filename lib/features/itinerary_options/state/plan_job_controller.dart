@@ -8,7 +8,6 @@ import '../../../core/l10n/strings.dart';
 import '../../../core/network/uuid_v7.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
-import '../data/mock_planner.dart';
 import '../domain/plan_job.dart';
 import '../domain/planner_repository.dart';
 
@@ -329,13 +328,11 @@ class PlanJobController extends Notifier<PlanJobState> {
   }
 
   void _succeed(PlanningJob appJob, PlanJob job) {
-    final count = job.optionCount?.clamp(1, 3);
-    // Phương án thật là việc của TASK-022; tới lúc đó RD-62 nhận phương án giả cắt theo số máy chủ báo (§11 Q3).
-    final options = MockPlanner.plan(appJob.draft, round: appJob.round, wish: appJob.wishes);
+    // RD-62 tự đọc phương án thật theo `jobId` (TASK-022 FR-T022-1); không còn phương án giả.
     appJob
       ..jobId = job.id
       ..optionCount = job.optionCount
-      ..options = count == null ? options : options.take(count).toList()
+      ..options = const []
       ..done = true;
     state = PlanSucceeded(job.id, optionCount: job.optionCount);
     _app?.finishPlanning(appJob);

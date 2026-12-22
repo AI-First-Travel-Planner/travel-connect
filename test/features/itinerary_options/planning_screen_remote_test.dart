@@ -15,10 +15,12 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/itinerary_options/domain/plan_job.dart';
+import 'package:travel_connect/features/itinerary_options/domain/plan_options_repository.dart';
 import 'package:travel_connect/features/itinerary_options/domain/planner_repository.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/options_screen.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/planning_screen.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
+import 'package:travel_connect/features/itinerary_options/state/plan_options_controller.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -63,6 +65,42 @@ class _FakeRepo implements PlannerRepository {
   }
 }
 
+/// RD-62 đọc phương án từ máy chủ (TASK-022): trả 2 phương án, khớp `optionCount` của TC-12.
+class _FakeOptions implements PlanOptionsRepository {
+  @override
+  Future<Result<List<PlanOption>>> list(String jobId) async => Ok([
+    for (var rank = 1; rank <= 2; rank++)
+      PlanOption(
+        name: 'Phương án $rank',
+        summary: '',
+        estimatedCost: 1000000,
+        who: 'cho 1 người',
+        days: const [],
+        overBudget: false,
+        missing: const [],
+        serverId: 'o-$rank',
+        jobId: jobId,
+        rank: rank,
+      ),
+  ]);
+
+  @override
+  Future<Result<void>> report({
+    required String jobId,
+    required String optionId,
+    required String? reason,
+    required String idempotencyKey,
+  }) async => const Ok(null);
+
+  @override
+  Future<Result<void>> select({
+    required String tripId,
+    required String jobId,
+    required String optionId,
+    required String idempotencyKey,
+  }) async => const Ok(null);
+}
+
 TripDraft _draft() => TripDraft(
   destinations: const [Destination(id: '01900000-0000-7000-8000-000000000002', name: 'Đà Nẵng', province: '')],
   start: DateTime(2026, 12, 1),
@@ -97,6 +135,7 @@ class _Rig {
       ProviderScope(
         overrides: [
           plannerRepositoryProvider.overrideWithValue(_custom ?? repo),
+          planOptionsRepositoryProvider.overrideWithValue(_FakeOptions()),
           planPollConfigProvider.overrideWithValue(
             PlanPollConfig(deadline: deadline ?? const Duration(seconds: 90), now: () => DateTime(2026, 12, 22).add(elapsed)),
           ),
