@@ -60,6 +60,10 @@ Ghi nhận: Sang chốt "duyệt, commit spec rồi mở PR" → phiếu TASK-02
 - Sửa: đang gửi Chọn thì khoá X và "Lên lịch lại" (bấm X giữa chừng: máy chủ đã chọn mà máy không chép). Test đỏ trước rồi sửa.
 - Giới hạn đã biết, không sửa trong phiếu: khung xương dùng `Skeleton` chung, chưa vẽ ba thẻ; chuỗi "Phương án N", "Tạm tính 1 người", "cho N người", "Ngày N" viết trong mapper/màn, chưa qua L10n; "Còn N ngày nữa" tính từ `days.length` (contract bảo đảm bằng `calendarDays`); 422 `PLANNER_REPORT_REASON_TOO_LONG` hiện câu chung của lỗi, chưa đọc fieldError; `PLANNER_OPTION_NOT_FOUND` khi báo hiện trong tấm, không phải snackbar.
 
+## Review lần 2 (22/12): APPROVE
+
+`git diff 3c857ba..9e0ac37`. Ghi chú nhỏ, chưa sửa: nút back Android/cử chỉ vuốt vẫn rời RD-62 khi đang gửi Chọn (chưa có `PopScope`), rơi vào ca máy chủ đã chọn mà máy chưa chép. Test TC-05/06 trên màn dựng `PlanOption` tay, chưa nối DTO → màn. Suite cuối: +828 ~18 All passed.
+
 ## Còn mở
 
 - Chưa có tài khoản thử staging để gọi có token (giống TASK-021 Q10). Shape thật của options/selection chỉ kiểm được khi có token.
