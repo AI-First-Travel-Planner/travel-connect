@@ -258,7 +258,15 @@ void main() {
   );
 
   _test(
-    '74 a: có email thì dòng mở đầu ghi email; không có email thì chỉ ghi "Xoá vĩnh viễn tài khoản"',
+    '74 a: có email thì dòng mở đầu ghi email',
+    (tester, _, _) async {
+      expect(find.text('${L10n.deleteIntro}hoaian@example.com'), findsOneWidget);
+    },
+    home: const AccountDeleteScreen(),
+  );
+
+  _test(
+    '74 a: không có email thì chỉ ghi "Xoá vĩnh viễn tài khoản"',
     (tester, _, _) async {
       expect(find.text(L10n.deleteIntro.trim()), findsOneWidget);
     },
