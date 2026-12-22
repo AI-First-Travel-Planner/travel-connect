@@ -307,6 +307,8 @@ abstract final class L10n {
   static const authGooglePickTitle = 'Chọn tài khoản Google';
   static const authGoogleConsentTitle = 'Hoàn tất đăng ký';
   static String authGoogleConsentBody(String email) => 'Bạn đang đăng ký bằng tài khoản Google $email.';
+  static String authEmailConsentBody(String email) =>
+      'Tài khoản $email chưa hoàn tất đăng ký. Nhập tên của bạn và xác nhận để tiếp tục.';
   static const authGoogleUnverified = 'Email này đã đăng ký bằng mật khẩu nhưng chưa xác minh. Hãy đăng nhập bằng email và mật khẩu trước.';
   static const authCancel = 'Huỷ';
 

@@ -15,7 +15,7 @@ import 'widgets/auth_field.dart';
 import 'widgets/auth_hero.dart';
 import 'widgets/google_button.dart';
 
-enum AuthPage { welcome, signup, login, googleConsent }
+enum AuthPage { welcome, signup, login, googleConsent, emailConsent }
 
 /// RD-71: màn chào, đăng ký, đăng nhập, chọn tài khoản Google và hoàn tất đăng ký.
 class AuthScreen extends StatefulWidget {
@@ -76,6 +76,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
   String _googleEmail = '';
   String? _googleName;
+
+  /// Email của tài khoản đã có ở IdP nhưng chưa có tài khoản app (trang `emailConsent`).
+  String _pendingEmail = '';
   bool _busy = false;
 
   static const _invalidCredential = 'AUTH_IDENTITY_INVALID_CREDENTIAL';
@@ -170,6 +173,16 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _openGoogleSheet() => _googleLive(widget.repository);
 
+  void _completeEmailSignup() {
+    final name = _username.text.trim();
+    setState(() {
+      _usernameError = name.isEmpty ? L10n.authUsernameRequired : null;
+      _consentError = _consent ? null : L10n.authConsentError;
+    });
+    if (_usernameError != null || _consentError != null) return;
+    _completeEmailLive(widget.repository, name);
+  }
+
   void _completeGoogleSignup() {
     if (!_consent) {
       setState(() => _consentError = L10n.authConsentError);
@@ -198,15 +211,49 @@ class _AuthScreenState extends State<AuthScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     switch (created) {
-      case Ok() || Err(failure: ApiFailure(code: 'AUTH_IDENTITY_EMAIL_IN_USE')):
-        // Chỉ giữ mật khẩu trong lần gọi này, không chuyển nó cho route RD-72.
-        _email.text = email;
-        _go(AuthPage.login);
-        final proceed = await widget.onVerifyEmail?.call(email);
-        if (mounted && proceed == true) await _signInLive(repository, email, password);
+      case Ok():
+        await _toVerifyEmail(repository, email, password);
+      case Err(failure: ApiFailure(code: 'AUTH_IDENTITY_EMAIL_IN_USE')):
+        // Lần đăng ký trước có thể mới tạo được danh tính, chưa kịp `POST /account/me`.
+        // Mật khẩu vừa nhập đăng nhập được mà backend báo chưa đăng ký thì tạo nốt tài khoản app.
+        if (!await _finishHalfCreated(repository, termsVersion, username, email, password)) return;
+        await _toVerifyEmail(repository, email, password);
       case Err(failure: final failure):
         _showFailure(failure, signup: true, retry: () => _registerLive(repository, username, email, password));
     }
+  }
+
+  /// Trả false khi đã dừng vì lỗi tạo tài khoản app (lỗi đã hiện cho người dùng).
+  Future<bool> _finishHalfCreated(
+    AuthRepository repository,
+    String termsVersion,
+    String username,
+    String email,
+    String password,
+  ) async {
+    setState(() => _busy = true);
+    final signedIn = await repository.signInWithEmail(email: email, password: password);
+    if (!mounted) return false;
+    if (signedIn case Ok(value: NeedsConsent())) {
+      final created = await repository.completeGoogleSignUp(termsVersion: termsVersion, displayName: username);
+      if (!mounted) return false;
+      if (created case Err(failure: final failure)) {
+        setState(() => _busy = false);
+        _showFailure(failure, signup: true, retry: () => _registerLive(repository, username, email, password));
+        return false;
+      }
+    }
+    // Sai mật khẩu hay đã có tài khoản đầy đủ: giữ cách cũ, không cho biết email đã dùng.
+    setState(() => _busy = false);
+    return true;
+  }
+
+  Future<void> _toVerifyEmail(AuthRepository repository, String email, String password) async {
+    // Chỉ giữ mật khẩu trong lần gọi này, không chuyển nó cho route RD-72.
+    _email.text = email;
+    _go(AuthPage.login);
+    final proceed = await widget.onVerifyEmail?.call(email);
+    if (mounted && proceed == true) await _signInLive(repository, email, password);
   }
 
   Future<void> _signInLive(AuthRepository repository, String email, String password) async {
@@ -220,10 +267,46 @@ class _AuthScreenState extends State<AuthScreen> {
         _expired = false;
         widget.onAccount?.call(account.email ?? email);
         widget.onLogin?.call();
+      case Ok(value: NeedsConsent(displayName: final name)):
+        // Danh tính đã có ở IdP, chưa có tài khoản app: hỏi tên và đồng ý 18+ rồi tạo (account-api §2.3).
+        setState(() {
+          _pendingEmail = email;
+          if (_username.text.trim().isEmpty && name != null) _username.text = name;
+          _consent = false;
+          _consentError = null;
+          _usernameError = null;
+          _message = '';
+          _page = AuthPage.emailConsent;
+        });
       case Ok():
         setState(() => _message = L10n.authLiveError);
       case Err(failure: final failure):
         _showFailure(failure, retry: () => _signInLive(repository, email, password));
+    }
+  }
+
+  Future<void> _completeEmailLive(AuthRepository repository, String displayName) async {
+    if (!mounted || _busy) return;
+    setState(() => _busy = true);
+    final legal = await repository.fetchLegal();
+    if (legal case Err(failure: final failure)) {
+      _endLive(failure, retry: () => _completeEmailLive(repository, displayName));
+      return;
+    }
+    // Cùng `POST /account/me` với nhánh Google; backend bắt buộc displayName cho tài khoản email.
+    final created = await repository.completeGoogleSignUp(
+      termsVersion: (legal as Ok<LegalInfo>).value.termsVersion,
+      displayName: displayName,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (created) {
+      case Ok(value: final account):
+        _expired = false;
+        widget.onAccount?.call(account.email ?? _pendingEmail);
+        widget.onLogin?.call();
+      case Err(failure: final failure):
+        _showFailure(failure, retry: () => _completeEmailLive(repository, displayName));
     }
   }
 
@@ -568,6 +651,56 @@ class _AuthScreenState extends State<AuthScreen> {
                 _PrimaryButton(label: L10n.authCreateAccount, onPressed: _completeGoogleSignup, loading: _busy),
                 TextButton(
                   onPressed: _back,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.textSecondary,
+                    minimumSize: const Size(0, 48),
+                    textStyle: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  child: const Text(L10n.authCancel),
+                ),
+              ],
+            ),
+          AuthPage.emailConsent => _FormPage(
+              hero: const AuthHero(title: L10n.authGoogleConsentTitle),
+              onBack: () => _go(AuthPage.login),
+              fields: [
+                Text(
+                  L10n.authEmailConsentBody(_pendingEmail),
+                  style: AppTypography.bodyMd.copyWith(height: 22 / 15, color: AppColors.textSecondary),
+                ),
+                AuthField(
+                  label: L10n.authUsername,
+                  controller: _username,
+                  icon: Icons.person_outline,
+                  hint: L10n.authUsernameHint,
+                  textInputAction: TextInputAction.done,
+                  error: _usernameError,
+                  onChanged: (_) => _clear(() => _usernameError = null),
+                ),
+                _ConsentCheckbox(
+                  key: const Key('email-consent'),
+                  checked: _consent,
+                  invalid: _consentError != null,
+                  onChanged: (value) => setState(() {
+                    _consent = value;
+                    _consentError = null;
+                  }),
+                  onTerms: widget.onTerms,
+                  onPrivacy: widget.onPrivacy,
+                ),
+                if (_consentError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, top: 2),
+                    child: Text(
+                      _consentError!,
+                      style: AppTypography.label.copyWith(fontWeight: FontWeight.w600, color: AppColors.error),
+                    ),
+                  ),
+              ],
+              actions: [
+                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _completeEmailSignup, loading: _busy),
+                TextButton(
+                  onPressed: () => _go(AuthPage.login),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.textSecondary,
                     minimumSize: const Size(0, 48),
