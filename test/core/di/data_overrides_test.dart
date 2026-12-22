@@ -13,6 +13,8 @@ import 'package:travel_connect/core/shared/destinations/state/destination_catalo
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/features/trip_create/data/remote_trip_create_repository.dart';
+import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 
 import '../../support/auth_mocks.dart';
 
@@ -114,6 +116,24 @@ void main() {
       addTearDown(container.dispose);
 
       expect(() => container.read(destinationCatalogRepositoryProvider), throwsA(_unimplemented));
+    });
+
+    // TASK-025 · TC-21: tạo chuyến qua `POST /trip/trips` ở cả hai bản.
+    test('cả hai bản đều tạo chuyến qua RemoteTripCreateRepository', () {
+      final dev = ProviderContainer(overrides: devOverrides);
+      final remote = ProviderContainer(overrides: remoteOverrides);
+      addTearDown(dev.dispose);
+      addTearDown(remote.dispose);
+
+      expect(dev.read(tripCreateRepositoryProvider), isA<RemoteTripCreateRepository>());
+      expect(remote.read(tripCreateRepositoryProvider), isA<RemoteTripCreateRepository>());
+    });
+
+    test('provider tạo chuyến không override thì ném UnimplementedError', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      expect(() => container.read(tripCreateRepositoryProvider), throwsA(_unimplemented));
     });
   });
 
