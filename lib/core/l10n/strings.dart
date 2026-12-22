@@ -784,4 +784,50 @@ abstract final class L10n {
   static String noticeDay(int day, int month) => '$day thg $month';
   static String noticeFeedInvite(String city, String span) => 'mời bạn đi $city, $span';
   static String noticeFeedRequest(String trip) => 'muốn tham gia chuyến $trip';
+
+  // Chi tiết hoạt động (RD-57, TASK-028): chữ theo design page rd-57-chi-tiet-hoat-dong và PRD FR-LT-25.
+  static const activityOptions = 'Tuỳ chọn hoạt động';
+  static const activityChipDay = 'Ngày';
+  static const activityChipStart = 'Giờ bắt đầu';
+  static const activityChipStay = 'Ở lại';
+  static const activityChipTransport = 'Phương tiện';
+  static const activityPickTransport = 'Chọn phương tiện';
+  static const activityRatingUnknown = 'Đánh giá: chưa xác định';
+  static const activityOpeningHours = 'Giờ mở cửa';
+  static const activityOpeningUnknown = 'Chưa có giờ mở cửa — hãy kiểm tra trước khi đi';
+  static const activityClosed = 'Đóng cửa';
+  static const activityOutsideHours = 'Ngoài giờ mở cửa';
+  static const activityPinHint = 'AI sẽ không di chuyển hoặc xoá hoạt động này khi tạo lại lịch trình.';
+  static const activityPickTime = 'Chọn giờ hoạt động';
+  static const activityHour = 'Giờ';
+  static const activityMinute = 'Phút';
+  static const activityStayFor = 'Ở lại bao lâu?';
+  static const activityMoveDay = 'Chuyển sang ngày khác';
+  static const activityMoveUp = 'Đưa lên trước';
+  static const activityMoveDown = 'Đưa xuống sau';
+  static const activityDelete = 'Xoá hoạt động';
+  static const activityDeleteBody = 'Các nơi khác giữ nguyên giờ.';
+  static const activityReordered = 'Đã đổi thứ tự. Giờ từng nơi giữ nguyên';
+  static const activityDeleted = 'Đã xoá';
+  static const activityGone = 'Hoạt động này không còn trong lịch.';
+  static const activityConflict = 'Hoạt động này vừa được người khác sửa.';
+  static const activityReload = 'Tải lại';
+  static String activityDeleteTitle(String name) => 'Xoá hoạt động $name?';
+  static String activityStartsAt(String time) => 'Bắt đầu lúc $time';
+  static String activityMovedToDay(int day) => 'Đã chuyển sang ngày $day';
+  static String activityOverlapWith(String name) => 'Trùng giờ với $name';
+  static String activityOutsideRange(String open, String close) => 'Ngoài giờ mở cửa ($open – $close)';
+  static String activityShiftTo(String time) => 'Đổi sang $time';
+  static String activityOpeningOn(String weekday) => '$activityOpeningHours · $weekday';
+  static String activityDayRow(String weekday, int day, int month) => '$weekday, $day thg $month';
+
+  // Phương tiện từng chặng: nhãn theo prototype man-63 (LEG) và design RD-58.
+  static const transportWalking = 'Đi bộ';
+  static const transportMotorbike = 'Xe máy';
+  static const transportCar = 'Ô tô';
+  static const transportCoach = 'Xe khách';
+  static const transportTrain = 'Tàu hoả';
+  static const transportFerry = 'Tàu thuỷ';
+  static const transportPlane = 'Máy bay';
+  static const transportTaxi = 'Taxi, xe công nghệ';
 }

@@ -6,7 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
+import 'app_itinerary_source.dart';
 import 'app_state.dart';
+import '../core/di/data_overrides.dart' show itineraryRepositoryOverride;
+import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'launch_persistence.dart';
 import 'launch_store.dart';
 import '../core/l10n/gen/app_localizations.dart';
@@ -234,39 +237,46 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   Widget build(BuildContext context) {
     final dark = _launch.darkMode;
     AppColors.apply(dark ? Brightness.dark : Brightness.light);
-    return AppScope(
-      state: _appState,
-      child: LaunchScope(
-        store: _launch,
-        onChanged: _saveLaunch,
-        onSignOut: _signOut,
-        child: MaterialApp(
-          title: 'Travel Connect',
-          debugShowCheckedModeBanner: false,
-          locale: const Locale('vi'),
-          supportedLocales: AppLocalizations.supportedLocales,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-          scaffoldMessengerKey: _messengerKey,
-          navigatorKey: _navigatorKey,
-          home: switch (_stage) {
-            _Stage.loading => const Scaffold(body: SizedBox.shrink()),
-            _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
-            _Stage.auth => AuthScreen(
-                repository: widget.authRepository,
-                sessionExpired: _launch.expired,
-                onGoogle: _signIn,
-                onLogin: _signIn,
-                onAccount: _rememberAccount,
-                onForgotPassword: _forgotPassword,
-                onVerifyEmail: _verifyEmail,
-                onTerms: () => _openLegalDocument(terms: true),
-                onPrivacy: () => _openLegalDocument(terms: false),
-              ),
-            _Stage.home => const HomeScreen(),
-          },
+    // Scope con: lịch trình giả sửa chuyến trong [_appState] (TASK-028); repository dựng lại để đọc nguồn này.
+    return ProviderScope(
+      overrides: [
+        localItinerarySourceProvider.overrideWithValue(AppItinerarySource.of(_appState)),
+        itineraryRepositoryOverride,
+      ],
+      child: AppScope(
+        state: _appState,
+        child: LaunchScope(
+          store: _launch,
+          onChanged: _saveLaunch,
+          onSignOut: _signOut,
+          child: MaterialApp(
+            title: 'Travel Connect',
+            debugShowCheckedModeBanner: false,
+            locale: const Locale('vi'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+            scaffoldMessengerKey: _messengerKey,
+            navigatorKey: _navigatorKey,
+            home: switch (_stage) {
+              _Stage.loading => const Scaffold(body: SizedBox.shrink()),
+              _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
+              _Stage.auth => AuthScreen(
+                  repository: widget.authRepository,
+                  sessionExpired: _launch.expired,
+                  onGoogle: _signIn,
+                  onLogin: _signIn,
+                  onAccount: _rememberAccount,
+                  onForgotPassword: _forgotPassword,
+                  onVerifyEmail: _verifyEmail,
+                  onTerms: () => _openLegalDocument(terms: true),
+                  onPrivacy: () => _openLegalDocument(terms: false),
+                ),
+              _Stage.home => const HomeScreen(),
+            },
+          ),
         ),
       ),
     );

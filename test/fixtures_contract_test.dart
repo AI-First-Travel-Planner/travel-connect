@@ -2,6 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/mock/fixture_loader.dart';
 import 'package:travel_connect/core/shared/trip_list/data/dto/trip_manage_dto.dart';
+import 'package:travel_connect/features/itinerary/data/dto/itinerary_dto.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_mapper.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -49,5 +52,43 @@ void main() {
       ],
       [12, 4, 6, 3, 1],
     );
+  });
+
+  // TASK-028 · TC-01: lịch mẫu đi qua DTO + mapper; field lạ bỏ, enum lạ thành "chưa xác định", thiếu giữ là thiếu.
+  test('RD-57 đọc lịch mẫu itinerary.md §2.1, chịu được field và enum lạ', () async {
+    final raw = (await loader.load('itinerary/itinerary_trip_b0001')) as Map<String, dynamic>;
+    final data = raw['data'] as Map<String, dynamic>;
+    final it = ItineraryDto.fromJson(data).toDomain();
+    expect(it.tripId, '01900000-0000-7000-8000-0000000b0001');
+    expect(it.days.map((d) => d.activities.length), [3, 0, 1]);
+    final quan = it.find('01900000-0000-7000-8000-0000000a1004')!.activity;
+    expect(quan.place.openingHours.status, DataStatus.unknown);
+    expect(quan.place.openingHours.weekly, isNull);
+    expect(quan.place.rating, 4.4);
+    expect(quan.place.price.amountVnd, 45000);
+    final cham = it.find('01900000-0000-7000-8000-0000000a1002')!.activity;
+    expect(cham.warnings.single.suggestedStartTime, 630);
+    expect(it.days.first.legs.first.transportMode, TransportMode.motorbike);
+    expect(it.days.first.legs.last.transportMode, isNull);
+
+    final day = (data['days'] as List).first as Map<String, dynamic>;
+    final act = Map<String, dynamic>.of((day['activities'] as List).first as Map<String, dynamic>);
+    final place = Map<String, dynamic>.of(act['place'] as Map<String, dynamic>)
+      ..['rating'] = null
+      ..['ratingCount'] = null
+      ..['type'] = 'spaceship';
+    act
+      ..['kind'] = 'cruise'
+      ..['newField'] = 42
+      ..['place'] = place
+      ..['warnings'] = [
+        {'type': 'weather_alert', 'relatedActivityId': null, 'suggestedStartTime': null},
+      ];
+    final odd = ActivityDto.fromJson(act).toDomain();
+    expect(odd.kind, ActivityKind.unknown);
+    expect(odd.place.type, ActivityKind.unknown);
+    expect(odd.place.rating, isNull);
+    expect(odd.place.ratingCount, isNull);
+    expect(odd.warnings.single.type, WarningType.unknown);
   });
 }

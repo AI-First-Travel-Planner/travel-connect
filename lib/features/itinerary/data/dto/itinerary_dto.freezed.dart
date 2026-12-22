@@ -1,0 +1,3254 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'itinerary_dto.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+T _$identity<T>(T value) => value;
+
+/// @nodoc
+mixin _$ItineraryDto {
+
+ String get tripId; int get version; List<ItineraryDayDto> get days;
+/// Create a copy of ItineraryDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ItineraryDtoCopyWith<ItineraryDto> get copyWith => _$ItineraryDtoCopyWithImpl<ItineraryDto>(this as ItineraryDto, _$identity);
+
+  /// Serializes this ItineraryDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ItineraryDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItineraryDto&&(identical(other.tripId, _this.tripId) || other.tripId == _this.tripId)&&(identical(other.version, _this.version) || other.version == _this.version)&&const DeepCollectionEquality().equals(other.days, _this.days));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ItineraryDto;
+  return Object.hash(runtimeType,_this.tripId,_this.version,const DeepCollectionEquality().hash(_this.days));
+}
+
+@override
+String toString() {
+  final _this = this as ItineraryDto;
+  return 'ItineraryDto(tripId: ${_this.tripId}, version: ${_this.version}, days: ${_this.days})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ItineraryDtoCopyWith<$Res>  {
+  factory $ItineraryDtoCopyWith(ItineraryDto value, $Res Function(ItineraryDto) _then) = _$ItineraryDtoCopyWithImpl;
+@useResult
+$Res call({
+ String tripId, int version, List<ItineraryDayDto> days
+});
+
+
+
+
+}
+/// @nodoc
+class _$ItineraryDtoCopyWithImpl<$Res>
+    implements $ItineraryDtoCopyWith<$Res> {
+  _$ItineraryDtoCopyWithImpl(this._self, this._then);
+
+  final ItineraryDto _self;
+  final $Res Function(ItineraryDto) _then;
+
+/// Create a copy of ItineraryDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? tripId = null,Object? version = null,Object? days = null,}) {
+  return _then(ItineraryDto(
+tripId: null == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
+as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as int,days: null == days ? _self.days : days // ignore: cast_nullable_to_non_nullable
+as List<ItineraryDayDto>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ItineraryDto].
+extension ItineraryDtoPatterns on ItineraryDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ItineraryDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ItineraryDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ItineraryDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _ItineraryDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ItineraryDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ItineraryDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  int version,  List<ItineraryDayDto> days)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ItineraryDto() when $default != null:
+return $default(_that.tripId,_that.version,_that.days);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  int version,  List<ItineraryDayDto> days)  $default,) {final _that = this;
+switch (_that) {
+case _ItineraryDto():
+return $default(_that.tripId,_that.version,_that.days);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  int version,  List<ItineraryDayDto> days)?  $default,) {final _that = this;
+switch (_that) {
+case _ItineraryDto() when $default != null:
+return $default(_that.tripId,_that.version,_that.days);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _ItineraryDto implements ItineraryDto {
+  const _ItineraryDto({required this.tripId, required this.version,  List<ItineraryDayDto> days = const <ItineraryDayDto>[]}): _days = days;
+  factory _ItineraryDto.fromJson(Map<String, dynamic> json) => _$ItineraryDtoFromJson(json);
+
+@override final  String tripId;
+@override final  int version;
+ final  List<ItineraryDayDto> _days;
+@override@JsonKey() List<ItineraryDayDto> get days {
+  if (_days is EqualUnmodifiableListView) return _days;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_days);
+}
+
+
+/// Create a copy of ItineraryDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ItineraryDtoCopyWith<_ItineraryDto> get copyWith => __$ItineraryDtoCopyWithImpl<_ItineraryDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ItineraryDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItineraryDto&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.version, version) || other.version == version)&&const DeepCollectionEquality().equals(other.days, _days));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,tripId,version,const DeepCollectionEquality().hash(_days));
+}
+
+@override
+String toString() {
+    return 'ItineraryDto(tripId: $tripId, version: $version, days: $days)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ItineraryDtoCopyWith<$Res> implements $ItineraryDtoCopyWith<$Res> {
+  factory _$ItineraryDtoCopyWith(_ItineraryDto value, $Res Function(_ItineraryDto) _then) = __$ItineraryDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String tripId, int version, List<ItineraryDayDto> days
+});
+
+
+
+
+}
+/// @nodoc
+class __$ItineraryDtoCopyWithImpl<$Res>
+    implements _$ItineraryDtoCopyWith<$Res> {
+  __$ItineraryDtoCopyWithImpl(this._self, this._then);
+
+  final _ItineraryDto _self;
+  final $Res Function(_ItineraryDto) _then;
+
+/// Create a copy of ItineraryDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? tripId = null,Object? version = null,Object? days = null,}) {
+  return _then(_ItineraryDto(
+tripId: null == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
+as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as int,days: null == days ? _self._days : days // ignore: cast_nullable_to_non_nullable
+as List<ItineraryDayDto>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$ItineraryDayDto {
+
+ String get date; int get dayIndex; String get destinationId; List<ActivityDto> get activities; List<LegDto> get legs;
+/// Create a copy of ItineraryDayDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ItineraryDayDtoCopyWith<ItineraryDayDto> get copyWith => _$ItineraryDayDtoCopyWithImpl<ItineraryDayDto>(this as ItineraryDayDto, _$identity);
+
+  /// Serializes this ItineraryDayDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ItineraryDayDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItineraryDayDto&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.dayIndex, _this.dayIndex) || other.dayIndex == _this.dayIndex)&&(identical(other.destinationId, _this.destinationId) || other.destinationId == _this.destinationId)&&const DeepCollectionEquality().equals(other.activities, _this.activities)&&const DeepCollectionEquality().equals(other.legs, _this.legs));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ItineraryDayDto;
+  return Object.hash(runtimeType,_this.date,_this.dayIndex,_this.destinationId,const DeepCollectionEquality().hash(_this.activities),const DeepCollectionEquality().hash(_this.legs));
+}
+
+@override
+String toString() {
+  final _this = this as ItineraryDayDto;
+  return 'ItineraryDayDto(date: ${_this.date}, dayIndex: ${_this.dayIndex}, destinationId: ${_this.destinationId}, activities: ${_this.activities}, legs: ${_this.legs})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ItineraryDayDtoCopyWith<$Res>  {
+  factory $ItineraryDayDtoCopyWith(ItineraryDayDto value, $Res Function(ItineraryDayDto) _then) = _$ItineraryDayDtoCopyWithImpl;
+@useResult
+$Res call({
+ String date, int dayIndex, String destinationId, List<ActivityDto> activities, List<LegDto> legs
+});
+
+
+
+
+}
+/// @nodoc
+class _$ItineraryDayDtoCopyWithImpl<$Res>
+    implements $ItineraryDayDtoCopyWith<$Res> {
+  _$ItineraryDayDtoCopyWithImpl(this._self, this._then);
+
+  final ItineraryDayDto _self;
+  final $Res Function(ItineraryDayDto) _then;
+
+/// Create a copy of ItineraryDayDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? date = null,Object? dayIndex = null,Object? destinationId = null,Object? activities = null,Object? legs = null,}) {
+  return _then(ItineraryDayDto(
+date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
+as String,dayIndex: null == dayIndex ? _self.dayIndex : dayIndex // ignore: cast_nullable_to_non_nullable
+as int,destinationId: null == destinationId ? _self.destinationId : destinationId // ignore: cast_nullable_to_non_nullable
+as String,activities: null == activities ? _self.activities : activities // ignore: cast_nullable_to_non_nullable
+as List<ActivityDto>,legs: null == legs ? _self.legs : legs // ignore: cast_nullable_to_non_nullable
+as List<LegDto>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ItineraryDayDto].
+extension ItineraryDayDtoPatterns on ItineraryDayDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ItineraryDayDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ItineraryDayDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ItineraryDayDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _ItineraryDayDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ItineraryDayDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ItineraryDayDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String date,  int dayIndex,  String destinationId,  List<ActivityDto> activities,  List<LegDto> legs)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ItineraryDayDto() when $default != null:
+return $default(_that.date,_that.dayIndex,_that.destinationId,_that.activities,_that.legs);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String date,  int dayIndex,  String destinationId,  List<ActivityDto> activities,  List<LegDto> legs)  $default,) {final _that = this;
+switch (_that) {
+case _ItineraryDayDto():
+return $default(_that.date,_that.dayIndex,_that.destinationId,_that.activities,_that.legs);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String date,  int dayIndex,  String destinationId,  List<ActivityDto> activities,  List<LegDto> legs)?  $default,) {final _that = this;
+switch (_that) {
+case _ItineraryDayDto() when $default != null:
+return $default(_that.date,_that.dayIndex,_that.destinationId,_that.activities,_that.legs);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _ItineraryDayDto implements ItineraryDayDto {
+  const _ItineraryDayDto({required this.date, required this.dayIndex, required this.destinationId,  List<ActivityDto> activities = const <ActivityDto>[],  List<LegDto> legs = const <LegDto>[]}): _activities = activities,_legs = legs;
+  factory _ItineraryDayDto.fromJson(Map<String, dynamic> json) => _$ItineraryDayDtoFromJson(json);
+
+@override final  String date;
+@override final  int dayIndex;
+@override final  String destinationId;
+ final  List<ActivityDto> _activities;
+@override@JsonKey() List<ActivityDto> get activities {
+  if (_activities is EqualUnmodifiableListView) return _activities;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_activities);
+}
+
+ final  List<LegDto> _legs;
+@override@JsonKey() List<LegDto> get legs {
+  if (_legs is EqualUnmodifiableListView) return _legs;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_legs);
+}
+
+
+/// Create a copy of ItineraryDayDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ItineraryDayDtoCopyWith<_ItineraryDayDto> get copyWith => __$ItineraryDayDtoCopyWithImpl<_ItineraryDayDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ItineraryDayDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItineraryDayDto&&(identical(other.date, date) || other.date == date)&&(identical(other.dayIndex, dayIndex) || other.dayIndex == dayIndex)&&(identical(other.destinationId, destinationId) || other.destinationId == destinationId)&&const DeepCollectionEquality().equals(other.activities, _activities)&&const DeepCollectionEquality().equals(other.legs, _legs));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,date,dayIndex,destinationId,const DeepCollectionEquality().hash(_activities),const DeepCollectionEquality().hash(_legs));
+}
+
+@override
+String toString() {
+    return 'ItineraryDayDto(date: $date, dayIndex: $dayIndex, destinationId: $destinationId, activities: $activities, legs: $legs)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ItineraryDayDtoCopyWith<$Res> implements $ItineraryDayDtoCopyWith<$Res> {
+  factory _$ItineraryDayDtoCopyWith(_ItineraryDayDto value, $Res Function(_ItineraryDayDto) _then) = __$ItineraryDayDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String date, int dayIndex, String destinationId, List<ActivityDto> activities, List<LegDto> legs
+});
+
+
+
+
+}
+/// @nodoc
+class __$ItineraryDayDtoCopyWithImpl<$Res>
+    implements _$ItineraryDayDtoCopyWith<$Res> {
+  __$ItineraryDayDtoCopyWithImpl(this._self, this._then);
+
+  final _ItineraryDayDto _self;
+  final $Res Function(_ItineraryDayDto) _then;
+
+/// Create a copy of ItineraryDayDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? date = null,Object? dayIndex = null,Object? destinationId = null,Object? activities = null,Object? legs = null,}) {
+  return _then(_ItineraryDayDto(
+date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
+as String,dayIndex: null == dayIndex ? _self.dayIndex : dayIndex // ignore: cast_nullable_to_non_nullable
+as int,destinationId: null == destinationId ? _self.destinationId : destinationId // ignore: cast_nullable_to_non_nullable
+as String,activities: null == activities ? _self._activities : activities // ignore: cast_nullable_to_non_nullable
+as List<ActivityDto>,legs: null == legs ? _self._legs : legs // ignore: cast_nullable_to_non_nullable
+as List<LegDto>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$ActivityDto {
+
+ String get id; int get version; int get position; String get kind; String get date; String get startTime; String get endTime; int? get durationMinutes; PlaceDto get place; bool get isPinned; List<ActivityWarningDto> get warnings; ActivityBackupDto? get backup; String? get note; int? get budgetVnd;
+/// Create a copy of ActivityDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ActivityDtoCopyWith<ActivityDto> get copyWith => _$ActivityDtoCopyWithImpl<ActivityDto>(this as ActivityDto, _$identity);
+
+  /// Serializes this ActivityDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ActivityDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActivityDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.position, _this.position) || other.position == _this.position)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.startTime, _this.startTime) || other.startTime == _this.startTime)&&(identical(other.endTime, _this.endTime) || other.endTime == _this.endTime)&&(identical(other.durationMinutes, _this.durationMinutes) || other.durationMinutes == _this.durationMinutes)&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.isPinned, _this.isPinned) || other.isPinned == _this.isPinned)&&const DeepCollectionEquality().equals(other.warnings, _this.warnings)&&(identical(other.backup, _this.backup) || other.backup == _this.backup)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.budgetVnd, _this.budgetVnd) || other.budgetVnd == _this.budgetVnd));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ActivityDto;
+  return Object.hash(runtimeType,_this.id,_this.version,_this.position,_this.kind,_this.date,_this.startTime,_this.endTime,_this.durationMinutes,_this.place,_this.isPinned,const DeepCollectionEquality().hash(_this.warnings),_this.backup,_this.note,_this.budgetVnd);
+}
+
+@override
+String toString() {
+  final _this = this as ActivityDto;
+  return 'ActivityDto(id: ${_this.id}, version: ${_this.version}, position: ${_this.position}, kind: ${_this.kind}, date: ${_this.date}, startTime: ${_this.startTime}, endTime: ${_this.endTime}, durationMinutes: ${_this.durationMinutes}, place: ${_this.place}, isPinned: ${_this.isPinned}, warnings: ${_this.warnings}, backup: ${_this.backup}, note: ${_this.note}, budgetVnd: ${_this.budgetVnd})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ActivityDtoCopyWith<$Res>  {
+  factory $ActivityDtoCopyWith(ActivityDto value, $Res Function(ActivityDto) _then) = _$ActivityDtoCopyWithImpl;
+@useResult
+$Res call({
+ String id, int version, int position, String kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
+});
+
+
+$PlaceDtoCopyWith<$Res> get place;$ActivityBackupDtoCopyWith<$Res>? get backup;
+
+}
+/// @nodoc
+class _$ActivityDtoCopyWithImpl<$Res>
+    implements $ActivityDtoCopyWith<$Res> {
+  _$ActivityDtoCopyWithImpl(this._self, this._then);
+
+  final ActivityDto _self;
+  final $Res Function(ActivityDto) _then;
+
+/// Create a copy of ActivityDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? version = null,Object? position = null,Object? kind = null,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
+  return _then(ActivityDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as int,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
+as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as String,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
+as String,startTime: null == startTime ? _self.startTime : startTime // ignore: cast_nullable_to_non_nullable
+as String,endTime: null == endTime ? _self.endTime : endTime // ignore: cast_nullable_to_non_nullable
+as String,durationMinutes: freezed == durationMinutes ? _self.durationMinutes : durationMinutes // ignore: cast_nullable_to_non_nullable
+as int?,place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
+as PlaceDto,isPinned: null == isPinned ? _self.isPinned : isPinned // ignore: cast_nullable_to_non_nullable
+as bool,warnings: null == warnings ? _self.warnings : warnings // ignore: cast_nullable_to_non_nullable
+as List<ActivityWarningDto>,backup: freezed == backup ? _self.backup : backup // ignore: cast_nullable_to_non_nullable
+as ActivityBackupDto?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
+as String?,budgetVnd: freezed == budgetVnd ? _self.budgetVnd : budgetVnd // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+/// Create a copy of ActivityDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PlaceDtoCopyWith<$Res> get place {
+  
+  return $PlaceDtoCopyWith<$Res>(_self.place, (value) {
+    return _then(_self.copyWith(place: value));
+  });
+}/// Create a copy of ActivityDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ActivityBackupDtoCopyWith<$Res>? get backup {
+    if (_self.backup == null) {
+    return null;
+  }
+
+  return $ActivityBackupDtoCopyWith<$Res>(_self.backup!, (value) {
+    return _then(_self.copyWith(backup: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [ActivityDto].
+extension ActivityDtoPatterns on ActivityDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ActivityDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ActivityDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ActivityDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _ActivityDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ActivityDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ActivityDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int version,  int position,  String kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ActivityDto() when $default != null:
+return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int version,  int position,  String kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)  $default,) {final _that = this;
+switch (_that) {
+case _ActivityDto():
+return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int version,  int position,  String kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,) {final _that = this;
+switch (_that) {
+case _ActivityDto() when $default != null:
+return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _ActivityDto implements ActivityDto {
+  const _ActivityDto({required this.id, required this.version, required this.position, required this.kind, required this.date, required this.startTime, required this.endTime, this.durationMinutes, required this.place, required this.isPinned,  List<ActivityWarningDto> warnings = const <ActivityWarningDto>[], this.backup, this.note, this.budgetVnd}): _warnings = warnings;
+  factory _ActivityDto.fromJson(Map<String, dynamic> json) => _$ActivityDtoFromJson(json);
+
+@override final  String id;
+@override final  int version;
+@override final  int position;
+@override final  String kind;
+@override final  String date;
+@override final  String startTime;
+@override final  String endTime;
+@override final  int? durationMinutes;
+@override final  PlaceDto place;
+@override final  bool isPinned;
+ final  List<ActivityWarningDto> _warnings;
+@override@JsonKey() List<ActivityWarningDto> get warnings {
+  if (_warnings is EqualUnmodifiableListView) return _warnings;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_warnings);
+}
+
+@override final  ActivityBackupDto? backup;
+@override final  String? note;
+@override final  int? budgetVnd;
+
+/// Create a copy of ActivityDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ActivityDtoCopyWith<_ActivityDto> get copyWith => __$ActivityDtoCopyWithImpl<_ActivityDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ActivityDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActivityDto&&(identical(other.id, id) || other.id == id)&&(identical(other.version, version) || other.version == version)&&(identical(other.position, position) || other.position == position)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.date, date) || other.date == date)&&(identical(other.startTime, startTime) || other.startTime == startTime)&&(identical(other.endTime, endTime) || other.endTime == endTime)&&(identical(other.durationMinutes, durationMinutes) || other.durationMinutes == durationMinutes)&&(identical(other.place, place) || other.place == place)&&(identical(other.isPinned, isPinned) || other.isPinned == isPinned)&&const DeepCollectionEquality().equals(other.warnings, _warnings)&&(identical(other.backup, backup) || other.backup == backup)&&(identical(other.note, note) || other.note == note)&&(identical(other.budgetVnd, budgetVnd) || other.budgetVnd == budgetVnd));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,version,position,kind,date,startTime,endTime,durationMinutes,place,isPinned,const DeepCollectionEquality().hash(_warnings),backup,note,budgetVnd);
+}
+
+@override
+String toString() {
+    return 'ActivityDto(id: $id, version: $version, position: $position, kind: $kind, date: $date, startTime: $startTime, endTime: $endTime, durationMinutes: $durationMinutes, place: $place, isPinned: $isPinned, warnings: $warnings, backup: $backup, note: $note, budgetVnd: $budgetVnd)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ActivityDtoCopyWith<$Res> implements $ActivityDtoCopyWith<$Res> {
+  factory _$ActivityDtoCopyWith(_ActivityDto value, $Res Function(_ActivityDto) _then) = __$ActivityDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, int version, int position, String kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
+});
+
+
+@override $PlaceDtoCopyWith<$Res> get place;@override $ActivityBackupDtoCopyWith<$Res>? get backup;
+
+}
+/// @nodoc
+class __$ActivityDtoCopyWithImpl<$Res>
+    implements _$ActivityDtoCopyWith<$Res> {
+  __$ActivityDtoCopyWithImpl(this._self, this._then);
+
+  final _ActivityDto _self;
+  final $Res Function(_ActivityDto) _then;
+
+/// Create a copy of ActivityDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? version = null,Object? position = null,Object? kind = null,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
+  return _then(_ActivityDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as int,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
+as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as String,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
+as String,startTime: null == startTime ? _self.startTime : startTime // ignore: cast_nullable_to_non_nullable
+as String,endTime: null == endTime ? _self.endTime : endTime // ignore: cast_nullable_to_non_nullable
+as String,durationMinutes: freezed == durationMinutes ? _self.durationMinutes : durationMinutes // ignore: cast_nullable_to_non_nullable
+as int?,place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
+as PlaceDto,isPinned: null == isPinned ? _self.isPinned : isPinned // ignore: cast_nullable_to_non_nullable
+as bool,warnings: null == warnings ? _self._warnings : warnings // ignore: cast_nullable_to_non_nullable
+as List<ActivityWarningDto>,backup: freezed == backup ? _self.backup : backup // ignore: cast_nullable_to_non_nullable
+as ActivityBackupDto?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
+as String?,budgetVnd: freezed == budgetVnd ? _self.budgetVnd : budgetVnd // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+/// Create a copy of ActivityDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PlaceDtoCopyWith<$Res> get place {
+  
+  return $PlaceDtoCopyWith<$Res>(_self.place, (value) {
+    return _then(_self.copyWith(place: value));
+  });
+}/// Create a copy of ActivityDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ActivityBackupDtoCopyWith<$Res>? get backup {
+    if (_self.backup == null) {
+    return null;
+  }
+
+  return $ActivityBackupDtoCopyWith<$Res>(_self.backup!, (value) {
+    return _then(_self.copyWith(backup: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$ActivityBackupDto {
+
+ PlaceDto get place;
+/// Create a copy of ActivityBackupDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ActivityBackupDtoCopyWith<ActivityBackupDto> get copyWith => _$ActivityBackupDtoCopyWithImpl<ActivityBackupDto>(this as ActivityBackupDto, _$identity);
+
+  /// Serializes this ActivityBackupDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ActivityBackupDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActivityBackupDto&&(identical(other.place, _this.place) || other.place == _this.place));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ActivityBackupDto;
+  return Object.hash(runtimeType,_this.place);
+}
+
+@override
+String toString() {
+  final _this = this as ActivityBackupDto;
+  return 'ActivityBackupDto(place: ${_this.place})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ActivityBackupDtoCopyWith<$Res>  {
+  factory $ActivityBackupDtoCopyWith(ActivityBackupDto value, $Res Function(ActivityBackupDto) _then) = _$ActivityBackupDtoCopyWithImpl;
+@useResult
+$Res call({
+ PlaceDto place
+});
+
+
+$PlaceDtoCopyWith<$Res> get place;
+
+}
+/// @nodoc
+class _$ActivityBackupDtoCopyWithImpl<$Res>
+    implements $ActivityBackupDtoCopyWith<$Res> {
+  _$ActivityBackupDtoCopyWithImpl(this._self, this._then);
+
+  final ActivityBackupDto _self;
+  final $Res Function(ActivityBackupDto) _then;
+
+/// Create a copy of ActivityBackupDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? place = null,}) {
+  return _then(ActivityBackupDto(
+place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
+as PlaceDto,
+  ));
+}
+/// Create a copy of ActivityBackupDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PlaceDtoCopyWith<$Res> get place {
+  
+  return $PlaceDtoCopyWith<$Res>(_self.place, (value) {
+    return _then(_self.copyWith(place: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [ActivityBackupDto].
+extension ActivityBackupDtoPatterns on ActivityBackupDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ActivityBackupDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ActivityBackupDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ActivityBackupDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _ActivityBackupDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ActivityBackupDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ActivityBackupDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( PlaceDto place)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ActivityBackupDto() when $default != null:
+return $default(_that.place);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( PlaceDto place)  $default,) {final _that = this;
+switch (_that) {
+case _ActivityBackupDto():
+return $default(_that.place);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( PlaceDto place)?  $default,) {final _that = this;
+switch (_that) {
+case _ActivityBackupDto() when $default != null:
+return $default(_that.place);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _ActivityBackupDto implements ActivityBackupDto {
+  const _ActivityBackupDto({required this.place});
+  factory _ActivityBackupDto.fromJson(Map<String, dynamic> json) => _$ActivityBackupDtoFromJson(json);
+
+@override final  PlaceDto place;
+
+/// Create a copy of ActivityBackupDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ActivityBackupDtoCopyWith<_ActivityBackupDto> get copyWith => __$ActivityBackupDtoCopyWithImpl<_ActivityBackupDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ActivityBackupDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActivityBackupDto&&(identical(other.place, place) || other.place == place));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,place);
+}
+
+@override
+String toString() {
+    return 'ActivityBackupDto(place: $place)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ActivityBackupDtoCopyWith<$Res> implements $ActivityBackupDtoCopyWith<$Res> {
+  factory _$ActivityBackupDtoCopyWith(_ActivityBackupDto value, $Res Function(_ActivityBackupDto) _then) = __$ActivityBackupDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ PlaceDto place
+});
+
+
+@override $PlaceDtoCopyWith<$Res> get place;
+
+}
+/// @nodoc
+class __$ActivityBackupDtoCopyWithImpl<$Res>
+    implements _$ActivityBackupDtoCopyWith<$Res> {
+  __$ActivityBackupDtoCopyWithImpl(this._self, this._then);
+
+  final _ActivityBackupDto _self;
+  final $Res Function(_ActivityBackupDto) _then;
+
+/// Create a copy of ActivityBackupDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? place = null,}) {
+  return _then(_ActivityBackupDto(
+place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
+as PlaceDto,
+  ));
+}
+
+/// Create a copy of ActivityBackupDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PlaceDtoCopyWith<$Res> get place {
+  
+  return $PlaceDtoCopyWith<$Res>(_self.place, (value) {
+    return _then(_self.copyWith(place: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$PlaceDto {
+
+ String get id; String? get origin; String? get type; String get name; String? get destinationId; double? get rating; int? get ratingCount; OpeningHoursDto? get openingHours; PriceDto? get price; String? get providerUrl;
+/// Create a copy of PlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PlaceDtoCopyWith<PlaceDto> get copyWith => _$PlaceDtoCopyWithImpl<PlaceDto>(this as PlaceDto, _$identity);
+
+  /// Serializes this PlaceDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PlaceDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaceDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.origin, _this.origin) || other.origin == _this.origin)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.destinationId, _this.destinationId) || other.destinationId == _this.destinationId)&&(identical(other.rating, _this.rating) || other.rating == _this.rating)&&(identical(other.ratingCount, _this.ratingCount) || other.ratingCount == _this.ratingCount)&&(identical(other.openingHours, _this.openingHours) || other.openingHours == _this.openingHours)&&(identical(other.price, _this.price) || other.price == _this.price)&&(identical(other.providerUrl, _this.providerUrl) || other.providerUrl == _this.providerUrl));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as PlaceDto;
+  return Object.hash(runtimeType,_this.id,_this.origin,_this.type,_this.name,_this.destinationId,_this.rating,_this.ratingCount,_this.openingHours,_this.price,_this.providerUrl);
+}
+
+@override
+String toString() {
+  final _this = this as PlaceDto;
+  return 'PlaceDto(id: ${_this.id}, origin: ${_this.origin}, type: ${_this.type}, name: ${_this.name}, destinationId: ${_this.destinationId}, rating: ${_this.rating}, ratingCount: ${_this.ratingCount}, openingHours: ${_this.openingHours}, price: ${_this.price}, providerUrl: ${_this.providerUrl})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PlaceDtoCopyWith<$Res>  {
+  factory $PlaceDtoCopyWith(PlaceDto value, $Res Function(PlaceDto) _then) = _$PlaceDtoCopyWithImpl;
+@useResult
+$Res call({
+ String id, String? origin, String? type, String name, String? destinationId, double? rating, int? ratingCount, OpeningHoursDto? openingHours, PriceDto? price, String? providerUrl
+});
+
+
+$OpeningHoursDtoCopyWith<$Res>? get openingHours;$PriceDtoCopyWith<$Res>? get price;
+
+}
+/// @nodoc
+class _$PlaceDtoCopyWithImpl<$Res>
+    implements $PlaceDtoCopyWith<$Res> {
+  _$PlaceDtoCopyWithImpl(this._self, this._then);
+
+  final PlaceDto _self;
+  final $Res Function(PlaceDto) _then;
+
+/// Create a copy of PlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? origin = freezed,Object? type = freezed,Object? name = null,Object? destinationId = freezed,Object? rating = freezed,Object? ratingCount = freezed,Object? openingHours = freezed,Object? price = freezed,Object? providerUrl = freezed,}) {
+  return _then(PlaceDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,origin: freezed == origin ? _self.origin : origin // ignore: cast_nullable_to_non_nullable
+as String?,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as String?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,destinationId: freezed == destinationId ? _self.destinationId : destinationId // ignore: cast_nullable_to_non_nullable
+as String?,rating: freezed == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
+as double?,ratingCount: freezed == ratingCount ? _self.ratingCount : ratingCount // ignore: cast_nullable_to_non_nullable
+as int?,openingHours: freezed == openingHours ? _self.openingHours : openingHours // ignore: cast_nullable_to_non_nullable
+as OpeningHoursDto?,price: freezed == price ? _self.price : price // ignore: cast_nullable_to_non_nullable
+as PriceDto?,providerUrl: freezed == providerUrl ? _self.providerUrl : providerUrl // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+/// Create a copy of PlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$OpeningHoursDtoCopyWith<$Res>? get openingHours {
+    if (_self.openingHours == null) {
+    return null;
+  }
+
+  return $OpeningHoursDtoCopyWith<$Res>(_self.openingHours!, (value) {
+    return _then(_self.copyWith(openingHours: value));
+  });
+}/// Create a copy of PlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PriceDtoCopyWith<$Res>? get price {
+    if (_self.price == null) {
+    return null;
+  }
+
+  return $PriceDtoCopyWith<$Res>(_self.price!, (value) {
+    return _then(_self.copyWith(price: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [PlaceDto].
+extension PlaceDtoPatterns on PlaceDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PlaceDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PlaceDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PlaceDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _PlaceDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PlaceDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PlaceDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? origin,  String? type,  String name,  String? destinationId,  double? rating,  int? ratingCount,  OpeningHoursDto? openingHours,  PriceDto? price,  String? providerUrl)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PlaceDto() when $default != null:
+return $default(_that.id,_that.origin,_that.type,_that.name,_that.destinationId,_that.rating,_that.ratingCount,_that.openingHours,_that.price,_that.providerUrl);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? origin,  String? type,  String name,  String? destinationId,  double? rating,  int? ratingCount,  OpeningHoursDto? openingHours,  PriceDto? price,  String? providerUrl)  $default,) {final _that = this;
+switch (_that) {
+case _PlaceDto():
+return $default(_that.id,_that.origin,_that.type,_that.name,_that.destinationId,_that.rating,_that.ratingCount,_that.openingHours,_that.price,_that.providerUrl);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? origin,  String? type,  String name,  String? destinationId,  double? rating,  int? ratingCount,  OpeningHoursDto? openingHours,  PriceDto? price,  String? providerUrl)?  $default,) {final _that = this;
+switch (_that) {
+case _PlaceDto() when $default != null:
+return $default(_that.id,_that.origin,_that.type,_that.name,_that.destinationId,_that.rating,_that.ratingCount,_that.openingHours,_that.price,_that.providerUrl);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _PlaceDto implements PlaceDto {
+  const _PlaceDto({required this.id, this.origin, this.type, required this.name, this.destinationId, this.rating, this.ratingCount, this.openingHours, this.price, this.providerUrl});
+  factory _PlaceDto.fromJson(Map<String, dynamic> json) => _$PlaceDtoFromJson(json);
+
+@override final  String id;
+@override final  String? origin;
+@override final  String? type;
+@override final  String name;
+@override final  String? destinationId;
+@override final  double? rating;
+@override final  int? ratingCount;
+@override final  OpeningHoursDto? openingHours;
+@override final  PriceDto? price;
+@override final  String? providerUrl;
+
+/// Create a copy of PlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PlaceDtoCopyWith<_PlaceDto> get copyWith => __$PlaceDtoCopyWithImpl<_PlaceDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PlaceDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaceDto&&(identical(other.id, id) || other.id == id)&&(identical(other.origin, origin) || other.origin == origin)&&(identical(other.type, type) || other.type == type)&&(identical(other.name, name) || other.name == name)&&(identical(other.destinationId, destinationId) || other.destinationId == destinationId)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.openingHours, openingHours) || other.openingHours == openingHours)&&(identical(other.price, price) || other.price == price)&&(identical(other.providerUrl, providerUrl) || other.providerUrl == providerUrl));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,origin,type,name,destinationId,rating,ratingCount,openingHours,price,providerUrl);
+}
+
+@override
+String toString() {
+    return 'PlaceDto(id: $id, origin: $origin, type: $type, name: $name, destinationId: $destinationId, rating: $rating, ratingCount: $ratingCount, openingHours: $openingHours, price: $price, providerUrl: $providerUrl)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PlaceDtoCopyWith<$Res> implements $PlaceDtoCopyWith<$Res> {
+  factory _$PlaceDtoCopyWith(_PlaceDto value, $Res Function(_PlaceDto) _then) = __$PlaceDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String? origin, String? type, String name, String? destinationId, double? rating, int? ratingCount, OpeningHoursDto? openingHours, PriceDto? price, String? providerUrl
+});
+
+
+@override $OpeningHoursDtoCopyWith<$Res>? get openingHours;@override $PriceDtoCopyWith<$Res>? get price;
+
+}
+/// @nodoc
+class __$PlaceDtoCopyWithImpl<$Res>
+    implements _$PlaceDtoCopyWith<$Res> {
+  __$PlaceDtoCopyWithImpl(this._self, this._then);
+
+  final _PlaceDto _self;
+  final $Res Function(_PlaceDto) _then;
+
+/// Create a copy of PlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? origin = freezed,Object? type = freezed,Object? name = null,Object? destinationId = freezed,Object? rating = freezed,Object? ratingCount = freezed,Object? openingHours = freezed,Object? price = freezed,Object? providerUrl = freezed,}) {
+  return _then(_PlaceDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,origin: freezed == origin ? _self.origin : origin // ignore: cast_nullable_to_non_nullable
+as String?,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as String?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,destinationId: freezed == destinationId ? _self.destinationId : destinationId // ignore: cast_nullable_to_non_nullable
+as String?,rating: freezed == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
+as double?,ratingCount: freezed == ratingCount ? _self.ratingCount : ratingCount // ignore: cast_nullable_to_non_nullable
+as int?,openingHours: freezed == openingHours ? _self.openingHours : openingHours // ignore: cast_nullable_to_non_nullable
+as OpeningHoursDto?,price: freezed == price ? _self.price : price // ignore: cast_nullable_to_non_nullable
+as PriceDto?,providerUrl: freezed == providerUrl ? _self.providerUrl : providerUrl // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+/// Create a copy of PlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$OpeningHoursDtoCopyWith<$Res>? get openingHours {
+    if (_self.openingHours == null) {
+    return null;
+  }
+
+  return $OpeningHoursDtoCopyWith<$Res>(_self.openingHours!, (value) {
+    return _then(_self.copyWith(openingHours: value));
+  });
+}/// Create a copy of PlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PriceDtoCopyWith<$Res>? get price {
+    if (_self.price == null) {
+    return null;
+  }
+
+  return $PriceDtoCopyWith<$Res>(_self.price!, (value) {
+    return _then(_self.copyWith(price: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$OpeningHoursDto {
+
+ String get status; List<OpeningDayDto>? get weekly; List<String> get closedDates;
+/// Create a copy of OpeningHoursDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OpeningHoursDtoCopyWith<OpeningHoursDto> get copyWith => _$OpeningHoursDtoCopyWithImpl<OpeningHoursDto>(this as OpeningHoursDto, _$identity);
+
+  /// Serializes this OpeningHoursDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as OpeningHoursDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OpeningHoursDto&&(identical(other.status, _this.status) || other.status == _this.status)&&const DeepCollectionEquality().equals(other.weekly, _this.weekly)&&const DeepCollectionEquality().equals(other.closedDates, _this.closedDates));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as OpeningHoursDto;
+  return Object.hash(runtimeType,_this.status,const DeepCollectionEquality().hash(_this.weekly),const DeepCollectionEquality().hash(_this.closedDates));
+}
+
+@override
+String toString() {
+  final _this = this as OpeningHoursDto;
+  return 'OpeningHoursDto(status: ${_this.status}, weekly: ${_this.weekly}, closedDates: ${_this.closedDates})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OpeningHoursDtoCopyWith<$Res>  {
+  factory $OpeningHoursDtoCopyWith(OpeningHoursDto value, $Res Function(OpeningHoursDto) _then) = _$OpeningHoursDtoCopyWithImpl;
+@useResult
+$Res call({
+ String status, List<OpeningDayDto>? weekly, List<String> closedDates
+});
+
+
+
+
+}
+/// @nodoc
+class _$OpeningHoursDtoCopyWithImpl<$Res>
+    implements $OpeningHoursDtoCopyWith<$Res> {
+  _$OpeningHoursDtoCopyWithImpl(this._self, this._then);
+
+  final OpeningHoursDto _self;
+  final $Res Function(OpeningHoursDto) _then;
+
+/// Create a copy of OpeningHoursDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? weekly = freezed,Object? closedDates = null,}) {
+  return _then(OpeningHoursDto(
+status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,weekly: freezed == weekly ? _self.weekly : weekly // ignore: cast_nullable_to_non_nullable
+as List<OpeningDayDto>?,closedDates: null == closedDates ? _self.closedDates : closedDates // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [OpeningHoursDto].
+extension OpeningHoursDtoPatterns on OpeningHoursDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _OpeningHoursDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _OpeningHoursDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _OpeningHoursDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _OpeningHoursDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _OpeningHoursDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _OpeningHoursDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String status,  List<OpeningDayDto>? weekly,  List<String> closedDates)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _OpeningHoursDto() when $default != null:
+return $default(_that.status,_that.weekly,_that.closedDates);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String status,  List<OpeningDayDto>? weekly,  List<String> closedDates)  $default,) {final _that = this;
+switch (_that) {
+case _OpeningHoursDto():
+return $default(_that.status,_that.weekly,_that.closedDates);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String status,  List<OpeningDayDto>? weekly,  List<String> closedDates)?  $default,) {final _that = this;
+switch (_that) {
+case _OpeningHoursDto() when $default != null:
+return $default(_that.status,_that.weekly,_that.closedDates);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _OpeningHoursDto implements OpeningHoursDto {
+  const _OpeningHoursDto({required this.status,  List<OpeningDayDto>? weekly,  List<String> closedDates = const <String>[]}): _weekly = weekly,_closedDates = closedDates;
+  factory _OpeningHoursDto.fromJson(Map<String, dynamic> json) => _$OpeningHoursDtoFromJson(json);
+
+@override final  String status;
+ final  List<OpeningDayDto>? _weekly;
+@override List<OpeningDayDto>? get weekly {
+  final value = _weekly;
+  if (value == null) return null;
+  if (_weekly is EqualUnmodifiableListView) return _weekly;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(value);
+}
+
+ final  List<String> _closedDates;
+@override@JsonKey() List<String> get closedDates {
+  if (_closedDates is EqualUnmodifiableListView) return _closedDates;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_closedDates);
+}
+
+
+/// Create a copy of OpeningHoursDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$OpeningHoursDtoCopyWith<_OpeningHoursDto> get copyWith => __$OpeningHoursDtoCopyWithImpl<_OpeningHoursDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$OpeningHoursDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OpeningHoursDto&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.weekly, _weekly)&&const DeepCollectionEquality().equals(other.closedDates, _closedDates));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,status,const DeepCollectionEquality().hash(_weekly),const DeepCollectionEquality().hash(_closedDates));
+}
+
+@override
+String toString() {
+    return 'OpeningHoursDto(status: $status, weekly: $weekly, closedDates: $closedDates)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$OpeningHoursDtoCopyWith<$Res> implements $OpeningHoursDtoCopyWith<$Res> {
+  factory _$OpeningHoursDtoCopyWith(_OpeningHoursDto value, $Res Function(_OpeningHoursDto) _then) = __$OpeningHoursDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String status, List<OpeningDayDto>? weekly, List<String> closedDates
+});
+
+
+
+
+}
+/// @nodoc
+class __$OpeningHoursDtoCopyWithImpl<$Res>
+    implements _$OpeningHoursDtoCopyWith<$Res> {
+  __$OpeningHoursDtoCopyWithImpl(this._self, this._then);
+
+  final _OpeningHoursDto _self;
+  final $Res Function(_OpeningHoursDto) _then;
+
+/// Create a copy of OpeningHoursDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? weekly = freezed,Object? closedDates = null,}) {
+  return _then(_OpeningHoursDto(
+status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,weekly: freezed == weekly ? _self._weekly : weekly // ignore: cast_nullable_to_non_nullable
+as List<OpeningDayDto>?,closedDates: null == closedDates ? _self._closedDates : closedDates // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$OpeningDayDto {
+
+ int get dayOfWeek; bool get isClosed; List<OpeningPeriodDto> get periods;
+/// Create a copy of OpeningDayDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OpeningDayDtoCopyWith<OpeningDayDto> get copyWith => _$OpeningDayDtoCopyWithImpl<OpeningDayDto>(this as OpeningDayDto, _$identity);
+
+  /// Serializes this OpeningDayDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as OpeningDayDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OpeningDayDto&&(identical(other.dayOfWeek, _this.dayOfWeek) || other.dayOfWeek == _this.dayOfWeek)&&(identical(other.isClosed, _this.isClosed) || other.isClosed == _this.isClosed)&&const DeepCollectionEquality().equals(other.periods, _this.periods));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as OpeningDayDto;
+  return Object.hash(runtimeType,_this.dayOfWeek,_this.isClosed,const DeepCollectionEquality().hash(_this.periods));
+}
+
+@override
+String toString() {
+  final _this = this as OpeningDayDto;
+  return 'OpeningDayDto(dayOfWeek: ${_this.dayOfWeek}, isClosed: ${_this.isClosed}, periods: ${_this.periods})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OpeningDayDtoCopyWith<$Res>  {
+  factory $OpeningDayDtoCopyWith(OpeningDayDto value, $Res Function(OpeningDayDto) _then) = _$OpeningDayDtoCopyWithImpl;
+@useResult
+$Res call({
+ int dayOfWeek, bool isClosed, List<OpeningPeriodDto> periods
+});
+
+
+
+
+}
+/// @nodoc
+class _$OpeningDayDtoCopyWithImpl<$Res>
+    implements $OpeningDayDtoCopyWith<$Res> {
+  _$OpeningDayDtoCopyWithImpl(this._self, this._then);
+
+  final OpeningDayDto _self;
+  final $Res Function(OpeningDayDto) _then;
+
+/// Create a copy of OpeningDayDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? dayOfWeek = null,Object? isClosed = null,Object? periods = null,}) {
+  return _then(OpeningDayDto(
+dayOfWeek: null == dayOfWeek ? _self.dayOfWeek : dayOfWeek // ignore: cast_nullable_to_non_nullable
+as int,isClosed: null == isClosed ? _self.isClosed : isClosed // ignore: cast_nullable_to_non_nullable
+as bool,periods: null == periods ? _self.periods : periods // ignore: cast_nullable_to_non_nullable
+as List<OpeningPeriodDto>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [OpeningDayDto].
+extension OpeningDayDtoPatterns on OpeningDayDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _OpeningDayDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _OpeningDayDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _OpeningDayDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _OpeningDayDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _OpeningDayDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _OpeningDayDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int dayOfWeek,  bool isClosed,  List<OpeningPeriodDto> periods)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _OpeningDayDto() when $default != null:
+return $default(_that.dayOfWeek,_that.isClosed,_that.periods);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int dayOfWeek,  bool isClosed,  List<OpeningPeriodDto> periods)  $default,) {final _that = this;
+switch (_that) {
+case _OpeningDayDto():
+return $default(_that.dayOfWeek,_that.isClosed,_that.periods);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int dayOfWeek,  bool isClosed,  List<OpeningPeriodDto> periods)?  $default,) {final _that = this;
+switch (_that) {
+case _OpeningDayDto() when $default != null:
+return $default(_that.dayOfWeek,_that.isClosed,_that.periods);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+@JsonSerializable(explicitToJson: true)
+class _OpeningDayDto implements OpeningDayDto {
+  const _OpeningDayDto({required this.dayOfWeek, required this.isClosed,  List<OpeningPeriodDto> periods = const <OpeningPeriodDto>[]}): _periods = periods;
+  factory _OpeningDayDto.fromJson(Map<String, dynamic> json) => _$OpeningDayDtoFromJson(json);
+
+@override final  int dayOfWeek;
+@override final  bool isClosed;
+ final  List<OpeningPeriodDto> _periods;
+@override@JsonKey() List<OpeningPeriodDto> get periods {
+  if (_periods is EqualUnmodifiableListView) return _periods;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_periods);
+}
+
+
+/// Create a copy of OpeningDayDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$OpeningDayDtoCopyWith<_OpeningDayDto> get copyWith => __$OpeningDayDtoCopyWithImpl<_OpeningDayDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$OpeningDayDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OpeningDayDto&&(identical(other.dayOfWeek, dayOfWeek) || other.dayOfWeek == dayOfWeek)&&(identical(other.isClosed, isClosed) || other.isClosed == isClosed)&&const DeepCollectionEquality().equals(other.periods, _periods));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,dayOfWeek,isClosed,const DeepCollectionEquality().hash(_periods));
+}
+
+@override
+String toString() {
+    return 'OpeningDayDto(dayOfWeek: $dayOfWeek, isClosed: $isClosed, periods: $periods)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$OpeningDayDtoCopyWith<$Res> implements $OpeningDayDtoCopyWith<$Res> {
+  factory _$OpeningDayDtoCopyWith(_OpeningDayDto value, $Res Function(_OpeningDayDto) _then) = __$OpeningDayDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ int dayOfWeek, bool isClosed, List<OpeningPeriodDto> periods
+});
+
+
+
+
+}
+/// @nodoc
+class __$OpeningDayDtoCopyWithImpl<$Res>
+    implements _$OpeningDayDtoCopyWith<$Res> {
+  __$OpeningDayDtoCopyWithImpl(this._self, this._then);
+
+  final _OpeningDayDto _self;
+  final $Res Function(_OpeningDayDto) _then;
+
+/// Create a copy of OpeningDayDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? dayOfWeek = null,Object? isClosed = null,Object? periods = null,}) {
+  return _then(_OpeningDayDto(
+dayOfWeek: null == dayOfWeek ? _self.dayOfWeek : dayOfWeek // ignore: cast_nullable_to_non_nullable
+as int,isClosed: null == isClosed ? _self.isClosed : isClosed // ignore: cast_nullable_to_non_nullable
+as bool,periods: null == periods ? _self._periods : periods // ignore: cast_nullable_to_non_nullable
+as List<OpeningPeriodDto>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$OpeningPeriodDto {
+
+ String get open; String get close;
+/// Create a copy of OpeningPeriodDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OpeningPeriodDtoCopyWith<OpeningPeriodDto> get copyWith => _$OpeningPeriodDtoCopyWithImpl<OpeningPeriodDto>(this as OpeningPeriodDto, _$identity);
+
+  /// Serializes this OpeningPeriodDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as OpeningPeriodDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OpeningPeriodDto&&(identical(other.open, _this.open) || other.open == _this.open)&&(identical(other.close, _this.close) || other.close == _this.close));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as OpeningPeriodDto;
+  return Object.hash(runtimeType,_this.open,_this.close);
+}
+
+@override
+String toString() {
+  final _this = this as OpeningPeriodDto;
+  return 'OpeningPeriodDto(open: ${_this.open}, close: ${_this.close})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $OpeningPeriodDtoCopyWith<$Res>  {
+  factory $OpeningPeriodDtoCopyWith(OpeningPeriodDto value, $Res Function(OpeningPeriodDto) _then) = _$OpeningPeriodDtoCopyWithImpl;
+@useResult
+$Res call({
+ String open, String close
+});
+
+
+
+
+}
+/// @nodoc
+class _$OpeningPeriodDtoCopyWithImpl<$Res>
+    implements $OpeningPeriodDtoCopyWith<$Res> {
+  _$OpeningPeriodDtoCopyWithImpl(this._self, this._then);
+
+  final OpeningPeriodDto _self;
+  final $Res Function(OpeningPeriodDto) _then;
+
+/// Create a copy of OpeningPeriodDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? open = null,Object? close = null,}) {
+  return _then(OpeningPeriodDto(
+open: null == open ? _self.open : open // ignore: cast_nullable_to_non_nullable
+as String,close: null == close ? _self.close : close // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [OpeningPeriodDto].
+extension OpeningPeriodDtoPatterns on OpeningPeriodDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _OpeningPeriodDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _OpeningPeriodDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _OpeningPeriodDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _OpeningPeriodDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _OpeningPeriodDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _OpeningPeriodDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String open,  String close)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _OpeningPeriodDto() when $default != null:
+return $default(_that.open,_that.close);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String open,  String close)  $default,) {final _that = this;
+switch (_that) {
+case _OpeningPeriodDto():
+return $default(_that.open,_that.close);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String open,  String close)?  $default,) {final _that = this;
+switch (_that) {
+case _OpeningPeriodDto() when $default != null:
+return $default(_that.open,_that.close);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _OpeningPeriodDto implements OpeningPeriodDto {
+  const _OpeningPeriodDto({required this.open, required this.close});
+  factory _OpeningPeriodDto.fromJson(Map<String, dynamic> json) => _$OpeningPeriodDtoFromJson(json);
+
+@override final  String open;
+@override final  String close;
+
+/// Create a copy of OpeningPeriodDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$OpeningPeriodDtoCopyWith<_OpeningPeriodDto> get copyWith => __$OpeningPeriodDtoCopyWithImpl<_OpeningPeriodDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$OpeningPeriodDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OpeningPeriodDto&&(identical(other.open, open) || other.open == open)&&(identical(other.close, close) || other.close == close));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,open,close);
+}
+
+@override
+String toString() {
+    return 'OpeningPeriodDto(open: $open, close: $close)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$OpeningPeriodDtoCopyWith<$Res> implements $OpeningPeriodDtoCopyWith<$Res> {
+  factory _$OpeningPeriodDtoCopyWith(_OpeningPeriodDto value, $Res Function(_OpeningPeriodDto) _then) = __$OpeningPeriodDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String open, String close
+});
+
+
+
+
+}
+/// @nodoc
+class __$OpeningPeriodDtoCopyWithImpl<$Res>
+    implements _$OpeningPeriodDtoCopyWith<$Res> {
+  __$OpeningPeriodDtoCopyWithImpl(this._self, this._then);
+
+  final _OpeningPeriodDto _self;
+  final $Res Function(_OpeningPeriodDto) _then;
+
+/// Create a copy of OpeningPeriodDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? open = null,Object? close = null,}) {
+  return _then(_OpeningPeriodDto(
+open: null == open ? _self.open : open // ignore: cast_nullable_to_non_nullable
+as String,close: null == close ? _self.close : close // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$PriceDto {
+
+ int? get amountVnd; String get status;
+/// Create a copy of PriceDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PriceDtoCopyWith<PriceDto> get copyWith => _$PriceDtoCopyWithImpl<PriceDto>(this as PriceDto, _$identity);
+
+  /// Serializes this PriceDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PriceDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PriceDto&&(identical(other.amountVnd, _this.amountVnd) || other.amountVnd == _this.amountVnd)&&(identical(other.status, _this.status) || other.status == _this.status));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as PriceDto;
+  return Object.hash(runtimeType,_this.amountVnd,_this.status);
+}
+
+@override
+String toString() {
+  final _this = this as PriceDto;
+  return 'PriceDto(amountVnd: ${_this.amountVnd}, status: ${_this.status})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PriceDtoCopyWith<$Res>  {
+  factory $PriceDtoCopyWith(PriceDto value, $Res Function(PriceDto) _then) = _$PriceDtoCopyWithImpl;
+@useResult
+$Res call({
+ int? amountVnd, String status
+});
+
+
+
+
+}
+/// @nodoc
+class _$PriceDtoCopyWithImpl<$Res>
+    implements $PriceDtoCopyWith<$Res> {
+  _$PriceDtoCopyWithImpl(this._self, this._then);
+
+  final PriceDto _self;
+  final $Res Function(PriceDto) _then;
+
+/// Create a copy of PriceDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? amountVnd = freezed,Object? status = null,}) {
+  return _then(PriceDto(
+amountVnd: freezed == amountVnd ? _self.amountVnd : amountVnd // ignore: cast_nullable_to_non_nullable
+as int?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PriceDto].
+extension PriceDtoPatterns on PriceDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PriceDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PriceDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PriceDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _PriceDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PriceDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PriceDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? amountVnd,  String status)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PriceDto() when $default != null:
+return $default(_that.amountVnd,_that.status);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? amountVnd,  String status)  $default,) {final _that = this;
+switch (_that) {
+case _PriceDto():
+return $default(_that.amountVnd,_that.status);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? amountVnd,  String status)?  $default,) {final _that = this;
+switch (_that) {
+case _PriceDto() when $default != null:
+return $default(_that.amountVnd,_that.status);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _PriceDto implements PriceDto {
+  const _PriceDto({this.amountVnd, required this.status});
+  factory _PriceDto.fromJson(Map<String, dynamic> json) => _$PriceDtoFromJson(json);
+
+@override final  int? amountVnd;
+@override final  String status;
+
+/// Create a copy of PriceDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PriceDtoCopyWith<_PriceDto> get copyWith => __$PriceDtoCopyWithImpl<_PriceDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PriceDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PriceDto&&(identical(other.amountVnd, amountVnd) || other.amountVnd == amountVnd)&&(identical(other.status, status) || other.status == status));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,amountVnd,status);
+}
+
+@override
+String toString() {
+    return 'PriceDto(amountVnd: $amountVnd, status: $status)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PriceDtoCopyWith<$Res> implements $PriceDtoCopyWith<$Res> {
+  factory _$PriceDtoCopyWith(_PriceDto value, $Res Function(_PriceDto) _then) = __$PriceDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ int? amountVnd, String status
+});
+
+
+
+
+}
+/// @nodoc
+class __$PriceDtoCopyWithImpl<$Res>
+    implements _$PriceDtoCopyWith<$Res> {
+  __$PriceDtoCopyWithImpl(this._self, this._then);
+
+  final _PriceDto _self;
+  final $Res Function(_PriceDto) _then;
+
+/// Create a copy of PriceDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? amountVnd = freezed,Object? status = null,}) {
+  return _then(_PriceDto(
+amountVnd: freezed == amountVnd ? _self.amountVnd : amountVnd // ignore: cast_nullable_to_non_nullable
+as int?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$ActivityWarningDto {
+
+ String get type; String? get relatedActivityId; String? get suggestedStartTime;
+/// Create a copy of ActivityWarningDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ActivityWarningDtoCopyWith<ActivityWarningDto> get copyWith => _$ActivityWarningDtoCopyWithImpl<ActivityWarningDto>(this as ActivityWarningDto, _$identity);
+
+  /// Serializes this ActivityWarningDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ActivityWarningDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActivityWarningDto&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.relatedActivityId, _this.relatedActivityId) || other.relatedActivityId == _this.relatedActivityId)&&(identical(other.suggestedStartTime, _this.suggestedStartTime) || other.suggestedStartTime == _this.suggestedStartTime));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ActivityWarningDto;
+  return Object.hash(runtimeType,_this.type,_this.relatedActivityId,_this.suggestedStartTime);
+}
+
+@override
+String toString() {
+  final _this = this as ActivityWarningDto;
+  return 'ActivityWarningDto(type: ${_this.type}, relatedActivityId: ${_this.relatedActivityId}, suggestedStartTime: ${_this.suggestedStartTime})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ActivityWarningDtoCopyWith<$Res>  {
+  factory $ActivityWarningDtoCopyWith(ActivityWarningDto value, $Res Function(ActivityWarningDto) _then) = _$ActivityWarningDtoCopyWithImpl;
+@useResult
+$Res call({
+ String type, String? relatedActivityId, String? suggestedStartTime
+});
+
+
+
+
+}
+/// @nodoc
+class _$ActivityWarningDtoCopyWithImpl<$Res>
+    implements $ActivityWarningDtoCopyWith<$Res> {
+  _$ActivityWarningDtoCopyWithImpl(this._self, this._then);
+
+  final ActivityWarningDto _self;
+  final $Res Function(ActivityWarningDto) _then;
+
+/// Create a copy of ActivityWarningDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? type = null,Object? relatedActivityId = freezed,Object? suggestedStartTime = freezed,}) {
+  return _then(ActivityWarningDto(
+type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as String,relatedActivityId: freezed == relatedActivityId ? _self.relatedActivityId : relatedActivityId // ignore: cast_nullable_to_non_nullable
+as String?,suggestedStartTime: freezed == suggestedStartTime ? _self.suggestedStartTime : suggestedStartTime // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ActivityWarningDto].
+extension ActivityWarningDtoPatterns on ActivityWarningDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ActivityWarningDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ActivityWarningDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ActivityWarningDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _ActivityWarningDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ActivityWarningDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ActivityWarningDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String type,  String? relatedActivityId,  String? suggestedStartTime)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ActivityWarningDto() when $default != null:
+return $default(_that.type,_that.relatedActivityId,_that.suggestedStartTime);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String type,  String? relatedActivityId,  String? suggestedStartTime)  $default,) {final _that = this;
+switch (_that) {
+case _ActivityWarningDto():
+return $default(_that.type,_that.relatedActivityId,_that.suggestedStartTime);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String type,  String? relatedActivityId,  String? suggestedStartTime)?  $default,) {final _that = this;
+switch (_that) {
+case _ActivityWarningDto() when $default != null:
+return $default(_that.type,_that.relatedActivityId,_that.suggestedStartTime);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ActivityWarningDto implements ActivityWarningDto {
+  const _ActivityWarningDto({required this.type, this.relatedActivityId, this.suggestedStartTime});
+  factory _ActivityWarningDto.fromJson(Map<String, dynamic> json) => _$ActivityWarningDtoFromJson(json);
+
+@override final  String type;
+@override final  String? relatedActivityId;
+@override final  String? suggestedStartTime;
+
+/// Create a copy of ActivityWarningDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ActivityWarningDtoCopyWith<_ActivityWarningDto> get copyWith => __$ActivityWarningDtoCopyWithImpl<_ActivityWarningDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ActivityWarningDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActivityWarningDto&&(identical(other.type, type) || other.type == type)&&(identical(other.relatedActivityId, relatedActivityId) || other.relatedActivityId == relatedActivityId)&&(identical(other.suggestedStartTime, suggestedStartTime) || other.suggestedStartTime == suggestedStartTime));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,type,relatedActivityId,suggestedStartTime);
+}
+
+@override
+String toString() {
+    return 'ActivityWarningDto(type: $type, relatedActivityId: $relatedActivityId, suggestedStartTime: $suggestedStartTime)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ActivityWarningDtoCopyWith<$Res> implements $ActivityWarningDtoCopyWith<$Res> {
+  factory _$ActivityWarningDtoCopyWith(_ActivityWarningDto value, $Res Function(_ActivityWarningDto) _then) = __$ActivityWarningDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String type, String? relatedActivityId, String? suggestedStartTime
+});
+
+
+
+
+}
+/// @nodoc
+class __$ActivityWarningDtoCopyWithImpl<$Res>
+    implements _$ActivityWarningDtoCopyWith<$Res> {
+  __$ActivityWarningDtoCopyWithImpl(this._self, this._then);
+
+  final _ActivityWarningDto _self;
+  final $Res Function(_ActivityWarningDto) _then;
+
+/// Create a copy of ActivityWarningDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? type = null,Object? relatedActivityId = freezed,Object? suggestedStartTime = freezed,}) {
+  return _then(_ActivityWarningDto(
+type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as String,relatedActivityId: freezed == relatedActivityId ? _self.relatedActivityId : relatedActivityId // ignore: cast_nullable_to_non_nullable
+as String?,suggestedStartTime: freezed == suggestedStartTime ? _self.suggestedStartTime : suggestedStartTime // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$LegDto {
+
+ String get id; String? get fromActivityId; String? get toActivityId; String? get transportMode;
+/// Create a copy of LegDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$LegDtoCopyWith<LegDto> get copyWith => _$LegDtoCopyWithImpl<LegDto>(this as LegDto, _$identity);
+
+  /// Serializes this LegDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as LegDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LegDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fromActivityId, _this.fromActivityId) || other.fromActivityId == _this.fromActivityId)&&(identical(other.toActivityId, _this.toActivityId) || other.toActivityId == _this.toActivityId)&&(identical(other.transportMode, _this.transportMode) || other.transportMode == _this.transportMode));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as LegDto;
+  return Object.hash(runtimeType,_this.id,_this.fromActivityId,_this.toActivityId,_this.transportMode);
+}
+
+@override
+String toString() {
+  final _this = this as LegDto;
+  return 'LegDto(id: ${_this.id}, fromActivityId: ${_this.fromActivityId}, toActivityId: ${_this.toActivityId}, transportMode: ${_this.transportMode})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $LegDtoCopyWith<$Res>  {
+  factory $LegDtoCopyWith(LegDto value, $Res Function(LegDto) _then) = _$LegDtoCopyWithImpl;
+@useResult
+$Res call({
+ String id, String? fromActivityId, String? toActivityId, String? transportMode
+});
+
+
+
+
+}
+/// @nodoc
+class _$LegDtoCopyWithImpl<$Res>
+    implements $LegDtoCopyWith<$Res> {
+  _$LegDtoCopyWithImpl(this._self, this._then);
+
+  final LegDto _self;
+  final $Res Function(LegDto) _then;
+
+/// Create a copy of LegDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fromActivityId = freezed,Object? toActivityId = freezed,Object? transportMode = freezed,}) {
+  return _then(LegDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,fromActivityId: freezed == fromActivityId ? _self.fromActivityId : fromActivityId // ignore: cast_nullable_to_non_nullable
+as String?,toActivityId: freezed == toActivityId ? _self.toActivityId : toActivityId // ignore: cast_nullable_to_non_nullable
+as String?,transportMode: freezed == transportMode ? _self.transportMode : transportMode // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [LegDto].
+extension LegDtoPatterns on LegDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _LegDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _LegDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _LegDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _LegDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _LegDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _LegDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? fromActivityId,  String? toActivityId,  String? transportMode)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _LegDto() when $default != null:
+return $default(_that.id,_that.fromActivityId,_that.toActivityId,_that.transportMode);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? fromActivityId,  String? toActivityId,  String? transportMode)  $default,) {final _that = this;
+switch (_that) {
+case _LegDto():
+return $default(_that.id,_that.fromActivityId,_that.toActivityId,_that.transportMode);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? fromActivityId,  String? toActivityId,  String? transportMode)?  $default,) {final _that = this;
+switch (_that) {
+case _LegDto() when $default != null:
+return $default(_that.id,_that.fromActivityId,_that.toActivityId,_that.transportMode);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _LegDto implements LegDto {
+  const _LegDto({required this.id, this.fromActivityId, this.toActivityId, this.transportMode});
+  factory _LegDto.fromJson(Map<String, dynamic> json) => _$LegDtoFromJson(json);
+
+@override final  String id;
+@override final  String? fromActivityId;
+@override final  String? toActivityId;
+@override final  String? transportMode;
+
+/// Create a copy of LegDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$LegDtoCopyWith<_LegDto> get copyWith => __$LegDtoCopyWithImpl<_LegDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$LegDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LegDto&&(identical(other.id, id) || other.id == id)&&(identical(other.fromActivityId, fromActivityId) || other.fromActivityId == fromActivityId)&&(identical(other.toActivityId, toActivityId) || other.toActivityId == toActivityId)&&(identical(other.transportMode, transportMode) || other.transportMode == transportMode));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,fromActivityId,toActivityId,transportMode);
+}
+
+@override
+String toString() {
+    return 'LegDto(id: $id, fromActivityId: $fromActivityId, toActivityId: $toActivityId, transportMode: $transportMode)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$LegDtoCopyWith<$Res> implements $LegDtoCopyWith<$Res> {
+  factory _$LegDtoCopyWith(_LegDto value, $Res Function(_LegDto) _then) = __$LegDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String? fromActivityId, String? toActivityId, String? transportMode
+});
+
+
+
+
+}
+/// @nodoc
+class __$LegDtoCopyWithImpl<$Res>
+    implements _$LegDtoCopyWith<$Res> {
+  __$LegDtoCopyWithImpl(this._self, this._then);
+
+  final _LegDto _self;
+  final $Res Function(_LegDto) _then;
+
+/// Create a copy of LegDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fromActivityId = freezed,Object? toActivityId = freezed,Object? transportMode = freezed,}) {
+  return _then(_LegDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,fromActivityId: freezed == fromActivityId ? _self.fromActivityId : fromActivityId // ignore: cast_nullable_to_non_nullable
+as String?,toActivityId: freezed == toActivityId ? _self.toActivityId : toActivityId // ignore: cast_nullable_to_non_nullable
+as String?,transportMode: freezed == transportMode ? _self.transportMode : transportMode // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+// dart format on

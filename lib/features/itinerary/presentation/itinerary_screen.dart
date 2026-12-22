@@ -96,6 +96,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
             start: trip.start,
             people: trip.people ?? 1,
             saved: true,
+            tripId: trip.id.toString(),
             onTabs: (t) => setState(() => _tab = t),
           ),
       },

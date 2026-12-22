@@ -6,6 +6,8 @@ import '../../features/auth/data/remote_auth_repository.dart';
 import '../../features/auth/data/unconfigured_identity_client.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/domain/identity_client.dart';
+import '../../features/itinerary/data/fake_itinerary_repository.dart';
+import '../../features/itinerary/data/itinerary_repository_provider.dart';
 import '../../features/profile/data/community_profile_api.dart';
 import '../../features/profile/data/remote_profile_repository.dart';
 import '../../features/profile/data/remote_travel_profile_repository.dart';
@@ -17,7 +19,7 @@ import '../../features/trip_create/data/remote_trip_create_repository.dart';
 import '../../features/trip_create/data/trip_create_api.dart';
 import '../../features/trip_create/state/trip_submit_controller.dart';
 import '../mock/fixture_loader.dart';
-import 'account_display_name.dart';
+import '../mock/mock_scenario.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
 import '../shared/destinations/data/destination_api.dart';
@@ -26,6 +28,7 @@ import '../shared/destinations/state/destination_catalog_provider.dart';
 import '../shared/trip_list/data/remote_trip_manage_repository.dart';
 import '../shared/trip_list/data/trip_manage_api.dart';
 import '../shared/trip_list/state/trip_list_controller.dart';
+import 'account_display_name.dart';
 
 /// Địa chỉ máy chủ theo flavor (vd staging Railway: `https://travel-backend-staging-50a365ac.up.railway.app`).
 const _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
@@ -102,6 +105,19 @@ final _travelProfileOverride = travelProfileRepositoryProvider.overrideWith(
   (ref) => RemoteTravelProfileRepository(api: TravelProfileApi(ref.watch(apiClientProvider))),
 );
 
+/// Lịch trình đã lưu (RD-57, TASK-028) chưa có backend: mọi bản dùng bản giả trong bộ nhớ, không đọc fixture
+/// (master plan §2 luật 3), sửa chuyến cục bộ qua [localItinerarySourceProvider]. `app.dart` dùng lại override này
+/// trong `ProviderScope` con để bản giả đọc đúng nguồn của scope đó.
+final itineraryRepositoryOverride = itineraryRepositoryProvider.overrideWith(
+  (ref) => FakeItineraryRepository(
+    local: ref.watch(localItinerarySourceProvider),
+    scenario: () => ref.read(mockScenarioProvider),
+  ),
+);
+
+/// Gốc chưa biết chuyến nào: chuyến trong `AppState` chỉ có ở scope con của `app.dart` (rule 03: `core` không import `app`).
+final _noLocalItinerary = localItinerarySourceProvider.overrideWithValue(null);
+
 /// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
 /// đổi một domain sang backend là sửa một dòng ở đây.
 ///
@@ -111,6 +127,8 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _tripOverride,
       _destinationOverride,
       _tripCreateOverride,
+      itineraryRepositoryOverride, // chưa có backend
+      _noLocalItinerary,
       _profileOverride,
       displayNameOverride,
       _travelProfileOverride,
@@ -124,6 +142,8 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _tripOverride,
       _destinationOverride,
       _tripCreateOverride,
+      itineraryRepositoryOverride, // chưa có backend
+      _noLocalItinerary,
       _profileOverride,
       displayNameOverride,
       _travelProfileOverride,

@@ -89,6 +89,8 @@ flutter:
     # Fixture chỉ bản dev đọc (main_dev.dart); main.dart không dùng.
     - assets/fixtures/common/
     - assets/fixtures/trip/
+    # Lịch trình (TASK-028): chỉ test đọc; bản dev và bản thật dựng repo giả không có loader.
+    - assets/fixtures/itinerary/
     - assets/images/
 
   # An image asset can refer to one or more resolution-specific "variants", see

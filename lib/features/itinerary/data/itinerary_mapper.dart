@@ -1,0 +1,222 @@
+import '../domain/itinerary.dart';
+import 'dto/itinerary_dto.dart';
+
+/// `HH:mm` → số phút sau nửa đêm.
+int parseClock(String value) {
+  final parts = value.split(':');
+  return int.parse(parts[0]) * 60 + int.parse(parts[1]);
+}
+
+/// Số phút sau nửa đêm → `HH:mm`.
+String formatClock(int minutes) =>
+    '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+
+/// `YYYY-MM-DD` → ngày địa phương lúc 0 giờ.
+DateTime parseDate(String value) {
+  final parts = value.split('-').map(int.parse).toList();
+  return DateTime(parts[0], parts[1], parts[2]);
+}
+
+/// Ngày → `YYYY-MM-DD`.
+String formatDate(DateTime date) =>
+    '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+T _enum<T>(Map<String, T> values, String? raw, T unknown) => values[raw] ?? unknown;
+
+const _kinds = {
+  'attraction': ActivityKind.attraction,
+  'dining': ActivityKind.dining,
+  'lodging': ActivityKind.lodging,
+  'tour': ActivityKind.tour,
+};
+const _origins = {
+  'catalog': PlaceOrigin.catalog,
+  'user_manual': PlaceOrigin.userManual,
+  'user_pinned': PlaceOrigin.userPinned,
+};
+const _statuses = {'known': DataStatus.known, 'unknown': DataStatus.unknown};
+const _modes = {
+  'walking': TransportMode.walking,
+  'motorbike': TransportMode.motorbike,
+  'private_car': TransportMode.privateCar,
+  'coach': TransportMode.coach,
+  'train': TransportMode.train,
+  'ferry': TransportMode.ferry,
+  'plane': TransportMode.plane,
+  'taxi_ride_hailing': TransportMode.taxiRideHailing,
+};
+const _warnings = {
+  'time_overlap': WarningType.timeOverlap,
+  'outside_opening_hours': WarningType.outsideOpeningHours,
+  'opening_hours_unknown': WarningType.openingHoursUnknown,
+};
+
+String _key<T>(Map<String, T> values, T value) =>
+    values.entries.where((e) => e.value == value).map((e) => e.key).firstOrNull ?? 'unknown';
+
+extension ItineraryDtoMapper on ItineraryDto {
+  Itinerary toDomain() => Itinerary(
+        tripId: tripId,
+        version: version,
+        days: [for (final d in days) d.toDomain()],
+      );
+}
+
+extension ItineraryDayDtoMapper on ItineraryDayDto {
+  ItineraryDay toDomain() => ItineraryDay(
+        date: parseDate(date),
+        dayIndex: dayIndex,
+        destinationId: destinationId,
+        activities: [for (final a in activities) a.toDomain()]..sort((a, b) => a.position.compareTo(b.position)),
+        legs: [for (final l in legs) l.toDomain()],
+      );
+}
+
+extension ActivityDtoMapper on ActivityDto {
+  ItineraryActivity toDomain() => ItineraryActivity(
+        id: id,
+        version: version,
+        position: position,
+        kind: _enum(_kinds, kind, ActivityKind.unknown),
+        date: parseDate(date),
+        startTime: parseClock(startTime),
+        endTime: parseClock(endTime),
+        durationMinutes: durationMinutes,
+        place: place.toDomain(),
+        isPinned: isPinned,
+        warnings: [
+          for (final w in warnings)
+            ActivityWarning(
+              type: _enum(_warnings, w.type, WarningType.unknown),
+              relatedActivityId: w.relatedActivityId,
+              suggestedStartTime: w.suggestedStartTime == null ? null : parseClock(w.suggestedStartTime!),
+            ),
+        ],
+        backup: backup?.place.toDomain(),
+        note: note,
+        budgetVnd: budgetVnd,
+      );
+}
+
+extension PlaceDtoMapper on PlaceDto {
+  ActivityPlace toDomain() {
+    final hours = openingHours;
+    final cost = price;
+    return ActivityPlace(
+      id: id,
+      origin: _enum(_origins, origin, PlaceOrigin.unknown),
+      type: _enum(_kinds, type, ActivityKind.unknown),
+      name: name,
+      destinationId: destinationId ?? '',
+      rating: rating,
+      ratingCount: ratingCount,
+      openingHours: hours == null
+          ? const OpeningHours(status: DataStatus.unknown)
+          : OpeningHours(
+              status: _enum(_statuses, hours.status, DataStatus.unknown),
+              weekly: hours.weekly == null
+                  ? null
+                  : [
+                      for (final d in hours.weekly!)
+                        OpeningDay(
+                          dayOfWeek: d.dayOfWeek,
+                          isClosed: d.isClosed,
+                          periods: [
+                            for (final p in d.periods) OpeningPeriod(open: parseClock(p.open), close: parseClock(p.close)),
+                          ],
+                        ),
+                    ],
+              closedDates: [for (final d in hours.closedDates) parseDate(d)],
+            ),
+      price: cost == null
+          ? const PlacePrice(status: DataStatus.unknown)
+          : PlacePrice(amountVnd: cost.amountVnd, status: _enum(_statuses, cost.status, DataStatus.unknown)),
+      providerUrl: providerUrl,
+    );
+  }
+}
+
+extension LegDtoMapper on LegDto {
+  ItineraryLeg toDomain() => ItineraryLeg(
+        id: id,
+        fromActivityId: fromActivityId,
+        toActivityId: toActivityId,
+        transportMode: transportMode == null ? null : _enum(_modes, transportMode, TransportMode.unknown),
+      );
+}
+
+/// Chiều ngược: entity → DTO, để bản giả ghi lịch về nguồn cục bộ cùng hình dạng contract.
+ItineraryDto itineraryToDto(Itinerary it) => ItineraryDto(
+      tripId: it.tripId,
+      version: it.version,
+      days: [
+        for (final d in it.days)
+          ItineraryDayDto(
+            date: formatDate(d.date),
+            dayIndex: d.dayIndex,
+            destinationId: d.destinationId,
+            activities: [for (final a in d.activities) _activityToDto(a)],
+            legs: [
+              for (final l in d.legs)
+                LegDto(
+                  id: l.id,
+                  fromActivityId: l.fromActivityId,
+                  toActivityId: l.toActivityId,
+                  transportMode: l.transportMode == null ? null : _key(_modes, l.transportMode),
+                ),
+            ],
+          ),
+      ],
+    );
+
+ActivityDto _activityToDto(ItineraryActivity a) => ActivityDto(
+      id: a.id,
+      version: a.version,
+      position: a.position,
+      kind: _key(_kinds, a.kind),
+      date: formatDate(a.date),
+      startTime: formatClock(a.startTime),
+      endTime: formatClock(a.endTime),
+      durationMinutes: a.durationMinutes,
+      place: _placeToDto(a.place),
+      isPinned: a.isPinned,
+      warnings: [
+        for (final w in a.warnings)
+          ActivityWarningDto(
+            type: _key(_warnings, w.type),
+            relatedActivityId: w.relatedActivityId,
+            suggestedStartTime: w.suggestedStartTime == null ? null : formatClock(w.suggestedStartTime!),
+          ),
+      ],
+      backup: a.backup == null ? null : ActivityBackupDto(place: _placeToDto(a.backup!)),
+      note: a.note,
+      budgetVnd: a.budgetVnd,
+    );
+
+PlaceDto _placeToDto(ActivityPlace p) => PlaceDto(
+      id: p.id,
+      origin: _key(_origins, p.origin),
+      type: _key(_kinds, p.type),
+      name: p.name,
+      destinationId: p.destinationId,
+      rating: p.rating,
+      ratingCount: p.ratingCount,
+      openingHours: OpeningHoursDto(
+        status: _key(_statuses, p.openingHours.status),
+        weekly: p.openingHours.weekly == null
+            ? null
+            : [
+                for (final d in p.openingHours.weekly!)
+                  OpeningDayDto(
+                    dayOfWeek: d.dayOfWeek,
+                    isClosed: d.isClosed,
+                    periods: [
+                      for (final x in d.periods) OpeningPeriodDto(open: formatClock(x.open), close: formatClock(x.close)),
+                    ],
+                  ),
+              ],
+        closedDates: [for (final d in p.openingHours.closedDates) formatDate(d)],
+      ),
+      price: PriceDto(amountVnd: p.price.amountVnd, status: _key(_statuses, p.price.status)),
+      providerUrl: p.providerUrl,
+    );

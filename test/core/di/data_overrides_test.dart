@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app.dart';
+import 'package:travel_connect/app/app_itinerary_source.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/di/data_overrides.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
@@ -13,6 +14,8 @@ import 'package:travel_connect/core/shared/destinations/state/destination_catalo
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/features/itinerary/data/fake_itinerary_repository.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 
@@ -138,6 +141,8 @@ void main() {
     });
   });
 
+  _itinerarySuite();
+
   group('TC-08 · app dưới ProviderScope', () {
     testWidgets('Trang chủ hiện y như trước khi đã hướng dẫn và đã đăng nhập', (tester) async {
       await tester.pumpWidget(
@@ -152,6 +157,37 @@ void main() {
 
       expect(find.text(L10n.homeQuestion), findsOneWidget);
       // Chờ hồ sơ giả đọc xong để không còn việc dở khi cây bị gỡ.
+      await tester.pumpAndSettle();
+    });
+  });
+}
+
+void _itinerarySuite() {
+  // TASK-028 · TC-15: lịch trình chưa có backend nên cả hai bản gắn bản giả; chuyến cục bộ chỉ có trong scope con của app.
+  group('TC-15 · lịch trình giả', () {
+    test('cả hai bản gắn FakeItineraryRepository, chưa có nguồn cục bộ', () {
+      for (final overrides in [devOverrides, remoteOverrides]) {
+        final container = ProviderContainer(overrides: overrides);
+        addTearDown(container.dispose);
+        expect(container.read(itineraryRepositoryProvider), isA<FakeItineraryRepository>());
+        expect(container.read(localItinerarySourceProvider), isNull);
+      }
+    });
+
+    testWidgets('ProviderScope con của app đọc chuyến trong AppState', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: devOverrides,
+          child: withFakeProfile(
+            TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true)),
+          ),
+        ),
+      );
+      final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+      expect(container.read(localItinerarySourceProvider), isA<AppItinerarySource>());
+      final repo = container.read(itineraryRepositoryProvider);
+      expect(repo, isA<FakeItineraryRepository>());
+      expect((repo as FakeItineraryRepository).local, isA<AppItinerarySource>());
       await tester.pumpAndSettle();
     });
   });
