@@ -13,35 +13,30 @@ const _backdrop = Color(0xFFFF00FF);
 final _boundaryKey = GlobalKey();
 
 Widget _host() => MaterialApp(
-      theme: AppTheme.light(),
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.bottomCenter,
-          // Nền màu gắt phía sau thanh đáy: chỗ nào trong suốt sẽ lộ màu này.
-          child: RepaintBoundary(
-            key: _boundaryKey,
-            child: ColoredBox(
-              color: _backdrop,
-              child: SizedBox(
-                width: 390,
-                child: AppBottomNav(index: 0, onSelect: (_) {}, onCreate: () {}),
-              ),
-            ),
+  theme: AppTheme.light(),
+  home: Scaffold(
+    body: Align(
+      alignment: Alignment.bottomCenter,
+      // Nền màu gắt phía sau thanh đáy: chỗ nào trong suốt sẽ lộ màu này.
+      child: RepaintBoundary(
+        key: _boundaryKey,
+        child: ColoredBox(
+          color: _backdrop,
+          child: SizedBox(
+            width: 390,
+            child: AppBottomNav(index: 0, onSelect: (_) {}, onCreate: () {}),
           ),
         ),
       ),
-    );
+    ),
+  ),
+);
 
 Color _pixel(Offset local, ByteData data, int width) {
   final x = local.dx.round();
   final y = local.dy.round();
   final i = (y * width + x) * 4;
-  return Color.fromARGB(
-    data.getUint8(i + 3),
-    data.getUint8(i),
-    data.getUint8(i + 1),
-    data.getUint8(i + 2),
-  );
+  return Color.fromARGB(data.getUint8(i + 3), data.getUint8(i), data.getUint8(i + 1), data.getUint8(i + 2));
 }
 
 void main() {
@@ -74,10 +69,7 @@ void main() {
     // vì khấc chỉ rộng quanh tâm; hai mép hộp chữ đã nằm ngoài khấc.
     final cx = label.center.dx;
     final corners = [
-      for (final dx in [-12.0, 0.0, 12.0]) ...[
-        Offset(cx + dx, label.top + 1),
-        Offset(cx + dx, label.bottom - 1),
-      ],
+      for (final dx in [-12.0, 0.0, 12.0]) ...[Offset(cx + dx, label.top + 1), Offset(cx + dx, label.bottom - 1)],
     ];
     for (final c in corners) {
       final px = _pixel(c - boundaryTopLeft, data, image!.width);
