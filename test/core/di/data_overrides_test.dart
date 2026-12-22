@@ -17,6 +17,7 @@ import 'package:travel_connect/features/trip_create/data/remote_trip_create_repo
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 
 import '../../support/auth_mocks.dart';
+import '../../support/profile_scope.dart';
 
 /// Nguồn chuyến cục bộ rỗng, chỉ để làm khoá của `tripManageRepositoryProvider`.
 class _EmptySource implements LocalTripSource {
@@ -142,11 +143,16 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: devOverrides,
-          child: TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true)),
+          // Trang chủ đọc hồ sơ để chào bằng tên: scope trong thay bản nối backend bằng bản giả.
+          child: withFakeProfile(
+            TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true)),
+          ),
         ),
       );
 
       expect(find.text(L10n.homeQuestion), findsOneWidget);
+      // Chờ hồ sơ giả đọc xong để không còn việc dở khi cây bị gỡ.
+      await tester.pumpAndSettle();
     });
   });
 }

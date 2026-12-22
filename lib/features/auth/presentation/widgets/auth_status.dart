@@ -50,46 +50,62 @@ class AuthStatusPage extends StatelessWidget {
                       ),
               ),
             ),
+            // Cả nội dung lẫn nhóm nút cuộn chung: màn bị co (bàn phím mở, chữ lớn) thì nút trôi
+            // xuống sau câu hướng dẫn thay vì đè lên nó. Đủ chỗ thì nút vẫn nằm sát đáy.
             Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(28, 12, 28, 24),
-                child: Column(
-                  children: [
-                    ExcludeSemantics(
-                      child: Container(
-                        width: 112,
-                        height: 112,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceVariant,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: Icon(icon, size: 52, color: iconColor ?? AppColors.primary),
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: IntrinsicHeight(
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(28, 12, 28, 24),
+                            child: Column(
+                              children: [
+                                ExcludeSemantics(
+                                  child: Container(
+                                    width: 112,
+                                    height: 112,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceVariant,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Icon(icon, size: 52, color: iconColor ?? AppColors.primary),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  title,
+                                  textAlign: TextAlign.center,
+                                  style: AppTypography.titleLg.copyWith(height: 32 / 24, color: AppColors.textPrimary),
+                                ),
+                                const SizedBox(height: 12),
+                                DefaultTextStyle(
+                                  style: AppTypography.body.copyWith(height: 25 / 16, color: AppColors.textSecondary),
+                                  textAlign: TextAlign.center,
+                                  child: message,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Spacer(),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final item in footer) ...[item, const SizedBox(height: 2)],
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.titleLg.copyWith(height: 32 / 24, color: AppColors.textPrimary),
-                    ),
-                    const SizedBox(height: 12),
-                    DefaultTextStyle(
-                      style: AppTypography.body.copyWith(height: 25 / 16, color: AppColors.textSecondary),
-                      textAlign: TextAlign.center,
-                      child: message,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final item in footer) ...[item, const SizedBox(height: 2)],
-                ],
               ),
             ),
           ],

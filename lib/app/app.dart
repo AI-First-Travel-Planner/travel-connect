@@ -14,6 +14,7 @@ import '../core/design_system/app_theme.dart';
 import '../core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/domain/auth_repository.dart';
+import '../core/result/failure.dart';
 import '../core/result/result.dart';
 import 'package:travel_connect/features/auth/presentation/auth_legal_documents.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
@@ -65,16 +66,24 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
     final persistence = widget.persistence ?? await LaunchPersistence.open();
     final launch = await persistence.load();
     if (!mounted) return;
+    // Đã từng đăng nhập là đã vào app: ghi bù cờ hướng dẫn để lần sau khỏi xét lại (BUG-018).
+    if (launch.signedIn && !launch.onboarded) {
+      launch.onboarded = true;
+      persistence.save(launch);
+    }
     AppColors.apply(launch.darkMode ? Brightness.dark : Brightness.light);
     setState(() {
       _persistence = persistence;
       _launch = launch;
       _stage = _resolve(launch);
     });
+    // Cờ đăng nhập lưu được nhưng phiên IdP có thể đã mất: hỏi backend, email cũng lấy lại từ đây.
+    if (_stage == _Stage.home) _syncAccount(expireIfUnauthenticated: true);
   }
 
   _Stage _resolve(LaunchStore launch) {
-    if (!launch.onboarded) return _Stage.onboarding;
+    // Hướng dẫn chỉ cho lần đầu: đã xem hoặc đã đăng nhập thì bỏ qua (BUG-018).
+    if (!launch.onboarded && !launch.signedIn) return _Stage.onboarding;
     if (launch.expired || !launch.signedIn) return _Stage.auth;
     return _Stage.home;
   }
@@ -103,9 +112,17 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
     _syncAccount();
   }
 
-  Future<void> _syncAccount() async {
+  Future<void> _syncAccount({bool expireIfUnauthenticated = false}) async {
     final result = await widget.authRepository.fetchAccount();
-    if (!mounted || result is! Ok<AuthAccount>) return;
+    if (!mounted) return;
+    // Mất mạng hay lỗi máy chủ thì giữ nguyên Trang chủ. 401 (phiên IdP không còn) và 403
+    // ACCOUNT_NOT_REGISTERED (tài khoản app chưa hoàn tất, mọi API khác cũng 403) thì về đăng nhập;
+    // đăng nhập lại sẽ tới trang Hoàn tất đăng ký (BUG-011).
+    if (expireIfUnauthenticated && result is Err<AuthAccount> && _needsSignInAgain(result.failure)) {
+      _expireSession();
+      return;
+    }
+    if (result is! Ok<AuthAccount>) return;
     final account = result.value;
     setState(() {
       _launch
@@ -113,6 +130,23 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
         ..google = account.signInMethods.contains(SignInMethod.google)
         ..verified = account.emailVerification == EmailVerificationStatus.verified ||
             account.emailVerification == EmailVerificationStatus.notRequired;
+    });
+    _persistence?.save(_launch);
+  }
+
+  static bool _needsSignInAgain(Failure failure) => switch (failure) {
+        UnauthenticatedFailure() => true,
+        ApiFailure(code: 'ACCOUNT_NOT_REGISTERED') => true,
+        _ => false,
+      };
+
+  /// Phiên hết hạn hoặc không còn: về màn đăng nhập kèm lời nhắc, giữ cờ đã xem hướng dẫn.
+  void _expireSession() {
+    if (_stage != _Stage.home) return;
+    _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    setState(() {
+      _launch.expired = true;
+      _stage = _Stage.auth;
     });
     _persistence?.save(_launch);
   }

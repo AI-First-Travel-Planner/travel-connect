@@ -396,11 +396,15 @@ class _AddBio extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.md),
-      child: SizedBox(
-        height: 48,
-        child: Text(
-          L10n.meAddBio,
-          style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
+      // Chiều cao tối thiểu 48 cho vùng chạm, không cố định: câu dài hơn một dòng phải hiện đủ.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Text(
+            L10n.meAddBio,
+            style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
+          ),
         ),
       ),
     );

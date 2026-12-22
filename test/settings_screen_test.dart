@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/launch_persistence.dart';
@@ -15,6 +16,7 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
@@ -206,7 +208,10 @@ void main() {
     addTearDown(tester.view.reset);
     final persistence = await LaunchPersistence.memory();
     await persistence.save(LaunchStore(onboarded: true, signedIn: true, email: 'hoaian@example.com', verified: true));
-    await tester.pumpWidget(_withProfile(TravelConnectApp(authRepository: MockAuthRepository(), persistence: persistence)));
+    // Mở app đã đăng nhập thì app hỏi GET /account/me để xác nhận phiên (BUG-009).
+    final authRepo = MockAuthRepository();
+    when(() => authRepo.fetchAccount()).thenAnswer((_) async => Ok(testAccount()));
+    await tester.pumpWidget(_withProfile(TravelConnectApp(authRepository: authRepo, persistence: persistence)));
     await tester.pumpAndSettle();
     await tester.tap(find.text(L10n.navMe));
     await tester.pumpAndSettle();
@@ -218,7 +223,10 @@ void main() {
     expect((await persistence.load()).darkMode, isTrue);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(_withProfile(TravelConnectApp(authRepository: MockAuthRepository(), persistence: persistence)));
+    // Mở app đã đăng nhập thì app hỏi GET /account/me để xác nhận phiên (BUG-009).
+    final repo = MockAuthRepository();
+    when(() => repo.fetchAccount()).thenAnswer((_) async => Ok(testAccount()));
+    await tester.pumpWidget(_withProfile(TravelConnectApp(authRepository: repo, persistence: persistence)));
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(find.byType(Scaffold).first)).brightness, Brightness.dark);
   });

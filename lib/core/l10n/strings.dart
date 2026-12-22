@@ -25,6 +25,10 @@ abstract final class L10n {
   // Trang chủ (RD-01)
   static const homeGreeting = 'Chào';
   static const homeGreetingYou = 'Chào bạn';
+
+  /// Lời chào có tên hiển thị (PRD AC-TK-01.6); chưa có tên thì dùng [homeGreetingYou].
+  static String homeGreetingNamed(String name) => '$homeGreeting $name';
+
   static const homeQuestion = 'Bạn muốn\nđi đâu?';
   static const homeAskAi = 'Hỏi La Cà';
   static const homeComposerHint = 'Ví dụ: Đà Lạt, thích cà phê';
@@ -236,15 +240,14 @@ abstract final class L10n {
   static const authSignup = 'Đăng ký';
   static const authSignupSub = 'Tạo tài khoản để lưu lịch trình của bạn.';
   static const authLoginSub = 'Chào mừng bạn quay lại.';
-  static const authUsername = 'Tên người dùng';
-  static const authUsernameHint = 'Nhập tên người dùng';
+  /// Tên hiển thị (PRD AC-TK-01.1), khác "tên người dùng" duy nhất để mời vào chuyến (R-12.4).
+  static const authDisplayName = 'Tên của bạn';
+  static const authDisplayNameHint = 'Nhập tên của bạn';
   static const authEmail = 'Email';
   static const authEmailHint = 'Nhập địa chỉ email';
   static const authLoginEmailHint = 'Nhập email của bạn';
   static const authPassword = 'Mật khẩu';
   static const authPasswordHint = 'Nhập mật khẩu';
-  static const authConfirmPassword = 'Xác nhận mật khẩu';
-  static const authConfirmPasswordHint = 'Nhập lại mật khẩu';
   static const authShowPassword = 'Hiện mật khẩu';
   static const authHidePassword = 'Ẩn mật khẩu';
   static const authForgot = 'Quên mật khẩu?';
@@ -256,13 +259,12 @@ abstract final class L10n {
   static const authConsentAnd = ' và việc xử lý dữ liệu cá nhân theo ';
   static const authConsentEnd = '.';
   static const authConsentError = 'Bạn cần xác nhận đủ 18 tuổi và đồng ý điều khoản để tạo tài khoản.';
-  static const authUsernameRequired = 'Nhập tên người dùng.';
+  static const authDisplayNameRequired = 'Nhập tên của bạn.';
   static const authEmailRequired = 'Nhập email.';
   static const authEmailInvalid = 'Email không đúng định dạng.';
   static const authPasswordRequired = 'Nhập mật khẩu.';
+  static const authPasswordHelper = 'Tối thiểu 8 ký tự.';
   static const authPasswordShort = 'Mật khẩu cần tối thiểu 8 ký tự.';
-  static const authConfirmRequired = 'Nhập lại mật khẩu.';
-  static const authConfirmMismatch = 'Mật khẩu xác nhận không trùng khớp.';
   static const authWrongCredentials = 'Email hoặc mật khẩu không đúng.';
   static const authLiveError = 'Chưa thực hiện được. Vui lòng thử lại.';
   static const authEmailSent = 'Đã gửi email xác minh tới';
@@ -314,6 +316,8 @@ abstract final class L10n {
   static const authGooglePickTitle = 'Chọn tài khoản Google';
   static const authGoogleConsentTitle = 'Hoàn tất đăng ký';
   static String authGoogleConsentBody(String email) => 'Bạn đang đăng ký bằng tài khoản Google $email.';
+  static String authEmailConsentBody(String email) =>
+      'Tài khoản $email chưa hoàn tất đăng ký. Nhập tên của bạn và xác nhận để tiếp tục.';
   static const authGoogleUnverified = 'Email này đã đăng ký bằng mật khẩu nhưng chưa xác minh. Hãy đăng nhập bằng email và mật khẩu trước.';
   static const authCancel = 'Huỷ';
 

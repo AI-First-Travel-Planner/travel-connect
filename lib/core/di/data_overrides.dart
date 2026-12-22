@@ -11,11 +11,13 @@ import '../../features/profile/data/remote_profile_repository.dart';
 import '../../features/profile/data/remote_travel_profile_repository.dart';
 import '../../features/profile/data/travel_profile_api.dart';
 import '../../features/profile/state/my_profile_controller.dart';
+import '../../features/profile/state/profile_display_name.dart';
 import '../../features/profile/state/travel_profile_controller.dart';
 import '../../features/trip_create/data/remote_trip_create_repository.dart';
 import '../../features/trip_create/data/trip_create_api.dart';
 import '../../features/trip_create/state/trip_submit_controller.dart';
 import '../mock/fixture_loader.dart';
+import 'account_display_name.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
 import '../shared/destinations/data/destination_api.dart';
@@ -92,6 +94,9 @@ final _profileOverride = profileRepositoryProvider.overrideWith(
   (ref) => RemoteProfileRepository(api: CommunityProfileApi(ref.watch(apiClientProvider))),
 );
 
+/// Tên chào ở Trang chủ (BUG-012) lấy từ hồ sơ của feature `profile`; nối ở đây để `core` không import feature.
+final displayNameOverride = accountDisplayNameProvider.overrideWith((ref) => ref.watch(profileDisplayNameProvider));
+
 /// Hồ sơ du lịch RD-73 đọc và lưu qua `travel-backend` ở mọi bản (TASK-014, account-api v1.2).
 final _travelProfileOverride = travelProfileRepositoryProvider.overrideWith(
   (ref) => RemoteTravelProfileRepository(api: TravelProfileApi(ref.watch(apiClientProvider))),
@@ -107,6 +112,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _destinationOverride,
       _tripCreateOverride,
       _profileOverride,
+      displayNameOverride,
       _travelProfileOverride,
       ..._authOverrides(identity),
     ];
@@ -119,6 +125,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _destinationOverride,
       _tripCreateOverride,
       _profileOverride,
+      displayNameOverride,
       _travelProfileOverride,
       ..._authOverrides(identity),
     ];

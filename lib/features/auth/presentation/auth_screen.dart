@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../core/network/uuid_v7.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
@@ -15,7 +16,7 @@ import 'widgets/auth_field.dart';
 import 'widgets/auth_hero.dart';
 import 'widgets/google_button.dart';
 
-enum AuthPage { welcome, signup, login, googleConsent }
+enum AuthPage { welcome, signup, login, googleConsent, emailConsent }
 
 /// RD-71: màn chào, đăng ký, đăng nhập, chọn tài khoản Google và hoàn tất đăng ký.
 class AuthScreen extends StatefulWidget {
@@ -61,22 +62,40 @@ class _AuthScreenState extends State<AuthScreen> {
   final _username = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _confirm = TextEditingController();
+  final _usernameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  final _consentKey = GlobalKey();
 
   bool _showPassword = false;
-  bool _showConfirm = false;
   bool _consent = false;
   String _message = '';
 
   String? _usernameError;
   String? _emailError;
   String? _passwordError;
-  String? _confirmError;
   String? _consentError;
 
   String _googleEmail = '';
   String? _googleName;
+
+  /// Email của tài khoản đã có ở IdP nhưng chưa có tài khoản app (trang `emailConsent`).
+  String _pendingEmail = '';
   bool _busy = false;
+
+  // Một Idempotency-Key cho mỗi lượt tạo tài khoản app (`POST /account/me`): Thử lại giữ nguyên key (rule 04);
+  // đổi tên hay bản điều khoản thì body khác nên sinh key mới.
+  String? _accountKey;
+  String? _accountKeyBody;
+
+  String _accountKeyFor(String termsVersion, String? displayName) {
+    final body = '$termsVersion|${displayName ?? ''}';
+    if (_accountKey == null || _accountKeyBody != body) {
+      _accountKey = generateUuidV7();
+      _accountKeyBody = body;
+    }
+    return _accountKey!;
+  }
 
   static const _invalidCredential = 'AUTH_IDENTITY_INVALID_CREDENTIAL';
 
@@ -91,7 +110,9 @@ class _AuthScreenState extends State<AuthScreen> {
     _username.dispose();
     _email.dispose();
     _password.dispose();
-    _confirm.dispose();
+    _usernameFocus.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -104,12 +125,9 @@ class _AuthScreenState extends State<AuthScreen> {
       _usernameError = null;
       _emailError = null;
       _passwordError = null;
-      _confirmError = null;
       _consentError = null;
       _password.clear();
-      _confirm.clear();
       _showPassword = false;
-      _showConfirm = false;
     });
   }
 
@@ -122,10 +140,9 @@ class _AuthScreenState extends State<AuthScreen> {
     final username = _username.text.trim();
     final email = _email.text.trim();
     final password = _password.text;
-    final confirm = _confirm.text;
 
     setState(() {
-      _usernameError = username.isEmpty ? L10n.authUsernameRequired : null;
+      _usernameError = username.isEmpty ? L10n.authDisplayNameRequired : null;
       _emailError = email.isEmpty
           ? L10n.authEmailRequired
           : !_emailPattern.hasMatch(email)
@@ -136,22 +153,39 @@ class _AuthScreenState extends State<AuthScreen> {
           : password.length < 8
               ? L10n.authPasswordShort
               : null;
-      _confirmError = confirm.isEmpty
-          ? L10n.authConfirmRequired
-          : confirm != password
-              ? L10n.authConfirmMismatch
-              : null;
       _consentError = _consent ? null : L10n.authConsentError;
     });
 
     final invalid = _usernameError != null ||
         _emailError != null ||
         _passwordError != null ||
-        _confirmError != null ||
         _consentError != null;
-    if (invalid) return;
+    if (invalid) {
+      _focusFirstError();
+      return;
+    }
 
+    // Đóng bàn phím ngay khi gửi: lúc chờ backend (có khi hơn 8 giây) khỏi che màn.
+    FocusManager.instance.primaryFocus?.unfocus();
     _registerLive(widget.repository, username, email, password);
+  }
+
+  /// Đưa con trỏ vào ô lỗi đầu tiên theo thứ tự trên màn; ô đồng ý không có con trỏ nên chỉ cuộn tới.
+  void _focusFirstError() {
+    final focus = _usernameError != null
+        ? _usernameFocus
+        : _emailError != null
+            ? _emailFocus
+            : _passwordError != null
+                ? _passwordFocus
+                : null;
+    focus?.requestFocus();
+    // Chờ khung hình sau để ô lỗi đã dựng lại, rồi mới cuộn (kể cả khi màn đang cuộn xuống dưới).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = focus?.context ?? _consentKey.currentContext;
+      if (!mounted || target == null) return;
+      Scrollable.ensureVisible(target, alignment: 0.2, duration: const Duration(milliseconds: 200));
+    });
   }
 
   void _submitLogin() {
@@ -169,6 +203,16 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _openGoogleSheet() => _googleLive(widget.repository);
+
+  void _completeEmailSignup() {
+    final name = _username.text.trim();
+    setState(() {
+      _usernameError = name.isEmpty ? L10n.authDisplayNameRequired : null;
+      _consentError = _consent ? null : L10n.authConsentError;
+    });
+    if (_usernameError != null || _consentError != null) return;
+    _completeEmailLive(widget.repository, name);
+  }
 
   void _completeGoogleSignup() {
     if (!_consent) {
@@ -198,15 +242,55 @@ class _AuthScreenState extends State<AuthScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     switch (created) {
-      case Ok() || Err(failure: ApiFailure(code: 'AUTH_IDENTITY_EMAIL_IN_USE')):
-        // Chỉ giữ mật khẩu trong lần gọi này, không chuyển nó cho route RD-72.
-        _email.text = email;
-        _go(AuthPage.login);
-        final proceed = await widget.onVerifyEmail?.call(email);
-        if (mounted && proceed == true) await _signInLive(repository, email, password);
+      case Ok():
+        await _toVerifyEmail(repository, email, password);
+      case Err(failure: ApiFailure(code: 'AUTH_IDENTITY_EMAIL_IN_USE')):
+        // Lần đăng ký trước có thể mới tạo được danh tính, chưa kịp `POST /account/me`.
+        // Mật khẩu vừa nhập đăng nhập được mà backend báo chưa đăng ký thì tạo nốt tài khoản app.
+        if (!await _finishHalfCreated(repository, termsVersion, username, email, password)) return;
+        await _toVerifyEmail(repository, email, password);
       case Err(failure: final failure):
         _showFailure(failure, signup: true, retry: () => _registerLive(repository, username, email, password));
     }
+  }
+
+  /// Trả false khi đã dừng vì lỗi tạo tài khoản app (lỗi đã hiện cho người dùng).
+  Future<bool> _finishHalfCreated(
+    AuthRepository repository,
+    String termsVersion,
+    String username,
+    String email,
+    String password,
+  ) async {
+    setState(() => _busy = true);
+    final signedIn = await repository.signInWithEmail(email: email, password: password);
+    if (!mounted) return false;
+    if (signedIn case Ok(value: NeedsConsent())) {
+      final created = await repository.completeGoogleSignUp(
+        termsVersion: termsVersion,
+        displayName: username,
+        idempotencyKey: _accountKeyFor(termsVersion, username),
+      );
+      if (!mounted) return false;
+      if (created case Err(failure: final failure)) {
+        setState(() => _busy = false);
+        _showFailure(failure, signup: true, retry: () => _registerLive(repository, username, email, password));
+        return false;
+      }
+    }
+    // Sai mật khẩu hay đã có tài khoản đầy đủ: giữ cách cũ, không cho biết email đã dùng.
+    setState(() => _busy = false);
+    return true;
+  }
+
+  Future<void> _toVerifyEmail(AuthRepository repository, String email, String password) async {
+    // Rời màn nhập liệu: bỏ focus để bàn phím không mang sang RD-72, màn không có ô nhập.
+    FocusManager.instance.primaryFocus?.unfocus();
+    // Chỉ giữ mật khẩu trong lần gọi này, không chuyển nó cho route RD-72.
+    _email.text = email;
+    _go(AuthPage.login);
+    final proceed = await widget.onVerifyEmail?.call(email);
+    if (mounted && proceed == true) await _signInLive(repository, email, password);
   }
 
   Future<void> _signInLive(AuthRepository repository, String email, String password) async {
@@ -220,10 +304,48 @@ class _AuthScreenState extends State<AuthScreen> {
         _expired = false;
         widget.onAccount?.call(account.email ?? email);
         widget.onLogin?.call();
+      case Ok(value: NeedsConsent(displayName: final name)):
+        // Danh tính đã có ở IdP, chưa có tài khoản app: hỏi tên và đồng ý 18+ rồi tạo (account-api §2.3).
+        setState(() {
+          _pendingEmail = email;
+          if (_username.text.trim().isEmpty && name != null) _username.text = name;
+          _consent = false;
+          _consentError = null;
+          _usernameError = null;
+          _message = '';
+          _page = AuthPage.emailConsent;
+        });
       case Ok():
         setState(() => _message = L10n.authLiveError);
       case Err(failure: final failure):
         _showFailure(failure, retry: () => _signInLive(repository, email, password));
+    }
+  }
+
+  Future<void> _completeEmailLive(AuthRepository repository, String displayName) async {
+    if (!mounted || _busy) return;
+    setState(() => _busy = true);
+    final legal = await repository.fetchLegal();
+    if (legal case Err(failure: final failure)) {
+      _endLive(failure, retry: () => _completeEmailLive(repository, displayName));
+      return;
+    }
+    // Cùng `POST /account/me` với nhánh Google; backend bắt buộc displayName cho tài khoản email.
+    final termsVersion = (legal as Ok<LegalInfo>).value.termsVersion;
+    final created = await repository.completeGoogleSignUp(
+      termsVersion: termsVersion,
+      displayName: displayName,
+      idempotencyKey: _accountKeyFor(termsVersion, displayName),
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (created) {
+      case Ok(value: final account):
+        _expired = false;
+        widget.onAccount?.call(account.email ?? _pendingEmail);
+        widget.onLogin?.call();
+      case Err(failure: final failure):
+        _showFailure(failure, retry: () => _completeEmailLive(repository, displayName));
     }
   }
 
@@ -262,9 +384,11 @@ class _AuthScreenState extends State<AuthScreen> {
       _endLive(failure, retry: () => _completeGoogleLive(repository));
       return;
     }
+    final termsVersion = (legal as Ok<LegalInfo>).value.termsVersion;
     final created = await repository.completeGoogleSignUp(
-      termsVersion: (legal as Ok<LegalInfo>).value.termsVersion,
+      termsVersion: termsVersion,
       displayName: _googleName,
+      idempotencyKey: _accountKeyFor(termsVersion, _googleName),
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -371,10 +495,12 @@ class _AuthScreenState extends State<AuthScreen> {
               onBack: _back,
               fields: [
                 AuthField(
-                  label: L10n.authUsername,
+                  label: L10n.authDisplayName,
                   controller: _username,
                   icon: Icons.person_outline,
-                  hint: L10n.authUsernameHint,
+                  hint: L10n.authDisplayNameHint,
+                  focusNode: _usernameFocus,
+                  textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   error: _usernameError,
                   onChanged: (_) => _clear(() => _usernameError = null),
@@ -387,50 +513,52 @@ class _AuthScreenState extends State<AuthScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
+                  focusNode: _emailFocus,
                   error: _emailError,
                   onChanged: (_) => _clear(() => _emailError = null),
                 ),
-                AuthField(
-                  label: L10n.authPassword,
-                  controller: _password,
-                  icon: Icons.lock_outline,
-                  obscure: !_showPassword,
-                  hint: L10n.authPasswordHint,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.newPassword],
-                  error: _passwordError,
-                  onChanged: (_) => _clear(() => _passwordError = null),
-                  trailing: _EyeButton(
-                    shown: _showPassword,
-                    onPressed: () => setState(() => _showPassword = !_showPassword),
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AuthField(
+                      label: L10n.authPassword,
+                      controller: _password,
+                      icon: Icons.lock_outline,
+                      obscure: !_showPassword,
+                      hint: L10n.authPasswordHint,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.newPassword],
+                      focusNode: _passwordFocus,
+                      error: _passwordError,
+                      onSubmitted: (_) => _submitSignup(),
+                      onChanged: (_) => _clear(() => _passwordError = null),
+                      trailing: _EyeButton(
+                        shown: _showPassword,
+                        onPressed: () => setState(() => _showPassword = !_showPassword),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, top: 6),
+                      child: Text(
+                        L10n.authPasswordHelper,
+                        style: AppTypography.label.copyWith(color: AppColors.textMuted),
+                      ),
+                    ),
+                  ],
                 ),
-                AuthField(
-                  label: L10n.authConfirmPassword,
-                  controller: _confirm,
-                  icon: Icons.lock_outline,
-                  obscure: !_showConfirm,
-                  hint: L10n.authConfirmPasswordHint,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.newPassword],
-                  error: _confirmError,
-                  onSubmitted: (_) => _submitSignup(),
-                  onChanged: (_) => _clear(() => _confirmError = null),
-                  trailing: _EyeButton(
-                    shown: _showConfirm,
-                    onPressed: () => setState(() => _showConfirm = !_showConfirm),
+                KeyedSubtree(
+                  key: _consentKey,
+                  child: _ConsentCheckbox(
+                    key: const Key('consent'),
+                    checked: _consent,
+                    invalid: _consentError != null,
+                    onChanged: (value) => setState(() {
+                      _consent = value;
+                      _consentError = null;
+                    }),
+                    onTerms: widget.onTerms,
+                    onPrivacy: widget.onPrivacy,
                   ),
-                ),
-                _ConsentCheckbox(
-                  key: const Key('consent'),
-                  checked: _consent,
-                  invalid: _consentError != null,
-                  onChanged: (value) => setState(() {
-                    _consent = value;
-                    _consentError = null;
-                  }),
-                  onTerms: widget.onTerms,
-                  onPrivacy: widget.onPrivacy,
                 ),
                 if (_consentError != null)
                   Padding(
@@ -568,6 +696,56 @@ class _AuthScreenState extends State<AuthScreen> {
                 _PrimaryButton(label: L10n.authCreateAccount, onPressed: _completeGoogleSignup, loading: _busy),
                 TextButton(
                   onPressed: _back,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.textSecondary,
+                    minimumSize: const Size(0, 48),
+                    textStyle: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  child: const Text(L10n.authCancel),
+                ),
+              ],
+            ),
+          AuthPage.emailConsent => _FormPage(
+              hero: const AuthHero(title: L10n.authGoogleConsentTitle),
+              onBack: () => _go(AuthPage.login),
+              fields: [
+                Text(
+                  L10n.authEmailConsentBody(_pendingEmail),
+                  style: AppTypography.bodyMd.copyWith(height: 22 / 15, color: AppColors.textSecondary),
+                ),
+                AuthField(
+                  label: L10n.authDisplayName,
+                  controller: _username,
+                  icon: Icons.person_outline,
+                  hint: L10n.authDisplayNameHint,
+                  textInputAction: TextInputAction.done,
+                  error: _usernameError,
+                  onChanged: (_) => _clear(() => _usernameError = null),
+                ),
+                _ConsentCheckbox(
+                  key: const Key('email-consent'),
+                  checked: _consent,
+                  invalid: _consentError != null,
+                  onChanged: (value) => setState(() {
+                    _consent = value;
+                    _consentError = null;
+                  }),
+                  onTerms: widget.onTerms,
+                  onPrivacy: widget.onPrivacy,
+                ),
+                if (_consentError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, top: 2),
+                    child: Text(
+                      _consentError!,
+                      style: AppTypography.label.copyWith(fontWeight: FontWeight.w600, color: AppColors.error),
+                    ),
+                  ),
+              ],
+              actions: [
+                _PrimaryButton(label: L10n.authCreateAccount, onPressed: _completeEmailSignup, loading: _busy),
+                TextButton(
+                  onPressed: () => _go(AuthPage.login),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.textSecondary,
                     minimumSize: const Size(0, 48),

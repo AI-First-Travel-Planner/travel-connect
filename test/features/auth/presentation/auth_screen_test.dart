@@ -71,7 +71,6 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Hoài An');
     await tester.enterText(find.byType(TextField).at(1), 'hoaian@example.com');
     await tester.enterText(find.byType(TextField).at(2), 'dulich2026');
-    await tester.enterText(find.byType(TextField).at(3), 'dulich2026');
     await tester.ensureVisible(find.byKey(const Key('consent')));
     await tester.tap(find.byKey(const Key('consent')));
     await tester.pump();
@@ -121,6 +120,63 @@ void main() {
     });
   });
 
+  group('BUG-011: đăng nhập email gặp tài khoản chưa đăng ký ở backend', () {
+    setUp(() {
+      when(() => repository.signInWithEmail(email: any(named: 'email'), password: any(named: 'password')))
+          .thenAnswer((_) async => const Ok(NeedsConsent(email: 'hoaian@example.com')));
+    });
+
+    testWidgets('mở trang Hoàn tất đăng ký, không hiện lỗi chung và không nhắc Google', (tester) async {
+      await tester.pumpWidget(host(AuthPage.login));
+
+      await fillLogin(tester);
+      await tapVisible(tester, find.text(L10n.authLogin).last);
+
+      expect(find.text(L10n.authLiveError), findsNothing);
+      expect(find.byKey(const Key('email-consent')), findsOneWidget);
+      expect(find.text(L10n.authGoogleConsentTitle), findsOneWidget);
+      expect(find.textContaining('Google'), findsNothing);
+      expect(loggedIn, 0);
+    });
+
+    testWidgets('nhập tên, tích đồng ý rồi gọi POST /account/me kèm tên và vào app', (tester) async {
+      when(() => repository.completeGoogleSignUp(
+            termsVersion: any(named: 'termsVersion'),
+            displayName: any(named: 'displayName'),
+            idempotencyKey: any(named: 'idempotencyKey'),
+          )).thenAnswer((_) async => Ok(_account()));
+      await tester.pumpWidget(host(AuthPage.login));
+
+      await fillLogin(tester);
+      await tapVisible(tester, find.text(L10n.authLogin).last);
+      await tester.enterText(find.byType(TextField).first, 'Hoài An');
+      await tester.ensureVisible(find.byKey(const Key('email-consent')));
+      await tester.tap(find.byKey(const Key('email-consent')));
+      await tester.pump();
+      await tapVisible(tester, find.text(L10n.authCreateAccount).last);
+
+      verify(() => repository.completeGoogleSignUp(termsVersion: '2026-12', displayName: 'Hoài An', idempotencyKey: any(named: 'idempotencyKey'))).called(1);
+      expect(accountEmail, 'hoaian@example.com');
+      expect(loggedIn, 1);
+    });
+
+    testWidgets('chưa tích đồng ý thì không gọi backend', (tester) async {
+      await tester.pumpWidget(host(AuthPage.login));
+
+      await fillLogin(tester);
+      await tapVisible(tester, find.text(L10n.authLogin).last);
+      await tester.enterText(find.byType(TextField).first, 'Hoài An');
+      await tapVisible(tester, find.text(L10n.authCreateAccount).last);
+
+      expect(find.text(L10n.authConsentError), findsOneWidget);
+      verifyNever(() => repository.completeGoogleSignUp(
+            termsVersion: any(named: 'termsVersion'),
+            displayName: any(named: 'displayName'),
+            idempotencyKey: any(named: 'idempotencyKey'),
+          ));
+    });
+  });
+
   group('đăng ký email', () {
     testWidgets('gọi registerWithEmail kèm tên, email và phiên bản điều khoản rồi sang bước xác minh', (tester) async {
       when(() => repository.registerWithEmail(
@@ -153,6 +209,9 @@ void main() {
             code: 'AUTH_IDENTITY_EMAIL_IN_USE',
             messageVi: 'Email này đã có tài khoản.',
           )));
+      // Mật khẩu vừa nhập không khớp tài khoản đang có: không lộ gì thêm, vẫn sang RD-72.
+      when(() => repository.signInWithEmail(email: any(named: 'email'), password: any(named: 'password')))
+          .thenAnswer((_) async => const Err(ApiFailure(code: 'AUTH_IDENTITY_INVALID_CREDENTIAL')));
       await tester.pumpWidget(host(AuthPage.signup));
 
       await fillSignup(tester);
@@ -160,6 +219,72 @@ void main() {
 
       expect(find.text('Email này đã có tài khoản.'), findsNothing);
       expect(verifyEmail, 'hoaian@example.com');
+    });
+
+    testWidgets('BUG-011: email đã có danh tính nhưng chưa có tài khoản app thì tạo luôn POST /account/me trước RD-72', (tester) async {
+      final order = <String>[];
+      when(() => repository.registerWithEmail(
+            displayName: any(named: 'displayName'),
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+            termsVersion: any(named: 'termsVersion'),
+          )).thenAnswer((_) async => const Err(ApiFailure(code: 'AUTH_IDENTITY_EMAIL_IN_USE')));
+      when(() => repository.signInWithEmail(email: 'hoaian@example.com', password: 'dulich2026'))
+          .thenAnswer((_) async => const Ok(NeedsConsent(email: 'hoaian@example.com')));
+      when(() => repository.completeGoogleSignUp(
+            termsVersion: any(named: 'termsVersion'),
+            displayName: any(named: 'displayName'),
+            idempotencyKey: any(named: 'idempotencyKey'),
+          )).thenAnswer((_) async {
+        order.add('tao-tai-khoan');
+        return Ok(_account());
+      });
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light(),
+        home: AuthScreen(
+          initialPage: AuthPage.signup,
+          repository: repository,
+          onVerifyEmail: (email) async {
+            order.add('rd-72');
+            return false;
+          },
+        ),
+      ));
+
+      await fillSignup(tester);
+      await tapVisible(tester, find.text(L10n.authCreateAccount).last);
+
+      verify(() => repository.completeGoogleSignUp(termsVersion: '2026-12', displayName: 'Hoài An', idempotencyKey: any(named: 'idempotencyKey'))).called(1);
+      expect(order, ['tao-tai-khoan', 'rd-72']);
+      expect(find.text(L10n.authLiveError), findsNothing);
+    });
+
+    testWidgets('BUG-014: sang RD-72 thì ô đang nhập đã bỏ focus, bàn phím không mang sang', (tester) async {
+      when(() => repository.registerWithEmail(
+            displayName: any(named: 'displayName'),
+            email: any(named: 'email'),
+            password: any(named: 'password'),
+            termsVersion: any(named: 'termsVersion'),
+          )).thenAnswer((_) async => Ok(_account()));
+      bool? typingAtVerify;
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light(),
+        home: AuthScreen(
+          initialPage: AuthPage.signup,
+          repository: repository,
+          onVerifyEmail: (email) async {
+            typingAtVerify = FocusManager.instance.primaryFocus?.context?.widget is EditableText;
+            return false;
+          },
+        ),
+      ));
+
+      await fillSignup(tester);
+      await tester.showKeyboard(find.byType(TextField).at(2));
+      await tapVisible(tester, find.text(L10n.authCreateAccount).last);
+
+      expect(typingAtVerify, isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
     });
 
     testWidgets('form chưa hợp lệ thì không gọi backend', (tester) async {
@@ -201,6 +326,7 @@ void main() {
       when(() => repository.completeGoogleSignUp(
             termsVersion: any(named: 'termsVersion'),
             displayName: any(named: 'displayName'),
+            idempotencyKey: any(named: 'idempotencyKey'),
           )).thenAnswer((_) async => Ok(_account(email: 'moi@example.com')));
       await tester.pumpWidget(host(AuthPage.welcome));
 
@@ -212,7 +338,7 @@ void main() {
       await tester.pump();
       await tapVisible(tester, find.text(L10n.authCreateAccount).last);
 
-      verify(() => repository.completeGoogleSignUp(termsVersion: '2026-12', displayName: 'Mới')).called(1);
+      verify(() => repository.completeGoogleSignUp(termsVersion: '2026-12', displayName: 'Mới', idempotencyKey: any(named: 'idempotencyKey'))).called(1);
       expect(accountEmail, 'moi@example.com');
       expect(googleDone, 1);
     });

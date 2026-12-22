@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
 import '../../../app/shell/app_bottom_nav.dart';
 import '../../../app/shell/placeholder_screen.dart';
+import '../../../core/di/account_display_name.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -159,7 +161,15 @@ class _HomeScreenState extends State<HomeScreen> {
           ListView(
             padding: const EdgeInsets.only(bottom: AppMetrics.bottomNav + 40),
             children: [
-              _Header(onAccount: () {}, onBell: _openNotices, unread: state.unreadNotices),
+              // Tên lấy qua `core` cùng nguồn với tab Tài khoản; chưa có tên thì "Chào bạn".
+              Consumer(
+                builder: (context, ref, _) => _Header(
+                  name: ref.watch(accountDisplayNameProvider),
+                  onAccount: () => _navTo(4),
+                  onBell: _openNotices,
+                  unread: state.unreadNotices,
+                ),
+              ),
               _Composer(
                 controller: _text,
                 days: _days,
@@ -265,55 +275,85 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({required this.onAccount, required this.onBell, this.unread = 0});
+/// Phần thẻ nhập đè lên nền xanh đầu trang (RD-01).
+const double _composerOverlap = 72;
 
+/// Đệm từ chữ "Bạn muốn đi đâu?" tới mép nền xanh, tính cả phần thẻ đè lên.
+const double _headerBottomGap = 96;
+
+class _Header extends StatelessWidget {
+  const _Header({required this.onAccount, required this.onBell, this.name, this.unread = 0});
+
+  /// Tên hiển thị; `null` khi chưa có (đang tải, lỗi, chưa đặt tên).
+  final String? name;
   final VoidCallback onAccount;
   final VoidCallback onBell;
   final int unread;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 38, 8, 96),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
+    // Nền xanh kéo xuống thêm [_composerOverlap] dưới ô của header (Clip.none) để thẻ nhập đè lên nền.
+    // Thẻ nằm trong bố cục thật ngay dưới header nên nhận chạm cả thẻ; dịch bằng Transform thì phần
+    // lên trên nằm ngoài vùng chạm (BUG-010).
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: -_composerOverlap,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+            ),
             child: CustomPaint(painter: _RoutePainter()),
           ),
-          Column(
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 38, 8, _headerBottomGap - _composerOverlap),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // spaceBetween thay Spacer: Flexible và Spacer chia đôi chỗ trống nên tên bị cắt sớm.
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  InkWell(
-                    onTap: onAccount,
-                    borderRadius: BorderRadius.circular(24),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: AppColors.border,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.onPrimary, width: 2),
+                  // Chạm ảnh đại diện hoặc lời chào mở tab Tài khoản (RD-01 dòng 18).
+                  Flexible(
+                    child: InkWell(
+                      onTap: onAccount,
+                      borderRadius: BorderRadius.circular(24),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: AppColors.border,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.onPrimary, width: 2),
+                              ),
+                              child: Icon(Icons.person, size: 20, color: AppColors.textPrimary),
                             ),
-                            child: Icon(Icons.person, size: 20, color: AppColors.textPrimary),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(L10n.homeGreetingYou, style: AppTypography.body.copyWith(fontWeight: FontWeight.w500, color: AppColors.onPrimary)),
-                        ],
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                name == null ? L10n.homeGreetingYou : L10n.homeGreetingNamed(name!),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.body.copyWith(fontWeight: FontWeight.w500, color: AppColors.onPrimary),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  const Spacer(),
                   IconButton(
                     onPressed: onBell,
                     tooltip: L10n.noticeTitle,
@@ -336,8 +376,8 @@ class _Header extends StatelessWidget {
               ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -395,61 +435,58 @@ class _Composer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canSend = controller.text.trim().isNotEmpty;
-    return Transform.translate(
-      offset: const Offset(0, -72),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16),
-        padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: AppShadows.dialog,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: controller,
-              minLines: 2,
-              maxLines: 3,
-              onChanged: (_) => onChanged(),
-              decoration: InputDecoration(
-                hintText: L10n.homeComposerHint,
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(horizontal: 8),
-                hintStyle: TextStyle(color: AppColors.textMuted),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: AppShadows.dialog,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: controller,
+            minLines: 2,
+            maxLines: 3,
+            onChanged: (_) => onChanged(),
+            decoration: InputDecoration(
+              hintText: L10n.homeComposerHint,
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.symmetric(horizontal: 8),
+              hintStyle: TextStyle(color: AppColors.textMuted),
+            ),
+            style: AppTypography.bodyLg.copyWith(color: AppColors.textPrimary),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _PickChip(label: days.isEmpty ? L10n.homeDays : days, on: days.isNotEmpty, onTap: () => onPick('days')),
+              const SizedBox(width: 8),
+              _PickChip(label: people.isEmpty ? L10n.homePeople : people, on: people.isNotEmpty, onTap: () => onPick('people')),
+              const SizedBox(width: 8),
+              _PickChip(label: budget.isEmpty ? L10n.homeBudget : budget, on: budget.isNotEmpty, onTap: () => onPick('budget')),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: FilledButton.icon(
+              onPressed: canSend ? onPlan : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                disabledBackgroundColor: AppColors.surfaceVariant,
+                disabledForegroundColor: AppColors.textMuted,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
               ),
-              style: AppTypography.bodyLg.copyWith(color: AppColors.textPrimary),
+              icon: const Icon(Icons.auto_awesome, size: 20),
+              label: const Text(L10n.homePlan),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                _PickChip(label: days.isEmpty ? L10n.homeDays : days, on: days.isNotEmpty, onTap: () => onPick('days')),
-                const SizedBox(width: 8),
-                _PickChip(label: people.isEmpty ? L10n.homePeople : people, on: people.isNotEmpty, onTap: () => onPick('people')),
-                const SizedBox(width: 8),
-                _PickChip(label: budget.isEmpty ? L10n.homeBudget : budget, on: budget.isNotEmpty, onTap: () => onPick('budget')),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: FilledButton.icon(
-                onPressed: canSend ? onPlan : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  disabledBackgroundColor: AppColors.surfaceVariant,
-                  disabledForegroundColor: AppColors.textMuted,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                  textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
-                ),
-                icon: const Icon(Icons.auto_awesome, size: 20),
-                label: const Text(L10n.homePlan),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

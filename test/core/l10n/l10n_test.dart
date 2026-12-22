@@ -8,6 +8,7 @@ import 'package:travel_connect/core/l10n/l10n_context.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 
 import '../../support/auth_mocks.dart';
+import '../../support/profile_scope.dart';
 
 void main() {
   group('TC-06 ARB và context.l10n', () {
@@ -66,7 +67,7 @@ void main() {
     });
 
     testWidgets('TravelConnectApp chạy locale vi duy nhất, thanh điều hướng lấy chữ từ ARB', (tester) async {
-      await tester.pumpWidget(TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true)));
+      await tester.pumpWidget(withFakeProfile(TravelConnectApp(authRepository: MockAuthRepository(), launch: LaunchStore(onboarded: true, signedIn: true))));
 
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.locale, const Locale('vi'));
