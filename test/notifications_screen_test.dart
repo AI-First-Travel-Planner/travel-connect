@@ -305,11 +305,10 @@ void main() {
     expect(group.style?.color, AppColorPalette.dark.textPrimary);
     const light = AppColorPalette.light;
     const dark = AppColorPalette.dark;
-    final lightOnly = {
-      for (final c in [light.background, light.surface, light.surfaceVariant, light.textPrimary, light.textSecondary, light.textMuted, light.border]) c.toARGB32(),
-    }.difference({
-      for (final c in [dark.background, dark.surface, dark.surfaceVariant, dark.textPrimary, dark.textSecondary, dark.textMuted, dark.border]) c.toARGB32(),
-    });
+    Set<int> all(AppColorPalette p) => {
+          for (final c in [p.primary, p.onPrimary, p.primaryContainer, p.onPrimaryContainer, p.background, p.surface, p.surfaceVariant, p.textPrimary, p.textSecondary, p.textMuted, p.border, p.warning, p.warningContainer, p.onWarningContainer, p.error, p.success, p.info, p.focus, ...p.mapDay]) c.toARGB32(),
+        };
+    final lightOnly = all(light).difference(all(dark));
     for (final e in find.byType(Text).evaluate()) {
       final color = (e.widget as Text).style?.color;
       expect(lightOnly.contains(color?.toARGB32()), isFalse, reason: 'chữ "${(e.widget as Text).data}" còn màu sáng');

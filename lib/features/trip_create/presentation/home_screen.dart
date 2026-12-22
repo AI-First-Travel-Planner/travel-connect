@@ -12,11 +12,14 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../../core/widgets/app_mascot.dart';
+import '../../../core/widgets/budget_sheet.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../profile/presentation/me_screen.dart';
+import '../../profile/presentation/widgets/me_avatar.dart';
 import '../../trips/presentation/trips_screen.dart';
 import 'trip_info_screen.dart';
 
@@ -34,12 +37,24 @@ class _HomeScreenState extends State<HomeScreen> {
   int _nav = 0;
   String _days = '';
   String _people = '';
-  String _budget = '';
+  int? _budget;
+  final _composerFocus = FocusNode();
+  bool _composerActive = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _composerFocus.addListener(_onComposerFocus);
+  }
+
+  void _onComposerFocus() {
+    final active = _composerFocus.hasFocus;
+    if (active != _composerActive) setState(() => _composerActive = active);
+  }
 
   static const _pick = {
     'days': (L10n.homeDays, ['1 ngày', '2 ngày', '3 ngày', '4 ngày', '5 ngày', '1 tuần']),
     'people': (L10n.homePeople, ['Một mình', '2 người', 'Nhóm bạn', 'Cả nhà']),
-    'budget': (L10n.homeBudget, ['Tiết kiệm', 'Vừa phải', 'Thoải mái']),
   };
 
   static const _ideas = [
@@ -52,16 +67,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _text.dispose();
+    _composerFocus.dispose();
     super.dispose();
   }
 
   Future<void> _pickOption(String key) async {
     final (title, values) = _pick[key]!;
-    final current = switch (key) {
-      'days' => _days,
-      'people' => _people,
-      _ => _budget,
-    };
+    final current = key == 'days' ? _days : _people;
     final chosen = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
@@ -73,8 +85,13 @@ class _HomeScreenState extends State<HomeScreen> {
       final value = chosen == current ? '' : chosen;
       if (key == 'days') _days = value;
       if (key == 'people') _people = value;
-      if (key == 'budget') _budget = value;
     });
+  }
+
+  Future<void> _pickBudget() async {
+    final value = await showBudgetSheet(context, initial: _budget);
+    if (value == null || !mounted) return;
+    setState(() => _budget = value);
   }
 
   int? _daysFromChip() {
@@ -95,18 +112,32 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _plan() {
     if (_text.text.trim().isEmpty) return;
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => PlanningScreen(
-        draft: TripDraft.fromPrompt(
-          prompt: _text.text.trim(),
-          hintDays: _daysFromChip(),
-          people: _peopleFromChip(),
-        ),
-      ),
-    ));
+    final state = AppScope.read(context);
+    final running = state.running;
+    if (running != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(L10n.planningOtherTrip)));
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanningScreen(draft: running.draft, existingJob: running)));
+      _clearDraft();
+      return;
+    }
+    final draft = TripDraft.fromPrompt(
+      prompt: _text.text.trim(),
+      hintDays: _daysFromChip(),
+      people: _peopleFromChip(),
+      budget: _budget,
+    );
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanningScreen(draft: draft)));
+    _clearDraft();
+  }
+
+  void _clearDraft() {
+    _composerFocus.unfocus();
     setState(() {
       _text.clear();
-      _days = _people = _budget = '';
+      _days = _people = '';
+      _budget = null;
     });
   }
 
@@ -130,6 +161,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openNotices() {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+  }
+
+  void _askAi() {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.homeAskLater)));
   }
 
   void _openDetail(Trip trip) {
@@ -159,15 +194,41 @@ class _HomeScreenState extends State<HomeScreen> {
           ListView(
             padding: const EdgeInsets.only(bottom: AppMetrics.bottomNav + 40),
             children: [
-              _Header(onAccount: () {}, onBell: _openNotices, unread: state.unreadNotices),
-              _Composer(
-                controller: _text,
-                days: _days,
-                people: _people,
-                budget: _budget,
-                onPick: _pickOption,
-                onPlan: _plan,
-                onChanged: () => setState(() {}),
+              SizedBox(
+                height: 440,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _Header(
+                      name: state.me.name,
+                      photo: state.me.photo,
+                      onAccount: () => _navTo(4),
+                      onBell: _openNotices,
+                      unread: state.unreadNotices,
+                    ),
+                    Positioned(
+                      top: 217,
+                      left: 0,
+                      right: 0,
+                      child: _Composer(
+                        controller: _text,
+                        focusNode: _composerFocus,
+                        active: _composerActive,
+                        days: _days,
+                        people: _people,
+                        budget: _budget,
+                        onPick: _pickOption,
+                        onPickBudget: _pickBudget,
+                        onPlan: _plan,
+                      ),
+                    ),
+                    Positioned(
+                      top: 108,
+                      right: 35,
+                      child: _AskMascot(onAsk: _askAi),
+                    ),
+                  ],
+                ),
               ),
               if (trips.isNotEmpty || pending.isNotEmpty)
                 _TripSection(
@@ -266,21 +327,32 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onAccount, required this.onBell, this.unread = 0});
+  const _Header({
+    required this.name,
+    required this.photo,
+    required this.onAccount,
+    required this.onBell,
+    this.unread = 0,
+  });
 
+  final String name;
+  final String? photo;
   final VoidCallback onAccount;
   final VoidCallback onBell;
   final int unread;
 
   @override
   Widget build(BuildContext context) {
+    final label = name.trim().isEmpty ? L10n.homeGreetingYou : '${L10n.homeGreeting} $name';
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 38, 8, 96),
+      height: 293,
+      padding: const EdgeInsets.fromLTRB(20, 58, 8, 0),
       decoration: BoxDecoration(
         color: AppColors.primary,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
       ),
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
           Positioned.fill(
             child: CustomPaint(painter: _RoutePainter()),
@@ -290,37 +362,46 @@ class _Header extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  InkWell(
-                    onTap: onAccount,
-                    borderRadius: BorderRadius.circular(24),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: AppColors.border,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.onPrimary, width: 2),
-                            ),
-                            child: Icon(Icons.person, size: 20, color: AppColors.textPrimary),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: InkWell(
+                        onTap: onAccount,
+                        borderRadius: BorderRadius.circular(24),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: AppColors.onPrimary, width: 2),
+                                ),
+                                child: MeAvatar(name: name, photo: photo, size: 32, showCamera: false),
+                              ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.body.copyWith(fontWeight: FontWeight.w500, color: AppColors.onPrimary),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 10),
-                          Text(L10n.homeGreetingYou, style: AppTypography.body.copyWith(fontWeight: FontWeight.w500, color: AppColors.onPrimary)),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                  const Spacer(),
                   IconButton(
                     onPressed: onBell,
                     tooltip: L10n.noticeTitle,
                     icon: Badge(
                       isLabelVisible: unread > 0,
                       backgroundColor: AppColors.error,
-                      textColor: AppColors.onPrimary,
+                      textColor: AppColors.background,
                       label: Text('$unread'),
                       child: Icon(Icons.notifications_none, color: AppColors.onPrimary),
                     ),
@@ -328,13 +409,82 @@ class _Header extends StatelessWidget {
                 ],
               ),
               Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(
-                  L10n.homeQuestion,
-                  style: AppTypography.display.copyWith(color: AppColors.onPrimary),
+                padding: const EdgeInsets.only(top: 16),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 78),
+                    child: Text(
+                      L10n.homeQuestion,
+                      style: AppTypography.display.copyWith(color: AppColors.onPrimary),
+                    ),
+                  ),
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AskMascot extends StatelessWidget {
+  const _AskMascot({required this.onAsk});
+
+  final VoidCallback onAsk;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 192,
+      height: 110,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(child: AppMascot(size: 106)),
+          ),
+          Positioned(
+            left: 0,
+            bottom: 8,
+            child: Semantics(
+              button: true,
+              label: L10n.homeAskAi,
+              child: InkWell(
+                onTap: onAsk,
+                borderRadius: BorderRadius.circular(18),
+                child: SizedBox(
+                  width: 108,
+                  child: Material(
+                    color: AppColors.surface,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(18),
+                        topRight: Radius.circular(18),
+                        bottomLeft: Radius.circular(18),
+                        bottomRight: Radius.circular(4),
+                      ),
+                    ),
+                    elevation: 4,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2, vertical: 13),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          L10n.homeAskAi,
+                          maxLines: 1,
+                          style: AppTypography.bodySm.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -370,39 +520,43 @@ class _RoutePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RoutePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _RoutePainter oldDelegate) => false;
 }
 
 class _Composer extends StatelessWidget {
   const _Composer({
     required this.controller,
+    required this.focusNode,
+    required this.active,
     required this.days,
     required this.people,
     required this.budget,
     required this.onPick,
+    required this.onPickBudget,
     required this.onPlan,
-    required this.onChanged,
   });
 
   final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool active;
   final String days;
   final String people;
-  final String budget;
+  final int? budget;
   final ValueChanged<String> onPick;
+  final VoidCallback onPickBudget;
   final VoidCallback onPlan;
-  final VoidCallback onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final canSend = controller.text.trim().isNotEmpty;
-    return Transform.translate(
-      offset: const Offset(0, -72),
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16),
+    return AnimatedContainer(
+      duration: AppMotion.base,
+      curve: AppMotion.easeStandard,
+      margin: const EdgeInsets.symmetric(horizontal: 16),
         padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(28),
+          border: active ? Border.all(color: AppColors.primary, width: 2) : null,
           boxShadow: AppShadows.dialog,
         ),
         child: Column(
@@ -410,47 +564,62 @@ class _Composer extends StatelessWidget {
           children: [
             TextField(
               controller: controller,
+              focusNode: focusNode,
               minLines: 2,
               maxLines: 3,
-              onChanged: (_) => onChanged(),
+              textInputAction: TextInputAction.newline,
               decoration: InputDecoration(
                 hintText: L10n.homeComposerHint,
                 border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(horizontal: 8),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 hintStyle: TextStyle(color: AppColors.textMuted),
               ),
               style: AppTypography.bodyLg.copyWith(color: AppColors.textPrimary),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Row(
               children: [
                 _PickChip(label: days.isEmpty ? L10n.homeDays : days, on: days.isNotEmpty, onTap: () => onPick('days')),
                 const SizedBox(width: 8),
                 _PickChip(label: people.isEmpty ? L10n.homePeople : people, on: people.isNotEmpty, onTap: () => onPick('people')),
                 const SizedBox(width: 8),
-                _PickChip(label: budget.isEmpty ? L10n.homeBudget : budget, on: budget.isNotEmpty, onTap: () => onPick('budget')),
+                _PickChip(label: budget == null ? L10n.homeBudget : money(budget!), on: budget != null, onTap: onPickBudget),
               ],
             ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: FilledButton.icon(
-                onPressed: canSend ? onPlan : null,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  disabledBackgroundColor: AppColors.surfaceVariant,
-                  disabledForegroundColor: AppColors.textMuted,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                  textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
-                ),
-                icon: const Icon(Icons.auto_awesome, size: 20),
-                label: const Text(L10n.homePlan),
-              ),
+            const SizedBox(height: 10),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: controller,
+              builder: (_, value, _) {
+                final canSend = value.text.trim().isNotEmpty;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      label: canSend ? L10n.homePlan : '${L10n.homePlan}. ${L10n.homePlanHint}',
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 54,
+                      child: FilledButton.icon(
+                        onPressed: canSend ? onPlan : null,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          disabledBackgroundColor: AppColors.surfaceVariant,
+                          disabledForegroundColor: AppColors.textMuted,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                          textStyle: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        icon: const Icon(Icons.auto_awesome, size: 20),
+                        label: const Text(L10n.homePlan),
+                      ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
+            const SizedBox(height: 23),
           ],
         ),
-      ),
     );
   }
 }
@@ -466,11 +635,8 @@ class _PickChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Material(
-        color: AppColors.surfaceVariant,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: on ? BorderSide(color: AppColors.primary) : BorderSide.none,
-        ),
+        color: on ? AppColors.primaryContainer : AppColors.surfaceVariant,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -484,7 +650,7 @@ class _PickChip extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: AppTypography.bodySm.copyWith(
                 fontWeight: FontWeight.w600,
-                color: on ? AppColors.primary : AppColors.textSecondary,
+                color: on ? AppColors.onPrimaryContainer : AppColors.textSecondary,
               ),
             ),
           ),
@@ -584,8 +750,13 @@ class _TripSection extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 0, 12, 4),
           child: Row(
             children: [
-              Expanded(child: Text(L10n.homeMyTrips, style: AppTypography.titleSm)),
-              TextButton(onPressed: onSeeAll, child: const Text(L10n.homeSeeTrips)),
+              Expanded(child: Text(L10n.homeMyTrips, style: AppTypography.titleSm, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              IconButton(
+                onPressed: onSeeAll,
+                tooltip: '${L10n.homeSeeAll} ${L10n.homeSeeTrips}',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                icon: Icon(Icons.arrow_forward, color: AppColors.primary),
+              ),
             ],
           ),
         ),
@@ -709,7 +880,7 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 8),
+      padding: const EdgeInsets.fromLTRB(20, 44, 20, 8),
       child: Text(title, style: AppTypography.titleSm),
     );
   }
@@ -780,9 +951,11 @@ class _SharedPlansRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textPart = MediaQuery.textScalerOf(context).scale(146);
     return SizedBox(
-      // Đủ chỗ cho thẻ cao nhất: ảnh 110 + tiêu đề 2 dòng + tên + nút 48 + lề.
-      height: 256,
+      // Đủ chỗ cho thẻ cao nhất: ảnh 110 + tiêu đề 2 dòng + tên + nút 48 + lề;
+      // phần chữ co giãn theo cỡ chữ hệ thống để không tràn khi chữ to.
+      height: 110 + textPart,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s1, AppSpace.s4, AppSpace.s3),

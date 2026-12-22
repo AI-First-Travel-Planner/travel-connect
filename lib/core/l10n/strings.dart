@@ -27,14 +27,17 @@ abstract final class L10n {
   static const homeGreetingYou = 'Chào bạn';
   static const homeQuestion = 'Bạn muốn\nđi đâu?';
   static const homeAskAi = 'Hỏi La Cà';
+  static const homeAskLater = 'Trợ lý AI (RD-28) sẽ làm sau.';
   static const homeComposerHint = 'Ví dụ: Đà Lạt, thích cà phê';
   static const homeComposerLabel = 'Kể chuyến đi bạn muốn';
   static const homePlan = 'Lên lịch với AI';
+  static const homePlanHint = 'Kể chuyến đi bạn muốn để bật nút này';
   static const homeDays = 'Mấy ngày';
   static const homePeople = 'Mấy người';
   static const homeBudget = 'Ngân sách';
   static const homeMyTrips = 'Chuyến của bạn';
   static const homeSeeTrips = 'Chuyến đi của tôi';
+  static const homeSeeAll = 'Xem tất cả';
   static const homeIdeas = 'Thử một ý tưởng';
   static const homeSharedPlans = 'Lịch trình mọi người đã đi';
   static const homeUsePlan = 'Dùng lịch này';

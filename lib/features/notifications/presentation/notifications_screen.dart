@@ -13,6 +13,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/initials_avatar.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../data/lock_reminder.dart';
@@ -777,18 +778,7 @@ class _Avatar extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
-      child: Text(
-        name.trim().isEmpty ? '?' : name.trim().split(RegExp(r'\s+')).last.characters.first,
-        style: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => InitialsAvatar(name: name, size: size);
 }
 
 class _EmptyState extends StatelessWidget {
