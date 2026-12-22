@@ -150,6 +150,8 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
 
+    // Đóng bàn phím ngay khi gửi: lúc chờ backend (có khi hơn 8 giây) khỏi che màn.
+    FocusManager.instance.primaryFocus?.unfocus();
     _registerLive(widget.repository, username, email, password);
   }
 
@@ -263,6 +265,8 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _toVerifyEmail(AuthRepository repository, String email, String password) async {
+    // Rời màn nhập liệu: bỏ focus để bàn phím không mang sang RD-72, màn không có ô nhập.
+    FocusManager.instance.primaryFocus?.unfocus();
     // Chỉ giữ mật khẩu trong lần gọi này, không chuyển nó cho route RD-72.
     _email.text = email;
     _go(AuthPage.login);
