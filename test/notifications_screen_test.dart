@@ -398,14 +398,20 @@ void main() {
       expect(find.text('Hai người cùng sửa'), findsNothing);
       expect(find.text(L10n.noticeFeedRequest('Đà Nẵng 3 ngày')), findsNothing);
       expect(state.unreadNotices, 1);
+      await tester.pumpWidget(withFakeProfile(_Host(store: LaunchStore(notificationsOn: true), state: state, home: const HomeScreen())));
+      await tester.pumpAndSettle();
+      expect((tester.widget<Badge>(find.byType(Badge).first).label! as Text).data, '1');
     }, state: AppState(seedNotices: true, uncontractedNotices: false));
 
     _test('AC3: chuyến đang đi có hoạt động sắp tới thì hiện dòng nhắc lịch', (tester, state, _) async {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
       final minutes = now.hour * 60 + now.minute;
-      // Hoạt động phải còn trong ngày; chạy test sát nửa đêm thì bỏ qua.
-      if (minutes + 60 >= 24 * 60) return;
+      // Hoạt động phải còn trong ngày; chạy test sát nửa đêm thì bỏ qua, có báo.
+      if (minutes + 60 >= 24 * 60) {
+        markTestSkipped('AC3 cần một hoạt động còn trong ngày; chạy lại trước 23:00');
+        return;
+      }
       final trip = state.addTrip(TripDraft(
         destinations: const [Destination(name: 'Đà Nẵng', province: 'Đà Nẵng')],
         start: today,
