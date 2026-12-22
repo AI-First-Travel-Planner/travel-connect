@@ -17,6 +17,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
+import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
 import 'package:travel_connect/features/profile/domain/my_profile.dart';
 import 'package:travel_connect/features/profile/presentation/blocked_people_screen.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
@@ -25,6 +26,7 @@ import 'package:travel_connect/features/profile/presentation/profile_screen.dart
 import 'package:travel_connect/features/profile/presentation/privacy_screen.dart';
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
+import 'package:travel_connect/features/profile/state/travel_profile_controller.dart';
 
 import 'support/auth_mocks.dart';
 
@@ -70,7 +72,7 @@ void _test(
     final state = AppState();
     addTearDown(state.dispose);
     final store = launch ?? LaunchStore(email: 'hoaian@example.com', verified: true);
-    await tester.pumpWidget(_Host(store: store, state: state, home: const SettingsScreen()));
+    await tester.pumpWidget(_withProfile(_Host(store: store, state: state, home: const SettingsScreen())));
     await tester.pumpAndSettle();
     await body(tester, state, store);
   });
@@ -95,9 +97,13 @@ Trip _trip(AppState state, String city) {
   ));
 }
 
-/// Trang cá nhân đọc hồ sơ qua Riverpod (TASK-016): app trong test cần `ProviderScope` với repository giả.
+/// Trang cá nhân (TASK-016) và Hồ sơ du lịch (TASK-014) đọc qua Riverpod: app trong test cần `ProviderScope`
+/// với repository giả.
 Widget _withProfile(Widget app) => ProviderScope(
-      overrides: [profileRepositoryProvider.overrideWithValue(FakeProfileRepository())],
+      overrides: [
+        profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+        travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
+      ],
       retry: (_, _) => null,
       child: app,
     );

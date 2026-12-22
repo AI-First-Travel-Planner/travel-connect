@@ -1,44 +1,63 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/travel_profile.dart';
+import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../../core/widgets/state_view.dart';
+import '../domain/travel_preferences.dart';
+import '../state/travel_profile_controller.dart';
 
-/// Hồ sơ du lịch (RD-73): sở thích, phong cách, phương tiện, ngân sách thường
-/// dùng và tuổi. Mọi mục bỏ trống được; chuyến mới không chọn riêng thì dùng
-/// hồ sơ. Prototype: `spikes/design/man-73.js` (`SCREEN.profile`).
-class ProfileScreen extends StatefulWidget {
+/// Hồ sơ du lịch (RD-73): sở thích, phong cách, phương tiện, ngân sách thường dùng và tuổi. Mọi mục bỏ trống được;
+/// chuyến mới không chọn riêng thì dùng hồ sơ. Đọc và lưu qua `/account/me/travel-profile` (TASK-014);
+/// phương tiện chọn một. Prototype: `spikes/design/man-73.js` (`SCREEN.profile`).
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  late final TravelProfile _stored;
-  late final TravelProfile _saved;
-  late final TravelProfile _edit;
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  /// Field trong body `PUT` có chỗ báo lỗi trên màn (TASK-014 §7).
+  static const _fields = {'age', 'interests', 'travelStyle', 'usualBudgetVnd', 'preferredTransport'};
 
-  @override
-  void initState() {
-    super.initState();
-    _stored = AppScope.read(context).profile;
-    _saved = _stored.copy();
-    _edit = _stored.copy();
+  /// Hồ sơ máy chủ trả về gần nhất: mốc để biết có thay đổi chưa lưu.
+  TravelPreferences? _base;
+  TravelPreferences _edit = TravelPreferences.empty;
+  bool _saving = false;
+
+  /// Câu lỗi theo field từ `422 ACCOUNT_PROFILE_INVALID`; sửa mục đó thì bỏ.
+  final Map<String, String> _fieldErrors = {};
+
+  bool get _dirty => _base != null && _edit != _base;
+
+  /// Nhận hồ sơ máy chủ mới (đọc xong hoặc lưu xong): làm mốc, và chép sang `AppState.profile` cho RD-31.
+  void _adopt(TravelPreferences server) {
+    if (identical(_base, server)) return;
+    _base = server;
+    _edit = server;
+    _fieldErrors.clear();
+    final app = AppScope.read(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) => app.saveProfile(server.toLegacy()));
   }
 
-  bool get _dirty => !_edit.sameAs(_saved);
-
-  void _refresh() => setState(() {});
+  void _set(TravelPreferences next, String field) => setState(() {
+        _edit = next;
+        _fieldErrors.remove(field);
+      });
 
   Future<void> _back() async {
     if (!_dirty) {
@@ -55,34 +74,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (discard == true && mounted) Navigator.of(context).pop();
   }
 
-  void _save() {
-    _stored.setFrom(_edit);
-    _saved.setFrom(_edit);
-    AppScope.read(context).saveProfile(_edit);
-    setState(() {});
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.profileSaved)));
+  Future<void> _save() async {
+    if (_saving || !_dirty) return;
+    setState(() {
+      _saving = true;
+      _fieldErrors.clear();
+    });
+    final result = await ref.read(travelProfileControllerProvider.notifier).save(_edit);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    final messenger = ScaffoldMessenger.of(context);
+    switch (result) {
+      case Ok():
+        messenger.showSnackBar(const SnackBar(content: Text(L10n.profileSaved)));
+      case Err(:final failure):
+        final known = failure is ApiFailure
+            ? failure.fieldErrors.where((e) => _fields.contains(e.field)).toList()
+            : const <FieldError>[];
+        if (known.isNotEmpty) {
+          setState(() {
+            for (final e in known) {
+              _fieldErrors[e.field] = e.messageVi;
+            }
+          });
+        } else {
+          // Kể cả 422 chỉ có field ngoài màn: báo lỗi chung, giữ lựa chọn đang sửa.
+          final l10n = context.l10n;
+          messenger.showSnackBar(SnackBar(
+            content: Text(failure is OfflineFailure ? l10n.stateOfflineMessage : l10n.stateErrorMessage),
+          ));
+        }
+    }
   }
-
-  void _wipe(void Function() clear) => setState(clear);
 
   Future<void> _openMove() => showAppSheet<void>(
         context: context,
-        child: _MoveSheet(edit: _edit, onChanged: _refresh),
+        child: _MoveSheet(
+          selected: _edit.transport,
+          onPick: (m) => _set(_edit.copyWith(transport: m), 'preferredTransport'),
+        ),
       );
 
   Future<void> _openMoney() => showAppSheet<void>(
         context: context,
-        child: _MoneySheet(edit: _edit, onChanged: _refresh),
+        child: _MoneySheet(
+          value: _edit.budgetVnd,
+          onChanged: (v) => _set(_edit.copyWith(budgetVnd: v), 'usualBudgetVnd'),
+        ),
       );
 
   Future<void> _openAge() => showAppSheet<void>(
         context: context,
-        child: _AgeSheet(edit: _edit, onChanged: _refresh),
+        child: _AgeSheet(
+          value: _edit.age,
+          onChanged: (v) => _set(_edit.copyWith(age: v), 'age'),
+        ),
       );
 
   @override
   Widget build(BuildContext context) {
-    final moveNames = TravelOptions.moveNames(_edit.far, _edit.near);
+    final profile = ref.watch(travelProfileControllerProvider);
+    final loaded = switch (profile) {
+      AsyncData(:final value) when !profile.isLoading => value,
+      _ => null,
+    };
+    if (loaded != null) _adopt(loaded);
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) {
@@ -96,99 +152,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               AppHeader(title: L10n.profileTitle, onBack: _back),
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.only(bottom: AppSpace.s4),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, AppSpace.s1),
-                      child: Text(
-                        L10n.profileNote,
-                        style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary, height: 23 / 15),
-                      ),
-                    ),
-                    _SectionHead(
-                      title: L10n.profileLikes,
-                      onClear: _edit.likes.isEmpty
-                          ? null
-                          : () => _wipe(() {
-                                _edit.likes.clear();
-                              }),
-                    ),
-                    _LikeGrid(
-                      likes: _edit.likes,
-                      onToggle: (i) => setState(() {
-                        if (!_edit.likes.remove(i)) _edit.likes.add(i);
-                      }),
-                    ),
-                    _SectionHead(
-                      title: L10n.profileStyle,
-                      onClear: _edit.style == null ? null : () => _wipe(() => _edit.style = null),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s1),
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < TravelOptions.styles.length; i++) ...[
-                            if (i > 0) const SizedBox(width: AppSpace.s2),
-                            Expanded(
-                              child: _StyleButton(
-                                label: TravelOptions.styles[i],
-                                on: _edit.style == i,
-                                onTap: () => setState(() => _edit.style = _edit.style == i ? null : i),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const _SectionTitle(title: L10n.profileOther),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s2),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(24),
-                          boxShadow: AppShadows.card,
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          children: [
-                            _InfoRow(
-                              icon: Icons.directions_bus_outlined,
-                              title: L10n.profileMove,
-                              value: _some(moveNames),
-                              onTap: _openMove,
-                            ),
-                            _InfoRow(
-                              icon: Icons.payments_outlined,
-                              title: L10n.profileMoney,
-                              value: _edit.money == null ? '' : money(_edit.money!),
-                              onTap: _openMoney,
-                            ),
-                            _InfoRow(
-                              icon: Icons.person_outline,
-                              title: L10n.profileAge,
-                              value: _edit.age == null ? '' : L10n.profileAgeValue(_edit.age!),
-                              onTap: _openAge,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-                child: SafeArea(
-                  top: false,
-                  child: AppButton(
-                    label: L10n.profileSave,
-                    block: true,
-                    onPressed: _dirty ? _save : null,
+                child: profile.when(
+                  // Thử lại sau lỗi phải hiện đang tải, không giữ câu lỗi cũ trong lúc đọc lại.
+                  skipLoadingOnRefresh: false,
+                  // Đang lưu thì khoá form: lưu xong màn nhận hồ sơ máy chủ, chạm lúc này sẽ mất mà không báo.
+                  data: (_) => AbsorbPointer(absorbing: _saving, child: _form()),
+                  loading: () => const StateView.loading(),
+                  error: (error, _) => StateView.failure(
+                    error,
+                    onRetry: () => ref.read(travelProfileControllerProvider.notifier).retry(),
                   ),
                 ),
               ),
+              if (loaded != null)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                  child: SafeArea(
+                    top: false,
+                    child: AppButton(
+                      label: L10n.profileSave,
+                      block: true,
+                      busy: _saving,
+                      onPressed: _dirty ? _save : null,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -196,11 +184,118 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  /// Hai mục đầu, còn lại gộp thành "và N mục khác" (prototype `some73`).
-  static String _some(List<String> names) {
-    if (names.isEmpty) return '';
-    final head = names.take(2).join(', ');
-    return names.length > 2 ? '$head ${L10n.moreItems(names.length - 2)}' : head;
+  Widget _form() {
+    final edit = _edit;
+    final transport = edit.transport;
+    return ListView(
+      padding: const EdgeInsets.only(bottom: AppSpace.s4),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, AppSpace.s1),
+          child: Text(
+            L10n.profileNote,
+            style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary, height: 23 / 15),
+          ),
+        ),
+        _SectionHead(
+          title: L10n.profileLikes,
+          onClear: edit.interests.isEmpty ? null : () => _set(edit.copyWith(interests: const {}), 'interests'),
+        ),
+        _LikeGrid(
+          likes: {for (final i in edit.interests) i.index},
+          onToggle: (i) => _set(edit.toggleInterest(TravelInterest.values[i]), 'interests'),
+        ),
+        _FieldError(_fieldErrors['interests']),
+        _SectionHead(
+          title: L10n.profileStyle,
+          onClear: edit.style == null ? null : () => _set(edit.copyWith(style: null), 'travelStyle'),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s1),
+          child: Row(
+            children: [
+              for (var i = 0; i < TravelOptions.styles.length; i++) ...[
+                if (i > 0) const SizedBox(width: AppSpace.s2),
+                Expanded(
+                  child: _StyleButton(
+                    label: TravelOptions.styles[i],
+                    on: edit.style?.index == i,
+                    onTap: () => _set(edit.toggleStyle(TravelStyle.values[i]), 'travelStyle'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        _FieldError(_fieldErrors['travelStyle']),
+        const _SectionTitle(title: L10n.profileOther),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s2),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: AppShadows.card,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                _InfoRow(
+                  icon: Icons.directions_bus_outlined,
+                  title: L10n.profileMove,
+                  value: transport == null ? '' : _transportLabel(transport),
+                  onTap: _openMove,
+                ),
+                _FieldError(_fieldErrors['preferredTransport']),
+                _InfoRow(
+                  icon: Icons.payments_outlined,
+                  title: L10n.profileMoney,
+                  value: edit.budgetVnd == null ? '' : money(edit.budgetVnd!),
+                  onTap: _openMoney,
+                ),
+                _FieldError(_fieldErrors['usualBudgetVnd']),
+                _InfoRow(
+                  icon: Icons.person_outline,
+                  title: L10n.profileAge,
+                  value: edit.age == null ? '' : L10n.profileAgeValue(edit.age!),
+                  onTap: _openAge,
+                ),
+                _FieldError(_fieldErrors['age']),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tên chip của phương tiện: nhóm đi xa trước ("Ô tô cá nhân" cùng tên ở hai nhóm).
+String _transportLabel(TransportMode mode) {
+  final far = TransportMode.far.indexOf(mode);
+  return far >= 0 ? TravelOptions.moveFar[far] : TravelOptions.moveNear[TransportMode.near.indexOf(mode)];
+}
+
+/// Câu lỗi theo field của máy chủ, ngay dưới mục (TASK-014 §7). Không có lỗi thì không chiếm chỗ.
+class _FieldError extends StatelessWidget {
+  const _FieldError(this.message);
+
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = message;
+    if (text == null || text.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s2),
+      child: Semantics(
+        liveRegion: true,
+        child: Text(
+          text,
+          style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600, color: AppColors.error),
+        ),
+      ),
+    );
   }
 }
 
@@ -450,26 +545,27 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-/// Bảng chọn phương tiện yêu thích (`OVER.move73`).
+/// Bảng chọn phương tiện yêu thích (`OVER.move73`). Chọn một trên cả hai nhóm (TASK-014 FR-T014-4).
 class _MoveSheet extends StatefulWidget {
-  const _MoveSheet({required this.edit, required this.onChanged});
+  const _MoveSheet({required this.selected, required this.onPick});
 
-  final TravelProfile edit;
-  final VoidCallback onChanged;
+  final TransportMode? selected;
+  final ValueChanged<TransportMode?> onPick;
 
   @override
   State<_MoveSheet> createState() => _MoveSheetState();
 }
 
 class _MoveSheetState extends State<_MoveSheet> {
-  void _toggle(Set<int> set, int i) {
-    setState(() {
-      if (!set.remove(i)) set.add(i);
-    });
-    widget.onChanged();
+  late TransportMode? _current = widget.selected;
+
+  void _toggle(TransportMode mode) {
+    final next = _current == mode ? null : mode;
+    setState(() => _current = next);
+    widget.onPick(next);
   }
 
-  Widget _group(String title, List<String> values, Set<int> set) {
+  Widget _group(String title, List<String> labels, List<TransportMode> modes) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -481,8 +577,9 @@ class _MoveSheetState extends State<_MoveSheet> {
           spacing: AppSpace.s2,
           runSpacing: AppSpace.s2,
           children: [
-            for (var i = 0; i < values.length; i++)
-              AppChip(label: values[i], selected: set.contains(i), onPressed: () => _toggle(set, i)),
+            for (var i = 0; i < modes.length; i++)
+              // "Ô tô cá nhân" là cùng một giá trị ở hai nhóm nên sáng cùng lúc.
+              AppChip(label: labels[i], selected: _current == modes[i], onPressed: () => _toggle(modes[i])),
           ],
         ),
       ],
@@ -491,7 +588,6 @@ class _MoveSheetState extends State<_MoveSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final any = widget.edit.far.isNotEmpty || widget.edit.near.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, 20),
       child: Column(
@@ -504,21 +600,17 @@ class _MoveSheetState extends State<_MoveSheet> {
               IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
             ],
           ),
-          _group(TravelOptions.moveFarTitle, TravelOptions.moveFar, widget.edit.far),
-          _group(TravelOptions.moveNearTitle, TravelOptions.moveNear, widget.edit.near),
+          _group(TravelOptions.moveFarTitle, TravelOptions.moveFar, TransportMode.far),
+          _group(TravelOptions.moveNearTitle, TravelOptions.moveNear, TransportMode.near),
           const SizedBox(height: AppSpace.s4),
           AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(context)),
-          if (any)
+          if (_current != null)
             AppButton(
               label: L10n.profileClear,
               variant: AppButtonVariant.text,
               block: true,
               onPressed: () {
-                setState(() {
-                  widget.edit.far.clear();
-                  widget.edit.near.clear();
-                });
-                widget.onChanged();
+                widget.onPick(null);
                 Navigator.pop(context);
               },
             ),
@@ -595,17 +687,17 @@ class _BigField extends StatelessWidget {
 
 /// Bảng ngân sách thường dùng (`OVER.money73`).
 class _MoneySheet extends StatefulWidget {
-  const _MoneySheet({required this.edit, required this.onChanged});
+  const _MoneySheet({required this.value, required this.onChanged});
 
-  final TravelProfile edit;
-  final VoidCallback onChanged;
+  final int? value;
+  final ValueChanged<int?> onChanged;
 
   @override
   State<_MoneySheet> createState() => _MoneySheetState();
 }
 
 class _MoneySheetState extends State<_MoneySheet> {
-  late final _controller = TextEditingController(text: widget.edit.money?.toString() ?? '');
+  late final _controller = TextEditingController(text: widget.value?.toString() ?? '');
   String? _error;
 
   @override
@@ -620,8 +712,7 @@ class _MoneySheetState extends State<_MoneySheet> {
       setState(() => _error = L10n.profileMoneyInvalid);
       return;
     }
-    widget.edit.money = n;
-    widget.onChanged();
+    widget.onChanged(n);
     Navigator.pop(context);
   }
 
@@ -667,14 +758,13 @@ class _MoneySheetState extends State<_MoneySheet> {
           ),
           const SizedBox(height: AppSpace.s4),
           AppButton(label: L10n.done, block: true, onPressed: _done),
-          if (widget.edit.money != null)
+          if (widget.value != null)
             AppButton(
               label: L10n.profileClear,
               variant: AppButtonVariant.text,
               block: true,
               onPressed: () {
-                widget.edit.money = null;
-                widget.onChanged();
+                widget.onChanged(null);
                 Navigator.pop(context);
               },
             ),
@@ -686,17 +776,17 @@ class _MoneySheetState extends State<_MoneySheet> {
 
 /// Bảng tuổi (`OVER.age73`). Mức dưới 18 theo điều kiện lúc đăng ký.
 class _AgeSheet extends StatefulWidget {
-  const _AgeSheet({required this.edit, required this.onChanged});
+  const _AgeSheet({required this.value, required this.onChanged});
 
-  final TravelProfile edit;
-  final VoidCallback onChanged;
+  final int? value;
+  final ValueChanged<int?> onChanged;
 
   @override
   State<_AgeSheet> createState() => _AgeSheetState();
 }
 
 class _AgeSheetState extends State<_AgeSheet> {
-  late final _controller = TextEditingController(text: widget.edit.age?.toString() ?? '');
+  late final _controller = TextEditingController(text: widget.value?.toString() ?? '');
   String? _error;
 
   @override
@@ -705,14 +795,14 @@ class _AgeSheetState extends State<_AgeSheet> {
     super.dispose();
   }
 
+  /// Ngoài 18–120 thì báo (AC-TK-07.2; Sang chốt giữ mức này 22/12, chờ OQ-06).
   void _done() {
     final n = int.tryParse(_controller.text);
     if (n == null || n < 18 || n > 120) {
       setState(() => _error = L10n.profileAgeInvalid);
       return;
     }
-    widget.edit.age = n;
-    widget.onChanged();
+    widget.onChanged(n);
     Navigator.pop(context);
   }
 
@@ -743,14 +833,13 @@ class _AgeSheetState extends State<_AgeSheet> {
           ),
           const SizedBox(height: AppSpace.s4),
           AppButton(label: L10n.done, block: true, onPressed: _done),
-          if (widget.edit.age != null)
+          if (widget.value != null)
             AppButton(
               label: L10n.profileClear,
               variant: AppButtonVariant.text,
               block: true,
               onPressed: () {
-                widget.edit.age = null;
-                widget.onChanged();
+                widget.onChanged(null);
                 Navigator.pop(context);
               },
             ),
