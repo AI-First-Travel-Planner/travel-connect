@@ -34,13 +34,20 @@ class AppBottomNav extends StatelessWidget {
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: AppMetrics.bottomNav + 22,
+            child: IgnorePointer(child: _NavBackdrop()),
+          ),
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
             height: AppMetrics.bottomNav,
             child: CustomPaint(
-              painter: _NavPainter(),
+              painter: _NavPainter(AppColors.surface),
               child: Row(
                 children: List.generate(_items.length, (i) {
                   final (label, icon, activeIcon) = _items[i];
@@ -153,21 +160,7 @@ class _CenterButton extends StatelessWidget {
                 width: 60,
                 height: 60,
                 decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                child: Icon(Icons.auto_awesome, color: AppColors.onPrimary, size: 30),
-              ),
-            ),
-            Expanded(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: Transform.translate(
-                  offset: const Offset(0, -16),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
-                  ),
-                ),
+                child: Icon(Icons.camera_alt, color: AppColors.onPrimary, size: 30),
               ),
             ),
           ],
@@ -177,12 +170,40 @@ class _CenterButton extends StatelessWidget {
   }
 }
 
+/// Nền mờ dần phía sau thanh dưới (`.bottomnav::before`): che nội dung cuộn,
+/// đặc hẳn ở nửa dưới để chữ không lộ xuyên qua thanh.
+class _NavBackdrop extends StatelessWidget {
+  const _NavBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.54, 1],
+          colors: [
+            AppColors.background.withValues(alpha: 0),
+            AppColors.background,
+            AppColors.background,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Nền trắng có khấc cong ôm nút giữa (chép đường dẫn SVG của prototype, rộng 120 cao 60).
 class _NavPainter extends CustomPainter {
+  _NavPainter(this.color);
+
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.surface
+      ..color = color
       ..style = PaintingStyle.fill;
 
     final w = size.width;
@@ -208,5 +229,5 @@ class _NavPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _NavPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _NavPainter oldDelegate) => oldDelegate.color != color;
 }
