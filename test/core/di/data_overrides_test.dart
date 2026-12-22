@@ -13,6 +13,8 @@ import 'package:travel_connect/core/shared/destinations/state/destination_catalo
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/features/itinerary_options/data/remote_planner_repository.dart';
+import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 
@@ -128,6 +130,24 @@ void main() {
 
       expect(dev.read(tripCreateRepositoryProvider), isA<RemoteTripCreateRepository>());
       expect(remote.read(tripCreateRepositoryProvider), isA<RemoteTripCreateRepository>());
+    });
+
+    // TASK-021 · TC-20: lượt lên lịch qua `plan-jobs` ở cả hai bản.
+    test('cả hai bản đều lên lịch qua RemotePlannerRepository', () {
+      final dev = ProviderContainer(overrides: devOverrides);
+      final remote = ProviderContainer(overrides: remoteOverrides);
+      addTearDown(dev.dispose);
+      addTearDown(remote.dispose);
+
+      expect(dev.read(plannerRepositoryProvider), isA<RemotePlannerRepository>());
+      expect(remote.read(plannerRepositoryProvider), isA<RemotePlannerRepository>());
+    });
+
+    test('provider lên lịch không override thì ném UnimplementedError', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      expect(() => container.read(plannerRepositoryProvider), throwsA(_unimplemented));
     });
 
     test('provider tạo chuyến không override thì ném UnimplementedError', () {

@@ -139,6 +139,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openJob(PlanningJob job) {
+    // Lượt thật xét trước: chuyến chưa có lịch nào cũng `idle`, và nhánh dưới sẽ mở RD-31 rồi tạo chuyến thứ hai.
+    if (job.isServerJob) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => job.done ? OptionsScreen(job: job) : PlanningScreen(draft: job.draft, existingJob: job),
+        ),
+      );
+      return;
+    }
     if (job.trip.idle && !job.trip.hasPlan) {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => TripInfoScreen(existingTrip: job.trip)));
     } else if (job.done) {
@@ -650,7 +659,9 @@ class _JobRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trip = job.trip;
-    final label = !job.done
+    final label = job.failed
+        ? L10n.planningFailedTitle
+        : !job.done
         ? L10n.tripWaitingAi
         : trip.hasPlan
             ? 'Đã lưu lịch trình'
@@ -671,7 +682,15 @@ class _JobRow extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(job.done ? Icons.auto_awesome : Icons.hourglass_top, color: AppColors.primary, size: 22),
+                  child: Icon(
+                    job.failed
+                        ? Icons.error_outline
+                        : job.done
+                        ? Icons.auto_awesome
+                        : Icons.hourglass_top,
+                    color: job.failed ? AppColors.error : AppColors.primary,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

@@ -104,6 +104,21 @@ abstract final class L10n {
   static const planningChoices = 'Xem 3 phương án';
   static const planningOtherTrip = 'AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé';
   static const planningDoneToast = 'đã có 3 phương án';
+  static const planningFailedTitle = 'Chưa lên được lịch trình';
+  static const planningCancelled = 'Lượt lên lịch đã dừng vì chuyến đi vừa thay đổi.';
+  static const planningHome = 'Về Trang chủ';
+  static const planningMinimizedToast = 'AI vẫn đang lên lịch trình, xong sẽ báo';
+  static const planningChoicesNoCount = 'Xem phương án';
+  static const planningOptionsNoCount = 'Lịch trình đã sẵn sàng';
+
+  /// Câu và nút theo `optionCount` thật (1 đến 3), không cố định "3".
+  static String planningOptionsCount(int n) => 'Mình có $n phương án cho bạn!';
+  static String planningChoicesCount(int n) => 'Xem $n phương án';
+
+  /// Báo khi màn chờ đã đóng. [count] `null` (máy chủ không trả số) thì câu không có số.
+  static String planningDoneToastFor(String trip, int? count) =>
+      count == null ? '$trip: đã có phương án' : '$trip: đã có $count phương án';
+  static String planningFailedToast(String trip) => '$trip: $planningFailedTitle';
 
   // So sánh phương án (RD-62)
   static const optionsQuestion = 'Bạn thích lịch nào?';

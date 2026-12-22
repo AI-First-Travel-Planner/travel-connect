@@ -24,7 +24,11 @@ import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_rep
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/features/itinerary_options/domain/plan_job.dart';
+import 'package:travel_connect/features/itinerary_options/domain/planner_repository.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/planning_screen.dart';
+import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/data/trip_create_api.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
@@ -32,6 +36,19 @@ import 'package:travel_connect/features/trip_create/state/trip_submit_controller
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
+
+/// Lượt AI giả cho màn chờ RD-61 mở sau khi tạo chuyến (TASK-021): không đi qua adapter nên không lẫn vào `posts`.
+class _FakePlanner implements PlannerRepository {
+  PlanJob _job(PlanJobStatus status) =>
+      PlanJob(id: 'job-1', tripId: 'trip-1', kind: PlanJobKind.initial, status: status);
+
+  @override
+  Future<Result<PlanJob>> start(String tripId, {required String idempotencyKey}) async =>
+      Ok(_job(PlanJobStatus.queued));
+
+  @override
+  Future<Result<PlanJob>> get(String jobId) async => Ok(_job(PlanJobStatus.running));
+}
 
 class _Adapter implements HttpClientAdapter {
   _Adapter(this.handler);
@@ -136,6 +153,7 @@ Future<_Adapter> _pump(
     ),
     tripCreateRepositoryProvider.overrideWith((ref) => RemoteTripCreateRepository(api: TripCreateApi(client))),
     tripManageRepositoryProvider.overrideWith((ref, _) => RemoteTripManageRepository(api: TripManageApi(client))),
+    plannerRepositoryProvider.overrideWithValue(_FakePlanner()),
   ];
   await tester.pumpWidget(
     appRoot(
