@@ -68,10 +68,39 @@ Ghi nhận: Sang chốt "ok, duyệt cả 3, commit lên nhánh task-020 rồi p
 Ghi nhận: Sang chốt "Type B: test theo AsyncStateView" → treo hard rule #3 (`00-authority` §A) cho đúng một test: TC-08 "đang tải" trong `test/features/trip_create/where_screen_remote_test.dart`. Kỳ vọng cũ (thấy `CircularProgressIndicator` ngay) sai so với `AsyncStateView` chung (MASTER §6: 300 ms trống rồi Skeleton). Kỳ vọng mới: sau 300 ms thấy `Skeleton`, chưa có nơi nào, dải chip vẫn hiện, chưa có "Thử lại".
 - Kết quả: `flutter analyze` sạch; `flutter test` 589 đạt, 12 bỏ qua (staging, không truyền URL); coverage toàn hệ 91,2%, tạo chuyến 97,3%, file mới của danh mục 100%. `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
 - Chưa đo: TC-14 có token và thời gian hiện danh mục trên máy thật (§8), chờ chạy app với tài khoản staging.
-- Review (agent `reviewer`, phiên riêng): APPROVE, không blocker. Đã sửa hai nit cơ học: dòng doc trùng trên `WhereScreen`, thụt lề thân `_results`.
+- Review: APPROVE (phiên review riêng), không blocker. Đã sửa hai nit cơ học: dòng doc trùng trên `WhereScreen`, thụt lề thân `_results`.
 - Còn treo sau review:
   - S-1: §10 TASK-020 ghi override repository danh mục bằng repository giả; test làm override thẳng `destinationCatalogProvider` (lý do ở trên). Sửa câu chữ §10 ở lần bump spec sau, hoặc Sang ghi nhận cách này.
   - S-2: TC-14 mới có ca không token (401); ca có token chưa làm vì chưa có cách truyền token cho test staging. Giữ Q1 mở.
 - Lưu ý cho TASK-025:
   - `Destination ==` không bắc cầu (A có id1 = B không id = C có id2 cùng tên, nhưng A ≠ C). Đừng dùng `Set`, `toSet()` hay khoá `Map` trên `Destination`.
   - Nháp có "Huế" không `id` mà danh mục cũng có "Huế" có `id`: chạm dòng danh mục sẽ bỏ chọn bản không `id`, chạm lần nữa mới có bản có `id`. TASK-025 gán `id` theo tên trước khi `POST` (Q2) nên không ảnh hưởng dữ liệu gửi đi.
+
+## Thi công TASK-025 (22/12)
+
+- Ghi nhận: Sang chốt "implement-task TASK-025 đi" ngay sau TASK-020 trong cùng phiên → làm TASK-025 tiếp, treo hard rule #4 (1 phiên 1 task) theo `00-authority` §C. Giữ commit riêng `test(TASK-025)`, `feat(TASK-025)`.
+- Nhánh `app/feat/task-025` dựng trên `app/feat/task-020` (c41371b), vì TASK-020 là dep `blocks` và PR #29 chưa merge.
+- Ghi nhận: Sang chốt "Type B: chọn 2 nơi trước" cho test `{400×650, 360×640}: tấm Phương tiện không tràn` (`test/trip_create_widget_test.dart`), test thứ 6 ngoài A1 → phần dựng chọn 2 điểm đến trước khi mở tấm, kỳ vọng giữ nguyên. Treo hard rule #3 chỉ cho test này.
+- AC (EARS) theo phiếu §9, không thêm AC mới.
+- Quyết định nhỏ khi làm:
+  - RD-31 giữ `StatefulWidget`; container Riverpod lấy lúc chạm nút (`ProviderScope.containerOf`), giữ subscription tới khi rời màn. Lý do: 2 test hồ sơ (`test/profile_screen_test.dart`) dựng RD-31 không có `ProviderScope`; đổi sang `ConsumerStatefulWidget` sẽ phải sửa file ngoài §12.
+  - Thêm `TripInfoScreen.initialDraft` (nháp mở sẵn) để TC-16 dựng được nháp từ câu kể có nơi chưa có `id`; các nơi gọi cũ không đổi.
+  - Mapper khớp tên bằng `DestinationCatalog.searchIn` hai chiều với tỉnh rỗng, tức tên đã bỏ dấu phải bằng nhau. Không mở `_bare` ra công khai, vì `destination_catalog.dart` không nằm trong §12.
+  - Bộ gửi chỉ tải danh mục khi có nơi chưa có `id`; giữ subscription trong lúc chờ vì danh mục là `autoDispose`; lỗi lạ đổi thành `ServerFailure`, không ném xuyên lớp.
+  - `NetworkFailure` (quá giờ) hiện như mất mạng, theo §7 dòng "Mất mạng, quá giờ".
+  - Màn chờ với `serverTripId` vẫn đặt `AppState.running` (để chặn lượt thứ hai, AC-AI-16.5) nhưng không gọi `addTrip`.
+- Sửa cơ học ở test sau commit đỏ, không đổi kỳ vọng: bỏ import thừa; container của test bộ gửi tắt tự thử lại như `appRoot`; test "Đang gửi" chờ 50 ms cho interceptor của Dio; bỏ override `tripListControllerProvider` sai kiểu ở `_host`.
+- Kết quả: `flutter analyze` sạch; `flutter test --coverage` 632 đạt, 13 bỏ qua; `check-coverage.sh` toàn hệ 91,2%, tạo chuyến 95,9%, hồ sơ 93,6%; `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
+- Chưa làm, chưa đo:
+  - Commit `design(rd-31)` ở repo spec (tấm Phương tiện chọn một, dòng trạng thái "Nơi ngoài danh mục", A3) chưa có; cần làm ở nhánh spec.
+  - `401 AUTH_*` và `403 ACCOUNT_NOT_REGISTERED` đang hiện banner lỗi chung; luồng phiên hết hạn (TASK-015) và điều hướng TASK-012 chưa có trên nhánh này.
+  - TC-22 mới có ca không token (401); ca có token chờ Q4.
+  - Thời gian từ lúc chạm nút tới RD-11/RD-61 (§8, ≤2 giây) chưa đo trên máy thật.
+- Review TASK-025 lần 1: REQUEST-CHANGES, không blocker. Đã sửa, mỗi mục một test tái hiện viết trước (`test(TASK-025)` 45937a7):
+  - N1: lỗi theo dòng của 422 cộng dồn và sót qua lần gửi sau → xoá lỗi dòng khi bắt đầu gửi.
+  - N2: "Thử lại" bỏ qua điều kiện bật nút và kiểm lượt AI → "Thử lại" đi lại đúng đường của nút đã chạm, tắt khi form không hợp lệ.
+  - n1: mapper hoặc repository ném lỗi thì trạng thái kẹt "đang gửi" → bắt lỗi, về `ServerFailure`.
+  - n5: lỗi 422 không khớp dòng nào nằm trên hộp bắt buộc (§4), không ở chân màn.
+  - n7: sửa câu ghi kết quả review TASK-020 theo rule 10.
+- Ghi vết cho TASK-021, TASK-026 (n2, phiếu không nói tới): sau "Lên lịch với AI", RD-31 vẫn nằm dưới màn chờ; quay lại rồi chạm lần nữa sẽ tạo chuyến thứ hai với key mới. Cần chốt chặn hay cho phép khi làm lượt AI thật.
+- Sau khi sửa: `flutter analyze` sạch; `flutter test --coverage` 637 đạt, 13 bỏ qua; toàn hệ 91,2%, tạo chuyến 95,9%.

@@ -14,9 +14,16 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/models/travel_profile.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
+import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/trip_create/domain/trip_create_repository.dart';
+import 'package:travel_connect/features/trip_create/domain/trip_input.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
+import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
+import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 /// Khung hình điện thoại để trang và tấm trượt đủ chỗ (tránh tràn bố cục ở cỡ mặc định).
 void _test(String description, Future<void> Function(WidgetTester) body) {
@@ -28,14 +35,37 @@ void _test(String description, Future<void> Function(WidgetTester) body) {
   });
 }
 
+/// TASK-025: danh mục giả mang `id` như danh mục máy chủ, để "Lưu, lên lịch sau" gửi được `destinationIds`.
+final _catalog = [
+  for (final d in DestinationCatalog.all)
+    Destination(id: 'test-${d.name}', name: d.name, province: d.province, lat: d.lat, lng: d.lng),
+];
+
+/// TASK-025: `POST /trip/trips` giả, luôn tạo được.
+class _CreateRepo implements TripCreateRepository {
+  final calls = <TripInput>[];
+
+  @override
+  Future<Result<CreatedTrip>> create(TripInput input, {required String idempotencyKey}) async {
+    calls.add(input);
+    return const Ok(CreatedTrip(id: 'trip-1', version: 1));
+  }
+}
+
 /// TASK-020: màn Chọn điểm đến đọc danh mục qua `destinationCatalogProvider`. Test cũ chọn "Huế", "Vũng Tàu"…
 /// và tìm theo tỉnh thành, nên scope con trả danh sách trong app; kỳ vọng giữ nguyên. Override thẳng provider mà
 /// màn watch: provider phụ thuộc không tự chuyển sang scope con khi chỉ override repository. `SynchronousFuture`
 /// để danh sách có ngay khung hình đầu như trước TASK-020 (vài test chạm nơi ngay sau `pumpWidget`).
-Widget _host(Widget child, {AppState? state}) => appRoot(
+/// TASK-025: cùng lý do, bộ gửi và danh sách RD-11 được dựng lại trong scope con để đọc repository giả của scope này.
+Widget _host(Widget child, {AppState? state, TripCreateRepository? create}) => appRoot(
   remoteOverrides,
   child: ProviderScope(
-    overrides: [destinationCatalogProvider.overrideWith((ref) => SynchronousFuture(DestinationCatalog.all))],
+    overrides: [
+      destinationCatalogProvider.overrideWith((ref) => SynchronousFuture(_catalog)),
+      tripCreateRepositoryProvider.overrideWithValue(create ?? _CreateRepo()),
+      tripSubmitControllerProvider.overrideWith(TripSubmitController.new),
+      tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),
+    ],
     child: AppScope(
       state: state ?? AppState(),
       child: MaterialApp(theme: AppTheme.light(), home: child),
@@ -142,7 +172,8 @@ void main() {
       expect(find.text(L10n.optional), findsOneWidget);
     });
 
-    _test('chọn điểm đến, ngân sách rồi nút lên lịch bật', (tester) async {
+    // TASK-025 §11 A1 (1), Type B Sang chốt 22/12: chuyến mới phải chọn ngày đi và về mới bật nút (AC-AI-17.5).
+    _test('chọn điểm đến, ngân sách, ngày đi và về rồi nút lên lịch bật', (tester) async {
       await tester.pumpWidget(_host(const TripInfoScreen()));
 
       await _pickDestinations(tester, ['Huế']);
@@ -151,7 +182,10 @@ void main() {
 
       await _setBudget(tester, '1500000');
       expect(find.text('1.500.000 ₫'), findsOneWidget);
+      expect(_button(tester, L10n.homePlan).onPressed, isNull);
+      expect(_button(tester, L10n.saveForLater).onPressed, isNull);
 
+      await _setDates(tester, 1, 3);
       expect(_button(tester, L10n.homePlan).onPressed, isNotNull);
       expect(_button(tester, L10n.saveForLater).onPressed, isNotNull);
     });
@@ -188,19 +222,24 @@ void main() {
       expect(find.text('Biển'), findsWidgets);
     });
 
-    _test('phương tiện: chọn 3 mục chỉ hiện 2 đầu', (tester) async {
+    // TASK-025 §11 A1 (2), Type B Sang chốt 22/12: mỗi nhóm chọn một (FR-T025-6), chọn mục khác thì thay.
+    _test('phương tiện: mỗi nhóm chọn một, tóm tắt gộp hai nhóm', (tester) async {
       await tester.pumpWidget(_host(const TripInfoScreen()));
+      await _pickDestinations(tester, ['Huế', 'Hà Nội']);
       await _tap(tester, find.text(L10n.transport));
       await _tap(tester, _inSheet(find.text('Máy bay')));
+      await _tap(tester, _inSheet(find.text('Tàu hoả')));
       await _tap(tester, _inSheet(find.text('Đi bộ')));
       await _tap(tester, _inSheet(find.text('Taxi, xe công nghệ')));
       await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
-      expect(find.text('Máy bay, Đi bộ'), findsOneWidget);
+      expect(find.text('Tàu hoả, Taxi, xe công nghệ'), findsOneWidget);
     });
 
+    // TASK-025 §11 A1 (3), Type B Sang chốt 22/12: nhóm giữa các thành phố chỉ hiện khi có từ 2 điểm đến.
     _test('phương tiện: hai nhóm riêng, Ô tô cá nhân chọn cả hai mà tóm tắt chỉ một lần', (tester) async {
       final state = AppState();
       await tester.pumpWidget(_host(const TripInfoScreen(), state: state));
+      await _pickDestinations(tester, ['Huế', 'Hà Nội']);
       await _tap(tester, find.text(L10n.transport));
 
       expect(_inSheet(find.text(TravelOptions.moveFarTitle)), findsOneWidget);
@@ -280,26 +319,35 @@ void main() {
       expect(find.text(L10n.orderEstimate), findsOneWidget);
     });
 
-    _test('nút lên lịch mở màn AI đang lên lịch', (tester) async {
-      await tester.pumpWidget(_host(const TripInfoScreen()));
+    // TASK-025 §11 A1 (4), Type B Sang chốt 22/12: phải chọn ngày, và tạo chuyến trên máy chủ trước khi mở màn chờ.
+    _test('nút lên lịch tạo chuyến trên máy chủ rồi mở màn AI đang lên lịch', (tester) async {
+      final create = _CreateRepo();
+      await tester.pumpWidget(_host(const TripInfoScreen(), create: create));
       await _pickDestinations(tester, ['Huế']);
       await _setBudget(tester, '2000000');
+      await _setDates(tester, 1, 3);
 
       await _tapNoSettle(tester, find.widgetWithText(AppButton, L10n.homePlan));
+      expect(create.calls, hasLength(1));
       expect(find.text(L10n.planning), findsWidgets);
     });
 
-    _test('lưu, lên lịch sau: báo đã lưu và quay lại', (tester) async {
+    // TASK-025 §11 A1 (5), Type B Sang chốt 22/12: lưu lên máy chủ, không tạo chuyến cục bộ, mở RD-11 (A2).
+    _test('lưu, lên lịch sau: gửi máy chủ, báo đã lưu và mở Chuyến đi của tôi', (tester) async {
       final state = AppState();
-      await tester.pumpWidget(_host(_opener(const TripInfoScreen()), state: state));
+      final create = _CreateRepo();
+      await tester.pumpWidget(_host(_opener(const TripInfoScreen()), state: state, create: create));
       await _tap(tester, find.text('Mở'));
       await _pickDestinations(tester, ['Huế']);
       await _setBudget(tester, '2000000');
+      await _setDates(tester, 1, 3);
 
       await _tap(tester, find.widgetWithText(AppButton, L10n.saveForLater));
-      expect(find.text('Mở'), findsOneWidget);
-      expect(state.trips, hasLength(1));
-      expect(state.trips.single.budget, 2000000);
+      expect(find.text(L10n.tripSaved), findsOneWidget);
+      expect(find.byType(TripsScreen), findsOneWidget);
+      expect(state.trips, isEmpty);
+      expect(create.calls.single.budgetVnd, 2000000);
+      expect(create.calls.single.destinationIds, ['test-Huế']);
     });
 
     _test('chuyến đã có: nạp lại thông tin, lưu thay đổi, mở lịch trình', (tester) async {
@@ -501,8 +549,10 @@ void main() {
     for (final size in const [Size(400, 650), Size(360, 640)]) {
       final label = '${size.width.toInt()}×${size.height.toInt()}';
 
+      // TASK-025, Type B Sang chốt 22/12: nhóm giữa các thành phố chỉ hiện khi có từ 2 nơi, nên chọn 2 nơi trước.
       _testAt('$label: tấm Phương tiện không tràn', size, (tester) async {
         await tester.pumpWidget(_host(const TripInfoScreen()));
+        await _pickDestinations(tester, ['Huế', 'Hà Nội']);
         await _tap(tester, find.text(L10n.transport));
         expect(_inSheet(find.text(TravelOptions.moveFarTitle)), findsOneWidget);
         await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));

@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
 import '../../../core/data/destination_catalog.dart';
+import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/models/travel_profile.dart';
+import '../../../core/result/failure.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
@@ -19,26 +21,54 @@ import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/data/mock_planner.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
+// Mở RD-11 sau khi lưu (§11 A2). `trips` đã import `trip_create` từ bản giao diện cũ; gỡ phụ thuộc chéo là việc
+// router chung, ngoài chain này (§11 Q3).
+import '../../trips/presentation/trips_screen.dart';
+import '../state/trip_submit_controller.dart';
 
 /// Thông tin chuyến (RD-31): điểm đến theo thứ tự, ngày đi và về, ngân sách;
 /// phần không bắt buộc để riêng. Dùng cho cả chuyến mới và chuyến đã có.
 class TripInfoScreen extends StatefulWidget {
-  const TripInfoScreen({super.key, this.existingTrip});
+  const TripInfoScreen({super.key, this.existingTrip, this.initialDraft});
 
   /// Sửa chuyến đã có: nạp lại thông tin cũ vào nháp.
   final Trip? existingTrip;
+
+  /// Nháp mở sẵn cho chuyến mới, vd nơi nhận ra từ câu kể ở RD-01 (chưa có `id` của danh mục).
+  final TripDraft? initialDraft;
 
   @override
   State<TripInfoScreen> createState() => _TripInfoScreenState();
 }
 
+/// Dòng của RD-31 nhận lỗi theo trường từ `422` (TASK-025 §6).
+enum _Field { destinations, dates, budget, people, interests, transport }
+
+/// Nút của chuyến mới vừa chạm, để biết hiện vòng chờ ở đâu và mở màn nào khi tạo xong.
+enum _Action { plan, save }
+
 class _TripInfoScreenState extends State<TripInfoScreen> {
   late final TripDraft _draft = _fromTrip();
   late final TripDraft _was = _fromTrip();
 
+  // Gửi chuyến mới (TASK-025). Container lấy lúc chạm nút, không lúc dựng màn: màn vẫn dựng được ở nơi chưa có
+  // ProviderScope (test hồ sơ cũ), và controller autoDispose sống đúng bằng màn nhờ subscription này.
+  ProviderSubscription<TripSubmitState>? _submission;
+  bool _submitting = false;
+  _Action? _action;
+  final Map<_Field, String> _errors = {};
+  List<String>? _unsupported;
+
+  /// Lỗi `422` không khớp dòng nào: banner trên hộp bắt buộc (§4).
+  String? _fieldBanner;
+
+  /// Mất mạng, quá giờ, lỗi máy chủ: banner trên chân màn, có "Thử lại".
+  String? _banner;
+  bool _canRetry = false;
+
   TripDraft _fromTrip() {
     final trip = widget.existingTrip;
-    if (trip == null) return TripDraft();
+    if (trip == null) return widget.initialDraft?.copy() ?? TripDraft();
     return TripDraft(
       destinations: trip.destinations,
       start: trip.start,
@@ -69,6 +99,10 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   bool get _ok {
     final n = _draft.dayCount;
     final tooMany = _draft.hasDates && _draft.destinations.length > n;
+    // Chuyến mới phải chọn ngày đi và về, không đoán từ `hintDays` (AC-AI-17.2, 17.5).
+    if (_isNew) {
+      return _draft.destinations.isNotEmpty && _draft.hasDates && _draft.budget != null && !tooMany && !_submitting;
+    }
     return _draft.destinations.isNotEmpty &&
         (n > 0) &&
         !tooMany &&
@@ -100,6 +134,10 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       _draft.destinations
         ..clear()
         ..addAll(picked);
+      // Nhóm giữa các thành phố chỉ có nghĩa khi từ 2 nơi (FR-T025-6).
+      if (_draft.destinations.length < 2) _draft.far.clear();
+      _errors.remove(_Field.destinations);
+      _unsupported = null;
     });
   }
 
@@ -112,6 +150,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       _draft.destinations
         ..clear()
         ..addAll(ordered);
+      _errors.remove(_Field.destinations);
     });
   }
 
@@ -140,6 +179,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     setState(() {
       _draft.start = range.start;
       _draft.end = range.end;
+      _errors.remove(_Field.dates);
     });
   }
 
@@ -151,7 +191,10 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       builder: (ctx) => _BudgetSheet(initial: _draft.budget),
     );
     if (value == null || !mounted) return;
-    setState(() => _draft.budget = value);
+    setState(() {
+      _draft.budget = value;
+      _errors.remove(_Field.budget);
+    });
   }
 
   Future<void> _openPeople() async {
@@ -206,7 +249,10 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       ),
     );
     if (value == null || !mounted) return;
-    setState(() => _draft.people = value);
+    setState(() {
+      _draft.people = value;
+      _errors.remove(_Field.people);
+    });
   }
 
   Future<void> _openChips({required String title, required List<String> values, required Set<int> set, void Function(Set<int> picked)? onDone}) async {
@@ -302,17 +348,19 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _MoveGroup(
-                            title: TravelOptions.moveFarTitle,
-                            values: TravelOptions.moveFar,
-                            picked: far,
-                            onToggle: (i) => setSheet(() => far.contains(i) ? far.remove(i) : far.add(i)),
-                          ),
+                          // Mỗi nhóm một giá trị như contract; nhóm giữa các thành phố chỉ khi từ 2 nơi (FR-T025-6).
+                          if (d.destinations.length > 1)
+                            _MoveGroup(
+                              title: TravelOptions.moveFarTitle,
+                              values: TravelOptions.moveFar,
+                              picked: far,
+                              onToggle: (i) => setSheet(() => _pickOne(far, i)),
+                            ),
                           _MoveGroup(
                             title: TravelOptions.moveNearTitle,
                             values: TravelOptions.moveNear,
                             picked: near,
-                            onToggle: (i) => setSheet(() => near.contains(i) ? near.remove(i) : near.add(i)),
+                            onToggle: (i) => setSheet(() => _pickOne(near, i)),
                           ),
                         ],
                       ),
@@ -344,7 +392,19 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       _draft.near
         ..clear()
         ..addAll(picked.$2);
+      _errors.remove(_Field.transport);
     });
+  }
+
+  /// Chọn một trong nhóm: chạm mục khác thì thay, chạm lại mục đang chọn thì bỏ.
+  static void _pickOne(Set<int> group, int i) {
+    if (group.contains(i)) {
+      group.remove(i);
+    } else {
+      group
+        ..clear()
+        ..add(i);
+    }
   }
 
   void _startPlanning() {
@@ -353,20 +413,115 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: existing)));
       return;
     }
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => PlanningScreen(draft: _draft.copy()),
-    ));
+    // Chặn trước khi gửi POST để không có chuyến "mồ côi" chưa lên lịch (AC-AI-16.5, 17.7).
+    if (AppScope.read(context).isPlanning) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.planningOtherTrip)));
+      return;
+    }
+    _submit(_Action.plan);
   }
 
   void _saveOnly() {
     final existing = widget.existingTrip;
     if (existing != null) {
+      // Chuyến đã có giữ hành vi cục bộ tới TASK-026 (PATCH).
       AppScope.read(context).updateTrip(existing, _draft.copy());
       Navigator.of(context).pop();
       return;
     }
-    AppScope.read(context).addTrip(_draft.copy());
-    Navigator.of(context).pop();
+    _submit(_Action.save);
+  }
+
+  /// Gửi `POST /trip/trips` cho chuyến mới; "Thử lại" gọi lại với cùng nút, controller tự giữ key khi form không đổi.
+  void _submit(_Action action) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    _submission ??= container.listen<TripSubmitState>(tripSubmitControllerProvider, (_, next) => _onSubmit(next));
+    setState(() {
+      _action = action;
+      _banner = null;
+      _fieldBanner = null;
+      _canRetry = false;
+      _unsupported = null;
+      // Lỗi theo dòng là của lần gửi trước: lần này máy chủ báo lại nếu còn sai.
+      _errors.clear();
+    });
+    container.read(tripSubmitControllerProvider.notifier).submit(_draft.copy());
+  }
+
+  void _onSubmit(TripSubmitState next) {
+    if (!mounted) return;
+    switch (next) {
+      case TripSubmitIdle():
+        setState(() => _submitting = false);
+      case TripSubmitting():
+        setState(() => _submitting = true);
+      case TripSubmitUnsupported(:final names):
+        setState(() {
+          _submitting = false;
+          _unsupported = names;
+        });
+      case TripSubmitFailed(:final failure):
+        setState(() {
+          _submitting = false;
+          _showFailure(failure);
+        });
+      case TripSubmitCreated(:final trip):
+        setState(() => _submitting = false);
+        if (_action == _Action.plan) {
+          Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => PlanningScreen(draft: _draft.copy(), serverTripId: trip.id),
+          ));
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.tripSaved)));
+          // RD-11 mở mới nên đọc lại GET /trip/trips, có chuyến vừa tạo (§11 A2).
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const TripsScreen()),
+            (route) => route.isFirst,
+          );
+        }
+    }
+  }
+
+  /// Bảng §7: `422` hiện dưới đúng dòng; mất mạng, quá giờ và lỗi khác hiện banner có "Thử lại". Dữ liệu giữ nguyên.
+  void _showFailure(Failure failure) {
+    final l10n = context.l10n;
+    if (failure is ApiFailure && failure.code == 'TRIP_VALIDATION_FAILED' && failure.fieldErrors.isNotEmpty) {
+      final rest = <String>[];
+      for (final e in failure.fieldErrors) {
+        final field = _fieldOf(e.field);
+        if (field == null) {
+          rest.add(e.messageVi);
+        } else {
+          _errors[field] = _errors[field] == null ? e.messageVi : '${_errors[field]}\n${e.messageVi}';
+        }
+      }
+      _fieldBanner = rest.isEmpty ? null : rest.join('\n');
+      _canRetry = false;
+      return;
+    }
+    final offline = failure is OfflineFailure || failure is NetworkFailure;
+    _banner = offline ? l10n.stateOfflineMessage : l10n.stateErrorMessage;
+    _canRetry = true;
+  }
+
+  /// "Thử lại" đi đúng đường của nút đã chạm: qua điều kiện bật nút (AC-1) và kiểm lượt AI đang chạy (AC-4).
+  void _retry() => _action == _Action.plan ? _startPlanning() : _saveOnly();
+
+  /// `field` của `fieldErrors` (vd `destinationIds[1]`) → dòng; không khớp dòng nào thì `null` (gộp vào banner).
+  static _Field? _fieldOf(String field) => switch (field.split(RegExp(r'[\[.]')).first) {
+    'destinationIds' => _Field.destinations,
+    'startDate' || 'endDate' => _Field.dates,
+    'budgetVnd' => _Field.budget,
+    'travelerCount' => _Field.people,
+    'interests' => _Field.interests,
+    'preferredTransport' || 'intercityTransport' => _Field.transport,
+    _ => null,
+  };
+
+  @override
+  void dispose() {
+    _submission?.close();
+    super.dispose();
   }
 
   @override
@@ -385,6 +540,25 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
         padding: const EdgeInsets.only(bottom: 120),
         children: [
           _DestinationRail(destinations: d.destinations, onTap: _openWhere),
+          if (_errors[_Field.destinations] != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: _FieldError(_errors[_Field.destinations]!),
+            ),
+          if (_unsupported != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: AppBanner(
+                tone: AppBannerTone.error,
+                text: _unsupported!.map(L10n.destinationNotSupported).join('\n'),
+                action: TextButton(onPressed: _openWhere, child: const Text(L10n.chooseDestination)),
+              ),
+            ),
+          if (_fieldBanner != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: AppBanner(tone: AppBannerTone.error, text: _fieldBanner!),
+            ),
           if (tooMany)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -416,6 +590,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     value: d.hasDates ? dateRange(d.start!, d.end!) : '',
                     trailing: d.hasDates ? '$n ngày' : null,
                     placeholder: L10n.chooseDates,
+                    error: _errors[_Field.dates],
                     onTap: _openDates,
                   ),
                   _InfoRow(
@@ -423,6 +598,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     title: L10n.budgetWholeTrip,
                     value: d.budget == null ? '' : money(d.budget!),
                     placeholder: L10n.enterAmount,
+                    error: _errors[_Field.budget],
                     onTap: _openBudget,
                     last: true,
                   ),
@@ -449,6 +625,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     title: L10n.people,
                     value: d.people == null ? '' : '${d.people} người',
                     placeholder: L10n.notChosen,
+                    error: _errors[_Field.people],
                     onTap: _openPeople,
                   ),
                   _InfoRow(
@@ -456,13 +633,25 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     title: L10n.interests,
                     value: d.likes.isEmpty ? '' : d.likes.take(2).map((i) => _like[i]).join(', ') + (d.likes.length > 2 ? ' và ${d.likes.length - 2} mục khác' : ''),
                     placeholder: _isNew ? _fromProfile('like') : L10n.notChosen,
-                    onTap: () => _openChips(title: 'Bạn thích gì?', values: _like, set: d.likes),
+                    error: _errors[_Field.interests],
+                    onTap: () => _openChips(
+                      title: 'Bạn thích gì?',
+                      values: _like,
+                      set: d.likes,
+                      onDone: (picked) {
+                        d.likes
+                          ..clear()
+                          ..addAll(picked);
+                        _errors.remove(_Field.interests);
+                      },
+                    ),
                   ),
                   _InfoRow(
                     icon: Icons.directions_bus_outlined,
                     title: L10n.transport,
                     value: TravelOptions.moveNames(d.far, d.near).take(2).join(', '),
                     placeholder: _isNew ? _fromProfile('move') : L10n.notChosen,
+                    error: _errors[_Field.transport],
                     last: true,
                     onTap: _openMove,
                   ),
@@ -483,10 +672,22 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (_banner != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: AppBanner(
+                    tone: AppBannerTone.error,
+                    text: _banner!,
+                    action: _canRetry
+                        ? TextButton(onPressed: _ok ? _retry : null, child: const Text(L10n.retry))
+                        : null,
+                  ),
+                ),
               AppButton(
                 label: L10n.homePlan,
                 icon: Icons.auto_awesome,
                 block: true,
+                busy: _submitting && _action == _Action.plan,
                 onPressed: _ok ? _startPlanning : null,
               ),
               if (_isNew)
@@ -496,6 +697,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     label: L10n.saveForLater,
                     variant: AppButtonVariant.text,
                     block: true,
+                    busy: _submitting && _action == _Action.save,
                     onPressed: _ok ? _saveOnly : null,
                   ),
                 )
@@ -515,6 +717,17 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       ),
     );
   }
+}
+
+/// Dòng lỗi đỏ dưới một ô nhập.
+class _FieldError extends StatelessWidget {
+  const _FieldError(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, style: AppTypography.captionSm.copyWith(color: AppColors.error));
 }
 
 class _DestinationRail extends StatelessWidget {
@@ -692,6 +905,7 @@ class _InfoRow extends StatelessWidget {
     required this.onTap,
     this.placeholder,
     this.trailing,
+    this.error,
     this.last = false,
   });
 
@@ -700,6 +914,9 @@ class _InfoRow extends StatelessWidget {
   final String value;
   final String? placeholder;
   final String? trailing;
+
+  /// Lỗi theo trường từ máy chủ, hiện ngay dưới giá trị của dòng (TASK-025 §6).
+  final String? error;
   final VoidCallback onTap;
   final bool last;
 
@@ -744,6 +961,11 @@ class _InfoRow extends StatelessWidget {
                         ),
                     ],
                   ),
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: _FieldError(error!),
+                    ),
                 ],
               ),
             ),
