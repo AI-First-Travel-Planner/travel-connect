@@ -94,6 +94,8 @@ class _NavItem extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      // Nhãn đã nằm trong Semantics; không loại chữ con ra thì đọc mỗi mục hai lần.
+      excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -145,6 +147,7 @@ class _CenterButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(30),
