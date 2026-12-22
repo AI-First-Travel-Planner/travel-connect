@@ -41,6 +41,19 @@ A–N đạt. Ghi chú: A4 thêm cạnh import `itinerary_options → trips` (m�
 
 Ghi nhận: Sang chốt "duyệt, commit spec rồi mở PR" → phiếu TASK-022 đã duyệt. Repo travel-spec, nhánh `app/spec/task-022` từ `origin/main` e6d4bb9: `66bf4f7 design(rd-62)` (chọn xong mở RD-63, theo Q5, rule 08 "đổi luồng sửa design trước"), `71ccc73 spec(TASK-022)`. PR travel-spec #121. Gitlink `specs/` ghim sau khi PR spec merge.
 
+## Thi công — chốt giữa chừng (22/12)
+
+- Ghi nhận: Sang chốt "Đổi thành options rỗng" → Type B `test/features/itinerary_options/plan_job_controller_test.dart:176`: sau `succeeded` của lượt máy chủ, `job.options` rỗng (RD-62 tự tải phương án thật, FR-T022-1). Treo hard rule #3 cho riêng dòng này.
+- Ghi nhận: Sang chốt "Chỉ thêm override" → test cũ mở RD-62 với lượt có `jobId` chỉ được thêm override `planOptionsRepositoryProvider` giả, không đổi giá trị kỳ vọng. File chạm thêm ghi vào §12 bằng commit spec bổ sung.
+- Ghi nhận: Sang chốt "Dùng money() có sẵn" → RD-62 hiện tiền bằng `money()` (hậu tố ₫); lệch với MASTER §8 ("đ") ghi thành bug riêng, không sửa trong phiếu này.
+
+## Thi công — kết quả (22/12)
+
+- RD-62 đọc `GET .../options` qua `planOptionsControllerProvider(jobId)`; chọn gọi `POST .../itinerary/selection` (giữ key theo phương án), Ok thì `savePlan` rồi mở RD-63; báo gọi `POST .../report` (key mới mỗi lần, lý do trống gửi null). 410/`PLANNER_JOB_NOT_FOUND` hiện messageVi + "Mở lại chuyến" (RD-11).
+- Provider tắt tự thử lại (`retry: null`) như `bootstrap.dart`; danh sách rỗng hiện như lỗi có Thử lại. Snackbar mới gỡ snackbar đang hiện để "Đã lưu lịch trình." không phải chờ.
+- Test cũ chạm thêm: `test/features/itinerary_options/planning_screen_remote_test.dart` chỉ thêm `_FakeOptions` + override (chốt "Chỉ thêm override"); ghi vào §12 bằng commit spec bổ sung.
+- Kiểm: `flutter analyze` No issues · `flutter test` +824 ~18 All passed · coverage: xem commit.
+
 ## Còn mở
 
 - Chưa có tài khoản thử staging để gọi có token (giống TASK-021 Q10). Shape thật của options/selection chỉ kiểm được khi có token.

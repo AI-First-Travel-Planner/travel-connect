@@ -142,6 +142,29 @@ abstract final class L10n {
   static const optionsDayLeft = 'Còn ngày nữa';
   static const optionsMissing = 'Ước tính chưa gồm';
 
+  // RD-62 với phương án từ máy chủ (TASK-022). Chữ theo PRD AC-AI-20.2, 20.7, 20.8, 21.3, MASTER bảng nhãn.
+  static String optionsSubFor(int count) => '$count phương án cho';
+  static String optionsPickBodyFor(int count) => switch (count) {
+    >= 3 => optionsPickBody,
+    2 => 'Phương án này sẽ thành lịch trình của chuyến đi. Phương án còn lại sẽ không được lưu.',
+    _ => 'Phương án này sẽ thành lịch trình của chuyến đi.',
+  };
+  static const optionsPickAlternativeBody =
+      'Phương án này sẽ thành lịch trình của chuyến đi, kể cả những chỗ chưa đúng yêu cầu. Bạn chỉnh lại lúc nào cũng được.';
+  static const optionsAlternativeTitle = 'Lịch gần nhất';
+  static const optionsAlternativeSub = 'Chưa có lịch đúng hết yêu cầu';
+  static const optionsAlternativeLabel = 'Phương án thay thế';
+  static String optionsViolationCount(int count) => '$count chỗ chưa đúng yêu cầu';
+  static const optionsViolationOpening = 'ngoài giờ mở cửa';
+  static const optionsViolationOverlap = 'trùng giờ với hoạt động khác';
+  static const optionsViolationOther = 'chưa đúng yêu cầu';
+  static const optionsFlagTooltip = 'Báo phương án không phù hợp';
+  static const optionsFlagDone = 'Đã báo phương án này';
+  static const optionsOverBudget = 'Vượt ngân sách của bạn';
+  static const optionsIncomplete = 'Ước tính chưa đủ';
+  static const optionsIntercity = 'Chưa gồm chi phí di chuyển liên tỉnh';
+  static const optionsReopenTrip = 'Mở lại chuyến';
+
   // Lịch từng ngày (RD-63)
   static const dayN = 'Ngày';
   static const addDay = 'Thêm ngày';

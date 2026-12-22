@@ -167,6 +167,19 @@ class PlanDay {
   final List<Stop> stops;
 }
 
+enum PlanViolationType { outsideOpeningHours, timeOverlap, unknown }
+
+/// Một chỗ chưa đúng yêu cầu của phương án thay thế (`violations[]`, AC-AI-20.7).
+class PlanViolation {
+  const PlanViolation({required this.type, this.dayIndex, this.placeName});
+
+  final PlanViolationType type;
+
+  /// Ngày (1 = ngày đi) và tên nơi của hoạt động vi phạm; `null` khi không tìm thấy `activityId`.
+  final int? dayIndex;
+  final String? placeName;
+}
+
 /// Phương án lịch do AI đề xuất (RD-62).
 class PlanOption {
   PlanOption({
@@ -177,6 +190,15 @@ class PlanOption {
     required this.days,
     required this.overBudget,
     required this.missing,
+    this.serverId,
+    this.jobId,
+    this.rank,
+    this.isAlternative = false,
+    this.violations = const [],
+    this.overBudgetVnd,
+    this.travelerCountAssumed = false,
+    this.excludesIntercity = false,
+    this.incomplete = false,
   });
 
   final String name;
@@ -186,6 +208,28 @@ class PlanOption {
   final List<PlanDay> days;
   final bool overBudget;
   final List<String> missing;
+
+  /// Các field dưới chỉ có khi phương án đọc từ máy chủ (TASK-022, `itinerary-api.md` §3.2, §3.8).
+  /// Phương án giả của `MockPlanner` để mặc định.
+  final String? serverId;
+  final String? jobId;
+  final int? rank;
+
+  /// `kind = alternative`: không có lịch đúng hết yêu cầu (AC-AI-20.7).
+  final bool isAlternative;
+  final List<PlanViolation> violations;
+
+  /// Số tiền vượt ngân sách; `null` khi không biết hoặc phương án giả.
+  final int? overBudgetVnd;
+
+  /// "Tạm tính 1 người" (MASTER bảng nhãn).
+  final bool travelerCountAssumed;
+
+  /// "Chưa gồm chi phí di chuyển liên tỉnh".
+  final bool excludesIntercity;
+
+  /// "Ước tính chưa đủ".
+  final bool incomplete;
 
   int get activityCount => days.fold(0, (total, day) => total + day.stops.length);
 
