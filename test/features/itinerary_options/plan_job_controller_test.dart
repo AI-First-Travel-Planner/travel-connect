@@ -335,6 +335,16 @@ void main() {
       expect(h.app.isPlanning, isFalse);
     });
 
+    test('gửi POST lỗi khi đã thu nhỏ: báo "{tên chuyến}: Chưa lên được lịch trình", không chặn lượt khác', () async {
+      h.repo.startReplies.add(() => const Err(OfflineFailure()));
+      final pending = h.controller.start(tripId: _tripId, appJob: h.appJob());
+      h.controller.detach();
+      await pending;
+
+      expect(h.toasts, ['Đà Nẵng: Chưa lên được lịch trình']);
+      expect(h.app.isPlanning, isFalse);
+    });
+
     test('còn xem thì không báo', () async {
       h.repo.startReplies.add(() => Ok(_job(status: PlanJobStatus.queued)));
       h.repo.getReplies.add(() => Ok(_job(status: PlanJobStatus.succeeded, optionCount: 3)));
@@ -398,6 +408,28 @@ void main() {
       expect(h.state, same(before));
       expect(h.repo.startKeys, hasLength(1));
       expect(h.repo.getIds, isEmpty);
+      h.controller.reset();
+    });
+
+    test('lượt đã xong bị RD-62 đặt lại để "Lên lịch lại" (done = false): POST lượt mới với key mới', () async {
+      h.repo.startReplies.addAll([
+        () => Ok(_job(status: PlanJobStatus.queued)),
+        () => Ok(_job(id: 'job-2', status: PlanJobStatus.queued)),
+      ]);
+      h.repo.getReplies.add(() => Ok(_job(status: PlanJobStatus.succeeded, optionCount: 2)));
+      final job = h.appJob();
+      await h.controller.start(tripId: _tripId, appJob: job);
+      await h.tick();
+      expect(h.state, isA<PlanSucceeded>());
+
+      job.done = false;
+      h.controller.attach(job);
+      await pumpEventQueue();
+
+      expect(h.repo.startKeys, hasLength(2));
+      expect(h.repo.startKeys[1], isNot(h.repo.startKeys[0]));
+      expect(job.jobId, 'job-2');
+      expect(h.state, isA<PlanRunning>());
       h.controller.reset();
     });
 

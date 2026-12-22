@@ -249,6 +249,8 @@ class PlanJobController extends Notifier<PlanJobState> {
       case Err(:final failure):
         _app?.endPlanning(job);
         state = PlanStartFailed(failure);
+        // Đã thu nhỏ trong lúc gửi: không để lượt biến mất không một lời.
+        if (!_viewing) _notify?.call(L10n.planningFailedToast(job.trip.title));
     }
   }
 
