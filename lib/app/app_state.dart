@@ -479,6 +479,11 @@ class AppState extends ChangeNotifier {
       end: end,
       budget: draft.budget,
       people: draft.people,
+      goTime: draft.goTime,
+      backTime: draft.backTime,
+      likes: draft.likes,
+      far: draft.far,
+      near: draft.near,
     );
   }
 
@@ -494,6 +499,11 @@ class AppState extends ChangeNotifier {
       end: draft.end ?? trip.end,
       budget: draft.budget ?? trip.budget,
       people: draft.people ?? trip.people,
+      goTime: draft.goTime ?? trip.goTime,
+      backTime: draft.backTime ?? trip.backTime,
+      likes: Set.of(draft.likes),
+      far: Set.of(draft.far),
+      near: Set.of(draft.near),
       planName: trip.planName,
       see: trip.see,
       days: trip.days,
