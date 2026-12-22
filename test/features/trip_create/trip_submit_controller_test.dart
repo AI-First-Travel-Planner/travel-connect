@@ -26,6 +26,12 @@ class _Repo implements TripCreateRepository {
   }
 }
 
+class _ThrowingRepo implements TripCreateRepository {
+  @override
+  Future<Result<CreatedTrip>> create(TripInput input, {required String idempotencyKey}) async =>
+      throw StateError('lỗi bất ngờ');
+}
+
 const _created = Ok<CreatedTrip>(CreatedTrip(id: '01900000-0000-7000-8000-0000000b0001', version: 1));
 const _daNang = Destination(id: '01900000-0000-7000-8000-000000000002', name: 'Đà Nẵng', province: '');
 
@@ -149,5 +155,19 @@ void main() {
     await c.read(tripSubmitControllerProvider.notifier).submit(_draft());
 
     expect(c.read(tripSubmitControllerProvider), isA<TripSubmitCreated>());
+  });
+
+  // Review n1: repository ném lỗi bất ngờ thì về TripSubmitFailed, không kẹt ở đang gửi.
+  test('repository ném lỗi: TripSubmitFailed(ServerFailure), không kẹt ở đang gửi', () async {
+    final c = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [tripCreateRepositoryProvider.overrideWithValue(_ThrowingRepo())],
+    );
+    addTearDown(c.dispose);
+    c.listen(tripSubmitControllerProvider, (_, _) {});
+
+    await c.read(tripSubmitControllerProvider.notifier).submit(_draft());
+
+    expect((c.read(tripSubmitControllerProvider) as TripSubmitFailed).failure, isA<ServerFailure>());
   });
 }

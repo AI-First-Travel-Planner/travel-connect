@@ -309,6 +309,112 @@ void main() {
     expect(find.descendant(of: find.byType(AppBanner), matching: find.text('Giờ đi sai định dạng.')), findsOneWidget);
   });
 
+  // Review N1: lỗi theo dòng không cộng dồn qua các lần gửi, và mất khi lần sau không còn báo.
+  testWidgets('422 hai lần cùng trường: chỉ một câu; lần sau 500 thì lỗi dòng mất', (tester) async {
+    const peopleError = 'Số người từ 1 đến 20.';
+    var call = 0;
+    await _pump(tester, (_) {
+      call++;
+      if (call <= 2) {
+        return _json(
+          _error(
+            'TRIP_VALIDATION_FAILED',
+            fields: [
+              {'field': 'travelerCount', 'code': 'TRIP_TRAVELER_COUNT_OUT_OF_RANGE', 'messageVi': peopleError},
+            ],
+          ),
+          status: 422,
+        );
+      }
+      return _json(_error('COMMON_INTERNAL_ERROR'), status: 500);
+    });
+    await _fill(tester);
+
+    await _tap(tester, find.widgetWithText(AppButton, L10n.saveForLater));
+    expect(find.text(peopleError), findsOneWidget);
+    await _setBudget(tester, '11000000');
+    await _tap(tester, find.widgetWithText(AppButton, L10n.saveForLater));
+    expect(find.text(peopleError), findsOneWidget);
+    expect(find.textContaining('$peopleError\n'), findsNothing);
+
+    await _setBudget(tester, '12000000');
+    await _tap(tester, find.widgetWithText(AppButton, L10n.saveForLater));
+    expect(find.text(peopleError), findsNothing);
+    expect(find.text(_vi.stateErrorMessage), findsOneWidget);
+  });
+
+  // Review n5: lỗi 422 không khớp dòng nào nằm trên hộp bắt buộc (§4), không ở chân màn.
+  testWidgets('fieldError không khớp dòng: banner nằm trên dòng ngày', (tester) async {
+    await _pump(
+      tester,
+      (_) => _json(
+        _error(
+          'TRIP_VALIDATION_FAILED',
+          fields: [
+            {'field': 'departureTime', 'code': 'TRIP_FIELD_FORMAT_INVALID', 'messageVi': 'Giờ đi sai định dạng.'},
+          ],
+        ),
+        status: 422,
+      ),
+    );
+    await _fill(tester);
+
+    await _tap(tester, find.widgetWithText(AppButton, L10n.saveForLater));
+
+    final banner = tester.getTopLeft(find.text('Giờ đi sai định dạng.'));
+    expect(banner.dy, lessThan(tester.getTopLeft(find.text(L10n.dates)).dy));
+  });
+
+  // Review N2: "Thử lại" theo đúng điều kiện của nút và kiểm lượt AI đang chạy.
+  testWidgets('"Thử lại" tắt khi form không còn hợp lệ', (tester) async {
+    final day = DateTime.now().add(const Duration(days: 1));
+    final draft = TripDraft(
+      destinations: const [Destination(id: _daNang, name: 'Đà Nẵng', province: '')],
+      start: day,
+      end: day,
+      budget: 5000000,
+    );
+    final adapter = await _pump(
+      tester,
+      (o) => throw DioException(requestOptions: o, type: DioExceptionType.connectionError),
+      home: TripInfoScreen(initialDraft: draft),
+    );
+    await _tap(tester, find.widgetWithText(AppButton, L10n.saveForLater));
+    expect(adapter.posts, hasLength(1));
+
+    // Thêm nơi thứ hai vào chuyến 1 ngày: nhiều nơi hơn số ngày.
+    await _tap(tester, find.text('Đà Nẵng').first);
+    await tester.enterText(find.byType(TextField).first, 'Hội An');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.widgetWithText(ListTile, 'Hội An'));
+    await _tap(tester, find.byType(AppButton).last);
+
+    final retry = find.widgetWithText(TextButton, L10n.retry);
+    if (retry.evaluate().isNotEmpty) {
+      expect(tester.widget<TextButton>(retry).onPressed, isNull);
+      await _tap(tester, retry);
+    }
+    expect(adapter.posts, hasLength(1));
+  });
+
+  testWidgets('"Thử lại" của "Lên lịch với AI" khi đã có lượt AI chạy: báo đợi, không POST', (tester) async {
+    final state = AppState();
+    final adapter = await _pump(
+      tester,
+      (o) => throw DioException(requestOptions: o, type: DioExceptionType.connectionError),
+      state: state,
+    );
+    await _fill(tester);
+    await _tap(tester, find.widgetWithText(AppButton, L10n.homePlan));
+    expect(adapter.posts, hasLength(1));
+
+    state.running = PlanningJob(draft: TripDraft(), trip: state.previewTrip(TripDraft()));
+    await _tap(tester, find.widgetWithText(TextButton, L10n.retry));
+
+    expect(find.text(L10n.planningOtherTrip), findsOneWidget);
+    expect(adapter.posts, hasLength(1));
+  });
+
   testWidgets('TC-14 · mất mạng: banner + "Thử lại", không chuyển màn; thử lại cùng key rồi mở RD-11', (tester) async {
     var first = true;
     final adapter = await _pump(tester, (o) {
