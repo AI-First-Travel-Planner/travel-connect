@@ -6,6 +6,7 @@ Yêu cầu “rà lại code từng màn ở frontend xem có giống với artb
 
 - Khi dùng giao diện sáng, các màu chính, nền, chữ và trạng thái đang có dùng giá trị tương ứng trong MASTER §3.1.
 - Khi hiển thị nút dùng chung ở trạng thái bình thường, đang xử lý hoặc vô hiệu, nền, chữ, icon và vòng tải phản ánh biến thể trong artboard. Nút đang xử lý và nút bị vô hiệu vẫn chặn thao tác như trước.
+- Khi hiển thị nút dùng chung, góc bo là 16dp (`radius.md` 16 cho nút theo MASTER §3.3, token app `AppRadius.lg`).
 - Khi RD-11 hiện nút nổi tạo chuyến, nút có nền chủ đạo, dấu cộng tương phản và hình tròn như ảnh export.
 - Khi RD-31 hiện thứ tự điểm đến, huy hiệu dùng nền chủ đạo và số tương phản. Khi RD-72 hiện màn kiểm tra hộp thư hoặc RD-22 hiện thanh chi tiêu, vòng biểu tượng và rãnh tiến độ dùng nền xanh nhạt như artboard.
 - Khi RD-70 hiện chữ nhấn và đường hành trình đang sáng, dùng vàng sáng theo artboard trên nền ảnh tối, kể cả khi mở lại từ Cài đặt đang dùng giao diện tối.
@@ -62,7 +63,7 @@ Các tab đang dùng [PlaceholderScreen](../../../lib/app/shell/placeholder_scre
 
 - Đối chiếu trực tiếp 19 màu với MASTER. `flutter analyze --no-pub` sạch sau lượt sửa cuối. `git diff --check` sạch trên các tệp thay đổi.
 - Kiểm thử hồi quy ghi nhận 15 ca nút sai màu hoặc dáng trước khi sửa và 16 ca đạt sau lượt sửa đầu.
-- Lượt `flutter test --coverage` đầu có 619 ca đạt, 11 ca bỏ qua và một ca RD-05 báo nhầm. `dark.onPrimary` hợp lệ cho huy hiệu có cùng mã `#0F2137` với `light.textPrimary`. Bộ phát hiện màu được cập nhật để xét vai trò `onPrimary` và kiểm trực tiếp màu chữ trên huy hiệu. Các kỳ vọng cũ về chữ dùng bảng màu tối được duy trì.
+- Lượt `flutter test --coverage` đầu có 619 ca đạt, 11 ca bỏ qua và một ca RD-05 báo nhầm. `dark.onPrimary` hợp lệ cho huy hiệu có cùng mã `#0F2137` với `light.textPrimary`. Bộ phát hiện màu thêm `light.onPrimary` vào tập màu sáng và kiểm trực tiếp màu chữ trên huy hiệu. Sau review PR, chữ huy hiệu được bỏ khỏi vòng dò theo widget thay vì bỏ màu `#0F2137` khỏi tập dò, để chữ dùng nhầm `light.textPrimary` ở giao diện tối vẫn bị bắt.
 - Báo cáo coverage của lượt toàn repo đạt các ngưỡng. Toàn hệ 91,5%, tạo chuyến đi 97,3%, hồ sơ và xoá tài khoản 93,6%.
 - Lượt kiểm tra sau khi sửa đạt **52/52** ở bốn bộ kiểm thử nút dùng chung, Thông báo, Hướng dẫn và trợ năng Hướng dẫn. Lượt này gồm ca RD-05 từng báo nhầm và ca RD-70 mới ở giao diện tối.
 - Review độc lập lần cuối · **APPROVE**. Lớp phủ ảnh RD-70 và chữ trên ảnh dùng màu cố định theo artboard khi mở từ Cài đặt tối.
