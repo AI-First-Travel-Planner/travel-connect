@@ -139,7 +139,7 @@ void main() {
     await _tap(tester, find.text(L10n.profileMoney));
     await _tap(tester, _inSheet(find.text(L10n.millionShortcut(5))));
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
-    expect(find.text('5.000.000 ₫'), findsOneWidget);
+    expect(find.text('5.000.000 đ'), findsOneWidget);
 
     await _tap(tester, find.text(L10n.profileMoney));
     await tester.enterText(_inSheet(find.byType(TextField)), '0');
@@ -148,7 +148,7 @@ void main() {
 
     await tester.enterText(_inSheet(find.byType(TextField)), '1200000');
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
-    expect(find.text('1.200.000 ₫'), findsOneWidget);
+    expect(find.text('1.200.000 đ'), findsOneWidget);
 
     await _tap(tester, find.text(L10n.profileMoney));
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.profileClear)));

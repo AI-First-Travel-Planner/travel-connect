@@ -181,7 +181,7 @@ void main() {
       expect(find.text('Huế'), findsWidgets);
 
       await _setBudget(tester, '1500000');
-      expect(find.text('1.500.000 ₫'), findsOneWidget);
+      expect(find.text('1.500.000 đ'), findsOneWidget);
       expect(_button(tester, L10n.homePlan).onPressed, isNull);
       expect(_button(tester, L10n.saveForLater).onPressed, isNull);
 
@@ -195,7 +195,7 @@ void main() {
       await _tap(tester, find.text(L10n.budgetWholeTrip));
       await _tap(tester, _inSheet(find.text('3 triệu')));
       await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
-      expect(find.text('3.000.000 ₫'), findsOneWidget);
+      expect(find.text('3.000.000 đ'), findsOneWidget);
     });
 
     _test('số người: mặc định 2, tăng tới 3 rồi lưu', (tester) async {
@@ -364,7 +364,7 @@ void main() {
       await _tap(tester, find.text('Mở'));
 
       expect(find.text(L10n.infoTripInfo), findsOneWidget);
-      expect(find.text('3.000.000 ₫'), findsOneWidget);
+      expect(find.text('3.000.000 đ'), findsOneWidget);
       expect(find.text('2 người'), findsOneWidget);
       expect(find.text(L10n.saveForLater), findsNothing);
       expect(_button(tester, L10n.saveChanges).onPressed, isNull);
@@ -583,7 +583,7 @@ void main() {
         await _tap(tester, find.text(L10n.budgetWholeTrip));
         await _tap(tester, _inSheet(find.text('3 triệu')));
         await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
-        expect(find.text('3.000.000 ₫'), findsOneWidget);
+        expect(find.text('3.000.000 đ'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 

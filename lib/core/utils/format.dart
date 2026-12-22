@@ -3,7 +3,7 @@ library;
 
 const _months = ['thg 1', 'thg 2', 'thg 3', 'thg 4', 'thg 5', 'thg 6', 'thg 7', 'thg 8', 'thg 9', 'thg 10', 'thg 11', 'thg 12'];
 
-/// 1.250.000 ₫
+/// 1.250.000 đ (MASTER §8)
 String money(int value) {
   final s = value.abs().toString();
   final b = StringBuffer();
@@ -11,7 +11,7 @@ String money(int value) {
     if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
     b.write(s[i]);
   }
-  return '${value < 0 ? '-' : ''}${b.toString()} ₫';
+  return '${value < 0 ? '-' : ''}${b.toString()} đ';
 }
 
 /// Giờ:phút từ số phút sau nửa đêm.
