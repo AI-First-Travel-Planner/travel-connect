@@ -118,6 +118,35 @@ class TripDraft {
 
 enum StopKind { spot, eat, bed, move }
 
+enum LegMode {
+  walk(12, 0, 0),
+  motorbike(3, 3000, 0),
+  car(2.3, 5000, 0),
+  coach(0, null, 0),
+  train(0, null, 0),
+  boat(0, null, 0),
+  plane(0, null, 0),
+  taxi(2.3, 15000, 30000);
+
+  const LegMode(this.minutesPerKm, this.feePerKm, this.minFee);
+
+  final double minutesPerKm;
+  final int? feePerKm;
+  final int minFee;
+
+  static const cityOrder = [LegMode.walk, LegMode.motorbike, LegMode.taxi, LegMode.car];
+  static const farOrder = [LegMode.coach, LegMode.train, LegMode.boat, LegMode.plane];
+
+  int minutesFor(double km) => (km * minutesPerKm).round();
+
+  int? costFor(double km) {
+    final rate = feePerKm;
+    if (rate == null) return null;
+    final raw = km * rate < minFee ? minFee.toDouble() : km * rate;
+    return (raw / 1000).ceil() * 1000;
+  }
+}
+
 /// Một hoạt động trong ngày.
 class Stop {
   Stop({
@@ -131,6 +160,7 @@ class Stop {
     this.mine = false,
     this.note,
     this.entryFee,
+    this.leg,
   });
 
   final int id;
@@ -143,6 +173,7 @@ class Stop {
   bool mine;
   String? note;
   int? entryFee;
+  LegMode? leg;
 }
 
 /// Một ngày của lịch trình.
@@ -201,7 +232,11 @@ class Trip {
     this.planName,
     this.see = TripPrivacy.me,
     List<PlanDay>? days,
+    this.planStart,
+    this.planEnd,
+    List<Destination>? planDestinations,
   })  : days = days ?? [],
+        planDestinations = planDestinations == null ? null : List.of(planDestinations),
         likes = Set.of(likes ?? const {}),
         far = Set.of(far ?? const {}),
         near = Set.of(near ?? const {});
@@ -224,6 +259,20 @@ class Trip {
   TripPrivacy see;
   final List<PlanDay> days;
 
+  DateTime? planStart;
+  DateTime? planEnd;
+  List<Destination>? planDestinations;
+
+  bool get planMismatch {
+    if (!hasPlan) return false;
+    if (planStart == null || planEnd == null) return false;
+    final sameDates = planStart == start && planEnd == end;
+    final planned = planDestinations;
+    final samePlaces = planned == null ||
+        planned.map((d) => d.name).join('|') == destinations.map((d) => d.name).join('|');
+    return !sameDates || !samePlaces;
+  }
+
   bool get hasPlan => days.isNotEmpty;
   bool get idle => !hasPlan;
 
@@ -233,4 +282,17 @@ class Trip {
           (destinations.length > 2 ? ' và ${destinations.length - 2} nơi' : '');
 
   int get dayCount => end.difference(start).inDays + 1;
+
+  TripDraft toDraft() => TripDraft(
+        destinations: destinations,
+        start: start,
+        end: end,
+        budget: budget,
+        people: people,
+        goTime: goTime,
+        backTime: backTime,
+        likes: likes,
+        far: far,
+        near: near,
+      );
 }

@@ -409,6 +409,13 @@ class AppState extends ChangeNotifier {
 
   static const planDelay = Duration(seconds: 2);
 
+  PlanningJob? pendingFor(Trip trip) {
+    for (final job in [running, results]) {
+      if (job != null && job.trip.id == trip.id) return job;
+    }
+    return null;
+  }
+
   void startPlanning(PlanningJob job) {
     _planTimer?.cancel();
     running = job;
@@ -507,6 +514,9 @@ class AppState extends ChangeNotifier {
       planName: trip.planName,
       see: trip.see,
       days: trip.days,
+      planStart: trip.planStart,
+      planEnd: trip.planEnd,
+      planDestinations: trip.planDestinations,
     );
     notifyListeners();
   }
@@ -520,7 +530,27 @@ class AppState extends ChangeNotifier {
     trip
       ..days.clear()
       ..days.addAll(option.days)
-      ..planName = option.name;
+      ..planName = option.name
+      ..planStart = trip.start
+      ..planEnd = trip.end
+      ..planDestinations = List.of(trip.destinations);
+    results = null;
+    notifyListeners();
+  }
+
+  void redoPlan(Trip trip, PlanOption option) {
+    final pinned = trip.days.expand((d) => d.stops).where((s) => s.pinned).toList();
+    trip
+      ..days.clear()
+      ..days.addAll(option.days)
+      ..planName = option.name
+      ..planStart = trip.start
+      ..planEnd = trip.end
+      ..planDestinations = List.of(trip.destinations);
+    final has = trip.days.expand((d) => d.stops);
+    for (final s in pinned) {
+      if (!has.any((x) => x.name == s.name)) trip.days.first.stops.add(s);
+    }
     results = null;
     notifyListeners();
   }

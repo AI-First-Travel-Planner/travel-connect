@@ -425,6 +425,31 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   void _startPlanning() async {
     final existing = widget.existingTrip;
     if (existing != null) {
+      final state = AppScope.read(context);
+      var pending = state.pendingFor(existing);
+      if (pending != null && _changed) {
+        final drop = await showAppDialog(
+          context: context,
+          title: L10n.dropTitle,
+          message: L10n.dropBody,
+          cancel: L10n.keepNoSave,
+          confirm: L10n.saveAndDrop,
+          destructive: true,
+        );
+        if (!mounted || drop != true) return;
+        state.dropPending();
+        pending = null;
+      }
+      if (!mounted) return;
+      final job = pending;
+      if (job != null) {
+        if (job.done) {
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => OptionsScreen(job: job)));
+        } else {
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanningScreen(draft: job.draft, existingJob: job)));
+        }
+        return;
+      }
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: existing)));
       return;
     }

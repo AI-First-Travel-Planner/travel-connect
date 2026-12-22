@@ -10,6 +10,8 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
+import '../../itinerary_options/presentation/options_screen.dart';
+import '../../itinerary_options/presentation/planning_screen.dart';
 import 'day_plan_view.dart';
 
 /// Lịch trình đã lưu của một chuyến (RD-63, trạng thái itinerary) kèm các tab
@@ -26,11 +28,30 @@ class ItineraryScreen extends StatefulWidget {
 class _ItineraryScreenState extends State<ItineraryScreen> {
   String _tab = 'itinerary';
 
+  void _redo(Trip trip) {
+    final state = AppScope.read(context);
+    if (state.running != null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.planningOtherTrip)));
+      return;
+    }
+    final pending = state.pendingFor(trip);
+    if (pending != null) {
+      if (pending.done) {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => OptionsScreen(job: pending)));
+      } else {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanningScreen(draft: pending.draft, existingJob: pending)));
+      }
+      return;
+    }
+    final job = PlanningJob(draft: trip.toDraft(), trip: trip);
+    state.startPlanning(job);
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanningScreen(draft: job.draft, existingJob: job)));
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Theo dõi thay đổi lịch trình (lên lịch lại, sửa tay).
-    AppScope.of(context);
-    final trip = widget.trip;
+    final trips = AppScope.of(context).trips;
+    final trip = trips.firstWhere((t) => t.id == widget.trip.id, orElse: () => widget.trip);
 
     if (!trip.hasPlan) {
       return Scaffold(
