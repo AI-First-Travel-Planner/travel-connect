@@ -88,6 +88,7 @@ void main() {
     expect(find.text('Hoài An'), findsNothing);
     expect(find.text(L10n.meUnnamed), findsNothing);
     expect(_inSettings(find.text(_email)), findsOneWidget);
+    expect(_inSettings(find.text(L10n.settingsLoginEmail)), findsOneWidget);
     expect(_inSettings(find.text(L10n.settingsTitle)), findsOneWidget);
   });
 
