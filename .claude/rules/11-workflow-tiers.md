@@ -1,7 +1,7 @@
 # 11 — Quy trình theo cỡ S/M/L
 
 > Sang chốt 22/12/2026 theo `00-authority` §A–§C; vết ở `docs/progress/journal/2026-12-22-quy-trinh-theo-co.md`.
-> 22/12: bỏ phiếu gọn cho cỡ M, `/task-write` trả về bản cũ; M viết phiếu FRS và qua `/task-review` như L (phần `/task-review` cho M chờ Sang xác nhận ở PR #42).
+> 22/12: bỏ phiếu gọn cho cỡ M, `/task-write` trả về bản cũ; M viết phiếu FRS và qua `/task-review` như L.
 > Đây là quyết định đứng, không phải code "trái rule": đừng sửa ngược: S không phiếu; M, L phiếu FRS + `/task-review`.
 > Ngưỡng cỡ chỉ ghi ở file này; file khác dẫn chiếu, không chép lại.
 

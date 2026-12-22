@@ -34,7 +34,7 @@ Sang yêu cầu: "sửa hết theo reviewer rồi push lên PR 36".
 ## Sửa sau (22/12) — bỏ phiếu gọn cỡ M
 - Câu chốt (Sang): "trả task-write lại như cũ" · "sửa luôn rule 11 và CLAUDE.md cho khớp".
 - `/task-write` trả về bản commit 917bd35 (bỏ mục Chọn cỡ và Chế độ gọn).
-- Cỡ M: phiếu FRS đầy đủ + `/task-review` PASS trước khi code (`/task-review` cho M: suy ra từ task-write 917bd35, chưa được Sang xác nhận — xem câu hỏi ở PR #42). Treo #1 cho M được rút lại; #2 vẫn treo cho S, M.
+- Cỡ M: phiếu FRS đầy đủ + `/task-review` PASS trước khi code (`/task-review` cho M: Sang xác nhận 22/12 khi hỏi ở PR #42, chọn "Require /task-review"). Treo #1 cho M được rút lại; #2 vẫn treo cho S, M.
 - Rule 11: bỏ dấu hiệu L "phiếu cũ vượt 6 KB" (không còn ngưỡng 6 KB).
 - Sửa: rule 11, CLAUDE.md, skill task-write, implement-task, task-review.
 - Sửa theo review PR #42 (REQUEST CHANGES): rule 11 bỏ câu "đừng sửa ngược về quy trình 5 bước", dòng L cùng chữ với M, mục Tiết kiệm token trỏ task-write mục 5; journal đánh dấu dòng đã rút lại.
