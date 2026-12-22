@@ -61,17 +61,18 @@ class _AuthScreenState extends State<AuthScreen> {
   final _username = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _confirm = TextEditingController();
+  final _usernameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  final _consentKey = GlobalKey();
 
   bool _showPassword = false;
-  bool _showConfirm = false;
   bool _consent = false;
   String _message = '';
 
   String? _usernameError;
   String? _emailError;
   String? _passwordError;
-  String? _confirmError;
   String? _consentError;
 
   String _googleEmail = '';
@@ -94,7 +95,9 @@ class _AuthScreenState extends State<AuthScreen> {
     _username.dispose();
     _email.dispose();
     _password.dispose();
-    _confirm.dispose();
+    _usernameFocus.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -107,12 +110,9 @@ class _AuthScreenState extends State<AuthScreen> {
       _usernameError = null;
       _emailError = null;
       _passwordError = null;
-      _confirmError = null;
       _consentError = null;
       _password.clear();
-      _confirm.clear();
       _showPassword = false;
-      _showConfirm = false;
     });
   }
 
@@ -125,10 +125,9 @@ class _AuthScreenState extends State<AuthScreen> {
     final username = _username.text.trim();
     final email = _email.text.trim();
     final password = _password.text;
-    final confirm = _confirm.text;
 
     setState(() {
-      _usernameError = username.isEmpty ? L10n.authUsernameRequired : null;
+      _usernameError = username.isEmpty ? L10n.authDisplayNameRequired : null;
       _emailError = email.isEmpty
           ? L10n.authEmailRequired
           : !_emailPattern.hasMatch(email)
@@ -139,22 +138,37 @@ class _AuthScreenState extends State<AuthScreen> {
           : password.length < 8
               ? L10n.authPasswordShort
               : null;
-      _confirmError = confirm.isEmpty
-          ? L10n.authConfirmRequired
-          : confirm != password
-              ? L10n.authConfirmMismatch
-              : null;
       _consentError = _consent ? null : L10n.authConsentError;
     });
 
     final invalid = _usernameError != null ||
         _emailError != null ||
         _passwordError != null ||
-        _confirmError != null ||
         _consentError != null;
-    if (invalid) return;
+    if (invalid) {
+      _focusFirstError();
+      return;
+    }
 
     _registerLive(widget.repository, username, email, password);
+  }
+
+  /// Đưa con trỏ vào ô lỗi đầu tiên theo thứ tự trên màn; ô đồng ý không có con trỏ nên chỉ cuộn tới.
+  void _focusFirstError() {
+    final focus = _usernameError != null
+        ? _usernameFocus
+        : _emailError != null
+            ? _emailFocus
+            : _passwordError != null
+                ? _passwordFocus
+                : null;
+    focus?.requestFocus();
+    // Chờ khung hình sau để ô lỗi đã dựng lại, rồi mới cuộn (kể cả khi màn đang cuộn xuống dưới).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = focus?.context ?? _consentKey.currentContext;
+      if (!mounted || target == null) return;
+      Scrollable.ensureVisible(target, alignment: 0.2, duration: const Duration(milliseconds: 200));
+    });
   }
 
   void _submitLogin() {
@@ -176,7 +190,7 @@ class _AuthScreenState extends State<AuthScreen> {
   void _completeEmailSignup() {
     final name = _username.text.trim();
     setState(() {
-      _usernameError = name.isEmpty ? L10n.authUsernameRequired : null;
+      _usernameError = name.isEmpty ? L10n.authDisplayNameRequired : null;
       _consentError = _consent ? null : L10n.authConsentError;
     });
     if (_usernameError != null || _consentError != null) return;
@@ -454,10 +468,12 @@ class _AuthScreenState extends State<AuthScreen> {
               onBack: _back,
               fields: [
                 AuthField(
-                  label: L10n.authUsername,
+                  label: L10n.authDisplayName,
                   controller: _username,
                   icon: Icons.person_outline,
-                  hint: L10n.authUsernameHint,
+                  hint: L10n.authDisplayNameHint,
+                  focusNode: _usernameFocus,
+                  textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   error: _usernameError,
                   onChanged: (_) => _clear(() => _usernameError = null),
@@ -470,50 +486,52 @@ class _AuthScreenState extends State<AuthScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
+                  focusNode: _emailFocus,
                   error: _emailError,
                   onChanged: (_) => _clear(() => _emailError = null),
                 ),
-                AuthField(
-                  label: L10n.authPassword,
-                  controller: _password,
-                  icon: Icons.lock_outline,
-                  obscure: !_showPassword,
-                  hint: L10n.authPasswordHint,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.newPassword],
-                  error: _passwordError,
-                  onChanged: (_) => _clear(() => _passwordError = null),
-                  trailing: _EyeButton(
-                    shown: _showPassword,
-                    onPressed: () => setState(() => _showPassword = !_showPassword),
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AuthField(
+                      label: L10n.authPassword,
+                      controller: _password,
+                      icon: Icons.lock_outline,
+                      obscure: !_showPassword,
+                      hint: L10n.authPasswordHint,
+                      textInputAction: TextInputAction.done,
+                      autofillHints: const [AutofillHints.newPassword],
+                      focusNode: _passwordFocus,
+                      error: _passwordError,
+                      onSubmitted: (_) => _submitSignup(),
+                      onChanged: (_) => _clear(() => _passwordError = null),
+                      trailing: _EyeButton(
+                        shown: _showPassword,
+                        onPressed: () => setState(() => _showPassword = !_showPassword),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, top: 6),
+                      child: Text(
+                        L10n.authPasswordHelper,
+                        style: AppTypography.label.copyWith(color: AppColors.textMuted),
+                      ),
+                    ),
+                  ],
                 ),
-                AuthField(
-                  label: L10n.authConfirmPassword,
-                  controller: _confirm,
-                  icon: Icons.lock_outline,
-                  obscure: !_showConfirm,
-                  hint: L10n.authConfirmPasswordHint,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.newPassword],
-                  error: _confirmError,
-                  onSubmitted: (_) => _submitSignup(),
-                  onChanged: (_) => _clear(() => _confirmError = null),
-                  trailing: _EyeButton(
-                    shown: _showConfirm,
-                    onPressed: () => setState(() => _showConfirm = !_showConfirm),
+                KeyedSubtree(
+                  key: _consentKey,
+                  child: _ConsentCheckbox(
+                    key: const Key('consent'),
+                    checked: _consent,
+                    invalid: _consentError != null,
+                    onChanged: (value) => setState(() {
+                      _consent = value;
+                      _consentError = null;
+                    }),
+                    onTerms: widget.onTerms,
+                    onPrivacy: widget.onPrivacy,
                   ),
-                ),
-                _ConsentCheckbox(
-                  key: const Key('consent'),
-                  checked: _consent,
-                  invalid: _consentError != null,
-                  onChanged: (value) => setState(() {
-                    _consent = value;
-                    _consentError = null;
-                  }),
-                  onTerms: widget.onTerms,
-                  onPrivacy: widget.onPrivacy,
                 ),
                 if (_consentError != null)
                   Padding(
@@ -669,10 +687,10 @@ class _AuthScreenState extends State<AuthScreen> {
                   style: AppTypography.bodyMd.copyWith(height: 22 / 15, color: AppColors.textSecondary),
                 ),
                 AuthField(
-                  label: L10n.authUsername,
+                  label: L10n.authDisplayName,
                   controller: _username,
                   icon: Icons.person_outline,
-                  hint: L10n.authUsernameHint,
+                  hint: L10n.authDisplayNameHint,
                   textInputAction: TextInputAction.done,
                   error: _usernameError,
                   onChanged: (_) => _clear(() => _usernameError = null),
