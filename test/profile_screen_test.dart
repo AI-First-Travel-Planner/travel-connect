@@ -3,14 +3,24 @@
 // trước khi bỏ thay đổi chưa lưu.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/travel_profile.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
 import 'package:travel_connect/features/profile/presentation/profile_screen.dart';
+import 'package:travel_connect/features/profile/state/travel_profile_controller.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
+
+/// RD-73 đọc, lưu hồ sơ qua repository (TASK-014): test dựng màn trong `ProviderScope` với repository giả, hồ sơ trống.
+Widget _scope(Widget child) => ProviderScope(
+      overrides: [travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository())],
+      retry: (_, _) => null,
+      child: child,
+    );
 
 void _test(String description, Future<void> Function(WidgetTester, AppState) body) {
   testWidgets(description, (tester) async {
@@ -19,14 +29,18 @@ void _test(String description, Future<void> Function(WidgetTester, AppState) bod
     addTearDown(tester.view.reset);
     final state = AppState();
     addTearDown(state.dispose);
-    await tester.pumpWidget(AppScope(
+    await tester.pumpWidget(_scope(AppScope(
       state: state,
       child: MaterialApp(theme: AppTheme.light(), home: const ProfileScreen()),
-    ));
+    )));
     await tester.pumpAndSettle();
     await body(tester, state);
   });
 }
+
+/// Các chip trong tấm có nhãn [label] ("Ô tô cá nhân" có ở cả hai nhóm nên ra hai chip).
+List<AppChip> _chip(WidgetTester tester, String label) =>
+    tester.widgetList<AppChip>(_inSheet(find.widgetWithText(AppChip, label))).toList();
 
 Finder _inSheet(Finder matching) => find.descendant(of: find.byType(BottomSheet), matching: matching);
 
@@ -90,28 +104,30 @@ void main() {
     expect(_save(tester).onPressed, isNull);
   });
 
-  _test('phương tiện: chọn hai nhóm, gộp bỏ trùng, xoá từ tấm', (tester, _) async {
+  // TASK-014 TC-11: Sang phán Type B 22/12, phương tiện chọn một (thay test chọn nhiều hai nhóm).
+  _test('phương tiện: chọn một trên cả hai nhóm, Ô tô cá nhân sáng hai chip, xoá từ tấm', (tester, _) async {
     await _tap(tester, find.text(L10n.profileMove));
     expect(_inSheet(find.text(TravelOptions.moveFarTitle)), findsOneWidget);
     expect(_inSheet(find.text(TravelOptions.moveNearTitle)), findsOneWidget);
 
+    // Chọn Máy bay rồi Xe máy: chỉ còn Xe máy.
     await _tap(tester, _inSheet(find.text(TravelOptions.moveFar[0])));
     await _tap(tester, _inSheet(find.text(TravelOptions.moveNear[1])));
+    expect(_chip(tester, TravelOptions.moveFar[0]).every((c) => !c.selected), isTrue);
+    expect(_chip(tester, TravelOptions.moveNear[1]).single.selected, isTrue);
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
+    expect(find.text(TravelOptions.moveNear[1]), findsOneWidget);
+    expect(find.text(TravelOptions.moveFar[0]), findsNothing);
 
-    // "Máy bay, Xe máy" hiện ở dòng phương tiện.
-    expect(find.text('${TravelOptions.moveFar[0]}, ${TravelOptions.moveNear[1]}'), findsOneWidget);
-
-    // Chọn thêm ô tô cá nhân ở hai nhóm: dòng hiển thị chỉ kể một lần.
+    // Ô tô cá nhân chọn ở nhóm gần: cả hai chip cùng sáng, Xe máy tắt.
     await _tap(tester, find.text(L10n.profileMove));
-    await _tap(tester, _inSheet(find.text(TravelOptions.moveFar[3])).first);
     await _tap(tester, _inSheet(find.text(TravelOptions.moveNear[3])).last);
+    final cars = _chip(tester, TravelOptions.moveNear[3]);
+    expect(cars, hasLength(2));
+    expect(cars.every((c) => c.selected), isTrue);
+    expect(_chip(tester, TravelOptions.moveNear[1]).single.selected, isFalse);
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
-    // Chọn thêm một mục: 4 mục ⇒ "và 2 mục khác".
-    await _tap(tester, find.text(L10n.profileMove));
-    await _tap(tester, _inSheet(find.text(TravelOptions.moveNear[0])).first);
-    await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
-    expect(find.textContaining(L10n.moreItems(2)), findsOneWidget);
+    expect(find.text(TravelOptions.moveNear[3]), findsOneWidget);
 
     await _tap(tester, find.text(L10n.profileMove));
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.profileClear)).first);
@@ -182,10 +198,10 @@ void main() {
       addTearDown(tester.view.reset);
       final state = AppState();
       addTearDown(state.dispose);
-      await tester.pumpWidget(AppScope(
+      await tester.pumpWidget(_scope(AppScope(
         state: state,
         child: MaterialApp(theme: AppTheme.light(), home: const ProfileScreen()),
-      ));
+      )));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       // Cuộn tới đáy để dựng hết các mục.
