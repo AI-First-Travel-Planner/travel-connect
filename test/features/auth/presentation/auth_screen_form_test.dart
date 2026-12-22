@@ -1,6 +1,7 @@
 // RD-71: kiểm form, placeholder, bố cục của màn đăng nhập. Luồng gọi repository: auth_screen_test.dart.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
@@ -295,15 +296,23 @@ void main() {
   });
 
   group('RD-71 artboard g, h: Google', () {
-    testWidgets('nút Google dùng ảnh logo thật, không vẽ vector', (tester) async {
+    testWidgets('nút Google dùng ảnh logo thật 20dp, không vẽ vector, logo không vào cây đọc màn hình', (tester) async {
       await tester.pumpWidget(_host());
       final image = tester.widget<Image>(find.descendant(of: find.byType(GoogleButton), matching: find.byType(Image)).first);
       expect((image.image as AssetImage).assetName, 'assets/images/gg_logo.png');
       expect(image.width, 20);
       expect(image.height, 20);
-      expect(image.fit, BoxFit.contain);
-      expect(image.filterQuality, FilterQuality.high);
+      expect(image.excludeFromSemantics, isTrue);
       expect(find.descendant(of: find.byType(GoogleButton), matching: find.byWidgetPredicate((w) => w is CustomPaint && w.painter != null)), findsNothing);
+    });
+
+    test('ảnh logo Google có trong gói app và nền trong suốt', () async {
+      final bytes = (await rootBundle.load('assets/images/gg_logo.png')).buffer.asUint8List();
+      expect(bytes.sublist(0, 8), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+      // IHDR luôn đứng đầu: byte 25 là color type. 4 hoặc 6 = có kênh alpha; 3 = bảng màu, chỉ trong suốt khi có chunk tRNS.
+      final colorType = bytes[25];
+      final hasTrns = String.fromCharCodes(bytes).contains('tRNS');
+      expect(colorType == 4 || colorType == 6 || (colorType == 3 && hasTrns), isTrue, reason: 'color type $colorType, tRNS: $hasTrns');
     });
 
     for (final size in const [Size(360, 800), Size(393, 852), Size(400, 650), Size(430, 932)]) {
@@ -321,8 +330,12 @@ void main() {
     }
 
     testWidgets('nút Google đọc rõ ở giao diện tối', (tester) async {
+      AppColors.apply(Brightness.dark);
+      addTearDown(AppColors.reset);
       await tester.pumpWidget(MaterialApp(theme: AppTheme.dark(), home: AuthScreen(initialPage: AuthPage.welcome, repository: _repository)));
       await tester.pumpAndSettle();
+      final material = tester.widget<Material>(find.descendant(of: find.byType(GoogleButton), matching: find.byType(Material)).first);
+      expect(material.color, AppColorPalette.dark.surface);
       final image = tester.widget<Image>(find.descendant(of: find.byType(GoogleButton), matching: find.byType(Image)).first);
       expect((image.image as AssetImage).assetName, 'assets/images/gg_logo.png');
       expect(tester.takeException(), isNull);

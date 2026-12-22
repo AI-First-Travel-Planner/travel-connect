@@ -64,6 +64,13 @@ abstract final class L10n {
   static const transport = 'Phương tiện';
   static const saveForLater = 'Lưu, lên lịch sau';
   static const saveChanges = 'Lưu thay đổi';
+
+  /// TASK-025: "Lưu, lên lịch sau" tạo chuyến trên máy chủ xong (design RD-31, dòng "Lưu xong").
+  static const tripSaved = 'Đã lưu chuyến đi';
+
+  /// TASK-025 §11 A3: nơi từ câu kể không có trong danh mục máy chủ.
+  static String destinationNotSupported(String name) =>
+      '$name chưa có trong danh sách điểm đến. Bỏ nơi này hoặc chọn nơi khác.';
   static const travelTime = 'Di chuyển';
   static const maxDestinations = 'Chọn tối đa 5 điểm đến.';
   static const tooManyDestinations = 'Số điểm đến không được nhiều hơn số ngày của chuyến đi';
