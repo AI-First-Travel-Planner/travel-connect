@@ -59,7 +59,7 @@ class TripDraft {
     required String prompt,
     int? hintDays,
     int? people,
-    String? budget,
+    int? budget,
   }) {
     final lower = prompt.toLowerCase();
     final found = <(int, Destination)>[];
@@ -72,6 +72,7 @@ class TripDraft {
       destinations: found.map((x) => x.$2).toList(),
       hintDays: hintDays,
       people: people,
+      budget: budget,
     );
   }
 
@@ -192,10 +193,18 @@ class Trip {
     required this.end,
     this.budget,
     this.people,
+    this.goTime,
+    this.backTime,
+    Set<int>? likes,
+    Set<int>? far,
+    Set<int>? near,
     this.planName,
     this.see = TripPrivacy.me,
     List<PlanDay>? days,
-  }) : days = days ?? [];
+  })  : days = days ?? [],
+        likes = Set.of(likes ?? const {}),
+        far = Set.of(far ?? const {}),
+        near = Set.of(near ?? const {});
 
   final int id;
   final List<Destination> destinations;
@@ -203,6 +212,12 @@ class Trip {
   final DateTime end;
   int? budget;
   int? people;
+
+  int? goTime;
+  int? backTime;
+  final Set<int> likes;
+  final Set<int> far;
+  final Set<int> near;
   String? planName;
 
   /// Ai xem được chuyến; mặc định riêng tư như prototype.
