@@ -8,12 +8,7 @@ import '../../core/design_system/tokens/app_typography.dart';
 /// Thanh điều hướng dưới kiểu "ôm nút" của prototype (`NAV`/`.bottomnav`):
 /// khung trắng lượn cong ôm nút AI ở giữa, vệt chọn trượt theo mục đang mở.
 class AppBottomNav extends StatelessWidget {
-  const AppBottomNav({
-    super.key,
-    required this.index,
-    required this.onSelect,
-    required this.onCreate,
-  });
+  const AppBottomNav({super.key, required this.index, required this.onSelect, required this.onCreate});
 
   final int index;
   final ValueChanged<int> onSelect;
@@ -71,6 +66,12 @@ class AppBottomNav extends StatelessWidget {
   }
 }
 
+/// Khung dọc dùng chung cho 4 mục và nút giữa, để nhãn "Tạo mới" thẳng hàng với các nhãn kia:
+/// đệm trên, vệt icon cao 30 cộng khe 4, nhãn, đệm dưới.
+const double _padTop = 14;
+const double _padBottom = 12;
+const double _iconSlot = 30 + 4;
+
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.label,
@@ -93,10 +94,12 @@ class _NavItem extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      // Nhãn đã nằm trong Semantics; không loại chữ con ra thì đọc mỗi mục hai lần.
+      excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.only(top: 14, bottom: 12),
+          padding: const EdgeInsets.only(top: _padTop, bottom: _padBottom),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.start,
@@ -144,36 +147,49 @@ class _CenterButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(30),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Transform.translate(
-              offset: const Offset(0, -22),
-              child: Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                child: Icon(Icons.auto_awesome, color: AppColors.onPrimary, size: 30),
+        child: Padding(
+          padding: const EdgeInsets.only(top: _padTop, bottom: _padBottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              // Nút tròn nhô lên khỏi thanh; chiếm đúng phần trên nhãn để nhãn cùng hàng với 4 nhãn kia.
+              SizedBox(
+                height: _iconSlot,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.topCenter,
+                  children: [
+                    Positioned(
+                      top: -(22 + _padTop + 1),
+                      child: Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                        child: Icon(Icons.auto_awesome, color: AppColors.onPrimary, size: 30),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Expanded(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: Transform.translate(
-                  offset: const Offset(0, -16),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.captionSm.copyWith(
+                    letterSpacing: -0.12,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -191,7 +207,8 @@ class _NavPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
     const notch = 120.0;
-    const notchH = 60.0;
+    // Khấc sâu 44: đáy khấc ôm sát nút tròn (cách ~5dp), để hàng nhãn bên dưới nằm trên nền trắng.
+    const notchH = 44.0;
     final left = (w - notch) / 2;
 
     final path = Path()

@@ -10,11 +10,12 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 
 import 'support/auth_mocks.dart';
+import 'support/profile_scope.dart';
 
 late MockAuthRepository _repo;
 
-TravelConnectApp _app({LaunchStore? launch, LaunchPersistence? persistence}) =>
-    TravelConnectApp(authRepository: _repo, launch: launch, persistence: persistence);
+Widget _app({LaunchStore? launch, LaunchPersistence? persistence}) =>
+    withFakeProfile(TravelConnectApp(authRepository: _repo, launch: launch, persistence: persistence));
 
 void main() {
   setUp(() {
@@ -106,7 +107,6 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Hoài An');
     await tester.enterText(find.byType(TextField).at(1), 'hoaian@example.com');
     await tester.enterText(find.byType(TextField).at(2), 'dulich2026');
-    await tester.enterText(find.byType(TextField).at(3), 'dulich2026');
     await tester.ensureVisible(find.byKey(const Key('consent')));
     await tester.tap(find.byKey(const Key('consent')));
     await tester.ensureVisible(find.text(L10n.authCreateAccount));
@@ -223,7 +223,7 @@ void main() {
     await tester.pumpWidget(_app(launch: launch));
     await tester.tap(find.text(L10n.authSignupEmail));
     await tester.pumpAndSettle();
-    const fields = ['Hoài An', 'hoaian@example.com', 'dulich2026', 'dulich2026'];
+    const fields = ['Hoài An', 'hoaian@example.com', 'dulich2026'];
     for (var i = 0; i < fields.length; i++) {
       await tester.enterText(find.byType(TextField).at(i), fields[i]);
     }
@@ -254,6 +254,10 @@ void main() {
         }
       });
 
+      // Email trùng: trước RD-72 app thử đăng nhập bằng mật khẩu vừa nhập để tạo nốt tài khoản app
+      // nếu thiếu (BUG-011), nên có thêm một lần signInWithEmail.
+      final probes = duplicate ? 1 : 0;
+
       testWidgets('gửi lại hiện hướng dẫn chung, quay lại về đăng nhập', (tester) async {
         final launch = await register(tester);
         expect(find.text('Email này đã có tài khoản.'), findsNothing);
@@ -267,7 +271,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(L10n.authForgot), findsOneWidget);
         expect(tester.widget<TextField>(find.byType(TextField).last).controller?.text, isEmpty);
-        verifyNever(() => _repo.signInWithEmail(email: any(named: 'email'), password: any(named: 'password')));
+        if (duplicate) {
+          verify(() => _repo.signInWithEmail(email: any(named: 'email'), password: any(named: 'password'))).called(probes);
+        } else {
+          verifyNever(() => _repo.signInWithEmail(email: any(named: 'email'), password: any(named: 'password')));
+        }
         expect(launch.signedIn, isFalse);
       });
 
@@ -281,7 +289,7 @@ void main() {
           await tester.ensureVisible(find.text(L10n.authContinue));
           await tester.tap(find.text(L10n.authContinue));
           await tester.pumpAndSettle();
-          verify(() => _repo.signInWithEmail(email: 'hoaian@example.com', password: 'dulich2026')).called(1);
+          verify(() => _repo.signInWithEmail(email: 'hoaian@example.com', password: 'dulich2026')).called(1 + probes);
           expect(launch.signedIn, valid);
           if (valid) {
             expect(find.text(L10n.homeQuestion), findsOneWidget);

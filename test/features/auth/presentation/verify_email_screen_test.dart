@@ -30,6 +30,24 @@ void main() {
     expect(find.text(L10n.authResendVerification), findsOneWidget);
   });
 
+  testWidgets('BUG-014: màn bị co (bàn phím mở) thì câu hướng dẫn không bị nút Tiếp tục đè, cuộn được', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 520);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(authHost(VerifyEmailScreen(email: 'minh@example.com', repository: repo, onContinue: () {})));
+    await tester.pumpAndSettle();
+
+    final message = find.textContaining('minh@example.com');
+    final button = find.widgetWithText(FilledButton, L10n.authContinue);
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(message).bottom, lessThanOrEqualTo(tester.getRect(button).top));
+
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(button).bottom, lessThanOrEqualTo(520 - 300));
+  });
+
   testWidgets('gửi lại email xác minh qua backend', (tester) async {
     when(() => repo.resendVerificationEmail()).thenAnswer((_) async => Ok(DateTime.utc(2026, 12, 21)));
     await tester.pumpWidget(authHost(VerifyEmailScreen(email: 'minh@example.com', repository: repo)));

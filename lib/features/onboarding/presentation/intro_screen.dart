@@ -113,6 +113,8 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
             child: Semantics(
               button: true,
               label: L10n.introSkip,
+              // Nhãn đã nằm trong Semantics; không loại chữ con ra thì đọc "Bỏ qua" hai lần.
+              excludeSemantics: true,
               child: Material(
                 color: AppColors.textPrimary.withValues(alpha: 0.3),
                 shape: const StadiumBorder(),
@@ -142,6 +144,7 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                   children: [
                     Semantics(
                       label: 'Trang ${_index + 1} ${L10n.introPageOf} ${_pages.length}',
+                      excludeSemantics: true,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
@@ -184,6 +187,7 @@ class _NextButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: last ? L10n.introStart : L10n.introContinue,
+      excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
@@ -232,6 +236,16 @@ class _PageContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = [...page.title.split(' '), ...page.titleHighlight.split(' ')];
 
+    // Trình đọc màn hình đọc một khối cố định, không phụ thuộc hiệu ứng: Opacity bằng 0 gỡ chữ con
+    // khỏi cây trợ năng, và tiêu đề tách từng chữ sẽ bị đọc rời rạc.
+    return Semantics(
+      container: true,
+      label: '${page.tag}\n${page.title} ${page.titleHighlight}\n${page.body}',
+      child: ExcludeSemantics(child: _pageBody(page, words)),
+    );
+  }
+
+  Widget _pageBody(IntroPage page, List<String> words) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s5, 0, AppSpace.s5, 120),
       child: Column(

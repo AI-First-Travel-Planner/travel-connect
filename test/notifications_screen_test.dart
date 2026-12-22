@@ -15,6 +15,8 @@ import 'package:travel_connect/features/notifications/data/lock_reminder.dart';
 import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
+import 'support/profile_scope.dart';
+
 class _Host extends StatefulWidget {
   const _Host({required this.store, required this.state, this.home});
 
@@ -383,7 +385,7 @@ void main() {
   });
 
   _test('chuông Trang chủ hiện số chưa đọc, mở màn Thông báo', (tester, state, _) async {
-    await tester.pumpWidget(_Host(store: LaunchStore(notificationsOn: true), state: state, home: const HomeScreen()));
+    await tester.pumpWidget(withFakeProfile(_Host(store: LaunchStore(notificationsOn: true), state: state, home: const HomeScreen())));
     await tester.pumpAndSettle();
     final badge = tester.widget<Badge>(find.byType(Badge).first);
     expect(badge.isLabelVisible, isTrue);
