@@ -1,7 +1,6 @@
 // TASK-025 · TC-05 → TC-07: tạo chuyến qua `POST /trip/trips` (trip-api v0.2 §2.2, §3.2, §3.4).
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';

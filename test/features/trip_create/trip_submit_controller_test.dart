@@ -37,7 +37,9 @@ TripDraft _draft({List<Destination> destinations = const [_daNang], int budget =
 );
 
 ProviderContainer _container(_Repo repo, {Future<List<Destination>> Function()? catalog}) {
+  // Tắt tự thử lại như `appRoot`: provider lỗi trả lỗi ngay, không chờ vòng thử lại của Riverpod.
   final container = ProviderContainer(
+    retry: (_, _) => null,
     overrides: [
       tripCreateRepositoryProvider.overrideWithValue(repo),
       destinationCatalogProvider.overrideWith((ref) => (catalog ?? () async => const [_daNang])()),

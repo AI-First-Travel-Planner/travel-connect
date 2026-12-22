@@ -3,7 +3,6 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -461,7 +460,8 @@ void main() {
     expect(_button(tester, L10n.saveForLater).busy, isTrue);
     expect(_button(tester, L10n.homePlan).onPressed, isNull);
     await tester.tap(find.widgetWithText(AppButton, L10n.homePlan), warnIfMissed: false);
-    await tester.pump();
+    // Dio chạy interceptor (lấy token) bất đồng bộ trước khi tới adapter: chờ vài khung hình.
+    await tester.pump(const Duration(milliseconds: 50));
     expect(adapter.posts, hasLength(1));
 
     pending.complete(_json(_created(), status: 201));

@@ -16,12 +16,16 @@ import 'options_screen.dart';
 /// AI đang lên lịch trình (RD-61): chờ, rời màn vẫn chạy, báo khi xong.
 /// Mỗi lúc chỉ chạy một lượt, như prototype.
 class PlanningScreen extends StatefulWidget {
-  const PlanningScreen({super.key, required this.draft, this.existingJob});
+  const PlanningScreen({super.key, required this.draft, this.existingJob, this.serverTripId});
 
   final TripDraft draft;
 
   /// Mở lại lượt đang chạy từ Trang chủ.
   final PlanningJob? existingJob;
+
+  /// Chuyến đã tạo trên máy chủ từ RD-31 (TASK-025): lượt giả không tạo chuyến cục bộ nữa, chuyến chỉ có trên máy
+  /// chủ. TASK-021 dùng `id` này để tạo lượt AI thật. `null` (Trang chủ, mở lại lượt) thì giữ hành vi cũ.
+  final String? serverTripId;
 
   @override
   State<PlanningScreen> createState() => _PlanningScreenState();
@@ -45,7 +49,8 @@ class _PlanningScreenState extends State<PlanningScreen> {
       _job = PlanningJob(draft: widget.draft, trip: state.previewTrip(widget.draft));
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        final trip = state.addTrip(widget.draft);
+        // Chuyến từ máy chủ: giữ chuyến xem trước, phương án chọn ở màn giả chỉ gắn vào đó (Sang chốt 22/12).
+        final trip = widget.serverTripId == null ? state.addTrip(widget.draft) : _job.trip;
         _job = PlanningJob(draft: widget.draft, trip: trip);
         state.running = _job;
         _timer = Timer(const Duration(seconds: 2), () => _finish(state));

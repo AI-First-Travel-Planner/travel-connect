@@ -65,7 +65,6 @@ Widget _host(Widget child, {AppState? state, TripCreateRepository? create}) => a
       tripCreateRepositoryProvider.overrideWithValue(create ?? _CreateRepo()),
       tripSubmitControllerProvider.overrideWith(TripSubmitController.new),
       tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),
-      tripListControllerProvider.overrideWith(TripListController.new),
     ],
     child: AppScope(
       state: state ?? AppState(),
