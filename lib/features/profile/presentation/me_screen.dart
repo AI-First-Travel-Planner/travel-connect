@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/app_state.dart';
 import '../../../../app/shell/app_bottom_nav.dart';
@@ -13,14 +14,16 @@ import '../../../../core/models/models.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_mascot.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/state_view.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
+import '../domain/my_profile.dart';
+import '../state/my_profile_controller.dart';
 import 'big_map_screen.dart';
 import 'saved_screen.dart';
 import 'settings_screen.dart';
 import 'sheets/city_sheet.dart';
 import 'sheets/edit_sheet.dart';
-import 'sheets/followers_sheet.dart';
 import 'sheets/photo_sheet.dart';
 import 'sheets/privacy_sheet.dart';
 import 'widgets/checkin_card.dart';
@@ -32,9 +35,12 @@ import 'widgets/visited_map.dart';
 ///
 /// Đầu màn có lối vào Đã lưu, Ví và Cài đặt; thân màn là hồ sơ của mình, bản đồ
 /// thành phố đã tới, rồi bài check-in và chuyến đi theo ba tab. Các tấm sửa hồ
-/// sơ, chọn ảnh đại diện, người theo dõi và thành phố mở ngay trên màn này.
+/// sơ, chọn ảnh đại diện và thành phố mở ngay trên màn này.
+///
+/// Tên, tên người dùng, giới thiệu, số theo dõi đọc từ máy chủ (`community-api.md`
+/// v0.1.3, TASK-016). Ảnh đại diện, check-in, chuyến trên trang vẫn từ [AppState].
 /// Prototype: `spikes/design/man-36.js` (`SCREEN.me`).
-class MeScreen extends StatefulWidget {
+class MeScreen extends ConsumerStatefulWidget {
   const MeScreen({super.key, this.showNav = true});
 
   /// Hiện thanh điều hướng dưới của chính màn này. Khung app đã có thanh dưới
@@ -42,10 +48,10 @@ class MeScreen extends StatefulWidget {
   final bool showNav;
 
   @override
-  State<MeScreen> createState() => _MeScreenState();
+  ConsumerState<MeScreen> createState() => _MeScreenState();
 }
 
-class _MeScreenState extends State<MeScreen> {
+class _MeScreenState extends ConsumerState<MeScreen> {
   int _tab = 0;
 
   /// Bài đã thích / đã lưu trong phiên xem; chưa có backend cho hai hành động này.
@@ -59,64 +65,28 @@ class _MeScreenState extends State<MeScreen> {
     final checkins = state.checkins;
     final trips = state.trips.reversed.toList();
     final cities = visitedCities(state);
-    final hasBio = me.bio.isNotEmpty || me.instagram.isNotEmpty || me.facebook.isNotEmpty;
+    final profile = ref.watch(myProfileControllerProvider);
+    final loaded = profile.value;
+    final name = loaded == null ? null : (loaded.displayName ?? L10n.meUnnamed);
 
     final content = ListView(
       padding: EdgeInsets.only(bottom: (widget.showNav ? AppMetrics.bottomNav : 0) + AppSpace.s5),
       children: [
         _Header(
-          name: me.name,
-          username: me.username,
+          name: name,
+          username: loaded?.username,
           onSaved: () => _openSaved(context),
           onWallet: () => _notBuilt(context),
           onSettings: () => _openSettings(context),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              MeAvatar(photo: me.photo, onTap: () => _openPhoto(context)),
-              const SizedBox(width: 18),
-              Expanded(
-                child: hasBio ? _Bio(me: me) : _AddBio(onTap: () => _openEdit(context)),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-          child: Row(
-            children: [
-              Flexible(
-                child: _FollowerCount(
-                  count: me.followers.length,
-                  label: L10n.meFollowersUnit,
-                  onTap: () => _openFollowers(context, following: false),
-                ),
-              ),
-              const SizedBox(width: 20),
-              Flexible(
-                child: _FollowerCount(
-                  count: me.following.length,
-                  label: L10n.meFollowingUnit,
-                  onTap: () => _openFollowers(context, following: true),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-          child: SizedBox(
-            width: double.infinity,
-            child: AppButton(
-              label: L10n.meEdit,
-              icon: Icons.edit_outlined,
-              variant: AppButtonVariant.tonal,
-              onPressed: () => _openEdit(context),
-            ),
-          ),
+        ...profile.when(
+          // Thử lại sau lỗi phải hiện đang tải, không giữ câu lỗi cũ trong lúc đọc lại.
+          skipLoadingOnRefresh: false,
+          data: (p) => _profileSection(context, p, me),
+          loading: () => const [StateView.loading()],
+          error: (error, _) => [
+            StateView.failure(error, onRetry: () => ref.read(myProfileControllerProvider.notifier).retry()),
+          ],
         ),
         if (cities.isNotEmpty) ...[
           AppSection(title: L10n.meBeenTo(cities.length)),
@@ -149,6 +119,7 @@ class _MeScreenState extends State<MeScreen> {
           checkins: checkins,
           trips: trips,
           me: me,
+          name: name ?? L10n.meUnnamed,
           liked: _liked,
           saved: _savedPosts,
           onLike: (c) => setState(() => _liked.contains(c.id) ? _liked.remove(c.id) : _liked.add(c.id)),
@@ -230,15 +201,63 @@ class _MeScreenState extends State<MeScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
   }
 
-  Future<void> _openEdit(BuildContext context) async {
+  /// Phần hồ sơ khi đã đọc xong: ảnh và giới thiệu, hai số theo dõi (ẩn khi máy chủ không trả số), nút Sửa hồ sơ.
+  List<Widget> _profileSection(BuildContext context, MyProfile p, MeProfile me) {
+    final bio = p.bio ?? '';
+    final followers = p.followerCount;
+    final following = p.followingCount;
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            MeAvatar(photo: me.photo, onTap: () => _openPhoto(context)),
+            const SizedBox(width: 18),
+            Expanded(
+              child: bio.isNotEmpty ? _Bio(bio: bio) : _AddBio(onTap: () => _openEdit(context, p)),
+            ),
+          ],
+        ),
+      ),
+      // Hai số chỉ hiện khi có cả hai; chạm chưa mở danh sách (TASK-016 Q2: danh sách theo dõi là phiếu sau).
+      if (followers != null && following != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+          child: Row(
+            children: [
+              Flexible(child: _FollowerCount(count: followers, label: L10n.meFollowersUnit)),
+              const SizedBox(width: 20),
+              Flexible(child: _FollowerCount(count: following, label: L10n.meFollowingUnit)),
+            ],
+          ),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+        child: SizedBox(
+          width: double.infinity,
+          child: AppButton(
+            label: L10n.meEdit,
+            icon: Icons.edit_outlined,
+            variant: AppButtonVariant.tonal,
+            onPressed: () => _openEdit(context, p),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Future<void> _openEdit(BuildContext context, MyProfile profile) async {
     final state = AppScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
     await showAppSheet<void>(
       context: context,
       child: EditSheet(
-        profile: state.me.copy(),
-        onSave: (edited) {
-          state.saveMe(edited);
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.meProfileSaved)));
+        profile: profile,
+        photo: state.me.photo,
+        onSaved: (_, photo) {
+          if (photo != state.me.photo) state.changeMePhoto(photo);
+          messenger.showSnackBar(const SnackBar(content: Text(L10n.meProfileSaved)));
         },
       ),
     );
@@ -260,23 +279,6 @@ class _MeScreenState extends State<MeScreen> {
               action: SnackBarAction(label: L10n.meUndo, onPressed: () => state.changeMePhoto(before)),
             ));
         },
-      ),
-    );
-  }
-
-  Future<void> _openFollowers(BuildContext context, {required bool following}) async {
-    final state = AppScope.read(context);
-    await showAppSheet<void>(
-      context: context,
-      // Tấm đọc thẳng hồ sơ đang lưu: dựng lại mỗi khi theo dõi/bỏ theo dõi để
-      // nhãn nút đổi ngay (như `folw36` vẽ lại tấm của prototype).
-      child: AnimatedBuilder(
-        animation: state,
-        builder: (_, _) => FollowersSheet(
-          following: following,
-          profile: state.me,
-          onToggle: state.toggleFollow,
-        ),
       ),
     );
   }
@@ -332,8 +334,11 @@ class _Header extends StatelessWidget {
     required this.onSettings,
   });
 
-  final String name;
-  final String username;
+  /// `null` khi hồ sơ chưa đọc xong hoặc đọc lỗi: chưa hiện tên nào, không hiện tên mẫu.
+  final String? name;
+
+  /// `null` khi chưa đặt tên người dùng: ẩn dòng "@…".
+  final String? username;
   final VoidCallback onSaved;
   final VoidCallback onWallet;
   final VoidCallback onSettings;
@@ -350,12 +355,13 @@ class _Header extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  name,
+                  name ?? '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.headlineXs.copyWith(letterSpacing: -0.5),
                 ),
-                Text('@$username', style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary)),
+                if (username != null)
+                  Text('@$username', style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary)),
               ],
             ),
           ),
@@ -368,49 +374,15 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// Giới thiệu ngắn. Instagram, Facebook chưa có trong contract nên chưa hiện (TASK-016 Q1).
 class _Bio extends StatelessWidget {
-  const _Bio({required this.me});
+  const _Bio({required this.bio});
 
-  final MeProfile me;
+  final String bio;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (me.bio.isNotEmpty)
-          Text(me.bio, style: AppTypography.body.copyWith(color: AppColors.textPrimary)),
-        if (me.instagram.isNotEmpty || me.facebook.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Row(
-              children: [
-                if (me.instagram.isNotEmpty)
-                  IconButton(
-                    onPressed: () => _open(context, L10n.meInstagram),
-                    tooltip: L10n.meOpenProfileLink(L10n.meInstagram),
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.camera_alt_outlined),
-                    color: AppColors.primary,
-                  ),
-                if (me.facebook.isNotEmpty)
-                  IconButton(
-                    onPressed: () => _open(context, L10n.meFacebook),
-                    tooltip: L10n.meOpenProfileLink(L10n.meFacebook),
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.facebook),
-                    color: AppColors.primary,
-                  ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  void _open(BuildContext context, String label) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L10n.meOpening(label))));
+    return Text(bio, style: AppTypography.body.copyWith(color: AppColors.textPrimary));
   }
 }
 
@@ -436,16 +408,14 @@ class _AddBio extends StatelessWidget {
 }
 
 class _FollowerCount extends StatelessWidget {
-  const _FollowerCount({required this.count, required this.label, required this.onTap});
+  const _FollowerCount({required this.count, required this.label});
 
   final int count;
   final String label;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
+    return MergeSemantics(
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Row(
@@ -530,6 +500,7 @@ class _Body extends StatelessWidget {
     required this.checkins,
     required this.trips,
     required this.me,
+    required this.name,
     required this.liked,
     required this.saved,
     required this.onLike,
@@ -544,6 +515,9 @@ class _Body extends StatelessWidget {
   final List<Checkin> checkins;
   final List<Trip> trips;
   final MeProfile me;
+
+  /// Tên hiển thị trên thẻ check-in của mình, lấy từ hồ sơ máy chủ.
+  final String name;
   final Set<String> liked;
   final Set<String> saved;
   final ValueChanged<Checkin> onLike;
@@ -561,7 +535,7 @@ class _Body extends StatelessWidget {
           key: ValueKey(c.id),
           checkin: c,
           avatarPhoto: me.photo,
-          avatarName: me.name,
+          avatarName: name,
           liked: liked.contains(c.id),
           saved: saved.contains(c.id),
           onLike: () => onLike(c),

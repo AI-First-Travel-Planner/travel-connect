@@ -1,0 +1,35 @@
+import '../../../core/network/api_client.dart';
+import '../../../core/result/result.dart';
+import 'dto/community_profile_dto.dart';
+
+/// Đường dẫn community-api cho trang cá nhân của mình, gom một chỗ.
+abstract final class CommunityProfilePaths {
+  static const _base = '/api/app/v1/community';
+  static const me = '$_base/me/profile';
+  static String availability(String username) => '$_base/usernames/${Uri.encodeComponent(username)}/availability';
+}
+
+/// Client HTTP typed cho `community-api.md` v0.1.3 §2.1. Chỉ tầng `data` được gọi lớp này (rule 03 luật 2).
+class CommunityProfileApi {
+  const CommunityProfileApi(this._client);
+
+  final ApiClient _client;
+
+  Future<Result<CommunityProfileDto>> getMine() => _client.get(CommunityProfilePaths.me, parse: _profile);
+
+  /// PUT thay cả hồ sơ, tự idempotent nên không gửi `Idempotency-Key`. Không gửi `profileVisibility`:
+  /// vắng thì máy chủ giữ giá trị cũ. `bio` luôn có khoá, `null` là xoá giới thiệu.
+  Future<Result<CommunityProfileDto>> putMine({required String displayName, required String username, String? bio}) =>
+      _client.put(
+        CommunityProfilePaths.me,
+        body: <String, Object?>{'displayName': displayName, 'username': username, 'bio': bio},
+        parse: _profile,
+      );
+
+  Future<Result<UsernameAvailabilityDto>> availability(String username) => _client.get(
+        CommunityProfilePaths.availability(username),
+        parse: (data) => UsernameAvailabilityDto.fromJson(data! as Map<String, dynamic>),
+      );
+
+  static CommunityProfileDto _profile(Object? data) => CommunityProfileDto.fromJson(data! as Map<String, dynamic>);
+}
