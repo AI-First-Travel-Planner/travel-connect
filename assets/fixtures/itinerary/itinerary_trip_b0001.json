@@ -1,0 +1,242 @@
+{
+  "success": true,
+  "data": {
+    "tripId": "01900000-0000-7000-8000-0000000b0001",
+    "version": 7,
+    "timezone": "Asia/Ho_Chi_Minh",
+    "mismatch": { "isMismatched": false, "reasons": [] },
+    "days": [
+      {
+        "date": "2027-01-10",
+        "dayIndex": 1,
+        "destinationId": "01900000-0000-7000-8000-000000000002",
+        "isIntercityTravelDay": false,
+        "activities": [
+          {
+            "id": "01900000-0000-7000-8000-0000000a1001",
+            "version": 3,
+            "position": 1,
+            "kind": "attraction",
+            "date": "2027-01-10",
+            "startTime": "08:30",
+            "endTime": "10:30",
+            "durationMinutes": 120,
+            "place": {
+              "id": "01900000-0000-7000-8000-0000000e0201",
+              "origin": "catalog",
+              "type": "attraction",
+              "name": "Bán đảo Sơn Trà",
+              "destinationId": "01900000-0000-7000-8000-000000000002",
+              "coordinates": { "lat": 16.1167, "lng": 108.2667 },
+              "openingHours": {
+                "status": "known",
+                "weekly": [
+                  { "dayOfWeek": 1, "isClosed": false, "periods": [{ "open": "06:00", "close": "18:00" }] },
+                  { "dayOfWeek": 2, "isClosed": false, "periods": [{ "open": "06:00", "close": "18:00" }] },
+                  { "dayOfWeek": 3, "isClosed": false, "periods": [{ "open": "06:00", "close": "18:00" }] },
+                  { "dayOfWeek": 4, "isClosed": false, "periods": [{ "open": "06:00", "close": "18:00" }] },
+                  { "dayOfWeek": 5, "isClosed": false, "periods": [{ "open": "06:00", "close": "18:00" }] },
+                  { "dayOfWeek": 6, "isClosed": false, "periods": [{ "open": "06:00", "close": "18:00" }] },
+                  { "dayOfWeek": 7, "isClosed": false, "periods": [{ "open": "06:00", "close": "18:00" }] }
+                ],
+                "closedDates": []
+              },
+              "visitDuration": { "minutes": 120, "status": "known", "source": "catalog", "updatedAt": "2026-11-01T00:00:00Z" },
+              "price": { "amountVnd": null, "status": "unknown", "unit": "per_person", "isEstimate": true, "source": null, "updatedAt": null },
+              "rating": 4.6,
+              "ratingCount": 2140,
+              "providerUrl": null,
+              "source": "catalog",
+              "updatedAt": "2026-11-01T00:00:00Z"
+            },
+            "tourId": null,
+            "isPinned": true,
+            "isManuallyEdited": false,
+            "backup": null,
+            "note": null,
+            "budgetVnd": null,
+            "warnings": [
+              { "type": "time_overlap", "relatedActivityId": "01900000-0000-7000-8000-0000000a1002", "suggestedStartTime": "08:00" }
+            ]
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000a1002",
+            "version": 2,
+            "position": 2,
+            "kind": "attraction",
+            "date": "2027-01-10",
+            "startTime": "10:00",
+            "endTime": "11:00",
+            "durationMinutes": 60,
+            "place": {
+              "id": "01900000-0000-7000-8000-0000000e0202",
+              "origin": "catalog",
+              "type": "attraction",
+              "name": "Bảo tàng Điêu khắc Chăm",
+              "destinationId": "01900000-0000-7000-8000-000000000002",
+              "coordinates": { "lat": 16.0603, "lng": 108.2236 },
+              "openingHours": {
+                "status": "known",
+                "weekly": [
+                  { "dayOfWeek": 1, "isClosed": false, "periods": [{ "open": "07:30", "close": "17:00" }] },
+                  { "dayOfWeek": 2, "isClosed": false, "periods": [{ "open": "07:30", "close": "17:00" }] },
+                  { "dayOfWeek": 3, "isClosed": false, "periods": [{ "open": "07:30", "close": "17:00" }] },
+                  { "dayOfWeek": 4, "isClosed": false, "periods": [{ "open": "07:30", "close": "17:00" }] },
+                  { "dayOfWeek": 5, "isClosed": false, "periods": [{ "open": "07:30", "close": "17:00" }] },
+                  { "dayOfWeek": 6, "isClosed": false, "periods": [{ "open": "07:30", "close": "17:00" }] },
+                  { "dayOfWeek": 7, "isClosed": false, "periods": [{ "open": "07:30", "close": "17:00" }] }
+                ],
+                "closedDates": []
+              },
+              "visitDuration": { "minutes": 60, "status": "known", "source": "catalog", "updatedAt": "2026-11-01T00:00:00Z" },
+              "price": { "amountVnd": 60000, "status": "known", "unit": "per_person", "isEstimate": false, "source": "catalog", "updatedAt": "2026-11-01T00:00:00Z" },
+              "rating": 4.5,
+              "ratingCount": 3120,
+              "providerUrl": null,
+              "source": "catalog",
+              "updatedAt": "2026-11-01T00:00:00Z"
+            },
+            "tourId": null,
+            "isPinned": false,
+            "isManuallyEdited": false,
+            "backup": null,
+            "note": null,
+            "budgetVnd": null,
+            "warnings": [
+              { "type": "time_overlap", "relatedActivityId": "01900000-0000-7000-8000-0000000a1001", "suggestedStartTime": "10:30" }
+            ]
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000a1004",
+            "version": 1,
+            "position": 3,
+            "kind": "dining",
+            "date": "2027-01-10",
+            "startTime": "12:00",
+            "endTime": "13:00",
+            "durationMinutes": 60,
+            "place": {
+              "id": "01900000-0000-7000-8000-0000000e0101",
+              "origin": "catalog",
+              "type": "dining",
+              "name": "Quán Bà Dưỡng",
+              "destinationId": "01900000-0000-7000-8000-000000000002",
+              "coordinates": { "lat": 16.0678, "lng": 108.2208 },
+              "interestTags": ["food"],
+              "dishes": ["Mì Quảng"],
+              "openingHours": { "status": "unknown", "weekly": null, "closedDates": [] },
+              "visitDuration": { "minutes": null, "status": "unknown", "source": null, "updatedAt": null },
+              "price": { "amountVnd": 45000, "status": "known", "unit": "per_person", "isEstimate": true, "source": "catalog", "updatedAt": "2026-11-01T00:00:00Z" },
+              "rating": 4.4,
+              "ratingCount": 312,
+              "providerUrl": null,
+              "source": "catalog",
+              "updatedAt": "2026-11-01T00:00:00Z"
+            },
+            "tourId": null,
+            "isPinned": false,
+            "isManuallyEdited": false,
+            "backup": null,
+            "note": null,
+            "budgetVnd": null,
+            "warnings": [
+              { "type": "opening_hours_unknown", "relatedActivityId": null, "suggestedStartTime": null }
+            ]
+          }
+        ],
+        "legs": [
+          {
+            "id": "01900000-0000-7000-8000-0000000a2001",
+            "origin": "computed",
+            "fromActivityId": "01900000-0000-7000-8000-0000000a1001",
+            "toActivityId": "01900000-0000-7000-8000-0000000a1002",
+            "transportMode": "motorbike"
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000a2002",
+            "origin": "computed",
+            "fromActivityId": "01900000-0000-7000-8000-0000000a1002",
+            "toActivityId": "01900000-0000-7000-8000-0000000a1004",
+            "transportMode": null
+          }
+        ],
+        "diningOptions": []
+      },
+      {
+        "date": "2027-01-11",
+        "dayIndex": 2,
+        "destinationId": "01900000-0000-7000-8000-000000000002",
+        "isIntercityTravelDay": false,
+        "activities": [],
+        "legs": [],
+        "diningOptions": []
+      },
+      {
+        "date": "2027-01-12",
+        "dayIndex": 3,
+        "destinationId": "01900000-0000-7000-8000-000000000002",
+        "isIntercityTravelDay": false,
+        "activities": [
+          {
+            "id": "01900000-0000-7000-8000-0000000a1005",
+            "version": 1,
+            "position": 1,
+            "kind": "attraction",
+            "date": "2027-01-12",
+            "startTime": "08:00",
+            "endTime": "10:00",
+            "durationMinutes": 120,
+            "place": {
+              "id": "01900000-0000-7000-8000-0000000e0204",
+              "origin": "catalog",
+              "type": "attraction",
+              "name": "Ngũ Hành Sơn",
+              "destinationId": "01900000-0000-7000-8000-000000000002",
+              "coordinates": { "lat": 16.0034, "lng": 108.2638 },
+              "openingHours": {
+                "status": "known",
+                "weekly": [
+                  { "dayOfWeek": 1, "isClosed": false, "periods": [{ "open": "07:00", "close": "17:30" }] },
+                  { "dayOfWeek": 2, "isClosed": false, "periods": [{ "open": "07:00", "close": "17:30" }] },
+                  { "dayOfWeek": 3, "isClosed": false, "periods": [{ "open": "07:00", "close": "17:30" }] },
+                  { "dayOfWeek": 4, "isClosed": false, "periods": [{ "open": "07:00", "close": "17:30" }] },
+                  { "dayOfWeek": 5, "isClosed": false, "periods": [{ "open": "07:00", "close": "17:30" }] },
+                  { "dayOfWeek": 6, "isClosed": false, "periods": [{ "open": "07:00", "close": "17:30" }] },
+                  { "dayOfWeek": 7, "isClosed": false, "periods": [{ "open": "07:00", "close": "17:30" }] }
+                ],
+                "closedDates": []
+              },
+              "visitDuration": { "minutes": 120, "status": "known", "source": "catalog", "updatedAt": "2026-11-01T00:00:00Z" },
+              "price": { "amountVnd": 40000, "status": "known", "unit": "per_person", "isEstimate": false, "source": "catalog", "updatedAt": "2026-11-01T00:00:00Z" },
+              "rating": 4.6,
+              "ratingCount": 18000,
+              "providerUrl": null,
+              "source": "catalog",
+              "updatedAt": "2026-11-01T00:00:00Z"
+            },
+            "tourId": null,
+            "isPinned": false,
+            "isManuallyEdited": false,
+            "backup": null,
+            "note": null,
+            "budgetVnd": null,
+            "warnings": []
+          }
+        ],
+        "legs": [],
+        "diningOptions": []
+      }
+    ],
+    "unscheduledSuggestions": [
+      {
+        "id": "01900000-0000-7000-8000-0000000a3001",
+        "place": { "id": "01900000-0000-7000-8000-0000000e0203", "origin": "catalog", "type": "attraction", "name": "Chợ Hàn" },
+        "reason": "visit_duration_unknown",
+        "date": null
+      }
+    ],
+    "lodgingOptions": [],
+    "selectedAt": "2026-12-17T08:30:00Z",
+    "updatedAt": "2026-12-17T09:40:00Z"
+  }
+}

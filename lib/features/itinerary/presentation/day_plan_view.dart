@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
@@ -10,6 +14,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../state/activity_detail_controller.dart';
+import 'activity_detail_screen.dart';
 
 /// Khung chung của màn lịch từng ngày (RD-63), dùng cho hai lúc:
 /// [saved] = false là phương án đang xem/sửa (detail), true là lịch trình đã lưu (itinerary).
@@ -26,6 +32,7 @@ class DayPlanView extends StatefulWidget {
     this.coverKey,
     this.onChoose,
     this.onRedo,
+    this.tripId,
   });
 
   final List<PlanDay> days;
@@ -43,6 +50,9 @@ class DayPlanView extends StatefulWidget {
   final VoidCallback? onChoose;
   final VoidCallback? onRedo;
 
+  /// Có khi là lịch đã lưu: bấm một nơi mở RD-57 (TASK-028).
+  final String? tripId;
+
   @override
   State<DayPlanView> createState() => DayPlanViewState();
 }
@@ -59,6 +69,42 @@ class DayPlanViewState extends State<DayPlanView> {
 
   static const _legMinutes = 15;
 
+  /// RD-57: sửa đi qua repository; khi quay lại vẽ lại từ dữ liệu đã đổi, kết quả xoá hiện kèm Hoàn tác.
+  Future<void> _openDetail(Stop s) async {
+    final tripId = widget.tripId!;
+    final result = await Navigator.of(context).push<ActivityDetailResult>(
+      MaterialPageRoute(builder: (_) => ActivityDetailScreen(tripId: tripId, activityId: '${s.id}', city: widget.city)),
+    );
+    if (!mounted) return;
+    setState(() {});
+    if (result == null) return;
+    final token = result.undoToken;
+    final editor = ProviderScope.containerOf(context, listen: false).read(itineraryEditorProvider);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(result.message),
+        duration: activityUndoDuration,
+        action: token == null
+            ? null
+            : SnackBarAction(
+                label: L10n.undo,
+                onPressed: () async {
+                  final undone = await editor.undo(tripId, token);
+                  if (!mounted) return;
+                  setState(() {});
+                  if (undone case Err(:final failure)) {
+                    // Hết hạn, lịch đã đổi tiếp: máy chủ gửi câu riêng (TASK-028 §7).
+                    final text = failure is OfflineFailure
+                        ? context.l10n.stateOfflineMessage
+                        : failure.displayMessage ?? context.l10n.stateErrorMessage;
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+                  }
+                },
+              ),
+      ));
+  }
+
   List<String> _warnings(Stop s, List<Stop> day) {
     final clash = day.where((x) => x.id != s.id && s.time < x.time + x.length && x.time < s.time + s.length).map((x) => x.name);
     return [
@@ -68,6 +114,10 @@ class DayPlanViewState extends State<DayPlanView> {
   }
 
   void _editStop(Stop s) {
+    if (widget.saved && widget.tripId != null) {
+      _openDetail(s);
+      return;
+    }
     setState(() {
       final day = _current.stops;
       final index = day.indexOf(s);

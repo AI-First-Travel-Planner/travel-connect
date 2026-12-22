@@ -1,0 +1,134 @@
+// ignore_for_file: invalid_annotation_target
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'itinerary_dto.freezed.dart';
+part 'itinerary_dto.g.dart';
+
+// DTO đọc đúng các field TASK-028 §5 dùng từ `itinerary.md` v0.1-draft; field khác bỏ qua.
+// Enum giữ dạng chuỗi để mapper đổi giá trị lạ thành "chưa xác định" thay vì lỗi.
+
+@freezed
+abstract class ItineraryDto with _$ItineraryDto {
+  @JsonSerializable(explicitToJson: true)
+  const factory ItineraryDto({
+    required String tripId,
+    required int version,
+    @Default(<ItineraryDayDto>[]) List<ItineraryDayDto> days,
+  }) = _ItineraryDto;
+  factory ItineraryDto.fromJson(Map<String, dynamic> json) => _$ItineraryDtoFromJson(json);
+}
+
+@freezed
+abstract class ItineraryDayDto with _$ItineraryDayDto {
+  @JsonSerializable(explicitToJson: true)
+  const factory ItineraryDayDto({
+    required String date,
+    required int dayIndex,
+    required String destinationId,
+    @Default(<ActivityDto>[]) List<ActivityDto> activities,
+    @Default(<LegDto>[]) List<LegDto> legs,
+  }) = _ItineraryDayDto;
+  factory ItineraryDayDto.fromJson(Map<String, dynamic> json) => _$ItineraryDayDtoFromJson(json);
+}
+
+@freezed
+abstract class ActivityDto with _$ActivityDto {
+  @JsonSerializable(explicitToJson: true)
+  const factory ActivityDto({
+    required String id,
+    required int version,
+    required int position,
+    required String kind,
+    required String date,
+    required String startTime,
+    required String endTime,
+    int? durationMinutes,
+    required PlaceDto place,
+    required bool isPinned,
+    @Default(<ActivityWarningDto>[]) List<ActivityWarningDto> warnings,
+    ActivityBackupDto? backup,
+    String? note,
+    int? budgetVnd,
+  }) = _ActivityDto;
+  factory ActivityDto.fromJson(Map<String, dynamic> json) => _$ActivityDtoFromJson(json);
+}
+
+@freezed
+abstract class ActivityBackupDto with _$ActivityBackupDto {
+  @JsonSerializable(explicitToJson: true)
+  const factory ActivityBackupDto({required PlaceDto place}) = _ActivityBackupDto;
+  factory ActivityBackupDto.fromJson(Map<String, dynamic> json) => _$ActivityBackupDtoFromJson(json);
+}
+
+@freezed
+abstract class PlaceDto with _$PlaceDto {
+  @JsonSerializable(explicitToJson: true)
+  const factory PlaceDto({
+    required String id,
+    String? origin,
+    String? type,
+    required String name,
+    String? destinationId,
+    double? rating,
+    int? ratingCount,
+    OpeningHoursDto? openingHours,
+    PriceDto? price,
+    String? providerUrl,
+  }) = _PlaceDto;
+  factory PlaceDto.fromJson(Map<String, dynamic> json) => _$PlaceDtoFromJson(json);
+}
+
+@freezed
+abstract class OpeningHoursDto with _$OpeningHoursDto {
+  @JsonSerializable(explicitToJson: true)
+  const factory OpeningHoursDto({
+    required String status,
+    List<OpeningDayDto>? weekly,
+    @Default(<String>[]) List<String> closedDates,
+  }) = _OpeningHoursDto;
+  factory OpeningHoursDto.fromJson(Map<String, dynamic> json) => _$OpeningHoursDtoFromJson(json);
+}
+
+@freezed
+abstract class OpeningDayDto with _$OpeningDayDto {
+  @JsonSerializable(explicitToJson: true)
+  const factory OpeningDayDto({
+    required int dayOfWeek,
+    required bool isClosed,
+    @Default(<OpeningPeriodDto>[]) List<OpeningPeriodDto> periods,
+  }) = _OpeningDayDto;
+  factory OpeningDayDto.fromJson(Map<String, dynamic> json) => _$OpeningDayDtoFromJson(json);
+}
+
+@freezed
+abstract class OpeningPeriodDto with _$OpeningPeriodDto {
+  const factory OpeningPeriodDto({required String open, required String close}) = _OpeningPeriodDto;
+  factory OpeningPeriodDto.fromJson(Map<String, dynamic> json) => _$OpeningPeriodDtoFromJson(json);
+}
+
+@freezed
+abstract class PriceDto with _$PriceDto {
+  const factory PriceDto({int? amountVnd, required String status}) = _PriceDto;
+  factory PriceDto.fromJson(Map<String, dynamic> json) => _$PriceDtoFromJson(json);
+}
+
+@freezed
+abstract class ActivityWarningDto with _$ActivityWarningDto {
+  const factory ActivityWarningDto({
+    required String type,
+    String? relatedActivityId,
+    String? suggestedStartTime,
+  }) = _ActivityWarningDto;
+  factory ActivityWarningDto.fromJson(Map<String, dynamic> json) => _$ActivityWarningDtoFromJson(json);
+}
+
+@freezed
+abstract class LegDto with _$LegDto {
+  const factory LegDto({
+    required String id,
+    String? fromActivityId,
+    String? toActivityId,
+    String? transportMode,
+  }) = _LegDto;
+  factory LegDto.fromJson(Map<String, dynamic> json) => _$LegDtoFromJson(json);
+}

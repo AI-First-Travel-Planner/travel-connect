@@ -1,0 +1,407 @@
+// TASK-028 · TC-07 → TC-14: màn RD-57 Chi tiết hoạt động (khung 57, 57b, 57d, 57e, 57g, 57i) và lối vào từ RD-63.
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/app/app_itinerary_source.dart';
+import 'package:travel_connect/app/app_state.dart';
+import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/mock/fixture_loader.dart';
+import 'package:travel_connect/core/mock/mock_scenario.dart';
+import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/core/widgets/skeleton.dart';
+import 'package:travel_connect/features/itinerary/data/fake_itinerary_repository.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
+import 'package:travel_connect/features/itinerary/presentation/activity_detail_screen.dart';
+import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
+import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
+
+const _offline = 'Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.';
+const _error = 'Đã có lỗi xảy ra. Vui lòng thử lại.';
+const _cham = '01900000-0000-7000-8000-0000000a1002';
+
+var _scenario = MockScenario.normal;
+
+FakeItineraryRepository _fixtureRepo({Duration delay = Duration.zero}) => FakeItineraryRepository(
+      loader: FixtureLoader(rootBundle, delay),
+      scenario: () => _scenario,
+    );
+
+Widget _host(Widget home, {required FakeItineraryRepository repo, AppState? state, double textScale = 1}) {
+  final appState = state ?? AppState();
+  return ProviderScope(
+    retry: (_, _) => null,
+    overrides: [
+      itineraryRepositoryProvider.overrideWithValue(repo),
+      localItinerarySourceProvider.overrideWithValue(AppItinerarySource.of(appState)),
+    ],
+    child: AppScope(
+      state: appState,
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        locale: const Locale('vi'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: home,
+      ),
+    ),
+  );
+}
+
+/// Chuyến cục bộ 2 ngày từ 25/12: Phố cổ, Cao lầu Cô Sáu; Rừng dừa.
+(AppState, Trip) _localTrip() {
+  final state = AppState();
+  final trip = Trip(
+    id: 5,
+    destinations: const [Destination(name: 'Hội An', province: 'Đà Nẵng')],
+    start: DateTime(2026, 12, 25),
+    end: DateTime(2026, 12, 26),
+    people: 2,
+    planName: 'Cân bằng',
+    days: [
+      PlanDay(date: DateTime(2026, 12, 25), stops: [
+        Stop(id: 1, name: 'Phố cổ', time: 480, length: 120, kind: StopKind.spot, address: 'Hội An'),
+        Stop(id: 2, name: 'Cao lầu Cô Sáu', time: 690, length: 60, kind: StopKind.eat, address: 'Hội An'),
+      ]),
+      PlanDay(date: DateTime(2026, 12, 26), stops: [
+        Stop(id: 3, name: 'Rừng dừa', time: 540, length: 90, kind: StopKind.spot, address: 'Hội An'),
+      ]),
+    ],
+  );
+  state.trips.add(trip);
+  return (state, trip);
+}
+
+void _test(String description, Future<void> Function(WidgetTester) body, {Size size = const Size(1200, 2400)}) {
+  testWidgets(description, (tester) async {
+    _scenario = MockScenario.normal;
+    // rootBundle giữ Future đọc asset từ zone của test trước; không xoá thì test sau treo ở đang tải.
+    rootBundle.clear();
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await body(tester);
+  });
+}
+
+/// RD-63 đã lưu tràn bìa dưới ~516dp (BUG-019, lỗi có sẵn ở `day_plan_view.dart`); test đi qua RD-63 dùng khổ 600dp, sửa xong thì bỏ.
+const _rd63Size = Size(1800, 2400);
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Finder _pinSwitch() => find.byType(Switch);
+
+/// Dòng hoạt động trong RD-63; mục "Phổ biến" gắn cứng cũng có chữ "Phố cổ" nên không tìm theo chữ trần.
+Finder _stopRow(String name) => find.descendant(
+      of: find.byWidgetPredicate((w) => w.runtimeType.toString() == '_StopRow'),
+      matching: find.text(name),
+    );
+
+void main() {
+  _test('TC-07 · đang tải → mất mạng → Thử lại → có dữ liệu; lỗi → Thử lại', (tester) async {
+    final repo = _fixtureRepo(delay: const Duration(seconds: 1));
+    await tester.pumpWidget(_host(ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: _cham), repo: repo));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(Skeleton), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Bảo tàng Điêu khắc Chăm'), findsWidgets);
+
+    for (final (mode, message) in [(MockScenario.offline, _offline), (MockScenario.error, _error)]) {
+      _scenario = mode;
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_host(ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: _cham), repo: _fixtureRepo()));
+      await tester.pumpAndSettle();
+      expect(find.text(message), findsOneWidget);
+      _scenario = MockScenario.normal;
+      await _tap(tester, find.text(L10n.retry));
+      expect(find.text(message), findsNothing);
+      expect(find.text('Bảo tàng Điêu khắc Chăm'), findsWidgets);
+    }
+  });
+
+  _test('TC-08 · RD-63 lịch đã lưu → chạm thẻ → RD-57 → bật Cố định → quay lại có icon ghim', (tester) async {
+    final (state, trip) = _localTrip();
+    final repo = FakeItineraryRepository(local: AppItinerarySource.of(state), scenario: () => _scenario);
+    await tester.pumpWidget(_host(ItineraryScreen(trip: trip), repo: repo, state: state));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.push_pin), findsNothing);
+
+    await _tap(tester, _stopRow('Phố cổ'));
+    expect(find.byType(ActivityDetailScreen), findsOneWidget);
+    expect(find.text('25 thg 12'), findsOneWidget);
+    expect(find.text('08:00'), findsOneWidget);
+    expect(find.text('2 giờ'), findsOneWidget);
+    expect(find.text(L10n.pin), findsOneWidget);
+    expect(find.text(L10n.activityPinHint), findsOneWidget);
+    expect(find.bySemanticsLabel('${L10n.activityChipDay}: 25 thg 12'), findsOneWidget);
+    // Nơi đầu ngày không có chip phương tiện.
+    expect(find.text(L10n.activityPickTransport), findsNothing);
+
+    await _tap(tester, _pinSwitch());
+    expect(tester.widget<Switch>(_pinSwitch()).value, isTrue);
+    expect(trip.days.first.stops.first.pinned, isTrue);
+
+    await _tap(tester, find.byTooltip(L10n.back));
+    expect(find.byType(DayPlanView), findsOneWidget);
+    expect(find.byIcon(Icons.push_pin), findsOneWidget);
+  }, size: _rd63Size);
+
+  _test('nơi thứ hai trong ngày có chip phương tiện, chưa chọn thì "Chọn phương tiện"', (tester) async {
+    await tester.pumpWidget(_host(ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: _cham), repo: _fixtureRepo()));
+    await tester.pumpAndSettle();
+    expect(find.text(L10n.transportMotorbike), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(_host(
+      const ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: '01900000-0000-7000-8000-0000000a1004'),
+      repo: _fixtureRepo(),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text(L10n.activityPickTransport), findsOneWidget);
+    expect(find.text('Giờ mở cửa · CN'), findsNothing);
+    expect(find.text(L10n.activityOpeningUnknown), findsOneWidget);
+    expect(find.text('4.4 (312)'), findsOneWidget);
+  });
+
+  _test('TC-09 · trùng giờ → "Đổi sang 10:30" → Hoàn tác trả giờ cũ', (tester) async {
+    await tester.pumpWidget(_host(ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: _cham), repo: _fixtureRepo()));
+    await tester.pumpAndSettle();
+    expect(find.text(L10n.activityOverlapWith('Bán đảo Sơn Trà')), findsOneWidget);
+    expect(find.text('Giờ mở cửa · CN'), findsOneWidget);
+    expect(find.text('07:30–17:00'), findsOneWidget);
+    expect(find.text('10:00'), findsOneWidget);
+
+    await _tap(tester, find.text(L10n.activityShiftTo('10:30')));
+    expect(find.text(L10n.activityStartsAt('10:30')), findsOneWidget);
+    expect(find.text('10:30'), findsOneWidget);
+    expect(find.text(L10n.activityOverlapWith('Bán đảo Sơn Trà')), findsNothing);
+
+    await _tap(tester, find.text(L10n.undo));
+    expect(find.text('10:00'), findsOneWidget);
+    expect(find.text(L10n.activityOverlapWith('Bán đảo Sơn Trà')), findsOneWidget);
+  });
+
+  _test('không có giờ gợi ý thì chỉ cảnh báo, không có nút đổi', (tester) async {
+    final (state, trip) = _localTrip();
+    // Cao lầu dời về 08:30 trùng Phố cổ; hai nơi chiếm gần cả ngày nên không còn giờ trống.
+    trip.days.first.stops
+      ..first.length = 900
+      ..last.time = 510
+      ..last.length = 900;
+    final repo = FakeItineraryRepository(local: AppItinerarySource.of(state), scenario: () => _scenario);
+    await tester.pumpWidget(_host(const ActivityDetailScreen(tripId: '5', activityId: '2'), repo: repo, state: state));
+    await tester.pumpAndSettle();
+    expect(find.text(L10n.activityOverlapWith('Phố cổ')), findsOneWidget);
+    expect(find.textContaining('Đổi sang'), findsNothing);
+  });
+
+  _test('TC-10 · chọn giờ ở hộp rồi Xong; chuyển sang ngày 3', (tester) async {
+    await tester.pumpWidget(_host(ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: _cham), repo: _fixtureRepo()));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, find.bySemanticsLabel('${L10n.activityChipStart}: 10:00'));
+    expect(find.text(L10n.activityPickTime), findsOneWidget);
+    await tester.drag(find.byKey(const Key('activity-hour-wheel')), const Offset(0, -activityWheelItemExtent));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text(L10n.done));
+    expect(find.text(L10n.activityStartsAt('11:00')), findsOneWidget);
+    expect(find.text('11:00'), findsOneWidget);
+
+    await _tap(tester, find.bySemanticsLabel('${L10n.activityChipStay}: 1 giờ'));
+    expect(find.text(L10n.activityStayFor), findsOneWidget);
+    await _tap(tester, find.text('1 giờ 30 phút'));
+    expect(find.text('1 giờ 30 phút'), findsOneWidget);
+
+    await _tap(tester, find.text('10 thg 1'));
+    expect(find.text(L10n.activityMoveDay), findsOneWidget);
+    expect(find.text('Chủ nhật, 10 thg 1'), findsOneWidget);
+    await _tap(tester, find.text('${L10n.dayN} 3'));
+    expect(find.text(L10n.activityMovedToDay(3)), findsOneWidget);
+    expect(find.text('12 thg 1'), findsOneWidget);
+  });
+
+  _test('TC-11 · menu tuỳ chọn: khoá "Đưa lên trước" ở nơi đầu; đổi thứ tự; xoá về RD-63 rồi Hoàn tác', (tester) async {
+    final (state, trip) = _localTrip();
+    final repo = FakeItineraryRepository(local: AppItinerarySource.of(state), scenario: () => _scenario);
+    await tester.pumpWidget(_host(ItineraryScreen(trip: trip), repo: repo, state: state));
+    await tester.pumpAndSettle();
+    await _tap(tester, _stopRow('Phố cổ'));
+
+    await _tap(tester, find.byTooltip(L10n.activityOptions));
+    PopupMenuItem<Object?> item(String text) =>
+        tester.widget(find.ancestor(of: find.text(text), matching: find.byWidgetPredicate((w) => w is PopupMenuItem)));
+    expect(item(L10n.activityMoveUp).enabled, isFalse);
+    expect(item(L10n.activityMoveDown).enabled, isTrue);
+    await _tap(tester, find.text(L10n.activityMoveDown));
+    expect(find.text(L10n.activityReordered), findsOneWidget);
+    expect(trip.days.first.stops.map((s) => s.name), ['Cao lầu Cô Sáu', 'Phố cổ']);
+    expect(trip.days.first.stops.map((s) => s.time), [690, 480]);
+
+    await _tap(tester, find.byTooltip(L10n.activityOptions));
+    expect(item(L10n.activityMoveUp).enabled, isTrue);
+    expect(item(L10n.activityMoveDown).enabled, isFalse);
+    await _tap(tester, find.text(L10n.activityDelete));
+    expect(find.text(L10n.activityDeleteTitle('Phố cổ')), findsOneWidget);
+    expect(find.text(L10n.activityDeleteBody), findsOneWidget);
+    await _tap(tester, find.text(L10n.delete));
+
+    expect(find.byType(ActivityDetailScreen), findsNothing);
+    expect(find.byType(DayPlanView), findsOneWidget);
+    expect(find.text(L10n.activityDeleted), findsOneWidget);
+    expect(_stopRow('Phố cổ'), findsNothing);
+    await _tap(tester, find.text(L10n.undo));
+    expect(_stopRow('Phố cổ'), findsOneWidget);
+    expect(trip.days.first.stops.map((s) => s.name), ['Cao lầu Cô Sáu', 'Phố cổ']);
+  }, size: _rd63Size);
+
+  _test('TC-12 · nơi thiếu giờ mở cửa, thiếu đánh giá (RD-57i)', (tester) async {
+    final (state, _) = _localTrip();
+    final repo = FakeItineraryRepository(local: AppItinerarySource.of(state), scenario: () => _scenario);
+    await tester.pumpWidget(_host(const ActivityDetailScreen(tripId: '5', activityId: '1', city: 'Hội An'), repo: repo, state: state));
+    await tester.pumpAndSettle();
+    expect(find.text(L10n.activityOpeningUnknown), findsOneWidget);
+    expect(find.text(L10n.activityRatingUnknown), findsOneWidget);
+    expect(find.text('Hội An'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
+    expect(find.text('0'), findsNothing);
+    expect(find.textContaining('0 ('), findsNothing);
+  });
+
+  _test('TC-13 · lưu khi mất mạng trả về như cũ rồi Thử lại; máy khác vừa sửa thì Tải lại', (tester) async {
+    final repo = _fixtureRepo();
+    await tester.pumpWidget(_host(ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: _cham), repo: repo));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(_pinSwitch()).value, isFalse);
+
+    _scenario = MockScenario.offline;
+    await _tap(tester, _pinSwitch());
+    expect(tester.widget<Switch>(_pinSwitch()).value, isFalse);
+    expect(find.text(_offline), findsOneWidget);
+
+    _scenario = MockScenario.normal;
+    await _tap(tester, find.text(L10n.retry));
+    expect(tester.widget<Switch>(_pinSwitch()).value, isTrue);
+
+    await repo.simulateRemoteEdit(fixtureItineraryTripId, _cham);
+    await _tap(tester, _pinSwitch());
+    expect(find.text(L10n.activityConflict), findsOneWidget);
+    await _tap(tester, find.text(L10n.activityReload));
+    expect(find.text(L10n.activityConflict), findsNothing);
+    expect(tester.widget<Switch>(_pinSwitch()).value, isTrue);
+  });
+
+  _test('hoạt động không còn trong lịch: báo rồi đóng màn', (tester) async {
+    final (state, trip) = _localTrip();
+    final repo = FakeItineraryRepository(local: AppItinerarySource.of(state), scenario: () => _scenario);
+    await tester.pumpWidget(_host(ItineraryScreen(trip: trip), repo: repo, state: state));
+    await tester.pumpAndSettle();
+    await _tap(tester, _stopRow('Cao lầu Cô Sáu'));
+    expect(find.byType(ActivityDetailScreen), findsOneWidget);
+    // Hoạt động vừa bị xoá ở nơi khác: lần lưu kế tiếp nhận 404.
+    trip.days.first.stops.removeLast();
+    await _tap(tester, _pinSwitch());
+    expect(find.text(L10n.activityGone), findsOneWidget);
+    expect(find.byType(ActivityDetailScreen), findsNothing);
+  }, size: _rd63Size);
+
+  _test('AC-4, AC-5 · Hoàn tác sau khi chọn giờ ở hộp và sau khi chuyển ngày', (tester) async {
+    await tester.pumpWidget(_host(ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: _cham), repo: _fixtureRepo()));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, find.bySemanticsLabel('${L10n.activityChipStart}: 10:00'));
+    await tester.drag(find.byKey(const Key('activity-hour-wheel')), const Offset(0, -activityWheelItemExtent));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text(L10n.done));
+    expect(find.text('11:00'), findsOneWidget);
+    await _tap(tester, find.text(L10n.undo));
+    expect(find.text('10:00'), findsOneWidget);
+    expect(find.text('11:00'), findsNothing);
+
+    await _tap(tester, find.text('10 thg 1'));
+    await _tap(tester, find.text('${L10n.dayN} 3'));
+    expect(find.text('12 thg 1'), findsOneWidget);
+    await _tap(tester, find.text(L10n.undo));
+    expect(find.text('10 thg 1'), findsOneWidget);
+    expect(find.text('12 thg 1'), findsNothing);
+  });
+
+  _test('AC-7 · đổi thứ tự ở RD-57 rồi Hoàn tác trả vị trí cũ', (tester) async {
+    await tester.pumpWidget(_host(ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: _cham), repo: _fixtureRepo()));
+    await tester.pumpAndSettle();
+    PopupMenuItem<Object?> item(String text) =>
+        tester.widget(find.ancestor(of: find.text(text), matching: find.byWidgetPredicate((w) => w is PopupMenuItem)));
+
+    await _tap(tester, find.byTooltip(L10n.activityOptions));
+    expect(item(L10n.activityMoveUp).enabled, isTrue);
+    await _tap(tester, find.text(L10n.activityMoveUp));
+    expect(find.text(L10n.activityReordered), findsOneWidget);
+    expect(find.text('10:00'), findsOneWidget);
+
+    await _tap(tester, find.byTooltip(L10n.activityOptions));
+    expect(item(L10n.activityMoveUp).enabled, isFalse);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text(L10n.undo));
+
+    await _tap(tester, find.byTooltip(L10n.activityOptions));
+    expect(item(L10n.activityMoveUp).enabled, isTrue);
+    expect(item(L10n.activityMoveDown).enabled, isTrue);
+  });
+
+  _test('AC-10 · lỗi máy chủ khi lưu: trả về như cũ, Thử lại gửi lại', (tester) async {
+    await tester.pumpWidget(_host(ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: _cham), repo: _fixtureRepo()));
+    await tester.pumpAndSettle();
+
+    _scenario = MockScenario.error;
+    await _tap(tester, _pinSwitch());
+    expect(tester.widget<Switch>(_pinSwitch()).value, isFalse);
+    expect(find.text(_error), findsOneWidget);
+
+    _scenario = MockScenario.normal;
+    await _tap(tester, find.text(L10n.retry));
+    expect(tester.widget<Switch>(_pinSwitch()).value, isTrue);
+  });
+
+  _test('rời RD-57 khi còn "Thử lại": snackbar đóng theo màn, không gọi lại màn đã đóng', (tester) async {
+    final (state, trip) = _localTrip();
+    final repo = FakeItineraryRepository(local: AppItinerarySource.of(state), scenario: () => _scenario);
+    await tester.pumpWidget(_host(ItineraryScreen(trip: trip), repo: repo, state: state));
+    await tester.pumpAndSettle();
+    await _tap(tester, _stopRow('Phố cổ'));
+
+    _scenario = MockScenario.offline;
+    await _tap(tester, _pinSwitch());
+    expect(find.text(L10n.retry), findsOneWidget);
+
+    _scenario = MockScenario.normal;
+    await _tap(tester, find.byTooltip(L10n.back));
+    expect(find.byType(DayPlanView), findsOneWidget);
+    expect(find.text(L10n.retry), findsNothing);
+    expect(tester.takeException(), isNull);
+    expect(trip.days.first.stops.first.pinned, isFalse);
+  }, size: _rd63Size);
+
+  _test('TC-14 · chữ 130%, màn 360dp không tràn', (tester) async {
+    await tester.pumpWidget(_host(
+      ActivityDetailScreen(tripId: fixtureItineraryTripId, activityId: _cham, city: 'Đà Nẵng'),
+      repo: _fixtureRepo(),
+      textScale: 1.3,
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await _tap(tester, find.byTooltip(L10n.activityOptions));
+    expect(tester.takeException(), isNull);
+  }, size: const Size(1080, 2340));
+}
