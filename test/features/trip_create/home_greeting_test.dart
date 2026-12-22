@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/di/data_overrides.dart' show displayNameOverride;
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
@@ -24,7 +25,7 @@ Future<void> _pumpHome(WidgetTester tester, FakeProfileRepository repo, {bool se
   addTearDown(state.dispose);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [profileRepositoryProvider.overrideWithValue(repo)],
+      overrides: [profileRepositoryProvider.overrideWithValue(repo), displayNameOverride],
       retry: (_, _) => null,
       child: AppScope(
         state: state,
