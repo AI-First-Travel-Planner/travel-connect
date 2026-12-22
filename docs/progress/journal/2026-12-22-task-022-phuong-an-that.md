@@ -64,6 +64,13 @@ Ghi nhận: Sang chốt "duyệt, commit spec rồi mở PR" → phiếu TASK-02
 
 `git diff 3c857ba..9e0ac37`. Ghi chú nhỏ, chưa sửa: nút back Android/cử chỉ vuốt vẫn rời RD-62 khi đang gửi Chọn (chưa có `PopScope`), rơi vào ca máy chủ đã chọn mà máy chưa chép. Test TC-05/06 trên màn dựng `PlanOption` tay, chưa nối DTO → màn. Suite cuối: +828 ~18 All passed.
 
+## Quy ước không giả/mock (22/12)
+
+- Lời người dùng: "không thêm cái gì giả hay mock cho toàn dự án cái nào conflict thì hỏi Sang".
+- Ghi nhận: Sang chốt "Giữ fake chỉ trong test/" → `lib/` không thêm dữ liệu giả/chế độ mock; repository/adapter giả trong `test/` của TASK-022 giữ nguyên.
+- Ghi nhận: Sang chốt "Mở phiếu riêng gỡ mock" → `MockPlanner` và luồng `!_remote` ở RD-62 giữ nguyên trong TASK-022, ghi BLOCKERS B-12.
+- Ghi nhận: Sang chốt "Commit và đẩy lên PR #121" → commit spec bổ sung §12 (`test/features/itinerary_options/planning_screen_remote_test.dart`) trên `app/spec/task-022`.
+
 ## Còn mở
 
 - Chưa có tài khoản thử staging để gọi có token (giống TASK-021 Q10). Shape thật của options/selection chỉ kiểm được khi có token.
