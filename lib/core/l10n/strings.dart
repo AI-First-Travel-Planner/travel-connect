@@ -206,6 +206,21 @@ abstract final class L10n {
   static const deleteDayTitle = 'Xoá ngày?';
   static const deleteDayBody = 'Hoạt động và chuyến di chuyển trong ngày cũng bị xoá.';
   static const chooseTime = 'Chọn giờ hoạt động';
+  static const hourShort = 'Giờ';
+  static const minuteShort = 'Phút';
+  static const directions = 'Chỉ đường';
+  static const moveDay = 'Chuyển';
+  static const seeLeg = 'Xem chặng';
+  static const legUnknown = 'chưa xác định';
+  static const changeLeg = 'Đổi phương tiện';
+  static const minutesShort = 'phút';
+  static const costShort = 'Chi phí';
+  static const clearTime = 'Bỏ giờ đã chọn';
+  static const timeShort = 'Thời gian';
+  static const kmShort = 'Quãng đường';
+  static const freeShort = 'Miễn phí';
+  static const legEstimate = 'Ước tính theo dữ liệu bản đồ';
+  static const goFar = 'Đi xa';
 
   // Chuyến đi của tôi (RD-11)
   static const myTrips = 'Chuyến đi của tôi';

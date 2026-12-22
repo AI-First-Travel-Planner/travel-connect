@@ -48,6 +48,10 @@ abstract final class AppMetrics {
   static const double field = 56;
   static const double icon = 24;
 
+  static const double wheelRow = 48;
+  static const double wheelHeight = wheelRow * 5;
+  static const double wheelWidth = 96;
+
   /// Bo tròn hoàn toàn (chip, chấm, avatar tròn).
   static const double pill = 999;
 }
