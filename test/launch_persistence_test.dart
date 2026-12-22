@@ -10,6 +10,7 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 
 import 'support/auth_mocks.dart';
+import 'support/profile_scope.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -65,7 +66,7 @@ void main() {
     });
 
     Future<void> openApp(WidgetTester tester) async {
-      await tester.pumpWidget(TravelConnectApp(authRepository: repo, persistence: persistence));
+      await tester.pumpWidget(withFakeProfile(TravelConnectApp(authRepository: repo, persistence: persistence)));
       await tester.pumpAndSettle();
     }
 
