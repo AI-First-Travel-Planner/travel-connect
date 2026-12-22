@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
@@ -78,6 +79,16 @@ void main() {
       await _pumpHome(tester, repo);
 
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('màn rộng 360dp thì tên ngắn hiện đủ, không bị cắt "…"', (tester) async {
+      final repo = FakeProfileRepository(
+        profile: MyProfile(accountId: FakeProfileRepository.demoAccountId, displayName: 'QA Tester'),
+      );
+      await _pumpHome(tester, repo);
+
+      final paragraph = tester.renderObject<RenderParagraph>(find.text('Chào QA Tester'));
+      expect(paragraph.didExceedMaxLines, isFalse);
     });
 
     testWidgets('chạm lời chào mở tab Tài khoản', (tester) async {
