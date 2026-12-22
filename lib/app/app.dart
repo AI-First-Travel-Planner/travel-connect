@@ -66,6 +66,11 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
     final persistence = widget.persistence ?? await LaunchPersistence.open();
     final launch = await persistence.load();
     if (!mounted) return;
+    // Đã từng đăng nhập là đã vào app: ghi bù cờ hướng dẫn để lần sau khỏi xét lại (BUG-018).
+    if (launch.signedIn && !launch.onboarded) {
+      launch.onboarded = true;
+      persistence.save(launch);
+    }
     AppColors.apply(launch.darkMode ? Brightness.dark : Brightness.light);
     setState(() {
       _persistence = persistence;
@@ -77,7 +82,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   }
 
   _Stage _resolve(LaunchStore launch) {
-    if (!launch.onboarded) return _Stage.onboarding;
+    // Hướng dẫn chỉ cho lần đầu: đã xem hoặc đã đăng nhập thì bỏ qua (BUG-018).
+    if (!launch.onboarded && !launch.signedIn) return _Stage.onboarding;
     if (launch.expired || !launch.signedIn) return _Stage.auth;
     return _Stage.home;
   }
