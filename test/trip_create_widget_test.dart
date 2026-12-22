@@ -481,6 +481,9 @@ void main() {
         await tester.drag(find.byType(ListView).first, const Offset(0, -400));
         await tester.pumpAndSettle();
       }
+      // Dải có thể đã dựng nhưng còn nằm dưới mép màn (vùng đệm cuộn): đưa vào màn trước khi chạm.
+      await tester.ensureVisible(find.text(L10n.homeUsePlan).first);
+      await tester.pumpAndSettle();
       await _tapNoSettle(tester, find.text(L10n.homeUsePlan).first);
       expect(find.text(L10n.planning), findsWidgets);
     });
