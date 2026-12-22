@@ -6,6 +6,8 @@ description: Dùng khi user gõ /task-review TASK-NNN — chấm 1 task FRS theo
 # Skill: task-review
 > Mục đích: kiểm tra 1 task đã viết theo chuẩn FRS (xem /task-write) có ĐỦ, ĐÚNG, và ĐỦ NHỎ ĐỂ CHẠY SONG SONG không. **Read-only — chỉ report, không tự sửa.**
 
+> **Chỉ bắt buộc cho cỡ L** (rule 11). Cỡ M tự soát 5 cổng ngay trong `/task-write`; chỉ chạy skill này khi user yêu cầu.
+
 ## Protocol
 1. Đọc `specs/afp-app/docs/specs/tasks/TASK-NNN.md` + nguồn đối chiếu: `PRD.md`, `architecture.md`, `TEST_PLAN.md`, `specs/afp-ecosystem/prd/PRD-GDn.md`, `specs/afp-ecosystem/api-contracts/*` + `registry.md`, **rules** (`03-structure.md` feature-first + `04-conventions.md` + `08-design-spec.md`), và **design**: `specs/afp-design/app/{MASTER.md,pages/{page}.md,exports/}`.
 2. Chấm checklist — mỗi mục **PASS / FAIL + lý do 1 dòng**:

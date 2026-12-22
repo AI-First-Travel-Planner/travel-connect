@@ -1,0 +1,38 @@
+# Dependency app — bảng duyệt (tách từ rule 02 ngày 22/12/2026)
+
+> Nguồn duy nhất cho hard rule #5: package không có ở bảng dưới thì không thêm. Thêm package theo `00-authority` §C: ghim version, thêm một dòng, nêu license + bảo trì.
+> Mobile TL sở hữu file này. Vết tách: `docs/progress/journal/2026-12-22-quy-trinh-theo-co.md`.
+
+## Dependency đã duyệt
+> Danh sách theo bảng Decision của ADR-E01 (Sang duyệt 26/10/2026). Pin và license: Mobile TL điền khi ghim lúc scaffold — chưa có pubspec nên chưa có số.
+
+| Package | Pin | Vì sao (1 dòng) | License | Duyệt (ai · ngày) |
+|---|---|---|---|---|
+| Flutter SDK (stable) + FVM | `<ghim khi scaffold>` | Nền tảng app (ADR-E01) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
+| `flutter_localizations` + ARB | theo Flutter SDK 3.47.9 (ghim 20/12/2026) | Chuỗi tiếng Việt, locale `vi`; chữ Material (nút, hộp chọn ngày) cũng tiếng Việt | BSD-3-Clause (cùng Flutter SDK, LICENSE ở gốc SDK) | Sang · 26/10/2026 |
+| `intl` | `0.20.3` (ghim 20/12/2026) | `flutter gen-l10n` sinh mã import `intl`; ghim đúng bản `flutter_localizations` của Flutter 3.47.9 đang giải. Bảo trì: nhóm Dart (dart.dev), phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 20/12/2026 (TASK-003, `00-authority` §C) |
+| `go_router` | `<ghim khi scaffold>` | Điều hướng | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
+| `flutter_riverpod` | `3.5.0` (ghim 20/12/2026) | State + DI. Bảo trì: nhóm Riverpod, phát hành đều | MIT (LICENSE trong pub cache) | Sang · 26/10/2026 |
+| `dio` | `5.11.1` (ghim 20/12/2026) | Client HTTP typed, interceptor header. Bảo trì: cfug, phát hành đều | MIT (LICENSE trong pub cache) | Sang · 26/10/2026 |
+| `freezed`, `json_serializable` (sinh mã bằng `build_runner`) | `freezed` `4.0.3` + `freezed_annotation` `3.1.0` · `json_serializable` `6.15.2` + `json_annotation` `4.12.0` · `build_runner` `2.17.2` (ghim 20/12/2026) | Model JSON bất biến theo contract. Bảo trì: freezed cùng tác giả Riverpod; json_serializable và build_runner do nhóm Dart duy trì, phát hành đều | freezed, freezed_annotation: MIT · json_annotation, json_serializable, build_runner: BSD-3-Clause (LICENSE trong pub cache) | Sang · 26/10/2026 |
+| `shared_preferences` | `<ghim khi scaffold>` | Cờ không nhạy cảm | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
+| `flutter_secure_storage` | `<ghim khi scaffold>` | Dữ liệu nhạy cảm ở Keystore (NFR-ATP-03) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
+| `google_sign_in`, `firebase_auth` | `google_sign_in` `7.2.0` · `firebase_auth` `7.2.0` (ghim 20/12/2026) | Đăng nhập Google, custom token (ADR-E06 `Proposed`). Bảo trì: `firebase_auth` do nhóm FlutterFire, `google_sign_in` do nhóm Flutter, phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 26/10/2026 (ADR-E01) |
+| `firebase_core` | `5.3.0` (ghim 20/12/2026) | Khởi tạo Firebase, bắt buộc cho `firebase_auth` và `firebase_crashlytics`. Bảo trì: nhóm FlutterFire, phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 20/12/2026 (`00-authority` §C) |
+| Plugin Gradle `com.google.gms.google-services` | `4.6.0` (ghim 20/12/2026, `android/settings.gradle.kts`) | Nạp `google-services.json` cho `firebase_auth`, `firebase_crashlytics`; chỉ áp khi file có mặt. Bảo trì: Google, bản 4.6.0 phát hành 11/11/2026 | Apache-2.0 (POM trên Google Maven) | Sang · 20/12/2026 (`00-authority` §C) |
+| `mapbox_maps_flutter` | `<ghim khi scaffold>` | Bản đồ hiển thị (ADR-E05) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
+| `firebase_crashlytics` | `6.2.0` (ghim 20/12/2026) | Crash (ADR-E09). Bảo trì: nhóm FlutterFire, phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 26/10/2026 |
+| `web_socket_channel` | `<ghim khi scaffold>` | Kênh thời gian thực: chat, thông báo, tiến độ lập lịch (realtime.md, CQ-E22); do nhóm Dart duy trì | BSD-3 (theo nhà xuất bản, `<xác nhận khi ghim>`) | Sang · 17/12/2026 |
+| `flutter_test`, `mocktail`, `integration_test`, `flutter_lints` (dev) | `mocktail` `1.0.5` (ghim 20/12/2026); các gói còn lại `<ghim khi scaffold>` | Test và lint. Bảo trì mocktail: felangel, ổn định | `mocktail` MIT (LICENSE trong pub cache); còn lại `<xác nhận khi ghim>` | Sang · 26/10/2026 |
+
+## Hạng mục cần ADR-AP (phạm vi RD 17/12/2026) — chưa duyệt
+
+> Chưa chọn package, chưa ghim, chưa kiểm license và tình trạng bảo trì. Theo `00-authority` §C: người quyết gật từng package, cùng lượt ghim version, thêm dòng vào bảng "Dependency đã duyệt" và nêu license, bảo trì. Phần đổi kiến trúc (#6) vẫn phải qua ADR.
+
+| Hạng mục | Mã F · FR | Vì sao | Trạng thái |
+|---|---|---|---|
+| Thông báo đẩy FCM ở app | F-77, F-90 · FR-KP-77, FR-NN-90 | Nhắc 30 phút, lời mời, phương án AI xong, hai người cùng sửa | Chờ ADR-AP |
+| WebSocket, tải bù theo `since` | F-89, F-72 · FR-NN-89, FR-KP-72 | Chat và thay đổi chuyến chung đồng bộ tức thì | Chờ ADR-AP |
+| Kho lưu trên máy có mã hoá | F-13 · FR-TK-13 | Chuyến tải trước, hàng đợi thao tác lúc mất mạng | Chờ ADR-AP |
+| Dựng PDF, Word, video trên máy | F-49, F-50, F-51 · FR-CD-49 → 51 | Xuất lịch, mẫu visa, nhìn lại chuyến; hộ chiếu không rời máy | Chờ ADR-AP |
+| Camera, chọn ảnh, vị trí | F-52, F-57, F-62 · FR-CD-52, 57, FR-KP-62 | Check-in, quét hoá đơn, gợi ý nơi gần, gợi ý trễ giờ; xin quyền đúng lúc, không xin vị trí nền | Chờ ADR-AP |

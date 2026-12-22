@@ -2,18 +2,25 @@
 name: implement-task
 description: Dùng khi user gõ /implement-task TASK-NNN.
 ---
-<!-- GENERATED FROM KNOWLEDGE v1.7 — thuộc governance SpecFlow team; replace bằng bản official từ template repo khi có -->
 # Skill: implement-task
-> ⚠️ Bản fallback gen theo skeleton H3 + hard rules — đối chiếu template repo official khi có.
+
+> Theo cỡ ở rule 11. Skill superpowers ghi kèm từng bước; rule dự án thắng khi khác nhau.
+
 ## Protocol
-1. Đọc specs/afp-app/docs/specs/tasks/TASK-NNN.md + contract/design pages liên quan (rule 09: pin version từ ecosystem)
-2. Verify preconditions: dependencies done, spec đủ, **task-review verdict = PASS** — thiếu spec / verdict `NEEDS-FIX` hoặc `BLOCKED` (gap route/contract/FE) → **DỪNG**, không implement, ghi BLOCKERS.md + chạy `/task-write` sửa gap trước
-3. TDD-RED: viết test theo AC (EARS + Test Cases của TASK) → chạy FAIL → commit test(TASK-NNN):
-4. Implement TỐI THIỂU để test PASS — chỉ đụng Files to Create/Modify
-5. Full suite GREEN + lint + build → self-review theo 04-conventions
-6. Ghi docs/progress/journal/YYYY-MM-DD-<slug>.md (việc làm, quyết định nhỏ, thời gian)
-7. Commit feat(TASK-NNN): {mô tả} → gọi reviewer subagent → xử lý verdict
+1. Đọc phiếu TASK-NNN. Contract và design page: chỉ đọc đúng mục phiếu dẫn chiếu (grep), không đọc nguyên file.
+2. Điều kiện vào:
+   - Cỡ M: phiếu gọn đã commit `spec(`, 5 cổng tự soát PASS.
+   - Cỡ L: `/task-review` = PASS.
+   - Thiếu field contract ⇒ DỪNG, ghi BLOCKERS.md + mục 6/11 phiếu (rule 09).
+3. TDD — `superpowers:test-driven-development`: viết test theo AC → chạy thấy đỏ → code tối thiểu cho xanh. Chỉ chạm file trong mục Files.
+   - Cỡ L: commit `test(TASK-NNN)` riêng trước. Cỡ M: được gộp vào commit `feat(`.
+   - Task cỡ L nhiều phần: `superpowers:writing-plans` + `superpowers:subagent-driven-development`.
+4. Kiểm — `superpowers:verification-before-completion`: `flutter test test/features/<feature>` trong lúc sửa; trước commit chạy `flutter analyze` + test toàn bộ (rule 05). Dán kết quả lệnh, không nói "đã chạy" suông.
+5. Journal `docs/progress/journal/YYYY-MM-DD-<slug>.md`: ≤10 dòng (việc làm, quyết định, lệnh kiểm).
+6. Commit `feat(TASK-NNN): …` → `superpowers:requesting-code-review` với agent `reviewer` (gửi: diff range + AC của phiếu) → `superpowers:receiving-code-review` xử lý kết quả.
+
 ## Gates
-- Hard rules 1-7 · test( trước feat( · không ôm task 2 · scope discipline
+- Hard rule #3, #5, #6, #7 giữ nguyên · chỉ chạm file trong phiếu · không ôm task thứ hai (trừ cỡ S).
+
 ## Outputs
-- Commits test( + feat( · JOURNAL entry · reviewer verdict
+- Commit(s) · journal · kết luận reviewer.
