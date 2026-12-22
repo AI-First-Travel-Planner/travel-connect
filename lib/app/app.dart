@@ -3,6 +3,8 @@ import '../core/network/uuid_v7.dart';
 import '../core/models/models.dart';
 import '../core/utils/format.dart' show clock;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
 import 'app_state.dart';
 import 'launch_persistence.dart';
@@ -118,6 +120,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   /// Đăng xuất thật: xoá phiên, về màn chào RD-71 a; chuyến đi vẫn còn.
   void _signOut() {
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    // Bản đang sửa hồ sơ chỉ sống trong phiên đăng nhập (TASK-016 FR-T016-3): đăng nhập lại không thấy bản cũ.
+    ProviderScope.containerOf(context, listen: false).invalidate(profileDraftProvider);
     setState(() {
       _launch
         ..signedIn = false

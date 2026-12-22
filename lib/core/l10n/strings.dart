@@ -339,6 +339,9 @@ abstract final class L10n {
   static const meSettings = 'Cài đặt';
   static const meFollowersUnit = 'người theo dõi';
   static const meFollowingUnit = 'đang theo dõi';
+
+  /// Tên khi tài khoản chưa đặt tên hiển thị (`Profile.displayName` null, community-api §3.1).
+  static const meUnnamed = 'Người dùng';
   static const meAddBio = 'Thêm vài dòng giới thiệu và liên kết mạng xã hội để mọi người biết thêm về bạn.';
   static const meEdit = 'Sửa hồ sơ';
   static String meBeenTo(int cities) => 'Đã tới $cities thành phố';

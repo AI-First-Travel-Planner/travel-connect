@@ -6,6 +6,12 @@ import '../../features/auth/data/remote_auth_repository.dart';
 import '../../features/auth/data/unconfigured_identity_client.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/domain/identity_client.dart';
+import '../../features/profile/data/community_profile_api.dart';
+import '../../features/profile/data/remote_profile_repository.dart';
+import '../../features/profile/data/remote_travel_profile_repository.dart';
+import '../../features/profile/data/travel_profile_api.dart';
+import '../../features/profile/state/my_profile_controller.dart';
+import '../../features/profile/state/travel_profile_controller.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
@@ -65,6 +71,16 @@ final _tripOverride = tripManageRepositoryProvider.overrideWith(
   (ref, _) => RemoteTripManageRepository(api: TripManageApi(ref.watch(apiClientProvider))),
 );
 
+/// Trang cá nhân (RD-36) đọc và lưu hồ sơ qua `travel-backend` ở mọi bản (TASK-016, community-api v0.1.3).
+final _profileOverride = profileRepositoryProvider.overrideWith(
+  (ref) => RemoteProfileRepository(api: CommunityProfileApi(ref.watch(apiClientProvider))),
+);
+
+/// Hồ sơ du lịch RD-73 đọc và lưu qua `travel-backend` ở mọi bản (TASK-014, account-api v1.2).
+final _travelProfileOverride = travelProfileRepositoryProvider.overrideWith(
+  (ref) => RemoteTravelProfileRepository(api: TravelProfileApi(ref.watch(apiClientProvider))),
+);
+
 /// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
 /// đổi một domain sang backend là sửa một dòng ở đây.
 ///
@@ -72,6 +88,8 @@ final _tripOverride = tripManageRepositoryProvider.overrideWith(
 /// `FakeTripManageRepository` và [fixtureLoaderProvider] còn lại cho test, không gắn vào app.
 List<Override> devOverridesWith(IdentityClient identity) => [
       _tripOverride,
+      _profileOverride,
+      _travelProfileOverride,
       ..._authOverrides(identity),
     ];
 
@@ -80,6 +98,8 @@ List<Override> devOverridesWith(IdentityClient identity) => [
 /// khởi tạo được, ngược lại dùng [UnconfiguredIdentityClient] (báo "chưa cấu hình").
 List<Override> remoteOverridesWith(IdentityClient identity) => [
       _tripOverride,
+      _profileOverride,
+      _travelProfileOverride,
       ..._authOverrides(identity),
     ];
 

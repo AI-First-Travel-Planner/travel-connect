@@ -1,8 +1,9 @@
-/// Hồ sơ của mình trên Trang cá nhân (RD-36): tên hiển thị, tên người dùng,
-/// ảnh đại diện, giới thiệu và liên kết mạng xã hội, người theo dõi.
+/// Phần hồ sơ của mình trên Trang cá nhân (RD-36) chưa có backend: ảnh đại diện,
+/// liên kết mạng xã hội, danh sách người theo dõi. Nằm trong bộ nhớ của phiên chạy.
 ///
-/// Chưa có backend tài khoản nên dữ liệu nằm trong bộ nhớ của phiên chạy, như
-/// các chuyến đi. Prototype: `man-36.js` (`STATE.me36`, `STATE.f36`).
+/// Tên hiển thị, tên người dùng, giới thiệu, số theo dõi của màn đọc từ máy chủ
+/// (`features/profile/domain/my_profile.dart`, TASK-016); các field cùng tên ở đây
+/// chỉ còn cho phần chưa nối. Prototype: `man-36.js` (`STATE.me36`, `STATE.f36`).
 library;
 
 class MeProfile {
@@ -66,6 +67,7 @@ class MeProfile {
   static bool validUsername(String username) =>
       RegExp(r'^\w*$').hasMatch(username) && username.length >= 3;
 
-  /// Tên người dùng đã có người dùng trong bộ minh hoạ của prototype.
+  /// Tên người dùng đã có người dùng trong bộ minh hoạ của prototype. Tấm Sửa hồ sơ không dùng nữa
+  /// (kiểm qua máy chủ, TASK-016); còn cho tấm trong Cài đặt.
   static const usedUsernames = {'minhanh', 'quochuy', 'thuha', 'namphong', 'lanchi'};
 }

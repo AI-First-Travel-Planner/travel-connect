@@ -3,6 +3,7 @@
 // và lối vào từ tab Tài khoản của thanh điều hướng dưới.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
@@ -11,7 +12,10 @@ import 'package:travel_connect/core/models/me_content.dart';
 import 'package:travel_connect/core/models/me_profile.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
+import 'package:travel_connect/features/profile/presentation/sheets/followers_sheet.dart';
+import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/me_avatar.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/visited_map.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
@@ -23,10 +27,10 @@ void _test(String description, Future<void> Function(WidgetTester, AppState) bod
     addTearDown(tester.view.reset);
     final state = AppState();
     addTearDown(state.dispose);
-    await tester.pumpWidget(AppScope(
+    await tester.pumpWidget(_scope(AppScope(
       state: state,
       child: MaterialApp(theme: AppTheme.light(), home: const MeScreen()),
-    ));
+    )));
     await tester.pumpAndSettle();
     await body(tester, state);
   });
@@ -36,6 +40,25 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder, warnIfMissed: false);
+  await tester.pumpAndSettle();
+}
+
+/// Hồ sơ đọc qua repository (TASK-016); bản giả trả hồ sơ mẫu Hoài An, @hoaian, 2 người theo dõi, 2 đang theo dõi.
+Widget _scope(Widget child) => ProviderScope(
+      overrides: [profileRepositoryProvider.overrideWithValue(FakeProfileRepository())],
+      retry: (_, _) => null,
+      child: child,
+    );
+
+/// Tấm người theo dõi chưa mở từ hai nút số (TASK-016 Q2): dựng thẳng tấm trên Trang cá nhân.
+Future<void> _openFollowers(WidgetTester tester, AppState state, {required bool following}) async {
+  showAppSheet<void>(
+    context: tester.element(find.byType(MeScreen)),
+    child: AnimatedBuilder(
+      animation: state,
+      builder: (_, _) => FollowersSheet(following: following, profile: state.me, onToggle: state.toggleFollow),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -109,6 +132,7 @@ void main() {
     expect(find.text(L10n.meUsernameChars), findsOneWidget);
 
     await tester.enterText(username, 'minhanh');
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.text(L10n.meUsernameTaken), findsOneWidget);
 
@@ -117,7 +141,6 @@ void main() {
     expect(find.text(L10n.meUsernameTip), findsOneWidget);
 
     await tester.enterText(_inSheet(find.byType(TextField)).at(2), 'Thích biển và cà phê');
-    await tester.enterText(_inSheet(find.byType(TextField)).at(3), 'https://instagram.com/an?x=1');
     await tester.pumpAndSettle();
 
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.save)));
@@ -125,7 +148,6 @@ void main() {
     expect(find.text('An'), findsOneWidget);
     expect(find.text('@hoaibao'), findsOneWidget);
     expect(find.text('Thích biển và cà phê'), findsOneWidget);
-    expect(state.me.instagram, 'an');
     await _waitSnack(tester);
   });
 
@@ -150,7 +172,7 @@ void main() {
   });
 
   _test('người theo dõi: theo dõi lại và bỏ theo dõi', (tester, state) async {
-    await _tap(tester, find.text('2 ${L10n.meFollowersUnit}'));
+    await _openFollowers(tester, state, following: false);
     expect(_inSheet(find.text(L10n.meFollowersTitle)), findsOneWidget);
     await _tap(tester, find.widgetWithText(AppButton, L10n.meFollowAgain).first);
     expect(state.me.following, contains('Minh Anh'));
@@ -159,7 +181,7 @@ void main() {
     expect(state.me.following, isNot(contains('Minh Anh')));
 
     await _tap(tester, find.byIcon(Icons.close));
-    await _tap(tester, find.text('2 ${L10n.meFollowingUnit}'));
+    await _openFollowers(tester, state, following: true);
     expect(_inSheet(find.text(L10n.meFollowingTitle)), findsWidgets);
     expect(_inSheet(find.text('Minh Anh')), findsNothing);
     await _tap(tester, find.byIcon(Icons.close));
@@ -184,7 +206,7 @@ void main() {
   });
 
   _test('người theo dõi: nút trong tấm đổi nhãn ngay sau khi theo dõi', (tester, state) async {
-    await _tap(tester, find.text('2 ${L10n.meFollowersUnit}'));
+    await _openFollowers(tester, state, following: false);
     expect(_inSheet(find.widgetWithText(AppButton, L10n.meFollowAgain)), findsOneWidget);
     await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.meFollowAgain)));
     expect(state.me.following, contains('Quốc Huy'));
@@ -347,10 +369,10 @@ void main() {
 
   _test('tab Tài khoản ở thanh dưới mở Trang cá nhân', (tester, _) async {
     tester.view.physicalSize = const Size(1200, 2400);
-    await tester.pumpWidget(AppScope(
+    await tester.pumpWidget(_scope(AppScope(
       state: AppState(),
       child: MaterialApp(theme: AppTheme.light(), home: const HomeScreen()),
-    ));
+    )));
     await tester.pumpAndSettle();
     await _tap(tester, find.text(L10n.navMe));
     expect(find.byType(MeScreen), findsOneWidget);
@@ -363,7 +385,7 @@ void main() {
       tester.view.physicalSize = size * 3;
       final state = AppState();
       state.checkins.add(Checkin(id: 'c1', place: 'Cà phê Muối', at: DateTime(2026, 12, 1), city: 'Huế'));
-      await tester.pumpWidget(AppScope(
+      await tester.pumpWidget(_scope(AppScope(
         state: state,
         child: MaterialApp(
           theme: AppTheme.light(),
@@ -373,7 +395,7 @@ void main() {
           ),
           home: const MeScreen(),
         ),
-      ));
+      )));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Trang cá nhân ở $size');
       state.dispose();

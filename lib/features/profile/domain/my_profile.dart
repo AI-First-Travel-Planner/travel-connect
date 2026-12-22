@@ -1,0 +1,103 @@
+/// Hồ sơ của mình trên Trang cá nhân (RD-36), theo `Profile` của `community-api.md` v0.1.3 §3.1.
+///
+/// Field nullable giữ `null` tới tầng hiển thị: `null` là "chưa có" hoặc "không biết", không đổi thành chuỗi rỗng hay 0
+/// (rule 04). Ảnh đại diện, Instagram, Facebook chưa có trong contract nên không nằm ở đây.
+library;
+
+import 'package:flutter/foundation.dart';
+
+enum ProfileVisibility { private, public }
+
+@immutable
+class MyProfile {
+  const MyProfile({
+    required this.accountId,
+    this.displayName,
+    this.username,
+    this.bio,
+    this.visibility = ProfileVisibility.private,
+    this.followerCount,
+    this.followingCount,
+  });
+
+  final String accountId;
+
+  /// `null` = tài khoản chưa đặt tên; màn hiện "Người dùng".
+  final String? displayName;
+
+  /// Không có `@`; `null` = chưa đặt.
+  final String? username;
+  final String? bio;
+  final ProfileVisibility visibility;
+  final int? followerCount;
+  final int? followingCount;
+}
+
+/// Nội dung gửi khi lưu (`PUT /community/me/profile`). Không mang `profileVisibility`: vắng thì máy chủ giữ giá trị cũ.
+@immutable
+class ProfileEdit {
+  const ProfileEdit({required this.displayName, required this.username, this.bio});
+
+  /// Chuẩn hoá chữ người dùng gõ: cắt khoảng trắng tên, tên người dùng chữ thường, giới thiệu trống thành `null` (xoá).
+  factory ProfileEdit.fromInput({required String displayName, required String username, required String bio}) {
+    final about = bio.trim();
+    return ProfileEdit(
+      displayName: displayName.trim(),
+      username: UsernameRule.normalize(username),
+      bio: about.isEmpty ? null : about,
+    );
+  }
+
+  final String displayName;
+  final String username;
+  final String? bio;
+}
+
+enum UsernameProblem { chars, tooShort }
+
+/// Quy tắc tên người dùng (R-12.4, `community-api.md` §2.1): 3–30 ký tự `a-z`, `0-9`, `_`.
+/// Kiểm trên máy chỉ để báo sớm; máy chủ quyết định trùng tên.
+abstract final class UsernameRule {
+  static const minLength = 3;
+  static const maxLength = 30;
+  static final _allowed = RegExp(r'^[a-z0-9_]*$');
+
+  /// Máy chủ đổi chữ hoa thành thường; app làm trước để kết quả kiểm khớp tên sẽ lưu.
+  static String normalize(String value) => value.trim().toLowerCase();
+
+  /// Thứ tự báo như RD-36g: ký tự sai trước, rồi mới tới độ dài. Nhận chuỗi đã [normalize].
+  static UsernameProblem? check(String normalized) {
+    if (!_allowed.hasMatch(normalized)) return UsernameProblem.chars;
+    if (normalized.length < minLength) return UsernameProblem.tooShort;
+    return null;
+  }
+}
+
+/// Bản đang sửa của tấm Sửa hồ sơ, giữ trong phiên chạy (không ghi xuống máy). Gắn với tài khoản đã mở tấm.
+@immutable
+class ProfileDraft {
+  const ProfileDraft({
+    required this.accountId,
+    required this.displayName,
+    required this.username,
+    required this.bio,
+  });
+
+  final String accountId;
+  final String displayName;
+  final String username;
+  final String bio;
+
+  bool belongsTo(String id) => accountId == id;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProfileDraft &&
+      other.accountId == accountId &&
+      other.displayName == displayName &&
+      other.username == username &&
+      other.bio == bio;
+
+  @override
+  int get hashCode => Object.hash(accountId, displayName, username, bio);
+}

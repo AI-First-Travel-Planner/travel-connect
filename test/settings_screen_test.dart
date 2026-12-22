@@ -4,6 +4,7 @@
 // màn Quyền riêng tư, Người đã chặn; Xoá tài khoản tạm báo chưa xây.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/app_state.dart';
@@ -15,12 +16,17 @@ import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
+import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
+import 'package:travel_connect/features/profile/domain/my_profile.dart';
 import 'package:travel_connect/features/profile/presentation/blocked_people_screen.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/offline_screen.dart';
 import 'package:travel_connect/features/profile/presentation/profile_screen.dart';
 import 'package:travel_connect/features/profile/presentation/privacy_screen.dart';
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
+import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
+import 'package:travel_connect/features/profile/state/travel_profile_controller.dart';
 
 import 'support/auth_mocks.dart';
 
@@ -66,7 +72,7 @@ void _test(
     final state = AppState();
     addTearDown(state.dispose);
     final store = launch ?? LaunchStore(email: 'hoaian@example.com', verified: true);
-    await tester.pumpWidget(_Host(store: store, state: state, home: const SettingsScreen()));
+    await tester.pumpWidget(_withProfile(_Host(store: store, state: state, home: const SettingsScreen())));
     await tester.pumpAndSettle();
     await body(tester, state, store);
   });
@@ -90,6 +96,17 @@ Trip _trip(AppState state, String city) {
     end: start.add(const Duration(days: 2)),
   ));
 }
+
+/// Trang cá nhân (TASK-016) và Hồ sơ du lịch (TASK-014) đọc qua Riverpod: app trong test cần `ProviderScope`
+/// với repository giả.
+Widget _withProfile(Widget app) => ProviderScope(
+      overrides: [
+        profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+        travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
+      ],
+      retry: (_, _) => null,
+      child: app,
+    );
 
 void main() {
   setUp(AppColors.reset);
@@ -189,7 +206,7 @@ void main() {
     addTearDown(tester.view.reset);
     final persistence = await LaunchPersistence.memory();
     await persistence.save(LaunchStore(onboarded: true, signedIn: true, email: 'hoaian@example.com', verified: true));
-    await tester.pumpWidget(TravelConnectApp(authRepository: MockAuthRepository(), persistence: persistence));
+    await tester.pumpWidget(_withProfile(TravelConnectApp(authRepository: MockAuthRepository(), persistence: persistence)));
     await tester.pumpAndSettle();
     await tester.tap(find.text(L10n.navMe));
     await tester.pumpAndSettle();
@@ -201,7 +218,7 @@ void main() {
     expect((await persistence.load()).darkMode, isTrue);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(TravelConnectApp(authRepository: MockAuthRepository(), persistence: persistence));
+    await tester.pumpWidget(_withProfile(TravelConnectApp(authRepository: MockAuthRepository(), persistence: persistence)));
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(find.byType(Scaffold).first)).brightness, Brightness.dark);
   });
@@ -366,7 +383,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final launch = LaunchStore(onboarded: true, signedIn: true, email: 'hoaian@example.com', verified: true);
-    await tester.pumpWidget(TravelConnectApp(authRepository: MockAuthRepository(), launch: launch));
+    await tester.pumpWidget(_withProfile(TravelConnectApp(authRepository: MockAuthRepository(), launch: launch)));
     await tester.pump();
 
     await tester.tap(find.text(L10n.navMe));
@@ -388,13 +405,44 @@ void main() {
     expect(launch.email, isNull);
   });
 
+  testWidgets('đăng xuất bỏ bản đang sửa hồ sơ: đăng nhập lại cùng tài khoản không thấy bản cũ (FR-T016-3)',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 3000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final launch = LaunchStore(onboarded: true, signedIn: true, email: 'hoaian@example.com', verified: true);
+    await tester.pumpWidget(_withProfile(TravelConnectApp(authRepository: MockAuthRepository(), launch: launch)));
+    await tester.pump();
+    final container = ProviderScope.containerOf(tester.element(find.byType(TravelConnectApp)));
+    container.read(profileDraftProvider.notifier).keep(const ProfileDraft(
+          accountId: FakeProfileRepository.demoAccountId,
+          displayName: 'Bản nháp',
+          username: 'ban_nhap',
+          bio: '',
+        ));
+
+    await tester.tap(find.text(L10n.navMe));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text(L10n.settingsSignOut), 200, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(L10n.settingsSignOut));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, L10n.settingsSignOut).last);
+    await tester.pumpAndSettle();
+
+    expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+    expect(container.read(profileDraftProvider), isNull);
+  });
+
   testWidgets('chữ 130% ở 360×800, 393×852, 400×650, 430×932 không tràn', (tester) async {
     tester.view.devicePixelRatio = 3;
     for (final size in [const Size(360, 800), const Size(393, 852), const Size(400, 650), const Size(430, 932)]) {
       tester.view.physicalSize = size * 3;
       final state = AppState();
       final store = LaunchStore(email: 'hoaian@example.com');
-      await tester.pumpWidget(AppScope(
+      await tester.pumpWidget(_withProfile(AppScope(
         state: state,
         child: LaunchScope(
           store: store,
@@ -407,7 +455,7 @@ void main() {
             home: const SettingsScreen(),
           ),
         ),
-      ));
+      )));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Cài đặt ở $size');
       state.dispose();
@@ -450,7 +498,7 @@ void main() {
         final state = AppState();
         _trip(state, 'Đà Lạt');
         final store = LaunchStore(email: 'hoaian@example.com')..darkMode = true;
-        await tester.pumpWidget(AppScope(
+        await tester.pumpWidget(_withProfile(AppScope(
           state: state,
           child: LaunchScope(
             store: store,
@@ -463,7 +511,7 @@ void main() {
               home: home,
             ),
           ),
-        ));
+        )));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '${home.runtimeType} tối ở $size');
         state.dispose();
