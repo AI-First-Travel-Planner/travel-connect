@@ -105,6 +105,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
             start: trip.start,
             people: trip.people ?? 1,
             saved: true,
+            mismatch: trip.planMismatch,
+            onRedo: () => _redo(trip),
             onTabs: (t) => setState(() => _tab = t),
           ),
       },

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
@@ -10,6 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../../core/widgets/time_wheel.dart';
 
 /// Khung chung của màn lịch từng ngày (RD-63), dùng cho hai lúc:
 /// [saved] = false là phương án đang xem/sửa (detail), true là lịch trình đã lưu (itinerary).
@@ -26,6 +27,7 @@ class DayPlanView extends StatefulWidget {
     this.coverKey,
     this.onChoose,
     this.onRedo,
+    this.mismatch = false,
   });
 
   final List<PlanDay> days;
@@ -43,6 +45,8 @@ class DayPlanView extends StatefulWidget {
   final VoidCallback? onChoose;
   final VoidCallback? onRedo;
 
+  final bool mismatch;
+
   @override
   State<DayPlanView> createState() => DayPlanViewState();
 }
@@ -58,6 +62,17 @@ class DayPlanViewState extends State<DayPlanView> {
       widget.saved ? '${_dateOf(i).day} ${monthName(_dateOf(i))}' : '${L10n.dayN} ${i + 1}';
 
   static const _legMinutes = 15;
+
+  static const _legKm = [0.6, 3.1, 4.8];
+
+  double _kmOf(Stop from, Stop to) => _legKm[(from.id + to.id) % _legKm.length];
+
+  int _legTime(Stop from, Stop to) {
+    final leg = from.leg;
+    if (leg == null) return _estimateLeg(from, to);
+    final m = leg.minutesFor(_kmOf(from, to));
+    return m > 0 ? m : _estimateLeg(from, to);
+  }
 
   List<String> _warnings(Stop s, List<Stop> day) {
     final clash = day.where((x) => x.id != s.id && s.time < x.time + x.length && x.time < s.time + s.length).map((x) => x.name);
@@ -88,15 +103,181 @@ class DayPlanViewState extends State<DayPlanView> {
             final x = day.removeAt(index);
             day.insert((index + by).clamp(0, day.length), x);
           }),
-          onDelete: () {
-            setState(() => day.remove(s));
-            Navigator.of(context).pop();
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã xoá')));
-          },
+          onDelete: () => _deleteStop(s),
         ),
       );
     });
   }
+
+  void _deleteStop(Stop s) {
+    setState(() => _current.stops.remove(s));
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã xoá')));
+  }
+
+  void _holdStop(Stop s) {
+    final canMove = _days.length > 1;
+    showAppSheet<void>(
+      context: context,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpace.s2, AppSpace.s2, AppSpace.s2, AppSpace.s3),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.s3, 0, 0, AppSpace.s1),
+              child: Text(s.name, style: AppTypography.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+            _PopAction(
+              icon: Icons.navigation_outlined,
+              label: L10n.directions,
+              onTap: () {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chỉ đường: màn bản đồ (RD-56) sẽ làm ở bước bản đồ.')));
+              },
+            ),
+            _PopAction(
+              icon: Icons.calendar_month_outlined,
+              label: L10n.moveDay,
+              enabled: canMove,
+              onTap: () {
+                Navigator.pop(context);
+                _moveDaySheet();
+              },
+            ),
+            _PopAction(
+              icon: Icons.push_pin_outlined,
+              label: s.pinned ? L10n.unpin : L10n.pin,
+              onTap: () {
+                setState(() => s.pinned = !s.pinned);
+                Navigator.pop(context);
+              },
+            ),
+            _PopAction(
+              icon: Icons.delete_outline,
+              label: L10n.delete,
+              danger: true,
+              onTap: () async {
+                Navigator.pop(context);
+                final ok = await showAppDialog(
+                  context: context,
+                  title: L10n.deleteActivity,
+                  message: L10n.deleteActivityBody,
+                  confirm: L10n.delete,
+                  destructive: true,
+                );
+                if (ok != true || !mounted) return;
+                setState(() => _current.stops.remove(s));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _editLeg(Stop from, Stop to) {
+    final km = _kmOf(from, to);
+    showAppSheet<void>(
+      context: context,
+      child: Builder(
+        builder: (ctx) {
+          final current = from.leg;
+          final minutes = current == null ? _estimateLeg(from, to) : current.minutesFor(km);
+          final cost = current?.costFor(km);
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s3),
+            child: SingleChildScrollView(
+              child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(from.name, style: AppTypography.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    IconButton(onPressed: () => Navigator.pop(ctx), tooltip: L10n.close, icon: const Icon(Icons.close)),
+                  ],
+                ),
+                Text(
+                  '${clock(from.time + from.length)} → ${clock(to.time)} · ${to.name}',
+                  style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
+                ),
+                Row(
+                  children: [
+                    Expanded(child: _Fact(label: L10n.timeShort, value: '$minutes ${L10n.minutesShort}')),
+                    Expanded(child: _Fact(label: L10n.kmShort, value: '${km.toString().replaceAll('.', ',')} km')),
+                    Expanded(child: _Fact(label: L10n.costShort, value: cost == null ? L10n.legUnknown : cost == 0 ? L10n.freeShort : money(cost))),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s2),
+                Text(L10n.inCity, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+                Wrap(
+                  spacing: AppSpace.s2,
+                  runSpacing: AppSpace.s2,
+                  children: [
+                    for (final m in LegMode.cityOrder)
+                      AppChip(
+                        label: _legName(m),
+                        selected: current == m,
+                        onPressed: () {
+                          from.leg = m;
+                          Navigator.pop(ctx);
+                          setState(() {});
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s2),
+                Text(L10n.goFar, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
+                Wrap(
+                  spacing: AppSpace.s2,
+                  runSpacing: AppSpace.s2,
+                  children: [
+                    for (final m in LegMode.farOrder)
+                      AppChip(
+                        label: _legName(m),
+                        selected: current == m,
+                        onPressed: () {
+                          from.leg = m;
+                          Navigator.pop(ctx);
+                          setState(() {});
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s2),
+                Text(L10n.legEstimate, style: AppTypography.captionSm.copyWith(color: AppColors.textMuted)),
+                const SizedBox(height: AppSpace.s3),
+                AppButton(
+                  label: L10n.seeLeg,
+                  variant: AppButtonVariant.tonal,
+                  icon: Icons.route,
+                  block: true,
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Xem chặng: màn bản đồ (RD-56) sẽ làm ở bước bản đồ.')));
+                  },
+                ),
+              ],
+            ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static String _legName(LegMode m) => switch (m) {
+        LegMode.walk => 'Đi bộ',
+        LegMode.motorbike => 'Xe máy',
+        LegMode.car => 'Ô tô',
+        LegMode.coach => 'Xe khách',
+        LegMode.train => 'Tàu hoả',
+        LegMode.boat => 'Tàu thuỷ',
+        LegMode.plane => 'Máy bay',
+        LegMode.taxi => 'Taxi, xe công nghệ',
+      };
 
   void _swapStop(Stop s) {
     if (s.kind != StopKind.eat) return;
@@ -355,6 +536,7 @@ class DayPlanViewState extends State<DayPlanView> {
                 ),
                 onTab: widget.onTabs,
               ),
+              if (widget.saved && widget.mismatch) _MismatchBanner(onRedo: widget.onRedo),
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: SizedBox(
@@ -430,9 +612,12 @@ class DayPlanViewState extends State<DayPlanView> {
                     index: i,
                     dayColor: AppColors.mapDay[_day % AppColors.mapDay.length],
                     warnings: _warnings(day.stops[i], day.stops),
-                    timeToNext: i < day.stops.length - 1 ? _estimateLeg(day.stops[i], day.stops[i + 1]) : null,
+                    timeToNext: i < day.stops.length - 1 ? _legTime(day.stops[i], day.stops[i + 1]) : null,
+                    legMode: day.stops[i].leg,
                     saved: widget.saved,
                     onTap: () => _editStop(day.stops[i]),
+                    onLongPress: () => _holdStop(day.stops[i]),
+                    onLegTap: i < day.stops.length - 1 ? () => _editLeg(day.stops[i], day.stops[i + 1]) : null,
                     onSwap: day.stops[i].kind == StopKind.eat ? () => _swapStop(day.stops[i]) : null,
                   ),
               if (day.stops.isNotEmpty && _day < _days.length - 1)
@@ -653,13 +838,13 @@ class _Cover extends StatelessWidget {
                           children: [
                             Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.onPrimary),
                             const SizedBox(width: 4),
-                            Text(range, style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
+                            Flexible(child: Text(range, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary))),
                             const SizedBox(width: 8),
                             Icon(Icons.group_outlined, size: 14, color: AppColors.onPrimary),
                             const SizedBox(width: 4),
                             Text('$people', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
                             const SizedBox(width: 8),
-                            Text('· $activities ${L10n.activities}', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
+                            Flexible(child: Text('· $activities ${L10n.activities}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary))),
                           ],
                         ),
                       ],
@@ -725,6 +910,9 @@ class _StopRow extends StatelessWidget {
     required this.timeToNext,
     required this.saved,
     required this.onTap,
+    required this.onLongPress,
+    this.legMode,
+    this.onLegTap,
     this.onSwap,
   });
 
@@ -735,6 +923,9 @@ class _StopRow extends StatelessWidget {
   final int? timeToNext;
   final bool saved;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
+  final LegMode? legMode;
+  final VoidCallback? onLegTap;
   final VoidCallback? onSwap;
 
   @override
@@ -778,6 +969,7 @@ class _StopRow extends StatelessWidget {
               Expanded(
                 child: InkWell(
                   onTap: onTap,
+                  onLongPress: onLongPress,
                   borderRadius: BorderRadius.circular(AppRadius.md),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -847,18 +1039,57 @@ class _StopRow extends StatelessWidget {
           if (timeToNext != null)
             Padding(
               padding: const EdgeInsets.only(left: 76, bottom: 8),
-              child: Row(
-                children: [
-                  Icon(Icons.directions_walk, size: 16, color: AppColors.textSecondary),
-                  const SizedBox(width: 4),
-                  Text('$timeToNext phút', style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
-                ],
+              child: Semantics(
+                button: onLegTap != null,
+                label: legMode == null
+                    ? '${L10n.legUnknown}. $timeToNext ${L10n.minutesShort}. ${L10n.changeLeg}'
+                    : '${_legLabel(legMode!)}. $timeToNext ${L10n.minutesShort}. ${L10n.changeLeg}',
+                child: InkWell(
+                  onTap: onLegTap,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(_legIcon(legMode), size: 18, color: AppColors.primary),
+                        const SizedBox(width: 6),
+                        Text(
+                          '$timeToNext ${L10n.minutesShort}',
+                          style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
         ],
       ),
     );
   }
+
+  static String _legLabel(LegMode m) => switch (m) {
+        LegMode.walk => 'Đi bộ',
+        LegMode.motorbike => 'Xe máy',
+        LegMode.car => 'Ô tô',
+        LegMode.coach => 'Xe khách',
+        LegMode.train => 'Tàu hoả',
+        LegMode.boat => 'Tàu thuỷ',
+        LegMode.plane => 'Máy bay',
+        LegMode.taxi => 'Taxi, xe công nghệ',
+      };
+
+  static IconData _legIcon(LegMode? m) => switch (m) {
+        null || LegMode.walk => Icons.directions_walk,
+        LegMode.motorbike => Icons.two_wheeler,
+        LegMode.car => Icons.directions_car,
+        LegMode.coach => Icons.directions_bus,
+        LegMode.train => Icons.train,
+        LegMode.boat => Icons.directions_boat,
+        LegMode.plane => Icons.flight,
+        LegMode.taxi => Icons.local_taxi,
+      };
 }
 
 class _EditStopSheet extends StatefulWidget {
@@ -908,22 +1139,7 @@ class _EditStopSheetState extends State<_EditStopSheet> {
             ],
           ),
           _stepper('Ngày', widget.dayName, canMinus: false, canPlus: false, onMinus: () {}, onPlus: () {}),
-          _stepper(
-            L10n.startTime,
-            clock(s.time),
-            canMinus: s.time > 0,
-            canPlus: s.time + s.length < 1425,
-            onMinus: () => setState(() {
-              s.time = (s.time - 15).clamp(0, 1425);
-              s.mine = true;
-              widget.onChanged();
-            }),
-            onPlus: () => setState(() {
-              s.time = (s.time + 15).clamp(0, 1425);
-              s.mine = true;
-              widget.onChanged();
-            }),
-          ),
+          _timeRow(),
           _stepper(
             L10n.stayFor,
             long(s.length),
@@ -967,6 +1183,31 @@ class _EditStopSheetState extends State<_EditStopSheet> {
             label: L10n.done,
             block: true,
             onPressed: () => Navigator.pop(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _timeRow() {
+    final s = widget.stop;
+    return SizedBox(
+      height: 56,
+      child: Row(
+        children: [
+          Expanded(child: Text(L10n.startTime)),
+          TextButton.icon(
+            onPressed: () async {
+              final picked = await showTimeWheel(context, initial: s.time);
+              if (picked == null || picked < 0) return;
+              setState(() {
+                s.time = picked.clamp(0, 1425);
+                s.mine = true;
+                widget.onChanged();
+              });
+            },
+            icon: const Icon(Icons.access_time),
+            label: Text(clock(s.time), style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -1030,6 +1271,114 @@ class _EditStopSheetState extends State<_EditStopSheet> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MismatchBanner extends StatelessWidget {
+  const _MismatchBanner({this.onRedo});
+
+  final VoidCallback? onRedo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s4, AppSpace.s4, 0),
+      padding: const EdgeInsets.all(AppSpace.s4),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        boxShadow: AppShadows.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.warning_amber_rounded, size: 22, color: AppColors.warning),
+              const SizedBox(width: AppSpace.s2),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(L10n.itineraryMismatch, style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary)),
+                    const SizedBox(height: 2),
+                    Text(L10n.itineraryMismatchBody, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s3),
+          AppButton(
+            label: L10n.redo,
+            icon: Icons.auto_awesome,
+            variant: AppButtonVariant.tonal,
+            block: true,
+            onPressed: onRedo,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PopAction extends StatelessWidget {
+  const _PopAction({required this.icon, required this.label, required this.onTap, this.enabled = true, this.danger = false});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool enabled;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = !enabled ? AppColors.textMuted : danger ? AppColors.error : AppColors.textPrimary;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.s1),
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: BorderRadius.circular(AppMetrics.pill),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                margin: const EdgeInsets.all(AppSpace.s1),
+                decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
+                child: Icon(icon, size: 20, color: fg),
+              ),
+              const SizedBox(width: AppSpace.s2),
+              Expanded(child: Text(label, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600, color: fg))),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
+          Text(value, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700)),
+        ],
       ),
     );
   }
