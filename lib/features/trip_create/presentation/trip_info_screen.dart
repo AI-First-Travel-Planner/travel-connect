@@ -14,8 +14,10 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/budget_sheet.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../../core/widgets/time_wheel.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/data/mock_planner.dart';
+import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
 
 /// Thông tin chuyến (RD-31): điểm đến theo thứ tự, ngày đi và về, ngân sách;
@@ -143,28 +145,32 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
         builder: (ctx, setSheet) {
           Widget row(String label, int? value, ValueChanged<int?> set) => InkWell(
                 onTap: () async {
-                  final t = await showTimePicker(
-                    context: ctx,
-                    initialTime: TimeOfDay(hour: (value ?? 480) ~/ 60, minute: (value ?? 480) % 60),
+                  final t = await showTimeWheel(
+                    ctx,
+                    initial: value ?? 480,
+                    extraActions: value == null ? const [] : const [L10n.clearTime],
                   );
                   if (t == null) return;
-                  set(t.hour * 60 + t.minute);
+                  set(t < 0 ? null : t);
                 },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
-                  child: Row(
-                    children: [
-                      Expanded(child: Text(label, style: AppTypography.body)),
-                      Text(value == null ? L10n.notChosen : clock(value), style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
-                      if (value != null)
-                        IconButton(
-                          tooltip: L10n.delete,
-                          onPressed: () => set(null),
-                          icon: const Icon(Icons.close),
-                        )
-                      else
-                        const Icon(Icons.chevron_right),
-                    ],
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(label, style: AppTypography.body)),
+                        Text(value == null ? L10n.notChosen : clock(value), style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
+                        if (value != null)
+                          IconButton(
+                            tooltip: L10n.delete,
+                            onPressed: () => set(null),
+                            icon: const Icon(Icons.close),
+                          )
+                        else
+                          const Icon(Icons.chevron_right),
+                      ],
+                    ),
                   ),
                 ),
               );
