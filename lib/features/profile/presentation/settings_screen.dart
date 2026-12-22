@@ -8,10 +8,13 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../onboarding/presentation/intro_screen.dart';
+import 'blocked_people_screen.dart';
 import 'notifications_settings_screen.dart';
 import 'offline_screen.dart';
+import 'privacy_screen.dart';
 import 'profile_screen.dart';
 import 'sheets/settings_sheets.dart';
+import 'text_page_screen.dart';
 import 'widgets/me_avatar.dart';
 
 /// Cài đặt (RD-39): tài khoản và xác minh email, hồ sơ du lịch, ngôn ngữ, tiền
@@ -303,12 +306,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _Row(
                       icon: Icons.lock_outline,
                       title: L10n.settingsPrivacy,
-                      onTap: _notBuilt,
+                      onTap: () => _openScreen(const PrivacyScreen()),
                     ),
                     _Row(
                       icon: Icons.block,
                       title: L10n.settingsBlockedPeople,
-                      onTap: _notBuilt,
+                      onTap: () => _openScreen(const BlockedPeopleScreen()),
                     ),
                   ]),
                   const AppSection(title: L10n.settingsAccount),
@@ -334,8 +337,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           alignment: WrapAlignment.center,
                           spacing: AppSpace.s3,
                           children: [
-                            _FooterLink(label: L10n.settingsPrivacyPolicy, onTap: _notBuilt),
-                            _FooterLink(label: L10n.settingsTerms, onTap: _notBuilt),
+                            _FooterLink(
+                              label: L10n.settingsPrivacyPolicy,
+                              onTap: () => _openScreen(const TextPageScreen(kind: TextPageKind.policy)),
+                            ),
+                            _FooterLink(
+                              label: L10n.settingsTerms,
+                              onTap: () => _openScreen(const TextPageScreen(kind: TextPageKind.terms)),
+                            ),
                           ],
                         ),
                         const SizedBox(height: AppSpace.s1),

@@ -18,8 +18,16 @@ class LaunchStore {
     this.darkMode = false,
     Set<String>? pushKinds,
     this.referralCode,
+    this.sendBugReports = false,
+    this.shareOnGoogle = true,
+    this.locationOn = false,
+    this.locationBackground = false,
+    this.aiMemory = true,
+    List<String>? aiNotes,
+    this.notificationsOn = false,
     OfflineState? offline,
   })  : pushKinds = Set.of(pushKinds ?? defaultPushKinds),
+        aiNotes = List.of(aiNotes ?? const []),
         offline = offline ?? OfflineState();
 
   static const defaultPushKinds = {'r', 'l', 'i', 'g', 'm'};
@@ -43,6 +51,16 @@ class LaunchStore {
   final Set<String> pushKinds;
   String? referralCode;
 
+  /// Quyền riêng tư (RD-47).
+  bool sendBugReports;
+  bool shareOnGoogle;
+  bool locationOn;
+  bool locationBackground;
+  bool aiMemory;
+  final List<String> aiNotes;
+
+  bool notificationsOn;
+
   /// Trạng thái mô phỏng của nhóm "Dùng khi mất mạng".
   final OfflineState offline;
 
@@ -61,6 +79,13 @@ class LaunchStore {
         darkMode: darkMode,
         pushKinds: pushKinds,
         referralCode: referralCode,
+        sendBugReports: sendBugReports,
+        shareOnGoogle: shareOnGoogle,
+        locationOn: locationOn,
+        locationBackground: locationBackground,
+        aiMemory: aiMemory,
+        aiNotes: aiNotes,
+        notificationsOn: notificationsOn,
         offline: offline.copy(),
       );
 
@@ -79,6 +104,15 @@ class LaunchStore {
       ..clear()
       ..addAll(other.pushKinds);
     referralCode = other.referralCode;
+    sendBugReports = other.sendBugReports;
+    shareOnGoogle = other.shareOnGoogle;
+    locationOn = other.locationOn;
+    locationBackground = other.locationBackground;
+    aiMemory = other.aiMemory;
+    aiNotes
+      ..clear()
+      ..addAll(other.aiNotes);
+    notificationsOn = other.notificationsOn;
     offline.copyFrom(other.offline);
   }
 
@@ -95,6 +129,12 @@ class LaunchStore {
         'darkMode': darkMode,
         'pushKinds': pushKinds.toList(),
         'referralCode': referralCode,
+        'sendBugReports': sendBugReports,
+        'shareOnGoogle': shareOnGoogle,
+        'locationOn': locationOn,
+        'locationBackground': locationBackground,
+        'aiMemory': aiMemory,
+        'notificationsOn': notificationsOn,
       };
 
   static LaunchStore fromJson(Map<String, Object?> json) => LaunchStore(
@@ -110,6 +150,12 @@ class LaunchStore {
         darkMode: json['darkMode'] == true,
         pushKinds: (json['pushKinds'] as List?)?.whereType<String>().toSet(),
         referralCode: json['referralCode'] as String?,
+        sendBugReports: json['sendBugReports'] == true,
+        shareOnGoogle: json['shareOnGoogle'] != false,
+        locationOn: json['locationOn'] == true,
+        locationBackground: json['locationBackground'] == true,
+        aiMemory: json['aiMemory'] != false,
+        notificationsOn: json['notificationsOn'] == true,
       );
 }
 

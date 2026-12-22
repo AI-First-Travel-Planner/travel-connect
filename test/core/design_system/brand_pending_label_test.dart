@@ -24,12 +24,12 @@ void main() {
     }
   });
 
-  test('mỗi bảng đủ 16 màu đơn + map.day', () {
+  test('mỗi bảng đủ 18 màu đơn + map.day', () {
     for (final name in ['light', 'dark']) {
       final lines = paletteLines(name);
       final singles = lines.where((l) => RegExp(r'^\s+\w+: Color\(0x').hasMatch(l)).length;
       final lists = lines.where((l) => l.contains('mapDay: [')).length;
-      expect(singles, 16, reason: name);
+      expect(singles, 18, reason: name);
       expect(lists, 1, reason: name);
     }
   });

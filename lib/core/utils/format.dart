@@ -45,6 +45,10 @@ const _weekdaysSunFirst = ['CN', 'Th 2', 'Th 3', 'Th 4', 'Th 5', 'Th 6', 'Th 7']
 String weekdayShort(DateTime d) => _weekdays[(d.weekday - 1) % 7];
 String weekdayShortSunFirst(DateTime d) => _weekdaysSunFirst[d.weekday % 7];
 
+const _weekdaysLong = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
+
+String weekdayLong(DateTime d) => _weekdaysLong[(d.weekday - 1) % 7];
+
 /// thg 12
 String monthName(DateTime d) => _months[d.month - 1];
 
