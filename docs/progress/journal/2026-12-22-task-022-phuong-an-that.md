@@ -52,7 +52,13 @@ Ghi nhận: Sang chốt "duyệt, commit spec rồi mở PR" → phiếu TASK-02
 - RD-62 đọc `GET .../options` qua `planOptionsControllerProvider(jobId)`; chọn gọi `POST .../itinerary/selection` (giữ key theo phương án), Ok thì `savePlan` rồi mở RD-63; báo gọi `POST .../report` (key mới mỗi lần, lý do trống gửi null). 410/`PLANNER_JOB_NOT_FOUND` hiện messageVi + "Mở lại chuyến" (RD-11).
 - Provider tắt tự thử lại (`retry: null`) như `bootstrap.dart`; danh sách rỗng hiện như lỗi có Thử lại. Snackbar mới gỡ snackbar đang hiện để "Đã lưu lịch trình." không phải chờ.
 - Test cũ chạm thêm: `test/features/itinerary_options/planning_screen_remote_test.dart` chỉ thêm `_FakeOptions` + override (chốt "Chỉ thêm override"); ghi vào §12 bằng commit spec bổ sung.
-- Kiểm: `flutter analyze` No issues · `flutter test` +824 ~18 All passed · coverage: xem commit.
+- Kiểm: `flutter analyze` No issues · `flutter test` +824 ~18 All passed · `check-coverage.sh` toàn hệ 91.9%, tạo chuyến 96.4%, hồ sơ và xoá tài khoản 93.7%.
+
+## Review lần 1 (22/12): NEEDS-FIX → đã sửa
+
+- Thêm test: TC-05/06 trên màn (vượt ngân sách kèm số tiền, ước tính chưa đủ, liên tỉnh, chưa gồm, tạm tính 1 người); TC-12 (b) tải gặp `PLANNER_JOB_NOT_FOUND`; TC-12 (c) báo gặp 410.
+- Sửa: đang gửi Chọn thì khoá X và "Lên lịch lại" (bấm X giữa chừng: máy chủ đã chọn mà máy không chép). Test đỏ trước rồi sửa.
+- Giới hạn đã biết, không sửa trong phiếu: khung xương dùng `Skeleton` chung, chưa vẽ ba thẻ; chuỗi "Phương án N", "Tạm tính 1 người", "cho N người", "Ngày N" viết trong mapper/màn, chưa qua L10n; "Còn N ngày nữa" tính từ `days.length` (contract bảo đảm bằng `calendarDays`); 422 `PLANNER_REPORT_REASON_TOO_LONG` hiện câu chung của lỗi, chưa đọc fieldError; `PLANNER_OPTION_NOT_FOUND` khi báo hiện trong tấm, không phải snackbar.
 
 ## Còn mở
 

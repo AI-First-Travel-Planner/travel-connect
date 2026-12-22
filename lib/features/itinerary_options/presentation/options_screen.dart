@@ -283,7 +283,8 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
       title: title,
       actions: [
         IconButton(
-          onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
+          // Đang gửi Chọn thì không rời màn: máy chủ đã chọn mà máy chưa chép phương án.
+          onPressed: _choosing == null ? () => Navigator.of(context).popUntil((r) => r.isFirst) : null,
           tooltip: 'Đóng, về Trang chủ',
           icon: const Icon(Icons.close),
         ),
@@ -310,7 +311,7 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
       ],
       Center(
         child: TextButton.icon(
-          onPressed: _redo,
+          onPressed: _choosing == null ? _redo : null,
           icon: const Icon(Icons.auto_awesome),
           label: const Text(L10n.optionsRedo),
           style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
