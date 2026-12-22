@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/l10n_context.dart';
 import '../../core/design_system/tokens/app_colors.dart';
+import '../../core/design_system/tokens/app_icons.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../core/design_system/tokens/app_typography.dart';
 
-/// Thanh điều hướng dưới kiểu "ôm nút" của prototype (`NAV`/`.bottomnav`):
-/// khung trắng lượn cong ôm nút AI ở giữa, vệt chọn trượt theo mục đang mở.
+/// Thanh điều hướng dưới theo prototype (`spikes/design/design-system/nav.js`, `nav.css`):
+/// thanh trắng nổi cách mép 10, hai đầu bo 28, khấc tròn ôm nút máy ảnh ở giữa (không chữ),
+/// vệt chọn trượt theo mục đang mở, phía trên có lớp mờ dần về màu nền màn.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({super.key, required this.index, required this.onSelect, required this.onCreate});
 
@@ -15,62 +17,115 @@ class AppBottomNav extends StatelessWidget {
   final VoidCallback onCreate;
 
   static const _icons = [
-    (Icons.home_outlined, Icons.home),
-    (Icons.explore_outlined, Icons.explore),
-    (Icons.camera_alt_outlined, Icons.camera_alt),
-    (Icons.group_outlined, Icons.group),
-    (Icons.person_outline, Icons.person),
+    (AppIcons.navHome, AppIcons.navHomeFill),
+    (AppIcons.navExplore, AppIcons.navExploreFill),
+    null,
+    (AppIcons.navSocial, AppIcons.navSocialFill),
+    (AppIcons.navMe, AppIcons.navMeFill),
   ];
+
+  /// Lớp mờ phía trên thanh (`::before`, inset -34px), cũng là chỗ đĩa máy ảnh nhô lên.
+  static const double _fadeAbove = 34;
+  static const double _margin = 10;
+  static const double _barMin = 68;
+  static const double _discRise = 24;
+  static const double _disc = 60;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final labels = [l10n.navHome, l10n.navExplore, l10n.navNew, l10n.navSocial, l10n.navMe];
-    return SizedBox(
-      height: AppMetrics.bottomNav + 22,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: AppMetrics.bottomNav,
-            child: CustomPaint(
-              painter: _NavPainter(),
-              child: Row(
-                children: List.generate(_icons.length, (i) {
-                  final label = labels[i];
-                  final (icon, activeIcon) = _icons[i];
-                  if (i == 2) {
-                    return Expanded(
-                      child: _CenterButton(label: label, onTap: onCreate),
-                    );
-                  }
-                  return Expanded(
-                    child: _NavItem(
-                      label: label,
-                      icon: icon,
-                      activeIcon: activeIcon,
-                      selected: index == i,
-                      onTap: () => onSelect(i),
-                    ),
-                  );
-                }),
+    final bottom = _margin + MediaQuery.viewPaddingOf(context).bottom;
+    final still = MediaQuery.disableAnimationsOf(context);
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [AppColors.background.withValues(alpha: 0), AppColors.background],
+                  stops: const [0, 0.46],
+                ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(_margin, _fadeAbove, _margin, bottom),
+          child: CustomPaint(
+            painter: _NavPainter(surface: AppColors.surface, shadow: AppColors.textPrimary),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _barMin),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      top: 7,
+                      left: 0,
+                      right: 0,
+                      height: 34,
+                      child: AnimatedAlign(
+                        duration: still ? Duration.zero : AppMotion.spring,
+                        curve: AppMotion.easeStandard,
+                        alignment: Alignment(-1 + index * 0.5, 0),
+                        child: FractionallySizedBox(
+                          widthFactor: 1 / 5,
+                          child: Center(
+                            child: Container(
+                              width: 52,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: index == 2 ? AppColors.primaryContainer.withValues(alpha: 0) : AppColors.primaryContainer,
+                                borderRadius: BorderRadius.circular(17),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: List.generate(_icons.length, (i) {
+                          final pair = _icons[i];
+                          if (pair == null) {
+                            // Chỗ của nút máy ảnh; nhãn đọc màn hình nằm ở đĩa bên trên.
+                            return Expanded(child: ExcludeSemantics(child: InkWell(onTap: onCreate)));
+                          }
+                          return Expanded(
+                            child: _NavItem(
+                              label: labels[i],
+                              icon: pair.$1,
+                              activeIcon: pair.$2,
+                              selected: index == i,
+                              onTap: () => onSelect(i),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: _fadeAbove - _discRise,
+          left: 0,
+          right: 0,
+          child: Center(child: _CreateDisc(label: labels[2], onTap: onCreate)),
+        ),
+      ],
     );
   }
 }
-
-/// Khung dọc dùng chung cho 4 mục và nút giữa, để nhãn "Tạo mới" thẳng hàng với các nhãn kia:
-/// đệm trên, vệt icon cao 30 cộng khe 4, nhãn, đệm dưới.
-const double _padTop = 14;
-const double _padBottom = 12;
-const double _iconSlot = 30 + 4;
 
 class _NavItem extends StatelessWidget {
   const _NavItem({
@@ -98,34 +153,22 @@ class _NavItem extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
         child: Padding(
-          padding: const EdgeInsets.only(top: _padTop, bottom: _padBottom),
+          padding: const EdgeInsets.only(top: 11, bottom: 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              AnimatedContainer(
-                duration: AppMotion.spring,
-                curve: AppMotion.easeStandard,
-                width: 54,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.surfaceVariant : AppColors.surface.withValues(alpha: 0),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(selected ? activeIcon : icon, size: 24, color: color),
-              ),
-              const SizedBox(height: 4),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.captionSm.copyWith(
-                    letterSpacing: -0.12,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: color,
-                  ),
+              Icon(selected ? activeIcon : icon, size: 26, color: color),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.captionSm.copyWith(
+                  letterSpacing: -0.12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
                 ),
               ),
             ],
@@ -136,8 +179,9 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-class _CenterButton extends StatelessWidget {
-  const _CenterButton({required this.label, required this.onTap});
+/// Đĩa máy ảnh 60dp nhô 24dp khỏi thanh. Không chữ; trình đọc màn hình đọc nhãn "Tạo mới".
+class _CreateDisc extends StatelessWidget {
+  const _CreateDisc({required this.label, required this.onTap});
 
   final String label;
   final VoidCallback onTap;
@@ -148,47 +192,29 @@ class _CenterButton extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(30),
-        child: Padding(
-          padding: const EdgeInsets.only(top: _padTop, bottom: _padBottom),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              // Nút tròn nhô lên khỏi thanh; chiếm đúng phần trên nhãn để nhãn cùng hàng với 4 nhãn kia.
-              SizedBox(
-                height: _iconSlot,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.topCenter,
-                  children: [
-                    Positioned(
-                      top: -(22 + _padTop + 1),
-                      child: Container(
-                        width: 60,
-                        height: 60,
-                        decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                        child: Icon(Icons.auto_awesome, color: AppColors.onPrimary, size: 30),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.captionSm.copyWith(
-                    letterSpacing: -0.12,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.55),
+              offset: const Offset(0, 8),
+              blurRadius: 18,
+              spreadRadius: -4,
+            ),
+          ],
+        ),
+        child: Material(
+          color: AppColors.primary,
+          shape: const CircleBorder(),
+          child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: AppBottomNav._disc,
+              height: AppBottomNav._disc,
+              child: Icon(AppIcons.navCreate, size: 30, color: AppColors.onPrimary),
+            ),
           ),
         ),
       ),
@@ -196,37 +222,56 @@ class _CenterButton extends StatelessWidget {
   }
 }
 
-/// Nền trắng có khấc cong ôm nút giữa (chép đường dẫn SVG của prototype, rộng 120 cao 60).
+/// Nền thanh: hai đầu bo 28, khấc ở giữa chép path SVG của prototype
+/// (`M0 0H11.16A12 12 0 0 1 23.12 11.02A37 37 0 0 0 96.88 11.02A12 12 0 0 1 108.84 0H120`).
 class _NavPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.surface
-      ..style = PaintingStyle.fill;
+  _NavPainter({required this.surface, required this.shadow});
 
+  final Color surface;
+  final Color shadow;
+
+  static const _notch = 120.0;
+  static const _r = Radius.circular(28);
+
+  Path _shape(Size size) {
     final w = size.width;
     final h = size.height;
-    const notch = 120.0;
-    // Khấc sâu 44: đáy khấc ôm sát nút tròn (cách ~5dp), để hàng nhãn bên dưới nằm trên nền trắng.
-    const notchH = 44.0;
-    final left = (w - notch) / 2;
-
-    final path = Path()
-      ..moveTo(0, 0)
+    final left = (w - _notch) / 2;
+    return Path()
+      ..moveTo(0, 28)
+      ..arcToPoint(const Offset(28, 0), radius: _r)
       ..lineTo(left + 11.16, 0)
       ..arcToPoint(Offset(left + 23.12, 11.02), radius: const Radius.circular(12))
-      ..cubicTo(left + 23.12, 11.02, left + 32, notchH, left + 60, notchH)
-      ..cubicTo(left + 88, notchH, left + 96.88, 11.02, left + 96.88, 11.02)
+      ..arcToPoint(Offset(left + 96.88, 11.02), radius: const Radius.circular(37), clockwise: false)
       ..arcToPoint(Offset(left + 108.84, 0), radius: const Radius.circular(12))
-      ..lineTo(w, 0)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
+      ..lineTo(w - 28, 0)
+      ..arcToPoint(Offset(w, 28), radius: _r)
+      ..lineTo(w, h - 28)
+      ..arcToPoint(Offset(w - 28, h), radius: _r)
+      ..lineTo(28, h)
+      ..arcToPoint(Offset(0, h - 28), radius: _r)
       ..close();
-
-    canvas.drawShadow(path, AppColors.textPrimary.withValues(alpha: 0.10), 3, false);
-    canvas.drawPath(path, paint);
   }
 
   @override
-  bool shouldRepaint(covariant _NavPainter oldDelegate) => false;
+  void paint(Canvas canvas, Size size) {
+    final path = _shape(size);
+    // Hai lớp bóng như `drop-shadow(0 8px 18px …) drop-shadow(0 1px 2px …)` của prototype.
+    canvas.drawPath(
+      path.shift(const Offset(0, 8)),
+      Paint()
+        ..color = shadow.withValues(alpha: 0.16)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
+    );
+    canvas.drawPath(
+      path.shift(const Offset(0, 1)),
+      Paint()
+        ..color = shadow.withValues(alpha: 0.10)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1),
+    );
+    canvas.drawPath(path, Paint()..color = surface);
+  }
+
+  @override
+  bool shouldRepaint(covariant _NavPainter old) => old.surface != surface || old.shadow != shadow;
 }

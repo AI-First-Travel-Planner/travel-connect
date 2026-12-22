@@ -40,7 +40,9 @@ abstract final class AppShadows {
 
 /// Kích thước chưa có token chính thức.
 abstract final class AppMetrics {
-  static const double bottomNav = 78;
+  /// Chiều cao cả khối thanh đáy nổi (lớp mờ 34 + thanh 68 + mép 10), chưa gồm vùng cử chỉ hệ thống.
+  /// Màn có thanh đáy chừa đáy cuộn theo số này.
+  static const double bottomNav = 112;
   static const double field = 56;
   static const double icon = 24;
 

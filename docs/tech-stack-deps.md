@@ -23,6 +23,7 @@
 | `mapbox_maps_flutter` | `<ghim khi scaffold>` | Bản đồ hiển thị (ADR-E05) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 | `firebase_crashlytics` | `6.2.0` (ghim 20/12/2026) | Crash (ADR-E09). Bảo trì: nhóm FlutterFire, phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 26/10/2026 |
 | `web_socket_channel` | `<ghim khi scaffold>` | Kênh thời gian thực: chat, thông báo, tiến độ lập lịch (realtime.md, CQ-E22); do nhóm Dart duy trì | BSD-3 (theo nhà xuất bản, `<xác nhận khi ghim>`) | Sang · 17/12/2026 |
+| Font icon Phosphor (asset, không phải package) | `assets/fonts/phosphor/` Regular + Fill, chép nguyên từ `phosphor_flutter` 2.1.0 (ghim 22/12/2026) | Icon thanh đáy cùng bộ với prototype. Gói `phosphor_flutter` 2.1.0 không biên dịch trên Flutter 3.47.9 (`IconData` là final class), bản cuối ra khoảng 2 năm trước, nên không dùng gói | MIT (`assets/fonts/phosphor/LICENSE.txt`, hiện ở trang Giấy phép) | Sang · 22/12/2026 (`00-authority` §C, `journal/2026-12-22-navbar-theo-prototype.md`) |
 | `flutter_test`, `mocktail`, `integration_test`, `flutter_lints` (dev) | `mocktail` `1.0.5` (ghim 20/12/2026); các gói còn lại `<ghim khi scaffold>` | Test và lint. Bảo trì mocktail: felangel, ổn định | `mocktail` MIT (LICENSE trong pub cache); còn lại `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 
 ## Hạng mục cần ADR-AP (phạm vi RD 17/12/2026) — chưa duyệt
