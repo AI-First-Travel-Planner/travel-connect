@@ -106,7 +106,6 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Hoài An');
     await tester.enterText(find.byType(TextField).at(1), 'hoaian@example.com');
     await tester.enterText(find.byType(TextField).at(2), 'dulich2026');
-    await tester.enterText(find.byType(TextField).at(3), 'dulich2026');
     await tester.ensureVisible(find.byKey(const Key('consent')));
     await tester.tap(find.byKey(const Key('consent')));
     await tester.ensureVisible(find.text(L10n.authCreateAccount));
@@ -223,7 +222,7 @@ void main() {
     await tester.pumpWidget(_app(launch: launch));
     await tester.tap(find.text(L10n.authSignupEmail));
     await tester.pumpAndSettle();
-    const fields = ['Hoài An', 'hoaian@example.com', 'dulich2026', 'dulich2026'];
+    const fields = ['Hoài An', 'hoaian@example.com', 'dulich2026'];
     for (var i = 0; i < fields.length; i++) {
       await tester.enterText(find.byType(TextField).at(i), fields[i]);
     }
