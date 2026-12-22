@@ -7,6 +7,7 @@ Yêu cầu “rà lại code từng màn ở frontend xem có giống với artb
 - Khi dùng giao diện sáng, các màu chính, nền, chữ và trạng thái đang có dùng giá trị tương ứng trong MASTER §3.1.
 - Khi hiển thị nút dùng chung ở trạng thái bình thường, đang xử lý hoặc vô hiệu, nền, chữ, icon và vòng tải phản ánh biến thể trong artboard. Nút đang xử lý và nút bị vô hiệu vẫn chặn thao tác như trước.
 - Khi hiển thị nút dùng chung, góc bo là 16dp (`radius.md` 16 cho nút theo MASTER §3.3, token app `AppRadius.lg`).
+- Khi nút dùng chung bị vô hiệu, mọi biến thể kể cả nút chữ có nền `surfaceVariant` và chữ `textMuted` (`specs/afp-design/app/prototype/design-system/components.css:29`, `.btn:disabled`).
 - Khi RD-11 hiện nút nổi tạo chuyến, nút có nền chủ đạo, dấu cộng tương phản và hình tròn như ảnh export.
 - Khi RD-31 hiện thứ tự điểm đến, huy hiệu dùng nền chủ đạo và số tương phản. Khi RD-72 hiện màn kiểm tra hộp thư hoặc RD-22 hiện thanh chi tiêu, vòng biểu tượng và rãnh tiến độ dùng nền xanh nhạt như artboard.
 - Khi RD-70 hiện chữ nhấn và đường hành trình đang sáng, dùng vàng sáng theo artboard trên nền ảnh tối, kể cả khi mở lại từ Cài đặt đang dùng giao diện tối.
