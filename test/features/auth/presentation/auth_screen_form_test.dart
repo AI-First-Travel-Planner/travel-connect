@@ -50,13 +50,11 @@ Future<void> _fillSignup(
   String username = 'Hoài An',
   String email = 'hoaian@example.com',
   String password = 'dulich2026',
-  String? confirm,
   bool consent = true,
 }) async {
   await tester.enterText(find.byType(TextField).at(0), username);
   await tester.enterText(find.byType(TextField).at(1), email);
   await tester.enterText(find.byType(TextField).at(2), password);
-  await tester.enterText(find.byType(TextField).at(3), confirm ?? password);
   if (consent) {
     await tester.ensureVisible(find.byKey(const Key('consent')));
     await tester.tap(find.byKey(const Key('consent')));
@@ -89,7 +87,7 @@ void main() {
     await tester.tap(find.text(L10n.authSignupEmail));
     await tester.pumpAndSettle();
     expect(find.text(L10n.authSignupSub), findsOneWidget);
-    expect(find.text(L10n.authUsername), findsOneWidget);
+    expect(find.text('Tên của bạn'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
@@ -110,14 +108,14 @@ void main() {
     expect(verified, 'hoaian@example.com');
   });
 
-  testWidgets('thiếu tên người dùng báo lỗi', (tester) async {
+  testWidgets('thiếu tên hiển thị báo lỗi theo PRD AC-TK-01.1', (tester) async {
     var verified = 0;
     await tester.pumpWidget(_host(initial: AuthPage.signup, onVerify: (_) => verified++));
 
     await _fillSignup(tester, username: '');
     await _tapVisible(tester, find.text(L10n.authCreateAccount));
 
-    expect(find.text(L10n.authUsernameRequired), findsOneWidget);
+    expect(find.text('Nhập tên của bạn.'), findsOneWidget);
     expect(verified, 0);
   });
 
@@ -133,19 +131,61 @@ void main() {
   testWidgets('mật khẩu ngắn hơn 8 ký tự báo lỗi', (tester) async {
     await tester.pumpWidget(_host(initial: AuthPage.signup));
 
-    await _fillSignup(tester, password: '1234', confirm: '1234');
+    await _fillSignup(tester, password: '1234');
     await _tapVisible(tester, find.text(L10n.authCreateAccount));
 
     expect(find.text(L10n.authPasswordShort), findsOneWidget);
   });
 
-  testWidgets('xác nhận mật khẩu không trùng báo lỗi', (tester) async {
+  // Sang chốt 22/12 (journal 2026-12-22-fix-bug-009-016): bỏ ô "Xác nhận mật khẩu" vì backend
+  // staging không có trường này; test cũ của ô này bỏ theo quyết định đó (rule 00 §A).
+  testWidgets('BUG-013: màn đăng ký không còn ô xác nhận mật khẩu', (tester) async {
     await tester.pumpWidget(_host(initial: AuthPage.signup));
 
-    await _fillSignup(tester, confirm: 'khac12345');
-    await _tapVisible(tester, find.text(L10n.authCreateAccount));
+    expect(find.byType(TextField), findsNWidgets(3));
+    expect(find.text('Xác nhận mật khẩu'), findsNothing);
+  });
 
-    expect(find.text(L10n.authConfirmMismatch), findsOneWidget);
+  testWidgets('BUG-013: nhãn, gợi ý ô tên và chữ cố định dưới ô mật khẩu', (tester) async {
+    await tester.pumpWidget(_host(initial: AuthPage.signup));
+
+    expect(find.text('Tên của bạn'), findsOneWidget);
+    expect(find.text('Tên người dùng'), findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField).at(0)).decoration!.hintText, 'Nhập tên của bạn');
+    expect(find.text('Tối thiểu 8 ký tự.'), findsOneWidget);
+  });
+
+  testWidgets('BUG-013: bấm Tạo tài khoản khi có lỗi thì con trỏ vào ô lỗi đầu tiên', (tester) async {
+    await tester.pumpWidget(_host(initial: AuthPage.signup));
+
+    await _tapVisible(tester, find.text(L10n.authCreateAccount));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField).at(0)).focusNode!.hasFocus, isTrue);
+
+    // Tên đủ, email sai: con trỏ sang ô email.
+    await tester.enterText(find.byType(TextField).at(0), 'Hoài An');
+    await tester.enterText(find.byType(TextField).at(1), 'hoaian@');
+    await tester.enterText(find.byType(TextField).at(2), 'dulich2026');
+    await _tapVisible(tester, find.text(L10n.authCreateAccount));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField).at(1)).focusNode!.hasFocus, isTrue);
+  });
+
+  testWidgets('BUG-013: màn đang cuộn xuống thì cuộn lên ô lỗi đầu tiên', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 520);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(initial: AuthPage.signup));
+
+    final button = find.text(L10n.authCreateAccount);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byType(TextField).at(0)).dy, lessThan(0));
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(find.byType(TextField).at(0)).dy, greaterThanOrEqualTo(0));
   });
 
   testWidgets('chưa đồng ý điều khoản báo lỗi', (tester) async {
@@ -162,17 +202,15 @@ void main() {
 
     String hintAt(int i) => tester.widget<TextField>(find.byType(TextField).at(i)).decoration!.hintText!;
 
-    expect(hintAt(0), L10n.authUsernameHint);
+    expect(hintAt(0), 'Nhập tên của bạn');
     expect(hintAt(1), L10n.authEmailHint);
     expect(hintAt(2), L10n.authPasswordHint);
-    expect(hintAt(3), L10n.authConfirmPasswordHint);
-    expect(find.text(L10n.authUsername), findsOneWidget);
-    expect(find.text(L10n.authConfirmPassword), findsOneWidget);
+    expect(find.text('Tên của bạn'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).at(0), 'Hoài An');
     await tester.pump();
     expect(tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text, 'Hoài An');
-    expect(hintAt(0), L10n.authUsernameHint);
+    expect(hintAt(0), 'Nhập tên của bạn');
   });
 
   testWidgets('đăng nhập có placeholder riêng cho email', (tester) async {
@@ -195,15 +233,13 @@ void main() {
     expect(find.text('hoaian@'), findsOneWidget);
     expect(find.text(L10n.authEmailInvalid), findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField).at(2)).controller!.text, isEmpty);
-    expect(tester.widget<TextField>(find.byType(TextField).at(3)).controller!.text, isEmpty);
     expect(tester.widget<TextField>(find.byType(TextField).at(2)).decoration!.hintText, L10n.authPasswordHint);
-    expect(tester.widget<TextField>(find.byType(TextField).at(3)).decoration!.hintText, L10n.authConfirmPasswordHint);
   });
 
   testWidgets('hiện/ẩn mật khẩu đổi trạng thái', (tester) async {
     await tester.pumpWidget(_host(initial: AuthPage.signup));
 
-    expect(find.byTooltip(L10n.authShowPassword), findsNWidgets(2));
+    expect(find.byTooltip(L10n.authShowPassword), findsOneWidget);
     await tester.tap(find.byTooltip(L10n.authShowPassword).first);
     await tester.pump();
     expect(find.byTooltip(L10n.authHidePassword), findsOneWidget);
@@ -232,8 +268,8 @@ void main() {
     await tester.pumpWidget(_host(initial: AuthPage.login));
 
     expect(find.text(L10n.authContinueGoogle), findsOneWidget);
-    expect(find.text(L10n.authUsername), findsNothing);
-    expect(find.text(L10n.authConfirmPassword), findsNothing);
+    expect(find.text('Tên của bạn'), findsNothing);
+    expect(find.text('Xác nhận mật khẩu'), findsNothing);
   });
 
   testWidgets('quên mật khẩu gọi callback', (tester) async {

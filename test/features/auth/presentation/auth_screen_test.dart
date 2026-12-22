@@ -71,7 +71,6 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'Hoài An');
     await tester.enterText(find.byType(TextField).at(1), 'hoaian@example.com');
     await tester.enterText(find.byType(TextField).at(2), 'dulich2026');
-    await tester.enterText(find.byType(TextField).at(3), 'dulich2026');
     await tester.ensureVisible(find.byKey(const Key('consent')));
     await tester.tap(find.byKey(const Key('consent')));
     await tester.pump();
