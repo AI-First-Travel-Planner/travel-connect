@@ -45,7 +45,7 @@ Ghi nhận: Sang chốt "duyệt, commit spec rồi mở PR" → phiếu TASK-02
 
 - Ghi nhận: Sang chốt "Đổi thành options rỗng" → Type B `test/features/itinerary_options/plan_job_controller_test.dart:176`: sau `succeeded` của lượt máy chủ, `job.options` rỗng (RD-62 tự tải phương án thật, FR-T022-1). Treo hard rule #3 cho riêng dòng này.
 - Ghi nhận: Sang chốt "Chỉ thêm override" → test cũ mở RD-62 với lượt có `jobId` chỉ được thêm override `planOptionsRepositoryProvider` giả, không đổi giá trị kỳ vọng. File chạm thêm ghi vào §12 bằng commit spec bổ sung.
-- Ghi nhận: Sang chốt "Dùng money() có sẵn" → RD-62 hiện tiền bằng `money()` (hậu tố ₫); lệch với MASTER §8 ("đ") ghi thành bug riêng, không sửa trong phiếu này.
+- Ghi nhận: Sang chốt "Dùng money() có sẵn" → RD-62 hiện tiền bằng `money()` (hậu tố ₫); lệch với MASTER §8 ("đ") là BUG-020, đã sửa ở PR app #43 (787f507); nhánh dựng lại trên `main` đó nên RD-62 hiện "đ". Ledger BUG-020 trùng soạn trong phiên này đã bỏ.
 
 ## Thi công — kết quả (22/12)
 
@@ -70,6 +70,9 @@ Ghi nhận: Sang chốt "duyệt, commit spec rồi mở PR" → phiếu TASK-02
 - Ghi nhận: Sang chốt "Giữ fake chỉ trong test/" → `lib/` không thêm dữ liệu giả/chế độ mock; repository/adapter giả trong `test/` của TASK-022 giữ nguyên.
 - Ghi nhận: Sang chốt "Mở phiếu riêng gỡ mock" → `MockPlanner` và luồng `!_remote` ở RD-62 giữ nguyên trong TASK-022, ghi BLOCKERS B-12.
 - Ghi nhận: Sang chốt "Commit và đẩy lên PR #121" → commit spec bổ sung §12 (`test/features/itinerary_options/planning_screen_remote_test.dart`) trên `app/spec/task-022`.
+
+- PR #121 đã merge trước khi đẩy bổ sung §12 (92499d7). Ghi nhận: Sang chốt "Mở PR spec mới" → PR travel-spec #124. Gitlink `specs/` ghim sau khi #124 merge.
+- Nhánh app dựng lại trên `origin/main` 787f507 (có BUG-020 đã sửa ở PR #43), bỏ ledger BUG-020 trùng của phiên này.
 
 ## Còn mở
 
