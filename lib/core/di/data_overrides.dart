@@ -10,6 +10,7 @@ import '../../features/profile/data/community_profile_api.dart';
 import '../../features/profile/data/remote_profile_repository.dart';
 import '../../features/profile/data/remote_travel_profile_repository.dart';
 import '../../features/profile/data/travel_profile_api.dart';
+import '../../features/profile/state/account_deletion.dart';
 import '../../features/profile/state/my_profile_controller.dart';
 import '../../features/profile/state/profile_display_name.dart';
 import '../../features/profile/state/travel_profile_controller.dart';
@@ -70,6 +71,8 @@ List<Override> _authOverrides(IdentityClient identity) => [
           identity: ref.watch(identityClientProvider),
         ),
       ),
+      // Xoá tài khoản RD-74 (BUG-008) gọi `AuthRepository` qua cầu nối của `profile`, feature không import `auth`.
+      accountDeletionProvider.overrideWith((ref) => ref.watch(authRepositoryProvider).deleteAccount),
       _apiClientOverride,
     ];
 

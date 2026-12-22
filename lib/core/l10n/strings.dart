@@ -705,7 +705,6 @@ abstract final class L10n {
   static const deleteAccountRowSub = 'Đăng xuất khỏi mọi thiết bị';
   static const deleteTripsRow = 'Mọi chuyến đi';
   static const deleteTripsRowSub = 'Cả lịch trình và phương án chờ chọn';
-  static const deleteTripsRowLeadSub = 'Cả lịch trình và phương án chờ chọn. Người đi cùng cũng mất chuyến đó';
   static const deletePostsRow = 'Bài viết và ảnh';
   static const deletePostsRowSub = 'Những gì bạn đã đăng';
   static const deleteCyclic = 'Dữ liệu xoá theo chu kỳ';
