@@ -173,7 +173,8 @@ void main() {
     expect(job.jobId, _jobId);
     expect(job.optionCount, 2);
     expect(job.done, isTrue);
-    expect(job.options, hasLength(2), reason: 'phương án giả cắt theo optionCount (§11 Q3)');
+    // Type B (Sang chốt 22/12, TASK-022 FR-T022-1): lượt máy chủ không còn phương án giả; RD-62 tự tải phương án thật.
+    expect(job.options, isEmpty);
     expect(h.repo.getIds, [_jobId, _jobId]);
   });
 
