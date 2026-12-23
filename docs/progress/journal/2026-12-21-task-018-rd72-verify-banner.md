@@ -75,3 +75,11 @@ Ghi nhận: Sang chốt "duyệt, commit spec(TASK-018)" → phiếu TASK-018 đ
 Ghi nhận: Sang chốt "ghim submodule specs rồi làm Bước 0" → ghim `specs/` ở `4dfdde2` (commit `fa819db chore(specs)`), rồi làm Bước 0 theo cách C của phiếu §0 trong worktree `travel-connect-merge-trial`. Không treo luật nào.
 - Lưu ý: `4dfdde2` (và `fcf2c94` của TASK-019) chưa push lên `travel-spec`. Clone khác sẽ không lấy được commit đang ghim cho tới khi nhánh `app/spec/master-plan-ui-mock` được push.
 - Nhánh gốc sau khi ghim: một phiên khác pull remote vào thành `348879a` (merge). Bước 0 gộp trên `348879a` với ui-v2 `5111439`.
+
+## Implement (23/12)
+
+- Đỏ: `b66dab3 test(TASK-018)` (thiếu `account_scope.dart`, `verify_email_banner.dart`, tham số `forceRefresh`).
+- Xanh: `AccountScope` ở `lib/app/`, `VerifyEmailBanner` ở `lib/core/widgets/`, `fetchAccount(forceRefresh:)`, RD-11 và RD-39 đọc dải nhắc từ scope, ARB thêm chuỗi gửi lại và lỗi theo mã.
+- Sửa hàm dựng `pumpScoped` của TC-03 trong `test/settings_screen_test.dart`: khi `busy` dùng `pump` thay `pumpAndSettle`, vì vòng xoay của nút busy chạy mãi nên `pumpAndSettle` hết giờ. Đây là sửa cách dựng test, không đổi giá trị mong đợi (hard rule #3 giữ nguyên); TC-01 đã dựng busy theo cùng cách. Bỏ import thừa ở `verify_email_banner_test.dart` theo `flutter analyze`.
+- Kiểm: `flutter analyze` sạch · `flutter test --coverage` 950 xanh, 18 bỏ qua · coverage toàn hệ 92.1%, tạo chuyến 96.4%, hồ sơ và xoá tài khoản 93.7% · `flutter build apk --flavor dev --debug` đạt · `check-android.sh devDebug` đạt.
+- Còn lại: review bằng agent `reviewer`, rồi `/finish-task`.

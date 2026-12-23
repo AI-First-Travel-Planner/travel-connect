@@ -194,7 +194,13 @@ void main() {
         state: state,
         home: AccountScope(account: account, busy: busy, resend: resend ?? (_) {}, child: const SettingsScreen()),
       )));
-      await tester.pumpAndSettle();
+      // Nút busy có vòng xoay chạy mãi, pumpAndSettle không dừng được.
+      if (busy) {
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      } else {
+        await tester.pumpAndSettle();
+      }
     }
 
     testWidgets('unverified có dải nhắc, bấm nút gọi resend của scope đúng 1 lần', (tester) async {

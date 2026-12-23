@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/account_scope.dart';
 import '../../../app/app_state.dart';
 import '../../../app/launch_store.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -8,6 +9,7 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/verify_email_banner.dart';
 import '../../onboarding/presentation/intro_screen.dart';
 import '../domain/my_profile.dart';
 import '../state/my_profile_controller.dart';
@@ -130,11 +132,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (sent == true) _notice(L10n.settingsFeedbackSent);
   }
 
-  void _resendEmail() {
-    final email = _launch?.email;
-    _notice(email == null ? L10n.authResendFailed : '${L10n.authEmailSent} $email');
-  }
-
   Future<void> _signOut() async {
     final ok = await showAppDialog(
       context: context,
@@ -152,7 +149,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final launch = _launch;
     final me = AppScope.of(context).me;
-    final verified = launch?.verified ?? false;
+    // Có tài khoản từ GET /me thì thẻ và dải nhắc theo backend; chưa có thì thẻ đọc bản lưu trên máy (TASK-018).
+    final account = AccountScope.maybeOf(context);
+    final verified = account?.verified ?? launch?.verified ?? false;
     final offline = launch?.offline;
 
     return Scaffold(
@@ -174,29 +173,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         name: profile is AsyncData<MyProfile> ? (profile.value.displayName ?? L10n.meUnnamed) : null,
                         photo: me.photo,
                         email: launch?.email,
-                        google: launch?.google ?? false,
+                        google: account?.google ?? launch?.google ?? false,
                         verified: verified,
                       );
                     },
                   ),
-                  if (!verified) ...[
+                  if (account != null && account.showVerifyBanner)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const AppBanner(text: L10n.settingsVerifyBanner, tone: AppBannerTone.warning),
-                          const SizedBox(height: AppSpace.s2),
-                          AppButton(
-                            label: L10n.settingsResendEmail,
-                            variant: AppButtonVariant.tonal,
-                            icon: Icons.mail_outline,
-                            onPressed: _resendEmail,
-                          ),
-                        ],
-                      ),
+                      child: VerifyEmailBanner(busy: account.busy, onResend: () => account.resend(context)),
                     ),
-                  ],
                   _Group(children: [
                     _Row(
                       icon: Icons.luggage_outlined,

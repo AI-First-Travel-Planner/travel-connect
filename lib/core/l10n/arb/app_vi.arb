@@ -254,5 +254,25 @@
   "tripsManage": "Quản lý chuyến đi",
   "@tripsManage": {
     "description": "RD-11 · Quản lý chuyến đi"
-  }
+  },
+
+  "authVerificationResentTo": "Đã gửi lại email xác minh tới {email}.",
+  "@authVerificationResentTo": {
+    "description": "RD-72d · snackbar gửi lại thư xác minh thành công (page spec RD-39).",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authEmailAlreadyVerified": "Email đã được xác minh.",
+  "@authEmailAlreadyVerified": { "description": "RD-72d · 409 ACCOUNT_EMAIL_ALREADY_VERIFIED (page spec)." },
+  "authEmailSendFailed": "Chưa gửi được email, vui lòng thử lại.",
+  "@authEmailSendFailed": { "description": "RD-72d · 503 ACCOUNT_EMAIL_SEND_FAILED (page spec RD-72)." },
+  "commonRateLimited": "Bạn thao tác quá nhanh, vui lòng thử lại sau.",
+  "@commonRateLimited": { "description": "429 COMMON_RATE_LIMITED, messageVi của account-api.md." },
+  "commonServiceUnavailable": "Dịch vụ tạm thời gián đoạn, vui lòng thử lại.",
+  "@commonServiceUnavailable": { "description": "503 COMMON_SERVICE_UNAVAILABLE, messageVi của account-api.md." },
+  "commonIdempotencyInProgress": "Yêu cầu trước đang được xử lý, vui lòng chờ.",
+  "@commonIdempotencyInProgress": { "description": "409 COMMON_IDEMPOTENCY_IN_PROGRESS, messageVi của account-api.md." }
 }

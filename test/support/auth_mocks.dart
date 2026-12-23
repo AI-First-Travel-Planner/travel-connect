@@ -5,10 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/domain/auth_repository.dart';
 
-class MockAuthRepository extends Mock implements AuthRepository {}
+class MockAuthRepository extends Mock implements AuthRepository {
+  /// App ở Trang chủ luôn đọc `GET /me` (TASK-018). Mặc định là lỗi mạng: không có `account`, không dải nhắc,
+  /// không về màn đăng nhập. Test cần kết quả khác thì stub lại; stub đặt sau thắng.
+  MockAuthRepository() {
+    when(() => fetchAccount(forceRefresh: any(named: 'forceRefresh')))
+        .thenAnswer((_) async => const Err(NetworkFailure()));
+  }
+}
 
 /// Bọc một màn trong MaterialApp dùng theme sáng của app.
 Widget authHost(Widget child) => MaterialApp(theme: AppTheme.light(), home: child);

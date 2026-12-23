@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
+import 'account_scope.dart';
 import 'app_itinerary_source.dart';
 import 'app_state.dart';
 import '../core/di/data_overrides.dart' show itineraryRepositoryOverride;
@@ -13,6 +14,8 @@ import 'package:travel_connect/features/itinerary/data/itinerary_repository_prov
 import 'launch_persistence.dart';
 import 'launch_store.dart';
 import '../core/l10n/gen/app_localizations.dart';
+import '../core/l10n/l10n_context.dart';
+import '../core/l10n/strings.dart';
 import '../core/design_system/app_theme.dart';
 import '../core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
@@ -45,7 +48,19 @@ class TravelConnectApp extends StatefulWidget {
 
 enum _Stage { loading, onboarding, auth, home }
 
-class _TravelConnectAppState extends State<TravelConnectApp> {
+/// Lần đọc `GET /me` vì lý do gì: quyết có làm mới token và lỗi phiên xử lý ra sao.
+enum _Read {
+  /// Ngay sau khi đăng nhập, đăng ký: lỗi giữ nguyên màn như trước.
+  afterSignIn,
+
+  /// Mở app với cờ đã đăng nhập (BUG-009).
+  launch,
+
+  /// Quay lại app, hoặc sau khi gửi lại báo đã xác minh: làm mới token trước (TASK-018).
+  again,
+}
+
+class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBindingObserver {
   final _appState = AppState();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   final _navigatorKey = GlobalKey<NavigatorState>();
@@ -54,16 +69,35 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   LaunchPersistence? _persistence;
   _Stage _stage = _Stage.loading;
 
+  // Tài khoản của phiên (TASK-018): chỉ nằm trong bộ nhớ, nguồn là GET /me.
+  AuthAccount? _account;
+  int _session = 0;
+  bool _refreshing = false;
+  bool _refreshAfterConflict = false;
+  bool _resending = false;
+  String? _resendKey;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _prepare();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _stage == _Stage.home) _refresh();
   }
 
   Future<void> _prepare() async {
     if (widget.launch != null) {
       AppColors.apply(_launch.darkMode ? Brightness.dark : Brightness.light);
       _stage = _resolve(_launch);
+      if (_stage == _Stage.home) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _stage == _Stage.home) _refresh(read: _Read.launch);
+        });
+      }
       return;
     }
     final persistence = widget.persistence ?? await LaunchPersistence.open();
@@ -81,7 +115,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
       _stage = _resolve(launch);
     });
     // Cờ đăng nhập lưu được nhưng phiên IdP có thể đã mất: hỏi backend, email cũng lấy lại từ đây.
-    if (_stage == _Stage.home) _syncAccount(expireIfUnauthenticated: true);
+    if (_stage == _Stage.home) _refresh(read: _Read.launch);
   }
 
   _Stage _resolve(LaunchStore launch) {
@@ -110,24 +144,53 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
   /// Ghi tài khoản vừa đăng nhập để Cài đặt biết email, cách đăng nhập và đã
   /// xác minh hay chưa; `google` và `verified` lấy từ backend (`GET /account/me`).
   void _rememberAccount(String email) {
+    _resetAccount();
     _launch.email = email;
     _persistence?.save(_launch);
-    _syncAccount();
+    _refresh(read: _Read.afterSignIn);
   }
 
-  Future<void> _syncAccount({bool expireIfUnauthenticated = false}) async {
-    final result = await widget.authRepository.fetchAccount();
-    if (!mounted) return;
-    // Mất mạng hay lỗi máy chủ thì giữ nguyên Trang chủ. 401 (phiên IdP không còn) và 403
-    // ACCOUNT_NOT_REGISTERED (tài khoản app chưa hoàn tất, mọi API khác cũng 403) thì về đăng nhập;
-    // đăng nhập lại sẽ tới trang Hoàn tất đăng ký (BUG-011).
-    if (expireIfUnauthenticated && result is Err<AuthAccount> && _needsSignInAgain(result.failure)) {
-      _expireSession();
-      return;
+  /// Đổi tài khoản hoặc đăng xuất: bỏ mọi kết quả về muộn của phiên trước.
+  void _resetAccount() {
+    _session++;
+    _account = null;
+    _refreshing = false;
+    _refreshAfterConflict = false;
+    _resending = false;
+    _resendKey = null;
+  }
+
+  /// Đọc `GET /me`. Đang đọc thì lần gọi mới không chạy thêm (TASK-018 §6).
+  Future<void> _refresh({_Read read = _Read.again}) async {
+    if (_refreshing) return;
+    final session = _session;
+    setState(() => _refreshing = true);
+    final result = await widget.authRepository.fetchAccount(forceRefresh: read == _Read.again);
+    if (!mounted || session != _session) return;
+    setState(() => _refreshing = false);
+    // 409 "đã xác minh" về khi lần đọc này đang chạy: lần này có thể mang claim cũ, đọc thêm một lần.
+    if (_refreshAfterConflict) {
+      _refreshAfterConflict = false;
+      if (result case Err(:final failure) when _endSessionOn(failure, read)) return;
+      return _refresh();
     }
-    if (result is! Ok<AuthAccount>) return;
-    final account = result.value;
+    switch (result) {
+      case Ok(value: final account):
+        final previous = _account;
+        if (previous != null && previous.id != account.id) {
+          _endSession(expired: true);
+          return;
+        }
+        _useAccount(account);
+      case Err(:final failure):
+        // Mất mạng, lỗi máy chủ: giữ account cũ, không báo gì.
+        _endSessionOn(failure, read);
+    }
+  }
+
+  void _useAccount(AuthAccount account) {
     setState(() {
+      _account = account;
       _launch
         ..email = account.email ?? _launch.email
         ..google = account.signInMethods.contains(SignInMethod.google)
@@ -137,32 +200,84 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
     _persistence?.save(_launch);
   }
 
-  static bool _needsSignInAgain(Failure failure) => switch (failure) {
-        UnauthenticatedFailure() => true,
-        ApiFailure(code: 'ACCOUNT_NOT_REGISTERED') => true,
-        _ => false,
-      };
+  /// 401 (phiên IdP không còn) thì hết phiên. 403 ACCOUNT_NOT_REGISTERED (tài khoản app chưa hoàn tất,
+  /// mọi API khác cũng 403) thì về đăng nhập; đăng nhập lại tới trang Hoàn tất đăng ký (BUG-011).
+  /// Giữa phiên, 403 không kèm câu hết phiên (TASK-018 Q7 b).
+  bool _endSessionOn(Failure failure, _Read read) {
+    if (read == _Read.afterSignIn) return false;
+    switch (failure) {
+      case UnauthenticatedFailure():
+        _endSession(expired: true);
+        return true;
+      case ApiFailure(code: 'ACCOUNT_NOT_REGISTERED'):
+        _endSession(expired: read == _Read.launch);
+        return true;
+      default:
+        return false;
+    }
+  }
 
-  /// Phiên hết hạn hoặc không còn: về màn đăng nhập kèm lời nhắc, giữ cờ đã xem hướng dẫn.
-  void _expireSession() {
-    if (_stage != _Stage.home) return;
-    _navigatorKey.currentState?.popUntil((route) => route.isFirst);
-    setState(() {
-      _launch.expired = true;
-      _stage = _Stage.auth;
-    });
-    _persistence?.save(_launch);
+  /// Gửi lại thư xác minh (RD-72d). Chuỗi lấy từ [source] vì app state nằm trên `MaterialApp`.
+  Future<void> _resend(BuildContext source) async {
+    final account = _account;
+    if (_resending || _refreshing || account == null || !account.needsEmailVerification || account.isGoogleOnly) {
+      return;
+    }
+    final email = account.email;
+    if (email == null || email.isEmpty) return;
+    final l = source.l10n;
+    final session = _session;
+    setState(() => _resending = true);
+    final result = await widget.authRepository.resendVerificationEmail(idempotencyKey: _resendKey ??= generateUuidV7());
+    if (!mounted || session != _session) return;
+    setState(() => _resending = false);
+    // Chưa rõ kết quả thì giữ key: lần bấm sau là cùng một thao tác (rule 04).
+    final unsettled = switch (result) {
+      Err(failure: OfflineFailure() || NetworkFailure() || ApiFailure(code: 'COMMON_IDEMPOTENCY_IN_PROGRESS')) => true,
+      _ => false,
+    };
+    if (!unsettled) _resendKey = null;
+    if (result case Err(:final failure) when _endSessionOn(failure, _Read.again)) return;
+    if (result
+        case Err(failure: ApiFailure(code: 'ACCOUNT_EMAIL_ALREADY_VERIFIED' || 'ACCOUNT_EMAIL_VERIFICATION_NOT_REQUIRED'))) {
+      if (_refreshing) {
+        _refreshAfterConflict = true;
+      } else {
+        _refresh();
+      }
+    }
+    final message = switch (result) {
+      Ok() => l.authVerificationResentTo(email),
+      Err(failure: ApiFailure(code: 'ACCOUNT_EMAIL_ALREADY_VERIFIED')) => l.authEmailAlreadyVerified,
+      Err(failure: ApiFailure(code: 'ACCOUNT_EMAIL_VERIFICATION_NOT_REQUIRED')) => null,
+      Err(failure: ServerFailure(code: 'ACCOUNT_EMAIL_SEND_FAILED')) => l.authEmailSendFailed,
+      Err(failure: ServerFailure(code: 'COMMON_SERVICE_UNAVAILABLE')) => l.commonServiceUnavailable,
+      Err(failure: ApiFailure(code: 'COMMON_RATE_LIMITED')) => l.commonRateLimited,
+      Err(failure: ApiFailure(code: 'COMMON_IDEMPOTENCY_IN_PROGRESS')) => l.commonIdempotencyInProgress,
+      Err() => L10n.authResendFailed,
+    };
+    // Màn đã đóng hoặc đã bị che thì không hiện kết quả ở màn khác.
+    if (message == null || !source.mounted || ModalRoute.of(source)?.isCurrent == false) return;
+    _messengerKey.currentState
+      ?..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Đăng xuất thật: xoá phiên, về màn chào RD-71 a; chuyến đi vẫn còn.
-  void _signOut() {
+  void _signOut() => _endSession(expired: false);
+
+  /// Dọn phiên rồi về màn đăng nhập, giữ cờ đã xem hướng dẫn. [expired] thì màn đăng nhập
+  /// kèm câu "Phiên đăng nhập đã hết hạn".
+  void _endSession({required bool expired}) {
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    _messengerKey.currentState?.clearSnackBars();
     // Bản đang sửa hồ sơ chỉ sống trong phiên đăng nhập (TASK-016 FR-T016-3): đăng nhập lại không thấy bản cũ.
     ProviderScope.containerOf(context, listen: false).invalidate(profileDraftProvider);
     setState(() {
+      _resetAccount();
       _launch
         ..signedIn = false
-        ..expired = false
+        ..expired = expired
         ..email = null
         ..verified = false
         ..google = false;
@@ -229,6 +344,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _appState.dispose();
     super.dispose();
   }
@@ -249,33 +365,38 @@ class _TravelConnectAppState extends State<TravelConnectApp> {
           store: _launch,
           onChanged: _saveLaunch,
           onSignOut: _signOut,
-          child: MaterialApp(
-            title: 'Travel Connect',
-            debugShowCheckedModeBanner: false,
-            locale: const Locale('vi'),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
-            themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-            scaffoldMessengerKey: _messengerKey,
-            navigatorKey: _navigatorKey,
-            home: switch (_stage) {
-              _Stage.loading => const Scaffold(body: SizedBox.shrink()),
-              _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
-              _Stage.auth => AuthScreen(
-                  repository: widget.authRepository,
-                  sessionExpired: _launch.expired,
-                  onGoogle: _signIn,
-                  onLogin: _signIn,
-                  onAccount: _rememberAccount,
-                  onForgotPassword: _forgotPassword,
-                  onVerifyEmail: _verifyEmail,
-                  onTerms: () => _openLegalDocument(terms: true),
-                  onPrivacy: () => _openLegalDocument(terms: false),
-                ),
-              _Stage.home => const HomeScreen(),
-            },
+          child: AccountScope(
+            account: _account,
+            busy: _refreshing || _resending,
+            resend: _resend,
+            child: MaterialApp(
+              title: 'Travel Connect',
+              debugShowCheckedModeBanner: false,
+              locale: const Locale('vi'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              theme: AppTheme.light(),
+              darkTheme: AppTheme.dark(),
+              themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+              scaffoldMessengerKey: _messengerKey,
+              navigatorKey: _navigatorKey,
+              home: switch (_stage) {
+                _Stage.loading => const Scaffold(body: SizedBox.shrink()),
+                _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
+                _Stage.auth => AuthScreen(
+                    repository: widget.authRepository,
+                    sessionExpired: _launch.expired,
+                    onGoogle: _signIn,
+                    onLogin: _signIn,
+                    onAccount: _rememberAccount,
+                    onForgotPassword: _forgotPassword,
+                    onVerifyEmail: _verifyEmail,
+                    onTerms: () => _openLegalDocument(terms: true),
+                    onPrivacy: () => _openLegalDocument(terms: false),
+                  ),
+                _Stage.home => const HomeScreen(),
+              },
+            ),
           ),
         ),
       ),

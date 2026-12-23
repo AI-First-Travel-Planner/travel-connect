@@ -435,6 +435,42 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Quản lý chuyến đi'**
   String get tripsManage;
+
+  /// RD-72d · snackbar gửi lại thư xác minh thành công (page spec RD-39).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi lại email xác minh tới {email}.'**
+  String authVerificationResentTo(String email);
+
+  /// RD-72d · 409 ACCOUNT_EMAIL_ALREADY_VERIFIED (page spec).
+  ///
+  /// In vi, this message translates to:
+  /// **'Email đã được xác minh.'**
+  String get authEmailAlreadyVerified;
+
+  /// RD-72d · 503 ACCOUNT_EMAIL_SEND_FAILED (page spec RD-72).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa gửi được email, vui lòng thử lại.'**
+  String get authEmailSendFailed;
+
+  /// 429 COMMON_RATE_LIMITED, messageVi của account-api.md.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn thao tác quá nhanh, vui lòng thử lại sau.'**
+  String get commonRateLimited;
+
+  /// 503 COMMON_SERVICE_UNAVAILABLE, messageVi của account-api.md.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch vụ tạm thời gián đoạn, vui lòng thử lại.'**
+  String get commonServiceUnavailable;
+
+  /// 409 COMMON_IDEMPOTENCY_IN_PROGRESS, messageVi của account-api.md.
+  ///
+  /// In vi, this message translates to:
+  /// **'Yêu cầu trước đang được xử lý, vui lòng chờ.'**
+  String get commonIdempotencyInProgress;
 }
 
 class _AppLocalizationsDelegate
