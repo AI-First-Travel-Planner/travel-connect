@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app/app_state.dart';
 import '../../../app/shell/app_bottom_nav.dart';
@@ -37,6 +38,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _text = TextEditingController();
+  final _homeScroll = ScrollController();
   int _nav = 0;
   String _days = '';
   String _people = '';
@@ -44,10 +46,22 @@ class _HomeScreenState extends State<HomeScreen> {
   final _composerFocus = FocusNode();
   bool _composerActive = false;
 
+  /// Đầu trang nền xanh chiếm hết phần trên; cuộn qua mốc này thì đổi màu
+  /// biểu tượng thanh trạng thái như prototype (mốc 190dp).
+  static const _blueUntil = 190.0;
+  bool _overBlue = true;
+
   @override
   void initState() {
     super.initState();
     _composerFocus.addListener(_onComposerFocus);
+    _homeScroll.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_homeScroll.hasClients) return;
+    final over = _homeScroll.offset < _blueUntil;
+    if (over != _overBlue) setState(() => _overBlue = over);
   }
 
   void _onComposerFocus() {
@@ -70,6 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _text.dispose();
+    _homeScroll.dispose();
     _composerFocus.dispose();
     super.dispose();
   }
@@ -214,12 +229,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final state = AppScope.of(context);
     final trips = state.trips;
     final pending = [if (state.running != null) state.running!, if (state.results != null) state.results!];
+    final darkIcons = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: (_overBlue ? SystemUiOverlayStyle.light : (darkIcons ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark))
+            .copyWith(
+          statusBarColor: AppOverlay.transparent,
+        ),
+        child: Stack(
         children: [
           ListView(
+            controller: _homeScroll,
             padding: const EdgeInsets.only(bottom: AppMetrics.bottomNav + 40),
             children: [
               SizedBox(
@@ -308,6 +330,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
