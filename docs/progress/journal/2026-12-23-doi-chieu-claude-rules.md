@@ -28,5 +28,5 @@ Thêm AC ở trên; rule 12 có tiêu đề `# 12 — …` và dòng nguồn quy
 
 ## Còn mở
 
-- `scripts/kanban/` và 4 journal kanban 22/12 chưa commit. Rule 12 chỉ áp dụng khi có `scripts/kanban/server.mjs`, nên PR này đứng được một mình. Gộp chung hay tách PR riêng: chờ Sang chọn.
+- Ghi nhận: Sang chốt "PR riêng" cho `scripts/kanban/` và 4 journal kanban 22/12 → PR #49. Rule 12 chỉ áp dụng khi có `scripts/kanban/server.mjs`, nên PR này merge trước được.
 - Thư mục làm việc của `travel-connect` vẫn giữ nhóm B và C. Dọn sau khi PR #42 merge.
