@@ -40,6 +40,7 @@ Ghi nhận: Sang yêu cầu 23/12 "sửa USERFLOW và TECH-ARCHITECTURE theo PRD
 - `USERFLOW.md` v1.2: R-00.4, R-01.4, R-03.1, R-07.6, R-08.2, R-08.5, R-08.7 và các sơ đồ đi kèm (RD-71e, lượt AI từ RD-01, RD-13m, RD-14c, chép RD-10g).
 - `TECH-ARCHITECTURE.md` v0.4: danh tính giữ phương án A (Mục 0 dòng 7, 2, 3.1, 4.4 viết lại, 8, 10, 11 E06, 12 rủi ro 1, câu hỏi 3); `version` cả lịch, không ghi đè (Mục 0 dòng 10, 1.1, 1.3, 3.3, 4.2, 4.5, 8, 10); phân trang offset (4.3, theo quyết định 22/12). Bảng A' ở 4.4 giữ làm vết, ghi rõ đã bỏ.
 - Sửa theo review (trên `a323ba6`): Mục 1.1 dòng Danh tính sang Giữ A; 4.3 phân trang offset chuyển sang phần Giữ (không cần bump `_conventions.md`), nguồn ghi PR #56; 4.4 gộp tài khoản Google theo `account-api.md` v1.2 §2.2, §2.3, không để "Firebase quyết"; module `account` nhãn Giữ, Mở rộng; `displayName` ghi rõ ảnh chụp 24ed059 và nguồn staging (PR #56 `account.md` §2.0).
+- Sửa theo review lần 2 (trên `540692e`): Mục 1.3 dòng "Đăng ký, đăng nhập (RD-71)" bỏ phần còn thiếu theo hướng A'.
 
 ## Cần làm sau
 - `.claude/rules/02-tech-stack.md` ghi `firebase_auth` "chỉ custom token": sai với phương án A; rule do Mobile TL sở hữu.

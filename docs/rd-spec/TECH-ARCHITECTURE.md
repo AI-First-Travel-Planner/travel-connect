@@ -74,7 +74,7 @@ Bản rà 17/12/2026 (`travel-backend` commit 24ed059). Cột "Cần" lấy từ
 
 | Nhóm design | Mã hiện có | Còn thiếu | Nhóm mức dựng (Mục 10) |
 |---|---|---|---|
-| Đăng ký, đăng nhập (RD-71) | Email, Google dùng Firebase trực tiếp, không có `displayName`; số điện thoại đã có endpoint | Endpoint đăng ký email nhận `displayName`, đăng nhập đếm sai, Google lấy tên; cột `account.display_name` (nullable, OQ-29) | 1 |
+| Đăng ký, đăng nhập (RD-71) | Email, Google dùng Firebase trực tiếp, không có `displayName`; số điện thoại đã có endpoint | Không còn thiếu theo phương án A (Sang chốt 23/12): `displayName` qua `POST /account/me` đã có trên staging (PR #56 `account.md` §2.0); khoá sai mật khẩu do Firebase. Bản v0.3 ghi thiếu endpoint đăng ký email, đếm sai, Google lấy tên (hướng A') | 1 |
 | Tạo chuyến, lên lịch AI (RD-01, 10, 61, 62) | `trip`, `planner`, `itinerary`, `routing`, `costing` | Huỷ job, hoạt động tự đặt, tối ưu (RD-65), chỉnh chuyến chung (RD-10) | 2 |
 | Địa điểm, bản đồ (RD-02, 06, 66) | `place` có truy vấn `type`, `q`, phân trang | Lọc theo khung, nơi gần, ảnh, đánh giá, đã lưu, tour, sự kiện; nạp đủ 6 điểm đến lên staging (hiện chỉ Hà Nội) | 2 |
 | Ảnh (mọi màn có ảnh) | Không có tải lên, không kho ảnh | `media` + Cloudinary (4.8) | 3 |
