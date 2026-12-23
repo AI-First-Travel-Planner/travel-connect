@@ -1,7 +1,9 @@
 import '../../../core/l10n/strings.dart';
+import '../../../core/models/models.dart';
+import '../../../core/utils/format.dart';
 
-/// Dữ liệu minh hoạ cho trợ lý La Cà (RD-28). Không gọi mạng, không sửa
-/// lịch trình thật; Giai đoạn 2 mới nối vào máy chủ.
+/// Dữ liệu minh hoạ cho trợ lý La Cà (RD-28). Không gọi mạng; đề xuất sửa
+/// lịch chỉ đổi chuyến người dùng đồng ý, trên state cục bộ của phiên chạy.
 class AssistantData {
   AssistantData._();
 
@@ -43,15 +45,19 @@ class AssistantData {
     ('Hà Nội', 'hanoi', 'Đang mùa đông, hợp dạo phố cổ'),
   ];
 
-  /// Câu trả lời cho câu vừa gõ. [trip] là tên chuyến đang nói tới, null là hỏi chung.
-  static AssistantReply reply(String text, {String? trip}) {
+  /// Món khác để đổi bữa ăn, chọn theo tên đang có.
+  static const _otherEats = ['Cơm gà Bà Lành', 'Mì Quảng Chú Năm', 'Chè Hẻm', 'Bánh khọt Dì Tư'];
+
+  /// Câu trả lời cho câu vừa gõ. [trip] là tên chuyến đang nói tới, null là hỏi
+  /// chung; [plan] là chuyến thật để đề xuất sửa lịch trên đúng dữ liệu của nó.
+  static AssistantReply reply(String text, {String? trip, Trip? plan}) {
     final q = text.toLowerCase().trim();
     bool has(List<String> words) => words.any(q.contains);
 
-    final plan = RegExp(r'^(.+?)\s+(\d+) ngày$').firstMatch(text.trim());
-    if (plan != null) {
-      final place = plan.group(1)!;
-      final days = int.parse(plan.group(2)!);
+    final planMatch = RegExp(r'^(.+?)\s+(\d+) ngày$').firstMatch(text.trim());
+    if (planMatch != null) {
+      final place = planMatch.group(1)!;
+      final days = int.parse(planMatch.group(2)!);
       return AssistantReply(
         say: L10n.askPlanFor(place, days),
         cards: [(place, _coverOf(place), L10n.askPlanTrip(place, days))],
@@ -61,46 +67,12 @@ class AssistantData {
 
     if (trip != null) {
       if (has(['chi phí', 'ngân sách', 'bao nhiêu tiền'])) {
-        return const AssistantReply(say: 'Chi phí từng chuyến nằm ở tab Chi tiêu của lịch trình.', go: L10n.askTripCost);
+        return const AssistantReply(say: L10n.askTripCostBody, go: L10n.askTripCost);
       }
-      if (has(['muộn', 'trễ'])) {
-        return const AssistantReply(
-          say: 'Dời ngày 2 muộn hơn 1 giờ nhé?',
-          proposal: [
-            ('Ngày 2', 'Bắt đầu 08:00', 'Bắt đầu 09:00'),
-            ('Phố cổ', '09:00', '10:00'),
-          ],
-          cost: 0,
-        );
-      }
-      if (has(['sớm'])) {
-        return const AssistantReply(
-          say: 'Dời ngày 2 sớm hơn 1 giờ nhé?',
-          proposal: [
-            ('Ngày 2', 'Bắt đầu 08:00', 'Bắt đầu 07:00'),
-            ('Phố cổ', '09:00', '08:00'),
-          ],
-          cost: 0,
-        );
-      }
-      if (has(['ăn trưa', 'ăn tối', 'quán', 'món'])) {
-        final dinner = has(['tối']);
-        return AssistantReply(
-          say: 'Đổi sang Cơm gà Bà Lành nhé?',
-          proposal: [
-            (dinner ? 'Bữa tối' : 'Bữa trưa', 'Cao lầu Cô Sáu', 'Cơm gà Bà Lành'),
-          ],
-          cost: 10000,
-        );
-      }
-      if (has(['nhẹ', 'thoải mái', 'đỡ mệt', 'thong thả', 'ít nơi'])) {
-        return const AssistantReply(
-          say: 'Để ngày 2 thong thả hơn, mình chuyển Phố cổ sang mục dự phòng nhé?',
-          proposal: [
-            ('Phố cổ', 'Ngày 2, 09:00', 'Để dự phòng'),
-          ],
-        );
-      }
+      if (has(['muộn', 'trễ'])) return _shift(plan, 60, later: true);
+      if (has(['sớm'])) return _shift(plan, -60, later: false);
+      if (has(['ăn trưa', 'ăn tối', 'quán', 'món'])) return _swapEat(plan, dinner: has(['tối']));
+      if (has(['nhẹ', 'thoải mái', 'đỡ mệt', 'thong thả', 'ít nơi'])) return _drop(plan);
     }
 
     final like = const ['Ăn chay', 'Không ăn cay', 'Đi chậm', 'Hay dậy muộn'].where((x) => q.contains(x.toLowerCase())).firstOrNull;
@@ -134,6 +106,79 @@ class AssistantData {
     );
   }
 
+  /// Ngày thứ [index] của chuyến, kẹp trong số ngày đang có.
+  static int _dayIndex(Trip? plan, int index) {
+    if (plan == null || plan.days.isEmpty) return 0;
+    return index.clamp(0, plan.days.length - 1);
+  }
+
+  static AssistantReply _shift(Trip? plan, int minutes, {required bool later}) {
+    if (plan == null || plan.days.isEmpty) {
+      return AssistantReply(
+        say: later ? L10n.askShiftLater(long(minutes.abs())) : L10n.askShiftEarlier(long(minutes.abs())),
+        proposal: const [('Ngày 2', '08:00', '09:00')],
+        cost: 0,
+      );
+    }
+    final day = _dayIndex(plan, 1);
+    final stops = plan.days[day].stops.where((s) => !s.pinned).toList();
+    if (stops.isEmpty) {
+      return const AssistantReply(say: L10n.askNoChange);
+    }
+    final pinned = plan.days[day].stops.where((s) => s.pinned).map((s) => s.name).toList();
+    final edit = PlanEdit.shiftDay(
+      day: day,
+      minutes: minutes,
+      beforeTimes: {for (final s in stops) s.id: s.time},
+    );
+    return AssistantReply(
+      say: (later ? L10n.askShiftLater(long(minutes.abs())) : L10n.askShiftEarlier(long(minutes.abs()))) +
+          (pinned.isEmpty ? '' : ' ${pinned.join(', ')} ${L10n.askPinnedKeep}'),
+      proposal: [for (final s in stops) (s.name, clock(s.time), clock(s.time + minutes))],
+      cost: 0,
+      edit: edit,
+    );
+  }
+
+  static AssistantReply _swapEat(Trip? plan, {required bool dinner}) {
+    if (plan == null || plan.days.isEmpty) {
+      return const AssistantReply(
+        say: 'Đổi sang Cơm gà Bà Lành nhé?',
+        proposal: [('Bữa trưa', 'Cao lầu Cô Sáu', 'Cơm gà Bà Lành')],
+        cost: 10000,
+      );
+    }
+    final day = _dayIndex(plan, 0);
+    final eats = plan.days[day].stops.where((s) => s.kind == StopKind.eat && !s.pinned).toList();
+    final stop = dinner ? eats.lastOrNull : eats.firstOrNull;
+    if (stop == null) return const AssistantReply(say: L10n.askNoChange);
+    final next = _otherEats.firstWhere((x) => x != stop.name, orElse: () => _otherEats.first);
+    return AssistantReply(
+      say: L10n.askSwapEat(next),
+      proposal: [(dinner ? L10n.askDinner : L10n.askLunch, stop.name, next)],
+      cost: 10000,
+      edit: PlanEdit.swapEat(stopId: stop.id, newName: next),
+    );
+  }
+
+  static AssistantReply _drop(Trip? plan) {
+    if (plan == null || plan.days.isEmpty) {
+      return const AssistantReply(
+        say: 'Để ngày 2 thong thả hơn, mình bỏ bớt một nơi nhé?',
+        proposal: [('Phố cổ', 'Ngày 2, 09:00', 'Bỏ')],
+      );
+    }
+    final day = _dayIndex(plan, 1);
+    final stops = plan.days[day].stops.where((s) => !s.pinned).toList();
+    if (stops.isEmpty) return const AssistantReply(say: L10n.askNoChange);
+    final stop = stops.last;
+    return AssistantReply(
+      say: L10n.askDropForLighter(stop.name),
+      proposal: [(stop.name, 'Ngày ${day + 1}, ${clock(stop.time)}', L10n.askDrop)],
+      edit: PlanEdit.dropStop(stopId: stop.id),
+    );
+  }
+
   static AssistantReply photoReply(int index) {
     final pick = photoPicks[index.clamp(0, photoPicks.length - 1)];
     return AssistantReply(
@@ -154,6 +199,103 @@ class AssistantData {
       };
 }
 
+/// Loại sửa lịch mà trợ lý đề xuất (RD-28f).
+enum PlanEditKind { shiftDay, swapEat, dropStop }
+
+/// Một thay đổi cụ thể trên chuyến: dời giờ cả ngày, đổi quán, bỏ một nơi.
+/// [matches] kiểm lịch còn đúng như lúc đề xuất trước khi áp dụng.
+class PlanEdit {
+  PlanEdit({
+    required this.kind,
+    this.day = 0,
+    this.minutes = 0,
+    this.stopId,
+    this.newName,
+    Map<int, int> beforeTimes = const {},
+  }) : beforeTimes = Map.of(beforeTimes);
+
+  PlanEdit.shiftDay({required this.day, required this.minutes, required Map<int, int> beforeTimes})
+      : kind = PlanEditKind.shiftDay,
+        stopId = null,
+        newName = null,
+        beforeTimes = Map.of(beforeTimes);
+
+  PlanEdit.swapEat({required int this.stopId, required String this.newName})
+      : kind = PlanEditKind.swapEat,
+        day = 0,
+        minutes = 0,
+        beforeTimes = const {};
+
+  PlanEdit.dropStop({required int this.stopId})
+      : kind = PlanEditKind.dropStop,
+        day = 0,
+        minutes = 0,
+        newName = null,
+        beforeTimes = const {};
+
+  final PlanEditKind kind;
+  final int day;
+  final int minutes;
+  final int? stopId;
+  final String? newName;
+  final Map<int, int> beforeTimes;
+
+  Stop? _find(Trip trip, int id) {
+    for (final d in trip.days) {
+      for (final s in d.stops) {
+        if (s.id == id) return s;
+      }
+    }
+    return null;
+  }
+
+  /// Lịch trình còn đúng như lúc đề xuất không.
+  bool matches(Trip trip) {
+    switch (kind) {
+      case PlanEditKind.shiftDay:
+        if (day >= trip.days.length) return false;
+        for (final e in beforeTimes.entries) {
+          final s = trip.days[day].stops.where((x) => x.id == e.key).firstOrNull;
+          if (s == null || s.time != e.value) return false;
+        }
+        return beforeTimes.isNotEmpty;
+      case PlanEditKind.swapEat:
+      case PlanEditKind.dropStop:
+        return stopId != null && _find(trip, stopId!) != null;
+    }
+  }
+
+  /// Áp dụng lên đúng chuyến này; trả về false khi không đổi được gì.
+  bool apply(Trip trip) {
+    if (!matches(trip)) return false;
+    switch (kind) {
+      case PlanEditKind.shiftDay:
+        final stops = trip.days[day].stops;
+        final moved = stops.where((s) => !s.pinned).toList();
+        if (moved.any((s) => s.time + minutes < 300 || s.time + minutes > 1380)) return false;
+        for (final s in moved) {
+          s.time += minutes;
+        }
+        stops.sort((a, b) => a.time.compareTo(b.time));
+        return true;
+      case PlanEditKind.swapEat:
+        final s = _find(trip, stopId!);
+        if (s == null || newName == null) return false;
+        s.name = newName!;
+        return true;
+      case PlanEditKind.dropStop:
+        for (final d in trip.days) {
+          final at = d.stops.indexWhere((x) => x.id == stopId);
+          if (at >= 0) {
+            d.stops.removeAt(at);
+            return true;
+          }
+        }
+        return false;
+    }
+  }
+}
+
 class AssistantReply {
   const AssistantReply({
     required this.say,
@@ -163,6 +305,7 @@ class AssistantReply {
     this.note,
     this.go,
     this.cost,
+    this.edit,
   });
 
   final String say;
@@ -172,6 +315,7 @@ class AssistantReply {
   final String? note;
   final String? go;
   final int? cost;
+  final PlanEdit? edit;
 }
 
 enum ProposalState { pending, ok, no }
@@ -185,7 +329,8 @@ class AssistantMessage {
         state = ProposalState.pending,
         note = null,
         go = null,
-        cost = null;
+        cost = null,
+        edit = null;
 
   AssistantMessage.la({
     required this.say,
@@ -195,6 +340,7 @@ class AssistantMessage {
     this.note,
     this.go,
     this.cost,
+    this.edit,
   })  : me = null,
         pic = null,
         state = ProposalState.pending;
@@ -209,7 +355,29 @@ class AssistantMessage {
   String? note;
   final String? go;
   final int? cost;
+  PlanEdit? edit;
 
   bool get isMe => say == null;
   bool get hasProposal => proposal.isNotEmpty;
+}
+
+/// Một cuộc trò chuyện với La Cà trong phiên chạy. [tripId] null là hỏi chung;
+/// mỗi cuộc gắn một chuyến nên nội dung các chuyến không trộn vào nhau.
+class AssistantChat {
+  AssistantChat({required this.tripId, this.tripTitle = ''});
+
+  final int? tripId;
+  String tripTitle;
+  final List<AssistantMessage> messages = [];
+
+  bool get isEmpty => messages.isEmpty;
+
+  String get title {
+    for (final m in messages) {
+      final text = (m.me ?? '').trim();
+      if (text.isNotEmpty) return text;
+      if (m.pic != null) return L10n.askSent;
+    }
+    return L10n.askNewChat;
+  }
 }

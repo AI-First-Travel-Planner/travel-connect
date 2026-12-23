@@ -106,7 +106,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
               }
             },
             onAssistant: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => AssistantScreen(tripName: trip.title)),
+              MaterialPageRoute(builder: (_) => AssistantScreen(trip: trip)),
             ),
             onTabs: (t) => setState(() => _tab = t),
           ),

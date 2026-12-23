@@ -9,6 +9,7 @@ import '../core/models/models.dart';
 import '../core/models/notice.dart';
 import '../core/models/travel_profile.dart';
 import '../core/utils/format.dart';
+import '../features/assistant/data/assistant_data.dart';
 import '../features/itinerary_options/data/mock_planner.dart';
 
 /// Trạng thái chung của app trong một phiên chạy: các chuyến, lượt AI đang chạy
@@ -58,6 +59,36 @@ class AppState extends ChangeNotifier {
 
   /// Bong bóng gợi ý của nút trợ lý đã hiện một lần trong phiên chạy (RD-63).
   bool assistantHintShown = false;
+
+  /// Các cuộc trò chuyện với La Cà (RD-28i) giữ trong phiên chạy. Mỗi cuộc gắn
+  /// một chuyến (hoặc null là hỏi chung) nên nội dung không trộn giữa các chuyến.
+  final List<AssistantChat> chats = [];
+
+  AssistantChat chatFor(int? tripId) {
+    for (final c in chats.reversed) {
+      if (c.tripId == tripId) return c;
+    }
+    final chat = AssistantChat(tripId: tripId);
+    chats.add(chat);
+    return chat;
+  }
+
+  AssistantChat newChat(int? tripId, {String tripTitle = ''}) {
+    final chat = AssistantChat(tripId: tripId, tripTitle: tripTitle);
+    chats.add(chat);
+    return chat;
+  }
+
+  void notifyChats() => notifyListeners();
+
+  /// Ghi nhận đề xuất sửa lịch đã đồng ý lên đúng chuyến; false khi lịch đã
+  /// khác lúc đề xuất hoặc chuyến không còn.
+  bool applyPlanEdit(int tripId, PlanEdit edit) {
+    final trip = trips.where((t) => t.id == tripId).firstOrNull;
+    if (trip == null || !edit.apply(trip)) return false;
+    notifyListeners();
+    return true;
+  }
 
   /// Vị trí nút trợ lý đã kéo, lưu theo tỉ lệ khung màn (RD-63). Null là vị trí mặc định.
   Offset? assistantButtonSpot;

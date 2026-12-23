@@ -2,23 +2,29 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../app/app_state.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../core/models/models.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../itinerary/presentation/itinerary_screen.dart';
+import '../../profile/presentation/widgets/me_avatar.dart';
 import '../data/assistant_data.dart';
 
-/// Trợ lý La Cà (RD-28): khung trò chuyện với câu trả lời minh hoạ cục bộ.
-/// Không gọi mạng, không sửa lịch trình thật; chat chỉnh sửa là Giai đoạn 2.
+/// Trợ lý La Cà (RD-28): hội thoại minh hoạ cục bộ, gửi ảnh mẫu, đồng ý đề
+/// xuất sửa lịch trên đúng chuyến và danh sách các cuộc trò chuyện trong phiên.
 class AssistantScreen extends StatefulWidget {
-  const AssistantScreen({super.key, this.tripName, this.tripCode, this.onViewPlan});
+  const AssistantScreen({super.key, this.trip, this.tripName, this.tripCode, this.onViewPlan});
 
+  /// Chuyến đang nói tới; có thì đề xuất sửa lịch áp dụng lên chính chuyến này.
+  final Trip? trip;
   final String? tripName;
   final String? tripCode;
   final VoidCallback? onViewPlan;
@@ -30,14 +36,38 @@ class AssistantScreen extends StatefulWidget {
 class _AssistantScreenState extends State<AssistantScreen> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
-  final _messages = <AssistantMessage>[];
+  late AssistantChat _chat;
+  bool _ready = false;
   int _left = AssistantData.maxTurns;
   bool _waiting = false;
   bool _remember = false;
   final _notes = <String>[];
+  int? _picIndex;
   Timer? _timer;
 
-  bool get _hasTrip => widget.tripName != null;
+  AppState get _state => AppScope.read(context);
+
+  Trip? get _planTrip {
+    final id = _chat.tripId;
+    if (id == null) return null;
+    for (final t in _state.trips) {
+      if (t.id == id) return t;
+    }
+    return widget.trip?.id == id ? widget.trip : null;
+  }
+
+  String? get _tripTitle => _planTrip?.title ?? (_chat.tripId != null ? _chat.tripTitle : (widget.trip == null ? widget.tripName : null));
+
+  bool get _hasTrip => _chat.tripId != null || (widget.trip == null && widget.tripName != null);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_ready) return;
+    _ready = true;
+    _chat = _state.chatFor(widget.trip?.id);
+    if (_chat.tripTitle.isEmpty && widget.trip != null) _chat.tripTitle = widget.trip!.title;
+  }
 
   @override
   void dispose() {
@@ -56,52 +86,44 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   void _send([String? preset]) {
     final text = (preset ?? _input.text).trim();
-    if (text.isEmpty || _waiting || _left <= 0) return;
+    final pic = _picIndex;
+    if ((text.isEmpty && pic == null) || _waiting || _left <= 0) return;
     setState(() {
       if (preset == null) _input.clear();
-      _messages.add(AssistantMessage.me(me: text));
+      _chat.messages.add(AssistantMessage.me(me: text, pic: pic == null ? null : AssistantData.photoPicks[pic].$1));
+      _picIndex = null;
       _waiting = true;
     });
     _scrollToEnd();
     _timer?.cancel();
     _timer = Timer(const Duration(milliseconds: 1200), () {
       if (!mounted) return;
-      final reply = AssistantData.reply(text, trip: _hasTrip ? widget.tripName : null);
+      final reply = pic != null
+          ? AssistantData.photoReply(pic)
+          : AssistantData.reply(text, trip: _tripTitle, plan: _planTrip);
+      var say = reply.say;
+      String? note = reply.note;
+      if (note != null && _remember) {
+        if (!_notes.contains(note)) _notes.add(note);
+        say = L10n.askRememberOn;
+        note = null;
+      }
       setState(() {
-        _messages.add(AssistantMessage.la(
-          say: reply.say,
+        _chat.messages.add(AssistantMessage.la(
+          say: say,
           ask: reply.ask,
           cards: reply.cards,
           proposal: reply.proposal,
-          note: reply.note,
+          note: note,
           go: reply.go,
           cost: reply.cost,
+          edit: reply.edit,
         ));
         _waiting = false;
         _left -= 1;
       });
       _scrollToEnd();
-    });
-  }
-
-  void _sendPhoto() {
-    if (_waiting || _left <= 0) return;
-    final pick = AssistantData.photoPicks[_messages.length % AssistantData.photoPicks.length];
-    setState(() {
-      _messages.add(AssistantMessage.me(me: '', pic: pick.$1));
-      _waiting = true;
-    });
-    _scrollToEnd();
-    _timer?.cancel();
-    _timer = Timer(const Duration(milliseconds: 1200), () {
-      if (!mounted) return;
-      final reply = AssistantData.photoReply(AssistantData.photoPicks.indexOf(pick));
-      setState(() {
-        _messages.add(AssistantMessage.la(say: reply.say, ask: reply.ask, cards: reply.cards));
-        _waiting = false;
-        _left -= 1;
-      });
-      _scrollToEnd();
+      _state.notifyChats();
     });
   }
 
@@ -115,7 +137,29 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   void _decide(AssistantMessage m, bool agree) {
     if (m.state != ProposalState.pending) return;
-    setState(() => m.state = agree ? ProposalState.ok : ProposalState.no);
+    if (!agree) {
+      setState(() => m.state = ProposalState.no);
+      return;
+    }
+    final edit = m.edit;
+    final trip = _planTrip;
+    if (edit != null && trip != null && !_state.applyPlanEdit(trip.id, edit)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text(L10n.askApplyStale)));
+      return;
+    }
+    setState(() => m.state = ProposalState.ok);
+    _state.notifyChats();
+  }
+
+  void _viewPlan(AssistantMessage m) {
+    final trip = _planTrip;
+    if (trip == null) {
+      widget.onViewPlan?.call();
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
   }
 
   void _plan(String text) {
@@ -127,6 +171,11 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   void _go(String? label) {
+    final trip = _planTrip;
+    if (trip != null && label == L10n.askTripCost) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(label ?? L10n.askCost)));
   }
 
@@ -135,6 +184,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: AppColors.background,
+      resizeToAvoidBottomInset: true,
       body: Column(
         children: [
           Container(
@@ -163,7 +213,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               ],
             ),
           ),
-          Expanded(child: _messages.isEmpty ? _empty() : _log()),
+          Expanded(child: _chat.messages.isEmpty ? _empty() : _log()),
           if (_left > 0) _composer() else _outOfTurns(),
         ],
       ),
@@ -226,7 +276,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           SizedBox(height: 220, child: AppMascot(size: 190)),
           const SizedBox(height: 10),
           Text(
-            _hasTrip ? L10n.askHiTripFor(widget.tripName!) : L10n.askHiHome,
+            _hasTrip ? L10n.askHiTripFor(_tripTitle ?? '') : L10n.askHiHome,
             textAlign: TextAlign.center,
             style: AppTypography.headlineSm,
           ),
@@ -235,7 +285,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             _StartButton(
               label: label,
               icon: photo ? Icons.image_outlined : Icons.explore_outlined,
-              onTap: photo ? _sendPhoto : () => _send(label),
+              onTap: photo ? _openPhotoSheet : () => _send(label),
             ),
             const SizedBox(height: 10),
           ],
@@ -245,14 +295,15 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   Widget _log() {
+    final messages = _chat.messages;
     return ListView.builder(
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-      itemCount: _messages.length + (_waiting ? 1 : 0),
+      itemCount: messages.length + (_waiting ? 1 : 0),
       itemBuilder: (_, i) {
-        if (_waiting && i == _messages.length) return const _Typing();
-        final m = _messages[i];
-        final last = i == _messages.length - 1;
+        if (_waiting && i == messages.length) return _Typing(trip: _hasTrip);
+        final m = messages[i];
+        final last = i == messages.length - 1;
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: m.isMe
@@ -265,7 +316,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   onRemember: _rememberNote,
                   onGo: _go,
                   onDecide: (agree) => _decide(m, agree),
-                  onView: widget.onViewPlan,
+                  onView: () => _viewPlan(m),
                 ),
         );
       },
@@ -273,60 +324,96 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   Widget _composer() {
+    final pic = _picIndex;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-      child: DecoratedBox(
-        key: const ValueKey('askComposer'),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(30),
-          boxShadow: AppShadows.card,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: _waiting ? null : _sendPhoto,
-                tooltip: L10n.askPic,
-                color: AppColors.primary,
-                constraints: const BoxConstraints(minWidth: AppSize.touchMin, minHeight: AppSize.touchMin),
-                icon: const Icon(Icons.image_outlined),
-              ),
-              Expanded(
-                child: TextField(
-                  controller: _input,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _send(),
-                  style: AppTypography.body.copyWith(color: AppColors.textPrimary),
-                  decoration: InputDecoration(
-                    hintText: _hasTrip ? L10n.askHintTrip : L10n.askHint,
-                    hintStyle: AppTypography.body.copyWith(color: AppColors.textMuted),
-                    border: InputBorder.none,
-                    isDense: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (pic != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 8, bottom: 10),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: PlaceImage(name: AssistantData.photoPicks[pic].$1, width: 84, height: 84),
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _input,
-                builder: (_, value, _) {
-                  final on = value.text.trim().isNotEmpty && !_waiting;
-                  return IconButton.filled(
-                    onPressed: on ? () => _send() : null,
-                    tooltip: L10n.askSend,
-                    style: IconButton.styleFrom(
-                      backgroundColor: on ? AppColors.primary : AppColors.surfaceVariant,
-                      foregroundColor: on ? AppColors.onPrimary : AppColors.textMuted,
-                      minimumSize: const Size(AppSize.touchMin, AppSize.touchMin),
+                  Positioned(
+                    right: -10,
+                    top: -10,
+                    child: IconButton(
+                      onPressed: () => setState(() => _picIndex = null),
+                      tooltip: L10n.askDropPic,
+                      visualDensity: VisualDensity.compact,
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.textPrimary,
+                        foregroundColor: AppColors.onPrimary,
+                        minimumSize: const Size(32, 32),
+                        padding: EdgeInsets.zero,
+                      ),
+                      icon: const Icon(Icons.close, size: 16),
                     ),
-                    icon: const Icon(Icons.send, size: 21),
-                  );
-                },
+                  ),
+                ],
               ),
-            ],
+            ),
+          DecoratedBox(
+            key: const ValueKey('askComposer'),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: AppShadows.card,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: _waiting ? null : _openPhotoSheet,
+                    tooltip: L10n.askPic,
+                    color: AppColors.primary,
+                    constraints: const BoxConstraints(minWidth: AppSize.touchMin, minHeight: AppSize.touchMin),
+                    icon: const Icon(Icons.image_outlined),
+                  ),
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
+                      style: AppTypography.body.copyWith(color: AppColors.textPrimary),
+                      decoration: InputDecoration(
+                        hintText: pic != null ? L10n.askHintPic : (_hasTrip ? L10n.askHintTrip : L10n.askHint),
+                        hintStyle: AppTypography.body.copyWith(color: AppColors.textMuted),
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _input,
+                    builder: (_, value, _) {
+                      final on = (value.text.trim().isNotEmpty || _picIndex != null) && !_waiting;
+                      return IconButton.filled(
+                        onPressed: on ? () => _send() : null,
+                        tooltip: L10n.askSend,
+                        style: IconButton.styleFrom(
+                          backgroundColor: on ? AppColors.primary : AppColors.surfaceVariant,
+                          foregroundColor: on ? AppColors.onPrimary : AppColors.textMuted,
+                          minimumSize: const Size(AppSize.touchMin, AppSize.touchMin),
+                        ),
+                        icon: const Icon(Icons.send, size: 21),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -444,49 +531,204 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 
   void _openHistory() {
+    final state = _state;
     showAppSheet<void>(
       context: context,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      child: StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final list = state.chats.where((c) => !c.isEmpty).toList().reversed.toList();
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: Text(L10n.askHistory, style: AppTypography.titleMd)),
-                IconButton(onPressed: () => Navigator.pop(context), tooltip: L10n.close, icon: const Icon(Icons.close)),
+                Row(
+                  children: [
+                    Expanded(child: Text(L10n.askHistory, style: AppTypography.titleMd)),
+                    IconButton(onPressed: () => Navigator.pop(ctx), tooltip: L10n.close, icon: const Icon(Icons.close)),
+                  ],
+                ),
+                if (list.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpace.s4),
+                    child: Text(L10n.askHistoryEmpty, style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary)),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 380),
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final c in list)
+                          Row(
+                            key: ValueKey('chatRow${state.chats.indexOf(c)}'),
+                            children: [
+                              Expanded(
+                                child: InkWell(
+                                  onTap: () {
+                                    Navigator.pop(ctx);
+                                    setState(() => _chat = c);
+                                  },
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(minHeight: 72),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 44,
+                                          height: 44,
+                                          decoration: BoxDecoration(color: AppColors.primaryContainer, shape: BoxShape.circle),
+                                          child: Icon(
+                                            c.tripId == null ? Icons.chat_bubble_outline : Icons.luggage_outlined,
+                                            size: 20,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body.copyWith(color: AppColors.textPrimary)),
+                                              Text(
+                                                c.tripId == null ? L10n.askGeneral : '${L10n.askChatTrip} ${_titleOf(c)}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                key: ValueKey('chatDelete${state.chats.indexOf(c)}'),
+                                onPressed: () {
+                                  state.chats.remove(c);
+                                  if (identical(_chat, c)) _chat = state.chatFor(c.tripId);
+                                  setSheet(() {});
+                                  setState(() {});
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.askDeletedChat)));
+                                },
+                                tooltip: L10n.askDeleteChat,
+                                icon: const Icon(Icons.delete_outline),
+                                color: AppColors.textMuted,
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: AppButton(
+                    label: L10n.askNewChat,
+                    icon: Icons.edit_outlined,
+                    block: true,
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      setState(() => _chat = state.newChat(_chat.tripId, tripTitle: _chat.tripTitle));
+                    },
+                  ),
+                ),
               ],
             ),
-            if (_messages.where((m) => m.isMe).isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(AppSpace.s4),
-                child: Text(L10n.askHistoryEmpty, style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary)),
-              )
-            else
-              for (final m in _messages.where((m) => m.isMe))
-                ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: AppColors.primaryContainer,
-                    child: Icon(_hasTrip ? Icons.luggage_outlined : Icons.chat_bubble_outline, color: AppColors.primary, size: 20),
-                  ),
-                  title: Text(m.me!.isEmpty ? L10n.askSent : m.me!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.body),
-                  subtitle: Text(_hasTrip ? 'Chuyến ${widget.tripName}' : L10n.askGeneral, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                label: L10n.askNewChat,
-                icon: Icons.edit_outlined,
-                block: true,
-                onPressed: () {
-                  Navigator.pop(context);
-                  setState(_messages.clear);
-                },
+          );
+        },
+      ),
+    );
+  }
+
+  String _titleOf(AssistantChat c) {
+    for (final t in _state.trips) {
+      if (t.id == c.tripId) return t.title;
+    }
+    return c.tripTitle;
+  }
+
+  Future<void> _openPhotoSheet() async {
+    if (_waiting) return;
+    final picked = await showAppSheet<int>(
+      context: context,
+      child: Builder(
+        builder: (ctx) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text(L10n.askPicTitle, style: AppTypography.titleMd)),
+                  IconButton(onPressed: () => Navigator.pop(ctx), tooltip: L10n.close, icon: const Icon(Icons.close)),
+                ],
               ),
-            ),
-          ],
+              Text(L10n.askPhotoHint, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+              const SizedBox(height: 12),
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                children: [
+                  _CameraTile(onTap: () => Navigator.pop(ctx, -1)),
+                  for (var i = 0; i < AssistantData.photoPicks.length; i++)
+                    InkWell(
+                      key: ValueKey('photoPick$i'),
+                      onTap: () => Navigator.pop(ctx, i),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        child: PlaceImage(name: AssistantData.photoPicks[i].$1),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    if (picked < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.askCameraMock)));
+      return;
+    }
+    setState(() => _picIndex = picked);
+  }
+}
+
+class _CameraTile extends StatelessWidget {
+  const _CameraTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: L10n.askCamera,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.photo_camera_outlined, color: AppColors.primary, size: 28),
+              const SizedBox(height: 6),
+              Text(L10n.askCamera, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
+            ],
+          ),
         ),
       ),
     );
@@ -545,39 +787,48 @@ class _MeBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.82),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            if (message.pic != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(22),
-                child: PlaceImage(name: message.pic!, width: 170, height: 116),
-              ),
-            if ((message.me ?? '').isNotEmpty)
-              Container(
-                margin: message.pic == null ? EdgeInsets.zero : const EdgeInsets.only(top: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(22),
-                    topRight: Radius.circular(22),
-                    bottomLeft: Radius.circular(22),
-                    bottomRight: Radius.circular(6),
+    final state = AppScope.of(context);
+    final width = MediaQuery.sizeOf(context).width;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Flexible(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: width * 0.68),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (message.pic != null)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: PlaceImage(name: message.pic!, width: 170, height: 116),
                   ),
-                ),
-                child: Text(
-                  message.me!,
-                  style: AppTypography.body.copyWith(color: AppColors.onPrimary),
-                ),
-              ),
-          ],
+                if ((message.me ?? '').isNotEmpty)
+                  Container(
+                    margin: message.pic == null ? EdgeInsets.zero : const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(22),
+                        topRight: Radius.circular(22),
+                        bottomLeft: Radius.circular(22),
+                        bottomRight: Radius.circular(6),
+                      ),
+                    ),
+                    child: Text(
+                      message.me!,
+                      style: AppTypography.body.copyWith(color: AppColors.onPrimary),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
-      ),
+        const SizedBox(width: 6),
+        MeAvatar(name: state.me.name, photo: state.me.photo, size: 28, showCamera: false),
+      ],
     );
   }
 }
@@ -601,7 +852,7 @@ class _LaBubble extends StatelessWidget {
   final ValueChanged<String> onRemember;
   final ValueChanged<String?> onGo;
   final ValueChanged<bool> onDecide;
-  final VoidCallback? onView;
+  final VoidCallback onView;
 
   @override
   Widget build(BuildContext context) {
@@ -751,7 +1002,7 @@ class _ProposalCard extends StatelessWidget {
 
   final AssistantMessage message;
   final ValueChanged<bool> onDecide;
-  final VoidCallback? onView;
+  final VoidCallback onView;
 
   @override
   Widget build(BuildContext context) {
@@ -867,7 +1118,9 @@ class _ProposalCard extends StatelessWidget {
 }
 
 class _Typing extends StatelessWidget {
-  const _Typing();
+  const _Typing({required this.trip});
+
+  final bool trip;
 
   @override
   Widget build(BuildContext context) {
@@ -879,7 +1132,7 @@ class _Typing extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              L10n.askThinking,
+              trip ? L10n.askThinkingTrip : L10n.askThinking,
               style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
             ),
           ),

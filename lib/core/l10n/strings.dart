@@ -142,6 +142,10 @@ abstract final class L10n {
   static const optionsFlagReason = 'Lý do (không bắt buộc)';
   static const optionsFlagSend = 'Gửi báo cáo';
   static const optionsFlagSent = 'Cảm ơn bạn đã báo. Phương án và lịch trình của bạn không thay đổi.';
+  static const optionsCloseKeep = 'Đóng, giữ lịch đang dùng';
+  static const optionsCloseHome = 'Đóng, về Trang chủ';
+  static const optionsFlagLocked = 'Đã báo phương án này';
+  static const optionsFlagAction = 'Báo phương án không phù hợp';
   static const optionsDayLeft = 'Còn ngày nữa';
   static const optionsMissing = 'Ước tính chưa gồm';
   static const optionsOverBudget = 'Vượt ngân sách của bạn';
@@ -300,6 +304,24 @@ abstract final class L10n {
   static const askDropPic = 'Bỏ ảnh';
   static const askSent = 'Ảnh đã gửi';
   static const askCost = 'Chi phí đi lại';
+  static const askCamera = 'Chụp ảnh';
+  static const askCameraMock = 'Camera chỉ mô phỏng, chọn ảnh mẫu bên dưới.';
+  static String askPhotoSample(int n) => 'Ảnh $n';
+  static const askPhotoHint = 'Chọn ảnh mẫu trong máy, chưa cần quyền camera.';
+  static const askTripCostBody = 'Chi phí từng chuyến nằm ở tab Chi tiêu của lịch trình.';
+  static String askShiftLater(String by) => 'Dời ngày 2 muộn hơn $by nhé?';
+  static String askShiftEarlier(String by) => 'Dời ngày 2 sớm hơn $by nhé?';
+  static const askPinnedKeep = 'đã cố định nên giữ giờ cũ.';
+  static String askSwapEat(String name) => 'Đổi sang $name nhé?';
+  static const askLunch = 'Bữa trưa';
+  static const askDinner = 'Bữa tối';
+  static const askDrop = 'Bỏ';
+  static String askDropForLighter(String name) => 'Để ngày 2 thong thả hơn, mình bỏ $name nhé?';
+  static const askApplyStale = 'Lịch trình đã khác lúc đề xuất. Bạn nhờ La Cà lại nhé';
+  static const askAppliedToast = 'Đã đổi lịch trình';
+  static const askChatTrip = 'Chuyến';
+  static const askDeleteChat = 'Xoá cuộc này';
+  static const askDeletedChat = 'Đã xoá cuộc trò chuyện';
 
   // Chuyến đi của tôi (RD-11)
   static const myTrips = 'Chuyến đi của tôi';
