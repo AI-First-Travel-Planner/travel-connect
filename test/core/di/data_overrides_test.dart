@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app.dart';
-import 'package:travel_connect/app/app_itinerary_source.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/di/data_overrides.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
@@ -14,8 +13,8 @@ import 'package:travel_connect/core/shared/destinations/state/destination_catalo
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
-import 'package:travel_connect/features/itinerary/data/fake_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
+import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary_options/data/remote_planner_repository.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_create_repository.dart';
@@ -183,18 +182,18 @@ void main() {
 }
 
 void _itinerarySuite() {
-  // TASK-028 · TC-15: lịch trình chưa có backend nên cả hai bản gắn bản giả; chuyến cục bộ chỉ có trong scope con của app.
-  group('TC-15 · lịch trình giả', () {
-    test('cả hai bản gắn FakeItineraryRepository, chưa có nguồn cục bộ', () {
+  // TASK-028 · TC-15, sửa theo TASK-051 AC-09 (Sang chốt Type B 23/12): lịch trình đọc backend ở cả hai bản,
+  // app không còn scope con thay repository bằng bản giả đọc AppState.
+  group('TC-15 · lịch trình nối backend', () {
+    test('cả hai bản gắn RemoteItineraryRepository', () {
       for (final overrides in [devOverrides, remoteOverrides]) {
         final container = ProviderContainer(overrides: overrides);
         addTearDown(container.dispose);
-        expect(container.read(itineraryRepositoryProvider), isA<FakeItineraryRepository>());
-        expect(container.read(localItinerarySourceProvider), isNull);
+        expect(container.read(itineraryRepositoryProvider), isA<RemoteItineraryRepository>());
       }
     });
 
-    testWidgets('ProviderScope con của app đọc chuyến trong AppState', (tester) async {
+    testWidgets('trong app vẫn là RemoteItineraryRepository, không có scope con thay bản giả', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: devOverrides,
@@ -204,10 +203,7 @@ void _itinerarySuite() {
         ),
       );
       final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
-      expect(container.read(localItinerarySourceProvider), isA<AppItinerarySource>());
-      final repo = container.read(itineraryRepositoryProvider);
-      expect(repo, isA<FakeItineraryRepository>());
-      expect((repo as FakeItineraryRepository).local, isA<AppItinerarySource>());
+      expect(container.read(itineraryRepositoryProvider), isA<RemoteItineraryRepository>());
       await tester.pumpAndSettle();
     });
   });

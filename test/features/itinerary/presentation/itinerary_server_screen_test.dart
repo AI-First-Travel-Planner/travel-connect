@@ -1,0 +1,354 @@
+// TASK-051 · TC-07, TC-08, TC-09, TC-13: RD-63 nhánh server đọc lịch qua repository (bản giả trong test),
+// RD-57 mở bằng `Activity.id` của máy chủ, thao tác sửa báo "chưa hỗ trợ", RD-11 luôn mở nhánh server.
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/app/app.dart';
+import 'package:travel_connect/app/app_state.dart';
+import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
+import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
+import 'package:travel_connect/features/itinerary/presentation/activity_detail_screen.dart';
+import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
+import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
+import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
+import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
+import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
+
+final _vi = lookupAppLocalizations(const Locale('vi'));
+
+const _tripId = '01900000-0000-7000-8000-0000000b0001';
+const _destId = '01900000-0000-7000-8000-000000000002';
+
+/// Repository giả của test: `load` trả lần lượt [replies]; hàm sửa trả "chưa hỗ trợ" như bản nối backend.
+class _Repo implements ItineraryRepository {
+  final replies = <FutureOr<Result<Itinerary>> Function()>[];
+  final loads = <String>[];
+  var edits = 0;
+
+  @override
+  Future<Result<Itinerary>> load(String tripId) async {
+    loads.add(tripId);
+    return replies.length > 1 ? replies.removeAt(0)() : replies.single();
+  }
+
+  Future<Result<T>> _edit<T>() async {
+    edits++;
+    return const Err(UnsupportedFailure());
+  }
+
+  @override
+  Future<Result<ItineraryEdit>> updateActivity(String tripId, String activityId, ActivityPatch patch) => _edit();
+  @override
+  Future<Result<ItineraryEdit>> reorderDay(
+    String tripId,
+    DateTime date,
+    List<({String activityId, int version})> items,
+  ) => _edit();
+  @override
+  Future<Result<ItineraryEdit>> deleteActivity(String tripId, String activityId, int version) => _edit();
+  @override
+  Future<Result<ItineraryEdit>> undo(String tripId, String undoToken) => _edit();
+  @override
+  Future<Result<List<PlaceCandidate>>> searchPlaces(String tripId, {ActivityKind? kind, String? destinationId}) =>
+      _edit();
+  @override
+  Future<Result<ItineraryEdit>> swapBackup(String tripId, String activityId, int version) => _edit();
+}
+
+ActivityPlace _place(String name, ActivityKind type) => ActivityPlace(
+  id: 'p-$name',
+  origin: PlaceOrigin.unknown,
+  type: type,
+  name: name,
+  destinationId: _destId,
+  rating: null,
+  ratingCount: null,
+  openingHours: const OpeningHours(status: DataStatus.unknown),
+  price: const PlacePrice(status: DataStatus.unknown),
+  providerUrl: null,
+);
+
+ItineraryActivity _act(
+  String id,
+  String name,
+  int start,
+  int end, {
+  ActivityKind kind = ActivityKind.attraction,
+  int position = 1,
+}) => ItineraryActivity(
+  id: id,
+  version: 4,
+  position: position,
+  kind: kind,
+  date: DateTime(2026, 12, 1),
+  startTime: start,
+  endTime: end,
+  durationMinutes: end - start,
+  place: _place(name, kind),
+  isPinned: false,
+  warnings: const [],
+);
+
+/// Hai ngày: ngày 1 có Chùa Linh Ứng (10:00–11:00) và Mì Quảng Bà Mua; ngày 2 trống (AC-03).
+Itinerary _itinerary() => Itinerary(
+  tripId: _tripId,
+  version: 4,
+  days: [
+    ItineraryDay(
+      date: DateTime(2026, 12, 1),
+      dayIndex: 1,
+      destinationId: _destId,
+      activities: [
+        _act('a-1', 'Chùa Linh Ứng', 600, 660),
+        _act('a-2', 'Mì Quảng Bà Mua', 720, 780, kind: ActivityKind.dining, position: 2),
+      ],
+      legs: const [],
+    ),
+    ItineraryDay(date: DateTime(2026, 12, 2), dayIndex: 2, destinationId: _destId, activities: const [], legs: const []),
+  ],
+);
+
+Widget _host(Widget home, {required _Repo repo, AppState? state}) {
+  final appState = state ?? AppState();
+  return ProviderScope(
+    retry: (_, _) => null,
+    overrides: [
+      itineraryRepositoryProvider.overrideWithValue(repo),
+      tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),
+    ],
+    child: AppScope(
+      state: appState,
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        locale: const Locale('vi'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: home,
+      ),
+    ),
+  );
+}
+
+const _server = ItineraryScreen.server(tripId: _tripId, title: 'Đà Nẵng 3 ngày', city: 'Đà Nẵng');
+
+void _test(String description, Future<void> Function(WidgetTester) body) {
+  testWidgets(description, (tester) async {
+    tester.view.physicalSize = const Size(2400, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await body(tester);
+  });
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('TC-07 · bốn trạng thái RD-63 nhánh server', () {
+    _test('đang tải → có lịch: gọi load một lần, đủ nơi và giờ', (tester) async {
+      final repo = _Repo();
+      final gate = Completer<Result<Itinerary>>();
+      repo.replies.add(() => gate.future);
+      await tester.pumpWidget(_host(_server, repo: repo));
+      await _settle(tester);
+      expect(find.byType(DayPlanView), findsNothing);
+
+      gate.complete(Ok(_itinerary()));
+      await tester.pumpAndSettle();
+
+      expect(repo.loads, [_tripId]);
+      expect(find.byType(DayPlanView), findsOneWidget);
+      expect(find.text('Chùa Linh Ứng'), findsOneWidget);
+      expect(find.text('Mì Quảng Bà Mua'), findsOneWidget);
+      expect(find.textContaining('10:00'), findsWidgets);
+    });
+
+    _test('ngày không có hoạt động vẫn hiện, ở trạng thái ngày còn trống (AC-03)', (tester) async {
+      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+      await tester.pumpWidget(_host(_server, repo: repo));
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.text('2 thg 12'));
+      expect(find.text(L10n.emptyDay), findsOneWidget);
+    });
+
+    _test('lỗi máy chủ → Thử lại gọi lại load', (tester) async {
+      final repo = _Repo()
+        ..replies.add(() => const Err(ServerFailure(code: 'COMMON_INTERNAL_ERROR')))
+        ..replies.add(() => Ok(_itinerary()));
+      await tester.pumpWidget(_host(_server, repo: repo));
+      await tester.pumpAndSettle();
+      expect(find.text(_vi.stateErrorMessage), findsOneWidget);
+
+      await _tap(tester, find.text(_vi.stateRetry));
+
+      expect(repo.loads, [_tripId, _tripId]);
+      expect(find.text('Chùa Linh Ứng'), findsOneWidget);
+    });
+
+    _test('mất mạng → câu mất mạng + Thử lại', (tester) async {
+      final repo = _Repo()..replies.add(() => const Err(OfflineFailure()));
+      await tester.pumpWidget(_host(_server, repo: repo));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+      expect(find.text(_vi.stateRetry), findsOneWidget);
+    });
+
+    _test('404 ITINERARY_NOT_FOUND, không có chuyến cục bộ → khối chưa có lịch, ẩn Thông tin chuyến, không báo lỗi', (
+      tester,
+    ) async {
+      final repo = _Repo()
+        ..replies.add(() => const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND', messageVi: 'Chuyến đi chưa có lịch trình.')));
+      await tester.pumpWidget(_host(_server, repo: repo));
+      await tester.pumpAndSettle();
+
+      expect(find.text(L10n.tripIdle), findsOneWidget);
+      expect(find.text(L10n.infoTripInfo), findsNothing, reason: 'Sang chốt 23/12: không mở form trống');
+      expect(find.text(_vi.stateErrorMessage), findsNothing);
+      expect(find.text('Chuyến đi chưa có lịch trình.'), findsNothing);
+    });
+
+    _test('404 ITINERARY_NOT_FOUND, có chuyến cục bộ → Thông tin chuyến mở RD-31 của đúng chuyến đó', (tester) async {
+      final state = AppState();
+      final trip = state.addTrip(
+        TripDraft(
+          destinations: const [Destination(name: 'Huế', province: 'Huế')],
+          start: DateTime(2026, 12, 20),
+          end: DateTime(2026, 12, 21),
+        ),
+      );
+      final repo = _Repo()..replies.add(() => const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND')));
+      await tester.pumpWidget(
+        _host(ItineraryScreen.server(tripId: _tripId, title: 'Huế', localTrip: trip), repo: repo, state: state),
+      );
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.text(L10n.infoTripInfo));
+
+      expect(tester.widget<TripInfoScreen>(find.byType(TripInfoScreen)).existingTrip, same(trip));
+    });
+
+    _test('200 nhưng không có ngày nào → cùng khối chuyến chưa có lịch: biểu tượng, nút mở RD-31 của chuyến', (tester) async {
+      final state = AppState();
+      final trip = state.addTrip(
+        TripDraft(
+          destinations: const [Destination(name: 'Huế', province: 'Huế')],
+          start: DateTime(2026, 12, 20),
+          end: DateTime(2026, 12, 21),
+        ),
+      );
+      final repo = _Repo()..replies.add(() => Ok(Itinerary(tripId: _tripId, version: 1, days: const [])));
+      await tester.pumpWidget(
+        _host(ItineraryScreen.server(tripId: _tripId, title: 'Huế', localTrip: trip), repo: repo, state: state),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(L10n.tripIdle), findsOneWidget);
+      expect(find.byIcon(Icons.event_note), findsOneWidget);
+      await _tap(tester, find.text(L10n.infoTripInfo));
+      expect(tester.widget<TripInfoScreen>(find.byType(TripInfoScreen)).existingTrip, same(trip));
+    });
+
+    _test('404 TRIP_NOT_FOUND → Không tìm thấy chuyến đi, không có Thử lại', (tester) async {
+      final repo = _Repo()
+        ..replies.add(() => const Err(ApiFailure(code: 'TRIP_NOT_FOUND', messageVi: 'Không tìm thấy chuyến đi.')));
+      await tester.pumpWidget(_host(_server, repo: repo));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_vi.tripNotFound), findsOneWidget);
+      expect(find.text(_vi.stateRetry), findsNothing);
+    });
+  });
+
+  _test('TC-08: chạm nơi → RD-57 với Activity.id của máy chủ; ẩn Ghi chú, Ngân sách, Dự phòng khi null', (tester) async {
+    final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+    await tester.pumpWidget(_host(_server, repo: repo));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, find.text('Chùa Linh Ứng'));
+
+    final detail = tester.widget<ActivityDetailScreen>(find.byType(ActivityDetailScreen));
+    expect(detail.activityId, 'a-1');
+    expect(detail.tripId, _tripId);
+    expect(find.text(L10n.activityNoteEmpty), findsNothing);
+    expect(find.text(L10n.activityBackupAdd), findsNothing);
+    expect(find.text(L10n.activityBudgetSet), findsNothing);
+    expect(find.text(L10n.activityPlannedUnknown), findsNothing);
+  });
+
+  _test('TC-09: RD-57 nhánh server đổi giờ → snackbar chưa hỗ trợ, giờ giữ nguyên', (tester) async {
+    final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+    await tester.pumpWidget(_host(_server, repo: repo));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text('Chùa Linh Ứng'));
+
+    await _tap(tester, find.bySemanticsLabel('${L10n.activityChipStart}: 10:00'));
+    await tester.drag(find.byKey(const Key('activity-hour-wheel')), const Offset(0, -activityWheelItemExtent));
+    await tester.pumpAndSettle();
+    await _tap(tester, find.text(L10n.done));
+
+    expect(repo.edits, 1);
+    expect(find.text(_vi.itineraryEditUnsupported), findsOneWidget);
+    expect(find.bySemanticsLabel('${L10n.activityChipStart}: 10:00'), findsOneWidget);
+  });
+
+  _test('TC-09 (b): RD-63 nhánh server bấm Thêm ngày → snackbar chưa hỗ trợ, số ngày giữ nguyên', (tester) async {
+    final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+    await tester.pumpWidget(_host(_server, repo: repo));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, find.text(L10n.addDay));
+
+    expect(find.text(_vi.itineraryEditUnsupported), findsOneWidget);
+    expect(find.text('3 thg 12'), findsNothing);
+  });
+
+  _test('TC-13: RD-11 có chuyến cục bộ cùng id, đã có ngày đi, không chạy hay chờ chọn → mở RD-63 nhánh server', (
+    tester,
+  ) async {
+    final state = AppState();
+    final draft = TripDraft(
+      destinations: const [Destination(name: 'Hội An', province: 'Quảng Nam')],
+      start: DateTime(2026, 12, 20),
+      end: DateTime(2026, 12, 21),
+      people: 2,
+    );
+    final trip = state.addTrip(draft);
+    state.savePlan(trip, MockPlanner.plan(draft).first);
+    final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+    await tester.pumpWidget(_host(const TripsScreen(), repo: repo, state: state));
+    await tester.pumpAndSettle();
+    final rowId = AppTripSource.of(state).snapshot().single.id;
+    expect(AppTripSource.of(state).resolve(rowId), same(trip));
+
+    await _tap(tester, find.text('Hội An').first);
+
+    final screen = tester.widget<ItineraryScreen>(find.byType(ItineraryScreen));
+    expect(screen.trip, isNull, reason: 'không mở ItineraryScreen(trip:) của AppState');
+    expect(screen.serverTripId, rowId);
+    expect(repo.loads, [rowId]);
+  });
+}

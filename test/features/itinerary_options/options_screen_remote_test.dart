@@ -17,6 +17,9 @@ import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repos
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/utils/format.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary_options/domain/plan_options_repository.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/options_screen.dart';
@@ -94,6 +97,28 @@ class _FakeOptions implements PlanOptionsRepository {
   }
 }
 
+/// Lịch đã lưu cho RD-63 nhánh server mở sau khi chọn (TASK-051): chỉ cần biết `load` được gọi với `tripId` nào.
+class _Itineraries implements ItineraryRepository {
+  final loads = <String>[];
+
+  @override
+  Future<Result<Itinerary>> load(String tripId) async {
+    loads.add(tripId);
+    return Ok(
+      Itinerary(
+        tripId: tripId,
+        version: 1,
+        days: [
+          ItineraryDay(date: DateTime(2026, 12, 1), dayIndex: 1, destinationId: 'd-1', activities: const [], legs: const []),
+        ],
+      ),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
 TripDraft _draft() => TripDraft(
   destinations: const [Destination(id: '01900000-0000-7000-8000-000000000002', name: 'Đà Nẵng', province: '')],
   start: DateTime(2026, 12, 1),
@@ -106,6 +131,7 @@ class _Rig {
 
   final WidgetTester tester;
   final repo = _FakeOptions();
+  final itineraries = _Itineraries();
   final state = AppState();
   final navigatorKey = GlobalKey<NavigatorState>();
   late final PlanningJob job;
@@ -121,6 +147,7 @@ class _Rig {
       ProviderScope(
         overrides: [
           planOptionsRepositoryProvider.overrideWithValue(repo),
+          itineraryRepositoryProvider.overrideWithValue(itineraries),
           tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(seed: const [])),
         ],
         child: AppScope(
@@ -277,6 +304,27 @@ void main() {
     expect(find.byType(OptionsScreen), findsNothing);
     expect(find.text(L10n.optionsSaved), findsOneWidget);
     expect(rig.job.trip.days.single.stops.single.name, 'Nơi 1', reason: 'chép phương án vào chuyến trên máy (Q3)');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('TASK-051 TC-12: chọn → Ok → RD-63 nhánh server đọc đúng tripId; AppState.results về null', (tester) async {
+    final rig = _Rig(tester);
+    rig.repo.listReplies.add(() => Ok([_option(1), _option(2), _option(3)]));
+    rig.repo.selectReplies.add(() => const Ok(null));
+    await rig.open();
+    rig.state.results = rig.job;
+
+    await tester.tap(_chooseButtons().first);
+    await rig.settle();
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text(L10n.optionsChoose)));
+    await rig.settle();
+
+    final screen = tester.widget<ItineraryScreen>(find.byType(ItineraryScreen));
+    expect(screen.trip, isNull, reason: 'không mở lịch dựng từ AppState');
+    expect(screen.serverTripId, _tripId);
+    expect(screen.localTrip, same(rig.job.trip), reason: 'chỉ để nút Thông tin chuyến mở RD-31 của chuyến');
+    expect(rig.itineraries.loads, [_tripId]);
+    expect(rig.state.results, isNull);
     await tester.pumpWidget(const SizedBox());
   });
 

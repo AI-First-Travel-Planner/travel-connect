@@ -52,9 +52,9 @@ Map<String, dynamic> _$ItineraryDayDtoToJson(_ItineraryDayDto instance) =>
 
 _ActivityDto _$ActivityDtoFromJson(Map<String, dynamic> json) => _ActivityDto(
   id: json['id'] as String,
-  version: (json['version'] as num).toInt(),
-  position: (json['position'] as num).toInt(),
-  kind: json['kind'] as String,
+  version: (json['version'] as num?)?.toInt(),
+  position: (json['position'] as num?)?.toInt(),
+  kind: json['kind'] as String?,
   date: json['date'] as String,
   startTime: json['startTime'] as String,
   endTime: json['endTime'] as String,

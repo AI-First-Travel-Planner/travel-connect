@@ -59,30 +59,37 @@ extension ItineraryDtoMapper on ItineraryDto {
   Itinerary toDomain() => Itinerary(
         tripId: tripId,
         version: version,
-        days: [for (final d in days) d.toDomain()],
+        days: [for (final d in days) d.toDomain(itineraryVersion: version)],
       );
 }
 
 extension ItineraryDayDtoMapper on ItineraryDayDto {
-  ItineraryDay toDomain() => ItineraryDay(
+  /// [itineraryVersion] thay `version` của hoạt động khi máy chủ chưa gửi (v0.11).
+  ItineraryDay toDomain({required int itineraryVersion}) => ItineraryDay(
         date: parseDate(date),
         dayIndex: dayIndex,
         destinationId: destinationId,
-        activities: [for (final a in activities) a.toDomain()]..sort((a, b) => a.position.compareTo(b.position)),
+        activities: [
+          for (var i = 0; i < activities.length; i++)
+            activities[i].toDomain(fallbackPosition: i + 1, fallbackVersion: itineraryVersion),
+        ]..sort((a, b) => a.position.compareTo(b.position)),
         legs: [for (final l in legs) l.toDomain()],
       );
 }
 
 extension ActivityDtoMapper on ActivityDto {
-  ItineraryActivity toDomain() => ItineraryActivity(
+  /// Field RD vắng (shape v0.11): `position` theo thứ tự mảng, `version` của lịch, `kind` theo `place.type`,
+  /// thời lượng là giờ kết thúc trừ giờ bắt đầu (TASK-051 FR-T051-1). Bản RD luôn có `kind`, nên `kind` vắng là
+  /// dấu hiệu shape v0.11; khi đó `durationMinutes` vắng không có nghĩa "chưa biết thời lượng".
+  ItineraryActivity toDomain({int? fallbackPosition, int? fallbackVersion}) => ItineraryActivity(
         id: id,
-        version: version,
-        position: position,
-        kind: _enum(_kinds, kind, ActivityKind.unknown),
+        version: version ?? fallbackVersion ?? (throw const FormatException('Activity thiếu version')),
+        position: position ?? fallbackPosition ?? (throw const FormatException('Activity thiếu position')),
+        kind: _enum(_kinds, kind ?? place.type, ActivityKind.unknown),
         date: parseDate(date),
         startTime: parseClock(startTime),
         endTime: parseClock(endTime),
-        durationMinutes: durationMinutes,
+        durationMinutes: durationMinutes ?? (kind == null ? _span(startTime, endTime) : null),
         place: place.toDomain(),
         isPinned: isPinned,
         warnings: [
@@ -97,6 +104,12 @@ extension ActivityDtoMapper on ActivityDto {
         note: note,
         budgetVnd: budgetVnd,
       );
+}
+
+/// Giờ kết thúc trừ giờ bắt đầu; kết thúc trước bắt đầu thì chưa biết (`null`), không trả số âm.
+int? _span(String start, String end) {
+  final minutes = parseClock(end) - parseClock(start);
+  return minutes < 0 ? null : minutes;
 }
 
 extension PlaceDtoMapper on PlaceDto {

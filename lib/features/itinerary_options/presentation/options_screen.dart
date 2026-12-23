@@ -104,9 +104,18 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
     switch (result) {
       case Ok():
         final navigator = Navigator.of(context);
+        // savePlan xoá `AppState.results` để RD-11 không mở lại RD-62; lịch hiện ra đọc từ máy chủ (TASK-051 FR-T051-3).
         AppScope.read(context).savePlan(_job.trip, option);
+        final tripId = _job.serverTripId!;
+        final title = _job.trip.title;
+        final city = _job.trip.destinations.firstOrNull?.name;
+        final localTrip = _job.trip;
         navigator.popUntil((r) => r.isFirst);
-        navigator.push(MaterialPageRoute<void>(builder: (_) => ItineraryScreen(trip: _job.trip)));
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => ItineraryScreen.server(tripId: tripId, title: title, city: city, localTrip: localTrip),
+          ),
+        );
         messenger
           ..removeCurrentSnackBar()
           ..showSnackBar(const SnackBar(content: Text(L10n.optionsSaved)));

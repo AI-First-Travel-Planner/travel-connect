@@ -471,6 +471,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Yêu cầu trước đang được xử lý, vui lòng chờ.'**
   String get commonIdempotencyInProgress;
+
+  /// RD-63, RD-57 · Bấm sửa lịch trình đọc từ máy chủ khi backend chưa có route sửa (TASK-051 §11 Q1).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa sửa được lịch trình trên máy chủ. Tính năng sẽ có ở bản sau.'**
+  String get itineraryEditUnsupported;
 }
 
 class _AppLocalizationsDelegate

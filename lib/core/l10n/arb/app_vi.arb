@@ -274,5 +274,7 @@
   "commonServiceUnavailable": "Dịch vụ tạm thời gián đoạn, vui lòng thử lại.",
   "@commonServiceUnavailable": { "description": "503 COMMON_SERVICE_UNAVAILABLE, messageVi của account-api.md." },
   "commonIdempotencyInProgress": "Yêu cầu trước đang được xử lý, vui lòng chờ.",
-  "@commonIdempotencyInProgress": { "description": "409 COMMON_IDEMPOTENCY_IN_PROGRESS, messageVi của account-api.md." }
+  "@commonIdempotencyInProgress": { "description": "409 COMMON_IDEMPOTENCY_IN_PROGRESS, messageVi của account-api.md." },
+  "itineraryEditUnsupported": "Chưa sửa được lịch trình trên máy chủ. Tính năng sẽ có ở bản sau.",
+  "@itineraryEditUnsupported": { "description": "RD-63, RD-57 · Bấm sửa lịch trình đọc từ máy chủ khi backend chưa có route sửa (TASK-051 §11 Q1)." }
 }

@@ -145,9 +145,13 @@ class Stop {
     this.mine = false,
     this.note,
     this.entryFee,
+    this.activityId,
   });
 
   final int id;
+
+  /// `Activity.id` (UUID) khi nơi đọc từ lịch đã lưu trên máy chủ: mở RD-57 bằng id này (TASK-051).
+  final String? activityId;
   String name;
   int time;
   int length;
