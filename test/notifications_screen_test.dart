@@ -165,7 +165,7 @@ void main() {
     await _tap(tester, find.text(L10n.noticeTabInvites));
     expect(find.text(L10n.noticeInvitesEmpty), findsOneWidget);
     expect(find.text(L10n.noticeInvitesEmptyBody), findsOneWidget);
-  }, state: AppState(seedNotices: false));
+  }, state: AppState(uncontractedNotices: true));
 
   _test('c: Yêu cầu đồng ý thì xoá khỏi danh sách chờ', (tester, state, _) async {
     await _tap(tester, find.text(L10n.noticeTabRequests));
@@ -199,7 +199,7 @@ void main() {
     expect(find.text(L10n.noticeRequestsEmpty), findsOneWidget);
     expect(find.text(L10n.noticeRequestsEmptyBody), findsOneWidget);
     expect(find.text(L10n.noticeJoinByCode), findsOneWidget);
-  }, state: AppState(seedNotices: false));
+  }, state: AppState(uncontractedNotices: true));
 
   _test('e: chưa bật thông báo thì hiện thẻ xin quyền', (tester, _, _) async {
     expect(find.text(L10n.noticePermissionTitle), findsOneWidget);
@@ -382,6 +382,62 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'Yêu cầu ở $size');
       state.dispose();
     }
+  });
+
+  group('BUG-007: contract thông báo chưa có', () {
+    _test('AC1: bản thật không có hàng thẻ, không có lối nhập mã, rỗng thì hiện trạng thái rỗng', (tester, _, _) async {
+      expect(find.text(L10n.noticeTabAll), findsNothing);
+      expect(find.text(L10n.noticeTabInvites), findsNothing);
+      expect(find.text(L10n.noticeTabRequests), findsNothing);
+      expect(find.text(L10n.noticeJoinByCode), findsNothing);
+      expect(find.text(L10n.noticeEmpty), findsOneWidget);
+    }, state: AppState());
+
+    _test('AC2: chỉ hiện và chỉ đếm dòng có nguồn dữ liệu', (tester, state, _) async {
+      expect(find.text('Có phương án mới'), findsOneWidget);
+      expect(find.text('Hai người cùng sửa'), findsNothing);
+      expect(find.text(L10n.noticeFeedRequest('Đà Nẵng 3 ngày')), findsNothing);
+      expect(state.unreadNotices, 1);
+      await tester.pumpWidget(withFakeProfile(_Host(store: LaunchStore(notificationsOn: true), state: state, home: const HomeScreen())));
+      await tester.pumpAndSettle();
+      expect((tester.widget<Badge>(find.byType(Badge).first).label! as Text).data, '1');
+    }, state: AppState(seedNotices: true, uncontractedNotices: false));
+
+    _test('AC3: chuyến đang đi có hoạt động sắp tới thì hiện dòng nhắc lịch', (tester, state, _) async {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final minutes = now.hour * 60 + now.minute;
+      // Hoạt động phải còn trong ngày; chạy test sát nửa đêm thì bỏ qua, có báo.
+      if (minutes + 60 >= 24 * 60) {
+        markTestSkipped('AC3 cần một hoạt động còn trong ngày; chạy lại trước 23:00');
+        return;
+      }
+      final trip = state.addTrip(TripDraft(
+        destinations: const [Destination(name: 'Đà Nẵng', province: 'Đà Nẵng')],
+        start: today,
+        end: today,
+      ));
+      trip.days.add(PlanDay(date: today, stops: [
+        Stop(id: 1, name: 'Cầu Rồng', time: minutes + 60, length: 30, kind: StopKind.spot, address: 'Bạch Đằng'),
+      ]));
+      await tester.pumpWidget(_Host(store: LaunchStore(notificationsOn: true), state: state));
+      await tester.pumpAndSettle();
+      expect(find.text('Cầu Rồng'), findsOneWidget);
+      expect(find.text(L10n.noticeEmpty), findsNothing);
+      expect(state.unreadNotices, 1);
+    }, state: AppState());
+
+    _test('AC4: gửi yêu cầu bằng mã thì chủ chuyến ghi "chưa xác định", không gán tên cố định', (tester, state, _) async {
+      await _tap(tester, find.text(L10n.noticeTabRequests));
+      await _tap(tester, find.text(L10n.noticeJoinByCode));
+      await tester.enterText(find.byType(TextField), 'abc123');
+      await _tap(tester, find.text(L10n.noticeSendRequest));
+      expect(state.sentRequests.single.owner, L10n.notDetermined);
+      expect(find.text('${L10n.noticeRequestSent}${L10n.notDetermined}'), findsOneWidget);
+      await _tap(tester, find.text(L10n.tripOf(L10n.notDetermined)));
+      expect(find.text(L10n.noticeWithdraw), findsOneWidget);
+      expect(find.textContaining('Nam Phong'), findsNothing);
+    }, state: AppState(uncontractedNotices: true));
   });
 
   _test('chuông Trang chủ hiện số chưa đọc, mở màn Thông báo', (tester, state, _) async {

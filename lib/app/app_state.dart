@@ -14,9 +14,19 @@ import '../core/utils/format.dart';
 class AppState extends ChangeNotifier {
   /// Thông báo mẫu chỉ để xem giao diện RD-05; contract chưa có nên bản thật
   /// không nạp (BUG-007).
-  AppState({bool seedNotices = false}) {
+  ///
+  /// [uncontractedNotices] bật phần RD-05 chưa có contract: thẻ Lời mời, Yêu
+  /// cầu, nhập mã và các dòng không có nguồn dữ liệu. Bản thật để tắt
+  /// (Sang chốt 22/12, BUG-007); bỏ trống thì theo [seedNotices].
+  AppState({bool seedNotices = false, bool? uncontractedNotices})
+      : uncontractedNotices = uncontractedNotices ?? seedNotices {
     if (seedNotices) _seedNotices();
   }
+
+  final bool uncontractedNotices;
+
+  /// Loại dòng có nguồn dữ liệu (`rd-05-thong-bao.md` "Dữ liệu hiển thị").
+  static const _sourcedKinds = {NoticeKind.plan, NoticeKind.reminder};
 
   final List<Trip> trips = [];
 
@@ -235,7 +245,9 @@ class AppState extends ChangeNotifier {
           unread: !_readActions.contains('q${x.id}'),
         ),
     ];
-    return ([...notices, ...extra, ?nextReminder])..sort((a, b) => b.at.compareTo(a.at));
+    final all = [...notices, ...extra, ?nextReminder];
+    final shown = uncontractedNotices ? all : all.where((n) => _sourcedKinds.contains(n.kind)).toList();
+    return shown..sort((a, b) => b.at.compareTo(a.at));
   }
 
   void readNotice(Notice notice) {

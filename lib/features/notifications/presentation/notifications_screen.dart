@@ -109,44 +109,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _joinByCode(AppState state) async {
-    final controller = TextEditingController();
-    final code = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(L10n.noticeJoinByCode, style: AppTypography.titleMd),
-        content: AppField(
-          label: L10n.noticeCodeLabel,
-          child: TextField(
-            controller: controller,
-            textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(border: InputBorder.none, hintText: L10n.noticeCodeHint),
-          ),
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        actions: [
-          AppButton(label: L10n.cancel, variant: AppButtonVariant.text, onPressed: () => Navigator.pop(ctx)),
-          AppButton(
-            label: L10n.noticeSendRequest,
-            onPressed: () => Navigator.pop(ctx, controller.text.trim().toUpperCase()),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
+    final code = await showDialog<String>(context: context, builder: (_) => const _JoinByCodeDialog());
     if (code == null || code.isEmpty || !mounted) return;
     final known = state.sentRequests.any((x) => x.code == code);
     if (known) {
       _toast(L10n.noticeCodeAlreadySent);
       return;
     }
-    state.addSentRequest(SentRequest(code: code, owner: state.invites.isEmpty ? 'Nam Phong' : state.invites.first.from));
+    // Contract chưa có nên chưa biết chủ chuyến của mã này (BUG-007).
+    state.addSentRequest(SentRequest(code: code, owner: L10n.notDetermined));
     _toast('${L10n.noticeRequestSent}${state.sentRequests.last.owner}');
   }
 
   Future<void> _withdraw(AppState state, SentRequest request) async {
     final ok = await showAppDialog(
       context: context,
-      title: 'Chuyến của ${request.owner}',
+      title: L10n.tripOf(request.owner),
       message: L10n.noticeWaitingOwner(request.owner),
       confirm: L10n.noticeWithdraw,
       destructive: true,
@@ -165,6 +143,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final state = AppScope.of(context);
     final unread = state.unreadNotices;
     final counts = [0, state.shownInvites.length, state.shownRequests.length];
+    // Thẻ Lời mời, Yêu cầu chưa có contract: bản thật chỉ còn một danh sách (BUG-007).
+    final tabs = state.uncontractedNotices;
+    final tab = tabs ? _tab : 0;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -174,7 +155,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             AppHeader(
               title: L10n.noticeTitle,
               onBack: () => Navigator.of(context).maybePop(),
-              trailing: _tab == 0 && unread > 0
+              trailing: tab == 0 && unread > 0
                   ? AppButton(
                       label: L10n.noticeReadAll,
                       variant: AppButtonVariant.text,
@@ -182,13 +163,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     )
                   : null,
             ),
-            _Tabs(
-              index: _tab,
-              counts: counts,
-              onSelect: (i) => setState(() => _tab = i),
-            ),
+            if (tabs)
+              _Tabs(
+                index: _tab,
+                counts: counts,
+                onSelect: (i) => setState(() => _tab = i),
+              ),
             Expanded(
-              child: switch (_tab) {
+              child: switch (tab) {
                 1 => _InvitesPane(
                     invites: state.shownInvites,
                     onAccept: (x) => _handle(state, NoticeAcceptInvite(x.id)),
@@ -224,6 +206,48 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Hộp nhập mã giữ controller của chính nó: hộp còn chạy hiệu ứng đóng sau khi
+/// trả kết quả, nên không huỷ controller ở nơi gọi.
+class _JoinByCodeDialog extends StatefulWidget {
+  const _JoinByCodeDialog();
+
+  @override
+  State<_JoinByCodeDialog> createState() => _JoinByCodeDialogState();
+}
+
+class _JoinByCodeDialogState extends State<_JoinByCodeDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(L10n.noticeJoinByCode, style: AppTypography.titleMd),
+      content: AppField(
+        label: L10n.noticeCodeLabel,
+        child: TextField(
+          controller: _controller,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(border: InputBorder.none, hintText: L10n.noticeCodeHint),
+        ),
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      actions: [
+        AppButton(label: L10n.cancel, variant: AppButtonVariant.text, onPressed: () => Navigator.pop(context)),
+        AppButton(
+          label: L10n.noticeSendRequest,
+          onPressed: () => Navigator.pop(context, _controller.text.trim().toUpperCase()),
+        ),
+      ],
     );
   }
 }
