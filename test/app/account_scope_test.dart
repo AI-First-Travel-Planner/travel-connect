@@ -200,6 +200,29 @@ void main() {
         _expectBannerUsable(tester);
       });
     }
+
+    // Cùng key thì backend trả lại response cũ (account-api.md, Idempotency), nên sau 503/429 phải đổi key.
+    final freshKey = <String, Failure>{
+      '503 ACCOUNT_EMAIL_SEND_FAILED': const ServerFailure(code: 'ACCOUNT_EMAIL_SEND_FAILED'),
+      '503 COMMON_SERVICE_UNAVAILABLE': const ServerFailure(code: 'COMMON_SERVICE_UNAVAILABLE'),
+      '429 COMMON_RATE_LIMITED': const ApiFailure(code: 'COMMON_RATE_LIMITED'),
+    };
+    for (final entry in freshKey.entries) {
+      testWidgets('${entry.key} rồi bấm lại dùng key mới', (tester) async {
+        final answers = <Result<DateTime>>[Err(entry.value), Ok(DateTime.utc(2026, 12, 21, 3))];
+        _stubResend(() async => answers.removeAt(0));
+        await _openSettings(tester);
+
+        await _tapResend(tester);
+        await tester.pumpAndSettle();
+        await _tapResend(tester);
+        await tester.pumpAndSettle();
+
+        final keys = _sentKeys();
+        expect(keys, hasLength(2));
+        expect(keys[1], isNot(keys[0]));
+      });
+    }
   });
 
   group('TC-05 · đọc lại trạng thái', () {

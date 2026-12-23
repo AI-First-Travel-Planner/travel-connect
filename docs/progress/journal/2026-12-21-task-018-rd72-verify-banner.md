@@ -89,3 +89,10 @@ Ghi nhận: Sang chốt "ghim submodule specs rồi làm Bước 0" → ghim `sp
 - Diff `cae77cc..63beb14`, AC-01..AC-09 đủ code và test, 14 file trong §12, không gọi API trong widget, không log.
 - Minor (chưa sửa): (1) `trips_screen.dart:91` khoảng đệm số cứng, nên dùng token; (2) `app.dart:213` 403 `ACCOUNT_NOT_REGISTERED` lúc mở app vẫn đặt `expired=true`: cố ý, giữ hành vi BUG-011, AC-07 chỉ áp cho đọc lại và gửi lại, đừng sửa ngược; (3) chưa có test khoá việc đổi key sau 503/429 (code đúng `account-api.md:363`); (4) `app.dart:165` lần resumed bị bỏ nếu lần đọc lúc mở app chưa xong, hiếm.
 - TC-09 (E2E staging) để sau theo phiếu.
+
+## Sửa minor sau review (23/12)
+
+Ghi nhận: Sang chốt "Sửa rồi finish" → sửa minor 1 và 3, ghi minor 2 và 4 vào PR, rồi `/finish-task`. Không treo luật nào.
+- (1) `trips_screen.dart` khoảng đệm dải nhắc dùng `AppSize.layoutGutter`, `AppSpace.s2` (cùng giá trị 16/8, không đổi giao diện).
+- (3) `account_scope_test.dart` thêm 3 test: sau 503 `ACCOUNT_EMAIL_SEND_FAILED`, 503 `COMMON_SERVICE_UNAVAILABLE`, 429 `COMMON_RATE_LIMITED` bấm lại dùng key mới. Code đã đúng từ `63beb14` nên test xanh ngay; đây là test khoá hành vi, không phải vòng đỏ-xanh.
+- Kiểm: `flutter analyze` sạch · 953 xanh, 18 bỏ qua · coverage giữ 92.1%.

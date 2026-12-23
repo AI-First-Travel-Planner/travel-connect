@@ -88,7 +88,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.4),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter, vertical: AppSpace.s2),
         child: VerifyEmailBanner(busy: account.busy, onResend: () => account.resend(context)),
       ),
     );
