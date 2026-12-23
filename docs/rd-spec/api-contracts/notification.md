@@ -45,7 +45,7 @@ calls_ai: no
 
 ### 1.4 Loại thông báo
 
-Cột **Hộp** là tab (`invite`, `request`, `all`, hoặc "không" khi chỉ đẩy). Cột **Công tắc** là khoá ở [account.md](account.md) §3.3.
+Cột **Hộp** là tab (`invite`, `request`, `all`, hoặc "không" khi chỉ đẩy). Cột **Công tắc** là khoá ở [account.md](account.md) §3.3 theo bản nháp 17/12; staging chỉ có `{tripChanges, community}` ở `/notification/settings` (§2.0, `notification-api.md` §1.4). Tab ở cột **Hộp**: `[chưa có trên staging]`.
 
 | `type` | Gửi cho | Khi nào (nguồn) | Hộp | Đẩy | Công tắc | Đích (`target.kind`) |
 |---|---|---|---|---|---|---|
@@ -211,7 +211,7 @@ Backend gửi qua FCM cho máy `granted` của người nhận khi thông báo t
 | Enum | Giá trị → nghĩa | Nguồn |
 |---|---|---|
 | `tab` (yêu cầu) `[chưa có trên staging]` | `all` · `invites` · `requests` | FR-KP-76 |
-| `Notification.tab` | `invite` · `request` · `all` | §1.2 |
+| `Notification.tab` `[chưa có trên staging]` | `invite` · `request` · `all` | §1.2 |
 | `permission` (§2.5) | `granted` · `denied` · `unknown` (chưa hỏi) | R-13.1 · `notification-api.md` §3.5 |
 
 App gặp `type` lạ: hiện `title`, `body` nguyên chữ và không mở đích.
@@ -250,11 +250,11 @@ Bearer `mock:user-a`.
 
 | Đầu vào | Kết quả |
 |---|---|
-| §2.1 `tab=all` | 5 thông báo, 3 chưa đọc, một có `groupedCount = 3` |
+| §2.1 | 5 thông báo, 3 chưa đọc, một có `groupedCount = 3` |
 | §2.1 `unreadOnly=true`, không có gì chưa đọc | Rỗng, `pagination.total = 0` |
 | §2.1 thông báo có đích đã xoá | `target.available = false` |
 | §2.2 hai lần | `200` cả hai, `readAt` giữ lần đầu |
-| §2.3 `tab=all` | `unreadCount = 0` |
+| §2.3 | `markedCount = 3`, `unreadCount = 0` |
 | §2.4 | `unreadCount = 3` |
 | §2.5 `PUT` `permission = granted` | `200`; mock sau đó đẩy mẫu |
 | §2.5 `PUT` với `fcmToken = mock-unregistered`, `granted`, rồi có sự kiện | Bản giả báo token chết, máy bị gỡ; hộp vẫn có thông báo |

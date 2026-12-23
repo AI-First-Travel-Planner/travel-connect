@@ -25,6 +25,9 @@ Câu chốt nguyên văn ghi trong `docs/rd-spec/api-contracts/README.md` dòng 
 - Bảng CQ con: `shared-trip.md` CQ-E08, E09 và `feed.md` CQ-E03 đổi sang "lệch staging, chờ Sang chốt" như README.
 - `shared-trip.md` §2.4 bỏ cách gọi "phần `cost`/`itinerary` được cho xem"; `ontrip.md` trỏ thẳng `notification.md` §2.5 và `/notification/settings`; `event.md` §2.4 ghi rõ `total` khác `pagination.total`.
 
+## Review lần 3 (trên `65259cc`): APPROVE
+Sửa luôn 4 chỗ sót không chặn: mock `notification.md` §2.1, §2.3 bỏ `tab=all`; `Notification.tab` ở bảng enum gắn `[chưa có trên staging]`; cột Công tắc ở `notification.md` §1.4 ghi công tắc staging ở `/notification/settings`; `shared-trip.md` §2.3 CQ-E09 ghi lệch staging, chờ Sang chốt.
+
 ## Cần quyết sau
 - Các lệch so với PRD ghi ở §1.7 (AC-TK-05.1, R-03.1, …) cần Sang và Backend xem: sửa PRD hay sửa staging.
 - Bản nháp chuyển sang `specs/afp-ecosystem/api-contracts/` qua PR repo spec + `registry.md` + `CASC-E` khi Backend duyệt (README dòng 4).

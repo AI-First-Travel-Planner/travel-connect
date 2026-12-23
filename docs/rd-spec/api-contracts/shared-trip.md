@@ -195,7 +195,7 @@ calls_ai: yes
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng chuyến, cùng lượt, không trừ lượt hai lần.
 - **Dữ liệu và quyền riêng tư:** gửi AI những gì: §3.5. Không gửi tên chủ chuyến, tên người dùng, ảnh, ghi chú.
 - **Staging:** chưa có (`community-api.md` §1.2: cần `planner` nhận lịch gốc làm đầu vào). Đường dẫn đặt theo domain `planner` của staging.
-- **Đã chốt 17/12/2026:** CQ-E09 · **Câu hỏi mở:** OQ-27.
+- **CQ-E09:** lệch staging, chờ Sang chốt (§6, README §1.7) · **Câu hỏi mở:** OQ-27.
 
 ## 3. Mô hình dữ liệu
 
