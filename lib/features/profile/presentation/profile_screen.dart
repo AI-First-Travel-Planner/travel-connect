@@ -471,12 +471,12 @@ class _StyleButton extends StatelessWidget {
       child: Material(
         color: on ? AppColors.surfaceVariant : AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: on ? BorderSide(color: AppColors.primary, width: 2) : BorderSide.none,
         ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: Container(
             constraints: const BoxConstraints(minHeight: 58),
             alignment: Alignment.center,

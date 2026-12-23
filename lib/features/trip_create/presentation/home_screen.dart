@@ -333,7 +333,7 @@ class _Header extends StatelessWidget {
                   Flexible(
                     child: InkWell(
                       onTap: onAccount,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Row(
