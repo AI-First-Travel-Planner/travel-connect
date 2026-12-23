@@ -52,7 +52,8 @@ void main() {
       expect(find.text('Thử lại'), findsOneWidget);
     });
 
-    testWidgets('AppBottomNav trong MaterialApp có delegate hiện đủ 5 nhãn', (tester) async {
+    testWidgets('AppBottomNav trong MaterialApp có delegate: 4 nhãn chữ, nút giữa đọc "Tạo mới"', (tester) async {
+      final handle = tester.ensureSemantics();
       await tester.pumpWidget(MaterialApp(
         locale: const Locale('vi'),
         supportedLocales: AppLocalizations.supportedLocales,
@@ -61,9 +62,12 @@ void main() {
           bottomNavigationBar: AppBottomNav(index: 0, onSelect: (_) {}, onCreate: () {}),
         ),
       ));
-      for (final label in ['Trang chủ', 'Khám phá', 'Tạo mới', 'Cộng đồng', 'Tài khoản']) {
+      for (final label in ['Trang chủ', 'Khám phá', 'Cộng đồng', 'Tài khoản']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
+      // Nút giữa theo prototype không có chữ, chỉ có nhãn cho trình đọc màn hình (Sang chốt 22/12).
+      expect(find.bySemanticsLabel('Tạo mới'), findsOneWidget);
+      handle.dispose();
     });
 
     testWidgets('TravelConnectApp chạy locale vi duy nhất, thanh điều hướng lấy chữ từ ARB', (tester) async {

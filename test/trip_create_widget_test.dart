@@ -11,6 +11,7 @@ import 'package:travel_connect/core/data/destination_catalog.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/models/travel_profile.dart';
@@ -496,7 +497,7 @@ void main() {
 
     _test('nút tạo mới mở tấm chọn cách tạo', (tester) async {
       await tester.pumpWidget(_host(const HomeScreen()));
-      await _tap(tester, find.byIcon(Icons.auto_awesome).last);
+      await _tap(tester, find.byIcon(AppIcons.navCreate));
 
       expect(find.text(L10n.tellAi), findsOneWidget);
       expect(find.text(L10n.fillInfo), findsOneWidget);
