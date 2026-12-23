@@ -26,7 +26,7 @@ calls_ai: no
 
 - **Đường dẫn:** domain `notification` (`/api/app/v1/notification/…`). Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
 - **Hộp thông báo là bản ghi của Backend**, không phải của máy: đọc ở máy này thì máy khác cũng thành đã đọc. Giữ 90 ngày và tối đa 200 thông báo gần nhất `[Sang chốt 17/12/2026 — CQ-E23]`.
-- **Ba tab** (`tab`): `all` Tất cả (mọi loại hộp thông báo); `invites` Lời mời (§1.4 loại `invite`); `requests` Yêu cầu (loại `request`). Tab `Yêu cầu` trống: app hiện "Chưa có yêu cầu" (AC-KP-76.2).
+- **Ba tab** (`tab`, `[chưa có trên staging]`; staging một danh sách, lọc `unreadOnly`): `all` Tất cả (mọi loại hộp thông báo); `invites` Lời mời (§1.4 loại `invite`); `requests` Yêu cầu (loại `request`). Tab `Yêu cầu` trống: app hiện "Chưa có yêu cầu" (AC-KP-76.2).
 - **Loại tắt thì không gửi** (AC-KP-77.2): thông báo thuộc loại mà công tắc `notifications.*` tương ứng đang **tắt** thì Backend **không tạo** thông báo đẩy; hộp thông báo vẫn ghi để người dùng xem nếu muốn (trừ loại `community` tắt thì không ghi cả hộp) `[Sang chốt 17/12/2026 — CQ-E23]`.
 - **Xin quyền đúng lúc** (R-13.1, AC-KP-77.1, NFR-06): chưa có chuyến nào thì app **chưa từng xin** quyền thông báo; chỉ xin khi người dùng bấm bật ở RD-05e hoặc 05f. Từ chối thì app dùng được, hộp thông báo vẫn hiện, chỉ không có đẩy. App báo cho Backend trạng thái quyền ở §2.5; Backend **không đẩy** tới máy chưa cấp quyền.
 - **Nội dung đẩy tối thiểu:** để hạn chế dữ liệu cá nhân đi qua Google, đẩy chỉ mang chữ cần thiết (§2.6): không mang nội dung tin nhắn, không mang bình luận. Riêng nhắc lịch mang tên nơi và giờ đúng như [ontrip.md](ontrip.md) §3.3 (Sang chốt 17/12/2026, CQ-D21).
@@ -78,7 +78,7 @@ Cột **Hộp** là tab (`invite`, `request`, `all`, hoặc "không" khi chỉ �
 | Chức năng | Màn | Thứ tự gọi |
 |---|---|---|
 | Chuông, huy hiệu | Thanh trên | §2.4 khi vào foreground và khi có khung `notification.created` ([realtime.md](realtime.md)) |
-| Mở hộp | RD-05 | §2.1 (`tab` theo tab đang chọn) |
+| Mở hộp | RD-05 | §2.1 (`tab` theo tab đang chọn khi Backend có; `[chưa có trên staging]`) |
 | Chạm một thông báo | RD-05 | §2.2 → mở `target` |
 | Đọc hết | RD-05 | §2.3; app báo "Đã đọc hết" |
 | Bật thông báo đẩy | RD-05e, 05f | Hệ điều hành xin quyền → §2.5 `granted` |
@@ -105,20 +105,19 @@ Chi tiết và chỗ khác bản nháp: `notification-api.md` v0.1 §1.4 (đã k
 - **Phủ:** AC-KP-76.2.
 - **Màn gọi và luồng:** RD-05 đến 05d.
 - **Auth:** Bearer.
-- **Request:** query `tab` (`all` · `invites` · `requests`, mặc định `all`), `unreadOnly` (boolean, mặc định `false`), `limit` (1–50, mặc định 20), `offset`. Staging chưa có `tab` (chỉ `unreadOnly`).
-- **Response `200`:** `Notification[]` (§3.1), mới trước, `pagination {limit, offset, total}` (README §1.5), và `meta` có số theo tab.
+- **Request:** query `unreadOnly` (boolean, mặc định `false`), `limit` (1–50, mặc định 20), `offset`. Lọc `tab` (`all` · `invites` · `requests`): `[chưa có trên staging]`.
+- **Response `200`:** `Notification[]` (§3.1), mới trước, `pagination {limit, offset, total}` (README §1.5). Field `tab` của từng thông báo và `meta.unreadByTab`: `[chưa có trên staging]`, không có trong ví dụ.
 
 ```json
 { "success": true, "data": [
-  { "id": "01900000-0000-7000-8000-0000000e8001", "type": "trip.invitation.received", "tab": "invite", "title": "Lời mời vào chuyến",
+  { "id": "01900000-0000-7000-8000-0000000e8001", "type": "trip.invitation.received", "title": "Lời mời vào chuyến",
     "body": "Hà mời bạn vào chuyến Đà Nẵng 3 ngày.", "actor": { "accountId": "01900000-0000-7000-8000-000000000a02", "username": "ha.tran", "displayName": "Hà", "avatar": null },
     "target": { "kind": "trip_invitation", "tripId": "01900000-0000-7000-8000-0000000b0001", "invitationId": "01900000-0000-7000-8000-0000000a7001" },
     "readAt": null, "createdAt": "2027-01-08T09:00:00Z", "groupedCount": 1 } ],
-  "pagination": { "limit": 20, "offset": 0, "total": 1 },
-  "meta": { "unreadCount": 3, "unreadByTab": { "all": 3, "invites": 1, "requests": 0 } } }
+  "pagination": { "limit": 20, "offset": 0, "total": 1 } }
 ```
 
-- **Quy tắc nghiệp vụ:** tab `invites` chỉ loại `invite`; `requests` chỉ `request`; `all` mọi loại có hộp. Thông báo có đích đã không còn (chuyến xoá, bài gỡ): vẫn hiện, `target.available = false`, chạm thì app báo "Nội dung này không còn". Thông báo của người đã chặn nhau bị ẩn (§1.2).
+- **Quy tắc nghiệp vụ:** khi có `tab` (`[chưa có trên staging]`): `invites` chỉ loại `invite`, `requests` chỉ `request`, `all` mọi loại có hộp. Thông báo có đích đã không còn (chuyến xoá, bài gỡ): vẫn hiện, `target.available = false`, chạm thì app báo "Nội dung này không còn". Thông báo của người đã chặn nhau bị ẩn (§1.2).
 - **Lỗi:** `COMMON_VALIDATION_FAILED` 422.
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Dữ liệu và quyền riêng tư:** `body` có tên người và tên chuyến (PII); không ghi log.
@@ -127,22 +126,22 @@ Chi tiết và chỗ khác bản nháp: `notification-api.md` v0.1 §1.4 (đã k
 ### 2.2 `POST /api/app/v1/notification/notifications/{notificationId}/read` — đánh dấu đã đọc
 
 - **Phủ:** FR-KP-76. **Màn:** RD-05 khi chạm. **Auth:** Bearer.
-- **Response `200`:** `{ "readAt": "…", "unreadCount": 2 }`.
+- **Response `200`:** `{ "notification": Notification, "unreadCount": 2 }` (`notification-api.md` §2.2). App mở `notification.target`; đây cũng là lời gọi khi chạm thông báo trên màn khoá.
 - **Quy tắc nghiệp vụ:** đánh dấu cả nhóm gộp. Đã đọc thì giữ `readAt` cũ, `200`. Không có: `404 NOTIFICATION_NOT_FOUND`.
 - **Lỗi:** `NOTIFICATION_NOT_FOUND` 404.
 
 ### 2.3 `POST /api/app/v1/notification/notifications/read-all` — đọc hết
 
 - **Phủ:** AC-KP-76.1. **Màn:** RD-05; app báo "Đã đọc hết". **Auth:** Bearer.
-- **Request:** `{ "tab": "all" }` (`all` · `invites` · `requests`; vắng = `all`).
+- **Request:** không có thân (`notification-api.md` §2.3). Đọc hết theo từng tab: `[chưa có trên staging]`.
 - **Response `200`:** `{ "markedCount": 3, "unreadCount": 0 }`.
-- **Quy tắc nghiệp vụ:** với `tab = all` đánh dấu **mọi** thông báo (AC-KP-76.1); với tab khác chỉ tab đó. Không có gì chưa đọc: `200`, `markedCount = 0`.
+- **Quy tắc nghiệp vụ:** đánh dấu mọi thông báo tạo tới lúc gọi (AC-KP-76.1). Thông báo tới sau đó vẫn chưa đọc, nên `unreadCount` có thể khác 0. Không có gì chưa đọc: `200`, `markedCount = 0`.
 - **Gọi lại và đồng thời:** idempotent.
 
 ### 2.4 `GET /api/app/v1/notification/unread-count` — số chưa đọc
 
 - **Phủ:** FR-KP-76. **Màn:** chuông ở thanh trên. **Auth:** Bearer.
-- **Response `200`:** `{ "unreadCount": 3, "unreadByTab": { "all": 3, "invites": 1, "requests": 0 } }`.
+- **Response `200`:** `{ "unreadCount": 3 }` (`notification-api.md` §2.4). Số theo tab `unreadByTab`: `[chưa có trên staging]`.
 - **Quy tắc nghiệp vụ:** nhẹ, gọi thường xuyên; app giữ số này và chỉ gọi lại khi vào foreground hoặc nhận khung `notification.created`. Huy hiệu tối đa hiện "99+".
 
 ### 2.5 `PUT` · `DELETE /api/app/v1/notification/devices/{deviceId}` — máy nhận đẩy (gồm trạng thái quyền)
@@ -195,7 +194,7 @@ Backend gửi qua FCM cho máy `granted` của người nhận khi thông báo t
 |---|---|---|---|---|---|
 | `id` | UUIDv7 | — | | thường | |
 | `type` | string | — | | thường | §1.4 |
-| `tab` | enum | — | | thường | `invite` · `request` · `all` |
+| `tab` | enum | — | | thường | `invite` · `request` · `all` `[chưa có trên staging]` |
 | `title`, `body` | string | — | | PII | Chữ tiếng Việt |
 | `actor` | `AuthorRef` | ✔ | Do hệ thống (`activity_reminder`, `plan.job.completed`, `safety.*`) | PII | [profile.md](profile.md) §3.1 |
 | `target` | `NotificationTarget` | ✔ | Không có đích | thường | §3.2 |
@@ -211,7 +210,7 @@ Backend gửi qua FCM cho máy `granted` của người nhận khi thông báo t
 
 | Enum | Giá trị → nghĩa | Nguồn |
 |---|---|---|
-| `tab` (yêu cầu) | `all` · `invites` · `requests` | FR-KP-76 |
+| `tab` (yêu cầu) `[chưa có trên staging]` | `all` · `invites` · `requests` | FR-KP-76 |
 | `Notification.tab` | `invite` · `request` · `all` | §1.2 |
 | `permission` (§2.5) | `granted` · `denied` · `unknown` (chưa hỏi) | R-13.1 · `notification-api.md` §3.5 |
 
@@ -219,7 +218,7 @@ App gặp `type` lạ: hiện `title`, `body` nguyên chữ và không mở đí
 
 ### 3.4 Lỗi theo trường
 
-Khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường §2.3: `tab`; §2.5: `fcmToken`, `permission`, `platform`, `appVersion`.
+Khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường §2.1: `unreadOnly`, `limit`, `offset`; §2.5: `fcmToken`, `permission`, `platform`, `appVersion`.
 
 ### 3.5 Dữ liệu qua FCM — khai Data safety
 
@@ -252,7 +251,7 @@ Bearer `mock:user-a`.
 | Đầu vào | Kết quả |
 |---|---|
 | §2.1 `tab=all` | 5 thông báo, 3 chưa đọc, một có `groupedCount = 3` |
-| §2.1 `tab=requests` | Rỗng, `unreadByTab.requests = 0` |
+| §2.1 `unreadOnly=true`, không có gì chưa đọc | Rỗng, `pagination.total = 0` |
 | §2.1 thông báo có đích đã xoá | `target.available = false` |
 | §2.2 hai lần | `200` cả hai, `readAt` giữ lần đầu |
 | §2.3 `tab=all` | `unreadCount = 0` |

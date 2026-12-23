@@ -20,6 +20,11 @@ Câu chốt nguyên văn ghi trong `docs/rd-spec/api-contracts/README.md` dòng 
 - Bảng CQ (README, `share.md`, `profile.md`, `saved.md`): CQ-D12, D13, E03, E08, E09, E14, E17 đổi từ "đã chốt như bản nháp" thành "lệch staging, chờ Sang chốt", giữ quyết định 17/12 làm vết.
 - `shared-trip.md`: thuật ngữ, câu ngày lịch, mock theo `showDates`, `showCost`, `isNew`. `feed.md` lỗi theo trường dùng `content`. `event.md` bỏ ô thừa ở bảng request.
 
+## Sửa theo review lần 2 (trên `d2d8e59`, CHANGES-REQUESTED)
+- `notification.md` §2.1–2.4 theo `notification-api.md` v0.1 đã ký: bỏ `tab`, `meta.unreadByTab` khỏi shape hiện hành; §2.2 trả `{notification, unreadCount}`; §2.3 không có thân; §2.4 chỉ `{unreadCount}`. Ba tab gắn `[chưa có trên staging]` ở §1.2, §1.4, §3, mock.
+- Bảng CQ con: `shared-trip.md` CQ-E08, E09 và `feed.md` CQ-E03 đổi sang "lệch staging, chờ Sang chốt" như README.
+- `shared-trip.md` §2.4 bỏ cách gọi "phần `cost`/`itinerary` được cho xem"; `ontrip.md` trỏ thẳng `notification.md` §2.5 và `/notification/settings`; `event.md` §2.4 ghi rõ `total` khác `pagination.total`.
+
 ## Cần quyết sau
 - Các lệch so với PRD ghi ở §1.7 (AC-TK-05.1, R-03.1, …) cần Sang và Backend xem: sửa PRD hay sửa staging.
 - Bản nháp chuyển sang `specs/afp-ecosystem/api-contracts/` qua PR repo spec + `registry.md` + `CASC-E` khi Backend duyệt (README dòng 4).

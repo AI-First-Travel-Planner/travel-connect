@@ -9,7 +9,7 @@ calls_ai: no
 # ontrip.md — Hôm nay trên đường: nơi kế tiếp, trễ giờ, thời tiết, nơi gần; nhắc 30 phút (nhóm D, phần 6)
 
 > Contract giữa app Android và Backend cho lúc đang đi chuyến (RD-66 đến 66g): nơi kế tiếp và giờ nên đi, cảnh báo trễ từ 15 phút, thời tiết theo giờ, cách đổi khi mưa từ 60%, nơi gần xếp theo số phút đi; và nhắc 30 phút trước mỗi hoạt động (RD-05g).
-> **Đổi lịch chỉ khi người dùng chọn, và hoàn tác được** (R-09.2). Mọi thao tác đổi lịch đi qua cơ chế sửa của [itinerary.md](itinerary.md) (phiên bản hoạt động, hoàn tác §2.19). Bật loại thông báo nhắc ở [account.md](account.md) §2.10, đăng ký thiết bị ở §2.15. Quy ước chung: [trip.md](trip.md) §1.2. Cách viết: [_TEMPLATE.md](_TEMPLATE.md).
+> **Đổi lịch chỉ khi người dùng chọn, và hoàn tác được** (R-09.2). Mọi thao tác đổi lịch đi qua cơ chế sửa của [itinerary.md](itinerary.md) (phiên bản hoạt động, hoàn tác §2.19). Công tắc thông báo ở [notification.md](notification.md) (`/notification/settings`), đăng ký thiết bị ở [notification.md](notification.md) §2.5. Quy ước chung: [trip.md](trip.md) §1.2. Cách viết: [_TEMPLATE.md](_TEMPLATE.md).
 > **Contract này không gọi AI** nhưng có gọi **dịch vụ ngoài**: dự báo thời tiết (E-09, chưa chốt nhà cung cấp, OQ-15) và dịch vụ tính thời gian đi. Dữ liệu gửi đi khai ở §3.4. **Vị trí thiết bị là dữ liệu nhạy cảm**: không lưu, không ghi log, chỉ dùng trong lúc xử lý (R-09.1, NFR-02).
 
 ## 1. Phạm vi
@@ -22,7 +22,7 @@ calls_ai: no
 | FR-CD-53 | Nhắc 30 phút trước hoạt động | Đặt nhắc, huỷ và đặt lại khi giờ đổi, gửi thông báo đẩy (§1.4, §3.3) | Xin quyền gửi thông báo khi người dùng bấm bật (AC-CD-53.4); hiện trên màn khoá |
 
 **Ngoài file này:**
-- Công tắc loại thông báo "Nhắc lịch" (`notifications.activityReminder`) và "Trễ giờ và thời tiết" (`notifications.delayAndWeather`): [account.md](account.md) §2.10. Đăng ký thiết bị nhận đẩy (mã FCM): [account.md](account.md) §2.15.
+- Công tắc loại thông báo "Nhắc lịch" (`notifications.activityReminder`) và "Trễ giờ và thời tiết" (`notifications.delayAndWeather`): `[chưa có trên staging]`; staging chỉ có `{tripChanges, community}` ở `/notification/settings` ([notification.md](notification.md) §2.0). Đăng ký thiết bị nhận đẩy (mã FCM): [notification.md](notification.md) §2.5.
 - Bộ lập lịch nhắc và hạ tầng đẩy: nhóm G (FR-NN-90). File này chỉ định nghĩa **khi nào** nhắc và **nội dung** thông điệp.
 - Tìm nơi để thêm vào lịch theo tên: [itinerary.md](itinerary.md) §2.2.
 
@@ -243,7 +243,7 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3.
 | Vị trí thiết bị (`position`) | **Nhạy cảm** | Chỉ trong bộ nhớ lúc xử lý | Không lưu, không log | Không có |
 | Dự báo thời tiết | thường | Bộ nhớ đệm Backend | Tối đa 30 phút `[Sang chốt 17/12/2026 — CQ-D24]` | Không liên quan tài khoản |
 | Lịch nhắc | thường | Cơ sở dữ liệu Backend | Tới giờ nhắc hoặc khi huỷ | Xoá |
-| Mã thiết bị nhận đẩy | thường | [account.md](account.md) §2.15 | Tới khi đăng xuất, xoá thiết bị | Xoá |
+| Mã thiết bị nhận đẩy | thường | [notification.md](notification.md) §2.5 | Tới khi đăng xuất, xoá thiết bị | Xoá |
 
 ## 4. Mã lỗi
 

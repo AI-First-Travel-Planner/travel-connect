@@ -155,7 +155,7 @@ calls_ai: yes
 |---|---|---|---|---|---|---|
 | body | `dayCount` | integer | ✔ | 1–14 | thường | Số ngày mới; app điền sẵn số ngày gốc |
 | body | `travelerCount` | integer | ✔ | ≥ 1 | thường | Số người |
-| body | `budgetVnd` | integer \| null | — | ≥ 1; `null` = không đặt ngân sách | thường | Ngân sách cả chuyến; điền sẵn tổng chi phí gốc nếu phần `cost` được cho xem |
+| body | `budgetVnd` | integer \| null | — | ≥ 1; `null` = không đặt ngân sách | thường | Ngân sách cả chuyến; điền sẵn tổng chi phí gốc nếu chủ chuyến bật `showCost` |
 | body | `startDate` | `YYYY-MM-DD` \| null | — | Không trước hôm nay; vắng = ngày mai | thường | Ngày đi |
 
 ```json
@@ -246,7 +246,7 @@ Theo staging (`community-api.md` §3.4):
 
 | Gửi | Không gửi |
 |---|---|
-| Danh sách nơi và thứ tự, giờ, thời lượng của lịch gốc (chỉ phần `itinerary` được cho xem); `dayCount`, `travelerCount`, `budgetVnd`, ngày đi | Tên chủ chuyến, tên người dùng, ảnh, ghi chú, chi tiêu thật, thành viên, vị trí thiết bị |
+| Danh sách nơi và thứ tự, giờ, thời lượng của lịch gốc (lịch trình luôn có; ngày, giá theo `showDates`, `showCost`); `dayCount`, `travelerCount`, `budgetVnd`, ngày đi | Tên chủ chuyến, tên người dùng, ảnh, ghi chú, chi tiêu thật, thành viên, vị trí thiết bị |
 
 Dữ liệu này nằm trong mục "dữ liệu chuyến" đã khai ở GĐ1; thêm một nguồn (lịch của người khác). Nhà cung cấp AI có giữ nội dung gửi không: `[chờ xác nhận — OQ-27]`.
 
@@ -314,6 +314,6 @@ Bearer `mock:user-a`, `mock:quota-empty`, `mock:running` (đang có lượt AI k
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
 | CQ-E02 | Thứ tự danh sách chuyến chia sẻ | §2.1 | **Đã chốt 17/12/2026:** Nhiều lượt thích rồi mới trước |
-| CQ-E08 | Ngày lịch của chuyến chưa kết thúc có được lộ cho người lạ không (AC-CD-48.4 ghi "nhắc ngày đi") | §1.2, §2.2 | **Đã chốt 17/12/2026: hiện ngày đi** (khác đề xuất giấu ngày) |
-| CQ-E09 | Số người và ngày đi của chuyến chép; chủ chuyến có nhận thông báo khi có người chép không | §2.3 | **Đã chốt 17/12/2026:** 1 người, ngày mai; không thông báo |
+| CQ-E08 | Ngày lịch của chuyến chưa kết thúc có được lộ cho người lạ không (AC-CD-48.4 ghi "nhắc ngày đi") | §1.2, §2.2 | **22/12/2026: lệch staging, chờ Sang chốt** (README §1.7): ngày đi theo công tắc `showDates`. Bản 17/12: luôn hiện ngày đi (khác đề xuất giấu ngày) |
+| CQ-E09 | Số người và ngày đi của chuyến chép; chủ chuyến có nhận thông báo khi có người chép không | §2.3 | **22/12/2026: lệch staging, chờ Sang chốt** (README §1.7): staging hỏi `startDate`, `budgetVnd` khi chép. Bản 17/12: 1 người, ngày mai; không thông báo |
 | OQ-27 | Nhà cung cấp AI có giữ nội dung gửi không | §3.5 | Mở, chờ ADR-E03 |

@@ -389,7 +389,7 @@ Bearer `mock:user-a` (`community-api.md` §5). Staging thật dùng ID token Fir
 |---|---|---|---|
 | CQ-E01 | Phân trang theo con trỏ cho danh sách cuộn vô tận (đổi `_conventions.md`); `cursor` hết hạn sau bao lâu | §1.2, §2.1 | **22/12/2026: bỏ để khớp staging** (offset, README §1.5). Bản 17/12: con trỏ, `page {nextCursor, hasMore}`; hết hạn 1 giờ |
 | CQ-E02 | Cách xếp tab "Dành cho bạn" | §2.1 | **Đã chốt 17/12/2026:** Hợp điểm đến và sở thích, rồi mới trước; chưa có thuật toán |
-| CQ-E03 | Bình luận tối đa 1.000 ký tự; hai tầng; không có danh sách người thích; bình luận của tài khoản đã xoá thế nào | §1.2, §2.4, §2.6 | **Đã chốt 17/12/2026:** Như đã ghi; xoá tài khoản thì xoá bình luận và câu trả lời dưới nó |
+| CQ-E03 | Bình luận tối đa 1.000 ký tự; hai tầng; không có danh sách người thích; bình luận của tài khoản đã xoá thế nào | §1.2, §2.4, §2.6 | **22/12/2026: lệch staging, chờ Sang chốt** (README §1.7): bình luận tối đa 300 ký tự. Các ý còn lại như bản chốt 17/12: hai tầng, không có danh sách người thích; xoá tài khoản thì xoá bình luận và câu trả lời dưới nó. Bản 17/12: 1.000 ký tự |
 | CQ-E04 | Giới hạn tần suất dịch bài | §2.9 | **Đã chốt 17/12/2026:** Mở, theo OQ-12 |
 | CQ-E05 | Bộ mức "ai xem được" của bài check-in | §3.1 | **Đã chốt 17/12/2026:** `public`, `followers`, `private` |
 | OQ-25 | Nhà cung cấp dịch máy; có giữ nội dung gửi tới không | §3.5 | Mở, chốt ở ADR phía Backend |

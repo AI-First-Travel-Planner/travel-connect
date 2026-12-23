@@ -138,7 +138,7 @@ calls_ai: no
 - **Màn gọi và luồng:** RD-25 mục "Ai tham gia", bấm mở danh sách.
 - **Auth:** Bearer.
 - **Request:** query `limit` (1–50, mặc định 20), `offset`.
-- **Response `200`:** `{ "total": 128, "people": ProfileCard[] }` (người mình theo dõi trước, rồi tới người khác), `pagination {limit, offset, total}` (README §1.5).
+- **Response `200`:** `{ "total": 128, "people": ProfileCard[] }` (người mình theo dõi trước, rồi tới người khác), `pagination {limit, offset, total}` (README §1.5). Hai số khác nhau: `total` là mọi người tham gia, kể cả người không hiện tên; `pagination.total` là số dòng `people` tải được.
 - **Quy tắc nghiệp vụ:** `total` đếm mọi người tham gia (trừ người đã chặn nhau). `people` chỉ gồm người mình **theo dõi** và người có hồ sơ `public` (hồ sơ `private` mà mình không theo dõi chỉ được đếm trong `total`, không hiện tên) `[Sang chốt 17/12/2026 — CQ-E18]`. Chính mình đứng đầu nếu đã tham gia. Chưa ai tham gia: `total = 0`, app hiện "Chưa có ai. Bạn có thể là người đầu tiên."
 - **Lỗi:** `EVENT_NOT_FOUND` 404.
 - **Khác GĐ1:** **endpoint mới**.
