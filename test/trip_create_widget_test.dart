@@ -525,14 +525,14 @@ void main() {
       await tester.pumpWidget(_host(const HomeScreen(), state: state));
 
       expect(find.text(L10n.homeMyTrips), findsOneWidget);
-      await _tap(tester, find.text(trip.title).first);
+      await _tap(tester, find.textContaining(trip.title).first);
       expect(find.text(L10n.tripIdle), findsOneWidget);
     });
 
     _test('xem tất cả mở màn Chuyến đi của tôi', (tester) async {
       final state = AppState()..addTrip(TripDraft());
       await tester.pumpWidget(_host(const HomeScreen(), state: state));
-      await _tap(tester, find.text(L10n.homeSeeTrips));
+      await _tap(tester, find.byTooltip(L10n.homeSeeTrips));
       expect(find.text(L10n.myTrips), findsWidgets);
     });
 
