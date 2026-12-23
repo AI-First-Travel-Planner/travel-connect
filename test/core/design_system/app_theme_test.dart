@@ -90,7 +90,7 @@ void main() {
     expect(
         theme.cardTheme.shape,
         const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppRadius.md))));
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg))));
     expect(theme.bottomSheetTheme.elevation, AppElevation.sheet);
     expect(
         theme.bottomSheetTheme.shape,
