@@ -22,7 +22,6 @@ import 'package:travel_connect/core/shared/destinations/data/remote_destination_
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
-import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/utils/format.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';

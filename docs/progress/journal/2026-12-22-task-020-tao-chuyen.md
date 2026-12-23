@@ -104,3 +104,14 @@ Ghi nhận: Sang chốt "Type B: test theo AsyncStateView" → treo hard rule #3
   - n7: sửa câu ghi kết quả review TASK-020 theo rule 10.
 - Ghi vết cho TASK-021, TASK-026 (n2, phiếu không nói tới): sau "Lên lịch với AI", RD-31 vẫn nằm dưới màn chờ; quay lại rồi chạm lần nữa sẽ tạo chuyến thứ hai với key mới. Cần chốt chặn hay cho phép khi làm lượt AI thật.
 - Sau khi sửa: `flutter analyze` sạch; `flutter test --coverage` 637 đạt, 13 bỏ qua; toàn hệ 91,2%, tạo chuyến 95,9%.
+
+## Thi công TASK-026 (24/12)
+
+- Ghi nhận: Sang chốt "ok sửa luôn itinerary_screen.dart trong nhánh này" → thêm file này vào phạm vi TASK-026 (ngoài §12, thay phần "Ngoài phạm vi" và Q1 của phiếu cho lối vào từ Lịch trình trên máy chủ).
+- Ghi nhận: Sang chốt "Đổi kỳ vọng" … "Luôn hiện" … → đổi kỳ vọng 5 test (Type B), treo #3 theo §A cho đúng 5 test này; thay chốt ẩn 23/12.
+- Làm: RD-31 đọc, sửa chuyến qua `GET`, `PATCH /trip/trips/{id}` (merge patch); hộp 409, "Bỏ phương án đang có?", "Bỏ thông tin vừa nhập?"; lối vào từ RD-11 (mục "Quản lý chuyến đi" sẵn có) và Lịch trình trên máy chủ, quay về thì đọc lại lịch.
+- Quyết định: patch so với nháp dựng từ bản đã tải, để giá trị màn không hiện được không bị gửi `null`; "Tải lại" bỏ nháp (§11 A1); thêm chữ "Ở lại" (AC-9); nới khoảng chọn ngày cho chuyến đã qua hoặc xa hơn một năm; giữ tham số `localTrip` vì còn nơi gọi ngoài phạm vi.
+- TDD: `test(TASK-026)` 2c7ed36 đỏ (9 tệp, chưa có mã) trước khi code; sau đó chỉ bỏ một import thừa ở test, không đổi kỳ vọng.
+- Kết quả: `flutter analyze` sạch; `flutter test --coverage` 1088 đạt, 23 bỏ qua; toàn hệ 92,5%, tạo chuyến 95,6%, hồ sơ 93,7%; build apk dev debug và `check-android.sh devDebug` đạt; staging không token 2 đạt, ca có token bỏ qua.
+- Chưa đo, chưa làm: thời gian ≤2 giây (§8); máy chủ nhận `merge-patch+json` khi có token (Q3); dòng SP-11 ở `TEST_PLAN.md` (§11 A3, thuộc repo spec).
+- Còn hở: Trang chủ giữ bản chuyến trong phiên, chưa cập nhật sau khi sửa trên máy chủ; tiêu đề RD-63 lấy từ danh sách nên có thể cũ sau khi đổi điểm đến.

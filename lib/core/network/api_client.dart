@@ -73,8 +73,14 @@ class ApiClient {
   Future<Result<T>> put<T>(String path, {Object? body, required T Function(Object? data) parse}) =>
       _send('PUT', path, body: body, parse: parse);
 
-  Future<Result<T>> patch<T>(String path, {Object? body, required T Function(Object? data) parse}) =>
-      _send('PATCH', path, body: body, parse: parse);
+  /// [contentType] cho contract đòi kiểu riêng, vd `application/merge-patch+json` (trip-api §2.5).
+  Future<Result<T>> patch<T>(
+    String path, {
+    Object? body,
+    String? contentType,
+    required T Function(Object? data) parse,
+  }) =>
+      _send('PATCH', path, body: body, contentType: contentType, parse: parse);
 
   Future<Result<T>> delete<T>(String path, {required T Function(Object? data) parse}) =>
       _send('DELETE', path, parse: parse);
@@ -86,6 +92,7 @@ class ApiClient {
     String path, {
     Object? body,
     Map<String, dynamic>? query,
+    String? contentType,
     String? idempotencyKey,
     bool skipIdempotency = false,
     bool envelope = false,
@@ -98,6 +105,7 @@ class ApiClient {
         queryParameters: query,
         options: Options(
           method: method,
+          contentType: contentType,
           headers: {ApiHeaderInterceptor.idempotencyKeyHeader: ?idempotencyKey},
           extra: skipIdempotency ? const {ApiHeaderInterceptor.skipIdempotencyKeyExtra: true} : null,
         ),
