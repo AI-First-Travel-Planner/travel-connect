@@ -6,6 +6,11 @@
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
 | B-12 | A | 22/12 | App còn mock trong `lib/`: `MockPlanner` (phương án, `wishes` ở RD-62), luồng dữ liệu giả khi job không có `jobId`. Sang chốt 22/12 gỡ bằng phiếu riêng; fake chỉ còn trong `test/` | Quy ước không giả/mock trong app | Sang | Mở · cần viết phiếu, cấp số lúc viết |
+| B-11 | DEC | 22/12 | Thành viên, vai trò chuyến (`collab.md` §2.1) nằm ở `lib/features/trip_collab/` (TASK-037); RD-22 cần dùng chung ⇒ phải chuyển lên `lib/core/shared/trip_members/` | "Bạn" ở RD-22, ẩn nút cho Người xem (TASK-045 Q1, 046 Q2, 047 Q1) | Sang | Mở · cần quyết khi viết lại TASK-037 hoặc phiếu riêng |
+| B-10 | DEC | 22/12 | Hai lối vào RD-22 chưa phiếu nào nhận: mục "Chi tiêu" ở menu nút cộng RD-63l (`day_plan_view.dart`, TASK-032 sở hữu) và "Ghi vào Chi tiêu" ở RD-50m (phiếu RD-50 chờ package camera) | Ghi chi từ lịch trình, từ check-in | Sang | Mở · cấp số khi viết phiếu (TASK-045 §11 Q6) |
+| B-09 | DEC | 22/12 | AC-CD-54.3 phần "Đặt ngân sách cả chuyến" (`trip.md` §2.5 PATCH `spendingBudgetVnd`) chưa phiếu nào nhận; TASK-045 chỉ làm phần hiện ngân sách. Cần viết phiếu, cấp số lúc viết | Nút "Đặt ngân sách" ở RD-22 | Sang | Mở · Sang chốt 22/12 ghi ở đây + TASK-045 §11 |
+| B-08 | B | 22/12 | ESCALATION: `expense.md` §2.9/§3.4 `WalletTrip` thiếu `spendingBudgetVnd`; Ví (RD-22l) không hiện "/ ngân sách", thanh tiến độ. Đề xuất thêm field nullable | Ví đúng design (TASK-048 §11 Q1) | Sang + Backend | Mở · cần CR contract |
+| B-07 | DEC | 22/12 | TASK-015 dựng trên `feat(TASK-012)` 10f6278 (AccountScope, đồng bộ /me) chưa vào ui-nen-mock; phiếu còn trỏ FakeAuthRepository đã bỏ ở 1b0f150 | TASK-015, TASK-013 | Sang | Mở · chờ chọn cách gộp TASK-012 và sửa phiếu |
 | B-02 | EXT | 23/10 | Tài khoản Play Console + ≥12 người thử (ADR-E08, OQ-02) | Mở closed testing (GĐ3) | Chủ dự án + Mobile TL | Mở · hạn chậm nhất 26/11/2026 (28/10: sang GĐ3) |
 | B-03 | DEC | 23/10 | Đăng nhập Google chờ ADR-E06 (`Proposed`, chờ spike); bản đồ ADR-E05 đã Accepted 26/10 | FL-01 | Mobile TL | Mở · hạn trước khi dựng khung app |
 | B-04 | DEC | 23/10 | Rule 02 đã điền (E01, E05); rule 03, 05 còn `<điền>` (cây `lib/`, lệnh Flutter) | Audit harness | Mobile TL | Mở · hạn trước khi dựng khung app |
