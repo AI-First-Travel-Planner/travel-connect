@@ -139,7 +139,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       return _draft.destinations.isNotEmpty && _draft.hasDates && _draft.budget != null && !tooMany && !_submitting;
     }
     if (_isServer) {
-      return _loaded != null && !_saving && !_load.isLoading && _draft.destinations.isNotEmpty && !tooMany;
+      return _loaded != null && !_saving && _draft.destinations.isNotEmpty && !tooMany;
     }
     return _draft.destinations.isNotEmpty &&
         (n > 0) &&
@@ -606,8 +606,14 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   void _closeNotFound() {
     if (_closed || !mounted) return;
     _closed = true;
+    final route = ModalRoute.of(context);
+    // Người dùng đã rời màn (đang chạy hiệu ứng đóng): pop nữa là đóng nhầm màn bên dưới.
+    if (route == null || !route.isActive) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.tripNotFound)));
-    Navigator.of(context).pop();
+    final navigator = Navigator.of(context);
+    // Hộp hay tấm trượt đang mở trên màn này đóng cùng, không thì `pop` chỉ đóng hộp và để lại màn trống.
+    navigator.popUntil((r) => r == route || r is! PopupRoute);
+    route.isCurrent ? navigator.pop() : navigator.removeRoute(route);
   }
 
   /// "Lưu thay đổi" và "Lên lịch với AI" của chuyến trên máy chủ (FR-T026-3, FR-T026-5).
@@ -676,10 +682,14 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     final reload = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        content: Text(failure.displayMessage ?? ctx.l10n.stateErrorMessage, style: AppTypography.bodySm),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        actions: [AppButton(label: L10n.reload, onPressed: () => Navigator.pop(ctx, true))],
+      // Chạm ngoài đã chặn; `PopScope` chặn nốt nút back của Android.
+      builder: (ctx) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Text(failure.displayMessage ?? ctx.l10n.stateErrorMessage, style: AppTypography.bodySm),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          actions: [AppButton(label: L10n.reload, onPressed: () => Navigator.pop(ctx, true))],
+        ),
       ),
     );
     if (reload != true || !mounted) return;
@@ -714,15 +724,16 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   @override
   Widget build(BuildContext context) {
     final appBar = AppBar(title: Text(_isNew ? L10n.infoNewTrip : L10n.infoTripInfo));
-    // Chuyến trên máy chủ chưa đọc được: chỉ có trạng thái tải, lỗi, mất mạng (§4).
-    if (_isServer && (_loaded == null || (_load.hasError && !_load.isLoading))) {
+    // Chuyến trên máy chủ đang đọc hoặc chưa đọc được: chỉ có trạng thái tải, lỗi, mất mạng (§4).
+    if (_isServer && (_loaded == null || _load.isLoading || _load.hasError)) {
       return Scaffold(
         backgroundColor: AppColors.background,
         appBar: appBar,
         body: _isGone(_load.error)
             ? const SizedBox.shrink()
             : AsyncStateView<TripDetail>(
-                value: _load,
+                // Đọc lại thì Riverpod còn giữ bản và lỗi cũ; `AsyncStateView` sẽ vẽ bản cũ, không hiện đang tải.
+                value: _load.isLoading ? const AsyncLoading() : _load,
                 isEmpty: (_) => false,
                 onRetry: _reload,
                 data: (_) => const SizedBox.shrink(),
@@ -944,8 +955,8 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_busy) unawaited(_confirmLeave());
       },
-      // Đang gửi hoặc đang tải lại thì không sửa được: bản trả về sẽ thay nháp.
-      child: AbsorbPointer(absorbing: _isServer && (_saving || _load.isLoading), child: scaffold),
+      // Đang gửi thì không sửa được: bản trả về sẽ thay nháp.
+      child: AbsorbPointer(absorbing: _isServer && _saving, child: scaffold),
     );
   }
 }

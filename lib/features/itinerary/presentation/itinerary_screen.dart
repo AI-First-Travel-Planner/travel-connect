@@ -149,6 +149,14 @@ class _ServerItinerary extends ConsumerWidget {
     final provider = savedItineraryProvider(tripId);
     final value = ref.watch(provider);
     final error = value.hasError && !value.isLoading ? value.error : null;
+    // Đọc lại lỗi mạng hay máy chủ mà còn lịch đang xem: giữ lịch, chỉ báo là có thể đã cũ.
+    ref.listen(provider, (_, next) {
+      if (next.isLoading || !next.hasError || !_isTransient(next.error)) return;
+      if (next.value?.days.isEmpty ?? true) return;
+      final offline = next.error is! ServerFailure;
+      final message = offline ? context.l10n.stateOfflineMessage : context.l10n.stateErrorMessage;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    });
     Future<void> openTripInfo() async {
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen.server(tripId: tripId)));
       // Thông tin chuyến có thể đã đổi trên máy chủ (TASK-026): đọc lại lịch, không giữ bản cũ.
@@ -156,8 +164,9 @@ class _ServerItinerary extends ConsumerWidget {
     }
 
     final noItinerary = _NoItinerary(onTripInfo: openTripInfo);
-    // Đang đọc lại thì giữ lịch đang xem, không chớp sang khối "chưa có lịch".
-    final plan = error == null ? value.value : null;
+    // Đang đọc lại thì giữ lịch đang xem. Máy chủ đã báo chuyến hoặc lịch không còn thì bỏ bản cũ, kể cả lúc
+    // đang đọc lần nữa.
+    final plan = value.error == null || _isTransient(value.error) ? value.value : null;
     if (plan != null && plan.days.isNotEmpty) {
       // Có lịch: ảnh bìa có thanh trên riêng, không có AppBar (TASK-052 FR-T052-1).
       return Scaffold(
@@ -200,6 +209,9 @@ class _ServerItinerary extends ConsumerWidget {
     );
   }
 }
+
+/// Mất mạng, quá giờ, 5xx: lịch đã đọc vẫn dùng được, khác với máy chủ trả lời là không còn.
+bool _isTransient(Object? error) => error is OfflineFailure || error is NetworkFailure || error is ServerFailure;
 
 /// Khối "chuyến chưa có lịch" hiện có của RD-63: biểu tượng, câu, nút Thông tin chuyến.
 class _NoItinerary extends StatelessWidget {
