@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:travel_connect/app/account_scope.dart';
 import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/launch_persistence.dart';
@@ -18,6 +19,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
 import 'package:travel_connect/features/profile/domain/my_profile.dart';
@@ -147,11 +149,128 @@ void main() {
     expect(find.text(L10n.settingsVerifyBanner), findsNothing);
   });
 
-  _test('l: chưa xác minh email hiện dải nhắc và nút gửi lại', (tester, _, _) async {
+  // TASK-018 TC-03 (2), Type B Sang chốt 21/12: dải nhắc đọc GET /me, nút gọi resendVerificationEmail thật.
+  testWidgets('l: chưa xác minh email hiện dải nhắc và nút gửi lại', (tester) async {
+    final repo = MockAuthRepository();
+    when(() => repo.fetchAccount(forceRefresh: any(named: 'forceRefresh')))
+        .thenAnswer((_) async => Ok(testAccount(email: 'moi@example.com')));
+    when(() => repo.resendVerificationEmail(idempotencyKey: any(named: 'idempotencyKey')))
+        .thenAnswer((_) async => Ok(DateTime.utc(2026, 12, 21, 3)));
+    tester.view.physicalSize = const Size(1200, 3000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_withProfile(TravelConnectApp(
+      authRepository: repo,
+      launch: LaunchStore(onboarded: true, signedIn: true, email: 'moi@example.com'),
+    )));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(L10n.navMe));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+
     expect(find.text(L10n.settingsVerifyBanner), findsOneWidget);
     await _tap(tester, find.widgetWithText(AppButton, L10n.settingsResendEmail));
-    expect(find.textContaining(L10n.authEmailSent), findsOneWidget);
-  }, launch: LaunchStore(email: 'moi@example.com'));
+    verify(() => repo.resendVerificationEmail(idempotencyKey: any(named: 'idempotencyKey'))).called(1);
+    expect(find.text('Đã gửi lại email xác minh tới moi@example.com.'), findsOneWidget);
+    expect(find.text(L10n.settingsVerifyBanner), findsOneWidget);
+  });
+
+  group('TASK-018 TC-03 (1): dải nhắc và thẻ tài khoản đọc AccountScope', () {
+    Future<void> pumpScoped(
+      WidgetTester tester, {
+      required AuthAccount? account,
+      bool busy = false,
+      void Function(BuildContext)? resend,
+      LaunchStore? launch,
+    }) async {
+      tester.view.physicalSize = const Size(1200, 4000);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final state = AppState();
+      addTearDown(state.dispose);
+      await tester.pumpWidget(_withProfile(_Host(
+        store: launch ?? LaunchStore(email: 'hoaian@example.com'),
+        state: state,
+        home: AccountScope(account: account, busy: busy, resend: resend ?? (_) {}, child: const SettingsScreen()),
+      )));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('unverified có dải nhắc, bấm nút gọi resend của scope đúng 1 lần', (tester) async {
+      var calls = 0;
+      await pumpScoped(tester, account: testAccount(), resend: (_) => calls++);
+
+      expect(find.text(L10n.settingsVerifyBanner), findsOneWidget);
+      await _tap(tester, find.widgetWithText(AppButton, L10n.settingsResendEmail));
+      expect(calls, 1);
+      expect(find.textContaining(L10n.authEmailSent), findsNothing);
+    });
+
+    final hidden = <String, AuthAccount?>{
+      'verified': testAccount(verification: EmailVerificationStatus.verified),
+      'not_required': testAccount(verification: EmailVerificationStatus.notRequired),
+      'unknown': testAccount(verification: EmailVerificationStatus.unknown),
+      'chỉ Google': testAccount(methods: const [SignInMethod.google]),
+      'chưa có account': null,
+    };
+    for (final entry in hidden.entries) {
+      testWidgets('không có dải nhắc khi ${entry.key}', (tester) async {
+        await pumpScoped(tester, account: entry.value);
+        expect(find.text(L10n.settingsVerifyBanner), findsNothing);
+      });
+    }
+
+    testWidgets('busy thì nút gửi lại tắt', (tester) async {
+      var calls = 0;
+      await pumpScoped(tester, account: testAccount(), busy: true, resend: (_) => calls++);
+
+      final button = find.widgetWithText(AppButton, L10n.settingsResendEmail);
+      expect(tester.widget<AppButton>(button).busy, isTrue);
+      await tester.ensureVisible(button);
+      await tester.tap(button, warnIfMissed: false);
+      await tester.pump();
+      expect(calls, 0);
+    });
+
+    testWidgets('LaunchStore chưa xác minh mà chưa có account thì không có dải nhắc', (tester) async {
+      await pumpScoped(tester, account: null, launch: LaunchStore(email: 'moi@example.com'));
+      expect(find.text(L10n.settingsVerifyBanner), findsNothing);
+    });
+
+    testWidgets('thẻ tài khoản: account verified thắng LaunchStore(verified: false)', (tester) async {
+      await pumpScoped(
+        tester,
+        account: testAccount(verification: EmailVerificationStatus.verified),
+        launch: LaunchStore(email: 'hoaian@example.com', verified: false),
+      );
+      expect(find.text(L10n.settingsVerified), findsOneWidget);
+    });
+
+    testWidgets('thẻ tài khoản: account not_required cũng là đã xác minh', (tester) async {
+      await pumpScoped(
+        tester,
+        account: testAccount(verification: EmailVerificationStatus.notRequired),
+        launch: LaunchStore(email: 'hoaian@example.com', verified: false),
+      );
+      expect(find.text(L10n.settingsVerified), findsOneWidget);
+    });
+
+    testWidgets('thẻ tài khoản: account có google thắng LaunchStore(google: false)', (tester) async {
+      await pumpScoped(
+        tester,
+        account: testAccount(methods: const [SignInMethod.google], verification: EmailVerificationStatus.notRequired),
+        launch: LaunchStore(email: 'hoaian@example.com', google: false),
+      );
+      expect(find.text(L10n.settingsLoginGoogle), findsOneWidget);
+    });
+  });
+
+  _test('thẻ tài khoản không có AccountScope thì đọc LaunchStore như cũ', (tester, _, _) async {
+    expect(find.text(L10n.settingsLoginGoogle), findsOneWidget);
+    expect(find.text(L10n.settingsVerified), findsOneWidget);
+    expect(find.text(L10n.settingsVerifyBanner), findsNothing);
+  }, launch: LaunchStore(email: 'hoaian@example.com', google: true, verified: true));
 
   _test('b: chọn ngôn ngữ ngay trong màn, lưu vào store', (tester, _, store) async {
     await _tap(tester, find.text(L10n.settingsLanguage));

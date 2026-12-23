@@ -213,6 +213,78 @@ void main() {
       expect(adapter.requests.length, 2);
     });
 
+    group('fetchAccount(forceRefresh: true) — TASK-018 TC-07', () {
+      ResponseBody unauthenticated(String code) => _json(
+            {
+              'success': false,
+              'error': {'code': code, 'messageVi': 'Cần đăng nhập.'},
+            },
+            status: 401,
+          );
+
+      test('làm mới token trước rồi mới GET /me', () async {
+        final adapter = _RecordingAdapter((_, _) => _json({'success': true, 'data': _accountJson()}));
+
+        final result = await repo(adapter).fetchAccount(forceRefresh: true);
+
+        expect(result, isA<Ok<AuthAccount>>());
+        verifyInOrder([
+          () => identity.idToken(forceRefresh: true),
+          () => identity.idToken(forceRefresh: false),
+        ]);
+        expect(adapter.requests.length, 1);
+      });
+
+      test('mất mạng + làm mới trả null: giữ NetworkFailure, không đổi thành hết phiên', () async {
+        when(() => identity.idToken(forceRefresh: true)).thenAnswer((_) async => null);
+        final adapter = _RecordingAdapter(
+          (options, _) => throw DioException(requestOptions: options, type: DioExceptionType.receiveTimeout),
+        );
+
+        final result = await repo(adapter).fetchAccount(forceRefresh: true);
+
+        expect(result, isA<Err<AuthAccount>>());
+        expect((result as Err<AuthAccount>).failure, isA<NetworkFailure>());
+        expect(adapter.requests.length, 1);
+      });
+
+      test('mất kết nối + làm mới trả null: OfflineFailure', () async {
+        when(() => identity.idToken(forceRefresh: true)).thenAnswer((_) async => null);
+        final adapter = _RecordingAdapter(
+          (options, _) => throw DioException(requestOptions: options, type: DioExceptionType.connectionError),
+        );
+
+        final result = await repo(adapter).fetchAccount(forceRefresh: true);
+
+        expect((result as Err<AuthAccount>).failure, isA<OfflineFailure>());
+        expect(adapter.requests.length, 1);
+      });
+
+      test('chưa đăng nhập: không gắn Authorization, 401 AUTH_TOKEN_MISSING, không thử lại', () async {
+        when(() => identity.idToken(forceRefresh: true)).thenAnswer((_) async => null);
+        when(() => identity.idToken(forceRefresh: false)).thenAnswer((_) async => null);
+        final adapter = _RecordingAdapter((_, _) => unauthenticated('AUTH_TOKEN_MISSING'));
+
+        final result = await repo(adapter).fetchAccount(forceRefresh: true);
+
+        final failure = (result as Err<AuthAccount>).failure;
+        expect(failure, isA<UnauthenticatedFailure>());
+        expect((failure as UnauthenticatedFailure).code, 'AUTH_TOKEN_MISSING');
+        expect(adapter.requests.length, 1);
+        expect(adapter.requests.single.headers.containsKey('Authorization'), isFalse);
+      });
+
+      test('làm mới trả null nhưng GET /me 200: vẫn trả account, không tự kết luận', () async {
+        when(() => identity.idToken(forceRefresh: true)).thenAnswer((_) async => null);
+        final adapter = _RecordingAdapter((_, _) => _json({'success': true, 'data': _accountJson()}));
+
+        final result = await repo(adapter).fetchAccount(forceRefresh: true);
+
+        expect(result, isA<Ok<AuthAccount>>());
+        expect(adapter.requests.length, 1);
+      });
+    });
+
     test('requestPasswordReset giữ được details.reason khi trả 409', () async {
       final adapter = _RecordingAdapter(
         (_, _) => _json(
