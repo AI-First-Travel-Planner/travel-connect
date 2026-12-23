@@ -96,3 +96,9 @@ Ghi nhận: Sang chốt "Sửa rồi finish" → sửa minor 1 và 3, ghi minor 
 - (1) `trips_screen.dart` khoảng đệm dải nhắc dùng `AppSize.layoutGutter`, `AppSpace.s2` (cùng giá trị 16/8, không đổi giao diện).
 - (3) `account_scope_test.dart` thêm 3 test: sau 503 `ACCOUNT_EMAIL_SEND_FAILED`, 503 `COMMON_SERVICE_UNAVAILABLE`, 429 `COMMON_RATE_LIMITED` bấm lại dùng key mới. Code đã đúng từ `63beb14` nên test xanh ngay; đây là test khoá hành vi, không phải vòng đỏ-xanh.
 - Kiểm: `flutter analyze` sạch · 953 xanh, 18 bỏ qua · coverage giữ 92.1%.
+
+## Finish (23/12)
+
+- DoD: analyze sạch · 953 xanh, 18 bỏ qua · coverage 92.1% / 96.4% / 93.7% · build debug, `check-android.sh devDebug`, build release AAB đạt · review APPROVE hai lần.
+- Spec ghim `7719100` (travel-spec `main`, có TASK-018).
+- PR #60 `(app) feat(TASK-018)` vào `main`. Chờ CI và Sang đọc kỹ phần phiên đăng nhập trong `app.dart`.
