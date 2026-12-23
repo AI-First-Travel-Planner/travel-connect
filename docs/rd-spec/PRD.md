@@ -330,7 +330,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 - **Input/Output:** Danh sách điểm đến → tổng giờ di chuyển của từng cách xếp; thứ tự được chọn.
 - **AC:**
   - AC-AI-18.1 — Given chuyến chỉ có 1 điểm đến Then không có dòng "Thứ tự điểm đến", thẻ điểm đến không đánh số.
-  - AC-AI-18.2 — Given 2 điểm đến trở lên Then giờ di chuyển ước tính theo đường bộ, làm tròn 15 phút (R-04.2).
+  - AC-AI-18.2 — Given 2 điểm đến trở lên Then giờ di chuyển là ước tính theo phương tiện giữa các thành phố đã chọn, làm tròn 15 phút; chưa chọn thì tính theo ô tô cá nhân. Ô tô cá nhân, xe khách ghi "ước tính theo đường bộ"; máy bay ghi "ước tính theo máy bay"; tàu hoả ghi "ước tính theo tàu hoả" (R-04.2).
   - AC-AI-18.3 — Given thứ tự đang có đã ngắn nhất, kể cả khi đi ngược lại bằng giờ Then đề xuất giữ nguyên thứ tự đang có.
   - AC-AI-18.4 — Given có nơi không có toạ độ Then tổng giờ ghi "chưa xác định" và đề xuất giữ nguyên thứ tự.
   - AC-AI-18.5 — Given chọn đề xuất hoặc tự xếp When bấm dùng Then thứ tự điểm đến của chuyến đổi theo; không gọi AI. `[derived]`
