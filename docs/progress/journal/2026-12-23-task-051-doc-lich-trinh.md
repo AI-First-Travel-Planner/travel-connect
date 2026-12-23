@@ -10,3 +10,4 @@ Ghi nhận: Sang chốt "Chốt Type B tại chỗ" cho 5 test cũ ngoài §12 �
 - Kiểm sau sửa review: `flutter test --coverage` 989 đạt, 20 bỏ qua, 0 đỏ · `check-coverage.sh` toàn hệ 92,3%, tạo chuyến 96,4% · 4 file mới ở `data/`, `state/`, `presentation/` phủ 100% · `flutter analyze` sạch · build devDebug đạt.
 - Review lần 2 REQUEST CHANGES (T1: test lịch không có ngày đạt cả với code cũ). Sửa ở `6ffc7af`, thử trả code cũ thì test đỏ. Review lần 3 (`6ffc7af`): APPROVE.
 - Mở PR #67 (`(app) feat(TASK-051)`), DoD ở `5140911`: 989 test đạt, coverage 92,3% / 96,4%, analyze sạch, build devDebug đạt. Còn: PR travel-spec bổ sung §12 (hai file test cũ), TC-11 có token.
+- PR travel-spec #127 (`spec(TASK-051)` `5de7403`): §12 thêm hai file test cũ theo Type B. CI PR #67 đạt (analyze · test · build dev).
