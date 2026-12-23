@@ -720,4 +720,131 @@ void main() {
       expect(tester.getSize(find.widgetWithText(AppButton, label)).height, greaterThanOrEqualTo(48));
     }
   });
+
+  group('Review TASK-026 · tải lại, hộp 409, đóng đúng màn', () {
+    /// `GET` lần đầu trả chuyến mẫu, các lần sau lấy lần lượt từ [later]; `PATCH` luôn 409.
+    _Server conflicting(List<FutureOr<ResponseBody> Function()> later) {
+      var reads = 0;
+      return _Server(
+        get: (_) => ++reads == 1 ? _ok(_trip()) : later[reads - 2](),
+        patch: (_) => _error('TRIP_VERSION_CONFLICT', 409, message: _conflict),
+      );
+    }
+
+    Future<void> saveThenReload(WidgetTester tester) async {
+      await _setBudget(tester, '12000000');
+      await _save(tester);
+      await _tapNoSettle(tester, _inDialog(find.text('Tải lại')));
+    }
+
+    void expectLoading(WidgetTester tester) {
+      expect(find.byType(Skeleton), findsOneWidget);
+      expect(find.text(L10n.infoTripInfo), findsOneWidget);
+      expect(find.byType(AppButton), findsNothing);
+    }
+
+    testWidgets('"Tải lại" đang chờ: trạng thái đang tải, không giữ form cũ', (tester) async {
+      final pending = Completer<ResponseBody>();
+      await _pump(tester, conflicting([() => pending.future]));
+      await saveThenReload(tester);
+
+      expectLoading(tester);
+
+      pending.complete(_ok(_trip(version: 5, budget: 20000000)));
+      await tester.pumpAndSettle();
+      expect(find.text('20.000.000 đ'), findsOneWidget);
+    });
+
+    testWidgets('tải lại lỗi: câu lỗi + "Thử lại" → đang tải → dữ liệu mới', (tester) async {
+      final pending = Completer<ResponseBody>();
+      await _pump(tester, conflicting([() => _error('COMMON_INTERNAL_ERROR', 500), () => pending.future]));
+      await saveThenReload(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(_vi.stateErrorMessage), findsOneWidget);
+
+      await _tapNoSettle(tester, find.text(_vi.stateRetry));
+      expectLoading(tester);
+      expect(find.text(_vi.stateErrorMessage), findsNothing);
+
+      pending.complete(_ok(_trip(version: 5, budget: 20000000)));
+      await tester.pumpAndSettle();
+      expect(find.text('20.000.000 đ'), findsOneWidget);
+    });
+
+    testWidgets('404 khi tải lại: báo "Không tìm thấy chuyến đi." và đóng màn', (tester) async {
+      await _pump(tester, conflicting([() => _error('TRIP_NOT_FOUND', 404)]));
+      await saveThenReload(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Không tìm thấy chuyến đi.'), findsOneWidget);
+      expect(find.byType(TripInfoScreen), findsNothing);
+      expect(find.text('Mở'), findsOneWidget);
+    });
+
+    testWidgets('nút back của Android không đóng hộp 409', (tester) async {
+      await _pump(tester, conflicting([]));
+      await _setBudget(tester, '12000000');
+      await _save(tester);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(_inDialog(find.text(_conflict)), findsOneWidget);
+      expect(find.byType(TripInfoScreen), findsOneWidget);
+    });
+
+    testWidgets('quay lại lúc đang tải rồi mới nhận 404: không đóng nhầm màn bên dưới', (tester) async {
+      final pending = Completer<ResponseBody>();
+      Widget step(String label, Widget next) => Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => next)),
+            child: Text(label),
+          ),
+        ),
+      );
+      await _pump(
+        tester,
+        _Server(get: (_) => pending.future),
+        home: step('Tới màn giữa', step('Vào RD-31', const TripInfoScreen.server(tripId: _tripId))),
+      );
+      await _tap(tester, find.text('Tới màn giữa'));
+      await _tapNoSettle(tester, find.text('Vào RD-31'));
+
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      pending.complete(_error('TRIP_NOT_FOUND', 404));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TripInfoScreen), findsNothing);
+      expect(find.text('Vào RD-31'), findsOneWidget);
+    });
+
+    testWidgets('404 khi đang có hộp thoại trên RD-31: đóng cả hộp và RD-31, không kẹt màn trống', (tester) async {
+      final pending = Completer<ResponseBody>();
+      await _pump(tester, _Server(get: (_) => pending.future), open: false);
+      await _tapNoSettle(tester, find.text('Mở'));
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(TripInfoScreen)),
+          builder: (_) => const AlertDialog(content: Text('Hộp đang mở')),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+
+      pending.complete(_error('TRIP_NOT_FOUND', 404));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hộp đang mở'), findsNothing);
+      expect(find.byType(TripInfoScreen), findsNothing);
+      expect(find.text('Mở'), findsOneWidget);
+      expect(find.text('Không tìm thấy chuyến đi.'), findsOneWidget);
+    });
+  });
 }

@@ -518,4 +518,70 @@ void main() {
       expect(find.text('Chùa Linh Ứng'), findsOneWidget);
     });
   });
+
+  group('Review TASK-026 · đọc lại lịch sau RD-31 bị lỗi', () {
+    Future<void> openManageAndBack(WidgetTester tester) async {
+      await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+      await _tap(tester, find.text(_vi.itineraryMenuManage));
+      await _tap(tester, find.byType(BackButton));
+    }
+
+    for (final (name, failure, message) in <(String, Failure, String)>[
+      ('mất mạng', const OfflineFailure(), _vi.stateOfflineMessage),
+      ('quá giờ', const NetworkFailure(), _vi.stateOfflineMessage),
+      ('5xx', const ServerFailure(), _vi.stateErrorMessage),
+    ]) {
+      _test('đang có lịch, đọc lại $name: giữ lịch đang xem, báo bằng snackbar', (tester) async {
+        final repo = _Repo()
+          ..replies.add(() => Ok(_itinerary()))
+          ..replies.add(() => Err(failure));
+        await tester.pumpWidget(_host(_server, repo: repo));
+        await tester.pumpAndSettle();
+
+        await openManageAndBack(tester);
+
+        expect(repo.loads, [_tripId, _tripId]);
+        expect(find.byType(DayPlanView), findsOneWidget);
+        expect(find.text('Chùa Linh Ứng'), findsOneWidget);
+        expect(find.descendant(of: find.byType(SnackBar), matching: find.text(message)), findsOneWidget);
+        expect(find.text(_vi.stateRetry), findsNothing);
+      });
+    }
+
+    _test('đọc lại 404 TRIP_NOT_FOUND: báo không tìm thấy chuyến, không giữ lịch cũ', (tester) async {
+      final repo = _Repo()
+        ..replies.add(() => Ok(_itinerary()))
+        ..replies.add(() => const Err(ApiFailure(code: 'TRIP_NOT_FOUND')));
+      await tester.pumpWidget(_host(_server, repo: repo));
+      await tester.pumpAndSettle();
+
+      await openManageAndBack(tester);
+
+      expect(find.byType(DayPlanView), findsNothing);
+      expect(find.text(_vi.tripNotFound), findsOneWidget);
+    });
+
+    _test('đọc lại ITINERARY_NOT_FOUND: khối chưa có lịch; lần đọc sau không chớp lại lịch cũ', (tester) async {
+      final again = Completer<Result<Itinerary>>();
+      final repo = _Repo()
+        ..replies.add(() => Ok(_itinerary()))
+        ..replies.add(() => const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND')))
+        ..replies.add(() => again.future);
+      await tester.pumpWidget(_host(_server, repo: repo));
+      await tester.pumpAndSettle();
+      await openManageAndBack(tester);
+      expect(find.text(L10n.tripIdle), findsOneWidget);
+
+      await _tap(tester, find.text(L10n.infoTripInfo));
+      await tester.tap(find.byType(BackButton));
+      await _settle(tester);
+
+      expect(repo.loads, hasLength(3));
+      expect(find.byType(DayPlanView), findsNothing);
+
+      again.complete(const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND')));
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.tripIdle), findsOneWidget);
+    });
+  });
 }
