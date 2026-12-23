@@ -2,6 +2,7 @@
 // chọn điểm đến, thứ tự điểm đến, ngày đi, ngân sách, số người và sở thích.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/shell/app_bottom_nav.dart';
@@ -515,6 +516,21 @@ void main() {
 
       await _tap(tester, find.text(L10n.fillInfo));
       expect(find.text(L10n.infoNewTrip), findsOneWidget);
+    });
+
+    _test('thanh trạng thái đổi màu biểu tượng khi cuộn qua đầu trang xanh', (tester) async {
+      await tester.pumpWidget(_host(const HomeScreen()));
+      await tester.pumpAndSettle();
+      SystemUiOverlayStyle overlay() => tester
+          .widget<AnnotatedRegion<SystemUiOverlayStyle>>(find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first)
+          .value;
+      expect(overlay().statusBarIconBrightness, Brightness.light);
+      await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+      await tester.pumpAndSettle();
+      expect(overlay().statusBarIconBrightness, Brightness.dark);
+      await tester.drag(find.byType(ListView).first, const Offset(0, 400));
+      await tester.pumpAndSettle();
+      expect(overlay().statusBarIconBrightness, Brightness.light);
     });
 
     _test('thanh dưới mở Khám phá rồi quay lại Trang chủ', (tester) async {
