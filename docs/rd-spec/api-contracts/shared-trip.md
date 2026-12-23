@@ -195,7 +195,7 @@ calls_ai: yes
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng chuyến, cùng lượt, không trừ lượt hai lần.
 - **Dữ liệu và quyền riêng tư:** gửi AI những gì: §3.5. Không gửi tên chủ chuyến, tên người dùng, ảnh, ghi chú.
 - **Staging:** chưa có (`community-api.md` §1.2: cần `planner` nhận lịch gốc làm đầu vào). Đường dẫn đặt theo domain `planner` của staging.
-- **CQ-E09:** lệch staging, chờ Sang chốt (§6, README §1.7) · **Câu hỏi mở:** OQ-27.
+- **CQ-E09:** Sang chốt 23/12/2026 theo staging (§6, README §1.7) · **Câu hỏi mở:** OQ-27.
 
 ## 3. Mô hình dữ liệu
 
@@ -314,6 +314,6 @@ Bearer `mock:user-a`, `mock:quota-empty`, `mock:running` (đang có lượt AI k
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
 | CQ-E02 | Thứ tự danh sách chuyến chia sẻ | §2.1 | **Đã chốt 17/12/2026:** Nhiều lượt thích rồi mới trước |
-| CQ-E08 | Ngày lịch của chuyến chưa kết thúc có được lộ cho người lạ không (AC-CD-48.4 ghi "nhắc ngày đi") | §1.2, §2.2 | **22/12/2026: lệch staging, chờ Sang chốt** (README §1.7): ngày đi theo công tắc `showDates`. Bản 17/12: luôn hiện ngày đi (khác đề xuất giấu ngày) |
-| CQ-E09 | Số người và ngày đi của chuyến chép; chủ chuyến có nhận thông báo khi có người chép không | §2.3 | **22/12/2026: lệch staging, chờ Sang chốt** (README §1.7): staging hỏi `startDate`, `budgetVnd` khi chép. Bản 17/12: 1 người, ngày mai; không thông báo |
+| CQ-E08 | Ngày lịch của chuyến chưa kết thúc có được lộ cho người lạ không (AC-CD-48.4 ghi "nhắc ngày đi") | §1.2, §2.2 | **Sang chốt 23/12/2026: theo staging** (README §1.7): ngày đi theo công tắc `showDates`. Bản 17/12: luôn hiện ngày đi (khác đề xuất giấu ngày) |
+| CQ-E09 | Số người và ngày đi của chuyến chép; chủ chuyến có nhận thông báo khi có người chép không | §2.3 | **Sang chốt 23/12/2026: theo staging** (README §1.7): staging hỏi `startDate`, `budgetVnd` khi chép. Bản 17/12: 1 người, ngày mai; không thông báo |
 | OQ-27 | Nhà cung cấp AI có giữ nội dung gửi không | §3.5 | Mở, chờ ADR-E03 |

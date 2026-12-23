@@ -89,7 +89,7 @@ Nguồn: OpenAPI staging `/v3/api-docs` (89 route) và contract đã ký trong `
 
 Mỗi file đã đối chiếu có bảng ở §2.0 (file nhóm A đến D) hoặc ghi **Staging:** ở từng endpoint (file nhóm E viết lại v0.2). Mức có trên staging xem cột Trạng thái ở §2. File chưa có endpoint nào trên staging (`assistant`, `collab`, `expense`, `receipt`, `ontrip`, `tour`, `feedback`, `chat`, `realtime`, `event`, `search`, `discover-map`, `checkin`) giữ nguyên nội dung, chỉ sửa phân trang và tên domain cho đúng khuôn.
 
-**Chỗ lệch PRD hoặc quyết định trước (cần Sang xem, chưa sửa PRD):**
+**Chỗ lệch PRD hoặc quyết định trước.** Sang chốt 23/12/2026: mọi dòng dưới đây **theo staging** (xác thực, lịch trình và AI, cộng đồng, không App Links); PRD sửa theo, cột "PRD hoặc bản nháp trước" giữ làm vết.
 
 | Chỗ | PRD hoặc bản nháp trước | Staging | Ở đâu |
 |---|---|---|---|
@@ -371,8 +371,8 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-D09 | Phiếu bầu: ai thấy theo người, giới hạn, bỏ phiếu; nơi thắng của bình chọn nơi vào đâu | collab.md §2.13 → 2.16 | Đã chốt 17/12/2026 (Sang): Chủ chuyến thấy ai bầu gì; nơi thắng vào "gợi ý chưa xếp giờ". Còn tạm: 10 bình chọn mở, không bỏ phiếu |
 | CQ-D10 | Nhật ký giữ bao lâu | collab.md §2.17 | **Đã chốt 17/12/2026 như bản nháp:** 90 ngày |
 | CQ-D11 | Người sửa, người xem thấy `shareUrl` không | share.md §2.1 | **Đã chốt 17/12/2026 như bản nháp:** có |
-| CQ-D12 | Danh sách phần cho xem; gỡ bài có đổi mức không | share.md §2.2, 2.4 | **Lệch staging 22/12/2026, chờ Sang chốt** (§1.7): staging có hai công tắc `showDates`, `showCost`, lịch trình luôn có; `map`, `memories`, chống ghi đè `[chưa có trên staging]`; gỡ bài giữ mức. Bản 17/12: 4 phần, giữ mức |
-| CQ-D13 | "Mở app" truyền token cho app thế nào khi không dùng App Links | share.md §2.5, collab.md §2.3 | **Lệch staging 22/12/2026, chờ Sang chốt** (§1.7): staging và `community-api.md` §3.12 mở trang web chờ, không dùng App Links (rule 02). Bản 17/12: dùng App Links (đảo OQ-23 và rule 02; cần ADR) |
+| CQ-D12 | Danh sách phần cho xem; gỡ bài có đổi mức không | share.md §2.2, 2.4 | **Sang chốt 23/12/2026: theo staging** (§1.7): staging có hai công tắc `showDates`, `showCost`, lịch trình luôn có; `map`, `memories`, chống ghi đè `[chưa có trên staging]`; gỡ bài giữ mức. Bản 17/12: 4 phần, giữ mức |
+| CQ-D13 | "Mở app" truyền token cho app thế nào khi không dùng App Links | share.md §2.5, collab.md §2.3 | **Sang chốt 23/12/2026: theo staging** (§1.7): staging và `community-api.md` §3.12 mở trang web chờ, không dùng App Links (rule 02). Bản 17/12: dùng App Links (đảo OQ-23 và rule 02; cần ADR) |
 | CQ-D14 | Ngân sách ở tab Chi tiêu có phải `budgetVnd` chuyến | expense.md §2.1 | **Đã chốt 17/12/2026: hai số riêng** `budgetVnd`, `spendingBudgetVnd` (khác đề xuất) |
 | CQ-D15 | Nhóm chi cố định hay tự thêm | expense.md §3.2 | **Đã chốt 17/12/2026 như bản nháp:** 6 nhóm cố định |
 | CQ-D16 | Giới hạn số tiền một khoản chi | expense.md §2.3 | **Đã chốt 17/12/2026 như bản nháp:** 1 tới 10 tỷ VND |
@@ -393,21 +393,21 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | OQ-15 | Nguồn dự báo thời tiết theo giờ | ontrip.md §2.1 | Mở |
 | CQ-E01 | Phân trang theo con trỏ cho danh sách cuộn vô tận | §1.5 · feed.md §2.1 | **22/12/2026: bỏ để khớp staging**, dùng offset (§1.5, §1.7). Bản 17/12 chốt con trỏ |
 | CQ-E02 | Cách xếp tab "Dành cho bạn"; thứ tự chuyến chia sẻ | feed.md §2.1 · shared-trip.md §2.1 | **Đã chốt 17/12/2026**, giữ như bản nháp: Hợp điểm đến và sở thích rồi mới trước; nhiều lượt thích rồi mới trước |
-| CQ-E03 | Bình luận 1.000 ký tự, hai tầng, không danh sách người thích, xoá tài khoản; lời kể check-in 2.000 ký tự | feed.md §2.4 · checkin.md §2.2 | **Lệch staging 22/12/2026, chờ Sang chốt** (§1.7): bình luận tối đa 300 ký tự. Các ý còn lại giữ như bản chốt 17/12; lời kể check-in `[chưa có trên staging]`. Bản 17/12: 1.000 ký tự |
+| CQ-E03 | Bình luận 1.000 ký tự, hai tầng, không danh sách người thích, xoá tài khoản; lời kể check-in 2.000 ký tự | feed.md §2.4 · checkin.md §2.2 | **Sang chốt 23/12/2026: theo staging** (§1.7): bình luận tối đa 300 ký tự. Các ý còn lại giữ như bản chốt 17/12; lời kể check-in `[chưa có trên staging]`. Bản 17/12: 1.000 ký tự |
 | CQ-E04 | Giới hạn tần suất dịch bài | feed.md §2.9 | **Đã chốt 17/12/2026**, giữ như bản nháp: Theo OQ-12 |
 | CQ-E05 | Bộ mức "ai xem được" của bài: `public`, `followers`, `private`, bắt buộc chọn | feed.md §3.1 · checkin.md §1.2 | **Đã chốt 17/12/2026**, giữ như bản nháp |
 | CQ-E06 | Bán kính "nơi gần chỗ đang đứng" khi check-in | checkin.md §2.1 | **Đã chốt 17/12/2026**, giữ như bản nháp: 2 km |
 | CQ-E07 | Khoản chi tự tạo từ check-in: chia cho ai, gỡ chuyến có xoá khi đã sửa tay | checkin.md §2.2 → 2.4 | **Đã chốt 17/12/2026**, giữ như bản nháp: Chỉ người đăng; gỡ cả khi đã sửa tay |
-| CQ-E08 | Ngày lịch của chuyến chưa kết thúc có lộ cho người lạ không | shared-trip.md §1.2, §2.2 | **Lệch staging 22/12/2026, chờ Sang chốt** (§1.7): ngày đi theo công tắc `showDates` của chủ chuyến. Bản 17/12: luôn hiện ngày đi, không có công tắc (khác đề xuất giấu ngày) |
-| CQ-E09 | Số người, ngày đi của chuyến chép; chủ chuyến có nhận thông báo khi có người chép | shared-trip.md §2.3 | **Lệch staging 22/12/2026, chờ Sang chốt** (§1.7): staging hỏi ngày đi (`startDate`) và ngân sách (`budgetVnd`) khi chép. Bản 17/12: chép ngay, 1 người, ngày mai, không thông báo |
+| CQ-E08 | Ngày lịch của chuyến chưa kết thúc có lộ cho người lạ không | shared-trip.md §1.2, §2.2 | **Sang chốt 23/12/2026: theo staging** (§1.7): ngày đi theo công tắc `showDates` của chủ chuyến. Bản 17/12: luôn hiện ngày đi, không có công tắc (khác đề xuất giấu ngày) |
+| CQ-E09 | Số người, ngày đi của chuyến chép; chủ chuyến có nhận thông báo khi có người chép | shared-trip.md §2.3 | **Sang chốt 23/12/2026: theo staging** (§1.7): staging hỏi ngày đi (`startDate`) và ngân sách (`budgetVnd`) khi chép. Bản 17/12: chép ngay, 1 người, ngày mai, không thông báo |
 | CQ-E10 | Điểm chung gộp chấm sao và bốn tiêu chí check-in; nhận xét 500 ký tự; không cần đã đến nơi | place.md §1.2, §2.5 | **Đã chốt 17/12/2026**, giữ như bản nháp |
 | CQ-E11 | Ảnh nơi lấy từ đâu ngoài bài check-in (B-06) | place.md §2.1 | **Đã chốt 17/12/2026**, giữ như bản nháp: Chỉ ảnh bài check-in |
 | CQ-E12 | Trùng nơi (50 m và tên gần giống); hạn mức kiểm link, đóng góp; giữ đóng góp 12 tháng | place.md §2.8, §2.9 | **Đã chốt 17/12/2026**, giữ như bản nháp |
 | CQ-E13 | Đóng góp có kèm ảnh (loại `contribution`) | place.md §2.9 | **Đã chốt 17/12/2026**, giữ như bản nháp: Có, tối đa 3 |
-| CQ-E14 | Luật tên người dùng, đổi 1 lần mỗi 30 ngày, nền tảng liên kết, trả tên sau 30 ngày | profile.md §1.2, §2.2 | **Lệch staging 22/12/2026, chờ Sang chốt** (§1.7): staging cho 3–30 ký tự `a–z 0–9 _`, không giới hạn số lần đổi. Bản 17/12: cho dấu chấm, danh sách giữ chỗ, đổi 1 lần mỗi 30 ngày |
+| CQ-E14 | Luật tên người dùng, đổi 1 lần mỗi 30 ngày, nền tảng liên kết, trả tên sau 30 ngày | profile.md §1.2, §2.2 | **Sang chốt 23/12/2026: theo staging** (§1.7): staging cho 3–30 ký tự `a–z 0–9 _`, không giới hạn số lần đổi. Bản 17/12: cho dấu chấm, danh sách giữ chỗ, đổi 1 lần mỗi 30 ngày |
 | CQ-E15 | Hồ sơ `private` ẩn gì; theo dõi không cần chấp nhận; chuyến đi cùng; chỉ trả thành phố đã tới | profile.md §1.2, §2.7, §2.9 | **Đã chốt 17/12/2026**, giữ như bản nháp |
 | CQ-E16 | Chặn trong chuyến chung; bài ẩn mở bằng đường dẫn; hạn mức chặn, báo cáo; `note` khi `other`; giữ báo cáo 12 tháng | safety.md §1.2, §2.1, §2.3, §2.6 | **Đã chốt 17/12/2026**, giữ như bản nháp |
-| CQ-E17 | Bài đã ẩn vẫn ở Đã lưu; không lưu bài của mình; tối đa 1.000 mục; tác giả không thấy số lượt lưu | saved.md §1.2, §2.1 | **Lệch staging 22/12/2026, chờ Sang chốt** (§1.7): staging trả `saveCount`; giới hạn 1.000 mục `[chưa có trên staging]`. Các ý còn lại giữ như bản chốt 17/12 |
+| CQ-E17 | Bài đã ẩn vẫn ở Đã lưu; không lưu bài của mình; tối đa 1.000 mục; tác giả không thấy số lượt lưu | saved.md §1.2, §2.1 | **Sang chốt 23/12/2026: theo staging** (§1.7): staging trả `saveCount`; giới hạn 1.000 mục `[chưa có trên staging]`. Các ý còn lại giữ như bản chốt 17/12 |
 | CQ-E18 | Ai đổi âm sang dương (Backend, khác PRD "app đổi"); tham gia tự lưu; người hồ sơ riêng tư chỉ được đếm; chuyến xa vẫn thêm được | event.md §1.2, §2.3 → 2.5 | **Đã chốt 17/12/2026**, giữ như bản nháp |
 | CQ-E19 | Tìm gần đây lưu ở máy chủ; tìm người theo tên hiển thị; nguồn gợi ý; lớp "Lịch trình" ghim ở điểm dừng đầu tiên | search.md §1.2, §2.1 · discover-map.md §2.1 | **Đã chốt 17/12/2026**, giữ như bản nháp |
 | CQ-E20 | Có đưa tour lên bản đồ khám phá không | discover-map.md §2.1 | **Đã chốt 17/12/2026: không**; bỏ `meetingPoint`, bản đồ 6 lớp (PRD FR-KP-66, RD-02 cần sửa) |

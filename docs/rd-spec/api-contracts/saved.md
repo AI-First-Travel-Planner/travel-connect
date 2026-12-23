@@ -175,4 +175,4 @@ Bearer `mock:user-a` (`community-api.md` §5). Staging thật dùng ID token Fir
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E17 | Bài đã ẩn vẫn nằm trong Đã lưu; không lưu bài của mình; tối đa 1.000 mục; tác giả không thấy số lượt lưu | §1.2, §2.1 | **22/12/2026: lệch staging, chờ Sang chốt** (README §1.7): staging trả `saveCount`; giới hạn 1.000 mục `[chưa có trên staging]`. Các ý còn lại: như ghi bản 17/12 |
+| CQ-E17 | Bài đã ẩn vẫn nằm trong Đã lưu; không lưu bài của mình; tối đa 1.000 mục; tác giả không thấy số lượt lưu | §1.2, §2.1 | **Sang chốt 23/12/2026: theo staging** (README §1.7): staging trả `saveCount`; giới hạn 1.000 mục `[chưa có trên staging]`. Các ý còn lại: như ghi bản 17/12 |

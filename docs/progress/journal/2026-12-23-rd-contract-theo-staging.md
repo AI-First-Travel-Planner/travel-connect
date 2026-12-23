@@ -28,6 +28,16 @@ Câu chốt nguyên văn ghi trong `docs/rd-spec/api-contracts/README.md` dòng 
 ## Review lần 3 (trên `65259cc`): APPROVE
 Sửa luôn 4 chỗ sót không chặn: mock `notification.md` §2.1, §2.3 bỏ `tab=all`; `Notification.tab` ở bảng enum gắn `[chưa có trên staging]`; cột Công tắc ở `notification.md` §1.4 ghi công tắc staging ở `/notification/settings`; `shared-trip.md` §2.3 CQ-E09 ghi lệch staging, chờ Sang chốt.
 
-## Cần quyết sau
-- Các lệch so với PRD ghi ở §1.7 (AC-TK-05.1, R-03.1, …) cần Sang và Backend xem: sửa PRD hay sửa staging.
+## Quyết định 23/12 về bảng lệch README §1.7
+Ghi nhận: Sang chốt 23/12/2026, trả lời bốn câu hỏi (nguyên văn lựa chọn):
+- Xác thực (AC-TK-05.1, email qua Backend): "Sửa PRD theo staging"
+- Lịch trình và AI (R-03.1 một lượt mỗi chuyến; sửa lịch một `PUT`; tối ưu đồng bộ): "Theo staging cả ba"
+- Cộng đồng (CQ-D12, E03, E08, E09, E14, E17; xoá tài khoản; công tắc thông báo): "Nhận theo staging cả nhóm"
+- Link chia sẻ, link mời (CQ-D13): "Theo staging, không App Links"
+
+→ Contract nháp: bảng CQ đổi "chờ Sang chốt" thành "Sang chốt 23/12/2026: theo staging"; README §1.7 ghi quyết định. Không treo hard rule nào (nháp ở repo app, `specs/` không đổi). Hệ quả đã nêu lúc hỏi và được nhận: mất hoàn tác từng thao tác sửa lịch (R-09.2, AC-LT-25.7); chủ chuyến tắt được ngày đi; tác giả thấy số lượt lưu.
+
+## Cần làm sau
+- Sửa PRD (`docs/rd-spec/PRD.md`) theo các quyết định trên: PR riêng, commit `spec(`.
+- Quyết định chạm Backend và contract ecosystem: thêm dòng vào `afp-ecosystem/progress/DECISIONS.md` qua PR repo spec (submodule `specs/` chỉ đọc ở repo này).
 - Bản nháp chuyển sang `specs/afp-ecosystem/api-contracts/` qua PR repo spec + `registry.md` + `CASC-E` khi Backend duyệt (README dòng 4).
