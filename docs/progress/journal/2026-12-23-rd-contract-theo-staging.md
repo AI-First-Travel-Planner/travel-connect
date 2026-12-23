@@ -35,7 +35,7 @@ Ghi nhận: Sang chốt 23/12/2026, trả lời bốn câu hỏi (nguyên văn l
 - Cộng đồng (CQ-D12, E03, E08, E09, E14, E17; xoá tài khoản; công tắc thông báo): "Nhận theo staging cả nhóm"
 - Link chia sẻ, link mời (CQ-D13): "Theo staging, không App Links"
 
-→ Contract nháp: bảng CQ đổi "chờ Sang chốt" thành "Sang chốt 23/12/2026: theo staging"; README §1.7 ghi quyết định. Không treo hard rule nào (nháp ở repo app, `specs/` không đổi). Hệ quả đã nêu lúc hỏi và được nhận: mất hoàn tác từng thao tác sửa lịch (R-09.2, AC-LT-25.7); chủ chuyến tắt được ngày đi; tác giả thấy số lượt lưu.
+→ Contract nháp: bảng CQ đổi "chờ Sang chốt" thành "Sang chốt 23/12/2026: theo staging"; README §1.7 ghi quyết định. Không treo hard rule nào (nháp ở repo app, `specs/` không đổi). Hệ quả đã nêu lúc hỏi và được nhận: mất hoàn tác từng thao tác sửa lịch (R-09.2, AC-LT-25.7); chủ chuyến tắt được ngày đi; tác giả thấy số lượt lưu. **Đính chính 23/12:** hoàn tác không mất. Trên staging, hoàn tác là `PUT` lại bản trước (`optimize.md` §2.0, `itinerary-api.md` §2.10). Hệ quả thật là xung đột tính theo `version` của cả lịch (AC-LT-25.7), nhẹ hơn điều đã nêu, nên quyết định không đổi (journal `2026-12-23-prd-theo-staging.md`).
 
 ## Cần làm sau
 - Sửa PRD (`docs/rd-spec/PRD.md`) theo các quyết định trên: PR riêng, commit `spec(`.
