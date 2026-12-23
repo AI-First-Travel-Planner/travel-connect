@@ -83,3 +83,9 @@ Ghi nhận: Sang chốt "ghim submodule specs rồi làm Bước 0" → ghim `sp
 - Sửa hàm dựng `pumpScoped` của TC-03 trong `test/settings_screen_test.dart`: khi `busy` dùng `pump` thay `pumpAndSettle`, vì vòng xoay của nút busy chạy mãi nên `pumpAndSettle` hết giờ. Đây là sửa cách dựng test, không đổi giá trị mong đợi (hard rule #3 giữ nguyên); TC-01 đã dựng busy theo cùng cách. Bỏ import thừa ở `verify_email_banner_test.dart` theo `flutter analyze`.
 - Kiểm: `flutter analyze` sạch · `flutter test --coverage` 950 xanh, 18 bỏ qua · coverage toàn hệ 92.1%, tạo chuyến 96.4%, hồ sơ và xoá tài khoản 93.7% · `flutter build apk --flavor dev --debug` đạt · `check-android.sh devDebug` đạt.
 - Còn lại: review bằng agent `reviewer`, rồi `/finish-task`.
+
+## Review (23/12): APPROVE
+
+- Diff `cae77cc..63beb14`, AC-01..AC-09 đủ code và test, 14 file trong §12, không gọi API trong widget, không log.
+- Minor (chưa sửa): (1) `trips_screen.dart:91` khoảng đệm số cứng, nên dùng token; (2) `app.dart:213` 403 `ACCOUNT_NOT_REGISTERED` lúc mở app vẫn đặt `expired=true`: cố ý, giữ hành vi BUG-011, AC-07 chỉ áp cho đọc lại và gửi lại, đừng sửa ngược; (3) chưa có test khoá việc đổi key sau 503/429 (code đúng `account-api.md:363`); (4) `app.dart:165` lần resumed bị bỏ nếu lần đọc lúc mở app chưa xong, hiếm.
+- TC-09 (E2E staging) để sau theo phiếu.
