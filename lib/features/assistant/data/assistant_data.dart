@@ -43,31 +43,62 @@ class AssistantData {
     ('Hà Nội', 'hanoi', 'Đang mùa đông, hợp dạo phố cổ'),
   ];
 
-  /// Câu trả lời cho câu vừa gõ. [trip] là chuyến đang nói tới, null là hỏi chung.
+  /// Câu trả lời cho câu vừa gõ. [trip] là tên chuyến đang nói tới, null là hỏi chung.
   static AssistantReply reply(String text, {String? trip}) {
     final q = text.toLowerCase().trim();
     bool has(List<String> words) => words.any(q.contains);
+
+    final plan = RegExp(r'^(.+?)\s+(\d+) ngày$').firstMatch(text.trim());
+    if (plan != null) {
+      final place = plan.group(1)!;
+      final days = int.parse(plan.group(2)!);
+      return AssistantReply(
+        say: L10n.askPlanFor(place, days),
+        cards: [(place, _coverOf(place), L10n.askPlanTrip(place, days))],
+        ask: [('$place 3 ngày', false), ('$place 2 ngày', false)],
+      );
+    }
 
     if (trip != null) {
       if (has(['chi phí', 'ngân sách', 'bao nhiêu tiền'])) {
         return const AssistantReply(say: 'Chi phí từng chuyến nằm ở tab Chi tiêu của lịch trình.', go: L10n.askTripCost);
       }
-      if (has(['muộn', 'trễ', 'sớm'])) {
+      if (has(['muộn', 'trễ'])) {
         return const AssistantReply(
-          say: 'Giai đoạn 2 mới sửa được lịch bằng câu nói. Hiện bạn đổi giờ trong lịch từng ngày nhé.',
-          ask: startsTrip,
+          say: 'Dời ngày 2 muộn hơn 1 giờ nhé?',
+          proposal: [
+            ('Ngày 2', 'Bắt đầu 08:00', 'Bắt đầu 09:00'),
+            ('Phố cổ', '09:00', '10:00'),
+          ],
+          cost: 0,
+        );
+      }
+      if (has(['sớm'])) {
+        return const AssistantReply(
+          say: 'Dời ngày 2 sớm hơn 1 giờ nhé?',
+          proposal: [
+            ('Ngày 2', 'Bắt đầu 08:00', 'Bắt đầu 07:00'),
+            ('Phố cổ', '09:00', '08:00'),
+          ],
+          cost: 0,
         );
       }
       if (has(['ăn trưa', 'ăn tối', 'quán', 'món'])) {
-        return const AssistantReply(
-          say: 'Giai đoạn 2 mới đổi quán bằng câu nói. Hiện bạn chạm vào hoạt động ăn trong ngày để đổi.',
-          ask: startsTrip,
+        final dinner = has(['tối']);
+        return AssistantReply(
+          say: 'Đổi sang Cơm gà Bà Lành nhé?',
+          proposal: [
+            (dinner ? 'Bữa tối' : 'Bữa trưa', 'Cao lầu Cô Sáu', 'Cơm gà Bà Lành'),
+          ],
+          cost: 10000,
         );
       }
       if (has(['nhẹ', 'thoải mái', 'đỡ mệt', 'thong thả', 'ít nơi'])) {
         return const AssistantReply(
-          say: 'Bạn giữ hoạt động rồi bấm vào nó trong lịch từng ngày để đổi ngày hoặc bỏ bớt.',
-          ask: startsTrip,
+          say: 'Để ngày 2 thong thả hơn, mình chuyển Phố cổ sang mục dự phòng nhé?',
+          proposal: [
+            ('Phố cổ', 'Ngày 2, 09:00', 'Để dự phòng'),
+          ],
         );
       }
     }
@@ -93,7 +124,7 @@ class AssistantData {
       return const AssistantReply(
         say: L10n.askAnyIntro,
         cards: _goAny,
-        ask: [('Đà Lạt 3 ngày', false), ('Vũng Tàu 2 ngày', false)],
+        ask: [('Đà Lạt 3 ngày', false), ('Vũng Tàu 3 ngày', false)],
       );
     }
 
@@ -107,13 +138,16 @@ class AssistantData {
     final pick = photoPicks[index.clamp(0, photoPicks.length - 1)];
     return AssistantReply(
       say: 'Trông giống ${pick.$2} ở ${pick.$3}. ${L10n.askPhotoGuess}',
-      cards: [(pick.$3, _photoCover(pick.$3), 'Có ${pick.$2}')],
+      cards: [(pick.$3, _coverOf(pick.$3), L10n.askHasPlace(pick.$2))],
       ask: [('Thêm ${pick.$2} vào ngày 1', false)],
     );
   }
 
-  static String _photoCover(String city) => switch (city) {
+  static String _coverOf(String place) => switch (place) {
+        'Đà Lạt' => 'dalat',
         'Vũng Tàu' => 'vungtau',
+        'Hà Nội' => 'hanoi',
+        'Hà Tiên' => 'hatien',
         'Hội An' => 'hoianst',
         'Đà Nẵng' => 'danang',
         _ => 'palms',
@@ -121,39 +155,61 @@ class AssistantData {
 }
 
 class AssistantReply {
-  const AssistantReply({required this.say, this.ask = const [], this.cards = const [], this.note, this.go});
+  const AssistantReply({
+    required this.say,
+    this.ask = const [],
+    this.cards = const [],
+    this.proposal = const [],
+    this.note,
+    this.go,
+    this.cost,
+  });
 
   final String say;
   final List<(String, bool)> ask;
   final List<(String, String, String)> cards;
+  final List<(String, String?, String)> proposal;
   final String? note;
   final String? go;
+  final int? cost;
 }
+
+enum ProposalState { pending, ok, no }
 
 class AssistantMessage {
   AssistantMessage.me({required this.me, this.pic})
       : say = null,
         ask = const [],
         cards = const [],
+        proposal = const [],
+        state = ProposalState.pending,
         note = null,
-        go = null;
+        go = null,
+        cost = null;
 
   AssistantMessage.la({
     required this.say,
     this.ask = const [],
     this.cards = const [],
+    this.proposal = const [],
     this.note,
     this.go,
+    this.cost,
   })  : me = null,
-        pic = null;
+        pic = null,
+        state = ProposalState.pending;
 
   final String? me;
   final String? pic;
   final String? say;
   final List<(String, bool)> ask;
   final List<(String, String, String)> cards;
-  final String? note;
+  final List<(String, String?, String)> proposal;
+  ProposalState state;
+  String? note;
   final String? go;
+  final int? cost;
 
   bool get isMe => say == null;
+  bool get hasProposal => proposal.isNotEmpty;
 }
