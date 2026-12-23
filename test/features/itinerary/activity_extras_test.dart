@@ -526,9 +526,16 @@ void main() {
 
     // BUG-021 · các đường lỗi sau review PR 50.
 
-    test('BUG-021 AC-1 · màn RD-57 không import tầng data của chi tiêu', () {
-      final source = File('lib/features/itinerary/presentation/activity_detail_screen.dart').readAsStringSync();
-      expect(source, isNot(contains('trip_expense/data/')));
+    test('BUG-021 AC-1 · presentation của itinerary không import tầng data của chi tiêu', () {
+      final files = Directory('lib/features/itinerary/presentation')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))
+          .toList();
+      expect(files, isNotEmpty);
+      for (final file in files) {
+        expect(file.readAsStringSync(), isNot(contains('trip_expense/data/')), reason: file.path);
+      }
     });
 
     widgetTest('BUG-021 AC-3 · chi đúng bằng ngân sách: "Đã dùng 100% ngân sách", không "Vượt 0 đ"', (tester) async {
@@ -585,6 +592,55 @@ void main() {
       expect(find.text('Cách chia chưa hợp lệ.'), findsOneWidget);
       expect(find.widgetWithText(TextButton, L10n.retry), findsOneWidget);
       expect(find.byType(AddExpenseScreen), findsOneWidget);
+    });
+
+    widgetTest('BUG-021 AC-2 · lỗi lẫn lộn: trường có ô hiện dưới ô, phần còn lại lên banner', (tester) async {
+      await open(tester, fixtureRepo(), _baDuong);
+      await tap(tester, button(L10n.activityExpense));
+      await tester.enterText(find.byKey(const Key('expense-amount-field')), '50000');
+      await tester.pump();
+      expenses.nextAddFailure = const ApiFailure(
+        code: 'EXPENSE_VALIDATION_FAILED',
+        messageVi: 'Khoản chi chưa hợp lệ.',
+        fieldErrors: [
+          FieldError(field: 'amountVnd', code: 'EXPENSE_VALIDATION_FAILED', messageVi: 'Số tiền vượt giới hạn.'),
+          FieldError(field: 'split', code: 'EXPENSE_VALIDATION_FAILED', messageVi: 'Cách chia chưa hợp lệ.'),
+        ],
+      );
+      await tap(tester, button(L10n.expenseAdd));
+      final amountError = find.descendant(of: find.byType(AppField), matching: find.text('Số tiền vượt giới hạn.'));
+      expect(amountError, findsOneWidget);
+      final banner = find.descendant(of: find.byType(AppBanner), matching: find.text('Cách chia chưa hợp lệ.'));
+      expect(banner, findsOneWidget);
+    });
+
+    widgetTest('BUG-021 AC-4 · Thêm chi tiêu: lỗi theo trường có messageVi rỗng hiện câu ngoài dưới ô',
+        (tester) async {
+      await open(tester, fixtureRepo(), _baDuong);
+      await tap(tester, button(L10n.activityExpense));
+      await tester.enterText(find.byKey(const Key('expense-amount-field')), '50000');
+      await tester.pump();
+      expenses.nextAddFailure = const ApiFailure(
+        code: 'EXPENSE_VALIDATION_FAILED',
+        messageVi: 'Khoản chi chưa hợp lệ.',
+        fieldErrors: [FieldError(field: 'amountVnd', code: 'EXPENSE_VALIDATION_FAILED', messageVi: '  ')],
+      );
+      await tap(tester, button(L10n.expenseAdd));
+      final under = find.descendant(of: find.byType(AppField), matching: find.text('Khoản chi chưa hợp lệ.'));
+      expect(under, findsOneWidget);
+    });
+
+    widgetTest('BUG-021 AC-5 · tấm "Thêm dự phòng" lỗi máy chủ rồi Thử lại', (tester) async {
+      await open(tester, fixtureRepo(), _cham);
+      itineraryScenario = MockScenario.error;
+      await tap(tester, find.text(L10n.activityBackupAdd));
+      final sheet = find.byType(BottomSheet);
+      expect(find.descendant(of: sheet, matching: find.byType(AppBanner)), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.text(_offline)), findsNothing);
+
+      itineraryScenario = MockScenario.normal;
+      await tap(tester, find.widgetWithText(TextButton, L10n.retry));
+      expect(find.descendant(of: sheet, matching: find.byType(ListTile)), findsNWidgets(4));
     });
 
     widgetTest('BUG-021 AC-4 · lỗi theo trường có messageVi rỗng: hiện câu ngoài, không snackbar trống',

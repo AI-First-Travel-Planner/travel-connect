@@ -319,6 +319,9 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   Map<String, String> _fieldErrors = const {};
   Failure? _failure;
 
+  /// Câu của trường không có ô trên màn (cụ thể hơn câu ngoài); `null` thì banner dùng câu của [_failure].
+  String? _bannerText;
+
   @override
   void dispose() {
     _amount.dispose();
@@ -346,6 +349,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     setState(() {
       _saving = true;
       _failure = null;
+      _bannerText = null;
       _fieldErrors = const {};
     });
     final result = await widget.onSubmit(
@@ -365,15 +369,18 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       case Err(:final failure):
         setState(() {
           _saving = false;
-          // Lỗi theo trường hiện dưới ô của trường đó (TASK-029 §7); trường không có ô thì banner.
+          // Lỗi theo trường hiện dưới ô của trường đó (TASK-029 §7); trường không có ô thì lên banner.
           final fieldErrors = failure is ApiFailure ? failure.fieldErrors : const <FieldError>[];
-          if (fieldErrors.isNotEmpty && fieldErrors.every((e) => _expenseFields.contains(e.field))) {
-            _fieldErrors = {
-              for (final e in fieldErrors)
+          final rest = [for (final e in fieldErrors) if (!_expenseFields.contains(e.field)) e];
+          _fieldErrors = {
+            for (final e in fieldErrors)
+              if (_expenseFields.contains(e.field))
                 e.field: e.messageVi.trim().isEmpty ? _failureText(context, failure) : e.messageVi,
-            };
-          } else {
+          };
+          if (fieldErrors.isEmpty || rest.isNotEmpty) {
             _failure = failure;
+            final text = rest.isEmpty ? '' : rest.first.messageVi.trim();
+            _bannerText = text.isEmpty ? null : text;
           }
         });
     }
@@ -402,14 +409,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     if (failure == null) return null;
     // Hoạt động đã bị xoá: không tự gửi lại không gắn hoạt động (TASK-029 §11 Q7), chỉ cho đóng.
     final gone = failure is ApiFailure && failure.code == 'EXPENSE_ACTIVITY_INVALID';
-    // Lỗi của trường không có ô trên màn: câu của trường cụ thể hơn câu ngoài.
-    final fieldText = failure is ApiFailure && failure.fieldErrors.isNotEmpty
-        ? failure.fieldErrors.first.messageVi.trim()
-        : '';
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: AppBanner(
-        text: fieldText.isNotEmpty ? fieldText : _failureText(context, failure),
+        text: _bannerText ?? _failureText(context, failure),
         tone: AppBannerTone.error,
         action: TextButton(
           onPressed: gone ? () => Navigator.of(context).pop() : _submit,
