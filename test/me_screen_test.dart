@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
+import 'package:travel_connect/app/shell/app_bottom_nav.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/me_content.dart';
@@ -413,5 +414,15 @@ void main() {
     expect(MeProfile.nick('https://instagram.com/hoaian?x=1'), 'hoaian');
     expect(MeProfile.nick('  @hoaian/  '), 'hoaian');
     expect(MeProfile.nick('facebook.com/hoaian#top'), 'hoaian');
+  });
+  _test('BUG-023: bàn phím mở thì thanh điều hướng vẫn ở đáy màn, không trồi lên', (tester, _) async {
+    final screenBottom = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(tester.getRect(find.byType(AppBottomNav)).bottom, screenBottom);
+
+    // Bàn phím cao 300dp.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(find.byType(AppBottomNav)).bottom, screenBottom);
   });
 }

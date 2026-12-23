@@ -95,12 +95,20 @@ void main() {
       expect(tester.getRect(find.byType(AppBottomNav)).bottom, screenBottom);
     });
 
-    testWidgets('bàn phím mở thì ô nhập vẫn nằm trên bàn phím', (tester) async {
+    testWidgets('không có bàn phím thì nội dung chạy tới đáy màn, thanh nổi bên trên', (tester) async {
+      await _pumpHome(tester);
+      final screenBottom = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      expect(tester.getRect(find.byType(ListView).first).bottom, screenBottom);
+    });
+
+    testWidgets('bàn phím mở thì thân màn co lại, ô nhập vẫn nằm trên bàn phím', (tester) async {
       await _pumpHome(tester);
       tester.view.viewInsets = const FakeViewPadding(bottom: 900);
       await tester.pumpAndSettle();
 
       final keyboardTop = (tester.view.physicalSize.height - 900) / tester.view.devicePixelRatio;
+      // Vùng cuộn kết thúc ở mép bàn phím: tắt co thân màn thì vùng cuộn chui xuống dưới bàn phím.
+      expect(tester.getRect(find.byType(ListView).first).bottom, lessThanOrEqualTo(keyboardTop));
       expect(tester.getRect(find.byType(TextField)).bottom, lessThan(keyboardTop));
     });
   });
