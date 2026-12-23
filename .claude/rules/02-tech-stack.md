@@ -27,7 +27,7 @@
 ## Dịch vụ phía app
 | Dịch vụ | SDK (ghim) | Vì sao | ADR |
 |---|---|---|---|
-| Đăng nhập Google | `google_sign_in` + `firebase_auth` (chỉ custom token) — `<ghim khi scaffold>` | FL-01 | E01 · ⏳ E06 `Proposed` |
+| Đăng nhập Google | `google_sign_in` + `firebase_auth` (email, Google đăng nhập Firebase trực tiếp rồi `POST /account/me`; custom token chỉ cho số điện thoại — Sang chốt 23/12/2026 theo staging, `docs/rd-spec/TECH-ARCHITECTURE.md` 4.4) — `<ghim khi scaffold>` | FL-01 | E01 · ⏳ E06 `Proposed` (cần sửa theo phương án A) |
 | Bản đồ hiển thị | `mapbox_maps_flutter` — `<ghim khi scaffold>` | FL-17 | E05 |
 | Crash | `firebase_crashlytics` — `<ghim khi scaffold>`; mỗi bản release tải **cả** mapping R8 **và** tệp symbol Dart | Vận hành; **phải khai Data safety** | E09 |
 | Analytics, quảng cáo | **Không dùng** | Không thu analytics | E01 |

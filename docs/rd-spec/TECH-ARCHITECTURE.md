@@ -124,7 +124,7 @@ App chỉ gọi backend; ngoại lệ là bản đồ hiển thị, phiên Fireb
 
 Flutter stable ghim bằng FVM, minSdk 26, target 36, flavor `dev`/`staging`/`prod` · Riverpod · go_router · dio (interceptor
 `Authorization`, `X-Correlation-Id`, `Accept-Language`, `Idempotency-Key`) · freezed + json_serializable · `flutter_secure_storage`,
-`shared_preferences` · `google_sign_in` + `firebase_auth` (email, Google trực tiếp; custom token cho số điện thoại — rule 02 còn ghi "chỉ custom token", cần sửa) · `mapbox_maps_flutter` sau một seam ·
+`shared_preferences` · `google_sign_in` + `firebase_auth` (email, Google trực tiếp; custom token cho số điện thoại; rule 02 đã sửa theo 23/12) · `mapbox_maps_flutter` sau một seam ·
 `firebase_crashlytics` · ARB locale `vi` · `flutter_test`, `mocktail`, `integration_test`, `flutter_lints`.
 
 Cấu trúc `lib/core/` + `lib/features/<tên>/{presentation, state, domain, data}`, `StateView` 4 trạng thái (NFR-10).
@@ -232,7 +232,7 @@ Sang chốt 23/12/2026 theo staging (PRD v0.9 FR-TK-05, E-01): **giữ phương 
   giữ `FirebaseAccountEmailSender`. Dev: Firebase Auth Emulator trong Compose.
 - Gộp tài khoản Google trùng email đã có mật khẩu: theo contract đã ký `account-api.md` v1.2 §2.2, §2.3 (Backend gỡ mật khẩu ở
   nhà cung cấp danh tính rồi thu hồi phiên mật khẩu, ADR-E06 sửa 18/12); PRD OQ-03 còn mở.
-- Đăng nhập Google khi Firebase đang khoá đăng nhập bằng mật khẩu (OQ-05): Firebase quyết, kiểm trên staging.
+- Đăng nhập Google khi Firebase đang khoá đăng nhập bằng mật khẩu: còn mở ở PRD v0.9 OQ-05 (AC-TK-05.2 `[chờ xác nhận]`); Firebase quyết, kiểm trên staging rồi điền vào AC.
 
 Bảng dưới là **đích A' của bản v0.3 (Sang chốt 16/12/2026), nay bỏ**; giữ làm vết:
 
@@ -243,7 +243,7 @@ Bảng dưới là **đích A' của bản v0.3 (Sang chốt 16/12/2026), nay b�
 | Google | App gửi Google ID token → backend áp quy tắc gộp OQ-23, lần đầu đồng ý 18+, **đọc `name` từ ID token làm `displayName`** (không có thì `null`, OQ-29), trả custom token | Thêm |
 | Tên hiển thị | `Account.displayName` nullable trong phản hồi; không ghi log, không đưa vào ví dụ có dữ liệu thật | Thêm cột và field; chạm contract `account-api` (CR) |
 | Mỗi request | Chỉ nhận token `sign_in_provider = custom`; từ chối token cấp trước `sessions_valid_after`, tài khoản khoá hoặc đã xoá | Đổi ánh xạ provider; `sessions_valid_after` đã có |
-| Đăng xuất, khoá, xoá | Đặt `sessions_valid_after = now`, thu hồi refresh token ở Firebase, ngắt WebSocket | Giữ `sign-out`; `revoked_token` bỏ được khi A' chạy xong |
+| Đăng xuất, khoá, xoá | Đặt `sessions_valid_after = now`, thu hồi refresh token ở Firebase, ngắt WebSocket | Giữ `sign-out`; `revoked_token` bỏ được khi A' chạy xong (v0.4 bỏ A' nên **giữ** `revoked_token`, xem phần Giữ ở trên) |
 | Xác minh, đặt lại mật khẩu | Backend kiểm điều kiện rồi `sendOobCode`; Firebase gửi thư, trang hành động của Firebase (E06 sửa 09/12) | Giữ `FirebaseAccountEmailSender` |
 | Dev | Firebase Auth Emulator trong Compose | Giữ |
 

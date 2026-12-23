@@ -42,8 +42,14 @@ Ghi nhận: Sang yêu cầu 23/12 "sửa USERFLOW và TECH-ARCHITECTURE theo PRD
 - Sửa theo review (trên `a323ba6`): Mục 1.1 dòng Danh tính sang Giữ A; 4.3 phân trang offset chuyển sang phần Giữ (không cần bump `_conventions.md`), nguồn ghi PR #56; 4.4 gộp tài khoản Google theo `account-api.md` v1.2 §2.2, §2.3, không để "Firebase quyết"; module `account` nhãn Giữ, Mở rộng; `displayName` ghi rõ ảnh chụp 24ed059 và nguồn staging (PR #56 `account.md` §2.0).
 - Sửa theo review lần 2 (trên `540692e`): Mục 1.3 dòng "Đăng ký, đăng nhập (RD-71)" bỏ phần còn thiếu theo hướng A'.
 
+### Ba điểm không chặn của review lần 3 (PR #61)
+Ghi nhận: Sang chốt 23/12 "sửa 3 điểm không chặn ở PR 61" → sửa trong PR #61, kể cả rule 02 (Mobile TL sở hữu; Sang chốt theo `00-authority`).
+- TECH 4.4: câu Google khi Firebase khoá mật khẩu dẫn tới PRD v0.9 OQ-05, AC-TK-05.2.
+- TECH 4.4 bảng vết A': ghi rõ v0.4 giữ `revoked_token`.
+- `.claude/rules/02-tech-stack.md` dòng Đăng nhập Google: bỏ "chỉ custom token", ghi phương án A; TECH 3.1 bỏ câu "rule 02 cần sửa".
+
 ## Cần làm sau
-- `.claude/rules/02-tech-stack.md` ghi `firebase_auth` "chỉ custom token": sai với phương án A; rule do Mobile TL sở hữu.
+- ~~`.claude/rules/02-tech-stack.md` ghi "chỉ custom token"~~: đã sửa ở PR #61.
 - ADR-E06 (repo spec) còn theo A': sửa theo phương án A rồi `Accepted`.
 - `CLAUDE.md` còn ghi "PRD v0.8".
 - Dòng quyết định ở `afp-ecosystem/progress/DECISIONS.md` qua PR repo spec.
