@@ -4,11 +4,14 @@ import '../../../app/app_state.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/detail_screen.dart';
+import '../data/option_photos.dart';
 import 'planning_screen.dart';
 import 'redo_sheet.dart';
 
@@ -25,8 +28,19 @@ class OptionsScreen extends StatefulWidget {
 
 class _OptionsScreenState extends State<OptionsScreen> {
   int _selected = 0;
+  final _flagged = <int>{};
 
   PlanningJob get _job => widget.job;
+
+  List<String> get _covers => OptionPhotos.pick(_job.options, _job.trip.title);
+
+  void _close() {
+    if (_job.trip.hasPlan) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    }
+  }
 
   void _confirm(int index) {
     showAppDialog(
@@ -90,6 +104,7 @@ class _OptionsScreenState extends State<OptionsScreen> {
   }
 
   Future<void> _flag(int index) async {
+    if (_flagged.contains(index)) return;
     final sent = await showAppSheet<bool>(
       context: context,
       child: Padding(
@@ -121,6 +136,7 @@ class _OptionsScreenState extends State<OptionsScreen> {
       ),
     );
     if (sent == true && mounted) {
+      setState(() => _flagged.add(index));
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.optionsFlagSent)));
     }
   }
@@ -142,8 +158,8 @@ class _OptionsScreenState extends State<OptionsScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
-            tooltip: 'Đóng, về Trang chủ',
+            onPressed: _close,
+            tooltip: _job.trip.hasPlan ? L10n.optionsCloseKeep : L10n.optionsCloseHome,
             icon: const Icon(Icons.close),
           ),
         ],
@@ -155,8 +171,10 @@ class _OptionsScreenState extends State<OptionsScreen> {
             _OptionCard(
               option: options[i],
               index: i,
+              cover: _covers[i],
               budget: _job.trip.budget,
               open: i == _selected,
+              flagged: _flagged.contains(i),
               onOpen: () => i == _selected ? _openDetail(i) : setState(() => _selected = i),
               onChoose: () => _confirm(i),
               onView: () => _openDetail(i),
@@ -186,8 +204,10 @@ class _OptionCard extends StatelessWidget {
   const _OptionCard({
     required this.option,
     required this.index,
+    required this.cover,
     required this.budget,
     required this.open,
+    required this.flagged,
     required this.onOpen,
     required this.onChoose,
     required this.onView,
@@ -197,7 +217,9 @@ class _OptionCard extends StatelessWidget {
 
   final PlanOption option;
   final int index;
+  final String cover;
   final int? budget;
+  final bool flagged;
 
   int? get overBy {
     final b = budget;
@@ -244,26 +266,37 @@ class _OptionCard extends StatelessWidget {
             children: [
               InkWell(
                 onTap: onOpen,
-                child: Container(
-                  constraints: BoxConstraints(minHeight: open ? 140 : 104),
-                  padding: const EdgeInsets.fromLTRB(16, 16, 56, 14),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.surfaceVariant, AppColors.surface],
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.end,
+                child: SizedBox(
+                  height: open ? 168 : 136,
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      Text(option.name, style: AppTypography.titleLg),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${L10n.optionsEstimate} ${money(option.estimatedCost)} ${option.who}'.trim(),
-                        style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                      PlaceImage(name: cover),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [AppOverlay.transparent, AppOverlay.bar],
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 56, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Text(option.name, style: AppTypography.titleLg.copyWith(color: AppColors.onPrimary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${L10n.optionsEstimate} ${money(option.estimatedCost)} ${option.who}'.trim(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -273,9 +306,13 @@ class _OptionCard extends StatelessWidget {
                 right: 4,
                 top: 4,
                 child: IconButton(
-                  onPressed: onFlag,
-                  tooltip: 'Báo phương án không phù hợp',
-                  icon: Icon(Icons.flag_outlined, size: 20, color: AppColors.textSecondary),
+                  onPressed: flagged ? null : onFlag,
+                  tooltip: flagged ? L10n.optionsFlagLocked : L10n.optionsFlagAction,
+                  icon: Icon(
+                    flagged ? Icons.flag : Icons.flag_outlined,
+                    size: 20,
+                    color: flagged ? AppColors.primary : AppColors.onPrimary,
+                  ),
                 ),
               ),
             ],
