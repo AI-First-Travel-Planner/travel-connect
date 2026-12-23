@@ -18,6 +18,19 @@ abstract final class AppIcons {
   /// Nút giữa của thanh đáy: máy ảnh, luôn nét Fill.
   static const IconData navCreate = IconData(0xe10e, fontFamily: _fill);
 
+  /// Phương tiện của chặng ở cột trái RD-63 (TASK-052).
+  static const IconData travelWalking = IconData(0xe73a, fontFamily: _regular);
+  static const IconData travelMotorbike = IconData(0xe80a, fontFamily: _regular);
+  static const IconData travelTaxi = IconData(0xe902, fontFamily: _regular);
+  static const IconData travelCar = IconData(0xe112, fontFamily: _regular);
+  static const IconData travelCoach = IconData(0xe106, fontFamily: _regular);
+  static const IconData travelTrain = IconData(0xe496, fontFamily: _regular);
+  static const IconData travelFerry = IconData(0xe786, fontFamily: _regular);
+  static const IconData travelPlane = IconData(0xe002, fontFamily: _regular);
+
+  /// Nút cộng nổi của RD-63.
+  static const IconData plus = IconData(0xe3d4, fontFamily: _regular);
+
   static const _regular = 'PhosphorRegular';
   static const _fill = 'PhosphorFill';
 

@@ -14,6 +14,9 @@ enum DataStatus { known, unknown }
 /// `Leg.transportMode` (§3.5).
 enum TransportMode { walking, motorbike, privateCar, coach, train, ferry, plane, taxiRideHailing, unknown }
 
+/// `Leg.scope` (§3.6). Giá trị lạ hoặc vắng coi như [intercity]: không gắn vào hoạt động nào (TASK-052 §5).
+enum LegScope { intracity, intercity }
+
 /// `Activity.warnings[].type`.
 enum WarningType { timeOverlap, outsideOpeningHours, openingHoursUnknown, unknown }
 
@@ -213,7 +216,14 @@ class ActivityWarning {
 }
 
 class ItineraryLeg {
-  const ItineraryLeg({required this.id, required this.fromActivityId, required this.toActivityId, this.transportMode});
+  const ItineraryLeg({
+    required this.id,
+    required this.fromActivityId,
+    required this.toActivityId,
+    this.transportMode,
+    this.scope = LegScope.intercity,
+    this.distanceMeters,
+  });
 
   final String id;
   final String? fromActivityId;
@@ -221,6 +231,10 @@ class ItineraryLeg {
 
   /// `null` là người dùng chưa chọn phương tiện.
   final TransportMode? transportMode;
+  final LegScope scope;
+
+  /// `distance.meters` khi `status = known`; `null` là chưa biết quãng đường, không phải 0 (BR-01).
+  final int? distanceMeters;
 }
 
 /// Kết quả một thao tác sửa (`ItineraryResult` §3.1).

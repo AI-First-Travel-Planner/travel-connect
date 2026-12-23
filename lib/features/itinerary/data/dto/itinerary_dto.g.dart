@@ -205,6 +205,10 @@ _LegDto _$LegDtoFromJson(Map<String, dynamic> json) => _LegDto(
   fromActivityId: json['fromActivityId'] as String?,
   toActivityId: json['toActivityId'] as String?,
   transportMode: json['transportMode'] as String?,
+  scope: json['scope'] as String?,
+  distance: json['distance'] == null
+      ? null
+      : LegDistanceDto.fromJson(json['distance'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$LegDtoToJson(_LegDto instance) => <String, dynamic>{
@@ -212,7 +216,18 @@ Map<String, dynamic> _$LegDtoToJson(_LegDto instance) => <String, dynamic>{
   'fromActivityId': instance.fromActivityId,
   'toActivityId': instance.toActivityId,
   'transportMode': instance.transportMode,
+  'scope': instance.scope,
+  'distance': instance.distance,
 };
+
+_LegDistanceDto _$LegDistanceDtoFromJson(Map<String, dynamic> json) =>
+    _LegDistanceDto(
+      meters: (json['meters'] as num?)?.toInt(),
+      status: json['status'] as String,
+    );
+
+Map<String, dynamic> _$LegDistanceDtoToJson(_LegDistanceDto instance) =>
+    <String, dynamic>{'meters': instance.meters, 'status': instance.status};
 
 _PlaceSearchResultDto _$PlaceSearchResultDtoFromJson(
   Map<String, dynamic> json,

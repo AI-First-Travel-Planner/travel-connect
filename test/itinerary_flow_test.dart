@@ -491,7 +491,8 @@ void main() {
       expect(find.text(L10n.startTime), findsOneWidget);
 
       await _tap(tester, find.byIcon(Icons.push_pin));
-      await _tap(tester, find.byIcon(Icons.add).first);
+      // TASK-052: chip "Thêm ngày" của trang cũng có Icons.add; tìm đúng nút tăng giờ bắt đầu trong tấm sửa.
+      await _tap(tester, find.byTooltip('Tăng ${L10n.startTime}'));
       await _tap(tester, find.byIcon(Icons.close).last);
 
       await _tap(tester, find.text(stopName).first);

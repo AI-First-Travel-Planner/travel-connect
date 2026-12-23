@@ -94,7 +94,7 @@ flutter:
     # Chi tiêu (TASK-029): chỉ test đọc, như lịch trình.
     - assets/fixtures/expense/
     - assets/images/
-    # La Cà xách vali ở nút "Hỏi La Cà" Trang chủ (RD-01).
+    # La Cà: nút "Hỏi La Cà" Trang chủ (RD-01), nút La Cà trên ảnh bìa RD-63 (TASK-052 A2).
     - assets/mascot/
     # Giấy phép MIT của font icon Phosphor, hiện ở trang Giấy phép (AppIcons.registerLicense).
     - assets/fonts/phosphor/LICENSE.txt

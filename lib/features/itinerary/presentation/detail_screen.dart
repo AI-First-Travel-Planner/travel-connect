@@ -39,23 +39,13 @@ class _DetailScreenState extends State<DetailScreen> {
   @override
   Widget build(BuildContext context) {
     final trip = widget.job.trip;
+    // Không có AppBar: ảnh bìa có thanh trên riêng, không có tab, La Cà, ba chấm chuyến (TASK-052 FR-T052-1).
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(trip.title),
-        actions: [
-          IconButton(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Màn Chi phí ước tính (RD-64) sẽ làm sau.')),
-            ),
-            tooltip: L10n.estimateCost,
-            icon: const Icon(Icons.payments_outlined),
-          ),
-        ],
-      ),
       body: DayPlanView(
         days: _option.days,
         city: trip.destinations.isEmpty ? 'Chuyến mới' : trip.destinations.first.name,
+        title: trip.title,
         planName: _option.name,
         start: trip.start,
         people: trip.people ?? widget.job.draft.people ?? 1,

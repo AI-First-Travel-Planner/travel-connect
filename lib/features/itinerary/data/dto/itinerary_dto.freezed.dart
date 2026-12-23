@@ -2976,7 +2976,7 @@ as String?,
 /// @nodoc
 mixin _$LegDto {
 
- String get id; String? get fromActivityId; String? get toActivityId; String? get transportMode;
+ String get id; String? get fromActivityId; String? get toActivityId; String? get transportMode; String? get scope; LegDistanceDto? get distance;
 /// Create a copy of LegDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2990,20 +2990,20 @@ $LegDtoCopyWith<LegDto> get copyWith => _$LegDtoCopyWithImpl<LegDto>(this as Leg
 @override
 bool operator ==(Object other) {
   final _this = this as LegDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LegDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fromActivityId, _this.fromActivityId) || other.fromActivityId == _this.fromActivityId)&&(identical(other.toActivityId, _this.toActivityId) || other.toActivityId == _this.toActivityId)&&(identical(other.transportMode, _this.transportMode) || other.transportMode == _this.transportMode));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LegDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fromActivityId, _this.fromActivityId) || other.fromActivityId == _this.fromActivityId)&&(identical(other.toActivityId, _this.toActivityId) || other.toActivityId == _this.toActivityId)&&(identical(other.transportMode, _this.transportMode) || other.transportMode == _this.transportMode)&&(identical(other.scope, _this.scope) || other.scope == _this.scope)&&(identical(other.distance, _this.distance) || other.distance == _this.distance));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LegDto;
-  return Object.hash(runtimeType,_this.id,_this.fromActivityId,_this.toActivityId,_this.transportMode);
+  return Object.hash(runtimeType,_this.id,_this.fromActivityId,_this.toActivityId,_this.transportMode,_this.scope,_this.distance);
 }
 
 @override
 String toString() {
   final _this = this as LegDto;
-  return 'LegDto(id: ${_this.id}, fromActivityId: ${_this.fromActivityId}, toActivityId: ${_this.toActivityId}, transportMode: ${_this.transportMode})';
+  return 'LegDto(id: ${_this.id}, fromActivityId: ${_this.fromActivityId}, toActivityId: ${_this.toActivityId}, transportMode: ${_this.transportMode}, scope: ${_this.scope}, distance: ${_this.distance})';
 }
 
 
@@ -3014,11 +3014,11 @@ abstract mixin class $LegDtoCopyWith<$Res>  {
   factory $LegDtoCopyWith(LegDto value, $Res Function(LegDto) _then) = _$LegDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String? fromActivityId, String? toActivityId, String? transportMode
+ String id, String? fromActivityId, String? toActivityId, String? transportMode, String? scope, LegDistanceDto? distance
 });
 
 
-
+$LegDistanceDtoCopyWith<$Res>? get distance;
 
 }
 /// @nodoc
@@ -3031,16 +3031,30 @@ class _$LegDtoCopyWithImpl<$Res>
 
 /// Create a copy of LegDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fromActivityId = freezed,Object? toActivityId = freezed,Object? transportMode = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fromActivityId = freezed,Object? toActivityId = freezed,Object? transportMode = freezed,Object? scope = freezed,Object? distance = freezed,}) {
   return _then(LegDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fromActivityId: freezed == fromActivityId ? _self.fromActivityId : fromActivityId // ignore: cast_nullable_to_non_nullable
 as String?,toActivityId: freezed == toActivityId ? _self.toActivityId : toActivityId // ignore: cast_nullable_to_non_nullable
 as String?,transportMode: freezed == transportMode ? _self.transportMode : transportMode // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,scope: freezed == scope ? _self.scope : scope // ignore: cast_nullable_to_non_nullable
+as String?,distance: freezed == distance ? _self.distance : distance // ignore: cast_nullable_to_non_nullable
+as LegDistanceDto?,
   ));
 }
+/// Create a copy of LegDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$LegDistanceDtoCopyWith<$Res>? get distance {
+    if (_self.distance == null) {
+    return null;
+  }
 
+  return $LegDistanceDtoCopyWith<$Res>(_self.distance!, (value) {
+    return _then(_self.copyWith(distance: value));
+  });
+}
 }
 
 
@@ -3122,10 +3136,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? fromActivityId,  String? toActivityId,  String? transportMode)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? fromActivityId,  String? toActivityId,  String? transportMode,  String? scope,  LegDistanceDto? distance)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LegDto() when $default != null:
-return $default(_that.id,_that.fromActivityId,_that.toActivityId,_that.transportMode);case _:
+return $default(_that.id,_that.fromActivityId,_that.toActivityId,_that.transportMode,_that.scope,_that.distance);case _:
   return orElse();
 
 }
@@ -3143,10 +3157,10 @@ return $default(_that.id,_that.fromActivityId,_that.toActivityId,_that.transport
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? fromActivityId,  String? toActivityId,  String? transportMode)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? fromActivityId,  String? toActivityId,  String? transportMode,  String? scope,  LegDistanceDto? distance)  $default,) {final _that = this;
 switch (_that) {
 case _LegDto():
-return $default(_that.id,_that.fromActivityId,_that.toActivityId,_that.transportMode);case _:
+return $default(_that.id,_that.fromActivityId,_that.toActivityId,_that.transportMode,_that.scope,_that.distance);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3163,10 +3177,10 @@ return $default(_that.id,_that.fromActivityId,_that.toActivityId,_that.transport
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? fromActivityId,  String? toActivityId,  String? transportMode)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? fromActivityId,  String? toActivityId,  String? transportMode,  String? scope,  LegDistanceDto? distance)?  $default,) {final _that = this;
 switch (_that) {
 case _LegDto() when $default != null:
-return $default(_that.id,_that.fromActivityId,_that.toActivityId,_that.transportMode);case _:
+return $default(_that.id,_that.fromActivityId,_that.toActivityId,_that.transportMode,_that.scope,_that.distance);case _:
   return null;
 
 }
@@ -3178,13 +3192,15 @@ return $default(_that.id,_that.fromActivityId,_that.toActivityId,_that.transport
 @JsonSerializable()
 
 class _LegDto implements LegDto {
-  const _LegDto({required this.id, this.fromActivityId, this.toActivityId, this.transportMode});
+  const _LegDto({required this.id, this.fromActivityId, this.toActivityId, this.transportMode, this.scope, this.distance});
   factory _LegDto.fromJson(Map<String, dynamic> json) => _$LegDtoFromJson(json);
 
 @override final  String id;
 @override final  String? fromActivityId;
 @override final  String? toActivityId;
 @override final  String? transportMode;
+@override final  String? scope;
+@override final  LegDistanceDto? distance;
 
 /// Create a copy of LegDto
 /// with the given fields replaced by the non-null parameter values.
@@ -3199,18 +3215,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LegDto&&(identical(other.id, id) || other.id == id)&&(identical(other.fromActivityId, fromActivityId) || other.fromActivityId == fromActivityId)&&(identical(other.toActivityId, toActivityId) || other.toActivityId == toActivityId)&&(identical(other.transportMode, transportMode) || other.transportMode == transportMode));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LegDto&&(identical(other.id, id) || other.id == id)&&(identical(other.fromActivityId, fromActivityId) || other.fromActivityId == fromActivityId)&&(identical(other.toActivityId, toActivityId) || other.toActivityId == toActivityId)&&(identical(other.transportMode, transportMode) || other.transportMode == transportMode)&&(identical(other.scope, scope) || other.scope == scope)&&(identical(other.distance, distance) || other.distance == distance));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,fromActivityId,toActivityId,transportMode);
+    return Object.hash(runtimeType,id,fromActivityId,toActivityId,transportMode,scope,distance);
 }
 
 @override
 String toString() {
-    return 'LegDto(id: $id, fromActivityId: $fromActivityId, toActivityId: $toActivityId, transportMode: $transportMode)';
+    return 'LegDto(id: $id, fromActivityId: $fromActivityId, toActivityId: $toActivityId, transportMode: $transportMode, scope: $scope, distance: $distance)';
 }
 
 
@@ -3221,11 +3237,11 @@ abstract mixin class _$LegDtoCopyWith<$Res> implements $LegDtoCopyWith<$Res> {
   factory _$LegDtoCopyWith(_LegDto value, $Res Function(_LegDto) _then) = __$LegDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String? fromActivityId, String? toActivityId, String? transportMode
+ String id, String? fromActivityId, String? toActivityId, String? transportMode, String? scope, LegDistanceDto? distance
 });
 
 
-
+@override $LegDistanceDtoCopyWith<$Res>? get distance;
 
 }
 /// @nodoc
@@ -3238,13 +3254,300 @@ class __$LegDtoCopyWithImpl<$Res>
 
 /// Create a copy of LegDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fromActivityId = freezed,Object? toActivityId = freezed,Object? transportMode = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fromActivityId = freezed,Object? toActivityId = freezed,Object? transportMode = freezed,Object? scope = freezed,Object? distance = freezed,}) {
   return _then(_LegDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fromActivityId: freezed == fromActivityId ? _self.fromActivityId : fromActivityId // ignore: cast_nullable_to_non_nullable
 as String?,toActivityId: freezed == toActivityId ? _self.toActivityId : toActivityId // ignore: cast_nullable_to_non_nullable
 as String?,transportMode: freezed == transportMode ? _self.transportMode : transportMode // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,scope: freezed == scope ? _self.scope : scope // ignore: cast_nullable_to_non_nullable
+as String?,distance: freezed == distance ? _self.distance : distance // ignore: cast_nullable_to_non_nullable
+as LegDistanceDto?,
+  ));
+}
+
+/// Create a copy of LegDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$LegDistanceDtoCopyWith<$Res>? get distance {
+    if (_self.distance == null) {
+    return null;
+  }
+
+  return $LegDistanceDtoCopyWith<$Res>(_self.distance!, (value) {
+    return _then(_self.copyWith(distance: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$LegDistanceDto {
+
+ int? get meters; String get status;
+/// Create a copy of LegDistanceDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$LegDistanceDtoCopyWith<LegDistanceDto> get copyWith => _$LegDistanceDtoCopyWithImpl<LegDistanceDto>(this as LegDistanceDto, _$identity);
+
+  /// Serializes this LegDistanceDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as LegDistanceDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LegDistanceDto&&(identical(other.meters, _this.meters) || other.meters == _this.meters)&&(identical(other.status, _this.status) || other.status == _this.status));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as LegDistanceDto;
+  return Object.hash(runtimeType,_this.meters,_this.status);
+}
+
+@override
+String toString() {
+  final _this = this as LegDistanceDto;
+  return 'LegDistanceDto(meters: ${_this.meters}, status: ${_this.status})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $LegDistanceDtoCopyWith<$Res>  {
+  factory $LegDistanceDtoCopyWith(LegDistanceDto value, $Res Function(LegDistanceDto) _then) = _$LegDistanceDtoCopyWithImpl;
+@useResult
+$Res call({
+ int? meters, String status
+});
+
+
+
+
+}
+/// @nodoc
+class _$LegDistanceDtoCopyWithImpl<$Res>
+    implements $LegDistanceDtoCopyWith<$Res> {
+  _$LegDistanceDtoCopyWithImpl(this._self, this._then);
+
+  final LegDistanceDto _self;
+  final $Res Function(LegDistanceDto) _then;
+
+/// Create a copy of LegDistanceDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? meters = freezed,Object? status = null,}) {
+  return _then(LegDistanceDto(
+meters: freezed == meters ? _self.meters : meters // ignore: cast_nullable_to_non_nullable
+as int?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [LegDistanceDto].
+extension LegDistanceDtoPatterns on LegDistanceDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _LegDistanceDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _LegDistanceDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _LegDistanceDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _LegDistanceDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _LegDistanceDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _LegDistanceDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? meters,  String status)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _LegDistanceDto() when $default != null:
+return $default(_that.meters,_that.status);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? meters,  String status)  $default,) {final _that = this;
+switch (_that) {
+case _LegDistanceDto():
+return $default(_that.meters,_that.status);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? meters,  String status)?  $default,) {final _that = this;
+switch (_that) {
+case _LegDistanceDto() when $default != null:
+return $default(_that.meters,_that.status);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _LegDistanceDto implements LegDistanceDto {
+  const _LegDistanceDto({this.meters, required this.status});
+  factory _LegDistanceDto.fromJson(Map<String, dynamic> json) => _$LegDistanceDtoFromJson(json);
+
+@override final  int? meters;
+@override final  String status;
+
+/// Create a copy of LegDistanceDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$LegDistanceDtoCopyWith<_LegDistanceDto> get copyWith => __$LegDistanceDtoCopyWithImpl<_LegDistanceDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$LegDistanceDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LegDistanceDto&&(identical(other.meters, meters) || other.meters == meters)&&(identical(other.status, status) || other.status == status));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,meters,status);
+}
+
+@override
+String toString() {
+    return 'LegDistanceDto(meters: $meters, status: $status)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$LegDistanceDtoCopyWith<$Res> implements $LegDistanceDtoCopyWith<$Res> {
+  factory _$LegDistanceDtoCopyWith(_LegDistanceDto value, $Res Function(_LegDistanceDto) _then) = __$LegDistanceDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ int? meters, String status
+});
+
+
+
+
+}
+/// @nodoc
+class __$LegDistanceDtoCopyWithImpl<$Res>
+    implements _$LegDistanceDtoCopyWith<$Res> {
+  __$LegDistanceDtoCopyWithImpl(this._self, this._then);
+
+  final _LegDistanceDto _self;
+  final $Res Function(_LegDistanceDto) _then;
+
+/// Create a copy of LegDistanceDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? meters = freezed,Object? status = null,}) {
+  return _then(_LegDistanceDto(
+meters: freezed == meters ? _self.meters : meters // ignore: cast_nullable_to_non_nullable
+as int?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 

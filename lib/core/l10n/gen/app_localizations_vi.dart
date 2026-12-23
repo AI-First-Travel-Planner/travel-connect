@@ -230,4 +230,42 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get itineraryEditUnsupported =>
       'Chưa sửa được lịch trình trên máy chủ. Tính năng sẽ có ở bản sau.';
+
+  @override
+  String get itineraryAskLaCa => 'Nhờ La Cà sửa lịch trình';
+
+  @override
+  String get itineraryTripOptions => 'Tuỳ chọn chuyến đi';
+
+  @override
+  String get itineraryMenuEstimate => 'Chi phí ước tính';
+
+  @override
+  String get itineraryMenuShare => 'Chia sẻ chuyến đi';
+
+  @override
+  String get itineraryMenuMembers => 'Thành viên';
+
+  @override
+  String get itineraryMenuManage => 'Quản lý chuyến đi';
+
+  @override
+  String get itineraryMapRoute => 'Xem đường đi trên bản đồ';
+
+  @override
+  String get itineraryAddDescription => 'Thêm mô tả';
+
+  @override
+  String get itineraryDescriptionUnsupported =>
+      'Chưa thêm được mô tả. Tính năng sẽ có ở bản sau.';
+
+  @override
+  String itineraryDayOptions(String day) {
+    return 'Tuỳ chọn $day';
+  }
+
+  @override
+  String itineraryAddToDay(int n) {
+    return 'Thêm vào ngày $n';
+  }
 }

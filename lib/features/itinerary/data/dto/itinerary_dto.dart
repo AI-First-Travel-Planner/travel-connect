@@ -131,8 +131,17 @@ abstract class LegDto with _$LegDto {
     String? fromActivityId,
     String? toActivityId,
     String? transportMode,
+    String? scope,
+    LegDistanceDto? distance,
   }) = _LegDto;
   factory LegDto.fromJson(Map<String, dynamic> json) => _$LegDtoFromJson(json);
+}
+
+/// `Leg.distance` (§3.6): `meters = null`, `status = unknown` là chưa biết quãng đường.
+@freezed
+abstract class LegDistanceDto with _$LegDistanceDto {
+  const factory LegDistanceDto({int? meters, required String status}) = _LegDistanceDto;
+  factory LegDistanceDto.fromJson(Map<String, dynamic> json) => _$LegDistanceDtoFromJson(json);
 }
 
 /// Một dòng của §2.2 (`PlaceSearchResult` §3.4): đúng một trong `place`, `tour` khác `null`.

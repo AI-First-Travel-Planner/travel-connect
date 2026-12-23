@@ -49,8 +49,9 @@ class ItineraryScreen extends StatefulWidget {
   final String? title;
   final String? city;
 
-  /// Bản chép trong phiên của chuyến trên máy chủ, chỉ để nút "Thông tin chuyến" mở RD-31 của chuyến.
-  /// Không dùng để vẽ lịch. `null` (vd mở lại app) thì ẩn nút, không mở form trống (Sang chốt 23/12).
+  /// Bản chép trong phiên của chuyến trên máy chủ, chỉ để mở RD-31 của chuyến (nút "Thông tin chuyến" khi chưa có
+  /// lịch, mục "Quản lý chuyến đi" khi có lịch). Không dùng để vẽ lịch. `null` (vd mở lại app) thì ẩn nút và mục đó,
+  /// không mở form trống (Sang chốt 23/12; TASK-052 §11 Q1).
   final Trip? localTrip;
 
   static String? _firstDestination(TripSummary summary) {
@@ -108,34 +109,34 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
       );
     }
 
+    void manage() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen(existingTrip: trip)));
+
+    // Tab Lịch trình: ảnh bìa có thanh trên riêng, không có AppBar (TASK-052 FR-T052-1). Ba tab còn lại giữ AppBar.
+    if (_tab == 'itinerary') {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: DayPlanView(
+          days: trip.days,
+          city: trip.destinations.isEmpty ? 'Chuyến mới' : trip.destinations.first.name,
+          title: trip.title,
+          planName: trip.planName ?? '',
+          start: trip.start,
+          people: trip.people ?? 1,
+          saved: true,
+          tripId: trip.id.toString(),
+          onTabs: (t) => setState(() => _tab = t),
+          onManageTrip: manage,
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(trip.title),
-        actions: [
-          IconButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => TripInfoScreen(existingTrip: trip)),
-            ),
-            tooltip: L10n.infoTripInfo,
-            icon: const Icon(Icons.tune),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(trip.title)),
       body: switch (_tab) {
         'spend' => _SpendTab(trip: trip),
         'memory' => _MemoryTab(trip: trip),
-        'notes' => _NotesTab(trip: trip),
-        _ => DayPlanView(
-            days: trip.days,
-            city: trip.destinations.isEmpty ? 'Chuyến mới' : trip.destinations.first.name,
-            planName: trip.planName ?? '',
-            start: trip.start,
-            people: trip.people ?? 1,
-            saved: true,
-            tripId: trip.id.toString(),
-            onTabs: (t) => setState(() => _tab = t),
-          ),
+        _ => _NotesTab(trip: trip),
       },
     );
   }
@@ -163,6 +164,28 @@ class _ServerItinerary extends ConsumerWidget {
               context,
             ).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen(existingTrip: trip))),
     );
+    final plan = error == null && !value.isLoading ? value.value : null;
+    if (plan != null && plan.days.isNotEmpty) {
+      // Có lịch: ảnh bìa có thanh trên riêng, không có AppBar (TASK-052 FR-T052-1).
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: DayPlanView(
+          days: itineraryPlanDays(plan),
+          city: city ?? context.l10n.notDetermined,
+          title: title,
+          planName: '',
+          start: plan.days.first.date,
+          // `TripSummary` chưa có số người: hiện 1 như dòng "Chưa có số người" của page spec.
+          people: 1,
+          saved: true,
+          tripId: tripId,
+          serverBacked: true,
+          onManageTrip: trip == null
+              ? null
+              : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen(existingTrip: trip))),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text(title ?? context.l10n.notDetermined)),
@@ -179,17 +202,8 @@ class _ServerItinerary extends ConsumerWidget {
           isEmpty: (_) => false,
           onRetry: () => ref.invalidate(provider),
           // Lịch không có ngày nào cũng là chuyến chưa có lịch: cùng khối với `ITINERARY_NOT_FOUND`.
-          data: (it) => it.days.isEmpty ? noItinerary : DayPlanView(
-            days: itineraryPlanDays(it),
-            city: city ?? context.l10n.notDetermined,
-            planName: '',
-            start: it.days.first.date,
-            // `TripSummary` chưa có số người: hiện 1 như dòng "Chưa có số người" của page spec.
-            people: 1,
-            saved: true,
-            tripId: tripId,
-            serverBacked: true,
-          ),
+          // Lịch có ngày đã vẽ ở nhánh trên.
+          data: (_) => noItinerary,
         ),
       },
     );
