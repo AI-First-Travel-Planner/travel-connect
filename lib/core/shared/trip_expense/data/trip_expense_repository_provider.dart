@@ -2,8 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/trip_expense.dart';
 
-/// Repository chi tiêu; `data_overrides.dart` gắn bản giả hoặc bản nối backend.
-/// Mặc định ném lỗi để quên override là biết ngay.
-final tripExpenseRepositoryProvider = Provider<TripExpenseRepository>(
-  (ref) => throw UnimplementedError('tripExpenseRepositoryProvider chưa được override'),
-);
+/// Repository chi tiêu. `null` = backend chưa có endpoint chi tiêu: màn ẩn phần ghi chi và ghi "chưa xác định".
+/// Khi backend có `expense.md`, `data_overrides.dart` gắn bản nối backend.
+final tripExpenseRepositoryProvider = Provider<TripExpenseRepository?>((ref) => null);

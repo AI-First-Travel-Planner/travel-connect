@@ -8,6 +8,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/trip_expense/data/trip_expense_repository_provider.dart';
 import '../../../core/shared/trip_expense/domain/trip_expense.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -118,6 +119,9 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
       case ApiFailure(:final fieldErrors) when fieldErrors.any((e) => e.code == 'ITINERARY_ORDER_MISMATCH'):
         _snack(failure.displayMessage ?? l10n.stateErrorMessage);
         _controller.reload();
+      // Ghi chú, ngân sách, dự phòng sai (§7 TASK-029): câu của trường cụ thể hơn câu ngoài.
+      case ApiFailure(:final fieldErrors) when fieldErrors.isNotEmpty:
+        _snack(fieldErrors.first.messageVi);
       case ApiFailure():
         _snack(failure.displayMessage ?? l10n.stateErrorMessage);
       case OfflineFailure():
@@ -299,7 +303,9 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(_provider);
-    final expenses = ref.watch(activityExpensesProvider(_expenseKey));
+    // Chưa có kho chi tiêu (backend chưa có expense) thì không đọc khoản chi.
+    final expenses =
+        ref.watch(tripExpenseRepositoryProvider) == null ? null : ref.watch(activityExpensesProvider(_expenseKey));
     final hit = value.value?.find(widget.activityId);
     if (value.hasValue && !value.isLoading && hit == null && !_closing) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _gone());
@@ -734,7 +740,8 @@ class _Extras {
   });
 
   final ItineraryActivity activity;
-  final AsyncValue<List<TripExpense>> expenses;
+  /// `null`: chưa có kho chi tiêu, ẩn nút ghi chi và ghi "Đã chi chưa xác định".
+  final AsyncValue<List<TripExpense>>? expenses;
   final VoidCallback onNote;
   final VoidCallback onRemoveNote;
   final VoidCallback onExpense;
@@ -753,12 +760,13 @@ class _Extras {
       runSpacing: 8,
       children: [
         AppButton(label: L10n.activityNote, icon: Icons.edit_note, variant: AppButtonVariant.tonal, onPressed: onNote),
-        AppButton(
-          label: L10n.activityExpense,
-          icon: Icons.receipt_long_outlined,
-          variant: AppButtonVariant.tonal,
-          onPressed: onExpense,
-        ),
+        if (expenses != null)
+          AppButton(
+            label: L10n.activityExpense,
+            icon: Icons.receipt_long_outlined,
+            variant: AppButtonVariant.tonal,
+            onPressed: onExpense,
+          ),
       ],
     ),
   );
@@ -805,7 +813,8 @@ class _Extras {
   Widget budget() {
     final price = activity.place.price;
     final planned = activity.budgetVnd ?? (price.status == DataStatus.known ? price.amountVnd : null);
-    final spent = expenses.hasValue && !expenses.hasError
+    final expenses = this.expenses;
+    final spent = expenses != null && expenses.hasValue && !expenses.hasError
         ? expenses.requireValue.fold<int>(0, (sum, e) => sum + e.amountVnd)
         : null;
     return Padding(
@@ -867,19 +876,30 @@ class _Extras {
   /// Bốn trạng thái của riêng mục "Chi tiêu"; lỗi ở đây không chặn phần còn lại của màn (FR-T029-6).
   List<Widget> expenseSection(BuildContext context) {
     final l10n = context.l10n;
+    final expenses = this.expenses;
+    if (expenses == null) {
+      final unknown = Text(L10n.activitySpentUnknown, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary));
+      return [AppSection(title: L10n.activityExpense), Padding(padding: _pad, child: unknown)];
+    }
     Widget body;
-    if (expenses.hasError) {
-      final offline = expenses.error is OfflineFailure;
-      body = AppBanner(
-        text: offline ? l10n.stateOfflineMessage : l10n.stateErrorMessage,
-        tone: offline ? AppBannerTone.warning : AppBannerTone.info,
-        action: TextButton(onPressed: onRetryExpenses, child: Text(L10n.retry)),
-      );
-    } else if (!expenses.hasValue) {
+    // Đang đọc lại sau lỗi cũng hiện khung xương, không giữ banner lỗi cũ.
+    final loading = expenses.isLoading ? expenses.hasError || !expenses.hasValue : !expenses.hasValue && !expenses.hasError;
+    if (loading) {
       body = Container(
         key: const Key('activity-expenses-loading'),
         height: 48,
         decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppRadius.md)),
+      );
+    } else if (expenses.hasError) {
+      final offline = expenses.error is OfflineFailure;
+      body = AppBanner(
+        text: offline ? l10n.stateOfflineMessage : l10n.stateErrorMessage,
+        tone: offline ? AppBannerTone.warning : AppBannerTone.error,
+        action: TextButton(
+          onPressed: onRetryExpenses,
+          style: offline ? null : TextButton.styleFrom(foregroundColor: AppColors.onPrimary),
+          child: Text(L10n.retry),
+        ),
       );
     } else if (expenses.requireValue.isEmpty) {
       body = Text(L10n.activityExpenseEmpty, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary));

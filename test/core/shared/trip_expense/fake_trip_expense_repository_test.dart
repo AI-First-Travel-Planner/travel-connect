@@ -8,7 +8,7 @@ import 'package:travel_connect/core/mock/fixture_loader.dart';
 import 'package:travel_connect/core/mock/mock_scenario.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
-import 'package:travel_connect/core/shared/trip_expense/data/fake_trip_expense_repository.dart';
+import '../../../support/fake_trip_expense_repository.dart';
 import 'package:travel_connect/core/shared/trip_expense/data/trip_expense_repository_provider.dart';
 import 'package:travel_connect/core/shared/trip_expense/domain/trip_expense.dart';
 
@@ -114,11 +114,12 @@ void main() {
     expect(long.fieldErrors.single.field, 'description');
   });
 
-  test('TC-14 · bản dev và bản thật đều gắn bản giả chi tiêu', () {
+  // Sang chốt 23/12: fake chỉ trong test/, app chưa gắn kho chi tiêu tới khi backend có expense.
+  test('TC-14 · bản dev và bản thật chưa gắn kho chi tiêu', () {
     for (final overrides in [devOverrides, remoteOverrides]) {
       final container = ProviderContainer(overrides: overrides);
       addTearDown(container.dispose);
-      expect(container.read(tripExpenseRepositoryProvider), isA<FakeTripExpenseRepository>());
+      expect(container.read(tripExpenseRepositoryProvider), isNull);
     }
   });
 }

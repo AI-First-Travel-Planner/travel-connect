@@ -29,8 +29,6 @@ import '../network/api_interceptors.dart';
 import '../shared/destinations/data/destination_api.dart';
 import '../shared/destinations/data/remote_destination_catalog_repository.dart';
 import '../shared/destinations/state/destination_catalog_provider.dart';
-import '../shared/trip_expense/data/fake_trip_expense_repository.dart';
-import '../shared/trip_expense/data/trip_expense_repository_provider.dart';
 import '../shared/trip_list/data/remote_trip_manage_repository.dart';
 import '../shared/trip_list/data/trip_manage_api.dart';
 import '../shared/trip_list/state/trip_list_controller.dart';
@@ -128,11 +126,6 @@ final itineraryRepositoryOverride = itineraryRepositoryProvider.overrideWith(
   ),
 );
 
-/// Chi tiêu (RD-57h, TASK-029) chưa có backend: mọi bản dùng bản giả trong bộ nhớ, không đọc fixture.
-final tripExpenseRepositoryOverride = tripExpenseRepositoryProvider.overrideWith(
-  (ref) => FakeTripExpenseRepository(scenario: () => ref.read(mockScenarioProvider)),
-);
-
 /// Gốc chưa biết chuyến nào: chuyến trong `AppState` chỉ có ở scope con của `app.dart` (rule 03: `core` không import `app`).
 final _noLocalItinerary = localItinerarySourceProvider.overrideWithValue(null);
 
@@ -146,7 +139,6 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _destinationOverride,
       _tripCreateOverride,
       itineraryRepositoryOverride, // chưa có backend
-      tripExpenseRepositoryOverride, // chưa có backend
       _noLocalItinerary,
       _plannerOverride,
       _profileOverride,
@@ -163,7 +155,6 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _destinationOverride,
       _tripCreateOverride,
       itineraryRepositoryOverride, // chưa có backend
-      tripExpenseRepositoryOverride, // chưa có backend
       _noLocalItinerary,
       _plannerOverride,
       _profileOverride,

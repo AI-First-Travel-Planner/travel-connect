@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../mock/fixture_loader.dart';
-import '../../../mock/mock_scenario.dart';
-import '../../../result/failure.dart';
-import '../../../result/result.dart';
-import '../domain/trip_expense.dart';
-import 'dto/expense_dto.dart';
-import 'expense_mapper.dart';
+import 'package:travel_connect/core/mock/fixture_loader.dart';
+import 'package:travel_connect/core/mock/mock_scenario.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/trip_expense/domain/trip_expense.dart';
+import 'package:travel_connect/core/shared/trip_expense/data/dto/expense_dto.dart';
+import 'package:travel_connect/core/shared/trip_expense/data/expense_mapper.dart';
 
 /// Chuyến mẫu của `expense.md` §5 (cùng chuyến mẫu của `itinerary.md` §5).
 const fixtureExpenseTripId = '01900000-0000-7000-8000-0000000b0001';

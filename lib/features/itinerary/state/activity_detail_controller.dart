@@ -34,7 +34,9 @@ class ActivityExpensesController extends AsyncNotifier<List<TripExpense>> {
 
   @override
   Future<List<TripExpense>> build() async {
-    final result = await ref.watch(tripExpenseRepositoryProvider).listForActivity(key.tripId, key.activityId);
+    final repository = ref.watch(tripExpenseRepositoryProvider);
+    if (repository == null) throw StateError('Chưa có kho chi tiêu: màn không được đọc khoản chi');
+    final result = await repository.listForActivity(key.tripId, key.activityId);
     return switch (result) {
       Ok(:final value) => value,
       Err(:final failure) => throw failure,
@@ -45,7 +47,9 @@ class ActivityExpensesController extends AsyncNotifier<List<TripExpense>> {
 
   /// Ghi một khoản; [idempotencyKey] giữ nguyên khi "Thử lại" (rule 04). Xong thì đọc lại mục.
   Future<Result<ExpenseAdded>> add(ExpenseDraft draft, String idempotencyKey) async {
-    final result = await ref.read(tripExpenseRepositoryProvider).add(key.tripId, draft, idempotencyKey);
+    final repository = ref.read(tripExpenseRepositoryProvider);
+    if (repository == null) throw StateError('Chưa có kho chi tiêu: màn không được ghi khoản chi');
+    final result = await repository.add(key.tripId, draft, idempotencyKey);
     if (result is Ok && ref.mounted) ref.invalidateSelf();
     return result;
   }

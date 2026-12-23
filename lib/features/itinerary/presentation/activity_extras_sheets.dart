@@ -17,20 +17,25 @@ import '../domain/itinerary.dart';
 /// Hậu tố tiền lấy từ [money] (MASTER §8) để ô nhập và chữ hiển thị không lệch nhau.
 final String moneySuffix = money(0).split(' ').last;
 
-/// Chấm nghìn khi gõ (AC-LT-28.2): chỉ giữ chữ số, tối đa [maxDigits] chữ số.
+/// Chấm nghìn khi gõ (AC-LT-28.2): chỉ giữ chữ số; gõ quá [maxValue] thì giữ số cũ.
 class ThousandsFormatter extends TextInputFormatter {
-  const ThousandsFormatter({this.maxDigits = 12});
+  const ThousandsFormatter({this.maxValue = 999999999999});
 
-  final int maxDigits;
+  final int maxValue;
 
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    var digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '').replaceFirst(RegExp(r'^0+'), '');
-    if (digits.length > maxDigits) digits = digits.substring(0, maxDigits);
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '').replaceFirst(RegExp(r'^0+'), '');
+    if (digits.length > maxValue.toString().length || (digits.isNotEmpty && int.parse(digits) > maxValue)) {
+      return oldValue;
+    }
     final text = digits.isEmpty ? '' : money(int.parse(digits)).split(' ').first;
     return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 }
+
+/// Số tiền tối đa của một khoản chi (`expense.md` §2.3).
+const expenseAmountMax = 10000000000;
 
 /// Số trong ô tiền; trống là `null`.
 int? parseMoney(String text) {
@@ -428,7 +433,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                 key: const Key('expense-amount-field'),
                 controller: _amount,
                 keyboardType: TextInputType.number,
-                inputFormatters: const [ThousandsFormatter(maxDigits: 11)],
+                inputFormatters: const [ThousandsFormatter(maxValue: expenseAmountMax)],
                 onChanged: (_) => setState(() {}),
                 style: AppTypography.titleLg,
                 decoration: InputDecoration(border: InputBorder.none, suffixText: moneySuffix),

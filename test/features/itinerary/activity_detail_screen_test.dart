@@ -12,7 +12,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/mock/fixture_loader.dart';
 import 'package:travel_connect/core/mock/mock_scenario.dart';
 import 'package:travel_connect/core/models/models.dart';
-import 'package:travel_connect/core/shared/trip_expense/data/fake_trip_expense_repository.dart';
+import '../../support/fake_trip_expense_repository.dart';
 import 'package:travel_connect/core/shared/trip_expense/data/trip_expense_repository_provider.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/features/itinerary/data/fake_itinerary_repository.dart';

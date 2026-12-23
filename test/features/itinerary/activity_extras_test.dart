@@ -17,7 +17,7 @@ import 'package:travel_connect/core/mock/mock_scenario.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
-import 'package:travel_connect/core/shared/trip_expense/data/fake_trip_expense_repository.dart';
+import '../../support/fake_trip_expense_repository.dart';
 import 'package:travel_connect/core/shared/trip_expense/data/trip_expense_repository_provider.dart';
 import 'package:travel_connect/core/shared/trip_expense/domain/trip_expense.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
@@ -152,13 +152,14 @@ void main() {
           scenario: () => itineraryScenario,
         );
 
-    Widget host(Widget home, {required FakeItineraryRepository repo, AppState? state, double textScale = 1}) {
+    Widget host(Widget home,
+        {required FakeItineraryRepository repo, AppState? state, double textScale = 1, bool withExpenses = true}) {
       final appState = state ?? AppState();
       return ProviderScope(
         retry: (_, _) => null,
         overrides: [
           itineraryRepositoryProvider.overrideWithValue(repo),
-          tripExpenseRepositoryProvider.overrideWithValue(expenses),
+          if (withExpenses) tripExpenseRepositoryProvider.overrideWithValue(expenses),
           localItinerarySourceProvider.overrideWithValue(AppItinerarySource.of(appState)),
         ],
         child: AppScope(
@@ -203,9 +204,9 @@ void main() {
     Finder appBarTitle(String name) => find.descendant(of: find.byType(AppBar), matching: find.text(name));
 
     Future<void> open(WidgetTester tester, FakeItineraryRepository repo, String activityId,
-        {AppState? state, String tripId = _trip, double textScale = 1}) async {
+        {AppState? state, String tripId = _trip, double textScale = 1, bool withExpenses = true}) async {
       await tester.pumpWidget(host(ActivityDetailScreen(tripId: tripId, activityId: activityId),
-          repo: repo, state: state, textScale: textScale));
+          repo: repo, state: state, textScale: textScale, withExpenses: withExpenses));
       await tester.pumpAndSettle();
     }
 
@@ -392,6 +393,18 @@ void main() {
       expect(find.text('Đã lưu. Vượt ngân sách 50.000 đ'), findsOneWidget);
     });
 
+    widgetTest('chưa có backend chi tiêu: không nút Chi tiêu, không đọc khoản chi, ghi "Đã chi chưa xác định"',
+        (tester) async {
+      await open(tester, fixtureRepo(), _baDuong, withExpenses: false);
+      expect(tester.takeException(), isNull);
+      expect(button(L10n.activityExpense), findsNothing);
+      expect(find.byKey(const Key('activity-expenses-loading')), findsNothing);
+      expect(find.text(L10n.activityExpenseEmpty), findsNothing);
+      expect(find.textContaining('Đã chi 0'), findsNothing);
+      expect(find.text(L10n.activitySpentUnknown), findsNWidgets(2));
+      expect(expenses.listCalls, 0);
+    });
+
     widgetTest('TC-13 · mục Chi tiêu đang tải rồi rỗng', (tester) async {
       final gate = Completer<void>();
       expenses.gate = gate;
@@ -422,6 +435,75 @@ void main() {
       expect(find.text(L10n.activityExpenseEmpty), findsOneWidget);
     });
 
+    widgetTest('bỏ dự phòng: "Đã xoá" rồi Hoàn tác; khoản chi có dòng ngày', (tester) async {
+      final r = fixtureRepo();
+      final start = _find(_ok((await tester.runAsync(() => r.load(_trip)))!), _baDuong);
+      await tester.runAsync(() => r.updateActivity(
+            _trip,
+            _baDuong,
+            ActivityPatch(version: start.version, backupPlaceId: (value: _banhXeo)),
+          ));
+      await open(tester, r, _baDuong);
+      expect(find.text('10 thg 1'), findsNWidgets(2), reason: 'chip ngày và dòng ngày của khoản chi');
+
+      await tap(tester, find.byTooltip(L10n.activityBackupRemove('Bánh xèo Bà Dưỡng')));
+      expect(find.text(L10n.activityDeleted), findsOneWidget);
+      expect(find.text(L10n.activityBackupAdd), findsOneWidget);
+
+      await tap(tester, find.text(L10n.undo));
+      expect(find.text('Bánh xèo Bà Dưỡng'), findsOneWidget);
+    });
+
+    widgetTest('lưu ghi chú khi mất mạng: trả về như cũ, snackbar có Thử lại', (tester) async {
+      await open(tester, fixtureRepo(), _cham);
+      await tap(tester, button(L10n.activityNote));
+      await tester.enterText(find.byKey(const Key('activity-note-field')), 'Mang áo khoác');
+      await tester.pump();
+      itineraryScenario = MockScenario.offline;
+      await tap(tester, button(L10n.activityNoteSave));
+      expect(find.text(L10n.activityNoteEmpty), findsOneWidget);
+      expect(find.text(_offline), findsOneWidget);
+
+      itineraryScenario = MockScenario.normal;
+      await tap(tester, find.widgetWithText(SnackBarAction, L10n.retry));
+      expect(find.text('Mang áo khoác'), findsOneWidget);
+    });
+
+    widgetTest('nơi dự phòng bị máy chủ từ chối: báo đúng câu của trường', (tester) async {
+      await open(tester, _OddSearchRepo(scenario: () => itineraryScenario), _cham);
+      await tap(tester, find.text(L10n.activityBackupAdd));
+      await tap(tester, find.text('Bánh xèo Bà Dưỡng'));
+      expect(find.text('Nơi dự phòng không hợp lệ.'), findsOneWidget);
+      expect(find.text(L10n.activityBackupAdd), findsOneWidget);
+    });
+
+    widgetTest('ô số tiền không nhận quá 10.000.000.000', (tester) async {
+      await open(tester, fixtureRepo(), _baDuong);
+      await tap(tester, button(L10n.activityExpense));
+      final field = find.byKey(const Key('expense-amount-field'));
+      await tester.enterText(field, '10000000000');
+      await tester.pump();
+      expect(find.text('10.000.000.000'), findsOneWidget);
+      await tester.enterText(field, '10000000001');
+      await tester.pump();
+      expect(find.text('10.000.000.000'), findsOneWidget);
+    });
+
+    widgetTest('mục Chi tiêu lỗi rồi Thử lại: hiện khung xương trong lúc tải lại', (tester) async {
+      expenseScenario = MockScenario.error;
+      await open(tester, fixtureRepo(), _cham);
+      final gate = Completer<void>();
+      expenses.gate = gate;
+      expenseScenario = MockScenario.normal;
+      await tester.tap(find.widgetWithText(TextButton, L10n.retry));
+      await tester.pump();
+      expect(find.byKey(const Key('activity-expenses-loading')), findsOneWidget);
+      expect(find.text(_error), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.activityExpenseEmpty), findsOneWidget);
+    });
+
     widgetTest('TC-15 · chữ 130%, màn 360dp: RD-57c và Thêm chi tiêu không tràn, lưới nhóm xuống hàng',
         (tester) async {
       final r = fixtureRepo();
@@ -449,6 +531,7 @@ class _SpyExpenses extends FakeTripExpenseRepository {
 
   final keys = <String>[];
   Completer<void>? gate;
+  var listCalls = 0;
 
   @override
   Future<Result<ExpenseAdded>> add(String tripId, ExpenseDraft draft, String idempotencyKey) {
@@ -458,9 +541,19 @@ class _SpyExpenses extends FakeTripExpenseRepository {
 
   @override
   Future<Result<List<TripExpense>>> listForActivity(String tripId, String activityId) async {
+    listCalls++;
     await gate?.future;
     return super.listForActivity(tripId, activityId);
   }
+}
+
+/// Lịch mẫu nhưng tìm nơi trả quán ăn cho mọi loại, để máy chủ (bản giả) từ chối dự phòng khác loại.
+class _OddSearchRepo extends FakeItineraryRepository {
+  _OddSearchRepo({super.scenario}) : super(loader: FixtureLoader(rootBundle, Duration.zero));
+
+  @override
+  Future<Result<List<PlaceCandidate>>> searchPlaces(String tripId, {ActivityKind? kind, String? destinationId}) =>
+      super.searchPlaces(tripId, kind: ActivityKind.dining, destinationId: destinationId);
 }
 
 /// Chuyến cục bộ 1 ngày: Phố cổ, Cao lầu Cô Sáu (không có `destinationId` nên không có nơi dự phòng).
