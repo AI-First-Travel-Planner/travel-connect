@@ -2,26 +2,53 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/result/failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/async_state_view.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
+import '../state/saved_itinerary_controller.dart';
 import 'day_plan_view.dart';
+import 'itinerary_plan_days.dart';
 
 /// Lịch trình đã lưu của một chuyến (RD-63, trạng thái itinerary) kèm các tab
 /// Chi tiêu, Kỷ niệm, Ghi chú của chuyến (RD-22, RD-11).
+///
+/// Hai nhánh: [trip] là chuyến trong `AppState` (các lối vào cũ); [serverTripId] là chuyến trên máy chủ,
+/// đọc lịch qua `GET itinerary` (TASK-051).
 class ItineraryScreen extends StatefulWidget {
-  const ItineraryScreen({super.key, required Trip this.trip}) : summary = null;
-  const ItineraryScreen.summary({super.key, required TripSummary this.summary}) : trip = null;
-  final TripSummary? summary;
+  const ItineraryScreen({super.key, required Trip this.trip}) : serverTripId = null, title = null, city = null;
+
+  /// Chuyến trên máy chủ, mở từ RD-11.
+  ItineraryScreen.summary({super.key, required TripSummary summary})
+    : trip = null,
+      serverTripId = summary.id,
+      title = summary.title,
+      city = _firstDestination(summary);
+
+  /// Chuyến trên máy chủ theo [tripId], vd ngay sau khi chọn phương án ở RD-62.
+  const ItineraryScreen.server({super.key, required String tripId, this.title, this.city})
+    : trip = null,
+      serverTripId = tripId;
+
   final Trip? trip;
+  final String? serverTripId;
+  final String? title;
+  final String? city;
+
+  static String? _firstDestination(TripSummary summary) {
+    final list = [...?summary.destinations]..sort((a, b) => a.order.compareTo(b.order));
+    return list.firstOrNull?.name;
+  }
 
   @override
   State<ItineraryScreen> createState() => _ItineraryScreenState();
@@ -32,12 +59,9 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final summary = widget.summary;
-    if (summary != null) {
-      return Scaffold(
-        appBar: AppBar(title: Text(summary.title ?? context.l10n.notDetermined)),
-        body: Center(child: Text(context.l10n.notDetermined)),
-      );
+    final serverTripId = widget.serverTripId;
+    if (serverTripId != null) {
+      return _ServerItinerary(tripId: serverTripId, title: widget.title, city: widget.city);
     }
     // Theo dõi thay đổi lịch trình (lên lịch lại, sửa tay).
     final state = AppScope.of(context);
@@ -102,6 +126,79 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
       },
     );
   }
+}
+
+/// RD-63 nhánh server (TASK-051 §4): đang tải, có lịch, chưa có lịch, lỗi, chuyến không còn, mất mạng.
+class _ServerItinerary extends ConsumerWidget {
+  const _ServerItinerary({required this.tripId, required this.title, required this.city});
+
+  final String tripId;
+  final String? title;
+  final String? city;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = savedItineraryProvider(tripId);
+    final value = ref.watch(provider);
+    final error = value.hasError && !value.isLoading ? value.error : null;
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(title: Text(title ?? context.l10n.notDetermined)),
+      body: switch (error) {
+        ApiFailure(code: 'ITINERARY_NOT_FOUND') => const _NoItinerary(onTripInfo: _openTripInfo),
+        ApiFailure(code: 'TRIP_NOT_FOUND') => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(context.l10n.tripNotFound, style: AppTypography.body, textAlign: TextAlign.center),
+          ),
+        ),
+        _ => AsyncStateView(
+          value: value,
+          isEmpty: (it) => it.days.isEmpty,
+          emptyMessage: L10n.tripIdle,
+          onRetry: () => ref.invalidate(provider),
+          data: (it) => DayPlanView(
+            days: itineraryPlanDays(it),
+            city: city ?? context.l10n.notDetermined,
+            planName: '',
+            start: it.days.first.date,
+            // `TripSummary` chưa có số người: hiện 1 như dòng "Chưa có số người" của page spec.
+            people: 1,
+            saved: true,
+            tripId: tripId,
+            serverBacked: true,
+          ),
+        ),
+      },
+    );
+  }
+
+  static void _openTripInfo(BuildContext context) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripInfoScreen()));
+}
+
+/// Khối "chuyến chưa có lịch" hiện có của RD-63: biểu tượng, câu, nút Thông tin chuyến.
+class _NoItinerary extends StatelessWidget {
+  const _NoItinerary({required this.onTripInfo});
+
+  final void Function(BuildContext context) onTripInfo;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.event_note, size: 48, color: AppColors.textMuted),
+          const SizedBox(height: 12),
+          Text(L10n.tripIdle, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 12),
+          FilledButton(onPressed: () => onTripInfo(context), child: const Text(L10n.infoTripInfo)),
+        ],
+      ),
+    ),
+  );
 }
 
 /// RD-22 rút gọn: đã chi trên ngân sách, còn lại, cảnh báo 80% và 100%.

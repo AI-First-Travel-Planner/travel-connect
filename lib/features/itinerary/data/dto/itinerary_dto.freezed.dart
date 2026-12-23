@@ -592,7 +592,7 @@ as List<LegDto>,
 /// @nodoc
 mixin _$ActivityDto {
 
- String get id; int get version; int get position; String get kind; String get date; String get startTime; String get endTime; int? get durationMinutes; PlaceDto get place; bool get isPinned; List<ActivityWarningDto> get warnings; ActivityBackupDto? get backup; String? get note; int? get budgetVnd;
+ String get id; int? get version; int? get position; String? get kind; String get date; String get startTime; String get endTime; int? get durationMinutes; PlaceDto get place; bool get isPinned; List<ActivityWarningDto> get warnings; ActivityBackupDto? get backup; String? get note; int? get budgetVnd;
 /// Create a copy of ActivityDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -630,7 +630,7 @@ abstract mixin class $ActivityDtoCopyWith<$Res>  {
   factory $ActivityDtoCopyWith(ActivityDto value, $Res Function(ActivityDto) _then) = _$ActivityDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, int version, int position, String kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
+ String id, int? version, int? position, String? kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
 });
 
 
@@ -647,13 +647,13 @@ class _$ActivityDtoCopyWithImpl<$Res>
 
 /// Create a copy of ActivityDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? version = null,Object? position = null,Object? kind = null,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? version = freezed,Object? position = freezed,Object? kind = freezed,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
   return _then(ActivityDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
-as int,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
-as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
-as String,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
+as String,version: freezed == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as int?,position: freezed == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
+as int?,kind: freezed == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as String?,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
 as String,startTime: null == startTime ? _self.startTime : startTime // ignore: cast_nullable_to_non_nullable
 as String,endTime: null == endTime ? _self.endTime : endTime // ignore: cast_nullable_to_non_nullable
 as String,durationMinutes: freezed == durationMinutes ? _self.durationMinutes : durationMinutes // ignore: cast_nullable_to_non_nullable
@@ -769,7 +769,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int version,  int position,  String kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ActivityDto() when $default != null:
 return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
@@ -790,7 +790,7 @@ return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int version,  int position,  String kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)  $default,) {final _that = this;
 switch (_that) {
 case _ActivityDto():
 return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
@@ -810,7 +810,7 @@ return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int version,  int position,  String kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,) {final _that = this;
 switch (_that) {
 case _ActivityDto() when $default != null:
 return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
@@ -825,13 +825,13 @@ return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_tha
 
 @JsonSerializable(explicitToJson: true)
 class _ActivityDto implements ActivityDto {
-  const _ActivityDto({required this.id, required this.version, required this.position, required this.kind, required this.date, required this.startTime, required this.endTime, this.durationMinutes, required this.place, required this.isPinned,  List<ActivityWarningDto> warnings = const <ActivityWarningDto>[], this.backup, this.note, this.budgetVnd}): _warnings = warnings;
+  const _ActivityDto({required this.id, this.version, this.position, this.kind, required this.date, required this.startTime, required this.endTime, this.durationMinutes, required this.place, required this.isPinned,  List<ActivityWarningDto> warnings = const <ActivityWarningDto>[], this.backup, this.note, this.budgetVnd}): _warnings = warnings;
   factory _ActivityDto.fromJson(Map<String, dynamic> json) => _$ActivityDtoFromJson(json);
 
 @override final  String id;
-@override final  int version;
-@override final  int position;
-@override final  String kind;
+@override final  int? version;
+@override final  int? position;
+@override final  String? kind;
 @override final  String date;
 @override final  String startTime;
 @override final  String endTime;
@@ -884,7 +884,7 @@ abstract mixin class _$ActivityDtoCopyWith<$Res> implements $ActivityDtoCopyWith
   factory _$ActivityDtoCopyWith(_ActivityDto value, $Res Function(_ActivityDto) _then) = __$ActivityDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, int version, int position, String kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
+ String id, int? version, int? position, String? kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
 });
 
 
@@ -901,13 +901,13 @@ class __$ActivityDtoCopyWithImpl<$Res>
 
 /// Create a copy of ActivityDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? version = null,Object? position = null,Object? kind = null,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? version = freezed,Object? position = freezed,Object? kind = freezed,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
   return _then(_ActivityDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
-as int,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
-as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
-as String,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
+as String,version: freezed == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as int?,position: freezed == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
+as int?,kind: freezed == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as String?,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
 as String,startTime: null == startTime ? _self.startTime : startTime // ignore: cast_nullable_to_non_nullable
 as String,endTime: null == endTime ? _self.endTime : endTime // ignore: cast_nullable_to_non_nullable
 as String,durationMinutes: freezed == durationMinutes ? _self.durationMinutes : durationMinutes // ignore: cast_nullable_to_non_nullable

@@ -33,6 +33,7 @@ class DayPlanView extends StatefulWidget {
     this.onChoose,
     this.onRedo,
     this.tripId,
+    this.serverBacked = false,
   });
 
   final List<PlanDay> days;
@@ -53,6 +54,10 @@ class DayPlanView extends StatefulWidget {
   /// Có khi là lịch đã lưu: bấm một nơi mở RD-57 (TASK-028).
   final String? tripId;
 
+  /// Lịch đọc từ máy chủ (TASK-051): máy chủ chưa có route sửa, nên thao tác sửa trên màn này chỉ báo
+  /// "chưa hỗ trợ" và giữ nguyên lịch; RD-57 ẩn các hàng chưa có dữ liệu.
+  final bool serverBacked;
+
   @override
   State<DayPlanView> createState() => DayPlanViewState();
 }
@@ -69,11 +74,27 @@ class DayPlanViewState extends State<DayPlanView> {
 
   static const _legMinutes = 15;
 
+  /// Lịch trên máy chủ chưa sửa được (TASK-051 FR-T051-5): báo rồi trả `true` để bỏ thao tác.
+  bool _blockedEdit() {
+    if (!widget.serverBacked) return false;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(context.l10n.itineraryEditUnsupported)));
+    return true;
+  }
+
   /// RD-57: sửa đi qua repository; khi quay lại vẽ lại từ dữ liệu đã đổi, kết quả xoá hiện kèm Hoàn tác.
   Future<void> _openDetail(Stop s) async {
     final tripId = widget.tripId!;
     final result = await Navigator.of(context).push<ActivityDetailResult>(
-      MaterialPageRoute(builder: (_) => ActivityDetailScreen(tripId: tripId, activityId: '${s.id}', city: widget.city)),
+      MaterialPageRoute(
+        builder: (_) => ActivityDetailScreen(
+          tripId: tripId,
+          activityId: s.activityId ?? '${s.id}',
+          city: widget.city,
+          serverBacked: widget.serverBacked,
+        ),
+      ),
     );
     if (!mounted) return;
     setState(() {});
@@ -149,7 +170,7 @@ class DayPlanViewState extends State<DayPlanView> {
   }
 
   void _swapStop(Stop s) {
-    if (s.kind != StopKind.eat) return;
+    if (s.kind != StopKind.eat || _blockedEdit()) return;
     final alternatives = ['Cao lầu Cô Sáu', 'Cơm gà Bà Lành', 'Mì Quảng Chú Năm', 'Bánh khọt Dì Tư']
         .where((n) => n != s.name)
         .toList();
@@ -185,6 +206,7 @@ class DayPlanViewState extends State<DayPlanView> {
   }
 
   void _addDay() {
+    if (_blockedEdit()) return;
     setState(() {
       _days.add(PlanDay(date: _dateOf(_days.length), stops: []));
       _day = _days.length - 1;
@@ -192,6 +214,7 @@ class DayPlanViewState extends State<DayPlanView> {
   }
 
   void _removeDay() {
+    if (_blockedEdit()) return;
     setState(() {
       _days.removeAt(_day);
       if (_days.isEmpty) _days.add(PlanDay(date: _dateOf(0), stops: []));
@@ -200,6 +223,7 @@ class DayPlanViewState extends State<DayPlanView> {
   }
 
   void _dayMenu() {
+    if (_blockedEdit()) return;
     final one = _days.length < 2;
     showAppSheet<void>(
       context: context,
@@ -341,6 +365,7 @@ class DayPlanViewState extends State<DayPlanView> {
   }
 
   void _addActivitySheet() {
+    if (_blockedEdit()) return;
     final ideas = ['Cà phê ven sông', 'Chợ đêm', 'Bảo tàng địa phương', 'Bãi biển'];
     showAppSheet<void>(
       context: context,

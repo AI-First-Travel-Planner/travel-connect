@@ -68,6 +68,15 @@ final class UnauthenticatedFailure extends Failure {
   String? get displayMessage => _firstNonBlank(messageVi, null);
 }
 
+/// Thao tác app chưa gửi được vì máy chủ chưa có route (vd sửa lịch trình, TASK-051 FR-T051-5).
+/// Lỗi của app với [code] nội bộ, không phải mã lỗi của contract; không gọi mạng. Là một [ApiFailure]
+/// (TASK-051 §11 A2) để các `switch` đầy đủ trên [Failure] không phải thêm nhánh.
+final class UnsupportedFailure extends ApiFailure {
+  const UnsupportedFailure() : super(code: unsupportedCode);
+
+  static const unsupportedCode = 'APP_UNSUPPORTED';
+}
+
 /// Một ô sai trong request; [field] là đường dẫn JSON (vd `interests[2]`).
 final class FieldError {
   const FieldError({required this.field, required this.code, required this.messageVi});

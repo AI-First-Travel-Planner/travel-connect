@@ -165,15 +165,14 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       showOfflineNeedsNetworkDialog(context, trip: row.title ?? context.l10n.notDetermined);
       return;
     }
-    if (trip != null) {
-      final state = source.state;
-      if (state.running case final job? when job.trip.id == trip.id) {
-        _push(PlanningScreen(draft: job.draft, existingJob: job));
-      } else if (state.results case final job? when job.trip.id == trip.id) {
-        _push(OptionsScreen(job: job));
-      } else {
-        _push(ItineraryScreen(trip: trip));
-      }
+    // Mọi dòng ở RD-11 là chuyến trên máy chủ (TASK-019): lượt AI đang chạy hoặc chờ chọn trong phiên vẫn mở
+    // RD-61, RD-62; còn lại đọc lịch từ máy chủ, không dùng lịch của AppState (TASK-051 FR-T051-2).
+    final state = source.state;
+    if (trip != null && state.running?.trip.id == trip.id) {
+      final job = state.running!;
+      _push(PlanningScreen(draft: job.draft, existingJob: job));
+    } else if (trip != null && state.results?.trip.id == trip.id) {
+      _push(OptionsScreen(job: state.results!));
     } else if (_range(row) == null) {
       _push(const TripInfoScreen());
     } else {

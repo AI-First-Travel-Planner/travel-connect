@@ -6,6 +6,8 @@ part 'itinerary_dto.g.dart';
 
 // DTO đọc đúng các field TASK-028 §5, TASK-029 §5 dùng từ `itinerary.md` v0.1-draft; field khác bỏ qua.
 // Enum giữ dạng chuỗi để mapper đổi giá trị lạ thành "chưa xác định" thay vì lỗi.
+// `itinerary-api.md` v0.11 (backend đang chạy) chưa có `version`, `position`, `kind`, `durationMinutes`, `backup`,
+// `note`, `budgetVnd` của hoạt động: đọc là tuỳ chọn, mapper suy khi vắng (TASK-051 FR-T051-1).
 
 @freezed
 abstract class ItineraryDto with _$ItineraryDto {
@@ -36,9 +38,9 @@ abstract class ActivityDto with _$ActivityDto {
   @JsonSerializable(explicitToJson: true)
   const factory ActivityDto({
     required String id,
-    required int version,
-    required int position,
-    required String kind,
+    int? version,
+    int? position,
+    String? kind,
     required String date,
     required String startTime,
     required String endTime,

@@ -134,7 +134,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(ValueKey(uuid)), findsOneWidget);
       await _tap(tester, find.descendant(of: find.byKey(ValueKey(uuid)), matching: find.text(trip.title)));
-      expect(tester.widget<ItineraryScreen>(find.byType(ItineraryScreen)).trip, same(trip));
+      // TASK-051 AC-10 (Sang chốt Type B 23/12): chuyến có ngày đi mở RD-63 đọc từ máy chủ, không dùng AppState.
+      final opened = tester.widget<ItineraryScreen>(find.byType(ItineraryScreen));
+      expect(opened.trip, isNull);
+      expect(opened.serverTripId, uuid);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       state.updateTrip(
@@ -273,7 +276,8 @@ void main() {
     await _tap(tester, find.text('Đà Nẵng · Hội An'));
     expect(find.byType(ItineraryScreen), findsOneWidget);
     expect(find.byIcon(Icons.tune), findsNothing);
-    expect(find.text('chưa xác định'), findsOneWidget);
+    // TASK-051 FR-T051-2 (Sang chốt Type B 23/12): màn summary không còn là khung "chưa xác định" mà đọc lịch từ máy chủ.
+    expect(tester.widget<ItineraryScreen>(find.byType(ItineraryScreen)).serverTripId, isNotNull);
   });
 
   group('Lịch trình đã lưu (RD-63)', () {

@@ -226,4 +226,8 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get commonIdempotencyInProgress =>
       'Yêu cầu trước đang được xử lý, vui lòng chờ.';
+
+  @override
+  String get itineraryEditUnsupported =>
+      'Chưa sửa được lịch trình trên máy chủ. Tính năng sẽ có ở bản sau.';
 }
