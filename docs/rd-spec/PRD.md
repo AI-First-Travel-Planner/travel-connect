@@ -515,7 +515,7 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
 - **Input/Output:** Nơi (có sẵn, nhập tay hoặc ghim), ngày, giờ → hoạt động mới.
 - **AC:**
   - AC-LT-30.1 — Given chưa gõ Then danh sách theo loại đang chọn; đang gõ thì tìm trong mọi loại.
-  - AC-LT-30.2 — Given gõ không dấu (vd "bien") Then ra nơi có dấu tương ứng; gõ có dấu thì so đúng dấu.
+  - AC-LT-30.2 — Given gõ không dấu (vd "bien") hoặc có dấu (vd "biển") Then so tên nơi sau khi bỏ dấu ở cả hai phía, ra mọi nơi khớp; gõ "biển" có thể ra cả nơi tên có "biên" (Sang chốt 24/12, theo staging; bản trước: gõ có dấu thì so đúng dấu).
   - AC-LT-30.3 — Given không có kết quả Then ghi "Không tìm thấy địa điểm phù hợp trong dữ liệu của <thành phố>." kèm lối nhập thủ công và ghim vị trí.
   - AC-LT-30.4 — Given nhập thủ công (RD-18g) Then cần tên; nơi không có toạ độ thì giờ di chuyển ghi "chưa xác định".
   - AC-LT-30.5 — Given ghim vị trí (RD-18h) Then ghim đứng giữa, người dùng kéo bản đồ; vị trí ghim là toạ độ của nơi.
