@@ -13,11 +13,14 @@ import 'package:travel_connect/core/shared/destinations/state/destination_catalo
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/features/auth/data/unconfigured_identity_client.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary_options/data/remote_planner_repository.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_create_repository.dart';
+import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
+import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 
 import '../../support/auth_mocks.dart';
@@ -132,6 +135,24 @@ void main() {
 
       expect(dev.read(tripCreateRepositoryProvider), isA<RemoteTripCreateRepository>());
       expect(remote.read(tripCreateRepositoryProvider), isA<RemoteTripCreateRepository>());
+    });
+
+    // TASK-026 · TC-20: đọc và sửa chuyến qua `GET`, `PATCH /trip/trips/{id}` ở cả hai bản.
+    test('cả hai bản đều sửa chuyến qua RemoteTripEditRepository', () {
+      final dev = ProviderContainer(overrides: devOverridesWith(const UnconfiguredIdentityClient()));
+      final remote = ProviderContainer(overrides: remoteOverridesWith(const UnconfiguredIdentityClient()));
+      addTearDown(dev.dispose);
+      addTearDown(remote.dispose);
+
+      expect(dev.read(tripEditRepositoryProvider), isA<RemoteTripEditRepository>());
+      expect(remote.read(tripEditRepositoryProvider), isA<RemoteTripEditRepository>());
+    });
+
+    test('provider sửa chuyến không override thì ném UnimplementedError', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      expect(() => container.read(tripEditRepositoryProvider), throwsA(_unimplemented));
     });
 
     // TASK-021 · TC-20: lượt lên lịch qua `plan-jobs` ở cả hai bản.
