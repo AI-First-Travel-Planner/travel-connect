@@ -109,9 +109,12 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
         final tripId = _job.serverTripId!;
         final title = _job.trip.title;
         final city = _job.trip.destinations.firstOrNull?.name;
+        final localTrip = _job.trip;
         navigator.popUntil((r) => r.isFirst);
         navigator.push(
-          MaterialPageRoute<void>(builder: (_) => ItineraryScreen.server(tripId: tripId, title: title, city: city)),
+          MaterialPageRoute<void>(
+            builder: (_) => ItineraryScreen.server(tripId: tripId, title: title, city: city, localTrip: localTrip),
+          ),
         );
         messenger
           ..removeCurrentSnackBar()

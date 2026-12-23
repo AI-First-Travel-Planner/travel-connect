@@ -89,7 +89,7 @@ extension ActivityDtoMapper on ActivityDto {
         date: parseDate(date),
         startTime: parseClock(startTime),
         endTime: parseClock(endTime),
-        durationMinutes: durationMinutes ?? (kind == null ? parseClock(endTime) - parseClock(startTime) : null),
+        durationMinutes: durationMinutes ?? (kind == null ? _span(startTime, endTime) : null),
         place: place.toDomain(),
         isPinned: isPinned,
         warnings: [
@@ -104,6 +104,12 @@ extension ActivityDtoMapper on ActivityDto {
         note: note,
         budgetVnd: budgetVnd,
       );
+}
+
+/// Giờ kết thúc trừ giờ bắt đầu; kết thúc trước bắt đầu thì chưa biết (`null`), không trả số âm.
+int? _span(String start, String end) {
+  final minutes = parseClock(end) - parseClock(start);
+  return minutes < 0 ? null : minutes;
 }
 
 extension PlaceDtoMapper on PlaceDto {

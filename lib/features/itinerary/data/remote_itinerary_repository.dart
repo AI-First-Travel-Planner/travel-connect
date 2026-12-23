@@ -3,7 +3,6 @@ import '../../../core/result/result.dart';
 import '../domain/itinerary.dart';
 import '../domain/itinerary_repository.dart';
 import 'itinerary_api.dart';
-import 'itinerary_mapper.dart';
 
 /// Lịch trình đã lưu trên `travel-backend`, chỉ đọc. Lỗi giữ nguyên `Failure` của `ApiClient`.
 /// Backend chưa có route sửa (B-13): mọi hàm sửa trả [UnsupportedFailure], không gọi mạng (TASK-051 FR-T051-5).
@@ -15,10 +14,7 @@ class RemoteItineraryRepository implements ItineraryRepository {
   static const _unsupported = Err<Never>(UnsupportedFailure());
 
   @override
-  Future<Result<Itinerary>> load(String tripId) async => switch (await _api.getItinerary(tripId)) {
-    Ok(:final value) => Ok(value.toDomain()),
-    Err(:final failure) => Err(failure),
-  };
+  Future<Result<Itinerary>> load(String tripId) => _api.getItinerary(tripId);
 
   @override
   Future<Result<ItineraryEdit>> updateActivity(String tripId, String activityId, ActivityPatch patch) async =>

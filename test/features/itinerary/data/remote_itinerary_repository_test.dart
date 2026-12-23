@@ -225,6 +225,31 @@ void main() {
     });
   });
 
+  test('TC-05 (b): body lạ (giờ sai dạng) → ServerFailure, không ném exception (rule 04)', () async {
+    final (repo, _) = _repo(
+      (_) => _json(
+        _itinerary([
+          _day('2026-12-01', 1, [_activity('a-1', 'xx', '10:30')]),
+        ]),
+      ),
+    );
+
+    expect(((await repo.load(_tripId)) as Err).failure, isA<ServerFailure>());
+  });
+
+  test('TC-01 (b): giờ kết thúc trước giờ bắt đầu → thời lượng chưa biết (null), không âm', () async {
+    final (repo, _) = _repo(
+      (_) => _json(
+        _itinerary([
+          _day('2026-12-01', 1, [_activity('a-1', '22:00', '01:00')]),
+        ]),
+      ),
+    );
+
+    final a = ((await repo.load(_tripId)) as Ok<Itinerary>).value.days.single.activities.single;
+    expect(a.durationMinutes, isNull);
+  });
+
   test('TC-06: mọi hàm sửa trả UnsupportedFailure, không gửi request nào', () async {
     final (repo, adapter) = _repo((_) => _json(_itinerary([])));
     final date = DateTime(2026, 12, 1);

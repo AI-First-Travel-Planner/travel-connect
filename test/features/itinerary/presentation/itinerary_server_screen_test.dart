@@ -23,6 +23,7 @@ import 'package:travel_connect/features/itinerary/presentation/activity_detail_s
 import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
+import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -216,16 +217,47 @@ void main() {
       expect(find.text(_vi.stateRetry), findsOneWidget);
     });
 
-    _test('404 ITINERARY_NOT_FOUND → khối chuyến chưa có lịch + Thông tin chuyến, không báo lỗi', (tester) async {
+    _test('404 ITINERARY_NOT_FOUND, không có chuyến cục bộ → khối chưa có lịch, ẩn Thông tin chuyến, không báo lỗi', (
+      tester,
+    ) async {
       final repo = _Repo()
         ..replies.add(() => const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND', messageVi: 'Chuyến đi chưa có lịch trình.')));
       await tester.pumpWidget(_host(_server, repo: repo));
       await tester.pumpAndSettle();
 
       expect(find.text(L10n.tripIdle), findsOneWidget);
-      expect(find.text(L10n.infoTripInfo), findsOneWidget);
+      expect(find.text(L10n.infoTripInfo), findsNothing, reason: 'Sang chốt 23/12: không mở form trống');
       expect(find.text(_vi.stateErrorMessage), findsNothing);
       expect(find.text('Chuyến đi chưa có lịch trình.'), findsNothing);
+    });
+
+    _test('404 ITINERARY_NOT_FOUND, có chuyến cục bộ → Thông tin chuyến mở RD-31 của đúng chuyến đó', (tester) async {
+      final state = AppState();
+      final trip = state.addTrip(
+        TripDraft(
+          destinations: const [Destination(name: 'Huế', province: 'Huế')],
+          start: DateTime(2026, 12, 20),
+          end: DateTime(2026, 12, 21),
+        ),
+      );
+      final repo = _Repo()..replies.add(() => const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND')));
+      await tester.pumpWidget(
+        _host(ItineraryScreen.server(tripId: _tripId, title: 'Huế', localTrip: trip), repo: repo, state: state),
+      );
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.text(L10n.infoTripInfo));
+
+      expect(tester.widget<TripInfoScreen>(find.byType(TripInfoScreen)).existingTrip, same(trip));
+    });
+
+    _test('200 nhưng không có ngày nào → cùng khối chuyến chưa có lịch', (tester) async {
+      final repo = _Repo()..replies.add(() => Ok(Itinerary(tripId: _tripId, version: 1, days: const [])));
+      await tester.pumpWidget(_host(_server, repo: repo));
+      await tester.pumpAndSettle();
+
+      expect(find.text(L10n.tripIdle), findsOneWidget);
+      expect(find.text(L10n.infoTripInfo), findsNothing);
     });
 
     _test('404 TRIP_NOT_FOUND → Không tìm thấy chuyến đi, không có Thử lại', (tester) async {

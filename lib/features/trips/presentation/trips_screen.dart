@@ -176,7 +176,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     } else if (_range(row) == null) {
       _push(const TripInfoScreen());
     } else {
-      _push(ItineraryScreen.summary(summary: row));
+      _push(ItineraryScreen.summary(summary: row, localTrip: trip));
     }
   }
 
