@@ -17,6 +17,13 @@ Sau đó Sang: "ok, sửa PRD ở PR riêng". Không treo hard rule nào: PRD �
 - AC-KP-64.2: chép hỏi ngày đi và ngân sách.
 - Mục 11: thêm việc design RD-71e, RD-14c, RD-08 (chép), RD-13m.
 
+## Sửa theo review lần 1 (trên `d7112c5`, CHANGES-REQUESTED)
+- AC-KP-64.2: ngày đi và ngân sách **bắt buộc**, số người tuỳ chọn (`community-api.md` §2.9 đã ký), bỏ "bỏ trống được".
+- AC-AI-22.6: ví dụ đổi sang "Chủ chuyến vừa gửi từ máy khác" (chỉ Chủ chuyến tạo lượt, AC-AI-22.7).
+- Bản cũ còn sót, đổi theo `version` cả lịch: mô tả FR-CD-47, AC-CD-47.3, Input/Output FR-LT-25, AC-TK-13.4; mô hình dữ liệu chuyển `version` từ Hoạt động sang Lịch trình.
+- NFR-17: khoá đăng nhập do Firebase đặt.
+- AC-LT-25.7, RD-13m: bỏ lựa chọn "áp lại thay đổi lên bản mới" (có thể đè bản mới), theo `itinerary-api.md` §2.8 "tải lại, không ghi đè". AC-CD-48.4: bỏ "lối tắt Ngày đi" (UX chưa có trong RD-14c).
+
 ## Không sửa, vì PRD không ghi
 - Tối ưu đồng bộ: PRD không ghi chạy nền; AC-LT-34.1 "đang tính" vẫn đúng.
 - App Links: PRD đã ghi không App Links (AC-CD-48.6, OQ-23).

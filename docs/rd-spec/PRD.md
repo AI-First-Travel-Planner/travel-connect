@@ -263,7 +263,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
   - AC-TK-13.1 — Given chuyến đã tải trước When mất mạng Then xem và sửa được; danh sách chuyến ghi rõ chuyến nào dùng được (RD-39i).
   - AC-TK-13.2 — Given đang mất mạng When mở phần cần mạng (AI, Khám phá) Then hiện RD-39k, không hiện lỗi chung.
   - AC-TK-13.3 — Given hàng đợi có thay đổi When có mạng lại Then gửi theo đúng thứ tự thao tác, mỗi thao tác giữ khoá chống trùng.
-  - AC-TK-13.4 — Given người khác đã sửa cùng hoạt động When gửi Then hiện RD-39h cho chọn bản giữ, không tự chọn.
+  - AC-TK-13.4 — Given người khác đã lưu lịch sau lần mình tải (khác `version` của lịch, NFR-13) When gửi Then hiện RD-39h cho chọn bản giữ, không tự chọn.
   - AC-TK-13.5 — Given bản lưu trên máy When lưu Then được mã hoá (journal mục 9).
 - **Business rules áp dụng:** R-00.4, R-07.6.
 - **Phụ thuộc:** FR-CD-47.
@@ -401,7 +401,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
   - AC-AI-22.3 — Given mở từ lịch đã lưu Then ghi "Lịch đang dùng chỉ đổi khi bạn chọn phương án mới."; mở từ RD-62 thì ghi "Kết quả mới sẽ thay ba phương án này."
   - AC-AI-22.4 — Given còn lượt When gửi Then trừ một lượt, sang FR-AI-19; ba phương án cũ và các lần báo trên chúng bị bỏ.
   - AC-AI-22.5 — Given hết lượt Then bảng ghi "Hết lượt lên lịch hôm nay…" (RD-62f), không gửi được (R-00.3).
-  - AC-AI-22.6 — Given chuyến này đang có lượt chạy (vd người đi cùng vừa gửi) When gửi Then báo "AI đang lên lịch cho chuyến này. Bạn đợi một chút nhé", mở lượt đang chạy, không trừ lượt (R-03.1; Sang chốt 23/12, theo staging).
+  - AC-AI-22.6 — Given chuyến này đang có lượt chạy (vd Chủ chuyến vừa gửi từ máy khác) When gửi Then báo "AI đang lên lịch cho chuyến này. Bạn đợi một chút nhé", mở lượt đang chạy, không trừ lượt (R-03.1; Sang chốt 23/12, theo staging).
   - AC-AI-22.7 — Given người dùng là Người sửa hoặc Người xem Then không có nút lên lịch lại. (OQ-19)
 - **Business rules áp dụng:** R-00.3, R-03.1, R-03.10, R-05.3.
 - **Phụ thuộc:** FR-AI-19; nhóm C (cố định hoạt động).
@@ -446,7 +446,7 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
 ### FR-LT-25 — Sửa hoạt động
 - **Mô tả:** Thêm, xoá, đổi giờ, chuyển ngày, đổi thứ tự (giữ lâu rồi kéo), cố định một hoạt động. Trùng giờ hoặc ngoài giờ mở cửa thì cảnh báo và gợi ý giờ khác, không chặn lưu. Mỗi sửa hoàn tác được.
 - **Actor:** EU (CC, NS).
-- **Input/Output:** Thao tác sửa trên một hoạt động → lịch cập nhật, mỗi hoạt động một `version`.
+- **Input/Output:** Thao tác sửa trên một hoạt động → lưu cả lịch kèm `version` của lịch (NFR-13) → lịch cập nhật.
 - **AC:**
   - AC-LT-25.1 — Given đổi giờ ở bảng chọn giờ (M01) Then hoạt động nằm đúng chỗ theo giờ mới, báo "Bắt đầu lúc HH:MM" kèm Hoàn tác.
   - AC-LT-25.2 — Given giờ mới trùng nơi khác hoặc ngoài giờ mở cửa Then ghi "Trùng giờ với <tên>" hoặc "Ngoài giờ mở cửa (HH:MM – HH:MM)" và gợi ý giờ gần nhất hợp lệ; không có giờ hợp lệ thì không gợi ý; vẫn lưu được (R-05.2).
@@ -454,7 +454,7 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
   - AC-LT-25.4 — Given chuyển sang ngày khác Then đặt vào ngày đó theo đúng thứ tự giờ, báo "Đã chuyển sang ngày N" kèm Hoàn tác.
   - AC-LT-25.5 — Given xoá một hoạt động Then hỏi "Xoá hoạt động <tên>?" kèm "Các nơi khác giữ nguyên giờ."; xoá xong báo "Đã xoá" kèm Hoàn tác.
   - AC-LT-25.6 — Given bấm Cố định Then hoạt động giữ nguyên ngày và giờ khi lên lịch lại hoặc tối ưu (R-05.3).
-  - AC-LT-25.7 — Given người khác đã lưu lịch sau lần mình tải (khác `version` của lịch) When lưu Then báo ngay trên lịch, tải bản mới nhất; người dùng chọn giữ bản mới hoặc áp lại thay đổi của mình lên bản mới. Hai người sửa hai hoạt động khác nhau cũng xung đột (R-07.6, NFR-13; Sang chốt 23/12, theo staging; bản trước: chỉ xung đột khi cùng một hoạt động).
+  - AC-LT-25.7 — Given người khác đã lưu lịch sau lần mình tải (khác `version` của lịch) When lưu Then không ghi đè: báo ngay trên lịch, tải bản mới nhất, người dùng làm lại thay đổi của mình trên bản mới nếu vẫn muốn (`itinerary-api.md` §2.8). Hai người sửa hai hoạt động khác nhau cũng xung đột (R-07.6, NFR-13; Sang chốt 23/12, theo staging; bản trước: chỉ xung đột khi cùng một hoạt động).
 - **Business rules áp dụng:** R-05.1 → R-05.3, R-07.6.
 - **Phụ thuộc:** E-06 (giờ mở cửa).
 - **Priority:** Must · SOW.
@@ -737,12 +737,12 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
 - **Nguồn:** F-46; UF-07; RD-13e–13h, 03b; man-13.
 
 ### FR-CD-47 — Nhật ký thay đổi, hai người cùng sửa
-- **Mô tả:** Tab Hoạt động ghi việc người khác thêm hoặc sửa trong chuyến. Hai người sửa cùng một hoạt động thì báo ngay trên lịch, người dùng chọn bản giữ lại.
+- **Mô tả:** Tab Hoạt động ghi việc người khác thêm hoặc sửa trong chuyến. Hai người cùng sửa lịch (khác `version` của lịch) thì báo ngay trên lịch như AC-LT-25.7.
 - **Actor:** EU (thành viên chuyến).
 - **AC:**
   - AC-CD-47.1 — Given chưa có thay đổi Then ghi "Chưa có hoạt động" và "Những gì người khác thêm hoặc sửa trong chuyến sẽ hiện ở đây."
   - AC-CD-47.2 — Given hai người cùng sửa lịch (khác `version` của lịch, AC-LT-25.7) Then báo trên lịch trình (RD-13m), người dùng chọn bản giữ; không ai mất phần mình sửa mà không biết (R-07.6).
-  - AC-CD-47.3 — Given sửa khác hoạt động Then không xung đột, cả hai cùng lưu.
+  - AC-CD-47.3 — Given hai người sửa hai hoạt động khác nhau Then người lưu sau vẫn gặp xung đột theo `version` của lịch (AC-LT-25.7); không ai mất phần mình sửa mà không biết (Sang chốt 23/12, theo staging; bản trước: không xung đột, cả hai cùng lưu).
   - AC-CD-47.4 — Given sửa lúc mất mạng rồi có mạng lại Then áp dụng như AC-CD-47.2 (R-00.4, RD-39h).
 - **Business rules áp dụng:** R-07.6, R-00.4, NFR-13, NFR-14.
 - **Priority:** Should · SOW.
@@ -755,7 +755,7 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
   - AC-CD-48.1 — Given chuyến mới Then mức Riêng tư (R-08.1).
   - AC-CD-48.2 — Given chọn Chỉ link Then có link, "Đã chép link" khi chép; về Riêng tư thì mọi link đã gửi hết hiệu lực, báo "Link cũ không mở được nữa"; bật lại là link mới (R-08.3).
   - AC-CD-48.3 — Given bật tắt "Ngày đi" và "Chi phí" (RD-14c) Then người xem luôn thấy lịch trình; tắt Ngày đi thì không thấy ngày nào, tắt Chi phí thì không thấy tiền nào (R-08.7; Sang chốt 23/12, theo staging; bản trước: chọn 4 phần lịch trình, chi phí, bản đồ, kỷ niệm). Chi phí hiện số đã chi nếu có, chưa thì số ước tính.
-  - AC-CD-48.4 — Given đăng lên Khám phá Then bài dựng thẳng từ chuyến, luôn khớp lịch trình và mức xem hiện tại; chuyến chưa kết thúc mà đang bật Ngày đi thì nhắc người lạ sẽ biết bạn đang ở đâu, kèm lối tắt Ngày đi (R-08.2; Sang chốt 23/12, theo staging).
+  - AC-CD-48.4 — Given đăng lên Khám phá Then bài dựng thẳng từ chuyến, luôn khớp lịch trình và mức xem hiện tại; chuyến chưa kết thúc mà đang bật Ngày đi thì nhắc người lạ sẽ biết bạn đang ở đâu (R-08.2; Sang chốt 23/12, theo staging).
   - AC-CD-48.5 — Given chuyến chưa có lịch trình Then không chia sẻ được (RD-14g).
   - AC-CD-48.6 — Given người nhận mở link Then link mở trang web của Backend chỉ có nút "Mở app" và "Tải từ Google Play", không hiện nội dung chuyến; không dùng App Links, khớp rule 02 (Sang chốt OQ-23 ngày 15/12); trong app mới xem được chuyến (R-08.4).
 - **Business rules áp dụng:** R-08.1 → R-08.4, R-08.7.
@@ -944,7 +944,7 @@ Quy tắc chung của nhóm E: người đã chặn nhau không thấy bài, tra
 - **Actor:** EU.
 - **AC:**
   - AC-KP-64.1 — Given xem Then chỉ thấy những phần người đăng cho xem (R-08.7).
-  - AC-KP-64.2 — Given chép Then hỏi ngày đi (không trước hôm nay; điền sẵn ngày gốc nếu người đăng cho xem và chưa qua) và ngân sách (bỏ trống được), rồi báo "Đã chép vào Chuyến đi của tôi"; đã chép rồi thì mở lại bản đã chép, không hỏi lại, không tạo bản trùng (R-08.5; Sang chốt 23/12, theo staging; bản trước: chép ngay, ngày mai).
+  - AC-KP-64.2 — Given chép Then hỏi ngày đi (không trước hôm nay; điền sẵn ngày gốc nếu người đăng cho xem và chưa qua) và ngân sách (bắt buộc cả hai), số người (tuỳ chọn) theo RD-31 (`community-api.md` §2.9 đã ký), rồi báo "Đã chép vào Chuyến đi của tôi"; đã chép rồi thì mở lại bản đã chép, không hỏi lại, không tạo bản trùng (R-08.5; Sang chốt 23/12, theo staging; bản trước: chép ngay, ngày mai).
   - AC-KP-64.3 — Given nhờ AI chỉnh Then mở ra đã chọn sẵn theo chuyến gốc; dùng một lượt lên lịch; ba bản chỉnh dựng từ lịch gốc, không giữ được hết thì ghi rõ đã bỏ gì (R-08.6).
   - AC-KP-64.4 — Given chuyến khác đang có lượt AI chạy When nhờ AI chỉnh Then vẫn chạy: bản chỉnh là chuyến mới, có lượt riêng (R-03.1; Sang chốt 23/12, theo staging).
   - AC-KP-64.5 — Given Trang chủ "Lịch trình mọi người đã đi" When bấm "Dùng lịch này" Then như AC-KP-64.3, RD-62 ghi "3 phương án từ lịch của <tên>".
@@ -1252,7 +1252,7 @@ Quy tắc chung của nhóm F: quản trị viên đăng nhập ở AD-01, bắt
 | NFR-14 | Audit trail | Mọi thao tác quản trị ghi nhật ký chỉ đọc, ghi trước và sau khi đổi giá trị. Thay đổi trong chuyến chung ghi nhật ký thay đổi | R-14.10, R-07.6 |
 | NFR-15 | Data retention | Xoá tài khoản: dữ liệu chính xoá ngay; bản sao lưu và nhật ký hệ thống xoá trong tối đa 30 ngày. Thời gian lưu nhật ký quản trị `[chờ xác nhận — OQ-10]` (đề xuất 1 năm) | RD-74, journal mục 24 |
 | NFR-16 | Backup / recovery | `[chờ xác nhận — OQ-11]` | nguồn im lặng |
-| NFR-17 | Rate limit | Hạn mức AI theo ngày (mặc định 5 lần lên lịch · 30 câu trợ lý · 10 lần quét, đề xuất chưa đo); khoá đăng nhập 15 phút sau 5 lần sai. Chặn lạm dụng ở đăng ký, quên mật khẩu, xoá trên web, gửi lại email `[chờ xác nhận — OQ-12]` | R-00.3, R-01.4 |
+| NFR-17 | Rate limit | Hạn mức AI theo ngày (mặc định 5 lần lên lịch · 30 câu trợ lý · 10 lần quét, đề xuất chưa đo); khoá đăng nhập khi sai mật khẩu nhiều lần do Firebase đặt (AC-TK-05.1). Chặn lạm dụng ở đăng ký, quên mật khẩu, xoá trên web, gửi lại email `[chờ xác nhận — OQ-12]` | R-00.3, R-01.4 |
 
 ## Mục 5 — Data entities
 
@@ -1271,8 +1271,8 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 | Phương án | thứ tự máy chủ trả, tên kiểu đi, các ngày và hoạt động, ước tính chi phí, phần "chưa gồm", là phương án thay thế không, danh sách vi phạm, bản đã chỉnh trước khi chọn | n-1 Lượt lên lịch | — | F-20, R-03.11 |
 | Báo phương án | phương án, lý do, lúc gửi | n-1 Phương án, n-1 Tài khoản | — | F-21 |
 | Hạn mức AI theo ngày | người dùng, ngày (giờ Việt Nam), loại (lên lịch · trợ lý · quét hoá đơn), số lượt đã dùng | n-1 Tài khoản | — | R-00.3, journal mục 22 |
-| Lịch trình | các ngày (theo thứ tự, ngày trống được), mục "gợi ý chưa xếp giờ", chỗ ở đang chọn | 1-1 Chuyến đi, 1-n Hoạt động, 1-n Chặng | — | F-24, F-26, F-27 |
-| Hoạt động | nơi (có sẵn · nhập tay · ghim, toạ độ có thể trống), loại (tham quan · quán · chỗ ở · tour), ngày, giờ bắt đầu, thời lượng, cố định, dự phòng, ghi chú, ngân sách, 3 lựa chọn (quán, chỗ ở), `version` | n-1 Lịch trình | toạ độ do người dùng ghim | F-25, F-28 → F-30 |
+| Lịch trình | các ngày (theo thứ tự, ngày trống được), mục "gợi ý chưa xếp giờ", chỗ ở đang chọn, `version` (NFR-13) | 1-1 Chuyến đi, 1-n Hoạt động, 1-n Chặng | — | F-24, F-26, F-27 |
+| Hoạt động | nơi (có sẵn · nhập tay · ghim, toạ độ có thể trống), loại (tham quan · quán · chỗ ở · tour), ngày, giờ bắt đầu, thời lượng, cố định, dự phòng, ghi chú, ngân sách, 3 lựa chọn (quán, chỗ ở) | n-1 Lịch trình | toạ độ do người dùng ghim | F-25, F-28 → F-30 |
 | Chặng | từ, tới, phương tiện (8 loại), thời gian, quãng đường, chi phí; chặng tự nhập có giờ đi, giờ tới, ngày tới | n-1 Lịch trình | — | F-31, F-32 |
 | Cuộc trò chuyện La Cà | chuyến (có thể trống), các tin (câu hỏi, ảnh, câu trả lời, đề xuất sửa lịch kèm trạng thái đồng ý), lúc tạo | n-1 Tài khoản, n-1 Chuyến đi | ảnh người dùng gửi | F-37 |
 | Ghi nhớ La Cà | từng điều nhớ, lúc ghi; công tắc bật tắt | n-1 Tài khoản | sở thích cá nhân | F-38 |
@@ -1539,7 +1539,7 @@ Tầng ràng buộc: 90 mã F của FL v1.6. Đủ 7 nhóm:
 | RD-71e | Câu khoá bỏ "5 lần", "15 phút": Firebase đặt mức khoá | AC-TK-05.1 (Sang chốt 23/12) |
 | RD-14c | Thay bốn ô chọn phần bằng hai công tắc "Ngày đi", "Chi phí"; lịch trình luôn hiện | AC-CD-48.3 (Sang chốt 23/12) |
 | RD-08 (chép) | Thêm bước hỏi ngày đi và ngân sách trước khi chép | AC-KP-64.2 (Sang chốt 23/12) |
-| RD-13m | Câu xung đột theo cả lịch: người khác vừa lưu lịch, chọn giữ bản mới hoặc áp lại thay đổi của mình | AC-LT-25.7 (Sang chốt 23/12) |
+| RD-13m | Câu xung đột theo cả lịch: người khác vừa lưu lịch, tải bản mới, không ghi đè | AC-LT-25.7 (Sang chốt 23/12) |
 | RD-01 | Gửi từ Trang chủ khi chưa chọn số người: thêm bước hỏi số người một lần như RD-31m (prototype chỉ hỏi ở RD-31) | R-03.2, UF-03 |
 
 **Hạng mục kỹ thuật cần ADR-AP (rule 02, hard rule #5 và #6):** chưa chọn package, chưa ghim, chưa duyệt.
