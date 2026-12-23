@@ -6,6 +6,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -490,7 +491,7 @@ class _OptionCard extends StatelessWidget {
       curve: AppMotion.easeStandard,
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         boxShadow: AppShadows.card,
         border: open ? Border.all(color: AppColors.primary, width: 2) : null,
       ),

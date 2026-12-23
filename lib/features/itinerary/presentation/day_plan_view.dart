@@ -1060,7 +1060,7 @@ class _EditStopSheetState extends State<_EditStopSheet> {
     return Expanded(
       child: InkWell(
         onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(

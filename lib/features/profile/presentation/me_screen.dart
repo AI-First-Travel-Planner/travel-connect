@@ -96,7 +96,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
               height: 320,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   boxShadow: AppShadows.card,
                 ),
                 child: VisitedMap(

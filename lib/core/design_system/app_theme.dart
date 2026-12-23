@@ -63,7 +63,7 @@ abstract final class AppTheme {
         color: c.surface,
         elevation: AppElevation.card,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+          borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(

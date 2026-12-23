@@ -234,7 +234,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           child: Container(
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               boxShadow: AppShadows.card,
             ),
             clipBehavior: Clip.antiAlias,
@@ -401,7 +401,7 @@ class _LikeCard extends StatelessWidget {
       label: label,
       child: Material(
         color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -442,7 +442,7 @@ class _LikeCard extends StatelessWidget {
                 IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                       border: Border.all(color: AppColors.primary, width: 4),
                     ),
                   ),
@@ -471,12 +471,12 @@ class _StyleButton extends StatelessWidget {
       child: Material(
         color: on ? AppColors.surfaceVariant : AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: on ? BorderSide(color: AppColors.primary, width: 2) : BorderSide.none,
         ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: Container(
             constraints: const BoxConstraints(minHeight: 58),
             alignment: Alignment.center,

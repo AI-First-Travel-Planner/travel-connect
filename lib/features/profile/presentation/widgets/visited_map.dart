@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/tokens/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_illustration.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
@@ -78,7 +79,7 @@ class VisitedMap extends StatelessWidget {
         final pins = groupPins(cities, z);
 
         return ClipRRect(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: ColoredBox(
             color: AppIllustration.mapSea,
             child: Stack(
@@ -217,7 +218,7 @@ class _Pin extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       decoration: BoxDecoration(
                         color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(11),
+                        borderRadius: BorderRadius.circular(AppMetrics.pill),
                       ),
                       child: Text(
                         '${cities.length}',
@@ -233,7 +234,7 @@ class _Pin extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: Text(label, style: AppTypography.bodySm.copyWith(color: AppColors.textPrimary)),
                     ),

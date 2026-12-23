@@ -211,7 +211,7 @@ class _EditSheetState extends ConsumerState<EditSheet> {
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
             decoration: BoxDecoration(
               color: AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Row(
               children: [
@@ -300,7 +300,7 @@ class _EditSheetState extends ConsumerState<EditSheet> {
                       filled: true,
                       fillColor: AppColors.surfaceVariant,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                         borderSide: BorderSide.none,
                       ),
                     ),

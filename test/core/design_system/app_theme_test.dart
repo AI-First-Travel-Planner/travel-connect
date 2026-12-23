@@ -48,7 +48,8 @@ void main() {
   test('khoảng cách, bo góc, độ nổi, lề theo MASTER §3.3', () {
     expect([AppSpace.s1, AppSpace.s2, AppSpace.s3, AppSpace.s4, AppSpace.s5, AppSpace.s6],
         [4, 8, 12, 16, 24, 32]);
-    expect([AppRadius.sm, AppRadius.md, AppRadius.lg], [4, 8, 16]);
+    // Sang chốt 22/12: theo MASTER §3.3 radius.sm/md/lg = 8/16/24.
+    expect([AppRadius.sm, AppRadius.md, AppRadius.lg], [8, 16, 24]);
     expect([AppElevation.card, AppElevation.sheet, AppElevation.dialog], [1, 3, 6]);
     expect(AppSize.layoutGutter, 16);
   });
@@ -89,7 +90,7 @@ void main() {
     expect(
         theme.cardTheme.shape,
         const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppRadius.md))));
+            borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg))));
     expect(theme.bottomSheetTheme.elevation, AppElevation.sheet);
     expect(
         theme.bottomSheetTheme.shape,

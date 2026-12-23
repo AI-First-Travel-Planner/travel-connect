@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/tokens/app_colors.dart';
+import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/strings.dart';
 import 'widgets/visited_map.dart';
@@ -84,7 +85,7 @@ class _BigMapScreenState extends State<BigMapScreen> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
                       child: Text(
                         L10n.meBeenTo(widget.cities.length),
@@ -102,7 +103,7 @@ class _BigMapScreenState extends State<BigMapScreen> {
               bottom: 32,
               child: Material(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(26),
+                borderRadius: BorderRadius.circular(AppRadius.lg),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

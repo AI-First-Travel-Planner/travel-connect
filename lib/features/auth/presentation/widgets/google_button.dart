@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/design_system/tokens/app_colors.dart';
+import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 
 class GoogleButton extends StatelessWidget {
@@ -19,7 +20,7 @@ class GoogleButton extends StatelessWidget {
         child: Material(
           color: AppColors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             side: BorderSide(color: AppColors.border, width: 1.5),
           ),
           clipBehavior: Clip.antiAlias,

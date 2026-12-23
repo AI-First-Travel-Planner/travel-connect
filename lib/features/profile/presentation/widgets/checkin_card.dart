@@ -61,7 +61,7 @@ class CheckinCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.s2),
           ClipRRect(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             child: AspectRatio(
               aspectRatio: 4 / 3,
               child: checkin.photo == null

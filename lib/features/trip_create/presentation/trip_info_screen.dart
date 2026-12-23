@@ -1112,7 +1112,7 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
               leading: Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppRadius.md)),
                 child: Icon(Icons.place_outlined, color: AppColors.primary),
               ),
               title: Text(d.name, style: AppTypography.titleMd),
@@ -1295,10 +1295,10 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
     return Expanded(
       child: Material(
         color: on ? AppColors.surface : AppOverlay.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: InkWell(
           onTap: () => setState(() => _ai = i == 1),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Column(
