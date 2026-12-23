@@ -12,6 +12,11 @@ import 'itinerary_mapper.dart';
 /// Chuyến mẫu của `itinerary.md` §5: lịch `version = 7`, 3 ngày, ngày 2 trống.
 const fixtureItineraryTripId = '01900000-0000-7000-8000-0000000b0001';
 const _fixturePath = 'itinerary/itinerary_trip_b0001';
+const _placesPath = 'itinerary/places_trip_b0001';
+
+/// `limit` app gửi khi tìm nơi dự phòng (§2.2, mặc định contract).
+const _searchLimit = 20;
+const _noteMax = 500;
 
 /// Máy chủ giữ mã hoàn tác 30 giây (§2.19); app chỉ hiện nút 5 giây.
 const _undoWindow = Duration(seconds: 30);
@@ -31,6 +36,11 @@ const _versionConflict = ApiFailure(
 // messageVi của hai mã dưới nằm ở contract GĐ1, docs/rd-spec chưa có: để trống, màn tự hiện câu của mình.
 const _activityNotFound = ApiFailure(code: 'ITINERARY_ACTIVITY_NOT_FOUND');
 const _itineraryNotFound = ApiFailure(code: 'ITINERARY_NOT_FOUND');
+const _noBackup = ApiFailure(
+  code: 'ITINERARY_NO_BACKUP',
+  messageVi: 'Hoạt động này chưa có nơi dự phòng.',
+  messageEn: 'This activity has no backup place.',
+);
 const _undoConflict = ApiFailure(
   code: 'ITINERARY_UNDO_CONFLICT',
   messageVi: 'Không hoàn tác được vì lịch đã đổi tiếp.',
@@ -55,7 +65,7 @@ ApiFailure _invalid(String field, String code, {String? messageVi, String? messa
     );
 
 /// Bản giả của lịch trình đã lưu: chuyến mẫu đọc fixture, chuyến khác đọc [local] và ghi ngược mỗi lần sửa.
-/// Tự tính lại cảnh báo, chặng và giữ mã hoàn tác như máy chủ (`itinerary.md` §1.2, §2.4 → §2.6, §2.19).
+/// Tự tính lại cảnh báo, chặng và giữ mã hoàn tác như máy chủ (`itinerary.md` §1.2, §2.2, §2.4 → §2.6, §2.8, §2.19).
 class FakeItineraryRepository implements ItineraryRepository {
   FakeItineraryRepository({this.loader, this.local, MockScenario Function()? scenario, DateTime Function()? now})
       : _scenario = scenario ?? (() => MockScenario.normal),
@@ -67,6 +77,7 @@ class FakeItineraryRepository implements ItineraryRepository {
   final DateTime Function() _now;
 
   Itinerary? _fixture;
+  List<PlaceCandidate>? _places;
   final _undo = <String, _UndoEntry>{};
   var _undoSeq = 0;
 
@@ -133,6 +144,45 @@ class FakeItineraryRepository implements ItineraryRepository {
           return Err(_invalid('startTime', 'ITINERARY_ACTIVITY_TIME_INVALID'));
         }
 
+        final note = patch.note?.value;
+        if (note != null && note.length > _noteMax) {
+          return Err(_invalid('note', 'ITINERARY_NOTE_TOO_LONG', messageVi: 'Ghi chú quá dài.', messageEn: 'Note is too long.'));
+        }
+        final budget = patch.budgetVnd?.value;
+        if (budget != null && budget <= 0) {
+          return Err(_invalid(
+            'budgetVnd',
+            'ITINERARY_BUDGET_NOT_POSITIVE',
+            messageVi: 'Ngân sách hoạt động phải lớn hơn 0.',
+            messageEn: 'Activity budget must be greater than 0.',
+          ));
+        }
+        ({ActivityPlace? value})? backup;
+        if (patch.backupPlaceId case final wanted?) {
+          final placeId = wanted.value;
+          if (placeId == null) {
+            backup = (value: null);
+          } else {
+            // Cùng loại, cùng điểm đến của ngày, không phải chính nơi đang đi (§2.4 quy tắc 4).
+            final match = (await _candidates(tripId))
+                .where((c) =>
+                    c.place.id == placeId &&
+                    c.kind == current.kind &&
+                    c.place.destinationId == hit.day.destinationId &&
+                    c.place.id != current.place.id)
+                .firstOrNull;
+            if (match == null) {
+              return Err(_invalid(
+                'backupPlaceId',
+                'ITINERARY_BACKUP_NOT_ALLOWED',
+                messageVi: 'Nơi dự phòng không hợp lệ.',
+                messageEn: 'Invalid backup place.',
+              ));
+            }
+            backup = (value: match.place);
+          }
+        }
+
         final updated = current.copyWith(
           version: current.version + 1,
           date: date,
@@ -140,6 +190,9 @@ class FakeItineraryRepository implements ItineraryRepository {
           endTime: start + length,
           durationMinutes: patch.durationMinutes,
           isPinned: patch.isPinned,
+          note: patch.note,
+          budgetVnd: patch.budgetVnd,
+          backup: backup,
         );
         final moved = !_sameDay(date, current.date);
         final days = [
@@ -233,6 +286,54 @@ class FakeItineraryRepository implements ItineraryRepository {
         _store(tripId, next);
         return Ok(ItineraryEdit(itinerary: next, changedActivityIds: entry.after.keys.toList()));
       });
+
+  @override
+  Future<Result<List<PlaceCandidate>>> searchPlaces(String tripId, {ActivityKind? kind, String? destinationId}) =>
+      _run(() async {
+        final rows = [
+          for (final c in await _candidates(tripId))
+            if ((kind == null || c.kind == kind) && (destinationId == null || c.place.destinationId == destinationId)) c,
+        ];
+        // Thứ tự như GĐ1 place-api §2.1: điểm đánh giá giảm dần, thiếu đánh giá xếp cuối.
+        rows.sort((a, b) => (b.place.rating ?? -1).compareTo(a.place.rating ?? -1));
+        return Ok(rows.take(_searchLimit).toList());
+      });
+
+  @override
+  Future<Result<ItineraryEdit>> swapBackup(String tripId, String activityId, int version) => _run(() async {
+        final it = await _read(tripId);
+        if (it == null) return const Err(_itineraryNotFound);
+        final hit = it.find(activityId);
+        if (hit == null) return const Err(_activityNotFound);
+        final current = hit.activity;
+        if (current.version != version) return const Err(_versionConflict);
+        final backup = current.backup;
+        if (backup == null) return const Err(_noBackup);
+        // `place` và `backup.place` đổi chỗ; giờ, thời lượng giữ; cảnh báo tính lại theo nơi mới.
+        final swapped = current.copyWith(version: current.version + 1, place: backup, backup: (value: current.place));
+        final days = [
+          for (final d in it.days)
+            identical(d, hit.day)
+                ? _normalize(d.copyWith(activities: [for (final a in d.activities) a.id == activityId ? swapped : a]))
+                : d,
+        ];
+        return Ok(_commit(tripId, it, days, {activityId: swapped.version}, {hit.day.date}));
+      });
+
+  /// Nơi tìm được của chuyến: chuyến mẫu đọc fixture §2.2; chuyến cục bộ chưa có điểm đến trên máy chủ nên rỗng
+  /// (TASK-029 §11 Q3).
+  Future<List<PlaceCandidate>> _candidates(String tripId) async {
+    final loader = this.loader;
+    if (tripId != fixtureItineraryTripId || loader == null) return const [];
+    if (_places == null) {
+      final raw = await loader.load(_placesPath) as Map<String, dynamic>;
+      _places = [
+        for (final row in raw['data'] as List<dynamic>)
+          ?PlaceSearchResultDto.fromJson(row as Map<String, dynamic>).toDomain(),
+      ];
+    }
+    return _places!;
+  }
 
   /// Giả "máy khác vừa sửa" [activityId]: tăng `version` để lần sửa kế tiếp của app nhận 409.
   @visibleForTesting

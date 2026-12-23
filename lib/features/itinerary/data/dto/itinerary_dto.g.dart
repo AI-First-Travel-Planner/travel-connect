@@ -213,3 +213,19 @@ Map<String, dynamic> _$LegDtoToJson(_LegDto instance) => <String, dynamic>{
   'toActivityId': instance.toActivityId,
   'transportMode': instance.transportMode,
 };
+
+_PlaceSearchResultDto _$PlaceSearchResultDtoFromJson(
+  Map<String, dynamic> json,
+) => _PlaceSearchResultDto(
+  kind: json['kind'] as String,
+  place: json['place'] == null
+      ? null
+      : PlaceDto.fromJson(json['place'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$PlaceSearchResultDtoToJson(
+  _PlaceSearchResultDto instance,
+) => <String, dynamic>{
+  'kind': instance.kind,
+  'place': instance.place?.toJson(),
+};

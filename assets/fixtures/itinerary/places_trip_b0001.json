@@ -1,0 +1,969 @@
+{
+  "success": true,
+  "data": [
+    {
+      "kind": "attraction",
+      "place": {
+        "id": "01900000-0000-7000-8000-0000000e0101",
+        "origin": "catalog",
+        "type": "attraction",
+        "name": "Chùa Cầu",
+        "destinationId": "01900000-0000-7000-8000-000000000003",
+        "coordinates": {
+          "lat": 15.8771,
+          "lng": 108.326
+        },
+        "interestTags": [
+          "culture"
+        ],
+        "dishes": null,
+        "openingHours": {
+          "status": "known",
+          "weekly": [
+            {
+              "dayOfWeek": 1,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "07:00",
+                  "close": "21:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 2,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "07:00",
+                  "close": "21:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 3,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "07:00",
+                  "close": "21:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 4,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "07:00",
+                  "close": "21:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 5,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "07:00",
+                  "close": "21:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 6,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "07:00",
+                  "close": "21:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 7,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "07:00",
+                  "close": "21:00"
+                }
+              ]
+            }
+          ],
+          "closedDates": []
+        },
+        "visitDuration": {
+          "minutes": 30,
+          "status": "known",
+          "source": "catalog",
+          "updatedAt": "2026-11-01T00:00:00Z"
+        },
+        "price": {
+          "amountVnd": null,
+          "status": "unknown",
+          "unit": "per_person",
+          "isEstimate": true,
+          "source": null,
+          "updatedAt": null
+        },
+        "rating": 4.6,
+        "ratingCount": 9800,
+        "providerUrl": null,
+        "source": "catalog",
+        "updatedAt": "2026-11-01T00:00:00Z"
+      },
+      "tour": null
+    },
+    {
+      "kind": "attraction",
+      "place": {
+        "id": "01900000-0000-7000-8000-0000000e0207",
+        "origin": "catalog",
+        "type": "attraction",
+        "name": "Chùa Linh Ứng",
+        "destinationId": "01900000-0000-7000-8000-000000000002",
+        "coordinates": {
+          "lat": 16.1003,
+          "lng": 108.2779
+        },
+        "interestTags": [
+          "culture"
+        ],
+        "dishes": null,
+        "openingHours": {
+          "status": "unknown",
+          "weekly": null,
+          "closedDates": []
+        },
+        "visitDuration": {
+          "minutes": 90,
+          "status": "known",
+          "source": "catalog",
+          "updatedAt": "2026-11-01T00:00:00Z"
+        },
+        "price": {
+          "amountVnd": null,
+          "status": "unknown",
+          "unit": "per_person",
+          "isEstimate": true,
+          "source": null,
+          "updatedAt": null
+        },
+        "rating": 4.8,
+        "ratingCount": 5400,
+        "providerUrl": null,
+        "source": "catalog",
+        "updatedAt": "2026-11-01T00:00:00Z"
+      },
+      "tour": null
+    },
+    {
+      "kind": "attraction",
+      "place": {
+        "id": "01900000-0000-7000-8000-0000000e0205",
+        "origin": "catalog",
+        "type": "attraction",
+        "name": "Cầu Rồng",
+        "destinationId": "01900000-0000-7000-8000-000000000002",
+        "coordinates": {
+          "lat": 16.0612,
+          "lng": 108.2272
+        },
+        "interestTags": [
+          "culture"
+        ],
+        "dishes": null,
+        "openingHours": {
+          "status": "known",
+          "weekly": [
+            {
+              "dayOfWeek": 1,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 2,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 3,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 4,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 5,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 6,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 7,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            }
+          ],
+          "closedDates": []
+        },
+        "visitDuration": {
+          "minutes": 45,
+          "status": "known",
+          "source": "catalog",
+          "updatedAt": "2026-11-01T00:00:00Z"
+        },
+        "price": {
+          "amountVnd": null,
+          "status": "unknown",
+          "unit": "per_person",
+          "isEstimate": true,
+          "source": null,
+          "updatedAt": null
+        },
+        "rating": 4.7,
+        "ratingCount": 12000,
+        "providerUrl": null,
+        "source": "catalog",
+        "updatedAt": "2026-11-01T00:00:00Z"
+      },
+      "tour": null
+    },
+    {
+      "kind": "attraction",
+      "place": {
+        "id": "01900000-0000-7000-8000-0000000e0201",
+        "origin": "catalog",
+        "type": "attraction",
+        "name": "Bán đảo Sơn Trà",
+        "destinationId": "01900000-0000-7000-8000-000000000002",
+        "coordinates": {
+          "lat": 16.1167,
+          "lng": 108.2667
+        },
+        "interestTags": [
+          "nature"
+        ],
+        "dishes": null,
+        "openingHours": {
+          "status": "known",
+          "weekly": [
+            {
+              "dayOfWeek": 1,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "18:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 2,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "18:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 3,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "18:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 4,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "18:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 5,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "18:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 6,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "18:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 7,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "18:00"
+                }
+              ]
+            }
+          ],
+          "closedDates": []
+        },
+        "visitDuration": {
+          "minutes": 120,
+          "status": "known",
+          "source": "catalog",
+          "updatedAt": "2026-11-01T00:00:00Z"
+        },
+        "price": {
+          "amountVnd": null,
+          "status": "unknown",
+          "unit": "per_person",
+          "isEstimate": true,
+          "source": null,
+          "updatedAt": null
+        },
+        "rating": 4.6,
+        "ratingCount": 2140,
+        "providerUrl": null,
+        "source": "catalog",
+        "updatedAt": "2026-11-01T00:00:00Z"
+      },
+      "tour": null
+    },
+    {
+      "kind": "attraction",
+      "place": {
+        "id": "01900000-0000-7000-8000-0000000e0206",
+        "origin": "catalog",
+        "type": "attraction",
+        "name": "Biển Mỹ Khê",
+        "destinationId": "01900000-0000-7000-8000-000000000002",
+        "coordinates": {
+          "lat": 16.0596,
+          "lng": 108.247
+        },
+        "interestTags": [
+          "nature"
+        ],
+        "dishes": null,
+        "openingHours": {
+          "status": "known",
+          "weekly": [
+            {
+              "dayOfWeek": 1,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 2,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 3,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 4,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 5,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 6,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 7,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "00:00",
+                  "close": "23:59"
+                }
+              ]
+            }
+          ],
+          "closedDates": []
+        },
+        "visitDuration": {
+          "minutes": 120,
+          "status": "known",
+          "source": "catalog",
+          "updatedAt": "2026-11-01T00:00:00Z"
+        },
+        "price": {
+          "amountVnd": null,
+          "status": "unknown",
+          "unit": "per_person",
+          "isEstimate": true,
+          "source": null,
+          "updatedAt": null
+        },
+        "rating": 4.5,
+        "ratingCount": 8800,
+        "providerUrl": null,
+        "source": "catalog",
+        "updatedAt": "2026-11-01T00:00:00Z"
+      },
+      "tour": null
+    },
+    {
+      "kind": "attraction",
+      "place": {
+        "id": "01900000-0000-7000-8000-0000000e0209",
+        "origin": "catalog",
+        "type": "attraction",
+        "name": "Công viên Châu Á",
+        "destinationId": "01900000-0000-7000-8000-000000000002",
+        "coordinates": {
+          "lat": 16.0393,
+          "lng": 108.2265
+        },
+        "interestTags": [
+          "entertainment"
+        ],
+        "dishes": null,
+        "openingHours": {
+          "status": "known",
+          "weekly": [
+            {
+              "dayOfWeek": 1,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "15:00",
+                  "close": "22:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 2,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "15:00",
+                  "close": "22:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 3,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "15:00",
+                  "close": "22:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 4,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "15:00",
+                  "close": "22:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 5,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "15:00",
+                  "close": "22:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 6,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "15:00",
+                  "close": "22:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 7,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "15:00",
+                  "close": "22:00"
+                }
+              ]
+            }
+          ],
+          "closedDates": []
+        },
+        "visitDuration": {
+          "minutes": 180,
+          "status": "known",
+          "source": "catalog",
+          "updatedAt": "2026-11-01T00:00:00Z"
+        },
+        "price": {
+          "amountVnd": 200000,
+          "status": "known",
+          "unit": "per_person",
+          "isEstimate": true,
+          "source": "catalog",
+          "updatedAt": "2026-11-01T00:00:00Z"
+        },
+        "rating": 4.3,
+        "ratingCount": 6100,
+        "providerUrl": null,
+        "source": "catalog",
+        "updatedAt": "2026-11-01T00:00:00Z"
+      },
+      "tour": null
+    },
+    {
+      "kind": "attraction",
+      "place": {
+        "id": "01900000-0000-7000-8000-0000000e0208",
+        "origin": "catalog",
+        "type": "attraction",
+        "name": "Bảo tàng Đà Nẵng",
+        "destinationId": "01900000-0000-7000-8000-000000000002",
+        "coordinates": {
+          "lat": 16.0752,
+          "lng": 108.2214
+        },
+        "interestTags": [
+          "culture"
+        ],
+        "dishes": null,
+        "openingHours": {
+          "status": "known",
+          "weekly": [
+            {
+              "dayOfWeek": 1,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "08:00",
+                  "close": "17:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 2,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "08:00",
+                  "close": "17:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 3,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "08:00",
+                  "close": "17:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 4,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "08:00",
+                  "close": "17:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 5,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "08:00",
+                  "close": "17:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 6,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "08:00",
+                  "close": "17:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 7,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "08:00",
+                  "close": "17:00"
+                }
+              ]
+            }
+          ],
+          "closedDates": []
+        },
+        "visitDuration": {
+          "minutes": 60,
+          "status": "known",
+          "source": "catalog",
+          "updatedAt": "2026-11-01T00:00:00Z"
+        },
+        "price": {
+          "amountVnd": 20000,
+          "status": "known",
+          "unit": "per_person",
+          "isEstimate": true,
+          "source": "catalog",
+          "updatedAt": "2026-11-01T00:00:00Z"
+        },
+        "rating": null,
+        "ratingCount": null,
+        "providerUrl": null,
+        "source": "catalog",
+        "updatedAt": "2026-11-01T00:00:00Z"
+      },
+      "tour": null
+    },
+    {
+      "kind": "dining",
+      "place": {
+        "id": "01900000-0000-7000-8000-0000000e0102",
+        "origin": "catalog",
+        "type": "dining",
+        "name": "Bánh xèo Bà Dưỡng",
+        "destinationId": "01900000-0000-7000-8000-000000000002",
+        "coordinates": {
+          "lat": 16.0583,
+          "lng": 108.2118
+        },
+        "interestTags": [
+          "food"
+        ],
+        "dishes": [
+          "Bánh xèo"
+        ],
+        "openingHours": {
+          "status": "known",
+          "weekly": [
+            {
+              "dayOfWeek": 1,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "09:00",
+                  "close": "21:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 2,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "09:00",
+                  "close": "21:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 3,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "09:00",
+                  "close": "21:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 4,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "09:00",
+                  "close": "21:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 5,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "09:00",
+                  "close": "21:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 6,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "09:00",
+                  "close": "21:00"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 7,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "09:00",
+                  "close": "21:00"
+                }
+              ]
+            }
+          ],
+          "closedDates": []
+        },
+        "visitDuration": {
+          "minutes": null,
+          "status": "unknown",
+          "source": null,
+          "updatedAt": null
+        },
+        "price": {
+          "amountVnd": 60000,
+          "status": "known",
+          "unit": "per_person",
+          "isEstimate": true,
+          "source": "catalog",
+          "updatedAt": "2026-11-01T00:00:00Z"
+        },
+        "rating": 4.5,
+        "ratingCount": 4200,
+        "providerUrl": null,
+        "source": "catalog",
+        "updatedAt": "2026-11-01T00:00:00Z"
+      },
+      "tour": null
+    },
+    {
+      "kind": "dining",
+      "place": {
+        "id": "01900000-0000-7000-8000-0000000e0103",
+        "origin": "catalog",
+        "type": "dining",
+        "name": "Mì Quảng Bà Mua",
+        "destinationId": "01900000-0000-7000-8000-000000000002",
+        "coordinates": {
+          "lat": 16.07,
+          "lng": 108.219
+        },
+        "interestTags": [
+          "food"
+        ],
+        "dishes": [
+          "Mì Quảng"
+        ],
+        "openingHours": {
+          "status": "known",
+          "weekly": [
+            {
+              "dayOfWeek": 1,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "21:30"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 2,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "21:30"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 3,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "21:30"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 4,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "21:30"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 5,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "21:30"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 6,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "21:30"
+                }
+              ]
+            },
+            {
+              "dayOfWeek": 7,
+              "isClosed": false,
+              "periods": [
+                {
+                  "open": "06:00",
+                  "close": "21:30"
+                }
+              ]
+            }
+          ],
+          "closedDates": []
+        },
+        "visitDuration": {
+          "minutes": null,
+          "status": "unknown",
+          "source": null,
+          "updatedAt": null
+        },
+        "price": {
+          "amountVnd": 40000,
+          "status": "known",
+          "unit": "per_person",
+          "isEstimate": true,
+          "source": "catalog",
+          "updatedAt": "2026-11-01T00:00:00Z"
+        },
+        "rating": 4.2,
+        "ratingCount": 1500,
+        "providerUrl": null,
+        "source": "catalog",
+        "updatedAt": "2026-11-01T00:00:00Z"
+      },
+      "tour": null
+    }
+  ],
+  "pagination": {
+    "limit": 20,
+    "offset": 0,
+    "total": 9
+  }
+}
