@@ -101,6 +101,6 @@ test('HTTP trong repo thử, duyệt, chống lệnh cũ, tín hiệu ngoài và
 test('CLI gõ sai lệnh hay thiếu tham số thì in cách dùng, thoát mã 2, không mở server',{timeout:30000},async()=>{
   const server=join(import.meta.dirname,'server.mjs')
   const call=(...args)=>promisify(execFile)(process.execPath,[server,...args],{windowsHide:true,timeout:15000,env:{...process.env,KANBAN_PORT:'1'}})
-  for(const args of [['reprot','TASK-001','code','Codex'],['chek','TASK-001'],['report','TASK-1','code','Codex'],['report','TASK-001','nope','Codex'],['check','TASK-001','code']])
+  for(const args of [['reprot','TASK-001','code','Codex'],['chek','TASK-001'],['report','TASK-1','code','Codex'],['report','TASK-001','nope','Codex'],['check','TASK-001','code'],['report','TASK-001','code','Codex','m','k1','--tokens=abc'],['report','TASK-001','code','Codex','m','k1','--usd=-1']])
     await assert.rejects(call(...args),e=>e.code===2&&/report TASK-NNN/.test(e.stderr),args.join(' '))
 })
