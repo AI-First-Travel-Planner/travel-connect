@@ -5,7 +5,8 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
-| B-13 | EXT | 23/12 | Backend chưa có field `note`, `budgetVnd`, `backup`, `kind`… của hoạt động và route sửa từng thao tác (RD `itinerary.md` §2.4–2.8, §2.19). Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md`; cần thêm dòng ESC ở travel-spec | Sửa lịch trình thật (plan 1.2), RD-57c/f/h | Sang + Backend TL | Mở · travel-backend issue #114 |
+| B-15 | EXT | 23/12 | Staging chưa có `POST /planner/plan-jobs/{jobId}/cancel` (plan.md §2.3); kiểm `/v3/api-docs` 23/12 | Nút Huỷ ở màn chờ RD-61 | Sang + Backend | Mở · journal `2026-12-23-egm-drift-report-chuyen-di.md` |
+| B-14 | EXT | 23/12 | Staging chưa có `POST /trip/trips/from-narrative` (trip.md §2.3); kiểm `/v3/api-docs` 23/12 | Tạo chuyến từ câu kể, Trang chủ RD-01 | Sang + Backend | Mở · journal `2026-12-23-egm-drift-report-chuyen-di.md` |
 | B-12 | A | 22/12 | App còn mock trong `lib/`: `MockPlanner` (phương án, `wishes` ở RD-62), luồng dữ liệu giả khi job không có `jobId`. Sang chốt 22/12 gỡ bằng phiếu riêng; fake chỉ còn trong `test/` | Quy ước không giả/mock trong app | Sang | Mở · cần viết phiếu, cấp số lúc viết |
 | B-11 | DEC | 22/12 | Thành viên, vai trò chuyến (`collab.md` §2.1) nằm ở `lib/features/trip_collab/` (TASK-037); RD-22 cần dùng chung ⇒ phải chuyển lên `lib/core/shared/trip_members/` | "Bạn" ở RD-22, ẩn nút cho Người xem (TASK-045 Q1, 046 Q2, 047 Q1) | Sang | Mở · cần quyết khi viết lại TASK-037 hoặc phiếu riêng |
 | B-10 | DEC | 22/12 | Hai lối vào RD-22 chưa phiếu nào nhận: mục "Chi tiêu" ở menu nút cộng RD-63l (`day_plan_view.dart`, TASK-032 sở hữu) và "Ghi vào Chi tiêu" ở RD-50m (phiếu RD-50 chờ package camera) | Ghi chi từ lịch trình, từ check-in | Sang | Mở · cấp số khi viết phiếu (TASK-045 §11 Q6) |

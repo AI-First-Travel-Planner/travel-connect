@@ -35,8 +35,24 @@ Sau đó Sang: "ok, sửa PRD ở PR riêng". Không treo hard rule nào: PRD �
 ## Đính chính lúc hỏi
 Câu hỏi về lịch trình ghi hệ quả "mất hoàn tác từng thao tác". Kiểm lại contract (`optimize.md` §2.0, `itinerary-api.md` §2.10): hoàn tác trên staging là `PUT` lại bản trước, nên **hoàn tác vẫn còn**; hệ quả thật là xung đột theo cả lịch. Nhẹ hơn điều đã nêu, quyết định không đổi.
 
+## USERFLOW v1.2 và TECH-ARCHITECTURE v0.4 theo PRD v0.9
+Ghi nhận: Sang yêu cầu 23/12 "sửa USERFLOW và TECH-ARCHITECTURE theo PRD v0.9" → làm trên cùng PR, không treo hard rule nào. Tài liệu kiến trúc chỉ ghi lại hướng đã chốt và đang chạy trên staging, không đổi cấu trúc, schema hay contract (rule 01 #6).
+- `USERFLOW.md` v1.2: R-00.4, R-01.4, R-03.1, R-07.6, R-08.2, R-08.5, R-08.7 và các sơ đồ đi kèm (RD-71e, lượt AI từ RD-01, RD-13m, RD-14c, chép RD-10g).
+- `TECH-ARCHITECTURE.md` v0.4: danh tính giữ phương án A (Mục 0 dòng 7, 2, 3.1, 4.4 viết lại, 8, 10, 11 E06, 12 rủi ro 1, câu hỏi 3); `version` cả lịch, không ghi đè (Mục 0 dòng 10, 1.1, 1.3, 3.3, 4.2, 4.5, 8, 10); phân trang offset (4.3, theo quyết định 22/12). Bảng A' ở 4.4 giữ làm vết, ghi rõ đã bỏ.
+- Sửa theo review (trên `a323ba6`): Mục 1.1 dòng Danh tính sang Giữ A; 4.3 phân trang offset chuyển sang phần Giữ (không cần bump `_conventions.md`), nguồn ghi PR #56; 4.4 gộp tài khoản Google theo `account-api.md` v1.2 §2.2, §2.3, không để "Firebase quyết"; module `account` nhãn Giữ, Mở rộng; `displayName` ghi rõ ảnh chụp 24ed059 và nguồn staging (PR #56 `account.md` §2.0).
+- Sửa theo review lần 2 (trên `540692e`): Mục 1.3 dòng "Đăng ký, đăng nhập (RD-71)" bỏ phần còn thiếu theo hướng A'.
+
+### Ba điểm không chặn của review lần 3 (PR #61)
+Ghi nhận: Sang chốt 23/12 "sửa 3 điểm không chặn ở PR 61" → sửa trong PR #61, kể cả rule 02 (Mobile TL sở hữu; Sang chốt theo `00-authority`).
+- TECH 4.4: câu Google khi Firebase khoá mật khẩu dẫn tới PRD v0.9 OQ-05, AC-TK-05.2.
+- TECH 4.4 bảng vết A': ghi rõ v0.4 giữ `revoked_token`.
+- `.claude/rules/02-tech-stack.md` dòng Đăng nhập Google: bỏ "chỉ custom token", ghi phương án A; TECH 3.1 bỏ câu "rule 02 cần sửa".
+
+### ADR-E06 Accepted
+Ghi nhận: Sang chốt 23/12 "đổi sang Accepted ở PR 126" (travel-spec) và "sửa rule 02 E06 Accepted ở PR 61" → rule 02 dòng 3, dòng Đăng nhập Google ghi E06 `Accepted`.
+
 ## Cần làm sau
-- `USERFLOW.md` (R-03.1, R-07.6, R-08.5, R-08.7) còn ghi bản cũ; PRD thắng khi vênh (CLAUDE.md), sửa USERFLOW khi Sang yêu cầu.
-- `TECH-ARCHITECTURE.md:246` còn ghi `version` từng hoạt động (NFR-13): cần sửa theo NFR-13 mới; tài liệu kiến trúc, chờ Sang hoặc Mobile TL.
+- ~~`.claude/rules/02-tech-stack.md` ghi "chỉ custom token"~~: đã sửa ở PR #61.
+- ADR-E06 (repo spec) còn theo A': sửa theo phương án A rồi `Accepted`.
 - `CLAUDE.md` còn ghi "PRD v0.8".
 - Dòng quyết định ở `afp-ecosystem/progress/DECISIONS.md` qua PR repo spec.
