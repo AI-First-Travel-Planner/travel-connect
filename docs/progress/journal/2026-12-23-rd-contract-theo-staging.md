@@ -14,6 +14,12 @@ Câu chốt nguyên văn ghi trong `docs/rd-spec/api-contracts/README.md` dòng 
 - Một lượt lên lịch mỗi lúc **cho mỗi chuyến** (staging), lệch R-03.1 (mỗi người).
 - §1.7 (mới): bảng đối chiếu nháp với staging. 141 dòng gắn `[chưa có trên staging]`.
 
+## Sửa theo review lần 1 (trên `996dbb8`, CHANGES-REQUESTED)
+- Thân mục chỉ đổi tiêu đề: `notification.md` §2.5 theo bảng §2.0; `account.md` §2.15, §2.16 chỉ trỏ sang notification §2.5; `itinerary.md` §2.2 theo `place-api.md` §2.1 (theo điểm đến, offset); `place.md` §2.5–2.7 theo §2.0. `account.md` §2.2, §2.4 và mock: ghi rõ khoá sai mật khẩu email do Firebase, hai endpoint chỉ là đề xuất.
+- Bỏ hết `page {nextCursor, hasMore}`: `chat.md`, `event.md`, `notification.md`, `place.md` dùng `pagination {limit, offset, total}`.
+- Bảng CQ (README, `share.md`, `profile.md`, `saved.md`): CQ-D12, D13, E03, E08, E09, E14, E17 đổi từ "đã chốt như bản nháp" thành "lệch staging, chờ Sang chốt", giữ quyết định 17/12 làm vết.
+- `shared-trip.md`: thuật ngữ, câu ngày lịch, mock theo `showDates`, `showCost`, `isNew`. `feed.md` lỗi theo trường dùng `content`. `event.md` bỏ ô thừa ở bảng request.
+
 ## Cần quyết sau
 - Các lệch so với PRD ghi ở §1.7 (AC-TK-05.1, R-03.1, …) cần Sang và Backend xem: sửa PRD hay sửa staging.
 - Bản nháp chuyển sang `specs/afp-ecosystem/api-contracts/` qua PR repo spec + `registry.md` + `CASC-E` khi Backend duyệt (README dòng 4).

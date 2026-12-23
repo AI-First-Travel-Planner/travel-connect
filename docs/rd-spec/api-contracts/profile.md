@@ -288,5 +288,5 @@ Bearer `mock:user-a` (hồ sơ `private`), `mock:user-b` (`username = mock_user_
 
 | Mã | Câu hỏi | Chặn | Tạm |
 |---|---|---|---|
-| CQ-E14 | Luật tên người dùng (3–30 ký tự, danh sách giữ chỗ), đổi tối đa 1 lần mỗi 30 ngày, nền tảng liên kết nhận được, trả lại tên sau 30 ngày | §1.2, §2.2 | **Đã chốt 17/12/2026:** Như ghi |
+| CQ-E14 | Luật tên người dùng (3–30 ký tự, danh sách giữ chỗ), đổi tối đa 1 lần mỗi 30 ngày, nền tảng liên kết nhận được, trả lại tên sau 30 ngày | §1.2, §2.2 | **22/12/2026: lệch staging, chờ Sang chốt** (README §1.7): staging cho `a–z 0–9 _`, không giới hạn số lần đổi. Bản 17/12: như ghi |
 | CQ-E15 | Hồ sơ `private` ẩn những gì; theo dõi có cần chấp nhận; chuyến đi cùng chỉ `ended`/`ongoing`; chỉ trả thành phố đã tới, không trả điểm | §1.2, §2.7, §2.9 | **Đã chốt 17/12/2026:** Ẩn giới thiệu, liên kết, thành phố, số liệu; không cần chấp nhận; có; chỉ thành phố |

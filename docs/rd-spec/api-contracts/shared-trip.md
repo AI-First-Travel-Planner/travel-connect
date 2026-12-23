@@ -26,7 +26,7 @@ calls_ai: yes
 - **Một bài chuyến = một chuyến đang chia sẻ ở mức `link` hoặc `public`** ([share.md](share.md) §2.2). Mã bài là `sharedTripId` (`TripShare.sharedTripId`). Người xem **không bao giờ** nhận `tripId` gốc của chuyến.
 - **Chỉ thấy phần được cho xem** (R-08.7, AC-KP-64.1): staging có `showDates`, `showCost` ([share.md](share.md) §3.1). `showDates = false` ⇒ `startDate`, `endDate`, mọi `date` là `null`; `showCost = false` ⇒ `costEstimate` là `null`, `place.price` là `null`. Lịch trình luôn có khi chuyến còn lịch. Bản đồ, kỷ niệm: `[chưa có trên staging]`.
 - **Quyền xem:** theo "Quyền trên chuyến được chia sẻ" của `community-api.md` §2: chủ chuyến; hoặc `public`; hoặc `link` và người gọi đã mở bằng `by-link` với link hiện tại.
-- **Không lộ ai đi cùng, ghi chú, chi tiêu.** Người xem **không thấy**: danh sách thành viên, ghi chú và việc cần làm của chuyến, khoản chi và số dư, `note` và `budgetVnd` của từng hoạt động, nơi dự phòng. **Ngày lịch** theo công tắc `showDates` của chủ chuyến (staging). Bản 17/12 (CQ-E08) "luôn trả ngày, không có công tắc ẩn ngày" lệch staging, ghi ở README §1.7. Bản 17/12 viết: ngày lịch được trả cho cả chuyến chưa kết thúc, Sang chốt 17/12/2026 (CQ-E08), khác bản nháp đầu vốn giấu ngày để tránh lộ lúc chủ chuyến vắng nhà. Rủi ro đã nêu và được chấp nhận: người lạ biết chủ chuyến đi khi nào. Hệ quả: chủ chuyến không có công tắc ẩn ngày riêng; muốn giấu thì để bài `followers` hoặc `private` (CQ-E05).
+- **Không lộ ai đi cùng, ghi chú, chi tiêu.** Người xem **không thấy**: danh sách thành viên, ghi chú và việc cần làm của chuyến, khoản chi và số dư, `note` và `budgetVnd` của từng hoạt động, nơi dự phòng. **Ngày lịch** theo công tắc `showDates` của chủ chuyến (staging): tắt thì mọi ngày là `null`, kể cả chuyến chưa kết thúc. Bản 17/12 (CQ-E08) luôn trả ngày và không có công tắc ẩn ngày; chỗ lệch này ghi ở README §1.7.
 - **Bài bị ẩn** (quản trị) hoặc **chuyến về lại mức không công khai** thì bài biến mất; mọi endpoint của file này trả `404 COMMUNITY_SHARED_TRIP_NOT_FOUND`. Chuyến đã chép về giữ nguyên bản đã chép.
 - **Chép là một bản độc lập** (R-08.5): sau khi chép, sửa chuyến gốc không đổi bản chép và ngược lại. Mỗi người chép **một lần** mỗi bài; chép lần hai trả lại bản đã chép.
 - **Nhờ AI chỉnh** `[chưa có trên staging]` **dùng một lượt lên lịch** (R-08.6, R-00.3): trừ **một lượt** `plan` của người gọi; tuân quy tắc "một lượt chạy mỗi lúc" (R-03.1). Backend dựng ba phương án **từ lịch gốc**, không tạo lịch từ đầu. Phần của lịch gốc không giữ được (vd quá số ngày mới, vượt ngân sách mới, nơi không còn dữ liệu) bị bỏ và **ghi rõ đã bỏ gì** (§3.4).
@@ -37,7 +37,7 @@ calls_ai: yes
 | Từ | Nghĩa trong file này |
 |---|---|
 | Chuyến chia sẻ (`SharedTrip`) | Phần của một chuyến Công khai mà người xem được thấy |
-| Phần cho xem | Một trong `itinerary`, `cost`, `map`, `memories` mà chủ chuyến bật |
+| Phần cho xem | Ngày đi (`showDates`) và chi phí (`showCost`), hai công tắc chủ chuyến bật khi chia sẻ ([share.md](share.md) §3.1). Lịch trình luôn có; bản đồ, kỷ niệm `[chưa có trên staging]` |
 | Chép | Tạo một chuyến mới của tôi, lịch trình sao từ bài, không thành viên |
 | Nhờ AI chỉnh | Tạo chuyến mới của tôi, rồi AI dựng ba phương án dựa trên lịch của bài |
 | Phần bị bỏ (`droppedFromSource`) | Hoạt động của lịch gốc không có trong phương án, kèm lý do |
@@ -290,12 +290,12 @@ Bearer `mock:user-a`, `mock:quota-empty`, `mock:running` (đang có lượt AI k
 
 | Đầu vào | Kết quả |
 |---|---|
-| §2.1 | 3 chuyến, một chuyến `tripEnded = false` |
-| §2.2 bài đủ bốn phần | `SharedTrip` đủ |
-| §2.2 bài chỉ cho xem `itinerary` | `cost`, `map`, `memories` đều `null` |
-| §2.2 chuyến chưa kết thúc, có ngày đi | `startDate`, `endDate`, mọi `date` có giá trị (CQ-E08) |
-| §2.3 lần đầu | `201`, `alreadyCopied = false` |
-| §2.3 lần hai | `200`, `alreadyCopied = true`, cùng `tripId` |
+| §2.1 | 3 chuyến |
+| §2.2 bài bật `showDates` và `showCost` | `SharedTrip` đủ: có ngày, có `costEstimate` |
+| §2.2 bài tắt `showDates` | `startDate`, `endDate`, mọi `date` là `null` |
+| §2.2 bài tắt `showCost` | `costEstimate` và mọi `place.price` là `null` |
+| §2.3 lần đầu | `201`, `isNew = true` |
+| §2.3 lần hai | `200`, `isNew = false`, cùng `tripId` |
 | §2.3 chuyến của chính mình | `422 COMMUNITY_COPY_OWN_TRIP` |
 | §2.4 hợp lệ | `202`, chuyến mới và `job.source.kind = shared_trip`; 5 giây sau [plan.md](plan.md) §2.4 trả 3 phương án, một phương án có `droppedFromSource` |
 | §2.4 `mock:running` | `409 PLANNER_JOB_ALREADY_RUNNING`, không tạo chuyến |

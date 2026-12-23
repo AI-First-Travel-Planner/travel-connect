@@ -1,5 +1,5 @@
 ---
-version: v0.2-draft
+version: v0.3-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -136,33 +136,34 @@ Shape: `itinerary-api.md` v0.11, `place-api.md` v0.1, `route-api.md` v0.2 (đã 
 
 ### 2.2 `GET /api/app/v1/place/destinations/{destinationId}/places` — tìm nơi để thêm vào lịch
 
-- **Mục đích:** tấm "Thêm vào lịch" tìm trong mọi loại nơi và tour của các điểm đến của chuyến.
+- **Mục đích:** tấm "Thêm vào lịch" tìm nơi trong dữ liệu của một điểm đến của chuyến.
 - **Phủ:** AC-LT-30.1 → 30.3.
-- **Màn gọi và luồng:** RD-18; gọi khi mở tấm và khi người dùng ngừng gõ 300 ms. Nơi không có trong dữ liệu: nhập tay hoặc ghim, đi qua §2.3.
-- **Auth:** Bearer; Chủ chuyến, Người sửa.
+- **Màn gọi và luồng:** RD-18; gọi khi mở tấm và khi người dùng ngừng gõ 300 ms. Chuyến nhiều điểm đến: app gọi theo điểm đến của ngày đang chọn (`days[].destinationId`, §2.1). Nơi không có trong dữ liệu: nhập tay hoặc ghim, đi qua §2.3.
+- **Auth:** Bearer. Endpoint theo điểm đến, không kiểm vai trò trong chuyến; app chỉ mở tấm cho Chủ chuyến, Người sửa.
 - **Header:** `Authorization`.
 - **Request:**
 
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
-| query | `kind` | enum | — | `attraction` · `dining` · `lodging` · `tour`; vắng = mọi loại | thường | Loại đang chọn. Khi có `q`, app bỏ `kind` để tìm mọi loại (AC-LT-30.1) |
-| query | `destinationId` | UUIDv7 | — | Thuộc chuyến | thường | Giới hạn một điểm đến; vắng = mọi điểm đến của chuyến |
-| query | `q` | string | — | 1–100 ký tự | thường | Không phân biệt hoa thường; gõ không dấu vẫn ra nơi có dấu; gõ có dấu thì so đúng dấu (AC-LT-30.2) |
+| path | `destinationId` | UUIDv7 | ✔ | Điểm đến có trong `trip-api.md` §2.1 | thường | Điểm đến đang tìm |
+| query | `type` | enum | — | `attraction` · `lodging` · `dining`; vắng = mọi loại | thường | Loại đang chọn. Khi có `q`, app bỏ `type` để tìm mọi loại (AC-LT-30.1) |
+| query | `q` | string | — | 2–100 ký tự | thường | Khớp một phần tên; không phân biệt hoa thường và dấu còn ⏳ ở staging (AC-LT-30.2) |
 | query | `limit`, `offset` | integer | — | 1–50 (mặc định 20), ≥ 0 | thường | |
 
-- **Response `200`:** danh sách `PlaceSearchResult` (§3.4) + `pagination`. Mỗi dòng là một `Place` hoặc một `TourSummary` (định nghĩa ở [tour.md](tour.md) §3.1).
+- **Response `200`:** `Place[]` + `pagination {limit, offset, total}`. Shape `Place` theo `place-api.md` v0.1 §2.1, §3.1 (đã ký); file này không chép lại. [place.md](place.md) §2.0 cũng trỏ về đó.
 
 ```json
 { "success": true, "data": [
-  { "kind": "attraction", "place": { "id": "01900000-0000-7000-8000-0000000e0101", "origin": "catalog", "type": "attraction", "name": "Chùa Cầu" }, "tour": null }
+  { "id": "01900000-0000-7000-8000-0000000e0101", "destinationId": "01900000-0000-7000-8000-000000000003", "type": "attraction", "name": "Chùa Cầu" /* + các field khác của Place, place-api.md §3.1 */ }
 ], "pagination": { "limit": 20, "offset": 0, "total": 1 } }
 ```
 
-- **Quy tắc nghiệp vụ:** thứ tự như GĐ1 `place-api.md` §2.1 (điểm đánh giá, số đánh giá giảm dần, thiếu đánh giá xếp cuối). Không có kết quả thì trả danh sách rỗng; app ghi "Không tìm thấy địa điểm phù hợp trong dữ liệu của <thành phố>" kèm lối nhập tay, ghim (AC-LT-30.3). Điểm đến `dataCoverage = limited` ([trip.md](trip.md) §3.1) cho ít kết quả `[Sang chốt 17/12/2026 — CQ-B01]`.
-- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_EDITOR` 403 · `PLACE_QUERY_INVALID` 422 (fieldError tại `kind`, `q`, `limit`, `offset`).
+- **Quy tắc nghiệp vụ:** thứ tự như `place-api.md` §2.1 (điểm đánh giá, số đánh giá giảm dần, thiếu đánh giá xếp cuối). Không có kết quả thì trả danh sách rỗng; app ghi "Không tìm thấy địa điểm phù hợp trong dữ liệu của <thành phố>" kèm lối nhập tay, ghim (AC-LT-30.3). Điểm đến `dataCoverage = limited` ([trip.md](trip.md) §3.1) cho ít kết quả `[Sang chốt 17/12/2026 — CQ-B01]`.
+- **Tìm tour cùng nơi** (loại `tour`, `PlaceSearchResult` §3.4) và **tìm trên mọi điểm đến của chuyến một lần**: `[chưa có trên staging]`, giữ làm đề xuất.
+- **Lỗi:** `PLACE_DESTINATION_NOT_FOUND` 404 · `PLACE_QUERY_INVALID` 422 (fieldError tại `type`, `q`, `limit`, `offset`) · `AUTH_*`, `ACCOUNT_NOT_REGISTERED` như [trip.md](trip.md) §2.1.
 - **Gọi lại và đồng thời:** GET tự idempotent; app bỏ kết quả cũ khi người dùng gõ tiếp.
 - **Dữ liệu và quyền riêng tư:** `q` là tên địa danh, không ghi log kèm tài khoản.
-- **Khác GĐ1:** **endpoint mới** theo chuyến thay cho `GET /place/destinations/{id}/places`. GĐ1 chỉ tìm theo một điểm đến, loại `attraction`·`lodging`·`dining`, không có tour, khớp không dấu còn ⏳. Hiện trạng Backend (24ed059): có endpoint theo điểm đến với `type`, `q`, phân trang.
+- **Khác GĐ1:** giữ nguyên endpoint GĐ1 `place-api.md` §2.1 (theo điểm đến, `type`, `q`, phân trang offset). Bản nháp 17/12 đề xuất endpoint mới theo chuyến (`kind`, có tour); bỏ 22/12/2026 để khớp staging.
 
 ### 2.3 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/activities` — thêm hoạt động (staging: qua `PUT …/itinerary/activities`)
 
@@ -551,9 +552,9 @@ Giữ GĐ1 §3.4 và thêm:
 
 `Place.origin`: `catalog` · `user_manual` · `user_pinned`. Nơi `user_manual` có `coordinates = null`.
 
-### 3.4 `PlaceSearchResult`
+### 3.4 `PlaceSearchResult` `[chưa có trên staging]`
 
-`{ kind, place, tour }`: đúng một trong `place`, `tour` khác `null`. `kind = tour` thì `tour` là `TourSummary` ([tour.md](tour.md) §3.1).
+`{ kind, place, tour }`: đúng một trong `place`, `tour` khác `null`. `kind = tour` thì `tour` là `TourSummary` ([tour.md](tour.md) §3.1). Staging §2.2 trả `Place[]`; kiểu này chỉ cần khi có tìm tour.
 
 ### 3.5 `Leg`
 
@@ -667,6 +668,7 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.3-draft | 23/12/2026 | Sửa theo review PR 56: thân §2.2 theo `/place/destinations/{destinationId}/places` (`destinationId` là path, `kind` → `type`, bỏ tour và lỗi `TRIP_NOT_FOUND`, `TRIP_NOT_EDITOR`, thêm `PLACE_DESTINATION_NOT_FOUND`; trỏ shape `Place` sang `place-api.md` §2.1); tìm tour và `PlaceSearchResult` ghi `[chưa có trên staging]` | Không. Theo `place-api.md` v0.1 đã ký |
 | v0.2-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): thêm, xoá, đổi thứ tự là một `PUT …/itinerary/activities` cả lịch kèm `version`; `PATCH` hoạt động chỉ đổi `isPinned`; tìm nơi theo điểm đến `/place/destinations/{destinationId}/places`; các mục chưa có ghi `[chưa có trên staging]`. Shape theo `itinerary-api.md` v0.11 | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm C phần 1: xem lịch, tìm nơi, thêm, sửa, xoá hoạt động, đổi thứ tự, gợi ý chưa xếp giờ, dự phòng, đổi quán hay chỗ ở, quản lý ngày, chặng, chặng tự nhập, chi phí chi tiết, bản đồ (giữ GĐ1), hoàn tác. Nguồn: PRD v0.8 FR-LT-24 → 33, 35. Chờ duyệt | Chưa. Cần CASC-E khi Backend nhận: sửa theo thao tác với `version` từng hoạt động, nơi tuỳ chọn, thứ tự tách khỏi giờ, `ferry`, hoàn tác |
 | v0.1-draft | 17/12/2026 | Nhóm E: thêm `source = event`, `eventId`, bản chụp sự kiện, lỗi `ITINERARY_EVENT_DATE_INVALID` ([event.md](event.md) §2.5) | Chưa. Additive |

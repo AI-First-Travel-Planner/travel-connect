@@ -1,5 +1,5 @@
 ---
-version: v0.5-draft
+version: v0.6-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -67,7 +67,7 @@ calls_ai: no
 | Custom token | Chuỗi Backend ký, app đưa cho SDK Firebase một lần để mở phiên. App không lưu |
 | ID token | Chuỗi SDK Firebase cấp sau khi mở phiên, app gửi ở `Authorization` mỗi lần gọi. SDK tự làm mới |
 | Bị khoá (tài khoản) | Quản trị viên khoá vì vi phạm quy tắc cộng đồng (FR-QT-81). Khác với khoá 15 phút do sai mật khẩu |
-| Khoá 15 phút | Tạm từ chối đăng nhập bằng mật khẩu sau 5 lần sai liên tiếp (AC-TK-05.1) |
+| Khoá 15 phút | Tạm từ chối đăng nhập bằng số điện thoại và mật khẩu sau 5 lần sai liên tiếp (§2.3). Email: Firebase tự khoá, mức do Firebase đặt (README §1.4; lệch AC-TK-05.1) |
 | Máy nhận thông báo | Một bản cài app trên một điện thoại, có mã `deviceId` và token FCM để nhận thông báo đẩy |
 
 ### 1.4 Luồng gọi theo chức năng
@@ -75,14 +75,14 @@ calls_ai: no
 | Chức năng | Màn | Thứ tự gọi |
 |---|---|---|
 | Mở app | Màn chào hoặc Trang chủ | App có ID token thì gọi §2.6. Nhận `401` thì mở RD-71f. Nhận `403 ACCOUNT_NOT_REGISTERED` thì mở RD-71h |
-| Đăng ký email (FR-TK-01) | RD-71b → RD-72 → RD-01 | Gọi §2.1 lấy điều khoản. Người dùng bấm "Tạo tài khoản" thì gọi §2.2, mở RD-72. Bấm "Tiếp tục" thì gọi §2.3 bằng email và mật khẩu vừa nhập, gọi `signInWithCustomToken`, gọi §2.15, mở RD-01 |
-| Đăng nhập email (FR-TK-01) | RD-71d → RD-01 | Gọi §2.3, gọi `signInWithCustomToken`, gọi §2.15, mở RD-01 |
-| Đăng nhập Google (FR-TK-02) | RD-71g → RD-71h → RD-01 | Gọi §2.4, gọi `signInWithCustomToken`. Nếu `registered = false`: gọi §2.1, mở RD-71h, người dùng tích ô rồi gọi §2.5. Cuối cùng gọi §2.15, mở RD-01 |
+| Đăng ký email (FR-TK-01) | RD-71b → RD-72 → RD-01 | Gọi §2.1 lấy điều khoản. Người dùng bấm "Tạo tài khoản" thì gọi §2.2, mở RD-72. Bấm "Tiếp tục" thì gọi §2.3 bằng email và mật khẩu vừa nhập, gọi `signInWithCustomToken`, gọi `PUT` máy nhận đẩy ([notification.md](notification.md) §2.5), mở RD-01 |
+| Đăng nhập email (FR-TK-01) | RD-71d → RD-01 | Gọi §2.3, gọi `signInWithCustomToken`, gọi `PUT` máy nhận đẩy ([notification.md](notification.md) §2.5), mở RD-01 |
+| Đăng nhập Google (FR-TK-02) | RD-71g → RD-71h → RD-01 | Gọi §2.4, gọi `signInWithCustomToken`. Nếu `registered = false`: gọi §2.1, mở RD-71h, người dùng tích ô rồi gọi §2.5. Cuối cùng gọi `PUT` máy nhận đẩy ([notification.md](notification.md) §2.5), mở RD-01 |
 | Gửi lại email xác minh (FR-TK-03) | Dòng nhắc, RD-39l | Bấm "Gửi lại email" thì gọi §2.7. Khi app quay lại từ nền, gọi §2.6 để biết đã xác minh chưa |
 | Quên mật khẩu (FR-TK-04) | RD-72e → RD-72g | Gọi §2.8. Đặt mật khẩu mới trên web: [web-account.md](web-account.md) §2.2 |
 | Hồ sơ du lịch (FR-TK-07) | RD-73 | Mở màn thì gọi §2.11. Bấm "Lưu" thì gọi §2.12 |
 | Xoá tài khoản (FR-TK-08) | RD-74 → 74b → 74c → 74d | Mở RD-74 thì gọi §2.13. Sau xác nhận lần hai thì gọi §2.14, giữ hộp thoại tới khi có kết quả, xoá token trên máy, về màn chào |
-| Đăng xuất (FR-TK-09) | RD-39o → RD-39p | Gọi §2.16, rồi §2.9, rồi xoá token và chuyến đã tải trước khỏi máy |
+| Đăng xuất (FR-TK-09) | RD-39o → RD-39p | Gọi `DELETE` máy nhận đẩy ([notification.md](notification.md) §2.5), rồi §2.9, rồi xoá token và chuyến đã tải trước khỏi máy |
 | Cài đặt (FR-TK-10, 11, 12) | RD-39, RD-47, RD-39b → 39e | Mở màn thì gọi `GET` §2.10. Mỗi lần bật tắt thì gọi `PATCH` §2.10. Mở danh sách tiền tệ RD-39c thì gọi §2.17 |
 
 ## 2. Endpoint
@@ -221,13 +221,13 @@ Shape: `account-api.md` v1.2 (đã ký). Khi vênh, theo contract đã ký. Đ�
   - Đồng thời: hai request cùng email nhưng khác key chỉ tạo một tài khoản, vì email là duy nhất; request sau đi theo bước 4.
   - Giới hạn tần suất: `[chờ xác nhận — OQ-12]`.
 - **Dữ liệu và quyền riêng tư:** không ghi log `password`, `email` và `displayName`. `displayName` là dữ liệu cá nhân, lưu ở `Account` (§3.7). `email` và `password` được gửi cho Firebase Authentication đúng một lần qua HTTPS. `email` được gửi cho dịch vụ gửi email (`[chờ xác nhận — OQ-14]`).
-- **Khác GĐ1:** endpoint mới. Ở GĐ1, app tự tạo danh tính ở nhà cung cấp danh tính rồi gọi `POST /account/me`. Nay đăng ký đi qua Backend để giữ BR-03 và đếm lần sai mật khẩu (journal mục 47, chờ sửa ADR-E06). Đây là thay đổi breaking với GĐ1 (README §3).
+- **Khác GĐ1:** endpoint mới. Ở GĐ1, app tự tạo danh tính ở nhà cung cấp danh tính rồi gọi `POST /account/me`. Bản nháp 17/12 cho đăng ký đi qua Backend để giữ BR-03 và đếm lần sai mật khẩu (journal mục 47, chờ sửa ADR-E06). Staging 22/12/2026 không làm endpoint này: app đăng ký thẳng với Firebase rồi gọi §2.5, như GĐ1 (README §1.2, §1.7). Mục này giữ làm đề xuất.
 
 ### 2.3 `POST /api/app/v1/account/sessions` — đăng nhập (staging: chỉ số điện thoại; email gọi thẳng Firebase)
 
-- **Mục đích:** người đã có tài khoản đăng nhập bằng email và mật khẩu. Backend kiểm mật khẩu, đếm số lần sai, từ chối tài khoản bị khoá, và trả custom token để app mở phiên Firebase. Đếm và khoá phải làm ở Backend để chỉ báo "tài khoản bị khoá" sau khi mật khẩu đã đúng (AC-TK-05.4, 05.5).
-- **Phủ:** AC-TK-01.4, 01.5 · AC-TK-05.1, 05.4, 05.5 · R-01.4, R-01.5.
-- **Màn gọi và luồng:** RD-71d, người dùng bấm "Đăng nhập". RD-72, người dùng bấm "Tiếp tục" sau đăng ký. RD-71f, người dùng đăng nhập lại khi phiên hết hạn. Nhận `200` thì app gọi `signInWithCustomToken`, gọi §2.15, rồi mở RD-01; nếu đến từ RD-71f thì về đúng màn đang dùng (AC-TK-05.3).
+- **Mục đích:** đăng nhập lại tài khoản số điện thoại mà không gửi SMS. Tài khoản email và Google đăng nhập thẳng với Firebase (README §1.2), không gọi endpoint này; khoá sau nhiều lần sai mật khẩu email do Firebase tự áp (`auth/too-many-requests`, README §1.4, lệch AC-TK-05.1 ghi ở README §1.7).
+- **Phủ:** AC-TK-01.4, 01.5 (phần số điện thoại) · R-01.4, R-01.5. Prototype RD chưa có màn đăng nhập bằng số điện thoại (README §1.2).
+- **Màn gọi và luồng:** màn đăng nhập bằng số điện thoại `[chưa có màn RD]`. Nhận `200` thì app gọi `signInWithCustomToken`, gọi `PUT` máy nhận đẩy ([notification.md](notification.md) §2.5), rồi mở RD-01; nếu đến từ RD-71f thì về đúng màn đang dùng (AC-TK-05.3).
 - **Auth:** không. Đây là bước lấy phiên.
 - **Header:** không cần `Idempotency-Key`, vì endpoint không tạo dữ liệu.
 - **HTTP:** response chứa token nên gắn `Cache-Control: no-store`.
@@ -235,14 +235,14 @@ Shape: `account-api.md` v1.2 (đã ký). Khi vênh, theo contract đã ký. Đ�
 
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
-| body | `email` | string | ✔ | Định dạng email, ≤ 254 ký tự | PII | Backend chuẩn hoá như §2.2 |
-| body | `password` | string | ✔ | 1–128 ký tự | nhạy cảm | Không kiểm độ dài tối thiểu ở đây, để không lộ quy tắc mật khẩu cho người dò |
+| body | `phoneNumber` | string | ✔ | E.164 (`+84…`) hoặc dạng `0xxxxxxxxx`; Backend chuẩn hoá về `+84…` | PII | Chỉ số Việt Nam |
+| body | `password` | string | ✔ | 1–128 ký tự | nhạy cảm | Không lưu, không log |
 
 ```json
-{ "email": "an.nguyen@example.com", "password": "MatKhau#2026" }
+{ "phoneNumber": "0901234567", "password": "MatKhau#2026" }
 ```
 
-- **Response `200`:** đăng nhập đúng và tài khoản không bị khoá.
+- **Response `200`:** `{ customToken, account }`.
 
 | Field | Kiểu | Null | Nghĩa của null | Nguồn | Mô tả |
 |---|---|---|---|---|---|
@@ -254,41 +254,41 @@ Shape: `account-api.md` v1.2 (đã ký). Khi vênh, theo contract đã ký. Đ�
   "customToken": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1aWQiOiIwMTk0In0.sig",
   "account": {
     "id": "01940000-0000-7000-8000-0000000a0001",
-    "email": "an.nguyen@example.com",
+    "email": null,
+    "phoneNumber": "+84901234567",
     "displayName": "Nguyễn An",
-    "signInMethods": ["email_password"],
-    "emailVerification": "unverified",
+    "signInMethods": ["phone_password"],
+    "emailVerification": "not_required",
     "consent": { "termsVersion": "2026-12-15", "acceptedAt": "2026-12-15T02:10:00Z" },
     "createdAt": "2026-12-15T02:10:00Z"
   }
 } }
 ```
 
-- **Quy tắc nghiệp vụ** (thứ tự bắt buộc, để không lộ thông tin):
-  1. Email đang trong 15 phút khoá thì Backend trả `429` ngay, không kiểm mật khẩu. Bộ đếm tính theo email đã chuẩn hoá, kể cả email chưa có tài khoản, để việc khoá cũng không lộ email nào tồn tại.
-  2. Email không có tài khoản, hoặc mật khẩu sai, thì Backend trả `401` với đúng một câu chung và tăng bộ đếm (AC-TK-01.4). Lần sai thứ 5 liên tiếp thì Backend trả `429` và bắt đầu khoá 15 phút (AC-TK-05.1). Bộ đếm tự hết sau 15 phút kể từ lần sai cuối (journal mục 47) `[derived]`.
-  3. Mật khẩu đúng nhưng tài khoản bị quản trị viên khoá thì Backend trả `403 ACCOUNT_SUSPENDED` và không cấp token (AC-TK-05.5). Tài khoản bị khoá mà nhập sai mật khẩu thì đi theo bước 2, nên người dò không biết tài khoản bị khoá (AC-TK-05.4).
-  4. Mật khẩu đúng và tài khoản bình thường thì Backend đặt lại bộ đếm về 0 và trả `200`.
+- **Quy tắc nghiệp vụ** (theo `account-api.md` v1.2 §2.12):
+  1. Số sai định dạng hoặc không phải +84 ⇒ `422 ACCOUNT_PHONE_NOT_SUPPORTED`.
+  2. Số không có tài khoản **hoặc** sai mật khẩu ⇒ cùng một lỗi `401 AUTH_INVALID_CREDENTIALS`, không lộ số đã đăng ký.
+  3. Sai 5 lần liên tiếp ⇒ khoá 15 phút: `429 AUTH_SIGN_IN_LOCKED` kèm `Retry-After`. Bộ đếm theo HMAC của số đã chuẩn hoá; đúng mật khẩu hoặc đặt lại mật khẩu thì về 0. Đây là khoá của đăng nhập số điện thoại ở Backend; đăng nhập email không qua đây.
+  4. Tài khoản bị quản trị viên khoá: `403 ACCOUNT_SUSPENDED` (README §1.3).
 - **Lỗi:**
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
 |---|---|---|---|
-| `AUTH_INVALID_CREDENTIALS` | 401 | Email không có tài khoản, hoặc mật khẩu sai | Hiện câu chung ở RD-71d, không đánh dấu ô nào là sai (AC-TK-01.4) |
-| `AUTH_PASSWORD_SIGN_IN_LOCKED` | 429 | Lần sai thứ 5, hoặc đang trong 15 phút khoá. Có header `Retry-After` và `details.retryAfterSeconds` | Mở RD-71e, khoá nút đăng nhập bằng mật khẩu tới hết thời gian; nút Google vẫn bấm được (OQ-05) |
-| `ACCOUNT_SUSPENDED` | 403 | Mật khẩu đúng, tài khoản bị khoá | Mở RD-71i, không mở phiên |
-| `ACCOUNT_EMAIL_INVALID` | 422 | Email sai định dạng | Báo tại ô email |
+| `ACCOUNT_PHONE_NOT_SUPPORTED` | 422 | Số sai định dạng hoặc không phải +84 | Báo tại ô số điện thoại |
+| `AUTH_INVALID_CREDENTIALS` | 401 | Số không có tài khoản, hoặc mật khẩu sai | Hiện câu chung, không đánh dấu ô nào là sai (AC-TK-01.4) |
+| `AUTH_SIGN_IN_LOCKED` | 429 | Sai 5 lần liên tiếp, hoặc đang trong 15 phút khoá. Có header `Retry-After` | Khoá nút đăng nhập bằng mật khẩu tới hết thời gian |
+| `ACCOUNT_SUSPENDED` | 403 | Tài khoản bị khoá | Mở RD-71i, không mở phiên |
+| `COMMON_SERVICE_UNAVAILABLE` | 503 | Không gọi được Firebase | Cho thử lại |
 
-- **Gọi lại và đồng thời:**
-  - Idempotency: không tạo dữ liệu, không cần `Idempotency-Key`. Gọi lại là một lần đăng nhập mới.
-  - Đồng thời: nhiều lần sai gửi cùng lúc đều được đếm, vì bộ đếm tăng nguyên tử.
-- **Dữ liệu và quyền riêng tư:** không ghi log `password`, `email`, `customToken`. `email` và `password` được gửi cho Firebase Authentication để kiểm. Bộ đếm sai mật khẩu lưu theo dấu băm của email, không lưu email thô (§3.7).
-- **Khác GĐ1:** endpoint mới. Ở GĐ1 app đăng nhập thẳng ở nhà cung cấp danh tính. Breaking với GĐ1 (README §3).
+- **Gọi lại và đồng thời:** không tạo dữ liệu, không cần `Idempotency-Key`. Gọi lại là một lần đăng nhập mới.
+- **Dữ liệu và quyền riêng tư:** không ghi log `password`, `phoneNumber`, `customToken`.
+- **Khác GĐ1:** endpoint mới, chỉ cho số điện thoại (`account-api.md` v1.0). Bản nháp 17/12 cho email đi qua đây, đếm và khoá ở Backend (`AUTH_PASSWORD_SIGN_IN_LOCKED`); bỏ 22/12/2026 để khớp staging.
 
 ### 2.4 `POST /api/app/v1/account/google-sessions` — đăng nhập bằng Google `[không qua Backend trên staging]`: app gọi thẳng Firebase rồi §2.5
 
 - **Mục đích:** khách đăng nhập bằng tài khoản Google đã chọn trên máy. Backend kiểm ID token Google, cấp custom token, và cho app biết tài khoản này đã đồng ý điều khoản chưa. Lần đầu dùng Google thì khách phải tích ô xác nhận rồi mới có tài khoản.
 - **Phủ:** AC-TK-02.2, 02.3, 02.4 · AC-TK-05.2, 05.5 · R-01.6.
-- **Màn gọi và luồng:** RD-71g, sau khi khách chọn xong tài khoản Google. Khách huỷ ở bước chọn thì app không gọi (AC-TK-02.1). Nhận `200` thì app gọi `signInWithCustomToken`. Nếu `registered = false`, app gọi §2.1, mở RD-71h, khách tích ô rồi app gọi §2.5. Nếu `registered = true`, app gọi §2.15 rồi mở RD-01 (AC-TK-02.3).
+- **Màn gọi và luồng:** RD-71g, sau khi khách chọn xong tài khoản Google. Khách huỷ ở bước chọn thì app không gọi (AC-TK-02.1). Nhận `200` thì app gọi `signInWithCustomToken`. Nếu `registered = false`, app gọi §2.1, mở RD-71h, khách tích ô rồi app gọi §2.5. Nếu `registered = true`, app gọi `PUT` máy nhận đẩy ([notification.md](notification.md) §2.5) rồi mở RD-01 (AC-TK-02.3).
 - **Auth:** không. Đây là bước lấy phiên.
 - **Header:** không cần `Idempotency-Key`; endpoint không tạo tài khoản (tài khoản tạo ở §2.5).
 - **HTTP:** response chứa token nên gắn `Cache-Control: no-store`.
@@ -321,7 +321,7 @@ Shape: `account-api.md` v1.2 (đã ký). Khi vênh, theo contract đã ký. Đ�
 - **Quy tắc nghiệp vụ:**
   1. Backend kiểm ID token Google: chữ ký, `aud` phải là client ID của app, `exp` còn hạn, `email_verified` là `true`. Không đạt thì trả `401 AUTH_GOOGLE_TOKEN_INVALID`.
   2. Email Google trùng với tài khoản đã đăng ký bằng mật khẩu: `[chờ xác nhận — OQ-03]`. Hai đường để Backend báo giá: gộp vào tài khoản cũ, `signInMethods` thêm `google`; hoặc trả `409 AUTH_USE_ORIGINAL_SIGN_IN_METHOD`.
-  3. Email đang trong 15 phút khoá vì sai mật khẩu: `[chờ xác nhận — OQ-05]`. Bản nháp đề xuất vẫn cho đăng nhập Google, vì câu trên RD-71e chỉ khoá "đăng nhập bằng mật khẩu".
+  3. Email đang bị khoá vì sai mật khẩu: trên staging Firebase tự khoá (`auth/too-many-requests`), Backend không đếm (README §1.7), nên Backend không có trạng thái này để xét. `[chờ xác nhận — OQ-05]`. Bản nháp 17/12 đề xuất vẫn cho đăng nhập Google, vì câu trên RD-71e chỉ khoá "đăng nhập bằng mật khẩu".
   4. Tài khoản bị quản trị viên khoá thì trả `403 ACCOUNT_SUSPENDED` (AC-TK-05.5).
   - Trạng thái thay đổi: không. Lần đầu dùng Google, tài khoản chỉ được tạo ở §2.5.
 - **Lỗi:**
@@ -340,7 +340,7 @@ Shape: `account-api.md` v1.2 (đã ký). Khi vênh, theo contract đã ký. Đ�
 
 - **Mục đích:** sau khi khách đăng nhập Google lần đầu và tích ô xác nhận đủ 18 tuổi, đồng ý điều khoản ở RD-71h, app gửi bản đồng ý để Backend tạo tài khoản. Chưa đồng ý thì chưa có tài khoản.
 - **Phủ:** AC-TK-02.2, 02.5.
-- **Màn gọi và luồng:** RD-71h, khách bấm "Tiếp tục" sau khi tích ô. Thành công thì app gọi §2.15 rồi mở RD-01.
+- **Màn gọi và luồng:** RD-71h, khách bấm "Tiếp tục" sau khi tích ô. Thành công thì app gọi `PUT` máy nhận đẩy ([notification.md](notification.md) §2.5) rồi mở RD-01.
 - **Auth:** Bearer ID token Firebase. Người gọi đã có danh tính Google nhưng chưa có tài khoản.
 - **Header:** `Idempotency-Key` bắt buộc, vì endpoint tạo tài khoản.
 - **Request:**
@@ -519,7 +519,7 @@ Shape: `account-api.md` v1.2 (đã ký). Khi vênh, theo contract đã ký. Đ�
 
 - **Mục đích:** người dùng đăng xuất trên máy này. Backend thu hồi ID token đang dùng, để token đó không gọi được nữa dù chưa hết hạn. Phiên trên máy khác không bị ảnh hưởng, và dữ liệu chuyến đi không bị xoá.
 - **Phủ:** AC-TK-09.1, 09.3 · R-13.3.
-- **Màn gọi và luồng:** RD-39o, sau khi người dùng xác nhận đăng xuất. App gọi §2.16 trước, rồi endpoint này. Sau đó app đăng xuất Firebase trên máy, xoá token và chuyến đã tải trước của tài khoản, rồi mở RD-39p. Còn thay đổi chưa gửi thì app báo trước khi gọi (AC-TK-09.2).
+- **Màn gọi và luồng:** RD-39o, sau khi người dùng xác nhận đăng xuất. App gọi `DELETE` máy nhận đẩy ([notification.md](notification.md) §2.5) trước, rồi endpoint này. Sau đó app đăng xuất Firebase trên máy, xoá token và chuyến đã tải trước của tài khoản, rồi mở RD-39p. Còn thay đổi chưa gửi thì app báo trước khi gọi (AC-TK-09.2).
 - **Auth:** Bearer ID token Firebase.
 - **Header:** không cần `Idempotency-Key`.
 - **Request:** body rỗng.
@@ -750,73 +750,13 @@ Shape: `account-api.md` v1.2 (đã ký). Khi vênh, theo contract đã ký. Đ�
 - **Khác GĐ1:** thêm bước 2 (chuyển chuyến), phần tin nhắn nhóm ở bước 3, và bước 4 (gỡ máy). Additive về hình dạng.
 - **Câu hỏi mở:** tài khoản đang bị khoá có tự xoá được không `[chờ xác nhận — OQ-13]`. Tài khoản bị khoá không có token (§2.3 bước 3), nên trong app chỉ xoá được nếu RD-71i có lối xoá; trên web xem [web-account.md](web-account.md) §2.3.
 
-### 2.15 `PUT /api/app/v1/notification/devices/{deviceId}` — đăng ký máy nhận thông báo
+### 2.15 Đăng ký máy nhận thông báo — xem [notification.md](notification.md) §2.5
 
-- **Mục đích:** Backend cần biết gửi thông báo đẩy tới máy nào. App đăng ký máy đang dùng kèm token FCM, sau mỗi lần đăng nhập và mỗi khi FCM cấp token mới.
-- **Phủ:** FR-TK-12 · E-03.
-- **Màn gọi và luồng:** không có màn. App gọi ngay sau đăng nhập (§2.3, §2.4, §2.5), và khi SDK FCM báo token đổi.
-- **Auth:** Bearer ID token Firebase.
-  - Kiểm quyền theo đối tượng: một máy chỉ gắn với một tài khoản. `deviceId` đang gắn tài khoản khác thì Backend gắn lại sang tài khoản đang gọi, vì đó là trường hợp đăng nhập tài khoản khác trên cùng máy.
-- **Header:** không cần `Idempotency-Key`; PUT thay toàn bộ nên tự idempotent.
-- **Request:**
+Chuyển sang [notification.md](notification.md) §2.5 (`PUT /api/app/v1/notification/devices/{deviceId}`, thân `{fcmToken, permission, platform, appVersion}`). Không định nghĩa lại ở đây.
 
-| Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
-|---|---|---|---|---|---|---|
-| path | `deviceId` | UUIDv7 | ✔ | | thường | App sinh một lần khi cài, lưu trong kho bảo mật |
-| body | `fcmToken` | string | ✔ | ≤ 4096 ký tự | nhạy cảm | Token FCM hiện tại của máy |
-| body | `platform` | string | ✔ | Chỉ `android` | thường | App chỉ phát hành Android |
-| body | `appVersion` | string | ✔ | Dạng `X.Y.Z` | thường | Phiên bản app đang cài |
+### 2.16 Gỡ máy khi đăng xuất — xem [notification.md](notification.md) §2.5
 
-```json
-{ "fcmToken": "dQw4w9WgXcQ:APA91bH-mau-token-fcm", "platform": "android", "appVersion": "1.0.0" }
-```
-
-- **Response `200`:** đã lưu.
-
-| Field | Kiểu | Null | Nghĩa của null | Nguồn | Mô tả |
-|---|---|---|---|---|---|
-| `deviceId` | UUIDv7 | — | | người gửi | Như trong path |
-| `updatedAt` | ISO UTC | — | | máy chủ | Lúc lưu |
-
-```json
-{ "success": true, "data": { "deviceId": "01940000-0000-7000-8000-0000000d0001", "updatedAt": "2026-12-15T02:11:00Z" } }
-```
-
-- **Quy tắc nghiệp vụ:** Backend lưu hoặc thay bản ghi máy theo `deviceId`, gắn với tài khoản trong token.
-- **Lỗi:**
-
-| Mã | HTTP | Khi nào xảy ra | App làm gì |
-|---|---|---|---|
-| `ACCOUNT_DEVICE_INVALID` | 422 | Field sai | Không báo người dùng; ghi báo cáo lỗi nếu được bật, thử lại ở lần đăng nhập sau |
-
-- **Gọi lại và đồng thời:** PUT gửi lại cho cùng kết quả; hai lần gửi cùng lúc thì ghi sau thắng.
-- **Dữ liệu và quyền riêng tư:** không ghi log `fcmToken`. `fcmToken` được gửi cho Firebase Cloud Messaging khi Backend gửi thông báo.
-- **Khác GĐ1:** endpoint mới (additive).
-
-### 2.16 `DELETE /api/app/v1/notification/devices/{deviceId}` — gỡ máy khi đăng xuất
-
-- **Mục đích:** sau khi đăng xuất, máy này không được nhận thông báo của tài khoản nữa.
-- **Phủ:** AC-TK-09.1.
-- **Màn gọi và luồng:** RD-39o, app gọi ngay trước §2.9.
-- **Auth:** Bearer ID token Firebase.
-- **Header:** không có header bắt buộc riêng.
-- **Request:**
-
-| Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
-|---|---|---|---|---|---|---|
-| path | `deviceId` | UUIDv7 | ✔ | | thường | Mã máy app đã đăng ký ở §2.15 |
-
-- **Response `204`:** không có body.
-- **Quy tắc nghiệp vụ:** `deviceId` không có, hoặc không thuộc tài khoản đang gọi, thì Backend vẫn trả `204` và không gỡ gì. Như vậy app không phải xử lý riêng, và không ai gỡ được máy của người khác.
-- **Lỗi:**
-
-| Mã | HTTP | Khi nào xảy ra | App làm gì |
-|---|---|---|---|
-| `AUTH_TOKEN_EXPIRED`, `AUTH_SESSION_REVOKED` | 401 | Token hết hạn hoặc đã thu hồi | Bỏ qua, đăng xuất tiếp |
-
-- **Gọi lại và đồng thời:** DELETE gọi lại cho cùng kết quả.
-- **Dữ liệu và quyền riêng tư:** xoá `fcmToken` của máy khỏi máy chủ.
-- **Khác GĐ1:** endpoint mới (additive).
+Chuyển sang [notification.md](notification.md) §2.5 (`DELETE /api/app/v1/notification/devices/{deviceId}`). Không định nghĩa lại ở đây.
 
 ### 2.17 `GET /api/app/v1/settings/exchange-rates` — lấy tỷ giá hiển thị `[chờ xác nhận — OQ-09]` `[chưa có trên staging]`
 
@@ -963,7 +903,7 @@ Dùng cho mọi lỗi `*_INVALID` của file này, để app báo lỗi đúng t
 | `Account`, bản ghi đồng ý | PII | Cơ sở dữ liệu Backend | Tới khi xoá | Xoá ngay |
 | `TravelProfile`, `Settings` | PII (`age`), thường | Cơ sở dữ liệu Backend | Tới khi xoá | Xoá ngay |
 | Máy nhận thông báo (`deviceId`, `fcmToken`, trạng thái quyền `granted`/`denied`/`unknown` theo [notification.md](notification.md) §2.5) | nhạy cảm | Cơ sở dữ liệu Backend | Tới khi đăng xuất hoặc xoá | Xoá ngay |
-| Bộ đếm sai mật khẩu | PII | Bộ nhớ đệm của Backend. Khoá là dấu băm có khoá bí mật (HMAC) của email, không lưu email thô `[derived]` | 15 phút kể từ lần sai cuối | Không gắn với tài khoản; tự hết |
+| Bộ đếm sai mật khẩu số điện thoại (§2.3) | PII | Bộ nhớ đệm của Backend. Khoá là HMAC của số đã chuẩn hoá, không lưu số thô (`account-api.md` §2.12). Sai mật khẩu email do Firebase đếm | 15 phút kể từ lần sai cuối | Không gắn với tài khoản; tự hết |
 | Danh sách token đã thu hồi | thường | Backend, chỉ lưu dấu băm token | Tới khi token hết hạn | Tự hết |
 | `Idempotency-Key` và response đã trả | thường | Backend | 24 giờ `[derived]` | Tự hết |
 | Nhật ký xoá | thường | Backend | `[chờ xác nhận — OQ-10]` | Chỉ có dấu băm mã tài khoản và thời điểm |
@@ -987,8 +927,9 @@ Mọi mã file này dùng, gồm cả mã chung (README §1.3, `account-api.md` 
 | `ACCOUNT_DISPLAY_NAME_TOO_LONG` | 422 (`fieldErrors`) | Tên tối đa 50 ký tự. `[chờ xác nhận — OQ-28]` | Name must be at most 50 characters. | `displayName` dài quá giới hạn | Báo tại ô tên |
 | `ACCOUNT_CONSENT_REQUIRED` | 422 | Bạn cần xác nhận đủ 18 tuổi và đồng ý điều khoản để tạo tài khoản. | You must confirm you are 18+ and accept the terms. | Chưa tích ô xác nhận | Báo tại ô xác nhận |
 | `ACCOUNT_TERMS_VERSION_OUTDATED` | 409 | Điều khoản đã được cập nhật, vui lòng xem lại. | The terms have been updated, please review them. | Điều khoản đổi sau lúc app gọi §2.1 | Gọi lại §2.1, hiện điều khoản mới, bỏ tích ô đồng ý `[derived]` |
-| `AUTH_INVALID_CREDENTIALS` | 401 | Email hoặc mật khẩu không đúng. | Incorrect email or password. | Email không có hoặc mật khẩu sai | Hiện câu chung, không đánh dấu ô nào |
-| `AUTH_PASSWORD_SIGN_IN_LOCKED` | 429 | Bạn đã nhập sai mật khẩu 5 lần. Đăng nhập bằng mật khẩu tạm khoá 15 phút. Vui lòng thử lại sau. | Too many failed attempts. Password sign-in is locked for 15 minutes. | Sai lần thứ 5, hoặc đang khoá | Mở RD-71e, khoá nút đăng nhập mật khẩu theo `retryAfterSeconds` |
+| `AUTH_INVALID_CREDENTIALS` | 401 | Số điện thoại hoặc mật khẩu chưa đúng. | Incorrect phone number or password. | §2.3 số không có tài khoản hoặc mật khẩu sai | Hiện câu chung, không đánh dấu ô nào |
+| `AUTH_SIGN_IN_LOCKED` | 429 | Bạn nhập sai nhiều lần. Vui lòng thử lại sau 15 phút. | Too many failed attempts. Please retry in 15 minutes. | §2.3 sai 5 lần liên tiếp (số điện thoại) | Khoá nút đăng nhập theo `Retry-After` |
+| `ACCOUNT_PHONE_NOT_SUPPORTED` | 422 | Hiện chỉ hỗ trợ số điện thoại Việt Nam. | Only Vietnamese phone numbers are supported. | §2.3 số sai định dạng hoặc không phải +84 | Báo tại ô số điện thoại |
 | `AUTH_GOOGLE_TOKEN_INVALID` | 401 | Chưa đăng nhập được bằng Google. Vui lòng thử lại. | Could not sign in with Google. Please retry. | Token Google không hợp lệ | Cho chọn lại tài khoản Google |
 | `AUTH_USE_ORIGINAL_SIGN_IN_METHOD` | 409 | `[chờ xác nhận — OQ-03]` | — | Chỉ có nếu OQ-03 chọn đường 2 | `[chờ xác nhận — OQ-03]` |
 | `ACCOUNT_EMAIL_ALREADY_VERIFIED` | 409 | Email đã được xác minh. | Email is already verified. | §2.7 khi đã xác minh | Gọi §2.6, bỏ dòng nhắc |
@@ -1000,7 +941,6 @@ Mọi mã file này dùng, gồm cả mã chung (README §1.3, `account-api.md` 
 | `ACCOUNT_PROFILE_LIST_EMPTY` | 422 (`fieldErrors`) | Danh sách trống, để trống thì bỏ chọn tất cả. | Empty list, send null to clear. | Gửi mảng rỗng | Lỗi của app; báo lỗi chung |
 | `ACCOUNT_SETTINGS_INVALID` | 422 | Cài đặt chưa hợp lệ. | Invalid settings. | §2.10 có field sai | Trả công tắc về giá trị cũ |
 | `ACCOUNT_SETTINGS_ENUM_INVALID` | 422 (`fieldErrors`) | Giá trị không có trong danh sách. | Value is not in the allowed list. | Mã tiền tệ lạ | Như dòng trên |
-| `ACCOUNT_DEVICE_INVALID` | 422 | Thông tin máy chưa hợp lệ. | Invalid device data. | §2.15 field sai | Không báo người dùng, thử lại lần đăng nhập sau |
 | `SETTINGS_EXCHANGE_RATES_UNAVAILABLE` | 503 | Chưa lấy được tỷ giá. Giá đang hiện bằng đồng. | Exchange rates are unavailable. | Nguồn tỷ giá lỗi | Hiện số bằng đồng kèm câu báo |
 
 **Mã chung file này dùng**
@@ -1025,6 +965,8 @@ Mọi mã file này dùng, gồm cả mã chung (README §1.3, `account-api.md` 
 
 Môi trường thử bật mock theo ADR-E07. Giá trị mock chỉ có ở môi trường thử; production từ chối.
 
+Dòng §2.2, §2.4 dưới đây theo đề xuất; staging không có hai endpoint này (`[không qua Backend trên staging]`, §2.0).
+
 | Đầu vào | Kết quả |
 |---|---|
 | `Bearer mock:user-a` | Tài khoản `01940000-0000-7000-8000-0000000a0001`, email đã xác minh, `displayName = "Nguyễn An"` |
@@ -1047,10 +989,11 @@ Môi trường thử bật mock theo ADR-E07. Giá trị mock chỉ có ở môi
 | §2.2, §2.8 `email = "ratelimit@example.com"` | `429 COMMON_RATE_LIMITED`, `Retry-After: 60` |
 | §2.2, §2.5, §2.7, §2.8 thiếu `Idempotency-Key` | `400 COMMON_IDEMPOTENCY_KEY_REQUIRED` |
 | §2.5 `Idempotency-Key = "01940000-0000-7000-8000-00000000busy"` | `409 COMMON_IDEMPOTENCY_IN_PROGRESS` |
-| §2.3, §2.8 `email = "bad"` | `422 ACCOUNT_EMAIL_INVALID` |
+| §2.8 `email = "bad"` | `422 ACCOUNT_EMAIL_INVALID` |
+| §2.3 `phoneNumber = "123"` | `422 ACCOUNT_PHONE_NOT_SUPPORTED` |
 | §2.3 `password = "wrong"` | `401 AUTH_INVALID_CREDENTIALS` |
-| §2.3 `email = "locked@example.com"` | `429 AUTH_PASSWORD_SIGN_IN_LOCKED`, `Retry-After: 900` |
-| §2.3 `email = "suspended@example.com"`, mật khẩu đúng | `403 ACCOUNT_SUSPENDED` |
+| §2.3 `password = "wrong"` lần thứ 5 liên tiếp cùng số | `429 AUTH_SIGN_IN_LOCKED`, `Retry-After: 900` |
+| §2.3 `phoneNumber = "0900000009"` (tài khoản bị khoá), mật khẩu đúng | `403 ACCOUNT_SUSPENDED` |
 | §2.4 `googleIdToken = "mock:new"` | `registered = false`, `account = null` |
 | §2.4 `googleIdToken = "mock:invalid"` | `401 AUTH_GOOGLE_TOKEN_INVALID` |
 | §2.7 `Bearer mock:user-a` | `409 ACCOUNT_EMAIL_ALREADY_VERIFIED` |
@@ -1063,7 +1006,6 @@ Môi trường thử bật mock theo ADR-E07. Giá trị mock chỉ có ở môi
 | §2.12 `interests = []` | `422 ACCOUNT_PROFILE_INVALID` + `ACCOUNT_PROFILE_LIST_EMPTY` |
 | §2.13 `Bearer mock:owner-shared` | `tripsToTransfer = 2`, `sharedTripsToDelete = 1`, `ownTripsToDelete = 3` |
 | §2.14 `Bearer mock:delete-flaky` | Lần đầu `503 COMMON_SERVICE_UNAVAILABLE`, lần sau `200` |
-| §2.15 `platform = "ios"` | `422 ACCOUNT_DEVICE_INVALID` |
 | §2.17 `Bearer mock:fx-down` | `503 SETTINGS_EXCHANGE_RATES_UNAVAILABLE` |
 
 **Ca kiểm contract:** mỗi mã thành công và mỗi mã lỗi ở mục 2 có ít nhất một dòng trên. Còn thiếu một mã: `409 AUTH_USE_ORIGINAL_SIGN_IN_METHOD`, chờ OQ-03.
@@ -1072,6 +1014,7 @@ Môi trường thử bật mock theo ADR-E07. Giá trị mock chỉ có ở môi
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.6-draft | 23/12/2026 | Sửa theo review PR 56: §2.15, §2.16 chỉ còn một dòng trỏ sang [notification.md](notification.md) §2.5, sửa các chỗ dẫn chiếu; bỏ mã `ACCOUNT_DEVICE_INVALID`. Thân §2.3 theo `account-api.md` §2.12 (`{phoneNumber, password}`); bỏ `429 AUTH_PASSWORD_SIGN_IN_LOCKED` và mock `locked@example.com` (email: Firebase tự khoá, README §1.4); thêm `AUTH_SIGN_IN_LOCKED`, `ACCOUNT_PHONE_NOT_SUPPORTED` theo contract đã ký | Không. Theo `account-api.md` v1.2 đã ký |
 | v0.5-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): đăng ký và đăng nhập email, Google gọi thẳng Firebase rồi `POST /account/me` (bỏ đề xuất xác thực qua Backend, journal mục 47, 48); `POST /account/sessions` chỉ cho số điện thoại; máy nhận đẩy chuyển sang `/notification/devices/{deviceId}`; thêm bảng đối chiếu gồm số điện thoại, email liên hệ, `PATCH /account/me`. Cài đặt chung, xem trước khi xoá, tỷ giá ghi `[chưa có trên staging]`. Shape theo `account-api.md` v1.2 | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 15/12/2026 | Bản nháp đầu, từ PRD v0.7 nhóm A. Đăng ký, đăng nhập qua Backend (journal mục 47, 48) | — |
 | v0.2-draft | 15/12/2026 | Viết lại theo `_TEMPLATE.md` bản đầu (journal mục 49). Không đổi hình dạng API | — |

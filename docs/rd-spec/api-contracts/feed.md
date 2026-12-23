@@ -339,7 +339,7 @@ App gặp giá trị lạ: README §1.1. Riêng `kind` lạ, app **bỏ bài đ�
 
 ### Lỗi theo trường
 
-Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường: `text`, `replyToCommentId`, `tab`, `limit`.
+Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường: `content`, `replyToCommentId`, `tab`, `limit`, `offset`.
 
 ### Lưu trữ và quyền riêng tư
 
