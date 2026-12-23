@@ -1,0 +1,192 @@
+# CD bản staging lên Firebase App Distribution — ADR-E10 mục 4, dòng "Merge main".
+# AC và danh sách secret: docs/progress/journal/2026-12-22-cd-app-distribution.md
+name: CD staging
+
+on:
+  push:
+    branches: [main]
+    tags: ["app-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Không huỷ bản đang tải lên giữa chừng; bản sau xếp hàng chờ.
+concurrency:
+  group: cd-staging
+  cancel-in-progress: false
+
+jobs:
+  distribute:
+    name: build staging · App Distribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: staging
+    env:
+      FIREBASE_TOOLS_VERSION: "16.0.1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      # Chỉ phát hành commit đã vào main: chạy tay trên nhánh khác hoặc tag gắn lên commit
+      # chưa review sẽ dừng ở đây, trước mọi bước đọc secret.
+      - name: Chỉ phát hành từ main
+        run: |
+          case "$GITHUB_REF" in
+            refs/heads/main) ;;
+            refs/tags/app-v*)
+              git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+                echo "::error::Tag $GITHUB_REF_NAME trỏ tới commit chưa vào main"; exit 1; }
+              ;;
+            *)
+              echo "::error::Chỉ phát hành từ main hoặc tag app-v*, không từ $GITHUB_REF"; exit 1 ;;
+          esac
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Đọc phiên bản Flutter ghim ở .fvmrc
+        id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          cache: true
+
+      - name: Giới hạn bộ nhớ Gradle
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" >> ~/.gradle/gradle.properties
+
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Kiểm đủ secret và biến
+        env:
+          GS: ${{ secrets.STAGING_GOOGLE_SERVICES_JSON_BASE64 }}
+          KS: ${{ secrets.STAGING_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.STAGING_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.STAGING_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.STAGING_KEY_PASSWORD }}
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          APP_ID: ${{ vars.FIREBASE_APP_ID_STAGING }}
+          GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
+        run: |
+          missing=""
+          for n in GS KS KS_PASS KEY_ALIAS KEY_PASS SA APP_ID GROUPS; do
+            [ -n "${!n}" ] || missing="$missing $n"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Thiếu cấu hình environment staging:$missing (xem journal 2026-12-22-cd-app-distribution)"
+            exit 1
+          fi
+
+      - name: Đặt google-services.json và khoá ký staging
+        env:
+          GS: ${{ secrets.STAGING_GOOGLE_SERVICES_JSON_BASE64 }}
+          KS: ${{ secrets.STAGING_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.STAGING_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.STAGING_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.STAGING_KEY_PASSWORD }}
+        run: |
+          echo "$GS" | base64 -d > android/app/google-services.json
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/staging.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/staging.jks"
+            echo "storePassword=$KS_PASS"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASS"
+          } > android/key.properties
+
+      - name: Tính phiên bản
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/app-v* ]]; then
+            name="${GITHUB_REF_NAME#app-v}"
+          else
+            name="$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([^+]+).*/\1/')"
+          fi
+          # Tên ref git cho phép $ ( ) ; nên chỉ nhận dạng số X.Y.Z.
+          [[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::Tên phiên bản không hợp lệ: chỉ nhận X.Y.Z"; exit 1; }
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK staging release
+        env:
+          VER_NAME: ${{ steps.ver.outputs.name }}
+          VER_CODE: ${{ steps.ver.outputs.code }}
+        run: >
+          flutter build apk --flavor staging --release
+          --dart-define-from-file=config/staging.json
+          --build-name="$VER_NAME"
+          --build-number="$VER_CODE"
+
+      - run: bash scripts/ci/check-android.sh stagingRelease
+
+      - name: Từ chối APK ký khoá debug
+        id: apk
+        run: |
+          apk=build/app/outputs/flutter-apk/app-staging-release.apk
+          [ -f "$apk" ] || { echo "::error::Không thấy $apk"; exit 1; }
+          # minSdk 26 chỉ ký scheme v2/v3, keytool -jarfile không đọc được; dùng apksigner.
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          cert=$("$apksigner" verify --print-certs "$apk")
+          if echo "$cert" | grep -q "CN=Android Debug"; then
+            echo "::error::APK ký bằng khoá debug, không phát hành"; exit 1
+          fi
+          sha1=$(echo "$cert" | grep -m1 'SHA-1 digest' | awk '{print $NF}')
+          [ -n "$sha1" ] || { echo "::error::Không đọc được chữ ký APK"; exit 1; }
+          echo "sha1=$sha1" >> "$GITHUB_OUTPUT"
+          echo "path=$apk" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: app-staging-${{ steps.ver.outputs.name }}+${{ steps.ver.outputs.code }}
+          path: ${{ steps.apk.outputs.path }}
+          retention-days: 30
+
+      - name: Tải lên Firebase App Distribution
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          APP_ID: ${{ vars.FIREBASE_APP_ID_STAGING }}
+          GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
+          VER_NAME: ${{ steps.ver.outputs.name }}
+          VER_CODE: ${{ steps.ver.outputs.code }}
+          APK: ${{ steps.apk.outputs.path }}
+        run: |
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$SA" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          git log -1 --format='%h %s' > "$RUNNER_TEMP/notes.txt"
+          echo "$VER_NAME+$VER_CODE · ${GITHUB_REF_NAME}" >> "$RUNNER_TEMP/notes.txt"
+          npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" appdistribution:distribute \
+            "$APK" \
+            --app "$APP_ID" \
+            --groups "$GROUPS" \
+            --release-notes-file "$RUNNER_TEMP/notes.txt"
+
+      - name: Tóm tắt
+        if: always()
+        env:
+          VER_NAME: ${{ steps.ver.outputs.name }}
+          VER_CODE: ${{ steps.ver.outputs.code }}
+          SHA1: ${{ steps.apk.outputs.sha1 }}
+          STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "### Staging $VER_NAME+$VER_CODE"
+            echo "- Commit: \`${GITHUB_SHA::7}\` · ref \`${GITHUB_REF_NAME}\`"
+            echo "- SHA-1 khoá ký: \`$SHA1\`"
+            echo "- Kết quả: $STATUS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dọn khoá trên runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/staging.jks" "$RUNNER_TEMP/firebase-sa.json" android/key.properties android/app/google-services.json
