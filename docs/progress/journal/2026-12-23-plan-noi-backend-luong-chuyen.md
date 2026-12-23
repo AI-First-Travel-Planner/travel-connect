@@ -51,6 +51,10 @@ Dữ kiện: backend `47385e4` trả lịch trình theo `itinerary-api.md` v0.11
 - Ghi nhận: Sang chốt "ok duyệt, commit spec và mở PR" → travel-spec nhánh `app/spec/task-051`: `b6c5d58` spec(TASK-051) + master plan, `e0de5ef` ESC-005, `dd2c5dc` DECISIONS 23/12; PR #125. Chưa bump gitlink `specs/` ở travel-connect (chờ PR merge).
 - Ghi nhận: Sang chốt gửi handoff qua issue travel-backend → issue #114 (tóm tắt mục A, B, link handoff, ESC-005). Ledger ở travel-connect PR #64.
 
+- Ghi nhận: Sang chốt "Hạn mức lượt AI: GET /planner/quota và PLANNER_QUOTA_EXCEEDED, tính theo người dùng bỏ" → gạch khỏi việc cần backend làm: endpoint `GET /planner/quota`, mã `429 PLANNER_QUOTA_EXCEEDED`, giới hạn một lượt chạy theo người dùng (`api-contracts/README.md` nhóm B; `plan.md` §2.1, §2.7). Backend giữ giới hạn theo chuyến như `47385e4`. App không gọi `/planner/quota`; mã chỉ còn trong `lib/core/mock/mock_scenario.dart` (B-12). Không treo luật.
+
+- Ghi nhận: Sang chốt "Bỏ khỏi phạm vi" + "Bỏ cả ba loại" + "Về theo chuyến" → bỏ hẳn hạn mức AI theo ngày cho cả ba loại: lên lịch (`/planner/quota`), trợ lý (`/assistant/quota`), quét hoá đơn. Bỏ luôn FR-LT-39, NFR-17, F-39 và phần hạn mức ở AD-08. Giới hạn một lượt chạy quay về **theo chuyến** (R-03.1), khớp backend `47385e4`. Sửa PRD, FL, USERFLOW, `api-contracts/`, design RD-28; thêm dòng DECISIONS ecosystem. Không treo luật.
+
 ## Còn mở
 
 - Phiếu TASK-030–048 ghi "UI dữ liệu giả", vênh với quy ước 22/12 "lib/ không thêm giả, giả chỉ ở test/". Đề xuất: màn có backend thì nối thật; màn chưa có backend thì chờ. Chờ Sang chốt.
