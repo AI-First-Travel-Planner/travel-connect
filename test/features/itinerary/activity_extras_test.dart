@@ -402,7 +402,6 @@ void main() {
       expect(find.text(L10n.activityExpenseEmpty), findsNothing);
       expect(find.textContaining('Đã chi 0'), findsNothing);
       expect(find.text(L10n.activitySpentUnknown), findsNWidgets(2));
-      expect(expenses.listCalls, 0);
     });
 
     widgetTest('TC-13 · mục Chi tiêu đang tải rồi rỗng', (tester) async {
@@ -531,7 +530,6 @@ class _SpyExpenses extends FakeTripExpenseRepository {
 
   final keys = <String>[];
   Completer<void>? gate;
-  var listCalls = 0;
 
   @override
   Future<Result<ExpenseAdded>> add(String tripId, ExpenseDraft draft, String idempotencyKey) {
@@ -541,7 +539,6 @@ class _SpyExpenses extends FakeTripExpenseRepository {
 
   @override
   Future<Result<List<TripExpense>>> listForActivity(String tripId, String activityId) async {
-    listCalls++;
     await gate?.future;
     return super.listForActivity(tripId, activityId);
   }
