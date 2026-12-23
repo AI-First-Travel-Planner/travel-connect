@@ -258,7 +258,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 ### FR-TK-13 — Dùng khi mất mạng
 - **Mô tả:** Người dùng tải trước từng chuyến để xem khi mất mạng. Thay đổi lúc mất mạng xếp hàng theo thao tác, có mạng thì tự gửi. Người khác đã lưu lịch trong lúc mất mạng (khác `version` của lịch, NFR-13) thì không gửi đè: tải bản mới, báo người dùng những thay đổi chưa gửi được để làm lại nếu vẫn muốn. Phần cần mạng thì báo rõ.
 - **Actor:** EU.
-- **Input/Output:** Tải trước → bản lưu trên máy có thời điểm tải. Thao tác lúc mất mạng → hàng đợi. Có mạng → gửi; xung đột → hỏi.
+- **Input/Output:** Tải trước → bản lưu trên máy có thời điểm tải. Thao tác lúc mất mạng → hàng đợi. Có mạng → gửi; xung đột → tải bản mới, liệt kê thay đổi chưa gửi được (RD-39h), không ghi đè.
 - **AC:**
   - AC-TK-13.1 — Given chuyến đã tải trước When mất mạng Then xem và sửa được; danh sách chuyến ghi rõ chuyến nào dùng được (RD-39i).
   - AC-TK-13.2 — Given đang mất mạng When mở phần cần mạng (AI, Khám phá) Then hiện RD-39k, không hiện lỗi chung.
