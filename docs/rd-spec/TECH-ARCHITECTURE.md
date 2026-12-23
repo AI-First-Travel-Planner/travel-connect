@@ -48,7 +48,7 @@
 | Job | `plan_job`, `PlanJobRunner` (8 thread, hàng đợi 50), hạn 55 giây, thử lại 1 lần, `PlanJobRecovery` lúc khởi động | Có | **Giữ**, mở rộng cho loại job mới |
 | Địa điểm | `data/places/*.json` 6 điểm đến có nguồn, lệnh `load`; `PlaceSource` thật/giả | Có; staging mới nạp Hà Nội (B-05) | **Giữ**, nạp đủ 6 điểm |
 | Tuyến | `RouteProvider`: Vietmap (xe), Valhalla (đi bộ), ước lượng, giả; `route_cache`; chặng liên tỉnh | Có | **Giữ** |
-| Danh tính | Firebase Admin 9.2.0: kiểm ID token `password`, `google.com` (phương án A) và `custom` cho tài khoản số điện thoại; `sessions_valid_after`; bảng `revoked_token`; thư xác minh, đặt lại qua REST của Firebase (`X-Firebase-Locale: vi`). Chưa có `displayName` | Có | **Đổi** email, Google sang A' (4.4); giữ phần gửi thư, emulator, `sessions_valid_after`; dùng lại `PasswordChecker`, `sign_in_attempt`, đường custom token của số điện thoại |
+| Danh tính | Firebase Admin 9.2.0: kiểm ID token `password`, `google.com` (phương án A) và `custom` cho tài khoản số điện thoại; `sessions_valid_after`; bảng `revoked_token`; thư xác minh, đặt lại qua REST của Firebase (`X-Firebase-Locale: vi`). Chưa có `displayName` | Có | **Giữ** phương án A (4.4, Sang chốt 23/12); giữ phần gửi thư, emulator, `sessions_valid_after`; `PasswordChecker`, `sign_in_attempt`, custom token chỉ cho số điện thoại. `displayName`: ảnh chụp ở 24ed059; staging nay đã nhận qua `POST /account/me` (PR #56 `account.md` §2.0). Bản v0.3 định đổi email, Google sang A' |
 | Tài khoản số điện thoại | `POST /account/phone-registrations`, `/sessions`, `/phone-password-resets`, `PUT/DELETE /account/me/contact-email` (TASK-044, 045); chỉ số +84, khoá theo HMAC | Có, test xanh | **Chờ Sang chốt**: design và PRD v0.8 không có (Mục 12) |
 | Xoá tài khoản | `DELETE /account/me`, `deletion_log`, dọn định kỳ | Có | **Giữ**, thêm bước cho module mới |
 | Đồng thời | `version` ở `trip` và `itinerary`; PUT cả danh sách hoạt động + PATCH một hoạt động | Có cho một người dùng | **Giữ** `version` cả lịch; thêm quyền thành viên (4.5) |
@@ -178,7 +178,7 @@ Mỗi package thêm theo rule 00 §C: người quyết gật, ghim version, thê
 
 | Module | Nhãn | Sở hữu | Màn |
 |---|---|---|---|
-| `account` | Giữ, Đổi đăng nhập | Tài khoản, phiên, Google, thư, hồ sơ du lịch, cài đặt, thiết bị, xoá tài khoản | 39, 47, 70–74 |
+| `account` | Giữ, Mở rộng | Tài khoản, phiên, Google, thư, hồ sơ du lịch, cài đặt, thiết bị, xoá tài khoản | 39, 47, 70–74 |
 | `trip` | Giữ, Mở rộng | + thành viên và vai trò, lời mời, mã, chia sẻ, ghi chú, kỷ niệm, ảnh bìa | 01, 10, 11, 13, 14, 31 |
 | `itinerary` | Giữ, Đổi đồng thời | + quyền thành viên, nhật ký chuyến, bình chọn, hoạt động tự đặt; `version` giữ ở cả lịch | 18, 57, 58, 63 |
 | `planner` | Giữ, Mở rộng | + tối ưu (RD-65), chỉnh chuyến được chia sẻ (RD-10), huỷ job | 01, 10, 61, 62, 65 |
@@ -208,11 +208,12 @@ và `ai` gọi ra ngoài.
 
 Giữ nguyên `_conventions.md` và mã hiện có: `/api/{app|web}/v1/{domain}/...`, `/healthz`, `{success, data, pagination}`, mã
 `{DOMAIN}_{REASON}`, UUIDv7, `limit/offset`, `version` → `409`, `Idempotency-Key` 24 giờ, job `202` + hỏi trạng thái 2 giây.
+Phân trang `limit/offset` dùng cho mọi danh sách, kể cả bảng tin và thông báo, như staging; bỏ đề xuất con trỏ của bản v0.3 (Sang
+chốt 22/12; contract nháp README §1.5 ở PR #56). App lọc dòng trùng theo `id`. Riêng tin nhắn cần `before`, `since` theo thời
+điểm, đặt khi làm chat.
 
 Thêm, cần bump `_conventions.md` kèm CASC-E:
 - Bề mặt `/api/admin/v1` (Mục 5).
-- Phân trang `limit/offset` cho mọi danh sách, kể cả bảng tin và thông báo, như staging (Sang chốt 22/12, contract nháp README
-  §1.5); app lọc dòng trùng theo `id`. Riêng tin nhắn cần `before`, `since` theo thời điểm, đặt khi làm chat.
 - Đường WebSocket `/api/app/v1/ws`.
 
 ### 4.4 Danh tính — Giữ phương án A
@@ -229,8 +230,9 @@ Sang chốt 23/12/2026 theo staging (PRD v0.9 FR-TK-05, E-01): **giữ phương 
   trả **custom token**; `mapSignInProvider` nhận `custom`. Giữ nguyên.
 - Đăng xuất, khoá, xoá: giữ `sessions_valid_after`, `revoked_token`, thu hồi refresh token ở Firebase. Xác minh, đặt lại mật khẩu:
   giữ `FirebaseAccountEmailSender`. Dev: Firebase Auth Emulator trong Compose.
-- Gộp tài khoản Google trùng email đã có mật khẩu (OQ-03) và đăng nhập Google khi Firebase đang khoá mật khẩu (OQ-05): theo
-  hành vi của Firebase, kiểm trên staging.
+- Gộp tài khoản Google trùng email đã có mật khẩu: theo contract đã ký `account-api.md` v1.2 §2.2, §2.3 (Backend gỡ mật khẩu ở
+  nhà cung cấp danh tính rồi thu hồi phiên mật khẩu, ADR-E06 sửa 18/12); PRD OQ-03 còn mở.
+- Đăng nhập Google khi Firebase đang khoá đăng nhập bằng mật khẩu (OQ-05): Firebase quyết, kiểm trên staging.
 
 Bảng dưới là **đích A' của bản v0.3 (Sang chốt 16/12/2026), nay bỏ**; giữ làm vết:
 
@@ -383,11 +385,12 @@ Mỗi dịch vụ có adapter giả (ADR-E07); prod không khởi động nếu 
 
 ## Mục 8 — Dữ liệu
 
-Giữ 18 migration hiện có (V1–V18); bảng mới đi từ V19, theo thứ tự dựng ở Mục 10. V19 đầu tiên là `account.display_name`.
+Giữ 18 migration hiện có ở 24ed059 (V1–V18); bảng mới đi tiếp theo thứ tự dựng ở Mục 10. `account.display_name` đã thêm sau
+24ed059: staging nhận `displayName` ở `POST /account/me` (PR #56 `account.md` §2.0); số migration chưa đối chiếu lại.
 
 | Module | Bảng hiện có | Bảng thêm |
 |---|---|---|
-| account | `account` (có `phone_number`, `contact_email`), `consent`, `travel_profile`, `revoked_token`, `deletion_log`, `sign_in_attempt` | `account.display_name`; `account_settings`, `device` (khoá sai mật khẩu email do Firebase, không mở rộng `sign_in_attempt`) |
+| account | `account` (có `phone_number`, `contact_email`), `consent`, `travel_profile`, `revoked_token`, `deletion_log`, `sign_in_attempt` | `account_settings`, `device` (`account.display_name` đã có trên staging; khoá sai mật khẩu email do Firebase, không mở rộng `sign_in_attempt`) |
 | trip | `trip` | `trip_member`, `trip_invite`, `trip_join_code`, `trip_share`, `trip_note`, `memory` |
 | itinerary | `itinerary` và bảng con, chặng liên tỉnh | `trip_change_log`, `poll`, `poll_vote` |
 | planner | `plan_job`, `plan_option`, báo phương án, `generation_run` | — |
@@ -427,7 +430,7 @@ Giữ 18 migration hiện có (V1–V18); bảng mới đi từ V19, theo thứ 
 
 0. **Việc nền, làm trước khi thêm module** (một PR nhỏ mỗi việc): cấu hình theo môi trường, cập nhật `MIGRATIONS.md`, bỏ BOM
    Spring AI và khối `spring.mail`, giới hạn tốc độ cho endpoint công khai, chạy lại EVAL-01 với prompt v9.
-1. Danh tính giữ phương án A (4.4), `displayName` qua `POST /account/me` đã có trên staging. Nạp đủ 6 điểm đến lên staging.
+1. Danh tính giữ phương án A (4.4), `displayName` qua `POST /account/me` đã có trên staging (PR #56 `account.md` §2.0, chạy thử trả `201`). Nạp đủ 6 điểm đến lên staging.
 2. Mở rộng lõi Must: hoạt động tự đặt, huỷ job, lọc theo khung bản đồ, ảnh địa điểm; app các màn lõi.
 3. Nền mới: `media` + Cloudinary, `ai` (cổng + hạn mức), `background_job`, `outbox` + FCM.
 4. Thành viên: `trip_member`, quyền theo vai trò, nhật ký chuyến, WebSocket, bình chọn.
