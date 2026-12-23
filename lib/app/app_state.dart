@@ -56,6 +56,16 @@ class AppState extends ChangeNotifier {
   /// Người đã chặn (RD-47 e/f).
   final Set<String> blocked = {};
 
+  /// Bong bóng gợi ý của nút trợ lý đã hiện một lần trong phiên chạy (RD-63).
+  bool assistantHintShown = false;
+
+  /// Vị trí nút trợ lý đã kéo, lưu theo tỉ lệ khung màn (RD-63). Null là vị trí mặc định.
+  Offset? assistantButtonSpot;
+
+  void keepAssistantSpot(Offset? spot) {
+    assistantButtonSpot = spot;
+  }
+
   void block(String name) {
     blocked.add(name);
     notifyListeners();
