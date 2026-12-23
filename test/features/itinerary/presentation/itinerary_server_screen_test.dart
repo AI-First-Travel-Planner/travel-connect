@@ -251,13 +251,25 @@ void main() {
       expect(tester.widget<TripInfoScreen>(find.byType(TripInfoScreen)).existingTrip, same(trip));
     });
 
-    _test('200 nhưng không có ngày nào → cùng khối chuyến chưa có lịch', (tester) async {
+    _test('200 nhưng không có ngày nào → cùng khối chuyến chưa có lịch: biểu tượng, nút mở RD-31 của chuyến', (tester) async {
+      final state = AppState();
+      final trip = state.addTrip(
+        TripDraft(
+          destinations: const [Destination(name: 'Huế', province: 'Huế')],
+          start: DateTime(2026, 12, 20),
+          end: DateTime(2026, 12, 21),
+        ),
+      );
       final repo = _Repo()..replies.add(() => Ok(Itinerary(tripId: _tripId, version: 1, days: const [])));
-      await tester.pumpWidget(_host(_server, repo: repo));
+      await tester.pumpWidget(
+        _host(ItineraryScreen.server(tripId: _tripId, title: 'Huế', localTrip: trip), repo: repo, state: state),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text(L10n.tripIdle), findsOneWidget);
-      expect(find.text(L10n.infoTripInfo), findsNothing);
+      expect(find.byIcon(Icons.event_note), findsOneWidget);
+      await _tap(tester, find.text(L10n.infoTripInfo));
+      expect(tester.widget<TripInfoScreen>(find.byType(TripInfoScreen)).existingTrip, same(trip));
     });
 
     _test('404 TRIP_NOT_FOUND → Không tìm thấy chuyến đi, không có Thử lại', (tester) async {

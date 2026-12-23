@@ -322,6 +322,7 @@ void main() {
     final screen = tester.widget<ItineraryScreen>(find.byType(ItineraryScreen));
     expect(screen.trip, isNull, reason: 'không mở lịch dựng từ AppState');
     expect(screen.serverTripId, _tripId);
+    expect(screen.localTrip, same(rig.job.trip), reason: 'chỉ để nút Thông tin chuyến mở RD-31 của chuyến');
     expect(rig.itineraries.loads, [_tripId]);
     expect(rig.state.results, isNull);
     await tester.pumpWidget(const SizedBox());

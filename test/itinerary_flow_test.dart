@@ -138,6 +138,7 @@ void main() {
       final opened = tester.widget<ItineraryScreen>(find.byType(ItineraryScreen));
       expect(opened.trip, isNull);
       expect(opened.serverTripId, uuid);
+      expect(opened.localTrip, same(trip), reason: 'chỉ để nút Thông tin chuyến mở RD-31 của chuyến');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       state.updateTrip(
