@@ -20,6 +20,7 @@ import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
+import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary_options/domain/plan_options_repository.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/options_screen.dart';
@@ -136,13 +137,19 @@ class _Rig {
   final navigatorKey = GlobalKey<NavigatorState>();
   late final PlanningJob job;
 
-  Future<void> open() async {
+  Future<void> open({bool local = false}) async {
     tester.view.physicalSize = const Size(2400, 3200);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    job = PlanningJob(draft: _draft(), trip: state.previewTrip(_draft()), serverTripId: _tripId, jobId: _jobId)
+    job = PlanningJob(
+      draft: _draft(),
+      trip: state.previewTrip(_draft()),
+      serverTripId: local ? null : _tripId,
+      jobId: local ? null : _jobId,
+    )
       ..done = true
       ..optionCount = 3;
+    if (local) job.options = [_option(1), _option(2)];
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -175,6 +182,27 @@ class _Rig {
 
   Future<void> choose(int index) async {
     await tester.tap(_chooseButtons().at(index));
+    await settle();
+  }
+
+  /// "Xem và chỉnh" thẻ đang mở ⇒ RD-63e.
+  Future<void> openDetail() async {
+    await tester.tap(find.text(L10n.optionsViewDay).first);
+    await settle();
+    expect(find.byType(DetailScreen), findsOneWidget);
+  }
+
+  /// "Chọn lịch này" ở RD-63e rồi đồng ý ở hộp hỏi lại.
+  Future<void> chooseFromDetail() async {
+    await tester.tap(find.text(L10n.chooseThisPlan));
+    await settle();
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text(L10n.optionsChoose)));
+    await settle();
+  }
+
+  /// Chờ snackbar tự tắt: nó nằm đè lên chân màn RD-63e.
+  Future<void> dismissSnackBar() async {
+    await tester.pump(const Duration(seconds: 5));
     await settle();
   }
 }
@@ -463,4 +491,119 @@ void main() {
     expect(rig.job.trip.days.single.stops.single.name, 'Nơi 1');
     await tester.pumpWidget(const SizedBox());
   });
+
+  group('BUG-024: "Chọn lịch này" ở RD-63e', () {
+    testWidgets('lượt máy chủ: gửi selection một lần, 200 mới báo đã lưu và mở lịch trên máy chủ', (tester) async {
+      final rig = _Rig(tester);
+      rig.repo.listReplies.add(() => Ok([_option(1), _option(2)]));
+      await rig.open();
+      await rig.openDetail();
+
+      await rig.chooseFromDetail();
+
+      expect(rig.repo.selects, hasLength(1));
+      expect(rig.repo.selects.single.tripId, _tripId);
+      expect(rig.repo.selects.single.jobId, _jobId);
+      expect(rig.repo.selects.single.optionId, 'o-1');
+      final screen = tester.widget<ItineraryScreen>(find.byType(ItineraryScreen));
+      expect(screen.serverTripId, _tripId);
+      expect(rig.itineraries.loads, [_tripId]);
+      expect(find.byType(DetailScreen), findsNothing);
+      expect(find.byType(OptionsScreen), findsNothing);
+      expect(find.text(L10n.optionsSaved), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('mất mạng: giữ RD-63e, báo mất mạng, không báo đã lưu; chọn lại cùng Idempotency-Key', (tester) async {
+      final rig = _Rig(tester);
+      rig.repo.listReplies.add(() => Ok([_option(1), _option(2)]));
+      rig.repo.selectReplies
+        ..add(() => const Err(OfflineFailure()))
+        ..add(() => const Ok(null));
+      await rig.open();
+      await rig.openDetail();
+
+      await rig.chooseFromDetail();
+
+      expect(rig.repo.selects, hasLength(1));
+      expect(find.byType(DetailScreen), findsOneWidget);
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+      expect(find.text(L10n.optionsSaved), findsNothing);
+      expect(rig.job.trip.hasPlan, isFalse, reason: 'máy chủ chưa nhận thì không chép phương án');
+
+      await rig.dismissSnackBar();
+      await rig.chooseFromDetail();
+
+      expect(rig.repo.selects, hasLength(2));
+      expect(rig.repo.selects.map((s) => s.key).toSet(), hasLength(1));
+      expect(find.byType(ItineraryScreen), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('đang gửi: nút Chọn lịch này bị khoá, chạm nữa không gửi thêm, chưa báo đã lưu', (tester) async {
+      final rig = _Rig(tester);
+      rig.repo.listReplies.add(() => Ok([_option(1)]));
+      rig.repo.selectGate = Completer<void>();
+      await rig.open();
+      await rig.openDetail();
+
+      await rig.chooseFromDetail();
+      expect(rig.repo.selects, hasLength(1));
+      expect(find.text(L10n.optionsSaved), findsNothing);
+
+      await tester.tap(find.text(L10n.chooseThisPlan));
+      await rig.settle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(rig.repo.selects, hasLength(1));
+
+      // Rời RD-63e rồi mở lại trong lúc đang gửi: nút vẫn khoá.
+      await tester.tap(find.byTooltip(L10n.back));
+      await rig.settle();
+      await rig.openDetail();
+      await tester.tap(find.text(L10n.chooseThisPlan));
+      await rig.settle();
+      expect(find.byType(Dialog), findsNothing);
+
+      rig.repo.selectGate!.complete();
+      await rig.settle();
+      expect(find.byType(ItineraryScreen), findsOneWidget);
+      expect(find.text(L10n.optionsSaved), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('410: đóng RD-63e, hiện messageVi + Mở lại chuyến như RD-62', (tester) async {
+      final rig = _Rig(tester);
+      rig.repo.listReplies.add(() => Ok([_option(1), _option(2)]));
+      rig.repo.selectReplies.add(
+        () => const Err(ApiFailure(code: 'PLANNER_OPTIONS_DISCARDED', messageVi: 'Các phương án này không còn.')),
+      );
+      await rig.open();
+      await rig.openDetail();
+
+      await rig.chooseFromDetail();
+
+      expect(find.byType(DetailScreen), findsNothing);
+      expect(find.text('Các phương án này không còn.'), findsOneWidget);
+      expect(find.text(L10n.optionsReopenTrip), findsOneWidget);
+      expect(find.text(L10n.optionsSaved), findsNothing);
+      expect(rig.job.trip.hasPlan, isFalse);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('chuyến giả cục bộ: giữ như cũ, lưu trên máy, không gửi máy chủ', (tester) async {
+      final rig = _Rig(tester);
+      await rig.open(local: true);
+      await rig.openDetail();
+
+      await rig.chooseFromDetail();
+
+      expect(rig.repo.selects, isEmpty);
+      expect(rig.job.trip.hasPlan, isTrue);
+      expect(find.byType(ItineraryScreen), findsNothing);
+      expect(find.text('TRANG CHỦ'), findsOneWidget);
+      expect(find.text(L10n.optionsSaved), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
 }
+
