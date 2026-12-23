@@ -20,6 +20,12 @@ const backupCandidateLimit = 4;
 /// Khoản chi gắn một hoạt động (mục "Chi tiêu" của RD-57, `expense.md` §2.2 `activityId`).
 typedef ActivityExpenseKey = ({String tripId, String activityId});
 
+/// Có kho chi tiêu hay chưa (backend chưa có `expense.md` thì chưa). Màn hỏi ở đây, không đọc tầng data.
+final expenseAvailableProvider = Provider<bool>(
+  (ref) => ref.watch(tripExpenseRepositoryProvider) != null,
+  dependencies: [tripExpenseRepositoryProvider],
+);
+
 final activityExpensesProvider =
     AsyncNotifierProvider.autoDispose.family<ActivityExpensesController, List<TripExpense>, ActivityExpenseKey>(
   ActivityExpensesController.new,
