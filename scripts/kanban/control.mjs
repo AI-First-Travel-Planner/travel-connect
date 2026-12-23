@@ -1,12 +1,19 @@
 import {createHash,randomUUID} from 'node:crypto'
 import {appendFile,readFile,mkdir} from 'node:fs/promises'
 import {join,resolve} from 'node:path'
-import {spawn as launch} from 'node:child_process'
+import {execFile,spawn as launch} from 'node:child_process'
 import {StringDecoder} from 'node:string_decoder'
 import {activity} from './mission.mjs'
 
 export const stages=['backlog','write','spec','code','test','review','pr']
 export const validId=id=>typeof id==='string'&&/^(TASK|BUG)-\d{3}$/.test(id)
+// Windows: taskkill /T dừng cả tiến trình con (lệnh shell, công cụ) để Pause không để sót tiến trình còn ghi vào worktree.
+export function killTree(child){
+  if(child.exitCode!==null||child.signalCode)return true
+  if(process.platform!=='win32')return child.kill()
+  execFile('taskkill',['/PID',String(child.pid),'/T','/F'],{windowsHide:true},e=>{if(e)child.kill()})
+  return true
+}
 export const authorised=(h,token,origin)=>h.origin===origin&&h['x-kanban-token']===token&&h['content-type']?.split(';')[0]==='application/json'
 const byKey=s=>JSON.stringify([s.id,s.tool,s.key])
 const pathOf=store=>join(store,'events.ndjson')
@@ -107,8 +114,8 @@ export class Controls{
   pending=new Set()
   // Autopilot goal and fix feedback per session key, memory only so a resume can resend them.
   extras=new Map()
-  constructor({root,store,runners,spawn=launch,prepare}){
-    Object.assign(this,{root,store,runners,spawn,prepare})
+  constructor({root,store,runners,spawn=launch,kill=killTree,prepare}){
+    Object.assign(this,{root,store,runners,spawn,kill,prepare})
   }
   async settled(){await Promise.all([...this.pending])}
   save(s){
@@ -187,7 +194,7 @@ export class Controls{
         const job=this.jobs.get(s.key)
         if(!job||job.s.id!==c.id)fail('Không còn quản lý tiến trình này')
         job.s.paused=true
-        if(!job.child.kill()){job.s.paused=false;fail('Không dừng được lượt chạy')}
+        if(!this.kill(job.child)){job.s.paused=false;fail('Không dừng được lượt chạy')}
         await job.closed
         return 'Đã dừng lượt chạy, giữ nguyên tệp trong worktree.'
       }

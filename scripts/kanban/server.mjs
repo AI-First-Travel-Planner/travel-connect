@@ -5,7 +5,7 @@ import {join,resolve} from 'node:path'
 import {readFile,readdir,stat} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {homedir} from 'node:os'
-import {Controls,authorised,events,report,stages,validId,applyReviews,fingerprint} from './control.mjs'
+import {Controls,killTree,authorised,events,report,stages,validId,applyReviews,fingerprint} from './control.mjs'
 import {enrich} from './insights.mjs'
 import {existsSync} from 'node:fs'
 import {board,ids} from './board.mjs'
@@ -45,7 +45,7 @@ if(action==='report'||action==='check'){
   for(const arg of details.filter(v=>/^--(tokens|usd)=/.test(v))){
     const [name,value]=arg.slice(2).split('=')
     const n=Number(value)
-    if(!value||!Number.isFinite(n)||n<0||name==='tokens'&&!Number.isSafeInteger(n))throw Error('Số liệu không hợp lệ')
+    if(!value||!Number.isFinite(n)||n<0||name==='tokens'&&!Number.isSafeInteger(n))fail()
     metrics[name]=n
   }
   await report(store,{id,tool,model,key,branch,path:folder,stop,...metrics,
@@ -111,11 +111,6 @@ const controls=new Controls({store,root,runners,prepare})
 const mission=new Mission({store,controls})
 await mission.init()
 // One read-only question from the brief or chat view. It has no task id, so its cost is not attributed to a card.
-function killTree(child){
-  if(child.exitCode!==null||child.signalCode)return
-  if(process.platform==='win32')execFile('taskkill',['/PID',String(child.pid),'/T','/F'],{windowsHide:true},()=>{})
-  else child.kill()
-}
 // The caller must hold mission.startAsk(); onAbort lets the HTTP layer stop the CLI when the browser leaves.
 function ask(prompt,onAbort){
   if(typeof prompt!=='string'||!prompt.trim()||prompt.length>4000)throw Error('Câu hỏi không hợp lệ')

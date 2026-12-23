@@ -21,7 +21,9 @@ async function fixture(t){
     process.nextTick(()=>c.emit('spawn'))
     return c
   }
-  const ctl=new Controls({store,root:store,runners:{Codex:'fake'},spawn,prepare:async()=>{}})
+  const killed=[]
+  const kill=child=>{killed.push(child);return child.kill()}
+  const ctl=new Controls({store,root:store,runners:{Codex:'fake'},spawn,kill,prepare:async()=>{}})
   const c=sample()
   async function load(){
     const log=await events(store)
@@ -29,7 +31,7 @@ async function fixture(t){
     ctl.decorate([c],log)
   }
   await load()
-  return {ctl,store,children,c,load}
+  return {ctl,store,children,killed,c,load}
 }
 test('POST kiểm tra nguồn, token và loại dữ liệu',()=>{
   const h={origin:'http://127.0.0.1:47831','x-kanban-token':'abc','content-type':'application/json'}
@@ -68,7 +70,7 @@ test('Autopilot nhận mã phiên, mục tiêu vào lệnh nhưng không vào nh
   assert.match(resumed,/MUC-TIEU-RIENG/,'tiếp tục giữ mục tiêu thu hẹp phạm vi')
 })
 test('phân công, chống chạy trùng, tạm dừng và tiếp tục phiên quản lý',async t=>{
-  const {ctl,c,load,children}=await fixture(t)
+  const {ctl,c,load,children,killed}=await fixture(t)
   assert.match(c.actions.review.model,/sol/i)
   assert.match(c.actions.start.model,/astra/i)
   await assert.rejects(ctl.act(c,{action:'start',runner:'cmd.exe'}))
@@ -83,6 +85,7 @@ test('phân công, chống chạy trùng, tạm dừng và tiếp tục phiên q
   assert.equal(children[0].options.shell,false,'không qua shell')
   assert.equal(children[0].options.cwd,c.actions.review.path,'chạy đúng worktree của kế hoạch')
   await ctl.act(c,{action:'pause',key,tool})
+  assert.deepEqual(killed,[children[0]],'Pause dừng cả cây tiến trình qua kill được truyền vào')
   await load()
   assert.ok(c.sessions[0].paused)
   await ctl.act(c,{action:'resume',key,tool})
