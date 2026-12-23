@@ -29,6 +29,7 @@ class PlaceImage extends StatelessWidget {
     this.height,
     this.borderRadius = 0,
     this.overlay = false,
+    this.alignment = Alignment.center,
   });
 
   /// Khoá ảnh (vd 'dalat', 'hoianst'); tên nơi cũng nhận được qua [fromPlace].
@@ -39,6 +40,9 @@ class PlaceImage extends StatelessWidget {
 
   /// Lớp tối dưới chữ trắng (thẻ ý tưởng).
   final bool overlay;
+
+  /// Góc giữ lại khi ảnh bị cắt (vd ba thẻ RD-62 cùng ảnh, mỗi thẻ một góc).
+  final Alignment alignment;
 
   static const _known = {
     'Đà Lạt': 'dalat',
@@ -62,6 +66,7 @@ class PlaceImage extends StatelessWidget {
       width: width,
       height: height,
       fit: BoxFit.cover,
+      alignment: alignment,
       errorBuilder: (_, _, _) => Container(
         width: width,
         height: height,

@@ -14,6 +14,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
+import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/detail_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../trips/presentation/trips_screen.dart';
@@ -278,37 +279,65 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(alternative ? L10n.optionsAlternativeTitle : L10n.optionsQuestion, style: AppTypography.headlineSm),
+        Text(
+          alternative ? L10n.optionsAlternativeTitle : L10n.optionsQuestion,
+          style: AppTypography.headlineSm.copyWith(color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 2),
         Text(
           alternative ? L10n.optionsAlternativeSub : '${L10n.optionsSubFor(count)} ${_job.trip.title}',
-          style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+          style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.w500),
         ),
       ],
     );
   }
 
+  /// Đầu màn theo artboard: tiêu đề lớn, nút đóng tròn nền trắng bên phải, không thanh AppBar.
   Widget _scaffold({required Widget title, required Widget body}) => Scaffold(
     backgroundColor: AppColors.background,
-    appBar: AppBar(
-      title: title,
-      actions: [
-        IconButton(
-          // Đang gửi Chọn thì không rời màn: máy chủ đã chọn mà máy chưa chép phương án.
-          onPressed: _choosing == null ? () => Navigator.of(context).popUntil((r) => r.isFirst) : null,
-          tooltip: 'Đóng, về Trang chủ',
-          icon: const Icon(Icons.close),
-        ),
-      ],
+    body: SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 16, 8),
+            child: Row(
+              children: [
+                Expanded(child: title),
+                const SizedBox(width: 8),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    shape: BoxShape.circle,
+                    boxShadow: AppShadows.card,
+                  ),
+                  child: IconButton(
+                    // Đang gửi Chọn thì không rời màn: máy chủ đã chọn mà máy chưa chép phương án.
+                    onPressed: _choosing == null ? () => Navigator.of(context).popUntil((r) => r.isFirst) : null,
+                    tooltip: 'Đóng, về Trang chủ',
+                    iconSize: 24,
+                    constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                    icon: Icon(Icons.close, color: AppColors.textPrimary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(child: body),
+        ],
+      ),
     ),
-    body: body,
   );
 
   Widget _list(List<PlanOption> options) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
     children: [
       for (var i = 0; i < options.length; i++) ...[
         _OptionCard(
           option: options[i],
+          cover: PlaceImage.keyFor(_job.trip.destinations.firstOrNull?.name ?? ''),
+          crop: _OptionCard.crops[i % _OptionCard.crops.length],
           open: i == _selected,
           reported: _reported.contains(i),
           choosing: _choosing == i,
@@ -438,6 +467,8 @@ class _FlagSheetState extends State<_FlagSheet> {
 class _OptionCard extends StatelessWidget {
   const _OptionCard({
     required this.option,
+    required this.cover,
+    required this.crop,
     required this.open,
     required this.reported,
     required this.choosing,
@@ -448,8 +479,18 @@ class _OptionCard extends StatelessWidget {
   });
 
   final PlanOption option;
+
+  /// Khoá ảnh điểm đến của chuyến; cả ba thẻ dùng chung, mỗi thẻ cắt một góc ([crop]).
+  final String cover;
+  final Alignment crop;
   final bool open;
   final bool reported;
+
+  /// Góc cắt theo bản chạy thử (`man-62.js`: 20% 90%, 85% 85%, 50% 70%).
+  static const crops = [Alignment(-0.6, 0.8), Alignment(0.7, 0.7), Alignment(0, 0.4)];
+
+  static const _closedHeight = 104.0;
+  static const _openHeight = 208.0;
   final bool choosing;
   final VoidCallback onOpen;
   final VoidCallback? onChoose;
@@ -495,76 +536,121 @@ class _OptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final over = option.overBudgetVnd;
-    return AnimatedContainer(
-      duration: AppMotion.slow,
-      curve: AppMotion.easeStandard,
+    final onImage = AppColors.onPrimary;
+    return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         boxShadow: AppShadows.card,
-        border: open ? Border.all(color: AppColors.primary, width: 2) : null,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Stack(
-            children: [
-              InkWell(
-                onTap: onOpen,
-                child: Container(
-                  constraints: BoxConstraints(minHeight: open ? 140 : 104),
-                  padding: const EdgeInsets.fromLTRB(16, 16, 56, 14),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppColors.surfaceVariant, AppColors.surface],
+          // Chiều cao là mức tối thiểu như `min-height` của bản chạy thử: chữ to 130% thì thẻ giãn, không tràn.
+          AnimatedSize(
+            duration: AppMotion.slow,
+            curve: AppMotion.easeStandard,
+            alignment: Alignment.topCenter,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: PlaceImage(name: cover, alignment: crop, overlay: true),
+                ),
+                Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: onOpen,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: open ? _openHeight : _closedHeight,
+                        minWidth: double.infinity,
+                      ),
+                      child: Align(
+                        alignment: Alignment.bottomLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 56, 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (option.isAlternative)
+                                Text(
+                                  L10n.optionsAlternativeLabel,
+                                  style: AppTypography.captionSm.copyWith(color: onImage, fontWeight: FontWeight.w700),
+                                ),
+                              Text(
+                                option.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.titleLg.copyWith(color: onImage, fontWeight: FontWeight.w700),
+                              ),
+                              Text(
+                                _costLine,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.bodyMd.copyWith(color: onImage, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  alignment: Alignment.bottomLeft,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (option.isAlternative)
-                        Text(
-                          L10n.optionsAlternativeLabel,
-                          style: AppTypography.captionSm.copyWith(color: AppColors.warning, fontWeight: FontWeight.w700),
-                        ),
-                      Text(option.name, style: AppTypography.titleLg),
-                      const SizedBox(height: 2),
-                      Text(_costLine, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                    ],
+                ),
+                // Như bản chạy thử: chỉ thẻ đang mở có nút cờ (Sang chốt 23/12).
+                if (open)
+                  Positioned(
+                  right: 8,
+                  top: 8,
+                  child: Opacity(
+                    opacity: reported ? 0.6 : 1,
+                    child: Material(
+                      shape: const CircleBorder(),
+                      color: AppColors.textPrimary.withValues(alpha: 0.5),
+                      child: IconButton(
+                        onPressed: reported ? null : onFlag,
+                        tooltip: reported ? L10n.optionsFlagDone : L10n.optionsFlagTooltip,
+                        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                        icon: Icon(reported ? Icons.flag : Icons.flag_outlined, size: 22, color: onImage),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                right: 4,
-                top: 4,
-                child: IconButton(
-                  onPressed: reported ? null : onFlag,
-                  tooltip: reported ? L10n.optionsFlagDone : L10n.optionsFlagTooltip,
-                  icon: Icon(reported ? Icons.flag : Icons.flag_outlined, size: 20, color: AppColors.textSecondary),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           if (open)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (var k = 0; k < option.preview.length; k++)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Ngày ${k + 1}', style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary)),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(option.preview[k], style: AppTypography.bodySm)),
+                          SizedBox(
+                            width: 66,
+                            child: Text(
+                              'Ngày ${k + 1}',
+                              style: AppTypography.bodyMd.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              option.preview[k],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -598,7 +684,7 @@ class _OptionCard extends StatelessWidget {
                         style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
                       ),
                     ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
                       Expanded(
