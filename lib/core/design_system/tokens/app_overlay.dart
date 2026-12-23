@@ -27,4 +27,10 @@ abstract final class AppOverlay {
     Color(0x59000000), // ⏳ chờ brand
     Color(0xB3000000), // ⏳ chờ brand
   ];
+
+  /// Nền nút tròn và thanh tab nằm trên ảnh bìa (prototype `rgba(8,26,54,.5–.55)`).
+  static const Color bar = Color(0x8C081A36); // ⏳ chờ brand
+
+  /// Viền mảnh của thanh tab trên ảnh bìa (prototype `rgba(255,255,255,.3)`).
+  static const Color hairline = Color(0x4DFFFFFF); // ⏳ chờ brand
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'tokens/app_colors.dart';
 import 'tokens/app_dimens.dart';
+import 'tokens/app_overlay.dart';
 import 'tokens/app_theme_extension.dart';
 import 'tokens/app_typography.dart';
 
@@ -59,9 +60,14 @@ abstract final class AppTheme {
         displayColor: c.textPrimary,
       ),
       dividerColor: c.border,
+      popupMenuTheme: PopupMenuThemeData(
+        color: c.surface,
+        surfaceTintColor: AppOverlay.transparent,
+      ),
       cardTheme: CardThemeData(
         color: c.surface,
         elevation: AppElevation.card,
+        surfaceTintColor: AppOverlay.transparent,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
         ),

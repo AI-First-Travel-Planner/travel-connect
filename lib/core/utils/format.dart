@@ -55,6 +55,12 @@ String monthName(DateTime d) => _months[d.month - 1];
 /// Viết hoa chữ đầu.
 String cap(String t) => t.isEmpty ? t : t[0].toUpperCase() + t.substring(1);
 
+/// Địa chỉ đầy đủ theo prototype (`full()` của man-63.js): thêm tỉnh còn thiếu rồi ", Việt Nam".
+String fullAddress(String address) => address
+    .replaceAll(RegExp(r'Hội An$'), 'Hội An, Đà Nẵng')
+    .replaceAll(RegExp(r'Vũng Tàu$'), 'Vũng Tàu, TP. Hồ Chí Minh') +
+    (address.endsWith('Việt Nam') ? '' : ', Việt Nam');
+
 /// Bỏ dấu để tìm không dấu (prototype: bare18).
 String bare(String input) {
   const groups = {

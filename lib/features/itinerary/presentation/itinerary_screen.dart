@@ -10,6 +10,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
+import '../../assistant/presentation/assistant_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
 import 'day_plan_view.dart';
@@ -82,18 +83,6 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(trip.title),
-        actions: [
-          IconButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => TripInfoScreen(existingTrip: trip)),
-            ),
-            tooltip: L10n.infoTripInfo,
-            icon: const Icon(Icons.tune),
-          ),
-        ],
-      ),
       body: switch (_tab) {
         'spend' => _SpendTab(trip: trip),
         'memory' => _MemoryTab(trip: trip),
@@ -105,8 +94,20 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
             start: trip.start,
             people: trip.people ?? 1,
             saved: true,
+            bleed: true,
             mismatch: trip.planMismatch,
             onRedo: () => _redo(trip),
+            onBack: () => Navigator.of(context).maybePop(),
+            onBarAction: (value) {
+              if (value == 'manage') {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => TripInfoScreen(existingTrip: trip)),
+                );
+              }
+            },
+            onAssistant: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => AssistantScreen(tripName: trip.title)),
+            ),
             onTabs: (t) => setState(() => _tab = t),
           ),
       },
