@@ -497,11 +497,18 @@ class DayPlanViewState extends State<DayPlanView> {
                     SliverToBoxAdapter(
                       child: InkWell(
                         onTap: () => _snack(l10n.itineraryDescriptionUnsupported),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s4, AppSpace.s4, AppSpace.s1),
-                          child: Text(
-                            l10n.itineraryAddDescription,
-                            style: AppTypography.body.copyWith(color: AppColors.textMuted),
+                        child: ConstrainedBox(
+                          // Vùng chạm ≥ 48dp (rule 04).
+                          constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, AppSpace.s1),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                l10n.itineraryAddDescription,
+                                style: AppTypography.body.copyWith(color: AppColors.textMuted),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -732,7 +739,8 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
   final ValueChanged<String>? onTab;
 
   static const _bar = 56.0;
-  static const _tabs = 56.0;
+  /// Thanh tab cao 56 trong khung 64: mỗi ô tab còn 48dp sau lề trong 4 (rule 04).
+  static const _tabs = 64.0;
 
   double get _tabsHeight => onTab == null ? 0 : _tabs;
 
@@ -792,6 +800,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
               child: Opacity(
                 opacity: (1 - t * 2).clamp(0.0, 1.0),
                 child: Row(
+                  key: const ValueKey('rd63-cover-info'),
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(

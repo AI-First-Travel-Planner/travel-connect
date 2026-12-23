@@ -232,6 +232,7 @@ void main() {
     await tester.pumpWidget(_host(ItineraryScreen(trip: trip), state: state));
     await tester.pumpAndSettle();
 
+    expect(find.byType(AppBar), findsNothing, reason: 'AC-01 ở nhánh lịch AppState');
     await _tap(tester, find.byTooltip(_vi.itineraryAskLaCa));
 
     expect(tester.widget<PlaceholderScreen>(find.byType(PlaceholderScreen)).code, 'RD-28');
@@ -272,6 +273,48 @@ void main() {
     }
     await tester.tap(find.text(L10n.tabsSpend));
     expect(tabs, ['spend']);
+  });
+
+  _test('§6 luật 4: lịch AppState chưa có chặng → nơi thứ hai trở đi ghi "chưa xác định", nơi đầu chỉ có giờ', (
+    tester,
+  ) async {
+    final state = AppState();
+    final trip = _savedTrip(state);
+    await tester.pumpWidget(_host(ItineraryScreen(trip: trip), state: state));
+    await tester.pumpAndSettle();
+
+    expect(_inRow(0, find.text(_vi.notDetermined)), findsNothing);
+    expect(_inRow(1, find.text(_vi.notDetermined)), findsOneWidget);
+  });
+
+  _test('rule 04: bốn tab và ô "Thêm mô tả" có vùng chạm ≥ 48dp', (tester) async {
+    final state = AppState();
+    final trip = _savedTrip(state);
+    await tester.pumpWidget(_host(ItineraryScreen(trip: trip), state: state));
+    await tester.pumpAndSettle();
+
+    for (final t in [L10n.tabsItinerary, L10n.tabsSpend, L10n.tabsMemory, L10n.tabsNotes]) {
+      final cell = find.ancestor(of: find.text(t), matching: find.byType(InkWell)).first;
+      expect(tester.getSize(cell).height, greaterThanOrEqualTo(48), reason: t);
+    }
+    final description = find.ancestor(of: find.text(_vi.itineraryAddDescription), matching: find.byType(InkWell)).first;
+    expect(tester.getSize(description).height, greaterThanOrEqualTo(48));
+  });
+
+  _test('TC-11 (b): lịch đã lưu có tab, chữ 1.3 trên 360×640: tên điểm đến không chồng lên thanh trên', size: const Size(1080, 1920), (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final state = AppState();
+    final trip = _savedTrip(state);
+    await tester.pumpWidget(_host(ItineraryScreen(trip: trip), state: state));
+    await tester.pumpAndSettle();
+
+    final info = tester.getRect(find.byKey(const ValueKey('rd63-cover-info')));
+    expect(info.top, greaterThanOrEqualTo(tester.getRect(find.byTooltip(L10n.back)).bottom));
+    expect(info.bottom, lessThanOrEqualTo(tester.getRect(find.text(L10n.tabsItinerary)).top));
+    expect(tester.takeException(), isNull);
   });
 
   _test('TC-07: ba chấm ngày nằm ngay sau chip đang chọn, "Thêm ngày" ở cuối', (tester) async {
