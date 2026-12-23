@@ -165,75 +165,69 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
+      // Thanh nổi trên nội dung. Đặt ở bottomNavigationBar để bàn phím mở thì thanh nằm yên dưới bàn phím,
+      // chỉ thân màn co lại (BUG-023); đặt trong body thì thanh trồi lên theo bàn phím.
+      extendBody: true,
+      bottomNavigationBar: AppBottomNav(
+        index: _nav,
+        onSelect: _navTo,
+        onCreate: () => _showCreateSheet(),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: AppMetrics.bottomNav + 40),
         children: [
-          ListView(
-            padding: const EdgeInsets.only(bottom: AppMetrics.bottomNav + 40),
-            children: [
-              // Tên lấy qua `core` cùng nguồn với tab Tài khoản; chưa có tên thì "Chào bạn".
-              Consumer(
-                builder: (context, ref, _) => _Header(
-                  name: ref.watch(accountDisplayNameProvider),
-                  onAccount: () => _navTo(4),
-                  onBell: _openNotices,
-                  unread: state.unreadNotices,
-                ),
-              ),
-              _Composer(
-                controller: _text,
-                days: _days,
-                people: _people,
-                budget: _budget,
-                onPick: _pickOption,
-                onPlan: _plan,
-                onChanged: () => setState(() {}),
-              ),
-              if (trips.isNotEmpty || pending.isNotEmpty)
-                _TripSection(
-                  trips: trips,
-                  pending: pending,
-                  onOpenTrip: _openDetail,
-                  onOpenJob: _openJob,
-                  onSeeAll: _openTrips,
-                ),
-              const _SectionHeader(title: L10n.homeIdeas),
-              SizedBox(
-                height: 196,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                  itemCount: _ideas.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (_, i) {
-                    final (name, sub, photo, prompt, days, people) = _ideas[i];
-                    return _IdeaCard(
-                      name: name,
-                      sub: sub,
-                      photo: photo,
-                      onTap: () => setState(() {
-                        _text.text = prompt;
-                        _days = days;
-                        _people = people;
-                      }),
-                    );
-                  },
-                ),
-              ),
-              const _SectionHeader(title: L10n.homeSharedPlans),
-              const _SharedPlansRail(),
-              const SizedBox(height: 24),
-            ],
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: AppBottomNav(
-              index: _nav,
-              onSelect: _navTo,
-              onCreate: () => _showCreateSheet(),
+          // Tên lấy qua `core` cùng nguồn với tab Tài khoản; chưa có tên thì "Chào bạn".
+          Consumer(
+            builder: (context, ref, _) => _Header(
+              name: ref.watch(accountDisplayNameProvider),
+              onAccount: () => _navTo(4),
+              onBell: _openNotices,
+              unread: state.unreadNotices,
             ),
           ),
+          _Composer(
+            controller: _text,
+            days: _days,
+            people: _people,
+            budget: _budget,
+            onPick: _pickOption,
+            onPlan: _plan,
+            onChanged: () => setState(() {}),
+          ),
+          if (trips.isNotEmpty || pending.isNotEmpty)
+            _TripSection(
+              trips: trips,
+              pending: pending,
+              onOpenTrip: _openDetail,
+              onOpenJob: _openJob,
+              onSeeAll: _openTrips,
+            ),
+          const _SectionHeader(title: L10n.homeIdeas),
+          SizedBox(
+            height: 196,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              itemCount: _ideas.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (_, i) {
+                final (name, sub, photo, prompt, days, people) = _ideas[i];
+                return _IdeaCard(
+                  name: name,
+                  sub: sub,
+                  photo: photo,
+                  onTap: () => setState(() {
+                    _text.text = prompt;
+                    _days = days;
+                    _people = people;
+                  }),
+                );
+              },
+            ),
+          ),
+          const _SectionHeader(title: L10n.homeSharedPlans),
+          const _SharedPlansRail(),
+          const SizedBox(height: 24),
         ],
       ),
     );

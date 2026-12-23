@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
+import 'package:travel_connect/app/shell/app_bottom_nav.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
@@ -79,6 +80,36 @@ void main() {
       final plan = tester.getRect(find.text(L10n.homePlan));
       final ideas = tester.getRect(find.text(L10n.homeIdeas));
       expect(ideas.top - plan.bottom, lessThan(72));
+    });
+  });
+  group('BUG-023 thanh điều hướng khi mở bàn phím', () {
+    testWidgets('bàn phím mở thì thanh vẫn ở đáy màn, không trồi lên theo bàn phím', (tester) async {
+      await _pumpHome(tester);
+      final screenBottom = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      expect(tester.getRect(find.byType(AppBottomNav)).bottom, screenBottom);
+
+      // Bàn phím cao 300dp.
+      tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(find.byType(AppBottomNav)).bottom, screenBottom);
+    });
+
+    testWidgets('không có bàn phím thì nội dung chạy tới đáy màn, thanh nổi bên trên', (tester) async {
+      await _pumpHome(tester);
+      final screenBottom = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+      expect(tester.getRect(find.byType(ListView).first).bottom, screenBottom);
+    });
+
+    testWidgets('bàn phím mở thì thân màn co lại, ô nhập vẫn nằm trên bàn phím', (tester) async {
+      await _pumpHome(tester);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+      await tester.pumpAndSettle();
+
+      final keyboardTop = (tester.view.physicalSize.height - 900) / tester.view.devicePixelRatio;
+      // Vùng cuộn kết thúc ở mép bàn phím: tắt co thân màn thì vùng cuộn chui xuống dưới bàn phím.
+      expect(tester.getRect(find.byType(ListView).first).bottom, lessThanOrEqualTo(keyboardTop));
+      expect(tester.getRect(find.byType(TextField)).bottom, lessThan(keyboardTop));
     });
   });
 }
