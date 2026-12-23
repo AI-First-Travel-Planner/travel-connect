@@ -34,6 +34,6 @@ Thêm AC ở trên; rule 12 có tiêu đề `# 12 — …` và dòng nguồn quy
 ## 23/12 · Sau review lần 2 (APPROVE, 3 điểm nhỏ)
 
 - Rule 12: "lệnh lỗi" ghi rõ là mã khác 0 và khác 3, để PAUSE (mã 3) không bị hiểu là lỗi rồi chạy tiếp.
-- Rule 12: phiên do bảng mở nhận ra qua câu "Bảng đang theo dõi phiên này." trong lời nhắc (, PR #49).
+- Rule 12: phiên do bảng mở nhận ra qua câu "Bảng đang theo dõi phiên này." trong lời nhắc (`scripts/kanban/control.mjs:91`, PR #49).
 - Ghi rõ cách đếm file cho cỡ S ở đầu journal.
 - Nếu PR #49 bị đóng mà không merge: sửa dòng nguồn của rule 12.
