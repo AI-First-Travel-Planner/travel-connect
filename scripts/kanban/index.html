@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travel Connect · Kanban</title>
+<style>
+:root{--deep:#103c39;--leaf:#006b5a;--ink:#172f31;--soft:#51676b;--line:#dce4e3;--board:#f0f4f4;--paper:#fff;--mint:#def3eb;--gold:#885004;--red:#ab302b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--board);color:var(--ink);font:14px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header,nav,.row,footer,section h2,.brand,.meta,.tools,.session{display:flex;align-items:center;gap:12px}
+header{background:var(--deep);color:white;padding:0 24px;height:60px}
+.brand{font-size:17px;letter-spacing:-.35px;gap:8px}
+.brand svg{color:#89e4bc}
+.brand+span{border-left:1px solid #60817d;padding-left:16px;color:#d3e7e3}
+button,input,select{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+button,select{cursor:pointer}button:hover{border-color:#82afa8}
+:focus-visible{outline:3px solid #0f9584;outline-offset:2px}
+#sync{margin-left:auto;font-size:13px;color:#c8ded9}
+#info{display:flex;align-items:center;gap:8px;color:white;border-color:#537673;background:transparent;font-size:13px}
+#info:hover{background:#285550}
+main{display:grid;grid-template-columns:206px minmax(0,1fr);height:calc(100dvh - 60px)}
+aside{background:#fbfcfc;border-right:1px solid var(--line);padding:24px 12px;overflow:auto}
+aside .caption{font-size:12px;font-weight:600;letter-spacing:1.3px;text-transform:uppercase;margin:4px 12px 16px;color:var(--soft)}
+#track button{position:relative;display:flex;align-items:center;gap:12px;border:none;background:transparent;width:100%;min-height:46px;color:var(--soft);font-weight:500;text-align:left}
+#track button:hover{color:var(--leaf);background:#eaf4f0}
+#track button[aria-current=true]{background:var(--mint);color:#005b50}
+#track b{margin-left:auto;font:13px Consolas,monospace}
+#track button:before{content:"";width:8px;height:8px;border:2px solid #879d9a;border-radius:50%}
+#track button:not(:last-child):after{content:"";position:absolute;left:17px;top:calc(50% + 8px);height:calc(100% - 16px);border-left:1px solid #c9d6d4;z-index:1}
+#track button[aria-current=true]:before{background:var(--leaf);border-color:var(--leaf)}
+.workspace{min-width:0;min-height:0;display:flex;flex-direction:column}
+.top{padding:20px 24px 0;background:white;border-bottom:1px solid var(--line)}
+.row{flex-wrap:wrap}h1{font-size:25px;letter-spacing:-.7px;margin:0;font-weight:650}
+#total,small,.muted,footer{color:var(--soft);font-size:13px}
+.tools{margin-left:auto;gap:8px}
+.search{position:relative;display:flex;align-items:center}
+.search svg{position:absolute;left:12px;color:var(--soft);pointer-events:none}
+input{padding-left:36px;width:clamp(220px,21vw,360px)}
+input::placeholder{color:#61767a}
+nav{overflow:auto;gap:24px;margin-top:12px}
+nav button{display:flex;gap:8px;align-items:baseline;background:none;border:none;border-radius:0;border-bottom:3px solid transparent;padding:12px 0;white-space:nowrap;color:var(--soft);font-weight:600}
+nav button[aria-pressed=true],nav button:hover{color:var(--leaf);border-color:var(--leaf)}
+nav button b{font-size:12px;font-weight:500}
+nav button:focus-visible{outline-offset:-3px}
+#status{color:var(--gold)}#status:not(:empty){padding:8px 0}
+#lanes{display:flex;gap:16px;min-height:0;flex:1;overflow-x:auto;padding:0 20px 12px;scroll-padding-left:20px;scroll-snap-type:x proximity}
+section{flex:0 0 calc((100% - 48px)/4);min-width:256px;scroll-snap-align:start;display:flex;flex-direction:column;min-height:0}
+section h2{font-size:15px;margin:0;padding:20px 4px 12px;gap:8px;font-weight:650}
+section h2 span{font-size:13px;color:var(--soft);font-weight:500}
+section h2 svg{color:var(--leaf)}
+.stack{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#bdceca transparent;padding:4px}
+.card{display:block;width:100%;background:white;border:1px solid #d6e0de;padding:16px;text-align:left;margin:0 0 12px;border-radius:9px;overflow-wrap:anywhere;box-shadow:0 1px 2px #102f2910}
+.card:hover{border-color:#6b9f96;box-shadow:0 3px 8px #102f2912}
+.card strong{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;font-weight:600;line-height:1.45;margin-top:8px}
+.code,.rd{font:600 12px/1.4 Consolas,monospace;color:#465f64}
+.rd{font-weight:400;color:#5c7175}
+.meta{gap:8px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--leaf);background:var(--mint);padding:2px 8px;border-radius:4px;margin-left:auto}
+.warn{background:#fff1cf;color:var(--gold)}.red{background:#fce6e3;color:var(--red)}
+.session{margin-top:12px;color:var(--leaf);font-size:12px;font-weight:600;gap:8px}
+.session:before{content:"";height:7px;width:7px;border-radius:50%;background:#129366;flex:none}
+footer{font-size:12px;margin-top:16px;justify-content:space-between;gap:4px}
+footer span{display:flex;align-items:center;gap:4px}
+footer svg{color:var(--leaf)}
+.empty{text-align:center;color:var(--soft);width:100%;padding:28px 8px;border:1px solid #b7c9c7;border-radius:8px}
+#lanes>.empty{margin:auto;border:0;font-size:16px}
+dialog{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(520px,100vw);max-width:none;border:0;padding:28px;color:inherit;overflow-wrap:anywhere}
+dialog::backdrop{background:#112e305c}dialog button{float:right}dialog b{color:var(--leaf)}
+dialog h2{font-size:21px;line-height:1.4;margin:20px 0 16px}h3{font-size:15px;margin:24px 0 8px;border-top:1px solid var(--line);padding-top:16px}
+p{margin:8px 0;color:#435a60;line-height:1.6}a{color:var(--leaf)}
+@media(min-width:1740px){section{flex-basis:calc((100% - 64px)/5)}}
+@media(max-width:1330px){section{flex-basis:calc((100% - 32px)/3)}}
+@media(max-width:1060px){
+ main{display:flex;flex-direction:column}aside{padding:0 12px;border-bottom:1px solid var(--line);flex:none}
+ aside .caption,#track button:before,#track button:after{display:none}
+ #track{display:flex;overflow:auto}#track button{white-space:nowrap;width:auto;gap:8px;min-height:40px}
+ .workspace{flex:1}.top{padding:12px 16px 0}nav{margin-top:4px}#lanes{padding:0 12px 12px;scroll-padding-left:12px}
+}
+@media(max-width:830px){section{flex-basis:calc((100% - 16px)/2)}}
+@media(max-width:680px){
+ header{height:52px;padding:0 12px;gap:8px}.brand{font-size:15px}.brand+span,#sync{display:none}#info{margin-left:auto}
+ main{height:calc(100dvh - 52px)}#track,nav,#lanes{scrollbar-width:none}.tools{width:100%}.search{flex:1;min-width:0}input{width:100%;min-width:0}
+ h1{font-size:21px}.row{gap:8px}nav{gap:20px}nav button{font-size:13px}
+ section{flex-basis:87%;min-width:0}section h2{padding:12px 4px 8px}dialog{padding:20px}
+}
+#views{margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+#views button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;color:var(--soft);padding:10px 12px;font-weight:500}
+#views button:hover,#views button[aria-pressed=true]{color:var(--leaf);background:var(--mint)}
+#views button b{font:13px Consolas,monospace;margin-left:auto}
+#views button[data-view="decide"] b{color:var(--red)}
+#freeze{font-size:13px;width:100%;margin-top:12px}
+#freeze[aria-pressed=true]{background:var(--gold);color:white}
+#inspector{overflow:auto;padding:16px 24px 32px;min-height:0}
+#inspector>p{margin:0 0 16px}
+.sheet{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;align-items:start}
+article{padding:16px 20px;background:white;border:1px solid var(--line);border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.lead{display:flex;gap:8px;align-items:baseline;line-height:1.5;text-align:left;padding:0;background:none;border:0;font-size:15px;font-weight:600}
+.lead:hover{text-decoration:underline}.lead .code{white-space:nowrap;color:var(--leaf)}
+.cluster,.control,.event{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.cluster p{margin:4px 0}.cluster small{display:block;overflow-wrap:anywhere}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.flow button,.node{background:#f6faf9;color:var(--leaf);font:13px Consolas,monospace;padding:6px 8px;max-width:100%;overflow-wrap:anywhere}
+.flow button.done{background:var(--mint)}
+.flow b{font-weight:500;font-size:12px}
+.flow+.flow{margin-top:8px}
+.control{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center}
+.control small{grid-column:1/-1}
+.control button,.primary{background:var(--leaf);color:white;font-weight:600}
+.control button:hover,.primary:hover{background:var(--deep)}
+button:disabled,button:disabled:hover{background:var(--board);color:var(--soft);cursor:not-allowed}
+.event{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px}
+dialog button{float:none}dialog>button{float:right}
+#feedback:not(:empty){position:sticky;top:0;z-index:2;background:var(--deep);color:white;border-radius:4px;padding:12px;margin-top:12px;clear:both}
+details{margin-top:12px}summary{cursor:pointer;color:var(--leaf)}
+.cost{font-variant-numeric:tabular-nums;color:var(--soft);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:1060px){
+ #views{margin:0;padding:0;display:flex;overflow:auto;border:0;scrollbar-width:none}
+ aside{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ #track{grid-column:1/-1;grid-row:2}
+ #freeze{grid-column:2;grid-row:1;margin:0;font-size:12px;padding:8px}
+ #views button{width:auto;white-space:nowrap;min-height:40px}
+ #inspector{padding:12px}.sheet{gap:12px}article{padding:16px}
+}
+main{grid-template-columns:226px minmax(0,1fr)}
+aside{padding:12px;scrollbar-width:thin}
+#views{border:none;margin:0;padding:0}
+#views button{padding:8px 12px;min-height:36px;font-size:14px}
+#views .caption{margin:16px 12px 4px;font-size:11px}
+#views .caption:first-child{margin-top:4px}
+#views button[aria-pressed=true]{font-weight:650}
+#views button[data-view=auto] b{color:var(--leaf)}
+#track{display:flex;overflow:auto;gap:4px;padding:8px 12px 0;flex:none;scrollbar-width:thin}
+#track button{white-space:nowrap;min-height:34px;gap:8px;padding:4px 8px;width:auto;flex:1}
+#track button:before,#track button:after{display:none}
+#track b{font-size:12px}
+#track button[aria-current=true]{background:#d2e9e1}
+#track button:hover{background:white}
+#inspector{flex:1}
+#mobile-view{display:none}
+.operation{display:flex;gap:12px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line)}
+.operation time{font:12px Consolas,monospace;color:var(--soft)}
+@media(max-width:1060px){
+ #views{display:none}
+ #mobile-view{display:block;width:100%;min-width:0;background:var(--mint);color:var(--deep);font-weight:600}
+ aside{padding:8px 12px;gap:8px}
+ #track{margin:0;padding:4px 8px 0}
+}
+@media(max-width:680px){#track{scrollbar-width:none}#track button{min-height:36px}}
+</style>
+<header><strong class="brand"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"><path d="M2 19 9 5l5 9 3-6 5 11H2Z"/><path d="m6 11 3 2 3-2"/></svg>Travel Connect</strong><span>SpecFlow</span><small id="sync">Đang kết nối…</small><button id="info"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><ellipse cx="10" cy="5" rx="7" ry="3"/><path d="M3 5v10a7 3 0 0 0 14 0V5M3 10a7 3 0 0 0 14 0"/></svg>Nguồn dữ liệu</button></header>
+<main><aside><div id="views" aria-label="Điều phối"></div><select id="mobile-view" aria-label="Chuyển mục"></select><button id="freeze" aria-pressed="false">Ngừng cập nhật</button></aside>
+<div class="workspace"><div class="top">
+<div class="row"><h1>Bảng công việc</h1><span id="total"></span>
+<div class="tools"><label class="search"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6.5" cy="6.5" r="5"/><path d="m10 10 5 5"/></svg><input type="search" placeholder="Tìm mã, tên, nhánh, phiên…" aria-label="Tìm kiếm"></label>
+<select id="kind" aria-label="Loại việc"><option value="">Tất cả loại</option><option>TASK</option><option>BUG</option><option>PR</option></select></div></div>
+<div id="status" role="status"></div><nav id="filters" aria-label="Lọc thẻ"></nav></div>
+<div id="track"></div><div id="lanes"></div><div id="inspector" hidden></div></div>
+</main><dialog aria-label="Chi tiết"><button aria-label="Đóng" onclick="this.parentNode.close()">Đóng ×</button><div id="feedback" role="status"></div><div id="detail"></div></dialog>
+<script src="/visual.js"></script>
+<script src="/project.js"></script>
+<script src="/mission.js"></script>
+<script>
+const $=s=>document.querySelector(s), stages=['Backlog','Viết spec','Review spec','Coding','Testing','Review code','PR','Done']
+const paths=['M3 4h14v12H3z M3 11h4l1 2h4l1-2h4','M4 13 14 3l3 3L7 16l-4 1z M12 5l3 3','M12 12l5 5 M14 8a6 6 0 1 1-12 0 6 6 0 1 1 12 0','M6 5l-4 5 4 5 M14 5l4 5-4 5 M12 3 8 17','M7 3h6 M8 3v6l-5 8h14l-5-8V3 M6 13h8','M4 3h12v14H4z M7 10l2 2 4-5','M5 6v8 M3 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M3 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M13 16a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M15 14V7q0-3-3-3h-2l2-2 M10 4l2 2','M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M6 10l3 3 5-6']
+const icon=(i,size=18)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[i]+'"/></svg>'
+let currentStep=0
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const norm=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d')
+const date=v=>v?new Date(v).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Chưa rõ'
+const live=c=>c.sessions.filter(s=>s.live)
+const modes={'Tất cả':()=>true,'Cần xử lý':c=>c.alert,'Phiên gần đây':c=>live(c).length,'Có PR mở':c=>c.prs.some(p=>p.state==='OPEN')}
+let mode='Tất cả',data,selected
+let view='board',busy=false,frozen=false
+const views={
+ board:['Bảng công việc',()=>true],
+ decide:['Cần quyết định',c=>openQuestions(c).length],
+ next:['Việc tiếp theo',c=>c.ready],
+ agents:['Phiên làm việc',c=>c.sessions.length],
+ graph:['Phụ thuộc',c=>c.deps?.length||c.dependents?.length],
+ risk:['Trùng tệp',c=>c.conflicts?.length],
+ usage:['Chi phí',c=>c.sessions.length],
+ brief:['Bản tin hôm nay'],chat:['Hỏi dự án'],features:['Bản đồ màn hình'],qa:['So sánh giao diện'],
+ health:['Sức khỏe dự án'],history:['Lịch sử dự án'],auto:['Autopilot'],budget:['Ngân sách']
+}
+const groups=[
+ ['Công việc',['board','brief','decide','next','chat']],
+ ['Điều phối',['auto','agents','graph','risk']],
+ ['Sản phẩm',['features','qa','health','history']],
+ ['Chi tiêu',['usage','budget']]
+]
+function go(v){
+ if(!Object.hasOwn(views,v))return
+ view=v
+ render(true)
+}
+async function missionPost(body){
+ const response=await fetch('/mission',{method:'POST',headers:{'Content-Type':'application/json','x-kanban-token':data.csrf},body:JSON.stringify(body)})
+ const out=await response.json()
+ if(!response.ok)throw Error(out.message||'Không thực hiện được')
+ return out.message
+}
+const openQuestions=c=>(c.questions||[]).filter(q=>!c.answers?.some(a=>a.question===q))
+const panel=(title,html)=>html?'<h3>'+title+'</h3>'+html:''
+const para=t=>t?'<p>'+esc(t)+'</p>':''
+const findCard=id=>data.cards.find(c=>c.id===id)
+function node(id){
+ const c=findCard(id)
+ return c?'<button class="'+(c.stage===7?'done':'')+'" data-id="'+esc(id)+'" title="'+esc(c.title)+'">'+esc(id)+' · '+stages[c.stage]+'</button>':'<span class="node">'+esc(id)+' · thiếu dữ liệu</span>'
+}
+function graph(c){
+ const row=(label,left,right)=>'<div class="flow"><b>'+label+'</b>'+left.map(node).join('')+' → '+right.map(node).join('')+'</div>'
+ return (c.deps?.length?row('Cần trước',c.deps,[c.id]):'')+(c.dependents?.length?row('Mở đường cho',[c.id],c.dependents):'')
+}
+function conflict(c,full=false){
+ return (c.conflicts||[]).map(x=>'<div class="flow">'+node(x.id)+'<span class="tag '+(x.active?'red':'warn')+'">'+(x.active?'Có hoạt động':'Theo kế hoạch')+'</span></div><details data-area="'+esc(c.id+'-'+x.id)+'"'+(full&&x.active?' open':'')+'><summary>'+x.files.length+' tệp chung</summary>'+x.files.map(para).join('')+'</details>').join('')
+}
+const fmt=(v,k)=>Number.isFinite(v)?(k==='tokens'?v.toLocaleString('vi-VN')+' token':'$'+v.toFixed(6).replace(/0{1,4}$/,'')):(k==='tokens'?'Chưa rõ token':'Chưa rõ chi phí')
+function usage(sessions){
+ return ['tokens','usd'].map(k=>{
+   const known=sessions.filter(s=>Number.isFinite(s[k]))
+   return fmt(known.length?known.reduce((n,s)=>n+s[k],0):null,k)+(known.length&&known.length<sessions.length?' ('+known.length+'/'+sessions.length+' phiên)':'')
+ }).join(' · ')
+}
+function sessions(c,detail=false){
+ return c.sessions.map(s=>{
+   const state=s.paused?(s.managed?'Tạm dừng':'Đã yêu cầu dừng'):s.stop?'Đã kết thúc':s.stuck?'Chậm tín hiệu':s.live?'Gần đây':'Hết tín hiệu'
+   const duration=s.started?Math.max(0,Math.floor(((s.stop||s.paused?s.at:Date.now())-s.started)/60000)):null
+   const toggle=detail&&(!s.stop||s.paused)?'<button data-action="'+(s.paused?'resume':'pause')+'" data-tool="'+esc(s.tool)+'" data-key="'+esc(s.key)+'">'+(s.paused?'Tiếp tục':'Tạm dừng')+'</button>':''
+   return '<div class="cluster"><div class="row"><strong>'+esc(s.tool)+' / '+esc(s.model)+'</strong><span class="tag '+(s.stuck||s.paused?'warn':'')+'">'+state+'</span></div>'+
+     para([stages[s.stage],duration==null?'':duration+' phút',date(s.at)].filter(Boolean).join(' · '))+
+     '<small>'+esc(s.branch)+' · '+esc(s.key)+'</small>'+para(s.note)+
+     (detail?'<small>'+esc(s.path)+'</small>':'')+
+     (s.activity||[]).slice(0,8).map(op=>'<div class="operation"><time>'+esc(new Date(op.at).toLocaleTimeString('vi-VN'))+'</time><span>'+esc(op.text)+'</span></div>').join('')+
+     '<p class="cost">'+usage([s])+'</p>'+toggle+'</div>'
+ }).join('')
+}
+function questions(c,detail){
+ return openQuestions(c).map(q=>'<div class="cluster">'+para(q)+(detail?'<button class="primary" data-action="approve" data-question="'+esc(q)+'">Chốt quyết định</button>':'<button data-id="'+esc(c.id)+'">Xem và chốt</button>')+'</div>').join('')
+}
+function replacePanel(area,html,reset){
+ const prior=new Map()
+ if(!reset)for(const d of area.querySelectorAll?.('details')||[])prior.set(d.dataset.area,d.open)
+ area.innerHTML=html
+ for(const d of area.querySelectorAll?.('details')||[])if(prior.has(d.dataset.area))d.open=prior.get(d.dataset.area)
+}
+function inspector(list,reset){
+ const rows=list.filter(views[view][1])
+ const all=rows.flatMap(c=>c.sessions)
+ const recent=c=>Math.max(0,...c.sessions.map(s=>s.at))
+ const active=c=>Number(c.conflicts?.some(x=>x.active))
+ if(view==='next')rows.sort((a,b)=>b.priority-a.priority)
+ if(view==='risk')rows.sort((a,b)=>active(b)-active(a))
+ if(view==='agents'||view==='usage')rows.sort((a,b)=>recent(b)-recent(a))
+ const intro={
+   decide:'Chọn thẻ để ghi quyết định. Việc chốt không tự duyệt phiếu hay đóng blocker.',
+   next:'Ưu tiên cao trước. Mở thẻ để xem căn cứ và chọn công cụ.',
+   agents:all.filter(s=>s.live&&!s.paused).length+' phiên gần đây · '+all.filter(s=>s.stuck).length+' phiên chậm tín hiệu. Mở thẻ để điều khiển.',
+   graph:'Đọc theo chiều mũi tên từ việc cần hoàn thành trước. Chọn mã để xem thẻ.',
+   risk:'Đối chiếu tệp đang sửa với phạm vi dự kiến. Mở danh sách để xem đường dẫn.',
+   usage:'Tổng ghi nhận · '+usage(all)+'. Chỉ tính số liệu phiên đã báo.'
+ }
+ $('#total').textContent=rows.length+' thẻ'
+ const area=$('#inspector')
+ if(reset)area.scrollTop=0
+ const html=para(intro[view])+'<div class="sheet">'+(rows.map(c=>{
+   let body=''
+   if(view==='decide')body=questions(c,false)
+   if(view==='graph')body=graph(c)
+   if(view==='risk')body=conflict(c)
+   if(view==='next')body=para((c.dependents||[]).length+' việc phụ thuộc · '+(c.actions?.start?.model||'Chưa có model'))+(c.reasons||[]).map(para).join('')+graph(c)+conflict(c)
+   if(view==='agents')body=sessions(c)
+   if(view==='usage')body=para(usage(c.sessions))+'<details data-area="'+esc(c.id)+'"><summary>'+c.sessions.length+' phiên</summary>'+sessions(c)+'</details>'
+   return '<article><button class="lead" data-id="'+esc(c.id)+'"><span class="code">'+esc(c.id)+'</span>'+esc(c.title)+'</button>'+body+'</article>'
+ }).join('')||'<p class="empty">'+(view==='next'?'Chưa có thẻ đủ điều kiện bắt đầu.':'Chưa có thẻ phù hợp.')+'</p>')+'</div>'
+ replacePanel(area,html,reset)
+}
+const verbs={start:'Bắt đầu',review:'Review',fix:'Sửa lỗi',approve:'Chốt quyết định',pause:'Tạm dừng',resume:'Tiếp tục'}
+const choices={}
+function actions(c){
+ if(!c.actions)return ''
+ const runners=data.runners||[]
+ const preferred=choices[c.id]||c.actions.start?.runner
+ const select='<label>Công cụ <select id="runner">'+runners.map(r=>'<option '+(preferred===r?'selected':'')+'>'+esc(r)+'</option>').join('')+'</select></label>'
+ return '<h3>Điều phối</h3>'+(runners.length?select:'Chưa tìm thấy CLI')+
+   para('Model đề xuất cho Codex theo CLAUDE.md. Claude dùng model mặc định của CLI.')+
+   ['start','review','fix'].map(k=>{
+     const a=c.actions[k]
+     if(!a)return ''
+     return '<div class="control"><button data-action="'+k+'" '+(a.reason||!runners.length?'disabled':'')+'>'+verbs[k]+'</button><strong>'+esc(a.model)+'</strong><small>'+esc(a.path||'Chưa có thư mục đích')+'</small>'+(a.reason?'<small>'+esc(a.reason)+'</small>':'')+'</div>'
+   }).join('')
+}
+function extra(c){
+ const answers=(c.answers||[]).map(a=>para(a.question)+para(date(a.at)+' · '+a.note)).join('')
+ const history=(c.timeline||[]).map(t=>'<div class="event"><small>'+date(t.at)+'</small><span>'+esc(t.text)+'</span></div>').join('')
+ return panel('Chờ quyết định',questions(c,true))+actions(c)+
+  panel('Phiên làm việc',sessions(c,true))+panel('Căn cứ đề xuất',(c.reasons||[]).map(para).join(''))+
+  panel('Phụ thuộc',graph(c))+panel('Trùng tệp',conflict(c,true))+panel('Quyết định đã ghi',answers)+panel('Lịch sử',history)
+}
+async function act({action,question,key,tool}){
+ if(busy)return
+ const id=selected,c=findCard(id)
+ if(!c||!Object.hasOwn(verbs,action))return
+ const body={id,action}
+ let scope=''
+ if(action==='approve'){
+   const note=prompt('Ghi quyết định cho '+id+'\n'+question)?.trim()
+   if(!note)return
+   Object.assign(body,{question,note})
+   scope=question+'\n'+note+'\nChỉ lưu quyết định cục bộ.'
+ }else if(action==='pause'||action==='resume'){
+   const s=c.sessions.find(s=>s.key===key&&s.tool===tool)
+   if(!s)return
+   Object.assign(body,{key,tool})
+   scope=tool+' · '+key+'\n'+(s.managed?'Tạm dừng kết thúc lượt CLI. Tiếp tục chạy lượt mới từ trạng thái tệp trên đĩa.':'Chỉ ghi yêu cầu. Phiên ngoài phải đọc yêu cầu để thực hiện.')
+ }else{
+   const a=c.actions[action]
+   if(!a||a.reason)return
+   body.runner=$('#runner').value
+   body.scope=a.scope
+   scope=body.runner+' · '+(body.runner==='Claude'?'model mặc định':a.model)+'\n'+(a.path||'Chưa có thư mục đích')+'\n'+(action==='review'?'Rà soát độc lập.':'Có thể chỉnh sửa tệp trong phạm vi công việc.')+' Có thể phát sinh phí.'
+ }
+ if(!confirm(verbs[action]+' · '+id+'\n'+scope))return
+ busy=true
+ const feedback=$('#feedback')
+ feedback.textContent='Đang gửi yêu cầu…'
+ try{
+   const response=await fetch('/action',{method:'POST',headers:{'Content-Type':'application/json','x-kanban-token':data.csrf},body:JSON.stringify(body)})
+   const result=await response.json()
+   if(selected===id)feedback.textContent=(response.ok?'':'Không thực hiện được. ')+(result.message||'Không có phản hồi')
+   if(response.ok){document.activeElement?.blur?.();await load()}
+ }catch{if(selected===id)feedback.textContent='Mất kết nối. Kiểm tra trạng thái trước khi gửi lại.'}
+ finally{busy=false}
+}
+
+function badge(c){
+ const t=c.blocks.length||c.review==='BLOCKED'?'Bị chặn':c.review==='NEEDS-FIX'?'Cần sửa':c.decision?'Chờ chốt':c.review==='PASS'?'Spec đạt':c.review
+ return t?'<span class="tag '+(t==='Bị chặn'?'red':t==='Spec đạt'?'':'warn')+'">'+esc(t)+'</span>':''
+}
+function render(reset=false){
+ if(!data)return
+ const list=data.cards.filter(c=>c.id.startsWith($('#kind').value)&&norm(JSON.stringify(c)).includes(norm($('input').value.trim())))
+ const shown=list.filter(modes[mode])
+ $('h1').textContent=views[view][0]
+ const count=k=>views[k][1]?data.cards.filter(views[k][1]).length:k==='auto'&&data.mission?.busy?data.mission.busy:''
+ $('#views').innerHTML=groups.map(([title,keys])=>'<div class="caption">'+title+'</div>'+keys.map(k=>'<button data-view="'+k+'" aria-pressed="'+(k===view)+'">'+views[k][0]+'<b>'+count(k)+'</b></button>').join('')).join('')
+ if(document.activeElement!==$('#mobile-view'))$('#mobile-view').innerHTML=groups.map(([title,keys])=>'<optgroup label="'+title+'">'+keys.map(k=>'<option value="'+k+'" '+(k===view?'selected':'')+'>'+views[k][0]+'</option>').join('')+'</optgroup>').join('')
+ $('#filters').hidden=$('#lanes').hidden=$('#track').hidden=view!=='board'
+ $('#inspector').hidden=view==='board'
+ const external=!views[view][1]
+ $('.tools').hidden=external&&view!=='features'
+ $('#kind').hidden=external
+ if(external){
+   $('#total').textContent=''
+   const area=$('#inspector')
+   if(area.panelView!==view){
+     area.innerHTML='<div id="panel"></div>'
+     area.panelView=view
+     area.scrollTop=0
+   }
+   const module=['auto','budget'].includes(view)?window.missionView:['features','qa'].includes(view)?window.visualView:window.projectView
+   if(!module){$('#panel').textContent='Không tải được mục này. Hãy tải lại trang.';return}
+   module.render($('#panel'),data,view,{show,go,esc,csrf:data.csrf,query:view==='features'?$('input').value:'',ask:prompt=>missionPost({action:'ask',prompt}),post:missionPost,load})
+   return
+ }
+ $('#inspector').panelView=null
+ if(view!=='board'){inspector(list,reset);return}
+ $('#total').textContent=shown.length+' / '+data.cards.length+' thẻ'
+ $('#filters').innerHTML=Object.entries(modes).map(([k,f])=>'<button aria-pressed="'+(mode===k)+'" data-filter="'+k+'">'+k+' <b>'+list.filter(f).length+'</b></button>').join('')
+ const lanes=$('#lanes'), scroll=Array.from(lanes.children).map(s=>s.lastElementChild?.scrollTop||0)
+ let track='',content=''
+ for(const [i,name] of stages.entries()){
+   const group=shown.filter(c=>c.stage===i).sort((a,b)=>live(b).length-live(a).length||Number(b.alert)-Number(a.alert)||b.at-a.at)
+   track+='<button data-step="'+i+'" aria-current="'+(i===currentStep)+'">'+name+' <b>'+group.length+'</b></button>'
+   content+='<section><h2>'+icon(i)+name+'<span>'+group.length+'</span></h2><div class="stack">'
+   for(const c of group){
+     const pr=c.prs.find(p=>p.state==='OPEN')
+     const rd=c.title.match(/^(RD-\d+[a-z]?)\s+(?:[—–-]\s*)?/i)
+     const title=c.title.slice(rd?.[0].length||0).replaceAll(String.fromCharCode(96),'')
+     const source=pr?icon(6,14)+(pr.spec?'Spec ':'')+'PR #'+Number(pr.number):c.trees.length?c.trees.length+' worktree':''
+     content+='<button class="card" data-id="'+esc(c.id)+'"><span class="meta"><span class="code">'+esc(c.id)+'</span>'+(rd?'<span class="rd">'+esc(rd[1])+'</span>':'')+badge(c)+'</span><strong>'+esc(title)+'</strong>'+
+       live(c).map(s=>'<span class="session">'+esc(s.tool+' · '+s.model)+'</span>').join('')+
+       (source||c.at?'<footer><span>'+source+'</span><time>'+(c.at?date(c.at):'')+'</time></footer>':'')+'</button>'
+   }
+   content+=(group.length?'':'<div class="empty">Chưa có thẻ</div>')+'</div></section>'
+ }
+ $('#track').innerHTML=track
+ lanes.innerHTML=shown.length?content:'<p class="empty">Không tìm thấy thẻ phù hợp.</p>'
+ if(!shown.length)return
+ if(reset)jump(stages.findIndex((_,i)=>shown.some(c=>c.stage===i)))
+ else Array.from(lanes.children).forEach((s,i)=>{if(s.lastElementChild)s.lastElementChild.scrollTop=scroll[i]||0})
+}
+function jump(i){
+ const el=$('#lanes')
+ if(!el.children[i]||!el.children[0]?.lastElementChild)return
+ currentStep=i
+ el.scrollLeft=el.children[i].offsetLeft-el.children[0].offsetLeft
+ Array.from($('#track').children).forEach((b,k)=>b.setAttribute('aria-current',String(k===i)))
+}
+function show(id,refresh=false){
+ if(!data)return
+ if(!refresh){
+   $('#feedback').textContent=''
+   $('dialog').scrollTop=0
+ }
+ selected=id
+ const c=data.cards.find(c=>c.id===id)
+ const lines=arr=>arr.filter(Boolean).map(t=>'<p>'+esc(t)+'</p>').join('')
+ const block=(title,arr)=>'<h3>'+title+'</h3>'+lines(arr)
+ const tree=t=>t.branch+' · '+t.path
+ let html
+ if(id==='info'){
+   html='<h2>Nguồn dữ liệu</h2>'+lines(['Git cục bộ · '+date(data.at),'GitHub app · '+date(data.github[0]),'GitHub spec · '+date(data.github[1]),'Đọc máy mỗi 30 giây, GitHub khoảng 3 phút một lần. Thời gian trên thẻ là mốc nguồn gần nhất, có thể là lúc cập nhật tệp.','Done dựa trên commit feat/fix ở origin/main hoặc PR app đã merge. Review spec có thể mới mở PR. PASS chỉ áp dụng cho phiếu.','Phiên gần đây dựa trên lệnh report. Không có tín hiệu không đồng nghĩa phiên đã dừng.'])+
+   block('BLOCKERS.md · đang mở',data.blockers)+block('Worktree',data.trees.map(tree))
+ }else if(c){
+   html='<b>'+esc(c.id)+' · '+stages[c.stage]+'</b> '+badge(c)+'<h2>'+esc(c.title)+'</h2>'+lines(['Cập nhật nguồn · '+date(c.at),c.source,c.journal])+
+    block('Cần xử lý',[...c.blocks,c.decision].filter(Boolean).length?[...c.blocks,c.decision]:[c.alert?c.reviewNote:'Chưa có vướng mắc được ghi nhận'])+
+    extra(c)+
+    block('Kiểm thử và review',[c.reviewNote,c.codeReview,...c.notes].some(Boolean)?[c.reviewNote,c.codeReview,...c.notes]:['Chưa rõ kết quả'])+
+    block('Git và worktree',[c.merge,c.commit,...c.trees.map(tree)])+
+    '<h3>Pull request</h3>'+c.prs.map(p=>'<p><a target="_blank" rel="noopener" href="https://github.com/AI-First-Travel-Planner/travel-'+(p.spec?'spec':'connect')+'/pull/'+Number(p.number)+'">#'+p.number+' '+esc(p.title)+'</a></p>'+lines([p.headRefName,p.state+' · '+date(p.updatedAt),p.reviewDecision,p.checks?.length?'CI · '+p.checks.join(', '):'Chưa có kết quả CI'])).join('')
+ }else html='Không còn thẻ trong nguồn.'
+ replacePanel($('#detail'),html,!refresh)
+ if(!$('dialog').open)$('dialog').showModal()
+}
+$('#info').onclick=()=>show('info')
+$('#freeze').onclick=()=>{
+ frozen=!frozen
+ $('#freeze').textContent=frozen?'Bật cập nhật':'Ngừng cập nhật'
+ $('#freeze').setAttribute?.('aria-pressed',String(frozen))
+ if(!frozen)load()
+}
+$('#detail').onchange=e=>{if(e.target.id==='runner')choices[selected]=e.target.value}
+$('#views').onclick=e=>{
+ const b=e.target.closest('button')
+ if(b)go(b.dataset.view)
+}
+$('#mobile-view').onchange=e=>go(e.target.value)
+$('#inspector').onclick=$('#detail').onclick=e=>{
+ if(e.target.closest('#panel'))return
+ const b=e.target.closest('button')
+ if(b?.dataset.id)show(b.dataset.id)
+ else if(b?.dataset.action)act(b.dataset)
+}
+$('#filters').onclick=e=>{const f=e.target.closest?.('button')?.dataset.filter||e.target.dataset.filter;if(f){mode=f;render(true)}}
+$('#track').onclick=e=>{
+ const b=e.target.closest('button')
+ if(b){
+   if(view!=='board'){view='board';mode='Tất cả';render()}
+   jump(+b.dataset.step)
+ }
+}
+$('#lanes').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.id)}
+$('input').oninput=$('#kind').onchange=()=>render(true)
+async function load(){
+ try{
+   const r=await fetch('/api')
+   if(!r.ok)throw Error()
+   const next=await r.json()
+   $('#sync').textContent='Cập nhật · '+date(next.at)
+   $('#status').textContent=next.warnings.join(' · ')
+   if(next.at===data?.at)return
+   data=next;render()
+   if($('dialog').open&&document.activeElement?.id!=='runner')show(selected,true)
+ }catch{$('#status').textContent='Chưa đọc được bảng. Đang thử lại…';$('#sync').textContent='Chưa kết nối'}
+}
+load();setInterval(()=>{if(!frozen&&!busy)load()},5000)
+</script></html>
