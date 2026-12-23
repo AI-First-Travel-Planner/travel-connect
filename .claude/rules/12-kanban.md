@@ -1,4 +1,6 @@
-# Báo tiến độ cục bộ
+# 12 — Báo tiến độ cục bộ
+
+> Sang chốt 22/12/2026 khi làm bảng kanban; vết ở `docs/progress/journal/2026-12-22-kanban-control.md` và `2026-12-22-kanban-mission.md` (PR #49), đối chiếu ở `docs/progress/journal/2026-12-23-doi-chieu-claude-rules.md`.
 
 Khi làm TASK-NNN hoặc BUG-NNN và có scripts/kanban/server.mjs, báo ở đầu phiên, khi đổi bước, sau kiểm thử/review và khi dừng. Nếu một bước kéo dài, báo lại sau khoảng 10 phút. Đây là dữ liệu hiển thị cục bộ, không phải cổng duyệt. Bỏ qua nếu không có Node hoặc lệnh lỗi.
 
