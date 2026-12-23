@@ -12,7 +12,6 @@ import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
-import '../../../core/utils/format.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -134,6 +133,17 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
   }
 
+  // RD-28 chưa dựng; Sang chốt 23/12 mở màn chờ như Khám phá, Cộng đồng.
+  void _openAskLaCa() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => const PlaceholderScreen(
+        code: 'RD-28',
+        title: L10n.homeAskAi,
+        note: 'Màn Hỏi La Cà sẽ làm sau luồng tạo chuyến và lịch trình.',
+      ),
+    ));
+  }
+
   void _openDetail(Trip trip) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
   }
@@ -182,6 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
               name: ref.watch(accountDisplayNameProvider),
               onAccount: () => _navTo(4),
               onBell: _openNotices,
+              onAskLaCa: _openAskLaCa,
               unread: state.unreadNotices,
             ),
           ),
@@ -285,12 +296,13 @@ const double _composerOverlap = 72;
 const double _headerBottomGap = 96;
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onAccount, required this.onBell, this.name, this.unread = 0});
+  const _Header({required this.onAccount, required this.onBell, required this.onAskLaCa, this.name, this.unread = 0});
 
   /// Tên hiển thị; `null` khi chưa có (đang tải, lỗi, chưa đặt tên).
   final String? name;
   final VoidCallback onAccount;
   final VoidCallback onBell;
+  final VoidCallback onAskLaCa;
   final int unread;
 
   @override
@@ -334,14 +346,14 @@ class _Header extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
-                              width: 36,
-                              height: 36,
+                              width: 44,
+                              height: 44,
                               decoration: BoxDecoration(
                                 color: AppColors.border,
                                 shape: BoxShape.circle,
                                 border: Border.all(color: AppColors.onPrimary, width: 2),
                               ),
-                              child: Icon(Icons.person, size: 20, color: AppColors.textPrimary),
+                              child: Icon(Icons.person, size: 24, color: AppColors.textPrimary),
                             ),
                             const SizedBox(width: 10),
                             Flexible(
@@ -349,7 +361,7 @@ class _Header extends StatelessWidget {
                                 name == null ? L10n.homeGreetingYou : L10n.homeGreetingNamed(name!),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTypography.body.copyWith(fontWeight: FontWeight.w500, color: AppColors.onPrimary),
+                                style: AppTypography.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.onPrimary),
                               ),
                             ),
                           ],
@@ -370,17 +382,84 @@ class _Header extends StatelessWidget {
                   ),
                 ],
               ),
+              // Tiêu đề bên trái, La Cà xách vali kèm nút "Hỏi La Cà" bên phải, đáy nút ngang dòng "đi đâu?".
               Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(
-                  L10n.homeQuestion,
-                  style: AppTypography.display.copyWith(color: AppColors.onPrimary),
+                padding: const EdgeInsets.only(top: AppSpace.s1, right: AppSpace.s3),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        L10n.homeQuestion,
+                        style: AppTypography.display.copyWith(color: AppColors.onPrimary),
+                      ),
+                    ),
+                    _AskLaCa(onTap: onAskLaCa),
+                  ],
                 ),
               ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Nút "Hỏi La Cà": nhãn trắng bo tròn đè lên chân La Cà xách vali (RD-01).
+class _AskLaCa extends StatelessWidget {
+  const _AskLaCa({required this.onTap});
+
+  final VoidCallback onTap;
+
+  static const double _mascotWidth = 88;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: L10n.homeAskAi,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          width: 152,
+          height: 104,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                right: 0,
+                top: 0,
+                child: Image.asset(
+                  'assets/mascot/la_ca_vali.png',
+                  width: _mascotWidth,
+                  excludeFromSemantics: true,
+                ),
+              ),
+              Positioned(
+                left: 0,
+                bottom: AppSpace.s1,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppMetrics.pill),
+                    boxShadow: AppShadows.card,
+                  ),
+                  child: Text(
+                    L10n.homeAskAi,
+                    style: AppTypography.body.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -621,11 +700,15 @@ class _TripSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 12, 4),
+          padding: const EdgeInsets.fromLTRB(20, AppSpace.s4, AppSpace.s2, AppSpace.s1),
           child: Row(
             children: [
               Expanded(child: Text(L10n.homeMyTrips, style: AppTypography.titleSm)),
-              TextButton(onPressed: onSeeAll, child: const Text(L10n.homeSeeTrips)),
+              IconButton(
+                onPressed: onSeeAll,
+                tooltip: L10n.homeSeeTrips,
+                icon: Icon(Icons.arrow_forward, color: AppColors.primary),
+              ),
             ],
           ),
         ),
@@ -658,7 +741,7 @@ class _JobRow extends StatelessWidget {
         : !job.done
         ? L10n.tripWaitingAi
         : trip.hasPlan
-            ? 'Đã lưu lịch trình'
+            ? L10n.homeTripSaved
             : 'Có 3 phương án, chọn một';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -715,33 +798,39 @@ class _TripRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cover = PlaceImage.keyFor(trip.destinations.isEmpty ? 'Đà Lạt' : trip.destinations.first.name);
+    // RD-01: tên "{điểm đến}, {số ngày}" và dòng trạng thái thay cho khoảng ngày.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           child: Padding(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(AppSpace.s2),
             child: Row(
               children: [
-                PlaceImage(name: cover, width: 44, height: 44, borderRadius: AppRadius.md),
-                const SizedBox(width: 12),
+                PlaceImage(name: cover, width: 56, height: 56, borderRadius: AppRadius.md),
+                const SizedBox(width: AppSpace.s3),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(trip.title, style: AppTypography.titleMd, maxLines: 1, overflow: TextOverflow.ellipsis),
                       Text(
-                        '${dateRange(trip.start, trip.end)} · ${trip.dayCount} ngày',
+                        '${trip.title}, ${trip.dayCount} ngày',
+                        style: AppTypography.titleMd,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        trip.hasPlan ? L10n.homeTripSaved : L10n.tripIdle,
                         style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
                       ),
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                Icon(Icons.chevron_right, color: AppColors.primary),
               ],
             ),
           ),

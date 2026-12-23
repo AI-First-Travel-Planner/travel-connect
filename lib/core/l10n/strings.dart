@@ -39,6 +39,7 @@ abstract final class L10n {
   static const homeBudget = 'Ngân sách';
   static const homeMyTrips = 'Chuyến của bạn';
   static const homeSeeTrips = 'Chuyến đi của tôi';
+  static const homeTripSaved = 'Đã lưu lịch trình';
   static const homeIdeas = 'Thử một ý tưởng';
   static const homeSharedPlans = 'Lịch trình mọi người đã đi';
   static const homeUsePlan = 'Dùng lịch này';

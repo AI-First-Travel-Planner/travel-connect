@@ -129,7 +129,7 @@ void main() {
       final source = AppTripSource.of(state);
       final uuid = source.snapshot().single.id;
       await tester.pumpAndSettle();
-      await _tap(tester, find.text(L10n.homeSeeTrips));
+      await _tap(tester, find.byTooltip(L10n.homeSeeTrips));
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
       expect(find.byKey(ValueKey(uuid)), findsOneWidget);
