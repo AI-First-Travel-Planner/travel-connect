@@ -9,8 +9,10 @@ import '../../features/auth/domain/identity_client.dart';
 import '../../features/itinerary/data/fake_itinerary_repository.dart';
 import '../../features/itinerary/data/itinerary_repository_provider.dart';
 import '../../features/itinerary_options/data/planner_api.dart';
+import '../../features/itinerary_options/data/remote_plan_options_repository.dart';
 import '../../features/itinerary_options/data/remote_planner_repository.dart';
 import '../../features/itinerary_options/state/plan_job_controller.dart';
+import '../../features/itinerary_options/state/plan_options_controller.dart';
 import '../../features/profile/data/community_profile_api.dart';
 import '../../features/profile/data/remote_profile_repository.dart';
 import '../../features/profile/data/remote_travel_profile_repository.dart';
@@ -103,6 +105,11 @@ final _plannerOverride = plannerRepositoryProvider.overrideWith(
   (ref) => RemotePlannerRepository(api: PlannerApi(ref.watch(apiClientProvider))),
 );
 
+/// RD-62 đọc, báo, chọn phương án của lượt qua backend ở mọi bản (TASK-022).
+final _planOptionsOverride = planOptionsRepositoryProvider.overrideWith(
+  (ref) => RemotePlanOptionsRepository(api: PlannerApi(ref.watch(apiClientProvider))),
+);
+
 /// Trang cá nhân (RD-36) đọc và lưu hồ sơ qua `travel-backend` ở mọi bản (TASK-016, community-api v0.1.3).
 final _profileOverride = profileRepositoryProvider.overrideWith(
   (ref) => RemoteProfileRepository(api: CommunityProfileApi(ref.watch(apiClientProvider))),
@@ -141,6 +148,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       itineraryRepositoryOverride, // chưa có backend
       _noLocalItinerary,
       _plannerOverride,
+      _planOptionsOverride,
       _profileOverride,
       displayNameOverride,
       _travelProfileOverride,
@@ -157,6 +165,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       itineraryRepositoryOverride, // chưa có backend
       _noLocalItinerary,
       _plannerOverride,
+      _planOptionsOverride,
       _profileOverride,
       displayNameOverride,
       _travelProfileOverride,
