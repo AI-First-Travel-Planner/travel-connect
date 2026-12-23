@@ -18,7 +18,7 @@
 2. Mỗi thẻ có phần ảnh là ảnh điểm đến của chuyến (chưa có ảnh riêng thì ảnh mặc định), mỗi thẻ cắt một góc ảnh khác nhau; tên phương án và dòng "Ước tính …" chữ trắng trên lớp tối.
 3. Thẻ thu chỉ còn phần ảnh cao 104dp; thẻ đang mở có phần ảnh cao hơn và phần chi tiết nền trắng; thẻ bo 24dp, không còn viền xanh.
 4. Nút cờ nằm góc trên phải phần ảnh của thẻ đang mở, nền tròn tối mờ, icon trắng; thẻ thu không có nút cờ; đã báo thì icon đậm và mờ, mô tả "Đã báo phương án này".
-5. Phần mở: dòng "Ngày n" chữ xanh đậm, cột nhãn cố định; hai nút "Xem và chỉnh" (nền xanh nhạt) và "Chọn" xếp ngang, cao ít nhất 48dp.
+5. Phần mở: dòng "Ngày n" chữ xanh đậm, cột nhãn tối thiểu 66dp và giãn theo chữ, không bẻ dòng; hai nút "Xem và chỉnh" (nền xanh nhạt) và "Chọn" xếp ngang, cao ít nhất 48dp.
 6. Hành vi khác của RD-62 không đổi (chọn, báo, lên lịch lại, đóng, 4 trạng thái, phương án không còn — test TASK-022).
 
 ## Kết quả
@@ -31,8 +31,12 @@
 ## Sửa theo review lần 1 (PR #70, REQUEST CHANGES, không lỗi chặn) — Sang đồng ý hướng sửa ("ok", 24/12)
 - Nút đóng: màu đặt ở IconButton, không đặt cứng trên Icon, để khi đang gửi "Chọn" nút xám như đã khoá.
 - Chữ 130%: thêm test không tràn. Cột "Ngày n" tối thiểu 66dp, giãn theo chữ thay vì bẻ "Ngày" / "1".
-- Tên nơi trong ngày: tối đa 2 dòng (trước đó tôi để 1 dòng, ngày nhiều nơi bị mất tên).
+- Tên nơi trong ngày: tối đa 2 dòng (trước đó để 1 dòng, ngày nhiều nơi bị mất tên).
 - Nhãn "Phương án thay thế": chip nền `warningContainer`, chữ `onWarningContainer`, để không mất phân biệt bằng màu trên ảnh.
 - Nút "Xem và chỉnh" giữ nền xanh nhạt (tonal) theo artboard. Page spec ghi "nút viền"; artboard và export đều vẽ nền xanh nhạt, nên theo artboard.
 - Bỏ AppBar thì không còn mũi tên quay lại tự động; màn chỉ có nút đóng như page spec vẽ, nút back hệ thống vẫn quay lại màn trước.
 - Nit: thụt dòng khối nút cờ, gom hằng tĩnh của `_OptionCard` xuống sau các field.
+- Kiểm thử vòng sửa: test mới (nút đóng, chữ 130%, chip phương án thay thế) đỏ trước khi sửa mã · `flutter test` toàn bộ: 999 xanh, 20 bỏ qua (nhánh tách từ `origin/main`, không có test RD-01) · `flutter analyze` sạch trên phần đã sửa.
+
+## Review lần 2 (commit fda3502): APPROVE
+- 4 điểm chính và 4 nit của lần 1 đã xử lý, không có lỗi mới. Ba nit còn lại nằm ở journal (kết quả kiểm thử vòng sửa, câu viết trung tính, câu AC5 khớp hành vi mới), đã sửa ngay trong file này.
