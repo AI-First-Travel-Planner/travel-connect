@@ -26,6 +26,22 @@ jobs:
       FIREBASE_TOOLS_VERSION: "16.0.1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      # Chỉ phát hành commit đã vào main: chạy tay trên nhánh khác hoặc tag gắn lên commit
+      # chưa review sẽ dừng ở đây, trước mọi bước đọc secret.
+      - name: Chỉ phát hành từ main
+        run: |
+          case "$GITHUB_REF" in
+            refs/heads/main) ;;
+            refs/tags/app-v*)
+              git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+                echo "::error::Tag $GITHUB_REF_NAME trỏ tới commit chưa vào main"; exit 1; }
+              ;;
+            *)
+              echo "::error::Chỉ phát hành từ main hoặc tag app-v*, không từ $GITHUB_REF"; exit 1 ;;
+          esac
 
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
@@ -47,6 +63,10 @@ jobs:
         run: |
           mkdir -p ~/.gradle
           echo "org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" >> ~/.gradle/gradle.properties
+
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test
 
       - name: Kiểm đủ secret và biến
         env:
@@ -93,17 +113,21 @@ jobs:
           else
             name="$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([^+]+).*/\1/')"
           fi
+          # Tên ref git cho phép $ ( ) ; nên chỉ nhận dạng số X.Y.Z.
+          [[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::Tên phiên bản không hợp lệ: chỉ nhận X.Y.Z"; exit 1; }
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
 
-      - run: flutter pub get --enforce-lockfile
-
       - name: Build APK staging release
+        env:
+          VER_NAME: ${{ steps.ver.outputs.name }}
+          VER_CODE: ${{ steps.ver.outputs.code }}
         run: >
           flutter build apk --flavor staging --release
           --dart-define-from-file=config/staging.json
-          --build-name=${{ steps.ver.outputs.name }}
-          --build-number=${{ steps.ver.outputs.code }}
+          --build-name="$VER_NAME"
+          --build-number="$VER_CODE"
 
       - run: bash scripts/ci/check-android.sh stagingRelease
 
@@ -134,25 +158,33 @@ jobs:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           APP_ID: ${{ vars.FIREBASE_APP_ID_STAGING }}
           GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
+          VER_NAME: ${{ steps.ver.outputs.name }}
+          VER_CODE: ${{ steps.ver.outputs.code }}
+          APK: ${{ steps.apk.outputs.path }}
         run: |
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json"
           printf '%s' "$SA" > "$GOOGLE_APPLICATION_CREDENTIALS"
           git log -1 --format='%h %s' > "$RUNNER_TEMP/notes.txt"
-          echo "${{ steps.ver.outputs.name }}+${{ steps.ver.outputs.code }} · ${GITHUB_REF_NAME}" >> "$RUNNER_TEMP/notes.txt"
+          echo "$VER_NAME+$VER_CODE · ${GITHUB_REF_NAME}" >> "$RUNNER_TEMP/notes.txt"
           npx --yes "firebase-tools@${FIREBASE_TOOLS_VERSION}" appdistribution:distribute \
-            "${{ steps.apk.outputs.path }}" \
+            "$APK" \
             --app "$APP_ID" \
             --groups "$GROUPS" \
             --release-notes-file "$RUNNER_TEMP/notes.txt"
 
       - name: Tóm tắt
         if: always()
+        env:
+          VER_NAME: ${{ steps.ver.outputs.name }}
+          VER_CODE: ${{ steps.ver.outputs.code }}
+          SHA1: ${{ steps.apk.outputs.sha1 }}
+          STATUS: ${{ job.status }}
         run: |
           {
-            echo "### Staging ${{ steps.ver.outputs.name }}+${{ steps.ver.outputs.code }}"
+            echo "### Staging $VER_NAME+$VER_CODE"
             echo "- Commit: \`${GITHUB_SHA::7}\` · ref \`${GITHUB_REF_NAME}\`"
-            echo "- SHA-1 khoá ký: \`${{ steps.apk.outputs.sha1 }}\`"
-            echo "- Kết quả: ${{ job.status }}"
+            echo "- SHA-1 khoá ký: \`$SHA1\`"
+            echo "- Kết quả: $STATUS"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Dọn khoá trên runner

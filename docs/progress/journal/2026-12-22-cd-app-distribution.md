@@ -1,6 +1,6 @@
 # 2026-12-22 · CD bản staging lên Firebase App Distribution
 
-Cỡ S: một workflow mới + journal, không chạm contract, không thêm package vào app.
+Cỡ L theo rule 11 (ký app, flavor): một workflow mới + journal, không chạm contract, không thêm package vào app. Sang chốt bỏ phiếu, treo hard rule #1 (mục Chốt).
 
 ## Chốt
 
@@ -35,3 +35,14 @@ CI không ghi được `DEPLOYS.md` (không push thẳng `main`, hard rule #8). 
 ## Kết quả
 
 - Workflow: `.github/workflows/cd-staging.yml`. Chưa chạy thật trên GitHub, chờ cấu hình secret ở trên.
+
+## Vòng 2 · sửa theo review PR 54 (23/12)
+
+Ghi nhận: Sang chốt 23/12 sửa theo review, chọn kiểm ref ngay trong workflow (không dùng giới hạn nhánh của environment) → sửa `cd-staging.yml`. Không treo thêm luật.
+
+- Bước "Chỉ phát hành từ main" đứng ngay sau checkout, trước mọi bước đọc secret: `refs/heads/main` thì chạy; tag `app-v*` chỉ chạy khi commit đã nằm trong `origin/main` (`git merge-base --is-ancestor`, checkout `fetch-depth: 0`); ref khác (kể cả chạy tay trên nhánh khác) dừng.
+- Chạy `flutter analyze` và `flutter test` trước khi đọc secret và build.
+- Tên phiên bản (từ tag hoặc `pubspec.yaml`) phải khớp `^[0-9]+\.[0-9]+\.[0-9]+$`; các bước sau đọc qua `env:` thay vì chèn `${{ }}` vào lệnh.
+- Cỡ sửa thành L (dòng 3).
+- Lưu ý: versionCode = 100 + `run_number`, mà `run_number` tính riêng cho từng workflow. Đổi tên tệp `cd-staging.yml` sẽ làm số này đếm lại từ đầu, versionCode có thể thấp hơn bản đã phát; đổi tên thì phải nâng hằng số 100.
+- Đã chạy thử trên máy: đoạn kiểm phiên bản nhận `1.0.0`, chặn `1.2`, `1.0.0$(id)`, `1.0.0;ls`; đoạn kiểm ref nhận main và tag trên commit của main, chặn nhánh khác và tag trên commit chưa vào main. YAML đọc được bằng gói `yaml` 3.1.4. Workflow chưa chạy thật trên GitHub.
