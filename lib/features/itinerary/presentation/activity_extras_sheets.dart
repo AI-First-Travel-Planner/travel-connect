@@ -157,7 +157,10 @@ class _BackupSheetState extends State<_BackupSheet> {
                   text: _failureText(context, failure),
                   tone: AppBannerTone.error,
                   action: TextButton(
-                    onPressed: () => setState(() => _future = widget.load()),
+                    // Khối lệnh, không dùng `=>`: setState không được nhận closure trả Future.
+                    onPressed: () => setState(() {
+                      _future = widget.load();
+                    }),
                     style: TextButton.styleFrom(foregroundColor: AppColors.onPrimary),
                     child: Text(L10n.retry),
                   ),
@@ -362,8 +365,13 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       case Err(:final failure):
         setState(() {
           _saving = false;
-          if (failure is ApiFailure && failure.fieldErrors.isNotEmpty) {
-            _fieldErrors = {for (final e in failure.fieldErrors) e.field: e.messageVi};
+          // Lỗi theo trường hiện dưới ô của trường đó (TASK-029 §7); trường không có ô thì banner.
+          final fieldErrors = failure is ApiFailure ? failure.fieldErrors : const <FieldError>[];
+          if (fieldErrors.isNotEmpty && fieldErrors.every((e) => _expenseFields.contains(e.field))) {
+            _fieldErrors = {
+              for (final e in fieldErrors)
+                e.field: e.messageVi.trim().isEmpty ? _failureText(context, failure) : e.messageVi,
+            };
           } else {
             _failure = failure;
           }
@@ -386,15 +394,22 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     if (discard == true && mounted) Navigator.of(context).pop();
   }
 
+  /// Trường của `POST expenses` (`expense.md` §2.3) có chỗ hiện lỗi trên màn này.
+  static const _expenseFields = {'amountVnd', 'description', 'category', 'date'};
+
   Widget? _banner(BuildContext context) {
     final failure = _failure;
     if (failure == null) return null;
     // Hoạt động đã bị xoá: không tự gửi lại không gắn hoạt động (TASK-029 §11 Q7), chỉ cho đóng.
     final gone = failure is ApiFailure && failure.code == 'EXPENSE_ACTIVITY_INVALID';
+    // Lỗi của trường không có ô trên màn: câu của trường cụ thể hơn câu ngoài.
+    final fieldText = failure is ApiFailure && failure.fieldErrors.isNotEmpty
+        ? failure.fieldErrors.first.messageVi.trim()
+        : '';
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: AppBanner(
-        text: _failureText(context, failure),
+        text: fieldText.isNotEmpty ? fieldText : _failureText(context, failure),
         tone: AppBannerTone.error,
         action: TextButton(
           onPressed: gone ? () => Navigator.of(context).pop() : _submit,
@@ -410,7 +425,9 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     final missing = _missing;
     final amountError = _fieldErrors['amountVnd'] ??
         (_showErrors && parseMoney(_amount.text) == null ? L10n.expenseAmountRequired : null);
-    final categoryError = _showErrors && _category == null ? L10n.expenseCategoryRequired : null;
+    final categoryError =
+        _fieldErrors['category'] ?? (_showErrors && _category == null ? L10n.expenseCategoryRequired : null);
+    final dateError = _fieldErrors['date'];
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) {
@@ -455,11 +472,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   ),
               ],
             ),
-            if (categoryError != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(categoryError, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
-              ),
+            if (categoryError != null) _FieldErrorText(categoryError),
             const SizedBox(height: 20),
             AppField(
               label: L10n.expenseDescription,
@@ -479,6 +492,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             ),
             const SizedBox(height: 12),
             _ReadOnlyRow(icon: Icons.calendar_today_outlined, label: L10n.expenseDate, value: dayMonth(widget.date)),
+            if (dateError != null) _FieldErrorText(dateError),
             _ReadOnlyRow(icon: Icons.place_outlined, label: L10n.expenseWhere, value: widget.placeName),
           ],
         ),
@@ -507,6 +521,21 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Lỗi dưới một nhóm không phải ô nhập (lưới nhóm chi phí, dòng ngày chi), cùng kiểu chữ lỗi của `AppField`.
+class _FieldErrorText extends StatelessWidget {
+  const _FieldErrorText(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Text(text, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
     );
   }
 }
