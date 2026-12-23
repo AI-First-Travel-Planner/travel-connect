@@ -46,6 +46,7 @@ const _modes = {
   'plane': TransportMode.plane,
   'taxi_ride_hailing': TransportMode.taxiRideHailing,
 };
+const _scopes = {'intracity': LegScope.intracity, 'intercity': LegScope.intercity};
 const _warnings = {
   'time_overlap': WarningType.timeOverlap,
   'outside_opening_hours': WarningType.outsideOpeningHours,
@@ -166,6 +167,8 @@ extension LegDtoMapper on LegDto {
         fromActivityId: fromActivityId,
         toActivityId: toActivityId,
         transportMode: transportMode == null ? null : _enum(_modes, transportMode, TransportMode.unknown),
+        scope: _enum(_scopes, scope, LegScope.intercity),
+        distanceMeters: distance?.status == 'known' ? distance?.meters : null,
       );
 }
 
@@ -187,6 +190,11 @@ ItineraryDto itineraryToDto(Itinerary it) => ItineraryDto(
                   fromActivityId: l.fromActivityId,
                   toActivityId: l.toActivityId,
                   transportMode: l.transportMode == null ? null : _key(_modes, l.transportMode),
+                  scope: _key(_scopes, l.scope),
+                  distance: LegDistanceDto(
+                    meters: l.distanceMeters,
+                    status: l.distanceMeters == null ? 'unknown' : 'known',
+                  ),
                 ),
             ],
           ),

@@ -477,6 +477,72 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa sửa được lịch trình trên máy chủ. Tính năng sẽ có ở bản sau.'**
   String get itineraryEditUnsupported;
+
+  /// RD-63 · Nhãn nút La Cà trên ảnh bìa, mở RD-28 (TASK-052 FR-T052-1).
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhờ La Cà sửa lịch trình'**
+  String get itineraryAskLaCa;
+
+  /// RD-63 · Nhãn nút ba chấm của chuyến (TASK-052 FR-T052-1).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuỳ chọn chuyến đi'**
+  String get itineraryTripOptions;
+
+  /// RD-63 · Mục menu chuyến, mở màn chờ RD-64 (TASK-052 §11 Q1).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí ước tính'**
+  String get itineraryMenuEstimate;
+
+  /// RD-63 · Mục menu chuyến, mở màn chờ RD-14 (TASK-052 §11 Q1).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia sẻ chuyến đi'**
+  String get itineraryMenuShare;
+
+  /// RD-63 · Mục menu chuyến, mở màn chờ RD-13 (TASK-052 §11 Q1).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thành viên'**
+  String get itineraryMenuMembers;
+
+  /// RD-63 · Mục menu chuyến, mở RD-31; ẩn khi không có chuyến cục bộ (TASK-052 §11 Q1).
+  ///
+  /// In vi, this message translates to:
+  /// **'Quản lý chuyến đi'**
+  String get itineraryMenuManage;
+
+  /// RD-63 · Nhãn nút bản đồ tròn trên ảnh bìa.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem đường đi trên bản đồ'**
+  String get itineraryMapRoute;
+
+  /// RD-63 · Ô mô tả chuyến dưới ảnh bìa (lịch đã lưu).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm mô tả'**
+  String get itineraryAddDescription;
+
+  /// RD-63 · Chạm Thêm mô tả khi contract chưa có mô tả chuyến (TASK-052 §11 Q2).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa thêm được mô tả. Tính năng sẽ có ở bản sau.'**
+  String get itineraryDescriptionUnsupported;
+
+  /// RD-63 · Nhãn nút ba chấm ngay sau chip ngày đang chọn (TASK-052 FR-T052-3).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuỳ chọn {day}'**
+  String itineraryDayOptions(String day);
+
+  /// RD-63 · Nhãn nút cộng nổi góc dưới phải (TASK-052 FR-T052-6).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào ngày {n}'**
+  String itineraryAddToDay(int n);
 }
 
 class _AppLocalizationsDelegate

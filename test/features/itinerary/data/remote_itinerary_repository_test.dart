@@ -269,6 +269,55 @@ void main() {
     expect(adapter.requests, isEmpty);
   });
 
+  group('TASK-052 · Day.legs[] (v0.11 §3.6)', () {
+    Map<String, dynamic> leg(String id, {Object? scope = 'intracity', Object? distance, String? mode, String? to}) => {
+      'id': id,
+      'scope': ?scope,
+      'fromActivityId': null,
+      'toActivityId': to,
+      'fromDestinationId': _destId,
+      'toDestinationId': _destId,
+      'transportMode': mode,
+      'distance': ?distance,
+      'duration': {'minutes': 7, 'status': 'known'},
+      'cost': {'amountVnd': null, 'status': 'unknown'},
+      'source': {'name': 'x', 'isEstimate': true, 'updatedAt': '2026-12-20T07:05:30Z'},
+      'routeStatus': 'available',
+    };
+
+    Future<List<ItineraryLeg>> load(List<Map<String, dynamic>> legs) async {
+      final day = _day('2026-12-01', 1, [_activity('a-1', '08:00', '09:00'), _activity('a-2', '11:30', '12:30')])
+        ..['legs'] = legs;
+      final (repo, _) = _repo((_) => _json(_itinerary([day])));
+      return ((await repo.load(_tripId)) as Ok<Itinerary>).value.days.single.legs;
+    }
+
+    test('TC-01: đọc scope, distance, transportMode', () async {
+      final legs = await load([
+        leg('l-1', distance: {'meters': 600, 'status': 'known'}, mode: 'walking', to: 'a-2'),
+        leg('l-2', distance: {'meters': null, 'status': 'unknown'}, mode: 'motorbike', to: 'a-2'),
+        leg('l-3', scope: 'intercity', distance: {'meters': 120000, 'status': 'known'}, mode: 'coach'),
+      ]);
+
+      expect(legs.map((l) => l.distanceMeters), [600, null, 120000]);
+      expect(legs.map((l) => l.transportMode), [TransportMode.walking, TransportMode.motorbike, TransportMode.coach]);
+      expect(legs.map((l) => l.scope), [LegScope.intracity, LegScope.intracity, LegScope.intercity]);
+      expect(legs.first.toActivityId, 'a-2');
+    });
+
+    test('TC-01 (b): status unknown mà vẫn có meters → distanceMeters null, không lấy số', () async {
+      final legs = await load([leg('l-1', distance: {'meters': 0, 'status': 'unknown'}, to: 'a-2')]);
+      expect(legs.single.distanceMeters, isNull);
+    });
+
+    test('TC-02: không có distance, scope lạ → đọc thành công, distance null, scope intercity', () async {
+      final legs = await load([leg('l-1', scope: 'x', to: 'a-2'), leg('l-2', scope: null, to: 'a-2')]);
+
+      expect(legs.map((l) => l.distanceMeters), [null, null]);
+      expect(legs.map((l) => l.scope), [LegScope.intercity, LegScope.intercity]);
+    });
+  });
+
   test('TC-10: devOverrides và remoteOverrides gắn RemoteItineraryRepository', () {
     for (final overrides in [devOverrides, remoteOverrides]) {
       final container = ProviderContainer(overrides: overrides);

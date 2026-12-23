@@ -132,6 +132,10 @@ class TripDraft {
 
 enum StopKind { spot, eat, bed, move }
 
+/// Phương tiện của chặng tới một nơi: tám phương tiện của PRD FR-LT-31. Đặt ở `core` vì [Stop] không được
+/// import `TransportMode` của feature lịch trình (rule 03 luật 3).
+enum StopTravel { walking, motorbike, taxi, car, coach, train, ferry, plane }
+
 /// Một hoạt động trong ngày.
 class Stop {
   Stop({
@@ -146,6 +150,8 @@ class Stop {
     this.note,
     this.entryFee,
     this.activityId,
+    this.legMeters,
+    this.legMode,
   });
 
   final int id;
@@ -161,6 +167,12 @@ class Stop {
   bool mine;
   String? note;
   int? entryFee;
+
+  /// Quãng đường của chặng `intracity` tới nơi này (`Leg.distance`); `null` là chưa biết hoặc không có chặng.
+  final int? legMeters;
+
+  /// Phương tiện của chặng đó; `null` là chưa chọn.
+  final StopTravel? legMode;
 }
 
 /// Một ngày của lịch trình.

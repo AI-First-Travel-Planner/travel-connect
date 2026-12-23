@@ -6,7 +6,9 @@ import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/models/models.dart';
+import '../../../app/shell/placeholder_screen.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
@@ -34,6 +36,8 @@ class DayPlanView extends StatefulWidget {
     this.onRedo,
     this.tripId,
     this.serverBacked = false,
+    this.title,
+    this.onManageTrip,
   });
 
   final List<PlanDay> days;
@@ -57,6 +61,12 @@ class DayPlanView extends StatefulWidget {
   /// Lịch đọc từ máy chủ (TASK-051): máy chủ chưa có route sửa, nên thao tác sửa trên màn này chỉ báo
   /// "chưa hỗ trợ" và giữ nguyên lịch; RD-57 ẩn các hàng chưa có dữ liệu.
   final bool serverBacked;
+
+  /// Tên chuyến hiện trên thanh trên khi đã cuộn qua ảnh bìa; vắng thì dùng [city].
+  final String? title;
+
+  /// Mục "Quản lý chuyến đi" của menu chuyến (RD-31); `null` thì ẩn mục (TASK-052 §11 Q1).
+  final VoidCallback? onManageTrip;
 
   @override
   State<DayPlanView> createState() => DayPlanViewState();
@@ -403,196 +413,133 @@ class DayPlanViewState extends State<DayPlanView> {
     );
   }
 
+  void _snack(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+
+  void _openPlaceholder(String code, String title) => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => PlaceholderScreen(code: code, title: title)),
+      );
+
+  void _openAskLaCa() => _openPlaceholder('RD-28', context.l10n.itineraryAskLaCa);
+
+  /// Menu ba chấm của chuyến (TASK-052 §11 Q1): ba mục chưa có màn mở màn chờ; "Quản lý chuyến đi" chỉ có khi
+  /// có [DayPlanView.onManageTrip].
+  Future<void> _openTripMenu(BuildContext anchor) async {
+    final l10n = context.l10n;
+    final box = anchor.findRenderObject()! as RenderBox;
+    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final position = RelativeRect.fromRect(
+      Rect.fromPoints(
+        box.localToGlobal(box.size.bottomLeft(Offset.zero), ancestor: overlay),
+        box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
+      ),
+      Offset.zero & overlay.size,
+    );
+    final manage = widget.onManageTrip;
+    final picked = await showMenu<String>(
+      context: context,
+      position: position,
+      items: [
+        PopupMenuItem(value: 'RD-64', child: Text(l10n.itineraryMenuEstimate)),
+        PopupMenuItem(value: 'RD-14', child: Text(l10n.itineraryMenuShare)),
+        PopupMenuItem(value: 'RD-13', child: Text(l10n.itineraryMenuMembers)),
+        if (manage != null) PopupMenuItem(value: 'RD-31', child: Text(l10n.itineraryMenuManage)),
+      ],
+    );
+    if (!mounted) return;
+    switch (picked) {
+      case 'RD-64':
+        _openPlaceholder('RD-64', l10n.itineraryMenuEstimate);
+      case 'RD-14':
+        _openPlaceholder('RD-14', l10n.itineraryMenuShare);
+      case 'RD-13':
+        _openPlaceholder('RD-13', l10n.itineraryMenuMembers);
+      case 'RD-31':
+        manage?.call();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final day = _current;
     final cover = widget.coverKey ?? PlaceImage.keyFor(widget.city);
     final end = widget.start.add(Duration(days: _days.length - 1));
+    final tabs = widget.saved ? widget.onTabs : null;
 
     return Column(
       children: [
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 32),
+          child: Stack(
             children: [
-              _Cover(
-                city: widget.city,
-                planName: widget.planName,
-                cover: cover,
-                saved: widget.saved,
-                range: widget.saved
-                    ? dateRange(widget.start, end)
-                    : '${_days.length} ngày',
-                people: widget.people,
-                activities: _days.fold(0, (t, d) => t + d.stops.length),
-                onMap: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.')),
-                ),
-                onTab: widget.onTabs,
+              CustomScrollView(
+                slivers: [
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _CoverHeader(
+                      topInset: MediaQuery.paddingOf(context).top,
+                      title: widget.title ?? widget.city,
+                      city: widget.city,
+                      planName: widget.planName,
+                      cover: cover,
+                      range: widget.saved ? dateRange(widget.start, end) : '${_days.length} ngày',
+                      people: widget.people,
+                      activities: _days.fold(0, (t, d) => t + d.stops.length),
+                      onBack: () => Navigator.of(context).maybePop(),
+                      onMap: () => _snack('Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.'),
+                      onAskLaCa: widget.saved ? _openAskLaCa : null,
+                      onTripMenu: widget.saved ? _openTripMenu : null,
+                      onTab: tabs,
+                    ),
+                  ),
+                  if (widget.saved)
+                    SliverToBoxAdapter(
+                      child: InkWell(
+                        onTap: () => _snack(l10n.itineraryDescriptionUnsupported),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s4, AppSpace.s4, AppSpace.s1),
+                          child: Text(
+                            l10n.itineraryAddDescription,
+                            style: AppTypography.body.copyWith(color: AppColors.textMuted),
+                          ),
+                        ),
+                      ),
+                    ),
+                  SliverToBoxAdapter(child: _dayRow()),
+                  if (day.stops.isEmpty)
+                    SliverToBoxAdapter(child: _emptyDay())
+                  else
+                    SliverList.list(
+                      children: [
+                        for (var i = 0; i < day.stops.length; i++)
+                          _StopRow(
+                            key: ValueKey('rd63-stop-$i'),
+                            stop: day.stops[i],
+                            first: i == 0,
+                            city: widget.city,
+                            warnings: _warnings(day.stops[i], day.stops),
+                            onTap: () => _editStop(day.stops[i]),
+                            onSwap: day.stops[i].kind == StopKind.eat ? () => _swapStop(day.stops[i]) : null,
+                          ),
+                      ],
+                    ),
+                  if (!widget.saved && _days.isNotEmpty) SliverToBoxAdapter(child: _planFooter()),
+                  // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
+                  const SliverToBoxAdapter(child: SizedBox(height: 96)),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: SizedBox(
-                  height: 56,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    children: [
-                      for (var i = 0; i < _days.length; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(_dayName(i)),
-                            selected: i == _day,
-                            onSelected: (_) => setState(() => _day = i),
-                            selectedColor: AppColors.primary,
-                            backgroundColor: AppColors.surface,
-                            labelStyle: AppTypography.bodySm.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: i == _day ? AppColors.onPrimary : AppColors.textPrimary,
-                            ),
-                            side: BorderSide.none,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                          ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ActionChip(
-                          avatar: const Icon(Icons.add, size: 18),
-                          label: const Text(L10n.addDay),
-                          onPressed: _addDay,
-                          backgroundColor: AppColors.surface,
-                          side: BorderSide.none,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: _dayMenu,
-                        tooltip: '${L10n.dayMenu} ${_dayName(_day)}',
-                        icon: const Icon(Icons.more_vert),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (day.stops.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-                  child: Column(
-                    children: [
-                      Icon(Icons.event_available_outlined, size: 48, color: AppColors.textSecondary),
-                      const SizedBox(height: 8),
-                      Text(L10n.emptyDay, style: AppTypography.titleMd),
-                      const SizedBox(height: 12),
-                      AppButton(
-                        label: '${L10n.addActivity} ${_day + 1}',
-                        variant: AppButtonVariant.tonal,
-                        onPressed: _addActivitySheet,
-                      ),
-                      if (widget.saved)
-                        TextButton(
-                          onPressed: _days.length < 2 ? null : _removeDay,
-                          child: const Text(L10n.removeDay),
-                        ),
-                    ],
-                  ),
-                )
-              else
-                for (var i = 0; i < day.stops.length; i++)
-                  _StopRow(
-                    stop: day.stops[i],
-                    index: i,
-                    dayColor: AppColors.mapDay[_day % AppColors.mapDay.length],
-                    warnings: _warnings(day.stops[i], day.stops),
-                    timeToNext: i < day.stops.length - 1 ? _estimateLeg(day.stops[i], day.stops[i + 1]) : null,
-                    saved: widget.saved,
-                    onTap: () => _editStop(day.stops[i]),
-                    onSwap: day.stops[i].kind == StopKind.eat ? () => _swapStop(day.stops[i]) : null,
-                  ),
-              if (day.stops.isNotEmpty && _day < _days.length - 1)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Row(
-                    children: [
-                      const Text('Đêm', style: AppTypography.captionSm),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.md)),
-                          child: Row(
-                            children: [
-                              Icon(Icons.bed_outlined, color: AppColors.primary),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text('Khách sạn trung tâm', style: TextStyle(fontWeight: FontWeight.w600)),
-                                    Text('Trung tâm, ${widget.city}, Việt Nam', style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
-                                  ],
-                                ),
-                              ),
-                              Icon(Icons.swap_horiz, size: 20, color: AppColors.textSecondary),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              if (!widget.saved && _days.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: Row(
-                    children: [
-                      if (_day < _days.length - 1)
-                        Expanded(
-                          child: AppButton(
-                            label: L10n.optimize,
-                            icon: Icons.route,
-                            variant: AppButtonVariant.tonal,
-                            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Màn Tối ưu lịch trình (RD-65) sẽ làm sau.')),
-                            ),
-                          ),
-                        ),
-                      if (_day < _days.length - 1) const SizedBox(width: 8),
-                      Expanded(
-                        child: AppButton(
-                          label: L10n.redo,
-                          icon: Icons.auto_awesome,
-                          variant: AppButtonVariant.tonal,
-                          onPressed: widget.onRedo ?? () => Navigator.of(context).pop('redo'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              const AppSection(title: L10n.popular, sub: L10n.popularSub),
-              SizedBox(
-                height: 168,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-                  itemCount: _nearby.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (_, i) {
-                    final (name, photo) = _nearby[i];
-                    return SizedBox(
-                      width: 150,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          PlaceImage(name: photo, width: 150, height: 92, borderRadius: AppRadius.md),
-                          const SizedBox(height: 4),
-                          Text(name, style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          Text('4.6 ★ · 2 km', style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                        ],
-                      ),
-                    );
-                  },
+              Positioned(
+                right: AppSpace.s4,
+                bottom: AppSpace.s4,
+                child: FloatingActionButton(
+                  heroTag: null,
+                  onPressed: _addActivitySheet,
+                  tooltip: l10n.itineraryAddToDay(_day + 1),
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.onPrimary,
+                  shape: const CircleBorder(),
+                  child: const Icon(AppIcons.plus, size: 28),
                 ),
               ),
             ],
@@ -632,15 +579,108 @@ class DayPlanViewState extends State<DayPlanView> {
     );
   }
 
-  List<(String, String)> get _nearby => switch (widget.city) {
-        'Hội An' => [('Biển Mỹ Khê', 'mykhe'), ('Bảo tàng Chăm', 'cham'), ('Phố cổ', 'hoianst')],
-        'Vũng Tàu' => [('Tượng Chúa Kitô', 'tuongchua'), ('Hải đăng', 'haidang'), ('Bãi Sau', 'baisau')],
-        'Đà Nẵng' => [('Biển Mỹ Khê', 'mykhe'), ('Bán đảo Sơn Trà', 'sontra'), ('Bảo tàng Chăm', 'cham')],
-        'Huế' => [('Đại Nội', 'hue'), ('Chùa Thiên Mụ', 'hue'), ('Sông Hương', 'hue')],
-        _ => [('Trung tâm', 'palms'), ('Chợ sáng', 'palms'), ('Công viên ven sông', 'palms')],
-      };
+  /// Hàng ngày trượt ngang: ba chấm ngay sau chip đang chọn, "Thêm ngày" ở cuối (TASK-052 FR-T052-3).
+  Widget _dayRow() {
+    Widget chip(int i) {
+      final selected = i == _day;
+      return ChoiceChip(
+        label: Text(_dayName(i)),
+        selected: selected,
+        showCheckmark: false,
+        onSelected: (_) => setState(() => _day = i),
+        selectedColor: AppColors.primary,
+        backgroundColor: AppColors.surfaceVariant,
+        labelStyle: AppTypography.bodySm.copyWith(
+          fontWeight: FontWeight.w600,
+          color: selected ? AppColors.onPrimary : AppColors.textSecondary,
+        ),
+        side: BorderSide.none,
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3),
+      );
+    }
 
-  int _estimateLeg(Stop from, Stop to) => ((to.time - from.time - from.length).clamp(5, 60));
+    return SizedBox(
+      height: 64,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: AppSpace.s2),
+        children: [
+          for (var i = 0; i < _days.length; i++) ...[
+            Center(child: chip(i)),
+            if (i == _day)
+              IconButton(
+                onPressed: _dayMenu,
+                tooltip: context.l10n.itineraryDayOptions(_dayName(i)),
+                icon: Icon(Icons.more_vert, color: AppColors.textSecondary),
+              )
+            else
+              const SizedBox(width: AppSpace.s2),
+          ],
+          Center(
+            child: ActionChip(
+              avatar: Icon(Icons.add, size: 18, color: AppColors.textSecondary),
+              label: const Text(L10n.addDay),
+              labelStyle: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600, color: AppColors.textSecondary),
+              onPressed: _addDay,
+              backgroundColor: AppColors.surfaceVariant,
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _emptyDay() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+        child: Column(
+          children: [
+            Icon(Icons.event_available_outlined, size: 48, color: AppColors.textSecondary),
+            const SizedBox(height: 8),
+            Text(L10n.emptyDay, style: AppTypography.titleMd),
+            const SizedBox(height: 12),
+            AppButton(
+              label: '${L10n.addActivity} ${_day + 1}',
+              variant: AppButtonVariant.tonal,
+              onPressed: _addActivitySheet,
+            ),
+            if (widget.saved)
+              TextButton(
+                onPressed: _days.length < 2 ? null : _removeDay,
+                child: const Text(L10n.removeDay),
+              ),
+          ],
+        ),
+      );
+
+  /// Chân danh sách của phương án đang xem: giữ như trước TASK-052 (§1 ngoài phạm vi).
+  Widget _planFooter() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Row(
+          children: [
+            if (_day < _days.length - 1)
+              Expanded(
+                child: AppButton(
+                  label: L10n.optimize,
+                  icon: Icons.route,
+                  variant: AppButtonVariant.tonal,
+                  onPressed: () => _snack('Màn Tối ưu lịch trình (RD-65) sẽ làm sau.'),
+                ),
+              ),
+            if (_day < _days.length - 1) const SizedBox(width: 8),
+            Expanded(
+              child: AppButton(
+                label: L10n.redo,
+                icon: Icons.auto_awesome,
+                variant: AppButtonVariant.tonal,
+                onPressed: widget.onRedo ?? () => Navigator.of(context).pop('redo'),
+              ),
+            ),
+          ],
+        ),
+      );
 
   /// Thêm hoạt động từ gợi ý (dùng cho màn kết quả AI).
   void addSuggestion(String name) {
@@ -658,220 +698,360 @@ class DayPlanViewState extends State<DayPlanView> {
   }
 }
 
-class _Cover extends StatelessWidget {
-  const _Cover({
+/// Ảnh bìa ghim (TASK-052 FR-T052-1, 2): thanh trên đè ảnh; cuộn qua ảnh thì thanh nền sáng có tên chuyến;
+/// bốn tab viên thuốc ở đáy và ở lại dưới thanh trên khi cuộn.
+class _CoverHeader extends SliverPersistentHeaderDelegate {
+  _CoverHeader({
+    required this.topInset,
+    required this.title,
     required this.city,
     required this.planName,
     required this.cover,
-    required this.saved,
     required this.range,
     required this.people,
     required this.activities,
+    required this.onBack,
     required this.onMap,
+    this.onAskLaCa,
+    this.onTripMenu,
     this.onTab,
   });
 
+  final double topInset;
+  final String title;
   final String city;
   final String planName;
   final String cover;
-  final bool saved;
   final String range;
   final int people;
   final int activities;
+  final VoidCallback onBack;
   final VoidCallback onMap;
+  final VoidCallback? onAskLaCa;
+  final ValueChanged<BuildContext>? onTripMenu;
   final ValueChanged<String>? onTab;
 
+  static const _bar = 56.0;
+  static const _tabs = 56.0;
+
+  double get _tabsHeight => onTab == null ? 0 : _tabs;
+
   @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        PlaceImage(name: cover, width: double.infinity, height: 216),
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.textPrimary.withValues(alpha: 0.35), AppColors.textPrimary.withValues(alpha: 0.7)],
-              ),
+  double get maxExtent => topInset + 200 + _tabsHeight;
+
+  @override
+  double get minExtent => topInset + _bar + _tabsHeight;
+
+  @override
+  bool shouldRebuild(_CoverHeader old) => true;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final span = maxExtent - minExtent;
+    final t = span <= 0 ? 1.0 : (shrinkOffset / span).clamp(0.0, 1.0);
+    final collapsed = t >= 0.98;
+    final ink = collapsed ? AppColors.textPrimary : AppOverlay.photoWhite;
+    final circle = collapsed ? AppOverlay.transparent : AppOverlay.photoInk.withValues(alpha: 0.35);
+    final onTab = this.onTab;
+
+    ButtonStyle round(Color background) => IconButton.styleFrom(
+          backgroundColor: background,
+          minimumSize: const Size.square(AppSize.touchMin),
+        );
+
+    return ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ColoredBox(color: AppColors.surface),
+          Opacity(
+            opacity: 1 - t,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                PlaceImage(name: cover, width: double.infinity, height: maxExtent),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: AppOverlay.photoScrim,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-        Positioned(
-          left: 16,
-          right: 8,
-          bottom: 0,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text.rich(
-                          TextSpan(
-                            text: city,
+          // Tên điểm đến, dòng phụ và nút bản đồ: mờ dần khi cuộn, nằm ngay trên thanh tab.
+          Positioned(
+            left: AppSpace.s4,
+            right: AppSpace.s4,
+            bottom: _tabsHeight + AppSpace.s2,
+            child: IgnorePointer(
+              ignoring: t > 0.5,
+              child: Opacity(
+                opacity: (1 - t * 2).clamp(0.0, 1.0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              text: city,
+                              children: [
+                                if (planName.isNotEmpty)
+                                  TextSpan(
+                                    text: '  $planName',
+                                    style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600),
+                                  ),
+                              ],
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.titleXl.copyWith(color: AppOverlay.photoWhite),
+                          ),
+                          const SizedBox(height: AppSpace.s1),
+                          Wrap(
+                            spacing: AppSpace.s2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              TextSpan(
-                                text: '  $planName',
-                                style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w500),
+                              _meta(Icons.calendar_today_outlined, range),
+                              _meta(Icons.group_outlined, '$people'),
+                              Text(
+                                '· $activities ${L10n.activities}',
+                                style: AppTypography.captionSm.copyWith(color: AppOverlay.photoWhite),
                               ),
                             ],
                           ),
-                          style: AppTypography.titleXl.copyWith(color: AppColors.onPrimary),
-                        ),
-                        const SizedBox(height: 4),
-                        // Màn hẹp hoặc chữ lớn: xuống dòng theo cụm thay vì tràn (BUG-019).
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 2,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.calendar_today_outlined, size: 14, color: AppColors.onPrimary),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(range, style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.group_outlined, size: 14, color: AppColors.onPrimary),
-                                const SizedBox(width: 4),
-                                Text('$people', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
-                              ],
-                            ),
-                            Text('· $activities ${L10n.activities}', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: onMap,
-                    tooltip: 'Xem đường đi trên bản đồ',
-                    icon: Icon(Icons.route, color: AppColors.onPrimary),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (saved && onTab != null)
-                Row(
-                  children: [
-                    for (final (key, label) in [
-                      ('itinerary', L10n.tabsItinerary),
-                      ('spend', L10n.tabsSpend),
-                      ('memory', L10n.tabsMemory),
-                      ('notes', L10n.tabsNotes),
-                    ])
-                      Expanded(
-                        child: InkWell(
-                          onTap: key == 'itinerary' ? null : () => onTab!(key),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            decoration: BoxDecoration(
-                              border: Border(
-                                bottom: BorderSide(
-                                  color: key == 'itinerary' ? AppColors.onPrimary : AppOverlay.transparent,
-                                  width: 3,
-                                ),
-                              ),
-                            ),
-                            child: Text(
-                              label,
-                              textAlign: TextAlign.center,
-                              style: AppTypography.bodySm.copyWith(
-                                fontWeight: key == 'itinerary' ? FontWeight.w700 : FontWeight.w500,
-                                color: key == 'itinerary' ? AppColors.onPrimary : AppColors.onPrimary.withValues(alpha: 0.7),
-                              ),
-                            ),
-                          ),
-                        ),
+                        ],
                       ),
+                    ),
+                    const SizedBox(width: AppSpace.s2),
+                    IconButton(
+                      onPressed: onMap,
+                      tooltip: context.l10n.itineraryMapRoute,
+                      style: round(AppOverlay.photoWhite),
+                      icon: Icon(Icons.route, color: AppColors.primary),
+                    ),
                   ],
                 ),
-            ],
+              ),
+            ),
           ),
+          // Thanh trên.
+          Positioned(
+            left: AppSpace.s2,
+            right: AppSpace.s2,
+            top: topInset,
+            height: _bar,
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: onBack,
+                  tooltip: L10n.back,
+                  style: round(circle),
+                  icon: Icon(Icons.arrow_back, color: ink),
+                ),
+                const SizedBox(width: AppSpace.s2),
+                Expanded(
+                  child: collapsed
+                      ? Text(
+                          key: const ValueKey('rd63-bar-title'),
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.titleMd.copyWith(color: ink),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                if (onAskLaCa case final ask?)
+                  IconButton(
+                    onPressed: ask,
+                    tooltip: context.l10n.itineraryAskLaCa,
+                    padding: EdgeInsets.zero,
+                    icon: ClipOval(
+                      child: Image.asset('assets/mascot/la_ca_hi.png', width: 40, height: 40, fit: BoxFit.cover),
+                    ),
+                  ),
+                if (onTripMenu case final menu?)
+                  Builder(
+                    builder: (anchor) => IconButton(
+                      onPressed: () => menu(anchor),
+                      tooltip: context.l10n.itineraryTripOptions,
+                      style: round(circle),
+                      icon: Icon(Icons.more_vert, color: ink),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (onTab != null)
+            Positioned(
+              left: AppSpace.s3,
+              right: AppSpace.s3,
+              bottom: AppSpace.s1,
+              height: _tabs - AppSpace.s2,
+              child: _PillTabs(onTab: onTab),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _meta(IconData icon, String text) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: AppOverlay.photoWhite),
+          const SizedBox(width: AppSpace.s1),
+          // Cỡ chữ 130% trên màn 360dp: chữ xuống dòng thay vì tràn (MASTER §9).
+          Flexible(child: Text(text, style: AppTypography.captionSm.copyWith(color: AppOverlay.photoWhite))),
+        ],
+      );
+}
+
+/// Bốn tab viên thuốc của lịch đã lưu; tab Lịch trình luôn là tab đang chọn trên màn này.
+class _PillTabs extends StatelessWidget {
+  const _PillTabs({required this.onTab});
+
+  final ValueChanged<String> onTab;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppOverlay.photoInk.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(AppMetrics.pill),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.s1),
+        child: Row(
+          children: [
+            for (final (key, label) in [
+              ('itinerary', L10n.tabsItinerary),
+              ('spend', L10n.tabsSpend),
+              ('memory', L10n.tabsMemory),
+              ('notes', L10n.tabsNotes),
+            ])
+              Expanded(
+                child: Material(
+                  color: key == 'itinerary' ? AppColors.primary : AppOverlay.transparent,
+                  shape: const StadiumBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: key == 'itinerary' ? null : () => onTab(key),
+                    child: Center(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodySm.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: key == 'itinerary' ? AppColors.onPrimary : AppOverlay.photoWhite,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
 
+/// Một dòng hoạt động theo artboard (TASK-052 FR-T052-5): cột trái chặng tới nơi này rồi giờ; thẻ trắng bên phải.
 class _StopRow extends StatelessWidget {
   const _StopRow({
+    super.key,
     required this.stop,
-    required this.index,
-    required this.dayColor,
+    required this.first,
+    required this.city,
     required this.warnings,
-    required this.timeToNext,
-    required this.saved,
     required this.onTap,
     this.onSwap,
   });
 
   final Stop stop;
-  final int index;
-  final Color dayColor;
+
+  /// Nơi đầu ngày: không có chặng, chỉ có giờ (§6 luật 2).
+  final bool first;
+  final String city;
   final List<String> warnings;
-  final int? timeToNext;
-  final bool saved;
   final VoidCallback onTap;
   final VoidCallback? onSwap;
 
+  static IconData _icon(StopTravel mode) => switch (mode) {
+        StopTravel.walking => AppIcons.travelWalking,
+        StopTravel.motorbike => AppIcons.travelMotorbike,
+        StopTravel.taxi => AppIcons.travelTaxi,
+        StopTravel.car => AppIcons.travelCar,
+        StopTravel.coach => AppIcons.travelCoach,
+        StopTravel.train => AppIcons.travelTrain,
+        StopTravel.ferry => AppIcons.travelFerry,
+        StopTravel.plane => AppIcons.travelPlane,
+      };
+
+  static String _label(StopTravel mode) => switch (mode) {
+        StopTravel.walking => L10n.transportWalking,
+        StopTravel.motorbike => L10n.transportMotorbike,
+        StopTravel.taxi => L10n.transportTaxi,
+        StopTravel.car => L10n.transportCar,
+        StopTravel.coach => L10n.transportCoach,
+        StopTravel.train => L10n.transportTrain,
+        StopTravel.ferry => L10n.transportFerry,
+        StopTravel.plane => L10n.transportPlane,
+      };
+
   @override
   Widget build(BuildContext context) {
+    final meters = stop.legMeters;
+    final mode = stop.legMode;
+    final muted = AppTypography.captionSm.copyWith(color: AppColors.textSecondary);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 48,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  child: Text(clock(stop.time), style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700)),
-                ),
-              ),
-              SizedBox(
-                width: 20,
-                child: Column(
-                  children: [
-                    const SizedBox(height: 16),
-                    Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(color: dayColor, shape: BoxShape.circle),
-                      alignment: Alignment.center,
-                      child: Text('${index + 1}', style: AppTypography.micro.copyWith(color: AppColors.onPrimary)),
+          SizedBox(
+            width: 64,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!first) ...[
+                  // Thiếu quãng đường ghi "chưa xác định", không hiện 0 (AC-LT-24.4).
+                  Text(meters == null ? context.l10n.notDetermined : km(meters), textAlign: TextAlign.center, style: muted),
+                  if (mode != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Icon(_icon(mode), size: 18, color: AppColors.primary, semanticLabel: _label(mode)),
                     ),
-                    Container(
-                      width: 2,
-                      height: 70,
-                      color: index == 0 ? AppOverlay.transparent : dayColor.withValues(alpha: 0.6),
-                    ),
-                  ],
-                ),
+                ],
+                Text(clock(stop.time), style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpace.s2),
+          Expanded(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                boxShadow: AppShadows.card,
               ),
-              const SizedBox(width: 8),
-              Expanded(
+              child: Material(
+                color: AppOverlay.transparent,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: onTap,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s1, AppSpace.s3),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: Column(
@@ -880,22 +1060,20 @@ class _StopRow extends StatelessWidget {
                               Row(
                                 children: [
                                   Flexible(
-                                    child: Text(
-                                      stop.name,
-                                      style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
-                                    ),
+                                    child: Text(stop.name, style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
                                   ),
                                   if (stop.pinned) ...[
-                                    const SizedBox(width: 4),
-                                    Icon(Icons.push_pin, size: 14, color: AppColors.primary),
+                                    const SizedBox(width: AppSpace.s1),
+                                    Icon(Icons.push_pin, size: 16, color: AppColors.primary),
                                   ],
                                 ],
                               ),
+                              // Máy chủ chưa có địa chỉ thì ghi tên thành phố (page spec "Dữ liệu hiển thị").
                               Text(
-                                stop.address,
+                                stop.address.isEmpty ? city : stop.address,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
+                                style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
                               ),
                               for (final w in warnings)
                                 Padding(
@@ -913,10 +1091,6 @@ class _StopRow extends StatelessWidget {
                                     ],
                                   ),
                                 ),
-                              Text(
-                                '${clock(stop.time)} – ${clock(stop.time + stop.length)} · ${long(stop.length)}',
-                                style: AppTypography.captionSm.copyWith(color: AppColors.textMuted),
-                              ),
                             ],
                           ),
                         ),
@@ -925,25 +1099,16 @@ class _StopRow extends StatelessWidget {
                             onPressed: onSwap,
                             tooltip: L10n.swapEatery,
                             icon: Icon(Icons.swap_horiz, size: 20, color: AppColors.textSecondary),
-                          ),
+                          )
+                        else
+                          const SizedBox(width: AppSpace.s3),
                       ],
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
-          if (timeToNext != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 76, bottom: 8),
-              child: Row(
-                children: [
-                  Icon(Icons.directions_walk, size: 16, color: AppColors.textSecondary),
-                  const SizedBox(width: 4),
-                  Text('$timeToNext phút', style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
-                ],
-              ),
             ),
+          ),
         ],
       ),
     );

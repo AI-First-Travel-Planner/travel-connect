@@ -276,5 +276,33 @@
   "commonIdempotencyInProgress": "Yêu cầu trước đang được xử lý, vui lòng chờ.",
   "@commonIdempotencyInProgress": { "description": "409 COMMON_IDEMPOTENCY_IN_PROGRESS, messageVi của account-api.md." },
   "itineraryEditUnsupported": "Chưa sửa được lịch trình trên máy chủ. Tính năng sẽ có ở bản sau.",
-  "@itineraryEditUnsupported": { "description": "RD-63, RD-57 · Bấm sửa lịch trình đọc từ máy chủ khi backend chưa có route sửa (TASK-051 §11 Q1)." }
+  "@itineraryEditUnsupported": { "description": "RD-63, RD-57 · Bấm sửa lịch trình đọc từ máy chủ khi backend chưa có route sửa (TASK-051 §11 Q1)." },
+  "itineraryAskLaCa": "Nhờ La Cà sửa lịch trình",
+  "@itineraryAskLaCa": { "description": "RD-63 · Nhãn nút La Cà trên ảnh bìa, mở RD-28 (TASK-052 FR-T052-1)." },
+  "itineraryTripOptions": "Tuỳ chọn chuyến đi",
+  "@itineraryTripOptions": { "description": "RD-63 · Nhãn nút ba chấm của chuyến (TASK-052 FR-T052-1)." },
+  "itineraryMenuEstimate": "Chi phí ước tính",
+  "@itineraryMenuEstimate": { "description": "RD-63 · Mục menu chuyến, mở màn chờ RD-64 (TASK-052 §11 Q1)." },
+  "itineraryMenuShare": "Chia sẻ chuyến đi",
+  "@itineraryMenuShare": { "description": "RD-63 · Mục menu chuyến, mở màn chờ RD-14 (TASK-052 §11 Q1)." },
+  "itineraryMenuMembers": "Thành viên",
+  "@itineraryMenuMembers": { "description": "RD-63 · Mục menu chuyến, mở màn chờ RD-13 (TASK-052 §11 Q1)." },
+  "itineraryMenuManage": "Quản lý chuyến đi",
+  "@itineraryMenuManage": { "description": "RD-63 · Mục menu chuyến, mở RD-31; ẩn khi không có chuyến cục bộ (TASK-052 §11 Q1)." },
+  "itineraryMapRoute": "Xem đường đi trên bản đồ",
+  "@itineraryMapRoute": { "description": "RD-63 · Nhãn nút bản đồ tròn trên ảnh bìa." },
+  "itineraryAddDescription": "Thêm mô tả",
+  "@itineraryAddDescription": { "description": "RD-63 · Ô mô tả chuyến dưới ảnh bìa (lịch đã lưu)." },
+  "itineraryDescriptionUnsupported": "Chưa thêm được mô tả. Tính năng sẽ có ở bản sau.",
+  "@itineraryDescriptionUnsupported": { "description": "RD-63 · Chạm Thêm mô tả khi contract chưa có mô tả chuyến (TASK-052 §11 Q2)." },
+  "itineraryDayOptions": "Tuỳ chọn {day}",
+  "@itineraryDayOptions": {
+    "description": "RD-63 · Nhãn nút ba chấm ngay sau chip ngày đang chọn (TASK-052 FR-T052-3).",
+    "placeholders": { "day": { "type": "String", "example": "25 thg 12" } }
+  },
+  "itineraryAddToDay": "Thêm vào ngày {n}",
+  "@itineraryAddToDay": {
+    "description": "RD-63 · Nhãn nút cộng nổi góc dưới phải (TASK-052 FR-T052-6).",
+    "placeholders": { "n": { "type": "int", "example": "1" } }
+  }
 }

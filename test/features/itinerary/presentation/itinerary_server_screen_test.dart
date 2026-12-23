@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/app_state.dart';
+import 'package:travel_connect/app/shell/placeholder_screen.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
@@ -180,6 +181,9 @@ void main() {
 
       expect(repo.loads, [_tripId]);
       expect(find.byType(DayPlanView), findsOneWidget);
+      // TASK-052 TC-10: có lịch thì bỏ AppBar, nút quay lại đè lên ảnh bìa.
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.byTooltip(L10n.back), findsOneWidget);
       expect(find.text('Chùa Linh Ứng'), findsOneWidget);
       expect(find.text('Mì Quảng Bà Mua'), findsOneWidget);
       expect(find.textContaining('10:00'), findsWidgets);
@@ -350,5 +354,53 @@ void main() {
     expect(screen.trip, isNull, reason: 'không mở ItineraryScreen(trip:) của AppState');
     expect(screen.serverTripId, rowId);
     expect(repo.loads, [rowId]);
+  });
+
+  group('TASK-052 TC-13 · menu Tuỳ chọn chuyến đi', () {
+    _test('có chuyến cục bộ: bốn mục; ba mục đầu mở màn chờ RD-64, RD-14, RD-13; Quản lý mở RD-31 của chuyến', (tester) async {
+      final state = AppState();
+      final trip = state.addTrip(
+        TripDraft(
+          destinations: const [Destination(name: 'Đà Nẵng', province: 'Đà Nẵng')],
+          start: DateTime(2026, 12, 1),
+          end: DateTime(2026, 12, 2),
+        ),
+      );
+      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+      await tester.pumpWidget(
+        _host(ItineraryScreen.server(tripId: _tripId, title: 'Đà Nẵng', localTrip: trip), repo: repo, state: state),
+      );
+      await tester.pumpAndSettle();
+
+      for (final (label, code) in [
+        (_vi.itineraryMenuEstimate, 'RD-64'),
+        (_vi.itineraryMenuShare, 'RD-14'),
+        (_vi.itineraryMenuMembers, 'RD-13'),
+      ]) {
+        await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+        expect(find.text(_vi.itineraryMenuManage), findsOneWidget);
+        await _tap(tester, find.text(label));
+        expect(tester.widget<PlaceholderScreen>(find.byType(PlaceholderScreen)).code, code);
+        Navigator.of(tester.element(find.byType(PlaceholderScreen))).pop();
+        await tester.pumpAndSettle();
+      }
+
+      await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+      await _tap(tester, find.text(_vi.itineraryMenuManage));
+      expect(tester.widget<TripInfoScreen>(find.byType(TripInfoScreen)).existingTrip, same(trip));
+    });
+
+    _test('không có chuyến cục bộ: ba mục, ẩn Quản lý chuyến đi', (tester) async {
+      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+      await tester.pumpWidget(_host(_server, repo: repo));
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+
+      expect(find.text(_vi.itineraryMenuEstimate), findsOneWidget);
+      expect(find.text(_vi.itineraryMenuShare), findsOneWidget);
+      expect(find.text(_vi.itineraryMenuMembers), findsOneWidget);
+      expect(find.text(_vi.itineraryMenuManage), findsNothing);
+    });
   });
 }

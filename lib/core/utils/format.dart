@@ -22,6 +22,9 @@ String clock(int minutes) =>
 String long(int minutes) =>
     [if (minutes >= 60) '${minutes ~/ 60} giờ', if (minutes % 60 != 0) '${minutes % 60} phút'].join(' ');
 
+/// Quãng đường theo artboard RD-63: km, một chữ số thập phân, dấu chấm (600 → "0.6 km"; TASK-052 §11 Q3).
+String km(int meters) => '${(meters / 1000).toStringAsFixed(1)} km';
+
 /// 25/12
 String dm(DateTime d) => '${d.day}/${d.month}';
 
