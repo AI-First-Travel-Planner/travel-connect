@@ -2,6 +2,7 @@
 // và TC-07 → TC-13, TC-15 (RD-57c, 57f, 57h trên màn).
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,6 +27,7 @@ import 'package:travel_connect/features/itinerary/data/itinerary_repository_prov
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/presentation/activity_detail_screen.dart';
+import 'package:travel_connect/features/itinerary/presentation/activity_extras_sheets.dart';
 
 const _trip = fixtureItineraryTripId;
 const _cham = '01900000-0000-7000-8000-0000000a1002';
@@ -521,7 +523,227 @@ void main() {
       final last = tester.getTopLeft(find.widgetWithText(AppChip, L10n.expenseOther));
       expect(last.dy, greaterThan(first.dy));
     }, size: const Size(1080, 2400));
+
+    // BUG-021 · các đường lỗi sau review PR 50.
+
+    test('BUG-021 AC-1 · presentation của itinerary không import tầng data của chi tiêu', () {
+      final files = Directory('lib/features/itinerary/presentation')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))
+          .toList();
+      expect(files, isNotEmpty);
+      for (final file in files) {
+        expect(file.readAsStringSync(), isNot(contains('trip_expense/data/')), reason: file.path);
+      }
+    });
+
+    widgetTest('BUG-021 AC-3 · chi đúng bằng ngân sách: "Đã dùng 100% ngân sách", không "Vượt 0 đ"', (tester) async {
+      expenses.seedExpenses(_trip, [
+        TripExpense(
+          id: 'seed',
+          activityId: null,
+          amountVnd: 4000000,
+          category: ExpenseCategory.other,
+          description: 'Đã chi trước',
+          date: DateTime(2027, 1, 9),
+          version: 1,
+        ),
+      ]);
+      await open(tester, fixtureRepo(), _baDuong);
+      await tap(tester, button(L10n.activityExpense));
+      await tester.enterText(find.byKey(const Key('expense-amount-field')), '1000000');
+      await tester.pump();
+      await tap(tester, button(L10n.expenseAdd));
+      expect(find.text(L10n.expenseSavedUsed(100)), findsOneWidget);
+      expect(find.textContaining('Vượt ngân sách'), findsNothing);
+    });
+
+    widgetTest('BUG-021 AC-2 · lỗi theo trường của máy chủ hiện dưới đúng ô; field lạ thì banner', (tester) async {
+      await open(tester, fixtureRepo(), _baDuong);
+      await tap(tester, button(L10n.activityExpense));
+      await tester.enterText(find.byKey(const Key('expense-amount-field')), '50000');
+      await tester.pump();
+
+      Future<void> rejectWith(String field, String message) async {
+        expenses.nextAddFailure = ApiFailure(
+          code: 'EXPENSE_VALIDATION_FAILED',
+          messageVi: 'Khoản chi chưa hợp lệ.',
+          fieldErrors: [FieldError(field: field, code: 'EXPENSE_VALIDATION_FAILED', messageVi: message)],
+        );
+        await tap(tester, button(L10n.expenseAdd));
+      }
+
+      await rejectWith('amountVnd', 'Số tiền vượt giới hạn.');
+      expect(find.text('Số tiền vượt giới hạn.'), findsOneWidget);
+      await rejectWith('description', 'Mô tả quá dài.');
+      expect(find.text('Mô tả quá dài.'), findsOneWidget);
+      await rejectWith('category', 'Nhóm chi phí không hợp lệ.');
+      expect(find.text('Nhóm chi phí không hợp lệ.'), findsOneWidget);
+      await rejectWith('date', 'Ngày chi nằm ngoài chuyến đi.');
+      expect(find.text('Ngày chi nằm ngoài chuyến đi.'), findsOneWidget);
+      // Lỗi của date nằm giữa dòng "Ngày chi" và dòng "Ở đâu".
+      final dateRow = tester.getBottomLeft(find.text(L10n.expenseDate));
+      final dateError = tester.getTopLeft(find.text('Ngày chi nằm ngoài chuyến đi.'));
+      expect(dateError.dy, greaterThanOrEqualTo(dateRow.dy));
+      expect(dateError.dy, lessThan(tester.getTopLeft(find.text(L10n.expenseWhere)).dy));
+
+      await rejectWith('split', 'Cách chia chưa hợp lệ.');
+      expect(find.text('Cách chia chưa hợp lệ.'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, L10n.retry), findsOneWidget);
+      expect(find.byType(AddExpenseScreen), findsOneWidget);
+    });
+
+    widgetTest('BUG-021 AC-2 · lỗi lẫn lộn: trường có ô hiện dưới ô, phần còn lại lên banner', (tester) async {
+      await open(tester, fixtureRepo(), _baDuong);
+      await tap(tester, button(L10n.activityExpense));
+      await tester.enterText(find.byKey(const Key('expense-amount-field')), '50000');
+      await tester.pump();
+      expenses.nextAddFailure = const ApiFailure(
+        code: 'EXPENSE_VALIDATION_FAILED',
+        messageVi: 'Khoản chi chưa hợp lệ.',
+        fieldErrors: [
+          FieldError(field: 'amountVnd', code: 'EXPENSE_VALIDATION_FAILED', messageVi: 'Số tiền vượt giới hạn.'),
+          FieldError(field: 'split', code: 'EXPENSE_VALIDATION_FAILED', messageVi: 'Cách chia chưa hợp lệ.'),
+        ],
+      );
+      await tap(tester, button(L10n.expenseAdd));
+      final amountError = find.descendant(of: find.byType(AppField), matching: find.text('Số tiền vượt giới hạn.'));
+      expect(amountError, findsOneWidget);
+      final banner = find.descendant(of: find.byType(AppBanner), matching: find.text('Cách chia chưa hợp lệ.'));
+      expect(banner, findsOneWidget);
+    });
+
+    widgetTest('BUG-021 AC-4 · Thêm chi tiêu: lỗi theo trường có messageVi rỗng hiện câu ngoài dưới ô',
+        (tester) async {
+      await open(tester, fixtureRepo(), _baDuong);
+      await tap(tester, button(L10n.activityExpense));
+      await tester.enterText(find.byKey(const Key('expense-amount-field')), '50000');
+      await tester.pump();
+      expenses.nextAddFailure = const ApiFailure(
+        code: 'EXPENSE_VALIDATION_FAILED',
+        messageVi: 'Khoản chi chưa hợp lệ.',
+        fieldErrors: [FieldError(field: 'amountVnd', code: 'EXPENSE_VALIDATION_FAILED', messageVi: '  ')],
+      );
+      await tap(tester, button(L10n.expenseAdd));
+      final under = find.descendant(of: find.byType(AppField), matching: find.text('Khoản chi chưa hợp lệ.'));
+      expect(under, findsOneWidget);
+    });
+
+    widgetTest('BUG-021 AC-5 · tấm "Thêm dự phòng" lỗi máy chủ rồi Thử lại', (tester) async {
+      await open(tester, fixtureRepo(), _cham);
+      itineraryScenario = MockScenario.error;
+      await tap(tester, find.text(L10n.activityBackupAdd));
+      final sheet = find.byType(BottomSheet);
+      expect(find.descendant(of: sheet, matching: find.byType(AppBanner)), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.text(_offline)), findsNothing);
+
+      itineraryScenario = MockScenario.normal;
+      await tap(tester, find.widgetWithText(TextButton, L10n.retry));
+      expect(find.descendant(of: sheet, matching: find.byType(ListTile)), findsNWidgets(4));
+    });
+
+    widgetTest('BUG-021 AC-4 · lỗi theo trường có messageVi rỗng: hiện câu ngoài, không snackbar trống',
+        (tester) async {
+      await open(tester, _RejectNoteRepo(scenario: () => itineraryScenario), _cham);
+      await tap(tester, button(L10n.activityNote));
+      await tester.enterText(find.byKey(const Key('activity-note-field')), 'Mang áo khoác');
+      await tester.pump();
+      await tap(tester, button(L10n.activityNoteSave));
+      expect(find.text('Chỉnh sửa chưa hợp lệ.'), findsOneWidget);
+    });
+
+    widgetTest('BUG-021 AC-5 · ITINERARY_NO_BACKUP: snackbar, đọc lại lịch, ẩn "Đổi sang"', (tester) async {
+      final r = _NoBackupRepo(scenario: () => itineraryScenario);
+      final start = _find(_ok((await tester.runAsync(() => r.load(_trip)))!), _baDuong);
+      await tester.runAsync(() => r.updateActivity(
+            _trip,
+            _baDuong,
+            ActivityPatch(version: start.version, backupPlaceId: (value: _banhXeo)),
+          ));
+      await open(tester, r, _baDuong);
+      await tap(tester, button(L10n.activityBackupSwap));
+      expect(find.text('Hoạt động này chưa có nơi dự phòng.'), findsOneWidget);
+      expect(button(L10n.activityBackupSwap), findsNothing);
+      expect(find.text(L10n.activityBackupAdd), findsOneWidget);
+    });
+
+    widgetTest('BUG-021 AC-5 · EXPENSE_ACTIVITY_INVALID: banner "Đóng", đóng màn, không gửi lại', (tester) async {
+      await open(tester, fixtureRepo(), _baDuong);
+      await tap(tester, button(L10n.activityExpense));
+      await tester.enterText(find.byKey(const Key('expense-amount-field')), '50000');
+      await tester.pump();
+      expenses.nextAddFailure =
+          const ApiFailure(code: 'EXPENSE_ACTIVITY_INVALID', messageVi: 'Hoạt động này không còn trong lịch.');
+      await tap(tester, button(L10n.expenseAdd));
+      expect(find.text('Hoạt động này không còn trong lịch.'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, L10n.retry), findsNothing);
+
+      await tap(tester, find.widgetWithText(TextButton, L10n.close));
+      expect(find.byType(AddExpenseScreen), findsNothing);
+      expect(find.byType(ActivityDetailScreen), findsOneWidget);
+      expect(expenses.keys, hasLength(1));
+    });
+
+    widgetTest('BUG-021 AC-5 · tấm "Thêm dự phòng" mất mạng rồi Thử lại', (tester) async {
+      await open(tester, fixtureRepo(), _cham);
+      itineraryScenario = MockScenario.offline;
+      await tap(tester, find.text(L10n.activityBackupAdd));
+      expect(find.text(_offline), findsOneWidget);
+
+      itineraryScenario = MockScenario.normal;
+      await tap(tester, find.widgetWithText(TextButton, L10n.retry));
+      final rows = find.descendant(of: find.byType(BottomSheet), matching: find.byType(ListTile));
+      expect(rows, findsNWidgets(4));
+    });
+
+    widgetTest('BUG-021 AC-5 · đổi dự phòng khi mất mạng: Thử lại rồi đổi được', (tester) async {
+      final r = fixtureRepo();
+      final start = _find(_ok((await tester.runAsync(() => r.load(_trip)))!), _baDuong);
+      await tester.runAsync(() => r.updateActivity(
+            _trip,
+            _baDuong,
+            ActivityPatch(version: start.version, backupPlaceId: (value: _banhXeo)),
+          ));
+      await open(tester, r, _baDuong);
+      itineraryScenario = MockScenario.offline;
+      await tap(tester, button(L10n.activityBackupSwap));
+      expect(find.text(_offline), findsOneWidget);
+
+      itineraryScenario = MockScenario.normal;
+      await tap(tester, find.widgetWithText(SnackBarAction, L10n.retry));
+      expect(find.text(L10n.activityBackupSwapped('Bánh xèo Bà Dưỡng')), findsOneWidget);
+      expect(appBarTitle('Bánh xèo Bà Dưỡng'), findsOneWidget);
+    });
   });
+}
+
+/// Lịch mẫu, nhưng lưu hoạt động luôn bị từ chối với lỗi theo trường có `messageVi` rỗng.
+class _RejectNoteRepo extends FakeItineraryRepository {
+  _RejectNoteRepo({super.scenario}) : super(loader: FixtureLoader(rootBundle, Duration.zero));
+
+  @override
+  Future<Result<ItineraryEdit>> updateActivity(String tripId, String activityId, ActivityPatch patch) async =>
+      const Err(ApiFailure(
+        code: 'ITINERARY_VALIDATION_FAILED',
+        messageVi: 'Chỉnh sửa chưa hợp lệ.',
+        fieldErrors: [FieldError(field: 'note', code: 'ITINERARY_NOTE_TOO_LONG', messageVi: '')],
+      ));
+}
+
+/// Lịch mẫu; lúc đổi dự phòng thì dự phòng vừa bị bỏ ở máy khác nên máy chủ trả `ITINERARY_NO_BACKUP`.
+class _NoBackupRepo extends FakeItineraryRepository {
+  _NoBackupRepo({super.scenario}) : super(loader: FixtureLoader(rootBundle, Duration.zero));
+
+  @override
+  Future<Result<ItineraryEdit>> swapBackup(String tripId, String activityId, int version) async {
+    final current = switch (await load(tripId)) {
+      Ok(:final value) => value.find(activityId)!.activity,
+      Err() => throw StateError('không đọc được lịch'),
+    };
+    await updateActivity(tripId, activityId, ActivityPatch(version: current.version, backupPlaceId: (value: null)));
+    return const Err(ApiFailure(code: 'ITINERARY_NO_BACKUP', messageVi: 'Hoạt động này chưa có nơi dự phòng.'));
+  }
 }
 
 /// Bản giả chi tiêu ghi lại các `Idempotency-Key` đã gửi và cho giữ lần đọc ở trạng thái đang tải.
@@ -531,9 +753,17 @@ class _SpyExpenses extends FakeTripExpenseRepository {
   final keys = <String>[];
   Completer<void>? gate;
 
+  /// Lần ghi kế tiếp trả lỗi này (giả máy chủ từ chối), rồi trở lại bình thường.
+  Failure? nextAddFailure;
+
   @override
-  Future<Result<ExpenseAdded>> add(String tripId, ExpenseDraft draft, String idempotencyKey) {
+  Future<Result<ExpenseAdded>> add(String tripId, ExpenseDraft draft, String idempotencyKey) async {
     keys.add(idempotencyKey);
+    final failure = nextAddFailure;
+    if (failure != null) {
+      nextAddFailure = null;
+      return Err(failure);
+    }
     return super.add(tripId, draft, idempotencyKey);
   }
 

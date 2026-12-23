@@ -8,7 +8,6 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
-import '../../../core/shared/trip_expense/data/trip_expense_repository_provider.dart';
 import '../../../core/shared/trip_expense/domain/trip_expense.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -119,9 +118,10 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
       case ApiFailure(:final fieldErrors) when fieldErrors.any((e) => e.code == 'ITINERARY_ORDER_MISMATCH'):
         _snack(failure.displayMessage ?? l10n.stateErrorMessage);
         _controller.reload();
-      // Ghi chú, ngân sách, dự phòng sai (§7 TASK-029): câu của trường cụ thể hơn câu ngoài.
+      // Ghi chú, ngân sách, dự phòng sai (§7 TASK-029): câu của trường cụ thể hơn câu ngoài; rỗng thì câu ngoài.
       case ApiFailure(:final fieldErrors) when fieldErrors.isNotEmpty:
-        _snack(fieldErrors.first.messageVi);
+        final field = fieldErrors.first.messageVi.trim();
+        _snack(field.isNotEmpty ? field : failure.displayMessage ?? l10n.stateErrorMessage);
       case ApiFailure():
         _snack(failure.displayMessage ?? l10n.stateErrorMessage);
       case OfflineFailure():
@@ -295,6 +295,8 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
     if (added == null || !mounted) return;
     _snack(switch (added.budgetAlert) {
       BudgetAlert.reached80 when added.usedPercent != null => L10n.expenseSavedUsed(added.usedPercent!),
+      // Chạm đúng 100% vẫn là `exceeded_100` (`expense.md` §2.3) nhưng chưa vượt đồng nào (Sang chốt 23/12, BUG-021).
+      BudgetAlert.exceeded100 when added.remainingVnd == 0 => L10n.expenseSavedUsed(100),
       BudgetAlert.exceeded100 when added.remainingVnd != null => L10n.expenseSavedOver(money(-added.remainingVnd!)),
       _ => L10n.expenseSaved,
     });
@@ -304,8 +306,7 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
   Widget build(BuildContext context) {
     final value = ref.watch(_provider);
     // Chưa có kho chi tiêu (backend chưa có expense) thì không đọc khoản chi.
-    final expenses =
-        ref.watch(tripExpenseRepositoryProvider) == null ? null : ref.watch(activityExpensesProvider(_expenseKey));
+    final expenses = ref.watch(expenseAvailableProvider) ? ref.watch(activityExpensesProvider(_expenseKey)) : null;
     final hit = value.value?.find(widget.activityId);
     if (value.hasValue && !value.isLoading && hit == null && !_closing) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _gone());
