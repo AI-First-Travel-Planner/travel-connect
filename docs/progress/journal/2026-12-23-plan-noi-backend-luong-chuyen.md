@@ -49,6 +49,7 @@ Dữ kiện: backend `47385e4` trả lịch trình theo `itinerary-api.md` v0.11
 
 - Task-review TASK-051: lần 1 NEEDS-FIX (thiếu map SP, AC-07 chưa kiểm được, nhánh RD-11 mơ hồ), sửa cả ba; lần 2 PASS.
 - Ghi nhận: Sang chốt "ok duyệt, commit spec và mở PR" → travel-spec nhánh `app/spec/task-051`: `b6c5d58` spec(TASK-051) + master plan, `e0de5ef` ESC-005, `dd2c5dc` DECISIONS 23/12; PR #125. Chưa bump gitlink `specs/` ở travel-connect (chờ PR merge).
+- Ghi nhận: Sang chốt gửi handoff qua issue travel-backend → issue #114 (tóm tắt mục A, B, link handoff, ESC-005). Ledger ở travel-connect PR #64.
 
 ## Còn mở
 
