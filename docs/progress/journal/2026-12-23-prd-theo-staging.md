@@ -48,6 +48,9 @@ Ghi nhận: Sang chốt 23/12 "sửa 3 điểm không chặn ở PR 61" → sử
 - TECH 4.4 bảng vết A': ghi rõ v0.4 giữ `revoked_token`.
 - `.claude/rules/02-tech-stack.md` dòng Đăng nhập Google: bỏ "chỉ custom token", ghi phương án A; TECH 3.1 bỏ câu "rule 02 cần sửa".
 
+### ADR-E06 Accepted
+Ghi nhận: Sang chốt 23/12 "đổi sang Accepted ở PR 126" (travel-spec) và "sửa rule 02 E06 Accepted ở PR 61" → rule 02 dòng 3, dòng Đăng nhập Google ghi E06 `Accepted`.
+
 ## Cần làm sau
 - ~~`.claude/rules/02-tech-stack.md` ghi "chỉ custom token"~~: đã sửa ở PR #61.
 - ADR-E06 (repo spec) còn theo A': sửa theo phương án A rồi `Accepted`.
