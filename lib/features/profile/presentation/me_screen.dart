@@ -138,29 +138,19 @@ class _MeScreenState extends ConsumerState<MeScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: widget.showNav
-            ? Stack(
-                children: [
-                  Positioned.fill(child: content),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: AppBottomNav(
-                      index: 4,
-                      onSelect: (i) {
-                        if (i == 4) return;
-                        Navigator.of(context).pop();
-                      },
-                      onCreate: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                ],
-              )
-            : content,
-      ),
+      // Thanh nổi trên nội dung; đặt ở bottomNavigationBar để không trồi lên theo bàn phím (BUG-023).
+      extendBody: true,
+      bottomNavigationBar: widget.showNav
+          ? AppBottomNav(
+              index: 4,
+              onSelect: (i) {
+                if (i == 4) return;
+                Navigator.of(context).pop();
+              },
+              onCreate: () => Navigator.of(context).pop(),
+            )
+          : null,
+      body: SafeArea(bottom: false, child: content),
     );
   }
 
