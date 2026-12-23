@@ -1,6 +1,6 @@
 # Userflow — AI Travel Planner theo bộ prototype RD
 
-> Version: v1.2 · Ngày: 23/12/2026 · Trạng thái: Sang duyệt 15/12/2026; v1.1 đồng bộ theo PRD v0.8 (thêm R-11.6, sửa F-79, link chưa cài app); v1.2 đồng bộ theo PRD v0.9, Sang chốt 23/12 theo backend staging (sửa R-00.4, R-01.4, R-03.1, R-07.6, R-08.2, R-08.5, R-08.7)
+> Version: v1.2 · Ngày: 23/12/2026 · Trạng thái: Sang duyệt 15/12/2026; v1.1 đồng bộ theo PRD v0.8 (thêm R-11.6, sửa F-79, link chưa cài app); v1.2 đồng bộ theo PRD v0.9, Sang chốt 23/12 theo backend staging (bỏ R-00.3 hạn mức AI theo ngày, R-14.8; sửa R-00.4, R-01.4, R-03.1, R-07.6, R-08.2, R-08.5, R-08.7)
 > Nguồn: [FEATURE-LIST.md](FEATURE-LIST.md) v1.6 (mã `F-NN`, `SCR-*`) · prototype `spikes/design/` (41 màn, 365 khung) · `spikes/design/admin.html` (10 màn AD) · [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md)
 > Thứ tự đã chốt: FL → **userflow** → PRD → API contract. PRD viết sau dùng lại mã luồng `UF-NN` và mã quy tắc `R-NN.n` ở file này.
 > Bản userflow cũ vẽ mọi cạnh điều hướng của bản 350 khung (`spikes/design/USERFLOW.md`) đã xoá ngày 15/12/2026, xem lại trong lịch sử git. Tệp này vẽ luồng nghiệp vụ, mỗi cạnh có quy tắc, dùng mã của FL v1.6.
@@ -25,7 +25,7 @@ Nguyên tắc chung cho mọi luồng (FL, Config digest):
 
 | Mã | Luồng | Mã F | Ưu tiên cao nhất |
 |---|---|---|---|
-| UF-00 | Trạng thái chung: tải, rỗng, lỗi, mất mạng, phiên hết hạn, hết lượt AI | F-05, F-13, F-39 | Must |
+| UF-00 | Trạng thái chung: tải, rỗng, lỗi, mất mạng, phiên hết hạn | F-05, F-13 | Must |
 | UF-01 | Mở app lần đầu, đăng ký, đăng nhập | F-01, F-02, F-05, F-06, F-07 | Must |
 | UF-02 | Xác minh email, quên mật khẩu (app và web) | F-03, F-04 | Must |
 | UF-03 | Lên lịch bằng AI từ Trang chủ tới lịch trình đã lưu | F-16, F-19 → F-22, F-39, F-40 | Must |
@@ -39,7 +39,7 @@ Nguyên tắc chung cho mọi luồng (FL, Config digest):
 | UF-11 | Khám phá: tìm, bản đồ, địa điểm, sự kiện, tour, đóng góp | F-58 → F-61, F-65 → F-67, F-74, F-75, F-78 | Must |
 | UF-12 | Cộng đồng: bài, bình luận, theo dõi, chặn, báo cáo, trò chuyện | F-63, F-68 → F-73 | Must |
 | UF-13 | Cài đặt, quyền riêng tư, thông báo, đăng xuất, xoá tài khoản | F-08 → F-13, F-15, F-77 | Must |
-| UF-14 | Quản trị: báo cáo, khoá tài khoản, đóng góp, danh mục, hạn mức, góp ý, nhật ký | F-80 → F-86 | Must |
+| UF-14 | Quản trị: báo cáo, khoá tài khoản, đóng góp, danh mục, góp ý, nhật ký | F-80 → F-86 (F-84 Won't) | Must |
 
 ---
 
@@ -59,14 +59,13 @@ flowchart TD
   err -->|"Thử lại · R-00.1"| load
   ok -->|"Máy chủ báo phiên hết hạn · R-00.2"| s03["RD-71f Phiên hết hạn"]
   s03 -->|"Đăng nhập lại"| back["Trở lại đúng màn đang dùng"]
-  ok -->|"Gọi AI khi hết lượt · R-00.3"| s05["Hết lượt: RD-01u · 62f · 28k · 54h"]
 ```
 
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-00.1 | Thử lại tự động tối đa 1 lần sau khi làm mới phiên. Thao tác tạo dữ liệu hoặc gọi AI gửi lại đúng khoá chống trùng (`Idempotency-Key`) | rule 04 |
 | R-00.2 | Phiên hết hạn: về đăng nhập, đăng nhập xong trả lại màn đang dùng | F-05, RD-71f |
-| R-00.3 | Hạn mức AI theo ngày, mặc định 5 lần lên lịch · 30 câu trợ lý · 10 lần quét hoá đơn (đề xuất, chưa đo), quản trị đổi ở AD-08. Tính lại lúc 00:00 giờ Việt Nam. Hết lượt thì báo giờ dùng lại. AI lỗi, huỷ, hoặc không làm được thì không trừ lượt | journal mục 8, 22; man-01, man-28 |
+| R-00.3 | Bỏ 23/12 (Sang chốt): không có hạn mức AI theo ngày cho lên lịch, trợ lý, quét hoá đơn | PRD v0.9 |
 | R-00.4 | Mất mạng: chuyến đã tải dùng được, thay đổi xếp hàng theo thao tác, có mạng thì gửi. Người khác đã lưu lịch trong lúc đó (khác `version` của lịch) thì không gửi đè: tải bản mới, liệt kê thay đổi chưa gửi được để làm lại; không tự chọn (Sang chốt 23/12, theo staging) | F-13, RD-39f–39k, PRD AC-TK-13.4 |
 
 ---
@@ -140,10 +139,7 @@ Luồng chính của sản phẩm.
 
 ```mermaid
 flowchart TD
-  h01["RD-01 Trang chủ"] -->|"Kể một câu, chọn tuỳ ý ngày, người, ngân sách · chuyến mới, không chờ lượt của chuyến khác (R-03.1)"| quota{"Còn lượt hôm nay?"}
-  quota -->|"Hết · R-00.3"| u01["RD-01u Hết lượt, cho tự tạo chuyến"]
-  u01 -->|"Tự tạo chuyến"| f31["RD-31b sang UF-04"]
-  quota -->|"Còn"| ppl{"Đã có số người?"}
+  h01["RD-01 Trang chủ"] -->|"Kể một câu, chọn tuỳ ý ngày, người, ngân sách · chuyến mới, không chờ lượt của chuyến khác (R-03.1)"| ppl{"Đã có số người?"}
   ppl -->|"Chưa · R-03.2"| m31["RD-31m Hỏi số người một lần"]
   m31 --> run
   ppl -->|"Có"| run(["Gửi lên máy chủ, nhận mã lượt · R-03.3"])
@@ -153,7 +149,7 @@ flowchart TD
   d61 -->|"Đồng ý huỷ · R-03.5"| e61["RD-61e Chuyến vẫn được lưu"]
   w61 -->|"Lỗi hoặc quá 60 giây · R-03.6"| f61["RD-61f Thử lại được"]
   b61 -->|"Lỗi khi đang ở chỗ khác"| g61["RD-61g Dòng chuyến báo chưa lên được"]
-  f61 -->|"Thử lại, còn lượt"| run
+  f61 -->|"Thử lại"| run
   w61 -->|"Xong · R-03.7"| c61["RD-61c Tự mở màn chọn"]
   b61 -->|"Xong, chạm dòng chuyến hoặc thông báo"| p62
   c61 --> p62["RD-62 So sánh 3 phương án"]
@@ -162,8 +158,8 @@ flowchart TD
   b62 -->|"Đồng ý · R-03.8"| s63["RD-63 Lịch trình đã lưu"]
   p62 -->|"Báo không phù hợp · R-03.9"| c62["RD-62c Chọn lý do"]
   p62 -->|"Lên lịch lại · R-03.10"| d62["RD-62d Điều muốn đổi"]
-  d62 -->|"Còn lượt"| run
-  d62 -->|"Hết lượt"| f62["RD-62f Hết lượt lên lịch lại"]
+  d62 -->|"Chuyến chưa có lượt chạy · R-03.1"| run
+  d62 -->|"Chuyến đang có lượt chạy"| busy["Báo đợi lượt đang chạy xong"]
   run -.->|"Không có lịch đúng hết yêu cầu · R-03.11"| e62["RD-62e Một phương án thay thế, kèm vi phạm"]
   e62 --> e63
 ```
@@ -174,11 +170,11 @@ flowchart TD
 | R-03.2 | Chưa có số người thì hỏi đúng một lần trước khi lên lịch. Bỏ qua thì chi phí ghi "tạm tính 1 người" | F-16, F-33, RD-31m |
 | R-03.3 | Gửi xong máy chủ trả `202` kèm mã lượt, app hỏi trạng thái 2 giây một lần. Mở lại chuyến thì đọc trạng thái từ máy chủ | rule 02 (ADR-E03 D5) |
 | R-03.4 | Rời màn chờ thì AI vẫn chạy. Dòng chuyến ở Trang chủ ghi trạng thái: "AI đang lên lịch trình" · "Có 3 phương án, chọn một" · "Chưa lên được lịch trình" | F-19, man-61 |
-| R-03.5 | Huỷ không trừ lượt. Chuyến giữ thông tin đã nhập. Đang lên lịch lại thì lịch trình cũ giữ nguyên | man-61, RD-61e |
-| R-03.6 | AI lỗi hoặc quá 60 giây là một trạng thái: máy chủ dừng lượt, trả lại lượt ("Lượt này không bị tính"), chuyến giữ thông tin. Thử lại dùng một lượt mới, hết lượt thì về Trang chủ | journal mục 25, RD-61f, 61g |
+| R-03.5 | Huỷ thì máy chủ dừng lượt. Chuyến giữ thông tin đã nhập. Đang lên lịch lại thì lịch trình cũ giữ nguyên | man-61, RD-61e |
+| R-03.6 | AI lỗi hoặc quá 60 giây là một trạng thái: máy chủ dừng lượt, chuyến giữ thông tin. Thử lại chạy một lượt mới | journal mục 25, RD-61f, 61g |
 | R-03.7 | Xong thì tự mở màn chọn, trừ khi người dùng đã sang màn khác: khi đó chỉ đổi dòng chuyến ở Trang chủ và có thông báo | man-61, F-76 |
 | R-03.8 | Chọn một phương án thì lưu thành lịch trình của chuyến, hai phương án kia không lưu. Phần đã chỉnh ở RD-63e đi theo phương án được chọn | F-20, man-62 |
-| R-03.9 | Báo không phù hợp chỉ ghi nhận lý do, không tự lên lịch lại, không trừ lượt | F-21, Sang duyệt 15/12 |
+| R-03.9 | Báo không phù hợp chỉ ghi nhận lý do, không tự lên lịch lại | F-21, Sang duyệt 15/12 |
 | R-03.10 | Lên lịch lại dùng một lượt. Hoạt động đã cố định giữ nguyên chỗ | F-22, RD-63d |
 | R-03.11 | Không có lịch đúng hết yêu cầu thì máy chủ trả một phương án thay thế, liệt kê từng điểm vi phạm | F-20, man-62 |
 | R-03.12 | Đổi thông tin chuyến trong lúc AI đang chạy thì lượt cũ bị bỏ, kết quả của nó không tính | man-61 |
@@ -273,22 +269,20 @@ flowchart TD
 ```mermaid
 flowchart TD
   h01["RD-01 hoặc RD-63"] -->|"Mở trợ lý"| a28["RD-28, hoặc RD-28d khi mở từ một chuyến"]
-  a28 -->|"Hỏi hoặc gửi ảnh"| q{"Còn lượt?"}
-  q -->|"Hết · R-00.3"| k28["RD-28k Khoá ô gõ, báo giờ dùng lại"]
-  q -->|"Còn"| ans(["Máy chủ gọi AI"])
+  a28 -->|"Hỏi hoặc gửi ảnh"| ans(["Máy chủ gọi AI"])
   ans -->|"Câu trả lời, nơi nên đi"| b28["RD-28b, 28c"]
   ans -->|"Đề xuất sửa lịch · R-06.1"| e28["RD-28e So trước và sau"]
   e28 -->|"Đồng ý"| f28["RD-28f Lịch đổi, hoàn tác được"]
   e28 -->|"Không"| keep["Lịch giữ nguyên"]
-  ans -->|"Không hiểu hoặc không làm được · R-06.2"| g28["RD-28g Lịch giữ nguyên, không trừ lượt"]
-  a28 -->|"Số lượt và ghi nhớ · R-06.3"| h28["RD-28h"]
+  ans -->|"Không hiểu hoặc không làm được · R-06.2"| g28["RD-28g Lịch giữ nguyên, nói rõ"]
+  a28 -->|"Ghi nhớ · R-06.3"| h28["RD-28h"]
   a28 -->|"Các cuộc trò chuyện · R-06.4"| i28["RD-28i"]
 ```
 
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-06.1 | La Cà chỉ đề xuất. Lịch trình đổi khi người dùng bấm đồng ý, có so trước và sau | F-37, man-28 |
-| R-06.2 | Không hiểu hoặc không làm được thì giữ nguyên lịch, nói rõ, không trừ lượt | F-39, man-28 |
+| R-06.2 | Không hiểu hoặc không làm được thì giữ nguyên lịch, nói rõ | man-28 |
 | R-06.3 | Ghi nhớ sở thích bật tắt được. Xem từng điều, quên từng điều, tắt thì xoá hết | F-38, RD-47b, 47c |
 | R-06.4 | Cuộc trò chuyện chưa hỏi gì thì không lưu | man-28 |
 
@@ -360,7 +354,7 @@ flowchart TD
 | R-08.3 | Về Riêng tư thì mọi link đã gửi hết hiệu lực. Bật lại là link mới | man-14 |
 | R-08.4 | Link bắt buộc cài app: link mở trang web chờ của Backend chỉ có nút Mở app và Tải từ Google Play. Không có trang web xem chuyến, không có đường đọc công khai. Không dùng App Links (rule 02) | journal mục 10, 42; F-48 |
 | R-08.5 | Chép thì hỏi ngày đi và ngân sách (bắt buộc), số người (tuỳ chọn). Đã chép rồi thì mở lại bản đã chép, không hỏi lại, không tạo bản trùng (Sang chốt 23/12, theo staging; bản trước: chép ngay) | man-10, PRD AC-KP-64.2 |
-| R-08.6 | Nhờ AI chỉnh dùng một lượt lên lịch. Mở ra đã chọn sẵn theo chuyến gốc. Ba bản chỉnh dựng từ lịch gốc, không giữ được hết thì ghi rõ đã bỏ gì | F-64, man-10, R-00.3 |
+| R-08.6 | Nhờ AI chỉnh chạy một lượt lên lịch. Mở ra đã chọn sẵn theo chuyến gốc. Ba bản chỉnh dựng từ lịch gốc, không giữ được hết thì ghi rõ đã bỏ gì | F-64, man-10 |
 | R-08.7 | Người xem luôn thấy lịch trình; ngày đi và chi phí chỉ thấy khi người đăng bật công tắc tương ứng (Sang chốt 23/12, theo staging; bản trước: chọn bốn phần) | F-48, man-10, PRD AC-CD-48.3 |
 
 ---
@@ -382,7 +376,6 @@ flowchart TD
   f22 -->|"Quét hoá đơn"| a54["RD-54"]
   a54 -->|"Đọc được · R-09.4"| d54["RD-54d Điền ô trống, chờ kiểm tra"]
   a54 -->|"Không đọc được số tiền"| e54["RD-54e Tự nhập"]
-  a54 -->|"Hết lượt"| h54["RD-54h Ảnh chỉ đính kèm"]
   d54 --> g22["RD-22g Lưu khoản chi"]
   f22 -->|"Tự nhập"| g22
   g22 -.->|"Chạm 80% hoặc 100% ngân sách · R-09.5"| c22["RD-22c, 22d"]
@@ -473,7 +466,7 @@ flowchart TD
 | R-11.3 | Thêm sự kiện vào chuyến chỉ hiện các chuyến trùng ngày. Sự kiện chưa rõ ngày, giờ, phí thì hiện "chưa xác định" | F-67, journal mục 21 |
 | R-11.4 | App không bán tour hay vé. Không có link nhà cung cấp thì không có nút mở trang | F-36, journal mục 20 |
 | R-11.5 | Nơi đã có trong app thì không gửi trùng, mở nơi có sẵn | RD-42e |
-| R-11.6 | Công tắc "Tự động dịch bài viết" ở Cài đặt, từng bài có nút "Dịch sang tiếng Việt" (RD-60h), xem lại được bản gốc. Chỉ dịch sang tiếng Việt, dịch máy qua Backend, không tính vào hạn mức AI | F-78, PRD OQ-25 |
+| R-11.6 | Công tắc "Tự động dịch bài viết" ở Cài đặt, từng bài có nút "Dịch sang tiếng Việt" (RD-60h), xem lại được bản gốc. Chỉ dịch sang tiếng Việt, dịch máy qua Backend | F-78, PRD OQ-25 |
 
 ---
 
@@ -505,7 +498,7 @@ flowchart TD
 |---|---|---|
 | R-12.1 | Chặn thì hai người không thấy bài, trang và tin nhắn của nhau. Bỏ chặn ở Quyền riêng tư | F-71, RD-47e |
 | R-12.2 | Báo cáo vào hàng AD-02. Người bị báo không biết ai báo. Báo cáo tin nhắn thì quản trị chỉ thấy đúng tin đó | journal mục 16, 17 |
-| R-12.3 | Gọi La Cà trong nhóm dùng lượt trợ lý của người gọi | R-00.3, Sang duyệt 15/12 |
+| R-12.3 | Gọi La Cà trong nhóm: La Cà trả lời trong cuộc trò chuyện nhóm | Sang duyệt 15/12; bỏ phần lượt 23/12 |
 | R-12.4 | Tên người dùng duy nhất. Hồ sơ mặc định riêng tư | F-68, journal mục 9 |
 | R-12.5 | Chat và thay đổi chuyến chung đồng bộ tức thì qua WebSocket. Rớt kết nối thì tải lại theo con trỏ `since` | F-89, journal mục 8 |
 
@@ -567,7 +560,6 @@ flowchart TD
   menu --> a05["AD-05 Đóng góp địa điểm"]
   a05 -->|"Nhận, hoặc chưa nhận kèm lý do · R-14.6"| f05["AD-05f"]
   menu --> a06["AD-06 Tour, AD-07 Sự kiện · R-14.7"]
-  menu --> a08["AD-08 Hạn mức AI · R-14.8"]
   menu --> a09["AD-09 Góp ý và báo lỗi · R-14.9"]
   menu --> a10["AD-10 Nhật ký thao tác · R-14.10"]
 ```
@@ -581,7 +573,7 @@ flowchart TD
 | R-14.5 | Mở khoá phải xác nhận, hoàn tác được trong 5 giây. Người dùng nhận email. Nội dung hiện lại, trừ nội dung đã ẩn vì báo cáo | journal mục 18 |
 | R-14.6 | Chưa nhận thì chọn lý do có sẵn, người gửi thấy đúng câu đó. Báo đóng cửa gộp theo địa điểm. Gần nơi có sẵn và tên giống thì gắn nhãn "Có thể trùng" | journal mục 19 |
 | R-14.7 | Tour bắt buộc tên, điểm đến, nhà cung cấp, ít nhất một ảnh. Sự kiện có 5 kiểu lịch, kể cả âm lịch. Lưu xong hiện ngay trong app. Không xoá, chỉ ẩn, người đã thêm vào lịch vẫn giữ. Đổi ngày giờ sự kiện thì báo người đã tham gia | journal mục 20, 21 |
-| R-14.8 | Ba loại hạn mức chung cho mọi người, nhập từ 1 tới 100, áp dụng ngay, hoàn tác trong 5 giây | journal mục 22 |
+| R-14.8 | Bỏ 23/12 (Sang chốt): không có hạn mức AI, bỏ AD-08 | PRD v0.9 |
 | R-14.9 | Đánh dấu đã xử lý hoặc mở lại không cần xác nhận, hoàn tác trong 5 giây. Người gửi không nhận thông báo | journal mục 23 |
 | R-14.10 | Nhật ký ghi mọi thao tác ở AD-01 tới AD-09, chỉ để xem. Hoàn tác vẫn ghi, dòng gốc gắn "Đã hoàn tác". Đổi giá trị ghi trước và sau | journal mục 24 |
 

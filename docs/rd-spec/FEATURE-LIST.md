@@ -1,10 +1,10 @@
 # Feature List — AI Travel Planner theo bộ prototype RD
 
-> Schema: FL-1.0 · Version: v1.6 · Ngày: 17/12/2026
+> Schema: FL-1.0 · Version: v1.7 · Ngày: 23/12/2026
 > Nguồn: prototype `spikes/design/` (41 màn, 365 khung) · trang quản trị `spikes/design/admin.html` (10 màn AD) · [DANH-MUC.md](../../spikes/design/DANH-MUC.md) · [TINH-NANG.md](../../spikes/design/TINH-NANG.md)
 > PRD nguồn: [PRD.md](PRD.md) v0.8. Khi FL, userflow và PRD vênh nhau thì theo PRD (ghi nhận 17/12/2026, journal 2026-12-17-doi-scope-lay-rd-spec-lam-nen). Thứ tự viết: FL → userflow → PRD → API contract. Mã tính năng `F-NN` đặt ở file này, PRD dùng lại đúng mã.
 > Quyết định nền: [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md)
-> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27). · v1.4: theo câu hỏi mở của PRD, F-11 bỏ chọn ngôn ngữ (chỉ tiếng Việt), F-10 bỏ vị trí nền, F-01 đăng ký dùng câu chung; RD-71, RD-39b, RD-47d chờ sửa (journal mục 34–36). · v1.5: F-79 sang Won't (không có trang web công khai, journal mục 43); F-36 thêm chấm điểm tour của người dùng, chờ vẽ màn (journal mục 40). · v1.6 (17/12/2026, đồng bộ theo PRD v0.8): F-48 link chưa cài app mở trang web chờ của Backend, không App Links; ghi chấm điểm tour vào dòng F-36 (Cần CR) và coverage F-36 thành Thiếu một phần; sửa bảng Đếm (Could 24, Won't 2); F-78 vào sitemap.
+> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27). · v1.4: theo câu hỏi mở của PRD, F-11 bỏ chọn ngôn ngữ (chỉ tiếng Việt), F-10 bỏ vị trí nền, F-01 đăng ký dùng câu chung; RD-71, RD-39b, RD-47d chờ sửa (journal mục 34–36). · v1.5: F-79 sang Won't (không có trang web công khai, journal mục 43); F-36 thêm chấm điểm tour của người dùng, chờ vẽ màn (journal mục 40). · v1.6 (17/12/2026, đồng bộ theo PRD v0.8): F-48 link chưa cài app mở trang web chờ của Backend, không App Links; ghi chấm điểm tour vào dòng F-36 (Cần CR) và coverage F-36 thành Thiếu một phần; sửa bảng Đếm (Could 24, Won't 2); F-78 vào sitemap. · v1.7 (23/12/2026, Sang chốt, PRD v0.9): F-39, F-84 sang Won't, bỏ hạn mức AI theo ngày cho lên lịch, trợ lý, quét hoá đơn; bỏ SCR-EU-S05, SCR-AD-08 và các khung hết lượt 01u, 62f, 28k, 54h; F-19 không còn trả lượt; sửa bảng Đếm (Must 29, Should 33, Won't 4).
 
 ## Config digest
 
@@ -40,7 +40,7 @@
 | `EU` | Du khách đã đăng nhập, từ 18 tuổi | App Android (Flutter, minSdk 26) | Lên lịch bằng AI, chỉnh lịch trình, đi cùng nhau, chi tiêu, khám phá, đăng bài |
 | `EU` khách | Người chưa đăng nhập | App Android | Xem hướng dẫn lần đầu, đăng ký, đăng nhập, đọc chính sách và điều khoản |
 | `WB` | Người bấm liên kết trong email | Web responsive | Xác minh email, đặt mật khẩu mới, yêu cầu xoá tài khoản khi không vào được app |
-| `AD` `[ĐỀ XUẤT]` | Nhóm vận hành, kiểm duyệt | Web desktop | Xử lý báo cáo, khoá tài khoản, duyệt đóng góp địa điểm, nhập tour và sự kiện, đặt hạn mức AI |
+| `AD` `[ĐỀ XUẤT]` | Nhóm vận hành, kiểm duyệt | Web desktop | Xử lý báo cáo, khoá tài khoản, duyệt đóng góp địa điểm, nhập tour và sự kiện |
 
 **Vai trò trong một chuyến đi** (quyền dữ liệu, không phải workspace):
 
@@ -77,7 +77,7 @@ Quy ước mã: `SCR-EU-NN` dùng đúng số của màn RD (`SCR-EU-63` = RD-63
 | SCR-EU-31 | Thông tin chuyến | page | detail | 31, 31b–31n | 01; 11b; 11d; 63 | F-17, F-18, F-23, F-07 |
 | SCR-EU-61 | AI đang lên lịch trình | page | detail | 61, 61b–61g | 01; 31; 62d; 63d; 10h; 28b | F-19 |
 | SCR-EU-62 | So sánh 3 phương án | page | detail | 62, 62b, 62c, 62d | 61c; 11; thông báo | F-20, F-21, F-22 |
-| SCR-EU-28 | Trợ lý AI | page | detail | 28, 28b–28k | 01; 63; 03 | F-37, F-38, F-39 |
+| SCR-EU-28 | Trợ lý AI | page | detail | 28, 28b–28k | 01; 63; 03 | F-37, F-38 |
 | SCR-EU-63 | Lịch từng ngày | page | detail | 63, 63b–63n | 11; 62b; 01 | F-24, F-25, F-26, F-27, F-29, F-31, F-22 |
 | SCR-EU-57 | Chi tiết hoạt động | page | detail | 57, 57b–57i | 63; 56; 05 | F-25, F-28, F-54 |
 | SCR-EU-58 | Di chuyển giữa hai nơi | modal | detail | 58, 58b–58f | 63k; 56c; 63l | F-31, F-32 |
@@ -128,7 +128,7 @@ Quy ước mã: `SCR-EU-NN` dùng đúng số của màn RD (`SCR-EU-63` = RD-63
 | SCR-EU-S02 | Trạng thái chung: đang tải, rỗng, lỗi, mất mạng | panel | `StateView` ở mọi màn | `[HỆ THỐNG]` | — |
 | SCR-EU-S03 | Phiên hết hạn | panel | 71f | `[HỆ THỐNG]` | F-05 |
 | SCR-EU-S04 | Bắt buộc cập nhật bản mới | modal | — | `[HỆ THỐNG]` `[ĐỀ XUẤT]` (prototype chưa vẽ) | — |
-| SCR-EU-S05 | Hết hạn mức AI | panel | 28k | `[HỆ THỐNG]` | F-39 |
+| SCR-EU-S05 | Hết hạn mức AI — bỏ (F-39 Won't, 23/12) | panel | 28k | `[HỆ THỐNG]` | F-39 |
 
 ### 2.4 Workspace `WB` (trang web mở từ email)
 
@@ -149,7 +149,7 @@ Quy ước mã: `SCR-EU-NN` dùng đúng số của màn RD (`SCR-EU-63` = RD-63
 | SCR-AD-05 | Duyệt đóng góp địa điểm, đề xuất sửa, báo đóng cửa | page | Menu | F-82 |
 | SCR-AD-06 | Danh mục tour | page | Menu | F-83 |
 | SCR-AD-07 | Danh mục sự kiện | page | Menu | F-83 |
-| SCR-AD-08 | Hạn mức AI | page | Menu | F-84 |
+| SCR-AD-08 | Hạn mức AI — bỏ (F-84 Won't, 23/12) | page | Menu | F-84 |
 | SCR-AD-09 | Góp ý và báo lỗi | page | Menu | F-85 |
 | SCR-AD-10 | Nhật ký thao tác quản trị | page | Menu | F-86 |
 
@@ -184,7 +184,7 @@ Cột "Hợp đồng": `SOW` = có trong SOW hoặc BRD · `Cần CR` = vượt 
 | F-16 | Kể một câu, chọn tuỳ ý số ngày, số người, ngân sách, rồi lên lịch với AI; ý tưởng điền sẵn | EU-01: 01, 01s, 01t | Must | SOW |
 | F-17 | Tự điền thông tin chuyến: 1 tới 5 điểm đến, ngày đi và về, ngân sách; tuỳ chọn số người, giờ, sở thích, phương tiện; lưu để lên lịch sau | EU-31: 31–31e, 31h, 31m, 31n | Must | SOW |
 | F-18 | So thứ tự điểm đến hiện tại với thứ tự AI đề xuất theo tổng giờ di chuyển | EU-31: 31f, 31g | Should | SOW |
-| F-19 | Chờ AI lên lịch: tiến trình, thu nhỏ vẫn chạy, tự mở khi xong, huỷ được, AI lỗi hoặc quá 60 giây thì trả lượt và thử lại | EU-61 | Must | SOW |
+| F-19 | Chờ AI lên lịch: tiến trình, thu nhỏ vẫn chạy, tự mở khi xong, huỷ được, AI lỗi hoặc quá 60 giây thì dừng và cho thử lại | EU-61 | Must | SOW |
 | F-20 | So sánh 3 phương án, xem và chỉnh trước khi chọn, chọn thì các phương án khác không lưu; phương án thay thế kèm điểm vi phạm | EU-62: 62, 62b · EU-63: 63b, 63e | Must | SOW |
 | F-21 | Báo phương án không phù hợp kèm lý do | EU-62: 62c | Should | SOW |
 | F-22 | Lên lịch lại với điều muốn đổi, giữ hoạt động đã cố định | EU-62: 62d · EU-63: 63d | Must | SOW |
@@ -209,7 +209,7 @@ Cột "Hợp đồng": `SOW` = có trong SOW hoặc BRD · `Cần CR` = vượt 
 | F-36 | Tour: danh sách, chi tiết, giá gồm và chưa gồm, thêm vào lịch, mở trang nhà cung cấp, điểm đánh giá do người dùng app chấm; app không bán | EU-19 · EU-18: 18d · màn chấm điểm chưa vẽ | Could | SOW (chấm điểm: Cần CR) |
 | F-37 | Trợ lý La Cà: hỏi đáp, gợi ý nơi, gửi ảnh, đề xuất sửa lịch có so trước và sau, đồng ý mới đổi; nhiều cuộc trò chuyện | EU-28: 28–28g, 28i · EU-01 | Should | SOW (sửa lịch bằng câu nói) · Cần CR (hỏi đáp, gửi ảnh) |
 | F-38 | Ghi nhớ sở thích của La Cà: xem, quên từng điều, tắt và xoá hết | EU-28: 28h · EU-47: 47b, 47c | Could | Cần CR |
-| F-39 | Hạn mức AI theo ngày: số lượt còn, hết lượt khoá ô gõ và báo giờ dùng lại; lỗi của AI không trừ lượt | EU-28: 28h, 28k, 28g · S05 | Must | SOW |
+| F-39 | Hạn mức AI theo ngày — bỏ, không đếm lượt AI theo ngày (Sang chốt 23/12) | EU-28: 28k · S05 (chờ gỡ) | Won't | — |
 
 ### D. Chuyến đi, nhóm, trên đường
 
@@ -269,7 +269,7 @@ Cột "Hợp đồng": `SOW` = có trong SOW hoặc BRD · `Cần CR` = vượt 
 | F-81 | Khoá và mở khoá tài khoản vi phạm | AD-03, AD-04 | Must | Cần CR |
 | F-82 | Duyệt đóng góp địa điểm, đề xuất sửa, báo đóng cửa | AD-05 | Could | Cần CR |
 | F-83 | Nhập và sửa danh mục tour, sự kiện có liên kết nhà cung cấp | AD-06, AD-07 | Could | Cần CR |
-| F-84 | Đặt hạn mức AI theo loại (lập lịch, trợ lý, quét hoá đơn) | AD-08 | Should | Cần CR |
+| F-84 | Đặt hạn mức AI theo loại — bỏ cùng F-39 (Sang chốt 23/12) | AD-08 (chờ gỡ) | Won't | — |
 | F-85 | Xem góp ý và báo lỗi của người dùng | AD-09 | Should | Cần CR |
 | F-86 | Nhật ký mọi thao tác quản trị | AD-10 | Should | Cần CR |
 
@@ -326,7 +326,7 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-36 | Could | EU-19, EU-18 | Thiếu một phần | Chấm điểm tour của người dùng chờ vẽ màn (PRD OQ-21) |
 | F-37 | Should | EU-28 | Đủ | |
 | F-38 | Could | EU-28, EU-47 | Đủ | |
-| F-39 | Must | EU-28, S05 | Đủ | Hết lượt ở 28k, 01u, 62f, 54h; quản trị đặt hạn mức ở AD-08 |
+| F-39 | Won't | — | N/A | Bỏ, không có API. Khung 28k, 01u, 62f, 54h, S05 chờ gỡ khỏi prototype |
 | F-40 | Must | EU-11, EU-01 | Đủ | |
 | F-41 | Must | EU-11 | Đủ | |
 | F-42 | Could | EU-11 | Đủ | |
@@ -371,7 +371,7 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-81 | Must | AD-03, AD-04 | Đủ | AD-04 khung 04 tới 04d; phía app ở 71i |
 | F-82 | Could | AD-05 | Đủ | Khung 05 tới 05f |
 | F-83 | Could | AD-06, AD-07 | Đủ | Tour 06 tới 06e; sự kiện 07 tới 07e |
-| F-84 | Should | AD-08 | Đủ | Khung 08 tới 08d |
+| F-84 | Won't | — | N/A | Bỏ, không có API. AD-08 chờ gỡ |
 | F-85 | Should | AD-09 | Đủ | Khung 09 tới 09e |
 | F-86 | Should | AD-10 | Đủ | Khung 10 tới 10d |
 | F-87 | Must | — | N/A | Non-UI, chạy ở máy chủ |
@@ -383,13 +383,13 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 
 | Ưu tiên | Số mã | Có phần `Cần CR` |
 |---|---|---|
-| Must | 30 | 2 (F-80, F-81) |
-| Should | 34 | 8 |
+| Must | 29 | 2 (F-80, F-81) |
+| Should | 33 | 7 |
 | Could | 24 | 20 |
-| Won't | 2 | 0 |
-| **Cộng** | **90** | **30** |
+| Won't | 4 | 0 |
+| **Cộng** | **90** | **29** |
 
-Trạng thái phủ: Đủ 80 · Thiếu một phần 4 (F-01, F-10, F-11, F-36) · Thiếu 0 · N/A 6. 90 mã ở mục 3 đều có dòng ở mục 4.
+Trạng thái phủ: Đủ 78 · Thiếu một phần 4 (F-01, F-10, F-11, F-36) · Thiếu 0 · N/A 8. 90 mã ở mục 3 đều có dòng ở mục 4.
 
 ## 5. Việc cần làm trước tầng sau
 
