@@ -1,6 +1,6 @@
 # PRD — AI Travel Planner theo bộ prototype RD
 
-> Schema: DEV-PRD-1.1 · Version: v0.8 (v0.7 đủ 7 nhóm, Sang duyệt; v0.8 thêm tên hiển thị ở đăng ký và ngân sách nhập số tiền ở Trang chủ, chờ duyệt; còn 16 câu hỏi mở, chốt khi viết API) · Ngày: 2026-12-17
+> Schema: DEV-PRD-1.1 · Version: v0.9 (v0.9 theo backend staging, Sang chốt 23/12: khoá sai mật khẩu do Firebase, một lượt AI mỗi chuyến, sửa lịch theo `version` cả lịch, chia sẻ bằng hai công tắc Ngày đi và Chi phí, chép hỏi ngày đi và ngân sách; journal 2026-12-23-prd-theo-staging.md · v0.7 đủ 7 nhóm, Sang duyệt; v0.8 thêm tên hiển thị ở đăng ký và ngân sách nhập số tiền ở Trang chủ, chờ duyệt; còn 16 câu hỏi mở, chốt khi viết API) · Ngày: 2026-12-23
 > Nguồn, theo thứ tự ưu tiên khi vênh nhau:
 > 1. Quyết định của Sang (chủ dự án) ghi ở [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md), trích bằng "journal mục N"
 > 2. [FEATURE-LIST.md](FEATURE-LIST.md) v1.6, trích bằng mã `F-NN` và `SCR-*`. Đây là **tầng ràng buộc** cho Mục 9
@@ -142,12 +142,12 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 - **Nguồn:** F-04; UF-02; RD-72e, 72g, 72h, 72i; journal mục 8.
 
 ### FR-TK-05 — Khoá đăng nhập, phiên hết hạn, tài khoản bị khoá
-- **Mô tả:** Sai mật khẩu 5 lần thì tạm khoá đăng nhập bằng mật khẩu 15 phút. Phiên hết hạn thì về màn đăng nhập, đăng nhập lại thì trở về đúng màn đang dùng. Tài khoản bị quản trị viên khoá thì chỉ báo khoá sau khi đã đúng mật khẩu hoặc đúng tài khoản Google.
+- **Mô tả:** Sai mật khẩu nhiều lần thì Firebase tạm khoá đăng nhập bằng mật khẩu; số lần và thời gian khoá do Firebase đặt, Backend không đếm (Sang chốt 23/12, theo staging). Phiên hết hạn thì về màn đăng nhập, đăng nhập lại thì trở về đúng màn đang dùng. Tài khoản bị quản trị viên khoá thì chỉ báo khoá sau khi đã đúng mật khẩu hoặc đúng tài khoản Google.
 - **Actor:** KH, EU.
-- **Input/Output:** Lần sai thứ 5 → khoá 15 phút. Phiên hết hạn → RD-71f. Tài khoản bị khoá + đăng nhập đúng → RD-71i.
+- **Input/Output:** Firebase báo tạm khoá (`auth/too-many-requests`) → báo khoá. Phiên hết hạn → RD-71f. Tài khoản bị khoá + đăng nhập đúng → RD-71i.
 - **AC:**
-  - AC-TK-05.1 — Given đã sai mật khẩu 4 lần liên tiếp When sai lần thứ 5 Then báo "Bạn đã nhập sai mật khẩu 5 lần. Đăng nhập bằng mật khẩu tạm khoá 15 phút. Vui lòng thử lại sau." và từ chối mọi lần đăng nhập bằng mật khẩu trong 15 phút.
-  - AC-TK-05.2 — Given đang khoá 15 phút When đăng nhập bằng Google Then `[chờ xác nhận — OQ-05]`.
+  - AC-TK-05.1 — Given sai mật khẩu nhiều lần liên tiếp When Firebase báo tạm khoá Then báo "Bạn đã nhập sai mật khẩu nhiều lần. Đăng nhập bằng mật khẩu tạm khoá. Vui lòng thử lại sau." và không gửi tiếp cho tới khi Firebase cho đăng nhập lại. Số lần sai và thời gian khoá do Firebase đặt, app không tự đếm (Sang chốt 23/12, theo staging; bản trước: 5 lần, 15 phút).
+  - AC-TK-05.2 — Given Firebase đang khoá đăng nhập bằng mật khẩu When đăng nhập bằng Google Then `[chờ xác nhận — OQ-05]`.
   - AC-TK-05.3 — Given phiên hết hạn When app gọi máy chủ Then mở RD-71f; đăng nhập lại xong trả về đúng màn đang dùng, bản đang sửa không mất.
   - AC-TK-05.4 — Given tài khoản bị khoá When đăng nhập sai mật khẩu Then báo như AC-TK-01.4, không lộ việc bị khoá.
   - AC-TK-05.5 — Given tài khoản bị khoá When đăng nhập đúng Then mở RD-71i, có lối gửi email hỗ trợ xin xem lại; không mở phiên.
@@ -256,14 +256,14 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 - **Nguồn:** F-12; UF-13; RD-39e, 05f.
 
 ### FR-TK-13 — Dùng khi mất mạng
-- **Mô tả:** Người dùng tải trước từng chuyến để xem khi mất mạng. Thay đổi lúc mất mạng xếp hàng theo thao tác, có mạng thì tự gửi. Hoạt động mà người khác cũng sửa thì hỏi người dùng giữ bản nào. Phần cần mạng thì báo rõ.
+- **Mô tả:** Người dùng tải trước từng chuyến để xem khi mất mạng. Thay đổi lúc mất mạng xếp hàng theo thao tác, có mạng thì tự gửi. Người khác đã lưu lịch trong lúc mất mạng (khác `version` của lịch, NFR-13) thì không gửi đè: tải bản mới, báo người dùng những thay đổi chưa gửi được để làm lại nếu vẫn muốn. Phần cần mạng thì báo rõ.
 - **Actor:** EU.
-- **Input/Output:** Tải trước → bản lưu trên máy có thời điểm tải. Thao tác lúc mất mạng → hàng đợi. Có mạng → gửi; xung đột → hỏi.
+- **Input/Output:** Tải trước → bản lưu trên máy có thời điểm tải. Thao tác lúc mất mạng → hàng đợi. Có mạng → gửi; xung đột → tải bản mới, liệt kê thay đổi chưa gửi được (RD-39h), không ghi đè.
 - **AC:**
   - AC-TK-13.1 — Given chuyến đã tải trước When mất mạng Then xem và sửa được; danh sách chuyến ghi rõ chuyến nào dùng được (RD-39i).
   - AC-TK-13.2 — Given đang mất mạng When mở phần cần mạng (AI, Khám phá) Then hiện RD-39k, không hiện lỗi chung.
   - AC-TK-13.3 — Given hàng đợi có thay đổi When có mạng lại Then gửi theo đúng thứ tự thao tác, mỗi thao tác giữ khoá chống trùng.
-  - AC-TK-13.4 — Given người khác đã sửa cùng hoạt động When gửi Then hiện RD-39h cho chọn bản giữ, không tự chọn.
+  - AC-TK-13.4 — Given người khác đã lưu lịch sau lần mình tải (khác `version` của lịch, NFR-13) When gửi hàng đợi Then không gửi đè: tải bản mới nhất, dừng các thao tác còn trong hàng đợi của chuyến đó, hiện RD-39h liệt kê những thay đổi chưa gửi được để người dùng làm lại trên bản mới nếu vẫn muốn; không tự chọn (AC-LT-25.7; Sang chốt 23/12, theo staging; bản trước: chọn bản giữ).
   - AC-TK-13.5 — Given bản lưu trên máy When lưu Then được mã hoá (journal mục 9).
 - **Business rules áp dụng:** R-00.4, R-07.6.
 - **Phụ thuộc:** FR-CD-47.
@@ -294,8 +294,8 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
   - AC-AI-16.1 — Given ô kể trống When ở Trang chủ Then nút "Lên lịch với AI" mờ, không bấm được.
   - AC-AI-16.2 — Given chạm một thẻ ý tưởng Then câu kể, số ngày, số người điền theo thẻ, trang cuộn lên ô kể; chưa gửi gì, chưa trừ lượt.
   - AC-AI-16.3 — Given đang chọn một mục trong bảng chọn When chạm lại đúng mục đó Then bỏ chọn, ô trở về nhãn mặc định ("Mấy ngày" · "Mấy người" · "Ngân sách").
-  - AC-AI-16.4 — Given còn lượt và không có lượt nào đang chạy When bấm "Lên lịch với AI" Then trừ một lượt, tạo chuyến, mở RD-61; ô kể và ba lựa chọn về trống.
-  - AC-AI-16.5 — Given đang có một lượt chạy (R-03.1) When bấm Then mở lượt đang chạy, báo "Chuyến này sắp xong. Bạn đợi một chút rồi lên chuyến tiếp nhé", không tạo chuyến, không trừ lượt.
+  - AC-AI-16.4 — Given còn lượt When bấm "Lên lịch với AI" Then trừ một lượt, tạo chuyến, mở RD-61; ô kể và ba lựa chọn về trống.
+  - AC-AI-16.5 — Given chuyến khác đang có lượt chạy When bấm Then vẫn tạo chuyến mới và chạy lượt mới như AC-AI-16.4: mỗi chuyến chỉ một lượt chạy một lúc, các chuyến khác nhau không chặn nhau (R-03.1; Sang chốt 23/12, theo staging; bản trước: một lượt mỗi người).
   - AC-AI-16.6 — Given hết lượt hôm nay Then Trang chủ thay ô kể bằng RD-01u "Hết lượt lên lịch hôm nay" kèm lối tự tạo chuyến (FR-AI-17) (R-00.3).
   - AC-AI-16.7 — Given chưa chọn số người When gửi Then hỏi số người một lần như RD-31m; bỏ qua thì chi phí ghi "tạm tính 1 người" (R-03.2).
   - AC-AI-16.8 — Given câu kể không nhận ra điểm đến nào ở Việt Nam When gửi Then AI tự chọn điểm đến hợp với câu kể; mỗi phương án ghi rõ điểm đến đã chọn, chuyến lấy điểm đến của phương án được chọn. (Sang chốt OQ-16 ngày 15/12)
@@ -401,7 +401,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
   - AC-AI-22.3 — Given mở từ lịch đã lưu Then ghi "Lịch đang dùng chỉ đổi khi bạn chọn phương án mới."; mở từ RD-62 thì ghi "Kết quả mới sẽ thay ba phương án này."
   - AC-AI-22.4 — Given còn lượt When gửi Then trừ một lượt, sang FR-AI-19; ba phương án cũ và các lần báo trên chúng bị bỏ.
   - AC-AI-22.5 — Given hết lượt Then bảng ghi "Hết lượt lên lịch hôm nay…" (RD-62f), không gửi được (R-00.3).
-  - AC-AI-22.6 — Given đang có lượt khác chạy When gửi Then báo "AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé", không trừ lượt (R-03.1).
+  - AC-AI-22.6 — Given chuyến này đang có lượt chạy (vd Chủ chuyến vừa gửi từ máy khác) When gửi Then báo "AI đang lên lịch cho chuyến này. Bạn đợi một chút nhé", mở lượt đang chạy, không trừ lượt (R-03.1; Sang chốt 23/12, theo staging).
   - AC-AI-22.7 — Given người dùng là Người sửa hoặc Người xem Then không có nút lên lịch lại. (OQ-19)
 - **Business rules áp dụng:** R-00.3, R-03.1, R-03.10, R-05.3.
 - **Phụ thuộc:** FR-AI-19; nhóm C (cố định hoạt động).
@@ -427,7 +427,7 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 
 ### Nhóm C · Lịch trình và trợ lý (FR-LT)
 
-Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Người xem chỉ xem, không có nút sửa, máy chủ từ chối nếu vẫn gửi (R-07.4). Mọi sửa tay chỉ đổi đúng chỗ được sửa (R-05.1). Việc sửa có "Hoàn tác" thì nút hiện 5 giây trên thanh báo (`app.js`).
+Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Người xem chỉ xem, không có nút sửa, máy chủ từ chối nếu vẫn gửi (R-07.4). Mọi sửa tay chỉ đổi đúng chỗ được sửa (R-05.1). Việc sửa có "Hoàn tác" thì nút hiện 5 giây trên thanh báo (`app.js`). Mỗi lần sửa lưu cả lịch kèm `version` của lịch; hoàn tác là lưu lại bản lịch ngay trước đó. Người khác đã sửa lịch sau đó thì hoàn tác gặp xung đột, xử lý như AC-LT-25.7 (Sang chốt 23/12, theo staging).
 
 ### FR-LT-24 — Xem lịch từng ngày
 - **Mô tả:** Lịch trình đã lưu hiện theo ngày: hoạt động theo giờ, chặng giữa hai nơi, mục "gợi ý chưa xếp giờ". Thanh trên có bốn tab của chuyến, cuộn xuống thì bốn tab ở lại trên đầu.
@@ -446,7 +446,7 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
 ### FR-LT-25 — Sửa hoạt động
 - **Mô tả:** Thêm, xoá, đổi giờ, chuyển ngày, đổi thứ tự (giữ lâu rồi kéo), cố định một hoạt động. Trùng giờ hoặc ngoài giờ mở cửa thì cảnh báo và gợi ý giờ khác, không chặn lưu. Mỗi sửa hoàn tác được.
 - **Actor:** EU (CC, NS).
-- **Input/Output:** Thao tác sửa trên một hoạt động → lịch cập nhật, mỗi hoạt động một `version`.
+- **Input/Output:** Thao tác sửa trên một hoạt động → lưu cả lịch kèm `version` của lịch (NFR-13) → lịch cập nhật.
 - **AC:**
   - AC-LT-25.1 — Given đổi giờ ở bảng chọn giờ (M01) Then hoạt động nằm đúng chỗ theo giờ mới, báo "Bắt đầu lúc HH:MM" kèm Hoàn tác.
   - AC-LT-25.2 — Given giờ mới trùng nơi khác hoặc ngoài giờ mở cửa Then ghi "Trùng giờ với <tên>" hoặc "Ngoài giờ mở cửa (HH:MM – HH:MM)" và gợi ý giờ gần nhất hợp lệ; không có giờ hợp lệ thì không gợi ý; vẫn lưu được (R-05.2).
@@ -454,7 +454,7 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
   - AC-LT-25.4 — Given chuyển sang ngày khác Then đặt vào ngày đó theo đúng thứ tự giờ, báo "Đã chuyển sang ngày N" kèm Hoàn tác.
   - AC-LT-25.5 — Given xoá một hoạt động Then hỏi "Xoá hoạt động <tên>?" kèm "Các nơi khác giữ nguyên giờ."; xoá xong báo "Đã xoá" kèm Hoàn tác.
   - AC-LT-25.6 — Given bấm Cố định Then hoạt động giữ nguyên ngày và giờ khi lên lịch lại hoặc tối ưu (R-05.3).
-  - AC-LT-25.7 — Given hai người sửa cùng một hoạt động Then báo ngay trên lịch, người dùng chọn bản giữ lại; sửa hoạt động khác không xung đột (R-07.6, NFR-13).
+  - AC-LT-25.7 — Given người khác đã lưu lịch sau lần mình tải (khác `version` của lịch) When lưu Then không ghi đè: báo ngay trên lịch, tải bản mới nhất, người dùng làm lại thay đổi của mình trên bản mới nếu vẫn muốn (`itinerary-api.md` §2.8). Hai người sửa hai hoạt động khác nhau cũng xung đột (R-07.6, NFR-13; Sang chốt 23/12, theo staging; bản trước: chỉ xung đột khi cùng một hoạt động).
 - **Business rules áp dụng:** R-05.1 → R-05.3, R-07.6.
 - **Phụ thuộc:** E-06 (giờ mở cửa).
 - **Priority:** Must · SOW.
@@ -737,25 +737,25 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
 - **Nguồn:** F-46; UF-07; RD-13e–13h, 03b; man-13.
 
 ### FR-CD-47 — Nhật ký thay đổi, hai người cùng sửa
-- **Mô tả:** Tab Hoạt động ghi việc người khác thêm hoặc sửa trong chuyến. Hai người sửa cùng một hoạt động thì báo ngay trên lịch, người dùng chọn bản giữ lại.
+- **Mô tả:** Tab Hoạt động ghi việc người khác thêm hoặc sửa trong chuyến. Hai người cùng sửa lịch (khác `version` của lịch) thì báo ngay trên lịch như AC-LT-25.7.
 - **Actor:** EU (thành viên chuyến).
 - **AC:**
   - AC-CD-47.1 — Given chưa có thay đổi Then ghi "Chưa có hoạt động" và "Những gì người khác thêm hoặc sửa trong chuyến sẽ hiện ở đây."
-  - AC-CD-47.2 — Given hai người sửa cùng một hoạt động (khác `version`) Then báo trên lịch trình (RD-13m), người dùng chọn bản giữ; không ai mất phần mình sửa mà không biết (R-07.6).
-  - AC-CD-47.3 — Given sửa khác hoạt động Then không xung đột, cả hai cùng lưu.
+  - AC-CD-47.2 — Given hai người cùng sửa lịch (khác `version` của lịch, AC-LT-25.7) Then không ghi đè: báo trên lịch trình (RD-13m), tải bản mới, người dùng làm lại thay đổi của mình nếu vẫn muốn; không ai mất phần mình sửa mà không biết (R-07.6).
+  - AC-CD-47.3 — Given hai người sửa hai hoạt động khác nhau Then người lưu sau vẫn gặp xung đột theo `version` của lịch (AC-LT-25.7); không ai mất phần mình sửa mà không biết (Sang chốt 23/12, theo staging; bản trước: không xung đột, cả hai cùng lưu).
   - AC-CD-47.4 — Given sửa lúc mất mạng rồi có mạng lại Then áp dụng như AC-CD-47.2 (R-00.4, RD-39h).
 - **Business rules áp dụng:** R-07.6, R-00.4, NFR-13, NFR-14.
 - **Priority:** Should · SOW.
 - **Nguồn:** F-47; UF-07; RD-13i, 13m, 39h; man-13.
 
 ### FR-CD-48 — Chia sẻ chuyến
-- **Mô tả:** Ba mức: Riêng tư, Chỉ link, Công khai. Chọn phần người xem thấy. Đăng lên Khám phá, sửa và gỡ bài. Người nhận link phải cài app và đăng nhập mới xem được.
+- **Mô tả:** Ba mức: Riêng tư, Chỉ link, Công khai. Chọn có cho người xem thấy ngày đi và chi phí không; lịch trình luôn hiện (Sang chốt 23/12, theo staging). Đăng lên Khám phá, sửa và gỡ bài. Người nhận link phải cài app và đăng nhập mới xem được.
 - **Actor:** EU (đổi mức chia sẻ: chỉ CC).
 - **AC:**
   - AC-CD-48.1 — Given chuyến mới Then mức Riêng tư (R-08.1).
   - AC-CD-48.2 — Given chọn Chỉ link Then có link, "Đã chép link" khi chép; về Riêng tư thì mọi link đã gửi hết hiệu lực, báo "Link cũ không mở được nữa"; bật lại là link mới (R-08.3).
-  - AC-CD-48.3 — Given chọn phần người xem thấy (RD-14c) Then người xem chỉ thấy đúng những phần đó (R-08.7). Chi phí hiện số đã chi nếu có, chưa thì số ước tính.
-  - AC-CD-48.4 — Given đăng lên Khám phá Then bài dựng thẳng từ chuyến, luôn khớp lịch trình và mức xem hiện tại; chuyến chưa kết thúc thì nhắc ngày đi cho người lạ biết bạn đang ở đâu (R-08.2).
+  - AC-CD-48.3 — Given bật tắt "Ngày đi" và "Chi phí" (RD-14c) Then người xem luôn thấy lịch trình; tắt Ngày đi thì không thấy ngày nào, tắt Chi phí thì không thấy tiền nào (R-08.7; Sang chốt 23/12, theo staging; bản trước: chọn 4 phần lịch trình, chi phí, bản đồ, kỷ niệm). Chi phí hiện số đã chi nếu có, chưa thì số ước tính.
+  - AC-CD-48.4 — Given đăng lên Khám phá Then bài dựng thẳng từ chuyến, luôn khớp lịch trình và mức xem hiện tại; chuyến chưa kết thúc mà đang bật Ngày đi thì nhắc người lạ sẽ biết bạn đang ở đâu (R-08.2; Sang chốt 23/12, theo staging).
   - AC-CD-48.5 — Given chuyến chưa có lịch trình Then không chia sẻ được (RD-14g).
   - AC-CD-48.6 — Given người nhận mở link Then link mở trang web của Backend chỉ có nút "Mở app" và "Tải từ Google Play", không hiện nội dung chuyến; không dùng App Links, khớp rule 02 (Sang chốt OQ-23 ngày 15/12); trong app mới xem được chuyến (R-08.4).
 - **Business rules áp dụng:** R-08.1 → R-08.4, R-08.7.
@@ -944,9 +944,9 @@ Quy tắc chung của nhóm E: người đã chặn nhau không thấy bài, tra
 - **Actor:** EU.
 - **AC:**
   - AC-KP-64.1 — Given xem Then chỉ thấy những phần người đăng cho xem (R-08.7).
-  - AC-KP-64.2 — Given chép Then báo "Đã chép vào Chuyến đi của tôi"; đã chép rồi thì mở lại bản đã chép, không tạo bản trùng (R-08.5).
+  - AC-KP-64.2 — Given chép Then hỏi ngày đi (không trước hôm nay; điền sẵn ngày gốc nếu người đăng cho xem và chưa qua) và ngân sách (bắt buộc cả hai), số người (tuỳ chọn) theo RD-31 (`community-api.md` §2.9 đã ký), rồi báo "Đã chép vào Chuyến đi của tôi"; đã chép rồi thì mở lại bản đã chép, không hỏi lại, không tạo bản trùng (R-08.5; Sang chốt 23/12, theo staging; bản trước: chép ngay, ngày mai).
   - AC-KP-64.3 — Given nhờ AI chỉnh Then mở ra đã chọn sẵn theo chuyến gốc; dùng một lượt lên lịch; ba bản chỉnh dựng từ lịch gốc, không giữ được hết thì ghi rõ đã bỏ gì (R-08.6).
-  - AC-KP-64.4 — Given đang có lượt AI khác chạy Then báo "AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé" (R-03.1).
+  - AC-KP-64.4 — Given chuyến khác đang có lượt AI chạy When nhờ AI chỉnh Then vẫn chạy: bản chỉnh là chuyến mới, có lượt riêng (R-03.1; Sang chốt 23/12, theo staging).
   - AC-KP-64.5 — Given Trang chủ "Lịch trình mọi người đã đi" When bấm "Dùng lịch này" Then như AC-KP-64.3, RD-62 ghi "3 phương án từ lịch của <tên>".
 - **Business rules áp dụng:** R-08.5 → R-08.7, R-03.1, R-00.3.
 - **Phụ thuộc:** FR-AI-19, FR-AI-20.
@@ -1248,11 +1248,11 @@ Quy tắc chung của nhóm F: quản trị viên đăng nhập ở AD-01, bắt
 | NFR-10 | Availability | Mọi màn có dữ liệu máy chủ có đủ 4 trạng thái: đang tải, rỗng, lỗi có Thử lại, mất mạng | rule 04 |
 | NFR-11 | a11y | Vùng chạm tối thiểu 48dp; cỡ chữ hệ thống 130% không vỡ bố cục; nội dung có mô tả cho trình đọc màn hình | rule 04 |
 | NFR-12 | i18n | Chuỗi hiển thị qua tệp ngôn ngữ, không viết cứng trong màn. Tiền VND định dạng `1.250.000 đ` | rule 02, rule 04 |
-| NFR-13 | Concurrency | Sửa lịch theo thao tác, mỗi hoạt động có `version`; xung đột chỉ khi cùng một hoạt động. POST tạo dữ liệu hoặc gọi AI gửi `Idempotency-Key`, thử lại giữ nguyên khoá | journal mục 8, rule 04 |
+| NFR-13 | Concurrency | Sửa lịch bằng một lần lưu cả lịch kèm `version` của lịch; khác `version` là xung đột (Sang chốt 23/12, theo staging; bản trước: `version` từng hoạt động). POST tạo dữ liệu hoặc gọi AI gửi `Idempotency-Key`, thử lại giữ nguyên khoá | journal mục 8, rule 04 |
 | NFR-14 | Audit trail | Mọi thao tác quản trị ghi nhật ký chỉ đọc, ghi trước và sau khi đổi giá trị. Thay đổi trong chuyến chung ghi nhật ký thay đổi | R-14.10, R-07.6 |
 | NFR-15 | Data retention | Xoá tài khoản: dữ liệu chính xoá ngay; bản sao lưu và nhật ký hệ thống xoá trong tối đa 30 ngày. Thời gian lưu nhật ký quản trị `[chờ xác nhận — OQ-10]` (đề xuất 1 năm) | RD-74, journal mục 24 |
 | NFR-16 | Backup / recovery | `[chờ xác nhận — OQ-11]` | nguồn im lặng |
-| NFR-17 | Rate limit | Hạn mức AI theo ngày (mặc định 5 lần lên lịch · 30 câu trợ lý · 10 lần quét, đề xuất chưa đo); khoá đăng nhập 15 phút sau 5 lần sai. Chặn lạm dụng ở đăng ký, quên mật khẩu, xoá trên web, gửi lại email `[chờ xác nhận — OQ-12]` | R-00.3, R-01.4 |
+| NFR-17 | Rate limit | Hạn mức AI theo ngày (mặc định 5 lần lên lịch · 30 câu trợ lý · 10 lần quét, đề xuất chưa đo); khoá đăng nhập khi sai mật khẩu nhiều lần do Firebase đặt (AC-TK-05.1). Chặn lạm dụng ở đăng ký, quên mật khẩu, xoá trên web, gửi lại email `[chờ xác nhận — OQ-12]` | R-00.3, R-01.4 |
 
 ## Mục 5 — Data entities
 
@@ -1271,8 +1271,8 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 | Phương án | thứ tự máy chủ trả, tên kiểu đi, các ngày và hoạt động, ước tính chi phí, phần "chưa gồm", là phương án thay thế không, danh sách vi phạm, bản đã chỉnh trước khi chọn | n-1 Lượt lên lịch | — | F-20, R-03.11 |
 | Báo phương án | phương án, lý do, lúc gửi | n-1 Phương án, n-1 Tài khoản | — | F-21 |
 | Hạn mức AI theo ngày | người dùng, ngày (giờ Việt Nam), loại (lên lịch · trợ lý · quét hoá đơn), số lượt đã dùng | n-1 Tài khoản | — | R-00.3, journal mục 22 |
-| Lịch trình | các ngày (theo thứ tự, ngày trống được), mục "gợi ý chưa xếp giờ", chỗ ở đang chọn | 1-1 Chuyến đi, 1-n Hoạt động, 1-n Chặng | — | F-24, F-26, F-27 |
-| Hoạt động | nơi (có sẵn · nhập tay · ghim, toạ độ có thể trống), loại (tham quan · quán · chỗ ở · tour), ngày, giờ bắt đầu, thời lượng, cố định, dự phòng, ghi chú, ngân sách, 3 lựa chọn (quán, chỗ ở), `version` | n-1 Lịch trình | toạ độ do người dùng ghim | F-25, F-28 → F-30 |
+| Lịch trình | các ngày (theo thứ tự, ngày trống được), mục "gợi ý chưa xếp giờ", chỗ ở đang chọn, `version` (NFR-13) | 1-1 Chuyến đi, 1-n Hoạt động, 1-n Chặng | — | F-24, F-26, F-27 |
+| Hoạt động | nơi (có sẵn · nhập tay · ghim, toạ độ có thể trống), loại (tham quan · quán · chỗ ở · tour), ngày, giờ bắt đầu, thời lượng, cố định, dự phòng, ghi chú, ngân sách, 3 lựa chọn (quán, chỗ ở) | n-1 Lịch trình | toạ độ do người dùng ghim | F-25, F-28 → F-30 |
 | Chặng | từ, tới, phương tiện (8 loại), thời gian, quãng đường, chi phí; chặng tự nhập có giờ đi, giờ tới, ngày tới | n-1 Lịch trình | — | F-31, F-32 |
 | Cuộc trò chuyện La Cà | chuyến (có thể trống), các tin (câu hỏi, ảnh, câu trả lời, đề xuất sửa lịch kèm trạng thái đồng ý), lúc tạo | n-1 Tài khoản, n-1 Chuyến đi | ảnh người dùng gửi | F-37 |
 | Ghi nhớ La Cà | từng điều nhớ, lúc ghi; công tắc bật tắt | n-1 Tài khoản | sở thích cá nhân | F-38 |
@@ -1338,7 +1338,7 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 
 | Mã | Hệ thống ngoài | Chiều | Dữ liệu | Sẵn sàng | Nguồn |
 |---|---|---|---|---|---|
-| E-01 | Google Sign-In + Firebase Auth (custom token) | Hai chiều | Danh tính Google → phiên | Chưa rõ: ADR-E06 `Proposed` | rule 02, BLOCKERS B-03 |
+| E-01 | Google Sign-In + Firebase Auth: email và Google đăng nhập thẳng với Firebase; số điện thoại qua Backend (custom token) — Sang chốt 23/12, theo staging | Hai chiều | Danh tính Google → phiên | Chưa rõ: ADR-E06 `Proposed` | rule 02, BLOCKERS B-03 |
 | E-02 | Dịch vụ gửi email (qua Backend) | Ghi | Email xác minh, đặt lại mật khẩu, xoá tài khoản, mở khoá | Chưa rõ (OQ-14) | F-03, F-04, F-08 |
 | E-03 | Thông báo đẩy FCM | Ghi | Nhắc lịch, lời mời, thay đổi trong chuyến, tin nhắn | Có (journal mục 9) | F-77 |
 | E-04 | Dịch vụ AI (qua Backend) | Hai chiều | Lên lịch, trợ lý, quét hoá đơn | Có ở Backend (ADR-E03) | F-16, F-37, F-57 |
@@ -1360,11 +1360,11 @@ Quy tắc của userflow (`R-NN.n`) là quy tắc nghiệp vụ của PRD, giữ
 | R-01.1 → R-01.7 | Hướng dẫn, đăng ký, xác minh, khoá đăng nhập, tài khoản bị khoá, Google, hồ sơ | FR-TK-01 → FR-TK-07 | USERFLOW |
 | R-02.1 → R-02.3 | Xác minh email, câu chung khi quên mật khẩu, liên kết dùng một lần | FR-TK-03, FR-TK-04 | USERFLOW |
 | R-13.1 → R-13.6 | Quyền thông báo, góp ý, đăng xuất, xoá tài khoản | FR-TK-08, 09, 12, 15 | USERFLOW |
-| R-03.1 → R-03.12 | Lên lịch bằng AI: một lượt mỗi lúc, hỏi số người, chờ, huỷ, lỗi, chọn, báo, lên lịch lại, phương án thay thế | FR-AI-16, 19 → 22 | USERFLOW |
+| R-03.1 → R-03.12 | Lên lịch bằng AI: một lượt mỗi lúc cho mỗi chuyến (Sang chốt 23/12, theo staging; USERFLOW ghi mỗi người), hỏi số người, chờ, huỷ, lỗi, chọn, báo, lên lịch lại, phương án thay thế | FR-AI-16, 19 → 22 | USERFLOW |
 | R-04.1 → R-04.5 | Tự điền chuyến, thứ tự điểm đến, lưu lên lịch sau, "chưa khớp", bỏ phương án chờ | FR-AI-17, 18, 23 | USERFLOW |
 | R-05.1 → R-05.10 | Sửa tay, trùng giờ, cố định, gợi ý chưa xếp giờ, chặng tự nhập, xoá ngày, tối ưu, chi phí, bản đồ | FR-LT-24 → 35 | USERFLOW |
 | R-06.1 → R-06.4 | La Cà chỉ đề xuất, không làm được không trừ lượt, ghi nhớ, cuộc chưa hỏi không lưu | FR-LT-37, 38, 39 | USERFLOW |
-| R-07.1 → R-07.7 | Đi cùng nhau: người chỉ có tên, lời mời 7 ngày, xin vào, vai trò, bình chọn, sửa theo thao tác, rời chuyến | FR-CD-45 → 47 | USERFLOW |
+| R-07.1 → R-07.7 | Đi cùng nhau: người chỉ có tên, lời mời 7 ngày, xin vào, vai trò, bình chọn, sửa theo `version` của cả lịch (Sang chốt 23/12; USERFLOW ghi theo thao tác), rời chuyến | FR-CD-45 → 47 | USERFLOW |
 | R-08.1 → R-08.4, R-08.7 | Chia sẻ: riêng tư mặc định, bài dựng từ chuyến, link mới khi bật lại, bắt buộc cài app, phần cho xem | FR-CD-48 | USERFLOW |
 | R-09.1 → R-09.5, R-09.7, R-09.8 | Trên đường: quyền vị trí, gợi ý chỉ đổi khi chọn, nhắc 30 phút, quét hoá đơn, cảnh báo ngân sách, ảnh, chia tiền | FR-CD-44, 52 → 57 | USERFLOW |
 | R-10.1 → R-10.4 | Xuất và nhìn lại cần lịch trình, hộ chiếu không rời máy, dựng trên máy, chỉ Chủ chuyến xoá | FR-CD-41, 49 → 51 | USERFLOW |
@@ -1487,7 +1487,7 @@ Tầng ràng buộc: 90 mã F của FL v1.6. Đủ 7 nhóm:
 | OQ-02 | Đăng ký bằng email đã có tài khoản: giữ câu "Email này đã có tài khoản" như RD-71, hay đổi sang câu chung kèm email báo cho chủ tài khoản để không lộ email (như BR-03)? | AC-TK-01.3 | RD-71 vênh BR-03 | Sang chốt 15/12: câu chung, kèm email báo cho chủ tài khoản. RD-71 sửa theo |
 | OQ-03 | Email Google trùng email đã đăng ký bằng mật khẩu: gộp vào tài khoản cũ hay báo dùng cách đăng nhập cũ? | AC-TK-02.4 | Nguồn im lặng; ADR-E06 `Proposed` | Mở |
 | OQ-04 | Thời hạn liên kết xác minh email và liên kết đặt lại mật khẩu? (liên kết xoá trên web đã có: 24 giờ) | AC-TK-03.5, AC-TK-04.6 | R-02.3 ghi "chốt ở API" | Mở |
-| OQ-05 | Đang khoá 15 phút vì sai mật khẩu, đăng nhập bằng Google có được không? | AC-TK-05.2 | RD-71e ghi "Đăng nhập bằng mật khẩu tạm khoá" | Mở |
+| OQ-05 | Firebase đang khoá đăng nhập bằng mật khẩu, đăng nhập bằng Google có được không? (Firebase quyết, kiểm trên staging) | AC-TK-05.2 | RD-71e ghi "Đăng nhập bằng mật khẩu tạm khoá" | Mở |
 | OQ-06 | Giới hạn trên của tuổi trong hồ sơ (prototype dùng 120, chờ DQ-05)? | AC-TK-07.2 | man-73 | Mở |
 | OQ-07 | "Báo trễ khi không mở ứng dụng" cần quyền vị trí nền. Giữ tính năng (phải khai và qua duyệt quyền vị trí nền của Google Play) hay bỏ? | AC-TK-10.3, FR-CD-52 | RD-47d; chính sách Google Play | Sang chốt 15/12: bỏ vị trí nền. RD-47d gỡ công tắc |
 | OQ-08 | Ngôn ngữ hiển thị: chỉ tiếng Việt theo rule 02, hay 12 ngôn ngữ như RD-39b (cần CR và đổi rule 02)? | AC-TK-11.3 | RD-39b vênh rule 02 | Sang chốt 15/12: chỉ tiếng Việt. RD-39b gỡ chọn ngôn ngữ |
@@ -1536,6 +1536,11 @@ Tầng ràng buộc: 90 mã F của FL v1.6. Đủ 7 nhóm:
 | RD-62 | Chưa có số người thì nhãn chi phí ghi "tạm tính 1 người" thay cho "mỗi người" | BR-01, R-03.2 |
 | RD-47 | Gỡ công tắc "Hiện trang cá nhân trên Google" | OQ-24 |
 | RD-19 + màn mới | Thêm chấm điểm tour của người dùng app (ai chấm, lúc nào); FL ghi vào F-36 (v1.6), lập CR | OQ-21 |
+| RD-71e | Câu khoá bỏ "5 lần", "15 phút": Firebase đặt mức khoá | AC-TK-05.1 (Sang chốt 23/12) |
+| RD-14c | Thay bốn ô chọn phần bằng hai công tắc "Ngày đi", "Chi phí"; lịch trình luôn hiện | AC-CD-48.3 (Sang chốt 23/12) |
+| RD-08 (chép) | Thêm bước hỏi ngày đi và ngân sách trước khi chép | AC-KP-64.2 (Sang chốt 23/12) |
+| RD-13m | Câu xung đột theo cả lịch: người khác vừa lưu lịch, tải bản mới, không ghi đè | AC-LT-25.7 (Sang chốt 23/12) |
+| RD-39h | Thay màn "chọn bản giữ" bằng danh sách thay đổi chưa gửi được (lúc mất mạng) để làm lại trên bản mới | AC-TK-13.4 (Sang chốt 23/12) |
 | RD-01 | Gửi từ Trang chủ khi chưa chọn số người: thêm bước hỏi số người một lần như RD-31m (prototype chỉ hỏi ở RD-31) | R-03.2, UF-03 |
 
 **Hạng mục kỹ thuật cần ADR-AP (rule 02, hard rule #5 và #6):** chưa chọn package, chưa ghim, chưa duyệt.
