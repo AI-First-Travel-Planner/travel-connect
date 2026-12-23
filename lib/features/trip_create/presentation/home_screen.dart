@@ -514,12 +514,12 @@ class _PickChip extends StatelessWidget {
       child: Material(
         color: AppColors.surfaceVariant,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: on ? BorderSide(color: AppColors.primary) : BorderSide.none,
         ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
             alignment: Alignment.center,
@@ -733,7 +733,7 @@ class _TripRow extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             child: Row(
               children: [
-                PlaceImage(name: cover, width: 44, height: 44, borderRadius: 12),
+                PlaceImage(name: cover, width: 44, height: 44, borderRadius: AppRadius.md),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -872,7 +872,7 @@ class _SharedPlansRail extends StatelessWidget {
                             top: AppSpace.s2,
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2, vertical: AppSpace.s1),
-                              decoration: BoxDecoration(color: AppColors.onPrimary.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(AppRadius.md)),
+                              decoration: BoxDecoration(color: AppColors.onPrimary.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(AppRadius.sm)),
                               child: Text('$days ngày · $stops điểm', style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w600)),
                             ),
                           ),

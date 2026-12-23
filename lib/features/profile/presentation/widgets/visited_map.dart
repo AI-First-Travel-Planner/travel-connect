@@ -234,7 +234,7 @@ class _Pin extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: Text(label, style: AppTypography.bodySm.copyWith(color: AppColors.textPrimary)),
                     ),

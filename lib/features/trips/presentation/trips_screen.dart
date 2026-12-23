@@ -428,7 +428,7 @@ class _TripCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       child: SizedBox(width: 80, height: 92, child: _cover()),
                     ),
                   ],
