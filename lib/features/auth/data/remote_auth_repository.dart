@@ -110,7 +110,9 @@ class RemoteAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<Result<AuthAccount>> fetchAccount() async {
+  Future<Result<AuthAccount>> fetchAccount({bool forceRefresh = false}) async {
+    // Làm mới trả null (chưa đăng nhập, mất mạng, hết hạn) vẫn gọi GET /me: máy chủ quyết (TASK-018 FR-T018-2).
+    if (forceRefresh) await _identity.idToken(forceRefresh: true);
     var result = await _api.getMe();
     // Làm mới ID token tối đa 1 lần khi hết hạn (rule 04, account-api.md §2.3).
     if (result case Err(failure: UnauthenticatedFailure(code: _tokenExpired))) {

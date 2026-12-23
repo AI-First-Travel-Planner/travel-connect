@@ -75,3 +75,30 @@ Ghi nhận: Sang chốt "duyệt, commit spec(TASK-018)" → phiếu TASK-018 đ
 Ghi nhận: Sang chốt "ghim submodule specs rồi làm Bước 0" → ghim `specs/` ở `4dfdde2` (commit `fa819db chore(specs)`), rồi làm Bước 0 theo cách C của phiếu §0 trong worktree `travel-connect-merge-trial`. Không treo luật nào.
 - Lưu ý: `4dfdde2` (và `fcf2c94` của TASK-019) chưa push lên `travel-spec`. Clone khác sẽ không lấy được commit đang ghim cho tới khi nhánh `app/spec/master-plan-ui-mock` được push.
 - Nhánh gốc sau khi ghim: một phiên khác pull remote vào thành `348879a` (merge). Bước 0 gộp trên `348879a` với ui-v2 `5111439`.
+
+## Implement (23/12)
+
+- Đỏ: `b66dab3 test(TASK-018)` (thiếu `account_scope.dart`, `verify_email_banner.dart`, tham số `forceRefresh`).
+- Xanh: `AccountScope` ở `lib/app/`, `VerifyEmailBanner` ở `lib/core/widgets/`, `fetchAccount(forceRefresh:)`, RD-11 và RD-39 đọc dải nhắc từ scope, ARB thêm chuỗi gửi lại và lỗi theo mã.
+- Sửa hàm dựng `pumpScoped` của TC-03 trong `test/settings_screen_test.dart`: khi `busy` dùng `pump` thay `pumpAndSettle`, vì vòng xoay của nút busy chạy mãi nên `pumpAndSettle` hết giờ. Đây là sửa cách dựng test, không đổi giá trị mong đợi (hard rule #3 giữ nguyên); TC-01 đã dựng busy theo cùng cách. Bỏ import thừa ở `verify_email_banner_test.dart` theo `flutter analyze`.
+- Kiểm: `flutter analyze` sạch · `flutter test --coverage` 950 xanh, 18 bỏ qua · coverage toàn hệ 92.1%, tạo chuyến 96.4%, hồ sơ và xoá tài khoản 93.7% · `flutter build apk --flavor dev --debug` đạt · `check-android.sh devDebug` đạt.
+- Còn lại: review bằng agent `reviewer`, rồi `/finish-task`.
+
+## Review (23/12): APPROVE
+
+- Diff `cae77cc..63beb14`, AC-01..AC-09 đủ code và test, 14 file trong §12, không gọi API trong widget, không log.
+- Minor (chưa sửa): (1) `trips_screen.dart:91` khoảng đệm số cứng, nên dùng token; (2) `app.dart:213` 403 `ACCOUNT_NOT_REGISTERED` lúc mở app vẫn đặt `expired=true`: cố ý, giữ hành vi BUG-011, AC-07 chỉ áp cho đọc lại và gửi lại, đừng sửa ngược; (3) chưa có test khoá việc đổi key sau 503/429 (code đúng `account-api.md:363`); (4) `app.dart:165` lần resumed bị bỏ nếu lần đọc lúc mở app chưa xong, hiếm.
+- TC-09 (E2E staging) để sau theo phiếu.
+
+## Sửa minor sau review (23/12)
+
+Ghi nhận: Sang chốt "Sửa rồi finish" → sửa minor 1 và 3, ghi minor 2 và 4 vào PR, rồi `/finish-task`. Không treo luật nào.
+- (1) `trips_screen.dart` khoảng đệm dải nhắc dùng `AppSize.layoutGutter`, `AppSpace.s2` (cùng giá trị 16/8, không đổi giao diện).
+- (3) `account_scope_test.dart` thêm 3 test: sau 503 `ACCOUNT_EMAIL_SEND_FAILED`, 503 `COMMON_SERVICE_UNAVAILABLE`, 429 `COMMON_RATE_LIMITED` bấm lại dùng key mới. Code đã đúng từ `63beb14` nên test xanh ngay; đây là test khoá hành vi, không phải vòng đỏ-xanh.
+- Kiểm: `flutter analyze` sạch · 953 xanh, 18 bỏ qua · coverage giữ 92.1%.
+
+## Finish (23/12)
+
+- DoD: analyze sạch · 953 xanh, 18 bỏ qua · coverage 92.1% / 96.4% / 93.7% · build debug, `check-android.sh devDebug`, build release AAB đạt · review APPROVE hai lần.
+- Spec ghim `7719100` (travel-spec `main`, có TASK-018).
+- PR #60 `(app) feat(TASK-018)` vào `main`. Chờ CI và Sang đọc kỹ phần phiên đăng nhập trong `app.dart`.

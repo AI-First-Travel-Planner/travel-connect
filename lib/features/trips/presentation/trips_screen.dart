@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/account_scope.dart';
 import '../../../app/app_state.dart';
 import '../../../app/launch_store.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -7,6 +8,7 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/verify_email_banner.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -61,12 +63,33 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
               onPressed: () => _showCreate(context),
               child: const Icon(Icons.add),
             ),
-      body: AsyncStateView<TripListResult>(
-        value: value,
-        onRetry: () => ref.invalidate(provider),
-        // RD-11b có thêm câu hướng dẫn và hành động phụ.
-        isEmpty: (_) => false,
-        data: (page) => page.items.isEmpty ? _empty() : _list(page.items),
+      body: Column(
+        children: [
+          _verifyBanner(),
+          Expanded(
+            child: AsyncStateView<TripListResult>(
+              value: value,
+              onRetry: () => ref.invalidate(provider),
+              // RD-11b có thêm câu hướng dẫn và hành động phụ.
+              isEmpty: (_) => false,
+              data: (page) => page.items.isEmpty ? _empty() : _list(page.items),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Dải nhắc xác minh (RD-72d) trên cùng thân màn, ở mọi nhánh danh sách. Chữ lớn thì cuộn trong
+  /// phần trên màn, không đẩy danh sách ra ngoài.
+  Widget _verifyBanner() {
+    final account = AccountScope.maybeOf(context);
+    if (account == null || !account.showVerifyBanner) return const SizedBox.shrink();
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.4),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter, vertical: AppSpace.s2),
+        child: VerifyEmailBanner(busy: account.busy, onResend: () => account.resend(context)),
       ),
     );
   }

@@ -32,7 +32,9 @@ abstract interface class AuthRepository {
     String? idempotencyKey,
   });
 
-  Future<Result<AuthAccount>> fetchAccount();
+  /// Đọc tài khoản (`GET /api/app/v1/account/me`). [forceRefresh] làm mới ID token trước,
+  /// vì claim `email_verified` chỉ đổi sau khi làm mới (`account-api.md` §2.10).
+  Future<Result<AuthAccount>> fetchAccount({bool forceRefresh = false});
 
   Future<Result<AuthAccount>> updateDisplayName(String displayName);
 

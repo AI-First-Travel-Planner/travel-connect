@@ -203,4 +203,27 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get tripsManage => 'Quản lý chuyến đi';
+
+  @override
+  String authVerificationResentTo(String email) {
+    return 'Đã gửi lại email xác minh tới $email.';
+  }
+
+  @override
+  String get authEmailAlreadyVerified => 'Email đã được xác minh.';
+
+  @override
+  String get authEmailSendFailed => 'Chưa gửi được email, vui lòng thử lại.';
+
+  @override
+  String get commonRateLimited =>
+      'Bạn thao tác quá nhanh, vui lòng thử lại sau.';
+
+  @override
+  String get commonServiceUnavailable =>
+      'Dịch vụ tạm thời gián đoạn, vui lòng thử lại.';
+
+  @override
+  String get commonIdempotencyInProgress =>
+      'Yêu cầu trước đang được xử lý, vui lòng chờ.';
 }
