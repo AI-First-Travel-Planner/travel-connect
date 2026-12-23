@@ -256,14 +256,14 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 - **Nguồn:** F-12; UF-13; RD-39e, 05f.
 
 ### FR-TK-13 — Dùng khi mất mạng
-- **Mô tả:** Người dùng tải trước từng chuyến để xem khi mất mạng. Thay đổi lúc mất mạng xếp hàng theo thao tác, có mạng thì tự gửi. Hoạt động mà người khác cũng sửa thì hỏi người dùng giữ bản nào. Phần cần mạng thì báo rõ.
+- **Mô tả:** Người dùng tải trước từng chuyến để xem khi mất mạng. Thay đổi lúc mất mạng xếp hàng theo thao tác, có mạng thì tự gửi. Người khác đã lưu lịch trong lúc mất mạng (khác `version` của lịch, NFR-13) thì không gửi đè: tải bản mới, báo người dùng những thay đổi chưa gửi được để làm lại nếu vẫn muốn. Phần cần mạng thì báo rõ.
 - **Actor:** EU.
 - **Input/Output:** Tải trước → bản lưu trên máy có thời điểm tải. Thao tác lúc mất mạng → hàng đợi. Có mạng → gửi; xung đột → hỏi.
 - **AC:**
   - AC-TK-13.1 — Given chuyến đã tải trước When mất mạng Then xem và sửa được; danh sách chuyến ghi rõ chuyến nào dùng được (RD-39i).
   - AC-TK-13.2 — Given đang mất mạng When mở phần cần mạng (AI, Khám phá) Then hiện RD-39k, không hiện lỗi chung.
   - AC-TK-13.3 — Given hàng đợi có thay đổi When có mạng lại Then gửi theo đúng thứ tự thao tác, mỗi thao tác giữ khoá chống trùng.
-  - AC-TK-13.4 — Given người khác đã lưu lịch sau lần mình tải (khác `version` của lịch, NFR-13) When gửi Then hiện RD-39h cho chọn bản giữ, không tự chọn.
+  - AC-TK-13.4 — Given người khác đã lưu lịch sau lần mình tải (khác `version` của lịch, NFR-13) When gửi hàng đợi Then không gửi đè: tải bản mới nhất, dừng các thao tác còn trong hàng đợi của chuyến đó, hiện RD-39h liệt kê những thay đổi chưa gửi được để người dùng làm lại trên bản mới nếu vẫn muốn; không tự chọn (AC-LT-25.7; Sang chốt 23/12, theo staging; bản trước: chọn bản giữ).
   - AC-TK-13.5 — Given bản lưu trên máy When lưu Then được mã hoá (journal mục 9).
 - **Business rules áp dụng:** R-00.4, R-07.6.
 - **Phụ thuộc:** FR-CD-47.
@@ -741,7 +741,7 @@ Quyền chung của nhóm C: Chủ chuyến và Người sửa sửa lịch; Ng�
 - **Actor:** EU (thành viên chuyến).
 - **AC:**
   - AC-CD-47.1 — Given chưa có thay đổi Then ghi "Chưa có hoạt động" và "Những gì người khác thêm hoặc sửa trong chuyến sẽ hiện ở đây."
-  - AC-CD-47.2 — Given hai người cùng sửa lịch (khác `version` của lịch, AC-LT-25.7) Then báo trên lịch trình (RD-13m), người dùng chọn bản giữ; không ai mất phần mình sửa mà không biết (R-07.6).
+  - AC-CD-47.2 — Given hai người cùng sửa lịch (khác `version` của lịch, AC-LT-25.7) Then không ghi đè: báo trên lịch trình (RD-13m), tải bản mới, người dùng làm lại thay đổi của mình nếu vẫn muốn; không ai mất phần mình sửa mà không biết (R-07.6).
   - AC-CD-47.3 — Given hai người sửa hai hoạt động khác nhau Then người lưu sau vẫn gặp xung đột theo `version` của lịch (AC-LT-25.7); không ai mất phần mình sửa mà không biết (Sang chốt 23/12, theo staging; bản trước: không xung đột, cả hai cùng lưu).
   - AC-CD-47.4 — Given sửa lúc mất mạng rồi có mạng lại Then áp dụng như AC-CD-47.2 (R-00.4, RD-39h).
 - **Business rules áp dụng:** R-07.6, R-00.4, NFR-13, NFR-14.
@@ -1540,6 +1540,7 @@ Tầng ràng buộc: 90 mã F của FL v1.6. Đủ 7 nhóm:
 | RD-14c | Thay bốn ô chọn phần bằng hai công tắc "Ngày đi", "Chi phí"; lịch trình luôn hiện | AC-CD-48.3 (Sang chốt 23/12) |
 | RD-08 (chép) | Thêm bước hỏi ngày đi và ngân sách trước khi chép | AC-KP-64.2 (Sang chốt 23/12) |
 | RD-13m | Câu xung đột theo cả lịch: người khác vừa lưu lịch, tải bản mới, không ghi đè | AC-LT-25.7 (Sang chốt 23/12) |
+| RD-39h | Thay màn "chọn bản giữ" bằng danh sách thay đổi chưa gửi được (lúc mất mạng) để làm lại trên bản mới | AC-TK-13.4 (Sang chốt 23/12) |
 | RD-01 | Gửi từ Trang chủ khi chưa chọn số người: thêm bước hỏi số người một lần như RD-31m (prototype chỉ hỏi ở RD-31) | R-03.2, UF-03 |
 
 **Hạng mục kỹ thuật cần ADR-AP (rule 02, hard rule #5 và #6):** chưa chọn package, chưa ghim, chưa duyệt.

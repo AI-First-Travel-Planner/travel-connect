@@ -24,6 +24,9 @@ Sau đó Sang: "ok, sửa PRD ở PR riêng". Không treo hard rule nào: PRD �
 - NFR-17: khoá đăng nhập do Firebase đặt.
 - AC-LT-25.7, RD-13m: bỏ lựa chọn "áp lại thay đổi lên bản mới" (có thể đè bản mới), theo `itinerary-api.md` §2.8 "tải lại, không ghi đè". AC-CD-48.4: bỏ "lối tắt Ngày đi" (UX chưa có trong RD-14c).
 
+## Sửa theo review lần 2 (trên `5f0a355`, CHANGES-REQUESTED)
+- Ba chỗ còn "chọn bản giữ", đổi theo "tải lại, không ghi đè" (`itinerary-api.md` §2.8): mô tả FR-TK-13, AC-TK-13.4 (hàng đợi lúc mất mạng: dừng thao tác còn lại của chuyến, RD-39h liệt kê thay đổi chưa gửi được để làm lại), AC-CD-47.2. Thêm việc design RD-39h ở Mục 11. Cách xử lý hàng đợi là suy luận theo quyết định, cần Sang duyệt.
+
 ## Không sửa, vì PRD không ghi
 - Tối ưu đồng bộ: PRD không ghi chạy nền; AC-LT-34.1 "đang tính" vẫn đúng.
 - App Links: PRD đã ghi không App Links (AC-CD-48.6, OQ-23).
