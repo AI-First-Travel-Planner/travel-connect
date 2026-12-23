@@ -1,0 +1,56 @@
+# Handoff cho Backend · Lịch trình theo bộ RD: field của hoạt động và route sửa từng thao tác
+
+> Gửi: Backend TL (`travel-backend`). Người yêu cầu: Sang, chốt 23/12/2026. Ghi vết: `docs/progress/journal/2026-12-23-plan-noi-backend-luong-chuyen.md`.
+> Đặc tả đã có, không cần viết lại: `travel-connect` `docs/rd-spec/api-contracts/itinerary.md` v0.1-draft (gọi tắt **RD**). Bản backend đang chạy khớp `itinerary-api.md` v0.11 (gọi tắt **GĐ1**).
+> Đối chiếu trên `travel-backend` `origin/main` `47385e4` (21/12): `ItineraryController.java`, `ItineraryResponse.java`.
+
+## Vì sao cần
+
+App đã có màn RD-57 (chi tiết hoạt động) và RD-63 (lịch từng ngày) gồm ghi chú, ngân sách riêng, nơi dự phòng, xoá, đổi thứ tự, hoàn tác (TASK-028, 029). Các màn này đang chạy trên dữ liệu giả vì backend chưa có field và route tương ứng. TASK-051 sẽ cho app đọc lịch trình thật qua `GET`. Khi backend chưa có các phần dưới đây, app phải ẩn hoặc báo "chưa hỗ trợ".
+
+## Cần thêm
+
+### A. Field trong `GET …/itinerary` (RD §2.1, §3.3): additive, không phá client GĐ1
+
+| Field (`Activity`) | Kiểu | Null | RD | Màn dùng |
+|---|---|---|---|---|
+| `version` | integer ≥ 1 | — | §3.3 | RD-57, mọi thao tác sửa (409 theo hoạt động) |
+| `position` | integer từ 1 | — | §3.3, §2.1 quy tắc 2 | RD-63 thứ tự, độc lập với giờ (CQ-C01) |
+| `kind` | `attraction` · `dining` · `lodging` · `tour` | — | §3.3 | RD-63, RD-57 |
+| `durationMinutes` | integer | ✔ | §3.3 | RD-57 đổi giờ |
+| `backup` | `{ place: Place }` | ✔ | §3.3 | RD-57f nơi dự phòng |
+| `note` | string ≤ 500 (PII, không log) | ✔ | §3.3 | RD-57c ghi chú |
+| `budgetVnd` | integer > 0 | ✔ | §3.3 | RD-57h ngân sách riêng, chi phí |
+| `warnings[].suggestedStartTime` | `HH:mm` | ✔ | §3.3 | RD-57 gợi ý giờ |
+| `Place.origin` | `catalog` · `user_manual` · `user_pinned` | — | §3.3 | RD-57 |
+| `unscheduledSuggestions[].id` | UUIDv7 | — | §3.2 | RD-63 gợi ý chưa xếp giờ |
+
+Ngày không có hoạt động vẫn nằm trong `days` với `activities = []` (RD §2.1 quy tắc 1).
+
+### B. Route sửa theo thao tác (RD §2.4 → §2.8, §2.19), trả `ItineraryResult` (§3.1)
+
+Xếp theo thứ tự app cần:
+
+| # | Route | RD | App gọi ở |
+|---|---|---|---|
+| 1 | `PATCH …/itinerary/activities/{activityId}` merge patch: `version`, `date`, `startTime`, `durationMinutes`, `isPinned`, `note`, `budgetVnd`, `backupPlaceId` | §2.4 | RD-57 đổi giờ, chuyển ngày, cố định, ghi chú, ngân sách, dự phòng |
+| 2 | `DELETE …/itinerary/activities/{activityId}?version=` | §2.5 | RD-57 xoá |
+| 3 | `POST …/itinerary/undo` (`undoToken`, `Idempotency-Key`) | §2.19 | Thanh báo Hoàn tác 5 giây |
+| 4 | `PUT …/itinerary/days/{date}/order` (`items[{activityId, version}]`) | §2.6 | RD-63i kéo đổi thứ tự |
+| 5 | `POST …/itinerary/activities/{activityId}/backup-swap` (`version`) | §2.8 | RD-57f đổi sang dự phòng |
+| 6 | `GET /place/trips/{tripId}/places` | §2.2 | Chọn nơi dự phòng, thêm nơi |
+
+Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.currentActivity`, `ITINERARY_NO_BACKUP`, `ITINERARY_UNDO_EXPIRED` 410, `ITINERARY_UNDO_CONFLICT` 409, `ITINERARY_NOTE_TOO_LONG`, `ITINERARY_BUDGET_NOT_POSITIVE`, `ITINERARY_BACKUP_NOT_ALLOWED`.
+
+`PUT …/activities` (cả danh sách) và `PATCH` chỉ `isPinned` của GĐ1 giữ được hay bỏ là việc Backend chọn. RD §2.4 ghi rõ đây là thay đổi breaking với client GĐ1. App chưa gọi hai route này.
+
+## Cần Backend trả lời
+
+1. Nhận A, B không, và đợt nào. A tách làm trước được không? A là additive, app đọc được ngay.
+2. Có đổi gì so với RD thì sửa RD trước (Backend là provider), app làm theo bản đã sửa.
+3. Khi lên staging, báo sha để app chạy `test/staging` đối chiếu.
+
+## Phía app trong lúc chờ
+
+- TASK-051 đọc `GET` theo GĐ1. Các field ở mục A đọc là tuỳ chọn; vắng thì ẩn phần tương ứng, không dùng dữ liệu giả.
+- Nút sửa trên RD-57, RD-63 báo "chưa hỗ trợ" cho tới khi có route ở mục B (phiếu 1.2).
