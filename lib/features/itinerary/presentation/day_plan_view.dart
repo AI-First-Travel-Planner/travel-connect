@@ -33,6 +33,7 @@ class DayPlanView extends StatefulWidget {
     this.onTabs,
     this.coverKey,
     this.onChoose,
+    this.choosing = false,
     this.onRedo,
     this.tripId,
     this.serverBacked = false,
@@ -54,6 +55,9 @@ class DayPlanView extends StatefulWidget {
   /// Chọn lịch này / lên lịch lại từ màn đang xem phương án.
   final VoidCallback? onChoose;
   final VoidCallback? onRedo;
+
+  /// Đang gửi lựa chọn: khoá nút "Chọn lịch này", có vòng chờ.
+  final bool choosing;
 
   /// Có khi là lịch đã lưu: bấm một nơi mở RD-57 (TASK-028).
   final String? tripId;
@@ -575,6 +579,7 @@ class DayPlanViewState extends State<DayPlanView> {
                   Expanded(
                     child: AppButton(
                       label: L10n.chooseThisPlan,
+                      busy: widget.choosing,
                       onPressed: widget.onChoose ?? () => Navigator.of(context).pop('choose'),
                     ),
                   ),
