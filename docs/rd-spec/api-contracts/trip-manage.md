@@ -1,5 +1,5 @@
 ---
-version: v0.1-draft
+version: v0.2-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -59,6 +59,18 @@ calls_ai: no
 
 ## 2. Endpoint
 
+### 2.0 Đối chiếu backend staging (22/12/2026)
+
+| § | Staging | Ghi chú |
+|---|---|---|
+| 2.1 | `GET /trip/trips?limit&offset` | `TripSummary` của staging (`trip-api.md` v0.2 §3.5); chưa chia nhóm thời gian, chưa lọc. App tự nhóm theo `startDate`, `endDate` |
+| 2.2 | — | Xem trước khi xoá: chưa có |
+| 2.3 | `DELETE /trip/trips/{tripId}` | Trả `{id, deletedAt}` |
+| 2.4 đến 2.12 | — | Ảnh bìa, ghi chú, việc cần làm, kỷ niệm: chưa có |
+
+Shape: `trip-api.md` v0.2 §2.3, §2.6 (đã ký). Khi vênh, theo contract đã ký.
+
+
 ### 2.1 `GET /api/app/v1/trip/trips` — danh sách chuyến của tôi
 
 - **Mục đích:** trả mọi chuyến người gọi là thành viên, kèm nhóm thời gian, nhãn trạng thái lịch và việc kế tiếp.
@@ -107,7 +119,7 @@ calls_ai: no
 - **Hiện trạng Backend (24ed059):** có `GET /trip/trips` GĐ1, chưa có các field mới và chưa có thành viên.
 - **Đã chốt 17/12/2026:** CQ-D01.
 
-### 2.2 `GET /api/app/v1/trip/trips/{tripId}/deletion-preview` — xem trước điều sẽ mất khi xoá
+### 2.2 `GET /api/app/v1/trip/trips/{tripId}/deletion-preview` — xem trước điều sẽ mất khi xoá `[chưa có trên staging]`
 
 - **Mục đích:** để RD-11f nói rõ "dữ liệu mất" và "cả nhóm mất chuyến" trước khi hỏi xác nhận.
 - **Phủ:** AC-CD-41.2, 41.3, 41.4 · R-10.4.
@@ -155,7 +167,7 @@ calls_ai: no
 - **Hiện trạng Backend (24ed059):** có `DELETE /trip/trips/{tripId}` GĐ1, chưa kiểm vai trò, chưa có dữ liệu cộng tác để xoá theo.
 - **Đã chốt 17/12/2026:** CQ-D02.
 
-### 2.4 `PUT /api/app/v1/trip/trips/{tripId}/cover` và `DELETE …/cover` — đặt hoặc bỏ ảnh bìa
+### 2.4 `PUT /api/app/v1/trip/trips/{tripId}/cover` và `DELETE …/cover` — đặt hoặc bỏ ảnh bìa `[chưa có trên staging]`
 
 - **Mục đích:** đổi ảnh bìa của chuyến, hoặc quay về ảnh mặc định.
 - **Phủ:** AC-CD-42.1, 42.2 · NFR-03.
@@ -179,7 +191,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** ảnh có thể chứa người; chỉ thành viên chuyến và người xem chuyến theo mức chia sẻ ([share.md](share.md)) thấy được.
 - **Khác GĐ1:** **endpoint mới**. Phụ thuộc `media.md`.
 
-### 2.5 `GET /api/app/v1/trip/trips/{tripId}/notes` — danh sách ghi chú và việc cần làm
+### 2.5 `GET /api/app/v1/trip/trips/{tripId}/notes` — danh sách ghi chú và việc cần làm `[chưa có trên staging]`
 
 - **Mục đích:** hiện ghi chú và việc cần làm của chuyến.
 - **Phủ:** AC-CD-43.1.
@@ -202,7 +214,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** `text` có thể chứa thông tin cá nhân (mã đặt phòng, số điện thoại), coi là PII, không ghi log.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.6 `POST /api/app/v1/trip/trips/{tripId}/notes` — thêm ghi chú hoặc việc cần làm
+### 2.6 `POST /api/app/v1/trip/trips/{tripId}/notes` — thêm ghi chú hoặc việc cần làm `[chưa có trên staging]`
 
 - **Mục đích:** lưu một ghi chú hoặc một việc cần làm.
 - **Phủ:** AC-CD-43.2.
@@ -226,7 +238,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** như §2.5.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.7 `PATCH /api/app/v1/trip/trips/{tripId}/notes/{noteId}` — sửa nội dung hoặc đánh dấu xong
+### 2.7 `PATCH /api/app/v1/trip/trips/{tripId}/notes/{noteId}` — sửa nội dung hoặc đánh dấu xong `[chưa có trên staging]`
 
 - **Mục đích:** đổi nội dung, hoặc bật tắt `done` của một việc cần làm.
 - **Phủ:** AC-CD-43.2.
@@ -245,7 +257,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** như §2.5.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.8 `DELETE /api/app/v1/trip/trips/{tripId}/notes/{noteId}` — xoá ghi chú
+### 2.8 `DELETE /api/app/v1/trip/trips/{tripId}/notes/{noteId}` — xoá ghi chú `[chưa có trên staging]`
 
 - **Mục đích:** xoá một ghi chú hoặc việc cần làm.
 - **Phủ:** AC-CD-43.2 (báo "Đã xoá").
@@ -257,7 +269,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** xoá hẳn.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.9 `GET /api/app/v1/trip/trips/{tripId}/memories` — danh sách kỷ niệm
+### 2.9 `GET /api/app/v1/trip/trips/{tripId}/memories` — danh sách kỷ niệm `[chưa có trên staging]`
 
 - **Mục đích:** hiện ảnh của chuyến kèm tiêu đề và lời kể, gồm cả ảnh từ bài check-in gắn chuyến.
 - **Phủ:** AC-CD-44.1, 44.3 · R-09.7.
@@ -282,7 +294,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** ảnh người dùng chụp là PII; toạ độ GPS đã bị bỏ khi tải lên (R-09.7). Tiêu đề, lời kể là PII, không ghi log.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.10 `POST /api/app/v1/trip/trips/{tripId}/memories` — thêm ảnh kỷ niệm
+### 2.10 `POST /api/app/v1/trip/trips/{tripId}/memories` — thêm ảnh kỷ niệm `[chưa có trên staging]`
 
 - **Mục đích:** gắn một ảnh đã tải lên vào Kỷ niệm của chuyến.
 - **Phủ:** AC-CD-44.2 · NFR-03.
@@ -307,7 +319,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** như §2.9. Ảnh được kiểm nội dung trước khi người khác ngoài chuyến thấy (NFR-03) `[phụ thuộc FR-NN-87]`.
 - **Khác GĐ1:** **endpoint mới**. Phụ thuộc `media.md`.
 
-### 2.11 `PATCH /api/app/v1/trip/trips/{tripId}/memories/{memoryId}` — sửa tiêu đề và lời kể
+### 2.11 `PATCH /api/app/v1/trip/trips/{tripId}/memories/{memoryId}` — sửa tiêu đề và lời kể `[chưa có trên staging]`
 
 - **Mục đích:** đổi tiêu đề hoặc lời kể của một ảnh.
 - **Phủ:** AC-CD-44.1.
@@ -326,7 +338,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** như §2.9.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.12 `DELETE /api/app/v1/trip/trips/{tripId}/memories/{memoryId}` — xoá ảnh kỷ niệm
+### 2.12 `DELETE /api/app/v1/trip/trips/{tripId}/memories/{memoryId}` — xoá ảnh kỷ niệm `[chưa có trên staging]`
 
 - **Mục đích:** xoá một ảnh khỏi Kỷ niệm.
 - **Phủ:** AC-CD-44.2 (báo "Đã xoá ảnh").
@@ -463,6 +475,7 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.2-draft | 22/12/2026 | Đối chiếu backend staging (Sang chốt 22/12/2026): danh sách và xoá chuyến có, offset; các mục còn lại ghi `[chưa có trên staging]` | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm D phần 1: danh sách chuyến theo nhóm thời gian, xem trước và xoá chuyến, ảnh bìa, ghi chú và việc cần làm, kỷ niệm. Nguồn: PRD v0.8 FR-CD-40 đến 44. Chờ duyệt | Chưa. Đổi shape và hành vi `GET`, `DELETE /trip/trips`, cần CASC-E khi nhận |
 
 ## 7. Câu hỏi mở của file này

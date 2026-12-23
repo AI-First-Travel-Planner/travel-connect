@@ -1,5 +1,5 @@
 ---
-version: v0.1-draft
+version: v0.2-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -22,7 +22,8 @@ calls_ai: no
 
 ### 1.2 Quy ước áp dụng cho file này
 
-- **Đường dẫn:** domain `safety` (`/api/app/v1/safety/…`). Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
+- **Đường dẫn:** theo staging, nằm ở domain `community` (`/api/app/v1/community/…`), khớp `community-api.md` v0.1.3 §2.3, §2.4 đã ký. Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2. Danh sách: `limit`, `offset`, `pagination` (README §1.5).
+- **Mã lỗi:** theo staging, dùng `COMMUNITY_*` (§4). Mã `SAFETY_*` của bản trước chỉ còn cho phần `[chưa có trên staging]`.
 - **Ẩn** là quyền riêng của người ẩn: chỉ **mình** không thấy nữa; người kia không biết. **Chặn** là hai chiều (R-12.1).
 - **Chặn nhau (R-12.1, AC-KP-71.1)**: hai người không thấy bài, trang, bình luận, tin nhắn, kết quả tìm kiếm của nhau; không theo dõi, không nhắn, không mời vào chuyến. Mọi endpoint của nhóm E coi người kia là **không tồn tại**: `404 *_NOT_FOUND`; Backend **không bao giờ** nói là do chặn. Người bị chặn **không được báo**.
 - **Chặn gỡ theo dõi hai chiều** (AC-KP-69.2); bỏ chặn **không** tự theo dõi lại.
@@ -52,131 +53,125 @@ calls_ai: no
 
 ## 2. Endpoint
 
-### 2.1 `PUT`, `DELETE /api/app/v1/safety/hidden-posts/{postId}` — ẩn, bỏ ẩn một bài
+### 2.1 `PUT`, `DELETE /api/app/v1/community/hidden-posts/{postId}` — ẩn, bỏ ẩn một bài
 
 - **Mục đích:** ẩn một bài khỏi bảng tin và trang của người khác với riêng mình; bỏ ẩn để hoàn tác.
-- **Phủ:** FR-KP-71 (ẩn bài) · R-12.1.
+- **Phủ:** FR-KP-71 (ẩn bài) · R-12.1 · AC-KP-61.3.
 - **Màn gọi và luồng:** thẻ bài ở Khám phá; app hiện thanh "Đã ẩn bài này" kèm Hoàn tác.
 - **Auth:** Bearer.
-- **Response `200`:** `{ "postId": "…", "hidden": true }` (bỏ ẩn: `false`).
-- **Quy tắc nghiệp vụ:** PUT hai lần, DELETE hai lần đều `200` (idempotent). Ẩn bài của chính mình: `422 SAFETY_SELF_TARGET`. Bài không còn hiện hoặc của người đã chặn nhau: `404 FEED_POST_NOT_FOUND`. Ẩn không đổi gì với người khác, không báo cho tác giả. Bài ẩn không hiện ở bảng tin, trang tác giả, tìm kiếm, bản đồ khám phá của mình; vẫn mở được nếu có đường dẫn trực tiếp hợp lệ `[Sang chốt 17/12/2026 — CQ-E16]`.
-- **Lỗi:** `FEED_POST_NOT_FOUND` 404 · `SAFETY_SELF_TARGET` 422.
+- **Response `200`:** PUT `{ "isHidden": true }` · DELETE `{ "isHidden": false }`.
+- **Quy tắc nghiệp vụ:** PUT hai lần, DELETE hai lần đều `200` (idempotent). `{postId}` là `sharedTripId` (staging chỉ có bài là chuyến chia sẻ; bài check-in khi có dùng cùng endpoint). Ẩn không đổi gì với người khác, không báo cho tác giả. Bài ẩn không hiện ở bảng tin, trang tác giả, tìm kiếm, bản đồ khám phá của mình; vẫn mở được nếu có đường dẫn trực tiếp hợp lệ `[Sang chốt 17/12/2026 — CQ-E16]`. Ẩn bài của chính mình: `[chưa có trên staging]` (bản trước đề xuất `422 SAFETY_SELF_TARGET`).
+- **Lỗi:** `COMMUNITY_POST_NOT_FOUND` 404.
 - **Dữ liệu và quyền riêng tư:** cặp (người ẩn, bài) là dữ liệu riêng; không lộ cho tác giả.
-- **Khác GĐ1:** **endpoint mới**.
+- **Staging:** có. `community-api.md` §2.3.
 
-### 2.2 `PUT`, `DELETE /api/app/v1/safety/hidden-authors/{accountId}` — ẩn, bỏ ẩn mọi bài của một người
+### 2.2 `PUT`, `DELETE /api/app/v1/community/hidden-authors/{accountId}` — ẩn, bỏ ẩn mọi bài của một người
 
 - **Phủ:** FR-KP-71 (ẩn mọi bài của một người). **Màn:** RD-08, thẻ bài.
 - **Auth:** Bearer.
-- **Response `200`:** `{ "accountId": "…", "hidden": true }`.
-- **Quy tắc nghiệp vụ:** chỉ ẩn **bài** (check-in, chuyến chia sẻ) của người đó khỏi mọi danh sách của mình; vẫn xem trang, vẫn theo dõi, nhắn, mời. Idempotent. Chính mình: `422 SAFETY_SELF_TARGET`. Người đã chặn nhau hoặc không có: `404 PROFILE_NOT_FOUND`.
-- **Lỗi:** `PROFILE_NOT_FOUND` 404 · `SAFETY_SELF_TARGET` 422.
-- **Khác GĐ1:** **endpoint mới**.
+- **Response `200`:** PUT `{ "isHidden": true }` · DELETE `{ "isHidden": false }`. Trạng thái hiện ở `Profile.isAuthorHidden` ([profile.md](profile.md) §3).
+- **Quy tắc nghiệp vụ:** chỉ ẩn **bài** của người đó khỏi mọi danh sách của mình; vẫn xem trang, vẫn theo dõi, nhắn, mời. Idempotent.
+- **Lỗi:** `COMMUNITY_PROFILE_NOT_FOUND` 404.
+- **Staging:** có. `community-api.md` §2.3.
 
-### 2.3 `PUT /api/app/v1/safety/blocks/{accountId}` — chặn
+### 2.3 `PUT /api/app/v1/community/blocks/{accountId}` — chặn
 
 - **Phủ:** AC-KP-71.1, AC-KP-69.2 · R-12.1.
 - **Màn gọi và luồng:** RD-08g, sau bước hỏi xác nhận; app báo "Đã chặn <tên>".
 - **Auth:** Bearer.
-- **Response `200`:** `{ "block": BlockedPerson }` (§3.1).
+- **Response `200`:** `{ "isBlocked": true }`.
 - **Quy tắc nghiệp vụ:**
-  1. Hiệu lực ngay, hai chiều (§1.2). Cùng giao dịch: bỏ theo dõi **cả hai chiều**; huỷ lời mời và yêu cầu vào chuyến đang chờ giữa hai người; hết lời mời nhắn tin đang mở.
+  1. Hiệu lực ngay, hai chiều (§1.2). Bỏ theo dõi **cả hai chiều**. Huỷ lời mời, yêu cầu vào chuyến, lời mời nhắn tin đang chờ giữa hai người: `[chưa có trên staging]` (staging chưa có chuyến chung, chat).
   2. Chặn lại người đã chặn: `200`, không đổi (idempotent).
-  3. Chặn chính mình: `422 SAFETY_SELF_TARGET`.
+  3. Chặn chính mình: `422 COMMUNITY_BLOCK_SELF`.
   4. Chặn không **xoá** bài hay bình luận đã đăng của ai; chúng chỉ ẩn với nhau.
   5. Thành viên chuyến chung: xem §1.2.
   6. Người bị chặn **không** nhận thông báo, không biết.
-- **Lỗi:** `PROFILE_NOT_FOUND` 404 (tài khoản không có) · `SAFETY_SELF_TARGET` 422 · `SAFETY_BLOCK_LIMIT_REACHED` 422 (quá 500 người `[Sang chốt 17/12/2026 — CQ-E16]`).
-- **Gọi lại và đồng thời:** idempotent theo cặp.
-- **Dữ liệu và quyền riêng tư:** danh sách chặn là dữ liệu riêng; không lộ ra người bị chặn dù gián tiếp (không có field "bị ai chặn").
-- **Khác GĐ1:** **endpoint mới**.
+  7. Giới hạn 500 người chặn `[Sang chốt 17/12/2026 — CQ-E16]`: `[chưa có trên staging]`.
+- **Lỗi:** `COMMUNITY_PROFILE_NOT_FOUND` 404 · `COMMUNITY_BLOCK_SELF` 422.
+- **Dữ liệu và quyền riêng tư:** danh sách chặn là dữ liệu riêng; không có field "bị ai chặn".
+- **Staging:** có. `community-api.md` §2.3.
 
-### 2.4 `DELETE /api/app/v1/safety/blocks/{accountId}` — bỏ chặn
+### 2.4 `DELETE /api/app/v1/community/blocks/{accountId}` — bỏ chặn
 
 - **Phủ:** AC-KP-71.2, AC-KP-69.2. **Màn:** RD-47e, 47f; app báo "Đã bỏ chặn <tên>". **Auth:** Bearer.
-- **Response `200`:** `{ "accountId": "…", "blocked": false }`.
-- **Quy tắc nghiệp vụ:** chỉ gỡ chặn **của mình**; nếu người kia **cũng** chặn mình thì hai người vẫn không thấy nhau (hai khối chặn độc lập). **Không** tự theo dõi lại. Chưa chặn: `200`.
-- **Lỗi:** `PROFILE_NOT_FOUND` 404 chỉ khi tài khoản đã xoá (khi đó dòng biến khỏi danh sách).
+- **Response `200`:** `{ "isBlocked": false }`.
+- **Quy tắc nghiệp vụ:** chỉ gỡ chặn **của mình**; nếu người kia **cũng** chặn mình thì hai người vẫn không thấy nhau. **Không** tự theo dõi lại. Chưa chặn: `200`.
+- **Lỗi:** `COMMUNITY_PROFILE_NOT_FOUND` 404.
+- **Staging:** có. `community-api.md` §2.3.
 
-### 2.5 `GET /api/app/v1/safety/blocks` — danh sách người đã chặn
+### 2.5 `GET /api/app/v1/community/me/blocks` — danh sách người đã chặn
 
 - **Phủ:** AC-KP-71.2. **Màn:** RD-47e (Quyền riêng tư). **Auth:** Bearer.
-- **Request:** query `limit` (1–50, mặc định 30), `cursor`.
-- **Response `200`:** `BlockedPerson[]` (§3.1), mới chặn trước, `page`.
+- **Request:** query `limit` (1–50, mặc định 20), `offset`.
+- **Response `200`:** `ProfileSummary[]` (§3.1), chặn gần nhất trước, kèm `pagination`.
 
 ```json
 { "success": true, "data": [
-  { "author": { "accountId": "01900000-0000-7000-8000-000000000a09", "username": "review.sieu.re", "displayName": "Review siêu rẻ", "avatar": null }, "blockedAt": "2027-01-08T09:00:00Z" } ],
-  "page": { "nextCursor": null, "hasMore": false } }
+  { "accountId": "01900000-0000-7000-8000-000000000a09", "displayName": "Review siêu rẻ", "username": "review.sieu.re", "isFollowing": false } ],
+  "pagination": { "limit": 20, "offset": 0, "total": 1 } }
 ```
 
-- **Quy tắc nghiệp vụ:** người đã xoá tài khoản biến khỏi danh sách. Chỉ danh sách **mình đã chặn**, không có "ai chặn mình".
-- **Khác GĐ1:** **endpoint mới**.
+- **Quy tắc nghiệp vụ:** người đã xoá tài khoản biến khỏi danh sách. Chỉ danh sách **mình đã chặn**. Ảnh đại diện, thời điểm chặn: `[chưa có trên staging]`.
+- **Staging:** có. `community-api.md` §2.3.
 
-### 2.6 `POST /api/app/v1/safety/reports` — báo cáo
+### 2.6 `POST /api/app/v1/community/reports` — báo cáo
 
-- **Mục đích:** báo cáo một người, bài, bình luận hoặc tin nhắn lên quản trị.
+- **Mục đích:** báo cáo một người, bài, bình luận (staging) hoặc tin nhắn (`[chưa có trên staging]`) lên quản trị.
 - **Phủ:** AC-KP-71.3, 71.4 · R-12.2.
-- **Màn gọi và luồng:** RD-08i đến 08l (người, bài, bình luận, tin nhắn), RD-60g; M03 chọn lý do; app báo "Đã gửi báo cáo".
+- **Màn gọi và luồng:** RD-08i đến 08l, RD-60g; M03 chọn lý do; app báo "Đã gửi báo cáo".
 - **Auth:** Bearer. **Header:** `Idempotency-Key` bắt buộc.
 - **Request:**
 
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
-| body | `targetKind` | enum | ✔ | `account` · `post` · `comment` · `message` | thường | |
-| body | `targetId` | UUIDv7 | ✔ | Mã đối tượng; với `message`, mã tin ([chat.md](chat.md) §3) | thường | |
-| body | `reason` | enum | ✔ | `impersonation` · `offensive` · `spam` · `wrong_place_info` · `other` | thường | Lý do ở M03 |
-| body | `note` | string \| null | — | ≤ 300 ký tự | PII | Bắt buộc khi `reason = other` `[Sang chốt 17/12/2026 — CQ-E16]` |
+| body | `targetType` | enum | ✔ | `account` · `post` · `comment`; `message` là `[chưa có trên staging]` | thường | |
+| body | `targetId` | UUIDv7 | ✔ | Mã đối tượng | thường | |
+| body | `reason` | enum | ✔ | `impersonation` · `offensive` · `spam` · `wrong_place_info`; `other` là `[chưa có trên staging]` | thường | Lý do ở M03 |
+| body | `note` | string \| null | — | ≤ 300 ký tự, bắt buộc khi `reason = other` `[chưa có trên staging]` | PII | |
 
 ```json
-{ "targetKind": "post", "targetId": "01900000-0000-7000-8000-0000000d1001", "reason": "spam", "note": null }
+{ "targetType": "post", "targetId": "01900000-0000-7000-8000-0000000d1001", "reason": "spam" }
 ```
 
-- **Response `201`:** `{ "reportId": "…", "createdAt": "…" }`. Nếu người này **đã báo đúng đối tượng** và báo cáo còn mở: `200` với `reportId` cũ (không tạo thêm; app vẫn báo "Đã gửi báo cáo").
+- **Response `201`:** `{ "reportId": "…", "createdAt": "…" }`. Người này **đã báo đúng đối tượng**: `200` với báo cáo cũ (không tạo thêm; app vẫn báo "Đã gửi báo cáo").
 - **Quy tắc nghiệp vụ:**
-  1. Nhiều người báo cùng một nội dung được **gộp một dòng** ở hàng chờ quản trị (AC-QT-80.1); mỗi người vẫn có báo cáo riêng để nhận kết quả.
-  2. `message`: Backend lưu **bản chụp một tin** (chữ, ảnh, người gửi, giờ) tại thời điểm báo; người gửi thu hồi sau đó không xoá bản chụp (R-12.2). Người báo phải đang là thành viên của cuộc trò chuyện chứa tin; không thì `404 CHAT_MESSAGE_NOT_FOUND`.
-  3. Báo cáo bài, bình luận của người đã chặn nhau: `404` (như không tồn tại). Báo chính mình: `422 SAFETY_SELF_TARGET`.
-  4. Báo xong **không tự ẩn** nội dung; muốn thì người dùng ẩn hoặc chặn riêng (§2.1, §2.3). App có thể đề nghị ngay sau khi báo.
-  5. Hạn mức: tối đa 20 báo cáo mỗi ngày mỗi tài khoản `[Sang chốt 17/12/2026 — CQ-E16]`.
-  6. Người bị báo **không** nhận gì cho tới khi quản trị ẩn nội dung hoặc khoá (§1.2); khi đó thông báo không nêu người báo.
+  1. Người bị báo không biết ai báo. Bình luận mình đã báo cáo không còn hiện với mình (RD-09h).
+  2. Nhiều người báo cùng nội dung gộp một dòng ở hàng chờ quản trị (AC-QT-80.1); mỗi người vẫn có báo cáo riêng để nhận kết quả.
+  3. Báo tin nhắn, lưu bản chụp một tin (R-12.2): `[chưa có trên staging]`.
+  4. Báo xong **không tự ẩn** nội dung; app có thể đề nghị ẩn hoặc chặn ngay sau đó (§2.1, §2.3).
+  5. Hạn mức 20 báo cáo mỗi ngày `[Sang chốt 17/12/2026 — CQ-E16]`: `[chưa có trên staging]`; khi có dùng `429 COMMON_RATE_LIMITED`.
 - **Lỗi:**
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |
 |---|---|---|---|
-| `SAFETY_TARGET_NOT_FOUND` | 404 | Đối tượng không còn hoặc không thấy được | Báo "Nội dung này không còn" |
-| `FEED_POST_NOT_FOUND`, `FEED_COMMENT_NOT_FOUND`, `PROFILE_NOT_FOUND`, `CHAT_MESSAGE_NOT_FOUND` | 404 | Theo `targetKind` | Như trên |
-| `SAFETY_SELF_TARGET` | 422 | Báo chính mình | Ẩn nút |
-| `SAFETY_REPORT_INVALID` | 422 | `reason` sai, thiếu `note` khi `other`. `fieldErrors` | Hiện tại ô |
-| `SAFETY_REPORT_LIMIT_EXCEEDED` | 429 | Quá hạn mức ngày. `details.resetsAt` | Báo giờ gửi lại |
+| `COMMUNITY_REPORT_TARGET_NOT_FOUND` | 404 | Đối tượng không còn hoặc không thấy được | Báo "Nội dung này không còn" |
+| `COMMUNITY_REPORT_SELF` | 422 | Báo chính mình | Ẩn nút |
+| `COMMON_VALIDATION_FAILED` | 422 | `targetType`, `reason` sai. `fieldErrors` | Hiện tại ô |
 | `COMMON_IDEMPOTENCY_*` | | | |
 
-- **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng báo cáo; báo trùng đối tượng ⇒ `200` như trên.
-- **Dữ liệu và quyền riêng tư:** `note` và bản chụp tin là PII; không ghi log. Quản trị chỉ thấy bản chụp đúng tin và `note`. Danh tính người báo không trả cho người bị báo ở bất kỳ endpoint nào.
-- **Khác GĐ1:** **endpoint mới**; liên quan hàng AD-02 (web quản trị, ngoài file này). Cần CR.
-- **Đã chốt 17/12/2026:** CQ-E16.
+- **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng báo cáo; báo trùng đối tượng ⇒ `200`.
+- **Dữ liệu và quyền riêng tư:** danh tính người báo không trả cho người bị báo ở bất kỳ endpoint nào.
+- **Staging:** có. `community-api.md` §2.4.
 
 ## 3. Mô hình dữ liệu
 
-### 3.1 `BlockedPerson`
+### 3.1 `ProfileSummary`
 
-| Field | Kiểu | Null | Nghĩa của null | Phân loại | Mô tả |
-|---|---|---|---|---|---|
-| `author` | `AuthorRef` | — | | PII | [profile.md](profile.md) §3.1 |
-| `blockedAt` | ISO UTC | — | | thường | |
+Theo staging: `{ accountId, displayName, username, isFollowing }` (`community-api.md` §3.2). Kiểu `BlockedPerson` của bản trước (`author`, `blockedAt`) bỏ để khớp staging.
 
 ### 3.2 Enum
 
 | Enum | Giá trị → nghĩa | Nguồn |
 |---|---|---|
-| `Report.targetKind` | `account` người · `post` bài · `comment` bình luận · `message` tin nhắn | AC-KP-71.3 |
-| `Report.reason` | `impersonation` giả làm người khác · `offensive` nội dung xúc phạm hoặc phản cảm · `spam` quảng cáo, làm phiền · `wrong_place_info` thông tin sai về địa điểm · `other` khác | M03, `man-08.js` |
+| `Report.targetType` | `account` người · `post` bài · `comment` bình luận · `message` tin nhắn `[chưa có trên staging]` | AC-KP-71.3 |
+| `Report.reason` | `impersonation` giả làm người khác · `offensive` nội dung xúc phạm hoặc phản cảm · `spam` quảng cáo, làm phiền · `wrong_place_info` thông tin sai về địa điểm · `other` khác `[chưa có trên staging]` | M03, `man-08.js` |
 
-Lý do `wrong_place_info` chỉ dùng cho `post`, `comment`; `impersonation` chỉ cho `account`; chọn sai loại thì `422 SAFETY_REPORT_INVALID`. App gặp giá trị lạ: README §1.1.
+Lý do `wrong_place_info` chỉ dùng cho `post`, `comment`; `impersonation` chỉ cho `account`; chọn sai loại thì `422 COMMON_VALIDATION_FAILED`. App gặp giá trị lạ: README §1.1.
 
 ### 3.3 Lỗi theo trường
 
-Khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường §2.6: `targetKind`, `targetId`, `reason`, `note`.
+Khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường §2.6: `targetType`, `targetId`, `reason`.
 
 ### 3.4 Lưu trữ và quyền riêng tư
 
@@ -188,19 +183,21 @@ Khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường §2.6: `targetKind`
 
 ## 4. Mã lỗi
 
-Mã chung: README §1.3. `FEED_*`: [feed.md](feed.md) §4. `PROFILE_NOT_FOUND`: [profile.md](profile.md) §4. `CHAT_MESSAGE_NOT_FOUND`: [chat.md](chat.md) §4.
+Mã chung: README §1.3. Theo staging (`community-api.md` §4):
 
 | Code | HTTP | messageVi | messageEn | App làm gì |
 |---|---|---|---|---|
-| `SAFETY_TARGET_NOT_FOUND` | 404 | Nội dung này không còn nữa. | This content is no longer available. | Đóng bảng báo cáo |
-| `SAFETY_SELF_TARGET` | 422 | Bạn không thể làm điều này với chính mình. | You can't do this to yourself. | Ẩn nút |
-| `SAFETY_REPORT_INVALID` | 422 | Báo cáo chưa hợp lệ. Bạn chọn lại lý do nhé. | The report isn't valid. | Hiện tại ô |
-| `SAFETY_REPORT_LIMIT_EXCEEDED` | 429 | Hôm nay bạn đã gửi nhiều báo cáo. Mai gửi tiếp nhé. | Daily report limit reached. | Báo giờ gửi lại |
-| `SAFETY_BLOCK_LIMIT_REACHED` | 422 | Danh sách chặn đã đầy. Bạn bỏ chặn bớt rồi thử lại. | Your block list is full. | Mở danh sách chặn |
+| `COMMUNITY_PROFILE_NOT_FOUND` | 404 | Không tìm thấy người dùng. | User not found. | Đóng trang người |
+| `COMMUNITY_POST_NOT_FOUND` | 404 | Không tìm thấy bài đăng. | Post not found. | Bỏ thẻ bài |
+| `COMMUNITY_BLOCK_SELF` | 422 | Bạn không thể tự chặn mình. | You cannot block yourself. | Ẩn nút |
+| `COMMUNITY_REPORT_TARGET_NOT_FOUND` | 404 | Không tìm thấy nội dung cần báo cáo. | Reported content not found. | Đóng bảng báo cáo |
+| `COMMUNITY_REPORT_SELF` | 422 | Bạn không thể báo cáo chính mình. | You cannot report yourself. | Ẩn nút |
+
+`[chưa có trên staging]`, giữ làm đề xuất: `SAFETY_BLOCK_LIMIT_REACHED` 422 (quá 500 người chặn), `CHAT_MESSAGE_NOT_FOUND` 404 (báo tin nhắn). Các mã `SAFETY_TARGET_NOT_FOUND`, `SAFETY_SELF_TARGET`, `SAFETY_REPORT_INVALID`, `SAFETY_REPORT_LIMIT_EXCEEDED` của bản trước bỏ, thay bằng mã staging ở trên và `COMMON_VALIDATION_FAILED`, `COMMON_RATE_LIMITED`.
 
 ## 5. Mock
 
-Bearer `mock:user-a`. Người dùng mock: `mock:user-b` (`ha.tran`), `mock:user-c`.
+Bearer `mock:user-a`. Người dùng mock: `mock:user-b` (`mock_user_2`, theo `community-api.md` §5). Staging thật dùng ID token Firebase (README §1.2).
 
 | Đầu vào | Kết quả |
 |---|---|
@@ -208,17 +205,17 @@ Bearer `mock:user-a`. Người dùng mock: `mock:user-b` (`ha.tran`), `mock:user
 | §2.3 chặn user-b | `200`; user-b hết trong theo dõi hai chiều; §2.5 có user-b |
 | Sau §2.3: profile.md §2.7 user-b | `404 PROFILE_NOT_FOUND` |
 | §2.3 lần hai | `200` |
-| §2.3 chính mình | `422 SAFETY_SELF_TARGET` |
+| §2.3 chính mình | `422 COMMUNITY_BLOCK_SELF` |
 | §2.4 | `200`, user-b hết trong §2.5, không tự theo dõi lại |
 | §2.6 `spam` bài user-b | `201`; lần hai cùng bài: `200` cùng `reportId` |
-| §2.6 `message` không thuộc cuộc trò chuyện của mình | `404 CHAT_MESSAGE_NOT_FOUND` |
-| §2.6 `reason = other`, `note = null` | `422 SAFETY_REPORT_INVALID` |
+| §2.6 báo chính mình | `422 COMMUNITY_REPORT_SELF` |
 | Mock quản trị xử lý (5 giây sau §2.6) | Thông báo `safety.report.resolved` đến người báo |
 
 ## 6. Changelog
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.2-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): đường dẫn `/safety/*` → `/community/*`; response `{isHidden}`, `{isBlocked}`; danh sách chặn trả `ProfileSummary` + `pagination` offset; báo cáo dùng `targetType`; mã lỗi `COMMUNITY_*`. Báo tin nhắn, `reason = other` + `note`, hạn mức chặn và báo cáo ghi `[chưa có trên staging]` | Không. Theo `community-api.md` v0.1.3 đã ký |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm E phần 6: ẩn bài, ẩn người, chặn, bỏ chặn, danh sách chặn, báo cáo. Nguồn: PRD v0.8 FR-KP-71. Chờ duyệt | Chưa. Endpoint mới; cần CR (hàng AD-02, khoá tài khoản ở web quản trị) |
 
 ## 7. Câu hỏi mở của file này

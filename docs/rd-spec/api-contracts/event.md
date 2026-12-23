@@ -69,9 +69,9 @@ calls_ai: no
 | query | `kind` | string | — | Loại | |
 | query | `joinedByMe` | boolean | — | | `true` = chỉ sự kiện mình đã tham gia (kể cả `ended`) |
 | query | `limit` | integer | — | 1–50, mặc định 20 | |
-| query | `cursor` | string | — | | |
+| query | `offset` | integer | — | ≥ 0, mặc định 0 (README §1.5) | |
 
-- **Response `200`:** `EventBrief[]` (§3.2) và `page`. Thứ tự: đang diễn ra, rồi sắp tới theo `nextDate` gần trước; chưa rõ ngày cuối.
+- **Response `200`:** `EventBrief[]` (§3.2) và `pagination {limit, offset, total}` (README §1.5). Thứ tự: đang diễn ra, rồi sắp tới theo `nextDate` gần trước; chưa rõ ngày cuối.
 
 ```json
 { "success": true, "data": [
@@ -80,7 +80,7 @@ calls_ai: no
     "coverImage": { "mediaId": "01900000-0000-7000-8000-0000000e0701", "url": "https://cdn.example.test/afp/event/e0701.jpg", "thumbUrl": "https://cdn.example.test/afp/event/e0701_t.jpg", "width": 1200, "height": 800 },
     "status": "upcoming", "nextDate": "2027-01-09", "startTime": "21:00", "endTime": "21:15", "allDay": false,
     "fee": { "status": "free", "amountVnd": null }, "participantCount": 128, "joinedByMe": false, "savedByMe": false } ],
-  "page": { "nextCursor": null, "hasMore": false } }
+  "pagination": { "limit": 20, "offset": 0, "total": 1 } }
 ```
 
 - **Quy tắc nghiệp vụ:** sự kiện ẩn không có. `on` với sự kiện `weekly`, `monthly_lunar` dựa vào `upcomingDates`. Danh sách rỗng thì app hiện "Chưa có sự kiện nào".
@@ -137,8 +137,8 @@ calls_ai: no
 - **Phủ:** FR-KP-67.
 - **Màn gọi và luồng:** RD-25 mục "Ai tham gia", bấm mở danh sách.
 - **Auth:** Bearer.
-- **Request:** query `limit` (1–50, mặc định 20), `cursor`.
-- **Response `200`:** `{ "total": 128, "people": ProfileCard[] }` (người mình theo dõi trước, rồi tới người khác), `page`.
+- **Request:** query `limit` (1–50, mặc định 20), `offset`.
+- **Response `200`:** `{ "total": 128, "people": ProfileCard[] }` (người mình theo dõi trước, rồi tới người khác), `pagination {limit, offset, total}` (README §1.5). Hai số khác nhau: `total` là mọi người tham gia, kể cả người không hiện tên; `pagination.total` là số dòng `people` tải được.
 - **Quy tắc nghiệp vụ:** `total` đếm mọi người tham gia (trừ người đã chặn nhau). `people` chỉ gồm người mình **theo dõi** và người có hồ sơ `public` (hồ sơ `private` mà mình không theo dõi chỉ được đếm trong `total`, không hiện tên) `[Sang chốt 17/12/2026 — CQ-E18]`. Chính mình đứng đầu nếu đã tham gia. Chưa ai tham gia: `total = 0`, app hiện "Chưa có ai. Bạn có thể là người đầu tiên."
 - **Lỗi:** `EVENT_NOT_FOUND` 404.
 - **Khác GĐ1:** **endpoint mới**.

@@ -1,5 +1,5 @@
 ---
-version: v0.1-draft
+version: v0.2-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -76,7 +76,21 @@ calls_ai: no
 
 ## 2. Endpoint
 
-### 2.1 `GET /api/app/v1/trip/destinations` — tìm điểm đến
+### 2.0 Đối chiếu backend staging (22/12/2026)
+
+| § | Staging | Ghi chú |
+|---|---|---|
+| 2.1 | `GET /trip/destinations?limit&offset` | Danh mục cố định, chưa có tham số tìm `q` và nơi bất kỳ (R-11.1 nạp dần). `Destination {id, code, name, timezone}` |
+| 2.2 | Có, `201` | Body `TripRequest` của staging (`trip-api.md` v0.2 §3.2): `destinationIds, startDate, endDate, budgetVnd, departureTime, returnTime, travelerCount, interests, preferredTransport, intercityTransport…`. Bắt buộc `Idempotency-Key` |
+| 2.3 | — | Tạo chuyến từ câu kể: chưa có |
+| 2.4 | Có | `Trip` của staging có `planning {jobId, jobStatus, optionsPending}` |
+| 2.5 | Có | `PATCH` kèm `version`. `spendingBudgetVnd` (CQ-D14): chưa có |
+| 2.6 | `GET /routing/destination-order?destinationIds&intercityTransport` | `route-api.md` v0.2 §2.2 |
+
+Shape: `trip-api.md` v0.2, `route-api.md` v0.2 (đã ký). Khi vênh, theo contract đã ký.
+
+
+### 2.1 `GET /api/app/v1/trip/destinations` — danh mục điểm đến (staging: chưa tìm theo chữ)
 
 - **Mục đích:** app lấy danh sách điểm đến để người dùng chọn ở RD-31c, có thể gõ chữ để lọc. Từ 17/12/2026 người dùng chọn được nơi bất kỳ ở Việt Nam, nên danh sách không còn là 6 nơi cố định mà là một danh mục tìm được theo tên.
 - **Phủ:** AC-AI-17.1 (giới hạn 5 do app) · E-06 (danh sách nơi) · quyết định chủ dự án 17/12/2026.
@@ -217,7 +231,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** không gửi dữ liệu ra dịch vụ ngoài ở endpoint này. Ngày đi và điểm đến thuộc loại dữ liệu chuyến đi của người dùng; không ghi log cùng mã tài khoản.
 - **Khác GĐ1:** thêm `intercityTransport` vào ví dụ (đã có ở GĐ1 v0.2), thêm mã `TRIP_RETURN_BEFORE_DEPARTURE` đóng GĐ1 CQ-TR-06 (chặn, theo AC-AI-17.4), thêm `narrative`, `destinationsPending`, `dataCoverage` ở response. Những thay đổi này là **additive**. Điểm đến nay là nơi bất kỳ (xem §2.1) — cần CR.
 
-### 2.3 `POST /api/app/v1/trip/trips/from-narrative` — tạo chuyến từ câu kể
+### 2.3 `POST /api/app/v1/trip/trips/from-narrative` — tạo chuyến từ câu kể `[chưa có trên staging]`
 
 - **Mục đích:** ở Trang chủ người dùng gõ một câu, chọn ngày đi và số ngày, có thể chọn thêm số người, ngân sách. Endpoint này tạo ra một chuyến "Chưa có lịch trình" từ chừng đó thông tin; AI chọn điểm đến và lập phương án ở bước lên lịch kế tiếp. Tách riêng khỏi §2.2 vì chuyến từ câu kể chưa có điểm đến và không bắt buộc ngân sách.
 - **Phủ:** AC-AI-16.4, 16.7, 16.8 · R-03.2, R-03.3 · OQ-16.
@@ -582,5 +596,6 @@ Mỗi mã thành công và lỗi của từng endpoint có ít nhất một dòn
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.2-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): thêm bảng đối chiếu; §2.1 là danh mục, chưa tìm theo chữ; §2.3 tạo chuyến từ câu kể ghi `[chưa có trên staging]`; shape theo `trip-api.md` v0.2 | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm B phần 1: §2.1 tìm điểm đến (nơi bất kỳ), §2.2 tạo chuyến đầy đủ, §2.3 tạo chuyến từ câu kể (mới), §2.4 xem, §2.5 sửa, §2.6 thứ tự điểm đến. Nguồn: PRD v0.8 FR-AI-16, 17, 18, 23; quyết định chủ dự án 17/12/2026 về điểm đến và ngân sách. Chờ duyệt | Chưa. Cần CASC-E khi Backend nhận: đổi phạm vi danh mục điểm đến, thêm endpoint §2.3 |
 | v0.1-draft | 18/12/2026 | Sang chốt CQ-B02 (500 ký tự, có dòng nhắc), CQ-B03 (§2.3 bắt buộc `startDate`, `durationDays`), CQ-B04 (hỏi số người cụ thể). Sửa chỗ đặt `spendingBudgetVnd` (CQ-D14): thuộc §2.5, không thuộc §2.3 | Chưa |

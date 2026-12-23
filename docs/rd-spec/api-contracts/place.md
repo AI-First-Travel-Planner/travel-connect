@@ -1,5 +1,5 @@
 ---
-version: v0.1-draft
+version: v0.3-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -29,7 +29,7 @@ calls_ai: no
 - **Thiếu ≠ 0** (BR-01): giờ mở cửa, giá, thời lượng, điểm đánh giá không biết thì `null` kèm `status = unknown`; app hiện "chưa xác định" **từng phần** (AC-KP-58.1), không hiện 0.
 - **Nơi chưa hỗ trợ** (R-11.1, AC-KP-58.4): nơi ở thành phố chưa có dữ liệu không có `Place`; Backend trả `PLACE_NOT_FOUND` và app, khi người dùng đến từ một nơi tìm bằng bản đồ, hiện "chưa hỗ trợ" và mời **đóng góp** (§2.9). Mọi nơi ở Việt Nam chọn được ở bước chọn điểm đến (AC-NN-88.1), dữ liệu nạp dần.
 - **Nơi gần** chỉ trong **15 km** quanh nơi này, gần trước (AC-KP-58.2). Đây là khoảng cách giữa hai nơi trong danh mục, **không dùng vị trí thiết bị**.
-- **Điểm chung** (`averageRating`) gộp từ lần chấm sao của người dùng (§2.5) và bốn tiêu chí chấm trong bài check-in ([feed.md](feed.md) `FourRatings`) `[Sang chốt 17/12/2026 — CQ-E10]`. Chưa ai chấm: `null`, app hiện "Đánh giá: chưa xác định" (AC-KP-60.1). Điểm của nguồn ngoài ở GĐ1 (`Place.rating`) **giữ riêng**, không trộn.
+- **Điểm chung** (`ReviewSummary.averageStars`, §2.6) tính từ lần chấm sao của người dùng (§2.5). Gộp thêm bốn tiêu chí chấm trong bài check-in ([feed.md](feed.md) `FourRatings`, `[Sang chốt 17/12/2026 — CQ-E10]`) là `[chưa có trên staging]`. Chưa ai chấm: `null`, app hiện "Đánh giá: chưa xác định" (AC-KP-60.1). Điểm của nguồn ngoài ở GĐ1 (`Place.rating`) **giữ riêng**, không trộn.
 - **Đóng góp vào hàng AD-05** (R-11.2): người dùng chỉ **gửi**; quản trị duyệt ở web quản trị. Người dùng thấy trạng thái và, khi chưa nhận, **đúng lý do quản trị chọn** (AC-KP-74.4).
 - **Không gửi trùng** (R-11.5, AC-KP-74.2): nơi đã có thì Backend trả nơi có sẵn, không nhận đóng góp.
 - **Chặn nhau:** đánh giá và chuyến của người đã chặn nhau không hiện.
@@ -57,7 +57,21 @@ calls_ai: no
 
 ## 2. Endpoint
 
-### 2.1 `GET /api/app/v1/place/places/{placeId}` — chi tiết nơi
+### 2.0 Đối chiếu backend staging (22/12/2026)
+
+| § | Staging | Ghi chú |
+|---|---|---|
+| Tìm nơi | `GET /place/destinations/{destinationId}/places?type&q&limit&offset` | Có trên staging, chưa có mục riêng ở file này: `place-api.md` v0.1 §2.1. Trả `Place` của staging (không `address`, ảnh, điểm cộng đồng) |
+| 2.1, 2.2 | — | Chi tiết nơi, nơi gần: chưa có. Màn chi tiết nơi dùng dữ liệu `Place` từ lịch trình hoặc danh sách tìm nơi |
+| 2.3 | `GET /community/places/{placeId}/shared-trips` | `SharedTripSummary[]`, offset (`community-api.md` §2.11) |
+| 2.4 | — | Chưa có |
+| 2.5 | `PUT /community/places/{placeId}/reviews/me` | Body `{stars 1–5, content ≤1000}`; trả `Review` (`community-api.md` §2.11, §3.10) |
+| 2.6 | `GET /community/places/{placeId}/reviews`, `GET …/review-summary` | `Review[]` offset; tóm tắt `{placeId, count, averageStars, myReview}` |
+| 2.7 | `DELETE /community/places/{placeId}/reviews/me` | |
+| 2.8 đến 2.12 | — | Đóng góp địa điểm: chưa có |
+
+
+### 2.1 `GET /api/app/v1/place/places/{placeId}` — chi tiết nơi `[chưa có trên staging]`
 
 - **Mục đích:** mở trang chi tiết một nơi.
 - **Phủ:** AC-KP-58.1, 58.4 · R-11.1.
@@ -75,7 +89,7 @@ calls_ai: no
              "rating": 4.4, "ratingCount": 312, "providerUrl": null, "source": "catalog", "updatedAt": "2026-11-01T00:00:00Z" },
   "address": "10 Trần Bình Trọng, Hải Châu, Đà Nẵng",
   "photos": [ { "mediaId": "01900000-0000-7000-8000-0000000e0501", "url": "https://cdn.example.test/afp/place/e0501.jpg", "thumbUrl": "https://cdn.example.test/afp/place/e0501_t.jpg", "width": 1200, "height": 800 } ],
-  "community": { "averageRating": 4.2, "reviewCount": 18, "myReview": null },
+  "reviewSummary": { "placeId": "01900000-0000-7000-8000-0000000e0101", "count": 18, "averageStars": 4.2, "myReview": null },
   "savedByMe": false, "inItinerariesCount": 6 } }
 ```
 
@@ -83,7 +97,7 @@ calls_ai: no
   1. `place` giữ nguyên hình dạng GĐ1; không đổi nghĩa field.
   2. `address` là `null` khi nguồn chưa có (app hiện "chưa xác định"); **thêm mới** (§3.1).
   3. `photos` là ảnh của nơi từ nguồn danh mục **và** ảnh từ bài check-in công khai (đã qua kiểm nội dung); tối đa 12, mới trước. Rỗng thì app hiện ô biểu tượng (B-06 trong BLOCKERS: GĐ1 chưa có ảnh nơi `[Sang chốt 17/12/2026 — CQ-E11]`).
-  4. `community.averageRating` và `reviewCount` theo §1.2; `myReview` là đánh giá của người gọi (§3.2) hoặc `null`.
+  4. `reviewSummary` cùng shape `ReviewSummary` (§3.2a) của §2.6; `myReview` là đánh giá của người gọi (§3.2) hoặc `null`.
   5. `inItinerariesCount` đếm chuyến công khai ghé nơi này (AC-KP-60.3), không đếm chuyến riêng.
 - **Lỗi:** `PLACE_NOT_FOUND` 404.
 - **Gọi lại và đồng thời:** GET tự idempotent.
@@ -91,19 +105,19 @@ calls_ai: no
 - **Khác GĐ1:** **endpoint mới** (GĐ1 chỉ có tìm theo điểm đến). Hiện trạng Backend (24ed059): có bảng nơi và `GET` theo điểm đến; chưa có `address`, ảnh nơi, điểm cộng đồng.
 - **Đã chốt 17/12/2026:** CQ-E10, CQ-E11.
 
-### 2.2 `GET /api/app/v1/place/places/{placeId}/nearby` — nơi gần
+### 2.2 `GET /api/app/v1/place/places/{placeId}/nearby` — nơi gần `[chưa có trên staging]`
 
 - **Mục đích:** hiện "Nơi gần đây" ở trang chi tiết.
 - **Phủ:** AC-KP-58.2.
 - **Màn gọi và luồng:** RD-06f.
 - **Auth:** Bearer.
-- **Request:** query `type` (`attraction` · `lodging` · `dining`, tuỳ chọn), `limit` (1–30, mặc định 10), `cursor`.
-- **Response `200`:** `PlaceBrief[]` (§3.3) kèm `distanceMeters`, `page`; chỉ nơi trong 15 km, gần trước.
+- **Request:** query `type` (`attraction` · `lodging` · `dining`, tuỳ chọn), `limit` (1–30, mặc định 10), `offset`.
+- **Response `200`:** `PlaceBrief[]` (§3.3) kèm `distanceMeters`, `pagination {limit, offset, total}` (README §1.5); chỉ nơi trong 15 km, gần trước.
 
 ```json
 { "success": true, "data": [
   { "placeId": "01900000-0000-7000-8000-0000000e0102", "name": "Chùa Cầu", "type": "attraction", "destinationName": "Hội An", "distanceMeters": 800, "rating": 4.6, "coverImage": null } ],
-  "page": { "nextCursor": null, "hasMore": false } }
+  "pagination": { "limit": 10, "offset": 0, "total": 1 } }
 ```
 
 - **Quy tắc nghiệp vụ:** nơi không có toạ độ không thuộc danh sách (không tính được khoảng cách, không đoán). Rỗng thì app hiện "Chưa có nơi nào gần đây".
@@ -111,19 +125,19 @@ calls_ai: no
 - **Gọi lại và đồng thời:** GET tự idempotent.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.3 `GET /api/app/v1/place/places/{placeId}/shared-trips` — có trong lịch trình của ai
+### 2.3 `GET /api/app/v1/community/places/{placeId}/shared-trips` — có trong lịch trình của ai
 
 - **Mục đích:** hiện các chuyến công khai có ghé nơi này.
 - **Phủ:** AC-KP-60.3.
 - **Màn gọi và luồng:** RD-06l.
 - **Auth:** Bearer.
-- **Request:** query `limit` (1–30, mặc định 10), `cursor`.
-- **Response `200`:** danh sách `Post` `kind = trip` ([feed.md](feed.md) §3.1) kèm `sharedTrip` ([shared-trip.md](shared-trip.md) §3.1); mở tiếp bằng [shared-trip.md](shared-trip.md) §2.2.
-- **Quy tắc nghiệp vụ:** chỉ chuyến `public` còn hiện và phần `itinerary` cho xem; chuyến **của mình** chỉ khi đã đăng công khai; bỏ chuyến của người đã chặn nhau; nhiều lượt thích trước.
-- **Lỗi:** `PLACE_NOT_FOUND` 404.
+- **Request:** query `limit` (1–30, mặc định 10), `offset`.
+- **Response `200`:** `SharedTripSummary[]` ([shared-trip.md](shared-trip.md) §3.1) + `pagination {limit, offset, total}` (`community-api.md` §2.11); mở tiếp bằng [shared-trip.md](shared-trip.md) §2.2.
+- **Quy tắc nghiệp vụ:** chỉ chuyến `public` có hoạt động ở nơi này; chuyến **của mình** chỉ khi đã `public`; bỏ chuyến của người đã chặn nhau. Thứ tự: theo staging; "nhiều lượt thích trước" `[chưa có trên staging]`.
+- **Lỗi:** `COMMUNITY_PLACE_NOT_FOUND` 404.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.4 `GET /api/app/v1/place/places/{placeId}/addable-trips` — chuyến thêm được
+### 2.4 `GET /api/app/v1/place/places/{placeId}/addable-trips` — chuyến thêm được `[chưa có trên staging]`
 
 - **Mục đích:** hiện bảng chọn chuyến khi bấm "Thêm vào chuyến".
 - **Phủ:** AC-KP-58.3.
@@ -146,44 +160,54 @@ calls_ai: no
 - **Lỗi:** `PLACE_NOT_FOUND` 404.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.5 `PUT /api/app/v1/place/places/{placeId}/review` — chấm sao
+### 2.5 `PUT /api/app/v1/community/places/{placeId}/reviews/me` — chấm sao
 
 - **Mục đích:** chấm sao (và nhận xét ngắn) một nơi; chấm lại thì thay lần trước.
 - **Phủ:** AC-KP-60.1.
-- **Màn gọi và luồng:** RD-06k.
+- **Màn gọi và luồng:** RD-06k. Sau khi lưu, app gọi `…/review-summary` (§2.6) để lấy điểm chung mới.
 - **Auth:** Bearer. **Header:** `Idempotency-Key` không bắt buộc (PUT idempotent).
 - **Request:**
 
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
 | body | `stars` | integer | ✔ | 1–5 | thường | |
-| body | `comment` | string \| null | — | ≤ 500 ký tự; không toàn khoảng trắng | PII | Nhận xét ngắn `[Sang chốt 17/12/2026 — CQ-E10]` |
+| body | `content` | string \| null | — | ≤ 1000 ký tự | PII | Nhận xét ngắn |
 
-- **Response `200`:** `Review` (§3.2) và `community` mới (`averageRating`, `reviewCount`).
-- **Quy tắc nghiệp vụ:** mỗi người một đánh giá cho mỗi nơi; không chấm được nơi chưa hỗ trợ; không cần đã đến nơi `[Sang chốt 17/12/2026 — CQ-E10]`.
-- **Lỗi:** `PLACE_NOT_FOUND` 404 · `COMMON_VALIDATION_FAILED` 422 (`fieldErrors` `stars`, `comment`).
-- **Dữ liệu và quyền riêng tư:** `comment` là PII; không ghi log.
-- **Khác GĐ1:** **endpoint mới**.
+```json
+{ "stars": 4, "content": "Cảnh đẹp, nên đi sớm." }
+```
 
-### 2.6 `GET /api/app/v1/place/places/{placeId}/reviews` — danh sách đánh giá
+- **Response:** `201` khi tạo mới, `200` khi thay; thân là `Review` (§3.2).
+- **Quy tắc nghiệp vụ:** mỗi người một đánh giá cho mỗi nơi; nơi không có trong dữ liệu điểm đến hoặc đã ngừng dùng: `404 COMMUNITY_PLACE_NOT_FOUND`; không cần đã đến nơi `[Sang chốt 17/12/2026 — CQ-E10]`.
+- **Lỗi:** `COMMUNITY_PLACE_NOT_FOUND` 404 · `COMMON_VALIDATION_FAILED` 422 (`fieldErrors` `stars`, `content`).
+- **Dữ liệu và quyền riêng tư:** `content` là PII; không ghi log.
+- **Khác GĐ1:** **endpoint mới**. Theo `community-api.md` v0.1.3 §2.11 (đã ký).
 
-- **Mục đích:** hiện đánh giá của mọi người.
+### 2.6 `GET /api/app/v1/community/places/{placeId}/reviews` · `…/review-summary` — danh sách đánh giá và điểm chung
+
+- **Mục đích:** hiện đánh giá của mọi người và điểm chung.
 - **Phủ:** AC-KP-60.1.
 - **Màn gọi và luồng:** RD-06k.
 - **Auth:** Bearer.
-- **Request:** query `limit` (1–30, mặc định 10), `cursor`.
-- **Response `200`:** `Review[]` (§3.2), mới trước, đánh giá của mình đứng đầu, `page`. Bỏ đánh giá của người đã chặn nhau.
-- **Lỗi:** `PLACE_NOT_FOUND` 404.
-- **Khác GĐ1:** **endpoint mới**.
+- **`GET …/reviews`:** query `limit`, `offset` (README §1.5). Response `200`: `Review[]` (§3.2), mới trước, + `pagination {limit, offset, total}`. Bỏ đánh giá của người đã chặn nhau.
+- **`GET …/review-summary`:** Response `200`: `ReviewSummary` (§3.2a).
 
-### 2.7 `DELETE /api/app/v1/place/places/{placeId}/review` — xoá đánh giá của mình
+```json
+{ "success": true, "data": { "placeId": "01900000-0000-7000-8000-0000000e0101", "count": 3, "averageStars": 4.3, "myReview": null } }
+```
+
+- **Quy tắc nghiệp vụ:** `count = 0` ⇒ `averageStars = null`, app ghi "Đánh giá: chưa xác định" (AC-KP-60.1). "Đánh giá của mình đứng đầu danh sách" `[chưa có trên staging]`: app lấy đánh giá của mình từ `myReview`.
+- **Lỗi:** `COMMUNITY_PLACE_NOT_FOUND` 404.
+- **Khác GĐ1:** **endpoint mới**. Theo `community-api.md` §2.11, §3.10, §3.11.
+
+### 2.7 `DELETE /api/app/v1/community/places/{placeId}/reviews/me` — xoá đánh giá của mình
 
 - **Phủ:** AC-KP-60.2. **Auth:** Bearer.
-- **Response `200`:** `{ "community": { "averageRating": …, "reviewCount": … } }`; điểm chung tính lại. App báo "Đã xoá đánh giá".
-- **Quy tắc nghiệp vụ:** chưa có đánh giá thì vẫn `200` (idempotent). Chỉ xoá được của mình.
-- **Lỗi:** `PLACE_NOT_FOUND` 404.
+- **Response `200`:** `{ "deletedAt": "…" }`; điểm chung tính lại, app gọi lại `…/review-summary` (§2.6). App báo "Đã xoá đánh giá".
+- **Quy tắc nghiệp vụ:** chỉ xoá được của mình. Chưa có đánh giá: `404 COMMUNITY_REVIEW_NOT_FOUND`; app coi như đã xoá.
+- **Lỗi:** `COMMUNITY_PLACE_NOT_FOUND` 404 · `COMMUNITY_REVIEW_NOT_FOUND` 404.
 
-### 2.8 `POST /api/app/v1/place/contributions/check-link` — kiểm link Google Maps
+### 2.8 `POST /api/app/v1/place/contributions/check-link` — kiểm link Google Maps `[chưa có trên staging]`
 
 - **Mục đích:** người dùng dán link, Backend cho biết link có dùng được không và nơi đã có trong app chưa. Kết quả hiện ngay dưới ô nhập.
 - **Phủ:** AC-KP-74.1, 74.2 · R-11.5.
@@ -207,7 +231,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** link người dùng dán là dữ liệu của họ; không ghi log URL.
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có.
 
-### 2.9 `POST /api/app/v1/place/contributions` — gửi đóng góp
+### 2.9 `POST /api/app/v1/place/contributions` — gửi đóng góp `[chưa có trên staging]`
 
 - **Mục đích:** gửi một trong ba loại: nơi mới, sửa thông tin, báo đóng cửa.
 - **Phủ:** AC-KP-74.1, 74.2, 75.1 · R-11.2, R-11.5.
@@ -250,23 +274,23 @@ calls_ai: no
 - **Khác GĐ1:** **endpoint mới**; thuộc "Cần CR" (PRD FR-KP-74, 75). Hiện trạng Backend (24ed059): chưa có.
 - **Đã chốt 17/12/2026:** CQ-E12, CQ-E13.
 
-### 2.10 `GET /api/app/v1/place/contributions/mine` — Đóng góp của tôi
+### 2.10 `GET /api/app/v1/place/contributions/mine` — Đóng góp của tôi `[chưa có trên staging]`
 
 - **Phủ:** AC-KP-74.3, 74.4, 75.1. **Màn:** RD-42i, 42j. **Auth:** Bearer.
-- **Request:** query `status` (`pending` · `accepted` · `declined`, tuỳ chọn), `limit` (1–50, mặc định 20), `cursor`.
-- **Response `200`:** `Contribution[]` (§3.4), mới trước, `page`.
+- **Request:** query `status` (`pending` · `accepted` · `declined`, tuỳ chọn), `limit` (1–50, mặc định 20), `offset`.
+- **Response `200`:** `Contribution[]` (§3.4), mới trước, `pagination {limit, offset, total}` (README §1.5).
 
 ```json
 { "success": true, "data": [
   { "id": "01900000-0000-7000-8000-0000000f0001", "kind": "new_place", "status": "declined", "declineReason": "duplicate",
     "name": "Quán Bà Dưỡng", "placeId": null, "createdAt": "2027-01-05T03:00:00Z", "decidedAt": "2027-01-06T08:00:00Z", "version": 2 } ],
-  "page": { "nextCursor": null, "hasMore": false } }
+  "pagination": { "limit": 20, "offset": 0, "total": 1 } }
 ```
 
 - **Quy tắc nghiệp vụ:** `declineReason` chỉ có khi `declined`, là **mã lý do quản trị chọn** (§3.4); app hiện chữ tương ứng. Không có lý do tự do.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.11 `PATCH /api/app/v1/place/contributions/{contributionId}` — sửa đóng góp đang chờ
+### 2.11 `PATCH /api/app/v1/place/contributions/{contributionId}` — sửa đóng góp đang chờ `[chưa có trên staging]`
 
 - **Phủ:** AC-KP-74.3. **Màn:** RD-42i. **Auth:** Bearer.
 - **Request:** `version` (integer, bắt buộc) và các field của §2.9 được sửa (`name`, `type`, `coordinates`, `address`, `fields`, `note`, `mediaIds`); không đổi `kind`, `placeId`.
@@ -274,7 +298,7 @@ calls_ai: no
 - **Quy tắc nghiệp vụ:** chỉ sửa khi `pending`; đã nhận hoặc chưa nhận thì `409 CONTRIBUTION_NOT_PENDING`. Sai `version` thì `409 CONTRIBUTION_VERSION_CONFLICT`.
 - **Lỗi:** `CONTRIBUTION_NOT_FOUND` 404 · `CONTRIBUTION_NOT_PENDING` 409 · `CONTRIBUTION_VERSION_CONFLICT` 409 · `CONTRIBUTION_INVALID` 422.
 
-### 2.12 `DELETE /api/app/v1/place/contributions/{contributionId}` — rút lại
+### 2.12 `DELETE /api/app/v1/place/contributions/{contributionId}` — rút lại `[chưa có trên staging]`
 
 - **Phủ:** AC-KP-74.3. **Màn:** RD-42i, 42j. **Auth:** Bearer.
 - **Response `204`.** App báo "Đã rút lại".
@@ -290,10 +314,7 @@ calls_ai: no
 | `place` | `Place` | — | | thường | `place-api.md` §3.1, không đổi |
 | `address` | string | ✔ | Nguồn chưa có | thường | **Mới** |
 | `photos` | `MediaRef[]` | — | Rỗng = chưa có ảnh | thường | Tối đa 12 |
-| `community` | `{ averageRating, reviewCount, myReview }` | — | | thường | |
-| `community.averageRating` | number | ✔ | Chưa ai chấm: "chưa xác định" | thường | Thang 0–5, làm tròn 1 chữ số |
-| `community.reviewCount` | integer | — | | thường | |
-| `community.myReview` | `Review` | ✔ | Mình chưa chấm | PII | |
+| `reviewSummary` | `ReviewSummary` | — | | thường | §3.2a; như §2.6 `…/review-summary` |
 | `savedByMe` | boolean | — | | thường | [saved.md](saved.md) |
 | `inItinerariesCount` | integer | — | | thường | |
 
@@ -302,10 +323,25 @@ calls_ai: no
 | Field | Kiểu | Null | Nghĩa của null | Phân loại | Mô tả |
 |---|---|---|---|---|---|
 | `id` | UUIDv7 | — | | thường | |
-| `author` | `AuthorRef` | — | | PII | [profile.md](profile.md) §3.1 |
+| `placeId` | UUIDv7 | — | | thường | |
+| `author` | `ProfileSummary` | — | | PII | [profile.md](profile.md) §3.3 |
 | `stars` | integer | — | | thường | 1–5 |
-| `comment` | string | ✔ | Không viết | PII | |
+| `content` | string | ✔ | Không viết | PII | ≤ 1000 ký tự |
+| `isMine` | boolean | — | | thường | |
 | `createdAt`, `updatedAt` | ISO UTC | — | | thường | |
+
+Theo `community-api.md` §3.10.
+
+### 3.2a `ReviewSummary`
+
+| Field | Kiểu | Null | Nghĩa của null | Phân loại | Mô tả |
+|---|---|---|---|---|---|
+| `placeId` | UUIDv7 | — | | thường | |
+| `count` | integer | — | | thường | Số lượt chấm của người dùng app |
+| `averageStars` | number | ✔ | `count = 0`: "chưa xác định" | thường | Làm tròn 1 chữ số |
+| `myReview` | `Review` | ✔ | Mình chưa chấm | PII | |
+
+Theo `community-api.md` §3.11.
 
 ### 3.3 `PlaceBrief`
 
@@ -339,7 +375,7 @@ App gặp giá trị lạ: README §1.1; `declineReason` lạ hiện "Chưa nh�
 
 ### Lỗi theo trường
 
-Khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường §2.5: `stars`, `comment`. Trường §2.9: `name`, `type`, `coordinates`, `placeId`, `fields`, `note`, `mediaIds`.
+Khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường §2.5: `stars`, `content`. Trường §2.9: `name`, `type`, `coordinates`, `placeId`, `fields`, `note`, `mediaIds`.
 
 ### Lưu trữ và quyền riêng tư
 
@@ -356,6 +392,8 @@ Mã chung: README §1.3. `MEDIA_*`: [media.md](media.md) §4.
 | Code | HTTP | messageVi | messageEn | App làm gì |
 |---|---|---|---|---|
 | `PLACE_NOT_FOUND` | 404 | Chưa có thông tin về nơi này. | We don't have this place yet. | Hiện "chưa hỗ trợ", mời đóng góp |
+| `COMMUNITY_PLACE_NOT_FOUND` | 404 | Không tìm thấy địa điểm. | Place not found. | §2.3, §2.5–2.7; hiện "chưa hỗ trợ" (`community-api.md` §4) |
+| `COMMUNITY_REVIEW_NOT_FOUND` | 404 | Bạn chưa đánh giá địa điểm này. | You have not reviewed this place. | §2.7; coi như đã xoá |
 | `PLACE_ALREADY_EXISTS` | 409 | Nơi này đã có trong ứng dụng. | This place is already in the app. | Mở nơi có sẵn |
 | `CONTRIBUTION_NOT_FOUND` | 404 | Không tìm thấy đóng góp này. | Contribution not found. | Làm mới danh sách |
 | `CONTRIBUTION_NOT_PENDING` | 409 | Đóng góp này đã có kết quả nên không đổi được nữa. | This contribution has already been reviewed. | Làm mới |
@@ -369,11 +407,13 @@ Bearer `mock:user-a`, `mock:no-data` (mọi nơi `PLACE_NOT_FOUND`).
 
 | Đầu vào | Kết quả |
 |---|---|
-| §2.1 nơi đủ dữ liệu | `PlaceDetail` đủ, 3 ảnh, `averageRating = 4.2` |
-| §2.1 nơi thiếu giờ, thời lượng, đánh giá | `openingHours.status = unknown`, `visitDuration.minutes = null`, `averageRating = null` |
+| §2.1 nơi đủ dữ liệu | `PlaceDetail` đủ, 3 ảnh, `reviewSummary.averageStars = 4.2` |
+| §2.1 nơi thiếu giờ, thời lượng, đánh giá | `openingHours.status = unknown`, `visitDuration.minutes = null`, `reviewSummary.averageStars = null` |
 | §2.2 | 3 nơi trong 15 km, gần trước |
 | §2.4 | 2 chuyến, một chuyến `farFromPlace = true` |
-| §2.5 `stars = 5` rồi §2.7 | Điểm chung đổi rồi tính lại |
+| §2.5 `stars = 5` rồi §2.6 `review-summary` | `201`; `count` tăng 1, `averageStars` đổi |
+| §2.6 `review-summary` nơi `…0000000e0102` | `count = 0`, `averageStars = null` |
+| §2.7 hai lần | `200`, rồi `404 COMMUNITY_REVIEW_NOT_FOUND` |
 | §2.8 link nơi đã có | `existingPlaceId` khác `null` |
 | §2.8 link lạ | `status = unsupported` |
 | §2.9 `new_place` trùng | `409 PLACE_ALREADY_EXISTS` |
@@ -384,6 +424,8 @@ Bearer `mock:user-a`, `mock:no-data` (mọi nơi `PLACE_NOT_FOUND`).
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.3-draft | 23/12/2026 | Sửa theo review PR 56: §2.5–2.7 theo bảng §2.0 (`{stars, content ≤1000}`, `review-summary {placeId, count, averageStars, myReview}`, DELETE trả `{deletedAt}`; bỏ `comment`, `community {averageRating, reviewCount}`; lỗi `COMMUNITY_PLACE_NOT_FOUND`, `COMMUNITY_REVIEW_NOT_FOUND`); thêm §3.2a `ReviewSummary`, `Review` theo `community-api.md` §3.10; §2.3 trả `SharedTripSummary[]`; §2.2, §2.6, §2.10 dùng `pagination {limit, offset, total}`; §2.1 (chưa có trên staging) dùng `reviewSummary` thay `community` | Không. Theo `community-api.md` v0.1.3 đã ký |
+| v0.2-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): đánh giá và "có trong lịch trình của ai" chuyển sang `/community/places/{placeId}/…` (`community-api.md` v0.1.3 §2.11); thêm bảng đối chiếu, ghi tìm nơi `place-api.md` §2.1. Chi tiết nơi, nơi gần, chuyến thêm được, đóng góp ghi `[chưa có trên staging]`. Shape vênh: theo contract đã ký | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm E phần 4: chi tiết nơi, nơi gần, thêm vào chuyến, chấm sao, đóng góp. Nguồn: PRD v0.8 FR-KP-58, 60, 74, 75. Chờ duyệt | Chưa. Endpoint mới; thêm `address`, ảnh, điểm cộng đồng bên cạnh `Place` GĐ1 (additive) |
 
 ## 7. Câu hỏi mở của file này

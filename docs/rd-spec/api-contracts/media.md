@@ -1,5 +1,5 @@
 ---
-version: v0.1-draft
+version: v0.2-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -79,6 +79,16 @@ calls_ai: no
 | Ảnh bị từ chối | Các màn trên | §2.2 hoặc §2.3 trả `rejected`; app báo và cho bỏ ảnh đó |
 
 ## 2. Endpoint
+
+### 2.0 Đối chiếu backend staging (22/12/2026)
+
+| § | Staging | Ghi chú |
+|---|---|---|
+| 2.1 đến 2.4 | Có đủ | Theo `media-api.md` v0.1.1 (đã ký, spike ADR-E11). `MediaObject` staging: `mediaId, kind, status, moderation, rejectionReason, failureReason, contentType, sizeBytes, width, height, url, thumbUrl, …` |
+| Gắn ảnh | Chưa có | Ảnh đại diện, check-in, bìa chuyến, kỷ niệm, hoá đơn, chat: endpoint gắn ảnh nằm ở contract của đối tượng, chưa có (`media-api.md` §1.2) |
+
+Khi vênh, theo contract đã ký.
+
 
 ### 2.1 `POST /api/app/v1/media/uploads` — xin chữ ký để tải một ảnh lên
 
@@ -348,6 +358,7 @@ Bearer `mock:user-a`, `mock:user-b` (ảnh của `user-a` gọi bằng `user-b` 
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.2-draft | 22/12/2026 | Đối chiếu backend staging (Sang chốt 22/12/2026): bốn endpoint đã có, khớp `media-api.md` v0.1.1; ghi các chỗ gắn ảnh chưa có. Không đổi đường dẫn | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm D phần 7: xin chữ ký tải ảnh, báo xong và kiểm, trạng thái, xoá ảnh chưa dùng; mã `MEDIA_*` dùng chung. Nguồn: PRD v0.8 FR-NN-87, NFR-03; TECH-ARCHITECTURE v0.3 §4.8. Chờ duyệt | Chưa. Endpoint mới; **app tải thẳng lên kho ảnh bên ngoài cần ADR** (rule 09); cần khai Data safety mục ảnh |
 | v0.1-draft | 17/12/2026 | Nhóm E: thêm loại ảnh `chat_image`, `contribution`; nối `checkin`, `avatar` tới checkin.md, profile.md | Chưa. Additive |
 

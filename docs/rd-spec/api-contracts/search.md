@@ -44,7 +44,7 @@ calls_ai: no
 |---|---|---|
 | Mở ô tìm, chưa gõ | RD-04 | §2.1 |
 | Gõ, chưa lọc loại | RD-04 | §2.2 không `type` → các nhóm |
-| Chọn thẻ loại | RD-04 | §2.2 có `type`, cuộn thì thêm `cursor` |
+| Chọn thẻ loại | RD-04 | §2.2 có `type`, cuộn thì tăng `offset` |
 | Mở một kết quả | RD-04 | §2.3 (lưu tìm gần đây) → chi tiết: [place.md](place.md) §2.1, [event.md](event.md) §2.2, [tour.md](tour.md) §2.2, [feed.md](feed.md) §2.2, [shared-trip.md](shared-trip.md) §2.2, [profile.md](profile.md) §2.7 |
 | Xoá một dòng, xoá hết | RD-04 | §2.4, §2.5 |
 
@@ -83,7 +83,7 @@ calls_ai: no
 | body | `type` | enum \| null | — | Một trong bảy loại; `null` hoặc vắng = chưa lọc | thường | |
 | body | `destinationId` | UUIDv7 \| null | — | | thường | Giới hạn nơi, chỗ ở, tour, sự kiện, bài theo điểm đến |
 | body | `limit` | integer | — | 1–30, mặc định 15 (khi có `type`) | thường | Không dùng khi chưa lọc loại |
-| body | `cursor` | string \| null | — | Chỉ khi có `type` | thường | |
+| body | `offset` | integer | — | ≥ 0, chỉ khi có `type` (README §1.5) | thường | |
 
 ```json
 { "q": "da nang", "type": null }

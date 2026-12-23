@@ -74,8 +74,8 @@ calls_ai: yes
 ### 2.1 `GET /api/app/v1/chat/conversations` — danh sách cuộc
 
 - **Phủ:** FR-KP-72, 73. **Màn:** RD-03. **Auth:** Bearer.
-- **Request:** query `kind` (`trip_group` · `direct`, tuỳ chọn), `limit` (1–50, mặc định 30), `cursor`.
-- **Response `200`:** `Conversation[]` (§3.1), cuộc có tin mới nhất trước, `page`.
+- **Request:** query `kind` (`trip_group` · `direct`, tuỳ chọn), `limit` (1–50, mặc định 30), `offset` (README §1.5; danh sách tin nhắn theo thời điểm `before`, `since` đặt khi Backend làm chat).
+- **Response `200`:** `Conversation[]` (§3.1), cuộc có tin mới nhất trước, `pagination {limit, offset, total}` (README §1.5).
 
 ```json
 { "success": true, "data": [
@@ -83,7 +83,7 @@ calls_ai: yes
     "participants": [ { "accountId": "01900000-0000-7000-8000-000000000a01", "username": "an.nguyen", "displayName": "Nguyễn An", "avatar": null } ],
     "lastMessage": { "id": "01900000-0000-7000-8000-0000000d6010", "kind": "text", "preview": "Mai mấy giờ xuất phát?", "senderName": "Hà", "createdAt": "2027-01-08T10:00:00Z", "recalled": false },
     "unreadCount": 2, "muted": false, "latestSyncSeq": 42, "memberCount": 4 } ],
-  "page": { "nextCursor": null, "hasMore": false } }
+  "pagination": { "limit": 30, "offset": 0, "total": 1 } }
 ```
 
 - **Quy tắc nghiệp vụ:** chỉ cuộc mình là thành viên; nhóm chuyến một người chưa mở thì **không có** (§1.2). `lastMessage.preview` do Backend cắt (≤ 80 ký tự; ảnh "[Ảnh]", nơi "[Địa điểm]", bài "[Bài viết]"); tin thu hồi hiện "Tin nhắn đã thu hồi"; tin bị ẩn do chặn không dùng làm tin cuối. `unreadCount` tối đa 99 (99 nghĩa là từ 99 trở lên).
