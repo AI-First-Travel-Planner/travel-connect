@@ -6,3 +6,5 @@ Ghi nhận: Sang chốt "Gỡ MockPlanner (B-12). Thêm địa điểm, rồi b�
 - Ghi nhận: Sang chốt "Mặc định ô tô riêng" → chưa chọn phương tiện thì gọi `destination-order` với `private_car`, ghi là ước tính theo đường bộ; không có dữ liệu thì "chưa xác định". Không treo luật.
 - Ghi nhận: Sang chốt "Ẩn, ghi handoff" → bỏ số phút từng chặng ở màn Thứ tự, vì API chỉ trả tổng. Không treo luật.
 - Ghi nhận: Sang chốt "Bug riêng, làm ngay" cho nút "Chọn lịch này" ở RD-63e không gửi máy chủ → BUG-024, nhánh `app/fix/bug-024`.
+- Ghi nhận: Sang chốt "Duyệt câu đề xuất" → máy bay "…ước tính theo máy bay.", tàu "…ước tính theo tàu hoả.", đang chờ số "đang tính"; ô tô riêng, xe khách, chưa chọn giữ câu "đường bộ". Duyệt phiếu để commit spec khi chấm độc lập đạt. Không treo luật.
+- Chấm độc lập TASK-083 24/12: NEEDS-FIX (thiếu luật không ghi phương tiện mặc định vào chuyến, TC-18, dòng 401).
