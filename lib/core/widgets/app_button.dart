@@ -63,7 +63,7 @@ class AppButton extends StatelessWidget {
         child: Material(
           color: bg,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             side: !disabled && variant == AppButtonVariant.secondary
                 ? BorderSide(color: AppColors.border)
                 : BorderSide.none,
