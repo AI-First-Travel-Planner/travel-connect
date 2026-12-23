@@ -20,6 +20,7 @@ import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
+import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
 import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary_options/domain/plan_options_repository.dart';
@@ -56,6 +57,35 @@ PlanOption _option(
   isAlternative: alternative,
   violations: violations,
 );
+
+/// Ba ngày đủ để thử mọi thao tác sửa: ngày 1 có điểm tham quan và quán ăn, ngày 3 trống.
+PlanOption _editableOption() {
+  Stop stop(int id, String name, int time, StopKind kind) =>
+      Stop(id: id, name: name, time: time, length: 60, kind: kind, address: '');
+  return PlanOption(
+    name: 'Phương án 1',
+    summary: '',
+    estimatedCost: 6237000,
+    who: 'cho 3 người',
+    days: [
+      PlanDay(
+        date: DateTime(2026, 12, 1),
+        stops: [stop(1, 'Nơi A', 510, StopKind.spot), stop(2, 'Quán B', 660, StopKind.eat)],
+      ),
+      PlanDay(date: DateTime(2026, 12, 2), stops: [stop(3, 'Nơi C', 540, StopKind.spot)]),
+      PlanDay(date: DateTime(2026, 12, 3), stops: []),
+    ],
+    overBudget: false,
+    missing: const [],
+    serverId: 'o-1',
+    jobId: _jobId,
+    rank: 1,
+  );
+}
+
+List<String> _snapshot(List<PlanDay> days) => [
+  for (final day in days) day.stops.map((s) => '${s.name} ${s.time} ${s.length} ${s.pinned}').join(' | '),
+];
 
 class _FakeOptions implements PlanOptionsRepository {
   final listReplies = <FutureOr<Result<List<PlanOption>>> Function()>[];
@@ -190,6 +220,16 @@ class _Rig {
     await tester.tap(find.text(L10n.optionsViewDay).first);
     await settle();
     expect(find.byType(DetailScreen), findsOneWidget);
+  }
+
+  Future<void> tap(Finder finder) async {
+    await tester.tap(finder);
+    await settle();
+  }
+
+  /// Bước tiếp của một thao tác sửa: chỉ có khi màn còn cho sửa. Làm hết thao tác để thấy dữ liệu có đổi không.
+  Future<void> tapIfShown(Finder finder) async {
+    if (finder.evaluate().isNotEmpty) await tap(finder);
   }
 
   /// "Chọn lịch này" ở RD-63e rồi đồng ý ở hộp hỏi lại.
@@ -605,5 +645,113 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   });
-}
+  group('BUG-024: RD-63e của lượt máy chủ khoá sửa', () {
+    final dayMenu = find.byTooltip(_vi.itineraryDayOptions('${L10n.dayN} 1'));
+    final edits = <String, Future<void> Function(_Rig rig)>{
+      'sửa giờ': (rig) async {
+        await rig.tap(find.text('Nơi A'));
+        await rig.tapIfShown(find.byTooltip('Tăng ${L10n.startTime}'));
+      },
+      'ghim': (rig) async {
+        await rig.tap(find.text('Nơi A'));
+        await rig.tapIfShown(find.text(L10n.pin));
+      },
+      'đổi thứ tự hoạt động': (rig) async {
+        await rig.tap(find.text('Nơi A'));
+        await rig.tapIfShown(find.text(L10n.down));
+      },
+      'xoá hoạt động': (rig) async {
+        await rig.tap(find.text('Nơi A'));
+        await rig.tapIfShown(find.text(L10n.delete));
+      },
+      'đổi quán': (rig) async {
+        await rig.tap(find.byTooltip(L10n.swapEatery));
+        await rig.tapIfShown(find.text('Cao lầu Cô Sáu'));
+      },
+      'thêm hoạt động bằng nút cộng': (rig) async {
+        await rig.tap(find.byTooltip(_vi.itineraryAddToDay(1)));
+        await rig.tapIfShown(find.text('Cà phê ven sông'));
+      },
+      'thêm hoạt động ở ngày trống': (rig) async {
+        await rig.tap(find.text('${L10n.dayN} 3'));
+        await rig.tap(find.text('${L10n.addActivity} 3'));
+        await rig.tapIfShown(find.text('Cà phê ven sông'));
+      },
+      'thêm hoạt động từ gợi ý': (rig) async {
+        rig.tester.state<DayPlanViewState>(find.byType(DayPlanView)).addSuggestion('Chợ đêm');
+        await rig.settle();
+      },
+      'thêm ngày': (rig) async {
+        await rig.tap(find.text(L10n.addDay));
+      },
+      'thêm ngày từ menu ngày': (rig) async {
+        await rig.tap(dayMenu);
+        await rig.tapIfShown(find.text(L10n.addDayAfter));
+      },
+      'chuyển ngày': (rig) async {
+        await rig.tap(dayMenu);
+        await rig.tapIfShown(find.text(L10n.moveDayTo));
+        await rig.tapIfShown(find.widgetWithText(ListTile, '${L10n.dayN} 2'));
+      },
+      'sắp xếp ngày': (rig) async {
+        await rig.tap(dayMenu);
+        await rig.tapIfShown(find.text(L10n.sortDays));
+        await rig.tapIfShown(find.byTooltip('Đưa ngày 1 xuống'));
+      },
+      'xoá ngày': (rig) async {
+        await rig.tap(dayMenu);
+        await rig.tapIfShown(find.text(L10n.deleteDay));
+        await rig.tapIfShown(find.descendant(of: find.byType(Dialog), matching: find.text(L10n.delete)));
+      },
+    };
 
+    for (final MapEntry(key: name, value: edit) in edits.entries) {
+      testWidgets('$name: báo chưa hỗ trợ, dữ liệu giữ nguyên', (tester) async {
+        final rig = _Rig(tester);
+        rig.repo.listReplies.add(() => Ok([_editableOption()]));
+        await rig.open();
+        await rig.openDetail();
+        final before = _snapshot(rig.job.options.single.days);
+
+        await edit(rig);
+
+        expect(_snapshot(rig.job.options.single.days), before);
+        expect(find.text(_vi.itineraryEditUnsupported), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('thử sửa rồi chọn: lịch máy chủ được mở, bản trên máy đúng như phương án đã gửi', (tester) async {
+      final rig = _Rig(tester);
+      rig.repo.listReplies.add(() => Ok([_editableOption()]));
+      await rig.open();
+      await rig.openDetail();
+      final before = _snapshot(rig.job.options.single.days);
+
+      await edits['xoá hoạt động']!(rig);
+      await rig.dismissSnackBar();
+      await edits['thêm hoạt động bằng nút cộng']!(rig);
+      await rig.dismissSnackBar();
+      await rig.chooseFromDetail();
+
+      expect(rig.repo.selects.single.optionId, 'o-1');
+      expect(tester.widget<ItineraryScreen>(find.byType(ItineraryScreen)).serverTripId, _tripId);
+      expect(rig.itineraries.loads, [_tripId]);
+      expect(_snapshot(rig.job.trip.days), before);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('chuyến giả cục bộ: RD-63e vẫn sửa được', (tester) async {
+      final rig = _Rig(tester);
+      await rig.open(local: true);
+      await rig.openDetail();
+
+      await rig.tap(find.byTooltip(_vi.itineraryAddToDay(1)));
+      await rig.tap(find.text('Cà phê ven sông'));
+
+      expect(rig.job.options.first.days.first.stops.last.name, 'Cà phê ven sông');
+      expect(find.text(_vi.itineraryEditUnsupported), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+}
