@@ -277,7 +277,8 @@ void main() {
     expect(sent.key, isNotEmpty);
     expect(find.text(L10n.optionsFlagSent), findsOneWidget);
     expect(find.byTooltip(L10n.optionsFlagDone), findsOneWidget);
-    expect(find.byTooltip(L10n.optionsFlagTooltip), findsOneWidget, reason: 'phương án 2 vẫn báo được');
+    // Sang chốt 23/12: thẻ thu không có cờ (RD-62 theo artboard, journal 2026-12-23-rd-62-so-sanh-theo-artboard.md).
+    expect(find.byTooltip(L10n.optionsFlagTooltip), findsNothing, reason: 'phương án 2 đang thu, không hiện cờ');
     await tester.pumpWidget(const SizedBox());
   });
 
