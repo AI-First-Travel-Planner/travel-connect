@@ -69,7 +69,7 @@ void main() {
               ? BorderSide(color: colors.border)
               : BorderSide.none,
         );
-        expect(shape.borderRadius, BorderRadius.circular(24));
+        expect(shape.borderRadius, BorderRadius.circular(16));
         expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
         await tester.tap(button);
         expect(taps, state == 'enabled' ? 1 : 0);
