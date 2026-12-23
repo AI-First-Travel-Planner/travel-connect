@@ -307,12 +307,21 @@ void main() {
     expect(group.style?.color, AppColorPalette.dark.textPrimary);
     const light = AppColorPalette.light;
     const dark = AppColorPalette.dark;
+    final counts = tester.widgetList<Text>(find.text('1'));
+    expect(counts, isNotEmpty);
+    for (final count in counts) {
+      expect(count.style?.color, dark.onPrimary);
+    }
+    // Chữ trên huy hiệu tối dùng onPrimary, trùng mã với textPrimary sáng:
+    // đã kiểm riêng ở trên nên bỏ khỏi vòng dò, không bỏ màu khỏi tập dò.
+    final badges = counts.toSet();
     final lightOnly = {
-      for (final c in [light.background, light.surface, light.surfaceVariant, light.textPrimary, light.textSecondary, light.textMuted, light.border]) c.toARGB32(),
+      for (final c in [light.background, light.surface, light.surfaceVariant, light.textPrimary, light.textSecondary, light.textMuted, light.border, light.onPrimary]) c.toARGB32(),
     }.difference({
       for (final c in [dark.background, dark.surface, dark.surfaceVariant, dark.textPrimary, dark.textSecondary, dark.textMuted, dark.border]) c.toARGB32(),
     });
     for (final e in find.byType(Text).evaluate()) {
+      if (badges.contains(e.widget)) continue;
       final color = (e.widget as Text).style?.color;
       expect(lightOnly.contains(color?.toARGB32()), isFalse, reason: 'chữ "${(e.widget as Text).data}" còn màu sáng');
     }

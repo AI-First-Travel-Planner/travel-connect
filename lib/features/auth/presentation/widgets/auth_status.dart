@@ -69,7 +69,7 @@ class AuthStatusPage extends StatelessWidget {
                                     width: 112,
                                     height: 112,
                                     decoration: BoxDecoration(
-                                      color: AppColors.surfaceVariant,
+                                      color: AppColors.primaryContainer,
                                       shape: BoxShape.circle,
                                     ),
                                     alignment: Alignment.center,

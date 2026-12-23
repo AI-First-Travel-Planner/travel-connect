@@ -55,6 +55,9 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
           ? null
           : FloatingActionButton(
               tooltip: l.tripsNewFab,
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.onPrimary,
+              shape: const CircleBorder(),
               onPressed: () => _showCreate(context),
               child: const Icon(Icons.add),
             ),

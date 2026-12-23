@@ -138,7 +138,7 @@ class _SpendTab extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: ratio,
                   minHeight: 8,
-                  backgroundColor: AppColors.surfaceVariant,
+                  backgroundColor: AppColors.primaryContainer,
                   color: ratio >= 1 ? AppColors.warning : AppColors.primary,
                 ),
               ),

@@ -1,11 +1,17 @@
 import 'dart:ui';
 
+import 'app_colors.dart';
+
 /// Lớp phủ trên ảnh và màu trong suốt dùng chung.
 ///
 /// Không phải token thương hiệu: đây là các lớp mờ đặt trên ảnh để chữ trắng
 /// còn đọc được, giữ đúng giá trị bản vẽ đã duyệt. Màu được chép từ prototype
 /// (`#081A36` là màu mực tối của bản vẽ) và chờ brand chốt lại.
 abstract final class AppOverlay {
+  /// Độ tương phản trên ảnh không đổi theo giao diện sáng/tối.
+  static final Color photoInk = AppColorPalette.light.textPrimary;
+  static final Color photoWhite = AppColorPalette.light.onPrimary;
+
   /// Không màu, để tắt nền khi cần.
   static const Color transparent = Color(0x00000000);
 
