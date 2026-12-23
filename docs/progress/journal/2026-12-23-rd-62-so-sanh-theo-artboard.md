@@ -27,3 +27,12 @@
 - Test đỏ trước (thiếu `alignment`, còn AppBar), sau khi sửa: 4/4 xanh · `flutter test` toàn bộ: 1001 xanh, 21 bỏ qua · `flutter analyze` sạch trên phần đã sửa.
 - Ẩn cờ ở thẻ thu: test đỏ trước (AC4, TC-10), sau khi sửa: toàn bộ 1001 xanh, 21 bỏ qua · `flutter analyze` sạch.
 - Chưa xem trên máy thật hay giả lập.
+
+## Sửa theo review lần 1 (PR #70, REQUEST CHANGES, không lỗi chặn) — Sang đồng ý hướng sửa ("ok", 24/12)
+- Nút đóng: màu đặt ở IconButton, không đặt cứng trên Icon, để khi đang gửi "Chọn" nút xám như đã khoá.
+- Chữ 130%: thêm test không tràn. Cột "Ngày n" tối thiểu 66dp, giãn theo chữ thay vì bẻ "Ngày" / "1".
+- Tên nơi trong ngày: tối đa 2 dòng (trước đó tôi để 1 dòng, ngày nhiều nơi bị mất tên).
+- Nhãn "Phương án thay thế": chip nền `warningContainer`, chữ `onWarningContainer`, để không mất phân biệt bằng màu trên ảnh.
+- Nút "Xem và chỉnh" giữ nền xanh nhạt (tonal) theo artboard. Page spec ghi "nút viền"; artboard và export đều vẽ nền xanh nhạt, nên theo artboard.
+- Bỏ AppBar thì không còn mũi tên quay lại tự động; màn chỉ có nút đóng như page spec vẽ, nút back hệ thống vẫn quay lại màn trước.
+- Nit: thụt dòng khối nút cờ, gom hằng tĩnh của `_OptionCard` xuống sau các field.

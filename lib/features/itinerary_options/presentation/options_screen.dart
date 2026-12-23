@@ -318,7 +318,9 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
                     tooltip: 'Đóng, về Trang chủ',
                     iconSize: 24,
                     constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                    icon: Icon(Icons.close, color: AppColors.textPrimary),
+                    // Màu ở IconButton để khi khoá (onPressed null) nút vẫn xám theo theme.
+                    color: AppColors.textPrimary,
+                    icon: const Icon(Icons.close),
                   ),
                 ),
               ],
@@ -485,17 +487,17 @@ class _OptionCard extends StatelessWidget {
   final Alignment crop;
   final bool open;
   final bool reported;
+  final bool choosing;
+  final VoidCallback onOpen;
+  final VoidCallback? onChoose;
+  final VoidCallback onView;
+  final VoidCallback onFlag;
 
   /// Góc cắt theo bản chạy thử (`man-62.js`: 20% 90%, 85% 85%, 50% 70%).
   static const crops = [Alignment(-0.6, 0.8), Alignment(0.7, 0.7), Alignment(0, 0.4)];
 
   static const _closedHeight = 104.0;
   static const _openHeight = 208.0;
-  final bool choosing;
-  final VoidCallback onOpen;
-  final VoidCallback? onChoose;
-  final VoidCallback onView;
-  final VoidCallback onFlag;
 
   static String _violationText(PlanViolationType type) => switch (type) {
     PlanViolationType.outsideOpeningHours => L10n.optionsViolationOpening,
@@ -574,10 +576,26 @@ class _OptionCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              // Chip nền cảnh báo: chữ trắng trên ảnh sẽ mất phân biệt bằng màu.
                               if (option.isAlternative)
-                                Text(
-                                  L10n.optionsAlternativeLabel,
-                                  style: AppTypography.captionSm.copyWith(color: onImage, fontWeight: FontWeight.w700),
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: AppColors.warningContainer,
+                                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      child: Text(
+                                        L10n.optionsAlternativeLabel,
+                                        style: AppTypography.captionSm.copyWith(
+                                          color: AppColors.onWarningContainer,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               Text(
                                 option.name,
@@ -601,22 +619,22 @@ class _OptionCard extends StatelessWidget {
                 // Như bản chạy thử: chỉ thẻ đang mở có nút cờ (Sang chốt 23/12).
                 if (open)
                   Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Opacity(
-                    opacity: reported ? 0.6 : 1,
-                    child: Material(
-                      shape: const CircleBorder(),
-                      color: AppColors.textPrimary.withValues(alpha: 0.5),
-                      child: IconButton(
-                        onPressed: reported ? null : onFlag,
-                        tooltip: reported ? L10n.optionsFlagDone : L10n.optionsFlagTooltip,
-                        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                        icon: Icon(reported ? Icons.flag : Icons.flag_outlined, size: 22, color: onImage),
+                    right: 8,
+                    top: 8,
+                    child: Opacity(
+                      opacity: reported ? 0.6 : 1,
+                      child: Material(
+                        shape: const CircleBorder(),
+                        color: AppColors.textPrimary.withValues(alpha: 0.5),
+                        child: IconButton(
+                          onPressed: reported ? null : onFlag,
+                          tooltip: reported ? L10n.optionsFlagDone : L10n.optionsFlagTooltip,
+                          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                          icon: Icon(reported ? Icons.flag : Icons.flag_outlined, size: 22, color: onImage),
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -632,10 +650,12 @@ class _OptionCard extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SizedBox(
-                            width: 66,
+                          // Cột nhãn tối thiểu 66 như bản chạy thử, giãn khi chữ to thay vì bẻ "Ngày" / "1".
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minWidth: 66),
                             child: Text(
                               'Ngày ${k + 1}',
+                              softWrap: false,
                               style: AppTypography.bodyMd.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.primary,
@@ -646,7 +666,7 @@ class _OptionCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               option.preview[k],
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary),
                             ),

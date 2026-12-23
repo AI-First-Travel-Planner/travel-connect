@@ -13,7 +13,7 @@ import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/widgets/place_image.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/options_screen.dart';
 
-PlanOption _option(int rank) => PlanOption(
+PlanOption _option(int rank, {bool alternative = false, List<String> places = const ['Phố cổ']}) => PlanOption(
   name: 'Phương án $rank',
   summary: '',
   estimatedCost: 1175000,
@@ -21,15 +21,19 @@ PlanOption _option(int rank) => PlanOption(
   days: [
     PlanDay(
       date: DateTime(2026, 12, 1),
-      stops: [Stop(id: rank, name: 'Phố cổ', time: 510, length: 120, kind: StopKind.spot, address: '')],
+      stops: [
+        for (var i = 0; i < places.length; i++)
+          Stop(id: rank * 10 + i, name: places[i], time: 510 + i * 60, length: 60, kind: StopKind.spot, address: ''),
+      ],
     ),
   ],
   overBudget: false,
   missing: const [],
   rank: rank,
+  isAlternative: alternative,
 );
 
-Future<void> _open(WidgetTester tester) async {
+Future<void> _open(WidgetTester tester, {List<PlanOption>? options, double textScale = 1}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -41,7 +45,7 @@ Future<void> _open(WidgetTester tester) async {
   );
   final job = PlanningJob(draft: draft, trip: state.previewTrip(draft))
     ..done = true
-    ..options = [_option(1), _option(2), _option(3)];
+    ..options = options ?? [_option(1), _option(2), _option(3)];
   await tester.pumpWidget(
     ProviderScope(
       child: AppScope(
@@ -50,6 +54,10 @@ Future<void> _open(WidgetTester tester) async {
           theme: AppTheme.light(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: OptionsScreen(job: job),
         ),
       ),
@@ -71,6 +79,35 @@ void main() {
     expect(size.width, greaterThanOrEqualTo(48));
     expect(size.height, greaterThanOrEqualTo(48));
     expect(tester.getTopRight(close).dx, greaterThan(tester.getTopRight(find.text(L10n.optionsQuestion)).dx));
+
+    // Màu đặt ở IconButton, không đặt cứng trên Icon: khi khoá (đang gửi Chọn) nút xám theo theme.
+    final button = tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.close));
+    expect(button.color, AppColors.textPrimary);
+    expect((button.icon as Icon).color, isNull);
+  });
+
+  testWidgets('Chữ hệ thống 130%: không tràn, nhãn "Ngày 1" một dòng, nơi trong ngày tối đa 2 dòng', (tester) async {
+    final places = ['Phố cổ', 'Chùa Cầu', 'Làng rau Trà Quế', 'Biển An Bàng', 'Rừng dừa Bảy Mẫu'];
+    await _open(
+      tester,
+      textScale: 1.3,
+      options: [_option(1, places: places), _option(2, alternative: true), _option(3)],
+    );
+
+    expect(tester.takeException(), isNull);
+    final label = find.text('Ngày 1');
+    final lineHeight = tester.getSize(find.text(L10n.optionsChoose)).height;
+    expect(tester.getSize(label).height, lessThanOrEqualTo(lineHeight * 1.5), reason: 'nhãn ngày không bị bẻ dòng');
+    final placesText = tester.widget<Text>(find.text(places.join(', ')));
+    expect(placesText.maxLines, 2);
+  });
+
+  testWidgets('Nhãn "Phương án thay thế" nằm trên nền cảnh báo', (tester) async {
+    await _open(tester, options: [_option(1, alternative: true), _option(2)]);
+
+    final chip = find.ancestor(of: find.text(L10n.optionsAlternativeLabel), matching: find.byType(DecoratedBox)).first;
+    final decoration = tester.widget<DecoratedBox>(chip).decoration as BoxDecoration;
+    expect(decoration.color, AppColors.warningContainer);
   });
 
   testWidgets('AC2, AC3: mỗi thẻ có ảnh điểm đến cắt góc khác nhau, chữ trắng; thẻ thu cao 104dp', (tester) async {
