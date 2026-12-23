@@ -1,6 +1,6 @@
 # 2026-12-23 · Đối chiếu thay đổi chưa commit ở `.claude/` và rule
 
-Ghi nhận: Sang chốt "commit .claude và rule thành PR riêng", sau đó "kiểm tra ai làm, ghi journal theo specflow" → đối chiếu từng file với `origin/main` (`11ab65a`) trước khi commit. Không treo luật nào. Cỡ S: chỉ chạm rule và hướng dẫn công cụ, không chạm code app hay contract.
+Ghi nhận: Sang chốt "commit .claude và rule thành PR riêng", sau đó "kiểm tra ai làm, ghi journal theo specflow" → đối chiếu từng file với `origin/main` (`11ab65a`) trước khi commit. Không treo luật nào. Cỡ S: chỉ chạm rule và hướng dẫn công cụ, không chạm code app hay contract; 3 file nội dung (rule 12, AGENTS.md, CLAUDE.md), không tính journal này vì là ledger.
 
 ## AC (EARS)
 
@@ -30,3 +30,10 @@ Thêm AC ở trên; rule 12 có tiêu đề `# 12 — …` và dòng nguồn quy
 
 - Ghi nhận: Sang chốt "PR riêng" cho `scripts/kanban/` và 4 journal kanban 22/12 → PR #49. Rule 12 chỉ áp dụng khi có `scripts/kanban/server.mjs`, nên PR này merge trước được.
 - Thư mục làm việc của `travel-connect` vẫn giữ nhóm B và C. Dọn sau khi PR #42 merge.
+
+## 23/12 · Sau review lần 2 (APPROVE, 3 điểm nhỏ)
+
+- Rule 12: "lệnh lỗi" ghi rõ là mã khác 0 và khác 3, để PAUSE (mã 3) không bị hiểu là lỗi rồi chạy tiếp.
+- Rule 12: phiên do bảng mở nhận ra qua câu "Bảng đang theo dõi phiên này." trong lời nhắc (, PR #49).
+- Ghi rõ cách đếm file cho cỡ S ở đầu journal.
+- Nếu PR #49 bị đóng mà không merge: sửa dòng nguồn của rule 12.
