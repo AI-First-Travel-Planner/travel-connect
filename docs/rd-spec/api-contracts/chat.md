@@ -74,7 +74,7 @@ calls_ai: yes
 ### 2.1 `GET /api/app/v1/chat/conversations` — danh sách cuộc
 
 - **Phủ:** FR-KP-72, 73. **Màn:** RD-03. **Auth:** Bearer.
-- **Request:** query `kind` (`trip_group` · `direct`, tuỳ chọn), `limit` (1–50, mặc định 30), `cursor`.
+- **Request:** query `kind` (`trip_group` · `direct`, tuỳ chọn), `limit` (1–50, mặc định 30), `offset` (README §1.5; danh sách tin nhắn theo thời điểm `before`, `since` đặt khi Backend làm chat).
 - **Response `200`:** `Conversation[]` (§3.1), cuộc có tin mới nhất trước, `page`.
 
 ```json

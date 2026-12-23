@@ -69,7 +69,7 @@ calls_ai: no
 | query | `kind` | string | — | Loại | |
 | query | `joinedByMe` | boolean | — | | `true` = chỉ sự kiện mình đã tham gia (kể cả `ended`) |
 | query | `limit` | integer | — | 1–50, mặc định 20 | |
-| query | `cursor` | string | — | | |
+| query | `offset` | integer | — | ≥ 0, mặc định 0 (README §1.5) | thường | |
 
 - **Response `200`:** `EventBrief[]` (§3.2) và `page`. Thứ tự: đang diễn ra, rồi sắp tới theo `nextDate` gần trước; chưa rõ ngày cuối.
 
@@ -137,7 +137,7 @@ calls_ai: no
 - **Phủ:** FR-KP-67.
 - **Màn gọi và luồng:** RD-25 mục "Ai tham gia", bấm mở danh sách.
 - **Auth:** Bearer.
-- **Request:** query `limit` (1–50, mặc định 20), `cursor`.
+- **Request:** query `limit` (1–50, mặc định 20), `offset`.
 - **Response `200`:** `{ "total": 128, "people": ProfileCard[] }` (người mình theo dõi trước, rồi tới người khác), `page`.
 - **Quy tắc nghiệp vụ:** `total` đếm mọi người tham gia (trừ người đã chặn nhau). `people` chỉ gồm người mình **theo dõi** và người có hồ sơ `public` (hồ sơ `private` mà mình không theo dõi chỉ được đếm trong `total`, không hiện tên) `[Sang chốt 17/12/2026 — CQ-E18]`. Chính mình đứng đầu nếu đã tham gia. Chưa ai tham gia: `total = 0`, app hiện "Chưa có ai. Bạn có thể là người đầu tiên."
 - **Lỗi:** `EVENT_NOT_FOUND` 404.

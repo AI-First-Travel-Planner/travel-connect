@@ -4,6 +4,7 @@
 > App là CONSUMER, `afp-backend` là PROVIDER. Bản chính thức nằm ở `specs/afp-ecosystem/api-contracts/` (chỉ đọc ở repo này). Backend duyệt bản nháp này thì chuyển sang đó qua PR của repo spec, cùng dòng `registry.md` và `CASC-E`.
 > Viết theo từng nhóm như PRD, mỗi nhóm dừng chờ Sang duyệt. Đã viết: **khung chung + nhóm A + nhóm B + nhóm C + nhóm D + dịch vụ ảnh `media.md` + nhóm E** (Khám phá và cộng đồng, 13 file; nhóm D, `media.md` và nhóm E chờ duyệt).
 > Khuôn viết từng file và từng endpoint: [_TEMPLATE.md](_TEMPLATE.md).
+> **Khớp backend staging (Sang chốt 22/12/2026):** endpoint nào staging đã có thì nháp theo đúng đường dẫn, request, response của staging. Nguồn: OpenAPI `GET {API_BASE_URL}/v3/api-docs`, cùng contract đã ký ở `specs/afp-ecosystem/api-contracts/` (mã HTTP và mã lỗi lấy theo contract đã ký, vì OpenAPI ghi `200` cho mọi lần gọi). Phần nháp có mà staging chưa có thì giữ lại, ghi `[chưa có trên staging]`, đặt tên theo quy ước staging. Bảng đối chiếu: §1.7.
 
 ## 1. Khung chung
 
@@ -20,19 +21,20 @@
 | Giá trị lạ | Field lạ: app bỏ qua (rule 04). Giá trị enum lạ: app coi như "chưa xác định", không báo lỗi, không ẩn cả mục `[derived]`. Thêm giá trị enum là minor |
 | Header | `Authorization: Bearer` · `X-Correlation-Id` · `Accept-Language` · `Idempotency-Key` (UUIDv7) cho mọi POST tạo dữ liệu hoặc gọi AI |
 | Việc chạy lâu | `202` + `jobId`, app hỏi trạng thái 2 giây một lần (NFR-09) |
-| Danh sách cuộn vô tận | Nhóm E trả `page {nextCursor, hasMore}` và nhận `limit`, `cursor` thay `pagination` (§1.5) |
+| Danh sách | Mọi danh sách nhận `limit`, `offset` và trả `pagination {limit, offset, total}`, kể cả danh sách cuộn vô tận (§1.5, theo staging) |
 | Phiên bản | vX.Y; thêm field là minor, đổi nghĩa hoặc bỏ field là breaking, cần consumer ACK |
 | Riêng tư | Không trả mật khẩu, token. Lời gọi AI chỉ gửi dữ liệu chuyến, không gửi email, tên. Contract nào gọi AI phải ghi rõ |
 
-### 1.2 Xác thực — đề xuất, chờ sửa ADR-E06
+### 1.2 Xác thực — theo staging (`account-api.md` v1.2 đã ký)
 
-Sang chốt 15/12 (journal mục 47): đăng ký và đăng nhập bằng email **đi qua Backend**. Khác contract GĐ1 `account-api.md` §1.1 (app gọi thẳng nhà cung cấp danh tính). Luật #6 không nới được, nên phần này là đề xuất, **chờ sửa ADR-E06 (`Proposed`)** trước khi Backend làm.
+Đề xuất cũ "email đi qua Backend, trả custom token" (journal mục 47, 15/12) **bỏ** để khớp staging (Sang chốt 22/12/2026). Staging làm như sau:
 
-1. App gửi email và mật khẩu (hoặc ID token Google) cho Backend qua HTTPS. Backend kiểm với Firebase Authentication, **không lưu, không ghi log mật khẩu**.
-2. Backend trả **custom token Firebase**. App gọi `signInWithCustomToken`, rồi dùng **ID token Firebase** ở `Authorization: Bearer` cho mọi lời gọi sau. Khớp rule 02: `firebase_auth` chỉ dùng custom token.
-3. Backend kiểm chữ ký, `iss`, `aud`, `exp` của ID token, lấy `Account.id` từ token. **Không bao giờ** lấy mã tài khoản từ tham số client gửi.
-4. Làm mới token do SDK Firebase lo. Làm mới hỏng ⇒ phiên hết hạn ⇒ app mở RD-71f (AC-TK-05.3).
-5. Backend đếm số lần sai mật khẩu, khoá 15 phút, và chỉ báo tài khoản bị khoá sau khi mật khẩu đúng. Đó là lý do phải đi qua Backend: AC-TK-05.1, 05.4, 05.5, BR-03.
+1. **Email và Google:** app gọi thẳng Firebase Authentication (đăng ký, đăng nhập, Google). Backend không nhận mật khẩu email.
+2. **Số điện thoại:** đi qua Backend (`POST /account/phone-registrations`, `POST /account/sessions`, `POST /account/phone-password-resets`), Backend trả `customToken`, app gọi `signInWithCustomToken`. Prototype RD chưa có màn đăng nhập bằng số điện thoại.
+3. Mọi lời gọi sau gửi **ID token Firebase** ở `Authorization: Bearer`. Backend kiểm chữ ký, `iss`, `aud`, `exp`, lấy tài khoản từ token, không lấy từ tham số client.
+4. Có ID token mà chưa có tài khoản ⇒ mọi endpoint trả `403 ACCOUNT_NOT_REGISTERED`; app gọi `POST /account/me` (đồng ý điều khoản, `displayName`) để tạo tài khoản ([account.md](account.md) §2.5).
+5. Làm mới token do SDK Firebase lo. Làm mới hỏng ⇒ phiên hết hạn ⇒ app mở RD-71f (AC-TK-05.3).
+6. Khoá sau nhiều lần sai mật khẩu email do Firebase tự áp (mã `auth/too-many-requests`), không phải mức "5 lần, 15 phút" của AC-TK-05.1; Backend không đếm. Chỗ lệch này ghi ở §1.7.
 
 ### 1.3 Lỗi chung
 
@@ -55,80 +57,103 @@ Mã chung của các nhóm sau (vd xung đột `version`, vai trò trong chuyế
 
 | Loại | Giá trị | Mã lỗi | Nguồn |
 |---|---|---|---|
-| Sai mật khẩu | 5 lần liên tiếp ⇒ khoá đăng nhập bằng mật khẩu 15 phút | `429 AUTH_PASSWORD_SIGN_IN_LOCKED` | AC-TK-05.1, NFR-17 |
+| Sai mật khẩu email | Firebase tự khoá tạm, mức do Firebase đặt; Backend không đếm (§1.2) | Lỗi Firebase `auth/too-many-requests` ở phía app | AC-TK-05.1 (lệch, §1.7) |
 | Đăng ký, quên mật khẩu, xoá trên web, gửi lại email xác minh | `[chờ xác nhận — OQ-12]` | `429 COMMON_RATE_LIMITED` + `Retry-After` | NFR-17 |
-| Hạn mức AI theo ngày, loại lên lịch | Mức do quản trị đặt `[Sang chốt 17/12/2026 — CQ-B05]`; đặt lại 00:00 giờ Việt Nam | `429 PLANNER_QUOTA_EXCEEDED` | plan.md §2.1, §2.7 · R-00.3, NFR-17 |
+| Hạn mức AI theo ngày, loại lên lịch `[chưa có trên staging]` | Mức do quản trị đặt `[Sang chốt 17/12/2026 — CQ-B05]`; đặt lại 00:00 giờ Việt Nam | `429 PLANNER_QUOTA_EXCEEDED` | plan.md §2.1, §2.7 · R-00.3, NFR-17 |
 | Hạn mức AI theo ngày, loại trợ lý | Mặc định đề xuất 30 câu mỗi ngày (R-00.3, chưa đo); quản trị đổi ở AD-08; đặt lại 00:00 giờ Việt Nam | `429 ASSISTANT_QUOTA_EXCEEDED` | assistant.md §2.2, §2.11 · R-00.3, NFR-17 |
 | Hạn mức AI theo ngày, loại quét hoá đơn | Mặc định đề xuất 10 lượt mỗi ngày (R-00.3, chưa đo); quản trị đổi ở AD-08; đặt lại 00:00 giờ Việt Nam | `429 RECEIPT_QUOTA_EXCEEDED` | receipt.md §2.1, §2.3 · R-00.3, NFR-17 |
 | Xin tải ảnh lên | Tạm 60 lượt mỗi giờ mỗi người `[chờ xác nhận — OQ-12]` | `429 COMMON_RATE_LIMITED` + `Retry-After` | media.md §1.2, §2.1 |
-| Một lượt lên lịch chạy mỗi lúc cho mỗi người | 1 | `409 PLANNER_JOB_ALREADY_RUNNING` | plan.md §2.1 · R-03.1 |
+| Một lượt lên lịch chạy mỗi lúc **cho mỗi chuyến** (staging; R-03.1 muốn mỗi người, lệch §1.7) | 1 | `409 PLANNER_JOB_ALREADY_RUNNING` + `details.activeJobId` | plan.md §2.1 |
 | Gửi tin nhắn | 30 tin mỗi phút mỗi người `[chờ xác nhận — CQ-E21]` | `429 CHAT_RATE_LIMITED` | chat.md §2.5 |
 | Gọi @La Cà trong nhóm | Dùng lượt trợ lý của người gọi; một câu chạy mỗi nhóm một lúc | `429 ASSISTANT_QUOTA_EXCEEDED`, `409 CHAT_ASSISTANT_BUSY` | chat.md §2.5 · R-12.3 |
 | Tìm tổng hợp | 60 lần mỗi phút | `429 COMMON_RATE_LIMITED` | search.md §2.2 |
 | Ghim bản đồ khám phá | 60 lần mỗi phút | `429 COMMON_RATE_LIMITED` | discover-map.md §2.1 |
 | Kiểm link nơi mới; gửi đóng góp | 20 lần kiểm mỗi giờ; 10 đóng góp mỗi ngày `[chờ xác nhận — CQ-E12]` | `429 COMMON_RATE_LIMITED`, `429 CONTRIBUTION_LIMIT_EXCEEDED` | place.md §2.8, §2.9 |
-| Báo cáo | 20 mỗi ngày `[chờ xác nhận — CQ-E16]` | `429 SAFETY_REPORT_LIMIT_EXCEEDED` | safety.md §2.6 |
+| Báo cáo | 20 mỗi ngày `[chờ xác nhận — CQ-E16]` `[chưa có trên staging]` | `429 COMMON_RATE_LIMITED` | safety.md §2.6 |
 | Kiểm tên người dùng | 30 lần mỗi phút | `429 COMMON_RATE_LIMITED` | profile.md §2.3 |
 | Vé nối thời gian thực | 20 mỗi phút | `429 COMMON_RATE_LIMITED` | realtime.md §2.1 |
 
 ### 1.5 Phân trang
 
-Danh sách có ít phần tử (chuyến, tour, thành viên) giữ `pagination {limit, offset, total}` của `_conventions.md`: mặc định `limit=20`, tối đa `100`, `offset=0`.
+Mọi danh sách dùng `pagination {limit, offset, total}` của `_conventions.md`, như staging đang trả (gồm cả bảng tin, bình luận, theo dõi, đánh giá, Đã lưu, thông báo). Mặc định `limit=20`; nhóm cộng đồng tối đa `50`, nhóm khác tối đa `100`; `offset=0`. Tham số sai ⇒ `422 COMMON_VALIDATION_FAILED`.
 
-**Danh sách cuộn vô tận của nhóm E** (bảng tin, bình luận, tin nhắn, thông báo, đánh giá, Đã lưu, theo dõi, tìm kiếm, đóng góp) dùng **con trỏ**: request `limit` (mặc định theo từng endpoint, tối đa 50) và `cursor`; response `page { nextCursor, hasMore }`, không có `total` và `offset`. Lý do: danh sách đổi liên tục (bài mới chen vào), `offset` làm trùng hoặc sót dòng. `cursor` là chuỗi do Backend cấp, app **không phân tích**, hết hạn sau 1 giờ (`400 COMMON_CURSOR_INVALID`, app tải lại từ đầu) `[chờ xác nhận — CQ-E01]`. Tin nhắn dùng thêm `before`, `since` ([chat.md](chat.md) §2.4).
-
-Đây là khác với `_conventions.md` v0.1: cần sửa `_conventions.md` (governance zone, bump version, `CASC-E`) trước khi Backend làm nhóm E; việc đó đi qua PR của repo spec, không sửa ở đây.
+Đề xuất con trỏ `cursor`, `page {nextCursor, hasMore}` (CQ-E01) **bỏ** để khớp staging (Sang chốt 22/12/2026). App tự lọc dòng trùng theo `id` khi tải trang sau của danh sách đổi liên tục. Riêng tin nhắn (`chat.md`, `[chưa có trên staging]`) vẫn cần `before`, `since` theo thời điểm; đặt khi Backend làm chat.
 
 ### 1.6 Mock
 
 Mỗi file có mục 5 Mock, theo cách của GĐ1: token giả `Bearer mock:<tên>` và giá trị đặc biệt trong body để gọi ra từng nhánh lỗi. App code bằng mock, không chờ Backend (rule 09).
 
+### 1.7 Đối chiếu với backend staging (22/12/2026)
+
+Nguồn: OpenAPI staging `/v3/api-docs` (89 route) và contract đã ký trong `specs/afp-ecosystem/api-contracts/` (`account-api.md` v1.2, `trip-api.md` v0.2, `itinerary-api.md` v0.11, `place-api.md` v0.1, `route-api.md` v0.2, `media-api.md` v0.1.1, `notification-api.md` v0.1, `community-api.md` v0.1.3). Mã trạng thái lấy theo contract đã ký, vì OpenAPI ghi `200` cho cả chỗ thật trả `201`, `202`. Luồng AI đã chạy thử thật (tạo chuyến, tạo lượt, hỏi trạng thái, xem phương án, chọn, xem lịch, xoá chuyến).
+
+Mỗi file đã đối chiếu có bảng ở §2.0 (file nhóm A đến D) hoặc ghi **Staging:** ở từng endpoint (file nhóm E viết lại v0.2). Mức có trên staging xem cột Trạng thái ở §2. File chưa có endpoint nào trên staging (`assistant`, `collab`, `expense`, `receipt`, `ontrip`, `tour`, `feedback`, `chat`, `realtime`, `event`, `search`, `discover-map`, `checkin`) giữ nguyên nội dung, chỉ sửa phân trang và tên domain cho đúng khuôn.
+
+**Chỗ lệch PRD hoặc quyết định trước (cần Sang xem, chưa sửa PRD):**
+
+| Chỗ | PRD hoặc bản nháp trước | Staging | Ở đâu |
+|---|---|---|---|
+| Khoá sau nhiều lần sai mật khẩu | AC-TK-05.1: Backend khoá theo luật riêng | Firebase tự khoá (`auth/too-many-requests`) | §1.2 · account.md §2.0 |
+| Xác thực qua Backend | journal mục 47, 48 | Email, Google gọi thẳng Firebase; Backend chỉ số điện thoại | §1.2, §3 · account.md |
+| Một lượt lên lịch | R-03.1: một lượt mỗi người | Một lượt mỗi chuyến | §1.4 · plan.md §2.0 |
+| Phân trang | CQ-E01: con trỏ | Offset | §1.5 |
+| Số lượt lưu | CQ-E17: tác giả không thấy | Trả `saveCount` | saved.md |
+| Liên kết chia sẻ | CQ-D13: App Links | Trang web chờ, không App Links (rule 02) | share.md §2.5 |
+| Phần được xem của chuyến chia sẻ | CQ-E08: `visibleParts` | Hai công tắc `showDates`, `showCost` | shared-trip.md §3 |
+| Chép chuyến chia sẻ | CQ-E09: chép ngay | Hỏi ngày đi và ngân sách | shared-trip.md §2.3 |
+| Độ dài bình luận | CQ-E03: 1.000 ký tự | 300 ký tự | feed.md §2.4 |
+| Tên người dùng | CQ-E14: cho dấu chấm, danh sách giữ chỗ, đổi 30 ngày một lần | `a–z 0–9 _`, không giới hạn đổi | profile.md §1.2 |
+| Xoá tài khoản với bài cộng đồng | Bài còn hiện "Người dùng đã xoá" | Xoá ngay hồ sơ, chia sẻ, bình luận, thích | profile.md §1.2 |
+| Công tắc thông báo | Tắt `community` thì không ghi hộp | Chỉ không đẩy, hộp luôn ghi (CQ-NT-01) | notification.md §2.0 |
+| Sửa lịch trình | Thao tác riêng, `version` từng hoạt động, hoàn tác | Một `PUT` cả lịch kèm `version` | itinerary.md §2.0 |
+| Tối ưu | Job bất đồng bộ, áp dụng riêng | Đồng bộ, áp dụng qua `PUT …/activities` | optimize.md §2.0 |
+
 ## 2. Danh sách file
 
 | Nhóm | File | Bề mặt | Trạng thái |
 |---|---|---|---|
-| A | [account.md](account.md) | app | Nháp, chờ duyệt |
-| A | [web-account.md](web-account.md) | web | Nháp, chờ duyệt |
-| A | [feedback.md](feedback.md) | app | Nháp, chờ duyệt |
-| B | [trip.md](trip.md) | app | Nháp, chờ duyệt |
-| B | [plan.md](plan.md) | app | Nháp, chờ duyệt |
-| C | [itinerary.md](itinerary.md) | app | Nháp, chờ duyệt |
-| C | [optimize.md](optimize.md) | app | Nháp, chờ duyệt |
-| C | [tour.md](tour.md) | app | Nháp, chờ duyệt |
-| C | [assistant.md](assistant.md) | app | Nháp, chờ duyệt |
-| D | [trip-manage.md](trip-manage.md) | app | Nháp, chờ duyệt |
-| D | [collab.md](collab.md) | app | Nháp, chờ duyệt |
-| D | [share.md](share.md) | app | Nháp, chờ duyệt |
-| D | [expense.md](expense.md) | app | Nháp, chờ duyệt |
-| D | [receipt.md](receipt.md) | app | Nháp, chờ duyệt |
-| D | [ontrip.md](ontrip.md) | app | Nháp, chờ duyệt |
-| D | [media.md](media.md) | app | Nháp, chờ duyệt (dịch vụ ảnh dùng chung; nhóm C, D, E dùng) |
-| E | [feed.md](feed.md) | app | Nháp, chờ duyệt (bảng tin, bài, bình luận, thích, dịch) |
-| E | [checkin.md](checkin.md) | app | Nháp, chờ duyệt |
-| E | [shared-trip.md](shared-trip.md) | app | Nháp, chờ duyệt; **gọi AI** |
-| E | [place.md](place.md) | app | Nháp, chờ duyệt (chi tiết nơi, chấm sao, đóng góp) |
-| E | [saved.md](saved.md) | app | Nháp, chờ duyệt |
-| E | [search.md](search.md) | app | Nháp, chờ duyệt |
-| E | [discover-map.md](discover-map.md) | app | Nháp, chờ duyệt |
-| E | [event.md](event.md) | app | Nháp, chờ duyệt |
-| E | [profile.md](profile.md) | app | Nháp, chờ duyệt (`AuthorRef`) |
-| E | [safety.md](safety.md) | app | Nháp, chờ duyệt |
-| E | [chat.md](chat.md) | app | Nháp, chờ duyệt; **gọi AI** khi @La Cà |
-| E | [realtime.md](realtime.md) | app | Nháp, chờ duyệt (WebSocket) |
-| E | [notification.md](notification.md) | app | Nháp, chờ duyệt (hộp thông báo, FCM) |
+| A | [account.md](account.md) | app | Nháp, chờ duyệt · staging: một phần, §2.0 |
+| A | [web-account.md](web-account.md) | web | Nháp, chờ duyệt · staging: chưa đối chiếu |
+| A | [feedback.md](feedback.md) | app | Nháp, chờ duyệt · staging: chưa có |
+| B | [trip.md](trip.md) | app | Nháp, chờ duyệt · staging: phần lớn, §2.0 |
+| B | [plan.md](plan.md) | app | Nháp, chờ duyệt · staging: phần lớn, §2.0 |
+| C | [itinerary.md](itinerary.md) | app | Nháp, chờ duyệt · staging: một phần, §2.0 |
+| C | [optimize.md](optimize.md) | app | Nháp, chờ duyệt · staging: xem trước, §2.0 |
+| C | [tour.md](tour.md) | app | Nháp, chờ duyệt · staging: chưa có |
+| C | [assistant.md](assistant.md) | app | Nháp, chờ duyệt · staging: chưa có |
+| D | [trip-manage.md](trip-manage.md) | app | Nháp, chờ duyệt · staging: danh sách, xoá; §2.0 |
+| D | [collab.md](collab.md) | app | Nháp, chờ duyệt · staging: chưa có |
+| D | [share.md](share.md) | app | Nháp, chờ duyệt · staging: có, v0.2 |
+| D | [expense.md](expense.md) | app | Nháp, chờ duyệt · staging: chưa có |
+| D | [receipt.md](receipt.md) | app | Nháp, chờ duyệt · staging: chưa có |
+| D | [ontrip.md](ontrip.md) | app | Nháp, chờ duyệt · staging: chưa có |
+| D | [media.md](media.md) | app | Nháp, chờ duyệt · staging: có đủ, §2.0 (dịch vụ ảnh dùng chung; nhóm C, D, E dùng) |
+| E | [feed.md](feed.md) | app | Nháp, chờ duyệt · staging: một phần, v0.2 (bảng tin, bài, bình luận, thích, dịch) |
+| E | [checkin.md](checkin.md) | app | Nháp, chờ duyệt · staging: chưa có |
+| E | [shared-trip.md](shared-trip.md) | app | Nháp, chờ duyệt · staging: một phần, v0.2; **gọi AI** |
+| E | [place.md](place.md) | app | Nháp, chờ duyệt · staging: đánh giá, §2.0 (chi tiết nơi, chấm sao, đóng góp) |
+| E | [saved.md](saved.md) | app | Nháp, chờ duyệt · staging: một phần, v0.2 |
+| E | [search.md](search.md) | app | Nháp, chờ duyệt · staging: chưa có |
+| E | [discover-map.md](discover-map.md) | app | Nháp, chờ duyệt · staging: chưa có |
+| E | [event.md](event.md) | app | Nháp, chờ duyệt · staging: chưa có |
+| E | [profile.md](profile.md) | app | Nháp, chờ duyệt · staging: một phần, v0.2 (`AuthorRef`) |
+| E | [safety.md](safety.md) | app | Nháp, chờ duyệt · staging: một phần, v0.2 |
+| E | [chat.md](chat.md) | app | Nháp, chờ duyệt · staging: chưa có; **gọi AI** khi @La Cà |
+| E | [realtime.md](realtime.md) | app | Nháp, chờ duyệt · staging: chưa có (WebSocket) |
+| E | [notification.md](notification.md) | app | Nháp, chờ duyệt · staging: phần lớn, §2.0 (hộp thông báo, FCM) |
 | F → G | Chưa viết | | |
 
 ## 3. So với contract GĐ1 (nhóm A)
 
 | Contract GĐ1 | Thay đổi đề xuất | Căn cứ |
 |---|---|---|
-| `account-api.md` §1.1: app gọi thẳng IdP để đăng ký, đăng nhập | Đi qua Backend, trả custom token (§1.2) | journal mục 47; BR-03; AC-TK-05 |
+| `account-api.md` §1.1: app gọi thẳng IdP để đăng ký, đăng nhập | **Bỏ đề xuất 22/12/2026**, giữ như staging (§1.2) | journal mục 47 (đã bỏ); BR-03; AC-TK-05 |
 | `POST /account/password-reset-requests` trả `409 ACCOUNT_PASSWORD_RESET_NOT_AVAILABLE` theo lý do | Luôn `202` cùng một kết quả | BR-03, AC-TK-04.1 |
 | `web-account-deletion.md`: email không có tài khoản trả `404`; xác nhận bằng mã 6 số | Luôn `202`; xác nhận bằng liên kết dùng 24 giờ | BR-03, AC-TK-08.4 |
 | `TravelProfile.preferredTransport` một giá trị | Hai danh sách: đi xa, đi gần | FR-TK-07, RD-73 |
 | `emailVerification = not_required` cho Google | Google là `verified` | PRD Mục 5 vòng đời Tài khoản |
 
-Các thay đổi trên là breaking với contract GĐ1. Backend nhận thì bump major cho `account-api.md` và `web-account-deletion.md`, kèm `CASC-E`.
+Dòng đầu đã bỏ để khớp staging (22/12/2026); các dòng còn lại là breaking với contract GĐ1, chưa có trên staging. Backend nhận thì bump major cho `account-api.md` và `web-account-deletion.md`, kèm `CASC-E`.
 
 ### Nhóm B
 
@@ -193,7 +218,7 @@ Ghi chú: các file nhóm D đọc theo Backend ở commit `24ed059` (16/12/2026
 
 | Contract GĐ1 hoặc nhóm trước | Thay đổi đề xuất | Căn cứ | Mức |
 |---|---|---|---|
-| `_conventions.md` §3 phân trang `offset` | Danh sách cuộn vô tận dùng con trỏ `limit`, `cursor`, `page` (§1.5) | CQ-E01 | **Breaking về quy ước**; phải sửa `_conventions.md` trước, kèm `CASC-E` |
+| `_conventions.md` §3 phân trang `offset` | Giữ offset như staging (§1.5); đề xuất con trỏ bỏ 22/12/2026 | CQ-E01 | Không đổi quy ước |
 | Chưa có bảng tin, bài, bình luận, thích | feed.md, checkin.md: bảng tin ba tab, bài check-in, bình luận hai tầng, thích, dịch bài | FR-KP-61 → 63, 78 | Module mới; cần ADR dịch máy (E-11) và khai Data safety |
 | Chưa có trang chi tiết nơi, chấm sao | place.md: mở rộng `Place` GĐ1 bằng `PlaceDetail`, nơi gần 15 km, chuyến thêm được, đánh giá | FR-KP-58, 60 | Endpoint mới; thêm `address`, ảnh nơi, điểm cộng đồng |
 | Chưa có đóng góp nơi | place.md §2.8 → §2.12: kiểm link, gửi, Đóng góp của tôi (hàng AD-05 ở web quản trị) | FR-KP-74, 75 | Cần CR; gọi tên miền Google Maps (chống SSRF) |
@@ -213,18 +238,18 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 
 | FR | Endpoint | File |
 |---|---|---|
-| FR-TK-01 | `GET /account/legal` · `POST /account/registrations` · `POST /account/sessions` | account.md §2.1–2.3 |
-| FR-TK-02 | `POST /account/google-sessions` · `POST /account/me` | account.md §2.4, 2.5 |
+| FR-TK-01 | `GET /account/legal` · email: Firebase rồi `POST /account/me` · số điện thoại: `POST /account/phone-registrations`, `POST /account/sessions` | account.md §2.0, §2.1, §2.5 |
+| FR-TK-02 | Google: Firebase rồi `POST /account/me` | account.md §2.0, §2.5 |
 | FR-TK-03 | `GET /account/me` · `POST /account/me/email-verification` · trang WB-01 | account.md §2.6, 2.7 · web-account.md §2.1 |
 | FR-TK-04 | `POST /account/password-reset-requests` · trang WB-02 | account.md §2.8 · web-account.md §2.2 |
-| FR-TK-05 | `POST /account/sessions` · `POST /account/google-sessions` · `ACCOUNT_SUSPENDED` | account.md §2.3, 2.4 · README §1.3 |
+| FR-TK-05 | Email, Google: Firebase · số điện thoại: `POST /account/sessions` · `ACCOUNT_SUSPENDED` | account.md §2.0, §2.3 · README §1.3 |
 | FR-TK-06 | Không cần API: cờ "đã xem" lưu trên máy (rule 02) | — |
 | FR-TK-07 | `GET`, `PUT /account/me/travel-profile` | account.md §2.11, 2.12 |
 | FR-TK-08 | `GET /account/me/deletion-preview` · `DELETE /account/me` · `POST /web/v1/account/deletion-requests` · `POST /web/v1/account/deletion-confirmations` | account.md §2.13, 2.14 · web-account.md §2.3, 2.4 |
-| FR-TK-09 | `DELETE /account/me/devices/{deviceId}` · `POST /account/sign-out` | account.md §2.16, 2.9 |
+| FR-TK-09 | `DELETE /notification/devices/{deviceId}` · `POST /account/sign-out` | notification.md §2.5 · account.md §2.9 |
 | FR-TK-10 | `GET`, `PATCH /account/me/settings` · `GET /account/legal`. Ghi nhớ La Cà ở nhóm C, người đã chặn ở nhóm E | account.md §2.10, 2.1 |
 | FR-TK-11 | `GET`, `PATCH /account/me/settings` · `GET /settings/exchange-rates` | account.md §2.10, 2.17 |
-| FR-TK-12 | `GET`, `PATCH /account/me/settings` · `PUT /account/me/devices/{deviceId}` | account.md §2.10, 2.15 |
+| FR-TK-12 | `GET`, `PATCH /notification/settings` · `PUT /notification/devices/{deviceId}` · cài đặt chung `[chưa có trên staging]` | notification.md §2.0, §2.5 · account.md §2.10 |
 | FR-TK-13 | Không có endpoint riêng: hàng đợi trên máy gọi lại endpoint của nhóm C, D, giữ `Idempotency-Key` và `version` (NFR-13) | account.md §4 ghi chú |
 | FR-TK-15 | `POST /feedback` | feedback.md §2.1 |
 | FR-AI-16 | `POST /trip/trips/from-narrative` · `POST /planner/trips/{tripId}/plan-jobs` · `GET /planner/quota` | trip.md §2.3 · plan.md §2.1, 2.7 |
@@ -260,35 +285,35 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | FR-CD-45 | `GET …/members` · `POST …/ownership-transfer` · `POST …/invitations` · `GET`, `POST …/join-code`, `…/rotate` · `POST /trip/join-requests` · `POST …/members/named` · `GET /trip/invitations` · `POST …/accept`, `…/decline` · `POST …/decision` · `PATCH`, `DELETE …/members/{memberId}` | collab.md §2.1 → 2.12 |
 | FR-CD-46 | `GET`, `POST …/polls` · `PUT …/polls/{pollId}/vote` · `POST …/close` | collab.md §2.13 → 2.16 |
 | FR-CD-47 | `GET …/activity-log`; xung đột: `409` của itinerary.md §2.4 | collab.md §2.17 · itinerary.md §2.4 |
-| FR-CD-48 | `GET`, `PUT …/share` · `PUT`, `DELETE …/share/post` · trang `GET /s/{token}` | share.md §2.1 → 2.5 |
+| FR-CD-48 | `GET`, `PUT /community/trips/{tripId}/share` (`level` private, link, public) · `POST …/share/link-rotation` · `GET /community/me/shares` · trang chờ `{WEB_BASE_URL}/s/{linkToken}` `[chưa có]` | share.md §2.1 → 2.7 |
 | FR-CD-49, 50, 51 | Không có API: dựng trên máy; đọc lịch bằng itinerary.md §2.1, §2.17, §2.18 | share.md §1.1 |
 | FR-CD-52 | `POST …/today` · `POST …/today/adjustments` | ontrip.md §2.1, 2.2 |
-| FR-CD-53 | Không có endpoint riêng: quy tắc và thông điệp đẩy; công tắc ở account.md §2.10; thiết bị ở §2.15 | ontrip.md §1.4, §3.3 |
+| FR-CD-53 | Không có endpoint riêng: quy tắc và thông điệp đẩy; công tắc và thiết bị ở notification.md §2.0, §2.5 | ontrip.md §1.4, §3.3 |
 | FR-CD-54 | `GET …/summary` · `GET`, `POST …/expenses` · `PATCH`, `DELETE …/expenses/{expenseId}`. Đặt ngân sách: trip.md §2.5 | expense.md §2.1 → 2.5 |
 | FR-CD-55 | `POST`, `PATCH …/expenses` (`split`) · `GET …/settlement` · `POST`, `DELETE …/payments` | expense.md §2.3, 2.4, 2.6 → 2.8 |
 | FR-CD-56 | `GET /expense/wallet` | expense.md §2.9 |
 | FR-CD-57 | `POST …/receipt-scans` · `GET /expense/receipt-scans/{scanId}` · `GET /expense/receipt-quota`; ảnh tải bằng media.md | receipt.md §2.1 → 2.3 · media.md |
-| FR-KP-58 | `GET /place/places/{placeId}` · `GET …/nearby` · `GET …/addable-trips` | place.md §2.1, 2.2, 2.4 |
-| FR-KP-59 | `PUT`, `DELETE /saved/{kind}/{targetId}` · `GET /saved` | saved.md §2.1 → 2.3 |
-| FR-KP-60 | `PUT`, `DELETE …/places/{placeId}/review` · `GET …/reviews` · `GET …/shared-trips` | place.md §2.3, 2.5 → 2.7 |
-| FR-KP-61 | `POST /feed/timeline` · `GET /feed/posts/{postId}` | feed.md §2.1, 2.2 |
-| FR-KP-62 | `POST /feed/checkin/place-suggestions` · `POST /feed/posts` · `PATCH`, `DELETE /feed/posts/{postId}` · `PUT`, `DELETE …/trip` | checkin.md §2.1 → 2.5 |
-| FR-KP-63 | `GET`, `POST …/comments` · `DELETE /feed/comments/{id}` · `PUT`, `DELETE …/like` · đưa nơi vào "gợi ý chưa xếp giờ" · `POST /chat/shares` (gửi bài) | feed.md §2.3 → 2.8 · chat.md §2.6 |
-| FR-KP-64 | `GET /feed/shared-trips` · `GET …/{postId}` · `POST …/copy` · `POST /planner/shared-trips/{postId}/plan-jobs` | shared-trip.md §2.1 → 2.4 |
+| FR-KP-58 | Chi tiết nơi, nơi gần, chuyến thêm được `[chưa có trên staging]` · tìm nơi `GET /place/destinations/{destinationId}/places` | place.md §2.0, §2.1, 2.2, 2.4 |
+| FR-KP-59 | `PUT`, `DELETE /community/me/saved/places/{placeId}`, `…/shared-trips/{sharedTripId}` · `GET /community/me/saved?kind` | saved.md §2.1 → 2.3 |
+| FR-KP-60 | `PUT`, `DELETE /community/places/{placeId}/reviews/me` · `GET …/reviews`, `…/review-summary` · `GET /community/places/{placeId}/shared-trips` | place.md §2.3, 2.5 → 2.7 |
+| FR-KP-61 | `GET /community/feed?tab&destinationId` · bài check-in `[chưa có]` | feed.md §2.1, 2.2 |
+| FR-KP-62 | `[chưa có trên staging]`: `/community/checkin/place-suggestions`, `/community/posts/…` | checkin.md §2.1 → 2.5 |
+| FR-KP-63 | `GET`, `POST /community/posts/{postId}/comments` · `DELETE …/comments/{commentId}` · `PUT`, `DELETE …/like`, `…/comments/{commentId}/like` · gửi bài qua chat `[chưa có]` | feed.md §2.3 → 2.8 · chat.md §2.6 |
+| FR-KP-64 | `GET /community/feed`, `/community/profiles/{id}/shared-trips`, `/community/places/{id}/shared-trips` · `GET /community/shared-trips/{id}`, `…/by-link/{linkToken}` · `POST …/copies` · nhờ AI chỉnh `[chưa có]` | shared-trip.md §2.1 → 2.4 |
 | FR-KP-65 | `GET /search/home` · `POST /search/results` · `POST`, `DELETE /search/recent` | search.md §2.1 → 2.5 |
 | FR-KP-66 | `GET /discover/map/pins` (gần bạn và đổi thành phố xử lý ở máy, trip.md §2.1) | discover-map.md §2.1 |
 | FR-KP-67 | `GET /event/events` · `GET …/{eventId}` · `PUT`, `DELETE …/participation` · `GET …/participants` · `GET …/addable-trips` · thêm vào lịch bằng itinerary.md §2.3 `source = event` | event.md §2.1 → 2.5 · itinerary.md §2.3 |
-| FR-KP-68 | `GET`, `PATCH /profile/me` · `POST /profile/username-checks` · `PUT`, `DELETE /profile/me/avatar` · `GET …/visited-cities` | profile.md §2.1 → 2.6 |
-| FR-KP-69 | `PUT`, `DELETE /profile/{accountId}/follow` · `GET /profile/me/following`, `…/followers` | profile.md §2.10 → 2.12 |
-| FR-KP-70 | `GET /profile/{accountId}` · `GET …/posts` · `GET …/trips-together` · mời vào chuyến: collab.md §2.2 | profile.md §2.7 → 2.9 |
-| FR-KP-71 | `PUT`, `DELETE /safety/hidden-posts/{postId}`, `…/hidden-authors/{accountId}`, `…/blocks/{accountId}` · `GET /safety/blocks` · `POST /safety/reports` | safety.md §2.1 → 2.6 |
+| FR-KP-68 | `GET`, `PUT /community/me/profile` · `GET /community/usernames/{username}/availability` · ảnh đại diện, thành phố đã tới `[chưa có]` | profile.md §2.1 → 2.6 |
+| FR-KP-69 | `PUT`, `DELETE /community/profiles/{accountId}/follow` · `GET …/followers`, `…/following` | profile.md §2.10 → 2.12 |
+| FR-KP-70 | `GET /community/profiles/{accountId}`, `…/by-username/{username}` · `GET …/shared-trips` · chuyến đi cùng `[chưa có]` · mời vào chuyến: collab.md §2.2 | profile.md §2.7 → 2.9 |
+| FR-KP-71 | `PUT`, `DELETE /community/hidden-posts/{postId}`, `/community/hidden-authors/{accountId}`, `/community/blocks/{accountId}` · `GET /community/me/blocks` · `POST /community/reports` | safety.md §2.1 → 2.6 |
 | FR-KP-72 | `GET /chat/conversations` · `POST /chat/trips/{tripId}/group` · `GET`, `POST …/messages` · thu hồi, thả tim, đã đọc, tắt thông báo | chat.md §2.1, 2.3 → 2.5, 2.7 → 2.10 |
 | FR-KP-73 | `POST /chat/direct` · gửi nơi đã lưu, bài | chat.md §2.2, 2.5, 2.6 |
 | FR-KP-74 | `POST /place/contributions/check-link` · `POST /place/contributions` · `GET …/mine` · `PATCH`, `DELETE …/{id}` | place.md §2.8 → 2.12 |
 | FR-KP-75 | `POST /place/contributions` (`kind = correction`, `closed_report`) | place.md §2.9 |
 | FR-KP-76 | `GET /notification/notifications` · `POST …/{id}/read` · `POST …/read-all` · `GET …/unread-count` | notification.md §2.1 → 2.4 |
-| FR-KP-77 | `PUT /notification/devices/{deviceId}/permission` · đẩy FCM; thiết bị: account.md §2.15 | notification.md §2.5, 2.6 |
-| FR-KP-78 | `POST /feed/posts/{postId}/translation` · công tắc `autoTranslatePosts` | feed.md §2.9 · account.md §2.10 |
+| FR-KP-77 | `PUT`, `DELETE /notification/devices/{deviceId}` (gồm `permission`) · `GET`, `PATCH /notification/settings` · đẩy FCM | notification.md §2.0, §2.5, 2.6 |
+| FR-KP-78 | `[chưa có trên staging]`: `POST /community/posts/{postId}/translation` · công tắc `autoTranslatePosts` | feed.md §2.9 · account.md §2.10 |
 | FR-NN-89 | `POST /realtime/tickets` · WebSocket `…/realtime/socket` | realtime.md §2.1, §3 |
 | FR-NN-90 | Không có endpoint riêng: nhắc 30 phút và đẩy theo loại | notification.md §1.4, §2.6 · ontrip.md §1.4 |
 
@@ -366,7 +391,7 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | CQ-M05 | Chữ ký 15 phút; ảnh chưa gắn xoá sau 24 giờ; kiểm quá 60 giây là lỗi | media.md §1.2, §2.2, §3.3 | Mở, tạm như vậy |
 | CQ-M06 | URL ký có tự hết hạn không | media.md §1.2, §2.3 | Mở, tạm không; ẩn hoặc xoá thì đổi sang `private` |
 | OQ-15 | Nguồn dự báo thời tiết theo giờ | ontrip.md §2.1 | Mở |
-| CQ-E01 | Phân trang theo con trỏ cho danh sách cuộn vô tận (đổi `_conventions.md`); `cursor` hết hạn 1 giờ | §1.5 · feed.md §2.1 | **Đã chốt 17/12/2026**, giữ như bản nháp; ghi chú: cần sửa `_conventions.md` |
+| CQ-E01 | Phân trang theo con trỏ cho danh sách cuộn vô tận | §1.5 · feed.md §2.1 | **22/12/2026: bỏ để khớp staging**, dùng offset (§1.5, §1.7). Bản 17/12 chốt con trỏ |
 | CQ-E02 | Cách xếp tab "Dành cho bạn"; thứ tự chuyến chia sẻ | feed.md §2.1 · shared-trip.md §2.1 | **Đã chốt 17/12/2026**, giữ như bản nháp: Hợp điểm đến và sở thích rồi mới trước; nhiều lượt thích rồi mới trước |
 | CQ-E03 | Bình luận 1.000 ký tự, hai tầng, không danh sách người thích, xoá tài khoản; lời kể check-in 2.000 ký tự | feed.md §2.4 · checkin.md §2.2 | **Đã chốt 17/12/2026**, giữ như bản nháp |
 | CQ-E04 | Giới hạn tần suất dịch bài | feed.md §2.9 | **Đã chốt 17/12/2026**, giữ như bản nháp: Theo OQ-12 |

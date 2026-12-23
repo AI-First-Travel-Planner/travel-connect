@@ -1,5 +1,5 @@
 ---
-version: v0.4-draft
+version: v0.5-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -87,6 +87,30 @@ calls_ai: no
 
 ## 2. Endpoint
 
+### 2.0 Đối chiếu backend staging (22/12/2026)
+
+| § | Staging | Ghi chú |
+|---|---|---|
+| 2.1 | Có | `{termsVersion, termsUrl, privacyPolicyUrl}` |
+| 2.2 | Không có | Email: app gọi thẳng Firebase (tạo tài khoản, gửi thư xác minh), rồi §2.5. Lý do: `account-api.md` v1.2 §1.1 (xác thực không phụ thuộc nhà cung cấp) |
+| 2.3 | `POST /account/sessions` | Chỉ `{phoneNumber, password}` → `{customToken, account}` (`account-api.md` §2.12). Email: Firebase. Khoá sau nhiều lần sai: Firebase `auth/too-many-requests` (lệch AC-TK-05.1) |
+| 2.4 | Không có | Google: app gọi thẳng Firebase, rồi §2.5 |
+| 2.5 | `POST /account/me` | `{consent{accepted, termsVersion}, displayName}`; `displayName` bắt buộc với tài khoản email (`account-api.md` v1.2 §2.2). Đã chạy thử: trả `201`. Gọi API khi chưa tạo ⇒ `403 ACCOUNT_NOT_REGISTERED` |
+| 2.6 | `GET /account/me` | `Account` của staging: `id, displayName, email, phoneNumber, signInMethods, emailVerification, consent, …` (§3.1). Không có `username`, `avatar` (ở [profile.md](profile.md)) |
+| Đổi tên | `PATCH /account/me` `{displayName}` | `account-api.md` §2.16; cùng tên với hồ sơ cộng đồng |
+| 2.7, 2.8, 2.9 | Có | |
+| 2.10 | — | Cài đặt chung (tiền tệ, giao diện, tự dịch): chưa có. Công tắc thông báo ở [notification.md](notification.md) |
+| 2.11, 2.12 | Có | `TravelProfile {age, interests, travelStyle, usualBudgetVnd, preferredTransport}` |
+| 2.13 | — | Xem trước khi xoá: chưa có |
+| 2.14 | `DELETE /account/me` | Trả `{deletedAt}` |
+| 2.15, 2.16 | `PUT` · `DELETE /notification/devices/{deviceId}` | Chuyển sang [notification.md](notification.md) §2.5 |
+| 2.17 | — | Tỷ giá: chưa có |
+| Số điện thoại | `POST /account/phone-registrations`, `/account/phone-password-resets` | `account-api.md` §2.11, §2.13; chưa có mục ở file này |
+| Email liên hệ | `PUT` · `DELETE /account/me/contact-email`, `POST …/contact-email/verification` | `account-api.md` §2.14, §2.15; chưa có mục ở file này |
+
+Shape: `account-api.md` v1.2 (đã ký). Khi vênh, theo contract đã ký. Đề xuất xác thực qua Backend (journal mục 47, 48) bỏ để khớp staging.
+
+
 ### 2.1 `GET /api/app/v1/account/legal` — lấy điều khoản hiện hành
 
 - **Mục đích:** app lấy phiên bản điều khoản đang hiệu lực và đường dẫn tới trang điều khoản, trang chính sách quyền riêng tư. App cần phiên bản để gửi kèm khi người dùng đồng ý (§2.2, §2.5), và cần đường dẫn để mở hai trang này ngay trong app.
@@ -124,7 +148,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** không nhận, không trả dữ liệu cá nhân.
 - **Khác GĐ1:** không. Chỉ thêm AC-TK-10.4 vào phần Phủ.
 
-### 2.2 `POST /api/app/v1/account/registrations` — đăng ký bằng email
+### 2.2 `POST /api/app/v1/account/registrations` — đăng ký bằng email `[không qua Backend trên staging]`: app gọi thẳng Firebase rồi §2.5
 
 - **Mục đích:** khách tạo tài khoản bằng email và mật khẩu, kèm xác nhận đủ 18 tuổi và đồng ý điều khoản. Endpoint luôn trả cùng một kết quả cho mọi email đúng định dạng, kể cả email đã có tài khoản, để không ai dùng màn đăng ký dò được email nào đã đăng ký.
 - **Phủ:** AC-TK-01.1, 01.2, 01.3, 01.6, 01.7 · BR-03 · R-01.2. AC-TK-01.6, 01.7 mới ở PRD v0.8 (chờ duyệt), theo phiếu `docs/progress/cr-drafts/CR-NHAP-ten-hien-thi-dang-ky.md`.
@@ -199,7 +223,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** không ghi log `password`, `email` và `displayName`. `displayName` là dữ liệu cá nhân, lưu ở `Account` (§3.7). `email` và `password` được gửi cho Firebase Authentication đúng một lần qua HTTPS. `email` được gửi cho dịch vụ gửi email (`[chờ xác nhận — OQ-14]`).
 - **Khác GĐ1:** endpoint mới. Ở GĐ1, app tự tạo danh tính ở nhà cung cấp danh tính rồi gọi `POST /account/me`. Nay đăng ký đi qua Backend để giữ BR-03 và đếm lần sai mật khẩu (journal mục 47, chờ sửa ADR-E06). Đây là thay đổi breaking với GĐ1 (README §3).
 
-### 2.3 `POST /api/app/v1/account/sessions` — đăng nhập bằng email
+### 2.3 `POST /api/app/v1/account/sessions` — đăng nhập (staging: chỉ số điện thoại; email gọi thẳng Firebase)
 
 - **Mục đích:** người đã có tài khoản đăng nhập bằng email và mật khẩu. Backend kiểm mật khẩu, đếm số lần sai, từ chối tài khoản bị khoá, và trả custom token để app mở phiên Firebase. Đếm và khoá phải làm ở Backend để chỉ báo "tài khoản bị khoá" sau khi mật khẩu đã đúng (AC-TK-05.4, 05.5).
 - **Phủ:** AC-TK-01.4, 01.5 · AC-TK-05.1, 05.4, 05.5 · R-01.4, R-01.5.
@@ -260,7 +284,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** không ghi log `password`, `email`, `customToken`. `email` và `password` được gửi cho Firebase Authentication để kiểm. Bộ đếm sai mật khẩu lưu theo dấu băm của email, không lưu email thô (§3.7).
 - **Khác GĐ1:** endpoint mới. Ở GĐ1 app đăng nhập thẳng ở nhà cung cấp danh tính. Breaking với GĐ1 (README §3).
 
-### 2.4 `POST /api/app/v1/account/google-sessions` — đăng nhập bằng Google `[AT-RISK — E-01]`
+### 2.4 `POST /api/app/v1/account/google-sessions` — đăng nhập bằng Google `[không qua Backend trên staging]`: app gọi thẳng Firebase rồi §2.5
 
 - **Mục đích:** khách đăng nhập bằng tài khoản Google đã chọn trên máy. Backend kiểm ID token Google, cấp custom token, và cho app biết tài khoản này đã đồng ý điều khoản chưa. Lần đầu dùng Google thì khách phải tích ô xác nhận rồi mới có tài khoản.
 - **Phủ:** AC-TK-02.2, 02.3, 02.4 · AC-TK-05.2, 05.5 · R-01.6.
@@ -312,7 +336,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** không ghi log `googleIdToken`, `customToken`, và email trong token.
 - **Khác GĐ1:** endpoint mới; ở GĐ1 app đăng nhập Google thẳng với nhà cung cấp danh tính. Breaking với GĐ1 (README §3).
 
-### 2.5 `POST /api/app/v1/account/me` — ghi đồng ý cho tài khoản Google lần đầu
+### 2.5 `POST /api/app/v1/account/me` — tạo tài khoản kèm đồng ý (mọi cách đăng nhập Firebase)
 
 - **Mục đích:** sau khi khách đăng nhập Google lần đầu và tích ô xác nhận đủ 18 tuổi, đồng ý điều khoản ở RD-71h, app gửi bản đồng ý để Backend tạo tài khoản. Chưa đồng ý thì chưa có tài khoản.
 - **Phủ:** AC-TK-02.2, 02.5.
@@ -527,7 +551,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** chỉ lưu dấu băm của token, không lưu token.
 - **Khác GĐ1:** không.
 
-### 2.10 `GET`, `PATCH /api/app/v1/account/me/settings` — xem, đổi cài đặt
+### 2.10 `GET`, `PATCH /api/app/v1/account/me/settings` — xem, đổi cài đặt `[chưa có trên staging]`
 
 - **Mục đích:** app đọc và lưu các lựa chọn của người dùng: tiền tệ hiển thị, giao diện tối, gửi báo cáo lỗi, ghi nhớ của trợ lý La Cà, và từng loại thông báo. Lưu ở máy chủ để cài lại app hoặc đổi máy vẫn giữ, và để máy chủ biết không gửi loại thông báo đã tắt.
 - **Phủ:** FR-TK-10, 11, 12 · AC-TK-10.1, 11.1, 11.2, 12.1.
@@ -649,7 +673,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** `age` là dữ liệu cá nhân; không ghi log nội dung hồ sơ.
 - **Khác GĐ1:** `TravelProfile` đổi như §2.11. Thêm mã `ACCOUNT_PROFILE_BUDGET_NOT_POSITIVE` vào bảng của file (GĐ1 đã dùng mã này trong ví dụ). Breaking (README §3).
 
-### 2.13 `GET /api/app/v1/account/me/deletion-preview` — đếm chuyến bị ảnh hưởng khi xoá
+### 2.13 `GET /api/app/v1/account/me/deletion-preview` — đếm chuyến bị ảnh hưởng khi xoá `[chưa có trên staging]`
 
 - **Mục đích:** trước khi người dùng xác nhận xoá tài khoản, app cần cho họ biết chuyện gì sẽ xảy ra với các chuyến: chuyến nào được chuyển cho người đi cùng, chuyến nào người đi cùng cũng mất, chuyến nào chỉ có mình.
 - **Phủ:** AC-TK-08.1.
@@ -726,7 +750,7 @@ calls_ai: no
 - **Khác GĐ1:** thêm bước 2 (chuyển chuyến), phần tin nhắn nhóm ở bước 3, và bước 4 (gỡ máy). Additive về hình dạng.
 - **Câu hỏi mở:** tài khoản đang bị khoá có tự xoá được không `[chờ xác nhận — OQ-13]`. Tài khoản bị khoá không có token (§2.3 bước 3), nên trong app chỉ xoá được nếu RD-71i có lối xoá; trên web xem [web-account.md](web-account.md) §2.3.
 
-### 2.15 `PUT /api/app/v1/account/me/devices/{deviceId}` — đăng ký máy nhận thông báo
+### 2.15 `PUT /api/app/v1/notification/devices/{deviceId}` — đăng ký máy nhận thông báo
 
 - **Mục đích:** Backend cần biết gửi thông báo đẩy tới máy nào. App đăng ký máy đang dùng kèm token FCM, sau mỗi lần đăng nhập và mỗi khi FCM cấp token mới.
 - **Phủ:** FR-TK-12 · E-03.
@@ -769,7 +793,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** không ghi log `fcmToken`. `fcmToken` được gửi cho Firebase Cloud Messaging khi Backend gửi thông báo.
 - **Khác GĐ1:** endpoint mới (additive).
 
-### 2.16 `DELETE /api/app/v1/account/me/devices/{deviceId}` — gỡ máy khi đăng xuất
+### 2.16 `DELETE /api/app/v1/notification/devices/{deviceId}` — gỡ máy khi đăng xuất
 
 - **Mục đích:** sau khi đăng xuất, máy này không được nhận thông báo của tài khoản nữa.
 - **Phủ:** AC-TK-09.1.
@@ -794,7 +818,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** xoá `fcmToken` của máy khỏi máy chủ.
 - **Khác GĐ1:** endpoint mới (additive).
 
-### 2.17 `GET /api/app/v1/settings/exchange-rates` — lấy tỷ giá hiển thị `[chờ xác nhận — OQ-09]`
+### 2.17 `GET /api/app/v1/settings/exchange-rates` — lấy tỷ giá hiển thị `[chờ xác nhận — OQ-09]` `[chưa có trên staging]`
 
 - **Mục đích:** người dùng chọn tiền tệ khác VND thì app cần tỷ giá để quy đổi số tiền khi hiển thị. Số quy đổi luôn là ước tính; dữ liệu và ô nhập vẫn là đồng.
 - **Phủ:** AC-TK-11.1, 11.4 · E-10.
@@ -1048,6 +1072,7 @@ Môi trường thử bật mock theo ADR-E07. Giá trị mock chỉ có ở môi
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.5-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): đăng ký và đăng nhập email, Google gọi thẳng Firebase rồi `POST /account/me` (bỏ đề xuất xác thực qua Backend, journal mục 47, 48); `POST /account/sessions` chỉ cho số điện thoại; máy nhận đẩy chuyển sang `/notification/devices/{deviceId}`; thêm bảng đối chiếu gồm số điện thoại, email liên hệ, `PATCH /account/me`. Cài đặt chung, xem trước khi xoá, tỷ giá ghi `[chưa có trên staging]`. Shape theo `account-api.md` v1.2 | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 15/12/2026 | Bản nháp đầu, từ PRD v0.7 nhóm A. Đăng ký, đăng nhập qua Backend (journal mục 47, 48) | — |
 | v0.2-draft | 15/12/2026 | Viết lại theo `_TEMPLATE.md` bản đầu (journal mục 49). Không đổi hình dạng API | — |
 | v0.3-draft | 15/12/2026 | Viết lại theo `_TEMPLATE.md` bản `_conventions.md` làm gốc (journal mục 50): mọi endpoint viết đủ, có mục đích, đường dẫn đầy đủ, JSON mẫu request và response đủ envelope, quy tắc viết thành câu có lý do, bảng lỗi có cột "App làm gì"; thêm §1.2 quy ước áp dụng, §1.3 thuật ngữ, §3.6 lỗi theo trường; §4 ghi đủ hai câu thông báo cho mọi mã, kể cả mã chung. Không đổi hình dạng API. Câu `ACCOUNT_PROFILE_AGE_OUT_OF_RANGE` theo AC-TK-07.2 ("Tuổi không hợp lệ."), khác GĐ1 ("Tuổi chưa hợp lệ.") | — |

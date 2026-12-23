@@ -1,5 +1,5 @@
 ---
-version: v0.1-draft
+version: v0.2-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -22,14 +22,15 @@ calls_ai: yes
 
 ### 1.2 Quy ước áp dụng cho file này
 
-- **Đường dẫn:** `§2.1` đến `§2.3` ở domain `feed` (`/api/app/v1/feed/shared-trips…`); `§2.4` ở domain `planner` (`/api/app/v1/planner/shared-trips/…`). Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
-- **Một bài chuyến = một chuyến Công khai đang được đăng** ([share.md](share.md) §2.3). `postId` ở đây chính là `SharePost.id`. Người xem **không bao giờ** nhận `tripId` gốc của chuyến.
-- **Chỉ thấy phần được cho xem** (R-08.7, AC-KP-64.1): chủ chuyến chọn `visibleParts` ∈ `itinerary` · `cost` · `map` · `memories` ([share.md](share.md) §3.1). Phần không được xem trả `null` và `visibleParts` cho app biết vì sao; Backend **không** gửi dữ liệu phần đó.
-- **Không lộ ai đi cùng, ghi chú, chi tiêu.** Người xem **không thấy**: danh sách thành viên, ghi chú và việc cần làm của chuyến, khoản chi và số dư, `note` và `budgetVnd` của từng hoạt động, nơi dự phòng. **Ngày lịch (`startDate`, `endDate`, `date` mỗi ngày) được trả cho cả chuyến chưa kết thúc**: Sang chốt 17/12/2026 (CQ-E08), khác bản nháp đầu vốn giấu ngày để tránh lộ lúc chủ chuyến vắng nhà. Rủi ro đã nêu và được chấp nhận: người lạ biết chủ chuyến đi khi nào. Hệ quả: chủ chuyến không có công tắc ẩn ngày riêng; muốn giấu thì để bài `followers` hoặc `private` (CQ-E05).
-- **Bài bị ẩn** (quản trị) hoặc **chuyến về lại mức không công khai** thì bài biến mất; mọi endpoint của file này trả `404 FEED_POST_NOT_FOUND`. Chuyến đã chép về giữ nguyên bản đã chép.
+- **Đường dẫn:** theo staging, `§2.1` đến `§2.3` ở domain `community` (`/api/app/v1/community/…`), khớp `community-api.md` v0.1.3 §2.6, §2.7, §2.9, §2.11 đã ký; `§2.4` ở domain `planner` (`[chưa có trên staging]`). Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2. Danh sách: `limit`, `offset`, `pagination` (README §1.5).
+- **Một bài chuyến = một chuyến đang chia sẻ ở mức `link` hoặc `public`** ([share.md](share.md) §2.2). Mã bài là `sharedTripId` (`TripShare.sharedTripId`). Người xem **không bao giờ** nhận `tripId` gốc của chuyến.
+- **Chỉ thấy phần được cho xem** (R-08.7, AC-KP-64.1): staging có `showDates`, `showCost` ([share.md](share.md) §3.1). `showDates = false` ⇒ `startDate`, `endDate`, mọi `date` là `null`; `showCost = false` ⇒ `costEstimate` là `null`, `place.price` là `null`. Lịch trình luôn có khi chuyến còn lịch. Bản đồ, kỷ niệm: `[chưa có trên staging]`.
+- **Quyền xem:** theo "Quyền trên chuyến được chia sẻ" của `community-api.md` §2: chủ chuyến; hoặc `public`; hoặc `link` và người gọi đã mở bằng `by-link` với link hiện tại.
+- **Không lộ ai đi cùng, ghi chú, chi tiêu.** Người xem **không thấy**: danh sách thành viên, ghi chú và việc cần làm của chuyến, khoản chi và số dư, `note` và `budgetVnd` của từng hoạt động, nơi dự phòng. **Ngày lịch** theo công tắc `showDates` của chủ chuyến (staging). Bản 17/12 (CQ-E08) "luôn trả ngày, không có công tắc ẩn ngày" lệch staging, ghi ở README §1.7. Bản 17/12 viết: ngày lịch được trả cho cả chuyến chưa kết thúc, Sang chốt 17/12/2026 (CQ-E08), khác bản nháp đầu vốn giấu ngày để tránh lộ lúc chủ chuyến vắng nhà. Rủi ro đã nêu và được chấp nhận: người lạ biết chủ chuyến đi khi nào. Hệ quả: chủ chuyến không có công tắc ẩn ngày riêng; muốn giấu thì để bài `followers` hoặc `private` (CQ-E05).
+- **Bài bị ẩn** (quản trị) hoặc **chuyến về lại mức không công khai** thì bài biến mất; mọi endpoint của file này trả `404 COMMUNITY_SHARED_TRIP_NOT_FOUND`. Chuyến đã chép về giữ nguyên bản đã chép.
 - **Chép là một bản độc lập** (R-08.5): sau khi chép, sửa chuyến gốc không đổi bản chép và ngược lại. Mỗi người chép **một lần** mỗi bài; chép lần hai trả lại bản đã chép.
-- **Nhờ AI chỉnh dùng một lượt lên lịch** (R-08.6, R-00.3): trừ **một lượt** `plan` của người gọi; tuân quy tắc "một lượt chạy mỗi lúc" (R-03.1). Backend dựng ba phương án **từ lịch gốc**, không tạo lịch từ đầu. Phần của lịch gốc không giữ được (vd quá số ngày mới, vượt ngân sách mới, nơi không còn dữ liệu) bị bỏ và **ghi rõ đã bỏ gì** (§3.4).
-- **Phân trang theo con trỏ** như [feed.md](feed.md) §1.2.
+- **Nhờ AI chỉnh** `[chưa có trên staging]` **dùng một lượt lên lịch** (R-08.6, R-00.3): trừ **một lượt** `plan` của người gọi; tuân quy tắc "một lượt chạy mỗi lúc" (R-03.1). Backend dựng ba phương án **từ lịch gốc**, không tạo lịch từ đầu. Phần của lịch gốc không giữ được (vd quá số ngày mới, vượt ngân sách mới, nơi không còn dữ liệu) bị bỏ và **ghi rõ đã bỏ gì** (§3.4).
+- **Phân trang** `limit`, `offset` (README §1.5).
 
 ### 1.3 Thuật ngữ
 
@@ -47,99 +48,101 @@ calls_ai: yes
 |---|---|---|
 | Trang chủ "Lịch trình mọi người đã đi" | RD-01 | §2.1 |
 | Mở một chuyến | RD-10 | §2.2 |
-| Chép | RD-10 | §2.3, rồi mở chuyến mới ([trip.md](trip.md) §2.4) |
+| Mở bằng link | RD-10 | §2.2 bản `by-link` |
+| Chép | RD-10 → hỏi ngày đi, ngân sách | §2.3, rồi mở chuyến mới ([trip.md](trip.md) §2.4) |
 | Nhờ AI chỉnh | RD-10 → bảng chỉnh → RD-31 chờ → RD-62 | §2.4 → [plan.md](plan.md) §2.2 (hỏi 2 giây một lần) → §2.4 → §2.6 |
 | "Dùng lịch này" ở Trang chủ | RD-01 → RD-62 | Như nhờ AI chỉnh (AC-KP-64.5) |
 
 ## 2. Endpoint
 
-### 2.1 `GET /api/app/v1/feed/shared-trips` — danh sách chuyến chia sẻ
+### 2.1 Danh sách chuyến chia sẻ — `GET /api/app/v1/community/feed`, `…/profiles/{accountId}/shared-trips`, `…/places/{placeId}/shared-trips`
 
-- **Mục đích:** hiện "Lịch trình mọi người đã đi" ở Trang chủ và ở Khám phá.
-- **Phủ:** AC-KP-64.5 · R-12.1 · R-08.7.
-- **Màn gọi và luồng:** RD-01 mục "Lịch trình mọi người đã đi"; màn xem tất cả.
+- **Mục đích:** hiện "Lịch trình mọi người đã đi" ở Trang chủ, Khám phá, trang người, trang nơi.
+- **Phủ:** AC-KP-64.5 · AC-KP-60.3 · R-12.1 · R-08.7.
+- **Màn gọi và luồng:** RD-01 mục "Lịch trình mọi người đã đi" và RD-60: `GET /community/feed` (`tab` ∈ `for_you` · `following`, bắt buộc; `destinationId` tuỳ chọn). RD-08: `GET /community/profiles/{accountId}/shared-trips`. RD-06l: `GET /community/places/{placeId}/shared-trips`.
 - **Auth:** Bearer.
-- **Request:** query `destinationId` (UUIDv7, tuỳ chọn; lọc theo điểm đến), `dayCount` (integer 1–14, tuỳ chọn), `limit` (1–50, mặc định 10), `cursor`.
-- **Response `200`:** danh sách `Post` ([feed.md](feed.md) §3.1) với `kind = trip` và `sharedTrip` (§3.1), `page`.
+- **Request:** như trên, cùng `limit` (1–50, mặc định 20), `offset`. Lọc theo `dayCount`: `[chưa có trên staging]`.
+- **Response `200`:** bảng tin trả `FeedItem[]` = `{ kind: "shared_trip", sharedTrip: SharedTripSummary }` ([feed.md](feed.md)); hai danh sách còn lại trả `SharedTripSummary[]` (§3.1); đều kèm `pagination`.
 
 ```json
 { "success": true, "data": [
-  { "id": "01900000-0000-7000-8000-0000000d3001", "kind": "trip", "status": "visible",
-    "author": { "accountId": "01900000-0000-7000-8000-000000000a02", "username": "ha.tran", "displayName": "Hà", "avatar": null },
-    "place": null, "photos": [], "story": null, "caption": "3 ngày Đà Nẵng · Hội An, ăn là chính.", "ratings": null, "costVnd": null,
-    "visibility": "public", "verified": false, "language": "vi", "translation": null,
-    "likeCount": 40, "commentCount": 6, "likedByMe": false, "savedByMe": false, "distanceMeters": null, "attachedTrip": null,
-    "sharedTrip": { "title": "3 ngày Đà Nẵng · Hội An", "coverImage": { "mediaId": "01900000-0000-7000-8000-0000000e0401", "url": "https://cdn.example.test/afp/trip_cover/e0401.jpg", "thumbUrl": "https://cdn.example.test/afp/trip_cover/e0401_t.jpg", "width": 1600, "height": 900 },
-                    "dayCount": 3, "destinations": ["Đà Nẵng", "Hội An"], "tripEnded": true, "visibleParts": ["itinerary", "cost", "map"],
-                    "totalCostVnd": 4200000, "copiedByMe": false, "copiedTripId": null },
-    "createdAt": "2027-01-12T03:00:00Z", "updatedAt": "2027-01-12T03:00:00Z", "version": 1 }
-], "page": { "nextCursor": null, "hasMore": false } }
+  { "kind": "shared_trip", "sharedTrip": {
+    "id": "01900000-0000-7000-8000-0000000c0001",
+    "author": { "accountId": "01900000-0000-7000-8000-000000000a02", "displayName": "Hà", "username": "ha.tran", "isFollowing": false },
+    "isMine": false, "level": "public", "caption": "3 ngày Đà Nẵng · Hội An, ăn là chính.",
+    "destinations": [ { "id": "01900000-0000-7000-8000-000000000002", "name": "Đà Nẵng" }, { "id": "01900000-0000-7000-8000-000000000003", "name": "Hội An" } ],
+    "dayCount": 3, "activityCount": 14, "travelerCount": 2, "startDate": null, "endDate": null,
+    "costEstimate": { "totalVnd": 4200000, "isIncomplete": false },
+    "stopCountsByType": [ { "type": "dining", "count": 6 }, { "type": "attraction", "count": 8 } ],
+    "likeCount": 40, "commentCount": 6, "saveCount": 3, "isLiked": false, "isSaved": false, "copiedTripId": null,
+    "publishedAt": "2027-01-12T03:00:00Z", "updatedAt": "2027-01-12T03:00:00Z" } } ],
+  "pagination": { "limit": 20, "offset": 0, "total": 1 } }
 ```
 
-- **Quy tắc nghiệp vụ:** thứ tự mặc định: nhiều lượt thích rồi mới trước `[Sang chốt 17/12/2026 — CQ-E02]`. Bài của người đã chặn nhau, bài đã ẩn: không có (R-12.1). Chuyến **của chính mình** vẫn hiện (người dùng xem bài mình đăng); app không hiện nút "Dùng lịch này" cho bài của mình.
-- **Lỗi:** `COMMON_VALIDATION_FAILED` 422.
-- **Gọi lại và đồng thời:** GET tự idempotent.
-- **Dữ liệu và quyền riêng tư:** như §1.2. `totalCostVnd` chỉ có khi `cost` được cho xem.
-- **Khác GĐ1:** **endpoint mới**.
+- **Quy tắc nghiệp vụ:** bảng tin `for_you` xếp mới đăng hoặc mới cập nhật trước (staging, `community-api.md` CQ-CM-02); thứ tự "nhiều lượt thích rồi mới trước" (CQ-E02) `[chưa có trên staging]`. Bài của người đã chặn nhau, bài và người đã ẩn: không có (R-12.1). Tab `following` bỏ chuyến của chính mình; `for_you` vẫn có chuyến của mình (`isMine = true`), app không hiện nút "Dùng lịch này".
+- **Lỗi:** `COMMON_VALIDATION_FAILED` 422 · `COMMUNITY_PROFILE_NOT_FOUND` 404, `COMMUNITY_PROFILE_PRIVATE` 403 (theo người) · `COMMUNITY_PLACE_NOT_FOUND` 404 (theo nơi).
+- **Staging:** có. `community-api.md` §2.6, §2.7, §2.11.
 
-### 2.2 `GET /api/app/v1/feed/shared-trips/{postId}` — xem một chuyến chia sẻ
+### 2.2 `GET /api/app/v1/community/shared-trips/{sharedTripId}` · `GET /api/app/v1/community/shared-trips/by-link/{linkToken}` — xem một chuyến chia sẻ
 
-- **Mục đích:** mở chuyến của người khác để xem.
-- **Phủ:** AC-KP-64.1 · R-08.7.
-- **Màn gọi và luồng:** RD-10 đến 10i.
+- **Mục đích:** mở chuyến của người khác để xem; mở từ link chia sẻ.
+- **Phủ:** AC-KP-64.1 · R-08.4, R-08.7.
+- **Màn gọi và luồng:** RD-10 đến 10i. Mở từ link: app lấy `linkToken` từ `linkUrl` ([share.md](share.md) §1.2) rồi gọi `by-link`.
 - **Auth:** Bearer.
-- **Response `200`:** `SharedTrip` (§3.2).
+- **Response `200`:** `SharedTrip` (§3.2), đọc từ lịch trình **hiện tại**.
 
 ```json
 { "success": true, "data": {
-  "post": { "id": "01900000-0000-7000-8000-0000000d3001", "kind": "trip", "caption": "3 ngày Đà Nẵng · Hội An, ăn là chính." },
-  "summary": { "title": "3 ngày Đà Nẵng · Hội An", "dayCount": 3, "destinations": ["Đà Nẵng", "Hội An"], "tripEnded": false, "visibleParts": ["itinerary", "cost"],
-               "totalCostVnd": null, "copiedByMe": false, "copiedTripId": null, "startDate": "2027-02-10", "endDate": "2027-02-12" },
-  "itinerary": { "days": [ { "dayIndex": 1, "date": "2027-02-10", "activities": [
-      { "placeId": "01900000-0000-7000-8000-0000000e0101", "placeName": "Quán Bà Dưỡng", "type": "dining",
-        "startTime": "12:00", "durationMinutes": 60, "isFixed": false, "coordinates": { "lat": 16.0678, "lng": 108.2208 } } ] } ],
-      "unscheduledSuggestions": [ { "placeId": "01900000-0000-7000-8000-0000000e0102", "placeName": "Chùa Cầu", "type": "attraction" } ] },
-  "cost": { "estimatedTotalVnd": 4200000, "isEstimate": true, "byCategory": [ { "category": "food", "amountVnd": 1500000 } ], "excluded": ["Vé máy bay"] },
-  "map": null, "memories": null } }
+  "id": "01900000-0000-7000-8000-0000000c0001", "author": { "accountId": "…", "displayName": "Hà", "username": "ha.tran", "isFollowing": false },
+  "isMine": false, "level": "public", "caption": "3 ngày Đà Nẵng · Hội An, ăn là chính.",
+  "destinations": [ { "id": "…", "name": "Đà Nẵng" } ], "dayCount": 3, "activityCount": 14, "travelerCount": 2,
+  "startDate": "2027-02-10", "endDate": "2027-02-12", "costEstimate": null,
+  "itinerary": { "timezone": "Asia/Ho_Chi_Minh", "days": [ { "dayIndex": 1, "date": "2027-02-10", "destinationId": "…", "isIntercityTravelDay": false,
+      "activities": [ { "date": "2027-02-10", "startTime": "12:00", "endTime": "13:00", "place": { "id": "01900000-0000-7000-8000-0000000e0101", "name": "Quán Bà Dưỡng", "type": "dining", "price": null } } ] } ] },
+  "stopCountsByType": [ { "type": "dining", "count": 6 } ], "likeCount": 40, "commentCount": 6, "saveCount": 3,
+  "isLiked": false, "isSaved": false, "copiedTripId": null, "publishedAt": "2027-01-12T03:00:00Z", "updatedAt": "2027-01-12T03:00:00Z" } }
 ```
 
 - **Quy tắc nghiệp vụ:**
-  1. Phần nào không có trong `visibleParts` thì field tương ứng (`itinerary`, `cost`, `map`, `memories`) là `null` và Backend không tính nó.
-  2. `itinerary` chỉ có tên nơi, loại, giờ, thời lượng, cờ cố định, toạ độ **của nơi trong danh mục** (không có toạ độ do người dùng ghim). Không có `note`, `budgetVnd`, nơi dự phòng, chặng tự nhập, chỗ ở người dùng đã đặt tên riêng.
-  3. `cost` là ước tính của lịch ([itinerary.md](itinerary.md) §2.17), có "chưa gồm" như gốc (không hiện 0 thay cho thiếu, BR-01). **Không** là khoản chi thật từ tab Chi tiêu.
-  4. `memories` là ảnh Kỷ niệm đã qua kiểm nội dung ([media.md](media.md)), kèm tiêu đề và lời kể; ảnh `source = checkin` cũng có.
-  5. Chuyến chưa kết thúc (`tripEnded = false`): vẫn trả `startDate`, `endDate`, `date` mỗi ngày (§1.2, CQ-E08); chuyến chưa có ngày đi (`startDate` của chuyến gốc là `null`) thì các field này `null`; app ghi "Chuyến này chưa kết thúc, lịch có thể còn đổi" (AC-CD-48.4).
-  6. `copiedByMe = true` thì app đổi nút "Chép" thành "Mở bản đã chép" (AC-KP-64.2).
-- **Lỗi:** `FEED_POST_NOT_FOUND` 404.
-- **Gọi lại và đồng thời:** GET tự idempotent.
-- **Dữ liệu và quyền riêng tư:** như §1.2. Không ghi log nội dung lịch.
-- **Khác GĐ1:** **endpoint mới**.
-- **Đã chốt 17/12/2026:** CQ-E08.
+  1. `by-link` với link hiện tại ⇒ Backend ghi quyền cho người gọi rồi trả chuyến; sau đó gọi theo id được tới khi link đổi hoặc chuyến về `private`.
+  2. `itinerary` chỉ có ngày, hoạt động đã xếp giờ, nơi; không có ghi chú, ngân sách hoạt động, nơi dự phòng, gợi ý chưa xếp giờ, gợi ý lưu trú, ăn uống. `itinerary = null` khi chuyến không còn lịch trình.
+  3. `costEstimate` chỉ có tổng `{ totalVnd, isIncomplete }`; chi tiết theo nhóm, "chưa gồm" (`SharedCost` của bản trước): `[chưa có trên staging]`. Không phải khoản chi thật.
+  4. Bản đồ, kỷ niệm, tên chuyến, ảnh bìa: `[chưa có trên staging]`. App vẽ bản đồ từ toạ độ của `place`.
+  5. `copiedTripId` khác `null` ⇒ app đổi nút "Chép" thành "Mở bản đã chép" (AC-KP-64.2).
+- **Lỗi:** `COMMUNITY_SHARED_TRIP_NOT_FOUND` 404 (không có, link đã đổi, chuyến về riêng tư, hoặc chặn nhau).
+- **Staging:** có. `community-api.md` §2.6.
 
-### 2.3 `POST /api/app/v1/feed/shared-trips/{postId}/copy` — chép vào Chuyến đi của tôi
+### 2.3 `POST /api/app/v1/community/shared-trips/{sharedTripId}/copies` — chép vào Chuyến đi của tôi
 
 - **Mục đích:** tạo một chuyến của mình với lịch trình sao từ bài.
 - **Phủ:** AC-KP-64.2 · R-08.5.
-- **Màn gọi và luồng:** RD-10 nút "Chép"; báo "Đã chép vào Chuyến đi của tôi"; app mở chuyến mới.
-- **Auth:** Bearer.
-- **Header:** `Authorization`; `Idempotency-Key` bắt buộc.
-- **Request:** thân `{}`.
-- **Response `201`** (chép mới) hoặc **`200`** (đã chép trước đó): `{ "tripId": "…", "alreadyCopied": false }`.
-- **Quy tắc nghiệp vụ:**
-  1. Cần phần `itinerary` được cho xem; không thì `422 SHARED_TRIP_ITINERARY_HIDDEN`.
-  2. Chuyến mới: người gọi là `owner`, **không thành viên khác**, tên = tên chuyến gốc, `destinations` như gốc, `dayCount` như gốc, `startDate` = ngày mai (giờ Việt Nam; riêng cho chép chuyến, khác [trip.md](trip.md) §2.3 bắt buộc chọn ngày), `travelerCount` = 1 `[Sang chốt 17/12/2026 — CQ-E09]`. `narrative = null`. Có lịch trình đã lưu: các hoạt động, giờ, thời lượng, cờ cố định, nơi trong danh mục, chỗ ở nếu có trong danh mục.
-  3. **Không** sao: ghi chú hoạt động, ngân sách hoạt động, nơi dự phòng, nơi do người dùng ghim hay nhập tay, Kỷ niệm, ghi chú chuyến, chi tiêu, bình chọn, ảnh bìa.
-  4. Mỗi người chép một lần mỗi bài: lần hai trả `200` với `alreadyCopied = true` và `tripId` cũ (AC-KP-64.2). Xoá bản chép rồi chép lại: cho phép, tạo bản mới.
-  5. Không chép được bài của chính mình: `422 SHARED_TRIP_OWN`.
-  6. Không trừ hạn mức AI (chép không gọi AI).
-  7. Bài vẫn đếm số lần chép; chủ chuyến không nhận thông báo `[Sang chốt 17/12/2026 — CQ-E09]`.
-- **Lỗi:** `FEED_POST_NOT_FOUND` 404 · `SHARED_TRIP_ITINERARY_HIDDEN` 422 · `SHARED_TRIP_OWN` 422 · `COMMON_IDEMPOTENCY_*`.
-- **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng kết quả; hai thiết bị cùng chép: một bên tạo, bên kia nhận `alreadyCopied = true`.
-- **Dữ liệu và quyền riêng tư:** chuyến mới thuộc riêng người gọi; không có liên kết hiển thị tới chuyến gốc, Backend chỉ ghi cặp (người, bài) để chống trùng.
-- **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có.
-- **Đã chốt 17/12/2026:** CQ-E09.
+- **Màn gọi và luồng:** RD-10 nút "Chép" → app hỏi ngày đi, ngân sách (theo RD-31) → gọi; báo "Đã chép vào Chuyến đi của tôi"; app mở chuyến mới.
+- **Auth:** Bearer. **Header:** `Idempotency-Key` bắt buộc.
+- **Request:**
 
-### 2.4 `POST /api/app/v1/planner/shared-trips/{postId}/plan-jobs` — nhờ AI chỉnh chuyến chia sẻ
+| Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
+|---|---|---|---|---|---|---|
+| body | `startDate` | `YYYY-MM-DD` | ✔ | Không trước hôm nay | thường | Người đăng bật `showDates` ⇒ app điền sẵn ngày gốc nếu chưa qua |
+| body | `budgetVnd` | integer | ✔ | Như tạo chuyến ([trip.md](trip.md) §2.2) | thường | |
+| body | `travelerCount` | integer | — | | thường | |
+
+```json
+{ "startDate": "2027-01-10", "budgetVnd": 8000000, "travelerCount": 2 }
+```
+
+- **Response `201`** (chép mới): `{ "tripId": "…", "isNew": true }` · **`200`** (đã chép trước): `{ "tripId": "…", "isNew": false }`.
+- **Quy tắc nghiệp vụ:**
+  1. Chuyến mới của người gọi, `private`, cùng điểm đến, số ngày, lịch trình; ngày thứ i của lịch gốc vào `startDate + i − 1`. Lịch trình mới đọc qua [itinerary.md](itinerary.md) như lịch tự tạo, `sourceOptionKind = valid`.
+  2. Chỉ chép phần người xem thấy: ngày, hoạt động đã xếp giờ, nơi. **Không** sao: gợi ý chưa xếp giờ, gợi ý lưu trú, ăn uống, ghi chú, chi tiêu, kỷ niệm, ảnh bìa.
+  3. Mỗi người chép một lần mỗi bài (R-08.5): lần hai trả `200`, `isNew = false`, bỏ qua thân request.
+  4. Không chép được chuyến của chính mình: `422 COMMUNITY_COPY_OWN_TRIP`.
+  5. Không trừ hạn mức AI.
+  6. Bản 17/12 (CQ-E09: `startDate` = ngày mai, `travelerCount` = 1, không hỏi) lệch staging; theo staging app hỏi ngày đi và ngân sách trước khi chép.
+- **Lỗi:** `COMMUNITY_SHARED_TRIP_NOT_FOUND` 404 · `COMMUNITY_COPY_NO_ITINERARY` 409 · `COMMUNITY_COPY_OWN_TRIP` 422 · `TRIP_START_DATE_IN_PAST`, `TRIP_VALIDATION_FAILED` 422 + `details.fieldErrors` · `COMMON_IDEMPOTENCY_*`.
+- **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng kết quả; hai thiết bị cùng chép: một bên `201`, bên kia `200`.
+- **Staging:** có. `community-api.md` §2.9.
+
+### 2.4 `POST /api/app/v1/planner/shared-trips/{sharedTripId}/plan-jobs` — nhờ AI chỉnh chuyến chia sẻ `[chưa có trên staging]`
 
 - **Mục đích:** tạo một chuyến mới của mình và bắt đầu một lượt AI dựng ba phương án từ lịch của bài, theo số ngày, số người, ngân sách mới.
 - **Phủ:** AC-KP-64.3, 64.4, 64.5 · R-08.6, R-03.1, R-00.3.
@@ -183,48 +186,52 @@ calls_ai: yes
 |---|---|---|---|
 | `PLANNER_JOB_ALREADY_RUNNING` | 409 | Đang có lượt AI khác | Báo "AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé" (AC-KP-64.4) |
 | `PLANNER_QUOTA_EXCEEDED` | 429 | Hết lượt hôm nay. `details.resetsAt` | Báo giờ dùng lại; vẫn cho **chép** (§2.3) |
-| `SHARED_TRIP_ITINERARY_HIDDEN` | 422 | Phần `itinerary` không được cho xem | Ẩn nút |
-| `SHARED_TRIP_OWN` | 422 | Bài của chính mình | Ẩn nút |
-| `FEED_POST_NOT_FOUND` | 404 | | |
+| `COMMUNITY_COPY_NO_ITINERARY` | 409 | Chuyến không còn lịch trình | Ẩn nút |
+| `COMMUNITY_COPY_OWN_TRIP` | 422 | Chuyến của chính mình | Ẩn nút |
+| `COMMUNITY_SHARED_TRIP_NOT_FOUND` | 404 | | |
 | `COMMON_VALIDATION_FAILED` | 422 | `dayCount`, `travelerCount`, `budgetVnd`, `startDate` sai. `fieldErrors` | Hiện tại ô |
 | `COMMON_IDEMPOTENCY_*` | | | |
 
 - **Gọi lại và đồng thời:** cùng `Idempotency-Key` ⇒ cùng chuyến, cùng lượt, không trừ lượt hai lần.
 - **Dữ liệu và quyền riêng tư:** gửi AI những gì: §3.5. Không gửi tên chủ chuyến, tên người dùng, ảnh, ghi chú.
-- **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có.
+- **Staging:** chưa có (`community-api.md` §1.2: cần `planner` nhận lịch gốc làm đầu vào). Đường dẫn đặt theo domain `planner` của staging.
 - **Đã chốt 17/12/2026:** CQ-E09 · **Câu hỏi mở:** OQ-27.
 
 ## 3. Mô hình dữ liệu
 
 ### 3.1 `SharedTripSummary`
 
-| Field | Kiểu | Null | Nghĩa của null | Phân loại | Mô tả |
-|---|---|---|---|---|---|
-| `title` | string | — | | thường | Tên chuyến |
-| `coverImage` | `MediaRef` | ✔ | Chưa có ảnh bìa | PII | |
-| `dayCount` | integer | — | | thường | |
-| `destinations` | string[] | — | | thường | Tên điểm đến theo thứ tự |
-| `tripEnded` | boolean | — | | thường | |
-| `visibleParts` | enum[] | — | | thường | `itinerary` · `cost` · `map` · `memories` |
-| `totalCostVnd` | integer | ✔ | Phần `cost` không được cho xem, hoặc ước tính chưa đủ | thường | Không hiện 0 thay cho thiếu |
-| `copiedByMe` | boolean | — | | thường | |
-| `copiedTripId` | UUIDv7 | ✔ | Chưa chép | thường | Để mở bản đã chép |
-| `startDate`, `endDate` | `YYYY-MM-DD` | ✔ | Chuyến gốc chưa đặt ngày đi | thường | §1.2, CQ-E08 |
+Theo staging: `SharedTrip` (§3.2) bỏ `itinerary` (`community-api.md` §3.5).
 
 ### 3.2 `SharedTrip`
 
+Theo staging (`community-api.md` §3.4):
+
 | Field | Kiểu | Null | Nghĩa của null | Phân loại | Mô tả |
 |---|---|---|---|---|---|
-| `post` | `Post` | — | | PII | `kind = trip` |
-| `summary` | `SharedTripSummary` | — | | thường | |
-| `itinerary` | `SharedItinerary` | ✔ | Không cho xem lịch trình | PII | §3.3 |
-| `cost` | `SharedCost` | ✔ | Không cho xem chi phí | thường | `{ estimatedTotalVnd, isEstimate, byCategory[], excluded[] }` như [itinerary.md](itinerary.md) §2.17 rút gọn |
-| `map` | `{ points[] }` | ✔ | Không cho xem bản đồ | thường | `points[] = { dayIndex, order, placeName, coordinates }`; không có tuyến chi tiết |
-| `memories` | `SharedMemory[]` | ✔ | Không cho xem kỷ niệm | PII | `{ photo: MediaRef, title, story }` |
+| `id` | UUIDv7 | — | | thường | `sharedTripId` |
+| `author` | `ProfileSummary` | — | | PII | [profile.md](profile.md) §3 |
+| `isMine` | boolean | — | | thường | |
+| `level` | enum | — | | thường | `link` · `public` (chủ chuyến thấy cả `private`) |
+| `caption` | string | ✔ | Chưa viết | PII | |
+| `destinations` | `{ id, name }[]` | — | | thường | Thứ tự chuyến đi |
+| `dayCount`, `activityCount` | integer | — | | thường | |
+| `travelerCount` | integer | ✔ | Chưa nhập | thường | |
+| `startDate`, `endDate` | `YYYY-MM-DD` | ✔ | `showDates = false` | thường | |
+| `costEstimate` | `{ totalVnd, isIncomplete }` | ✔ | `showCost = false` | thường | Chỉ tổng; không hiện 0 thay cho thiếu |
+| `itinerary` | `SharedItinerary` | ✔ | Chuyến không còn lịch trình | PII | §3.3; không có ở `SharedTripSummary` |
+| `stopCountsByType` | `{ type, count }[]` | — | | thường | "{n} Ăn uống", "{n} Điểm đến" (RD-10) |
+| `likeCount`, `commentCount`, `saveCount` | integer | — | | thường | |
+| `isLiked`, `isSaved` | boolean | — | | thường | |
+| `copiedTripId` | UUIDv7 | ✔ | Chưa chép | thường | "Mở bản đã chép" |
+| `publishedAt` | ISO UTC | ✔ | Chưa từng `public` | thường | |
+| `updatedAt` | ISO UTC | — | | thường | |
+
+`[chưa có trên staging]`, giữ làm đề xuất additive: `title`, `coverImage`, `tripEnded`, `map`, `memories`, chi phí chi tiết. Field `post`, `summary`, `visibleParts`, `copiedByMe` của bản trước bỏ để khớp staging.
 
 ### 3.3 `SharedItinerary`
 
-`{ days: [ { dayIndex, date, activities: [ SharedActivity ] } ], unscheduledSuggestions: [ { placeId, placeName, type } ] }`. `SharedActivity = { placeId, placeName, type, startTime, durationMinutes, isFixed, coordinates }`; `startTime`, `durationMinutes`, `coordinates` có thể `null` (chưa xác định, BR-01). `date` là `null` khi chuyến chưa kết thúc.
+`{ timezone, days: SharedDay[] }`. `SharedDay = { dayIndex, date, destinationId, isIntercityTravelDay, activities: SharedActivity[] }`; `SharedActivity = { date, startTime, endTime, place }` với `place` là `Place` của `place-api.md` §3.1 đã ký. `showDates = false` ⇒ mọi `date` là `null`; `showCost = false` ⇒ `place.price` là `null`.
 
 ### 3.4 `DroppedFromSource` (thêm vào `PlanOption`, [plan.md](plan.md) §3.2)
 
@@ -247,7 +254,7 @@ Dữ liệu này nằm trong mục "dữ liệu chuyến" đã khai ở GĐ1; th
 
 | Enum | Giá trị → nghĩa | Nguồn |
 |---|---|---|
-| `visibleParts[]` | Như [share.md](share.md) Enum | R-08.7 |
+| `level` | Như [share.md](share.md) Enum | R-08.7 |
 | `DroppedFromSource.reason` | Như §3.4 | AC-KP-64.3 |
 | `PlanJob.source.kind` | `shared_trip` | AC-KP-64.5 |
 
@@ -267,12 +274,15 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3. Trường §2.4: `dayCo
 
 ## 4. Mã lỗi
 
-Mã chung: README §1.3. `FEED_POST_NOT_FOUND`: [feed.md](feed.md) §4. `PLANNER_JOB_ALREADY_RUNNING`, `PLANNER_QUOTA_EXCEEDED`: [plan.md](plan.md) §4.
+Mã chung: README §1.3. `COMMUNITY_*`: `community-api.md` §4 đã ký. `PLANNER_JOB_ALREADY_RUNNING`, `PLANNER_QUOTA_EXCEEDED`: [plan.md](plan.md) §4.
 
 | Code | HTTP | messageVi | messageEn | App làm gì |
 |---|---|---|---|---|
-| `SHARED_TRIP_ITINERARY_HIDDEN` | 422 | Người đăng chưa cho xem lịch trình của chuyến này. | The author hasn't shared this itinerary. | Ẩn nút chép và nhờ AI chỉnh |
-| `SHARED_TRIP_OWN` | 422 | Đây là chuyến của bạn. | This is your own trip. | Mở chuyến của mình |
+| `COMMUNITY_SHARED_TRIP_NOT_FOUND` | 404 | Không tìm thấy chuyến đi được chia sẻ. | Shared trip not found. | Đóng RD-10 |
+| `COMMUNITY_COPY_NO_ITINERARY` | 409 | Chuyến này chưa có lịch trình để chép. | This trip has no itinerary to copy. | Ẩn nút chép |
+| `COMMUNITY_COPY_OWN_TRIP` | 422 | Đây là chuyến của bạn. | This is your own trip. | Mở chuyến của mình |
+
+Các mã `SHARED_TRIP_ITINERARY_HIDDEN`, `SHARED_TRIP_OWN` của bản trước bỏ để khớp staging.
 
 ## 5. Mock
 
@@ -286,7 +296,7 @@ Bearer `mock:user-a`, `mock:quota-empty`, `mock:running` (đang có lượt AI k
 | §2.2 chuyến chưa kết thúc, có ngày đi | `startDate`, `endDate`, mọi `date` có giá trị (CQ-E08) |
 | §2.3 lần đầu | `201`, `alreadyCopied = false` |
 | §2.3 lần hai | `200`, `alreadyCopied = true`, cùng `tripId` |
-| §2.3 bài của chính mình | `422 SHARED_TRIP_OWN` |
+| §2.3 chuyến của chính mình | `422 COMMUNITY_COPY_OWN_TRIP` |
 | §2.4 hợp lệ | `202`, chuyến mới và `job.source.kind = shared_trip`; 5 giây sau [plan.md](plan.md) §2.4 trả 3 phương án, một phương án có `droppedFromSource` |
 | §2.4 `mock:running` | `409 PLANNER_JOB_ALREADY_RUNNING`, không tạo chuyến |
 | §2.4 `mock:quota-empty` | `429 PLANNER_QUOTA_EXCEEDED`, không tạo chuyến |
@@ -296,6 +306,7 @@ Bearer `mock:user-a`, `mock:quota-empty`, `mock:running` (đang có lượt AI k
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.2-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): danh sách dùng `/community/feed`, `…/profiles/{id}/shared-trips`, `…/places/{id}/shared-trips`; xem `/community/shared-trips/{id}` và `by-link/{linkToken}`; chép `/community/shared-trips/{id}/copies` hỏi `startDate`, `budgetVnd`, trả `isNew`; `SharedTrip` theo staging; phần cho xem theo `showDates`, `showCost`; phân trang offset; mã lỗi `COMMUNITY_*`. Nhờ AI chỉnh (§2.4), bản đồ, kỷ niệm, chi phí chi tiết, lọc `dayCount` ghi `[chưa có trên staging]` | Không. Theo `community-api.md` v0.1.3 đã ký |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm E phần 3: danh sách chuyến chia sẻ, xem theo phần cho xem, chép, nhờ AI chỉnh. Nguồn: PRD v0.8 FR-KP-64. Chờ duyệt | Chưa. Endpoint mới, gọi AI; thêm `PlanJob.source`, `PlanOption.droppedFromSource` vào plan.md (additive) |
 
 ## 7. Câu hỏi mở của file này

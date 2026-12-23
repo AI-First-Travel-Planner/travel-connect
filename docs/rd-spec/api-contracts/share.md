@@ -1,5 +1,5 @@
 ---
-version: v0.1-draft
+version: v0.2-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -18,7 +18,7 @@ calls_ai: no
 
 | FR | Tên | Phần máy chủ làm (qua API này) | Phần app tự làm, không qua API |
 |---|---|---|---|
-| FR-CD-48 | Chia sẻ chuyến | Đọc và đổi mức chia sẻ, phần cho xem, link (§2.1, §2.2); đăng, sửa, gỡ bài trên Khám phá (§2.3, §2.4); trang web chờ của link (§2.5) | Chép link, mở bảng chia sẻ của điện thoại, nhắc ngày đi khi đăng chuyến chưa kết thúc (AC-CD-48.4) |
+| FR-CD-48 | Chia sẻ chuyến | Đọc và đổi mức chia sẻ, phần cho xem, link (§2.1, §2.2); đăng, gỡ khỏi Khám phá bằng mức `public` (§2.3, §2.4); trang web chờ của link (§2.5); đổi link (§2.6); danh sách chuyến đang chia sẻ (§2.7) | Chép link, mở bảng chia sẻ của điện thoại, nhắc ngày đi khi đăng chuyến chưa kết thúc (AC-CD-48.4) |
 | FR-CD-49 | Xuất bảng lịch trình PDF | Không có API | Dựng A4 trên máy, lưu vào Tải xuống, mở bảng chia sẻ |
 | FR-CD-50 | Mẫu lịch trình xin visa | Không có API | Dựng trên máy; hộ chiếu chỉ ở trong máy |
 | FR-CD-51 | Nhìn lại chuyến | Không có API | Phim trên bản đồ, xuất video trên máy |
@@ -27,23 +27,24 @@ calls_ai: no
 
 ### 1.2 Quy ước áp dụng cho file này
 
-- **Đường dẫn:** domain `trip`, tiền tố `/api/app/v1/trip/`. Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2. Trang web chờ ở §2.5 nằm **ngoài** `/api`.
-- **Ai đổi được:** mức chia sẻ, phần cho xem, đăng và gỡ bài: chỉ Chủ chuyến (`owner`). Người sửa, người xem đọc §2.1 để biết mức hiện tại nhưng không đổi (AC-CD-48, R-07.4).
+- **Đường dẫn:** theo staging, domain `community`: `/api/app/v1/community/trips/{tripId}/share`, khớp `community-api.md` v0.1.3 §2.5 đã ký. Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2. Trang web chờ ở §2.5 nằm **ngoài** `/api`.
+- **Ai đổi được:** chỉ chủ chuyến; chuyến không thuộc người gọi ⇒ `404 TRIP_NOT_FOUND`. Người sửa, người xem của chuyến chung đọc mức hiện tại: `[chưa có trên staging]` (staging chưa có thành viên chuyến, [collab.md](collab.md)).
 - **Chuyến mới luôn Riêng tư** (R-08.1, AC-CD-48.1).
-- **Chuyến chưa có lịch trình không chia sẻ được** (AC-CD-48.5): chọn `link_only` hoặc `public` trả `422 SHARE_ITINERARY_REQUIRED`.
-- **Link bắt buộc cài app** (R-08.4, AC-CD-48.6): link là **App Links** (https, tên miền Backend, tệp `/.well-known/assetlinks.json`). Đã cài app: hệ điều hành mở app thẳng, app lấy `token` từ đường dẫn. Chưa cài: mở **trang web chờ của Backend** chỉ có hai nút "Mở app" và "Tải từ Google Play", **không hiện nội dung chuyến**. Không có trang web xem chuyến, không có đường đọc công khai. **Sang chốt 17/12/2026 (CQ-D13): dùng App Links**, đảo quyết định OQ-23 ngày 15/12/2026 ("không App Links") và `02-tech-stack.md` ("GĐ1 không dùng App Links"); cần ADR và sửa rule 02 trước khi dựng. Muốn xem nội dung phải ở trong app và đã đăng nhập.
+- **Chuyến chưa có lịch trình không chia sẻ được** (AC-CD-48.5): chọn `link` hoặc `public` trả `409 COMMUNITY_TRIP_NOT_SHAREABLE`.
+- **Đăng lên Khám phá là mức `public`** (staging): không có bài riêng; `public` = có link + hiện trên bảng tin. Lời kể đi kèm là `caption` của §2.2.
+- **Link chia sẻ** (R-08.4, AC-CD-48.6): `linkUrl = {WEB_BASE_URL}/s/{linkToken}` (`community-api.md` §3.12). Trang web chỉ có nút "Mở app" và "Tải ứng dụng", không hiện nội dung chuyến. App lấy `linkToken` từ link rồi gọi [shared-trip.md](shared-trip.md) §2.2 bản `by-link`. Staging và contract đã ký **không** dùng App Links, khớp rule 02; quyết định CQ-D13 (dùng App Links, 17/12) lệch staging, ghi ở README §1.7.
 - **Về Riêng tư thì mọi link đã gửi hết hiệu lực; bật lại là link mới** (R-08.3, AC-CD-48.2).
-- **Bài trên Khám phá luôn khớp chuyến** (R-08.2, AC-CD-48.4): Backend dựng bài từ chuyến mỗi lần đọc, theo lịch trình và phần cho xem hiện tại; không có bản sao riêng.
-- **Người xem chỉ thấy phần được cho xem** (R-08.7, AC-CD-48.3).
+- **Bài trên Khám phá luôn khớp chuyến** (R-08.2, AC-CD-48.4): Backend dựng từ lịch trình hiện tại mỗi lần đọc; không có bản sao riêng.
+- **Người xem chỉ thấy phần được cho xem** (R-08.7, AC-CD-48.3): staging có hai công tắc `showDates`, `showCost`.
 
 ### 1.3 Thuật ngữ
 
 | Từ | Nghĩa trong file này |
 |---|---|
-| Mức chia sẻ (`level`) | `private` Riêng tư · `link_only` Chỉ link · `public` Công khai |
-| Phần cho xem (`visibleParts`) | Những phần người xem ngoài nhóm thấy: lịch trình, chi phí, bản đồ, kỷ niệm |
-| Link chia sẻ (`shareUrl`) | Địa chỉ mở trang web chờ, chứa token khó đoán; đổi khi bật lại từ Riêng tư |
-| Bài Khám phá (`post`) | Bài của chuyến trên bảng tin; chỉ có khi mức là `public` |
+| Mức chia sẻ (`level`) | `private` Riêng tư · `link` Chỉ link · `public` Công khai |
+| Phần cho xem | Staging: `showDates` (ngày đi), `showCost` (chi phí). Lịch trình luôn hiện. Bản đồ, kỷ niệm `[chưa có trên staging]` |
+| Link chia sẻ (`linkUrl`, `linkToken`) | Địa chỉ mở trang web chờ, chứa token khó đoán; đổi khi bật lại từ Riêng tư hoặc khi đổi link (§2.6) |
+| Bài Khám phá | Chuyến ở mức `public`; mã bài là `sharedTripId` |
 
 ### 1.4 Luồng gọi
 
@@ -51,170 +52,144 @@ calls_ai: no
 |---|---|---|
 | Mở Chia sẻ | RD-14 | §2.1 |
 | Đổi mức, chọn phần cho xem | RD-14b, 14c | §2.2 |
-| Chép link, gửi link | RD-14b | Dùng `shareUrl` từ §2.1 hoặc §2.2; app mở bảng chia sẻ của điện thoại |
-| Đăng, sửa, gỡ bài | RD-14d, 14e, 14f | §2.3, §2.4 |
-| Chuyến chưa có lịch | RD-14g | §2.1 trả `canShare = false` |
-| Người nhận mở link | Trình duyệt | §2.5, rồi app dùng endpoint xem chuyến của nhóm E |
+| Chép link, gửi link | RD-14b | Dùng `linkUrl` từ §2.1 hoặc §2.2; app mở bảng chia sẻ của điện thoại |
+| Đổi link | RD-14b | §2.6 |
+| Nhãn mức xem ở trang cá nhân, nhắc khi sửa lịch chuyến đang chia sẻ | RD-36, RD-63 | §2.7 |
+| Đăng, sửa lời kể, gỡ bài | RD-14d, 14e, 14f | §2.3, §2.4 (đều là §2.2) |
+| Chuyến chưa có lịch | RD-14g | §2.2 trả `409 COMMUNITY_TRIP_NOT_SHAREABLE`; app biết trước qua `Trip.hasItinerary` |
+| Người nhận mở link | Trình duyệt | §2.5, rồi app gọi [shared-trip.md](shared-trip.md) §2.2 `by-link` |
 
 ## 2. Endpoint
 
-### 2.1 `GET /api/app/v1/trip/trips/{tripId}/share` — trạng thái chia sẻ
+### 2.1 `GET /api/app/v1/community/trips/{tripId}/share` — trạng thái chia sẻ
 
-- **Mục đích:** hiện mức chia sẻ, phần cho xem, link và bài Khám phá hiện tại.
-- **Phủ:** AC-CD-48.1 → 48.5.
+- **Mục đích:** hiện mức chia sẻ, phần cho xem, link hiện tại.
+- **Phủ:** AC-CD-48.1 → 48.3.
 - **Màn gọi và luồng:** RD-14 khi mở.
-- **Auth:** Bearer; `owner`, `editor`, `viewer`.
-- **Response `200`:** `ShareState` (§3.1).
+- **Auth:** Bearer; chỉ chủ chuyến (staging).
+- **Response `200`:** `TripShare` (§3.1).
 
 ```json
 { "success": true, "data": {
   "tripId": "01900000-0000-7000-8000-0000000b0001",
-  "level": "link_only",
-  "shareUrl": "https://api.example.test/s/Vf3kQ9rT2x8LmN4pYw",
-  "visibleParts": ["itinerary", "cost", "map"],
-  "canShare": true, "cannotShareReason": null,
-  "post": null,
-  "tripEnded": false,
+  "sharedTripId": "01900000-0000-7000-8000-0000000c0001",
+  "level": "link",
+  "linkToken": "Vf3kQ9rT2x8LmN4pYw",
+  "linkUrl": "https://web.example.test/s/Vf3kQ9rT2x8LmN4pYw",
+  "showDates": false, "showCost": true,
+  "caption": null, "publishedAt": null,
   "updatedAt": "2027-01-06T04:00:00Z"
 } }
 ```
 
 - **Quy tắc nghiệp vụ:**
-  1. `level = private` ⇒ `shareUrl = null`, `post = null` (AC-CD-48.1, 48.2).
-  2. `canShare = false`, `cannotShareReason = "no_itinerary"` khi chuyến chưa có lịch trình; app hiện RD-14g (AC-CD-48.5).
-  3. `tripEnded` cho app biết có phải nhắc ngày đi khi đăng công khai (AC-CD-48.4). Là `true` khi hôm nay quá ngày về theo `Asia/Ho_Chi_Minh`.
-  4. `editor`, `viewer` nhận `shareUrl` chỉ khi `level` khác `private` `[Sang chốt 17/12/2026 — CQ-D11]`.
+  1. Chưa từng chia sẻ ⇒ `level = private`, `sharedTripId = null` (R-08.1).
+  2. `level = private` ⇒ `linkToken`, `linkUrl` là `null`.
+  3. `canShare`, `tripEnded` của bản trước: `[chưa có trên staging]`; app đọc `Trip.hasItinerary` và ngày về của chuyến ([trip.md](trip.md) §3) để hiện RD-14g và nhắc ngày đi (AC-CD-48.4, 48.5).
 - **Lỗi:** `TRIP_NOT_FOUND` 404.
-- **Gọi lại và đồng thời:** GET tự idempotent.
-- **Dữ liệu và quyền riêng tư:** `shareUrl` là khoá xem chuyến; không ghi log, không trả cho người ngoài chuyến.
-- **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có `trip_share`.
+- **Dữ liệu và quyền riêng tư:** `linkToken` là khoá xem chuyến; không ghi log.
+- **Staging:** có. `community-api.md` §2.5.
 
-### 2.2 `PUT /api/app/v1/trip/trips/{tripId}/share` — đổi mức chia sẻ và phần cho xem
+### 2.2 `PUT /api/app/v1/community/trips/{tripId}/share` — đổi mức chia sẻ, phần cho xem, lời kể
 
-- **Mục đích:** đặt mức chia sẻ và phần cho xem; tạo link hoặc thu hồi link.
-- **Phủ:** AC-CD-48.1 → 48.3, 48.5 · R-08.1, R-08.3, R-08.7.
-- **Màn gọi và luồng:** RD-14b khi chọn mức; RD-14c khi chọn phần cho xem; thanh báo "Đã chép link" là việc của app.
-- **Auth:** Bearer; chỉ `owner`.
-- **Header:** `Authorization`. `PUT` đặt trạng thái nên không cần `Idempotency-Key`.
+- **Mục đích:** đặt mức chia sẻ và phần cho xem; tạo link, thu hồi link; đăng lên Khám phá.
+- **Phủ:** AC-CD-48.1 → 48.5 · R-08.1 → 08.3, R-08.7.
+- **Màn gọi và luồng:** RD-14b khi chọn mức; RD-14c khi chọn phần cho xem; RD-14d, 14e khi đăng và sửa lời kể.
+- **Auth:** Bearer; chỉ chủ chuyến. PUT tự idempotent, không cần `Idempotency-Key`.
 - **Request:**
 
 | Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
 |---|---|---|---|---|---|---|
-| body | `level` | enum | ✔ | `private` · `link_only` · `public` | thường | Mức mới |
-| body | `visibleParts` | enum[] | ✔ nếu `level` khác `private` | Tập con của `itinerary`, `cost`, `map`, `memories`; phải có `itinerary` `[Sang chốt 17/12/2026 — CQ-D12]` | thường | Phần cho xem |
-| body | `version` | integer | — | `updatedAt` dạng số hoặc `version` của `ShareState` `[Sang chốt 17/12/2026 — CQ-D12]` | thường | Chống ghi đè từ hai máy |
+| body | `level` | enum | ✔ | `private` · `link` · `public` | thường | Mức mới |
+| body | `showDates` | boolean | — | Vắng ⇒ giữ; lần đầu `false` | thường | Cho xem ngày đi |
+| body | `showCost` | boolean | — | Vắng ⇒ giữ; lần đầu `false` | thường | Cho xem chi phí |
+| body | `caption` | string \| null | — | ≤ 300 ký tự; `null` ⇒ xoá | PII | Lời kể khi đăng lên Khám phá |
 
 ```json
-{ "level": "link_only", "visibleParts": ["itinerary", "cost", "map"] }
+{ "level": "public", "showDates": false, "showCost": true, "caption": "3 ngày Đà Nẵng · Hội An, ăn là chính." }
 ```
 
-- **Response `200`:** `ShareState`, kèm `warnings[]`: `trip_not_ended` khi `level = public` và chuyến chưa kết thúc (để app hiện nhắc "người lạ biết bạn đang ở đâu", AC-CD-48.4).
+- **Response `200`:** `TripShare`.
 - **Quy tắc nghiệp vụ:**
-  1. `private` → `link_only` hoặc `public`: Backend tạo token mới, trả `shareUrl` mới.
-  2. `link_only` ↔ `public`: giữ nguyên `shareUrl` hiện có.
-  3. Bất kỳ → `private`: **mọi link đã gửi hết hiệu lực ngay**; bài Khám phá bị gỡ; trang §2.5 của link cũ báo "Link cũ không mở được nữa" (AC-CD-48.2). Bật lại sau đó là link mới.
-  4. Chuyến chưa có lịch trình mà chọn `link_only`, `public`: `422 SHARE_ITINERARY_REQUIRED`.
-  5. Đổi `visibleParts`: người xem chỉ thấy đúng các phần đó từ lần đọc kế tiếp (AC-CD-48.3). Khoản chi từng người và ghi chú **không bao giờ** chia sẻ `[Sang chốt 17/12/2026 — CQ-D12]`.
-  6. `cost` hiện số đã chi nếu có, chưa thì số ước tính kèm `isEstimate = true` (AC-CD-48.3, BR-01).
-- **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_OWNER` 403 · `SHARE_ITINERARY_REQUIRED` 422 · `SHARE_VALIDATION_FAILED` 422 (fieldError tại `level`, `visibleParts`) · `SHARE_VERSION_CONFLICT` 409.
-- **Gọi lại và đồng thời:** `PUT` cùng nội dung hai lần ⇒ cùng kết quả, không đổi `shareUrl`.
-- **Dữ liệu và quyền riêng tư:** mức `public` làm lịch trình, tên nơi, ngày đi thấy được trong app với người lạ; app nhắc trước khi bật (AC-CD-48.4).
-- **Khác GĐ1:** **endpoint mới**.
-- **Đã chốt 17/12/2026:** CQ-D12.
+  1. `private` → `link` hoặc `public`: link **mới**.
+  2. `link` ↔ `public`: giữ link.
+  3. Bất kỳ → `private`: mọi link đã gửi hết hiệu lực ngay, bài rời Khám phá, người khác nhận `404` (AC-CD-48.2).
+  4. Chuyến chưa có lịch trình mà chọn `link`, `public`: `409 COMMUNITY_TRIP_NOT_SHAREABLE` (AC-CD-48.5).
+  5. `showDates = false` ⇒ người xem thấy mọi ngày là `null`; `showCost = false` ⇒ không có chi phí (AC-CD-48.3). Ghi chú chuyến, việc cần làm, tên thành viên, khoản chi **không bao giờ** trả cho người khác (R-08.7).
+  6. Cảnh báo `trip_not_ended` khi bật `public` cho chuyến chưa kết thúc: `[chưa có trên staging]`; app tự so ngày về để nhắc (AC-CD-48.4).
+  7. Chọn phần cho xem `map`, `memories`, chống ghi đè bằng `version` (CQ-D12): `[chưa có trên staging]`.
+- **Lỗi:** `TRIP_NOT_FOUND` 404 · `COMMUNITY_TRIP_NOT_SHAREABLE` 409 · `COMMON_VALIDATION_FAILED` 422 (fieldError `level`, `caption`).
+- **Dữ liệu và quyền riêng tư:** mức `public` làm lịch trình, tên nơi thấy được với mọi người dùng app; app nhắc trước khi bật (AC-CD-48.4).
+- **Staging:** có. `community-api.md` §2.5. Điều kiện app mở mức `public`, `link` cho người dùng: `community-api.md` §1.3.
 
-### 2.3 `PUT /api/app/v1/trip/trips/{tripId}/share/post` — đăng hoặc sửa bài trên Khám phá
+### 2.3 Đăng hoặc sửa bài trên Khám phá — dùng §2.2 với `level = public`
 
-- **Mục đích:** đăng chuyến lên bảng tin Khám phá, hoặc sửa chữ kèm bài.
+- **Mục đích:** đăng chuyến lên bảng tin Khám phá, hoặc sửa lời kể.
 - **Phủ:** AC-CD-48.4 · R-08.2.
-- **Màn gọi và luồng:** RD-14d khi bấm "Đăng"; RD-14e khi sửa.
-- **Auth:** Bearer; chỉ `owner`.
-- **Header:** `Authorization`. `PUT` đặt trạng thái nên không cần `Idempotency-Key`.
-- **Request:**
+- **Màn gọi và luồng:** RD-14d "Đăng", RD-14e sửa.
+- **Cách gọi theo staging:** `PUT …/share` (§2.2) với `level = public` và `caption`. Mã bài trên Khám phá là `sharedTripId`; thích, bình luận, ẩn, báo cáo dùng mã này ([feed.md](feed.md), [safety.md](safety.md)).
+- **Quy tắc nghiệp vụ:** bài không có bản sao nội dung, hiện theo lịch trình và phần cho xem tại lúc đọc (R-08.2). Sửa lời kể = PUT lại với `caption` mới. Bài bị quản trị ẩn (`SharePost.status = hidden`): `[chưa có trên staging]`.
+- **Staging:** không có endpoint `PUT …/share/post` riêng; bản trước bỏ để khớp staging.
 
-| Vị trí | Field | Kiểu | Bắt buộc | Ràng buộc | Phân loại | Mô tả |
-|---|---|---|---|---|---|---|
-| body | `caption` | string \| null | — | ≤ 500 ký tự | PII | Lời giới thiệu chuyến |
+### 2.4 Gỡ bài khỏi Khám phá — dùng §2.2 với `level = link`
 
-```json
-{ "caption": "3 ngày Đà Nẵng · Hội An, ăn là chính." }
-```
+- **Mục đích:** gỡ bài nhưng vẫn giữ link cho người đã nhận.
+- **Phủ:** AC-CD-48.4 (gỡ bài). **Màn:** RD-14f.
+- **Cách gọi theo staging:** `PUT …/share` (§2.2) với `level = link`; link giữ nguyên `[Sang chốt 17/12/2026 — CQ-D12]`. Muốn thu hồi cả link: `level = private`.
+- **Quy tắc nghiệp vụ:** chuyển `public` → `link` ⇒ ai chưa mở bằng link hiện tại mất quyền xem; bình luận, lượt thích của họ giữ trong dữ liệu nhưng không hiện với họ (`community-api.md` §2). Bản trước "xoá bình luận và lượt thích cùng bài" lệch staging.
+- **Staging:** không có `DELETE …/share/post` riêng; bản trước bỏ để khớp staging.
 
-- **Response `200`:** `SharePost` (§3.2) và `ShareState` mới.
-- **Quy tắc nghiệp vụ:**
-  1. Chỉ đăng được khi `level = public`; ngược lại `409 SHARE_LEVEL_NOT_PUBLIC`, app hướng dẫn chuyển Công khai.
-  2. Bài không có bản sao nội dung: ảnh bìa, tên chuyến, lịch trình hiện ra theo chuyến và `visibleParts` **tại lúc đọc** (R-08.2). Sửa chuyến thì bài đổi theo.
-  3. Chuyến chưa kết thúc: bài kèm cờ `tripEnded = false` để nhóm E hiện nhắc ngày đi cho người lạ (AC-CD-48.4).
-  4. Đã có bài thì `PUT` là sửa; không tạo bài thứ hai.
-  5. Bài có thể bị ẩn hoặc gỡ bởi quản trị (nhóm F); khi đó `post.status = hidden` và app báo `[phụ thuộc nhóm F]`.
-- **Lỗi:** `TRIP_NOT_OWNER` 403 · `SHARE_LEVEL_NOT_PUBLIC` 409 · `SHARE_ITINERARY_REQUIRED` 422 · `SHARE_VALIDATION_FAILED` 422 · `TRIP_NOT_FOUND` 404.
-- **Gọi lại và đồng thời:** `PUT` cùng nội dung ⇒ cùng kết quả.
-- **Dữ liệu và quyền riêng tư:** bài công khai với mọi người dùng app; ảnh bìa và ảnh kỷ niệm trong phần cho xem qua kiểm nội dung trước khi lộ (NFR-03) `[phụ thuộc FR-NN-87]`.
-- **Khác GĐ1:** **endpoint mới**. Bảng tin và bình luận: nhóm E.
-
-### 2.4 `DELETE /api/app/v1/trip/trips/{tripId}/share/post` — gỡ bài khỏi Khám phá
-
-- **Mục đích:** gỡ bài nhưng giữ chuyến ở mức Công khai.
-- **Phủ:** AC-CD-48.4 (gỡ bài).
-- **Màn gọi và luồng:** RD-14f.
-- **Auth:** Bearer; chỉ `owner`.
-- **Response `200`:** `ShareState` với `post = null`.
-- **Quy tắc nghiệp vụ:** bình luận và lượt thích của bài bị xoá cùng bài. Link vẫn dùng được vì mức vẫn là `public` hoặc `link_only` `[Sang chốt 17/12/2026 — CQ-D12]`.
-- **Lỗi:** `TRIP_NOT_OWNER` 403 · `SHARE_POST_NOT_FOUND` 404.
-- **Gọi lại và đồng thời:** gọi lại ⇒ `404 SHARE_POST_NOT_FOUND`; app coi là đã gỡ.
-- **Dữ liệu và quyền riêng tư:** xoá hẳn nội dung bài.
-- **Khác GĐ1:** **endpoint mới**.
-
-### 2.5 `GET /s/{token}` — trang web chờ của link chia sẻ (ngoài `/api`)
+### 2.5 `GET {WEB_BASE_URL}/s/{linkToken}` — trang web chờ của link chia sẻ (ngoài `/api`) `[chưa có trên staging]`
 
 - **Mục đích:** trang người nhận mở khi bấm link; chỉ dẫn họ vào app.
-- **Phủ:** AC-CD-48.6 · R-08.4 · E-08.
-- **Màn gọi và luồng:** trình duyệt điện thoại hoặc máy tính. App **không gọi** endpoint này.
+- **Phủ:** AC-CD-48.6 · R-08.4.
+- **Màn gọi và luồng:** trình duyệt. App **không gọi** endpoint này.
 - **Auth:** không cần.
-- **Response `200`:** trang HTML tĩnh gồm tên sản phẩm, nút "Mở app", nút "Tải từ Google Play". **Không** có tên chuyến, ảnh, ngày, điểm đến, tên người đăng.
-- **Quy tắc nghiệp vụ:**
-  1. Token không có hoặc đã bị thu hồi (về Riêng tư): vẫn `200` cùng trang, **không** phân biệt hai trường hợp, để không lộ token nào từng tồn tại. Phân biệt hiện ở trong app: app gọi endpoint xem chuyến của nhóm E và nhận `404 SHARE_LINK_REVOKED` ("Link cũ không mở được nữa").
-  2. Nút "Mở app" mở cùng đường dẫn `https` (App Links) nên app nhận `token` từ đường dẫn, không dùng đường riêng của app. Link chỉ mang `token` chia sẻ, không mang token đăng nhập; app xác thực bằng phiên đăng nhập của chính người dùng. Chưa cài app: người dùng cài từ Google Play rồi bấm lại link ([Sang chốt 17/12/2026 — CQ-D13]).
-  3. Trang không đặt cookie, không gọi bên thứ ba.
-- **Lỗi:** không có lỗi nghiệp vụ; quá nhiều lần gọi từ một địa chỉ: `429` `[chờ xác nhận — OQ-12]`.
-- **Gọi lại và đồng thời:** GET tự idempotent, nội dung tĩnh.
-- **Dữ liệu và quyền riêng tư:** trang không chứa dữ liệu chuyến; không ghi log token cùng địa chỉ người gọi.
-- **Khác GĐ1:** **endpoint mới**, cùng trang web chờ với link mời `/j/{code}` ([collab.md](collab.md) §2.3).
-- **Đã chốt 17/12/2026:** CQ-D13.
+- **Response `200`:** trang HTML tĩnh gồm tên sản phẩm, nút "Mở app", nút "Tải ứng dụng" (dẫn tới bản APK trên Firebase App Distribution, chưa phải Google Play, CR-001). **Không** có tên chuyến, ảnh, ngày, điểm đến, tên người đăng.
+- **Quy tắc nghiệp vụ:** token không có hoặc đã thu hồi: vẫn cùng trang, không phân biệt. Phân biệt hiện trong app: [shared-trip.md](shared-trip.md) §2.2 `by-link` trả `404 COMMUNITY_SHARED_TRIP_NOT_FOUND`, app báo "Link cũ không mở được nữa" (AC-CD-48.2). Trang không đặt cookie, không gọi bên thứ ba.
+- **Staging:** chưa có; contract trang web viết riêng (`community-api.md` CQ-CM-04). Là điều kiện app mở mức `link` (`community-api.md` §1.3).
+
+### 2.6 `POST /api/app/v1/community/trips/{tripId}/share/link-rotation` — đổi link khác
+
+- **Mục đích:** thu hồi link đã gửi mà vẫn giữ mức chia sẻ.
+- **Phủ:** R-08.3. **Màn:** RD-14b "Đổi link".
+- **Auth:** Bearer; chỉ chủ chuyến. **Header:** `Idempotency-Key` bắt buộc.
+- **Response `200`:** `TripShare` với `linkToken` mới; link cũ hết hiệu lực.
+- **Lỗi:** `TRIP_NOT_FOUND` 404 · `COMMUNITY_SHARE_PRIVATE` 409 (đang `private`).
+- **Staging:** có. `community-api.md` §2.5.
+
+### 2.7 `GET /api/app/v1/community/me/shares` — chuyến của mình đang chia sẻ
+
+- **Mục đích:** nhãn mức xem cho từng chuyến ở RD-36 thẻ Chuyến đi; nhắc "Chuyến này đang chia sẻ, người xem sẽ thấy thay đổi" khi sửa lịch chuyến `link` hoặc `public`.
+- **Auth:** Bearer. **Request:** `limit`, `offset`.
+- **Response `200`:** `{ tripId, sharedTripId, level }[]` cho mọi chuyến có `level` khác `private`, kèm `pagination`.
+- **Staging:** có. `community-api.md` §2.5.
 
 ## 3. Mô hình dữ liệu
 
-### 3.1 `ShareState`
+### 3.1 `TripShare`
+
+Theo staging (`community-api.md` §3.3):
 
 | Field | Kiểu | Null | Nghĩa của null | Phân loại | Mô tả |
 |---|---|---|---|---|---|
 | `tripId` | UUIDv7 | — | | thường | |
-| `level` | enum | — | | thường | `private` · `link_only` · `public` |
-| `shareUrl` | string | ✔ | `level = private` | nhạy cảm | https; khoá xem chuyến |
-| `visibleParts` | enum[] | — | | thường | Mảng rỗng khi `private` |
-| `canShare` | boolean | — | | thường | `false` khi chưa có lịch trình |
-| `cannotShareReason` | enum \| null | ✔ | `canShare = true` | thường | `no_itinerary` |
-| `post` | `SharePost` | ✔ | Chưa đăng | thường | §3.2 |
-| `tripEnded` | boolean | — | | thường | Chuyến đã kết thúc |
-| `warnings` | string[] | — | | thường | Chỉ có ở response của §2.2; `trip_not_ended` |
+| `sharedTripId` | UUIDv7 | ✔ | Chưa từng chia sẻ | thường | Mã bài trên Khám phá |
+| `level` | enum | — | | thường | `private` · `link` · `public` |
+| `linkToken` | string | ✔ | `level = private` | nhạy cảm | Ngẫu nhiên ≥ 128 bit, base64url |
+| `linkUrl` | string | ✔ | `level = private` | nhạy cảm | `{WEB_BASE_URL}/s/{linkToken}` |
+| `showDates`, `showCost` | boolean | — | | thường | |
+| `caption` | string | ✔ | Chưa viết | PII | ≤ 300 ký tự |
+| `publishedAt` | ISO UTC | ✔ | Chưa từng `public` | thường | Lần đầu lên `public` |
 | `updatedAt` | ISO UTC | — | | thường | |
 
-### 3.2 `SharePost`
-
-| Field | Kiểu | Null | Nghĩa của null | Phân loại | Mô tả |
-|---|---|---|---|---|---|
-| `id` | UUIDv7 | — | | thường | Mã bài ở nhóm E |
-| `caption` | string | ✔ | Chưa viết | PII | ≤ 500 ký tự |
-| `status` | enum | — | | thường | `visible` · `hidden` (bị quản trị ẩn) |
-| `publishedAt` | ISO UTC | — | | thường | |
+Kiểu `ShareState`, `SharePost` của bản trước (`shareUrl`, `visibleParts`, `canShare`, `cannotShareReason`, `post`, `tripEnded`, `warnings`) bỏ để khớp staging.
 
 ### Enum
 
 | Enum | Giá trị → nghĩa | Nguồn |
 |---|---|---|
-| `level` | `private` Riêng tư · `link_only` Chỉ link · `public` Công khai | FR-CD-48 |
-| `visibleParts[]` | `itinerary` lịch trình · `cost` chi phí · `map` bản đồ · `memories` kỷ niệm | AC-CD-48.3 `[Sang chốt 17/12/2026 — CQ-D12]` |
-| `cannotShareReason` | `no_itinerary` chưa có lịch trình | AC-CD-48.5 |
-| `SharePost.status` | `visible` · `hidden` | FR-QT-80 |
+| `level` | `private` Riêng tư · `link` Chỉ link · `public` Công khai | FR-CD-48 |
 
 App gặp giá trị lạ: README §1.1.
 
@@ -222,11 +197,10 @@ App gặp giá trị lạ: README §1.1.
 
 | Từ | Sang | Do việc gì |
 |---|---|---|
-| `private` | `link_only`, `public` | §2.2, tạo link mới |
-| `link_only` | `public`, `private` | §2.2; về `private` thu hồi link và gỡ bài |
-| `public` | `link_only`, `private` | §2.2; về `link_only` gỡ bài, giữ link |
-| Chưa có bài | Có bài | §2.3 |
-| Có bài | Chưa có bài | §2.4, hoặc đổi mức khỏi `public` |
+| `private` | `link`, `public` | §2.2, tạo link mới |
+| `link` | `public`, `private` | §2.2; về `private` thu hồi link |
+| `public` | `link`, `private` | §2.2; về `link` rời Khám phá, giữ link |
+| Có link | Link mới | §2.6 |
 
 ### Lỗi theo trường
 
@@ -241,36 +215,33 @@ Dùng khuôn `fieldErrors` của [trip.md](trip.md) §3.
 
 ## 4. Mã lỗi
 
-Mã chung: README §1.3. `TRIP_NOT_FOUND`, `TRIP_NOT_OWNER`: [trip.md](trip.md) §4.
+Mã chung: README §1.3. `TRIP_NOT_FOUND`: [trip.md](trip.md) §4. Theo staging (`community-api.md` §4):
 
 | Code | HTTP | messageVi | messageEn | App làm gì |
 |---|---|---|---|---|
-| `SHARE_ITINERARY_REQUIRED` | 422 | Chuyến chưa có lịch trình nên chưa chia sẻ được. | This trip has no itinerary yet, so it can't be shared. | Hiện RD-14g |
-| `SHARE_LEVEL_NOT_PUBLIC` | 409 | Cần chuyển chuyến sang Công khai trước khi đăng. | Set the trip to Public before posting. | Hướng dẫn đổi mức |
-| `SHARE_POST_NOT_FOUND` | 404 | Chuyến này chưa có bài trên Khám phá. | This trip has no post on Explore. | Tải lại |
-| `SHARE_LINK_REVOKED` | 404 | Link cũ không mở được nữa. | This link no longer works. | Báo (AC-CD-48.2), ở nhóm E |
-| `SHARE_VALIDATION_FAILED` | 422 (fieldError) | Thông tin chia sẻ chưa hợp lệ. | Invalid sharing settings. | Hiện dưới ô |
-| `SHARE_VERSION_CONFLICT` | 409 | Cài đặt chia sẻ vừa đổi ở thiết bị khác. | Sharing settings changed on another device. | Tải lại §2.1 |
+| `COMMUNITY_TRIP_NOT_SHAREABLE` | 409 | Chọn xong lịch trình rồi mới chia sẻ được. | Choose an itinerary before sharing this trip. | Hiện RD-14g |
+| `COMMUNITY_SHARE_PRIVATE` | 409 | Chuyến đang ở chế độ riêng tư. | This trip is private. | Tải lại §2.1 |
+| `COMMUNITY_SHARED_TRIP_NOT_FOUND` | 404 | Không tìm thấy chuyến đi được chia sẻ. | Shared trip not found. | Người nhận mở link cũ: báo "Link cũ không mở được nữa" (AC-CD-48.2) |
+
+Các mã `SHARE_*` và `TRIP_NOT_OWNER` của bản trước bỏ để khớp staging.
 
 ## 5. Mock
 
-Bearer `mock:user-a` (Chủ chuyến), `mock:viewer` (Người xem). Chuyến `…0b0001` có lịch; chuyến `…0b0002` chưa có lịch.
+Bearer `mock:user-a` (`community-api.md` §5). Staging thật dùng ID token Firebase (README §1.2).
 
 | Đầu vào | Kết quả |
 |---|---|
-| `GET …/share` chuyến mới | `level = private`, `shareUrl = null`, `canShare = true` |
-| `GET …/share` chuyến `…0b0002` | `canShare = false`, `cannotShareReason = no_itinerary` |
-| `PUT …/share` `link_only` trên `…0b0002` | `422 SHARE_ITINERARY_REQUIRED` |
-| `PUT …/share` `public` trên chuyến chưa kết thúc | `200`, `warnings = ["trip_not_ended"]` |
-| `PUT …/share` `private` rồi `link_only` | `shareUrl` hai lần khác nhau |
-| `PUT …/share/post` khi `level = link_only` | `409 SHARE_LEVEL_NOT_PUBLIC` |
-| `PUT …/share` với `mock:viewer` | `403 TRIP_NOT_OWNER` |
-| `GET /s/{token bất kỳ}` | `200`, cùng một trang |
+| §2.1 chuyến chưa từng chia sẻ | `level = private`, `linkToken = null` |
+| §2.2 `link` trên chuyến chưa có lịch | `409 COMMUNITY_TRIP_NOT_SHAREABLE` |
+| §2.2 `private` rồi `link` | `linkToken` hai lần khác nhau |
+| §2.6 khi `private` | `409 COMMUNITY_SHARE_PRIVATE` |
+| §2.2 với chuyến của người khác | `404 TRIP_NOT_FOUND` |
 
 ## 6. Changelog
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.2-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): `/trip/trips/{id}/share` → `/community/trips/{id}/share`; `level` `link_only` → `link`; `visibleParts` → `showDates`, `showCost`; `TripShare` theo staging; đăng, gỡ Khám phá là đổi mức (§2.3, §2.4, bỏ `share/post`); thêm §2.6 đổi link, §2.7 `me/shares`; trang web chờ theo `community-api.md` §3.12 (không App Links); mã lỗi `COMMUNITY_*`. Phần cho xem bản đồ, kỷ niệm, `version`, `canShare`, `tripEnded`, quyền người sửa, người xem ghi `[chưa có trên staging]` | Không. Theo `community-api.md` v0.1.3 đã ký |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm D phần 3: ba mức chia sẻ, link, phần cho xem, đăng và gỡ bài Khám phá, trang web chờ. Nguồn: PRD v0.8 FR-CD-48; ghi rõ FR-CD-49, 50, 51 không có API. Chờ duyệt | Chưa. Endpoint mới; trang web chờ là việc ngoài `/api` của Backend |
 
 ## 7. Câu hỏi mở của file này
@@ -279,4 +250,4 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:viewer` (Người xem). Chuyến `�
 |---|---|---|---|
 | CQ-D11 | Người sửa, người xem có thấy `shareUrl` không | §2.1 | **Đã chốt 17/12/2026 như bản nháp:** Có khi `level` khác `private` (để họ chia sẻ tiếp), nhưng không đổi mức |
 | CQ-D12 | Danh sách phần cho xem (RD-14c vẽ gì); `itinerary` bắt buộc; ghi chú, khoản chi từng người không bao giờ chia sẻ; chống ghi đè bằng `version`; gỡ bài có đổi mức không | §2.2, §2.4 | **Đã chốt 17/12/2026 như bản nháp:** Bốn phần `itinerary`, `cost`, `map`, `memories`; `itinerary` bắt buộc; chống ghi đè bằng `updatedAt`; gỡ bài giữ mức |
-| CQ-D13 | "Mở app" từ link chia sẻ truyền token cho app bằng cách nào | §2.5, [collab.md](collab.md) §2.3 | **Đã chốt 17/12/2026: dùng App Links** (https, `assetlinks.json`); đảo OQ-23 (15/12/2026) và rule 02, cần ADR và sửa rule 02 trước khi dựng. Khác đề xuất đường riêng của app |
+| CQ-D13 | "Mở app" từ link chia sẻ truyền token cho app bằng cách nào | §2.5, [collab.md](collab.md) §2.3 | **22/12/2026: staging và `community-api.md` §3.12 không dùng App Links**, lệch quyết định 17/12 dưới đây (README §1.7). Bản 17/12: dùng App Links (https, `assetlinks.json`); đảo OQ-23 (15/12/2026) và rule 02, cần ADR và sửa rule 02 trước khi dựng. Khác đề xuất đường riêng của app |

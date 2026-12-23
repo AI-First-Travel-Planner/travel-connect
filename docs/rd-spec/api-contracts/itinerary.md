@@ -1,5 +1,5 @@
 ---
-version: v0.1-draft
+version: v0.2-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -71,6 +71,22 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 
 ## 2. Endpoint
 
+### 2.0 Đối chiếu backend staging (22/12/2026)
+
+| § | Staging | Ghi chú |
+|---|---|---|
+| 2.1 | `GET /itinerary/trips/{tripId}/itinerary` | `Itinerary` của staging (`itinerary-api.md` v0.11 §3.9): `tripId, version, sourceOptionKind, timezone, mismatch, days, unscheduledSuggestions, …` |
+| 2.2 | `GET /place/destinations/{destinationId}/places?type&q&limit&offset` | Theo điểm đến, không theo chuyến (`place-api.md` v0.1) |
+| 2.3, 2.5, 2.6 | `PUT /itinerary/trips/{tripId}/itinerary/activities` | **Một lần lưu cả lịch**: `{version, days[{date, activities[{id\|null, placeId, startTime, endTime, isPinned?}]}]}`. Thêm là `id = null`, xoá là bỏ khỏi mảng, đổi thứ tự là đổi giờ (`itinerary-api.md` §2.8). Thao tác riêng lẻ theo `version` từng hoạt động: chưa có |
+| 2.4 | `PATCH …/activities/{activityId}` | Chỉ `{version, isPinned}` (§2.9). Sửa giờ, nơi, ghi chú: qua `PUT …/activities` |
+| 2.7 | Qua `PUT …/activities` | Đưa nơi từ "gợi ý chưa xếp giờ" vào mảng là xếp |
+| 2.8 đến 2.17, 2.19 | — | Dự phòng, thay thế, quản lý ngày, chặng tự nhập, chi phí riêng, hoàn tác: chưa có. Chi phí nằm trong `Itinerary.cost` |
+| 2.18 | `GET /routing/trips/{tripId}/itinerary/map?date` | `route-api.md` v0.2 §2.1 |
+| Tối ưu | `POST …/itinerary/optimizations` | Xem [optimize.md](optimize.md) |
+
+Shape: `itinerary-api.md` v0.11, `place-api.md` v0.1, `route-api.md` v0.2 (đã ký). Khi vênh, theo contract đã ký.
+
+
 ### 2.1 `GET /api/app/v1/itinerary/trips/{tripId}/itinerary` — xem lịch trình
 
 - **Mục đích:** lấy lịch theo ngày để hiện ở RD-63.
@@ -118,7 +134,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Dữ liệu và quyền riêng tư:** `note` là PII; chỉ thành viên chuyến đọc được, không ghi log.
 - **Khác GĐ1:** additive: thêm vào `Activity` các field `version`, `position`, `kind`, `durationMinutes`, `tourId`, `backup`, `note`, `budgetVnd`; thêm `Place.origin`; `unscheduledSuggestions[].id`; ngày trống là hợp lệ. Hiện trạng Backend (24ed059): endpoint có; các field thêm chưa có.
 
-### 2.2 `GET /api/app/v1/place/trips/{tripId}/places` — tìm nơi để thêm vào lịch
+### 2.2 `GET /api/app/v1/place/destinations/{destinationId}/places` — tìm nơi để thêm vào lịch
 
 - **Mục đích:** tấm "Thêm vào lịch" tìm trong mọi loại nơi và tour của các điểm đến của chuyến.
 - **Phủ:** AC-LT-30.1 → 30.3.
@@ -148,7 +164,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Dữ liệu và quyền riêng tư:** `q` là tên địa danh, không ghi log kèm tài khoản.
 - **Khác GĐ1:** **endpoint mới** theo chuyến thay cho `GET /place/destinations/{id}/places`. GĐ1 chỉ tìm theo một điểm đến, loại `attraction`·`lodging`·`dining`, không có tour, khớp không dấu còn ⏳. Hiện trạng Backend (24ed059): có endpoint theo điểm đến với `type`, `q`, phân trang.
 
-### 2.3 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/activities` — thêm hoạt động
+### 2.3 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/activities` — thêm hoạt động (staging: qua `PUT …/itinerary/activities`)
 
 - **Mục đích:** thêm một nơi vào lịch: nơi có sẵn, nơi nhập tay, nơi ghim trên bản đồ, hoặc tour.
 - **Phủ:** AC-LT-30.4 → 30.6 · AC-LT-27.1 · R-05.4.
@@ -197,7 +213,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Khác GĐ1:** **endpoint mới**. GĐ1 chỉ thêm qua `PUT …/activities` và chỉ nơi có trong dữ liệu điểm đến hoặc "gợi ý chưa xếp giờ" (AC-F28.7). Thêm nơi tuỳ chọn là **thay đổi hành vi** (R-01 của GĐ1 "chỉ nơi có trong dữ liệu"), cần CR. Hiện trạng Backend (24ed059): chưa có nơi tuỳ chọn.
 - **Đã chốt 17/12/2026:** CQ-C04.
 
-### 2.4 `PATCH /api/app/v1/itinerary/trips/{tripId}/itinerary/activities/{activityId}` — sửa một hoạt động
+### 2.4 `PATCH /api/app/v1/itinerary/trips/{tripId}/itinerary/activities/{activityId}` — sửa một hoạt động (staging: chỉ `isPinned`; sửa khác qua `PUT …/activities`)
 
 - **Mục đích:** đổi giờ, thời lượng, chuyển ngày, cố định, ghi chú, ngân sách, nơi dự phòng của một hoạt động.
 - **Phủ:** AC-LT-25.1, 25.2, 25.4, 25.6, 25.7 · AC-LT-28.1 → 28.3 · R-05.1 → R-05.3, R-07.6.
@@ -233,7 +249,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Khác GĐ1:** **thay đổi cách sửa**: GĐ1 chỉ có `PUT …/activities` (thay cả danh sách) và `PATCH …/activities/{id}` chỉ cho `isPinned`, kèm `version` của cả lịch. Bản này sửa theo thao tác và `version` của hoạt động. Breaking với client GĐ1; GĐ1 chưa có app thật nên ảnh hưởng chủ yếu ở Backend. Hiện trạng Backend (24ed059): `PUT` cả danh sách và `PATCH isPinned` đã chạy.
 - **Đã chốt 17/12/2026:** CQ-C01, CQ-C02.
 
-### 2.5 `DELETE /api/app/v1/itinerary/trips/{tripId}/itinerary/activities/{activityId}` — xoá hoạt động
+### 2.5 `DELETE /api/app/v1/itinerary/trips/{tripId}/itinerary/activities/{activityId}` — xoá hoạt động (staging: qua `PUT …/itinerary/activities`)
 
 - **Mục đích:** xoá một hoạt động; các nơi khác giữ nguyên giờ.
 - **Phủ:** AC-LT-25.5 · R-05.1.
@@ -248,7 +264,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Dữ liệu và quyền riêng tư:** xoá hẳn ghi chú sau thời hạn hoàn tác.
 - **Khác GĐ1:** **endpoint mới**; GĐ1 xoá bằng cách bỏ khỏi danh sách `PUT`.
 
-### 2.6 `PUT /api/app/v1/itinerary/trips/{tripId}/itinerary/days/{date}/order` — đổi thứ tự trong ngày
+### 2.6 `PUT /api/app/v1/itinerary/trips/{tripId}/itinerary/days/{date}/order` — đổi thứ tự trong ngày (staging: qua `PUT …/itinerary/activities`, đổi giờ)
 
 - **Mục đích:** lưu thứ tự mới sau khi người dùng giữ lâu rồi kéo.
 - **Phủ:** AC-LT-25.3 · R-05.1.
@@ -275,7 +291,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Khác GĐ1:** **endpoint mới**. GĐ1: thứ tự = thứ tự `startTime`, "đổi thứ tự" trên app gửi lên dưới dạng đổi giờ (GĐ1 §2.8). Bản này tách thứ tự khỏi giờ theo AC-LT-25.3.
 - **Đã chốt 17/12/2026:** CQ-C01.
 
-### 2.7 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/unscheduled-suggestions/{suggestionId}/schedule` — xếp một gợi ý vào ngày
+### 2.7 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/unscheduled-suggestions/{suggestionId}/schedule` — xếp một gợi ý vào ngày `[chưa có trên staging]`
 
 - **Mục đích:** kéo một nơi từ "gợi ý chưa xếp giờ" vào một ngày và chọn giờ.
 - **Phủ:** AC-LT-27.2, 27.3 · GĐ1 AC-F28.5.
@@ -290,7 +306,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Dữ liệu và quyền riêng tư:** không có dữ liệu mới.
 - **Khác GĐ1:** **endpoint mới** thay cho việc gửi trong `PUT` (GĐ1 AC-F28.5).
 
-### 2.8 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/activities/{activityId}/backup-swap` — đổi sang nơi dự phòng
+### 2.8 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/activities/{activityId}/backup-swap` — đổi sang nơi dự phòng `[chưa có trên staging]`
 
 - **Mục đích:** đổi hoạt động sang nơi dự phòng, nơi cũ lui về làm dự phòng, giờ giữ nguyên.
 - **Phủ:** AC-LT-28.1.
@@ -303,7 +319,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Dữ liệu và quyền riêng tư:** không có.
 - **Khác GĐ1:** **endpoint mới**. Dự phòng là khái niệm mới của bộ RD.
 
-### 2.9 `GET /api/app/v1/itinerary/trips/{tripId}/itinerary/activities/{activityId}/alternatives` — 3 lựa chọn thay thế
+### 2.9 `GET /api/app/v1/itinerary/trips/{tripId}/itinerary/activities/{activityId}/alternatives` — 3 lựa chọn thay thế `[chưa có trên staging]`
 
 - **Mục đích:** lấy 3 lựa chọn thay cho một hoạt động `kind = dining` hoặc `lodging`.
 - **Phủ:** AC-LT-29.1.
@@ -316,7 +332,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Dữ liệu và quyền riêng tư:** không có dữ liệu mới.
 - **Khác GĐ1:** **endpoint mới**. GĐ1 trả `diningOptions`, `lodgingOptions` trong lịch. Mốc đo `distance`: CQ-IT-05 của GĐ1 vẫn mở.
 
-### 2.10 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/activities/{activityId}/replacement` — thay quán hoặc chỗ ở
+### 2.10 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/activities/{activityId}/replacement` — thay quán hoặc chỗ ở `[chưa có trên staging]`
 
 - **Mục đích:** thay đúng hoạt động đó bằng một lựa chọn khác.
 - **Phủ:** AC-LT-29.2, 29.3 · R-05.1.
@@ -330,7 +346,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Khác GĐ1:** **endpoint mới**. GĐ1 không có API đổi lựa chọn riêng.
 - **Đã chốt 17/12/2026:** CQ-C04 (chỗ ở là hoạt động có giờ).
 
-### 2.11 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/days` — thêm ngày
+### 2.11 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/days` — thêm ngày `[chưa có trên staging]`
 
 - **Mục đích:** thêm một ngày trống trước ngày đầu hoặc sau ngày cuối.
 - **Phủ:** AC-LT-26.4 · R-05.6.
@@ -344,7 +360,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Dữ liệu và quyền riêng tư:** không có.
 - **Khác GĐ1:** **endpoint mới**. GĐ1 đổi `endDate` qua `PATCH` chuyến và mọi hoạt động giữ nguyên. Bản này thêm ngày ngay trong lịch và đồng bộ chuyến; chạm quyền sửa thông tin chuyến (OQ-19) nên CQ-C06.
 
-### 2.12 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/days/{date}/move` — chuyển ngày
+### 2.12 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/days/{date}/move` — chuyển ngày `[chưa có trên staging]`
 
 - **Mục đích:** chuyển cả một ngày sang chỗ khác; giờ trong ngày giữ nguyên.
 - **Phủ:** AC-LT-26.1.
@@ -357,7 +373,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Dữ liệu và quyền riêng tư:** không có.
 - **Khác GĐ1:** **endpoint mới**. `destinationId` và chặng liên tỉnh đi theo nội dung ngày `[Sang chốt 17/12/2026 — CQ-C06]`.
 
-### 2.13 `DELETE /api/app/v1/itinerary/trips/{tripId}/itinerary/days/{date}` — xoá ngày
+### 2.13 `DELETE /api/app/v1/itinerary/trips/{tripId}/itinerary/days/{date}` — xoá ngày `[chưa có trên staging]`
 
 - **Mục đích:** xoá một ngày cùng hoạt động và chặng của ngày đó.
 - **Phủ:** AC-LT-26.2, 26.3 · R-05.6.
@@ -371,7 +387,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Dữ liệu và quyền riêng tư:** xoá hẳn nội dung ngày sau thời hạn hoàn tác.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.14 `PATCH /api/app/v1/itinerary/trips/{tripId}/itinerary/legs/{legId}` — đổi phương tiện hoặc sửa chặng
+### 2.14 `PATCH /api/app/v1/itinerary/trips/{tripId}/itinerary/legs/{legId}` — đổi phương tiện hoặc sửa chặng `[chưa có trên staging]`
 
 - **Mục đích:** chặng `computed`: đổi phương tiện, thời gian và chi phí tính lại. Chặng `manual`: sửa điểm đầu, điểm cuối, giờ đi, giờ tới, chi phí.
 - **Phủ:** AC-LT-31.1 → 31.4 · AC-LT-32.3 · R-05.1.
@@ -398,7 +414,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Dữ liệu và quyền riêng tư:** tên bến, sân bay gõ tay là dữ liệu của chuyến, không ghi log.
 - **Khác GĐ1:** **endpoint mới**. `TransportMode` thêm `ferry`; GĐ1 chia nội thành và liên tỉnh (BRULE-ATP-32), bản này cho mọi chặng `computed` chọn 1 trong 8 (AC-LT-31) — **đổi hành vi** `[Sang chốt 17/12/2026 — CQ-C03]`.
 
-### 2.15 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/legs` — thêm chặng tự nhập
+### 2.15 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/legs` — thêm chặng tự nhập `[chưa có trên staging]`
 
 - **Mục đích:** thêm chuyến bay, xe khách, tàu: điểm đầu, điểm cuối, giờ đi, giờ tới (qua đêm được).
 - **Phủ:** AC-LT-32.1, 32.2, 32.4 · R-05.5, R-05.2.
@@ -419,7 +435,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Dữ liệu và quyền riêng tư:** tên bến, sân bay gõ tay không ghi log.
 - **Khác GĐ1:** **endpoint mới**. GĐ1: chi phí chặng liên tỉnh luôn `unknown`; chặng `manual` cho phép nhập `costVnd` tuỳ chọn.
 
-### 2.16 `DELETE /api/app/v1/itinerary/trips/{tripId}/itinerary/legs/{legId}` — xoá chặng tự nhập
+### 2.16 `DELETE /api/app/v1/itinerary/trips/{tripId}/itinerary/legs/{legId}` — xoá chặng tự nhập `[chưa có trên staging]`
 
 - **Mục đích:** xoá một chặng `manual`.
 - **Phủ:** AC-LT-32.5.
@@ -433,7 +449,7 @@ Hoàn tác (mọi thao tác ở trên) xử lý ở §2.19.
 - **Dữ liệu và quyền riêng tư:** như §2.5.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.17 `GET /api/app/v1/itinerary/trips/{tripId}/itinerary/cost` — chi phí ước tính
+### 2.17 `GET /api/app/v1/itinerary/trips/{tripId}/itinerary/cost` — chi phí ước tính `[chưa có trên staging]`
 
 - **Mục đích:** lấy tổng, 6 nhóm, từng khoản và phần "chưa gồm" để hiện ở RD-64.
 - **Phủ:** AC-LT-33.1 → 33.6 · R-05.9 · BR-01.
@@ -480,7 +496,7 @@ Giữ nguyên hình dạng và quy tắc của GĐ1 `route-api.md` §2.1 (`Itine
 
 Auth, quyền, lỗi như GĐ1; thành viên mọi vai trò xem được. Hiện trạng Backend (24ed059): endpoint có. Khác GĐ1: không đổi shape, thứ tự ghim đổi theo `position`.
 
-### 2.19 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/undo` — hoàn tác thao tác sửa
+### 2.19 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/undo` — hoàn tác thao tác sửa `[chưa có trên staging]`
 
 - **Mục đích:** quay lại đúng trạng thái trước một thao tác sửa vừa làm.
 - **Phủ:** AC-LT-25.1, 25.3 → 25.5 · AC-LT-26.1 · AC-LT-28.1 · AC-LT-29.3 · AC-LT-32.5 · mọi thanh báo "Hoàn tác" (5 giây ở app).
@@ -651,6 +667,7 @@ Bearer `mock:user-a` (Chủ chuyến), `mock:editor` (Người sửa), `mock:vie
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.2-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): thêm, xoá, đổi thứ tự là một `PUT …/itinerary/activities` cả lịch kèm `version`; `PATCH` hoạt động chỉ đổi `isPinned`; tìm nơi theo điểm đến `/place/destinations/{destinationId}/places`; các mục chưa có ghi `[chưa có trên staging]`. Shape theo `itinerary-api.md` v0.11 | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm C phần 1: xem lịch, tìm nơi, thêm, sửa, xoá hoạt động, đổi thứ tự, gợi ý chưa xếp giờ, dự phòng, đổi quán hay chỗ ở, quản lý ngày, chặng, chặng tự nhập, chi phí chi tiết, bản đồ (giữ GĐ1), hoàn tác. Nguồn: PRD v0.8 FR-LT-24 → 33, 35. Chờ duyệt | Chưa. Cần CASC-E khi Backend nhận: sửa theo thao tác với `version` từng hoạt động, nơi tuỳ chọn, thứ tự tách khỏi giờ, `ferry`, hoàn tác |
 | v0.1-draft | 17/12/2026 | Nhóm E: thêm `source = event`, `eventId`, bản chụp sự kiện, lỗi `ITINERARY_EVENT_DATE_INVALID` ([event.md](event.md) §2.5) | Chưa. Additive |
 

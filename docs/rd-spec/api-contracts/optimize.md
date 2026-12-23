@@ -1,5 +1,5 @@
 ---
-version: v0.1-draft
+version: v0.2-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -53,7 +53,19 @@ Ai được dùng: Chủ chuyến và Người sửa (FR-LT-34 Actor CC, NS; R-0
 
 ## 2. Endpoint
 
-### 2.1 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/optimizations` — bắt đầu tối ưu
+### 2.0 Đối chiếu backend staging (22/12/2026)
+
+| § | Staging | Ghi chú |
+|---|---|---|
+| 2.1 | `POST /itinerary/trips/{tripId}/itinerary/optimizations` | Body `{version, goal: less_travel_time}`; **trả `200` ngay** `ItineraryOptimization {baseVersion, goal, outcome, travelMinutes, days[]}`, không tạo job, không đổi lịch (`itinerary-api.md` v0.11 §2.10, §3.12) |
+| 2.2 | — | Không có trạng thái: kết quả trả ngay ở §2.1 |
+| 2.3 | — | Bật tắt từng ngày làm trên app |
+| 2.4 | Qua `PUT …/itinerary/activities` | App gửi giờ mới của ngày giữ bật với `version = baseVersion`; hoàn tác cũng qua `PUT` (`itinerary-api.md` §2.10 mục Áp dụng) |
+
+Khi vênh, theo contract đã ký.
+
+
+### 2.1 `POST /api/app/v1/itinerary/trips/{tripId}/itinerary/optimizations` — xem trước đề xuất tối ưu (staging: đồng bộ, trả kết quả ngay)
 
 - **Mục đích:** bắt đầu tìm cách đổi lịch theo một mục tiêu.
 - **Phủ:** AC-LT-34.1 · AC-LT-33.5 · R-05.8.
@@ -99,7 +111,7 @@ Ai được dùng: Chủ chuyến và Người sửa (FR-LT-34 Actor CC, NS; R-0
 - **Dữ liệu và quyền riêng tư:** không gửi dữ liệu ra dịch vụ ngoài, không ghi log nội dung lịch.
 - **Khác GĐ1:** **endpoint mới**, không có tương đương. Hiện trạng Backend (24ed059): chưa có (TECH-ARCHITECTURE v0.3 §1.3, nhóm mức dựng 2).
 
-### 2.2 `GET /api/app/v1/itinerary/optimizations/{optimizationId}` — trạng thái và kết quả
+### 2.2 `GET /api/app/v1/itinerary/optimizations/{optimizationId}` — trạng thái và kết quả `[chưa có trên staging]`
 
 - **Mục đích:** hỏi lượt tối ưu đã xong chưa và lấy các thay đổi đề xuất.
 - **Phủ:** AC-LT-34.2, 34.5.
@@ -137,7 +149,7 @@ Ai được dùng: Chủ chuyến và Người sửa (FR-LT-34 Actor CC, NS; R-0
 - **Dữ liệu và quyền riêng tư:** kết quả gắn với chuyến, xoá cùng chuyến (§3 Lưu trữ).
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.3 `POST /api/app/v1/itinerary/optimizations/{optimizationId}/preview` — tính lại khi bỏ một thay đổi
+### 2.3 `POST /api/app/v1/itinerary/optimizations/{optimizationId}/preview` — tính lại khi bỏ một thay đổi `[chưa có trên staging]`
 
 - **Mục đích:** khi người dùng bỏ hoặc chọn lại một thay đổi, lấy số so sánh đúng cho tập thay đổi còn lại (AC-LT-34.3).
 - **Phủ:** AC-LT-34.3.
@@ -151,7 +163,7 @@ Ai được dùng: Chủ chuyến và Người sửa (FR-LT-34 Actor CC, NS; R-0
 - **Dữ liệu và quyền riêng tư:** không có.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.4 `POST /api/app/v1/itinerary/optimizations/{optimizationId}/apply` — áp dụng
+### 2.4 `POST /api/app/v1/itinerary/optimizations/{optimizationId}/apply` — áp dụng `[chưa có trên staging]`: staging áp dụng bằng `PUT …/itinerary/activities`
 
 - **Mục đích:** đổi lịch theo các thay đổi còn lại.
 - **Phủ:** AC-LT-34.4 · R-05.3, R-05.8.
@@ -270,6 +282,7 @@ Kịch bản chọn theo `goal`, mỗi giai đoạn 1,5 giây, trừ khi ghi kh�
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.2-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): tối ưu là một lời gọi đồng bộ trả đề xuất ngay; áp dụng và hoàn tác qua `PUT …/itinerary/activities`; §2.2, §2.3 ghi `[chưa có trên staging]`. Theo `itinerary-api.md` v0.11 §2.10 | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm C phần 2: bắt đầu tối ưu, trạng thái và kết quả, xem trước khi bỏ thay đổi, áp dụng. Nguồn: PRD v0.8 FR-LT-34. Chờ duyệt | Chưa. Endpoint mới, Backend chưa có |
 
 ## 7. Câu hỏi mở của file này

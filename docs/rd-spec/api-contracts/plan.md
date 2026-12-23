@@ -1,5 +1,5 @@
 ---
-version: v0.1-draft
+version: v0.2-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -72,6 +72,21 @@ calls_ai: yes
 | Lên lịch lại | RD-62 hoặc RD-63 → bảng "Bạn muốn đổi gì?" | §2.7 kiểm còn lượt → §2.1 kèm `adjustments`, `extraNarrative` → §2.2 |
 
 ## 2. Endpoint
+
+### 2.0 Đối chiếu backend staging (22/12/2026)
+
+| § | Staging | Ghi chú |
+|---|---|---|
+| 2.1 | Có, `202` | Đã chạy thử 22/12/2026. Một lượt đang chạy **mỗi chuyến** (`409 PLANNER_JOB_ALREADY_RUNNING` + `activeJobId`), không theo người dùng như R-03.1; không có `adjustments`, `extraNarrative`, hạn mức theo ngày. Bắt buộc `Idempotency-Key` |
+| 2.2 | Có | `stage`: `generating_candidates` → `validating_and_costing`; xong khoảng 11 giây ở lần thử |
+| 2.3 | — | Huỷ đã gỡ ở `itinerary-api.md` v0.10 |
+| 2.4 | Có | `409 PLANNER_JOB_NOT_COMPLETED` khi chưa xong; `410 PLANNER_OPTIONS_DISCARDED` sau khi đã chọn. Không có `title`, `destinationsChosenByAi`, `version` |
+| 2.5 | Có | Body `{reason}` |
+| 2.6 | Có, trả `201` | Body `{jobId, optionId}`; trả `Itinerary` `version = 1` |
+| 2.7, 2.8 | — | Hạn mức, sửa phương án chờ chọn: chưa có |
+
+Shape: `itinerary-api.md` v0.11 §2.1 đến §2.6, §3.1, §3.2 (đã ký). Khi vênh, theo contract đã ký.
+
 
 ### 2.1 `POST /api/app/v1/planner/trips/{tripId}/plan-jobs` — bắt đầu một lượt lên lịch
 
@@ -184,7 +199,7 @@ Ví dụ lỗi (AI lỗi hoặc quá 60 giây; lượt đã được trả):
 - **Dữ liệu và quyền riêng tư:** không có dữ liệu cá nhân trong response; `failure.messageVi` là câu cố định.
 - **Khác GĐ1:** additive: thêm `quotaCharged`, `quotaRefunded`; ngưỡng dừng chờ chốt 60 giây (đóng OQ-22 GĐ1). Hiện trạng Backend (24ed059): endpoint có, hạn 55 giây (`PlanJobRunner`), chưa có hai field mới.
 
-### 2.3 `POST /api/app/v1/planner/plan-jobs/{jobId}/cancel` — huỷ lượt đang chạy
+### 2.3 `POST /api/app/v1/planner/plan-jobs/{jobId}/cancel` — huỷ lượt đang chạy `[chưa có trên staging]`
 
 - **Mục đích:** người dùng bấm Huỷ ở màn chờ. Máy chủ dừng lượt, bỏ kết quả về sau, trả lượt.
 - **Phủ:** AC-AI-19.6 · R-03.5 · R-00.3. Đóng DX-03 của GĐ1: PRD bộ RD đã duyệt nút Huỷ ở màn chờ.
@@ -345,7 +360,7 @@ Ví dụ phương án thay thế (rút gọn `violations`):
 - **Dữ liệu và quyền riêng tư:** không gửi dữ liệu ra ngoài.
 - **Khác GĐ1:** thêm quy tắc 5 (chuyến lấy điểm đến của phương án), additive. Hiện trạng Backend (24ed059): endpoint có; quy tắc 5 chưa có vì chưa có `destinationsPending`.
 
-### 2.7 `GET /api/app/v1/planner/quota` — số lượt lên lịch còn lại
+### 2.7 `GET /api/app/v1/planner/quota` — số lượt lên lịch còn lại `[chưa có trên staging]`
 
 - **Mục đích:** để Trang chủ và bảng lên lịch lại biết còn lượt hay không trước khi cho bấm, và hiện giờ dùng lại khi hết.
 - **Phủ:** AC-AI-16.6, 22.5 · AC-LT-39.2, 39.3 · R-00.3.
@@ -579,6 +594,7 @@ Backend bật mock khi `INTEGRATION_*` đặt `mock`. Kịch bản lượt chọ
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.2-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026), đã chạy thử luồng thật: thêm bảng đối chiếu; huỷ lượt và hạn mức ghi `[chưa có trên staging]`; một lượt mỗi chuyến (lệch R-03.1); `selection` trả `201`. Shape theo `itinerary-api.md` v0.11 | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm B phần 2: §2.1 tạo lượt (thêm `adjustments`, `extraNarrative`, giới hạn một lượt theo người dùng, hạn mức theo ngày), §2.2 hỏi trạng thái, §2.3 huỷ (bỏ điều kiện chờ DX-03), §2.4 phương án (thêm `title`, `destinations`, `destinationsChosenByAi`), §2.5 báo phương án, §2.6 chọn phương án (chuyến lấy điểm đến của phương án), §2.7 hạn mức lượt (mới). Nguồn: PRD v0.8 FR-AI-19 → 22; quyết định chủ dự án 17/12/2026. Chờ duyệt | Chưa. Cần CASC-E khi Backend nhận: đổi giới hạn lượt theo người dùng, hạn mức theo ngày, `narrative` gửi AI (khai Data safety) |
 | v0.1-draft | 17/12/2026 | Nhóm E: thêm `PlanJob.source`, `PlanOption.droppedFromSource`, `addedByAi` cho lượt AI từ chuyến chia sẻ ([shared-trip.md](shared-trip.md) §2.4) | Chưa. Additive |
 | v0.1-draft | 18/12/2026 | Sang chốt nhóm B: thêm §2.8 sửa phương án chờ chọn và `PlanOption.version` (CQ-B06); xếp hạng theo sở thích khi không có ngân sách (CQ-B07); phương án tự bỏ sau ngày đi (OQ-17); nhóm phát triển đọc báo cáo (OQ-18); dòng nhắc thông tin cá nhân (CQ-B02) | Chưa. Cần CR cho §2.8 |

@@ -1,5 +1,5 @@
 ---
-version: v0.1-draft
+version: v0.2-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -22,7 +22,7 @@ calls_ai: no
 
 ### 1.2 Quy ước áp dụng cho file này
 
-- **Đường dẫn:** domain `feed`, tiền tố `/api/app/v1/feed/`. Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
+- **Đường dẫn:** cả file `[chưa có trên staging]` (`community-api.md` §1.2: bài check-in ở v0.2). Đặt theo khuôn staging, domain `community`, tiền tố `/api/app/v1/community/` (bài ở `/community/posts/…`, cùng chỗ bình luận và thích của [feed.md](feed.md)). Phân trang offset (README §1.5). Header, envelope, kiểu dữ liệu: [trip.md](trip.md) §1.2.
 - **Chỉ cần ảnh và nơi** (AC-KP-62): `placeId` và `mediaIds` bắt buộc; lời kể, điểm bốn mặt, chi phí, chuyến để trống được. `visibility` do người dùng chọn ở bước 3 nên **bắt buộc**, Backend không tự đặt mặc định `[Sang chốt 17/12/2026 — CQ-E05]`.
 - **Ảnh** (AC-KP-62.1, NFR-03): 1 đến 6 ảnh, mỗi ảnh đã tải bằng [media.md](media.md) loại `checkin` và `status = ready` (đã qua kiểm nội dung). Ảnh chưa xong trả `409 MEDIA_NOT_READY`; ảnh bị từ chối trả `422 MEDIA_REJECTED` và app báo "Ảnh này không phù hợp quy tắc cộng đồng", cho bỏ ảnh đó rồi đăng (AC-NN-87.3). Thứ tự `mediaIds` là thứ tự hiển thị.
 - **Điểm bốn mặt** (AC-KP-62.4): `food`, `price`, `space`, `service`, mỗi mặt 1–5 hoặc bỏ trống. Nơi **không bán đồ ăn** (`type` khác `dining`) thì không có mặt `food`: gửi `food` thì `422`.
@@ -55,7 +55,7 @@ calls_ai: no
 
 ## 2. Endpoint
 
-### 2.1 `POST /api/app/v1/feed/checkin/place-suggestions` — gợi ý nơi để check-in
+### 2.1 `POST /api/app/v1/community/checkin/place-suggestions` — gợi ý nơi để check-in `[chưa có trên staging]`
 
 - **Mục đích:** hiện các nơi trong lịch trình hôm nay và nơi gần chỗ đang đứng; hoặc tìm theo tên.
 - **Phủ:** AC-KP-62.2 · AC-KP-62.5 (chuyến gợi ý) · R-09.1.
@@ -97,7 +97,7 @@ calls_ai: no
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có tìm nơi gần theo toạ độ (PostGIS có sẵn, chưa dùng cho việc này).
 - **Đã chốt 17/12/2026:** CQ-E06.
 
-### 2.2 `POST /api/app/v1/feed/posts` — đăng bài check-in
+### 2.2 `POST /api/app/v1/community/posts` — đăng bài check-in `[chưa có trên staging]`
 
 - **Mục đích:** tạo một bài check-in.
 - **Phủ:** AC-KP-62.1 → 62.6 · R-09.6, R-09.7 · NFR-03.
@@ -159,7 +159,7 @@ calls_ai: no
 - **Khác GĐ1:** **endpoint mới**. Hiện trạng Backend (24ed059): chưa có `post`, `trip_memory`, `expense`.
 - **Đã chốt 17/12/2026:** CQ-E05, CQ-E07.
 
-### 2.3 `PATCH /api/app/v1/feed/posts/{postId}` — sửa bài của mình
+### 2.3 `PATCH /api/app/v1/community/posts/{postId}` — sửa bài của mình `[chưa có trên staging]`
 
 - **Mục đích:** sửa lời kể, điểm, chi phí, mức xem, danh sách ảnh của bài mình đăng.
 - **Phủ:** AC-KP-62.7.
@@ -184,7 +184,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** như §2.2.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.4 `PUT` và `DELETE /api/app/v1/feed/posts/{postId}/trip` — gắn chuyến, gỡ chuyến
+### 2.4 `PUT` và `DELETE /api/app/v1/community/posts/{postId}/trip` — gắn chuyến, gỡ chuyến `[chưa có trên staging]`
 
 - **Mục đích:** gắn một bài đã đăng vào chuyến, hoặc gỡ.
 - **Phủ:** AC-KP-62.5 · R-09.7.
@@ -201,7 +201,7 @@ calls_ai: no
 - **Dữ liệu và quyền riêng tư:** như §2.2.
 - **Khác GĐ1:** **endpoint mới**.
 
-### 2.5 `DELETE /api/app/v1/feed/posts/{postId}` — xoá bài
+### 2.5 `DELETE /api/app/v1/community/posts/{postId}` — xoá bài `[chưa có trên staging]`
 
 - **Mục đích:** xoá một bài check-in của mình.
 - **Phủ:** AC-KP-62.7.
@@ -293,6 +293,7 @@ Bearer `mock:user-a` (có chuyến đang đi `…b0001`), `mock:viewer` (ngườ
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.2-draft | 22/12/2026 | Khớp khuôn backend staging (Sang chốt 22/12/2026): domain `feed` → `community` (`/community/posts/…`, `/community/checkin/place-suggestions`); mọi endpoint ghi `[chưa có trên staging]` | Không. Chờ `community-api.md` v0.2 |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm E phần 2: gợi ý nơi, đăng, sửa, gắn và gỡ chuyến, xoá bài check-in. Nguồn: PRD v0.8 FR-KP-62. Chờ duyệt | Chưa. Endpoint mới; liên quan trip-manage.md (Kỷ niệm), expense.md (khoản chi tự tạo) |
 
 ## 7. Câu hỏi mở của file này

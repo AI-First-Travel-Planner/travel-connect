@@ -1,5 +1,5 @@
 ---
-version: v0.1-draft
+version: v0.2-draft
 status: draft
 provider: afp-backend
 consumers: [afp-app]
@@ -86,12 +86,26 @@ Cột **Hộp** là tab (`invite`, `request`, `all`, hoặc "không" khi chỉ �
 
 ## 2. Endpoint
 
+### 2.0 Đối chiếu backend staging (22/12/2026)
+
+| § | Staging | Ghi chú |
+|---|---|---|
+| 2.1 | `GET /notification/notifications?unreadOnly&limit&offset` | Offset thay cursor; một danh sách, lọc `unreadOnly`. Ba tab (lời mời, yêu cầu): chưa có (`notification-api.md` §1.2) |
+| 2.2, 2.3, 2.4 | Có | Đọc một thông báo trả `{notification, unreadCount}`; đọc hết trả `{markedCount, unreadCount}` |
+| 2.5 | `PUT` · `DELETE /notification/devices/{deviceId}` | Một lời gọi `{fcmToken, permission, platform, appVersion}`; thay cho đăng ký máy ở [account.md](account.md) §2.15, §2.16 |
+| Công tắc | `GET` · `PATCH /notification/settings` | `{tripChanges, community}`; chỉ điều khiển đẩy, hộp luôn ghi (CQ-NT-01). Thay công tắc trong `account/me/settings` |
+| 2.6 | Đẩy chỉ mang `type`, `notificationId` | App lấy đích ở §2.2 |
+| Loại thông báo | Theo `notification-api.md` §1.1, §3.5 | Nhóm đi cùng nhau, chi tiêu, chat, nhắc giờ: chưa có |
+
+Chi tiết và chỗ khác bản nháp: `notification-api.md` v0.1 §1.4 (đã ký). Khi vênh, theo contract đã ký.
+
+
 ### 2.1 `GET /api/app/v1/notification/notifications` — hộp thông báo
 
 - **Phủ:** AC-KP-76.2.
 - **Màn gọi và luồng:** RD-05 đến 05d.
 - **Auth:** Bearer.
-- **Request:** query `tab` (`all` · `invites` · `requests`, mặc định `all`), `unreadOnly` (boolean, mặc định `false`), `limit` (1–50, mặc định 20), `cursor`.
+- **Request:** query `tab` (`all` · `invites` · `requests`, mặc định `all`), `unreadOnly` (boolean, mặc định `false`), `limit` (1–50, mặc định 20), `offset`. Staging chưa có `tab` (chỉ `unreadOnly`).
 - **Response `200`:** `Notification[]` (§3.1), mới trước, `page`, và `meta` có số theo tab.
 
 ```json
@@ -131,7 +145,7 @@ Cột **Hộp** là tab (`invite`, `request`, `all`, hoặc "không" khi chỉ �
 - **Response `200`:** `{ "unreadCount": 3, "unreadByTab": { "all": 3, "invites": 1, "requests": 0 } }`.
 - **Quy tắc nghiệp vụ:** nhẹ, gọi thường xuyên; app giữ số này và chỉ gọi lại khi vào foreground hoặc nhận khung `notification.created`. Huy hiệu tối đa hiện "99+".
 
-### 2.5 `PUT /api/app/v1/notification/devices/{deviceId}/permission` — báo trạng thái quyền thông báo của máy
+### 2.5 `PUT` · `DELETE /api/app/v1/notification/devices/{deviceId}` — máy nhận đẩy (gồm trạng thái quyền)
 
 - **Mục đích:** để Backend biết máy này có được phép hiện thông báo đẩy không.
 - **Phủ:** AC-KP-77.1 · R-13.1.
@@ -239,6 +253,7 @@ Bearer `mock:user-a`.
 
 | Phiên bản | Ngày | Thay đổi | CASC-E |
 |---|---|---|---|
+| v0.2-draft | 22/12/2026 | Khớp backend staging (Sang chốt 22/12/2026): offset thay cursor; máy nhận đẩy gộp một `PUT`/`DELETE /notification/devices/{deviceId}`; công tắc ở `/notification/settings`; đẩy chỉ mang `type`, `notificationId`; thêm bảng đối chiếu theo `notification-api.md` v0.1 §1.4. Loại thông báo chưa có ghi `[chưa có trên staging]` | Không. Theo contract đã ký trên staging |
 | v0.1-draft | 17/12/2026 | Khởi tạo nhóm E phần 13: hộp thông báo ba tab, đọc, đọc hết, số chưa đọc, quyền của máy, bảng loại thông báo, thông điệp đẩy. Nguồn: PRD v0.8 FR-KP-76, 77, FR-NN-90. Chờ duyệt | Chưa. Endpoint mới; thêm trạng thái quyền vào bản ghi máy ([account.md](account.md) §3.7) |
 
 ## 7. Câu hỏi mở của file này
