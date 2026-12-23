@@ -7,6 +7,7 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {once} from 'node:events'
 import {createServer} from 'node:net'
+import {request as httpRequest} from 'node:http'
 import {setTimeout as sleep} from 'node:timers/promises'
 
 test('HTTP trong repo thử, duyệt, chống lệnh cũ, tín hiệu ngoài và chi phí', {timeout:120000},async t=>{
@@ -81,4 +82,25 @@ test('HTTP trong repo thử, duyệt, chống lệnh cũ, tín hiệu ngoài và
   assert.deepEqual(after.mission.limits,limits.limits)
   assert.ok(after.project.brief)
   assert.ok(Array.isArray(after.visual.screens))
+
+  // Đường bị chặn: Host lạ (DNS rebinding), trang khác, Origin hay loại dữ liệu sai, lệnh lạ, đi ra ngoài thư mục.
+  const raw=(path,headers={},method='GET')=>new Promise((ok,bad)=>{
+    const r=httpRequest({host:'127.0.0.1',port,path,method,headers:{host:'127.0.0.1:'+port,...headers}},res=>{res.resume();ok(res.statusCode)})
+    r.on('error',bad);r.end()
+  })
+  assert.equal(await raw('/api',{host:'localhost:'+port}),403)
+  assert.equal(await raw('/api',{host:'evil.example'}),403)
+  assert.equal(await raw('/api',{'sec-fetch-site':'cross-site'}),403)
+  assert.equal((await fetch(origin+'/action',{method:'POST',headers:{origin:'http://evil.example','content-type':'application/json','x-kanban-token':data.csrf},body:JSON.stringify({id:'BUG-111',action:'review'})})).status,403)
+  assert.equal((await fetch(origin+'/action',{method:'POST',headers:{origin,'content-type':'text/plain','x-kanban-token':data.csrf},body:JSON.stringify({id:'BUG-111',action:'review'})})).status,403)
+  assert.equal((await request({action:'exec',cmd:'calc'})).status,409)
+  for(const path of ['/../server.mjs','/%2e%2e/server.mjs','/scripts/kanban/server.mjs','/visual.js/../server.mjs'])
+    assert.equal(await raw(path),404,path)
+})
+
+test('CLI gõ sai lệnh hay thiếu tham số thì in cách dùng, thoát mã 2, không mở server',{timeout:30000},async()=>{
+  const server=join(import.meta.dirname,'server.mjs')
+  const call=(...args)=>promisify(execFile)(process.execPath,[server,...args],{windowsHide:true,timeout:15000,env:{...process.env,KANBAN_PORT:'1'}})
+  for(const args of [['reprot','TASK-001','code','Codex'],['chek','TASK-001'],['report','TASK-1','code','Codex'],['report','TASK-001','nope','Codex'],['check','TASK-001','code']])
+    await assert.rejects(call(...args),e=>e.code===2&&/report TASK-NNN/.test(e.stderr),args.join(' '))
 })

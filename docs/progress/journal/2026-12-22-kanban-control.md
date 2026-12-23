@@ -22,3 +22,13 @@ Sang chốt “làm hết” cho 9 tính năng và 5 nút điều phối. Cỡ L
 ## Xác minh
 
 Review độc lập APPROVE sau sửa ràng buộc phiên bản phiếu, chuyển nhận xét sang lượt sửa và kiểm tra phạm vi đã xác nhận. Kiểm tra ảnh 1440×900 và khung 390×844, kết nối GitHub và hai CLI. Vòng đời model dùng tiến trình giả, HTTP dùng repo tạm. Không phát lệnh tính phí.
+
+## 23/12 · Sau review PR #49 (REQUEST CHANGES)
+
+- Ghi nhận: Sang chốt "Sang chốt gộp" → giữ 4 việc kanban (bảng, UI, điều phối, mission) trong một commit, mỗi việc vẫn có journal riêng. Treo một phần `00-authority` §C (mỗi việc một commit) cho riêng commit 4353b92.
+- `server.mjs`: lệnh ngoài `open`, `report`, `check` hoặc thiếu/sai tham số thì in cách dùng và thoát mã 2, không mở server; `check` cũng kiểm tên bước. Cổng bận thì báo một dòng và thoát mã 1, không in stack trace.
+- Test thêm đường bị chặn: Host `localhost`/tên lạ, `sec-fetch-site: cross-site`, Origin sai có token đúng, `content-type: text/plain`, lệnh `exec`, đường dẫn `..` và `%2e%2e`; spawn giả kiểm `shell:false`, `cwd` đúng worktree và chỉ chạy CLI trong danh sách; CLI gõ sai thoát mã 2. Các đường HTTP đã chặn đúng từ trước, test này để giữ hồi quy; riêng test CLI đỏ trước khi sửa.
+- `index.html`: số PR bọc `Number(...)` như ở `href`.
+- Rule 05 thêm lệnh chạy bảng và lệnh test kanban.
+- Giới hạn chưa kiểm: lượt triển khai/sửa bằng Claude chạy `-p --permission-mode acceptEdits` nên Bash có thể bị từ chối, CLI không tự chạy được `flutter test`. Chưa chạy CLI thật; trước khi dùng nút Start/Fix với Claude cần chạy thử một lượt.
+- Kiểm: `node --test scripts/kanban/*.test.mjs` → tests 41, pass 41, fail 0.

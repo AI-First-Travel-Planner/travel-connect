@@ -416,7 +416,7 @@ function show(id,refresh=false){
     extra(c)+
     block('Kiểm thử và review',[c.reviewNote,c.codeReview,...c.notes].some(Boolean)?[c.reviewNote,c.codeReview,...c.notes]:['Chưa rõ kết quả'])+
     block('Git và worktree',[c.merge,c.commit,...c.trees.map(tree)])+
-    '<h3>Pull request</h3>'+c.prs.map(p=>'<p><a target="_blank" rel="noopener" href="https://github.com/AI-First-Travel-Planner/travel-'+(p.spec?'spec':'connect')+'/pull/'+Number(p.number)+'">#'+p.number+' '+esc(p.title)+'</a></p>'+lines([p.headRefName,p.state+' · '+date(p.updatedAt),p.reviewDecision,p.checks?.length?'CI · '+p.checks.join(', '):'Chưa có kết quả CI'])).join('')
+    '<h3>Pull request</h3>'+c.prs.map(p=>'<p><a target="_blank" rel="noopener" href="https://github.com/AI-First-Travel-Planner/travel-'+(p.spec?'spec':'connect')+'/pull/'+Number(p.number)+'">#'+Number(p.number)+' '+esc(p.title)+'</a></p>'+lines([p.headRefName,p.state+' · '+date(p.updatedAt),p.reviewDecision,p.checks?.length?'CI · '+p.checks.join(', '):'Chưa có kết quả CI'])).join('')
  }else html='Không còn thẻ trong nguồn.'
  replacePanel($('#detail'),html,!refresh)
  if(!$('dialog').open)$('dialog').showModal()

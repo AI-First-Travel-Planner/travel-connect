@@ -15,8 +15,8 @@ async function fixture(t){
   const store=await mkdtemp(join(tmpdir(),'tc-kanban-'))
   t.after(()=>rm(store,{recursive:true,force:true}))
   const children=[]
-  const spawn=(cmd,args)=>{
-    const c=Object.assign(new EventEmitter(),{stdout:new PassThrough(),stderr:new PassThrough(),stdin:new PassThrough(),kill(){this.emit('close',null);return true},args})
+  const spawn=(cmd,args,options)=>{
+    const c=Object.assign(new EventEmitter(),{stdout:new PassThrough(),stderr:new PassThrough(),stdin:new PassThrough(),kill(){this.emit('close',null);return true},cmd,args,options})
     children.push(c)
     process.nextTick(()=>c.emit('spawn'))
     return c
@@ -79,6 +79,9 @@ test('phân công, chống chạy trùng, tạm dừng và tiếp tục phiên q
   await load()
   const {key,tool}=c.sessions[0]
   assert.ok(children[0].args.includes('read-only'))
+  assert.equal(children[0].cmd,'fake','chỉ chạy CLI trong danh sách')
+  assert.equal(children[0].options.shell,false,'không qua shell')
+  assert.equal(children[0].options.cwd,c.actions.review.path,'chạy đúng worktree của kế hoạch')
   await ctl.act(c,{action:'pause',key,tool})
   await load()
   assert.ok(c.sessions[0].paused)

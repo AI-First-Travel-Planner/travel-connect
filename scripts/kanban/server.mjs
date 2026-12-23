@@ -20,9 +20,16 @@ const run=async(cwd,cmd,...args)=>(await promisify(execFile)(cmd,args,{
 const git=(cwd,...args)=>run(cwd,'git',...args)
 const store=resolve(root,await git(root,'rev-parse','--git-common-dir'),'travel-kanban')
 const [action,id,step,tool,model='—',key='default',...details]=process.argv.slice(2)
+const usage=`Cách dùng:
+  node scripts/kanban/server.mjs            mở bảng ở http://127.0.0.1:${process.env.KANBAN_PORT||47831}
+  node scripts/kanban/server.mjs open       mở bảng và trình duyệt
+  node scripts/kanban/server.mjs report TASK-NNN <bước> <công cụ> [model] [mã phiên] [ghi chú] [--tokens=N] [--usd=N]
+  node scripts/kanban/server.mjs check  TASK-NNN <bước> <công cụ> [model] [mã phiên]
+Bước: ${[...stages,'stop'].join(', ')}. check trả CONTINUE (mã 0) hoặc PAUSE (mã 3).`
+const fail=()=>{console.error(usage);process.exit(2)}
+if(action!==undefined&&!['open','report','check'].includes(action))fail()
 if(action==='report'||action==='check'){
-  if(!validId(id)||(!stages.includes(step)&&step!=='stop'&&action==='report')||!tool||!/^[\w-]+$/.test(key))
-    throw Error('report TASK-001 code Codex model session [ghi chú]')
+  if(!validId(id)||(!stages.includes(step)&&step!=='stop')||!tool||!/^[\w-]+$/.test(key))fail()
   const log=(await events(store)).filter(e=>e.id===id&&e.tool===tool&&e.key===key)
   const paused=log.findLast(e=>['pause','resume'].includes(e.kind))?.kind==='pause'
   if(action==='check'||paused&&step!=='stop'){
@@ -363,6 +370,9 @@ createServer(async(req,res)=>{
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(body)
     }catch{res.writeHead(500).end()}
   }else res.writeHead(404).end()
+}).on('error',e=>{
+  console.error(e.code==='EADDRINUSE'?'Cổng '+port+' đang bận: bảng đã chạy, hoặc đặt KANBAN_PORT khác.':'Không mở được server: '+e.message)
+  process.exit(1)
 }).listen(port,host,()=>{
   const url='http://'+host+':'+port
   console.log(url)
