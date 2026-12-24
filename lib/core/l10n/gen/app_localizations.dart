@@ -837,6 +837,132 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa rõ {name} đã được thêm hay chưa.'**
   String itineraryAddUnclear(String name);
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thích'**
+  String get communityLike;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu'**
+  String get communitySave;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi cho bạn bè'**
+  String get communitySend;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuỳ chọn'**
+  String get communityOptions;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo dõi'**
+  String get communityFollow;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang theo dõi'**
+  String get communityFollowing;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn tác'**
+  String get communityUndo;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ẩn bài này'**
+  String get communityHidePost;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ẩn bài này'**
+  String get communityPostHidden;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Báo cáo'**
+  String get communityReport;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi báo cáo'**
+  String get communityReportSent;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Báo cáo bài này?'**
+  String get communityReportPostTitle;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa làm được. Bạn thử lại nhé.'**
+  String get communityActionFailed;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính năng này sẽ có ở bản sau.'**
+  String get communityUnsupported;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ẩn bài của {name}'**
+  String communityHideAuthor(String name);
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ẩn mọi bài của {name}'**
+  String communityAuthorHidden(String name);
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài của {name} sẽ được gửi đi kiểm duyệt. Người đăng không biết ai báo cáo.'**
+  String communityReportPostBody(String name);
+
+  /// Tiêu đề màn · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khám phá'**
+  String get exploreTitle;
+
+  /// Tiêu đề màn · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bình luận'**
+  String get postTitle;
+
+  /// Tiêu đề màn · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang cá nhân'**
+  String get personTitle;
+
+  /// Tiêu đề màn · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến được chia sẻ'**
+  String get sharedTripTitle;
 }
 
 class _AppLocalizationsDelegate

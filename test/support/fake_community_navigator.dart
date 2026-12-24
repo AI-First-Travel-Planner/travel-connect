@@ -1,0 +1,51 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/shared/community/domain/community_navigator.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+
+/// Ghi lại đường đi thay vì mở màn, vd `person:u-minh-anh`.
+class FakeCommunityNavigator implements CommunityNavigator {
+  final calls = <String>[];
+
+  Future<void> _log(String call) async => calls.add(call);
+
+  @override
+  Future<void> openPost(BuildContext context, FeedPost post) => _log('post:${post.id}');
+  @override
+  Future<void> openComments(BuildContext context, FeedPost post) => _log('comments:${post.id}');
+  @override
+  Future<void> openSend(BuildContext context, String postId) => _log('send:$postId');
+  @override
+  Future<void> openPerson(BuildContext context, String accountId, {bool isMe = false}) =>
+      _log(isMe ? 'me' : 'person:$accountId');
+  @override
+  Future<void> openSharedTrip(BuildContext context, String sharedTripId) => _log('trip:$sharedTripId');
+  @override
+  Future<void> openMyTrips(BuildContext context) => _log('my-trips');
+  @override
+  Future<void> openPlace(BuildContext context, {required String placeId, required String name}) => _log('place:$name');
+  @override
+  Future<void> openExploreMap(BuildContext context) => _log('map');
+  @override
+  Future<void> openSearch(BuildContext context) => _log('search');
+  @override
+  Future<void> openChat(BuildContext context, String accountId) => _log('chat:$accountId');
+  @override
+  Future<void> openTripVideo(BuildContext context, String sharedTripId) => _log('video:$sharedTripId');
+  @override
+  Future<void> openTripMap(BuildContext context, String sharedTripId) => _log('trip-map:$sharedTripId');
+}
+
+/// Gắn dữ liệu mẫu và đường đi giả cho test màn cộng đồng; truyền [repo] có `latency: Duration.zero`.
+List<Override> communityOverrides(MockCommunityRepository repo, FakeCommunityNavigator navigator) => [
+      feedRepositoryProvider.overrideWithValue(repo),
+      peopleRepositoryProvider.overrideWithValue(repo),
+      sharedTripRepositoryProvider.overrideWithValue(repo),
+      communityNavigatorProvider.overrideWithValue(navigator),
+    ];
+
+ProviderContainer communityContainer(MockCommunityRepository repo) =>
+    ProviderContainer(overrides: communityOverrides(repo, FakeCommunityNavigator()), retry: (_, _) => null);

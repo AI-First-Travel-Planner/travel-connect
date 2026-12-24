@@ -440,4 +440,73 @@ class AppLocalizationsVi extends AppLocalizations {
   String itineraryAddUnclear(String name) {
     return 'Chưa rõ $name đã được thêm hay chưa.';
   }
+
+  @override
+  String get communityLike => 'Thích';
+
+  @override
+  String get communitySave => 'Lưu';
+
+  @override
+  String get communitySend => 'Gửi cho bạn bè';
+
+  @override
+  String get communityOptions => 'Tuỳ chọn';
+
+  @override
+  String get communityFollow => 'Theo dõi';
+
+  @override
+  String get communityFollowing => 'Đang theo dõi';
+
+  @override
+  String get communityUndo => 'Hoàn tác';
+
+  @override
+  String get communityHidePost => 'Ẩn bài này';
+
+  @override
+  String get communityPostHidden => 'Đã ẩn bài này';
+
+  @override
+  String get communityReport => 'Báo cáo';
+
+  @override
+  String get communityReportSent => 'Đã gửi báo cáo';
+
+  @override
+  String get communityReportPostTitle => 'Báo cáo bài này?';
+
+  @override
+  String get communityActionFailed => 'Chưa làm được. Bạn thử lại nhé.';
+
+  @override
+  String get communityUnsupported => 'Tính năng này sẽ có ở bản sau.';
+
+  @override
+  String communityHideAuthor(String name) {
+    return 'Ẩn bài của $name';
+  }
+
+  @override
+  String communityAuthorHidden(String name) {
+    return 'Đã ẩn mọi bài của $name';
+  }
+
+  @override
+  String communityReportPostBody(String name) {
+    return 'Bài của $name sẽ được gửi đi kiểm duyệt. Người đăng không biết ai báo cáo.';
+  }
+
+  @override
+  String get exploreTitle => 'Khám phá';
+
+  @override
+  String get postTitle => 'Bình luận';
+
+  @override
+  String get personTitle => 'Trang cá nhân';
+
+  @override
+  String get sharedTripTitle => 'Chuyến được chia sẻ';
 }
