@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RD-61 AI lên lịch trình, ba hướng mới</title>
+<link rel="stylesheet" href="design-system/tokens.css">
+<link rel="stylesheet" href="design-system/motion.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:40px;background:#DDE5EE;font-family:var(--type-family);color:var(--color-text-primary)}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}h2{font-size:20px;margin:48px 0 4px}
+.lead{margin:0;max-width:68ch;color:var(--color-text-secondary);line-height:1.5}
+.board{display:flex;flex-wrap:wrap;gap:32px;margin-top:24px}
+figure{margin:0;width:360px}figcaption{margin-bottom:12px;font-size:14px;line-height:20px;color:var(--color-text-secondary);min-height:64px}
+figcaption b{display:block;font-size:16px;line-height:24px;color:var(--color-text-primary)}
+/* Khung máy 360 x 780dp */
+.ph{--fs:1;position:relative;width:360px;height:780px;border-radius:36px;overflow:hidden;background:var(--color-background);isolation:isolate;box-shadow:0 18px 50px rgba(13,48,100,.18)}
+.ph svg.i{width:1em;height:1em;display:block;flex:none}
+.bar{position:absolute;inset:0 0 auto;height:36px;padding:0 24px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;z-index:6}
+.bar i{width:20px;height:10px;border:1.5px solid;border-radius:3px;position:relative}.bar i:after{content:"";position:absolute;inset:1px 6px 1px 1px;background:currentColor;border-radius:1px}
+.ph button{font:600 calc(14px*var(--fs))/1.43 var(--type-family);min-height:48px;width:100%;border:0;border-radius:16px;padding:10px 20px;cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center;transition:transform var(--motion-fast)}
+.ph button:active{transform:scale(.97)}.ph button:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.ph button .i{font-size:20px}
+.pri{background:var(--color-primary);color:#fff}.ton{background:var(--color-primary-container);color:var(--color-on-primary-container)}.txt{background:none;color:var(--color-primary)}
+.pc{font-family:Phudu,var(--type-family);font-weight:700;color:var(--color-ai);line-height:1.12;letter-spacing:.01em;text-transform:uppercase;-webkit-text-stroke:10px var(--blue-900);paint-order:stroke fill;transform:rotate(-3deg);text-wrap:balance}
+.t{margin:0;font-size:calc(22px*var(--fs));line-height:1.28;font-weight:700}
+.s{margin:4px 0 0;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--color-text-secondary)}
+
+/* A. Ảnh tràn màn, tờ trắng ở đáy */
+.a{display:flex;flex-direction:column;background:var(--blue-900)}
+.a .hero{position:relative;flex:1;min-height:0}
+.a .pic{position:absolute;inset:0 0 -28px;background-size:cover;animation:drift 24s ease-in-out infinite alternate}
+@keyframes drift{to{transform:scale(1.09)}}
+.a .hero:after{content:"";position:absolute;inset:0 0 -28px;background:linear-gradient(rgba(11,46,94,.5),transparent 26%,transparent 45%,rgba(11,46,94,.62))}
+.a .nopic{background:var(--blue-600)}.a .nopic svg{position:absolute;inset:0;width:100%;height:100%}
+.a .where{position:absolute;left:20px;right:136px;bottom:28px;z-index:2;color:#fff}
+.a .where .pc{margin:0 0 10px;transform-origin:0 100%}.a .where span{font-size:calc(16px*var(--fs));line-height:1.4;font-weight:600}
+.a .hero>.mc{position:absolute;right:8px;bottom:-34px;width:136px;z-index:2}
+.a .sheet{position:relative;z-index:3;background:#fff;border-radius:24px 24px 0 0;padding:24px 20px 20px;box-shadow:var(--elevation-sheet)}
+.a .bar{color:#fff}
+.steps{list-style:none;margin:20px 0;padding:0}
+.steps li{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;font-size:calc(16px*var(--fs));line-height:1.4;color:var(--color-text-muted);transition:color var(--motion-base)}
+.steps li:not(:last-child):after{content:"";position:absolute;left:17px;top:calc(50% + 18px);height:calc(100% - 36px);width:2px;background:var(--color-divider)}
+.steps li.ok:after{background:var(--color-primary)!important}
+.dot{position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none;background:var(--color-surface-variant);transition:background var(--motion-base)}
+.dot .i{grid-area:1/1}.dot .ck{opacity:0}
+.ok{color:var(--color-text-primary)!important}.ok .dot{background:var(--color-primary);color:#fff}.ok .dot .ck{opacity:1}.ok .dot .ic{opacity:0}
+.on{color:var(--color-text-primary)!important;font-weight:700}.on .dot{background:var(--color-ai);color:var(--color-on-ai)}
+.on .dot:before{content:"";position:absolute;inset:-5px;border-radius:50%;border:3px solid transparent;border-top-color:var(--color-primary);border-right-color:var(--color-primary);animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.off .on .dot:before{display:none}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
+.three i{height:132px;border-radius:16px;background-size:cover;position:relative;animation:up .5s var(--ease-spring) backwards}
+.three i:nth-child(2){animation-delay:.08s}.three i:nth-child(3){animation-delay:.16s}@keyframes up{from{transform:translateY(28px);opacity:0}}
+.three b{position:absolute;left:8px;bottom:8px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--color-primary);font-style:normal;font-size:16px}
+.msg{margin:12px 0 24px;font-size:calc(16px*var(--fs));line-height:1.5}
+.ban{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:12px 16px;border-radius:16px;background:var(--color-error-container);color:var(--color-on-error-container);font-size:calc(14px*var(--fs));line-height:1.43}.ban .i{font-size:24px;color:var(--color-error)}
+.sad .pic{filter:saturate(.35)}
+
+/* B. Lịch đang thành hình */
+.b{padding:36px 0 0;display:flex;flex-direction:column}
+.b header{padding:20px 16px 0}
+.tabs{display:flex;gap:8px;padding:20px 16px 0}.tabs span{flex:1;min-height:56px;border-radius:16px;background:#fff;display:grid;place-content:center;text-align:center;font-size:14px;line-height:20px;font-weight:600}.tabs small{font-size:12px;font-weight:500;color:var(--color-text-secondary)}
+.tabs .cur{background:var(--color-primary);color:#fff}.tabs .cur small{color:#fff}
+.rows{flex:1;margin:20px 16px 0;position:relative;display:grid;align-content:start;gap:12px;overflow:hidden}
+.rows:before{content:"";position:absolute;left:17px;top:20px;bottom:0;border-left:2px dashed var(--color-ai-outline);opacity:.5}
+.row{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;position:relative}
+.row>.dot{background:#fff;color:var(--color-primary);box-shadow:0 0 0 4px var(--color-background)}
+.card{background:#fff;border-radius:24px;padding:12px;display:flex;gap:12px;align-items:center}
+.sk{display:block;border-radius:8px;background:linear-gradient(100deg,var(--ink-100) 35%,#F8FBFE 50%,var(--ink-100) 65%) 0/300% 100%;animation:sh 1.8s linear infinite}@keyframes sh{from{background-position:100% 0}to{background-position:0 0}}
+.now{background:#fff;border-radius:24px 24px 0 0;box-shadow:var(--elevation-sheet);padding:16px 16px 20px;z-index:2}
+.say{display:flex;gap:12px;align-items:center}.say svg{width:64px;height:auto;flex:none}.say b{display:block;font-size:16px;line-height:24px}
+.seg{display:flex;gap:6px;margin:16px 0}.seg i{flex:1;height:6px;border-radius:3px;background:var(--color-surface-variant);position:relative;overflow:hidden}.seg .ok{background:var(--color-primary)}
+.seg .on:after{content:"";position:absolute;inset:0;width:45%;border-radius:3px;background:var(--color-primary);animation:slide 1.4s ease-in-out infinite alternate}@keyframes slide{to{left:55%}}
+
+/* C. Bưu thiếp */
+.c{background:var(--blue-600);color:#fff;text-align:center}
+.c>.lines{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.c .top{position:absolute;inset:60px 20px auto}
+.c .top p{margin:0 0 4px;font-size:16px;line-height:24px;font-weight:600}
+.deck{position:absolute;left:46px;top:148px;width:268px;height:340px}
+.deck i{position:absolute;inset:0;background:#fff;border-radius:24px;box-shadow:0 10px 30px rgba(11,46,94,.28)}
+.deck i:nth-child(1){transform:rotate(8deg);background:var(--blue-100)}.deck i:nth-child(2){transform:rotate(-6deg);background:var(--blue-50)}
+.deck .f{padding:10px;animation:sway 5s ease-in-out infinite alternate}.deck .f u{display:block;height:100%;border-radius:16px;background-size:cover}@keyframes sway{from{transform:rotate(-1.5deg)}to{transform:rotate(2deg)}}
+.c .nm{position:absolute;left:12px;right:12px;top:420px;z-index:2;font-size:64px}
+.c .mc{position:absolute;left:14px;top:516px;width:128px;z-index:3}
+.bub{position:absolute;left:142px;right:20px;top:548px;background:#fff;color:var(--color-text-primary);border-radius:24px;padding:16px;text-align:left;font-size:16px;line-height:24px;font-weight:600;min-height:80px;display:flex;align-items:center}
+.bub:before{content:"";position:absolute;left:-7px;top:34px;width:16px;height:16px;background:#fff;transform:rotate(45deg);border-radius:3px}
+.c .ft{position:absolute;inset:auto 20px 20px}.c .ft p{margin:0 0 12px;font-size:14px;line-height:20px}.c .ft button{background:#fff;color:var(--color-primary)}
+.shot *,.shot *:before,.shot *:after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<h1>RD-61 AI lên lịch trình: ba hướng</h1>
+<p class="lead">Các bước chạy theo giai đoạn máy chủ trả về, không có phần trăm. Trong bản này các bước tự chuyển để xem thử; thời gian không phải thời gian thật.</p>
+<div class="board" id="dirs"></div>
+<h2>Các trạng thái của hướng A</h2>
+<p class="lead">Cùng một khung: ảnh giữ nguyên, chỉ nội dung tờ trắng thay đổi.</p>
+<div class="board" id="states"></div>
+<script src="brand/mascot/mascots.js"></script>
+<script src="design-system/la-ca.js"></script>
+<script src="icons.js"></script>
+<script>
+const SHOT = new URLSearchParams(location.search).has('shot');
+if (SHOT) document.body.classList.add('shot');
+const I = (n, w = 0, c = '') => `<svg class="i ${c}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${PH[n][w]}</svg>`;
+const STEP = [['list-checks', 'Đọc thông tin chuyến đi'], ['map-pin', 'Chọn nơi đáng ghé'], ['path', 'Xếp giờ, tính đường đi lại'], ['wallet', 'Kiểm lại lịch, ước tính chi phí']];
+const cls = (i, s) => i < s ? 'ok' : i === s ? 'on' : '';
+const bar = '<div class="bar" aria-hidden="true"><span>09:30</span><i></i></div>';
+const pic = (p, pos) => `style="background-image:url(photos/${p}.jpg);background-position:${pos}"`;
+/* Đường đồng mức trang trí, dùng khi nơi đến không có ảnh */
+const contour = c => `<svg class="${c}" viewBox="0 0 360 780" preserveAspectRatio="xMidYMin slice" aria-hidden="true" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.5">${[0, 1, 2, 3, 4, 5, 6].map(k => { const r = 40 + k * 44; return `<path d="M${250 - r} 210C${250 - r} ${210 - r * .9} ${250 - r * .3} ${200 - r * 1.05} ${260 + r * .3} ${205 - r * .8}S${260 + r * 1.1} ${190 + r * .2} ${250 + r * .7} ${220 + r * .7}S${250 - r} ${230 + r * .9} ${250 - r} 210Z"/>`; }).join('')}</svg>`;
+const steps = s => `<ol class="steps">${STEP.map(([k, t], i) => `<li data-i="${i}" class="${cls(i, s)}"><span class="dot">${I(k, 0, 'ic')}${I('check', 0, 'ck')}</span>${t}</li>`).join('')}</ol>`;
+const min = '<button type="button" class="ton">' + I('caret-down') + 'Thu nhỏ, AI vẫn làm tiếp</button>';
+const SHEET = {
+  run: s => `<h3 class="t">AI đang lên lịch trình</h3><p class="s">Thường mất dưới một phút. Bạn cứ dùng app, xong mình báo.</p>${steps(s)}${min}`,
+  done: () => `<h3 class="t">Lịch trình đã sẵn sàng</h3><p class="s">Mình có 3 phương án cho bạn!</p><div class="three" aria-hidden="true">${['12% 50%', '52% 50%', '92% 50%'].map((p, i) => `<i ${pic('hoianst', p)}><b>${i + 1}</b></i>`).join('')}</div><button type="button" class="pri">Xem 3 phương án</button>`,
+  fail: () => `<h3 class="t">Chưa lên được lịch trình</h3><p class="msg">Chưa tạo được lịch trình do dịch vụ AI đang lỗi. Lịch trình đã lưu (nếu có) được giữ nguyên.</p><button type="button" class="pri">${I('arrow-counter-clockwise')}Thử lại</button><button type="button" class="txt" style="margin-top:8px">Về Trang chủ</button>`,
+  off: s => `<h3 class="t">AI đang lên lịch trình</h3><div class="ban">${I('wifi-slash')}<span>Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.</span></div><div class="off">${steps(s)}</div><button type="button" class="pri">${I('arrow-counter-clockwise')}Thử lại</button><button type="button" class="txt" style="margin-top:8px">${I('caret-down')}Thu nhỏ, AI vẫn làm tiếp</button>`,
+};
+const PET = { run: () => LaCa.lc('bando', 'mc'), done: () => mascot('happy'), fail: () => mascot('oops'), off: () => mascot('sleep') };
+const A = ({ st = 'run', s = 2, name = 'Hội An', size = 60, sub = '3 ngày, 2 người', photo = 1, fs = 1, id = '' } = {}) => `<div class="ph a ${st === 'fail' ? 'sad' : ''}" id="${id}" style="--fs:${fs}">${bar}<div class="hero"><div class="pic ${photo ? '' : 'nopic'}" ${photo ? pic('hoianst', '62% 50%') : ''}>${photo ? '' : contour('')}</div><div class="where"><p class="pc" style="font-size:${size}px">${name}</p><span>${sub}</span></div>${PET[st]()}</div><div class="sheet" role="status">${SHEET[st](s)}</div></div>`;
+const sk = (w, h) => `<span class="sk" style="width:${w};height:${h}px"></span>`;
+const B = s => `<div class="ph b" id="B">${bar}<header><h3 class="t">Hội An</h3><p class="s">3 ngày, 2 người</p></header><div class="tabs">${[['Ngày 1', 'T6, 15/01'], ['Ngày 2', 'T7, 16/01'], ['Ngày 3', 'CN, 17/01']].map(([a, b], i) => `<span class="${i ? '' : 'cur'}">${a}<small>${b}</small></span>`).join('')}</div>
+<div class="rows" aria-hidden="true">${[['map-pin', '78%', '46%'], ['fork-knife', '60%', '70%'], ['camera', '84%', '38%'], ['coffee', '54%', '62%']].map(([k, a, b]) => `<div class="row"><span class="dot">${I(k)}</span><div class="card">${sk('64px;flex:none;border-radius:16px', 64)}<div style="flex:1;display:grid;gap:10px">${sk(a, 14)}${sk(b, 12)}</div></div></div>`).join('')}</div>
+<div class="now" role="status"><div class="say">${LaCa.dau('chibi', 'mc')}<div><b class="cur-step">${STEP[s][1]}</b><p class="s" style="margin:0">Thường mất dưới một phút</p></div></div><div class="seg" aria-hidden="true">${STEP.map((_, i) => `<i data-i="${i}" class="${cls(i, s)}"></i>`).join('')}</div>${min}</div></div>`;
+const C = s => `<div class="ph c" id="C">${bar}${contour('lines')}<div class="top"><p>AI đang lên lịch trình</p><span style="font-size:14px">3 ngày, 2 người</span></div><div class="deck" aria-hidden="true"><i></i><i></i><i class="f"><u ${pic('hoianst', '62% 50%')}></u></i></div><div class="nm pc">Hội An</div>${LaCa.lc('bando', 'mc')}<div class="bub" role="status"><span class="cur-step">${STEP[s][1]}</span></div><div class="ft"><p>Thường mất dưới một phút. Bạn cứ dùng app, xong mình báo.</p><button type="button">${I('caret-down')}Thu nhỏ, AI vẫn làm tiếp</button></div></div>`;
+const fig = (t, d, h) => `<figure><figcaption><b>${t}</b>${d}</figcaption>${h}</figure>`;
+dirs.innerHTML = fig('A. Ảnh tràn màn (đề xuất)', 'Ảnh nơi đến chiếm nửa trên. Bốn bước rõ ràng trong tờ trắng ở đáy.', A({ id: 'A' }))
+  + fig('B. Lịch đang thành hình', 'Khung lịch trống theo đúng số ngày, báo trước kết quả sẽ trông thế nào.', B(2))
+  + fig('C. Bưu thiếp', 'Vui nhất, gần tinh thần cảnh trời xanh cũ. Mỗi lúc chỉ thấy một bước.', C(2));
+states.innerHTML = fig('Xong', 'Số thẻ và số trên nút theo số phương án thật, từ 1 đến 3.', A({ st: 'done' }))
+  + fig('AI lỗi', 'Câu giải thích lấy từ máy chủ. Ảnh nhạt màu.', A({ st: 'fail' }))
+  + fig('Mất mạng', 'Các bước đứng yên. Lượt trên máy chủ vẫn chạy.', A({ st: 'off' }))
+  + fig('Nơi đến không có ảnh', 'Nền xanh với đường đồng mức. Tên dài thì chữ nhỏ lại.', A({ photo: 0, name: 'Phong Nha - Kẻ Bàng', size: 36, sub: '4 ngày', s: 1 }))
+  + fig('Cỡ chữ hệ thống 130%', 'Tờ trắng cao lên, phần ảnh co lại.', A({ fs: 1.3, size: 52 }));
+/* Chạy thử: đi qua bốn bước, hướng A thêm màn xong rồi lặp lại */
+if (!SHOT) {
+  let s = 0;
+  const el = document.getElementById('A'), paint = () => {
+    if (s === 4) { el.querySelector('.sheet').innerHTML = SHEET.done(); el.querySelector('.hero>.mc').outerHTML = PET.done(); return; }
+    if (s === 0) { el.querySelector('.sheet').innerHTML = SHEET.run(0); el.querySelector('.hero>.mc').outerHTML = PET.run(); }
+    document.querySelectorAll('#A [data-i],#B [data-i]').forEach(x => { x.className = cls(+x.dataset.i, s); });
+    document.querySelectorAll('#B .cur-step,#C .cur-step').forEach(x => { x.textContent = STEP[s][1]; });
+  };
+  paint(); setInterval(() => { s = (s + 1) % 5; paint(); }, 2600);
+}
+</script>
+</body>
+</html>
