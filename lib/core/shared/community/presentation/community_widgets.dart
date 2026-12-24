@@ -67,6 +67,8 @@ void showCommunitySnack(BuildContext context, String text, {VoidCallback? onUndo
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       content: Text(text),
+      // Có nút thì Flutter mặc định giữ mãi; ở đây hết giờ là thôi Hoàn tác.
+      persist: false,
       action: onUndo == null ? null : SnackBarAction(label: context.l10n.communityUndo, onPressed: onUndo),
     ));
 }
