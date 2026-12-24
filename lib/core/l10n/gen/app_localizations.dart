@@ -958,6 +958,318 @@ abstract class AppLocalizations {
   /// **'Trang cá nhân'**
   String get personTitle;
 
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại'**
+  String get personBack;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang theo dõi bạn'**
+  String get personFollowsYou;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'người theo dõi'**
+  String get personFollowerUnit;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'lượt thích'**
+  String get personLikeUnit;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tài khoản riêng tư'**
+  String get personPrivate;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắn tin'**
+  String get personMessage;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đi cùng bạn'**
+  String get personTogetherNow;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từng đi cùng bạn'**
+  String get personTogetherPast;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến {city}'**
+  String personTogetherOne(String city);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} chuyến, gần nhất là {city}'**
+  String personTogetherMany(int count, String city);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tới {count} thành phố'**
+  String personVisited(int count);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get personTabAll;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, =0{Check-in} other{Check-in {count}}}'**
+  String personTabCheckins(int count);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count, plural, =0{Chuyến đi} other{Chuyến đi {count}}}'**
+  String personTabTrips(int count);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có bài công khai'**
+  String get personEmptyTitle;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo dõi để thấy bài mới của {name}.'**
+  String personEmptyFollow(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khi {name} đăng bài, bạn sẽ thấy ở tab Bạn bè.'**
+  String personEmptyFollowing(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} chưa chia sẻ check-in nào.'**
+  String personNoCheckins(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} chưa chia sẻ chuyến đi nào.'**
+  String personNoTrips(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy người này'**
+  String get personNotFound;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia sẻ chuyến đi · {date}'**
+  String personSharedKind(String date);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày'**
+  String get personTripDays;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm dừng'**
+  String get personTripStops;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người'**
+  String get personTripPeople;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời vào chuyến đi'**
+  String get personMenuInvite;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện lại bài của {name}'**
+  String personMenuShow(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chặn {name}'**
+  String personMenuBlock(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ẩn bài của {name} khỏi bảng tin'**
+  String personHidden(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài của {name} sẽ hiện lại ở bảng tin'**
+  String personShown(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get personClose;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời {name} đi cùng'**
+  String personInviteTitle(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng ý rồi mới xem và sửa được lịch trình'**
+  String get personInviteSubtitle;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tham gia'**
+  String get personInviteJoined;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mời, đang chờ trả lời'**
+  String get personInvitePending;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn chưa có chuyến nào sắp đi.'**
+  String get personInviteEmpty;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên lịch với AI'**
+  String get personInvitePlan;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mời {name} vào chuyến {city}'**
+  String personInvited(String name, String city);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chặn {name}?'**
+  String personBlockTitle(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hai bạn sẽ không thấy trang, bài và không nhắn tin cho nhau. {name} không được báo.'**
+  String personBlockBody(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến đang đi chung vẫn giữ nguyên.'**
+  String get personBlockKeepTrips;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chặn'**
+  String get personBlockConfirm;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chặn {name}'**
+  String personBlocked(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã chặn {name}'**
+  String personBlockedTitle(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hai bạn không thấy bài của nhau.'**
+  String get personBlockedBody;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ chặn'**
+  String get personUnblock;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã bỏ chặn {name}'**
+  String personUnblocked(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Báo cáo {name}'**
+  String personReportTitle(String name);
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người này không biết ai báo cáo'**
+  String get personReportSubtitle;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giả làm người khác'**
+  String get personReportImpersonation;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung xúc phạm hoặc phản cảm'**
+  String get personReportOffensive;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quảng cáo, làm phiền'**
+  String get personReportSpam;
+
+  /// RD-08 · TASK-092.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông tin sai về địa điểm'**
+  String get personReportWrongPlace;
+
   /// Tiêu đề màn · TASK-089.
   ///
   /// In vi, this message translates to:

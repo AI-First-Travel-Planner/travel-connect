@@ -508,5 +508,218 @@ class AppLocalizationsVi extends AppLocalizations {
   String get personTitle => 'Trang cá nhân';
 
   @override
+  String get personBack => 'Quay lại';
+
+  @override
+  String get personFollowsYou => 'Đang theo dõi bạn';
+
+  @override
+  String get personFollowerUnit => 'người theo dõi';
+
+  @override
+  String get personLikeUnit => 'lượt thích';
+
+  @override
+  String get personPrivate => 'Tài khoản riêng tư';
+
+  @override
+  String get personMessage => 'Nhắn tin';
+
+  @override
+  String get personTogetherNow => 'Đi cùng bạn';
+
+  @override
+  String get personTogetherPast => 'Từng đi cùng bạn';
+
+  @override
+  String personTogetherOne(String city) {
+    return 'Chuyến $city';
+  }
+
+  @override
+  String personTogetherMany(int count, String city) {
+    return '$count chuyến, gần nhất là $city';
+  }
+
+  @override
+  String personVisited(int count) {
+    return 'Đã tới $count thành phố';
+  }
+
+  @override
+  String get personTabAll => 'Tất cả';
+
+  @override
+  String personTabCheckins(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Check-in $count',
+      zero: 'Check-in',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String personTabTrips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Chuyến đi $count',
+      zero: 'Chuyến đi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get personEmptyTitle => 'Chưa có bài công khai';
+
+  @override
+  String personEmptyFollow(String name) {
+    return 'Theo dõi để thấy bài mới của $name.';
+  }
+
+  @override
+  String personEmptyFollowing(String name) {
+    return 'Khi $name đăng bài, bạn sẽ thấy ở tab Bạn bè.';
+  }
+
+  @override
+  String personNoCheckins(String name) {
+    return '$name chưa chia sẻ check-in nào.';
+  }
+
+  @override
+  String personNoTrips(String name) {
+    return '$name chưa chia sẻ chuyến đi nào.';
+  }
+
+  @override
+  String get personNotFound => 'Không tìm thấy người này';
+
+  @override
+  String personSharedKind(String date) {
+    return 'Chia sẻ chuyến đi · $date';
+  }
+
+  @override
+  String get personTripDays => 'Ngày';
+
+  @override
+  String get personTripStops => 'Điểm dừng';
+
+  @override
+  String get personTripPeople => 'Người';
+
+  @override
+  String get personMenuInvite => 'Mời vào chuyến đi';
+
+  @override
+  String personMenuShow(String name) {
+    return 'Hiện lại bài của $name';
+  }
+
+  @override
+  String personMenuBlock(String name) {
+    return 'Chặn $name';
+  }
+
+  @override
+  String personHidden(String name) {
+    return 'Đã ẩn bài của $name khỏi bảng tin';
+  }
+
+  @override
+  String personShown(String name) {
+    return 'Bài của $name sẽ hiện lại ở bảng tin';
+  }
+
+  @override
+  String get personClose => 'Đóng';
+
+  @override
+  String personInviteTitle(String name) {
+    return 'Mời $name đi cùng';
+  }
+
+  @override
+  String get personInviteSubtitle =>
+      'Đồng ý rồi mới xem và sửa được lịch trình';
+
+  @override
+  String get personInviteJoined => 'Đã tham gia';
+
+  @override
+  String get personInvitePending => 'Đã mời, đang chờ trả lời';
+
+  @override
+  String get personInviteEmpty => 'Bạn chưa có chuyến nào sắp đi.';
+
+  @override
+  String get personInvitePlan => 'Lên lịch với AI';
+
+  @override
+  String personInvited(String name, String city) {
+    return 'Đã mời $name vào chuyến $city';
+  }
+
+  @override
+  String personBlockTitle(String name) {
+    return 'Chặn $name?';
+  }
+
+  @override
+  String personBlockBody(String name) {
+    return 'Hai bạn sẽ không thấy trang, bài và không nhắn tin cho nhau. $name không được báo.';
+  }
+
+  @override
+  String get personBlockKeepTrips => 'Chuyến đang đi chung vẫn giữ nguyên.';
+
+  @override
+  String get personBlockConfirm => 'Chặn';
+
+  @override
+  String personBlocked(String name) {
+    return 'Đã chặn $name';
+  }
+
+  @override
+  String personBlockedTitle(String name) {
+    return 'Bạn đã chặn $name';
+  }
+
+  @override
+  String get personBlockedBody => 'Hai bạn không thấy bài của nhau.';
+
+  @override
+  String get personUnblock => 'Bỏ chặn';
+
+  @override
+  String personUnblocked(String name) {
+    return 'Đã bỏ chặn $name';
+  }
+
+  @override
+  String personReportTitle(String name) {
+    return 'Báo cáo $name';
+  }
+
+  @override
+  String get personReportSubtitle => 'Người này không biết ai báo cáo';
+
+  @override
+  String get personReportImpersonation => 'Giả làm người khác';
+
+  @override
+  String get personReportOffensive => 'Nội dung xúc phạm hoặc phản cảm';
+
+  @override
+  String get personReportSpam => 'Quảng cáo, làm phiền';
+
+  @override
+  String get personReportWrongPlace => 'Thông tin sai về địa điểm';
+
+  @override
   String get sharedTripTitle => 'Chuyến được chia sẻ';
 }
