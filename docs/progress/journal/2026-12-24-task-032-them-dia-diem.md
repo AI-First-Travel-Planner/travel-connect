@@ -18,3 +18,6 @@ Ghi nhận: Sang chốt "Thêm địa điểm … mỗi cái 1 worktree riêng" 
 - Review bản ee8dc54: REQUEST-CHANGES (thêm trùng khi mở lại tấm lúc đang đối chiếu; nơi đã thêm không được báo, AC-21; giờ mặc định khi ngày biến mất; thiếu test chặn gửi lại). Đã sửa, chờ review lại.
 - Cách sửa: lần lưu đã thấy trong lịch giữ tới khi người dùng thấy câu báo; trong lúc đó bấm thêm lại đúng nơi (kể cả giờ khác, theo §6) thì báo chứ không gửi.
 - Kiểm sau sửa: analyze sạch · 1212 test đạt, 27 bỏ qua · coverage toàn hệ 93.1% · build dev debug và check-android đạt.
+- Review TASK-032 lần 2 (24e4ba4): APPROVE. 1212 test đạt, 27 bỏ qua. Chưa thử máy thật, chưa ghi thử lên staging.
+- Giới hạn đã biết: nơi A đã vào lịch mà chưa kịp báo, thêm nơi B thành công thì câu báo của A bị bỏ (§6 luật 6); thêm lại A sau đó thì lịch có hai A. Dòng nơi có ghi "Đã có trong ngày {n}".
+- Còn mở: snackbar "Chưa rõ …" không tự tắt và che nút cộng tới khi vuốt hoặc chạm "Tải lại".
