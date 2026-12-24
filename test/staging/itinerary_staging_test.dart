@@ -3,7 +3,9 @@
 //   flutter test test/staging --dart-define-from-file=config/staging.json
 // Ca không token luôn chạy khi có API_BASE_URL. Ca đọc lịch cần thêm
 //   --dart-define=STAGING_ID_TOKEN=<ID token tài khoản thử> --dart-define=STAGING_TRIP_ID=<chuyến đã chọn phương án>
-// Chỉ đọc, không sửa gì trên máy chủ. Chỉ dùng tài khoản dành cho test; biến không commit (§11 Q2).
+// TASK-032 · TC-28: tìm nơi cần STAGING_ID_TOKEN. Ca ghi thử cần thêm
+//   --dart-define=STAGING_EDIT_TRIP_ID=<chuyến RIÊNG để ghi thử, có ít nhất một hoạt động cố định>
+// Chỉ ca ghi thử sửa lịch, và tự dọn. Chỉ dùng tài khoản dành cho test; biến không commit (§11 Q2).
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/network/api_client.dart';
@@ -13,10 +15,15 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_api.dart';
 import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary_save.dart';
 
 const _baseUrl = String.fromEnvironment('API_BASE_URL');
 const _idToken = String.fromEnvironment('STAGING_ID_TOKEN');
 const _tripId = String.fromEnvironment('STAGING_TRIP_ID');
+const _editTripId = String.fromEnvironment('STAGING_EDIT_TRIP_ID');
+
+/// Điểm đến Đà Nẵng theo `trip-api.md` §2.1.
+const _daNangId = String.fromEnvironment('STAGING_DA_NANG_ID', defaultValue: '01900000-0000-7000-8000-000000000002');
 
 const _anyTrip = '01900000-0000-7000-8000-0000000b0001';
 
@@ -26,6 +33,23 @@ RemoteItineraryRepository _repo(String? token) {
   return RemoteItineraryRepository(api: ItineraryApi(client));
 }
 
+Map<String, ItineraryActivity> _activities(Itinerary itinerary) => {
+  for (final day in itinerary.days)
+    for (final a in day.activities) a.id: a,
+};
+
+/// Mọi hoạt động cũ còn đủ, đúng nơi, ngày, giờ và `isPinned`.
+void _expectSame(Map<String, ItineraryActivity> now, Map<String, ItineraryActivity> old) {
+  for (final MapEntry(key: id, value: before) in old.entries) {
+    final a = now[id];
+    expect(a, isNotNull, reason: 'mất hoạt động $id');
+    expect(
+      (a!.place.id, a.date, a.startTime, a.endTime, a.isPinned),
+      (before.place.id, before.date, before.startTime, before.endTime, before.isPinned),
+    );
+  }
+}
+
 void main() {
   group('lịch trình trên staging, không token', skip: _baseUrl.isEmpty ? 'chưa truyền API_BASE_URL' : null, () {
     test('GET itinerary không token → chưa đăng nhập', () async {
@@ -33,7 +57,76 @@ void main() {
 
       expect((result as Err).failure, isA<UnauthenticatedFailure>());
     });
+
+    test('TC-28: tìm nơi không token → chưa đăng nhập', () async {
+      final result = await _repo(null).search(_daNangId, q: 'bien');
+
+      expect((result as Err).failure, isA<UnauthenticatedFailure>());
+    });
   });
+
+  group(
+    'tìm nơi trên staging, có token',
+    skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'cần API_BASE_URL, STAGING_ID_TOKEN' : null,
+    () {
+      for (final q in ['bien', 'biển']) {
+        test('TC-28: tìm "$q" ở Đà Nẵng có "Bãi biển Mỹ Khê"', () async {
+          final result = await _repo(_idToken).search(_daNangId, q: q);
+
+          expect((result as Ok<List<ActivityPlace>>).value.map((p) => p.name), contains('Bãi biển Mỹ Khê'));
+        });
+      }
+    },
+  );
+
+  group(
+    'ghi thử lịch trên staging',
+    skip: _baseUrl.isEmpty || _idToken.isEmpty || _editTripId.isEmpty
+        ? 'cần API_BASE_URL, STAGING_ID_TOKEN, STAGING_EDIT_TRIP_ID'
+        : null,
+    () {
+      test('TC-28: thêm một nơi giữ nguyên mọi hoạt động cũ và ghim, rồi dọn', () async {
+        final repo = _repo(_idToken);
+        final before = (await repo.load(_editTripId) as Ok<Itinerary>).value;
+        final old = _activities(before);
+        expect(old.values.where((a) => a.isPinned), isNotEmpty, reason: 'chuyến thử cần ít nhất một hoạt động cố định');
+
+        // Đăng ký dọn trước khi `PUT`: ca thử hỏng giữa chừng vẫn trả lịch về như đầu.
+        addTearDown(() async {
+          final latest = (await repo.load(_editTripId) as Ok<Itinerary>).value;
+          final draft = ItinerarySaveDraft.from(latest);
+          final cleaned = ItinerarySaveDraft(
+            version: draft.version,
+            days: [
+              for (final day in draft.days)
+                DraftDay(
+                  date: day.date,
+                  activities: [
+                    for (final a in day.activities)
+                      if (old.containsKey(a.id)) a,
+                  ],
+                ),
+            ],
+          );
+          final restored = (await repo.saveActivities(_editTripId, cleaned) as Ok<Itinerary>).value;
+          _expectSame(_activities(restored), old);
+          expect(_activities(restored), hasLength(old.length));
+        });
+
+        final day = before.days.first;
+        final places = (await repo.search(day.destinationId) as Ok<List<ActivityPlace>>).value;
+        final added = ItinerarySaveDraft.from(
+          before,
+        ).add(date: day.date, placeId: places.first.id, startTime: 6 * 60, endTime: 6 * 60 + 30);
+
+        expect(await repo.saveActivities(_editTripId, added), isA<Ok<Itinerary>>());
+
+        final after = _activities((await repo.load(_editTripId) as Ok<Itinerary>).value);
+        expect(after, hasLength(old.length + 1));
+        _expectSame(after, old);
+      });
+    },
+  );
 
   group(
     'lịch trình trên staging, có token tài khoản thử',
