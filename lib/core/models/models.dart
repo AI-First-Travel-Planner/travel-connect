@@ -99,14 +99,15 @@ class TripDraft {
   };
 
   /// Vị trí đầu tiên trong [lower] có một tên của [names] đứng trọn từ và được nhắc như nơi đến; không có thì -1.
-  /// Bỏ qua lần nhắc ngay sau "từ" (nơi xuất phát), "lăng", "đường", "khách sạn" (tên địa danh khác).
+  /// Bỏ qua lần nhắc ngay sau "từ" (nơi xuất phát), "lăng", "đường", "khách sạn", "bảo tàng" (tên địa danh khác),
+  /// "bác", "chủ tịch" (tên người).
   /// Tiền tố "thành phố", "TP." thuộc về lần nhắc, để "từ TP. Hồ Chí Minh" cũng bị bỏ qua.
   /// `\b` chỉ hiểu chữ ASCII nên chặn hai đầu bằng lớp chữ và số Unicode.
   static int _firstDestinationMention(String lower, List<String> names) {
     const letter = r'[\p{L}\p{M}\p{N}]';
     final any = names.map((name) => RegExp.escape(name.toLowerCase())).join('|');
     final mentions = RegExp('(?<!$letter)(?:(?:thành phố|tp\\.?)\\s*)?(?:$any)(?!$letter)', unicode: true);
-    final notGoing = RegExp('(?<!$letter)(?:từ|lăng|đường|khách\\s+sạn)\\s+\$', unicode: true);
+    final notGoing = RegExp('(?<!$letter)(?:từ|lăng|đường|khách\\s+sạn|bác|chủ\\s+tịch|bảo\\s+tàng)\\s+\$', unicode: true);
     for (final mention in mentions.allMatches(lower)) {
       if (!notGoing.hasMatch(lower.substring(0, mention.start))) return mention.start;
     }
