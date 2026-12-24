@@ -16,8 +16,12 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../domain/itinerary_save.dart';
 import '../state/activity_detail_controller.dart';
+import '../state/add_to_itinerary_controller.dart';
+import '../state/saved_itinerary_controller.dart';
 import 'activity_detail_screen.dart';
+import 'add_to_itinerary_sheet.dart';
 
 /// Khung chung của màn lịch từng ngày (RD-63), dùng cho hai lúc:
 /// [saved] = false là phương án đang xem/sửa (detail), true là lịch trình đã lưu (itinerary).
@@ -62,8 +66,9 @@ class DayPlanView extends StatefulWidget {
   /// Có khi là lịch đã lưu: bấm một nơi mở RD-57 (TASK-028).
   final String? tripId;
 
-  /// Lịch đọc từ máy chủ, đã lưu (TASK-051) hoặc phương án đang xem (BUG-024): máy chủ chưa có route sửa, nên
-  /// thao tác sửa trên màn này chỉ báo "chưa hỗ trợ" và giữ nguyên lịch; RD-57 ẩn các hàng chưa có dữ liệu.
+  /// Lịch đọc từ máy chủ, đã lưu (TASK-051) hoặc phương án đang xem (BUG-024): máy chủ chưa có route sửa từng
+  /// thao tác, nên sửa trên màn này chỉ báo "chưa hỗ trợ" và giữ nguyên lịch; RD-57 ẩn các hàng chưa có dữ liệu.
+  /// Riêng thêm nơi vào lịch đã lưu thì ghi được (TASK-032).
   final bool serverBacked;
 
   /// Tên chuyến hiện trên thanh trên khi đã cuộn qua ảnh bìa; vắng thì dùng [city].
@@ -78,6 +83,93 @@ class DayPlanView extends StatefulWidget {
 
 class DayPlanViewState extends State<DayPlanView> {
   int _day = 0;
+
+  ProviderSubscription<SaveNotice?>? _notices;
+
+  /// Lịch đã lưu trên máy chủ: thêm nơi ghi thật.
+  bool get _canAdd => widget.saved && widget.serverBacked && widget.tripId != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_canAdd) return;
+    // Sau khung hình đầu mới có ScaffoldMessenger để báo.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _notices = ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).listen(itineraryNoticeProvider(widget.tripId!), (_, _) => _showNotice(), fireImmediately: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _notices?.close();
+    super.dispose();
+  }
+
+  /// Lần lưu chưa rõ được giải quyết khi không còn tấm nào để báo (TASK-032 §6 luật 6).
+  void _showNotice() {
+    if (!mounted) return;
+    final tripId = widget.tripId!;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final l10n = context.l10n;
+    switch (container.read(itineraryNoticeProvider(tripId).notifier).take()) {
+      case SaveConfirmed(:final record):
+        _snack(l10n.itineraryAddedEarlier(record.placeName, dayMonth(record.date), clock(record.startTime)));
+      case SaveStillUnclear(:final record):
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(l10n.itineraryAddUnclear(record.placeName)),
+              action: SnackBarAction(
+                label: L10n.reload,
+                onPressed: () async {
+                  final outcome = await container.read(addToItineraryProvider(tripId)).sheetClosed(record.placeId, null);
+                  final notice = container.read(itineraryNoticeProvider(tripId).notifier);
+                  switch (outcome) {
+                    case AddDone(record: final saved):
+                      notice.show(SaveConfirmed(saved));
+                    case AddStay(record: final unclear?):
+                      notice.show(SaveStillUnclear(unclear));
+                    case _:
+                      break;
+                  }
+                },
+              ),
+            ),
+          );
+      case null:
+        break;
+    }
+  }
+
+  /// Nút cộng và nút của ngày trống: lịch máy chủ đi RD-63l → RD-18, còn lại giữ tấm cũ.
+  Future<void> _addActivity() async {
+    if (!_canAdd) return _addActivitySheet();
+    final date = _current.date;
+    final type = await showAddMenu(context);
+    if (type == null || !mounted) return;
+    final outcome = await showAddPlaceSheet(
+      context,
+      tripId: widget.tripId!,
+      tripName: widget.title ?? widget.city,
+      date: date,
+      type: type,
+    );
+    if (!mounted || outcome is! AddDone) return;
+    final record = outcome.record;
+    final index = _days.indexWhere((d) => isSameDate(d.date, record.date));
+    if (index >= 0) setState(() => _day = index);
+    final day = dayMonth(record.date);
+    _snack(
+      outcome.asChosen
+          ? context.l10n.itineraryAdded(day)
+          : context.l10n.itineraryAddedEarlier(record.placeName, day, clock(record.startTime)),
+    );
+  }
 
   List<PlanDay> get _days => widget.days;
   PlanDay get _current => _days[_day.clamp(0, _days.length - 1)];
@@ -546,7 +638,7 @@ class DayPlanViewState extends State<DayPlanView> {
                 bottom: AppSpace.s4,
                 child: FloatingActionButton(
                   heroTag: null,
-                  onPressed: _addActivitySheet,
+                  onPressed: _addActivity,
                   tooltip: l10n.itineraryAddToDay(_day + 1),
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.onPrimary,
@@ -657,7 +749,7 @@ class DayPlanViewState extends State<DayPlanView> {
             AppButton(
               label: '${L10n.addActivity} ${_day + 1}',
               variant: AppButtonVariant.tonal,
-              onPressed: _addActivitySheet,
+              onPressed: _addActivity,
             ),
             if (widget.saved)
               TextButton(

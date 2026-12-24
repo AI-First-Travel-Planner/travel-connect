@@ -54,3 +54,16 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 
 - TASK-051 đọc `GET` theo GĐ1. Các field ở mục A đọc là tuỳ chọn; vắng thì ẩn phần tương ứng, không dùng dữ liệu giả.
 - Nút sửa trên RD-57, RD-63 báo "chưa hỗ trợ" cho tới khi có route ở mục B (phiếu 1.2).
+
+## Bổ sung từ TASK-032 (thêm địa điểm vào lịch) · chờ Sang duyệt
+
+> Đối chiếu trên `travel-backend` `47385e4`. App đã ghi lịch bằng `PUT …/itinerary/activities` và tìm nơi bằng `GET /place/destinations/{destinationId}/places`; các phần dưới chưa có đường nào trên staging.
+
+| # | Cần | App đang làm trong lúc chờ |
+|---|---|---|
+| 1 | Route thêm một nơi vào "gợi ý chưa xếp giờ" (`unscheduledSuggestions`); `PUT` bắt buộc có giờ | RD-63m ẩn hàng "Thêm thành", lựa chọn "Chưa xác định ngày giờ" |
+| 2 | Field chỗ ở đang chọn của chuyến và route đổi chỗ ở, chi phí lưu trú tính lại | Xem được danh sách chỗ ở, chạm thì báo chưa đổi được |
+| 3 | Nơi nhập tay hoặc ghim vị trí trong `PUT …/activities` (TASK-033 đang bị chặn) | Hai nút "Ghim vị trí", "Nhập thủ công" báo chưa hỗ trợ |
+| 4 | Tour trong tìm nơi (TASK-034 đang bị chặn) | Chip Tour không gọi mạng, ghi chưa có dữ liệu |
+| 5 | `Place` có ảnh (BLOCKERS B-06), địa chỉ, khoảng cách | Dòng nơi hiện ô biểu tượng, không có địa chỉ và khoảng cách |
+| 6 | Bổ sung thời lượng tham quan cho quán ăn, chỗ ở và phần nơi tham quan còn thiếu | Người dùng tự chọn thời lượng trước khi thêm |

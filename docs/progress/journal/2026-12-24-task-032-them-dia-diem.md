@@ -12,3 +12,6 @@ Ghi nhận: Sang chốt "Thêm địa điểm … mỗi cái 1 worktree riêng" 
 - Ghi nhận: Sang chốt "Cho phép 9 giờ" (§11 Q10) → làm trọn trong một phiếu, có cả gõ để tìm; nới trần 8 giờ một phiếu cho riêng TASK-032.
 - Bỏ nhánh hỏi "Bạn vẫn muốn thêm?" (đưa vào lúc sửa lần 2, chưa ai duyệt): gây mâu thuẫn trong luật đối chiếu; giới hạn còn lại ghi ở §11 A10.
 - Chấm độc lập TASK-032 lần 4: PASS. Code trên nền `app/feat/task-026` (PR #74) và `app/fix/bug-024`.
+- Thi công TASK-032: nút cộng → RD-63l → RD-18 → RD-63m, ghi bằng `PUT …/activities`, đối chiếu lần lưu chưa rõ; handoff §11 C chờ Sang duyệt.
+- Ca ghi thử TC-28 chưa chạy: thiếu `STAGING_ID_TOKEN`, `STAGING_EDIT_TRIP_ID` (§11 A6).
+- Kiểm 24/12: analyze sạch · 1199 test đạt, 27 bỏ qua · coverage toàn hệ 93.0% · build dev debug và check-android đạt. Chưa chạy `reviewer`, chưa thử trên máy thật.
