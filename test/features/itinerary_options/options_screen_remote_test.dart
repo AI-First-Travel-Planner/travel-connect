@@ -240,6 +240,15 @@ class _Rig {
     await settle();
   }
 
+  /// RD-62 và RD-63e đã đóng hẳn, không chỉ bị màn mới che: finder mặc định bỏ qua route bên dưới.
+  Future<void> expectPlanRoutesClosedThenBackHome() async {
+    expect(find.byType(DetailScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(OptionsScreen, skipOffstage: false), findsNothing);
+    await tester.binding.handlePopRoute();
+    await settle();
+    expect(find.text('TRANG CHỦ'), findsOneWidget);
+  }
+
   /// Chờ snackbar tự tắt: nó nằm đè lên chân màn RD-63e.
   Future<void> dismissSnackBar() async {
     await tester.pump(const Duration(seconds: 5));
@@ -548,9 +557,8 @@ void main() {
       final screen = tester.widget<ItineraryScreen>(find.byType(ItineraryScreen));
       expect(screen.serverTripId, _tripId);
       expect(rig.itineraries.loads, [_tripId]);
-      expect(find.byType(DetailScreen), findsNothing);
-      expect(find.byType(OptionsScreen), findsNothing);
       expect(find.text(L10n.optionsSaved), findsOneWidget);
+      await rig.expectPlanRoutesClosedThenBackHome();
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -627,6 +635,25 @@ void main() {
       expect(find.text(L10n.optionsReopenTrip), findsOneWidget);
       expect(find.text(L10n.optionsSaved), findsNothing);
       expect(rig.job.trip.hasPlan, isFalse);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('404 TRIP_NOT_FOUND: báo messageVi, đóng RD-63e và RD-62, mở RD-11', (tester) async {
+      final rig = _Rig(tester);
+      rig.repo.listReplies.add(() => Ok([_option(1), _option(2)]));
+      rig.repo.selectReplies.add(
+        () => const Err(ApiFailure(code: 'TRIP_NOT_FOUND', messageVi: 'Không tìm thấy chuyến đi.')),
+      );
+      await rig.open();
+      await rig.openDetail();
+
+      await rig.chooseFromDetail();
+
+      expect(find.byType(TripsScreen), findsOneWidget);
+      expect(find.text('Không tìm thấy chuyến đi.'), findsOneWidget);
+      expect(find.text(L10n.optionsSaved), findsNothing);
+      expect(rig.job.trip.hasPlan, isFalse);
+      await rig.expectPlanRoutesClosedThenBackHome();
       await tester.pumpWidget(const SizedBox());
     });
 
