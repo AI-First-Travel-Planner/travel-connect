@@ -67,11 +67,40 @@ void main() {
   });
 
   test('AC-5 · nơi ngoài danh mục máy chủ vẫn là không khớp', () {
-    expect(_ids('Sài Gòn rồi ra Huế'), isNull);
+    final draft = _told('Sài Gòn rồi ra Huế');
+    expect([for (final d in draft.destinations) destinationIdByName(d.name, _catalog)], ['id-hcm', null]);
+    expect(tripInputFromDraft(draft, _catalog), isA<TripInputUnsupported>());
   });
 
   test('AC-5 · "HCM" đứng một mình không được đoán là TP.HCM', () {
     expect(TripDraft.fromPrompt(prompt: 'Đi dọc đường HCM').destinations, isEmpty);
+  });
+
+  const notAPlaceToGo = {
+    'Từ Sài Gòn đi Đà Lạt 3 ngày': ['Đà Lạt'],
+    'Xuất phát từ TP.HCM đi Đà Nẵng': ['Đà Nẵng'],
+    'TỪ Thành phố Hồ Chí Minh đi Đà Nẵng': ['Đà Nẵng'],
+    'Đi Đà Lạt từ TP. Hồ Chí Minh': ['Đà Lạt'],
+    'Từ tp hcm đi Hội An': ['Hội An'],
+    'Ra Hà Nội viếng lăng Hồ Chí Minh': ['Hà Nội'],
+    'Lăng Hồ Chí Minh ở Hà Nội': ['Hà Nội'],
+    'Phượt đường Hồ Chí Minh': <String>[],
+    'Ở Khách sạn Sài Gòn tại Đà Lạt': ['Đà Lạt'],
+  };
+  for (final MapEntry(key: prompt, value: expected) in notAPlaceToGo.entries) {
+    test('AC-7 · "$prompt": không thêm TP.HCM', () {
+      expect([for (final d in TripDraft.fromPrompt(prompt: prompt).destinations) d.name], expected);
+    });
+  }
+
+  test('AC-7 · còn lần nhắc khác trong câu thì TP.HCM vẫn là nơi đến, theo vị trí lần đó', () {
+    expect(_ids('Từ Sài Gòn đi Đà Lạt rồi về TP.HCM chơi'), ['id-dl', 'id-hcm']);
+  });
+
+  test('AC-7 · không đổi: liệt kê "Vũng Tàu, TP.HCM" ra hai nơi, nơi khác sau "từ" giữ như cũ', () {
+    expect(_ids('Vũng Tàu, TP.HCM'), ['id-vt', 'id-hcm']);
+    expect(_ids('Từ Đà Nẵng đi Hội An'), ['id-dn', 'id-ha']);
+    expect(_ids('Chơi lễ ở Sài Gòn'), ['id-hcm']);
   });
 
   test('AC-6 · tên "TP.HCM" vẫn có ảnh bìa và toạ độ', () {
