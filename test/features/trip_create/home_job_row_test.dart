@@ -118,7 +118,7 @@ void main() {
       ..optionCount = 2;
     job.options = const [];
     state.results = job;
-    await _pump(tester, state);
+    final repo = await _pump(tester, state);
 
     await tester.tap(find.text('Có 3 phương án, chọn một'));
     await tester.pump();
@@ -126,20 +126,7 @@ void main() {
 
     expect(find.byType(OptionsScreen), findsOneWidget);
     expect(find.byType(TripInfoScreen), findsNothing);
+    expect(repo.starts, 0);
     await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('lượt giả (không có serverTripId) giữ nhánh cũ: chuyến idle mở RD-31', (tester) async {
-    final state = AppState();
-    final draft = TripDraft(destinations: const [Destination(name: 'Huế', province: 'Huế')]);
-    state.running = PlanningJob(draft: draft, trip: state.previewTrip(draft));
-    await _pump(tester, state);
-
-    await tester.tap(find.text(L10n.tripWaitingAi));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.byType(TripInfoScreen), findsOneWidget);
-    expect(find.byType(PlanningScreen), findsNothing);
   });
 }

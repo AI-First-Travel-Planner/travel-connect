@@ -14,22 +14,22 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../data/mock_planner.dart';
 import '../state/plan_job_controller.dart';
 import 'options_screen.dart';
 
 /// AI đang lên lịch trình (RD-61): chờ, rời màn vẫn chạy, báo khi xong.
 /// Mỗi lúc chỉ chạy một lượt, như prototype.
 class PlanningScreen extends StatefulWidget {
-  const PlanningScreen({super.key, required this.draft, this.existingJob, this.serverTripId});
+  /// Chỉ chạy lượt thật nên bắt buộc có chuyến trên máy chủ. Không `const` được vì phép kiểm đọc thuộc tính của job.
+  PlanningScreen({super.key, required this.draft, this.existingJob, this.serverTripId})
+    : assert(serverTripId != null || existingJob?.serverTripId != null);
 
   final TripDraft draft;
 
   /// Mở lại lượt đang chạy từ Trang chủ.
   final PlanningJob? existingJob;
 
-  /// Chuyến đã tạo trên máy chủ từ RD-31 (TASK-025): lượt giả không tạo chuyến cục bộ nữa, chuyến chỉ có trên máy
-  /// chủ. TASK-021 dùng `id` này để tạo lượt AI thật. `null` (Trang chủ, mở lại lượt) thì giữ hành vi cũ.
+  /// Chuyến đã tạo trên máy chủ từ RD-31, dùng để tạo lượt AI. `null` khi mở lại lượt bằng [existingJob].
   final String? serverTripId;
 
   @override
@@ -40,68 +40,37 @@ class _PlanningScreenState extends State<PlanningScreen> {
   Timer? _timer;
   late PlanningJob _job;
 
-  // Lượt thật (TASK-021). `null` khi chạy lượt giả.
-  ProviderContainer? _container;
+  late final ProviderContainer _container;
   ProviderSubscription<PlanJobState>? _subscription;
   ScaffoldMessengerState? _messenger;
 
   /// Chưa nhận lượt thì giữ "đang gửi": bộ điều khiển có thể còn giữ trạng thái của lượt trước.
   PlanJobState _real = const PlanStarting();
 
-  /// Lượt thật khi có `serverTripId` (từ RD-31) hoặc lượt mở lại có chuyến trên máy chủ (Trang chủ).
-  bool get _isReal => widget.serverTripId != null || widget.existingJob?.serverTripId != null;
-
   @override
   void initState() {
     super.initState();
-    final state = AppScope.read(context);
-    if (_isReal) {
-      _job =
-          widget.existingJob ??
-          PlanningJob(
-            draft: widget.draft,
-            trip: state.previewTrip(widget.draft),
-            serverTripId: widget.serverTripId,
-          );
-      _container = ProviderScope.containerOf(context, listen: false);
-      // Sau khung đầu: bộ điều khiển đổi trạng thái và AppState phát thông báo, không làm trong lúc dựng cây.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _claimRealJob());
-      return;
-    }
-    if (widget.existingJob != null) {
-      _job = widget.existingJob!;
-    } else if (state.running != null) {
-      _job = state.running!;
-    } else {
-      // Không tạo chuyến trong lúc build: AppState.addTrip phát notifyListeners
-      // sẽ làm ancestor markNeedsBuild giữa build (lỗi setState during build).
-      _job = PlanningJob(draft: widget.draft, trip: state.previewTrip(widget.draft));
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        // Chuyến từ máy chủ: giữ chuyến xem trước, phương án chọn ở màn giả chỉ gắn vào đó (Sang chốt 22/12).
-        final trip = widget.serverTripId == null ? state.addTrip(widget.draft) : _job.trip;
-        _job = PlanningJob(draft: widget.draft, trip: trip);
-        state.running = _job;
-        _timer = Timer(const Duration(seconds: 2), () => _finish(state));
-        setState(() {});
-      });
-    }
-    if (_job.done) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _openOptions();
-      });
-    }
+    // Chuyến chỉ có trên máy chủ: bản xem trước để dựng màn, không thêm vào `AppState.trips`.
+    _job =
+        widget.existingJob ??
+        PlanningJob(
+          draft: widget.draft,
+          trip: AppScope.read(context).previewTrip(widget.draft),
+          serverTripId: widget.serverTripId,
+        );
+    _container = ProviderScope.containerOf(context, listen: false);
+    // Sau khung đầu: bộ điều khiển đổi trạng thái và AppState phát thông báo, không làm trong lúc dựng cây.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _claimRealJob());
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_container == null) return;
     // `ScaffoldMessenger.of` không gọi được trong `initState`. Đây là messenger của `MaterialApp`, sống lâu hơn route,
     // nên bộ điều khiển báo được cả khi màn chờ đã đóng (FR-T021-5).
     final messenger = ScaffoldMessenger.of(context);
     _messenger = messenger;
-    _container!
+    _container
         .read(planJobControllerProvider.notifier)
         .bind(
           app: AppScope.read(context),
@@ -111,7 +80,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
 
   void _claimRealJob() {
     if (!mounted) return;
-    final container = _container!;
+    final container = _container;
     final controller = container.read(planJobControllerProvider.notifier);
     final existing = widget.existingJob;
     if (existing != null) {
@@ -136,22 +105,6 @@ class _PlanningScreenState extends State<PlanningScreen> {
     }
   }
 
-  void _finish(AppState state) {
-    if (!mounted) return;
-    final job = _job;
-    job
-      ..options = MockPlanner.plan(widget.draft, round: job.round, wish: job.wishes)
-      ..done = true;
-    state
-      ..running = null
-      ..results = job;
-    setState(() {});
-    // Mừng một chút rồi tự mở màn chọn phương án.
-    _timer = Timer(const Duration(milliseconds: 1800), () {
-      if (mounted && ModalRoute.of(context)?.isCurrent == true) _openOptions();
-    });
-  }
-
   void _openOptions() {
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => OptionsScreen(job: _job)));
   }
@@ -162,7 +115,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
     _ => false,
   };
 
-  /// Thu nhỏ lượt thật: về màn gốc, AI vẫn chạy. RD-31 rời khỏi ngăn nên không tạo chuyến thứ hai (§11 Q4).
+  /// Thu nhỏ: về màn gốc, AI vẫn chạy. RD-31 rời khỏi ngăn nên không tạo chuyến thứ hai (§11 Q4).
   void _minimize() {
     Navigator.of(context).popUntil((route) => route.isFirst);
     _messenger?.showSnackBar(const SnackBar(content: Text(L10n.planningMinimizedToast)));
@@ -178,21 +131,21 @@ class _PlanningScreenState extends State<PlanningScreen> {
     }
   }
 
-  PlanJobController get _controller => _container!.read(planJobControllerProvider.notifier);
+  PlanJobController get _controller => _container.read(planJobControllerProvider.notifier);
 
   @override
   void dispose() {
     _timer?.cancel();
     _subscription?.close();
-    _container?.read(planJobControllerProvider.notifier).detach();
+    _container.read(planJobControllerProvider.notifier).detach();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final real = _isReal;
-    final done = real ? _real is PlanSucceeded : _job.done;
-    final failed = real && _real is PlanFailed;
+    final real = _real;
+    final done = real is PlanSucceeded;
+    final failed = real is PlanFailed;
     final city = _job.trip.destinations.isEmpty ? 'Chuyến mới' : _job.trip.destinations.first.name;
     final sub = [
       if (_job.draft.hasDates) '${_job.draft.dayCount} ngày',
@@ -203,8 +156,8 @@ class _PlanningScreenState extends State<PlanningScreen> {
         : failed
         ? L10n.planningFailedTitle
         : L10n.planning;
-    final count = real && _real is PlanSucceeded ? (_real as PlanSucceeded).optionCount : 3;
-    final problem = real ? _problem(context) : null;
+    final count = real is PlanSucceeded ? real.optionCount : null;
+    final problem = _problem(context);
 
     final scaffold = Scaffold(
       backgroundColor: AppColors.background,
@@ -214,7 +167,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
         leading: IconButton(
           icon: const Icon(Icons.keyboard_arrow_down),
           tooltip: L10n.planningMinimize,
-          onPressed: real ? _onBack : () => Navigator.of(context).pop(),
+          onPressed: _onBack,
         ),
         title: Text(headline),
       ),
@@ -253,9 +206,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                       const SizedBox(height: 24),
                       _Tell(
                         done: done,
-                        doneText: real && _real is PlanSucceeded
-                            ? (count == null ? L10n.planningOptionsNoCount : L10n.planningOptionsCount(count))
-                            : L10n.planningOptions,
+                        doneText: count == null ? L10n.planningOptionsNoCount : L10n.planningOptionsCount(count),
                       ),
                     ],
                   ],
@@ -267,18 +218,16 @@ class _PlanningScreenState extends State<PlanningScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                 child: done
                     ? AppButton(
-                        label: real && _real is PlanSucceeded
-                            ? (count == null ? L10n.planningChoicesNoCount : L10n.planningChoicesCount(count))
-                            : L10n.planningChoices,
+                        label: count == null ? L10n.planningChoicesNoCount : L10n.planningChoicesCount(count),
                         icon: Icons.auto_awesome,
                         block: true,
                         onPressed: _openOptions,
                       )
                     : Column(
                         children: [
-                          if (real && _real is PlanRunning && (_real as PlanRunning).pollError != null) ...[
+                          if (real is PlanRunning && real.pollError != null) ...[
                             AppBanner(
-                              text: (_real as PlanRunning).offline
+                              text: real.offline
                                   ? context.l10n.stateOfflineMessage
                                   : context.l10n.stateErrorMessage,
                               tone: AppBannerTone.error,
@@ -303,7 +252,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
                             variant: AppButtonVariant.text,
                             icon: Icons.keyboard_arrow_down,
                             block: true,
-                            onPressed: real ? _minimize : () => Navigator.of(context).pop(),
+                            onPressed: _minimize,
                           ),
                         ],
                       ),
@@ -312,7 +261,6 @@ class _PlanningScreenState extends State<PlanningScreen> {
         ),
       ),
     );
-    if (!real) return scaffold;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {

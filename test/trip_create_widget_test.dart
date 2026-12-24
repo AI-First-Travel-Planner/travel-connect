@@ -545,18 +545,16 @@ void main() {
       expect(find.text(L10n.myTrips), findsWidgets);
     });
 
-    _test('lịch trình chia sẻ: dùng lịch mở màn lên lịch', (tester) async {
+    _test('lịch trình chia sẻ: Trang chủ không còn mục và nút "Dùng lịch này"', (tester) async {
       await tester.pumpWidget(_host(const HomeScreen()));
-      // Kéo danh sách chính xuống tới dải lịch được chia sẻ ở cuối trang.
-      for (var i = 0; i < 5 && find.text(L10n.homeUsePlan).evaluate().isEmpty; i++) {
+      // Kéo tới cuối trang: mục cũ nằm sau "Thử một ý tưởng" và chỉ được dựng khi cuộn tới.
+      for (var i = 0; i < 5; i++) {
         await tester.drag(find.byType(ListView).first, const Offset(0, -400));
         await tester.pumpAndSettle();
       }
-      // Dải có thể đã dựng nhưng còn nằm dưới mép màn (vùng đệm cuộn): đưa vào màn trước khi chạm.
-      await tester.ensureVisible(find.text(L10n.homeUsePlan).first);
-      await tester.pumpAndSettle();
-      await _tapNoSettle(tester, find.text(L10n.homeUsePlan).first);
-      expect(find.text(L10n.planning), findsWidgets);
+      expect(find.text(L10n.homeIdeas, skipOffstage: false), findsOneWidget);
+      expect(find.text('Lịch trình mọi người đã đi', skipOffstage: false), findsNothing);
+      expect(find.text('Dùng lịch này', skipOffstage: false), findsNothing);
     });
   });
 

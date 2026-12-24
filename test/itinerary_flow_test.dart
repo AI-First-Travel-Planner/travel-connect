@@ -19,6 +19,12 @@ import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/features/itinerary_options/domain/plan_job.dart';
+import 'package:travel_connect/features/itinerary_options/domain/plan_options_repository.dart';
+import 'package:travel_connect/features/itinerary_options/domain/planner_repository.dart';
+import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
+import 'package:travel_connect/features/itinerary_options/state/plan_options_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
 import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
@@ -48,6 +54,40 @@ Widget _host(Widget child, {AppState? state}) => appRoot(
     ),
   ),
 );
+
+/// Máy chủ giả cho job đã xong: trả đúng [options], lượt mới thì đang chạy.
+class _ServerJob implements PlannerRepository, PlanOptionsRepository {
+  _ServerJob(this.options);
+
+  final List<PlanOption> options;
+
+  PlanJob get _job => const PlanJob(id: 'job-2', tripId: 'trip-1', kind: PlanJobKind.initial, status: PlanJobStatus.running);
+
+  @override
+  Future<Result<PlanJob>> start(String tripId, {required String idempotencyKey}) async => Ok(_job);
+
+  @override
+  Future<Result<PlanJob>> get(String jobId) async => Ok(_job);
+
+  @override
+  Future<Result<List<PlanOption>>> list(String jobId) async => Ok(options);
+
+  @override
+  Future<Result<void>> report({
+    required String jobId,
+    required String optionId,
+    required String? reason,
+    required String idempotencyKey,
+  }) async => const Ok(null);
+
+  @override
+  Future<Result<void>> select({
+    required String tripId,
+    required String jobId,
+    required String optionId,
+    required String idempotencyKey,
+  }) async => const Ok(null);
+}
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   if (finder.evaluate().length == 1) {
@@ -81,7 +121,7 @@ Trip _tripWithPlan(AppState state, {DateTime? start, int days = 2, int? budget})
   return trip;
 }
 
-PlanningJob _jobWithOptions(AppState state, {int? budget}) {
+PlanningJob _jobWithOptions(AppState state, {int? budget, String? serverTripId, String? jobId}) {
   final draft = TripDraft(
     destinations: const [Destination(name: 'Hội An', province: 'Quảng Nam')],
     start: DateTime(2026, 12, 20),
@@ -90,7 +130,7 @@ PlanningJob _jobWithOptions(AppState state, {int? budget}) {
     people: 2,
   );
   final trip = state.addTrip(draft);
-  final job = PlanningJob(draft: draft, trip: trip)
+  final job = PlanningJob(draft: draft, trip: trip, serverTripId: serverTripId, jobId: jobId)
     ..options = MockPlanner.plan(draft)
     ..done = true;
   state.results = job;
@@ -443,8 +483,22 @@ void main() {
 
     _test('lên lịch lại: chọn mong muốn rồi mở màn chờ', (tester) async {
       final state = AppState();
-      final job = _jobWithOptions(state);
-      await tester.pumpWidget(_host(OptionsScreen(job: job), state: state));
+      // TASK-084: màn chờ chỉ chạy lượt thật, nên job có chuyến máy chủ và repository giả.
+      final job = _jobWithOptions(state, serverTripId: 'trip-1', jobId: 'job-1');
+      final server = _ServerJob(job.options);
+      await tester.pumpWidget(
+        appRoot(
+          [
+            plannerRepositoryProvider.overrideWithValue(server),
+            planOptionsRepositoryProvider.overrideWithValue(server),
+          ],
+          child: AppScope(
+            state: state,
+            child: MaterialApp(theme: AppTheme.light(), home: OptionsScreen(job: job)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
 
       await _tap(tester, find.text(L10n.optionsRedo));
       expect(find.text(L10n.optionsWishTitle), findsOneWidget);
@@ -453,6 +507,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text(L10n.planning), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
     });
   });
 

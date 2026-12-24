@@ -19,10 +19,11 @@ import '../../itinerary_options/presentation/planning_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../profile/presentation/me_screen.dart';
 import '../../trips/presentation/trips_screen.dart';
+import '../state/trip_submit_controller.dart';
 import 'trip_info_screen.dart';
 
-/// Trang chủ (RD-01): kể một câu để AI lên lịch, chuyến của bạn, ý tưởng,
-/// lịch trình mọi người đã đi. Thanh dưới dẫn tới các mục khác.
+/// Trang chủ (RD-01): kể một câu để AI lên lịch, chuyến của bạn, ý tưởng.
+/// Thanh dưới dẫn tới các mục khác.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -36,6 +37,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String _days = '';
   String _people = '';
   String _budget = '';
+
+  /// Khác `null` khi RD-31 mở từ câu kể còn trong ngăn: nghe tín hiệu tạo chuyến và chặn mở màn thứ hai.
+  ProviderSubscription<TripSubmitState>? _composing;
 
   static const _pick = {
     'days': (L10n.homeDays, ['1 ngày', '2 ngày', '3 ngày', '4 ngày', '5 ngày', '1 tuần']),
@@ -52,6 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _composing?.close();
     _text.dispose();
     super.dispose();
   }
@@ -78,33 +83,38 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  int? _daysFromChip() {
-    if (_days.isEmpty) return null;
-    if (_days == '1 tuần') return 7;
-    return int.tryParse(_days.split(' ').first);
+  /// Chỉ số người là số thật mới điền; "Nhóm bạn", "Cả nhà" không đoán.
+  int? _peopleFromChip() => switch (_people) {
+    'Một mình' => 1,
+    '2 người' => 2,
+    _ => null,
+  };
+
+  /// Máy chủ chưa nhận câu kể (B-14): mở RD-31 điền sẵn, chưa tạo chuyến hay lượt AI (Sang chốt 24/12).
+  Future<void> _plan() async {
+    final prompt = _text.text.trim();
+    if (prompt.isEmpty || _composing != null) return;
+    final draft = TripDraft.fromPrompt(prompt: prompt, people: _peopleFromChip());
+    // Xoá ô kể theo tín hiệu tạo chuyến, không theo việc màn đóng: quay lại khi chưa tạo thì câu kể còn nguyên.
+    _composing = ProviderScope.containerOf(context, listen: false).listen<TripSubmitState>(
+      tripSubmitControllerProvider,
+      (_, next) {
+        if (next is TripSubmitCreated) _clearComposer();
+      },
+    );
+    final closed = Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen(initialDraft: draft)));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(draft.destinations.isEmpty ? L10n.homePromptUnknown : L10n.homePromptFilled)),
+      );
+    await closed;
+    _composing?.close();
+    _composing = null;
   }
 
-  int? _peopleFromChip() {
-    if (_people.isEmpty) return null;
-    return switch (_people) {
-      'Một mình' => 1,
-      '2 người' => 2,
-      'Nhóm bạn' => 4,
-      _ => 5,
-    };
-  }
-
-  void _plan() {
-    if (_text.text.trim().isEmpty) return;
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => PlanningScreen(
-        draft: TripDraft.fromPrompt(
-          prompt: _text.text.trim(),
-          hintDays: _daysFromChip(),
-          people: _peopleFromChip(),
-        ),
-      ),
-    ));
+  void _clearComposer() {
+    if (!mounted) return;
     setState(() {
       _text.clear();
       _days = _people = _budget = '';
@@ -149,22 +159,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openJob(PlanningJob job) {
-    // Lượt thật xét trước: chuyến chưa có lịch nào cũng `idle`, và nhánh dưới sẽ mở RD-31 rồi tạo chuyến thứ hai.
-    if (job.isServerJob) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => job.done ? OptionsScreen(job: job) : PlanningScreen(draft: job.draft, existingJob: job),
-        ),
-      );
-      return;
-    }
-    if (job.trip.idle && !job.trip.hasPlan) {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => TripInfoScreen(existingTrip: job.trip)));
-    } else if (job.done) {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => OptionsScreen(job: job)));
-    } else {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanningScreen(draft: job.draft, existingJob: job)));
-    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => job.done ? OptionsScreen(job: job) : PlanningScreen(draft: job.draft, existingJob: job),
+      ),
+    );
   }
 
   @override
@@ -236,9 +235,6 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
           ),
-          const _SectionHeader(title: L10n.homeSharedPlans),
-          const _SharedPlansRail(),
-          const SizedBox(height: 24),
         ],
       ),
     );
@@ -907,91 +903,3 @@ class _IdeaCard extends StatelessWidget {
     );
   }
 }
-
-class _SharedPlansRail extends StatelessWidget {
-  const _SharedPlansRail();
-
-  static const _plans = [
-    ('Đà Nẵng 3 ngày cùng gia đình', 'danang', 'Minh Anh', 3, 6),
-    ('Hội An đi chậm, ăn địa phương', 'hoianst', 'Thu Hà', 2, 5),
-    ('Vũng Tàu cuối tuần cho trẻ nhỏ', 'vungtau', 'Quốc Huy', 2, 4),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      // Đủ chỗ cho thẻ cao nhất: ảnh 110 + tiêu đề 2 dòng + tên + nút 48 + lề.
-      height: 256,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s1, AppSpace.s4, AppSpace.s3),
-        itemCount: _plans.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpace.s3),
-        itemBuilder: (_, i) {
-          final (title, photo, who, days, stops) = _plans[i];
-          return Container(
-            width: 236,
-            padding: const EdgeInsets.all(AppSpace.s2),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              boxShadow: AppShadows.card,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                InkWell(
-                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Màn Chuyến được chia sẻ (RD-10) sẽ làm sau.')),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Stack(
-                        children: [
-                          PlaceImage(name: photo, height: 110, width: double.infinity, borderRadius: AppRadius.md),
-                          Positioned(
-                            left: AppSpace.s2,
-                            top: AppSpace.s2,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2, vertical: AppSpace.s1),
-                              decoration: BoxDecoration(color: AppColors.onPrimary.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(AppRadius.sm)),
-                              child: Text('$days ngày · $stops điểm', style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w600)),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpace.s2),
-                      Text(title, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary), maxLines: 2, overflow: TextOverflow.ellipsis),
-                      const SizedBox(height: 2),
-                      Text(who, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
-                    ],
-                  ),
-                ),
-                const Spacer(),
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => PlanningScreen(
-                        draft: TripDraft.fromPrompt(prompt: title, hintDays: days, people: 2),
-                      ),
-                    )),
-                    style: TextButton.styleFrom(
-                      backgroundColor: AppColors.surfaceVariant,
-                      foregroundColor: AppColors.primary,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-                      minimumSize: const Size.fromHeight(44),
-                    ),
-                    child: const Text(L10n.homeUsePlan),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
