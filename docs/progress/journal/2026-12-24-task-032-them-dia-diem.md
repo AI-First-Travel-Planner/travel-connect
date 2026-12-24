@@ -15,3 +15,6 @@ Ghi nhận: Sang chốt "Thêm địa điểm … mỗi cái 1 worktree riêng" 
 - Thi công TASK-032: nút cộng → RD-63l → RD-18 → RD-63m, ghi bằng `PUT …/activities`, đối chiếu lần lưu chưa rõ; handoff §11 C chờ Sang duyệt.
 - Ca ghi thử TC-28 chưa chạy: thiếu `STAGING_ID_TOKEN`, `STAGING_EDIT_TRIP_ID` (§11 A6).
 - Kiểm 24/12: analyze sạch · 1199 test đạt, 27 bỏ qua · coverage toàn hệ 93.0% · build dev debug và check-android đạt. Chưa chạy `reviewer`, chưa thử trên máy thật.
+- Review bản ee8dc54: REQUEST-CHANGES (thêm trùng khi mở lại tấm lúc đang đối chiếu; nơi đã thêm không được báo, AC-21; giờ mặc định khi ngày biến mất; thiếu test chặn gửi lại). Đã sửa, chờ review lại.
+- Cách sửa: lần lưu đã thấy trong lịch giữ tới khi người dùng thấy câu báo; trong lúc đó bấm thêm lại đúng nơi (kể cả giờ khác, theo §6) thì báo chứ không gửi.
+- Kiểm sau sửa: analyze sạch · 1212 test đạt, 27 bỏ qua · coverage toàn hệ 93.1% · build dev debug và check-android đạt.

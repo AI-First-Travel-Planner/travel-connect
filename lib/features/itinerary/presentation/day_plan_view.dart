@@ -84,7 +84,7 @@ class DayPlanView extends StatefulWidget {
 class DayPlanViewState extends State<DayPlanView> {
   int _day = 0;
 
-  ProviderSubscription<SaveNotice?>? _notices;
+  ProviderSubscription<PendingNotices>? _notices;
 
   /// Lịch đã lưu trên máy chủ: thêm nơi ghi thật.
   bool get _canAdd => widget.saved && widget.serverBacked && widget.tripId != null;
@@ -104,45 +104,64 @@ class DayPlanViewState extends State<DayPlanView> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Tấm hay màn che phía trên vừa đóng: nói nốt những gì đang chờ.
+    if (_canAdd && (ModalRoute.of(context)?.isCurrent ?? true)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showNotice());
+    }
+  }
+
+  @override
   void dispose() {
     _notices?.close();
     super.dispose();
   }
 
-  /// Lần lưu chưa rõ được giải quyết khi không còn tấm nào để báo (TASK-032 §6 luật 6).
+  var _takingNotices = false;
+
+  /// Lần lưu chưa rõ được giải quyết khi không còn tấm nào để báo (TASK-032 §6 luật 6). Đang bị tấm hay màn
+  /// khác che thì người dùng không thấy câu báo: giữ lại, chưa lấy.
   void _showNotice() {
-    if (!mounted) return;
+    if (!mounted || _takingNotices || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     final tripId = widget.tripId!;
     final container = ProviderScope.containerOf(context, listen: false);
+    final queue = container.read(itineraryNoticeProvider(tripId).notifier);
+    // Lấy ra cũng làm provider báo đổi, gọi lại hàm này.
+    _takingNotices = true;
+    final notices = <SaveNotice>[];
+    for (var notice = queue.take(); notice != null; notice = queue.take()) {
+      notices.add(notice);
+    }
+    _takingNotices = false;
+
     final l10n = context.l10n;
-    switch (container.read(itineraryNoticeProvider(tripId).notifier).take()) {
-      case SaveConfirmed(:final record):
-        _snack(l10n.itineraryAddedEarlier(record.placeName, dayMonth(record.date), clock(record.startTime)));
-      case SaveStillUnclear(:final record):
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
+    final bars = [
+      for (final notice in notices)
+        ?switch (notice) {
+          SaveConfirmed(:final record) => SnackBar(
+            content: Text(l10n.itineraryAddedEarlier(record.placeName, dayMonth(record.date), clock(record.startTime))),
+          ),
+          // Đã đối chiếu xong trong lúc câu còn chờ thì bỏ.
+          SaveStillUnclear(:final record) when container.read(unclearSavesProvider(tripId)).contains(record) =>
             SnackBar(
               content: Text(l10n.itineraryAddUnclear(record.placeName)),
-              action: SnackBarAction(
-                label: L10n.reload,
-                onPressed: () async {
-                  final outcome = await container.read(addToItineraryProvider(tripId)).sheetClosed(record.placeId, null);
-                  final notice = container.read(itineraryNoticeProvider(tripId).notifier);
-                  switch (outcome) {
-                    case AddDone(record: final saved):
-                      notice.show(SaveConfirmed(saved));
-                    case AddStay(record: final unclear?):
-                      notice.show(SaveStillUnclear(unclear));
-                    case _:
-                      break;
-                  }
-                },
-              ),
+              action: SnackBarAction(label: L10n.reload, onPressed: () => _recheck(container, tripId, record)),
             ),
-          );
-      case null:
-        break;
+          SaveStillUnclear() => null,
+        },
+    ];
+    if (bars.isEmpty) return;
+    // Câu mới thay câu "Chưa rõ" cũ còn đang hiện.
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    bars.forEach(messenger.showSnackBar);
+  }
+
+  /// "Tải lại" trên câu "Chưa rõ": lần đọc thấy đã vào lịch thì câu chờ báo tự hiện.
+  Future<void> _recheck(ProviderContainer container, String tripId, UnclearSave record) async {
+    final outcome = await container.read(addToItineraryProvider(tripId)).sheetClosed(record.placeId, null);
+    if (outcome case AddStay(record: final unclear?)) {
+      container.read(itineraryNoticeProvider(tripId).notifier).stillUnclear(unclear);
     }
   }
 
@@ -161,6 +180,7 @@ class DayPlanViewState extends State<DayPlanView> {
     );
     if (!mounted || outcome is! AddDone) return;
     final record = outcome.record;
+    ProviderScope.containerOf(context, listen: false).read(itineraryNoticeProvider(widget.tripId!).notifier).clear();
     final index = _days.indexWhere((d) => isSameDate(d.date, record.date));
     if (index >= 0) setState(() => _day = index);
     final day = dayMonth(record.date);

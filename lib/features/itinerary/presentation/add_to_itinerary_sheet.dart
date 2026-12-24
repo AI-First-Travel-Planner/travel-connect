@@ -422,7 +422,9 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                           Flexible(
                             child: Text(
                               // Số lượt viết có dấu chấm nghìn như tiền, bỏ hậu tố.
-                              count == null ? '$rating' : '$rating (${money(count).split(' ').first})',
+                              count == null
+                                  ? rating.toStringAsFixed(1)
+                                  : '${rating.toStringAsFixed(1)} (${money(count).split(' ').first})',
                               style: secondary,
                             ),
                           ),
@@ -562,13 +564,11 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     if (opened != _opened) return;
     final live = mounted && !_closed;
     switch (outcome) {
-      case AddDone(:final record):
-        if (live) return _finish(outcome);
-        notice.show(SaveConfirmed(record));
-      case AddGone():
+      // Tấm đã đóng thì lần lưu vẫn nằm trong câu chờ báo, RD-63 nói khi người dùng thấy được.
+      case AddDone() || AddGone():
         if (live) _finish(outcome);
       case AddStay(:final record?):
-        if (!live) return notice.show(SaveStillUnclear(record));
+        if (!live) return notice.stillUnclear(record);
         _note(
           l10n.itineraryAddUnclear(record.placeName),
           action: SnackBarAction(label: L10n.reload, onPressed: () => _afterClose(placeId, choice)),

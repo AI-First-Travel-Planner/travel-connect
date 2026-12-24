@@ -128,6 +128,8 @@ class _ScheduleSheetState extends State<ScheduleSheet> {
     // Đọc lại lịch thì giữ lựa chọn; chỉ đổi khi ngày đang chọn không còn.
     if (widget.days.any((d) => d.date == _date)) return;
     _date = widget.days.first.date;
+    // Đổi ngày mà chưa tự chỉnh giờ thì lấy giờ mặc định của ngày mới (FR-T032-5).
+    if (!_adjusted) _start = _defaultStart();
     _report();
   }
 

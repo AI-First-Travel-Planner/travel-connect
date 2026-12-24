@@ -115,9 +115,17 @@ class AddToItinerary {
 
   List<UnclearSave> get _records => _ref.read(unclearSavesProvider(tripId));
 
+  UnclearSave? _untold(String placeId, Itinerary current) =>
+      _ref.read(itineraryNoticeProvider(tripId).notifier).untold(placeId, current);
+
   /// Một lần bấm "Thêm vào chuyến đi".
   Future<AddOutcome> add(AddChoice choice, {required bool Function() isOpen, required void Function() onSending}) =>
       _alive(() async {
+        // Đã vào lịch mà người dùng chưa được báo: coi là đã thêm, báo thay vì gửi lần nữa.
+        final shown = _ref.read(savedItineraryProvider(tripId)).value;
+        final untold = shown == null ? null : _untold(choice.placeId, shown);
+        if (untold != null) return AddDone(untold, asChosen: choice.matches(untold));
+
         final Itinerary current;
         if (_records.isNotEmpty) {
           switch (await _check()) {
@@ -177,7 +185,7 @@ class AddToItinerary {
       case Err(:final failure):
         return _readFailed(failure);
       case Ok(:final value):
-        final done = _savedFor(value.saved, choice.placeId);
+        final done = _savedFor(value.saved, choice.placeId) ?? _untold(choice.placeId, value.current);
         return done == null ? const AddStay() : AddDone(done, asChosen: choice.matches(done));
     }
   });

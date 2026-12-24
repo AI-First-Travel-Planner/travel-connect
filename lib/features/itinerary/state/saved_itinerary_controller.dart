@@ -33,14 +33,10 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   Future<Itinerary> build() async {
     final repository = ref.watch(itineraryRepositoryProvider);
     final unclear = ref.read(unclearSavesProvider(tripId).notifier);
-    final notice = ref.read(itineraryNoticeProvider(tripId).notifier);
     switch (await repository.load(tripId)) {
       case Ok(:final value):
-        if (ref.mounted) {
-          // Mở lại mà thấy lần lưu chưa rõ đã vào thì RD-63 báo một lần.
-          final saved = unclear.reconcile(value);
-          if (saved.isNotEmpty) notice.show(SaveConfirmed(saved.last));
-        }
+        // Mở lại mà thấy lần lưu chưa rõ đã vào thì RD-63 báo một lần.
+        if (ref.mounted) unclear.reconcile(value);
         return value;
       case Err(:final failure):
         throw failure;
@@ -117,18 +113,19 @@ class UnclearSaves extends Notifier<List<UnclearSave>> {
 
   void clear() => state = const [];
 
-  /// Hàm đối chiếu chung của `build()`, `reload()`: bỏ bản ghi đã rõ, trả các lần đã vào lịch.
-  List<UnclearSave> reconcile(Itinerary current) {
-    if (state.isEmpty) return const [];
+  /// Hàm đối chiếu chung của `build()`, `reload()`: bỏ bản ghi đã rõ. Lần đã vào lịch chuyển sang
+  /// [itineraryNoticeProvider] để còn nhớ là người dùng chưa được báo.
+  void reconcile(Itinerary current) {
+    if (state.isEmpty) return;
     final checks = [for (final r in state) (record: r, check: r.checkAgainst(current))];
     state = [
       for (final c in checks)
         if (c.check == SaveCheck.pending) c.record,
     ];
-    return [
+    ref.read(itineraryNoticeProvider(tripId).notifier).confirm([
       for (final c in checks)
         if (c.check == SaveCheck.saved) c.record,
-    ];
+    ]);
   }
 }
 
@@ -151,22 +148,45 @@ final class SaveStillUnclear extends SaveNotice {
   final UnclearSave record;
 }
 
-final itineraryNoticeProvider = NotifierProvider.family<ItineraryNotice, SaveNotice?, String>(ItineraryNotice.new);
+/// Những điều còn phải nói với người dùng: [confirmed] là các lần lưu đã vào lịch, [unclear] là lần còn chưa rõ.
+typedef PendingNotices = ({List<UnclearSave> confirmed, UnclearSave? unclear});
 
-class ItineraryNotice extends Notifier<SaveNotice?> {
+/// Một câu chỉ bỏ khi người dùng đã thấy nó. Chừng nào còn trong [PendingNotices.confirmed], thêm lại đúng nơi
+/// đó không được gửi lên máy chủ (TASK-032 §6 luật 6).
+final itineraryNoticeProvider = NotifierProvider.family<ItineraryNotice, PendingNotices, String>(ItineraryNotice.new);
+
+class ItineraryNotice extends Notifier<PendingNotices> {
   ItineraryNotice(this.tripId);
 
   final String tripId;
 
   @override
-  SaveNotice? build() => null;
+  PendingNotices build() => (confirmed: const [], unclear: null);
 
-  void show(SaveNotice notice) => state = notice;
-
-  /// Lấy ra và xoá: mỗi câu chỉ hiện một lần.
-  SaveNotice? take() {
-    final notice = state;
-    if (notice != null) state = null;
-    return notice;
+  void confirm(List<UnclearSave> saved) {
+    if (saved.isEmpty) return;
+    state = (confirmed: [...state.confirmed, ...saved], unclear: state.unclear);
   }
+
+  void stillUnclear(UnclearSave record) => state = (confirmed: state.confirmed, unclear: record);
+
+  /// Lần lưu của [placeId] còn thấy trong [current] mà người dùng chưa được báo.
+  UnclearSave? untold(String placeId, Itinerary current) => state.confirmed
+      .where((r) => r.placeId == placeId && r.checkAgainst(current) == SaveCheck.saved)
+      .lastOrNull;
+
+  /// Lấy ra và xoá câu kế tiếp: lần đã vào lịch trước, rồi tới lần còn chưa rõ.
+  SaveNotice? take() {
+    final (:confirmed, :unclear) = state;
+    if (confirmed.isNotEmpty) {
+      state = (confirmed: const [], unclear: unclear);
+      return SaveConfirmed(confirmed.last);
+    }
+    if (unclear == null) return null;
+    state = (confirmed: confirmed, unclear: null);
+    return SaveStillUnclear(unclear);
+  }
+
+  /// Đã báo kết quả một lần thêm: nơi đã vào lịch nằm trên màn, không báo thêm.
+  void clear() => state = build();
 }
