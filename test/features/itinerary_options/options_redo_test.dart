@@ -287,12 +287,33 @@ void main() {
     await rig.tap(find.text(L10n.optionsViewDay));
     expect(find.byType(DetailScreen), findsOneWidget);
 
-    await rig.tap(find.widgetWithText(AppButton, L10n.redo));
+    // RD-63e có hai nút: cuối danh sách và thanh chân màn.
+    await rig.tap(find.widgetWithText(AppButton, L10n.redo).last);
 
     expect(find.byType(DetailScreen), findsNothing);
     expect(find.byType(OptionsScreen), findsOneWidget);
     expect(find.text(_title), findsOneWidget);
     expect(rig.planner.starts, isEmpty);
+    await rig.close();
+  });
+
+  testWidgets('§4 · đang gửi Chọn mà bấm "Lên lịch lại" ở RD-63e: không mở hộp, không POST', (tester) async {
+    final rig = _Rig(tester);
+    rig.options.selectGate = Completer<void>();
+    await rig.openFromHome();
+    await rig.tap(find.text(L10n.optionsViewDay));
+    await rig.tap(find.text(L10n.chooseThisPlan));
+    await rig.tap(find.descendant(of: find.byType(Dialog), matching: find.text(L10n.optionsChoose)));
+
+    await rig.tap(find.widgetWithText(AppButton, L10n.redo).last);
+
+    expect(find.byType(DetailScreen), findsNothing);
+    expect(find.byType(Dialog), findsNothing);
+    expect(rig.planner.starts, isEmpty);
+
+    rig.options.selectGate!.complete();
+    await rig.settle();
+    expect(find.text(L10n.optionsSaved), findsOneWidget);
     await rig.close();
   });
 

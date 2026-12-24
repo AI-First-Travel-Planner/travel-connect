@@ -18,7 +18,6 @@ import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/detail_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../trips/presentation/trips_screen.dart';
-import '../data/mock_planner.dart';
 import '../state/plan_options_controller.dart';
 import 'planning_screen.dart';
 
@@ -30,10 +29,10 @@ bool _isGone(Object? error) => error is ApiFailure && _goneCodes.contains(error.
 /// So sánh phương án (RD-62): các phương án trên cùng một màn, theo đúng thứ
 /// tự máy chủ trả về. Chạm để mở, các thẻ còn lại vẫn thấy tên và chi phí.
 ///
-/// Job có `jobId` và `serverTripId` thì đọc phương án từ máy chủ (TASK-022);
-/// không có thì dùng phương án đã nằm sẵn trong job (bản dữ liệu giả).
+/// Phương án luôn đọc từ máy chủ theo `jobId` (TASK-022, TASK-085).
 class OptionsScreen extends ConsumerStatefulWidget {
-  const OptionsScreen({super.key, required this.job});
+  /// Chỉ chạy lượt trên máy chủ. Không `const` được vì phép kiểm đọc thuộc tính của job.
+  OptionsScreen({super.key, required this.job}) : assert(job.jobId != null && job.serverTripId != null);
 
   final PlanningJob job;
 
@@ -50,14 +49,11 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
 
   PlanningJob get _job => widget.job;
 
-  bool get _remote => _job.jobId != null && _job.serverTripId != null;
-
   PlanOptionsController get _controller => ref.read(planOptionsControllerProvider(_job.jobId!).notifier);
 
   @override
   void initState() {
     super.initState();
-    if (!_remote) return;
     // "Xem và chỉnh" và savePlan đọc phương án từ job, nên chép kết quả máy chủ vào đó.
     ref.listenManual(planOptionsControllerProvider(_job.jobId!), (_, next) {
       final options = next.value;
@@ -98,12 +94,6 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
       confirm: L10n.optionsChoose,
     );
     if (ok != true || !mounted) return;
-    if (!_remote) {
-      AppScope.read(context).savePlan(_job.trip, option);
-      Navigator.of(context).popUntil((r) => r.isFirst);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.optionsSaved)));
-      return;
-    }
 
     setState(() => _choosing.value = index);
     final result = await _controller.select(_job.serverTripId!, option);
@@ -146,103 +136,37 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
     }
   }
 
-  void _openDetail(int index) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => DetailScreen(
-        job: _job,
-        optionIndex: index,
-        onChoose: _remote ? () => _confirm(index) : null,
-        choosing: _choosing,
+  Future<void> _openDetail(int index) async {
+    final action = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute(
+        builder: (_) =>
+            DetailScreen(job: _job, optionIndex: index, onChoose: () => _confirm(index), choosing: _choosing),
       ),
-    ));
+    );
+    // "Lên lịch lại" ở RD-63e đóng màn và trả `redo`: hộp hỏi lại mở ở đây.
+    if (action == 'redo' && mounted) await _redo();
   }
 
-  void _redo() {
-    final state = AppScope.read(context);
-    if (state.running != null) {
+  /// Hỏi lại rồi gửi lượt mới (TASK-085 FR-T085-3, 4). Không đặt lại job cũ: bộ điều khiển có thể đang giữ lượt của
+  /// chuyến khác và chỉ hỏi lại lượt cũ. Phương án cũ chỉ bỏ khi máy chủ nhận lượt mới.
+  Future<void> _redo() async {
+    // RD-63e vẫn bấm được trong lúc đang gửi Chọn: không gửi lượt mới đè lên lựa chọn đang chạy.
+    if (_choosing.value != null) return;
+    if (AppScope.read(context).isPlanning) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.planningOtherTrip)));
       return;
     }
-    _showWishSheet();
-  }
-
-  Future<void> _showWishSheet() async {
-    final wishes = <String>{};
-    final controller = TextEditingController();
-    final result = await showAppSheet<List<String>>(
+    final ok = await showAppDialog(
       context: context,
-      child: StatefulBuilder(
-        builder: (ctx, setSheet) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Text(L10n.optionsWishTitle, style: AppTypography.titleMd)),
-                  IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final w in MockPlanner.wishes)
-                    AppChip(
-                      label: w,
-                      selected: wishes.contains(w),
-                      onPressed: () => setSheet(() => wishes.contains(w) ? wishes.remove(w) : wishes.add(w)),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                minLines: 2,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  hintText: L10n.optionsWishHint,
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Kết quả mới sẽ thay ba phương án này.',
-                style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 12),
-              AppButton(
-                label: L10n.redo,
-                icon: Icons.auto_awesome,
-                block: true,
-                onPressed: () => Navigator.pop(ctx, [...wishes, if (controller.text.trim().isNotEmpty) controller.text.trim()]),
-              ),
-            ],
-          ),
-        ),
-      ),
+      title: L10n.optionsRedoTitle,
+      message: L10n.optionsRedoBodyFor(_job.options.length),
+      cancel: L10n.optionsReview,
+      confirm: L10n.redo,
     );
-    controller.dispose();
-    if (result == null || !mounted) return;
-    _job
-      ..round += 1
-      ..wishes = result;
-    Navigator.of(context).pushReplacement(MaterialPageRoute(
-      builder: (_) => PlanningScreen(draft: _job.draft, existingJob: _restartJob()),
-    ));
-  }
-
-  /// Lượt mới dùng chung chuyến đã tạo, chạy lại màn chờ rồi cập nhật chính job này.
-  PlanningJob _restartJob() {
-    final state = AppScope.read(context);
-    _job
-      ..done = false
-      ..options = const [];
-    state
-      ..running = _job
-      ..results = null;
-    return _job;
+    if (ok != true || !mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => PlanningScreen(draft: _job.draft, serverTripId: _job.serverTripId)),
+    );
   }
 
   Future<void> _flag(int index) async {
@@ -250,7 +174,7 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
     final outcome = await showAppSheet<Result<void>>(
       context: context,
       child: _FlagSheet(
-        send: (reason) => _remote ? _controller.report(option, reason) : Future.value(const Ok(null)),
+        send: (reason) => _controller.report(option, reason),
         failureText: _failureText,
       ),
     );
@@ -268,7 +192,6 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
   Widget build(BuildContext context) {
     final gone = _goneMessage;
     if (gone != null) return _scaffold(title: _title(const []), body: _GoneView(message: gone, onReopen: _reopenTrips));
-    if (!_remote) return _scaffold(title: _title(_job.options), body: _list(_job.options));
 
     final value = ref.watch(planOptionsControllerProvider(_job.jobId!));
     final error = value.hasError && !value.isLoading ? value.error : null;
