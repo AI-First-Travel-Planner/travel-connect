@@ -55,6 +55,7 @@ class PlaceImage extends StatelessWidget {
     'Hà Tiên': 'hatien',
     'Hồ Chí Minh': 'hcm',
     'Sài Gòn': 'hcm',
+    'TP.HCM': 'hcm',
   };
 
   static String keyFor(String place) => _known[place] ?? 'palms';
