@@ -11,3 +11,4 @@ Ghi nhận: Sang chốt "Thêm địa điểm … mỗi cái 1 worktree riêng" 
 - Ghi nhận: Sang chốt "Chip như bản vẽ" (Type B, §11 Q9) → "Ở lại bao lâu?" dùng chip theo artboard, đổi kỳ vọng TC-21 so với bản duyệt sáng 24/12; treo #3 theo `00-authority` §A cho đúng ca này.
 - Ghi nhận: Sang chốt "Cho phép 9 giờ" (§11 Q10) → làm trọn trong một phiếu, có cả gõ để tìm; nới trần 8 giờ một phiếu cho riêng TASK-032.
 - Bỏ nhánh hỏi "Bạn vẫn muốn thêm?" (đưa vào lúc sửa lần 2, chưa ai duyệt): gây mâu thuẫn trong luật đối chiếu; giới hạn còn lại ghi ở §11 A10.
+- Chấm độc lập TASK-032 lần 4: PASS. Code trên nền `app/feat/task-026` (PR #74) và `app/fix/bug-024`.
