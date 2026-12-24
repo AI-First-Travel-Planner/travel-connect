@@ -55,6 +55,17 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 - TASK-051 đọc `GET` theo GĐ1. Các field ở mục A đọc là tuỳ chọn; vắng thì ẩn phần tương ứng, không dùng dữ liệu giả.
 - Nút sửa trên RD-57, RD-63 báo "chưa hỗ trợ" cho tới khi có route ở mục B (phiếu 1.2).
 
+## C. Thời gian từng chặng ở `destination-order` (TASK-083 §13)
+
+**Trạng thái: chờ Sang duyệt trước khi gửi Backend.**
+
+- **Màn cần:** RD-31f, RD-31g, thời gian giữa hai nơi liền nhau.
+- **Hiện có:** `GET /routing/destination-order` (`route-api.md` v0.2 §3.2) chỉ trả tổng của hai thứ tự.
+- **Cần thêm:** số phút của từng chặng liền nhau, cho cả thứ tự đang có và thứ tự đề xuất, tính theo đúng `intercityTransport` đã gửi. Tên field và cấu trúc do backend đề xuất qua CR contract.
+- **Khi thiếu dữ liệu:** cho biết chặng nào thiếu (giá trị `null`) kể cả khi `status` là `insufficient_data`, để app ghi "chưa xác định" đúng chặng đó.
+- **Ràng buộc:** field thêm mới, không đổi field cũ; tổng các chặng bằng tổng đang trả; số phút chưa làm tròn, app làm tròn khi hiện.
+- **Trong lúc chờ:** app ẩn thời gian từng chặng (Sang chốt 24/12). Có contract mới thì mở phiếu riêng để hiện lại.
+
 ## Bổ sung từ TASK-032 (thêm địa điểm vào lịch) · chờ Sang duyệt
 
 > Đối chiếu trên `travel-backend` `47385e4`. App đã ghi lịch bằng `PUT …/itinerary/activities` và tìm nơi bằng `GET /place/destinations/{destinationId}/places`; các phần dưới chưa có đường nào trên staging.

@@ -23,8 +23,11 @@ import 'package:travel_connect/features/trip_create/domain/trip_create_repositor
 import 'package:travel_connect/features/trip_create/domain/trip_input.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
+import 'package:travel_connect/features/trip_create/state/destination_order_controller.dart';
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
+
+import 'support/fake_destination_order_repository.dart';
 
 /// Khung hình điện thoại để trang và tấm trượt đủ chỗ (tránh tràn bố cục ở cỡ mặc định).
 void _test(String description, Future<void> Function(WidgetTester) body) {
@@ -58,7 +61,8 @@ class _CreateRepo implements TripCreateRepository {
 /// màn watch: provider phụ thuộc không tự chuyển sang scope con khi chỉ override repository. `SynchronousFuture`
 /// để danh sách có ngay khung hình đầu như trước TASK-020 (vài test chạm nơi ngay sau `pumpWidget`).
 /// TASK-025: cùng lý do, bộ gửi và danh sách RD-11 được dựng lại trong scope con để đọc repository giả của scope này.
-Widget _host(Widget child, {AppState? state, TripCreateRepository? create}) => appRoot(
+/// TASK-083: thứ tự điểm đến cũng là repository giả ở scope con; bỏ trống [order] thì trả thứ tự đang gửi.
+Widget _host(Widget child, {AppState? state, TripCreateRepository? create, FakeDestinationOrderRepository? order}) => appRoot(
   remoteOverrides,
   child: ProviderScope(
     overrides: [
@@ -66,6 +70,7 @@ Widget _host(Widget child, {AppState? state, TripCreateRepository? create}) => a
       tripCreateRepositoryProvider.overrideWithValue(create ?? _CreateRepo()),
       tripSubmitControllerProvider.overrideWith(TripSubmitController.new),
       tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),
+      destinationOrderRepositoryProvider.overrideWithValue(order ?? FakeDestinationOrderRepository()),
     ],
     child: AppScope(
       state: state ?? AppState(),
@@ -444,10 +449,14 @@ void main() {
 
   group('Thứ tự điểm đến (DestinationOrderScreen)', () {
     _test('thiếu toạ độ: AI đề xuất báo chưa đủ dữ liệu', (tester) async {
-      await tester.pumpWidget(_host(const DestinationOrderScreen(initial: [
-        Destination(name: 'Phú Quốc', province: 'An Giang'),
-        Destination(name: 'Lý Sơn', province: 'Quảng Ngãi'),
-      ])));
+      await tester.pumpWidget(_host(
+        const DestinationOrderScreen(initial: [
+          Destination(name: 'Phú Quốc', province: 'An Giang'),
+          Destination(name: 'Lý Sơn', province: 'Quảng Ngãi'),
+        ]),
+        // TASK-083: thiếu dữ liệu nay do máy chủ báo, không còn suy từ toạ độ.
+        order: FakeDestinationOrderRepository((_, _) => insufficient()),
+      ));
       expect(find.text(L10n.notDetermined), findsWidgets);
 
       await _tap(tester, find.text(L10n.orderAi));
