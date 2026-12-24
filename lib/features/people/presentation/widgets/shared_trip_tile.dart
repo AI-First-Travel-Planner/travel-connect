@@ -24,7 +24,7 @@ class SharedTripTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final at = trip.publishedAt;
+    final at = trip.publishedAt.toLocal();
     final date = '${'${at.day}'.padLeft(2, '0')}/${'${at.month}'.padLeft(2, '0')}/${at.year}';
     // Chuyến không có ảnh thì là thẻ liền, không kẻ đường xé vé.
     final cover = trip.photos.firstOrNull;

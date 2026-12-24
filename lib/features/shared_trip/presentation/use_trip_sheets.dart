@@ -18,12 +18,12 @@ import '../state/shared_trip_controller.dart';
 enum UseTripChoice { copy, openCopy, adjust }
 
 /// Tấm "Dùng lịch này" (RD-10f). Đã chép thì dòng đầu mở lại bản đã chép, không tạo trùng.
-Future<UseTripChoice?> showUseTripSheet(BuildContext context, SharedTripSummary trip) =>
-    showAppSheet<UseTripChoice>(context: context, child: _UseTripSheet(trip: trip));
+Future<UseTripChoice?> showUseTripSheet(BuildContext context, SharedTripSummary trip, {required bool copied}) =>
+    showAppSheet<UseTripChoice>(context: context, child: _UseTripSheet(trip: trip, copied: copied));
 
-/// Tấm hỏi ngày đi, ngân sách, số người; `true` là đã chép xong.
-Future<bool> showCopyTripSheet(BuildContext context, SharedTripSummary trip) async =>
-    await showModalBottomSheet<bool>(
+/// Tấm hỏi ngày đi, ngân sách, số người; trả mã chuyến mới, `null` là chưa chép.
+Future<String?> showCopyTripSheet(BuildContext context, SharedTripSummary trip) =>
+    showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -33,8 +33,7 @@ Future<bool> showCopyTripSheet(BuildContext context, SharedTripSummary trip) asy
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
         child: _CopyTripSheet(trip: trip),
       ),
-    ) ??
-    false;
+    );
 
 /// Ô số: chỉ giữ chữ số, bỏ số 0 đầu; [grouped] thì chấm phân nghìn.
 class DigitsFormatter extends TextInputFormatter {
@@ -127,14 +126,14 @@ class _SheetHeader extends StatelessWidget {
 }
 
 class _UseTripSheet extends StatelessWidget {
-  const _UseTripSheet({required this.trip});
+  const _UseTripSheet({required this.trip, required this.copied});
 
   final SharedTripSummary trip;
+  final bool copied;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final copied = trip.copiedTripId != null;
     void pick(UseTripChoice choice) => Navigator.pop(context, choice);
     return SafeArea(
       top: false,
@@ -282,8 +281,8 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
         );
     if (!mounted || result == null) return;
     switch (result) {
-      case Ok():
-        Navigator.pop(context, true);
+      case Ok(:final value):
+        Navigator.pop(context, value);
       case Err(:final failure):
         setState(() => _error = communityFailureText(context, failure));
     }

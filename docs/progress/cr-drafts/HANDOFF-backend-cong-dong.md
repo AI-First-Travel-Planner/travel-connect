@@ -20,3 +20,9 @@ Bảng tin `for_you`, `following` · bình luận (đọc, viết, xoá, thích)
 
 ## Cần kiểm khi nối
 - OpenAPI ghi `itinerary.days[].activities[]` chỉ có `placeId`, contract ghi có `place {name, type}`. RD-10 cần tên và loại nơi.
+
+## Việc phía app khi nối
+- `lib/core/di/data_overrides.dart`: thay `ref.watch(_communityMock)` của từng cổng bằng repository thật.
+- `lib/app/community_navigator.dart`: `openMyTrip` đổi sang mở `ItineraryScreen.server(tripId: tripId)`; hiện mở danh sách chuyến vì mã trong dữ liệu mẫu không có trên máy chủ.
+- Bình luận mới tải 50 câu gốc đầu, chưa có đường tải tiếp. `fetchPosts` của một người trả cả danh sách, chưa có trang.
+- Báo cáo bài và bình luận đang gửi cứng lý do `offensive`, chờ Sang chốt có thêm bước chọn lý do không.

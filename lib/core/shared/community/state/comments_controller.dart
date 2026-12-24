@@ -219,6 +219,11 @@ class CommentsController extends Notifier<CommentsState> {
   /// Màn đóng trước thì tự gửi và gọi [onClosed] để gỡ nút Hoàn tác.
   void remove(String commentId, {required void Function(Future<Failure?> result) onClosed}) {
     _pendingDeletes[commentId] = onClosed;
+    _hideLocally(commentId);
+  }
+
+  /// Bỏ khỏi danh sách; đang trả lời câu đó hoặc câu trong nhóm của nó thì thôi trả lời.
+  void _hideLocally(String commentId) {
     final replying = state.replyingTo?.commentId;
     final losesReply = replying == commentId ||
         state.threads.any((r) => r.id == commentId && r.replies.any((c) => c.id == replying));
@@ -269,8 +274,7 @@ class CommentsController extends Notifier<CommentsState> {
         .read(communityInteractionsProvider.notifier)
         .report(ReportTarget.comment, commentId, ReportReason.offensive);
     if (failure == null && ref.mounted) {
-      state = state.copyWith(removed: {...state.removed, commentId});
-      _syncCount();
+      _hideLocally(commentId);
     }
     return failure;
   }

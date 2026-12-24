@@ -40,12 +40,12 @@ abstract interface class FeedRepository {
 
   /// Chuyến chưa đi xong để thêm nơi vào phần chưa xếp giờ. Thêm và gỡ chưa có trên staging.
   Future<Result<List<TripPick>>> fetchTripsForPlace(String placeId);
-  Future<Result<void>> addPlaceToTrip({required String placeId, required String tripId});
+  Future<Result<void>> addPlaceToTrip({required String placeId, required String tripId, required String idempotencyKey});
   Future<Result<void>> removePlaceFromTrip({required String placeId, required String tripId});
 
   /// Gửi bài cho bạn bè hoặc nhóm (`chat.md`). Chưa có trên staging.
   Future<Result<List<SendTarget>>> fetchSendTargets();
-  Future<Result<void>> sendPost(String postId, List<String> targetIds);
+  Future<Result<void>> sendPost(String postId, List<String> targetIds, {required String idempotencyKey});
 }
 
 /// Người khác, theo dõi, ẩn, chặn, báo cáo (`profile.md`, `safety.md`).
@@ -80,7 +80,7 @@ abstract interface class PeopleRepository {
 
   /// Chuyến của mình để mời người này; mời và thu lại lời mời. Chưa có trên staging.
   Future<Result<List<TripPick>>> fetchTripsToInvite(String accountId);
-  Future<Result<void>> inviteToTrip({required String accountId, required String tripId});
+  Future<Result<void>> inviteToTrip({required String accountId, required String tripId, required String idempotencyKey});
   Future<Result<void>> cancelInvite({required String accountId, required String tripId});
 }
 

@@ -191,7 +191,7 @@ class _SheetHandle extends StatelessWidget {
           onTap: () => Navigator.of(context).pop(),
           child: SizedBox(
             width: AppSize.touchMin * 2,
-            height: AppSize.touchMin - AppSpace.s3,
+            height: AppSize.touchMin,
             child: Center(
               child: Container(
                 width: 44,

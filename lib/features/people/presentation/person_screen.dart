@@ -180,9 +180,12 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
     if (!posts.hasValue) {
       return [
         SliverToBoxAdapter(
-          child: posts.hasError && !posts.isLoading
-              ? StateView.failure(posts.error!, onRetry: () => ref.invalidate(personPostsProvider(_id)))
-              : const StateView.loading(),
+          child: !posts.hasError || posts.isLoading
+              ? const StateView.loading()
+              // Máy chủ chưa có thì thử lại cũng vô ích.
+              : posts.error is UnsupportedFailure
+                  ? StateView.empty(message: l10n.communityUnsupported)
+                  : StateView.failure(posts.error!, onRetry: () => ref.invalidate(personPostsProvider(_id))),
         ),
       ];
     }

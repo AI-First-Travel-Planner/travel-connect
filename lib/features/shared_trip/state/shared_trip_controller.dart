@@ -4,6 +4,7 @@ import '../../../core/network/uuid_v7.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/community/domain/community_models.dart';
+import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 
 /// Hôm nay, không kèm giờ. Test gắn ngày cố định để không phụ thuộc ngày chạy.
@@ -44,7 +45,7 @@ class TripTranslationController extends Notifier<TripTranslation> {
     }
     if (_busy) return null;
     _busy = true;
-    final result = await ref.read(feedRepositoryProvider).translate(sharedTripId);
+    final result = await ref.read(communityInteractionsProvider.notifier).translate(sharedTripId);
     _busy = false;
     if (!ref.mounted) return null;
     switch (result) {
@@ -84,8 +85,8 @@ class CopyTripController extends Notifier<bool> {
   @override
   bool build() => false;
 
-  /// `null` là bỏ qua vì lượt trước chưa xong.
-  Future<Result<void>?> submit({required String startDate, required int budgetVnd, int? travelerCount}) async {
+  /// Trả mã chuyến mới; `null` là bỏ qua vì lượt trước chưa xong.
+  Future<Result<String>?> submit({required String startDate, required int budgetVnd, int? travelerCount}) async {
     if (state) return null;
     state = true;
     final result = await ref.read(sharedTripRepositoryProvider).copyTrip(
@@ -98,10 +99,10 @@ class CopyTripController extends Notifier<bool> {
     if (!ref.mounted) return null;
     state = false;
     switch (result) {
-      case Ok():
+      case Ok(:final value):
         // Tải lại để có `copiedTripId` và số lượt dùng mới.
         ref.invalidate(sharedTripProvider(sharedTripId));
-        return const Ok(null);
+        return Ok(value.tripId);
       case Err(:final failure):
         return Err(failure);
     }

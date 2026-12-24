@@ -470,7 +470,7 @@ class _PlaceCard extends ConsumerWidget {
   }
 
   static String _km(double km) =>
-      km == km.roundToDouble() ? '${km.round()}' : km.toStringAsFixed(1).replaceAll('.', ',');
+      km == km.roundToDouble() ? '${km.round()}' : km.toStringAsFixed(1);
 
   static String _thousands(int n) =>
       '$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => '.');

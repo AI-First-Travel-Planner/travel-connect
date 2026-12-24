@@ -39,7 +39,7 @@ class _UnsupportedRepo extends MockCommunityRepository {
   _UnsupportedRepo() : super(latency: Duration.zero);
 
   @override
-  Future<Result<void>> inviteToTrip({required String accountId, required String tripId}) async =>
+  Future<Result<void>> inviteToTrip({required String accountId, required String tripId, required String idempotencyKey}) async =>
       const Err(UnsupportedFailure());
 }
 

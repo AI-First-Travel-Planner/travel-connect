@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/widgets/app_button.dart';
 
 import '../../support/fake_community_navigator.dart';
@@ -38,6 +39,30 @@ class _CopySpy extends MockCommunityRepository {
   }
 }
 
+/// Chép được nhưng tải lại chuyến sau đó thì mất mạng.
+class _ReloadFailsRepo extends MockCommunityRepository {
+  _ReloadFailsRepo() : super(latency: Duration.zero);
+
+  bool _copied = false;
+
+  @override
+  Future<Result<({String tripId, bool isNew})>> copyTrip(
+    String sharedTripId, {
+    required String startDate,
+    required int budgetVnd,
+    int? travelerCount,
+    required String idempotencyKey,
+  }) {
+    _copied = true;
+    return super.copyTrip(sharedTripId,
+        startDate: startDate, budgetVnd: budgetVnd, travelerCount: travelerCount, idempotencyKey: idempotencyKey);
+  }
+
+  @override
+  Future<Result<SharedTripDetail>> fetchSharedTrip(String sharedTripId) async =>
+      _copied ? const Err(OfflineFailure()) : await super.fetchSharedTrip(sharedTripId);
+}
+
 final _submit = find.widgetWithText(AppButton, 'Chép lịch này');
 final _budget = find.byKey(const Key('sharedTripBudgetField'));
 final _date = find.byKey(const Key('sharedTripDateField'));
@@ -53,6 +78,20 @@ Future<void> _openCopyForm(WidgetTester tester) async {
 void main() {
   late FakeCommunityNavigator navigator;
   setUp(() => navigator = FakeCommunityNavigator());
+
+  testWidgets('chép xong mà tải lại lỗi thì vẫn mở được chuyến đã chép, không hỏi chép lại', (tester) async {
+    await pumpTrip(tester, _ReloadFailsRepo(), navigator, 't1');
+    await _openCopyForm(tester);
+    await tester.enterText(_budget, '3000000');
+    await tester.pump();
+    await tapVisible(tester, _submit);
+
+    await tapVisible(tester, find.text('Dùng lịch này'));
+    expect(find.text('Chép nguyên lịch'), findsNothing);
+    await tester.tap(find.text('Mở chuyến đã chép'));
+    await tester.pumpAndSettle();
+    expect(navigator.calls, ['my-trip:copy-t1']);
+  });
 
   testWidgets('tấm Dùng lịch này có hai lựa chọn kèm tên chuyến', (tester) async {
     await pumpTrip(tester, newRepo(), navigator, 't1');

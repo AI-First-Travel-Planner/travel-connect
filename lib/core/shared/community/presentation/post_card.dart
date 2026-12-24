@@ -140,7 +140,7 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
     if (_translating) return;
     _translating = true;
     final id = _post.id;
-    final result = await ref.read(feedRepositoryProvider).translate(id);
+    final result = await ref.read(communityInteractionsProvider.notifier).translate(id);
     _translating = false;
     if (!mounted || id != _post.id) return;
     switch (result) {

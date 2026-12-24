@@ -28,10 +28,10 @@ class _Repository extends MockCommunityRepository {
   }
 
   @override
-  Future<Result<void>> sendPost(String postId, List<String> targetIds) async {
+  Future<Result<void>> sendPost(String postId, List<String> targetIds, {required String idempotencyKey}) async {
     sent = targetIds;
     await sendGate?.future;
-    return super.sendPost(postId, targetIds);
+    return super.sendPost(postId, targetIds, idempotencyKey: idempotencyKey);
   }
 }
 

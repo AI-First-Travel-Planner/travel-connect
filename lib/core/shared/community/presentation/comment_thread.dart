@@ -21,8 +21,7 @@ import 'community_widgets.dart';
 const double _avatarSize = 40;
 const double _replyAvatarSize = 32;
 
-/// Snackbar có Hoàn tác, tự đóng. `showCommunitySnack` có nút thì không tự đóng (`persist` mặc định),
-/// còn ở đây hết hạn Hoàn tác là một mốc phải xảy ra.
+/// Snackbar có Hoàn tác trên [messenger] lấy từ trước, dùng khi màn gọi có thể đã đóng; tự đóng khi hết giờ.
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnack(
   ScaffoldMessengerState messenger, {
   required String text,

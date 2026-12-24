@@ -283,7 +283,7 @@ class MockCommunityRepository implements FeedRepository, PeopleRepository, Share
       tripId: t.tripId, title: t.title, startDate: t.startDate, endDate: t.endDate, cover: t.cover, state: state);
 
   @override
-  Future<Result<void>> addPlaceToTrip({required String placeId, required String tripId}) => _reply(() {
+  Future<Result<void>> addPlaceToTrip({required String placeId, required String tripId, required String idempotencyKey}) => _reply(() {
         _tripsWithPlace.add((tripId, placeId));
         return const Ok(null);
       });
@@ -302,7 +302,7 @@ class MockCommunityRepository implements FeedRepository, PeopleRepository, Share
       ]));
 
   @override
-  Future<Result<void>> sendPost(String postId, List<String> targetIds) => _reply(() => const Ok(null));
+  Future<Result<void>> sendPost(String postId, List<String> targetIds, {required String idempotencyKey}) => _reply(() => const Ok(null));
 
   // ---- PeopleRepository ----
 
@@ -406,7 +406,7 @@ class MockCommunityRepository implements FeedRepository, PeopleRepository, Share
       ]));
 
   @override
-  Future<Result<void>> inviteToTrip({required String accountId, required String tripId}) => _reply(() {
+  Future<Result<void>> inviteToTrip({required String accountId, required String tripId, required String idempotencyKey}) => _reply(() {
         _invited.add((tripId, accountId));
         return const Ok(null);
       });

@@ -6,6 +6,7 @@ import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/domain/community_repository.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/community/state/request_keys.dart';
 
 // Mỗi phần tải riêng để một phần lỗi không kéo hỏng cả trang.
 // Tắt tự thử lại: màn có nút Thử lại.
@@ -66,12 +67,18 @@ List<FeedPost> personVisiblePosts(List<FeedPost> posts, CommunityInteractions in
 
 /// Mời và thu lại lời mời; màn chỉ nhận [Failure] để báo, `null` là xong.
 class PersonInvites {
-  const PersonInvites(this._repository);
+  PersonInvites(this._repository);
 
   final PeopleRepository _repository;
+  final _keys = RequestKeys();
 
-  Future<Failure?> invite(String accountId, String tripId) async =>
-      _failureOf(await _repository.inviteToTrip(accountId: accountId, tripId: tripId));
+  Future<Failure?> invite(String accountId, String tripId) async {
+    final payload = (accountId, tripId);
+    final failure = _failureOf(
+        await _repository.inviteToTrip(accountId: accountId, tripId: tripId, idempotencyKey: _keys.of(payload)));
+    if (failure == null) _keys.done(payload);
+    return failure;
+  }
 
   Future<Failure?> cancel(String accountId, String tripId) async =>
       _failureOf(await _repository.cancelInvite(accountId: accountId, tripId: tripId));

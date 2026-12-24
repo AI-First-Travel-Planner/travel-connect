@@ -8,3 +8,29 @@ Treo: quy ước không giả/mock trong `lib/` (Sang chốt 22/12), chỉ cho b
 - Test viết cùng lúc với mã, không có bước đỏ trước (Sang cho gộp ở cỡ M, nhưng bước thấy đỏ bị thiếu).
 - Kiểm: `flutter analyze` sạch; `flutter test --no-pub test/core/shared/community test/trip_create_widget_test.dart` 49 qua.
 - Dữ liệu mẫu đang chạy ở mọi bản: BLOCKERS B-17. Phần staging thiếu: `cr-drafts/HANDOFF-backend-cong-dong.md`.
+
+## TASK-090 · RD-60 Khám phá
+- Ba tab, thẻ bài dùng chung, ẩn và hoàn tác, báo cáo, tải trang tiếp. `test(` e1d09e6 đỏ trước, `feat(` 8d6b1df.
+- Khác design: phông chữ, avatar một màu, không có chấm đỏ ở Cộng đồng, tab đầu cố định "Đà Nẵng".
+
+## TASK-091 · RD-09 Bài đăng và bình luận
+- Tấm bình luận, bài đầy đủ, gửi bài, thêm nơi vào chuyến. `test(` e3d6780 đỏ trước, `feat(` 227819b, sửa thêm b7586bd.
+- Xoá bình luận chỉ gọi máy chủ khi hết giờ Hoàn tác. App bị tắt trong lúc đó thì lệnh xoá mất.
+
+## TASK-092 · RD-08 Trang người khác
+- `test(` 834dc58 đỏ trước, `feat(` e716102. Chưa có bản đồ thành phố, đang hiện chip tên.
+
+## TASK-093 · RD-10 Chuyến được chia sẻ
+- `test(` 21edb09 đỏ trước, `feat(` 50805c2. Chép xong thì ở lại màn và báo snackbar; page spec RD-10g mở chuyến mới kèm Hoàn tác, chưa làm.
+- Ghi "Ước tính" thay "Đã chi", chờ Sang chốt.
+
+## Gộp và review
+- Bốn nhánh gộp vào `app/feat/cong-dong-nen`, không xung đột.
+- Điều hướng: thêm `openMyTrip`, `openCreateTrip`. Ba kỳ vọng test đổi từ `my-trips` sang `my-trip:…`, `create-trip` vì `my-trips` chỉ là đường tạm lúc lớp điều hướng còn thiếu (page spec RD-08). `openMyTrip` trong app vẫn mở danh sách chuyến tới khi nối backend.
+- Review lần 1: không có mục chặn, 9 mục nên sửa; 091 đạt, 089, 090, 092, 093 phải sửa. Đã sửa, mỗi lỗi hành vi có test đỏ trước:
+  - RD-10: snackbar ẩn chuyến tự đóng; quay lại sớm không đóng nhầm màn dưới; vừa chép xong không hỏi chép lại.
+  - Hết phiên đăng nhập thì bỏ trạng thái cộng đồng của người trước (`communitySessionProvider`).
+  - Ẩn, tải lại rồi Hoàn tác thì bài trở lại; bảng tin chỉ tải lại sau khi máy chủ ghi xong.
+  - Bỏ chặn khi lệnh chặn chưa xong thì gửi nối tiếp, không báo xong khi chưa gửi.
+  - `addPlaceToTrip`, `sendPost`, `inviteToTrip` có `idempotencyKey`; gửi lại giữ khoá, kể cả báo cáo.
+- Còn lại, ghi ở handoff: chưa phân trang bình luận gốc (quá 50) và bài của một người.

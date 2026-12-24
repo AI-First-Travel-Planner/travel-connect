@@ -1,10 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../network/uuid_v7.dart';
 import '../../../result/failure.dart';
 import '../../../result/result.dart';
 import '../domain/community_models.dart';
 import 'community_providers.dart';
+import 'request_keys.dart';
 
 /// Thích, lưu, theo dõi, ẩn, chặn trong phiên, đè lên dữ liệu đã tải: thích ở RD-09 thì RD-60 đổi theo mà không tải lại.
 class CommunityInteractions {
@@ -16,6 +18,8 @@ class CommunityInteractions {
     this.hiddenPosts = const {},
     this.hiddenAuthors = const {},
     this.blocked = const {},
+    this.followRevision = 0,
+    this.hideRevision = 0,
   });
 
   final Map<String, ({bool isLiked, int likeCount})> likes;
@@ -27,6 +31,10 @@ class CommunityInteractions {
   final Map<String, bool> hiddenPosts;
   final Map<String, bool> hiddenAuthors;
   final Map<String, bool> blocked;
+
+  /// Tăng khi máy chủ đã ghi xong; bảng tin nghe hai số này để không tải lại trước lệnh ghi.
+  final int followRevision;
+  final int hideRevision;
 
   bool isLiked(FeedPost p) => likes[p.id]?.isLiked ?? p.isLiked;
   int likeCount(FeedPost p) => likes[p.id]?.likeCount ?? p.likeCount;
@@ -48,6 +56,8 @@ class CommunityInteractions {
     Map<String, bool>? hiddenPosts,
     Map<String, bool>? hiddenAuthors,
     Map<String, bool>? blocked,
+    int? followRevision,
+    int? hideRevision,
   }) =>
       CommunityInteractions(
         likes: likes ?? this.likes,
@@ -57,6 +67,8 @@ class CommunityInteractions {
         hiddenPosts: hiddenPosts ?? this.hiddenPosts,
         hiddenAuthors: hiddenAuthors ?? this.hiddenAuthors,
         blocked: blocked ?? this.blocked,
+        followRevision: followRevision ?? this.followRevision,
+        hideRevision: hideRevision ?? this.hideRevision,
       );
 }
 
@@ -65,24 +77,30 @@ final communityInteractionsProvider =
 
 /// Mọi thao tác đổi ngay trên màn, lỗi thì trả lại như cũ và trả [Failure] cho màn báo; `null` là xong.
 class CommunityInteractionsController extends Notifier<CommunityInteractions> {
-  final _busy = <String>{};
+  final _running = <String, Future<void>>{};
+  final _reportKeys = RequestKeys();
+
+  /// Đổi mỗi lần dựng lại, để kết quả của tài khoản trước không ghi vào trạng thái mới.
+  Object _session = Object();
 
   @override
   CommunityInteractions build() {
-    // Đổi tài khoản thì cổng dữ liệu dựng lại, trạng thái của người trước không được giữ.
+    ref.watch(communitySessionProvider);
     ref.watch(feedRepositoryProvider);
     ref.watch(peopleRepositoryProvider);
-    _busy.clear();
+    _session = Object();
+    _running.clear();
     return const CommunityInteractions();
   }
 
   Future<Failure?> toggleLike(FeedPost post) => _once('like:${post.id}', () async {
+        final session = _session;
         final before = state.likes[post.id];
         final liked = !state.isLiked(post);
         final count = state.likeCount(post) + (liked ? 1 : -1);
         _setLike(post.id, (isLiked: liked, likeCount: count < 0 ? 0 : count));
         final result = await ref.read(feedRepositoryProvider).setLiked(post.id, liked);
-        if (!ref.mounted) return null;
+        if (!_isCurrent(session)) return null;
         switch (result) {
           case Ok(:final value):
             _setLike(post.id, value);
@@ -92,6 +110,8 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
             return failure;
         }
       });
+
+  bool _isCurrent(Object session) => ref.mounted && identical(session, _session);
 
   void _setLike(String id, ({bool isLiked, int likeCount})? value) =>
       state = state.copyWith(likes: _with(state.likes, id, value));
@@ -108,7 +128,8 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
       (m) => state.copyWith(follows: m),
       accountId,
       following,
-      () => ref.read(peopleRepositoryProvider).setFollowing(accountId, following));
+      () => ref.read(peopleRepositoryProvider).setFollowing(accountId, following),
+      confirmed: (s) => s.copyWith(followRevision: s.followRevision + 1));
 
   Future<Failure?> setPostHidden(String postId, bool hidden) => _flag(
       'hide:$postId',
@@ -116,7 +137,9 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
       (m) => state.copyWith(hiddenPosts: m),
       postId,
       hidden,
-      () => ref.read(peopleRepositoryProvider).setPostHidden(postId, hidden));
+      () => ref.read(peopleRepositoryProvider).setPostHidden(postId, hidden),
+      confirmed: _hideConfirmed,
+      queue: true);
 
   Future<Failure?> setAuthorHidden(String accountId, bool hidden) => _flag(
       'mute:$accountId',
@@ -124,23 +147,48 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
       (m) => state.copyWith(hiddenAuthors: m),
       accountId,
       hidden,
-      () => ref.read(peopleRepositoryProvider).setAuthorHidden(accountId, hidden));
+      () => ref.read(peopleRepositoryProvider).setAuthorHidden(accountId, hidden),
+      confirmed: _hideConfirmed,
+      queue: true);
 
   /// Chặn thì bỏ theo dõi luôn; bỏ chặn không tự theo dõi lại (AC-KP-69.2).
   Future<Failure?> setBlocked(String accountId, bool blocked) async {
     final failure = await _flag('block:$accountId', () => state.blocked, (m) => state.copyWith(blocked: m), accountId,
-        blocked, () => ref.read(peopleRepositoryProvider).setBlocked(accountId, blocked));
-    if (failure == null && blocked && ref.mounted) {
-      state = state.copyWith(follows: _with(state.follows, accountId, false));
-    }
+        blocked, () => ref.read(peopleRepositoryProvider).setBlocked(accountId, blocked),
+        confirmed: (s) => _hideConfirmed(blocked ? s.copyWith(follows: _with(s.follows, accountId, false)) : s),
+        queue: true);
     return failure;
   }
 
+  static CommunityInteractions _hideConfirmed(CommunityInteractions s) => s.copyWith(hideRevision: s.hideRevision + 1);
+
   Future<Failure?> report(ReportTarget target, String targetId, ReportReason reason) async {
+    final payload = (target, targetId, reason);
     final result = await ref
         .read(peopleRepositoryProvider)
-        .report(target: target, targetId: targetId, reason: reason, idempotencyKey: generateUuidV7());
-    return switch (result) { Ok() => null, Err(:final failure) => failure };
+        .report(target: target, targetId: targetId, reason: reason, idempotencyKey: _reportKeys.of(payload));
+    switch (result) {
+      case Ok():
+        _reportKeys.done(payload);
+        return null;
+      case Err(:final failure):
+        return failure;
+    }
+  }
+
+  Future<Result<String>> translate(String postId) => ref.read(feedRepositoryProvider).translate(postId);
+
+  /// Vừa tải lại từ máy chủ thì số thích, số bình luận trong phiên theo số mới; bài đang gửi lượt thích thì để nguyên.
+  void acceptServerCounts(Iterable<FeedPost> posts) {
+    final likes = Map.of(state.likes);
+    final comments = Map.of(state.commentCounts);
+    for (final p in posts) {
+      if (likes.containsKey(p.id) && !_running.containsKey('like:${p.id}')) {
+        likes[p.id] = (isLiked: p.isLiked, likeCount: p.likeCount);
+      }
+      if (comments.containsKey(p.id)) comments[p.id] = p.commentCount;
+    }
+    state = state.copyWith(likes: likes, commentCounts: comments);
   }
 
   /// Màn bình luận báo số mới sau khi viết, xoá.
@@ -153,27 +201,40 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
     CommunityInteractions Function(Map<String, bool>) write,
     String id,
     bool value,
-    Future<Result<Object?>> Function() send,
-  ) =>
-      _once(key, () async {
+    Future<Result<Object?>> Function() send, {
+    CommunityInteractions Function(CommunityInteractions)? confirmed,
+    bool queue = false,
+  }) =>
+      _once(key, queue: queue, () async {
+        final session = _session;
         final before = read()[id];
         state = write(_with(read(), id, value));
         final result = await send();
-        if (!ref.mounted) return null;
+        if (!_isCurrent(session)) return null;
         if (result case Err(:final failure)) {
           state = write(_with(read(), id, before));
           return failure;
         }
+        if (confirmed != null) state = confirmed(state);
         return null;
       });
 
-  /// Bấm dồn khi lượt trước chưa xong thì bỏ qua, tránh hai lời gọi về ngược thứ tự.
-  Future<Failure?> _once(String key, Future<Failure?> Function() run) async {
-    if (!_busy.add(key)) return null;
+  /// Không để hai lời gọi cùng loại về ngược thứ tự. Bấm dồn khi lượt trước chưa xong thì bỏ qua; [queue] thì chờ rồi
+  /// gửi tiếp, dùng cho ẩn và chặn vì màn báo "đã xong" ngay sau đó.
+  Future<Failure?> _once(String key, Future<Failure?> Function() run, {bool queue = false}) async {
+    final session = _session;
+    while (_running[key] != null) {
+      if (!queue) return null;
+      await _running[key];
+      if (!_isCurrent(session)) return null;
+    }
+    final done = Completer<void>();
+    _running[key] = done.future;
     try {
       return await run();
     } finally {
-      _busy.remove(key);
+      if (identical(_running[key], done.future)) _running.remove(key);
+      done.complete();
     }
   }
 }

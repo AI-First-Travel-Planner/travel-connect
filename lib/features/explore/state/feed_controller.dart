@@ -32,42 +32,54 @@ class FeedController extends AsyncNotifier<FeedState> {
   /// Máy chủ bỏ bài đã ẩn khỏi trang, nên phải trừ chúng khi tính vị trí trang tiếp.
   int _offset(List<FeedPost> items) => items.where(ref.read(communityInteractionsProvider).isVisible).length;
 
+  /// Bài, người đang ẩn lúc gửi lời gọi: máy chủ không trả về, nên bỏ ẩn thì phải tải lại mới thấy.
+  Set<String> _missing = {};
+
+  /// Tăng mỗi lần dựng lại, để kết quả của lần kéo trước đó không đè lên.
+  int _generation = 0;
+
   @override
   Future<FeedState> build() async {
+    _generation++;
     final repository = ref.watch(feedRepositoryProvider);
     // Theo dõi thêm hoặc bỏ theo dõi thì tab Bạn bè đổi bài.
-    if (tab == FeedTab.following) ref.watch(communityInteractionsProvider.select((s) => s.follows));
-    _reloadOnUnhide();
+    if (tab == FeedTab.following) ref.watch(communityInteractionsProvider.select((s) => s.followRevision));
+    ref.listen(communityInteractionsProvider.select((s) => s.hideRevision), (_, _) => _reloadIfShownAgain());
+    _missing = _hiddenNow();
     return switch (await repository.fetchFeed(tab)) {
       Ok(:final value) => FeedState(items: value.items, total: value.total),
       Err(:final failure) => throw failure,
     };
   }
 
-  /// Tải lúc đang ẩn thì trang không có bài đó; Hoàn tác phải tải lại mới thấy.
-  void _reloadOnUnhide() {
-    Set<String> hidden(CommunityInteractions s) => {
-          for (final e in s.hiddenPosts.entries)
-            if (e.value) 'post:${e.key}',
-          for (final e in s.hiddenAuthors.entries)
-            if (e.value) 'author:${e.key}',
-          for (final e in s.blocked.entries)
-            if (e.value) 'block:${e.key}',
-        };
-    final atLoad = hidden(ref.read(communityInteractionsProvider));
-    if (atLoad.isEmpty) return;
-    ref.listen(communityInteractionsProvider, (_, next) {
-      if (!hidden(next).containsAll(atLoad)) ref.invalidateSelf();
-    });
+  Set<String> _hiddenNow() {
+    final s = ref.read(communityInteractionsProvider);
+    return {
+      for (final e in s.hiddenPosts.entries)
+        if (e.value) 'post:${e.key}',
+      for (final e in s.hiddenAuthors.entries)
+        if (e.value) 'author:${e.key}',
+      for (final e in s.blocked.entries)
+        if (e.value) 'block:${e.key}',
+    };
+  }
+
+  void _reloadIfShownAgain() {
+    if (!_hiddenNow().containsAll(_missing)) ref.invalidateSelf();
   }
 
   /// Kéo để tải lại. Lỗi mà đang có bài thì giữ bài và trả [Failure] cho màn báo.
   Future<Failure?> refresh() async {
+    final generation = _generation;
+    final hidden = _hiddenNow();
     final result = await ref.read(feedRepositoryProvider).fetchFeed(tab);
-    if (!ref.mounted) return null;
+    if (!ref.mounted || generation != _generation) return null;
     switch (result) {
       case Ok(:final value):
         state = AsyncData(FeedState(items: value.items, total: value.total));
+        ref.read(communityInteractionsProvider.notifier).acceptServerCounts(value.items);
+        _missing = hidden;
+        _reloadIfShownAgain();
         return null;
       case Err(:final failure):
         return failure;
@@ -79,6 +91,7 @@ class FeedController extends AsyncNotifier<FeedState> {
     if (current == null || current.loadingMore || current.items.length >= current.total) return;
     final loading = FeedState(items: current.items, total: current.total, loadingMore: true);
     state = AsyncData(loading);
+    final hidden = _hiddenNow().difference({for (final p in current.items) 'post:${p.id}'});
     final result = await ref.read(feedRepositoryProvider).fetchFeed(tab, offset: _offset(current.items));
     // Trong lúc chờ đã tải lại cả bảng tin thì bỏ trang cũ.
     if (!ref.mounted || !identical(state.value, loading)) return;
@@ -89,6 +102,8 @@ class FeedController extends AsyncNotifier<FeedState> {
         final items = [...current.items, ...added];
         // Trang không thêm bài nào thì coi như hết, tránh hỏi mãi.
         state = AsyncData(FeedState(items: items, total: added.isEmpty ? items.length : value.total));
+        _missing = {..._missing, ...hidden};
+        _reloadIfShownAgain();
       case Err(:final failure):
         state = AsyncData(FeedState(items: current.items, total: current.total, moreFailure: failure));
     }

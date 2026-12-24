@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +15,19 @@ import 'package:travel_connect/features/shared_trip/presentation/shared_trip_scr
 import 'package:travel_connect/features/shared_trip/state/shared_trip_controller.dart';
 
 import '../../support/fake_community_navigator.dart';
+
+/// Giữ lệnh ẩn tới khi [gate] mở.
+class _SlowHideRepo extends MockCommunityRepository {
+  _SlowHideRepo() : super(latency: Duration.zero);
+
+  final gate = Completer<void>();
+
+  @override
+  Future<Result<void>> setPostHidden(String postId, bool hidden) async {
+    await gate.future;
+    return super.setPostHidden(postId, hidden);
+  }
+}
 
 /// Mở RD-10 đè lên một màn trống để nút quay lại có chỗ về.
 Future<void> pumpTrip(
@@ -217,6 +232,56 @@ void main() {
     expect(find.byIcon(AppIcons.heartFill), findsNothing);
     expect(find.text('11'), findsOneWidget);
     expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('quay lại trước khi ẩn xong thì không đóng thêm màn trước, vẫn Hoàn tác được', (tester) async {
+    final repo = _SlowHideRepo();
+    await pumpTrip(tester, repo, navigator, 'mine');
+    // Có một màn ở dưới để thấy được nếu bị đóng nhầm.
+    tester.state<NavigatorState>(find.byType(Navigator)).push(
+        MaterialPageRoute<void>(builder: (_) => const SharedTripScreen(sharedTripId: 't1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(AppIcons.dotsThree));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ẩn chuyến này'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(AppIcons.arrowLeft));
+    await tester.pump();
+    repo.gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mở lịch trình'), findsOneWidget);
+    expect(find.text('Đã ẩn chuyến này'), findsOneWidget);
+    expect(find.text('Hoàn tác'), findsOneWidget);
+  });
+
+  testWidgets('đã rời hẳn màn mà ẩn mới xong thì vẫn báo và Hoàn tác được', (tester) async {
+    final repo = _SlowHideRepo();
+    await pumpTrip(tester, repo, navigator, 't1');
+    await tester.tap(find.byIcon(AppIcons.dotsThree));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ẩn chuyến này'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(AppIcons.arrowLeft));
+    await tester.pumpAndSettle();
+    repo.gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đã ẩn chuyến này'), findsOneWidget);
+    expect(find.text('Hoàn tác'), findsOneWidget);
+  });
+
+  testWidgets('snackbar ẩn chuyến tự đóng', (tester) async {
+    await pumpTrip(tester, newRepo(), navigator, 't1');
+    await tester.tap(find.byIcon(AppIcons.dotsThree));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ẩn chuyến này'));
+    await tester.pumpAndSettle();
+    expect(find.text('Đã ẩn chuyến này'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Đã ẩn chuyến này'), findsNothing);
   });
 
   testWidgets('ẩn chuyến thì quay lại màn trước, Hoàn tác bỏ ẩn', (tester) async {

@@ -50,6 +50,9 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
   bool _past = false;
   bool _brief = false;
 
+  /// Mã chuyến vừa chép, dùng ngay khi chưa tải lại được chuyến.
+  String? _copiedTripId;
+
   String get _id => widget.sharedTripId;
 
   @override
@@ -78,32 +81,31 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
     final interactions = ref.read(communityInteractionsProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
     final l10n = context.l10n;
     Future<Failure?> set(bool hidden) => wholeAuthor
         ? interactions.setAuthorHidden(trip.author.accountId, hidden)
         : interactions.setPostHidden(trip.id, hidden);
 
     final failure = await set(true);
-    if (!mounted) return;
     if (failure != null) {
-      showCommunitySnack(context, communityFailureText(context, failure));
+      if (mounted) showCommunitySnack(context, communityFailureText(context, failure));
       return;
     }
-    navigator.maybePop();
-    // Màn đã đóng nên dùng messenger lấy từ trước.
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(wholeAuthor ? l10n.communityAuthorHidden(trip.author.displayName) : l10n.sharedTripHidden),
-        action: SnackBarAction(
-          label: l10n.communityUndo,
-          onPressed: () async {
-            if (await set(false) != null) {
-              messenger.showSnackBar(SnackBar(content: Text(l10n.communityActionFailed)));
-            }
-          },
-        ),
-      ));
+    // Đã bấm quay lại trong lúc chờ thì không đóng thêm màn dưới.
+    if (route?.isCurrent ?? false) navigator.pop();
+    if (!messenger.mounted) return;
+    showUndoSnack(
+      messenger,
+      text: wholeAuthor ? l10n.communityAuthorHidden(trip.author.displayName) : l10n.sharedTripHidden,
+      undoLabel: l10n.communityUndo,
+      onUndo: () async {
+        final undone = await set(false);
+        if (undone != null && messenger.mounted) {
+          messenger.showSnackBar(SnackBar(content: Text(communityFailureText(messenger.context, undone))));
+        }
+      },
+    );
   }
 
   Future<void> _report(SharedTripSummary trip) async {
@@ -119,15 +121,16 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
   }
 
   Future<void> _useTrip(SharedTripSummary trip) async {
-    final choice = await showUseTripSheet(context, trip);
+    final copiedTripId = _copiedTripId ?? trip.copiedTripId;
+    final choice = await showUseTripSheet(context, trip, copied: copiedTripId != null);
     if (!mounted || choice == null) return;
     switch (choice) {
       case UseTripChoice.copy:
-        if (await showCopyTripSheet(context, trip) && mounted) {
-          showCommunitySnack(context, context.l10n.sharedTripCopied);
-        }
+        final copied = await showCopyTripSheet(context, trip);
+        if (copied == null || !mounted) return;
+        _copiedTripId = copied;
+        showCommunitySnack(context, context.l10n.sharedTripCopied);
       case UseTripChoice.openCopy:
-        final copiedTripId = trip.copiedTripId;
         final navigator = ref.read(communityNavigatorProvider);
         await (copiedTripId == null ? navigator.openMyTrips(context) : navigator.openMyTrip(context, copiedTripId));
       case UseTripChoice.adjust:
@@ -207,10 +210,9 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlay,
       child: Scaffold(
-        body: Column(
-          children: [
-            Expanded(
-              child: Stack(
+        // Snackbar nằm trên ô viết, không che chữ đang gõ.
+        bottomNavigationBar: CommentComposer(post: post, focusNode: _composer),
+        body: Stack(
                 children: [
                   SingleChildScrollView(
                     key: const Key('sharedTripScroll'),
@@ -316,10 +318,6 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
                   ),
                   Positioned(top: 0, left: 0, right: 0, child: _topBar(context, trip)),
                 ],
-              ),
-            ),
-            CommentComposer(post: post, focusNode: _composer),
-          ],
         ),
       ),
     );
