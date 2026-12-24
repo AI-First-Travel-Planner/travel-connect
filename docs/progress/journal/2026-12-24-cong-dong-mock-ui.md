@@ -36,3 +36,5 @@ Treo: quy ước không giả/mock trong `lib/` (Sang chốt 22/12), chỉ cho b
 - Còn lại, ghi ở handoff: chưa phân trang bình luận gốc (quá 50) và bài của một người.
 - Review lần 2 (commit 3ba5f94): 090, 091, 092, 093 đạt; 089 còn một lỗi do lần sửa trước sinh ra: chặn rồi bỏ chặn thì tab Bạn bè hiện lại bài của người đã thôi theo dõi. Đã sửa kèm test, cùng lỗi lượt thích bị kết quả tải cũ xoá, khoá báo cáo giữ qua phiên, tiêu đề Bình luận bị thanh trên che ở RD-10.
 - Chưa sửa, khe rất hẹp: bấm Hoàn tác ẩn rồi kéo tải lại ngay thì bài có thể chưa hiện tới lần tải sau; ẩn bài đúng lúc hết phiên thì snackbar có thể hiện ở màn đăng nhập.
+- Review lần 3: cả năm phiếu APPROVE. Sửa thêm một mục nhỏ: bài nhiều bình luận thì tiêu đề "Bình luận" không còn bị cuộn khuất (RD-09, RD-10), có test.
+- Kiểm: cả bộ 1.458 test qua, 30 bỏ qua (staging thiếu URL hoặc token; một test chỉ chạy trước 23:00), coverage 93,8% (chạy trước mục nhỏ vừa nêu; sau đó chạy lại test RD-09, RD-10: 63 qua). `flutter analyze` sạch. APK `devDebug` build được, `check-android.sh` đạt. Chưa thử trên máy thật.

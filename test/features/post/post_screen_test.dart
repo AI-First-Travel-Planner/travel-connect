@@ -230,6 +230,17 @@ void main() {
     expect(find.text('Đã gửi báo cáo'), findsOneWidget);
   });
 
+  testWidgets('nhiều bình luận: chạm nút bình luận thì tiêu đề nằm dưới thanh trên', (tester) async {
+    for (var i = 0; i < 20; i++) {
+      await repo.addComment('p2', content: 'Câu $i', idempotencyKey: 'k$i');
+    }
+    await open(tester, 'p2');
+    await tapVisible(tester, action('Bình luận, 24'));
+
+    final bar = tester.getBottomLeft(iconButton('Quay lại')).dy;
+    expect(tester.getTopLeft(find.text('Bình luận')).dy, inInclusiveRange(bar, 844 / 2));
+  });
+
   testWidgets('chưa có chuyến nào thì Lên lịch với AI mở màn tạo chuyến', (tester) async {
     repo.noTrips = true;
     await open(tester, 'p2');

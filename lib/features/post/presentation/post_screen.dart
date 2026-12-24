@@ -166,13 +166,13 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                           ),
                         ),
                       Padding(
-                        key: _commentsKey,
                         padding: const EdgeInsets.fromLTRB(
                             AppSpace.s4 + AppSpace.s1, AppSpace.s6, AppSpace.s4, AppSpace.s5),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Semantics(
+                              key: _commentsKey,
                               header: true,
                               child: Text(l10n.postTitle,
                                   style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),

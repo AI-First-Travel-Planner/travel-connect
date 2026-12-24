@@ -271,6 +271,18 @@ void main() {
     expect(find.text('Hoàn tác'), findsOneWidget);
   });
 
+  testWidgets('nhiều bình luận: chạm nút bình luận thì tiêu đề nằm dưới thanh trên', (tester) async {
+    final repo = newRepo();
+    for (var i = 0; i < 20; i++) {
+      await repo.addComment('t1', content: 'Câu $i', idempotencyKey: 'k$i');
+    }
+    await pumpTrip(tester, repo, navigator, 't1');
+    await tapVisible(tester, find.byIcon(AppIcons.chatCircle));
+
+    final bar = tester.getBottomLeft(find.byKey(const Key('sharedTripBarTitle'))).dy;
+    expect(tester.getTopLeft(find.text('Bình luận')).dy, inInclusiveRange(bar, 844 / 2));
+  });
+
   testWidgets('snackbar ẩn chuyến tự đóng', (tester) async {
     await pumpTrip(tester, newRepo(), navigator, 't1');
     await tester.tap(find.byIcon(AppIcons.dotsThree));

@@ -305,12 +305,15 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
                       ),
                   ],
                   Padding(
-                    key: _commentsKey,
                     padding: const EdgeInsets.fromLTRB(20, AppSpace.s6, 20, AppSpace.s5),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Semantics(header: true, child: Text(l10n.sharedTripComments, style: AppTypography.titleSm)),
+                        Semantics(
+                          key: _commentsKey,
+                          header: true,
+                          child: Text(l10n.sharedTripComments, style: AppTypography.titleSm),
+                        ),
                         const SizedBox(height: AppSpace.s2),
                         CommentThread(post: post, composerFocus: _composer),
                       ],
