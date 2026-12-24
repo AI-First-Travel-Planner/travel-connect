@@ -21,3 +21,4 @@ Ghi nhận: Sang chốt "Thêm địa điểm … mỗi cái 1 worktree riêng" 
 - Review TASK-032 lần 2 (24e4ba4): APPROVE. 1212 test đạt, 27 bỏ qua. Chưa thử máy thật, chưa ghi thử lên staging.
 - Giới hạn đã biết: nơi A đã vào lịch mà chưa kịp báo, thêm nơi B thành công thì câu báo của A bị bỏ (§6 luật 6); thêm lại A sau đó thì lịch có hai A. Dòng nơi có ghi "Đã có trong ngày {n}".
 - Còn mở: snackbar "Chưa rõ …" không tự tắt và che nút cộng tới khi vuốt hoặc chạm "Tải lại".
+- Ghi nhận: Sang chốt "ok cả 4" (24/12) → push và mở PR TASK-032; TASK-084, 085, BUG-025 mở khi duyệt xong; sửa lỗi quay lại lúc đang gửi Chọn (BUG-026); chuyển file giả sang `test/` sau khi các PR merge (B-16); thêm 11 điểm đến vào handoff.
