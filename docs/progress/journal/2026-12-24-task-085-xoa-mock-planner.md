@@ -10,3 +10,8 @@
 - Review TASK-085 (043237f): APPROVE. 1220 test đạt, 25 bỏ qua. Chưa thử máy thật hay staging.
 - Còn mở, mức thấp: đang gửi Chọn mà bấm quay lại của máy rồi mở lại phương án thì "Lên lịch lại" vẫn gửi lượt mới; cùng gốc với lỗi quay lại ghi ở BUG-024. Đề xuất một BUG riêng chặn quay lại khi đang gửi.
 - File giả còn trong `lib/` theo dõi ở B-16.
+
+## Gộp TASK-032 (24/12)
+
+- Test của TASK-032 còn dùng `MockPlanner` nên không biên dịch được. Đổi phần dựng sang `samplePlan`, giữ kỳ vọng các ca khác.
+- Ghi nhận: Sang chốt "ok cả 2" → bỏ ca TC-27 "phương án giả cục bộ: mở tấm cũ, không gọi mạng" vì đường giả đã gỡ; treo #3 theo `00-authority` §A cho đúng ca này.
