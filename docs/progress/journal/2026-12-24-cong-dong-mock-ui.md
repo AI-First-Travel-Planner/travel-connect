@@ -34,3 +34,5 @@ Treo: quy ước không giả/mock trong `lib/` (Sang chốt 22/12), chỉ cho b
   - Bỏ chặn khi lệnh chặn chưa xong thì gửi nối tiếp, không báo xong khi chưa gửi.
   - `addPlaceToTrip`, `sendPost`, `inviteToTrip` có `idempotencyKey`; gửi lại giữ khoá, kể cả báo cáo.
 - Còn lại, ghi ở handoff: chưa phân trang bình luận gốc (quá 50) và bài của một người.
+- Review lần 2 (commit 3ba5f94): 090, 091, 092, 093 đạt; 089 còn một lỗi do lần sửa trước sinh ra: chặn rồi bỏ chặn thì tab Bạn bè hiện lại bài của người đã thôi theo dõi. Đã sửa kèm test, cùng lỗi lượt thích bị kết quả tải cũ xoá, khoá báo cáo giữ qua phiên, tiêu đề Bình luận bị thanh trên che ở RD-10.
+- Chưa sửa, khe rất hẹp: bấm Hoàn tác ẩn rồi kéo tải lại ngay thì bài có thể chưa hiện tới lần tải sau; ẩn bài đúng lúc hết phiên thì snackbar có thể hiện ở màn đăng nhập.

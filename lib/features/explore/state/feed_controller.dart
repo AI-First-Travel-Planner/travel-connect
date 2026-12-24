@@ -71,13 +71,15 @@ class FeedController extends AsyncNotifier<FeedState> {
   /// Kéo để tải lại. Lỗi mà đang có bài thì giữ bài và trả [Failure] cho màn báo.
   Future<Failure?> refresh() async {
     final generation = _generation;
+    final interactions = ref.read(communityInteractionsProvider.notifier);
+    final mark = interactions.changeMark;
     final hidden = _hiddenNow();
     final result = await ref.read(feedRepositoryProvider).fetchFeed(tab);
     if (!ref.mounted || generation != _generation) return null;
     switch (result) {
       case Ok(:final value):
         state = AsyncData(FeedState(items: value.items, total: value.total));
-        ref.read(communityInteractionsProvider.notifier).acceptServerCounts(value.items);
+        interactions.acceptServerCounts(value.items, since: mark);
         _missing = hidden;
         _reloadIfShownAgain();
         return null;

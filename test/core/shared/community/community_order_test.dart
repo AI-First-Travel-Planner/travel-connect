@@ -17,13 +17,17 @@ class _SlowRepo extends MockCommunityRepository {
   _SlowRepo() : super(latency: Duration.zero);
 
   Completer<void>? gate;
+  /// Giữ trang vừa đọc lại, như máy chủ trả lời chậm.
+  Completer<void>? feedGate;
   int feedLoads = 0;
   final blocks = <bool>[];
 
   @override
-  Future<Result<CommunityPage<FeedPost>>> fetchFeed(FeedTab tab, {int limit = 20, int offset = 0}) {
+  Future<Result<CommunityPage<FeedPost>>> fetchFeed(FeedTab tab, {int limit = 20, int offset = 0}) async {
     feedLoads++;
-    return super.fetchFeed(tab, limit: limit, offset: offset);
+    final page = await super.fetchFeed(tab, limit: limit, offset: offset);
+    await feedGate?.future;
+    return page;
   }
 
   @override
@@ -117,6 +121,34 @@ void main() {
     expect(await unblock, isNull);
     expect(repo.blocks, [true, false]);
     expect(state().isBlocked('u-quoc-huy', fallback: true), isFalse);
+  });
+
+  test('chặn rồi bỏ chặn thì tab Bạn bè không hiện lại bài của người đã thôi theo dõi', () async {
+    container.listen(feedControllerProvider(FeedTab.following), (_, _) {});
+    await actions().setFollowing('u-minh-anh', true);
+    await pumpEventQueue();
+    expect(await feed(FeedTab.following), isNotEmpty);
+
+    await actions().setBlocked('u-minh-anh', true);
+    await actions().setBlocked('u-minh-anh', false);
+    await pumpEventQueue();
+    expect(await feed(FeedTab.following), isEmpty);
+  });
+
+  test('thích xong trong lúc đang tải lại thì kết quả tải cũ không xoá lượt thích', () async {
+    container.listen(feedControllerProvider(FeedTab.forYou), (_, _) {});
+    await feed(FeedTab.forYou);
+    final post = (await container.read(feedControllerProvider(FeedTab.forYou).future)).items.firstWhere((p) => p.id == 'p3');
+    repo.feedGate = Completer<void>();
+    final refresh = container.read(feedControllerProvider(FeedTab.forYou).notifier).refresh();
+    await pumpEventQueue();
+    await actions().toggleLike(post);
+    actions().setCommentCount('p3', 7);
+    repo.feedGate!.complete();
+    await refresh;
+
+    expect(state().isLiked(post), isTrue);
+    expect(state().commentCount(post), 7);
   });
 
   test('kéo tải lại thì số bình luận theo máy chủ', () async {

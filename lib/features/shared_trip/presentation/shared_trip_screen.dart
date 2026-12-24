@@ -141,7 +141,10 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
   void _showComments() {
     _composer.requestFocus();
     final target = _commentsKey.currentContext;
-    if (target != null) Scrollable.ensureVisible(target, duration: AppMotion.base);
+    if (target != null) {
+      // Chừa chỗ cho thanh trên cố định.
+      Scrollable.ensureVisible(target, duration: AppMotion.base, alignment: 0.15);
+    }
   }
 
   @override
@@ -213,111 +216,111 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
         // Snackbar nằm trên ô viết, không che chữ đang gõ.
         bottomNavigationBar: CommentComposer(post: post, focusNode: _composer),
         body: Stack(
+          children: [
+            SingleChildScrollView(
+              key: const Key('sharedTripScroll'),
+              controller: _scroll,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SingleChildScrollView(
-                    key: const Key('sharedTripScroll'),
-                    controller: _scroll,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                  _header(context, trip, interactions, actions),
+                  _reactions(context, post, interactions, actions),
+                  if (caption != null && caption.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                      child: Text(
+                        translation.shown ? translation.text! : caption,
+                        style: AppTypography.body.copyWith(color: AppColors.textPrimary),
+                      ),
+                    ),
+                    if (trip.sourceLanguage != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
+                          child: TextButton(
+                            onPressed: () => _run(ref.read(tripTranslationProvider(trip.id).notifier).toggle()),
+                            child: Text(
+                              translation.shown ? l10n.sharedTripOriginal : l10n.sharedTripTranslate,
+                              style: AppTypography.label.copyWith(color: AppColors.primary),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, 0),
+                    child: Row(
                       children: [
-                        _header(context, trip, interactions, actions),
-                        _reactions(context, post, interactions, actions),
-                        if (caption != null && caption.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-                            child: Text(
-                              translation.shown ? translation.text! : caption,
-                              style: AppTypography.body.copyWith(color: AppColors.textPrimary),
-                            ),
-                          ),
-                          if (trip.sourceLanguage != null)
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
-                                child: TextButton(
-                                  onPressed: () => _run(ref.read(tripTranslationProvider(trip.id).notifier).toggle()),
-                                  child: Text(
-                                    translation.shown ? l10n.sharedTripOriginal : l10n.sharedTripTranslate,
-                                    style: AppTypography.label.copyWith(color: AppColors.primary),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, 0),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                flex: 10,
-                                child: _MainButton(
-                                  icon: AppIcons.filmSlate,
-                                  label: l10n.sharedTripVideo,
-                                  onPressed: () => navigator.openTripVideo(context, trip.id),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpace.s2),
-                              Expanded(
-                                flex: 11,
-                                child: _MainButton(
-                                  icon: AppIcons.mapTrifold,
-                                  label: l10n.sharedTripMap,
-                                  onPressed: () => navigator.openTripMap(context, trip.id),
-                                ),
-                              ),
-                              if (trip.isMine || days.isNotEmpty) ...[
-                                const SizedBox(width: AppSpace.s2),
-                                Expanded(
-                                  flex: 12,
-                                  child: _MainButton(
-                                    label: trip.isMine ? l10n.sharedTripOpenItinerary : l10n.sharedTripUse,
-                                    primary: true,
-                                    onPressed: () =>
-                                        trip.isMine ? navigator.openMyTrips(context) : _useTrip(trip),
-                                  ),
-                                ),
-                              ],
-                            ],
+                        Expanded(
+                          flex: 10,
+                          child: _MainButton(
+                            icon: AppIcons.filmSlate,
+                            label: l10n.sharedTripVideo,
+                            onPressed: () => navigator.openTripVideo(context, trip.id),
                           ),
                         ),
-                        if (days.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(20, AppSpace.s6, 20, 0),
-                            child: Text(
-                              l10n.sharedTripNoItinerary,
-                              textAlign: TextAlign.center,
-                              style: AppTypography.body.copyWith(color: AppColors.textSecondary),
-                            ),
-                          )
-                        else ...[
-                          _stopCounts(context, trip),
-                          _viewSwitch(context),
-                          for (final (i, day) in days.indexed)
-                            SharedDayView(
-                              day: day,
-                              isLast: i == days.length - 1,
-                              brief: _brief,
-                              onPlace: (a) => navigator.openPlace(context, placeId: a.placeId, name: a.name),
-                            ),
-                        ],
-                        Padding(
-                          key: _commentsKey,
-                          padding: const EdgeInsets.fromLTRB(20, AppSpace.s6, 20, AppSpace.s5),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Semantics(header: true, child: Text(l10n.sharedTripComments, style: AppTypography.titleSm)),
-                              const SizedBox(height: AppSpace.s2),
-                              CommentThread(post: post, composerFocus: _composer),
-                            ],
+                        const SizedBox(width: AppSpace.s2),
+                        Expanded(
+                          flex: 11,
+                          child: _MainButton(
+                            icon: AppIcons.mapTrifold,
+                            label: l10n.sharedTripMap,
+                            onPressed: () => navigator.openTripMap(context, trip.id),
                           ),
                         ),
+                        if (trip.isMine || days.isNotEmpty) ...[
+                          const SizedBox(width: AppSpace.s2),
+                          Expanded(
+                            flex: 12,
+                            child: _MainButton(
+                              label: trip.isMine ? l10n.sharedTripOpenItinerary : l10n.sharedTripUse,
+                              primary: true,
+                              onPressed: () =>
+                                  trip.isMine ? navigator.openMyTrips(context) : _useTrip(trip),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  Positioned(top: 0, left: 0, right: 0, child: _topBar(context, trip)),
+                  if (days.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, AppSpace.s6, 20, 0),
+                      child: Text(
+                        l10n.sharedTripNoItinerary,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+                      ),
+                    )
+                  else ...[
+                    _stopCounts(context, trip),
+                    _viewSwitch(context),
+                    for (final (i, day) in days.indexed)
+                      SharedDayView(
+                        day: day,
+                        isLast: i == days.length - 1,
+                        brief: _brief,
+                        onPlace: (a) => navigator.openPlace(context, placeId: a.placeId, name: a.name),
+                      ),
+                  ],
+                  Padding(
+                    key: _commentsKey,
+                    padding: const EdgeInsets.fromLTRB(20, AppSpace.s6, 20, AppSpace.s5),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Semantics(header: true, child: Text(l10n.sharedTripComments, style: AppTypography.titleSm)),
+                        const SizedBox(height: AppSpace.s2),
+                        CommentThread(post: post, composerFocus: _composer),
+                      ],
+                    ),
+                  ),
                 ],
+              ),
+            ),
+            Positioned(top: 0, left: 0, right: 0, child: _topBar(context, trip)),
+          ],
         ),
       ),
     );

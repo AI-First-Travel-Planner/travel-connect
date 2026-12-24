@@ -78,7 +78,11 @@ final communityInteractionsProvider =
 /// Mọi thao tác đổi ngay trên màn, lỗi thì trả lại như cũ và trả [Failure] cho màn báo; `null` là xong.
 class CommunityInteractionsController extends Notifier<CommunityInteractions> {
   final _running = <String, Future<void>>{};
-  final _reportKeys = RequestKeys();
+  var _reportKeys = RequestKeys();
+
+  /// Bài có số vừa đổi, kèm thứ tự của lần đổi; dùng để bỏ qua kết quả tải bắt đầu từ trước đó.
+  final _changedAt = <String, int>{};
+  int _changes = 0;
 
   /// Đổi mỗi lần dựng lại, để kết quả của tài khoản trước không ghi vào trạng thái mới.
   Object _session = Object();
@@ -90,6 +94,8 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
     ref.watch(peopleRepositoryProvider);
     _session = Object();
     _running.clear();
+    _changedAt.clear();
+    _reportKeys = RequestKeys();
     return const CommunityInteractions();
   }
 
@@ -104,6 +110,7 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
         switch (result) {
           case Ok(:final value):
             _setLike(post.id, value);
+            _changedAt['like:${post.id}'] = ++_changes;
             return null;
           case Err(:final failure):
             _setLike(post.id, before);
@@ -155,7 +162,9 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
   Future<Failure?> setBlocked(String accountId, bool blocked) async {
     final failure = await _flag('block:$accountId', () => state.blocked, (m) => state.copyWith(blocked: m), accountId,
         blocked, () => ref.read(peopleRepositoryProvider).setBlocked(accountId, blocked),
-        confirmed: (s) => _hideConfirmed(blocked ? s.copyWith(follows: _with(s.follows, accountId, false)) : s),
+        confirmed: (s) => _hideConfirmed(blocked
+            ? s.copyWith(follows: _with(s.follows, accountId, false), followRevision: s.followRevision + 1)
+            : s),
         queue: true);
     return failure;
   }
@@ -178,22 +187,29 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
 
   Future<Result<String>> translate(String postId) => ref.read(feedRepositoryProvider).translate(postId);
 
-  /// Vừa tải lại từ máy chủ thì số thích, số bình luận trong phiên theo số mới; bài đang gửi lượt thích thì để nguyên.
-  void acceptServerCounts(Iterable<FeedPost> posts) {
+  /// Lấy trước khi tải lại rồi đưa vào [acceptServerCounts].
+  int get changeMark => _changes;
+
+  /// Vừa tải lại từ máy chủ thì số thích, số bình luận trong phiên theo số mới. Bài đang gửi lượt thích, hoặc đổi sau
+  /// khi bắt đầu tải ([since]), thì để nguyên.
+  void acceptServerCounts(Iterable<FeedPost> posts, {required int since}) {
+    bool unchanged(String key) => (_changedAt[key] ?? 0) <= since;
     final likes = Map.of(state.likes);
     final comments = Map.of(state.commentCounts);
     for (final p in posts) {
-      if (likes.containsKey(p.id) && !_running.containsKey('like:${p.id}')) {
+      if (likes.containsKey(p.id) && !_running.containsKey('like:${p.id}') && unchanged('like:${p.id}')) {
         likes[p.id] = (isLiked: p.isLiked, likeCount: p.likeCount);
       }
-      if (comments.containsKey(p.id)) comments[p.id] = p.commentCount;
+      if (comments.containsKey(p.id) && unchanged('comment:${p.id}')) comments[p.id] = p.commentCount;
     }
     state = state.copyWith(likes: likes, commentCounts: comments);
   }
 
   /// Màn bình luận báo số mới sau khi viết, xoá.
-  void setCommentCount(String postId, int count) =>
-      state = state.copyWith(commentCounts: _with(state.commentCounts, postId, count));
+  void setCommentCount(String postId, int count) {
+    _changedAt['comment:$postId'] = ++_changes;
+    state = state.copyWith(commentCounts: _with(state.commentCounts, postId, count));
+  }
 
   Future<Failure?> _flag(
     String key,
