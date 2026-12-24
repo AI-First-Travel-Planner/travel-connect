@@ -19,6 +19,7 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/explore/presentation/explore_screen.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_input.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
@@ -519,8 +520,9 @@ void main() {
     _test('thanh dưới mở Khám phá rồi quay lại Trang chủ', (tester) async {
       await tester.pumpWidget(_host(const HomeScreen()));
       await _tap(tester, find.text(L10n.navExplore));
-      expect(find.text('RD-60 · ${L10n.navExplore}'), findsOneWidget);
-      await _tap(tester, find.byIcon(Icons.arrow_back));
+      expect(find.byType(ExploreScreen), findsOneWidget);
+      // Màn cấp đầu không có nút quay lại: về bằng mục Trang chủ ở thanh đáy.
+      await _tap(tester, find.text(L10n.navHome).last);
       expect(find.text(L10n.homeQuestion), findsOneWidget);
     });
 

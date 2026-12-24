@@ -1,0 +1,202 @@
+// TASK-090 · PostCard dùng chung với RD-08: thích, lưu, dịch, vị trí, đường đi (§9, §10).
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
+import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/shared/community/presentation/community_widgets.dart';
+import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
+import 'package:travel_connect/core/widgets/app_widgets.dart';
+
+import '../../../support/fake_community_navigator.dart';
+
+late FakeCommunityNavigator _navigator;
+
+Future<FeedPost> _post(MockCommunityRepository repo, String id) async =>
+    (await repo.fetchPost(id) as Ok<FeedPost>).value;
+
+Future<void> _pump(WidgetTester tester, MockCommunityRepository repo, FeedPost post) async {
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  _navigator = FakeCommunityNavigator();
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: communityOverrides(repo, _navigator),
+      retry: (_, _) => null,
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        locale: const Locale('vi'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: SingleChildScrollView(child: PostCard(post: post))),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Finder _button(String label) => find.byWidgetPredicate((w) => w is AppIconButton && w.label == label);
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+MockCommunityRepository _repo() => MockCommunityRepository(latency: Duration.zero);
+
+void main() {
+  testWidgets('TC-T090-4: thích p3 từ 23 lên 24, bấm lại về 23', (tester) async {
+    final repo = _repo();
+    await _pump(tester, repo, await _post(repo, 'p3'));
+    expect(find.text('23'), findsOneWidget);
+
+    await _tap(tester, find.byIcon(AppIcons.heart));
+    expect(find.text('24'), findsOneWidget);
+    expect(find.byIcon(AppIcons.heartFill), findsOneWidget);
+
+    await _tap(tester, find.byIcon(AppIcons.heartFill));
+    expect(find.text('23'), findsOneWidget);
+    expect(find.byIcon(AppIcons.heartFill), findsNothing);
+  });
+
+  testWidgets('§7: thích lỗi thì trả lại số cũ và báo mất mạng', (tester) async {
+    final repo = _repo();
+    await _pump(tester, repo, await _post(repo, 'p3'));
+    repo.failWith = const OfflineFailure();
+
+    await _tap(tester, find.byIcon(AppIcons.heart));
+
+    expect(find.text('23'), findsOneWidget);
+    expect(find.text('Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.'), findsOneWidget);
+  });
+
+  testWidgets('FR-T090-2: lưu và bỏ lưu đổi dấu trang', (tester) async {
+    final repo = _repo();
+    await _pump(tester, repo, await _post(repo, 'p3'));
+
+    await _tap(tester, find.byIcon(AppIcons.bookmarkSimple));
+    expect(find.byIcon(AppIcons.bookmarkSimpleFill), findsOneWidget);
+    await _tap(tester, find.byIcon(AppIcons.bookmarkSimpleFill));
+    expect(find.byIcon(AppIcons.bookmarkSimpleFill), findsNothing);
+  });
+
+  testWidgets('FR-T090-3: nút thông tin báo vị trí đã hoặc chưa xác thực', (tester) async {
+    final repo = _repo();
+    await _pump(tester, repo, await _post(repo, 'p3'));
+    await _tap(tester, _button('Vị trí của bài'));
+    expect(find.text('Đã xác thực vị trí'), findsOneWidget);
+
+    await tester.tapAt(const Offset(5, 800));
+    await tester.pumpAndSettle();
+    expect(find.text('Đã xác thực vị trí'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, repo, await _post(repo, 'p4'));
+    await _tap(tester, _button('Vị trí của bài'));
+    expect(find.text('Chưa xác thực vị trí'), findsOneWidget);
+  });
+
+  testWidgets('§6.2: điểm và khoảng cách null thì ẩn, không hiện 0', (tester) async {
+    final post = CheckinPost(
+      id: 'x',
+      author: const AuthorRef(accountId: 'u', displayName: 'An Nhiên'),
+      place: const PostPlace(placeId: 'pl', name: 'Bến đò'),
+      publishedAt: DateTime(2026, 12, 1, 8),
+      photos: const [CommunityPhoto.asset('hue')],
+    );
+    await _pump(tester, _repo(), post);
+
+    expect(find.text('Bến đò'), findsOneWidget);
+    expect(find.textContaining('km'), findsNothing);
+    expect(find.byIcon(AppIcons.starFill), findsNothing);
+  });
+
+  testWidgets('FR-T090-2: bài có điểm hiện sao, số đánh giá và khoảng cách', (tester) async {
+    final repo = _repo();
+    await _pump(tester, repo, await _post(repo, 'p3'));
+
+    expect(find.byIcon(AppIcons.starFill), findsOneWidget);
+    expect(find.text('4.2'), findsOneWidget);
+    expect(find.text('(8.640)'), findsOneWidget);
+    expect(find.text('594 km'), findsOneWidget);
+    expect(find.text('07:40, 13 thg 12'), findsOneWidget);
+  });
+
+  testWidgets('FR-T090-2: bài chuyến đi ghi số ngày, điểm dừng, người; ảnh vuốt đổi chấm', (tester) async {
+    final repo = _repo();
+    await _pump(tester, repo, await _post(repo, 't1'));
+
+    expect(find.text('Chia sẻ chuyến đi · 12 thg 12'), findsOneWidget);
+    expect(find.text('Đà Nẵng, Hội An'), findsOneWidget);
+    expect(find.text('3 ngày · 21 điểm dừng · 2 người'), findsOneWidget);
+    expect(_button('Vị trí của bài'), findsNothing);
+    expect(find.byKey(const ValueKey('postCardDot-0-on')), findsOneWidget);
+
+    await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('postCardDot-1-on')), findsOneWidget);
+  });
+
+  testWidgets('FR-T090-4: bài của mình không có menu ẩn, báo cáo', (tester) async {
+    final repo = _repo();
+    await _pump(tester, repo, await _post(repo, 'mine'));
+
+    expect(_button('Tuỳ chọn bài của Bạn'), findsNothing);
+    await _tap(tester, find.text('Bạn'));
+    expect(_navigator.calls, ['me']);
+  });
+
+  testWidgets('TC-T090-6: dịch t1 rồi xem bản gốc', (tester) async {
+    final repo = _repo();
+    await _pump(tester, repo, await _post(repo, 't1'));
+
+    await _tap(tester, find.text('Dịch sang tiếng Việt'));
+    expect(find.textContaining('Chuyến 3 ngày 2 đêm'), findsOneWidget);
+    expect(find.textContaining('Đã dịch từ tiếng Anh'), findsOneWidget);
+
+    await _tap(tester, find.textContaining('Xem bản gốc'));
+    expect(find.textContaining('A 3 days 2 nights trip'), findsOneWidget);
+    expect(find.text('Dịch sang tiếng Việt'), findsOneWidget);
+  });
+
+  testWidgets('§7: dịch máy chủ chưa có thì báo bản sau', (tester) async {
+    final repo = _repo();
+    await _pump(tester, repo, await _post(repo, 't1'));
+    repo.failWith = const UnsupportedFailure();
+
+    await _tap(tester, find.text('Dịch sang tiếng Việt'));
+
+    expect(find.text('Tính năng này sẽ có ở bản sau.'), findsOneWidget);
+    expect(find.textContaining('A 3 days 2 nights trip'), findsOneWidget);
+  });
+
+  testWidgets('FR-T090-2: chạm người, ảnh, tên nơi, bình luận, gửi đi qua lớp điều hướng', (tester) async {
+    final repo = _repo();
+    await _pump(tester, repo, await _post(repo, 'p3'));
+
+    await _tap(tester, find.text('Nam Phong'));
+    await _tap(tester, find.byType(CommunityImage));
+    await _tap(tester, find.text('Bánh khọt Gốc Vú Sữa'));
+    await _tap(tester, find.byIcon(AppIcons.chatCircle));
+    await _tap(tester, find.byIcon(AppIcons.paperPlaneTilt));
+
+    expect(_navigator.calls,
+        ['person:u-nam-phong', 'post:p3', 'place:Bánh khọt Gốc Vú Sữa', 'comments:p3', 'send:p3']);
+  });
+
+  testWidgets('FR-T090-2: tên chuyến chia sẻ mở chuyến đó', (tester) async {
+    final repo = _repo();
+    await _pump(tester, repo, await _post(repo, 't1'));
+
+    await _tap(tester, find.text('Đà Nẵng, Hội An'));
+
+    expect(_navigator.calls, ['trip:t1']);
+  });
+}
