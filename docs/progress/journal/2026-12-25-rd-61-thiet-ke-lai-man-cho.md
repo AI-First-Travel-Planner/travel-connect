@@ -42,3 +42,4 @@
 - Review lần 1: REQUEST CHANGES, hai lỗi đã sửa kèm test: viền tên lệch phần tô 2,26dp; kiểu thanh trạng thái tô đen cả thanh điều hướng của máy.
 - Kiểm sau sửa: `flutter analyze` sạch · `flutter test --coverage` 1417 đạt, 29 bỏ qua · toàn hệ 93,3%, bốn tệp màn chờ 100% ở lần đo trước khi sửa · `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
 - Còn thiếu: chạy tay một lượt thật trên máy thật, bản staging (phiếu §10), trước `/finish-task`.
+- Review lần 2, sau khi sửa: `Review: APPROVE`.
