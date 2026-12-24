@@ -62,8 +62,8 @@ class DayPlanView extends StatefulWidget {
   /// Có khi là lịch đã lưu: bấm một nơi mở RD-57 (TASK-028).
   final String? tripId;
 
-  /// Lịch đọc từ máy chủ (TASK-051): máy chủ chưa có route sửa, nên thao tác sửa trên màn này chỉ báo
-  /// "chưa hỗ trợ" và giữ nguyên lịch; RD-57 ẩn các hàng chưa có dữ liệu.
+  /// Lịch đọc từ máy chủ, đã lưu (TASK-051) hoặc phương án đang xem (BUG-024): máy chủ chưa có route sửa, nên
+  /// thao tác sửa trên màn này chỉ báo "chưa hỗ trợ" và giữ nguyên lịch; RD-57 ẩn các hàng chưa có dữ liệu.
   final bool serverBacked;
 
   /// Tên chuyến hiện trên thanh trên khi đã cuộn qua ảnh bìa; vắng thì dùng [city].
@@ -153,6 +153,7 @@ class DayPlanViewState extends State<DayPlanView> {
       _openDetail(s);
       return;
     }
+    if (_blockedEdit()) return;
     setState(() {
       final day = _current.stops;
       final index = day.indexOf(s);
@@ -696,6 +697,7 @@ class DayPlanViewState extends State<DayPlanView> {
 
   /// Thêm hoạt động từ gợi ý (dùng cho màn kết quả AI).
   void addSuggestion(String name) {
+    if (_blockedEdit()) return;
     setState(() {
       final last = _current.stops.isEmpty ? null : _current.stops.last;
       _current.stops.add(Stop(

@@ -15,7 +15,8 @@ class DetailScreen extends StatefulWidget {
   final PlanningJob job;
   final int optionIndex;
 
-  /// Đường chọn của màn mở RD-63e, dùng cho lượt trên máy chủ (BUG-024); `null` thì lưu trên máy (dữ liệu giả).
+  /// Đường chọn của màn mở RD-63e, chỉ có với lượt trên máy chủ (BUG-024): khi đó mọi thao tác sửa bị khoá vì
+  /// lựa chọn gửi đi không mang theo chỉnh sửa. `null` là dữ liệu giả: lưu và sửa trên máy.
   final VoidCallback? onChoose;
 
   /// Khác `null` trong lúc đang gửi lựa chọn.
@@ -65,6 +66,7 @@ class _DetailScreenState extends State<DetailScreen> {
       start: trip.start,
       people: trip.people ?? widget.job.draft.people ?? 1,
       saved: false,
+      serverBacked: widget.onChoose != null,
       onChoose: widget.onChoose ?? _choose,
       choosing: busy,
     );
