@@ -1097,6 +1097,21 @@ void main() {
       expect(find.text(_added('25 thg 12')), findsOneWidget);
     });
 
+    _test('(a) A tới muộn, lần đọc lúc bấm thêm B mới thấy: gửi B trên lịch vừa đọc, chỉ báo B', (tester) async {
+      final server = await timedOutA(tester);
+      server.apply(server.sent.first);
+
+      await addB(tester);
+
+      expect(server.count('PUT'), 2);
+      expect(server.sent.last.version, 6);
+      expect(_newActivities(server.sent.last), ['p-ab']);
+      expect((server.countOf('p-mk'), server.countOf('p-ab')), (1, 1));
+      expect(find.text(_added('25 thg 12')), findsOneWidget);
+      expect(find.textContaining('đã được thêm'), findsNothing);
+      expect(_sheet18, findsNothing);
+    });
+
     _test('(b) chưa có A, version lớn hơn: B gửi trên lịch vừa đọc', (tester) async {
       final server = await timedOutA(tester, closeRead: (s) => s.otherDevice(version: 6));
 
