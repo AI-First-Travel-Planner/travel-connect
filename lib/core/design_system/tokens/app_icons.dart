@@ -31,6 +31,21 @@ abstract final class AppIcons {
   /// Nút cộng nổi của RD-63.
   static const IconData plus = IconData(0xe3d4, fontFamily: _regular);
 
+  /// Thông tin chuyến RD-31 và các tấm của màn.
+  static const IconData path = IconData(0xe39c, fontFamily: _regular);
+  static const IconData calendar = IconData(0xe10a, fontFamily: _regular);
+  static const IconData coins = IconData(0xe78e, fontFamily: _regular);
+  static const IconData users = IconData(0xe4d6, fontFamily: _regular);
+  static const IconData heart = IconData(0xe2a8, fontFamily: _regular);
+  static const IconData bus = IconData(0xe106, fontFamily: _regular);
+  static const IconData mapPin = IconData(0xe316, fontFamily: _regular);
+  static const IconData search = IconData(0xe30c, fontFamily: _regular);
+  static const IconData close = IconData(0xe4f6, fontFamily: _regular);
+  static const IconData caretRight = IconData(0xe13a, fontFamily: _regular);
+  static const IconData caretLeft = IconData(0xe138, fontFamily: _regular);
+  static const IconData warningFill = IconData(0xe4e2, fontFamily: _fill);
+  static const IconData sparkle = IconData(0xe6a2, fontFamily: _fill);
+
   static const _regular = 'PhosphorRegular';
   static const _fill = 'PhosphorFill';
 
