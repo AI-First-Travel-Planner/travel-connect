@@ -574,7 +574,15 @@ class AppState extends ChangeNotifier {
       ..planName = option.name
       ..planStart = trip.start
       ..planEnd = trip.end
-      ..planDestinations = List.of(trip.destinations);
+      ..planDestinations = List.of(trip.destinations)
+      ..desc = option.desc
+      ..stayIndex = option.stayIndex
+      ..ideas
+      ..ideas.clear()
+      ..ideas.addAll(option.ideas)
+      ..spare
+      ..spare.clear()
+      ..spare.addAll(option.spare);
     results = null;
     notifyListeners();
   }

@@ -364,7 +364,7 @@ void main() {
     });
 
     testWidgets('chip ngày đang chọn có nút ⋮ ngay cạnh; thẻ điểm trắng bo 20; cột trái 52; FAB dưới phải', (tester) async {
-      _phone(tester);
+      _phone(tester, size: const Size(393, 852));
       final state = AppState();
       final trip = _tripWithPlan(state);
       await tester.pumpWidget(_host(ItineraryScreen(trip: trip), state: state));
@@ -522,7 +522,7 @@ void main() {
       await tester.pumpWidget(_host(ItineraryScreen(trip: trip), state: state));
 
       final mascot = tester.getRect(find.byKey(const ValueKey('assistantFab63')));
-      final scroll = find.byType(CustomScrollView);
+      final scroll = find.byKey(const ValueKey('mainScroll63'));
       await tester.drag(scroll, const Offset(0, -4000));
       await tester.pumpAndSettle();
       final nearby = tester.getRect(find.text('4.6 ★ · 2 km').last);
@@ -626,7 +626,7 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('assistantHint63')), findsOneWidget);
 
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -80));
+      await tester.drag(find.byKey(const ValueKey('mainScroll63')), const Offset(0, -80));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('assistantHint63')), findsNothing);
     });

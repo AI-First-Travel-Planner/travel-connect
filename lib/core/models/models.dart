@@ -161,6 +161,7 @@ class Stop {
     this.note,
     this.entryFee,
     this.leg,
+    this.type,
   });
 
   final int id;
@@ -174,6 +175,24 @@ class Stop {
   String? note;
   int? entryFee;
   LegMode? leg;
+
+  /// Loại địa điểm người dùng chọn (chỉ số trong danh sách loại của màn thêm nơi).
+  int? type;
+
+  Stop clone() => Stop(
+        id: id,
+        name: name,
+        time: time,
+        length: length,
+        kind: kind,
+        address: address,
+        pinned: pinned,
+        mine: mine,
+        note: note,
+        entryFee: entryFee,
+        leg: leg,
+        type: type,
+      );
 }
 
 /// Một ngày của lịch trình.
@@ -208,7 +227,12 @@ class PlanOption {
     required this.missing,
     this.issues = const [],
     this.alternative,
-  });
+    this.desc = '',
+    this.stayIndex = 0,
+    List<String>? ideas,
+    List<String>? spare,
+  })  : ideas = ideas ?? [],
+        spare = spare ?? [];
 
   final String name;
   final String summary;
@@ -219,6 +243,13 @@ class PlanOption {
   final List<String> missing;
   final List<PlanIssue> issues;
   String? alternative;
+
+  /// Bản đang xem/sửa của phương án: mô tả, chỗ ở, nơi chưa xếp giờ và dự phòng.
+  /// Chỉ chép sang chuyến khi người dùng chọn lịch này.
+  String desc;
+  int stayIndex;
+  final List<String> ideas;
+  final List<String> spare;
 
   bool get hasIssues => issues.isNotEmpty;
 
@@ -253,8 +284,14 @@ class Trip {
     this.planStart,
     this.planEnd,
     List<Destination>? planDestinations,
+    this.desc = '',
+    this.stayIndex = 0,
+    List<String>? ideas,
+    List<String>? spare,
   })  : days = days ?? [],
         planDestinations = planDestinations == null ? null : List.of(planDestinations),
+        ideas = ideas ?? [],
+        spare = spare ?? [],
         likes = Set.of(likes ?? const {}),
         far = Set.of(far ?? const {}),
         near = Set.of(near ?? const {});
@@ -280,6 +317,16 @@ class Trip {
   DateTime? planStart;
   DateTime? planEnd;
   List<Destination>? planDestinations;
+
+  /// Mô tả chuyến, gõ ở đầu màn lịch từng ngày.
+  String desc;
+
+  /// Chỗ ở đang chọn trong danh sách chỗ ở của thành phố.
+  int stayIndex;
+
+  /// Nơi chưa xếp giờ và nơi dự phòng, theo đúng thứ tự đã thêm.
+  final List<String> ideas;
+  final List<String> spare;
 
   bool get planMismatch {
     if (!hasPlan) return false;
