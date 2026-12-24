@@ -148,8 +148,7 @@ abstract final class L10n {
   static const optionsPickBody = 'Phương án này sẽ thành lịch trình của chuyến đi. Hai phương án còn lại sẽ không được lưu.';
   static const optionsReview = 'Xem lại';
   static const optionsSaved = 'Đã lưu lịch trình.';
-  static const optionsWishTitle = 'Bạn muốn đổi gì?';
-  static const optionsWishHint = 'Hoặc kể thêm cho AI';
+  static const optionsRedoTitle = 'Lên lịch lại?';
   static const optionsRedoToast = 'Đang lên lịch lại';
   static const optionsFlag = 'Phương án này chưa ổn?';
   static const optionsFlagBody = 'Báo để AI đề xuất tốt hơn. Phương án và lịch trình của bạn không bị thay đổi.';
@@ -166,6 +165,9 @@ abstract final class L10n {
     2 => 'Phương án này sẽ thành lịch trình của chuyến đi. Phương án còn lại sẽ không được lưu.',
     _ => 'Phương án này sẽ thành lịch trình của chuyến đi.',
   };
+  static String optionsRedoBodyFor(int count) => count > 1
+      ? 'AI sẽ làm kết quả mới thay $count phương án này. Khi AI bắt đầu, các phương án cũ không xem lại được.'
+      : 'AI sẽ làm kết quả mới thay phương án này. Khi AI bắt đầu, phương án cũ không xem lại được.';
   static const optionsPickAlternativeBody =
       'Phương án này sẽ thành lịch trình của chuyến đi, kể cả những chỗ chưa đúng yêu cầu. Bạn chỉnh lại lúc nào cũng được.';
   static const optionsAlternativeTitle = 'Lịch gần nhất';

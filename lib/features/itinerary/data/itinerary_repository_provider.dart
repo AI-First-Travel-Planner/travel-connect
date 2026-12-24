@@ -1,11 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/itinerary_repository.dart';
+import '../domain/itinerary_save.dart';
 
 /// Repository lịch trình; `data_overrides.dart` gắn bản giả hoặc bản nối backend.
 /// Mặc định ném lỗi để quên override là biết ngay.
 final itineraryRepositoryProvider = Provider<ItineraryRepository>(
   (ref) => throw UnimplementedError('itineraryRepositoryProvider chưa được override'),
+);
+
+/// Ghi lịch và tìm nơi (TASK-032), gắn ở `data_overrides.dart`.
+final itinerarySaveRepositoryProvider = Provider<ItinerarySaveRepository>(
+  (ref) => throw UnimplementedError('itinerarySaveRepositoryProvider chưa được override'),
+);
+
+final placeSearchRepositoryProvider = Provider<PlaceSearchRepository>(
+  (ref) => throw UnimplementedError('placeSearchRepositoryProvider chưa được override'),
 );
 
 /// Lịch của chuyến chưa lên máy chủ (chuyến trong `AppState`). `null` khi chỉ có chuyến mẫu.

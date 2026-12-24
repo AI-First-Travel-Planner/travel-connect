@@ -249,8 +249,7 @@ class PlanOption {
   final bool overBudget;
   final List<String> missing;
 
-  /// Các field dưới chỉ có khi phương án đọc từ máy chủ (TASK-022, `itinerary-api.md` §3.2, §3.8).
-  /// Phương án giả của `MockPlanner` để mặc định.
+  /// Các field dưới lấy từ máy chủ (TASK-022, `itinerary-api.md` §3.2, §3.8).
   final String? serverId;
   final String? jobId;
   final int? rank;
@@ -259,7 +258,7 @@ class PlanOption {
   final bool isAlternative;
   final List<PlanViolation> violations;
 
-  /// Số tiền vượt ngân sách; `null` khi không biết hoặc phương án giả.
+  /// Số tiền vượt ngân sách; `null` khi không biết.
   final int? overBudgetVnd;
 
   /// "Tạm tính 1 người" (MASTER bảng nhãn).

@@ -1,15 +1,192 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../data/itinerary_repository_provider.dart';
 import '../domain/itinerary.dart';
+import '../domain/itinerary_save.dart';
 
 /// Lịch đã lưu của một chuyến trên máy chủ cho RD-63 (TASK-051 FR-T051-2). Lỗi ném nguyên `Failure` để màn
 /// tách trạng thái. `autoDispose`: mỗi lần mở RD-63 đọc lại, không giữ bản cũ giữa hai lần mở (§6 luật 6).
-final savedItineraryProvider = FutureProvider.autoDispose.family<Itinerary, String>(
-  (ref, tripId) async => switch (await ref.watch(itineraryRepositoryProvider).load(tripId)) {
-    Ok(:final value) => value,
-    Err(:final failure) => throw failure,
-  },
-  dependencies: [itineraryRepositoryProvider],
+final savedItineraryProvider = AsyncNotifierProvider.autoDispose.family<SavedItineraryController, Itinerary, String>(
+  SavedItineraryController.new,
+  dependencies: [itineraryRepositoryProvider, itinerarySaveRepositoryProvider],
 );
+
+/// Chuyến hoặc lịch không còn trên máy chủ: khác với lỗi tạm thời, màn không được giữ bản cũ.
+bool isItineraryGone(Failure failure) =>
+    failure is ApiFailure && (failure.code == 'TRIP_NOT_FOUND' || failure.code == 'ITINERARY_NOT_FOUND');
+
+/// Mất mạng, hết thời gian chờ, 5xx: không biết máy chủ đã nhận `PUT` hay chưa.
+bool isOutcomeUnknown(Failure failure) =>
+    failure is OfflineFailure || failure is NetworkFailure || failure is ServerFailure;
+
+class SavedItineraryController extends AsyncNotifier<Itinerary> {
+  SavedItineraryController(this.tripId);
+
+  final String tripId;
+
+  var _saving = false;
+  Future<Result<Itinerary>>? _reading;
+
+  @override
+  Future<Itinerary> build() async {
+    final repository = ref.watch(itineraryRepositoryProvider);
+    final unclear = ref.read(unclearSavesProvider(tripId).notifier);
+    switch (await repository.load(tripId)) {
+      case Ok(:final value):
+        // Mở lại mà thấy lần lưu chưa rõ đã vào thì RD-63 báo một lần.
+        if (ref.mounted) unclear.reconcile(value);
+        return value;
+      case Err(:final failure):
+        throw failure;
+    }
+  }
+
+  /// Đọc lại mà không đưa màn về khung xương. Lỗi tạm thời giữ nguyên lịch cũ, không đặt lỗi (tránh màn báo
+  /// hai lần); chuyến hoặc lịch không còn thì đặt lỗi đó. Đang đọc dở thì dùng chung một lần đọc.
+  Future<Result<Itinerary>> reload() => _reading ??= _read().whenComplete(() => _reading = null);
+
+  Future<Result<Itinerary>> _read() async {
+    final repository = ref.read(itineraryRepositoryProvider);
+    final unclear = ref.read(unclearSavesProvider(tripId).notifier);
+    final result = await repository.load(tripId);
+    if (!ref.mounted) return result;
+    switch (result) {
+      case Ok(:final value):
+        unclear.reconcile(value);
+        state = AsyncData(value);
+      case Err(:final failure):
+        if (isItineraryGone(failure)) state = AsyncError(failure, StackTrace.current);
+    }
+    return result;
+  }
+
+  /// Gửi [draft]; xong thì state là lịch trong phản hồi. Đang lưu dở thì lần gọi này bị bỏ qua (`null`).
+  ///
+  /// [unclear] được ghi **trước khi** gửi. `200` xoá mọi bản ghi; 4xx ở lần gửi đầu của thân đó xoá bản ghi của
+  /// nó; kết quả chưa rõ, hoặc 4xx khi gửi lại (lần trước có thể đã vào), thì giữ.
+  Future<Result<Itinerary>?> save(ItinerarySaveDraft draft, {UnclearSave? unclear}) async {
+    if (_saving) return null;
+    _saving = true;
+    final records = ref.read(unclearSavesProvider(tripId).notifier);
+    final firstSend = unclear != null && !records.contains(unclear);
+    if (unclear != null) records.add(unclear);
+    try {
+      final result = await ref.read(itinerarySaveRepositoryProvider).saveActivities(tripId, draft);
+      switch (result) {
+        case Ok(:final value):
+          records.clear();
+          if (ref.mounted) state = AsyncData(value);
+        case Err(:final failure):
+          if (firstSend && !isOutcomeUnknown(failure)) records.remove(unclear);
+      }
+      return result;
+    } finally {
+      _saving = false;
+    }
+  }
+}
+
+/// Các lần lưu chưa rõ kết quả của một chuyến (TASK-032 §6 luật 6). Không `autoDispose`: còn khi đóng tấm hay
+/// rời RD-63; tắt app thì mất (§11 A9).
+final unclearSavesProvider = NotifierProvider.family<UnclearSaves, List<UnclearSave>, String>(UnclearSaves.new);
+
+class UnclearSaves extends Notifier<List<UnclearSave>> {
+  UnclearSaves(this.tripId);
+
+  final String tripId;
+
+  @override
+  List<UnclearSave> build() => const [];
+
+  bool contains(UnclearSave record) => state.contains(record);
+
+  void add(UnclearSave record) {
+    if (!state.contains(record)) state = [...state, record];
+  }
+
+  void remove(UnclearSave record) => state = [
+    for (final r in state)
+      if (r != record) r,
+  ];
+
+  void clear() => state = const [];
+
+  /// Hàm đối chiếu chung của `build()`, `reload()`: bỏ bản ghi đã rõ. Lần đã vào lịch chuyển sang
+  /// [itineraryNoticeProvider] để còn nhớ là người dùng chưa được báo.
+  void reconcile(Itinerary current) {
+    if (state.isEmpty) return;
+    final checks = [for (final r in state) (record: r, check: r.checkAgainst(current))];
+    state = [
+      for (final c in checks)
+        if (c.check == SaveCheck.pending) c.record,
+    ];
+    ref.read(itineraryNoticeProvider(tripId).notifier).confirm([
+      for (final c in checks)
+        if (c.check == SaveCheck.saved) c.record,
+    ]);
+  }
+}
+
+/// Câu RD-63 phải báo khi không còn tấm nào để báo.
+sealed class SaveNotice {
+  const SaveNotice();
+}
+
+/// Lần lưu trước đã vào lịch.
+final class SaveConfirmed extends SaveNotice {
+  const SaveConfirmed(this.record);
+
+  final UnclearSave record;
+}
+
+/// Đọc lại lỗi sau khi tấm đã đóng: chưa biết nơi đó đã được thêm hay chưa.
+final class SaveStillUnclear extends SaveNotice {
+  const SaveStillUnclear(this.record);
+
+  final UnclearSave record;
+}
+
+/// Những điều còn phải nói với người dùng: [confirmed] là các lần lưu đã vào lịch, [unclear] là lần còn chưa rõ.
+typedef PendingNotices = ({List<UnclearSave> confirmed, UnclearSave? unclear});
+
+/// Một câu chỉ bỏ khi người dùng đã thấy nó. Chừng nào còn trong [PendingNotices.confirmed], thêm lại đúng nơi
+/// đó không được gửi lên máy chủ (TASK-032 §6 luật 6).
+final itineraryNoticeProvider = NotifierProvider.family<ItineraryNotice, PendingNotices, String>(ItineraryNotice.new);
+
+class ItineraryNotice extends Notifier<PendingNotices> {
+  ItineraryNotice(this.tripId);
+
+  final String tripId;
+
+  @override
+  PendingNotices build() => (confirmed: const [], unclear: null);
+
+  void confirm(List<UnclearSave> saved) {
+    if (saved.isEmpty) return;
+    state = (confirmed: [...state.confirmed, ...saved], unclear: state.unclear);
+  }
+
+  void stillUnclear(UnclearSave record) => state = (confirmed: state.confirmed, unclear: record);
+
+  /// Lần lưu của [placeId] còn thấy trong [current] mà người dùng chưa được báo.
+  UnclearSave? untold(String placeId, Itinerary current) => state.confirmed
+      .where((r) => r.placeId == placeId && r.checkAgainst(current) == SaveCheck.saved)
+      .lastOrNull;
+
+  /// Lấy ra và xoá câu kế tiếp: lần đã vào lịch trước, rồi tới lần còn chưa rõ.
+  SaveNotice? take() {
+    final (:confirmed, :unclear) = state;
+    if (confirmed.isNotEmpty) {
+      state = (confirmed: const [], unclear: unclear);
+      return SaveConfirmed(confirmed.last);
+    }
+    if (unclear == null) return null;
+    state = (confirmed: confirmed, unclear: null);
+    return SaveStillUnclear(unclear);
+  }
+
+  /// Đã báo kết quả một lần thêm: nơi đã vào lịch nằm trên màn, không báo thêm.
+  void clear() => state = build();
+}

@@ -167,19 +167,18 @@ class _Rig {
   final navigatorKey = GlobalKey<NavigatorState>();
   late final PlanningJob job;
 
-  Future<void> open({bool local = false}) async {
+  Future<void> open() async {
     tester.view.physicalSize = const Size(2400, 3200);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     job = PlanningJob(
       draft: _draft(),
       trip: state.previewTrip(_draft()),
-      serverTripId: local ? null : _tripId,
-      jobId: local ? null : _jobId,
+      serverTripId: _tripId,
+      jobId: _jobId,
     )
       ..done = true
       ..optionCount = 3;
-    if (local) job.options = [_option(1), _option(2)];
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -657,20 +656,6 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('chuyến giả cục bộ: giữ như cũ, lưu trên máy, không gửi máy chủ', (tester) async {
-      final rig = _Rig(tester);
-      await rig.open(local: true);
-      await rig.openDetail();
-
-      await rig.chooseFromDetail();
-
-      expect(rig.repo.selects, isEmpty);
-      expect(rig.job.trip.hasPlan, isTrue);
-      expect(find.byType(ItineraryScreen), findsNothing);
-      expect(find.text('TRANG CHỦ'), findsOneWidget);
-      expect(find.text(L10n.optionsSaved), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-    });
   });
   group('BUG-024: RD-63e của lượt máy chủ khoá sửa', () {
     final dayMenu = find.byTooltip(_vi.itineraryDayOptions('${L10n.dayN} 1'));
@@ -765,19 +750,6 @@ void main() {
       expect(tester.widget<ItineraryScreen>(find.byType(ItineraryScreen)).serverTripId, _tripId);
       expect(rig.itineraries.loads, [_tripId]);
       expect(_snapshot(rig.job.trip.days), before);
-      await tester.pumpWidget(const SizedBox());
-    });
-
-    testWidgets('chuyến giả cục bộ: RD-63e vẫn sửa được', (tester) async {
-      final rig = _Rig(tester);
-      await rig.open(local: true);
-      await rig.openDetail();
-
-      await rig.tap(find.byTooltip(_vi.itineraryAddToDay(1)));
-      await rig.tap(find.text('Cà phê ven sông'));
-
-      expect(rig.job.options.first.days.first.stops.last.name, 'Cà phê ven sông');
-      expect(find.text(_vi.itineraryEditUnsupported), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
   });

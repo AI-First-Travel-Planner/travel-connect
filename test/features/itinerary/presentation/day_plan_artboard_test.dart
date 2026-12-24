@@ -23,7 +23,8 @@ import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dar
 import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_plan_days.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
-import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
+
+import '../../../support/sample_plan.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -186,7 +187,7 @@ Trip _savedTrip(AppState state) {
     people: 2,
   );
   final trip = state.addTrip(draft);
-  state.savePlan(trip, MockPlanner.plan(draft).first);
+  state.savePlan(trip, samplePlan(draft).first);
   return trip;
 }
 
@@ -355,14 +356,18 @@ void main() {
     expect(find.text('Khách sạn trung tâm'), findsNothing);
   });
 
-  _test('TC-08 (b): nút cộng ở nhánh server báo "chưa hỗ trợ"', (tester) async {
+  // TASK-032 §11 Q5 (Sang duyệt 24/12): nút cộng nay mở menu RD-63l, không còn báo "chưa hỗ trợ".
+  _test('TC-08 (b): nút cộng ở nhánh server mở menu bốn mục', (tester) async {
     final repo = _Repo(() => Ok(_itinerary()));
     await tester.pumpWidget(_host(_server, repo: repo));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip(_vi.itineraryAddToDay(1)));
     await tester.pumpAndSettle();
-    expect(find.text(_vi.itineraryEditUnsupported), findsOneWidget);
+    for (final item in [_vi.addMenuAttraction, _vi.addMenuTour, _vi.addMenuLodging, _vi.addMenuDining]) {
+      expect(find.text(item), findsOneWidget);
+    }
+    expect(find.text(_vi.itineraryEditUnsupported), findsNothing);
   });
 
   _test('TC-09: phương án đang xem: không tab, không La Cà, không ba chấm chuyến; giữ chân màn, nút cộng không che', (
@@ -376,9 +381,9 @@ void main() {
       people: 2,
     );
     final job = PlanningJob(draft: draft, trip: state.addTrip(draft))
-      ..options = MockPlanner.plan(draft)
+      ..options = samplePlan(draft)
       ..done = true;
-    await tester.pumpWidget(_host(DetailScreen(job: job, optionIndex: 0), state: state));
+    await tester.pumpWidget(_host(DetailScreen(job: job, optionIndex: 0, onChoose: () {}), state: state));
     await tester.pumpAndSettle();
 
     expect(find.byType(AppBar), findsNothing);

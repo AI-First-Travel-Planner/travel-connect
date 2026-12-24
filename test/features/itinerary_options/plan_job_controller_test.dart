@@ -50,6 +50,18 @@ class _FakeRepo implements PlannerRepository {
   }
 }
 
+class _PendingStart implements PlannerRepository {
+  _PendingStart(this.reply);
+
+  final Future<Result<PlanJob>> reply;
+
+  @override
+  Future<Result<PlanJob>> start(String tripId, {required String idempotencyKey}) => reply;
+
+  @override
+  Future<Result<PlanJob>> get(String jobId) async => Ok(_job());
+}
+
 class _Clock {
   Duration elapsed = Duration.zero;
   final _timers = <_FakeTimer>[];
@@ -447,6 +459,49 @@ void main() {
       expect(failed.message, 'Lỗi của máy chủ');
       expect(h.repo.startKeys, isEmpty);
       expect(h.repo.getIds, isEmpty);
+    });
+  });
+
+  group('TASK-085 TC-10 · 202 bỏ kết quả chờ của đúng chuyến đó', () {
+    for (final (name, otherTrip) in [('results của A: rỗng', false), ('results của B: giữ', true)]) {
+      test(name, () async {
+        final reply = Completer<Result<PlanJob>>();
+        final repo = _PendingStart(reply.future);
+        final container = ProviderContainer(overrides: [plannerRepositoryProvider.overrideWithValue(repo)]);
+        addTearDown(container.dispose);
+        final app = AppState();
+        final controller = container.read(planJobControllerProvider.notifier)..bind(app: app, notify: (_) {});
+        final ready = h.appJob(serverTripId: otherTrip ? 'trip-b' : _tripId, jobId: 'job-old')..done = true;
+        app.results = ready;
+
+        final pending = controller.start(tripId: _tripId, appJob: h.appJob());
+        expect(app.results, same(ready), reason: 'chưa có 202 thì chưa bỏ gì');
+        reply.complete(Ok(_job(status: PlanJobStatus.queued)));
+        await pending;
+
+        expect(app.results, otherTrip ? same(ready) : isNull);
+        controller.reset();
+      });
+    }
+
+    test('202 đã succeeded ngay: kết quả chờ là lượt mới, không bị bỏ theo lượt cũ', () async {
+      h.repo.startReplies.add(() => Ok(_job(status: PlanJobStatus.succeeded, optionCount: 3)));
+      h.app.results = h.appJob(jobId: 'job-old')..done = true;
+      final job = h.appJob();
+
+      await h.controller.start(tripId: _tripId, appJob: job);
+
+      expect(h.app.results, same(job));
+    });
+
+    test('POST lỗi: giữ kết quả chờ', () async {
+      h.repo.startReplies.add(() => const Err(OfflineFailure()));
+      final ready = h.appJob(jobId: 'job-old')..done = true;
+      h.app.results = ready;
+
+      await h.controller.start(tripId: _tripId, appJob: h.appJob());
+
+      expect(h.app.results, same(ready));
     });
   });
 }
