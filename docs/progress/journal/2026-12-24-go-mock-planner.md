@@ -24,3 +24,6 @@ Ghi nhận: Sang chốt "Gỡ MockPlanner (B-12). Thêm địa điểm, rồi b�
 - Ghi nhận: Sang chốt "Duyệt cả 11 test" (Type B) → TASK-084 B1 đến B4, TASK-085 B1 đến B4 đổi theo bảng trong phiếu, ẩn mục "Lịch trình mọi người đã đi"; treo #3 theo `00-authority` §A cho đúng 11 test này.
 - Ghi nhận: Sang chốt "Làm 084 trước" → đổi thứ tự cũ (084 sau TASK-082); TASK-082 làm sau, đọc lại `planning_screen.dart` rồi gộp.
 - Review TASK-083 lần 1 (9b8b51d): REQUEST-CHANGES, danh mục điểm đến giữ lỗi mất mạng cũ nên lần lưu đầu sau khi có mạng lại vẫn báo mất mạng. Đang sửa.
+- Chấm phiếu lần 1 24/12: TASK-085 PASS; TASK-084 NEEDS-FIX (quay lại từ RD-62 tạo được chuyến trùng, lỗi có sẵn; thiếu ca AI đang bận).
+- Ghi nhận: Sang chốt "Vẫn mở Thông tin chuyến" → AI đang bận chuyến khác thì "Lên lịch với AI" vẫn mở RD-31, sửa page spec RD-01. Không treo luật.
+- Ghi nhận: Sang chốt "Push và mở 3 PR" → PR travel-spec riêng cho gỡ MockPlanner, thêm địa điểm, bản đồ.
