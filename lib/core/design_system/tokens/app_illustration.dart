@@ -39,4 +39,16 @@ abstract final class AppIllustration {
   static const mapVietnam = Color(0xFFCFE8D6); // ⏳ chờ brand
   static const mapVietnamLine = Color(0xFF8DBE9D); // ⏳ chờ brand
   static const mapSeaText = Color(0xFF064EA8); // ⏳ chờ brand (blue-700)
+
+  // Màn chờ AI (RD-61), chép từ `specs/afp-design/app/prototype/rd-61.html`. Xanh đêm dùng [shadow].
+  static const onPhoto = Color(0xFFFFFFFF); // ⏳ chờ brand
+  static const routeStart = Color(0xFF2A7DE1); // ⏳ chờ brand (blue-500)
+  static const routeFlow = Color(0xFF7FB2F2); // ⏳ chờ brand (blue-300)
+
+  /// Nền thẻ phương án khi nơi đến chưa có ảnh: bình minh, ban ngày, hoàng hôn.
+  static const planCards = [
+    [Color(0xFF5E8FD6), Color(0xFFF7C9A8)], // ⏳ chờ brand
+    [Color(0xFF0F6FDB), Color(0xFFCDE8FB)], // ⏳ chờ brand
+    [Color(0xFF3B4C96), Color(0xFFFFB765)], // ⏳ chờ brand
+  ];
 }

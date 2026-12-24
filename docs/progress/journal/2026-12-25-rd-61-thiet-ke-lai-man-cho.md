@@ -31,3 +31,11 @@
   3. Sửa chữ AC-AI-19.2, AC-AI-19.4 trong `docs/rd-spec/PRD.md`, làm sau PR #83.
 - Ghi nhận: Sang chốt "duyệt, commit và mở PR" → duyệt TASK-082, TASK-098 và các giả định §11; thêm Type B B9 (`options_redo_test.dart`, chờ 1800 ms → 2600 ms), phát hiện khi soát phiếu.
 - `/task-review` lần 2: cả hai phiếu PASS.
+
+## Hiện thực TASK-082 (25/12)
+- RD-61 theo page spec: ảnh nơi đến, tờ trắng, cung đường bốn trạm theo `PlanJob.stage`, thẻ phương án xoè, lỗi và mất mạng cùng khung. Logic lượt của TASK-021 giữ nguyên.
+- Phông `Phudu-Bold.ttf` cắt từ `google/fonts` commit `f509719`; đủ dấu tiếng Việt.
+- Lớp tối dưới ảnh neo theo mép dưới, đậm hơn prototype (0,8 thay 0,62): chữ trắng trên 9 ảnh thấp nhất 7,29:1, kể cả khi ảnh co còn 176dp. Tính theo phần trăm chiều cao như prototype thì chỉ còn 3,21:1 ở cỡ đó.
+- Chữ "Thử lại" trong băng báo đỏ đổi sang màu trắng, vì màu xanh mặc định khó đọc.
+- Type B chỉ sửa đúng các dòng B1–B9 ở phiếu §11.
+- Ghi nhận: Sang chốt "Thêm repository giả" → sửa thêm `test/trip_create_widget_test.dart` ngoài mục 12 của phiếu. Ca "nút lên lịch…" trước đây chạy với lượt gửi lỗi mà vẫn xanh vì màn cũ giữ tiêu đề cũ khi lỗi; nay có lượt giả đang chạy, giá trị kỳ vọng giữ nguyên.

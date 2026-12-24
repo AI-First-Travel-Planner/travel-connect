@@ -58,7 +58,10 @@ class PlaceImage extends StatelessWidget {
     'TP.HCM': 'hcm',
   };
 
-  static String keyFor(String place) => _known[place] ?? 'palms';
+  static String keyFor(String place) => photoKeyOf(place) ?? 'palms';
+
+  /// Khoá ảnh riêng của [place], `null` khi chưa có: dùng ở chỗ không được mượn ảnh nơi khác (RD-61).
+  static String? photoKeyOf(String place) => _known[place];
 
   @override
   Widget build(BuildContext context) {

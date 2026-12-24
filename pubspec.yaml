@@ -98,6 +98,8 @@ flutter:
     - assets/mascot/
     # Giấy phép MIT của font icon Phosphor, hiện ở trang Giấy phép (AppIcons.registerLicense).
     - assets/fonts/phosphor/LICENSE.txt
+    # Giấy phép OFL của phông Phudu (AppTypography.registerLicense).
+    - assets/fonts/phudu/OFL.txt
 
   # Icon Phosphor cùng bộ với prototype; chép font từ phosphor_flutter 2.1.0 vì gói đó
   # không biên dịch được trên Flutter đang ghim. Chỉ import qua lib/core/design_system/tokens/app_icons.dart.
@@ -108,6 +110,11 @@ flutter:
     - family: PhosphorFill
       fonts:
         - asset: assets/fonts/phosphor/Phosphor-Fill.ttf
+    # Tên nơi đến kiểu bưu thiếp ở RD-61. Bản tĩnh 700, nguồn ở docs/tech-stack-deps.md.
+    - family: Phudu
+      fonts:
+        - asset: assets/fonts/phudu/Phudu-Bold.ttf
+          weight: 700
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

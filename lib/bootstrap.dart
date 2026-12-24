@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'app/app.dart';
 import 'core/design_system/tokens/app_icons.dart';
+import 'core/design_system/tokens/app_typography.dart';
 import 'core/di/data_overrides.dart';
 
 /// Gốc app: `ProviderScope` với bộ provider được chọn và tắt tự thử lại của Riverpod 3.
@@ -25,5 +26,6 @@ class _LiveApp extends ConsumerWidget {
 /// Chạy app với bộ provider được chọn: `devOverridesWith` hoặc `remoteOverridesWith` (cùng nối backend staging).
 void bootstrap(List<Override> overrides) {
   AppIcons.registerLicense();
+  AppTypography.registerLicense();
   runApp(appRoot(overrides));
 }
