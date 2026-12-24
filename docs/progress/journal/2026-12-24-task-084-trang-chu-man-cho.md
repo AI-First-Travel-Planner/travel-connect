@@ -17,4 +17,9 @@
 - Lỗi chặn (AC-12, FR-T084-6): đang gửi mà mở "Ngân sách", "Ngày đi" hoặc chọn nơi thì RD-61 thay route đó, RD-31 còn lại, gửi được chuyến thứ hai.
 - Sửa: khoá form khi đang gửi (chạm, trình đọc màn hình, bàn phím); đóng mọi route nằm trên RD-31 rồi mới thay RD-31 bằng RD-61.
 - TC-14 cũ xanh cả khi bỏ chốt `_composing`: Navigator chỉ nuốt con trỏ, không chặn phím Enter lặp. Giữ chốt, test bấm bằng phím; thêm test cho `hideCurrentSnackBar`.
-- Đỏ trước ở `019c473`: 7 test. Kiểm: `analyze` sạch; 1210 xanh, 25 bỏ qua; coverage toàn hệ 92.7%, tạo chuyến đi 96.2%; `check-android.sh devDebug` đạt. Chưa review lại.
+- Đỏ trước ở `019c473`: 7 test. Kiểm: `analyze` sạch; 1210 xanh, 25 bỏ qua; coverage toàn hệ 92.7%, tạo chuyến đi 96.2%; `check-android.sh devDebug` đạt.
+
+## Review lần 2, 750c79e (24/12): APPROVE
+
+- Chạy lại chín ca gửi trùng: không còn RD-31 trong ngăn, mỗi ca một POST tạo chuyến. Bỏ từng chốt trong sáu chốt thì test đều đỏ.
+- Chưa sửa, không chặn: `ExcludeFocus` làm mất tiêu điểm bàn phím sau khi gửi lỗi (chưa thử); dò tên nơi theo chuỗi con ("miễn thuế" ra Huế, `models.dart:82`); phiếu §11 (1) chưa nêu lỗi 5xx.
