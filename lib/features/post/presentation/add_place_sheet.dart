@@ -35,8 +35,7 @@ Future<void> showAddPlaceSheet(BuildContext context, WidgetRef ref, PostPlace pl
       },
     ),
   );
-  // Lớp điều hướng chưa có đường tới RD-01, mở danh sách chuyến.
-  if (plan && context.mounted) await navigator.openMyTrips(context);
+  if (plan && context.mounted) await navigator.openCreateTrip(context);
   if (trip == null) return;
 
   void report(Failure? failure) {

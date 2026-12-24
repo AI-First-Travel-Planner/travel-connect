@@ -21,6 +21,11 @@ class _Repository extends MockCommunityRepository {
 
   FeedPost? stub;
   Completer<void>? hideGate;
+  bool noTrips = false;
+
+  @override
+  Future<Result<List<TripPick>>> fetchTripsForPlace(String placeId) async =>
+      noTrips ? const Ok([]) : super.fetchTripsForPlace(placeId);
 
   @override
   Future<Result<void>> setPostHidden(String postId, bool hidden) async {
@@ -223,6 +228,16 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Báo cáo')));
     await tester.pumpAndSettle();
     expect(find.text('Đã gửi báo cáo'), findsOneWidget);
+  });
+
+  testWidgets('chưa có chuyến nào thì Lên lịch với AI mở màn tạo chuyến', (tester) async {
+    repo.noTrips = true;
+    await open(tester, 'p2');
+    await tapVisible(tester, find.text('Thêm vào chuyến đi'));
+    expect(find.text('Bạn chưa có chuyến nào sắp đi.'), findsOneWidget);
+    await tester.tap(find.text('Lên lịch với AI'));
+    await tester.pumpAndSettle();
+    expect(navigator.calls, ['create-trip']);
   });
 
   testWidgets('TC-T091-7 thêm nơi vào chuyến, mở lại thì khoá, Hoàn tác gỡ ra', (tester) async {
