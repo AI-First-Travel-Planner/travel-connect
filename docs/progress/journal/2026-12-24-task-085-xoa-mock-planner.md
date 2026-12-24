@@ -7,3 +7,6 @@
 - Còn lại ngoài phiếu: `lib/` vẫn có `fake_*`, `core/mock` (bốn tệp `fake_*` không tệp nào trong `lib/` import).
 - Kiểm: `analyze` sạch; 1220 xanh, 25 bỏ qua; coverage toàn hệ 92.7%, tạo chuyến đi 96.2%; bốn tệp ở §8 đạt 98.1% đến 100%; `check-android.sh devDebug` đạt.
 - Chưa chạy: thử trên máy thật hoặc giả lập với staging. Handoff §13 (mục E) chờ Sang duyệt.
+- Review TASK-085 (043237f): APPROVE. 1220 test đạt, 25 bỏ qua. Chưa thử máy thật hay staging.
+- Còn mở, mức thấp: đang gửi Chọn mà bấm quay lại của máy rồi mở lại phương án thì "Lên lịch lại" vẫn gửi lượt mới; cùng gốc với lỗi quay lại ghi ở BUG-024. Đề xuất một BUG riêng chặn quay lại khi đang gửi.
+- File giả còn trong `lib/` theo dõi ở B-16.
