@@ -509,4 +509,244 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sharedTripTitle => 'Chuyến được chia sẻ';
+
+  @override
+  String get sharedTripBack => 'Quay lại';
+
+  @override
+  String get sharedTripShare => 'Chia sẻ';
+
+  @override
+  String get sharedTripHide => 'Ẩn chuyến này';
+
+  @override
+  String get sharedTripHidden => 'Đã ẩn chuyến này';
+
+  @override
+  String get sharedTripDays => 'Ngày';
+
+  @override
+  String get sharedTripStops => 'Điểm dừng';
+
+  @override
+  String get sharedTripPeople => 'Người';
+
+  @override
+  String sharedTripDateRange(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String sharedTripEstimate(String amount) {
+    return 'Ước tính $amount';
+  }
+
+  @override
+  String get sharedTripYou => 'Bạn';
+
+  @override
+  String sharedTripCommentsCount(int count) {
+    return 'Bình luận, $count';
+  }
+
+  @override
+  String sharedTripUses(int count) {
+    return '$count lượt dùng';
+  }
+
+  @override
+  String sharedTripViews(int count) {
+    return '$count lượt xem';
+  }
+
+  @override
+  String get sharedTripTranslate => 'Dịch sang tiếng Việt';
+
+  @override
+  String get sharedTripOriginal => 'Xem bản gốc';
+
+  @override
+  String get sharedTripVideo => 'Video';
+
+  @override
+  String get sharedTripMap => 'Bản đồ';
+
+  @override
+  String get sharedTripUse => 'Dùng lịch này';
+
+  @override
+  String get sharedTripOpenItinerary => 'Mở lịch trình';
+
+  @override
+  String sharedTripStopKinds(int count) {
+    return '$count điểm dừng theo loại';
+  }
+
+  @override
+  String sharedTripStopType(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'dining': 'Ăn uống',
+      'lodging': 'Chỗ ở',
+      'beach': 'Bãi biển',
+      'attraction': 'Điểm đến',
+      'shopping': 'Mua sắm',
+      'spiritual': 'Tâm linh',
+      'nature': 'Thiên nhiên',
+      'entertainment': 'Giải trí',
+      'other': 'Khác',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedTripStory => 'Câu chuyện';
+
+  @override
+  String get sharedTripBrief => 'Lịch trình gọn';
+
+  @override
+  String sharedTripDayTitle(int day) {
+    return 'Ngày $day';
+  }
+
+  @override
+  String get sharedTripStamp => 'NGÀY';
+
+  @override
+  String sharedTripWeekday(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      '1': 'Thứ hai',
+      '2': 'Thứ ba',
+      '3': 'Thứ tư',
+      '4': 'Thứ năm',
+      '5': 'Thứ sáu',
+      '6': 'Thứ bảy',
+      'other': 'Chủ nhật',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String sharedTripDayDate(String weekday, String date) {
+    return '$weekday, $date';
+  }
+
+  @override
+  String sharedTripDaySummary(int count, String from, String to) {
+    return '$count điểm dừng, $from – $to';
+  }
+
+  @override
+  String get sharedTripDayEmpty => 'Chưa có hoạt động';
+
+  @override
+  String sharedTripLodging(String name) {
+    return 'Nghỉ đêm: $name';
+  }
+
+  @override
+  String get sharedTripComments => 'Bình luận';
+
+  @override
+  String get sharedTripNoItinerary => 'Chuyến này không còn lịch trình.';
+
+  @override
+  String get sharedTripGone => 'Chuyến này không còn được chia sẻ';
+
+  @override
+  String get sharedTripClose => 'Đóng';
+
+  @override
+  String get sharedTripCopy => 'Chép nguyên lịch';
+
+  @override
+  String get sharedTripCopyHint => 'Thành chuyến của bạn, sửa thoải mái';
+
+  @override
+  String get sharedTripOpenCopy => 'Mở chuyến đã chép';
+
+  @override
+  String get sharedTripOpenCopyHint => 'Bạn đã chép lịch này';
+
+  @override
+  String get sharedTripAdjustHint => 'Theo số ngày, số người và ngân sách';
+
+  @override
+  String get sharedTripStartDate => 'Ngày đi';
+
+  @override
+  String get sharedTripPickDate => 'Chọn ngày';
+
+  @override
+  String get sharedTripBudget => 'Ngân sách cả chuyến';
+
+  @override
+  String get sharedTripTravelers => 'Số người';
+
+  @override
+  String get sharedTripOptional => 'Không bắt buộc';
+
+  @override
+  String get sharedTripCopySubmit => 'Chép lịch này';
+
+  @override
+  String get sharedTripCopied => 'Đã chép vào Chuyến đi của tôi';
+
+  @override
+  String get adjustTripTitle => 'Nhờ AI chỉnh';
+
+  @override
+  String adjustTripFrom(String name) {
+    return 'Lịch của $name';
+  }
+
+  @override
+  String get adjustTripDaysQuestion => 'Mấy ngày?';
+
+  @override
+  String adjustTripDayCount(int count) {
+    return '$count ngày';
+  }
+
+  @override
+  String get adjustTripLessDays => 'Bớt một ngày';
+
+  @override
+  String get adjustTripMoreDays => 'Thêm một ngày';
+
+  @override
+  String get adjustTripCompanionsQuestion => 'Đi với ai?';
+
+  @override
+  String get adjustTripSolo => 'Một mình';
+
+  @override
+  String get adjustTripCouple => '2 người';
+
+  @override
+  String get adjustTripFriends => 'Nhóm bạn';
+
+  @override
+  String get adjustTripFamily => 'Cả nhà';
+
+  @override
+  String get adjustTripWishQuestion => 'Bạn muốn đổi gì?';
+
+  @override
+  String get adjustTripWishRelaxed => 'Thong thả hơn';
+
+  @override
+  String get adjustTripWishCheaper => 'Tiết kiệm hơn';
+
+  @override
+  String get adjustTripWishFood => 'Thêm món ngon';
+
+  @override
+  String get adjustTripWishLessTravel => 'Ít di chuyển';
+
+  @override
+  String get adjustTripNote => 'Hoặc kể thêm cho AI';
+
+  @override
+  String get adjustTripSubmit => 'Lên lịch với AI';
 }

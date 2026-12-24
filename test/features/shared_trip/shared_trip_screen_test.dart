@@ -58,7 +58,8 @@ Future<void> pumpTrip(
 }
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
+  // Đưa vào giữa khung nhìn, sát mép trên thì bị thanh trên che.
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();

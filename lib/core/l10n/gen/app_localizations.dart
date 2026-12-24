@@ -963,6 +963,390 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chuyến được chia sẻ'**
   String get sharedTripTitle;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại'**
+  String get sharedTripBack;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia sẻ'**
+  String get sharedTripShare;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ẩn chuyến này'**
+  String get sharedTripHide;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ẩn chuyến này'**
+  String get sharedTripHidden;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày'**
+  String get sharedTripDays;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm dừng'**
+  String get sharedTripStops;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người'**
+  String get sharedTripPeople;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'{from} – {to}'**
+  String sharedTripDateRange(String from, String to);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ước tính {amount}'**
+  String sharedTripEstimate(String amount);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn'**
+  String get sharedTripYou;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bình luận, {count}'**
+  String sharedTripCommentsCount(int count);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} lượt dùng'**
+  String sharedTripUses(int count);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} lượt xem'**
+  String sharedTripViews(int count);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch sang tiếng Việt'**
+  String get sharedTripTranslate;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem bản gốc'**
+  String get sharedTripOriginal;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video'**
+  String get sharedTripVideo;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản đồ'**
+  String get sharedTripMap;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng lịch này'**
+  String get sharedTripUse;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở lịch trình'**
+  String get sharedTripOpenItinerary;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} điểm dừng theo loại'**
+  String sharedTripStopKinds(int count);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'{type, select, dining{Ăn uống} lodging{Chỗ ở} beach{Bãi biển} attraction{Điểm đến} shopping{Mua sắm} spiritual{Tâm linh} nature{Thiên nhiên} entertainment{Giải trí} other{Khác}}'**
+  String sharedTripStopType(String type);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu chuyện'**
+  String get sharedTripStory;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình gọn'**
+  String get sharedTripBrief;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày {day}'**
+  String sharedTripDayTitle(int day);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'NGÀY'**
+  String get sharedTripStamp;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'{day, select, 1{Thứ hai} 2{Thứ ba} 3{Thứ tư} 4{Thứ năm} 5{Thứ sáu} 6{Thứ bảy} other{Chủ nhật}}'**
+  String sharedTripWeekday(String day);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'{weekday}, {date}'**
+  String sharedTripDayDate(String weekday, String date);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} điểm dừng, {from} – {to}'**
+  String sharedTripDaySummary(int count, String from, String to);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có hoạt động'**
+  String get sharedTripDayEmpty;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghỉ đêm: {name}'**
+  String sharedTripLodging(String name);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bình luận'**
+  String get sharedTripComments;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến này không còn lịch trình.'**
+  String get sharedTripNoItinerary;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến này không còn được chia sẻ'**
+  String get sharedTripGone;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get sharedTripClose;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chép nguyên lịch'**
+  String get sharedTripCopy;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thành chuyến của bạn, sửa thoải mái'**
+  String get sharedTripCopyHint;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở chuyến đã chép'**
+  String get sharedTripOpenCopy;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã chép lịch này'**
+  String get sharedTripOpenCopyHint;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo số ngày, số người và ngân sách'**
+  String get sharedTripAdjustHint;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày đi'**
+  String get sharedTripStartDate;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ngày'**
+  String get sharedTripPickDate;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngân sách cả chuyến'**
+  String get sharedTripBudget;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số người'**
+  String get sharedTripTravelers;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không bắt buộc'**
+  String get sharedTripOptional;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chép lịch này'**
+  String get sharedTripCopySubmit;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chép vào Chuyến đi của tôi'**
+  String get sharedTripCopied;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhờ AI chỉnh'**
+  String get adjustTripTitle;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch của {name}'**
+  String adjustTripFrom(String name);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mấy ngày?'**
+  String get adjustTripDaysQuestion;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} ngày'**
+  String adjustTripDayCount(int count);
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bớt một ngày'**
+  String get adjustTripLessDays;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm một ngày'**
+  String get adjustTripMoreDays;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đi với ai?'**
+  String get adjustTripCompanionsQuestion;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một mình'**
+  String get adjustTripSolo;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'2 người'**
+  String get adjustTripCouple;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhóm bạn'**
+  String get adjustTripFriends;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cả nhà'**
+  String get adjustTripFamily;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn muốn đổi gì?'**
+  String get adjustTripWishQuestion;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thong thả hơn'**
+  String get adjustTripWishRelaxed;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiết kiệm hơn'**
+  String get adjustTripWishCheaper;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm món ngon'**
+  String get adjustTripWishFood;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ít di chuyển'**
+  String get adjustTripWishLessTravel;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoặc kể thêm cho AI'**
+  String get adjustTripNote;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên lịch với AI'**
+  String get adjustTripSubmit;
 }
 
 class _AppLocalizationsDelegate

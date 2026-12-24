@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/result/failure.dart';
@@ -13,6 +15,8 @@ class _CopySpy extends MockCommunityRepository {
   _CopySpy({this.failures = 0}) : super(latency: Duration.zero);
 
   int failures;
+  /// Đặt để giữ lượt chép ở trạng thái đang gửi.
+  Completer<void>? gate;
   final sent = <({String startDate, int budgetVnd, int? travelerCount, String key})>[];
 
   @override
@@ -24,6 +28,7 @@ class _CopySpy extends MockCommunityRepository {
     required String idempotencyKey,
   }) async {
     sent.add((startDate: startDate, budgetVnd: budgetVnd, travelerCount: travelerCount, key: idempotencyKey));
+    await gate?.future;
     if (failures > 0) {
       failures--;
       return const Err(NetworkFailure());
@@ -58,7 +63,7 @@ void main() {
     expect(find.text('Thành chuyến của bạn, sửa thoải mái'), findsOneWidget);
     expect(find.text('Nhờ AI chỉnh'), findsOneWidget);
     expect(find.text('Theo số ngày, số người và ngân sách'), findsOneWidget);
-    expect(find.text('Đà Nẵng, Hội An'), findsNWidgets(2));
+    expect(find.descendant(of: find.byType(BottomSheet), matching: find.text('Đà Nẵng, Hội An')), findsOneWidget);
   });
 
   testWidgets('TC-T093-4 / AC-T093-2: chép xong báo đúng câu, mở lại tấm thì mở chuyến đã chép', (tester) async {
@@ -148,8 +153,8 @@ void main() {
     expect(repo.sent[1].key, isNot(repo.sent[0].key));
   });
 
-  testWidgets('đang chép thì nút bận, không gửi hai lần', (tester) async {
-    final repo = _CopySpy();
+  testWidgets('đang chép thì nút bận, không gửi hai lần, không đóng được tấm', (tester) async {
+    final repo = _CopySpy()..gate = Completer<void>();
     await pumpTrip(tester, repo, navigator, 't1');
     await _openCopyForm(tester);
     await tester.enterText(_budget, '3000000');
@@ -158,10 +163,19 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(_submit);
+    await tester.pump();
+    expect(tester.widget<AppButton>(_submit).busy, isTrue);
     await tester.tap(_submit);
-    await tester.pumpAndSettle();
-
+    // Chạm ra ngoài tấm.
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pump(const Duration(seconds: 1));
+    expect(_submit, findsOneWidget);
     expect(repo.sent, hasLength(1));
+
+    repo.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(_submit, findsNothing);
+    expect(find.text('Đã chép vào Chuyến đi của tôi'), findsOneWidget);
   });
 
   testWidgets('TC-T093-8: rộng 360, chữ 130% hai tấm không tràn', (tester) async {
