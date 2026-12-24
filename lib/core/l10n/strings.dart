@@ -109,6 +109,7 @@ abstract final class L10n {
   static const orderEstimatePlane = 'Thời gian di chuyển là ước tính theo máy bay.';
   static const orderEstimateTrain = 'Thời gian di chuyển là ước tính theo tàu hoả.';
   static const orderCalculating = 'đang tính';
+  static const zeroMinutes = '0 phút';
   static const bothCities = 'Đi giữa các thành phố';
   static const inCity = 'Đi trong thành phố';
 

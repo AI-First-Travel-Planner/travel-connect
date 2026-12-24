@@ -13,7 +13,7 @@ Ghi nhận: Sang chốt "Gỡ MockPlanner (B-12). Thêm địa điểm, rồi b�
 ## Thi công TASK-083 (24/12)
 
 - RD-31 và màn Thứ tự đọc `GET /routing/destination-order`; `trip_info_screen.dart` hết `MockPlanner`; bỏ thời gian từng chặng.
-- Đỏ trước: 30 test widget mới fail trên màn cũ (59 test cũ cùng file xanh); test repository và DI chưa biên dịch được.
+- Đỏ trước: số "30 fail, 59 xanh" đo trên ba file test widget của `721a06f` cộng phần tạm chưa commit trong `lib/` (kiểu domain, provider nền, chuỗi mới, tham số `intercityTransport` chưa dùng); riêng `721a06f` thì test không biên dịch được nên không tái lập số này. Test repository và DI lúc đó chưa biên dịch được.
 - Kiểm: `analyze` sạch; 1152 xanh, 25 bỏ qua; coverage toàn hệ 92.5%, tạo chuyến đi 95.7%; `check-android.sh devDebug` đạt.
 - Repository giả trả đồng bộ để test cũ "thiếu toạ độ" (kiểm ngay khung hình đầu) giữ nguyên kỳ vọng.
 - TC-22: staging không token trả chưa đăng nhập. Ca có token chưa chạy nên chưa biết bao nhiêu cặp nơi có số với `private_car`.
@@ -27,3 +27,6 @@ Ghi nhận: Sang chốt "Gỡ MockPlanner (B-12). Thêm địa điểm, rồi b�
 - Chấm phiếu lần 1 24/12: TASK-085 PASS; TASK-084 NEEDS-FIX (quay lại từ RD-62 tạo được chuyến trùng, lỗi có sẵn; thiếu ca AI đang bận).
 - Ghi nhận: Sang chốt "Vẫn mở Thông tin chuyến" → AI đang bận chuyến khác thì "Lên lịch với AI" vẫn mở RD-31, sửa page spec RD-01. Không treo luật.
 - Ghi nhận: Sang chốt "Push và mở 3 PR" → PR travel-spec riêng cho gỡ MockPlanner, thêm địa điểm, bản đồ.
+
+- Sửa theo review lần 1: dòng thứ tự giữ danh mục `autoDispose` sống cùng lỗi cũ; nay tải lại danh mục đang lỗi trước khi gửi chuyến và trước khi mở "Chọn điểm đến". "0 phút" đưa vào l10n. Đỏ ở `339403a`: 3 test (lưu, lên lịch, chọn điểm đến).
+- Kiểm sau sửa: `analyze` sạch; 1156 xanh, 25 bỏ qua; coverage toàn hệ 92.5%, tạo chuyến đi 95.7%; `check-android.sh devDebug` đạt.

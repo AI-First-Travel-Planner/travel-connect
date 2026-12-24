@@ -109,6 +109,14 @@ final destinationOrderViewProvider = Provider.autoDispose.family<DestinationOrde
   dependencies: [destinationOrderProvider, destinationCatalogProvider],
 );
 
+/// Dòng thứ tự ở RD-31 đang lắng nghe danh mục `autoDispose` nên lỗi cũ không tự mất: chỗ sắp đọc danh mục (gửi
+/// chuyến, mở "Chọn điểm đến") gọi hàm này trước để lỗi cũ được tải lại. Chưa ai đọc hoặc đang tải thì không làm gì.
+void dropFailedCatalog(ProviderContainer container) {
+  if (!container.read(destinationCatalogProvider.exists)) return;
+  final catalog = container.read(destinationCatalogProvider);
+  if (catalog.hasError && !catalog.isLoading) container.invalidate(destinationCatalogProvider);
+}
+
 /// "Thử lại": đúng một lần gọi, đang chờ thì chạm thêm không làm gì. Danh mục lỗi thì tải lại danh mục trước.
 void retryDestinationOrder(WidgetRef ref, DestinationOrderRequest request) {
   final view = ref.read(destinationOrderViewProvider(request));

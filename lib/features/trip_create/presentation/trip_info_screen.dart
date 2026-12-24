@@ -38,7 +38,7 @@ import '../state/trip_submit_controller.dart';
 /// `null` là chưa biết, không hiện 0 (BR-01).
 String travelTimeText(int? minutes) {
   if (minutes == null) return L10n.notDetermined;
-  if (minutes <= 0) return '0 phút';
+  if (minutes <= 0) return L10n.zeroMinutes;
   return long(max(15, (minutes / 15).round() * 15));
 }
 
@@ -174,6 +174,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   static bool _sameSet(Set<int> a, Set<int> b) => a.length == b.length && a.containsAll(b);
 
   Future<void> _openWhere() async {
+    dropFailedCatalog(ProviderScope.containerOf(context, listen: false));
     final picked = await Navigator.of(context).push<List<Destination>>(
       MaterialPageRoute(builder: (_) => WhereScreen(initial: _draft.destinations)),
     );
@@ -509,6 +510,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       // Lỗi theo dòng là của lần gửi trước: lần này máy chủ báo lại nếu còn sai.
       _errors.clear();
     });
+    dropFailedCatalog(container);
     container.read(tripSubmitControllerProvider.notifier).submit(_draft.copy());
   }
 
