@@ -33,8 +33,11 @@ import 'package:travel_connect/features/itinerary_options/state/plan_job_control
 import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
 import 'package:travel_connect/features/trip_create/data/trip_edit_api.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
+import 'package:travel_connect/features/trip_create/state/destination_order_controller.dart';
 import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
+
+import '../../support/fake_destination_order_repository.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -208,6 +211,7 @@ Future<_Rig> _pump(
   Size size = const Size(800, 800),
   double textScale = 1,
   bool open = true,
+  FakeDestinationOrderRepository? order,
 }) async {
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = size * 3;
@@ -224,6 +228,8 @@ Future<_Rig> _pump(
     ),
     tripManageRepositoryProvider.overrideWith((ref, _) => RemoteTripManageRepository(api: TripManageApi(client))),
     plannerRepositoryProvider.overrideWithValue(_Planner((id) => rig.planStarts.add((id, adapter.patches.length)))),
+    // TASK-083: giả để adapter không đếm thêm request thứ tự điểm đến.
+    destinationOrderRepositoryProvider.overrideWithValue(order ?? FakeDestinationOrderRepository()),
   ];
   await tester.pumpWidget(
     appRoot(
@@ -314,7 +320,80 @@ Future<void> _removeHoiAn(WidgetTester tester) async {
 
 Future<void> _save(WidgetTester tester) => _tap(tester, find.widgetWithText(AppButton, L10n.saveChanges));
 
+/// TASK-083: đề xuất đảo Đà Nẵng → Hội An thành Hội An → Đà Nẵng.
+FakeDestinationOrderRepository _swapOrder() => FakeDestinationOrderRepository(
+  (ids, _) => ids.first == _daNang ? suggested([_hoiAn, _daNang], input: 120, best: 60) : suggested(ids, input: 60),
+);
+
+/// Mở màn Thứ tự, áp đề xuất ở tab "AI đề xuất".
+Future<void> _applySuggested(WidgetTester tester) async {
+  await _tap(tester, find.text(L10n.destinationOrder));
+  await _tap(tester, find.text(L10n.orderAi));
+  await _tap(tester, find.widgetWithText(AppButton, L10n.orderUse));
+}
+
 void main() {
+  group('TASK-083 · thứ tự điểm đến trên chuyến đã có', () {
+    testWidgets('TC-18 · đã có lịch: gọi bằng train, áp đề xuất hiện cảnh báo rồi một PATCH đúng body', (tester) async {
+      final order = _swapOrder();
+      final rig = await _pump(tester, _Server(get: (_) => _ok(_trip(hasItinerary: true))), order: order);
+      expect(order.calls.single.transport, 'train');
+      expect(find.text(_mismatch), findsNothing);
+
+      await _applySuggested(tester);
+
+      expect(find.text(_mismatch), findsOneWidget);
+      expect(rig.adapter.patches, isEmpty);
+      await _save(tester);
+      expect(rig.adapter.patches, hasLength(1));
+      expect(rig.adapter.patches.single.data, {'version': 4, 'destinationIds': [_hoiAn, _daNang]});
+    });
+
+    testWidgets('TC-23 · đang lên lịch: áp đề xuất rồi lưu thì hỏi bỏ phương án', (tester) async {
+      final rig = await _pump(tester, _Server(get: (_) => _ok(_trip(planning: _running))), order: _swapOrder());
+      await _applySuggested(tester);
+
+      await _save(tester);
+      expect(_inDialog(find.text(_discardTitle)), findsOneWidget);
+      await _tap(tester, _inDialog(find.text(_keep)));
+      expect(rig.adapter.patches, isEmpty);
+
+      await _save(tester);
+      await _tap(tester, _inDialog(find.text(_discardConfirm)));
+      expect(rig.adapter.patches, hasLength(1));
+      expect(rig.adapter.patches.single.data, {'version': 4, 'destinationIds': [_hoiAn, _daNang]});
+    });
+
+    Map<String, dynamic> noIntercity() => _trip()..['intercityTransport'] = null;
+
+    testWidgets('TC-25 · intercityTransport null, chưa sửa: "Lưu thay đổi" mờ, quay lại không hỏi, không PATCH', (tester) async {
+      final order = FakeDestinationOrderRepository();
+      final rig = await _pump(tester, _Server(get: (_) => _ok(noIntercity())), order: order);
+      expect(order.calls.single.transport, 'private_car');
+      expect(find.text('Di chuyển 2 giờ'), findsOneWidget);
+      expect(find.text('Xe máy'), findsOneWidget);
+      expect(_button(tester, L10n.saveChanges).onPressed, isNull);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(TripInfoScreen), findsNothing);
+      expect(rig.adapter.patches, isEmpty);
+    });
+
+    testWidgets('TC-25 · intercityTransport null, đổi thứ tự rồi lưu: PATCH không có intercityTransport', (tester) async {
+      final rig = await _pump(tester, _Server(get: (_) => _ok(noIntercity())), order: FakeDestinationOrderRepository());
+      await _tap(tester, find.text(L10n.destinationOrder));
+      await _tap(tester, find.byIcon(Icons.keyboard_arrow_down).first);
+      await _tap(tester, find.widgetWithText(AppButton, L10n.orderUse));
+
+      await _save(tester);
+
+      expect(rig.adapter.patches.single.data, {'version': 4, 'destinationIds': [_hoiAn, _daNang]});
+    });
+  });
+
   testWidgets('TC-08 · RD-11 → Quản lý chuyến đi: GET chi tiết, RD-31 đủ thông tin của chuyến', (tester) async {
     final rig = await _pump(tester, _Server(), home: const TripsScreen());
 
