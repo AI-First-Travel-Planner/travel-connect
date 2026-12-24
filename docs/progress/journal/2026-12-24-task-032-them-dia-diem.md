@@ -8,3 +8,6 @@ Ghi nhận: Sang chốt "Thêm địa điểm … mỗi cái 1 worktree riêng" 
 - Chấm độc lập TASK-032 24/12 (spec e28c783): NEEDS-FIX (còn đường thêm trùng sau khi hết giờ chờ, đọc lại lỗi chưa quy định, "Tìm gần đây" lộ sang tài khoản khác, tấm giờ lệch artboard).
 - Ghi nhận: Sang chốt "Tách TASK-088" (phiếu §11 Q8) → mục "Chưa xếp giờ" chuyển sang TASK-088, làm sau TASK-032. Không treo luật.
 - Chấm lần 2 24/12: TASK-088 PASS; TASK-032 NEEDS-FIX hẹp (đối chiếu lần lưu chưa rõ), đã sửa, chờ chấm lại. Còn chờ Sang: §11 Q9 (chip thời lượng thay nút tăng giảm, đổi TC-21).
+- Ghi nhận: Sang chốt "Chip như bản vẽ" (Type B, §11 Q9) → "Ở lại bao lâu?" dùng chip theo artboard, đổi kỳ vọng TC-21 so với bản duyệt sáng 24/12; treo #3 theo `00-authority` §A cho đúng ca này.
+- Ghi nhận: Sang chốt "Cho phép 9 giờ" (§11 Q10) → làm trọn trong một phiếu, có cả gõ để tìm; nới trần 8 giờ một phiếu cho riêng TASK-032.
+- Bỏ nhánh hỏi "Bạn vẫn muốn thêm?" (đưa vào lúc sửa lần 2, chưa ai duyệt): gây mâu thuẫn trong luật đối chiếu; giới hạn còn lại ghi ở §11 A10.
