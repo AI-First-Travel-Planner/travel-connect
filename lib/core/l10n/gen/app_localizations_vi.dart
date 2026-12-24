@@ -268,4 +268,176 @@ class AppLocalizationsVi extends AppLocalizations {
   String itineraryAddToDay(int n) {
     return 'Thêm vào ngày $n';
   }
+
+  @override
+  String get addMenuAttraction => 'Địa điểm tham quan';
+
+  @override
+  String get addMenuTour => 'Tìm tour';
+
+  @override
+  String get addMenuLodging => 'Khách sạn, nơi lưu trú';
+
+  @override
+  String get addMenuDining => 'Nhà hàng';
+
+  @override
+  String get placeCategoryAttraction => 'Địa điểm';
+
+  @override
+  String get placeCategoryDining => 'Quán ăn';
+
+  @override
+  String get placeCategoryLodging => 'Chỗ ở';
+
+  @override
+  String get placeCategoryTour => 'Tour';
+
+  @override
+  String placeSheetTitle(String category, String destination) {
+    return '$category tại $destination';
+  }
+
+  @override
+  String get placeSheetClose => 'Đóng';
+
+  @override
+  String get placeSearchHint => 'Nhập tên địa điểm';
+
+  @override
+  String get placeSearchClear => 'Xoá chữ đang tìm';
+
+  @override
+  String get placeChipAttraction => 'Tham quan';
+
+  @override
+  String get placeChipDining => 'Ăn uống';
+
+  @override
+  String get placeChipLodging => 'Chỗ ở';
+
+  @override
+  String get placeChipTour => 'Tour';
+
+  @override
+  String get placeSuggestedAttraction => 'Nơi gợi ý';
+
+  @override
+  String get placeSuggestedDining => 'Quán ăn gợi ý';
+
+  @override
+  String get placeSuggestedLodging => 'Chỗ ở gợi ý';
+
+  @override
+  String get placeSuggestedTour => 'Tour gợi ý';
+
+  @override
+  String get placeRecent => 'Tìm gần đây';
+
+  @override
+  String get placeRecentClear => 'Xoá hết';
+
+  @override
+  String get placeSearchTooShort => 'Nhập ít nhất 2 ký tự để tìm.';
+
+  @override
+  String placeNoData(String destination) {
+    return 'Chưa có dữ liệu của $destination.';
+  }
+
+  @override
+  String placeNotFound(String destination) {
+    return 'Không tìm thấy địa điểm phù hợp trong dữ liệu của $destination.';
+  }
+
+  @override
+  String get placeThisDestination => 'điểm đến này';
+
+  @override
+  String placeOpens(String hours) {
+    return 'Mở cửa $hours';
+  }
+
+  @override
+  String get placeNoOpeningHours => 'Chưa có giờ mở cửa';
+
+  @override
+  String placeClosedOnDay(int n) {
+    return 'Đóng cửa ngày $n';
+  }
+
+  @override
+  String placePerNight(String price) {
+    return '$price một đêm';
+  }
+
+  @override
+  String get placeNoDuration => 'Chưa có thời lượng';
+
+  @override
+  String placeAlreadyInDay(int n) {
+    return 'Đã có trong ngày $n';
+  }
+
+  @override
+  String get placePin => 'Ghim vị trí';
+
+  @override
+  String get placeManual => 'Nhập thủ công';
+
+  @override
+  String get placeLodgingUnsupported =>
+      'Chưa đổi được chỗ ở. Tính năng sẽ có ở bản sau.';
+
+  @override
+  String get placePinUnsupported =>
+      'Chưa ghim vị trí được. Tính năng sẽ có ở bản sau.';
+
+  @override
+  String get placeManualUnsupported =>
+      'Chưa nhập thủ công được. Tính năng sẽ có ở bản sau.';
+
+  @override
+  String get scheduleTitle => 'Thêm vào chuyến đi';
+
+  @override
+  String get scheduleTrip => 'Chuyến đi';
+
+  @override
+  String get scheduleChooseDay => 'Chọn ngày';
+
+  @override
+  String get scheduleStartTime => 'Giờ bắt đầu';
+
+  @override
+  String get scheduleEarlier => 'Lùi 15 phút';
+
+  @override
+  String get scheduleLater => 'Tiến 15 phút';
+
+  @override
+  String get scheduleStayLength => 'Ở lại bao lâu?';
+
+  @override
+  String get scheduleMissingDuration =>
+      'Chưa có thời lượng tham quan, bạn chọn giúp nhé.';
+
+  @override
+  String get scheduleMissingHours =>
+      'Chưa có giờ mở cửa — hãy kiểm tra trước khi đi';
+
+  @override
+  String itineraryAdded(String day) {
+    return 'Đã thêm vào $day';
+  }
+
+  @override
+  String itineraryAddedEarlier(String name, String day, String time) {
+    return '$name đã được thêm vào $day lúc $time.';
+  }
+
+  @override
+  String itineraryAddUnclear(String name) {
+    return 'Chưa rõ $name đã được thêm hay chưa.';
+  }
 }

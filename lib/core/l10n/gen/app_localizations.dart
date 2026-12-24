@@ -543,6 +543,300 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Thêm vào ngày {n}'**
   String itineraryAddToDay(int n);
+
+  /// RD-63l · Mục menu nút cộng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm tham quan'**
+  String get addMenuAttraction;
+
+  /// RD-63l · Mục menu nút cộng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm tour'**
+  String get addMenuTour;
+
+  /// RD-63l · Mục menu nút cộng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khách sạn, nơi lưu trú'**
+  String get addMenuLodging;
+
+  /// RD-63l · Mục menu nút cộng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhà hàng'**
+  String get addMenuDining;
+
+  /// RD-18 · Loại nơi ở đầu tấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm'**
+  String get placeCategoryAttraction;
+
+  /// RD-18 · Loại nơi ở đầu tấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quán ăn'**
+  String get placeCategoryDining;
+
+  /// RD-18 · Loại nơi ở đầu tấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỗ ở'**
+  String get placeCategoryLodging;
+
+  /// RD-18 · Loại nơi ở đầu tấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tour'**
+  String get placeCategoryTour;
+
+  /// RD-18 · Đầu tấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'{category} tại {destination}'**
+  String placeSheetTitle(String category, String destination);
+
+  /// RD-18, RD-63m · Nhãn nút đóng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get placeSheetClose;
+
+  /// RD-18 · Ô tìm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tên địa điểm'**
+  String get placeSearchHint;
+
+  /// RD-18 · Nhãn nút xoá ô tìm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá chữ đang tìm'**
+  String get placeSearchClear;
+
+  /// RD-18 · Chip loại.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tham quan'**
+  String get placeChipAttraction;
+
+  /// RD-18 · Chip loại.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn uống'**
+  String get placeChipDining;
+
+  /// RD-18 · Chip loại.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỗ ở'**
+  String get placeChipLodging;
+
+  /// RD-18 · Chip loại.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tour'**
+  String get placeChipTour;
+
+  /// RD-18 · Tiêu đề danh sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nơi gợi ý'**
+  String get placeSuggestedAttraction;
+
+  /// RD-18 · Tiêu đề danh sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quán ăn gợi ý'**
+  String get placeSuggestedDining;
+
+  /// RD-18 · Tiêu đề danh sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỗ ở gợi ý'**
+  String get placeSuggestedLodging;
+
+  /// RD-18 · Tiêu đề danh sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tour gợi ý'**
+  String get placeSuggestedTour;
+
+  /// RD-18 · Tiêu đề chữ đã tìm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm gần đây'**
+  String get placeRecent;
+
+  /// RD-18 · Nút xoá chữ đã tìm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá hết'**
+  String get placeRecentClear;
+
+  /// RD-18 · Mới gõ một ký tự (TASK-032 §11 Q7).
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập ít nhất 2 ký tự để tìm.'**
+  String get placeSearchTooShort;
+
+  /// RD-18 · Loại chưa có dữ liệu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu của {destination}.'**
+  String placeNoData(String destination);
+
+  /// RD-18 · Tìm không ra.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy địa điểm phù hợp trong dữ liệu của {destination}.'**
+  String placeNotFound(String destination);
+
+  /// RD-18 · Thay tên điểm đến khi không đọc được danh mục.
+  ///
+  /// In vi, this message translates to:
+  /// **'điểm đến này'**
+  String get placeThisDestination;
+
+  /// RD-18 · Giờ mở cửa của ngày đang xem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở cửa {hours}'**
+  String placeOpens(String hours);
+
+  /// RD-18 · Thiếu giờ mở cửa.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có giờ mở cửa'**
+  String get placeNoOpeningHours;
+
+  /// RD-18 · Nơi đóng cửa cả ngày đang xem (TASK-032 §11 Q7).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng cửa ngày {n}'**
+  String placeClosedOnDay(int n);
+
+  /// RD-18 · Giá chỗ ở.
+  ///
+  /// In vi, this message translates to:
+  /// **'{price} một đêm'**
+  String placePerNight(String price);
+
+  /// RD-18 · Thiếu thời lượng tham quan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có thời lượng'**
+  String get placeNoDuration;
+
+  /// RD-18 · Nơi đã có trong lịch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có trong ngày {n}'**
+  String placeAlreadyInDay(int n);
+
+  /// RD-18 · Nút chân tấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghim vị trí'**
+  String get placePin;
+
+  /// RD-18 · Nút chân tấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập thủ công'**
+  String get placeManual;
+
+  /// RD-18c · TASK-032 §11 Q2.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đổi được chỗ ở. Tính năng sẽ có ở bản sau.'**
+  String get placeLodgingUnsupported;
+
+  /// RD-18 · TASK-032 §11 Q4.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa ghim vị trí được. Tính năng sẽ có ở bản sau.'**
+  String get placePinUnsupported;
+
+  /// RD-18 · TASK-032 §11 Q4.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhập thủ công được. Tính năng sẽ có ở bản sau.'**
+  String get placeManualUnsupported;
+
+  /// RD-63m · Tiêu đề và nút xác nhận.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào chuyến đi'**
+  String get scheduleTitle;
+
+  /// RD-63m · Thẻ chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến đi'**
+  String get scheduleTrip;
+
+  /// RD-63m · Tiêu đề mục.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ngày'**
+  String get scheduleChooseDay;
+
+  /// RD-63m · Tiêu đề mục.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ bắt đầu'**
+  String get scheduleStartTime;
+
+  /// RD-63m · Nhãn nút lùi giờ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lùi 15 phút'**
+  String get scheduleEarlier;
+
+  /// RD-63m · Nhãn nút tiến giờ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiến 15 phút'**
+  String get scheduleLater;
+
+  /// RD-63m · Tiêu đề mục.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ở lại bao lâu?'**
+  String get scheduleStayLength;
+
+  /// RD-18f · Nơi thiếu thời lượng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có thời lượng tham quan, bạn chọn giúp nhé.'**
+  String get scheduleMissingDuration;
+
+  /// RD-63m · Nơi thiếu giờ mở cửa.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có giờ mở cửa — hãy kiểm tra trước khi đi'**
+  String get scheduleMissingHours;
+
+  /// RD-63 · Thêm xong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thêm vào {day}'**
+  String itineraryAdded(String day);
+
+  /// RD-63 · Lần lưu trước đã vào lịch (TASK-032 §11 Q7).
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} đã được thêm vào {day} lúc {time}.'**
+  String itineraryAddedEarlier(String name, String day, String time);
+
+  /// RD-18 · Đọc lại lỗi sau khi đóng tấm (TASK-032 §11 Q7).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa rõ {name} đã được thêm hay chưa.'**
+  String itineraryAddUnclear(String name);
 }
 
 class _AppLocalizationsDelegate

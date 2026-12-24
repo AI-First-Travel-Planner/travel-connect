@@ -80,3 +80,16 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 
 - **Mong muốn khi lên lịch lại.** Màn cần: RD-62d. Hiện có: `POST /planner/trips/{tripId}/plan-jobs` nhận `{}`. Cần thêm hai field tuỳ chọn theo `docs/rd-spec/api-contracts/plan.md` §2.1: `adjustments` (0 đến 5 giá trị: `more_relaxed`, `less_travel`, `cheaper`, `more_food`, `more_outdoor`) và `extraNarrative`. Không gửi thì chạy như hiện nay. Có rồi thì mở phiếu dựng lại tấm chọn.
 - **Chỉnh sửa đi theo phương án khi chọn** (AC-AI-20.3): đã nằm ở B-13, chỉ dẫn chiếu.
+
+## Bổ sung từ TASK-032 (thêm địa điểm vào lịch) · chờ Sang duyệt
+
+> Đối chiếu trên `travel-backend` `47385e4`. App đã ghi lịch bằng `PUT …/itinerary/activities` và tìm nơi bằng `GET /place/destinations/{destinationId}/places`; các phần dưới chưa có đường nào trên staging.
+
+| # | Cần | App đang làm trong lúc chờ |
+|---|---|---|
+| 1 | Route thêm một nơi vào "gợi ý chưa xếp giờ" (`unscheduledSuggestions`); `PUT` bắt buộc có giờ | RD-63m ẩn hàng "Thêm thành", lựa chọn "Chưa xác định ngày giờ" |
+| 2 | Field chỗ ở đang chọn của chuyến và route đổi chỗ ở, chi phí lưu trú tính lại | Xem được danh sách chỗ ở, chạm thì báo chưa đổi được |
+| 3 | Nơi nhập tay hoặc ghim vị trí trong `PUT …/activities` (TASK-033 đang bị chặn) | Hai nút "Ghim vị trí", "Nhập thủ công" báo chưa hỗ trợ |
+| 4 | Tour trong tìm nơi (TASK-034 đang bị chặn) | Chip Tour không gọi mạng, ghi chưa có dữ liệu |
+| 5 | `Place` có ảnh (BLOCKERS B-06), địa chỉ, khoảng cách | Dòng nơi hiện ô biểu tượng, không có địa chỉ và khoảng cách |
+| 6 | Bổ sung thời lượng tham quan cho quán ăn, chỗ ở và phần nơi tham quan còn thiếu | Người dùng tự chọn thời lượng trước khi thêm |

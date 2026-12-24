@@ -1,5 +1,6 @@
 import '../domain/itinerary.dart';
 import '../domain/itinerary_repository.dart';
+import '../domain/itinerary_save.dart';
 import 'dto/itinerary_dto.dart';
 
 /// `HH:mm` → số phút sau nửa đêm.
@@ -147,6 +148,7 @@ extension PlaceDtoMapper on PlaceDto {
           ? const PlacePrice(status: DataStatus.unknown)
           : PlacePrice(amountVnd: cost.amountVnd, status: _enum(_statuses, cost.status, DataStatus.unknown)),
       providerUrl: providerUrl,
+      visitMinutes: visitDuration?.status == 'known' ? visitDuration?.minutes : null,
     );
   }
 }
@@ -251,4 +253,34 @@ PlaceDto _placeToDto(ActivityPlace p) => PlaceDto(
       ),
       price: PriceDto(amountVnd: p.price.amountVnd, status: _key(_statuses, p.price.status)),
       providerUrl: p.providerUrl,
+      visitDuration: VisitDurationDto(
+        minutes: p.visitMinutes,
+        status: p.visitMinutes == null ? 'unknown' : 'known',
+      ),
     );
+
+/// Giá trị `type` của query tìm nơi (`place-api.md` §2.1).
+String placeTypeParam(ActivityKind type) => _key(_kinds, type);
+
+extension ItinerarySaveDraftMapper on ItinerarySaveDraft {
+  /// Thân `PUT` (§2.8). Cố ý không có `isPinned` (vắng là giữ giá trị cũ) và `isManuallyEdited` (chỉ gửi khi
+  /// Hoàn tác sau tối ưu).
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'days': [
+      for (final d in days)
+        {
+          'date': formatDate(d.date),
+          'activities': [
+            for (final a in d.activities)
+              {
+                'id': a.id,
+                'placeId': a.placeId,
+                'startTime': formatClock(a.startTime),
+                'endTime': formatClock(a.endTime),
+              },
+          ],
+        },
+    ],
+  };
+}
