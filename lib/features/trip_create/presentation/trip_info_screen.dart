@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,15 +23,24 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
-import '../../itinerary_options/data/mock_planner.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
 // Mở RD-11 sau khi lưu (§11 A2). `trips` đã import `trip_create` từ bản giao diện cũ; gỡ phụ thuộc chéo là việc
 // router chung, ngoài chain này (§11 Q3).
 import '../../trips/presentation/trips_screen.dart';
+import '../domain/destination_order.dart';
 import '../domain/trip_detail.dart';
 import '../domain/trip_patch_builder.dart';
+import '../state/destination_order_controller.dart';
 import '../state/trip_edit_controller.dart';
 import '../state/trip_submit_controller.dart';
+
+/// Tổng thời gian di chuyển để hiện: bội 15 phút gần nhất, số lớn hơn 0 thì ít nhất 15 phút.
+/// `null` là chưa biết, không hiện 0 (BR-01).
+String travelTimeText(int? minutes) {
+  if (minutes == null) return L10n.notDetermined;
+  if (minutes <= 0) return '0 phút';
+  return long(max(15, (minutes / 15).round() * 15));
+}
 
 /// Thông tin chuyến (RD-31): điểm đến theo thứ tự, ngày đi và về, ngân sách;
 /// phần không bắt buộc để riêng. Dùng cho cả chuyến mới và chuyến đã có.
@@ -181,7 +191,12 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
 
   Future<void> _openOrder() async {
     final ordered = await Navigator.of(context).push<List<Destination>>(
-      MaterialPageRoute(builder: (_) => DestinationOrderScreen(initial: _draft.destinations)),
+      MaterialPageRoute(
+        builder: (_) => DestinationOrderScreen(
+          initial: _draft.destinations,
+          intercityTransport: orderTransport(_draft.far),
+        ),
+      ),
     );
     if (ordered == null || !mounted) return;
     setState(() {
@@ -744,7 +759,6 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     final d = _draft;
     final n = d.dayCount;
     final tooMany = d.hasDates && d.destinations.length > n;
-    final ride = MockPlanner.totalRide(d.destinations);
     final patch = _patch;
     // Đã có lịch hoặc đang có phương án: chân màn chỉ có "Lưu thay đổi" (page spec "Bố cục").
     final onlySave = _isServer && (_loaded!.hasItinerary || _hasOptions);
@@ -799,11 +813,10 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
               ),
               child: Column(
                 children: [
+                  // Chỉ đọc provider khi từ 2 nơi: dưới đó màn dựng được cả khi không có ProviderScope (§6 luật 11).
                   if (d.destinations.length > 1)
-                    _InfoRow(
-                      icon: Icons.route,
-                      title: L10n.destinationOrder,
-                      value: '${L10n.travelTime} ${MockPlanner.rideText(ride)}',
+                    _OrderRow(
+                      request: DestinationOrderRequest(d.destinations, orderTransport(d.far)),
                       onTap: _openOrder,
                     ),
                   _InfoRow(
@@ -1219,6 +1232,21 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
+/// Dòng "Thứ tự điểm đến": tổng thời gian của thứ tự đang có, tính ở máy chủ. Không chặn nút nào của RD-31.
+class _OrderRow extends ConsumerWidget {
+  const _OrderRow({required this.request, required this.onTap});
+
+  final DestinationOrderRequest request;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final order = ref.watch(destinationOrderViewProvider(request));
+    final total = order.loading ? L10n.orderCalculating : travelTimeText(order.inputMinutes);
+    return _InfoRow(icon: Icons.route, title: L10n.destinationOrder, value: '${L10n.travelTime} $total', onTap: onTap);
+  }
+}
+
 /// Chọn điểm đến (RD-31c): tìm và chọn theo thứ tự sẽ đi; danh mục đọc từ `GET /trip/destinations` (TASK-020),
 /// đủ 4 trạng thái.
 class WhereScreen extends ConsumerStatefulWidget {
@@ -1380,16 +1408,19 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
 }
 
 /// Thứ tự điểm đến: so thứ tự đang có với đề xuất, người dùng chọn hoặc tự xếp.
-class DestinationOrderScreen extends StatefulWidget {
-  const DestinationOrderScreen({super.key, required this.initial});
+class DestinationOrderScreen extends ConsumerStatefulWidget {
+  const DestinationOrderScreen({super.key, required this.initial, this.intercityTransport});
 
   final List<Destination> initial;
 
+  /// Mã phương tiện giữa các thành phố để tính; bỏ trống thì `private_car`.
+  final String? intercityTransport;
+
   @override
-  State<DestinationOrderScreen> createState() => _DestinationOrderScreenState();
+  ConsumerState<DestinationOrderScreen> createState() => _DestinationOrderScreenState();
 }
 
-class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
+class _DestinationOrderScreenState extends ConsumerState<DestinationOrderScreen> {
   late final List<Destination> _list = List.of(widget.initial);
   bool _ai = false;
 
@@ -1402,18 +1433,52 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
     return true;
   }
 
+  String get _transport => widget.intercityTransport ?? orderTransport(const {});
+
+  String get _estimate => switch (_transport) {
+    'plane' => L10n.orderEstimatePlane,
+    'train' => L10n.orderEstimateTrain,
+    _ => L10n.orderEstimate,
+  };
+
   @override
   Widget build(BuildContext context) {
-    final best = MockPlanner.bestOrder(_list);
-    final canSuggest = MockPlanner.totalRide(_list) != null;
-    final show = _ai && canSuggest ? best : _list;
-    final same = _sameOrder(best, _list);
+    // Dưới 2 nơi thì không có gì để đề xuất và không gọi máy chủ.
+    final enough = _list.length > 1;
+    final request = DestinationOrderRequest(_list, _transport);
+    final order = enough ? ref.watch(destinationOrderViewProvider(request)) : const DestinationOrderView();
+    final positions = order.suggestedPositions;
+    // Đề xuất xếp lại chính các đối tượng đang có, giữ tên, `id` (§6 luật 6). `null` là chưa có đề xuất.
+    final best = !enough
+        ? _list
+        : positions == null
+        ? null
+        : [for (final i in positions) _list[i]];
+    final show = _ai ? best : _list;
+    final minutes = _ai ? order.suggestedMinutes : order.inputMinutes;
+    String total(int? value) => order.loading ? L10n.orderCalculating : travelTimeText(value);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text(L10n.orderTitle)),
       body: Column(
         children: [
+          if (order.failure != null) Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: AppBanner(
+              tone: AppBannerTone.error,
+              text: order.failure is OfflineFailure ? context.l10n.stateOfflineMessage : context.l10n.stateErrorMessage,
+              action: TextButton(
+                // Chữ trên nền đỏ của banner; mờ trong lúc đang thử lại.
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.onPrimary,
+                  disabledForegroundColor: AppColors.onPrimary.withValues(alpha: 0.5),
+                ),
+                onPressed: order.loading ? null : () => retryDestinationOrder(ref, request),
+                child: const Text(L10n.retry),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Container(
@@ -1421,33 +1486,19 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
               decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppRadius.md)),
               child: Row(
                 children: [
-                  _seg(L10n.orderCurrent, MockPlanner.rideText(MockPlanner.totalRide(_list)), 0),
-                  _seg(L10n.orderAi, canSuggest ? MockPlanner.rideText(MockPlanner.totalRide(best)) : L10n.notDetermined, 1),
+                  _seg(L10n.orderCurrent, total(order.inputMinutes), 0),
+                  _seg(L10n.orderAi, total(order.suggestedMinutes), 1),
                 ],
               ),
             ),
           ),
           Expanded(
-            child: _ai && !canSuggest
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.route, size: 48, color: AppColors.textSecondary),
-                          const SizedBox(height: 12),
-                          Text(L10n.orderNoData, style: AppTypography.titleMd),
-                          const SizedBox(height: 4),
-                          Text(L10n.orderNoDataHint, textAlign: TextAlign.center, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                        ],
-                      ),
-                    ),
-                  )
+            child: show == null
+                ? _noSuggestion(order)
                 : ListView(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     children: [
-                      if (_ai && same)
+                      if (_ai && _sameOrder(show, _list))
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                           child: Row(
@@ -1460,17 +1511,14 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
                         ),
                       for (var i = 0; i < show.length; i++) ...[
                         if (i > 0)
+                          // Contract chỉ trả tổng nên không ghi thời gian từng chặng (§13).
                           Padding(
                             padding: const EdgeInsets.only(left: 44),
-                            child: Row(
-                              children: [
-                                Icon(Icons.arrow_downward, size: 16, color: AppColors.textSecondary),
-                                const SizedBox(width: 6),
-                                Text(
-                                  MockPlanner.rideText(MockPlanner.ride(show[i - 1], show[i])),
-                                  style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary),
-                                ),
-                              ],
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: ExcludeSemantics(
+                                child: Icon(Icons.arrow_downward, size: 16, color: AppColors.textSecondary),
+                              ),
                             ),
                           ),
                         Container(
@@ -1510,10 +1558,11 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
                           ),
                         ),
                       ],
-                      Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text(L10n.orderEstimate, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
-                      ),
+                      if (minutes != null)
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(_estimate, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
+                        ),
                     ],
                   ),
           ),
@@ -1525,8 +1574,31 @@ class _DestinationOrderScreenState extends State<DestinationOrderScreen> {
           child: AppButton(
             label: L10n.orderUse,
             block: true,
-            onPressed: _sameOrder(show, widget.initial) ? null : () => Navigator.pop(context, show),
+            onPressed: show == null || _sameOrder(show, widget.initial) ? null : () => Navigator.pop(context, show),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Tab "AI đề xuất" khi chưa có đề xuất: đang tính, lỗi (banner ở trên đã nói) hoặc chưa đủ dữ liệu.
+  Widget _noSuggestion(DestinationOrderView order) {
+    if (order.loading) {
+      return const Center(child: CircularProgressIndicator(semanticsLabel: L10n.orderCalculating));
+    }
+    if (order.failure != null) return const SizedBox.shrink();
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.route, size: 48, color: AppColors.textSecondary),
+            const SizedBox(height: 12),
+            Text(L10n.orderNoData, textAlign: TextAlign.center, style: AppTypography.titleMd),
+            const SizedBox(height: 4),
+            Text(L10n.orderNoDataHint, textAlign: TextAlign.center, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+          ],
         ),
       ),
     );

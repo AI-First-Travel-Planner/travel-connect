@@ -10,7 +10,7 @@ TripInputResult tripInputFromDraft(TripDraft draft, List<Destination> catalog) {
   final ids = <String>[];
   final missing = <String>[];
   for (final d in draft.destinations) {
-    final id = d.id ?? _idByName(d.name, catalog);
+    final id = d.id ?? destinationIdByName(d.name, catalog);
     if (id == null) {
       missing.add(d.name);
     } else {
@@ -57,7 +57,7 @@ List<String>? _codes(Set<int> picked, List<String> table) {
 ///
 /// `searchIn` khớp chuỗi con trên "tên tỉnh"; dựng cả hai phía với tỉnh rỗng rồi đòi khớp cả hai chiều thì hai tên
 /// đã bỏ dấu phải bằng nhau ("Hà" không khớp "Hà Nội"). Dùng lại cách bỏ dấu của danh mục, không viết bản thứ hai.
-String? _idByName(String name, List<Destination> catalog) {
+String? destinationIdByName(String name, List<Destination> catalog) {
   final matches = [
     for (final c in DestinationCatalog.searchIn(catalog, name))
       if (c.id != null && DestinationCatalog.searchIn([Destination(name: name, province: '')], c.name).isNotEmpty &&
