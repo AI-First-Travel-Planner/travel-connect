@@ -73,3 +73,16 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 - **Tạo chuyến từ câu kể (B-14).** Màn cần: RD-01. Đặc tả đã có ở `docs/rd-spec/api-contracts/trip.md` §2.3 `POST /trip/trips/from-narrative`; staging chưa có. Có rồi thì câu kể tạo chuyến và lượt AI ngay, bỏ bước RD-31.
 - **Danh sách lịch chia sẻ cho Trang chủ.** Màn cần: RD-01, mục "Lịch trình mọi người đã đi". Backend có đọc theo hồ sơ (`/community/profiles/{id}/shared-trips`), theo nơi (`/community/places/{id}/shared-trips`) và tạo bản sao (`POST /community/shared-trips/{id}/copies`), chưa thấy danh sách công khai chung. Hỏi backend: `GET /community/feed` có dùng cho mục này được không, hay cần route riêng trả tên lịch, ảnh, số ngày, số điểm dừng, người đăng.
 - **Huỷ lượt AI (B-15).** Màn cần: RD-61. Đặc tả `docs/rd-spec/api-contracts/plan.md` §2.3; contract đang ký đã gỡ route này ở v0.10. Có route thì viết phiếu riêng thêm nút Huỷ.
+
+## Bổ sung từ TASK-032 (thêm địa điểm vào lịch) · chờ Sang duyệt
+
+> Đối chiếu trên `travel-backend` `47385e4`. App đã ghi lịch bằng `PUT …/itinerary/activities` và tìm nơi bằng `GET /place/destinations/{destinationId}/places`; các phần dưới chưa có đường nào trên staging.
+
+| # | Cần | App đang làm trong lúc chờ |
+|---|---|---|
+| 1 | Route thêm một nơi vào "gợi ý chưa xếp giờ" (`unscheduledSuggestions`); `PUT` bắt buộc có giờ | RD-63m ẩn hàng "Thêm thành", lựa chọn "Chưa xác định ngày giờ" |
+| 2 | Field chỗ ở đang chọn của chuyến và route đổi chỗ ở, chi phí lưu trú tính lại | Xem được danh sách chỗ ở, chạm thì báo chưa đổi được |
+| 3 | Nơi nhập tay hoặc ghim vị trí trong `PUT …/activities` (TASK-033 đang bị chặn) | Hai nút "Ghim vị trí", "Nhập thủ công" báo chưa hỗ trợ |
+| 4 | Tour trong tìm nơi (TASK-034 đang bị chặn) | Chip Tour không gọi mạng, ghi chưa có dữ liệu |
+| 5 | `Place` có ảnh (BLOCKERS B-06), địa chỉ, khoảng cách | Dòng nơi hiện ô biểu tượng, không có địa chỉ và khoảng cách |
+| 6 | Bổ sung thời lượng tham quan cho quán ăn, chỗ ở và phần nơi tham quan còn thiếu | Người dùng tự chọn thời lượng trước khi thêm |

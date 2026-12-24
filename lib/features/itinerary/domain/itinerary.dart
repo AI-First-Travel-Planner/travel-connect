@@ -150,6 +150,7 @@ class ActivityPlace {
     this.rating,
     this.ratingCount,
     this.providerUrl,
+    this.visitMinutes,
   });
 
   final String id;
@@ -162,6 +163,9 @@ class ActivityPlace {
   final OpeningHours openingHours;
   final PlacePrice price;
   final String? providerUrl;
+
+  /// Thời lượng tham quan của nơi; `null` là chưa biết, không đoán (R-05.4).
+  final int? visitMinutes;
 }
 
 class OpeningHours {

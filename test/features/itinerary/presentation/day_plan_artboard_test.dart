@@ -355,14 +355,18 @@ void main() {
     expect(find.text('Khách sạn trung tâm'), findsNothing);
   });
 
-  _test('TC-08 (b): nút cộng ở nhánh server báo "chưa hỗ trợ"', (tester) async {
+  // TASK-032 §11 Q5 (Sang duyệt 24/12): nút cộng nay mở menu RD-63l, không còn báo "chưa hỗ trợ".
+  _test('TC-08 (b): nút cộng ở nhánh server mở menu bốn mục', (tester) async {
     final repo = _Repo(() => Ok(_itinerary()));
     await tester.pumpWidget(_host(_server, repo: repo));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip(_vi.itineraryAddToDay(1)));
     await tester.pumpAndSettle();
-    expect(find.text(_vi.itineraryEditUnsupported), findsOneWidget);
+    for (final item in [_vi.addMenuAttraction, _vi.addMenuTour, _vi.addMenuLodging, _vi.addMenuDining]) {
+      expect(find.text(item), findsOneWidget);
+    }
+    expect(find.text(_vi.itineraryEditUnsupported), findsNothing);
   });
 
   _test('TC-09: phương án đang xem: không tab, không La Cà, không ba chấm chuyến; giữ chân màn, nút cộng không che', (
