@@ -1,0 +1,291 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/shared/community/presentation/comment_thread.dart';
+import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
+import 'package:travel_connect/core/widgets/app_widgets.dart';
+
+import '../../../support/fake_community_navigator.dart';
+
+/// Ghi lại lệnh xoá và khoá chống gửi trùng.
+class _SpyRepository extends MockCommunityRepository {
+  _SpyRepository() : super(latency: Duration.zero);
+
+  final deleted = <String>[];
+  final keys = <String>[];
+  Failure? failDelete;
+
+  @override
+  Future<Result<void>> deleteComment(String postId, String commentId) async {
+    deleted.add(commentId);
+    final failure = failDelete;
+    return failure == null ? super.deleteComment(postId, commentId) : Err(failure);
+  }
+
+  @override
+  Future<Result<PostComment>> addComment(String postId, {required String content, String? replyToCommentId, required String idempotencyKey}) {
+    keys.add(idempotencyKey);
+    return super.addComment(postId, content: content, replyToCommentId: replyToCommentId, idempotencyKey: idempotencyKey);
+  }
+}
+
+class _Host extends StatefulWidget {
+  const _Host(this.post);
+
+  final FeedPost post;
+
+  @override
+  State<_Host> createState() => _HostState();
+}
+
+class _HostState extends State<_Host> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SingleChildScrollView(child: CommentThread(post: widget.post, composerFocus: _focus)),
+        bottomNavigationBar: CommentComposer(post: widget.post, focusNode: _focus),
+      );
+}
+
+void main() {
+  late _SpyRepository repo;
+  setUp(() => repo = _SpyRepository());
+
+  Future<FeedPost> post(String id) async => (await repo.fetchPost(id) as Ok<FeedPost>).value;
+
+  /// Mở màn từ một trang gốc để thử cả lúc rời màn.
+  Future<void> open(WidgetTester tester, String id) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final p = await post(id);
+    await tester.pumpWidget(ProviderScope(
+      overrides: communityOverrides(repo, FakeCommunityNavigator()),
+      retry: (_, _) => null,
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _Host(p))),
+              child: const Text('mở'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('mở'));
+    await tester.pumpAndSettle();
+  }
+
+  Finder row(String id) => find.byKey(ValueKey('comment-$id'));
+  Finder inRow(String id, String text) => find.descendant(of: row(id), matching: find.text(text));
+  Finder iconButton(String label) => find.byWidgetPredicate((w) => w is AppIconButton && w.label == label);
+  String draft(WidgetTester tester) => tester.widget<TextField>(find.byType(TextField)).controller!.text;
+  int count(WidgetTester tester, FeedPost p) =>
+      ProviderScope.containerOf(tester.element(find.byType(MaterialApp))).read(communityInteractionsProvider).commentCount(p);
+
+  Future<void> send(WidgetTester tester, String text) async {
+    await tester.enterText(find.byType(TextField), text);
+    await tester.pump();
+    await tester.tap(iconButton('Gửi'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('TC-T091-2 trả lời một câu trả lời thì vào nhóm câu gốc', (tester) async {
+    await open(tester, 'p2');
+    await tester.tap(inRow('p2.1', 'Trả lời'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trả lời Minh Anh'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus, isTrue);
+
+    await send(tester, 'Cảm ơn bạn');
+
+    final added = tester.getTopLeft(row('p2.new0'));
+    expect(added.dy, greaterThan(tester.getTopLeft(row('p2.1')).dy));
+    expect(added.dy, lessThan(tester.getTopLeft(row('p2.2')).dy));
+    expect(added.dx, tester.getTopLeft(row('p2.1')).dx, reason: 'chỉ thụt một tầng');
+    expect(inRow('p2.new0', 'Vừa xong'), findsOneWidget);
+    expect(count(tester, await post('p2')), 5);
+    expect(draft(tester), isEmpty);
+    expect(find.text('Trả lời Minh Anh'), findsNothing);
+  });
+
+  testWidgets('thôi trả lời và trả lời bình luận của mình', (tester) async {
+    await repo.addComment('p4', content: 'Đẹp quá', idempotencyKey: 'a');
+    await open(tester, 'p4');
+    await tester.tap(inRow('p4.new0', 'Trả lời'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trả lời bình luận của bạn'), findsOneWidget);
+    await tester.tap(iconButton('Thôi trả lời'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trả lời bình luận của bạn'), findsNothing);
+  });
+
+  testWidgets('ô chỉ có khoảng trắng thì khoá nút gửi, tối đa 300 ký tự', (tester) async {
+    await open(tester, 'p4');
+    expect(tester.widget<AppIconButton>(iconButton('Gửi')).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), '   ');
+    await tester.pump();
+    expect(tester.widget<AppIconButton>(iconButton('Gửi')).onPressed, isNull);
+    await tester.enterText(find.byType(TextField), 'a' * 320);
+    await tester.pump();
+    expect(draft(tester), hasLength(300));
+  });
+
+  testWidgets('TC-T091-3 xoá rồi Hoàn tác: cả nhóm trở lại, máy chủ chưa nhận lệnh xoá', (tester) async {
+    await repo.addComment('p4', content: 'Câu gốc', idempotencyKey: 'a');
+    await repo.addComment('p4', content: 'Câu trả lời', replyToCommentId: 'p4.new0', idempotencyKey: 'b');
+    await open(tester, 'p4');
+    expect(inRow('p4.new0', 'Báo cáo'), findsNothing);
+
+    await tester.tap(inRow('p4.new0', 'Xoá'));
+    await tester.pumpAndSettle();
+    expect(row('p4.new0'), findsNothing);
+    expect(row('p4.new1'), findsNothing);
+    expect(find.text('Đã xoá bình luận'), findsOneWidget);
+    expect(count(tester, await post('p4')), 0);
+
+    await tester.tap(find.text('Hoàn tác'));
+    await tester.pumpAndSettle();
+    expect(row('p4.new0'), findsOneWidget);
+    expect(row('p4.new1'), findsOneWidget);
+    expect(count(tester, await post('p4')), 2);
+    await tester.pump(const Duration(seconds: 6));
+    expect(repo.deleted, isEmpty);
+  });
+
+  testWidgets('hết thời gian Hoàn tác thì mới gọi xoá, đúng một lần', (tester) async {
+    await repo.addComment('p4', content: 'Câu gốc', idempotencyKey: 'a');
+    await open(tester, 'p4');
+    await tester.tap(inRow('p4.new0', 'Xoá'));
+    await tester.pumpAndSettle();
+    expect(repo.deleted, isEmpty);
+
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(repo.deleted, ['p4.new0']);
+    expect(find.text('Đã xoá bình luận'), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(repo.deleted, ['p4.new0']);
+  });
+
+  testWidgets('rời màn khi còn Hoàn tác thì gọi xoá ngay và gỡ snackbar', (tester) async {
+    await repo.addComment('p4', content: 'Câu gốc', idempotencyKey: 'a');
+    await open(tester, 'p4');
+    await tester.tap(inRow('p4.new0', 'Xoá'));
+    await tester.pumpAndSettle();
+
+    Navigator.of(tester.element(find.byType(CommentThread))).pop();
+    await tester.pumpAndSettle();
+
+    expect(repo.deleted, ['p4.new0']);
+    expect(find.text('Đã xoá bình luận'), findsNothing);
+  });
+
+  testWidgets('xoá lỗi thì câu trở lại và có báo lỗi', (tester) async {
+    await repo.addComment('p4', content: 'Câu gốc', idempotencyKey: 'a');
+    repo.failDelete = const OfflineFailure();
+    await open(tester, 'p4');
+    await tester.tap(inRow('p4.new0', 'Xoá'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+
+    expect(row('p4.new0'), findsOneWidget);
+    expect(count(tester, await post('p4')), 1);
+    expect(find.textContaining('mạng'), findsOneWidget);
+  });
+
+  testWidgets('TC-T091-4 gửi khi mất mạng: chữ còn trong ô, gửi lại cùng khoá chỉ ra một bình luận', (tester) async {
+    await open(tester, 'p4');
+    repo.failWith = const OfflineFailure();
+    await send(tester, 'Đẹp quá');
+    expect(draft(tester), 'Đẹp quá');
+    expect(find.textContaining('mạng'), findsOneWidget);
+
+    repo.failWith = null;
+    await tester.tap(iconButton('Gửi'));
+    await tester.pumpAndSettle();
+
+    expect(repo.keys, hasLength(2));
+    expect(repo.keys[1], repo.keys[0]);
+    expect(draft(tester), isEmpty);
+    expect(find.text('Đẹp quá'), findsOneWidget);
+    expect(count(tester, await post('p4')), 1);
+  });
+
+  testWidgets('sửa chữ sau lỗi thì dùng khoá mới', (tester) async {
+    await open(tester, 'p4');
+    repo.failWith = const ServerFailure();
+    await send(tester, 'Đẹp quá');
+    repo.failWith = null;
+    await send(tester, 'Đẹp thật');
+    expect(repo.keys[1], isNot(repo.keys[0]));
+  });
+
+  testWidgets('TC-T091-5 báo cáo bình luận: hộp thoại rồi ẩn', (tester) async {
+    await open(tester, 'p6');
+    await tester.tap(inRow('p6.0', 'Báo cáo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Báo cáo bình luận này?'), findsOneWidget);
+
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Báo cáo')));
+    await tester.pumpAndSettle();
+
+    expect(row('p6.0'), findsNothing);
+    expect(row('p6.1'), findsNothing);
+    expect(row('p6.2'), findsOneWidget);
+    expect(find.text('Đã gửi báo cáo'), findsOneWidget);
+    expect(count(tester, await post('p6')), 3);
+  });
+
+  testWidgets('thích bình luận: tăng số, lỗi thì trả lại', (tester) async {
+    await open(tester, 'p2');
+    final like = find.descendant(of: row('p2.0'), matching: iconFinder('Thích bình luận của Quốc Huy'));
+    await tester.tap(like);
+    await tester.pumpAndSettle();
+    expect(inRow('p2.0', '2'), findsOneWidget);
+
+    repo.failWith = const ServerFailure();
+    await tester.tap(like);
+    await tester.pumpAndSettle();
+    expect(inRow('p2.0', '2'), findsOneWidget);
+  });
+
+  testWidgets('lỗi tải thì có Thử lại', (tester) async {
+    final p = await post('p2');
+    repo.failWith = const OfflineFailure();
+    await tester.pumpWidget(ProviderScope(
+      overrides: communityOverrides(repo, FakeCommunityNavigator()),
+      retry: (_, _) => null,
+      child: MaterialApp(theme: AppTheme.light(), home: _Host(p)),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Thử lại'), findsOneWidget);
+
+    repo.failWith = null;
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(row('p2.0'), findsOneWidget);
+  });
+}
+
+Finder iconFinder(String label) => find.byWidgetPredicate((w) => w is Semantics && w.properties.label == label);
