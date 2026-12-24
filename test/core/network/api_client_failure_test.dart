@@ -220,4 +220,32 @@ void main() {
       expect(_failureOf(result), isA<ServerFailure>());
     });
   });
+
+  // TASK-026 · TC-07: `PATCH` cần `application/merge-patch+json` (trip-api §2.5).
+  group('TASK-026 TC-07 · patch(contentType:)', () {
+    Future<RequestOptions> sent(Future<void> Function(ApiClient client) call) async {
+      late RequestOptions request;
+      final client = _client((options) {
+        request = options;
+        return _body('{"success":true,"data":{"a":1}}', 200);
+      });
+      await call(client);
+      return request;
+    }
+
+    test('gắn đúng Content-Type được truyền', () async {
+      final request = await sent(
+        (c) => c.patch<int>('/x', body: {'a': null}, contentType: 'application/merge-patch+json', parse: _parse),
+      );
+
+      expect(request.contentType, 'application/merge-patch+json');
+      expect(request.headers['content-type'], 'application/merge-patch+json');
+    });
+
+    test('không truyền contentType thì như cũ', () async {
+      final request = await sent((c) => c.patch<int>('/x', body: {'a': 1}, parse: _parse));
+
+      expect(request.contentType, 'application/json');
+    });
+  });
 }

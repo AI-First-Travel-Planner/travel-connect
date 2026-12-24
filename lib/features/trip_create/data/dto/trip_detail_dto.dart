@@ -1,0 +1,72 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+import '../../../../core/shared/trip_list/data/dto/staging_trip_dto.dart';
+import '../../domain/trip_detail.dart';
+import '../../domain/trip_input.dart';
+
+part 'trip_detail_dto.freezed.dart';
+part 'trip_detail_dto.g.dart';
+
+// DTO của `Trip` (trip-api v0.2 §3.4), chỉ field app dùng; field khác bị bỏ qua (rule 04).
+
+@freezed
+abstract class TripDetailPlanningDto with _$TripDetailPlanningDto {
+  const factory TripDetailPlanningDto({
+    required String jobId,
+    required String jobStatus,
+    required bool optionsPending,
+  }) = _TripDetailPlanningDto;
+  factory TripDetailPlanningDto.fromJson(Map<String, dynamic> json) => _$TripDetailPlanningDtoFromJson(json);
+}
+
+@freezed
+abstract class TripDetailDto with _$TripDetailDto {
+  const factory TripDetailDto({
+    required String id,
+    required int version,
+    required List<StagingTripStopDto> destinations,
+    required String startDate,
+    required String endDate,
+    required int budgetVnd,
+    int? travelerCount,
+    List<String>? interests,
+    String? preferredTransport,
+    String? intercityTransport,
+    required bool hasItinerary,
+    required bool itineraryMismatch,
+    TripDetailPlanningDto? planning,
+  }) = _TripDetailDto;
+  factory TripDetailDto.fromJson(Map<String, dynamic> json) => _$TripDetailDtoFromJson(json);
+}
+
+extension TripDetailDtoMapper on TripDetailDto {
+  /// Ném `FormatException` khi ngày sai định dạng. Giá trị enum lạ thì bỏ, không lỗi (FR-T026-1).
+  TripDetail toDomain() {
+    final stops = [...destinations]..sort((a, b) => a.order.compareTo(b.order));
+    return TripDetail(
+      id: id,
+      version: version,
+      destinations: [
+        for (final s in stops) TripStop(destinationId: s.destinationId, name: s.name, order: s.order),
+      ],
+      startDate: DateTime.parse(startDate),
+      endDate: DateTime.parse(endDate),
+      budgetVnd: budgetVnd,
+      travelerCount: travelerCount,
+      interests: [
+        for (final code in interests ?? const <String>[])
+          if (interestCodes.contains(code)) code,
+      ],
+      preferredTransport: _known(preferredTransport, const [...nearTransportCodes, ...farTransportCodes]),
+      intercityTransport: _known(intercityTransport, farTransportCodes),
+      hasItinerary: hasItinerary,
+      itineraryMismatch: itineraryMismatch,
+      planning: switch (planning) {
+        null => null,
+        final p => TripPlanning(jobId: p.jobId, jobStatus: p.jobStatus, optionsPending: p.optionsPending),
+      },
+    );
+  }
+}
+
+String? _known(String? code, List<String> table) => table.contains(code) ? code : null;

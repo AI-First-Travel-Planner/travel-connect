@@ -182,14 +182,13 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
 
   Future<void> _menu(TripSummary row) async {
     final l = context.l10n;
-    final trip = source.resolve(row.id);
     final edit = await showModalBottomSheet<bool>(
       context: context,
       useSafeArea: true,
       builder: (ctx) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (row.canDelete && trip != null)
+          if (row.canDelete)
             ListTile(
               leading: const Icon(Icons.tune),
               title: Text(l.tripsManage),
@@ -208,8 +207,8 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     );
     if (!mounted || edit == null) return;
     if (edit) {
-      final current = source.resolve(row.id);
-      if (current != null) await _push(TripInfoScreen(existingTrip: current));
+      // Sửa theo `id` trên máy chủ: chuyến đọc lại sau khi mở app không có bản trong AppState (TASK-026).
+      await _push(TripInfoScreen.server(tripId: row.id));
       return;
     }
     if (!row.canDelete) {

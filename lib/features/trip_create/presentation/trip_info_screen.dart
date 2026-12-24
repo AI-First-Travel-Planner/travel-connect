@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +10,7 @@ import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/models/travel_profile.dart';
 import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
@@ -24,14 +27,22 @@ import '../../itinerary_options/presentation/planning_screen.dart';
 // Mở RD-11 sau khi lưu (§11 A2). `trips` đã import `trip_create` từ bản giao diện cũ; gỡ phụ thuộc chéo là việc
 // router chung, ngoài chain này (§11 Q3).
 import '../../trips/presentation/trips_screen.dart';
+import '../domain/trip_detail.dart';
+import '../domain/trip_patch_builder.dart';
+import '../state/trip_edit_controller.dart';
 import '../state/trip_submit_controller.dart';
 
 /// Thông tin chuyến (RD-31): điểm đến theo thứ tự, ngày đi và về, ngân sách;
 /// phần không bắt buộc để riêng. Dùng cho cả chuyến mới và chuyến đã có.
 class TripInfoScreen extends StatefulWidget {
-  const TripInfoScreen({super.key, this.existingTrip, this.initialDraft});
+  const TripInfoScreen({super.key, this.existingTrip, this.initialDraft}) : tripId = null;
 
-  /// Sửa chuyến đã có: nạp lại thông tin cũ vào nháp.
+  /// Sửa chuyến trên máy chủ (TASK-026): đọc theo [tripId], "Lưu thay đổi" gửi `PATCH`.
+  const TripInfoScreen.server({super.key, required String this.tripId}) : existingTrip = null, initialDraft = null;
+
+  final String? tripId;
+
+  /// Sửa chuyến đã có trong phiên (chỉ trong bộ nhớ): nạp lại thông tin cũ vào nháp.
   final Trip? existingTrip;
 
   /// Nháp mở sẵn cho chuyến mới, vd nơi nhận ra từ câu kể ở RD-01 (chưa có `id` của danh mục).
@@ -48,8 +59,22 @@ enum _Field { destinations, dates, budget, people, interests, transport }
 enum _Action { plan, save }
 
 class _TripInfoScreenState extends State<TripInfoScreen> {
-  late final TripDraft _draft = _fromTrip();
-  late final TripDraft _was = _fromTrip();
+  late TripDraft _draft = _fromTrip();
+  late TripDraft _was = _fromTrip();
+
+  // Sửa chuyến trên máy chủ (TASK-026).
+  ProviderContainer? _container;
+  ProviderSubscription<AsyncValue<TripDetail>>? _detail;
+  AsyncValue<TripDetail> _load = const AsyncLoading();
+  TripDetail? _loaded;
+  bool _saving = false;
+
+  /// Patch đã được đồng ý "Lưu và bỏ phương án": "Thử lại" gửi đúng patch đó thì không hỏi lần nữa.
+  TripPatch? _confirmed;
+
+  /// Đã tạo lượt AI từ màn này: quay lại từ màn so sánh thì chuyến đang có phương án, dù bản đã tải chưa ghi.
+  bool _planStarted = false;
+  bool _closed = false;
 
   // Gửi chuyến mới (TASK-025). Container lấy lúc chạm nút, không lúc dựng màn: màn vẫn dựng được ở nơi chưa có
   // ProviderScope (test hồ sơ cũ), và controller autoDispose sống đúng bằng màn nhờ subscription này.
@@ -80,7 +105,17 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
 
   static const _like = ['Ẩm thực', 'Thiên nhiên', 'Biển', 'Văn hoá – lịch sử', 'Mua sắm', 'Vui chơi giải trí', 'Chụp ảnh', 'Nghỉ dưỡng'];
 
-  bool get _isNew => widget.existingTrip == null;
+  bool get _isServer => widget.tripId != null;
+  bool get _isNew => widget.existingTrip == null && !_isServer;
+  bool get _busy => _submitting || _saving;
+
+  /// Merge patch so với bản đã tải; `null` khi chưa đổi gì hoặc chưa tải xong.
+  TripPatch? get _patch => _loaded == null ? null : tripPatchFrom(_loaded!, _draft);
+
+  /// Có thay đổi chưa lưu: quay lại thì hỏi (FR-T026-6).
+  bool get _dirty => _isServer ? _patch != null : _changed;
+
+  bool get _hasOptions => _loaded?.planning != null || _planStarted;
 
   /// Chuyến mới chưa chọn riêng thì gợi ý lấy từ hồ sơ du lịch (RD-73).
   String _fromProfile(String kind) {
@@ -102,6 +137,9 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     // Chuyến mới phải chọn ngày đi và về, không đoán từ `hintDays` (AC-AI-17.2, 17.5).
     if (_isNew) {
       return _draft.destinations.isNotEmpty && _draft.hasDates && _draft.budget != null && !tooMany && !_submitting;
+    }
+    if (_isServer) {
+      return _loaded != null && !_saving && _draft.destinations.isNotEmpty && !tooMany;
     }
     return _draft.destinations.isNotEmpty &&
         (n > 0) &&
@@ -155,10 +193,13 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   }
 
   Future<void> _openDates() async {
+    // Chuyến đang đi hoặc đã qua có ngày ngoài khoảng mặc định: nới khoảng, không thì lịch chọn ngày ném lỗi.
+    final today = DateTime.now();
+    final yearAhead = today.add(const Duration(days: 365));
     final range = await showDateRangePicker(
       context: context,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      firstDate: _draft.hasDates && _draft.start!.isBefore(today) ? _draft.start! : today,
+      lastDate: _draft.hasDates && _draft.end!.isAfter(yearAhead) ? _draft.end! : yearAhead,
       initialDateRange: _draft.hasDates ? DateTimeRange(start: _draft.start!, end: _draft.end!) : null,
       helpText: L10n.dates,
       saveText: L10n.done,
@@ -408,6 +449,10 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   }
 
   void _startPlanning() {
+    if (_isServer) {
+      unawaited(_submitEdit(_Action.plan));
+      return;
+    }
     final existing = widget.existingTrip;
     if (existing != null) {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: existing)));
@@ -422,9 +467,13 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   }
 
   void _saveOnly() {
+    if (_isServer) {
+      unawaited(_submitEdit(_Action.save));
+      return;
+    }
     final existing = widget.existingTrip;
     if (existing != null) {
-      // Chuyến đã có giữ hành vi cục bộ tới TASK-026 (PATCH).
+      // Chuyến chỉ có trong phiên (mở từ Lịch trình cục bộ, Trang chủ): sửa trong bộ nhớ.
       AppScope.read(context).updateTrip(existing, _draft.copy());
       Navigator.of(context).pop();
       return;
@@ -466,7 +515,11 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
           _showFailure(failure);
         });
       case TripSubmitCreated(:final trip):
-        setState(() => _submitting = false);
+        setState(() {
+          _submitting = false;
+          // Đã lên máy chủ: quay lại màn này thì không còn gì để mất.
+          _was = _draft.copy();
+        });
         if (_action == _Action.plan) {
           Navigator.of(context).push(MaterialPageRoute(
             builder: (_) => PlanningScreen(draft: _draft.copy(), serverTripId: trip.id),
@@ -519,27 +572,196 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   };
 
   @override
+  void initState() {
+    super.initState();
+    final tripId = widget.tripId;
+    if (tripId == null) return;
+    _container = ProviderScope.containerOf(context, listen: false);
+    _detail = _container!.listen(tripEditControllerProvider(tripId), (_, next) => _onDetail(next), fireImmediately: true);
+  }
+
+  void _onDetail(AsyncValue<TripDetail> next) {
+    if (!mounted) return;
+    setState(() {
+      _load = next;
+      if (!next.isLoading && !next.hasError && next.hasValue) _adopt(next.requireValue);
+    });
+    if (!next.isLoading && _isGone(next.error)) _closeNotFound();
+  }
+
+  /// Nhận bản mới từ máy chủ (lần tải đầu, "Tải lại", sau khi lưu): nháp dựng lại từ đó.
+  void _adopt(TripDetail trip) {
+    if (identical(trip, _loaded)) return;
+    _loaded = trip;
+    _draft = draftFromTrip(trip);
+    _confirmed = null;
+    _errors.clear();
+    _banner = null;
+    _fieldBanner = null;
+    _canRetry = false;
+  }
+
+  static bool _isGone(Object? error) => error is ApiFailure && error.code == 'TRIP_NOT_FOUND';
+
+  void _closeNotFound() {
+    if (_closed || !mounted) return;
+    _closed = true;
+    final route = ModalRoute.of(context);
+    // Người dùng đã rời màn (đang chạy hiệu ứng đóng): pop nữa là đóng nhầm màn bên dưới.
+    if (route == null || !route.isActive) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.tripNotFound)));
+    final navigator = Navigator.of(context);
+    // Hộp hay tấm trượt đang mở trên màn này đóng cùng, không thì `pop` chỉ đóng hộp và để lại màn trống.
+    navigator.popUntil((r) => r == route || r is! PopupRoute);
+    route.isCurrent ? navigator.pop() : navigator.removeRoute(route);
+  }
+
+  /// "Lưu thay đổi" và "Lên lịch với AI" của chuyến trên máy chủ (FR-T026-3, FR-T026-5).
+  Future<void> _submitEdit(_Action action) async {
+    final loaded = _loaded;
+    if (loaded == null || _saving) return;
+    if (action == _Action.plan && AppScope.read(context).isPlanning) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.planningOtherTrip)));
+      return;
+    }
+    final patch = tripPatchFrom(loaded, _draft);
+    if (patch == null) {
+      if (action == _Action.plan) _openPlanning();
+      return;
+    }
+    if (_hasOptions && patch.changesPlanInputs && !patch.sameAs(_confirmed)) {
+      final agreed = await showAppDialog(
+        context: context,
+        title: L10n.discardOptionsTitle,
+        message: L10n.discardOptionsBody,
+        cancel: L10n.discardOptionsCancel,
+        confirm: L10n.discardOptionsConfirm,
+        destructive: true,
+      );
+      if (agreed != true || !mounted) return;
+      _confirmed = patch;
+    }
+    setState(() {
+      _saving = true;
+      _action = action;
+      _banner = null;
+      _fieldBanner = null;
+      _canRetry = false;
+      _errors.clear();
+    });
+    final result = await _container!.read(tripEditControllerProvider(widget.tripId!).notifier).save(patch);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    switch (result) {
+      case Ok(:final value):
+        setState(() => _adopt(value));
+        if (action == _Action.plan) {
+          _openPlanning();
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.saved)));
+        Navigator.of(context).pop();
+      case Err(failure: ApiFailure(code: 'TRIP_VERSION_CONFLICT') && final conflict):
+        await _showConflict(conflict);
+      case Err(:final failure) when _isGone(failure):
+        _closeNotFound();
+      case Err(:final failure):
+        setState(() => _showFailure(failure));
+    }
+  }
+
+  void _openPlanning() {
+    setState(() => _planStarted = true);
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PlanningScreen(draft: _draft.copy(), serverTripId: widget.tripId),
+    ));
+  }
+
+  /// Sửa ở thiết bị khác (FR-T026-4): chỉ có đường tải lại, không gộp, không ghi đè.
+  Future<void> _showConflict(Failure failure) async {
+    final reload = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      // Chạm ngoài đã chặn; `PopScope` chặn nốt nút back của Android.
+      builder: (ctx) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Text(failure.displayMessage ?? ctx.l10n.stateErrorMessage, style: AppTypography.bodySm),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          actions: [AppButton(label: L10n.reload, onPressed: () => Navigator.pop(ctx, true))],
+        ),
+      ),
+    );
+    if (reload != true || !mounted) return;
+    // Bỏ thay đổi chưa lưu ngay, kể cả khi lần tải lại này lỗi (§11 A1).
+    setState(() {
+      _draft = draftFromTrip(_loaded!);
+      _confirmed = null;
+      _planStarted = false;
+    });
+    _reload();
+  }
+
+  void _reload() => _container!.invalidate(tripEditControllerProvider(widget.tripId!));
+
+  Future<void> _confirmLeave() async {
+    final leave = await showAppDialog(
+      context: context,
+      title: L10n.discardDraftTitle,
+      cancel: L10n.discardDraftCancel,
+      confirm: L10n.discardDraftConfirm,
+    );
+    if (leave == true && mounted) Navigator.of(context).pop();
+  }
+
+  @override
   void dispose() {
     _submission?.close();
+    _detail?.close();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final appBar = AppBar(title: Text(_isNew ? L10n.infoNewTrip : L10n.infoTripInfo));
+    // Chuyến trên máy chủ đang đọc hoặc chưa đọc được: chỉ có trạng thái tải, lỗi, mất mạng (§4).
+    if (_isServer && (_loaded == null || _load.isLoading || _load.hasError)) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: appBar,
+        body: _isGone(_load.error)
+            ? const SizedBox.shrink()
+            : AsyncStateView<TripDetail>(
+                // Đọc lại thì Riverpod còn giữ bản và lỗi cũ; `AsyncStateView` sẽ vẽ bản cũ, không hiện đang tải.
+                value: _load.isLoading ? const AsyncLoading() : _load,
+                isEmpty: (_) => false,
+                onRetry: _reload,
+                data: (_) => const SizedBox.shrink(),
+              ),
+      );
+    }
+
     final d = _draft;
     final n = d.dayCount;
     final tooMany = d.hasDates && d.destinations.length > n;
     final ride = MockPlanner.totalRide(d.destinations);
+    final patch = _patch;
+    // Đã có lịch hoặc đang có phương án: chân màn chỉ có "Lưu thay đổi" (page spec "Bố cục").
+    final onlySave = _isServer && (_loaded!.hasItinerary || _hasOptions);
+    final canRetry = _ok && (!_isServer || _action == _Action.plan || patch != null);
 
-    return Scaffold(
+    final scaffold = Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(_isNew ? L10n.infoNewTrip : L10n.infoTripInfo),
-      ),
+      appBar: appBar,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 120),
         children: [
           _DestinationRail(destinations: d.destinations, onTap: _openWhere),
+          if (_isServer && _loaded!.hasItinerary && (patch?.changesSchedule ?? false))
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 0),
+              child: AppBanner(tone: AppBannerTone.warning, text: L10n.itineraryWillMismatch),
+            ),
           if (_errors[_Field.destinations] != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -679,18 +901,28 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     tone: AppBannerTone.error,
                     text: _banner!,
                     action: _canRetry
-                        ? TextButton(onPressed: _ok ? _retry : null, child: const Text(L10n.retry))
+                        ? TextButton(onPressed: canRetry ? _retry : null, child: const Text(L10n.retry))
                         : null,
                   ),
                 ),
-              AppButton(
-                label: L10n.homePlan,
-                icon: Icons.auto_awesome,
-                block: true,
-                busy: _submitting && _action == _Action.plan,
-                onPressed: _ok ? _startPlanning : null,
-              ),
-              if (_isNew)
+              if (onlySave)
+                AppButton(
+                  label: L10n.saveChanges,
+                  block: true,
+                  busy: _saving,
+                  onPressed: _ok && patch != null ? _saveOnly : null,
+                )
+              else
+                AppButton(
+                  label: L10n.homePlan,
+                  icon: Icons.auto_awesome,
+                  block: true,
+                  busy: _busy && _action == _Action.plan,
+                  onPressed: _ok ? _startPlanning : null,
+                ),
+              if (onlySave)
+                const SizedBox.shrink()
+              else if (_isNew)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: AppButton(
@@ -708,13 +940,23 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     label: L10n.saveChanges,
                     variant: AppButtonVariant.text,
                     block: true,
-                    onPressed: _changed ? _saveOnly : null,
+                    busy: _saving && _action == _Action.save,
+                    onPressed: (_isServer ? _ok && patch != null : _changed) ? _saveOnly : null,
                   ),
                 ),
             ],
           ),
         ),
       ),
+    );
+
+    return PopScope(
+      canPop: !_busy && !_dirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy) unawaited(_confirmLeave());
+      },
+      // Đang gửi thì không sửa được: bản trả về sẽ thay nháp.
+      child: AbsorbPointer(absorbing: _isServer && _saving, child: scaffold),
     );
   }
 }

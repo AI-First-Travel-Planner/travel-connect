@@ -69,6 +69,19 @@ abstract final class L10n {
   /// TASK-025: "Lưu, lên lịch sau" tạo chuyến trên máy chủ xong (design RD-31, dòng "Lưu xong").
   static const tripSaved = 'Đã lưu chuyến đi';
 
+  // Sửa chuyến (TASK-026): nguyên văn AC-AI-23.1, AC-AI-23.5, AC-AI-17.8 và MASTER §5.
+  static const reload = 'Tải lại';
+  static const itineraryWillMismatch =
+      'Chuyến đi đã có lịch trình. Lịch trình hiện tại được giữ nguyên nhưng sẽ không khớp thông tin mới; bạn có thể tạo lại lịch trình sau.';
+  static const discardOptionsTitle = 'Bỏ phương án đang có?';
+  static const discardOptionsBody =
+      'Đổi ngày, điểm đến, ngân sách hoặc số người sẽ dừng lượt tạo đang chạy và bỏ các phương án chờ chọn.';
+  static const discardOptionsConfirm = 'Lưu và bỏ phương án';
+  static const discardOptionsCancel = 'Không lưu';
+  static const discardDraftTitle = 'Bỏ thông tin vừa nhập?';
+  static const discardDraftConfirm = 'Bỏ';
+  static const discardDraftCancel = 'Ở lại';
+
   /// TASK-025 §11 A3: nơi từ câu kể không có trong danh mục máy chủ.
   static String destinationNotSupported(String name) =>
       '$name chưa có trong danh sách điểm đến. Bỏ nơi này hoặc chọn nơi khác.';

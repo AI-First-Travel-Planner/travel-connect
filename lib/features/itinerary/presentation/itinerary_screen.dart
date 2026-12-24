@@ -49,9 +49,8 @@ class ItineraryScreen extends StatefulWidget {
   final String? title;
   final String? city;
 
-  /// Bản chép trong phiên của chuyến trên máy chủ, chỉ để mở RD-31 của chuyến (nút "Thông tin chuyến" khi chưa có
-  /// lịch, mục "Quản lý chuyến đi" khi có lịch). Không dùng để vẽ lịch. `null` (vd mở lại app) thì ẩn nút và mục đó,
-  /// không mở form trống (Sang chốt 23/12; TASK-052 §11 Q1).
+  /// Bản chép trong phiên của chuyến trên máy chủ, do nơi gọi truyền vào. Màn không còn dùng: RD-31 đọc chuyến theo
+  /// [serverTripId] nên "Thông tin chuyến" và "Quản lý chuyến đi" luôn hiện (Sang chốt 24/12, thay chốt ẩn 23/12).
   final Trip? localTrip;
 
   static String? _firstDestination(TripSummary summary) {
@@ -70,12 +69,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
   Widget build(BuildContext context) {
     final serverTripId = widget.serverTripId;
     if (serverTripId != null) {
-      return _ServerItinerary(
-        tripId: serverTripId,
-        title: widget.title,
-        city: widget.city,
-        localTrip: widget.localTrip,
-      );
+      return _ServerItinerary(tripId: serverTripId, title: widget.title, city: widget.city);
     }
     // Theo dõi thay đổi lịch trình (lên lịch lại, sửa tay).
     final state = AppScope.of(context);
@@ -144,27 +138,35 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 
 /// RD-63 nhánh server (TASK-051 §4): đang tải, có lịch, chưa có lịch, lỗi, chuyến không còn, mất mạng.
 class _ServerItinerary extends ConsumerWidget {
-  const _ServerItinerary({required this.tripId, required this.title, required this.city, required this.localTrip});
+  const _ServerItinerary({required this.tripId, required this.title, required this.city});
 
   final String tripId;
   final String? title;
   final String? city;
-  final Trip? localTrip;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = savedItineraryProvider(tripId);
     final value = ref.watch(provider);
     final error = value.hasError && !value.isLoading ? value.error : null;
-    final trip = localTrip;
-    final noItinerary = _NoItinerary(
-      onTripInfo: trip == null
-          ? null
-          : () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen(existingTrip: trip))),
-    );
-    final plan = error == null && !value.isLoading ? value.value : null;
+    // Đọc lại lỗi mạng hay máy chủ mà còn lịch đang xem: giữ lịch, chỉ báo là có thể đã cũ.
+    ref.listen(provider, (_, next) {
+      if (next.isLoading || !next.hasError || !_isTransient(next.error)) return;
+      if (next.value?.days.isEmpty ?? true) return;
+      final offline = next.error is! ServerFailure;
+      final message = offline ? context.l10n.stateOfflineMessage : context.l10n.stateErrorMessage;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    });
+    Future<void> openTripInfo() async {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen.server(tripId: tripId)));
+      // Thông tin chuyến có thể đã đổi trên máy chủ (TASK-026): đọc lại lịch, không giữ bản cũ.
+      if (context.mounted) ref.invalidate(provider);
+    }
+
+    final noItinerary = _NoItinerary(onTripInfo: openTripInfo);
+    // Đang đọc lại thì giữ lịch đang xem. Máy chủ đã báo chuyến hoặc lịch không còn thì bỏ bản cũ, kể cả lúc
+    // đang đọc lần nữa.
+    final plan = value.error == null || _isTransient(value.error) ? value.value : null;
     if (plan != null && plan.days.isNotEmpty) {
       // Có lịch: ảnh bìa có thanh trên riêng, không có AppBar (TASK-052 FR-T052-1).
       return Scaffold(
@@ -180,9 +182,7 @@ class _ServerItinerary extends ConsumerWidget {
           saved: true,
           tripId: tripId,
           serverBacked: true,
-          onManageTrip: trip == null
-              ? null
-              : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen(existingTrip: trip))),
+          onManageTrip: openTripInfo,
         ),
       );
     }
@@ -210,11 +210,14 @@ class _ServerItinerary extends ConsumerWidget {
   }
 }
 
-/// Khối "chuyến chưa có lịch" hiện có của RD-63: biểu tượng, câu, nút Thông tin chuyến khi có [onTripInfo].
+/// Mất mạng, quá giờ, 5xx: lịch đã đọc vẫn dùng được, khác với máy chủ trả lời là không còn.
+bool _isTransient(Object? error) => error is OfflineFailure || error is NetworkFailure || error is ServerFailure;
+
+/// Khối "chuyến chưa có lịch" hiện có của RD-63: biểu tượng, câu, nút Thông tin chuyến.
 class _NoItinerary extends StatelessWidget {
   const _NoItinerary({required this.onTripInfo});
 
-  final VoidCallback? onTripInfo;
+  final VoidCallback onTripInfo;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -226,10 +229,8 @@ class _NoItinerary extends StatelessWidget {
           Icon(Icons.event_note, size: 48, color: AppColors.textMuted),
           const SizedBox(height: 12),
           Text(L10n.tripIdle, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600)),
-          if (onTripInfo != null) ...[
-            const SizedBox(height: 12),
-            FilledButton(onPressed: onTripInfo, child: const Text(L10n.infoTripInfo)),
-          ],
+          const SizedBox(height: 12),
+          FilledButton(onPressed: onTripInfo, child: const Text(L10n.infoTripInfo)),
         ],
       ),
     ),

@@ -23,7 +23,10 @@ import '../../features/profile/state/my_profile_controller.dart';
 import '../../features/profile/state/profile_display_name.dart';
 import '../../features/profile/state/travel_profile_controller.dart';
 import '../../features/trip_create/data/remote_trip_create_repository.dart';
+import '../../features/trip_create/data/remote_trip_edit_repository.dart';
 import '../../features/trip_create/data/trip_create_api.dart';
+import '../../features/trip_create/data/trip_edit_api.dart';
+import '../../features/trip_create/state/trip_edit_controller.dart';
 import '../../features/trip_create/state/trip_submit_controller.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
@@ -100,6 +103,11 @@ final _tripCreateOverride = tripCreateRepositoryProvider.overrideWith(
   (ref) => RemoteTripCreateRepository(api: TripCreateApi(ref.watch(apiClientProvider))),
 );
 
+/// RD-31 đọc và sửa chuyến đã có qua `GET`, `PATCH /trip/trips/{id}` ở mọi bản (TASK-026).
+final _tripEditOverride = tripEditRepositoryProvider.overrideWith(
+  (ref) => RemoteTripEditRepository(api: TripEditApi(ref.watch(apiClientProvider))),
+);
+
 /// Màn chờ AI (RD-61) tạo và hỏi lượt lên lịch qua `plan-jobs` ở mọi bản (TASK-021).
 final _plannerOverride = plannerRepositoryProvider.overrideWith(
   (ref) => RemotePlannerRepository(api: PlannerApi(ref.watch(apiClientProvider))),
@@ -139,6 +147,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _tripOverride,
       _destinationOverride,
       _tripCreateOverride,
+      _tripEditOverride,
       _itineraryOverride,
       _plannerOverride,
       _planOptionsOverride,
@@ -155,6 +164,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _tripOverride,
       _destinationOverride,
       _tripCreateOverride,
+      _tripEditOverride,
       _itineraryOverride,
       _plannerOverride,
       _planOptionsOverride,
