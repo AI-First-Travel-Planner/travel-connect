@@ -520,6 +520,27 @@ void main() {
     });
   });
 
+  testWidgets('TASK-084 TC-11 · POST lượt mất mạng: khối lỗi, Thử lại cùng key, không có phương án giả', (tester) async {
+    final rig = _Rig(tester);
+    rig.repo.startReplies.addAll([() => const Err(NetworkFailure()), () => const Err(NetworkFailure())]);
+    await rig.pumpApp();
+    await rig.openPlanning();
+
+    expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+    await rig.wait(const Duration(seconds: 10));
+    expect(find.text(L10n.planningReady), findsNothing);
+    expect(rig.state.results, isNull);
+    expect(rig.state.trips, isEmpty);
+
+    await tester.tap(find.widgetWithText(AppButton, L10n.retry));
+    await _settleRoutes(tester);
+
+    expect(rig.repo.startKeys, hasLength(2));
+    expect(rig.repo.startKeys[0], rig.repo.startKeys[1]);
+    expect(find.byType(OptionsScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('TC-11/AC-11 · mở lại bằng existingJob là lượt thật: gắn vào lượt, không POST', (tester) async {
     final rig = _Rig(tester);
     await rig.pumpApp();

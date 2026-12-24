@@ -295,11 +295,11 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
   - AC-AI-16.1 — Given ô kể trống When ở Trang chủ Then nút "Lên lịch với AI" mờ, không bấm được.
   - AC-AI-16.2 — Given chạm một thẻ ý tưởng Then câu kể, số ngày, số người điền theo thẻ, trang cuộn lên ô kể; chưa gửi gì.
   - AC-AI-16.3 — Given đang chọn một mục trong bảng chọn When chạm lại đúng mục đó Then bỏ chọn, ô trở về nhãn mặc định ("Mấy ngày" · "Mấy người" · "Ngân sách").
-  - AC-AI-16.4 — Given còn lượt When bấm "Lên lịch với AI" Then trừ một lượt, tạo chuyến, mở RD-61; ô kể và ba lựa chọn về trống.
+  - AC-AI-16.4 — Given còn lượt When bấm "Lên lịch với AI" Then trừ một lượt, tạo chuyến, mở RD-61; ô kể và ba lựa chọn về trống. Tạm thời (Sang chốt 24/12, theo staging chưa có `from-narrative`, B-14): mở RD-31 điền sẵn nơi đến và số người, báo phần kể thêm chưa gửi được cho AI; chuyến và lượt AI tạo khi gửi ở RD-31, lúc đó ô kể và ba lựa chọn mới về trống.
   - AC-AI-16.5 — Given chuyến khác đang có lượt chạy When bấm Then vẫn tạo chuyến mới và chạy lượt mới như AC-AI-16.4: mỗi chuyến chỉ một lượt chạy một lúc, các chuyến khác nhau không chặn nhau (R-03.1; Sang chốt 23/12, theo staging; bản trước: một lượt mỗi người).
   - AC-AI-16.6 — Bỏ 23/12 (Sang chốt): không có hạn mức AI theo ngày, bỏ RD-01u.
-  - AC-AI-16.7 — Given chưa chọn số người When gửi Then hỏi số người một lần như RD-31m; bỏ qua thì chi phí ghi "tạm tính 1 người" (R-03.2).
-  - AC-AI-16.8 — Given câu kể không nhận ra điểm đến nào ở Việt Nam When gửi Then AI tự chọn điểm đến hợp với câu kể; mỗi phương án ghi rõ điểm đến đã chọn, chuyến lấy điểm đến của phương án được chọn. (Sang chốt OQ-16 ngày 15/12)
+  - AC-AI-16.7 — Given chưa chọn số người When gửi Then hỏi số người một lần như RD-31m; bỏ qua thì chi phí ghi "tạm tính 1 người" (R-03.2). Tạm thời: số người để trống ở RD-31, không hỏi riêng (Sang chốt 24/12, theo staging).
+  - AC-AI-16.8 — Given câu kể không nhận ra điểm đến nào ở Việt Nam When gửi Then AI tự chọn điểm đến hợp với câu kể; mỗi phương án ghi rõ điểm đến đã chọn, chuyến lấy điểm đến của phương án được chọn. (Sang chốt OQ-16 ngày 15/12) Tạm thời: mở RD-31 với nơi đến trống để người dùng chọn (Sang chốt 24/12, theo staging).
 - **Business rules áp dụng:** R-03.1, R-03.2, R-03.3.
 - **Phụ thuộc:** E-04; FR-AI-19.
 - **Priority:** Must · SOW.
@@ -397,9 +397,9 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 - **Actor:** EU, chỉ Chủ chuyến (Sang chốt OQ-19 ngày 15/12).
 - **Input/Output:** Điều muốn đổi, nơi cố định → lượt lên lịch mới, kết quả là ba phương án mới.
 - **AC:**
-  - AC-AI-22.1 — Given bấm "Chưa ưng? Lên lịch lại" ở RD-62 hoặc lên lịch lại ở RD-63 Then mở "Bạn muốn đổi gì?" với các mục chọn nhiều (Thong thả hơn · Ít di chuyển · Tiết kiệm hơn · Nhiều món ngon · Nhiều nơi ngoài trời) và ô "Hoặc kể thêm cho AI".
+  - AC-AI-22.1 — Given bấm "Chưa ưng? Lên lịch lại" ở RD-62 hoặc lên lịch lại ở RD-63 Then mở "Bạn muốn đổi gì?" với các mục chọn nhiều (Thong thả hơn · Ít di chuyển · Tiết kiệm hơn · Nhiều món ngon · Nhiều nơi ngoài trời) và ô "Hoặc kể thêm cho AI". Tạm bỏ (Sang chốt 24/12, theo staging: `plan-jobs` chưa nhận mong muốn): thay bằng hộp hỏi lại "Lên lịch lại?", không có mục chọn và ô kể thêm.
   - AC-AI-22.2 — Given chuyến có nơi đã cố định Then bảng ghi "Giữ nguyên A, B và N nơi khác."; lượt mới giữ những nơi đó đúng ngày và giờ (R-03.10, R-05.3).
-  - AC-AI-22.3 — Given mở từ lịch đã lưu Then ghi "Lịch đang dùng chỉ đổi khi bạn chọn phương án mới."; mở từ RD-62 thì ghi "Kết quả mới sẽ thay ba phương án này."
+  - AC-AI-22.3 — Given mở từ lịch đã lưu Then ghi "Lịch đang dùng chỉ đổi khi bạn chọn phương án mới."; mở từ RD-62 thì ghi "Kết quả mới sẽ thay ba phương án này." Tạm thời, mở từ RD-62 thì hộp ghi "AI sẽ làm kết quả mới thay {N} phương án này. Khi AI bắt đầu, các phương án cũ không xem lại được." (Sang chốt 24/12, theo staging).
   - AC-AI-22.4 — Given còn lượt When gửi Then trừ một lượt, sang FR-AI-19; ba phương án cũ và các lần báo trên chúng bị bỏ.
   - AC-AI-22.5 — Bỏ 23/12 (Sang chốt): không có hạn mức AI theo ngày, bỏ RD-62f.
   - AC-AI-22.6 — Given chuyến này đang có lượt chạy (vd Chủ chuyến vừa gửi từ máy khác) When gửi Then báo "AI đang lên lịch cho chuyến này. Bạn đợi một chút nhé", mở lượt đang chạy, không trừ lượt (R-03.1; Sang chốt 23/12, theo staging).
@@ -938,7 +938,7 @@ Quy tắc chung của nhóm E: người đã chặn nhau không thấy bài, tra
   - AC-KP-64.2 — Given chép Then hỏi ngày đi (không trước hôm nay; điền sẵn ngày gốc nếu người đăng cho xem và chưa qua) và ngân sách (bắt buộc cả hai), số người (tuỳ chọn) theo RD-31 (`community-api.md` §2.9 đã ký), rồi báo "Đã chép vào Chuyến đi của tôi"; đã chép rồi thì mở lại bản đã chép, không hỏi lại, không tạo bản trùng (R-08.5; Sang chốt 23/12, theo staging; bản trước: chép ngay, ngày mai).
   - AC-KP-64.3 — Given nhờ AI chỉnh Then mở ra đã chọn sẵn theo chuyến gốc; chạy một lượt lên lịch; ba bản chỉnh dựng từ lịch gốc, không giữ được hết thì ghi rõ đã bỏ gì (R-08.6).
   - AC-KP-64.4 — Given chuyến khác đang có lượt AI chạy When nhờ AI chỉnh Then vẫn chạy: bản chỉnh là chuyến mới, có lượt riêng (R-03.1; Sang chốt 23/12, theo staging).
-  - AC-KP-64.5 — Given Trang chủ "Lịch trình mọi người đã đi" When bấm "Dùng lịch này" Then như AC-KP-64.3, RD-62 ghi "3 phương án từ lịch của <tên>".
+  - AC-KP-64.5 — Given Trang chủ "Lịch trình mọi người đã đi" When bấm "Dùng lịch này" Then như AC-KP-64.3, RD-62 ghi "3 phương án từ lịch của <tên>". Tạm ẩn mục này ở Trang chủ (Sang chốt 24/12, theo staging chưa có danh sách).
 - **Business rules áp dụng:** R-08.5 → R-08.7.
 - **Phụ thuộc:** FR-AI-19, FR-AI-20.
 - **Priority:** Should · SOW.

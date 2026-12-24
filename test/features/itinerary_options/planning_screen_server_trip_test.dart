@@ -1,5 +1,5 @@
-// TASK-025 · TC-20 và FR-T025-5: màn chờ AI (RD-61) với chuyến đã tạo trên máy chủ không tạo chuyến cục bộ;
-// luồng Trang chủ (không có `serverTripId`) giữ nguyên hành vi cũ.
+// TASK-025 · FR-T025-5: màn chờ AI (RD-61) với chuyến đã tạo trên máy chủ không tạo chuyến cục bộ.
+// TASK-084: không còn lượt giả; RD-61 bắt buộc có chuyến máy chủ.
 // TASK-021 §11 A1 (Sang chốt 22/12, Type B): ca có `serverTripId` nay chạy lượt thật qua repository giả, không còn lượt giả 2 giây.
 
 import 'package:flutter/material.dart';
@@ -17,6 +17,11 @@ import 'package:travel_connect/features/itinerary_options/state/plan_job_control
 
 /// Lượt thật giả: `202` rồi lần hỏi đầu đã `succeeded` với 3 phương án.
 class _FakePlanner implements PlannerRepository {
+  /// Số lần hỏi còn trả `running` trước khi `succeeded`.
+  _FakePlanner({this.runningGets = 0});
+
+  int runningGets;
+
   PlanJob _job(PlanJobStatus status, {int? optionCount}) => PlanJob(
     id: 'job-1',
     tripId: '01900000-0000-7000-8000-0000000b0001',
@@ -30,7 +35,9 @@ class _FakePlanner implements PlannerRepository {
       Ok(_job(PlanJobStatus.queued));
 
   @override
-  Future<Result<PlanJob>> get(String jobId) async => Ok(_job(PlanJobStatus.succeeded, optionCount: 3));
+  Future<Result<PlanJob>> get(String jobId) async => runningGets-- > 0
+      ? Ok(_job(PlanJobStatus.running))
+      : Ok(_job(PlanJobStatus.succeeded, optionCount: 3));
 }
 
 TripDraft _draft() => TripDraft(
@@ -40,13 +47,13 @@ TripDraft _draft() => TripDraft(
   budget: 10000000,
 );
 
-Future<void> _pump(WidgetTester tester, AppState state, PlanningScreen screen) async {
+Future<void> _pump(WidgetTester tester, AppState state, PlanningScreen screen, {_FakePlanner? planner}) async {
   tester.view.physicalSize = const Size(2400, 2400);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [plannerRepositoryProvider.overrideWithValue(_FakePlanner())],
+      overrides: [plannerRepositoryProvider.overrideWithValue(planner ?? _FakePlanner())],
       child: AppScope(state: state, child: MaterialApp(theme: AppTheme.light(), home: screen)),
     ),
   );
@@ -55,13 +62,33 @@ Future<void> _pump(WidgetTester tester, AppState state, PlanningScreen screen) a
 }
 
 void main() {
-  testWidgets('TC-20 · không có serverTripId (luồng Trang chủ): AppState.trips có 1 chuyến như cũ', (tester) async {
-    final state = AppState();
-    await _pump(tester, state, PlanningScreen(draft: _draft()));
+  test('TASK-084 TC-12 · không có chuyến máy chủ thì không dựng được màn chờ', () {
+    expect(() => PlanningScreen(draft: _draft()), throwsAssertionError);
+    final job = PlanningJob(draft: _draft(), trip: AppState().previewTrip(_draft()));
+    expect(() => PlanningScreen(draft: _draft(), existingJob: job), throwsAssertionError);
+  });
 
-    expect(state.trips, hasLength(1));
-    expect(state.isPlanning, isTrue);
-    expect(find.text(L10n.planning), findsWidgets);
+  testWidgets('TASK-084 TC-10 · máy chủ còn running 10 giây: chưa báo sẵn sàng, không thêm chuyến', (tester) async {
+    final state = AppState();
+    await _pump(
+      tester,
+      state,
+      PlanningScreen(draft: _draft(), serverTripId: '01900000-0000-7000-8000-0000000b0001'),
+      planner: _FakePlanner(runningGets: 5),
+    );
+
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(find.text(L10n.planningReady), findsNothing, reason: 'giây ${(i + 1) * 2}');
+      expect(state.isPlanning, isTrue);
+    }
+    expect(state.trips, isEmpty);
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    expect(find.text(L10n.planningReady), findsWidgets);
+    expect(state.trips, isEmpty);
     await tester.pumpWidget(const SizedBox());
   });
 

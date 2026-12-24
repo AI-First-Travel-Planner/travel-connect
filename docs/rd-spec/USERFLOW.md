@@ -167,7 +167,7 @@ flowchart TD
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-03.1 | Mỗi lúc chỉ chạy một lượt lên lịch cho mỗi chuyến; các chuyến khác nhau không chặn nhau. Chuyến đang có lượt chạy mà gửi thêm (vd Chủ chuyến gửi từ máy khác) thì mở lượt đó và báo đợi xong (Sang chốt 23/12, theo staging; bản trước: mỗi người dùng) | man-61, PRD AC-AI-16.5, 22.6 |
-| R-03.2 | Chưa có số người thì hỏi đúng một lần trước khi lên lịch. Bỏ qua thì chi phí ghi "tạm tính 1 người" | F-16, F-33, RD-31m |
+| R-03.2 | Chưa có số người thì hỏi đúng một lần trước khi lên lịch. Bỏ qua thì chi phí ghi "tạm tính 1 người". Kể ở Trang chủ: tạm thời mở RD-31 điền sẵn nơi đến và số người, chuyến và lượt AI tạo khi gửi ở RD-31 (Sang chốt 24/12, theo staging chưa có `from-narrative`) | F-16, F-33, RD-31m |
 | R-03.3 | Gửi xong máy chủ trả `202` kèm mã lượt, app hỏi trạng thái 2 giây một lần. Mở lại chuyến thì đọc trạng thái từ máy chủ | rule 02 (ADR-E03 D5) |
 | R-03.4 | Rời màn chờ thì AI vẫn chạy. Dòng chuyến ở Trang chủ ghi trạng thái: "AI đang lên lịch trình" · "Có 3 phương án, chọn một" · "Chưa lên được lịch trình" | F-19, man-61 |
 | R-03.5 | Huỷ thì máy chủ dừng lượt. Chuyến giữ thông tin đã nhập. Đang lên lịch lại thì lịch trình cũ giữ nguyên | man-61, RD-61e |
@@ -175,7 +175,7 @@ flowchart TD
 | R-03.7 | Xong thì tự mở màn chọn, trừ khi người dùng đã sang màn khác: khi đó chỉ đổi dòng chuyến ở Trang chủ và có thông báo | man-61, F-76 |
 | R-03.8 | Chọn một phương án thì lưu thành lịch trình của chuyến, hai phương án kia không lưu. Phần đã chỉnh ở RD-63e đi theo phương án được chọn | F-20, man-62 |
 | R-03.9 | Báo không phù hợp chỉ ghi nhận lý do, không tự lên lịch lại | F-21, Sang duyệt 15/12 |
-| R-03.10 | Lên lịch lại dùng một lượt. Hoạt động đã cố định giữ nguyên chỗ | F-22, RD-63d |
+| R-03.10 | Lên lịch lại dùng một lượt. Hoạt động đã cố định giữ nguyên chỗ. Tạm thời RD-62d là hộp hỏi lại, không chọn điều muốn đổi (Sang chốt 24/12, theo staging) | F-22, RD-63d |
 | R-03.11 | Không có lịch đúng hết yêu cầu thì máy chủ trả một phương án thay thế, liệt kê từng điểm vi phạm | F-20, man-62 |
 | R-03.12 | Đổi thông tin chuyến trong lúc AI đang chạy thì lượt cũ bị bỏ, kết quả của nó không tính | man-61 |
 

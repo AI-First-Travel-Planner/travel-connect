@@ -66,6 +66,14 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 - **Ràng buộc:** field thêm mới, không đổi field cũ; tổng các chặng bằng tổng đang trả; số phút chưa làm tròn, app làm tròn khi hiện.
 - **Trong lúc chờ:** app ẩn thời gian từng chặng (Sang chốt 24/12). Có contract mới thì mở phiếu riêng để hiện lại.
 
+## D. Câu kể, lịch chia sẻ, huỷ lượt (TASK-084 §13)
+
+**Trạng thái: chờ Sang duyệt trước khi gửi.**
+
+- **Tạo chuyến từ câu kể (B-14).** Màn cần: RD-01. Đặc tả đã có ở `docs/rd-spec/api-contracts/trip.md` §2.3 `POST /trip/trips/from-narrative`; staging chưa có. Có rồi thì câu kể tạo chuyến và lượt AI ngay, bỏ bước RD-31.
+- **Danh sách lịch chia sẻ cho Trang chủ.** Màn cần: RD-01, mục "Lịch trình mọi người đã đi". Backend có đọc theo hồ sơ (`/community/profiles/{id}/shared-trips`), theo nơi (`/community/places/{id}/shared-trips`) và tạo bản sao (`POST /community/shared-trips/{id}/copies`), chưa thấy danh sách công khai chung. Hỏi backend: `GET /community/feed` có dùng cho mục này được không, hay cần route riêng trả tên lịch, ảnh, số ngày, số điểm dừng, người đăng.
+- **Huỷ lượt AI (B-15).** Màn cần: RD-61. Đặc tả `docs/rd-spec/api-contracts/plan.md` §2.3; contract đang ký đã gỡ route này ở v0.10. Có route thì viết phiếu riêng thêm nút Huỷ.
+
 ## Bổ sung từ TASK-032 (thêm địa điểm vào lịch) · chờ Sang duyệt
 
 > Đối chiếu trên `travel-backend` `47385e4`. App đã ghi lịch bằng `PUT …/itinerary/activities` và tìm nơi bằng `GET /place/destinations/{destinationId}/places`; các phần dưới chưa có đường nào trên staging.
