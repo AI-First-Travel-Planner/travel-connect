@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/trip_create/domain/destination_order.dart';
 import 'package:travel_connect/features/trip_create/domain/destination_order_repository.dart';
@@ -22,8 +23,10 @@ class FakeDestinationOrderRepository implements DestinationOrderRepository {
   final calls = <({List<String> ids, String transport})>[];
 
   @override
-  Future<Result<DestinationOrder>> fetch(List<String> destinationIds, String intercityTransport) async {
+  Future<Result<DestinationOrder>> fetch(List<String> destinationIds, String intercityTransport) {
     calls.add((ids: List.of(destinationIds), transport: intercityTransport));
-    return await (handler?.call(destinationIds, intercityTransport) ?? suggested(destinationIds));
+    final answer = handler?.call(destinationIds, intercityTransport) ?? suggested(destinationIds);
+    // Kết quả có sẵn thì trả đồng bộ như danh mục ở `_host`: test cũ kiểm màn ngay khung hình đầu, không pump.
+    return answer is Future<Result<DestinationOrder>> ? answer : SynchronousFuture(answer);
   }
 }
