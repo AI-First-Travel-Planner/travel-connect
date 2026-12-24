@@ -5,7 +5,6 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
-| B-15 | EXT | 23/12 | Staging chưa có `POST /planner/plan-jobs/{jobId}/cancel` (plan.md §2.3); kiểm `/v3/api-docs` 23/12 | Nút Huỷ ở màn chờ RD-61 | Sang + Backend | Mở · journal `2026-12-23-egm-drift-report-chuyen-di.md` · travel-backend issue #116 |
 | B-14 | EXT | 23/12 | Staging chưa có `POST /trip/trips/from-narrative` (trip.md §2.3); kiểm `/v3/api-docs` 23/12 | Tạo chuyến từ câu kể, Trang chủ RD-01 | Sang + Backend | Mở · journal `2026-12-23-egm-drift-report-chuyen-di.md` · travel-backend issue #116 |
 | B-13 | EXT | 23/12 | Backend chưa có field `note`, `budgetVnd`, `backup`, `kind`… của hoạt động và route sửa từng thao tác (RD `itinerary.md` §2.4–2.8, §2.19). Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md`; cần thêm dòng ESC ở travel-spec | Sửa lịch trình thật (plan 1.2), RD-57c/f/h | Sang + Backend TL | Mở · travel-backend issue #114 |
 | B-12 | A | 22/12 | App còn mock trong `lib/`: `MockPlanner` (phương án, `wishes` ở RD-62), luồng dữ liệu giả khi job không có `jobId`. Sang chốt 22/12 gỡ bằng phiếu riêng; fake chỉ còn trong `test/` | Quy ước không giả/mock trong app | Sang | Mở · cần viết phiếu, cấp số lúc viết |
@@ -19,4 +18,5 @@
 | B-04 | DEC | 23/10 | Rule 02 đã điền (E01, E05); rule 03, 05 còn `<điền>` (cây `lib/`, lệnh Flutter) | Audit harness | Mobile TL | Mở · hạn trước khi dựng khung app |
 | B-05 | DEC | 27/10 | Chưa thấy kết quả spike ADR-E01 (Flutter, bản release obfuscate trên Android 8 và 15/16, soi merged manifest) | Dựng khung app, bản APK thử | Mobile TL | Mở · hạn trước khi dựng khung app |
 | B-06 | B | 11/12 | `place-api` chưa có field ảnh địa điểm; mockup SCR-16 (phương án A) cần ảnh từng nơi. Chưa có thì hiện ô biểu tượng | Ảnh trong lịch trình | Chủ dự án + Backend | Mở · cần CR contract · travel-backend issue #117 |
+| B-15 | EXT | 23/12 | Staging chưa có `POST /planner/plan-jobs/{jobId}/cancel` (plan.md §2.3); kiểm `/v3/api-docs` 23/12 | Nút Huỷ ở màn chờ RD-61 | Sang + Backend | Đóng 24/12 · Sang chốt không làm nút Huỷ, giữ DX-03 |
 | B-01 | DEC | 23/10 | Stack app chưa chốt (ADR-E01) | Mọi task code | Mobile TL | Đóng 26/10 · ADR-E01 `Accepted` (Sang duyệt) |
