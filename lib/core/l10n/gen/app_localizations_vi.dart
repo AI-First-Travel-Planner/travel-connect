@@ -502,6 +502,109 @@ class AppLocalizationsVi extends AppLocalizations {
   String get exploreTitle => 'Khám phá';
 
   @override
+  String get exploreNearbyCity => 'Đà Nẵng';
+
+  @override
+  String get exploreTabForYou => 'Dành cho bạn';
+
+  @override
+  String get exploreTabFollowing => 'Bạn bè';
+
+  @override
+  String get exploreMap => 'Bản đồ';
+
+  @override
+  String get exploreSearch => 'Tìm';
+
+  @override
+  String get exploreEmptyTitle => 'Hết bài để xem';
+
+  @override
+  String exploreEmptyNearby(String city) {
+    return 'Không còn bài nào quanh $city.';
+  }
+
+  @override
+  String get exploreEmptyForYou =>
+      'Check-in và chuyến đi công khai của mọi người sẽ hiện ở đây.';
+
+  @override
+  String get exploreEmptyFollowingTitle => 'Bạn bè chưa có bài nào';
+
+  @override
+  String get exploreEmptyFollowingBody =>
+      'Những người bạn theo dõi chưa chia sẻ check-in hay lịch trình công khai. Theo dõi thêm người để tab này có nội dung.';
+
+  @override
+  String get exploreEnd => 'Bạn đã xem hết bài';
+
+  @override
+  String get exploreMoreFailed => 'Chưa tải được thêm bài.';
+
+  @override
+  String postCardWhenAt(String time, String date) {
+    return '$time, $date';
+  }
+
+  @override
+  String postCardSharedTrip(String date) {
+    return 'Chia sẻ chuyến đi · $date';
+  }
+
+  @override
+  String postCardOptions(String name) {
+    return 'Tuỳ chọn bài của $name';
+  }
+
+  @override
+  String postCardOpenPhoto(int index, String name) {
+    return 'Mở ảnh $index của $name';
+  }
+
+  @override
+  String postCardDistance(String distance) {
+    return '$distance km';
+  }
+
+  @override
+  String postCardDays(int count) {
+    return '$count ngày';
+  }
+
+  @override
+  String postCardStops(int count) {
+    return '$count điểm dừng';
+  }
+
+  @override
+  String postCardPeople(int count) {
+    return '$count người';
+  }
+
+  @override
+  String get postCardLocation => 'Vị trí của bài';
+
+  @override
+  String get postCardVerified => 'Đã xác thực vị trí';
+
+  @override
+  String get postCardUnverified => 'Chưa xác thực vị trí';
+
+  @override
+  String get postCardComments => 'Bình luận';
+
+  @override
+  String get postCardTranslate => 'Dịch sang tiếng Việt';
+
+  @override
+  String postCardTranslatedFrom(String language) {
+    return 'Đã dịch từ $language';
+  }
+
+  @override
+  String get postCardShowOriginal => 'Xem bản gốc';
+
+  @override
   String get postTitle => 'Bình luận';
 
   @override
