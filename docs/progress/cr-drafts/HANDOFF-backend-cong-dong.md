@@ -25,4 +25,5 @@ Bảng tin `for_you`, `following` · bình luận (đọc, viết, xoá, thích)
 - `lib/core/di/data_overrides.dart`: thay `ref.watch(_communityMock)` của từng cổng bằng repository thật.
 - `lib/app/community_navigator.dart`: `openMyTrip` đổi sang mở `ItineraryScreen.server(tripId: tripId)`; hiện mở danh sách chuyến vì mã trong dữ liệu mẫu không có trên máy chủ.
 - Bình luận mới tải 50 câu gốc đầu, chưa có đường tải tiếp. `fetchPosts` của một người trả cả danh sách, chưa có trang.
-- Báo cáo bài và bình luận đang gửi cứng lý do `offensive`, chờ Sang chốt có thêm bước chọn lý do không.
+- `displayName` của hồ sơ và `publishedAt` có thể `null` theo contract; model của app đang bắt buộc, cần đổi lúc nối.
+- Contract §1.3: chỉ mở bình luận và bài công khai cho người dùng khi đã có hàng chờ xử lý báo cáo.

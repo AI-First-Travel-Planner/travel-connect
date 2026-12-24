@@ -38,3 +38,12 @@ Treo: quy ước không giả/mock trong `lib/` (Sang chốt 22/12), chỉ cho b
 - Chưa sửa, khe rất hẹp: bấm Hoàn tác ẩn rồi kéo tải lại ngay thì bài có thể chưa hiện tới lần tải sau; ẩn bài đúng lúc hết phiên thì snackbar có thể hiện ở màn đăng nhập.
 - Review lần 3: cả năm phiếu APPROVE. Sửa thêm một mục nhỏ: bài nhiều bình luận thì tiêu đề "Bình luận" không còn bị cuộn khuất (RD-09, RD-10), có test.
 - Kiểm: cả bộ 1.458 test qua, 30 bỏ qua (staging thiếu URL hoặc token; một test chỉ chạy trước 23:00), coverage 93,8% (chạy trước mục nhỏ vừa nêu; sau đó chạy lại test RD-09, RD-10: 63 qua). `flutter analyze` sạch. APK `devDebug` build được, `check-android.sh` đạt. Chưa thử trên máy thật.
+
+## Chấm phiếu (`/task-review`) và sửa
+- Lần 1: cả năm phiếu BLOCKED. Phiếu thiếu tên file trùng, vượt trần file (089), thiếu nhãn chi phí (093). Mã lệch nguồn ở ba chỗ. Đã sửa, test đỏ trước (0af2270, 3cbdf1e).
+- Tách TASK-094 (trạng thái dùng chung, phiên, tấm báo cáo) khỏi TASK-089 để vừa trần 24 file. Mã đã nằm trong các commit `TASK-089`.
+- Kỳ vọng test đổi theo nguồn, không đổi để xanh:
+  - Báo cáo bài, bình luận: từ hộp thoại xác nhận sang tấm chọn một trong bốn lý do (PRD AC-KP-71.3). Page spec RD-60, 09, 10 còn vẽ hộp thoại, cần sửa theo.
+  - Nút "Chép lịch này": từ khoá sang mờ nhưng bấm được, cuộn tới ô thiếu, báo dưới từng ô (MASTER §5).
+  - Ba câu "không còn" theo `messageVi` của contract §4 (MASTER §8).
+- RD-10 thêm nhãn "Ước tính chưa đủ" khi `costEstimate.isIncomplete` (contract §3.4, MASTER §7).
