@@ -148,6 +148,7 @@ void main() {
     expect(travelTimeText(215), '3 giờ 30 phút');
     expect(travelTimeText(300), '5 giờ');
     expect(travelTimeText(5), '15 phút');
+    expect(travelTimeText(0), '0 phút');
     expect(travelTimeText(null), 'chưa xác định');
   });
 

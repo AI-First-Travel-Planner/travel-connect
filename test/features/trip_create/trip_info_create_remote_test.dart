@@ -143,11 +143,13 @@ Future<_Adapter> _pump(
   Widget home = const TripInfoScreen(),
   AppState? state,
   FakeDestinationOrderRepository? order,
+  FutureOr<ResponseBody> Function(RequestOptions)? catalog,
 }) async {
   tester.view.physicalSize = const Size(2400, 2400);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final adapter = _Adapter(_routes(post));
+  final routes = _routes(post);
+  final adapter = _Adapter((o) => catalog != null && o.path == DestinationApiPaths.destinations ? catalog(o) : routes(o));
   final client = ApiClient(baseUrl: 'https://api.test', tokens: StaticAccessTokenSource('id-token'), adapter: adapter);
   addTearDown(client.close);
   // Dựng đúng các lớp `remoteOverrides` gắn (TC-21 kiểm riêng phần nối) trên cùng một client giả.
@@ -238,7 +240,93 @@ Future<void> _fill(WidgetTester tester, {List<String> places = const ['Đà Nẵ
 /// Dòng [title] của RD-31 (InkWell chứa tiêu đề dòng).
 Finder _row(String title) => find.ancestor(of: find.text(title), matching: find.byType(InkWell)).first;
 
+/// Danh mục mất mạng khi [offline] còn đúng.
+class _Network {
+  bool offline = true;
+  int catalogGets = 0;
+
+  FutureOr<ResponseBody> catalog(RequestOptions o) {
+    catalogGets++;
+    if (offline) throw DioException(requestOptions: o, type: DioExceptionType.connectionError);
+    return _json(_page(_six));
+  }
+}
+
+/// Nháp từ câu kể ở RD-01: nơi chưa có `id`, đủ ngày và ngân sách để gửi ngay.
+TripDraft _storyDraft() => TripDraft(
+  destinations: const [Destination(name: 'Đà Nẵng', province: 'Đà Nẵng'), Destination(name: 'Hội An', province: 'Đà Nẵng')],
+  start: DateTime.now().add(const Duration(days: 10)),
+  end: DateTime.now().add(const Duration(days: 12)),
+  budget: 10000000,
+);
+
+/// Mở RD-31 lúc mất mạng: dòng thứ tự đã hỏi danh mục một lần và đang giữ lỗi.
+Future<_Adapter> _openOffline(WidgetTester tester, _Network network) async {
+  final adapter = await _pump(
+    tester,
+    (_) => _json(_created(), status: 201),
+    home: TripInfoScreen(initialDraft: _storyDraft()),
+    catalog: network.catalog,
+  );
+  expect(find.text('Di chuyển chưa xác định'), findsOneWidget);
+  expect(network.catalogGets, 1);
+  return adapter;
+}
+
 void main() {
+  group('TASK-083 review · danh mục lỗi lúc vào RD-31, có mạng lại', () {
+    testWidgets('bấm "Lưu, lên lịch sau" một lần: có POST', (tester) async {
+      final network = _Network();
+      final adapter = await _openOffline(tester, network);
+      network.offline = false;
+
+      await _tap(tester, find.widgetWithText(AppButton, L10n.saveForLater));
+
+      expect(adapter.posts, hasLength(1));
+      expect((adapter.posts.single.data as Map)['destinationIds'], [_daNang, _hoiAn]);
+      expect(find.text(_vi.stateOfflineMessage), findsNothing);
+      expect(find.byType(TripsScreen), findsOneWidget);
+      expect(network.catalogGets, 2);
+    });
+
+    testWidgets('bấm "Lên lịch với AI" một lần: có POST', (tester) async {
+      final network = _Network();
+      final adapter = await _openOffline(tester, network);
+      network.offline = false;
+
+      await _tapNoSettle(tester, find.widgetWithText(AppButton, L10n.homePlan));
+
+      expect(adapter.posts, hasLength(1));
+      expect(find.byType(PlanningScreen), findsOneWidget);
+    });
+
+    testWidgets('mở "Chọn điểm đến": tải lại danh mục, không hiện lỗi cũ', (tester) async {
+      final network = _Network();
+      await _openOffline(tester, network);
+      network.offline = false;
+
+      await _tap(tester, find.byIcon(Icons.add).first);
+
+      expect(find.text(_vi.stateOfflineMessage), findsNothing);
+      expect(find.widgetWithText(ListTile, 'Vũng Tàu'), findsOneWidget);
+      expect(network.catalogGets, 2);
+    });
+
+    testWidgets('vẫn mất mạng: bấm lưu không có POST, báo mất mạng, không tải lại mãi', (tester) async {
+      final network = _Network();
+      final adapter = await _openOffline(tester, network);
+
+      await _tap(tester, find.widgetWithText(AppButton, L10n.saveForLater));
+
+      expect(adapter.posts, isEmpty);
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+      final gets = network.catalogGets;
+      expect(gets, lessThanOrEqualTo(3));
+      await tester.pump(const Duration(seconds: 30));
+      expect(network.catalogGets, gets);
+    });
+  });
+
   testWidgets('TASK-083 TC-24 · không chọn phương tiện: tính bằng private_car nhưng không lưu vào chuyến', (tester) async {
     final order = FakeDestinationOrderRepository();
     final adapter = await _pump(tester, (_) => _json(_created(), status: 201), order: order);
