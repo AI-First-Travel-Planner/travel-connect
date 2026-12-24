@@ -80,7 +80,7 @@ class TripDraft {
     final found = <(int, Destination)>[];
     for (final d in _knownPlaces) {
       final spoken = _spokenNames[d.name];
-      final at = spoken == null ? lower.indexOf(d.name.toLowerCase()) : _firstWholeWord(lower, spoken);
+      final at = spoken == null ? lower.indexOf(d.name.toLowerCase()) : _firstDestinationMention(lower, spoken);
       if (at >= 0) found.add((at, d));
     }
     found.sort((a, b) => a.$1.compareTo(b.$1));
@@ -98,12 +98,19 @@ class TripDraft {
     'TP.HCM': ['TP.HCM', 'TP. HCM', 'TP HCM', 'TPHCM', 'Hồ Chí Minh', 'Sài Gòn'],
   };
 
-  /// Vị trí đầu tiên trong [lower] có một tên của [names] đứng trọn từ; không có thì -1.
+  /// Vị trí đầu tiên trong [lower] có một tên của [names] đứng trọn từ và được nhắc như nơi đến; không có thì -1.
+  /// Bỏ qua lần nhắc ngay sau "từ" (nơi xuất phát), "lăng", "đường", "khách sạn" (tên địa danh khác).
+  /// Tiền tố "thành phố", "TP." thuộc về lần nhắc, để "từ TP. Hồ Chí Minh" cũng bị bỏ qua.
   /// `\b` chỉ hiểu chữ ASCII nên chặn hai đầu bằng lớp chữ và số Unicode.
-  static int _firstWholeWord(String lower, List<String> names) {
+  static int _firstDestinationMention(String lower, List<String> names) {
     const letter = r'[\p{L}\p{M}\p{N}]';
     final any = names.map((name) => RegExp.escape(name.toLowerCase())).join('|');
-    return RegExp('(?<!$letter)(?:$any)(?!$letter)', unicode: true).firstMatch(lower)?.start ?? -1;
+    final mentions = RegExp('(?<!$letter)(?:(?:thành phố|tp\\.?)\\s*)?(?:$any)(?!$letter)', unicode: true);
+    final notGoing = RegExp('(?<!$letter)(?:từ|lăng|đường|khách\\s+sạn)\\s+\$', unicode: true);
+    for (final mention in mentions.allMatches(lower)) {
+      if (!notGoing.hasMatch(lower.substring(0, mention.start))) return mention.start;
+    }
+    return -1;
   }
 
   static const _knownPlaces = <Destination>[
