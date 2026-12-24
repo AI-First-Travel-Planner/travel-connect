@@ -63,8 +63,10 @@ Finder _chip(String label) => find.widgetWithText(AppChip, label);
 
 AppChip _chipWidget(WidgetTester tester, String label) => tester.widget<AppChip>(_chip(label));
 
+/// Chip ngày cũng là [AppChip]: chỉ lấy chip thời lượng.
 List<String> _durationLabels(WidgetTester tester) => [
-  for (final chip in tester.widgetList<AppChip>(find.byType(AppChip))) chip.label,
+  for (final chip in tester.widgetList<AppChip>(find.byType(AppChip)))
+    if (chip.label.endsWith('phút') || chip.label.endsWith('giờ')) chip.label,
 ];
 
 String _start(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('schedule-start'))).data!;

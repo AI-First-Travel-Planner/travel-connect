@@ -283,10 +283,17 @@ final _submitButton = find.byKey(const ValueKey('schedule-submit'));
 
 Future<void> _submit(WidgetTester tester) => _tap(tester, _submitButton);
 
-/// Mở tấm "Thêm vào chuyến đi" của [name] rồi bấm thêm ngay với lựa chọn mặc định.
+/// Mở tấm "Thêm vào chuyến đi" của [name] rồi bấm thêm ngay với lựa chọn mặc định. `.last`: nơi đã có trong ngày
+/// thì RD-63 phía sau tấm cũng ghi tên đó.
 Future<void> _addPlace(WidgetTester tester, String name) async {
-  await _tap(tester, find.text(name));
+  await _tap(tester, find.text(name).last);
   await _submit(tester);
+}
+
+/// Snackbar che nút cộng: chờ nó tắt trước khi mở lại tấm.
+Future<void> _snackGone(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pumpAndSettle();
 }
 
 /// Nút đóng của tấm trên cùng.
@@ -435,7 +442,7 @@ void main() {
     await _openTrip(tester);
     await _openSheet(tester);
 
-    Finder row(String name) => find.ancestor(of: find.text(name), matching: find.byType(InkWell)).first;
+    Finder row(String name) => find.ancestor(of: find.text(name), matching: find.byType(InkWell)).last;
     Finder inRow(String name, String text) => find.descendant(of: row(name), matching: find.textContaining(text));
 
     expect(inRow('Chùa Linh Ứng', 'Đã có trong ngày 1'), findsOneWidget);
@@ -465,6 +472,7 @@ void main() {
     expect(find.text('Biển Mỹ Khê'), findsOneWidget);
     expect(server.count('PUT'), 1);
 
+    await _snackGone(tester);
     await _openSheet(tester);
     expect(find.text(_vi.placeRecent), findsOneWidget);
     expect(find.widgetWithText(AppChip, 'bien'), findsOneWidget);
@@ -498,6 +506,7 @@ void main() {
     await _openSheet(tester);
     await _type(tester, 'bien');
     await _addPlace(tester, 'Biển Mỹ Khê');
+    await _snackGone(tester);
     await _tap(tester, find.byTooltip(L10n.back));
 
     await _tap(tester, find.text('Mở B'));
@@ -885,6 +894,50 @@ void main() {
     });
   });
 
+  group('TC-30 · đóng luôn tấm RD-18 trước khi đối chiếu xong', () {
+    /// Hết thời gian chờ, đóng RD-63m với lần đọc bị giữ, đóng tiếp RD-18 rồi mới cho lần đọc trả [reply].
+    Future<_Server> closedBoth(WidgetTester tester, Result<Itinerary> Function(_Server) reply) async {
+      final server = await _openTrip(tester);
+      server.puts.add((draft) {
+        server.apply(draft);
+        return _timeout;
+      });
+      await _openSheet(tester);
+      await _addPlace(tester, 'Biển Mỹ Khê');
+      final gate = Completer<void>();
+      server.loads.add(() async {
+        await gate.future;
+        return reply(server);
+      });
+      await _closeTop(tester);
+      await _closeTop(tester);
+      expect(_sheet18, findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      return server;
+    }
+
+    final added = find.text(_addedEarlier('Biển Mỹ Khê', '25 thg 12', '10:30'));
+
+    _test('đọc được: RD-63 báo nơi, ngày, giờ', (tester) async {
+      final server = await closedBoth(tester, (s) => Ok(s.current));
+
+      expect(added, findsOneWidget);
+      expect(server.count('PUT'), 1);
+    });
+
+    _test('đọc lỗi: RD-63 báo chưa rõ kèm "Tải lại"; bấm thì báo đã thêm', (tester) async {
+      final server = await closedBoth(tester, (_) => const Err(OfflineFailure()));
+      expect(find.text(_vi.itineraryAddUnclear('Biển Mỹ Khê')), findsOneWidget);
+
+      await _tap(tester, find.widgetWithText(SnackBarAction, L10n.reload));
+
+      expect(added, findsOneWidget);
+      expect(server.count('PUT'), 1);
+      expect(server.countOf('p-mk'), 1);
+    });
+  });
+
   group('TC-32 · "Tải lại" sau 409 khi RD-63 đang ở ngày 2', () {
     Future<_Server> conflicted(WidgetTester tester) async {
       final server = await _openTrip(tester);
@@ -1032,6 +1085,7 @@ void main() {
     _test('(a) đọc lại đã có A: B gửi trên lịch vừa đọc, lịch có một A, một B', (tester) async {
       final server = await timedOutA(tester, closeRead: (s) => s.apply(s.sent.first));
       expect(find.text(_added('25 thg 12')), findsOneWidget);
+      await _snackGone(tester);
       await _openSheet(tester);
 
       await addB(tester);
