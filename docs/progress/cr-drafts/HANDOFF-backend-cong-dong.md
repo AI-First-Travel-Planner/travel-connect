@@ -1,6 +1,6 @@
 # HANDOFF backend · Cộng đồng (RD-60, RD-09, RD-08, RD-10)
 
-> Trạng thái: **chờ Sang duyệt**. Đối chiếu OpenAPI staging `/v3/api-docs` ngày 24/12/2026. App đang dùng dữ liệu mẫu (TASK-089 đến 093).
+> Trạng thái: **chờ Sang duyệt**. Đối chiếu OpenAPI staging `/v3/api-docs` ngày 24/12/2026. App đang dùng dữ liệu mẫu (TASK-089 đến 094).
 
 ## Staging đã có, nối được ngay
 Bảng tin `for_you`, `following` · bình luận (đọc, viết, xoá, thích) · thích bài · lưu chuyến · hồ sơ, theo dõi · chuyến chia sẻ (xem, chép) · ẩn bài, ẩn người · chặn · báo cáo.

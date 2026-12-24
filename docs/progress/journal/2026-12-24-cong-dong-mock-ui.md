@@ -47,3 +47,7 @@ Treo: quy ước không giả/mock trong `lib/` (Sang chốt 22/12), chỉ cho b
   - Nút "Chép lịch này": từ khoá sang mờ nhưng bấm được, cuộn tới ô thiếu, báo dưới từng ô (MASTER §5).
   - Ba câu "không còn" theo `messageVi` của contract §4 (MASTER §8).
 - RD-10 thêm nhãn "Ước tính chưa đủ" khi `costEstimate.isIncomplete` (contract §3.4, MASTER §7).
+- Lần 2: 094 BLOCKED (vòng phụ thuộc với 090–092, thiếu bốn file ở §12), năm phiếu kia NEEDS-FIX. Đã sửa phiếu; RD-08 ghi "Tài khoản này đang riêng tư." ở chỗ danh sách bài, không có Thử lại (b20b6d7).
+- Lần 3 (24–25/12): cả sáu phiếu PASS. PR phiếu: travel-spec #133.
+- Review mã lần 4, 5: cả sáu phiếu APPROVE ở b20b6d7. Lần 4 góp ý và đã sửa ở e81defb: trình đọc màn hình đọc ô thiếu đầu tiên, xoá lỗi máy chủ cũ, test giữ lý do báo cáo đã chọn.
+- Chờ Sang chốt: nhãn "Ước tính" (093 Q1) · chép xong ở lại màn (093 Q2) · hoãn bản đồ thành phố (092 Q1) · có báo "Đã bỏ lưu" không (094 Q1).
