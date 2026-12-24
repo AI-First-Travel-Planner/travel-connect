@@ -324,8 +324,10 @@ class _CommentComposerState extends ConsumerState<CommentComposer> {
 
   Future<void> _send() async {
     final sent = _text.text.trim();
-    if (sent.isEmpty) return;
-    final failure = await ref.read(commentsProvider(widget.post.id).notifier).send(sent);
+    final provider = commentsProvider(widget.post.id);
+    // Phím gửi của bàn phím không bị khoá như nút: đang gửi mà đi tiếp sẽ tưởng là đã xong và xoá ô.
+    if (sent.isEmpty || ref.read(provider).isSending) return;
+    final failure = await ref.read(provider.notifier).send(sent);
     if (!mounted) return;
     if (failure != null) {
       showCommunitySnack(context, communityFailureText(context, failure));

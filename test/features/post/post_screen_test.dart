@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +20,13 @@ class _Repository extends MockCommunityRepository {
   _Repository() : super(latency: Duration.zero);
 
   FeedPost? stub;
+  Completer<void>? hideGate;
+
+  @override
+  Future<Result<void>> setPostHidden(String postId, bool hidden) async {
+    await hideGate?.future;
+    return super.setPostHidden(postId, hidden);
+  }
 
   @override
   Future<Result<FeedPost>> fetchPost(String postId) async => stub == null ? super.fetchPost(postId) : Ok(stub!);
@@ -176,6 +185,22 @@ void main() {
     expect(interactions(tester).hiddenPosts['p2'], isFalse);
   });
 
+  testWidgets('quay lại trước khi ẩn xong thì không đóng thêm màn trước', (tester) async {
+    await open(tester, 'p2');
+    repo.hideGate = Completer<void>();
+    await tester.tap(iconButton('Tuỳ chọn'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ẩn bài này'));
+    await tester.pumpAndSettle();
+    await tester.tap(iconButton('Quay lại'));
+    await tester.pump();
+    repo.hideGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('mở'), findsOneWidget);
+    expect(find.text('Đã ẩn bài này'), findsOneWidget);
+  });
+
   testWidgets('ẩn bài của người đăng, snackbar tự đóng', (tester) async {
     await open(tester, 'p2');
     await tester.tap(iconButton('Tuỳ chọn'));
@@ -223,6 +248,16 @@ void main() {
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text('Thêm vào chuyến đi'));
     expect(find.text('Đã có nơi này'), findsNothing);
+  });
+
+  testWidgets('thêm nơi lỗi thì báo, chuyến không đổi', (tester) async {
+    await open(tester, 'p2');
+    await tapVisible(tester, find.text('Thêm vào chuyến đi'));
+    repo.failWith = const UnsupportedFailure();
+    await tester.tap(find.text('Đà Nẵng'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tính năng này sẽ có ở bản sau.'), findsOneWidget);
+    expect(find.textContaining('Đã thêm vào chuyến'), findsNothing);
   });
 
   testWidgets('bài không còn: báo và quay lại', (tester) async {

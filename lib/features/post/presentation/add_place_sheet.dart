@@ -7,6 +7,7 @@ import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/format/date_time_format.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/result/failure.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/comment_thread.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
@@ -17,6 +18,7 @@ import '../state/post_controller.dart';
 import 'post_sheets.dart';
 
 /// Tấm "Thêm vào chuyến nào?" (RD-09g). [context] phải nằm dưới `ScaffoldMessenger` của màn gọi.
+/// Chọn xong tấm đóng ngay, việc thêm và Hoàn tác báo ở màn gọi.
 Future<void> showAddPlaceSheet(BuildContext context, WidgetRef ref, PostPlace place) async {
   final actions = ref.read(postActionsProvider);
   final navigator = ref.read(communityNavigatorProvider);
@@ -35,50 +37,33 @@ Future<void> showAddPlaceSheet(BuildContext context, WidgetRef ref, PostPlace pl
   );
   // Lớp điều hướng chưa có đường tới RD-01, mở danh sách chuyến.
   if (plan && context.mounted) await navigator.openMyTrips(context);
-  if (trip == null || !messenger.mounted) return;
+  if (trip == null) return;
+
+  void report(Failure? failure) {
+    if (failure == null || !messenger.mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(communityFailureText(messenger.context, failure))));
+  }
+
+  final failure = await actions.addPlace(placeId: place.placeId, tripId: trip.tripId);
+  if (failure != null) return report(failure);
+  if (!messenger.mounted) return;
   showUndoSnack(
     messenger,
     text: l10n.postPlaceAdded(trip.title),
     undoLabel: l10n.communityUndo,
-    onUndo: () async {
-      final failure = await actions.removePlace(placeId: place.placeId, tripId: trip.tripId);
-      if (failure != null && messenger.mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(communityFailureText(messenger.context, failure))));
-      }
-    },
+    onUndo: () async => report(await actions.removePlace(placeId: place.placeId, tripId: trip.tripId)),
   );
 }
 
-class _AddPlaceSheet extends ConsumerStatefulWidget {
+class _AddPlaceSheet extends ConsumerWidget {
   const _AddPlaceSheet({required this.place, required this.onPlan});
 
   final PostPlace place;
   final VoidCallback onPlan;
 
   @override
-  ConsumerState<_AddPlaceSheet> createState() => _AddPlaceSheetState();
-}
-
-class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
-  bool _adding = false;
-
-  Future<void> _pick(BuildContext context, TripPick trip) async {
-    if (_adding) return;
-    _adding = true;
-    final failure =
-        await ref.read(postActionsProvider).addPlace(placeId: widget.place.placeId, tripId: trip.tripId);
-    _adding = false;
-    if (!context.mounted) return;
-    if (failure != null) {
-      showCommunitySnack(context, communityFailureText(context, failure));
-      return;
-    }
-    Navigator.of(context).pop(trip);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final provider = tripsForPlaceProvider(widget.place.placeId);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = tripsForPlaceProvider(place.placeId);
     final trips = ref.watch(provider);
     return PostSheetFrame(
       builder: (context, maxHeight) => ConstrainedBox(
@@ -88,7 +73,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              PostSheetHeader(title: context.l10n.postPickTripTitle, subtitle: widget.place.name),
+              PostSheetHeader(title: context.l10n.postPickTripTitle, subtitle: place.name),
               Flexible(
                 child: trips.when(
                   skipLoadingOnReload: true,
@@ -124,7 +109,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
             label: context.l10n.postPlanWithAi,
             icon: AppIcons.sparkleFill,
             block: true,
-            onPressed: widget.onPlan,
+            onPressed: onPlan,
           ),
         ),
       ];
@@ -137,7 +122,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
         button: true,
         enabled: !added,
         child: InkWell(
-          onTap: added ? null : () => _pick(context, trip),
+          onTap: added ? null : () => Navigator.of(context).pop(trip),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: AppSize.touchMin),
             child: Padding(

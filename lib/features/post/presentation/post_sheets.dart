@@ -196,7 +196,7 @@ class _SheetHandle extends StatelessWidget {
               child: Container(
                 width: 44,
                 height: 4,
-                decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(AppRadius.sm)),
               ),
             ),
           ),
@@ -282,14 +282,18 @@ Future<void> reportPost(BuildContext context, WidgetRef ref, FeedPost post) asyn
 
 /// Tấm "Gửi cho ai?" (RD-09f).
 Future<void> showSendSheet(BuildContext context, String postId) async {
-  final sent = await showPostSheet<String>(context, builder: (_) => _SendSheet(postId: postId));
+  final messenger = ScaffoldMessenger.of(context);
+  final sent = await showPostSheet<String>(context, builder: (_) => _SendSheet(postId: postId, caller: messenger));
   if (sent != null && context.mounted) showCommunitySnack(context, sent);
 }
 
 class _SendSheet extends ConsumerStatefulWidget {
-  const _SendSheet({required this.postId});
+  const _SendSheet({required this.postId, required this.caller});
 
   final String postId;
+
+  /// Messenger của màn mở tấm, dùng khi tấm đã đóng trước lúc gửi xong.
+  final ScaffoldMessengerState caller;
 
   @override
   ConsumerState<_SendSheet> createState() => _SendSheetState();
@@ -302,16 +306,25 @@ class _SendSheetState extends ConsumerState<_SendSheet> {
   /// [context] nằm dưới messenger của tấm.
   Future<void> _send(BuildContext context, List<SendTarget> targets) async {
     final l10n = context.l10n;
+    final route = ModalRoute.of(context);
+    final caller = widget.caller;
     final picked = [for (final t in targets) if (_selected.contains(t.id)) t];
+    final sent = picked.length == 1 ? l10n.postSentOne(picked.single.name) : l10n.postSentMany(picked.length);
     setState(() => _sending = true);
     final failure = await ref.read(postActionsProvider).send(widget.postId, [for (final t in picked) t.id]);
-    if (!context.mounted) return;
+    // Tấm đã đóng thì không pop nữa (sẽ đóng nhầm màn dưới), báo ở màn đó.
+    if (!context.mounted || !(route?.isCurrent ?? false)) {
+      if (!caller.mounted) return;
+      final text = failure == null ? sent : communityFailureText(caller.context, failure);
+      caller.showSnackBar(SnackBar(content: Text(text)));
+      return;
+    }
     setState(() => _sending = false);
     if (failure != null) {
       showCommunitySnack(context, communityFailureText(context, failure));
       return;
     }
-    Navigator.of(context).pop(picked.length == 1 ? l10n.postSentOne(picked.single.name) : l10n.postSentMany(picked.length));
+    Navigator.of(context).pop(sent);
   }
 
   @override

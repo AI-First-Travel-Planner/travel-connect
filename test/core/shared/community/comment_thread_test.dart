@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +23,9 @@ class _SpyRepository extends MockCommunityRepository {
   final keys = <String>[];
   Failure? failDelete;
 
+  /// Giữ lệnh gửi lại để thử thao tác trong lúc đang gửi.
+  Completer<void>? sendGate;
+
   @override
   Future<Result<void>> deleteComment(String postId, String commentId) async {
     deleted.add(commentId);
@@ -29,8 +34,9 @@ class _SpyRepository extends MockCommunityRepository {
   }
 
   @override
-  Future<Result<PostComment>> addComment(String postId, {required String content, String? replyToCommentId, required String idempotencyKey}) {
+  Future<Result<PostComment>> addComment(String postId, {required String content, String? replyToCommentId, required String idempotencyKey}) async {
     keys.add(idempotencyKey);
+    await sendGate?.future;
     return super.addComment(postId, content: content, replyToCommentId: replyToCommentId, idempotencyKey: idempotencyKey);
   }
 }
@@ -231,6 +237,41 @@ void main() {
     expect(draft(tester), isEmpty);
     expect(find.text('Đẹp quá'), findsOneWidget);
     expect(count(tester, await post('p4')), 1);
+  });
+
+  testWidgets('bấm gửi trên bàn phím khi đang gửi: không gửi hai lần, không mất chữ', (tester) async {
+    await open(tester, 'p4');
+    repo.sendGate = Completer<void>();
+    await tester.enterText(find.byType(TextField), 'Đẹp quá');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Gửi'));
+    await tester.pump();
+    await tester.showKeyboard(find.byType(TextField));
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+    expect(draft(tester), 'Đẹp quá');
+
+    repo.failWith = const OfflineFailure();
+    repo.sendGate!.complete();
+    await tester.pumpAndSettle();
+    expect(repo.keys, hasLength(1));
+    expect(draft(tester), 'Đẹp quá');
+  });
+
+  testWidgets('xoá câu khác khi còn Hoàn tác thì câu trước được gửi xoá', (tester) async {
+    await repo.addComment('p4', content: 'Một', idempotencyKey: 'a');
+    await repo.addComment('p4', content: 'Hai', idempotencyKey: 'b');
+    await open(tester, 'p4');
+    await tester.tap(inRow('p4.new0', 'Xoá'));
+    await tester.pumpAndSettle();
+    await tester.tap(inRow('p4.new1', 'Xoá'));
+    await tester.pumpAndSettle();
+    expect(repo.deleted, ['p4.new0']);
+
+    await tester.tap(find.text('Hoàn tác'));
+    await tester.pumpAndSettle();
+    expect(row('p4.new1'), findsOneWidget);
+    expect(row('p4.new0'), findsNothing);
   });
 
   testWidgets('sửa chữ sau lỗi thì dùng khoá mới', (tester) async {

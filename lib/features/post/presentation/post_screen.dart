@@ -59,7 +59,9 @@ class _PostScreenState extends ConsumerState<PostScreen> {
 
   bool _onScroll(ScrollNotification notification) {
     if (notification.depth != 0) return false;
-    final past = notification.metrics.pixels > _photoHeight - _cardOverlap;
+    // Bật khi tên nơi (cách mép thẻ một khoảng đệm) sắp chui xuống dưới thanh.
+    final barBottom = MediaQuery.paddingOf(context).top + _barHeight;
+    final past = notification.metrics.pixels > _photoHeight - _cardOverlap + AppSpace.s4 - barBottom;
     if (past != _past) setState(() => _past = past);
     return false;
   }
@@ -268,16 +270,19 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     final interactions = ref.read(communityInteractionsProvider.notifier);
     // `this.context` đứng trên messenger của màn, nên đây là messenger của màn trước.
     final outer = ScaffoldMessenger.of(this.context);
+    final route = ModalRoute.of(this.context);
+    final navigator = Navigator.of(context);
     Future<Failure?> set(bool hidden) => author
         ? interactions.setAuthorHidden(post.author.accountId, hidden)
         : interactions.setPostHidden(post.id, hidden);
     final failure = await set(true);
-    if (!context.mounted) return;
     if (failure != null) {
-      showCommunitySnack(context, communityFailureText(context, failure));
+      if (context.mounted) showCommunitySnack(context, communityFailureText(context, failure));
       return;
     }
-    Navigator.of(context).pop();
+    // Đã bấm quay lại trong lúc chờ thì không đóng thêm màn dưới.
+    if (route?.isCurrent ?? false) navigator.pop();
+    if (!outer.mounted) return;
     showUndoSnack(
       outer,
       text: author ? l10n.communityAuthorHidden(post.author.displayName) : l10n.communityPostHidden,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +19,7 @@ class _Repository extends MockCommunityRepository {
 
   final deleted = <String>[];
   List<String>? sent;
+  Completer<void>? sendGate;
 
   @override
   Future<Result<void>> deleteComment(String postId, String commentId) {
@@ -25,8 +28,9 @@ class _Repository extends MockCommunityRepository {
   }
 
   @override
-  Future<Result<void>> sendPost(String postId, List<String> targetIds) {
+  Future<Result<void>> sendPost(String postId, List<String> targetIds) async {
     sent = targetIds;
+    await sendGate?.future;
     return super.sendPost(postId, targetIds);
   }
 }
@@ -170,6 +174,22 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Gửi'));
     await tester.pumpAndSettle();
+    expect(find.text('Đã gửi cho Minh Anh'), findsOneWidget);
+  });
+
+  testWidgets('đóng tấm khi đang gửi thì không đóng thêm màn dưới, vẫn báo đã gửi', (tester) async {
+    await open(tester, send);
+    repo.sendGate = Completer<void>();
+    await tester.tap(find.text('Minh Anh'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gửi'));
+    await tester.pump();
+    await tester.tap(iconButton('Đóng'));
+    await tester.pump();
+    repo.sendGate!.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('dòng 20'), findsOneWidget);
     expect(find.text('Đã gửi cho Minh Anh'), findsOneWidget);
   });
 
