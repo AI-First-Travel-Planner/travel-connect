@@ -29,6 +29,7 @@ class _PartialRepo extends MockCommunityRepository {
   _PartialRepo() : super(latency: Duration.zero);
 
   var postsFail = true;
+  Failure postsFailure = const ServerFailure();
 
   @override
   Future<Result<List<String>>> fetchVisitedCities(String accountId) async => const Err(ServerFailure());
@@ -38,7 +39,7 @@ class _PartialRepo extends MockCommunityRepository {
 
   @override
   Future<Result<List<FeedPost>>> fetchPosts(String accountId) async =>
-      postsFail ? const Err(ServerFailure()) : super.fetchPosts(accountId);
+      postsFail ? Err(postsFailure) : super.fetchPosts(accountId);
 }
 
 Future<FakeCommunityNavigator> _open(
@@ -221,6 +222,16 @@ void main() {
     repo.postsFail = false;
     await _tap(tester, find.text('Thử lại'));
     expect(find.byType(PostCard), findsNWidgets(2));
+  });
+
+  testWidgets('TC-T092-9: hồ sơ riêng tư thì ghi câu của máy chủ ở chỗ danh sách bài, không có Thử lại', (tester) async {
+    final repo = _PartialRepo()
+      ..postsFailure = const ApiFailure(code: 'COMMUNITY_PROFILE_PRIVATE', messageVi: 'Tài khoản này đang riêng tư.');
+    await _open(tester, 'u-minh-anh', repo: repo);
+
+    expect(find.text('128 người theo dõi'), findsOneWidget);
+    expect(find.text('Tài khoản này đang riêng tư.'), findsOneWidget);
+    expect(find.text('Thử lại'), findsNothing);
   });
 
   testWidgets('Nhắn tin, thẻ đi cùng và thẻ chuyến mở đúng màn', (tester) async {

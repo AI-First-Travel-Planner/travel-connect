@@ -101,13 +101,26 @@ void main() {
     await tester.pump();
     final container = ProviderScope.containerOf(tester.element(find.byType(TravelConnectApp)));
     container.read(communityInteractionsProvider.notifier).setCommentCount('p1', 9);
-    expect(container.read(communityInteractionsProvider).commentCounts, isNotEmpty);
+    final interactions = container.read(communityInteractionsProvider.notifier);
+    unawaited(interactions.setPostHidden('p2', true));
+    unawaited(interactions.setAuthorHidden('u-thu-ha', true));
+    unawaited(interactions.setFollowing('u-minh-anh', true));
+    await tester.pump(const Duration(seconds: 1));
+    final before = container.read(communityInteractionsProvider);
+    expect(before.commentCounts, isNotEmpty);
+    expect(before.hiddenPosts['p2'], isTrue);
+    expect(before.hiddenAuthors['u-thu-ha'], isTrue);
+    expect(before.isFollowing('u-minh-anh', fallback: false), isTrue);
 
     LaunchScope.maybeOf(tester.element(find.text(L10n.homeQuestion)))!.onSignOut!();
     await tester.pumpAndSettle();
 
     expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
-    expect(container.read(communityInteractionsProvider).commentCounts, isEmpty);
+    final after = container.read(communityInteractionsProvider);
+    expect(after.commentCounts, isEmpty);
+    expect(after.hiddenPosts['p2'], isNot(true));
+    expect(after.hiddenAuthors['u-thu-ha'], isNot(true));
+    expect(after.isFollowing('u-minh-anh', fallback: false), isFalse);
   });
 
   test('gửi hỏng rồi gửi lại thì giữ khoá, gửi xong thì lần sau là khoá mới', () async {

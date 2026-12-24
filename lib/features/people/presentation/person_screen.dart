@@ -179,13 +179,18 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   ) {
     final l10n = context.l10n;
     if (!posts.hasValue) {
+      // Thử lại không đổi được gì khi máy chủ chưa có, hoặc hồ sơ riêng tư.
+      final fixed = switch (posts.error) {
+        UnsupportedFailure() => l10n.communityUnsupported,
+        ApiFailure(code: 'COMMUNITY_PROFILE_PRIVATE', :final displayMessage) => displayMessage ?? l10n.personPrivate,
+        _ => null,
+      };
       return [
         SliverToBoxAdapter(
           child: !posts.hasError || posts.isLoading
               ? const StateView.loading()
-              // Máy chủ chưa có thì thử lại cũng vô ích.
-              : posts.error is UnsupportedFailure
-                  ? StateView.empty(message: l10n.communityUnsupported)
+              : fixed != null
+                  ? StateView.empty(message: fixed)
                   : StateView.failure(posts.error!, onRetry: () => ref.invalidate(personPostsProvider(_id))),
         ),
       ];

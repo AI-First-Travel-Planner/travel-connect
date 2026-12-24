@@ -26,5 +26,6 @@ Bảng tin `for_you`, `following` · bình luận (đọc, viết, xoá, thích)
 - `lib/app/community_navigator.dart`: `openMyTrip` đổi sang mở `ItineraryScreen.server(tripId: tripId)`; hiện mở danh sách chuyến vì mã trong dữ liệu mẫu không có trên máy chủ.
 - Bình luận mới tải 50 câu gốc đầu, chưa có đường tải tiếp. `fetchPosts` của một người trả cả danh sách, chưa có trang.
 - `displayName` của hồ sơ và `publishedAt` có thể `null` theo contract; model của app đang bắt buộc, cần đổi lúc nối.
+- `TRIP_VALIDATION_FAILED` khi chép: lỗi từng ô nằm trong `details.fieldErrors` (`trip-api.md` §4). Tấm chép hiện mới ghi câu chung dưới biểu mẫu; lúc nối cần đưa câu của `startDate`, `budgetVnd`, `travelerCount` về dưới đúng ô.
 - Lý do báo cáo: nháp `safety.md` §3.2 nói `impersonation` chỉ cho người, `wrong_place_info` chỉ cho bài và bình luận, sai loại thì 422; `community-api.md` v0.1.3 không ghi giới hạn này. App đang hiện đủ bốn lý do cho mọi loại. Hỏi backend, có giới hạn thì lọc ở `showReportSheet`.
 - Contract §1.3: chỉ mở bình luận và bài công khai cho người dùng khi đã có hàng chờ xử lý báo cáo.
