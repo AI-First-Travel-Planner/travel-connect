@@ -43,7 +43,8 @@ class OptionsScreen extends ConsumerStatefulWidget {
 
 class _OptionsScreenState extends ConsumerState<OptionsScreen> {
   int _selected = 0;
-  int? _choosing;
+  /// Chỉ số phương án đang gửi Chọn; RD-63e cũng nghe để khoá nút (BUG-024).
+  final _choosing = ValueNotifier<int?>(null);
   String? _goneMessage;
   final _reported = <int>{};
 
@@ -66,6 +67,12 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
     }, fireImmediately: true);
   }
 
+  @override
+  void dispose() {
+    _choosing.dispose();
+    super.dispose();
+  }
+
   String _failureText(Failure failure) => switch (failure) {
     OfflineFailure() => context.l10n.stateOfflineMessage,
     _ => failure.displayMessage ?? context.l10n.stateErrorMessage,
@@ -79,6 +86,7 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
     navigator.push(MaterialPageRoute<void>(builder: (_) => const TripsScreen()));
   }
 
+  /// Đường chọn chung của RD-62 và RD-63e; RD-63e (nếu đang mở) nằm trên màn này.
   Future<void> _confirm(int index) async {
     final options = _job.options;
     final option = options[index];
@@ -97,10 +105,10 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
       return;
     }
 
-    setState(() => _choosing = index);
+    setState(() => _choosing.value = index);
     final result = await _controller.select(_job.serverTripId!, option);
     if (!mounted) return;
-    setState(() => _choosing = null);
+    setState(() => _choosing.value = null);
     final messenger = ScaffoldMessenger.of(context);
     switch (result) {
       case Ok():
@@ -122,6 +130,9 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
           ..showSnackBar(const SnackBar(content: Text(L10n.optionsSaved)));
       case Err(:final failure) when _isGone(failure):
         _markGone(failure);
+        // Phương án không còn thì RD-63e cũng đóng để thấy "Mở lại chuyến".
+        final route = ModalRoute.of(context);
+        if (route != null && route.isActive) Navigator.of(context).popUntil((r) => r == route);
       case Err(:final failure) when failure is ApiFailure && failure.code == 'TRIP_NOT_FOUND':
         messenger
           ..removeCurrentSnackBar()
@@ -137,7 +148,12 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
 
   void _openDetail(int index) {
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => DetailScreen(job: _job, optionIndex: index),
+      builder: (_) => DetailScreen(
+        job: _job,
+        optionIndex: index,
+        onChoose: _remote ? () => _confirm(index) : null,
+        choosing: _choosing,
+      ),
     ));
   }
 
@@ -314,7 +330,7 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
                   ),
                   child: IconButton(
                     // Đang gửi Chọn thì không rời màn: máy chủ đã chọn mà máy chưa chép phương án.
-                    onPressed: _choosing == null ? () => Navigator.of(context).popUntil((r) => r.isFirst) : null,
+                    onPressed: _choosing.value == null ? () => Navigator.of(context).popUntil((r) => r.isFirst) : null,
                     tooltip: 'Đóng, về Trang chủ',
                     iconSize: 24,
                     constraints: const BoxConstraints.tightFor(width: 48, height: 48),
@@ -342,9 +358,9 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
           crop: _OptionCard.crops[i % _OptionCard.crops.length],
           open: i == _selected,
           reported: _reported.contains(i),
-          choosing: _choosing == i,
+          choosing: _choosing.value == i,
           onOpen: () => i == _selected ? _openDetail(i) : setState(() => _selected = i),
-          onChoose: _choosing == null ? () => _confirm(i) : null,
+          onChoose: _choosing.value == null ? () => _confirm(i) : null,
           onView: () => _openDetail(i),
           onFlag: () => _flag(i),
         ),
@@ -352,7 +368,7 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
       ],
       Center(
         child: TextButton.icon(
-          onPressed: _choosing == null ? _redo : null,
+          onPressed: _choosing.value == null ? _redo : null,
           icon: const Icon(Icons.auto_awesome),
           label: const Text(L10n.optionsRedo),
           style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
