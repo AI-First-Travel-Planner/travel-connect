@@ -6,6 +6,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
@@ -102,12 +104,16 @@ class _Server implements HttpClientAdapter {
   /// Câu trả lời lỗi cho các `POST` đầu; hết thì tạo được.
   final postReplies = <_PostReply>[];
   final posts = <RequestOptions>[];
+
+  /// Khác `null` thì `POST` bị giữ tới khi hoàn tất, như mạng chậm.
+  Completer<void>? postGate;
   final _stored = <Map<String, dynamic>>[];
 
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<List<int>>? requestStream, Future<void>? cancel) async {
     if (o.method == 'POST' && o.path == TripCreateApiPaths.trips) {
       posts.add(o);
+      await postGate?.future;
       if (postReplies.isNotEmpty) {
         switch (postReplies.removeAt(0)) {
           case _PostReply.offline:
@@ -425,15 +431,31 @@ void main() {
       expect(find.byType(TripInfoScreen), findsOneWidget);
     });
 
-    testWidgets('TC-14 · chạm nhanh hai lần chỉ mở một RD-31', (tester) async {
+    testWidgets('TC-14 · bấm nhanh hai lần chỉ mở một RD-31', (tester) async {
       await _Rig(tester).pump();
       await _tell(tester, 'Đà Lạt');
+      Focus.of(tester.element(find.text(L10n.homePlan))).requestFocus();
+      await tester.pump();
 
-      await tester.tap(_homePlan);
-      await tester.tap(_homePlan, warnIfMissed: false);
+      // Chạm lần hai đã bị Navigator nuốt; phím Enter thì không, nên chốt ở Trang chủ mới chặn được.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
 
       expect(_anyTripInfo, findsOneWidget);
+    });
+
+    testWidgets('đang có snackbar khác thì câu báo của câu kể vẫn hiện ngay', (tester) async {
+      await _Rig(tester).pump();
+      ScaffoldMessenger.of(tester.element(find.byType(HomeScreen))).showSnackBar(
+        const SnackBar(content: Text(L10n.planningMinimizedToast), duration: Duration(minutes: 1)),
+      );
+      await tester.pumpAndSettle();
+
+      await _compose(tester, 'Đà Lạt');
+
+      expect(find.text(_filled), findsOneWidget);
+      expect(find.text(L10n.planningMinimizedToast), findsNothing);
     });
 
     testWidgets('TC-21 · nơi ngoài danh sách nhận diện thì chỉ điền nơi nhận ra', (tester) async {
@@ -626,6 +648,140 @@ void main() {
       expect(rig.planner.starts, isEmpty);
       expect(find.byType(TripsScreen), findsOneWidget);
       expect(rig.state.running, same(job));
+    });
+  });
+
+  group('đang gửi chuyến mới (review)', () {
+    /// Ba chỗ mở thêm route trên RD-31.
+    final spots = <String, Finder Function()>{
+      'Ngân sách': () => find.text(L10n.budgetWholeTrip),
+      'Ngày đi': () => find.text(L10n.dates),
+      'ô thêm điểm đến': () => find.byIcon(Icons.add).first,
+    };
+
+    bool somethingOpened() => [
+      find.byType(BottomSheet, skipOffstage: false),
+      find.byType(DateRangePickerDialog, skipOffstage: false),
+      find.byType(WhereScreen, skipOffstage: false),
+    ].any((f) => f.evaluate().isNotEmpty);
+
+    /// RD-31 điền đủ, mở từ câu kể.
+    Future<_Rig> filled(WidgetTester tester) async {
+      final rig = _Rig(tester);
+      await rig.pump();
+      await _compose(tester, 'Đà Nẵng');
+      await _fillDatesAndBudget(tester);
+      return rig;
+    }
+
+    /// Đúng một chuyến, RD-61 nằm trên Trang chủ, không còn RD-31 hay route nào mở từ nó.
+    Future<void> expectReplaced(WidgetTester tester, _Rig rig) async {
+      expect(_anyTripInfo, findsNothing);
+      expect(somethingOpened(), isFalse);
+      expect(find.byType(PlanningScreen), findsOneWidget);
+      expect(rig.server.posts, hasLength(1));
+      await _systemBack(tester);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(_anyTripInfo, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
+
+    for (final MapEntry(key: name, value: spot) in spots.entries) {
+      testWidgets('chạm "$name" lúc đang gửi: form khoá, máy chủ trả 201 thì RD-61 thay RD-31', (tester) async {
+        final rig = await filled(tester);
+        final gate = rig.server.postGate = Completer<void>();
+        await _tapFrames(tester, _planAi);
+        expect(rig.server.posts, hasLength(1));
+
+        await _tapFrames(tester, spot());
+        final opened = somethingOpened();
+        gate.complete();
+        await _frames(tester);
+
+        expect(_anyTripInfo, findsNothing);
+        expect(opened, isFalse, reason: 'đang gửi thì form không nhận chạm');
+        await expectReplaced(tester, rig);
+      });
+
+      testWidgets('"$name" đã mở trước khi gửi: RD-61 vẫn thay đúng RD-31', (tester) async {
+        final rig = await filled(tester);
+        await _tap(tester, spot());
+        expect(somethingOpened(), isTrue);
+
+        // Lệnh gửi tới khi route khác đang nằm trên (hai ngón, lệnh đã xếp hàng): gọi thẳng nút của RD-31.
+        tester.widget<AppButton>(find.widgetWithText(AppButton, L10n.homePlan, skipOffstage: false)).onPressed!();
+        await _frames(tester);
+
+        await expectReplaced(tester, rig);
+      });
+    }
+
+    testWidgets('đang gửi: trình đọc màn hình, bàn phím và quay lại đều không tác động', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final rig = await filled(tester);
+      bool tappable(Finder f) => tester.getSemantics(f).getSemanticsData().hasAction(SemanticsAction.tap);
+      for (final entry in spots.entries) {
+        expect(tappable(entry.value()), isTrue, reason: '${entry.key} trước khi gửi');
+      }
+      final gate = rig.server.postGate = Completer<void>();
+      await _tapFrames(tester, _planAi);
+
+      for (final entry in spots.entries) {
+        expect(tappable(entry.value()), isFalse, reason: '${entry.key} đang gửi');
+      }
+      for (var i = 0; i < 15; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(somethingOpened(), isFalse, reason: 'Tab lần ${i + 1}');
+      }
+      await _tapFrames(tester, find.byType(BackButton));
+      await _systemBack(tester);
+      expect(find.byType(TripInfoScreen), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+
+      gate.complete();
+      await _frames(tester);
+      expect(_anyTripInfo, findsNothing);
+      expect(rig.server.posts, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+      semantics.dispose();
+    });
+
+    testWidgets('RD-31 đang đóng khi máy chủ trả 201: không mở RD-61, Trang chủ còn nguyên', (tester) async {
+      final rig = await filled(tester);
+      final gate = rig.server.postGate = Completer<void>();
+      await _tapFrames(tester, _planAi);
+
+      // Quay lại đã khoá; chỉ lệnh trong app mới đóng được RD-31 lúc này.
+      Navigator.of(tester.element(find.byType(TripInfoScreen))).pop();
+      await tester.pump(const Duration(milliseconds: 50));
+      gate.complete();
+      await _frames(tester);
+
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(PlanningScreen, skipOffstage: false), findsNothing);
+      expect(rig.server.posts, hasLength(1));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('tạo lỗi thì form mở khoá lại, còn đủ dữ liệu', (tester) async {
+      final rig = await filled(tester);
+      rig.server.postReplies.add(_PostReply.serverError);
+      final gate = rig.server.postGate = Completer<void>();
+      await _tapFrames(tester, _planAi);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text(_vi.stateErrorMessage), findsOneWidget);
+      expect(_place(1, 'Đà Nẵng'), findsOneWidget);
+      expect(find.text(L10n.chooseDates), findsNothing);
+      expect(find.text('10.000.000 đ'), findsOneWidget);
+      await _tap(tester, find.text(L10n.budgetWholeTrip));
+      expect(find.byType(BottomSheet), findsOneWidget);
     });
   });
 

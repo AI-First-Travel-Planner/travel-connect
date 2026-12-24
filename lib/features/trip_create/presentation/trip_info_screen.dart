@@ -538,10 +538,16 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
           _was = _draft.copy();
         });
         if (_action == _Action.plan) {
-          // RD-61 thay RD-31: quay lại không thấy form cũ nên không tạo được chuyến thứ hai.
-          Navigator.of(context).pushReplacement(MaterialPageRoute(
-            builder: (_) => PlanningScreen(draft: _draft.copy(), serverTripId: trip.id),
-          ));
+          // RD-61 thay đúng RD-31, không phải route đang trên cùng: tấm hay màn mở từ đây đóng trước. Còn sót RD-31
+          // thì quay lại gửi được chuyến thứ hai.
+          final route = ModalRoute.of(context);
+          // Màn đang đóng thì thôi: `popUntil` tới route không còn trong ngăn sẽ đóng hết các màn.
+          if (route == null || !route.isActive) return;
+          Navigator.of(context)
+            ..popUntil((r) => r == route)
+            ..pushReplacement(MaterialPageRoute(
+              builder: (_) => PlanningScreen(draft: _draft.copy(), serverTripId: trip.id),
+            ));
         } else {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.tripSaved)));
           // RD-11 mở mới nên đọc lại GET /trip/trips, có chuyến vừa tạo (§11 A2).
@@ -971,8 +977,12 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_busy) unawaited(_confirmLeave());
       },
-      // Đang gửi thì không sửa được: bản trả về sẽ thay nháp.
-      child: AbsorbPointer(absorbing: _isServer && _saving, child: scaffold),
+      // Đang gửi thì không sửa được: bản trả về sẽ thay nháp, tấm mở thêm thì nằm đè lên form lúc đã gửi.
+      // `AbsorbPointer` chặn chạm và trình đọc màn hình, không chặn bàn phím nên cần thêm `ExcludeFocus`.
+      child: ExcludeFocus(
+        excluding: _busy,
+        child: AbsorbPointer(absorbing: _busy, child: scaffold),
+      ),
     );
   }
 }
