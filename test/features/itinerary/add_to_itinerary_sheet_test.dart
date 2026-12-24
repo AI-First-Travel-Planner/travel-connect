@@ -25,6 +25,7 @@ import 'package:travel_connect/features/itinerary/domain/itinerary_repository.da
 import 'package:travel_connect/features/itinerary/domain/itinerary_save.dart';
 import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
+import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
 import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -1154,6 +1155,199 @@ void main() {
       expect(find.descendant(of: _sheet63m, matching: find.text('Biển An Bàng')), findsOneWidget);
       expect((server.countOf('p-mk'), server.countOf('p-ab')), (1, 0));
     });
+  });
+
+  group('review · lần lưu đã vào lịch mà người dùng chưa được báo', () {
+    const name = 'Biển Mỹ Khê';
+    final added = find.text(_added('25 thg 12'));
+    final addedEarlier = find.text(_addedEarlier(name, '25 thg 12', '10:30'));
+
+    /// Máy chủ đã nhận, app hết giờ chờ; đóng RD-63m khi lần đọc đối chiếu còn chạy. Trả hàm cho lần đọc xong.
+    Future<(_Server, Future<void> Function())> closedWhileReading(WidgetTester tester) async {
+      final server = await _openTrip(tester);
+      server.puts.add((draft) {
+        server.apply(draft);
+        return _timeout;
+      });
+      await _openSheet(tester);
+      await _addPlace(tester, name);
+      final gate = Completer<void>();
+      server.loads.add(() async {
+        await gate.future;
+        return Ok(server.current);
+      });
+      await _closeTop(tester);
+      return (
+        server,
+        () async {
+          gate.complete();
+          await tester.pumpAndSettle();
+        },
+      );
+    }
+
+    Future<void> openPlace(WidgetTester tester, String place) => _tap(tester, find.text(place).last);
+
+    void expectAddedOnce(_Server server) {
+      expect(server.count('PUT'), 1);
+      expect(server.countOf('p-mk'), 1);
+      expect(_sheet63m, findsNothing);
+      expect(_sheet18, findsNothing);
+    }
+
+    _test('mở lại đúng nơi trong lúc đọc rồi bấm thêm: không gửi lần hai; đã báo rồi thì thêm được', (tester) async {
+      final (server, finishReading) = await closedWhileReading(tester);
+      await openPlace(tester, name);
+      await finishReading();
+
+      await _submit(tester);
+
+      expectAddedOnce(server);
+      expect(added, findsOneWidget);
+
+      await _snackGone(tester);
+      await _openSheet(tester);
+      await _addPlace(tester, name);
+      expect(server.count('PUT'), 2);
+      expect(server.countOf('p-mk'), 2);
+    });
+
+    _test('đóng cả RD-18, mở lại từ nút cộng, chọn lại nơi đó: không gửi lần hai', (tester) async {
+      final (server, finishReading) = await closedWhileReading(tester);
+      await _closeTop(tester);
+      await _openSheet(tester);
+      await openPlace(tester, name);
+      await finishReading();
+
+      await _submit(tester);
+
+      expectAddedOnce(server);
+      expect(added, findsOneWidget);
+    });
+
+    _test('đọc xong khi đang xem tấm nơi khác rồi mới chọn lại: báo giờ đã thêm, không gửi lần hai', (tester) async {
+      final (server, finishReading) = await closedWhileReading(tester);
+      await openPlace(tester, 'Biển An Bàng');
+      await finishReading();
+      await _closeTop(tester);
+
+      await _addPlace(tester, name);
+
+      expectAddedOnce(server);
+      expect(addedEarlier, findsOneWidget);
+    });
+
+    _test('AC-21: mở nơi khác trong lúc đọc rồi đóng hết: RD-63 vẫn báo đúng một lần', (tester) async {
+      final (server, finishReading) = await closedWhileReading(tester);
+      await openPlace(tester, 'Biển An Bàng');
+      await finishReading();
+      await _closeTop(tester);
+      await _closeTop(tester);
+
+      expect(addedEarlier, findsOneWidget);
+      expect(server.count('PUT'), 1);
+      await _snackGone(tester);
+      await _openSheet(tester);
+      await _closeTop(tester);
+      expect(addedEarlier, findsNothing);
+    });
+
+    _test('đóng tấm lúc đang đối chiếu trước khi thêm nơi B: không PUT', (tester) async {
+      final server = await _openTrip(tester);
+      server.puts.add((_) => _timeout);
+      await _openSheet(tester);
+      await _addPlace(tester, name);
+      await _closeTop(tester);
+      final gate = Completer<void>();
+      server.loads.add(() async {
+        await gate.future;
+        return Ok(server.current);
+      });
+      await openPlace(tester, 'Biển An Bàng');
+      await tester.tap(_submitButton);
+      await tester.pump();
+      expect(tester.widget<AppButton>(_submitButton).busy, isTrue);
+
+      // Nút bận có vòng quay nên không `pumpAndSettle` được khi tấm còn mở.
+      await tester.tap(find.byTooltip(_vi.placeSheetClose).last);
+      await tester.pumpAndSettle();
+      expect(_sheet63m, findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(server.count('PUT'), 1);
+      expect(server.countOf('p-ab'), 0);
+    });
+
+    _test('"Thử lại" nhận 4xx khác 409 mà lần trước đã vào: đọc lại, báo đã thêm', (tester) async {
+      final server = await _openTrip(tester);
+      server.puts.add((draft) {
+        server.apply(draft);
+        return _timeout;
+      });
+      server.puts.add(
+        (_) => const Err(ApiFailure(code: 'ITINERARY_VALIDATION_FAILED', messageVi: 'Chỉnh sửa chưa hợp lệ.')),
+      );
+      await _openSheet(tester);
+      await _addPlace(tester, name);
+
+      await _tap(tester, find.text(_vi.stateRetry));
+
+      expect(added, findsOneWidget);
+      expect(_sheet63m, findsNothing);
+      expect(server.countOf('p-mk'), 1);
+    });
+
+    _test('"Thử lại" khi lần đọc khác đã thấy trong lịch: không gửi nữa', (tester) async {
+      final server = await _openTrip(tester);
+      server.puts.add((draft) {
+        server.apply(draft);
+        return _timeout;
+      });
+      await _openSheet(tester);
+      await _addPlace(tester, name);
+      final container = ProviderScope.containerOf(tester.element(_sheet63m));
+      await container.read(savedItineraryProvider(_tripA).notifier).reload();
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.text(_vi.stateRetry));
+
+      expectAddedOnce(server);
+      expect(added, findsOneWidget);
+    });
+
+    _test('"Chưa rõ" cũ không hiện khi lần mở sau đã đối chiếu xong', (tester) async {
+      final server = await _openTrip(tester);
+      server.puts.add((_) => _timeout);
+      await _openSheet(tester);
+      await _addPlace(tester, name);
+      final gate = Completer<void>();
+      server.loads.add(() async {
+        await gate.future;
+        return const Err(OfflineFailure());
+      });
+      await _closeTop(tester);
+      await _closeTop(tester);
+      await _tap(tester, find.byTooltip(L10n.back));
+      gate.complete();
+      await tester.pumpAndSettle();
+      server.otherDevice();
+
+      await _tap(tester, find.text('Mở A'));
+
+      expect(find.text(_vi.itineraryAddUnclear(name)), findsNothing);
+      expect(find.textContaining('đã được thêm'), findsNothing);
+    });
+  });
+
+  _test('điểm đánh giá viết một số lẻ như nơi khác', (tester) async {
+    final server = _Server()
+      ..searchReplies.add(() => Ok([_place('p-x', 'Đỉnh Bàn Cờ', rating: 4.66, ratingCount: 1200)]));
+    await _openTrip(tester, server: server);
+
+    await _openSheet(tester);
+
+    expect(find.text('4.7 (1.200)'), findsOneWidget);
   });
 
   _test('rule 04: chữ 1.3 trên 360×640 không tràn; dòng nơi, chip, nút chân ≥ 48dp', size: const Size(1080, 1920), (

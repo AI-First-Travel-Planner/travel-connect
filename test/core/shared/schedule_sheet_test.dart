@@ -161,6 +161,45 @@ void main() {
     expect(_start(tester), '15:00');
   });
 
+  for (final adjusted in [false, true]) {
+    testWidgets('FR-T032-5: ngày đang chọn biến mất, ${adjusted ? 'đã' : 'chưa'} chỉnh giờ', (tester) async {
+      final days = ValueNotifier([
+        ScheduleDay(date: _d1, latestEnd: 10 * 60 + 20),
+        ScheduleDay(date: _d2, latestEnd: 15 * 60 + 5),
+      ]);
+      addTearDown(days.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('vi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: ValueListenableBuilder(
+              valueListenable: days,
+              builder: (_, value, _) => ScheduleSheet(
+                tripName: 'Hội An 2 ngày',
+                placeName: 'Biển Mỹ Khê',
+                durationMinutes: 60,
+                hasOpeningHours: true,
+                days: value,
+                initialDate: _d1,
+                onSubmit: (_, _) async => const ScheduleStep.stay(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      if (adjusted) await _tap(tester, _later());
+
+      days.value = [days.value[1]];
+      await tester.pumpAndSettle();
+
+      expect(_start(tester), adjusted ? '10:45' : '15:15');
+    });
+  }
+
   testWidgets('TC-21 (g): thẻ chuyến ghi tên chuyến và khoảng ngày', (tester) async {
     await _open(tester);
 
