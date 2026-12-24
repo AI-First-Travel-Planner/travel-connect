@@ -27,12 +27,13 @@ import 'package:travel_connect/features/itinerary/domain/itinerary_repository.da
 import 'package:travel_connect/features/itinerary/presentation/activity_detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
-import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
 import 'package:travel_connect/features/trip_create/data/trip_edit_api.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
+
+import '../../../support/sample_plan.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -403,7 +404,7 @@ void main() {
       people: 2,
     );
     final trip = state.addTrip(draft);
-    state.savePlan(trip, MockPlanner.plan(draft).first);
+    state.savePlan(trip, samplePlan(draft).first);
     final repo = _Repo()..replies.add(() => Ok(_itinerary()));
     await tester.pumpWidget(_host(const TripsScreen(), repo: repo, state: state));
     await tester.pumpAndSettle();

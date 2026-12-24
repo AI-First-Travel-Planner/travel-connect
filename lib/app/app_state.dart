@@ -431,6 +431,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Máy chủ đã nhận lượt mới của chuyến này nên phương án cũ không còn; kết quả chờ của chuyến khác giữ nguyên.
+  void dropResults(String serverTripId) {
+    if (results?.serverTripId != serverTripId) return;
+    results = null;
+    notifyListeners();
+  }
+
   /// Lượt thật lỗi: giữ ở `running` kèm cờ lỗi, không còn chặn.
   void failPlanning(PlanningJob job, {String? message}) {
     job
@@ -512,7 +519,7 @@ class PlanningJob {
   final TripDraft draft;
   final Trip trip;
 
-  /// Chuyến trên máy chủ (TASK-025). `null` là lượt giả (Trang chủ), chưa có chuyến trên máy chủ.
+  /// Chuyến trên máy chủ (TASK-025). RD-61 và RD-62 đòi phải có.
   final String? serverTripId;
 
   /// Lượt thật trên máy chủ, có sau `202` (TASK-021). TASK-022 dùng để đọc phương án.
@@ -528,8 +535,6 @@ class PlanningJob {
   bool get isServerJob => serverTripId != null;
   List<PlanOption> options = const [];
   bool done = false;
-  int round = 0;
-  List<String> wishes = const [];
 }
 
 /// Truy cập [AppState] từ widget con.

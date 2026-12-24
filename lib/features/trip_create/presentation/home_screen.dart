@@ -171,7 +171,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final trips = state.trips;
-    final pending = [if (state.running != null) state.running!, if (state.results != null) state.results!];
+    final running = state.running;
+    final results = state.results;
+    // Đang gửi lượt mới cho chuyến đang chờ chọn: chỉ một dòng "AI đang lên lịch trình"; gửi lỗi thì dòng cũ hiện lại.
+    final replacing = running?.serverTripId != null && running?.serverTripId == results?.serverTripId;
+    final pending = [?running, if (!replacing) ?results];
 
     return Scaffold(
       backgroundColor: AppColors.background,

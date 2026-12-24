@@ -22,3 +22,12 @@
 ## Việc tiếp
 - Câu "Đã có phương án cho bạn" (khi `optionCount` trống) chưa chốt, hỏi trong PR #134.
 - Viết lại phiếu TASK-082 theo page spec mới. Cỡ L: thuộc luồng tạo chuyến đi.
+
+## Chốt khi viết phiếu (25/12)
+- Ghi nhận: Sang chốt "xong, đồng ý" → bốn bước theo `PlanJob.stage`; giữ câu "Đã có phương án cho bạn" khi `optionCount` trống.
+- Ghi nhận: Sang chốt "đồng ý cả ba, viết hai phiếu đi", gồm:
+  1. Tách phiếu: TASK-082 (khung màn, bốn bước, mọi trạng thái) và TASK-098 (ảnh đổi theo bước, cảnh vẽ).
+  2. Type B, treo hard rule #3 cho năm thay đổi chữ của màn chờ; danh sách từng dòng ở TASK-082 §11 (B3–B8). B1, B2 đã chốt 23/12.
+  3. Sửa chữ AC-AI-19.2, AC-AI-19.4 trong `docs/rd-spec/PRD.md`, làm sau PR #83.
+- Ghi nhận: Sang chốt "duyệt, commit và mở PR" → duyệt TASK-082, TASK-098 và các giả định §11; thêm Type B B9 (`options_redo_test.dart`, chờ 1800 ms → 2600 ms), phát hiện khi soát phiếu.
+- `/task-review` lần 2: cả hai phiếu PASS.

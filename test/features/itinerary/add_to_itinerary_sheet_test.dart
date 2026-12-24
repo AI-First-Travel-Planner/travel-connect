@@ -26,7 +26,8 @@ import 'package:travel_connect/features/itinerary/domain/itinerary_save.dart';
 import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
-import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
+
+import '../../support/sample_plan.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -660,21 +661,9 @@ void main() {
         people: 2,
       );
       return PlanningJob(draft: draft, trip: state.addTrip(draft))
-        ..options = MockPlanner.plan(draft)
+        ..options = samplePlan(draft)
         ..done = true;
     }
-
-    _test('phương án giả cục bộ: mở tấm cũ, không gọi mạng', (tester) async {
-      final server = _Server();
-      final state = AppState();
-      await tester.pumpWidget(_app(server, DetailScreen(job: job(state), optionIndex: 0), state: state));
-
-      await _tap(tester, find.byTooltip(_vi.itineraryAddToDay(1)));
-
-      expect(find.text('Cà phê ven sông'), findsOneWidget);
-      expect(find.text(_vi.addMenuAttraction), findsNothing);
-      expect(server.calls, isEmpty);
-    });
 
     _test('chuyến cục bộ đã lưu: mở tấm cũ', (tester) async {
       final server = _Server();

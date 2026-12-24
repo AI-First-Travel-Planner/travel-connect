@@ -190,7 +190,7 @@ class PlanJobController extends Notifier<PlanJobState> {
     if (jobId == null) return;
     if (_jobId == jobId && _appJob != null) {
       if (state is PlanSucceeded && !job.done && job.serverTripId != null) {
-        // Màn so sánh phương án (RD-62) đặt lại lượt đã xong để "Lên lịch lại": lượt mới trên máy chủ.
+        // Lượt đã xong bị đặt lại `done = false` thì gửi lượt mới. RD-62 không dùng nhánh này (TASK-085 §6).
         unawaited(start(tripId: job.serverTripId!, appJob: job));
       }
       return;
@@ -240,6 +240,8 @@ class PlanJobController extends Notifier<PlanJobState> {
 
     switch (result) {
       case Ok(:final value):
+        // `202`: máy chủ đã xoá phương án cũ của chuyến. Bỏ trước `_handle` để không xoá nhầm lượt vừa xong.
+        _app?.dropResults(tripId);
         _jobId = value.id;
         job.jobId = value.id;
         state = PlanRunning(value.id, job: value);
@@ -328,7 +330,7 @@ class PlanJobController extends Notifier<PlanJobState> {
   }
 
   void _succeed(PlanningJob appJob, PlanJob job) {
-    // RD-62 tự đọc phương án thật theo `jobId` (TASK-022 FR-T022-1); không còn phương án giả.
+    // RD-62 tự đọc phương án theo `jobId` (TASK-022 FR-T022-1) nên bỏ phương án đang giữ.
     appJob
       ..jobId = job.id
       ..optionCount = job.optionCount

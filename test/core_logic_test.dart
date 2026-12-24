@@ -1,5 +1,5 @@
 // Kiểm thử logic lõi: danh mục điểm đến, mô hình chuyến, trạng thái app,
-// bộ lập lịch mẫu, khoá khởi động và các hàm định dạng dùng chung.
+// khoá khởi động và các hàm định dạng dùng chung.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +11,6 @@ import 'package:travel_connect/core/design_system/tokens/app_theme_extension.dar
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/utils/format.dart';
-import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
 
 void main() {
   group('DestinationCatalog', () {
@@ -139,49 +138,6 @@ void main() {
       state.previewTrip(TripDraft());
       expect(state.trips, isEmpty);
       expect(state.nextTripId(), 2);
-    });
-  });
-
-  group('MockPlanner', () {
-    const dalat = Destination(name: 'Đà Lạt', province: 'Lâm Đồng', lat: 11.94, lng: 108.44);
-    const hue = Destination(name: 'Huế', province: 'Huế', lat: 16.46, lng: 107.59);
-    const hanoi = Destination(name: 'Hà Nội', province: 'Hà Nội', lat: 21.03, lng: 105.85);
-    const noCoords = Destination(name: 'Phú Quốc', province: 'An Giang');
-
-    test('thời gian đi đường: thiếu toạ độ thì chưa xác định', () {
-      expect(MockPlanner.ride(dalat, noCoords), isNull);
-      expect(MockPlanner.rideText(null), L10n.notDetermined);
-      expect(MockPlanner.totalRide([dalat]), 0);
-      expect(MockPlanner.totalRide([dalat, noCoords]), isNull);
-      expect(MockPlanner.totalRide([dalat, hue]), greaterThan(0));
-      expect(MockPlanner.rideText(90), '1 giờ 30 phút');
-    });
-
-    test('đề xuất thứ tự ngắn hơn hoặc giữ nguyên khi thiếu dữ liệu', () {
-      final order = [hanoi, dalat, hue];
-      final best = MockPlanner.bestOrder(order);
-      expect(MockPlanner.totalRide(best)!, lessThanOrEqualTo(MockPlanner.totalRide(order)!));
-      final noData = [hanoi, noCoords, hue];
-      expect(MockPlanner.bestOrder(noData), same(noData));
-    });
-
-    test('3 phương án theo phong cách, đổi tên ở vòng lẻ', () {
-      final draft = TripDraft(destinations: const [dalat, hue], people: 2, budget: 1000);
-      final first = MockPlanner.plan(draft);
-      expect(first, hasLength(3));
-      expect(first.map((o) => o.name), MockPlanner.styles);
-      expect(first.every((o) => o.overBudget), isTrue);
-      expect(first.first.missing, contains('vé máy bay'));
-      expect(first.first.who, 'cho 2 người');
-      expect(first.first.days, hasLength(2));
-      expect(MockPlanner.plan(draft, round: 1).map((o) => o.name), containsAll(MockPlanner.againStyles));
-      expect(MockPlanner.plan(draft, round: 2, wish: const ['Ít di chuyển', 'Nhiều món ngon']), hasLength(3));
-    });
-
-    test('không có điểm đến vẫn có lịch mẫu', () {
-      final options = MockPlanner.plan(TripDraft());
-      expect(options.every((o) => o.days.isNotEmpty), isTrue);
-      expect(options.first.who, 'mỗi người');
     });
   });
 
