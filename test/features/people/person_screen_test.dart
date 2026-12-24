@@ -195,7 +195,7 @@ void main() {
   testWidgets('người không còn thì báo không tìm thấy', (tester) async {
     await _open(tester, 'u-khong-co');
 
-    expect(find.text('Không tìm thấy người này'), findsOneWidget);
+    expect(find.text('Không tìm thấy người dùng.'), findsOneWidget);
     expect(find.byKey(const Key('person-back')), findsOneWidget);
     expect(find.text('Thử lại'), findsNothing);
   });

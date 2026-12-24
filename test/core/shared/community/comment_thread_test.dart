@@ -283,13 +283,13 @@ void main() {
     expect(repo.keys[1], isNot(repo.keys[0]));
   });
 
-  testWidgets('TC-T091-5 báo cáo bình luận: hộp thoại rồi ẩn', (tester) async {
+  testWidgets('TC-T091-5 báo cáo bình luận: chọn lý do rồi ẩn', (tester) async {
     await open(tester, 'p6');
     await tester.tap(inRow('p6.0', 'Báo cáo'));
     await tester.pumpAndSettle();
     expect(find.text('Báo cáo bình luận này?'), findsOneWidget);
 
-    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Báo cáo')));
+    await tester.tap(find.text('Quảng cáo, làm phiền'));
     await tester.pumpAndSettle();
 
     expect(row('p6.0'), findsNothing);

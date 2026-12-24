@@ -167,7 +167,7 @@ void main() {
     await pumpEventQueue();
     final target = container.read(comments).threads.first;
     container.read(comments.notifier).replyTo(target, isMine: false);
-    expect(await container.read(comments.notifier).report(target.id), isNull);
+    expect(await container.read(comments.notifier).report(target.id, ReportReason.spam), isNull);
     expect(container.read(comments).replyingTo, isNull);
   });
 }

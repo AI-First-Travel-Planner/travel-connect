@@ -244,9 +244,9 @@ void main() {
     await _open(tester, 'u-minh-anh', size: const Size(360, 640), textScale: 1.3);
 
     await _menu(tester, 'Mời vào chuyến đi');
-    await _tap(tester, find.byKey(const Key('person-sheet-close')));
+    await _tap(tester, find.byKey(const Key('community-sheet-close')));
     await _menu(tester, 'Báo cáo');
-    await _tap(tester, find.byKey(const Key('person-sheet-close')));
+    await _tap(tester, find.byKey(const Key('community-sheet-close')));
     await _menu(tester, 'Chặn Minh Anh');
     await _tap(tester, find.text('Huỷ'));
 

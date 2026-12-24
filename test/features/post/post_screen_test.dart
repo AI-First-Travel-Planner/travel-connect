@@ -218,14 +218,14 @@ void main() {
     expect(find.text('Đã ẩn mọi bài của Minh Anh'), findsNothing);
   });
 
-  testWidgets('báo cáo bài có xác nhận', (tester) async {
+  testWidgets('báo cáo bài phải chọn lý do', (tester) async {
     await open(tester, 'p2');
     await tester.tap(iconButton('Tuỳ chọn'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(PopupMenuItem<PostOption>, 'Báo cáo'));
     await tester.pumpAndSettle();
     expect(find.text('Báo cáo bài này?'), findsOneWidget);
-    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Báo cáo')));
+    await tester.tap(find.text('Nội dung xúc phạm hoặc phản cảm'));
     await tester.pumpAndSettle();
     expect(find.text('Đã gửi báo cáo'), findsOneWidget);
   });
@@ -288,7 +288,7 @@ void main() {
 
   testWidgets('bài không còn: báo và quay lại', (tester) async {
     await open(tester, 'khong-co');
-    expect(find.text('Bài này không còn nữa'), findsOneWidget);
+    expect(find.text('Không tìm thấy bài đăng.'), findsOneWidget);
     await tester.tap(find.text('Quay lại'));
     await tester.pumpAndSettle();
     expect(find.byType(PostScreen), findsNothing);

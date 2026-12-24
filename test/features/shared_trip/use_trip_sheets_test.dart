@@ -67,7 +67,12 @@ final _submit = find.widgetWithText(AppButton, 'Chép lịch này');
 final _budget = find.byKey(const Key('sharedTripBudgetField'));
 final _date = find.byKey(const Key('sharedTripDateField'));
 
-bool _enabled(WidgetTester tester) => tester.widget<AppButton>(_submit).onPressed != null;
+/// Nút mờ khi thiếu ô nhưng vẫn bấm được (MASTER §5).
+bool _dimmed(WidgetTester tester) {
+  final button = tester.widget<AppButton>(_submit);
+  expect(button.onPressed, isNotNull);
+  return button.dimmed;
+}
 
 Future<void> _openCopyForm(WidgetTester tester) async {
   await tapVisible(tester, find.text('Dùng lịch này'));
@@ -112,7 +117,7 @@ void main() {
 
     // Ngày gốc chưa qua thì điền sẵn; còn thiếu ngân sách.
     expect(find.text('09/12/2026'), findsOneWidget);
-    expect(_enabled(tester), isFalse);
+    expect(_dimmed(tester), isTrue);
     await tester.enterText(_budget, '3000000');
     await tester.pump();
     expect(find.text('3.000.000'), findsOneWidget);
@@ -132,7 +137,7 @@ void main() {
     expect(navigator.calls, ['my-trip:copy-t1']);
   });
 
-  testWidgets('AC-T093-3: ngày gốc đã qua thì để trống, thiếu ngày hoặc ngân sách thì khoá nút', (tester) async {
+  testWidgets('AC-T093-3: ngày gốc đã qua thì để trống, thiếu ngày hoặc ngân sách thì nút mờ', (tester) async {
     final repo = _CopySpy();
     await pumpTrip(tester, repo, navigator, 't1', today: DateTime(2026, 12, 24));
     await _openCopyForm(tester);
@@ -140,7 +145,7 @@ void main() {
     expect(find.text('Chọn ngày'), findsOneWidget);
     await tester.enterText(_budget, '2000000');
     await tester.pump();
-    expect(_enabled(tester), isFalse);
+    expect(_dimmed(tester), isTrue);
 
     await tester.tap(_date);
     await tester.pumpAndSettle();
@@ -150,12 +155,30 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(find.text('28/12/2026'), findsOneWidget);
-    expect(_enabled(tester), isTrue);
+    expect(_dimmed(tester), isFalse);
 
     await tester.enterText(_budget, '');
     await tester.pump();
-    expect(_enabled(tester), isFalse);
+    expect(_dimmed(tester), isTrue);
     expect(repo.sent, isEmpty);
+  });
+
+  testWidgets('AC-T093-3, TC-T093-10: bấm khi thiếu ô thì cuộn tới ô đầu, báo dưới từng ô, không gửi', (tester) async {
+    final repo = _CopySpy();
+    await pumpTrip(tester, repo, navigator, 't1',
+        today: DateTime(2026, 12, 24), size: const Size(360, 380), textScale: 1.3);
+    await _openCopyForm(tester);
+    await tapVisible(tester, _submit);
+
+    expect(find.text('Chọn ngày đi.'), findsOneWidget);
+    expect(find.text('Nhập ngân sách cả chuyến.'), findsOneWidget);
+    expect(repo.sent, isEmpty);
+    expect(_date.hitTestable(), findsOneWidget);
+
+    await tester.enterText(_budget, '2000000');
+    await tester.pumpAndSettle();
+    expect(find.text('Nhập ngân sách cả chuyến.'), findsNothing);
+    expect(find.text('Chọn ngày đi.'), findsOneWidget);
   });
 
   testWidgets('chép lỗi thì giữ lựa chọn, thử lại giữ nguyên Idempotency-Key', (tester) async {

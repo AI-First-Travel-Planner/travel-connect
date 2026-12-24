@@ -91,7 +91,7 @@ void main() {
 
     await tester.tap(iconButton('Báo cáo bài'));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Báo cáo')));
+    await tester.tap(find.text('Quảng cáo, làm phiền'));
     await tester.pumpAndSettle();
     expect(find.text('Đã gửi báo cáo'), findsOneWidget);
   });

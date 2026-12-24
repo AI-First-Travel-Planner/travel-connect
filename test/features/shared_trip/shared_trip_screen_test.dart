@@ -182,7 +182,7 @@ void main() {
   testWidgets('chuyến không còn chia sẻ: câu riêng và nút quay lại', (tester) async {
     await pumpTrip(tester, newRepo(), navigator, 'khong-co');
 
-    expect(find.text('Chuyến này không còn được chia sẻ'), findsOneWidget);
+    expect(find.text('Không tìm thấy chuyến đi được chia sẻ.'), findsOneWidget);
     await tester.tap(find.text('Quay lại'));
     await tester.pumpAndSettle();
     expect(find.byType(SharedTripScreen), findsNothing);
@@ -319,7 +319,7 @@ void main() {
     expect(await inFeed(), isTrue);
   });
 
-  testWidgets('báo cáo hỏi lại rồi mới gửi', (tester) async {
+  testWidgets('AC-T093-6: báo cáo chọn lý do rồi mới gửi', (tester) async {
     await pumpTrip(tester, newRepo(), navigator, 't1');
 
     await tester.tap(find.byIcon(AppIcons.dotsThree));
@@ -327,10 +327,21 @@ void main() {
     await tester.tap(find.text('Báo cáo'));
     await tester.pumpAndSettle();
     expect(find.text('Báo cáo bài này?'), findsOneWidget);
-    await tester.tap(find.text('Báo cáo'));
+    await tester.tap(find.text('Thông tin sai về địa điểm'));
     await tester.pumpAndSettle();
 
     expect(find.text('Đã gửi báo cáo'), findsOneWidget);
+  });
+
+  testWidgets('AC-T093-7, TC-T093-9: chi phí thiếu thì ghi "Ước tính chưa đủ"', (tester) async {
+    await pumpTrip(tester, newRepo(), navigator, 's5');
+    expect(find.text('Ước tính 2.850.000 đ'), findsOneWidget);
+    expect(find.text('Ước tính chưa đủ'), findsOneWidget);
+  });
+
+  testWidgets('TC-T093-9: chi phí đủ thì không có nhãn thiếu', (tester) async {
+    await pumpTrip(tester, newRepo(), navigator, 't1');
+    expect(find.text('Ước tính chưa đủ'), findsNothing);
   });
 
   testWidgets('tên chuyến chỉ lên thanh trên sau khi cuộn qua ảnh', (tester) async {

@@ -39,7 +39,7 @@ class _Repo extends MockCommunityRepository {
     required ReportReason reason,
     required String idempotencyKey,
   }) {
-    reports.add('${target.name}:$targetId');
+    reports.add('${target.name}:$targetId:${reason.name}');
     return super.report(target: target, targetId: targetId, reason: reason, idempotencyKey: idempotencyKey);
   }
 }
@@ -230,7 +230,7 @@ void main() {
     expect(_scroll(tester, FeedTab.forYou).offset, 0);
   });
 
-  testWidgets('AC-T090-4: báo cáo phải xác nhận rồi mới gửi', (tester) async {
+  testWidgets('AC-T090-4, TC-T090-8: báo cáo phải chọn lý do rồi mới gửi', (tester) async {
     final repo = _Repo();
     await _pump(tester, repo);
 
@@ -243,14 +243,14 @@ void main() {
     }
 
     await openDialog();
-    await tester.tap(find.text('Huỷ'));
+    await tester.tap(find.byKey(const Key('community-sheet-close')));
     await tester.pumpAndSettle();
     expect(repo.reports, isEmpty);
 
     await openDialog();
-    await tester.tap(find.text('Báo cáo'));
+    await tester.tap(find.text('Quảng cáo, làm phiền'));
     await tester.pumpAndSettle();
-    expect(repo.reports, ['post:p3']);
+    expect(repo.reports, ['post:p3:spam']);
     expect(find.text('Đã gửi báo cáo'), findsOneWidget);
   });
 
