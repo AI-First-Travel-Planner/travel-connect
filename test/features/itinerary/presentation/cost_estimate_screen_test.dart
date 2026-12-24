@@ -7,7 +7,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/shell/placeholder_screen.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
@@ -19,6 +18,7 @@ import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/trip_cost/domain/cost_estimate.dart';
+import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
@@ -360,7 +360,11 @@ void main() {
         () => Ok(_itinerary(_cost())),
         for (final r in rereads) () => r,
       ]);
-      await tester.pumpWidget(_host(_screen, repo: repo));
+      // Mở như từ RD-63 để màn có nút quay lại.
+      await tester.pumpWidget(_host(const Scaffold(), repo: repo));
+      unawaited(
+        tester.state<NavigatorState>(find.byType(Navigator)).push(MaterialPageRoute<void>(builder: (_) => _screen)),
+      );
       await tester.pumpAndSettle();
       await _tap(tester, find.bySemanticsLabel('Sửa ngân sách'));
       await _tap(tester, find.byType(BackButton));
@@ -382,6 +386,32 @@ void main() {
       expect(find.text(_stale), findsNothing);
     });
 
+    _test('đang Thử lại mà mở RD-31 rồi quay lại: đọc thêm một lần, không giữ số trước khi sửa', (tester) async {
+      final early = Completer<Result<Itinerary>>();
+      final repo = _Repo([
+        () => Ok(_itinerary(_cost())),
+        () => const Err(OfflineFailure()),
+        () => early.future,
+        () => Ok(_itinerary(_cost(total: 7000000))),
+      ]);
+      await tester.pumpWidget(_host(_screen, repo: repo));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.bySemanticsLabel('Sửa ngân sách'));
+      await _tap(tester, find.byType(BackButton));
+
+      await tester.tap(find.text(_vi.stateRetry));
+      await _pumpFor(tester);
+      await tester.tap(find.bySemanticsLabel('Sửa ngân sách'));
+      await _pumpFor(tester);
+      await tester.tap(find.byType(BackButton));
+      await _pumpFor(tester);
+      early.complete(Ok(_itinerary(_cost())));
+      await tester.pumpAndSettle();
+
+      expect(repo.loads, hasLength(4));
+      expect(find.text('7.000.000 đ'), findsOneWidget);
+    });
+
     for (final (code, message) in [('TRIP_NOT_FOUND', _vi.tripNotFound), ('ITINERARY_NOT_FOUND', L10n.tripIdle)]) {
       _test('$code: chỉ còn câu báo, bỏ số cũ', (tester) async {
         await editAndBack(tester, [Err(ApiFailure(code: code))]);
@@ -393,6 +423,110 @@ void main() {
         expect(find.byType(BackButton), findsOneWidget);
       });
     }
+  });
+
+  group('Review · số cũ không được hiện như số mới', () {
+    const plan = ItineraryScreen.server(tripId: _tripId, title: 'Đà Nẵng', city: 'Đà Nẵng');
+
+    Future<void> openFromMenu(WidgetTester tester, String item) async {
+      await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+      await _tap(tester, find.text(item));
+    }
+
+    Future<void> back(WidgetTester tester) => _tap(tester, find.byType(BackButton));
+
+    _test('RD-63 đọc lại lỗi mà còn lịch: mở RD-64 vẫn hiện số cũ kèm banner, Thử lại được', (tester) async {
+      final repo = _Repo([
+        () => Ok(_itinerary(_cost())),
+        () => const Err(OfflineFailure()),
+        () => Ok(_itinerary(_cost(total: 7000000))),
+      ]);
+      await tester.pumpWidget(_host(plan, repo: repo));
+      await tester.pumpAndSettle();
+      await openFromMenu(tester, _vi.itineraryMenuManage);
+      await back(tester);
+
+      await openFromMenu(tester, _vi.itineraryMenuEstimate);
+      expect(find.text('6.237.000 đ'), findsOneWidget);
+      expect(find.text(_stale), findsOneWidget);
+      expect(find.byType(StateView), findsNothing, reason: 'không phải lỗi toàn màn; snackbar là của RD-63');
+
+      await _tap(tester, find.text(_vi.stateRetry));
+      expect(repo.loads, hasLength(3));
+      expect(find.text('7.000.000 đ'), findsOneWidget);
+      expect(find.text(_stale), findsNothing);
+    });
+
+    for (final leaveEarly in [false, true]) {
+      _test('đọc lại lỗi ${leaveEarly ? 'sau khi đã rời màn' : 'rồi rời màn'}: mở lại vẫn báo có thể đã cũ', (
+        tester,
+      ) async {
+        final reread = Completer<Result<Itinerary>>();
+        final repo = _Repo([() => Ok(_itinerary(_cost())), () => reread.future]);
+        await tester.pumpWidget(_host(plan, repo: repo));
+        await tester.pumpAndSettle();
+        await openFromMenu(tester, _vi.itineraryMenuEstimate);
+        await _tap(tester, find.bySemanticsLabel('Sửa ngân sách'));
+        await tester.tap(find.byType(BackButton));
+        await _pumpFor(tester);
+        if (leaveEarly) {
+          await tester.tap(find.byType(BackButton));
+          await _pumpFor(tester);
+        }
+        reread.complete(const Err(OfflineFailure()));
+        await tester.pumpAndSettle();
+        if (!leaveEarly) await back(tester);
+
+        await openFromMenu(tester, _vi.itineraryMenuEstimate);
+
+        expect(find.text('6.237.000 đ'), findsOneWidget);
+        expect(find.text(_stale), findsOneWidget);
+      });
+    }
+
+    _test('đọc lại thấy lịch không còn ngày nào: như chưa có lịch, không hiện "0 ngày"', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _screen,
+          repo: _Repo([
+            () => Ok(Itinerary(tripId: _tripId, version: 5, days: const [], costEstimate: _cost())),
+          ]),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(L10n.tripIdle), findsOneWidget);
+      expect(find.textContaining('0 ngày'), findsNothing);
+    });
+  });
+
+  group('Review · thanh chia màu', () {
+    const groups = [
+      CostGroup(category: CostCategory.transport, amountVnd: 300000, status: CostStatus.known),
+      CostGroup(category: CostCategory.lodging, amountVnd: 700000, status: CostStatus.known),
+      CostGroup(category: CostCategory.dining, amountVnd: null, status: CostStatus.unknown),
+    ];
+    final bar = find.byKey(const Key('cost-bar'));
+    Finder segment(CostCategory category) => find.byKey(ValueKey('cost-bar-${category.name}'));
+
+    _test('trong ngân sách: cả thanh là ngân sách, không có vạch', (tester) async {
+      await _open(tester, _cost(total: 1000000, budget: 2000000, groups: groups));
+
+      final full = tester.getRect(bar);
+      expect(tester.getRect(segment(CostCategory.transport)).width / full.width, closeTo(0.15, 0.01));
+      expect((tester.getRect(segment(CostCategory.lodging)).right - full.left) / full.width, closeTo(0.5, 0.01));
+      expect(segment(CostCategory.dining), findsNothing);
+      expect(find.byKey(const Key('cost-bar-budget')), findsNothing);
+    });
+
+    _test('vượt: các nhóm kín thanh, vạch ở mức ngân sách', (tester) async {
+      await _open(tester, _cost(total: 1000000, budget: 800000, over: 200000, groups: groups));
+
+      final full = tester.getRect(bar);
+      expect(tester.getRect(segment(CostCategory.lodging)).right, closeTo(full.right, 0.01));
+      final marker = tester.getRect(find.byKey(const Key('cost-bar-budget')));
+      expect((marker.left - full.left) / full.width, closeTo(0.8, 0.01));
+    });
   });
 
   group('TC-09 · lối vào từ menu RD-63', () {
@@ -495,6 +629,8 @@ void main() {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(_host(_screen, repo: _Repo([() => Ok(_itinerary(cost))]), textScale: 1.3));
         await tester.pumpAndSettle();
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await tester.scrollUntilVisible(find.text('Lưu trú'), 100, scrollable: find.byType(Scrollable).first);
         await _tap(tester, find.text('Lưu trú'));
         await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
         await tester.pumpAndSettle();
@@ -504,6 +640,28 @@ void main() {
         handle.dispose();
       }, size: const Size(360, 720));
     }
+
+    _test('cỡ chữ 130% ở 360dp, banner số cũ: không tràn, vùng chạm ≥48dp', (tester) async {
+      final handle = tester.ensureSemantics();
+      final repo = _Repo([() => Ok(_itinerary(null)), () => Ok(_itinerary(_cost())), () => const Err(OfflineFailure())]);
+      await tester.pumpWidget(_host(_screen, repo: repo, textScale: 1.3));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text(_vi.stateRetry));
+      await tester.scrollUntilVisible(
+        find.bySemanticsLabel('Sửa ngân sách'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await _tap(tester, find.bySemanticsLabel('Sửa ngân sách'));
+      await _tap(tester, find.byType(BackButton));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 900));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_stale), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      handle.dispose();
+    }, size: const Size(360, 720));
   });
 
   group('TC-11 · mở nhóm', () {

@@ -15,6 +15,11 @@ _ItineraryDto _$ItineraryDtoFromJson(Map<String, dynamic> json) =>
               ?.map((e) => ItineraryDayDto.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const <ItineraryDayDto>[],
+      costEstimate: json['costEstimate'] == null
+          ? null
+          : CostEstimateDto.fromJson(
+              json['costEstimate'] as Map<String, dynamic>,
+            ),
     );
 
 Map<String, dynamic> _$ItineraryDtoToJson(_ItineraryDto instance) =>
@@ -22,6 +27,7 @@ Map<String, dynamic> _$ItineraryDtoToJson(_ItineraryDto instance) =>
       'tripId': instance.tripId,
       'version': instance.version,
       'days': instance.days.map((e) => e.toJson()).toList(),
+      'costEstimate': instance.costEstimate?.toJson(),
     };
 
 _ItineraryDayDto _$ItineraryDayDtoFromJson(Map<String, dynamic> json) =>

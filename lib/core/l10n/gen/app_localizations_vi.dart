@@ -440,4 +440,98 @@ class AppLocalizationsVi extends AppLocalizations {
   String itineraryAddUnclear(String name) {
     return 'Chưa rõ $name đã được thêm hay chưa.';
   }
+
+  @override
+  String costPeopleDays(int people, int days) {
+    return '$people người, $days ngày';
+  }
+
+  @override
+  String get costIncomplete => 'Ước tính chưa đủ';
+
+  @override
+  String get costNoIntercity => 'Chưa gồm chi phí di chuyển liên tỉnh';
+
+  @override
+  String get costWithinBudget => 'Trong ngân sách';
+
+  @override
+  String get costKnownPartWithinBudget => 'Phần đã tính nằm trong ngân sách';
+
+  @override
+  String costRemaining(String amount) {
+    return 'Còn $amount';
+  }
+
+  @override
+  String costOverBudget(String amount) {
+    return 'Vượt ngân sách $amount';
+  }
+
+  @override
+  String costBudget(String amount) {
+    return 'Ngân sách $amount';
+  }
+
+  @override
+  String get costEditBudget => 'Sửa ngân sách';
+
+  @override
+  String get costAssumedOneTraveler => 'Tạm tính 1 người';
+
+  @override
+  String get costEnterTravelers => 'Nhập số người để tính đúng hơn';
+
+  @override
+  String get costGroupTransport => 'Di chuyển';
+
+  @override
+  String get costGroupLodging => 'Lưu trú';
+
+  @override
+  String get costGroupDining => 'Ăn uống';
+
+  @override
+  String get costGroupTickets => 'Vé tham quan';
+
+  @override
+  String get costGroupParking => 'Gửi xe';
+
+  @override
+  String get costGroupContingency => 'Dự phòng';
+
+  @override
+  String get costNotIncluded => 'chưa gồm';
+
+  @override
+  String get costPartial => 'Có khoản chưa gồm';
+
+  @override
+  String get costBasedOnTopChoice => 'Tính theo lựa chọn dùng để tính chi phí';
+
+  @override
+  String get costTransportNote => 'Chưa tính đường từ nhà tới điểm đến và về.';
+
+  @override
+  String get costContingencyNote =>
+      '10% các khoản đã biết, làm tròn lên 1.000 đ.';
+
+  @override
+  String costSource(String name) {
+    return 'Nguồn: $name';
+  }
+
+  @override
+  String costSourceUpdated(String name, String date) {
+    return 'Nguồn: $name, cập nhật $date';
+  }
+
+  @override
+  String get costStale => 'Chi phí có thể đã cũ.';
+
+  @override
+  String get costUndetermined => 'Chi phí ước tính: chưa xác định';
+
+  @override
+  String get costFootnote => 'Chi phí ước tính, không phải giá đặt dịch vụ.';
 }
