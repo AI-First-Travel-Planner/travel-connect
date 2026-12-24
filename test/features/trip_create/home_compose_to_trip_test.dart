@@ -749,6 +749,24 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('RD-31 đang đóng khi máy chủ trả 201: không mở RD-61, Trang chủ còn nguyên', (tester) async {
+      final rig = await filled(tester);
+      final gate = rig.server.postGate = Completer<void>();
+      await _tapFrames(tester, _planAi);
+
+      // Quay lại đã khoá; chỉ lệnh trong app mới đóng được RD-31 lúc này.
+      Navigator.of(tester.element(find.byType(TripInfoScreen))).pop();
+      await tester.pump(const Duration(milliseconds: 50));
+      gate.complete();
+      await _frames(tester);
+
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(PlanningScreen, skipOffstage: false), findsNothing);
+      expect(rig.server.posts, hasLength(1));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('tạo lỗi thì form mở khoá lại, còn đủ dữ liệu', (tester) async {
       final rig = await filled(tester);
       rig.server.postReplies.add(_PostReply.serverError);

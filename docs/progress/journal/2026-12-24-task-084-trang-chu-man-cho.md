@@ -11,3 +11,10 @@
 - Kiểm: `analyze` sạch; 1200 xanh, 25 bỏ qua; coverage toàn hệ 92.7%, tạo chuyến đi 96.2%; `check-android.sh devDebug` đạt.
 - Ngoài phiếu: RD-31 mở từ câu kể thì ẩn snackbar đang hiện để câu báo ra ngay.
 - Chưa chạy: thử trên máy thật hoặc giả lập với staging. Handoff §13 (mục D) chờ Sang duyệt.
+
+## Review 0a75adf (24/12): REQUEST-CHANGES, đã sửa
+
+- Lỗi chặn (AC-12, FR-T084-6): đang gửi mà mở "Ngân sách", "Ngày đi" hoặc chọn nơi thì RD-61 thay route đó, RD-31 còn lại, gửi được chuyến thứ hai.
+- Sửa: khoá form khi đang gửi (chạm, trình đọc màn hình, bàn phím); đóng mọi route nằm trên RD-31 rồi mới thay RD-31 bằng RD-61.
+- TC-14 cũ xanh cả khi bỏ chốt `_composing`: Navigator chỉ nuốt con trỏ, không chặn phím Enter lặp. Giữ chốt, test bấm bằng phím; thêm test cho `hideCurrentSnackBar`.
+- Đỏ trước ở `019c473`: 7 test. Kiểm: `analyze` sạch; 1210 xanh, 25 bỏ qua; coverage toàn hệ 92.7%, tạo chuyến đi 96.2%; `check-android.sh devDebug` đạt. Chưa review lại.
