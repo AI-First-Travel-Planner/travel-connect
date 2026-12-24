@@ -56,6 +56,7 @@ class MockCommunityRepository implements FeedRepository, PeopleRepository, Share
     'COMMUNITY_POST_NOT_FOUND': 'Không tìm thấy bài đăng.',
     'COMMUNITY_COMMENT_NOT_FOUND': 'Không tìm thấy bình luận.',
     'COMMUNITY_PROFILE_NOT_FOUND': 'Không tìm thấy người dùng.',
+    'COMMUNITY_BLOCKED': 'Bạn đã chặn người này. Bỏ chặn để tiếp tục.',
     'COMMUNITY_SHARED_TRIP_NOT_FOUND': 'Không tìm thấy chuyến đi được chia sẻ.',
     'COMMUNITY_COPY_OWN_TRIP': 'Đây là chuyến của bạn.',
   };

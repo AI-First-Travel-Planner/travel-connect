@@ -282,7 +282,10 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
     final start = _start;
     final budget = digitsValue(_budget.text);
     if (start == null || budget == null) {
-      setState(() => _showMissing = true);
+      setState(() {
+        _error = null;
+        _showMissing = true;
+      });
       final missing = start == null ? _dateField : _budgetField;
       // Chờ câu lỗi dựng xong rồi mới cuộn.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -329,21 +332,26 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
                 onClose: busy ? null : () => Navigator.pop(context),
               ),
               const SizedBox(height: AppSpace.s4),
-              AppField(
-                key: _dateField,
-                label: l10n.sharedTripStartDate,
-                error: _showMissing && start == null ? l10n.sharedTripDateRequired : null,
-                child: InkWell(
-                  key: const Key('sharedTripDateField'),
-                  onTap: _pickDate,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: AppSize.touchMin),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        start == null ? l10n.sharedTripPickDate : formatCalendarDate(_iso(start)),
-                        style: AppTypography.body.copyWith(
-                          color: start == null ? AppColors.textMuted : AppColors.textPrimary,
+              // Trình đọc màn hình tự đọc lỗi của ô thiếu đầu tiên.
+              Semantics(
+                container: true,
+                liveRegion: _showMissing && start == null,
+                child: AppField(
+                  key: _dateField,
+                  label: l10n.sharedTripStartDate,
+                  error: _showMissing && start == null ? l10n.sharedTripDateRequired : null,
+                  child: InkWell(
+                    key: const Key('sharedTripDateField'),
+                    onTap: _pickDate,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          start == null ? l10n.sharedTripPickDate : formatCalendarDate(_iso(start)),
+                          style: AppTypography.body.copyWith(
+                            color: start == null ? AppColors.textMuted : AppColors.textPrimary,
+                          ),
                         ),
                       ),
                     ),
@@ -351,14 +359,18 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
                 ),
               ),
               const SizedBox(height: AppSpace.s3),
-              NumberInput(
-                key: _budgetField,
-                label: l10n.sharedTripBudget,
-                error: _showMissing && budget == null ? l10n.sharedTripBudgetRequired : null,
-                fieldKey: const Key('sharedTripBudgetField'),
-                controller: _budget,
-                money: true,
-                onChanged: (_) => setState(() {}),
+              Semantics(
+                container: true,
+                liveRegion: _showMissing && start != null && budget == null,
+                child: NumberInput(
+                  key: _budgetField,
+                  label: l10n.sharedTripBudget,
+                  error: _showMissing && budget == null ? l10n.sharedTripBudgetRequired : null,
+                  fieldKey: const Key('sharedTripBudgetField'),
+                  controller: _budget,
+                  money: true,
+                  onChanged: (_) => setState(() {}),
+                ),
               ),
               const SizedBox(height: AppSpace.s3),
               NumberInput(

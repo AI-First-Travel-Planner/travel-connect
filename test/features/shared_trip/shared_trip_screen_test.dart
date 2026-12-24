@@ -82,6 +82,24 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 
 MockCommunityRepository newRepo() => MockCommunityRepository(latency: Duration.zero);
 
+/// Ghi lại báo cáo đã gửi.
+class _ReportSpy extends MockCommunityRepository {
+  _ReportSpy() : super(latency: Duration.zero);
+
+  final reports = <(ReportTarget, String, ReportReason)>[];
+
+  @override
+  Future<Result<void>> report({
+    required ReportTarget target,
+    required String targetId,
+    required ReportReason reason,
+    required String idempotencyKey,
+  }) {
+    reports.add((target, targetId, reason));
+    return super.report(target: target, targetId: targetId, reason: reason, idempotencyKey: idempotencyKey);
+  }
+}
+
 /// Chuyến không còn lịch trình.
 class _NoDaysRepo extends MockCommunityRepository {
   _NoDaysRepo() : super(latency: Duration.zero);
@@ -320,7 +338,8 @@ void main() {
   });
 
   testWidgets('AC-T093-6: báo cáo chọn lý do rồi mới gửi', (tester) async {
-    await pumpTrip(tester, newRepo(), navigator, 't1');
+    final repo = _ReportSpy();
+    await pumpTrip(tester, repo, navigator, 't1');
 
     await tester.tap(find.byIcon(AppIcons.dotsThree));
     await tester.pumpAndSettle();
@@ -329,6 +348,7 @@ void main() {
     expect(find.text('Báo cáo bài này?'), findsOneWidget);
     await tester.tap(find.text('Thông tin sai về địa điểm'));
     await tester.pumpAndSettle();
+    expect(repo.reports, [(ReportTarget.post, 't1', ReportReason.wrongPlaceInfo)]);
 
     expect(find.text('Đã gửi báo cáo'), findsOneWidget);
   });

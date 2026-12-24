@@ -74,6 +74,12 @@ bool _dimmed(WidgetTester tester) {
   return button.dimmed;
 }
 
+/// Câu [text] có nằm trong vùng tự đọc của trình đọc màn hình không.
+bool _isLive(WidgetTester tester, String text) => find
+    .ancestor(of: find.text(text), matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.liveRegion == true))
+    .evaluate()
+    .isNotEmpty;
+
 Future<void> _openCopyForm(WidgetTester tester) async {
   await tapVisible(tester, find.text('Dùng lịch này'));
   await tester.tap(find.text('Chép nguyên lịch'));
@@ -174,11 +180,33 @@ void main() {
     expect(find.text('Nhập ngân sách cả chuyến.'), findsOneWidget);
     expect(repo.sent, isEmpty);
     expect(_date.hitTestable(), findsOneWidget);
+    // Trình đọc màn hình đọc lỗi của ô thiếu đầu tiên.
+    expect(_isLive(tester, 'Chọn ngày đi.'), isTrue);
+    expect(_isLive(tester, 'Nhập ngân sách cả chuyến.'), isFalse);
 
     await tester.enterText(_budget, '2000000');
     await tester.pumpAndSettle();
     expect(find.text('Nhập ngân sách cả chuyến.'), findsNothing);
     expect(find.text('Chọn ngày đi.'), findsOneWidget);
+  });
+
+  testWidgets('AC-T093-3: chỉ thiếu ngân sách thì cuộn tới ô ngân sách, bỏ lỗi máy chủ cũ', (tester) async {
+    final repo = _CopySpy(failures: 1);
+    await pumpTrip(tester, repo, navigator, 't1', size: const Size(360, 380), textScale: 1.3);
+    await _openCopyForm(tester);
+    await tester.enterText(_budget, '3000000');
+    await tester.pump();
+    await tapVisible(tester, _submit);
+    expect(find.text('Chưa làm được. Bạn thử lại nhé.'), findsOneWidget);
+
+    await tester.enterText(_budget, '');
+    await tester.pump();
+    await tapVisible(tester, _submit);
+    expect(find.text('Chưa làm được. Bạn thử lại nhé.'), findsNothing);
+    expect(find.text('Chọn ngày đi.'), findsNothing);
+    expect(_budget.hitTestable(), findsOneWidget);
+    expect(_isLive(tester, 'Nhập ngân sách cả chuyến.'), isTrue);
+    expect(repo.sent, hasLength(1));
   });
 
   testWidgets('chép lỗi thì giữ lựa chọn, thử lại giữ nguyên Idempotency-Key', (tester) async {

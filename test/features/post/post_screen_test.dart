@@ -19,6 +19,19 @@ import '../../support/fake_community_navigator.dart';
 class _Repository extends MockCommunityRepository {
   _Repository() : super(latency: Duration.zero);
 
+  final reports = <(ReportTarget, String, ReportReason)>[];
+
+  @override
+  Future<Result<void>> report({
+    required ReportTarget target,
+    required String targetId,
+    required ReportReason reason,
+    required String idempotencyKey,
+  }) {
+    reports.add((target, targetId, reason));
+    return super.report(target: target, targetId: targetId, reason: reason, idempotencyKey: idempotencyKey);
+  }
+
   FeedPost? stub;
   Completer<void>? hideGate;
   bool noTrips = false;
@@ -227,6 +240,7 @@ void main() {
     expect(find.text('Báo cáo bài này?'), findsOneWidget);
     await tester.tap(find.text('Nội dung xúc phạm hoặc phản cảm'));
     await tester.pumpAndSettle();
+    expect(repo.reports, [(ReportTarget.post, 'p2', ReportReason.offensive)]);
     expect(find.text('Đã gửi báo cáo'), findsOneWidget);
   });
 

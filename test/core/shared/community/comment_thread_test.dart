@@ -19,6 +19,19 @@ import '../../../support/fake_community_navigator.dart';
 class _SpyRepository extends MockCommunityRepository {
   _SpyRepository() : super(latency: Duration.zero);
 
+  final reports = <(ReportTarget, String, ReportReason)>[];
+
+  @override
+  Future<Result<void>> report({
+    required ReportTarget target,
+    required String targetId,
+    required ReportReason reason,
+    required String idempotencyKey,
+  }) {
+    reports.add((target, targetId, reason));
+    return super.report(target: target, targetId: targetId, reason: reason, idempotencyKey: idempotencyKey);
+  }
+
   final deleted = <String>[];
   final keys = <String>[];
   Failure? failDelete;
@@ -291,6 +304,7 @@ void main() {
 
     await tester.tap(find.text('Quảng cáo, làm phiền'));
     await tester.pumpAndSettle();
+    expect(repo.reports, [(ReportTarget.comment, 'p6.0', ReportReason.spam)]);
 
     expect(row('p6.0'), findsNothing);
     expect(row('p6.1'), findsNothing);
