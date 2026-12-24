@@ -32,8 +32,11 @@ import 'package:travel_connect/features/itinerary_options/state/plan_job_control
 import 'package:travel_connect/features/trip_create/data/remote_trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/data/trip_create_api.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
+import 'package:travel_connect/features/trip_create/state/destination_order_controller.dart';
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
+
+import '../../support/fake_destination_order_repository.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -139,6 +142,7 @@ Future<_Adapter> _pump(
   FutureOr<ResponseBody> Function(RequestOptions) post, {
   Widget home = const TripInfoScreen(),
   AppState? state,
+  FakeDestinationOrderRepository? order,
 }) async {
   tester.view.physicalSize = const Size(2400, 2400);
   tester.view.devicePixelRatio = 3;
@@ -154,6 +158,8 @@ Future<_Adapter> _pump(
     tripCreateRepositoryProvider.overrideWith((ref) => RemoteTripCreateRepository(api: TripCreateApi(client))),
     tripManageRepositoryProvider.overrideWith((ref, _) => RemoteTripManageRepository(api: TripManageApi(client))),
     plannerRepositoryProvider.overrideWithValue(_FakePlanner()),
+    // TASK-083: giả để adapter không đếm thêm request thứ tự điểm đến.
+    destinationOrderRepositoryProvider.overrideWithValue(order ?? FakeDestinationOrderRepository()),
   ];
   await tester.pumpWidget(
     appRoot(
@@ -233,6 +239,23 @@ Future<void> _fill(WidgetTester tester, {List<String> places = const ['Đà Nẵ
 Finder _row(String title) => find.ancestor(of: find.text(title), matching: find.byType(InkWell)).first;
 
 void main() {
+  testWidgets('TASK-083 TC-24 · không chọn phương tiện: tính bằng private_car nhưng không lưu vào chuyến', (tester) async {
+    final order = FakeDestinationOrderRepository();
+    final adapter = await _pump(tester, (_) => _json(_created(), status: 201), order: order);
+    await _fill(tester);
+
+    Finder notChosenTransport() => find.descendant(of: _row(L10n.transport), matching: find.text(L10n.notChosen));
+    expect(order.calls.single.transport, 'private_car');
+    expect(find.text('Di chuyển 2 giờ'), findsOneWidget);
+    expect(notChosenTransport(), findsOneWidget);
+
+    await _tap(tester, find.widgetWithText(AppButton, L10n.saveForLater));
+
+    final body = adapter.posts.single.data as Map;
+    expect(body['intercityTransport'], isNull);
+    expect(body.values, isNot(contains('private_car')));
+  });
+
   testWidgets('TC-10 · "Lưu, lên lịch sau": một POST, báo đã lưu, mở RD-11, không tạo chuyến cục bộ', (tester) async {
     final state = AppState();
     final adapter = await _pump(tester, (_) => _json(_created(), status: 201), state: state);

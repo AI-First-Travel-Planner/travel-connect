@@ -18,8 +18,10 @@ import 'package:travel_connect/features/itinerary/data/itinerary_repository_prov
 import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary_options/data/remote_planner_repository.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
+import 'package:travel_connect/features/trip_create/data/remote_destination_order_repository.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
+import 'package:travel_connect/features/trip_create/state/destination_order_controller.dart';
 import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 
@@ -164,6 +166,24 @@ void main() {
 
       expect(dev.read(plannerRepositoryProvider), isA<RemotePlannerRepository>());
       expect(remote.read(plannerRepositoryProvider), isA<RemotePlannerRepository>());
+    });
+
+    // TASK-083 · TC-20: thứ tự điểm đến qua `GET /routing/destination-order` ở cả hai bản.
+    test('cả hai bản đều lấy thứ tự điểm đến qua RemoteDestinationOrderRepository', () {
+      final dev = ProviderContainer(overrides: devOverridesWith(const UnconfiguredIdentityClient()));
+      final remote = ProviderContainer(overrides: remoteOverridesWith(const UnconfiguredIdentityClient()));
+      addTearDown(dev.dispose);
+      addTearDown(remote.dispose);
+
+      expect(dev.read(destinationOrderRepositoryProvider), isA<RemoteDestinationOrderRepository>());
+      expect(remote.read(destinationOrderRepositoryProvider), isA<RemoteDestinationOrderRepository>());
+    });
+
+    test('provider thứ tự điểm đến không override thì ném UnimplementedError', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      expect(() => container.read(destinationOrderRepositoryProvider), throwsA(_unimplemented));
     });
 
     test('provider lên lịch không override thì ném UnimplementedError', () {
