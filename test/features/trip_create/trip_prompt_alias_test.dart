@@ -84,6 +84,9 @@ void main() {
     'Từ tp hcm đi Hội An': ['Hội An'],
     'Ra Hà Nội viếng lăng Hồ Chí Minh': ['Hà Nội'],
     'Lăng Hồ Chí Minh ở Hà Nội': ['Hà Nội'],
+    'Ra Hà Nội viếng lăng Bác Hồ Chí Minh': ['Hà Nội'],
+    'Hà Nội, thăm Lăng Chủ tịch Hồ Chí Minh': ['Hà Nội'],
+    'Hà Nội, ghé Bảo tàng Hồ Chí Minh': ['Hà Nội'],
     'Phượt đường Hồ Chí Minh': <String>[],
     'Ở Khách sạn Sài Gòn tại Đà Lạt': ['Đà Lạt'],
   };
