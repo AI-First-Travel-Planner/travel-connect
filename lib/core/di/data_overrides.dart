@@ -138,6 +138,14 @@ final _itineraryOverride = itineraryRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
 );
 
+/// Ghi lịch bằng `PUT …/itinerary/activities` và tìm nơi khi thêm hoạt động (TASK-032).
+final _itinerarySaveOverride = itinerarySaveRepositoryProvider.overrideWith(
+  (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
+);
+final _placeSearchOverride = placeSearchRepositoryProvider.overrideWith(
+  (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
+);
+
 /// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
 /// đổi một domain sang backend là sửa một dòng ở đây.
 ///
@@ -149,6 +157,8 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _tripCreateOverride,
       _tripEditOverride,
       _itineraryOverride,
+      _itinerarySaveOverride,
+      _placeSearchOverride,
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,
@@ -166,6 +176,8 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _tripCreateOverride,
       _tripEditOverride,
       _itineraryOverride,
+      _itinerarySaveOverride,
+      _placeSearchOverride,
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,

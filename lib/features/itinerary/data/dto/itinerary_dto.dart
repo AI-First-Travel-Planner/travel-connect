@@ -76,8 +76,16 @@ abstract class PlaceDto with _$PlaceDto {
     OpeningHoursDto? openingHours,
     PriceDto? price,
     String? providerUrl,
+    VisitDurationDto? visitDuration,
   }) = _PlaceDto;
   factory PlaceDto.fromJson(Map<String, dynamic> json) => _$PlaceDtoFromJson(json);
+}
+
+/// `VisitDuration` (`place-api.md` §3.3): `minutes = null`, `status = unknown` là chưa biết thời lượng.
+@freezed
+abstract class VisitDurationDto with _$VisitDurationDto {
+  const factory VisitDurationDto({int? minutes, required String status}) = _VisitDurationDto;
+  factory VisitDurationDto.fromJson(Map<String, dynamic> json) => _$VisitDurationDtoFromJson(json);
 }
 
 @freezed
