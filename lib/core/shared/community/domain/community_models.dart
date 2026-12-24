@@ -84,6 +84,7 @@ class SharedTripSummary {
     this.startDate,
     this.endDate,
     this.totalCostVnd,
+    this.isCostIncomplete = false,
     this.stopCounts = const [],
     this.likeCount = 0,
     this.commentCount = 0,
@@ -112,6 +113,9 @@ class SharedTripSummary {
 
   /// `costEstimate.totalVnd`; `null` khi người đăng không cho xem chi phí.
   final int? totalCostVnd;
+
+  /// `costEstimate.isIncomplete`: còn khoản chưa có giá.
+  final bool isCostIncomplete;
   final List<StopCount> stopCounts;
   final int likeCount;
   final int commentCount;

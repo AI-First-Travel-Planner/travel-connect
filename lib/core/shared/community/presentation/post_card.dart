@@ -15,6 +15,7 @@ import '../../../widgets/app_widgets.dart';
 import '../domain/community_models.dart';
 import '../state/community_interactions.dart';
 import '../state/community_providers.dart';
+import 'community_sheets.dart';
 import 'community_widgets.dart';
 
 const double _photoHeight = 340;
@@ -116,9 +117,10 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
       case _PostAction.hideAuthor:
         await _hide((hidden) => interactions.setAuthorHidden(authorId, hidden), l10n.communityAuthorHidden(name));
       case _PostAction.report:
-        if (!await confirmReportPost(context, name) || !mounted) return;
+        final reason = await showReportPostSheet(context, name);
+        if (reason == null || !mounted) return;
         final host = Navigator.of(context).context;
-        final failure = await interactions.report(ReportTarget.post, id, ReportReason.offensive);
+        final failure = await interactions.report(ReportTarget.post, id, reason);
         if (!host.mounted) return;
         showCommunitySnack(host, failure == null ? l10n.communityReportSent : communityFailureText(host, failure));
     }

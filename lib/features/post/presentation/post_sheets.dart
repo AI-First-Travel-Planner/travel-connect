@@ -12,6 +12,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/comment_thread.dart';
+import '../../../core/shared/community/presentation/community_sheets.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/state/comments_controller.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
@@ -270,11 +271,12 @@ class _CommentsHeader extends ConsumerWidget {
   }
 }
 
-/// Hỏi rồi gửi báo cáo bài; [context] phải nằm dưới `ScaffoldMessenger` đang hiển thị.
+/// Hỏi lý do rồi gửi báo cáo bài; [context] phải nằm dưới `ScaffoldMessenger` đang hiển thị.
 Future<void> reportPost(BuildContext context, WidgetRef ref, FeedPost post) async {
   final interactions = ref.read(communityInteractionsProvider.notifier);
-  if (!await confirmReportPost(context, post.author.displayName)) return;
-  final failure = await interactions.report(ReportTarget.post, post.id, ReportReason.offensive);
+  final reason = await showReportPostSheet(context, post.author.displayName);
+  if (reason == null) return;
+  final failure = await interactions.report(ReportTarget.post, post.id, reason);
   if (!context.mounted) return;
   showCommunitySnack(
       context, failure == null ? context.l10n.communityReportSent : communityFailureText(context, failure));

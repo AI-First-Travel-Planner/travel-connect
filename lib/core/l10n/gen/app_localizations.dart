@@ -907,6 +907,36 @@ abstract class AppLocalizations {
   /// Cộng đồng · TASK-089.
   ///
   /// In vi, this message translates to:
+  /// **'Giả làm người khác'**
+  String get communityReportImpersonation;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung xúc phạm hoặc phản cảm'**
+  String get communityReportOffensive;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quảng cáo, làm phiền'**
+  String get communityReportSpam;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông tin sai về địa điểm'**
+  String get communityReportWrongPlace;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get communityClose;
+
+  /// Cộng đồng · TASK-089.
+  ///
+  /// In vi, this message translates to:
   /// **'Báo cáo bài này?'**
   String get communityReportPostTitle;
 
@@ -1585,12 +1615,6 @@ abstract class AppLocalizations {
   /// RD-08 · TASK-092.
   ///
   /// In vi, this message translates to:
-  /// **'Đóng'**
-  String get personClose;
-
-  /// RD-08 · TASK-092.
-  ///
-  /// In vi, this message translates to:
   /// **'Mời {name} đi cùng'**
   String personInviteTitle(String name);
 
@@ -1695,30 +1719,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Người này không biết ai báo cáo'**
   String get personReportSubtitle;
-
-  /// RD-08 · TASK-092.
-  ///
-  /// In vi, this message translates to:
-  /// **'Giả làm người khác'**
-  String get personReportImpersonation;
-
-  /// RD-08 · TASK-092.
-  ///
-  /// In vi, this message translates to:
-  /// **'Nội dung xúc phạm hoặc phản cảm'**
-  String get personReportOffensive;
-
-  /// RD-08 · TASK-092.
-  ///
-  /// In vi, this message translates to:
-  /// **'Quảng cáo, làm phiền'**
-  String get personReportSpam;
-
-  /// RD-08 · TASK-092.
-  ///
-  /// In vi, this message translates to:
-  /// **'Thông tin sai về địa điểm'**
-  String get personReportWrongPlace;
 
   /// Tiêu đề màn · TASK-089.
   ///
@@ -1917,6 +1917,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chuyến này không còn lịch trình.'**
   String get sharedTripNoItinerary;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ước tính chưa đủ'**
+  String get sharedTripCostIncomplete;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ngày đi.'**
+  String get sharedTripDateRequired;
+
+  /// RD-10 · TASK-093.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập ngân sách cả chuyến.'**
+  String get sharedTripBudgetRequired;
 
   /// RD-10 · TASK-093.
   ///

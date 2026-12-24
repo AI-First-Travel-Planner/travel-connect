@@ -9,6 +9,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/community/domain/community_models.dart';
+import '../../../core/shared/community/presentation/community_sheets.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -147,7 +148,7 @@ class _InviteSheet extends ConsumerWidget {
     } else {
       body = const StateView.loading();
     }
-    return _Sheet(title: l10n.personInviteTitle(name), subtitle: l10n.personInviteSubtitle, child: body);
+    return CommunitySheet(title: l10n.personInviteTitle(name), subtitle: l10n.personInviteSubtitle, child: body);
   }
 
   Widget _rows(BuildContext context, List<TripPick> trips) {
@@ -155,7 +156,7 @@ class _InviteSheet extends ConsumerWidget {
     return Column(
       children: [
         for (final trip in trips)
-          _SheetRow(
+          CommunitySheetRow(
             title: trip.title,
             subtitle: switch (trip.state) {
               TripPickState.joined => l10n.personInviteJoined,
@@ -194,126 +195,4 @@ class _InviteSheet extends ConsumerWidget {
           ],
         ),
       );
-}
-
-/// Tấm "Báo cáo …": chạm một lý do là gửi.
-Future<ReportReason?> showPersonReportSheet(BuildContext context, {required String name}) => showAppSheet<ReportReason>(
-      context: context,
-      child: Builder(
-        builder: (context) {
-          final l10n = context.l10n;
-          return _Sheet(
-            title: l10n.personReportTitle(name),
-            subtitle: l10n.personReportSubtitle,
-            child: Column(
-              children: [
-                for (final reason in ReportReason.values)
-                  _SheetRow(
-                    title: switch (reason) {
-                      ReportReason.impersonation => l10n.personReportImpersonation,
-                      ReportReason.offensive => l10n.personReportOffensive,
-                      ReportReason.spam => l10n.personReportSpam,
-                      ReportReason.wrongPlaceInfo => l10n.personReportWrongPlace,
-                    },
-                    onTap: () => Navigator.pop(context, reason),
-                  ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-
-/// Khung tấm trượt: tiêu đề, câu phụ, nút đóng; nội dung cuộn khi chữ to hoặc màn thấp.
-class _Sheet extends StatelessWidget {
-  const _Sheet({required this.title, required this.subtitle, required this.child});
-
-  final String title;
-  final String subtitle;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(top: AppSpace.s3, bottom: AppSpace.s5 + MediaQuery.paddingOf(context).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpace.s5, 0, AppSpace.s2, AppSpace.s2),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: AppTypography.titleSm),
-                      Text(subtitle, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-                    ],
-                  ),
-                ),
-                AppIconButton(
-                  key: const Key('person-sheet-close'),
-                  icon: AppIcons.x,
-                  label: context.l10n.personClose,
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          ),
-          Flexible(child: SingleChildScrollView(child: child)),
-        ],
-      ),
-    );
-  }
-}
-
-class _SheetRow extends StatelessWidget {
-  const _SheetRow({required this.title, this.subtitle, this.locked = false, required this.onTap});
-
-  final String title;
-  final String? subtitle;
-  final bool locked;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = locked ? AppColors.onPrimaryContainer : AppColors.textPrimary;
-    return Semantics(
-      button: true,
-      enabled: !locked,
-      child: Material(
-        color: locked ? AppColors.primaryContainer : AppOverlay.transparent,
-        child: InkWell(
-          onTap: locked ? null : onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 68),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s2, AppSpace.s5, AppSpace.s2),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: AppTypography.titleMd.copyWith(color: foreground)),
-                        if (subtitle != null)
-                          Text(
-                            subtitle!,
-                            style: AppTypography.bodySm
-                                .copyWith(color: locked ? foreground : AppColors.textSecondary),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.s2),
-                  Icon(locked ? AppIcons.check : AppIcons.caretRight, size: 20, color: foreground),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

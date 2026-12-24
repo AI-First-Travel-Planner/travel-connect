@@ -51,7 +51,16 @@ class MockCommunityRepository implements FeedRepository, PeopleRepository, Share
     return failure == null ? body() : Err(failure);
   }
 
-  static Err<T> _notFound<T>(String code) => Err(ApiFailure(code: code));
+  /// Câu theo `community-api.md` §4.
+  static const _messages = {
+    'COMMUNITY_POST_NOT_FOUND': 'Không tìm thấy bài đăng.',
+    'COMMUNITY_COMMENT_NOT_FOUND': 'Không tìm thấy bình luận.',
+    'COMMUNITY_PROFILE_NOT_FOUND': 'Không tìm thấy người dùng.',
+    'COMMUNITY_SHARED_TRIP_NOT_FOUND': 'Không tìm thấy chuyến đi được chia sẻ.',
+    'COMMUNITY_COPY_OWN_TRIP': 'Đây là chuyến của bạn.',
+  };
+
+  static Err<T> _notFound<T>(String code) => Err(ApiFailure(code: code, messageVi: _messages[code]));
 
   // ---- Dựng model ----
 
@@ -132,6 +141,7 @@ class MockCommunityRepository implements FeedRepository, PeopleRepository, Share
       startDate: t.start,
       endDate: t.start == null ? null : _isoDate(DateTime.parse(t.start!), t.days.length - 1),
       totalCostVnd: t.cost,
+      isCostIncomplete: t.costIncomplete,
       stopCounts: [for (final e in counts.entries) StopCount(type: e.key, count: e.value)]
         ..sort((a, b) => b.count.compareTo(a.count)),
       likeCount: t.likes + (_liked.contains(t.id) ? 1 : 0),

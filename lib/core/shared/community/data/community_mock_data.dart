@@ -64,6 +64,7 @@ typedef MockTrip = ({
   int people,
   String? start,
   int? cost,
+  bool costIncomplete,
   List<String> photos,
   int likes,
   int uses,
@@ -76,29 +77,29 @@ typedef MockTrip = ({
 });
 
 final List<MockTrip> mockTrips = [
-  (id: 't1', who: 'u-minh-anh', at: DateTime(2026, 12, 12, 21), places: ['Đà Nẵng', 'Hội An'], people: 2, start: '2026-12-09', cost: 3200000, photos: ['mykhe', 'miquang', 'hoian', 'danang'], likes: 11, uses: 3, views: 189, text: 'A 3 days 2 nights trip explore Da Nang & Hoi An for 2 people by motobike', vi: 'Chuyến 3 ngày 2 đêm khám phá Đà Nẵng và Hội An cho 2 người, đi bằng xe máy', lang: 'tiếng Anh', lodging: 'Khu nghỉ Hàng Dừa', days: [
+  (id: 't1', who: 'u-minh-anh', at: DateTime(2026, 12, 12, 21), places: ['Đà Nẵng', 'Hội An'], people: 2, start: '2026-12-09', cost: 3200000, costIncomplete: false, photos: ['mykhe', 'miquang', 'hoian', 'danang'], likes: 11, uses: 3, views: 189, text: 'A 3 days 2 nights trip explore Da Nang & Hoi An for 2 people by motobike', vi: 'Chuyến 3 ngày 2 đêm khám phá Đà Nẵng và Hội An cho 2 người, đi bằng xe máy', lang: 'tiếng Anh', lodging: 'Khu nghỉ Hàng Dừa', days: [
     '07:30 Mì Quảng Cô Bảy/0, 09:00 Bảo tàng Chăm/3, 11:30 Bún chả cá Ông Tư/0, 14:00 Bán đảo Sơn Trà/6, 16:30 Biển Mỹ Khê/2, 18:30 Bánh xèo Dì Lan/0, 20:30 Cầu Rồng/3',
     '07:30 Bánh mì Cô Tư/0, 09:00 Ngũ Hành Sơn/6, 11:00 Làng rau Trà Quế/3, 12:30 Cơm gà Bà Lành/0, 14:30 Chùa Cầu/3, 16:00 Phố cổ/3, 19:00 Cao lầu Cô Sáu/0',
     '06:00 Biển An Bàng/2, 08:00 Cà phê Góc Phố/0, 09:30 Làng gốm Thanh Hà/3, 11:30 Mì Quảng Chú Năm/0, 14:00 Chợ Hàn/4, 15:30 Cà phê Sân Thượng/0, 17:00 Chùa Linh Ứng/5',
   ]),
-  (id: 't2', who: 'u-thu-ha', at: DateTime(2026, 7, 2, 10), places: ['Hội An', 'Đà Nẵng'], people: 2, start: null, cost: null, photos: ['hoian', 'hoianst', 'cham', 'sontra'], likes: 8, uses: 12, views: 640, text: null, vi: null, lang: null, lodging: 'Nhà vườn Trà Quế', days: [
+  (id: 't2', who: 'u-thu-ha', at: DateTime(2026, 7, 2, 10), places: ['Hội An', 'Đà Nẵng'], people: 2, start: null, cost: null, costIncomplete: false, photos: ['hoian', 'hoianst', 'cham', 'sontra'], likes: 8, uses: 12, views: 640, text: null, vi: null, lang: null, lodging: 'Nhà vườn Trà Quế', days: [
     '09:00 Chùa Cầu/3, 10:30 Phố cổ/3, 12:00 Cao lầu Cô Sáu/0, 14:30 Chợ Hội An/4, 16:00 Cà phê Góc Phố/0, 19:00 Phố đèn lồng/7',
     '06:00 Làng rau Trà Quế/3, 08:30 Lớp nấu ăn Trà Quế/7, 12:00 Cơm gà Bà Lành/0, 15:00 Biển An Bàng/2, 18:00 Mì Quảng Chú Năm/0, 20:00 Chè bắp Cẩm Nam/0',
     '08:00 Mì Quảng Cô Bảy/0, 09:30 Bảo tàng Chăm/3, 12:00 Bánh xèo Dì Lan/0, 14:30 Biển Mỹ Khê/2, 18:00 Bún chả cá Ông Tư/0, 21:00 Cầu Rồng/3',
     '07:00 Bán đảo Sơn Trà/6, 09:00 Chùa Linh Ứng/5, 11:30 Hải sản Cô Năm/0, 14:00 Ngũ Hành Sơn/6, 16:00 Chợ Hàn/4, 17:30 Cà phê Sân Thượng/0',
   ]),
-  (id: 's1', who: 'u-quoc-huy', at: DateTime(2026, 8, 20, 10), places: ['Nha Trang'], people: 4, start: '2026-08-14', cost: null, photos: ['nhatrang', 'palms'], likes: 27, uses: 8, views: 412, text: 'Một ngày ngoài đảo, còn lại thong thả trong phố. Đi tàu sớm thì nước êm.', vi: null, lang: null, lodging: 'Khách sạn Trần Phú', days: [
+  (id: 's1', who: 'u-quoc-huy', at: DateTime(2026, 8, 20, 10), places: ['Nha Trang'], people: 4, start: '2026-08-14', cost: null, costIncomplete: false, photos: ['nhatrang', 'palms'], likes: 27, uses: 8, views: 412, text: 'Một ngày ngoài đảo, còn lại thong thả trong phố. Đi tàu sớm thì nước êm.', vi: null, lang: null, lodging: 'Khách sạn Trần Phú', days: [
     '09:00 Bãi biển Trần Phú/2, 12:00 Bún cá Cô Ba/0, 15:00 Tháp Bà Ponagar/5, 18:30 Hải sản Chú Sáu/0',
     '08:00 Hòn Mun/6, 12:30 Cơm trưa trên đảo/0, 15:30 Hòn Tằm/2, 19:00 Chợ đêm Nha Trang/4',
     '08:30 Viện Hải dương học/3, 11:30 Nem nướng Dì Hoa/0, 15:00 Tắm bùn khoáng/7, 18:30 Quảng trường 2 Tháng 4/3',
     '07:00 Hòn Chồng/6, 09:00 Cà phê Sóng/0, 10:30 Chợ Đầm/4, 12:00 Bún sứa Cô Tám/0',
   ]),
-  (id: 's5', who: 'u-thu-ha', at: DateTime(2026, 11, 2, 10), places: ['Vũng Tàu'], people: 4, start: '2026-10-31', cost: 2850000, photos: ['vungtau', 'baisau', 'banhkhot', 'haidang'], likes: 9, uses: 4, views: 118, text: 'Nhớ lên hải đăng sớm, đứng trên đó thấy trọn hai bãi.', vi: null, lang: null, lodging: 'Nhà nghỉ Bãi Sau', days: [
+  (id: 's5', who: 'u-thu-ha', at: DateTime(2026, 11, 2, 10), places: ['Vũng Tàu'], people: 4, start: '2026-10-31', cost: 2850000, costIncomplete: true, photos: ['vungtau', 'baisau', 'banhkhot', 'haidang'], likes: 9, uses: 4, views: 118, text: 'Nhớ lên hải đăng sớm, đứng trên đó thấy trọn hai bãi.', vi: null, lang: null, lodging: 'Nhà nghỉ Bãi Sau', days: [
     '09:00 Bãi Sau/2, 12:00 Bánh khọt Dì Tư/0, 14:30 Bạch Dinh/3, 16:30 Mũi Nghinh Phong/6, 18:30 Lẩu cá đuối Hai Lúa/0',
     '05:30 Hải đăng/3, 08:00 Tượng Chúa Kitô/5, 10:00 Hòn Bà/6, 12:00 Bún riêu Cô Út/0, 14:00 Chợ Xóm Lưới/4',
   ]),
   // Bài của mình, như người khác thấy (RD-10k).
-  (id: 'mine', who: mockMeId, at: DateTime(2026, 12, 7, 9), places: ['Huế'], people: 2, start: null, cost: null, photos: ['hue'], likes: 2, uses: 0, views: 14, text: 'Hai ngày đi bộ quanh Đại Nội.', vi: null, lang: null, lodging: 'Khách sạn Sông Hương', days: [
+  (id: 'mine', who: mockMeId, at: DateTime(2026, 12, 7, 9), places: ['Huế'], people: 2, start: null, cost: null, costIncomplete: false, photos: ['hue'], likes: 2, uses: 0, views: 14, text: 'Hai ngày đi bộ quanh Đại Nội.', vi: null, lang: null, lodging: 'Khách sạn Sông Hương', days: [
     '08:00 Ngọ Môn/3, 11:30 Bún bò Mệ Kéo/0, 15:00 Chùa Thiên Mụ/5',
     '',
   ]),

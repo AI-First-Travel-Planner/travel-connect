@@ -90,7 +90,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                   Expanded(
                     child: gone
                         ? StateView.empty(
-                            message: context.l10n.postGone,
+                            message: (error is Failure ? error.displayMessage : null) ?? context.l10n.postGone,
                             actionLabel: context.l10n.postBack,
                             onAction: () => Navigator.of(context).maybePop(),
                           )

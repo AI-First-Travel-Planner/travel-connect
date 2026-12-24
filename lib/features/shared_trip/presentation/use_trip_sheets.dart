@@ -12,6 +12,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../state/shared_trip_controller.dart';
 
@@ -63,6 +64,7 @@ class NumberInput extends StatelessWidget {
     required this.controller,
     this.hint,
     this.money = false,
+    this.error,
     this.onChanged,
   });
 
@@ -71,11 +73,13 @@ class NumberInput extends StatelessWidget {
   final TextEditingController controller;
   final String? hint;
   final bool money;
+  final String? error;
   final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) => AppField(
         label: label,
+        error: error,
         child: Row(
           children: [
             Expanded(
@@ -232,8 +236,13 @@ class _CopyTripSheet extends ConsumerStatefulWidget {
 class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
   final _budget = TextEditingController();
   final _travelers = TextEditingController();
+  final _dateField = GlobalKey();
+  final _budgetField = GlobalKey();
   DateTime? _start;
   String? _error;
+
+  /// Đã bấm chép khi còn thiếu ô; từ đó báo lỗi dưới từng ô còn thiếu.
+  bool _showMissing = false;
 
   @override
   void initState() {
@@ -272,7 +281,16 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
   Future<void> _submit() async {
     final start = _start;
     final budget = digitsValue(_budget.text);
-    if (start == null || budget == null) return;
+    if (start == null || budget == null) {
+      setState(() => _showMissing = true);
+      final missing = start == null ? _dateField : _budgetField;
+      // Chờ câu lỗi dựng xong rồi mới cuộn.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = missing.currentContext;
+        if (target != null) Scrollable.ensureVisible(target, duration: AppMotion.base);
+      });
+      return;
+    }
     setState(() => _error = null);
     final result = await ref.read(copyTripControllerProvider(widget.trip.id).notifier).submit(
           startDate: _iso(start),
@@ -293,7 +311,7 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
     final l10n = context.l10n;
     final busy = ref.watch(copyTripControllerProvider(widget.trip.id));
     final start = _start;
-    final ready = start != null && digitsValue(_budget.text) != null;
+    final budget = digitsValue(_budget.text);
     // Đang chép thì giữ tấm lại để còn nhận kết quả.
     return PopScope(
       canPop: !busy,
@@ -312,7 +330,9 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
               ),
               const SizedBox(height: AppSpace.s4),
               AppField(
+                key: _dateField,
                 label: l10n.sharedTripStartDate,
+                error: _showMissing && start == null ? l10n.sharedTripDateRequired : null,
                 child: InkWell(
                   key: const Key('sharedTripDateField'),
                   onTap: _pickDate,
@@ -332,7 +352,9 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
               ),
               const SizedBox(height: AppSpace.s3),
               NumberInput(
+                key: _budgetField,
                 label: l10n.sharedTripBudget,
+                error: _showMissing && budget == null ? l10n.sharedTripBudgetRequired : null,
                 fieldKey: const Key('sharedTripBudgetField'),
                 controller: _budget,
                 money: true,
@@ -357,7 +379,8 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
                 label: l10n.sharedTripCopySubmit,
                 block: true,
                 busy: busy,
-                onPressed: ready ? _submit : null,
+                dimmed: start == null || budget == null,
+                onPressed: _submit,
               ),
             ],
           ),

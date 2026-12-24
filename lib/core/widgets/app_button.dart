@@ -16,6 +16,7 @@ class AppButton extends StatelessWidget {
     this.icon,
     this.block = false,
     this.busy = false,
+    this.dimmed = false,
   });
 
   final String label;
@@ -25,10 +26,13 @@ class AppButton extends StatelessWidget {
   final bool block;
   final bool busy;
 
+  /// Biểu mẫu còn thiếu ô: nút mờ nhưng vẫn bấm được để báo ô thiếu (MASTER §5).
+  final bool dimmed;
+
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
-    final disabled = onPressed == null && !busy;
+    final disabled = (onPressed == null || dimmed) && !busy;
     final (bg, fg) = switch (variant) {
       _ when disabled => (AppColors.surfaceVariant, AppColors.textMuted),
       AppButtonVariant.primary => (AppColors.primary, AppColors.onPrimary),

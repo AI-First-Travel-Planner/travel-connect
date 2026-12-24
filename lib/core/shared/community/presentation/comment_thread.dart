@@ -16,6 +16,7 @@ import '../../../widgets/app_widgets.dart';
 import '../../../widgets/state_view.dart';
 import '../domain/community_models.dart';
 import '../state/comments_controller.dart';
+import 'community_sheets.dart';
 import 'community_widgets.dart';
 
 const double _avatarSize = 40;
@@ -153,15 +154,9 @@ class CommentThread extends ConsumerWidget {
   Future<void> _report(BuildContext context, CommentsController controller, PostComment comment) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showAppDialog(
-      context: context,
-      title: l10n.commentReportTitle,
-      message: l10n.commentReportBody,
-      confirm: l10n.communityReport,
-      destructive: true,
-    );
-    if (confirmed != true) return;
-    final failure = await controller.report(comment.id);
+    final reason = await showReportSheet(context, title: l10n.commentReportTitle, subtitle: l10n.commentReportBody);
+    if (reason == null) return;
+    final failure = await controller.report(comment.id, reason);
     failure == null ? _showPlain(messenger, l10n.communityReportSent) : _showFailure(messenger, failure);
   }
 }

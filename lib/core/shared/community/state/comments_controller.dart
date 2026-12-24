@@ -269,10 +269,10 @@ class CommentsController extends Notifier<CommentsState> {
     _pendingDeletes.clear();
   }
 
-  Future<Failure?> report(String commentId) async {
+  Future<Failure?> report(String commentId, ReportReason reason) async {
     final failure = await ref
         .read(communityInteractionsProvider.notifier)
-        .report(ReportTarget.comment, commentId, ReportReason.offensive);
+        .report(ReportTarget.comment, commentId, reason);
     if (failure == null && ref.mounted) {
       _hideLocally(commentId);
     }

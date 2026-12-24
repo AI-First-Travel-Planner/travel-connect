@@ -4,7 +4,6 @@ import '../../../design_system/tokens/app_colors.dart';
 import '../../../design_system/tokens/app_typography.dart';
 import '../../../l10n/l10n_context.dart';
 import '../../../result/failure.dart';
-import '../../../widgets/app_widgets.dart';
 import '../../../widgets/place_image.dart';
 import '../domain/community_models.dart';
 
@@ -85,15 +84,3 @@ String communityFailureText(BuildContext context, Failure failure) => switch (fa
       OfflineFailure() => context.l10n.stateOfflineMessage,
       _ => failure.displayMessage ?? context.l10n.communityActionFailed,
     };
-
-/// Hộp thoại "Báo cáo bài này?" dùng ở RD-60, RD-09, RD-10; `true` là đồng ý gửi.
-/// Màn bài không hỏi lý do như RD-08l nên gửi `offensive` (TASK-089 §11 Q2).
-Future<bool> confirmReportPost(BuildContext context, String authorName) async =>
-    await showAppDialog(
-      context: context,
-      title: context.l10n.communityReportPostTitle,
-      message: context.l10n.communityReportPostBody(authorName),
-      confirm: context.l10n.communityReport,
-      destructive: true,
-    ) ??
-    false;

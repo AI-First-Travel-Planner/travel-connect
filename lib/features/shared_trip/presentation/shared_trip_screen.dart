@@ -13,6 +13,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/comment_thread.dart';
+import '../../../core/shared/community/presentation/community_sheets.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
@@ -109,10 +110,11 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
   }
 
   Future<void> _report(SharedTripSummary trip) async {
-    if (!await confirmReportPost(context, trip.author.displayName) || !mounted) return;
+    final reason = await showReportPostSheet(context, trip.author.displayName);
+    if (reason == null || !mounted) return;
     final failure = await ref
         .read(communityInteractionsProvider.notifier)
-        .report(ReportTarget.post, trip.id, ReportReason.offensive);
+        .report(ReportTarget.post, trip.id, reason);
     if (!mounted) return;
     showCommunitySnack(
       context,
@@ -179,7 +181,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
             Expanded(
               child: gone
                   ? StateView.empty(
-                      message: l10n.sharedTripGone,
+                      message: error.displayMessage ?? l10n.sharedTripGone,
                       actionLabel: l10n.sharedTripBack,
                       onAction: () => Navigator.of(context).maybePop(),
                     )
@@ -449,6 +451,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
             ? formatCalendarDate(start)
             : l10n.sharedTripDateRange(formatCalendarDate(start).substring(0, 5), formatCalendarDate(end)),
       if (cost != null) l10n.sharedTripEstimate(formatVnd(cost)),
+      if (trip.isCostIncomplete) l10n.sharedTripCostIncomplete,
     ];
     const radius = Radius.circular(AppRadius.lg);
     final following = interactions.isFollowing(trip.author.accountId, fallback: trip.author.isFollowing);

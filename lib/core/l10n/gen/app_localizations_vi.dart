@@ -475,6 +475,21 @@ class AppLocalizationsVi extends AppLocalizations {
   String get communityReportSent => 'Đã gửi báo cáo';
 
   @override
+  String get communityReportImpersonation => 'Giả làm người khác';
+
+  @override
+  String get communityReportOffensive => 'Nội dung xúc phạm hoặc phản cảm';
+
+  @override
+  String get communityReportSpam => 'Quảng cáo, làm phiền';
+
+  @override
+  String get communityReportWrongPlace => 'Thông tin sai về địa điểm';
+
+  @override
+  String get communityClose => 'Đóng';
+
+  @override
   String get communityReportPostTitle => 'Báo cáo bài này?';
 
   @override
@@ -913,9 +928,6 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get personClose => 'Đóng';
-
-  @override
   String personInviteTitle(String name) {
     return 'Mời $name đi cùng';
   }
@@ -985,18 +997,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get personReportSubtitle => 'Người này không biết ai báo cáo';
-
-  @override
-  String get personReportImpersonation => 'Giả làm người khác';
-
-  @override
-  String get personReportOffensive => 'Nội dung xúc phạm hoặc phản cảm';
-
-  @override
-  String get personReportSpam => 'Quảng cáo, làm phiền';
-
-  @override
-  String get personReportWrongPlace => 'Thông tin sai về địa điểm';
 
   @override
   String get sharedTripTitle => 'Chuyến được chia sẻ';
@@ -1140,6 +1140,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sharedTripNoItinerary => 'Chuyến này không còn lịch trình.';
+
+  @override
+  String get sharedTripCostIncomplete => 'Ước tính chưa đủ';
+
+  @override
+  String get sharedTripDateRequired => 'Chọn ngày đi.';
+
+  @override
+  String get sharedTripBudgetRequired => 'Nhập ngân sách cả chuyến.';
 
   @override
   String get sharedTripGone => 'Chuyến này không còn được chia sẻ';

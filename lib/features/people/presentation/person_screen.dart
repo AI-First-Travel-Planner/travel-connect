@@ -8,6 +8,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/community/domain/community_models.dart';
+import '../../../core/shared/community/presentation/community_sheets.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/presentation/post_card.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
@@ -80,7 +81,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
 
   Widget _failure(Object error) {
     final message = switch (error) {
-      ApiFailure(code: 'COMMUNITY_PROFILE_NOT_FOUND') => context.l10n.personNotFound,
+      ApiFailure(code: 'COMMUNITY_PROFILE_NOT_FOUND', :final displayMessage) => displayMessage ?? context.l10n.personNotFound,
       UnsupportedFailure() => context.l10n.communityUnsupported,
       _ => null,
     };
@@ -338,7 +339,11 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   }
 
   Future<void> _report(String name) async {
-    final reason = await showPersonReportSheet(context, name: name);
+    final reason = await showReportSheet(
+      context,
+      title: context.l10n.personReportTitle(name),
+      subtitle: context.l10n.personReportSubtitle,
+    );
     if (reason == null || !mounted) return;
     final failure = await _interactions.report(ReportTarget.account, _id, reason);
     if (!mounted) return;
