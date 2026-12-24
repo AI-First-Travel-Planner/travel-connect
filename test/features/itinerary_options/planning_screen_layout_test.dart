@@ -2,6 +2,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -234,6 +235,40 @@ void main() {
       await rig.close();
     });
   }
+
+  testWidgets('icon thanh trạng thái màu sáng, không đụng thanh điều hướng của máy', (tester) async {
+    final rig = _Rig(tester);
+    await rig.open(_draft(['Đà Lạt']));
+
+    final style = tester
+        .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+          find.descendant(of: find.byType(PlanningScreen), matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>)),
+        )
+        .value;
+    expect(style.statusBarIconBrightness, Brightness.light);
+    expect(style.systemNavigationBarColor, isNull, reason: 'đặt màu ở đây thì màn sau còn giữ màu đó');
+    expect(style.systemNavigationBarIconBrightness, isNull);
+    await rig.close();
+  });
+
+  testWidgets('viền và phần tô của tên cùng đường gốc chữ', (tester) async {
+    final rig = _Rig(tester);
+    await rig.open(_draft(['Đà Lạt']));
+
+    final name = find.text('Đà Lạt');
+    final fill = tester.renderObject<RenderParagraph>(find.descendant(of: name, matching: find.byType(RichText)));
+    // Viền vẽ bằng `TextPainter` với đúng kiểu này, không qua `DefaultTextStyle`.
+    final outline = TextPainter(
+      text: TextSpan(text: 'Đà Lạt', style: tester.widget<Text>(name).style),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: fill.constraints.maxWidth);
+    addTearDown(outline.dispose);
+    expect(
+      fill.getDryBaseline(fill.constraints, TextBaseline.alphabetic),
+      moreOrLessEquals(outline.computeDistanceToActualBaseline(TextBaseline.alphabetic), epsilon: 0.01),
+    );
+    await rig.close();
+  });
 
   testWidgets('TC-03 · nơi không có ảnh: nền xanh đêm, không mượn ảnh nơi khác', (tester) async {
     final rig = _Rig(tester);
