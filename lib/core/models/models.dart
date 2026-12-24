@@ -79,7 +79,8 @@ class TripDraft {
     final lower = prompt.toLowerCase();
     final found = <(int, Destination)>[];
     for (final d in _knownPlaces) {
-      final at = lower.indexOf(d.name.toLowerCase());
+      final spoken = _spokenNames[d.name];
+      final at = spoken == null ? lower.indexOf(d.name.toLowerCase()) : _firstDestinationMention(lower, spoken);
       if (at >= 0) found.add((at, d));
     }
     found.sort((a, b) => a.$1.compareTo(b.$1));
@@ -90,6 +91,29 @@ class TripDraft {
     );
   }
 
+  /// Cách gọi trong câu kể của nơi máy chủ đặt tên khác; khoá là tên đúng như danh mục máy chủ (BUG-025).
+  /// Chỉ khớp trọn từ. "Thành phố Hồ Chí Minh" khớp qua "Hồ Chí Minh". Không nhận "HCM" đứng một mình vì còn là
+  /// viết tắt tên người ("đường HCM", "lăng HCM").
+  static const _spokenNames = {
+    'TP.HCM': ['TP.HCM', 'TP. HCM', 'TP HCM', 'TPHCM', 'Hồ Chí Minh', 'Sài Gòn'],
+  };
+
+  /// Vị trí đầu tiên trong [lower] có một tên của [names] đứng trọn từ và được nhắc như nơi đến; không có thì -1.
+  /// Bỏ qua lần nhắc ngay sau "từ" (nơi xuất phát), "lăng", "đường", "khách sạn", "bảo tàng" (tên địa danh khác),
+  /// "bác", "chủ tịch" (tên người).
+  /// Tiền tố "thành phố", "TP." thuộc về lần nhắc, để "từ TP. Hồ Chí Minh" cũng bị bỏ qua.
+  /// `\b` chỉ hiểu chữ ASCII nên chặn hai đầu bằng lớp chữ và số Unicode.
+  static int _firstDestinationMention(String lower, List<String> names) {
+    const letter = r'[\p{L}\p{M}\p{N}]';
+    final any = names.map((name) => RegExp.escape(name.toLowerCase())).join('|');
+    final mentions = RegExp('(?<!$letter)(?:(?:thành phố|tp\\.?)\\s*)?(?:$any)(?!$letter)', unicode: true);
+    final notGoing = RegExp('(?<!$letter)(?:từ|lăng|đường|khách\\s+sạn|bác|chủ\\s+tịch|bảo\\s+tàng)\\s+\$', unicode: true);
+    for (final mention in mentions.allMatches(lower)) {
+      if (!notGoing.hasMatch(lower.substring(0, mention.start))) return mention.start;
+    }
+    return -1;
+  }
+
   static const _knownPlaces = <Destination>[
     Destination(name: 'Đà Nẵng', province: 'Đà Nẵng'),
     Destination(name: 'Hội An', province: 'Đà Nẵng'),
@@ -98,7 +122,7 @@ class TripDraft {
     Destination(name: 'Nha Trang', province: 'Khánh Hoà'),
     Destination(name: 'Hà Nội', province: 'Hà Nội'),
     Destination(name: 'Vũng Tàu', province: 'TP. Hồ Chí Minh'),
-    Destination(name: 'Hồ Chí Minh', province: 'TP. Hồ Chí Minh'),
+    Destination(name: 'TP.HCM', province: 'TP. Hồ Chí Minh'),
     Destination(name: 'Hà Tiên', province: 'An Giang'),
     Destination(name: 'Sa Pa', province: 'Lào Cai'),
     Destination(name: 'Ninh Bình', province: 'Ninh Bình'),
