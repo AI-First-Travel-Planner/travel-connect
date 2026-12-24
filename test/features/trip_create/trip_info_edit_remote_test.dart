@@ -38,6 +38,7 @@ import 'package:travel_connect/features/trip_create/state/trip_edit_controller.d
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import '../../support/fake_destination_order_repository.dart';
+import '../../support/trip_dates.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -296,19 +297,10 @@ Future<void> _toggleInterest(WidgetTester tester, String name) async {
   await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
 }
 
-/// Chọn khoảng ngày: hôm nay + [from] tới hôm nay + [to] (nhãn ngữ nghĩa tiếng Anh vì test không gắn delegate).
+/// Chọn khoảng ngày trong tấm lịch tháng: hôm nay + [from] tới hôm nay + [to].
 Future<void> _setDates(WidgetTester tester, int from, int to) async {
   await _tap(tester, find.text(L10n.dates));
-  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  Finder dayOf(DateTime d) => find.byWidgetPredicate((w) {
-    final label = w is Semantics ? (w.properties.label ?? '') : '';
-    return label.startsWith('${d.day}, ') && label.contains(months[d.month - 1]) && label.contains('${d.year}');
-  });
-  await tester.tap(dayOf(_day(from)).first);
-  await tester.pumpAndSettle();
-  await tester.tap(dayOf(_day(to)).first);
-  await tester.pumpAndSettle();
-  await _tap(tester, find.text(L10n.done).last);
+  await pickTripDates(tester, _day(from), _day(to));
 }
 
 /// Bỏ Hội An ở màn Chọn điểm đến (chạm chip đã chọn).
@@ -366,13 +358,13 @@ void main() {
 
     Map<String, dynamic> noIntercity() => _trip()..['intercityTransport'] = null;
 
-    testWidgets('TC-25 · intercityTransport null, chưa sửa: "Lưu thay đổi" mờ, quay lại không hỏi, không PATCH', (tester) async {
+    testWidgets('TC-25 · intercityTransport null, chưa sửa: "Lưu thay đổi" không hiện, quay lại không hỏi, không PATCH', (tester) async {
       final order = FakeDestinationOrderRepository();
       final rig = await _pump(tester, _Server(get: (_) => _ok(noIntercity())), order: order);
       expect(order.calls.single.transport, 'private_car');
       expect(find.text('Di chuyển 2 giờ'), findsOneWidget);
       expect(find.text('Xe máy'), findsOneWidget);
-      expect(_button(tester, L10n.saveChanges).onPressed, isNull);
+      expect(find.text(L10n.saveChanges), findsNothing);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -410,7 +402,7 @@ void main() {
     // Theo `order`: Đà Nẵng đứng trước Hội An.
     expect(tester.getTopLeft(find.text('Đà Nẵng')).dx, lessThan(tester.getTopLeft(find.text('Hội An')).dx));
     expect(find.text(L10n.saveForLater), findsNothing);
-    expect(_button(tester, L10n.saveChanges).onPressed, isNull);
+    expect(find.text(L10n.saveChanges), findsNothing);
   });
 
   testWidgets('TC-09 · đang tải: khung chờ, tiêu đề "Thông tin chuyến", chưa có nút', (tester) async {
@@ -584,7 +576,7 @@ void main() {
     expect(rig.adapter.patches, hasLength(1));
     expect(find.text('20.000.000 đ'), findsOneWidget);
     expect(find.text('12.000.000 đ'), findsNothing);
-    expect(_button(tester, L10n.saveChanges).onPressed, isNull);
+    expect(find.text(L10n.saveChanges), findsNothing);
 
     await _setPeople(tester);
     await _save(tester);
@@ -753,8 +745,8 @@ void main() {
 
     await _tap(tester, find.text(L10n.dates));
     expect(tester.takeException(), isNull);
-    expect(find.byType(DateRangePickerDialog), findsOneWidget);
-    Navigator.of(tester.element(find.byType(DateRangePickerDialog))).pop();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
 
     await _setBudget(tester, '12000000');
