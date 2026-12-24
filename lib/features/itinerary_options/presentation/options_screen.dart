@@ -232,41 +232,45 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
   }
 
   /// Đầu màn theo artboard: tiêu đề lớn, nút đóng tròn nền trắng bên phải, không thanh AppBar.
-  Widget _scaffold({required Widget title, required Widget body}) => Scaffold(
-    backgroundColor: AppColors.background,
-    body: SafeArea(
-      bottom: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 16, 8),
-            child: Row(
-              children: [
-                Expanded(child: title),
-                const SizedBox(width: 8),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    shape: BoxShape.circle,
-                    boxShadow: AppShadows.card,
+  Widget _scaffold({required Widget title, required Widget body}) => PopScope(
+    // Quay lại của máy khoá cùng lúc với nút đóng (BUG-026). `popUntil` của app không đi qua `PopScope`.
+    canPop: _choosing.value == null,
+    child: Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(child: title),
+                  const SizedBox(width: 8),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      shape: BoxShape.circle,
+                      boxShadow: AppShadows.card,
+                    ),
+                    child: IconButton(
+                      // Đang gửi Chọn thì không rời màn: máy chủ đã chọn mà máy chưa chép phương án.
+                      onPressed: _choosing.value == null ? () => Navigator.of(context).popUntil((r) => r.isFirst) : null,
+                      tooltip: 'Đóng, về Trang chủ',
+                      iconSize: 24,
+                      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                      // Màu ở IconButton để khi khoá (onPressed null) nút vẫn xám theo theme.
+                      color: AppColors.textPrimary,
+                      icon: const Icon(Icons.close),
+                    ),
                   ),
-                  child: IconButton(
-                    // Đang gửi Chọn thì không rời màn: máy chủ đã chọn mà máy chưa chép phương án.
-                    onPressed: _choosing.value == null ? () => Navigator.of(context).popUntil((r) => r.isFirst) : null,
-                    tooltip: 'Đóng, về Trang chủ',
-                    iconSize: 24,
-                    constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                    // Màu ở IconButton để khi khoá (onPressed null) nút vẫn xám theo theme.
-                    color: AppColors.textPrimary,
-                    icon: const Icon(Icons.close),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Expanded(child: body),
-        ],
+            Expanded(child: body),
+          ],
+        ),
       ),
     ),
   );
