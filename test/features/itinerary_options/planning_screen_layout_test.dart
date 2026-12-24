@@ -289,7 +289,8 @@ void main() {
       MaterialPageRoute<void>(builder: (_) => PlanningScreen(draft: job.draft, existingJob: job)),
     );
     await tester.pump();
-    expect(find.text('Bước 3/4'), findsOneWidget, reason: 'đúng bước ngay khung đầu');
+    // Khung đầu của route mới còn offstage (Navigator đo cho Hero).
+    expect(find.text('Bước 3/4', skipOffstage: false), findsOneWidget, reason: 'đúng bước ngay khung đầu');
     await rig.settle();
     expect(find.text('Bước 3/4'), findsOneWidget);
     expect(rig.repo.posts, 1);
@@ -353,7 +354,7 @@ void main() {
     // Một ở dưới tên nơi, một ở chi tiết.
     expect(find.text('4 người'), findsNWidgets(2));
     expect(find.textContaining(' đến '), findsNothing);
-    expect(find.textContaining(' đ', findRichText: true).evaluate().where((e) => (e.widget as Text).data!.endsWith('0 đ')), isEmpty);
+    expect(find.textContaining(RegExp(r'\d đ$')), findsNothing);
     await rig.close();
   });
 
@@ -399,16 +400,19 @@ void main() {
     final rig = _Rig(tester);
     rig.repo.getReplies.add(Ok(_job(status: PlanJobStatus.succeeded, optionCount: 2)));
     await rig.open(_draft(['Đà Lạt']));
-    await tester.pump(const Duration(seconds: 2));
+    // `open` đã đi 600 ms, lượt gửi ở mốc 100 ms: lần hỏi đầu rơi đúng sau 1500 ms nữa.
+    await tester.pump(const Duration(milliseconds: 1499));
+    expect(rig.repo.gets, 0);
+    await tester.pump(const Duration(milliseconds: 1));
     await tester.pump();
     expect(find.text('Có 2 phương án cho bạn'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 2500));
     await tester.pump();
-    expect(find.byType(OptionsScreen), findsNothing);
+    expect(find.byType(OptionsScreen, skipOffstage: false), findsNothing);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
-    expect(find.byType(OptionsScreen), findsOneWidget);
+    expect(find.byType(OptionsScreen, skipOffstage: false), findsOneWidget);
     await rig.close();
   });
 
@@ -423,7 +427,7 @@ void main() {
     await tester.tapAt(at);
     await tester.tapAt(at);
     await tester.pump();
-    expect(find.byType(OptionsScreen), findsOneWidget);
+    expect(find.byType(OptionsScreen, skipOffstage: false), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
     await tester.pump();
 
