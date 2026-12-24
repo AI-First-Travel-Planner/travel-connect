@@ -419,6 +419,10 @@ void main() {
       expect(find.text('3 ngày'), findsOneWidget);
       expect(find.text('2 người'), findsOneWidget);
       expect(find.text('Tiết kiệm'), findsOneWidget);
+
+      // RD-31 đã đóng thì bấm lần nữa mở lại được.
+      await _tap(tester, _homePlan);
+      expect(find.byType(TripInfoScreen), findsOneWidget);
     });
 
     testWidgets('TC-14 · chạm nhanh hai lần chỉ mở một RD-31', (tester) async {

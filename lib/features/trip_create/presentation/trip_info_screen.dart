@@ -538,7 +538,8 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
           _was = _draft.copy();
         });
         if (_action == _Action.plan) {
-          Navigator.of(context).push(MaterialPageRoute(
+          // RD-61 thay RD-31: quay lại không thấy form cũ nên không tạo được chuyến thứ hai.
+          Navigator.of(context).pushReplacement(MaterialPageRoute(
             builder: (_) => PlanningScreen(draft: _draft.copy(), serverTripId: trip.id),
           ));
         } else {

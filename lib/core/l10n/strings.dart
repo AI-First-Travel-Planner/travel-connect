@@ -41,8 +41,8 @@ abstract final class L10n {
   static const homeSeeTrips = 'Chuyến đi của tôi';
   static const homeTripSaved = 'Đã lưu lịch trình';
   static const homeIdeas = 'Thử một ý tưởng';
-  static const homeSharedPlans = 'Lịch trình mọi người đã đi';
-  static const homeUsePlan = 'Dùng lịch này';
+  static const homePromptFilled = 'Mình đã điền nơi đến. Phần kể thêm chưa gửi được cho AI.';
+  static const homePromptUnknown = 'Mình chưa nhận ra nơi đến, bạn chọn giúp nhé. Phần kể thêm chưa gửi được cho AI.';
 
   // Thông tin chuyến (RD-31)
   static const infoNewTrip = 'Chuyến đi mới';
@@ -119,8 +119,6 @@ abstract final class L10n {
   static const planningQuick = 'Thường mất dưới một phút';
   static const planningKeepUsing = 'Bạn cứ dùng app, xong mình báo';
   static const planningMinimize = 'Thu nhỏ, AI vẫn làm tiếp';
-  static const planningOptions = 'Mình có 3 phương án cho bạn!';
-  static const planningChoices = 'Xem 3 phương án';
   static const planningOtherTrip = 'AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé';
   static const planningDoneToast = 'đã có 3 phương án';
   static const planningFailedTitle = 'Chưa lên được lịch trình';
