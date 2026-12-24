@@ -855,5 +855,71 @@ void main() {
       expect(find.byType(ItineraryScreen), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
+
+    testWidgets('đang gửi: nút cờ khoá, không mở tấm báo; lỗi xong thì dùng lại được', (tester) async {
+      final rig = await sendingFromList(tester);
+      rig.repo.selectReplies.add(() => const Err(OfflineFailure()));
+
+      await rig.tap(find.byTooltip(L10n.optionsFlagTooltip));
+      expect(find.text(L10n.optionsFlagSend), findsNothing);
+
+      rig.repo.selectGate!.complete();
+      await rig.settle();
+      await rig.tap(find.byTooltip(L10n.optionsFlagTooltip));
+      expect(find.text(L10n.optionsFlagSend), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('lần gửi ném ngoại lệ: màn mở khoá, quay lại về Trang chủ', (tester) async {
+      final rig = _Rig(tester);
+      rig.repo.listReplies.add(() => Ok([_option(1)]));
+      rig.repo.selectReplies.add(() => throw StateError('hỏng'));
+      await rig.open();
+
+      // Ngoại lệ không ai bắt: gom ở zone riêng để còn kiểm được màn sau đó.
+      final errors = <Object>[];
+      await runZonedGuarded(() async {
+        await rig.choose(0);
+        await rig.tap(find.descendant(of: find.byType(Dialog), matching: find.text(L10n.optionsChoose)));
+      }, (error, _) => errors.add(error));
+      expect(errors, [isStateError]);
+
+      await rig.systemBack();
+      expect(find.byType(OptionsScreen), findsNothing);
+      expect(find.text('TRANG CHỦ'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('quá 60 giây rồi yêu cầu cũ mới thành công: không điều hướng, không báo đã lưu', (tester) async {
+      final rig = await sendingFromList(tester);
+      await tester.pump(const Duration(seconds: 61));
+      await rig.settle();
+      expect(find.text(_vi.stateErrorMessage), findsOneWidget);
+
+      rig.repo.selectGate!.complete();
+      await rig.settle();
+
+      expect(find.byType(OptionsScreen), findsOneWidget);
+      expect(find.byType(ItineraryScreen), findsNothing);
+      expect(find.text(L10n.optionsSaved), findsNothing);
+      expect(rig.job.trip.hasPlan, isFalse);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('hết phiên trong lúc đang khoá: popUntil vẫn đóng được màn', (tester) async {
+      final rig = await sendingFromList(tester);
+
+      // Như app.dart khi hết phiên.
+      rig.navigatorKey.currentState!.popUntil((route) => route.isFirst);
+      await rig.settle();
+      expect(find.byType(OptionsScreen, skipOffstage: false), findsNothing);
+      expect(find.text('TRANG CHỦ'), findsOneWidget);
+
+      rig.repo.selectGate!.complete();
+      await rig.settle();
+      expect(find.byType(ItineraryScreen), findsNothing);
+      expect(find.text(L10n.optionsSaved), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }
