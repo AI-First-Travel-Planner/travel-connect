@@ -946,6 +946,168 @@ abstract class AppLocalizations {
   /// **'Khám phá'**
   String get exploreTitle;
 
+  /// Tab đầu; chưa có quyền vị trí nên cố định một thành phố · TASK-090 §11 Q1.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đà Nẵng'**
+  String get exploreNearbyCity;
+
+  /// Khám phá · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dành cho bạn'**
+  String get exploreTabForYou;
+
+  /// Khám phá · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn bè'**
+  String get exploreTabFollowing;
+
+  /// Khám phá · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản đồ'**
+  String get exploreMap;
+
+  /// Khám phá · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm'**
+  String get exploreSearch;
+
+  /// Khám phá · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết bài để xem'**
+  String get exploreEmptyTitle;
+
+  /// Khám phá · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không còn bài nào quanh {city}.'**
+  String exploreEmptyNearby(String city);
+
+  /// Khám phá · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Check-in và chuyến đi công khai của mọi người sẽ hiện ở đây.'**
+  String get exploreEmptyForYou;
+
+  /// Khám phá · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn bè chưa có bài nào'**
+  String get exploreEmptyFollowingTitle;
+
+  /// Khám phá · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Những người bạn theo dõi chưa chia sẻ check-in hay lịch trình công khai. Theo dõi thêm người để tab này có nội dung.'**
+  String get exploreEmptyFollowingBody;
+
+  /// Khám phá · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã xem hết bài'**
+  String get exploreEnd;
+
+  /// Khám phá · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được thêm bài.'**
+  String get exploreMoreFailed;
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'{time}, {date}'**
+  String postCardWhenAt(String time, String date);
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia sẻ chuyến đi · {date}'**
+  String postCardSharedTrip(String date);
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuỳ chọn bài của {name}'**
+  String postCardOptions(String name);
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ảnh {index} của {name}'**
+  String postCardOpenPhoto(int index, String name);
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'{distance} km'**
+  String postCardDistance(String distance);
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} ngày'**
+  String postCardDays(int count);
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} điểm dừng'**
+  String postCardStops(int count);
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} người'**
+  String postCardPeople(int count);
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí của bài'**
+  String get postCardLocation;
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xác thực vị trí'**
+  String get postCardVerified;
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xác thực vị trí'**
+  String get postCardUnverified;
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bình luận'**
+  String get postCardComments;
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch sang tiếng Việt'**
+  String get postCardTranslate;
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã dịch từ {language}'**
+  String postCardTranslatedFrom(String language);
+
+  /// Thẻ bài · TASK-090.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem bản gốc'**
+  String get postCardShowOriginal;
+
   /// Tiêu đề màn · TASK-089.
   ///
   /// In vi, this message translates to:

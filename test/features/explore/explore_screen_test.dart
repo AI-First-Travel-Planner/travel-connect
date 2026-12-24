@@ -89,6 +89,9 @@ Finder _button(String label) => find.byWidgetPredicate((w) => w is AppIconButton
 int _tabIndex(WidgetTester tester) => tester.widget<TabBar>(find.byType(TabBar)).controller!.index;
 
 Future<void> _openTab(WidgetTester tester, String label) async {
+  // Phông của test rộng hơn phông thật nên hàng tab phải cuộn mới chạm được tab cuối.
+  await tester.ensureVisible(find.text(label));
+  await tester.pumpAndSettle();
   await tester.tap(find.text(label));
   await tester.pumpAndSettle();
 }
@@ -127,6 +130,21 @@ void main() {
     expect(_authors(tester), contains('Minh Anh'));
     await _openTab(tester, 'Dành cho bạn');
     expect(_ids(tester), contains('t1'));
+  });
+
+  testWidgets('AC-T090-2: tab mở lần đầu lúc đang ẩn vẫn có lại bài sau Hoàn tác', (tester) async {
+    await _pump(tester, _Repo(), height: 9000);
+    await tester.tap(_button('Tuỳ chọn bài của Minh Anh').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ẩn bài của Minh Anh'));
+    await tester.pumpAndSettle();
+
+    await _openTab(tester, 'Đà Nẵng');
+    expect(_authors(tester), isNot(contains('Minh Anh')));
+    await tester.tap(find.text('Hoàn tác'));
+    await tester.pumpAndSettle();
+
+    expect(_ids(tester), ['p5', 'p2', 'p6', 'p8', 'p1']);
   });
 
   testWidgets('§6.1: ẩn một bài thì chỉ bài đó biến mất, Hoàn tác được', (tester) async {

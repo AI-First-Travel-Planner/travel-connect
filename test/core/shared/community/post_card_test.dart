@@ -90,7 +90,7 @@ void main() {
   testWidgets('FR-T090-3: nút thông tin báo vị trí đã hoặc chưa xác thực', (tester) async {
     final repo = _repo();
     await _pump(tester, repo, await _post(repo, 'p3'));
-    await _tap(tester, _button('Vị trí của bài'));
+    await _tap(tester, find.byTooltip('Vị trí của bài'));
     expect(find.text('Đã xác thực vị trí'), findsOneWidget);
 
     await tester.tapAt(const Offset(5, 800));
@@ -99,7 +99,7 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await _pump(tester, repo, await _post(repo, 'p4'));
-    await _tap(tester, _button('Vị trí của bài'));
+    await _tap(tester, find.byTooltip('Vị trí của bài'));
     expect(find.text('Chưa xác thực vị trí'), findsOneWidget);
   });
 
@@ -136,7 +136,7 @@ void main() {
     expect(find.text('Chia sẻ chuyến đi · 12 thg 12'), findsOneWidget);
     expect(find.text('Đà Nẵng, Hội An'), findsOneWidget);
     expect(find.text('3 ngày · 21 điểm dừng · 2 người'), findsOneWidget);
-    expect(_button('Vị trí của bài'), findsNothing);
+    expect(find.byTooltip('Vị trí của bài'), findsNothing);
     expect(find.byKey(const ValueKey('postCardDot-0-on')), findsOneWidget);
 
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
