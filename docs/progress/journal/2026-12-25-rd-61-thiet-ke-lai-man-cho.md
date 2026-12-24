@@ -39,3 +39,6 @@
 - Chữ "Thử lại" trong băng báo đỏ đổi sang màu trắng, vì màu xanh mặc định khó đọc.
 - Type B chỉ sửa đúng các dòng B1–B9 ở phiếu §11.
 - Ghi nhận: Sang chốt "Thêm repository giả" → sửa thêm `test/trip_create_widget_test.dart` ngoài mục 12 của phiếu. Ca "nút lên lịch…" trước đây chạy với lượt gửi lỗi mà vẫn xanh vì màn cũ giữ tiêu đề cũ khi lỗi; nay có lượt giả đang chạy, giá trị kỳ vọng giữ nguyên.
+- Review lần 1: REQUEST CHANGES, hai lỗi đã sửa kèm test: viền tên lệch phần tô 2,26dp; kiểu thanh trạng thái tô đen cả thanh điều hướng của máy.
+- Kiểm sau sửa: `flutter analyze` sạch · `flutter test --coverage` 1417 đạt, 29 bỏ qua · toàn hệ 93,3%, bốn tệp màn chờ 100% ở lần đo trước khi sửa · `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
+- Còn thiếu: chạy tay một lượt thật trên máy thật, bản staging (phiếu §10), trước `/finish-task`.

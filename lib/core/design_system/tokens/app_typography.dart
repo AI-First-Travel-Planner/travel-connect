@@ -99,6 +99,8 @@ abstract final class AppTypography {
     height: 1.12,
     fontWeight: FontWeight.w700,
     letterSpacing: size * 0.01,
+    // Khai rõ để lớp viền (vẽ bằng `TextPainter`) và lớp tô (`Text`, gộp kiểu của Material) cùng đường gốc chữ.
+    leadingDistribution: TextLeadingDistribution.even,
   );
 
   /// Đưa giấy phép OFL của phông Phudu vào trang Giấy phép của app. Gọi một lần lúc khởi động.

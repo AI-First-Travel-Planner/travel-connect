@@ -168,6 +168,13 @@ class _PlanningScreenState extends State<PlanningScreen> {
     super.dispose();
   }
 
+  /// Chỉ đổi icon thanh trạng thái. `SystemUiOverlayStyle.light` còn tô đen thanh điều hướng của máy, và màn sau
+  /// không đặt lại nên giữ luôn màu đó.
+  static const _lightStatusBar = SystemUiOverlayStyle(
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+  );
+
   @override
   Widget build(BuildContext context) {
     final trip = _job.trip;
@@ -180,7 +187,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
         if (!didPop) _onBack();
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
+        value: _lightStatusBar,
         child: Scaffold(
           backgroundColor: AppIllustration.shadow,
           body: CustomMultiChildLayout(
