@@ -30,3 +30,6 @@ Ghi nhận: Sang chốt "Gỡ MockPlanner (B-12). Thêm địa điểm, rồi b�
 
 - Sửa theo review lần 1: dòng thứ tự giữ danh mục `autoDispose` sống cùng lỗi cũ; nay tải lại danh mục đang lỗi trước khi gửi chuyến và trước khi mở "Chọn điểm đến". "0 phút" đưa vào l10n. Đỏ ở `339403a`: 3 test (lưu, lên lịch, chọn điểm đến).
 - Kiểm sau sửa: `analyze` sạch; 1156 xanh, 25 bỏ qua; coverage toàn hệ 92.5%, tạo chuyến đi 95.7%; `check-android.sh devDebug` đạt.
+- Review TASK-083 lần 2 (1af5073, đã gộp main): APPROVE. 1177 test đạt, 25 bỏ qua; độ phủ toàn hệ 92,7%, tạo chuyến đi 95,7%, hồ sơ và xoá tài khoản 93,7%. Chưa thử máy thật, chưa có ca staging có token.
+- Việc còn: "Hồ Chí Minh", "TP.HCM" từ câu kể không khớp danh mục, cần BUG riêng.
+- Ghi nhận: Sang chốt "ok cả 3, bạn merge spec" → merge PR spec #130, #131, #132; push và mở PR app TASK-083; mở BUG riêng cho "Hồ Chí Minh"/"TP.HCM".
