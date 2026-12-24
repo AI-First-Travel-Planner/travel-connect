@@ -128,7 +128,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
                   likes: likeCountNow(profile, posts.value ?? const [], interactions),
                 ),
               _actions(following),
-              if (together.isNotEmpty) _TogetherCard(trips: together, onTap: _openTogether),
+              if (together.isNotEmpty) _TogetherCard(trips: together, onTap: () => _openTogether(together)),
               if (cities.isNotEmpty) _Cities(cities: cities),
             ],
           ),
@@ -236,8 +236,11 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
     if (listTop != null && _scroll.offset > listTop) _scroll.jumpTo(listTop);
   }
 
-  // Chưa có đường mở một chuyến của mình theo mã, nên mở danh sách chuyến.
-  void _openTogether() => ref.read(communityNavigatorProvider).openMyTrips(context);
+  /// Một chuyến chung thì mở thẳng chuyến đó, nhiều chuyến thì mở danh sách để chọn.
+  void _openTogether(List<TogetherTrip> trips) {
+    final navigator = ref.read(communityNavigatorProvider);
+    trips.length == 1 ? navigator.openMyTrip(context, trips.single.tripId) : navigator.openMyTrips(context);
+  }
 
   void _fail(Failure failure) => showCommunitySnack(context, communityFailureText(context, failure));
 
@@ -273,8 +276,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
     if (choice == null || !mounted) return;
     final trip = choice.trip;
     if (trip == null) {
-      // Chưa có đường vào màn tạo chuyến từ cộng đồng: mở danh sách chuyến, ở đó có nút tạo.
-      await ref.read(communityNavigatorProvider).openMyTrips(context);
+      await ref.read(communityNavigatorProvider).openCreateTrip(context);
       return;
     }
     // Giữ lại để Hoàn tác vẫn chạy khi đã rời trang.

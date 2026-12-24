@@ -21,6 +21,12 @@ abstract interface class CommunityNavigator {
   /// Danh sách chuyến của mình (RD-11).
   Future<void> openMyTrips(BuildContext context);
 
+  /// Lịch trình một chuyến của mình.
+  Future<void> openMyTrip(BuildContext context, String tripId);
+
+  /// Màn nhập thông tin chuyến mới (RD-31).
+  Future<void> openCreateTrip(BuildContext context);
+
   /// Màn chưa dựng thì mở màn chờ: RD-06, RD-02, RD-04, RD-03, RD-15, RD-56.
   Future<void> openPlace(BuildContext context, {required String placeId, required String name});
   Future<void> openExploreMap(BuildContext context);

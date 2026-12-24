@@ -50,10 +50,16 @@ class CommunityAvatar extends StatelessWidget {
         child: photo != null
             ? CommunityImage(photo: photo!)
             : Center(
-                child: Text(
-                  initials,
-                  textScaler: TextScaler.noScaling,
-                  style: AppTypography.label.copyWith(color: AppColors.onPrimaryContainer, fontSize: size * 0.36),
+                // Chữ tắt phóng theo cỡ ảnh, không theo cỡ chữ hệ thống.
+                child: SizedBox(
+                  height: size / 2,
+                  child: FittedBox(
+                    child: Text(
+                      initials,
+                      textScaler: TextScaler.noScaling,
+                      style: AppTypography.label.copyWith(color: AppColors.onPrimaryContainer),
+                    ),
+                  ),
                 ),
               ),
       ),

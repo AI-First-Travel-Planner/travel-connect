@@ -215,7 +215,7 @@ void main() {
     expect(find.text('Bạn chưa có chuyến nào sắp đi.'), findsOneWidget);
     await _tap(tester, find.text('Lên lịch với AI'));
 
-    expect(navigator.calls, ['my-trips']);
+    expect(navigator.calls, ['create-trip']);
   });
 
   testWidgets('máy chủ chưa mời được thì báo tính năng có ở bản sau', (tester) async {

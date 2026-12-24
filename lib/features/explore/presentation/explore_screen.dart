@@ -13,6 +13,7 @@ import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/presentation/post_card.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/theme/app_spacing.dart' show AppMetrics;
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
@@ -185,7 +186,7 @@ class _TabMarkPainter extends BoxPainter {
   void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
     final area = offset & configuration.size!;
     final mark = Rect.fromLTWH(area.center.dx - 14, area.bottom - 8, 28, 3);
-    canvas.drawRRect(RRect.fromRectAndRadius(mark, const Radius.circular(2)), Paint()..color = color);
+    canvas.drawRRect(RRect.fromRectAndRadius(mark, const Radius.circular(AppMetrics.pill)), Paint()..color = color);
   }
 }
 

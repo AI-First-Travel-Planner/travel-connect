@@ -230,7 +230,7 @@ void main() {
     await _tap(tester, find.text('Đi cùng bạn'));
     await _tap(tester, find.text('Đà Nẵng, Hội An'));
 
-    expect(navigator.calls, ['chat:u-minh-anh', 'my-trips', 'trip:t1']);
+    expect(navigator.calls, ['chat:u-minh-anh', 'my-trip:my-da-nang', 'trip:t1']);
   });
 
   testWidgets('TC-T092-8: cỡ chữ 130%, rộng 360 không tràn', (tester) async {

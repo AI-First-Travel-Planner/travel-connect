@@ -127,7 +127,9 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
           showCommunitySnack(context, context.l10n.sharedTripCopied);
         }
       case UseTripChoice.openCopy:
-        await ref.read(communityNavigatorProvider).openMyTrips(context);
+        final copiedTripId = trip.copiedTripId;
+        final navigator = ref.read(communityNavigatorProvider);
+        await (copiedTripId == null ? navigator.openMyTrips(context) : navigator.openMyTrip(context, copiedTripId));
       case UseTripChoice.adjust:
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AdjustTripScreen(trip: trip)));
     }

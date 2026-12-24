@@ -90,7 +90,7 @@ void main() {
     expect(find.text('Bạn đã chép lịch này'), findsOneWidget);
     await tester.tap(find.text('Mở chuyến đã chép'));
     await tester.pumpAndSettle();
-    expect(navigator.calls, ['my-trips']);
+    expect(navigator.calls, ['my-trip:copy-t1']);
   });
 
   testWidgets('AC-T093-3: ngày gốc đã qua thì để trống, thiếu ngày hoặc ngân sách thì khoá nút', (tester) async {
