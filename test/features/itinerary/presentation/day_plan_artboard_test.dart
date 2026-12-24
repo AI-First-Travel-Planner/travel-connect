@@ -23,7 +23,8 @@ import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dar
 import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_plan_days.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
-import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
+
+import '../../../support/sample_plan.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -186,7 +187,7 @@ Trip _savedTrip(AppState state) {
     people: 2,
   );
   final trip = state.addTrip(draft);
-  state.savePlan(trip, MockPlanner.plan(draft).first);
+  state.savePlan(trip, samplePlan(draft).first);
   return trip;
 }
 
@@ -376,9 +377,9 @@ void main() {
       people: 2,
     );
     final job = PlanningJob(draft: draft, trip: state.addTrip(draft))
-      ..options = MockPlanner.plan(draft)
+      ..options = samplePlan(draft)
       ..done = true;
-    await tester.pumpWidget(_host(DetailScreen(job: job, optionIndex: 0), state: state));
+    await tester.pumpWidget(_host(DetailScreen(job: job, optionIndex: 0, onChoose: () {}), state: state));
     await tester.pumpAndSettle();
 
     expect(find.byType(AppBar), findsNothing);

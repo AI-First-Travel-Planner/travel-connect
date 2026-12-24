@@ -9,10 +9,10 @@ import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
-import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import 'support/legacy_trip_overrides.dart';
+import 'support/sample_plan.dart';
 
 /// Chuyến 2 ngày: 20/12 và 21/12/2026.
 final _start = DateTime(2026, 12, 20);
@@ -26,7 +26,7 @@ AppState _stateWithTrip() {
     people: 2,
   );
   final trip = state.addTrip(draft);
-  state.savePlan(trip, MockPlanner.plan(draft).first);
+  state.savePlan(trip, samplePlan(draft).first);
   return state;
 }
 
