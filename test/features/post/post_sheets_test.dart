@@ -108,7 +108,7 @@ void main() {
     await open(tester, comments);
     double offset() => tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
     final before = offset();
-    await tester.tap(iconButton('Đóng'));
+    await tester.tap(find.byKey(const ValueKey('sheet-handle')));
     await tester.pumpAndSettle();
     expect(find.text('2 bình luận'), findsNothing);
     expect(offset(), before);
@@ -123,7 +123,7 @@ void main() {
     expect(find.text('Hoàn tác').hitTestable(), findsOneWidget);
     expect(tester.getBottomLeft(find.byType(SnackBar)).dy, lessThanOrEqualTo(tester.getTopLeft(find.byType(TextField)).dy));
 
-    await tester.tap(iconButton('Đóng'));
+    await tester.tap(find.byKey(const ValueKey('sheet-handle')));
     await tester.pumpAndSettle();
     expect(repo.deleted, ['p4.new0']);
   });
@@ -132,7 +132,7 @@ void main() {
     await open(tester, comments);
     tester.view.viewInsets = const FakeViewPadding(bottom: 320);
     await tester.pumpAndSettle();
-    expect(tester.getBottomLeft(find.byType(TextField)).dy, lessThanOrEqualTo(844 - 320));
+    expect(tester.getBottomLeft(find.byType(TextField)).dy, inInclusiveRange(844 - 320 - 24, 844 - 320));
     expect(tester.takeException(), isNull);
   });
 

@@ -96,6 +96,7 @@ void main() {
   Finder row(String id) => find.byKey(ValueKey('comment-$id'));
   Finder inRow(String id, String text) => find.descendant(of: row(id), matching: find.text(text));
   Finder iconButton(String label) => find.byWidgetPredicate((w) => w is AppIconButton && w.label == label);
+  IconButton sendButton(WidgetTester tester) => tester.widget<IconButton>(find.byType(IconButton));
   String draft(WidgetTester tester) => tester.widget<TextField>(find.byType(TextField)).controller!.text;
   int count(WidgetTester tester, FeedPost p) =>
       ProviderScope.containerOf(tester.element(find.byType(MaterialApp))).read(communityInteractionsProvider).commentCount(p);
@@ -103,7 +104,7 @@ void main() {
   Future<void> send(WidgetTester tester, String text) async {
     await tester.enterText(find.byType(TextField), text);
     await tester.pump();
-    await tester.tap(iconButton('Gửi'));
+    await tester.tap(find.byTooltip('Gửi'));
     await tester.pumpAndSettle();
   }
 
@@ -139,10 +140,10 @@ void main() {
 
   testWidgets('ô chỉ có khoảng trắng thì khoá nút gửi, tối đa 300 ký tự', (tester) async {
     await open(tester, 'p4');
-    expect(tester.widget<AppIconButton>(iconButton('Gửi')).onPressed, isNull);
+    expect(sendButton(tester).onPressed, isNull);
     await tester.enterText(find.byType(TextField), '   ');
     await tester.pump();
-    expect(tester.widget<AppIconButton>(iconButton('Gửi')).onPressed, isNull);
+    expect(sendButton(tester).onPressed, isNull);
     await tester.enterText(find.byType(TextField), 'a' * 320);
     await tester.pump();
     expect(draft(tester), hasLength(300));
@@ -182,7 +183,7 @@ void main() {
     expect(repo.deleted, ['p4.new0']);
     expect(find.text('Đã xoá bình luận'), findsNothing);
 
-    await tester.pageBack();
+    Navigator.of(tester.element(find.byType(CommentThread))).pop();
     await tester.pumpAndSettle();
     expect(repo.deleted, ['p4.new0']);
   });
@@ -222,7 +223,7 @@ void main() {
     expect(find.textContaining('mạng'), findsOneWidget);
 
     repo.failWith = null;
-    await tester.tap(iconButton('Gửi'));
+    await tester.tap(find.byTooltip('Gửi'));
     await tester.pumpAndSettle();
 
     expect(repo.keys, hasLength(2));

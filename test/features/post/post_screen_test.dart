@@ -13,14 +13,14 @@ import 'package:travel_connect/features/post/presentation/post_screen.dart';
 
 import '../../support/fake_community_navigator.dart';
 
-/// Trả [override] thay cho bài trong dữ liệu mẫu, để thử bài của mình và field thiếu.
+/// Trả [stub] thay cho bài trong dữ liệu mẫu, để thử bài của mình và field thiếu.
 class _Repository extends MockCommunityRepository {
   _Repository() : super(latency: Duration.zero);
 
-  FeedPost? override;
+  FeedPost? stub;
 
   @override
-  Future<Result<FeedPost>> fetchPost(String postId) async => override == null ? super.fetchPost(postId) : Ok(override!);
+  Future<Result<FeedPost>> fetchPost(String postId) async => stub == null ? super.fetchPost(postId) : Ok(stub!);
 }
 
 void main() {
@@ -66,7 +66,8 @@ void main() {
       ProviderScope.containerOf(tester.element(find.byType(MaterialApp))).read(communityInteractionsProvider);
 
   Future<void> tapVisible(WidgetTester tester, Finder finder) async {
-    await tester.ensureVisible(finder);
+    // Giữa màn, để không nằm dưới thanh trên cố định.
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
     await tester.pumpAndSettle();
     await tester.tap(finder);
     await tester.pumpAndSettle();
@@ -90,7 +91,7 @@ void main() {
   });
 
   testWidgets('field thiếu thì ẩn, địa chỉ báo chưa xác định', (tester) async {
-    repo.override = CheckinPost(
+    repo.stub = CheckinPost(
       id: 'p4',
       author: const AuthorRef(accountId: 'u-thu-ha', displayName: 'Thu Hà'),
       place: const PostPlace(placeId: 'x', name: 'Quán nhỏ'),
@@ -106,7 +107,7 @@ void main() {
   });
 
   testWidgets('bài của mình: không Theo dõi, không Thêm vào chuyến, không Tuỳ chọn', (tester) async {
-    repo.override = CheckinPost(
+    repo.stub = CheckinPost(
       id: 'p4',
       author: const AuthorRef(accountId: 'me', displayName: 'Bạn'),
       place: const PostPlace(placeId: 'x', name: 'Quán nhỏ'),
@@ -151,6 +152,13 @@ void main() {
     await tapVisible(tester, action('Bình luận, 4'));
     expect(tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus, isTrue);
     expect(tester.getTopLeft(find.byKey(const ValueKey('comment-p2.0'))).dy, lessThan(600));
+  });
+
+  testWidgets('bàn phím không che ô viết ở bài đầy đủ', (tester) async {
+    await open(tester, 'p2');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(find.byType(TextField)).dy, inInclusiveRange(844 - 320 - 24, 844 - 320));
   });
 
   testWidgets('ẩn bài thì về màn trước, Hoàn tác đưa lại', (tester) async {

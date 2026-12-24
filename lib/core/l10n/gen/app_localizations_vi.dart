@@ -505,6 +505,181 @@ class AppLocalizationsVi extends AppLocalizations {
   String get postTitle => 'Bình luận';
 
   @override
+  String get postClose => 'Đóng';
+
+  @override
+  String get postBack => 'Quay lại';
+
+  @override
+  String get postLikeLabel => 'Thích bài';
+
+  @override
+  String get postReportLabel => 'Báo cáo bài';
+
+  @override
+  String postCommentsButton(int count) {
+    return 'Bình luận, $count';
+  }
+
+  @override
+  String postPhotoLabel(String place) {
+    return 'Ảnh chụp tại $place';
+  }
+
+  @override
+  String get postAddressUnknown => 'Địa chỉ: chưa xác định';
+
+  @override
+  String postDistance(String km) {
+    return '$km km';
+  }
+
+  @override
+  String postRatingCount(String count) {
+    return '($count)';
+  }
+
+  @override
+  String postMarksLabel(String name) {
+    return 'Điểm $name chấm';
+  }
+
+  @override
+  String get postMarkFood => 'Đồ ăn';
+
+  @override
+  String get postMarkPrice => 'Giá cả';
+
+  @override
+  String get postMarkSpace => 'Không gian';
+
+  @override
+  String get postMarkService => 'Dịch vụ';
+
+  @override
+  String get postGone => 'Bài này không còn nữa';
+
+  @override
+  String get postAddToTrip => 'Thêm vào chuyến đi';
+
+  @override
+  String get postPickTripTitle => 'Thêm vào chuyến nào?';
+
+  @override
+  String get postTripHasPlace => 'Đã có nơi này';
+
+  @override
+  String get postNoTrips => 'Bạn chưa có chuyến nào sắp đi.';
+
+  @override
+  String get postPlanWithAi => 'Lên lịch với AI';
+
+  @override
+  String postPlaceAdded(String trip) {
+    return 'Đã thêm vào chuyến $trip, phần Chưa xếp giờ';
+  }
+
+  @override
+  String get postSendTitle => 'Gửi cho ai?';
+
+  @override
+  String postSendGroup(int count) {
+    return 'Nhóm $count người';
+  }
+
+  @override
+  String get postSendFriend => 'Bạn bè';
+
+  @override
+  String get postSendEmpty => 'Chưa có ai để gửi.';
+
+  @override
+  String get postCopyLink => 'Chép link';
+
+  @override
+  String get postSendOther => 'Gửi cách khác';
+
+  @override
+  String get postSend => 'Gửi';
+
+  @override
+  String postSendMany(int count) {
+    return 'Gửi $count nơi';
+  }
+
+  @override
+  String postSentOne(String name) {
+    return 'Đã gửi cho $name';
+  }
+
+  @override
+  String postSentMany(int count) {
+    return 'Đã gửi tới $count nơi';
+  }
+
+  @override
+  String commentCountTitle(int count) {
+    return '$count bình luận';
+  }
+
+  @override
+  String get commentEmptyTitle => 'Chưa có bình luận nào';
+
+  @override
+  String get commentEmptyLine => 'Chưa có bình luận nào.';
+
+  @override
+  String get commentReply => 'Trả lời';
+
+  @override
+  String get commentDelete => 'Xoá';
+
+  @override
+  String get commentDeleted => 'Đã xoá bình luận';
+
+  @override
+  String commentLikeLabel(String name) {
+    return 'Thích bình luận của $name';
+  }
+
+  @override
+  String get commentHint => 'Viết bình luận';
+
+  @override
+  String get commentSend => 'Gửi';
+
+  @override
+  String commentReplyingTo(String name) {
+    return 'Trả lời $name';
+  }
+
+  @override
+  String get commentReplyingToMine => 'Trả lời bình luận của bạn';
+
+  @override
+  String get commentStopReply => 'Thôi trả lời';
+
+  @override
+  String get commentJustNow => 'Vừa xong';
+
+  @override
+  String commentDate(int day, int month) {
+    return '$day thg $month';
+  }
+
+  @override
+  String commentDateTime(String time, String date) {
+    return '$time, $date';
+  }
+
+  @override
+  String get commentReportTitle => 'Báo cáo bình luận này?';
+
+  @override
+  String get commentReportBody =>
+      'Bình luận sẽ được gửi đi kiểm duyệt và ẩn khỏi máy bạn. Người viết không biết ai báo cáo.';
+
+  @override
   String get personTitle => 'Trang cá nhân';
 
   @override
