@@ -5,10 +5,10 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-16 | A | 24/12 | `lib/` còn 6 file dữ liệu giả: 4 file `fake_*` (chỉ test dùng) và `lib/core/mock/` (`trip_list_controller.dart` còn đọc `mock_scenario.dart`). Fake chỉ được nằm trong `test/` | Quy ước không giả/mock trong app | Sang | Mở · chờ chốt nhánh dọn riêng |
 | B-15 | EXT | 23/12 | Staging chưa có `POST /planner/plan-jobs/{jobId}/cancel` (plan.md §2.3); kiểm `/v3/api-docs` 23/12 | Nút Huỷ ở màn chờ RD-61 | Sang + Backend | Mở · journal `2026-12-23-egm-drift-report-chuyen-di.md` |
 | B-14 | EXT | 23/12 | Staging chưa có `POST /trip/trips/from-narrative` (trip.md §2.3); kiểm `/v3/api-docs` 23/12 | Tạo chuyến từ câu kể, Trang chủ RD-01 | Sang + Backend | Mở · journal `2026-12-23-egm-drift-report-chuyen-di.md` |
 | B-13 | EXT | 23/12 | Backend chưa có field `note`, `budgetVnd`, `backup`, `kind`… của hoạt động và route sửa từng thao tác (RD `itinerary.md` §2.4–2.8, §2.19). Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md`; cần thêm dòng ESC ở travel-spec | Sửa lịch trình thật (plan 1.2), RD-57c/f/h | Sang + Backend TL | Mở · travel-backend issue #114 |
-| B-12 | A | 22/12 | App còn mock trong `lib/`: `MockPlanner` (phương án, `wishes` ở RD-62), luồng dữ liệu giả khi job không có `jobId`. Sang chốt 22/12 gỡ bằng phiếu riêng; fake chỉ còn trong `test/` | Quy ước không giả/mock trong app | Sang | Mở · cần viết phiếu, cấp số lúc viết |
 | B-11 | DEC | 22/12 | Thành viên, vai trò chuyến (`collab.md` §2.1) nằm ở `lib/features/trip_collab/` (TASK-037); RD-22 cần dùng chung ⇒ phải chuyển lên `lib/core/shared/trip_members/` | "Bạn" ở RD-22, ẩn nút cho Người xem (TASK-045 Q1, 046 Q2, 047 Q1) | Sang | Mở · cần quyết khi viết lại TASK-037 hoặc phiếu riêng |
 | B-10 | DEC | 22/12 | Hai lối vào RD-22 chưa phiếu nào nhận: mục "Chi tiêu" ở menu nút cộng RD-63l (`day_plan_view.dart`, TASK-032 sở hữu) và "Ghi vào Chi tiêu" ở RD-50m (phiếu RD-50 chờ package camera) | Ghi chi từ lịch trình, từ check-in | Sang | Mở · cấp số khi viết phiếu (TASK-045 §11 Q6) |
 | B-09 | DEC | 22/12 | AC-CD-54.3 phần "Đặt ngân sách cả chuyến" (`trip.md` §2.5 PATCH `spendingBudgetVnd`) chưa phiếu nào nhận; TASK-045 chỉ làm phần hiện ngân sách. Cần viết phiếu, cấp số lúc viết | Nút "Đặt ngân sách" ở RD-22 | Sang | Mở · Sang chốt 22/12 ghi ở đây + TASK-045 §11 |
@@ -19,4 +19,5 @@
 | B-04 | DEC | 23/10 | Rule 02 đã điền (E01, E05); rule 03, 05 còn `<điền>` (cây `lib/`, lệnh Flutter) | Audit harness | Mobile TL | Mở · hạn trước khi dựng khung app |
 | B-05 | DEC | 27/10 | Chưa thấy kết quả spike ADR-E01 (Flutter, bản release obfuscate trên Android 8 và 15/16, soi merged manifest) | Dựng khung app, bản APK thử | Mobile TL | Mở · hạn trước khi dựng khung app |
 | B-06 | B | 11/12 | `place-api` chưa có field ảnh địa điểm; mockup SCR-16 (phương án A) cần ảnh từng nơi. Chưa có thì hiện ô biểu tượng | Ảnh trong lịch trình | Chủ dự án + Backend | Mở · cần CR contract |
+| B-12 | A | 22/12 | `MockPlanner` và luồng giả khi job thiếu `jobId` đã gỡ (TASK-083, 084, 085) | — | Sang | Đóng 24/12 · journal `2026-12-24-task-085-xoa-mock-planner.md` |
 | B-01 | DEC | 23/10 | Stack app chưa chốt (ADR-E01) | Mọi task code | Mobile TL | Đóng 26/10 · ADR-E01 `Accepted` (Sang duyệt) |

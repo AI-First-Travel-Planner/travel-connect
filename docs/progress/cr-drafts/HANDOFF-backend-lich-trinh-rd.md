@@ -74,6 +74,13 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 - **Danh sách lịch chia sẻ cho Trang chủ.** Màn cần: RD-01, mục "Lịch trình mọi người đã đi". Backend có đọc theo hồ sơ (`/community/profiles/{id}/shared-trips`), theo nơi (`/community/places/{id}/shared-trips`) và tạo bản sao (`POST /community/shared-trips/{id}/copies`), chưa thấy danh sách công khai chung. Hỏi backend: `GET /community/feed` có dùng cho mục này được không, hay cần route riêng trả tên lịch, ảnh, số ngày, số điểm dừng, người đăng.
 - **Huỷ lượt AI (B-15).** Màn cần: RD-61. Đặc tả `docs/rd-spec/api-contracts/plan.md` §2.3; contract đang ký đã gỡ route này ở v0.10. Có route thì viết phiếu riêng thêm nút Huỷ.
 
+## E. Mong muốn khi lên lịch lại (TASK-085 §13)
+
+**Trạng thái: chờ Sang duyệt trước khi gửi.**
+
+- **Mong muốn khi lên lịch lại.** Màn cần: RD-62d. Hiện có: `POST /planner/trips/{tripId}/plan-jobs` nhận `{}`. Cần thêm hai field tuỳ chọn theo `docs/rd-spec/api-contracts/plan.md` §2.1: `adjustments` (0 đến 5 giá trị: `more_relaxed`, `less_travel`, `cheaper`, `more_food`, `more_outdoor`) và `extraNarrative`. Không gửi thì chạy như hiện nay. Có rồi thì mở phiếu dựng lại tấm chọn.
+- **Chỉnh sửa đi theo phương án khi chọn** (AC-AI-20.3): đã nằm ở B-13, chỉ dẫn chiếu.
+
 ## Bổ sung từ TASK-032 (thêm địa điểm vào lịch) · chờ Sang duyệt
 
 > Đối chiếu trên `travel-backend` `47385e4`. App đã ghi lịch bằng `PUT …/itinerary/activities` và tìm nơi bằng `GET /place/destinations/{destinationId}/places`; các phần dưới chưa có đường nào trên staging.

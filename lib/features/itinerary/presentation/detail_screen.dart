@@ -2,22 +2,19 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/app_state.dart';
-import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
-import '../../../core/widgets/app_widgets.dart';
 import 'day_plan_view.dart';
 
 /// Lịch từng ngày của phương án đang xem, trước khi chọn (RD-63, trạng thái detail).
 class DetailScreen extends StatefulWidget {
-  const DetailScreen({super.key, required this.job, required this.optionIndex, this.onChoose, this.choosing});
+  const DetailScreen({super.key, required this.job, required this.optionIndex, required this.onChoose, this.choosing});
 
   final PlanningJob job;
   final int optionIndex;
 
-  /// Đường chọn của màn mở RD-63e, chỉ có với lượt trên máy chủ (BUG-024): khi đó mọi thao tác sửa bị khoá vì
-  /// lựa chọn gửi đi không mang theo chỉnh sửa. `null` là dữ liệu giả: lưu và sửa trên máy.
-  final VoidCallback? onChoose;
+  /// Đường chọn của màn mở RD-63e (BUG-024). Lựa chọn gửi đi không mang theo chỉnh sửa nên mọi thao tác sửa bị khoá.
+  final VoidCallback onChoose;
 
   /// Khác `null` trong lúc đang gửi lựa chọn.
   final ValueListenable<int?>? choosing;
@@ -28,21 +25,6 @@ class DetailScreen extends StatefulWidget {
 
 class _DetailScreenState extends State<DetailScreen> {
   late final PlanOption _option = widget.job.options[widget.optionIndex];
-
-  void _choose() {
-    showAppDialog(
-      context: context,
-      title: '${L10n.optionsPickTitle} “${_option.name}”?',
-      message: L10n.optionsPickBody,
-      cancel: L10n.optionsReview,
-      confirm: L10n.optionsChoose,
-    ).then((ok) {
-      if (ok != true || !mounted) return;
-      AppScope.read(context).savePlan(widget.job.trip, _option);
-      Navigator.of(context).popUntil((r) => r.isFirst);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.optionsSaved)));
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,8 +48,8 @@ class _DetailScreenState extends State<DetailScreen> {
       start: trip.start,
       people: trip.people ?? widget.job.draft.people ?? 1,
       saved: false,
-      serverBacked: widget.onChoose != null,
-      onChoose: widget.onChoose ?? _choose,
+      serverBacked: true,
+      onChoose: widget.onChoose,
       choosing: busy,
     );
   }
