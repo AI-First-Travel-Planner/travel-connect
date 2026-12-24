@@ -73,3 +73,14 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 - **Tạo chuyến từ câu kể (B-14).** Màn cần: RD-01. Đặc tả đã có ở `docs/rd-spec/api-contracts/trip.md` §2.3 `POST /trip/trips/from-narrative`; staging chưa có. Có rồi thì câu kể tạo chuyến và lượt AI ngay, bỏ bước RD-31.
 - **Danh sách lịch chia sẻ cho Trang chủ.** Màn cần: RD-01, mục "Lịch trình mọi người đã đi". Backend có đọc theo hồ sơ (`/community/profiles/{id}/shared-trips`), theo nơi (`/community/places/{id}/shared-trips`) và tạo bản sao (`POST /community/shared-trips/{id}/copies`), chưa thấy danh sách công khai chung. Hỏi backend: `GET /community/feed` có dùng cho mục này được không, hay cần route riêng trả tên lịch, ảnh, số ngày, số điểm dừng, người đăng.
 - **Huỷ lượt AI (B-15).** Màn cần: RD-61. Đặc tả `docs/rd-spec/api-contracts/plan.md` §2.3; contract đang ký đã gỡ route này ở v0.10. Có route thì viết phiếu riêng thêm nút Huỷ.
+
+## G. Danh mục điểm đến còn thiếu (BUG-025)
+
+**Trạng thái: Sang chốt đưa vào handoff 24/12, chưa gửi.**
+
+- **Màn cần:** RD-01 (câu kể), RD-31 (chọn điểm đến), RD-62, RD-63.
+- **Hiện có:** danh mục chỉ có 6 điểm đến: Đà Nẵng, Hội An, Đà Lạt, Hà Nội, Vũng Tàu, TP.HCM (`V5__trip.sql`, `travel-backend` `origin/main` 47385e4; chưa đối chiếu trực tiếp staging).
+- **Cần thêm 11 nơi app đã đọc được từ câu kể:** Huế, Nha Trang, Hà Tiên, Sa Pa, Ninh Bình, Hạ Long, Quy Nhơn, Phan Thiết, Cần Thơ, Phú Quốc, Lý Sơn.
+- **Dữ liệu đi kèm mỗi nơi:** địa điểm tham quan, quán ăn, chỗ ở đủ để AI lên lịch; thời gian đi lại giữa các điểm đến (`destination-order`).
+- **Đề nghị trả lời:** thứ tự và thời điểm nạp từng nơi.
+- **Trong lúc chờ:** nơi chưa có trong danh mục thì không tạo chuyến được; app không tự đoán `id`.
