@@ -80,14 +80,14 @@ void main() {
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(seconds: 2));
       await tester.pump();
-      expect(find.text(L10n.planningReady), findsNothing, reason: 'giây ${(i + 1) * 2}');
+      expect(find.textContaining('phương án cho bạn'), findsNothing, reason: 'giây ${(i + 1) * 2}');
       expect(state.isPlanning, isTrue);
     }
     expect(state.trips, isEmpty);
 
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
-    expect(find.text(L10n.planningReady), findsWidgets);
+    expect(find.text('Có 3 phương án cho bạn'), findsOneWidget);
     expect(state.trips, isEmpty);
     await tester.pumpWidget(const SizedBox());
   });
@@ -108,7 +108,7 @@ void main() {
     expect(state.results, isNotNull);
     expect(state.results!.jobId, 'job-1');
     expect(state.trips, isEmpty);
-    await tester.pump(const Duration(milliseconds: 1800));
+    await tester.pump(const Duration(milliseconds: 2600));
     await tester.pumpWidget(const SizedBox());
   });
 }

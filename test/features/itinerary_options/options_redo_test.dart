@@ -338,7 +338,7 @@ void main() {
     rig.planner.startReplies.add(() => Ok(_planJob(_jobA, status: PlanJobStatus.succeeded)));
     await rig.pumpApp();
     await rig.push(PlanningScreen(draft: _draft('Đà Nẵng'), serverTripId: _tripA));
-    await tester.pump(const Duration(milliseconds: 1800));
+    await tester.pump(const Duration(milliseconds: 2600));
     await rig.settle();
     expect(find.byType(OptionsScreen), findsOneWidget);
 

@@ -513,7 +513,7 @@ void main() {
       expect((rig.server.posts.single.data as Map)['destinationIds'], [_daNang, _hoiAn]);
       expect(rig.planner.starts, [_tripId]);
 
-      await _tapFrames(tester, find.widgetWithText(AppButton, L10n.planningMinimize));
+      await _tapFrames(tester, find.byTooltip(L10n.planningMinimize));
 
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(_anyTripInfo, findsNothing);
@@ -813,7 +813,7 @@ void main() {
     Future<_Rig> toOptions(WidgetTester tester) async {
       final rig = await _toPlanning(tester, status: PlanJobStatus.succeeded);
       await tester.pump(const Duration(seconds: 2));
-      await tester.pump(const Duration(milliseconds: 1800));
+      await tester.pump(const Duration(milliseconds: 2600));
       await _frames(tester);
       expect(find.byType(OptionsScreen), findsOneWidget);
       return rig;
@@ -861,7 +861,7 @@ void main() {
       await _fillDatesAndBudget(tester);
       await _tapFrames(tester, _planAi);
       await tester.pump(const Duration(seconds: 2));
-      await tester.pump(const Duration(milliseconds: 1800));
+      await tester.pump(const Duration(milliseconds: 2600));
       await _frames(tester);
       expect(find.byType(OptionsScreen), findsOneWidget);
       final getsBeforeBack = rig.server.listGets;
