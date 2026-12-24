@@ -271,10 +271,11 @@ void main() {
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    Navigator.of(tester.element(find.byType(PlanningScreen))).pop();
-    await tester.pumpAndSettle();
-
-    await _back(tester);
+    // TASK-084 (Type B5): RD-61 thay RD-31, nên quay lại từ màn chờ là về thẳng màn đã mở RD-31.
+    expect(find.byType(PlanningScreen), findsOneWidget);
+    expect(find.byType(TripInfoScreen, skipOffstage: false), findsNothing);
+    await _systemBack(tester);
+    expect(find.text('Mở'), findsOneWidget);
 
     expect(find.text(_title), findsNothing);
     expect(find.byType(TripInfoScreen), findsNothing);
