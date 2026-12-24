@@ -210,7 +210,7 @@ flowchart TD
 | Mã | Quy tắc | Nguồn |
 |---|---|---|
 | R-04.1 | Bắt buộc: điểm đến, ngày đi và về, ngân sách. Còn lại tuỳ chọn, để trống thì lấy từ hồ sơ du lịch (R-01.7) | F-17, F-07 |
-| R-04.2 | Giờ di chuyển ước tính theo đường bộ, làm tròn 15 phút. Thứ tự đang có đã ngắn nhất thì giữ. Nơi không có toạ độ thì ghi "chưa xác định" | F-18, man-31 |
+| R-04.2 | Giờ di chuyển ước tính theo phương tiện giữa các thành phố đã chọn, làm tròn 15 phút; chưa chọn thì tính theo ô tô cá nhân. Câu ghi: ô tô cá nhân, xe khách là "theo đường bộ", máy bay là "theo máy bay", tàu hoả là "theo tàu hoả". Thứ tự đang có đã ngắn nhất thì giữ. Nơi không có toạ độ thì ghi "chưa xác định" | F-18, man-31 |
 | R-04.3 | Lưu chuyến không cần lên lịch ngay. Chuyến nằm ở danh sách với nhãn "Chưa có lịch trình" | F-17, man-61 |
 | R-04.4 | Đổi điểm đến hoặc ngày khi đã có lịch thì không tự đổi lịch trình: giữ lịch, gắn banner "chưa khớp" tới khi lên lịch lại hoặc tự chỉnh | F-23, man-31 |
 | R-04.5 | Còn phương án chờ chọn mà sửa thông tin thì các phương án đó bị bỏ, phải hỏi trước | F-23, RD-31l |

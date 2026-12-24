@@ -23,6 +23,9 @@ import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/core/widgets/state_view.dart' show stateViewSkeletonDelay;
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
+import 'package:travel_connect/features/trip_create/state/destination_order_controller.dart';
+
+import '../../support/fake_destination_order_repository.dart';
 
 class _Adapter implements HttpClientAdapter {
   _Adapter(this.handler);
@@ -78,6 +81,8 @@ Future<_Adapter> _pump(WidgetTester tester, Widget home, FutureOr<ResponseBody> 
     destinationCatalogRepositoryProvider.overrideWith(
       (ref) => RemoteDestinationCatalogRepository(api: DestinationApi(client)),
     ),
+    // TASK-083: máy chủ chưa đủ dữ liệu thứ tự; repository giả để adapter chỉ đếm request danh mục.
+    destinationOrderRepositoryProvider.overrideWithValue(FakeDestinationOrderRepository((_, _) => insufficient())),
   ];
   await tester.pumpWidget(
     appRoot(
