@@ -96,9 +96,14 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
     if (ok != true || !mounted) return;
 
     setState(() => _choosing.value = index);
-    final result = await _controller.select(_job.serverTripId!, option);
+    final Result<void> result;
+    try {
+      result = await _controller.select(_job.serverTripId!, option);
+    } finally {
+      // Ngoại lệ cũng phải mở khoá, không thì quay lại bị chặn mãi (BUG-026).
+      if (mounted) setState(() => _choosing.value = null);
+    }
     if (!mounted) return;
-    setState(() => _choosing.value = null);
     final messenger = ScaffoldMessenger.of(context);
     switch (result) {
       case Ok():
@@ -289,7 +294,8 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
           onOpen: () => i == _selected ? _openDetail(i) : setState(() => _selected = i),
           onChoose: _choosing.value == null ? () => _confirm(i) : null,
           onView: () => _openDetail(i),
-          onFlag: () => _flag(i),
+          // Báo gặp 410 sẽ mở "Mở lại chuyến" và đóng màn trước khi có kết quả chọn (BUG-026).
+          onFlag: _choosing.value == null ? () => _flag(i) : null,
         ),
         const SizedBox(height: 12),
       ],
@@ -434,7 +440,7 @@ class _OptionCard extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback? onChoose;
   final VoidCallback onView;
-  final VoidCallback onFlag;
+  final VoidCallback? onFlag;
 
   /// Góc cắt theo bản chạy thử (`man-62.js`: 20% 90%, 85% 85%, 50% 70%).
   static const crops = [Alignment(-0.6, 0.8), Alignment(0.7, 0.7), Alignment(0, 0.4)];
