@@ -19,3 +19,8 @@ Ghi nhận: Sang chốt "Gỡ MockPlanner (B-12). Thêm địa điểm, rồi b�
 - TC-22: staging không token trả chưa đăng nhập. Ca có token chưa chạy nên chưa biết bao nhiêu cặp nơi có số với `private_car`.
 - Chưa chạy: smoke SP-15 trên máy. Handoff §13 (mục C) chờ Sang duyệt.
 
+- Ghi nhận: Sang chốt "Mở Thông tin chuyến" (TASK-084 Q1) → "Lên lịch với AI" ở Trang chủ mở RD-31 điền sẵn nơi đến, số người, báo phần kể thêm chưa gửi được cho AI; hai câu chữ ở FR-T084-3 dùng được. Không treo luật.
+- Ghi nhận: Sang chốt "Thay bằng hộp hỏi lại" (TASK-085 Q1) → tạm bỏ AC-AI-22.1 tới khi máy chủ nhận mong muốn; chữ hộp theo FR-T085-3. Không treo luật.
+- Ghi nhận: Sang chốt "Duyệt cả 11 test" (Type B) → TASK-084 B1 đến B4, TASK-085 B1 đến B4 đổi theo bảng trong phiếu, ẩn mục "Lịch trình mọi người đã đi"; treo #3 theo `00-authority` §A cho đúng 11 test này.
+- Ghi nhận: Sang chốt "Làm 084 trước" → đổi thứ tự cũ (084 sau TASK-082); TASK-082 làm sau, đọc lại `planning_screen.dart` rồi gộp.
+- Review TASK-083 lần 1 (9b8b51d): REQUEST-CHANGES, danh mục điểm đến giữ lỗi mất mạng cũ nên lần lưu đầu sau khi có mạng lại vẫn báo mất mạng. Đang sửa.
