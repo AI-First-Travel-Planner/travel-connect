@@ -36,8 +36,11 @@ Ghi nhận: Sang chốt "ẩn nút lưu, làm lịch tháng rồi commit mở PR
 ## Review
 - Lần 1: REQUEST CHANGES. Đã sửa: phím xoá kẹt ở dấu chấm ngân sách, giá trị dài bị cắt, dòng báo quá 14 ngày có thể khuất, khoảng cũ quá 14 ngày vẫn xác nhận được, bốn kỳ vọng nút lưu, độ phủ chữ 130%.
 - Lần 2: APPROVE. Sau đó sửa thêm một điểm nhỏ do review nêu: dán đè cùng số tiền không còn mất chữ số (kèm test).
-- Cỡ: thay đổi lớn hơn cỡ S (luồng tạo chuyến, hơn 3 file) và không có phiếu. Chờ Sang chốt khi duyệt PR.
+- Cỡ: thay đổi lớn hơn cỡ S (luồng tạo chuyến, hơn 3 file) và không có phiếu. Sang đã chốt, xem mục dưới.
 
 ## Chưa làm
 - Dòng "Giờ đi và về" và tấm hỏi số người trước khi lên lịch (RD-31m): cần thêm dữ liệu và luồng, viết phiếu riêng.
 - Cập nhật page spec và export RD-31 ở travel-spec theo AC 7–9.
+
+## Chốt khi duyệt PR #89 (Sang, 25/12)
+Ghi nhận: Sang chốt "chấp nhận không phiếu, giữ thiết kế mới, merge PR 89" → merge không viết phiếu dù vượt cỡ S, treo hard rule #1 cho riêng việc này. AC 7–9 là thiết kế được giữ; page spec và export RD-31 ở travel-spec cập nhật theo AC 7–9, không sửa ngược code.
