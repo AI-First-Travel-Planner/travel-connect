@@ -68,6 +68,9 @@ abstract final class L10n {
   static const people = 'Số người';
   static const addPerson = 'Thêm một người';
   static const removePerson = 'Bớt một người';
+  static const askPeopleTitle = 'Chuyến đi có bao nhiêu người?';
+  static const askPeopleHint = 'Bỏ qua thì tạm tính chi phí cho 1 người.';
+  static const askPeoplePlan = 'Lên lịch';
   static const notChosen = 'Chưa chọn';
   static const goBackTime = 'Giờ đi và về';
   static const goTime = 'Giờ đi';

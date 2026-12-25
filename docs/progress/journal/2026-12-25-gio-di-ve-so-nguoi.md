@@ -29,3 +29,11 @@ Ghi nhận: Sang chốt 25/12/2026, không treo luật nào.
 - Kiểm: `flutter test --coverage` 1.692 xanh, 29 bỏ qua (chạy hai nửa rồi gộp coverage): toàn hệ 94,1%, luồng tạo chuyến 96,4%. `flutter analyze` sạch. `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
 - Review: APPROVE, bốn góp ý nhỏ. Đã làm cả bốn: test nửa đêm của RD-57, test quay lại ở chuyến trên máy chủ, siết test gửi `null`, sửa một chú thích. Chạy lại ba tệp test đổi: 53 xanh.
 - Chưa thử trên máy thật hoặc giả lập, chưa gọi backend staging bằng app.
+
+## Triển khai TASK-100 (25/12, nhánh `app/feat/task-100`)
+- Tấm hỏi RD-31m và tấm "Số người" dùng chung `trip_people_sheet.dart`; khung tấm có thêm chỗ cho nút phụ.
+- Kiểm AI đang bận dời lên trước câu hỏi, dùng chung cho chuyến mới và chuyến trên máy chủ (A1). "Bỏ qua" chỉ nhớ trong lần mở màn (A2).
+- Test cũ chỉ thêm bước "Bỏ qua" theo danh sách §10, không sửa giá trị kỳ vọng nào.
+- Kiểm: `flutter test --coverage` 1.728 xanh, 29 bỏ qua (chạy hai nửa rồi gộp coverage): toàn hệ 94,1%, luồng tạo chuyến 96,5%. `flutter analyze` sạch. `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
+- Review: APPROVE, bốn góp ý nhỏ. Đã làm ba: chặn mở tấm khi đang gửi, test mở lại chuyến thì hỏi lại, test "Thử lại" ở chuyến trên máy chủ. Không làm: kiểm lại AI đang bận sau khi tấm đóng, vì §6 của phiếu chốt thứ tự kiểm. Soát lại phần sửa: APPROVE.
+- Chưa thử trên máy thật hoặc giả lập, chưa gọi backend staging bằng app.

@@ -25,6 +25,7 @@ import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary_options/domain/plan_job.dart';
 import 'package:travel_connect/features/itinerary_options/domain/planner_repository.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/planning_screen.dart';
@@ -265,6 +266,8 @@ Future<_Adapter> _openOffline(WidgetTester tester, _Network network) async {
   return adapter;
 }
 
+const _askPeople = 'Chuyến đi có bao nhiêu người?';
+
 const _timesReversed = 'Đi trong ngày thì giờ về phải sau giờ đi.';
 
 /// Dòng "Giờ đi và về" của RD-31.
@@ -285,6 +288,204 @@ Future<void> _openTimes(WidgetTester tester) => _tap(tester, find.text('Giờ đ
 Future<void> _doneTimes(WidgetTester tester) => _tap(tester, _inSheet(find.widgetWithText(AppButton, 'Xong')));
 
 void main() {
+  group('TASK-100 · hỏi số người trước khi lên lịch, chuyến mới', () {
+    /// Chuyến mới đủ mục bắt buộc; [people] là số người.
+    TripDraft draft({int? people}) => TripDraft(
+      destinations: const [Destination(id: _daNang, name: 'Đà Nẵng', province: '')],
+      start: DateUtils.dateOnly(DateTime.now().add(const Duration(days: 10))),
+      end: DateUtils.dateOnly(DateTime.now().add(const Duration(days: 12))),
+      budget: 10000000,
+      people: people,
+    );
+
+    Future<_Adapter> open(
+      WidgetTester tester, {
+      int? people,
+      AppState? state,
+      FutureOr<ResponseBody> Function(RequestOptions)? post,
+    }) => _pump(
+      tester,
+      post ?? (_) => _json(_created(), status: 201),
+      state: state,
+      home: TripInfoScreen(initialDraft: draft(people: people)),
+    );
+
+    Finder inPeopleRow(String text) => find.descendant(of: _row(L10n.people), matching: find.text(text));
+    Future<void> tapPlan(WidgetTester tester) => _tap(tester, find.widgetWithText(AppButton, L10n.homePlan));
+
+    /// Cộng từ 2 tới 4.
+    Future<void> pickFour(WidgetTester tester) async {
+      await _tap(tester, find.byTooltip('Thêm một người'));
+      await _tap(tester, find.byTooltip('Thêm một người'));
+    }
+
+    testWidgets('TC-01 · chưa có số người: mở tấm hỏi ở 2, chưa POST', (tester) async {
+      final adapter = await open(tester);
+      await tapPlan(tester);
+      for (final text in [_askPeople, 'Bỏ qua thì tạm tính chi phí cho 1 người.', '2', 'Lên lịch', 'Bỏ qua']) {
+        expect(_inSheet(find.text(text)), findsOneWidget, reason: text);
+      }
+      expect(adapter.posts, isEmpty);
+    });
+
+    testWidgets('TC-02 · chọn 4 rồi "Lên lịch": một POST có 4, mở màn chờ', (tester) async {
+      final adapter = await open(tester);
+      await tapPlan(tester);
+      await pickFour(tester);
+      await _tapNoSettle(tester, _inSheet(find.text('Lên lịch')));
+      expect((adapter.posts.single.data as Map)['travelerCount'], 4);
+      expect(find.byType(PlanningScreen), findsOneWidget);
+    });
+
+    testWidgets('TC-03 · "Bỏ qua": một POST gửi null, mở màn chờ', (tester) async {
+      final adapter = await open(tester);
+      await tapPlan(tester);
+      await _tapNoSettle(tester, _inSheet(find.text('Bỏ qua')));
+      expect(adapter.posts.single.data as Map, containsPair('travelerCount', null));
+      expect(find.byType(PlanningScreen), findsOneWidget);
+    });
+
+    final closers = <String, Future<void> Function(WidgetTester)>{
+      '×': (tester) => tester.tap(_inSheet(find.byTooltip(L10n.close))),
+      'chạm ngoài': (tester) => tester.tapAt(const Offset(20, 20)),
+      'vuốt xuống': (tester) => tester.fling(_inSheet(find.text(_askPeople)), const Offset(0, 400), 2000),
+      'back': (tester) => tester.binding.handlePopRoute(),
+    };
+    for (final MapEntry(key: name, value: close) in closers.entries) {
+      testWidgets('TC-04 · đóng tấm bằng $name: ở lại, không POST, bấm lại thì hỏi lại', (tester) async {
+        final adapter = await open(tester);
+        await tapPlan(tester);
+        expect(find.text(_askPeople), findsOneWidget);
+        await close(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.text(_askPeople), findsNothing);
+        expect(find.byType(TripInfoScreen), findsOneWidget);
+        expect(inPeopleRow('Chưa chọn'), findsOneWidget);
+        expect(adapter.posts, isEmpty);
+
+        await tapPlan(tester);
+        expect(find.text(_askPeople), findsOneWidget);
+      });
+    }
+
+    testWidgets('TC-05 · đã có 3 người: gửi ngay, không hỏi', (tester) async {
+      final adapter = await open(tester, people: 3);
+      await _tapNoSettle(tester, find.widgetWithText(AppButton, L10n.homePlan));
+      expect(find.text(_askPeople), findsNothing);
+      expect((adapter.posts.single.data as Map)['travelerCount'], 3);
+      expect(find.byType(PlanningScreen), findsOneWidget);
+    });
+
+    testWidgets('TC-06 · "Lưu, lên lịch sau": lưu ngay, không hỏi', (tester) async {
+      final adapter = await open(tester);
+      await _tap(tester, find.widgetWithText(AppButton, L10n.saveForLater));
+      expect(find.text(_askPeople), findsNothing);
+      expect(adapter.posts, hasLength(1));
+      expect(find.byType(TripsScreen), findsOneWidget);
+    });
+
+    testWidgets('TC-07 · AI đang lên lịch chuyến khác: báo đợi, không hỏi, không POST', (tester) async {
+      final state = AppState();
+      state.running = PlanningJob(draft: TripDraft(), trip: state.previewTrip(TripDraft()));
+      final adapter = await open(tester, state: state);
+      await tapPlan(tester);
+      expect(find.text(L10n.planningOtherTrip), findsOneWidget);
+      expect(find.text(_askPeople), findsNothing);
+      expect(adapter.posts, isEmpty);
+    });
+
+    testWidgets('TC-09 · "Bỏ qua", mất mạng, "Thử lại": không hỏi nữa, cùng key', (tester) async {
+      var broken = true;
+      final adapter = await open(tester, post: (o) {
+        if (broken) throw DioException(requestOptions: o, type: DioExceptionType.connectionError);
+        return _json(_created(), status: 201);
+      });
+      await tapPlan(tester);
+      await _tap(tester, _inSheet(find.text('Bỏ qua')));
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+      expect(inPeopleRow('Chưa chọn'), findsOneWidget);
+
+      broken = false;
+      await _tapNoSettle(tester, find.widgetWithText(TextButton, L10n.retry));
+      expect(find.text(_askPeople), findsNothing);
+      expect(adapter.posts, hasLength(2));
+      expect(adapter.posts[1].headers['Idempotency-Key'], adapter.posts[0].headers['Idempotency-Key']);
+      expect(find.byType(PlanningScreen), findsOneWidget);
+    });
+
+    testWidgets('FR-5 · "Bỏ qua" rồi gửi lỗi, bấm lại "Lên lịch với AI": không hỏi nữa', (tester) async {
+      final adapter = await open(tester, post: (_) => _json(_error('COMMON_INTERNAL_ERROR'), status: 500));
+      await tapPlan(tester);
+      await _tap(tester, _inSheet(find.text('Bỏ qua')));
+      await tapPlan(tester);
+      expect(find.text(_askPeople), findsNothing);
+      expect(adapter.posts, hasLength(2));
+    });
+
+    testWidgets('TC-10 · chọn 4, máy chủ 500: dòng ghi "4 người"; "Thử lại" không hỏi, vẫn gửi 4', (tester) async {
+      final adapter = await open(tester, post: (_) => _json(_error('COMMON_INTERNAL_ERROR'), status: 500));
+      await tapPlan(tester);
+      await pickFour(tester);
+      await _tap(tester, _inSheet(find.text('Lên lịch')));
+      expect(find.text(_vi.stateErrorMessage), findsOneWidget);
+      expect(inPeopleRow('4 người'), findsOneWidget);
+
+      await _tap(tester, find.widgetWithText(TextButton, L10n.retry));
+      expect(find.text(_askPeople), findsNothing);
+      expect(adapter.posts, hasLength(2));
+      expect((adapter.posts[1].data as Map)['travelerCount'], 4);
+    });
+
+    testWidgets('bấm nhanh hai lần chỉ mở một tấm hỏi', (tester) async {
+      await open(tester);
+      final plan = _button(tester, L10n.homePlan).onPressed!;
+      plan();
+      plan();
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet, skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('đang gửi "Lưu, lên lịch sau" thì lệnh lên lịch chạm cùng lúc không mở tấm hỏi', (tester) async {
+      final pending = Completer<ResponseBody>();
+      final adapter = await open(tester, post: (_) => pending.future);
+      final plan = _button(tester, L10n.homePlan).onPressed!;
+      _button(tester, L10n.saveForLater).onPressed!();
+      plan();
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text(_askPeople), findsNothing);
+
+      pending.complete(_json(_created(), status: 201));
+      await tester.pumpAndSettle();
+      expect(adapter.posts, hasLength(1));
+      expect(find.byType(TripsScreen), findsOneWidget);
+    });
+
+    testWidgets('TC-16 · chuyến chỉ có trong phiên: mở lịch trình tại chỗ, không hỏi', (tester) async {
+      final base = draft();
+      final trip = Trip(
+        id: 9,
+        destinations: base.destinations,
+        start: base.start!,
+        end: base.end!,
+        budget: 3000000,
+      );
+      final adapter = await _pump(
+        tester,
+        (_) => _json(_created(), status: 201),
+        state: AppState()..trips.add(trip),
+        home: TripInfoScreen(existingTrip: trip),
+      );
+      expect(inPeopleRow('Chưa chọn'), findsOneWidget);
+      await _tapNoSettle(tester, find.widgetWithText(AppButton, L10n.homePlan));
+      expect(find.text(_askPeople), findsNothing);
+      expect(find.byType(ItineraryScreen), findsOneWidget);
+      expect(adapter.posts, isEmpty);
+    });
+  });
+
   group('TASK-099 · giờ đi và về, chuyến mới', () {
     DateTime day(int offset) => DateUtils.dateOnly(DateTime.now().add(Duration(days: offset)));
 
@@ -444,7 +645,8 @@ void main() {
       final adapter = await _openOffline(tester, network);
       network.offline = false;
 
-      await _tapNoSettle(tester, find.widgetWithText(AppButton, L10n.homePlan));
+      await _tap(tester, find.widgetWithText(AppButton, L10n.homePlan));
+      await _tapNoSettle(tester, find.text(L10n.introSkip));
 
       expect(adapter.posts, hasLength(1));
       expect(find.byType(PlanningScreen), findsOneWidget);
@@ -516,7 +718,8 @@ void main() {
     final adapter = await _pump(tester, (_) => _json(_created(), status: 201), state: state);
     await _fill(tester);
 
-    await _tapNoSettle(tester, find.widgetWithText(AppButton, L10n.homePlan));
+    await _tap(tester, find.widgetWithText(AppButton, L10n.homePlan));
+    await _tapNoSettle(tester, find.text(L10n.introSkip));
 
     expect(adapter.posts, hasLength(1));
     expect(find.text(L10n.planning), findsWidgets);
@@ -685,6 +888,7 @@ void main() {
     );
     await _fill(tester);
     await _tap(tester, find.widgetWithText(AppButton, L10n.homePlan));
+    await _tap(tester, find.text(L10n.introSkip));
     expect(adapter.posts, hasLength(1));
 
     state.running = PlanningJob(draft: TripDraft(), trip: state.previewTrip(TripDraft()));

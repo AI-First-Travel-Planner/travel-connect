@@ -243,6 +243,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('TASK-100 TC-17 · 360×640, chữ 130%: tấm hỏi số người mở từ RD-31 không tràn, hai nút ≥48dp', (tester) async {
+    await _pump(tester, places: const [_hue], size: const Size(360, 640), textScale: 1.3);
+    await tester.tap(find.widgetWithText(AppButton, L10n.homePlan));
+    await tester.pumpAndSettle();
+    expect(find.text('Chuyến đi có bao nhiêu người?'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    for (final label in ['Lên lịch', 'Bỏ qua']) {
+      final button = find.widgetWithText(AppButton, label);
+      expect(button.hitTestable(), findsOneWidget, reason: label);
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(48), reason: label);
+    }
+  });
+
   testWidgets('AC6: 360×640, chữ 130%: màn và các tấm trượt không tràn', (tester) async {
     await _pump(tester, places: const [_hue, _nhaTrang], size: const Size(360, 640), textScale: 1.3);
     final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;

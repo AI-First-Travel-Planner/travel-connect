@@ -342,7 +342,8 @@ void main() {
       await _setBudget(tester, '2000000');
       await _setDates(tester, 1, 3);
 
-      await _tapNoSettle(tester, find.widgetWithText(AppButton, L10n.homePlan));
+      await _tap(tester, find.widgetWithText(AppButton, L10n.homePlan));
+      await _tapNoSettle(tester, find.text(L10n.introSkip));
       expect(create.calls, hasLength(1));
       expect(find.text(L10n.planning), findsWidgets);
     });

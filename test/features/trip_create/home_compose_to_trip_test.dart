@@ -313,13 +313,19 @@ Future<void> _fillDatesAndBudget(WidgetTester tester) async {
   await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
 }
 
+/// Bấm "Lên lịch với AI" ở RD-31 rồi "Bỏ qua" câu hỏi số người (TASK-100).
+Future<void> _planSkippingPeople(WidgetTester tester) async {
+  await _tapFrames(tester, _planAi);
+  await _tapFrames(tester, find.text(L10n.introSkip));
+}
+
 /// Đi từ câu kể tới RD-61 của chuyến mới.
 Future<_Rig> _toPlanning(WidgetTester tester, {PlanJobStatus status = PlanJobStatus.running}) async {
   final rig = _Rig(tester)..planner.status = status;
   await rig.pump();
   await _compose(tester, 'Đà Nẵng rồi Hội An, thích biển');
   await _fillDatesAndBudget(tester);
-  await _tapFrames(tester, _planAi);
+  await _planSkippingPeople(tester);
   expect(find.byType(PlanningScreen), findsOneWidget);
   return rig;
 }
@@ -520,7 +526,7 @@ void main() {
       await rig.pump();
       await _compose(tester, 'Đà Nẵng');
       await _fillDatesAndBudget(tester);
-      await _tapFrames(tester, _planAi);
+      await _planSkippingPeople(tester);
 
       await _systemBack(tester);
 
@@ -566,6 +572,7 @@ void main() {
       await _fillDatesAndBudget(tester);
 
       await _tap(tester, _planAi);
+      await _tap(tester, find.text(L10n.introSkip));
 
       expect(find.byType(TripInfoScreen), findsOneWidget);
       expect(find.byType(PlanningScreen), findsNothing);
@@ -591,7 +598,7 @@ void main() {
       rig.server.catalogOffline = false;
       await _fillDatesAndBudget(tester);
 
-      await _tapFrames(tester, _planAi);
+      await _planSkippingPeople(tester);
 
       expect(rig.server.catalogGets, 2);
       expect(rig.server.posts, hasLength(1));
@@ -681,7 +688,7 @@ void main() {
       testWidgets('chạm "$name" lúc đang gửi: form khoá, máy chủ trả 201 thì RD-61 thay RD-31', (tester) async {
         final rig = await filled(tester);
         final gate = rig.server.postGate = Completer<void>();
-        await _tapFrames(tester, _planAi);
+        await _planSkippingPeople(tester);
         expect(rig.server.posts, hasLength(1));
 
         await _tapFrames(tester, spot());
@@ -702,6 +709,7 @@ void main() {
         // Lệnh gửi tới khi route khác đang nằm trên (hai ngón, lệnh đã xếp hàng): gọi thẳng nút của RD-31.
         tester.widget<AppButton>(find.widgetWithText(AppButton, L10n.homePlan, skipOffstage: false)).onPressed!();
         await _frames(tester);
+        await _tapFrames(tester, find.text(L10n.introSkip));
 
         await expectReplaced(tester, rig);
       });
@@ -715,7 +723,7 @@ void main() {
         expect(tappable(entry.value()), isTrue, reason: '${entry.key} trước khi gửi');
       }
       final gate = rig.server.postGate = Completer<void>();
-      await _tapFrames(tester, _planAi);
+      await _planSkippingPeople(tester);
 
       for (final entry in spots.entries) {
         expect(tappable(entry.value()), isFalse, reason: '${entry.key} đang gửi');
@@ -743,7 +751,7 @@ void main() {
     testWidgets('RD-31 đang đóng khi máy chủ trả 201: không mở RD-61, Trang chủ còn nguyên', (tester) async {
       final rig = await filled(tester);
       final gate = rig.server.postGate = Completer<void>();
-      await _tapFrames(tester, _planAi);
+      await _planSkippingPeople(tester);
 
       // Quay lại đã khoá; chỉ lệnh trong app mới đóng được RD-31 lúc này.
       Navigator.of(tester.element(find.byType(TripInfoScreen))).pop();
@@ -762,7 +770,7 @@ void main() {
       final rig = await filled(tester);
       rig.server.postReplies.add(_PostReply.serverError);
       final gate = rig.server.postGate = Completer<void>();
-      await _tapFrames(tester, _planAi);
+      await _planSkippingPeople(tester);
 
       gate.complete();
       await tester.pumpAndSettle();
@@ -850,7 +858,7 @@ void main() {
       await _tap(tester, find.widgetWithText(ListTile, 'Đà Nẵng'));
       await _tap(tester, find.byType(AppButton).last);
       await _fillDatesAndBudget(tester);
-      await _tapFrames(tester, _planAi);
+      await _planSkippingPeople(tester);
       await tester.pump(const Duration(seconds: 2));
       await tester.pump(const Duration(milliseconds: 2600));
       await _frames(tester);
