@@ -9,3 +9,4 @@
 - Cũng để lại: mở lại RD-64 khi lần đọc lại còn treo rồi lỗi thì banner chưa hiện ngay. Sửa cùng chỗ trên: đưa dấu "đã cũ" và trạng thái đang đọc vào controller.
 - Review lần 2: APPROVE.
 - Kiểm: `flutter analyze` sạch; `flutter test --coverage` 1399 đạt, 29 bỏ qua; coverage 93,2%; build dev debug và `check-android.sh devDebug` đạt. Chưa chạy trên máy Android và staging.
+- Gộp main 4d0af3e (RD-31 mới, cộng đồng): xung đột chỉ ở `BLOCKERS.md` và tệp ngôn ngữ, giữ cả hai phần. Kiểm lại: `flutter analyze` sạch; test 1586 đạt, 29 bỏ qua; coverage 93,9%; build dev debug và `check-android.sh devDebug` đạt.

@@ -19,6 +19,7 @@ import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/domain/auth_repository.dart';
 import '../core/result/failure.dart';
 import '../core/result/result.dart';
+import '../core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/features/auth/presentation/auth_legal_documents.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
 import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';
@@ -269,7 +270,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     _messengerKey.currentState?.clearSnackBars();
     // Bản đang sửa hồ sơ chỉ sống trong phiên đăng nhập (TASK-016 FR-T016-3): đăng nhập lại không thấy bản cũ.
-    ProviderScope.containerOf(context, listen: false).invalidate(profileDraftProvider);
+    ProviderScope.containerOf(context, listen: false)
+      ..invalidate(profileDraftProvider)
+      ..invalidate(communitySessionProvider);
     setState(() {
       _resetAccount();
       _launch
