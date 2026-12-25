@@ -28,6 +28,8 @@ abstract class TripDetailDto with _$TripDetailDto {
     required String startDate,
     required String endDate,
     required int budgetVnd,
+    String? departureTime,
+    String? returnTime,
     int? travelerCount,
     List<String>? interests,
     String? preferredTransport,
@@ -40,7 +42,7 @@ abstract class TripDetailDto with _$TripDetailDto {
 }
 
 extension TripDetailDtoMapper on TripDetailDto {
-  /// Ném `FormatException` khi ngày sai định dạng. Giá trị enum lạ thì bỏ, không lỗi (FR-T026-1).
+  /// Ném `FormatException` khi ngày sai định dạng. Giá trị enum lạ, giờ sai định dạng thì bỏ, không lỗi (FR-T026-1).
   TripDetail toDomain() {
     final stops = [...destinations]..sort((a, b) => a.order.compareTo(b.order));
     return TripDetail(
@@ -52,6 +54,8 @@ extension TripDetailDtoMapper on TripDetailDto {
       startDate: DateTime.parse(startDate),
       endDate: DateTime.parse(endDate),
       budgetVnd: budgetVnd,
+      goTime: _minutes(departureTime),
+      backTime: _minutes(returnTime),
       travelerCount: travelerCount,
       interests: [
         for (final code in interests ?? const <String>[])
@@ -67,6 +71,14 @@ extension TripDetailDtoMapper on TripDetailDto {
       },
     );
   }
+}
+
+final _hhmm = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$');
+
+/// `HH:mm` → số phút từ 0 giờ; sai định dạng thì `null`.
+int? _minutes(String? time) {
+  final m = time == null ? null : _hhmm.firstMatch(time);
+  return m == null ? null : int.parse(m[1]!) * 60 + int.parse(m[2]!);
 }
 
 String? _known(String? code, List<String> table) => table.contains(code) ? code : null;

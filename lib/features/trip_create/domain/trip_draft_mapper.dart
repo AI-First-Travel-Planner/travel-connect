@@ -1,5 +1,6 @@
 import '../../../core/data/destination_catalog.dart';
 import '../../../core/models/models.dart';
+import '../../../core/utils/format.dart';
 import 'trip_input.dart';
 
 /// Đổi nháp RD-31 thành `TripInput` (FR-T025-2). Hàm thuần: không gọi mạng, không đọc hồ sơ.
@@ -32,6 +33,8 @@ TripInputResult tripInputFromDraft(TripDraft draft, List<Destination> catalog) {
       startDate: _day(start),
       endDate: _day(end),
       budgetVnd: budget,
+      departureTime: _time(draft.goTime),
+      returnTime: _time(draft.backTime),
       travelerCount: draft.people,
       interests: _codes(draft.likes, interestCodes),
       preferredTransport: _codes(draft.near, nearTransportCodes)?.first,
@@ -39,6 +42,25 @@ TripInputResult tripInputFromDraft(TripDraft draft, List<Destination> catalog) {
     ),
   );
 }
+
+/// Giờ về bằng hoặc trước giờ đi; thiếu một giờ thì không tính.
+bool isBackNotAfterGo(int? go, int? back) => go != null && back != null && back <= go;
+
+/// Ngày đi trùng ngày về. Chưa có ngày thì chưa biết, trả `false`.
+bool isSameDayTrip(TripDraft draft) {
+  final start = draft.start;
+  final end = draft.end;
+  return start != null &&
+      end != null &&
+      start.year == end.year &&
+      start.month == end.month &&
+      start.day == end.day;
+}
+
+/// Đi trong ngày mà giờ về không sau giờ đi (AC-AI-17.4). Từ hai ngày thì giờ về sớm hơn giờ đi vẫn đúng.
+bool hasReversedTimes(TripDraft draft) => isSameDayTrip(draft) && isBackNotAfterGo(draft.goTime, draft.backTime);
+
+String? _time(int? minutes) => minutes == null ? null : clock(minutes);
 
 /// Ngày lịch như người dùng chọn, không đổi múi giờ.
 String _day(DateTime d) =>

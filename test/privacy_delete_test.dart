@@ -19,7 +19,10 @@ import 'package:travel_connect/features/profile/presentation/blocked_people_scre
 import 'package:travel_connect/features/profile/presentation/privacy_screen.dart';
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
 import 'package:travel_connect/features/profile/presentation/text_page_screen.dart';
+import 'package:travel_connect/features/profile/state/blocked_people_controller.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
+
+import 'support/fake_blocked_people_repository.dart';
 
 class _Host extends StatefulWidget {
   const _Host({required this.store, required this.state, required this.home, this.onSignOut});
@@ -61,6 +64,7 @@ void _test(
   VoidCallback? onSignOut,
   void Function(AppState, LaunchStore)? setup,
   DeleteAccount? deleteAccount,
+  FakeBlockedPeopleRepository? blocked,
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = const Size(1200, 4200);
@@ -75,6 +79,7 @@ void _test(
       overrides: [
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
         accountDeletionProvider.overrideWithValue(deleteAccount ?? _noDeleteExpected),
+        blockedPeopleRepositoryProvider.overrideWithValue(blocked ?? FakeBlockedPeopleRepository()),
       ],
       retry: (_, _) => null,
       child: _Host(store: store, state: state, home: home, onSignOut: onSignOut),
@@ -190,27 +195,18 @@ void main() {
     expect(find.text(L10n.privacyNotificationsOn), findsNothing);
   });
 
-  _test('e: bỏ chặn từng người', (tester, state, _) async {
-    state.block('Nam Phong');
-    state.block('Lan Chi');
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(_Host(
-      store: LaunchStore(email: 'hoaian@example.com'),
-      state: state,
-      home: const BlockedPeopleScreen(),
-    ));
-    await tester.pumpAndSettle();
+  // TASK-101, Type B Sang duyệt 25/12: danh sách chặn đọc từ máy chủ, không còn ở `AppState`.
+  final blocked = FakeBlockedPeopleRepository([blockedPerson(1, name: 'Nam Phong'), blockedPerson(2, name: 'Lan Chi')]);
+  _test('e: bỏ chặn từng người', (tester, _, _) async {
     expect(find.text('Nam Phong'), findsOneWidget);
     await _tap(tester, find.text(L10n.privacyUnblock).first);
-    expect(state.blocked.length, 1);
-  });
+    expect(blocked.unblocked, ['acc-1']);
+    expect(find.text(L10n.privacyUnblock), findsOneWidget);
+  }, home: const BlockedPeopleScreen(), blocked: blocked);
 
   _test('f: chưa chặn ai', (tester, _, _) async {
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(_Host(store: LaunchStore(), state: AppState(), home: const BlockedPeopleScreen()));
-    await tester.pumpAndSettle();
     expect(find.text(L10n.privacyBlockedNone), findsOneWidget);
-  });
+  }, home: const BlockedPeopleScreen());
 
   _test('g: chính sách mở và xổ từng mục', (tester, _, _) async {
     await _tap(tester, find.text(L10n.privacyPolicy));
@@ -430,10 +426,14 @@ void main() {
           const AccountDeleteScreen(),
         ]) {
           final state = AppState();
-          state.block('Nam Phong');
           final store = LaunchStore(email: 'hoaian@example.com')..darkMode = dark;
           await tester.pumpWidget(ProviderScope(
-            overrides: [accountDeletionProvider.overrideWithValue(_noDeleteExpected)],
+            overrides: [
+              accountDeletionProvider.overrideWithValue(_noDeleteExpected),
+              blockedPeopleRepositoryProvider.overrideWithValue(
+                FakeBlockedPeopleRepository([blockedPerson(1, name: 'Nam Phong')]),
+              ),
+            ],
             child: AppScope(
               state: state,
               child: LaunchScope(

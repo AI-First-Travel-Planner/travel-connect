@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/features/trip_create/data/dto/trip_detail_dto.dart';
+import 'package:travel_connect/features/trip_create/domain/trip_patch_builder.dart';
 
 /// Ví dụ §3.4, thêm một field lạ, một `interests` lạ, một phương tiện lạ và đảo thứ tự hai nơi.
 const _json = {
@@ -52,6 +53,21 @@ void main() {
     expect(trip.planning?.jobId, '01900000-0000-7000-8000-0000000c0002');
     expect(trip.planning?.optionsPending, isFalse);
   });
+
+  test('TASK-099 TC-12 · departureTime null, returnTime 18:00', () {
+    final trip = TripDetailDto.fromJson(_json).toDomain();
+    expect((trip.goTime, trip.backTime), (null, 1080));
+  });
+
+  for (final bad in ['7:30', '25:00', '07:60', '07:30:00', '']) {
+    test('TASK-099 TC-12, TC-14 · giờ sai định dạng "$bad" coi như không có, không bị gửi khi sửa mục khác', () {
+      final trip = TripDetailDto.fromJson({..._json, 'departureTime': bad, 'returnTime': bad}).toDomain();
+      expect((trip.goTime, trip.backTime), (null, null));
+
+      final patch = tripPatchFrom(trip, draftFromTrip(trip)..budget = 12000000);
+      expect(patch?.toJson(), {'version': 4, 'budgetVnd': 12000000});
+    });
+  }
 
   test('TC-01 · field tuỳ chọn null và planning null', () {
     final trip = TripDetailDto.fromJson({

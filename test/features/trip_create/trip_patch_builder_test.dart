@@ -15,6 +15,8 @@ TripDetail _loaded({
   String? preferredTransport = 'motorbike',
   String? intercityTransport = 'train',
   bool hasItinerary = false,
+  int? goTime,
+  int? backTime,
 }) => TripDetail(
   id: 'trip-1',
   version: 4,
@@ -31,6 +33,8 @@ TripDetail _loaded({
   interests: interests,
   preferredTransport: preferredTransport,
   intercityTransport: intercityTransport,
+  goTime: goTime,
+  backTime: backTime,
   hasItinerary: hasItinerary,
   itineraryMismatch: false,
 );
@@ -103,7 +107,7 @@ void main() {
     expect(patch.changesPlanInputs, isFalse);
   });
 
-  test('TC-04 · bỏ chọn phương tiện gửi null; đổi ngày gửi đúng ngày đã đổi, không gửi giờ đi và về', () {
+  test('TC-04 · bỏ chọn phương tiện gửi null; đổi ngày gửi đúng ngày đã đổi', () {
     final loaded = _loaded();
     final draft = draftFromTrip(loaded)
       ..near.clear()
@@ -113,8 +117,39 @@ void main() {
 
     final patch = tripPatchFrom(loaded, draft);
 
-    expect(patch?.toJson(), {'version': 4, 'endDate': '2026-12-05', 'preferredTransport': null});
+    expect(patch?.toJson(), {
+      'version': 4,
+      'endDate': '2026-12-05',
+      'departureTime': '07:30',
+      'returnTime': '18:00',
+      'preferredTransport': null,
+    });
     expect(patch!.changesSchedule, isTrue);
+  });
+
+  group('TASK-099 TC-13 · giờ đi, giờ về', () {
+    final loaded = _loaded(goTime: 450, backTime: 1080);
+
+    test('nháp lấy hai giờ của bản đã tải; không đổi hoặc đổi rồi đổi lại thì không có patch', () {
+      final draft = draftFromTrip(loaded);
+      expect((draft.goTime, draft.backTime), (450, 1080));
+      expect(tripPatchFrom(loaded, draft), isNull);
+      draft.goTime = 540;
+      draft.goTime = 450;
+      expect(tripPatchFrom(loaded, draft), isNull);
+    });
+
+    test('đổi giờ đi: chỉ gửi departureTime, không tính là đổi lịch hay đầu vào của AI', () {
+      final patch = tripPatchFrom(loaded, draftFromTrip(loaded)..goTime = 540);
+      expect(patch?.toJson(), {'version': 4, 'departureTime': '09:00'});
+      expect(patch!.changesSchedule, isFalse);
+      expect(patch.changesPlanInputs, isFalse);
+    });
+
+    test('xoá giờ về: gửi returnTime null', () {
+      final patch = tripPatchFrom(loaded, draftFromTrip(loaded)..backTime = null);
+      expect(patch?.toJson(), {'version': 4, 'returnTime': null});
+    });
   });
 
   test('còn một điểm đến thì intercityTransport gửi null', () {

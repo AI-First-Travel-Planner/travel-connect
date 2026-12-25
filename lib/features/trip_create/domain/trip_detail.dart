@@ -28,6 +28,8 @@ class TripDetail {
     required this.startDate,
     required this.endDate,
     required this.budgetVnd,
+    this.goTime,
+    this.backTime,
     this.travelerCount,
     this.interests = const [],
     this.preferredTransport,
@@ -47,6 +49,10 @@ class TripDetail {
   final DateTime startDate;
   final DateTime endDate;
   final int budgetVnd;
+
+  /// `departureTime`, `returnTime` đổi ra số phút từ 0 giờ như `TripDraft`; `null` là chưa có.
+  final int? goTime;
+  final int? backTime;
   final int? travelerCount;
   final List<String> interests;
   final String? preferredTransport;
