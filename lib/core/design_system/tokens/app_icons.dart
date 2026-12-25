@@ -76,6 +76,7 @@ abstract final class AppIcons {
   /// Thông tin chuyến RD-31 và các tấm của màn.
   static const IconData path = IconData(0xe39c, fontFamily: _regular);
   static const IconData calendar = IconData(0xe10a, fontFamily: _regular);
+  static const IconData clock = IconData(0xe19a, fontFamily: _regular);
   static const IconData coins = IconData(0xe78e, fontFamily: _regular);
   static const IconData users = IconData(0xe4d6, fontFamily: _regular);
   static const IconData bus = IconData(0xe106, fontFamily: _regular);

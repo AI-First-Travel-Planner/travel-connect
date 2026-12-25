@@ -51,4 +51,19 @@ abstract final class AppIllustration {
     [Color(0xFF0F6FDB), Color(0xFFCDE8FB)], // ⏳ chờ brand
     [Color(0xFF3B4C96), Color(0xFFFFB765)], // ⏳ chờ brand
   ];
+
+  // RD-61, từ bình minh tới đêm, theo prototype. ⏳ chờ brand
+  static const skies = [
+    [Color(0xFF5E8FD6), Color(0xFFF7C9A8), Color(0xFFFFE3B8)],
+    [Color(0xFF0F6FDB), Color(0xFF6FB6F5), Color(0xFFCDE8FB)],
+    [Color(0xFF3B4C96), Color(0xFFD9727A), Color(0xFFFFB765)],
+    [Color(0xFF071B3D), Color(0xFF143C78), Color(0xFF2F62A6)],
+  ];
+  static const hills = [
+    [Color(0xFFB99BB0), Color(0xFF6F8494), Color(0xFF3C6467)],
+    [Color(0xFF7FA8C9), Color(0xFF4F8A86), Color(0xFF2C6A56)],
+    [Color(0xFF9A5F83), Color(0xFF5E4777), Color(0xFF33305C)],
+    [Color(0xFF24508A), Color(0xFF17396A), Color(0xFF0C254A)],
+  ];
+  static const orbs = [Color(0xFFFFE08A), Color(0xFFFFE08A), Color(0xFFFFCF70), Color(0xFFF4F1DE)];
 }

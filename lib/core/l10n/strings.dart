@@ -68,8 +68,18 @@ abstract final class L10n {
   static const people = 'Số người';
   static const addPerson = 'Thêm một người';
   static const removePerson = 'Bớt một người';
+  static const askPeopleTitle = 'Chuyến đi có bao nhiêu người?';
+  static const askPeopleHint = 'Bỏ qua thì tạm tính chi phí cho 1 người.';
+  static const askPeoplePlan = 'Lên lịch';
   static const notChosen = 'Chưa chọn';
   static const goBackTime = 'Giờ đi và về';
+  static const goTime = 'Giờ đi';
+  static const backTime = 'Giờ về';
+  static const clearGoTime = 'Xoá giờ đi';
+  static const clearBackTime = 'Xoá giờ về';
+  static String goAt(String time) => 'Đi $time';
+  static String backAt(String time) => 'Về $time';
+  static const timesReversed = 'Đi trong ngày thì giờ về phải sau giờ đi.';
   static const interests = 'Sở thích';
   static const transport = 'Phương tiện';
   static const saveForLater = 'Lưu, lên lịch sau';
@@ -733,6 +743,7 @@ abstract final class L10n {
   static const privacyBlockedNone = 'Bạn chưa chặn ai';
   static const privacyBlockedNote = 'Bạn và người đã chặn không thấy trang, bài và không nhắn tin cho nhau.';
   static const privacyUnblock = 'Bỏ chặn';
+  static String privacyUnblockPerson(String name) => '$privacyUnblock $name';
   static const privacyUnblocked = 'Đã bỏ chặn ';
   static const privacyBlockedToast = 'Đã bỏ chặn';
   static const policySections = [

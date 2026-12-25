@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-19 | EXT | 25/12 | Staging chưa có góp ý, bốn công tắc thông báo, lời mời và yêu cầu, ghi nhớ La Cà, đóng góp địa điểm. Handoff: `cr-drafts/HANDOFF-backend-cai-dat.md` | Các dòng bị ẩn ở RD-39, RD-47 | Sang + Backend | Mở · chờ Sang duyệt handoff |
 | B-18 | EXT | 25/12 | ESCALATION: `itinerary-api.md` §3.8 `categories[]` thiếu từng khoản và số khoản thiếu; `DiningOption` thiếu khoảng cách tới nơi trong ngày | AC-LT-33.2 (RD-64), dòng quán (TASK-096) | Sang + Backend | Mở · TASK-095 §11 G1 |
 | B-17 | DEC | 24/12 | Bốn màn cộng đồng (RD-60, 09, 08, 10) hiện người và bài mẫu ở mọi bản, kể cả prod (TASK-089). Handoff: `cr-drafts/HANDOFF-backend-cong-dong.md` | Phát hành Google Play | Sang | Mở · nối backend hoặc ẩn tab trước khi phát hành |
 | B-16 | A | 24/12 | `lib/` còn 6 file dữ liệu giả: 4 file `fake_*` (chỉ test dùng) và `lib/core/mock/` (`trip_list_controller.dart` còn đọc `mock_scenario.dart`). Fake chỉ được nằm trong `test/` | Quy ước không giả/mock trong app | Sang | Mở · chờ chốt nhánh dọn riêng |
@@ -14,11 +15,11 @@
 | B-10 | DEC | 22/12 | Hai lối vào RD-22 chưa phiếu nào nhận: mục "Chi tiêu" ở menu nút cộng RD-63l (`day_plan_view.dart`, TASK-032 sở hữu) và "Ghi vào Chi tiêu" ở RD-50m (phiếu RD-50 chờ package camera) | Ghi chi từ lịch trình, từ check-in | Sang | Mở · cấp số khi viết phiếu (TASK-045 §11 Q6) |
 | B-09 | DEC | 22/12 | AC-CD-54.3 phần "Đặt ngân sách cả chuyến" (`trip.md` §2.5 PATCH `spendingBudgetVnd`) chưa phiếu nào nhận; TASK-045 chỉ làm phần hiện ngân sách. Cần viết phiếu, cấp số lúc viết | Nút "Đặt ngân sách" ở RD-22 | Sang | Mở · Sang chốt 22/12 ghi ở đây + TASK-045 §11 |
 | B-08 | B | 22/12 | ESCALATION: `expense.md` §2.9/§3.4 `WalletTrip` thiếu `spendingBudgetVnd`; Ví (RD-22l) không hiện "/ ngân sách", thanh tiến độ. Đề xuất thêm field nullable | Ví đúng design (TASK-048 §11 Q1) | Sang + Backend | Mở · cần CR contract · travel-backend issue #118 |
-| B-07 | DEC | 22/12 | TASK-015 dựng trên `feat(TASK-012)` 10f6278 (AccountScope, đồng bộ /me) chưa vào ui-nen-mock; phiếu còn trỏ FakeAuthRepository đã bỏ ở 1b0f150 | TASK-015, TASK-013 | Sang | Mở · chờ chọn cách gộp TASK-012 và sửa phiếu |
+| B-07 | A | 22/12 | Đăng xuất (RD-39) chỉ dọn trạng thái trên máy, chưa gọi `POST /account/sign-out`, chưa đóng phiên Firebase; mã TASK-015 còn ở nhánh `app/feat/task-015-sign-out`, dựng trên bản cũ | TASK-015 | Sang | Mở · 25/12: TASK-012 đã ở `main` (PR #22, dải nhắc ở TASK-018 PR #60), xoá tài khoản đã nối (BUG-008 PR #39); còn làm lại TASK-015 trên `main` |
 | B-02 | EXT | 23/10 | Tài khoản Play Console + ≥12 người thử (ADR-E08, OQ-02) | Mở closed testing (GĐ3) | Chủ dự án + Mobile TL | Mở · hạn chậm nhất 26/11/2026 (28/10: sang GĐ3) |
-| B-03 | DEC | 23/10 | Đăng nhập Google chờ ADR-E06 (`Proposed`, chờ spike); bản đồ ADR-E05 đã Accepted 26/10 | FL-01 | Mobile TL | Mở · hạn trước khi dựng khung app |
-| B-04 | DEC | 23/10 | Rule 02 đã điền (E01, E05); rule 03, 05 còn `<điền>` (cây `lib/`, lệnh Flutter) | Audit harness | Mobile TL | Mở · hạn trước khi dựng khung app |
 | B-05 | DEC | 27/10 | Chưa thấy kết quả spike ADR-E01 (Flutter, bản release obfuscate trên Android 8 và 15/16, soi merged manifest) | Dựng khung app, bản APK thử | Mobile TL | Mở · hạn trước khi dựng khung app |
 | B-06 | B | 11/12 | `place-api` chưa có field ảnh địa điểm; mockup SCR-16 (phương án A) cần ảnh từng nơi. Chưa có thì hiện ô biểu tượng | Ảnh trong lịch trình | Chủ dự án + Backend | Mở · cần CR contract · travel-backend issue #117 |
+| B-03 | DEC | 23/10 | Đăng nhập Google chờ ADR-E06 (`Proposed`, chờ spike); bản đồ ADR-E05 đã Accepted 26/10 | FL-01 | Mobile TL | Đóng 25/12 · ADR-E06 `Accepted` 23/12, đăng nhập Google đã ở `main` (`firebase_identity_client.dart`) |
+| B-04 | DEC | 23/10 | Rule 02 đã điền (E01, E05); rule 03, 05 còn `<điền>` (cây `lib/`, lệnh Flutter) | Audit harness | Mobile TL | Đóng 25/12 · rule 03, 05 không còn `<điền>`; bảng feature ở rule 03 vẫn chờ Mobile TL xác nhận |
 | B-15 | EXT | 23/12 | Staging chưa có `POST /planner/plan-jobs/{jobId}/cancel` (plan.md §2.3); kiểm `/v3/api-docs` 23/12 | Nút Huỷ ở màn chờ RD-61 | Sang + Backend | Đóng 24/12 · Sang chốt không làm nút Huỷ, giữ DX-03 |
 | B-01 | DEC | 23/10 | Stack app chưa chốt (ADR-E01) | Mọi task code | Mobile TL | Đóng 26/10 · ADR-E01 `Accepted` (Sang duyệt) |

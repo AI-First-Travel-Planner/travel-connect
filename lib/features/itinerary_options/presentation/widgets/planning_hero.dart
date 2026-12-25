@@ -8,17 +8,15 @@ import '../../../../core/design_system/tokens/app_illustration.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/widgets/place_image.dart';
 
 /// Tư thế La Cà ở màn chờ; tên trùng tệp `assets/mascot/la_ca_<tên>.png`.
 enum PlanningPose { hi, bando, vali, think, happy, oops, sleep }
 
-/// Ảnh nơi đến phủ phần trên màn chờ, có lớp tối ở mép trên và mép dưới. Không có [photo] thì nền xanh đêm.
+/// Ảnh nơi đến phủ phần trên màn chờ, có lớp tối ở mép trên và mép dưới.
 class PlanningPhoto extends StatelessWidget {
-  const PlanningPhoto({super.key, required this.photo, this.faded = false});
+  const PlanningPhoto({super.key, required this.child, this.faded = false});
 
-  /// Khoá ảnh trong `assets/photos`, `null` khi nơi đến chưa có ảnh.
-  final String? photo;
+  final Widget child;
 
   /// Nhạt màu khi lượt lỗi hoặc bị huỷ.
   final bool faded;
@@ -56,8 +54,7 @@ class PlanningPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photo = this.photo;
-    Widget picture = photo == null ? const ColoredBox(color: _night) : PlacePhoto(name: photo);
+    Widget picture = child;
     if (faded) picture = ColorFiltered(colorFilter: const ColorFilter.matrix(_pale), child: picture);
     return ExcludeSemantics(
       child: Stack(

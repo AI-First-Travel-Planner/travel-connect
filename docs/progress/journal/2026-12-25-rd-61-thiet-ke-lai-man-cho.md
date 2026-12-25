@@ -51,3 +51,13 @@
 - Bốn tệp màn chờ và `plan_step.dart` 100%. `place_image.dart` 26/34 và `bootstrap.dart` 3/9, dưới mức 85% của phiếu: dòng thiếu là mã có từ trước, trừ một dòng gọi `registerLicense` lúc khởi động (hàm này có test riêng).
 - Review sau gộp: `Review: APPROVE`.
 - Còn thiếu: chạy tay một lượt thật trên máy thật, bản staging (phiếu §10). PR để nháp tới khi có kết quả.
+
+## Hiện thực TASK-098 (25/12)
+- Ảnh nơi đến theo bước, đổi nơi mỗi 3,6 giây kèm nhãn, cảnh vẽ bốn thời điểm, thẻ khi xong dùng ảnh của nơi đến.
+- Tương phản chữ trắng trên cảnh vẽ, đo từng điểm ảnh ở 360dp, ảnh cao 176 đến 520dp, thấp nhất theo bước 1 · 2 · 3 · 4: dòng phụ 8,09 · 9,12 · 10,25 · 12,16; nhãn tên nơi 8,25 · 6,56 · 10,19 · 6,06 (ngưỡng 4,5).
+- Review lần 1: REQUEST CHANGES. Đã sửa kèm test: lượt xong, lỗi hoặc mất mạng giữa lúc mờ ảnh thì pha mờ chạy nốt, không kẹt ở hai ảnh chồng nhau; đổi bước lúc đang lia thì lia tiếp từ góc đang hiện; thêm test qua màn chờ thật; nhãn dùng cỡ 14, quầng trăng 0,1 như prototype.
+- Lượt test toàn bộ đầu tiên hỏng `radius_scale_test` (nhãn ghi số bo góc), đã đổi sang `AppMetrics.pill`.
+- Review lần 2, sau khi sửa: `Review: APPROVE`.
+- Kiểm trên code cuối: `flutter test --coverage` đủ 139 file, chia hai nhóm, cả hai thoát mã 0 · toàn hệ 94,1%, tạo chuyến đi 96,3% · các tệp của phiếu 100%, riêng `planning_backdrop.dart` 113/114 · build APK dev debug và `check-android.sh devDebug` đạt.
+- `flutter analyze` toàn dự án còn một cảnh báo ở `planning_backdrop_test.dart` (tên lớp riêng tư), đã đổi tên; phân tích và chạy lại riêng file đó sạch, 25 test đạt.
+- Còn thiếu: chạy tay trên máy thật, bản staging (phiếu §10): một chuyến Vũng Tàu, một chuyến hai nơi. PR để nháp tới khi có kết quả.
