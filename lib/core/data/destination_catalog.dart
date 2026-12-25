@@ -36,11 +36,15 @@ abstract final class DestinationCatalog {
     'Hồ Chí Minh': 'hcm',
   };
 
-  static String? coverFor(String place) => _covers[place];
+  /// Tên máy chủ khác tên trong danh sách này: ảnh bìa và toạ độ tra được bằng cả hai (BUG-025).
+  static const _serverNames = {'TP.HCM': 'Hồ Chí Minh'};
+
+  static String? coverFor(String place) => _covers[_serverNames[place] ?? place];
 
   static Destination? find(String name) {
+    final known = _serverNames[name] ?? name;
     for (final d in all) {
-      if (d.name == name) return d;
+      if (d.name == known) return d;
     }
     return null;
   }

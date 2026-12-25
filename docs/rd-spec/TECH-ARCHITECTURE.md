@@ -40,7 +40,7 @@
 |---|---|---|---|
 | Khung | Spring Boot 3.5.6, Java 21, Gradle, Lombok, springdoc 2.8.9 | Có, CI xanh | **Giữ** |
 | Module | account, trip, place, planner, itinerary, routing, costing, integrations, common (~17.600 dòng) | Có | **Giữ**, thêm module mới (Mục 4.2) |
-| API | 32 endpoint `/api/app/v1` (account 15, trip 6, place 1, planner 4, itinerary 4, routing 2); hằng `/api/web/v1` đã mở `permitAll` nhưng chưa có controller; huỷ job chưa làm | Có | **Giữ**, thêm endpoint |
+| API | 32 endpoint `/api/app/v1` (account 15, trip 6, place 1, planner 4, itinerary 4, routing 2); hằng `/api/web/v1` đã mở `permitAll` nhưng chưa có controller; không có huỷ job (Sang chốt 24/12) | Có | **Giữ**, thêm endpoint |
 | Lớp vỏ, lỗi, id | `ApiResponse`, `GlobalExceptionHandler`, 68 `ErrorCode`, `UuidV7` | Có | **Giữ** |
 | Idempotency | Filter + bảng có lease 60 giây, giữ 24 giờ, dọn mỗi giờ | Có (đã sửa BUG-003) | **Giữ**, áp thêm cho endpoint mới |
 | CSDL | Postgres 16 + PostGIS, Flyway V1–V18 chỉ tiến (V17 tài khoản số điện thoại, V18 email liên hệ), Hibernate `validate` | Có | **Giữ**, migration tiếp từ V19 |
@@ -75,7 +75,7 @@ Bản rà 17/12/2026 (`travel-backend` commit 24ed059). Cột "Cần" lấy từ
 | Nhóm design | Mã hiện có | Còn thiếu | Nhóm mức dựng (Mục 10) |
 |---|---|---|---|
 | Đăng ký, đăng nhập (RD-71) | Email, Google dùng Firebase trực tiếp, không có `displayName`; số điện thoại đã có endpoint | Không còn thiếu theo phương án A (Sang chốt 23/12): `displayName` qua `POST /account/me` đã có trên staging (PR #56 `account.md` §2.0); khoá sai mật khẩu do Firebase. Bản v0.3 ghi thiếu endpoint đăng ký email, đếm sai, Google lấy tên (hướng A') | 1 |
-| Tạo chuyến, lên lịch AI (RD-01, 10, 61, 62) | `trip`, `planner`, `itinerary`, `routing`, `costing` | Huỷ job, hoạt động tự đặt, tối ưu (RD-65), chỉnh chuyến chung (RD-10) | 2 |
+| Tạo chuyến, lên lịch AI (RD-01, 10, 61, 62) | `trip`, `planner`, `itinerary`, `routing`, `costing` | Hoạt động tự đặt, tối ưu (RD-65), chỉnh chuyến chung (RD-10) | 2 |
 | Địa điểm, bản đồ (RD-02, 06, 66) | `place` có truy vấn `type`, `q`, phân trang | Lọc theo khung, nơi gần, ảnh, đánh giá, đã lưu, tour, sự kiện; nạp đủ 6 điểm đến lên staging (hiện chỉ Hà Nội) | 2 |
 | Ảnh (mọi màn có ảnh) | Không có tải lên, không kho ảnh | `media` + Cloudinary (4.8) | 3 |
 | Thông báo (RD-05) | Không có FCM, không có email giao dịch (chỉ thư xác minh của Firebase) | `notification`, `outbox`, FCM (4.9) | 3 |
@@ -181,7 +181,7 @@ Mỗi package thêm theo rule 00 §C: người quyết gật, ghim version, thê
 | `account` | Giữ, Mở rộng | Tài khoản, phiên, Google, thư, hồ sơ du lịch, cài đặt, thiết bị, xoá tài khoản | 39, 47, 70–74 |
 | `trip` | Giữ, Mở rộng | + thành viên và vai trò, lời mời, mã, chia sẻ, ghi chú, kỷ niệm, ảnh bìa | 01, 10, 11, 13, 14, 31 |
 | `itinerary` | Giữ, Đổi đồng thời | + quyền thành viên, nhật ký chuyến, bình chọn, hoạt động tự đặt; `version` giữ ở cả lịch | 18, 57, 58, 63 |
-| `planner` | Giữ, Mở rộng | + tối ưu (RD-65), chỉnh chuyến được chia sẻ (RD-10), huỷ job | 01, 10, 61, 62, 65 |
+| `planner` | Giữ, Mở rộng | + tối ưu (RD-65), chỉnh chuyến được chia sẻ (RD-10) | 01, 10, 61, 62, 65 |
 | `costing` | Giữ | Chi phí ước tính | 64 |
 | `place` | Giữ, Mở rộng | + ảnh có nguồn, đánh giá, đã lưu, tour, sự kiện, đóng góp, lọc theo khung, nơi gần | 02, 06, 18, 19, 25, 42 |
 | `routing` | Giữ | Tuyến, chặng, thứ tự điểm đến | 31, 56, 58, 66 |
@@ -431,7 +431,7 @@ Giữ 18 migration hiện có ở 24ed059 (V1–V18); bảng mới đi tiếp th
 0. **Việc nền, làm trước khi thêm module** (một PR nhỏ mỗi việc): cấu hình theo môi trường, cập nhật `MIGRATIONS.md`, bỏ BOM
    Spring AI và khối `spring.mail`, giới hạn tốc độ cho endpoint công khai, chạy lại EVAL-01 với prompt v9.
 1. Danh tính giữ phương án A (4.4), `displayName` qua `POST /account/me` đã có trên staging (PR #56 `account.md` §2.0, chạy thử trả `201`). Nạp đủ 6 điểm đến lên staging.
-2. Mở rộng lõi Must: hoạt động tự đặt, huỷ job, lọc theo khung bản đồ, ảnh địa điểm; app các màn lõi.
+2. Mở rộng lõi Must: hoạt động tự đặt, lọc theo khung bản đồ, ảnh địa điểm; app các màn lõi.
 3. Nền mới: `media` + Cloudinary, `ai` (cổng + hạn mức), `background_job`, `outbox` + FCM.
 4. Thành viên: `trip_member`, quyền theo vai trò, nhật ký chuyến, WebSocket, bình chọn.
 5. Web quản trị + moderation, trước khi mở nội dung người dùng tạo (chính sách UGC của Google Play).

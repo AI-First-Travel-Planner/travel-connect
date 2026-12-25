@@ -37,6 +37,7 @@ import 'package:travel_connect/features/trip_create/state/trip_submit_controller
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import '../../support/fake_destination_order_repository.dart';
+import '../../support/trip_dates.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -214,20 +215,11 @@ Future<void> _setBudget(WidgetTester tester, String amount) async {
   await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
 }
 
-/// Chọn khoảng ngày: hôm nay + [from] tới hôm nay + [to] (nhãn ngữ nghĩa tiếng Anh vì test không gắn delegate).
+/// Chọn khoảng ngày trong tấm lịch tháng: hôm nay + [from] tới hôm nay + [to].
 Future<void> _setDates(WidgetTester tester, int from, int to) async {
   await _tap(tester, find.text(L10n.chooseDates));
   final now = DateTime.now();
-  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  Finder dayOf(DateTime d) => find.byWidgetPredicate((w) {
-    final label = w is Semantics ? (w.properties.label ?? '') : '';
-    return label.startsWith('${d.day}, ') && label.contains(months[d.month - 1]) && label.contains('${d.year}');
-  });
-  await tester.tap(dayOf(now.add(Duration(days: from))));
-  await tester.pumpAndSettle();
-  await tester.tap(dayOf(now.add(Duration(days: to))));
-  await tester.pumpAndSettle();
-  await _tap(tester, find.text(L10n.done).last);
+  await pickTripDates(tester, now.add(Duration(days: from)), now.add(Duration(days: to)));
 }
 
 /// Điền đủ thông tin bắt buộc: [places], ngày mai tới 3 ngày sau, 10 triệu.
@@ -654,20 +646,20 @@ void main() {
     expect(_inSheet(find.text(TravelOptions.moveFarTitle)), findsNothing);
   });
 
-  testWidgets('TC-19 · chọn nơi, ngân sách, chưa chọn ngày: hai nút tắt', (tester) async {
+  testWidgets('TC-19 · chọn nơi, ngân sách, chưa chọn ngày: nút lên lịch tắt, nút lưu ẩn', (tester) async {
     await _pump(tester, (_) => _json(_created(), status: 201));
     await _pickDestinations(tester, ['Đà Nẵng']);
     await _setBudget(tester, '10000000');
 
     expect(_button(tester, L10n.homePlan).onPressed, isNull);
-    expect(_button(tester, L10n.saveForLater).onPressed, isNull);
+    expect(find.text(L10n.saveForLater), findsNothing);
 
     await _setDates(tester, 1, 3);
     expect(_button(tester, L10n.homePlan).onPressed, isNotNull);
     expect(_button(tester, L10n.saveForLater).onPressed, isNotNull);
   });
 
-  testWidgets('AC-1 · chuyến mới nhiều nơi hơn số ngày: hai nút tắt', (tester) async {
+  testWidgets('AC-1 · chuyến mới nhiều nơi hơn số ngày: nút lên lịch tắt, nút lưu ẩn', (tester) async {
     final day = DateTime.now().add(const Duration(days: 1));
     final draft = TripDraft(
       destinations: const [
@@ -681,7 +673,7 @@ void main() {
     await _pump(tester, (_) => _json(_created(), status: 201), home: TripInfoScreen(initialDraft: draft));
 
     expect(_button(tester, L10n.homePlan).onPressed, isNull);
-    expect(_button(tester, L10n.saveForLater).onPressed, isNull);
+    expect(find.text(L10n.saveForLater), findsNothing);
   });
 
   testWidgets('Đang gửi: nút vừa chạm hiện vòng chờ, cả hai nút tắt; xong thì mở RD-11', (tester) async {

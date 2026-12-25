@@ -10,8 +10,11 @@ import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/place_image.dart';
+import 'package:travel_connect/features/itinerary_options/domain/plan_options_repository.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/options_screen.dart';
+import 'package:travel_connect/features/itinerary_options/state/plan_options_controller.dart';
 
 PlanOption _option(int rank, {bool alternative = false, List<String> places = const ['Phố cổ']}) => PlanOption(
   name: 'Phương án $rank',
@@ -33,6 +36,18 @@ PlanOption _option(int rank, {bool alternative = false, List<String> places = co
   isAlternative: alternative,
 );
 
+class _Options implements PlanOptionsRepository {
+  _Options(this.options);
+
+  final List<PlanOption> options;
+
+  @override
+  Future<Result<List<PlanOption>>> list(String jobId) async => Ok(options);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
 Future<void> _open(WidgetTester tester, {List<PlanOption>? options, double textScale = 1}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
@@ -43,11 +58,13 @@ Future<void> _open(WidgetTester tester, {List<PlanOption>? options, double textS
     start: DateTime(2026, 12, 1),
     end: DateTime(2026, 12, 2),
   );
-  final job = PlanningJob(draft: draft, trip: state.previewTrip(draft))
-    ..done = true
-    ..options = options ?? [_option(1), _option(2), _option(3)];
+  final job = PlanningJob(draft: draft, trip: state.previewTrip(draft), serverTripId: 'trip-1', jobId: 'job-1')
+    ..done = true;
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [
+        planOptionsRepositoryProvider.overrideWithValue(_Options(options ?? [_option(1), _option(2), _option(3)])),
+      ],
       child: AppScope(
         state: state,
         child: MaterialApp(

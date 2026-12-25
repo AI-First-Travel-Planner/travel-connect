@@ -25,6 +25,8 @@ import 'package:travel_connect/features/trip_create/presentation/trip_info_scree
 import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 
+import '../../support/trip_dates.dart';
+
 // Đúng nguyên văn AC-AI-17.8 (PRD).
 const _title = 'Bỏ thông tin vừa nhập?';
 const _stay = 'Ở lại';
@@ -253,20 +255,9 @@ void main() {
     await _open(tester, const TripInfoScreen());
     await _pickDaNang(tester);
     await _setBudget(tester, '5000000');
-    // Ngày lấy từ lịch: chọn hai ngày kế tiếp bằng nhãn ngữ nghĩa.
     await _tap(tester, find.text(L10n.chooseDates));
-    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    for (final offset in [1, 2]) {
-      final d = DateTime.now().add(Duration(days: offset));
-      await _tap(
-        tester,
-        find.byWidgetPredicate((w) {
-          final label = w is Semantics ? (w.properties.label ?? '') : '';
-          return label.startsWith('${d.day}, ') && label.contains(months[d.month - 1]) && label.contains('${d.year}');
-        }).first,
-      );
-    }
-    await _tap(tester, find.text(L10n.done).last);
+    final now = DateTime.now();
+    await pickTripDates(tester, now.add(const Duration(days: 1)), now.add(const Duration(days: 2)));
     await tester.tap(find.widgetWithText(AppButton, L10n.homePlan));
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 100));

@@ -4,7 +4,7 @@
 > Nguồn: prototype `spikes/design/` (41 màn, 365 khung) · trang quản trị `spikes/design/admin.html` (10 màn AD) · [DANH-MUC.md](../../spikes/design/DANH-MUC.md) · [TINH-NANG.md](../../spikes/design/TINH-NANG.md)
 > PRD nguồn: [PRD.md](PRD.md) v0.8. Khi FL, userflow và PRD vênh nhau thì theo PRD (ghi nhận 17/12/2026, journal 2026-12-17-doi-scope-lay-rd-spec-lam-nen). Thứ tự viết: FL → userflow → PRD → API contract. Mã tính năng `F-NN` đặt ở file này, PRD dùng lại đúng mã.
 > Quyết định nền: [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md)
-> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27). · v1.4: theo câu hỏi mở của PRD, F-11 bỏ chọn ngôn ngữ (chỉ tiếng Việt), F-10 bỏ vị trí nền, F-01 đăng ký dùng câu chung; RD-71, RD-39b, RD-47d chờ sửa (journal mục 34–36). · v1.5: F-79 sang Won't (không có trang web công khai, journal mục 43); F-36 thêm chấm điểm tour của người dùng, chờ vẽ màn (journal mục 40). · v1.6 (17/12/2026, đồng bộ theo PRD v0.8): F-48 link chưa cài app mở trang web chờ của Backend, không App Links; ghi chấm điểm tour vào dòng F-36 (Cần CR) và coverage F-36 thành Thiếu một phần; sửa bảng Đếm (Could 24, Won't 2); F-78 vào sitemap. · v1.7 (23/12/2026, Sang chốt, PRD v0.9): F-39, F-84 sang Won't, bỏ hạn mức AI theo ngày cho lên lịch, trợ lý, quét hoá đơn; bỏ SCR-EU-S05, SCR-AD-08 và các khung hết lượt 01u, 62f, 28k, 54h; F-19 không còn trả lượt; sửa bảng Đếm (Must 29, Should 33, Won't 4).
+> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27). · v1.4: theo câu hỏi mở của PRD, F-11 bỏ chọn ngôn ngữ (chỉ tiếng Việt), F-10 bỏ vị trí nền, F-01 đăng ký dùng câu chung; RD-71, RD-39b, RD-47d chờ sửa (journal mục 34–36). · v1.5: F-79 sang Won't (không có trang web công khai, journal mục 43); F-36 thêm chấm điểm tour của người dùng, chờ vẽ màn (journal mục 40). · v1.6 (17/12/2026, đồng bộ theo PRD v0.8): F-48 link chưa cài app mở trang web chờ của Backend, không App Links; ghi chấm điểm tour vào dòng F-36 (Cần CR) và coverage F-36 thành Thiếu một phần; sửa bảng Đếm (Could 24, Won't 2); F-78 vào sitemap. · v1.7 (23/12/2026, Sang chốt, PRD v0.9): F-39, F-84 sang Won't, bỏ hạn mức AI theo ngày cho lên lịch, trợ lý, quét hoá đơn; bỏ SCR-EU-S05, SCR-AD-08 và các khung hết lượt 01u, 62f, 28k, 54h; F-19 không còn trả lượt; sửa bảng Đếm (Must 29, Should 33, Won't 4). · 24/12 (Sang chốt): F-19 bỏ huỷ lượt lên lịch.
 
 ## Config digest
 
@@ -184,7 +184,7 @@ Cột "Hợp đồng": `SOW` = có trong SOW hoặc BRD · `Cần CR` = vượt 
 | F-16 | Kể một câu, chọn tuỳ ý số ngày, số người, ngân sách, rồi lên lịch với AI; ý tưởng điền sẵn | EU-01: 01, 01s, 01t | Must | SOW |
 | F-17 | Tự điền thông tin chuyến: 1 tới 5 điểm đến, ngày đi và về, ngân sách; tuỳ chọn số người, giờ, sở thích, phương tiện; lưu để lên lịch sau | EU-31: 31–31e, 31h, 31m, 31n | Must | SOW |
 | F-18 | So thứ tự điểm đến hiện tại với thứ tự AI đề xuất theo tổng giờ di chuyển | EU-31: 31f, 31g | Should | SOW |
-| F-19 | Chờ AI lên lịch: tiến trình, thu nhỏ vẫn chạy, tự mở khi xong, huỷ được, AI lỗi hoặc quá 60 giây thì dừng và cho thử lại | EU-61 | Must | SOW |
+| F-19 | Chờ AI lên lịch: tiến trình, thu nhỏ vẫn chạy, tự mở khi xong, AI lỗi hoặc quá 60 giây thì dừng và cho thử lại | EU-61 | Must | SOW |
 | F-20 | So sánh 3 phương án, xem và chỉnh trước khi chọn, chọn thì các phương án khác không lưu; phương án thay thế kèm điểm vi phạm | EU-62: 62, 62b · EU-63: 63b, 63e | Must | SOW |
 | F-21 | Báo phương án không phù hợp kèm lý do | EU-62: 62c | Should | SOW |
 | F-22 | Lên lịch lại với điều muốn đổi, giữ hoạt động đã cố định | EU-62: 62d · EU-63: 63d | Must | SOW |
@@ -306,7 +306,7 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-16 | Must | EU-01 | Đủ | |
 | F-17 | Must | EU-31 | Đủ | |
 | F-18 | Should | EU-31 | Đủ | |
-| F-19 | Must | EU-61 | Đủ | Huỷ ở 61d, 61e; AI lỗi hoặc quá 60 giây ở 61f, 61g (journal mục 25) |
+| F-19 | Must | EU-61 | Đủ | Khung 61d, 61e (huỷ) không dựng, Sang chốt 24/12; AI lỗi hoặc quá 60 giây ở 61f, 61g (journal mục 25) |
 | F-20 | Must | EU-62, EU-63 | Đủ | Phương án thay thế ở 62e |
 | F-21 | Should | EU-62 | Đủ | |
 | F-22 | Must | EU-62, EU-63 | Đủ | |

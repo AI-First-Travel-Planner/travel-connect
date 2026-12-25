@@ -53,12 +53,21 @@ abstract final class L10n {
   static const destinationOrder = 'Thứ tự điểm đến';
   static const dates = 'Ngày đi và về';
   static const chooseDates = 'Chọn ngày';
+  static String chooseDays(int days) => 'Chọn $days ngày';
+  static const datesHintStart = 'Chạm ngày đi, rồi chạm ngày về';
+  static const datesHintEnd = 'Chạm ngày về. Đi trong ngày thì chạm lại ngày này.';
+  static const weekdaysShort = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  static const previousMonth = 'Tháng trước';
+  static const nextMonth = 'Tháng sau';
+  static String monthTitle(int month, int year) => 'Tháng $month, $year';
   static const budgetWholeTrip = 'Ngân sách cả chuyến';
   static const enterAmount = 'Nhập số tiền';
   static const currencySuffix = 'đ';
   static String millionShortcut(int millions) => '$millions triệu';
   static const optional = 'Không bắt buộc';
   static const people = 'Số người';
+  static const addPerson = 'Thêm một người';
+  static const removePerson = 'Bớt một người';
   static const notChosen = 'Chưa chọn';
   static const goBackTime = 'Giờ đi và về';
   static const interests = 'Sở thích';
@@ -148,8 +157,7 @@ abstract final class L10n {
   static const optionsPickBody = 'Phương án này sẽ thành lịch trình của chuyến đi. Hai phương án còn lại sẽ không được lưu.';
   static const optionsReview = 'Xem lại';
   static const optionsSaved = 'Đã lưu lịch trình.';
-  static const optionsWishTitle = 'Bạn muốn đổi gì?';
-  static const optionsWishHint = 'Hoặc kể thêm cho AI';
+  static const optionsRedoTitle = 'Lên lịch lại?';
   static const optionsRedoToast = 'Đang lên lịch lại';
   static const optionsFlag = 'Phương án này chưa ổn?';
   static const optionsFlagBody = 'Báo để AI đề xuất tốt hơn. Phương án và lịch trình của bạn không bị thay đổi.';
@@ -166,6 +174,9 @@ abstract final class L10n {
     2 => 'Phương án này sẽ thành lịch trình của chuyến đi. Phương án còn lại sẽ không được lưu.',
     _ => 'Phương án này sẽ thành lịch trình của chuyến đi.',
   };
+  static String optionsRedoBodyFor(int count) => count > 1
+      ? 'AI sẽ làm kết quả mới thay $count phương án này. Khi AI bắt đầu, các phương án cũ không xem lại được.'
+      : 'AI sẽ làm kết quả mới thay phương án này. Khi AI bắt đầu, phương án cũ không xem lại được.';
   static const optionsPickAlternativeBody =
       'Phương án này sẽ thành lịch trình của chuyến đi, kể cả những chỗ chưa đúng yêu cầu. Bạn chỉnh lại lúc nào cũng được.';
   static const optionsAlternativeTitle = 'Lịch gần nhất';

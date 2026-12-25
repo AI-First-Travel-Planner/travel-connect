@@ -11,6 +11,10 @@ final planOptionsRepositoryProvider = Provider<PlanOptionsRepository>(
   (ref) => throw UnimplementedError('planOptionsRepositoryProvider chưa được override'),
 );
 
+/// Trần chờ một lần gửi Chọn. Client chỉ giới hạn từng chặng, không giới hạn tổng, mà RD-62 khoá quay lại
+/// trong lúc chờ (BUG-026). Phải lớn hơn kết nối 15s cộng chờ phản hồi 30s của `ApiClient`.
+const _selectTimeout = Duration(seconds: 60);
+
 /// Phương án của một lượt cho RD-62 (TASK-022 FR-T022-1, 4, 5). Khoá theo `jobId`.
 final planOptionsControllerProvider =
     AsyncNotifierProvider.autoDispose.family<PlanOptionsController, List<PlanOption>, String>(
@@ -51,13 +55,16 @@ class PlanOptionsController extends AsyncNotifier<List<PlanOption>> {
     idempotencyKey: generateUuidV7(),
   );
 
+  /// Quá [_selectTimeout] thì trả lỗi mạng; máy chủ có thể vẫn chọn xong, chọn lại cùng key là nhận đúng kết quả đó.
   Future<Result<void>> select(String tripId, PlanOption option) {
     final optionId = option.serverId!;
-    return _repository.select(
-      tripId: tripId,
-      jobId: jobId,
-      optionId: optionId,
-      idempotencyKey: _selectKeys[optionId] ??= generateUuidV7(),
-    );
+    return _repository
+        .select(
+          tripId: tripId,
+          jobId: jobId,
+          optionId: optionId,
+          idempotencyKey: _selectKeys[optionId] ??= generateUuidV7(),
+        )
+        .timeout(_selectTimeout, onTimeout: () => const Err(NetworkFailure()));
   }
 }

@@ -44,6 +44,7 @@ import 'package:travel_connect/features/trip_create/state/trip_submit_controller
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import '../../support/fake_destination_order_repository.dart';
+import '../../support/trip_dates.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -306,16 +307,7 @@ Future<void> _fillDatesAndBudget(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await _tap(tester, find.text(L10n.chooseDates));
   final now = DateTime.now();
-  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  Finder dayOf(DateTime d) => find.byWidgetPredicate((w) {
-    final label = w is Semantics ? (w.properties.label ?? '') : '';
-    return label.startsWith('${d.day}, ') && label.contains(months[d.month - 1]) && label.contains('${d.year}');
-  });
-  for (final offset in [1, 3]) {
-    await tester.tap(dayOf(now.add(Duration(days: offset))).first);
-    await tester.pumpAndSettle();
-  }
-  await _tap(tester, find.text(L10n.done).last);
+  await pickTripDates(tester, now.add(const Duration(days: 1)), now.add(const Duration(days: 3)));
   await _tap(tester, find.text(L10n.budgetWholeTrip));
   await tester.enterText(find.byType(TextField).last, '10000000');
   await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.done)));
@@ -661,7 +653,6 @@ void main() {
 
     bool somethingOpened() => [
       find.byType(BottomSheet, skipOffstage: false),
-      find.byType(DateRangePickerDialog, skipOffstage: false),
       find.byType(WhereScreen, skipOffstage: false),
     ].any((f) => f.evaluate().isNotEmpty);
 

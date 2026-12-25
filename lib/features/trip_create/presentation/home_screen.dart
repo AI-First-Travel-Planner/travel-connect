@@ -13,6 +13,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../explore/presentation/explore_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
@@ -124,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _navTo(int index) {
     setState(() => _nav = index);
     final screen = switch (index) {
-      1 => const PlaceholderScreen(code: 'RD-60', title: L10n.navExplore, note: 'Màn Khám phá sẽ làm sau luồng tạo chuyến và lịch trình.'),
+      1 => const ExploreScreen(),
       3 => const PlaceholderScreen(code: 'RD-03', title: L10n.navSocial, note: 'Màn Cộng đồng sẽ làm sau luồng tạo chuyến và lịch trình.'),
       4 => const MeScreen(),
       _ => null,
@@ -170,7 +171,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final trips = state.trips;
-    final pending = [if (state.running != null) state.running!, if (state.results != null) state.results!];
+    final running = state.running;
+    final results = state.results;
+    // Đang gửi lượt mới cho chuyến đang chờ chọn: chỉ một dòng "AI đang lên lịch trình"; gửi lỗi thì dòng cũ hiện lại.
+    final replacing = running?.serverTripId != null && running?.serverTripId == results?.serverTripId;
+    final pending = [?running, if (!replacing) ?results];
 
     return Scaffold(
       backgroundColor: AppColors.background,
