@@ -63,6 +63,15 @@ class PlaceImage extends StatelessWidget {
   /// Khoá ảnh riêng của [place], `null` khi chưa có: dùng ở chỗ không được mượn ảnh nơi khác (RD-61).
   static String? photoKeyOf(String place) => _known[place];
 
+  /// RD-61 chỉ dùng ảnh của chính nơi đến, theo thứ tự bốn bước.
+  static List<String> photosOf(String place) => switch (photoKeyOf(place)) {
+    'vungtau' => const ['nhinhaidang', 'haidang', 'baisau', 'tuongchua'],
+    'danang' => const ['danang', 'mykhe', 'sontra', 'cham'],
+    'hoianst' => const ['hoianst', 'hoian'],
+    null => const [],
+    final key => [key],
+  };
+
   @override
   Widget build(BuildContext context) {
     final image = Image.asset(
