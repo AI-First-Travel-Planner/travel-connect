@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -190,6 +192,23 @@ void main() {
       verify(() => auth.signOut()).called(1);
       verify(() => google.signOut()).called(1);
     });
+
+    for (final step in ['initialize', 'signOut']) {
+      testWidgets('TASK-015 TC-12: Google treo ở $step thì sau 3 giây vẫn xong, Firebase đã đóng', (tester) async {
+        final hang = Completer<void>();
+        when(() => auth.signOut()).thenAnswer((_) async {});
+        when(() => google.initialize()).thenAnswer((_) => step == 'initialize' ? hang.future : Future.value());
+        when(() => google.signOut()).thenAnswer((_) => hang.future);
+        var done = false;
+        unawaited(client.signOut().then((_) => done = true));
+
+        await tester.pump(const Duration(milliseconds: 2900));
+        expect(done, isFalse);
+        verify(() => auth.signOut()).called(1);
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(done, isTrue);
+      });
+    }
 
     test('deleteCurrentUser xoá người dùng hiện tại', () async {
       when(() => auth.currentUser).thenReturn(user);
