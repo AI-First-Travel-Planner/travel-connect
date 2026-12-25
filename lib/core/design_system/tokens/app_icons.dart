@@ -31,20 +31,59 @@ abstract final class AppIcons {
   /// Nút cộng nổi của RD-63.
   static const IconData plus = IconData(0xe3d4, fontFamily: _regular);
 
+  /// Khám phá và cộng đồng (RD-60, 09, 08, 10), tên theo bộ Phosphor.
+  static const IconData heart = IconData(0xe2a8, fontFamily: _regular);
+  static const IconData chatCircle = IconData(0xe168, fontFamily: _regular);
+  static const IconData paperPlaneTilt = IconData(0xe398, fontFamily: _regular);
+  static const IconData bookmarkSimple = IconData(0xe0ea, fontFamily: _regular);
+  static const IconData dotsThree = IconData(0xe1fe, fontFamily: _regular);
+  static const IconData mapTrifold = IconData(0xe31a, fontFamily: _regular);
+  static const IconData magnifyingGlass = IconData(0xe30c, fontFamily: _regular);
+  static const IconData info = IconData(0xe2ce, fontFamily: _regular);
+  static const IconData eyeSlash = IconData(0xe224, fontFamily: _regular);
+  static const IconData eye = IconData(0xe220, fontFamily: _regular);
+  static const IconData userMinus = IconData(0xe4ce, fontFamily: _regular);
+  static const IconData userPlus = IconData(0xe4d0, fontFamily: _regular);
+  static const IconData flag = IconData(0xe244, fontFamily: _regular);
+  static const IconData prohibit = IconData(0xe3de, fontFamily: _regular);
+  static const IconData suitcase = IconData(0xe5ae, fontFamily: _regular);
+  static const IconData check = IconData(0xe182, fontFamily: _regular);
+  static const IconData copy = IconData(0xe1ca, fontFamily: _regular);
+  static const IconData shareNetwork = IconData(0xe408, fontFamily: _regular);
+  static const IconData x = IconData(0xe4f6, fontFamily: _regular);
+  static const IconData arrowLeft = IconData(0xe058, fontFamily: _regular);
+  static const IconData caretRight = IconData(0xe13a, fontFamily: _regular);
+  static const IconData star = IconData(0xe46a, fontFamily: _regular);
+  static const IconData filmSlate = IconData(0xe8c2, fontFamily: _regular);
+  static const IconData checkCircle = IconData(0xe184, fontFamily: _regular);
+  static const IconData sparkle = IconData(0xe6a2, fontFamily: _regular);
+  static const IconData bed = IconData(0xe0cc, fontFamily: _regular);
+  static const IconData arrowsOut = IconData(0xe0a2, fontFamily: _regular);
+  static const IconData minus = IconData(0xe32a, fontFamily: _regular);
+  static const IconData forkKnife = IconData(0xe262, fontFamily: _regular);
+  static const IconData umbrella = IconData(0xe684, fontFamily: _regular);
+  static const IconData bank = IconData(0xe0b4, fontFamily: _regular);
+  static const IconData shoppingBag = IconData(0xe416, fontFamily: _regular);
+  static const IconData church = IconData(0xecea, fontFamily: _regular);
+  static const IconData tree = IconData(0xe6da, fontFamily: _regular);
+  static const IconData maskHappy = IconData(0xe9f4, fontFamily: _regular);
+  static const IconData warning = IconData(0xe4e0, fontFamily: _regular);
+  static const IconData heartFill = IconData(0xe2a8, fontFamily: _fill);
+  static const IconData bookmarkSimpleFill = IconData(0xe0ea, fontFamily: _fill);
+  static const IconData starFill = IconData(0xe46a, fontFamily: _fill);
+  static const IconData sparkleFill = IconData(0xe6a2, fontFamily: _fill);
+
   /// Thông tin chuyến RD-31 và các tấm của màn.
   static const IconData path = IconData(0xe39c, fontFamily: _regular);
   static const IconData calendar = IconData(0xe10a, fontFamily: _regular);
   static const IconData coins = IconData(0xe78e, fontFamily: _regular);
   static const IconData users = IconData(0xe4d6, fontFamily: _regular);
-  static const IconData heart = IconData(0xe2a8, fontFamily: _regular);
   static const IconData bus = IconData(0xe106, fontFamily: _regular);
   static const IconData mapPin = IconData(0xe316, fontFamily: _regular);
   static const IconData search = IconData(0xe30c, fontFamily: _regular);
   static const IconData close = IconData(0xe4f6, fontFamily: _regular);
-  static const IconData caretRight = IconData(0xe13a, fontFamily: _regular);
   static const IconData caretLeft = IconData(0xe138, fontFamily: _regular);
   static const IconData warningFill = IconData(0xe4e2, fontFamily: _fill);
-  static const IconData sparkle = IconData(0xe6a2, fontFamily: _fill);
 
   static const _regular = 'PhosphorRegular';
   static const _fill = 'PhosphorFill';

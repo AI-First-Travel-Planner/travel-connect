@@ -842,7 +842,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                 TripMainAction(
                   child: AppButton(
                     label: L10n.homePlan,
-                    icon: AppIcons.sparkle,
+                    icon: AppIcons.sparkleFill,
                     block: true,
                     busy: _busy && _action == _Action.plan,
                     onPressed: _ok ? _startPlanning : null,
