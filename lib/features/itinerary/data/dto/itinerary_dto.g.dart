@@ -15,6 +15,9 @@ _ItineraryDto _$ItineraryDtoFromJson(Map<String, dynamic> json) =>
               ?.map((e) => ItineraryDayDto.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const <ItineraryDayDto>[],
+      lodgingOptions: (json['lodgingOptions'] as List<dynamic>?)
+          ?.map((e) => LodgingOptionsDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
       costEstimate: json['costEstimate'] == null
           ? null
           : CostEstimateDto.fromJson(
@@ -22,13 +25,15 @@ _ItineraryDto _$ItineraryDtoFromJson(Map<String, dynamic> json) =>
             ),
     );
 
-Map<String, dynamic> _$ItineraryDtoToJson(_ItineraryDto instance) =>
-    <String, dynamic>{
-      'tripId': instance.tripId,
-      'version': instance.version,
-      'days': instance.days.map((e) => e.toJson()).toList(),
-      'costEstimate': instance.costEstimate?.toJson(),
-    };
+Map<String, dynamic> _$ItineraryDtoToJson(
+  _ItineraryDto instance,
+) => <String, dynamic>{
+  'tripId': instance.tripId,
+  'version': instance.version,
+  'days': instance.days.map((e) => e.toJson()).toList(),
+  'lodgingOptions': instance.lodgingOptions?.map((e) => e.toJson()).toList(),
+  'costEstimate': instance.costEstimate?.toJson(),
+};
 
 _ItineraryDayDto _$ItineraryDayDtoFromJson(Map<String, dynamic> json) =>
     _ItineraryDayDto(
@@ -45,6 +50,9 @@ _ItineraryDayDto _$ItineraryDayDtoFromJson(Map<String, dynamic> json) =>
               ?.map((e) => LegDto.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const <LegDto>[],
+      diningOptions: (json['diningOptions'] as List<dynamic>?)
+          ?.map((e) => StayChoiceDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
 
 Map<String, dynamic> _$ItineraryDayDtoToJson(_ItineraryDayDto instance) =>
@@ -54,6 +62,7 @@ Map<String, dynamic> _$ItineraryDayDtoToJson(_ItineraryDayDto instance) =>
       'destinationId': instance.destinationId,
       'activities': instance.activities.map((e) => e.toJson()).toList(),
       'legs': instance.legs.map((e) => e.toJson()).toList(),
+      'diningOptions': instance.diningOptions?.map((e) => e.toJson()).toList(),
     };
 
 _ActivityDto _$ActivityDtoFromJson(Map<String, dynamic> json) => _ActivityDto(

@@ -7,7 +7,13 @@ List<PlanDay> itineraryPlanDays(Itinerary itinerary) {
   var nextId = 0;
   return [
     for (final day in itinerary.days)
-      PlanDay(date: day.date, stops: [for (final activity in day.activities) _stop(day, activity, ++nextId)]),
+      PlanDay(
+        date: day.date,
+        stops: [for (final activity in day.activities) _stop(day, activity, ++nextId)],
+        dining: day.diningOptions,
+        // Ngày cuối không ngủ lại (TASK-096 FR-T096-3).
+        lodging: identical(day, itinerary.days.last) ? null : itinerary.lodgingOptions[day.destinationId] ?? const [],
+      ),
   ];
 }
 

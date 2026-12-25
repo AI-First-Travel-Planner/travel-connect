@@ -1343,4 +1343,57 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get adjustTripSubmit => 'Lên lịch với AI';
+
+  @override
+  String get stayDiningTitle => 'Ăn uống trong ngày';
+
+  @override
+  String staySeeDining(int count) {
+    return 'Xem $count quán gợi ý';
+  }
+
+  @override
+  String get stayDiningSheet => 'Quán ăn gợi ý';
+
+  @override
+  String get stayLodgingSheet => 'Chỗ ở gợi ý';
+
+  @override
+  String get stayUsedForCost => 'Dùng để tính chi phí';
+
+  @override
+  String get stayNight => 'Đêm';
+
+  @override
+  String get stayLodgingUnknown => 'Chỗ ở: chưa xác định';
+
+  @override
+  String stayPricePerPerson(String price) {
+    return '$price/người';
+  }
+
+  @override
+  String stayPricePerRoomNight(String price) {
+    return '$price/phòng/đêm';
+  }
+
+  @override
+  String get stayPriceFree => 'Miễn phí';
+
+  @override
+  String get stayPriceUnknown => 'Giá: chưa xác định';
+
+  @override
+  String get stayRatingLabel => 'Đánh giá';
+
+  @override
+  String get stayRatingUnknown => 'Đánh giá: chưa xác định';
+
+  @override
+  String stayDistance(String distance) {
+    return 'Khoảng cách: $distance';
+  }
+
+  @override
+  String get stayDistanceUnknown => 'Khoảng cách: chưa xác định';
 }
