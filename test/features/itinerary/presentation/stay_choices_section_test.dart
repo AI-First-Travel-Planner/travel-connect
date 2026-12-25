@@ -183,6 +183,16 @@ void main() {
       expect(find.textContaining('quán gợi ý'), findsNothing);
     });
 
+    _test('ngày chỉ có một quán: thẻ là một nút đọc được tên và giá', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _open(tester, _itinerary([_day(1, dining: [_choice(1, 'Cà phê Sông Hàn', price: 40000)])]));
+
+      final card = tester.getSemantics(find.ancestor(of: find.text('Cà phê Sông Hàn'), matching: find.byType(InkWell)));
+      expect(card, isSemantics(isButton: true, hasTapAction: true));
+      expect(card.getSemanticsData().label, allOf(contains('Cà phê Sông Hàn'), contains('40.000 đ/người')));
+      semantics.dispose();
+    });
+
     _test('ngày không có quán thì ẩn mục; ngày trống hoạt động mà có quán vẫn hiện', (tester) async {
       await _open(tester, _itinerary([_day(1, withStop: true), _day(2, dining: _threeEateries)]));
       expect(find.text(_section), findsNothing);
