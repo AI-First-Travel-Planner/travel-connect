@@ -12,9 +12,6 @@ import '../../../../core/widgets/time_wheel.dart';
 import '../../data/itinerary_mock_data.dart';
 import 'rd63_editor.dart';
 import 'rd63_widgets.dart';
-
-/// RD-63b sửa một nơi, RD-63c đổi quán/chỗ ở, RD-63f tuỳ chọn ngày,
-/// RD-63i giữ lâu một nơi, RD-63k đổi phương tiện.
 abstract final class Rd63EditSheets {
   static void editStop(
     BuildContext context, {
@@ -254,10 +251,17 @@ abstract final class Rd63EditSheets {
     required Stop to,
     required double km,
     required ValueChanged<LegMode> onSelected,
+    VoidCallback? onSeeDetails,
   }) {
     Rd63Sheets.open<void>(
       context,
-      _LegModesSheet(from: from, to: to, km: km, onSelected: onSelected),
+      _LegModesSheet(
+        from: from,
+        to: to,
+        km: km,
+        onSelected: onSelected,
+        onSeeDetails: onSeeDetails,
+      ),
     );
   }
 }
@@ -955,12 +959,14 @@ class _LegModesSheet extends StatelessWidget {
     required this.to,
     required this.km,
     required this.onSelected,
+    this.onSeeDetails,
   });
 
   final Stop from;
   final Stop to;
   final double km;
   final ValueChanged<LegMode> onSelected;
+  final VoidCallback? onSeeDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -1017,6 +1023,22 @@ class _LegModesSheet extends StatelessWidget {
                 color: AppColors.textMuted,
               ),
             ),
+            if (onSeeDetails != null) ...[
+              const SizedBox(height: AppSpace.s2),
+              AppButton(
+                key: const ValueKey('rd63SeeLeg'),
+                label: L10n.seeLeg,
+                icon: Icons.route_outlined,
+                variant: AppButtonVariant.tonal,
+                block: true,
+                onPressed: () {
+                  final see = onSeeDetails;
+                  if (see == null) return;
+                  Navigator.pop(context);
+                  see();
+                },
+              ),
+            ],
           ],
         ),
       ),

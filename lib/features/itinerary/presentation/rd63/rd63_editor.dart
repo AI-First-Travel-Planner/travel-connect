@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/models/models.dart';
@@ -87,6 +87,21 @@ class ItineraryEditor {
   double kmOf(Stop from, Stop to) {
     const values = [0.6, 3.1, 4.8];
     return values[(from.id + to.id) % values.length];
+  }
+
+  static List<TripMove> movesOf(PlanDay day) => day.moves;
+  static List<String> moveWarnings(TripMove m, List<Stop> day) {
+    final probe = Stop(id: -1, name: '', time: m.time, length: (m.arrival - m.time).clamp(1, 1440), kind: StopKind.move, address: '');
+    return [for (final s in day) if (clashes(s, probe)) L10n.clashWith(s.name)];
+  }
+  static int? minutesOf(TripMove m, double km) {
+    if (km <= 0) return null;
+    final min = m.mode.minutesFor(km);
+    return min > 0 ? min : null;
+  }
+  static int? costOf(TripMove m, double km) {
+    if (km <= 0) return null;
+    return m.mode.costFor(km);
   }
 
   int legMinutes(Stop from, Stop to) {
