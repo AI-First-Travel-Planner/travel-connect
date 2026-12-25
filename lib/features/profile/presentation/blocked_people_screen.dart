@@ -93,7 +93,8 @@ class BlockedPeopleScreen extends ConsumerWidget {
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: AppSpace.s6),
       itemCount: people.length + 1,
-      itemBuilder: (context, i) {
+      // Dùng context của màn: context của dòng mất khi danh sách chuyển sang trạng thái rỗng.
+      itemBuilder: (_, i) {
         if (i < people.length) {
           return _PersonRow(
             key: ValueKey(people[i].accountId),

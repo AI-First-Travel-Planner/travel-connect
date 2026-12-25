@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -60,24 +62,31 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
 
   // Giữ riêng: câu báo có Hoàn tác còn hiện sau khi rời màn, lúc đó không đọc `ref` được nữa.
   late BlockedPeopleRepository _repo;
+  late ProviderContainer _container;
   Future<void> _running = Future.value();
 
   @override
   Future<BlockedPeopleState> build() async {
     final repo = _repo = ref.watch(blockedPeopleRepositoryProvider);
+    _container = ref.container;
     return switch (await repo.fetch()) {
-      Ok(:final value) => BlockedPeopleState(people: value.items, total: value.total),
+      Ok(:final value) => BlockedPeopleState(people: _unique(value.items), total: value.total),
       Err(:final failure) => throw failure,
     };
   }
 
-  /// Nút Thử lại của cả màn.
-  void retry() => ref.invalidateSelf();
+  /// Nút Thử lại của cả màn; `asReload` để màn hiện lại đang tải.
+  void retry() => ref.invalidateSelf(asReload: true);
+
+  /// Đọc lại danh sách, kể cả khi màn đã đóng rồi mở lại với controller khác.
+  void _reload() => _container.invalidate(blockedPeopleControllerProvider);
 
   /// Tải trang sau. `offset` là số người đang hiện, vì bỏ chặn làm danh sách trên máy chủ ngắn lại.
   Future<void> loadMore() async {
     final now = state.value;
     if (now == null || !now.hasMore || now.loadingMore || now.busyId != null) return;
+    // `ref` của lần dựng này: danh sách đã đọc lại thì bỏ kết quả cũ.
+    final ref = this.ref;
     state = AsyncData(now.copyWith(loadingMore: true));
     final work = _repo.fetch(offset: now.people.length);
     _running = work;
@@ -85,11 +94,9 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
     if (!ref.mounted) return;
     switch (result) {
       case Ok(:final value):
-        final known = {for (final p in now.people) p.accountId};
-        final added = [for (final p in value.items) if (known.add(p.accountId)) p];
-        final people = [...now.people, ...added];
+        final people = _unique([...now.people, ...value.items]);
         // Không có ai mới thì coi là hết, tránh gọi mãi khi tổng số lệch.
-        state = AsyncData(now.copyWith(people: people, total: added.isEmpty ? people.length : value.total));
+        state = AsyncData(now.copyWith(people: people, total: people.length == now.people.length ? people.length : value.total));
       case Err(:final failure):
         state = AsyncData(now.copyWith(moreFailure: failure));
     }
@@ -100,6 +107,7 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
   Future<Result<bool>?> unblock(BlockedPerson person) async {
     final now = state.value;
     if (now == null || now.loadingMore || now.busyId != null) return null;
+    final ref = this.ref;
     state = AsyncData(now.copyWith(busyId: person.accountId, moreFailure: now.moreFailure));
     final work = _repo.unblock(person.accountId);
     _running = work;
@@ -109,14 +117,16 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
       if (ref.mounted) state = AsyncData(now);
       return Err(failure);
     }
-    if (ref.mounted) {
+    if (!ref.mounted) {
+      _reload();
+    } else {
       final next = now.copyWith(
         people: [for (final p in now.people) if (p.accountId != person.accountId) p],
         total: now.total - 1,
         moreFailure: now.moreFailure,
       );
       state = AsyncData(next);
-      if (next.people.isEmpty && next.hasMore) await loadMore();
+      if (next.people.isEmpty && next.hasMore) unawaited(loadMore());
     }
     return Ok(!gone);
   }
@@ -124,7 +134,11 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
   /// Chặn lại người vừa bỏ chặn rồi đọc lại danh sách. Trả lỗi nếu chưa chặn lại được.
   Future<Failure?> undo(String accountId) async {
     // Đợi việc đang chạy xong để danh sách đọc lại không bị kết quả cũ ghi đè.
-    await _running;
+    for (Future<void>? done; !identical(done, _running);) {
+      done = _running;
+      await done;
+    }
+    final ref = this.ref;
     if (ref.mounted) {
       if (state.value case final now?) state = AsyncData(now.copyWith(busyId: accountId));
     }
@@ -137,8 +151,14 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
       }
       return failure;
     }
-    if (ref.mounted) ref.invalidateSelf();
+    _reload();
     return null;
+  }
+
+  /// Mỗi người chỉ hiện một lần (phiếu §6).
+  static List<BlockedPerson> _unique(List<BlockedPerson> people) {
+    final seen = <String>{};
+    return [for (final p in people) if (seen.add(p.accountId)) p];
   }
 
   static bool _isNotFound(Failure failure) => failure is ApiFailure && failure.code == _notFound;

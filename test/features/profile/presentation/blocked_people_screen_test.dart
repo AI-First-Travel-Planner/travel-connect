@@ -106,6 +106,24 @@ void main() {
     });
   }
 
+  testWidgets('TC-03 · bấm Thử lại thì hiện đang tải, không gửi thêm lần nữa', (tester) async {
+    final repo = FakeBlockedPeopleRepository([_nam])..fetchFailure = const ServerFailure();
+    await _pump(tester, repo);
+    await tester.pumpAndSettle();
+    repo
+      ..fetchFailure = null
+      ..fetchGate = Completer();
+    await tester.tap(find.text(_vi.stateRetry));
+    await tester.pump();
+    expect(find.text(_vi.stateRetry), findsNothing);
+    expect(find.text(_vi.stateErrorMessage), findsNothing);
+
+    repo.fetchGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Nam Phong'), findsOneWidget);
+    expect(repo.offsets, [0, 0]);
+  });
+
   testWidgets('TC-04 · cuộn tới cuối thì tải tiếp', (tester) async {
     final repo = FakeBlockedPeopleRepository([for (var i = 0; i < 25; i++) blockedPerson(i)]);
     await _pump(tester, repo);
@@ -203,11 +221,32 @@ void main() {
     expect(find.text('Nam Phong'), findsNothing);
   });
 
+  testWidgets('TC-11 · rời màn, mở lại rồi mới Hoàn tác: người đó hiện lại', (tester) async {
+    final repo = FakeBlockedPeopleRepository([_nam]);
+    await _pump(tester, repo);
+    await tester.tap(_unblock(0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('mở'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text(L10n.privacyBlockedNone), findsOneWidget);
+
+    await tester.tap(find.text(L10n.undo));
+    await tester.pumpAndSettle();
+    expect(repo.blocked, ['nam']);
+    expect(find.text('Nam Phong'), findsOneWidget);
+  });
+
   testWidgets('TC-12 · bỏ chặn người duy nhất thì hiện trạng thái rỗng', (tester) async {
     await _pump(tester, FakeBlockedPeopleRepository([_nam]));
     await tester.tap(_unblock(0));
     await tester.pumpAndSettle();
     expect(find.text(L10n.privacyBlockedNone), findsOneWidget);
+    expect(find.text('${L10n.privacyBlockedToast} Nam Phong'), findsOneWidget);
   });
 
   testWidgets('TC-13 · rời màn khi đang bỏ chặn: không exception, không báo gì', (tester) async {

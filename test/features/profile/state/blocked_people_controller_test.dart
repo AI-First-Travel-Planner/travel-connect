@@ -62,6 +62,12 @@ void main() {
     expect(_state(c).hasMore, isFalse);
   });
 
+  test('trang đầu có người trùng thì chỉ hiện một lần', () async {
+    final (c, _) = await _open(FakeBlockedPeopleRepository([blockedPerson(1), blockedPerson(1), blockedPerson(2)]));
+
+    expect(_state(c).people.map((p) => p.accountId), ['acc-1', 'acc-2']);
+  });
+
   test('TC-06 · trang sau lỗi thì giữ 20 người, thử lại đủ 25', () async {
     final repo = FakeBlockedPeopleRepository([for (var i = 0; i < 25; i++) blockedPerson(i)]);
     final (c, _) = await _open(repo);
@@ -166,9 +172,32 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await _actions(c).unblock(_state(c).people.first);
     }
+    await Future<void>.delayed(Duration.zero);
 
     expect(_ids(c), {'acc-20'});
   });
+
+  test('hết người đang hiện mà trang sau chậm: báo xong ngay, hoàn tác không bị trang cũ ghi đè', () async {
+    final repo = FakeBlockedPeopleRepository([for (var i = 0; i < 21; i++) blockedPerson(i)]);
+    final (c, _) = await _open(repo);
+    for (var i = 0; i < 19; i++) {
+      await _actions(c).unblock(_state(c).people.first);
+    }
+    repo
+      ..unblockGate = Completer()
+      ..fetchGate = Completer();
+    final last = _actions(c).unblock(_state(c).people.single);
+    final undo = _actions(c).undo('acc-0');
+    repo.unblockGate!.complete();
+    expect((await last)! as Ok<bool>, isA<Ok<bool>>());
+    await Future<void>.delayed(Duration.zero);
+    expect(repo.blocked, isEmpty);
+
+    repo.fetchGate!.complete();
+    await undo;
+    await c.read(blockedPeopleControllerProvider.future);
+    expect(_ids(c), {'acc-0', 'acc-20'});
+  }, timeout: const Timeout(Duration(seconds: 20)));
 
   test('TC-13 · rời màn khi đang bỏ chặn: không exception, vẫn hoàn tác được', () async {
     final repo = FakeBlockedPeopleRepository([blockedPerson(1)])..unblockGate = Completer();
