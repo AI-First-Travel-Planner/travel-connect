@@ -183,7 +183,7 @@ class RemoteAuthRepository implements AuthRepository {
       case Ok(value: final dto):
         // Tài khoản đã xoá: SDK lỗi cũng không đổi kết quả.
         await closeLocalSession();
-        return Ok(DateTime.parse(dto.deletedAt).toUtc());
+        return Ok(DateTime.tryParse(dto.deletedAt)?.toUtc());
       // contract §2.9: mất kết nối rồi gọi lại nhận 401 vì danh tính đã xoá ⇒ coi là đã xoá, đăng xuất trên máy.
       case Err(failure: UnauthenticatedFailure()):
         await closeLocalSession();

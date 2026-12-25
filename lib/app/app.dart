@@ -87,6 +87,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   /// Email của phiên vừa hết hạn: đăng nhập lại đúng email này thì giữ dữ liệu trong máy. Chỉ nằm trong bộ nhớ.
   String? _keptEmail;
 
+  /// Mã tài khoản của phiên vừa hết hạn: cùng email mà mã khác (xoá rồi đăng ký lại) thì vẫn là tài khoản mới.
+  String? _keptId;
+
   @override
   void initState() {
     super.initState();
@@ -156,7 +159,10 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   void _rememberAccount(String email) {
     final kept = _keptEmail;
     _keptEmail = null;
-    if (kept != null && kept.toLowerCase() != email.trim().toLowerCase()) setState(_wipe);
+    if (kept != null && kept.toLowerCase() != email.trim().toLowerCase()) {
+      _keptId = null;
+      setState(_wipe);
+    }
     _resetAccount();
     _launch.email = email;
     _persistence?.save(_launch);
@@ -202,7 +208,10 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   }
 
   void _useAccount(AuthAccount account) {
+    final keptId = _keptId;
+    _keptId = null;
     setState(() {
+      if (keptId != null && keptId != account.id) _wipe();
       _account = account;
       _launch
         ..email = account.email ?? _launch.email
@@ -312,7 +321,13 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   Future<Result<DateTime?>> _guardSessionEnd(Future<Result<DateTime?>> Function() run) async {
     if (_ending) return const Err(UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED'));
     _beginEnding();
-    final result = await run();
+    Result<DateTime?> result;
+    try {
+      result = await run();
+    } catch (_) {
+      // Lỗi bất ngờ: không để cờ và hộp thoại kẹt.
+      result = const Err(ServerFailure());
+    }
     // Xong thì màn Xoá tài khoản gọi `onSignOut`, cờ gỡ ở đó.
     if (mounted && result is Err) _cancelEnding();
     return result;
@@ -349,6 +364,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   void _endSession({required bool expired, bool keepData = false}) {
     final email = _account?.email ?? _launch.email;
     final kept = keepData && email != null && email.isNotEmpty ? email : null;
+    final keptId = kept == null ? null : _account?.id ?? _keptId;
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     _messengerKey.currentState?.clearSnackBars();
     // Bản đang sửa hồ sơ chỉ sống trong phiên đăng nhập (TASK-016 FR-T016-3): đăng nhập lại không thấy bản cũ.
@@ -360,6 +376,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     setState(() {
       _ending = false;
       _keptEmail = kept;
+      _keptId = keptId;
       if (kept == null) _wipe();
       _resetAccount();
       _launch

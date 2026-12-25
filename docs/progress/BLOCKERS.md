@@ -22,4 +22,4 @@
 | B-04 | DEC | 23/10 | Rule 02 đã điền (E01, E05); rule 03, 05 còn `<điền>` (cây `lib/`, lệnh Flutter) | Audit harness | Mobile TL | Đóng 25/12 · rule 03, 05 không còn `<điền>`; bảng feature ở rule 03 vẫn chờ Mobile TL xác nhận |
 | B-15 | EXT | 23/12 | Staging chưa có `POST /planner/plan-jobs/{jobId}/cancel` (plan.md §2.3); kiểm `/v3/api-docs` 23/12 | Nút Huỷ ở màn chờ RD-61 | Sang + Backend | Đóng 24/12 · Sang chốt không làm nút Huỷ, giữ DX-03 |
 | B-01 | DEC | 23/10 | Stack app chưa chốt (ADR-E01) | Mọi task code | Mobile TL | Đóng 26/10 · ADR-E01 `Accepted` (Sang duyệt) |
-| B-07 | A | 22/12 | Đăng xuất (RD-39) chỉ dọn trạng thái trên máy, chưa gọi `POST /account/sign-out`, chưa đóng phiên Firebase | TASK-015 | Sang | Đóng 25/12 · làm lại TASK-015 trên `main`; còn thử tay với tài khoản thật (TC-05) |
+| B-07 | A | 22/12 | Đăng xuất (RD-39) chỉ dọn trạng thái trên máy, chưa gọi `POST /account/sign-out`, chưa đóng phiên Firebase | TASK-015 | Sang | Mở · 25/12: mã xong ở TASK-015; đóng khi thử tay với tài khoản thật (TC-05, SP-22) |

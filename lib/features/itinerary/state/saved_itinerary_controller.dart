@@ -72,14 +72,15 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
     final records = ref.read(unclearSavesProvider(tripId).notifier);
     final firstSend = unclear != null && !records.contains(unclear);
     if (unclear != null) records.add(unclear);
+    final session = records.session;
     try {
       final result = await ref.read(itinerarySaveRepositoryProvider).saveActivities(tripId, draft);
       switch (result) {
         case Ok(:final value):
-          records.clear();
+          if (records.session == session) records.clear();
           if (ref.mounted) state = AsyncData(value);
         case Err(:final failure):
-          if (firstSend && !isOutcomeUnknown(failure)) records.remove(unclear);
+          if (firstSend && !isOutcomeUnknown(failure) && records.session == session) records.remove(unclear);
       }
       return result;
     } finally {
@@ -92,38 +93,39 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
 /// rời RD-63; tắt app thì mất (§11 A9).
 final unclearSavesProvider = NotifierProvider.family<UnclearSaves, List<UnclearSave>, String>(UnclearSaves.new);
 
-/// `PUT` có thể về sau khi đăng xuất đã xoá provider này: các hàm ghi khi đó bỏ qua.
 class UnclearSaves extends Notifier<List<UnclearSave>> {
   UnclearSaves(this.tripId);
 
   final String tripId;
 
+  /// Đổi mỗi khi danh sách bị xoá vì đăng xuất: `PUT` của phiên cũ về muộn không đụng vào bản ghi của phiên mới.
+  /// Không dùng `ref.mounted` được, vì Riverpod dùng lại đúng notifier này sau `invalidate`.
+  Object get session => _session;
+  var _session = Object();
+
   @override
-  List<UnclearSave> build() => const [];
+  List<UnclearSave> build() {
+    ref.onDispose(() => _session = Object());
+    return const [];
+  }
 
   bool contains(UnclearSave record) => state.contains(record);
 
   void add(UnclearSave record) {
-    if (!ref.mounted) return;
     if (!state.contains(record)) state = [...state, record];
   }
 
-  void remove(UnclearSave record) {
-    if (!ref.mounted) return;
-    state = [
-      for (final r in state)
-        if (r != record) r,
-    ];
-  }
+  void remove(UnclearSave record) => state = [
+    for (final r in state)
+      if (r != record) r,
+  ];
 
-  void clear() {
-    if (ref.mounted) state = const [];
-  }
+  void clear() => state = const [];
 
   /// Hàm đối chiếu chung của `build()`, `reload()`: bỏ bản ghi đã rõ. Lần đã vào lịch chuyển sang
   /// [itineraryNoticeProvider] để còn nhớ là người dùng chưa được báo.
   void reconcile(Itinerary current) {
-    if (!ref.mounted || state.isEmpty) return;
+    if (state.isEmpty) return;
     final checks = [for (final r in state) (record: r, check: r.checkAgainst(current))];
     state = [
       for (final c in checks)

@@ -332,16 +332,25 @@ void main() {
 
     testWidgets('đọc tài khoản và gửi lại email của A về muộn: không ghi vào phiên B', (tester) async {
       final read = Completer<Result<AuthAccount>>();
+      final resend = Completer<Result<DateTime>>();
       _stubRefresh(() => read.future);
+      when(() => _repo.resendVerificationEmail(idempotencyKey: any(named: 'idempotencyKey')))
+          .thenAnswer((_) => resend.future);
       await _open(tester);
       await _openSettings(tester);
+      await tester.tap(find.widgetWithText(AppButton, L10n.settingsResendEmail));
+      await tester.pump();
       await _resume(tester);
+      verify(() => _repo.resendVerificationEmail(idempotencyKey: any(named: 'idempotencyKey'))).called(1);
+      verify(() => _repo.fetchAccount(forceRefresh: true)).called(1);
       await _signOut(tester);
       await tester.pumpAndSettle();
       await _login(tester, _b);
 
       read.complete(Ok(_account(_a)));
+      resend.complete(Ok(DateTime.utc(2026, 12, 25)));
       await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
 
       expect(_launch.email, _b);
       expect(_launch.signedIn, isTrue);
@@ -376,20 +385,23 @@ void main() {
     testWidgets('lần lưu lịch trình của A về muộn: không ném lỗi, không để lại gì', (tester) async {
       await _open(tester);
       final container = _container(tester);
+      final record = _unclear();
       final open = container.listen(savedItineraryProvider(_tripId), (_, _) {}, onError: (_, _) {});
       await tester.pumpAndSettle();
       final saving = container
           .read(savedItineraryProvider(_tripId).notifier)
-          .save(const ItinerarySaveDraft(version: 1, days: []), unclear: _unclear());
+          .save(const ItinerarySaveDraft(version: 1, days: []), unclear: record);
       expect(container.read(unclearSavesProvider(_tripId)), hasLength(1));
       open.close();
       await _openSettings(tester);
       await _signOut(tester);
       await tester.pumpAndSettle();
 
+      // Phiên mới có bản ghi trùng hệt: 4xx của phiên cũ không được xoá nó.
+      container.read(unclearSavesProvider(_tripId).notifier).add(record);
       _itineraries.put.complete(const Err(ApiFailure(code: 'ITINERARY_VERSION_CONFLICT')));
       await expectLater(saving, completes);
-      expect(container.read(unclearSavesProvider(_tripId)), isEmpty);
+      expect(container.read(unclearSavesProvider(_tripId)), [record]);
     });
 
     testWidgets('mở lại app sau khi đăng xuất: vẫn ở màn chào', (tester) async {
@@ -587,6 +599,18 @@ void main() {
       verifyNever(() => _repo.closeLocalSession());
     });
 
+    testWidgets('xoá ném lỗi bất ngờ: hộp thoại đóng, không kẹt', (tester) async {
+      _delete = () async => throw const FormatException();
+      await _open(tester);
+      await _openSettings(tester);
+      await _openDelete(tester);
+      await _confirmDelete(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.deleteAskTitle), findsNothing);
+      expect(find.byType(AccountDeleteScreen), findsOneWidget);
+      expect(find.text('Thử lại'), findsOneWidget);
+    });
+
     testWidgets('xoá lỗi: giữ phiên, đọc lại tài khoản có làm mới token; đang thử lại thì không rời màn được',
         (tester) async {
       final retry = Completer<Result<DateTime?>>();
@@ -658,7 +682,7 @@ void main() {
 
     testWidgets('cùng email (khác hoa thường): phương án đang chờ còn, mở lại được', (tester) async {
       await expireWithOptions(tester);
-      await _login(tester, 'A@Example.com');
+      await _login(tester, 'A@Example.com', account: _account('A@Example.com', id: 'acc-$_a'));
 
       await tester.tap(find.text(_jobReady));
       await _beat(tester);
@@ -667,7 +691,21 @@ void main() {
 
     testWidgets('khác email: không còn phương án của A', (tester) async {
       await expireWithOptions(tester);
+      final container = _container(tester);
+      container.read(unclearSavesProvider(_tripId).notifier).add(_unclear());
+      container.read(itineraryNoticeProvider(_tripId).notifier).stillUnclear(_unclear());
+      container.read(recentPlaceSearchesProvider(_tripId).notifier).remember('Mỹ Khê');
       await _login(tester, _b);
+      expect(find.text(_jobReady), findsNothing);
+      expect(_state(tester).results, isNull);
+      expect(container.read(unclearSavesProvider(_tripId)), isEmpty);
+      expect(container.read(itineraryNoticeProvider(_tripId)).unclear, isNull);
+      expect(container.read(recentPlaceSearchesProvider(_tripId)), isEmpty);
+    });
+
+    testWidgets('cùng email nhưng là tài khoản đăng ký lại (mã khác): không còn phương án của A', (tester) async {
+      await expireWithOptions(tester);
+      await _login(tester, _a, account: _account(_a, id: 'acc-moi'));
       expect(find.text(_jobReady), findsNothing);
       expect(_state(tester).results, isNull);
     });
@@ -705,6 +743,12 @@ void main() {
       expect(find.text(L10n.tripWaitingAi), findsNothing);
       expect(_state(tester).isPlanning, isFalse);
       expect(_container(tester).read(planJobControllerProvider), isA<PlanIdle>());
+
+      _planner.onStart = () async => Ok(_job(PlanJobStatus.succeeded));
+      jobs.bind(app: _state(tester), notify: (_) {});
+      await jobs.start(tripId: '01900000-0000-7000-8000-0000000b0002', appJob: _planning(_state(tester)));
+      await tester.pumpAndSettle();
+      expect(find.text(_jobReady), findsOneWidget);
     });
   });
 }

@@ -474,6 +474,18 @@ void main() {
         verify(() => identity.signOut()).called(1);
       });
 
+      test('200 mà deletedAt không phải ngày: vẫn là đã xoá, không ném lỗi', () async {
+        final adapter = _RecordingAdapter(
+          (_, _) => _json({
+            'success': true,
+            'data': {'deletedAt': 'hôm nay'},
+          }),
+        );
+
+        expect(((await repo(adapter).deleteAccount()) as Ok<DateTime?>).value, isNull);
+        verify(() => identity.signOut()).called(1);
+      });
+
       test('503: trả lỗi kèm mã tham chiếu, giữ phiên để thử lại', () async {
         final adapter = _RecordingAdapter(
           (_, _) => _json(
