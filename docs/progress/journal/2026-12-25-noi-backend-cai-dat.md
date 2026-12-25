@@ -40,3 +40,4 @@ Ghi nhận: Sang chốt 25/12/2026.
 - Test cũ "e: bỏ chặn từng người" đổi theo Type B đã duyệt (phiếu §10).
 - `build_runner` 2.17.2 lỗi ở bước biên dịch AOT trên máy này, phải thêm `--force-jit`. Dùng `--build-filter` khi chưa có `.dart_tool/build` thì nó xoá các tệp sinh khác; đã khôi phục từ git.
 - Review lần 1: cần sửa. Đã sửa cả 6 góp ý, có test tái hiện: Thử lại hiện đang tải; hoàn tác sau khi rời rồi mở lại màn; trang cũ không ghi đè; báo bỏ chặn không đợi trang sau; lọc trùng trang đầu; context của dòng.
+- Review lần 2: APPROVE. Kiểm sau rebase lên e249319: `flutter test --coverage` 1758 xanh, 31 bỏ qua; coverage toàn hệ 94,2%, tạo chuyến đi 96,4%, hồ sơ 93,8%; `flutter analyze` sạch. Spec ghim c063a82.
