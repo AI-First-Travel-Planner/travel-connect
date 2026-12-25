@@ -490,7 +490,7 @@ abstract class AppLocalizations {
   /// **'Tuỳ chọn chuyến đi'**
   String get itineraryTripOptions;
 
-  /// RD-63 · Mục menu chuyến, mở màn chờ RD-64 (TASK-052 §11 Q1).
+  /// RD-63 · Mục menu chuyến và tiêu đề RD-64.
   ///
   /// In vi, this message translates to:
   /// **'Chi phí ước tính'**
@@ -837,6 +837,168 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa rõ {name} đã được thêm hay chưa.'**
   String itineraryAddUnclear(String name);
+
+  /// RD-64 · Dòng đầu khối tổng.
+  ///
+  /// In vi, this message translates to:
+  /// **'{people} người, {days} ngày'**
+  String costPeopleDays(int people, int days);
+
+  /// RD-64 · Nhãn khi có khoản thiếu giá.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ước tính chưa đủ'**
+  String get costIncomplete;
+
+  /// RD-64 · Cạnh tổng và cạnh dòng ngân sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa gồm chi phí di chuyển liên tỉnh'**
+  String get costNoIntercity;
+
+  /// RD-64 · Tổng không vượt ngân sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trong ngân sách'**
+  String get costWithinBudget;
+
+  /// RD-64 · Không vượt nhưng chưa gồm liên tỉnh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần đã tính nằm trong ngân sách'**
+  String get costKnownPartWithinBudget;
+
+  /// RD-64 · Ngân sách còn lại.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {amount}'**
+  String costRemaining(String amount);
+
+  /// RD-64 · Tổng vượt ngân sách.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vượt ngân sách {amount}'**
+  String costOverBudget(String amount);
+
+  /// RD-64 · Mức ngân sách khi vượt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngân sách {amount}'**
+  String costBudget(String amount);
+
+  /// RD-64 · Nhãn nút bút, mở RD-31.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa ngân sách'**
+  String get costEditBudget;
+
+  /// RD-64 · Chuyến chưa có số người.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm tính 1 người'**
+  String get costAssumedOneTraveler;
+
+  /// RD-64 · Dòng phụ, chạm mở RD-31.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập số người để tính đúng hơn'**
+  String get costEnterTravelers;
+
+  /// RD-64 · Tên nhóm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Di chuyển'**
+  String get costGroupTransport;
+
+  /// RD-64 · Tên nhóm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu trú'**
+  String get costGroupLodging;
+
+  /// RD-64 · Tên nhóm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn uống'**
+  String get costGroupDining;
+
+  /// RD-64 · Tên nhóm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé tham quan'**
+  String get costGroupTickets;
+
+  /// RD-64 · Tên nhóm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi xe'**
+  String get costGroupParking;
+
+  /// RD-64 · Tên nhóm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dự phòng'**
+  String get costGroupContingency;
+
+  /// RD-64 · Nhóm chưa biết khoản nào, thay cho số tiền.
+  ///
+  /// In vi, this message translates to:
+  /// **'chưa gồm'**
+  String get costNotIncluded;
+
+  /// RD-64 · Nhóm mới biết một phần.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có khoản chưa gồm'**
+  String get costPartial;
+
+  /// RD-64 · Cách tính của Lưu trú, Ăn uống.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính theo lựa chọn dùng để tính chi phí'**
+  String get costBasedOnTopChoice;
+
+  /// RD-64 · Cách tính của Di chuyển.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tính đường từ nhà tới điểm đến và về.'**
+  String get costTransportNote;
+
+  /// RD-64 · Cách tính của Dự phòng.
+  ///
+  /// In vi, this message translates to:
+  /// **'10% các khoản đã biết, làm tròn lên 1.000 đ.'**
+  String get costContingencyNote;
+
+  /// RD-64 · Nguồn không có ngày cập nhật.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn: {name}'**
+  String costSource(String name);
+
+  /// RD-64 · Nguồn có ngày cập nhật.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn: {name}, cập nhật {date}'**
+  String costSourceUpdated(String name, String date);
+
+  /// RD-64 · Đọc lại bị lỗi, còn số cũ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí có thể đã cũ.'**
+  String get costStale;
+
+  /// RD-64 · Lịch chưa có chi phí.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí ước tính: chưa xác định'**
+  String get costUndetermined;
+
+  /// RD-64 · Chân màn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí ước tính, không phải giá đặt dịch vụ.'**
+  String get costFootnote;
 
   /// Cộng đồng · TASK-089.
   ///

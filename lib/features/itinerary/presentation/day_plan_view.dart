@@ -22,6 +22,7 @@ import '../state/add_to_itinerary_controller.dart';
 import '../state/saved_itinerary_controller.dart';
 import 'activity_detail_screen.dart';
 import 'add_to_itinerary_sheet.dart';
+import 'cost_estimate_screen.dart';
 
 /// Khung chung của màn lịch từng ngày (RD-63), dùng cho hai lúc:
 /// [saved] = false là phương án đang xem/sửa (detail), true là lịch trình đã lưu (itinerary).
@@ -540,7 +541,7 @@ class DayPlanViewState extends State<DayPlanView> {
 
   void _openAskLaCa() => _openPlaceholder('RD-28', context.l10n.itineraryAskLaCa);
 
-  /// Menu ba chấm của chuyến (TASK-052 §11 Q1): ba mục chưa có màn mở màn chờ; "Quản lý chuyến đi" chỉ có khi
+  /// Menu ba chấm của chuyến (TASK-052 §11 Q1): mục chưa có màn mở màn chờ; "Quản lý chuyến đi" chỉ có khi
   /// có [DayPlanView.onManageTrip].
   Future<void> _openTripMenu(BuildContext anchor) async {
     final l10n = context.l10n;
@@ -567,7 +568,15 @@ class DayPlanViewState extends State<DayPlanView> {
     if (!mounted) return;
     switch (picked) {
       case 'RD-64':
-        _openPlaceholder('RD-64', l10n.itineraryMenuEstimate);
+        final tripId = widget.tripId;
+        // Chi phí tính ở máy chủ, chuyến cục bộ chưa có.
+        if (widget.serverBacked && tripId != null) {
+          await Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => CostEstimateScreen(tripId: tripId)));
+        } else {
+          _openPlaceholder('RD-64', l10n.itineraryMenuEstimate);
+        }
       case 'RD-14':
         _openPlaceholder('RD-14', l10n.itineraryMenuShare);
       case 'RD-13':

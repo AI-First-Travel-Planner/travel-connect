@@ -1,3 +1,4 @@
+import '../../../core/shared/trip_cost/data/cost_estimate_mapper.dart';
 import '../domain/itinerary.dart';
 import '../domain/itinerary_repository.dart';
 import '../domain/itinerary_save.dart';
@@ -62,6 +63,7 @@ extension ItineraryDtoMapper on ItineraryDto {
         tripId: tripId,
         version: version,
         days: [for (final d in days) d.toDomain(itineraryVersion: version)],
+        costEstimate: costEstimate?.toDomain(),
       );
 }
 

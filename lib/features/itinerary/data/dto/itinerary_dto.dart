@@ -1,6 +1,8 @@
 // ignore_for_file: invalid_annotation_target
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../../core/shared/trip_cost/data/dto/cost_estimate_dto.dart';
+
 part 'itinerary_dto.freezed.dart';
 part 'itinerary_dto.g.dart';
 
@@ -16,6 +18,7 @@ abstract class ItineraryDto with _$ItineraryDto {
     required String tripId,
     required int version,
     @Default(<ItineraryDayDto>[]) List<ItineraryDayDto> days,
+    CostEstimateDto? costEstimate,
   }) = _ItineraryDto;
   factory ItineraryDto.fromJson(Map<String, dynamic> json) => _$ItineraryDtoFromJson(json);
 }

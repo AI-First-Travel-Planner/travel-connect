@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ItineraryDto {
 
- String get tripId; int get version; List<ItineraryDayDto> get days;
+ String get tripId; int get version; List<ItineraryDayDto> get days; CostEstimateDto? get costEstimate;
 /// Create a copy of ItineraryDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $ItineraryDtoCopyWith<ItineraryDto> get copyWith => _$ItineraryDtoCopyWithImpl<I
 @override
 bool operator ==(Object other) {
   final _this = this as ItineraryDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItineraryDto&&(identical(other.tripId, _this.tripId) || other.tripId == _this.tripId)&&(identical(other.version, _this.version) || other.version == _this.version)&&const DeepCollectionEquality().equals(other.days, _this.days));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItineraryDto&&(identical(other.tripId, _this.tripId) || other.tripId == _this.tripId)&&(identical(other.version, _this.version) || other.version == _this.version)&&const DeepCollectionEquality().equals(other.days, _this.days)&&(identical(other.costEstimate, _this.costEstimate) || other.costEstimate == _this.costEstimate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ItineraryDto;
-  return Object.hash(runtimeType,_this.tripId,_this.version,const DeepCollectionEquality().hash(_this.days));
+  return Object.hash(runtimeType,_this.tripId,_this.version,const DeepCollectionEquality().hash(_this.days),_this.costEstimate);
 }
 
 @override
 String toString() {
   final _this = this as ItineraryDto;
-  return 'ItineraryDto(tripId: ${_this.tripId}, version: ${_this.version}, days: ${_this.days})';
+  return 'ItineraryDto(tripId: ${_this.tripId}, version: ${_this.version}, days: ${_this.days}, costEstimate: ${_this.costEstimate})';
 }
 
 
@@ -54,11 +54,11 @@ abstract mixin class $ItineraryDtoCopyWith<$Res>  {
   factory $ItineraryDtoCopyWith(ItineraryDto value, $Res Function(ItineraryDto) _then) = _$ItineraryDtoCopyWithImpl;
 @useResult
 $Res call({
- String tripId, int version, List<ItineraryDayDto> days
+ String tripId, int version, List<ItineraryDayDto> days, CostEstimateDto? costEstimate
 });
 
 
-
+$CostEstimateDtoCopyWith<$Res>? get costEstimate;
 
 }
 /// @nodoc
@@ -71,15 +71,28 @@ class _$ItineraryDtoCopyWithImpl<$Res>
 
 /// Create a copy of ItineraryDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? tripId = null,Object? version = null,Object? days = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? tripId = null,Object? version = null,Object? days = null,Object? costEstimate = freezed,}) {
   return _then(ItineraryDto(
 tripId: null == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
 as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,days: null == days ? _self.days : days // ignore: cast_nullable_to_non_nullable
-as List<ItineraryDayDto>,
+as List<ItineraryDayDto>,costEstimate: freezed == costEstimate ? _self.costEstimate : costEstimate // ignore: cast_nullable_to_non_nullable
+as CostEstimateDto?,
   ));
 }
+/// Create a copy of ItineraryDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CostEstimateDtoCopyWith<$Res>? get costEstimate {
+    if (_self.costEstimate == null) {
+    return null;
+  }
 
+  return $CostEstimateDtoCopyWith<$Res>(_self.costEstimate!, (value) {
+    return _then(_self.copyWith(costEstimate: value));
+  });
+}
 }
 
 
@@ -161,10 +174,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  int version,  List<ItineraryDayDto> days)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  int version,  List<ItineraryDayDto> days,  CostEstimateDto? costEstimate)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ItineraryDto() when $default != null:
-return $default(_that.tripId,_that.version,_that.days);case _:
+return $default(_that.tripId,_that.version,_that.days,_that.costEstimate);case _:
   return orElse();
 
 }
@@ -182,10 +195,10 @@ return $default(_that.tripId,_that.version,_that.days);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  int version,  List<ItineraryDayDto> days)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  int version,  List<ItineraryDayDto> days,  CostEstimateDto? costEstimate)  $default,) {final _that = this;
 switch (_that) {
 case _ItineraryDto():
-return $default(_that.tripId,_that.version,_that.days);case _:
+return $default(_that.tripId,_that.version,_that.days,_that.costEstimate);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -202,10 +215,10 @@ return $default(_that.tripId,_that.version,_that.days);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  int version,  List<ItineraryDayDto> days)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  int version,  List<ItineraryDayDto> days,  CostEstimateDto? costEstimate)?  $default,) {final _that = this;
 switch (_that) {
 case _ItineraryDto() when $default != null:
-return $default(_that.tripId,_that.version,_that.days);case _:
+return $default(_that.tripId,_that.version,_that.days,_that.costEstimate);case _:
   return null;
 
 }
@@ -217,7 +230,7 @@ return $default(_that.tripId,_that.version,_that.days);case _:
 
 @JsonSerializable(explicitToJson: true)
 class _ItineraryDto implements ItineraryDto {
-  const _ItineraryDto({required this.tripId, required this.version,  List<ItineraryDayDto> days = const <ItineraryDayDto>[]}): _days = days;
+  const _ItineraryDto({required this.tripId, required this.version,  List<ItineraryDayDto> days = const <ItineraryDayDto>[], this.costEstimate}): _days = days;
   factory _ItineraryDto.fromJson(Map<String, dynamic> json) => _$ItineraryDtoFromJson(json);
 
 @override final  String tripId;
@@ -229,6 +242,7 @@ class _ItineraryDto implements ItineraryDto {
   return EqualUnmodifiableListView(_days);
 }
 
+@override final  CostEstimateDto? costEstimate;
 
 /// Create a copy of ItineraryDto
 /// with the given fields replaced by the non-null parameter values.
@@ -243,18 +257,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItineraryDto&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.version, version) || other.version == version)&&const DeepCollectionEquality().equals(other.days, _days));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItineraryDto&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.version, version) || other.version == version)&&const DeepCollectionEquality().equals(other.days, _days)&&(identical(other.costEstimate, costEstimate) || other.costEstimate == costEstimate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,tripId,version,const DeepCollectionEquality().hash(_days));
+    return Object.hash(runtimeType,tripId,version,const DeepCollectionEquality().hash(_days),costEstimate);
 }
 
 @override
 String toString() {
-    return 'ItineraryDto(tripId: $tripId, version: $version, days: $days)';
+    return 'ItineraryDto(tripId: $tripId, version: $version, days: $days, costEstimate: $costEstimate)';
 }
 
 
@@ -265,11 +279,11 @@ abstract mixin class _$ItineraryDtoCopyWith<$Res> implements $ItineraryDtoCopyWi
   factory _$ItineraryDtoCopyWith(_ItineraryDto value, $Res Function(_ItineraryDto) _then) = __$ItineraryDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String tripId, int version, List<ItineraryDayDto> days
+ String tripId, int version, List<ItineraryDayDto> days, CostEstimateDto? costEstimate
 });
 
 
-
+@override $CostEstimateDtoCopyWith<$Res>? get costEstimate;
 
 }
 /// @nodoc
@@ -282,16 +296,29 @@ class __$ItineraryDtoCopyWithImpl<$Res>
 
 /// Create a copy of ItineraryDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? tripId = null,Object? version = null,Object? days = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? tripId = null,Object? version = null,Object? days = null,Object? costEstimate = freezed,}) {
   return _then(_ItineraryDto(
 tripId: null == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
 as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,days: null == days ? _self._days : days // ignore: cast_nullable_to_non_nullable
-as List<ItineraryDayDto>,
+as List<ItineraryDayDto>,costEstimate: freezed == costEstimate ? _self.costEstimate : costEstimate // ignore: cast_nullable_to_non_nullable
+as CostEstimateDto?,
   ));
 }
 
+/// Create a copy of ItineraryDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CostEstimateDtoCopyWith<$Res>? get costEstimate {
+    if (_self.costEstimate == null) {
+    return null;
+  }
 
+  return $CostEstimateDtoCopyWith<$Res>(_self.costEstimate!, (value) {
+    return _then(_self.copyWith(costEstimate: value));
+  });
+}
 }
 
 

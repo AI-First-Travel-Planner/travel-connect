@@ -25,6 +25,7 @@ import 'package:travel_connect/features/itinerary/data/itinerary_repository_prov
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/presentation/activity_detail_screen.dart';
+import 'package:travel_connect/features/itinerary/presentation/cost_estimate_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
@@ -420,7 +421,7 @@ void main() {
   });
 
   group('TASK-052 TC-13 · menu Tuỳ chọn chuyến đi', () {
-    _test('có chuyến cục bộ: bốn mục; ba mục đầu mở màn chờ RD-64, RD-14, RD-13; Quản lý mở RD-31 của chuyến', (tester) async {
+    _test('có chuyến cục bộ: bốn mục; Chi phí mở RD-64 (TASK-095), hai mục kế mở màn chờ RD-14, RD-13; Quản lý mở RD-31 của chuyến', (tester) async {
       final state = AppState();
       final trip = state.addTrip(
         TripDraft(
@@ -436,8 +437,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+      await _tap(tester, find.text(_vi.itineraryMenuEstimate));
+      expect(find.byType(CostEstimateScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(CostEstimateScreen))).pop();
+      await tester.pumpAndSettle();
+
       for (final (label, code) in [
-        (_vi.itineraryMenuEstimate, 'RD-64'),
         (_vi.itineraryMenuShare, 'RD-14'),
         (_vi.itineraryMenuMembers, 'RD-13'),
       ]) {

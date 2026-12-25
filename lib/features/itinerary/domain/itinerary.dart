@@ -2,6 +2,8 @@
 /// Giờ trong ngày lưu bằng số phút sau nửa đêm; thiếu dữ liệu giữ là `null` hoặc [DataStatus.unknown], không đổi thành 0.
 library;
 
+import '../../../core/shared/trip_cost/domain/cost_estimate.dart';
+
 /// `Activity.kind` và `Place.type`. Giá trị lạ từ máy chủ thành [unknown] (README §1.1).
 enum ActivityKind { attraction, dining, lodging, tour, unknown }
 
@@ -21,11 +23,14 @@ enum LegScope { intracity, intercity }
 enum WarningType { timeOverlap, outsideOpeningHours, openingHoursUnknown, unknown }
 
 class Itinerary {
-  const Itinerary({required this.tripId, required this.version, required this.days});
+  const Itinerary({required this.tripId, required this.version, required this.days, this.costEstimate});
 
   final String tripId;
   final int version;
   final List<ItineraryDay> days;
+
+  /// `null` khi máy chủ chưa gửi chi phí.
+  final CostEstimate? costEstimate;
 
   /// Hoạt động theo `id` cùng ngày chứa nó; `null` khi không còn trong lịch.
   ({ItineraryDay day, ItineraryActivity activity})? find(String activityId) {
@@ -38,7 +43,12 @@ class Itinerary {
   }
 
   Itinerary copyWith({int? version, List<ItineraryDay>? days}) =>
-      Itinerary(tripId: tripId, version: version ?? this.version, days: days ?? this.days);
+      Itinerary(
+        tripId: tripId,
+        version: version ?? this.version,
+        days: days ?? this.days,
+        costEstimate: costEstimate,
+      );
 }
 
 class ItineraryDay {
