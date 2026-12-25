@@ -8,7 +8,7 @@ calls_ai: no
 ---
 # trip.md — Chuyến đi: tạo, xem, sửa, thứ tự điểm đến (nhóm B, phần 1)
 
-> Contract giữa app Android (bên gọi) và Backend (bên cung cấp) cho phần "chuyến đi" của nhóm B: kể một câu để tạo chuyến (RD-01), tự điền thông tin chuyến (RD-31), so thứ tự điểm đến, sửa chuyến đã có. Phần lên lịch bằng AI, chờ, huỷ, chọn phương án, báo phương án, lên lịch lại nằm ở [plan.md](plan.md). Danh sách và xoá chuyến thuộc nhóm D (RD-11), chưa viết.
+> Contract giữa app Android (bên gọi) và Backend (bên cung cấp) cho phần "chuyến đi" của nhóm B: kể một câu để tạo chuyến (RD-01), tự điền thông tin chuyến (RD-31), so thứ tự điểm đến, sửa chuyến đã có. Phần lên lịch bằng AI, chờ, chọn phương án, báo phương án, lên lịch lại nằm ở [plan.md](plan.md). Danh sách và xoá chuyến thuộc nhóm D (RD-11), chưa viết.
 > Quy ước gốc: [`_conventions.md`](../../../specs/afp-ecosystem/api-contracts/_conventions.md) v0.1. Quy ước chung của bộ nháp: [README.md](README.md) §1. Cách viết: [_TEMPLATE.md](_TEMPLATE.md).
 > Kế thừa contract GĐ1 đã ký `specs/afp-ecosystem/api-contracts/trip-api.md` v0.2 và `route-api.md` v0.2 §2.2. Mỗi endpoint có dòng "Khác GĐ1" nói rõ chỗ đổi; tổng hợp ở README §3.
 > Contract này **không gọi AI**. Câu kể người dùng gõ chỉ được lưu ở đây; việc gửi câu kể cho AI xảy ra ở [plan.md](plan.md) §2.1.

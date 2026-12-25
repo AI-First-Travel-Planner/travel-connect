@@ -9,7 +9,7 @@
 > 5. Rule dự án `.claude/rules/00`, `02`, `04` (stack, quy ước, quyền riêng tư, Google Play)
 >
 > Terminology lock: đã áp, theo FL mục "Khoá thuật ngữ"
-> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42) · v0.6 — nhóm E (FR-KP, 22 FR), thực thể Địa điểm, Bài check-in, Bình luận, Theo dõi, Chặn, Báo cáo, Tin nhắn, Đóng góp, Sự kiện, Thông báo; E-11; OQ-24, OQ-25; Sang duyệt nhóm E, chốt OQ-24 (F-79 sang Won't), OQ-25 (dịch máy riêng) (journal mục 43–44) · v0.7 — nhóm F (FR-QT, 7 FR) và G (FR-NN, 4 FR), thực thể quản trị; OQ-26, OQ-27; Sang duyệt F và G, chốt OQ-26, OQ-27 (journal mục 45–46) · v0.8 — thêm tên hiển thị ở đăng ký bằng email: FR-TK-01 (sửa AC-TK-01.1, 01.3; thêm AC-TK-01.6, 01.7), FR-TK-02 (thêm AC-TK-02.5), thực thể Tài khoản, Mục 11; OQ-28, OQ-29. Chủ dự án chốt ngày 17/12, chờ duyệt (journal 2026-12-17-ten-hien-thi-dang-ky.md); cùng v0.8: FR-AI-16 và thực thể Chuyến đi đổi ngân sách ở Trang chủ từ ba mức chữ sang số tiền VND, bỏ trống được (journal 2026-12-17-contract-nhom-b-quyet-dinh.md) · v0.9 — bỏ hạn mức AI theo ngày cho cả ba loại (lên lịch, trợ lý, quét hoá đơn): FR-LT-39, FR-QT-84 sang Won't, bỏ AC-AI-16.5, 16.6, 22.5, AC-CD-57.4, AC-KP-64.4, mọi chỗ trừ và trả lượt; NFR-17 chỉ còn chặn lạm dụng đăng nhập; một lượt chạy mỗi lúc tính theo chuyến (R-03.1). Sang chốt 23/12 (journal 2026-12-23-plan-noi-backend-luong-chuyen.md)
+> Change log: v0.1 — khung chung (Mục 0–2, 4, 6, 8, 10, 11) và nhóm A (FR-TK, 14 FR). · v0.2 — Sang duyệt cách viết nhóm A; chốt OQ-02 (đăng ký dùng câu chung, AC-TK-01.3 viết lại, BR-03 mở rộng), OQ-07 (bỏ vị trí nền, AC-TK-10.3 viết lại), OQ-08 (chỉ tiếng Việt, FR-TK-11 bỏ chọn ngôn ngữ) (journal mục 34–36) · v0.3 — nhóm B (FR-AI, 8 FR, 57 AC), thực thể và vòng đời Chuyến đi, Lượt lên lịch, Phương án; OQ-16 tới OQ-20; Sang duyệt nhóm B, chốt OQ-16, OQ-19, OQ-20 (journal mục 37–39) · v0.4 — nhóm C (FR-LT, 16 FR), thực thể Lịch trình, Hoạt động, Chặng, Cuộc trò chuyện, Ghi nhớ; OQ-21, OQ-22; Sang duyệt nhóm C, chốt OQ-21, OQ-22 (journal mục 40–41) · v0.5 — nhóm D (FR-CD, 18 FR), thực thể Thành viên, Lời mời, Bình chọn, Nhật ký thay đổi, Chia sẻ, Khoản chi, Kỷ niệm, Ghi chú; OQ-23; Sang duyệt nhóm D, chốt OQ-23 (journal mục 42) · v0.6 — nhóm E (FR-KP, 22 FR), thực thể Địa điểm, Bài check-in, Bình luận, Theo dõi, Chặn, Báo cáo, Tin nhắn, Đóng góp, Sự kiện, Thông báo; E-11; OQ-24, OQ-25; Sang duyệt nhóm E, chốt OQ-24 (F-79 sang Won't), OQ-25 (dịch máy riêng) (journal mục 43–44) · v0.7 — nhóm F (FR-QT, 7 FR) và G (FR-NN, 4 FR), thực thể quản trị; OQ-26, OQ-27; Sang duyệt F và G, chốt OQ-26, OQ-27 (journal mục 45–46) · v0.8 — thêm tên hiển thị ở đăng ký bằng email: FR-TK-01 (sửa AC-TK-01.1, 01.3; thêm AC-TK-01.6, 01.7), FR-TK-02 (thêm AC-TK-02.5), thực thể Tài khoản, Mục 11; OQ-28, OQ-29. Chủ dự án chốt ngày 17/12, chờ duyệt (journal 2026-12-17-ten-hien-thi-dang-ky.md); cùng v0.8: FR-AI-16 và thực thể Chuyến đi đổi ngân sách ở Trang chủ từ ba mức chữ sang số tiền VND, bỏ trống được (journal 2026-12-17-contract-nhom-b-quyet-dinh.md) · v0.9 — bỏ hạn mức AI theo ngày cho cả ba loại (lên lịch, trợ lý, quét hoá đơn): FR-LT-39, FR-QT-84 sang Won't, bỏ AC-AI-16.5, 16.6, 22.5, AC-CD-57.4, AC-KP-64.4, mọi chỗ trừ và trả lượt; NFR-17 chỉ còn chặn lạm dụng đăng nhập; một lượt chạy mỗi lúc tính theo chuyến (R-03.1). Sang chốt 23/12 (journal 2026-12-23-plan-noi-backend-luong-chuyen.md) · 24/12 (Sang chốt): bỏ nút Huỷ lượt lên lịch, giữ DX-03: sửa FR-AI-19, bỏ AC-AI-19.6 và R-03.5 (journal 2026-12-24-prd-bo-nut-huy.md)
 
 ## Cách đọc cho agent
 
@@ -340,16 +340,16 @@ Success metrics: nguồn chưa có chỉ tiêu nghiệm thu đo được, nên k
 - **Nguồn:** F-18; UF-04; RD-31f, 31g; man-31.
 
 ### FR-AI-19 — Chờ AI lên lịch
-- **Mô tả:** Màn chờ cho thấy AI đang làm gì. Người dùng thu nhỏ được, AI vẫn chạy; xong thì tự mở màn chọn hoặc báo. Huỷ được. AI lỗi hoặc quá 60 giây thì dừng và cho thử lại.
+- **Mô tả:** Màn chờ cho thấy AI đang làm gì. Người dùng thu nhỏ được, AI vẫn chạy; xong thì tự mở màn chọn hoặc báo. Không có nút Huỷ. AI lỗi hoặc quá 60 giây thì dừng và cho thử lại.
 - **Actor:** EU, SYS.
-- **Input/Output:** Mã lượt → trạng thái lượt (đang chạy · có phương án · đã huỷ · lỗi).
+- **Input/Output:** Mã lượt → trạng thái lượt (đang chạy · có phương án · bị bỏ · lỗi).
 - **AC:**
   - AC-AI-19.1 — Given vừa gửi When máy chủ nhận Then trả `202` kèm mã lượt; app hỏi trạng thái 2 giây một lần; mở lại chuyến thì đọc trạng thái từ máy chủ (R-03.3).
   - AC-AI-19.2 — Given đang chạy Then màn chờ kể lần lượt việc AI làm, không ghi phần trăm, có dòng "Thường mất dưới một phút".
   - AC-AI-19.3 — Given đang chạy When bấm thu nhỏ Then về Trang chủ, AI chạy tiếp, dòng chuyến ghi "AI đang lên lịch trình" (R-03.4).
   - AC-AI-19.4 — Given xong khi người dùng còn ở màn chờ Then màn ghi "Lịch trình đã sẵn sàng" rồi tự mở RD-62 (R-03.7).
   - AC-AI-19.5 — Given xong khi người dùng ở màn khác Then không tự mở; dòng chuyến đổi thành "Có 3 phương án, chọn một" và có thông báo "<tên chuyến>: đã có 3 phương án".
-  - AC-AI-19.6 — Given đang chạy When bấm Huỷ và đồng ý Then máy chủ dừng lượt. Chuyến chưa có lịch: giữ thông tin đã nhập, báo "Đã huỷ. Chuyến đi vẫn được lưu". Đang lên lịch lại: lịch cũ giữ nguyên, báo "Đã huỷ. Lịch trình cũ giữ nguyên" (R-03.5).
+  - AC-AI-19.6 — Bỏ 24/12 (Sang chốt): người dùng không huỷ được lượt đang chạy; RD-61 không có nút Huỷ, không dựng khung RD-61d, 61e.
   - AC-AI-19.7 — Given AI lỗi hoặc chạy quá 60 giây Then máy chủ dừng lượt; RD-61f ghi "Chưa lên được lịch trình", có nút Thử lại và Về Trang chủ (R-03.6).
   - AC-AI-19.8 — Given lỗi khi đã thu nhỏ Then dòng chuyến ở Trang chủ đổi thành "Chưa lên được lịch trình" và có thông báo (RD-61g).
   - AC-AI-19.9 — Given ở RD-61f When bấm Thử lại Then chạy một lượt mới như AC-AI-16.4.
@@ -1306,13 +1306,12 @@ Nhóm A khai các thực thể của tài khoản, nhóm B khai chuyến đi và
 |---|---|---|---|---|
 | — | Đang chạy | Gửi từ Trang chủ, RD-31, Thử lại hoặc Lên lịch lại | Trừ 1 | sourced (R-03.3, R-03.10) |
 | Đang chạy | Có phương án | Máy chủ xong, trả 3 phương án hoặc 1 phương án thay thế | — | sourced (R-03.7, R-03.11) |
-| Đang chạy | Đã huỷ | Người dùng huỷ | Trả lại | sourced (R-03.5) |
 | Đang chạy | Lỗi | AI lỗi hoặc quá 60 giây | Trả lại | sourced (R-03.6) |
 | Đang chạy | Bị bỏ | Thông tin chuyến đổi, hoặc chuyến bị xoá | Trả lại | sourced (R-03.12; OQ-20 Sang chốt 15/12) |
 | Có phương án | Đã chọn | Người dùng chọn một phương án; các phương án khác xoá | — | sourced (R-03.8) |
 | Có phương án | Bị bỏ | Lên lịch lại thay ba phương án, hoặc đổi thông tin chuyến | — | sourced (R-04.5, RD-62d) |
 
-**Trạng thái lịch của Chuyến đi** (dòng chuyến ở Trang chủ và Chuyến đi của tôi): "Chưa có lịch trình" (lưu chưa lên lịch, huỷ, bị bỏ khi chưa có lịch) · "AI đang lên lịch trình" · "Có 3 phương án, chọn một" · "Chưa lên được lịch trình" · "Đã lưu lịch trình" · "Lịch trình chưa khớp". Nguồn: man-61, R-03.4, R-04.4.
+**Trạng thái lịch của Chuyến đi** (dòng chuyến ở Trang chủ và Chuyến đi của tôi): "Chưa có lịch trình" (lưu chưa lên lịch, bị bỏ khi chưa có lịch) · "AI đang lên lịch trình" · "Có 3 phương án, chọn một" · "Chưa lên được lịch trình" · "Đã lưu lịch trình" · "Lịch trình chưa khớp". Nguồn: man-61, R-03.4, R-04.4.
 
 **Vòng đời Liên kết email.** Còn hạn → Đã dùng (mở và hoàn tất) · Còn hạn → Hết hạn (quá thời hạn). Đã dùng và Hết hạn không quay lại Còn hạn. `[derived]`
 
@@ -1342,7 +1341,7 @@ Quy tắc của userflow (`R-NN.n`) là quy tắc nghiệp vụ của PRD, giữ
 | R-01.1 → R-01.7 | Hướng dẫn, đăng ký, xác minh, khoá đăng nhập, tài khoản bị khoá, Google, hồ sơ | FR-TK-01 → FR-TK-07 | USERFLOW |
 | R-02.1 → R-02.3 | Xác minh email, câu chung khi quên mật khẩu, liên kết dùng một lần | FR-TK-03, FR-TK-04 | USERFLOW |
 | R-13.1 → R-13.6 | Quyền thông báo, góp ý, đăng xuất, xoá tài khoản | FR-TK-08, 09, 12, 15 | USERFLOW |
-| R-03.1 → R-03.12 | Lên lịch bằng AI: một lượt mỗi lúc cho mỗi chuyến (Sang chốt 23/12, theo staging; USERFLOW ghi mỗi người), hỏi số người, chờ, huỷ, lỗi, chọn, báo, lên lịch lại, phương án thay thế | FR-AI-16, 19 → 22 | USERFLOW |
+| R-03.1 → R-03.12 | Lên lịch bằng AI: một lượt mỗi lúc cho mỗi chuyến (Sang chốt 23/12, theo staging; USERFLOW ghi mỗi người), hỏi số người, chờ, lỗi, chọn, báo, lên lịch lại, phương án thay thế | FR-AI-16, 19 → 22 | USERFLOW |
 | R-04.1 → R-04.5 | Tự điền chuyến, thứ tự điểm đến, lưu lên lịch sau, "chưa khớp", bỏ phương án chờ | FR-AI-17, 18, 23 | USERFLOW |
 | R-05.1 → R-05.10 | Sửa tay, trùng giờ, cố định, gợi ý chưa xếp giờ, chặng tự nhập, xoá ngày, tối ưu, chi phí, bản đồ | FR-LT-24 → 35 | USERFLOW |
 | R-06.1 → R-06.4 | La Cà chỉ đề xuất, không làm được thì nói rõ, ghi nhớ, cuộc chưa hỏi không lưu | FR-LT-37, 38 | USERFLOW |
