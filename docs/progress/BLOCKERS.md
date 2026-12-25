@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-19 | EXT | 25/12 | Staging chưa có góp ý, bốn công tắc thông báo, lời mời và yêu cầu, ghi nhớ La Cà, đóng góp địa điểm. Handoff: `cr-drafts/HANDOFF-backend-cai-dat.md` | Các dòng bị ẩn ở RD-39, RD-47 | Sang + Backend | Mở · chờ Sang duyệt handoff |
 | B-18 | EXT | 25/12 | ESCALATION: `itinerary-api.md` §3.8 `categories[]` thiếu từng khoản và số khoản thiếu; `DiningOption` thiếu khoảng cách tới nơi trong ngày | AC-LT-33.2 (RD-64), dòng quán (TASK-096) | Sang + Backend | Mở · TASK-095 §11 G1 |
 | B-17 | DEC | 24/12 | Bốn màn cộng đồng (RD-60, 09, 08, 10) hiện người và bài mẫu ở mọi bản, kể cả prod (TASK-089). Handoff: `cr-drafts/HANDOFF-backend-cong-dong.md` | Phát hành Google Play | Sang | Mở · nối backend hoặc ẩn tab trước khi phát hành |
 | B-16 | A | 24/12 | `lib/` còn 6 file dữ liệu giả: 4 file `fake_*` (chỉ test dùng) và `lib/core/mock/` (`trip_list_controller.dart` còn đọc `mock_scenario.dart`). Fake chỉ được nằm trong `test/` | Quy ước không giả/mock trong app | Sang | Mở · chờ chốt nhánh dọn riêng |
