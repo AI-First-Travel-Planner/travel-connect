@@ -13,7 +13,8 @@ Ghi nhận: Sang chốt 25/12/2026.
 
 | Phần | Staging | App |
 |---|---|---|
-| Hồ sơ du lịch, tên, email, gửi lại email xác minh, đăng xuất, xoá tài khoản | Có | Đã nối |
+| Hồ sơ du lịch, tên, email, gửi lại email xác minh, xoá tài khoản | Có | Đã nối |
+| Đăng xuất | `POST /account/sign-out` | Chưa nối: chỉ dọn trạng thái trên máy → TASK-015 (B-07). Bản đầu ghi nhầm là đã nối |
 | Người đã chặn | `GET /community/me/blocks`, `PUT`, `DELETE /community/blocks/{accountId}` | Đọc bộ nhớ máy → TASK-101 |
 | Loại thông báo | `GET`, `PATCH /notification/settings`, hai công tắc | Lưu trên máy → TASK-102 |
 | Chính sách, điều khoản | `GET /account/legal`; hai trang trả 200 | Chữ mẫu, `example.com` → TASK-103 |
