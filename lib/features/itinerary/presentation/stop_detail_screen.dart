@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/app_state.dart';
+
 import '../../../../core/design_system/tokens/app_colors.dart';
 import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
@@ -17,8 +18,7 @@ import 'rd63/rd63_edit_sheets.dart';
 import 'rd63/rd63_widgets.dart';
 import 'rd57/rd57_overlays.dart';
 
-/// RD-57 Chi tiết hoạt động: mở từ một điểm dừng trong lịch trình đã lưu.
-/// Bám sát `SCREEN.stop` và `ACT` của `spikes/design/man-57.js`.
+
 class StopDetailScreen extends StatefulWidget {
   const StopDetailScreen({
     super.key,
@@ -27,14 +27,10 @@ class StopDetailScreen extends StatefulWidget {
     required this.stopId,
     this.preview = false,
   });
-
   final Trip trip;
   final int dayIndex;
   final int stopId;
-
-  /// True khi mở từ phương án đang xem: mọi sửa đổi chỉ nằm trong bản nháp.
   final bool preview;
-
   @override
   State<StopDetailScreen> createState() => _StopDetailScreenState();
 }
@@ -44,11 +40,8 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
   late int _stopId;
   final _scroll = ScrollController();
   final _note = TextEditingController();
-
   Stop? _stop;
-
   List<PlanDay> get _days => _editor.days;
-
   Stop? get _current {
     for (final d in _days) {
       for (final s in d.stops) {
@@ -57,9 +50,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     }
     return null;
   }
-
   String get _city => _editor.city;
-
   @override
   void initState() {
     super.initState();
@@ -86,17 +77,14 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     _stop = _current;
     _note.text = _stop?.note ?? '';
   }
-
   static String _cityOf(Trip trip) =>
       trip.destinations.isEmpty ? L10n.tripNewShort : trip.destinations.first.name;
-
   @override
   void dispose() {
     _scroll.dispose();
     _note.dispose();
     super.dispose();
   }
-
   void _commit(VoidCallback change, {bool syncAppState = true}) {
     if (!mounted) return;
     setState(change);
@@ -105,23 +93,18 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       AppScope.read(context).syncItinerary(widget.trip, _editor);
     }
   }
-
   void _toast(String message, [VoidCallback? undo]) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(message),
         action: undo == null ? null : SnackBarAction(label: L10n.undo, onPressed: undo),
       ));
   }
-
   void _pop() {
     final s = _stop;
     if (s != null && !widget.preview) s.note = _note.text.isEmpty ? null : _note.text;
     Navigator.of(context).maybePop();
   }
-
   int? _freeTime(Stop s, List<Stop> day) {
     for (var k = 15; k < 1440; k += 15) {
       for (final candidate in [s.time + k, s.time - k]) {
@@ -133,7 +116,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     }
     return null;
   }
-
   void _placeAtTime(Stop s, int time) {
     final fromDay = _dayOf(s.id);
     final previous = [for (final d in _days) [for (final x in d.stops) x.clone()]];
@@ -153,14 +135,12 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       }
     }, syncAppState: false));
   }
-
   int _dayOf(int id) {
     for (var d = 0; d < _days.length; d++) {
       if (_days[d].stops.any((x) => x.id == id)) return d;
     }
     return widget.dayIndex.clamp(0, _days.length - 1);
   }
-
   void _setLength(Stop s, int minutes) {
     _commit(() {
       s
@@ -169,7 +149,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
         ..time = s.time.clamp(0, 1425 - minutes);
     });
   }
-
   void _moveDay(Stop s, int to) {
     final from = _dayOf(s.id);
     final previous = [for (final d in _days) [for (final x in d.stops) x.clone()]];
@@ -182,7 +161,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       }
     }, syncAppState: false));
   }
-
   void _shift(Stop s, int by) {
     final day = _editor.dayAt(_dayOf(s.id)).stops;
     final i = day.indexOf(s);
@@ -195,7 +173,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     });
     _toast(L10n.orderChanged, () => _commit(() => _editor.restoreOrder(_dayOf(s.id), old)));
   }
-
   void _moveToSpare(Stop s) {
     final from = _dayOf(s.id);
     final at = _editor.dayAt(from).stops.indexOf(s);
@@ -210,7 +187,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       _editor.dayAt(from).stops.insert(at.clamp(0, _editor.dayAt(from).stops.length), s);
     }));
   }
-
   Future<void> _confirmDelete(Stop s) async {
     final ok = await Rd63Sheets.confirmDeleteStop(context, s.name);
     if (ok != true || !mounted) return;
@@ -220,7 +196,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     Navigator.of(context).maybePop();
     _toast(L10n.delete, () => _commit(() => _editor.dayAt(from).stops.insert(at, s)));
   }
-
   void _openMenu(Stop s) {
     final day = _editor.dayAt(_dayOf(s.id)).stops;
     final i = day.indexOf(s);
@@ -234,7 +209,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       onDelete: () => _confirmDelete(s),
     );
   }
-
   Future<void> _pickDay(Stop s) async {
     await Rd57Overlays.days(
       context,
@@ -244,13 +218,11 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       onSelected: (to) => _moveDay(s, to),
     );
   }
-
   Future<void> _pickTime(Stop s) async {
     final picked = await showTimeWheel(context, initial: s.time);
     if (picked == null || picked < 0 || !mounted) return;
     _placeAtTime(s, picked.clamp(0, 1425 - s.length));
   }
-
   Future<void> _pickLength(Stop s) async {
     await Rd57Overlays.lengths(
       context,
@@ -258,7 +230,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       onSelected: (m) => _setLength(s, m),
     );
   }
-
   Future<void> _pickLeg(Stop s) async {
     final from = _dayOf(s.id);
     final day = _editor.dayAt(from).stops;
@@ -273,7 +244,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       onSelected: (mode) => _commit(() => previous.leg = mode),
     );
   }
-
   void _openPlace(Stop s, String? photo) {
     if (photo != null && ItineraryMockData.hasProviderPage(s.name)) {
       _toast(L10n.providerLinkPending);
@@ -285,7 +255,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     }
     _swapEatery(s);
   }
-
   void _directions(Stop s) {
     Rd57Overlays.directions(
       context,
@@ -294,21 +263,18 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       onTripMap: () => _toast(L10n.tripMapPending),
     );
   }
-
   Future<void> _addMemo(Stop s) async {
     final text = await Rd57Overlays.memo(context);
     if (text == null || text.isEmpty || !mounted) return;
     _commit(() => s.memos = [...s.memos, text]);
     _toast(L10n.memoSaved);
   }
-
   Future<void> _setBudget(Stop s) async {
     final amount = await Rd57Overlays.budget(context, current: s.budget);
     if (amount == null || !mounted) return;
     _commit(() => s.budget = amount);
     _toast(L10n.budgetSaved);
   }
-
   void _swapEatery(Stop s) {
     final options = ItineraryMockData.eatOptions(_city);
     final selected = options.indexWhere((o) => o.name == s.name);
@@ -328,7 +294,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       },
     );
   }
-
   Future<void> _backupOptions(Stop s) async {
     final used = {
       ..._days.expand((d) => d.stops.map((x) => x.name)),
@@ -345,7 +310,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       onSelected: (name) => _commit(() => s.backups = [...s.backups, name]),
     );
   }
-
   void _useBackup(Stop s, int index) {
     final previous = s.clone()..backups = List.of(s.backups);
     final name = s.backups[index];
@@ -371,14 +335,22 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
         ..backups = previous.backups;
     }));
   }
-
   Future<void> _addExpense(Stop s) async {
-    final item = await Rd57Overlays.expense(context, dayIndex: _dayOf(s.id));
+    final item = await Rd57Overlays.expense(
+      context,
+      dayIndex: _dayOf(s.id),
+      placeName: s.name,
+      initialCategory: switch (s.kind) {
+        StopKind.eat => 0,
+        StopKind.bed => 1,
+        StopKind.move => 1,
+        StopKind.spot => 3,
+      },
+    );
     if (item == null || !mounted) return;
     _commit(() => s.expenses = [...s.expenses, item]);
     _toast(L10n.expenseAdded);
   }
-
   @override
   Widget build(BuildContext context) {
     final s = _stop;
@@ -404,7 +376,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     final open = s.openHours;
     final weekday = weekdayShortSunFirst(_editor.dayAt(dayIndex).date);
     final showProvider = rating != null && ItineraryMockData.hasProviderPage(s.name);
-
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -878,12 +849,10 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       ),
     );
   }
-
   String _dayName(int i) {
     final date = _days[i].date;
     return '${date.day} ${monthName(date)}';
   }
-
   Widget _chip({
     Key? key,
     required IconData icon,
@@ -925,7 +894,6 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       ),
     );
   }
-
     Widget _tool(IconData icon, String label, VoidCallback onTap, {Key? key}) {
       return Semantics(
         key: key,
@@ -955,14 +923,12 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       ),
     );
   }
-
   Widget _section(String title) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s4, 26, AppSpace.s4, 4),
       child: Text(title, style: AppTypography.titleSm),
     );
   }
-
   Widget _line({
     Key? key,
     required String text,
