@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
@@ -14,11 +15,12 @@ import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/shared/destinations/state/destination_catalog_provider.dart';
+import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../../core/widgets/place_image.dart';
@@ -33,6 +35,8 @@ import '../domain/trip_patch_builder.dart';
 import '../state/destination_order_controller.dart';
 import '../state/trip_edit_controller.dart';
 import '../state/trip_submit_controller.dart';
+import 'trip_date_sheet.dart';
+import 'trip_sheet_frame.dart';
 
 /// Tổng thời gian di chuyển để hiện: bội 15 phút gần nhất, số lớn hơn 0 thì ít nhất 15 phút.
 /// `null` là chưa biết, không hiện 0 (BR-01).
@@ -209,30 +213,12 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   }
 
   Future<void> _openDates() async {
-    // Chuyến đang đi hoặc đã qua có ngày ngoài khoảng mặc định: nới khoảng, không thì lịch chọn ngày ném lỗi.
-    final today = DateTime.now();
-    final yearAhead = today.add(const Duration(days: 365));
-    final range = await showDateRangePicker(
-      context: context,
-      firstDate: _draft.hasDates && _draft.start!.isBefore(today) ? _draft.start! : today,
-      lastDate: _draft.hasDates && _draft.end!.isAfter(yearAhead) ? _draft.end! : yearAhead,
-      initialDateRange: _draft.hasDates ? DateTimeRange(start: _draft.start!, end: _draft.end!) : null,
-      helpText: L10n.dates,
-      saveText: L10n.done,
-      errorFormatText: 'Ngày không hợp lệ',
-      builder: (ctx, child) => Theme(
-        data: Theme.of(ctx).copyWith(
-          colorScheme: Theme.of(ctx).colorScheme.copyWith(primary: AppColors.primary),
-        ),
-        child: child!,
-      ),
+    final range = await showTripDateSheet(
+      context,
+      initial: _draft.hasDates ? DateTimeRange(start: _draft.start!, end: _draft.end!) : null,
+      today: DateTime.now(),
     );
     if (range == null || !mounted) return;
-    final days = range.duration.inDays + 1;
-    if (days > 14) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.max14Days)));
-      return;
-    }
     setState(() {
       _draft.start = range.start;
       _draft.end = range.end;
@@ -261,43 +247,31 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+        builder: (ctx, setSheet) => TripSheetFrame(
+          title: L10n.people,
+          onDone: () => Navigator.pop(ctx, n),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Row(
-                  children: [
-                    Expanded(child: Text(L10n.people, style: AppTypography.titleMd)),
-                    IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
-                  ],
+                IconButton(
+                  onPressed: n < 2 ? null : () => setSheet(() => n--),
+                  tooltip: L10n.removePerson,
+                  iconSize: 40,
+                  color: AppColors.primary,
+                  icon: const Icon(Icons.remove_circle_outline),
                 ),
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Row(
-                      children: [
-                        const Expanded(child: Text('Số người')),
-                        IconButton(
-                          onPressed: n < 2 ? null : () => setSheet(() => n--),
-                          icon: const Icon(Icons.remove_circle_outline),
-                        ),
-                        Text('$n', style: AppTypography.titleLg),
-                        IconButton(
-                          onPressed: n > 19 ? null : () => setSheet(() => n++),
-                          icon: const Icon(Icons.add_circle_outline),
-                        ),
-                      ],
-                    ),
-                  ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 96),
+                  child: Text('$n', textAlign: TextAlign.center, style: AppTypography.display),
                 ),
-                SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
-                    child: AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(ctx, n)),
-                  ),
+                IconButton(
+                  onPressed: n > 19 ? null : () => setSheet(() => n++),
+                  tooltip: L10n.addPerson,
+                  iconSize: 40,
+                  color: AppColors.primary,
+                  icon: const Icon(Icons.add_circle_outline),
                 ),
               ],
             ),
@@ -320,45 +294,20 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
       builder: (ctx) {
         final local = Set<int>.of(set);
         return StatefulBuilder(
-          builder: (ctx, setSheet) => ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text(title, style: AppTypography.titleMd)),
-                      IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
-                    ],
+          builder: (ctx, setSheet) => TripSheetFrame(
+            title: title,
+            onDone: () => Navigator.pop(ctx, local),
+            child: Wrap(
+              spacing: AppSpace.s2,
+              runSpacing: AppSpace.s2,
+              children: [
+                for (var i = 0; i < values.length; i++)
+                  AppChip(
+                    label: values[i],
+                    selected: local.contains(i),
+                    onPressed: () => setSheet(() => local.contains(i) ? local.remove(i) : local.add(i)),
                   ),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (var i = 0; i < values.length; i++)
-                            AppChip(
-                              label: values[i],
-                              selected: local.contains(i),
-                              onPressed: () => setSheet(() => local.contains(i) ? local.remove(i) : local.add(i)),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
-                      child: AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(ctx, local)),
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
           ),
         );
@@ -386,56 +335,27 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
         final far = Set<int>.of(d.far);
         final near = Set<int>.of(d.near);
         return StatefulBuilder(
-          builder: (ctx, setSheet) => ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text(L10n.transport, style: AppTypography.titleMd)),
-                      IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close)),
-                    ],
+          builder: (ctx, setSheet) => TripSheetFrame(
+            title: L10n.transport,
+            onDone: () => Navigator.pop(ctx, (Set.of(far), Set.of(near))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Mỗi nhóm một giá trị như contract; nhóm giữa các thành phố chỉ khi từ 2 nơi (FR-T025-6).
+                if (d.destinations.length > 1)
+                  _MoveGroup(
+                    title: TravelOptions.moveFarTitle,
+                    values: TravelOptions.moveFar,
+                    picked: far,
+                    onToggle: (i) => setSheet(() => _pickOne(far, i)),
                   ),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Mỗi nhóm một giá trị như contract; nhóm giữa các thành phố chỉ khi từ 2 nơi (FR-T025-6).
-                          if (d.destinations.length > 1)
-                            _MoveGroup(
-                              title: TravelOptions.moveFarTitle,
-                              values: TravelOptions.moveFar,
-                              picked: far,
-                              onToggle: (i) => setSheet(() => _pickOne(far, i)),
-                            ),
-                          _MoveGroup(
-                            title: TravelOptions.moveNearTitle,
-                            values: TravelOptions.moveNear,
-                            picked: near,
-                            onToggle: (i) => setSheet(() => _pickOne(near, i)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
-                      child: AppButton(
-                        label: L10n.done,
-                        block: true,
-                        onPressed: () => Navigator.pop(ctx, (Set.of(far), Set.of(near))),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                _MoveGroup(
+                  title: TravelOptions.moveNearTitle,
+                  values: TravelOptions.moveNear,
+                  picked: near,
+                  onToggle: (i) => setSheet(() => _pickOne(near, i)),
+                ),
+              ],
             ),
           ),
         );
@@ -747,7 +667,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final appBar = AppBar(title: Text(_isNew ? L10n.infoNewTrip : L10n.infoTripInfo));
+    final appBar = _appBar(_isNew ? L10n.infoNewTrip : L10n.infoTripInfo);
     // Chuyến trên máy chủ đang đọc hoặc chưa đọc được: chỉ có trạng thái tải, lỗi, mất mạng (§4).
     if (_isServer && (_loaded == null || _load.isLoading || _load.hasError)) {
       return Scaffold(
@@ -771,13 +691,15 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     final patch = _patch;
     // Đã có lịch hoặc đang có phương án: chân màn chỉ có "Lưu thay đổi" (page spec "Bố cục").
     final onlySave = _isServer && (_loaded!.hasItinerary || _hasOptions);
+    final canSave = _isServer ? _ok && patch != null : (_isNew ? _ok : _changed);
+    final showSave = !onlySave && (canSave || _busy);
     final canRetry = _ok && (!_isServer || _action == _Action.plan || patch != null);
 
     final scaffold = Scaffold(
       backgroundColor: AppColors.background,
       appBar: appBar,
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 120),
+        padding: const EdgeInsets.only(bottom: AppSpace.s5),
         children: [
           _DestinationRail(destinations: d.destinations, onTap: _openWhere),
           if (_isServer && _loaded!.hasItinerary && (patch?.changesSchedule ?? false))
@@ -814,13 +736,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
+            child: _InfoGroup(
                 children: [
                   // Chỉ đọc provider khi từ 2 nơi: dưới đó màn dựng được cả khi không có ProviderScope (§6 luật 11).
                   if (d.destinations.length > 1)
@@ -829,7 +745,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                       onTap: _openOrder,
                     ),
                   _InfoRow(
-                    icon: Icons.calendar_today_outlined,
+                    icon: AppIcons.calendar,
                     title: L10n.dates,
                     value: d.hasDates ? dateRange(d.start!, d.end!) : '',
                     trailing: d.hasDates ? '$n ngày' : null,
@@ -838,34 +754,27 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     onTap: _openDates,
                   ),
                   _InfoRow(
-                    icon: Icons.payments_outlined,
+                    icon: AppIcons.coins,
                     title: L10n.budgetWholeTrip,
                     value: d.budget == null ? '' : money(d.budget!),
                     placeholder: L10n.enterAmount,
                     error: _errors[_Field.budget],
                     onTap: _openBudget,
-                    last: true,
                   ),
                 ],
-              ),
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-            child: Text(L10n.optional, style: AppTypography.titleSm.copyWith(color: AppColors.textSecondary)),
+            child: Text(L10n.optional, style: AppTypography.label.copyWith(color: AppColors.textSecondary)),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
+            child: _InfoGroup(
                 children: [
                   _InfoRow(
-                    icon: Icons.group_outlined,
+                    icon: AppIcons.users,
+                    secondary: true,
                     title: L10n.people,
                     value: d.people == null ? '' : '${d.people} người',
                     placeholder: L10n.notChosen,
@@ -873,7 +782,8 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     onTap: _openPeople,
                   ),
                   _InfoRow(
-                    icon: Icons.favorite_border,
+                    icon: AppIcons.heart,
+                    secondary: true,
                     title: L10n.interests,
                     value: d.likes.isEmpty ? '' : d.likes.take(2).map((i) => _like[i]).join(', ') + (d.likes.length > 2 ? ' và ${d.likes.length - 2} mục khác' : ''),
                     placeholder: _isNew ? _fromProfile('like') : L10n.notChosen,
@@ -891,28 +801,20 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     ),
                   ),
                   _InfoRow(
-                    icon: Icons.directions_bus_outlined,
+                    icon: AppIcons.bus,
+                    secondary: true,
                     title: L10n.transport,
                     value: TravelOptions.moveNames(d.far, d.near).take(2).join(', '),
                     placeholder: _isNew ? _fromProfile('move') : L10n.notChosen,
                     error: _errors[_Field.transport],
-                    last: true,
                     onTap: _openMove,
                   ),
                 ],
-              ),
             ),
           ),
         ],
       ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          boxShadow: AppShadows.sheet,
-        ),
-        child: SafeArea(
-          top: false,
+      bottomNavigationBar: _Footer(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -928,21 +830,26 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                   ),
                 ),
               if (onlySave)
-                AppButton(
-                  label: L10n.saveChanges,
-                  block: true,
-                  busy: _saving,
-                  onPressed: _ok && patch != null ? _saveOnly : null,
+                TripMainAction(
+                  child: AppButton(
+                    label: L10n.saveChanges,
+                    block: true,
+                    busy: _saving,
+                    onPressed: _ok && patch != null ? _saveOnly : null,
+                  ),
                 )
               else
-                AppButton(
-                  label: L10n.homePlan,
-                  icon: Icons.auto_awesome,
-                  block: true,
-                  busy: _busy && _action == _Action.plan,
-                  onPressed: _ok ? _startPlanning : null,
+                TripMainAction(
+                  child: AppButton(
+                    label: L10n.homePlan,
+                    icon: AppIcons.sparkleFill,
+                    block: true,
+                    busy: _busy && _action == _Action.plan,
+                    onPressed: _ok ? _startPlanning : null,
+                  ),
                 ),
-              if (onlySave)
+              // Nút lưu phụ chỉ hiện khi bấm được, và giữ nguyên chỗ trong lúc gửi (page spec "Chân màn cố định").
+              if (!showSave)
                 const SizedBox.shrink()
               else if (_isNew)
                 Padding(
@@ -952,7 +859,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     variant: AppButtonVariant.text,
                     block: true,
                     busy: _submitting && _action == _Action.save,
-                    onPressed: _ok ? _saveOnly : null,
+                    onPressed: canSave ? _saveOnly : null,
                   ),
                 )
               else
@@ -963,12 +870,11 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     variant: AppButtonVariant.text,
                     block: true,
                     busy: _saving && _action == _Action.save,
-                    onPressed: (_isServer ? _ok && patch != null : _changed) ? _saveOnly : null,
+                    onPressed: canSave ? _saveOnly : null,
                   ),
                 ),
             ],
           ),
-        ),
       ),
     );
 
@@ -998,30 +904,109 @@ class _FieldError extends StatelessWidget {
       Text(text, style: AppTypography.captionSm.copyWith(color: AppColors.error));
 }
 
+/// Thanh trên hoà vào nền, tiêu đề cỡ 20sp.
+AppBar _appBar(String title) => AppBar(
+  backgroundColor: AppColors.background,
+  titleSpacing: AppSpace.s1,
+  title: Text(title, style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),
+);
+
+/// Chân màn cố định, cùng màu nền màn.
+class _Footer extends StatelessWidget {
+  const _Footer({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: AppColors.background,
+    child: SafeArea(
+      top: false,
+      child: Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 16), child: child),
+    ),
+  );
+}
+
+/// Ảnh vuông của một nơi trong danh sách; chưa có ảnh thì icon ghim.
+class _PlaceThumb extends StatelessWidget {
+  const _PlaceThumb(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = DestinationCatalog.coverFor(name);
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: SizedBox.square(
+          dimension: 56,
+          child: photo != null
+              ? PlacePhoto(name: photo)
+              : ColoredBox(
+                  color: AppColors.primaryContainer,
+                  child: Icon(AppIcons.mapPin, color: AppColors.primary),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Số thứ tự của điểm đến.
+class _OrderBadge extends StatelessWidget {
+  const _OrderBadge(this.number, {this.size = 28});
+
+  final int number;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+    // Vòng tròn cỡ cố định nên số không phóng theo cỡ chữ hệ thống.
+    child: Text(
+      '$number',
+      textScaler: TextScaler.noScaling,
+      style: (size < 28 ? AppTypography.captionSm : AppTypography.label).copyWith(
+        fontWeight: FontWeight.w700,
+        color: AppColors.onPrimary,
+      ),
+    ),
+  );
+}
+
 class _DestinationRail extends StatelessWidget {
   const _DestinationRail({required this.destinations, required this.onTap});
+
+  static const double _height = 184;
 
   final List<Destination> destinations;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    if (destinations.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: SizedBox(height: _height, child: _AddDestination(onTap: onTap, hasAny: false)),
+      );
+    }
     final one = destinations.length < 2;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: SizedBox(
-        height: one ? 128 : 148,
-        child: ListView(
+        height: _height,
+        child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          children: [
-            for (var i = 0; i < destinations.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: _DestinationCard(destination: destinations[i], index: i, showIndex: !one, onTap: onTap),
-              ),
-            if (destinations.length < 5)
-              _AddDestination(onTap: onTap, hasAny: destinations.isNotEmpty),
-          ],
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: destinations.length + (destinations.length < 5 ? 1 : 0),
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (_, i) => i < destinations.length
+              ? _DestinationCard(destination: destinations[i], index: i, showIndex: !one, onTap: onTap)
+              : SizedBox(width: 84, child: _AddDestination(onTap: onTap, hasAny: true)),
         ),
       ),
     );
@@ -1042,53 +1027,52 @@ class _DestinationCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Điểm đến ${index + 1}: ${destination.name}',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: SizedBox(
-          width: 124,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.md),
+      child: SizedBox(
+        width: showIndex ? 148 : 236,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: InkWell(
+            onTap: onTap,
             child: Stack(
               fit: StackFit.expand,
               children: [
                 if (photo != null)
                   PlacePhoto(name: photo)
                 else
-                  ColoredBox(color: AppColors.surfaceVariant, child: Center(child: Icon(Icons.place_outlined, color: AppColors.primary))),
+                  ColoredBox(
+                    color: AppColors.primaryContainer,
+                    child: Align(
+                      alignment: const Alignment(0, -0.2),
+                      child: Icon(AppIcons.mapPin, size: 40, color: AppColors.primary),
+                    ),
+                  ),
                 Positioned(
                   left: 0,
                   right: 0,
                   bottom: 0,
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(10, 24, 10, 10),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [AppOverlay.transparent, AppColors.textPrimary.withValues(alpha: 0.72)],
-                      ),
-                    ),
+                    padding: const EdgeInsets.fromLTRB(14, 40, 14, 14),
+                    decoration: photo == null
+                        ? null
+                        : const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: AppOverlay.scrimShort,
+                            ),
+                          ),
                     child: Text(
                       destination.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.label.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700),
+                      style: AppTypography.subtitle.copyWith(
+                        color: photo == null ? AppColors.onPrimaryContainer : AppOverlay.photoWhite,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
-                if (showIndex)
-                  Positioned(
-                    left: 8,
-                    top: 8,
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                      child: Text('${index + 1}', style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w700, color: AppColors.onPrimary)),
-                    ),
-                  ),
+                if (showIndex) Positioned(left: 12, top: 12, child: _OrderBadge(index + 1)),
               ],
             ),
           ),
@@ -1106,22 +1090,27 @@ class _AddDestination extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: Container(
-        width: 124,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.border),
-        ),
+    final color = AppColors.onPrimaryContainer;
+    return Material(
+      color: AppColors.primaryContainer,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.add, color: AppColors.primary),
-            const SizedBox(height: 4),
-            Text(hasAny ? L10n.addDestination : L10n.chooseDestination, textAlign: TextAlign.center, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600)),
+            Icon(Icons.add, color: color),
+            const SizedBox(height: 6),
+            Text(
+              hasAny ? L10n.addDestination : L10n.chooseDestination,
+              textAlign: TextAlign.center,
+              style: (hasAny ? AppTypography.bodyMd : AppTypography.bodyLg).copyWith(
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
           ],
         ),
       ),
@@ -1145,12 +1134,12 @@ class _MoveGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpace.s2),
+      padding: const EdgeInsets.only(top: AppSpace.s2, bottom: AppSpace.s3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
-          const SizedBox(height: AppSpace.s1),
+          Text(title, style: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w600)),
+          const SizedBox(height: AppSpace.s2),
           Wrap(
             spacing: AppSpace.s2,
             runSpacing: AppSpace.s2,
@@ -1165,6 +1154,29 @@ class _MoveGroup extends StatelessWidget {
   }
 }
 
+/// Hộp trắng phẳng, bo 24dp, gom các dòng thông tin.
+class _InfoGroup extends StatelessWidget {
+  const _InfoGroup({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.surface,
+    borderRadius: BorderRadius.circular(AppRadius.lg),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          // Kẻ thẳng mép chữ, không cắt ngang cả hộp.
+          if (i > 0) Divider(height: 1, thickness: 1, indent: 54, endIndent: 16, color: AppColors.surfaceVariant),
+          children[i],
+        ],
+      ],
+    ),
+  );
+}
+
 class _InfoRow extends StatelessWidget {
   const _InfoRow({
     required this.icon,
@@ -1174,8 +1186,11 @@ class _InfoRow extends StatelessWidget {
     this.placeholder,
     this.trailing,
     this.error,
-    this.last = false,
+    this.secondary = false,
   });
+
+  /// Mục không bắt buộc: nhãn và giá trị cùng hàng, icon màu phụ, để nhường chỗ nhìn cho mục cần điền.
+  final bool secondary;
 
   final IconData icon;
   final String title;
@@ -1186,49 +1201,63 @@ class _InfoRow extends StatelessWidget {
   /// Lỗi theo trường từ máy chủ, hiện ngay dưới giá trị của dòng (TASK-025 §6).
   final String? error;
   final VoidCallback onTap;
-  final bool last;
 
   @override
   Widget build(BuildContext context) {
     final has = value.isNotEmpty;
+    final text = Text(
+      has ? value : (placeholder ?? ''),
+      maxLines: secondary ? null : 2,
+      overflow: secondary ? null : TextOverflow.ellipsis,
+      style: secondary
+          ? AppTypography.bodyMd.copyWith(
+              fontWeight: has ? FontWeight.w600 : FontWeight.w400,
+              color: has ? AppColors.textPrimary : AppColors.textMuted,
+            )
+          : AppTypography.bodyLg.copyWith(
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              // Mục cần điền mà còn thiếu: màu primary để thấy ngay việc phải làm.
+              color: has ? AppColors.textPrimary : AppColors.primary,
+            ),
+    );
     return InkWell(
       onTap: onTap,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 60),
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-        decoration: BoxDecoration(
-          border: last ? null : Border(bottom: BorderSide(color: AppColors.border)),
-        ),
+        constraints: BoxConstraints(minHeight: secondary ? 56 : 72),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            Icon(icon, color: AppColors.textSecondary, size: 22),
+            Icon(icon, color: secondary ? AppColors.textSecondary : AppColors.primary, size: 24),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          has ? value : (placeholder ?? ''),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.body.copyWith(
-                            fontWeight: has ? FontWeight.w600 : FontWeight.w400,
-                            color: has ? AppColors.textPrimary : AppColors.textMuted,
-                          ),
-                        ),
+                  if (secondary)
+                    // Giá trị dài ("… và 2 mục khác", "Theo hồ sơ: …") tự xuống dưới nhãn, không bị cắt.
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpace.s3,
+                        children: [
+                          Text(title, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+                          text,
+                        ],
                       ),
-                      if (trailing != null)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: Text(trailing!, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                        ),
-                    ],
-                  ),
+                    )
+                  else ...[
+                    Text(title, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+                    Row(
+                      children: [
+                        Expanded(child: text),
+                        if (trailing != null) ...[const SizedBox(width: AppSpace.s2), _CountPill(trailing!)],
+                      ],
+                    ),
+                  ],
                   if (error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
@@ -1237,12 +1266,33 @@ class _InfoRow extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            const SizedBox(width: 8),
+            Icon(AppIcons.caretRight, size: 16, color: AppColors.textMuted),
           ],
         ),
       ),
     );
   }
+}
+
+/// Nhãn nhỏ kèm giá trị, vd "6 ngày".
+class _CountPill extends StatelessWidget {
+  const _CountPill(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    decoration: BoxDecoration(
+      color: AppColors.primaryContainer,
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+    ),
+    child: Text(
+      text,
+      style: AppTypography.caption.copyWith(fontWeight: FontWeight.w600, color: AppColors.onPrimaryContainer),
+    ),
+  );
 }
 
 /// Dòng "Thứ tự điểm đến": tổng thời gian của thứ tự đang có, tính ở máy chủ. Không chặn nút nào của RD-31.
@@ -1256,7 +1306,7 @@ class _OrderRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final order = ref.watch(destinationOrderViewProvider(request));
     final total = order.loading ? L10n.orderCalculating : travelTimeText(order.inputMinutes);
-    return _InfoRow(icon: Icons.route, title: L10n.destinationOrder, value: '${L10n.travelTime} $total', onTap: onTap);
+    return _InfoRow(icon: AppIcons.path, title: L10n.destinationOrder, value: '${L10n.travelTime} $total', onTap: onTap);
   }
 }
 
@@ -1279,7 +1329,7 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text(L10n.whereTitle)),
+      appBar: _appBar(L10n.whereTitle),
       body: Column(
         children: [
           Padding(
@@ -1290,13 +1340,12 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
               decoration: InputDecoration(
                 counterText: '',
                 hintText: L10n.whereHint,
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(AppIcons.search),
                 filled: true,
-                fillColor: AppColors.surface,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-                enabledBorder: OutlineInputBorder(
+                fillColor: AppColors.surfaceVariant,
+                border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: BorderSide(color: AppColors.border),
+                  borderSide: BorderSide.none,
                 ),
               ),
             ),
@@ -1314,13 +1363,8 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
                   return AppChip(
                     label: d.name,
                     selected: true,
-                    leading: Container(
-                      width: 20,
-                      height: 20,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                      child: Text('${i + 1}', style: AppTypography.micro.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
-                    ),
+                    leading: _OrderBadge(i + 1, size: 22),
+                    trailing: Icon(AppIcons.close, size: 16, color: AppColors.primary),
                     onPressed: () => setState(() => _picked.remove(d)),
                   );
                 },
@@ -1346,9 +1390,8 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      bottomNavigationBar: _Footer(
+        child: TripMainAction(
           child: AppButton(
             label: _picked.length > 1 ? 'Chọn ${_picked.length} nơi' : L10n.done,
             block: true,
@@ -1363,20 +1406,27 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
     final results = DestinationCatalog.searchIn(catalog, _query);
     return results.isEmpty
       ? Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.search_off, size: 48, color: AppColors.textSecondary),
-              const SizedBox(height: 12),
-              Text(L10n.noPlace, style: AppTypography.titleMd),
-              const SizedBox(height: 4),
-              Text(L10n.noPlaceHint, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-            ],
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpace.s5),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ExcludeSemantics(child: AppMascot(mood: MascotMood.think)),
+                const SizedBox(height: AppSpace.s3),
+                Text(L10n.noPlace, textAlign: TextAlign.center, style: AppTypography.titleMd),
+                const SizedBox(height: AppSpace.s1),
+                Text(
+                  L10n.noPlaceHint,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                ),
+              ],
+            ),
           ),
         )
-      : ListView.separated(
+      : ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: AppSpace.s1),
           itemCount: results.length,
-          separatorBuilder: (_, _) => const Divider(indent: 72, endIndent: 16),
           itemBuilder: (_, i) {
             final d = results[i];
             final at = _picked.indexOf(d);
@@ -1392,28 +1442,17 @@ class _WhereScreenState extends ConsumerState<WhereScreen> {
                   }
                 });
               },
-              leading: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppRadius.md)),
-                child: Icon(Icons.place_outlined, color: AppColors.primary),
-              ),
+              minTileHeight: 76,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              leading: _PlaceThumb(d.name),
               title: Text(d.name, style: AppTypography.titleMd),
               // Danh mục máy chủ không có tỉnh thành (contract §3.1): ẩn dòng phụ, không bịa chữ (A1).
               subtitle: d.province.isEmpty
                   ? null
                   : Text(d.province == d.name ? 'Việt Nam' : d.province, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-              trailing: at < 0
-                  ? null
-                  : Container(
-                      width: 24,
-                      height: 24,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                      child: Text('${at + 1}', style: AppTypography.captionSm.copyWith(color: AppColors.onPrimary, fontWeight: FontWeight.w700)),
-                    ),
+              trailing: at < 0 ? null : _OrderBadge(at + 1),
               selected: at >= 0,
-              selectedTileColor: AppColors.surfaceVariant.withValues(alpha: 0.4),
+              selectedColor: AppColors.textPrimary,
             );
           },
         );
@@ -1473,7 +1512,7 @@ class _DestinationOrderScreenState extends ConsumerState<DestinationOrderScreen>
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text(L10n.orderTitle)),
+      appBar: _appBar(L10n.orderTitle),
       body: Column(
         children: [
           if (order.failure != null) Padding(
@@ -1494,12 +1533,12 @@ class _DestinationOrderScreenState extends ConsumerState<DestinationOrderScreen>
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppRadius.md)),
+            child: IntrinsicHeight(
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _seg(L10n.orderCurrent, total(order.inputMinutes), 0),
+                  const SizedBox(width: AppSpace.s2),
                   _seg(L10n.orderAi, total(order.suggestedMinutes), 1),
                 ],
               ),
@@ -1526,7 +1565,7 @@ class _DestinationOrderScreenState extends ConsumerState<DestinationOrderScreen>
                         if (i > 0)
                           // Contract chỉ trả tổng nên không ghi thời gian từng chặng (§13).
                           Padding(
-                            padding: const EdgeInsets.only(left: 44),
+                            padding: const EdgeInsets.only(left: 22),
                             child: Align(
                               alignment: Alignment.centerLeft,
                               child: ExcludeSemantics(
@@ -1535,18 +1574,12 @@ class _DestinationOrderScreenState extends ConsumerState<DestinationOrderScreen>
                             ),
                           ),
                         Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.md)),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                           child: Row(
                             children: [
-                              Container(
-                                width: 24,
-                                height: 24,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
-                                child: Text('${i + 1}', style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary)),
-                              ),
+                              _OrderBadge(i + 1),
+                              const SizedBox(width: 12),
+                              _PlaceThumb(show[i].name),
                               const SizedBox(width: 12),
                               Expanded(child: Text(show[i].name, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600))),
                               if (!_ai) ...[
@@ -1581,9 +1614,8 @@ class _DestinationOrderScreenState extends ConsumerState<DestinationOrderScreen>
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      bottomNavigationBar: _Footer(
+        child: TripMainAction(
           child: AppButton(
             label: L10n.orderUse,
             block: true,
@@ -1606,7 +1638,7 @@ class _DestinationOrderScreenState extends ConsumerState<DestinationOrderScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.route, size: 48, color: AppColors.textSecondary),
+            const ExcludeSemantics(child: AppMascot(mood: MascotMood.think)),
             const SizedBox(height: 12),
             Text(L10n.orderNoData, textAlign: TextAlign.center, style: AppTypography.titleMd),
             const SizedBox(height: 4),
@@ -1620,19 +1652,34 @@ class _DestinationOrderScreenState extends ConsumerState<DestinationOrderScreen>
   Widget _seg(String label, String sub, int i) {
     final on = (_ai ? 1 : 0) == i;
     return Expanded(
-      child: Material(
-        color: on ? AppColors.surface : AppOverlay.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: InkWell(
-          onTap: () => setState(() => _ai = i == 1),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Column(
-              children: [
-                Text(label, style: AppTypography.captionSm.copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: on ? AppColors.primary : AppColors.textSecondary)),
-                Text(sub, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-              ],
+      child: Semantics(
+        button: true,
+        selected: on,
+        child: Material(
+          color: on ? AppColors.primaryContainer : AppColors.surfaceVariant,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            side: on ? BorderSide(color: AppColors.primary, width: 2) : BorderSide.none,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => setState(() => _ai = i == 1),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: AppTypography.caption.copyWith(color: on ? AppColors.onPrimaryContainer : AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    sub,
+                    style: AppTypography.titleMd.copyWith(color: on ? AppColors.onPrimaryContainer : AppColors.textPrimary),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1641,6 +1688,48 @@ class _DestinationOrderScreenState extends ConsumerState<DestinationOrderScreen>
   }
 }
 
+/// Chèn dấu chấm phân nghìn khi gõ, con trỏ giữ sau đúng chữ số vừa sửa.
+class _ThousandsFormatter extends TextInputFormatter {
+  const _ThousandsFormatter();
+
+  static String group(String digits) => digits.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => '.');
+
+  static String _digits(String text) => text.replaceAll(RegExp(r'\D'), '');
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    var typed = newValue;
+    // Xoá trúng dấu chấm thì xoá luôn chữ số cạnh nó, không thì dấu chấm được chèn lại và phím xoá bị kẹt.
+    // Đang bôi đen mà chữ đổi là dán đè, không phải xoá một dấu chấm.
+    if (oldValue.selection.isCollapsed &&
+        typed.text.length < oldValue.text.length &&
+        _digits(typed.text) == _digits(oldValue.text)) {
+      final at = typed.selection.end.clamp(0, typed.text.length);
+      final forward = oldValue.selection.end == at;
+      if (forward && at < typed.text.length) {
+        typed = TextEditingValue(
+          text: typed.text.replaceRange(at, at + 1, ''),
+          selection: TextSelection.collapsed(offset: at),
+        );
+      } else if (!forward && at > 0) {
+        typed = TextEditingValue(
+          text: typed.text.replaceRange(at - 1, at, ''),
+          selection: TextSelection.collapsed(offset: at - 1),
+        );
+      }
+    }
+    final digits = _digits(typed.text);
+    final text = group(digits);
+    final caret = typed.selection.end.clamp(0, typed.text.length);
+    // Đếm số chữ số đứng sau con trỏ rồi đặt lại con trỏ theo số đó.
+    final after = _digits(typed.text.substring(caret)).length;
+    var offset = text.length;
+    for (var left = after; left > 0 && offset > 0; offset--) {
+      if (text[offset - 1] != '.') left--;
+    }
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: offset));
+  }
+}
 
 /// Tấm nhập ngân sách cả chuyến, giữ ô nhập riêng để dùng tấm là giải phóng dùng lúc.
 class _BudgetSheet extends StatefulWidget {
@@ -1653,7 +1742,9 @@ class _BudgetSheet extends StatefulWidget {
 }
 
 class _BudgetSheetState extends State<_BudgetSheet> {
-  late final _controller = TextEditingController(text: widget.initial == null ? '' : '${widget.initial}');
+  late final _controller = TextEditingController(
+    text: widget.initial == null ? '' : _ThousandsFormatter.group('${widget.initial}'),
+  );
 
   @override
   void dispose() {
@@ -1661,76 +1752,52 @@ class _BudgetSheetState extends State<_BudgetSheet> {
     super.dispose();
   }
 
+  void _done() {
+    final n = int.tryParse(_controller.text.replaceAll(RegExp(r'\D'), ''));
+    if (n != null && n > 0) Navigator.pop(context, n);
+  }
+
   @override
-  Widget build(BuildContext context) {
-    final insets = MediaQuery.viewInsetsOf(context).bottom;
-    final height = MediaQuery.sizeOf(context).height;
-    return Padding(
-      padding: EdgeInsets.only(bottom: insets),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: (height - insets) * 0.85),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, 0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Text(L10n.budgetWholeTrip, style: AppTypography.titleMd)),
-                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
-                ],
+  Widget build(BuildContext context) => TripSheetFrame(
+    title: L10n.budgetWholeTrip,
+    onDone: _done,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Ô rộng theo số đang nhập để chữ "đ" đứng sát số tiền.
+        Center(
+          child: IntrinsicWidth(
+            child: TextField(
+              controller: _controller,
+              keyboardType: TextInputType.number,
+              inputFormatters: const [_ThousandsFormatter()],
+              autofocus: true,
+              textAlign: TextAlign.center,
+              style: AppTypography.headline.copyWith(color: AppColors.textPrimary),
+              decoration: InputDecoration(
+                border: InputBorder.none,
+                suffixText: L10n.currencySuffix,
+                suffixStyle: AppTypography.titleXl.copyWith(color: AppColors.textSecondary),
+                hintText: L10n.enterAmount,
+                hintStyle: AppTypography.titleXl.copyWith(color: AppColors.textMuted, fontWeight: FontWeight.w500),
               ),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TextField(
-                        controller: _controller,
-                        keyboardType: TextInputType.number,
-                        autofocus: true,
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.payments_outlined),
-                          suffixText: L10n.currencySuffix,
-                          hintText: L10n.enterAmount,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.s3),
-                      Wrap(
-                        spacing: AppSpace.s2,
-                        runSpacing: AppSpace.s2,
-                        children: [
-                          for (final m in [1, 3, 5, 10, 20])
-                            ActionChip(
-                              label: Text(L10n.millionShortcut(m)),
-                              onPressed: () => _controller.text = '${m * 1000000}',
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
-                  child: AppButton(
-                    label: L10n.done,
-                    block: true,
-                    onPressed: () {
-                      final n = int.tryParse(_controller.text.replaceAll(RegExp(r'\D'), ''));
-                      if (n != null && n > 0) Navigator.pop(context, n);
-                    },
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
-    );
-  }
+        const SizedBox(height: AppSpace.s3),
+        Wrap(
+          spacing: AppSpace.s2,
+          runSpacing: AppSpace.s2,
+          children: [
+            for (final m in [1, 3, 5, 10, 20])
+              AppChip(
+                label: L10n.millionShortcut(m),
+                selected: false,
+                onPressed: () => _controller.text = _ThousandsFormatter.group('${m * 1000000}'),
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
 }

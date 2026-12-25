@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
+import '../../app/community_navigator.dart';
 import '../../features/auth/data/auth_api.dart';
 import '../../features/auth/data/remote_auth_repository.dart';
 import '../../features/auth/data/unconfigured_identity_client.dart';
@@ -34,6 +35,8 @@ import '../../features/trip_create/state/trip_submit_controller.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
+import '../shared/community/data/mock_community_repository.dart';
+import '../shared/community/state/community_providers.dart';
 import '../shared/destinations/data/destination_api.dart';
 import '../shared/destinations/data/remote_destination_catalog_repository.dart';
 import '../shared/destinations/state/destination_catalog_provider.dart';
@@ -154,6 +157,19 @@ final _placeSearchOverride = placeSearchRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
 );
 
+/// Cộng đồng (RD-60, 09, 08, 10) dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
+/// `ref.watch(_communityMock)` bằng repository thật của cổng đó, ba cổng đổi riêng được.
+final _communityMock = Provider((ref) {
+  ref.watch(communitySessionProvider);
+  return MockCommunityRepository();
+});
+final _communityOverrides = <Override>[
+  feedRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  peopleRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  sharedTripRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
+];
+
 /// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
 /// đổi một domain sang backend là sửa một dòng ở đây.
 ///
@@ -173,6 +189,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _profileOverride,
       displayNameOverride,
       _travelProfileOverride,
+      ..._communityOverrides,
       ..._authOverrides(identity),
     ];
 
@@ -193,6 +210,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _profileOverride,
       displayNameOverride,
       _travelProfileOverride,
+      ..._communityOverrides,
       ..._authOverrides(identity),
     ];
 

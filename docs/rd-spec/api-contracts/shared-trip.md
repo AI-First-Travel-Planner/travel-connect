@@ -179,7 +179,7 @@ calls_ai: yes
   3. Lượt chạy như [plan.md](plan.md) §2.1 (`kind = initial`), kết quả hỏi ở [plan.md](plan.md) §2.2, phương án ở §2.4. `PlanJob.source` (thêm field, [plan.md](plan.md) §3.1) cho RD-62 ghi **"3 phương án từ lịch của <tên>"** (AC-KP-64.5); `authorDisplayName` do Backend ghép, không phải dữ liệu gửi AI.
   4. Ba phương án dựng **từ lịch gốc**: giữ nơi và thứ tự theo ý gốc, co giãn cho vừa số ngày, số người, ngân sách. Không giữ được hết thì phương án có `droppedFromSource[]` (§3.4) liệt kê từng hoạt động bị bỏ và lý do; app hiện "đã bỏ gì" (AC-KP-64.3).
   5. Đổi số ngày sang **nhiều hơn** gốc: Backend có thể thêm nơi từ dữ liệu điểm đến để lấp ngày; các nơi thêm có cờ `addedByAi = true` ([plan.md](plan.md) §3.2).
-  6. Huỷ, lỗi, hết giờ: trả lượt như [plan.md](plan.md) §2.3; chuyến mới vẫn ở trạng thái "Chưa có lịch trình" để người dùng thử lại hoặc xoá.
+  6. Lỗi, hết giờ: trả lượt như [plan.md](plan.md) §2.2; chuyến mới vẫn ở trạng thái "Chưa có lịch trình" để người dùng thử lại hoặc xoá.
 - **Lỗi:**
 
 | Mã | HTTP | Khi nào xảy ra | App làm gì |

@@ -1,6 +1,6 @@
 # Userflow — AI Travel Planner theo bộ prototype RD
 
-> Version: v1.2 · Ngày: 23/12/2026 · Trạng thái: Sang duyệt 15/12/2026; v1.1 đồng bộ theo PRD v0.8 (thêm R-11.6, sửa F-79, link chưa cài app); v1.2 đồng bộ theo PRD v0.9, Sang chốt 23/12 theo backend staging (bỏ R-00.3 hạn mức AI theo ngày, R-14.8; sửa R-00.4, R-01.4, R-03.1, R-07.6, R-08.2, R-08.5, R-08.7)
+> Version: v1.2 · Ngày: 23/12/2026 · Trạng thái: Sang duyệt 15/12/2026; v1.1 đồng bộ theo PRD v0.8 (thêm R-11.6, sửa F-79, link chưa cài app); v1.2 đồng bộ theo PRD v0.9, Sang chốt 23/12 theo backend staging (bỏ R-00.3 hạn mức AI theo ngày, R-14.8; sửa R-00.4, R-01.4, R-03.1, R-07.6, R-08.2, R-08.5, R-08.7); 24/12 bỏ nút Huỷ lượt lên lịch (R-03.5, RD-61d, 61e), Sang chốt
 > Nguồn: [FEATURE-LIST.md](FEATURE-LIST.md) v1.6 (mã `F-NN`, `SCR-*`) · prototype `spikes/design/` (41 màn, 365 khung) · `spikes/design/admin.html` (10 màn AD) · [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md)
 > Thứ tự đã chốt: FL → **userflow** → PRD → API contract. PRD viết sau dùng lại mã luồng `UF-NN` và mã quy tắc `R-NN.n` ở file này.
 > Bản userflow cũ vẽ mọi cạnh điều hướng của bản 350 khung (`spikes/design/USERFLOW.md`) đã xoá ngày 15/12/2026, xem lại trong lịch sử git. Tệp này vẽ luồng nghiệp vụ, mỗi cạnh có quy tắc, dùng mã của FL v1.6.
@@ -145,8 +145,6 @@ flowchart TD
   ppl -->|"Có"| run(["Gửi lên máy chủ, nhận mã lượt · R-03.3"])
   run --> w61["RD-61 AI đang lên lịch"]
   w61 -->|"Thu nhỏ · R-03.4"| b61["RD-61b Về Trang chủ, AI vẫn chạy"]
-  w61 -->|"Huỷ"| d61["RD-61d Hỏi trước khi huỷ"]
-  d61 -->|"Đồng ý huỷ · R-03.5"| e61["RD-61e Chuyến vẫn được lưu"]
   w61 -->|"Lỗi hoặc quá 60 giây · R-03.6"| f61["RD-61f Thử lại được"]
   b61 -->|"Lỗi khi đang ở chỗ khác"| g61["RD-61g Dòng chuyến báo chưa lên được"]
   f61 -->|"Thử lại"| run
@@ -170,7 +168,7 @@ flowchart TD
 | R-03.2 | Chưa có số người thì hỏi đúng một lần trước khi lên lịch. Bỏ qua thì chi phí ghi "tạm tính 1 người". Kể ở Trang chủ: tạm thời mở RD-31 điền sẵn nơi đến và số người, chuyến và lượt AI tạo khi gửi ở RD-31 (Sang chốt 24/12, theo staging chưa có `from-narrative`) | F-16, F-33, RD-31m |
 | R-03.3 | Gửi xong máy chủ trả `202` kèm mã lượt, app hỏi trạng thái 2 giây một lần. Mở lại chuyến thì đọc trạng thái từ máy chủ | rule 02 (ADR-E03 D5) |
 | R-03.4 | Rời màn chờ thì AI vẫn chạy. Dòng chuyến ở Trang chủ ghi trạng thái: "AI đang lên lịch trình" · "Có 3 phương án, chọn một" · "Chưa lên được lịch trình" | F-19, man-61 |
-| R-03.5 | Huỷ thì máy chủ dừng lượt. Chuyến giữ thông tin đã nhập. Đang lên lịch lại thì lịch trình cũ giữ nguyên | man-61, RD-61e |
+| R-03.5 | Bỏ 24/12 (Sang chốt): người dùng không huỷ được lượt đang chạy | PRD AC-AI-19.6 |
 | R-03.6 | AI lỗi hoặc quá 60 giây là một trạng thái: máy chủ dừng lượt, chuyến giữ thông tin. Thử lại chạy một lượt mới | journal mục 25, RD-61f, 61g |
 | R-03.7 | Xong thì tự mở màn chọn, trừ khi người dùng đã sang màn khác: khi đó chỉ đổi dòng chuyến ở Trang chủ và có thông báo | man-61, F-76 |
 | R-03.8 | Chọn một phương án thì lưu thành lịch trình của chuyến, hai phương án kia không lưu. Phần đã chỉnh ở RD-63e đi theo phương án được chọn | F-20, man-62 |

@@ -166,8 +166,7 @@ Dòng đầu đã bỏ để khớp staging (22/12/2026); các dòng còn lại 
 | `TRIP_RETURN_BEFORE_DEPARTURE` chưa có (GĐ1 CQ-TR-06 mở) | Thêm mã, chặn lưu | AC-AI-17.4 | Additive |
 | `itinerary-api.md` §2.1 giới hạn một lượt chạy theo chuyến | Một lượt chạy mỗi lúc cho mỗi người dùng (plan.md §2.1) | R-03.1, AC-AI-22.6 | Thay đổi hành vi, cần CR |
 | `POST …/plan-jobs` body `{}` | Thêm `adjustments`, `extraNarrative`; thân `{}` vẫn chạy (plan.md §2.1) | FR-AI-22 | Additive |
-| Không có hạn mức theo ngày (OQ-16 GĐ1 mở) | `GET /planner/quota`, `429 PLANNER_QUOTA_EXCEEDED`, trả lượt khi lỗi, huỷ, bị bỏ (plan.md §2.1, §2.7) | R-00.3, AC-LT-39 | Endpoint mới, cần bảng đếm |
-| `POST …/cancel` chờ DX-03, app chưa dựng | Bỏ điều kiện chờ, thêm `quotaRefunded` (plan.md §2.3) | AC-AI-19.6 | Backend chưa làm đường huỷ |
+| Không có hạn mức theo ngày (OQ-16 GĐ1 mở) | `GET /planner/quota`, `429 PLANNER_QUOTA_EXCEEDED`, trả lượt khi lỗi, bị bỏ (plan.md §2.1, §2.7) | R-00.3, AC-LT-39 | Endpoint mới, cần bảng đếm |
 | `PlanOption` không có tên, điểm đến | Thêm `title`, `destinations`, `destinationsChosenByAi` (plan.md §3.2) | AC-AI-20.1, 16.8 | Additive; AI phải trả thêm tên và chọn điểm đến |
 | Chọn phương án không đổi điểm đến chuyến | Chuyến lấy điểm đến của phương án, `destinationsPending = false` (plan.md §2.6) | OQ-16 | Additive |
 | `itinerary-api.md` chỉ sửa được lịch đã lưu | Nhóm endpoint sửa phương án chờ chọn, thêm `PlanOption.version` (plan.md §2.8, CQ-B06) | AC-AI-20.3, R-03.8 | Endpoint mới, cần CR |
@@ -255,7 +254,7 @@ Ghi chú: các file nhóm E đọc theo Backend ở commit `24ed059` (16/12/2026
 | FR-AI-16 | `POST /trip/trips/from-narrative` · `POST /planner/trips/{tripId}/plan-jobs` · `GET /planner/quota` | trip.md §2.3 · plan.md §2.1, 2.7 |
 | FR-AI-17 | `GET /trip/destinations` · `POST /trip/trips` · `POST /planner/trips/{tripId}/plan-jobs` | trip.md §2.1, 2.2 · plan.md §2.1 |
 | FR-AI-18 | `GET /routing/destination-order` | trip.md §2.6 |
-| FR-AI-19 | `GET /planner/plan-jobs/{jobId}` · `POST …/cancel` | plan.md §2.2, 2.3. Thông báo đẩy: chưa có contract |
+| FR-AI-19 | `GET /planner/plan-jobs/{jobId}` | plan.md §2.2. Thông báo đẩy: chưa có contract |
 | FR-AI-20 | `GET /planner/plan-jobs/{jobId}/options` · `POST /itinerary/trips/{tripId}/itinerary/selection` · sửa trước khi chọn: `…/options/{optionId}/itinerary/…` | plan.md §2.4, 2.6, 2.8 |
 | FR-AI-21 | `POST /planner/plan-jobs/{jobId}/options/{optionId}/report` | plan.md §2.5 |
 | FR-AI-22 | `POST /planner/trips/{tripId}/plan-jobs` kèm `adjustments`, `extraNarrative` · `GET /planner/quota` | plan.md §2.1, 2.7 |

@@ -1,0 +1,37 @@
+import 'package:flutter/widgets.dart';
+
+import 'community_models.dart';
+
+/// Đường đi giữa các màn cộng đồng. Feature gọi qua đây để không import nội bộ feature khác (rule 03 luật 3);
+/// bản thật ở `lib/app/community_navigator.dart`, test dùng bản giả.
+abstract interface class CommunityNavigator {
+  /// Bài check-in mở RD-09, chuyến chia sẻ mở RD-10.
+  Future<void> openPost(BuildContext context, FeedPost post);
+
+  /// Tấm bình luận RD-09 trên màn đang mở.
+  Future<void> openComments(BuildContext context, FeedPost post);
+
+  /// Tấm "Gửi cho ai?" RD-09f.
+  Future<void> openSend(BuildContext context, String postId);
+
+  /// RD-08; của mình thì mở Trang cá nhân RD-36.
+  Future<void> openPerson(BuildContext context, String accountId, {bool isMe = false});
+  Future<void> openSharedTrip(BuildContext context, String sharedTripId);
+
+  /// Danh sách chuyến của mình (RD-11).
+  Future<void> openMyTrips(BuildContext context);
+
+  /// Lịch trình một chuyến của mình.
+  Future<void> openMyTrip(BuildContext context, String tripId);
+
+  /// Màn nhập thông tin chuyến mới (RD-31).
+  Future<void> openCreateTrip(BuildContext context);
+
+  /// Màn chưa dựng thì mở màn chờ: RD-06, RD-02, RD-04, RD-03, RD-15, RD-56.
+  Future<void> openPlace(BuildContext context, {required String placeId, required String name});
+  Future<void> openExploreMap(BuildContext context);
+  Future<void> openSearch(BuildContext context);
+  Future<void> openChat(BuildContext context, String accountId);
+  Future<void> openTripVideo(BuildContext context, String sharedTripId);
+  Future<void> openTripMap(BuildContext context, String sharedTripId);
+}

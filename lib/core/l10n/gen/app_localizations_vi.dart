@@ -440,4 +440,813 @@ class AppLocalizationsVi extends AppLocalizations {
   String itineraryAddUnclear(String name) {
     return 'Chưa rõ $name đã được thêm hay chưa.';
   }
+
+  @override
+  String get communityLike => 'Thích';
+
+  @override
+  String get communitySave => 'Lưu';
+
+  @override
+  String get communitySend => 'Gửi cho bạn bè';
+
+  @override
+  String get communityOptions => 'Tuỳ chọn';
+
+  @override
+  String get communityFollow => 'Theo dõi';
+
+  @override
+  String get communityFollowing => 'Đang theo dõi';
+
+  @override
+  String get communityUndo => 'Hoàn tác';
+
+  @override
+  String get communityHidePost => 'Ẩn bài này';
+
+  @override
+  String get communityPostHidden => 'Đã ẩn bài này';
+
+  @override
+  String get communityReport => 'Báo cáo';
+
+  @override
+  String get communityReportSent => 'Đã gửi báo cáo';
+
+  @override
+  String get communityReportImpersonation => 'Giả làm người khác';
+
+  @override
+  String get communityReportOffensive => 'Nội dung xúc phạm hoặc phản cảm';
+
+  @override
+  String get communityReportSpam => 'Quảng cáo, làm phiền';
+
+  @override
+  String get communityReportWrongPlace => 'Thông tin sai về địa điểm';
+
+  @override
+  String get communityClose => 'Đóng';
+
+  @override
+  String get communityReportPostTitle => 'Báo cáo bài này?';
+
+  @override
+  String get communityActionFailed => 'Chưa làm được. Bạn thử lại nhé.';
+
+  @override
+  String get communityUnsupported => 'Tính năng này sẽ có ở bản sau.';
+
+  @override
+  String communityHideAuthor(String name) {
+    return 'Ẩn bài của $name';
+  }
+
+  @override
+  String communityAuthorHidden(String name) {
+    return 'Đã ẩn mọi bài của $name';
+  }
+
+  @override
+  String communityReportPostBody(String name) {
+    return 'Bài của $name sẽ được gửi đi kiểm duyệt. Người đăng không biết ai báo cáo.';
+  }
+
+  @override
+  String get exploreTitle => 'Khám phá';
+
+  @override
+  String get exploreNearbyCity => 'Đà Nẵng';
+
+  @override
+  String get exploreTabForYou => 'Dành cho bạn';
+
+  @override
+  String get exploreTabFollowing => 'Bạn bè';
+
+  @override
+  String get exploreMap => 'Bản đồ';
+
+  @override
+  String get exploreSearch => 'Tìm';
+
+  @override
+  String get exploreEmptyTitle => 'Hết bài để xem';
+
+  @override
+  String exploreEmptyNearby(String city) {
+    return 'Không còn bài nào quanh $city.';
+  }
+
+  @override
+  String get exploreEmptyForYou =>
+      'Check-in và chuyến đi công khai của mọi người sẽ hiện ở đây.';
+
+  @override
+  String get exploreEmptyFollowingTitle => 'Bạn bè chưa có bài nào';
+
+  @override
+  String get exploreEmptyFollowingBody =>
+      'Những người bạn theo dõi chưa chia sẻ check-in hay lịch trình công khai. Theo dõi thêm người để tab này có nội dung.';
+
+  @override
+  String get exploreEnd => 'Bạn đã xem hết bài';
+
+  @override
+  String get exploreMoreFailed => 'Chưa tải được thêm bài.';
+
+  @override
+  String postCardWhenAt(String time, String date) {
+    return '$time, $date';
+  }
+
+  @override
+  String postCardSharedTrip(String date) {
+    return 'Chia sẻ chuyến đi · $date';
+  }
+
+  @override
+  String postCardOptions(String name) {
+    return 'Tuỳ chọn bài của $name';
+  }
+
+  @override
+  String postCardOpenPhoto(int index, String name) {
+    return 'Mở ảnh $index của $name';
+  }
+
+  @override
+  String postCardDistance(String distance) {
+    return '$distance km';
+  }
+
+  @override
+  String postCardDays(int count) {
+    return '$count ngày';
+  }
+
+  @override
+  String postCardStops(int count) {
+    return '$count điểm dừng';
+  }
+
+  @override
+  String postCardPeople(int count) {
+    return '$count người';
+  }
+
+  @override
+  String get postCardLocation => 'Vị trí của bài';
+
+  @override
+  String get postCardVerified => 'Đã xác thực vị trí';
+
+  @override
+  String get postCardUnverified => 'Chưa xác thực vị trí';
+
+  @override
+  String get postCardComments => 'Bình luận';
+
+  @override
+  String get postCardTranslate => 'Dịch sang tiếng Việt';
+
+  @override
+  String postCardTranslatedFrom(String language) {
+    return 'Đã dịch từ $language';
+  }
+
+  @override
+  String get postCardShowOriginal => 'Xem bản gốc';
+
+  @override
+  String get postTitle => 'Bình luận';
+
+  @override
+  String get postClose => 'Đóng';
+
+  @override
+  String get postBack => 'Quay lại';
+
+  @override
+  String get postLikeLabel => 'Thích bài';
+
+  @override
+  String get postReportLabel => 'Báo cáo bài';
+
+  @override
+  String postCommentsButton(int count) {
+    return 'Bình luận, $count';
+  }
+
+  @override
+  String postPhotoLabel(String place) {
+    return 'Ảnh chụp tại $place';
+  }
+
+  @override
+  String get postAddressUnknown => 'Địa chỉ: chưa xác định';
+
+  @override
+  String postDistance(String km) {
+    return '$km km';
+  }
+
+  @override
+  String postRatingCount(String count) {
+    return '($count)';
+  }
+
+  @override
+  String postMarksLabel(String name) {
+    return 'Điểm $name chấm';
+  }
+
+  @override
+  String get postMarkFood => 'Đồ ăn';
+
+  @override
+  String get postMarkPrice => 'Giá cả';
+
+  @override
+  String get postMarkSpace => 'Không gian';
+
+  @override
+  String get postMarkService => 'Dịch vụ';
+
+  @override
+  String get postGone => 'Bài này không còn nữa';
+
+  @override
+  String get postAddToTrip => 'Thêm vào chuyến đi';
+
+  @override
+  String get postPickTripTitle => 'Thêm vào chuyến nào?';
+
+  @override
+  String get postTripHasPlace => 'Đã có nơi này';
+
+  @override
+  String get postNoTrips => 'Bạn chưa có chuyến nào sắp đi.';
+
+  @override
+  String get postPlanWithAi => 'Lên lịch với AI';
+
+  @override
+  String postPlaceAdded(String trip) {
+    return 'Đã thêm vào chuyến $trip, phần Chưa xếp giờ';
+  }
+
+  @override
+  String get postSendTitle => 'Gửi cho ai?';
+
+  @override
+  String postSendGroup(int count) {
+    return 'Nhóm $count người';
+  }
+
+  @override
+  String get postSendFriend => 'Bạn bè';
+
+  @override
+  String get postSendEmpty => 'Chưa có ai để gửi.';
+
+  @override
+  String get postCopyLink => 'Chép link';
+
+  @override
+  String get postSendOther => 'Gửi cách khác';
+
+  @override
+  String get postSend => 'Gửi';
+
+  @override
+  String postSendMany(int count) {
+    return 'Gửi $count nơi';
+  }
+
+  @override
+  String postSentOne(String name) {
+    return 'Đã gửi cho $name';
+  }
+
+  @override
+  String postSentMany(int count) {
+    return 'Đã gửi tới $count nơi';
+  }
+
+  @override
+  String commentCountTitle(int count) {
+    return '$count bình luận';
+  }
+
+  @override
+  String get commentEmptyTitle => 'Chưa có bình luận nào';
+
+  @override
+  String get commentEmptyLine => 'Chưa có bình luận nào.';
+
+  @override
+  String get commentReply => 'Trả lời';
+
+  @override
+  String get commentDelete => 'Xoá';
+
+  @override
+  String get commentDeleted => 'Đã xoá bình luận';
+
+  @override
+  String commentLikeLabel(String name) {
+    return 'Thích bình luận của $name';
+  }
+
+  @override
+  String get commentHint => 'Viết bình luận';
+
+  @override
+  String get commentSend => 'Gửi';
+
+  @override
+  String commentReplyingTo(String name) {
+    return 'Trả lời $name';
+  }
+
+  @override
+  String get commentReplyingToMine => 'Trả lời bình luận của bạn';
+
+  @override
+  String get commentStopReply => 'Thôi trả lời';
+
+  @override
+  String get commentJustNow => 'Vừa xong';
+
+  @override
+  String commentDate(int day, int month) {
+    return '$day thg $month';
+  }
+
+  @override
+  String commentDateTime(String time, String date) {
+    return '$time, $date';
+  }
+
+  @override
+  String get commentReportTitle => 'Báo cáo bình luận này?';
+
+  @override
+  String get commentReportBody =>
+      'Bình luận sẽ được gửi đi kiểm duyệt và ẩn khỏi máy bạn. Người viết không biết ai báo cáo.';
+
+  @override
+  String get personTitle => 'Trang cá nhân';
+
+  @override
+  String get personBack => 'Quay lại';
+
+  @override
+  String get personFollowsYou => 'Đang theo dõi bạn';
+
+  @override
+  String get personFollowerUnit => 'người theo dõi';
+
+  @override
+  String get personLikeUnit => 'lượt thích';
+
+  @override
+  String get personPrivate => 'Tài khoản riêng tư';
+
+  @override
+  String get personMessage => 'Nhắn tin';
+
+  @override
+  String get personTogetherNow => 'Đi cùng bạn';
+
+  @override
+  String get personTogetherPast => 'Từng đi cùng bạn';
+
+  @override
+  String personTogetherOne(String city) {
+    return 'Chuyến $city';
+  }
+
+  @override
+  String personTogetherMany(int count, String city) {
+    return '$count chuyến, gần nhất là $city';
+  }
+
+  @override
+  String personVisited(int count) {
+    return 'Đã tới $count thành phố';
+  }
+
+  @override
+  String get personTabAll => 'Tất cả';
+
+  @override
+  String personTabCheckins(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Check-in $count',
+      zero: 'Check-in',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String personTabTrips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Chuyến đi $count',
+      zero: 'Chuyến đi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get personEmptyTitle => 'Chưa có bài công khai';
+
+  @override
+  String personEmptyFollow(String name) {
+    return 'Theo dõi để thấy bài mới của $name.';
+  }
+
+  @override
+  String personEmptyFollowing(String name) {
+    return 'Khi $name đăng bài, bạn sẽ thấy ở tab Bạn bè.';
+  }
+
+  @override
+  String personNoCheckins(String name) {
+    return '$name chưa chia sẻ check-in nào.';
+  }
+
+  @override
+  String personNoTrips(String name) {
+    return '$name chưa chia sẻ chuyến đi nào.';
+  }
+
+  @override
+  String get personNotFound => 'Không tìm thấy người này';
+
+  @override
+  String personSharedKind(String date) {
+    return 'Chia sẻ chuyến đi · $date';
+  }
+
+  @override
+  String get personTripDays => 'Ngày';
+
+  @override
+  String get personTripStops => 'Điểm dừng';
+
+  @override
+  String get personTripPeople => 'Người';
+
+  @override
+  String get personMenuInvite => 'Mời vào chuyến đi';
+
+  @override
+  String personMenuShow(String name) {
+    return 'Hiện lại bài của $name';
+  }
+
+  @override
+  String personMenuBlock(String name) {
+    return 'Chặn $name';
+  }
+
+  @override
+  String personHidden(String name) {
+    return 'Đã ẩn bài của $name khỏi bảng tin';
+  }
+
+  @override
+  String personShown(String name) {
+    return 'Bài của $name sẽ hiện lại ở bảng tin';
+  }
+
+  @override
+  String personInviteTitle(String name) {
+    return 'Mời $name đi cùng';
+  }
+
+  @override
+  String get personInviteSubtitle =>
+      'Đồng ý rồi mới xem và sửa được lịch trình';
+
+  @override
+  String get personInviteJoined => 'Đã tham gia';
+
+  @override
+  String get personInvitePending => 'Đã mời, đang chờ trả lời';
+
+  @override
+  String get personInviteEmpty => 'Bạn chưa có chuyến nào sắp đi.';
+
+  @override
+  String get personInvitePlan => 'Lên lịch với AI';
+
+  @override
+  String personInvited(String name, String city) {
+    return 'Đã mời $name vào chuyến $city';
+  }
+
+  @override
+  String personBlockTitle(String name) {
+    return 'Chặn $name?';
+  }
+
+  @override
+  String personBlockBody(String name) {
+    return 'Hai bạn sẽ không thấy trang, bài và không nhắn tin cho nhau. $name không được báo.';
+  }
+
+  @override
+  String get personBlockKeepTrips => 'Chuyến đang đi chung vẫn giữ nguyên.';
+
+  @override
+  String get personBlockConfirm => 'Chặn';
+
+  @override
+  String personBlocked(String name) {
+    return 'Đã chặn $name';
+  }
+
+  @override
+  String personBlockedTitle(String name) {
+    return 'Bạn đã chặn $name';
+  }
+
+  @override
+  String get personBlockedBody => 'Hai bạn không thấy bài của nhau.';
+
+  @override
+  String get personUnblock => 'Bỏ chặn';
+
+  @override
+  String personUnblocked(String name) {
+    return 'Đã bỏ chặn $name';
+  }
+
+  @override
+  String personReportTitle(String name) {
+    return 'Báo cáo $name';
+  }
+
+  @override
+  String get personReportSubtitle => 'Người này không biết ai báo cáo';
+
+  @override
+  String get sharedTripTitle => 'Chuyến được chia sẻ';
+
+  @override
+  String get sharedTripBack => 'Quay lại';
+
+  @override
+  String get sharedTripShare => 'Chia sẻ';
+
+  @override
+  String get sharedTripHide => 'Ẩn chuyến này';
+
+  @override
+  String get sharedTripHidden => 'Đã ẩn chuyến này';
+
+  @override
+  String get sharedTripDays => 'Ngày';
+
+  @override
+  String get sharedTripStops => 'Điểm dừng';
+
+  @override
+  String get sharedTripPeople => 'Người';
+
+  @override
+  String sharedTripDateRange(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String sharedTripEstimate(String amount) {
+    return 'Ước tính $amount';
+  }
+
+  @override
+  String get sharedTripYou => 'Bạn';
+
+  @override
+  String sharedTripCommentsCount(int count) {
+    return 'Bình luận, $count';
+  }
+
+  @override
+  String sharedTripUses(int count) {
+    return '$count lượt dùng';
+  }
+
+  @override
+  String sharedTripViews(int count) {
+    return '$count lượt xem';
+  }
+
+  @override
+  String get sharedTripTranslate => 'Dịch sang tiếng Việt';
+
+  @override
+  String get sharedTripOriginal => 'Xem bản gốc';
+
+  @override
+  String get sharedTripVideo => 'Video';
+
+  @override
+  String get sharedTripMap => 'Bản đồ';
+
+  @override
+  String get sharedTripUse => 'Dùng lịch này';
+
+  @override
+  String get sharedTripOpenItinerary => 'Mở lịch trình';
+
+  @override
+  String sharedTripStopKinds(int count) {
+    return '$count điểm dừng theo loại';
+  }
+
+  @override
+  String sharedTripStopType(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'dining': 'Ăn uống',
+      'lodging': 'Chỗ ở',
+      'beach': 'Bãi biển',
+      'attraction': 'Điểm đến',
+      'shopping': 'Mua sắm',
+      'spiritual': 'Tâm linh',
+      'nature': 'Thiên nhiên',
+      'entertainment': 'Giải trí',
+      'other': 'Khác',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get sharedTripStory => 'Câu chuyện';
+
+  @override
+  String get sharedTripBrief => 'Lịch trình gọn';
+
+  @override
+  String sharedTripDayTitle(int day) {
+    return 'Ngày $day';
+  }
+
+  @override
+  String get sharedTripStamp => 'NGÀY';
+
+  @override
+  String sharedTripWeekday(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      '1': 'Thứ hai',
+      '2': 'Thứ ba',
+      '3': 'Thứ tư',
+      '4': 'Thứ năm',
+      '5': 'Thứ sáu',
+      '6': 'Thứ bảy',
+      'other': 'Chủ nhật',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String sharedTripDayDate(String weekday, String date) {
+    return '$weekday, $date';
+  }
+
+  @override
+  String sharedTripDaySummary(int count, String from, String to) {
+    return '$count điểm dừng, $from – $to';
+  }
+
+  @override
+  String get sharedTripDayEmpty => 'Chưa có hoạt động';
+
+  @override
+  String sharedTripLodging(String name) {
+    return 'Nghỉ đêm: $name';
+  }
+
+  @override
+  String get sharedTripComments => 'Bình luận';
+
+  @override
+  String get sharedTripNoItinerary => 'Chuyến này không còn lịch trình.';
+
+  @override
+  String get sharedTripCostIncomplete => 'Ước tính chưa đủ';
+
+  @override
+  String get sharedTripDateRequired => 'Chọn ngày đi.';
+
+  @override
+  String get sharedTripBudgetRequired => 'Nhập ngân sách cả chuyến.';
+
+  @override
+  String get sharedTripGone => 'Chuyến này không còn được chia sẻ';
+
+  @override
+  String get sharedTripClose => 'Đóng';
+
+  @override
+  String get sharedTripCopy => 'Chép nguyên lịch';
+
+  @override
+  String get sharedTripCopyHint => 'Thành chuyến của bạn, sửa thoải mái';
+
+  @override
+  String get sharedTripOpenCopy => 'Mở chuyến đã chép';
+
+  @override
+  String get sharedTripOpenCopyHint => 'Bạn đã chép lịch này';
+
+  @override
+  String get sharedTripAdjustHint => 'Theo số ngày, số người và ngân sách';
+
+  @override
+  String get sharedTripStartDate => 'Ngày đi';
+
+  @override
+  String get sharedTripPickDate => 'Chọn ngày';
+
+  @override
+  String get sharedTripBudget => 'Ngân sách cả chuyến';
+
+  @override
+  String get sharedTripTravelers => 'Số người';
+
+  @override
+  String get sharedTripOptional => 'Không bắt buộc';
+
+  @override
+  String get sharedTripCopySubmit => 'Chép lịch này';
+
+  @override
+  String get sharedTripCopied => 'Đã chép vào Chuyến đi của tôi';
+
+  @override
+  String get adjustTripTitle => 'Nhờ AI chỉnh';
+
+  @override
+  String adjustTripFrom(String name) {
+    return 'Lịch của $name';
+  }
+
+  @override
+  String get adjustTripDaysQuestion => 'Mấy ngày?';
+
+  @override
+  String adjustTripDayCount(int count) {
+    return '$count ngày';
+  }
+
+  @override
+  String get adjustTripLessDays => 'Bớt một ngày';
+
+  @override
+  String get adjustTripMoreDays => 'Thêm một ngày';
+
+  @override
+  String get adjustTripCompanionsQuestion => 'Đi với ai?';
+
+  @override
+  String get adjustTripSolo => 'Một mình';
+
+  @override
+  String get adjustTripCouple => '2 người';
+
+  @override
+  String get adjustTripFriends => 'Nhóm bạn';
+
+  @override
+  String get adjustTripFamily => 'Cả nhà';
+
+  @override
+  String get adjustTripWishQuestion => 'Bạn muốn đổi gì?';
+
+  @override
+  String get adjustTripWishRelaxed => 'Thong thả hơn';
+
+  @override
+  String get adjustTripWishCheaper => 'Tiết kiệm hơn';
+
+  @override
+  String get adjustTripWishFood => 'Thêm món ngon';
+
+  @override
+  String get adjustTripWishLessTravel => 'Ít di chuyển';
+
+  @override
+  String get adjustTripNote => 'Hoặc kể thêm cho AI';
+
+  @override
+  String get adjustTripSubmit => 'Lên lịch với AI';
 }

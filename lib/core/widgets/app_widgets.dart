@@ -326,6 +326,7 @@ class AppChip extends StatelessWidget {
     this.onPressed,
     this.icon,
     this.leading,
+    this.trailing,
   });
 
   final String label;
@@ -333,6 +334,7 @@ class AppChip extends StatelessWidget {
   final VoidCallback? onPressed;
   final IconData? icon;
   final Widget? leading;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -367,6 +369,7 @@ class AppChip extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (trailing != null) ...[const SizedBox(width: 8), trailing!],
                 ],
               ),
             ),

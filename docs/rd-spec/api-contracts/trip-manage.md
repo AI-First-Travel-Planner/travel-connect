@@ -157,7 +157,7 @@ Shape: `trip-api.md` v0.2 §2.3, §2.6 (đã ký). Khi vênh, theo contract đã
 - **Response `200`:** `{ "id": "<tripId>", "deletedAt": ISO UTC }`.
 - **Quy tắc nghiệp vụ:**
   1. Backend xoá lịch trình, phương án chờ chọn, ghi chú, kỷ niệm, bình chọn, nhật ký, khoản chi, lần đưa tiền, lời mời, mã tham gia, chia sẻ và bài đăng Khám phá dựng từ chuyến này.
-  2. Lượt AI đang chạy bị bỏ (`cancelReason = trip_deleted`) và **trả lượt** (AC-CD-41.4, [plan.md](plan.md) §2.3).
+  2. Lượt AI đang chạy bị bỏ (`cancelReason = trip_deleted`) và **trả lượt** (AC-CD-41.4, [plan.md](plan.md) §2.2).
   3. Thành viên khác nhận thông báo "Chuyến <tên> đã bị xoá" `[phụ thuộc nhóm E, hộp thông báo]`.
   4. Ảnh kỷ niệm, ảnh bìa, ảnh hoá đơn bị xoá khỏi kho ảnh trong vòng 7 ngày `[Sang chốt 17/12/2026 — CQ-D02]`.
 - **Lỗi:** `TRIP_NOT_FOUND` 404 · `TRIP_NOT_OWNER` 403.
