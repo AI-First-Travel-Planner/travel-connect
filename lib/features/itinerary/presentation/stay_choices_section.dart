@@ -47,23 +47,26 @@ class _DiningCard extends StatelessWidget {
         children: [
           Semantics(header: true, child: Text(l10n.stayDiningTitle, style: AppTypography.titleMd)),
           const SizedBox(height: AppSpace.s2),
-          _Card(
-            onTap: () => _showChoices(context, title: l10n.stayDiningSheet, icon: AppIcons.forkKnife, choices: choices),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final choice in choices.shown)
-                  _ChoiceRow(icon: AppIcons.forkKnife, choice: choice),
-                if (choices.length > 1)
-                  Padding(
-                    // Thẳng hàng với tên quán, sau ô biểu tượng.
-                    padding: const EdgeInsets.only(left: _iconBox + AppSpace.s3),
-                    child: Text(
-                      l10n.staySeeDining(choices.length),
-                      style: AppTypography.bodySm.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
+          // Gộp cả thẻ để nút có tên: mỗi _ChoiceRow tự gộp thành một nút riêng.
+          MergeSemantics(
+            child: _Card(
+              onTap: () => _showChoices(context, title: l10n.stayDiningSheet, icon: AppIcons.forkKnife, choices: choices),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final choice in choices.shown)
+                    _ChoiceRow(icon: AppIcons.forkKnife, choice: choice),
+                  if (choices.length > 1)
+                    Padding(
+                      // Thẳng hàng với tên quán, sau ô biểu tượng.
+                      padding: const EdgeInsets.only(left: _iconBox + AppSpace.s3),
+                      child: Text(
+                        l10n.staySeeDining(choices.length),
+                        style: AppTypography.bodySm.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -246,7 +249,7 @@ class _ChoiceRow extends StatelessWidget {
     final count = choice.ratingCount;
     return Row(
       children: [
-        Icon(Icons.star, size: 14, color: AppColors.warning, semanticLabel: l10n.stayRatingLabel),
+        Icon(AppIcons.starFill, size: 14, color: AppColors.warning, semanticLabel: l10n.stayRatingLabel),
         const SizedBox(width: AppSpace.s1),
         Flexible(child: Text(count == null ? points : '$points (${money(count).split(' ').first})', style: style)),
       ],
@@ -285,7 +288,7 @@ Future<void> _showChoices(
             IconButton(
               onPressed: () => Navigator.of(context).pop(),
               tooltip: context.l10n.placeSheetClose,
-              icon: const Icon(Icons.close),
+              icon: const Icon(AppIcons.close),
             ),
           ],
         ),
