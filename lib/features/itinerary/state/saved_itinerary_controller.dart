@@ -92,6 +92,7 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
 /// rời RD-63; tắt app thì mất (§11 A9).
 final unclearSavesProvider = NotifierProvider.family<UnclearSaves, List<UnclearSave>, String>(UnclearSaves.new);
 
+/// `PUT` có thể về sau khi đăng xuất đã xoá provider này: các hàm ghi khi đó bỏ qua.
 class UnclearSaves extends Notifier<List<UnclearSave>> {
   UnclearSaves(this.tripId);
 
@@ -103,20 +104,26 @@ class UnclearSaves extends Notifier<List<UnclearSave>> {
   bool contains(UnclearSave record) => state.contains(record);
 
   void add(UnclearSave record) {
+    if (!ref.mounted) return;
     if (!state.contains(record)) state = [...state, record];
   }
 
-  void remove(UnclearSave record) => state = [
-    for (final r in state)
-      if (r != record) r,
-  ];
+  void remove(UnclearSave record) {
+    if (!ref.mounted) return;
+    state = [
+      for (final r in state)
+        if (r != record) r,
+    ];
+  }
 
-  void clear() => state = const [];
+  void clear() {
+    if (ref.mounted) state = const [];
+  }
 
   /// Hàm đối chiếu chung của `build()`, `reload()`: bỏ bản ghi đã rõ. Lần đã vào lịch chuyển sang
   /// [itineraryNoticeProvider] để còn nhớ là người dùng chưa được báo.
   void reconcile(Itinerary current) {
-    if (state.isEmpty) return;
+    if (!ref.mounted || state.isEmpty) return;
     final checks = [for (final r in state) (record: r, check: r.checkAgainst(current))];
     state = [
       for (final c in checks)

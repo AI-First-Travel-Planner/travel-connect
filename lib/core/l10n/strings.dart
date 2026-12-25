@@ -585,6 +585,8 @@ abstract final class L10n {
   static const settingsSignOutBody = 'Chuyến đi đã lưu vẫn còn khi bạn đăng nhập lại.';
   static const settingsSignOutCancel = 'Huỷ';
   static const settingsSignedOut = 'Đã đăng xuất.';
+  static const settingsSigningOut = 'Đang đăng xuất…';
+  static const settingsSignOutFailed = 'Chưa đăng xuất được. Vui lòng thử lại.';
   static const settingsFeedbackTitle = 'Góp ý và báo lỗi';
   static const settingsFeedbackKind = 'Góp ý';
   static const settingsFeedbackBug = 'Báo lỗi';

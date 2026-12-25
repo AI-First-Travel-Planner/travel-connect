@@ -19,6 +19,8 @@ class FirebaseIdentityClient implements IdentityClient {
   final GoogleSignIn _google;
   Future<void>? _googleReady;
 
+  static const _googleSignOutWait = Duration(seconds: 3);
+
   static const _googleFailed = ApiFailure(
     code: 'AUTH_IDENTITY_GOOGLE_FAILED',
     messageVi: 'Không đăng nhập được bằng Google. Vui lòng thử lại.',
@@ -83,11 +85,15 @@ class FirebaseIdentityClient implements IdentityClient {
   Future<void> signOut() async {
     await _auth.signOut();
     try {
-      await _ensureGoogleReady();
-      await _google.signOut();
+      await _signOutGoogle().timeout(_googleSignOutWait);
     } catch (_) {
-      // Đăng xuất Google chỉ là dọn phụ: phiên Firebase đã đóng.
+      // Đăng xuất Google chỉ là dọn phụ: phiên Firebase đã đóng, lỗi hay treo thì bỏ qua.
     }
+  }
+
+  Future<void> _signOutGoogle() async {
+    await _ensureGoogleReady();
+    await _google.signOut();
   }
 
   Future<Result<IdentitySession>> _email(Future<UserCredential> Function() action) async {

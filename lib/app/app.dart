@@ -20,12 +20,17 @@ import 'package:travel_connect/features/auth/domain/auth_repository.dart';
 import '../core/result/failure.dart';
 import '../core/result/result.dart';
 import '../core/shared/community/state/community_providers.dart';
+import '../core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/auth/presentation/auth_legal_documents.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
 import 'package:travel_connect/features/auth/presentation/forgot_password_screen.dart';
 import 'package:travel_connect/features/auth/presentation/verify_email_screen.dart';
+import 'package:travel_connect/features/itinerary/state/add_to_itinerary_controller.dart';
+import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
+import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/onboarding/presentation/intro_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
+import 'package:travel_connect/features/trips/state/trip_deletion_controller.dart';
 
 /// Điểm vào ứng dụng Travel Connect UI v2.
 class TravelConnectApp extends StatefulWidget {
@@ -59,7 +64,8 @@ enum _Read {
 }
 
 class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBindingObserver {
-  final _appState = AppState();
+  /// Dữ liệu trong máy của tài khoản đang dùng; đổi tài khoản thì thay bằng bản mới.
+  AppState _appState = AppState();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   final _navigatorKey = GlobalKey<NavigatorState>();
   final _legalDocuments = AuthLegalDocuments();
@@ -74,6 +80,12 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   bool _refreshAfterConflict = false;
   bool _resending = false;
   String? _resendKey;
+
+  /// Đang đăng xuất, xoá tài khoản hoặc đóng phiên hết hạn (TASK-015 §6).
+  bool _ending = false;
+
+  /// Email của phiên vừa hết hạn: đăng nhập lại đúng email này thì giữ dữ liệu trong máy. Chỉ nằm trong bộ nhớ.
+  String? _keptEmail;
 
   @override
   void initState() {
@@ -142,6 +154,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   /// Ghi tài khoản vừa đăng nhập để Cài đặt biết email, cách đăng nhập và đã
   /// xác minh hay chưa; `google` và `verified` lấy từ backend (`GET /account/me`).
   void _rememberAccount(String email) {
+    final kept = _keptEmail;
+    _keptEmail = null;
+    if (kept != null && kept.toLowerCase() != email.trim().toLowerCase()) setState(_wipe);
     _resetAccount();
     _launch.email = email;
     _persistence?.save(_launch);
@@ -160,7 +175,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
 
   /// Đọc `GET /me`. Đang đọc thì lần gọi mới không chạy thêm (TASK-018 §6).
   Future<void> _refresh({_Read read = _Read.again}) async {
-    if (_refreshing) return;
+    if (_refreshing || _ending) return;
     final session = _session;
     setState(() => _refreshing = true);
     final result = await widget.authRepository.fetchAccount(forceRefresh: read == _Read.again);
@@ -176,7 +191,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       case Ok(value: final account):
         final previous = _account;
         if (previous != null && previous.id != account.id) {
-          _endSession(expired: true);
+          _closeSession(expired: true, keepData: false);
           return;
         }
         _useAccount(account);
@@ -205,10 +220,10 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     if (read == _Read.afterSignIn) return false;
     switch (failure) {
       case UnauthenticatedFailure():
-        _endSession(expired: true);
+        _closeSession(expired: true);
         return true;
       case ApiFailure(code: 'ACCOUNT_NOT_REGISTERED'):
-        _endSession(expired: read == _Read.launch);
+        _closeSession(expired: read == _Read.launch);
         return true;
       default:
         return false;
@@ -218,7 +233,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   /// Gửi lại thư xác minh (RD-72d). Chuỗi lấy từ [source] vì app state nằm trên `MaterialApp`.
   Future<void> _resend(BuildContext source) async {
     final account = _account;
-    if (_resending || _refreshing || account == null || !account.needsEmailVerification || account.isGoogleOnly) {
+    if (_ending || _resending || _refreshing || account == null || !account.needsEmailVerification || account.isGoogleOnly) {
       return;
     }
     final email = account.email;
@@ -261,26 +276,95 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Đăng xuất thật: xoá phiên, về màn chào RD-71 a; chuyến đi vẫn còn.
-  void _signOut() => _endSession(expired: false);
+  /// Phiên sắp đóng: bỏ kết quả của các yêu cầu đang bay, kể cả `401`, và không gửi thêm.
+  void _beginEnding() => setState(() {
+        _ending = true;
+        _session++;
+        _refreshing = false;
+        _resending = false;
+        _refreshAfterConflict = false;
+      });
+
+  /// Phiên vẫn còn: chạy lại như thường. Làm mới token vì máy chủ có thể đã thu hồi token cũ.
+  void _cancelEnding() {
+    setState(() => _ending = false);
+    _refresh();
+  }
+
+  /// Đăng xuất từ Cài đặt: về màn chào RD-71 a; chuyến đi trên máy chủ vẫn còn.
+  Future<bool> _signOut() async {
+    // Phiên đang đóng vì lý do khác: lần đó sẽ đưa về màn đăng nhập.
+    if (_ending) return true;
+    _beginEnding();
+    final result = await widget.authRepository.signOut();
+    if (!mounted) return true;
+    if (result is Err) {
+      _cancelEnding();
+      return false;
+    }
+    _endSession(expired: false);
+    return true;
+  }
+
+  /// Phiên đã đóng ở nơi khác (xoá tài khoản): chỉ còn dọn trên máy.
+  void _endClosedSession() => _endSession(expired: false);
+
+  Future<Result<DateTime?>> _guardSessionEnd(Future<Result<DateTime?>> Function() run) async {
+    if (_ending) return const Err(UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED'));
+    _beginEnding();
+    final result = await run();
+    // Xong thì màn Xoá tài khoản gọi `onSignOut`, cờ gỡ ở đó.
+    if (mounted && result is Err) _cancelEnding();
+    return result;
+  }
+
+  /// Máy chủ không nhận phiên này nữa. Đóng Firebase xong mới mở màn đăng nhập, để không đóng nhầm phiên mới.
+  Future<void> _closeSession({required bool expired, bool keepData = true}) async {
+    if (_ending) return;
+    _beginEnding();
+    // Đóng lỗi thì vẫn về đăng nhập: lần đăng nhập sau thay phiên cũ.
+    await widget.authRepository.closeLocalSession();
+    if (mounted) _endSession(expired: expired, keepData: keepData);
+  }
+
+  /// Thay dữ liệu trong máy bằng bản trống. Bản cũ không `dispose`: màn đang đóng còn có thể ghi vào sau khung hình.
+  void _wipe() {
+    _appState = AppState();
+    final container = ProviderScope.containerOf(context, listen: false);
+    void clear() => container
+      ..invalidate(unclearSavesProvider)
+      ..invalidate(itineraryNoticeProvider)
+      ..invalidate(recentPlaceSearchesProvider)
+      ..invalidate(tripDeletionControllerProvider)
+      ..invalidate(tripManageRepositoryProvider);
+    if (_stage == _Stage.auth) return clear();
+    // Chờ Trang chủ gỡ khỏi cây, không thì nó đọc lại máy chủ.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) clear();
+    });
+  }
 
   /// Dọn phiên rồi về màn đăng nhập, giữ cờ đã xem hướng dẫn. [expired] thì màn đăng nhập
-  /// kèm câu "Phiên đăng nhập đã hết hạn".
-  void _endSession({required bool expired}) {
+  /// kèm câu "Phiên đăng nhập đã hết hạn". [keepData] giữ dữ liệu trong máy tới lần đăng nhập sau.
+  void _endSession({required bool expired, bool keepData = false}) {
+    final email = _account?.email ?? _launch.email;
+    final kept = keepData && email != null && email.isNotEmpty ? email : null;
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     _messengerKey.currentState?.clearSnackBars();
     // Bản đang sửa hồ sơ chỉ sống trong phiên đăng nhập (TASK-016 FR-T016-3): đăng nhập lại không thấy bản cũ.
-    ProviderScope.containerOf(context, listen: false)
+    final container = ProviderScope.containerOf(context, listen: false)
       ..invalidate(profileDraftProvider)
       ..invalidate(communitySessionProvider);
+    container.read(planJobControllerProvider.notifier).endSession();
+    if (_appState.running case final running?) _appState.endPlanning(running);
     setState(() {
+      _ending = false;
+      _keptEmail = kept;
+      if (kept == null) _wipe();
       _resetAccount();
       _launch
-        ..signedIn = false
-        ..expired = expired
-        ..email = null
-        ..verified = false
-        ..google = false;
+        ..clearAccountData()
+        ..expired = expired;
       _stage = _Stage.auth;
     });
     _persistence?.save(_launch);
@@ -359,7 +443,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       child: LaunchScope(
         store: _launch,
         onChanged: _saveLaunch,
-        onSignOut: _signOut,
+        onSignOut: _endClosedSession,
+        signOut: _signOut,
+        guardSessionEnd: _guardSessionEnd,
         child: AccountScope(
           account: _account,
           busy: _refreshing || _resending,

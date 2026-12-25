@@ -604,6 +604,7 @@ void main() {
       expect(_launch.signedIn, isTrue);
 
       await tester.ensureVisible(find.text('Thử lại'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Thử lại'));
       await _beat(tester);
       await tester.binding.handlePopRoute();

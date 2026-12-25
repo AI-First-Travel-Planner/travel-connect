@@ -45,8 +45,12 @@ abstract interface class AuthRepository {
   Future<Result<bool>> requestPasswordReset(String email, {String? idempotencyKey});
 
   /// Thu hồi token trên máy chủ (`POST /api/app/v1/account/sign-out`) và đăng xuất IdP.
-  /// Trả `Ok(null)` nếu token đã hết hạn/thu hồi (coi như đã đăng xuất).
+  /// `Ok(thời điểm)`: máy chủ đã thu hồi. `Ok(null)`: đã đăng xuất trên máy, máy chủ trả `401` hoặc chưa xác nhận.
+  /// `Err` chỉ khi chưa đóng được phiên trên máy, người dùng vẫn còn đăng nhập.
   Future<Result<DateTime?>> signOut();
+
+  /// Chỉ đóng phiên trên máy, không gọi mạng: dùng khi máy chủ đã từ chối phiên. `Err` khi SDK lỗi.
+  Future<Result<void>> closeLocalSession();
 
   /// Xoá tài khoản (`DELETE /api/app/v1/account/me`, §2.9) rồi đăng xuất danh tính trên máy.
   /// Trả `Ok(deletedAt)` khi máy chủ trả `200`; `Ok(null)` khi nhận `401` (danh tính đã xoá ở lần gọi trước,
