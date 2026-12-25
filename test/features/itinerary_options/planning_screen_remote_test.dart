@@ -177,7 +177,7 @@ class _Rig {
 }
 
 void main() {
-  testWidgets('TC-12 · 202 → running → succeeded (optionCount 2): màn chờ, rồi "Lịch trình đã sẵn sàng", tự mở RD-62 sau 1,8 giây', (tester) async {
+  testWidgets('TC-12 · 202 → running → succeeded (optionCount 2): màn chờ, rồi "Có 2 phương án cho bạn", tự mở RD-62 sau 2,6 giây', (tester) async {
     final rig = _Rig(tester);
     rig.repo
       ..startReplies.add(() => Ok(_job(status: PlanJobStatus.queued)))
@@ -189,7 +189,7 @@ void main() {
     // Đang tải / đang lên lịch.
     expect(rig.repo.startKeys, hasLength(1));
     expect(find.text(L10n.planning), findsWidgets);
-    for (final line in ['Mình chọn nơi đáng ghé', 'Xếp giờ cho thong thả', 'Tính đường đi lại', 'Tìm quán ăn gần đó']) {
+    for (final line in ['Bước 1/4', 'Xem bạn muốn đi thế nào']) {
       expect(find.text(line), findsOneWidget);
     }
     expect(find.text(L10n.planningQuick), findsOneWidget);
@@ -202,13 +202,12 @@ void main() {
     expect(find.text(L10n.planning), findsWidgets);
 
     await rig.wait(const Duration(seconds: 2));
-    expect(find.text(L10n.planningReady), findsWidgets);
-    expect(find.text('Mình có 2 phương án cho bạn!'), findsOneWidget);
+    expect(find.text('Có 2 phương án cho bạn'), findsOneWidget);
     expect(find.text('Xem 2 phương án'), findsOneWidget);
     expect(rig.state.isPlanning, isFalse);
     expect(rig.state.results!.optionCount, 2);
 
-    await rig.wait(const Duration(milliseconds: 1800));
+    await rig.wait(const Duration(milliseconds: 2600));
     await _settleRoutes(tester);
 
     expect(find.byType(OptionsScreen), findsOneWidget);
@@ -229,7 +228,7 @@ void main() {
 
     expect(find.text(L10n.planningChoicesNoCount), findsOneWidget);
     expect(find.textContaining('Mình có'), findsNothing);
-    await rig.wait(const Duration(milliseconds: 1800));
+    await rig.wait(const Duration(milliseconds: 2600));
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -307,7 +306,8 @@ void main() {
     // Mất mạng khi hỏi: màn chờ vẫn hiện, có dải.
     await rig.wait(const Duration(seconds: 2));
     expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
-    expect(find.text(L10n.planningQuick), findsOneWidget);
+    expect(find.text(L10n.planningQuick), findsNothing);
+    expect(find.text('Đang mất mạng'), findsOneWidget);
     expect(find.byType(AppBanner), findsOneWidget);
 
     await tester.tap(find.descendant(of: find.byType(AppBanner), matching: find.text(L10n.retry)));
@@ -318,7 +318,7 @@ void main() {
     expect(rig.repo.startKeys, hasLength(2), reason: 'không POST lại');
     expect(find.byType(AppBanner), findsNothing);
     expect(find.text('Xem 3 phương án'), findsOneWidget);
-    await rig.wait(const Duration(milliseconds: 1800));
+    await rig.wait(const Duration(milliseconds: 2600));
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -366,7 +366,7 @@ void main() {
     }
 
     testWidgets('chạm nút thu nhỏ', (tester) async {
-      final rig = await minimized(tester, (r) => tester.tap(find.widgetWithText(AppButton, L10n.planningMinimize)));
+      final rig = await minimized(tester, (r) => tester.tap(find.byTooltip(L10n.planningMinimize)));
 
       expectHome(rig);
       await rig.wait(const Duration(seconds: 2));
@@ -390,7 +390,7 @@ void main() {
       await rig.pumpApp();
       await rig.openPlanning();
 
-      await tester.tap(find.widgetWithText(AppButton, L10n.planningMinimize));
+      await tester.tap(find.byTooltip(L10n.planningMinimize));
       await tester.pumpAndSettle();
       expect(find.text('TRANG CHỦ'), findsOneWidget);
       expect(rig.state.isPlanning, isTrue);
@@ -412,7 +412,7 @@ void main() {
         ..getReplies.add(() => Ok(_job(status: PlanJobStatus.succeeded, optionCount: 3)));
       await rig.pumpApp();
       await rig.openPlanning();
-      await tester.tap(find.widgetWithText(AppButton, L10n.planningMinimize));
+      await tester.tap(find.byTooltip(L10n.planningMinimize));
       await _settleRoutes(tester);
 
       await rig.wait(const Duration(seconds: 2));
@@ -435,7 +435,7 @@ void main() {
         ..getReplies.add(() => Ok(_job(status: PlanJobStatus.failed, failure: const PlanJobFailure(code: 'X', messageVi: 'Lỗi.'))));
       await rig.pumpApp();
       await rig.openPlanning();
-      await tester.tap(find.widgetWithText(AppButton, L10n.planningMinimize));
+      await tester.tap(find.byTooltip(L10n.planningMinimize));
       await _settleRoutes(tester);
 
       await rig.wait(const Duration(seconds: 2));
@@ -477,7 +477,7 @@ void main() {
       expect(rig.repo.getIds.toSet(), {_jobId});
       expect(rig.repo.startKeys, hasLength(1));
       expect(find.text('Xem 1 phương án'), findsOneWidget);
-      await rig.wait(const Duration(milliseconds: 1800));
+      await rig.wait(const Duration(milliseconds: 2600));
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -528,7 +528,7 @@ void main() {
 
     expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
     await rig.wait(const Duration(seconds: 10));
-    expect(find.text(L10n.planningReady), findsNothing);
+    expect(find.textContaining('phương án cho bạn'), findsNothing);
     expect(rig.state.results, isNull);
     expect(rig.state.trips, isEmpty);
 

@@ -17,7 +17,7 @@ enum PlanJobStatus {
   };
 }
 
-/// Giai đoạn đang chạy. App không hiện theo giai đoạn (design: bốn câu cố định), chỉ giữ để TASK sau dùng.
+/// Giai đoạn đang chạy. RD-61 quy đổi sang bốn bước bằng `nextPlanStep` (plan_step.dart).
 enum PlanJobStage {
   analyzingRequest,
   loadingPlaceData,

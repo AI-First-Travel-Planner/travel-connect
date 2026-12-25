@@ -19,6 +19,9 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/itinerary_options/domain/plan_job.dart';
+import 'package:travel_connect/features/itinerary_options/domain/planner_repository.dart';
+import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/explore/presentation/explore_screen.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_input.dart';
@@ -58,6 +61,17 @@ class _CreateRepo implements TripCreateRepository {
   }
 }
 
+/// TASK-082: lượt lên lịch giả, nhận rồi chạy mãi, để RD-61 ở đúng trạng thái đang lên lịch.
+class _RunningPlanner implements PlannerRepository {
+  static const _job = PlanJob(id: 'job-1', tripId: 'trip-1', kind: PlanJobKind.initial, status: PlanJobStatus.running);
+
+  @override
+  Future<Result<PlanJob>> start(String tripId, {required String idempotencyKey}) async => const Ok(_job);
+
+  @override
+  Future<Result<PlanJob>> get(String jobId) async => const Ok(_job);
+}
+
 /// TASK-020: màn Chọn điểm đến đọc danh mục qua `destinationCatalogProvider`. Test cũ chọn "Huế", "Vũng Tàu"…
 /// và tìm theo tỉnh thành, nên scope con trả danh sách trong app; kỳ vọng giữ nguyên. Override thẳng provider mà
 /// màn watch: provider phụ thuộc không tự chuyển sang scope con khi chỉ override repository. `SynchronousFuture`
@@ -73,6 +87,8 @@ Widget _host(Widget child, {AppState? state, TripCreateRepository? create, FakeD
       tripSubmitControllerProvider.overrideWith(TripSubmitController.new),
       tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),
       destinationOrderRepositoryProvider.overrideWithValue(order ?? FakeDestinationOrderRepository()),
+      plannerRepositoryProvider.overrideWithValue(_RunningPlanner()),
+      planJobControllerProvider.overrideWith(PlanJobController.new),
     ],
     child: AppScope(
       state: state ?? AppState(),

@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
 
 /// Token chữ — MASTER §3.2. `type.family` chờ brand ⇒ dùng phông mặc định hệ thống.
 /// `height` = chiều cao dòng ÷ cỡ chữ (vd 22sp / 28 ⇒ 28 / 22).
@@ -89,6 +91,25 @@ abstract final class AppTypography {
 
   /// Số nhỏ 11sp.
   static const TextStyle micro = TextStyle(fontSize: 11, height: 1);
+
+  /// Tên nơi đến kiểu bưu thiếp (RD-61). Chữ thường của Phudu đã mang hình chữ hoa.
+  static TextStyle postcard(double size) => TextStyle(
+    fontFamily: 'Phudu',
+    fontSize: size,
+    height: 1.12,
+    fontWeight: FontWeight.w700,
+    letterSpacing: size * 0.01,
+    // Khai rõ để lớp viền (vẽ bằng `TextPainter`) và lớp tô (`Text`, gộp kiểu của Material) cùng đường gốc chữ.
+    leadingDistribution: TextLeadingDistribution.even,
+  );
+
+  /// Đưa giấy phép OFL của phông Phudu vào trang Giấy phép của app. Gọi một lần lúc khởi động.
+  static void registerLicense() {
+    LicenseRegistry.addLicense(() async* {
+      final text = await rootBundle.loadString('assets/fonts/phudu/OFL.txt');
+      yield LicenseEntryWithLineBreaks(const ['Phudu'], text);
+    });
+  }
 
   static const TextStyle lockClock = TextStyle(
     fontSize: 84,

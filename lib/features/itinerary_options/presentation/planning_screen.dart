@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
@@ -10,12 +10,14 @@ import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../../../core/design_system/tokens/app_typography.dart';
-import '../../../core/widgets/app_mascot.dart';
+import '../../../core/design_system/tokens/app_illustration.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/place_image.dart';
+import '../domain/plan_step.dart';
 import '../state/plan_job_controller.dart';
 import 'options_screen.dart';
+import 'widgets/planning_hero.dart';
+import 'widgets/planning_sheet.dart';
 
 /// AI đang lên lịch trình (RD-61): chờ, rời màn vẫn chạy, báo khi xong.
 /// Mỗi lúc chỉ chạy một lượt, như prototype.
@@ -47,6 +49,15 @@ class _PlanningScreenState extends State<PlanningScreen> {
   /// Chưa nhận lượt thì giữ "đang gửi": bộ điều khiển có thể còn giữ trạng thái của lượt trước.
   PlanJobState _real = const PlanStarting();
 
+  /// Bước đang hiện (1 đến 4), chỉ tiến trong một lượt.
+  int _step = 1;
+
+  /// Tờ trắng đang mở chi tiết.
+  bool _open = false;
+
+  /// Đã mở RD-62: bấm nhanh hai lần cũng chỉ thay màn một lần.
+  bool _opened = false;
+
   @override
   void initState() {
     super.initState();
@@ -59,6 +70,9 @@ class _PlanningScreenState extends State<PlanningScreen> {
           serverTripId: widget.serverTripId,
         );
     _container = ProviderScope.containerOf(context, listen: false);
+    // Mở lại đúng lượt đang chạy: hiện ngay bước gần nhất, không nháy qua bước 1.
+    final current = _container.read(planJobControllerProvider);
+    if (current is PlanRunning && current.jobId == widget.existingJob?.jobId) _apply(current);
     // Sau khung đầu: bộ điều khiển đổi trạng thái và AppState phát thông báo, không làm trong lúc dựng cây.
     WidgetsBinding.instance.addPostFrameCallback((_) => _claimRealJob());
   }
@@ -95,17 +109,30 @@ class _PlanningScreenState extends State<PlanningScreen> {
   void _onReal(PlanJobState next) {
     if (!mounted) return;
     final wasDone = _real is PlanSucceeded;
-    setState(() => _real = next);
+    setState(() => _apply(next));
     if (next is PlanSucceeded && !wasDone) {
-      // Mừng một chút rồi tự mở màn chọn phương án.
+      // Đủ để thấy thẻ xoè ra rồi tự mở màn chọn phương án.
       _timer?.cancel();
-      _timer = Timer(const Duration(milliseconds: 1800), () {
+      _timer = Timer(const Duration(milliseconds: 2600), () {
         if (mounted && ModalRoute.of(context)?.isCurrent == true) _openOptions();
       });
     }
   }
 
+  void _apply(PlanJobState next) {
+    _real = next;
+    if (next is PlanStarting) {
+      _step = 1;
+      _open = false;
+    } else if (next is PlanRunning) {
+      _step = nextPlanStep(_step, next.job?.stage);
+    }
+  }
+
   void _openOptions() {
+    if (_opened) return;
+    _opened = true;
+    _timer?.cancel();
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => OptionsScreen(job: _job)));
   }
 
@@ -141,346 +168,170 @@ class _PlanningScreenState extends State<PlanningScreen> {
     super.dispose();
   }
 
+  /// Chỉ đổi icon thanh trạng thái. `SystemUiOverlayStyle.light` còn tô đen thanh điều hướng của máy, và màn sau
+  /// không đặt lại nên giữ luôn màu đó.
+  static const _lightStatusBar = SystemUiOverlayStyle(
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+  );
+
   @override
   Widget build(BuildContext context) {
-    final real = _real;
-    final done = real is PlanSucceeded;
-    final failed = real is PlanFailed;
-    final city = _job.trip.destinations.isEmpty ? 'Chuyến mới' : _job.trip.destinations.first.name;
-    final sub = [
-      if (_job.draft.hasDates) '${_job.draft.dayCount} ngày',
-      if (_job.draft.people != null) '${_job.draft.people} người',
-    ].join(', ');
-    final headline = done
-        ? L10n.planningReady
-        : failed
-        ? L10n.planningFailedTitle
-        : L10n.planning;
-    final count = real is PlanSucceeded ? real.optionCount : null;
-    final problem = _problem(context);
-
-    final scaffold = Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.onPrimary,
-        leading: IconButton(
-          icon: const Icon(Icons.keyboard_arrow_down),
-          tooltip: L10n.planningMinimize,
-          onPressed: _onBack,
-        ),
-        title: Text(headline),
-      ),
-      body: AnimatedContainer(
-        duration: AppMotion.slow,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [AppColors.surfaceVariant, AppColors.background],
-          ),
-        ),
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-                child: Column(
-                  children: [
-                    Text(headline, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                    const SizedBox(height: 4),
-                    Text(
-                      city,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.numeral.copyWith(color: AppColors.textPrimary, letterSpacing: -1),
-                    ),
-                    if (sub.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(sub, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                    ],
-                    const SizedBox(height: 24),
-                    if (problem != null)
-                      problem
-                    else ...[
-                      _Globe(done: done),
-                      const SizedBox(height: 24),
-                      _Tell(
-                        done: done,
-                        doneText: count == null ? L10n.planningOptionsNoCount : L10n.planningOptionsCount(count),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            if (problem == null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                child: done
-                    ? AppButton(
-                        label: count == null ? L10n.planningChoicesNoCount : L10n.planningChoicesCount(count),
-                        icon: Icons.auto_awesome,
-                        block: true,
-                        onPressed: _openOptions,
-                      )
-                    : Column(
-                        children: [
-                          if (real is PlanRunning && real.pollError != null) ...[
-                            AppBanner(
-                              text: real.offline
-                                  ? context.l10n.stateOfflineMessage
-                                  : context.l10n.stateErrorMessage,
-                              tone: AppBannerTone.error,
-                              action: TextButton(onPressed: _controller.pollNow, child: const Text(L10n.retry)),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                          Text(
-                            L10n.planningQuick,
-                            textAlign: TextAlign.center,
-                            style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            L10n.planningKeepUsing,
-                            textAlign: TextAlign.center,
-                            style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-                          ),
-                          const SizedBox(height: 12),
-                          AppButton(
-                            label: L10n.planningMinimize,
-                            variant: AppButtonVariant.text,
-                            icon: Icons.keyboard_arrow_down,
-                            block: true,
-                            onPressed: _minimize,
-                          ),
-                        ],
-                      ),
-              ),
-          ],
-        ),
-      ),
-    );
+    final trip = _job.trip;
+    final draft = _job.draft;
+    final photo = trip.destinations.isEmpty ? null : PlaceImage.photoKeyOf(trip.destinations.first.name);
+    final view = _view(context, photo);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _onBack();
       },
-      child: scaffold,
-    );
-  }
-
-  /// Trạng thái lỗi thay vùng giữa màn: câu, "Thử lại" (nếu thử lại được) và "Về Trang chủ" (TASK-021 §4).
-  /// `null` khi lượt đang chạy hoặc đã xong.
-  Widget? _problem(BuildContext context) {
-    final l10n = context.l10n;
-    return switch (_real) {
-      PlanFailed(:final message) => _ProblemPanel(
-        title: L10n.planningFailedTitle,
-        message: message ?? l10n.stateErrorMessage,
-        onRetry: _controller.retryAfterFailure,
-        onHome: _goHome,
-      ),
-      PlanStartFailed(:final isOffline, :final retryable, :final serverMessage) => _ProblemPanel(
-        message: isOffline ? l10n.stateOfflineMessage : (serverMessage ?? l10n.stateErrorMessage),
-        mood: isOffline ? MascotMood.sleep : MascotMood.oops,
-        onRetry: retryable ? _controller.retryStart : null,
-        onHome: _goHome,
-      ),
-      PlanRunning(:final timedOut) when timedOut => _ProblemPanel(
-        message: l10n.stateErrorMessage,
-        onRetry: _controller.pollNow,
-        onHome: _goHome,
-      ),
-      PlanCancelled() => _ProblemPanel(message: L10n.planningCancelled, mood: MascotMood.think, onHome: _goHome),
-      PlanLost() => _ProblemPanel(message: l10n.stateErrorMessage, onHome: _goHome),
-      _ => null,
-    };
-  }
-}
-
-/// Khối lỗi ở giữa màn chờ: linh vật, câu, "Thử lại" (có thể không có) và "Về Trang chủ".
-class _ProblemPanel extends StatelessWidget {
-  const _ProblemPanel({this.title, required this.message, this.mood = MascotMood.oops, this.onRetry, required this.onHome});
-
-  final String? title;
-  final String message;
-  final MascotMood mood;
-  final VoidCallback? onRetry;
-  final VoidCallback onHome;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        ExcludeSemantics(child: AppMascot(size: 120, mood: mood)),
-        const SizedBox(height: AppSpace.s4),
-        // liveRegion: trạng thái đổi thì trình đọc màn hình đọc lại câu.
-        Semantics(
-          liveRegion: true,
-          child: Column(
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: _lightStatusBar,
+        child: Scaffold(
+          backgroundColor: AppIllustration.shadow,
+          body: CustomMultiChildLayout(
+            delegate: _FrameLayout(minHero: PlanningHero.minHeight(context)),
             children: [
-              if (title != null) ...[
-                Text(
-                  title!,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary),
+              LayoutId(
+                id: _Slot.photo,
+                child: PlanningPhoto(photo: photo, faded: view.faded),
+              ),
+              LayoutId(
+                id: _Slot.sheet,
+                child: PlanningSheet(child: view.content),
+              ),
+              LayoutId(
+                id: _Slot.hero,
+                child: PlanningHero(
+                  title: trip.title,
+                  manyPlaces: trip.destinations.length > 1,
+                  subtitle: [
+                    if (draft.hasDates) L10n.planningDays(draft.dayCount),
+                    if (draft.people != null) L10n.planningPeople(draft.people!),
+                  ].join(', '),
+                  pose: view.pose,
+                  onMinimize: _inProgress ? _minimize : null,
                 ),
-                const SizedBox(height: AppSpace.s2),
-              ],
-              Text(message, textAlign: TextAlign.center, style: AppTypography.body.copyWith(color: AppColors.textPrimary)),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: AppSpace.s5),
-        if (onRetry != null) ...[
-          AppButton(label: L10n.retry, block: true, onPressed: onRetry),
-          const SizedBox(height: AppSpace.s2),
-        ],
-        AppButton(
-          label: L10n.planningHome,
-          variant: onRetry == null ? AppButtonVariant.primary : AppButtonVariant.text,
-          block: true,
-          onPressed: onHome,
-        ),
-      ],
-    );
-  }
-}
-
-/// Quả địa cầu có ảnh điểm đến và các biểu tượng bay quanh (bản Flutter của `.globe`).
-class _Globe extends StatefulWidget {
-  const _Globe({required this.done});
-
-  final bool done;
-
-  @override
-  State<_Globe> createState() => _GlobeState();
-}
-
-class _GlobeState extends State<_Globe> with SingleTickerProviderStateMixin {
-  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 12));
-
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.done) _spin.repeat();
-  }
-
-  @override
-  void didUpdateWidget(covariant _Globe oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.done) {
-      _spin.stop();
-    } else if (!_spin.isAnimating) {
-      _spin.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _spin.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const orbit = [Icons.photo_camera_outlined, Icons.hotel_outlined, Icons.restaurant_outlined, Icons.directions_car_outlined, Icons.beach_access_outlined];
-    return SizedBox(
-      width: 220,
-      height: 220,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: 150,
-            height: 150,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceVariant,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.surfaceVariant, width: 6),
-              boxShadow: AppShadows.card,
-            ),
-            child: Icon(widget.done ? Icons.check_rounded : Icons.map_outlined, size: 56, color: AppColors.primary),
-          ),
-          AnimatedBuilder(
-            animation: _spin,
-            builder: (_, _) => Transform.rotate(
-              angle: _spin.value * 2 * math.pi,
-              child: SizedBox(
-                width: 220,
-                height: 220,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    for (var i = 0; i < orbit.length; i++)
-                      Transform.translate(
-                        offset: Offset(
-                          100 * math.cos(2 * math.pi * i / orbit.length),
-                          100 * math.sin(2 * math.pi * i / orbit.length),
-                        ),
-                        child: Transform.rotate(
-                          angle: -_spin.value * 2 * math.pi,
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle, boxShadow: AppShadows.card),
-                            child: Icon(orbit[i], size: 20, color: AppColors.primary),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
+
+  /// Tư thế La Cà và nội dung tờ trắng theo trạng thái lượt (TASK-082 §4).
+  _View _view(BuildContext context, String? photo) {
+    final l10n = context.l10n;
+    return switch (_real) {
+      PlanSucceeded(:final optionCount) => _View(
+        PlanningPose.happy,
+        PlanningDoneContent(
+          count: optionCount != null && optionCount >= 1 && optionCount <= 3 ? optionCount : null,
+          photo: photo,
+          onOpen: _openOptions,
+        ),
+      ),
+      PlanFailed(:final message) => _failed(
+        message ?? l10n.stateErrorMessage,
+        onRetry: _controller.retryAfterFailure,
+      ),
+      PlanStartFailed(isOffline: true) => _View(
+        PlanningPose.sleep,
+        PlanningProblemContent(
+          title: L10n.planningOffline,
+          banner: AppBanner(text: l10n.stateOfflineMessage, tone: AppBannerTone.error),
+          onRetry: _controller.retryStart,
+          onHome: _goHome,
+        ),
+      ),
+      PlanStartFailed(:final retryable, :final serverMessage) => _failed(
+        serverMessage ?? l10n.stateErrorMessage,
+        onRetry: retryable ? _controller.retryStart : null,
+      ),
+      PlanCancelled() => _failed(L10n.planningCancelled),
+      PlanLost() => _failed(l10n.stateErrorMessage),
+      PlanRunning(timedOut: true) => _failed(l10n.stateErrorMessage, onRetry: _controller.pollNow),
+      PlanRunning(offline: true) => _View(
+        PlanningPose.sleep,
+        PlanningProblemContent(title: L10n.planningOffline, banner: _pollBanner(l10n.stateOfflineMessage)),
+      ),
+      PlanRunning(:final pollError) => _running(
+        banner: pollError == null ? null : _pollBanner(l10n.stateErrorMessage),
+      ),
+      PlanIdle() || PlanStarting() => _running(),
+    };
+  }
+
+  static const _stepPoses = [PlanningPose.hi, PlanningPose.bando, PlanningPose.vali, PlanningPose.think];
+
+  _View _running({Widget? banner}) => _View(
+    _stepPoses[_step - 1],
+    PlanningRunningContent(
+      step: _step,
+      draft: _job.draft,
+      open: _open,
+      onToggle: () => setState(() => _open = !_open),
+      banner: banner,
+    ),
+  );
+
+  _View _failed(String message, {VoidCallback? onRetry}) => _View(
+    PlanningPose.oops,
+    PlanningProblemContent(
+      title: L10n.planningFailedTitle,
+      message: message,
+      onRetry: onRetry,
+      onHome: _goHome,
+    ),
+    faded: true,
+  );
+
+  Widget _pollBanner(String text) => AppBanner(
+    text: text,
+    tone: AppBannerTone.error,
+    action: TextButton(
+      onPressed: _controller.pollNow,
+      // Chữ xanh mặc định không đọc được trên nền đỏ của băng.
+      style: TextButton.styleFrom(foregroundColor: AppColors.onPrimary),
+      child: const Text(L10n.retry),
+    ),
+  );
 }
 
-/// Việc AI làm, kể lần lượt; xong thì thay bằng lời chúc.
-class _Tell extends StatelessWidget {
-  const _Tell({required this.done, required this.doneText});
+class _View {
+  const _View(this.pose, this.content, {this.faded = false});
 
-  final bool done;
-  final String doneText;
+  final PlanningPose pose;
+  final Widget content;
+  final bool faded;
+}
 
-  static const _items = [
-    (Icons.place_outlined, 'Mình chọn nơi đáng ghé'),
-    (Icons.schedule, 'Xếp giờ cho thong thả'),
-    (Icons.route, 'Tính đường đi lại'),
-    (Icons.restaurant_outlined, 'Tìm quán ăn gần đó'),
-  ];
+enum _Slot { photo, sheet, hero }
+
+/// Tờ trắng ở đáy cao theo nội dung, ảnh nhận phần còn lại nhưng không thấp hơn [minHero].
+/// Ảnh kéo thêm xuống dưới góc bo của tờ trắng; lớp hero vẽ sau cùng để La Cà đứng trên mép.
+class _FrameLayout extends MultiChildLayoutDelegate {
+  _FrameLayout({required this.minHero});
+
+  final double minHero;
 
   @override
-  Widget build(BuildContext context) {
-    if (done) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.celebration_outlined, color: AppColors.primary),
-          const SizedBox(width: 8),
-          Flexible(child: Text(doneText, style: AppTypography.body.copyWith(fontWeight: FontWeight.w600))),
-        ],
-      );
-    }
-    return Column(
-      children: [
-        for (var i = 0; i < _items.length; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(_items[i].$1, size: 18, color: AppColors.primary),
-                const SizedBox(width: 8),
-                Flexible(child: Text(_items[i].$2, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary))),
-              ],
-            ),
-          ),
-      ],
+  void performLayout(Size size) {
+    final maxSheet = (size.height - minHero).clamp(0.0, size.height);
+    final sheet = layoutChild(
+      _Slot.sheet,
+      BoxConstraints(minWidth: size.width, maxWidth: size.width, maxHeight: maxSheet),
     );
+    final top = size.height - sheet.height;
+    positionChild(_Slot.sheet, Offset(0, top));
+    layoutChild(_Slot.photo, BoxConstraints.tight(Size(size.width, top + AppRadius.lg)));
+    positionChild(_Slot.photo, Offset.zero);
+    layoutChild(_Slot.hero, BoxConstraints.tight(Size(size.width, top)));
+    positionChild(_Slot.hero, Offset.zero);
   }
+
+  @override
+  bool shouldRelayout(_FrameLayout old) => old.minHero != minHero;
 }

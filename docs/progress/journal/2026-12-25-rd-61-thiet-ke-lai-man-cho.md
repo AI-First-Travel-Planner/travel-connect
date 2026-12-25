@@ -31,3 +31,23 @@
   3. Sửa chữ AC-AI-19.2, AC-AI-19.4 trong `docs/rd-spec/PRD.md`, làm sau PR #83.
 - Ghi nhận: Sang chốt "duyệt, commit và mở PR" → duyệt TASK-082, TASK-098 và các giả định §11; thêm Type B B9 (`options_redo_test.dart`, chờ 1800 ms → 2600 ms), phát hiện khi soát phiếu.
 - `/task-review` lần 2: cả hai phiếu PASS.
+
+## Hiện thực TASK-082 (25/12)
+- RD-61 theo page spec: ảnh nơi đến, tờ trắng, cung đường bốn trạm theo `PlanJob.stage`, thẻ phương án xoè, lỗi và mất mạng cùng khung. Logic lượt của TASK-021 giữ nguyên.
+- Phông `Phudu-Bold.ttf` cắt từ `google/fonts` commit `f509719`; đủ dấu tiếng Việt.
+- Lớp tối dưới ảnh neo theo mép dưới, đậm hơn prototype (0,8 thay 0,62): chữ trắng trên 9 ảnh thấp nhất 7,29:1, kể cả khi ảnh co còn 176dp. Tính theo phần trăm chiều cao như prototype thì chỉ còn 3,21:1 ở cỡ đó.
+- Chữ "Thử lại" trong băng báo đỏ đổi sang màu trắng, vì màu xanh mặc định khó đọc.
+- Type B chỉ sửa đúng các dòng B1–B9 ở phiếu §11.
+- Ghi nhận: Sang chốt "Thêm repository giả" → sửa thêm `test/trip_create_widget_test.dart` ngoài mục 12 của phiếu. Ca "nút lên lịch…" trước đây chạy với lượt gửi lỗi mà vẫn xanh vì màn cũ giữ tiêu đề cũ khi lỗi; nay có lượt giả đang chạy, giá trị kỳ vọng giữ nguyên.
+- Review lần 1: REQUEST CHANGES, hai lỗi đã sửa kèm test: viền tên lệch phần tô 2,26dp; kiểu thanh trạng thái tô đen cả thanh điều hướng của máy.
+- Kiểm sau sửa: `flutter analyze` sạch · `flutter test --coverage` 1417 đạt, 29 bỏ qua · toàn hệ 93,3%, bốn tệp màn chờ 100% ở lần đo trước khi sửa · `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
+- Còn thiếu: chạy tay một lượt thật trên máy thật, bản staging (phiếu §10), trước `/finish-task`.
+- Review lần 2, sau khi sửa: `Review: APPROVE`.
+
+## Đóng TASK-082 (25/12)
+- PRD AC-AI-19.2, AC-AI-19.4 đã đổi chữ (PR #92 đã merge), xong Q1 của phiếu.
+- Gộp `main` (`ab3ffad`), ghim spec `32f4b62`. Va chạm chỉ ở khối import của `test/trip_create_widget_test.dart`, giữ đủ hai bên.
+- Kiểm trên `ab3ffad`: `flutter analyze` sạch · `flutter test --coverage` 1604 đạt, 29 bỏ qua · toàn hệ 94,0%, tạo chuyến đi 96,3% · build APK dev debug và `check-android.sh devDebug` đạt.
+- Bốn tệp màn chờ và `plan_step.dart` 100%. `place_image.dart` 26/34 và `bootstrap.dart` 3/9, dưới mức 85% của phiếu: dòng thiếu là mã có từ trước, trừ một dòng gọi `registerLicense` lúc khởi động (hàm này có test riêng).
+- Review sau gộp: `Review: APPROVE`.
+- Còn thiếu: chạy tay một lượt thật trên máy thật, bản staging (phiếu §10). PR để nháp tới khi có kết quả.

@@ -123,10 +123,18 @@ abstract final class L10n {
   static const inCity = 'Đi trong thành phố';
 
   // Chờ AI (RD-61)
-  static const planning = 'AI đang lên lịch trình';
-  static const planningReady = 'Lịch trình đã sẵn sàng';
-  static const planningQuick = 'Thường mất dưới một phút';
-  static const planningKeepUsing = 'Bạn cứ dùng app, xong mình báo';
+  static const planning = 'Đợi mình xếp lịch nhé';
+  static const planningQuick = 'Thường chưa tới một phút. Bạn cứ lướt app, xong mình báo.';
+  static const planningSteps = [
+    'Xem bạn muốn đi thế nào',
+    'Chọn nơi đáng ghé',
+    'Xếp lịch cho từng ngày',
+    'Soát lại và ước tính chi phí',
+  ];
+  static const planningShowDetails = 'Xem chi tiết';
+  static const planningHideDetails = 'Thu gọn';
+  static const planningInputs = 'Theo thông tin bạn nhập';
+  static const planningOffline = 'Đang mất mạng';
   static const planningMinimize = 'Thu nhỏ, AI vẫn làm tiếp';
   static const planningOtherTrip = 'AI đang lên lịch một chuyến khác. Bạn đợi một chút nhé';
   static const planningDoneToast = 'đã có 3 phương án';
@@ -135,10 +143,18 @@ abstract final class L10n {
   static const planningHome = 'Về Trang chủ';
   static const planningMinimizedToast = 'AI vẫn đang lên lịch trình, xong sẽ báo';
   static const planningChoicesNoCount = 'Xem phương án';
-  static const planningOptionsNoCount = 'Lịch trình đã sẵn sàng';
+  static const planningOptionsNoCount = 'Đã có phương án cho bạn';
+  static const planningOptionsHintOne = 'Bạn xem có hợp ý không nhé.';
+  static const planningOptionsHintMany = 'Bạn xem rồi chọn phương án ưng ý nhé.';
+
+  static String planningStep(int step, int total) => 'Bước $step/$total';
+  static String planningStepDone(String name) => '$name, đã xong';
+  static String planningDays(int n) => '$n ngày';
+  static String planningPeople(int n) => '$n người';
+  static String planningDates(String from, String to) => '$from đến $to';
 
   /// Câu và nút theo `optionCount` thật (1 đến 3), không cố định "3".
-  static String planningOptionsCount(int n) => 'Mình có $n phương án cho bạn!';
+  static String planningOptionsCount(int n) => 'Có $n phương án cho bạn';
   static String planningChoicesCount(int n) => 'Xem $n phương án';
 
   /// Báo khi màn chờ đã đóng. [count] `null` (máy chủ không trả số) thì câu không có số.
