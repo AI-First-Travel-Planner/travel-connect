@@ -1,7 +1,4 @@
-/// Chuỗi hiển thị của app, gom một chỗ thay vì rải trong view.
-/// App hiện chỉ có tiếng Việt; thêm ngôn ngữ thì thêm một lớp ở đây.
 abstract final class L10n {
-  // Chung
   static const back = 'Quay lại';
   static const close = 'Đóng';
   static const cancel = 'Huỷ';
@@ -14,15 +11,11 @@ abstract final class L10n {
   static const notDetermined = 'chưa xác định';
   static const notIncluded = 'chưa gồm';
   static const estimatedNotEnough = 'ước tính chưa đủ';
-
-  // Điều hướng
   static const navHome = 'Trang chủ';
   static const navExplore = 'Khám phá';
   static const navNew = 'Tạo mới';
   static const navSocial = 'Cộng đồng';
   static const navMe = 'Tài khoản';
-
-  // Trang chủ (RD-01)
   static const homeGreeting = 'Chào';
   static const homeGreetingYou = 'Chào bạn';
   static const homeQuestion = 'Bạn muốn\nđi đâu?';
@@ -40,8 +33,6 @@ abstract final class L10n {
   static const homeIdeas = 'Thử một ý tưởng';
   static const homeSharedPlans = 'Lịch trình mọi người đã đi';
   static const homeUsePlan = 'Dùng lịch này';
-
-  // Thông tin chuyến (RD-31)
   static const infoNewTrip = 'Chuyến đi mới';
   static const infoTripInfo = 'Thông tin chuyến';
   static const chooseDestination = 'Chọn điểm đến';
@@ -100,8 +91,6 @@ abstract final class L10n {
   static const orderEstimate = 'Thời gian di chuyển là ước tính theo đường bộ.';
   static const bothCities = 'Đi giữa các thành phố';
   static const inCity = 'Đi trong thành phố';
-
-  // Chờ AI (RD-61)
   static const planning = 'AI đang lên lịch trình';
   static const planningReady = 'Lịch trình đã sẵn sàng';
   static const planningQuick = 'Thường mất dưới một phút';
@@ -119,8 +108,6 @@ abstract final class L10n {
   static const planningStepRoute = 'Tính đường đi lại';
   static const planningStepFood = 'Tìm quán ăn gần đó';
   static const tripNewShort = 'Chuyến mới';
-
-  // So sánh phương án (RD-62)
   static const optionsQuestion = 'Bạn thích lịch nào?';
   static const optionsSub = '3 phương án cho';
   static const optionsEstimate = 'Ước tính';
@@ -151,16 +138,12 @@ abstract final class L10n {
   static const optionsOverBudget = 'Vượt ngân sách của bạn';
   static String optionsFor(int count, String city) => '$count phương án cho $city';
   static String daysAndStops(int days, int stops) => '$days ngày · $stops hoạt động';
-
-  // Điểm vi phạm của phương án (RD-62)
   static const issueOverBudget = 'Vượt ngân sách';
   static const issueClash = 'Trùng giờ';
   static const issueOutside = 'Ngoài giờ mở cửa';
   static const issueMissing = 'Thiếu thông tin';
   static const issueAlternative = 'Phương án thay thế';
   static const issueSwitch = 'Dùng phương án này';
-
-  // Lịch từng ngày (RD-63)
   static const dayN = 'Ngày';
   static const addDay = 'Thêm ngày';
   static const activities = 'hoạt động';
@@ -236,8 +219,6 @@ abstract final class L10n {
   static const freeShort = 'Miễn phí';
   static const legEstimate = 'Ước tính theo dữ liệu bản đồ';
   static const goFar = 'Đi xa';
-
-  // Lịch từng ngày: các tấm và menu của RD-63
   static const seeAll = 'Xem tất cả';
   static const toursAround = 'Hoạt động quanh';
   static const toursSeeAll = 'Tour';
@@ -333,13 +314,25 @@ abstract final class L10n {
   static const budgetSaved = 'Đã lưu ngân sách';
   static const addExpense = 'Thêm chi tiêu';
   static const expenseAdded = 'Đã thêm chi tiêu';
-  static const expenseNoteHint = 'Ghi chú (không bắt buộc)';
+  static const expenseNoteHint = 'Chi cho việc gì?';
+  static const expenseAmountLabel = 'Số tiền';
+  static const expenseCategoryLabel = 'Nhóm chi phí';
+  static const expenseDateLabel = 'Ngày chi';
+  static const expensePlaceLabel = 'Ở đâu';
+  static const expenseChoosePlaceHint = 'Chọn một nơi trong lịch trình';
+  static const expenseReceiptLabel = 'Hoá đơn';
+  static const expenseAddImage = 'Thêm ảnh';
+  static const expenseMissingPrefix = 'Còn thiếu:';
+  static const expenseMissingAmount = 'số tiền';
+  static const expenseMissingCategory = 'nhóm chi phí';
+  static const expenseCategories = ['Ăn uống', 'Di chuyển', 'Lưu trú', 'Vé', 'Mua sắm', 'Phát sinh'];
   static const addBackupSub = 'Dự sẵn một nơi khác, phòng khi mưa hoặc hết chỗ.';
   static const noBackupNearby = 'Chưa có nơi nào để thêm dự phòng';
   static const leaveAppForDirections = 'Rời ứng dụng để dẫn đường';
   static const tripMap = 'Bản đồ chuyến đi';
   static const seePlaceWithOthers = 'Xem nơi này cùng người đi';
   static const openingGoogleMaps = 'Đang mở Google Maps';
+  static const directionsMapPending = 'Chỉ đường: màn bản đồ (RD-56) sẽ làm ở bước bản đồ.';
   static const tripMapPending = 'Bản đồ chuyến đi sẽ nối ở màn bản đồ';
   static const placeLinkPending = 'Trang địa điểm sẽ nối khi có dữ liệu nhà cung cấp';
   static const placeDetailPending = 'Chi tiết địa điểm sẽ nối ở màn RD-06';
@@ -352,8 +345,35 @@ abstract final class L10n {
   static const moveToSpare = 'Chuyển vào dự phòng';
   static const movedToSpare = 'Đã đưa vào dự phòng';
   static const durations = [30, 60, 90, 120, 150, 180, 240];
-
-  // Trợ lý La Cà (RD-28)
+  static const addMove = 'Thêm di chuyển';
+  static const editMove = 'Sửa di chuyển';
+  static const saveMove = 'Lưu lại';
+  static const deleteMove = 'Xoá chuyến đi lại này';
+  static const fromPlace = 'Đi từ';
+  static const toPlace = 'Đến';
+  static const chooseOrigin = 'Chọn điểm xuất phát';
+  static const departAt = 'Khởi hành';
+  static const arriveAt = 'Tới nơi';
+  static const moveNoteHint = 'Ghi chú: số xe, số ghế…';
+  static const arrivalAfterDeparture = 'Giờ tới phải sau giờ đi';
+  static const otherDays = 'Các ngày khác';
+  static const hubPlacesTitle = 'Bến xe, nhà ga, sân bay';
+  static const searchOrTypeName = 'Tìm hoặc gõ tên nơi';
+  static const doneAt = 'Xong lúc';
+  static const useCustomPlace = 'Dùng';
+  static const moveAdded = 'Đã thêm di chuyển vào ngày';
+  static const moveSaved = 'Đã lưu di chuyển';
+  static const moveDeleted = 'Đã xoá di chuyển';
+  static const planDeparture = 'Đặt giờ đi';
+  static const inCityShort = 'Trong thành phố';
+  static const noMoves = 'Chưa có chuyến di chuyển nào';
+  static const movesSection = 'Chuyến đi lại';
+  static const nextDay = 'hôm sau';
+  static String afterDays(int n) => 'sau $n ngày';
+  static String moveAddedTo(int day) => '$moveAdded ${L10n.dayN} ${day + 1}';
+  static String lateArrivalWarning(String arrive, String late) => 'Tới nơi lúc $arrive, trễ $late';
+  static String choosePlaceTitle(bool isFrom) => isFrom ? 'Đi từ đâu?' : 'Đến đâu?';
+  static String placesInDay(int day) => '${L10n.dayN} ${day + 1}';
   static const askTitle = 'La Cà';
   static String askLeft(int n) => 'Còn $n lượt hôm nay';
   static const askOut = 'Hết lượt';
@@ -439,8 +459,6 @@ abstract final class L10n {
   static const askChatTrip = 'Chuyến';
   static const askDeleteChat = 'Xoá cuộc này';
   static const askDeletedChat = 'Đã xoá cuộc trò chuyện';
-
-  // Chuyến đi của tôi (RD-11)
   static const myTrips = 'Chuyến đi của tôi';
   static const tripsGoing = 'Đang đi';
   static const tripsNext = 'Sắp đi';
@@ -461,15 +479,11 @@ abstract final class L10n {
   static const tellAi = 'Kể cho AI';
   static const fillInfo = 'Tự điền thông tin';
   static const joinByCode = 'Nhập mã tham gia';
-
-  // Màn chưa xây
   static const notBuilt = 'Màn này chưa được xây dựng';
-
-  // Hướng dẫn lần đầu (RD-70)
   static const introSkip = 'Bỏ qua';
   static const introContinue = 'Tiếp';
   static const introStart = 'Bắt đầu';
-  static const introPageOf = 'trên'; // "01 / 03" đọc là "Trang 1 trên 3"
+  static const introPageOf = 'trên';
   static const introTagPlan = 'Lên kế hoạch';
   static const introTitlePlan1 = 'Tạo chuyến đi trong';
   static const introTitlePlan2 = 'vài bước';
@@ -482,8 +496,6 @@ abstract final class L10n {
   static const introTitleClear1 = 'Thông tin thiếu được';
   static const introTitleClear2 = 'ghi rõ';
   static const introBodyClear = 'Mọi số tiền là chi phí ước tính. Chỗ thiếu dữ liệu sẽ ghi "chưa xác định", "chưa gồm" hoặc nằm trong "Gợi ý chưa xếp giờ".';
-
-  // Đăng ký, đăng nhập (RD-71)
   static const authWelcomeTitle = 'Lập lịch trình du lịch trong nước với AI.';
   static const authContinueGoogle = 'Tiếp tục với Google';
   static const authSignupEmail = 'Đăng ký';
@@ -522,8 +534,6 @@ abstract final class L10n {
   static const authConfirmMismatch = 'Mật khẩu xác nhận không trùng khớp.';
   static const authWrongCredentials = 'Email hoặc mật khẩu không đúng.';
   static const authEmailSent = 'Đã gửi email xác minh tới';
-
-  // Xác minh email, đặt lại mật khẩu (RD-72)
   static const authCheckInbox = 'Kiểm tra hộp thư của bạn';
   static const authVerifySentPrefix = 'Chúng tôi đã gửi email xác minh tới ';
   static const authVerifySentSuffix = '. Bạn vẫn dùng đầy đủ ứng dụng trong lúc chưa xác minh.';
@@ -576,8 +586,6 @@ abstract final class L10n {
   static String authGoogleConsentBody(String email) => 'Bạn đang đăng ký bằng tài khoản Google $email.';
   static const authGoogleUnverified = 'Email này đã đăng ký bằng mật khẩu nhưng chưa xác minh. Hãy đăng nhập bằng email và mật khẩu trước.';
   static const authCancel = 'Huỷ';
-
-  // Hồ sơ du lịch (RD-73)
   static const profileTitle = 'Hồ sơ du lịch';
   static const profileNote = 'Mọi thông tin đều không bắt buộc. Hồ sơ được dùng khi chuyến đi không nhập sở thích hoặc phương tiện.';
   static const profileLikes = 'Sở thích';
@@ -599,8 +607,6 @@ abstract final class L10n {
   static String fromProfile(String value) => 'Theo hồ sơ: $value';
   static String moreItems(int count) => 'và $count mục khác';
   static String profileAgeValue(int age) => '$age tuổi';
-
-  // Trang cá nhân (RD-36)
   static const meSaved = 'Đã lưu';
   static const meWallet = 'Ví';
   static const meSettings = 'Cài đặt';
@@ -679,8 +685,6 @@ abstract final class L10n {
   static String meDays(int days) => '$days ngày';
   static String meOpening(String label) => 'Đang mở $label';
   static String meOpenProfileLink(String label) => 'Mở $label của bạn';
-
-  // Cài đặt (RD-39)
   static const settingsTitle = 'Cài đặt';
   static const settingsEmailUnknown = 'chưa xác định';
   static const settingsLoginEmail = 'Đăng nhập bằng email';
@@ -754,8 +758,6 @@ abstract final class L10n {
   static const settingsFeedbackBugHint = 'Bạn đang làm gì thì gặp lỗi?';
   static const settingsFeedbackSend = 'Gửi';
   static const settingsFeedbackSent = 'Đã gửi. Cảm ơn bạn đã góp ý';
-
-  // Cài đặt (RD-39): nhóm Hoạt động của bạn, offline, ngôn ngữ, tiền tệ
   static const settingsYourActivity = 'Hoạt động của bạn';
   static const settingsContributePlace = 'Đóng góp địa điểm';
   static const settingsMyContributions = 'Đóng góp của tôi';
@@ -799,8 +801,6 @@ abstract final class L10n {
     'Đô la Singapore',
     'Đô la Úc',
   ];
-
-  // Dùng khi mất mạng (RD-39 f, g, h, i, k) — chỉ mô phỏng
   static const offlineTitle = 'Dùng khi mất mạng';
   static const offlineToggle = 'Không dùng mạng';
   static const offlineToggleSub = 'Chỉ dùng dữ liệu đã tải. Thay đổi được gửi khi bạn dùng mạng lại.';
@@ -840,8 +840,6 @@ abstract final class L10n {
   static const offlineEditSaving = 'Đang gửi thay đổi của chuyến';
   static const offlineEditDone = 'Đã lưu thay đổi trên máy';
   static const offlineClose = 'Đóng';
-
-  // Đã lưu (màn con của RD-36)
   static const savedTitle = 'Đã lưu';
   static const savedPlaces = 'Địa điểm';
   static const savedPosts = 'Bài viết';
@@ -856,8 +854,6 @@ abstract final class L10n {
   static const savedEmptyEvent = 'Chưa lưu sự kiện nào';
   static const savedEmptyEventHint = 'Sự kiện bạn lưu hoặc tham gia sẽ nằm ở đây.';
   static const savedOpenExplore = 'Mở Khám phá';
-
-  // Quyền riêng tư (RD-47)
   static const privacyTitle = 'Quyền riêng tư';
   static const privacyYourChoices = 'Lựa chọn của bạn';
   static const privacyBugReports = 'Gửi báo cáo lỗi';
@@ -949,8 +945,6 @@ abstract final class L10n {
     ]),
     ('Ngừng sử dụng', ['Bạn xoá tài khoản lúc nào cũng được trong Cài đặt.']),
   ];
-
-  // Xoá tài khoản (RD-74)
   static const deleteTitle = 'Xoá tài khoản';
   static const deleteIntro = 'Xoá vĩnh viễn tài khoản ';
   static const deleteNow = 'Dữ liệu bị xoá ngay';
@@ -973,8 +967,6 @@ abstract final class L10n {
   static const deleteDeleting = 'Đang xoá…';
   static const deleteDone = 'Tài khoản của bạn đã được xoá.';
   static String deleteTripCount(int count) => '$count chuyến đi';
-
-  // Thông báo (RD-05)
   static const noticeTitle = 'Thông báo';
   static const noticeTabAll = 'Tất cả';
   static const noticeTabInvites = 'Lời mời';

@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 
+import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/utils/format.dart';
 
@@ -241,6 +242,32 @@ abstract final class ItineraryMockData {
   };
 
   static List<NamedOption> eatOptions(String city) => localEat[city] ?? anyEat;
+
+  static const hubPlaces = <String, List<String>>{
+    'Hội An': ['Sân bay Đà Nẵng', 'Ga Đà Nẵng', 'Bến xe Đà Nẵng', 'Bến tàu Cửa Đại'],
+    'Vũng Tàu': ['Bến xe Vũng Tàu', 'Bến tàu Cầu Đá', 'Sân bay Tân Sơn Nhất'],
+  };
+
+  static const fallbackHubs = ['Sân bay', 'Nhà ga', 'Bến xe'];
+
+  static IconData placeIcon(String name) {
+    if (name.startsWith('Sân bay')) return Icons.flight;
+    if (name.startsWith('Ga ') || name.startsWith('Nhà ga')) return Icons.train;
+    if (name.startsWith('Bến tàu')) return Icons.directions_boat;
+    if (name.startsWith('Bến xe')) return Icons.directions_bus;
+    return Icons.place_outlined;
+  }
+
+  static String dayOf(int day) => '${L10n.dayN} ${day + 1}';
+
+  static String travelTimeSummary(int time, int dayOffset) => dayOffset <= 0
+      ? clock(time)
+      : dayOffset == 1
+          ? '${clock(time % 1440)} ${L10n.nextDay}'
+          : '${clock(time % 1440)} ${L10n.afterDays(dayOffset)}';
+
+  static String moveFeeLabel(int? fee) =>
+      fee == null ? L10n.notDetermined : fee == 0 ? L10n.freeShort : money(fee);
 
   static List<NamedOption> bedOptions(String city) => localBed[city] ?? anyBed;
 

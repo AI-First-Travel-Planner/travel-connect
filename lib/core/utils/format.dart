@@ -62,7 +62,9 @@ String fullAddress(String address) => address
     (address.endsWith('Việt Nam') ? '' : ', Việt Nam');
 
 /// Bỏ dấu để tìm không dấu (prototype: bare18).
-String bare(String input) {
+String bare(String input) => formatBare(input);
+
+String formatBare(String input) {
   const groups = {
     'a': 'àáạảãâầấậẩẫăằắặẳẵ',
     'e': 'èéẹẻẽêềếệểễ',

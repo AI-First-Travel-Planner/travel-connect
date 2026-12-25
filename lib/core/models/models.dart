@@ -210,21 +210,58 @@ class Stop {
 
 /// Một khoản chi ghi cho một hoạt động (tab Chi tiêu của chuyến đi, RD-22 / RD-57h).
 class TripExpense {
-  TripExpense({required this.amount, required this.note, this.dayIndex});
+  TripExpense({required this.amount, required this.note, this.dayIndex, this.category});
 
   final int amount;
   final String note;
   final int? dayIndex;
+  final int? category;
 
-  TripExpense clone() => TripExpense(amount: amount, note: note, dayIndex: dayIndex);
+  TripExpense clone() => TripExpense(amount: amount, note: note, dayIndex: dayIndex, category: category);
 }
 
 /// Một ngày của lịch trình.
+/// Một chuyến đi lại trong ngày (RD-58): từ một nơi đến một nơi, có giờ đi, giờ tới.
+class TripMove {
+  TripMove({
+    required this.id,
+    required this.from,
+    required this.to,
+    required this.mode,
+    required this.time,
+    required this.arrival,
+    this.note = '',
+    this.distanceKm = 0,
+  });
+
+  final int id;
+  String from;
+  String to;
+  LegMode mode;
+  int time;
+  int arrival;
+  String note;
+  double distanceKm;
+
+  TripMove clone() => TripMove(
+        id: id,
+        from: from,
+        to: to,
+        mode: mode,
+        time: time,
+        arrival: arrival,
+        note: note,
+        distanceKm: distanceKm,
+      );
+}
+
 class PlanDay {
-  PlanDay({required this.date, required this.stops});
+  PlanDay({required this.date, required this.stops, List<TripMove>? moves})
+      : moves = moves ?? <TripMove>[];
 
   final DateTime date;
   final List<Stop> stops;
+  final List<TripMove> moves;
 }
 
 /// Lý do một phương án lịch chưa ổn (RD-62).
