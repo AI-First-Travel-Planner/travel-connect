@@ -10,3 +10,4 @@
 - Review lần 2: APPROVE.
 - Kiểm: `flutter analyze` sạch; `flutter test --coverage` 1399 đạt, 29 bỏ qua; coverage 93,2%; build dev debug và `check-android.sh devDebug` đạt. Chưa chạy trên máy Android và staging.
 - Gộp main 4d0af3e (RD-31 mới, cộng đồng): xung đột chỉ ở `BLOCKERS.md` và tệp ngôn ngữ, giữ cả hai phần. Kiểm lại: `flutter analyze` sạch; test 1586 đạt, 29 bỏ qua; coverage 93,9%; build dev debug và `check-android.sh devDebug` đạt.
+- Gộp tiếp main 91f3315 (chỉ tài liệu và ghim spec 32f4b62, không chạm mã nên không chạy lại test). Giữ lại B-16, B-17 trong `BLOCKERS.md`: hai dòng rơi mất khi gộp ở 54d35fe (PR #81), việc vẫn còn mở.
