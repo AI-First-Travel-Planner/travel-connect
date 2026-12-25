@@ -11,6 +11,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.IOException
+import java.io.OutputStream
 import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
@@ -95,13 +96,13 @@ class MainActivity : FlutterActivity() {
     private fun writeDocument(uri: Uri, save: PendingSave): String? {
         var opened = false
         return try {
-            // "wt": ghi đè tệp cũ dài hơn thì không còn phần đuôi thừa.
-            val stream = contentResolver.openOutputStream(uri, "wt") ?: throw IOException()
+            val stream = openForWrite(uri)
             opened = true
             stream.use { it.write(save.bytes) }
-            displayName(uri) ?: save.fileName
+            query(uri, OpenableColumns.DISPLAY_NAME) ?: save.fileName
         } catch (_: Exception) {
-            if (opened) {
+            // Chưa ghi gì thì chỉ xoá tệp rỗng hệ thống vừa tạo, không đụng tệp cũ người dùng chọn ghi đè.
+            if (opened || query(uri, OpenableColumns.SIZE) == "0") {
                 try {
                     DocumentsContract.deleteDocument(contentResolver, uri)
                 } catch (_: Exception) {
@@ -111,8 +112,23 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun displayName(uri: Uri): String? = try {
-        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+    /**
+     * "wt" để ghi đè tệp cũ dài hơn không còn phần đuôi thừa. Nơi lưu không nhận "wt" thì chỉ dùng "w"
+     * cho tệp đang rỗng, vì "w" có thể giữ lại phần đuôi của tệp cũ và làm hỏng PDF.
+     */
+    private fun openForWrite(uri: Uri): OutputStream {
+        val truncating = try {
+            contentResolver.openOutputStream(uri, "wt")
+        } catch (_: Exception) {
+            null
+        }
+        if (truncating != null) return truncating
+        if (query(uri, OpenableColumns.SIZE) != "0") throw IOException()
+        return contentResolver.openOutputStream(uri, "w") ?: throw IOException()
+    }
+
+    private fun query(uri: Uri, column: String): String? = try {
+        contentResolver.query(uri, arrayOf(column), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         }
     } catch (_: Exception) {

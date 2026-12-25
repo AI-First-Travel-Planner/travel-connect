@@ -319,6 +319,44 @@ void main() {
       _expectIdle(tester);
     });
 
+    _test('AC-9 · không dựng được PDF: báo lỗi, nút mở lại, không mở hộp thoại lưu', (tester) async {
+      final files = _Files();
+      await tester.pumpWidget(_host(_table(), files: files));
+      final messenger = tester.binding.defaultBinaryMessenger;
+      // Không đọc được phông.
+      messenger.setMockMessageHandler('flutter/assets', (_) async => null);
+      addTearDown(() => messenger.setMockMessageHandler('flutter/assets', null));
+      await tester.tap(find.text('Tải PDF'));
+      await _until(tester, () => find.byType(SnackBar).evaluate().isNotEmpty);
+      expect(find.text(_vi.stateErrorMessage), findsOneWidget);
+      expect(files.saves, isEmpty);
+      _expectIdle(tester);
+    });
+
+    _test('AC-4 · tắt chi phí rồi lưu và gửi: tệp dựng theo bảng không chi phí', (tester) async {
+      final files = _Files();
+      await tester.pumpWidget(_host(_table(), files: files));
+      await _tap(tester, find.byType(Switch));
+      await tester.tap(find.text('Tải PDF'));
+      await _until(tester, () => files.saves.isNotEmpty);
+      await tester.pumpAndSettle();
+      await _shareToOtherApp(tester);
+      await _until(tester, () => files.shares.isNotEmpty);
+      await tester.pumpAndSettle();
+
+      Future<int> length({required bool includeCost}) async => (await tester.runAsync(
+        () async => buildA4Pdf(
+          itinerarySheetFrom(_itinerary(), title: 'Đà Nẵng', city: 'Đà Nẵng')
+              .toPdfSpec(includeCost: includeCost, labels: itinerarySheetLabels(_vi)),
+          await PdfFonts.load(),
+        ),
+      ))!.length;
+      final without = await length(includeCost: false);
+      expect(await length(includeCost: true), isNot(without));
+      expect(files.saves.single.bytes.length, without);
+      expect(files.shares.single.bytes.length, without);
+    });
+
     _test('TC-12 · huỷ hộp thoại: không báo gì, nút mở lại', (tester) async {
       final files = _Files()..saveReply = (() async => const SaveCancelled());
       await tester.pumpWidget(_host(_table(), files: files));
