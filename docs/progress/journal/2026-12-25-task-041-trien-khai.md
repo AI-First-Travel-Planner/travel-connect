@@ -8,3 +8,6 @@
 - Số đo: dựng PDF 5 ngày × 12 dòng 549 ms trên máy tính (bản debug). APK debug 178,5 → 221,0 MB, build tăng dần nên không đại diện; chưa đo bản release.
 - Giới hạn đã biết: tên địa điểm dùng dấu tổ hợp (NFD) hoặc chữ ngoài Latin (Hàn, Trung) in sai trong PDF; chưa kiểm dữ liệu staging có trường hợp này không. Ghi đè tệp cũ mà lỗi giữa chừng thì tệp đó bị xoá (theo phiếu: xoá tệp dở).
 - Chưa thử: đi từ RD-63 với backend staging trên máy, lưu vào nơi ngoài Tải xuống, lỗi ghi tệp trên máy, thời gian dựng PDF trên điện thoại thật.
+- Review lần sửa cuối 3c53e87 và bản gộp main 0e72a88: APPROVE, 2 góp ý nhỏ không chặn. Giới hạn thêm: nơi lưu vừa không nhận "wt" vừa không trả kích thước tệp thì app báo lỗi nhưng còn lại tệp 0 byte, vì không phân biệt được với tệp cũ của người dùng.
+- Còn nợ: chạy lại lượt lưu trên máy ảo sau khi giới hạn "w" cho tệp rỗng.
+- Kiểm lại sau khi gộp main: flutter analyze sạch, 1833 test đạt, 31 bỏ qua. Build debug và kiểm manifest ở lượt này bị dừng giữa chừng, chờ CI.
