@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../core/result/result.dart';
 import 'offline_state.dart';
 
 /// Lưu trạng thái khởi động giữa các lần mở app: đã xem onboarding, đã đăng nhập,
@@ -116,6 +117,19 @@ class LaunchStore {
     offline.copyFrom(other.offline);
   }
 
+  /// Hết phiên: bỏ những gì thuộc tài khoản, giữ lựa chọn của máy (TASK-015 §5b).
+  void clearAccountData() {
+    signedIn = false;
+    email = null;
+    verified = false;
+    google = false;
+    referralCode = null;
+    shareOnGoogle = true;
+    aiMemory = true;
+    aiNotes.clear();
+    offline.copyFrom(OfflineState());
+  }
+
   Map<String, Object?> toJson() => {
         'onboarded': onboarded,
         'signedIn': signedIn,
@@ -159,6 +173,8 @@ class LaunchStore {
       );
 }
 
+typedef SessionEndGuard = Future<Result<DateTime?>> Function(Future<Result<DateTime?>> Function() run);
+
 /// Cấp [LaunchStore] xuống cây widget; [onChanged] lưu lại sau mỗi lần sửa.
 class LaunchScope extends InheritedWidget {
   const LaunchScope({
@@ -166,6 +182,8 @@ class LaunchScope extends InheritedWidget {
     required this.store,
     this.onChanged,
     this.onSignOut,
+    this.signOut,
+    this.guardSessionEnd,
     required super.child,
   });
 
@@ -174,8 +192,14 @@ class LaunchScope extends InheritedWidget {
   /// Lưu lại sau mỗi lần sửa cài đặt.
   final VoidCallback? onChanged;
 
-  /// Đăng xuất: xoá phiên và về màn chào.
+  /// Dọn trên máy và về màn chào, khi phiên đã đóng rồi (sau khi xoá tài khoản).
   final VoidCallback? onSignOut;
+
+  /// Đăng xuất: đóng phiên ở máy chủ và trên máy rồi về màn chào. `false` là chưa đóng được, vẫn còn đăng nhập.
+  final Future<bool> Function()? signOut;
+
+  /// Chạy một việc sẽ kết thúc phiên (xoá tài khoản): trong lúc đó app không đọc tài khoản hay báo hết phiên.
+  final SessionEndGuard? guardSessionEnd;
 
   static LaunchScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<LaunchScope>();
@@ -188,5 +212,9 @@ class LaunchScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(LaunchScope oldWidget) =>
-      oldWidget.store != store || oldWidget.onChanged != onChanged || oldWidget.onSignOut != onSignOut;
+      oldWidget.store != store ||
+      oldWidget.onChanged != onChanged ||
+      oldWidget.onSignOut != onSignOut ||
+      oldWidget.signOut != signOut ||
+      oldWidget.guardSessionEnd != guardSessionEnd;
 }

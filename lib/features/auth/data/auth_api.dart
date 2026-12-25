@@ -68,7 +68,6 @@ class AuthApi {
 
   Future<Result<SignOutDto>> signOut() => _client.postWithoutIdempotency(
         AuthApiPaths.signOut,
-        body: const <String, Object?>{},
         parse: (data) => SignOutDto.fromJson(data! as Map<String, dynamic>),
       );
 

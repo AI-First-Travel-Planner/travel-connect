@@ -29,10 +29,17 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
   bool _retrying = false;
   Failure? _failure;
 
+  /// Đang xoá thì app không tự đọc tài khoản hay báo hết phiên (TASK-015).
+  Future<Result<DateTime?>> _delete() {
+    final delete = ref.read(accountDeletionProvider);
+    final guard = LaunchScope.maybeOf(context)?.guardSessionEnd;
+    return guard == null ? delete() : guard(delete);
+  }
+
   Future<void> _ask() async {
     final result = await showDialog<Result<DateTime?>>(
       context: context,
-      builder: (_) => _ConfirmDialog(delete: ref.read(accountDeletionProvider)),
+      builder: (_) => _ConfirmDialog(delete: _delete),
     );
     // `null`: người dùng bấm Huỷ hoặc đóng hộp thoại trước khi xác nhận, không có lời gọi nào.
     if (result == null || !mounted) return;
@@ -41,7 +48,7 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
 
   Future<void> _retry() async {
     setState(() => _retrying = true);
-    final result = await ref.read(accountDeletionProvider)();
+    final result = await _delete();
     if (!mounted) return;
     _settle(result);
   }
@@ -79,7 +86,7 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
     final email = LaunchScope.maybeOf(context)?.store.email;
     final trips = state.trips.length;
     final failure = _failure;
-    return Scaffold(
+    final screen = Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         bottom: false,
@@ -177,6 +184,8 @@ class _AccountDeleteScreenState extends ConsumerState<AccountDeleteScreen> {
         ),
       ),
     );
+    // Đang gửi lại thì ở yên đây: rời màn là mất kết quả xoá.
+    return PopScope(canPop: !_retrying, child: screen);
   }
 }
 

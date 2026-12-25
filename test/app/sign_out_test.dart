@@ -1,0 +1,754 @@
+// TASK-015 · TC-01, 03, 04, 07 → 11: đăng xuất, hết phiên và xoá tài khoản dùng chung một đường kết thúc phiên.
+// Repository giả bằng mocktail, không gọi mạng.
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:travel_connect/app/app.dart';
+import 'package:travel_connect/app/app_state.dart';
+import 'package:travel_connect/app/launch_persistence.dart';
+import 'package:travel_connect/app/launch_store.dart';
+import 'package:travel_connect/app/offline_state.dart';
+import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/auth/domain/auth_models.dart';
+import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary_save.dart';
+import 'package:travel_connect/features/itinerary/state/add_to_itinerary_controller.dart';
+import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
+import 'package:travel_connect/features/itinerary_options/domain/plan_job.dart';
+import 'package:travel_connect/features/itinerary_options/domain/planner_repository.dart';
+import 'package:travel_connect/features/itinerary_options/presentation/options_screen.dart';
+import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
+import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
+import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
+import 'package:travel_connect/features/profile/presentation/account_delete_screen.dart';
+import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
+import 'package:travel_connect/features/profile/state/account_deletion.dart';
+import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
+import 'package:travel_connect/features/profile/state/travel_profile_controller.dart';
+import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
+
+import '../support/auth_mocks.dart';
+
+const _a = 'a@example.com';
+const _b = 'b@example.com';
+const _tripId = '01900000-0000-7000-8000-0000000b0001';
+const _jobId = '01900000-0000-7000-8000-0000000c0001';
+const _jobReady = 'Có 3 phương án, chọn một';
+const _revoked = UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED');
+
+late MockAuthRepository _repo;
+late LaunchStore _launch;
+late _Planner _planner;
+late _Itineraries _itineraries;
+late Future<Result<DateTime?>> Function() _delete;
+
+AuthAccount _account(String? email, {String? id}) => AuthAccount(
+      id: id ?? 'acc-$email',
+      displayName: 'Hoài An',
+      email: email,
+      signInMethods: const [SignInMethod.emailPassword],
+      emailVerification: EmailVerificationStatus.unverified,
+      consent: AuthConsent(termsVersion: '2026-12', acceptedAt: DateTime.utc(2026, 12, 20)),
+      createdAt: DateTime.utc(2026, 12, 20),
+    );
+
+PlanJob _job(PlanJobStatus status) =>
+    PlanJob(id: _jobId, tripId: _tripId, kind: PlanJobKind.initial, status: status, optionCount: 3);
+
+class _Planner implements PlannerRepository {
+  Future<Result<PlanJob>> Function() onStart = () async => Ok(_job(PlanJobStatus.running));
+  Future<Result<PlanJob>> Function() onGet = () async => Ok(_job(PlanJobStatus.running));
+
+  @override
+  Future<Result<PlanJob>> start(String tripId, {required String idempotencyKey}) => onStart();
+
+  @override
+  Future<Result<PlanJob>> get(String jobId) => onGet();
+}
+
+class _Itineraries implements ItineraryRepository, ItinerarySaveRepository {
+  // Tạo khi dùng lần đầu để nằm trong đồng hồ giả của widget test.
+  late final put = Completer<Result<Itinerary>>();
+
+  @override
+  Future<Result<Itinerary>> load(String tripId) async => const Err(OfflineFailure());
+
+  @override
+  Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) => put.future;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+TripDraft _draft() => TripDraft(
+      destinations: const [Destination(id: 'd1', name: 'Đà Nẵng', province: '')],
+      start: DateTime(2026, 12, 28),
+      end: DateTime(2026, 12, 30),
+    );
+
+PlanningJob _planning(AppState state) {
+  final draft = _draft();
+  return PlanningJob(draft: draft, trip: state.previewTrip(draft), serverTripId: _tripId);
+}
+
+UnclearSave _unclear() => UnclearSave(
+      baseVersion: 1,
+      baseActivityIds: const {},
+      placeId: 'p-1',
+      placeName: 'Bãi biển Mỹ Khê',
+      date: DateTime(2026, 12, 28),
+      startTime: 540,
+      endTime: 600,
+    );
+
+ProviderContainer _container(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(TravelConnectApp)), listen: false);
+
+AppState _state(WidgetTester tester) => AppScope.read(tester.element(find.byType(Navigator).first));
+
+/// Một nhịp đủ cho hộp thoại và màn trượt xong; không dùng `pumpAndSettle` khi vòng chờ đang quay.
+Future<void> _beat(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+Future<void> _open(WidgetTester tester, {LaunchPersistence? persistence, Size? size}) async {
+  tester.view.physicalSize = size == null ? const Size(1200, 3000) : size * 3;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+      travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
+      plannerRepositoryProvider.overrideWithValue(_planner),
+      itineraryRepositoryProvider.overrideWithValue(_itineraries),
+      itinerarySaveRepositoryProvider.overrideWithValue(_itineraries),
+      accountDeletionProvider.overrideWithValue(() => _delete()),
+    ],
+    retry: (_, _) => null,
+    child: TravelConnectApp(
+      authRepository: _repo,
+      launch: persistence == null ? _launch : null,
+      persistence: persistence,
+    ),
+  ));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openSettings(WidgetTester tester) async {
+  await tester.tap(find.text(L10n.navMe));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byIcon(Icons.settings_outlined));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _askSignOut(WidgetTester tester) async {
+  final row = find.text(L10n.settingsSignOut);
+  await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).last);
+  await tester.pumpAndSettle();
+  await tester.tap(row);
+  await tester.pumpAndSettle();
+}
+
+Finder get _confirm => find.widgetWithText(AppButton, L10n.settingsSignOut).last;
+
+Future<void> _signOut(WidgetTester tester) async {
+  await _askSignOut(tester);
+  await tester.tap(_confirm);
+  await _beat(tester);
+}
+
+Future<void> _openDelete(WidgetTester tester) async {
+  final row = find.text(L10n.settingsDeleteAccount);
+  await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).last);
+  await tester.pumpAndSettle();
+  await tester.tap(row);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _confirmDelete(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(AppButton, L10n.settingsDeleteAccount));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(L10n.deleteConfirm));
+  await _beat(tester);
+}
+
+Future<void> _login(WidgetTester tester, String email, {AuthAccount? account}) async {
+  when(() => _repo.signInWithEmail(email: any(named: 'email'), password: any(named: 'password')))
+      .thenAnswer((_) async => Ok(SignedInAccount(account ?? _account(email))));
+  when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(account ?? _account(email)));
+  if (find.text(L10n.authWelcomeTitle).evaluate().isNotEmpty) {
+    await tester.ensureVisible(find.text(L10n.authLogin));
+    await tester.tap(find.text(L10n.authLogin));
+    await tester.pumpAndSettle();
+  }
+  await tester.enterText(find.byType(TextField).at(0), email);
+  await tester.enterText(find.byType(TextField).at(1), 'dulich2026');
+  await tester.pump();
+  await tester.ensureVisible(find.text(L10n.authLogin).last);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(L10n.authLogin).last);
+  await tester.pumpAndSettle();
+  expect(find.byType(HomeScreen), findsOneWidget);
+}
+
+Future<void> _resume(WidgetTester tester) async {
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  await tester.pump();
+}
+
+void _stubRefresh(Future<Result<AuthAccount>> Function() answer) =>
+    when(() => _repo.fetchAccount(forceRefresh: true)).thenAnswer((_) => answer());
+
+void main() {
+  setUp(() {
+    _repo = MockAuthRepository();
+    _launch = LaunchStore(onboarded: true, signedIn: true, email: _a);
+    _planner = _Planner();
+    _itineraries = _Itineraries();
+    _delete = () => fail('không được gửi yêu cầu xoá tài khoản');
+    when(() => _repo.fetchLegal()).thenAnswer((_) async => const Ok(testLegal));
+    when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(_account(_a)));
+    _stubRefresh(() async => Ok(_account(_a)));
+  });
+
+  group('TC-01 · nút Đăng xuất', () {
+    testWidgets('Huỷ thì không gọi gì, vẫn ở Cài đặt', (tester) async {
+      await _open(tester);
+      await _openSettings(tester);
+      await _askSignOut(tester);
+      await tester.tap(find.widgetWithText(AppButton, L10n.settingsSignOutCancel));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => _repo.signOut());
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(_launch.signedIn, isTrue);
+    });
+
+    testWidgets('bấm lặp chỉ gọi một lần; có hộp chờ, Back không đóng; xong về màn chào', (tester) async {
+      final pending = Completer<Result<DateTime?>>();
+      when(() => _repo.signOut()).thenAnswer((_) => pending.future);
+      await _open(tester);
+      await _openSettings(tester);
+      await _askSignOut(tester);
+      await tester.tap(_confirm);
+      await tester.tap(_confirm, warnIfMissed: false);
+      await _beat(tester);
+
+      expect(find.text('Đang đăng xuất…'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await _beat(tester);
+      await tester.tapAt(const Offset(5, 5));
+      await _beat(tester);
+      expect(find.text('Đang đăng xuất…'), findsOneWidget);
+      expect(_launch.signedIn, isTrue);
+
+      pending.complete(Ok(DateTime.utc(2026, 12, 25)));
+      await tester.pumpAndSettle();
+
+      verify(() => _repo.signOut()).called(1);
+      verifyNever(() => _repo.closeLocalSession());
+      expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+      expect(find.text(L10n.authSessionExpired), findsNothing);
+      expect(_launch.signedIn, isFalse);
+      expect(tester.state<NavigatorState>(find.byType(Navigator).first).canPop(), isFalse);
+      expect(find.byType(SettingsScreen), findsNothing);
+    });
+  });
+
+  group('TC-03 · dữ liệu của A không sang B', () {
+    testWidgets('dọn dữ liệu tài khoản, giữ lựa chọn của máy', (tester) async {
+      _launch
+        ..language = 'en'
+        ..currency = 'USD'
+        ..darkMode = true
+        ..autoTranslate = true
+        ..sendBugReports = true
+        ..notificationsOn = true
+        ..locationOn = true
+        ..locationBackground = true
+        ..referralCode = 'INV-minhanh'
+        ..aiMemory = false
+        ..shareOnGoogle = false
+        ..aiNotes.add('Ăn chay')
+        ..pushKinds.remove('g');
+      _launch.offline.copyFrom(OfflineState(on: true, pending: [1]));
+      await _open(tester);
+      final before = _state(tester);
+      before
+        ..addTrip(_draft())
+        ..changeMePhoto('hoianst')
+        ..finishPlanning(_planning(before));
+      final container = _container(tester);
+      container.read(unclearSavesProvider(_tripId).notifier).add(_unclear());
+      container.read(itineraryNoticeProvider(_tripId).notifier).stillUnclear(_unclear());
+      container.read(recentPlaceSearchesProvider(_tripId).notifier).remember('Mỹ Khê');
+
+      await _openSettings(tester);
+      await _signOut(tester);
+      await tester.pumpAndSettle();
+
+      expect(_launch.referralCode, isNull);
+      expect(_launch.aiNotes, isEmpty);
+      expect(_launch.aiMemory, isTrue);
+      expect(_launch.shareOnGoogle, isTrue);
+      expect(_launch.offline.on, isFalse);
+      expect(_launch.offline.pending, isEmpty);
+      expect(_launch.email, isNull);
+      expect(_launch.onboarded, isTrue);
+      expect(_launch.language, 'en');
+      expect(_launch.currency, 'USD');
+      expect(_launch.darkMode, isTrue);
+      expect(_launch.autoTranslate, isTrue);
+      expect(_launch.sendBugReports, isTrue);
+      expect(_launch.notificationsOn, isTrue);
+      expect(_launch.locationOn, isTrue);
+      expect(_launch.locationBackground, isTrue);
+      expect(_launch.pushKinds, isNot(contains('g')));
+
+      await _login(tester, _b);
+      final after = _state(tester);
+      expect(after, isNot(same(before)));
+      expect(after.trips, isEmpty);
+      expect(after.results, isNull);
+      expect(after.me.photo, isNot('hoianst'));
+      expect(find.text(_jobReady), findsNothing);
+      expect(container.read(unclearSavesProvider(_tripId)), isEmpty);
+      expect(container.read(itineraryNoticeProvider(_tripId)).unclear, isNull);
+      expect(container.read(recentPlaceSearchesProvider(_tripId)), isEmpty);
+    });
+
+    testWidgets('đọc tài khoản và gửi lại email của A về muộn: không ghi vào phiên B', (tester) async {
+      final read = Completer<Result<AuthAccount>>();
+      final resend = Completer<Result<DateTime>>();
+      _stubRefresh(() => read.future);
+      when(() => _repo.resendVerificationEmail(idempotencyKey: any(named: 'idempotencyKey')))
+          .thenAnswer((_) => resend.future);
+      await _open(tester);
+      await _openSettings(tester);
+      await tester.tap(find.widgetWithText(AppButton, L10n.settingsResendEmail));
+      await tester.pump();
+      await _resume(tester);
+      verify(() => _repo.resendVerificationEmail(idempotencyKey: any(named: 'idempotencyKey'))).called(1);
+      verify(() => _repo.fetchAccount(forceRefresh: true)).called(1);
+      await _signOut(tester);
+      await tester.pumpAndSettle();
+      await _login(tester, _b);
+
+      read.complete(Ok(_account(_a)));
+      resend.complete(Ok(DateTime.utc(2026, 12, 25)));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+
+      expect(_launch.email, _b);
+      expect(_launch.signedIn, isTrue);
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('lượt lên lịch của A xong muộn: không hiện ở B, không báo', (tester) async {
+      final start = Completer<Result<PlanJob>>();
+      _planner.onStart = () => start.future;
+      await _open(tester);
+      final before = _state(tester);
+      final toasts = <String>[];
+      final container = _container(tester);
+      final jobs = container.read(planJobControllerProvider.notifier)..bind(app: before, notify: toasts.add);
+      unawaited(jobs.start(tripId: _tripId, appJob: _planning(before)));
+      jobs.detach();
+      await _openSettings(tester);
+      await _signOut(tester);
+      await tester.pumpAndSettle();
+      await _login(tester, _b);
+
+      start.complete(Ok(_job(PlanJobStatus.succeeded)));
+      await tester.pumpAndSettle();
+
+      expect(container.read(planJobControllerProvider), isA<PlanIdle>());
+      expect(before.running, isNull);
+      expect(before.results, isNull);
+      expect(_state(tester).results, isNull);
+      expect(toasts, isEmpty);
+    });
+
+    testWidgets('lần lưu lịch trình của A về muộn: không ném lỗi, không để lại gì', (tester) async {
+      await _open(tester);
+      final container = _container(tester);
+      final record = _unclear();
+      final open = container.listen(savedItineraryProvider(_tripId), (_, _) {}, onError: (_, _) {});
+      await tester.pumpAndSettle();
+      final saving = container
+          .read(savedItineraryProvider(_tripId).notifier)
+          .save(const ItinerarySaveDraft(version: 1, days: []), unclear: record);
+      expect(container.read(unclearSavesProvider(_tripId)), hasLength(1));
+      open.close();
+      await _openSettings(tester);
+      await _signOut(tester);
+      await tester.pumpAndSettle();
+
+      // Phiên mới có bản ghi trùng hệt: 4xx của phiên cũ không được xoá nó.
+      container.read(unclearSavesProvider(_tripId).notifier).add(record);
+      _itineraries.put.complete(const Err(ApiFailure(code: 'ITINERARY_VERSION_CONFLICT')));
+      await expectLater(saving, completes);
+      expect(container.read(unclearSavesProvider(_tripId)), [record]);
+    });
+
+    testWidgets('mở lại app sau khi đăng xuất: vẫn ở màn chào', (tester) async {
+      final persistence = await LaunchPersistence.memory();
+      await persistence.save(LaunchStore(onboarded: true, signedIn: true, email: _a, referralCode: 'INV-minhanh'));
+      await _open(tester, persistence: persistence);
+      await _openSettings(tester);
+      await _signOut(tester);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _open(tester, persistence: persistence);
+
+      expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+      final saved = await persistence.load();
+      expect(saved.signedIn, isFalse);
+      expect(saved.referralCode, isNull);
+    });
+  });
+
+  group('TC-04 · hết phiên', () {
+    final reads = <String, (Result<AuthAccount>, bool)>{
+      '401': (const Err(_revoked), true),
+      '403 ACCOUNT_NOT_REGISTERED': (const Err(ApiFailure(code: 'ACCOUNT_NOT_REGISTERED')), false),
+      'đổi mã tài khoản': (Ok(_account(_a, id: 'acc-khac')), true),
+    };
+    for (final MapEntry(key: name, value: (answer, expired)) in reads.entries) {
+      for (final closed in const <Result<void>>[Ok(null), Err(ServerFailure())]) {
+        testWidgets('$name, đóng phiên trên máy ${closed is Ok ? 'được' : 'lỗi'}: về đăng nhập', (tester) async {
+          when(() => _repo.closeLocalSession()).thenAnswer((_) async => closed);
+          _stubRefresh(() async => answer);
+          await _open(tester);
+          await _resume(tester);
+          await tester.pumpAndSettle();
+
+          verify(() => _repo.closeLocalSession()).called(1);
+          verifyNever(() => _repo.signOut());
+          expect(find.byType(AuthScreen), findsOneWidget);
+          expect(find.text(L10n.authSessionExpired), expired ? findsOneWidget : findsNothing);
+          expect(_launch.signedIn, isFalse);
+        });
+      }
+    }
+
+    testWidgets('mất mạng khi quay lại app: giữ phiên', (tester) async {
+      _stubRefresh(() async => const Err(OfflineFailure()));
+      await _open(tester);
+      await _resume(tester);
+      await tester.pumpAndSettle();
+
+      verifyNever(() => _repo.closeLocalSession());
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('đóng Firebase xong mới mở màn đăng nhập', (tester) async {
+      final closing = Completer<Result<void>>();
+      when(() => _repo.closeLocalSession()).thenAnswer((_) => closing.future);
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      await _resume(tester);
+      await _beat(tester);
+      expect(find.byType(AuthScreen), findsNothing);
+
+      closing.complete(const Ok(null));
+      await tester.pumpAndSettle();
+      expect(find.byType(AuthScreen), findsOneWidget);
+    });
+  });
+
+  group('TC-07 · chỉ kết thúc phiên một lần, không báo nhầm hết hạn', () {
+    testWidgets('quay lại app lúc đang đăng xuất: không đọc tài khoản', (tester) async {
+      final pending = Completer<Result<DateTime?>>();
+      when(() => _repo.signOut()).thenAnswer((_) => pending.future);
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      await _openSettings(tester);
+      await _signOut(tester);
+      await _resume(tester);
+      await _beat(tester);
+
+      verifyNever(() => _repo.fetchAccount(forceRefresh: true));
+      pending.complete(const Ok(null));
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+      expect(find.text(L10n.authSessionExpired), findsNothing);
+      verifyNever(() => _repo.closeLocalSession());
+    });
+
+    testWidgets('lần đọc tài khoản gửi từ trước về 401 giữa lúc đăng xuất: bỏ qua', (tester) async {
+      final pending = Completer<Result<DateTime?>>();
+      final read = Completer<Result<AuthAccount>>();
+      when(() => _repo.signOut()).thenAnswer((_) => pending.future);
+      _stubRefresh(() => read.future);
+      await _open(tester);
+      await _openSettings(tester);
+      await _resume(tester);
+      await _signOut(tester);
+      read.complete(const Err(_revoked));
+      await _beat(tester);
+      expect(find.text('Đang đăng xuất…'), findsOneWidget);
+
+      pending.complete(const Ok(null));
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+      expect(find.text(L10n.authSessionExpired), findsNothing);
+      verifyNever(() => _repo.closeLocalSession());
+    });
+
+    testWidgets('gửi lại email từ trước về 401 giữa lúc đăng xuất: bỏ qua', (tester) async {
+      final pending = Completer<Result<DateTime?>>();
+      final resend = Completer<Result<DateTime>>();
+      when(() => _repo.signOut()).thenAnswer((_) => pending.future);
+      when(() => _repo.resendVerificationEmail(idempotencyKey: any(named: 'idempotencyKey')))
+          .thenAnswer((_) => resend.future);
+      await _open(tester);
+      await _openSettings(tester);
+      await tester.tap(find.widgetWithText(AppButton, L10n.settingsResendEmail));
+      await tester.pump();
+      await _signOut(tester);
+      resend.complete(const Err(_revoked));
+      await _beat(tester);
+      expect(find.text('Đang đăng xuất…'), findsOneWidget);
+
+      pending.complete(const Ok(null));
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.authSessionExpired), findsNothing);
+      verifyNever(() => _repo.closeLocalSession());
+    });
+
+    testWidgets('đang đóng phiên hết hạn mà bấm Đăng xuất: không gọi signOut, chỉ về đăng nhập một lần', (tester) async {
+      final closing = Completer<Result<void>>();
+      when(() => _repo.closeLocalSession()).thenAnswer((_) => closing.future);
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      await _openSettings(tester);
+      await _resume(tester);
+      await _beat(tester);
+      await _signOut(tester);
+      closing.complete(const Ok(null));
+      await tester.pumpAndSettle();
+
+      verifyNever(() => _repo.signOut());
+      verify(() => _repo.closeLocalSession()).called(1);
+      expect(find.text('Đang đăng xuất…'), findsNothing);
+      expect(find.byType(AuthScreen), findsOneWidget);
+    });
+  });
+
+  testWidgets('TC-08 · SDK lỗi: ở lại Cài đặt, giữ dữ liệu, đọc lại tài khoản; bấm lại thì xong', (tester) async {
+    final answers = <Result<DateTime?>>[const Err(ServerFailure()), const Ok(null)];
+    when(() => _repo.signOut()).thenAnswer((_) async => answers.removeAt(0));
+    _launch.referralCode = 'INV-minhanh';
+    await _open(tester);
+    final state = _state(tester)..addTrip(_draft());
+    await _openSettings(tester);
+    await _signOut(tester);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Chưa đăng xuất được. Vui lòng thử lại.'), findsOneWidget);
+    expect(find.text('Đang đăng xuất…'), findsNothing);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(_state(tester), same(state));
+    expect(state.trips, hasLength(1));
+    expect(_launch.signedIn, isTrue);
+    expect(_launch.referralCode, 'INV-minhanh');
+    verify(() => _repo.fetchAccount(forceRefresh: true)).called(1);
+
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await _signOut(tester);
+    await tester.pumpAndSettle();
+    expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+  });
+
+  group('TC-07, TC-09 · xoá tài khoản', () {
+    testWidgets('quay lại app lúc đang xoá: vẫn báo đã xoá, không gọi signOut', (tester) async {
+      final pending = Completer<Result<DateTime?>>();
+      _delete = () => pending.future;
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      _state(tester).addTrip(_draft());
+      await _openSettings(tester);
+      await _openDelete(tester);
+      await _confirmDelete(tester);
+      await _resume(tester);
+      await _beat(tester);
+      verifyNever(() => _repo.fetchAccount(forceRefresh: true));
+
+      pending.complete(Ok(DateTime.utc(2026, 12, 25)));
+      await _beat(tester);
+      await _beat(tester);
+      expect(find.text(L10n.deleteDone), findsOneWidget);
+      expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+      expect(find.text(L10n.authSessionExpired), findsNothing);
+      expect(_state(tester).trips, isEmpty);
+      verifyNever(() => _repo.signOut());
+      verifyNever(() => _repo.closeLocalSession());
+    });
+
+    testWidgets('xoá ném lỗi bất ngờ: hộp thoại đóng, không kẹt', (tester) async {
+      _delete = () async => throw const FormatException();
+      await _open(tester);
+      await _openSettings(tester);
+      await _openDelete(tester);
+      await _confirmDelete(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.deleteAskTitle), findsNothing);
+      expect(find.byType(AccountDeleteScreen), findsOneWidget);
+      expect(find.text('Thử lại'), findsOneWidget);
+    });
+
+    testWidgets('xoá lỗi: giữ phiên, đọc lại tài khoản có làm mới token; đang thử lại thì không rời màn được',
+        (tester) async {
+      final retry = Completer<Result<DateTime?>>();
+      final answers = <Future<Result<DateTime?>> Function()>[
+        () async => const Err(ServerFailure()),
+        () => retry.future,
+      ];
+      _delete = () => answers.removeAt(0)();
+      await _open(tester);
+      await _openSettings(tester);
+      await _openDelete(tester);
+      await _confirmDelete(tester);
+      await tester.pumpAndSettle();
+      verify(() => _repo.fetchAccount(forceRefresh: true)).called(1);
+      expect(_launch.signedIn, isTrue);
+
+      await tester.ensureVisible(find.text('Thử lại'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Thử lại'));
+      await _beat(tester);
+      await tester.binding.handlePopRoute();
+      await _beat(tester);
+      expect(find.byType(AccountDeleteScreen), findsOneWidget);
+
+      retry.complete(const Ok(null));
+      await _beat(tester);
+      await _beat(tester);
+      expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+    });
+  });
+
+  group('TC-10 · hộp chờ', () {
+    for (final size in const [Size(360, 800), Size(393, 852), Size(400, 650), Size(430, 932)]) {
+      for (final dark in [false, true]) {
+        testWidgets('${size.width.toInt()}×${size.height.toInt()}, chữ 130%, ${dark ? 'tối' : 'sáng'}: không tràn',
+            (tester) async {
+          tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          final semantics = tester.ensureSemantics();
+          final pending = Completer<Result<DateTime?>>();
+          when(() => _repo.signOut()).thenAnswer((_) => pending.future);
+          _launch.darkMode = dark;
+          await _open(tester, size: size);
+          await _openSettings(tester);
+          await _signOut(tester);
+
+          expect(tester.takeException(), isNull);
+          expect(find.bySemanticsLabel(RegExp('Đang đăng xuất…')), findsOneWidget);
+          pending.complete(const Ok(null));
+          await tester.pumpAndSettle();
+          semantics.dispose();
+        });
+      }
+    }
+  });
+
+  group('TC-11 · hết phiên rồi đăng nhập lại', () {
+    Future<void> expireWithOptions(WidgetTester tester) async {
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      final state = _state(tester);
+      state.finishPlanning(_planning(state)
+        ..jobId = _jobId
+        ..done = true);
+      await _resume(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.authSessionExpired), findsOneWidget);
+    }
+
+    testWidgets('cùng email (khác hoa thường): phương án đang chờ còn, mở lại được', (tester) async {
+      await expireWithOptions(tester);
+      await _login(tester, 'A@Example.com', account: _account('A@Example.com', id: 'acc-$_a'));
+
+      await tester.tap(find.text(_jobReady));
+      await _beat(tester);
+      expect(find.byType(OptionsScreen), findsOneWidget);
+    });
+
+    testWidgets('khác email: không còn phương án của A', (tester) async {
+      await expireWithOptions(tester);
+      final container = _container(tester);
+      container.read(unclearSavesProvider(_tripId).notifier).add(_unclear());
+      container.read(itineraryNoticeProvider(_tripId).notifier).stillUnclear(_unclear());
+      container.read(recentPlaceSearchesProvider(_tripId).notifier).remember('Mỹ Khê');
+      await _login(tester, _b);
+      expect(find.text(_jobReady), findsNothing);
+      expect(_state(tester).results, isNull);
+      expect(container.read(unclearSavesProvider(_tripId)), isEmpty);
+      expect(container.read(itineraryNoticeProvider(_tripId)).unclear, isNull);
+      expect(container.read(recentPlaceSearchesProvider(_tripId)), isEmpty);
+    });
+
+    testWidgets('cùng email nhưng là tài khoản đăng ký lại (mã khác): không còn phương án của A', (tester) async {
+      await expireWithOptions(tester);
+      await _login(tester, _a, account: _account(_a, id: 'acc-moi'));
+      expect(find.text(_jobReady), findsNothing);
+      expect(_state(tester).results, isNull);
+    });
+
+    testWidgets('không biết email phiên cũ: dọn luôn', (tester) async {
+      _launch.email = null;
+      when(() => _repo.fetchAccount()).thenAnswer((_) async => const Err(OfflineFailure()));
+      await expireWithOptions(tester);
+      expect(_state(tester).results, isNull);
+    });
+
+    testWidgets('mã tài khoản đọc lại khác: dọn luôn', (tester) async {
+      _stubRefresh(() async => Ok(_account(_a, id: 'acc-khac')));
+      await _open(tester);
+      final state = _state(tester);
+      state.finishPlanning(_planning(state)..done = true);
+      await _resume(tester);
+      await tester.pumpAndSettle();
+      await _login(tester, _a);
+      expect(find.text(_jobReady), findsNothing);
+    });
+
+    testWidgets('hết phiên khi AI đang lên lịch: không còn dòng đang chạy, lên lịch chuyến khác được', (tester) async {
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      final state = _state(tester);
+      final jobs = _container(tester).read(planJobControllerProvider.notifier)..bind(app: state, notify: (_) {});
+      await jobs.start(tripId: _tripId, appJob: _planning(state));
+      await tester.pump();
+      expect(find.text(L10n.tripWaitingAi), findsOneWidget);
+      await _resume(tester);
+      await tester.pumpAndSettle();
+      await _login(tester, _a);
+
+      expect(find.text(L10n.tripWaitingAi), findsNothing);
+      expect(_state(tester).isPlanning, isFalse);
+      expect(_container(tester).read(planJobControllerProvider), isA<PlanIdle>());
+
+      _planner.onStart = () async => Ok(_job(PlanJobStatus.succeeded));
+      jobs.bind(app: _state(tester), notify: (_) {});
+      await jobs.start(tripId: '01900000-0000-7000-8000-0000000b0002', appJob: _planning(_state(tester)));
+      await tester.pumpAndSettle();
+      expect(find.text(_jobReady), findsOneWidget);
+    });
+  });
+}

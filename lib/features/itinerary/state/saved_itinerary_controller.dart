@@ -72,14 +72,15 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
     final records = ref.read(unclearSavesProvider(tripId).notifier);
     final firstSend = unclear != null && !records.contains(unclear);
     if (unclear != null) records.add(unclear);
+    final session = records.session;
     try {
       final result = await ref.read(itinerarySaveRepositoryProvider).saveActivities(tripId, draft);
       switch (result) {
         case Ok(:final value):
-          records.clear();
+          if (records.session == session) records.clear();
           if (ref.mounted) state = AsyncData(value);
         case Err(:final failure):
-          if (firstSend && !isOutcomeUnknown(failure)) records.remove(unclear);
+          if (firstSend && !isOutcomeUnknown(failure) && records.session == session) records.remove(unclear);
       }
       return result;
     } finally {
@@ -97,8 +98,16 @@ class UnclearSaves extends Notifier<List<UnclearSave>> {
 
   final String tripId;
 
+  /// Đổi mỗi khi danh sách bị xoá vì đăng xuất: `PUT` của phiên cũ về muộn không đụng vào bản ghi của phiên mới.
+  /// Không dùng `ref.mounted` được, vì Riverpod dùng lại đúng notifier này sau `invalidate`.
+  Object get session => _session;
+  var _session = Object();
+
   @override
-  List<UnclearSave> build() => const [];
+  List<UnclearSave> build() {
+    ref.onDispose(() => _session = Object());
+    return const [];
+  }
 
   bool contains(UnclearSave record) => state.contains(record);
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -7,11 +8,18 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/auth/data/auth_api.dart';
+import 'package:travel_connect/features/auth/data/dto/auth_dto.dart';
 import 'package:travel_connect/features/auth/data/remote_auth_repository.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/domain/identity_client.dart';
 
 class _MockIdentityClient extends Mock implements IdentityClient {}
+
+/// Máy chủ không bao giờ trả lời yêu cầu đăng xuất.
+class _HangingAuthApi extends Mock implements AuthApi {
+  @override
+  Future<Result<SignOutDto>> signOut() => Completer<Result<SignOutDto>>().future;
+}
 
 class _RecordingAdapter implements HttpClientAdapter {
   _RecordingAdapter(this.handler);
@@ -327,7 +335,109 @@ void main() {
       verify(() => identity.signOut()).called(1);
     });
 
+    group('signOut (§2.6, TASK-015 TC-02, TC-06)', () {
+      Map<String, Object?> error(String code) => {
+            'success': false,
+            'error': {'code': code, 'messageVi': 'Lỗi.'},
+          };
+
+      test('200: POST không body, không Idempotency-Key, trả thời điểm máy chủ thu hồi', () async {
+        final adapter = _RecordingAdapter(
+          (_, _) => _json({
+            'success': true,
+            'data': {'signedOutAt': '2026-12-25T03:00:00Z'},
+          }),
+        );
+
+        final result = await repo(adapter).signOut();
+
+        expect((result as Ok<DateTime?>).value, DateTime.utc(2026, 12, 25, 3));
+        final request = adapter.requests.single;
+        expect(request.method, 'POST');
+        expect(request.path, '/api/app/v1/account/sign-out');
+        expect(request.data, isNull);
+        expect(request.headers.containsKey('Idempotency-Key'), isFalse);
+        verify(() => identity.signOut()).called(1);
+      });
+
+      final unconfirmed = <String, ResponseBody Function()>{
+        '401 AUTH_TOKEN_EXPIRED': () => _json(error('AUTH_TOKEN_EXPIRED'), status: 401),
+        '500': () => _json(error('COMMON_INTERNAL_ERROR'), status: 500),
+        'mất mạng': () => throw DioException.connectionError(requestOptions: RequestOptions(), reason: 'mất mạng'),
+        '200 thiếu signedOutAt': () => _json({'success': true, 'data': <String, Object?>{}}),
+        '200 signedOutAt không phải ngày': () => _json({
+              'success': true,
+              'data': {'signedOutAt': 'hôm nay'},
+            }),
+      };
+      for (final MapEntry(key: name, value: answer) in unconfirmed.entries) {
+        test('$name: vẫn đóng phiên trên máy, trả Ok(null)', () async {
+          final adapter = _RecordingAdapter((_, _) => answer());
+
+          final result = await repo(adapter).signOut();
+
+          expect((result as Ok<DateTime?>).value, isNull);
+          expect(adapter.requests, hasLength(1));
+          verify(() => identity.signOut()).called(1);
+        });
+      }
+
+      test('SDK không đóng được phiên: Err, gọi lại được', () async {
+        var broken = true;
+        when(() => identity.signOut()).thenAnswer((_) async {
+          if (broken) throw StateError('SDK');
+        });
+        final target = repo(_RecordingAdapter((_, _) => _json(error('AUTH_SESSION_REVOKED'), status: 401)));
+
+        expect(await target.signOut(), isA<Err<DateTime?>>());
+        broken = false;
+        expect(await target.signOut(), isA<Ok<DateTime?>>());
+      });
+
+      testWidgets('máy chủ treo: sau 5 giây trả Ok(null), phiên trên máy đã đóng', (tester) async {
+        final api = _HangingAuthApi();
+        Result<DateTime?>? result;
+        unawaited(RemoteAuthRepository(api: api, identity: identity).signOut().then((r) => result = r));
+
+        await tester.pump(const Duration(milliseconds: 4900));
+        expect(result, isNull);
+        verifyNever(() => identity.signOut());
+        await tester.pump(const Duration(milliseconds: 200));
+        expect((result! as Ok<DateTime?>).value, isNull);
+        verify(() => identity.signOut()).called(1);
+      });
+
+      test('closeLocalSession chỉ đóng phiên trên máy; SDK lỗi thì Err', () async {
+        final adapter = _RecordingAdapter((_, _) => fail('không được gọi mạng'));
+
+        expect(await repo(adapter).closeLocalSession(), isA<Ok<void>>());
+        when(() => identity.signOut()).thenThrow(StateError('SDK'));
+        expect(await repo(adapter).closeLocalSession(), isA<Err<void>>());
+        expect(adapter.requests, isEmpty);
+      });
+    });
+
     group('deleteAccount (§2.9, BUG-008)', () {
+      for (final status in [200, 401]) {
+        test('$status mà SDK lỗi: tài khoản đã xoá nên vẫn Ok (TASK-015 TC-09)', () async {
+          when(() => identity.signOut()).thenThrow(StateError('SDK'));
+          final adapter = _RecordingAdapter(
+            (_, _) => status == 200
+                ? _json({
+                    'success': true,
+                    'data': {'deletedAt': '2026-12-22T09:00:00Z'},
+                  })
+                : _json({
+                    'success': false,
+                    'error': {'code': 'AUTH_TOKEN_INVALID', 'messageVi': 'Phiên đăng nhập không hợp lệ.'},
+                  }, status: 401),
+          );
+
+          expect(await repo(adapter).deleteAccount(), isA<Ok<DateTime?>>());
+          expect(adapter.requests.single.method, 'DELETE');
+        });
+      }
+
       test('200: gửi DELETE /me không Idempotency-Key, trả deletedAt và đăng xuất danh tính', () async {
         final adapter = _RecordingAdapter(
           (_, _) => _json({
@@ -361,6 +471,18 @@ void main() {
 
         expect(result, isA<Ok<DateTime?>>());
         expect((result as Ok<DateTime?>).value, isNull);
+        verify(() => identity.signOut()).called(1);
+      });
+
+      test('200 mà deletedAt không phải ngày: vẫn là đã xoá, không ném lỗi', () async {
+        final adapter = _RecordingAdapter(
+          (_, _) => _json({
+            'success': true,
+            'data': {'deletedAt': 'hôm nay'},
+          }),
+        );
+
+        expect(((await repo(adapter).deleteAccount()) as Ok<DateTime?>).value, isNull);
         verify(() => identity.signOut()).called(1);
       });
 

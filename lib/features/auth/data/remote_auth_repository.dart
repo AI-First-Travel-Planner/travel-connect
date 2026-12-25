@@ -33,6 +33,9 @@ class RemoteAuthRepository implements AuthRepository {
   static const _accountNotRegistered = 'ACCOUNT_NOT_REGISTERED';
   static const _tokenExpired = 'AUTH_TOKEN_EXPIRED';
 
+  /// Chờ máy chủ thu hồi phiên tối đa chừng này rồi đi tiếp (TASK-015 §11 A1).
+  static const _signOutWait = Duration(seconds: 5);
+
   @override
   Future<Result<LegalInfo>> fetchLegal() async {
     return switch (await _api.getLegal()) {
@@ -154,14 +157,23 @@ class RemoteAuthRepository implements AuthRepository {
 
   @override
   Future<Result<DateTime?>> signOut() async {
-    final result = await _api.signOut();
-    await _identity.signOut();
-    return switch (result) {
-      Ok(value: final dto) => Ok(DateTime.parse(dto.signedOutAt).toUtc()),
-      // contract §2.6: token đã hết hạn/thu hồi thì vẫn coi như đã đăng xuất.
-      Err(failure: UnauthenticatedFailure()) => const Ok(null),
-      Err(failure: final failure) => Err(failure),
-    };
+    // Máy chủ không xác nhận được thì vẫn đăng xuất trên máy; ID token cũ tự hết hạn.
+    final revoked = await _api.signOut().timeout(_signOutWait, onTimeout: () => const Err(NetworkFailure()));
+    if (await closeLocalSession() case Err(:final failure)) return Err(failure);
+    return Ok(switch (revoked) {
+      Ok(value: final dto) => DateTime.tryParse(dto.signedOutAt)?.toUtc(),
+      Err() => null,
+    });
+  }
+
+  @override
+  Future<Result<void>> closeLocalSession() async {
+    try {
+      await _identity.signOut();
+      return const Ok(null);
+    } catch (_) {
+      return const Err(ServerFailure());
+    }
   }
 
   @override
@@ -169,11 +181,12 @@ class RemoteAuthRepository implements AuthRepository {
     final result = await _api.deleteMe();
     switch (result) {
       case Ok(value: final dto):
-        await _identity.signOut();
-        return Ok(DateTime.parse(dto.deletedAt).toUtc());
+        // Tài khoản đã xoá: SDK lỗi cũng không đổi kết quả.
+        await closeLocalSession();
+        return Ok(DateTime.tryParse(dto.deletedAt)?.toUtc());
       // contract §2.9: mất kết nối rồi gọi lại nhận 401 vì danh tính đã xoá ⇒ coi là đã xoá, đăng xuất trên máy.
       case Err(failure: UnauthenticatedFailure()):
-        await _identity.signOut();
+        await closeLocalSession();
         return const Ok(null);
       case Err(failure: final failure):
         return Err(failure);

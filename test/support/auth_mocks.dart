@@ -16,6 +16,9 @@ class MockAuthRepository extends Mock implements AuthRepository {
   MockAuthRepository() {
     when(() => fetchAccount(forceRefresh: any(named: 'forceRefresh')))
         .thenAnswer((_) async => const Err(NetworkFailure()));
+    // Mọi đường kết thúc phiên đều đóng phiên thật (TASK-015).
+    when(() => signOut()).thenAnswer((_) async => const Ok(null));
+    when(() => closeLocalSession()).thenAnswer((_) async => const Ok(null));
   }
 }
 

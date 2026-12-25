@@ -142,7 +142,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       destructive: true,
     );
     if (ok != true || !mounted) return;
-    LaunchScope.maybeOf(context)?.onSignOut?.call();
+    final signOut = LaunchScope.maybeOf(context)?.signOut;
+    if (signOut == null) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final messenger = ScaffoldMessenger.of(context);
+    // Đăng xuất xong thì app đóng mọi màn, kể cả hộp chờ này.
+    showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const _SigningOutDialog());
+    if (await signOut()) return;
+    navigator.pop();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text(L10n.settingsSignOutFailed)));
   }
 
   @override
@@ -603,6 +613,30 @@ class _SwitchRow extends StatelessWidget {
       onTap: () => onChanged(!value),
       title: Text(title, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
       trailing: [Switch(value: value, onChanged: onChanged)],
+    );
+  }
+}
+
+/// Hộp chờ khi đang đăng xuất: không đóng được bằng Back hay chạm nền ngoài.
+class _SigningOutDialog extends StatelessWidget {
+  const _SigningOutDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      child: AlertDialog(
+        content: Semantics(
+          liveRegion: true,
+          child: Row(
+            children: [
+              const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+              const SizedBox(width: AppSpace.s4),
+              Expanded(child: Text(L10n.settingsSigningOut, style: AppTypography.bodyMd)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
