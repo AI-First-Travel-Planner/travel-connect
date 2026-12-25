@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -25,10 +25,9 @@ import 'rd63/rd63_fab_menu.dart';
 import 'rd63/rd63_sections.dart';
 import 'rd63/rd63_stop_row.dart';
 import 'rd63/rd63_widgets.dart';
+import 'rd58/rd58_flow.dart';
+import 'rd58/rd58_overlays.dart';
 import 'stop_detail_screen.dart';
-
-/// Khung chung của màn lịch từng ngày (RD-63), dùng cho hai lúc:
-/// [saved] = false là phương án đang xem/sửa (detail), true là lịch trình đã lưu (itinerary).
 class DayPlanView extends StatefulWidget {
   const DayPlanView({
     super.key,
@@ -57,12 +56,8 @@ class DayPlanView extends StatefulWidget {
   final DateTime start;
   final int people;
   final bool saved;
-
-  /// Bấm tab Lịch trình / Chi tiêu / Kỷ niệm / Ghi chú (chỉ lịch đã lưu).
   final ValueChanged<String>? onTabs;
   final String? coverKey;
-
-  /// Chọn lịch này / lên lịch lại từ màn đang xem phương án.
   final VoidCallback? onChoose;
   final VoidCallback? onRedo;
   final void Function(ItineraryEditor editor, List<PlanDay> days)? onEditorChanged;
@@ -70,13 +65,9 @@ class DayPlanView extends StatefulWidget {
   final bool bleed;
   final VoidCallback? onBack;
   final ValueChanged<String>? onBarAction;
-
-  /// Mở trợ lý La Cà cho chuyến đang xem (RD-28 trạng thái 28d).
   final VoidCallback? onAssistant;
 
   final bool mismatch;
-
-  /// Bộ sửa本地 của RD-63; khi null thì dựng từ [days].
   final ItineraryEditor? editor;
 
   @override
@@ -446,7 +437,7 @@ class DayPlanViewState extends State<DayPlanView>
       dayIndex: _day,
       canMove: _days.length > 1,
       onDirections: () => ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Chỉ đường: màn bản đồ (RD-56) sẽ làm ở bước bản đồ.')),
+        const SnackBar(content: Text(L10n.directionsMapPending)),
       ),
       onMoveDay: () => _moveStopSheet(s),
       onPin: () {
@@ -480,7 +471,35 @@ class DayPlanViewState extends State<DayPlanView>
       to: to,
       km: _editor.kmOf(from, to),
       onSelected: (mode) => _commit(() => from.leg = mode),
+      onSeeDetails: () => Rd58Flow(
+        context,
+        _editor,
+        _day,
+        AppScope.read(context).nextStopId,
+      ).showLeg(from, to, onDirections: () {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L10n.directionsMapPending)));
+      }),
     );
+  }
+
+  void _addMove() {
+    final stops = _current.stops;
+    final start = stops.isEmpty ? 480 : (stops.last.time + stops.last.length).clamp(0, 1320);
+    Rd58Flow(
+      context,
+      _editor,
+      _day,
+      AppScope.read(context).nextStopId,
+    ).addMove(start: start);
+  }
+
+  void _editMove(TripMove move) {
+    Rd58Flow(
+      context,
+      _editor,
+      _day,
+      AppScope.read(context).nextStopId,
+    ).editMove(move);
   }
 
   void _swapEatery(Stop s) {
@@ -654,7 +673,7 @@ class DayPlanViewState extends State<DayPlanView>
       case 'bed':
         _swapStay();
       case 'leg':
-        if (_current.stops.length > 1) _editLeg(_current.stops[0], _current.stops[1]);
+        _addMove();
       case 'tour':
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tìm tour: màn RD-19 sẽ làm ở bước sau.')));
       case 'pay':
@@ -849,6 +868,13 @@ class DayPlanViewState extends State<DayPlanView>
                             ],
                           ),
                         ),
+                        for (final m in day.moves)
+                          Rd58Overlays.moveRow(
+                            m,
+                            dayIndex: _day,
+                            stops: day.stops,
+                            onTap: () => _editMove(m),
+                          ),
                         if (day.stops.isEmpty)
                           Rd63EmptyDay(
                             saved: saved,
