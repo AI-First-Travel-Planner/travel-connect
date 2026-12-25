@@ -43,3 +43,11 @@
 - Kiểm sau sửa: `flutter analyze` sạch · `flutter test --coverage` 1417 đạt, 29 bỏ qua · toàn hệ 93,3%, bốn tệp màn chờ 100% ở lần đo trước khi sửa · `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
 - Còn thiếu: chạy tay một lượt thật trên máy thật, bản staging (phiếu §10), trước `/finish-task`.
 - Review lần 2, sau khi sửa: `Review: APPROVE`.
+
+## Đóng TASK-082 (25/12)
+- PRD AC-AI-19.2, AC-AI-19.4 đã đổi chữ (PR #92 đã merge), xong Q1 của phiếu.
+- Gộp `main` (`ab3ffad`), ghim spec `32f4b62`. Va chạm chỉ ở khối import của `test/trip_create_widget_test.dart`, giữ đủ hai bên.
+- Kiểm trên `ab3ffad`: `flutter analyze` sạch · `flutter test --coverage` 1604 đạt, 29 bỏ qua · toàn hệ 94,0%, tạo chuyến đi 96,3% · build APK dev debug và `check-android.sh devDebug` đạt.
+- Bốn tệp màn chờ và `plan_step.dart` 100%. `place_image.dart` 26/34 và `bootstrap.dart` 3/9, dưới mức 85% của phiếu: dòng thiếu là mã có từ trước, trừ một dòng gọi `registerLicense` lúc khởi động (hàm này có test riêng).
+- Review sau gộp: `Review: APPROVE`.
+- Còn thiếu: chạy tay một lượt thật trên máy thật, bản staging (phiếu §10). PR để nháp tới khi có kết quả.
