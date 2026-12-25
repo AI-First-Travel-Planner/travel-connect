@@ -32,3 +32,12 @@ Ghi nhận: Sang chốt 25/12/2026.
 ## Task-review
 - Lần 1 (25/12, tự chấm, không chấm độc lập): cả ba PASS. Đã sửa trong lúc chấm: 102 sót test "Quyền riêng tư, Người đã chặn mở đúng màn"; 101 thiếu câu lỗi `COMMUNITY_PROFILE_NOT_FOUND`.
 - Ngân sách: 101 có 19 tệp, 3 endpoint, 4 FR · 102 có 21 tệp, 2 endpoint, 4 FR · 103 có 12 tệp, 1 endpoint, 4 FR. Làm nối tiếp 101 → 102 → 103 vì chung tệp.
+
+## TASK-101 · Người đã chặn (RD-47e)
+- RD-47e đọc `GET /community/me/blocks` (20 người một trang), bỏ chặn bằng `DELETE`, hoàn tác bằng `PUT`. Không còn đọc `AppState`.
+- Dòng chỉ mất khi máy chủ xác nhận. Mỗi lúc một thao tác; hoàn tác đợi thao tác đang chạy xong rồi đọc lại danh sách.
+- `COMMUNITY_PROFILE_NOT_FOUND` khi bỏ chặn: bỏ dòng, không có Hoàn tác.
+- Test cũ "e: bỏ chặn từng người" đổi theo Type B đã duyệt (phiếu §10).
+- `build_runner` 2.17.2 lỗi ở bước biên dịch AOT trên máy này, phải thêm `--force-jit`. Dùng `--build-filter` khi chưa có `.dart_tool/build` thì nó xoá các tệp sinh khác; đã khôi phục từ git.
+- Review lần 1: cần sửa. Đã sửa cả 6 góp ý, có test tái hiện: Thử lại hiện đang tải; hoàn tác sau khi rời rồi mở lại màn; trang cũ không ghi đè; báo bỏ chặn không đợi trang sau; lọc trùng trang đầu; context của dòng.
+- Review lần 2: APPROVE. Kiểm sau rebase lên e249319: `flutter test --coverage` 1758 xanh, 31 bỏ qua; coverage toàn hệ 94,2%, tạo chuyến đi 96,4%, hồ sơ 93,8%; `flutter analyze` sạch. Spec ghim c063a82.
