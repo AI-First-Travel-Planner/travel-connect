@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/widgets/app_button.dart';
 import 'package:travel_connect/core/widgets/time_wheel_dialog.dart';
+import 'package:travel_connect/features/itinerary/presentation/activity_detail_sheets.dart';
 
 int? _result;
 bool _closed = false;
@@ -82,6 +83,28 @@ void main() {
     expect(_done(tester).onPressed, isNotNull);
 
     await tester.drag(_hour(), const Offset(0, -timeWheelItemExtent));
+    await tester.pumpAndSettle();
+
+    expect(_done(tester).onPressed, isNull);
+  });
+
+  testWidgets('AC-12 · RD-57: hoạt động 90 phút không chọn được giờ kết thúc quá nửa đêm', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showActivityTimePicker(context, initial: 21 * 60 + 30, length: 90),
+            child: const Text('Mở'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Mở'));
+    await tester.pumpAndSettle();
+    expect(_done(tester).onPressed, isNotNull);
+
+    await tester.drag(find.byKey(const Key('activity-hour-wheel')), const Offset(0, -activityWheelItemExtent));
     await tester.pumpAndSettle();
 
     expect(_done(tester).onPressed, isNull);

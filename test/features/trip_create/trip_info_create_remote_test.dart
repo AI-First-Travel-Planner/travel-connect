@@ -331,7 +331,8 @@ void main() {
       final adapter = await open(tester, draft());
       await _tap(tester, find.widgetWithText(AppButton, L10n.saveForLater));
       final body = adapter.posts.single.data as Map;
-      expect((body['departureTime'], body['returnTime']), (null, null));
+      expect(body, containsPair('departureTime', null));
+      expect(body, containsPair('returnTime', null));
     });
 
     testWidgets('TC-03 · chỉ một giờ', (tester) async {

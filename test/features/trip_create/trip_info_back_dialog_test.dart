@@ -218,6 +218,18 @@ void main() {
     expect(find.text(_title), findsOneWidget);
   });
 
+  testWidgets('TASK-099 AC-10 · chuyến trên máy chủ chỉ đổi giờ: hỏi', (tester) async {
+    await _open(tester, const TripInfoScreen.server(tripId: 'trip-1'));
+    await _tap(tester, find.text('Giờ đi và về'));
+    await _tap(tester, _inSheet(find.text('Giờ đi')));
+    await _tap(tester, _inDialog(find.text('Xong')));
+    await _tap(tester, _inSheet(find.widgetWithText(AppButton, 'Xong')));
+
+    await _back(tester);
+
+    expect(find.text(_title), findsOneWidget);
+  });
+
   testWidgets('TASK-099 TC-22 · chuyến chỉ có trong phiên: không có dòng "Giờ đi và về"', (tester) async {
     final trip = Trip(
       id: 9,
