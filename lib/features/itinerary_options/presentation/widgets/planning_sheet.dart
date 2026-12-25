@@ -12,8 +12,8 @@ import '../../../../core/models/models.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/app_widgets.dart';
-import '../../../../core/widgets/place_image.dart';
 import '../../domain/plan_step.dart';
+import 'planning_backdrop.dart';
 import 'planning_route.dart';
 
 /// Tờ trắng bo góc trên ở đáy màn chờ. Cao theo nội dung, hết chỗ thì cuộn.
@@ -273,11 +273,11 @@ class _TripInputs extends StatelessWidget {
 
 /// Lượt đã xong: thẻ phương án xoè ra và nút mở RD-62.
 class PlanningDoneContent extends StatelessWidget {
-  const PlanningDoneContent({super.key, required this.count, required this.photo, required this.onOpen});
+  const PlanningDoneContent({super.key, required this.count, required this.photos, required this.onOpen});
 
   /// 1 đến 3; `null` khi máy chủ không trả số hợp lệ.
   final int? count;
-  final String? photo;
+  final List<String> photos;
   final VoidCallback onOpen;
 
   @override
@@ -297,7 +297,7 @@ class PlanningDoneContent extends StatelessWidget {
               key: const ValueKey('planning-fan'),
               behavior: HitTestBehavior.opaque,
               onTap: onOpen,
-              child: _Fan(count: count, photo: photo),
+              child: _Fan(count: count, photos: photos),
             ),
           ),
         ],
@@ -314,10 +314,10 @@ class PlanningDoneContent extends StatelessWidget {
 
 /// Cụm thẻ đánh số, bật lên lần lượt cách nhau 90 ms.
 class _Fan extends StatefulWidget {
-  const _Fan({required this.count, required this.photo});
+  const _Fan({required this.count, required this.photos});
 
   final int count;
-  final String? photo;
+  final List<String> photos;
 
   @override
   State<_Fan> createState() => _FanState();
@@ -334,7 +334,7 @@ class _FanState extends State<_Fan> with SingleTickerProviderStateMixin {
     [(-92.0, 6.0, -10.0), (0.0, -6.0, 0.0), (92.0, 6.0, 10.0)],
   ];
 
-  /// Ba thẻ cùng ảnh nên mỗi thẻ giữ một góc ảnh.
+  /// Khi lặp ảnh, mỗi thẻ giữ một góc khác nhau.
   static const _crops = [Alignment(-0.76, 0), Alignment(0.04, 0), Alignment(0.84, 0)];
 
   late final int _totalMs = _cardMs + _gapMs * (widget.count - 1);
@@ -397,7 +397,7 @@ class _FanState extends State<_Fan> with SingleTickerProviderStateMixin {
   }
 
   Widget _card(int i) {
-    final photo = widget.photo;
+    final photos = widget.photos;
     return Container(
       width: 128,
       height: 164,
@@ -412,7 +412,7 @@ class _FanState extends State<_Fan> with SingleTickerProviderStateMixin {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (photo == null)
+            if (photos.isEmpty)
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -423,7 +423,11 @@ class _FanState extends State<_Fan> with SingleTickerProviderStateMixin {
                 ),
               )
             else
-              PlaceImage(name: photo, alignment: _crops[i]),
+              PlanningImage(
+                photo: photos[i % photos.length],
+                step: i + 1,
+                alignment: photos.length < widget.count ? _crops[i] : Alignment.center,
+              ),
             Positioned(
               left: AppSpace.s3,
               bottom: AppSpace.s3,

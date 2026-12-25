@@ -16,6 +16,7 @@ import '../../../core/widgets/place_image.dart';
 import '../domain/plan_step.dart';
 import '../state/plan_job_controller.dart';
 import 'options_screen.dart';
+import 'widgets/planning_backdrop.dart';
 import 'widgets/planning_hero.dart';
 import 'widgets/planning_sheet.dart';
 
@@ -179,8 +180,9 @@ class _PlanningScreenState extends State<PlanningScreen> {
   Widget build(BuildContext context) {
     final trip = _job.trip;
     final draft = _job.draft;
-    final photo = trip.destinations.isEmpty ? null : PlaceImage.photoKeyOf(trip.destinations.first.name);
-    final view = _view(context, photo);
+    final names = trip.destinations.map((place) => place.name).toList();
+    final view = _view(context, names);
+    final state = _real;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -195,7 +197,12 @@ class _PlanningScreenState extends State<PlanningScreen> {
             children: [
               LayoutId(
                 id: _Slot.photo,
-                child: PlanningPhoto(photo: photo, faded: view.faded),
+                child: PlanningBackdrop(
+                  names: names,
+                  step: _step,
+                  running: _inProgress && !(state is PlanRunning && state.offline),
+                  faded: view.faded,
+                ),
               ),
               LayoutId(
                 id: _Slot.sheet,
@@ -222,14 +229,14 @@ class _PlanningScreenState extends State<PlanningScreen> {
   }
 
   /// Tư thế La Cà và nội dung tờ trắng theo trạng thái lượt (TASK-082 §4).
-  _View _view(BuildContext context, String? photo) {
+  _View _view(BuildContext context, List<String> names) {
     final l10n = context.l10n;
     return switch (_real) {
       PlanSucceeded(:final optionCount) => _View(
         PlanningPose.happy,
         PlanningDoneContent(
           count: optionCount != null && optionCount >= 1 && optionCount <= 3 ? optionCount : null,
-          photo: photo,
+          photos: names.map(PlaceImage.photosOf).firstWhere((keys) => keys.isNotEmpty, orElse: () => const []),
           onOpen: _openOptions,
         ),
       ),

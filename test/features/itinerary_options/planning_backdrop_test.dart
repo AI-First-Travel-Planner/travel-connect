@@ -49,7 +49,7 @@ PlanJob job([PlanJobStatus status = PlanJobStatus.running]) => PlanJob(
 );
 
 /// Máy chủ giả: mỗi lần hỏi trả [reply] hiện tại.
-class _Planner implements PlannerRepository {
+class FakePlanner implements PlannerRepository {
   Result<PlanJob> reply = Ok(job());
   @override
   Future<Result<PlanJob>> start(String tripId, {required String idempotencyKey}) async => Ok(job());
@@ -58,7 +58,7 @@ class _Planner implements PlannerRepository {
 }
 
 /// Màn RD-61 thật với chuyến gồm [names].
-Future<_Planner> openScreen(
+Future<FakePlanner> openScreen(
   WidgetTester t,
   List<String> names, {
   Size size = const Size(360, 780),
@@ -69,7 +69,7 @@ Future<_Planner> openScreen(
   t.platformDispatcher.textScaleFactorTestValue = text;
   addTearDown(t.view.reset);
   addTearDown(t.platformDispatcher.clearAllTestValues);
-  final planner = _Planner();
+  final planner = FakePlanner();
   await t.pumpWidget(
     ProviderScope(
       overrides: [plannerRepositoryProvider.overrideWithValue(planner)],
