@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
@@ -326,6 +327,7 @@ Future<void> _applySuggested(WidgetTester tester) async {
   await _tap(tester, find.widgetWithText(AppButton, L10n.orderUse));
 }
 
+const _askPeople = 'Chuyến đi có bao nhiêu người?';
 const _timesReversed = 'Đi trong ngày thì giờ về phải sau giờ đi.';
 
 /// Dòng "Giờ đi và về" của RD-31.
@@ -346,6 +348,119 @@ Future<void> _openTimes(WidgetTester tester) => _tap(tester, find.text('Giờ đ
 Future<void> _doneTimes(WidgetTester tester) => _tap(tester, _inSheet(find.widgetWithText(AppButton, 'Xong')));
 
 void main() {
+  group('TASK-100 · hỏi số người trước khi lên lịch, chuyến trên máy chủ', () {
+    _Server server({FutureOr<ResponseBody> Function(RequestOptions)? patch}) =>
+        _Server(get: (_) => _ok(_trip(people: null)), patch: patch ?? (_) => _ok(_trip(version: 5, people: null)));
+
+    Future<void> tapPlan(WidgetTester tester) => _tap(tester, find.widgetWithText(AppButton, L10n.homePlan));
+
+    testWidgets('TC-11 · chọn 2: một PATCH có số người, xong mới mở màn chờ đúng id', (tester) async {
+      final rig = await _pump(tester, server(patch: (_) => _ok(_trip(version: 5, people: 2))));
+      await tapPlan(tester);
+      expect(find.text(_askPeople), findsOneWidget);
+      expect(rig.adapter.patches, isEmpty);
+
+      await _tapNoSettle(tester, _inSheet(find.text('Lên lịch')));
+      expect(rig.adapter.patches.single.data, {'version': 4, 'travelerCount': 2});
+      expect(tester.widget<PlanningScreen>(find.byType(PlanningScreen)).serverTripId, _tripId);
+      expect(rig.planStarts, [(_tripId, 1)]);
+    });
+
+    testWidgets('§6 · đã đổi ngân sách rồi chọn 2: một PATCH gồm mọi thay đổi', (tester) async {
+      final rig = await _pump(tester, server(patch: (_) => _ok(_trip(version: 5, people: 2, budget: 12000000))));
+      await _setBudget(tester, '12000000');
+      await tapPlan(tester);
+      await _tapNoSettle(tester, _inSheet(find.text('Lên lịch')));
+      expect(rig.adapter.patches.single.data, {'version': 4, 'budgetVnd': 12000000, 'travelerCount': 2});
+      expect(rig.planStarts, [(_tripId, 1)]);
+    });
+
+    testWidgets('TC-12 · "Bỏ qua" khi chưa sửa gì: không PATCH, mở màn chờ', (tester) async {
+      final rig = await _pump(tester, server());
+      await tapPlan(tester);
+      await _tapNoSettle(tester, _inSheet(find.text('Bỏ qua')));
+      expect(rig.adapter.patches, isEmpty);
+      expect(rig.planStarts, [(_tripId, 0)]);
+      expect(find.byType(PlanningScreen), findsOneWidget);
+    });
+
+    testWidgets('TC-12 · "Bỏ qua" khi đã đổi ngân sách: PATCH chỉ có version và budgetVnd', (tester) async {
+      final rig = await _pump(tester, server(patch: (_) => _ok(_trip(version: 5, people: null, budget: 12000000))));
+      await _setBudget(tester, '12000000');
+      await tapPlan(tester);
+      await _tapNoSettle(tester, _inSheet(find.text('Bỏ qua')));
+      expect(rig.adapter.patches.single.data, {'version': 4, 'budgetVnd': 12000000});
+      expect(rig.planStarts, [(_tripId, 1)]);
+    });
+
+    testWidgets('TC-13 · PATCH trả 409: hộp "Tải lại", không mở màn chờ', (tester) async {
+      final rig = await _pump(
+        tester,
+        server(patch: (_) => _error('TRIP_VERSION_CONFLICT', 409, message: _conflict)),
+      );
+      await tapPlan(tester);
+      await _tap(tester, _inSheet(find.text('Lên lịch')));
+      expect(_inDialog(find.text(_conflict)), findsOneWidget);
+      expect(_inDialog(find.text('Tải lại')), findsOneWidget);
+      expect(find.byType(PlanningScreen), findsNothing);
+      expect(rig.planStarts, isEmpty);
+    });
+
+    testWidgets('TC-06 · "Lưu thay đổi": một PATCH, không hỏi', (tester) async {
+      final rig = await _pump(tester, server());
+      await _setBudget(tester, '12000000');
+      await _save(tester);
+      expect(find.text(_askPeople), findsNothing);
+      expect(rig.adapter.patches, hasLength(1));
+      expect(find.byType(TripInfoScreen), findsNothing);
+    });
+
+    testWidgets('TC-07 · AI đang lên lịch chuyến khác: báo đợi, không hỏi, không PATCH', (tester) async {
+      final rig = await _pump(tester, server());
+      rig.state.running = PlanningJob(draft: TripDraft(), trip: rig.state.previewTrip(TripDraft()));
+      await tapPlan(tester);
+      expect(find.text(L10n.planningOtherTrip), findsOneWidget);
+      expect(find.text(_askPeople), findsNothing);
+      expect(rig.adapter.patches, isEmpty);
+      expect(find.byType(PlanningScreen), findsNothing);
+    });
+
+    testWidgets('TC-14 · đang tải: không có nút lên lịch, không có tấm', (tester) async {
+      final pending = Completer<ResponseBody>();
+      await _pump(tester, _Server(get: (_) => pending.future), open: false);
+      await _tapNoSettle(tester, find.text('Mở'));
+      expect(find.byType(TripInfoScreen), findsOneWidget);
+      expect(find.text(L10n.homePlan), findsNothing);
+      expect(find.text(_askPeople), findsNothing);
+      pending.complete(_ok(_trip()));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('§6 · 404 trong lúc tấm mở: đóng cả tấm và màn, không gửi gì', (tester) async {
+      var gone = false;
+      final rig = await _pump(
+        tester,
+        _Server(get: (_) => gone ? _error('TRIP_NOT_FOUND', 404) : _ok(_trip(people: null))),
+      );
+      await tapPlan(tester);
+      expect(find.text(_askPeople), findsOneWidget);
+
+      gone = true;
+      ProviderScope.containerOf(
+        tester.element(find.byType(TripInfoScreen)),
+        listen: false,
+      ).invalidate(tripEditControllerProvider(_tripId));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_askPeople), findsNothing);
+      expect(find.byType(TripInfoScreen), findsNothing);
+      expect(find.text('Mở'), findsOneWidget);
+      expect(find.text('Không tìm thấy chuyến đi.'), findsOneWidget);
+      expect(rig.adapter.patches, isEmpty);
+      expect(rig.planStarts, isEmpty);
+    });
+  });
+
   group('TASK-099 · giờ đi và về, chuyến trên máy chủ', () {
     Finder inRow(String text) => find.descendant(of: _timeRow(), matching: find.text(text));
 

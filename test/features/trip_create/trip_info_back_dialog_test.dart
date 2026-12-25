@@ -296,7 +296,8 @@ void main() {
     await _tap(tester, find.text(L10n.chooseDates));
     final now = DateTime.now();
     await pickTripDates(tester, now.add(const Duration(days: 1)), now.add(const Duration(days: 2)));
-    await tester.tap(find.widgetWithText(AppButton, L10n.homePlan));
+    await _tap(tester, find.widgetWithText(AppButton, L10n.homePlan));
+    await tester.tap(find.text(L10n.introSkip));
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
