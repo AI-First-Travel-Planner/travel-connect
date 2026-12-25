@@ -2290,6 +2290,150 @@ abstract class AppLocalizations {
   /// **'Lên lịch với AI'**
   String get adjustTripSubmit;
 
+  /// RD-63 mục menu chuyến và tiêu đề tấm RD-16 · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất lịch trình'**
+  String get itineraryMenuExport;
+
+  /// RD-16, RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảng lịch trình'**
+  String get exportTableTitle;
+
+  /// RD-16 · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'PDF như bảng tính: từng ngày, giờ, điểm dừng, chi phí. Để xem lại hoặc gửi cho bạn đồng hành.'**
+  String get exportTableHint;
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gồm chi phí ước tính'**
+  String get exportIncludeCost;
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tắt nếu chỉ cần ngày giờ và điểm dừng'**
+  String get exportIncludeCostHint;
+
+  /// RD-16b nhãn trình đọc màn hình · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trước bảng lịch trình'**
+  String get exportPreviewLabel;
+
+  /// RD-16b đầu trang · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình {name}'**
+  String exportDocumentTitle(String name);
+
+  /// RD-16b đầu trang · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} người'**
+  String exportPeople(int count);
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ'**
+  String get exportColumnTime;
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm dừng'**
+  String get exportColumnStop;
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí ước tính'**
+  String get exportColumnCost;
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày {index} · {date}'**
+  String exportDay(int index, String date);
+
+  /// RD-16b nguồn xác nhận 0 đ · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Miễn phí'**
+  String get exportFree;
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng ước tính {amount}'**
+  String exportTotal(String amount);
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Một số điểm dừng chưa có giá chi tiết.'**
+  String get exportSomePricesMissing;
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã cộng {amount} dự phòng.'**
+  String exportContingency(String amount);
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi'**
+  String get exportSend;
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải PDF'**
+  String get exportDownloadPdf;
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tạo PDF…'**
+  String get exportCreatingPdf;
+
+  /// RD-16b · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu \"{fileName}\".'**
+  String exportSaved(String fileName);
+
+  /// RD-16c · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi bảng lịch trình'**
+  String get exportSendTitle;
+
+  /// RD-16c · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ứng dụng khác'**
+  String get exportOtherApp;
+
+  /// RD-16c · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở bảng chia sẻ của điện thoại'**
+  String get exportOtherAppHint;
+
+  /// RD-16c · TASK-041.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mở bảng chia sẻ của điện thoại.'**
+  String get exportShareOpened;
+
   /// RD-63 · TASK-096.
   ///
   /// In vi, this message translates to:

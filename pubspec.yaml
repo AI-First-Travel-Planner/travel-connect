@@ -50,6 +50,10 @@ dependencies:
   google_sign_in: 7.2.0
   # Cờ khởi động không nhạy cảm (BUG-009). Ghim bản cụ thể, không dùng ^.
   shared_preferences: 2.5.6
+  # Xuất bảng lịch trình (TASK-041). Chỉ import trong lib/core/export/. Ghim bản cụ thể, không dùng ^.
+  pdf: 3.14.0
+  share_plus: 13.3.1
+  path_provider: 2.1.7
 
 dev_dependencies:
   flutter_test:
@@ -100,6 +104,8 @@ flutter:
     - assets/fonts/phosphor/LICENSE.txt
     # Giấy phép OFL của phông Phudu (AppTypography.registerLicense).
     - assets/fonts/phudu/OFL.txt
+    # Phông của tệp PDF (TASK-041): nạp bằng rootBundle, không khai ở `fonts:` vì giao diện app không dùng.
+    - assets/fonts/be_vietnam_pro/
 
   # Icon Phosphor cùng bộ với prototype; chép font từ phosphor_flutter 2.1.0 vì gói đó
   # không biên dịch được trên Flutter đang ghim. Chỉ import qua lib/core/design_system/tokens/app_icons.dart.
