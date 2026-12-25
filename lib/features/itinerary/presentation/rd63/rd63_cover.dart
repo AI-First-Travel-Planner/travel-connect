@@ -91,7 +91,7 @@ class Rd63Cover extends StatelessWidget {
             child: Opacity(
               opacity: (1 - collapse).clamp(0, 1),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -99,7 +99,7 @@ class Rd63Cover extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Expanded(
+                        Flexible(
                           child: Text.rich(
                             TextSpan(
                               text: city,
@@ -114,7 +114,7 @@ class Rd63Cover extends StatelessWidget {
                               ],
                             ),
                             key: const ValueKey('coverTitle63'),
-                            maxLines: 2,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.titleXl.copyWith(
                               color: AppColors.onPrimary,
@@ -261,7 +261,7 @@ class Rd63Cover extends StatelessWidget {
             right: 0,
             top: 0,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(4, top + 4, 6, 0),
+              padding: EdgeInsets.fromLTRB(4, top + 4, 4, 0),
               child: Row(
                 children: [
                   _round(
@@ -271,21 +271,22 @@ class Rd63Cover extends StatelessWidget {
                     past: past,
                     onTap: onBack,
                   ),
-                  const Spacer(),
-                  AnimatedOpacity(
-                    opacity: past ? 1 : 0,
-                    duration: AppMotion.fast,
-                    child: Text(
-                      city,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodyMd.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+Expanded(
+                    child: AnimatedOpacity(
+                      opacity: past ? 1 : 0,
+                      duration: AppMotion.fast,
+                      child: Text(
+                        city,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.bodyMd.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
                   ),
-                  const Spacer(),
                   if (onAssistant != null)
                     _round(
                       key: const ValueKey('coverAssistant'),

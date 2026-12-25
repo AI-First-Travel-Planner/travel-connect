@@ -10,6 +10,7 @@ import '../core/models/notice.dart';
 import '../core/models/travel_profile.dart';
 import '../core/utils/format.dart';
 import '../features/assistant/data/assistant_data.dart';
+import '../features/itinerary/presentation/rd63/rd63_editor.dart';
 import '../features/itinerary_options/data/mock_planner.dart';
 
 /// Trạng thái chung của app trong một phiên chạy: các chuyến, lượt AI đang chạy
@@ -49,6 +50,24 @@ class AppState extends ChangeNotifier {
   }
 
   /// Theo dõi / bỏ theo dõi một người ở tấm người theo dõi (RD-36).
+  void syncItinerary(Trip trip, ItineraryEditor editor) {
+    if (!identical(trip.days, editor.days)) {
+      trip.days
+        ..clear()
+        ..addAll(editor.days);
+    }
+    trip.ideas
+      ..clear()
+      ..addAll(editor.ideas);
+    trip.spare
+      ..clear()
+      ..addAll(editor.spare);
+    trip.desc = editor.desc;
+    trip.stayIndex = editor.stayIndex;
+    nextStopId = editor.nextStopId;
+    if (trips.contains(trip)) notifyListeners();
+  }
+
   void toggleFollow(String name) {
     if (!me.following.remove(name)) me.following.add(name);
     notifyListeners();

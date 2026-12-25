@@ -187,7 +187,7 @@ class Rd63Sections extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PlaceImage(name: card.photo, width: 150, height: 112, borderRadius: AppRadius.lg),
+                PlaceImage(name: card.photo, width: 150, height: 96, borderRadius: AppRadius.lg),
                 const SizedBox(height: AppSpace.s2),
                 Text(card.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
                 Text('${card.rating.toStringAsFixed(1)} ★ · ${card.distance}', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),

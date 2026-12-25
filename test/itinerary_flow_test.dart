@@ -127,13 +127,15 @@ void main() {
       expect(find.byType(DayPlanView), findsOneWidget);
       expect(find.text(L10n.tabsItinerary), findsOneWidget);
 
-      Future<void> reopen(String tab) async {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpWidget(_host(ItineraryScreen(trip: trip), state: state));
-        await _tap(tester, find.text(tab));
-      }
+    Future<void> reopen(String tab) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_host(ItineraryScreen(trip: trip), state: state));
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+    }
 
-      await _tap(tester, find.text(L10n.tabsSpend));
+      await tester.tap(find.text(L10n.tabsSpend));
+      await tester.pumpAndSettle();
       expect(find.text('Đã chi (ước tính)'), findsOneWidget);
       expect(find.text('Chưa có ngân sách cho chuyến này'), findsOneWidget);
 
@@ -167,7 +169,8 @@ void main() {
       final trip = _tripWithPlan(state, budget: 1000);
       await tester.pumpWidget(_host(ItineraryScreen(trip: trip), state: state));
 
-      await _tap(tester, find.text(L10n.tabsSpend));
+      await tester.tap(find.text(L10n.tabsSpend));
+      await tester.pumpAndSettle();
       expect(find.textContaining('Đã hết ngân sách'), findsOneWidget);
       expect(find.text('Đã dùng hết ngân sách của chuyến đi.'), findsOneWidget);
     });
@@ -296,11 +299,14 @@ void main() {
       await _tap(tester, find.text(L10n.addDayAfter));
       await _tap(tester, find.text('${L10n.dayN} 3').first);
 
-      // Ngày mới chưa có hoạt động: thêm một hoạt động từ gợi ý.
+      // Ngày mới chưa có hoạt động: thêm một hoạt động qua menu nút cộng (RD-63).
       expect(find.text(L10n.emptyDay), findsOneWidget);
-      await _tap(tester, find.textContaining(L10n.addActivity).first);
-      expect(find.text('Cà phê ven sông'), findsOneWidget);
-      await _tap(tester, find.text('Cà phê ven sông'));
+      await _tap(tester, find.byKey(const ValueKey('fab63')));
+      await _tap(tester, find.text(L10n.attraction));
+      expect(find.text('Địa điểm mới'), findsWidgets);
+      expect(find.byKey(const ValueKey('addStopSubmit')), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, 'Cà phê ven sông');
+      await _tap(tester, find.byKey(const ValueKey('addStopSubmit')));
       expect(find.text('Cà phê ven sông'), findsOneWidget);
     });
 
@@ -314,12 +320,19 @@ void main() {
       expect(find.text(L10n.startTime), findsOneWidget);
 
       await _tap(tester, find.byIcon(Icons.push_pin));
-      await _tap(tester, find.byIcon(Icons.add).first);
+      await _tap(tester, find.byTooltip('${L10n.up} ${L10n.startTime}'));
       await _tap(tester, find.byIcon(Icons.close).last);
 
       await _tap(tester, find.text(stopName).first);
       await _tap(tester, find.byIcon(Icons.delete_outline).last);
-      expect(find.text('Đã xoá'), findsOneWidget);
+      expect(find.text(L10n.deleteActivity), findsOneWidget);
+      await tester.tap(find.widgetWithText(AppButton, L10n.delete).last);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: find.byKey(const ValueKey('stops63')), matching: find.text(stopName)),
+        findsNothing,
+      );
+      expect(find.text(L10n.delete), findsWidgets);
     });
   });
 
@@ -723,12 +736,26 @@ void main() {
 
       expect(find.text(L10n.tripPlanMismatch), findsNothing);
       await _tap(tester, find.text(L10n.dates));
-      final now = DateTime.now();
-      Finder dayOf(DateTime d) => find.descendant(of: find.byType(BottomSheet), matching: find.byWidgetPredicate((w) => w is Semantics && (w.properties.label ?? '') == 'Ngày ${d.day} tháng ${d.month} năm ${d.year}'));
-      await tester.tap(dayOf(now));
-      await tester.pumpAndSettle();
-      await tester.tap(dayOf(now.add(const Duration(days: 1))));
-      await tester.pumpAndSettle();
+      Future<void> tapDay(DateTime d) async {
+        final month = find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Tháng ${d.month}, ${d.year}'),
+        );
+        var guard = 0;
+        while (month.evaluate().isEmpty && guard++ < 14) {
+          await _tap(tester, find.byIcon(Icons.chevron_right).last);
+        }
+        await tester.tap(find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byWidgetPredicate(
+            (w) => w is Semantics && (w.properties.label ?? '') == 'Ngày ${d.day} tháng ${d.month} năm ${d.year}',
+          ),
+        ));
+        await tester.pumpAndSettle();
+      }
+      final tripStart = trip.start;
+      await tapDay(tripStart.add(const Duration(days: 2)));
+      await tapDay(tripStart.add(const Duration(days: 3)));
       await _tap(tester, find.widgetWithText(AppButton, L10n.dateChooseDays(2)));
       expect(find.text(L10n.tripPlanMismatch), findsOneWidget);
     });

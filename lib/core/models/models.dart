@@ -1,4 +1,4 @@
-/// Mô hình dữ liệu dùng chung giữa các feature (điểm đến, bản nháp chuyến, lịch trình).
+﻿/// Mô hình dữ liệu dùng chung giữa các feature (điểm đến, bản nháp chuyến, lịch trình).
 /// Prototype: `man-31.js`, `man-62.js`, `man-63.js`, `man-11.js`.
 library;
 
@@ -162,6 +162,10 @@ class Stop {
     this.entryFee,
     this.leg,
     this.type,
+    this.openHours,
+    this.budget,
+    this.backups = const [],
+    this.memos = const [],
   });
 
   final int id;
@@ -178,6 +182,11 @@ class Stop {
 
   /// Loại địa điểm người dùng chọn (chỉ số trong danh sách loại của màn thêm nơi).
   int? type;
+  (int, int)? openHours;
+  int? budget;
+  List<String> backups;
+  List<String> memos;
+  List<TripExpense> expenses = [];
 
   Stop clone() => Stop(
         id: id,
@@ -192,7 +201,22 @@ class Stop {
         entryFee: entryFee,
         leg: leg,
         type: type,
-      );
+        openHours: openHours,
+        budget: budget,
+        backups: backups,
+        memos: memos,
+      )..expenses.addAll(expenses);
+}
+
+/// Một khoản chi ghi cho một hoạt động (tab Chi tiêu của chuyến đi, RD-22 / RD-57h).
+class TripExpense {
+  TripExpense({required this.amount, required this.note, this.dayIndex});
+
+  final int amount;
+  final String note;
+  final int? dayIndex;
+
+  TripExpense clone() => TripExpense(amount: amount, note: note, dayIndex: dayIndex);
 }
 
 /// Một ngày của lịch trình.

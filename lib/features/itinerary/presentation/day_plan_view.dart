@@ -25,6 +25,7 @@ import 'rd63/rd63_fab_menu.dart';
 import 'rd63/rd63_sections.dart';
 import 'rd63/rd63_stop_row.dart';
 import 'rd63/rd63_widgets.dart';
+import 'stop_detail_screen.dart';
 
 /// Khung chung của màn lịch từng ngày (RD-63), dùng cho hai lúc:
 /// [saved] = false là phương án đang xem/sửa (detail), true là lịch trình đã lưu (itinerary).
@@ -394,17 +395,37 @@ class DayPlanViewState extends State<DayPlanView>
       ));
   }
 
-  void _editStop(Stop s) {
-    final dayIndex = _day;
-    Rd63EditSheets.editStop(
-      context,
-      editor: _editor,
-      stop: s,
-      dayIndex: dayIndex,
-      warningsOf: (x) => _editor.warnings(x, _editor.dayAt(_day).stops),
-      commit: _commit,
-      onDeleted: () => _confirmDeleteStop(s, dayIndex),
+  Future<void> _editStop(Stop s) async {
+    if (!widget.saved) {
+      Rd63EditSheets.editStop(
+        context,
+        editor: _editor,
+        stop: s,
+        dayIndex: _day,
+        warningsOf: (x) => _editor.warnings(x, _editor.dayAt(_day).stops),
+        commit: _commit,
+        onDeleted: () => _confirmDeleteStop(s, _day),
+      );
+      return;
+    }
+    final app = AppScope.read(context);
+    final trip = app.trips.where((t) => identical(t.days, _days)).firstOrNull ?? app.trips.firstOrNull;
+    if (trip == null) return;
+    final scrollOffset = _scroll.hasClients ? _scroll.offset : 0.0;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => StopDetailScreen(
+          trip: trip,
+          dayIndex: _day,
+          stopId: s.id,
+        ),
+      ),
     );
+    if (!mounted) return;
+    if (_scroll.hasClients) {
+      _scroll.jumpTo(scrollOffset.clamp(0.0, _scroll.position.maxScrollExtent));
+    }
+    setState(() {});
   }
 
   Future<void> _confirmDeleteStop(Stop s, int dayIndex) async {
@@ -414,6 +435,7 @@ class DayPlanViewState extends State<DayPlanView>
     final at = old.indexOf(s);
     if (at < 0) return;
     _commit(() => old.removeAt(at));
+    if (mounted) Navigator.of(context).pop();
     _undoToast(L10n.delete, () => _commit(() => old.insert(at, s)));
   }
 
@@ -670,13 +692,13 @@ class DayPlanViewState extends State<DayPlanView>
       final kind = result.args.kind == StopKind.eat || result.placeType == 0 ? StopKind.eat : ItineraryEditor.kindOfType(result.placeType);
       final stop = Stop(
         id: _editor.allocateId(),
-        name: result.args.name,
+        name: result.note.isNotEmpty ? result.note : result.args.name,
         time: result.time,
         length: result.length,
         kind: kind,
         address: ItineraryMockData.addressOf(result.args.name, _editor.city),
         mine: true,
-        note: result.note.isEmpty ? null : result.note,
+        note: result.args.name != 'Địa điểm mới' && result.note.isNotEmpty ? null : result.note,
         type: result.placeType,
       );
       _editor.addStop(stop, result.dayIndex);
@@ -901,6 +923,7 @@ class DayPlanViewState extends State<DayPlanView>
                             SnackBar(content: Text('$label: màn danh sách sẽ làm ở bước sau.')),
                           ),
                         ),
+                        const SizedBox(height: 160),
                       ]),
                     ),
                   ],

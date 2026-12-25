@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../core/models/models.dart';
+import '../../../core/utils/format.dart';
 
 class PlaceCard {
   const PlaceCard({
@@ -278,6 +279,59 @@ abstract final class ItineraryMockData {
       if (p.name == name) return p.photo;
     }
     return null;
+  }
+
+  /// Điểm đánh giá của nơi có trong bảng mô tả của prototype (RATE của man-57.js).
+  static (double, String)? ratingOf(String name) {
+    for (final list in [...hot.values, ...near.values, ...eats.values]) {
+      for (final p in list) {
+        if (p.name == name) return (p.rating, p.reviews);
+      }
+    }
+    for (final list in tours.values) {
+      for (final p in list) {
+        if (p.name == name) return (p.rating, p.reviews);
+      }
+    }
+    return null;
+  }
+
+  /// Giá tour theo bảng TOUR của prototype (PRICE19), dùng khi chưa có ngân sách riêng.
+  static int? tourPriceOf(String name) {
+    for (final list in tours.values) {
+      for (final p in list) {
+        if (p.name == name) return p.price;
+      }
+    }
+    return null;
+  }
+
+  /// Tour có trang nhà cung cấp để mở (TINFO.web của man-19.js).
+  static bool hasProviderPage(String name) =>
+      tours.values.expand((x) => x).any((p) => p.name == name);
+
+  /// Nơi dự phòng / gợi ý thay thế quanh thành phố (alt57 của man-57.js).
+  static const closePlaces = <String, List<(String, String)>>{
+    'Hội An': [
+      ('Làng gốm Thanh Hà', 'Cách 3 km'),
+      ('Làng rau Trà Quế', 'Cách 3,5 km'),
+      ('Biển An Bàng', 'Cách 5 km'),
+    ],
+  };
+
+  static List<(String, String)> backupOptions(String city, {required bool isEatery, required Set<String> used}) {
+    final nearby = closePlaces[city] ?? const <(String, String)>[];
+    final spots = [
+      ...hot[city] ?? const <PlaceCard>[],
+      ...near[city] ?? const <PlaceCard>[],
+    ].map((p) => (p.name, 'Cách ${p.distance}, ${p.rating} điểm'));
+    final eateries = [
+      ...(eatOptions(city)).map((o) => (o.name, '${o.distance}, ${money(o.priceVnd)}')),
+      ...eats[city]?.map((p) => (p.name, 'Cách ${p.distance}, ${p.rating} điểm')) ?? const <(String, String)>[],
+    ];
+    return [...(isEatery ? eateries : [...nearby, ...spots, ...eateries])]
+        .where((x) => !used.contains(x.$1))
+        .toList();
   }
 
   static String legLabel(LegMode m) => switch (m) {

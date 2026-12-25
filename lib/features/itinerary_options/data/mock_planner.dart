@@ -1,4 +1,4 @@
-import 'dart:math';
+﻿import 'dart:math';
 
 import '../../../core/models/models.dart';
 import '../../../core/utils/format.dart';
@@ -114,6 +114,7 @@ class MockPlanner {
             length: 60,
             kind: StopKind.eat,
             address: e.$2,
+            openHours: (390, 1260),
           ));
         } else {
           final s = daySpots[min(k ~/ 2, daySpots.length - 1)];
@@ -124,6 +125,7 @@ class MockPlanner {
             length: slow ? 150 : 120,
             kind: StopKind.spot,
             address: s.$2,
+            openHours: (420, 1050),
             entryFee: s.$3,
           ));
         }

@@ -63,7 +63,7 @@ class ItineraryEditor {
       ];
 
   List<String> _openHoursWarning(Stop s) {
-    final open = ItineraryMockData.openHoursOf(s.name);
+    final open = s.openHours;
     if (open == null) return [L10n.noOpenHoursShort];
     final (from, to) = open;
     if (s.time < from || s.time + s.length > to) {
@@ -73,7 +73,7 @@ class ItineraryEditor {
   }
 
   int? freeTime(Stop s, List<Stop> day, {int step = 15}) {
-    final open = ItineraryMockData.openHoursOf(s.name);
+    final open = s.openHours;
     final low = open == null ? 360 : open.$1;
     final high = open == null ? 1320 : open.$2 - s.length;
     if (high < low) return null;

@@ -525,7 +525,7 @@ void main() {
       final scroll = find.byKey(const ValueKey('mainScroll63'));
       await tester.drag(scroll, const Offset(0, -4000));
       await tester.pumpAndSettle();
-      final nearby = tester.getRect(find.text('4.6 ★ · 2 km').last);
+      final nearby = tester.getRect(find.text('Mọi người hay đến').last);
       expect(nearby.bottom, lessThan(mascot.top), reason: 'nội dung cuối vẫn bị cụm nút che');
     });
 

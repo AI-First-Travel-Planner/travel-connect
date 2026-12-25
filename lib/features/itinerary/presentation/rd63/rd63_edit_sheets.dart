@@ -438,10 +438,12 @@ class _EditStopSheetState extends State<_EditStopSheet> {
         s.pinned != _draft.pinned ||
         selectedDay != oldDay;
     widget.commit(() {
-      if (widget.ideaIndex != null)
+      if (widget.ideaIndex != null) {
         widget.editor.removeIdeaAt(widget.ideaIndex!);
-      if (widget.spareIndex != null)
+      }
+      if (widget.spareIndex != null) {
         widget.editor.removeSpareAt(widget.spareIndex!);
+      }
       if (selectedDay != oldDay && inPlan) {
         widget.editor.moveStopToDay(s, oldDay, selectedDay);
       }

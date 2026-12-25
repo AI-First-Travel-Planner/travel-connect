@@ -72,7 +72,7 @@ Future<Rd63AddResult?> showRd63AddSheet(
       initialTime: startMinutes,
       noteController: noteController,
     ),
-  ).whenComplete(noteController.dispose);
+  );
 }
 
 class _AddStopSheet extends StatefulWidget {
@@ -328,6 +328,7 @@ class _AddStopSheetState extends State<_AddStopSheet> {
             ),
           ),
           AppButton(
+            key: const ValueKey('addStopSubmit'),
             label: L10n.addToTrip,
             block: true,
             onPressed: (_mode == 0 && _length <= 0) ? null : _submit,
