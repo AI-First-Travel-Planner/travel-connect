@@ -205,6 +205,32 @@ void main() {
     expect(state.trips.single.budget, 3000000, reason: '"Bỏ" không lưu');
   });
 
+  testWidgets('TASK-099 TC-18 · chuyến mới chỉ đổi giờ: hỏi', (tester) async {
+    await _open(tester, TripInfoScreen(initialDraft: _fullDraft()));
+    await _tap(tester, find.text('Giờ đi và về'));
+    await _tap(tester, _inSheet(find.text('Giờ đi')));
+    await _tap(tester, _inDialog(find.text('Xong')));
+    await _tap(tester, _inSheet(find.widgetWithText(AppButton, 'Xong')));
+    expect(find.text('Đi 08:00'), findsOneWidget);
+
+    await _back(tester);
+
+    expect(find.text(_title), findsOneWidget);
+  });
+
+  testWidgets('TASK-099 TC-22 · chuyến chỉ có trong phiên: không có dòng "Giờ đi và về"', (tester) async {
+    final trip = Trip(
+      id: 9,
+      destinations: const [_daNang],
+      start: DateTime(2027, 1, 10),
+      end: DateTime(2027, 1, 12),
+      budget: 3000000,
+    );
+    await _open(tester, TripInfoScreen(existingTrip: trip), state: AppState()..trips.add(trip));
+    expect(find.text(L10n.people), findsOneWidget);
+    expect(find.text('Giờ đi và về'), findsNothing);
+  });
+
   testWidgets('TC-17 · chuyến trên máy chủ đã sửa: hỏi', (tester) async {
     await _open(tester, const TripInfoScreen.server(tripId: 'trip-1'));
     await _setBudget(tester, '12000000');
