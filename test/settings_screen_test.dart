@@ -30,10 +30,12 @@ import 'package:travel_connect/features/profile/presentation/offline_screen.dart
 import 'package:travel_connect/features/profile/presentation/profile_screen.dart';
 import 'package:travel_connect/features/profile/presentation/privacy_screen.dart';
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
+import 'package:travel_connect/features/profile/state/blocked_people_controller.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/profile/state/travel_profile_controller.dart';
 
 import 'support/auth_mocks.dart';
+import 'support/fake_blocked_people_repository.dart';
 
 class _Host extends StatefulWidget {
   const _Host({required this.store, required this.state, required this.home});
@@ -107,6 +109,7 @@ Trip _trip(AppState state, String city) {
 Widget _withProfile(Widget app) => ProviderScope(
       overrides: [
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+        blockedPeopleRepositoryProvider.overrideWithValue(FakeBlockedPeopleRepository()),
         travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
       ],
       retry: (_, _) => null,

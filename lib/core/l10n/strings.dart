@@ -740,6 +740,7 @@ abstract final class L10n {
   static const privacyBlockedNone = 'Bạn chưa chặn ai';
   static const privacyBlockedNote = 'Bạn và người đã chặn không thấy trang, bài và không nhắn tin cho nhau.';
   static const privacyUnblock = 'Bỏ chặn';
+  static String privacyUnblockPerson(String name) => '$privacyUnblock $name';
   static const privacyUnblocked = 'Đã bỏ chặn ';
   static const privacyBlockedToast = 'Đã bỏ chặn';
   static const policySections = [

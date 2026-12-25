@@ -15,11 +15,14 @@ import '../../features/itinerary_options/data/remote_plan_options_repository.dar
 import '../../features/itinerary_options/data/remote_planner_repository.dart';
 import '../../features/itinerary_options/state/plan_job_controller.dart';
 import '../../features/itinerary_options/state/plan_options_controller.dart';
+import '../../features/profile/data/blocked_people_api.dart';
 import '../../features/profile/data/community_profile_api.dart';
+import '../../features/profile/data/remote_blocked_people_repository.dart';
 import '../../features/profile/data/remote_profile_repository.dart';
 import '../../features/profile/data/remote_travel_profile_repository.dart';
 import '../../features/profile/data/travel_profile_api.dart';
 import '../../features/profile/state/account_deletion.dart';
+import '../../features/profile/state/blocked_people_controller.dart';
 import '../../features/profile/state/my_profile_controller.dart';
 import '../../features/profile/state/profile_display_name.dart';
 import '../../features/profile/state/travel_profile_controller.dart';
@@ -134,6 +137,11 @@ final _profileOverride = profileRepositoryProvider.overrideWith(
   (ref) => RemoteProfileRepository(api: CommunityProfileApi(ref.watch(apiClientProvider))),
 );
 
+/// Người đã chặn (RD-47e) đọc và bỏ chặn qua `travel-backend` ở mọi bản (TASK-101, community-api v0.1.3).
+final _blockedPeopleOverride = blockedPeopleRepositoryProvider.overrideWith(
+  (ref) => RemoteBlockedPeopleRepository(api: BlockedPeopleApi(ref.watch(apiClientProvider))),
+);
+
 /// Tên chào ở Trang chủ (BUG-012) lấy từ hồ sơ của feature `profile`; nối ở đây để `core` không import feature.
 final displayNameOverride = accountDisplayNameProvider.overrideWith((ref) => ref.watch(profileDisplayNameProvider));
 
@@ -187,6 +195,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,
+      _blockedPeopleOverride,
       displayNameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
@@ -208,6 +217,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,
+      _blockedPeopleOverride,
       displayNameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
