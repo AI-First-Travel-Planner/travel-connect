@@ -19,14 +19,7 @@ const _expenseCategoryIcons = <IconData>[
   Icons.receipt_long_outlined,
 ];
 
-const _expenseCategoryColors = <Color>[
-  Color(0xFFB3400F),
-  Color(0xFF0862D2),
-  Color(0xFF7A3FA8),
-  Color(0xFF16703F),
-  Color(0xFFA3195B),
-  Color(0xFF6B5200),
-];
+const _expenseCategoryColors = AppExpenseColors.values;
 
 abstract final class Rd57Overlays {
   static Future<T?> open<T>(BuildContext context, Widget child) => showAppSheet<T>(

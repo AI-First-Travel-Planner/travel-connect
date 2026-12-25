@@ -157,3 +157,14 @@ abstract final class AppColors {
   static Color get focus => _current.focus;
   static List<Color> get mapDay => _current.mapDay;
 }
+
+abstract final class AppExpenseColors {
+  static const values = <Color>[
+    Color(0xFFB3400F),
+    Color(0xFF0862D2),
+    Color(0xFF7A3FA8),
+    Color(0xFF16703F),
+    Color(0xFFA3195B),
+    Color(0xFF6B5200),
+  ];
+}
