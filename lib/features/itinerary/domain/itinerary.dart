@@ -2,6 +2,7 @@
 /// Giờ trong ngày lưu bằng số phút sau nửa đêm; thiếu dữ liệu giữ là `null` hoặc [DataStatus.unknown], không đổi thành 0.
 library;
 
+import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/shared/trip_cost/domain/cost_estimate.dart';
 
 /// `Activity.kind` và `Place.type`. Giá trị lạ từ máy chủ thành [unknown] (README §1.1).
@@ -23,11 +24,20 @@ enum LegScope { intracity, intercity }
 enum WarningType { timeOverlap, outsideOpeningHours, openingHoursUnknown, unknown }
 
 class Itinerary {
-  const Itinerary({required this.tripId, required this.version, required this.days, this.costEstimate});
+  const Itinerary({
+    required this.tripId,
+    required this.version,
+    required this.days,
+    this.lodgingOptions = const {},
+    this.costEstimate,
+  });
 
   final String tripId;
   final int version;
   final List<ItineraryDay> days;
+
+  /// Chỗ ở gợi ý theo `destinationId`, đã xếp theo thứ hạng.
+  final Map<String, List<StayChoice>> lodgingOptions;
 
   /// `null` khi máy chủ chưa gửi chi phí.
   final CostEstimate? costEstimate;
@@ -47,6 +57,7 @@ class Itinerary {
         tripId: tripId,
         version: version ?? this.version,
         days: days ?? this.days,
+        lodgingOptions: lodgingOptions,
         costEstimate: costEstimate,
       );
 }
@@ -58,6 +69,7 @@ class ItineraryDay {
     required this.destinationId,
     required this.activities,
     required this.legs,
+    this.diningOptions = const [],
   });
 
   final DateTime date;
@@ -68,12 +80,16 @@ class ItineraryDay {
   final List<ItineraryActivity> activities;
   final List<ItineraryLeg> legs;
 
+  /// Quán ăn gợi ý của ngày, đã xếp theo thứ hạng; không phải hoạt động có giờ.
+  final List<StayChoice> diningOptions;
+
   ItineraryDay copyWith({List<ItineraryActivity>? activities, List<ItineraryLeg>? legs}) => ItineraryDay(
         date: date,
         dayIndex: dayIndex,
         destinationId: destinationId,
         activities: activities ?? this.activities,
         legs: legs ?? this.legs,
+        diningOptions: diningOptions,
       );
 }
 
