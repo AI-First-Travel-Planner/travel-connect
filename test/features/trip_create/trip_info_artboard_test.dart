@@ -215,10 +215,38 @@ void main() {
     expect(tester.widget<Text>(find.text('Sa Pa')).style?.color, AppColors.onPrimaryContainer);
   });
 
+  testWidgets('TASK-099 TC-24 · 360×640, chữ 130%: dòng giờ có câu báo không tràn, cao ≥48dp', (tester) async {
+    await _pump(
+      tester,
+      home: TripInfoScreen(
+        initialDraft: TripDraft(
+          destinations: const [_hue],
+          start: DateTime(2027, 1, 10),
+          end: DateTime(2027, 1, 10),
+          budget: 12000000,
+          goTime: 1080,
+          backTime: 480,
+        ),
+      ),
+      size: const Size(360, 640),
+      textScale: 1.3,
+    );
+    final error = find.text('Đi trong ngày thì giờ về phải sau giờ đi.');
+    await tester.scrollUntilVisible(
+      error,
+      80,
+      scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,
+    );
+    expect(find.text('Đi 18:00, Về 08:00'), findsOneWidget);
+    expect(find.byIcon(AppIcons.clock), findsOneWidget);
+    expect(tester.getSize(_tile(L10n.goBackTime)).height, greaterThanOrEqualTo(48));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('AC6: 360×640, chữ 130%: màn và các tấm trượt không tràn', (tester) async {
     await _pump(tester, places: const [_hue, _nhaTrang], size: const Size(360, 640), textScale: 1.3);
     final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
-    for (final row in [L10n.budgetWholeTrip, L10n.people, L10n.interests, L10n.transport]) {
+    for (final row in [L10n.budgetWholeTrip, L10n.people, L10n.goBackTime, L10n.interests, L10n.transport]) {
       await tester.scrollUntilVisible(find.text(row), 80, scrollable: list);
       await tester.ensureVisible(find.text(row));
       await tester.pumpAndSettle();

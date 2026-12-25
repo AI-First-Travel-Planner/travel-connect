@@ -52,6 +52,39 @@ void main() {
     expect(_ready(tripInputFromDraft(draft, const [])).travelerCount, 3);
   });
 
+  test('TASK-099 TC-10 · giờ đi, giờ về đổi thành HH:mm; chưa chọn thì null', () {
+    final both = _draft([_catalog[1]])
+      ..goTime = 450
+      ..backTime = 1080;
+    final input = _ready(tripInputFromDraft(both, const []));
+    expect((input.departureTime, input.returnTime), ('07:30', '18:00'));
+
+    final early = _ready(tripInputFromDraft(_draft([_catalog[1]])..goTime = 5, const []));
+    expect((early.departureTime, early.returnTime), ('00:05', null));
+  });
+
+  group('TASK-099 · giờ ngược trong ngày', () {
+    TripDraft draft(int days, int? go, int? back) => TripDraft(
+      start: DateTime(2026, 12, 1),
+      end: DateTime(2026, 12, days),
+      goTime: go,
+      backTime: back,
+    );
+
+    test('trong ngày: về bằng hoặc trước giờ đi là ngược', () {
+      expect(hasReversedTimes(draft(1, 540, 540)), isTrue);
+      expect(hasReversedTimes(draft(1, 540, 535)), isTrue);
+      expect(hasReversedTimes(draft(1, 540, 545)), isFalse);
+    });
+
+    test('từ hai ngày, thiếu một giờ hoặc chưa có ngày: không ngược', () {
+      expect(hasReversedTimes(draft(2, 1080, 480)), isFalse);
+      expect(hasReversedTimes(draft(1, 1080, null)), isFalse);
+      expect(hasReversedTimes(draft(1, null, 480)), isFalse);
+      expect(hasReversedTimes(TripDraft(goTime: 1080, backTime: 480)), isFalse);
+    });
+  });
+
   test('TC-02 · "Đà Nẵng" không id (từ câu kể) lấy id theo danh mục §2.1', () {
     const fromPrompt = Destination(name: 'Đà Nẵng', province: 'Đà Nẵng');
     final input = _ready(tripInputFromDraft(_draft([fromPrompt, _catalog[2]]), _catalog));

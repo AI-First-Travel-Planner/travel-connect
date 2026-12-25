@@ -129,6 +129,8 @@ Map<String, dynamic> _trip({
   Map<String, dynamic>? planning,
   int from = 10,
   int to = 12,
+  String? go = '07:30',
+  String? back = '18:00',
 }) => {
   'id': _tripId,
   'version': version,
@@ -142,8 +144,8 @@ Map<String, dynamic> _trip({
   'calendarDays': to - from + 1,
   'timezone': 'Asia/Ho_Chi_Minh',
   'budgetVnd': budget,
-  'departureTime': '07:30',
-  'returnTime': '18:00',
+  'departureTime': go,
+  'returnTime': back,
   'travelerCount': people,
   'interests': ['food', 'culture_history'],
   'preferredTransport': 'motorbike',
@@ -324,7 +326,118 @@ Future<void> _applySuggested(WidgetTester tester) async {
   await _tap(tester, find.widgetWithText(AppButton, L10n.orderUse));
 }
 
+const _timesReversed = 'Đi trong ngày thì giờ về phải sau giờ đi.';
+
+/// Dòng "Giờ đi và về" của RD-31.
+Finder _timeRow() => find.ancestor(of: find.text('Giờ đi và về'), matching: find.byType(InkWell)).first;
+
+/// Đang mở tấm "Giờ đi và về": chọn [hour]:[minute] cho dòng [row].
+Future<void> _pickTime(WidgetTester tester, String row, int hour, int minute) async {
+  await _tap(tester, _inSheet(find.text(row)));
+  for (final (key, item) in [('time-hour-wheel', hour), ('time-minute-wheel', minute ~/ 5)]) {
+    final wheel = tester.widget<ListWheelScrollView>(find.byKey(Key(key)));
+    (wheel.controller! as FixedExtentScrollController).jumpToItem(item);
+    await tester.pumpAndSettle();
+  }
+  await _tap(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Xong')));
+}
+
+Future<void> _openTimes(WidgetTester tester) => _tap(tester, find.text('Giờ đi và về'));
+Future<void> _doneTimes(WidgetTester tester) => _tap(tester, _inSheet(find.widgetWithText(AppButton, 'Xong')));
+
 void main() {
+  group('TASK-099 · giờ đi và về, chuyến trên máy chủ', () {
+    Finder inRow(String text) => find.descendant(of: _timeRow(), matching: find.text(text));
+
+    testWidgets('TC-15 · còn phương án chờ, đổi giờ đi: không hỏi, một PATCH chỉ có version và departureTime', (tester) async {
+      final rig = await _pump(tester, _Server(get: (_) => _ok(_trip(planning: _running))));
+      expect(inRow('Đi 07:30, Về 18:00'), findsOneWidget);
+      await _openTimes(tester);
+      await _pickTime(tester, 'Giờ đi', 9, 0);
+      await _doneTimes(tester);
+      await _save(tester);
+
+      expect(find.text(_discardTitle), findsNothing);
+      expect(rig.adapter.patches.single.data, {'version': 4, 'departureTime': '09:00'});
+      expect(find.text('Đã lưu'), findsOneWidget);
+    });
+
+    testWidgets('AC-8 · xoá giờ về ở chuyến đã có lịch: gửi null, không báo lịch chưa khớp', (tester) async {
+      final rig = await _pump(tester, _Server(get: (_) => _ok(_trip(hasItinerary: true))));
+      await _openTimes(tester);
+      await _tap(tester, find.byTooltip('Xoá giờ về'));
+      await _doneTimes(tester);
+      expect(find.text(_mismatch), findsNothing);
+      await _save(tester);
+      expect(rig.adapter.patches.single.data, {'version': 4, 'returnTime': null});
+    });
+
+    for (final hasItinerary in [false, true]) {
+      testWidgets('TC-16 · tải về đã ngược giờ, đổi ngân sách, ${hasItinerary ? 'đã' : 'chưa'} có lịch: chặn tới khi sửa giờ', (tester) async {
+        final trip = _trip(hasItinerary: hasItinerary, from: 10, to: 10, go: '18:00', back: '08:00')
+          ..['destinations'] = [
+            {'destinationId': _daNang, 'name': 'Đà Nẵng', 'order': 1},
+          ];
+        final rig = await _pump(tester, _Server(get: (_) => _ok(trip)));
+        await _setBudget(tester, '12000000');
+
+        expect(inRow(_timesReversed), findsOneWidget);
+        if (hasItinerary) {
+          expect(_button(tester, L10n.saveChanges).onPressed, isNull);
+        } else {
+          expect(_button(tester, L10n.homePlan).onPressed, isNull);
+          expect(find.text(L10n.saveChanges), findsNothing);
+        }
+
+        await _openTimes(tester);
+        await _pickTime(tester, 'Giờ về', 20, 0);
+        await _doneTimes(tester);
+        expect(find.text(_timesReversed), findsNothing);
+        await _save(tester);
+        expect(rig.adapter.patches.single.data, {'version': 4, 'budgetVnd': 12000000, 'returnTime': '20:00'});
+      });
+    }
+
+    testWidgets('TC-17 · 07:32 từ máy chủ: "Huỷ" ở bảng rồi "Xong" ở tấm thì không có thay đổi', (tester) async {
+      await _pump(tester, _Server(get: (_) => _ok(_trip(go: '07:32', back: null))));
+      expect(inRow('Đi 07:32'), findsOneWidget);
+      await _openTimes(tester);
+      await _tap(tester, _inSheet(find.text('Giờ đi')));
+      await _tap(tester, _inDialog(find.text('Huỷ')));
+      await _doneTimes(tester);
+      expect(inRow('Đi 07:32'), findsOneWidget);
+      expect(find.text(L10n.saveChanges), findsNothing);
+    });
+
+    testWidgets('TC-21 · đang tải: chưa có dòng "Giờ đi và về"', (tester) async {
+      final pending = Completer<ResponseBody>();
+      await _pump(tester, _Server(get: (_) => pending.future), open: false);
+      await _tapNoSettle(tester, find.text('Mở'));
+      expect(find.byType(Skeleton), findsOneWidget);
+      expect(find.text('Giờ đi và về'), findsNothing);
+      pending.complete(_ok(_trip()));
+      await tester.pumpAndSettle();
+      expect(find.text('Giờ đi và về'), findsOneWidget);
+    });
+
+    testWidgets('409 rồi "Tải lại": hai giờ lấy theo bản mới', (tester) async {
+      var reads = 0;
+      await _pump(
+        tester,
+        _Server(
+          get: (_) => ++reads == 1 ? _ok(_trip()) : _ok(_trip(version: 5, go: '10:15', back: null)),
+          patch: (_) => _error('TRIP_VERSION_CONFLICT', 409, message: _conflict),
+        ),
+      );
+      await _openTimes(tester);
+      await _pickTime(tester, 'Giờ đi', 9, 0);
+      await _doneTimes(tester);
+      await _save(tester);
+      await _tap(tester, _inDialog(find.text('Tải lại')));
+      expect(inRow('Đi 10:15'), findsOneWidget);
+    });
+  });
+
   group('TASK-083 · thứ tự điểm đến trên chuyến đã có', () {
     testWidgets('TC-18 · đã có lịch: gọi bằng train, áp đề xuất hiện cảnh báo rồi một PATCH đúng body', (tester) async {
       final order = _swapOrder();
