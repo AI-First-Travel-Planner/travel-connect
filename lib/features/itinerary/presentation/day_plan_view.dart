@@ -16,7 +16,9 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../trip_export/presentation/export_sheet.dart';
 import '../domain/itinerary_save.dart';
+import '../domain/itinerary_sheet_mapper.dart';
 import '../state/activity_detail_controller.dart';
 import '../state/add_to_itinerary_controller.dart';
 import '../state/saved_itinerary_controller.dart';
@@ -541,6 +543,20 @@ class DayPlanViewState extends State<DayPlanView> {
 
   void _openAskLaCa() => _openPlaceholder('RD-28', context.l10n.itineraryAskLaCa);
 
+  /// Xuất lịch đang xem (TASK-041): chụp một lần từ lịch đã đọc, không gọi thêm API.
+  Future<void> _openExport() async {
+    final l10n = context.l10n;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final itinerary = container.read(savedItineraryProvider(widget.tripId!)).value;
+    if (itinerary == null || itinerary.days.isEmpty) {
+      _snack(l10n.stateErrorMessage);
+      return;
+    }
+    // RD-63 truyền nhãn "chưa xác định" khi thiếu nơi đến.
+    final city = widget.city == l10n.notDetermined ? null : widget.city;
+    await showExportSheet(context, itinerarySheetFrom(itinerary, title: widget.title, city: city));
+  }
+
   /// Menu ba chấm của chuyến (TASK-052 §11 Q1): mục chưa có màn mở màn chờ; "Quản lý chuyến đi" chỉ có khi
   /// có [DayPlanView.onManageTrip].
   Future<void> _openTripMenu(BuildContext anchor) async {
@@ -563,6 +579,7 @@ class DayPlanViewState extends State<DayPlanView> {
         PopupMenuItem(value: 'RD-14', child: Text(l10n.itineraryMenuShare)),
         PopupMenuItem(value: 'RD-13', child: Text(l10n.itineraryMenuMembers)),
         if (manage != null) PopupMenuItem(value: 'RD-31', child: Text(l10n.itineraryMenuManage)),
+        if (_canAdd && _days.isNotEmpty) PopupMenuItem(value: 'RD-16', child: Text(l10n.itineraryMenuExport)),
       ],
     );
     if (!mounted) return;
@@ -583,6 +600,8 @@ class DayPlanViewState extends State<DayPlanView> {
         _openPlaceholder('RD-13', l10n.itineraryMenuMembers);
       case 'RD-31':
         manage?.call();
+      case 'RD-16':
+        await _openExport();
     }
   }
 

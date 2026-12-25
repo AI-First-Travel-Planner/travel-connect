@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/export/pdf_document_builder.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/shared/trip_cost/domain/cost_estimate.dart';
-import 'package:travel_connect/core/shared/trip_export/domain/itinerary_sheet.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_sheet_mapper.dart';
 import 'package:travel_connect/features/trip_export/presentation/itinerary_table_screen.dart';

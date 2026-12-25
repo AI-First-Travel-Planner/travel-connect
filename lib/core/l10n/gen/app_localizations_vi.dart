@@ -1343,4 +1343,90 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get adjustTripSubmit => 'Lên lịch với AI';
+
+  @override
+  String get itineraryMenuExport => 'Xuất lịch trình';
+
+  @override
+  String get exportTableTitle => 'Bảng lịch trình';
+
+  @override
+  String get exportTableHint =>
+      'PDF như bảng tính: từng ngày, giờ, điểm dừng, chi phí. Để xem lại hoặc gửi cho bạn đồng hành.';
+
+  @override
+  String get exportIncludeCost => 'Gồm chi phí ước tính';
+
+  @override
+  String get exportIncludeCostHint => 'Tắt nếu chỉ cần ngày giờ và điểm dừng';
+
+  @override
+  String get exportPreviewLabel => 'Xem trước bảng lịch trình';
+
+  @override
+  String exportDocumentTitle(String name) {
+    return 'Lịch trình $name';
+  }
+
+  @override
+  String exportPeople(int count) {
+    return '$count người';
+  }
+
+  @override
+  String get exportColumnTime => 'Giờ';
+
+  @override
+  String get exportColumnStop => 'Điểm dừng';
+
+  @override
+  String get exportColumnCost => 'Chi phí ước tính';
+
+  @override
+  String exportDay(int index, String date) {
+    return 'Ngày $index · $date';
+  }
+
+  @override
+  String get exportFree => 'Miễn phí';
+
+  @override
+  String exportTotal(String amount) {
+    return 'Tổng ước tính $amount';
+  }
+
+  @override
+  String get exportSomePricesMissing =>
+      'Một số điểm dừng chưa có giá chi tiết.';
+
+  @override
+  String exportContingency(String amount) {
+    return 'Đã cộng $amount dự phòng.';
+  }
+
+  @override
+  String get exportSend => 'Gửi';
+
+  @override
+  String get exportDownloadPdf => 'Tải PDF';
+
+  @override
+  String get exportCreatingPdf => 'Đang tạo PDF…';
+
+  @override
+  String exportSaved(String fileName) {
+    return 'Đã lưu \"$fileName\".';
+  }
+
+  @override
+  String get exportSendTitle => 'Gửi bảng lịch trình';
+
+  @override
+  String get exportOtherApp => 'Ứng dụng khác';
+
+  @override
+  String get exportOtherAppHint => 'Mở bảng chia sẻ của điện thoại';
+
+  @override
+  String get exportShareOpened => 'Đã mở bảng chia sẻ của điện thoại.';
 }

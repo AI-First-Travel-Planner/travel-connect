@@ -6,6 +6,7 @@ import 'app/app.dart';
 import 'core/design_system/tokens/app_icons.dart';
 import 'core/design_system/tokens/app_typography.dart';
 import 'core/di/data_overrides.dart';
+import 'core/export/pdf_document_builder.dart';
 
 /// Gốc app: `ProviderScope` với bộ provider được chọn và tắt tự thử lại của Riverpod 3.
 /// Mặc định Riverpod thử lại provider lỗi tới 10 lần (khoảng 38 giây); rule 04 chỉ cho thử lại có chủ đích, không vòng lặp.
@@ -27,5 +28,6 @@ class _LiveApp extends ConsumerWidget {
 void bootstrap(List<Override> overrides) {
   AppIcons.registerLicense();
   AppTypography.registerLicense();
+  PdfFonts.registerLicense();
   runApp(appRoot(overrides));
 }

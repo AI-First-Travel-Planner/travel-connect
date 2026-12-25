@@ -15,6 +15,11 @@ abstract final class AppOverlay {
   /// Không màu, để tắt nền khi cần.
   static const Color transparent = Color(0x00000000);
 
+  /// Màu giấy in của trang A4 xem trước (RD-16b): như bản in, không đổi theo giao diện sáng/tối.
+  static const Color paper = Color(0xFFFFFFFF);
+  static const Color paperInk = Color(0xFF000000);
+  static const Color paperRule = Color(0xFFBDBDBD);
+
   /// Lớp tối dưới chữ trên ảnh bìa (3 mốc).
   static const List<Color> scrim = [
     Color(0x00081A36), // ⏳ chờ brand
