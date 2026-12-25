@@ -32,6 +32,8 @@ _TripDetailDto _$TripDetailDtoFromJson(Map<String, dynamic> json) =>
       startDate: json['startDate'] as String,
       endDate: json['endDate'] as String,
       budgetVnd: (json['budgetVnd'] as num).toInt(),
+      departureTime: json['departureTime'] as String?,
+      returnTime: json['returnTime'] as String?,
       travelerCount: (json['travelerCount'] as num?)?.toInt(),
       interests: (json['interests'] as List<dynamic>?)
           ?.map((e) => e as String)
@@ -55,6 +57,8 @@ Map<String, dynamic> _$TripDetailDtoToJson(_TripDetailDto instance) =>
       'startDate': instance.startDate,
       'endDate': instance.endDate,
       'budgetVnd': instance.budgetVnd,
+      'departureTime': instance.departureTime,
+      'returnTime': instance.returnTime,
       'travelerCount': instance.travelerCount,
       'interests': instance.interests,
       'preferredTransport': instance.preferredTransport,

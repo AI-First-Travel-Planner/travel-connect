@@ -31,12 +31,14 @@ import '../../itinerary_options/presentation/planning_screen.dart';
 import '../../trips/presentation/trips_screen.dart';
 import '../domain/destination_order.dart';
 import '../domain/trip_detail.dart';
+import '../domain/trip_draft_mapper.dart';
 import '../domain/trip_patch_builder.dart';
 import '../state/destination_order_controller.dart';
 import '../state/trip_edit_controller.dart';
 import '../state/trip_submit_controller.dart';
 import 'trip_date_sheet.dart';
 import 'trip_sheet_frame.dart';
+import 'trip_time_sheet.dart';
 
 /// Tổng thời gian di chuyển để hiện: bội 15 phút gần nhất, số lớn hơn 0 thì ít nhất 15 phút.
 /// `null` là chưa biết, không hiện 0 (BR-01).
@@ -67,7 +69,7 @@ class TripInfoScreen extends StatefulWidget {
 }
 
 /// Dòng của RD-31 nhận lỗi theo trường từ `422` (TASK-025 §6).
-enum _Field { destinations, dates, budget, people, interests, transport }
+enum _Field { destinations, dates, budget, people, times, interests, transport }
 
 /// Nút của chuyến mới vừa chạm, để biết hiện vòng chờ ở đâu và mở màn nào khi tạo xong.
 enum _Action { plan, save }
@@ -148,6 +150,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   bool get _ok {
     final n = _draft.dayCount;
     final tooMany = _draft.hasDates && _draft.destinations.length > n;
+    if (hasReversedTimes(_draft)) return false;
     // Chuyến mới phải chọn ngày đi và về, không đoán từ `hintDays` (AC-AI-17.2, 17.5).
     if (_isNew) {
       return _draft.destinations.isNotEmpty && _draft.hasDates && _draft.budget != null && !tooMany && !_submitting;
@@ -169,6 +172,8 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
         a.end != b.end ||
         a.budget != b.budget ||
         a.people != b.people ||
+        a.goTime != b.goTime ||
+        a.backTime != b.backTime ||
         _sameSet(a.likes, b.likes) == false ||
         _sameSet(a.far, b.far) == false ||
         _sameSet(a.near, b.near) == false ||
@@ -283,6 +288,21 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     setState(() {
       _draft.people = value;
       _errors.remove(_Field.people);
+    });
+  }
+
+  Future<void> _openTimes() async {
+    final times = await showTripTimeSheet(
+      context,
+      go: _draft.goTime,
+      back: _draft.backTime,
+      sameDay: isSameDayTrip(_draft),
+    );
+    if (times == null || !mounted) return;
+    setState(() {
+      _draft.goTime = times.go;
+      _draft.backTime = times.back;
+      _errors.remove(_Field.times);
     });
   }
 
@@ -510,6 +530,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     'startDate' || 'endDate' => _Field.dates,
     'budgetVnd' => _Field.budget,
     'travelerCount' => _Field.people,
+    'departureTime' || 'returnTime' => _Field.times,
     'interests' => _Field.interests,
     'preferredTransport' || 'intercityTransport' => _Field.transport,
     _ => null,
@@ -688,6 +709,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     final d = _draft;
     final n = d.dayCount;
     final tooMany = d.hasDates && d.destinations.length > n;
+    final timesError = [if (hasReversedTimes(d)) L10n.timesReversed, ?_errors[_Field.times]].join('\n');
     final patch = _patch;
     // Đã có lịch hoặc đang có phương án: chân màn chỉ có "Lưu thay đổi" (page spec "Bố cục").
     final onlySave = _isServer && (_loaded!.hasItinerary || _hasOptions);
@@ -781,6 +803,21 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
                     error: _errors[_Field.people],
                     onTap: _openPeople,
                   ),
+                  // Chuyến chỉ có trong phiên không có chỗ giữ giờ (TASK-099 §11 A4).
+                  if (widget.existingTrip == null)
+                    _InfoRow(
+                      icon: AppIcons.clock,
+                      secondary: true,
+                      title: L10n.goBackTime,
+                      value: [
+                        if (d.goTime != null) L10n.goAt(clock(d.goTime!)),
+                        if (d.backTime != null) L10n.backAt(clock(d.backTime!)),
+                      ].join(', '),
+                      placeholder: L10n.notChosen,
+                      error: timesError.isEmpty ? null : timesError,
+                      announceError: true,
+                      onTap: _openTimes,
+                    ),
                   _InfoRow(
                     icon: AppIcons.heart,
                     secondary: true,
@@ -1186,6 +1223,7 @@ class _InfoRow extends StatelessWidget {
     this.placeholder,
     this.trailing,
     this.error,
+    this.announceError = false,
     this.secondary = false,
   });
 
@@ -1198,8 +1236,11 @@ class _InfoRow extends StatelessWidget {
   final String? placeholder;
   final String? trailing;
 
-  /// Lỗi theo trường từ máy chủ, hiện ngay dưới giá trị của dòng (TASK-025 §6).
+  /// Lỗi theo trường từ máy chủ (TASK-025 §6) hoặc câu báo app tự kiểm, hiện ngay dưới giá trị của dòng.
   final String? error;
+
+  /// Câu lỗi hiện ra khi người dùng đang ở mục khác: trình đọc màn hình tự đọc.
+  final bool announceError;
   final VoidCallback onTap;
 
   @override
@@ -1261,7 +1302,9 @@ class _InfoRow extends StatelessWidget {
                   if (error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: _FieldError(error!),
+                      child: announceError
+                          ? Semantics(container: true, liveRegion: true, child: _FieldError(error!))
+                          : _FieldError(error!),
                     ),
                 ],
               ),

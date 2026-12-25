@@ -292,7 +292,7 @@ as bool,
 /// @nodoc
 mixin _$TripDetailDto {
 
- String get id; int get version; List<StagingTripStopDto> get destinations; String get startDate; String get endDate; int get budgetVnd; int? get travelerCount; List<String>? get interests; String? get preferredTransport; String? get intercityTransport; bool get hasItinerary; bool get itineraryMismatch; TripDetailPlanningDto? get planning;
+ String get id; int get version; List<StagingTripStopDto> get destinations; String get startDate; String get endDate; int get budgetVnd; String? get departureTime; String? get returnTime; int? get travelerCount; List<String>? get interests; String? get preferredTransport; String? get intercityTransport; bool get hasItinerary; bool get itineraryMismatch; TripDetailPlanningDto? get planning;
 /// Create a copy of TripDetailDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -306,20 +306,20 @@ $TripDetailDtoCopyWith<TripDetailDto> get copyWith => _$TripDetailDtoCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as TripDetailDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TripDetailDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.version, _this.version) || other.version == _this.version)&&const DeepCollectionEquality().equals(other.destinations, _this.destinations)&&(identical(other.startDate, _this.startDate) || other.startDate == _this.startDate)&&(identical(other.endDate, _this.endDate) || other.endDate == _this.endDate)&&(identical(other.budgetVnd, _this.budgetVnd) || other.budgetVnd == _this.budgetVnd)&&(identical(other.travelerCount, _this.travelerCount) || other.travelerCount == _this.travelerCount)&&const DeepCollectionEquality().equals(other.interests, _this.interests)&&(identical(other.preferredTransport, _this.preferredTransport) || other.preferredTransport == _this.preferredTransport)&&(identical(other.intercityTransport, _this.intercityTransport) || other.intercityTransport == _this.intercityTransport)&&(identical(other.hasItinerary, _this.hasItinerary) || other.hasItinerary == _this.hasItinerary)&&(identical(other.itineraryMismatch, _this.itineraryMismatch) || other.itineraryMismatch == _this.itineraryMismatch)&&(identical(other.planning, _this.planning) || other.planning == _this.planning));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TripDetailDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.version, _this.version) || other.version == _this.version)&&const DeepCollectionEquality().equals(other.destinations, _this.destinations)&&(identical(other.startDate, _this.startDate) || other.startDate == _this.startDate)&&(identical(other.endDate, _this.endDate) || other.endDate == _this.endDate)&&(identical(other.budgetVnd, _this.budgetVnd) || other.budgetVnd == _this.budgetVnd)&&(identical(other.departureTime, _this.departureTime) || other.departureTime == _this.departureTime)&&(identical(other.returnTime, _this.returnTime) || other.returnTime == _this.returnTime)&&(identical(other.travelerCount, _this.travelerCount) || other.travelerCount == _this.travelerCount)&&const DeepCollectionEquality().equals(other.interests, _this.interests)&&(identical(other.preferredTransport, _this.preferredTransport) || other.preferredTransport == _this.preferredTransport)&&(identical(other.intercityTransport, _this.intercityTransport) || other.intercityTransport == _this.intercityTransport)&&(identical(other.hasItinerary, _this.hasItinerary) || other.hasItinerary == _this.hasItinerary)&&(identical(other.itineraryMismatch, _this.itineraryMismatch) || other.itineraryMismatch == _this.itineraryMismatch)&&(identical(other.planning, _this.planning) || other.planning == _this.planning));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as TripDetailDto;
-  return Object.hash(runtimeType,_this.id,_this.version,const DeepCollectionEquality().hash(_this.destinations),_this.startDate,_this.endDate,_this.budgetVnd,_this.travelerCount,const DeepCollectionEquality().hash(_this.interests),_this.preferredTransport,_this.intercityTransport,_this.hasItinerary,_this.itineraryMismatch,_this.planning);
+  return Object.hash(runtimeType,_this.id,_this.version,const DeepCollectionEquality().hash(_this.destinations),_this.startDate,_this.endDate,_this.budgetVnd,_this.departureTime,_this.returnTime,_this.travelerCount,const DeepCollectionEquality().hash(_this.interests),_this.preferredTransport,_this.intercityTransport,_this.hasItinerary,_this.itineraryMismatch,_this.planning);
 }
 
 @override
 String toString() {
   final _this = this as TripDetailDto;
-  return 'TripDetailDto(id: ${_this.id}, version: ${_this.version}, destinations: ${_this.destinations}, startDate: ${_this.startDate}, endDate: ${_this.endDate}, budgetVnd: ${_this.budgetVnd}, travelerCount: ${_this.travelerCount}, interests: ${_this.interests}, preferredTransport: ${_this.preferredTransport}, intercityTransport: ${_this.intercityTransport}, hasItinerary: ${_this.hasItinerary}, itineraryMismatch: ${_this.itineraryMismatch}, planning: ${_this.planning})';
+  return 'TripDetailDto(id: ${_this.id}, version: ${_this.version}, destinations: ${_this.destinations}, startDate: ${_this.startDate}, endDate: ${_this.endDate}, budgetVnd: ${_this.budgetVnd}, departureTime: ${_this.departureTime}, returnTime: ${_this.returnTime}, travelerCount: ${_this.travelerCount}, interests: ${_this.interests}, preferredTransport: ${_this.preferredTransport}, intercityTransport: ${_this.intercityTransport}, hasItinerary: ${_this.hasItinerary}, itineraryMismatch: ${_this.itineraryMismatch}, planning: ${_this.planning})';
 }
 
 
@@ -330,7 +330,7 @@ abstract mixin class $TripDetailDtoCopyWith<$Res>  {
   factory $TripDetailDtoCopyWith(TripDetailDto value, $Res Function(TripDetailDto) _then) = _$TripDetailDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, int version, List<StagingTripStopDto> destinations, String startDate, String endDate, int budgetVnd, int? travelerCount, List<String>? interests, String? preferredTransport, String? intercityTransport, bool hasItinerary, bool itineraryMismatch, TripDetailPlanningDto? planning
+ String id, int version, List<StagingTripStopDto> destinations, String startDate, String endDate, int budgetVnd, String? departureTime, String? returnTime, int? travelerCount, List<String>? interests, String? preferredTransport, String? intercityTransport, bool hasItinerary, bool itineraryMismatch, TripDetailPlanningDto? planning
 });
 
 
@@ -347,7 +347,7 @@ class _$TripDetailDtoCopyWithImpl<$Res>
 
 /// Create a copy of TripDetailDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? version = null,Object? destinations = null,Object? startDate = null,Object? endDate = null,Object? budgetVnd = null,Object? travelerCount = freezed,Object? interests = freezed,Object? preferredTransport = freezed,Object? intercityTransport = freezed,Object? hasItinerary = null,Object? itineraryMismatch = null,Object? planning = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? version = null,Object? destinations = null,Object? startDate = null,Object? endDate = null,Object? budgetVnd = null,Object? departureTime = freezed,Object? returnTime = freezed,Object? travelerCount = freezed,Object? interests = freezed,Object? preferredTransport = freezed,Object? intercityTransport = freezed,Object? hasItinerary = null,Object? itineraryMismatch = null,Object? planning = freezed,}) {
   return _then(TripDetailDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
@@ -355,7 +355,9 @@ as int,destinations: null == destinations ? _self.destinations : destinations //
 as List<StagingTripStopDto>,startDate: null == startDate ? _self.startDate : startDate // ignore: cast_nullable_to_non_nullable
 as String,endDate: null == endDate ? _self.endDate : endDate // ignore: cast_nullable_to_non_nullable
 as String,budgetVnd: null == budgetVnd ? _self.budgetVnd : budgetVnd // ignore: cast_nullable_to_non_nullable
-as int,travelerCount: freezed == travelerCount ? _self.travelerCount : travelerCount // ignore: cast_nullable_to_non_nullable
+as int,departureTime: freezed == departureTime ? _self.departureTime : departureTime // ignore: cast_nullable_to_non_nullable
+as String?,returnTime: freezed == returnTime ? _self.returnTime : returnTime // ignore: cast_nullable_to_non_nullable
+as String?,travelerCount: freezed == travelerCount ? _self.travelerCount : travelerCount // ignore: cast_nullable_to_non_nullable
 as int?,interests: freezed == interests ? _self.interests : interests // ignore: cast_nullable_to_non_nullable
 as List<String>?,preferredTransport: freezed == preferredTransport ? _self.preferredTransport : preferredTransport // ignore: cast_nullable_to_non_nullable
 as String?,intercityTransport: freezed == intercityTransport ? _self.intercityTransport : intercityTransport // ignore: cast_nullable_to_non_nullable
@@ -459,10 +461,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int version,  List<StagingTripStopDto> destinations,  String startDate,  String endDate,  int budgetVnd,  int? travelerCount,  List<String>? interests,  String? preferredTransport,  String? intercityTransport,  bool hasItinerary,  bool itineraryMismatch,  TripDetailPlanningDto? planning)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int version,  List<StagingTripStopDto> destinations,  String startDate,  String endDate,  int budgetVnd,  String? departureTime,  String? returnTime,  int? travelerCount,  List<String>? interests,  String? preferredTransport,  String? intercityTransport,  bool hasItinerary,  bool itineraryMismatch,  TripDetailPlanningDto? planning)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TripDetailDto() when $default != null:
-return $default(_that.id,_that.version,_that.destinations,_that.startDate,_that.endDate,_that.budgetVnd,_that.travelerCount,_that.interests,_that.preferredTransport,_that.intercityTransport,_that.hasItinerary,_that.itineraryMismatch,_that.planning);case _:
+return $default(_that.id,_that.version,_that.destinations,_that.startDate,_that.endDate,_that.budgetVnd,_that.departureTime,_that.returnTime,_that.travelerCount,_that.interests,_that.preferredTransport,_that.intercityTransport,_that.hasItinerary,_that.itineraryMismatch,_that.planning);case _:
   return orElse();
 
 }
@@ -480,10 +482,10 @@ return $default(_that.id,_that.version,_that.destinations,_that.startDate,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int version,  List<StagingTripStopDto> destinations,  String startDate,  String endDate,  int budgetVnd,  int? travelerCount,  List<String>? interests,  String? preferredTransport,  String? intercityTransport,  bool hasItinerary,  bool itineraryMismatch,  TripDetailPlanningDto? planning)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int version,  List<StagingTripStopDto> destinations,  String startDate,  String endDate,  int budgetVnd,  String? departureTime,  String? returnTime,  int? travelerCount,  List<String>? interests,  String? preferredTransport,  String? intercityTransport,  bool hasItinerary,  bool itineraryMismatch,  TripDetailPlanningDto? planning)  $default,) {final _that = this;
 switch (_that) {
 case _TripDetailDto():
-return $default(_that.id,_that.version,_that.destinations,_that.startDate,_that.endDate,_that.budgetVnd,_that.travelerCount,_that.interests,_that.preferredTransport,_that.intercityTransport,_that.hasItinerary,_that.itineraryMismatch,_that.planning);case _:
+return $default(_that.id,_that.version,_that.destinations,_that.startDate,_that.endDate,_that.budgetVnd,_that.departureTime,_that.returnTime,_that.travelerCount,_that.interests,_that.preferredTransport,_that.intercityTransport,_that.hasItinerary,_that.itineraryMismatch,_that.planning);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -500,10 +502,10 @@ return $default(_that.id,_that.version,_that.destinations,_that.startDate,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int version,  List<StagingTripStopDto> destinations,  String startDate,  String endDate,  int budgetVnd,  int? travelerCount,  List<String>? interests,  String? preferredTransport,  String? intercityTransport,  bool hasItinerary,  bool itineraryMismatch,  TripDetailPlanningDto? planning)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int version,  List<StagingTripStopDto> destinations,  String startDate,  String endDate,  int budgetVnd,  String? departureTime,  String? returnTime,  int? travelerCount,  List<String>? interests,  String? preferredTransport,  String? intercityTransport,  bool hasItinerary,  bool itineraryMismatch,  TripDetailPlanningDto? planning)?  $default,) {final _that = this;
 switch (_that) {
 case _TripDetailDto() when $default != null:
-return $default(_that.id,_that.version,_that.destinations,_that.startDate,_that.endDate,_that.budgetVnd,_that.travelerCount,_that.interests,_that.preferredTransport,_that.intercityTransport,_that.hasItinerary,_that.itineraryMismatch,_that.planning);case _:
+return $default(_that.id,_that.version,_that.destinations,_that.startDate,_that.endDate,_that.budgetVnd,_that.departureTime,_that.returnTime,_that.travelerCount,_that.interests,_that.preferredTransport,_that.intercityTransport,_that.hasItinerary,_that.itineraryMismatch,_that.planning);case _:
   return null;
 
 }
@@ -515,7 +517,7 @@ return $default(_that.id,_that.version,_that.destinations,_that.startDate,_that.
 @JsonSerializable()
 
 class _TripDetailDto implements TripDetailDto {
-  const _TripDetailDto({required this.id, required this.version, required  List<StagingTripStopDto> destinations, required this.startDate, required this.endDate, required this.budgetVnd, this.travelerCount,  List<String>? interests, this.preferredTransport, this.intercityTransport, required this.hasItinerary, required this.itineraryMismatch, this.planning}): _destinations = destinations,_interests = interests;
+  const _TripDetailDto({required this.id, required this.version, required  List<StagingTripStopDto> destinations, required this.startDate, required this.endDate, required this.budgetVnd, this.departureTime, this.returnTime, this.travelerCount,  List<String>? interests, this.preferredTransport, this.intercityTransport, required this.hasItinerary, required this.itineraryMismatch, this.planning}): _destinations = destinations,_interests = interests;
   factory _TripDetailDto.fromJson(Map<String, dynamic> json) => _$TripDetailDtoFromJson(json);
 
 @override final  String id;
@@ -530,6 +532,8 @@ class _TripDetailDto implements TripDetailDto {
 @override final  String startDate;
 @override final  String endDate;
 @override final  int budgetVnd;
+@override final  String? departureTime;
+@override final  String? returnTime;
 @override final  int? travelerCount;
  final  List<String>? _interests;
 @override List<String>? get interests {
@@ -559,18 +563,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TripDetailDto&&(identical(other.id, id) || other.id == id)&&(identical(other.version, version) || other.version == version)&&const DeepCollectionEquality().equals(other.destinations, _destinations)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.endDate, endDate) || other.endDate == endDate)&&(identical(other.budgetVnd, budgetVnd) || other.budgetVnd == budgetVnd)&&(identical(other.travelerCount, travelerCount) || other.travelerCount == travelerCount)&&const DeepCollectionEquality().equals(other.interests, _interests)&&(identical(other.preferredTransport, preferredTransport) || other.preferredTransport == preferredTransport)&&(identical(other.intercityTransport, intercityTransport) || other.intercityTransport == intercityTransport)&&(identical(other.hasItinerary, hasItinerary) || other.hasItinerary == hasItinerary)&&(identical(other.itineraryMismatch, itineraryMismatch) || other.itineraryMismatch == itineraryMismatch)&&(identical(other.planning, planning) || other.planning == planning));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TripDetailDto&&(identical(other.id, id) || other.id == id)&&(identical(other.version, version) || other.version == version)&&const DeepCollectionEquality().equals(other.destinations, _destinations)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.endDate, endDate) || other.endDate == endDate)&&(identical(other.budgetVnd, budgetVnd) || other.budgetVnd == budgetVnd)&&(identical(other.departureTime, departureTime) || other.departureTime == departureTime)&&(identical(other.returnTime, returnTime) || other.returnTime == returnTime)&&(identical(other.travelerCount, travelerCount) || other.travelerCount == travelerCount)&&const DeepCollectionEquality().equals(other.interests, _interests)&&(identical(other.preferredTransport, preferredTransport) || other.preferredTransport == preferredTransport)&&(identical(other.intercityTransport, intercityTransport) || other.intercityTransport == intercityTransport)&&(identical(other.hasItinerary, hasItinerary) || other.hasItinerary == hasItinerary)&&(identical(other.itineraryMismatch, itineraryMismatch) || other.itineraryMismatch == itineraryMismatch)&&(identical(other.planning, planning) || other.planning == planning));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,version,const DeepCollectionEquality().hash(_destinations),startDate,endDate,budgetVnd,travelerCount,const DeepCollectionEquality().hash(_interests),preferredTransport,intercityTransport,hasItinerary,itineraryMismatch,planning);
+    return Object.hash(runtimeType,id,version,const DeepCollectionEquality().hash(_destinations),startDate,endDate,budgetVnd,departureTime,returnTime,travelerCount,const DeepCollectionEquality().hash(_interests),preferredTransport,intercityTransport,hasItinerary,itineraryMismatch,planning);
 }
 
 @override
 String toString() {
-    return 'TripDetailDto(id: $id, version: $version, destinations: $destinations, startDate: $startDate, endDate: $endDate, budgetVnd: $budgetVnd, travelerCount: $travelerCount, interests: $interests, preferredTransport: $preferredTransport, intercityTransport: $intercityTransport, hasItinerary: $hasItinerary, itineraryMismatch: $itineraryMismatch, planning: $planning)';
+    return 'TripDetailDto(id: $id, version: $version, destinations: $destinations, startDate: $startDate, endDate: $endDate, budgetVnd: $budgetVnd, departureTime: $departureTime, returnTime: $returnTime, travelerCount: $travelerCount, interests: $interests, preferredTransport: $preferredTransport, intercityTransport: $intercityTransport, hasItinerary: $hasItinerary, itineraryMismatch: $itineraryMismatch, planning: $planning)';
 }
 
 
@@ -581,7 +585,7 @@ abstract mixin class _$TripDetailDtoCopyWith<$Res> implements $TripDetailDtoCopy
   factory _$TripDetailDtoCopyWith(_TripDetailDto value, $Res Function(_TripDetailDto) _then) = __$TripDetailDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, int version, List<StagingTripStopDto> destinations, String startDate, String endDate, int budgetVnd, int? travelerCount, List<String>? interests, String? preferredTransport, String? intercityTransport, bool hasItinerary, bool itineraryMismatch, TripDetailPlanningDto? planning
+ String id, int version, List<StagingTripStopDto> destinations, String startDate, String endDate, int budgetVnd, String? departureTime, String? returnTime, int? travelerCount, List<String>? interests, String? preferredTransport, String? intercityTransport, bool hasItinerary, bool itineraryMismatch, TripDetailPlanningDto? planning
 });
 
 
@@ -598,7 +602,7 @@ class __$TripDetailDtoCopyWithImpl<$Res>
 
 /// Create a copy of TripDetailDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? version = null,Object? destinations = null,Object? startDate = null,Object? endDate = null,Object? budgetVnd = null,Object? travelerCount = freezed,Object? interests = freezed,Object? preferredTransport = freezed,Object? intercityTransport = freezed,Object? hasItinerary = null,Object? itineraryMismatch = null,Object? planning = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? version = null,Object? destinations = null,Object? startDate = null,Object? endDate = null,Object? budgetVnd = null,Object? departureTime = freezed,Object? returnTime = freezed,Object? travelerCount = freezed,Object? interests = freezed,Object? preferredTransport = freezed,Object? intercityTransport = freezed,Object? hasItinerary = null,Object? itineraryMismatch = null,Object? planning = freezed,}) {
   return _then(_TripDetailDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
@@ -606,7 +610,9 @@ as int,destinations: null == destinations ? _self._destinations : destinations /
 as List<StagingTripStopDto>,startDate: null == startDate ? _self.startDate : startDate // ignore: cast_nullable_to_non_nullable
 as String,endDate: null == endDate ? _self.endDate : endDate // ignore: cast_nullable_to_non_nullable
 as String,budgetVnd: null == budgetVnd ? _self.budgetVnd : budgetVnd // ignore: cast_nullable_to_non_nullable
-as int,travelerCount: freezed == travelerCount ? _self.travelerCount : travelerCount // ignore: cast_nullable_to_non_nullable
+as int,departureTime: freezed == departureTime ? _self.departureTime : departureTime // ignore: cast_nullable_to_non_nullable
+as String?,returnTime: freezed == returnTime ? _self.returnTime : returnTime // ignore: cast_nullable_to_non_nullable
+as String?,travelerCount: freezed == travelerCount ? _self.travelerCount : travelerCount // ignore: cast_nullable_to_non_nullable
 as int?,interests: freezed == interests ? _self._interests : interests // ignore: cast_nullable_to_non_nullable
 as List<String>?,preferredTransport: freezed == preferredTransport ? _self.preferredTransport : preferredTransport // ignore: cast_nullable_to_non_nullable
 as String?,intercityTransport: freezed == intercityTransport ? _self.intercityTransport : intercityTransport // ignore: cast_nullable_to_non_nullable

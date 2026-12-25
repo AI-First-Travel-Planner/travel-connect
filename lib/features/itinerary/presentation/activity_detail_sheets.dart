@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design_system/tokens/app_colors.dart';
-import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/time_wheel_dialog.dart';
 
 /// Chiều cao một dòng của cột cuộn giờ, phút (RD-57d).
-const activityWheelItemExtent = 44.0;
+const activityWheelItemExtent = timeWheelItemExtent;
 
 /// Giờ cuối cùng một hoạt động được kết thúc trong ngày (TASK-028 §6 "Giờ hợp lệ").
 const _lastMinute = 23 * 60 + 59;
-const _minuteStep = 5;
 
 /// Thời lượng chọn nhanh ở tấm "Ở lại bao lâu?" (design RD-57).
 const activityStayOptions = [30, 60, 90, 120, 150, 180, 240];
@@ -20,112 +19,14 @@ const activityStayOptions = [30, 60, 90, 120, 150, 180, 240];
 /// Hộp "Chọn giờ hoạt động": hai cột cuộn giờ và phút (bước 5 phút). Trả giờ bắt đầu mới, `null` khi Huỷ.
 /// "Xong" khoá khi giờ bắt đầu cộng [length] vượt nửa đêm.
 Future<int?> showActivityTimePicker(BuildContext context, {required int initial, required int length}) =>
-    showDialog<int>(context: context, builder: (_) => _TimePickerDialog(initial: initial, length: length));
-
-class _TimePickerDialog extends StatefulWidget {
-  const _TimePickerDialog({required this.initial, required this.length});
-
-  final int initial;
-  final int length;
-
-  @override
-  State<_TimePickerDialog> createState() => _TimePickerDialogState();
-}
-
-class _TimePickerDialogState extends State<_TimePickerDialog> {
-  late int _hour = widget.initial ~/ 60;
-  late int _minute = (widget.initial % 60) ~/ _minuteStep;
-  late final _hours = FixedExtentScrollController(initialItem: _hour);
-  late final _minutes = FixedExtentScrollController(initialItem: _minute);
-
-  int get _value => _hour * 60 + _minute * _minuteStep;
-
-  @override
-  void dispose() {
-    _hours.dispose();
-    _minutes.dispose();
-    super.dispose();
-  }
-
-  Widget _wheel({
-    required Key key,
-    required String label,
-    required FixedExtentScrollController controller,
-    required int count,
-    required String Function(int) text,
-    required ValueChanged<int> onChanged,
-  }) {
-    return Semantics(
-      label: label,
-      child: ListWheelScrollView.useDelegate(
-        key: key,
-        controller: controller,
-        itemExtent: activityWheelItemExtent,
-        physics: const FixedExtentScrollPhysics(),
-        onSelectedItemChanged: onChanged,
-        childDelegate: ListWheelChildBuilderDelegate(
-          childCount: count,
-          builder: (context, i) => Center(child: Text(text(i), style: AppTypography.titleMd)),
-        ),
-      ),
+    showTimeWheelDialog(
+      context,
+      title: L10n.activityPickTime,
+      initial: initial,
+      isValid: (start) => start + length <= _lastMinute,
+      hourKey: const Key('activity-hour-wheel'),
+      minuteKey: const Key('activity-minute-wheel'),
     );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final valid = _value + widget.length <= _lastMinute;
-    String two(int v) => v.toString().padLeft(2, '0');
-    return AlertDialog(
-      title: Text(L10n.activityPickTime, style: AppTypography.titleMd),
-      content: SizedBox(
-        height: activityWheelItemExtent * 5,
-        width: 240,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              height: activityWheelItemExtent,
-              decoration: BoxDecoration(
-                color: AppColors.primaryContainer,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: _wheel(
-                    key: const Key('activity-hour-wheel'),
-                    label: L10n.activityHour,
-                    controller: _hours,
-                    count: 24,
-                    text: two,
-                    onChanged: (i) => setState(() => _hour = i),
-                  ),
-                ),
-                Text(':', style: AppTypography.titleMd),
-                Expanded(
-                  child: _wheel(
-                    key: const Key('activity-minute-wheel'),
-                    label: L10n.activityMinute,
-                    controller: _minutes,
-                    count: 60 ~/ _minuteStep,
-                    text: (i) => two(i * _minuteStep),
-                    onChanged: (i) => setState(() => _minute = i),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      actions: [
-        AppButton(label: L10n.cancel, variant: AppButtonVariant.text, onPressed: () => Navigator.pop(context)),
-        AppButton(label: L10n.done, onPressed: valid ? () => Navigator.pop(context, _value) : null),
-      ],
-    );
-  }
-}
 
 /// Tấm "Ở lại bao lâu?": chip đang chọn sáng; chip làm hoạt động vượt nửa đêm bị khoá ([maxLength]).
 Future<int?> showStaySheet(BuildContext context, {required int? current, required int maxLength}) =>

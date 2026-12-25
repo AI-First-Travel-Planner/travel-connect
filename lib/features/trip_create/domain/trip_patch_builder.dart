@@ -11,6 +11,8 @@ TripDraft draftFromTrip(TripDetail trip) => TripDraft(
   start: trip.startDate,
   end: trip.endDate,
   budget: trip.budgetVnd,
+  goTime: trip.goTime,
+  backTime: trip.backTime,
   people: trip.travelerCount,
   likes: _indices(trip.interests, interestCodes),
   near: _indices([?trip.preferredTransport], nearTransportCodes),
@@ -26,7 +28,6 @@ Set<int> _indices(List<String> codes, List<String> table) => {
 ///
 /// So nháp với **nháp dựng từ bản đã tải**, không so với giá trị thô: giá trị máy chủ mà màn không hiện được
 /// (vd phương tiện liên tỉnh nằm ở ô nội thành) nhờ vậy không bị gửi `null` khi người dùng không đụng tới.
-/// Không bao giờ có `departureTime`, `returnTime`: màn chưa có ô nhập, máy chủ giữ nguyên.
 TripPatch? tripPatchFrom(TripDetail loaded, TripDraft draft) {
   final before = _input(draftFromTrip(loaded));
   final after = _input(draft);
@@ -35,6 +36,8 @@ TripPatch? tripPatchFrom(TripDetail loaded, TripDraft draft) {
     if (before.startDate != after.startDate) 'startDate': after.startDate,
     if (before.endDate != after.endDate) 'endDate': after.endDate,
     if (before.budgetVnd != after.budgetVnd) 'budgetVnd': after.budgetVnd,
+    if (before.departureTime != after.departureTime) 'departureTime': after.departureTime,
+    if (before.returnTime != after.returnTime) 'returnTime': after.returnTime,
     if (before.travelerCount != after.travelerCount) 'travelerCount': after.travelerCount,
     if (!_same(before.interests, after.interests)) 'interests': after.interests,
     if (before.preferredTransport != after.preferredTransport) 'preferredTransport': after.preferredTransport,

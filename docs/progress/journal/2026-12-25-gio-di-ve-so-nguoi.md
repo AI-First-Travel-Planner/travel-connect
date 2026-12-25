@@ -21,3 +21,11 @@ Ghi nhận: Sang chốt 25/12/2026, không treo luật nào.
 ## Còn mở
 - CQ-TR-04, CQ-TR-06 của `trip-api.md`.
 - App còn chặn khi AI đang lên lịch chuyến khác, trái AC-AI-16.5 (Sang chốt 23/12): cần phiếu riêng.
+
+## Triển khai TASK-099 (25/12, nhánh `app/feat/task-099`)
+- Dòng và tấm "Giờ đi và về" ở RD-31 (`trip_time_sheet.dart`); bảng chọn giờ tách ra `lib/core/widgets/time_wheel_dialog.dart`, RD-57 dùng lại, test RD-57 không sửa.
+- Luật giờ ngược nằm ở `trip_draft_mapper.dart` (`hasReversedTimes`), màn và tấm dùng chung.
+- Ba test Type B sửa đúng bảng §10 của phiếu, không sửa giá trị nào khác.
+- Kiểm: `flutter test --coverage` 1.692 xanh, 29 bỏ qua (chạy hai nửa rồi gộp coverage): toàn hệ 94,1%, luồng tạo chuyến 96,4%. `flutter analyze` sạch. `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
+- Review: APPROVE, bốn góp ý nhỏ. Đã làm cả bốn: test nửa đêm của RD-57, test quay lại ở chuyến trên máy chủ, siết test gửi `null`, sửa một chú thích. Chạy lại ba tệp test đổi: 53 xanh.
+- Chưa thử trên máy thật hoặc giả lập, chưa gọi backend staging bằng app.

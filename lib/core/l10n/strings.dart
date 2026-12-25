@@ -70,6 +70,13 @@ abstract final class L10n {
   static const removePerson = 'Bớt một người';
   static const notChosen = 'Chưa chọn';
   static const goBackTime = 'Giờ đi và về';
+  static const goTime = 'Giờ đi';
+  static const backTime = 'Giờ về';
+  static const clearGoTime = 'Xoá giờ đi';
+  static const clearBackTime = 'Xoá giờ về';
+  static String goAt(String time) => 'Đi $time';
+  static String backAt(String time) => 'Về $time';
+  static const timesReversed = 'Đi trong ngày thì giờ về phải sau giờ đi.';
   static const interests = 'Sở thích';
   static const transport = 'Phương tiện';
   static const saveForLater = 'Lưu, lên lịch sau';
