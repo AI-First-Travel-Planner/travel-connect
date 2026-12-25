@@ -57,7 +57,7 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 
 ## C. Thời gian từng chặng ở `destination-order` (TASK-083 §13)
 
-**Trạng thái: chờ Sang duyệt trước khi gửi Backend.**
+**Trạng thái: Sang duyệt, đã gửi 24/12/2026 · [travel-backend #115](https://github.com/AI-First-Travel-Planner/travel-backend/issues/115).**
 
 - **Màn cần:** RD-31f, RD-31g, thời gian giữa hai nơi liền nhau.
 - **Hiện có:** `GET /routing/destination-order` (`route-api.md` v0.2 §3.2) chỉ trả tổng của hai thứ tự.
@@ -68,31 +68,15 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 
 ## D. Câu kể, lịch chia sẻ, huỷ lượt (TASK-084 §13)
 
-**Trạng thái: chờ Sang duyệt trước khi gửi.**
+**Trạng thái: Sang duyệt, đã gửi 24/12/2026 · [travel-backend #116](https://github.com/AI-First-Travel-Planner/travel-backend/issues/116).** Riêng danh sách lịch chia sẻ không gửi: `GET /community/feed?tab=for_you` trên staging đã trả mọi chuyến công khai.
 
 - **Tạo chuyến từ câu kể (B-14).** Màn cần: RD-01. Đặc tả đã có ở `docs/rd-spec/api-contracts/trip.md` §2.3 `POST /trip/trips/from-narrative`; staging chưa có. Có rồi thì câu kể tạo chuyến và lượt AI ngay, bỏ bước RD-31.
 - **Danh sách lịch chia sẻ cho Trang chủ.** Màn cần: RD-01, mục "Lịch trình mọi người đã đi". Backend có đọc theo hồ sơ (`/community/profiles/{id}/shared-trips`), theo nơi (`/community/places/{id}/shared-trips`) và tạo bản sao (`POST /community/shared-trips/{id}/copies`), chưa thấy danh sách công khai chung. Hỏi backend: `GET /community/feed` có dùng cho mục này được không, hay cần route riêng trả tên lịch, ảnh, số ngày, số điểm dừng, người đăng.
-- **Huỷ lượt AI (B-15).** Màn cần: RD-61. Đặc tả `docs/rd-spec/api-contracts/plan.md` §2.3; contract đang ký đã gỡ route này ở v0.10. Có route thì viết phiếu riêng thêm nút Huỷ.
+- **Huỷ lượt AI (B-15): không làm.** Sang chốt 24/12/2026 giữ quyết định DX-03 (contract gỡ route ở v0.10). RD-61 không có nút Huỷ.
 
-## G. Danh mục điểm đến còn thiếu (BUG-025)
+## Bổ sung từ TASK-032 (thêm địa điểm vào lịch)
 
-**Trạng thái: Sang chốt đưa vào handoff 24/12, chưa gửi.**
-
-- **Màn cần:** RD-01 (câu kể), RD-31 (chọn điểm đến), RD-62, RD-63.
-- **Hiện có:** danh mục chỉ có 6 điểm đến: Đà Nẵng, Hội An, Đà Lạt, Hà Nội, Vũng Tàu, TP.HCM (`V5__trip.sql`, `travel-backend` `origin/main` 47385e4; chưa đối chiếu trực tiếp staging).
-- **Cần thêm 11 nơi app đã đọc được từ câu kể:** Huế, Nha Trang, Hà Tiên, Sa Pa, Ninh Bình, Hạ Long, Quy Nhơn, Phan Thiết, Cần Thơ, Phú Quốc, Lý Sơn.
-- **Dữ liệu đi kèm mỗi nơi:** địa điểm tham quan, quán ăn, chỗ ở đủ để AI lên lịch; thời gian đi lại giữa các điểm đến (`destination-order`).
-- **Đề nghị trả lời:** thứ tự và thời điểm nạp từng nơi.
-- **Trong lúc chờ:** nơi chưa có trong danh mục thì không tạo chuyến được; app không tự đoán `id`.
-
-## E. Mong muốn khi lên lịch lại (TASK-085 §13)
-
-**Trạng thái: chờ Sang duyệt trước khi gửi.**
-
-- **Mong muốn khi lên lịch lại.** Màn cần: RD-62d. Hiện có: `POST /planner/trips/{tripId}/plan-jobs` nhận `{}`. Cần thêm hai field tuỳ chọn theo `docs/rd-spec/api-contracts/plan.md` §2.1: `adjustments` (0 đến 5 giá trị: `more_relaxed`, `less_travel`, `cheaper`, `more_food`, `more_outdoor`) và `extraNarrative`. Không gửi thì chạy như hiện nay. Có rồi thì mở phiếu dựng lại tấm chọn.
-- **Chỉnh sửa đi theo phương án khi chọn** (AC-AI-20.3): đã nằm ở B-13, chỉ dẫn chiếu.
-
-## Bổ sung từ TASK-032 (thêm địa điểm vào lịch) · chờ Sang duyệt
+**Trạng thái: Sang duyệt, đã gửi 24/12/2026 · [travel-backend #117](https://github.com/AI-First-Travel-Planner/travel-backend/issues/117).** Mục 2 (đổi chỗ ở): travel-backend PR #113 đã thêm `lodgingOptions` vào `PUT …/activities`, đang chờ Backend xác nhận cách dùng.
 
 > Đối chiếu trên `travel-backend` `47385e4`. App đã ghi lịch bằng `PUT …/itinerary/activities` và tìm nơi bằng `GET /place/destinations/{destinationId}/places`; các phần dưới chưa có đường nào trên staging.
 
