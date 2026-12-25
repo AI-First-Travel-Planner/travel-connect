@@ -1,3 +1,4 @@
+import '../../../core/shared/stay_choices/data/stay_choices_mapper.dart';
 import '../../../core/shared/trip_cost/data/cost_estimate_mapper.dart';
 import '../domain/itinerary.dart';
 import '../domain/itinerary_repository.dart';
@@ -63,6 +64,7 @@ extension ItineraryDtoMapper on ItineraryDto {
         tripId: tripId,
         version: version,
         days: [for (final d in days) d.toDomain(itineraryVersion: version)],
+        lodgingOptions: lodgingByDestination(lodgingOptions),
         costEstimate: costEstimate?.toDomain(),
       );
 }
@@ -78,6 +80,7 @@ extension ItineraryDayDtoMapper on ItineraryDayDto {
             activities[i].toDomain(fallbackPosition: i + 1, fallbackVersion: itineraryVersion),
         ]..sort((a, b) => a.position.compareTo(b.position)),
         legs: [for (final l in legs) l.toDomain()],
+        diningOptions: stayChoices(diningOptions),
       );
 }
 

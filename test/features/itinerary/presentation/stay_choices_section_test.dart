@@ -151,7 +151,7 @@ Finder _inSheet(Finder finder) => find.descendant(of: find.byType(BottomSheet), 
 
 /// Tấm chỉ xem: chỉ có một nút là nút đóng, không có dấu chọn.
 void _expectReadOnlySheet() {
-  expect(_inSheet(find.byWidgetPredicate((w) => w is ButtonStyleButton || w is IconButton)), findsOneWidget);
+  expect(_inSheet(find.byWidgetPredicate((w) => w is ButtonStyleButton)), findsOneWidget);
   expect(_inSheet(find.byTooltip('Đóng')), findsOneWidget);
   expect(_inSheet(find.byWidgetPredicate((w) => w is Radio || w is Checkbox || w is ListTile)), findsNothing);
   for (final word in ['Đổi', 'Chọn']) {

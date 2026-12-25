@@ -345,14 +345,16 @@ void main() {
     expectOrder('26 thg 12');
   });
 
-  _test('TC-08: địa chỉ rỗng ghi tên thành phố; có nút cộng "Thêm vào ngày 1"; bỏ dải gợi ý và dòng Đêm', (tester) async {
+  // TASK-096 AC-03 (Type B, Sang chốt 25/12): dòng "Đêm" nay lấy chỗ ở của máy chủ, chưa có thì ghi "chưa xác định".
+  _test('TC-08: địa chỉ rỗng ghi tên thành phố; có nút cộng "Thêm vào ngày 1"; bỏ dải gợi ý, dòng Đêm không viết cứng', (tester) async {
     await tester.pumpWidget(_host(_server));
     await tester.pumpAndSettle();
 
     expect(_inRow(0, find.text('Hội An')), findsOneWidget);
     expect(find.byTooltip(_vi.itineraryAddToDay(1)), findsOneWidget);
     expect(find.text(L10n.popular), findsNothing);
-    expect(find.text('Đêm'), findsNothing);
+    expect(find.text('Đêm'), findsOneWidget);
+    expect(find.text('Chỗ ở: chưa xác định'), findsOneWidget);
     expect(find.text('Khách sạn trung tâm'), findsNothing);
   });
 
