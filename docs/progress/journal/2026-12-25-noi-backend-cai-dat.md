@@ -7,6 +7,7 @@ Ghi nhận: Sang chốt 25/12/2026.
 1. "Còn 2 công tắc" → RD-39e chỉ còn "Thay đổi trong chuyến" và "Người theo dõi và bài mới", đọc và lưu trên staging. Bốn loại còn lại ẩn, ghi handoff. Test cũ của công tắc bị ẩn đổi theo Type B.
 2. "Ẩn và ghi handoff" → gỡ tám dòng không có API ở RD-39, RD-47.
 3. "3 phiếu, đủ quy trình" → TASK-101, 102, 103 qua `/task-review`, PR ở travel-spec chờ duyệt, rồi mới code. Treo hard rule #4 (`00-authority` §C) cho việc viết ba phiếu trong một phiên.
+4. Ghi nhận: Sang duyệt ba phiếu 25/12/2026 ("duyệt, mở PR cho nhánh app/docs/phieu-101-103"), gồm test Type B ở §10 và giả định ở §11 (câu phụ mới của hai công tắc). PR phiếu: travel-spec #141.
 
 ## Hiện trạng đối chiếu staging (`/v3/api-docs`, 25/12)
 
@@ -20,7 +21,7 @@ Ghi nhận: Sang chốt 25/12/2026.
 
 ## Ghi thêm khi viết phiếu
 - Hai trong tám dòng đã là Won't từ 15/12: "Nhập mã giới thiệu" (F-14) và "Hiện trang cá nhân trên Google" (F-79). Gỡ hẳn, không đưa vào handoff.
-- Staging chỉ đẩy "phương án AI xong" cho `tripChanges`, nên câu phụ "Khi có người sửa lịch, ghi chi tiêu" không đúng. Phiếu 102 đề xuất đổi câu phụ (A1), chờ Sang duyệt cùng phiếu.
+- Staging chỉ đẩy "phương án AI xong" cho `tripChanges`, nên câu phụ "Khi có người sửa lịch, ghi chi tiêu" không đúng. Phiếu 102 đổi câu phụ (A1, Sang duyệt 25/12).
 - Danh sách chặn thật chưa có người chặn từ RD-08 vì tab Khám phá còn dùng dữ liệu mẫu (B-17).
 - App chưa nhận thông báo đẩy (FCM chờ ADR-AP), nên hai công tắc mới chỉ lưu lựa chọn.
 
