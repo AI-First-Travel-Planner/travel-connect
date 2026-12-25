@@ -393,6 +393,38 @@ void main() {
       expect(rig.planStarts, [(_tripId, 1)]);
     });
 
+    testWidgets('AC-8 · "Bỏ qua", PATCH mất mạng, "Thử lại": không hỏi nữa', (tester) async {
+      var broken = true;
+      final rig = await _pump(
+        tester,
+        server(patch: (o) => broken ? _offline(o) : _ok(_trip(version: 5, people: null, budget: 12000000))),
+      );
+      await _setBudget(tester, '12000000');
+      await tapPlan(tester);
+      await _tap(tester, _inSheet(find.text('Bỏ qua')));
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+
+      broken = false;
+      await _tapNoSettle(tester, find.widgetWithText(TextButton, L10n.retry));
+      expect(find.text(_askPeople), findsNothing);
+      expect(rig.adapter.patches.map((r) => r.data), everyElement({'version': 4, 'budgetVnd': 12000000}));
+      expect(rig.planStarts, [(_tripId, 2)]);
+    });
+
+    testWidgets('A2 · "Bỏ qua" rồi rời màn, mở lại chuyến: hỏi lại', (tester) async {
+      await _pump(tester, server(patch: _offline));
+      await _setBudget(tester, '12000000');
+      await tapPlan(tester);
+      await _tap(tester, _inSheet(find.text('Bỏ qua')));
+      await _tap(tester, find.byType(BackButton));
+      await _tap(tester, find.widgetWithText(AppButton, L10n.discardDraftConfirm));
+      expect(find.byType(TripInfoScreen), findsNothing);
+
+      await _tap(tester, find.text('Mở'));
+      await tapPlan(tester);
+      expect(find.text(_askPeople), findsOneWidget);
+    });
+
     testWidgets('TC-13 · PATCH trả 409: hộp "Tải lại", không mở màn chờ', (tester) async {
       final rig = await _pump(
         tester,

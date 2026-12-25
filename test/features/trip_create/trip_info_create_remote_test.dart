@@ -446,6 +446,23 @@ void main() {
       expect(find.byType(BottomSheet, skipOffstage: false), findsOneWidget);
     });
 
+    testWidgets('đang gửi "Lưu, lên lịch sau" thì lệnh lên lịch chạm cùng lúc không mở tấm hỏi', (tester) async {
+      final pending = Completer<ResponseBody>();
+      final adapter = await open(tester, post: (_) => pending.future);
+      final plan = _button(tester, L10n.homePlan).onPressed!;
+      _button(tester, L10n.saveForLater).onPressed!();
+      plan();
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text(_askPeople), findsNothing);
+
+      pending.complete(_json(_created(), status: 201));
+      await tester.pumpAndSettle();
+      expect(adapter.posts, hasLength(1));
+      expect(find.byType(TripsScreen), findsOneWidget);
+    });
+
     testWidgets('TC-16 · chuyến chỉ có trong phiên: mở lịch trình tại chỗ, không hỏi', (tester) async {
       final base = draft();
       final trip = Trip(

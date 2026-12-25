@@ -29,6 +29,7 @@ class TripSheetFrame extends StatelessWidget {
     this.subtitle,
     this.error,
     this.doneLabel = L10n.done,
+    this.secondary,
   });
 
   final String title;
@@ -40,6 +41,9 @@ class TripSheetFrame extends StatelessWidget {
 
   /// `null` thì nút mờ.
   final VoidCallback? onDone;
+
+  /// Nút phụ dưới nút chốt, cùng nằm ngoài vùng cuộn.
+  final Widget? secondary;
   final Widget child;
 
   @override
@@ -104,7 +108,13 @@ class TripSheetFrame extends StatelessWidget {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
-                  child: TripMainAction(child: AppButton(label: doneLabel, block: true, onPressed: onDone)),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TripMainAction(child: AppButton(label: doneLabel, block: true, onPressed: onDone)),
+                      if (secondary != null) ...[const SizedBox(height: AppSpace.s2), secondary!],
+                    ],
+                  ),
                 ),
               ),
             ],

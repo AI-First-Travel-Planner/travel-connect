@@ -37,6 +37,7 @@ import '../state/destination_order_controller.dart';
 import '../state/trip_edit_controller.dart';
 import '../state/trip_submit_controller.dart';
 import 'trip_date_sheet.dart';
+import 'trip_people_sheet.dart';
 import 'trip_sheet_frame.dart';
 import 'trip_time_sheet.dart';
 
@@ -90,6 +91,10 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
 
   /// Đã tạo lượt AI từ màn này: quay lại từ màn so sánh thì chuyến đang có phương án, dù bản đã tải chưa ghi.
   bool _planStarted = false;
+
+  /// Đã bấm "Bỏ qua" ở tấm hỏi số người: không hỏi nữa tới khi rời màn (FR-T100-5).
+  bool _peopleSkipped = false;
+  bool _askingPeople = false;
   bool _closed = false;
 
   // Gửi chuyến mới (TASK-025). Container lấy lúc chạm nút, không lúc dựng màn: màn vẫn dựng được ở nơi chưa có
@@ -246,50 +251,15 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   }
 
   Future<void> _openPeople() async {
-    var n = _draft.people ?? 2;
-    final value = await showModalBottomSheet<int>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => TripSheetFrame(
-          title: L10n.people,
-          onDone: () => Navigator.pop(ctx, n),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpace.s3),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  onPressed: n < 2 ? null : () => setSheet(() => n--),
-                  tooltip: L10n.removePerson,
-                  iconSize: 40,
-                  color: AppColors.primary,
-                  icon: const Icon(Icons.remove_circle_outline),
-                ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 96),
-                  child: Text('$n', textAlign: TextAlign.center, style: AppTypography.display),
-                ),
-                IconButton(
-                  onPressed: n > 19 ? null : () => setSheet(() => n++),
-                  tooltip: L10n.addPerson,
-                  iconSize: 40,
-                  color: AppColors.primary,
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    if (value == null || !mounted) return;
-    setState(() {
-      _draft.people = value;
-      _errors.remove(_Field.people);
-    });
+    final answer = await showTripPeopleSheet(context, initial: _draft.people);
+    if (answer == null || !mounted) return;
+    _setPeople(answer.count);
   }
+
+  void _setPeople(int? count) => setState(() {
+    _draft.people = count;
+    _errors.remove(_Field.people);
+  });
 
   Future<void> _openTimes() async {
     final times = await showTripTimeSheet(
@@ -404,22 +374,40 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
     }
   }
 
-  void _startPlanning() {
-    if (_isServer) {
-      unawaited(_submitEdit(_Action.plan));
-      return;
-    }
+  Future<void> _startPlanning() async {
+    // Nút lưu chạm cùng lúc đã gửi rồi: không mở tấm hỏi trên một lần gửi đang chạy.
+    if (_busy) return;
     final existing = widget.existingTrip;
     if (existing != null) {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: existing)));
       return;
     }
-    // Chặn trước khi gửi POST để không có chuyến "mồ côi" chưa lên lịch (AC-AI-16.5, 17.7).
+    // Chặn trước khi hỏi số người và trước khi gửi, để không có chuyến "mồ côi" chưa lên lịch (AC-AI-16.5, 17.7).
     if (AppScope.read(context).isPlanning) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.planningOtherTrip)));
       return;
     }
-    _submit(_Action.plan);
+    if (_draft.people == null && !_peopleSkipped && !await _askPeople()) return;
+    if (_isServer) {
+      await _submitEdit(_Action.plan);
+    } else {
+      _submit(_Action.plan);
+    }
+  }
+
+  /// Hỏi số người trước khi lên lịch (RD-31m). `false` khi tấm đóng mà không chọn nút nào, hoặc đang hỏi rồi.
+  Future<bool> _askPeople() async {
+    if (_askingPeople) return false;
+    _askingPeople = true;
+    final answer = await showTripPeopleSheet(context, ask: true);
+    _askingPeople = false;
+    if (answer == null || !mounted) return false;
+    if (answer.count == null) {
+      _peopleSkipped = true;
+    } else {
+      _setPeople(answer.count);
+    }
+    return true;
   }
 
   void _saveOnly() {
@@ -522,7 +510,7 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   }
 
   /// "Thử lại" đi đúng đường của nút đã chạm: qua điều kiện bật nút (AC-1) và kiểm lượt AI đang chạy (AC-4).
-  void _retry() => _action == _Action.plan ? _startPlanning() : _saveOnly();
+  void _retry() => _action == _Action.plan ? unawaited(_startPlanning()) : _saveOnly();
 
   /// `field` của `fieldErrors` (vd `destinationIds[1]`) → dòng; không khớp dòng nào thì `null` (gộp vào banner).
   static _Field? _fieldOf(String field) => switch (field.split(RegExp(r'[\[.]')).first) {
@@ -585,10 +573,6 @@ class _TripInfoScreenState extends State<TripInfoScreen> {
   Future<void> _submitEdit(_Action action) async {
     final loaded = _loaded;
     if (loaded == null || _saving) return;
-    if (action == _Action.plan && AppScope.read(context).isPlanning) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.planningOtherTrip)));
-      return;
-    }
     final patch = tripPatchFrom(loaded, _draft);
     if (patch == null) {
       if (action == _Action.plan) _openPlanning();
