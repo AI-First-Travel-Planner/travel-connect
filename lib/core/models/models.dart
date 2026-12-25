@@ -2,6 +2,8 @@
 /// Prototype: `man-31.js`, `man-62.js`, `man-63.js`, `man-11.js`.
 library;
 
+import '../shared/stay_choices/domain/stay_choices.dart';
+
 /// Một nơi chọn được: tên, tỉnh thành, toạ độ (có thể thiếu).
 class Destination {
   const Destination({this.id, this.code, required this.name, required this.province, this.lat, this.lng});
@@ -201,10 +203,16 @@ class Stop {
 
 /// Một ngày của lịch trình.
 class PlanDay {
-  PlanDay({required this.date, required this.stops});
+  PlanDay({required this.date, required this.stops, this.dining = const [], this.lodging});
 
   final DateTime date;
   final List<Stop> stops;
+
+  /// Quán ăn gợi ý của ngày (TASK-096); rỗng thì không có mục "Ăn uống trong ngày".
+  final List<StayChoice> dining;
+
+  /// Chỗ ở gợi ý cho đêm của ngày: `null` là không có dòng "Đêm" (ngày cuối), rỗng là chưa xác định.
+  final List<StayChoice>? lodging;
 }
 
 enum PlanViolationType { outsideOpeningHours, timeOverlap, unknown }

@@ -2289,6 +2289,96 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Lên lịch với AI'**
   String get adjustTripSubmit;
+
+  /// RD-63 · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn uống trong ngày'**
+  String get stayDiningTitle;
+
+  /// RD-63 · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem {count} quán gợi ý'**
+  String staySeeDining(int count);
+
+  /// RD-63p · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quán ăn gợi ý'**
+  String get stayDiningSheet;
+
+  /// RD-63q · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỗ ở gợi ý'**
+  String get stayLodgingSheet;
+
+  /// RD-63 · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng để tính chi phí'**
+  String get stayUsedForCost;
+
+  /// RD-63 · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đêm'**
+  String get stayNight;
+
+  /// RD-63 · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỗ ở: chưa xác định'**
+  String get stayLodgingUnknown;
+
+  /// RD-63 · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'{price}/người'**
+  String stayPricePerPerson(String price);
+
+  /// RD-63 · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'{price}/phòng/đêm'**
+  String stayPricePerRoomNight(String price);
+
+  /// RD-63 · Giá 0 đồng có xác nhận · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Miễn phí'**
+  String get stayPriceFree;
+
+  /// RD-63 · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giá: chưa xác định'**
+  String get stayPriceUnknown;
+
+  /// RD-63p, RD-63q · Nhãn đọc màn hình của ngôi sao · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh giá'**
+  String get stayRatingLabel;
+
+  /// RD-63p, RD-63q · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh giá: chưa xác định'**
+  String get stayRatingUnknown;
+
+  /// RD-63q · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoảng cách: {distance}'**
+  String stayDistance(String distance);
+
+  /// RD-63q · TASK-096.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoảng cách: chưa xác định'**
+  String get stayDistanceUnknown;
 }
 
 class _AppLocalizationsDelegate

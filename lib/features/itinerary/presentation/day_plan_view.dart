@@ -23,6 +23,7 @@ import '../state/saved_itinerary_controller.dart';
 import 'activity_detail_screen.dart';
 import 'add_to_itinerary_sheet.dart';
 import 'cost_estimate_screen.dart';
+import 'stay_choices_section.dart';
 
 /// Khung chung của màn lịch từng ngày (RD-63), dùng cho hai lúc:
 /// [saved] = false là phương án đang xem/sửa (detail), true là lịch trình đã lưu (itinerary).
@@ -657,6 +658,9 @@ class DayPlanViewState extends State<DayPlanView> {
                           ),
                       ],
                     ),
+                  // Chuyến cục bộ không có lựa chọn của máy chủ (TASK-096 AC-07).
+                  if (widget.serverBacked)
+                    SliverToBoxAdapter(child: StayChoicesSection(dining: day.dining, lodging: day.lodging)),
                   if (!widget.saved && _days.isNotEmpty) SliverToBoxAdapter(child: _planFooter()),
                   // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
                   const SliverToBoxAdapter(child: SizedBox(height: 96)),
