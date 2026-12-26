@@ -964,5 +964,11 @@
   "stayDistance": "Khoảng cách: {distance}",
   "@stayDistance": {"description": "RD-63q · TASK-096.", "placeholders": {"distance": {"type": "String"}}},
   "stayDistanceUnknown": "Khoảng cách: chưa xác định",
-  "@stayDistanceUnknown": {"description": "RD-63q · TASK-096."}
+  "@stayDistanceUnknown": {"description": "RD-63q · TASK-096."},
+  "mapLoadFailed": "Không tải được bản đồ.",
+  "@mapLoadFailed": {"description": "RD-56 · Vùng bản đồ khi thiếu khoá, khoá bị từ chối, mất mạng hoặc quá giờ chờ · TASK-031."},
+  "mapSemanticsLabel": "Bản đồ, kéo để di chuyển",
+  "@mapSemanticsLabel": {"description": "RD-56 · Nhãn đọc màn hình của vùng bản đồ · TASK-031."},
+  "mapPinSemantics": "Điểm {label}, {title}",
+  "@mapPinSemantics": {"description": "RD-56 · Nhãn đọc màn hình của một ghim · TASK-031.", "placeholders": {"label": {"type": "String"}, "title": {"type": "String"}}}
 }

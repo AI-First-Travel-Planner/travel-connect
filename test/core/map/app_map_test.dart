@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/map/app_map.dart';
 import 'package:travel_connect/core/map/map_probe.dart';
-import 'package:travel_connect/core/map/map_types.dart';
 
 import '../../support/recording_app_map.dart';
 

@@ -2523,6 +2523,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Khoảng cách: chưa xác định'**
   String get stayDistanceUnknown;
+
+  /// RD-56 · Vùng bản đồ khi thiếu khoá, khoá bị từ chối, mất mạng hoặc quá giờ chờ · TASK-031.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được bản đồ.'**
+  String get mapLoadFailed;
+
+  /// RD-56 · Nhãn đọc màn hình của vùng bản đồ · TASK-031.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản đồ, kéo để di chuyển'**
+  String get mapSemanticsLabel;
+
+  /// RD-56 · Nhãn đọc màn hình của một ghim · TASK-031.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm {label}, {title}'**
+  String mapPinSemantics(String label, String title);
 }
 
 class _AppLocalizationsDelegate

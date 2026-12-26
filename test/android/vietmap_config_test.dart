@@ -89,7 +89,7 @@ void main() {
         lock,
         matches(
           RegExp(
-            '  ${entry.key}:\\n(?:    .*\\n)*?    version: "${RegExp.escape(entry.value)}"',
+            '  ${entry.key}:\\r?\\n(?:    .*\\r?\\n)*?    version: "${RegExp.escape(entry.value)}"',
           ),
         ),
         reason: '${entry.key} ${entry.value}',

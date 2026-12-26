@@ -1482,4 +1482,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get stayDistanceUnknown => 'Khoảng cách: chưa xác định';
+
+  @override
+  String get mapLoadFailed => 'Không tải được bản đồ.';
+
+  @override
+  String get mapSemanticsLabel => 'Bản đồ, kéo để di chuyển';
+
+  @override
+  String mapPinSemantics(String label, String title) {
+    return 'Điểm $label, $title';
+  }
 }

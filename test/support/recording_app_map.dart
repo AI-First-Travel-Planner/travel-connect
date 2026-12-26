@@ -6,7 +6,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:travel_connect/core/map/app_map.dart';
 import 'package:travel_connect/core/map/map_probe.dart';
-import 'package:travel_connect/core/map/map_types.dart';
 
 class RecordingMapController implements AppMapController {
   final List<List<MapLatLng>> fitAllCalls = [];

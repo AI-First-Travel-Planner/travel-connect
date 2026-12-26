@@ -123,11 +123,17 @@ jobs:
         env:
           VER_NAME: ${{ steps.ver.outputs.name }}
           VER_CODE: ${{ steps.ver.outputs.code }}
-        run: >
-          flutter build apk --flavor staging --release
-          --dart-define-from-file=config/staging.json
-          --build-name="$VER_NAME"
-          --build-number="$VER_CODE"
+          VIETMAP_TILE_KEY: ${{ secrets.VIETMAP_TILE_KEY }}
+        run: |
+          # Thiếu khoá thì vẫn build: app chạy được và báo "Không tải được bản đồ." (TASK-031).
+          if [ -z "$VIETMAP_TILE_KEY" ]; then
+            echo "::warning::Thiếu secret VIETMAP_TILE_KEY ở environment staging, bản đồ sẽ không tải được."
+          fi
+          flutter build apk --flavor staging --release \
+            --dart-define-from-file=config/staging.json \
+            --dart-define=VIETMAP_TILE_KEY="$VIETMAP_TILE_KEY" \
+            --build-name="$VER_NAME" \
+            --build-number="$VER_CODE"
 
       - run: bash scripts/ci/check-android.sh stagingRelease
 
