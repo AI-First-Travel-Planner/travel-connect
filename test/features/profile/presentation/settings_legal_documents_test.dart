@@ -262,6 +262,24 @@ void main() {
     expect(find.text(L10n.settingsDarkSaved), findsOneWidget);
   });
 
+  testWidgets('có câu báo khác lúc đang chờ, lỗi về sau: rời màn vẫn đóng câu có Thử lại', (tester) async {
+    final gate = Completer<Result<LegalInfo>>();
+    _legal(() => gate.future);
+    await _pump(tester, const SettingsScreen());
+    await _tapLink(tester, _policy);
+    await _tapLink(tester, L10n.settingsDark);
+    gate.complete(const Err(OfflineFailure()));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(_vi.stateRetry), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_vi.stateRetry), findsNothing);
+  });
+
   testWidgets('đang chờ mà mở Xem lại hướng dẫn rồi quay lại: không còn vòng chờ', (tester) async {
     _legal(() => Completer<Result<LegalInfo>>().future);
     await _pump(tester, const SettingsScreen());

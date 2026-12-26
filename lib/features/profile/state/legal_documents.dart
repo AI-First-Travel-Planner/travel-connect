@@ -31,14 +31,16 @@ mixin LegalDocumentLinks<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   void openLegal(LegalDocument document) {
     if (_busy != null) return;
     final turn = ++_turn;
-    _mayHaveNotice = true;
     ref.read(legalDocumentsProvider)(
       document,
       messenger: ScaffoldMessenger.of(context)..hideCurrentSnackBar(),
       // Rời màn thì `leaveLegal` đổi lượt. Tấm trượt, hộp thoại che màn không tính là rời: vẫn mở hoặc báo lỗi.
       isVisible: () => mounted && turn == _turn,
       onBusy: (busy) {
-        if (mounted && turn == _turn) setState(() => _busy = busy ? document : null);
+        if (!mounted || turn != _turn) return;
+        // Câu lỗi, nếu có, vừa hiện hoặc đang xếp hàng khi lượt này kết thúc.
+        _mayHaveNotice = true;
+        setState(() => _busy = busy ? document : null);
       },
     );
   }
