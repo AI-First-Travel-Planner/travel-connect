@@ -47,6 +47,8 @@ class FakeCommunityNavigator implements CommunityNavigator {
 List<Override> communityOverrides(MockCommunityRepository repo, FakeCommunityNavigator navigator) => [
       feedRepositoryProvider.overrideWithValue(repo),
       peopleRepositoryProvider.overrideWithValue(repo),
+      commentRepositoryProvider.overrideWithValue(repo),
+      safetyRepositoryProvider.overrideWithValue(repo),
       sharedTripRepositoryProvider.overrideWithValue(repo),
       communityNavigatorProvider.overrideWithValue(navigator),
     ];
