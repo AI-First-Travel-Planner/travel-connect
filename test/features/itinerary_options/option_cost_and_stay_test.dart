@@ -329,4 +329,26 @@ void main() {
     expect(find.text(_night), findsNothing);
     expect(find.textContaining('Khách sạn'), findsNothing);
   });
+
+  testWidgets('Phương án không kèm chi phí chi tiết: RD-63e ẩn nút, không dựng màn rỗng', (tester) async {
+    final full = _option(1);
+    final bare = PlanOption(
+      name: full.name,
+      summary: '',
+      estimatedCost: full.estimatedCost,
+      who: full.who,
+      days: full.days,
+      overBudget: false,
+      missing: const [],
+      serverId: full.serverId,
+      jobId: _jobId,
+      rank: 1,
+    );
+    final rig = _Rig(tester, _FakeOptions([bare]));
+    await rig.open();
+    await rig.openDetail(1);
+
+    expect(find.byTooltip(_estimate), findsNothing);
+    expect(find.text('Nơi 1-1'), findsOneWidget);
+  });
 }
