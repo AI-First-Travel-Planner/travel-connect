@@ -84,18 +84,23 @@ void main() {
 
   tearDown(() async => server.close(force: true));
 
-  MapKeyProbe probe({Set<String> insecureHosts = const {'127.0.0.1'}}) =>
-      MapKeyProbe(
-        styleUrlTemplate:
-            'http://127.0.0.1:${server.port}/style.json?apikey={key}',
-        timeout: const Duration(milliseconds: 400),
-        insecureHosts: insecureHosts,
-      );
+  // Hạn chót mặc định đủ rộng để máy đang chạy cả bộ test song song vẫn đạt; chỉ ca kiểm quá giờ mới dùng hạn chót ngắn.
+  const patient = Duration(seconds: 5);
+  const impatient = Duration(milliseconds: 400);
 
-  Future<(MapKeyStatus, List<String>)> run() async {
+  MapKeyProbe probe({
+    Set<String> insecureHosts = const {'127.0.0.1'},
+    Duration timeout = patient,
+  }) => MapKeyProbe(
+    styleUrlTemplate: 'http://127.0.0.1:${server.port}/style.json?apikey={key}',
+    timeout: timeout,
+    insecureHosts: insecureHosts,
+  );
+
+  Future<(MapKeyStatus, List<String>)> run({Duration timeout = patient}) async {
     final printed = <String>[];
     final status = await runZoned(
-      () => probe().check(_secret),
+      () => probe(timeout: timeout).check(_secret),
       zoneSpecification: ZoneSpecification(
         print: (self, parent, zone, line) => printed.add(line),
       ),
@@ -162,7 +167,7 @@ void main() {
   test('TC-48 hạn chót tính cho cả yêu cầu, không tính từng pha', () async {
     styleSlow = true;
 
-    final (status, _) = await run();
+    final (status, _) = await run(timeout: impatient);
 
     expect(status, MapKeyStatus.unavailable);
     expect(tileRequests, isEmpty);
@@ -200,7 +205,7 @@ void main() {
   test('TC-48 ô không trả lời quá giờ thì unavailable', () async {
     tileSilent = true;
 
-    expect((await run()).$1, MapKeyStatus.unavailable);
+    expect((await run(timeout: impatient)).$1, MapKeyStatus.unavailable);
   });
 
   test(

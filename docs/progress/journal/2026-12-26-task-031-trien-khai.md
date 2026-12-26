@@ -42,3 +42,8 @@ M3 coi như đã chốt. M2 (luật R8 cho `Log.i`, `Log.w`) vẫn chờ K2.
 - N5: thêm test hạn chót một yêu cầu (tiêu đề chậm rồi thân chậm), chỉ nhận `https` (ngoài vòng lặp cục bộ), mã hoá khoá trong query.
 - N4: K2 phải thêm (h): ô trong `style.json` thật của Vietmap có phải `https` không. Nếu không, probe báo `unavailable` mãi dù SDK tải được.
 - Review lần 3: test "http ngoài vòng lặp" không thể đỏ (đích không tồn tại nên luôn `unavailable`). Đổi: `MapKeyProbe` nhận `insecureHosts` (mặc định rỗng, chỉ `https`); test dùng máy chủ cục bộ thật và đòi không có yêu cầu ô khi danh sách rỗng. Lỗi vẽ tuyến lần đầu bị nuốt thì tuyến chỉ hiện ở lần nạp hoặc đổi tuyến sau: K2 (d) kiểm.
+
+## Chạy lại toàn bộ trước khi nhờ review (sau commit `7b49fe0`)
+- Lần 1: 4 test probe đỏ khi chạy cả bộ song song (hạn chót 400 ms quá chặt trên máy đang tải). Sửa test: hạn chót mặc định 5 giây, chỉ ca quá giờ dùng 400 ms. Không đổi giá trị kỳ vọng.
+- Lần 2: `flutter analyze` không còn cảnh báo; `flutter test --coverage` 2016 qua, 35 bỏ qua; coverage toàn hệ 93,7%, tạo chuyến đi 96,5%, hồ sơ và xoá tài khoản 93,3%.
+- `flutter build apk --flavor dev --debug`: xong, `check-android.sh devDebug` đạt. `flutter build apk --flavor staging --release --dart-define-from-file=config/staging.json`: xong (101,6 MB), `check-android.sh stagingRelease` đạt. Các lần này chưa có khoá bản đồ.
