@@ -544,7 +544,7 @@ class DayPlanViewState extends State<DayPlanView> {
   void _openMap() {
     final tripId = widget.tripId;
     if (!widget.saved) {
-      _snack('Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.');
+      _snack(context.l10n.mapPlanOptionNoMap);
       return;
     }
     if (!widget.serverBacked || tripId == null) {

@@ -40,7 +40,7 @@ class TripMapScreen extends ConsumerStatefulWidget {
   /// Tên điểm đến: hiện trên thanh trên và làm dòng địa chỉ của thẻ.
   final String title;
 
-  /// Ngày mở sẵn; vắng hoặc không có trong lịch thì mở ngày đầu.
+  /// Ngày mở sẵn; vắng hoặc không có trong lịch thì mở ngày đầu có nơi (không có thì ngày đầu).
   final DateTime? initialDate;
 
   /// Nơi chọn sẵn; có thì ngày của nơi đó thắng [initialDate].
@@ -128,7 +128,8 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     _closing = true;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    final message = error.messageVi ?? context.l10n.tripNotFound;
+    final l10n = context.l10n;
+    final message = error.messageVi ?? (error.code == 'ITINERARY_NOT_FOUND' ? l10n.mapItineraryNotFound : l10n.tripNotFound);
     // Sau khung hình: listener có thể chạy giữa lúc dựng cây.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       navigator.maybePop();
@@ -473,17 +474,27 @@ class _DayTabsState extends State<_DayTabs> {
   final _keys = <GlobalKey>[];
 
   @override
+  void initState() {
+    super.initState();
+    // Mở màn ở ngày cuối hàng (từ RD-63 hoặc `initialActivityId`): đưa tab đó vào vùng thấy, không chạy hiệu ứng.
+    _revealSelected(Duration.zero);
+  }
+
+  @override
   void didUpdateWidget(_DayTabs old) {
     super.didUpdateWidget(old);
-    if (old.all != widget.all || old.selected != widget.selected) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final index = widget.all ? 0 : widget.days.indexWhere((d) => d.date == widget.selected) + 1;
-        final context = index >= 0 && index < _keys.length ? _keys[index].currentContext : null;
-        if (context != null && context.mounted) {
-          unawaited(Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 200), alignment: 0.5));
-        }
-      });
-    }
+    if (old.all != widget.all || old.selected != widget.selected) _revealSelected(const Duration(milliseconds: 200));
+  }
+
+  void _revealSelected(Duration duration) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final index = widget.all ? 0 : widget.days.indexWhere((d) => d.date == widget.selected) + 1;
+      final context = index >= 0 && index < _keys.length ? _keys[index].currentContext : null;
+      if (context != null && context.mounted) {
+        unawaited(Scrollable.ensureVisible(context, duration: duration, alignment: 0.5));
+      }
+    });
   }
 
   @override

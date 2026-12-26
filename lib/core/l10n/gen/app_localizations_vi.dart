@@ -1583,6 +1583,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mapViewList => 'Xem dạng danh sách';
 
   @override
+  String get mapItineraryNotFound => 'Chuyến đi chưa có lịch trình.';
+
+  @override
+  String get mapPlanOptionNoMap =>
+      'Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.';
+
+  @override
   String get mapNoMapForTrip => 'Chuyến này chưa có bản đồ.';
 
   @override

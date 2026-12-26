@@ -2704,6 +2704,18 @@ abstract class AppLocalizations {
   /// **'Xem dạng danh sách'**
   String get mapViewList;
 
+  /// RD-56 · Câu dự phòng khi ITINERARY_NOT_FOUND không kèm messageVi, rồi đóng màn (TASK-086 §7). · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến đi chưa có lịch trình.'**
+  String get mapItineraryNotFound;
+
+  /// RD-63 · Câu báo cũ ở phương án đang xem, giữ nguyên chữ vì staging chưa có bản đồ cho phương án (FR-T086-5). · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.'**
+  String get mapPlanOptionNoMap;
+
   /// RD-56 · Snackbar khi chuyến chỉ có trong máy (Q8). · TASK-086.
   ///
   /// In vi, this message translates to:

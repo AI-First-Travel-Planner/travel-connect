@@ -119,6 +119,26 @@ Future<void> _tapDay(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+/// Tab ngày đang được chọn (nhãn đọc màn hình `selected`) trong RD-56.
+bool _tabSelected(WidgetTester tester, String label) {
+  final tab = find.ancestor(
+    of: find.descendant(of: find.byType(TripMapScreen), matching: find.text(label)),
+    matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.selected != null),
+  );
+  return tester.widget<Semantics>(tab.first).properties.selected!;
+}
+
+/// Tab nằm trọn trong bề ngang màn (FR-T086-2 "Tab đang chọn luôn thấy trọn").
+bool _tabFullyVisible(WidgetTester tester, String label) {
+  final tab = find.ancestor(
+    of: find.descendant(of: find.byType(TripMapScreen), matching: find.text(label)),
+    matching: find.byType(InkWell),
+  );
+  final rect = tester.getRect(tab.first);
+  final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+  return rect.left >= 0 && rect.right <= width;
+}
+
 Future<void> _tapTooltip(WidgetTester tester, String tooltip) async {
   await tester.tap(find.byTooltip(tooltip));
   await tester.pumpAndSettle();
@@ -190,6 +210,9 @@ void main() {
       final env = _Env();
       await _open(tester, env, date: DateTime(2026, 12, 27));
 
+      expect(_tabSelected(tester, '27 thg 12'), isTrue);
+      expect(_tabSelected(tester, 'Tất cả'), isFalse);
+      expect(_tabFullyVisible(tester, '27 thg 12'), isTrue);
       expect(env.pinLabels, ['1', '2']);
       expect(env.map.args!.routes, hasLength(1));
       expect(env.map.args!.pins.first.colorIndex, 2);
@@ -372,6 +395,34 @@ void main() {
     expect(find.text('Không tìm thấy chuyến đi.'), findsOneWidget);
     expect(find.byType(TripMapScreen), findsNothing);
     expect(find.text('Mở bản đồ'), findsOneWidget);
+  });
+
+  testWidgets('§7: ITINERARY_NOT_FOUND không có messageVi → snackbar "Chuyến đi chưa có lịch trình." và đóng màn', (tester) async {
+    final env = _Env(
+      repo: FakeTripMapRepository(
+        scenario: TripMapScenario.error,
+        failure: const ApiFailure(code: 'ITINERARY_NOT_FOUND'),
+      ),
+    );
+    _phone(tester);
+    await tester.pumpWidget(
+      _app(
+        env,
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _screen(env, date: _day1))),
+              child: const Text('Mở bản đồ'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Mở bản đồ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chuyến đi chưa có lịch trình.'), findsOneWidget);
+    expect(find.byType(TripMapScreen), findsNothing);
   });
 
   testWidgets('TC-25: ngày có nơi nhưng không nơi nào có toạ độ → thông báo, thẻ vẫn xem được, "Xem dạng danh sách" đóng màn', (
@@ -603,6 +654,7 @@ void main() {
       expect(env.map.controller.fitAllCalls, isNotEmpty);
       expect(env.repo.loadedTripIds, [sampleTripId]);
       expect(find.text('1/2 · Lịch trình'), findsOneWidget);
+      expect(_tabSelected(tester, '27 thg 12'), isTrue);
     });
 
     testWidgets('AC-25: "Xem chi tiết" ở RD-56 mở RD-57 của hoạt động đó', (tester) async {
