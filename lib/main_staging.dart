@@ -11,11 +11,13 @@ import 'features/auth/data/unconfigured_identity_client.dart';
 /// `flutter run --flavor staging -t lib/main_staging.dart --dart-define-from-file=config/staging.json`
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Cài trước Firebase để lỗi khởi tạo cũng vào log.
+  final debugLog = DebugLogKit(flavorName: 'staging')..install();
   final firebaseReady = await initFirebase();
   bootstrap(
     remoteOverridesWith(
       firebaseReady ? FirebaseIdentityClient() : const UnconfiguredIdentityClient(),
     ),
-    debugHooks: DebugLogKit(flavorName: 'staging'),
+    debugHooks: debugLog,
   );
 }

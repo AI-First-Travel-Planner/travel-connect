@@ -8,5 +8,6 @@ object DebugToolsBridge {
     @Suppress("UNUSED_PARAMETER")
     fun attach(engine: FlutterEngine, context: Context) = Unit
 
-    fun detach() = Unit
+    @Suppress("UNUSED_PARAMETER")
+    fun detach(engine: FlutterEngine) = Unit
 }

@@ -34,6 +34,11 @@ ResponseBody _json(Object body, int status) => ResponseBody.fromString(
   },
 );
 
+class _Broken extends DebugLogRedactor {
+  @override
+  String? body(Object? data, {required bool isRequest}) => throw StateError('hỏng');
+}
+
 void main() {
   late DebugLogger logger;
   late Dio dio;
@@ -93,6 +98,13 @@ void main() {
     expect(byPath['/a']?.network?.errorType, 'badResponse');
     expect(byPath['/a']?.network?.responseBody, contains('"code": "X"'));
     expect(byPath['/b']?.level, DebugLogLevel.error);
+  });
+
+  test('lỗi khi ghi log không làm hỏng lượt gọi', () async {
+    dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
+      ..interceptors.add(DebugLogInterceptor(logger: DebugLogger(redactor: _Broken())))
+      ..httpClientAdapter = _Adapter((_) async => _json({'ok': true}, 200));
+    expect((await dio.get<Object?>('/x')).statusCode, 200);
   });
 
   test('timeout: không status, errorType ghi lại, mức error', () async {

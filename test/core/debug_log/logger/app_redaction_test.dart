@@ -74,6 +74,37 @@ void main() {
     }
   });
 
+  test('khoá nhạy cảm đứng trước giá trị nhiều phần: che trọn, không sót phần đuôi', () {
+    const inputs = {
+      'Phone: 0901 234 567': '234',
+      'phone: +84 901 234 567': '901',
+      'location: 15.8771, 108.3260': '108',
+      'address: 12 Nguyễn Trãi, Hội An': 'Trãi',
+      'password: my pass': 'pass\n',
+      'otp: 123456': '123456',
+    };
+    for (final MapEntry(key: input, value: secret) in inputs.entries) {
+      expect('${redactor.text(input)}\n', isNot(contains(secret)), reason: input);
+      expect(redactor.body({'bio': input}, isRequest: true), isNot(contains(secret.trim() == 'pass' ? 'my pass' : secret)), reason: input);
+    }
+  });
+
+  test('số điện thoại viết nhiều kiểu', () {
+    for (final phone in ['84901234567', '(090) 123 4567', 'sdt0901234567', '0901234567-Lan', '02838221234', '0901.234.567']) {
+      expect(redactor.text('gọi $phone nhé'), isNot(contains('4567')), reason: phone);
+      expect(redactor.text('gọi $phone nhé'), isNot(contains('1234')), reason: phone);
+    }
+  });
+
+  test('không che nhầm UUID có đoạn giống số điện thoại, số thập phân', () {
+    const text = '019b2c3d-0123-7456-8901-a0912345678b 0.123456789 250.000.000';
+    expect(redactor.text(text), text);
+  });
+
+  test('chữ thô có % sai mã không ném lỗi', () {
+    expect(redactor.body('error=100%', isRequest: false), 'error=100%');
+  });
+
   test('FormData và object lạ không in giá trị nhạy cảm', () {
     expect(redactor.body(FormData.fromMap({'a': 1}), isRequest: true), '<FormData>');
   });

@@ -12,7 +12,7 @@ class DebugLogRedactor {
     this.headerKeys = defaultHeaderKeys,
     this.keyPatterns = defaultKeyPatterns,
     this.exactKeys = defaultExactKeys,
-    this.requestOnlyKeys = const {'code', 'otp'},
+    this.requestOnlyKeys = const {'code'},
     this.maxBodyChars = 32 * 1024,
   });
 
@@ -50,14 +50,21 @@ class DebugLogRedactor {
     'coordinates',
     'location',
     'geo',
+    'otp',
   };
 
   static final RegExp _bearer = RegExp(r'''\bBearer\s+[^\s,"']+''', caseSensitive: false);
   static final RegExp _jwt = RegExp(r'\beyJ[\w-]+\.[\w-]+(?:\.[\w-]*)?');
   static final RegExp _email = RegExp(r'[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+');
-  static final RegExp _phone = RegExp(r'(?<![\w.-])(?:\+84|0)(?:[ .-]?\d){9}(?![\w-])');
+
+  /// Nhánh đầu nhận UUID để bỏ qua: vài đoạn của UUID trông như số điện thoại.
+  static final RegExp _phone = RegExp(
+    r'\b[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b'
+    r'|((?<![\d.])(?:\+?84(?:[ .()-]{0,2}\d){8,10}|\(?0(?!\.\d{4})(?:[ .()-]{0,2}\d){9,10})(?!\w))',
+  );
   static final RegExp _latLng = RegExp(r'-?\d{1,3}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}');
   static final RegExp _key = RegExp(r'''(["']?)([A-Za-z][\w-]*)\1\s*[:=]\s*''');
+  static final RegExp _restOfLine = RegExp(r'''[^"'\[{\n][^\n]*''');
   static final RegExp _value = RegExp(r'''"[^"]*"?|'[^']*'?|[\[{][^\]}]*[\]}]?|[^\s,;&}\])]+''');
 
   /// Header che theo tên chính xác (so chữ thường).
@@ -77,7 +84,8 @@ class DebugLogRedactor {
   final int maxBodyChars;
 
   /// Che trong chữ tự do: cặp `khoá: giá trị` có khoá nhạy cảm, rồi các giá trị nhận ra được.
-  String text(String raw) => _maskValue(_maskPairs(raw.replaceAll(_bearer, 'Bearer $mask')));
+  /// Che theo giá trị trước: che theo khoá trước sẽ cắt đôi số điện thoại, cặp toạ độ và để sót phần đuôi.
+  String text(String raw) => _maskPairs(_maskValue(raw.replaceAll(_bearer, 'Bearer $mask')));
 
   /// Chỉ bỏ qua phần giá trị khi khoá nhạy cảm: `Bad state: token: x` phải xét tiếp `token` sau `state`.
   String _maskPairs(String raw) {
@@ -85,7 +93,10 @@ class DebugLogRedactor {
     var last = 0;
     for (final key in _key.allMatches(raw)) {
       if (key.start < last || !isSensitiveKey(key[2]!)) continue;
-      final value = _value.matchAsPrefix(raw, key.end);
+      final name = _normalize(key[2]!);
+      // Địa chỉ, mật khẩu không có nháy thì có thể chứa dấu cách, dấu phẩy: che tới hết dòng.
+      final wholeLine = name == 'address' || name == 'location' || name.contains('password');
+      final value = (wholeLine ? _restOfLine.matchAsPrefix(raw, key.end) : null) ?? _value.matchAsPrefix(raw, key.end);
       if (value == null) continue;
       out
         ..write(raw.substring(last, key.end))
@@ -181,12 +192,16 @@ class DebugLogRedactor {
       }
     }
     if (_looksFormEncoded(raw)) {
-      return Uri.splitQueryString(raw).entries
+      try {
+        return Uri.splitQueryString(raw).entries
           .map((e) {
             final sensitive = isSensitiveKey(e.key, isRequest: isRequest);
             return '${e.key}=${sensitive ? mask : _maskValue(e.value)}';
           })
           .join('&');
+      } on ArgumentError {
+        // Mã % sai: coi như chữ thô.
+      }
     }
     return text(raw);
   }
@@ -198,7 +213,7 @@ class DebugLogRedactor {
       .replaceAll(_jwt, mask)
       .replaceAll(_email, mask)
       .replaceAll(_latLng, mask)
-      .replaceAll(_phone, mask);
+      .replaceAllMapped(_phone, (m) => m[1] == null ? m[0]! : mask);
 
   String _truncate(String text) {
     if (text.length <= maxBodyChars) return text;

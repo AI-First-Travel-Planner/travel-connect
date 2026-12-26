@@ -15,8 +15,22 @@ class DebugLogInterceptor extends Interceptor {
   static const String _idKey = 'debug_log.id';
   static const String _startKey = 'debug_log.startMicros';
 
+  /// Lỗi của công cụ log không được đổi kết quả lượt gọi.
+  void _safely(void Function() record) {
+    try {
+      record();
+    } catch (error) {
+      _logger.w('Không ghi được lượt gọi (${error.runtimeType})', tag: 'debug_log');
+    }
+  }
+
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    _safely(() => _start(options));
+    handler.next(options);
+  }
+
+  void _start(RequestOptions options) {
     final redactor = _logger.redactor;
     final id = _logger.startNetwork(
       NetworkDetail(
@@ -29,7 +43,6 @@ class DebugLogInterceptor extends Interceptor {
     // Gán mới mỗi lượt: gửi lại bằng cùng `options` phải ra mục mới, không đè mục cũ.
     options.extra[_idKey] = id;
     options.extra[_startKey] = DateTime.now().microsecondsSinceEpoch;
-    handler.next(options);
   }
 
   @override
@@ -37,13 +50,13 @@ class DebugLogInterceptor extends Interceptor {
     Response<Object?> response,
     ResponseInterceptorHandler handler,
   ) {
-    _complete(response.requestOptions, response: response);
+    _safely(() => _complete(response.requestOptions, response: response));
     handler.next(response);
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    _complete(err.requestOptions, response: err.response, error: err);
+    _safely(() => _complete(err.requestOptions, response: err.response, error: err));
     handler.next(err);
   }
 

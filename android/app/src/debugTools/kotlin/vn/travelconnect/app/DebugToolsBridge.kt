@@ -17,10 +17,12 @@ import io.flutter.plugin.common.MethodChannel
  * Dart đang nghe, Dart huỷ khi app rời màn hình. Không cần xin quyền.
  */
 object DebugToolsBridge {
+    private var attached: FlutterEngine? = null
     private var shake: EventChannel? = null
     private var device: MethodChannel? = null
 
     fun attach(engine: FlutterEngine, context: Context) {
+        attached = engine
         val messenger = engine.dartExecutor.binaryMessenger
         val appContext = context.applicationContext
         shake = EventChannel(messenger, "vn.travelconnect.app/debug_tools/shake").apply {
@@ -50,7 +52,10 @@ object DebugToolsBridge {
         return "${info.versionName}+$code"
     }
 
-    fun detach() {
+    /** Activity cũ dọn muộn thì bỏ qua, không gỡ kênh của activity mới. */
+    fun detach(engine: FlutterEngine) {
+        if (attached !== engine) return
+        attached = null
         shake?.setStreamHandler(null)
         device?.setMethodCallHandler(null)
         shake = null

@@ -49,7 +49,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        DebugToolsBridge.detach()
+        DebugToolsBridge.detach(flutterEngine)
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
