@@ -84,10 +84,13 @@ void main() {
 
   tearDown(() async => server.close(force: true));
 
-  MapKeyProbe probe() => MapKeyProbe(
-    styleUrlTemplate: 'http://127.0.0.1:${server.port}/style.json?apikey={key}',
-    timeout: const Duration(milliseconds: 400),
-  );
+  MapKeyProbe probe({Set<String> insecureHosts = const {'127.0.0.1'}}) =>
+      MapKeyProbe(
+        styleUrlTemplate:
+            'http://127.0.0.1:${server.port}/style.json?apikey={key}',
+        timeout: const Duration(milliseconds: 400),
+        insecureHosts: insecureHosts,
+      );
 
   Future<(MapKeyStatus, List<String>)> run() async {
     final printed = <String>[];
@@ -165,17 +168,13 @@ void main() {
     expect(tileRequests, isEmpty);
   });
 
-  test(
-    'TC-48 mẫu URL ô http ngoài vòng lặp cục bộ bị từ chối, không hỏi ô',
-    () async {
-      tileOrigin = 'http://10.255.255.1';
+  test('TC-48 mẫu URL ô http bị từ chối khi tên máy không có trong danh sách cho phép, không hỏi ô', () async {
+    final status = await probe(insecureHosts: const {}).check(_secret);
 
-      final (status, _) = await run();
-
-      expect(status, MapKeyStatus.unavailable);
-      expect(tileRequests, isEmpty);
-    },
-  );
+    expect(status, MapKeyStatus.unavailable);
+    expect(styleRequests, hasLength(1));
+    expect(tileRequests, isEmpty);
+  });
 
   test(
     'TC-48 khoá có ký tự đặc biệt được mã hoá trong query của kiểu bản đồ',

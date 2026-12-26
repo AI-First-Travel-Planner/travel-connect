@@ -37,10 +37,14 @@ class MapKeyProbe {
   MapKeyProbe({
     this.styleUrlTemplate = vietmapStyleUrlTemplate,
     this.timeout = const Duration(seconds: 5),
+    this.insecureHosts = const {},
   });
 
   final String styleUrlTemplate;
   final Duration timeout;
+
+  /// Tên máy được phép dùng `http` cho URL ô. Mặc định rỗng: chỉ nhận `https`. Chỉ test đặt vòng lặp cục bộ.
+  final Set<String> insecureHosts;
 
   Future<MapKeyStatus> check(String key) async {
     final client = HttpClient()..connectionTimeout = timeout;
@@ -101,15 +105,12 @@ class MapKeyProbe {
     })().timeout(timeout);
   }
 
-  /// Mẫu URL ô đến từ máy chủ nên chỉ nhận `https`; `http` chỉ cho vòng lặp cục bộ (máy chủ giả trong test).
+  /// Mẫu URL ô đến từ máy chủ nên chỉ nhận `https`; `http` chỉ cho tên máy trong [insecureHosts].
   bool _isAllowedScheme(Uri uri) {
     if (uri.isScheme('https')) {
       return true;
     }
-    return uri.isScheme('http') &&
-        (uri.host == '127.0.0.1' ||
-            uri.host == 'localhost' ||
-            uri.host == '::1');
+    return uri.isScheme('http') && insecureHosts.contains(uri.host);
   }
 
   /// Mẫu URL ô của nguồn vector đầu tiên có `tiles`.

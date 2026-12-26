@@ -37,7 +37,8 @@ Ghi nhận: Sang chốt "Vẽ lại ở các lần nạp sau" → làm: lần n�
 M3 coi như đã chốt. M2 (luật R8 cho `Log.i`, `Log.w`) vẫn chờ K2.
 
 ## Review lần 2: CHANGES REQUESTED, đã xử lý
-- N1 (tuyến ma khi vẽ lại chen với lần nạp style): bỏ theo dõi `_lines`, mỗi lần vẽ gọi `clearLines()` rồi vẽ lại từ đầu.
+- N1 (tuyến ma khi vẽ lại chen với lần nạp style): bỏ theo dõi `_lines`, mỗi lần vẽ gọi `clearPolylines()` rồi vẽ lại từ đầu.
 - N2: lỗi vẽ tuyến ghi `runtimeType` ở chế độ debug, không ghi nội dung. N3: `isVisible` kiểm lại `disposed` sau `await`.
 - N5: thêm test hạn chót một yêu cầu (tiêu đề chậm rồi thân chậm), chỉ nhận `https` (ngoài vòng lặp cục bộ), mã hoá khoá trong query.
 - N4: K2 phải thêm (h): ô trong `style.json` thật của Vietmap có phải `https` không. Nếu không, probe báo `unavailable` mãi dù SDK tải được.
+- Review lần 3: test "http ngoài vòng lặp" không thể đỏ (đích không tồn tại nên luôn `unavailable`). Đổi: `MapKeyProbe` nhận `insecureHosts` (mặc định rỗng, chỉ `https`); test dùng máy chủ cục bộ thật và đòi không có yêu cầu ô khi danh sách rỗng. Lỗi vẽ tuyến lần đầu bị nuốt thì tuyến chỉ hiện ở lần nạp hoặc đổi tuyến sau: K2 (d) kiểm.
