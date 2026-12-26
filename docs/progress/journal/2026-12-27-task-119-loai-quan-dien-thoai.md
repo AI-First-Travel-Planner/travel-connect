@@ -51,7 +51,6 @@ Ghi nhận: Sang chốt ACK CASC-E-036 trong cùng PR spec. Câu chốt nguyên 
 
 ACK ghi ở `afp-ecosystem/progress/CASCADE-ALERTS.md`, commit `docs(ecosystem)` `882e977`. CASC-E-037 (ảnh) chưa ACK, sẽ ACK khi viết phiếu ảnh. Không treo luật nào.
 
-Bước sau:
-1. PR #163 merge.
-2. Ghim submodule `specs/` ở commit merge (PR ghim spec riêng).
-3. `/implement-task TASK-119` ở phiên riêng.
+Sang chốt 27/12 "merge #163 giúp tôi rồi ghim spec". PR #163 đã merge, commit `c3098d2`. Ghim submodule `specs/` ở `c3098d2` trong commit `18c7708`, nhánh `app/docs/task-119-ghim-spec` (PR ghim spec). Lần ghim này kéo theo `place-api.md` v0.4.
+
+Bước sau: `/implement-task TASK-119` ở phiên riêng, sau khi PR ghim spec merge.
