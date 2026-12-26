@@ -7,10 +7,10 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../state/legal_documents.dart';
 import '../state/notification_settings_controller.dart';
 import 'account_delete_screen.dart';
 import 'notifications_settings_screen.dart';
-import 'text_page_screen.dart';
 
 /// Quyền riêng tư (RD-47 a–d): lựa chọn dữ liệu, quyền trên điện thoại, văn bản
 /// và tài khoản. Prototype: `spikes/design/man-47.js` (`SCREEN.privacy`).
@@ -21,7 +21,7 @@ class PrivacyScreen extends ConsumerStatefulWidget {
   ConsumerState<PrivacyScreen> createState() => _PrivacyScreenState();
 }
 
-class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
+class _PrivacyScreenState extends ConsumerState<PrivacyScreen> with LegalDocumentLinks {
   LaunchStore? _launch;
 
   @override
@@ -37,12 +37,14 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
   }
 
   void _notice(String text) {
+    legalNoticeReplaced();
     ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
+      ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
   void _open(Widget screen) {
+    leaveLegal();
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => screen))
         .then((_) => _refresh());
@@ -53,24 +55,6 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
     _save();
     _refresh();
     _notice(value ? L10n.privacyBugOn : L10n.privacyBugOff);
-  }
-
-  void _toggleGoogle(bool value) {
-    _launch?.shareOnGoogle = value;
-    _save();
-    _refresh();
-    _notice(value ? L10n.privacyGoogleOn : L10n.privacyGoogleOff);
-  }
-
-  void _toggleMemory(bool value) {
-    final store = _launch;
-    if (store == null) return;
-    final was = List.of(store.aiNotes);
-    store.aiMemory = value;
-    if (!value) store.aiNotes.clear();
-    _save();
-    _refresh();
-    if (!value && was.isNotEmpty) _notice(L10n.privacyAiMemoryOff);
   }
 
   Future<void> _openLocation() async {
@@ -96,6 +80,13 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
     return store.locationBackground ? L10n.privacyLocationAlways : L10n.privacyLocationWhileUsing;
   }
 
+  Widget _legalCaret(LegalDocument document) => openingLegal == document
+      ? const SizedBox.square(
+          dimension: 20,
+          child: Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2)),
+        )
+      : Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted);
+
   @override
   Widget build(BuildContext context) {
     final launch = _launch;
@@ -104,108 +95,86 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
       AsyncData(:final value) => value.settings.anyOn ? L10n.privacyNotificationsOn : L10n.privacyNotificationsOff,
       _ => null,
     };
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            AppHeader(title: L10n.privacyTitle, onBack: () => Navigator.of(context).maybePop()),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: AppSpace.s6),
-                children: [
-                  const AppSection(title: L10n.privacyYourChoices),
-                  _Group(children: [
-                    AppSwitchRow(
-                      icon: Icons.warning_amber_rounded,
-                      title: L10n.privacyBugReports,
-                      subtitle: L10n.privacyBugReportsSub,
-                      value: launch?.sendBugReports ?? false,
-                      onChanged: _toggleBug,
-                    ),
-                    AppSwitchRow(
-                      icon: Icons.psychology_outlined,
-                      title: L10n.privacyAiMemory,
-                      subtitle: L10n.privacyAiMemorySub,
-                      value: launch?.aiMemory ?? false,
-                      onChanged: _toggleMemory,
-                    ),
-                    if (launch?.aiMemory ?? false)
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) leaveLegal();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              AppHeader(title: L10n.privacyTitle, onBack: () => Navigator.of(context).maybePop()),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.only(bottom: AppSpace.s6),
+                  children: [
+                    const AppSection(title: L10n.privacyYourChoices),
+                    _Group(children: [
+                      AppSwitchRow(
+                        icon: Icons.warning_amber_rounded,
+                        title: L10n.privacyBugReports,
+                        subtitle: L10n.privacyBugReportsSub,
+                        value: launch?.sendBugReports ?? false,
+                        onChanged: _toggleBug,
+                      ),
+                    ]),
+                    const AppSection(title: L10n.privacyDevicePermissions),
+                    _Group(children: [
                       AppRowLayout(
-                        icon: Icons.description_outlined,
-                        onTap: () => _open(const AiMemoryScreen()),
-                        title: Text(L10n.privacyAiNotes, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+                        icon: Icons.my_location,
+                        onTap: _openLocation,
+                        title: Text(L10n.privacyLocation, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
                         trailing: [
                           Text(
-                            launch == null || launch.aiNotes.isEmpty ? L10n.privacyAiNotesNone : '${launch.aiNotes.length}',
+                            _locationLabel,
                             style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
                           ),
                           Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
                         ],
                       ),
-                    AppSwitchRow(
-                      icon: Icons.manage_search,
-                      title: L10n.privacyGoogle,
-                      subtitle: L10n.privacyGoogleSub,
-                      value: launch?.shareOnGoogle ?? false,
-                      onChanged: _toggleGoogle,
-                    ),
-                  ]),
-                  const AppSection(title: L10n.privacyDevicePermissions),
-                  _Group(children: [
-                    AppRowLayout(
-                      icon: Icons.my_location,
-                      onTap: _openLocation,
-                      title: Text(L10n.privacyLocation, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
-                      trailing: [
-                        Text(
-                          _locationLabel,
-                          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                        ),
-                        Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
-                      ],
-                    ),
-                    AppRowLayout(
-                      icon: Icons.notifications_none,
-                      onTap: () => _open(const NotificationsSettingsScreen()),
-                      title: Text(L10n.settingsNotifications, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
-                      trailing: [
-                        if (pushLabel != null)
-                          Text(pushLabel, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-                        Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
-                      ],
-                    ),
-                  ]),
-                  const AppSection(title: L10n.privacyTexts),
-                  _Group(children: [
-                    AppRowLayout(
-                      icon: Icons.verified_user_outlined,
-                      onTap: () => _open(const TextPageScreen(kind: TextPageKind.policy)),
-                      title: Text(L10n.privacyPolicy, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
-                      trailing: [Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted)],
-                    ),
-                    AppRowLayout(
-                      icon: Icons.description_outlined,
-                      onTap: () => _open(const TextPageScreen(kind: TextPageKind.terms)),
-                      title: Text(L10n.privacyTerms, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
-                      trailing: [Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted)],
-                    ),
-                    AppRowLayout(
-                      icon: Icons.delete_outline,
-                      iconColor: AppColors.error,
-                      onTap: () => _open(const AccountDeleteScreen()),
-                      title: Text(
-                        L10n.settingsDeleteAccount,
-                        style: AppTypography.bodyMd.copyWith(color: AppColors.error),
+                      AppRowLayout(
+                        icon: Icons.notifications_none,
+                        onTap: () => _open(const NotificationsSettingsScreen()),
+                        title: Text(L10n.settingsNotifications, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+                        trailing: [
+                          if (pushLabel != null)
+                            Text(pushLabel, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+                          Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
+                        ],
                       ),
-                      trailing: [Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted)],
-                    ),
-                  ]),
-                ],
+                    ]),
+                    const AppSection(title: L10n.privacyTexts),
+                    _Group(children: [
+                      AppRowLayout(
+                        icon: Icons.verified_user_outlined,
+                        onTap: () => openLegal(LegalDocument.privacyPolicy),
+                        title: Text(L10n.privacyPolicy, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+                        trailing: [_legalCaret(LegalDocument.privacyPolicy)],
+                      ),
+                      AppRowLayout(
+                        icon: Icons.description_outlined,
+                        onTap: () => openLegal(LegalDocument.terms),
+                        title: Text(L10n.privacyTerms, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+                        trailing: [_legalCaret(LegalDocument.terms)],
+                      ),
+                      AppRowLayout(
+                        icon: Icons.delete_outline,
+                        iconColor: AppColors.error,
+                        onTap: () => _open(const AccountDeleteScreen()),
+                        title: Text(
+                          L10n.settingsDeleteAccount,
+                          style: AppTypography.bodyMd.copyWith(color: AppColors.error),
+                        ),
+                        trailing: [Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted)],
+                      ),
+                    ]),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -272,78 +241,6 @@ class _LocationSheet extends StatelessWidget {
               },
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// La Cà đang nhớ (RD-47 c): danh sách điều AI nhớ, xoá từng điều.
-class AiMemoryScreen extends StatefulWidget {
-  const AiMemoryScreen({super.key});
-
-  @override
-  State<AiMemoryScreen> createState() => _AiMemoryScreenState();
-}
-
-class _AiMemoryScreenState extends State<AiMemoryScreen> {
-  void _forget(int index) {
-    final scope = LaunchScope.maybeOf(context);
-    final store = scope?.store;
-    if (store == null) return;
-    final note = store.aiNotes[index];
-    setState(() => store.aiNotes.removeAt(index));
-    scope?.onChanged?.call();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text('${L10n.privacyForgot}$note'),
-        action: SnackBarAction(
-          label: L10n.undo,
-          onPressed: () {
-            setState(() => store.aiNotes.insert(index, note));
-            scope?.onChanged?.call();
-          },
-        ),
-      ));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final store = LaunchScope.of(context);
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            AppHeader(title: L10n.privacyAiNotesTitle, onBack: () => Navigator.of(context).maybePop()),
-            Expanded(
-              child: store.aiNotes.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.all(AppSpace.s5),
-                      child: Text(L10n.privacyAiNotesEmpty, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, 0, AppSize.layoutGutter, AppSpace.s6),
-                      itemCount: store.aiNotes.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s2),
-                      itemBuilder: (context, i) {
-                        final note = store.aiNotes[i];
-                        return AppRowLayout(
-                          title: Text(note, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
-                          trailing: [
-                            AppIconButton(
-                              icon: Icons.delete_outline,
-                              label: '${L10n.privacyForget}$note',
-                              onPressed: () => _forget(i),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
       ),
     );
   }

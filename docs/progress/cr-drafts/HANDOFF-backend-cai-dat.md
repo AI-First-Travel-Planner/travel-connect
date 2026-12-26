@@ -1,6 +1,6 @@
 # HANDOFF backend · Cài đặt và Quyền riêng tư (RD-39, RD-47)
 
-> Trạng thái: **chờ Sang duyệt**. Đối chiếu OpenAPI staging `/v3/api-docs` ngày 25/12/2026. App ẩn các dòng dưới tới khi có API (Sang chốt 25/12, TASK-102, TASK-103).
+> Trạng thái: **chờ Sang duyệt**. Đối chiếu OpenAPI staging `/v3/api-docs` ngày 25/12/2026. App đã ẩn các dòng dưới (Sang chốt 25/12; TASK-102, TASK-103), mở lại khi có API.
 
 ## Staging đã có, nối ở TASK-101 đến 103
 Người đã chặn · hai công tắc `tripChanges`, `community` · đường dẫn chính sách và điều khoản.

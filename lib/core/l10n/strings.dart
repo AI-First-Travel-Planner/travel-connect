@@ -546,16 +546,6 @@ abstract final class L10n {
   static const settingsCurrencyKrw = '₩ Won Hàn Quốc';
   static const settingsCurrencyVndSaved = 'Giá hiện bằng đồng Việt Nam';
   static String settingsCurrencySaved(String label) => 'Giá hiện bằng $label, số ước tính';
-  static const settingsReferral = 'Nhập mã giới thiệu';
-  static const settingsReferralSub = 'Bạn còn 3 ngày để nhập mã';
-  static const settingsReferralDone = 'Đã nhập mã giới thiệu';
-  static const settingsReferralTitle = 'Nhập mã giới thiệu';
-  static const settingsReferralHint = 'Nhập mã của người đã giới thiệu ứng dụng cho bạn. Mã chỉ dùng được trong 3 ngày sau khi đăng ký.';
-  static const settingsReferralLabel = 'Mã giới thiệu';
-  static const settingsReferralPlaceholder = 'INV-tennguoidung';
-  static const settingsReferralSubmit = 'Nhập mã';
-  static const settingsReferralNotFound = 'Không tìm thấy mã này. Bạn kiểm tra lại giúp nhé.';
-  static const settingsReferralSuccess = 'Đã nhập mã giới thiệu';
   static const settingsDark = 'Giao diện tối';
   static const settingsDarkSaved = 'Đã lưu lựa chọn giao diện tối.';
   static const settingsNotifications = 'Thông báo';
@@ -569,7 +559,6 @@ abstract final class L10n {
   static const settingsPushNote = 'Loại đã tắt vẫn có trong mục Thông báo của ứng dụng.';
   static const settingsSupport = 'Hỗ trợ và quyền riêng tư';
   static const settingsReplayGuide = 'Xem lại hướng dẫn';
-  static const settingsFeedback = 'Góp ý và báo lỗi';
   static const settingsPrivacy = 'Quyền riêng tư';
   static const settingsAccount = 'Tài khoản';
   static const settingsSignOut = 'Đăng xuất';
@@ -580,21 +569,8 @@ abstract final class L10n {
   static const settingsSignedOut = 'Đã đăng xuất.';
   static const settingsSigningOut = 'Đang đăng xuất…';
   static const settingsSignOutFailed = 'Chưa đăng xuất được. Vui lòng thử lại.';
-  static const settingsFeedbackTitle = 'Góp ý và báo lỗi';
-  static const settingsFeedbackKind = 'Góp ý';
-  static const settingsFeedbackBug = 'Báo lỗi';
-  static const settingsFeedbackContent = 'Nội dung';
-  static const settingsFeedbackHint = 'Bạn muốn ứng dụng tốt hơn ở chỗ nào?';
-  static const settingsFeedbackBugHint = 'Bạn đang làm gì thì gặp lỗi?';
-  static const settingsFeedbackSend = 'Gửi';
-  static const settingsFeedbackSent = 'Đã gửi. Cảm ơn bạn đã góp ý';
 
-  // Cài đặt (RD-39): nhóm Hoạt động của bạn, offline, ngôn ngữ, tiền tệ
-  static const settingsYourActivity = 'Hoạt động của bạn';
-  static const settingsContributePlace = 'Đóng góp địa điểm';
-  static const settingsMyContributions = 'Đóng góp của tôi';
-  static const settingsInvitations = 'Lời mời';
-  static const settingsRequests = 'Yêu cầu';
+  // Cài đặt (RD-39): offline, ngôn ngữ, tiền tệ
   static const settingsBlockedPeople = 'Người đã chặn';
   static const settingsPrivacyPolicy = 'Chính sách quyền riêng tư';
   static const settingsTerms = 'Điều khoản sử dụng';
@@ -698,20 +674,7 @@ abstract final class L10n {
   static const privacyBugReportsSub = 'Gửi chi tiết lỗi để chúng tôi sửa. Không gửi những gì bạn xem hay tìm.';
   static const privacyBugOn = 'Cảm ơn bạn. Lỗi sẽ được gửi khi ứng dụng gặp sự cố';
   static const privacyBugOff = 'Không gửi báo cáo lỗi nữa';
-  static const privacyAiMemory = 'La Cà nhớ sở thích';
-  static const privacyAiMemorySub = 'Ăn kiêng, nhịp độ đi, thói quen. Tắt là xoá hết.';
-  static const privacyAiMemoryOff = 'Đã tắt và xoá hết ghi nhớ';
-  static const privacyAiNotes = 'La Cà đang nhớ';
-  static const privacyAiNotesTitle = 'La Cà đang nhớ';
-  static const privacyAiNotesEmpty = 'Chưa có gì. Khi trò chuyện, bạn cứ kể, ví dụ "mình ăn chay".';
-  static const privacyAiNotesNone = 'Chưa có';
-  static const privacyForget = 'Quên: ';
-  static const privacyForgot = 'Đã quên: ';
   static const undo = 'Hoàn tác';
-  static const privacyGoogle = 'Hiện trang cá nhân trên Google';
-  static const privacyGoogleSub = 'Trang của bạn trong ứng dụng vẫn công khai dù bật hay tắt.';
-  static const privacyGoogleOn = 'Trang của bạn có thể mất vài ngày mới hiện trên Google';
-  static const privacyGoogleOff = 'Google có thể mất vài ngày mới gỡ trang của bạn';
   static const privacyDevicePermissions = 'Quyền trên điện thoại';
   static const privacyLocation = 'Vị trí';
   static const privacyLocationOff = 'Đang tắt';
@@ -730,10 +693,6 @@ abstract final class L10n {
   static const privacyTexts = 'Văn bản và tài khoản';
   static const privacyPolicy = 'Chính sách quyền riêng tư';
   static const privacyTerms = 'Điều khoản sử dụng';
-  static const privacyVersion = 'Phiên bản 1.0 · hiệu lực từ 01/12/2026';
-  static const privacyContact = 'Liên hệ về quyền riêng tư: hotro@example.com';
-  static const privacyOpenBrowser = 'Mở bằng trình duyệt';
-  static const privacyBrowserSample = 'Bản mẫu không mở trình duyệt bên ngoài';
   static const privacyBlockedTitle = 'Người đã chặn';
   static const privacyBlockedNone = 'Bạn chưa chặn ai';
   static const privacyBlockedNote = 'Bạn và người đã chặn không thấy trang, bài và không nhắn tin cho nhau.';
@@ -741,49 +700,6 @@ abstract final class L10n {
   static String privacyUnblockPerson(String name) => '$privacyUnblock $name';
   static const privacyUnblocked = 'Đã bỏ chặn ';
   static const privacyBlockedToast = 'Đã bỏ chặn';
-  static const policySections = [
-    ('Ai dùng được ứng dụng', ['Ứng dụng dành cho người từ 18 tuổi.']),
-    ('Dữ liệu chúng tôi thu thập', [
-      'Tài khoản: email, cách đăng nhập, thời điểm và phiên bản điều khoản bạn đã đồng ý. Mật khẩu chỉ lưu ở dạng không đọc được.',
-      'Hồ sơ du lịch: tuổi, sở thích, phong cách, ngân sách, phương tiện. Bạn bỏ trống được.',
-      'Chuyến đi: điểm đến, ngày, ngân sách, số người, lịch trình và những gì bạn sửa.',
-      'Nội dung bạn đăng: bài viết, ảnh, tin nhắn, chi tiêu chung.',
-      'Báo cáo lỗi: chỉ khi bạn bật.',
-    ]),
-    ('Dữ liệu chúng tôi không thu thập', ['Chúng tôi không theo dõi cách bạn dùng ứng dụng và không có quảng cáo.']),
-    ('Vị trí', [
-      'Chỉ dùng khi bạn cho phép, để tính giờ tới nơi và gợi ý nơi gần bạn. Khi không mở ứng dụng, vị trí chỉ được dùng nếu bạn bật báo trễ, và tự tắt khi chuyến đi kết thúc.',
-    ]),
-    ('Dữ liệu được dùng làm gì', [
-      'Đăng nhập, lập lịch trình, ước tính chi phí, lưu chuyến đi và sửa những phương án bạn báo là không phù hợp.',
-    ]),
-    ('Chia sẻ với bên cung cấp dịch vụ', [
-      'Dịch vụ AI nhận thông tin chuyến đi để lập lịch, không nhận email và họ tên của bạn.',
-      'Chúng tôi cũng dùng dịch vụ bản đồ, gửi email và đăng nhập Google.',
-    ]),
-    ('Lưu giữ và bảo mật', ['Dữ liệu nằm trên máy chủ và được mã hoá khi truyền. Chuyến đi được giữ tới khi bạn xoá.']),
-    ('Xoá tài khoản và dữ liệu', [
-      'Trong ứng dụng, vào Cài đặt rồi chọn Xoá tài khoản. Bạn cũng xoá được trên trang web.',
-      'Dữ liệu đang dùng bị xoá ngay. Bản sao lưu và nhật ký bị xoá trong tối đa 30 ngày. Sau khi xoá thì không khôi phục được.',
-    ]),
-    ('Khi chính sách thay đổi', ['Mỗi bản đều ghi số phiên bản và ngày có hiệu lực ở đầu trang.']),
-  ];
-  static const termsSections = [
-    ('Điều kiện sử dụng', ['Bạn từ 18 tuổi và chịu trách nhiệm giữ mật khẩu của mình.']),
-    ('Lịch trình do AI đề xuất', [
-      'AI chỉ đề xuất, bạn là người quyết định. Hãy kiểm tra lại giờ mở cửa và giá trước khi đi.',
-    ]),
-    ('Giá và thời gian', [
-      'Giá, đánh giá và thời gian di chuyển là số ước tính hoặc do bên cung cấp dữ liệu đưa ra, có thể khác thực tế.',
-    ]),
-    ('Nội dung bạn đăng', [
-      'Bài và ảnh vẫn là của bạn. Không đăng nội dung xúc phạm, giả mạo hoặc quảng cáo làm phiền người khác. Bài vi phạm có thể bị gỡ.',
-    ]),
-    ('Đi cùng người khác', [
-      'Người bạn mời vào chuyến xem và sửa được lịch trình. Bạn có thể đổi quyền hoặc đưa họ ra khỏi chuyến.',
-    ]),
-    ('Ngừng sử dụng', ['Bạn xoá tài khoản lúc nào cũng được trong Cài đặt.']),
-  ];
 
   // Xoá tài khoản (RD-74)
   static const deleteTitle = 'Xoá tài khoản';

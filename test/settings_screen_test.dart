@@ -1,6 +1,6 @@
 // Widget test Cài đặt (RD-39): khung chính a, ngôn ngữ b, tiền tệ c, giao diện
 // tối d, loại thông báo e, dùng khi mất mạng f/g/h/i/k, chưa xác minh email l,
-// mã giới thiệu m, góp ý n, đăng xuất o/p, cùng lối vào Hồ sơ du lịch và các
+// đăng xuất o/p, cùng lối vào Hồ sơ du lịch và các
 // màn Quyền riêng tư, Người đã chặn; Xoá tài khoản tạm báo chưa xây.
 
 import 'package:flutter/material.dart';
@@ -89,8 +89,6 @@ void _test(
   });
 }
 
-Finder _inSheet(Finder matching) => find.descendant(of: find.byType(BottomSheet), matching: matching);
-
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -136,13 +134,7 @@ void main() {
       L10n.settingsDark,
       L10n.settingsNotifications,
       L10n.settingsOffline,
-      L10n.settingsYourActivity,
-      L10n.settingsContributePlace,
-      L10n.settingsMyContributions,
-      L10n.settingsInvitations,
-      L10n.settingsRequests,
       L10n.settingsReplayGuide,
-      L10n.settingsFeedback,
       L10n.settingsPrivacy,
       L10n.settingsBlockedPeople,
       L10n.settingsSignOut,
@@ -387,28 +379,6 @@ void main() {
     await _tap(tester, find.byType(Switch).first);
     expect(pushBySwitch.updates, [(NotificationKind.tripChanges, false)]);
   }, push: pushBySwitch);
-
-  _test('m: nhập mã giới thiệu sai báo lỗi, đúng lưu vào store', (tester, _, store) async {
-    await _tap(tester, find.text(L10n.settingsReferral));
-    await tester.enterText(_inSheet(find.byType(TextField)), 'INV-khongcoai');
-    await tester.pump();
-    await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.settingsReferralSubmit)));
-    expect(_inSheet(find.text(L10n.settingsReferralNotFound)), findsOneWidget);
-    await tester.enterText(_inSheet(find.byType(TextField)), 'INV-minhanh');
-    await tester.pump();
-    await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.settingsReferralSubmit)));
-    expect(store.referralCode, 'INV-minhanh');
-    expect(find.text(L10n.settingsReferralSuccess), findsWidgets);
-  });
-
-  _test('n: gửi góp ý', (tester, _, _) async {
-    await _tap(tester, find.text(L10n.settingsFeedback));
-    expect(_inSheet(find.text(L10n.settingsFeedbackTitle)), findsOneWidget);
-    await tester.enterText(_inSheet(find.byType(TextField)), 'Nút lưu hơi nhỏ');
-    await tester.pump();
-    await _tap(tester, _inSheet(find.widgetWithText(AppButton, L10n.settingsFeedbackSend)));
-    expect(find.text(L10n.settingsFeedbackSent), findsOneWidget);
-  });
 
   _test('Quyền riêng tư, Người đã chặn mở đúng màn', (tester, _, _) async {
     for (final (label, type) in [
