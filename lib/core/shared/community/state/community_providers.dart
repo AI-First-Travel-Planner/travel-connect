@@ -10,6 +10,9 @@ final communitySessionProvider = Provider<Object>((ref) => Object());
 // Mặc định ném lỗi: quên gắn ở `data_overrides.dart` là biết ngay.
 final feedRepositoryProvider = Provider<FeedRepository>((ref) => throw UnimplementedError('feedRepositoryProvider'));
 final peopleRepositoryProvider = Provider<PeopleRepository>((ref) => throw UnimplementedError('peopleRepositoryProvider'));
+final commentRepositoryProvider =
+    Provider<CommentRepository>((ref) => throw UnimplementedError('commentRepositoryProvider'));
+final safetyRepositoryProvider = Provider<SafetyRepository>((ref) => throw UnimplementedError('safetyRepositoryProvider'));
 final sharedTripRepositoryProvider =
     Provider<SharedTripRepository>((ref) => throw UnimplementedError('sharedTripRepositoryProvider'));
 

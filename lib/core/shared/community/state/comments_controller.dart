@@ -90,7 +90,7 @@ class CommentsController extends Notifier<CommentsState> {
 
   final String postId;
 
-  late FeedRepository _repository;
+  late CommentRepository _repository;
 
   /// Câu đã ẩn nhưng chưa gọi xoá ở máy chủ, kèm việc phải làm nếu màn đóng trước.
   final _pendingDeletes = <String, void Function(Future<Failure?>)>{};
@@ -104,7 +104,7 @@ class CommentsController extends Notifier<CommentsState> {
 
   @override
   CommentsState build() {
-    _repository = ref.watch(feedRepositoryProvider);
+    _repository = ref.watch(commentRepositoryProvider);
     _pendingDeletes.clear();
     _likeBusy.clear();
     _attempt = null;
@@ -251,7 +251,7 @@ class CommentsController extends Notifier<CommentsState> {
     _syncCount();
   }
 
-  Future<Failure?> _delete(FeedRepository repository, String commentId) async {
+  Future<Failure?> _delete(CommentRepository repository, String commentId) async {
     final result = await repository.deleteComment(postId, commentId);
     return switch (result) {
       Ok() => null,

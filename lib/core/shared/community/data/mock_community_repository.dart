@@ -4,9 +4,10 @@ import '../domain/community_models.dart';
 import '../domain/community_repository.dart';
 import 'community_mock_data.dart';
 
-/// Bản giả của ba cổng cộng đồng, giữ trạng thái trong phiên và theo đúng quy tắc máy chủ.
+/// Bản giả của năm cổng cộng đồng, giữ trạng thái trong phiên và theo đúng quy tắc máy chủ.
 /// Sang chốt 24/12/2026 cho dùng ở RD-60, 09, 08, 10 tới khi nối backend; đổi ở `data_overrides.dart`.
-class MockCommunityRepository implements FeedRepository, PeopleRepository, SharedTripRepository {
+class MockCommunityRepository
+    implements FeedRepository, CommentRepository, PeopleRepository, SafetyRepository, SharedTripRepository {
   MockCommunityRepository({this.latency = const Duration(milliseconds: 350), DateTime Function()? now}) : _now = now ?? DateTime.now {
     for (final MapEntry(key: postId, value: says) in mockComments.entries) {
       _comments[postId] = [
