@@ -42,3 +42,11 @@ Ghi nhận: Sang chốt 25/12/2026.
 - `build_runner` 2.17.2 lỗi ở bước biên dịch AOT trên máy này, phải thêm `--force-jit`. Dùng `--build-filter` khi chưa có `.dart_tool/build` thì nó xoá các tệp sinh khác; đã khôi phục từ git.
 - Review lần 1: cần sửa. Đã sửa cả 6 góp ý, có test tái hiện: Thử lại hiện đang tải; hoàn tác sau khi rời rồi mở lại màn; trang cũ không ghi đè; báo bỏ chặn không đợi trang sau; lọc trùng trang đầu; context của dòng.
 - Review lần 2: APPROVE. Kiểm sau rebase lên e249319: `flutter test --coverage` 1758 xanh, 31 bỏ qua; coverage toàn hệ 94,2%, tạo chuyến đi 96,4%, hồ sơ 93,8%; `flutter analyze` sạch. Spec ghim c063a82.
+
+## TASK-102 · Loại thông báo (RD-39e), 26/12
+- RD-39e đọc `GET`, lưu `PATCH /notification/settings`, còn hai công tắc. Công tắc máy chủ không trả thì ẩn. Không còn màn nào đọc `LaunchStore.pushKinds` (dọn ở B-16).
+- Mỗi lúc một lần lưu, đang lưu thì khoá cả hai. Lỗi thì về như cũ, có "Thử lại"; câu báo gắn với màn, rời màn là mất.
+- Rời màn khi đang lưu rồi mở lại vẫn thấy lựa chọn đang lưu. Hết phiên thì đọc lại: nghe `communitySessionProvider` ở `core`, vì `app.dart` ngoài phạm vi phiếu.
+- Nhãn "Đang bật", "Đang tắt" ở RD-47 theo cùng nguồn; chưa đọc được thì không có nhãn.
+- Test cũ đổi theo Type B đã duyệt (phiếu §10). Đã bỏ tám chuỗi của bốn công tắc ẩn.
+- Kiểm: `flutter test --coverage` chạy hai phần, 1225 + 722 ca xanh; coverage toàn hệ 94,3%, tạo chuyến đi 96,5%, hồ sơ 93,8%; `flutter analyze` sạch. Staging: ca không token xanh; ca có token (TC-14) chưa chạy vì chưa có token tài khoản thử.

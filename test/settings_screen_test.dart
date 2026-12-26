@@ -23,6 +23,7 @@ import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
 import 'package:travel_connect/features/profile/domain/my_profile.dart';
+import 'package:travel_connect/features/profile/domain/notification_settings.dart';
 import 'package:travel_connect/features/profile/presentation/account_delete_screen.dart';
 import 'package:travel_connect/features/profile/presentation/blocked_people_screen.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
@@ -32,10 +33,12 @@ import 'package:travel_connect/features/profile/presentation/privacy_screen.dart
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
 import 'package:travel_connect/features/profile/state/blocked_people_controller.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
+import 'package:travel_connect/features/profile/state/notification_settings_controller.dart';
 import 'package:travel_connect/features/profile/state/travel_profile_controller.dart';
 
 import 'support/auth_mocks.dart';
 import 'support/fake_blocked_people_repository.dart';
+import 'support/fake_notification_settings_repository.dart';
 
 class _Host extends StatefulWidget {
   const _Host({required this.store, required this.state, required this.home});
@@ -71,6 +74,7 @@ void _test(
   String description,
   Future<void> Function(WidgetTester, AppState, LaunchStore) body, {
   LaunchStore? launch,
+  FakeNotificationSettingsRepository? push,
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = const Size(1200, 4000);
@@ -79,7 +83,7 @@ void _test(
     final state = AppState();
     addTearDown(state.dispose);
     final store = launch ?? LaunchStore(email: 'hoaian@example.com', verified: true);
-    await tester.pumpWidget(_withProfile(_Host(store: store, state: state, home: const SettingsScreen())));
+    await tester.pumpWidget(_withProfile(_Host(store: store, state: state, home: const SettingsScreen()), push: push));
     await tester.pumpAndSettle();
     await body(tester, state, store);
   });
@@ -106,10 +110,11 @@ Trip _trip(AppState state, String city) {
 
 /// Trang cá nhân (TASK-016) và Hồ sơ du lịch (TASK-014) đọc qua Riverpod: app trong test cần `ProviderScope`
 /// với repository giả.
-Widget _withProfile(Widget app) => ProviderScope(
+Widget _withProfile(Widget app, {FakeNotificationSettingsRepository? push}) => ProviderScope(
       overrides: [
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
         blockedPeopleRepositoryProvider.overrideWithValue(FakeBlockedPeopleRepository()),
+        notificationSettingsRepositoryProvider.overrideWithValue(push ?? FakeNotificationSettingsRepository()),
         travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
       ],
       retry: (_, _) => null,
@@ -316,12 +321,13 @@ void main() {
     expect(store.darkMode, isTrue);
   });
 
-  _test('vùng bấm: màn Loại thông báo bấm nhãn hàng là tắt', (tester, _, store) async {
+  // TASK-102, Type B Sang duyệt 25/12: loại thông báo lưu trên máy chủ, không còn ở `LaunchStore`.
+  final pushByLabel = FakeNotificationSettingsRepository();
+  _test('vùng bấm: màn Loại thông báo bấm nhãn hàng là tắt', (tester, _, _) async {
     await _tap(tester, find.text(L10n.settingsNotifications));
-    expect(store.pushKinds, contains('l'));
-    await _tap(tester, find.text(L10n.settingsPushDelay));
-    expect(store.pushKinds, isNot(contains('l')));
-  });
+    await _tap(tester, find.text(L10n.settingsPushTrip));
+    expect(pushByLabel.updates, [(NotificationKind.tripChanges, false)]);
+  }, push: pushByLabel);
 
   _test('đổi giao diện tối thì theme của app đổi thật', (tester, _, _) async {
     expect(Theme.of(tester.element(find.text(L10n.settingsTitle))).brightness, Brightness.light);
@@ -374,13 +380,13 @@ void main() {
     expect(store.darkMode, isTrue);
   });
 
-  _test('e: tắt một loại thông báo', (tester, _, store) async {
+  final pushBySwitch = FakeNotificationSettingsRepository();
+  _test('e: tắt một loại thông báo', (tester, _, _) async {
     await _tap(tester, find.text(L10n.settingsNotifications));
-    expect(find.text(L10n.settingsPushReminder), findsOneWidget);
-    expect(store.pushKinds, contains('r'));
+    expect(find.text(L10n.settingsPushTrip), findsOneWidget);
     await _tap(tester, find.byType(Switch).first);
-    expect(store.pushKinds, isNot(contains('r')));
-  });
+    expect(pushBySwitch.updates, [(NotificationKind.tripChanges, false)]);
+  }, push: pushBySwitch);
 
   _test('m: nhập mã giới thiệu sai báo lỗi, đúng lưu vào store', (tester, _, store) async {
     await _tap(tester, find.text(L10n.settingsReferral));

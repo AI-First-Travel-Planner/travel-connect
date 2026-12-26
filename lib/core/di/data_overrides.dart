@@ -17,13 +17,16 @@ import '../../features/itinerary_options/state/plan_job_controller.dart';
 import '../../features/itinerary_options/state/plan_options_controller.dart';
 import '../../features/profile/data/blocked_people_api.dart';
 import '../../features/profile/data/community_profile_api.dart';
+import '../../features/profile/data/notification_settings_api.dart';
 import '../../features/profile/data/remote_blocked_people_repository.dart';
+import '../../features/profile/data/remote_notification_settings_repository.dart';
 import '../../features/profile/data/remote_profile_repository.dart';
 import '../../features/profile/data/remote_travel_profile_repository.dart';
 import '../../features/profile/data/travel_profile_api.dart';
 import '../../features/profile/state/account_deletion.dart';
 import '../../features/profile/state/blocked_people_controller.dart';
 import '../../features/profile/state/my_profile_controller.dart';
+import '../../features/profile/state/notification_settings_controller.dart';
 import '../../features/profile/state/profile_display_name.dart';
 import '../../features/profile/state/travel_profile_controller.dart';
 import '../../features/trip_create/data/destination_order_api.dart';
@@ -142,6 +145,11 @@ final _blockedPeopleOverride = blockedPeopleRepositoryProvider.overrideWith(
   (ref) => RemoteBlockedPeopleRepository(api: BlockedPeopleApi(ref.watch(apiClientProvider))),
 );
 
+/// Loại thông báo (RD-39e, nhãn ở RD-47) đọc và lưu qua `travel-backend` ở mọi bản (TASK-102, notification-api v0.1).
+final _notificationSettingsOverride = notificationSettingsRepositoryProvider.overrideWith(
+  (ref) => RemoteNotificationSettingsRepository(api: NotificationSettingsApi(ref.watch(apiClientProvider))),
+);
+
 /// Tên chào ở Trang chủ (BUG-012) lấy từ hồ sơ của feature `profile`; nối ở đây để `core` không import feature.
 final displayNameOverride = accountDisplayNameProvider.overrideWith((ref) => ref.watch(profileDisplayNameProvider));
 
@@ -196,6 +204,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _planOptionsOverride,
       _profileOverride,
       _blockedPeopleOverride,
+      _notificationSettingsOverride,
       displayNameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
@@ -218,6 +227,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _planOptionsOverride,
       _profileOverride,
       _blockedPeopleOverride,
+      _notificationSettingsOverride,
       displayNameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
