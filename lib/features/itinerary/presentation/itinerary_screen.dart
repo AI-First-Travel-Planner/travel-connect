@@ -10,6 +10,8 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
+import '../../trips/presentation/rd11_memory_tab.dart';
+import '../../trips/presentation/rd11_notes_tab.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
@@ -86,8 +88,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
       backgroundColor: AppColors.background,
       body: switch (_tab) {
         'spend' => _SpendTab(trip: trip),
-        'memory' => _MemoryTab(trip: trip),
-        'notes' => _NotesTab(trip: trip),
+        'memory' => Rd11MemoryTab(trip: trip),
+        'notes' => Rd11NotesTab(trip: trip),
         _ => DayPlanView(
             days: trip.days,
             city: trip.destinations.isEmpty ? 'Chuyến mới' : trip.destinations.first.name,
@@ -202,184 +204,6 @@ class _SpendTab extends StatelessWidget {
           child: Text(
             'Ghi, sửa, xoá khoản chi và chia tiền giữa các thành viên sẽ làm ở RD-22 đầy đủ.',
             style: AppTypography.bodySm.copyWith(color: AppColors.textMuted),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// RD-11 tab Kỷ niệm: chưa có ảnh thì hướng dẫn, có thì lưới ảnh.
-class _MemoryTab extends StatelessWidget {
-  const _MemoryTab({required this.trip});
-
-  final Trip trip;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton.filledTonal(
-                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Chọn ảnh từ máy: cần plugin ảnh, sẽ nối sau.')),
-                    ),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    tooltip: 'Chọn ảnh từ máy',
-                  ),
-                  const SizedBox(width: 12),
-                  IconButton.filled(
-                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Chụp ảnh: cần quyền camera, sẽ nối sau.')),
-                    ),
-                    icon: const Icon(Icons.camera_alt),
-                    tooltip: 'Chụp ảnh',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text('Thêm ảnh cho chuyến đi', style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Text(
-                'Chụp ngay hoặc chọn ảnh có sẵn. Mỗi ảnh có tiêu đề và lời kể riêng.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textMuted),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// RD-11 tab Ghi chú: một ô gõ, nút trái đổi giữa ghi chú và việc cần làm.
-class _NotesTab extends StatefulWidget {
-  const _NotesTab({required this.trip});
-
-  final Trip trip;
-
-  @override
-  State<_NotesTab> createState() => _NotesTabState();
-}
-
-class _NotesTabState extends State<_NotesTab> {
-  final _items = <(String, bool, bool)>[]; // nội dung, là việc cần làm, đã xong
-  final _input = TextEditingController();
-  bool _task = false;
-
-  @override
-  void dispose() {
-    _input.dispose();
-    super.dispose();
-  }
-
-  void _add() {
-    final text = _input.text.trim();
-    if (text.isEmpty) return;
-    setState(() {
-      _items.add((text, _task, false));
-      _input.clear();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final todo = _items.where((x) => x.$2).toList();
-    final txt = _items.where((x) => !x.$2).toList();
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (_items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 64),
-                  child: Column(
-                    children: [
-                      Icon(Icons.sticky_note_2_outlined, size: 48, color: AppColors.textMuted),
-                      const SizedBox(height: 12),
-                      Text('Chưa có ghi chú nào', style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text('Ghi điều cần nhớ, hoặc lập danh sách việc cần làm.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
-                    ],
-                  ),
-                ),
-              if (todo.isNotEmpty) ...[
-                Text(
-                  'Việc cần làm · Xong ${todo.where((x) => x.$3).length}/${todo.length}',
-                  style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                for (final item in todo)
-                  CheckboxListTile(
-                    value: item.$3,
-                    onChanged: (_) => setState(() {
-                      final i = _items.indexOf(item);
-                      _items[i] = (item.$1, item.$2, !item.$3);
-                    }),
-                    title: Text(item.$1, style: TextStyle(decoration: item.$3 ? TextDecoration.lineThrough : null)),
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                  ),
-              ],
-              if (txt.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text('Ghi chú', style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
-                for (final item in txt)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.sticky_note_2_outlined),
-                    title: Text(item.$1),
-                  ),
-              ],
-            ],
-          ),
-        ),
-        SafeArea(
-          top: false,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border(top: BorderSide(color: AppColors.border)),
-            ),
-            child: Row(
-              children: [
-                IconButton(
-                  onPressed: () => setState(() => _task = !_task),
-                  isSelected: _task,
-                  tooltip: 'Thêm việc cần làm',
-                  icon: const Icon(Icons.checklist),
-                ),
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    onChanged: (_) => setState(() {}),
-                    onSubmitted: (_) => _add(),
-                    decoration: InputDecoration(
-                      hintText: _task ? 'Thêm việc cần làm' : 'Viết ghi chú',
-                      border: InputBorder.none,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: _input.text.trim().isEmpty ? null : _add,
-                  tooltip: 'Thêm',
-                  icon: const Icon(Icons.send),
-                  color: AppColors.primary,
-                ),
-              ],
-            ),
           ),
         ),
       ],
