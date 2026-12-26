@@ -142,7 +142,9 @@ void main() {
       await reopen(L10n.tabsMemory);
       expect(find.text('Thêm ảnh cho chuyến đi'), findsOneWidget);
       await _tap(tester, find.byTooltip('Chụp ảnh'));
-      expect(find.textContaining('cần quyền camera'), findsOneWidget);
+      expect(find.text(L10n.rd11MemoryNew), findsOneWidget);
+      await _tap(tester, find.byIcon(Icons.close));
+      expect(find.text(L10n.rd11MemoryNew), findsNothing);
 
       await reopen(L10n.tabsNotes);
       expect(find.text('Chưa có ghi chú nào'), findsOneWidget);
