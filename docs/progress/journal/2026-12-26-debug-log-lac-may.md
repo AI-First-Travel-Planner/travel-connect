@@ -26,3 +26,10 @@
 - `main.dart` là bản prod. Staging chạy bằng `lib/main_staging.dart`; lệnh ở rule 05 và CD staging đổi theo. Chạy staging bằng `main.dart` vẫn được nhưng không có log.
 - Chữ trên màn để trong `DebugLogStrings`, không qua ARB: công cụ nội bộ, không vào bản prod.
 - Không có design page spec (rule 08): công cụ nội bộ, Sang chốt làm theo HIUH Connect.
+
+## Kết quả
+
+- Review lần 1 (26/12): REQUEST CHANGES, 7 lỗi. Đã sửa 6: che sót đuôi số điện thoại, toạ độ, địa chỉ đứng sau khoá; cách viết số điện thoại; OTP trong chữ tự do; lỗi ghi log làm hỏng lượt gọi; cài log trước Firebase; cầu nối Android bị activity cũ gỡ nhầm.
+- Để ngỏ (thấp): tệp đã chia sẻ (đã che) còn ở bộ nhớ tạm tới lần chia sẻ sau, giống tệp PDF của TASK-041.
+- Toàn bộ test lần đầu lộ 4 ca đỏ ở `auth_legal_links_test.dart` vì app đòi `ProviderScope`: sửa bằng cách truyền công cụ log qua tham số của `TravelConnectApp`, không đổi giá trị kỳ vọng.
+- Máy ảo Android, bản staging release `1.0.0+12`, backend staging thật: lắc mở được màn log; `GET /account/legal` hiện 200, 1487 ms, đủ nội dung trả về. Chưa thử trên máy thật, chưa thử với tài khoản đã đăng nhập.
