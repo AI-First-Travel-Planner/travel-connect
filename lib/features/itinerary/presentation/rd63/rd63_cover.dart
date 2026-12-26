@@ -97,28 +97,85 @@ class Rd63Cover extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Flexible(
-                          child: Text.rich(
-                            TextSpan(
-                              text: city,
-                              children: [
-                                if (planName.isNotEmpty)
-                                  TextSpan(
-                                    text: '  $planName',
-                                    style: AppTypography.bodySm.copyWith(
-                                      fontWeight: FontWeight.w500,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text.rich(
+                                TextSpan(
+                                  text: city,
+                                  children: [
+                                    if (planName.isNotEmpty)
+                                      TextSpan(
+                                        text: '  $planName',
+                                        style: AppTypography.bodySm.copyWith(
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                key: const ValueKey('coverTitle63'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.titleXl.copyWith(
+                                  color: AppColors.onPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: 13,
+                                    color: AppColors.onPrimary.withValues(alpha: 0.7),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    flex: 2,
+                                    fit: FlexFit.tight,
+                                    child: Text(
+                                      range,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.bodySm.copyWith(
+                                        color: AppColors.onPrimary,
+                                      ),
                                     ),
                                   ),
-                              ],
-                            ),
-                            key: const ValueKey('coverTitle63'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.titleXl.copyWith(
-                              color: AppColors.onPrimary,
-                            ),
+                                  const SizedBox(width: 8),
+                                  Icon(
+                                    Icons.group_outlined,
+                                    size: 13,
+                                    color: AppColors.onPrimary.withValues(alpha: 0.7),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '$people',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.bodySm.copyWith(
+                                      color: AppColors.onPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    flex: 3,
+                                    fit: FlexFit.tight,
+                                    child: Text(
+                                      '· $activities ${L10n.activities}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTypography.bodySm.copyWith(
+                                        color: AppColors.onPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
                         if (onTab != null) ...[
@@ -144,51 +201,6 @@ class Rd63Cover extends StatelessWidget {
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.calendar_today_outlined,
-                          size: 13,
-                          color: AppColors.onPrimary.withValues(alpha: 0.7),
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            range,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.bodySm.copyWith(
-                              color: AppColors.onPrimary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.group_outlined,
-                          size: 13,
-                          color: AppColors.onPrimary.withValues(alpha: 0.7),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '$people',
-                          style: AppTypography.bodySm.copyWith(
-                            color: AppColors.onPrimary,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            '· $activities',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.bodySm.copyWith(
-                              color: AppColors.onPrimary,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                     if (tabs) ...[
