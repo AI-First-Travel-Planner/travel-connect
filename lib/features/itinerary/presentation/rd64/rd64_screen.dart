@@ -10,6 +10,7 @@ import 'package:travel_connect/core/utils/format.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/itinerary/presentation/rd63/rd63_widgets.dart';
 import 'package:travel_connect/features/itinerary/presentation/rd64/rd64_data.dart';
+import 'package:travel_connect/features/itinerary/presentation/rd65/rd65_screen.dart';
 
 class Rd64OpenArgs {
   const Rd64OpenArgs({
@@ -130,11 +131,29 @@ class _Rd64ScreenState extends State<Rd64Screen> {
   }
 
   void _askAiSave() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(L10n.rd65Todo)),
+    Rd65Screen.openGoal(
+      context,
+      args: Rd65OpenArgs(
+        days: _days,
+        city: _city,
+        people: _people,
+        stayIndex: _stayIndex,
+        budget: _budget,
+        onApplied: (result) {
+          setState(() {
+            for (var i = 0; i < _days.length && i < result.days.length; i++) {
+              _days[i].stops
+                ..clear()
+                ..addAll(result.days[i].stops);
+              _days[i].moves
+                ..clear()
+                ..addAll(result.days[i].moves);
+            }
+          });
+        },
+      ),
     );
   }
-
   @override
   Widget build(BuildContext context) {
     final estimate = _estimate;

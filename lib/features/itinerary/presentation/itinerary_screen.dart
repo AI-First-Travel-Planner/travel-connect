@@ -14,6 +14,7 @@ import '../../assistant/presentation/assistant_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
 import 'day_plan_view.dart';
+import 'rd65/rd65_screen.dart';
 
 /// Lịch trình đã lưu của một chuyến (RD-63, trạng thái itinerary) kèm các tab
 /// Chi tiêu, Kỷ niệm, Ghi chú của chuyến (RD-22, RD-11).
@@ -109,6 +110,29 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
               MaterialPageRoute(builder: (_) => AssistantScreen(trip: trip)),
             ),
             onTabs: (t) => setState(() => _tab = t),
+            onOptimize: () => Rd65Screen.openGoal(
+              context,
+              args: Rd65OpenArgs(
+                days: trip.days,
+                city: trip.destinations.isEmpty ? 'Chuyến mới' : trip.destinations.first.name,
+                people: trip.people ?? 1,
+                stayIndex: trip.stayIndex,
+                budget: trip.budget,
+                onApplied: (result) {
+                  setState(() {
+                    for (var i = 0; i < trip.days.length && i < result.days.length; i++) {
+                      trip.days[i].stops
+                        ..clear()
+                        ..addAll(result.days[i].stops);
+                      trip.days[i].moves
+                        ..clear()
+                        ..addAll(result.days[i].moves);
+                    }
+                    trip.stayIndex = result.stayIndex;
+                  });
+                },
+              ),
+            ),
           ),
       },
     );

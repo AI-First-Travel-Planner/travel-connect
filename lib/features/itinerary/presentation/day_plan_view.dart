@@ -34,6 +34,7 @@ import 'rd58/rd58_flow.dart';
 import 'rd58/rd58_overlays.dart';
 import 'rd56/rd56_screen.dart';
 import 'rd64/rd64_screen.dart';
+import 'rd65/rd65_screen.dart';
 import 'stop_detail_screen.dart';
 class DayPlanView extends StatefulWidget {
   const DayPlanView({
@@ -55,6 +56,7 @@ class DayPlanView extends StatefulWidget {
     this.onBarAction,
     this.editor,
     this.onEditorChanged,
+    this.onOptimize,
   });
 
   final List<PlanDay> days;
@@ -76,6 +78,7 @@ class DayPlanView extends StatefulWidget {
 
   final bool mismatch;
   final ItineraryEditor? editor;
+  final VoidCallback? onOptimize;
 
   @override
   State<DayPlanView> createState() => DayPlanViewState();
@@ -478,6 +481,32 @@ class DayPlanViewState extends State<DayPlanView>
     );
   }
 
+  void _openRd65() {
+    final trip = _currentTrip();
+    Rd65Screen.openGoal(
+      context,
+      args: Rd65OpenArgs(
+        days: _days,
+        city: _editor.city,
+        people: widget.people,
+        stayIndex: _editor.stayIndex,
+        budget: trip?.budget,
+        onApplied: (result) {
+          setState(() {
+            for (var i = 0; i < _days.length && i < result.days.length; i++) {
+              _days[i].stops
+                ..clear()
+                ..addAll(result.days[i].stops);
+              _days[i].moves
+                ..clear()
+                ..addAll(result.days[i].moves);
+            }
+            _editor.stayIndex = result.stayIndex;
+          });
+        },
+      ),
+    );
+  }
   Future<void> _openStopById(int stopId, int dayIndex) async {
     final trip = _currentTrip();
     if (trip == null) return;
@@ -1140,9 +1169,7 @@ class DayPlanViewState extends State<DayPlanView>
                                       label: L10n.optimize,
                                       icon: Icons.route,
                                       variant: AppButtonVariant.tonal,
-                                      onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Màn Tối ưu lịch trình (RD-65) sẽ làm sau.')),
-                                      ),
+                                      onPressed: widget.onOptimize ?? _openRd65,
                                     ),
                                   ),
                                 if (_day < _days.length - 1) const SizedBox(width: AppSpace.s2),
