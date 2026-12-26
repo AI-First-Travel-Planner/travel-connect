@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/debug_log/capture/console_capture.dart';
@@ -8,6 +9,8 @@ import 'package:travel_connect/core/debug_log/debug_log_kit.dart';
 import 'package:travel_connect/core/debug_log/export/log_exporter.dart';
 import 'package:travel_connect/core/debug_log/logger/debug_logger.dart';
 import 'package:travel_connect/core/debug_log/model/debug_log_entry.dart';
+import 'package:travel_connect/core/debug_log/ui/debug_log_overlay.dart';
+import 'package:travel_connect/core/debug_log/ui/debug_log_screen.dart';
 import 'package:travel_connect/core/export/file_export_service.dart';
 import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
@@ -61,6 +64,33 @@ void main() {
 
     kit.onSessionReset();
     expect(DebugLogger.instance.length, 0);
+  });
+
+  testWidgets('bộ công cụ thật: mở log từ màn A chỉ thấy mục của A, mở chi tiết rồi quay lại vẫn vậy', (tester) async {
+    final kit = DebugLogKit(flavorName: 'test')..onSessionReset();
+    final key = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(
+      navigatorKey: key,
+      navigatorObservers: kit.navigatorObservers,
+      home: const Scaffold(),
+    ));
+    DebugLogger.instance.log('của gốc');
+    key.currentState!.push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+    await tester.pumpAndSettle();
+    DebugLogger.instance.log('của A');
+
+    DebugLogOverlay.openOn(key.currentState);
+    await tester.pumpAndSettle();
+    expect(find.byType(DebugLogScreen), findsOneWidget);
+    expect(find.text('của A'), findsOneWidget);
+    expect(find.text('của gốc'), findsNothing);
+
+    await tester.tap(find.text('của A'));
+    await tester.pumpAndSettle();
+    key.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(find.text('của A'), findsOneWidget);
+    kit.onSessionReset();
   });
 
   test('ApiClient mặc định không gắn thêm interceptor nào', () {

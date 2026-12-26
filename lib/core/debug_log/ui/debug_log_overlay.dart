@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:travel_connect/core/debug_log/capture/screen_tracker.dart';
 import 'package:travel_connect/core/debug_log/export/log_exporter.dart';
 import 'package:travel_connect/core/debug_log/logger/debug_logger.dart';
 import 'package:travel_connect/core/debug_log/ui/debug_log_screen.dart';
@@ -22,7 +23,7 @@ abstract final class DebugLogOverlay {
   static Future<void> openOn(NavigatorState? navigator) async {
     if (isOpen || navigator == null) return;
     final route = MaterialPageRoute<void>(
-      settings: const RouteSettings(name: 'debug_log'),
+      settings: const RouteSettings(name: ScreenTracker.logRoutePrefix),
       builder: (_) => Theme(
         data: DebugLogStyle.theme(),
         child: DebugLogScreen(logger: DebugLogger.instance, exporter: _exporter),

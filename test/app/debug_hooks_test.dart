@@ -20,6 +20,7 @@ import '../support/auth_mocks.dart';
 
 class _Hooks implements DebugHooks {
   int resets = 0;
+  int rootChanges = 0;
   GlobalKey<NavigatorState>? key;
 
   @override
@@ -36,6 +37,9 @@ class _Hooks implements DebugHooks {
     key = navigatorKey;
     return KeyedSubtree(key: const Key('debug-wrap'), child: child);
   }
+
+  @override
+  void onRootScreenChanged() => rootChanges++;
 
   @override
   void onSessionReset() => resets++;
@@ -97,10 +101,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();
+    final before = hooks.rootChanges;
     await tester.tap(find.widgetWithText(AppButton, L10n.settingsSignOut).last);
     await tester.pumpAndSettle();
     expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
     expect(hooks.resets, 1);
+    expect(hooks.rootChanges, before + 1, reason: 'Trang chủ sang đăng nhập là hai màn');
   });
 
   testWidgets('phiên hết hạn thì giữ log để còn xem được lỗi 401', (tester) async {

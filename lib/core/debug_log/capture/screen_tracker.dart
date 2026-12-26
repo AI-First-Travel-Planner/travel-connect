@@ -19,6 +19,13 @@ class ScreenTracker extends NavigatorObserver {
   static bool _isScreen(Route<dynamic>? route) =>
       route is PageRoute && !(route.settings.name?.startsWith(logRoutePrefix) ?? false);
 
+  /// Route gốc đổi sang màn khác mà không có route mới: cấp mã mới cho nó.
+  void rootChanged() {
+    if (_screens.isEmpty) return;
+    _screens[0] = (_nextId++, _screens[0].$2);
+    _publish();
+  }
+
   void _publish() => _logger.currentScreen = _screens.lastOrNull?.$1;
 
   @override

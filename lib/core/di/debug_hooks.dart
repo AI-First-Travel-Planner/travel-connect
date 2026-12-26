@@ -18,6 +18,9 @@ abstract interface class DebugHooks {
   /// Bọc cây dưới `MaterialApp.builder`; [navigatorKey] là navigator gốc.
   Widget wrap(Widget child, {required GlobalKey<NavigatorState> navigatorKey});
 
+  /// Màn gốc vừa đổi (giới thiệu, đăng nhập, Trang chủ) mà không có route mới.
+  void onRootScreenChanged();
+
   /// Dữ liệu tài khoản trên máy vừa bị xoá: xoá luôn log.
   void onSessionReset();
 }

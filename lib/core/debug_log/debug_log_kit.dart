@@ -31,8 +31,13 @@ class DebugLogKit implements DebugHooks {
   @override
   final List<Interceptor> dioInterceptors = [DebugLogInterceptor()];
 
+  final ScreenTracker _screens = ScreenTracker(DebugLogger.instance);
+
   @override
-  final List<NavigatorObserver> navigatorObservers = [ScreenTracker(DebugLogger.instance)];
+  late final List<NavigatorObserver> navigatorObservers = [_screens];
+
+  @override
+  void onRootScreenChanged() => _screens.rootChanged();
 
   @override
   Widget wrap(Widget child, {required GlobalKey<NavigatorState> navigatorKey}) =>

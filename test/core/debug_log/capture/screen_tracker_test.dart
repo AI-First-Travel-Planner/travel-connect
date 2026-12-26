@@ -84,6 +84,25 @@ void main() {
     expect(logger.currentScreen, a);
   });
 
+  testWidgets('route gốc đổi nội dung (đăng nhập sang Trang chủ) thì thành màn mới, màn đang mở phía trên không đổi',
+      (tester) async {
+    final tracker = ScreenTracker(logger);
+    tracker.rootChanged(); // Chưa có màn nào: không ném.
+    await tester.pumpWidget(MaterialApp(navigatorKey: key, navigatorObservers: [tracker], home: const Scaffold()));
+    final signIn = logger.currentScreen;
+    tracker.rootChanged();
+    final home = logger.currentScreen;
+    expect(home, isNot(signIn));
+
+    await push(tester, 'A');
+    final a = logger.currentScreen;
+    tracker.rootChanged();
+    expect(logger.currentScreen, a);
+    key.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(logger.currentScreen, isNot(anyOf(signIn, home, a)));
+  });
+
   testWidgets('thay màn và gỡ màn ở dưới vẫn đúng màn trên cùng', (tester) async {
     await pumpApp(tester);
     final home = logger.currentScreen;

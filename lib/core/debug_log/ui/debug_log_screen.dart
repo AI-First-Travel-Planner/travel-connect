@@ -1,5 +1,6 @@
 import 'package:travel_connect/core/design_system/tokens/app_dimens.dart';
 import 'package:flutter/material.dart';
+import 'package:travel_connect/core/debug_log/capture/screen_tracker.dart';
 import 'package:travel_connect/core/debug_log/export/log_exporter.dart';
 import 'package:travel_connect/core/debug_log/logger/debug_logger.dart';
 import 'package:travel_connect/core/debug_log/model/debug_log_entry.dart';
@@ -193,7 +194,7 @@ class _DebugLogScreenState extends State<DebugLogScreen> {
     final theme = Theme.of(context);
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
-        settings: const RouteSettings(name: 'debug_log/detail'),
+        settings: const RouteSettings(name: '${ScreenTracker.logRoutePrefix}/detail'),
         builder: (_) => Theme(
           data: theme,
           child: DebugLogDetailScreen(logger: widget.logger, entryId: id),

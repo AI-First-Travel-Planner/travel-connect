@@ -15,3 +15,10 @@
 4. THE SYSTEM SHALL gắn lượt gọi backend với màn lúc gửi đi, kể cả khi phản hồi về sau khi đã sang màn khác.
 5. WHEN quay lại màn trước, THE SYSTEM SHALL hiện lại log của đúng màn đó; mở mới một màn cùng loại thì tính riêng.
 6. WHEN màn đang xem chưa có mục nào, THE SYSTEM SHALL nói rõ và chỉ cách xem cả app.
+
+## Kết quả
+
+- Review lần 1: REQUEST CHANGES. Giới thiệu, đăng nhập và Trang chủ dùng chung route gốc nên bị tính là một màn. Đã sửa: đổi màn gốc thì cấp mã mới, có test. Đã thêm test mở log bằng bộ công cụ thật.
+- Phiên hết hạn đưa về đăng nhập: lỗi 401 thuộc màn trước đó, bấm "Cả app" để xem.
+- Để ngỏ (thấp): mục log tạo sau khi lấy xong token. Rời màn đúng lúc token đang làm mới thì lượt gọi có thể tính cho màn kế tiếp.
+- Ghi nhận: Sang chốt 26/12 "ok merge rồi deploy staging +14 luôn".
