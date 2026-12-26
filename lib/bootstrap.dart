@@ -21,7 +21,10 @@ class _LiveApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return TravelConnectApp(authRepository: ref.watch(authRepositoryProvider));
+    return TravelConnectApp(
+      authRepository: ref.watch(authRepositoryProvider),
+      debugHooks: ref.watch(debugHooksProvider),
+    );
   }
 }
 

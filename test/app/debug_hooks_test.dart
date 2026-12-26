@@ -59,11 +59,11 @@ void main() {
       overrides: [
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
         travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
-        debugHooksProvider.overrideWithValue(debugHooks),
       ],
       retry: (_, _) => null,
       child: TravelConnectApp(
         authRepository: repo,
+        debugHooks: debugHooks,
         launch: LaunchStore(onboarded: true, signedIn: true, email: 'a@example.com'),
       ),
     ));
