@@ -60,7 +60,40 @@ class _KeyRepo extends MockCommunityRepository {
   }
 }
 
+/// Năm cổng cộng đồng đọc từ [container]; TASK-108 tách thêm bình luận và an toàn.
+List<Object> _ports(ProviderContainer container) => [
+      container.read(feedRepositoryProvider),
+      container.read(peopleRepositoryProvider),
+      container.read(sharedTripRepositoryProvider),
+      container.read(commentRepositoryProvider),
+      container.read(safetyRepositoryProvider),
+    ];
+
 void main() {
+  test('TC-T108-12, AC-T108-6: cổng còn dùng dữ liệu mẫu đều là cùng một bản', () {
+    final container = ProviderContainer(overrides: remoteOverrides);
+    addTearDown(container.dispose);
+
+    final mocks = _ports(container).whereType<MockCommunityRepository>().toList();
+
+    for (final mock in mocks) {
+      expect(mock, same(mocks.first));
+    }
+  });
+
+  test('TC-T108-13: hết phiên thì cả năm cổng ra bản mới', () {
+    final container = ProviderContainer(overrides: remoteOverrides);
+    addTearDown(container.dispose);
+    final before = _ports(container);
+
+    container.invalidate(communitySessionProvider);
+
+    final after = _ports(container);
+    for (var i = 0; i < before.length; i++) {
+      expect(after[i], isNot(same(before[i])));
+    }
+  });
+
   test('hết phiên: cổng dữ liệu mẫu và trạng thái trong phiên làm mới', () async {
     final container = ProviderContainer(overrides: remoteOverrides);
     addTearDown(container.dispose);
@@ -91,15 +124,30 @@ void main() {
   testWidgets('đăng xuất trong app thì bỏ lượt thích, ẩn, theo dõi của người trước', (tester) async {
     final auth = MockAuthRepository();
     when(() => auth.fetchAccount()).thenAnswer((_) async => Ok(testAccount()));
+    // TASK-108 §6.6: TASK-109→113 đổi cổng sang backend, nên ca này gắn dữ liệu mẫu ở scope con. Provider không khai
+    // `dependencies` vẫn đọc cổng ở scope gốc, vì vậy override cả `communityInteractionsProvider`.
+    final repo = MockCommunityRepository();
     await tester.pumpWidget(ProviderScope(
       overrides: remoteOverrides,
-      child: TravelConnectApp(
-        authRepository: auth,
-        launch: LaunchStore(onboarded: true, signedIn: true, email: 'a@example.com', verified: true),
+      child: ProviderScope(
+        overrides: [
+          feedRepositoryProvider.overrideWithValue(repo),
+          peopleRepositoryProvider.overrideWithValue(repo),
+          sharedTripRepositoryProvider.overrideWithValue(repo),
+          commentRepositoryProvider.overrideWithValue(repo),
+          safetyRepositoryProvider.overrideWithValue(repo),
+          communityInteractionsProvider.overrideWith(CommunityInteractionsController.new),
+        ],
+        child: TravelConnectApp(
+          authRepository: auth,
+          launch: LaunchStore(onboarded: true, signedIn: true, email: 'a@example.com', verified: true),
+        ),
       ),
     ));
     await tester.pump();
     final container = ProviderScope.containerOf(tester.element(find.byType(TravelConnectApp)));
+    // TC-T108-14: năm cổng của ca này đều là dữ liệu mẫu.
+    expect(_ports(container), everyElement(isA<MockCommunityRepository>()));
     container.read(communityInteractionsProvider.notifier).setCommentCount('p1', 9);
     final interactions = container.read(communityInteractionsProvider.notifier);
     unawaited(interactions.setPostHidden('p2', true));
