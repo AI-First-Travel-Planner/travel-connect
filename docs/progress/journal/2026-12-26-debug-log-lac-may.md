@@ -33,3 +33,7 @@
 - Để ngỏ (thấp): tệp đã chia sẻ (đã che) còn ở bộ nhớ tạm tới lần chia sẻ sau, giống tệp PDF của TASK-041.
 - Toàn bộ test lần đầu lộ 4 ca đỏ ở `auth_legal_links_test.dart` vì app đòi `ProviderScope`: sửa bằng cách truyền công cụ log qua tham số của `TravelConnectApp`, không đổi giá trị kỳ vọng.
 - Máy ảo Android, bản staging release `1.0.0+12`, backend staging thật: lắc mở được màn log; `GET /account/legal` hiện 200, 1487 ms, đủ nội dung trả về. Chưa thử trên máy thật, chưa thử với tài khoản đã đăng nhập.
+- Toàn bộ test lần cuối (mã ở `138feed`): 2.157 đạt, 38 bỏ qua, 0 đỏ. Coverage toàn hệ 93,9%, tạo chuyến đi 96,4%, hồ sơ và xoá tài khoản 93,3%.
+- Bản prod release build được, không chứa kênh cảm biến lắc máy ở cả Dart lẫn native; bản staging có.
+- Review lần 2: APPROVE. Để ngỏ (thấp, chỉ ở chữ tự gõ): vài cách viết số điện thoại lạ (`0084…`, `0901 - 234 - 567`, chữ dính liền số) và số sau của `coordinates: 15.87, 108.32` chưa che; ngày `dd-MM-yyyy HH:mm` bị che nhầm.
+- Ghi nhận: Sang chốt 26/12 "deploy staging luon thu lam gi" → phát staging ngay qua PR và CD, bỏ bước thử máy thật trước khi phát.
