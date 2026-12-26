@@ -1,5 +1,6 @@
 import 'package:travel_connect/core/design_system/tokens/app_dimens.dart';
 import 'package:flutter/material.dart';
+import 'package:travel_connect/core/debug_log/capture/screen_tracker.dart';
 import 'package:travel_connect/core/debug_log/export/log_exporter.dart';
 import 'package:travel_connect/core/debug_log/logger/debug_logger.dart';
 import 'package:travel_connect/core/debug_log/model/debug_log_entry.dart';
@@ -8,7 +9,7 @@ import 'package:travel_connect/core/debug_log/ui/debug_log_entry_tile.dart';
 import 'package:travel_connect/core/debug_log/ui/debug_log_style.dart';
 
 /// Danh sách log, mới nhất trên cùng — mỗi entry một section rút gọn, ấn vào
-/// mở màn chi tiết; lọc nguồn · mức · chữ, xoá, share.
+/// mở màn chi tiết; mặc định chỉ hiện log của màn đang xem; lọc nguồn · mức · chữ, xoá, share.
 class DebugLogScreen extends StatefulWidget {
   /// Tạo màn.
   const DebugLogScreen({
@@ -31,6 +32,7 @@ class _DebugLogScreenState extends State<DebugLogScreen> {
   final TextEditingController _search = TextEditingController();
   DebugLogCategory? _category;
   DebugLogLevel _minLevel = DebugLogLevel.verbose;
+  bool _wholeApp = false;
 
   @override
   void initState() {
@@ -61,7 +63,9 @@ class _DebugLogScreenState extends State<DebugLogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = widget.logger.entries;
+    final everything = widget.logger.entries;
+    final screen = widget.logger.currentScreen;
+    final all = _wholeApp ? everything : [for (final e in everything) if (e.screen == screen) e];
     final visible = _visible(all);
     return Scaffold(
       appBar: AppBar(
@@ -83,12 +87,12 @@ class _DebugLogScreenState extends State<DebugLogScreen> {
           _ShareButton(
             onShare: ({required everything}) => _share(everything ? widget.logger.entries : visible),
             filteredCount: visible.length,
-            totalCount: all.length,
+            totalCount: everything.length,
           ),
           IconButton(
             tooltip: DebugLogStrings.clear,
             icon: const Icon(Icons.delete_sweep_outlined),
-            onPressed: all.isEmpty ? null : _confirmClear,
+            onPressed: everything.isEmpty ? null : _confirmClear,
           ),
         ],
       ),
@@ -107,6 +111,20 @@ class _DebugLogScreenState extends State<DebugLogScreen> {
                 prefixIcon: Icon(Icons.search),
                 hintText: DebugLogStrings.search,
                 isDense: true,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, 0),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text(DebugLogStrings.scopeScreen)),
+                  ButtonSegment(value: true, label: Text(DebugLogStrings.scopeApp)),
+                ],
+                selected: {_wholeApp},
+                onSelectionChanged: (value) => setState(() => _wholeApp = value.single),
               ),
             ),
           ),
@@ -133,7 +151,15 @@ class _DebugLogScreenState extends State<DebugLogScreen> {
           const Divider(height: 1),
           Expanded(
             child: visible.isEmpty
-                ? const Center(child: Text(DebugLogStrings.empty))
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpace.s4),
+                      child: Text(
+                        all.isEmpty && everything.isNotEmpty ? DebugLogStrings.emptyScreen : DebugLogStrings.empty,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  )
                 // builder: chỉ dựng dòng đang thấy — 500+ entry vẫn mượt; dòng
                 // rút gọn không dựng body, body đầy đủ ở màn chi tiết.
                 : ListView.builder(
@@ -168,7 +194,7 @@ class _DebugLogScreenState extends State<DebugLogScreen> {
     final theme = Theme.of(context);
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
-        settings: const RouteSettings(name: 'debug_log/detail'),
+        settings: const RouteSettings(name: '${ScreenTracker.logRoutePrefix}/detail'),
         builder: (_) => Theme(
           data: theme,
           child: DebugLogDetailScreen(logger: widget.logger, entryId: id),

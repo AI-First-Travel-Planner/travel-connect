@@ -34,6 +34,9 @@ class DebugLogger extends ChangeNotifier {
   /// Redactor dùng cho network (interceptor đọc).
   DebugLogRedactor redactor;
 
+  /// Mã màn đang ở trên cùng; `ScreenTracker` cập nhật.
+  int? currentScreen;
+
   int _nextId = 1;
   bool _notifyScheduled = false;
   int _consoleMute = 0;
@@ -207,6 +210,7 @@ class DebugLogger extends ChangeNotifier {
       errorType: errorType,
       stackTrace: stackTrace == null ? null : redactor.text(stackTrace),
       network: network,
+      screen: currentScreen,
     );
     _buffer.add(entry);
     _scheduleNotify();

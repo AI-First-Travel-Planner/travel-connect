@@ -75,7 +75,14 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   final _legalDocuments = AuthLegalDocuments();
   late LaunchStore _launch = widget.launch ?? LaunchStore();
   LaunchPersistence? _persistence;
-  _Stage _stage = _Stage.loading;
+  _Stage _stageValue = _Stage.loading;
+  _Stage get _stage => _stageValue;
+  set _stage(_Stage value) {
+    if (value == _stageValue) return;
+    _stageValue = value;
+    widget.debugHooks?.onRootScreenChanged();
+  }
+
 
   // Tài khoản của phiên (TASK-018): chỉ nằm trong bộ nhớ, nguồn là GET /me.
   AuthAccount? _account;
@@ -484,6 +491,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
             themeMode: dark ? ThemeMode.dark : ThemeMode.light,
             scaffoldMessengerKey: _messengerKey,
             navigatorKey: _navigatorKey,
+            navigatorObservers: debugHooks?.navigatorObservers ?? const [],
             builder: debugHooks == null
                 ? null
                 : (_, child) => debugHooks.wrap(child ?? const SizedBox.shrink(), navigatorKey: _navigatorKey),
