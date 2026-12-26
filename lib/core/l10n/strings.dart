@@ -368,8 +368,8 @@ abstract final class L10n {
   static const tripMap = 'Bản đồ chuyến đi';
   static const seePlaceWithOthers = 'Xem nơi này cùng người đi';
   static const openingGoogleMaps = 'Đang mở Google Maps';
-  static const directionsMapPending = 'Chỉ đường: màn bản đồ (RD-56) sẽ làm ở bước bản đồ.';
-  static const tripMapPending = 'Bản đồ chuyến đi sẽ nối ở màn bản đồ';
+  static const directionsMapPending = 'Chỉ đường trên bản đồ chuyến đi';
+  static const tripMapPending = 'Bản đồ chuyến đi';
   static const placeLinkPending = 'Trang địa điểm sẽ nối khi có dữ liệu nhà cung cấp';
   static const placeDetailPending = 'Chi tiết địa điểm sẽ nối ở màn RD-06';
   static const providerLinkPending = 'Trang nhà cung cấp sẽ nối khi có liên kết';
@@ -1058,7 +1058,7 @@ abstract final class L10n {
   static const noticeLockAddress = 'Địa chỉ chưa xác định';
   static const noticeLockWay = 'Thời gian đi chưa xác định';
   static const noticeLockDirections = 'Chỉ đường';
-  static const noticeLockMapLater = 'Bản đồ chuyến đi sẽ có ở bước bản đồ.';
+  static const noticeLockMapLater = 'Bản đồ chuyến đi chưa có lịch trình để chỉ đường.';
   static const noticeLockToday = 'Xem lịch hôm nay';
   static const noticeLockEmpty = 'Chưa có hoạt động nào để nhắc';
   static String noticeLockDay(String weekday, int day, int month) => '$weekday, $day tháng $month';
@@ -1084,6 +1084,9 @@ abstract final class L10n {
   static String rd19AddToDayLabel(String name, int day) => 'Thêm $name vào ngày $day';
   static String rd19PhotoLabel(int index, int total) => 'Ảnh $index trên $total';
 
+  static const rd56UnknownDuration = 'thời gian chưa xác định';
+  static const rd56RatingSeparator = '•';
+  static const rd56PlaceSection = 'Lịch trình';
   static const rd56AllDays = 'Tất cả';
   static const rd56NoPins = 'Chưa có địa điểm nào định vị được trên bản đồ.';
   static const rd56EmptyDay = 'Ngày này chưa có hoạt động.';
@@ -1201,3 +1204,4 @@ abstract final class L10n {
   static const rd65Earlier = 'sớm hơn';
   static const rd65Later = 'muộn hơn';
 }
+
