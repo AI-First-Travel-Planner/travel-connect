@@ -3,6 +3,7 @@
 library;
 
 import '../shared/stay_choices/domain/stay_choices.dart';
+import '../shared/trip_cost/domain/cost_estimate.dart';
 
 /// Một nơi chọn được: tên, tỉnh thành, toạ độ (có thể thiếu).
 class Destination {
@@ -247,6 +248,7 @@ class PlanOption {
     this.travelerCountAssumed = false,
     this.excludesIntercity = false,
     this.incomplete = false,
+    this.costEstimate,
   });
 
   final String name;
@@ -277,6 +279,10 @@ class PlanOption {
 
   /// "Ước tính chưa đủ".
   final bool incomplete;
+
+  /// Chi phí chi tiết theo nhóm cho RD-64 của phương án (TASK-097); `null` với phương án không đến từ máy chủ.
+  /// Là số lúc tạo phương án, không tính lại sau khi chọn.
+  final CostEstimate? costEstimate;
 
   int get activityCount => days.fold(0, (total, day) => total + day.stops.length);
 

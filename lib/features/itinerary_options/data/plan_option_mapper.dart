@@ -1,12 +1,16 @@
 import '../../../core/models/models.dart';
+import '../../../core/shared/stay_choices/data/stay_choices_mapper.dart';
+import '../../../core/shared/trip_cost/data/cost_estimate_mapper.dart';
 import 'dto/plan_option_dto.dart';
 
-/// `PlanOptionDto` (itinerary-api v0.11 §3.2) → thẻ RD-62 (TASK-022 FR-T022-2, FR-T022-3, §6).
+/// `PlanOptionDto` (itinerary-api v0.11 §3.2) → thẻ RD-62 (TASK-022 FR-T022-2, FR-T022-3, §6), chi phí chi tiết
+/// RD-64, quán ăn và chỗ ở của RD-63e (TASK-097 FR-T097-1).
 extension PlanOptionDtoMapper on PlanOptionDto {
   PlanOption toPlanOption() {
     var nextId = 0;
     final placeByActivity = <String, ({int dayIndex, String name})>{};
     final planDays = <PlanDay>[];
+    final lodging = lodgingByDestination(lodgingOptions);
     for (final day in days) {
       final stops = <Stop>[];
       for (final activity in day.activities) {
@@ -25,7 +29,14 @@ extension PlanOptionDtoMapper on PlanOptionDto {
           entryFee: activity.place.price?.amountVnd,
         ));
       }
-      planDays.add(PlanDay(date: DateTime.parse(day.date), stops: stops));
+      final destinationId = day.destinationId;
+      planDays.add(PlanDay(
+        date: DateTime.parse(day.date),
+        stops: stops,
+        dining: stayChoices(day.diningOptions),
+        // Ngày cuối không ngủ lại (TASK-096 FR-T096-3); điểm đến chưa có lựa chọn thì rỗng = "chưa xác định".
+        lodging: identical(day, days.last) ? null : lodging[destinationId] ?? const [],
+      ));
     }
 
     final cost = costEstimate;
@@ -53,6 +64,7 @@ extension PlanOptionDtoMapper on PlanOptionDto {
       travelerCountAssumed: cost.isTravelerCountAssumed,
       excludesIntercity: cost.excludesIntercityTransport,
       incomplete: cost.isIncomplete,
+      costEstimate: cost.toDomain(),
     );
   }
 }

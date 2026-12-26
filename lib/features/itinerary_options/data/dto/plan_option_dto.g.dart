@@ -66,47 +66,24 @@ Map<String, dynamic> _$PlanActivityDtoToJson(_PlanActivityDto instance) =>
 _PlanDayDto _$PlanDayDtoFromJson(Map<String, dynamic> json) => _PlanDayDto(
   date: json['date'] as String,
   dayIndex: (json['dayIndex'] as num).toInt(),
+  destinationId: json['destinationId'] as String?,
   activities:
       (json['activities'] as List<dynamic>?)
           ?.map((e) => PlanActivityDto.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const <PlanActivityDto>[],
+  diningOptions: (json['diningOptions'] as List<dynamic>?)
+      ?.map((e) => StayChoiceDto.fromJson(e as Map<String, dynamic>))
+      .toList(),
 );
 
 Map<String, dynamic> _$PlanDayDtoToJson(_PlanDayDto instance) =>
     <String, dynamic>{
       'date': instance.date,
       'dayIndex': instance.dayIndex,
-      'activities': instance.activities,
-    };
-
-_CostEstimateDto _$CostEstimateDtoFromJson(Map<String, dynamic> json) =>
-    _CostEstimateDto(
-      totalVnd: (json['totalVnd'] as num).toInt(),
-      isOverBudget: json['isOverBudget'] as bool? ?? false,
-      overBudgetVnd: (json['overBudgetVnd'] as num?)?.toInt() ?? 0,
-      isIncomplete: json['isIncomplete'] as bool? ?? false,
-      excludesIntercityTransport:
-          json['excludesIntercityTransport'] as bool? ?? false,
-      notIncluded:
-          (json['notIncluded'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          const <String>[],
-      travelerCountUsed: (json['travelerCountUsed'] as num).toInt(),
-      isTravelerCountAssumed: json['isTravelerCountAssumed'] as bool? ?? false,
-    );
-
-Map<String, dynamic> _$CostEstimateDtoToJson(_CostEstimateDto instance) =>
-    <String, dynamic>{
-      'totalVnd': instance.totalVnd,
-      'isOverBudget': instance.isOverBudget,
-      'overBudgetVnd': instance.overBudgetVnd,
-      'isIncomplete': instance.isIncomplete,
-      'excludesIntercityTransport': instance.excludesIntercityTransport,
-      'notIncluded': instance.notIncluded,
-      'travelerCountUsed': instance.travelerCountUsed,
-      'isTravelerCountAssumed': instance.isTravelerCountAssumed,
+      'destinationId': instance.destinationId,
+      'activities': instance.activities.map((e) => e.toJson()).toList(),
+      'diningOptions': instance.diningOptions?.map((e) => e.toJson()).toList(),
     };
 
 _PlanOptionDto _$PlanOptionDtoFromJson(Map<String, dynamic> json) =>
@@ -126,19 +103,24 @@ _PlanOptionDto _$PlanOptionDtoFromJson(Map<String, dynamic> json) =>
               ?.map((e) => PlanDayDto.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const <PlanDayDto>[],
+      lodgingOptions: (json['lodgingOptions'] as List<dynamic>?)
+          ?.map((e) => LodgingOptionsDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
       costEstimate: CostEstimateDto.fromJson(
         json['costEstimate'] as Map<String, dynamic>,
       ),
     );
 
-Map<String, dynamic> _$PlanOptionDtoToJson(_PlanOptionDto instance) =>
-    <String, dynamic>{
-      'id': instance.id,
-      'jobId': instance.jobId,
-      'rank': instance.rank,
-      'kind': instance.kind,
-      'violations': instance.violations,
-      'calendarDays': instance.calendarDays,
-      'days': instance.days,
-      'costEstimate': instance.costEstimate,
-    };
+Map<String, dynamic> _$PlanOptionDtoToJson(
+  _PlanOptionDto instance,
+) => <String, dynamic>{
+  'id': instance.id,
+  'jobId': instance.jobId,
+  'rank': instance.rank,
+  'kind': instance.kind,
+  'violations': instance.violations.map((e) => e.toJson()).toList(),
+  'calendarDays': instance.calendarDays,
+  'days': instance.days.map((e) => e.toJson()).toList(),
+  'lodgingOptions': instance.lodgingOptions?.map((e) => e.toJson()).toList(),
+  'costEstimate': instance.costEstimate.toJson(),
+};

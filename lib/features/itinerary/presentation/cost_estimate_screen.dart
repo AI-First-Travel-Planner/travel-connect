@@ -8,6 +8,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/trip_cost/domain/cost_estimate.dart';
 import '../../../core/shared/trip_cost/presentation/cost_estimate_view.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
@@ -140,6 +141,23 @@ class _CostEstimateScreenState extends ConsumerState<CostEstimateScreen> {
             ),
     );
   }
+}
+
+/// RD-64 của phương án đang xem (TASK-097): chỉ xem. Chi phí đã nằm trong phương án lúc đọc RD-62 nên màn không
+/// gọi mạng; không có lối sửa ngân sách, số người vì đổi thông tin chuyến lúc này ảnh hưởng tới phương án đang chờ
+/// chọn (TASK-097 §11 A1).
+class OptionCostEstimateScreen extends StatelessWidget {
+  const OptionCostEstimateScreen({super.key, required this.estimate, required this.dayCount});
+
+  final CostEstimate estimate;
+  final int dayCount;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.background,
+    appBar: AppBar(title: Text(context.l10n.itineraryMenuEstimate)),
+    body: CostEstimateView(estimate: estimate, dayCount: dayCount),
+  );
 }
 
 class _Gone extends StatelessWidget {

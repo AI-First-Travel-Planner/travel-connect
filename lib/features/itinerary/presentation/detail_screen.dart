@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../../../app/app_state.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/shared/trip_cost/domain/cost_estimate.dart';
+import 'cost_estimate_screen.dart';
 import 'day_plan_view.dart';
 
 /// Lịch từng ngày của phương án đang xem, trước khi chọn (RD-63, trạng thái detail).
@@ -38,8 +40,13 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
+  void _openCost(CostEstimate estimate) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => OptionCostEstimateScreen(estimate: estimate, dayCount: _option.days.length)));
+
   Widget _plan({required bool busy}) {
     final trip = widget.job.trip;
+    final cost = _option.costEstimate;
     return DayPlanView(
       days: _option.days,
       city: trip.destinations.isEmpty ? 'Chuyến mới' : trip.destinations.first.name,
@@ -51,6 +58,8 @@ class _DetailScreenState extends State<DetailScreen> {
       serverBacked: true,
       onChoose: widget.onChoose,
       choosing: busy,
+      // Phương án không kèm chi phí chi tiết thì ẩn nút, không dựng màn rỗng.
+      onCostEstimate: cost == null ? null : () => _openCost(cost),
     );
   }
 }

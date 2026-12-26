@@ -1,10 +1,14 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../../../../core/shared/stay_choices/data/dto/stay_choices_dto.dart';
+import '../../../../core/shared/trip_cost/data/dto/cost_estimate_dto.dart';
+
 part 'plan_option_dto.freezed.dart';
 part 'plan_option_dto.g.dart';
 
-// DTO của `itinerary-api.md` v0.11 §3.2 → §3.4, §3.8 và `place-api.md` §3.1, §3.4.
-// Chỉ khai field RD-62 dùng (TASK-022 §5.1); field khác của contract và field lạ bị bỏ qua (rule 04).
+// DTO của `itinerary-api.md` v0.11 §3.2 → §3.4, §3.7, §3.8 và `place-api.md` §3.1, §3.4.
+// Chỉ khai field RD-62, RD-63e, RD-64 dùng (TASK-022 §5.1, TASK-097 §5); field khác và field lạ bị bỏ qua (rule 04).
+// Chi phí, quán ăn, chỗ ở dùng DTO chung với lịch đã lưu (TASK-095, TASK-096).
 // `kind`, `type`, `category` giữ chuỗi để giá trị lạ không làm hỏng cả phương án.
 
 @freezed
@@ -40,31 +44,22 @@ abstract class PlanActivityDto with _$PlanActivityDto {
 
 @freezed
 abstract class PlanDayDto with _$PlanDayDto {
+  // ignore: invalid_annotation_target
+  @JsonSerializable(explicitToJson: true)
   const factory PlanDayDto({
     required String date,
     required int dayIndex,
+    String? destinationId,
     @Default(<PlanActivityDto>[]) List<PlanActivityDto> activities,
+    List<StayChoiceDto>? diningOptions,
   }) = _PlanDayDto;
   factory PlanDayDto.fromJson(Map<String, dynamic> json) => _$PlanDayDtoFromJson(json);
 }
 
 @freezed
-abstract class CostEstimateDto with _$CostEstimateDto {
-  const factory CostEstimateDto({
-    required int totalVnd,
-    @Default(false) bool isOverBudget,
-    @Default(0) int overBudgetVnd,
-    @Default(false) bool isIncomplete,
-    @Default(false) bool excludesIntercityTransport,
-    @Default(<String>[]) List<String> notIncluded,
-    required int travelerCountUsed,
-    @Default(false) bool isTravelerCountAssumed,
-  }) = _CostEstimateDto;
-  factory CostEstimateDto.fromJson(Map<String, dynamic> json) => _$CostEstimateDtoFromJson(json);
-}
-
-@freezed
 abstract class PlanOptionDto with _$PlanOptionDto {
+  // ignore: invalid_annotation_target
+  @JsonSerializable(explicitToJson: true)
   const factory PlanOptionDto({
     required String id,
     required String jobId,
@@ -73,6 +68,7 @@ abstract class PlanOptionDto with _$PlanOptionDto {
     @Default(<PlanViolationDto>[]) List<PlanViolationDto> violations,
     required int calendarDays,
     @Default(<PlanDayDto>[]) List<PlanDayDto> days,
+    List<LodgingOptionsDto>? lodgingOptions,
     required CostEstimateDto costEstimate,
   }) = _PlanOptionDto;
   factory PlanOptionDto.fromJson(Map<String, dynamic> json) => _$PlanOptionDtoFromJson(json);
