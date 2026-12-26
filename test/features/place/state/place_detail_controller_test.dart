@@ -21,19 +21,18 @@ PlaceOpeningHours _week({
   Map<int, bool> closed = const {},
   Map<int, List<PlacePeriod>> periods = const {},
   List<String> closedDates = const [],
-}) =>
-    PlaceOpeningHours(
-      isKnown: true,
-      weekly: [
-        for (var d = 1; d <= 7; d++)
-          PlaceDayHours(
-            dayOfWeek: d,
-            isClosed: closed[d] ?? false,
-            periods: periods[d] ?? const [PlacePeriod('08:00', '17:00')],
-          ),
-      ],
-      closedDates: closedDates,
-    );
+}) => PlaceOpeningHours(
+  isKnown: true,
+  weekly: [
+    for (var d = 1; d <= 7; d++)
+      PlaceDayHours(
+        dayOfWeek: d,
+        isClosed: closed[d] ?? false,
+        periods: periods[d] ?? const [PlacePeriod('08:00', '17:00')],
+      ),
+  ],
+  closedDates: closedDates,
+);
 
 void main() {
   group('chi tiết và nơi gần', () {
@@ -57,14 +56,14 @@ void main() {
     });
 
     test('§6.6 · nơi gần lỗi: thành danh sách rỗng, không báo lỗi', () async {
-      final repo = FakePlaceRepository(nearbyByKind: {
-        PlaceKind.dining: [nearby('q1', 300, kind: PlaceKind.dining)],
-      })
-        ..nearbyFailures[PlaceKind.attraction] = const ServerFailure();
+      final repo = FakePlaceRepository(
+        nearbyByKind: {
+          PlaceKind.dining: [nearby('q1', 300, kind: PlaceKind.dining)],
+        },
+      )..nearbyFailures[PlaceKind.attraction] = const ServerFailure();
       final container = _container(repo);
 
-      final attractions =
-          await container.read(placeNearbyProvider((placeId: 'p1', type: PlaceKind.attraction)).future);
+      final attractions = await container.read(placeNearbyProvider((placeId: 'p1', type: PlaceKind.attraction)).future);
       final dining = await container.read(placeNearbyProvider((placeId: 'p1', type: PlaceKind.dining)).future);
 
       expect(attractions, isEmpty);
@@ -86,10 +85,12 @@ void main() {
     });
 
     test('cùng mốc đó, thứ Hai mở thì ra ca của thứ Hai, không phải Chủ nhật', () {
-      final hours = _week(periods: {
-        1: const [PlacePeriod('06:30', '10:00')],
-        7: const [PlacePeriod('08:00', '17:00')],
-      });
+      final hours = _week(
+        periods: {
+          1: const [PlacePeriod('06:30', '10:00')],
+          7: const [PlacePeriod('08:00', '17:00')],
+        },
+      );
 
       final today = hours.today(DateTime.utc(2027, 1, 3, 23));
 
@@ -121,16 +122,20 @@ void main() {
     test('không có mục cho hôm nay: chưa biết giờ, không đoán', () {
       const hours = PlaceOpeningHours(
         isKnown: true,
-        weekly: [PlaceDayHours(dayOfWeek: 2, isClosed: false, periods: [PlacePeriod('08:00', '17:00')])],
+        weekly: [
+          PlaceDayHours(dayOfWeek: 2, isClosed: false, periods: [PlacePeriod('08:00', '17:00')]),
+        ],
       );
 
       expect(hours.today(DateTime.utc(2027, 1, 4, 3)), isA<TodayHoursUnknown>());
     });
 
     test('TC-T114-12 · nhiều ca giữ đúng thứ tự', () {
-      final hours = _week(periods: {
-        1: const [PlacePeriod('07:00', '11:00'), PlacePeriod('13:30', '17:00')],
-      });
+      final hours = _week(
+        periods: {
+          1: const [PlacePeriod('07:00', '11:00'), PlacePeriod('13:30', '17:00')],
+        },
+      );
 
       final today = hours.today(DateTime.utc(2027, 1, 4, 3)) as TodayHoursOpen;
 

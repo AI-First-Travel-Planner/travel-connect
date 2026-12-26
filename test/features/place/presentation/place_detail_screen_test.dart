@@ -35,35 +35,36 @@ Future<void> _pump(
   tester.view.physicalSize = size * 3;
   addTearDown(tester.view.reset);
   final now = utcNow ?? _monday;
-  await tester.pumpWidget(ProviderScope(
-    key: UniqueKey(),
-    overrides: [
-      placeRepositoryProvider.overrideWithValue(repo),
-      placeUtcNowProvider.overrideWithValue(() => now),
-    ],
-    retry: (_, _) => null,
-    child: MaterialApp(
-      theme: AppTheme.light(),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-        child: child!,
-      ),
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            onPressed: () => open != null
-                ? open(context)
-                : Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => PlaceDetailScreen(placeId: placeId, initialName: 'Tên tạm'),
-                  )),
-            child: const Text('mở'),
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      overrides: [placeRepositoryProvider.overrideWithValue(repo), placeUtcNowProvider.overrideWithValue(() => now)],
+      retry: (_, _) => null,
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => open != null
+                  ? open(context)
+                  : Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => PlaceDetailScreen(placeId: placeId, initialName: 'Tên tạm'),
+                      ),
+                    ),
+              child: const Text('mở'),
+            ),
           ),
         ),
       ),
     ),
-  ));
+  );
   await tester.tap(find.text('mở'));
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
@@ -108,14 +109,16 @@ void main() {
   testWidgets('TC-T114-7 · AC-T114-2 · nơi thiếu thông tin: nhãn thiếu từng phần, không hiện 0', (tester) async {
     await _pump(
       tester,
-      _one(placeInfo(
-        address: null,
-        rating: null,
-        ratingCount: null,
-        openingHours: const PlaceOpeningHours(isKnown: false),
-        visitDuration: const PlaceVisitDuration(minutes: null, isKnown: false),
-        price: const PlacePrice(amountVnd: null, isKnown: false, unit: PriceUnit.perPerson),
-      )),
+      _one(
+        placeInfo(
+          address: null,
+          rating: null,
+          ratingCount: null,
+          openingHours: const PlaceOpeningHours(isKnown: false),
+          visitDuration: const PlaceVisitDuration(minutes: null, isKnown: false),
+          price: const PlacePrice(amountVnd: null, isKnown: false, unit: PriceUnit.perPerson),
+        ),
+      ),
     );
 
     expect(find.text(_vi.scheduleMissingHours), findsOneWidget);
@@ -141,12 +144,14 @@ void main() {
   testWidgets('TC-T114-9 · quán ăn: Món, Chi phí mỗi người, không có Thời lượng', (tester) async {
     await _pump(
       tester,
-      _one(placeInfo(
-        kind: PlaceKind.dining,
-        category: null,
-        dishes: const ['Cao lầu', 'Mì Quảng'],
-        price: const PlacePrice(amountVnd: 45000, isKnown: true, unit: PriceUnit.perPerson),
-      )),
+      _one(
+        placeInfo(
+          kind: PlaceKind.dining,
+          category: null,
+          dishes: const ['Cao lầu', 'Mì Quảng'],
+          price: const PlacePrice(amountVnd: 45000, isKnown: true, unit: PriceUnit.perPerson),
+        ),
+      ),
     );
 
     expect(find.text(_vi.placeDetailDishes), findsOneWidget);
@@ -168,11 +173,13 @@ void main() {
   testWidgets('TC-T114-10 · chỗ ở: Phòng mỗi đêm, không có Giờ mở cửa', (tester) async {
     await _pump(
       tester,
-      _one(placeInfo(
-        kind: PlaceKind.lodging,
-        category: null,
-        price: const PlacePrice(amountVnd: 850000, isKnown: true, unit: PriceUnit.perRoomNight),
-      )),
+      _one(
+        placeInfo(
+          kind: PlaceKind.lodging,
+          category: null,
+          price: const PlacePrice(amountVnd: 850000, isKnown: true, unit: PriceUnit.perRoomNight),
+        ),
+      ),
     );
 
     expect(find.text(_vi.placeDetailRoomPerNight), findsOneWidget);
@@ -190,13 +197,18 @@ void main() {
   testWidgets('TC-T114-11 · AC-T114-8 · ngày lấy theo giờ Việt Nam, thứ Hai đóng cửa', (tester) async {
     await _pump(
       tester,
-      _one(placeInfo(
-        openingHours: PlaceOpeningHours(isKnown: true, weekly: [
-          const PlaceDayHours(dayOfWeek: 1, isClosed: true),
-          for (var d = 2; d <= 7; d++)
-            PlaceDayHours(dayOfWeek: d, isClosed: false, periods: const [PlacePeriod('08:00', '17:00')]),
-        ]),
-      )),
+      _one(
+        placeInfo(
+          openingHours: PlaceOpeningHours(
+            isKnown: true,
+            weekly: [
+              const PlaceDayHours(dayOfWeek: 1, isClosed: true),
+              for (var d = 2; d <= 7; d++)
+                PlaceDayHours(dayOfWeek: d, isClosed: false, periods: const [PlacePeriod('08:00', '17:00')]),
+            ],
+          ),
+        ),
+      ),
       utcNow: DateTime.utc(2027, 1, 3, 23),
     );
 
@@ -207,13 +219,15 @@ void main() {
   testWidgets('TC-T114-11b · AC-T114-8 · hôm nay nằm trong closedDates: đóng cửa', (tester) async {
     await _pump(
       tester,
-      _one(placeInfo(
-        openingHours: PlaceOpeningHours(
-          isKnown: true,
-          weekly: everyDay(const [PlacePeriod('08:00', '17:00')]).weekly,
-          closedDates: const ['2027-01-04'],
+      _one(
+        placeInfo(
+          openingHours: PlaceOpeningHours(
+            isKnown: true,
+            weekly: everyDay(const [PlacePeriod('08:00', '17:00')]).weekly,
+            closedDates: const ['2027-01-04'],
+          ),
         ),
-      )),
+      ),
       utcNow: DateTime.utc(2027, 1, 4, 3),
     );
 
@@ -232,9 +246,11 @@ void main() {
   testWidgets('TC-T114-13 · thời lượng ước tính theo loại có nhãn', (tester) async {
     await _pump(
       tester,
-      _one(placeInfo(
-        visitDuration: const PlaceVisitDuration(minutes: 60, isKnown: true, source: 'ước tính theo loại địa điểm'),
-      )),
+      _one(
+        placeInfo(
+          visitDuration: const PlaceVisitDuration(minutes: 60, isKnown: true, source: 'ước tính theo loại địa điểm'),
+        ),
+      ),
     );
 
     expect(find.text('1 giờ'), findsOneWidget);
@@ -314,16 +330,20 @@ void main() {
 
   testWidgets('TC-T114-16 · AC-T114-4 · khoảng cách và thứ tự thẻ nơi gần', (tester) async {
     final semantics = tester.ensureSemantics();
-    final repo = FakePlaceRepository(nearbyByKind: {
-      PlaceKind.attraction: [nearby('a', 180), nearby('b', 1000), nearby('c', 1250)],
-    });
+    final repo = FakePlaceRepository(
+      nearbyByKind: {
+        PlaceKind.attraction: [nearby('a', 180), nearby('b', 1000), nearby('c', 1250)],
+      },
+    );
     await _pump(tester, repo);
 
     expect(find.text(_vi.placeDetailNearbyAttractions), findsOneWidget);
     expect(find.textContaining('180 m'), findsOneWidget);
     expect(find.textContaining('1,0 km'), findsOneWidget);
     expect(find.textContaining('1,3 km'), findsOneWidget);
-    final xs = [for (final id in ['a', 'b', 'c']) tester.getTopLeft(find.text('Nơi $id')).dx];
+    final xs = [
+      for (final id in ['a', 'b', 'c']) tester.getTopLeft(find.text('Nơi $id')).dx,
+    ];
     expect(xs[0], lessThan(xs[1]));
     expect(xs[1], lessThan(xs[2]));
     expect(find.bySemanticsLabel('Nơi a, cách 180 m'), findsOneWidget);
@@ -333,14 +353,16 @@ void main() {
   testWidgets('TC-T114-16b · ngày cập nhật đổi sang ngày Việt Nam', (tester) async {
     await _pump(
       tester,
-      _one(placeInfo(
-        price: PlacePrice(
-          amountVnd: 120000,
-          isKnown: true,
-          unit: PriceUnit.perPerson,
-          updatedAt: DateTime.utc(2026, 12, 24, 18, 30),
+      _one(
+        placeInfo(
+          price: PlacePrice(
+            amountVnd: 120000,
+            isKnown: true,
+            unit: PriceUnit.perPerson,
+            updatedAt: DateTime.utc(2026, 12, 24, 18, 30),
+          ),
         ),
-      )),
+      ),
     );
 
     expect(find.text(_vi.placeDetailCostNote('25/12/2026')), findsOneWidget);
@@ -363,7 +385,9 @@ void main() {
     final repo = FakePlaceRepository(
       details: {
         'p1': PlaceDetail(place: placeInfo()),
-        'p2': PlaceDetail(place: placeInfo(id: 'p2', name: 'Hội quán Phúc Kiến')),
+        'p2': PlaceDetail(
+          place: placeInfo(id: 'p2', name: 'Hội quán Phúc Kiến'),
+        ),
       },
       nearbyByKind: {
         PlaceKind.attraction: [nearby('p2', 400, name: 'Hội quán Phúc Kiến')],
@@ -378,7 +402,8 @@ void main() {
     expect(find.byType(PlaceDetailScreen), findsOneWidget);
     expect(find.text('Chùa Cầu'), findsNothing);
 
-    await tester.pageBack();
+    // Màn dùng `AppHeader` của app, không phải `AppBar`, nên bấm thẳng nút quay lại của trang trên cùng.
+    await tester.tap(find.byIcon(Icons.arrow_back).last);
     await tester.pumpAndSettle();
 
     expect(find.text('Chùa Cầu'), findsOneWidget);

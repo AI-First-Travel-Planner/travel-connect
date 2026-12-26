@@ -20,42 +20,44 @@ PlaceInfo placeInfo({
   double? rating = 4.6,
   int? ratingCount = 12850,
   DateTime? updatedAt,
-}) =>
-    PlaceInfo(
-      id: id,
-      kind: kind,
-      name: name,
-      address: address,
-      category: category,
-      coordinates: coordinates,
-      dishes: dishes,
-      openingHours: openingHours ?? everyDay(const [PlacePeriod('08:00', '17:00')]),
-      visitDuration: visitDuration,
-      price: price ??
-          PlacePrice(
-            amountVnd: 120000,
-            isKnown: true,
-            unit: kind == PlaceKind.lodging ? PriceUnit.perRoomNight : PriceUnit.perPerson,
-          ),
-      rating: rating,
-      ratingCount: ratingCount,
-      updatedAt: updatedAt,
-    );
+}) => PlaceInfo(
+  id: id,
+  kind: kind,
+  name: name,
+  address: address,
+  category: category,
+  coordinates: coordinates,
+  dishes: dishes,
+  openingHours: openingHours ?? everyDay(const [PlacePeriod('08:00', '17:00')]),
+  visitDuration: visitDuration,
+  price:
+      price ??
+      PlacePrice(
+        amountVnd: 120000,
+        isKnown: true,
+        unit: kind == PlaceKind.lodging ? PriceUnit.perRoomNight : PriceUnit.perPerson,
+      ),
+  rating: rating,
+  ratingCount: ratingCount,
+  updatedAt: updatedAt,
+);
 
 /// Bảy ngày cùng một giờ mở cửa.
 PlaceOpeningHours everyDay(List<PlacePeriod> periods) => PlaceOpeningHours(
-      isKnown: true,
-      weekly: [for (var d = 1; d <= 7; d++) PlaceDayHours(dayOfWeek: d, isClosed: false, periods: periods)],
-    );
+  isKnown: true,
+  weekly: [for (var d = 1; d <= 7; d++) PlaceDayHours(dayOfWeek: d, isClosed: false, periods: periods)],
+);
 
-NearbyPlace nearby(String id, int distanceMeters, {String? name, PlaceKind kind = PlaceKind.attraction}) =>
-    NearbyPlace(place: placeInfo(id: id, name: name ?? 'Nơi $id', kind: kind), distanceMeters: distanceMeters);
+NearbyPlace nearby(String id, int distanceMeters, {String? name, PlaceKind kind = PlaceKind.attraction}) => NearbyPlace(
+  place: placeInfo(id: id, name: name ?? 'Nơi $id', kind: kind),
+  distanceMeters: distanceMeters,
+);
 
 /// Kho địa điểm trong bộ nhớ của test. Ghi lại mọi lời gọi để test đếm.
 class FakePlaceRepository implements PlaceRepository {
   FakePlaceRepository({Map<String, PlaceDetail>? details, Map<PlaceKind, List<NearbyPlace>>? nearbyByKind})
-      : details = details ?? {'p1': PlaceDetail(place: placeInfo())},
-        nearbyByKind = nearbyByKind ?? {};
+    : details = details ?? {'p1': PlaceDetail(place: placeInfo())},
+      nearbyByKind = nearbyByKind ?? {};
 
   final Map<String, PlaceDetail> details;
   final Map<PlaceKind, List<NearbyPlace>> nearbyByKind;

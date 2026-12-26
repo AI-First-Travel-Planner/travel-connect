@@ -28,12 +28,12 @@ class _Adapter implements HttpClientAdapter {
 }
 
 ResponseBody _json(Object body, {int status = 200}) => ResponseBody.fromString(
-      jsonEncode(body),
-      status,
-      headers: {
-        Headers.contentTypeHeader: ['application/json'],
-      },
-    );
+  jsonEncode(body),
+  status,
+  headers: {
+    Headers.contentTypeHeader: ['application/json'],
+  },
+);
 
 (RemotePlaceRepository, _Adapter) _repo(ResponseBody Function(RequestOptions) handler) {
   final adapter = _Adapter(handler);
@@ -48,69 +48,73 @@ ResponseBody _json(Object body, {int status = 200}) => ResponseBody.fromString(
 
 /// Mẫu `…e0101` của `place-api.md` §2.1, §2.2, có thêm field lạ để kiểm bỏ qua an toàn.
 Map<String, Object?> _place({String id = 'p1', String type = 'attraction', String name = 'Chùa Cầu'}) => {
-      'id': id,
-      'destinationId': '01900000-0000-7000-8000-000000000003',
-      'type': type,
-      'name': name,
-      'address': 'Nguyễn Thị Minh Khai, Hội An',
-      'category': 'landmark',
-      'diningCategory': null,
-      'coordinates': {'lat': 15.8770, 'lng': 108.3260},
-      'interestTags': ['culture_history', 'photography'],
-      'dishes': null,
-      'openingHours': {
-        'status': 'known',
-        'weekly': [
-          for (var d = 1; d <= 7; d++)
-            {
-              'dayOfWeek': d,
-              'isClosed': false,
-              'periods': [
-                {'open': '08:00', 'close': '17:00'},
-              ],
-            },
-        ],
-        'closedDates': <String>[],
-        'source': 'Nguồn dữ liệu địa điểm',
-        'updatedAt': '2026-10-20T00:00:00Z',
-      },
-      'visitDuration': {'minutes': 45, 'status': 'known', 'source': 'nhập tay', 'updatedAt': '2026-10-22T00:00:00Z'},
-      'price': {
-        'amountVnd': 120000,
-        'status': 'known',
-        'unit': 'per_person',
-        'isEstimate': true,
-        'source': 'Nguồn dữ liệu địa điểm',
-        'updatedAt': '2026-10-20T00:00:00Z',
-      },
-      'rating': 4.6,
-      'ratingCount': 12850,
-      'providerUrl': null,
-      'source': 'Nguồn dữ liệu địa điểm',
-      'updatedAt': '2026-10-22T00:00:00Z',
-      'laThem': 1,
-    };
+  'id': id,
+  'destinationId': '01900000-0000-7000-8000-000000000003',
+  'type': type,
+  'name': name,
+  'address': 'Nguyễn Thị Minh Khai, Hội An',
+  'category': 'landmark',
+  'diningCategory': null,
+  'coordinates': {'lat': 15.8770, 'lng': 108.3260},
+  'interestTags': ['culture_history', 'photography'],
+  'dishes': null,
+  'openingHours': {
+    'status': 'known',
+    'weekly': [
+      for (var d = 1; d <= 7; d++)
+        {
+          'dayOfWeek': d,
+          'isClosed': false,
+          'periods': [
+            {'open': '08:00', 'close': '17:00'},
+          ],
+        },
+    ],
+    'closedDates': <String>[],
+    'source': 'Nguồn dữ liệu địa điểm',
+    'updatedAt': '2026-10-20T00:00:00Z',
+  },
+  'visitDuration': {'minutes': 45, 'status': 'known', 'source': 'nhập tay', 'updatedAt': '2026-10-22T00:00:00Z'},
+  'price': {
+    'amountVnd': 120000,
+    'status': 'known',
+    'unit': 'per_person',
+    'isEstimate': true,
+    'source': 'Nguồn dữ liệu địa điểm',
+    'updatedAt': '2026-10-20T00:00:00Z',
+  },
+  'rating': 4.6,
+  'ratingCount': 12850,
+  'providerUrl': null,
+  'source': 'Nguồn dữ liệu địa điểm',
+  'updatedAt': '2026-10-22T00:00:00Z',
+  'laThem': 1,
+};
 
 Map<String, Object?> _detail(Map<String, Object?> place, {Object? introduction}) => {
-      'success': true,
-      'data': {'place': place, 'introduction': introduction, 'phone': null},
-    };
+  'success': true,
+  'data': {'place': place, 'introduction': introduction, 'phone': null},
+};
 
 Map<String, Object?> _nearbyPage(List<Object?> data) => {
-      'success': true,
-      'data': data,
-      'pagination': {'limit': 10, 'offset': 0, 'total': data.length},
-    };
+  'success': true,
+  'data': data,
+  'pagination': {'limit': 10, 'offset': 0, 'total': data.length},
+};
 
 void main() {
   test('TC-T114-1 · đọc chi tiết mẫu e0101: đúng đường dẫn, đủ field', () async {
-    final (repo, adapter) = _repo((_) => _json(_detail(
+    final (repo, adapter) = _repo(
+      (_) => _json(
+        _detail(
           _place(),
           introduction: {
             'text': 'Cây cầu có mái che bắc qua con lạch nhỏ trong phố cổ.',
             'sourceUrl': 'https://example.org/chua-cau',
           },
-        )));
+        ),
+      ),
+    );
 
     final detail = ((await repo.fetchDetail('p1')) as Ok<PlaceDetail>).value;
 
@@ -143,7 +147,13 @@ void main() {
       ..['rating'] = null
       ..['ratingCount'] = null
       ..['updatedAt'] = null
-      ..['openingHours'] = {'status': 'unknown', 'weekly': null, 'closedDates': <String>[], 'source': null, 'updatedAt': null}
+      ..['openingHours'] = {
+        'status': 'unknown',
+        'weekly': null,
+        'closedDates': <String>[],
+        'source': null,
+        'updatedAt': null,
+      }
       ..['visitDuration'] = {'minutes': null, 'status': 'unknown', 'source': null, 'updatedAt': null}
       ..['price'] = {
         'amountVnd': null,
@@ -171,11 +181,15 @@ void main() {
   });
 
   test('TC-T114-2 · nơi gần: đúng query, giữ thứ tự máy chủ', () async {
-    final (repo, adapter) = _repo((_) => _json(_nearbyPage([
+    final (repo, adapter) = _repo(
+      (_) => _json(
+        _nearbyPage([
           {'place': _place(id: 'a'), 'distanceMeters': 180},
           {'place': _place(id: 'b'), 'distanceMeters': 950},
           {'place': _place(id: 'c'), 'distanceMeters': 4200},
-        ])));
+        ]),
+      ),
+    );
 
     final items = ((await repo.fetchNearby('p1', PlaceKind.attraction)) as Ok<List<NearbyPlace>>).value;
 
@@ -206,19 +220,22 @@ void main() {
     final (repo1, _) = _repo((_) => _json(_detail(badStatus)));
     expect(((await repo1.fetchDetail('p1')) as Err).failure, isA<ServerFailure>());
 
-    final badUnit = _place()
-      ..['price'] = {'amountVnd': 1, 'status': 'known', 'unit': 'per_hour', 'isEstimate': true};
+    final badUnit = _place()..['price'] = {'amountVnd': 1, 'status': 'known', 'unit': 'per_hour', 'isEstimate': true};
     final (repo2, _) = _repo((_) => _json(_detail(badUnit)));
     expect(((await repo2.fetchDetail('p1')) as Err).failure, isA<ServerFailure>());
   });
 
   test('TC-T114-4 · nơi gần có một mục hỏng: bỏ mục đó, giữ phần còn lại', () async {
-    final (repo, _) = _repo((_) => _json(_nearbyPage([
+    final (repo, _) = _repo(
+      (_) => _json(
+        _nearbyPage([
           {'place': _place(id: 'a'), 'distanceMeters': 180},
           {'place': _place(id: 'x')},
           {'place': _place(id: 'y', type: 'spaceship'), 'distanceMeters': 300},
           {'place': _place(id: 'b'), 'distanceMeters': 950},
-        ])));
+        ]),
+      ),
+    );
 
     final items = ((await repo.fetchNearby('p1', PlaceKind.attraction)) as Ok<List<NearbyPlace>>).value;
 
@@ -226,14 +243,12 @@ void main() {
   });
 
   test('TC-T114-5 · 404 PLACE_NOT_FOUND: ApiFailure giữ câu của máy chủ', () async {
-    final (repo, _) = _repo((_) => _json({
-          'success': false,
-          'error': {
-            'code': 'PLACE_NOT_FOUND',
-            'messageVi': 'Không tìm thấy địa điểm.',
-            'messageEn': 'Place not found.',
-          },
-        }, status: 404));
+    final (repo, _) = _repo(
+      (_) => _json({
+        'success': false,
+        'error': {'code': 'PLACE_NOT_FOUND', 'messageVi': 'Không tìm thấy địa điểm.', 'messageEn': 'Place not found.'},
+      }, status: 404),
+    );
 
     final failure = ((await repo.fetchDetail('p1')) as Err).failure;
 

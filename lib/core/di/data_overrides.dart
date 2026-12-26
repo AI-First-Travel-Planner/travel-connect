@@ -16,6 +16,9 @@ import '../../features/itinerary_options/data/remote_plan_options_repository.dar
 import '../../features/itinerary_options/data/remote_planner_repository.dart';
 import '../../features/itinerary_options/state/plan_job_controller.dart';
 import '../../features/itinerary_options/state/plan_options_controller.dart';
+import '../../features/place/data/place_api.dart';
+import '../../features/place/data/remote_place_repository.dart';
+import '../../features/place/state/place_detail_controller.dart';
 import '../../features/profile/data/blocked_people_api.dart';
 import '../../features/profile/data/community_profile_api.dart';
 import '../../features/profile/data/notification_settings_api.dart';
@@ -159,6 +162,11 @@ final _blockedPeopleOverride = blockedPeopleRepositoryProvider.overrideWith(
   (ref) => RemoteBlockedPeopleRepository(api: BlockedPeopleApi(ref.watch(apiClientProvider))),
 );
 
+/// Chi tiết địa điểm và nơi gần (RD-06) đọc qua `travel-backend` ở mọi bản (TASK-114, place-api v0.3).
+final _placeOverride = placeRepositoryProvider.overrideWith(
+  (ref) => RemotePlaceRepository(api: PlaceApi(ref.watch(apiClientProvider))),
+);
+
 /// Loại thông báo (RD-39e, nhãn ở RD-47) đọc và lưu qua `travel-backend` ở mọi bản (TASK-102, notification-api v0.1).
 final _notificationSettingsOverride = notificationSettingsRepositoryProvider.overrideWith(
   (ref) => RemoteNotificationSettingsRepository(api: NotificationSettingsApi(ref.watch(apiClientProvider))),
@@ -224,6 +232,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _planOptionsOverride,
       _profileOverride,
       _blockedPeopleOverride,
+      _placeOverride,
       _notificationSettingsOverride,
       displayNameOverride,
       _travelProfileOverride,
@@ -248,6 +257,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _planOptionsOverride,
       _profileOverride,
       _blockedPeopleOverride,
+      _placeOverride,
       _notificationSettingsOverride,
       displayNameOverride,
       _travelProfileOverride,

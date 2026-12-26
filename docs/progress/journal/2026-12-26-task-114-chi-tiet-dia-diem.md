@@ -36,3 +36,10 @@ Thêm dòng BLOCKERS: RD-06 ẩn ba liên kết ngoài và chưa có bản đồ
 
 ## Trạng thái
 Sang duyệt 26/12. Commit `spec(TASK-114)` `e45f2a1` trên nhánh `app/spec/task-114` của `travel-spec`, PR #159. `/task-review` lần 2 PASS. Trước commit thêm §11 A9: `place-api.md` v0.3 (CR-014) có `diningCategory`, `phone`, staging chưa có nên phiếu bỏ qua. PR #159 merge (`e52db8f`, kèm CR-014 #157). Ghim submodule `specs/` ở `e52db8f` (commit `48a0f4f`, PR ghim spec). Bước sau: `/implement-task TASK-114` ở phiên riêng; merge code sau TASK-109.
+
+## Triển khai (nhánh `app/feat/task-114`)
+- Feature mới `lib/features/place/`: domain, DTO, mapper, `PlaceApi`, `RemotePlaceRepository`, ba provider (chi tiết, nơi gần, đồng hồ UTC), màn `PlaceDetailScreen`, bảng thông tin, dải nơi gần. `openPlace` mở màn thật; `_placeOverride` gắn vào cả bản dev và bản thật.
+- `StateView.failure` luôn hiện câu lỗi chung, nên ca `PLACE_NOT_FOUND` dùng `StateView.empty` với câu của máy chủ và nút Thử lại (AC-T114-6).
+- Thêm BLOCKERS B-23: liên kết ngoài, bản đồ nhỏ.
+- Sửa cách bấm quay lại trong TC-T114-17 (`AppHeader` thay vì `pageBack()`); không đổi giá trị kỳ vọng.
+- Kiểm: kết quả lệnh ghi ở PR.

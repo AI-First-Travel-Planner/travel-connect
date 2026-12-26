@@ -30,34 +30,30 @@ void main() {
     expect(((await repo.fetchNearby(id, PlaceKind.attraction)) as Err).failure, isA<UnauthenticatedFailure>());
   }, skip: _baseUrl.isEmpty ? 'chưa truyền API_BASE_URL' : null);
 
-  test(
-    'có token: lấy một nơi thật, đọc chi tiết và nơi gần, gần trước',
-    () async {
-      final client = _client(_idToken);
-      // Tìm một placeId thật: điểm đến đầu, rồi nơi tham quan đầu của điểm đến đó.
-      final destinations = await client.get(
-        '/api/app/v1/trip/destinations',
-        parse: (data) => [for (final d in data as List) (d as Map<String, dynamic>)['id'] as String],
-      );
-      final destinationId = (destinations as Ok<List<String>>).value.first;
-      final places = await client.get(
-        '/api/app/v1/place/destinations/${Uri.encodeComponent(destinationId)}/places',
-        query: {'type': 'attraction', 'limit': 1},
-        parse: (data) => [for (final p in data as List) (p as Map<String, dynamic>)['id'] as String],
-      );
-      final placeId = (places as Ok<List<String>>).value.first;
+  test('có token: lấy một nơi thật, đọc chi tiết và nơi gần, gần trước', () async {
+    final client = _client(_idToken);
+    // Tìm một placeId thật: điểm đến đầu, rồi nơi tham quan đầu của điểm đến đó.
+    final destinations = await client.get(
+      '/api/app/v1/trip/destinations',
+      parse: (data) => [for (final d in data as List) (d as Map<String, dynamic>)['id'] as String],
+    );
+    final destinationId = (destinations as Ok<List<String>>).value.first;
+    final places = await client.get(
+      '/api/app/v1/place/destinations/${Uri.encodeComponent(destinationId)}/places',
+      query: {'type': 'attraction', 'limit': 1},
+      parse: (data) => [for (final p in data as List) (p as Map<String, dynamic>)['id'] as String],
+    );
+    final placeId = (places as Ok<List<String>>).value.first;
 
-      final repo = RemotePlaceRepository(api: PlaceApi(client));
-      final detail = ((await repo.fetchDetail(placeId)) as Ok<PlaceDetail>).value;
-      expect(detail.place.id, placeId);
-      expect(detail.place.name, isNotEmpty);
+    final repo = RemotePlaceRepository(api: PlaceApi(client));
+    final detail = ((await repo.fetchDetail(placeId)) as Ok<PlaceDetail>).value;
+    expect(detail.place.id, placeId);
+    expect(detail.place.name, isNotEmpty);
 
-      final near = ((await repo.fetchNearby(placeId, PlaceKind.attraction)) as Ok<List<NearbyPlace>>).value;
-      for (var i = 1; i < near.length; i++) {
-        expect(near[i].distanceMeters, greaterThanOrEqualTo(near[i - 1].distanceMeters));
-      }
-      expect(near.every((n) => n.place.id != placeId), isTrue, reason: 'không gồm chính nơi đang mở');
-    },
-    skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null,
-  );
+    final near = ((await repo.fetchNearby(placeId, PlaceKind.attraction)) as Ok<List<NearbyPlace>>).value;
+    for (var i = 1; i < near.length; i++) {
+      expect(near[i].distanceMeters, greaterThanOrEqualTo(near[i - 1].distanceMeters));
+    }
+    expect(near.every((n) => n.place.id != placeId), isTrue, reason: 'không gồm chính nơi đang mở');
+  }, skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null);
 }
