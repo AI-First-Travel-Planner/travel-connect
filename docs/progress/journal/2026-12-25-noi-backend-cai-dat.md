@@ -50,3 +50,4 @@ Ghi nhận: Sang chốt 25/12/2026.
 - Nhãn "Đang bật", "Đang tắt" ở RD-47 theo cùng nguồn; chưa đọc được thì không có nhãn.
 - Test cũ đổi theo Type B đã duyệt (phiếu §10). Đã bỏ tám chuỗi của bốn công tắc ẩn.
 - Kiểm: `flutter test --coverage` chạy hai phần, 1225 + 722 ca xanh; coverage toàn hệ 94,3%, tạo chuyến đi 96,5%, hồ sơ 93,8%; `flutter analyze` sạch. Staging: ca không token xanh; ca có token (TC-14) chưa chạy vì chưa có token tài khoản thử.
+- `flutter build apk --flavor dev --debug` đạt, `check-android.sh devDebug` đạt. Review (9988567): APPROVE, 3 góp ý nhẹ, chưa sửa. Chờ Sang chốt: rời màn khi đang lưu mà lưu lỗi thì công tắc về như cũ, không có câu báo.
