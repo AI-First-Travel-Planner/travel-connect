@@ -10,6 +10,7 @@ import 'account_scope.dart';
 import 'app_state.dart';
 import 'launch_persistence.dart';
 import 'launch_store.dart';
+import '../core/di/debug_hooks.dart';
 import '../core/l10n/gen/app_localizations.dart';
 import '../core/l10n/l10n_context.dart';
 import '../core/l10n/strings.dart';
@@ -346,6 +347,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   void _wipe() {
     _appState = AppState();
     final container = ProviderScope.containerOf(context, listen: false);
+    container.read(debugHooksProvider)?.onSessionReset();
     void clear() => container
       ..invalidate(unclearSavesProvider)
       ..invalidate(itineraryNoticeProvider)
@@ -452,6 +454,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
 
   @override
   Widget build(BuildContext context) {
+    final debugHooks = ProviderScope.containerOf(context, listen: false).read(debugHooksProvider);
     final dark = _launch.darkMode;
     AppColors.apply(dark ? Brightness.dark : Brightness.light);
     // Lịch trình đọc repository nối backend của scope gốc (TASK-051), không còn scope con thay repository.
@@ -478,6 +481,9 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
             themeMode: dark ? ThemeMode.dark : ThemeMode.light,
             scaffoldMessengerKey: _messengerKey,
             navigatorKey: _navigatorKey,
+            builder: debugHooks == null
+                ? null
+                : (_, child) => debugHooks.wrap(child ?? const SizedBox.shrink(), navigatorKey: _navigatorKey),
             home: switch (_stage) {
               _Stage.loading => const Scaffold(body: SizedBox.shrink()),
               _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),

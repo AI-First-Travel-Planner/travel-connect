@@ -124,7 +124,7 @@ jobs:
           VER_NAME: ${{ steps.ver.outputs.name }}
           VER_CODE: ${{ steps.ver.outputs.code }}
         run: >
-          flutter build apk --flavor staging --release
+          flutter build apk --flavor staging --release -t lib/main_staging.dart
           --dart-define-from-file=config/staging.json
           --build-name="$VER_NAME"
           --build-number="$VER_CODE"

@@ -48,7 +48,7 @@ void main() {
     when(() => repo.fetchLegal()).thenAnswer((_) async => const Ok(testLegal));
     when(() => repo.fetchAccount()).thenAnswer((_) async => const Err(OfflineFailure()));
     when(() => repo.fetchAccount(forceRefresh: true)).thenAnswer((_) async => const Err(OfflineFailure()));
-    when(() => repo.closeLocalSession()).thenAnswer((_) async {});
+    when(() => repo.closeLocalSession()).thenAnswer((_) async => const Ok(null));
   });
 
   Future<void> open(WidgetTester tester, {DebugHooks? debugHooks}) async {

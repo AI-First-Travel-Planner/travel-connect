@@ -67,26 +67,12 @@ void main() {
       ]);
     });
 
-    test('danh sách khoá cấu hình được: khoá khớp CHÍNH XÁC, phân biệt '
-        'hoa thường (phone che, phoneMasked giữ)', () {
-      const custom = DebugLogRedactor(exactKeys: {'phone', 'dob'});
-      final decoded =
-          jsonDecode(
-                custom.body({
-                      'phone': '+84901234567',
-                      'phoneMasked': '090***567',
-                      'dob': '1990-01-01',
-                      'Phone': 'x',
-                    }, isRequest: false) ??
-                    '',
-              )
-              as Map<String, Object?>;
-      expect(decoded, {
-        'phone': '***',
-        'phoneMasked': '090***567',
-        'dob': '***',
-        'Phone': 'x',
-      });
+    test('khoá khớp nguyên tên, không phân biệt hoa thường; phoneMasked giữ', () {
+      const custom = DebugLogRedactor(exactKeys: {'dob', 'phone'});
+      final decoded = jsonDecode(
+        custom.body({'phone': 'x', 'Phone': 'x', 'phoneMasked': '090***567', 'dob': '1990-01-01'}, isRequest: false)!,
+      );
+      expect(decoded, {'phone': '***', 'Phone': '***', 'phoneMasked': '090***567', 'dob': '***'});
     });
 
     test('requestOnlyKeys chỉ che ở request (OTP `code` ≠ `error.code`)', () {
@@ -96,18 +82,6 @@ void main() {
         custom.body({'code': 'AUTH_OTP_INVALID'}, isRequest: false),
         contains('AUTH_OTP_INVALID'),
       );
-    });
-
-    test('che theo GIÁ TRỊ: signed URL bị che dù khoá là `url`', () {
-      final custom = DebugLogRedactor(
-        sensitiveValue: RegExp('X-Goog-Signature'),
-      );
-      final text = custom.body({
-        'url': 'https://storage/x?X-Goog-Signature=abc',
-        'other': 'https://cdn/a.png',
-      }, isRequest: false);
-      expect(text, isNot(contains('X-Goog-Signature')));
-      expect(text, contains('https://cdn/a.png'));
     });
 
     test('chuỗi JSON được parse lại để che', () {
@@ -134,7 +108,7 @@ void main() {
       );
     });
 
-    test('object lạ trong Map không đi qua toString() (có thể in PHI)', () {
+    test('object lạ trong Map không đi qua toString()', () {
       final text = redactor.body({'x': _Patient()}, isRequest: false);
       expect(text, isNot(contains('Nguyễn')));
       expect(text, contains('<_Patient>'));

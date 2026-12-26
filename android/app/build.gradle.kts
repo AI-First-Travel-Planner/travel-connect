@@ -57,6 +57,13 @@ android {
         }
     }
 
+    // Màn log lắc máy: cầu nối đọc cảm biến chỉ có ở dev và staging, prod nhận bản rỗng cùng tên lớp.
+    sourceSets {
+        getByName("dev") { kotlin.srcDir("src/debugTools/kotlin") }
+        getByName("staging") { kotlin.srcDir("src/debugTools/kotlin") }
+        getByName("prod") { kotlin.srcDir("src/noDebugTools/kotlin") }
+    }
+
     signingConfigs {
         if (!keyProperties.isEmpty) {
             create("upload") {

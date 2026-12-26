@@ -1,0 +1,223 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+/// Che giá trị nhạy cảm trước khi lưu vào bộ nhớ: giữ tên khoá, thay giá trị bằng [mask].
+///
+/// - [headerKeys], [exactKeys], [requestOnlyKeys]: khoá khớp nguyên tên, không phân biệt hoa thường, bỏ `-` và `_`.
+/// - [keyPatterns]: khoá chứa mẫu, vd `accessToken`, `x-api-key`.
+/// - [text]: che theo giá trị trong mọi chuỗi (email, số điện thoại, token, toạ độ), kể cả khoá lạ và chữ tự do.
+class DebugLogRedactor {
+  /// Tạo redactor; mọi danh sách đều cấu hình được.
+  const DebugLogRedactor({
+    this.headerKeys = defaultHeaderKeys,
+    this.keyPatterns = defaultKeyPatterns,
+    this.exactKeys = defaultExactKeys,
+    this.requestOnlyKeys = const {'code', 'otp'},
+    this.maxBodyChars = 32 * 1024,
+  });
+
+  /// Giá trị thay thế.
+  static const String mask = '***';
+
+  /// Header credential mặc định.
+  static const Set<String> defaultHeaderKeys = <String>{
+    'authorization',
+    'cookie',
+    'set-cookie',
+  };
+
+  /// Pattern khoá mặc định.
+  static const List<String> defaultKeyPatterns = <String>[
+    'password',
+    'token',
+    'secret',
+    'apikey',
+  ];
+
+  /// Email, điện thoại, vị trí (00-authority §D). Toạ độ của địa điểm cũng che vì không phân biệt được với vị trí
+  /// của người dùng.
+  static const Set<String> defaultExactKeys = {
+    'email',
+    'phone',
+    'phonenumber',
+    'address',
+    'lat',
+    'lng',
+    'lon',
+    'latitude',
+    'longitude',
+    'coordinate',
+    'coordinates',
+    'location',
+    'geo',
+  };
+
+  static final RegExp _bearer = RegExp(r'''\bBearer\s+[^\s,"']+''', caseSensitive: false);
+  static final RegExp _jwt = RegExp(r'\beyJ[\w-]+\.[\w-]+(?:\.[\w-]*)?');
+  static final RegExp _email = RegExp(r'[\w.+-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+');
+  static final RegExp _phone = RegExp(r'(?<![\w.-])(?:\+84|0)(?:[ .-]?\d){9}(?![\w-])');
+  static final RegExp _latLng = RegExp(r'-?\d{1,3}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}');
+  static final RegExp _key = RegExp(r'''(["']?)([A-Za-z][\w-]*)\1\s*[:=]\s*''');
+  static final RegExp _value = RegExp(r'''"[^"]*"?|'[^']*'?|[\[{][^\]}]*[\]}]?|[^\s,;&}\])]+''');
+
+  /// Header che theo tên chính xác (so chữ thường).
+  final Set<String> headerKeys;
+
+  /// Pattern khoá (so chữ thường, bỏ `-`/`_`).
+  final List<String> keyPatterns;
+
+  /// Khoá che ở cả hai chiều. Ghi chữ thường, không `-` hay `_`.
+  final Set<String> exactKeys;
+
+  /// Khoá chỉ che ở chiều gửi: `code` gửi đi có thể là mã OTP, còn trả về là mã lỗi cần đọc.
+  final Set<String> requestOnlyKeys;
+
+  /// Trần độ dài một body đã lưu — chặn bộ nhớ: tối đa
+  /// `capacity × 2 × maxBodyChars` ký tự cho cả buffer.
+  final int maxBodyChars;
+
+  /// Che trong chữ tự do: cặp `khoá: giá trị` có khoá nhạy cảm, rồi các giá trị nhận ra được.
+  String text(String raw) => _maskValue(_maskPairs(raw.replaceAll(_bearer, 'Bearer $mask')));
+
+  /// Chỉ bỏ qua phần giá trị khi khoá nhạy cảm: `Bad state: token: x` phải xét tiếp `token` sau `state`.
+  String _maskPairs(String raw) {
+    final out = StringBuffer();
+    var last = 0;
+    for (final key in _key.allMatches(raw)) {
+      if (key.start < last || !isSensitiveKey(key[2]!)) continue;
+      final value = _value.matchAsPrefix(raw, key.end);
+      if (value == null) continue;
+      out
+        ..write(raw.substring(last, key.end))
+        ..write(mask);
+      last = value.end;
+    }
+    return (out..write(raw.substring(last))).toString();
+  }
+
+  static final RegExp _separators = RegExp('[-_]');
+  static const JsonEncoder _pretty = JsonEncoder.withIndent(
+    '  ',
+    _unencodable,
+  );
+
+  /// Khoá [key] có phải khoá nhạy cảm không.
+  bool isSensitiveKey(String key, {bool isRequest = false}) {
+    final normalized = _normalize(key);
+    if (exactKeys.contains(normalized)) return true;
+    if (isRequest && requestOnlyKeys.contains(normalized)) return true;
+    return keyPatterns.any((p) => normalized.contains(_normalize(p)));
+  }
+
+  /// Header đã che, giá trị list gộp bằng `, `.
+  Map<String, String> headers(Map<String, Object?> raw) => <String, String>{
+    for (final MapEntry(:key, :value) in raw.entries)
+      key: _isSensitiveHeader(key) ? mask : _maskValue(_headerValue(value)),
+  };
+
+  /// URL với giá trị query nhạy cảm đã che.
+  ///
+  /// Sửa trên chuỗi query gốc thay vì `replace(queryParameters:)`: cách đó
+  /// mã hoá lại mọi tham số ⇒ `***` thành `%2A%2A%2A` và tham số không nhạy
+  /// cảm cũng đổi mặt so với request thật.
+  String url(Uri uri) {
+    final base = _maskValue(uri.hasQuery ? uri.toString().split('?').first : uri.toString());
+    if (uri.query.isEmpty) return base;
+    final query = uri.query
+        .split('&')
+        .map((pair) {
+          final eq = pair.indexOf('=');
+          final rawKey = eq < 0 ? pair : pair.substring(0, eq);
+          final key = Uri.decodeQueryComponent(rawKey);
+          final value = eq < 0
+              ? ''
+              : Uri.decodeQueryComponent(pair.substring(eq + 1));
+          final masked = isSensitiveKey(key) || _maskValue(value) != value;
+          return masked ? '$rawKey=$mask' : pair;
+        })
+        .join('&');
+    return '$base?$query';
+  }
+
+  /// Body đã che, JSON thụt 2 cách khi parse được, cắt ở [maxBodyChars].
+  String? body(Object? data, {required bool isRequest}) {
+    if (data == null) return null;
+    final out = switch (data) {
+      final String s => _stringBody(s, isRequest: isRequest),
+      TypedData(:final lengthInBytes) => '<binary $lengthInBytes bytes>',
+      Stream<Object?>() => '<stream>',
+      Map<Object?, Object?>() || List<Object?>() => _pretty.convert(
+        _redact(data, isRequest: isRequest),
+      ),
+      _ => '<${data.runtimeType}>',
+    };
+    return _truncate(out);
+  }
+
+  /// Đi đệ quy Map/List, che theo khoá và theo giá trị.
+  Object? _redact(Object? node, {required bool isRequest}) => switch (node) {
+    final Map<Object?, Object?> map => <String, Object?>{
+      for (final MapEntry(:key, :value) in map.entries)
+        '$key': isSensitiveKey('$key', isRequest: isRequest)
+            ? mask
+            : _redact(value, isRequest: isRequest),
+    },
+    final List<Object?> list => [
+      for (final item in list) _redact(item, isRequest: isRequest),
+    ],
+    final String value => text(value),
+    _ => node,
+  };
+
+  String _stringBody(String raw, {required bool isRequest}) {
+    final trimmed = raw.trimLeft();
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try {
+        return _pretty.convert(
+          _redact(jsonDecode(raw), isRequest: isRequest),
+        );
+      } on FormatException {
+        // Không phải JSON hợp lệ ⇒ rơi xuống nhánh chuỗi thô.
+      }
+    }
+    if (_looksFormEncoded(raw)) {
+      return Uri.splitQueryString(raw).entries
+          .map((e) {
+            final sensitive = isSensitiveKey(e.key, isRequest: isRequest);
+            return '${e.key}=${sensitive ? mask : _maskValue(e.value)}';
+          })
+          .join('&');
+    }
+    return text(raw);
+  }
+
+  bool _isSensitiveHeader(String key) =>
+      headerKeys.contains(key.toLowerCase()) || isSensitiveKey(key);
+
+  String _maskValue(String value) => value
+      .replaceAll(_jwt, mask)
+      .replaceAll(_email, mask)
+      .replaceAll(_latLng, mask)
+      .replaceAll(_phone, mask);
+
+  String _truncate(String text) {
+    if (text.length <= maxBodyChars) return text;
+    final cut = text.length - maxBodyChars;
+    return '${text.substring(0, maxBodyChars)}\n… <truncated $cut chars>';
+  }
+
+  static String _headerValue(Object? value) => switch (value) {
+    final List<Object?> list => list.join(', '),
+    null => '',
+    _ => '$value',
+  };
+
+  static String _normalize(String key) =>
+      key.toLowerCase().replaceAll(_separators, '');
+
+  static bool _looksFormEncoded(String raw) =>
+      RegExp(r'^[\w.%+-]+=\S*$').hasMatch(raw);
+
+  /// Không gọi `toString()` của đối tượng lạ: có thể in nguyên dữ liệu cá nhân.
+  static Object? _unencodable(Object? value) => '<${value.runtimeType}>';
+}

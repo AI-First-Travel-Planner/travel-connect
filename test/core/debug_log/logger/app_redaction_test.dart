@@ -56,9 +56,10 @@ void main() {
   });
 
   test('JSON hỏng: khoá toạ độ, điện thoại cũng bị che', () {
-    final out = redactor.body('{"lat":15.877,"phone":"12345"', isRequest: false)!;
+    final out = redactor.body('{"lat":15.877,"coordinates":[7.25,9.75],"phone":"12345"', isRequest: false)!;
     expect(out, isNot(contains('15.877')));
     expect(out, isNot(contains('12345')));
+    expect(out, isNot(contains('9.75')));
   });
 
   test('console và lỗi: chữ tự do bị che trước khi lưu', () {

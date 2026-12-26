@@ -1,5 +1,5 @@
 // Seed log giả cho test/golden màn debug log — giờ TẤT ĐỊNH (clock tiêm) nên
-// golden không trôi theo đồng hồ máy. Không PHI: mọi giá trị là dữ liệu bịa.
+// golden không trôi theo đồng hồ máy. Mọi giá trị là dữ liệu bịa.
 import 'package:travel_connect/core/debug_log/logger/debug_logger.dart';
 import 'package:travel_connect/core/debug_log/model/debug_log_entry.dart';
 
