@@ -8,6 +8,9 @@ abstract final class DebugLogStrings {
 
   static const search = 'Tìm trong tiêu đề và nội dung';
 
+  static const scopeScreen = 'Màn này';
+  static const scopeApp = 'Cả app';
+
   static String chipAll(int n) => 'Tất cả $n';
 
   static String chip(DebugLogCategory c, int n) => switch (c) {
@@ -35,6 +38,7 @@ abstract final class DebugLogStrings {
   static const clearConfirm = 'Xoá toàn bộ log?';
   static const cancel = 'Huỷ';
   static const empty = 'Chưa có log';
+  static const emptyScreen = 'Màn này chưa có log. Bấm "Cả app" để xem các màn khác.';
   static const evicted = 'Mục này không còn trong bộ nhớ';
   static const copied = 'Đã sao chép';
   static const copy = 'Sao chép';

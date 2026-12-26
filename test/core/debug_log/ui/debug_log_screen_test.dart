@@ -107,4 +107,38 @@ void main() {
       expect(find.text('Sao chép cURL'), findsOneWidget);
     },
   );
+
+  group('phạm vi', () {
+    DebugLogger twoScreens() => DebugLogger()
+      ..currentScreen = 1
+      ..log('của màn trước')
+      ..currentScreen = 2
+      ..log('của màn này');
+
+    testWidgets('mở ra chỉ thấy log của màn đang xem; Cả app thì thấy hết', (tester) async {
+      await _pump(tester, twoScreens());
+      expect(find.text('Log (1)'), findsOneWidget);
+      expect(find.text('Tất cả 1'), findsOneWidget);
+      expect(find.text('Console 1'), findsOneWidget);
+      expect(find.text('của màn này'), findsOneWidget);
+      expect(find.text('của màn trước'), findsNothing);
+
+      await tester.tap(find.text('Cả app'));
+      await tester.pumpAndSettle();
+      expect(find.text('Log (2)'), findsOneWidget);
+      expect(find.text('của màn trước'), findsOneWidget);
+
+      await tester.tap(find.text('Màn này'));
+      await tester.pumpAndSettle();
+      expect(find.text('của màn trước'), findsNothing);
+    });
+
+    testWidgets('màn chưa có log thì nói rõ, vẫn chia sẻ được cả app', (tester) async {
+      await _pump(tester, twoScreens()..currentScreen = 3);
+      expect(find.text(DebugLogStrings.emptyScreen), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.share));
+      await tester.pumpAndSettle();
+      expect(find.text('Chia sẻ tất cả (2)'), findsOneWidget);
+    });
+  });
 }

@@ -5,6 +5,7 @@ import '../di/debug_hooks.dart';
 import 'capture/console_capture.dart';
 import 'capture/debug_log_interceptor.dart';
 import 'capture/error_capture.dart';
+import 'capture/screen_tracker.dart';
 import 'export/log_exporter.dart';
 import 'logger/debug_logger.dart';
 import 'shake/shake_detector.dart';
@@ -29,6 +30,9 @@ class DebugLogKit implements DebugHooks {
 
   @override
   final List<Interceptor> dioInterceptors = [DebugLogInterceptor()];
+
+  @override
+  final List<NavigatorObserver> navigatorObservers = [ScreenTracker(DebugLogger.instance)];
 
   @override
   Widget wrap(Widget child, {required GlobalKey<NavigatorState> navigatorKey}) =>

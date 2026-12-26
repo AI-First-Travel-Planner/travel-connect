@@ -484,6 +484,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
             themeMode: dark ? ThemeMode.dark : ThemeMode.light,
             scaffoldMessengerKey: _messengerKey,
             navigatorKey: _navigatorKey,
+            navigatorObservers: debugHooks?.navigatorObservers ?? const [],
             builder: debugHooks == null
                 ? null
                 : (_, child) => debugHooks.wrap(child ?? const SizedBox.shrink(), navigatorKey: _navigatorKey),

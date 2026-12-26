@@ -29,6 +29,9 @@ class _Hooks implements DebugHooks {
   List<Interceptor> get dioInterceptors => const [];
 
   @override
+  final List<NavigatorObserver> navigatorObservers = [NavigatorObserver()];
+
+  @override
   Widget wrap(Widget child, {required GlobalKey<NavigatorState> navigatorKey}) {
     key = navigatorKey;
     return KeyedSubtree(key: const Key('debug-wrap'), child: child);
@@ -73,6 +76,7 @@ void main() {
   testWidgets('có công cụ thì bọc app và đưa đúng navigator gốc', (tester) async {
     await open(tester, debugHooks: hooks);
     expect(find.byKey(const Key('debug-wrap')), findsOneWidget);
+    expect(hooks.navigatorObservers.single.navigator, hooks.key!.currentState);
     expect(hooks.key!.currentState, tester.state<NavigatorState>(find.byType(Navigator).first));
   });
 

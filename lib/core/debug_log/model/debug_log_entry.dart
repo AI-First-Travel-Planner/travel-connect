@@ -113,6 +113,7 @@ class DebugLogEntry {
     this.network,
     this.errorType,
     this.stackTrace,
+    this.screen,
   });
 
   /// Tăng dần trong một lần chạy app.
@@ -145,6 +146,9 @@ class DebugLogEntry {
   /// Stack trace đầy đủ, nếu có.
   final String? stackTrace;
 
+  /// Mã màn đang mở lúc tạo (với lượt gọi mạng là lúc gửi đi); `null` khi chưa có màn nào.
+  final int? screen;
+
   /// Chuỗi thường-hoá để search — tính một lần, không tính lại mỗi phím gõ.
   late final String searchText = [
     title,
@@ -172,5 +176,6 @@ class DebugLogEntry {
     network: network ?? this.network,
     errorType: errorType,
     stackTrace: stackTrace,
+    screen: screen,
   );
 }

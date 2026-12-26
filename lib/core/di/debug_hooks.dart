@@ -12,6 +12,9 @@ abstract interface class DebugHooks {
   /// Interceptor gắn cuối `ApiClient`.
   List<Interceptor> get dioInterceptors;
 
+  /// Gắn vào `MaterialApp.navigatorObservers` để log biết màn nào đang mở.
+  List<NavigatorObserver> get navigatorObservers;
+
   /// Bọc cây dưới `MaterialApp.builder`; [navigatorKey] là navigator gốc.
   Widget wrap(Widget child, {required GlobalKey<NavigatorState> navigatorKey});
 
