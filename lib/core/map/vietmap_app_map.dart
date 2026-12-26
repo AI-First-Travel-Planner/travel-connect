@@ -36,7 +36,6 @@ class _VietmapViewState extends State<_VietmapView> {
   _VietmapAppMapController? _facade;
   bool _styleHandled = false;
   bool _ready = false;
-  List<Line> _lines = const [];
   Future<void> _drawing = Future.value();
 
   @override
@@ -60,7 +59,7 @@ class _VietmapViewState extends State<_VietmapView> {
     if (_styleHandled) {
       // Plugin dựng lại bộ quản lý tuyến mỗi lần SDK nạp kiểu bản đồ (ví dụ sau khi mất mạng rồi có lại):
       // tuyến đã vẽ mất theo. Vẽ lại, nhưng không báo sẵn sàng lần nữa (Sang chốt 26/12/2026).
-      await _redrawRoutes(reset: true);
+      await _redrawRoutes();
       return;
     }
     _styleHandled = true;
@@ -70,17 +69,17 @@ class _VietmapViewState extends State<_VietmapView> {
     widget.args.onStyleLoaded(_facade!);
   }
 
-  Future<void> _redrawRoutes({bool reset = false}) {
-    // Nối tiếp các lần vẽ để lần đổi sau luôn xoá đúng cái của lần trước.
+  Future<void> _redrawRoutes() {
+    // Nối tiếp các lần vẽ. Mỗi lần xoá hết tuyến rồi vẽ lại từ đầu: seam là chủ duy nhất của tuyến, và plugin tạo
+    // bộ quản lý mới mỗi lần nạp kiểu bản đồ nên danh sách `Line` giữ từ trước có thể trỏ vào bộ cũ.
     return _drawing = _drawing.then((_) async {
       try {
-        if (reset) _lines = const [];
         await _drawRoutes();
-      } catch (_) {
+      } catch (e) {
         // Plugin dựng lại bộ quản lý tuyến mỗi lần SDK nạp kiểu bản đồ, trong lúc đó gọi vẽ có thể ném lỗi.
         // Lỗi vẽ tuyến không được làm hỏng chuỗi vẽ, chặn ghim hiện hay chặn `onReady`.
-        // Không ghi nội dung lỗi vì có thể chứa URL kèm khoá.
-        _lines = const [];
+        // Chỉ ghi kiểu lỗi, không ghi nội dung vì có thể chứa URL kèm khoá.
+        if (kDebugMode) debugPrint('Vẽ tuyến lỗi: ${e.runtimeType}');
       }
     });
   }
@@ -88,7 +87,7 @@ class _VietmapViewState extends State<_VietmapView> {
   Future<void> _drawRoutes() async {
     final controller = _controller;
     if (controller == null || !mounted) return;
-    if (_lines.isNotEmpty) await controller.removePolylines(_lines);
+    await controller.clearPolylines();
     if (!mounted) return;
     final colors = AppColors.mapDay;
     final options = [
@@ -99,10 +98,7 @@ class _VietmapViewState extends State<_VietmapView> {
           polylineWidth: 5,
         ),
     ];
-    final drawn = options.isEmpty
-        ? const <Line>[]
-        : await controller.addPolylines(options);
-    _lines = mounted ? drawn : const [];
+    if (options.isNotEmpty) await controller.addPolylines(options);
   }
 
   @override
@@ -225,6 +221,7 @@ class _VietmapAppMapController implements AppMapController {
   Future<bool> isVisible(MapLatLng point, MapInsets insets) async {
     if (_size.isEmpty || disposed) return false;
     final pixel = await _controller.toScreenLocation(_toLatLng(point));
+    if (disposed) return false;
     // SDK trả điểm ảnh của máy; đổi về dp để so với vùng không bị che.
     final x = pixel.x / _dpr;
     final y = pixel.y / _dpr;

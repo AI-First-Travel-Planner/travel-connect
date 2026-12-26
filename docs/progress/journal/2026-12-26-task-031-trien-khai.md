@@ -19,7 +19,7 @@
 - K3 dung lượng (arm64 trước và sau): chưa đo. Bản staging release gộp mọi ABI là 101,6 MB, không so được với số của bản thử.
 - `ensureVisible` hiện chỉ canh camera tới điểm, chưa bù vùng bị che; `isVisible` đổi toạ độ SDK (điểm ảnh) sang dp bằng `devicePixelRatio`. Cả hai chưa kiểm trên máy thật.
 
-## Review (agent `reviewer`, lần 1): CHANGES REQUESTED, không có BLOCKER trong mã
+## Review lần 1: CHANGES REQUESTED, không có BLOCKER trong mã
 Đã sửa: M1 (vẽ tuyến không còn làm hỏng chuỗi vẽ hay chặn ghim, `onReady`), cập nhật tuyến giữa chừng không mất, probe một hạn chót mỗi yêu cầu và mã hoá khoá trong URL, chỉ nhận `https` (cùng `http` vòng lặp cục bộ cho test), facade bỏ qua lời gọi sau khi bản đồ gỡ, thứ tự ghim ổn định; thêm test kiểu bản đồ trả 401/404/500 và kết quả kiểm khoá đến sau khi màn gỡ.
 Còn mở, cần chốt:
 - **M2**: luật R8 chỉ gỡ `Log.v`, `Log.d`. Nếu K2 (b) thấy `apikey=` ở ca khoá sai hoặc mất mạng thì đường là thêm `i(...)`, `w(...)`; phiếu A5 cấm tự đổi cách nên chờ Sang.
@@ -35,3 +35,9 @@ Còn mở, cần chốt:
 ## Sang chốt về vẽ lại tuyến (26/12/2026)
 Ghi nhận: Sang chốt "Vẽ lại ở các lần nạp sau" → làm: lần nạp kiểu bản đồ sau lần đầu đặt lại danh sách tuyến và vẽ lại, `onReady` vẫn đúng một lần; treo câu "chỉ vẽ đúng một lần cho mỗi lần dựng" ở FR-T031-5 (`00-authority` §A). Mã đã sửa ở `vietmap_app_map.dart`. Chữ phiếu còn cần sửa ở `travel-spec` bằng PR riêng; K2 (d) phải xác nhận tuyến còn sau khi bật rồi tắt chế độ máy bay.
 M3 coi như đã chốt. M2 (luật R8 cho `Log.i`, `Log.w`) vẫn chờ K2.
+
+## Review lần 2: CHANGES REQUESTED, đã xử lý
+- N1 (tuyến ma khi vẽ lại chen với lần nạp style): bỏ theo dõi `_lines`, mỗi lần vẽ gọi `clearLines()` rồi vẽ lại từ đầu.
+- N2: lỗi vẽ tuyến ghi `runtimeType` ở chế độ debug, không ghi nội dung. N3: `isVisible` kiểm lại `disposed` sau `await`.
+- N5: thêm test hạn chót một yêu cầu (tiêu đề chậm rồi thân chậm), chỉ nhận `https` (ngoài vòng lặp cục bộ), mã hoá khoá trong query.
+- N4: K2 phải thêm (h): ô trong `style.json` thật của Vietmap có phải `https` không. Nếu không, probe báo `unavailable` mãi dù SDK tải được.

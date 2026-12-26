@@ -17,6 +17,9 @@ void main() {
   late bool tileSilent;
   late bool tileCut;
   late List<Uri> tileRequests;
+  late List<Uri> styleRequests;
+  late bool styleSlow;
+  late String? tileOrigin;
 
   String styleWithTiles() => jsonEncode({
     'version': 8,
@@ -28,7 +31,7 @@ void main() {
       'second': {
         'type': 'vector',
         'tiles': [
-          'http://127.0.0.1:${server.port}/tiles/{z}/{x}/{y}.pbf?apikey=$_secret',
+          '${tileOrigin ?? 'http://127.0.0.1:${server.port}'}/tiles/{z}/{x}/{y}.pbf?apikey=$_secret',
         ],
       },
     },
@@ -42,6 +45,9 @@ void main() {
     tileSilent = false;
     tileCut = false;
     tileRequests = [];
+    styleRequests = [];
+    styleSlow = false;
+    tileOrigin = null;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
       if (request.uri.path.startsWith('/tiles/')) {
@@ -53,6 +59,20 @@ void main() {
           return;
         }
         request.response.statusCode = tileStatus;
+        await request.response.close();
+        return;
+      }
+      styleRequests.add(request.uri);
+      if (styleSlow) {
+        // Dựng thân trước khi chờ: máy chủ có thể đã đóng khi xử lý nốt yêu cầu bị bỏ.
+        final body = styleBody ?? styleWithTiles();
+        // Tiêu đề đến sau 300 ms, thân đến sau 300 ms nữa: từng pha dưới 400 ms nhưng cả yêu cầu quá 400 ms.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        request.response.statusCode = 200;
+        request.response.write('{"version": 8,');
+        await request.response.flush();
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        request.response.write(body.substring(1));
         await request.response.close();
         return;
       }
@@ -135,6 +155,36 @@ void main() {
       expect(tileRequests, isEmpty);
     });
   }
+
+  test('TC-48 hạn chót tính cho cả yêu cầu, không tính từng pha', () async {
+    styleSlow = true;
+
+    final (status, _) = await run();
+
+    expect(status, MapKeyStatus.unavailable);
+    expect(tileRequests, isEmpty);
+  });
+
+  test(
+    'TC-48 mẫu URL ô http ngoài vòng lặp cục bộ bị từ chối, không hỏi ô',
+    () async {
+      tileOrigin = 'http://10.255.255.1';
+
+      final (status, _) = await run();
+
+      expect(status, MapKeyStatus.unavailable);
+      expect(tileRequests, isEmpty);
+    },
+  );
+
+  test(
+    'TC-48 khoá có ký tự đặc biệt được mã hoá trong query của kiểu bản đồ',
+    () async {
+      await probe().check('a b&c=d');
+
+      expect(styleRequests.single.query, 'apikey=a+b%26c%3Dd');
+    },
+  );
 
   test('TC-48 kiểu bản đồ không phải JSON thì unavailable', () async {
     styleBody = '<html>không phải JSON</html>';
