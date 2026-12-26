@@ -19,6 +19,9 @@ import '../../../core/widgets/place_image.dart';
 import '../data/itinerary_mock_data.dart';
 import 'rd18/rd18_add_sheet.dart';
 import 'rd18/rd18_flow.dart';
+import 'rd19/rd19_data.dart';
+import 'rd19/rd19_flow.dart';
+import 'rd19/rd19_tour_detail.dart';
 import 'rd63/rd63_editor.dart';
 import 'rd63/rd63_add_sheet.dart';
 import 'rd63/rd63_cover.dart';
@@ -668,6 +671,10 @@ class DayPlanViewState extends State<DayPlanView>
   }
 
   void _fabPick(String action) {
+    if (action == 'tours19' || action == 'add18_3') {
+      _openRd19Tours();
+      return;
+    }
     if (action.startsWith('add18_')) {
       _openRd18(int.parse(action.substring(6)));
       return;
@@ -716,14 +723,7 @@ class DayPlanViewState extends State<DayPlanView>
       case Rd18ResultKind.bed:
         if (result.bedIndex != null) _commit(() => _editor.stayIndex = result.bedIndex!);
       case Rd18ResultKind.tour:
-        await _commitRd18Add(Rd18AddArgs(
-          name: result.name,
-          dayIndex: day,
-          startMinutes: time,
-          open: entry?.open,
-          length: entry?.length,
-          placeType: 7,
-        ));
+        await _openRd19Tour(result.name);
       case Rd18ResultKind.place:
         await _commitRd18Add(Rd18AddArgs(
           name: result.name,
@@ -742,6 +742,67 @@ class DayPlanViewState extends State<DayPlanView>
         ));
     }
   }
+  Future<void> _openRd19Tours() async {
+    final inTrip = _inTripNames();
+    final result = await showRd19ToursSheet(
+      context,
+      city: _editor.city,
+      inTripNames: inTrip,
+      dayOf: (name) => _dayOf(name),
+    );
+    if (result == null || !mounted) return;
+    await _handleRd19Result(result);
+  }
+
+  Future<void> _openRd19Tour(String name) async {
+    final tour = Rd19Data.tour(name);
+    if (tour == null) return;
+    final inTrip = _inTripNames();
+    final result = await showRd19TourSheet(
+      context,
+      tour: tour,
+      city: Rd19Data.cityOf(name).isEmpty ? _editor.city : Rd19Data.cityOf(name),
+      dayIndex: inTrip.contains(name) ? _dayOf(name) : null,
+    );
+    if (result == null || !mounted) return;
+    await _handleRd19Result(result);
+  }
+
+  Set<String> _inTripNames() => {
+        for (final d in _editor.days)
+          for (final s in d.stops) s.name,
+      };
+
+  int _dayOf(String name) => _editor.days.indexWhere(
+        (d) => d.stops.any((s) => s.name == name),
+      );
+
+  Future<void> _handleRd19Result(Rd19Result result) async {
+    switch (result.kind) {
+      case Rd19ResultKind.addToCalendar:
+        final tour = result.tour;
+        await _commitRd18Add(Rd18AddArgs(
+          name: tour.name,
+          city: Rd19Data.cityOf(tour.name),
+          dayIndex: _day,
+          startMinutes: _nextStart(_day),
+          length: tour.lengthMinutes,
+          placeType: 7,
+        ));
+      case Rd19ResultKind.viewInCalendar:
+        if (result.dayIndex != null) _selectDay(result.dayIndex!);
+      case Rd19ResultKind.provider:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(L10n.providerLinkPending)),
+        );
+    }
+  }
+
+  int _nextStart(int day) {
+    final last = _editor.dayAt(day).stops.isEmpty ? null : _editor.dayAt(day).stops.last;
+    return last == null ? 540 : (last.time + last.length + 30).clamp(0, 1320);
+  }
+
   Future<void> _commitRd18Add(Rd18AddArgs args) async {
     final result = await showRd18AddSheet(context, editor: _editor, args: args);
     if (result == null || !mounted) return;
@@ -826,6 +887,10 @@ class DayPlanViewState extends State<DayPlanView>
   }
 
   void _onSuggestion(Rd63Suggestion s) {
+    if (s.group == 'tour') {
+      _openRd19Tour(s.name);
+      return;
+    }
     final type = switch (s.group) {
       'eats' => 1,
       'hot' when s.name.contains('Mỹ Khê') || s.name.contains('Bãi Sau') => 0,
@@ -1036,9 +1101,16 @@ class DayPlanViewState extends State<DayPlanView>
             _openAddSheet(Rd63AddArgs(name: name, photo: ItineraryEditor.photoOf(name), spareIndex: i));
           },
                           onAddSuggestion: _onSuggestion,
-                          onSeeAll: (label) => ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('$label: màn danh sách sẽ làm ở bước sau.')),
-                          ),
+                          onOpenTour: _openRd19Tour,
+                          onSeeAll: (label) {
+                            if (label == L10n.toursSeeAll || label == L10n.toursAround) {
+                              _openRd19Tours();
+                              return;
+                            }
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('$label: màn danh sách sẽ làm ở bước sau.')),
+                            );
+                          },
                         ),
                         const SizedBox(height: 160),
                       ]),

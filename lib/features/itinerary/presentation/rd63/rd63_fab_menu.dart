@@ -45,7 +45,7 @@ class _Rd63FabMenuState extends State<Rd63FabMenu>
   List<(String label, IconData icon, String action, bool primary)> get _items =>
       [
         (L10n.attraction, Icons.map_outlined, 'add18_0', false),
-        (L10n.findTour, Icons.attractions_outlined, 'add18_3', false),
+        (L10n.findTour, Icons.attractions_outlined, 'tours19', false),
         (L10n.hotels, Icons.bed_outlined, 'add18_2', false),
         (L10n.restaurants, Icons.restaurant_outlined, 'add18_1', false),
         (L10n.travelTime, Icons.directions_bus_outlined, 'leg', false),

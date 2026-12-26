@@ -17,6 +17,9 @@ import 'rd63/rd63_editor.dart';
 import 'rd63/rd63_edit_sheets.dart';
 import 'rd63/rd63_widgets.dart';
 import 'rd57/rd57_overlays.dart';
+import 'rd19/rd19_data.dart';
+import 'rd19/rd19_flow.dart';
+import 'rd19/rd19_tour_detail.dart';
 
 
 class StopDetailScreen extends StatefulWidget {
@@ -244,7 +247,19 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
       onSelected: (mode) => _commit(() => previous.leg = mode),
     );
   }
-  void _openPlace(Stop s, String? photo) {
+  Future<void> _openPlace(Stop s, String? photo) async {
+    final tour = Rd19Data.tour(s.name);
+    if (tour != null) {
+      final result = await showRd19TourSheet(
+        context,
+        tour: tour,
+        city: Rd19Data.cityOf(s.name),
+        dayIndex: widget.dayIndex,
+      );
+      if (!mounted || result == null) return;
+      if (result.kind == Rd19ResultKind.provider) _toast(L10n.providerLinkPending);
+      return;
+    }
     if (photo != null && ItineraryMockData.hasProviderPage(s.name)) {
       _toast(L10n.providerLinkPending);
       return;
