@@ -1,0 +1,553 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_icons.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/l10n_context.dart';
+import '../../../core/map/app_map.dart';
+import '../../../core/result/failure.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/widgets/state_view.dart';
+import '../domain/trip_map.dart';
+import '../state/trip_map_controller.dart';
+import 'trip_map_sheet.dart';
+
+/// Mã lỗi của chuyến hoặc lịch không còn: báo `messageVi` rồi đóng màn (TASK-086 §7).
+const _closingCodes = {'TRIP_NOT_FOUND', 'ITINERARY_NOT_FOUND'};
+
+/// Thanh trên nổi: nút tròn 48dp, tên điểm đến, hàng ngày.
+const double _barHeight = 56;
+const double _tabsHeight = 48;
+const double _gap = AppSpace.s2;
+
+/// RD-56 · Bản đồ chuyến đi (FR-ATP-40, 41). Đọc lịch đã lưu trên máy chủ; mọi quy tắc nhà cung cấp bản đồ ở TASK-031.
+class TripMapScreen extends ConsumerStatefulWidget {
+  const TripMapScreen({
+    super.key,
+    required this.tripId,
+    required this.title,
+    required this.onOpenActivity,
+    this.initialDate,
+    this.initialActivityId,
+  });
+
+  final String tripId;
+
+  /// Tên điểm đến: hiện trên thanh trên và làm dòng địa chỉ của thẻ.
+  final String title;
+
+  /// Ngày mở sẵn; vắng hoặc không có trong lịch thì mở ngày đầu.
+  final DateTime? initialDate;
+
+  /// Nơi chọn sẵn; có thì ngày của nơi đó thắng [initialDate].
+  final String? initialActivityId;
+
+  /// "Xem chi tiết": RD-63 mở RD-57 của hoạt động.
+  final ValueChanged<String> onOpenActivity;
+
+  @override
+  ConsumerState<TripMapScreen> createState() => _TripMapScreenState();
+}
+
+class _TripMapScreenState extends ConsumerState<TripMapScreen> {
+  AppMapController? _map;
+
+  /// Cần gọi `fitAll`: lúc mở, đổi ngày, và mỗi lần `AppMap` dựng xong. Đợi đủ cả bản đồ lẫn dữ liệu.
+  bool _needFit = true;
+  int _reloadCount = 0;
+
+  bool _resolved = false;
+  bool _closing = false;
+  bool _all = false;
+  DateTime? _date;
+  String? _selectedId;
+  PageController? _pages;
+  int _pagerEpoch = 0;
+
+  MapInsets _insets = MapInsets.zero;
+
+  @override
+  void dispose() {
+    _pages?.dispose();
+    super.dispose();
+  }
+
+  // ---- Dữ liệu và chọn nơi ----
+
+  _View? _view(TripMap? data) {
+    if (data == null || !_resolved) return null;
+    final days = _all ? data.days : [for (final d in data.days) if (_sameDay(d.date, _date)) d];
+    final entries = [
+      for (final d in days)
+        for (final s in d.stops) TripMapEntry(day: d, stop: s),
+    ];
+    final found = entries.indexWhere((e) => e.stop.activityId == _selectedId);
+    return _View(days: days, entries: entries, index: found < 0 ? 0 : found, all: _all);
+  }
+
+  static bool _sameDay(DateTime a, DateTime? b) => b != null && a.year == b.year && a.month == b.month && a.day == b.day;
+
+  TripMap? get _data => ref.read(tripMapControllerProvider(widget.tripId)).value;
+
+  /// Lần đầu có dữ liệu: ngày và nơi mở sẵn. Dữ liệu tải lại sau đó giữ nguyên lựa chọn của người dùng.
+  void _onData(TripMap data) {
+    if (_resolved) {
+      _scheduleFit();
+      return;
+    }
+    TripMapDay? day;
+    TripMapStop? stop;
+    final wanted = widget.initialActivityId;
+    if (wanted != null) {
+      for (final d in data.days) {
+        for (final s in d.stops) {
+          if (s.activityId == wanted) {
+            day = d;
+            stop = s;
+          }
+        }
+      }
+    }
+    day ??= data.days.where((d) => _sameDay(d.date, widget.initialDate)).firstOrNull;
+    day ??= data.days.where((d) => d.stops.isNotEmpty).firstOrNull ?? data.days.firstOrNull;
+    stop ??= day?.stops.firstOrNull;
+    _resolved = true;
+    _all = false;
+    _date = day?.date;
+    _selectedId = stop?.activityId;
+    _newPager();
+    _scheduleFit();
+  }
+
+  void _onError(Object error) {
+    if (_closing || error is! ApiFailure || !_closingCodes.contains(error.code)) return;
+    _closing = true;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final message = error.messageVi ?? context.l10n.tripNotFound;
+    // Sau khung hình: listener có thể chạy giữa lúc dựng cây.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      navigator.maybePop();
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    });
+  }
+
+  /// Dựng bộ vuốt mới cho dãy nơi đang xem, đặt sẵn ở nơi đang chọn. Bộ cũ bỏ sau khung hình.
+  void _newPager() {
+    final old = _pages;
+    if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    final view = _view(_data);
+    _pages = PageController(initialPage: view?.index ?? 0);
+    _pagerEpoch++;
+  }
+
+  void _selectDay(DateTime? date) {
+    final data = _data;
+    if (data == null) return;
+    setState(() {
+      _all = date == null;
+      _date = date;
+      final entries = _view(data)!.entries;
+      _selectedId = entries.firstOrNull?.stop.activityId;
+      _newPager();
+    });
+    _needFit = true;
+    _scheduleFit();
+  }
+
+  /// Chọn một nơi. [jump]: bộ vuốt chưa ở đúng trang (chạm ghim).
+  void _select(String id, {bool jump = false}) {
+    final view = _view(_data);
+    if (view == null) return;
+    final index = view.entries.indexWhere((e) => e.stop.activityId == id);
+    if (index < 0) return;
+    final changed = _selectedId != id;
+    setState(() => _selectedId = id);
+    final pages = _pages;
+    if (jump && pages != null && pages.hasClients && pages.page?.round() != index) pages.jumpToPage(index);
+    if (changed) unawaited(_ensureVisible(view.entries[index].stop));
+  }
+
+  void _step(int delta) {
+    final view = _view(_data);
+    final pages = _pages;
+    if (view == null || pages == null || !pages.hasClients) return;
+    final target = (view.index + delta).clamp(0, view.entries.length - 1);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      pages.jumpToPage(target);
+    } else {
+      unawaited(pages.animateToPage(target, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
+    }
+  }
+
+  // ---- Camera ----
+
+  void _onReady(AppMapController controller) {
+    _map = controller;
+    _needFit = true;
+    _scheduleFit();
+  }
+
+  void _scheduleFit() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fitIfReady();
+    });
+  }
+
+  void _fitIfReady() {
+    final map = _map;
+    final view = _view(_data);
+    if (map == null || view == null || !_needFit) return;
+    _needFit = false;
+    final points = _positions(view);
+    if (points.isNotEmpty) unawaited(map.fitAll(points, _insets));
+  }
+
+  void _fitAllNow() {
+    final map = _map;
+    final view = _view(_data);
+    if (map == null || view == null) return;
+    final points = _positions(view);
+    if (points.isNotEmpty) unawaited(map.fitAll(points, _insets));
+  }
+
+  List<MapLatLng> _positions(_View view) => [
+    for (final e in view.entries)
+      if (e.stop.position != null) e.stop.position!,
+  ];
+
+  /// Ghim của nơi mới nằm ngoài vùng thấy hoặc bị tấm dưới che thì mới dời bản đồ; nơi không có toạ độ thì đứng yên.
+  Future<void> _ensureVisible(TripMapStop stop) async {
+    final map = _map;
+    final position = stop.position;
+    if (map == null || position == null) return;
+    final insets = _insets;
+    if (await map.isVisible(position, insets)) return;
+    if (!mounted || _map != map) return;
+    await map.ensureVisible(position, insets);
+  }
+
+  // ---- Nạp lại ----
+
+  void _retry() {
+    setState(() => _reloadCount++);
+    ref.read(tripMapControllerProvider(widget.tripId).notifier).reload();
+  }
+
+  void _directionsLater() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(context.l10n.mapDirectionsLater)));
+  }
+
+  // ---- Giao diện ----
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final provider = tripMapControllerProvider(widget.tripId);
+    ref.listen<AsyncValue<TripMap>>(provider, (_, next) {
+      switch (next) {
+        case AsyncData(:final value):
+          _onData(value);
+        case AsyncError(:final error):
+          _onError(error);
+        default:
+          break;
+      }
+    });
+    final async = ref.watch(provider);
+    // Dữ liệu có sẵn từ trước khi màn nghe (cache của provider): chọn ngày, nơi mở sẵn.
+    if (!_resolved && async is AsyncData<TripMap>) _onData(async.value);
+
+    final data = async.value;
+    final view = _view(data);
+    final topInset = MediaQuery.paddingOf(context).top;
+    final bottomSafe = MediaQuery.paddingOf(context).bottom;
+
+    final noLocatable = view != null && view.entries.isNotEmpty && view.entries.every((e) => !e.stop.hasPosition);
+    final pagerHeight = tripMapPagerHeight(context, noLocatable: noLocatable);
+    // Trạng thái lỗi, mất mạng có linh vật, câu và nút: cần cao hơn thẻ để nút "Thử lại" nằm trong tấm.
+    final stateHeight = pagerHeight < 380 ? 380.0 : pagerHeight;
+    final sheetHeight = view != null && view.entries.isNotEmpty ? pagerHeight : stateHeight;
+    final topSpace = topInset + _gap + _barHeight + (view == null ? 0 : _gap + _tabsHeight) + _gap;
+    _insets = MapInsets(top: topSpace, bottom: sheetHeight + bottomSafe);
+
+    final pins = <MapPin>[
+      if (view != null)
+        for (final e in view.entries)
+          if (e.stop.position != null)
+            MapPin(
+              id: e.stop.activityId,
+              position: e.stop.position!,
+              label: view.all ? '${e.day.dayNumber}·${e.stop.order}' : '${e.stop.order}',
+              title: e.stop.name,
+              colorIndex: e.day.dayNumber - 1,
+              selected: e.stop.activityId == (view.entries[view.index].stop.activityId),
+            ),
+    ];
+    final routes = <MapRoute>[
+      if (view != null)
+        for (final d in view.days)
+          for (final s in d.segments)
+            if (s.routePoints != null)
+              MapRoute(id: '${s.fromActivityId}>${s.toActivityId}', points: s.routePoints!, colorIndex: d.dayNumber - 1),
+    ];
+
+    return Scaffold(
+      backgroundColor: AppColors.surfaceVariant,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: AppMap(
+              pins: pins,
+              routes: routes,
+              insets: _insets,
+              reloadCount: _reloadCount,
+              onPinTap: (id) => _select(id, jump: true),
+              onReady: _onReady,
+            ),
+          ),
+          Positioned(
+            top: topInset + _gap,
+            left: AppSpace.s2,
+            right: AppSpace.s2,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _TopBar(title: widget.title, onFitAll: view == null ? null : _fitAllNow),
+                if (data != null && _resolved) ...[
+                  const SizedBox(height: _gap),
+                  _DayTabs(
+                    days: data.days,
+                    all: _all,
+                    selected: _date,
+                    onAll: () => _selectDay(null),
+                    onDay: _selectDay,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: TripMapSheet(
+              key: const ValueKey('trip-map-sheet'),
+              height: sheetHeight,
+              child: _sheetBody(context, async, view, noLocatable, l10n.mapDayEmpty),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sheetBody(BuildContext context, AsyncValue<TripMap> async, _View? view, bool noLocatable, String emptyText) {
+    if (view == null) {
+      return switch (async) {
+        AsyncError(:final error) => StateView.failure(error, onRetry: _retry),
+        _ => const StateView.loading(),
+      };
+    }
+    if (view.entries.isEmpty) return StateView.empty(message: emptyText);
+    final pages = _pages!;
+    return TripMapStopPager(
+      key: ValueKey('trip-map-pager-$_pagerEpoch'),
+      entries: view.entries,
+      index: view.index,
+      controller: pages,
+      allDays: view.all,
+      city: widget.title,
+      noLocatable: noLocatable,
+      onPage: (i) => _select(view.entries[i].stop.activityId),
+      onPrevious: view.index > 0 ? () => _step(-1) : null,
+      onNext: view.index < view.entries.length - 1 ? () => _step(1) : null,
+      onDetail: () => widget.onOpenActivity(view.entries[view.index].stop.activityId),
+      onDirections: _directionsLater,
+      onViewList: () => Navigator.of(context).maybePop(),
+    );
+  }
+}
+
+class _View {
+  const _View({required this.days, required this.entries, required this.index, required this.all});
+
+  final List<TripMapDay> days;
+  final List<TripMapEntry> entries;
+  final int index;
+  final bool all;
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.title, required this.onFitAll});
+
+  final String title;
+  final VoidCallback? onFitAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SizedBox(
+      height: _barHeight,
+      child: Row(
+        children: [
+          _RoundButton(
+            tooltip: l10n.mapBack,
+            icon: AppIcons.arrowLeft,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          const SizedBox(width: AppSpace.s2),
+          Expanded(
+            child: Material(
+              color: AppColors.surface,
+              elevation: AppElevation.card,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              child: Container(
+                height: AppSize.touchMin,
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpace.s2),
+          _RoundButton(tooltip: l10n.mapFitAll, icon: AppIcons.arrowsOut, onPressed: onFitAll),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.tooltip, required this.icon, required this.onPressed});
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      elevation: AppElevation.card,
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: Icon(icon, color: AppColors.textPrimary),
+        constraints: const BoxConstraints(minWidth: AppSize.touchMin, minHeight: AppSize.touchMin),
+      ),
+    );
+  }
+}
+
+/// Hàng ngày trượt ngang: "Tất cả" rồi từng ngày "25 thg 12". Tab đang chọn luôn cuộn vào thấy trọn.
+class _DayTabs extends StatefulWidget {
+  const _DayTabs({required this.days, required this.all, required this.selected, required this.onAll, required this.onDay});
+
+  final List<TripMapDay> days;
+  final bool all;
+  final DateTime? selected;
+  final VoidCallback onAll;
+  final ValueChanged<DateTime> onDay;
+
+  @override
+  State<_DayTabs> createState() => _DayTabsState();
+}
+
+class _DayTabsState extends State<_DayTabs> {
+  final _keys = <GlobalKey>[];
+
+  @override
+  void didUpdateWidget(_DayTabs old) {
+    super.didUpdateWidget(old);
+    if (old.all != widget.all || old.selected != widget.selected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final index = widget.all ? 0 : widget.days.indexWhere((d) => d.date == widget.selected) + 1;
+        final context = index >= 0 && index < _keys.length ? _keys[index].currentContext : null;
+        if (context != null && context.mounted) {
+          unawaited(Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 200), alignment: 0.5));
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    while (_keys.length < widget.days.length + 1) {
+      _keys.add(GlobalKey());
+    }
+    final l10n = context.l10n;
+    return SizedBox(
+      height: _tabsHeight,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            _Tab(key: _keys[0], label: l10n.mapTabAll, selected: widget.all, onTap: widget.onAll),
+            for (var i = 0; i < widget.days.length; i++) ...[
+              const SizedBox(width: AppSpace.s2),
+              _Tab(
+                key: _keys[i + 1],
+                label: '${widget.days[i].date.day} ${monthName(widget.days[i].date)}',
+                selected: !widget.all && widget.days[i].date == widget.selected,
+                onTap: () => widget.onDay(widget.days[i].date),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Tab extends StatelessWidget {
+  const _Tab({super.key, required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.primary : AppColors.surface,
+        elevation: AppElevation.card,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: AppSize.touchMin, minWidth: AppSize.touchMin),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+              child: Center(
+                child: Text(
+                  label,
+                  style: AppTypography.label.copyWith(color: selected ? AppColors.onPrimary : AppColors.textPrimary),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

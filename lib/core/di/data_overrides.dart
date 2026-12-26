@@ -16,6 +16,9 @@ import '../../features/itinerary_options/data/remote_plan_options_repository.dar
 import '../../features/itinerary_options/data/remote_planner_repository.dart';
 import '../../features/itinerary_options/state/plan_job_controller.dart';
 import '../../features/itinerary_options/state/plan_options_controller.dart';
+import '../../features/map/data/remote_trip_map_repository.dart';
+import '../../features/map/data/trip_map_api.dart';
+import '../../features/map/data/trip_map_repository_provider.dart';
 import '../../features/profile/data/blocked_people_api.dart';
 import '../../features/profile/data/community_profile_api.dart';
 import '../../features/profile/data/notification_settings_api.dart';
@@ -192,6 +195,11 @@ final _placeSearchOverride = placeSearchRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
 );
 
+/// Bản đồ chuyến đi (RD-56) đọc `GET …/itinerary/map` và `GET …/itinerary` ở mọi bản (TASK-086).
+final _tripMapOverride = tripMapRepositoryProvider.overrideWith(
+  (ref) => RemoteTripMapRepository(api: TripMapApi(ref.watch(apiClientProvider))),
+);
+
 /// Cộng đồng (RD-60, 09, 08, 10) dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
 /// `ref.watch(_communityMock)` bằng repository thật của cổng đó, ba cổng đổi riêng được.
 final _communityMock = Provider((ref) {
@@ -220,6 +228,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
+      _tripMapOverride,
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,
@@ -244,6 +253,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
+      _tripMapOverride,
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,

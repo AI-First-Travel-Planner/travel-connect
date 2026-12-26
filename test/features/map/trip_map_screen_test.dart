@@ -4,13 +4,13 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/map/app_map.dart';
 import 'package:travel_connect/core/map/map_probe.dart';
-import 'package:travel_connect/core/map/map_types.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
@@ -111,6 +111,14 @@ IconButton _iconButton(WidgetTester tester, String tooltip) =>
 
 AppButton _appButton(WidgetTester tester, String label) => tester.widget<AppButton>(find.widgetWithText(AppButton, label));
 
+/// Hàng ngày trượt ngang: cuộn tới tab rồi chạm.
+Future<void> _tapDay(WidgetTester tester, String label) async {
+  await tester.ensureVisible(find.text(label));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(label));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _tapTooltip(WidgetTester tester, String tooltip) async {
   await tester.tap(find.byTooltip(tooltip));
   await tester.pumpAndSettle();
@@ -120,7 +128,7 @@ TripMap _noLocatableDay1() {
   final map = sampleMapJson();
   final day = (map['days'] as List<dynamic>).first as Map<String, dynamic>;
   final points = (day['points'] as List<dynamic>).cast<Map<String, dynamic>>();
-  (day['unlocatable'] as List<dynamic>).addAll([
+  (day['unlocatable'] as List<dynamic>).addAll(<Map<String, dynamic>>[
     for (final p in points) {'order': p['order'], 'activityId': p['activityId'], 'placeId': p['placeId'], 'name': p['name'], 'type': p['type']},
   ]);
   points.clear();
@@ -263,8 +271,7 @@ void main() {
       await _open(tester, env);
       final before = env.map.controller.fitAllCalls.length;
 
-      await tester.tap(find.text('27 thg 12'));
-      await tester.pumpAndSettle();
+      await _tapDay(tester, '27 thg 12');
 
       expect(env.pinLabels, ['1', '2']);
       expect(find.text('1/2 · Lịch trình'), findsOneWidget);
@@ -321,8 +328,7 @@ void main() {
       final env = _Env();
       await _open(tester, env);
 
-      await tester.tap(find.text('26 thg 12'));
-      await tester.pumpAndSettle();
+      await _tapDay(tester, '26 thg 12');
 
       expect(_inSheet(find.text('Ngày này chưa có hoạt động.')), findsOneWidget);
       expect(env.map.args!.pins, isEmpty);
@@ -434,8 +440,7 @@ void main() {
       await _tapTooltip(tester, 'Nơi sau');
 
       expect(find.text('2/4 · Lịch trình'), findsOneWidget);
-      await tester.tap(find.text('26 thg 12'));
-      await tester.pumpAndSettle();
+      await _tapDay(tester, '26 thg 12');
       expect(find.text('Ngày này chưa có hoạt động.'), findsOneWidget);
     });
   });
@@ -543,7 +548,10 @@ void main() {
       required bool saved,
       required bool serverBacked,
     }) async {
-      _phone(tester);
+      // Màn rộng như test RD-63 khác: hàng ngày nằm dưới ảnh bìa, màn nhỏ không dựng tới.
+      tester.view.physicalSize = const Size(2400, 2400);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
       final env = _Env();
       final draft = TripDraft(
         destinations: const [Destination(name: 'Hội An', province: 'Quảng Nam')],
@@ -582,9 +590,7 @@ void main() {
 
     testWidgets('TC-06: lịch đã lưu đang ở ngày 3 → RD-56 ngày 3, ghim "1", "2", một tuyến, fitAll gọi', (tester) async {
       final env = await openPlan(tester, saved: true, serverBacked: true);
-      await tester.ensureVisible(find.text('27 thg 12'));
-      await tester.tap(find.text('27 thg 12'));
-      await tester.pumpAndSettle();
+      await _tapDay(tester, '27 thg 12');
 
       await tester.tap(find.byTooltip(_vi.itineraryMapRoute));
       await tester.pumpAndSettle();

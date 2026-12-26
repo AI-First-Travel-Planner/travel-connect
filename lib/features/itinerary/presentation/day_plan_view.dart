@@ -16,6 +16,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../map/presentation/trip_map_screen.dart';
 import '../../trip_export/presentation/export_sheet.dart';
 import '../domain/itinerary_save.dart';
 import '../domain/itinerary_sheet_mapper.dart';
@@ -538,6 +539,39 @@ class DayPlanViewState extends State<DayPlanView> {
     );
   }
 
+  /// RD-63 → RD-56 (FR-T086-5). Chỉ lịch đã lưu trên máy chủ có bản đồ; chuyến chỉ có trong máy báo "chưa có bản đồ";
+  /// phương án đang xem giữ câu báo cũ vì staging chưa có endpoint bản đồ cho phương án.
+  void _openMap() {
+    final tripId = widget.tripId;
+    if (!widget.saved) {
+      _snack('Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.');
+      return;
+    }
+    if (!widget.serverBacked || tripId == null) {
+      _snack(context.l10n.mapNoMapForTrip);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TripMapScreen(
+          tripId: tripId,
+          title: widget.city,
+          initialDate: _dateOf(_day),
+          onOpenActivity: (activityId) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ActivityDetailScreen(
+                tripId: tripId,
+                activityId: activityId,
+                city: widget.city,
+                serverBacked: widget.serverBacked,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _snack(String text) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
@@ -637,7 +671,7 @@ class DayPlanViewState extends State<DayPlanView> {
                       people: widget.people,
                       activities: _days.fold(0, (t, d) => t + d.stops.length),
                       onBack: () => Navigator.of(context).maybePop(),
-                      onMap: () => _snack('Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.'),
+                      onMap: _openMap,
                       onAskLaCa: widget.saved ? _openAskLaCa : null,
                       onTripMenu: widget.saved ? _openTripMenu : null,
                       onCostEstimate: widget.saved ? null : widget.onCostEstimate,

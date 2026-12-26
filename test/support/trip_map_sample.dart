@@ -34,6 +34,14 @@ Map<String, dynamic> _point(String id, int order, String name, String type, doub
   'coordinates': {'lat': lat, 'lng': lng},
 };
 
+Map<String, dynamic> _segment(String legId, String from, String to, String status, String? polyline) => {
+  'legId': legId,
+  'fromActivityId': from,
+  'toActivityId': to,
+  'status': status,
+  'encodedPolyline': polyline,
+};
+
 Map<String, dynamic> _place(String id, String name, String type, {double? rating, int? count}) => {
   'id': 'p-$id',
   'type': type,
@@ -62,24 +70,12 @@ Map<String, dynamic> sampleMapJson() => {
         _point(chamId, 2, 'Bảo tàng Điêu khắc Chăm', 'attraction', 16.0610, 108.2230),
         _point(cauRongId, 4, 'Cầu Rồng', 'attraction', 16.0610, 108.2272),
       ],
-      'unlocatable': [
+      'unlocatable': <Map<String, dynamic>>[
         {'order': 3, 'activityId': quanDId, 'placeId': 'p-$quanDId', 'name': 'Quán D', 'type': 'dining'},
       ],
       'segments': [
-        {
-          'legId': legSonTraCham,
-          'fromActivityId': sonTraId,
-          'toActivityId': chamId,
-          'status': 'available',
-          'encodedPolyline': samplePolyline,
-        },
-        {
-          'legId': legQuanDCauRong,
-          'fromActivityId': quanDId,
-          'toActivityId': cauRongId,
-          'status': 'unavailable',
-          'encodedPolyline': null,
-        },
+        _segment(legSonTraCham, sonTraId, chamId, 'available', samplePolyline),
+        _segment(legQuanDCauRong, quanDId, cauRongId, 'unavailable', null),
       ],
     },
     {'date': '2026-12-26', 'points': <Object>[], 'unlocatable': <Object>[], 'segments': <Object>[]},
@@ -91,13 +87,7 @@ Map<String, dynamic> sampleMapJson() => {
       ],
       'unlocatable': <Object>[],
       'segments': [
-        {
-          'legId': legMyKheChoHan,
-          'fromActivityId': myKheId,
-          'toActivityId': choHanId,
-          'status': 'available',
-          'encodedPolyline': samplePolyline,
-        },
+        _segment(legMyKheChoHan, myKheId, choHanId, 'available', samplePolyline),
       ],
     },
   ],
