@@ -22,3 +22,4 @@
 - Phiên hết hạn đưa về đăng nhập: lỗi 401 thuộc màn trước đó, bấm "Cả app" để xem.
 - Để ngỏ (thấp): mục log tạo sau khi lấy xong token. Rời màn đúng lúc token đang làm mới thì lượt gọi có thể tính cho màn kế tiếp.
 - Ghi nhận: Sang chốt 26/12 "ok merge rồi deploy staging +14 luôn".
+- Ghi nhận: Sang chốt 27/12 "merge luôn rồi deploy +14" → merge và phát khi chưa chạy xong toàn bộ test. Đã chạy: 97 test màn log và app (xanh), 322 ca đầu của toàn bộ test (xanh, bị dừng vì máy quá tải), phân tích tĩnh sạch, review APPROVE.
