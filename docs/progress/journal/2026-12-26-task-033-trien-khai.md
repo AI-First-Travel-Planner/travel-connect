@@ -6,5 +6,6 @@
 - Quyết định nhỏ: danh sách tìm nằm trong `IndexedStack` để "Quay lại tìm kiếm" không gọi tìm lần nữa. Nút "Nhập thủ công" ở hai trạng thái rỗng dùng `StateView.empty(actionLabel)`, và `AppButton` thường ở "Loại chưa có dữ liệu" (câu cũ giữ nguyên).
 - Type B đã được Sang duyệt 26/12 (§10.1): TC-26 của TASK-032 đổi dòng "Nhập thủ công" từ báo chưa hỗ trợ sang mở tấm; bỏ chuỗi `placeManualUnsupported`.
 - Không thêm package, không đổi contract. Route `POST` chưa có ở staging (B-20): ca staging TC-26 đỏ cho tới khi backend làm; PR chưa được merge tới lúc đó (Sang chốt 26/12).
-- Chưa làm: chụp ảnh máy thật đặt cạnh export RD-18g.
+- Sau commit đỏ chỉnh hai chỗ ở test, không đổi giá trị kỳ vọng: TC-24 đọc `recentPlaceSearchesProvider` rỗng (chữ "zzz" trùng hoạt động mới trên RD-63); finder trạng thái rỗng theo `AppButton`. Reviewer APPROVE 26/12.
+- Chưa làm: ảnh máy thật RD-18g cạnh export. Rủi ro biết: hết giờ chờ rồi "Thử lại" bị 422 về tên thì bản ghi chưa rõ cũ còn lại và có thể báo "Chưa rõ" nhầm; vào lại "Nhập thủ công" sau "Quay lại tìm kiếm" thì tên gõ dở bị điền lại.
 - Kiểm 26/12: `flutter analyze` sạch · toàn suite +1997 xanh (36 bỏ qua) · coverage 94,3% toàn hệ, các file mới của task 100% hoặc 99% (sheet 381/383) · `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.

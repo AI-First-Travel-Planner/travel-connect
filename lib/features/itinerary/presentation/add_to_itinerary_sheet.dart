@@ -643,7 +643,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     final failure = outcome.failure;
     final action = outcome.action;
     final pending = outcome.pending;
-    final invalid = key.isCustom ? _customInvalid(failure) : null;
+    final invalid = key.isCustom ? _customInvalid(failure, l10n) : null;
     if (invalid != null) {
       _nameError = invalid;
       return const ScheduleStep.close();
@@ -687,11 +687,11 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
         );
 
   /// Câu của máy chủ khi từ chối tên nơi tự nhập; `null` là lỗi khác.
-  String? _customInvalid(Failure? failure) {
+  String? _customInvalid(Failure? failure, AppLocalizations l10n) {
     if (failure is! ApiFailure) return null;
     final field = failure.fieldErrors.where((e) => e.code == 'ITINERARY_CUSTOM_PLACE_INVALID').firstOrNull;
     if (field == null) return null;
-    return field.messageVi.isNotEmpty ? field.messageVi : failure.displayMessage ?? context.l10n.stateErrorMessage;
+    return field.messageVi.isNotEmpty ? field.messageVi : failure.displayMessage ?? l10n.stateErrorMessage;
   }
 
   String _message(Failure failure, AppLocalizations l10n) {
