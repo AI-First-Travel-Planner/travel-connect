@@ -638,8 +638,10 @@ void main() {
     expect(find.text(_vi.placeLodgingUnsupported), findsOneWidget);
     await _tap(tester, find.text(_vi.placePin));
     expect(find.text(_vi.placePinUnsupported), findsOneWidget);
-    await _tap(tester, find.text(_vi.placeManual));
-    expect(find.text(_vi.placeManualUnsupported), findsOneWidget);
+    // TASK-033 (§10.1, Sang duyệt 26/12): nút này nay mở tấm "Nhập thủ công", không còn báo chưa hỗ trợ.
+    await _tap(tester, find.byKey(const ValueKey('manual-footer')));
+    expect(find.byKey(const ValueKey('manual-name')), findsOneWidget);
+    await _tap(tester, find.text(_vi.manualBack));
     expect(server.calls.length, before);
     expect(_sheet18, findsOneWidget);
     expect(_sheet63m, findsNothing);

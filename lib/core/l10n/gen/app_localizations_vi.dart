@@ -394,8 +394,25 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chưa ghim vị trí được. Tính năng sẽ có ở bản sau.';
 
   @override
-  String get placeManualUnsupported =>
-      'Chưa nhập thủ công được. Tính năng sẽ có ở bản sau.';
+  String get manualBack => 'Quay lại tìm kiếm';
+
+  @override
+  String get manualNameLabel => 'Tên hoạt động';
+
+  @override
+  String get manualNameHint => 'Nhập tên hoạt động';
+
+  @override
+  String get manualChipWalk => 'Đi dạo';
+
+  @override
+  String get manualChipShop => 'Mua sắm';
+
+  @override
+  String get manualChipFriends => 'Gặp bạn bè';
+
+  @override
+  String get manualChooseTime => 'Chọn ngày và giờ';
 
   @override
   String get scheduleTitle => 'Thêm vào chuyến đi';

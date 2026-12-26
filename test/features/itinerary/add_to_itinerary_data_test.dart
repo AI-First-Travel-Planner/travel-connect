@@ -1,5 +1,6 @@
 // TASK-032 · TC-17 → TC-20, TC-31 và phần provider của TC-27: đọc `Place`, tìm nơi, bản nháp `PUT`, đối chiếu lần
 // lưu chưa rõ. Adapter HTTP và kho giả chỉ ở test.
+// TASK-033 · TC-14, TC-15, TC-18: `POST …/itinerary/activities` cho nơi tự nhập, đối chiếu theo tên.
 
 import 'dart:async';
 import 'dart:convert';
@@ -538,5 +539,223 @@ void main() {
       expect(container.read(itinerarySaveRepositoryProvider), isA<RemoteItineraryRepository>());
       expect(container.read(placeSearchRepositoryProvider), isA<RemoteItineraryRepository>());
     }
+  });
+
+  group('TASK-033 · nơi tự nhập', () {
+    const key = '01900000-0000-7000-8000-00000000aaaa';
+    final request = CustomActivityRequest(
+      itineraryVersion: 5,
+      name: 'Thăm nhà cô Ba',
+      kind: ActivityKind.attraction,
+      date: _d1,
+      startTime: 630,
+      endTime: 690,
+    );
+
+    ItineraryActivity custom(
+      String id,
+      String name,
+      DateTime date,
+      int start,
+      int end, {
+      PlaceOrigin? origin = PlaceOrigin.userManual,
+    }) => ItineraryActivity(
+      id: id,
+      version: 1,
+      position: 1,
+      kind: ActivityKind.attraction,
+      date: date,
+      startTime: start,
+      endTime: end,
+      durationMinutes: end - start,
+      place: ActivityPlace(
+        id: 'u-$id',
+        origin: origin ?? PlaceOrigin.unknown,
+        type: ActivityKind.attraction,
+        name: name,
+        destinationId: _destId,
+        openingHours: const OpeningHours(status: DataStatus.unknown),
+        price: const PlacePrice(status: DataStatus.unknown),
+      ),
+      isPinned: false,
+      warnings: const [],
+    );
+
+    Itinerary withCustom(ItineraryActivity a, {int version = 6}) {
+      final base = _itinerary();
+      return base.copyWith(
+        version: version,
+        days: [
+          base.days[0].copyWith(activities: [...base.days[0].activities, a]),
+          base.days[1],
+          base.days[2],
+        ],
+      );
+    }
+
+    test('TC-14: một POST tới §5.1, có Idempotency-Key, thân đúng, không có placeId và address', () async {
+      final (repo, adapter) = _remote(
+        (_) => _json({
+          'success': true,
+          'data': {
+            'itinerary': itineraryToDto(withCustom(custom('a-new', 'Thăm nhà cô Ba', _d1, 630, 690))).toJson(),
+            'changedActivityIds': ['a-new'],
+          },
+        }, status: 201),
+      );
+
+      await repo.add(_tripId, request, key);
+
+      final sent = adapter.requests.single;
+      expect(sent.method, 'POST');
+      expect(sent.path, '/api/app/v1/itinerary/trips/$_tripId/itinerary/activities');
+      expect(sent.headers[ApiHeaderInterceptor.idempotencyKeyHeader], key);
+      expect(sent.data, {
+        'itineraryVersion': 5,
+        'source': 'manual',
+        'custom': {'name': 'Thăm nhà cô Ba', 'kind': 'attraction', 'coordinates': null},
+        'date': '2026-12-25',
+        'startTime': '10:30',
+        'durationMinutes': 60,
+      });
+      final body = jsonEncode(sent.data);
+      expect(body, isNot(contains('placeId')));
+      expect(body, isNot(contains('address')));
+    });
+
+    test('TC-15: 201 có hoạt động user_manual → lịch mới, version 6', () async {
+      final (repo, _) = _remote(
+        (_) => _json({
+          'success': true,
+          'data': {'itinerary': itineraryToDto(withCustom(custom('a-new', 'Thăm nhà cô Ba', _d1, 630, 690))).toJson()},
+        }, status: 201),
+      );
+
+      final itinerary = ((await repo.add(_tripId, request, key)) as Ok<Itinerary>).value;
+
+      expect(itinerary.version, 6);
+      expect(itinerary.days[0].activities.last.place.origin, PlaceOrigin.userManual);
+    });
+
+    test('TC-15: thiếu itinerary → ServerFailure, không ném lỗi', () async {
+      final (repo, _) = _remote(
+        (_) => _json({
+          'success': true,
+          'data': {'changedActivityIds': <String>[]},
+        }, status: 201),
+      );
+
+      expect((await repo.add(_tripId, request, key) as Err).failure, isA<ServerFailure>());
+    });
+
+    test('kind của thân theo ActivityKind: dining, lodging; tour không lọt vào', () async {
+      final kinds = <Object?>[];
+      final (repo, _) = _remote((o) {
+        kinds.add(((o.data as Map)['custom'] as Map)['kind']);
+        return _json({'success': false, 'error': {'code': 'X'}}, status: 422);
+      });
+
+      for (final kind in [ActivityKind.dining, ActivityKind.lodging]) {
+        await repo.add(
+          _tripId,
+          CustomActivityRequest(
+            itineraryVersion: 5,
+            name: 'x',
+            kind: kind,
+            date: _d1,
+            startTime: 600,
+            endTime: 660,
+          ),
+          key,
+        );
+      }
+
+      expect(kinds, ['dining', 'lodging']);
+    });
+
+    test('409 COMMON_IDEMPOTENCY_IN_PROGRESS → ApiFailure đúng mã', () async {
+      final (repo, _) = _remote(
+        (_) => _json({
+          'success': false,
+          'error': {'code': 'COMMON_IDEMPOTENCY_IN_PROGRESS', 'messageVi': 'Đang xử lý.'},
+        }, status: 409),
+      );
+
+      expect(((await repo.add(_tripId, request, key) as Err).failure as ApiFailure).code,
+          'COMMON_IDEMPOTENCY_IN_PROGRESS');
+    });
+
+    group('TC-18 · đối chiếu theo tên', () {
+      final record = UnclearSave.on(
+        _itinerary(),
+        customName: 'Thăm nhà cô Ba',
+        placeName: 'Thăm nhà cô Ba',
+        date: _d1,
+        startTime: 630,
+        endTime: 690,
+      );
+
+      test('trùng đủ → đã lưu', () {
+        expect(record.checkAgainst(withCustom(custom('n', 'Thăm nhà cô Ba', _d1, 630, 690))), SaveCheck.saved);
+      });
+
+      test('trùng tên nhưng khác giờ → chưa lưu', () {
+        expect(
+          record.checkAgainst(withCustom(custom('n', 'Thăm nhà cô Ba', _d1, 660, 720))),
+          SaveCheck.superseded,
+        );
+      });
+
+      test('trùng tên và giờ nhưng origin catalog → chưa lưu', () {
+        expect(
+          record.checkAgainst(withCustom(custom('n', 'Thăm nhà cô Ba', _d1, 630, 690, origin: PlaceOrigin.catalog))),
+          SaveCheck.superseded,
+        );
+      });
+
+      test('trùng đủ nhưng id có trong lịch gốc → chưa lưu', () {
+        final base = withCustom(custom('n', 'Thăm nhà cô Ba', _d1, 630, 690), version: 5);
+        final again = UnclearSave.on(
+          base,
+          customName: 'Thăm nhà cô Ba',
+          placeName: 'Thăm nhà cô Ba',
+          date: _d1,
+          startTime: 630,
+          endTime: 690,
+        );
+
+        expect(again.checkAgainst(base), SaveCheck.pending);
+      });
+
+      test('tên máy chủ thừa khoảng trắng → đã lưu', () {
+        expect(record.checkAgainst(withCustom(custom('n', '  Thăm  nhà cô Ba ', _d1, 630, 690))), SaveCheck.saved);
+      });
+
+      test('origin vắng hoặc lạ → vẫn đã lưu', () {
+        expect(
+          record.checkAgainst(withCustom(custom('n', 'Thăm nhà cô Ba', _d1, 630, 690, origin: null))),
+          SaveCheck.saved,
+        );
+      });
+
+      test('khoá nơi tự nhập là tên đã gộp khoảng trắng; nơi có sẵn là placeId; hai loại không bằng nhau', () {
+        expect(PlaceKey.custom('  a   b '), PlaceKey.custom('a b'));
+        expect(PlaceKey.custom('p-1'), isNot(PlaceKey.catalog('p-1')));
+        expect(collapseSpaces('  Thăm \t nhà\n cô Ba '), 'Thăm nhà cô Ba');
+      });
+    });
+
+    test('COMMON_IDEMPOTENCY_IN_PROGRESS tính là chưa rõ kết quả, giữ bản ghi', () {
+      expect(isOutcomeUnknown(const ApiFailure(code: 'COMMON_IDEMPOTENCY_IN_PROGRESS')), isTrue);
+      expect(isOutcomeUnknown(const ApiFailure(code: 'ITINERARY_VERSION_CONFLICT')), isFalse);
+    });
+
+    test('provider: devOverrides và remoteOverrides gắn bản nối backend cho CustomActivityRepository', () {
+      for (final overrides in [devOverrides, remoteOverrides]) {
+        final container = ProviderContainer(overrides: overrides);
+        addTearDown(container.dispose);
+        expect(container.read(customActivityRepositoryProvider), isA<RemoteItineraryRepository>());
+      }
+    });
   });
 }

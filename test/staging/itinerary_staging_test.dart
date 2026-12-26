@@ -6,10 +6,13 @@
 // TASK-032 · TC-28: tìm nơi cần STAGING_ID_TOKEN. Ca ghi thử cần thêm
 //   --dart-define=STAGING_EDIT_TRIP_ID=<chuyến RIÊNG để ghi thử, có ít nhất một hoạt động cố định>
 // Chỉ ca ghi thử sửa lịch, và tự dọn. Chỉ dùng tài khoản dành cho test; biến không commit (§11 Q2).
+// TASK-033 · TC-26: thêm nơi tự nhập bằng `POST …/itinerary/activities`, cùng STAGING_EDIT_TRIP_ID. Chỉ chạy được khi
+//   backend đã có route (B-20); chưa có thì ca này đỏ, và PR của TASK-033 chưa được merge.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
+import 'package:travel_connect/core/network/uuid_v7.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_api.dart';
@@ -124,6 +127,69 @@ void main() {
         final after = _activities((await repo.load(_editTripId) as Ok<Itinerary>).value);
         expect(after, hasLength(old.length + 1));
         _expectSame(after, old);
+      });
+    },
+  );
+
+  group(
+    'ghi thử nơi tự nhập trên staging (TASK-033)',
+    skip: _baseUrl.isEmpty || _idToken.isEmpty || _editTripId.isEmpty
+        ? 'cần API_BASE_URL, STAGING_ID_TOKEN, STAGING_EDIT_TRIP_ID'
+        : null,
+    () {
+      test('TC-26: thêm nơi tự nhập rồi đọc lại thấy; thêm nơi có sẵn sau đó vẫn được', () async {
+        final repo = _repo(_idToken);
+        final before = (await repo.load(_editTripId) as Ok<Itinerary>).value;
+        final old = _activities(before);
+
+        // Dọn trước hết: ca hỏng giữa chừng vẫn trả lịch về như đầu.
+        addTearDown(() async {
+          final latest = (await repo.load(_editTripId) as Ok<Itinerary>).value;
+          final draft = ItinerarySaveDraft.from(latest);
+          final cleaned = ItinerarySaveDraft(
+            version: draft.version,
+            days: [
+              for (final day in draft.days)
+                DraftDay(
+                  date: day.date,
+                  activities: [
+                    for (final a in day.activities)
+                      if (old.containsKey(a.id)) a,
+                  ],
+                ),
+            ],
+          );
+          expect(await repo.saveActivities(_editTripId, cleaned), isA<Ok<Itinerary>>());
+        });
+
+        final day = before.days.first;
+        const name = 'Thăm nhà cô Ba (thử)';
+        final added = await repo.add(
+          _editTripId,
+          CustomActivityRequest(
+            itineraryVersion: before.version,
+            name: name,
+            kind: ActivityKind.attraction,
+            date: day.date,
+            startTime: 6 * 60,
+            endTime: 7 * 60,
+          ),
+          generateUuidV7(),
+        );
+
+        final afterAdd = (added as Ok<Itinerary>).value;
+        final custom = _activities(afterAdd).values.where((a) => !old.containsKey(a.id)).single;
+        expect(custom.place.name, name);
+        expect(custom.place.origin, PlaceOrigin.userManual);
+        expect(custom.place.id, isNotEmpty);
+        final reread = (await repo.load(_editTripId) as Ok<Itinerary>).value;
+        expect(_activities(reread).containsKey(custom.id), isTrue);
+
+        final places = (await repo.search(day.destinationId) as Ok<List<ActivityPlace>>).value;
+        final withPlace = ItinerarySaveDraft.from(
+          reread,
+        ).add(date: day.date, placeId: places.first.id, startTime: 8 * 60, endTime: 8 * 60 + 30);
+        expect(await repo.saveActivities(_editTripId, withPlace), isA<Ok<Itinerary>>());
       });
     },
   );

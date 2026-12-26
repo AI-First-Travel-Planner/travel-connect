@@ -10,16 +10,20 @@ import '../domain/itinerary_save.dart';
 /// tách trạng thái. `autoDispose`: mỗi lần mở RD-63 đọc lại, không giữ bản cũ giữa hai lần mở (§6 luật 6).
 final savedItineraryProvider = AsyncNotifierProvider.autoDispose.family<SavedItineraryController, Itinerary, String>(
   SavedItineraryController.new,
-  dependencies: [itineraryRepositoryProvider, itinerarySaveRepositoryProvider],
+  dependencies: [itineraryRepositoryProvider, itinerarySaveRepositoryProvider, customActivityRepositoryProvider],
 );
 
 /// Chuyến hoặc lịch không còn trên máy chủ: khác với lỗi tạm thời, màn không được giữ bản cũ.
 bool isItineraryGone(Failure failure) =>
     failure is ApiFailure && (failure.code == 'TRIP_NOT_FOUND' || failure.code == 'ITINERARY_NOT_FOUND');
 
-/// Mất mạng, hết thời gian chờ, 5xx: không biết máy chủ đã nhận `PUT` hay chưa.
+/// Mất mạng, hết thời gian chờ, 5xx: không biết máy chủ đã nhận `PUT` hay `POST` hay chưa. `409
+/// COMMON_IDEMPOTENCY_IN_PROGRESS` cũng vậy: lần gửi trước với cùng key còn đang xử lý, chưa phải thất bại.
 bool isOutcomeUnknown(Failure failure) =>
-    failure is OfflineFailure || failure is NetworkFailure || failure is ServerFailure;
+    failure is OfflineFailure ||
+    failure is NetworkFailure ||
+    failure is ServerFailure ||
+    (failure is ApiFailure && failure.code == 'COMMON_IDEMPOTENCY_IN_PROGRESS');
 
 class SavedItineraryController extends AsyncNotifier<Itinerary> {
   SavedItineraryController(this.tripId);
@@ -62,11 +66,19 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
     return result;
   }
 
-  /// Gửi [draft]; xong thì state là lịch trong phản hồi. Đang lưu dở thì lần gọi này bị bỏ qua (`null`).
+  /// Gửi [draft] bằng `PUT`; xong thì state là lịch trong phản hồi. Đang lưu dở thì lần gọi này bị bỏ qua (`null`).
   ///
   /// [unclear] được ghi **trước khi** gửi. `200` xoá mọi bản ghi; 4xx ở lần gửi đầu của thân đó xoá bản ghi của
   /// nó; kết quả chưa rõ, hoặc 4xx khi gửi lại (lần trước có thể đã vào), thì giữ.
-  Future<Result<Itinerary>?> save(ItinerarySaveDraft draft, {UnclearSave? unclear}) async {
+  Future<Result<Itinerary>?> save(ItinerarySaveDraft draft, {UnclearSave? unclear}) =>
+      _write(() => ref.read(itinerarySaveRepositoryProvider).saveActivities(tripId, draft), unclear);
+
+  /// Gửi [request] bằng `POST` với [idempotencyKey] (TASK-033). Dùng chung chốt "đang lưu" và cách ghi bản ghi chưa
+  /// rõ với [save]: hai đường không chạy song song.
+  Future<Result<Itinerary>?> addCustom(CustomActivityRequest request, String idempotencyKey, {UnclearSave? unclear}) =>
+      _write(() => ref.read(customActivityRepositoryProvider).add(tripId, request, idempotencyKey), unclear);
+
+  Future<Result<Itinerary>?> _write(Future<Result<Itinerary>> Function() send, UnclearSave? unclear) async {
     if (_saving) return null;
     _saving = true;
     final records = ref.read(unclearSavesProvider(tripId).notifier);
@@ -74,7 +86,7 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
     if (unclear != null) records.add(unclear);
     final session = records.session;
     try {
-      final result = await ref.read(itinerarySaveRepositoryProvider).saveActivities(tripId, draft);
+      final result = await send();
       switch (result) {
         case Ok(:final value):
           if (records.session == session) records.clear();
@@ -179,10 +191,9 @@ class ItineraryNotice extends Notifier<PendingNotices> {
 
   void stillUnclear(UnclearSave record) => state = (confirmed: state.confirmed, unclear: record);
 
-  /// Lần lưu của [placeId] còn thấy trong [current] mà người dùng chưa được báo.
-  UnclearSave? untold(String placeId, Itinerary current) => state.confirmed
-      .where((r) => r.placeId == placeId && r.checkAgainst(current) == SaveCheck.saved)
-      .lastOrNull;
+  /// Lần lưu của [key] còn thấy trong [current] mà người dùng chưa được báo.
+  UnclearSave? untold(PlaceKey key, Itinerary current) =>
+      state.confirmed.where((r) => r.key == key && r.checkAgainst(current) == SaveCheck.saved).lastOrNull;
 
   /// Lấy ra và xoá câu kế tiếp: lần đã vào lịch trước, rồi tới lần còn chưa rõ.
   SaveNotice? take() {

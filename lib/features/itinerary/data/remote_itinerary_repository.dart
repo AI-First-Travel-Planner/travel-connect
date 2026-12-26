@@ -9,7 +9,8 @@ import 'itinerary_mapper.dart';
 /// Lịch trình đã lưu trên `travel-backend`. Lỗi giữ nguyên `Failure` của `ApiClient`.
 /// Backend chưa có route sửa theo thao tác (B-13): mọi hàm sửa của [ItineraryRepository] trả [UnsupportedFailure],
 /// không gọi mạng (TASK-051 FR-T051-5). Ghi lịch đi đường `PUT` cả danh sách của [ItinerarySaveRepository].
-class RemoteItineraryRepository implements ItineraryRepository, ItinerarySaveRepository, PlaceSearchRepository {
+class RemoteItineraryRepository
+    implements ItineraryRepository, ItinerarySaveRepository, PlaceSearchRepository, CustomActivityRepository {
   const RemoteItineraryRepository({required this._api});
 
   final ItineraryApi _api;
@@ -22,6 +23,10 @@ class RemoteItineraryRepository implements ItineraryRepository, ItinerarySaveRep
   @override
   Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) =>
       _api.putActivities(tripId, draft.toJson());
+
+  @override
+  Future<Result<Itinerary>> add(String tripId, CustomActivityRequest request, String idempotencyKey) =>
+      _api.postActivity(tripId, request.toJson(), idempotencyKey: idempotencyKey);
 
   @override
   Future<Result<List<ActivityPlace>>> search(String destinationId, {ActivityKind? type, String? q}) =>

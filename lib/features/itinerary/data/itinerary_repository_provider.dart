@@ -18,6 +18,11 @@ final placeSearchRepositoryProvider = Provider<PlaceSearchRepository>(
   (ref) => throw UnimplementedError('placeSearchRepositoryProvider chưa được override'),
 );
 
+/// Thêm nơi tự nhập bằng `POST` (TASK-033), gắn ở `data_overrides.dart`.
+final customActivityRepositoryProvider = Provider<CustomActivityRepository>(
+  (ref) => throw UnimplementedError('customActivityRepositoryProvider chưa được override'),
+);
+
 /// Lịch của chuyến chưa lên máy chủ (chuyến trong `AppState`). `null` khi chỉ có chuyến mẫu.
 /// `app.dart` override trong `ProviderScope` con cùng [itineraryRepositoryProvider] để bản giả đọc đúng nguồn.
 final localItinerarySourceProvider = Provider<LocalItinerarySource?>(

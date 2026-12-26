@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/uuid_v7.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../data/itinerary_repository_provider.dart';
@@ -36,34 +37,67 @@ class RecentPlaceSearches extends Notifier<List<String>> {
   void clear() => state = const [];
 }
 
-/// Lựa chọn trong tấm "Thêm vào chuyến đi".
+/// Lựa chọn trong tấm "Thêm vào chuyến đi": một nơi có sẵn ([AddChoice.catalog]) hoặc nơi tự nhập
+/// ([AddChoice.custom]).
 class AddChoice {
-  const AddChoice({
-    required this.placeId,
+  const AddChoice.catalog({
+    required String this.placeId,
     required this.placeName,
     required this.date,
     required this.startTime,
     required this.endTime,
-  });
+  }) : customName = null,
+       customKind = null;
 
-  final String placeId;
+  /// [name] đã cắt hai đầu và gộp khoảng trắng; [kind] theo chip đang chọn ở RD-18.
+  const AddChoice.custom({
+    required String name,
+    required ActivityKind kind,
+    required this.date,
+    required this.startTime,
+    required this.endTime,
+  }) : placeId = null,
+       customName = name,
+       customKind = kind,
+       placeName = name;
+
+  final String? placeId;
+  final String? customName;
+  final ActivityKind? customKind;
   final String placeName;
   final DateTime date;
   final int startTime;
   final int endTime;
 
+  PlaceKey get key => placeId != null ? PlaceKey.catalog(placeId!) : PlaceKey.custom(customName!);
+
   bool matches(UnclearSave record) =>
-      placeId == record.placeId &&
-      isSameDate(date, record.date) &&
-      startTime == record.startTime &&
-      endTime == record.endTime;
+      key == record.key && isSameDate(date, record.date) && startTime == record.startTime && endTime == record.endTime;
 }
 
-/// Thân đã gửi, giữ để "Thử lại" gửi đúng nó.
-class PendingPut {
-  const PendingPut(this.draft, this.record);
+/// Thân đã gửi: cả danh sách bằng `PUT`, hoặc một nơi tự nhập bằng `POST` kèm `Idempotency-Key`.
+sealed class SendBody {
+  const SendBody();
+}
+
+final class PutBody extends SendBody {
+  const PutBody(this.draft);
 
   final ItinerarySaveDraft draft;
+}
+
+final class PostBody extends SendBody {
+  const PostBody(this.request, this.idempotencyKey);
+
+  final CustomActivityRequest request;
+  final String idempotencyKey;
+}
+
+/// Thân đã gửi, giữ để "Thử lại" gửi đúng nó (đúng key với `POST`).
+class PendingPut {
+  const PendingPut(this.body, this.record);
+
+  final SendBody body;
   final UnclearSave record;
 }
 
@@ -115,15 +149,15 @@ class AddToItinerary {
 
   List<UnclearSave> get _records => _ref.read(unclearSavesProvider(tripId));
 
-  UnclearSave? _untold(String placeId, Itinerary current) =>
-      _ref.read(itineraryNoticeProvider(tripId).notifier).untold(placeId, current);
+  UnclearSave? _untold(PlaceKey key, Itinerary current) =>
+      _ref.read(itineraryNoticeProvider(tripId).notifier).untold(key, current);
 
   /// Một lần bấm "Thêm vào chuyến đi".
   Future<AddOutcome> add(AddChoice choice, {required bool Function() isOpen, required void Function() onSending}) =>
       _alive(() async {
         // Đã vào lịch mà người dùng chưa được báo: coi là đã thêm, báo thay vì gửi lần nữa.
         final shown = _ref.read(savedItineraryProvider(tripId)).value;
-        final untold = shown == null ? null : _untold(choice.placeId, shown);
+        final untold = shown == null ? null : _untold(choice.key, shown);
         if (untold != null) return AddDone(untold, asChosen: choice.matches(untold));
 
         final Itinerary current;
@@ -132,7 +166,7 @@ class AddToItinerary {
             case Err(:final failure):
               return _readFailed(failure);
             case Ok(value: final read):
-              final done = _savedFor(read.saved, choice.placeId);
+              final done = _savedFor(read.saved, choice.key);
               if (done != null) return AddDone(done, asChosen: choice.matches(done));
               if (!isOpen()) return const AddStay();
               current = read.current;
@@ -147,37 +181,53 @@ class AddToItinerary {
         // Ngày đang chọn không còn sau khi đọc lại: tấm đã đổi sang ngày khác, người dùng chọn lại.
         if (!current.days.any((d) => isSameDate(d.date, choice.date))) return const AddStay();
 
+        final record = UnclearSave.on(
+          current,
+          placeId: choice.placeId,
+          customName: choice.customName,
+          placeName: choice.placeName,
+          date: choice.date,
+          startTime: choice.startTime,
+          endTime: choice.endTime,
+        );
+        // Mỗi thân mới một key mới; "Thử lại" giữ nguyên PendingPut nên giữ key (NFR-13).
         final put = PendingPut(
-          ItinerarySaveDraft.from(current).add(
-            date: choice.date,
-            placeId: choice.placeId,
-            startTime: choice.startTime,
-            endTime: choice.endTime,
-          ),
-          UnclearSave.on(
-            current,
-            placeId: choice.placeId,
-            placeName: choice.placeName,
-            date: choice.date,
-            startTime: choice.startTime,
-            endTime: choice.endTime,
-          ),
+          choice.customName == null
+              ? PutBody(
+                  ItinerarySaveDraft.from(current).add(
+                    date: choice.date,
+                    placeId: choice.placeId!,
+                    startTime: choice.startTime,
+                    endTime: choice.endTime,
+                  ),
+                )
+              : PostBody(
+                  CustomActivityRequest(
+                    itineraryVersion: current.version,
+                    name: choice.customName!,
+                    kind: choice.customKind!,
+                    date: choice.date,
+                    startTime: choice.startTime,
+                    endTime: choice.endTime,
+                  ),
+                  generateUuidV7(),
+                ),
+          record,
         );
         onSending();
         return _send(put, choice, again: false);
       });
 
   /// "Thử lại": gửi đúng thân cũ, cùng `version`, nên máy chủ nhận nhiều nhất một lần.
-  Future<AddOutcome> retry(PendingPut put, AddChoice choice, {required void Function() onSending}) =>
-      _alive(() async {
-        final held = _ref.read(savedItineraryProvider(tripId)).value;
-        // Lần đọc khác đã thấy nó vào lịch: không gửi nữa.
-        if (!_records.contains(put.record) && held != null && put.record.checkAgainst(held) == SaveCheck.saved) {
-          return AddDone(put.record, asChosen: choice.matches(put.record));
-        }
-        onSending();
-        return _send(put, choice, again: true);
-      });
+  Future<AddOutcome> retry(PendingPut put, AddChoice choice, {required void Function() onSending}) => _alive(() async {
+    final held = _ref.read(savedItineraryProvider(tripId)).value;
+    // Lần đọc khác đã thấy nó vào lịch: không gửi nữa.
+    if (!_records.contains(put.record) && held != null && put.record.checkAgainst(held) == SaveCheck.saved) {
+      return AddDone(put.record, asChosen: choice.matches(put.record));
+    }
+    onSending();
+    return _send(put, choice, again: true);
+  });
 
   /// "Tải lại" trong tấm: chỉ đọc và đối chiếu.
   Future<AddOutcome> reload(AddChoice choice) => _alive(() async {
@@ -185,33 +235,37 @@ class AddToItinerary {
       case Err(:final failure):
         return _readFailed(failure);
       case Ok(:final value):
-        final done = _savedFor(value.saved, choice.placeId) ?? _untold(choice.placeId, value.current);
+        final done = _savedFor(value.saved, choice.key) ?? _untold(choice.key, value.current);
         return done == null ? const AddStay() : AddDone(done, asChosen: choice.matches(done));
     }
   });
 
-  /// Tấm của [placeId] vừa đóng; `null` là không có gì để báo.
-  Future<AddOutcome?> sheetClosed(String placeId, AddChoice? choice) async {
+  /// Tấm của [key] vừa đóng; `null` là không có gì để báo.
+  Future<AddOutcome?> sheetClosed(PlaceKey key, AddChoice? choice) async {
     final records = _records;
     if (records.isEmpty) return null;
     return _alive(() async {
       switch (await _check()) {
         case Err(:final failure):
           if (isItineraryGone(failure)) return const AddGone();
-          return AddStay(
-            failure: failure,
-            action: AddAction.reload,
-            record: _savedFor(records, placeId) ?? records.last,
-          );
+          return AddStay(failure: failure, action: AddAction.reload, record: _savedFor(records, key) ?? records.last);
         case Ok(:final value):
-          final done = _savedFor(value.saved, placeId) ?? value.saved.lastOrNull;
+          final done = _savedFor(value.saved, key) ?? value.saved.lastOrNull;
           return done == null ? null : AddDone(done, asChosen: choice != null && choice.matches(done));
       }
     });
   }
 
   Future<AddOutcome> _send(PendingPut put, AddChoice choice, {required bool again}) async {
-    final result = await _controller.save(put.draft, unclear: put.record);
+    final body = put.body;
+    final result = switch (body) {
+      PutBody(:final draft) => await _controller.save(draft, unclear: put.record),
+      PostBody(:final request, :final idempotencyKey) => await _controller.addCustom(
+        request,
+        idempotencyKey,
+        unclear: put.record,
+      ),
+    };
     switch (result) {
       case null:
         return const AddStay();
@@ -229,7 +283,7 @@ class AddToItinerary {
             case Err(failure: final readFailure):
               return _readFailed(readFailure);
             case Ok(:final value):
-              final done = _savedFor(value.saved, choice.placeId);
+              final done = _savedFor(value.saved, choice.key);
               if (done != null) return AddDone(done, asChosen: choice.matches(done));
           }
         }
@@ -256,8 +310,7 @@ class AddToItinerary {
     }
   }
 
-  UnclearSave? _savedFor(List<UnclearSave> records, String placeId) =>
-      records.where((r) => r.placeId == placeId).lastOrNull;
+  UnclearSave? _savedFor(List<UnclearSave> records, PlaceKey key) => records.where((r) => r.key == key).lastOrNull;
 
   AddOutcome _readFailed(Failure failure) =>
       isItineraryGone(failure) ? const AddGone() : AddStay(failure: failure, action: AddAction.reload);
