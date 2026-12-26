@@ -125,6 +125,17 @@ void main() {
     expect(tileRequests, isEmpty);
   });
 
+  for (final code in [401, 404, 500]) {
+    test('TC-48 kiểu bản đồ trả $code thì unavailable, không hỏi ô', () async {
+      styleStatus = code;
+
+      final (status, _) = await run();
+
+      expect(status, MapKeyStatus.unavailable);
+      expect(tileRequests, isEmpty);
+    });
+  }
+
   test('TC-48 kiểu bản đồ không phải JSON thì unavailable', () async {
     styleBody = '<html>không phải JSON</html>';
 

@@ -20,8 +20,10 @@ typedef MapKeyProber = Future<MapKeyStatus> Function(String key);
 const vietmapStyleUrlTemplate =
     'https://maps.vietmap.vn/maps/styles/tm/style.json?apikey={key}';
 
-String vietmapStyleUrl(String key) =>
-    vietmapStyleUrlTemplate.replaceFirst('{key}', key);
+String vietmapStyleUrl(String key) => vietmapStyleUrlTemplate.replaceFirst(
+  '{key}',
+  Uri.encodeQueryComponent(key),
+);
 
 /// Ô cố định dùng để thử khoá.
 const _probeTile = (z: 5, x: 25, y: 14);
@@ -43,7 +45,9 @@ class MapKeyProbe {
   Future<MapKeyStatus> check(String key) async {
     final client = HttpClient()..connectionTimeout = timeout;
     try {
-      final styleUrl = Uri.parse(styleUrlTemplate.replaceFirst('{key}', key));
+      final styleUrl = Uri.parse(
+        styleUrlTemplate.replaceFirst('{key}', Uri.encodeQueryComponent(key)),
+      );
       final style = await _get(client, styleUrl, readBody: true);
       if (style.status != 200) {
         return MapKeyStatus.unavailable;
@@ -58,7 +62,7 @@ class MapKeyProbe {
           .replaceAll('{x}', '${_probeTile.x}')
           .replaceAll('{y}', '${_probeTile.y}');
       final uri = Uri.tryParse(tileUrl);
-      if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) {
+      if (uri == null || !_isAllowedScheme(uri)) {
         return MapKeyStatus.unavailable;
       }
 
@@ -78,19 +82,34 @@ class MapKeyProbe {
     }
   }
 
+  /// Một hạn chót cho cả yêu cầu (kết nối, tiêu đề, thân), không cho từng pha. Quá giờ thì ném `TimeoutException`
+  /// và `check` đóng kết nối ngay.
   Future<({int status, String body})> _get(
     HttpClient client,
     Uri uri, {
     required bool readBody,
-  }) async {
-    final request = await client.getUrl(uri).timeout(timeout);
-    final response = await request.close().timeout(timeout);
-    if (!readBody) {
-      await response.drain<void>().timeout(timeout);
-      return (status: response.statusCode, body: '');
+  }) {
+    return (() async {
+      final request = await client.getUrl(uri);
+      final response = await request.close();
+      if (!readBody) {
+        await response.drain<void>();
+        return (status: response.statusCode, body: '');
+      }
+      final body = await response.transform(utf8.decoder).join();
+      return (status: response.statusCode, body: body);
+    })().timeout(timeout);
+  }
+
+  /// Mẫu URL ô đến từ máy chủ nên chỉ nhận `https`; `http` chỉ cho vòng lặp cục bộ (máy chủ giả trong test).
+  bool _isAllowedScheme(Uri uri) {
+    if (uri.isScheme('https')) {
+      return true;
     }
-    final body = await response.transform(utf8.decoder).join().timeout(timeout);
-    return (status: response.statusCode, body: body);
+    return uri.isScheme('http') &&
+        (uri.host == '127.0.0.1' ||
+            uri.host == 'localhost' ||
+            uri.host == '::1');
   }
 
   /// Mẫu URL ô của nguồn vector đầu tiên có `tiles`.

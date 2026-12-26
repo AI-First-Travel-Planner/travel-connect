@@ -42,12 +42,14 @@ class _VietmapViewState extends State<_VietmapView> {
   @override
   void didUpdateWidget(_VietmapView old) {
     super.didUpdateWidget(old);
-    if (!_ready) return;
+    // Chặn theo `_styleHandled`, không theo `_ready`: `_drawing` đã nối tiếp các lần vẽ nên lần đổi giữa chừng không mất.
+    if (!_styleHandled) return;
     if (!listEquals(old.args.routes, widget.args.routes)) _redrawRoutes();
   }
 
   @override
   void dispose() {
+    _facade?.disposed = true;
     _controller = null;
     super.dispose();
   }
@@ -66,22 +68,35 @@ class _VietmapViewState extends State<_VietmapView> {
   Future<void> _redrawRoutes() {
     // Nối tiếp các lần vẽ để lần đổi sau luôn xoá đúng cái của lần trước.
     return _drawing = _drawing.then((_) async {
-      final controller = _controller;
-      if (controller == null || !mounted) return;
-      if (_lines.isNotEmpty) await controller.removePolylines(_lines);
-      final colors = AppColors.mapDay;
-      final options = [
-        for (final route in widget.args.routes)
-          PolylineOptions(
-            geometry: [for (final p in route.points) _toLatLng(p)],
-            polylineColor: colors[route.colorIndex % colors.length],
-            polylineWidth: 5,
-          ),
-      ];
-      _lines = options.isEmpty
-          ? const []
-          : await controller.addPolylines(options);
+      try {
+        await _drawRoutes();
+      } catch (_) {
+        // Plugin dựng lại bộ quản lý tuyến mỗi lần SDK nạp kiểu bản đồ, trong lúc đó gọi vẽ có thể ném lỗi.
+        // Lỗi vẽ tuyến không được làm hỏng chuỗi vẽ, chặn ghim hiện hay chặn `onReady`.
+        // Không ghi nội dung lỗi vì có thể chứa URL kèm khoá.
+        _lines = const [];
+      }
     });
+  }
+
+  Future<void> _drawRoutes() async {
+    final controller = _controller;
+    if (controller == null || !mounted) return;
+    if (_lines.isNotEmpty) await controller.removePolylines(_lines);
+    if (!mounted) return;
+    final colors = AppColors.mapDay;
+    final options = [
+      for (final route in widget.args.routes)
+        PolylineOptions(
+          geometry: [for (final p in route.points) _toLatLng(p)],
+          polylineColor: colors[route.colorIndex % colors.length],
+          polylineWidth: 5,
+        ),
+    ];
+    final drawn = options.isEmpty
+        ? const <Line>[]
+        : await controller.addPolylines(options);
+    _lines = mounted ? drawn : const [];
   }
 
   @override
@@ -97,9 +112,11 @@ class _VietmapViewState extends State<_VietmapView> {
           reduceMotion: reduceMotion,
         );
         final controller = _controller;
-        // Ghim đang chọn nằm trên cùng.
-        final pins = [...args.pins]
-          ..sort((a, b) => (a.selected ? 1 : 0).compareTo(b.selected ? 1 : 0));
+        // Ghim đang chọn nằm trên cùng; hai danh sách để thứ tự giữa các ghim cùng trạng thái ổn định.
+        final pins = [
+          ...args.pins.where((p) => !p.selected),
+          ...args.pins.where((p) => p.selected),
+        ];
         return Stack(
           children: [
             VietmapGL(
@@ -154,6 +171,9 @@ class _VietmapAppMapController implements AppMapController {
   double _dpr = 1;
   bool _reduceMotion = false;
 
+  /// Bản đồ đã bị gỡ: màn còn giữ controller mà gọi vào thì không làm gì.
+  bool disposed = false;
+
   void update({
     required Size size,
     required double dpr,
@@ -166,7 +186,7 @@ class _VietmapAppMapController implements AppMapController {
 
   @override
   Future<void> fitAll(List<MapLatLng> points, MapInsets insets) async {
-    if (points.isEmpty) return;
+    if (points.isEmpty || disposed) return;
     var south = points.first.lat, north = points.first.lat;
     var west = points.first.lng, east = points.first.lng;
     for (final p in points) {
@@ -197,7 +217,7 @@ class _VietmapAppMapController implements AppMapController {
 
   @override
   Future<bool> isVisible(MapLatLng point, MapInsets insets) async {
-    if (_size.isEmpty) return false;
+    if (_size.isEmpty || disposed) return false;
     final pixel = await _controller.toScreenLocation(_toLatLng(point));
     // SDK trả điểm ảnh của máy; đổi về dp để so với vùng không bị che.
     final x = pixel.x / _dpr;
@@ -209,8 +229,10 @@ class _VietmapAppMapController implements AppMapController {
   }
 
   @override
-  Future<void> ensureVisible(MapLatLng point, MapInsets insets) =>
-      _move(CameraUpdate.newLatLng(_toLatLng(point)));
+  Future<void> ensureVisible(MapLatLng point, MapInsets insets) async {
+    if (disposed) return;
+    await _move(CameraUpdate.newLatLng(_toLatLng(point)));
+  }
 
   Future<void> _move(CameraUpdate update) async {
     if (_reduceMotion) {

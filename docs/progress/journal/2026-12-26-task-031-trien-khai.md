@@ -18,3 +18,16 @@
 - K2 (a)–(g), AC-22 (logcat bản release không có `apikey=`): luật `-assumenosideeffects` chỉ có hiệu lực nếu R8 tối ưu; chưa biết.
 - K3 dung lượng (arm64 trước và sau): chưa đo. Bản staging release gộp mọi ABI là 101,6 MB, không so được với số của bản thử.
 - `ensureVisible` hiện chỉ canh camera tới điểm, chưa bù vùng bị che; `isVisible` đổi toạ độ SDK (điểm ảnh) sang dp bằng `devicePixelRatio`. Cả hai chưa kiểm trên máy thật.
+
+## Review (agent `reviewer`, lần 1): CHANGES REQUESTED, không có BLOCKER trong mã
+Đã sửa: M1 (vẽ tuyến không còn làm hỏng chuỗi vẽ hay chặn ghim, `onReady`), cập nhật tuyến giữa chừng không mất, probe một hạn chót mỗi yêu cầu và mã hoá khoá trong URL, chỉ nhận `https` (cùng `http` vòng lặp cục bộ cho test), facade bỏ qua lời gọi sau khi bản đồ gỡ, thứ tự ghim ổn định; thêm test kiểu bản đồ trả 401/404/500 và kết quả kiểm khoá đến sau khi màn gỡ.
+Còn mở, cần chốt:
+- **M2**: luật R8 chỉ gỡ `Log.v`, `Log.d`. Nếu K2 (b) thấy `apikey=` ở ca khoá sai hoặc mất mạng thì đường là thêm `i(...)`, `w(...)`; phiếu A5 cấm tự đổi cách nên chờ Sang.
+- **M3**: plugin dựng lại bộ quản lý tuyến mỗi lần SDK nạp kiểu bản đồ, mà phiếu FR-T031-5 nói vẽ đúng một lần cho mỗi lần dựng. Sau khi bật rồi tắt chế độ máy bay (K2 d) tuyến có thể mất mà ghim còn. Đề xuất: ở các lần nạp sau vẽ lại tuyến, `onReady` vẫn một lần. Cần Sang chốt vì đổi chữ phiếu.
+- Test của `vietmap_app_map.dart` ở 0%: lớp ghi lời gọi bỏ qua cổng "một lần", chỉ K2 mới chứng minh.
+
+## Danh sách cho người khai Data safety (FR-T031-3)
+- Gửi tới Vietmap (`maps.vietmap.vn`): yêu cầu kiểu bản đồ và ô bản đồ của vùng đang xem, kèm khoá `public tile`; địa chỉ IP của máy. Không gửi tài khoản, `tripId`, tên nơi.
+- Nội dung gói tin của SDK **chưa xác nhận** (chưa bắt được); danh sách tên máy chủ từ K2 (c) chưa có. Không khai theo suy đoán.
+- Hai yêu cầu kiểm khoá mỗi phiên (kiểu bản đồ, ô `5/25/14`) cũng đi tới Vietmap.
+- SDK native khai OpenGL ES 2.0 bắt buộc; `android.hardware.wifi` `required=false`.

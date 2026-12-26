@@ -298,6 +298,23 @@ void main() {
   );
 
   testWidgets(
+    'kết quả kiểm khoá đến sau khi màn đã gỡ: không dựng, không ngoại lệ',
+    (tester) async {
+      final probe = PendingProbe();
+      final map = RecordingAppMap(prober: probe.call);
+
+      await tester.pumpWidget(_host(map));
+      await tester.pump();
+      await tester.pumpWidget(_host(map, showMap: false));
+      probe.complete(MapKeyStatus.ok);
+      await tester.pump();
+
+      expect(map.mounts, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'TC-54 ghim: vùng chạm ≥48, nhãn trình đọc màn hình, chạm gọi onPinTap với đúng id',
     (tester) async {
       final taps = <String>[];
