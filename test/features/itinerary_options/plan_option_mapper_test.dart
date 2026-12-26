@@ -2,6 +2,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/core/shared/trip_cost/domain/cost_estimate.dart';
 import 'package:travel_connect/features/itinerary_options/data/dto/plan_option_dto.dart';
 import 'package:travel_connect/features/itinerary_options/data/plan_option_mapper.dart';
 
@@ -62,6 +63,75 @@ Map<String, dynamic> _option({
     ...cost,
   },
 };
+
+const _sources = [
+  {'name': 'Nguồn dữ liệu địa điểm', 'updatedAt': '2026-10-20T00:00:00Z'},
+];
+
+Map<String, dynamic> _group(String category, int? amount, String status, {bool top = false}) => {
+  'category': category,
+  'amountVnd': amount,
+  'status': status,
+  'basedOnTopChoice': top,
+  'sources': category == 'parking' ? <Object?>[] : _sources,
+};
+
+Map<String, dynamic> _eatery(int rank, String name) => {
+  'rank': rank,
+  'isUsedForCost': rank == 1,
+  'place': {
+    'id': 'e-$name',
+    'name': name,
+    'price': {'amountVnd': 80000, 'status': 'known', 'unit': 'per_person'},
+  },
+  'distance': {'meters': null, 'status': 'unknown'},
+};
+
+/// Ví dụ §3.8 (sáu nhóm, tổng 6.237.000), ba quán ở ngày 1 gửi lệch thứ tự, chỗ ở của một điểm đến, ba ngày.
+Map<String, dynamic> _stayOption({bool withExtras = true}) {
+  final json = _option(cost: {'isIncomplete': true, 'notIncluded': ['attraction_tickets']});
+  Map<String, dynamic> day(int index, {List<Object?> dining = const []}) => {
+    'date': '2026-12-0$index',
+    'dayIndex': index,
+    'destinationId': 'dest-1',
+    'activities': <Object?>[],
+    if (withExtras) 'diningOptions': dining,
+  };
+  json['days'] = [
+    day(1, dining: [_eatery(2, 'Quán B'), _eatery(1, 'Quán A'), _eatery(3, 'Quán C')]),
+    day(2),
+    day(3),
+  ];
+  json['calendarDays'] = 3;
+  if (withExtras) {
+    (json['costEstimate'] as Map<String, dynamic>)['categories'] = [
+      _group('lodging', 2400000, 'known', top: true),
+      _group('dining', 2160000, 'known', top: true),
+      _group('attraction_tickets', 360000, 'partial'),
+      _group('transport', 750000, 'known'),
+      _group('parking', null, 'not_applicable'),
+      _group('contingency', 567000, 'known'),
+    ];
+    json['lodgingOptions'] = [
+      {
+        'destinationId': 'dest-1',
+        'choices': [
+          {
+            'rank': 1,
+            'isUsedForCost': true,
+            'place': {
+              'id': 'l-1',
+              'name': 'Khách sạn C',
+              'price': {'amountVnd': 600000, 'status': 'known', 'unit': 'per_room_night'},
+            },
+            'distance': {'meters': null, 'status': 'unknown'},
+          },
+        ],
+      },
+    ];
+  }
+  return json;
+}
 
 PlanOption _map(Map<String, dynamic> json) => PlanOptionDto.fromJson(json).toPlanOption();
 
@@ -146,5 +216,46 @@ void main() {
     expect(option.isAlternative, isFalse);
     expect(option.violations.single.type, PlanViolationType.unknown);
     expect(option.violations.single.placeName, isNull);
+  });
+
+  // TASK-097
+  test('TASK-097 TC-01: ví dụ §3.8 → tổng 6.237.000, sáu nhóm; chỗ ở ngày 1, 2, không có ở ngày 3; quán đúng hạng', () {
+    final option = _map(_stayOption());
+
+    final cost = option.costEstimate!;
+    expect(cost.totalVnd, 6237000);
+    expect(cost.budgetVnd, 10000000);
+    expect(cost.groups.map((g) => g.category), [
+      CostCategory.transport,
+      CostCategory.lodging,
+      CostCategory.dining,
+      CostCategory.attractionTickets,
+      CostCategory.parking,
+      CostCategory.contingency,
+    ]);
+    expect(cost.groups.firstWhere((g) => g.category == CostCategory.attractionTickets).status, CostStatus.partial);
+    expect(cost.groups.firstWhere((g) => g.category == CostCategory.lodging).amountVnd, 2400000);
+    // Số trên thẻ RD-62 vẫn là số cũ.
+    expect(option.estimatedCost, 6237000);
+
+    expect(option.days, hasLength(3));
+    expect(option.days[0].dining.map((c) => c.name), ['Quán A', 'Quán B', 'Quán C']);
+    expect(option.days[1].dining, isEmpty);
+    expect(option.days[0].lodging!.map((c) => c.name), ['Khách sạn C']);
+    expect(option.days[1].lodging!.map((c) => c.name), ['Khách sạn C']);
+    expect(option.days[2].lodging, isNull);
+  });
+
+  test('TASK-097 TC-02: thiếu categories, diningOptions, lodgingOptions → vẫn đọc được, tổng còn nguyên', () {
+    final option = _map(_stayOption(withExtras: false));
+
+    expect(option.estimatedCost, 6237000);
+    expect(option.costEstimate!.totalVnd, 6237000);
+    expect(option.costEstimate!.groups, isEmpty);
+    expect(option.days.every((d) => d.dining.isEmpty), isTrue);
+    // Chưa có lựa chọn thì "Chỗ ở: chưa xác định" (danh sách rỗng), riêng ngày cuối không có dòng.
+    expect(option.days[0].lodging, isEmpty);
+    expect(option.days[1].lodging, isEmpty);
+    expect(option.days[2].lodging, isNull);
   });
 }
