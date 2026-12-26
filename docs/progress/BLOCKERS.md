@@ -5,10 +5,11 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-21 | DEC | 26/12 | Bình luận mở cả 3 bản (TASK-110) trái `community-api` §1.3 tới khi có CR hoặc contract quản trị (ESC-006) | Mọi track Google Play | Sang | Mở · không đóng cùng B-17 |
 | B-20 | EXT | 26/12 | Staging chưa lưu được nơi tự nhập, nơi ghim. Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md` | TASK-033, 107 | Sang + Backend | Mở · travel-backend issue #117 · 26/12 Sang chốt merge TASK-033 trước, handoff Backend xử lý sau; ca staging TC-26 đỏ tới khi có route |
 | B-19 | EXT | 25/12 | Staging chưa có góp ý, bốn công tắc thông báo, lời mời và yêu cầu, ghi nhớ La Cà, đóng góp địa điểm. Handoff: `cr-drafts/HANDOFF-backend-cai-dat.md` | Các dòng bị ẩn ở RD-39, RD-47 | Sang + Backend | Mở · chờ Sang duyệt handoff |
 | B-18 | EXT | 25/12 | ESCALATION: `itinerary-api.md` §3.8 `categories[]` thiếu từng khoản và số khoản thiếu; `DiningOption` thiếu khoảng cách tới nơi trong ngày | AC-LT-33.2 (RD-64), dòng quán (TASK-096) | Sang + Backend | Mở · TASK-095 §11 G1 |
-| B-17 | DEC | 24/12 | Bốn màn cộng đồng (RD-60, 09, 08, 10) hiện người và bài mẫu ở mọi bản, kể cả prod (TASK-089). Handoff: `cr-drafts/HANDOFF-backend-cong-dong.md` | Phát hành Google Play | Sang | Mở · nối backend hoặc ẩn tab trước khi phát hành |
+| B-17 | DEC | 24/12 | Cộng đồng (RD-60, 09, 08, 10) dùng bài mẫu. Nối ở TASK-108→113; điều kiện bình luận xem B-21 | Phát hành Play | Sang | Mở · journal 26/12 |
 | B-16 | A | 24/12 | `lib/` còn 6 file dữ liệu giả: 4 file `fake_*` (chỉ test dùng) và `lib/core/mock/` (`trip_list_controller.dart` còn đọc `mock_scenario.dart`). Fake chỉ được nằm trong `test/` | Quy ước không giả/mock trong app | Sang | Mở · chờ chốt nhánh dọn riêng |
 | B-14 | EXT | 23/12 | Staging chưa có `POST /trip/trips/from-narrative` (trip.md §2.3); kiểm `/v3/api-docs` 23/12 | Tạo chuyến từ câu kể, Trang chủ RD-01 | Sang + Backend | Mở · journal `2026-12-23-egm-drift-report-chuyen-di.md` · travel-backend issue #116 |
 | B-13 | EXT | 23/12 | Backend chưa có field `note`, `budgetVnd`, `backup`, `kind`… của hoạt động và route sửa từng thao tác (RD `itinerary.md` §2.4–2.8, §2.19). Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md`; cần thêm dòng ESC ở travel-spec | Sửa lịch trình thật (plan 1.2), RD-57c/f/h | Sang + Backend TL | Mở · travel-backend issue #114 |
