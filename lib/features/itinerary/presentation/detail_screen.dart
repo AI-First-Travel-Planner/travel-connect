@@ -6,6 +6,7 @@ import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/widgets/app_widgets.dart';
 import 'day_plan_view.dart';
+import 'rd64/rd64_screen.dart';
 
 /// Lịch từng ngày của phương án đang xem, trước khi chọn (RD-63, trạng thái detail).
 class DetailScreen extends StatefulWidget {
@@ -45,8 +46,14 @@ class _DetailScreenState extends State<DetailScreen> {
         title: Text(trip.title),
         actions: [
           IconButton(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Màn Chi phí ước tính (RD-64) sẽ làm sau.')),
+            onPressed: () => Rd64Screen.open(
+              context,
+              args: Rd64OpenArgs(
+                trip: trip,
+                days: _option.days,
+                people: trip.people ?? widget.job.draft.people ?? 1,
+                city: trip.destinations.isEmpty ? 'Chuyến mới' : trip.destinations.first.name,
+              ),
             ),
             tooltip: L10n.estimateCost,
             icon: const Icon(Icons.payments_outlined),

@@ -33,6 +33,7 @@ import 'rd63/rd63_widgets.dart';
 import 'rd58/rd58_flow.dart';
 import 'rd58/rd58_overlays.dart';
 import 'rd56/rd56_screen.dart';
+import 'rd64/rd64_screen.dart';
 import 'stop_detail_screen.dart';
 class DayPlanView extends StatefulWidget {
   const DayPlanView({
@@ -453,6 +454,30 @@ class DayPlanViewState extends State<DayPlanView>
     );
   }
 
+  void _openRd64() {
+    final trip = _currentTrip();
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) navigator.pop();
+    if (!mounted) return;
+    Rd64Screen.open(
+      context,
+      args: Rd64OpenArgs(
+        trip: trip ?? Trip(
+          id: -1,
+          destinations: const [],
+          start: widget.start,
+          end: widget.start,
+        ),
+        days: _days,
+        people: widget.people,
+        city: _editor.city,
+        stayIndex: _editor.stayIndex,
+        onBudgetChanged: trip == null ? null : (v) => setState(() => trip.budget = v),
+        onPeopleChanged: trip == null ? null : (v) => setState(() => trip.people = v),
+      ),
+    );
+  }
+
   Future<void> _openStopById(int stopId, int dayIndex) async {
     final trip = _currentTrip();
     if (trip == null) return;
@@ -682,10 +707,7 @@ class DayPlanViewState extends State<DayPlanView>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Rd63PopAction(icon: Icons.payments_outlined, label: L10n.estimateCost, onTap: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Màn Chi phí ước tính (RD-64) sẽ làm sau.')));
-            }),
+            Rd63PopAction(icon: Icons.payments_outlined, label: L10n.estimateCost, onTap: _openRd64),
             Rd63PopAction(icon: Icons.share_outlined, label: L10n.shareTrip, onTap: () {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chia sẻ chuyến đi sẽ làm ở bước sau.')));
@@ -991,9 +1013,6 @@ class DayPlanViewState extends State<DayPlanView>
                           onBack: widget.onBack ?? () => Navigator.of(context).maybePop(),
                           onMap: () => _openRd56(),
                           onMenu: _tripMenu,
-                          onCost: () => ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Màn Chi phí ước tính (RD-64) sẽ làm sau.')),
-                          ),
                           onTab: saved ? widget.onTabs : null,
                           onAssistant: null,
                         ),
