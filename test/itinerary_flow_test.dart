@@ -303,10 +303,13 @@ void main() {
       expect(find.text(L10n.emptyDay), findsOneWidget);
       await _tap(tester, find.byKey(const ValueKey('fab63')));
       await _tap(tester, find.text(L10n.attraction));
-      expect(find.text('Địa điểm mới'), findsWidgets);
-      expect(find.byKey(const ValueKey('addStopSubmit')), findsOneWidget);
+      await _tap(tester, find.text(L10n.add18Manual));
       await tester.enterText(find.byType(TextField).last, 'Cà phê ven sông');
-      await _tap(tester, find.byKey(const ValueKey('addStopSubmit')));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text(L10n.add18ChooseDateAndTime));
+      expect(find.text(L10n.stayLength), findsOneWidget);
+      await _tap(tester, find.text('1 giờ'));
+      await _tap(tester, find.byKey(const ValueKey('rd18AddSubmit')));
       expect(find.text('Cà phê ven sông'), findsOneWidget);
     });
 
