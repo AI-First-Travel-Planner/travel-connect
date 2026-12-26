@@ -9,7 +9,7 @@ AuthorRef toAuthor(ProfileSummaryDto dto) {
   final name = dto.displayName?.trim();
   return AuthorRef(
     accountId: dto.accountId,
-    displayName: name == null || name.isEmpty ? L10n.meUnnamed : dto.displayName!,
+    displayName: name == null || name.isEmpty ? L10n.meUnnamed : name,
     username: dto.username,
     isFollowing: dto.isFollowing,
   );

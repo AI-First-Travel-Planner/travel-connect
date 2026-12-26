@@ -68,6 +68,17 @@ void main() {
     expect(trip.isCostIncomplete, isFalse);
   });
 
+  test('§6.2: có costEstimate mà tổng null thì tổng null, cờ thiếu theo máy chủ', () {
+    final trip = _summary(_trip(costEstimate: {'totalVnd': null, 'isIncomplete': true}));
+
+    expect(trip.totalCostVnd, isNull);
+    expect(trip.isCostIncomplete, isTrue);
+  });
+
+  test('tên có khoảng trắng hai đầu thì hiện bản đã cắt', () {
+    expect(toAuthor(ProfileSummaryDto.fromJson({'accountId': 'a1', 'displayName': ' Minh '})).displayName, 'Minh');
+  });
+
   test('TC-T108-5: đọc tổng và cờ thiếu, bỏ qua các field con khác', () {
     final trip = _summary(_trip(costEstimate: {
       'totalVnd': 4500000,
