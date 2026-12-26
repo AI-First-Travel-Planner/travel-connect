@@ -55,6 +55,7 @@ import '../shared/trip_list/data/remote_trip_manage_repository.dart';
 import '../shared/trip_list/data/trip_manage_api.dart';
 import '../shared/trip_list/state/trip_list_controller.dart';
 import 'account_display_name.dart';
+import 'debug_hooks.dart';
 
 /// Địa chỉ máy chủ theo flavor (vd staging Railway: `https://travel-backend-staging-50a365ac.up.railway.app`).
 const _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
@@ -82,7 +83,11 @@ final apiClientProvider = Provider<ApiClient>(
 
 /// ApiClient dùng chung cho cả hai bản: domain đã nối backend gọi qua đây dù domain khác còn giả.
 final _apiClientOverride = apiClientProvider.overrideWith((ref) {
-  final client = ApiClient(baseUrl: _apiBaseUrl, tokens: ref.watch(accessTokenSourceProvider));
+  final client = ApiClient(
+    baseUrl: _apiBaseUrl,
+    tokens: ref.watch(accessTokenSourceProvider),
+    interceptors: ref.watch(debugHooksProvider)?.dioInterceptors ?? const [],
+  );
   ref.onDispose(client.close);
   return client;
 });
