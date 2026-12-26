@@ -1499,4 +1499,81 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get stayDistanceUnknown => 'Khoảng cách: chưa xác định';
+
+  @override
+  String get placeDetailOpeningHours => 'Giờ mở cửa';
+
+  @override
+  String get placeDetailClosedToday => 'Hôm nay đóng cửa';
+
+  @override
+  String get placeDetailVisitDuration => 'Thời lượng tham quan';
+
+  @override
+  String get placeDetailNoDuration =>
+      'Chưa có thời lượng — nằm trong Gợi ý chưa xếp giờ';
+
+  @override
+  String get placeDetailTypeEstimate => 'ước tính theo loại địa điểm';
+
+  @override
+  String get placeDetailDishes => 'Món';
+
+  @override
+  String get placeDetailTicket => 'Vé tham quan';
+
+  @override
+  String get placeDetailCostPerPerson => 'Chi phí mỗi người';
+
+  @override
+  String get placeDetailRoomPerNight => 'Phòng mỗi đêm';
+
+  @override
+  String get placeDetailFree => 'Miễn phí';
+
+  @override
+  String get placeDetailAddressUnknown => 'Địa chỉ: chưa xác định';
+
+  @override
+  String get placeDetailRatingUnknown => 'Đánh giá: chưa xác định';
+
+  @override
+  String get placeDetailCostNoteNoDate => 'Chi phí là ước tính.';
+
+  @override
+  String get placeDetailMap => 'Bản đồ';
+
+  @override
+  String get placeDetailNoCoordinates => 'Không định vị được trên bản đồ.';
+
+  @override
+  String get placeDetailNearbyAttractions => 'Tham quan gần đây';
+
+  @override
+  String get placeDetailNearbyDining => 'Ăn uống gần đây';
+
+  @override
+  String placeDetailCostNote(String date) {
+    return 'Chi phí là ước tính. Cập nhật $date.';
+  }
+
+  @override
+  String placeDetailNearbySemantics(String name, String distance) {
+    return '$name, cách $distance';
+  }
+
+  @override
+  String placeDetailKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'lodging': 'Chỗ ở',
+      'dining': 'Ăn uống',
+      'beach': 'Bãi biển',
+      'spiritual': 'Tâm linh',
+      'nature': 'Thiên nhiên',
+      'shopping': 'Mua sắm',
+      'entertainment': 'Giải trí',
+      'other': 'Điểm đến',
+    });
+    return '$_temp0';
+  }
 }

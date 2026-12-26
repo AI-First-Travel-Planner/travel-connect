@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-23 | DEC | 26/12 | RD-06 (TASK-114) ẩn ba liên kết ngoài (Chỉ đường, trang nhà cung cấp, nguồn bài giới thiệu) và chưa có bản đồ nhỏ; cần phiếu `url_launcher` (Sang duyệt package) và phiếu ghim Mapbox | Liên kết ngoài, bản đồ ở RD-06 | Sang | Mở · Sang chốt 26/12, journal `2026-12-26-task-114-chi-tiet-dia-diem.md` |
 | B-22 | EXT | 26/12 | Staging chưa có route đổi, bỏ ảnh đại diện và field `avatar`. Handoff: `cr-drafts/HANDOFF-backend-anh-dai-dien.md` | Đổi ảnh ở RD-36 (AC-KP-68.5) | Sang + Backend | Mở · travel-backend issue #141 |
 | B-21 | DEC | 26/12 | Bình luận mở cả 3 bản (TASK-110) trái `community-api` §1.3 tới khi có CR hoặc contract quản trị (ESC-006) | Mọi track Google Play | Sang | Mở · không đóng cùng B-17 |
 | B-20 | EXT | 26/12 | Staging chưa lưu được nơi tự nhập, nơi ghim. Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md` | TASK-033, 107 | Sang + Backend | Mở · travel-backend issue #117 · 26/12 Sang chốt merge TASK-033 trước, handoff Backend xử lý sau; ca staging TC-26 đỏ tới khi có route |
