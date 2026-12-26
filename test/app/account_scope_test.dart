@@ -318,9 +318,12 @@ void main() {
       await _tapResend(tester);
       await tester.pump();
       await tester.scrollUntilVisible(find.text(L10n.settingsSignOut), 200, scrollable: find.byType(Scrollable).last);
-      await tester.pumpAndSettle();
+      // Chờ theo nhịp: vòng chờ của nút Gửi lại email còn chạy ngay trên mép màn, `pumpAndSettle` không dừng được.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.text(L10n.settingsSignOut));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.widgetWithText(AppButton, L10n.settingsSignOut).last);
       await tester.pumpAndSettle();
       pending.complete(Ok(DateTime.utc(2026, 12, 21, 3)));

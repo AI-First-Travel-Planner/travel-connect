@@ -51,3 +51,10 @@ Ghi nhận: Sang chốt 25/12/2026.
 - Test cũ đổi theo Type B đã duyệt (phiếu §10). Đã bỏ tám chuỗi của bốn công tắc ẩn.
 - Kiểm: `flutter test --coverage` chạy hai phần, 1225 + 722 ca xanh; coverage toàn hệ 94,3%, tạo chuyến đi 96,5%, hồ sơ 93,8%; `flutter analyze` sạch. Staging: ca không token xanh; ca có token (TC-14) chưa chạy vì chưa có token tài khoản thử.
 - `flutter build apk --flavor dev --debug` đạt, `check-android.sh devDebug` đạt. Review (9988567): APPROVE, 3 góp ý nhẹ, chưa sửa. Chờ Sang chốt: rời màn khi đang lưu mà lưu lỗi thì công tắc về như cũ, không có câu báo.
+
+## TASK-103 · Văn bản pháp lý và gỡ dòng chưa có máy chủ, 26/12
+- Ghi nhận: Sang gọi `/implement-task TASK-103` trong cùng phiên với TASK-102 → làm tiếp, treo hard rule #4 (`00-authority` §C).
+- Ghi nhận: Sang chốt 26/12 hai điểm ngoài phiếu: (1) Type B cho ca "Cài đặt: liên kết chính sách và điều khoản mở đúng màn", "Đổi như ca g, h"; (2) "Cho sửa tệp này": `auth_legal_documents.dart` thêm tham số tuỳ chọn `onBusy` để "Thử lại" cũng có vòng chờ. Màn đăng ký không truyền nên không đổi.
+- Bốn lối ở RD-39, RD-47 mở địa chỉ từ `GET /account/legal` bằng `AuthLegalDocuments`, qua `legalDocumentsProvider`. Rời màn thì bỏ lượt đang chờ và đóng câu báo có "Thử lại".
+- Gỡ tám dòng, hai tấm trượt, màn "La Cà đang nhớ", `text_page_screen.dart` và các chuỗi chỉ dùng cho phần đó. `LaunchStore` giữ nguyên (B-16).
+- Ngoài §12: `test/app/sign_out_test.dart`, `test/app/account_scope_test.dart` chỉ đổi cách chờ, giữ kỳ vọng. Màn Cài đặt ngắn lại nên vòng chờ của "Gửi lại email" còn sát mép màn, `pumpAndSettle` không dừng.

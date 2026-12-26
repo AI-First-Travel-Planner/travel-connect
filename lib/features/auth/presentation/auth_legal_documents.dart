@@ -6,7 +6,7 @@ import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../domain/auth_repository.dart';
 
-/// Mở tài liệu pháp lý do backend trả về, giữ người dùng ở màn Auth khi quay lại.
+/// Mở tài liệu pháp lý do backend trả về, giữ người dùng ở màn đang mở khi quay lại.
 class AuthLegalDocuments {
   static const _channel = MethodChannel('vn.travelconnect.app/legal');
 
@@ -17,9 +17,11 @@ class AuthLegalDocuments {
     required ScaffoldMessengerState messenger,
     required bool terms,
     required bool Function() isAuthVisible,
+    ValueChanged<bool>? onBusy,
   }) async {
     if (_opening || !isAuthVisible()) return;
     _opening = true;
+    onBusy?.call(true);
     try {
       final legal = await repository.fetchLegal();
       if (!messenger.mounted || !isAuthVisible()) return;
@@ -38,6 +40,7 @@ class AuthLegalDocuments {
                 messenger: messenger,
                 terms: terms,
                 isAuthVisible: isAuthVisible,
+                onBusy: onBusy,
               ),
             ),
           ),
@@ -76,6 +79,7 @@ class AuthLegalDocuments {
       }
     } finally {
       _opening = false;
+      onBusy?.call(false);
     }
   }
 
