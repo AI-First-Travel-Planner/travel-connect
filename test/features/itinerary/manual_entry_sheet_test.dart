@@ -23,6 +23,7 @@ import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_save.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
+import 'package:travel_connect/features/itinerary/state/add_to_itinerary_controller.dart';
 import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -36,37 +37,19 @@ final _d1 = DateTime(2026, 12, 25);
 final _d2 = DateTime(2026, 12, 26);
 
 const _timeout = Err<Itinerary>(NetworkFailure());
-const _conflict = Err<Itinerary>(
-  ApiFailure(
-    code: 'ITINERARY_VERSION_CONFLICT',
-    messageVi: 'Vừa sửa ở máy khác.',
-  ),
-);
+const _conflict = Err<Itinerary>(ApiFailure(code: 'ITINERARY_VERSION_CONFLICT', messageVi: 'Vừa sửa ở máy khác.'));
 const _inProgress = Err<Itinerary>(
-  ApiFailure(
-    code: 'COMMON_IDEMPOTENCY_IN_PROGRESS',
-    messageVi: 'Lần trước còn đang xử lý.',
-  ),
+  ApiFailure(code: 'COMMON_IDEMPOTENCY_IN_PROGRESS', messageVi: 'Lần trước còn đang xử lý.'),
 );
 const _invalid = Err<Itinerary>(
   ApiFailure(
     code: 'ITINERARY_VALIDATION_FAILED',
     messageVi: 'Chỉnh sửa chưa hợp lệ.',
-    fieldErrors: [
-      FieldError(
-        field: 'custom.name',
-        code: 'ITINERARY_CUSTOM_PLACE_INVALID',
-        messageVi: _invalidText,
-      ),
-    ],
+    fieldErrors: [FieldError(field: 'custom.name', code: 'ITINERARY_CUSTOM_PLACE_INVALID', messageVi: _invalidText)],
   ),
 );
 
-ActivityPlace _place(
-  String id,
-  String name, {
-  ActivityKind type = ActivityKind.attraction,
-}) => ActivityPlace(
+ActivityPlace _place(String id, String name, {ActivityKind type = ActivityKind.attraction}) => ActivityPlace(
   id: id,
   origin: PlaceOrigin.catalog,
   type: type,
@@ -77,18 +60,9 @@ ActivityPlace _place(
   price: const PlacePrice(status: DataStatus.unknown),
 );
 
-final _places = [
-  _place('p-mk', 'Biển Mỹ Khê'),
-  _place('p-mq', 'Mì Quảng Bà Mua', type: ActivityKind.dining),
-];
+final _places = [_place('p-mk', 'Biển Mỹ Khê'), _place('p-mq', 'Mì Quảng Bà Mua', type: ActivityKind.dining)];
 
-ItineraryActivity _act(
-  String id,
-  ActivityPlace place,
-  DateTime date,
-  int start,
-  int end,
-) => ItineraryActivity(
+ItineraryActivity _act(String id, ActivityPlace place, DateTime date, int start, int end) => ItineraryActivity(
   id: id,
   version: 1,
   position: 1,
@@ -114,25 +88,14 @@ Itinerary _itinerary() => Itinerary(
       activities: [_act('a-1', _places[1], _d1, 480, 620)],
       legs: const [],
     ),
-    ItineraryDay(
-      date: _d2,
-      dayIndex: 2,
-      destinationId: _destId,
-      activities: const [],
-      legs: const [],
-    ),
+    ItineraryDay(date: _d2, dayIndex: 2, destinationId: _destId, activities: const [], legs: const []),
   ],
 );
 
 typedef _Post = ({CustomActivityRequest request, String key});
 
 /// Máy chủ giả: `POST` khớp `version` thì ghi hoạt động `user_manual` và tăng `version`, lệch thì 409.
-class _Server
-    implements
-        ItineraryRepository,
-        ItinerarySaveRepository,
-        PlaceSearchRepository,
-        CustomActivityRepository {
+class _Server implements ItineraryRepository, ItinerarySaveRepository, PlaceSearchRepository, CustomActivityRepository {
   Itinerary current = _itinerary();
   final calls = <String>[];
   final posts = <_Post>[];
@@ -144,9 +107,8 @@ class _Server
 
   int count(String call) => calls.where((c) => c == call).length;
 
-  Iterable<ItineraryActivity> get customs => current.days
-      .expand((d) => d.activities)
-      .where((a) => a.place.origin == PlaceOrigin.userManual);
+  Iterable<ItineraryActivity> get customs =>
+      current.days.expand((d) => d.activities).where((a) => a.place.origin == PlaceOrigin.userManual);
 
   Result<Itinerary> apply(_Post post) {
     final request = post.request;
@@ -166,16 +128,7 @@ class _Server
         for (final day in current.days)
           if (isSameDate(day.date, request.date))
             day.copyWith(
-              activities: [
-                ...day.activities,
-                _act(
-                  'new-$_next',
-                  place,
-                  day.date,
-                  request.startTime,
-                  request.endTime,
-                ),
-              ],
+              activities: [...day.activities, _act('new-$_next', place, day.date, request.startTime, request.endTime)],
             )
           else
             day,
@@ -197,21 +150,14 @@ class _Server
   }
 
   @override
-  Future<Result<Itinerary>> saveActivities(
-    String tripId,
-    ItinerarySaveDraft draft,
-  ) async {
+  Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) async {
     calls.add('PUT');
     sent.add(draft);
     return Ok(current);
   }
 
   @override
-  Future<Result<Itinerary>> add(
-    String tripId,
-    CustomActivityRequest request,
-    String idempotencyKey,
-  ) async {
+  Future<Result<Itinerary>> add(String tripId, CustomActivityRequest request, String idempotencyKey) async {
     calls.add('POST');
     final post = (request: request, key: idempotencyKey);
     posts.add(post);
@@ -219,18 +165,12 @@ class _Server
   }
 
   @override
-  Future<Result<List<ActivityPlace>>> search(
-    String destinationId, {
-    ActivityKind? type,
-    String? q,
-  }) async {
+  Future<Result<List<ActivityPlace>>> search(String destinationId, {ActivityKind? type, String? q}) async {
     calls.add('SEARCH');
     if (searchReplies.isNotEmpty) return searchReplies.removeAt(0)();
     return Ok([
       for (final p in _places)
-        if ((type == null || p.type == type) &&
-            (q == null || bare(p.name).contains(bare(q))))
-          p,
+        if ((type == null || p.type == type) && (q == null || bare(p.name).contains(bare(q)))) p,
     ]);
   }
 
@@ -260,20 +200,12 @@ Widget _app(_Server server) => ProviderScope(
       locale: const Locale('vi'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      home: const ItineraryScreen.server(
-        tripId: _tripA,
-        title: 'Hội An 2 ngày',
-        city: 'Hội An',
-      ),
+      home: const ItineraryScreen.server(tripId: _tripA, title: 'Hội An 2 ngày', city: 'Hội An'),
     ),
   ),
 );
 
-void _test(
-  String description,
-  Future<void> Function(WidgetTester) body, {
-  Size size = const Size(2400, 2400),
-}) {
+void _test(String description, Future<void> Function(WidgetTester) body, {Size size = const Size(2400, 2400)}) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 3;
@@ -309,17 +241,17 @@ Future<void> _type(WidgetTester tester, String text) async {
 }
 
 final _footer = find.byKey(const ValueKey('manual-footer'));
-final _emptyState = find.byKey(const ValueKey('manual-empty'));
+
+/// Nút "Nhập thủ công" ở hai trạng thái rỗng; nút chân tấm có key riêng.
+final _emptyState = find.byWidgetPredicate((w) => w is AppButton && w.label == _vi.placeManual && w.key == null);
 final _nameField = find.byKey(const ValueKey('manual-name'));
 final _choose = find.byKey(const ValueKey('manual-schedule'));
 final _submitButton = find.byKey(const ValueKey('schedule-submit'));
 final _sheet63m = find.byType(ScheduleSheet);
 
-String _nameText(WidgetTester tester) =>
-    tester.widget<TextField>(_nameField).controller!.text;
+String _nameText(WidgetTester tester) => tester.widget<TextField>(_nameField).controller!.text;
 
-bool _chooseEnabled(WidgetTester tester) =>
-    tester.widget<AppButton>(_choose).onPressed != null;
+bool _chooseEnabled(WidgetTester tester) => tester.widget<AppButton>(_choose).onPressed != null;
 
 Future<void> _typeName(WidgetTester tester, String text) async {
   await tester.enterText(_nameField, text);
@@ -336,8 +268,7 @@ Future<void> _toSchedule(WidgetTester tester, {String name = _name}) async {
 
 Future<void> _submit(WidgetTester tester) => _tap(tester, _submitButton);
 
-Future<void> _closeTop(WidgetTester tester) =>
-    _tap(tester, find.byTooltip(_vi.placeSheetClose).last);
+Future<void> _closeTop(WidgetTester tester) => _tap(tester, find.byTooltip(_vi.placeSheetClose).last);
 
 /// Snackbar che nút cộng: chờ nó tắt trước khi mở lại tấm.
 Future<void> _snackGone(WidgetTester tester) async {
@@ -361,19 +292,16 @@ void main() {
       expect(find.text(_vi.itineraryAddToDay(1)), findsOneWidget);
     });
 
-    _test(
-      'mở từ nút chân khi ô tìm trống → tên trống, "Chọn ngày và giờ" khoá',
-      (tester) async {
-        await _open(tester);
-        await _openSheet(tester);
+    _test('mở từ nút chân khi ô tìm trống → tên trống, "Chọn ngày và giờ" khoá', (tester) async {
+      await _open(tester);
+      await _openSheet(tester);
 
-        await _tap(tester, _footer);
+      await _tap(tester, _footer);
 
-        expect(_nameText(tester), isEmpty);
-        expect(find.text(_vi.manualChooseTime), findsOneWidget);
-        expect(_chooseEnabled(tester), isFalse);
-      },
-    );
+      expect(_nameText(tester), isEmpty);
+      expect(find.text(_vi.manualChooseTime), findsOneWidget);
+      expect(_chooseEnabled(tester), isFalse);
+    });
 
     _test('chữ tìm có kết quả → không điền sẵn', (tester) async {
       await _open(tester);
@@ -385,22 +313,18 @@ void main() {
       expect(_nameText(tester), isEmpty);
     });
 
-    _test(
-      'chữ tìm dài hơn 60 ký tự, có khoảng trắng hai đầu → cắt rồi lấy 60 ký tự đầu',
-      (tester) async {
-        await _open(tester);
-        await _openSheet(tester);
-        await _type(tester, '  ${'z' * 80}  ');
+    _test('chữ tìm dài hơn 60 ký tự, có khoảng trắng hai đầu → cắt rồi lấy 60 ký tự đầu', (tester) async {
+      await _open(tester);
+      await _openSheet(tester);
+      await _type(tester, '  ${'z' * 80}  ');
 
-        await _tap(tester, _footer);
+      await _tap(tester, _footer);
 
-        expect(_nameText(tester), 'z' * 60);
-      },
-    );
+      expect(_nameText(tester), 'z' * 60);
+    });
 
     _test('tìm đang lỗi → tên trống', (tester) async {
-      final server = _Server()
-        ..searchReplies.add(() => const Err(ServerFailure()));
+      final server = _Server()..searchReplies.add(() => const Err(ServerFailure()));
       await _open(tester, server: server);
       await _openSheet(tester);
 
@@ -411,9 +335,7 @@ void main() {
   });
 
   group('TC-04 · chip điền nhanh', () {
-    _test('"Mua sắm" điền tên và mở nút; xoá hết tên thì nút khoá', (
-      tester,
-    ) async {
+    _test('"Mua sắm" điền tên và mở nút; xoá hết tên thì nút khoá', (tester) async {
       await _open(tester);
       await _openSheet(tester);
       await _tap(tester, _footer);
@@ -458,9 +380,7 @@ void main() {
     expect(_nameText(tester), hasLength(60));
   });
 
-  _test('TC-06: "Quay lại tìm kiếm" → tấm RD-18, ô tìm còn "zzz"', (
-    tester,
-  ) async {
+  _test('TC-06: "Quay lại tìm kiếm" → tấm RD-18, ô tìm còn "zzz"', (tester) async {
     await _open(tester);
     await _openSheet(tester);
     await _type(tester, 'zzz');
@@ -469,39 +389,28 @@ void main() {
     await _tap(tester, find.text(_vi.manualBack));
 
     expect(_nameField, findsNothing);
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller!.text,
-      'zzz',
-    );
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'zzz');
     expect(find.text(_vi.placeNotFound('Đà Nẵng')), findsOneWidget);
   });
 
-  _test(
-    'TC-38: nút quay lại của máy → về nội dung tìm, còn chữ tìm; lần nữa thì đóng tấm',
-    (tester) async {
-      await _open(tester);
-      await _openSheet(tester);
-      await _type(tester, 'zzz');
-      await _tap(tester, _footer);
+  _test('TC-38: nút quay lại của máy → về nội dung tìm, còn chữ tìm; lần nữa thì đóng tấm', (tester) async {
+    await _open(tester);
+    await _openSheet(tester);
+    await _type(tester, 'zzz');
+    await _tap(tester, _footer);
 
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
 
-      expect(_nameField, findsNothing);
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).controller!.text,
-        'zzz',
-      );
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text(_vi.placeSearchHint), findsNothing);
-      expect(find.byTooltip(_vi.itineraryAddToDay(1)), findsOneWidget);
-    },
-  );
+    expect(_nameField, findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'zzz');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(_vi.placeSearchHint), findsNothing);
+    expect(find.byTooltip(_vi.itineraryAddToDay(1)), findsOneWidget);
+  });
 
-  _test('nút đóng ở "Nhập thủ công" đóng cả tấm về RD-63, không đổi lịch', (
-    tester,
-  ) async {
+  _test('nút đóng ở "Nhập thủ công" đóng cả tấm về RD-63, không đổi lịch', (tester) async {
     final server = await _open(tester);
     await _openSheet(tester);
     await _tap(tester, _footer);
@@ -515,9 +424,7 @@ void main() {
   });
 
   group('TC-23 · nút "Nhập thủ công" ở hai trạng thái trống', () {
-    _test('loại chưa có dữ liệu: câu cũ còn nguyên, nút mở tấm', (
-      tester,
-    ) async {
+    _test('loại chưa có dữ liệu: câu cũ còn nguyên, nút mở tấm', (tester) async {
       final server = _Server()..searchReplies.add(() => const Ok([]));
       await _open(tester, server: server);
       await _openSheet(tester);
@@ -529,53 +436,39 @@ void main() {
       expect(_nameText(tester), isEmpty);
     });
 
-    _test(
-      'không thấy kết quả "zzz": câu cũ còn nguyên, nút mở tấm, tên điền "zzz"',
-      (tester) async {
-        await _open(tester);
-        await _openSheet(tester);
-        await _type(tester, 'zzz');
+    _test('không thấy kết quả "zzz": câu cũ còn nguyên, nút mở tấm, tên điền "zzz"', (tester) async {
+      await _open(tester);
+      await _openSheet(tester);
+      await _type(tester, 'zzz');
 
-        expect(find.text(_vi.placeNotFound('Đà Nẵng')), findsOneWidget);
-        await _tap(tester, _emptyState);
+      expect(find.text(_vi.placeNotFound('Đà Nẵng')), findsOneWidget);
+      await _tap(tester, _emptyState);
 
-        expect(_nameText(tester), 'zzz');
-      },
-    );
+      expect(_nameText(tester), 'zzz');
+    });
   });
 
   group('TC-11 · thêm nơi tự nhập', () {
-    _test(
-      'không cảnh báo giờ mở cửa; POST source manual; snackbar "Đã thêm vào {ngày}"',
-      (tester) async {
-        final server = await _open(tester);
-        await _openSheet(tester);
+    _test('không cảnh báo giờ mở cửa; POST source manual; snackbar "Đã thêm vào {ngày}"', (tester) async {
+      final server = await _open(tester);
+      await _openSheet(tester);
 
-        await _toSchedule(tester);
-        expect(_sheet63m, findsOneWidget);
-        expect(find.text(_vi.scheduleMissingHours), findsNothing);
-        await _submit(tester);
+      await _toSchedule(tester);
+      expect(_sheet63m, findsOneWidget);
+      expect(find.text(_vi.scheduleMissingHours), findsNothing);
+      await _submit(tester);
 
-        expect(_sheet63m, findsNothing);
-        expect(server.count('POST'), 1);
-        final request = server.posts.single.request;
-        expect(
-          (request.name, request.kind, request.itineraryVersion),
-          (_name, ActivityKind.attraction, 5),
-        );
-        expect(
-          (request.date, request.startTime, request.endTime),
-          (_d1, 630, 690),
-        );
-        expect(server.posts.single.key, isNotEmpty);
-        expect(_added, findsOneWidget);
-        expect(server.customs.single.place.name, _name);
-      },
-    );
+      expect(_sheet63m, findsNothing);
+      expect(server.count('POST'), 1);
+      final request = server.posts.single.request;
+      expect((request.name, request.kind, request.itineraryVersion), (_name, ActivityKind.attraction, 5));
+      expect((request.date, request.startTime, request.endTime), (_d1, 630, 690));
+      expect(server.posts.single.key, isNotEmpty);
+      expect(_added, findsOneWidget);
+      expect(server.customs.single.place.name, _name);
+    });
 
-    _test('tên cắt hai đầu và gộp khoảng trắng; tên đưa sang RD-63m', (
-      tester,
-    ) async {
+    _test('tên cắt hai đầu và gộp khoảng trắng; tên đưa sang RD-63m', (tester) async {
       final server = await _open(tester);
       await _openSheet(tester);
 
@@ -599,30 +492,25 @@ void main() {
       expect(_nameText(tester), _name);
     });
 
-    _test(
-      'TC-22: chip Ăn uống, Chỗ ở, Tour → kind dining, lodging, attraction',
-      (tester) async {
-        for (final (chip, kind) in [
-          (_vi.placeChipDining, ActivityKind.dining),
-          (_vi.placeChipLodging, ActivityKind.lodging),
-          (_vi.placeChipTour, ActivityKind.attraction),
-        ]) {
-          final server = await _open(tester);
-          await _openSheet(tester);
-          await _tap(tester, find.widgetWithText(AppChip, chip));
+    _test('TC-22: chip Ăn uống, Chỗ ở, Tour → kind dining, lodging, attraction', (tester) async {
+      for (final (chip, kind) in [
+        (_vi.placeChipDining, ActivityKind.dining),
+        (_vi.placeChipLodging, ActivityKind.lodging),
+        (_vi.placeChipTour, ActivityKind.attraction),
+      ]) {
+        final server = await _open(tester);
+        await _openSheet(tester);
+        await _tap(tester, find.widgetWithText(AppChip, chip));
 
-          await _toSchedule(tester);
-          await _submit(tester);
+        await _toSchedule(tester);
+        await _submit(tester);
 
-          expect(server.posts.single.request.kind, kind, reason: chip);
-          await tester.pumpWidget(const SizedBox());
-        }
-      },
-    );
+        expect(server.posts.single.request.kind, kind, reason: chip);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
 
-    _test('TC-24: tên lấy từ ô tìm "zzz" → "Tìm gần đây" không có "zzz"', (
-      tester,
-    ) async {
+    _test('TC-24: tên lấy từ ô tìm "zzz" → "Tìm gần đây" không có "zzz"', (tester) async {
       await _open(tester);
       await _openSheet(tester);
       await _type(tester, 'zzz');
@@ -635,266 +523,220 @@ void main() {
       await _openSheet(tester);
 
       expect(find.text(_vi.placeRecent), findsNothing);
-      expect(find.text('zzz'), findsNothing);
+      // Tên "zzz" nằm trên RD-63 như một hoạt động, nên kiểm bằng state thay vì chữ trên màn.
+      final container = ProviderScope.containerOf(tester.element(find.byType(ItineraryScreen)));
+      expect(container.read(recentPlaceSearchesProvider(_tripA)), isEmpty);
     });
   });
 
   group('TC-13 · máy chủ từ chối tên', () {
-    _test(
-      '422 ITINERARY_CUSTOM_PLACE_INVALID → về "Nhập thủ công", giữ tên, câu của máy chủ dưới ô tên',
-      (tester) async {
-        final server = _Server()..postReplies.add((_) => _invalid);
-        await _open(tester, server: server);
-        await _openSheet(tester);
-
-        await _toSchedule(tester);
-        await _submit(tester);
-
-        expect(_sheet63m, findsNothing);
-        expect(_nameText(tester), _name);
-        expect(find.text(_invalidText), findsOneWidget);
-        expect(server.count('POST'), 1);
-        // Gõ thì câu mất.
-        await _typeName(tester, '$_name 2');
-        expect(find.text(_invalidText), findsNothing);
-      },
-    );
-  });
-
-  group('chống thêm trùng', () {
-    _test(
-      'TC-16: hết giờ chờ → "Thử lại" → 201: hai POST cùng thân, cùng key; một hoạt động',
-      (tester) async {
-        final server = _Server()..postReplies.add((_) => _timeout);
-        await _open(tester, server: server);
-        await _openSheet(tester);
-        await _toSchedule(tester);
-        await _submit(tester);
-        expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
-
-        await _tap(tester, find.text(_vi.stateRetry));
-
-        expect(server.count('POST'), 2);
-        final (a, b) = (server.posts[0], server.posts[1]);
-        expect(b.key, a.key);
-        expect(
-          (
-            b.request.name,
-            b.request.kind,
-            b.request.date,
-            b.request.startTime,
-            b.request.endTime,
-          ),
-          (
-            a.request.name,
-            a.request.kind,
-            a.request.date,
-            a.request.startTime,
-            a.request.endTime,
-          ),
-        );
-        expect(b.request.itineraryVersion, a.request.itineraryVersion);
-        expect(server.customs, hasLength(1));
-        expect(_added, findsOneWidget);
-      },
-    );
-
-    _test(
-      'TC-17: hết giờ chờ, máy chủ đã lưu, đổi giờ rồi thêm → đọc lại, không POST thứ hai',
-      (tester) async {
-        final server = _Server();
-        server.postReplies.add(server.savedButLost);
-        await _open(tester, server: server);
-        await _openSheet(tester);
-        await _toSchedule(tester);
-        await _submit(tester);
-
-        await _tap(tester, find.byTooltip(_vi.scheduleLater));
-        await _submit(tester);
-
-        expect(server.count('POST'), 1);
-        expect(server.customs, hasLength(1));
-        expect(
-          find.text(_vi.itineraryAddedEarlier(_name, '25 thg 12', '10:30')),
-          findsOneWidget,
-        );
-      },
-    );
-
-    _test(
-      'TC-19: 409 COMMON_IDEMPOTENCY_IN_PROGRESS khi gửi lại → banner, "Thử lại" cùng key, bản ghi còn',
-      (tester) async {
-        final server = _Server()
-          ..postReplies.add((_) => _timeout)
-          ..postReplies.add((_) => _inProgress);
-        await _open(tester, server: server);
-        await _openSheet(tester);
-        await _toSchedule(tester);
-        await _submit(tester);
-
-        await _tap(tester, find.text(_vi.stateRetry));
-
-        expect(find.text('Lần trước còn đang xử lý.'), findsOneWidget);
-        expect(find.text(_vi.stateRetry), findsOneWidget);
-        final container = ProviderScope.containerOf(tester.element(_sheet63m));
-        expect(container.read(unclearSavesProvider(_tripA)), hasLength(1));
-        await _tap(tester, find.text(_vi.stateRetry));
-
-        expect(server.count('POST'), 3);
-        expect({for (final p in server.posts) p.key}, hasLength(1));
-        expect(server.customs, hasLength(1));
-        expect(_added, findsOneWidget);
-      },
-    );
-
-    _test(
-      'TC-20: 409 ITINERARY_VERSION_CONFLICT → "Tải lại" → thêm lại: version mới, key mới',
-      (tester) async {
-        final server = _Server();
-        server.postReplies.add((_) {
-          server.current = server.current.copyWith(version: 7);
-          return _conflict;
-        });
-        await _open(tester, server: server);
-        await _openSheet(tester);
-        await _toSchedule(tester);
-        await _submit(tester);
-
-        await _tap(tester, find.text(L10n.reload));
-        await _submit(tester);
-
-        expect(server.count('POST'), 2);
-        expect(server.posts[0].request.itineraryVersion, 5);
-        expect(server.posts[1].request.itineraryVersion, 7);
-        expect(server.posts[1].key, isNot(server.posts[0].key));
-        expect(_added, findsOneWidget);
-      },
-    );
-
-    _test(
-      'TC-36: hết giờ chờ → đóng RD-63m → đọc lại đã có → về RD-63, "Đã thêm vào {ngày}"',
-      (tester) async {
-        final server = _Server();
-        server.postReplies.add(server.savedButLost);
-        await _open(tester, server: server);
-        await _openSheet(tester);
-        await _toSchedule(tester);
-        await _submit(tester);
-
-        await _closeTop(tester);
-
-        expect(find.text(_vi.placeSearchHint), findsNothing);
-        expect(_nameField, findsNothing);
-        expect(_added, findsOneWidget);
-        expect(server.count('POST'), 1);
-      },
-    );
-
-    _test(
-      'TC-36: đọc lại lỗi → ở lại "Nhập thủ công", còn tên, "Chưa rõ…" kèm "Tải lại"; không POST thứ hai',
-      (tester) async {
-        final server = _Server()..postReplies.add((_) => _timeout);
-        await _open(tester, server: server);
-        await _openSheet(tester);
-        await _toSchedule(tester);
-        await _submit(tester);
-        server.loads.add(() => const Err(OfflineFailure()));
-
-        await _closeTop(tester);
-
-        expect(_nameText(tester), _name);
-        expect(find.text(_vi.itineraryAddUnclear(_name)), findsOneWidget);
-        expect(find.text(L10n.reload), findsOneWidget);
-        expect(server.count('POST'), 1);
-      },
-    );
-
-    _test(
-      'TC-37: đóng RD-63m rồi đóng RD-18 lúc đang đọc lại; đọc lỗi → "Tải lại" ở RD-63, lịch đã có',
-      (tester) async {
-        final server = _Server();
-        server.postReplies.add(server.savedButLost);
-        await _open(tester, server: server);
-        await _openSheet(tester);
-        await _toSchedule(tester);
-        await _submit(tester);
-        final gate = Completer<void>();
-        server.loads.add(() async {
-          await gate.future;
-          return const Err(OfflineFailure());
-        });
-
-        await _closeTop(tester);
-        await _closeTop(tester);
-        gate.complete();
-        await tester.pumpAndSettle();
-        expect(find.text(_vi.itineraryAddUnclear(_name)), findsOneWidget);
-        await _tap(tester, find.text(L10n.reload));
-
-        expect(
-          find.text(_vi.itineraryAddedEarlier(_name, '25 thg 12', '10:30')),
-          findsOneWidget,
-        );
-        expect(server.count('POST'), 1);
-      },
-    );
-  });
-
-  _test(
-    'TC-21: lịch có một nơi tự nhập → thêm nơi có sẵn: PUT còn đủ hoạt động tự nhập, đúng id và placeId',
-    (tester) async {
-      final server = _Server();
-      server.apply((request: _request(), key: 'k'));
-      final custom = server.customs.single;
+    _test('422 ITINERARY_CUSTOM_PLACE_INVALID → về "Nhập thủ công", giữ tên, câu của máy chủ dưới ô tên', (
+      tester,
+    ) async {
+      final server = _Server()..postReplies.add((_) => _invalid);
       await _open(tester, server: server);
       await _openSheet(tester);
 
-      await _tap(tester, find.text('Biển Mỹ Khê'));
+      await _toSchedule(tester);
       await _submit(tester);
 
-      final kept = [
-        for (final a in server.sent.single.days.expand((d) => d.activities))
-          (a.id, a.placeId),
-      ];
-      expect(kept, contains((custom.id, custom.place.id)));
-      expect(server.count('PUT'), 1);
-      expect(server.count('POST'), 0);
-    },
-  );
+      expect(_sheet63m, findsNothing);
+      expect(_nameText(tester), _name);
+      expect(find.text(_invalidText), findsOneWidget);
+      expect(server.count('POST'), 1);
+      // Gõ thì câu mất.
+      await _typeName(tester, '$_name 2');
+      expect(find.text(_invalidText), findsNothing);
+    });
+  });
 
-  _test(
-    'TC-25: chữ 1.3 trên 360×640, bàn phím mở → không tràn, "Chọn ngày và giờ" thấy được, vùng chạm ≥48dp',
-    (tester) async {
-      tester.view.viewInsets = const FakeViewPadding(bottom: 840);
-      addTearDown(tester.view.resetViewInsets);
-      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await _open(tester);
+  group('chống thêm trùng', () {
+    _test('TC-16: hết giờ chờ → "Thử lại" → 201: hai POST cùng thân, cùng key; một hoạt động', (tester) async {
+      final server = _Server()..postReplies.add((_) => _timeout);
+      await _open(tester, server: server);
       await _openSheet(tester);
+      await _toSchedule(tester);
+      await _submit(tester);
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
 
-      await _tap(tester, _footer);
-      await _typeName(tester, _name);
+      await _tap(tester, find.text(_vi.stateRetry));
 
-      final area = tester.getRect(_choose);
-      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
-      expect(area.height, greaterThanOrEqualTo(48));
-      expect(area.bottom, lessThanOrEqualTo(screen.height - 280));
-      expect(area.top, greaterThanOrEqualTo(0));
-      for (final chip in [
-        _vi.manualChipWalk,
-        _vi.manualChipShop,
-        _vi.manualChipFriends,
-      ]) {
-        expect(
-          tester.getSize(find.widgetWithText(AppChip, chip)).height,
-          greaterThanOrEqualTo(48),
-          reason: chip,
-        );
-      }
-      expect(tester.takeException(), isNull);
-    },
-    size: const Size(1080, 1920),
-  );
+      expect(server.count('POST'), 2);
+      final (a, b) = (server.posts[0], server.posts[1]);
+      expect(b.key, a.key);
+      expect(
+        (b.request.name, b.request.kind, b.request.date, b.request.startTime, b.request.endTime),
+        (a.request.name, a.request.kind, a.request.date, a.request.startTime, a.request.endTime),
+      );
+      expect(b.request.itineraryVersion, a.request.itineraryVersion);
+      expect(server.customs, hasLength(1));
+      expect(_added, findsOneWidget);
+    });
+
+    _test('TC-17: hết giờ chờ, máy chủ đã lưu, đổi giờ rồi thêm → đọc lại, không POST thứ hai', (tester) async {
+      final server = _Server();
+      server.postReplies.add(server.savedButLost);
+      await _open(tester, server: server);
+      await _openSheet(tester);
+      await _toSchedule(tester);
+      await _submit(tester);
+
+      await _tap(tester, find.byTooltip(_vi.scheduleLater));
+      await _submit(tester);
+
+      expect(server.count('POST'), 1);
+      expect(server.customs, hasLength(1));
+      expect(find.text(_vi.itineraryAddedEarlier(_name, '25 thg 12', '10:30')), findsOneWidget);
+    });
+
+    _test('TC-19: 409 COMMON_IDEMPOTENCY_IN_PROGRESS khi gửi lại → banner, "Thử lại" cùng key, bản ghi còn', (
+      tester,
+    ) async {
+      final server = _Server()
+        ..postReplies.add((_) => _timeout)
+        ..postReplies.add((_) => _inProgress);
+      await _open(tester, server: server);
+      await _openSheet(tester);
+      await _toSchedule(tester);
+      await _submit(tester);
+
+      await _tap(tester, find.text(_vi.stateRetry));
+
+      expect(find.text('Lần trước còn đang xử lý.'), findsOneWidget);
+      expect(find.text(_vi.stateRetry), findsOneWidget);
+      final container = ProviderScope.containerOf(tester.element(_sheet63m));
+      expect(container.read(unclearSavesProvider(_tripA)), hasLength(1));
+      await _tap(tester, find.text(_vi.stateRetry));
+
+      expect(server.count('POST'), 3);
+      expect({for (final p in server.posts) p.key}, hasLength(1));
+      expect(server.customs, hasLength(1));
+      expect(_added, findsOneWidget);
+    });
+
+    _test('TC-20: 409 ITINERARY_VERSION_CONFLICT → "Tải lại" → thêm lại: version mới, key mới', (tester) async {
+      final server = _Server();
+      server.postReplies.add((_) {
+        server.current = server.current.copyWith(version: 7);
+        return _conflict;
+      });
+      await _open(tester, server: server);
+      await _openSheet(tester);
+      await _toSchedule(tester);
+      await _submit(tester);
+
+      await _tap(tester, find.text(L10n.reload));
+      await _submit(tester);
+
+      expect(server.count('POST'), 2);
+      expect(server.posts[0].request.itineraryVersion, 5);
+      expect(server.posts[1].request.itineraryVersion, 7);
+      expect(server.posts[1].key, isNot(server.posts[0].key));
+      expect(_added, findsOneWidget);
+    });
+
+    _test('TC-36: hết giờ chờ → đóng RD-63m → đọc lại đã có → về RD-63, "Đã thêm vào {ngày}"', (tester) async {
+      final server = _Server();
+      server.postReplies.add(server.savedButLost);
+      await _open(tester, server: server);
+      await _openSheet(tester);
+      await _toSchedule(tester);
+      await _submit(tester);
+
+      await _closeTop(tester);
+
+      expect(find.text(_vi.placeSearchHint), findsNothing);
+      expect(_nameField, findsNothing);
+      expect(_added, findsOneWidget);
+      expect(server.count('POST'), 1);
+    });
+
+    _test('TC-36: đọc lại lỗi → ở lại "Nhập thủ công", còn tên, "Chưa rõ…" kèm "Tải lại"; không POST thứ hai', (
+      tester,
+    ) async {
+      final server = _Server()..postReplies.add((_) => _timeout);
+      await _open(tester, server: server);
+      await _openSheet(tester);
+      await _toSchedule(tester);
+      await _submit(tester);
+      server.loads.add(() => const Err(OfflineFailure()));
+
+      await _closeTop(tester);
+
+      expect(_nameText(tester), _name);
+      expect(find.text(_vi.itineraryAddUnclear(_name)), findsOneWidget);
+      expect(find.text(L10n.reload), findsOneWidget);
+      expect(server.count('POST'), 1);
+    });
+
+    _test('TC-37: đóng RD-63m rồi đóng RD-18 lúc đang đọc lại; đọc lỗi → "Tải lại" ở RD-63, lịch đã có', (
+      tester,
+    ) async {
+      final server = _Server();
+      server.postReplies.add(server.savedButLost);
+      await _open(tester, server: server);
+      await _openSheet(tester);
+      await _toSchedule(tester);
+      await _submit(tester);
+      final gate = Completer<void>();
+      server.loads.add(() async {
+        await gate.future;
+        return const Err(OfflineFailure());
+      });
+
+      await _closeTop(tester);
+      await _closeTop(tester);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(_vi.itineraryAddUnclear(_name)), findsOneWidget);
+      await _tap(tester, find.text(L10n.reload));
+
+      expect(find.text(_vi.itineraryAddedEarlier(_name, '25 thg 12', '10:30')), findsOneWidget);
+      expect(server.count('POST'), 1);
+    });
+  });
+
+  _test('TC-21: lịch có một nơi tự nhập → thêm nơi có sẵn: PUT còn đủ hoạt động tự nhập, đúng id và placeId', (
+    tester,
+  ) async {
+    final server = _Server();
+    server.apply((request: _request(), key: 'k'));
+    final custom = server.customs.single;
+    await _open(tester, server: server);
+    await _openSheet(tester);
+
+    await _tap(tester, find.text('Biển Mỹ Khê'));
+    await _submit(tester);
+
+    final kept = [for (final a in server.sent.single.days.expand((d) => d.activities)) (a.id, a.placeId)];
+    expect(kept, contains((custom.id, custom.place.id)));
+    expect(server.count('PUT'), 1);
+    expect(server.count('POST'), 0);
+  });
+
+  _test('TC-25: chữ 1.3 trên 360×640, bàn phím mở → không tràn, "Chọn ngày và giờ" thấy được, vùng chạm ≥48dp', (
+    tester,
+  ) async {
+    tester.view.viewInsets = const FakeViewPadding(bottom: 840);
+    addTearDown(tester.view.resetViewInsets);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _open(tester);
+    await _openSheet(tester);
+
+    await _tap(tester, _footer);
+    await _typeName(tester, _name);
+
+    final area = tester.getRect(_choose);
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(area.height, greaterThanOrEqualTo(48));
+    expect(area.bottom, lessThanOrEqualTo(screen.height - 280));
+    expect(area.top, greaterThanOrEqualTo(0));
+    for (final chip in [_vi.manualChipWalk, _vi.manualChipShop, _vi.manualChipFriends]) {
+      expect(tester.getSize(find.widgetWithText(AppChip, chip)).height, greaterThanOrEqualTo(48), reason: chip);
+    }
+    expect(tester.takeException(), isNull);
+  }, size: const Size(1080, 1920));
 }
 
 CustomActivityRequest _request() => CustomActivityRequest(

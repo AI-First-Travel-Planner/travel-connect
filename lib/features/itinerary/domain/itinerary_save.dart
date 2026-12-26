@@ -77,6 +77,51 @@ class ItinerarySaveDraft {
 
 bool isSameDate(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
+/// Cắt hai đầu và gộp khoảng trắng liền nhau thành một. App gửi tên nơi tự nhập đã gộp sẵn, và so tên máy chủ trả
+/// cũng qua đây (TASK-033 FR-T033-5). Khác dạng Unicode thì không chuẩn hoá được nếu không thêm package.
+String collapseSpaces(String text) => text.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+/// Khoá nhận dạng một nơi khi đối chiếu lần lưu (TASK-033 FR-T033-5): nơi có sẵn theo `placeId`, nơi tự nhập
+/// theo tên đã gộp khoảng trắng vì máy chủ chỉ cấp `place.id` sau khi lưu.
+final class PlaceKey {
+  const PlaceKey.catalog(String this.placeId) : name = null;
+
+  PlaceKey.custom(String name) : placeId = null, name = collapseSpaces(name);
+
+  final String? placeId;
+  final String? name;
+
+  bool get isCustom => placeId == null;
+
+  @override
+  bool operator ==(Object other) => other is PlaceKey && other.placeId == placeId && other.name == name;
+
+  @override
+  int get hashCode => Object.hash(placeId, name);
+}
+
+/// Thân `POST …/itinerary/activities` cho nơi tự nhập (`itinerary.md` §2.3, nháp). Chưa có toạ độ: ghim vị trí ở
+/// TASK-107. [endTime] chỉ để đối chiếu; thân gửi thời lượng.
+class CustomActivityRequest {
+  const CustomActivityRequest({
+    required this.itineraryVersion,
+    required this.name,
+    required this.kind,
+    required this.date,
+    required this.startTime,
+    required this.endTime,
+  });
+
+  final int itineraryVersion;
+  final String name;
+  final ActivityKind kind;
+  final DateTime date;
+  final int startTime;
+  final int endTime;
+
+  int get durationMinutes => endTime - startTime;
+}
+
 /// Kết luận khi đối chiếu một lần lưu chưa rõ kết quả với lịch vừa đọc (TASK-032 §6 luật 6).
 enum SaveCheck {
   /// Đã vào lịch.
@@ -89,21 +134,24 @@ enum SaveCheck {
   pending,
 }
 
-/// Bản ghi tạo **trước khi** gửi `PUT`, để còn đối chiếu khi không nhận được câu trả lời.
+/// Bản ghi tạo **trước khi** gửi, để còn đối chiếu khi không nhận được câu trả lời. Nơi có sẵn có [placeId]; nơi
+/// tự nhập có [customName] (đã gộp khoảng trắng).
 class UnclearSave {
   const UnclearSave({
     required this.baseVersion,
     required this.baseActivityIds,
-    required this.placeId,
+    this.placeId,
+    this.customName,
     required this.placeName,
     required this.date,
     required this.startTime,
     required this.endTime,
-  });
+  }) : assert((placeId == null) != (customName == null), 'đúng một trong placeId, customName');
 
   factory UnclearSave.on(
     Itinerary base, {
-    required String placeId,
+    String? placeId,
+    String? customName,
     required String placeName,
     required DateTime date,
     required int startTime,
@@ -115,6 +163,7 @@ class UnclearSave {
         for (final activity in day.activities) activity.id,
     },
     placeId: placeId,
+    customName: customName == null ? null : collapseSpaces(customName),
     placeName: placeName,
     date: date,
     startTime: startTime,
@@ -123,19 +172,24 @@ class UnclearSave {
 
   final int baseVersion;
   final Set<String> baseActivityIds;
-  final String placeId;
+  final String? placeId;
+  final String? customName;
   final String placeName;
   final DateTime date;
   final int startTime;
   final int endTime;
 
-  /// Chỉ tính là đã lưu khi có hoạt động **mới** trùng cả nơi, ngày, giờ bắt đầu và giờ kết thúc.
+  PlaceKey get key => placeId != null ? PlaceKey.catalog(placeId!) : PlaceKey.custom(customName!);
+
+  /// Chỉ tính là đã lưu khi có hoạt động **mới** trùng cả nơi, ngày, giờ bắt đầu và giờ kết thúc. Nơi tự nhập so
+  /// theo tên và `origin` khác `catalog`; `origin` vắng hoặc lạ vẫn khớp: báo "đã thêm" nhầm thì người dùng nhìn
+  /// lịch thấy ngay, còn bỏ sót thì thêm trùng.
   SaveCheck checkAgainst(Itinerary current) {
     for (final day in current.days) {
       if (!isSameDate(day.date, date)) continue;
       for (final a in day.activities) {
         if (!baseActivityIds.contains(a.id) &&
-            a.place.id == placeId &&
+            _samePlace(a.place) &&
             a.startTime == startTime &&
             a.endTime == endTime) {
           return SaveCheck.saved;
@@ -144,11 +198,23 @@ class UnclearSave {
     }
     return current.version > baseVersion ? SaveCheck.superseded : SaveCheck.pending;
   }
+
+  bool _samePlace(ActivityPlace place) {
+    final name = customName;
+    if (name == null) return place.id == placeId;
+    return place.origin != PlaceOrigin.catalog && collapseSpaces(place.name) == name;
+  }
 }
 
 /// Lưu cả lịch kèm `version`. Phiếu sửa sau (xoá, đổi giờ, chuyển ngày) đi cùng đường này.
 abstract interface class ItinerarySaveRepository {
   Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft);
+}
+
+/// Thêm một nơi tự nhập bằng `POST` (TASK-033). Tách khỏi [ItinerarySaveRepository] vì `POST` có `Idempotency-Key`
+/// và nhận lịch trong `data.itinerary`. [idempotencyKey] do người gọi sinh một lần cho mỗi thân và giữ nguyên khi thử lại.
+abstract interface class CustomActivityRepository {
+  Future<Result<Itinerary>> add(String tripId, CustomActivityRequest request, String idempotencyKey);
 }
 
 /// Tìm nơi của một điểm đến (`place-api.md` v0.1 §2.1). [type] `null` là mọi loại.

@@ -20,6 +20,7 @@ import '../domain/itinerary.dart';
 import '../domain/itinerary_save.dart';
 import '../state/add_to_itinerary_controller.dart';
 import '../state/saved_itinerary_controller.dart';
+import 'manual_entry_sheet.dart';
 
 const _searchDelay = Duration(milliseconds: 300);
 const _queryMin = 2;
@@ -135,8 +136,15 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
   /// Chữ đã gửi đi tìm (sau khi ngừng gõ).
   var _query = '';
 
-  /// Chữ đang tìm lúc mở tấm của mỗi nơi: chỉ nhớ chữ đã dẫn tới nơi được thêm.
-  final _queries = <String, String>{};
+  /// Chữ đang tìm lúc mở tấm của mỗi nơi: chỉ nhớ chữ đã dẫn tới nơi được thêm. Nơi tự nhập không có mục ở đây:
+  /// chữ tìm không dẫn tới nơi có sẵn nào (AC-LT-30.7).
+  final _queries = <PlaceKey, String>{};
+
+  /// Nội dung "Nhập thủ công" thay chỗ nội dung tìm trong cùng tấm (TASK-033 FR-T033-1).
+  var _manual = false;
+  final _name = TextEditingController();
+  String? _nameError;
+  var _manualKind = ActivityKind.attraction;
 
   Itinerary? _held;
   AddOutcome? _result;
@@ -147,6 +155,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
   void dispose() {
     _debounce?.cancel();
     _text.dispose();
+    _name.dispose();
     super.dispose();
   }
 
@@ -192,8 +201,14 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     };
 
     return PopScope(
+      // "Nhập thủ công": nút quay lại của máy về nội dung tìm, lần nữa mới đóng tấm (TC-38).
+      canPop: !_manual,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _closed = true;
+        if (didPop) {
+          _closed = true;
+        } else if (_manual) {
+          _leaveManual();
+        }
       },
       child: ScaffoldMessenger(
         key: _messenger,
@@ -213,7 +228,11 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            destination == null ? category : l10n.placeSheetTitle(category, destination),
+                            _manual
+                                ? l10n.placeManual
+                                : destination == null
+                                ? category
+                                : l10n.placeSheetTitle(category, destination),
                             style: AppTypography.titleMd,
                           ),
                           Text(
@@ -224,70 +243,86 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                       ),
                     ),
                     IconButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
+                      onPressed: _manual ? _closeSheet : () => Navigator.of(context).maybePop(),
                       tooltip: l10n.placeSheetClose,
                       icon: const Icon(Icons.close),
                     ),
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s2),
-                child: TextField(
-                  controller: _text,
-                  onChanged: _search,
-                  inputFormatters: [LengthLimitingTextInputFormatter(_queryMax)],
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: l10n.placeSearchHint,
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _text.text.isEmpty
-                        ? null
-                        : IconButton(
-                            onPressed: () => _setText(''),
-                            tooltip: l10n.placeSearchClear,
-                            icon: const Icon(Icons.close),
-                          ),
+              if (!_manual)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s2),
+                  child: TextField(
+                    controller: _text,
+                    onChanged: _search,
+                    inputFormatters: [LengthLimitingTextInputFormatter(_queryMax)],
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: l10n.placeSearchHint,
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _text.text.isEmpty
+                          ? null
+                          : IconButton(
+                              onPressed: () => _setText(''),
+                              tooltip: l10n.placeSearchClear,
+                              icon: const Icon(Icons.close),
+                            ),
+                    ),
                   ),
                 ),
-              ),
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.only(bottom: AppSpace.s4),
-                  children: _body(itinerary, index, destination ?? l10n.placeThisDestination),
+                // Giữ cả danh sách tìm khi ở "Nhập thủ công": về lại không phải tìm lần nữa, chữ tìm và chip còn nguyên.
+                child: IndexedStack(
+                  index: _manual ? 1 : 0,
+                  children: [
+                    ListView(
+                      padding: const EdgeInsets.only(bottom: AppSpace.s4),
+                      children: _body(itinerary, index, destination ?? l10n.placeThisDestination),
+                    ),
+                    ManualEntryBody(
+                      controller: _name,
+                      error: _nameError,
+                      onChanged: (_) => setState(() => _nameError = null),
+                      onBack: _leaveManual,
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          bottomNavigationBar: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s3),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: AppButton(
-                      label: l10n.placePin,
-                      icon: Icons.add_location_alt_outlined,
-                      variant: AppButtonVariant.secondary,
-                      block: true,
-                      onPressed: () => _note(l10n.placePinUnsupported),
+          bottomNavigationBar: _manual
+              ? ManualEntryFooter(enabled: collapseSpaces(_name.text).isNotEmpty, onPressed: _openManualSchedule)
+              : SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s3),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: AppButton(
+                            label: l10n.placePin,
+                            icon: Icons.add_location_alt_outlined,
+                            variant: AppButtonVariant.secondary,
+                            block: true,
+                            onPressed: () => _note(l10n.placePinUnsupported),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpace.s2),
+                        Expanded(
+                          child: AppButton(
+                            key: const ValueKey('manual-footer'),
+                            label: l10n.placeManual,
+                            icon: Icons.edit_note,
+                            variant: AppButtonVariant.secondary,
+                            block: true,
+                            onPressed: _openManual,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: AppSpace.s2),
-                  Expanded(
-                    child: AppButton(
-                      label: l10n.placeManual,
-                      icon: Icons.edit_note,
-                      variant: AppButtonVariant.secondary,
-                      block: true,
-                      onPressed: () => _note(l10n.placeManualUnsupported),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+                ),
         ),
       ),
     );
@@ -306,7 +341,11 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
         (destinationId: destinationId, type: null, q: _query),
         itinerary,
         index,
-        empty: StateView.empty(message: l10n.placeNotFound(destination)),
+        empty: StateView.empty(
+          message: l10n.placeNotFound(destination),
+          actionLabel: l10n.placeManual,
+          onAction: _openManual,
+        ),
       );
     }
 
@@ -317,7 +356,12 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
       (ActivityKind.lodging, l10n.placeChipLodging, l10n.placeSuggestedLodging),
       (ActivityKind.tour, l10n.placeChipTour, l10n.placeSuggestedTour),
     ];
-    final empty = _paragraph(l10n.placeNoData(destination));
+    final empty = Column(
+      children: [
+        _paragraph(l10n.placeNoData(destination)),
+        AppButton(label: l10n.placeManual, variant: AppButtonVariant.secondary, onPressed: _openManual),
+      ],
+    );
     return [
       _wrap([
         for (final (type, label, _) in chips)
@@ -448,12 +492,91 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     );
   }
 
-  Future<void> _openSchedule(ActivityPlace place) async {
+  /// Kind của nơi tự nhập theo chip đang chọn; contract không nhận `tour` ở đây (TASK-033 §11 A1).
+  ActivityKind get _kindOfChip => switch (_type) {
+    ActivityKind.dining => ActivityKind.dining,
+    ActivityKind.lodging => ActivityKind.lodging,
+    _ => ActivityKind.attraction,
+  };
+
+  /// Chữ tìm đã tìm xong mà không ra nơi nào thì điền sẵn làm tên (đã cắt, 60 ký tự đầu); còn lại để trống.
+  String _prefill() {
+    final typed = _text.text.trim();
+    final itinerary = _held;
+    if (typed.length < _queryMin || _query != typed || itinerary == null || itinerary.days.isEmpty) return '';
+    final found = itinerary.days.indexWhere((d) => isSameDate(d.date, widget.date));
+    final day = itinerary.days[found < 0 ? 0 : found];
+    final places = ref.read(placeSearchProvider((destinationId: day.destinationId, type: null, q: _query))).value;
+    return places != null && places.isEmpty ? typed.characters.take(manualNameMax).toString() : '';
+  }
+
+  void _openManual() {
+    FocusScope.of(context).unfocus();
+    _messenger.currentState?.removeCurrentSnackBar();
+    setState(() {
+      _manual = true;
+      _manualKind = _kindOfChip;
+      _name.text = _prefill();
+      _nameError = null;
+    });
+  }
+
+  /// "Quay lại tìm kiếm" và nút quay lại của máy: về nội dung tìm, còn chữ tìm và chip.
+  void _leaveManual() {
+    FocusScope.of(context).unfocus();
+    setState(() => _manual = false);
+  }
+
+  /// Nút đóng ở "Nhập thủ công": đóng cả tấm về RD-63, không đổi lịch.
+  void _closeSheet() {
+    _closed = true;
+    Navigator.of(context).pop();
+  }
+
+  Future<void> _openSchedule(ActivityPlace place) => _schedule(
+    key: PlaceKey.catalog(place.id),
+    name: place.name,
+    durationMinutes: place.visitMinutes,
+    hasOpeningHours: place.openingHours.status == DataStatus.known,
+    query: _text.text.trim(),
+    choice: (c) => AddChoice.catalog(
+      placeId: place.id,
+      placeName: place.name,
+      date: c.date,
+      startTime: c.startTime,
+      endTime: c.endTime,
+    ),
+  );
+
+  /// "Chọn ngày và giờ" ở "Nhập thủ công": không có thời lượng điền sẵn, và không có khái niệm giờ mở cửa nên
+  /// không hiện cảnh báo thiếu giờ mở cửa.
+  Future<void> _openManualSchedule() {
+    final name = collapseSpaces(_name.text);
+    final kind = _manualKind;
+    return _schedule(
+      key: PlaceKey.custom(name),
+      name: name,
+      durationMinutes: null,
+      hasOpeningHours: true,
+      query: null,
+      choice: (c) => AddChoice.custom(name: name, kind: kind, date: c.date, startTime: c.startTime, endTime: c.endTime),
+    );
+  }
+
+  Future<void> _schedule({
+    required PlaceKey key,
+    required String name,
+    required int? durationMinutes,
+    required bool hasOpeningHours,
+    required String? query,
+    required AddChoice Function(ScheduleChoice) choice,
+  }) async {
     FocusScope.of(context).unfocus();
     _messenger.currentState?.removeCurrentSnackBar();
     _opened++;
     _result = null;
-    _queries[place.id] = _text.text.trim();
+    _nameError = null;
+    if (query != null) _queries[key] = query;
     ScheduleChoice? chosen;
 
     final closedByItself = await showModalBottomSheet<bool>(
@@ -468,9 +591,9 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
             final itinerary = ref.watch(savedItineraryProvider(widget.tripId)).value ?? _held!;
             return ScheduleSheet(
               tripName: widget.tripName,
-              placeName: place.name,
-              durationMinutes: place.visitMinutes,
-              hasOpeningHours: place.openingHours.status == DataStatus.known,
+              placeName: name,
+              durationMinutes: durationMinutes,
+              hasOpeningHours: hasOpeningHours,
               days: [
                 for (final day in itinerary.days)
                   ScheduleDay(
@@ -482,40 +605,37 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                   ),
               ],
               initialDate: widget.date,
-              onSubmit: (choice, session) => _submit(place, choice, session),
-              onChanged: (choice) => chosen = choice,
+              onSubmit: (picked, session) => _submit(key, choice(picked), picked, session),
+              onChanged: (picked) => chosen = picked,
             );
           },
         ),
       ),
     );
     if (closedByItself == true) {
+      // Không có kết quả mà tấm tự đóng: máy chủ từ chối tên, ở lại "Nhập thủ công" để sửa.
+      if (_result == null) {
+        if (mounted) setState(() {});
+        return;
+      }
       _finish(_result);
       return;
     }
-    final choice = chosen;
-    await _afterClose(place.id, choice == null ? null : _choice(place, choice));
+    final picked = chosen;
+    await _afterClose(key, picked == null ? null : choice(picked));
   }
 
-  AddChoice _choice(ActivityPlace place, ScheduleChoice choice) => AddChoice(
-    placeId: place.id,
-    placeName: place.name,
-    date: choice.date,
-    startTime: choice.startTime,
-    endTime: choice.endTime,
-  );
-
-  Future<ScheduleStep> _submit(ActivityPlace place, ScheduleChoice choice, ScheduleSession session) async {
+  Future<ScheduleStep> _submit(PlaceKey key, AddChoice choice, ScheduleChoice picked, ScheduleSession session) async {
     final l10n = context.l10n;
     final outcome = await ref
         .read(addToItineraryProvider(widget.tripId))
-        .add(_choice(place, choice), isOpen: () => session.isOpen, onSending: session.sending);
+        .add(choice, isOpen: () => session.isOpen, onSending: session.sending);
     // Đóng tấm giữa chừng: đường đóng tấm tự đối chiếu và báo.
     if (!session.isOpen) return const ScheduleStep.stay();
-    return _stepFor(outcome, place, l10n);
+    return _stepFor(outcome, key, choice, l10n);
   }
 
-  ScheduleStep _stepFor(AddOutcome outcome, ActivityPlace place, AppLocalizations l10n) {
+  ScheduleStep _stepFor(AddOutcome outcome, PlaceKey key, AddChoice choice, AppLocalizations l10n) {
     if (outcome is! AddStay) {
       _result = outcome;
       return const ScheduleStep.close();
@@ -523,6 +643,11 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     final failure = outcome.failure;
     final action = outcome.action;
     final pending = outcome.pending;
+    final invalid = key.isCustom ? _customInvalid(failure) : null;
+    if (invalid != null) {
+      _nameError = invalid;
+      return const ScheduleStep.close();
+    }
     return ScheduleStep.stay(
       message: failure == null ? null : _message(failure, l10n),
       actionLabel: switch (action) {
@@ -532,15 +657,41 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
       },
       action: action == null
           ? null
-          : (choice, session) async {
+          : (picked, session) async {
               final adder = ref.read(addToItineraryProvider(widget.tripId));
+              // Tải lại rồi thêm lại là lựa chọn mới theo giờ người dùng đang chọn; "Thử lại" giữ thân cũ.
               final next = pending == null
-                  ? await adder.reload(_choice(place, choice))
-                  : await adder.retry(pending, _choice(place, choice), onSending: session.sending);
+                  ? await adder.reload(_rebuilt(choice, picked))
+                  : await adder.retry(pending, _rebuilt(choice, picked), onSending: session.sending);
               if (!session.isOpen) return const ScheduleStep.stay();
-              return _stepFor(next, place, l10n);
+              return _stepFor(next, key, _rebuilt(choice, picked), l10n);
             },
     );
+  }
+
+  /// Cùng nơi, theo ngày và giờ người dùng đang chọn.
+  AddChoice _rebuilt(AddChoice old, ScheduleChoice picked) => old.customName == null
+      ? AddChoice.catalog(
+          placeId: old.placeId!,
+          placeName: old.placeName,
+          date: picked.date,
+          startTime: picked.startTime,
+          endTime: picked.endTime,
+        )
+      : AddChoice.custom(
+          name: old.customName!,
+          kind: old.customKind!,
+          date: picked.date,
+          startTime: picked.startTime,
+          endTime: picked.endTime,
+        );
+
+  /// Câu của máy chủ khi từ chối tên nơi tự nhập; `null` là lỗi khác.
+  String? _customInvalid(Failure? failure) {
+    if (failure is! ApiFailure) return null;
+    final field = failure.fieldErrors.where((e) => e.code == 'ITINERARY_CUSTOM_PLACE_INVALID').firstOrNull;
+    if (field == null) return null;
+    return field.messageVi.isNotEmpty ? field.messageVi : failure.displayMessage ?? context.l10n.stateErrorMessage;
   }
 
   String _message(Failure failure, AppLocalizations l10n) {
@@ -553,13 +704,13 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
   }
 
   /// Tấm "Thêm vào chuyến đi" bị đóng: còn lần lưu chưa rõ thì đối chiếu, không gửi gì.
-  Future<void> _afterClose(String placeId, AddChoice? choice) async {
+  Future<void> _afterClose(PlaceKey key, AddChoice? choice) async {
     // Cả tấm RD-18 đã bị gỡ (hết phiên): lần mở RD-63 sau tự đối chiếu.
     if (!mounted) return;
     final opened = _opened;
     final l10n = context.l10n;
     final notice = ref.read(itineraryNoticeProvider(widget.tripId).notifier);
-    final outcome = await ref.read(addToItineraryProvider(widget.tripId)).sheetClosed(placeId, choice);
+    final outcome = await ref.read(addToItineraryProvider(widget.tripId)).sheetClosed(key, choice);
     // Đã mở tấm của nơi khác: tấm đó tự đối chiếu, không đóng nó.
     if (opened != _opened) return;
     final live = mounted && !_closed;
@@ -571,7 +722,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
         if (!live) return notice.stillUnclear(record);
         _note(
           l10n.itineraryAddUnclear(record.placeName),
-          action: SnackBarAction(label: L10n.reload, onPressed: () => _afterClose(placeId, choice)),
+          action: SnackBarAction(label: L10n.reload, onPressed: () => _afterClose(key, choice)),
         );
       case AddStay() || null:
         break;
@@ -582,7 +733,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
   void _finish(AddOutcome? outcome) {
     if (!mounted || _closed) return;
     if (outcome case AddDone(:final record)) {
-      final query = _queries[record.placeId] ?? '';
+      final query = _queries[record.key] ?? '';
       if (query.length >= _queryMin) {
         ref.read(recentPlaceSearchesProvider(widget.tripId).notifier).remember(query);
       }
