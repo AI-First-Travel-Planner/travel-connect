@@ -28,6 +28,16 @@ class ItineraryApi {
   Future<Result<Itinerary>> putActivities(String tripId, Map<String, Object?> body) =>
       _client.put(ItineraryApiPaths.activities(tripId), body: body, parse: _itinerary);
 
+  /// `itinerary.md` §2.3 (nháp, B-20): thêm một hoạt động. `201` trả `data.itinerary`; thiếu thì `ApiClient` đổi
+  /// thành `ServerFailure`. App không đọc `changedActivityIds`, `unscheduledSuggestionId`, `undo`.
+  Future<Result<Itinerary>> postActivity(String tripId, Map<String, Object?> body, {required String idempotencyKey}) =>
+      _client.post(
+        ItineraryApiPaths.activities(tripId),
+        body: body,
+        idempotencyKey: idempotencyKey,
+        parse: (data) => _itinerary((data! as Map<String, dynamic>)['itinerary']),
+      );
+
   /// `place-api.md` §2.1. Một lần 50 dòng, chưa phân trang (TASK-032 §11 A2).
   Future<Result<List<ActivityPlace>>> searchPlaces(String destinationId, {String? type, String? q}) => _client.get(
     ItineraryApiPaths.places(destinationId),

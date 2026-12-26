@@ -183,6 +183,11 @@ final _itineraryOverride = itineraryRepositoryProvider.overrideWith(
 final _itinerarySaveOverride = itinerarySaveRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
 );
+
+/// Thêm nơi tự nhập bằng `POST …/itinerary/activities` (TASK-033; route chờ backend, B-20).
+final _customActivityOverride = customActivityRepositoryProvider.overrideWith(
+  (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
+);
 final _placeSearchOverride = placeSearchRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
 );
@@ -213,6 +218,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _destinationOrderOverride,
       _itineraryOverride,
       _itinerarySaveOverride,
+      _customActivityOverride,
       _placeSearchOverride,
       _plannerOverride,
       _planOptionsOverride,
@@ -236,6 +242,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _destinationOrderOverride,
       _itineraryOverride,
       _itinerarySaveOverride,
+      _customActivityOverride,
       _placeSearchOverride,
       _plannerOverride,
       _planOptionsOverride,

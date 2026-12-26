@@ -760,11 +760,47 @@ abstract class AppLocalizations {
   /// **'Chưa ghim vị trí được. Tính năng sẽ có ở bản sau.'**
   String get placePinUnsupported;
 
-  /// RD-18 · TASK-032 §11 Q4.
+  /// RD-18g · Nút chữ đầu tấm Nhập thủ công (TASK-033).
   ///
   /// In vi, this message translates to:
-  /// **'Chưa nhập thủ công được. Tính năng sẽ có ở bản sau.'**
-  String get placeManualUnsupported;
+  /// **'Quay lại tìm kiếm'**
+  String get manualBack;
+
+  /// RD-18g · Tiêu đề mục tên.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên hoạt động'**
+  String get manualNameLabel;
+
+  /// RD-18g · Gợi ý trong ô tên.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập tên hoạt động'**
+  String get manualNameHint;
+
+  /// RD-18g · Chip điền nhanh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đi dạo'**
+  String get manualChipWalk;
+
+  /// RD-18g · Chip điền nhanh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mua sắm'**
+  String get manualChipShop;
+
+  /// RD-18g · Chip điền nhanh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gặp bạn bè'**
+  String get manualChipFriends;
+
+  /// RD-18g · Nút chính, mở tấm Thêm vào chuyến đi của RD-63m.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ngày và giờ'**
+  String get manualChooseTime;
 
   /// RD-63m · Tiêu đề và nút xác nhận.
   ///

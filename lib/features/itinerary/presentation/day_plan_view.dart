@@ -167,7 +167,7 @@ class DayPlanViewState extends State<DayPlanView> {
 
   /// "Tải lại" trên câu "Chưa rõ": lần đọc thấy đã vào lịch thì câu chờ báo tự hiện.
   Future<void> _recheck(ProviderContainer container, String tripId, UnclearSave record) async {
-    final outcome = await container.read(addToItineraryProvider(tripId)).sheetClosed(record.placeId, null);
+    final outcome = await container.read(addToItineraryProvider(tripId)).sheetClosed(record.key, null);
     if (outcome case AddStay(record: final unclear?)) {
       container.read(itineraryNoticeProvider(tripId).notifier).stillUnclear(unclear);
     }

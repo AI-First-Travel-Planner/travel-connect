@@ -289,3 +289,23 @@ extension ItinerarySaveDraftMapper on ItinerarySaveDraft {
     ],
   };
 }
+
+extension CustomActivityRequestMapper on CustomActivityRequest {
+  /// Thân `POST` (`itinerary.md` §2.3): nơi tự nhập chưa ghim, nên `source = manual` và `coordinates = null`. Cố ý
+  /// không có `placeId` và `custom.address`.
+  Map<String, Object?> toJson() => {
+    'itineraryVersion': itineraryVersion,
+    'source': 'manual',
+    'custom': {'name': name, 'kind': _customKind(kind), 'coordinates': null},
+    'date': formatDate(date),
+    'startTime': formatClock(startTime),
+    'durationMinutes': durationMinutes,
+  };
+}
+
+/// Contract chỉ nhận ba loại cho nơi tự nhập; tour tính là nơi tham quan (TASK-033 §11 A1).
+String _customKind(ActivityKind kind) => switch (kind) {
+  ActivityKind.dining => 'dining',
+  ActivityKind.lodging => 'lodging',
+  _ => 'attraction',
+};
