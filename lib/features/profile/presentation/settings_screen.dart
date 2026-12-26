@@ -12,6 +12,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/verify_email_banner.dart';
 import '../../onboarding/presentation/intro_screen.dart';
 import '../domain/my_profile.dart';
+import '../state/legal_documents.dart';
 import '../state/my_profile_controller.dart';
 import 'account_delete_screen.dart';
 import 'blocked_people_screen.dart';
@@ -20,20 +21,19 @@ import 'offline_screen.dart';
 import 'privacy_screen.dart';
 import 'profile_screen.dart';
 import 'sheets/settings_sheets.dart';
-import 'text_page_screen.dart';
 import 'widgets/me_avatar.dart';
 
 /// Cài đặt (RD-39): tài khoản và xác minh email, hồ sơ du lịch, ngôn ngữ, tiền
-/// tệ, giao diện tối, loại thông báo, dùng khi mất mạng, mã giới thiệu, góp ý,
-/// đăng xuất. Prototype: `spikes/design/man-39.js` (`SCREEN.settings`).
-class SettingsScreen extends StatefulWidget {
+/// tệ, giao diện tối, loại thông báo, dùng khi mất mạng, văn bản pháp lý, đăng xuất.
+/// Dòng chưa có máy chủ thì không hiện (TASK-103). Prototype: `spikes/design/man-39.js` (`SCREEN.settings`).
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocumentLinks {
   LaunchStore? _launch;
   String _open = '';
 
@@ -50,20 +50,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _save() => LaunchScope.maybeOf(context)?.onChanged?.call();
 
   void _notice(String text) {
+    legalNoticeReplaced();
     ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
+      ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
-  void _notBuilt() => _notice(L10n.meNotBuilt);
-
   void _openScreen(Widget screen) {
+    leaveLegal();
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => screen))
         .then((_) => _refresh());
   }
 
   void _replayGuide() {
+    leaveLegal();
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (route) => IntroScreen(
         onFinish: () => Navigator.of(route).pop(),
@@ -116,22 +117,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _openScreen(const NotificationsSettingsScreen());
   }
 
-  Future<void> _openReferral() async {
-    final store = _launch;
-    if (store == null) return;
-    final code = await showReferralSheet(context);
-    if (code == null) return;
-    store.referralCode = code;
-    _save();
-    _refresh();
-    _notice(L10n.settingsReferralSuccess);
-  }
-
-  Future<void> _openFeedback() async {
-    final sent = await showFeedbackSheet(context);
-    if (sent == true) _notice(L10n.settingsFeedbackSent);
-  }
-
   Future<void> _signOut() async {
     final ok = await showAppDialog(
       context: context,
@@ -164,207 +149,172 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final verified = account?.verified ?? launch?.verified ?? false;
     final offline = launch?.offline;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            AppHeader(title: L10n.settingsTitle, onBack: () => Navigator.of(context).maybePop()),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: AppSpace.s6),
-                children: [
-                  // Tên lấy từ hồ sơ của Trang cá nhân (TASK-027); đang tải hoặc lỗi thì ẩn dòng tên.
-                  Consumer(
-                    builder: (context, ref, _) {
-                      final profile = ref.watch(myProfileControllerProvider);
-                      return _AccountCard(
-                        name: profile is AsyncData<MyProfile> ? (profile.value.displayName ?? L10n.meUnnamed) : null,
-                        photo: me.photo,
-                        email: launch?.email,
-                        google: account?.google ?? launch?.google ?? false,
-                        verified: verified,
-                      );
-                    },
-                  ),
-                  if (account != null && account.showVerifyBanner)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, 0),
-                      child: VerifyEmailBanner(busy: account.busy, onResend: () => account.resend(context)),
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) leaveLegal();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              AppHeader(title: L10n.settingsTitle, onBack: () => Navigator.of(context).maybePop()),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.only(bottom: AppSpace.s6),
+                  children: [
+                    // Tên lấy từ hồ sơ của Trang cá nhân (TASK-027); đang tải hoặc lỗi thì ẩn dòng tên.
+                    Consumer(
+                      builder: (context, ref, _) {
+                        final profile = ref.watch(myProfileControllerProvider);
+                        return _AccountCard(
+                          name: profile is AsyncData<MyProfile> ? (profile.value.displayName ?? L10n.meUnnamed) : null,
+                          photo: me.photo,
+                          email: launch?.email,
+                          google: account?.google ?? launch?.google ?? false,
+                          verified: verified,
+                        );
+                      },
                     ),
-                  _Group(children: [
-                    _Row(
-                      icon: Icons.luggage_outlined,
-                      title: L10n.settingsTravelProfile,
-                      subtitle: L10n.settingsTravelProfileSub,
-                      onTap: () => _openScreen(const ProfileScreen()),
-                    ),
-                  ]),
-                  const AppSection(title: L10n.settingsPreferences),
-                  _Group(spaced: true, children: [
-                    _Row(
-                      icon: Icons.translate,
-                      title: L10n.settingsLanguage,
-                      value: launch == null ? null : languageLabel(launch.language),
-                      caret: _open == 'lang' ? Icons.expand_less : Icons.expand_more,
-                      onTap: () => _toggleOpen('lang'),
-                    ),
-                    if (_open == 'lang')
-                      _PickOptions(
-                        options: [
-                          for (final code in L10n.languageCodes) (code, languageLabel(code)),
-                        ],
-                        current: launch?.language ?? 'vi',
-                        onPick: _pickLanguage,
+                    if (account != null && account.showVerifyBanner)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, 0),
+                        child: VerifyEmailBanner(busy: account.busy, onResend: () => account.resend(context)),
                       ),
-                    _SwitchRow(
-                      icon: Icons.translate,
-                      title: L10n.settingsAutoTranslate,
-                      value: launch?.autoTranslate ?? false,
-                      onChanged: _toggleAutoTranslate,
-                    ),
-                    _Row(
-                      icon: Icons.paid_outlined,
-                      title: L10n.settingsCurrency,
-                      value: launch?.currency,
-                      caret: _open == 'cur' ? Icons.expand_less : Icons.expand_more,
-                      onTap: () => _toggleOpen('cur'),
-                    ),
-                    if (_open == 'cur')
-                      _PickOptions(
-                        options: [
-                          for (var i = 0; i < L10n.currencyCodes.length; i++)
-                            (L10n.currencyCodes[i], '${L10n.currencySymbols[i]}  ${L10n.currencyNames[i]}'),
-                        ],
-                        current: launch?.currency ?? 'VND',
-                        note: L10n.settingsCurrencyNote,
-                        onPick: _pickCurrency,
-                      ),
-                    if (launch?.referralCode != null)
+                    _Group(children: [
                       _Row(
-                        icon: Icons.card_giftcard,
-                        title: L10n.settingsReferralDone,
-                        subtitle: launch!.referralCode,
-                        showCaret: false,
-                      )
-                    else
-                      _Row(
-                        icon: Icons.card_giftcard,
-                        title: L10n.settingsReferral,
-                        subtitle: L10n.settingsReferralSub,
-                        onTap: _openReferral,
+                        icon: Icons.luggage_outlined,
+                        title: L10n.settingsTravelProfile,
+                        subtitle: L10n.settingsTravelProfileSub,
+                        onTap: () => _openScreen(const ProfileScreen()),
                       ),
-                    _SwitchRow(
-                      key: const ValueKey('setting-dark'),
-                      icon: Icons.dark_mode_outlined,
-                      title: L10n.settingsDark,
-                      value: launch?.darkMode ?? false,
-                      onChanged: _toggleDark,
-                    ),
-                    _Row(
-                      icon: Icons.notifications_none,
-                      title: L10n.settingsNotifications,
-                      onTap: _openNotifications,
-                    ),
-                    _Row(
-                      icon: Icons.wifi_off,
-                      title: L10n.settingsOffline,
-                      value: offline?.on == true ? L10n.settingsOfflineOn : null,
-                      onTap: () => _openScreen(const OfflineScreen()),
-                    ),
-                  ]),
-                  const AppSection(title: L10n.settingsYourActivity),
-                  _Group(children: [
-                    _Row(
-                      icon: Icons.add_location_alt_outlined,
-                      title: L10n.settingsContributePlace,
-                      onTap: _notBuilt,
-                    ),
-                    _Row(
-                      icon: Icons.description_outlined,
-                      title: L10n.settingsMyContributions,
-                      onTap: _notBuilt,
-                    ),
-                    _Row(
-                      icon: Icons.mail_outline,
-                      title: L10n.settingsInvitations,
-                      onTap: _notBuilt,
-                    ),
-                    _Row(
-                      icon: Icons.hourglass_empty,
-                      title: L10n.settingsRequests,
-                      onTap: _notBuilt,
-                    ),
-                  ]),
-                  const AppSection(title: L10n.settingsSupport),
-                  _Group(children: [
-                    _Row(
-                      icon: Icons.explore_outlined,
-                      title: L10n.settingsReplayGuide,
-                      onTap: _replayGuide,
-                    ),
-                    _Row(
-                      icon: Icons.chat_bubble_outline,
-                      title: L10n.settingsFeedback,
-                      onTap: _openFeedback,
-                    ),
-                    _Row(
-                      icon: Icons.lock_outline,
-                      title: L10n.settingsPrivacy,
-                      onTap: () => _openScreen(const PrivacyScreen()),
-                    ),
-                    _Row(
-                      icon: Icons.block,
-                      title: L10n.settingsBlockedPeople,
-                      onTap: () => _openScreen(const BlockedPeopleScreen()),
-                    ),
-                  ]),
-                  const AppSection(title: L10n.settingsAccount),
-                  _Group(children: [
-                    _Row(
-                      icon: Icons.logout,
-                      title: L10n.settingsSignOut,
-                      showCaret: false,
-                      onTap: _signOut,
-                    ),
-                    _Row(
-                      icon: Icons.delete_outline,
-                      title: L10n.settingsDeleteAccount,
-                      destructive: true,
-                      onTap: () => _openScreen(const AccountDeleteScreen()),
-                    ),
-                  ]),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s5, AppSize.layoutGutter, 0),
-                    child: Column(
-                      children: [
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: AppSpace.s3,
-                          children: [
-                            _FooterLink(
-                              label: L10n.settingsPrivacyPolicy,
-                              onTap: () => _openScreen(const TextPageScreen(kind: TextPageKind.policy)),
-                            ),
-                            _FooterLink(
-                              label: L10n.settingsTerms,
-                              onTap: () => _openScreen(const TextPageScreen(kind: TextPageKind.terms)),
-                            ),
+                    ]),
+                    const AppSection(title: L10n.settingsPreferences),
+                    _Group(spaced: true, children: [
+                      _Row(
+                        icon: Icons.translate,
+                        title: L10n.settingsLanguage,
+                        value: launch == null ? null : languageLabel(launch.language),
+                        caret: _open == 'lang' ? Icons.expand_less : Icons.expand_more,
+                        onTap: () => _toggleOpen('lang'),
+                      ),
+                      if (_open == 'lang')
+                        _PickOptions(
+                          options: [
+                            for (final code in L10n.languageCodes) (code, languageLabel(code)),
                           ],
+                          current: launch?.language ?? 'vi',
+                          onPick: _pickLanguage,
                         ),
-                        const SizedBox(height: AppSpace.s1),
-                        Text(
-                          L10n.settingsVersion,
-                          style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                      _SwitchRow(
+                        icon: Icons.translate,
+                        title: L10n.settingsAutoTranslate,
+                        value: launch?.autoTranslate ?? false,
+                        onChanged: _toggleAutoTranslate,
+                      ),
+                      _Row(
+                        icon: Icons.paid_outlined,
+                        title: L10n.settingsCurrency,
+                        value: launch?.currency,
+                        caret: _open == 'cur' ? Icons.expand_less : Icons.expand_more,
+                        onTap: () => _toggleOpen('cur'),
+                      ),
+                      if (_open == 'cur')
+                        _PickOptions(
+                          options: [
+                            for (var i = 0; i < L10n.currencyCodes.length; i++)
+                              (L10n.currencyCodes[i], '${L10n.currencySymbols[i]}  ${L10n.currencyNames[i]}'),
+                          ],
+                          current: launch?.currency ?? 'VND',
+                          note: L10n.settingsCurrencyNote,
+                          onPick: _pickCurrency,
                         ),
-                      ],
+                      _SwitchRow(
+                        key: const ValueKey('setting-dark'),
+                        icon: Icons.dark_mode_outlined,
+                        title: L10n.settingsDark,
+                        value: launch?.darkMode ?? false,
+                        onChanged: _toggleDark,
+                      ),
+                      _Row(
+                        icon: Icons.notifications_none,
+                        title: L10n.settingsNotifications,
+                        onTap: _openNotifications,
+                      ),
+                      _Row(
+                        icon: Icons.wifi_off,
+                        title: L10n.settingsOffline,
+                        value: offline?.on == true ? L10n.settingsOfflineOn : null,
+                        onTap: () => _openScreen(const OfflineScreen()),
+                      ),
+                    ]),
+                    const AppSection(title: L10n.settingsSupport),
+                    _Group(children: [
+                      _Row(
+                        icon: Icons.explore_outlined,
+                        title: L10n.settingsReplayGuide,
+                        onTap: _replayGuide,
+                      ),
+                      _Row(
+                        icon: Icons.lock_outline,
+                        title: L10n.settingsPrivacy,
+                        onTap: () => _openScreen(const PrivacyScreen()),
+                      ),
+                      _Row(
+                        icon: Icons.block,
+                        title: L10n.settingsBlockedPeople,
+                        onTap: () => _openScreen(const BlockedPeopleScreen()),
+                      ),
+                    ]),
+                    const AppSection(title: L10n.settingsAccount),
+                    _Group(children: [
+                      _Row(
+                        icon: Icons.logout,
+                        title: L10n.settingsSignOut,
+                        showCaret: false,
+                        onTap: _signOut,
+                      ),
+                      _Row(
+                        icon: Icons.delete_outline,
+                        title: L10n.settingsDeleteAccount,
+                        destructive: true,
+                        onTap: () => _openScreen(const AccountDeleteScreen()),
+                      ),
+                    ]),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s5, AppSize.layoutGutter, 0),
+                      child: Column(
+                        children: [
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: AppSpace.s3,
+                            children: [
+                              _FooterLink(
+                                label: L10n.settingsPrivacyPolicy,
+                                busy: openingLegal == LegalDocument.privacyPolicy,
+                                onTap: () => openLegal(LegalDocument.privacyPolicy),
+                              ),
+                              _FooterLink(
+                                label: L10n.settingsTerms,
+                                busy: openingLegal == LegalDocument.terms,
+                                onTap: () => openLegal(LegalDocument.terms),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpace.s1),
+                          Text(
+                            L10n.settingsVersion,
+                            style: AppTypography.caption.copyWith(color: AppColors.textMuted),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -573,9 +523,12 @@ class _Row extends StatelessWidget {
 }
 
 class _FooterLink extends StatelessWidget {
-  const _FooterLink({required this.label, required this.onTap});
+  const _FooterLink({required this.label, required this.busy, required this.onTap});
 
   final String label;
+
+  /// Đang lấy địa chỉ trang: vòng chờ chồng lên chữ để chân trang không xê dịch.
+  final bool busy;
   final VoidCallback onTap;
 
   @override
@@ -585,7 +538,16 @@ class _FooterLink extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSize.touchMin),
         child: Center(
-          child: Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Opacity(
+                opacity: busy ? 0.4 : 1,
+                child: Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+              ),
+              if (busy) const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+            ],
+          ),
         ),
       ),
     );

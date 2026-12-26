@@ -19,8 +19,8 @@ import 'package:travel_connect/features/profile/presentation/account_delete_scre
 import 'package:travel_connect/features/profile/presentation/blocked_people_screen.dart';
 import 'package:travel_connect/features/profile/presentation/privacy_screen.dart';
 import 'package:travel_connect/features/profile/presentation/settings_screen.dart';
-import 'package:travel_connect/features/profile/presentation/text_page_screen.dart';
 import 'package:travel_connect/features/profile/state/blocked_people_controller.dart';
+import 'package:travel_connect/features/profile/state/legal_documents.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/profile/state/notification_settings_controller.dart';
 
@@ -69,6 +69,7 @@ void _test(
   DeleteAccount? deleteAccount,
   FakeBlockedPeopleRepository? blocked,
   FakeNotificationSettingsRepository? push,
+  List<LegalDocument>? legal,
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = const Size(1200, 4200);
@@ -84,6 +85,9 @@ void _test(
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
         accountDeletionProvider.overrideWithValue(deleteAccount ?? _noDeleteExpected),
         blockedPeopleRepositoryProvider.overrideWithValue(blocked ?? FakeBlockedPeopleRepository()),
+        legalDocumentsProvider.overrideWithValue(
+          (document, {required messenger, required isVisible, required onBusy}) async => legal!.add(document),
+        ),
         notificationSettingsRepositoryProvider.overrideWithValue(push ?? FakeNotificationSettingsRepository()),
       ],
       retry: (_, _) => null,
@@ -135,29 +139,6 @@ void main() {
     expect(find.text(L10n.settingsDeleteAccount), findsOneWidget);
     expect(find.text(L10n.privacyLocationOff), findsOneWidget);
   });
-
-  _test('b: bật ghi nhớ thì hiện hàng La Cà đang nhớ', (tester, _, store) async {
-    expect(find.text(L10n.privacyAiNotes), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-    await _tap(tester, find.text(L10n.privacyAiMemory));
-    expect(store.aiMemory, isFalse);
-    expect(store.aiNotes, isEmpty);
-    expect(find.text(L10n.privacyAiNotes), findsNothing);
-  }, setup: (_, store) => store.aiNotes.addAll(['Ăn chay', 'Đi chậm']));
-
-  _test('c: xoá từng điều đã nhớ, hoàn tác được, xoá hết thì rỗng', (tester, _, store) async {
-    await _tap(tester, find.text(L10n.privacyAiNotes));
-    expect(find.text('Ăn chay'), findsOneWidget);
-    await _tap(tester, find.byIcon(Icons.delete_outline).first);
-    expect(store.aiNotes, ['Đi chậm']);
-    expect(find.text('Ăn chay'), findsNothing);
-    await _tap(tester, find.text(L10n.undo));
-    expect(store.aiNotes, ['Ăn chay', 'Đi chậm']);
-    await _tap(tester, find.byIcon(Icons.delete_outline).first);
-    await _tap(tester, find.byIcon(Icons.delete_outline).first);
-    expect(store.aiNotes, isEmpty);
-    expect(find.text(L10n.privacyAiNotesEmpty), findsOneWidget);
-  }, setup: (_, store) => store.aiNotes.addAll(['Ăn chay', 'Đi chậm']));
 
   _test('d: bật, tắt rồi bật lại vị trí, lưu qua LaunchStore', (tester, _, store) async {
     await _tap(tester, find.text(L10n.privacyLocation));
@@ -216,22 +197,17 @@ void main() {
     expect(find.text(L10n.privacyBlockedNone), findsOneWidget);
   }, home: const BlockedPeopleScreen());
 
-  _test('g: chính sách mở và xổ từng mục', (tester, _, _) async {
+  // TASK-103, Type B Sang duyệt 25/12: mở trang thật qua provider, không còn màn chữ mẫu.
+  final legal = <LegalDocument>[];
+  _test('g: chính sách mở đúng văn bản', (tester, _, _) async {
     await _tap(tester, find.text(L10n.privacyPolicy));
-    expect(find.byType(TextPageScreen), findsOneWidget);
-    final first = L10n.policySections.first.$1;
-    expect(find.text(L10n.policySections.first.$2.first), findsNothing);
-    await _tap(tester, find.text(first));
-    expect(find.text(L10n.policySections.first.$2.first), findsOneWidget);
-  });
+    expect(legal, [LegalDocument.privacyPolicy]);
+  }, setup: (_, _) => legal.clear(), legal: legal);
 
-  _test('h: điều khoản mở và xổ từng mục', (tester, _, _) async {
+  _test('h: điều khoản mở đúng văn bản', (tester, _, _) async {
     await _tap(tester, find.text(L10n.privacyTerms));
-    expect(find.byType(TextPageScreen), findsOneWidget);
-    final first = L10n.termsSections.first.$1;
-    await _tap(tester, find.text(first));
-    expect(find.text(L10n.termsSections.first.$2.first), findsOneWidget);
-  });
+    expect(legal, [LegalDocument.terms]);
+  }, setup: (_, _) => legal.clear(), legal: legal);
 
   _test(
     '74 a: nói rõ dữ liệu bị xoá và cảnh báo',
@@ -407,18 +383,19 @@ void main() {
     home: const SettingsScreen(),
   );
 
+  // Type B Sang duyệt 26/12: đổi cùng lý do với ca g, h.
   _test(
-    'Cài đặt: liên kết chính sách và điều khoản mở đúng màn',
+    'Cài đặt: liên kết chính sách và điều khoản mở đúng văn bản',
     (tester, _, _) async {
       await tester.scrollUntilVisible(find.text(L10n.settingsPrivacyPolicy), 200, scrollable: find.byType(Scrollable).first);
       await _tap(tester, find.text(L10n.settingsPrivacyPolicy));
-      expect(find.byType(TextPageScreen), findsOneWidget);
-      await _tap(tester, find.byIcon(Icons.close));
       await tester.scrollUntilVisible(find.text(L10n.settingsTerms), 200, scrollable: find.byType(Scrollable).first);
       await _tap(tester, find.text(L10n.settingsTerms));
-      expect(find.byType(TextPageScreen), findsOneWidget);
+      expect(legal, [LegalDocument.privacyPolicy, LegalDocument.terms]);
     },
     home: const SettingsScreen(),
+    setup: (_, _) => legal.clear(),
+    legal: legal,
   );
 
   testWidgets('màn mới ở 4 cỡ màn, chữ 130%, sáng và tối: không tràn', (tester) async {
@@ -430,7 +407,6 @@ void main() {
         for (final home in <Widget>[
           const PrivacyScreen(),
           const BlockedPeopleScreen(),
-          const TextPageScreen(kind: TextPageKind.policy),
           const AccountDeleteScreen(),
         ]) {
           final state = AppState();

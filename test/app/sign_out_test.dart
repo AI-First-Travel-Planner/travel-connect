@@ -153,12 +153,13 @@ Future<void> _openSettings(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+// Chờ theo nhịp: vòng chờ của nút Gửi lại email có thể còn chạy ngay trên mép màn, `pumpAndSettle` không dừng được.
 Future<void> _askSignOut(WidgetTester tester) async {
   final row = find.text(L10n.settingsSignOut);
   await tester.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).last);
-  await tester.pumpAndSettle();
+  await _beat(tester);
   await tester.tap(row);
-  await tester.pumpAndSettle();
+  await _beat(tester);
 }
 
 Finder get _confirm => find.widgetWithText(AppButton, L10n.settingsSignOut).last;

@@ -7,6 +7,7 @@ import '../../features/auth/data/remote_auth_repository.dart';
 import '../../features/auth/data/unconfigured_identity_client.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/domain/identity_client.dart';
+import '../../features/auth/presentation/auth_legal_documents.dart';
 import '../../features/itinerary/data/itinerary_api.dart';
 import '../../features/itinerary/data/itinerary_repository_provider.dart';
 import '../../features/itinerary/data/remote_itinerary_repository.dart';
@@ -25,6 +26,7 @@ import '../../features/profile/data/remote_travel_profile_repository.dart';
 import '../../features/profile/data/travel_profile_api.dart';
 import '../../features/profile/state/account_deletion.dart';
 import '../../features/profile/state/blocked_people_controller.dart';
+import '../../features/profile/state/legal_documents.dart';
 import '../../features/profile/state/my_profile_controller.dart';
 import '../../features/profile/state/notification_settings_controller.dart';
 import '../../features/profile/state/profile_display_name.dart';
@@ -82,6 +84,17 @@ final _apiClientOverride = apiClientProvider.overrideWith((ref) {
   return client;
 });
 
+/// Chính sách, điều khoản ở RD-39 và RD-47 mở cùng cách với màn đăng ký (TASK-103, account-api §2.1).
+final legalDocumentsOverride = legalDocumentsProvider.overrideWith(
+  (ref) => (document, {required messenger, required isVisible, required onBusy}) => AuthLegalDocuments().open(
+        repository: ref.read(authRepositoryProvider),
+        messenger: messenger,
+        terms: document == LegalDocument.terms,
+        isAuthVisible: isVisible,
+        onBusy: onBusy,
+      ),
+);
+
 /// Đăng nhập ở mọi bản: Firebase ([identity]) + `travel-backend`, không còn tài khoản giả (Sang chốt 21/12).
 List<Override> _authOverrides(IdentityClient identity) => [
       identityClientProvider.overrideWithValue(identity),
@@ -96,6 +109,7 @@ List<Override> _authOverrides(IdentityClient identity) => [
       ),
       // Xoá tài khoản RD-74 (BUG-008) gọi `AuthRepository` qua cầu nối của `profile`, feature không import `auth`.
       accountDeletionProvider.overrideWith((ref) => ref.watch(authRepositoryProvider).deleteAccount),
+      legalDocumentsOverride,
       _apiClientOverride,
     ];
 
