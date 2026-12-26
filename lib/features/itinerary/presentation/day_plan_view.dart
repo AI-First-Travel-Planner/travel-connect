@@ -17,6 +17,8 @@ import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
 import '../data/itinerary_mock_data.dart';
+import 'rd18/rd18_add_sheet.dart';
+import 'rd18/rd18_flow.dart';
 import 'rd63/rd63_editor.dart';
 import 'rd63/rd63_add_sheet.dart';
 import 'rd63/rd63_cover.dart';
@@ -85,6 +87,7 @@ class DayPlanViewState extends State<DayPlanView>
   Timer? _hintTimer;
 
   late ItineraryEditor _editor;
+  Rd18State _addState = const Rd18State();
   final _dayRail = ScrollController();
   final _scroll = ScrollController();
   final _dayKeys = <GlobalKey>[];
@@ -665,17 +668,13 @@ class DayPlanViewState extends State<DayPlanView>
   }
 
   void _fabPick(String action) {
+    if (action.startsWith('add18_')) {
+      _openRd18(int.parse(action.substring(6)));
+      return;
+    }
     switch (action) {
-      case 'place':
-        _openAddSheet(const Rd63AddArgs(name: 'Địa điểm mới', photo: null));
-      case 'eat':
-        _swapEatery(_current.stops.firstWhere((s) => s.kind == StopKind.eat, orElse: () => _current.stops.first));
-      case 'bed':
-        _swapStay();
       case 'leg':
         _addMove();
-      case 'tour':
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tìm tour: màn RD-19 sẽ làm ở bước sau.')));
       case 'pay':
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chi tiêu: màn RD-22 sẽ làm ở bước sau.')));
       case 'bill':
@@ -683,6 +682,100 @@ class DayPlanViewState extends State<DayPlanView>
       case 'checkin':
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Check-in: màn RD-50 sẽ làm ở bước sau.')));
     }
+  }
+
+  Future<void> _openRd18(int kind, {Rd18State? state, int? initialDay, int? initialTime}) async {
+    final day = initialDay ?? _day;
+    final last = _editor.dayAt(day).stops.isEmpty ? null : _editor.dayAt(day).stops.last;
+    final time = initialTime ?? (last == null ? 540 : (last.time + last.length + 30).clamp(0, 1320));
+    final inDay = <String>{
+      for (final d in _editor.days)
+        for (final s in d.stops) s.name,
+    };
+    final options = ItineraryMockData.bedOptions(_editor.city);
+    final stayName = _editor.stayIndex < options.length ? options[_editor.stayIndex].name : '';
+    final result = await showAppSheet<Rd18Result>(
+      context: context,
+      child: Rd18Flow(
+        city: _editor.city,
+        dayIndex: day,
+        ideas: _editor.ideas,
+        inDayNames: inDay,
+        stayName: stayName,
+        initialKind: kind,
+        initialState: state ?? _addState.copyWith(kind: kind),
+      ),
+    );
+    if (result == null || !mounted) return;
+    if (result.recentQuery != null) {
+      final old = _addState.recent.where((o) => o != result.recentQuery).toList();
+      _addState = _addState.copyWith(recent: [result.recentQuery!, ...old].take(4).toList());
+    }
+    final entry = result.entry;
+    switch (result.kind) {
+      case Rd18ResultKind.bed:
+        if (result.bedIndex != null) _commit(() => _editor.stayIndex = result.bedIndex!);
+      case Rd18ResultKind.tour:
+        await _commitRd18Add(Rd18AddArgs(
+          name: result.name,
+          dayIndex: day,
+          startMinutes: time,
+          open: entry?.open,
+          length: entry?.length,
+          placeType: 7,
+        ));
+      case Rd18ResultKind.place:
+        await _commitRd18Add(Rd18AddArgs(
+          name: result.name,
+          dayIndex: day,
+          startMinutes: time,
+          open: entry?.open,
+          length: entry?.length,
+          placeType: entry?.type ?? 3,
+        ));
+      case Rd18ResultKind.manual:
+        await _commitRd18Add(Rd18AddArgs(
+          name: result.name,
+          dayIndex: day,
+          startMinutes: time,
+          at: result.at,
+        ));
+    }
+  }
+  Future<void> _commitRd18Add(Rd18AddArgs args) async {
+    final result = await showRd18AddSheet(context, editor: _editor, args: args);
+    if (result == null || !mounted) return;
+    _commit(() {
+      if (result.mode == 1) {
+        _editor.addIdea(result.name);
+        return;
+      }
+      if (result.mode == 2) {
+        _editor.addSpare(result.name);
+        return;
+      }
+      final stop = Stop(
+        id: _editor.allocateId(),
+        name: result.name,
+        time: result.time,
+        length: result.length,
+        kind: ItineraryEditor.kindOfType(result.placeType),
+        address: ItineraryMockData.addressOf(result.name, _editor.city),
+        mine: true,
+        note: result.note.isEmpty ? null : result.note,
+        type: result.placeType,
+        openHours: ItineraryMockData.openHoursOf(result.name),
+      );
+      _editor.addStop(stop, result.dayIndex);
+      _day = result.dayIndex;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(switch (result.mode) {
+        1 => L10n.keptIdea,
+        2 => L10n.keptSpare,
+        _ => L10n.addedToDay(result.dayIndex + 1),
+      }),
+    ));
   }
 
   Future<void> _openAddSheet(Rd63AddArgs args, {int? initialDay, int? initialTime}) async {
@@ -734,12 +827,11 @@ class DayPlanViewState extends State<DayPlanView>
 
   void _onSuggestion(Rd63Suggestion s) {
     final type = switch (s.group) {
-      'eats' => 0,
-      'hot' when s.name.contains('Mỹ Khê') || s.name.contains('Bãi Sau') => 2,
+      'eats' => 1,
+      'hot' when s.name.contains('Mỹ Khê') || s.name.contains('Bãi Sau') => 0,
       _ => 3,
     };
-    final kind = type == 0 ? StopKind.eat : StopKind.spot;
-    _openAddSheet(Rd63AddArgs(name: s.name, photo: s.photo, kind: kind, placeType: type));
+    _openRd18(type, state: _addState.copyWith(kind: type, query: s.name));
   }
 
   @override
@@ -936,14 +1028,13 @@ class DayPlanViewState extends State<DayPlanView>
                         Rd63Sections(
                           editor: _editor,
                           dayIndex: _day,
-                          onPutIdea: (i) {
-                            final name = _editor.ideas[i];
-                            _openAddSheet(Rd63AddArgs(name: name, photo: ItineraryEditor.photoOf(name), ideaIndex: i));
-                          },
-                          onUseSpare: (i) {
-                            final name = _editor.spare[i];
-                            _openAddSheet(Rd63AddArgs(name: name, photo: ItineraryEditor.photoOf(name), spareIndex: i));
-                          },
+          onPutIdea: (i) {
+            _openRd18(0, state: _addState.copyWith(), initialDay: _day);
+          },
+          onUseSpare: (i) {
+            final name = _editor.spare[i];
+            _openAddSheet(Rd63AddArgs(name: name, photo: ItineraryEditor.photoOf(name), spareIndex: i));
+          },
                           onAddSuggestion: _onSuggestion,
                           onSeeAll: (label) => ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text('$label: màn danh sách sẽ làm ở bước sau.')),
