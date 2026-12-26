@@ -1083,4 +1083,36 @@ abstract final class L10n {
   static String rd19AddToCalendarLabel(String name) => 'Thêm $name vào lịch';
   static String rd19AddToDayLabel(String name, int day) => 'Thêm $name vào ngày $day';
   static String rd19PhotoLabel(int index, int total) => 'Ảnh $index trên $total';
+
+  static const rd56AllDays = 'Tất cả';
+  static const rd56NoPins = 'Chưa có địa điểm nào định vị được trên bản đồ.';
+  static const rd56EmptyDay = 'Ngày này chưa có hoạt động.';
+  static const rd56NoLocation = 'Không định vị được trên bản đồ';
+  static const rd56NoRoute = 'Không có dữ liệu tuyến đường';
+  static const rd56UnknownTime = 'thời gian chưa xác định';
+  static const rd56Minutes = 'phút';
+  static const rd56LegList = 'Danh sách chặng';
+  static const rd56CurrentPlace = 'Nơi đang xem';
+  static const rd56Expand = 'Xem danh sách chặng';
+  static const rd56Collapse = 'Thu gọn';
+  static const rd56Fit = 'Thấy hết các nơi';
+  static const rd56ListMode = 'Xem dạng danh sách';
+  static const rd56PrevPlace = 'Nơi trước';
+  static const rd56NextPlace = 'Nơi sau';
+  static const rd56UnknownRating = 'Đánh giá: chưa xác định';
+  static const rd56Detailed = 'Xem chi tiết';
+  static const rd56EditPlace = 'Sửa nơi này';
+  static const rd56LostPlaces = 'Không định vị được';
+  static const rd56PlaceOrder = 'Nơi thứ';
+  static const rd56OfDay = 'của ngày';
+  static String rd56Counter(int k, int n) => '${k + 1}/$n · Lịch trình';
+  static String rd56PinLabel(int index, int day) => 'Nơi $index, ngày $day';
+  static String rd56Day(int day) => 'Ngày $day';
+  static String rd56Timeline(String day, String weekday, String dayMonth, String time) =>
+      '$day · $weekday, $dayMonth · $time';
+
+  static String rd56StopOfDay(int order, int day) => '$rd56PlaceOrder $order $rd56OfDay $day';
+  static String rd56LostCount(int count) => '$rd56LostPlaces ($count)';
+  static String rd56LegLabel(String mode, int? minutes, String km) =>
+      '$mode · ${minutes == null ? rd56UnknownTime : '$minutes $rd56Minutes'} · $km';
 }
