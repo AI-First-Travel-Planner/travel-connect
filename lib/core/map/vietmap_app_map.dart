@@ -55,9 +55,14 @@ class _VietmapViewState extends State<_VietmapView> {
   }
 
   Future<void> _onStyleLoaded() async {
-    // SDK có thể báo nạp xong nhiều lần (Vietmap sửa lỗi liên quan ở 4.1.2): chỉ vẽ và báo sẵn sàng một lần.
     final controller = _controller;
-    if (_styleHandled || controller == null || !mounted) return;
+    if (controller == null || !mounted) return;
+    if (_styleHandled) {
+      // Plugin dựng lại bộ quản lý tuyến mỗi lần SDK nạp kiểu bản đồ (ví dụ sau khi mất mạng rồi có lại):
+      // tuyến đã vẽ mất theo. Vẽ lại, nhưng không báo sẵn sàng lần nữa (Sang chốt 26/12/2026).
+      await _redrawRoutes(reset: true);
+      return;
+    }
     _styleHandled = true;
     await _redrawRoutes();
     if (!mounted) return;
@@ -65,10 +70,11 @@ class _VietmapViewState extends State<_VietmapView> {
     widget.args.onStyleLoaded(_facade!);
   }
 
-  Future<void> _redrawRoutes() {
+  Future<void> _redrawRoutes({bool reset = false}) {
     // Nối tiếp các lần vẽ để lần đổi sau luôn xoá đúng cái của lần trước.
     return _drawing = _drawing.then((_) async {
       try {
+        if (reset) _lines = const [];
         await _drawRoutes();
       } catch (_) {
         // Plugin dựng lại bộ quản lý tuyến mỗi lần SDK nạp kiểu bản đồ, trong lúc đó gọi vẽ có thể ném lỗi.

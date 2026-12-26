@@ -31,3 +31,7 @@ Còn mở, cần chốt:
 - Nội dung gói tin của SDK **chưa xác nhận** (chưa bắt được); danh sách tên máy chủ từ K2 (c) chưa có. Không khai theo suy đoán.
 - Hai yêu cầu kiểm khoá mỗi phiên (kiểu bản đồ, ô `5/25/14`) cũng đi tới Vietmap.
 - SDK native khai OpenGL ES 2.0 bắt buộc; `android.hardware.wifi` `required=false`.
+
+## Sang chốt về vẽ lại tuyến (26/12/2026)
+Ghi nhận: Sang chốt "Vẽ lại ở các lần nạp sau" → làm: lần nạp kiểu bản đồ sau lần đầu đặt lại danh sách tuyến và vẽ lại, `onReady` vẫn đúng một lần; treo câu "chỉ vẽ đúng một lần cho mỗi lần dựng" ở FR-T031-5 (`00-authority` §A). Mã đã sửa ở `vietmap_app_map.dart`. Chữ phiếu còn cần sửa ở `travel-spec` bằng PR riêng; K2 (d) phải xác nhận tuyến còn sau khi bật rồi tắt chế độ máy bay.
+M3 coi như đã chốt. M2 (luật R8 cho `Log.i`, `Log.w`) vẫn chờ K2.
