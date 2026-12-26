@@ -15,6 +15,7 @@ import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/initials_avatar.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../itinerary/presentation/rd56/rd56_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../data/lock_reminder.dart';
 
@@ -901,9 +902,21 @@ class LockReminderScreen extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: TextButton(
-                                  onPressed: () => ScaffoldMessenger.of(context)
-                                    ..hideCurrentSnackBar()
-                                    ..showSnackBar(const SnackBar(content: Text(L10n.noticeLockMapLater))),
+                                  onPressed: () {
+                                    final t = trip;
+                                    if (t == null || !t.hasPlan) {
+                                      ScaffoldMessenger.of(context)
+                                        ..hideCurrentSnackBar()
+                                        ..showSnackBar(const SnackBar(content: Text(L10n.noticeLockMapLater)));
+                                      return;
+                                    }
+                                    final day = t.days.indexWhere((d) => d.stops.any((s) => s.name == reminder.stopName));
+                                    final id = day < 0 ? null : t.days[day].stops.firstWhere((s) => s.name == reminder.stopName).id;
+                                    Rd56Screen.open(
+                                      context,
+                                      args: Rd56OpenArgs(trip: t, dayIndex: day < 0 ? 0 : day, stopId: id),
+                                    );
+                                  },
                                   child: const Text(L10n.noticeLockDirections),
                                 ),
                               ),
