@@ -46,3 +46,5 @@ Sang duyệt 26/12. Commit `spec(TASK-114)` `e45f2a1` trên nhánh `app/spec/tas
 - Review lần 1: REQUEST CHANGES. Đã sửa lỗi bấm Thử lại vẫn hiện màn lỗi (Riverpod giữ `AsyncError` kèm `isLoading`), có ca test tái hiện. Thêm `onTap` cho `Semantics` của thẻ nơi gần.
 - Lệch phiếu có chủ ý: thanh trên dùng `AppHeader` như các màn khác của app, thay cho `SliverAppBar` (§4). Tên lên thanh trên khi cuộn quá 72. Lúc đang tải dùng khung xương mặc định của `StateView`.
 - Ghi nhận: Sang chốt 26/12 "Giữ StateView.empty — câu của máy chủ, nút Thử lại, cùng cách với RD-08. Không đổi file dùng chung, AC-T114-6 vẫn đạt." Không treo luật nào.
+- Review lần 2: APPROVE (`33030ed..ba42f54`). Ghi chú không chặn: khoảng cách sao và điểm 4 dp theo `AppSpace.s1`; ca Thử lại chưa kiểm đúng biến thể đang tải.
+- Ghi nhận: Sang chốt 26/12 "Push, mở PR, để CI chạy" test toàn bộ và coverage, không chạy lại trên máy. Chỉ merge sau TASK-109.
