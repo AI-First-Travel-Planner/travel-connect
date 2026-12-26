@@ -5,6 +5,7 @@ import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_overlay.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/strings.dart';
+import '../../../../core/widgets/app_mascot.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/place_image.dart';
 import 'rd18_data.dart';
@@ -105,6 +106,7 @@ class Rd18FlowState extends State<Rd18Flow> {
   (int, int) _pinAt = (980, 1180);
   double _panX = 0;
   double _panY = 0;
+  double _pinScale = 0.8;
 
   List<Add18Entry> get _entries => Rd18Data.entries(widget.city, stayIndex: 0);
 
@@ -205,6 +207,7 @@ class Rd18FlowState extends State<Rd18Flow> {
     _pinAt = at;
     _panX = 0;
     _panY = 0;
+    _pinScale = 0.8;
     setState(() => _pinScreen = true);
   }
 
@@ -414,9 +417,9 @@ class Rd18FlowState extends State<Rd18Flow> {
       padding: const EdgeInsets.symmetric(vertical: AppSpace.s5, horizontal: AppSpace.s2),
       child: Column(
         children: [
-          Icon(Icons.search_off, size: 40, color: AppColors.textMuted),
+          AppMascot(size: 92, mood: MascotMood.oops),
           const SizedBox(height: AppSpace.s3),
-          Text(text, textAlign: TextAlign.center, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+          Text(text, textAlign: TextAlign.center, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
         ],
       ),
     );
@@ -732,11 +735,14 @@ class Rd18FlowState extends State<Rd18Flow> {
         children: [
           Positioned.fill(
             child: GestureDetector(
-              onPanUpdate: (d) => setState(() {
-                _panX += d.delta.dx;
-                _panY += d.delta.dy;
+              onScaleStart: (_) {},
+              onScaleUpdate: (d) => setState(() {
+                _panX += d.focalPointDelta.dx;
+                _panY += d.focalPointDelta.dy;
+                _pinScale = (_pinScale * d.scale).clamp(0.12, 2.4);
               }),
-              child: _PinMap(base: base, panX: _panX, panY: _panY),
+              onScaleEnd: (_) {},
+              child: _PinMap(base: base, panX: _panX, panY: _panY, scale: _pinScale),
             ),
           ),
           Center(
@@ -820,11 +826,12 @@ class Rd18FlowState extends State<Rd18Flow> {
 }
 
 class _PinMap extends StatelessWidget {
-  const _PinMap({required this.base, required this.panX, required this.panY});
+  const _PinMap({required this.base, required this.panX, required this.panY, required this.scale});
 
   final Add18MapBase base;
   final double panX;
   final double panY;
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
@@ -833,8 +840,8 @@ class _PinMap extends StatelessWidget {
       for (final v in base.vertical) 'M${v.$1} ${v.$2}V${v.$3}',
     ].join('');
     final bg = base.sea == '' ? AppColors.surfaceVariant : AppColors.surface;
-    return Transform.translate(
-      offset: Offset(panX, panY),
+    return Transform(
+      transform: Matrix4.translationValues(panX, panY, 0)..scaleByDouble(scale, scale, scale, 1),
       child: CustomPaint(
         painter: _MapPainter(base: base, small: small, background: bg),
         size: Size.infinite,
@@ -878,13 +885,13 @@ class _MapPainter extends CustomPainter {
       canvas.drawPath(_parsePath(base.green!), Paint()..color = AppColors.primaryContainer);
     }
     for (final r in base.river) {
-      drawRoad(r, AppColors.background, width: 84);
+      drawRoad(r, AppColors.primaryContainer, width: 84);
     }
     if (base.sea != null && base.sea!.isNotEmpty) {
       canvas.drawPath(_parsePath(base.sea!), Paint()..color = AppColors.primaryContainer);
     }
-    drawRoad(small, AppColors.background, width: 5);
-    drawRoad(base.main, AppColors.background, width: 8);
+    drawRoad(small, AppColors.surfaceVariant, width: 5);
+    drawRoad(base.main, AppColors.surfaceVariant, width: 8);
     canvas.restore();
   }
 
@@ -897,36 +904,52 @@ Path _parsePath(String d) {
   final path = Path();
   final tokens = RegExp(r'[A-Za-z]|-?\d+(?:\.\d+)?').allMatches(d).map((m) => m.group(0)!).toList();
   var i = 0;
-  var lastX = 0.0;
-  var lastY = 0.0;
+  var x = 0.0;
+  var y = 0.0;
+  var lastControl = Offset.zero;
+  var lastCmd = '';
   double num() => double.parse(tokens[i++]);
   while (i < tokens.length) {
     final cmd = tokens[i++];
     switch (cmd) {
       case 'M':
-        lastX = num();
-        lastY = num();
-        path.moveTo(lastX, lastY);
+        x = num();
+        y = num();
+        path.moveTo(x, y);
+        lastControl = Offset(x, y);
       case 'L':
-        lastX = num();
-        lastY = num();
-        path.lineTo(lastX, lastY);
+        x = num();
+        y = num();
+        path.lineTo(x, y);
+        lastControl = Offset(x, y);
       case 'H':
-        lastX = num();
-        path.lineTo(lastX, lastY);
+        x = num();
+        path.lineTo(x, y);
+        lastControl = Offset(x, y);
       case 'V':
-        lastY = num();
-        path.lineTo(lastX, lastY);
+        y = num();
+        path.lineTo(x, y);
+        lastControl = Offset(x, y);
       case 'C':
-        final x1 = num(), y1 = num(), x2 = num(), y2 = num(), x = num(), y = num();
-        path.cubicTo(x1, y1, x2, y2, x, y);
-        lastX = x;
-        lastY = y;
+        final x1 = num(), y1 = num(), x2 = num(), y2 = num(), nx = num(), ny = num();
+        path.cubicTo(x1, y1, x2, y2, nx, ny);
+        lastControl = Offset(x2, y2);
+        x = nx;
+        y = ny;
+      case 'S':
+        final x2 = num(), y2 = num(), nx = num(), ny = num();
+        final mirror = lastCmd == 'C' || lastCmd == 'S'
+            ? Offset(2 * x - lastControl.dx, 2 * y - lastControl.dy)
+            : Offset(x, y);
+        path.cubicTo(mirror.dx, mirror.dy, x2, y2, nx, ny);
+        lastControl = Offset(x2, y2);
+        x = nx;
+        y = ny;
       case 'Z':
         path.close();
-      default:
-        break;
+        lastControl = Offset(x, y);
     }
+    lastCmd = cmd;
   }
   return path;
 }

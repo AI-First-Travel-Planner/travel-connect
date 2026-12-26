@@ -372,7 +372,7 @@ class _Rd56ScreenState extends State<Rd56Screen> {
                     child: GestureDetector(
                       onTap: () => _changeDay(d),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+                        padding: const EdgeInsets.symmetric(horizontal: 15),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: active ? AppColors.primary : AppColors.surface,
@@ -608,7 +608,7 @@ class _Rd56ScreenState extends State<Rd56Screen> {
           Text(
             rating == null
                 ? L10n.rd56UnknownRating
-                : '★ ${rating.$1} (${rating.$2}) · ${Rd56Data.kindLabel(stop.type ?? 3)}',
+                : '★ ${rating.$1} (${rating.$2}) ${L10n.rd56RatingSeparator} ${Rd56Data.kindLabel(stop.type ?? 3)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
