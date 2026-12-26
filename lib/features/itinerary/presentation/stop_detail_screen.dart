@@ -20,6 +20,7 @@ import 'rd57/rd57_overlays.dart';
 import 'rd19/rd19_data.dart';
 import 'rd19/rd19_flow.dart';
 import 'rd19/rd19_tour_detail.dart';
+import 'rd56/rd56_screen.dart';
 
 
 class StopDetailScreen extends StatefulWidget {
@@ -270,12 +271,20 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     }
     _swapEatery(s);
   }
-  void _directions(Stop s) {
-    Rd57Overlays.directions(
+  Future<void> _directions(Stop s) async {
+    final navigator = Navigator.of(context);
+    while (navigator.canPop()) {
+      final popped = await navigator.maybePop();
+      if (!popped) break;
+    }
+    if (!mounted) return;
+    Rd56Screen.open(
       context,
-      placeName: s.name,
-      onExternalMaps: () => _toast(L10n.openingGoogleMaps),
-      onTripMap: () => _toast(L10n.tripMapPending),
+      args: Rd56OpenArgs(
+        trip: widget.trip,
+        dayIndex: widget.dayIndex,
+        stopId: s.id,
+      ),
     );
   }
   Future<void> _addMemo(Stop s) async {

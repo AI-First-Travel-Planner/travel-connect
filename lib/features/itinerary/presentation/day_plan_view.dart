@@ -32,6 +32,7 @@ import 'rd63/rd63_stop_row.dart';
 import 'rd63/rd63_widgets.dart';
 import 'rd58/rd58_flow.dart';
 import 'rd58/rd58_overlays.dart';
+import 'rd56/rd56_screen.dart';
 import 'stop_detail_screen.dart';
 class DayPlanView extends StatefulWidget {
   const DayPlanView({
@@ -425,7 +426,54 @@ class DayPlanViewState extends State<DayPlanView>
     setState(() {});
   }
 
-  Future<void> _confirmDeleteStop(Stop s, int dayIndex) async {
+  Trip? _currentTrip() {
+    for (final t in AppScope.read(context).trips) {
+      if (identical(t.days, _days)) return t;
+    }
+    return AppScope.read(context).trips.firstOrNull;
+  }
+
+  Future<void> _openRd56({int? stopId, int? dayIndex}) async {
+    final trip = _currentTrip();
+    if (trip == null) return;
+    final navigator = Navigator.of(context);
+    while (navigator.canPop()) {
+      final popped = await navigator.maybePop();
+      if (!popped) break;
+    }
+    if (!mounted) return;
+    Rd56Screen.open(
+      context,
+      args: Rd56OpenArgs(
+        trip: trip,
+        dayIndex: dayIndex ?? _day,
+        stopId: stopId,
+      ),
+      onSeeStop: (id, day) => _openStopById(id, day),
+    );
+  }
+
+  Future<void> _openStopById(int stopId, int dayIndex) async {
+    final trip = _currentTrip();
+    if (trip == null) return;
+    final scrollOffset = _scroll.hasClients ? _scroll.offset : 0.0;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => StopDetailScreen(
+          trip: trip,
+          dayIndex: dayIndex,
+          stopId: stopId,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (_scroll.hasClients) {
+      _scroll.jumpTo(scrollOffset.clamp(0.0, _scroll.position.maxScrollExtent));
+    }
+    setState(() {});
+  }
+
+  void _confirmDeleteStop(Stop s, int dayIndex) async {
     final ok = await Rd63Sheets.confirmDeleteStop(context, s.name);
     if (ok != true || !mounted) return;
     final old = _editor.dayAt(dayIndex).stops;
@@ -442,9 +490,10 @@ class DayPlanViewState extends State<DayPlanView>
       stop: s,
       dayIndex: _day,
       canMove: _days.length > 1,
-      onDirections: () => ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(L10n.directionsMapPending)),
-      ),
+      onDirections: () {
+        Navigator.pop(context);
+        _openRd56(stopId: s.id, dayIndex: _day);
+      },
       onMoveDay: () => _moveStopSheet(s),
       onPin: () {
         _commit(() => s.pinned = !s.pinned);
@@ -483,7 +532,8 @@ class DayPlanViewState extends State<DayPlanView>
         _day,
         AppScope.read(context).nextStopId,
       ).showLeg(from, to, onDirections: () {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L10n.directionsMapPending)));
+        Navigator.pop(context);
+        _openRd56(stopId: from.id, dayIndex: _day);
       }),
     );
   }
@@ -939,9 +989,7 @@ class DayPlanViewState extends State<DayPlanView>
                           height: height,
                           collapse: collapse,
                           onBack: widget.onBack ?? () => Navigator.of(context).maybePop(),
-                          onMap: () => ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.')),
-                          ),
+                          onMap: () => _openRd56(),
                           onMenu: _tripMenu,
                           onCost: () => ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('Màn Chi phí ước tính (RD-64) sẽ làm sau.')),
