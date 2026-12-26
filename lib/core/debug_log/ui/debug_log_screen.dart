@@ -32,7 +32,7 @@ class _DebugLogScreenState extends State<DebugLogScreen> {
   final TextEditingController _search = TextEditingController();
   DebugLogCategory? _category;
   DebugLogLevel _minLevel = DebugLogLevel.verbose;
-  bool _wholeApp = false;
+  bool _wholeApp = true;
 
   @override
   void initState() {

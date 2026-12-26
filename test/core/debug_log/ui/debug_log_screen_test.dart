@@ -115,26 +115,28 @@ void main() {
       ..currentScreen = 2
       ..log('của màn này');
 
-    testWidgets('mở ra chỉ thấy log của màn đang xem; Cả app thì thấy hết', (tester) async {
+    testWidgets('mở ra thấy log cả app; Màn này thì chỉ còn log của màn đang xem', (tester) async {
       await _pump(tester, twoScreens());
-      expect(find.text('Log (1)'), findsOneWidget);
-      expect(find.text('Tất cả 1'), findsOneWidget);
-      expect(find.text('Console 1'), findsOneWidget);
+      expect(find.text('Log (2)'), findsOneWidget);
+      expect(find.text('Tất cả 2'), findsOneWidget);
+      expect(find.text('của màn trước'), findsOneWidget);
       expect(find.text('của màn này'), findsOneWidget);
+
+      await tester.tap(find.text('Màn này'));
+      await tester.pumpAndSettle();
+      expect(find.text('Log (1)'), findsOneWidget);
       expect(find.text('của màn trước'), findsNothing);
 
       await tester.tap(find.text('Cả app'));
       await tester.pumpAndSettle();
-      expect(find.text('Log (2)'), findsOneWidget);
       expect(find.text('của màn trước'), findsOneWidget);
-
-      await tester.tap(find.text('Màn này'));
-      await tester.pumpAndSettle();
-      expect(find.text('của màn trước'), findsNothing);
     });
 
-    testWidgets('màn chưa có log thì nói rõ, vẫn chia sẻ được cả app', (tester) async {
+    testWidgets('chọn Màn này mà màn chưa có log thì nói rõ, vẫn chia sẻ được cả app', (tester) async {
       await _pump(tester, twoScreens()..currentScreen = 3);
+      expect(find.text(DebugLogStrings.emptyScreen), findsNothing);
+      await tester.tap(find.text('Màn này'));
+      await tester.pumpAndSettle();
       expect(find.text(DebugLogStrings.emptyScreen), findsOneWidget);
       await tester.tap(find.byIcon(Icons.share));
       await tester.pumpAndSettle();
