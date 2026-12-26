@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-22 | EXT | 26/12 | Staging chưa có route đổi, bỏ ảnh đại diện và field `avatar`. Handoff: `cr-drafts/HANDOFF-backend-anh-dai-dien.md` | Đổi ảnh ở RD-36 (AC-KP-68.5) | Sang + Backend | Mở · travel-backend issue #141 |
 | B-21 | DEC | 26/12 | Bình luận mở cả 3 bản (TASK-110) trái `community-api` §1.3 tới khi có CR hoặc contract quản trị (ESC-006) | Mọi track Google Play | Sang | Mở · không đóng cùng B-17 |
 | B-20 | EXT | 26/12 | Staging chưa lưu được nơi tự nhập, nơi ghim. Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md` | TASK-033, 107 | Sang + Backend | Mở · travel-backend issue #117 · 26/12 Sang chốt merge TASK-033 trước, handoff Backend xử lý sau; ca staging TC-26 đỏ tới khi có route |
 | B-19 | EXT | 25/12 | Staging chưa có góp ý, bốn công tắc thông báo, lời mời và yêu cầu, ghi nhớ La Cà, đóng góp địa điểm. Handoff: `cr-drafts/HANDOFF-backend-cai-dat.md` | Các dòng bị ẩn ở RD-39, RD-47 | Sang + Backend | Mở · chờ Sang duyệt handoff |
