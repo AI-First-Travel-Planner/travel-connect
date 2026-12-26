@@ -88,3 +88,19 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 | 4 | Tour trong tìm nơi (TASK-034 đang bị chặn) | Chip Tour không gọi mạng, ghi chưa có dữ liệu |
 | 5 | `Place` có ảnh (BLOCKERS B-06), địa chỉ, khoảng cách | Dòng nơi hiện ô biểu tượng, không có địa chỉ và khoảng cách |
 | 6 | Bổ sung thời lượng tham quan cho quán ăn, chỗ ở và phần nơi tham quan còn thiếu | Người dùng tự chọn thời lượng trước khi thêm |
+
+## Bổ sung từ TASK-033, TASK-107 (nơi tự nhập, ghim vị trí)
+
+**Trạng thái: Sang duyệt, gửi 26/12/2026 vào [travel-backend #117](https://github.com/AI-First-Travel-Planner/travel-backend/issues/117) mục 2.** Làm rõ dòng 3 của bảng TASK-032 ở trên.
+
+> Kiểm `/v3/api-docs` staging 26/12: `…/itinerary/activities` chỉ có `PUT`; `Activity` bắt buộc `placeId`, `startTime`, `endTime`; không có `source`, `custom`. Đặc tả: RD `itinerary.md` §2.3, §3.1, §3.3, §4.
+
+| # | Cần | Vì sao | App đang làm trong lúc chờ |
+|---|---|---|---|
+| H1 | `POST …/itinerary/activities` nhận `source = manual` và `pinned` với `custom { name, kind, coordinates }`, trả `201 ItineraryResult`; có `Idempotency-Key`, gửi lại cùng key thì trả kết quả cũ, không thêm lần hai | Đường lưu nơi người dùng tự đặt tên | Hai nút "Nhập thủ công", "Ghim vị trí" báo chưa hỗ trợ |
+| H2 | `PUT …/itinerary/activities` nhận `placeId` của nơi tự nhập đang nằm trong chính lịch đó | App lưu lịch bằng cả danh sách. Không có H2 thì sau khi thêm một nơi tự nhập, mọi lần thêm nơi có sẵn đều bị `ITINERARY_PLACE_NOT_ALLOWED` | — |
+| H3 | `Place` của nơi tự nhập: `id` ổn định qua các lần đọc, `name` trả đúng như đã gửi, `destinationId` là điểm đến của ngày, `origin` = `user_manual` hoặc `user_pinned`, giờ mở cửa và giá `unknown` | App nhận ra lần lưu trước đã vào lịch hay chưa bằng `origin`, tên, ngày, giờ | — |
+| H4 | Xác nhận `custom.coordinates` là `{ "lat", "lng" }` như schema `Coordinates` | §2.3 không ghi kiểu con | — |
+| H5 | Toạ độ trung tâm của điểm đến trong `GET /trip/destinations` (field mới, có thể `null`) | Mở bản đồ ghim đúng nơi. App đang tra theo tên trong danh sách cố định, thiếu nơi mới | Nơi không tra được thì mở khung nhìn cả nước |
+
+**Cần Backend trả lời:** làm theo `POST` của RD hay mở rộng `PUT` hiện có. Chọn cách khác thì sửa RD trước, app làm theo bản đã sửa. Tên nơi, địa chỉ, toạ độ là PII, không ghi log.
