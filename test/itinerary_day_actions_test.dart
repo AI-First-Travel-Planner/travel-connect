@@ -422,7 +422,9 @@ void main() {
       expect(find.text(L10n.estimateCost), findsOneWidget);
       expect(find.text(L10n.infoTripInfo), findsOneWidget);
       await _tap(tester, find.text(L10n.estimateCost));
-      expect(find.textContaining('RD-64'), findsOneWidget);
+      expect(find.text(L10n.rd64Title), findsOneWidget);
+
+      await _tap(tester, find.byType(BackButton));
 
       await _tap(tester, find.byKey(const ValueKey('assistantFab63')));
       expect(find.text(L10n.askHiTripFor(trip.title)), findsOneWidget);

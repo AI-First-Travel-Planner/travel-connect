@@ -27,7 +27,6 @@ class Rd63Cover extends StatelessWidget {
     required this.onBack,
     required this.onMap,
     required this.onMenu,
-    required this.onCost,
     this.onTab,
     this.onAssistant,
   });
@@ -44,7 +43,6 @@ class Rd63Cover extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onMap;
   final VoidCallback onMenu;
-  final VoidCallback onCost;
   final ValueChanged<String>? onTab;
   final VoidCallback? onAssistant;
 
@@ -283,7 +281,7 @@ class Rd63Cover extends StatelessWidget {
                     past: past,
                     onTap: onBack,
                   ),
-Expanded(
+                  Expanded(
                     child: AnimatedOpacity(
                       opacity: past ? 1 : 0,
                       duration: AppMotion.fast,
@@ -315,16 +313,6 @@ Expanded(
                       past: past,
                       onTap: onMenu,
                     ),
-                  if (tabs) ...[
-                    const SizedBox(width: 4),
-                    _round(
-                      key: const ValueKey('coverCost'),
-                      icon: Icons.paid_outlined,
-                      label: L10n.estimateCost,
-                      past: past,
-                      onTap: onCost,
-                    ),
-                  ],
                 ],
               ),
             ),
