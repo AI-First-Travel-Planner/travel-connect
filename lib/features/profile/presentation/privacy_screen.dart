@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/launch_store.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -6,20 +7,21 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../state/notification_settings_controller.dart';
 import 'account_delete_screen.dart';
 import 'notifications_settings_screen.dart';
 import 'text_page_screen.dart';
 
 /// Quyền riêng tư (RD-47 a–d): lựa chọn dữ liệu, quyền trên điện thoại, văn bản
 /// và tài khoản. Prototype: `spikes/design/man-47.js` (`SCREEN.privacy`).
-class PrivacyScreen extends StatefulWidget {
+class PrivacyScreen extends ConsumerStatefulWidget {
   const PrivacyScreen({super.key});
 
   @override
-  State<PrivacyScreen> createState() => _PrivacyScreenState();
+  ConsumerState<PrivacyScreen> createState() => _PrivacyScreenState();
 }
 
-class _PrivacyScreenState extends State<PrivacyScreen> {
+class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
   LaunchStore? _launch;
 
   @override
@@ -97,7 +99,11 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   @override
   Widget build(BuildContext context) {
     final launch = _launch;
-    final pushOn = launch != null && launch.pushKinds.isNotEmpty;
+    // Chưa đọc được thì không có nhãn, không đoán bật hay tắt (TASK-102 FR-T102-4).
+    final pushLabel = switch (ref.watch(notificationSettingsControllerProvider)) {
+      AsyncData(:final value) => value.settings.anyOn ? L10n.privacyNotificationsOn : L10n.privacyNotificationsOff,
+      _ => null,
+    };
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -162,13 +168,11 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                     ),
                     AppRowLayout(
                       icon: Icons.notifications_none,
-                      onTap: () => _open(NotificationsSettingsScreen(onChanged: _save)),
+                      onTap: () => _open(const NotificationsSettingsScreen()),
                       title: Text(L10n.settingsNotifications, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
                       trailing: [
-                        Text(
-                          pushOn ? L10n.privacyNotificationsOn : L10n.privacyNotificationsOff,
-                          style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                        ),
+                        if (pushLabel != null)
+                          Text(pushLabel, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
                         Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
                       ],
                     ),

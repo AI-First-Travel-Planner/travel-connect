@@ -14,6 +14,7 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/profile/state/account_deletion.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
+import 'package:travel_connect/features/profile/domain/notification_settings.dart';
 import 'package:travel_connect/features/profile/presentation/account_delete_screen.dart';
 import 'package:travel_connect/features/profile/presentation/blocked_people_screen.dart';
 import 'package:travel_connect/features/profile/presentation/privacy_screen.dart';
@@ -21,8 +22,10 @@ import 'package:travel_connect/features/profile/presentation/settings_screen.dar
 import 'package:travel_connect/features/profile/presentation/text_page_screen.dart';
 import 'package:travel_connect/features/profile/state/blocked_people_controller.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
+import 'package:travel_connect/features/profile/state/notification_settings_controller.dart';
 
 import 'support/fake_blocked_people_repository.dart';
+import 'support/fake_notification_settings_repository.dart';
 
 class _Host extends StatefulWidget {
   const _Host({required this.store, required this.state, required this.home, this.onSignOut});
@@ -65,6 +68,7 @@ void _test(
   void Function(AppState, LaunchStore)? setup,
   DeleteAccount? deleteAccount,
   FakeBlockedPeopleRepository? blocked,
+  FakeNotificationSettingsRepository? push,
 }) {
   testWidgets(description, (tester) async {
     tester.view.physicalSize = const Size(1200, 4200);
@@ -80,6 +84,7 @@ void _test(
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
         accountDeletionProvider.overrideWithValue(deleteAccount ?? _noDeleteExpected),
         blockedPeopleRepositoryProvider.overrideWithValue(blocked ?? FakeBlockedPeopleRepository()),
+        notificationSettingsRepositoryProvider.overrideWithValue(push ?? FakeNotificationSettingsRepository()),
       ],
       retry: (_, _) => null,
       child: _Host(store: store, state: state, home: home, onSignOut: onSignOut),
@@ -180,20 +185,23 @@ void main() {
     expect(find.text(L10n.privacyLocationWhileUsing), findsOneWidget);
   });
 
-  _test('d: hàng Thông báo hiện Đang bật/Đang tắt và mở màn loại thông báo', (tester, _, store) async {
+  // TASK-102, Type B Sang duyệt 25/12: nhãn đọc theo máy chủ, không còn theo `LaunchStore.pushKinds`.
+  _test('d: hàng Thông báo hiện Đang bật/Đang tắt và mở màn loại thông báo', (tester, _, _) async {
     expect(find.text(L10n.privacyNotificationsOn), findsOneWidget);
     await _tap(tester, find.text(L10n.settingsNotifications));
     expect(find.text(L10n.settingsNotificationsTitle), findsWidgets);
     await _tap(tester, find.byIcon(Icons.arrow_back));
-    store
-      ..pushKinds.clear()
-      ..locationOn = true;
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(_Host(store: store, state: AppState(), home: const PrivacyScreen()));
-    await tester.pumpAndSettle();
-    expect(find.text(L10n.privacyNotificationsOff), findsOneWidget);
-    expect(find.text(L10n.privacyNotificationsOn), findsNothing);
   });
+
+  _test(
+    'd: hàng Thông báo hiện Đang tắt khi tắt hết loại',
+    (tester, _, _) async {
+      expect(find.text(L10n.privacyNotificationsOff), findsOneWidget);
+      expect(find.text(L10n.privacyNotificationsOn), findsNothing);
+    },
+    setup: (_, store) => store.locationOn = true,
+    push: FakeNotificationSettingsRepository(const NotificationSettings(tripChanges: false, community: false)),
+  );
 
   // TASK-101, Type B Sang duyệt 25/12: danh sách chặn đọc từ máy chủ, không còn ở `AppState`.
   final blocked = FakeBlockedPeopleRepository([blockedPerson(1, name: 'Nam Phong'), blockedPerson(2, name: 'Lan Chi')]);
@@ -433,6 +441,7 @@ void main() {
               blockedPeopleRepositoryProvider.overrideWithValue(
                 FakeBlockedPeopleRepository([blockedPerson(1, name: 'Nam Phong')]),
               ),
+              notificationSettingsRepositoryProvider.overrideWithValue(FakeNotificationSettingsRepository()),
             ],
             child: AppScope(
               state: state,

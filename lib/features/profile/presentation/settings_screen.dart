@@ -113,7 +113,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _openNotifications() {
-    _openScreen(NotificationsSettingsScreen(onChanged: _save));
+    _openScreen(const NotificationsSettingsScreen());
   }
 
   Future<void> _openReferral() async {
