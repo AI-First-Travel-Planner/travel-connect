@@ -70,6 +70,7 @@ class _NearbyCard extends StatelessWidget {
       button: true,
       label: context.l10n.placeDetailNearbySemantics(place.name, distance),
       excludeSemantics: true,
+      onTap: onTap,
       child: SizedBox(
         width: _cardWidth,
         child: Material(
@@ -104,7 +105,7 @@ class _NearbyCard extends StatelessWidget {
                         children: [
                           if (rating != null) ...[
                             ExcludeSemantics(child: Icon(AppIcons.starFill, size: 14, color: AppColors.warning)),
-                            const SizedBox(width: 2),
+                            const SizedBox(width: AppSpace.s1),
                             Text(
                               '${formatRating(rating, null)} · ',
                               style: AppTypography.caption.copyWith(color: AppColors.textSecondary),

@@ -85,7 +85,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                     onOpen: _openNearby,
                   ),
                 ),
-                AsyncError(:final error) => _failure(context, error),
+                // Bấm Thử lại thì Riverpod giữ lỗi cũ kèm `isLoading`: phải hiện đang tải, không hiện lại lỗi.
+                AsyncError(:final error) when !detail.isLoading => _failure(context, error),
                 _ => const StateView.loading(),
               },
             ),

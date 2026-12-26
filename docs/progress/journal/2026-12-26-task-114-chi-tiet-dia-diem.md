@@ -43,3 +43,6 @@ Sang duyệt 26/12. Commit `spec(TASK-114)` `e45f2a1` trên nhánh `app/spec/tas
 - Thêm BLOCKERS B-23: liên kết ngoài, bản đồ nhỏ.
 - Sửa cách bấm quay lại trong TC-T114-17 (`AppHeader` thay vì `pageBack()`); không đổi giá trị kỳ vọng.
 - Kiểm: kết quả lệnh ghi ở PR.
+- Review lần 1: REQUEST CHANGES. Đã sửa lỗi bấm Thử lại vẫn hiện màn lỗi (Riverpod giữ `AsyncError` kèm `isLoading`), có ca test tái hiện. Thêm `onTap` cho `Semantics` của thẻ nơi gần.
+- Lệch phiếu có chủ ý: thanh trên dùng `AppHeader` như các màn khác của app, thay cho `SliverAppBar` (§4). Tên lên thanh trên khi cuộn quá 72. Lúc đang tải dùng khung xương mặc định của `StateView`.
+- Ghi nhận: Sang chốt 26/12 "Giữ StateView.empty — câu của máy chủ, nút Thử lại, cùng cách với RD-08. Không đổi file dùng chung, AC-T114-6 vẫn đạt." Không treo luật nào.

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/community_navigator.dart';
+import 'package:travel_connect/app/shell/placeholder_screen.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
@@ -304,6 +305,27 @@ void main() {
     expect(find.text('Chùa Cầu'), findsOneWidget);
   });
 
+  testWidgets('TC-T114-14 · bấm Thử lại khi đang lỗi: hiện đang tải, không còn nút Thử lại', (tester) async {
+    final repo = FakePlaceRepository()..detailFailure = const ServerFailure();
+    await _pump(tester, repo);
+    expect(find.text(_vi.stateRetry), findsOneWidget);
+
+    repo
+      ..detailFailure = null
+      ..detailGate = Completer<void>();
+    await tester.tap(find.text(_vi.stateRetry));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text(_vi.stateRetry), findsNothing);
+    expect(find.text(_vi.stateErrorMessage), findsNothing);
+    expect(find.byType(StateView), findsOneWidget);
+
+    repo.detailGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Chùa Cầu'), findsOneWidget);
+  });
+
   testWidgets('TC-T114-14 · lỗi máy chủ: StateView lỗi có Thử lại', (tester) async {
     await _pump(tester, FakePlaceRepository()..detailFailure = const ServerFailure());
 
@@ -446,6 +468,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PlaceDetailScreen), findsOneWidget);
+    expect(find.byType(PlaceholderScreen), findsNothing);
     expect(repo.detailCalls, ['p1']);
   });
 
