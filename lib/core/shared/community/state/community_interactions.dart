@@ -92,6 +92,7 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
     ref.watch(communitySessionProvider);
     ref.watch(feedRepositoryProvider);
     ref.watch(peopleRepositoryProvider);
+    ref.watch(safetyRepositoryProvider);
     _session = Object();
     _running.clear();
     _changedAt.clear();
@@ -144,7 +145,7 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
       (m) => state.copyWith(hiddenPosts: m),
       postId,
       hidden,
-      () => ref.read(peopleRepositoryProvider).setPostHidden(postId, hidden),
+      () => ref.read(safetyRepositoryProvider).setPostHidden(postId, hidden),
       confirmed: _hideConfirmed,
       queue: true);
 
@@ -154,14 +155,14 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
       (m) => state.copyWith(hiddenAuthors: m),
       accountId,
       hidden,
-      () => ref.read(peopleRepositoryProvider).setAuthorHidden(accountId, hidden),
+      () => ref.read(safetyRepositoryProvider).setAuthorHidden(accountId, hidden),
       confirmed: _hideConfirmed,
       queue: true);
 
   /// Chặn thì bỏ theo dõi luôn; bỏ chặn không tự theo dõi lại (AC-KP-69.2).
   Future<Failure?> setBlocked(String accountId, bool blocked) async {
     final failure = await _flag('block:$accountId', () => state.blocked, (m) => state.copyWith(blocked: m), accountId,
-        blocked, () => ref.read(peopleRepositoryProvider).setBlocked(accountId, blocked),
+        blocked, () => ref.read(safetyRepositoryProvider).setBlocked(accountId, blocked),
         confirmed: (s) => _hideConfirmed(blocked
             ? s.copyWith(follows: _with(s.follows, accountId, false), followRevision: s.followRevision + 1)
             : s),
@@ -174,7 +175,7 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
   Future<Failure?> report(ReportTarget target, String targetId, ReportReason reason) async {
     final payload = (target, targetId, reason);
     final result = await ref
-        .read(peopleRepositoryProvider)
+        .read(safetyRepositoryProvider)
         .report(target: target, targetId: targetId, reason: reason, idempotencyKey: _reportKeys.of(payload));
     switch (result) {
       case Ok():

@@ -206,7 +206,8 @@ final _placeSearchOverride = placeSearchRepositoryProvider.overrideWith(
 );
 
 /// Cộng đồng (RD-60, 09, 08, 10) dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
-/// `ref.watch(_communityMock)` bằng repository thật của cổng đó, ba cổng đổi riêng được.
+/// `ref.watch(_communityMock)` bằng repository thật của cổng đó, năm cổng đổi riêng được (TASK-109→113). Repository thật
+/// cũng phải `ref.watch(communitySessionProvider)` để hết phiên thì ra bản mới (TASK-108 §6.5).
 final _communityMock = Provider((ref) {
   ref.watch(communitySessionProvider);
   return MockCommunityRepository();
@@ -214,6 +215,8 @@ final _communityMock = Provider((ref) {
 final _communityOverrides = <Override>[
   feedRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
   peopleRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  commentRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  safetyRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
   sharedTripRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
   communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
 ];

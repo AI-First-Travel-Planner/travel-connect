@@ -35,7 +35,7 @@ Map<String, dynamic> _trip({
       'copiedTripId': null,
       'publishedAt': publishedAt,
       'updatedAt': '2026-12-20T03:00:00Z',
-      if (itinerary != null) 'itinerary': itinerary,
+      'itinerary': ?itinerary,
     };
 
 SharedTripSummary _summary(Map<String, dynamic> json) => toSummary(SharedTripSummaryDto.fromJson(json));
