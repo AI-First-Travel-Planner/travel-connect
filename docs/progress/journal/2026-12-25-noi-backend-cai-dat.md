@@ -58,3 +58,6 @@ Ghi nhận: Sang chốt 25/12/2026.
 - Bốn lối ở RD-39, RD-47 mở địa chỉ từ `GET /account/legal` bằng `AuthLegalDocuments`, qua `legalDocumentsProvider`. Rời màn thì bỏ lượt đang chờ và đóng câu báo có "Thử lại".
 - Gỡ tám dòng, hai tấm trượt, màn "La Cà đang nhớ", `text_page_screen.dart` và các chuỗi chỉ dùng cho phần đó. `LaunchStore` giữ nguyên (B-16).
 - Ngoài §12: `test/app/sign_out_test.dart`, `test/app/account_scope_test.dart` chỉ đổi cách chờ, giữ kỳ vọng. Màn Cài đặt ngắn lại nên vòng chờ của "Gửi lại email" còn sát mép màn, `pumpAndSettle` không dừng.
+- Kiểm tại `93056a7` (đã rebase lên `6d88df2`): test chạy hai phần, 1256 + 718 ca xanh, không gồm `test/staging`; coverage toàn hệ 94,2%, tạo chuyến đi 96,5%, hồ sơ 93,3%; `flutter analyze` sạch; build debug `dev` và `check-android.sh devDebug` đạt.
+- Review: APPROVE ở lần 3 (`93056a7`). Đã sửa ba lỗi về câu báo, đều có test tái hiện: mất câu lỗi khi tấm trượt che màn; rời màn đóng nhầm câu của việc khác; câu "Thử lại" sót lại khi có câu báo khác xen vào.
+- Chưa làm: thử Custom Tab trên máy thật (SP-21), TalkBack. `rd-47-quyen-rieng-tu.md` còn tả các dòng đã gỡ, cần PR spec riêng.
