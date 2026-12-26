@@ -1,0 +1,334 @@
+// TASK-031 · TC-17, TC-47, TC-51, TC-52, TC-53, TC-54: vùng bản đồ không cần SDK thật.
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/map/app_map.dart';
+import 'package:travel_connect/core/map/map_probe.dart';
+import 'package:travel_connect/core/map/map_types.dart';
+
+import '../../support/recording_app_map.dart';
+
+const _failed = 'Không tải được bản đồ.';
+const _retry = 'Thử lại';
+
+Widget _host(
+  RecordingAppMap map, {
+  int reloadCount = 0,
+  VoidCallback? onTapAbove,
+  void Function(AppMapController)? onReady,
+  List<MapPin> pins = const [],
+  bool showMap = true,
+}) {
+  return ProviderScope(
+    key: const ValueKey('scope'),
+    overrides: map.overrides,
+    child: MaterialApp(
+      home: Scaffold(
+        body: !showMap
+            ? const SizedBox.shrink()
+            : SizedBox(
+                width: 360,
+                height: 640,
+                child: Stack(
+                  children: [
+                    AppMap(
+                      pins: pins,
+                      routes: const [],
+                      insets: const MapInsets(top: 80, bottom: 200),
+                      reloadCount: reloadCount,
+                      onPinTap: (_) {},
+                      onReady: onReady ?? (_) {},
+                    ),
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      child: ElevatedButton(
+                        onPressed: onTapAbove ?? () {},
+                        child: const Text('Nút phía trên'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  testWidgets(
+    'TC-17 khoá rỗng: báo lỗi, không nút Thử lại, không dựng SDK, nút phía trên chạm được',
+    (tester) async {
+      final map = RecordingAppMap(key: '');
+      var ready = 0;
+      var taps = 0;
+
+      await tester.pumpWidget(
+        _host(map, onReady: (_) => ready++, onTapAbove: () => taps++),
+      );
+      await tester.pump();
+
+      expect(find.text(_failed), findsOneWidget);
+      expect(find.text(_retry), findsNothing);
+      expect(map.mounts, 0);
+      expect(map.probedKeys, isEmpty);
+      expect(ready, 0);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Nút phía trên'));
+      expect(taps, 1);
+    },
+  );
+
+  group('TC-47 kết quả kiểm khoá', () {
+    testWidgets('keyRejected: lỗi, không nút, chưa dựng SDK', (tester) async {
+      final map = RecordingAppMap(
+        prober: (_) async => MapKeyStatus.keyRejected,
+      );
+
+      await tester.pumpWidget(_host(map));
+      await tester.pump();
+
+      expect(find.text(_failed), findsOneWidget);
+      expect(find.text(_retry), findsNothing);
+      expect(map.mounts, 0);
+    });
+
+    testWidgets('unavailable: lỗi, có Thử lại, chưa dựng SDK', (tester) async {
+      final map = RecordingAppMap(
+        prober: (_) async => MapKeyStatus.unavailable,
+      );
+
+      await tester.pumpWidget(_host(map));
+      await tester.pump();
+
+      expect(find.text(_failed), findsOneWidget);
+      expect(find.text(_retry), findsOneWidget);
+      expect(map.mounts, 0);
+    });
+
+    testWidgets(
+      'ok rồi quá 15 giây chưa nạp xong: lỗi, có Thử lại, SDK vẫn giữ bên dưới',
+      (tester) async {
+        final map = RecordingAppMap();
+
+        await tester.pumpWidget(_host(map));
+        await tester.pump();
+        expect(map.mounts, 1);
+        expect(find.text(_failed), findsNothing);
+        await tester.pump(const Duration(seconds: 14));
+        expect(find.text(_failed), findsNothing);
+        await tester.pump(const Duration(seconds: 2));
+
+        expect(find.text(_failed), findsOneWidget);
+        expect(find.text(_retry), findsOneWidget);
+        expect(find.byKey(const ValueKey('recording-map')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'ok rồi nạp xong: hiện bản đồ, không dòng báo lỗi, onReady một lần',
+      (tester) async {
+        final map = RecordingAppMap();
+        var ready = 0;
+
+        await tester.pumpWidget(_host(map, onReady: (_) => ready++));
+        await tester.pump();
+        map.styleLoaded();
+        await tester.pump();
+
+        expect(find.text(_failed), findsNothing);
+        expect(find.byKey(const ValueKey('recording-map')), findsOneWidget);
+        expect(ready, 1);
+      },
+    );
+  });
+
+  testWidgets(
+    'TC-51 quá giờ rồi nạp xong, kể cả tín hiệu đến hai lần: mất dòng lỗi, onReady một lần',
+    (tester) async {
+      final map = RecordingAppMap();
+      var ready = 0;
+
+      await tester.pumpWidget(_host(map, onReady: (_) => ready++));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 16));
+      expect(find.text(_failed), findsOneWidget);
+
+      map.styleLoaded();
+      map.styleLoaded();
+      await tester.pump();
+
+      expect(find.text(_failed), findsNothing);
+      expect(ready, 1);
+    },
+  );
+
+  group('TC-52 nạp lại', () {
+    testWidgets('đang lỗi quá giờ, chạm Thử lại: dựng lại một lần', (
+      tester,
+    ) async {
+      final map = RecordingAppMap();
+
+      await tester.pumpWidget(_host(map));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 16));
+      expect(map.mounts, 1);
+
+      await tester.tap(find.text(_retry));
+      await tester.pump();
+
+      expect(map.mounts, 2);
+      expect(map.probedKeys, hasLength(2));
+    });
+
+    testWidgets('đang lỗi, tăng reloadCount: dựng lại một lần', (tester) async {
+      final map = RecordingAppMap();
+
+      await tester.pumpWidget(_host(map));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 16));
+
+      await tester.pumpWidget(_host(map, reloadCount: 1));
+      await tester.pump();
+
+      expect(map.mounts, 2);
+    });
+
+    testWidgets('đang có bản đồ, tăng reloadCount: không dựng lại', (
+      tester,
+    ) async {
+      final map = RecordingAppMap();
+
+      await tester.pumpWidget(_host(map));
+      await tester.pump();
+      map.styleLoaded();
+      await tester.pump();
+
+      await tester.pumpWidget(_host(map, reloadCount: 1));
+      await tester.pump();
+
+      expect(map.mounts, 1);
+      expect(map.probedKeys, hasLength(1));
+    });
+  });
+
+  group('TC-53 kiểm khoá lỗi rồi thử lại', () {
+    final cases = <String, Future<MapKeyStatus> Function(String)>{
+      'unavailable': (_) async => MapKeyStatus.unavailable,
+      'ném ngoại lệ': (_) async => throw StateError('hỏng'),
+      'không trả lời quá 10 giây': (_) => Completer<MapKeyStatus>().future,
+    };
+    for (final entry in cases.entries) {
+      testWidgets(
+        '${entry.key}: không dựng bản đồ, chưa trả lời thì chưa dựng, trả ok thì dựng một lần',
+        (tester) async {
+          final probe = PendingProbe();
+          var first = true;
+          final map = RecordingAppMap(
+            prober: (k) {
+              if (first) {
+                first = false;
+                return entry.value(k);
+              }
+              return probe(k);
+            },
+          );
+
+          await tester.pumpWidget(_host(map));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 11));
+
+          expect(map.mounts, 0);
+          expect(find.text(_failed), findsOneWidget);
+          expect(tester.takeException(), isNull);
+
+          await tester.tap(find.text(_retry));
+          await tester.pump();
+          expect(map.mounts, 0);
+
+          expect(find.text(_retry), findsNothing);
+          probe.complete(MapKeyStatus.ok);
+          await tester.pump();
+
+          expect(map.mounts, 1);
+          expect(probe.calls, 1);
+        },
+      );
+    }
+
+    testWidgets(
+      'lần đầu ok, quá giờ nạp, thử lại gặp keyRejected: không dựng lại, lỗi không có nút',
+      (tester) async {
+        var calls = 0;
+        final map = RecordingAppMap(
+          prober: (_) async =>
+              ++calls == 1 ? MapKeyStatus.ok : MapKeyStatus.keyRejected,
+        );
+
+        await tester.pumpWidget(_host(map));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 16));
+        expect(find.text(_retry), findsOneWidget);
+
+        await tester.tap(find.text(_retry));
+        await tester.pump();
+
+        expect(map.mounts, 1);
+        expect(find.text(_failed), findsOneWidget);
+        expect(find.text(_retry), findsNothing);
+      },
+    );
+  });
+
+  testWidgets(
+    'kết quả ok giữ trong cả phiên: dựng lại màn không kiểm khoá lần nữa',
+    (tester) async {
+      final map = RecordingAppMap();
+
+      await tester.pumpWidget(_host(map));
+      await tester.pump();
+      await tester.pumpWidget(_host(map, showMap: false));
+      await tester.pumpWidget(_host(map));
+      await tester.pump();
+
+      expect(map.probedKeys, hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'TC-54 ghim: vùng chạm ≥48, nhãn trình đọc màn hình, chạm gọi onPinTap với đúng id',
+    (tester) async {
+      final taps = <String>[];
+      const pin = MapPin(
+        id: 'p1',
+        position: MapLatLng(21.03, 105.85),
+        label: '1',
+        title: 'Hồ Gươm',
+        colorIndex: 0,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: MapPinMarker(pin: pin, onPinTap: taps.add),
+            ),
+          ),
+        ),
+      );
+
+      final size = tester.getSize(find.byType(MapPinMarker));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+      final label = tester.getSemantics(find.byType(MapPinMarker)).label;
+      expect(label, contains('Điểm 1'));
+      expect(label, contains('Hồ Gươm'));
+
+      await tester.tap(find.byType(MapPinMarker));
+      expect(taps, ['p1']);
+    },
+  );
+}

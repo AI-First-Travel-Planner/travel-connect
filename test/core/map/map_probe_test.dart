@@ -1,0 +1,157 @@
+// TASK-031 · TC-48: kiểm khoá bản đồ bằng HttpServer cục bộ.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/map/map_probe.dart';
+
+const _secret = 'KHOA-BI-MAT-12345';
+
+void main() {
+  late HttpServer server;
+  late int styleStatus;
+  late String? styleBody;
+  late int tileStatus;
+  late bool tileSilent;
+  late bool tileCut;
+  late List<Uri> tileRequests;
+
+  String styleWithTiles() => jsonEncode({
+    'version': 8,
+    'sources': {
+      'first': {
+        'type': 'vector',
+        'url': 'http://127.0.0.1:${server.port}/tilejson',
+      },
+      'second': {
+        'type': 'vector',
+        'tiles': [
+          'http://127.0.0.1:${server.port}/tiles/{z}/{x}/{y}.pbf?apikey=$_secret',
+        ],
+      },
+    },
+    'layers': [],
+  });
+
+  setUp(() async {
+    styleStatus = 200;
+    styleBody = null;
+    tileStatus = 200;
+    tileSilent = false;
+    tileCut = false;
+    tileRequests = [];
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      if (request.uri.path.startsWith('/tiles/')) {
+        tileRequests.add(request.uri);
+        if (tileSilent) return;
+        if (tileCut) {
+          final socket = await request.response.detachSocket();
+          socket.destroy();
+          return;
+        }
+        request.response.statusCode = tileStatus;
+        await request.response.close();
+        return;
+      }
+      request.response.statusCode = styleStatus;
+      request.response.write(styleBody ?? styleWithTiles());
+      await request.response.close();
+    });
+  });
+
+  tearDown(() async => server.close(force: true));
+
+  MapKeyProbe probe() => MapKeyProbe(
+    styleUrlTemplate: 'http://127.0.0.1:${server.port}/style.json?apikey={key}',
+    timeout: const Duration(milliseconds: 400),
+  );
+
+  Future<(MapKeyStatus, List<String>)> run() async {
+    final printed = <String>[];
+    final status = await runZoned(
+      () => probe().check(_secret),
+      zoneSpecification: ZoneSpecification(
+        print: (self, parent, zone, line) => printed.add(line),
+      ),
+    );
+    return (status, printed);
+  }
+
+  test('TC-48 ô trả 200 thì ok, và hỏi đúng ô cố định 5/25/14', () async {
+    final (status, printed) = await run();
+
+    expect(status, MapKeyStatus.ok);
+    expect(tileRequests, hasLength(1));
+    expect(tileRequests.single.path, '/tiles/5/25/14.pbf');
+    expect(printed.join(), isNot(contains(_secret)));
+  });
+
+  for (final code in [401, 403]) {
+    test('TC-48 ô trả $code thì keyRejected', () async {
+      tileStatus = code;
+
+      final (status, printed) = await run();
+
+      expect(status, MapKeyStatus.keyRejected);
+      expect(printed.join(), isNot(contains(_secret)));
+    });
+  }
+
+  for (final code in [404, 429, 500]) {
+    test('TC-48 ô trả $code thì unavailable', () async {
+      tileStatus = code;
+
+      expect((await run()).$1, MapKeyStatus.unavailable);
+    });
+  }
+
+  test('TC-48 kiểu bản đồ không có tiles thì unavailable', () async {
+    styleBody = jsonEncode({
+      'version': 8,
+      'sources': {
+        'only': {
+          'type': 'vector',
+          'url': 'http://127.0.0.1:${server.port}/tilejson',
+        },
+      },
+    });
+
+    final (status, _) = await run();
+
+    expect(status, MapKeyStatus.unavailable);
+    expect(tileRequests, isEmpty);
+  });
+
+  test('TC-48 kiểu bản đồ không phải JSON thì unavailable', () async {
+    styleBody = '<html>không phải JSON</html>';
+
+    expect((await run()).$1, MapKeyStatus.unavailable);
+  });
+
+  test('TC-48 kết nối bị ngắt thì unavailable', () async {
+    tileCut = true;
+
+    expect((await run()).$1, MapKeyStatus.unavailable);
+  });
+
+  test('TC-48 ô không trả lời quá giờ thì unavailable', () async {
+    tileSilent = true;
+
+    expect((await run()).$1, MapKeyStatus.unavailable);
+  });
+
+  test(
+    'TC-48 không gọi tới máy chủ nào thì unavailable, không ném lỗi',
+    () async {
+      final dead = MapKeyProbe(
+        styleUrlTemplate: 'http://127.0.0.1:1/style.json?apikey={key}',
+        timeout: const Duration(milliseconds: 400),
+      );
+
+      expect(await dead.check(_secret), MapKeyStatus.unavailable);
+    },
+  );
+}
