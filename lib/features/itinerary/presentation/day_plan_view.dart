@@ -47,6 +47,7 @@ class DayPlanView extends StatefulWidget {
     this.serverBacked = false,
     this.title,
     this.onManageTrip,
+    this.onCostEstimate,
   });
 
   final List<PlanDay> days;
@@ -80,6 +81,9 @@ class DayPlanView extends StatefulWidget {
 
   /// Mục "Quản lý chuyến đi" của menu chuyến (RD-31); `null` thì ẩn mục (TASK-052 §11 Q1).
   final VoidCallback? onManageTrip;
+
+  /// Nút "Chi phí ước tính" trên thanh trên của phương án đang xem (RD-63e, TASK-097); `null` thì ẩn nút.
+  final VoidCallback? onCostEstimate;
 
   @override
   State<DayPlanView> createState() => DayPlanViewState();
@@ -636,6 +640,7 @@ class DayPlanViewState extends State<DayPlanView> {
                       onMap: () => _snack('Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.'),
                       onAskLaCa: widget.saved ? _openAskLaCa : null,
                       onTripMenu: widget.saved ? _openTripMenu : null,
+                      onCostEstimate: widget.saved ? null : widget.onCostEstimate,
                       onTab: tabs,
                     ),
                   ),
@@ -872,6 +877,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
     required this.onMap,
     this.onAskLaCa,
     this.onTripMenu,
+    this.onCostEstimate,
     this.onTab,
   });
 
@@ -887,6 +893,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
   final VoidCallback onMap;
   final VoidCallback? onAskLaCa;
   final ValueChanged<BuildContext>? onTripMenu;
+  final VoidCallback? onCostEstimate;
   final ValueChanged<String>? onTab;
 
   static const _bar = 56.0;
@@ -1036,6 +1043,13 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
                     icon: ClipOval(
                       child: Image.asset('assets/mascot/la_ca_hi.png', width: 40, height: 40, fit: BoxFit.cover),
                     ),
+                  ),
+                if (onCostEstimate case final estimate?)
+                  IconButton(
+                    onPressed: estimate,
+                    tooltip: context.l10n.itineraryMenuEstimate,
+                    style: round(circle),
+                    icon: Icon(Icons.receipt_long_outlined, color: ink),
                   ),
                 if (onTripMenu case final menu?)
                   Builder(
