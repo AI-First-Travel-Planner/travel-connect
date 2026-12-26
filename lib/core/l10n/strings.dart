@@ -1065,4 +1065,22 @@ abstract final class L10n {
   static String noticeDay(int day, int month) => '$day thg $month';
   static String noticeFeedInvite(String city, String span) => 'mời bạn đi $city, $span';
   static String noticeFeedRequest(String trip) => 'muốn tham gia chuyến $trip';
+
+  static const rd19ToursAround = 'Tour quanh';
+  static const rd19UnknownDuration = 'Chưa có thời lượng';
+  static const rd19PerGuest = ' mỗi khách';
+  static const rd19EstimatedPerGuest = 'Ước tính mỗi khách';
+  static const rd19Reviews = 'đánh giá';
+  static const rd19Highlights = 'Điểm nổi bật';
+  static const rd19PriceIncludes = 'Giá gồm những gì?';
+  static const rd19Included = 'Đã gồm';
+  static const rd19Excluded = 'Chưa gồm';
+  static const rd19ProviderNote = 'Ứng dụng không đặt chỗ hay thanh toán.';
+  static const rd19AddToCalendar = 'Thêm vào lịch';
+  static const rd19ViewInCalendar = 'Xem trong lịch';
+  static String rd19AlreadyInDay(int day) => 'Đã có trong ngày $day';
+  static String rd19DayBadge(int day) => 'Ngày $day';
+  static String rd19AddToCalendarLabel(String name) => 'Thêm $name vào lịch';
+  static String rd19AddToDayLabel(String name, int day) => 'Thêm $name vào ngày $day';
+  static String rd19PhotoLabel(int index, int total) => 'Ảnh $index trên $total';
 }
