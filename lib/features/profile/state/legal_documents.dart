@@ -35,7 +35,8 @@ mixin LegalDocumentLinks<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     ref.read(legalDocumentsProvider)(
       document,
       messenger: ScaffoldMessenger.of(context)..hideCurrentSnackBar(),
-      isVisible: () => mounted && turn == _turn && (ModalRoute.of(context)?.isCurrent ?? true),
+      // Rời màn thì `leaveLegal` đổi lượt. Tấm trượt, hộp thoại che màn không tính là rời: vẫn mở hoặc báo lỗi.
+      isVisible: () => mounted && turn == _turn,
       onBusy: (busy) {
         if (mounted && turn == _turn) setState(() => _busy = busy ? document : null);
       },
@@ -45,9 +46,12 @@ mixin LegalDocumentLinks<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// Gọi khi đóng màn hoặc mở màn khác: lượt đang chờ không mở nữa, câu báo có "Thử lại" không đi theo sang màn khác.
   void leaveLegal() {
     _turn++;
-    _busy = null;
+    if (_busy != null) setState(() => _busy = null);
     if (!_mayHaveNotice) return;
     _mayHaveNotice = false;
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).clearSnackBars();
   }
+
+  /// Màn vừa thay câu báo bằng câu của việc khác: rời màn không đóng câu đó.
+  void legalNoticeReplaced() => _mayHaveNotice = false;
 }

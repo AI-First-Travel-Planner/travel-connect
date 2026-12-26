@@ -230,6 +230,53 @@ void main() {
     expect(_opened, [testLegal.termsUrl]);
   });
 
+  testWidgets('AC-5 · lỗi về lúc tấm trượt đang che màn: đóng tấm vẫn thấy câu báo', (tester) async {
+    final gate = Completer<Result<LegalInfo>>();
+    _legal(() => gate.future);
+    await _pump(tester, const PrivacyScreen());
+    await _tapLink(tester, _policy);
+    await tester.tap(find.text(L10n.privacyLocation));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(L10n.privacyLocationAllow), findsOneWidget);
+    gate.complete(const Err(OfflineFailure()));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+
+    expect(find.text(L10n.privacyLocationAllow), findsNothing);
+    expect(find.text(_vi.stateRetry), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('đã mở văn bản xong: rời màn không tắt sớm câu báo của việc khác', (tester) async {
+    await _pump(tester, const SettingsScreen());
+    await _tapLink(tester, _policy);
+    await tester.pumpAndSettle();
+    await _tapLink(tester, L10n.settingsDark);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text(L10n.settingsDarkSaved), findsOneWidget);
+  });
+
+  testWidgets('đang chờ mà mở Xem lại hướng dẫn rồi quay lại: không còn vòng chờ', (tester) async {
+    _legal(() => Completer<Result<LegalInfo>>().future);
+    await _pump(tester, const SettingsScreen());
+    await _tapLink(tester, _policy);
+    await tester.tap(find.text(L10n.settingsReplayGuide));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.text(L10n.introSkip));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   for (final url in ['http://travel.example.com/p', '']) {
     testWidgets('TC-06 · đường dẫn "$url" xử lý như lỗi', (tester) async {
       _legal(() async => Ok(LegalInfo(termsVersion: '1', termsUrl: url, privacyPolicyUrl: url)));

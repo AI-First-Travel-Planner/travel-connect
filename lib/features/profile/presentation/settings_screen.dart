@@ -50,6 +50,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with LegalDocum
   void _save() => LaunchScope.maybeOf(context)?.onChanged?.call();
 
   void _notice(String text) {
+    legalNoticeReplaced();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));

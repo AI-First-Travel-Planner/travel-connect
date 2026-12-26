@@ -37,6 +37,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> with LegalDocumen
   }
 
   void _notice(String text) {
+    legalNoticeReplaced();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
