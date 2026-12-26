@@ -2577,6 +2577,156 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Điểm {label}, {title}'**
   String mapPinSemantics(String label, String title);
+
+  /// RD-56 · Nút quay lại ở thanh trên nổi. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại'**
+  String get mapBack;
+
+  /// RD-56 · Nút đưa bản đồ về khung vừa mọi ghim đang hiện. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thấy hết các nơi'**
+  String get mapFitAll;
+
+  /// RD-56 · Tab đầu của hàng ngày: ghim mọi ngày. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get mapTabAll;
+
+  /// RD-56 · Dòng đầu của thẻ một nơi: vị trí trong dãy nơi đang xem. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'{k}/{n} · Lịch trình'**
+  String mapSheetPosition(int k, int n);
+
+  /// RD-56 · Nút chuyển về nơi trước ở thẻ. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nơi trước'**
+  String get mapPrevPlace;
+
+  /// RD-56 · Nút chuyển sang nơi sau ở thẻ. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nơi sau'**
+  String get mapNextPlace;
+
+  /// RD-56 · Dòng ngày của thẻ; giờ nối thêm khi có. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày {n} · {date}'**
+  String mapStopDay(int n, String date);
+
+  /// RD-56 · Điểm đánh giá kèm số lượt. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'{rating} ({count})'**
+  String mapRatingWithCount(String rating, int count);
+
+  /// RD-56 · Điểm đánh giá khi chưa có số lượt. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'{rating}'**
+  String mapRatingOnly(String rating);
+
+  /// RD-56 · Thiếu điểm đánh giá, không hiện 0 (BR-01). · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh giá: chưa xác định'**
+  String get mapRatingUnknown;
+
+  /// RD-56 · Loại nơi: attraction. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm đến'**
+  String get mapTypeAttraction;
+
+  /// RD-56 · Loại nơi: dining. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn uống'**
+  String get mapTypeDining;
+
+  /// RD-56 · Loại nơi: lodging. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỗ ở'**
+  String get mapTypeLodging;
+
+  /// RD-56 · Loại nơi lạ hoặc vắng. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'chưa xác định'**
+  String get mapTypeUnknown;
+
+  /// RD-56 · Dòng địa chỉ của nơi không có toạ độ. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không định vị được trên bản đồ'**
+  String get mapUnlocatable;
+
+  /// RD-56 · Nút mở RD-57 của hoạt động. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem chi tiết'**
+  String get mapOpenDetail;
+
+  /// RD-56 · Nút chính của thẻ; khoá khi nơi không có toạ độ. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đường'**
+  String get mapDirections;
+
+  /// RD-56 · Snackbar khi chạm Chỉ đường (Sang chốt 24/12). · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đường sẽ có ở bản sau.'**
+  String get mapDirectionsLater;
+
+  /// RD-56 · Trạng thái rỗng của một ngày (AC-LT-35.4). · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày này chưa có hoạt động.'**
+  String get mapDayEmpty;
+
+  /// RD-56 · Không nơi nào trong ngày có toạ độ. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có địa điểm nào định vị được trên bản đồ.'**
+  String get mapNoLocatable;
+
+  /// RD-56 · Nút đưa về RD-63 khi không nơi nào định vị được. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem dạng danh sách'**
+  String get mapViewList;
+
+  /// RD-56 · Câu dự phòng khi ITINERARY_NOT_FOUND không kèm messageVi, rồi đóng màn (TASK-086 §7). · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến đi chưa có lịch trình.'**
+  String get mapItineraryNotFound;
+
+  /// RD-63 · Câu báo cũ ở phương án đang xem, giữ nguyên chữ vì staging chưa có bản đồ cho phương án (FR-T086-5). · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.'**
+  String get mapPlanOptionNoMap;
+
+  /// RD-56 · Snackbar khi chuyến chỉ có trong máy (Q8). · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến này chưa có bản đồ.'**
+  String get mapNoMapForTrip;
+
+  /// RD-56 · Nhãn đọc màn hình của thẻ một nơi. · TASK-086.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nơi {i}, ngày {n}: {name}'**
+  String mapStopSemantics(int i, int n, String name);
 }
 
 class _AppLocalizationsDelegate

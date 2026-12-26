@@ -1,0 +1,79 @@
+import '../../../core/map/map_types.dart';
+import '../../../core/models/models.dart';
+
+/// Loại nơi trên bản đồ (`route-api.md` §3.1). Giá trị lạ ở máy chủ thành `null`: màn ghi "chưa xác định".
+enum TripMapPlaceType { attraction, dining, lodging }
+
+/// Một nơi của ngày. `position == null` là nơi không định vị được: không có ghim, vẫn giữ [order] (R-05.10).
+class TripMapStop {
+  const TripMapStop({
+    required this.activityId,
+    required this.order,
+    required this.name,
+    this.type,
+    this.position,
+    this.startTime,
+    this.rating,
+    this.ratingCount,
+  });
+
+  final String activityId;
+
+  /// Thứ tự trong ngày do máy chủ đánh, chung cho nơi có và không có toạ độ.
+  final int order;
+  final String name;
+  final TripMapPlaceType? type;
+  final MapLatLng? position;
+
+  /// `HH:mm`; vắng khi lịch không có hoạt động này.
+  final String? startTime;
+  final double? rating;
+  final int? ratingCount;
+
+  bool get hasPosition => position != null;
+}
+
+/// Chặng giữa hai nơi liền nhau. Thiếu thông tin nào thì `null`, không đoán và không nối đường thẳng.
+class TripMapSegment {
+  const TripMapSegment({
+    required this.fromActivityId,
+    required this.toActivityId,
+    this.routePoints,
+    this.mode,
+    this.minutes,
+    this.meters,
+    this.sourceName,
+    this.isEstimate = false,
+  });
+
+  final String fromActivityId;
+  final String toActivityId;
+
+  /// `null` khi đoạn vắng, `unavailable`, polyline hỏng hoặc không phải `polyline5`.
+  final List<MapLatLng>? routePoints;
+  final StopTravel? mode;
+  final int? minutes;
+  final int? meters;
+  final String? sourceName;
+  final bool isEstimate;
+}
+
+class TripMapDay {
+  const TripMapDay({required this.date, required this.dayNumber, required this.stops, required this.segments});
+
+  final DateTime date;
+
+  /// Số ngày hiện cho người dùng, lấy từ `dayIndex` của lịch.
+  final int dayNumber;
+  final List<TripMapStop> stops;
+  final List<TripMapSegment> segments;
+}
+
+class TripMap {
+  const TripMap({required this.days, required this.mapVersionMatches});
+
+  final List<TripMapDay> days;
+
+  /// `ItineraryMap.itineraryVersion` bằng `Itinerary.version`. Lệch thì màn tải lại đúng một lần.
+  final bool mapVersionMatches;
+}

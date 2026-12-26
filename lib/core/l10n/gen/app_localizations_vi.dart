@@ -1510,4 +1510,90 @@ class AppLocalizationsVi extends AppLocalizations {
   String mapPinSemantics(String label, String title) {
     return 'Điểm $label, $title';
   }
+
+  @override
+  String get mapBack => 'Quay lại';
+
+  @override
+  String get mapFitAll => 'Thấy hết các nơi';
+
+  @override
+  String get mapTabAll => 'Tất cả';
+
+  @override
+  String mapSheetPosition(int k, int n) {
+    return '$k/$n · Lịch trình';
+  }
+
+  @override
+  String get mapPrevPlace => 'Nơi trước';
+
+  @override
+  String get mapNextPlace => 'Nơi sau';
+
+  @override
+  String mapStopDay(int n, String date) {
+    return 'Ngày $n · $date';
+  }
+
+  @override
+  String mapRatingWithCount(String rating, int count) {
+    return '$rating ($count)';
+  }
+
+  @override
+  String mapRatingOnly(String rating) {
+    return '$rating';
+  }
+
+  @override
+  String get mapRatingUnknown => 'Đánh giá: chưa xác định';
+
+  @override
+  String get mapTypeAttraction => 'Điểm đến';
+
+  @override
+  String get mapTypeDining => 'Ăn uống';
+
+  @override
+  String get mapTypeLodging => 'Chỗ ở';
+
+  @override
+  String get mapTypeUnknown => 'chưa xác định';
+
+  @override
+  String get mapUnlocatable => 'Không định vị được trên bản đồ';
+
+  @override
+  String get mapOpenDetail => 'Xem chi tiết';
+
+  @override
+  String get mapDirections => 'Chỉ đường';
+
+  @override
+  String get mapDirectionsLater => 'Chỉ đường sẽ có ở bản sau.';
+
+  @override
+  String get mapDayEmpty => 'Ngày này chưa có hoạt động.';
+
+  @override
+  String get mapNoLocatable => 'Chưa có địa điểm nào định vị được trên bản đồ.';
+
+  @override
+  String get mapViewList => 'Xem dạng danh sách';
+
+  @override
+  String get mapItineraryNotFound => 'Chuyến đi chưa có lịch trình.';
+
+  @override
+  String get mapPlanOptionNoMap =>
+      'Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.';
+
+  @override
+  String get mapNoMapForTrip => 'Chuyến này chưa có bản đồ.';
+
+  @override
+  String mapStopSemantics(int i, int n, String name) {
+    return 'Nơi $i, ngày $n: $name';
+  }
 }
