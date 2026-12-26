@@ -1115,4 +1115,39 @@ abstract final class L10n {
   static String rd56LostCount(int count) => '$rd56LostPlaces ($count)';
   static String rd56LegLabel(String mode, int? minutes, String km) =>
       '$mode · ${minutes == null ? rd56UnknownTime : '$minutes $rd56Minutes'} · $km';
+
+  static const rd64Title = 'Chi phí ước tính';
+  static const rd64EstimatedNotEnough = 'Ước tính chưa đủ';
+  static String rd64Summary(int people, int days) => '$people người, $days ngày';
+  static const rd64WithinBudget = 'Trong ngân sách';
+  static String rd64OverBudget(String amount) => 'Vượt ngân sách $amount';
+  static String rd64BudgetAmount(String amount) => 'Ngân sách $amount';
+  static String rd64Remain(String amount) => 'Còn $amount';
+  static const rd64AskAiSave = 'Nhờ AI tiết kiệm hơn';
+  static const rd64TempOnePerson = 'Tạm tính 1 người';
+  static const rd64EnterPeople = 'Nhập số người để tính đúng hơn';
+  static String rd64MissingCount(int count) => '$count khoản chưa gồm';
+  static const rd64Transport = 'Di chuyển';
+  static const rd64Stay = 'Lưu trú';
+  static const rd64Food = 'Ăn uống';
+  static const rd64Tickets = 'Vé tham quan';
+  static const rd64Parking = 'Gửi xe';
+  static const rd64Reserve = 'Dự phòng';
+  static const rd64Motorbike = 'Xe máy';
+  static const rd64Car = 'Ô tô';
+  static String rd64Times(int count) => '$count lần';
+  static String rd64RoomsNights(int rooms, int nights) => '$rooms phòng × $nights đêm';
+  static String rd64Meals(int people, int meals, String perMeal) =>
+      '$people người × $meals bữa × $perMeal';
+  static String rd64TicketsCount(int people, String perPerson) =>
+      '$people người × $perPerson';
+  static const rd64TransportTip = 'Chưa tính đường từ nhà tới điểm đến và về.';
+  static const rd64ReserveTip = '10% các khoản đã biết, làm tròn lên 1.000 ₫.';
+  static const rd64Footnote =
+      'Chi phí ước tính, không phải giá đặt dịch vụ.\nNguồn: dữ liệu tham khảo, cập nhật 10/12/2026';
+  static const rd64PeopleSheetTitle = 'Chuyến này mấy người?';
+  static const rd64LessOnePerson = 'Bớt một người';
+  static const rd64AddOnePerson = 'Thêm một người';
+  static const rd64SaveHint = 'Đã lưu ngân sách';
+  static const rd65Todo = 'Màn Nhờ AI tiết kiệm hơn (RD-65) sẽ làm sau.';
 }
