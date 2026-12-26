@@ -1,0 +1,636 @@
+// TASK-086 · TC-06, 07, 08, 11, 13, 14, 15, 21, 24 → 28, 30, 42, 43: màn RD-56 và lối vào từ RD-63.
+// Bản đồ thay bằng `RecordingAppMap` của TASK-031: không cần SDK thật.
+
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/app/app_state.dart';
+import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/map/app_map.dart';
+import 'package:travel_connect/core/map/map_probe.dart';
+import 'package:travel_connect/core/map/map_types.dart';
+import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
+import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/core/widgets/skeleton.dart';
+import 'package:travel_connect/features/itinerary/data/fake_itinerary_repository.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
+import 'package:travel_connect/features/itinerary/presentation/activity_detail_screen.dart';
+import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
+import 'package:travel_connect/features/map/data/dto/trip_map_dto.dart';
+import 'package:travel_connect/features/map/data/trip_map_mapper.dart';
+import 'package:travel_connect/features/map/data/trip_map_repository_provider.dart';
+import 'package:travel_connect/features/map/domain/trip_map.dart';
+import 'package:travel_connect/features/map/presentation/trip_map_screen.dart';
+
+import '../../support/fake_trip_map_repository.dart';
+import '../../support/recording_app_map.dart';
+import '../../support/sample_plan.dart';
+import '../../support/trip_map_sample.dart';
+
+final _vi = lookupAppLocalizations(const Locale('vi'));
+
+const _noBasemap = 'Không tải được bản đồ.';
+const _retry = 'Thử lại';
+
+/// Điều khiển bản đồ giả báo ghim có thấy hay không và ghi lại các lần dời.
+class _Controller extends RecordingMapController {
+  bool visible = true;
+  final ensured = <MapLatLng>[];
+
+  @override
+  Future<bool> isVisible(MapLatLng point, MapInsets insets) async => visible;
+
+  @override
+  Future<void> ensureVisible(MapLatLng point, MapInsets insets) async => ensured.add(point);
+}
+
+class _Env {
+  _Env({FakeTripMapRepository? repo, RecordingAppMap? map})
+    : repo = repo ?? FakeTripMapRepository(),
+      map = map ?? RecordingAppMap();
+
+  final FakeTripMapRepository repo;
+  final RecordingAppMap map;
+  final opened = <String>[];
+
+  List<Override> get overrides => [tripMapRepositoryProvider.overrideWithValue(repo), ...map.overrides];
+
+  List<String> get pinLabels => [for (final p in map.args!.pins) p.label];
+}
+
+Widget _app(_Env env, Widget home, {List<Override> extra = const []}) => ProviderScope(
+  retry: (_, _) => null,
+  overrides: [...env.overrides, ...extra],
+  child: MaterialApp(
+    theme: AppTheme.light(),
+    locale: const Locale('vi'),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    home: home,
+  ),
+);
+
+TripMapScreen _screen(_Env env, {DateTime? date, String? activityId}) => TripMapScreen(
+  tripId: sampleTripId,
+  title: 'Đà Nẵng',
+  initialDate: date,
+  initialActivityId: activityId,
+  onOpenActivity: env.opened.add,
+);
+
+final _day1 = DateTime(2026, 12, 25);
+
+void _phone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 1920);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+/// Mở màn, đợi dữ liệu và bản đồ dựng xong, rồi báo SDK nạp xong kiểu bản đồ.
+Future<void> _open(WidgetTester tester, _Env env, {DateTime? date, String? activityId, bool styleLoaded = true}) async {
+  _phone(tester);
+  await tester.pumpWidget(_app(env, _screen(env, date: date ?? (activityId == null ? _day1 : null), activityId: activityId)));
+  await tester.pumpAndSettle();
+  if (styleLoaded && env.map.args != null) {
+    env.map.styleLoaded();
+    await tester.pumpAndSettle();
+  }
+}
+
+Finder get _sheet => find.byKey(const ValueKey('trip-map-sheet'));
+
+Finder _inSheet(Finder f) => find.descendant(of: _sheet, matching: f);
+
+IconButton _iconButton(WidgetTester tester, String tooltip) =>
+    tester.widget<IconButton>(find.ancestor(of: find.byTooltip(tooltip), matching: find.byType(IconButton)));
+
+AppButton _appButton(WidgetTester tester, String label) => tester.widget<AppButton>(find.widgetWithText(AppButton, label));
+
+Future<void> _tapTooltip(WidgetTester tester, String tooltip) async {
+  await tester.tap(find.byTooltip(tooltip));
+  await tester.pumpAndSettle();
+}
+
+TripMap _noLocatableDay1() {
+  final map = sampleMapJson();
+  final day = (map['days'] as List<dynamic>).first as Map<String, dynamic>;
+  final points = (day['points'] as List<dynamic>).cast<Map<String, dynamic>>();
+  (day['unlocatable'] as List<dynamic>).addAll([
+    for (final p in points) {'order': p['order'], 'activityId': p['activityId'], 'placeId': p['placeId'], 'name': p['name'], 'type': p['type']},
+  ]);
+  points.clear();
+  return tripMapFromDtos(ItineraryMapDto.fromJson(map), MapItineraryDto.fromJson(sampleItineraryJson()));
+}
+
+void main() {
+  group('TC-07 · TC-14 · RD-56 một ngày', () {
+    testWidgets('TC-07: ngày 1 có ghim "1", "2", "4", một tuyến, thẻ "1/4 · Lịch trình"', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      expect(env.pinLabels, ['1', '2', '4']);
+      expect(env.map.args!.routes, hasLength(1));
+      expect(find.text('1/4 · Lịch trình'), findsOneWidget);
+      expect(_inSheet(find.text('Bán đảo Sơn Trà')), findsOneWidget);
+      expect(_iconButton(tester, 'Nơi trước').onPressed, isNull);
+      expect(_iconButton(tester, 'Nơi sau').onPressed, isNotNull);
+      expect(env.map.args!.pins.first.selected, isTrue);
+      expect(env.repo.loads, 1);
+    });
+
+    testWidgets('thẻ: ngày, giờ, đánh giá, loại, địa chỉ là tên điểm đến, hai nút', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      expect(_inSheet(find.textContaining('Ngày 1')), findsOneWidget);
+      expect(_inSheet(find.textContaining('08:30')), findsOneWidget);
+      expect(_inSheet(find.textContaining('4,6')), findsOneWidget);
+      expect(_inSheet(find.textContaining('1280')), findsOneWidget);
+      expect(_inSheet(find.textContaining('Điểm đến')), findsOneWidget);
+      expect(_inSheet(find.text('Đà Nẵng')), findsOneWidget);
+      expect(find.widgetWithText(AppButton, 'Xem chi tiết'), findsOneWidget);
+      expect(find.widgetWithText(AppButton, 'Chỉ đường'), findsOneWidget);
+    });
+
+    testWidgets('TC-14: "Thấy hết các nơi" gọi fitAll với các ghim đang hiện', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+      final before = env.map.controller.fitAllCalls.length;
+
+      await _tapTooltip(tester, 'Thấy hết các nơi');
+
+      expect(env.map.controller.fitAllCalls, hasLength(before + 1));
+      expect(env.map.controller.fitAllCalls.last, [for (final p in env.map.args!.pins) p.position]);
+      expect(env.map.controller.fitAllCalls.last, hasLength(3));
+    });
+
+    testWidgets('TC-14: mở với initialActivityId của Cầu Rồng → thẻ "4/4", "Cầu Rồng"', (tester) async {
+      final env = _Env();
+      await _open(tester, env, activityId: cauRongId);
+
+      expect(find.text('4/4 · Lịch trình'), findsOneWidget);
+      expect(_inSheet(find.text('Cầu Rồng')), findsOneWidget);
+      expect(_iconButton(tester, 'Nơi sau').onPressed, isNull);
+    });
+
+    testWidgets('mở chỉ với ngày 3 → tab ngày 3, ghim "1", "2", một tuyến', (tester) async {
+      final env = _Env();
+      await _open(tester, env, date: DateTime(2026, 12, 27));
+
+      expect(env.pinLabels, ['1', '2']);
+      expect(env.map.args!.routes, hasLength(1));
+      expect(env.map.args!.pins.first.colorIndex, 2);
+    });
+  });
+
+  group('TC-08 · đổi nơi', () {
+    testWidgets('"Nơi sau" hai lần → "3/4", "Quán D", không định vị được, "Chỉ đường" tắt', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      await _tapTooltip(tester, 'Nơi sau');
+      await _tapTooltip(tester, 'Nơi sau');
+
+      expect(find.text('3/4 · Lịch trình'), findsOneWidget);
+      expect(_inSheet(find.text('Quán D')), findsOneWidget);
+      expect(_inSheet(find.text('Không định vị được trên bản đồ')), findsOneWidget);
+      expect(_appButton(tester, 'Chỉ đường').onPressed, isNull);
+      expect(_inSheet(find.textContaining('Đánh giá: chưa xác định')), findsOneWidget);
+      expect(env.map.args!.pins.where((p) => p.selected), isEmpty, reason: 'nơi này không có ghim');
+    });
+
+    testWidgets('vuốt ngang trái → thẻ kế, ghim chọn đổi', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1200);
+      await tester.pumpAndSettle();
+
+      expect(find.text('2/4 · Lịch trình'), findsOneWidget);
+      expect(env.map.args!.pins.firstWhere((p) => p.selected).title, 'Bảo tàng Điêu khắc Chăm');
+    });
+
+    testWidgets('chạm ghim → chọn nơi đó', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      env.map.args!.onPinTap(cauRongId);
+      await tester.pumpAndSettle();
+
+      expect(find.text('4/4 · Lịch trình'), findsOneWidget);
+    });
+
+    testWidgets('ensureVisible chỉ gọi khi ghim ngoài vùng thấy; nơi không toạ độ thì camera đứng yên', (tester) async {
+      final env = _Env();
+      await _open(tester, env, styleLoaded: false);
+      final controller = _Controller()..visible = true;
+      env.map.args!.onStyleLoaded(controller);
+      await tester.pumpAndSettle();
+
+      await _tapTooltip(tester, 'Nơi sau');
+      expect(controller.ensured, isEmpty, reason: 'ghim đã thấy');
+
+      controller.visible = false;
+      await _tapTooltip(tester, 'Nơi sau');
+      expect(controller.ensured, isEmpty, reason: 'Quán D không có toạ độ');
+
+      await _tapTooltip(tester, 'Nơi sau');
+      expect(controller.ensured, [const MapLatLng(16.0610, 108.2272)]);
+    });
+  });
+
+  group('TC-21 · cả chuyến', () {
+    testWidgets('"Tất cả" → ghim "{ngày}·{thứ tự}", ngày 1 và ngày 3 khác colorIndex', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      await tester.tap(find.text('Tất cả'));
+      await tester.pumpAndSettle();
+
+      expect(env.pinLabels, ['1·1', '1·2', '1·4', '3·1', '3·2']);
+      expect([for (final p in env.map.args!.pins) p.colorIndex], [0, 0, 0, 2, 2]);
+      expect(env.map.args!.routes.map((r) => r.colorIndex).toSet(), {0, 2});
+      expect(find.text('1/6 · Lịch trình'), findsOneWidget);
+    });
+
+    testWidgets('đổi ngày → chọn nơi đầu của ngày và gọi fitAll', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+      final before = env.map.controller.fitAllCalls.length;
+
+      await tester.tap(find.text('27 thg 12'));
+      await tester.pumpAndSettle();
+
+      expect(env.pinLabels, ['1', '2']);
+      expect(find.text('1/2 · Lịch trình'), findsOneWidget);
+      expect(_inSheet(find.text('Biển Mỹ Khê')), findsOneWidget);
+      expect(env.map.controller.fitAllCalls, hasLength(before + 1));
+    });
+  });
+
+  group('TC-11 · bốn trạng thái', () {
+    testWidgets('đang tải quá 300 ms → khung xương trong tấm dưới', (tester) async {
+      final env = _Env(repo: FakeTripMapRepository(delay: const Duration(seconds: 2)));
+      _phone(tester);
+      await tester.pumpWidget(_app(env, _screen(env, date: _day1)));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(Skeleton), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(_inSheet(find.byType(Skeleton)), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.byType(Skeleton), findsNothing);
+      expect(find.text('1/4 · Lịch trình'), findsOneWidget);
+    });
+
+    testWidgets('lỗi → câu lỗi chung, "Thử lại" gọi lại load', (tester) async {
+      final env = _Env(repo: FakeTripMapRepository(scenario: TripMapScenario.error));
+      await _open(tester, env);
+
+      expect(_inSheet(find.text(_vi.stateErrorMessage)), findsOneWidget);
+      expect(env.repo.loads, 1);
+
+      env.repo.scenario = TripMapScenario.normal;
+      await tester.tap(_inSheet(find.text(_retry)));
+      await tester.pumpAndSettle();
+
+      expect(env.repo.loads, 2);
+      expect(find.text('1/4 · Lịch trình'), findsOneWidget);
+    });
+
+    testWidgets('mất mạng → câu mất mạng, "Thử lại" gọi lại load', (tester) async {
+      final env = _Env(repo: FakeTripMapRepository(scenario: TripMapScenario.offline));
+      await _open(tester, env);
+
+      expect(_inSheet(find.text(_vi.stateOfflineMessage)), findsOneWidget);
+
+      await tester.tap(_inSheet(find.text(_retry)));
+      await tester.pumpAndSettle();
+
+      expect(env.repo.loads, 2);
+    });
+
+    testWidgets('ngày 2 trống → "Ngày này chưa có hoạt động."', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      await tester.tap(find.text('26 thg 12'));
+      await tester.pumpAndSettle();
+
+      expect(_inSheet(find.text('Ngày này chưa có hoạt động.')), findsOneWidget);
+      expect(env.map.args!.pins, isEmpty);
+    });
+  });
+
+  testWidgets('TC-13: phiên bản lệch → load đúng hai lần, không lặp thêm, không hiện lỗi', (tester) async {
+    final env = _Env(repo: FakeTripMapRepository()..setItineraryVersionDrift());
+    await _open(tester, env);
+    await tester.pump(const Duration(seconds: 5));
+
+    expect(env.repo.loads, 2);
+    expect(find.text('1/4 · Lịch trình'), findsOneWidget);
+    expect(find.text(_vi.stateErrorMessage), findsNothing);
+  });
+
+  testWidgets('TC-24: TRIP_NOT_FOUND → snackbar messageVi và đóng màn', (tester) async {
+    final env = _Env(
+      repo: FakeTripMapRepository(
+        scenario: TripMapScenario.error,
+        failure: const ApiFailure(code: 'TRIP_NOT_FOUND', messageVi: 'Không tìm thấy chuyến đi.'),
+      ),
+    );
+    _phone(tester);
+    await tester.pumpWidget(
+      _app(
+        env,
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _screen(env, date: _day1))),
+              child: const Text('Mở bản đồ'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Mở bản đồ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Không tìm thấy chuyến đi.'), findsOneWidget);
+    expect(find.byType(TripMapScreen), findsNothing);
+    expect(find.text('Mở bản đồ'), findsOneWidget);
+  });
+
+  testWidgets('TC-25: ngày có nơi nhưng không nơi nào có toạ độ → thông báo, thẻ vẫn xem được, "Xem dạng danh sách" đóng màn', (
+    tester,
+  ) async {
+    final env = _Env(repo: FakeTripMapRepository(data: _noLocatableDay1()));
+    _phone(tester);
+    await tester.pumpWidget(
+      _app(
+        env,
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _screen(env, date: _day1))),
+              child: const Text('Mở bản đồ'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Mở bản đồ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chưa có địa điểm nào định vị được trên bản đồ.'), findsOneWidget);
+    expect(find.text('1/4 · Lịch trình'), findsOneWidget);
+    expect(env.map.args?.pins ?? const <MapPin>[], isEmpty);
+
+    await tester.tap(find.text('Xem dạng danh sách'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TripMapScreen), findsNothing);
+  });
+
+  group('TC-26 · hai nút trên thẻ', () {
+    testWidgets('"Chỉ đường" báo bản sau, không rời app', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      await tester.tap(find.widgetWithText(AppButton, 'Chỉ đường'));
+      await tester.pump();
+
+      expect(find.text('Chỉ đường sẽ có ở bản sau.'), findsOneWidget);
+      expect(find.byType(TripMapScreen), findsOneWidget);
+    });
+
+    testWidgets('"Xem chi tiết" ở nơi 2 gọi onOpenActivity với đúng hoạt động', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      await _tapTooltip(tester, 'Nơi sau');
+      await tester.tap(find.widgetWithText(AppButton, 'Xem chi tiết'));
+      await tester.pumpAndSettle();
+
+      expect(env.opened, [chamId]);
+    });
+  });
+
+  group('TC-27 · không có bản đồ nền', () {
+    testWidgets('token rỗng → "Không tải được bản đồ."; "Nơi sau" đổi thẻ sang "2/4"', (tester) async {
+      final env = _Env(map: RecordingAppMap(key: ''));
+      await _open(tester, env);
+
+      expect(find.text(_noBasemap), findsOneWidget);
+      expect(find.text('1/4 · Lịch trình'), findsOneWidget);
+
+      await _tapTooltip(tester, 'Nơi sau');
+
+      expect(find.text('2/4 · Lịch trình'), findsOneWidget);
+      await tester.tap(find.text('26 thg 12'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ngày này chưa có hoạt động.'), findsOneWidget);
+    });
+  });
+
+  testWidgets('TC-28: cỡ chữ 1.3, màn 360×640 → không tràn bố cục', (tester) async {
+    _phone(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final env = _Env();
+    await _open(tester, env);
+    expect(tester.takeException(), isNull);
+
+    await _tapTooltip(tester, 'Nơi sau');
+    await _tapTooltip(tester, 'Nơi sau');
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Tất cả'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    env.repo.scenario = TripMapScenario.error;
+    final error = _Env(repo: FakeTripMapRepository(scenario: TripMapScenario.error));
+    await tester.pumpWidget(_app(error, _screen(error, date: _day1)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  group('TC-42 · TC-43 · thử lại', () {
+    testWidgets('TC-42: dữ liệu lỗi và bản đồ nền lỗi → "Thử lại" ở tấm dưới nạp lại cả hai', (tester) async {
+      var probes = 0;
+      final env = _Env(
+        repo: FakeTripMapRepository(scenario: TripMapScenario.error),
+        map: RecordingAppMap(prober: (_) async => probes++ == 0 ? MapKeyStatus.unavailable : MapKeyStatus.ok),
+      );
+      await _open(tester, env);
+      expect(env.map.mounts, 0);
+      expect(find.text(_noBasemap), findsOneWidget);
+
+      env.repo.scenario = TripMapScenario.normal;
+      await tester.tap(_inSheet(find.text(_retry)));
+      await tester.pumpAndSettle();
+
+      expect(env.repo.loads, 2);
+      expect(env.map.mounts, 1);
+      expect(find.text('1/4 · Lịch trình'), findsOneWidget);
+    });
+
+    testWidgets('TC-43: dữ liệu có, bản đồ nền lỗi → "Thử lại" ở vùng bản đồ chỉ nạp lại bản đồ, fitAll đúng một lần', (tester) async {
+      var probes = 0;
+      final env = _Env(map: RecordingAppMap(prober: (_) async => probes++ == 0 ? MapKeyStatus.unavailable : MapKeyStatus.ok));
+      await _open(tester, env);
+      await _tapTooltip(tester, 'Nơi sau');
+      expect(env.map.mounts, 0);
+      expect(find.text('2/4 · Lịch trình'), findsOneWidget);
+
+      await tester.tap(find.descendant(of: find.byType(AppMap), matching: find.text(_retry)));
+      await tester.pumpAndSettle();
+      expect(env.map.mounts, 1);
+      expect(env.map.controller.fitAllCalls, isEmpty);
+
+      env.map.styleLoaded();
+      await tester.pumpAndSettle();
+
+      expect(env.repo.loads, 1, reason: 'không tải lại dữ liệu');
+      expect(env.pinLabels, ['1', '2', '4']);
+      expect(env.map.controller.fitAllCalls, hasLength(1));
+      expect(env.map.controller.fitAllCalls.single, hasLength(3));
+      expect(find.text('2/4 · Lịch trình'), findsOneWidget, reason: 'thẻ đang chọn không đổi');
+    });
+
+    testWidgets('TC-43 ca riêng: onReady đến trước dữ liệu → fitAll đúng một lần, sau khi dữ liệu về', (tester) async {
+      final env = _Env(repo: FakeTripMapRepository(delay: const Duration(seconds: 2)));
+      _phone(tester);
+      await tester.pumpWidget(_app(env, _screen(env, date: _day1)));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(env.map.args, isNotNull);
+
+      env.map.styleLoaded();
+      await tester.pump();
+      expect(env.map.controller.fitAllCalls, isEmpty);
+
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
+      expect(env.map.controller.fitAllCalls, hasLength(1));
+      expect(env.map.controller.fitAllCalls.single, hasLength(3));
+    });
+
+    testWidgets('bản đồ đang hiện: dữ liệu tải lại do lệch phiên bản không gọi fitAll thêm', (tester) async {
+      final env = _Env(repo: FakeTripMapRepository()..setItineraryVersionDrift());
+      await _open(tester, env);
+
+      expect(env.repo.loads, 2);
+      expect(env.map.controller.fitAllCalls, hasLength(1));
+    });
+  });
+
+  group('lối vào từ RD-63', () {
+    late FakeItineraryRepository itineraryRepo;
+
+    setUp(() => itineraryRepo = FakeItineraryRepository());
+
+    Future<_Env> openPlan(
+      WidgetTester tester, {
+      required bool saved,
+      required bool serverBacked,
+    }) async {
+      _phone(tester);
+      final env = _Env();
+      final draft = TripDraft(
+        destinations: const [Destination(name: 'Hội An', province: 'Quảng Nam')],
+        start: DateTime(2026, 12, 25),
+        end: DateTime(2026, 12, 27),
+        people: 2,
+      );
+      final state = AppState();
+      await tester.pumpWidget(
+        _app(
+          env,
+          AppScope(
+            state: state,
+            child: Scaffold(
+              body: DayPlanView(
+                days: samplePlan(draft).first.days,
+                city: 'Đà Nẵng',
+                planName: 'Thong thả',
+                start: draft.start!,
+                people: 2,
+                saved: saved,
+                serverBacked: serverBacked,
+                tripId: saved ? sampleTripId : null,
+              ),
+            ),
+          ),
+          extra: [
+            itineraryRepositoryProvider.overrideWithValue(itineraryRepo),
+            tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      return env;
+    }
+
+    testWidgets('TC-06: lịch đã lưu đang ở ngày 3 → RD-56 ngày 3, ghim "1", "2", một tuyến, fitAll gọi', (tester) async {
+      final env = await openPlan(tester, saved: true, serverBacked: true);
+      await tester.ensureVisible(find.text('27 thg 12'));
+      await tester.tap(find.text('27 thg 12'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip(_vi.itineraryMapRoute));
+      await tester.pumpAndSettle();
+      expect(find.byType(TripMapScreen), findsOneWidget);
+      env.map.styleLoaded();
+      await tester.pumpAndSettle();
+
+      expect(env.pinLabels, ['1', '2']);
+      expect(env.map.args!.routes, hasLength(1));
+      expect(env.map.controller.fitAllCalls, isNotEmpty);
+      expect(env.repo.loadedTripIds, [sampleTripId]);
+      expect(find.text('1/2 · Lịch trình'), findsOneWidget);
+    });
+
+    testWidgets('AC-25: "Xem chi tiết" ở RD-56 mở RD-57 của hoạt động đó', (tester) async {
+      final env = await openPlan(tester, saved: true, serverBacked: true);
+      await tester.tap(find.byTooltip(_vi.itineraryMapRoute));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(AppButton, 'Xem chi tiết'));
+      await tester.pumpAndSettle();
+
+      final detail = tester.widget<ActivityDetailScreen>(find.byType(ActivityDetailScreen));
+      expect(detail.activityId, sonTraId);
+      expect(detail.tripId, sampleTripId);
+      expect(env.opened, isEmpty, reason: 'RD-63 tự xử lý, không qua callback của test');
+    });
+
+    testWidgets('TC-15: phương án đang xem (saved = false) → snackbar cũ, không mở RD-56', (tester) async {
+      await openPlan(tester, saved: false, serverBacked: true);
+
+      await tester.tap(find.byTooltip(_vi.itineraryMapRoute));
+      await tester.pump();
+
+      expect(find.text('Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.'), findsOneWidget);
+      expect(find.byType(TripMapScreen), findsNothing);
+    });
+
+    testWidgets('TC-30: lịch đã lưu nhưng chỉ có trong máy → "Chuyến này chưa có bản đồ.", không mở RD-56', (tester) async {
+      await openPlan(tester, saved: true, serverBacked: false);
+
+      await tester.tap(find.byTooltip(_vi.itineraryMapRoute));
+      await tester.pump();
+
+      expect(find.text('Chuyến này chưa có bản đồ.'), findsOneWidget);
+      expect(find.byType(TripMapScreen), findsNothing);
+    });
+  });
+}
