@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:vietmap_flutter_gl/vietmap_flutter_gl.dart';
 
 import '../design_system/tokens/app_colors.dart';
+import '../design_system/tokens/app_map_colors.dart';
 import 'app_map.dart';
 import 'map_probe.dart';
 
@@ -21,6 +22,34 @@ const _initialZoom = 5.0;
 const _singlePointSpan = 0.003;
 
 LatLng _toLatLng(MapLatLng p) => LatLng(p.lat, p.lng);
+
+/// Một nét vẽ của tuyến: nét viền rộng nằm dưới, nét màu ngày nằm trên (TASK-143 FR-T142-4).
+@immutable
+class RouteStroke {
+  const RouteStroke({required this.points, required this.color, required this.width});
+
+  final List<MapLatLng> points;
+  final Color color;
+  final double width;
+}
+
+const double _routeWidth = 5;
+const double _casingWidth = 9;
+
+/// Dựng danh sách nét vẽ, không phụ thuộc SDK để test được. Mọi viền đứng trước mọi nét màu để viền không đè lên
+/// tuyến khác. Tuyến dưới hai điểm bị bỏ: không vẽ đường thẳng thay.
+List<RouteStroke> buildRoutePolylines(
+  List<MapRoute> routes,
+  List<Color> dayColors,
+  Color casing,
+) {
+  final drawable = [for (final r in routes) if (r.points.length >= 2) r];
+  return [
+    for (final r in drawable) RouteStroke(points: r.points, color: casing, width: _casingWidth),
+    for (final r in drawable)
+      RouteStroke(points: r.points, color: dayColors[r.colorIndex % dayColors.length], width: _routeWidth),
+  ];
+}
 
 class _VietmapView extends StatefulWidget {
   const _VietmapView({required this.args});
@@ -89,13 +118,17 @@ class _VietmapViewState extends State<_VietmapView> {
     if (controller == null || !mounted) return;
     await controller.clearPolylines();
     if (!mounted) return;
-    final colors = AppColors.mapDay;
+    final strokes = buildRoutePolylines(
+      widget.args.routes,
+      AppColors.mapDay,
+      AppMapColors.of(widget.args.dark ? Brightness.dark : Brightness.light).mapCasing,
+    );
     final options = [
-      for (final route in widget.args.routes)
+      for (final stroke in strokes)
         PolylineOptions(
-          geometry: [for (final p in route.points) _toLatLng(p)],
-          polylineColor: colors[route.colorIndex % colors.length],
-          polylineWidth: 5,
+          geometry: [for (final p in stroke.points) _toLatLng(p)],
+          polylineColor: stroke.color,
+          polylineWidth: stroke.width,
         ),
     ];
     if (options.isNotEmpty) await controller.addPolylines(options);
@@ -122,7 +155,7 @@ class _VietmapViewState extends State<_VietmapView> {
         return Stack(
           children: [
             VietmapGL(
-              styleString: vietmapStyleUrl(args.mapKey),
+              styleString: vietmapStyleUrl(args.mapKey, dark: args.dark),
               initialCameraPosition: const CameraPosition(
                 target: _initialTarget,
                 zoom: _initialZoom,

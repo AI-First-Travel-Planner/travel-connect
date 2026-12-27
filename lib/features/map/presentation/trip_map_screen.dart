@@ -24,6 +24,9 @@ const double _barHeight = 56;
 const double _tabsHeight = 48;
 const double _gap = AppSpace.s2;
 
+/// Chỗ chừa phía trên ghim đang chọn cho thẻ nổi (TASK-143 FR-T142-6).
+const double _calloutRoom = 70;
+
 /// RD-56 · Bản đồ chuyến đi (FR-ATP-40, 41). Đọc lịch đã lưu trên máy chủ; mọi quy tắc nhà cung cấp bản đồ ở TASK-031.
 class TripMapScreen extends ConsumerStatefulWidget {
   const TripMapScreen({
@@ -228,7 +231,8 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final map = _map;
     final position = stop.position;
     if (map == null || position == null) return;
-    final insets = _insets;
+    // Vùng thấy rõ thấp hơn mép trên thêm chỗ của thẻ nổi, nên ghim sát hàng ngày cũng được lướt xuống.
+    final insets = MapInsets(top: _insets.top + _calloutRoom, bottom: _insets.bottom);
     if (await map.isVisible(position, insets)) return;
     if (!mounted || _map != map) return;
     await map.ensureVisible(position, insets);
@@ -280,6 +284,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final topSpace = topInset + _gap + _barHeight + (view == null ? 0 : _gap + _tabsHeight) + _gap;
     _insets = MapInsets(top: topSpace, bottom: sheetHeight + bottomSafe);
 
+    final selectedId = view == null || view.entries.isEmpty ? null : view.entries[view.index].stop.activityId;
     final pins = <MapPin>[
       if (view != null)
         for (final e in view.entries)
@@ -290,7 +295,10 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
               label: view.all ? '${e.day.dayNumber}·${e.stop.order}' : '${e.stop.order}',
               title: e.stop.name,
               colorIndex: e.day.dayNumber - 1,
-              selected: e.stop.activityId == (view.entries[view.index].stop.activityId),
+              selected: e.stop.activityId == selectedId,
+              // Staging chưa trả địa chỉ nơi (TASK-143 §1): dòng địa chỉ là hai phần đầu của tên điểm đến.
+              calloutSubtitle: e.stop.activityId == selectedId ? _firstTwoParts(widget.title) : null,
+              calloutMeta: e.stop.activityId == selectedId ? tripMapDayLabel(l10n, e.day) : null,
             ),
     ];
     final routes = <MapRoute>[
@@ -311,6 +319,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
               routes: routes,
               insets: _insets,
               reloadCount: _reloadCount,
+              dark: Theme.of(context).brightness == Brightness.dark,
               onPinTap: (id) => _select(id, jump: true),
               onReady: _onReady,
             ),
@@ -378,6 +387,10 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     );
   }
 }
+
+/// Hai phần đầu của một địa chỉ ngăn bằng dấu phẩy; không có dấu phẩy thì giữ nguyên.
+String _firstTwoParts(String text) =>
+    text.split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).take(2).join(', ');
 
 class _View {
   const _View({required this.days, required this.entries, required this.index, required this.all});

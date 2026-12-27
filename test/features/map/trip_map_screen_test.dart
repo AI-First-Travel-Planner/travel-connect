@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/map/app_map.dart';
 import 'package:travel_connect/core/map/map_probe.dart';
@@ -39,14 +41,13 @@ const _retry = 'Thử lại';
 
 /// Điều khiển bản đồ giả báo ghim có thấy hay không và ghi lại các lần dời.
 class _Controller extends RecordingMapController {
-  bool visible = true;
   final ensured = <MapLatLng>[];
 
   @override
-  Future<bool> isVisible(MapLatLng point, MapInsets insets) async => visible;
-
-  @override
-  Future<void> ensureVisible(MapLatLng point, MapInsets insets) async => ensured.add(point);
+  Future<void> ensureVisible(MapLatLng point, MapInsets insets) async {
+    ensured.add(point);
+    await super.ensureVisible(point, insets);
+  }
 }
 
 class _Env {
@@ -63,14 +64,18 @@ class _Env {
   List<String> get pinLabels => [for (final p in map.args!.pins) p.label];
 }
 
-Widget _app(_Env env, Widget home, {List<Override> extra = const []}) => ProviderScope(
+Widget _app(_Env env, Widget home, {List<Override> extra = const [], bool dark = false, double textScale = 1}) => ProviderScope(
   retry: (_, _) => null,
   overrides: [...env.overrides, ...extra],
   child: MaterialApp(
     theme: AppTheme.light(),
+    darkTheme: AppTheme.dark(),
+    themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     locale: const Locale('vi'),
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
+    builder: (context, child) =>
+        MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)), child: child!),
     home: home,
   ),
 );
@@ -92,9 +97,22 @@ void _phone(WidgetTester tester) {
 }
 
 /// Mở màn, đợi dữ liệu và bản đồ dựng xong, rồi báo SDK nạp xong kiểu bản đồ.
-Future<void> _open(WidgetTester tester, _Env env, {DateTime? date, String? activityId, bool styleLoaded = true}) async {
+Future<void> _open(
+  WidgetTester tester,
+  _Env env, {
+  DateTime? date,
+  String? activityId,
+  bool styleLoaded = true,
+  bool dark = false,
+  double textScale = 1,
+}) async {
   _phone(tester);
-  await tester.pumpWidget(_app(env, _screen(env, date: date ?? (activityId == null ? _day1 : null), activityId: activityId)));
+  // App đặt bảng màu theo công tắc trước khi dựng (lib/app/app.dart).
+  AppColors.apply(dark ? Brightness.dark : Brightness.light);
+  addTearDown(AppColors.reset);
+  await tester.pumpWidget(
+    _app(env, _screen(env, date: date ?? (activityId == null ? _day1 : null), activityId: activityId), dark: dark, textScale: textScale),
+  );
   await tester.pumpAndSettle();
   if (styleLoaded && env.map.args != null) {
     env.map.styleLoaded();
@@ -689,6 +707,166 @@ void main() {
 
       expect(find.text('Chuyến này chưa có bản đồ.'), findsOneWidget);
       expect(find.byType(TripMapScreen), findsNothing);
+    });
+  });
+
+  // ---- TASK-143 ----
+
+  group('TASK-143 · giao diện mới', () {
+    testWidgets('TC-06 ghim đang chọn mang thẻ nổi; hai nút secondary ngang hàng, có biểu tượng, không nút chính', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      final pins = env.map.args!.pins;
+      final selected = pins.firstWhere((p) => p.selected);
+      expect(selected.calloutSubtitle, 'Đà Nẵng', reason: 'địa chỉ = tên điểm đến (phiếu §1)');
+      expect(selected.calloutMeta, startsWith('Ngày 1'));
+      expect(selected.calloutMeta, isNot(contains('08:30')), reason: 'thẻ nổi không có giờ');
+      expect(pins.where((p) => p.hasCallout), hasLength(1));
+      expect(pins.where((p) => !p.selected && p.calloutSubtitle != null), isEmpty);
+
+      final detail = tester.widget<AppButton>(find.widgetWithText(AppButton, 'Xem chi tiết'));
+      final route = tester.widget<AppButton>(find.widgetWithText(AppButton, 'Chỉ đường'));
+      expect(detail.variant, AppButtonVariant.secondary);
+      expect(route.variant, AppButtonVariant.secondary);
+      expect(detail.icon, AppIcons.arrowSquareOut);
+      expect(route.icon, AppIcons.navigationArrow);
+      expect(
+        _inSheet(find.byWidgetPredicate((w) => w is AppButton && w.variant == AppButtonVariant.primary)),
+        findsNothing,
+        reason: 'màn này không có nút chính',
+      );
+
+      final a = tester.getRect(find.widgetWithText(AppButton, 'Xem chi tiết'));
+      final b = tester.getRect(find.widgetWithText(AppButton, 'Chỉ đường'));
+      expect(a.top, b.top);
+      expect(a.height, b.height);
+      expect(a.width, closeTo(b.width, 0.5));
+      expect(a.right, lessThan(b.left));
+    });
+
+    testWidgets('TC-07 công tắc tối bật: AppMap nhận dark = true, tấm dưới nền bản tối', (tester) async {
+      final env = _Env();
+      await _open(tester, env, dark: true);
+
+      expect(env.map.args!.dark, isTrue);
+      final material = tester.widget<Material>(find.descendant(of: _sheet, matching: find.byType(Material)).first);
+      expect(material.color, AppColorPalette.dark.surface);
+    });
+
+    testWidgets('TC-07 công tắc tắt: dark = false, tấm dưới nền bản sáng', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      expect(env.map.args!.dark, isFalse);
+      final material = tester.widget<Material>(find.descendant(of: _sheet, matching: find.byType(Material)).first);
+      expect(material.color, AppColorPalette.light.surface);
+    });
+
+    testWidgets('TC-08 nơi không có toạ độ: không thẻ nổi, "Chỉ đường" khoá, "Xem chi tiết" bật', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+      await _tapTooltip(tester, 'Nơi sau');
+      await _tapTooltip(tester, 'Nơi sau');
+
+      expect(find.text('3/4 · Lịch trình'), findsOneWidget);
+      expect(env.map.args!.pins.where((p) => p.hasCallout), isEmpty);
+      expect(_appButton(tester, 'Chỉ đường').onPressed, isNull);
+      expect(_appButton(tester, 'Xem chi tiết').onPressed, isNotNull);
+    });
+
+    testWidgets('TC-09 "Xem chi tiết" mở đúng hoạt động, "Chỉ đường" báo bản sau', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      await tester.tap(find.widgetWithText(AppButton, 'Xem chi tiết'));
+      await tester.pump();
+      expect(env.opened, hasLength(1));
+      expect(env.opened.single, env.map.args!.pins.firstWhere((p) => p.selected).id);
+
+      await tester.tap(find.widgetWithText(AppButton, 'Chỉ đường'));
+      await tester.pump();
+      expect(find.text('Chỉ đường sẽ có ở bản sau.'), findsOneWidget);
+    });
+
+    testWidgets('TC-10 chọn nơi kế: vùng thấy rõ thấp hơn mép trên thêm 70dp; chỉ lướt khi ghim bị che', (tester) async {
+      final env = _Env();
+      await _open(tester, env, styleLoaded: false);
+      final controller = _Controller()..visible = true;
+      env.map.args!.onStyleLoaded(controller);
+      await tester.pumpAndSettle();
+
+      final base = env.map.args!.insets;
+      await _tapTooltip(tester, 'Nơi sau');
+      expect(controller.isVisibleInsets, isNotEmpty);
+      expect(controller.isVisibleInsets.last.top, base.top + 70);
+      expect(controller.isVisibleInsets.last.bottom, base.bottom);
+      expect(controller.ensured, isEmpty, reason: 'ghim đã thấy rõ');
+
+      // Nơi kế (Quán D) không có toạ độ, nên đi tiếp tới Cầu Rồng rồi mới đo lại.
+      controller.visible = false;
+      await _tapTooltip(tester, 'Nơi sau');
+      await _tapTooltip(tester, 'Nơi sau');
+      expect(controller.ensured, hasLength(1));
+      expect(controller.ensureInsets.single.top, base.top + 70);
+      expect(controller.ensureInsets.single.bottom, base.bottom);
+    });
+
+    for (final dark in [false, true]) {
+      testWidgets('TC-12 cỡ chữ 130% (${dark ? 'tối' : 'sáng'}): không tràn, hai nút đủ chữ', (tester) async {
+        final env = _Env();
+        await _open(tester, env, dark: dark, textScale: 1.3);
+
+        expect(tester.takeException(), isNull);
+        expect(find.widgetWithText(AppButton, 'Xem chi tiết'), findsOneWidget);
+        expect(find.widgetWithText(AppButton, 'Chỉ đường'), findsOneWidget);
+        for (final label in ['Xem chi tiết', 'Chỉ đường']) {
+          final button = tester.getRect(find.widgetWithText(AppButton, label));
+          expect(button.height, greaterThanOrEqualTo(48));
+          final text = tester.getRect(find.descendant(of: find.widgetWithText(AppButton, label), matching: find.text(label)));
+          expect(button.contains(text.topLeft) && button.contains(text.bottomRight), isTrue, reason: '$label không bị cắt: nút $button, chữ $text');
+        }
+        final sheet = tester.getRect(_sheet);
+        final routeButton = tester.getRect(find.widgetWithText(AppButton, 'Chỉ đường'));
+        expect(routeButton.bottom, lessThanOrEqualTo(sheet.bottom + 0.01), reason: 'nút nằm trọn trong tấm dưới: nút $routeButton, tấm $sheet');
+        expect(routeButton.top, greaterThanOrEqualTo(sheet.top));
+      });
+    }
+
+    for (final (name, scenario) in [
+      ('lỗi', TripMapScenario.error),
+      ('mất mạng', TripMapScenario.offline),
+      ('rỗng', TripMapScenario.empty),
+    ]) {
+      testWidgets('TC-13 bản tối, $name: dựng được, nút Thử lại hoặc câu rỗng trong tấm dưới', (tester) async {
+        final env = _Env(repo: FakeTripMapRepository(scenario: scenario));
+        await _open(tester, env, dark: true);
+
+        expect(tester.takeException(), isNull);
+        expect(env.map.args!.dark, isTrue);
+        switch (scenario) {
+          case TripMapScenario.error:
+            expect(_inSheet(find.text(_vi.stateErrorMessage)), findsOneWidget);
+            expect(_inSheet(find.text(_retry)), findsOneWidget);
+          case TripMapScenario.offline:
+            expect(_inSheet(find.text(_vi.stateOfflineMessage)), findsOneWidget);
+            expect(_inSheet(find.text(_retry)), findsOneWidget);
+          default:
+            expect(_inSheet(find.text('Ngày này chưa có hoạt động.')), findsOneWidget);
+        }
+      });
+    }
+
+    testWidgets('TC-13 bản tối, đang tải quá 300 ms: khung xương trong tấm dưới', (tester) async {
+      final env = _Env(repo: FakeTripMapRepository(delay: const Duration(seconds: 2)));
+      _phone(tester);
+      AppColors.apply(Brightness.dark);
+      addTearDown(AppColors.reset);
+      await tester.pumpWidget(_app(env, _screen(env, date: _day1), dark: true));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(_inSheet(find.byType(Skeleton)), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
     });
   });
 }

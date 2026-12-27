@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../design_system/tokens/app_colors.dart';
 import '../design_system/tokens/app_dimens.dart';
+import '../design_system/tokens/app_map_colors.dart';
 import '../design_system/tokens/app_typography.dart';
 import '../l10n/l10n_context.dart';
 import '../widgets/app_button.dart';
@@ -36,6 +38,7 @@ class AppMapPlatformArgs {
     required this.insets,
     required this.onPinTap,
     required this.onStyleLoaded,
+    this.dark = false,
   });
 
   final String mapKey;
@@ -46,6 +49,9 @@ class AppMapPlatformArgs {
 
   /// Gọi khi kiểu bản đồ nạp xong và ghim, tuyến đã vẽ. Có thể gọi nhiều lần; `AppMap` chỉ nhận lần đầu.
   final void Function(AppMapController controller) onStyleLoaded;
+
+  /// Bản đồ nền tối (công tắc "Giao diện tối" của app đang bật).
+  final bool dark;
 }
 
 typedef AppMapPlatformBuilder = Widget Function(
@@ -96,6 +102,7 @@ class AppMap extends ConsumerStatefulWidget {
     required this.onPinTap,
     required this.onReady,
     this.reloadCount = 0,
+    this.dark = false,
   });
 
   final List<MapPin> pins;
@@ -106,6 +113,9 @@ class AppMap extends ConsumerStatefulWidget {
 
   /// Màn tăng số này để yêu cầu nạp lại. Chỉ có tác dụng khi đang lỗi có thể thử lại.
   final int reloadCount;
+
+  /// Dùng kiểu bản đồ tối. Đổi giá trị này lúc đang chạy thì dựng lại bản đồ với kiểu mới.
+  final bool dark;
 
   @override
   ConsumerState<AppMap> createState() => _AppMapState();
@@ -135,6 +145,8 @@ class _AppMapState extends ConsumerState<AppMap> {
   void didUpdateWidget(AppMap old) {
     super.didUpdateWidget(old);
     if (widget.reloadCount != old.reloadCount) _retry();
+    // Kiểu nền đổi: dựng lại SDK với kiểu mới. Chưa có SDK (đang dò khoá, báo lỗi) thì lần dựng sau tự dùng kiểu mới.
+    if (widget.dark != old.dark && _hasSdk) _beginMount();
   }
 
   @override
@@ -142,6 +154,11 @@ class _AppMapState extends ConsumerState<AppMap> {
     _loadTimer?.cancel();
     super.dispose();
   }
+
+  bool get _hasSdk =>
+      _phase == _Phase.mounting ||
+      _phase == _Phase.timedOut ||
+      _phase == _Phase.ready;
 
   bool get _canRetry =>
       _phase == _Phase.unavailable || _phase == _Phase.timedOut;
@@ -200,17 +217,13 @@ class _AppMapState extends ConsumerState<AppMap> {
 
   @override
   Widget build(BuildContext context) {
-    final hasSdk =
-        _phase == _Phase.mounting ||
-        _phase == _Phase.timedOut ||
-        _phase == _Phase.ready;
     return Semantics(
       label: context.l10n.mapSemanticsLabel,
       container: true,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (hasSdk)
+          if (_hasSdk)
             KeyedSubtree(
               key: ValueKey(_mountId),
               child: ref.watch(appMapBuilderProvider)(
@@ -222,6 +235,7 @@ class _AppMapState extends ConsumerState<AppMap> {
                   insets: widget.insets,
                   onPinTap: widget.onPinTap,
                   onStyleLoaded: _onStyleLoaded,
+                  dark: widget.dark,
                 ),
               ),
             ),
@@ -277,18 +291,23 @@ class _AppMapState extends ConsumerState<AppMap> {
 }
 
 /// Ghim tròn đánh số. Là widget Flutter nên trình đọc màn hình đọc được từng ghim và test không cần SDK.
+/// Ghim đang chọn có thẻ nổi ngay trên ghim (TASK-143): tên, địa chỉ, ngày; thẻ không nhận chạm và không đọc riêng.
 class MapPinMarker extends StatelessWidget {
   const MapPinMarker({super.key, required this.pin, required this.onPinTap});
 
   final MapPin pin;
   final ValueChanged<String> onPinTap;
 
+  static const double _box = 48;
+  static const double _calloutGap = 6;
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.mapDay;
     final color = colors[pin.colorIndex % colors.length];
+    final map = AppMapColors.of(Theme.of(context).brightness);
     final diameter = pin.selected ? 40.0 : 30.0;
-    return Semantics(
+    final marker = Semantics(
       button: true,
       label: context.l10n.mapPinSemantics(pin.label, pin.title),
       excludeSemantics: true,
@@ -296,8 +315,8 @@ class MapPinMarker extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: () => onPinTap(pin.id),
         child: SizedBox(
-          width: 48,
-          height: 48,
+          width: _box,
+          height: _box,
           child: Center(
             child: Container(
               width: diameter,
@@ -306,12 +325,12 @@ class MapPinMarker extends StatelessWidget {
               decoration: BoxDecoration(
                 color: color,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.surface, width: 2),
+                border: Border.all(color: map.mapRing, width: 3),
               ),
               child: Text(
                 pin.label,
                 style: AppTypography.label.copyWith(
-                  color: AppColors.onPrimary,
+                  color: map.mapOnDay,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -320,5 +339,156 @@ class MapPinMarker extends StatelessWidget {
         ),
       ),
     );
+    if (!pin.hasCallout) return marker;
+
+    final maxWidth = MediaQuery.sizeOf(context).width * 0.7;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        marker,
+        Positioned(
+          left: 0,
+          right: 0,
+          // Cao đúng một ô ghim: OverflowBox bên trong cần khung hữu hạn, thẻ tràn lên phía trên.
+          height: _box,
+          bottom: _box - (_box - diameter) / 2 + _calloutGap,
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: OverflowBox(
+                alignment: Alignment.bottomCenter,
+                minWidth: 0,
+                maxWidth: maxWidth,
+                minHeight: 0,
+                maxHeight: double.infinity,
+                child: MapPinCallout(
+                  screenWidth: MediaQuery.sizeOf(context).width,
+                  child: _CalloutCard(pin: pin, color: color),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CalloutCard extends StatelessWidget {
+  const _CalloutCard({required this.pin, required this.color});
+
+  final MapPin pin;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.s3,
+        vertical: AppSpace.s2,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: color, width: 2),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            pin.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary),
+          ),
+          Text(
+            pin.calloutSubtitle!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+          ),
+          Text(
+            pin.calloutMeta!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Giữ thẻ nổi trong màn: ghim sát mép thì thẻ dịch vào trong lúc vẽ, ghim không dịch (TASK-143 §6).
+/// Dịch ở bước vẽ vì chỉ lúc đó mới biết vị trí trên màn của ghim, và bản đồ dời ghim liên tục khi kéo.
+class MapPinCallout extends SingleChildRenderObjectWidget {
+  const MapPinCallout({
+    super.key,
+    required this.screenWidth,
+    this.margin = AppSpace.s2,
+    super.child,
+  });
+
+  final double screenWidth;
+  final double margin;
+
+  @override
+  RenderCalloutShift createRenderObject(BuildContext context) =>
+      RenderCalloutShift(screenWidth, margin);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderCalloutShift renderObject) {
+    renderObject
+      ..screenWidth = screenWidth
+      ..margin = margin;
+  }
+}
+
+class RenderCalloutShift extends RenderShiftedBox {
+  RenderCalloutShift(this._screenWidth, this._margin) : super(null);
+
+  double _screenWidth;
+  double _margin;
+
+  /// Độ dịch ngang của lần vẽ gần nhất; dương là dịch sang phải.
+  double paintShift = 0;
+
+  set screenWidth(double value) {
+    if (value == _screenWidth) return;
+    _screenWidth = value;
+    markNeedsPaint();
+  }
+
+  set margin(double value) {
+    if (value == _margin) return;
+    _margin = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(constraints, parentUsesSize: true);
+    size = constraints.constrain(child.size);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child;
+    if (child == null) return;
+    final left = localToGlobal(Offset.zero).dx;
+    final right = left + size.width;
+    var shift = 0.0;
+    if (left < _margin) {
+      shift = _margin - left;
+    } else if (right > _screenWidth - _margin) {
+      shift = _screenWidth - _margin - right;
+    }
+    paintShift = shift;
+    context.paintChild(child, offset + Offset(shift, 0));
   }
 }
