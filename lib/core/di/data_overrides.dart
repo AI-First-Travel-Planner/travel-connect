@@ -46,7 +46,10 @@ import '../../features/trip_create/state/trip_submit_controller.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
+import '../shared/community/data/feed_api.dart';
 import '../shared/community/data/mock_community_repository.dart';
+import '../shared/community/data/remote_feed_repository.dart';
+import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
 import '../shared/destinations/data/destination_api.dart';
 import '../shared/destinations/data/remote_destination_catalog_repository.dart';
@@ -205,7 +208,8 @@ final _placeSearchOverride = placeSearchRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
 );
 
-/// Cộng đồng (RD-60, 09, 08, 10) dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
+/// Cộng đồng (RD-60, 09, 08, 10): bảng tin, thích, lưu đọc `travel-backend` (TASK-109); bốn cổng còn lại dùng
+/// dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
 /// `ref.watch(_communityMock)` bằng repository thật của cổng đó, năm cổng đổi riêng được (TASK-109→113). Repository thật
 /// cũng phải `ref.watch(communitySessionProvider)` để hết phiên thì ra bản mới (TASK-108 §6.5).
 final _communityMock = Provider((ref) {
@@ -213,7 +217,11 @@ final _communityMock = Provider((ref) {
   return MockCommunityRepository();
 });
 final _communityOverrides = <Override>[
-  feedRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  feedRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    final client = ref.watch(apiClientProvider);
+    return RemoteFeedRepository(feed: FeedApi(client), trips: SharedTripApi(client));
+  }),
   peopleRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
   commentRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
   safetyRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
