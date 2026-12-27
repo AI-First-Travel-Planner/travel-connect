@@ -791,8 +791,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
           action: SnackBarAction(label: L10n.reload, onPressed: () => _afterClose(key, choice)),
         );
       case AddStay() || null:
-        // "Tải lại" đọc không thấy lần lưu: không còn gì để báo, tấm giữ chỗ không được ở lại.
-        if (_direct && live) _closeSheet();
+        break;
     }
   }
 
