@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/models/models.dart';
 import '../../../app/shell/placeholder_screen.dart';
@@ -23,6 +26,7 @@ import '../domain/itinerary_save.dart';
 import '../domain/itinerary_sheet_mapper.dart';
 import '../state/activity_detail_controller.dart';
 import '../state/add_to_itinerary_controller.dart';
+import '../state/itinerary_optimize_controller.dart';
 import '../state/saved_itinerary_controller.dart';
 import 'activity_detail_screen.dart';
 import 'add_to_itinerary_sheet.dart';
@@ -51,6 +55,7 @@ class DayPlanView extends StatefulWidget {
     this.title,
     this.onManageTrip,
     this.onCostEstimate,
+    this.onOptimize,
   });
 
   final List<PlanDay> days;
@@ -88,6 +93,9 @@ class DayPlanView extends StatefulWidget {
   /// Nút "Chi phí ước tính" trên thanh trên của phương án đang xem (RD-63e, TASK-097); `null` thì ẩn nút.
   final VoidCallback? onCostEstimate;
 
+  /// Nút "Tối ưu" ở chân lịch đã lưu (RD-65, TASK-123): mở RD-65, trả kết quả khi đã áp dụng. `null` thì ẩn nút.
+  final Future<OptimizeApplied?> Function()? onOptimize;
+
   @override
   State<DayPlanView> createState() => DayPlanViewState();
 }
@@ -96,6 +104,9 @@ class DayPlanViewState extends State<DayPlanView> {
   int _day = 0;
 
   ProviderSubscription<PendingNotices>? _notices;
+
+  /// Đóng snackbar RD-65h đúng lúc bản hoàn tác hết hạn (TASK-123 FR-T123-6).
+  Timer? _undoExpiry;
 
   /// Lịch đã lưu trên máy chủ: thêm nơi ghi thật.
   bool get _canAdd => widget.saved && widget.serverBacked && widget.tripId != null;
@@ -126,6 +137,7 @@ class DayPlanViewState extends State<DayPlanView> {
   @override
   void dispose() {
     _notices?.close();
+    _undoExpiry?.cancel();
     super.dispose();
   }
 
@@ -771,6 +783,8 @@ class DayPlanViewState extends State<DayPlanView> {
                       ),
                     ),
                   if (!widget.saved && _days.isNotEmpty) SliverToBoxAdapter(child: _planFooter()),
+                  if (widget.saved && widget.onOptimize != null && widget.tripId != null)
+                    SliverToBoxAdapter(child: _optimizeFooter()),
                   // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
                   const SliverToBoxAdapter(child: SizedBox(height: 96)),
                 ],
@@ -907,16 +921,6 @@ class DayPlanViewState extends State<DayPlanView> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
         child: Row(
           children: [
-            if (_day < _days.length - 1)
-              Expanded(
-                child: AppButton(
-                  label: L10n.optimize,
-                  icon: Icons.route,
-                  variant: AppButtonVariant.tonal,
-                  onPressed: () => _snack('Màn Tối ưu lịch trình (RD-65) sẽ làm sau.'),
-                ),
-              ),
-            if (_day < _days.length - 1) const SizedBox(width: 8),
             Expanded(
               child: AppButton(
                 label: L10n.redo,
@@ -928,6 +932,78 @@ class DayPlanViewState extends State<DayPlanView> {
           ],
         ),
       );
+
+  /// Chân lịch đã lưu: "Tối ưu" mở RD-65 (TASK-123 FR-T123-3).
+  Widget _optimizeFooter() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: AppButton(
+          label: L10n.optimize,
+          icon: Icons.route,
+          variant: AppButtonVariant.tonal,
+          block: true,
+          onPressed: _optimize,
+        ),
+      );
+
+  /// RD-65h: về ngày đầu được áp dụng, snackbar kèm Hoàn tác trong thời gian còn lại của bản hoàn tác.
+  Future<void> _optimize() async {
+    final applied = await widget.onOptimize!();
+    if (!mounted || applied == null) return;
+    final index = _days.indexWhere((d) => isSameDate(d.date, applied.firstAppliedDate));
+    if (index >= 0) setState(() => _day = index);
+    final tripId = widget.tripId!;
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final l10n = context.l10n;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final editor = container.read(itineraryEditorProvider(tripId).notifier);
+    final token = applied.undoToken;
+    final left = token == null ? Duration.zero : editor.remaining(token);
+    if (token == null || left == Duration.zero) {
+      messenger.showSnackBar(const SnackBar(content: Text(L10n.optimizeApplied)));
+      return;
+    }
+    final bar = messenger.showSnackBar(
+      SnackBar(
+        content: const Text(L10n.optimizeApplied),
+        duration: left,
+        persist: false,
+        action: SnackBarAction(
+          label: L10n.undo,
+          onPressed: () async {
+            final result = await undoOptimization(container, tripId, token);
+            if (mounted) setState(() {});
+            if (result case Err(:final failure) when messenger.mounted) {
+              // FR-T123-6: báo một câu, không "Tải lại", không "Thử lại"; lịch đã được đọc lại.
+              messenger
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(switch (failure) {
+                      _ when isVersionConflict(failure) => failure.displayMessage ?? L10n.itineraryChangedElsewhere,
+                      OfflineFailure() => l10n.stateOfflineMessage,
+                      // `422`: câu của trường sai, vắng thì câu ngoài (TASK-123 bảng mã lỗi).
+                      ApiFailure(:final fieldErrors, :final displayMessage) =>
+                        switch (fieldErrors.firstOrNull?.messageVi.trim()) {
+                          final String field when field.isNotEmpty => field,
+                          _ => displayMessage ?? l10n.stateErrorMessage,
+                        },
+                      _ => l10n.stateErrorMessage,
+                    }),
+                  ),
+                );
+            }
+          },
+        ),
+      ),
+    );
+    // `duration` chỉ bắt đầu đếm sau khi snackbar hiện xong: tự đóng đúng lúc bản hoàn tác hết hạn.
+    _undoExpiry?.cancel();
+    final expiry = _undoExpiry = Timer(left, bar.close);
+    bar.closed.then((reason) {
+      expiry.cancel();
+      if (reason != SnackBarClosedReason.action) editor.discard(token);
+    });
+  }
 
   /// Thêm hoạt động từ gợi ý (dùng cho màn kết quả AI).
   void addSuggestion(String name) {

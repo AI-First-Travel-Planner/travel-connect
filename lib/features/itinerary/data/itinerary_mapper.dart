@@ -1,6 +1,7 @@
 import '../../../core/shared/stay_choices/data/stay_choices_mapper.dart';
 import '../../../core/shared/trip_cost/data/cost_estimate_mapper.dart';
 import '../domain/itinerary.dart';
+import '../domain/itinerary_optimization.dart';
 import '../domain/itinerary_repository.dart';
 import '../domain/itinerary_save.dart';
 import 'dto/itinerary_dto.dart';
@@ -66,6 +67,8 @@ extension ItineraryDtoMapper on ItineraryDto {
         days: [for (final d in days) d.toDomain(itineraryVersion: version)],
         lodgingOptions: lodgingByDestination(lodgingOptions),
         costEstimate: costEstimate?.toDomain(),
+        timezone: timezone,
+        isMismatched: mismatch?.isMismatched ?? false,
         unscheduledSuggestions: _suggestions(unscheduledSuggestions),
       );
 }
@@ -229,6 +232,7 @@ extension LegDtoMapper on LegDto {
 ItineraryDto itineraryToDto(Itinerary it) => ItineraryDto(
       tripId: it.tripId,
       version: it.version,
+      timezone: it.timezone,
       days: [
         for (final d in it.days)
           ItineraryDayDto(
@@ -317,7 +321,7 @@ String placeTypeParam(ActivityKind type) => _key(_kinds, type);
 extension ItinerarySaveDraftMapper on ItinerarySaveDraft {
   /// Thân `PUT` (§2.8). Sửa thường không có `isPinned` (vắng là giữ giá trị cũ), `meals`, `lodgingOptions`,
   /// `validUntil`; áp đề xuất của La Cà thì có, lấy nguyên văn từ đề xuất (TASK-122). `isManuallyEdited` chỉ có ở
-  /// thân Hoàn tác đề xuất, với dòng có `id` (TASK-124 FR-T124-3).
+  /// thân Hoàn tác đề xuất, với dòng có `id` (TASK-124 FR-T124-3), và thân Hoàn tác sau tối ưu (TASK-123 FR-T123-6).
   Map<String, Object?> toJson() => {
     'version': version,
     if (validUntil case final until?) 'validUntil': until.toUtc().toIso8601String(),
@@ -369,3 +373,61 @@ String _customKind(ActivityKind kind) => switch (kind) {
   ActivityKind.lodging => 'lodging',
   _ => 'attraction',
 };
+
+const _outcomes = {
+  'improved': OptimizationOutcome.improved,
+  'no_improvement': OptimizationOutcome.noImprovement,
+  'insufficient_data': OptimizationOutcome.insufficientData,
+  'no_days_left': OptimizationOutcome.noDaysLeft,
+};
+const _dayStatuses = {
+  'changed': OptimizedDayStatus.changed,
+  'unchanged': OptimizedDayStatus.unchanged,
+  'skipped': OptimizedDayStatus.skipped,
+};
+const _skipReasons = {
+  'not_upcoming': OptimizationSkipReason.notUpcoming,
+  'intercity_travel_day': OptimizationSkipReason.intercityTravelDay,
+  'route_data_missing': OptimizationSkipReason.routeDataMissing,
+};
+
+/// Giá trị enum của §3.12 phải nằm trong contract: lạ thì là body lạ, `ApiClient` đổi thành `ServerFailure`.
+T _known<T>(Map<String, T> values, Object? raw, String field) =>
+    values[raw] ?? (throw FormatException('$field lạ: $raw'));
+
+TravelMinutes? _travel(Object? raw) {
+  if (raw == null) return null;
+  final m = raw as Map<String, dynamic>;
+  return TravelMinutes(before: m['before'] as int, after: m['after'] as int);
+}
+
+/// `ItineraryOptimization` (§3.12). Không đọc `goal` và `travelMinutes` gốc: khối so sánh tự cộng từ các ngày
+/// (TASK-123 FR-T123-2). Field lạ bỏ qua.
+ItineraryOptimization optimizationFromJson(Map<String, dynamic> json) => ItineraryOptimization(
+  baseVersion: json['baseVersion'] as int,
+  outcome: _known(_outcomes, json['outcome'], 'outcome'),
+  days: [
+    for (final raw in json['days'] as List<dynamic>)
+      () {
+        final day = raw as Map<String, dynamic>;
+        final reason = day['skipReason'];
+        return OptimizedDay(
+          date: parseDate(day['date'] as String),
+          dayIndex: day['dayIndex'] as int,
+          status: _known(_dayStatuses, day['status'], 'days[].status'),
+          skipReason: reason == null ? null : _known(_skipReasons, reason, 'days[].skipReason'),
+          travelMinutes: _travel(day['travelMinutes']),
+          activities: [
+            for (final a in (day['activities'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+              OptimizedActivity(
+                activityId: a['activityId'] as String,
+                startTime: parseClock(a['startTime'] as String),
+                endTime: parseClock(a['endTime'] as String),
+                previousStartTime: parseClock(a['previousStartTime'] as String),
+                isHeld: a['isHeld'] as bool,
+              ),
+          ],
+        );
+      }(),
+  ],
+);

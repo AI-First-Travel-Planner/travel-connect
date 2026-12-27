@@ -25,7 +25,7 @@ class DraftActivity {
   /// Chỉ có khi áp đề xuất của La Cà (TASK-122 §11 A7); sửa thường để `null` nên không gửi.
   final bool? isPinned;
 
-  /// Chỉ có ở thân Hoàn tác đề xuất, dòng có `id` (TASK-124 FR-T124-3); `null` thì không gửi.
+  /// Chỉ có ở thân Hoàn tác đề xuất, dòng có `id` (TASK-124 FR-T124-3), và thân Hoàn tác sau tối ưu (TASK-123 FR-T123-6); `null` thì không gửi.
   final bool? isManuallyEdited;
 }
 
@@ -81,6 +81,28 @@ class ItinerarySaveDraft {
                 placeId: activity.place.id,
                 startTime: activity.startTime,
                 endTime: activity.endTime,
+              ),
+          ],
+        ),
+    ],
+  );
+
+  /// Bản chụp để Hoàn tác sau tối ưu (TASK-123 FR-T123-6): như [ItinerarySaveDraft.from], mỗi hoạt động mang thêm
+  /// `isManuallyEdited` cũ để lần tạo lại hay tối ưu sau không giữ chỗ những nơi vừa bị dời (§2.10 đoạn Áp dụng).
+  factory ItinerarySaveDraft.restoreOf(Itinerary itinerary) => ItinerarySaveDraft(
+    version: itinerary.version,
+    days: [
+      for (final day in itinerary.days)
+        DraftDay(
+          date: day.date,
+          activities: [
+            for (final activity in day.activities)
+              DraftActivity(
+                id: activity.id,
+                placeId: activity.place.id,
+                startTime: activity.startTime,
+                endTime: activity.endTime,
+                isManuallyEdited: activity.isManuallyEdited,
               ),
           ],
         ),
@@ -265,8 +287,14 @@ class ItinerarySaveDraft {
     days: [for (final day in days) DraftDay(date: day.date, meals: day.meals, activities: activities(day))],
   );
 
-  static DraftActivity _timed(DraftActivity a, int startTime, int endTime) =>
-      DraftActivity(id: a.id, placeId: a.placeId, startTime: startTime, endTime: endTime, isPinned: a.isPinned);
+  static DraftActivity _timed(DraftActivity a, int startTime, int endTime) => DraftActivity(
+    id: a.id,
+    placeId: a.placeId,
+    startTime: startTime,
+    endTime: endTime,
+    isPinned: a.isPinned,
+    isManuallyEdited: a.isManuallyEdited,
+  );
 }
 
 bool isSameDate(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;

@@ -21,12 +21,21 @@ abstract class ItineraryDto with _$ItineraryDto {
     @Default(<ItineraryDayDto>[]) List<ItineraryDayDto> days,
     List<LodgingOptionsDto>? lodgingOptions,
     CostEstimateDto? costEstimate,
+    String? timezone,
+    ItineraryMismatchDto? mismatch,
 
     /// Giữ phần tử thô: `PlaceDto` bắt buộc `id` và `name`, một dòng thiếu thì parse thẳng sẽ làm hỏng cả lịch.
     /// Mapper đọc từng dòng và bỏ dòng hỏng (TASK-088 FR-T088-1). Schema staging chỉ ghi `JsonNode`.
     @Default(<Object?>[]) List<Object?> unscheduledSuggestions,
   }) = _ItineraryDto;
   factory ItineraryDto.fromJson(Map<String, dynamic> json) => _$ItineraryDtoFromJson(json);
+}
+
+/// `Itinerary.mismatch` (§3.9): app chỉ đọc `isMismatched`, không đọc `reasons` (TASK-123 FR-T123-1).
+@freezed
+abstract class ItineraryMismatchDto with _$ItineraryMismatchDto {
+  const factory ItineraryMismatchDto({@Default(false) bool isMismatched}) = _ItineraryMismatchDto;
+  factory ItineraryMismatchDto.fromJson(Map<String, dynamic> json) => _$ItineraryMismatchDtoFromJson(json);
 }
 
 @freezed

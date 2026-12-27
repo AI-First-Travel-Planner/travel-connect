@@ -30,12 +30,20 @@ class Itinerary {
     required this.days,
     this.lodgingOptions = const {},
     this.costEstimate,
+    this.timezone,
+    this.isMismatched = false,
     this.unscheduledSuggestions = const [],
   });
 
   final String tripId;
   final int version;
   final List<ItineraryDay> days;
+
+  /// `Itinerary.timezone` (IANA, §3.9); vắng là `null`. Dùng để tính "hôm nay" (TASK-123 §6 luật 2).
+  final String? timezone;
+
+  /// `mismatch.isMismatched` (§3.9); vắng là `false`. Lịch lệch với chuyến thì ẩn "Tối ưu" (TASK-123 FR-T123-3).
+  final bool isMismatched;
 
   /// Chỗ ở gợi ý theo `destinationId`, đã xếp theo thứ hạng.
   final Map<String, List<StayChoice>> lodgingOptions;
@@ -63,6 +71,8 @@ class Itinerary {
         days: days ?? this.days,
         lodgingOptions: lodgingOptions,
         costEstimate: costEstimate,
+        timezone: timezone,
+        isMismatched: isMismatched,
         unscheduledSuggestions: unscheduledSuggestions ?? this.unscheduledSuggestions,
       );
 }
@@ -141,7 +151,7 @@ class ItineraryActivity {
   final bool isPinned;
   final List<ActivityWarning> warnings;
 
-  /// Người dùng đã sửa tay hoạt động này (§3.4); vắng là `false`. Chỉ gửi lại khi Hoàn tác đề xuất (TASK-124).
+  /// Người dùng đã sửa tay hoạt động này (§3.4); vắng là `false`. Chỉ gửi lại khi Hoàn tác đề xuất (TASK-124) hoặc Hoàn tác sau tối ưu (TASK-123).
   final bool isManuallyEdited;
   final ActivityPlace? backup;
   final String? note;

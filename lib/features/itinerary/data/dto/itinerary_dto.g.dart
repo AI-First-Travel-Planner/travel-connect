@@ -6,26 +6,29 @@ part of 'itinerary_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_ItineraryDto _$ItineraryDtoFromJson(Map<String, dynamic> json) =>
-    _ItineraryDto(
-      tripId: json['tripId'] as String,
-      version: (json['version'] as num).toInt(),
-      days:
-          (json['days'] as List<dynamic>?)
-              ?.map((e) => ItineraryDayDto.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const <ItineraryDayDto>[],
-      lodgingOptions: (json['lodgingOptions'] as List<dynamic>?)
-          ?.map((e) => LodgingOptionsDto.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      costEstimate: json['costEstimate'] == null
-          ? null
-          : CostEstimateDto.fromJson(
-              json['costEstimate'] as Map<String, dynamic>,
-            ),
-      unscheduledSuggestions:
-          json['unscheduledSuggestions'] as List<dynamic>? ?? const <Object?>[],
-    );
+_ItineraryDto _$ItineraryDtoFromJson(
+  Map<String, dynamic> json,
+) => _ItineraryDto(
+  tripId: json['tripId'] as String,
+  version: (json['version'] as num).toInt(),
+  days:
+      (json['days'] as List<dynamic>?)
+          ?.map((e) => ItineraryDayDto.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <ItineraryDayDto>[],
+  lodgingOptions: (json['lodgingOptions'] as List<dynamic>?)
+      ?.map((e) => LodgingOptionsDto.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  costEstimate: json['costEstimate'] == null
+      ? null
+      : CostEstimateDto.fromJson(json['costEstimate'] as Map<String, dynamic>),
+  timezone: json['timezone'] as String?,
+  mismatch: json['mismatch'] == null
+      ? null
+      : ItineraryMismatchDto.fromJson(json['mismatch'] as Map<String, dynamic>),
+  unscheduledSuggestions:
+      json['unscheduledSuggestions'] as List<dynamic>? ?? const <Object?>[],
+);
 
 Map<String, dynamic> _$ItineraryDtoToJson(
   _ItineraryDto instance,
@@ -35,8 +38,19 @@ Map<String, dynamic> _$ItineraryDtoToJson(
   'days': instance.days.map((e) => e.toJson()).toList(),
   'lodgingOptions': instance.lodgingOptions?.map((e) => e.toJson()).toList(),
   'costEstimate': instance.costEstimate?.toJson(),
+  'timezone': instance.timezone,
+  'mismatch': instance.mismatch?.toJson(),
   'unscheduledSuggestions': instance.unscheduledSuggestions,
 };
+
+_ItineraryMismatchDto _$ItineraryMismatchDtoFromJson(
+  Map<String, dynamic> json,
+) =>
+    _ItineraryMismatchDto(isMismatched: json['isMismatched'] as bool? ?? false);
+
+Map<String, dynamic> _$ItineraryMismatchDtoToJson(
+  _ItineraryMismatchDto instance,
+) => <String, dynamic>{'isMismatched': instance.isMismatched};
 
 _ItineraryDayDto _$ItineraryDayDtoFromJson(Map<String, dynamic> json) =>
     _ItineraryDayDto(

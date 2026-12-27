@@ -16,9 +16,12 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
+import '../domain/itinerary_optimization.dart';
+import '../state/itinerary_optimize_controller.dart';
 import '../state/saved_itinerary_controller.dart';
 import 'day_plan_view.dart';
 import 'itinerary_plan_days.dart';
+import 'optimize_screen.dart';
 
 /// Lịch trình đã lưu của một chuyến (RD-63, trạng thái itinerary) kèm các tab
 /// Chi tiêu, Kỷ niệm, Ghi chú của chuyến (RD-22, RD-11).
@@ -167,6 +170,7 @@ class _ServerItinerary extends ConsumerWidget {
     // Đang đọc lại thì giữ lịch đang xem. Máy chủ đã báo chuyến hoặc lịch không còn thì bỏ bản cũ, kể cả lúc
     // đang đọc lần nữa.
     final plan = value.error == null || _isTransient(value.error) ? value.value : null;
+    final now = ref.watch(itineraryClockProvider)();
     if (plan != null && plan.days.isNotEmpty) {
       // Có lịch: ảnh bìa có thanh trên riêng, không có AppBar (TASK-052 FR-T052-1).
       return Scaffold(
@@ -183,6 +187,8 @@ class _ServerItinerary extends ConsumerWidget {
           tripId: tripId,
           serverBacked: true,
           onManageTrip: openTripInfo,
+          // FR-T123-3: lịch không lệch và còn ngày sau hôm nay.
+          onOptimize: !plan.isMismatched && hasUpcomingDay(plan, now) ? () => openOptimize(context, tripId) : null,
         ),
       );
     }

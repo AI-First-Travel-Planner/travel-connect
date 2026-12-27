@@ -1,6 +1,7 @@
 import '../../../core/network/api_client.dart';
 import '../../../core/result/result.dart';
 import '../domain/itinerary.dart';
+import '../domain/itinerary_optimization.dart';
 import 'dto/itinerary_dto.dart';
 import 'itinerary_mapper.dart';
 
@@ -11,6 +12,9 @@ abstract final class ItineraryApiPaths {
   static String activities(String tripId) => '${itinerary(tripId)}/activities';
 
   static String activity(String tripId, String activityId) => '${activities(tripId)}/$activityId';
+
+  /// v0.13 §2.10: xem trước tối ưu.
+  static String optimizations(String tripId) => '${itinerary(tripId)}/optimizations';
 
   static String places(String destinationId) => '/api/app/v1/place/destinations/$destinationId/places';
 }
@@ -46,6 +50,15 @@ class ItineraryApi {
         body: body,
         idempotencyKey: idempotencyKey,
         parse: (data) => _itinerary((data! as Map<String, dynamic>)['itinerary']),
+      );
+
+  /// §2.10: xem trước lịch sắp lại, không lưu gì. Không có `Idempotency-Key` (route không đổi dữ liệu), nên đi
+  /// `postWithoutIdempotency`: `post` bắt buộc có key. `goal` luôn `less_travel_time` (CR-010 phương án A).
+  Future<Result<ItineraryOptimization>> postOptimization(String tripId, {required int version}) =>
+      _client.postWithoutIdempotency(
+        ItineraryApiPaths.optimizations(tripId),
+        body: {'version': version, 'goal': 'less_travel_time'},
+        parse: (data) => optimizationFromJson(data! as Map<String, dynamic>),
       );
 
   /// `place-api.md` §2.1. Một lần 50 dòng, chưa phân trang (TASK-032 §11 A2).
