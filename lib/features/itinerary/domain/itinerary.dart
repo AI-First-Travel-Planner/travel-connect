@@ -30,11 +30,19 @@ class Itinerary {
     required this.days,
     this.lodgingOptions = const {},
     this.costEstimate,
+    this.timezone,
+    this.isMismatched = false,
   });
 
   final String tripId;
   final int version;
   final List<ItineraryDay> days;
+
+  /// `Itinerary.timezone` (IANA, §3.9); vắng là `null`. Dùng để tính "hôm nay" (TASK-123 §6 luật 2).
+  final String? timezone;
+
+  /// `mismatch.isMismatched` (§3.9); vắng là `false`. Lịch lệch với chuyến thì ẩn "Tối ưu" (TASK-123 FR-T123-3).
+  final bool isMismatched;
 
   /// Chỗ ở gợi ý theo `destinationId`, đã xếp theo thứ hạng.
   final Map<String, List<StayChoice>> lodgingOptions;
@@ -59,6 +67,8 @@ class Itinerary {
         days: days ?? this.days,
         lodgingOptions: lodgingOptions,
         costEstimate: costEstimate,
+        timezone: timezone,
+        isMismatched: isMismatched,
       );
 }
 
@@ -106,6 +116,7 @@ class ItineraryActivity {
     required this.place,
     required this.isPinned,
     required this.warnings,
+    this.isManuallyEdited = false,
     this.backup,
     this.note,
     this.budgetVnd,
@@ -124,6 +135,9 @@ class ItineraryActivity {
   final ActivityPlace place;
   final bool isPinned;
   final List<ActivityWarning> warnings;
+
+  /// Người dùng đã sửa tay hoạt động này (§3.4); vắng là `false`. Chỉ gửi lại khi Hoàn tác sau tối ưu (TASK-123).
+  final bool isManuallyEdited;
   final ActivityPlace? backup;
   final String? note;
   final int? budgetVnd;
@@ -142,6 +156,7 @@ class ItineraryActivity {
     ActivityPlace? place,
     bool? isPinned,
     List<ActivityWarning>? warnings,
+    bool? isManuallyEdited,
     ({ActivityPlace? value})? backup,
     ({String? value})? note,
     ({int? value})? budgetVnd,
@@ -158,6 +173,7 @@ class ItineraryActivity {
         place: place ?? this.place,
         isPinned: isPinned ?? this.isPinned,
         warnings: warnings ?? this.warnings,
+        isManuallyEdited: isManuallyEdited ?? this.isManuallyEdited,
         backup: backup == null ? this.backup : backup.value,
         note: note == null ? this.note : note.value,
         budgetVnd: budgetVnd == null ? this.budgetVnd : budgetVnd.value,

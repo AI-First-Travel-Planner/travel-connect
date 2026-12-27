@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ItineraryDto {
 
- String get tripId; int get version; List<ItineraryDayDto> get days; List<LodgingOptionsDto>? get lodgingOptions; CostEstimateDto? get costEstimate;
+ String get tripId; int get version; List<ItineraryDayDto> get days; List<LodgingOptionsDto>? get lodgingOptions; CostEstimateDto? get costEstimate; String? get timezone; ItineraryMismatchDto? get mismatch;
 /// Create a copy of ItineraryDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $ItineraryDtoCopyWith<ItineraryDto> get copyWith => _$ItineraryDtoCopyWithImpl<I
 @override
 bool operator ==(Object other) {
   final _this = this as ItineraryDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItineraryDto&&(identical(other.tripId, _this.tripId) || other.tripId == _this.tripId)&&(identical(other.version, _this.version) || other.version == _this.version)&&const DeepCollectionEquality().equals(other.days, _this.days)&&const DeepCollectionEquality().equals(other.lodgingOptions, _this.lodgingOptions)&&(identical(other.costEstimate, _this.costEstimate) || other.costEstimate == _this.costEstimate));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItineraryDto&&(identical(other.tripId, _this.tripId) || other.tripId == _this.tripId)&&(identical(other.version, _this.version) || other.version == _this.version)&&const DeepCollectionEquality().equals(other.days, _this.days)&&const DeepCollectionEquality().equals(other.lodgingOptions, _this.lodgingOptions)&&(identical(other.costEstimate, _this.costEstimate) || other.costEstimate == _this.costEstimate)&&(identical(other.timezone, _this.timezone) || other.timezone == _this.timezone)&&(identical(other.mismatch, _this.mismatch) || other.mismatch == _this.mismatch));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ItineraryDto;
-  return Object.hash(runtimeType,_this.tripId,_this.version,const DeepCollectionEquality().hash(_this.days),const DeepCollectionEquality().hash(_this.lodgingOptions),_this.costEstimate);
+  return Object.hash(runtimeType,_this.tripId,_this.version,const DeepCollectionEquality().hash(_this.days),const DeepCollectionEquality().hash(_this.lodgingOptions),_this.costEstimate,_this.timezone,_this.mismatch);
 }
 
 @override
 String toString() {
   final _this = this as ItineraryDto;
-  return 'ItineraryDto(tripId: ${_this.tripId}, version: ${_this.version}, days: ${_this.days}, lodgingOptions: ${_this.lodgingOptions}, costEstimate: ${_this.costEstimate})';
+  return 'ItineraryDto(tripId: ${_this.tripId}, version: ${_this.version}, days: ${_this.days}, lodgingOptions: ${_this.lodgingOptions}, costEstimate: ${_this.costEstimate}, timezone: ${_this.timezone}, mismatch: ${_this.mismatch})';
 }
 
 
@@ -54,11 +54,11 @@ abstract mixin class $ItineraryDtoCopyWith<$Res>  {
   factory $ItineraryDtoCopyWith(ItineraryDto value, $Res Function(ItineraryDto) _then) = _$ItineraryDtoCopyWithImpl;
 @useResult
 $Res call({
- String tripId, int version, List<ItineraryDayDto> days, List<LodgingOptionsDto>? lodgingOptions, CostEstimateDto? costEstimate
+ String tripId, int version, List<ItineraryDayDto> days, List<LodgingOptionsDto>? lodgingOptions, CostEstimateDto? costEstimate, String? timezone, ItineraryMismatchDto? mismatch
 });
 
 
-$CostEstimateDtoCopyWith<$Res>? get costEstimate;
+$CostEstimateDtoCopyWith<$Res>? get costEstimate;$ItineraryMismatchDtoCopyWith<$Res>? get mismatch;
 
 }
 /// @nodoc
@@ -71,14 +71,16 @@ class _$ItineraryDtoCopyWithImpl<$Res>
 
 /// Create a copy of ItineraryDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? tripId = null,Object? version = null,Object? days = null,Object? lodgingOptions = freezed,Object? costEstimate = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? tripId = null,Object? version = null,Object? days = null,Object? lodgingOptions = freezed,Object? costEstimate = freezed,Object? timezone = freezed,Object? mismatch = freezed,}) {
   return _then(ItineraryDto(
 tripId: null == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
 as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,days: null == days ? _self.days : days // ignore: cast_nullable_to_non_nullable
 as List<ItineraryDayDto>,lodgingOptions: freezed == lodgingOptions ? _self.lodgingOptions : lodgingOptions // ignore: cast_nullable_to_non_nullable
 as List<LodgingOptionsDto>?,costEstimate: freezed == costEstimate ? _self.costEstimate : costEstimate // ignore: cast_nullable_to_non_nullable
-as CostEstimateDto?,
+as CostEstimateDto?,timezone: freezed == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
+as String?,mismatch: freezed == mismatch ? _self.mismatch : mismatch // ignore: cast_nullable_to_non_nullable
+as ItineraryMismatchDto?,
   ));
 }
 /// Create a copy of ItineraryDto
@@ -92,6 +94,18 @@ $CostEstimateDtoCopyWith<$Res>? get costEstimate {
 
   return $CostEstimateDtoCopyWith<$Res>(_self.costEstimate!, (value) {
     return _then(_self.copyWith(costEstimate: value));
+  });
+}/// Create a copy of ItineraryDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ItineraryMismatchDtoCopyWith<$Res>? get mismatch {
+    if (_self.mismatch == null) {
+    return null;
+  }
+
+  return $ItineraryMismatchDtoCopyWith<$Res>(_self.mismatch!, (value) {
+    return _then(_self.copyWith(mismatch: value));
   });
 }
 }
@@ -175,10 +189,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  int version,  List<ItineraryDayDto> days,  List<LodgingOptionsDto>? lodgingOptions,  CostEstimateDto? costEstimate)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String tripId,  int version,  List<ItineraryDayDto> days,  List<LodgingOptionsDto>? lodgingOptions,  CostEstimateDto? costEstimate,  String? timezone,  ItineraryMismatchDto? mismatch)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ItineraryDto() when $default != null:
-return $default(_that.tripId,_that.version,_that.days,_that.lodgingOptions,_that.costEstimate);case _:
+return $default(_that.tripId,_that.version,_that.days,_that.lodgingOptions,_that.costEstimate,_that.timezone,_that.mismatch);case _:
   return orElse();
 
 }
@@ -196,10 +210,10 @@ return $default(_that.tripId,_that.version,_that.days,_that.lodgingOptions,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  int version,  List<ItineraryDayDto> days,  List<LodgingOptionsDto>? lodgingOptions,  CostEstimateDto? costEstimate)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String tripId,  int version,  List<ItineraryDayDto> days,  List<LodgingOptionsDto>? lodgingOptions,  CostEstimateDto? costEstimate,  String? timezone,  ItineraryMismatchDto? mismatch)  $default,) {final _that = this;
 switch (_that) {
 case _ItineraryDto():
-return $default(_that.tripId,_that.version,_that.days,_that.lodgingOptions,_that.costEstimate);case _:
+return $default(_that.tripId,_that.version,_that.days,_that.lodgingOptions,_that.costEstimate,_that.timezone,_that.mismatch);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -216,10 +230,10 @@ return $default(_that.tripId,_that.version,_that.days,_that.lodgingOptions,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  int version,  List<ItineraryDayDto> days,  List<LodgingOptionsDto>? lodgingOptions,  CostEstimateDto? costEstimate)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String tripId,  int version,  List<ItineraryDayDto> days,  List<LodgingOptionsDto>? lodgingOptions,  CostEstimateDto? costEstimate,  String? timezone,  ItineraryMismatchDto? mismatch)?  $default,) {final _that = this;
 switch (_that) {
 case _ItineraryDto() when $default != null:
-return $default(_that.tripId,_that.version,_that.days,_that.lodgingOptions,_that.costEstimate);case _:
+return $default(_that.tripId,_that.version,_that.days,_that.lodgingOptions,_that.costEstimate,_that.timezone,_that.mismatch);case _:
   return null;
 
 }
@@ -231,7 +245,7 @@ return $default(_that.tripId,_that.version,_that.days,_that.lodgingOptions,_that
 
 @JsonSerializable(explicitToJson: true)
 class _ItineraryDto implements ItineraryDto {
-  const _ItineraryDto({required this.tripId, required this.version,  List<ItineraryDayDto> days = const <ItineraryDayDto>[],  List<LodgingOptionsDto>? lodgingOptions, this.costEstimate}): _days = days,_lodgingOptions = lodgingOptions;
+  const _ItineraryDto({required this.tripId, required this.version,  List<ItineraryDayDto> days = const <ItineraryDayDto>[],  List<LodgingOptionsDto>? lodgingOptions, this.costEstimate, this.timezone, this.mismatch}): _days = days,_lodgingOptions = lodgingOptions;
   factory _ItineraryDto.fromJson(Map<String, dynamic> json) => _$ItineraryDtoFromJson(json);
 
 @override final  String tripId;
@@ -253,6 +267,8 @@ class _ItineraryDto implements ItineraryDto {
 }
 
 @override final  CostEstimateDto? costEstimate;
+@override final  String? timezone;
+@override final  ItineraryMismatchDto? mismatch;
 
 /// Create a copy of ItineraryDto
 /// with the given fields replaced by the non-null parameter values.
@@ -267,18 +283,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItineraryDto&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.version, version) || other.version == version)&&const DeepCollectionEquality().equals(other.days, _days)&&const DeepCollectionEquality().equals(other.lodgingOptions, _lodgingOptions)&&(identical(other.costEstimate, costEstimate) || other.costEstimate == costEstimate));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItineraryDto&&(identical(other.tripId, tripId) || other.tripId == tripId)&&(identical(other.version, version) || other.version == version)&&const DeepCollectionEquality().equals(other.days, _days)&&const DeepCollectionEquality().equals(other.lodgingOptions, _lodgingOptions)&&(identical(other.costEstimate, costEstimate) || other.costEstimate == costEstimate)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.mismatch, mismatch) || other.mismatch == mismatch));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,tripId,version,const DeepCollectionEquality().hash(_days),const DeepCollectionEquality().hash(_lodgingOptions),costEstimate);
+    return Object.hash(runtimeType,tripId,version,const DeepCollectionEquality().hash(_days),const DeepCollectionEquality().hash(_lodgingOptions),costEstimate,timezone,mismatch);
 }
 
 @override
 String toString() {
-    return 'ItineraryDto(tripId: $tripId, version: $version, days: $days, lodgingOptions: $lodgingOptions, costEstimate: $costEstimate)';
+    return 'ItineraryDto(tripId: $tripId, version: $version, days: $days, lodgingOptions: $lodgingOptions, costEstimate: $costEstimate, timezone: $timezone, mismatch: $mismatch)';
 }
 
 
@@ -289,11 +305,11 @@ abstract mixin class _$ItineraryDtoCopyWith<$Res> implements $ItineraryDtoCopyWi
   factory _$ItineraryDtoCopyWith(_ItineraryDto value, $Res Function(_ItineraryDto) _then) = __$ItineraryDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String tripId, int version, List<ItineraryDayDto> days, List<LodgingOptionsDto>? lodgingOptions, CostEstimateDto? costEstimate
+ String tripId, int version, List<ItineraryDayDto> days, List<LodgingOptionsDto>? lodgingOptions, CostEstimateDto? costEstimate, String? timezone, ItineraryMismatchDto? mismatch
 });
 
 
-@override $CostEstimateDtoCopyWith<$Res>? get costEstimate;
+@override $CostEstimateDtoCopyWith<$Res>? get costEstimate;@override $ItineraryMismatchDtoCopyWith<$Res>? get mismatch;
 
 }
 /// @nodoc
@@ -306,14 +322,16 @@ class __$ItineraryDtoCopyWithImpl<$Res>
 
 /// Create a copy of ItineraryDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? tripId = null,Object? version = null,Object? days = null,Object? lodgingOptions = freezed,Object? costEstimate = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? tripId = null,Object? version = null,Object? days = null,Object? lodgingOptions = freezed,Object? costEstimate = freezed,Object? timezone = freezed,Object? mismatch = freezed,}) {
   return _then(_ItineraryDto(
 tripId: null == tripId ? _self.tripId : tripId // ignore: cast_nullable_to_non_nullable
 as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as int,days: null == days ? _self._days : days // ignore: cast_nullable_to_non_nullable
 as List<ItineraryDayDto>,lodgingOptions: freezed == lodgingOptions ? _self._lodgingOptions : lodgingOptions // ignore: cast_nullable_to_non_nullable
 as List<LodgingOptionsDto>?,costEstimate: freezed == costEstimate ? _self.costEstimate : costEstimate // ignore: cast_nullable_to_non_nullable
-as CostEstimateDto?,
+as CostEstimateDto?,timezone: freezed == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
+as String?,mismatch: freezed == mismatch ? _self.mismatch : mismatch // ignore: cast_nullable_to_non_nullable
+as ItineraryMismatchDto?,
   ));
 }
 
@@ -329,7 +347,289 @@ $CostEstimateDtoCopyWith<$Res>? get costEstimate {
   return $CostEstimateDtoCopyWith<$Res>(_self.costEstimate!, (value) {
     return _then(_self.copyWith(costEstimate: value));
   });
+}/// Create a copy of ItineraryDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ItineraryMismatchDtoCopyWith<$Res>? get mismatch {
+    if (_self.mismatch == null) {
+    return null;
+  }
+
+  return $ItineraryMismatchDtoCopyWith<$Res>(_self.mismatch!, (value) {
+    return _then(_self.copyWith(mismatch: value));
+  });
 }
+}
+
+
+/// @nodoc
+mixin _$ItineraryMismatchDto {
+
+ bool get isMismatched;
+/// Create a copy of ItineraryMismatchDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ItineraryMismatchDtoCopyWith<ItineraryMismatchDto> get copyWith => _$ItineraryMismatchDtoCopyWithImpl<ItineraryMismatchDto>(this as ItineraryMismatchDto, _$identity);
+
+  /// Serializes this ItineraryMismatchDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ItineraryMismatchDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItineraryMismatchDto&&(identical(other.isMismatched, _this.isMismatched) || other.isMismatched == _this.isMismatched));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ItineraryMismatchDto;
+  return Object.hash(runtimeType,_this.isMismatched);
+}
+
+@override
+String toString() {
+  final _this = this as ItineraryMismatchDto;
+  return 'ItineraryMismatchDto(isMismatched: ${_this.isMismatched})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ItineraryMismatchDtoCopyWith<$Res>  {
+  factory $ItineraryMismatchDtoCopyWith(ItineraryMismatchDto value, $Res Function(ItineraryMismatchDto) _then) = _$ItineraryMismatchDtoCopyWithImpl;
+@useResult
+$Res call({
+ bool isMismatched
+});
+
+
+
+
+}
+/// @nodoc
+class _$ItineraryMismatchDtoCopyWithImpl<$Res>
+    implements $ItineraryMismatchDtoCopyWith<$Res> {
+  _$ItineraryMismatchDtoCopyWithImpl(this._self, this._then);
+
+  final ItineraryMismatchDto _self;
+  final $Res Function(ItineraryMismatchDto) _then;
+
+/// Create a copy of ItineraryMismatchDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? isMismatched = null,}) {
+  return _then(ItineraryMismatchDto(
+isMismatched: null == isMismatched ? _self.isMismatched : isMismatched // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ItineraryMismatchDto].
+extension ItineraryMismatchDtoPatterns on ItineraryMismatchDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ItineraryMismatchDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ItineraryMismatchDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ItineraryMismatchDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _ItineraryMismatchDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ItineraryMismatchDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ItineraryMismatchDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isMismatched)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ItineraryMismatchDto() when $default != null:
+return $default(_that.isMismatched);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isMismatched)  $default,) {final _that = this;
+switch (_that) {
+case _ItineraryMismatchDto():
+return $default(_that.isMismatched);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isMismatched)?  $default,) {final _that = this;
+switch (_that) {
+case _ItineraryMismatchDto() when $default != null:
+return $default(_that.isMismatched);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ItineraryMismatchDto implements ItineraryMismatchDto {
+  const _ItineraryMismatchDto({this.isMismatched = false});
+  factory _ItineraryMismatchDto.fromJson(Map<String, dynamic> json) => _$ItineraryMismatchDtoFromJson(json);
+
+@override@JsonKey() final  bool isMismatched;
+
+/// Create a copy of ItineraryMismatchDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ItineraryMismatchDtoCopyWith<_ItineraryMismatchDto> get copyWith => __$ItineraryMismatchDtoCopyWithImpl<_ItineraryMismatchDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ItineraryMismatchDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItineraryMismatchDto&&(identical(other.isMismatched, isMismatched) || other.isMismatched == isMismatched));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,isMismatched);
+}
+
+@override
+String toString() {
+    return 'ItineraryMismatchDto(isMismatched: $isMismatched)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ItineraryMismatchDtoCopyWith<$Res> implements $ItineraryMismatchDtoCopyWith<$Res> {
+  factory _$ItineraryMismatchDtoCopyWith(_ItineraryMismatchDto value, $Res Function(_ItineraryMismatchDto) _then) = __$ItineraryMismatchDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ bool isMismatched
+});
+
+
+
+
+}
+/// @nodoc
+class __$ItineraryMismatchDtoCopyWithImpl<$Res>
+    implements _$ItineraryMismatchDtoCopyWith<$Res> {
+  __$ItineraryMismatchDtoCopyWithImpl(this._self, this._then);
+
+  final _ItineraryMismatchDto _self;
+  final $Res Function(_ItineraryMismatchDto) _then;
+
+/// Create a copy of ItineraryMismatchDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? isMismatched = null,}) {
+  return _then(_ItineraryMismatchDto(
+isMismatched: null == isMismatched ? _self.isMismatched : isMismatched // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
 }
 
 
@@ -641,7 +941,7 @@ as List<StayChoiceDto>?,
 /// @nodoc
 mixin _$ActivityDto {
 
- String get id; int? get version; int? get position; String? get kind; String get date; String get startTime; String get endTime; int? get durationMinutes; PlaceDto get place; bool get isPinned; List<ActivityWarningDto> get warnings; ActivityBackupDto? get backup; String? get note; int? get budgetVnd;
+ String get id; int? get version; int? get position; String? get kind; String get date; String get startTime; String get endTime; int? get durationMinutes; PlaceDto get place; bool get isPinned; bool get isManuallyEdited; List<ActivityWarningDto> get warnings; ActivityBackupDto? get backup; String? get note; int? get budgetVnd;
 /// Create a copy of ActivityDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -655,20 +955,20 @@ $ActivityDtoCopyWith<ActivityDto> get copyWith => _$ActivityDtoCopyWithImpl<Acti
 @override
 bool operator ==(Object other) {
   final _this = this as ActivityDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActivityDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.position, _this.position) || other.position == _this.position)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.startTime, _this.startTime) || other.startTime == _this.startTime)&&(identical(other.endTime, _this.endTime) || other.endTime == _this.endTime)&&(identical(other.durationMinutes, _this.durationMinutes) || other.durationMinutes == _this.durationMinutes)&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.isPinned, _this.isPinned) || other.isPinned == _this.isPinned)&&const DeepCollectionEquality().equals(other.warnings, _this.warnings)&&(identical(other.backup, _this.backup) || other.backup == _this.backup)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.budgetVnd, _this.budgetVnd) || other.budgetVnd == _this.budgetVnd));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActivityDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.position, _this.position) || other.position == _this.position)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.startTime, _this.startTime) || other.startTime == _this.startTime)&&(identical(other.endTime, _this.endTime) || other.endTime == _this.endTime)&&(identical(other.durationMinutes, _this.durationMinutes) || other.durationMinutes == _this.durationMinutes)&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.isPinned, _this.isPinned) || other.isPinned == _this.isPinned)&&(identical(other.isManuallyEdited, _this.isManuallyEdited) || other.isManuallyEdited == _this.isManuallyEdited)&&const DeepCollectionEquality().equals(other.warnings, _this.warnings)&&(identical(other.backup, _this.backup) || other.backup == _this.backup)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.budgetVnd, _this.budgetVnd) || other.budgetVnd == _this.budgetVnd));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ActivityDto;
-  return Object.hash(runtimeType,_this.id,_this.version,_this.position,_this.kind,_this.date,_this.startTime,_this.endTime,_this.durationMinutes,_this.place,_this.isPinned,const DeepCollectionEquality().hash(_this.warnings),_this.backup,_this.note,_this.budgetVnd);
+  return Object.hash(runtimeType,_this.id,_this.version,_this.position,_this.kind,_this.date,_this.startTime,_this.endTime,_this.durationMinutes,_this.place,_this.isPinned,_this.isManuallyEdited,const DeepCollectionEquality().hash(_this.warnings),_this.backup,_this.note,_this.budgetVnd);
 }
 
 @override
 String toString() {
   final _this = this as ActivityDto;
-  return 'ActivityDto(id: ${_this.id}, version: ${_this.version}, position: ${_this.position}, kind: ${_this.kind}, date: ${_this.date}, startTime: ${_this.startTime}, endTime: ${_this.endTime}, durationMinutes: ${_this.durationMinutes}, place: ${_this.place}, isPinned: ${_this.isPinned}, warnings: ${_this.warnings}, backup: ${_this.backup}, note: ${_this.note}, budgetVnd: ${_this.budgetVnd})';
+  return 'ActivityDto(id: ${_this.id}, version: ${_this.version}, position: ${_this.position}, kind: ${_this.kind}, date: ${_this.date}, startTime: ${_this.startTime}, endTime: ${_this.endTime}, durationMinutes: ${_this.durationMinutes}, place: ${_this.place}, isPinned: ${_this.isPinned}, isManuallyEdited: ${_this.isManuallyEdited}, warnings: ${_this.warnings}, backup: ${_this.backup}, note: ${_this.note}, budgetVnd: ${_this.budgetVnd})';
 }
 
 
@@ -679,7 +979,7 @@ abstract mixin class $ActivityDtoCopyWith<$Res>  {
   factory $ActivityDtoCopyWith(ActivityDto value, $Res Function(ActivityDto) _then) = _$ActivityDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, int? version, int? position, String? kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
+ String id, int? version, int? position, String? kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, bool isManuallyEdited, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
 });
 
 
@@ -696,7 +996,7 @@ class _$ActivityDtoCopyWithImpl<$Res>
 
 /// Create a copy of ActivityDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? version = freezed,Object? position = freezed,Object? kind = freezed,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? version = freezed,Object? position = freezed,Object? kind = freezed,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? isManuallyEdited = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
   return _then(ActivityDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,version: freezed == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
@@ -708,6 +1008,7 @@ as String,endTime: null == endTime ? _self.endTime : endTime // ignore: cast_nul
 as String,durationMinutes: freezed == durationMinutes ? _self.durationMinutes : durationMinutes // ignore: cast_nullable_to_non_nullable
 as int?,place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
 as PlaceDto,isPinned: null == isPinned ? _self.isPinned : isPinned // ignore: cast_nullable_to_non_nullable
+as bool,isManuallyEdited: null == isManuallyEdited ? _self.isManuallyEdited : isManuallyEdited // ignore: cast_nullable_to_non_nullable
 as bool,warnings: null == warnings ? _self.warnings : warnings // ignore: cast_nullable_to_non_nullable
 as List<ActivityWarningDto>,backup: freezed == backup ? _self.backup : backup // ignore: cast_nullable_to_non_nullable
 as ActivityBackupDto?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
@@ -818,10 +1119,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  bool isManuallyEdited,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ActivityDto() when $default != null:
-return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
+return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.isManuallyEdited,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
   return orElse();
 
 }
@@ -839,10 +1140,10 @@ return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  bool isManuallyEdited,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)  $default,) {final _that = this;
 switch (_that) {
 case _ActivityDto():
-return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
+return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.isManuallyEdited,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -859,10 +1160,10 @@ return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  bool isManuallyEdited,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,) {final _that = this;
 switch (_that) {
 case _ActivityDto() when $default != null:
-return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
+return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.isManuallyEdited,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
   return null;
 
 }
@@ -874,7 +1175,7 @@ return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_tha
 
 @JsonSerializable(explicitToJson: true)
 class _ActivityDto implements ActivityDto {
-  const _ActivityDto({required this.id, this.version, this.position, this.kind, required this.date, required this.startTime, required this.endTime, this.durationMinutes, required this.place, required this.isPinned,  List<ActivityWarningDto> warnings = const <ActivityWarningDto>[], this.backup, this.note, this.budgetVnd}): _warnings = warnings;
+  const _ActivityDto({required this.id, this.version, this.position, this.kind, required this.date, required this.startTime, required this.endTime, this.durationMinutes, required this.place, required this.isPinned, this.isManuallyEdited = false,  List<ActivityWarningDto> warnings = const <ActivityWarningDto>[], this.backup, this.note, this.budgetVnd}): _warnings = warnings;
   factory _ActivityDto.fromJson(Map<String, dynamic> json) => _$ActivityDtoFromJson(json);
 
 @override final  String id;
@@ -887,6 +1188,7 @@ class _ActivityDto implements ActivityDto {
 @override final  int? durationMinutes;
 @override final  PlaceDto place;
 @override final  bool isPinned;
+@override@JsonKey() final  bool isManuallyEdited;
  final  List<ActivityWarningDto> _warnings;
 @override@JsonKey() List<ActivityWarningDto> get warnings {
   if (_warnings is EqualUnmodifiableListView) return _warnings;
@@ -911,18 +1213,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActivityDto&&(identical(other.id, id) || other.id == id)&&(identical(other.version, version) || other.version == version)&&(identical(other.position, position) || other.position == position)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.date, date) || other.date == date)&&(identical(other.startTime, startTime) || other.startTime == startTime)&&(identical(other.endTime, endTime) || other.endTime == endTime)&&(identical(other.durationMinutes, durationMinutes) || other.durationMinutes == durationMinutes)&&(identical(other.place, place) || other.place == place)&&(identical(other.isPinned, isPinned) || other.isPinned == isPinned)&&const DeepCollectionEquality().equals(other.warnings, _warnings)&&(identical(other.backup, backup) || other.backup == backup)&&(identical(other.note, note) || other.note == note)&&(identical(other.budgetVnd, budgetVnd) || other.budgetVnd == budgetVnd));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActivityDto&&(identical(other.id, id) || other.id == id)&&(identical(other.version, version) || other.version == version)&&(identical(other.position, position) || other.position == position)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.date, date) || other.date == date)&&(identical(other.startTime, startTime) || other.startTime == startTime)&&(identical(other.endTime, endTime) || other.endTime == endTime)&&(identical(other.durationMinutes, durationMinutes) || other.durationMinutes == durationMinutes)&&(identical(other.place, place) || other.place == place)&&(identical(other.isPinned, isPinned) || other.isPinned == isPinned)&&(identical(other.isManuallyEdited, isManuallyEdited) || other.isManuallyEdited == isManuallyEdited)&&const DeepCollectionEquality().equals(other.warnings, _warnings)&&(identical(other.backup, backup) || other.backup == backup)&&(identical(other.note, note) || other.note == note)&&(identical(other.budgetVnd, budgetVnd) || other.budgetVnd == budgetVnd));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,version,position,kind,date,startTime,endTime,durationMinutes,place,isPinned,const DeepCollectionEquality().hash(_warnings),backup,note,budgetVnd);
+    return Object.hash(runtimeType,id,version,position,kind,date,startTime,endTime,durationMinutes,place,isPinned,isManuallyEdited,const DeepCollectionEquality().hash(_warnings),backup,note,budgetVnd);
 }
 
 @override
 String toString() {
-    return 'ActivityDto(id: $id, version: $version, position: $position, kind: $kind, date: $date, startTime: $startTime, endTime: $endTime, durationMinutes: $durationMinutes, place: $place, isPinned: $isPinned, warnings: $warnings, backup: $backup, note: $note, budgetVnd: $budgetVnd)';
+    return 'ActivityDto(id: $id, version: $version, position: $position, kind: $kind, date: $date, startTime: $startTime, endTime: $endTime, durationMinutes: $durationMinutes, place: $place, isPinned: $isPinned, isManuallyEdited: $isManuallyEdited, warnings: $warnings, backup: $backup, note: $note, budgetVnd: $budgetVnd)';
 }
 
 
@@ -933,7 +1235,7 @@ abstract mixin class _$ActivityDtoCopyWith<$Res> implements $ActivityDtoCopyWith
   factory _$ActivityDtoCopyWith(_ActivityDto value, $Res Function(_ActivityDto) _then) = __$ActivityDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, int? version, int? position, String? kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
+ String id, int? version, int? position, String? kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, bool isManuallyEdited, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
 });
 
 
@@ -950,7 +1252,7 @@ class __$ActivityDtoCopyWithImpl<$Res>
 
 /// Create a copy of ActivityDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? version = freezed,Object? position = freezed,Object? kind = freezed,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? version = freezed,Object? position = freezed,Object? kind = freezed,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? isManuallyEdited = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
   return _then(_ActivityDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,version: freezed == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
@@ -962,6 +1264,7 @@ as String,endTime: null == endTime ? _self.endTime : endTime // ignore: cast_nul
 as String,durationMinutes: freezed == durationMinutes ? _self.durationMinutes : durationMinutes // ignore: cast_nullable_to_non_nullable
 as int?,place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
 as PlaceDto,isPinned: null == isPinned ? _self.isPinned : isPinned // ignore: cast_nullable_to_non_nullable
+as bool,isManuallyEdited: null == isManuallyEdited ? _self.isManuallyEdited : isManuallyEdited // ignore: cast_nullable_to_non_nullable
 as bool,warnings: null == warnings ? _self._warnings : warnings // ignore: cast_nullable_to_non_nullable
 as List<ActivityWarningDto>,backup: freezed == backup ? _self.backup : backup // ignore: cast_nullable_to_non_nullable
 as ActivityBackupDto?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable

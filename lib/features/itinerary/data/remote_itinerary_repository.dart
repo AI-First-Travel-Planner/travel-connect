@@ -1,6 +1,7 @@
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../domain/itinerary.dart';
+import '../domain/itinerary_optimization.dart';
 import '../domain/itinerary_repository.dart';
 import '../domain/itinerary_save.dart';
 import 'itinerary_api.dart';
@@ -10,7 +11,12 @@ import 'itinerary_mapper.dart';
 /// Đổi giờ, ngày, xoá đi đường `PUT` cả danh sách của [ItinerarySaveRepository]; cố định đi `PATCH` (TASK-120). Các hàm
 /// sửa còn lại của [ItineraryRepository] chưa có route (B-13): trả [UnsupportedFailure], không gọi mạng.
 class RemoteItineraryRepository
-    implements ItineraryRepository, ItinerarySaveRepository, PlaceSearchRepository, CustomActivityRepository {
+    implements
+        ItineraryRepository,
+        ItinerarySaveRepository,
+        PlaceSearchRepository,
+        CustomActivityRepository,
+        ItineraryOptimizeRepository {
   const RemoteItineraryRepository({required this._api});
 
   final ItineraryApi _api;
@@ -23,6 +29,11 @@ class RemoteItineraryRepository
   @override
   Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) =>
       _api.putActivities(tripId, draft.toJson());
+
+  /// Xem trước tối ưu (TASK-123 FR-T123-2, §2.10).
+  @override
+  Future<Result<ItineraryOptimization>> preview(String tripId, int version) =>
+      _api.postOptimization(tripId, version: version);
 
   @override
   Future<Result<Itinerary>> add(String tripId, CustomActivityRequest request, String idempotencyKey) =>

@@ -31,7 +31,6 @@ import 'package:travel_connect/features/itinerary/presentation/cost_estimate_scr
 import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_plan_days.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
-import 'package:travel_connect/features/itinerary/presentation/optimize_screen.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_optimization.dart';
 import 'package:travel_connect/features/itinerary/state/activity_detail_controller.dart';
 import 'package:travel_connect/features/itinerary/state/itinerary_optimize_controller.dart';

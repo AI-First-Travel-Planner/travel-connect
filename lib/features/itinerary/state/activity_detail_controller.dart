@@ -99,7 +99,9 @@ class PendingUndo {
 
   /// Lịch máy chủ trả về cho lần sửa đó.
   final Itinerary after;
-  final String activityId;
+
+  /// `null` khi lần sửa không gắn một hoạt động (áp dụng tối ưu, TASK-123 FR-T123-6).
+  final String? activityId;
   final DateTime expiresAt;
 }
 
@@ -127,7 +129,7 @@ class ItineraryEditor extends Notifier<PendingUndo?> {
     required UndoKind kind,
     required ItinerarySaveDraft before,
     required Itinerary after,
-    required String activityId,
+    required String? activityId,
   }) {
     final token = 'sua-${++_seq}';
     state = PendingUndo(
@@ -143,6 +145,14 @@ class ItineraryEditor extends Notifier<PendingUndo?> {
 
   /// Vừa lưu một lần không có Hoàn tác: bản cũ không còn đúng.
   void clear() => state = null;
+
+  /// Thời gian Hoàn tác của [token] còn lại; token cũ hoặc đã hết hạn thì [Duration.zero] (TASK-123 FR-T123-6).
+  Duration remaining(String token) {
+    final pending = state;
+    if (pending == null || pending.token != token) return Duration.zero;
+    final left = pending.expiresAt.difference(now());
+    return left.isNegative ? Duration.zero : left;
+  }
 
   /// Snackbar của [token] đã đóng mà không chạm Hoàn tác.
   void discard(String token) {
@@ -168,8 +178,8 @@ class ItineraryEditor extends Notifier<PendingUndo?> {
     final result = await switch (pending.kind) {
       UndoKind.put => saved.save(pending.before.undoOnto(after)),
       UndoKind.pin => saved.setPinned(
-        pending.activityId,
-        !after.find(pending.activityId)!.activity.isPinned,
+        pending.activityId!,
+        !after.find(pending.activityId!)!.activity.isPinned,
         after.version,
       ),
     };
@@ -180,7 +190,7 @@ class ItineraryEditor extends Notifier<PendingUndo?> {
         return null;
       case Ok(:final value):
         keep.close();
-        return Ok(ItineraryEdit(itinerary: value, changedActivityIds: [pending.activityId]));
+        return Ok(ItineraryEdit(itinerary: value, changedActivityIds: [?pending.activityId]));
       case Err(:final failure):
         // Không biết đã vào hay chưa, hoặc lịch đang giữ đã lệch: đọc lại để màn hiện đúng lịch máy chủ. Xung đột thì
         // chờ người dùng chạm "Tải lại".

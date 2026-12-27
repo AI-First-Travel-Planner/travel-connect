@@ -163,7 +163,8 @@ void main() {
     _test('quay lại sau khi xem kết quả: lịch không đổi, không gửi PUT', (tester) async {
       final (server, _) = await _open(tester);
 
-      await tester.pageBack();
+      // `pageBack()` tìm tooltip 'Back'; locale vi ghi "Quay lại".
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
 
       expect(find.text('Mở RD-65'), findsOneWidget);

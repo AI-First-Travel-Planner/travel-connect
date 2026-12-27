@@ -21,8 +21,17 @@ abstract class ItineraryDto with _$ItineraryDto {
     @Default(<ItineraryDayDto>[]) List<ItineraryDayDto> days,
     List<LodgingOptionsDto>? lodgingOptions,
     CostEstimateDto? costEstimate,
+    String? timezone,
+    ItineraryMismatchDto? mismatch,
   }) = _ItineraryDto;
   factory ItineraryDto.fromJson(Map<String, dynamic> json) => _$ItineraryDtoFromJson(json);
+}
+
+/// `Itinerary.mismatch` (§3.9): app chỉ đọc `isMismatched`, không đọc `reasons` (TASK-123 FR-T123-1).
+@freezed
+abstract class ItineraryMismatchDto with _$ItineraryMismatchDto {
+  const factory ItineraryMismatchDto({@Default(false) bool isMismatched}) = _ItineraryMismatchDto;
+  factory ItineraryMismatchDto.fromJson(Map<String, dynamic> json) => _$ItineraryMismatchDtoFromJson(json);
 }
 
 @freezed
@@ -53,6 +62,7 @@ abstract class ActivityDto with _$ActivityDto {
     int? durationMinutes,
     required PlaceDto place,
     required bool isPinned,
+    @Default(false) bool isManuallyEdited,
     @Default(<ActivityWarningDto>[]) List<ActivityWarningDto> warnings,
     ActivityBackupDto? backup,
     String? note,
