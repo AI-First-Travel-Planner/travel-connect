@@ -13,6 +13,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../assistant/presentation/assistant_screen.dart';
 import '../../explore/presentation/explore_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -145,14 +146,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // RD-28 chưa dựng; Sang chốt 23/12 mở màn chờ như Khám phá, Cộng đồng.
+  /// RD-28 hỏi chung (TASK-121 FR-T121-6).
   void _openAskLaCa() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => const PlaceholderScreen(
-        code: 'RD-28',
-        title: L10n.homeAskAi,
-        note: 'Màn Hỏi La Cà sẽ làm sau luồng tạo chuyến và lịch trình.',
-      ),
-    ));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AssistantScreen()));
   }
 
   void _openDetail(Trip trip) {

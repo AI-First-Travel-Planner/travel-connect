@@ -2973,6 +2973,108 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đang theo dõi {name}'**
   String searchFollowingPerson(String name);
+
+  /// RD-28 · Tên trợ lý trên thanh trên (TASK-121 §4).
+  ///
+  /// In vi, this message translates to:
+  /// **'La Cà'**
+  String get assistantName;
+
+  /// RD-28 · Tiêu đề cuộc mới hỏi chung (FR-T121-4).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mình là La Cà, bạn cần gì nào?'**
+  String get assistantGreeting;
+
+  /// RD-28d · Tiêu đề cuộc mới theo chuyến (FR-T121-4).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến {destination}, bạn muốn đổi gì?'**
+  String assistantTripGreeting(String destination);
+
+  /// RD-28 · Gợi ý cuộc hỏi chung.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý nơi đi cuối tuần'**
+  String get assistantSuggestWeekend;
+
+  /// RD-28 · Gợi ý cuộc hỏi chung.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tháng này đi biển ở đâu?'**
+  String get assistantSuggestBeach;
+
+  /// RD-28d · Gợi ý cuộc theo chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày 2 bắt đầu muộn hơn'**
+  String get assistantSuggestLaterStart;
+
+  /// RD-28d · Gợi ý cuộc theo chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi quán ăn ngày 1'**
+  String get assistantSuggestChangeDining;
+
+  /// RD-28d · Gợi ý cuộc theo chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày 2 đi nhẹ hơn'**
+  String get assistantSuggestLighterDay;
+
+  /// RD-28 · Chờ trả lời ở cuộc hỏi chung; cũng là nhãn đọc màn hình của ba chấm.
+  ///
+  /// In vi, this message translates to:
+  /// **'La Cà đang nghĩ'**
+  String get assistantThinking;
+
+  /// RD-28 · Chờ trả lời ở cuộc theo chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'La Cà đang xem lịch trình'**
+  String get assistantThinkingTrip;
+
+  /// RD-28 · Gợi ý trong ô nhập, cuộc hỏi chung.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hỏi La Cà'**
+  String get assistantInputHint;
+
+  /// RD-28d · Gợi ý trong ô nhập, cuộc theo chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhờ La Cà sửa lịch'**
+  String get assistantInputHintTrip;
+
+  /// RD-28 · Dòng nhỏ dưới ô nhập (assistant-api §3.6, TASK-121 §11 A6).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đừng gõ thông tin riêng tư'**
+  String get assistantPrivacyNote;
+
+  /// RD-28 · Nhãn nút gửi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi'**
+  String get assistantSend;
+
+  /// RD-28 · Bong bóng khi trả lời failed, hết giờ hoặc rỗng (TASK-121 §11 A5).
+  ///
+  /// In vi, this message translates to:
+  /// **'La Cà chưa trả lời được câu này. Bạn thử lại nhé.'**
+  String get assistantReplyFailed;
+
+  /// RD-28k · Dòng phụ khi hết lượt, dưới câu của máy chủ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn vẫn tự sửa lịch trình được.'**
+  String get assistantQuotaHint;
+
+  /// RD-28b · Câu trình đọc màn hình của thẻ nơi đi.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name}. {reason}'**
+  String assistantPlaceSemantics(String name, String reason);
 }
 
 class _AppLocalizationsDelegate
