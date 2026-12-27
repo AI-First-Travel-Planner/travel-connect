@@ -1563,10 +1563,25 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get placeDetailPhone => 'Điện thoại';
+
+  @override
+  String get placeDetailPhoneCopy => 'Chép số điện thoại';
+
+  @override
+  String get placeDetailPhoneCopied => 'Đã chép số điện thoại';
+
+  @override
   String placeDetailKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'lodging': 'Chỗ ở',
       'dining': 'Ăn uống',
+      'restaurant': 'Quán ăn',
+      'cafe': 'Cà phê',
+      'street_food': 'Quán vỉa hè',
+      'seafood': 'Hải sản',
+      'dessert_drinks': 'Kem, chè, đồ uống',
+      'bar': 'Quán bar',
       'beach': 'Bãi biển',
       'spiritual': 'Tâm linh',
       'nature': 'Thiên nhiên',

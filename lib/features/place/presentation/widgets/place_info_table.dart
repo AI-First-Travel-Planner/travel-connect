@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/design_system/tokens/app_colors.dart';
 import '../../../../core/design_system/tokens/app_dimens.dart';
@@ -40,10 +41,18 @@ String formatUpdatedDate(DateTime utc) {
   return formatCalendarDate('${local.year.toString().padLeft(4, '0')}-${two(local.month)}-${two(local.day)}');
 }
 
-/// Nhãn loại ở đầu trang và trên thẻ (§6.3).
+/// Nhãn loại ở đầu trang (TASK-114 §6.3, TASK-119 §6.1). Thẻ nơi gần không có nhãn loại.
 String placeKindLabel(AppLocalizations l10n, PlaceInfo place) => l10n.placeDetailKind(switch (place.kind) {
   PlaceKind.lodging => 'lodging',
-  PlaceKind.dining => 'dining',
+  PlaceKind.dining => switch (place.diningCategory) {
+    DiningCategory.restaurant => 'restaurant',
+    DiningCategory.cafe => 'cafe',
+    DiningCategory.streetFood => 'street_food',
+    DiningCategory.seafood => 'seafood',
+    DiningCategory.dessertDrinks => 'dessert_drinks',
+    DiningCategory.bar => 'bar',
+    null => 'dining',
+  },
   PlaceKind.attraction => switch (place.category) {
     PlaceCategory.beach => 'beach',
     PlaceCategory.templeChurch => 'spiritual',
@@ -57,7 +66,14 @@ String placeKindLabel(AppLocalizations l10n, PlaceInfo place) => l10n.placeDetai
 /// Biểu tượng theo loại cho khung ảnh (chưa có ảnh trong contract, BLOCKERS B-06).
 IconData placeKindIcon(PlaceInfo place) => switch (place.kind) {
   PlaceKind.lodging => AppIcons.bed,
-  PlaceKind.dining => AppIcons.forkKnife,
+  PlaceKind.dining => switch (place.diningCategory) {
+    DiningCategory.restaurant || null => AppIcons.forkKnife,
+    DiningCategory.cafe => AppIcons.coffee,
+    DiningCategory.streetFood => AppIcons.bowlSteam,
+    DiningCategory.seafood => AppIcons.fishSimple,
+    DiningCategory.dessertDrinks => AppIcons.iceCream,
+    DiningCategory.bar => AppIcons.beerStein,
+  },
   PlaceKind.attraction => switch (place.category) {
     PlaceCategory.beach => AppIcons.umbrella,
     PlaceCategory.templeChurch => AppIcons.church,
@@ -67,6 +83,23 @@ IconData placeKindIcon(PlaceInfo place) => switch (place.kind) {
     PlaceCategory.museum || PlaceCategory.bridge || PlaceCategory.landmark || null => AppIcons.bank,
   },
 };
+
+final _mobilePhone = RegExp(r'^\+84([35789]\d{2})(\d{3})(\d{3})$');
+final _hanoiHcmcPhone = RegExp(r'^\+84(2[48])(\d{4})(\d{4})$');
+final _provincePhone = RegExp(r'^\+84(2\d{2})(\d{3})(\d{4})$');
+final _hotline8 = RegExp(r'^(1800|1900)(\d{4})$');
+final _hotline10 = RegExp(r'^(1800|1900)(\d{3})(\d{3})$');
+
+/// Nhóm số điện thoại cho dễ đọc (TASK-119 §6.2). Xét theo thứ tự, luật nào khớp trước thì dùng.
+/// Không khớp luật nào thì trả nguyên chuỗi: không đoán, không thêm hay bỏ chữ số.
+String formatPlacePhone(String phone) {
+  for (final rule in [_mobilePhone, _hanoiHcmcPhone, _provincePhone]) {
+    if (rule.firstMatch(phone) case final m?) return '+84 ${m[1]} ${m[2]} ${m[3]}';
+  }
+  if (_hotline8.firstMatch(phone) case final m?) return '${m[1]} ${m[2]}';
+  if (_hotline10.firstMatch(phone) case final m?) return '${m[1]} ${m[2]} ${m[3]}';
+  return phone;
+}
 
 String _groupThousands(int n) {
   final digits = n.abs().toString();
@@ -80,10 +113,13 @@ String _groupThousands(int n) {
 
 /// Bảng thông tin theo loại nơi (FR-T114-3) và dòng "Chi phí là ước tính" ngay dưới.
 class PlaceInfoTable extends StatelessWidget {
-  const PlaceInfoTable({super.key, required this.place, required this.utcNow});
+  const PlaceInfoTable({super.key, required this.place, required this.utcNow, this.phone});
 
   final PlaceInfo place;
   final DateTime utcNow;
+
+  /// Số điện thoại máy chủ trả (đã cắt khoảng trắng); `null` thì không có dòng Điện thoại (TASK-119 FR-T119-3).
+  final String? phone;
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +137,22 @@ class PlaceInfoTable extends StatelessWidget {
           },
         ),
       _InfoRow(icon: AppIcons.coins, label: _priceLabel(l10n), value: _price(l10n)),
+      if (phone case final number?)
+        _InfoRow(
+          icon: AppIcons.phone,
+          label: l10n.placeDetailPhone,
+          value: formatPlacePhone(number),
+          trailing: IconButton(
+            icon: Icon(
+              AppIcons.copy,
+              size: 20,
+              color: AppColors.textSecondary,
+              semanticLabel: l10n.placeDetailPhoneCopy,
+            ),
+            tooltip: l10n.placeDetailPhoneCopy,
+            onPressed: () => _copyPhone(context, number, l10n.placeDetailPhoneCopied),
+          ),
+        ),
     ];
     final updated = place.price.updatedAt ?? place.updatedAt;
     return Column(
@@ -114,6 +166,19 @@ class PlaceInfoTable extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// Chép chuỗi gốc (không dấu cách) để dán vào trình gọi được ngay. Chép lỗi thì im lặng, không báo đã chép (§7).
+  Future<void> _copyPhone(BuildContext context, String number, String doneMessage) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await Clipboard.setData(ClipboardData(text: number));
+    } on Exception {
+      return;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(doneMessage)));
   }
 
   Widget _hoursRow(AppLocalizations l10n) => switch (place.openingHours.today(utcNow)) {
@@ -171,7 +236,14 @@ class PlaceInfoTable extends StatelessWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.label, required this.value, this.note, this.warn = false});
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.note,
+    this.warn = false,
+    this.trailing,
+  });
 
   final IconData icon;
   final String label;
@@ -179,30 +251,32 @@ class _InfoRow extends StatelessWidget {
   final String? note;
   final bool warn;
 
+  /// Nút ở cuối dòng (TASK-119: sao chép số). Có nút thì chữ nhãn và giá trị gộp thành một nút ngữ nghĩa,
+  /// còn nút vẫn đứng riêng cho trình đọc màn hình. Dòng không có nút giữ cách đọc cũ của TASK-114.
+  final Widget? trailing;
+
   @override
   Widget build(BuildContext context) {
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+        Text(
+          value,
+          style: AppTypography.bodyMd.copyWith(color: warn ? AppColors.onWarningContainer : AppColors.textPrimary),
+        ),
+        if (note != null) Text(note!, style: AppTypography.caption.copyWith(color: AppColors.textMuted)),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: trailing == null ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
           ExcludeSemantics(child: Icon(icon, size: 20, color: AppColors.textSecondary)),
           const SizedBox(width: AppSpace.s3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-                Text(
-                  value,
-                  style: AppTypography.bodyMd.copyWith(
-                    color: warn ? AppColors.onWarningContainer : AppColors.textPrimary,
-                  ),
-                ),
-                if (note != null) Text(note!, style: AppTypography.caption.copyWith(color: AppColors.textMuted)),
-              ],
-            ),
-          ),
+          Expanded(child: trailing == null ? text : MergeSemantics(child: text)),
+          ?trailing,
         ],
       ),
     );

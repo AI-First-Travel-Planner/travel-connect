@@ -47,14 +47,19 @@ ResponseBody _json(Object body, {int status = 200}) => ResponseBody.fromString(
 }
 
 /// Mẫu `…e0101` của `place-api.md` §2.1, §2.2, có thêm field lạ để kiểm bỏ qua an toàn.
-Map<String, Object?> _place({String id = 'p1', String type = 'attraction', String name = 'Chùa Cầu'}) => {
+Map<String, Object?> _place({
+  String id = 'p1',
+  String type = 'attraction',
+  String name = 'Chùa Cầu',
+  String? diningCategory,
+}) => {
   'id': id,
   'destinationId': '01900000-0000-7000-8000-000000000003',
   'type': type,
   'name': name,
   'address': 'Nguyễn Thị Minh Khai, Hội An',
   'category': 'landmark',
-  'diningCategory': null,
+  'diningCategory': diningCategory,
   'coordinates': {'lat': 15.8770, 'lng': 108.3260},
   'interestTags': ['culture_history', 'photography'],
   'dishes': null,
@@ -91,9 +96,9 @@ Map<String, Object?> _place({String id = 'p1', String type = 'attraction', Strin
   'laThem': 1,
 };
 
-Map<String, Object?> _detail(Map<String, Object?> place, {Object? introduction}) => {
+Map<String, Object?> _detail(Map<String, Object?> place, {Object? introduction, Object? phone}) => {
   'success': true,
-  'data': {'place': place, 'introduction': introduction, 'phone': null},
+  'data': {'place': place, 'introduction': introduction, 'phone': phone},
 };
 
 Map<String, Object?> _nearbyPage(List<Object?> data) => {
@@ -178,6 +183,90 @@ void main() {
     expect(detail.place.price.amountVnd, isNull);
     expect(detail.place.price.isKnown, isFalse);
     expect(detail.place.price.updatedAt, isNull);
+  });
+
+  test('TC-T119-1 · mẫu e0109: quán ăn có diningCategory và phone', () async {
+    final (repo, _) = _repo(
+      (_) => _json(_detail(_place(type: 'dining', diningCategory: 'restaurant'), phone: '+842412345678')),
+    );
+
+    final detail = ((await repo.fetchDetail('p1')) as Ok<PlaceDetail>).value;
+
+    expect(detail.place.kind, PlaceKind.dining);
+    expect(detail.place.diningCategory, DiningCategory.restaurant);
+    expect(detail.phone, '+842412345678');
+  });
+
+  test('TC-T119-1 · đủ sáu giá trị diningCategory của contract', () async {
+    const wire = {
+      'restaurant': DiningCategory.restaurant,
+      'cafe': DiningCategory.cafe,
+      'street_food': DiningCategory.streetFood,
+      'seafood': DiningCategory.seafood,
+      'dessert_drinks': DiningCategory.dessertDrinks,
+      'bar': DiningCategory.bar,
+    };
+    for (final entry in wire.entries) {
+      final (repo, _) = _repo((_) => _json(_detail(_place(type: 'dining', diningCategory: entry.key))));
+      final detail = ((await repo.fetchDetail('p1')) as Ok<PlaceDetail>).value;
+      expect(detail.place.diningCategory, entry.value, reason: entry.key);
+    }
+  });
+
+  test('TC-T119-2 · diningCategory lạ: Ok, coi như null', () async {
+    final (repo, _) = _repo((_) => _json(_detail(_place(type: 'dining', diningCategory: 'food_truck'))));
+
+    final result = await repo.fetchDetail('p1');
+
+    expect(result, isA<Ok<PlaceDetail>>());
+    expect((result as Ok<PlaceDetail>).value.place.diningCategory, isNull);
+  });
+
+  test('TC-T119-3 · phản hồi dạng TASK-114 không có hai field: null cả hai', () async {
+    final place = _place(type: 'dining')..remove('diningCategory');
+    final body = {
+      'success': true,
+      'data': {'place': place},
+    };
+    final (repo, _) = _repo((_) => _json(body));
+
+    final detail = ((await repo.fetchDetail('p1')) as Ok<PlaceDetail>).value;
+
+    expect(detail.place.diningCategory, isNull);
+    expect(detail.phone, isNull);
+  });
+
+  test('TC-T119-4 · phone chỉ khoảng trắng là null; có khoảng trắng hai đầu thì cắt', () async {
+    final (blank, _) = _repo((_) => _json(_detail(_place(), phone: '   ')));
+    expect(((await blank.fetchDetail('p1')) as Ok<PlaceDetail>).value.phone, isNull);
+
+    final (padded, _) = _repo((_) => _json(_detail(_place(), phone: ' +842412345678 ')));
+    expect(((await padded.fetchDetail('p1')) as Ok<PlaceDetail>).value.phone, '+842412345678');
+  });
+
+  test('TC-T119-5 · nơi gần quán ăn mang diningCategory', () async {
+    final (repo, _) = _repo(
+      (_) => _json(
+        _nearbyPage([
+          {'place': _place(id: 'a', type: 'dining', diningCategory: 'cafe'), 'distanceMeters': 180},
+          {'place': _place(id: 'b', type: 'dining'), 'distanceMeters': 300},
+        ]),
+      ),
+    );
+
+    final items = ((await repo.fetchNearby('p1', PlaceKind.dining)) as Ok<List<NearbyPlace>>).value;
+
+    expect(items.first.place.diningCategory, DiningCategory.cafe);
+    expect(items.last.place.diningCategory, isNull);
+  });
+
+  test('TC-T119-6 · type attraction mà có diningCategory (sai contract): bỏ qua diningCategory', () async {
+    final (repo, _) = _repo((_) => _json(_detail(_place(diningCategory: 'bar'))));
+
+    final detail = ((await repo.fetchDetail('p1')) as Ok<PlaceDetail>).value;
+
+    expect(detail.place.kind, PlaceKind.attraction);
+    expect(detail.place.diningCategory, isNull);
   });
 
   test('TC-T114-2 · nơi gần: đúng query, giữ thứ tự máy chủ', () async {

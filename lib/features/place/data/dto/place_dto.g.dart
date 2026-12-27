@@ -12,6 +12,7 @@ _PlaceDto _$PlaceDtoFromJson(Map<String, dynamic> json) => _PlaceDto(
   name: json['name'] as String,
   address: json['address'] as String?,
   category: json['category'] as String?,
+  diningCategory: json['diningCategory'] as String?,
   coordinates: json['coordinates'] == null
       ? null
       : CoordinatesDto.fromJson(json['coordinates'] as Map<String, dynamic>),
@@ -30,6 +31,7 @@ Map<String, dynamic> _$PlaceDtoToJson(_PlaceDto instance) => <String, dynamic>{
   'name': instance.name,
   'address': instance.address,
   'category': instance.category,
+  'diningCategory': instance.diningCategory,
   'coordinates': instance.coordinates,
   'dishes': instance.dishes,
   'openingHours': instance.openingHours,
@@ -117,11 +119,13 @@ _PlaceDetailDto _$PlaceDetailDtoFromJson(Map<String, dynamic> json) => _PlaceDet
   introduction: json['introduction'] == null
       ? null
       : IntroductionDto.fromJson(json['introduction'] as Map<String, dynamic>),
+  phone: json['phone'] as String?,
 );
 
 Map<String, dynamic> _$PlaceDetailDtoToJson(_PlaceDetailDto instance) => <String, dynamic>{
   'place': instance.place,
   'introduction': instance.introduction,
+  'phone': instance.phone,
 };
 
 _NearbyPlaceDto _$NearbyPlaceDtoFromJson(Map<String, dynamic> json) => _NearbyPlaceDto(

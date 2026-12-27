@@ -1015,6 +1015,12 @@
   "@placeDetailCostNote": {"description": "RD-06 · Dòng nhỏ dưới bảng thông tin.", "placeholders": {"date": {"type": "String", "example": "25/12/2026"}}},
   "placeDetailNearbySemantics": "{name}, cách {distance}",
   "@placeDetailNearbySemantics": {"description": "RD-06d · Câu trình đọc màn hình của một thẻ nơi gần.", "placeholders": {"name": {"type": "String"}, "distance": {"type": "String", "example": "180 m"}}},
-  "placeDetailKind": "{kind, select, lodging{Chỗ ở} dining{Ăn uống} beach{Bãi biển} spiritual{Tâm linh} nature{Thiên nhiên} shopping{Mua sắm} entertainment{Giải trí} other{Điểm đến}}",
+  "placeDetailPhone": "Điện thoại",
+  "@placeDetailPhone": {"description": "RD-06 · Nhãn dòng số điện thoại (TASK-119)."},
+  "placeDetailPhoneCopy": "Chép số điện thoại",
+  "@placeDetailPhoneCopy": {"description": "RD-06 · Tooltip và nhãn đọc của nút chép số điện thoại (TASK-119)."},
+  "placeDetailPhoneCopied": "Đã chép số điện thoại",
+  "@placeDetailPhoneCopied": {"description": "RD-06 · Snackbar sau khi chép số điện thoại (TASK-119)."},
+  "placeDetailKind": "{kind, select, lodging{Chỗ ở} dining{Ăn uống} restaurant{Quán ăn} cafe{Cà phê} street_food{Quán vỉa hè} seafood{Hải sản} dessert_drinks{Kem, chè, đồ uống} bar{Quán bar} beach{Bãi biển} spiritual{Tâm linh} nature{Thiên nhiên} shopping{Mua sắm} entertainment{Giải trí} other{Điểm đến}}",
   "@placeDetailKind": {"description": "RD-06 · Nhãn loại nơi ở đầu trang (TASK-114 §6.3).", "placeholders": {"kind": {"type": "String"}}}
 }

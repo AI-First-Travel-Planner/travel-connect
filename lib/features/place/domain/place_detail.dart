@@ -15,6 +15,9 @@ enum PlaceKind {
 /// Loại nơi tham quan để chọn nhãn (`place-api.md` v0.2 §3.1 `category`).
 enum PlaceCategory { beach, museum, templeChurch, parkNature, marketShopping, bridge, entertainment, landmark }
 
+/// Loại quán ăn (`place-api.md` v0.4 §3.1 `diningCategory`, CR-014 §5.1). Chỉ có ở nơi `dining`.
+enum DiningCategory { restaurant, cafe, streetFood, seafood, dessertDrinks, bar }
+
 /// Đơn vị giá (`PlacePrice.unit`).
 enum PriceUnit { perPerson, perRoomNight }
 
@@ -135,6 +138,7 @@ class PlaceInfo {
     required this.rating,
     required this.ratingCount,
     required this.updatedAt,
+    this.diningCategory,
   });
 
   final String id;
@@ -144,6 +148,9 @@ class PlaceInfo {
 
   /// Chỉ nơi tham quan; giá trị app chưa biết thì là `null`.
   final PlaceCategory? category;
+
+  /// Chỉ quán ăn; vắng, lạ, hoặc nơi không phải `dining` thì là `null` (nhãn và biểu tượng chung).
+  final DiningCategory? diningCategory;
   final PlaceCoordinates? coordinates;
 
   /// Chỉ quán ăn.
@@ -157,11 +164,13 @@ class PlaceInfo {
 }
 
 /// Trang chi tiết (`PlaceDetail`, §3.5). [introduction] là chữ của bài giới thiệu, `null` thì ẩn phần đó.
+/// [phone] là chuỗi máy chủ trả đã cắt khoảng trắng hai đầu; `null` thì ẩn dòng Điện thoại.
 @immutable
 class PlaceDetail {
-  const PlaceDetail({required this.place, this.introduction});
+  const PlaceDetail({required this.place, this.introduction, this.phone});
   final PlaceInfo place;
   final String? introduction;
+  final String? phone;
 }
 
 /// Một nơi gần (`NearbyPlace`, §3.6). Khoảng cách đường chim bay, mét.

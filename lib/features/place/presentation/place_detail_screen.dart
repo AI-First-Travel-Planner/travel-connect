@@ -151,7 +151,7 @@ class _Body extends StatelessWidget {
         const SizedBox(height: AppSpace.s3),
         Padding(
           padding: gutter,
-          child: PlaceInfoTable(place: place, utcNow: utcNow),
+          child: PlaceInfoTable(place: place, utcNow: utcNow, phone: detail.phone),
         ),
         const SizedBox(height: AppSpace.s2),
         _MapSection(coordinates: place.coordinates),
