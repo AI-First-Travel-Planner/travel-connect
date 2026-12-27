@@ -44,7 +44,7 @@
 - [x] **F-24** Xem lịch từng ngày · Must · TASK-051, 052
 - [x] **F-25** Sửa hoạt động: thêm, xoá, đổi giờ, chuyển ngày, cố định, hoàn tác · Must · TASK-028, 032, 120 · ảnh bìa thẻ RD-57 ở TASK-142 (đã viết phiếu) · còn: đổi thứ tự chờ CQ-IT-03, menu giữ lâu RD-63i chưa có phiếu
 - [ ] **F-26** Quản lý ngày: thêm, chuyển, xoá ngày · Should · Chưa có phiếu
-- [ ] **F-27** Gợi ý chưa xếp giờ, kéo vào ngày · Must · TASK-088 (phiếu nháp, chưa code)
+- [ ] **F-27** Gợi ý chưa xếp giờ, kéo vào ngày · Must · TASK-088 (đã code, chờ review và merge)
 - [ ] **F-28** Dự phòng, ghi chú, ngân sách từng hoạt động · Could · Giao diện có (TASK-029); chờ backend (B-13)
 - [ ] **F-29** Đổi quán ăn hoặc chỗ ở trong 3 lựa chọn · Should · Mới xem được (TASK-096); chưa đổi được
 - [ ] **F-30** Thêm vào lịch · Must · Đã có: tìm nơi, quán, chỗ ở (TASK-032), nhập thủ công (TASK-033; staging chưa có route, B-20). Chưa có: ghim vị trí (TASK-107), tour
