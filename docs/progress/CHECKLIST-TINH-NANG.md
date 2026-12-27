@@ -52,9 +52,9 @@
 - [ ] **F-32** Thêm chặng tự nhập (bay, xe khách, tàu) · Should · TASK-030 (chưa code)
 - [x] **F-33** Chi phí ước tính · Must · TASK-095, 097 · chi tiết từng khoản chờ backend (B-18)
 - [x] **F-34** Tối ưu lịch trình · Should · TASK-123 (Sắp lại điểm dừng, Hoàn tác) · Gần hơn, Rẻ hơn chờ backend (B-25)
-- [ ] **F-35** Bản đồ chuyến đi · Must · TASK-031, 086 đã vào `main` (#114); TASK-143 (giao diện mới, chế độ tối) phiếu nháp; TASK-087 chưa code; kiểm trên máy thật, Data safety chờ B-26
+- [ ] **F-35** Bản đồ chuyến đi · Must · TASK-031, 086 đã vào `main` (#114); TASK-087 chưa code; kiểm trên máy thật, Data safety chờ B-26
 - [ ] **F-36** Tour: danh sách, chi tiết, thêm vào lịch · Could · TASK-034 (chưa code)
-- [ ] **F-37** Trợ lý La Cà · Should · hỏi đáp (TASK-121), đề xuất sửa lịch Đồng ý, Giữ nguyên (TASK-122) xong; Hoàn tác TASK-124 chưa code; lưu cuộc trò chuyện, gửi ảnh chờ backend (B-24)
+- [ ] **F-37** Trợ lý La Cà · Should · hỏi đáp (TASK-121), đề xuất sửa lịch Đồng ý, Giữ nguyên (TASK-122), Hoàn tác (TASK-124) xong; lưu cuộc trò chuyện, gửi ảnh chờ backend (B-24)
 - [ ] **F-38** Ghi nhớ sở thích của La Cà · Could · Chưa có phiếu
 
 ## 4. Chuyến đi và đi cùng nhau (FL-40 đến FL-57)
@@ -142,7 +142,7 @@
 | RD-63 | Lịch từng ngày, tuỳ chỉnh | [x] | Một phần | Đọc và ghi `PUT activities` nối; sửa trong RD-57 (TASK-120); quản lý ngày chưa có phiếu |
 | RD-64 | Chi phí ước tính | [x] | Đủ | TASK-095; chi tiết từng khoản chờ B-18 |
 | RD-65 | Tối ưu lịch trình | [x] | Một phần | Sắp lại điểm dừng: xem trước `optimizations`, áp dụng `PUT activities`, Hoàn tác (TASK-123); Gần hơn, Rẻ hơn chờ B-25 |
-| RD-28 | Trợ lý AI | [ ] | — | Hỏi đáp nối staging (TASK-121); đề xuất sửa lịch, Đồng ý, Giữ nguyên (TASK-122); Hoàn tác ở TASK-124 |
+| RD-28 | Trợ lý AI | [ ] | — | Hỏi đáp nối staging (TASK-121); đề xuất sửa lịch, Đồng ý, Giữ nguyên (TASK-122); Hoàn tác (TASK-124) |
 
 ### Chuyến đi
 

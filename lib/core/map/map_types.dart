@@ -26,6 +26,8 @@ class MapPin {
     required this.title,
     required this.colorIndex,
     this.selected = false,
+    this.calloutSubtitle,
+    this.calloutMeta,
   });
 
   final String id;
@@ -35,6 +37,16 @@ class MapPin {
   final int colorIndex;
   final bool selected;
 
+  /// Dòng địa chỉ của thẻ nổi trên ghim đang chọn (TASK-143).
+  final String? calloutSubtitle;
+
+  /// Dòng "Ngày {n} · {thứ, ngày}" của thẻ nổi.
+  final String? calloutMeta;
+
+  /// Thẻ nổi chỉ có ở ghim đang chọn và đủ cả hai dòng chữ.
+  bool get hasCallout =>
+      selected && calloutSubtitle != null && calloutMeta != null;
+
   @override
   bool operator ==(Object other) =>
       other is MapPin &&
@@ -43,11 +55,21 @@ class MapPin {
       other.label == label &&
       other.title == title &&
       other.colorIndex == colorIndex &&
-      other.selected == selected;
+      other.selected == selected &&
+      other.calloutSubtitle == calloutSubtitle &&
+      other.calloutMeta == calloutMeta;
 
   @override
-  int get hashCode =>
-      Object.hash(id, position, label, title, colorIndex, selected);
+  int get hashCode => Object.hash(
+    id,
+    position,
+    label,
+    title,
+    colorIndex,
+    selected,
+    calloutSubtitle,
+    calloutMeta,
+  );
 }
 
 /// Một tuyến nối các điểm, nét liền cùng màu ngày.

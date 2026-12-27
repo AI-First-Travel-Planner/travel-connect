@@ -10,15 +10,26 @@ import 'package:travel_connect/core/map/map_probe.dart';
 class RecordingMapController implements AppMapController {
   final List<List<MapLatLng>> fitAllCalls = [];
 
+  /// Vùng không bị che đã truyền cho từng lần hỏi `isVisible`, `ensureVisible` (TASK-143 TC-10).
+  final List<MapInsets> isVisibleInsets = [];
+  final List<MapInsets> ensureInsets = [];
+
+  /// Kết quả trả về cho `isVisible`.
+  bool visible = true;
+
   @override
   Future<void> fitAll(List<MapLatLng> points, MapInsets insets) async =>
       fitAllCalls.add(points);
 
   @override
-  Future<bool> isVisible(MapLatLng point, MapInsets insets) async => true;
+  Future<bool> isVisible(MapLatLng point, MapInsets insets) async {
+    isVisibleInsets.add(insets);
+    return visible;
+  }
 
   @override
-  Future<void> ensureVisible(MapLatLng point, MapInsets insets) async {}
+  Future<void> ensureVisible(MapLatLng point, MapInsets insets) async =>
+      ensureInsets.add(insets);
 }
 
 /// Thay `appMapBuilderProvider` và `mapKeyProbeProvider`. `mounts` đếm số lần dựng mới,

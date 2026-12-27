@@ -136,7 +136,7 @@ class ItineraryActivity {
   final bool isPinned;
   final List<ActivityWarning> warnings;
 
-  /// Người dùng đã sửa tay hoạt động này (§3.4); vắng là `false`. Chỉ gửi lại khi Hoàn tác sau tối ưu (TASK-123).
+  /// Người dùng đã sửa tay hoạt động này (§3.4); vắng là `false`. Chỉ gửi lại khi Hoàn tác đề xuất (TASK-124) hoặc Hoàn tác sau tối ưu (TASK-123).
   final bool isManuallyEdited;
   final ActivityPlace? backup;
   final String? note;

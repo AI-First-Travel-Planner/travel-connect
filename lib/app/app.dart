@@ -16,7 +16,6 @@ import '../core/l10n/l10n_context.dart';
 import '../core/l10n/strings.dart';
 import '../core/design_system/app_palette_host.dart';
 import '../core/design_system/app_theme.dart';
-import '../core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/domain/auth_repository.dart';
 import '../core/result/failure.dart';
@@ -116,7 +115,6 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
 
   Future<void> _prepare() async {
     if (widget.launch != null) {
-      AppColors.apply(_launch.darkMode ? Brightness.dark : Brightness.light);
       _stage = _resolve(_launch);
       if (_stage == _Stage.home) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -133,7 +131,6 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
       launch.onboarded = true;
       persistence.save(launch);
     }
-    AppColors.apply(launch.darkMode ? Brightness.dark : Brightness.light);
     setState(() {
       _persistence = persistence;
       _launch = launch;

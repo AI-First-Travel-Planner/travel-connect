@@ -1,3 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../result/failure.dart';
 
 // Đề xuất sửa lịch của La Cà (`assistant-api.md` v0.2 §3.4) và cổng áp dụng (TASK-122 FR-T122-1, FR-T122-3).
@@ -166,9 +168,57 @@ class ChangeProposal {
   bool get touchesActivities => changes.any((c) => c.kind.touchesActivities);
 }
 
-/// Dấu của một lần áp dụng thành công. Lớp con ở feature `itinerary` giữ phần nội bộ; TASK-124 thêm phần Hoàn tác.
+/// Dấu của một lần áp dụng thành công. Lớp con ở feature `itinerary` giữ bản trước để Hoàn tác (TASK-124 FR-T124-2).
 abstract class AppliedProposalHandle {
   const AppliedProposalHandle();
+
+  /// Hạn bấm "Hoàn tác"; `null` là không có Hoàn tác (không có bản trước, hoặc kết luận qua đối chiếu).
+  DateTime? get undoUntil => null;
+}
+
+/// Thời gian cho Hoàn tác sau khi áp (`PRD.md:431`).
+const proposalUndoWindow = Duration(seconds: 5);
+
+/// Đồng hồ của Hoàn tác đề xuất, dùng chung cho feature `itinerary` và RD-28; test override (FR-T124-4).
+final proposalClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Kết quả "Hoàn tác" (FR-T124-4).
+sealed class ProposalUndoResult {
+  const ProposalUndoResult();
+}
+
+/// Lịch đã về như trước khi áp.
+final class ProposalUndone extends ProposalUndoResult {
+  const ProposalUndone();
+}
+
+/// `409 ITINERARY_VERSION_CONFLICT`: lịch đã bị sửa sau khi áp; đã đọc lại.
+final class ProposalUndoConflict extends ProposalUndoResult {
+  const ProposalUndoConflict();
+}
+
+/// 4xx khác: máy chủ không nhận thân Hoàn tác. Handle đã kết thúc.
+final class ProposalUndoRejected extends ProposalUndoResult {
+  const ProposalUndoRejected(this.failure);
+
+  final Failure failure;
+}
+
+/// Quá hạn, không có bản trước, hoặc handle đã kết thúc: không gửi gì.
+final class ProposalUndoExpired extends ProposalUndoResult {
+  const ProposalUndoExpired();
+}
+
+/// Lịch đang được lưu dở; chưa gửi gì, Hoàn tác lại được.
+final class ProposalUndoBusy extends ProposalUndoResult {
+  const ProposalUndoBusy();
+}
+
+/// Mất mạng, 5xx: chưa rõ kết quả, Hoàn tác lại được nếu còn hạn.
+final class ProposalUndoFailed extends ProposalUndoResult {
+  const ProposalUndoFailed(this.failure);
+
+  final Failure failure;
 }
 
 /// Kết quả "Đồng ý" (FR-T122-3).
@@ -208,4 +258,7 @@ final class ProposalFailed extends ProposalApplyResult {
 /// Cổng áp đề xuất vào lịch của một chuyến. Phần thực hiện ở feature `itinerary`.
 abstract interface class ProposalApplier {
   Future<ProposalApplyResult> apply(ChangeProposal proposal);
+
+  /// Gửi lại lịch trước lần áp của [handle] (TASK-124 FR-T124-4).
+  Future<ProposalUndoResult> undo(AppliedProposalHandle handle);
 }

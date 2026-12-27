@@ -219,4 +219,15 @@ void main() {
       expect(await dead.check(_secret), MapKeyStatus.unavailable);
     },
   );
+
+  // TASK-143 · TC-01: địa chỉ kiểu bản đồ theo công tắc tối.
+  test('vietmapStyleUrl: kiểu sáng tm, kiểu tối dm, cùng khoá', () {
+    final light = vietmapStyleUrl('k');
+    final dark = vietmapStyleUrl('k', dark: true);
+    expect(light, contains('/styles/tm/style.json'));
+    expect(dark, contains('/styles/dm/style.json'));
+    expect(light, contains('apikey=k'));
+    expect(dark, contains('apikey=k'));
+    expect(vietmapStyleUrl('k', dark: false), light);
+  });
 }

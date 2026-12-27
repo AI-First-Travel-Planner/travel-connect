@@ -16,14 +16,16 @@ enum MapKeyStatus {
 
 typedef MapKeyProber = Future<MapKeyStatus> Function(String key);
 
-/// Địa chỉ kiểu bản đồ Vietmap. `{key}` được thay bằng khoá `public tile`. Hằng số duy nhất chứa địa chỉ này.
-const vietmapStyleUrlTemplate =
-    'https://maps.vietmap.vn/maps/styles/tm/style.json?apikey={key}';
+const _vietmapStyleBase = 'https://maps.vietmap.vn/maps/styles/';
 
-String vietmapStyleUrl(String key) => vietmapStyleUrlTemplate.replaceFirst(
-  '{key}',
-  Uri.encodeQueryComponent(key),
-);
+/// Địa chỉ kiểu bản đồ sáng Vietmap (`tm`). `{key}` được thay bằng khoá `public tile`. Bước kiểm khoá luôn dùng kiểu này.
+const vietmapStyleUrlTemplate =
+    '${_vietmapStyleBase}tm/style.json?apikey={key}';
+
+/// Địa chỉ kiểu bản đồ theo công tắc tối: `tm` khi sáng, `dm` ("SEA Map Dark", kiểm 27/12/2026) khi tối.
+/// Hai hằng số này là nơi duy nhất chứa địa chỉ kiểu.
+String vietmapStyleUrl(String key, {bool dark = false}) =>
+    '$_vietmapStyleBase${dark ? 'dm' : 'tm'}/style.json?apikey=${Uri.encodeQueryComponent(key)}';
 
 /// Ô cố định dùng để thử khoá.
 const _probeTile = (z: 5, x: 25, y: 14);
