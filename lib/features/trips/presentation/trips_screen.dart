@@ -32,6 +32,7 @@ import 'rd13_polls_tab.dart';
 import 'rd13_shell.dart';
 import 'rd13_style.dart';
 import 'rd14_sheets.dart';
+import 'rd16_table_screen.dart';
 
 class TripsScreen extends StatefulWidget {
   const TripsScreen({super.key});
@@ -610,7 +611,7 @@ class _ManageScreenState extends State<_ManageScreen> {
           _RowBox(
             children: [
               _ManageRow(icon: Icons.video_file_outlined, label: L10n.rd11Recap, onTap: () {}, connector: L10n.rd11PendingConnector),
-              _ManageRow(icon: Icons.file_download_outlined, label: L10n.rd11ExportItinerary, onTap: () {}, connector: L10n.rd11PendingConnector),
+              _ManageRow(icon: Icons.file_download_outlined, label: L10n.rd11ExportItinerary, onTap: () => Rd16Flow.openChoice(context: context, trip: trip)),
             ],
           ),
         ],
