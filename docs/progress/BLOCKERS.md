@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-26 | DEC | 27/12 | TASK-031 merge không qua K2 (Sang chốt 27/12): chưa kiểm trên máy thật `apikey=` ở `Log.i`/`Log.w`, tên máy chủ SDK, ô https, tuyến sau chế độ máy bay | Khai Data safety, phát hành Play | Sang | Mở · journal `2026-12-26-task-031-trien-khai.md` |
 | B-25 | EXT | 27/12 | Staging tối ưu (`itinerary-api` §2.10) chỉ có `less_travel_time`: chưa có "Gần hơn" đổi quán, "Rẻ hơn", tiền đi lại nội thành. Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md` mục E | Gần hơn, Rẻ hơn ở RD-65 (TASK-123); "Nhờ AI tiết kiệm hơn" ở RD-64 | Sang + Backend | Mở · chờ Sang duyệt handoff |
 | B-24 | EXT | 27/12 | Staging chưa lưu cuộc trò chuyện La Cà, chưa nhận ảnh, còn hạn mức lượt mà PRD đã bỏ (FR-LT-39). Handoff: `cr-drafts/HANDOFF-backend-tro-ly.md` | RD-28i, 28c ở TASK-121 | Sang + Backend | Mở · chờ Sang duyệt handoff |
 | B-23 | DEC | 26/12 | RD-06 (TASK-114) ẩn ba liên kết ngoài (Chỉ đường, trang nhà cung cấp, nguồn bài giới thiệu) và chưa có bản đồ nhỏ; cần phiếu `url_launcher` (Sang duyệt package) và phiếu ghim Mapbox | Liên kết ngoài, bản đồ ở RD-06 | Sang | Mở · Sang chốt 26/12, journal `2026-12-26-task-114-chi-tiet-dia-diem.md` |
