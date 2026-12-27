@@ -28,6 +28,7 @@ import '../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../state/trip_deletion_controller.dart';
+import 'reopen_options_screen.dart';
 
 class TripsScreen extends ConsumerStatefulWidget {
   const TripsScreen({super.key, this.today});
@@ -173,6 +174,9 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       _push(PlanningScreen(draft: job.draft, existingJob: job));
     } else if (trip != null && state.results?.trip.id == trip.id) {
       _push(OptionsScreen(job: state.results!));
+    } else if (row.scheduleStatus == ScheduleStatus.optionsReady) {
+      // Phiên không còn `results` nhưng máy chủ còn phương án chờ chọn: mở lại RD-62 theo `planning.jobId` (BUG-029).
+      _push(ReopenOptionsScreen(tripId: row.id, title: row.title));
     } else if (_range(row) == null) {
       _push(const TripInfoScreen());
     } else {
