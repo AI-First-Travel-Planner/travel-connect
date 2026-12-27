@@ -10,6 +10,9 @@ import 'package:travel_connect/core/shared/community/state/community_providers.d
 class FakeCommunityNavigator implements CommunityNavigator {
   final calls = <String>[];
 
+  /// `placeId` của mỗi lần [openPlace], theo thứ tự.
+  final placeIds = <String>[];
+
   Future<void> _log(String call) async => calls.add(call);
 
   @override
@@ -30,7 +33,10 @@ class FakeCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openCreateTrip(BuildContext context) => _log('create-trip');
   @override
-  Future<void> openPlace(BuildContext context, {required String placeId, required String name}) => _log('place:$name');
+  Future<void> openPlace(BuildContext context, {required String placeId, required String name}) {
+    placeIds.add(placeId);
+    return _log('place:$name');
+  }
   @override
   Future<void> openExploreMap(BuildContext context) => _log('map');
   @override

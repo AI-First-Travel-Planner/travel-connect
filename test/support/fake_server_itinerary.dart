@@ -134,11 +134,12 @@ ItineraryActivity serverActivity(
   int end, {
   int day = 1,
   PlaceOrigin origin = PlaceOrigin.catalog,
+  ActivityKind kind = ActivityKind.attraction,
 }) => ItineraryActivity(
   id: id,
   version: 5,
   position: 1,
-  kind: ActivityKind.attraction,
+  kind: kind,
   date: DateTime(2026, 12, day),
   startTime: start,
   endTime: end,
@@ -146,7 +147,7 @@ ItineraryActivity serverActivity(
   place: ActivityPlace(
     id: 'p-$id',
     origin: origin,
-    type: ActivityKind.attraction,
+    type: kind,
     name: name,
     destinationId: 'd-1',
     openingHours: OpeningHours(
@@ -163,7 +164,8 @@ ItineraryActivity serverActivity(
 );
 
 /// Lịch v5, 3 ngày: ngày 1 có A "Bảo tàng" 09:00–11:00 và B "Chợ Hàn" 13:00–14:00; ngày 2, 3 trống.
-Itinerary serverItinerary({PlaceOrigin origin = PlaceOrigin.catalog}) => Itinerary(
+Itinerary serverItinerary({PlaceOrigin origin = PlaceOrigin.catalog, ActivityKind kind = ActivityKind.attraction}) =>
+    Itinerary(
   tripId: 'trip-1',
   version: 5,
   days: [
@@ -175,7 +177,7 @@ Itinerary serverItinerary({PlaceOrigin origin = PlaceOrigin.catalog}) => Itinera
         activities: d == 1
             ? [
                 serverActivity('a', 'Bảo tàng', 540, 660),
-                serverActivity('b', 'Chợ Hàn', 780, 840, origin: origin),
+                serverActivity('b', 'Chợ Hàn', 780, 840, origin: origin, kind: kind),
               ]
             : const [],
         legs: const [],

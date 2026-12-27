@@ -9,6 +9,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_expense/domain/trip_expense.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -711,100 +712,117 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
-class _PlaceCard extends StatelessWidget {
+class _PlaceCard extends ConsumerWidget {
   const _PlaceCard({required this.activity, required this.city});
 
   final ItineraryActivity activity;
   final String? city;
 
+  /// Chạm thẻ mở RD-06 chỉ với nơi có trong kho địa điểm; tour mở RD-19, chưa dựng
+  /// (journal 2026-12-27-rd57-cham-the-mo-rd06, AC-1 → AC-3).
+  bool get _opensPlace => activity.place.origin == PlaceOrigin.catalog && activity.kind != ActivityKind.tour;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final place = activity.place;
     final periods = place.openingHours.periodsOn(activity.date);
     final rating = place.rating;
+    final opens = _opensPlace;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Icon(_kindIcon(place.type == ActivityKind.unknown ? activity.kind : place.type),
-                      color: AppColors.primary, size: 28),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
+      child: Semantics(
+        button: opens,
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: opens
+                ? () => ref.read(communityNavigatorProvider).openPlace(context, placeId: place.id, name: place.name)
+                : null,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(place.name, style: AppTypography.titleMd),
-                      if (city != null && city!.isNotEmpty)
-                        Text(city!, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                      const SizedBox(height: 4),
-                      if (rating == null)
-                        Text(L10n.activityRatingUnknown, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary))
-                      else
-                        Row(
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryContainer,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                        child: Icon(_kindIcon(place.type == ActivityKind.unknown ? activity.kind : place.type),
+                            color: AppColors.primary, size: 28),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.star_rounded, size: 18, color: AppColors.warning),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                place.ratingCount == null
-                                    ? rating.toStringAsFixed(1)
-                                    : '${rating.toStringAsFixed(1)} (${_thousands(place.ratingCount!)})',
-                                style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600),
+                            Text(place.name, style: AppTypography.titleMd),
+                            if (city != null && city!.isNotEmpty)
+                              Text(city!, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                            const SizedBox(height: 4),
+                            if (rating == null)
+                              Text(L10n.activityRatingUnknown, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary))
+                            else
+                              Row(
+                                children: [
+                                  Icon(Icons.star_rounded, size: 18, color: AppColors.warning),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      place.ratingCount == null
+                                          ? rating.toStringAsFixed(1)
+                                          : '${rating.toStringAsFixed(1)} (${_thousands(place.ratingCount!)})',
+                                      style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
                           ],
                         ),
+                      ),
                     ],
                   ),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.schedule, size: 20, color: AppColors.textSecondary),
-                const SizedBox(width: 8),
-                if (periods == null)
-                  Expanded(
-                    child: Text(L10n.activityOpeningUnknown, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                  )
-                else ...[
-                  Expanded(
-                    child: Text(
-                      L10n.activityOpeningOn(weekdayShort(activity.date)),
-                      style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      periods.isEmpty
-                          ? L10n.activityClosed
-                          : periods.map((p) => '${clock(p.open)}–${clock(p.close)}').join(', '),
-                      textAlign: TextAlign.end,
-                      style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
-                    ),
+                  const Divider(height: 24),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.schedule, size: 20, color: AppColors.textSecondary),
+                      const SizedBox(width: 8),
+                      if (periods == null)
+                        Expanded(
+                          child: Text(L10n.activityOpeningUnknown, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                        )
+                      else ...[
+                        Expanded(
+                          child: Text(
+                            L10n.activityOpeningOn(weekdayShort(activity.date)),
+                            style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            periods.isEmpty
+                                ? L10n.activityClosed
+                                : periods.map((p) => '${clock(p.open)}–${clock(p.close)}').join(', '),
+                            textAlign: TextAlign.end,
+                            style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
-              ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );
