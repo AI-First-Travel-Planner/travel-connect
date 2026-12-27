@@ -56,7 +56,7 @@ Map<String, dynamic> _message({
   String status = 'completed',
   String? text = 'Cuối năm hợp đi ba nơi này.',
   List<Map<String, dynamic>> places = const [],
-  Map<String, dynamic>? proposal,
+  Object? proposal,
   String? unsupportedReason,
 }) => {
   'success': true,
@@ -219,6 +219,17 @@ void main() {
         _proposal()..['baseVersion'] = 'bảy',
         _proposal(startTime: '8 giờ'),
       ]) {
+        final (repo, _) = _repo((_) => _json(_message(text: 'Có chữ', proposal: broken)));
+
+        final reply = ((await repo.fetchReply('m1')) as Ok<AssistantReply>).value;
+
+        expect(reply.proposal, isNull);
+        expect(reply.text, 'Có chữ');
+      }
+    });
+
+    test('proposal không phải object (chuỗi, mảng) thì chỉ bỏ đề xuất, câu trả lời vẫn đọc được', () async {
+      for (final broken in <Object>['đề xuất', <Object>[]]) {
         final (repo, _) = _repo((_) => _json(_message(text: 'Có chữ', proposal: broken)));
 
         final reply = ((await repo.fetchReply('m1')) as Ok<AssistantReply>).value;

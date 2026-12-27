@@ -49,7 +49,7 @@ abstract class AssistantMessageDto with _$AssistantMessageDto {
     String? unsupportedReason,
     String? text,
     @Default(<PlaceSuggestionDto>[]) List<PlaceSuggestionDto> placeSuggestions,
-    Map<String, dynamic>? proposal,
+    Object? proposal,
   }) = _AssistantMessageDto;
   factory AssistantMessageDto.fromJson(Map<String, dynamic> json) => _$AssistantMessageDtoFromJson(json);
 }
@@ -155,8 +155,9 @@ extension AssistantMessageDtoMapper on AssistantMessageDto {
 
 /// Đọc `proposal`; thiếu field bắt buộc, `kind` hay bữa lạ, giờ hay ngày sai dạng, sai kiểu ⇒ `null` (FR-T122-1):
 /// không áp một đề xuất đọc thiếu.
-ChangeProposal? _readProposal(Map<String, dynamic>? json) {
-  if (json == null) return null;
+ChangeProposal? _readProposal(Object? json) {
+  // Không phải object (chuỗi, mảng): chỉ bỏ đề xuất, câu trả lời vẫn đọc được.
+  if (json is! Map<String, dynamic>) return null;
   try {
     return ChangeProposalDto.fromJson(json).toDomain();
   } on FormatException {

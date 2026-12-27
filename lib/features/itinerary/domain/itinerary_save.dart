@@ -160,7 +160,8 @@ class ItinerarySaveDraft {
   );
 
   /// [current] đã mang đúng nội dung bản nháp chưa, để kết luận một lần gửi chưa rõ kết quả (TASK-120 §6 luật 5).
-  /// Dòng mới (`id = null`) đối chiếu theo nơi, ngày và giờ vì máy chủ cấp `id` khi lưu.
+  /// Dòng có `id` đối chiếu cả nơi: đề xuất đổi nơi giữ `id` (TASK-122, Sang chốt 27/12). Dòng mới (`id = null`)
+  /// đối chiếu theo nơi, ngày và giờ vì máy chủ cấp `id` khi lưu.
   bool isReflectedIn(Itinerary current) {
     final left = {
       for (final day in current.days)
@@ -172,7 +173,7 @@ class ItinerarySaveDraft {
     for (final day in days) {
       for (final a in day.activities.where((a) => a.id != null)) {
         final hit = left.remove(a.id);
-        if (hit == null || !matches(hit, day.date, a)) return false;
+        if (hit == null || hit.activity.place.id != a.placeId || !matches(hit, day.date, a)) return false;
       }
     }
     for (final day in days) {

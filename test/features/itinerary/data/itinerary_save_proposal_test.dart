@@ -128,4 +128,28 @@ void main() {
 
     expect(ItinerarySaveDraft.fromProposal(proposal).isReflectedIn(base), isTrue);
   });
+
+  test('isReflectedIn: hoạt động cùng id, ngày, giờ mà khác nơi (đề xuất đổi nơi chưa lưu) → false (Sang chốt 27/12)', () {
+    final base = serverItinerary();
+    final replaced = ItinerarySaveDraft(
+      version: base.version,
+      days: [
+        for (final day in base.days)
+          DraftDay(
+            date: day.date,
+            activities: [
+              for (final a in day.activities)
+                DraftActivity(
+                  id: a.id,
+                  placeId: a.id == 'b' ? 'p-khac' : a.place.id,
+                  startTime: a.startTime,
+                  endTime: a.endTime,
+                ),
+            ],
+          ),
+      ],
+    );
+
+    expect(replaced.isReflectedIn(base), isFalse);
+  });
 }

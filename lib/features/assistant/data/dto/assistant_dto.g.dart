@@ -74,7 +74,7 @@ _AssistantMessageDto _$AssistantMessageDtoFromJson(Map<String, dynamic> json) =>
               )
               .toList() ??
           const <PlaceSuggestionDto>[],
-      proposal: json['proposal'] as Map<String, dynamic>?,
+      proposal: json['proposal'],
     );
 
 Map<String, dynamic> _$AssistantMessageDtoToJson(

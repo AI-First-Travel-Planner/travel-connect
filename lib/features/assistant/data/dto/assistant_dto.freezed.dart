@@ -1156,7 +1156,7 @@ $SuggestedPlaceDtoCopyWith<$Res>? get place {
 /// @nodoc
 mixin _$AssistantMessageDto {
 
- String get id; String get conversationId; String get status; String? get unsupportedReason; String? get text; List<PlaceSuggestionDto> get placeSuggestions; Map<String, dynamic>? get proposal;
+ String get id; String get conversationId; String get status; String? get unsupportedReason; String? get text; List<PlaceSuggestionDto> get placeSuggestions; Object? get proposal;
 /// Create a copy of AssistantMessageDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1194,7 +1194,7 @@ abstract mixin class $AssistantMessageDtoCopyWith<$Res>  {
   factory $AssistantMessageDtoCopyWith(AssistantMessageDto value, $Res Function(AssistantMessageDto) _then) = _$AssistantMessageDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String conversationId, String status, String? unsupportedReason, String? text, List<PlaceSuggestionDto> placeSuggestions, Map<String, dynamic>? proposal
+ String id, String conversationId, String status, String? unsupportedReason, String? text, List<PlaceSuggestionDto> placeSuggestions, Object? proposal
 });
 
 
@@ -1219,8 +1219,7 @@ as String,status: null == status ? _self.status : status // ignore: cast_nullabl
 as String,unsupportedReason: freezed == unsupportedReason ? _self.unsupportedReason : unsupportedReason // ignore: cast_nullable_to_non_nullable
 as String?,text: freezed == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String?,placeSuggestions: null == placeSuggestions ? _self.placeSuggestions : placeSuggestions // ignore: cast_nullable_to_non_nullable
-as List<PlaceSuggestionDto>,proposal: freezed == proposal ? _self.proposal : proposal // ignore: cast_nullable_to_non_nullable
-as Map<String, dynamic>?,
+as List<PlaceSuggestionDto>,proposal: freezed == proposal ? _self.proposal : proposal ,
   ));
 }
 
@@ -1305,7 +1304,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String conversationId,  String status,  String? unsupportedReason,  String? text,  List<PlaceSuggestionDto> placeSuggestions,  Map<String, dynamic>? proposal)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String conversationId,  String status,  String? unsupportedReason,  String? text,  List<PlaceSuggestionDto> placeSuggestions,  Object? proposal)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AssistantMessageDto() when $default != null:
 return $default(_that.id,_that.conversationId,_that.status,_that.unsupportedReason,_that.text,_that.placeSuggestions,_that.proposal);case _:
@@ -1326,7 +1325,7 @@ return $default(_that.id,_that.conversationId,_that.status,_that.unsupportedReas
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String conversationId,  String status,  String? unsupportedReason,  String? text,  List<PlaceSuggestionDto> placeSuggestions,  Map<String, dynamic>? proposal)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String conversationId,  String status,  String? unsupportedReason,  String? text,  List<PlaceSuggestionDto> placeSuggestions,  Object? proposal)  $default,) {final _that = this;
 switch (_that) {
 case _AssistantMessageDto():
 return $default(_that.id,_that.conversationId,_that.status,_that.unsupportedReason,_that.text,_that.placeSuggestions,_that.proposal);case _:
@@ -1346,7 +1345,7 @@ return $default(_that.id,_that.conversationId,_that.status,_that.unsupportedReas
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String conversationId,  String status,  String? unsupportedReason,  String? text,  List<PlaceSuggestionDto> placeSuggestions,  Map<String, dynamic>? proposal)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String conversationId,  String status,  String? unsupportedReason,  String? text,  List<PlaceSuggestionDto> placeSuggestions,  Object? proposal)?  $default,) {final _that = this;
 switch (_that) {
 case _AssistantMessageDto() when $default != null:
 return $default(_that.id,_that.conversationId,_that.status,_that.unsupportedReason,_that.text,_that.placeSuggestions,_that.proposal);case _:
@@ -1361,7 +1360,7 @@ return $default(_that.id,_that.conversationId,_that.status,_that.unsupportedReas
 @JsonSerializable()
 
 class _AssistantMessageDto implements AssistantMessageDto {
-  const _AssistantMessageDto({required this.id, required this.conversationId, required this.status, this.unsupportedReason, this.text,  List<PlaceSuggestionDto> placeSuggestions = const <PlaceSuggestionDto>[],  Map<String, dynamic>? proposal}): _placeSuggestions = placeSuggestions,_proposal = proposal;
+  const _AssistantMessageDto({required this.id, required this.conversationId, required this.status, this.unsupportedReason, this.text,  List<PlaceSuggestionDto> placeSuggestions = const <PlaceSuggestionDto>[], this.proposal}): _placeSuggestions = placeSuggestions;
   factory _AssistantMessageDto.fromJson(Map<String, dynamic> json) => _$AssistantMessageDtoFromJson(json);
 
 @override final  String id;
@@ -1376,15 +1375,7 @@ class _AssistantMessageDto implements AssistantMessageDto {
   return EqualUnmodifiableListView(_placeSuggestions);
 }
 
- final  Map<String, dynamic>? _proposal;
-@override Map<String, dynamic>? get proposal {
-  final value = _proposal;
-  if (value == null) return null;
-  if (_proposal is EqualUnmodifiableMapView) return _proposal;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableMapView(value);
-}
-
+@override final  Object? proposal;
 
 /// Create a copy of AssistantMessageDto
 /// with the given fields replaced by the non-null parameter values.
@@ -1399,13 +1390,13 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AssistantMessageDto&&(identical(other.id, id) || other.id == id)&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.status, status) || other.status == status)&&(identical(other.unsupportedReason, unsupportedReason) || other.unsupportedReason == unsupportedReason)&&(identical(other.text, text) || other.text == text)&&const DeepCollectionEquality().equals(other.placeSuggestions, _placeSuggestions)&&const DeepCollectionEquality().equals(other.proposal, _proposal));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AssistantMessageDto&&(identical(other.id, id) || other.id == id)&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.status, status) || other.status == status)&&(identical(other.unsupportedReason, unsupportedReason) || other.unsupportedReason == unsupportedReason)&&(identical(other.text, text) || other.text == text)&&const DeepCollectionEquality().equals(other.placeSuggestions, _placeSuggestions)&&const DeepCollectionEquality().equals(other.proposal, proposal));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,conversationId,status,unsupportedReason,text,const DeepCollectionEquality().hash(_placeSuggestions),const DeepCollectionEquality().hash(_proposal));
+    return Object.hash(runtimeType,id,conversationId,status,unsupportedReason,text,const DeepCollectionEquality().hash(_placeSuggestions),const DeepCollectionEquality().hash(proposal));
 }
 
 @override
@@ -1421,7 +1412,7 @@ abstract mixin class _$AssistantMessageDtoCopyWith<$Res> implements $AssistantMe
   factory _$AssistantMessageDtoCopyWith(_AssistantMessageDto value, $Res Function(_AssistantMessageDto) _then) = __$AssistantMessageDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String conversationId, String status, String? unsupportedReason, String? text, List<PlaceSuggestionDto> placeSuggestions, Map<String, dynamic>? proposal
+ String id, String conversationId, String status, String? unsupportedReason, String? text, List<PlaceSuggestionDto> placeSuggestions, Object? proposal
 });
 
 
@@ -1446,8 +1437,7 @@ as String,status: null == status ? _self.status : status // ignore: cast_nullabl
 as String,unsupportedReason: freezed == unsupportedReason ? _self.unsupportedReason : unsupportedReason // ignore: cast_nullable_to_non_nullable
 as String?,text: freezed == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String?,placeSuggestions: null == placeSuggestions ? _self._placeSuggestions : placeSuggestions // ignore: cast_nullable_to_non_nullable
-as List<PlaceSuggestionDto>,proposal: freezed == proposal ? _self._proposal : proposal // ignore: cast_nullable_to_non_nullable
-as Map<String, dynamic>?,
+as List<PlaceSuggestionDto>,proposal: freezed == proposal ? _self.proposal : proposal ,
   ));
 }
 
