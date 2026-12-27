@@ -81,11 +81,11 @@
 ## 5. Khám phá, cộng đồng, hồ sơ công khai (FL-58 đến FL-79)
 
 - [x] **F-58** Chi tiết địa điểm, nơi gần đó · Must · TASK-114, 119 · liên kết ngoài và bản đồ nhỏ đang ẩn (B-23)
-- [ ] **F-59** Lưu địa điểm, lưu bài, lưu lịch trình, danh sách Đã lưu · Should · Lưu chuyến đang nối ở TASK-109 (nhánh hiện tại, chưa merge)
+- [ ] **F-59** Lưu địa điểm, lưu bài, lưu lịch trình, danh sách Đã lưu · Should · Lưu chuyến đã nối staging (TASK-109); lưu địa điểm, danh sách Đã lưu chưa có phiếu
 - [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Chưa có phiếu
-- [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện có trên dữ liệu mẫu (TASK-090); nối staging ở TASK-109, đang làm
+- [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở chờ backend
 - [ ] **F-62** Check-in · Could · RD-50 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
-- [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện có trên dữ liệu mẫu (TASK-091); nối staging ở TASK-110 (chưa code; B-21)
+- [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện TASK-091; bình luận đã nối staging (TASK-110; B-21 chặn lên Google Play); gửi bài, thêm nơi vào chuyến chờ backend
 - [ ] **F-64** Xem chuyến được chia sẻ, chép chuyến · Should · Giao diện có trên dữ liệu mẫu (TASK-093); nối staging ở TASK-113 (chưa code)
 - [ ] **F-65** Tìm tổng hợp · Should · TASK-125 (đã duyệt phiếu): UI trên dữ liệu mẫu ở dev và staging; staging chưa có route tìm
 - [ ] **F-66** Bản đồ khám phá 7 lớp · Could · RD-02 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
@@ -166,13 +166,13 @@
 
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
-| RD-60 | Khám phá | [x] | Mẫu | Bảng tin, thích, lưu đang nối staging ở TASK-109 (nhánh `app/feat/task-109`, chưa merge) |
+| RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; ẩn, báo cáo còn dữ liệu mẫu tới TASK-112; tab nơi đang ở chờ backend |
 | RD-04 | Tìm | [ ] | — | TASK-125, UI trên dữ liệu mẫu |
 | RD-02 | Bản đồ khám phá | [ ] | — | Chưa có phiếu |
 | RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114; liên kết ngoài và bản đồ nhỏ đang ẩn (B-23) |
 | RD-25 | Sự kiện | [ ] | — | Chưa có phiếu |
-| RD-09 | Bài đăng và bình luận | [x] | Mẫu | Chờ TASK-110 (B-21) |
-| RD-10 | Chuyến được chia sẻ | [x] | Mẫu | Chờ TASK-113 |
+| RD-09 | Bài đăng và bình luận | [x] | Một phần | Đọc bài, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; báo cáo còn dữ liệu mẫu tới TASK-112; gửi bài, thêm nơi chờ backend |
+| RD-10 | Chuyến được chia sẻ | [x] | Mẫu | Chờ TASK-113; cổng bình luận đã nối (TASK-110), dùng được khi có chuyến thật |
 | RD-50 | Check-in | [ ] | — | Chỉ có thẻ bài check-in ở Trang cá nhân; chờ package camera |
 | RD-08 | Trang người khác | [x] | Mẫu | Chờ TASK-111, 112 |
 | RD-03 | Cộng đồng, trò chuyện | [ ] | — | Tab đang là màn chờ; cần WebSocket (ADR-AP) |
@@ -195,7 +195,7 @@
 ### Tổng 41 màn
 
 - **Đã code: 26 màn** · **Chưa code: 15 màn** (RD-65, 28, 58, 19, 56, 66, 13, 54, 15, 04, 02, 25, 50, 03, 42).
-- Trong 26 màn đã code: **Đủ 11** (RD-31, 61, 62, 64, 11, 06, 71, 72, 73, 74, 36) · **Một phần 6** (RD-01, 63, 57, 18, 39, 47) · **Mẫu hoặc chưa có API 7** (RD-22, 14, 60, 09, 10, 08, 05) · **Không cần API 2** (RD-70, 16).
+- Trong 26 màn đã code: **Đủ 11** (RD-31, 61, 62, 64, 11, 06, 71, 72, 73, 74, 36) · **Một phần 8** (RD-01, 63, 57, 18, 60, 09, 39, 47) · **Mẫu hoặc chưa có API 5** (RD-22, 14, 10, 08, 05) · **Không cần API 2** (RD-70, 16).
 - Chưa nối được vì backend thiếu: xem BLOCKERS B-08, B-13, B-14, B-18, B-19, B-20, B-22.
 
 ## Đang làm

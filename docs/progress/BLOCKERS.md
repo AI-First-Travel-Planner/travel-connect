@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-26 | DEC | 27/12 | TASK-031 merge không qua K2 (Sang chốt 27/12): chưa kiểm trên máy thật `apikey=` ở `Log.i`/`Log.w`, tên máy chủ SDK, ô https, tuyến sau chế độ máy bay | Khai Data safety, phát hành Play | Sang | Mở · journal `2026-12-26-task-031-trien-khai.md` |
 | B-25 | EXT | 27/12 | Staging tối ưu (`itinerary-api` §2.10) chỉ có `less_travel_time`: chưa có "Gần hơn" đổi quán, "Rẻ hơn", tiền đi lại nội thành. Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md` mục E | Gần hơn, Rẻ hơn ở RD-65 (TASK-123); "Nhờ AI tiết kiệm hơn" ở RD-64 | Sang + Backend | Mở · chờ Sang duyệt handoff |
 | B-24 | EXT | 27/12 | Staging chưa lưu cuộc trò chuyện La Cà, chưa nhận ảnh, còn hạn mức lượt mà PRD đã bỏ (FR-LT-39). Handoff: `cr-drafts/HANDOFF-backend-tro-ly.md` | RD-28i, 28c ở TASK-121 | Sang + Backend | Mở · chờ Sang duyệt handoff |
 | B-23 | DEC | 26/12 | RD-06 (TASK-114) ẩn ba liên kết ngoài (Chỉ đường, trang nhà cung cấp, nguồn bài giới thiệu) và chưa có bản đồ nhỏ; cần phiếu `url_launcher` (Sang duyệt package) và phiếu ghim Mapbox | Liên kết ngoài, bản đồ ở RD-06 | Sang | Mở · Sang chốt 26/12, journal `2026-12-26-task-114-chi-tiet-dia-diem.md` |
@@ -13,7 +14,7 @@
 | B-20 | EXT | 26/12 | Staging chưa lưu được nơi tự nhập, nơi ghim. Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md` | TASK-033, 107 | Sang + Backend | Mở · travel-backend issue #117 · 26/12 Sang chốt merge TASK-033 trước, handoff Backend xử lý sau; ca staging TC-26 đỏ tới khi có route |
 | B-19 | EXT | 25/12 | Staging chưa có góp ý, bốn công tắc thông báo, lời mời và yêu cầu, ghi nhớ La Cà, đóng góp địa điểm. Handoff: `cr-drafts/HANDOFF-backend-cai-dat.md` | Các dòng bị ẩn ở RD-39, RD-47 | Sang + Backend | Mở · chờ Sang duyệt handoff |
 | B-18 | EXT | 25/12 | ESCALATION: `itinerary-api.md` §3.8 `categories[]` thiếu từng khoản và số khoản thiếu; `DiningOption` thiếu khoảng cách tới nơi trong ngày | AC-LT-33.2 (RD-64), dòng quán (TASK-096) | Sang + Backend | Mở · TASK-095 §11 G1 |
-| B-17 | DEC | 24/12 | Cộng đồng (RD-60, 09, 08, 10) dùng bài mẫu. Nối ở TASK-108→113; điều kiện bình luận xem B-21 | Phát hành Play | Sang | Mở · journal 26/12 |
+| B-17 | DEC | 24/12 | Cộng đồng (RD-60, 09, 08, 10) dùng bài mẫu. Nối ở TASK-108→113 (bảng tin, thích, lưu xong ở TASK-109; bình luận ở TASK-110); điều kiện bình luận xem B-21 | Phát hành Play | Sang | Mở · journal 26/12 |
 | B-16 | A | 24/12 | `lib/` còn 6 file dữ liệu giả: 4 file `fake_*` (chỉ test dùng) và `lib/core/mock/` (`trip_list_controller.dart` còn đọc `mock_scenario.dart`). Fake chỉ được nằm trong `test/` | Quy ước không giả/mock trong app | Sang | Mở · chờ chốt nhánh dọn riêng |
 | B-14 | EXT | 23/12 | Staging chưa có `POST /trip/trips/from-narrative` (trip.md §2.3); kiểm `/v3/api-docs` 23/12 | Tạo chuyến từ câu kể, Trang chủ RD-01 | Sang + Backend | Mở · journal `2026-12-23-egm-drift-report-chuyen-di.md` · travel-backend issue #116 |
 | B-13 | EXT | 23/12 | Backend chưa có field `note`, `budgetVnd`, `backup`, `kind`… của hoạt động và route sửa từng thao tác (RD `itinerary.md` §2.4–2.8, §2.19). Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md`; cần thêm dòng ESC ở travel-spec | Sửa lịch trình thật (plan 1.2), RD-57c/f/h | Sang + Backend TL | Mở · travel-backend issue #114 |

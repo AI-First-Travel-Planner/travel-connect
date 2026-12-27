@@ -55,3 +55,5 @@ app.*.map.json
 
 # Ảnh chụp app tham khảo: chỉ giữ trên máy, không đưa vào main
 spikes/research/ondetour/img/
+
+config/vietmap.local.json
