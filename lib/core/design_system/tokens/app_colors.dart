@@ -168,3 +168,12 @@ abstract final class AppExpenseColors {
     Color(0xFF6B5200),
   ];
 }
+
+abstract final class AppAvatarColors {
+  static const avatarA = Color(0xFFFFE3D3);
+  static const onAvatarA = Color(0xFF7A3210);
+  static const avatarB = Color(0xFFDDF1E4);
+  static const onAvatarB = Color(0xFF0D4B29);
+  static const avatarC = Color(0xFFEADCF6);
+  static const onAvatarC = Color(0xFF4F2470);
+}

@@ -214,8 +214,8 @@ class TripExpense {
 
   final int amount;
   final String note;
-  final int? dayIndex;
-  final int? category;
+  int? dayIndex;
+  int? category;
 
   TripExpense clone() => TripExpense(amount: amount, note: note, dayIndex: dayIndex, category: category);
 }

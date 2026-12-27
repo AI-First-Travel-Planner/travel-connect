@@ -3,6 +3,9 @@ import 'package:flutter/painting.dart';
 /// Token chữ — MASTER §3.2. `type.family` chờ brand ⇒ dùng phông mặc định hệ thống.
 /// `height` = chiều cao dòng ÷ cỡ chữ (vd 22sp / 28 ⇒ 28 / 22).
 abstract final class AppTypography {
+  static TextStyle get numeralLg => numeral.copyWith(fontSize: 24);
+  static TextStyle get numeralMd => numeral.copyWith(fontSize: 22);
+
   static const TextStyle titleLg = TextStyle(fontSize: 22, height: 28 / 22);
   static const TextStyle titleMd =
       TextStyle(fontSize: 16, height: 24 / 16, fontWeight: FontWeight.w700);
