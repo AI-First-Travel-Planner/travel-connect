@@ -54,7 +54,7 @@
 - [ ] **F-34** Tối ưu lịch trình · Should · TASK-123 (đã duyệt phiếu, chưa code); Gần hơn, Rẻ hơn chờ backend (B-25)
 - [ ] **F-35** Bản đồ chuyến đi · Must · TASK-031, 086 đã vào `main` (#114); TASK-087 chưa code; kiểm trên máy thật, Data safety chờ B-26
 - [ ] **F-36** Tour: danh sách, chi tiết, thêm vào lịch · Could · TASK-034 (chưa code)
-- [ ] **F-37** Trợ lý La Cà · Should · hỏi đáp (TASK-121), đề xuất sửa lịch Đồng ý, Giữ nguyên (TASK-122) xong; Hoàn tác TASK-124 chưa code; lưu cuộc trò chuyện, gửi ảnh chờ backend (B-24)
+- [ ] **F-37** Trợ lý La Cà · Should · hỏi đáp (TASK-121), đề xuất sửa lịch Đồng ý, Giữ nguyên (TASK-122), Hoàn tác (TASK-124) xong; lưu cuộc trò chuyện, gửi ảnh chờ backend (B-24)
 - [ ] **F-38** Ghi nhớ sở thích của La Cà · Could · Chưa có phiếu
 
 ## 4. Chuyến đi và đi cùng nhau (FL-40 đến FL-57)
@@ -142,7 +142,7 @@
 | RD-63 | Lịch từng ngày, tuỳ chỉnh | [x] | Một phần | Đọc và ghi `PUT activities` nối; sửa trong RD-57 (TASK-120); quản lý ngày chưa có phiếu |
 | RD-64 | Chi phí ước tính | [x] | Đủ | TASK-095; chi tiết từng khoản chờ B-18 |
 | RD-65 | Tối ưu lịch trình | [ ] | — | TASK-123; hiện chạm vào chỉ hiện "sẽ làm sau" |
-| RD-28 | Trợ lý AI | [ ] | — | Hỏi đáp nối staging (TASK-121); đề xuất sửa lịch, Đồng ý, Giữ nguyên (TASK-122); Hoàn tác ở TASK-124 |
+| RD-28 | Trợ lý AI | [ ] | — | Hỏi đáp nối staging (TASK-121); đề xuất sửa lịch, Đồng ý, Giữ nguyên (TASK-122); Hoàn tác (TASK-124) |
 
 ### Chuyến đi
 

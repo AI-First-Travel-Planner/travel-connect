@@ -52,6 +52,12 @@ abstract final class AppIcons {
   static const IconData shareNetwork = IconData(0xe408, fontFamily: _regular);
   static const IconData x = IconData(0xe4f6, fontFamily: _regular);
   static const IconData arrowLeft = IconData(0xe058, fontFamily: _regular);
+
+  /// "Xem chi tiết" ở tấm dưới bản đồ (TASK-143): liên kết ra.
+  static const IconData arrowSquareOut = IconData(0xe5de, fontFamily: _regular);
+
+  /// "Chỉ đường" ở tấm dưới bản đồ (TASK-143).
+  static const IconData navigationArrow = IconData(0xeade, fontFamily: _regular);
   static const IconData caretRight = IconData(0xe13a, fontFamily: _regular);
   static const IconData star = IconData(0xe46a, fontFamily: _regular);
   static const IconData filmSlate = IconData(0xe8c2, fontFamily: _regular);

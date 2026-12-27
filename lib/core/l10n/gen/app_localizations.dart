@@ -3154,6 +3154,24 @@ abstract class AppLocalizations {
   /// **'Lịch trình đang được lưu. Bạn thử lại sau một chút nhé.'**
   String get assistantProposalBusy;
 
+  /// RD-28f · Nút trên snackbar Đã đổi lịch trình, sống 5 giây (TASK-124).
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn tác'**
+  String get assistantProposalUndo;
+
+  /// RD-28 · Snackbar sau khi Hoàn tác đề xuất xong (TASK-124 §11 A4).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hoàn tác'**
+  String get assistantProposalUndone;
+
+  /// RD-28 · 409 ITINERARY_VERSION_CONFLICT khi Hoàn tác, messageVi itinerary-api §4 (TASK-124).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình vừa được sửa ở thiết bị khác. Vui lòng tải lại.'**
+  String get assistantProposalUndoConflict;
+
   /// RD-28e · Chênh lệch âm; amount đã định dạng tiền.
   ///
   /// In vi, this message translates to:

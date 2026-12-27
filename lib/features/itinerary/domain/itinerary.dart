@@ -121,6 +121,7 @@ class ItineraryActivity {
     required this.place,
     required this.isPinned,
     required this.warnings,
+    this.isManuallyEdited = false,
     this.backup,
     this.note,
     this.budgetVnd,
@@ -139,6 +140,9 @@ class ItineraryActivity {
   final ActivityPlace place;
   final bool isPinned;
   final List<ActivityWarning> warnings;
+
+  /// Người dùng đã sửa tay hoạt động này (§3.4); vắng là `false`. Chỉ gửi lại khi Hoàn tác đề xuất (TASK-124).
+  final bool isManuallyEdited;
   final ActivityPlace? backup;
   final String? note;
   final int? budgetVnd;
@@ -157,6 +161,7 @@ class ItineraryActivity {
     ActivityPlace? place,
     bool? isPinned,
     List<ActivityWarning>? warnings,
+    bool? isManuallyEdited,
     ({ActivityPlace? value})? backup,
     ({String? value})? note,
     ({int? value})? budgetVnd,
@@ -173,6 +178,7 @@ class ItineraryActivity {
         place: place ?? this.place,
         isPinned: isPinned ?? this.isPinned,
         warnings: warnings ?? this.warnings,
+        isManuallyEdited: isManuallyEdited ?? this.isManuallyEdited,
         backup: backup == null ? this.backup : backup.value,
         note: note == null ? this.note : note.value,
         budgetVnd: budgetVnd == null ? this.budgetVnd : budgetVnd.value,

@@ -5,6 +5,7 @@
 // Chỉ kiểm hình dạng trả lời: staging có thể chạy AI thật hoặc `INTEGRATION_AI=mock` (§11 A8).
 // TASK-122 · TC-T122-18: nhờ sửa lịch ở cuộc theo chuyến rồi áp đề xuất bằng `PUT` kèm `validUntil`. Cần thêm
 //   --dart-define=STAGING_EDIT_TRIP_ID=<chuyến RIÊNG để ghi thử, lịch ở tương lai, có ngày 2>; cuối ca trả lịch về.
+// TASK-124 · TC-T124-20: nối TC-T122-18, trả lịch về bằng thân Hoàn tác `undoProposal`.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/network/api_client.dart';
@@ -137,9 +138,21 @@ void main() {
         expect(applied.find(change.activityId!)!.activity.startTime, change.after!.startTime);
       }
 
-      final restored = await itineraries.saveActivities(_editTripId, original.undoOnto(applied));
-      expect(restored, isA<Ok<Itinerary>>());
-      expect(original.isReflectedIn((restored as Ok<Itinerary>).value), isTrue);
+      // TC-T124-20: Hoàn tác bằng thân `undoProposal` (assistant-api §3.4 "Hoàn tác (App)").
+      final undone = await itineraries.saveActivities(
+        _editTripId,
+        ItinerarySaveDraft.undoProposal(start, proposal, applied),
+      );
+      expect(undone, isA<Ok<Itinerary>>());
+      final back = (undone as Ok<Itinerary>).value;
+      expect(back.version, applied.version + 1);
+      final day2 = start.days[1];
+      final day2Back = back.days.firstWhere((d) => isSameDate(d.date, day2.date));
+      expect(
+        [for (final a in day2Back.activities) (a.id, a.startTime, a.endTime, a.isManuallyEdited)],
+        [for (final a in day2.activities) (a.id, a.startTime, a.endTime, a.isManuallyEdited)],
+      );
+      expect(original.isReflectedIn(back), isTrue);
     },
     timeout: const Timeout(Duration(minutes: 2)),
     skip: _baseUrl.isEmpty || _idToken.isEmpty || _editTripId.isEmpty

@@ -163,4 +163,75 @@ void main() {
       expect(const MapInsets(top: 1, bottom: 2), isNot(MapInsets.zero));
     });
   });
+
+  // TASK-143 · TC-03: hai trường của thẻ nổi nằm trong so sánh.
+  group('MapPin thẻ nổi', () {
+    const base = MapPin(
+      id: 'p',
+      position: MapLatLng(1, 2),
+      label: '1',
+      title: 'Hồ Gươm',
+      colorIndex: 0,
+      selected: true,
+    );
+
+    test('mặc định không có thẻ', () {
+      expect(base.calloutSubtitle, isNull);
+      expect(base.calloutMeta, isNull);
+      expect(base.hasCallout, isFalse);
+    });
+
+    test('== và hashCode tính cả calloutSubtitle, calloutMeta', () {
+      const a = MapPin(
+        id: 'p',
+        position: MapLatLng(1, 2),
+        label: '1',
+        title: 'Hồ Gươm',
+        colorIndex: 0,
+        selected: true,
+        calloutSubtitle: 'Hà Nội',
+        calloutMeta: 'Ngày 1 · T7, 26/12',
+      );
+      const b = MapPin(
+        id: 'p',
+        position: MapLatLng(1, 2),
+        label: '1',
+        title: 'Hồ Gươm',
+        colorIndex: 0,
+        selected: true,
+        calloutSubtitle: 'Hà Nội',
+        calloutMeta: 'Ngày 2 · CN, 27/12',
+      );
+      expect(a, isNot(base));
+      expect(a, isNot(b));
+      expect(a.hashCode, isNot(base.hashCode));
+      expect(a.hasCallout, isTrue);
+    });
+
+    test('thiếu một trong hai trường: không có thẻ (phiếu §6)', () {
+      const m = MapPin(
+        id: 'p',
+        position: MapLatLng(1, 2),
+        label: '1',
+        title: 'x',
+        colorIndex: 0,
+        selected: true,
+        calloutMeta: 'Ngày 1',
+      );
+      expect(m.hasCallout, isFalse);
+    });
+
+    test('ghim chưa chọn không có thẻ dù có chữ', () {
+      const m = MapPin(
+        id: 'p',
+        position: MapLatLng(1, 2),
+        label: '1',
+        title: 'x',
+        colorIndex: 0,
+        calloutSubtitle: 'a',
+        calloutMeta: 'b',
+      );
+      expect(m.hasCallout, isFalse);
+    });
+  });
 }

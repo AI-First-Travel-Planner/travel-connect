@@ -1,11 +1,14 @@
 // TASK-122 · TC-T122-3, TC-T122-4: thân `PUT …/itinerary/activities` (`itinerary-api.md` v0.13 §2.8) khi áp đề xuất
 // của La Cà và khi sửa thường.
+// TASK-124 · TC-T124-3 → 7: thân Hoàn tác đề xuất (`assistant-api.md` v0.2 §3.4 "Hoàn tác (App)").
 
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/shared/assistant_proposal/domain/change_proposal.dart';
+import 'package:travel_connect/core/shared/stay_choices/domain/stay_choices.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_mapper.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_save.dart';
 
 import '../../../support/fake_server_itinerary.dart';
@@ -152,4 +155,164 @@ void main() {
 
     expect(replaced.isReflectedIn(base), isFalse);
   });
+
+  group('undoProposal (TASK-124 FR-T124-3)', () {
+    List<Map<String, Object?>> daysOf(Map<String, Object?> json) => [
+      for (final d in json['days']! as List<Object?>) d! as Map<String, Object?>,
+    ];
+
+    test('TC-T124-3: version của lần áp; không validUntil; isPinned, isManuallyEdited cũ; nơi bị xoá id null; nơi mới vắng', () {
+      final json = ItinerarySaveDraft.undoProposal(_before(), _undoable(), _applied()).toJson();
+
+      expect(json['version'], 8);
+      expect(json.containsKey('validUntil'), isFalse);
+      final days = daysOf(json);
+      expect(days.map((d) => d['date']), ['2026-12-01', '2026-12-02']);
+      expect(days[0]['activities'], [
+        {'id': 'a1', 'placeId': 'p-a1', 'startTime': '09:00', 'endTime': '11:00', 'isPinned': true, 'isManuallyEdited': true},
+        {'id': null, 'placeId': 'p-a2', 'startTime': '13:00', 'endTime': '14:00', 'isPinned': false},
+      ]);
+      expect(days[1]['activities'], [
+        {'id': 'a3', 'placeId': 'p-a3', 'startTime': '10:00', 'endTime': '11:00', 'isPinned': false, 'isManuallyEdited': false},
+      ]);
+      expect(jsonEncode(json), isNot(contains('p-n1')));
+    });
+
+    test('TC-T124-4: chỉ bữa bị đổi có meals, lấy quán chọn và dự phòng cũ theo thứ tự; ngày khác không có meals', () {
+      final proposal = _undoable(meals: {1: const [ProposalMeal(meal: ProposalMealKind.dinner, selectedPlaceIds: ['d9'])]});
+
+      final days = daysOf(ItinerarySaveDraft.undoProposal(_before(), proposal, _applied()).toJson());
+
+      expect(days[0]['meals'], [
+        {
+          'meal': 'dinner',
+          'selectedPlaceIds': ['d1'],
+          'alternativePlaceIds': ['d2'],
+        },
+      ]);
+      expect(days[1].containsKey('meals'), isFalse);
+    });
+
+    test('TC-T124-5: bữa bị đổi mà bản trước không có quán → hai mảng rỗng', () {
+      final proposal = _undoable(meals: {2: const [ProposalMeal(meal: ProposalMealKind.cafe, selectedPlaceIds: ['c1'])]});
+
+      final days = daysOf(ItinerarySaveDraft.undoProposal(_before(), proposal, _applied()).toJson());
+
+      expect(days[0].containsKey('meals'), isFalse);
+      expect(days[1]['meals'], [
+        {'meal': 'cafe', 'selectedPlaceIds': <String>[], 'alternativePlaceIds': <String>[]},
+      ]);
+    });
+
+    test('TC-T124-6: chỉ điểm đến bị đổi có lodgingOptions, placeIds cũ theo thứ tự', () {
+      final proposal = _undoable(lodging: const [ProposalLodging(destinationId: 'dst1', placeIds: ['h7'])]);
+
+      final json = ItinerarySaveDraft.undoProposal(_before(), proposal, _applied()).toJson();
+
+      expect(json['lodgingOptions'], [
+        {
+          'destinationId': 'dst1',
+          'placeIds': ['h1', 'h2'],
+        },
+      ]);
+    });
+
+    test('TC-T124-7: đề xuất không đổi quán, chỗ ở → không có key meals, lodgingOptions', () {
+      final json = ItinerarySaveDraft.undoProposal(_before(), _undoable(), _applied()).toJson();
+
+      expect(json.containsKey('lodgingOptions'), isFalse);
+      for (final day in daysOf(json)) {
+        expect(day.containsKey('meals'), isFalse);
+      }
+    });
+  });
 }
+
+StayChoice _dining(String id, DiningMeal meal, {bool selected = false}) =>
+    StayChoice(id: id, name: 'Quán $id', meal: meal, isSelected: selected);
+
+/// Bản trước v7: ngày 1 có a1 (cố định, sửa tay) 09:00–11:00 và a2 13:00–14:00, quán tối d1 (chọn), d2, quán trưa l1;
+/// ngày 2 có a3 10:00–11:00, không có quán; chỗ ở dst1 [h1, h2], dst2 [h9].
+Itinerary _before() {
+  final base = serverItinerary();
+  return Itinerary(
+    tripId: base.tripId,
+    version: 7,
+    lodgingOptions: {
+      'dst1': const [StayChoice(id: 'h1', name: 'Khách sạn 1'), StayChoice(id: 'h2', name: 'Khách sạn 2')],
+      'dst2': const [StayChoice(id: 'h9', name: 'Khách sạn 9')],
+    },
+    days: [
+      ItineraryDay(
+        date: DateTime(2026, 12, 1),
+        dayIndex: 1,
+        destinationId: 'dst1',
+        legs: const [],
+        activities: [
+          serverActivity('a1', 'Bảo tàng', 540, 660).copyWith(isPinned: true, isManuallyEdited: true),
+          serverActivity('a2', 'Chợ Hàn', 780, 840),
+        ],
+        diningOptions: [
+          _dining('d1', DiningMeal.dinner, selected: true),
+          _dining('l1', DiningMeal.lunch, selected: true),
+          _dining('d2', DiningMeal.dinner),
+        ],
+      ),
+      ItineraryDay(
+        date: DateTime(2026, 12, 2),
+        dayIndex: 2,
+        destinationId: 'dst2',
+        legs: const [],
+        activities: [serverActivity('a3', 'Ngũ Hành Sơn', 600, 660, day: 2)],
+      ),
+    ],
+  );
+}
+
+/// Lịch phản hồi lần áp (v8): a1 dời 10:00–12:00, a2 bị xoá, thêm n1 13:00–14:00.
+Itinerary _applied() {
+  final before = _before();
+  return Itinerary(
+    tripId: before.tripId,
+    version: 8,
+    days: [
+      before.days[0].copyWith(
+        activities: [
+          before.days[0].activities[0].copyWith(startTime: 600, endTime: 720),
+          serverActivity('n1', 'Phố cổ', 780, 840),
+        ],
+      ),
+      before.days[1],
+    ],
+  );
+}
+
+/// Đề xuất đã áp ra [_applied]. [meals] theo số ngày (1, 2); [lodging] là `lodgingOptions` của đề xuất.
+ChangeProposal _undoable({Map<int, List<ProposalMeal>> meals = const {}, List<ProposalLodging> lodging = const []}) =>
+    ChangeProposal(
+      baseVersion: 7,
+      expiresAt: DateTime.utc(2026, 11, 30, 2),
+      isExpired: false,
+      changes: [
+        ProposalChange(kind: ProposalChangeKind.changeTime, activityId: 'a1'),
+        ProposalChange(kind: ProposalChangeKind.remove, activityId: 'a2'),
+        const ProposalChange(kind: ProposalChangeKind.add),
+      ],
+      days: [
+        for (final (index, day) in _applied().days.indexed)
+          ProposalDay(
+            date: day.date,
+            meals: meals[index + 1],
+            activities: [
+              for (final a in day.activities)
+                ProposalActivity(
+                  id: a.id == 'n1' ? null : a.id,
+                  placeId: a.place.id,
+                  startTime: a.startTime,
+                  endTime: a.endTime,
+                ),
+            ],
+          ),
+      ],
+      lodgingOptions: lodging,
+    );

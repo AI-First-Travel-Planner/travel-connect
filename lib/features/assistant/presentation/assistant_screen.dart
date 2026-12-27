@@ -96,13 +96,60 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final result = await _controller.applyProposal(proposal, applier);
     if (result == null || !mounted) return;
     final l10n = context.l10n;
-    _snack(switch (result) {
-      ProposalApplied() => l10n.assistantProposalApplied,
-      ProposalBusy() => l10n.assistantProposalBusy,
-      ProposalConflict() => l10n.assistantProposalConflict,
-      ProposalExpired() => l10n.assistantProposalExpired,
-      ProposalFailed(:final failure) => _message(failure, l10n),
-    });
+    switch (result) {
+      case ProposalApplied(:final handle):
+        _snackWithUndo(l10n.assistantProposalApplied, proposal, handle, applier);
+      case ProposalBusy():
+        _snack(l10n.assistantProposalBusy);
+      case ProposalConflict():
+        _snack(l10n.assistantProposalConflict);
+      case ProposalExpired():
+        _snack(l10n.assistantProposalExpired);
+      case ProposalFailed(:final failure):
+        _snack(_message(failure, l10n));
+    }
+  }
+
+  /// Snackbar [text], kèm "Hoàn tác" nếu [handle] còn hạn; tự đóng đúng lúc hết hạn (TASK-124 FR-T124-5).
+  void _snackWithUndo(String text, ChangeProposal proposal, AppliedProposalHandle handle, ProposalApplier applier) {
+    final until = handle.undoUntil;
+    final left = until?.difference(ref.read(proposalClockProvider)());
+    if (left == null || left <= Duration.zero) return _snack(text);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          duration: left,
+          // Mặc định Flutter giữ snackbar có nút tới khi chạm; Hoàn tác phải tự tắt khi hết hạn.
+          persist: false,
+          action: SnackBarAction(
+            label: context.l10n.assistantProposalUndo,
+            onPressed: () => _undo(proposal, handle, applier),
+          ),
+        ),
+      );
+  }
+
+  /// "Hoàn tác": snackbar đã đóng khi bấm; trong lúc chờ không hiện gì thêm (FR-T124-5).
+  Future<void> _undo(ChangeProposal proposal, AppliedProposalHandle handle, ProposalApplier applier) async {
+    final result = await _controller.undoProposal(proposal, handle, applier);
+    if (result == null || !mounted) return;
+    final l10n = context.l10n;
+    switch (result) {
+      case ProposalUndone():
+        _snack(l10n.assistantProposalUndone);
+      case ProposalUndoConflict():
+        _snack(l10n.assistantProposalUndoConflict);
+      case ProposalUndoRejected(:final failure):
+        _snack(_message(failure, l10n));
+      case ProposalUndoExpired():
+        break;
+      case ProposalUndoBusy():
+        _snackWithUndo(l10n.assistantProposalBusy, proposal, handle, applier);
+      case ProposalUndoFailed(:final failure):
+        _snackWithUndo(_message(failure, l10n), proposal, handle, applier);
+    }
   }
 
   void _keep(ChangeProposal proposal) => _controller.keepProposal(proposal);

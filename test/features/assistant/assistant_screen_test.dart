@@ -1,5 +1,6 @@
 // TASK-121 · TC-T121-11 → 17: màn RD-28 với repository giả, đồng hồ giả và navigator giả.
 // TASK-122 · TC-T122-9 → 16: thẻ đề xuất thay đổi với `ProposalApplier` giả.
+// TASK-124 · TC-T124-15 → 19, 22: Hoàn tác đề xuất trên snackbar.
 
 import 'dart:async';
 
@@ -87,6 +88,9 @@ class _Host {
   final timers = _Timers();
   final navigator = FakeCommunityNavigator();
 
+  /// Giờ của Hoàn tác đề xuất (TASK-124 FR-T124-4).
+  var now = DateTime(2026, 12, 27, 10);
+
   Future<void> pump(WidgetTester tester, Widget screen) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
@@ -99,6 +103,7 @@ class _Host {
             AssistantClock(now: () => DateTime.utc(2026, 12, 27, 3), createTimer: timers.create),
           ),
           communityNavigatorProvider.overrideWithValue(navigator),
+          proposalClockProvider.overrideWithValue(() => now),
         ],
         child: MaterialApp(
           theme: AppTheme.light(),
@@ -591,11 +596,144 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(tester.getSize(accept()).height, greaterThanOrEqualTo(48));
     });
+
+    group('Hoàn tác (TASK-124)', () {
+      Finder undo() => find.widgetWithText(SnackBarAction, 'Hoàn tác');
+
+      /// Hỏi, Đồng ý thành công với handle còn Hoàn tác tới 5 giây sau [_Host.now].
+      Future<(_Host, _Applier)> accepted(WidgetTester tester) async {
+        final (host, applier) = await ask(tester, _proposal());
+        applier.results.add(ProposalApplied(_Handle(host.now.add(const Duration(seconds: 5))), DateTime(2026, 12, 29)));
+        await tapAccept(tester);
+        return (host, applier);
+      }
+
+      Future<void> tapUndo(WidgetTester tester) async {
+        await tester.tap(undo());
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('TC-T124-15: bấm Hoàn tác → snackbar đóng, thẻ giữ tới khi xong; xong thì "Lịch trình giữ nguyên"', (
+        tester,
+      ) async {
+        final (_, applier) = await accepted(tester);
+        expect(undo(), findsOneWidget);
+        final gate = Completer<ProposalUndoResult>();
+        applier.undoPending = gate;
+
+        await tapUndo(tester);
+
+        expect(undo(), findsNothing);
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.text('Đã đổi lịch trình'), findsOneWidget, reason: 'chỉ còn tiêu đề thẻ');
+        gate.complete(const ProposalUndone());
+        await tester.pumpAndSettle();
+
+        expect(find.text('Lịch trình giữ nguyên'), findsOneWidget);
+        expect(find.text('Xem lịch trình'), findsNothing);
+        expect(accept(), findsNothing);
+        expect(find.text('Giữ nguyên'), findsNothing);
+        expect(find.text('Đã hoàn tác'), findsOneWidget);
+        expect(applier.undoCalls, 1);
+      });
+
+      testWidgets('TC-T124-16: ProposalUndoConflict → snackbar xung đột; thẻ còn "Đã đổi lịch trình", Xem lịch trình', (
+        tester,
+      ) async {
+        final (_, applier) = await accepted(tester);
+        applier.undoResults.add(const ProposalUndoConflict());
+
+        await tapUndo(tester);
+
+        expect(find.text('Lịch trình vừa được sửa ở thiết bị khác. Vui lòng tải lại.'), findsOneWidget);
+        expect(find.text('Đã đổi lịch trình'), findsOneWidget);
+        expect(find.text('Xem lịch trình'), findsOneWidget);
+        expect(undo(), findsNothing);
+      });
+
+      testWidgets('TC-T124-17: mất mạng khi còn 3 giây → snackbar mất mạng kèm Hoàn tác sống 3 giây; bấm lại gọi undo lần hai', (
+        tester,
+      ) async {
+        final (host, applier) = await accepted(tester);
+        applier.undoResults
+          ..add(const ProposalUndoFailed(OfflineFailure()))
+          ..add(const ProposalUndone());
+        host.now = host.now.add(const Duration(seconds: 2));
+
+        await tapUndo(tester);
+
+        expect(find.text('Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.'), findsOneWidget);
+        expect(undo(), findsOneWidget);
+        expect(tester.widget<SnackBar>(find.byType(SnackBar)).duration, const Duration(seconds: 3));
+        await tapUndo(tester);
+        expect(applier.undoCalls, 2);
+        expect(find.text('Lịch trình giữ nguyên'), findsOneWidget);
+      });
+
+      testWidgets('5xx khi đã hết hạn → snackbar lỗi chung, không kèm Hoàn tác', (tester) async {
+        final (host, applier) = await accepted(tester);
+        applier.undoResults.add(const ProposalUndoFailed(ServerFailure()));
+        host.now = host.now.add(const Duration(seconds: 6));
+
+        await tapUndo(tester);
+
+        expect(find.text('Đã có lỗi xảy ra. Vui lòng thử lại.'), findsOneWidget);
+        expect(undo(), findsNothing);
+      });
+
+      testWidgets('ProposalUndoBusy → snackbar đang lưu kèm Hoàn tác', (tester) async {
+        final (_, applier) = await accepted(tester);
+        applier.undoResults.add(const ProposalUndoBusy());
+
+        await tapUndo(tester);
+
+        expect(find.text('Lịch trình đang được lưu. Bạn thử lại sau một chút nhé.'), findsOneWidget);
+        expect(undo(), findsOneWidget);
+      });
+
+      testWidgets('TC-T124-18: không bấm gì, qua 5 giây → không còn Hoàn tác', (tester) async {
+        await accepted(tester);
+        expect(undo(), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 6));
+        await tester.pumpAndSettle();
+
+        expect(undo(), findsNothing);
+        expect(find.text('Xem lịch trình'), findsOneWidget);
+      });
+
+      testWidgets('TC-T124-19: handle không có bản trước → snackbar "Đã đổi lịch trình" không có Hoàn tác', (tester) async {
+        final (_, applier) = await ask(tester, _proposal());
+        applier.results.add(ProposalApplied(const _Handle(), DateTime(2026, 12, 29)));
+
+        await tapAccept(tester);
+
+        expect(find.text('Đã đổi lịch trình'), findsNWidgets(2));
+        expect(undo(), findsNothing);
+      });
+
+      testWidgets('TC-T124-22: ProposalUndoRejected → snackbar câu của máy chủ, không Hoàn tác; thẻ giữ', (tester) async {
+        final (_, applier) = await accepted(tester);
+        applier.undoResults.add(
+          const ProposalUndoRejected(ApiFailure(code: 'ITINERARY_VALIDATION_FAILED', messageVi: 'X')),
+        );
+
+        await tapUndo(tester);
+
+        expect(find.text('X'), findsOneWidget);
+        expect(undo(), findsNothing);
+        expect(find.text('Đã đổi lịch trình'), findsOneWidget);
+        expect(find.text('Xem lịch trình'), findsOneWidget);
+      });
+    });
   });
 }
 
 class _Handle extends AppliedProposalHandle {
-  const _Handle();
+  const _Handle([this.undoUntil]);
+
+  @override
+  final DateTime? undoUntil;
 }
 
 class _Applier implements ProposalApplier {
@@ -603,6 +741,21 @@ class _Applier implements ProposalApplier {
   final received = <ChangeProposal>[];
   Completer<ProposalApplyResult>? pending;
   var calls = 0;
+
+  final undoResults = <ProposalUndoResult>[];
+  Completer<ProposalUndoResult>? undoPending;
+  var undoCalls = 0;
+
+  @override
+  Future<ProposalUndoResult> undo(AppliedProposalHandle handle) {
+    undoCalls++;
+    final gate = undoPending;
+    if (gate != null) {
+      undoPending = null;
+      return gate.future;
+    }
+    return Future.value(undoResults.removeAt(0));
+  }
 
   @override
   Future<ProposalApplyResult> apply(ChangeProposal proposal) {

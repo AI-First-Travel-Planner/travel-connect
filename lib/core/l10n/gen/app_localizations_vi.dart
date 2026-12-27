@@ -1865,6 +1865,16 @@ class AppLocalizationsVi extends AppLocalizations {
       'Lịch trình đang được lưu. Bạn thử lại sau một chút nhé.';
 
   @override
+  String get assistantProposalUndo => 'Hoàn tác';
+
+  @override
+  String get assistantProposalUndone => 'Đã hoàn tác';
+
+  @override
+  String get assistantProposalUndoConflict =>
+      'Lịch trình vừa được sửa ở thiết bị khác. Vui lòng tải lại.';
+
+  @override
   String assistantProposalLess(String amount) {
     return 'Bớt $amount, ước tính';
   }

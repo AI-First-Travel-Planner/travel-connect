@@ -23,6 +23,8 @@ Map<String, dynamic> _$LodgingOptionsDtoToJson(_LodgingOptionsDto instance) =>
 _StayChoiceDto _$StayChoiceDtoFromJson(Map<String, dynamic> json) =>
     _StayChoiceDto(
       rank: (json['rank'] as num?)?.toInt(),
+      meal: json['meal'] as String?,
+      isSelected: json['isSelected'] as bool?,
       isUsedForCost: json['isUsedForCost'] as bool?,
       place: json['place'] == null
           ? null
@@ -35,6 +37,8 @@ _StayChoiceDto _$StayChoiceDtoFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$StayChoiceDtoToJson(_StayChoiceDto instance) =>
     <String, dynamic>{
       'rank': instance.rank,
+      'meal': instance.meal,
+      'isSelected': instance.isSelected,
       'isUsedForCost': instance.isUsedForCost,
       'place': instance.place?.toJson(),
       'distance': instance.distance?.toJson(),

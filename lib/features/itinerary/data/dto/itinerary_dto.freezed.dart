@@ -656,7 +656,7 @@ as List<StayChoiceDto>?,
 /// @nodoc
 mixin _$ActivityDto {
 
- String get id; int? get version; int? get position; String? get kind; String get date; String get startTime; String get endTime; int? get durationMinutes; PlaceDto get place; bool get isPinned; List<ActivityWarningDto> get warnings; ActivityBackupDto? get backup; String? get note; int? get budgetVnd;
+ String get id; int? get version; int? get position; String? get kind; String get date; String get startTime; String get endTime; int? get durationMinutes; PlaceDto get place; bool get isPinned; bool get isManuallyEdited; List<ActivityWarningDto> get warnings; ActivityBackupDto? get backup; String? get note; int? get budgetVnd;
 /// Create a copy of ActivityDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -670,20 +670,20 @@ $ActivityDtoCopyWith<ActivityDto> get copyWith => _$ActivityDtoCopyWithImpl<Acti
 @override
 bool operator ==(Object other) {
   final _this = this as ActivityDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActivityDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.position, _this.position) || other.position == _this.position)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.startTime, _this.startTime) || other.startTime == _this.startTime)&&(identical(other.endTime, _this.endTime) || other.endTime == _this.endTime)&&(identical(other.durationMinutes, _this.durationMinutes) || other.durationMinutes == _this.durationMinutes)&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.isPinned, _this.isPinned) || other.isPinned == _this.isPinned)&&const DeepCollectionEquality().equals(other.warnings, _this.warnings)&&(identical(other.backup, _this.backup) || other.backup == _this.backup)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.budgetVnd, _this.budgetVnd) || other.budgetVnd == _this.budgetVnd));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ActivityDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.position, _this.position) || other.position == _this.position)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.startTime, _this.startTime) || other.startTime == _this.startTime)&&(identical(other.endTime, _this.endTime) || other.endTime == _this.endTime)&&(identical(other.durationMinutes, _this.durationMinutes) || other.durationMinutes == _this.durationMinutes)&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.isPinned, _this.isPinned) || other.isPinned == _this.isPinned)&&(identical(other.isManuallyEdited, _this.isManuallyEdited) || other.isManuallyEdited == _this.isManuallyEdited)&&const DeepCollectionEquality().equals(other.warnings, _this.warnings)&&(identical(other.backup, _this.backup) || other.backup == _this.backup)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.budgetVnd, _this.budgetVnd) || other.budgetVnd == _this.budgetVnd));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ActivityDto;
-  return Object.hash(runtimeType,_this.id,_this.version,_this.position,_this.kind,_this.date,_this.startTime,_this.endTime,_this.durationMinutes,_this.place,_this.isPinned,const DeepCollectionEquality().hash(_this.warnings),_this.backup,_this.note,_this.budgetVnd);
+  return Object.hash(runtimeType,_this.id,_this.version,_this.position,_this.kind,_this.date,_this.startTime,_this.endTime,_this.durationMinutes,_this.place,_this.isPinned,_this.isManuallyEdited,const DeepCollectionEquality().hash(_this.warnings),_this.backup,_this.note,_this.budgetVnd);
 }
 
 @override
 String toString() {
   final _this = this as ActivityDto;
-  return 'ActivityDto(id: ${_this.id}, version: ${_this.version}, position: ${_this.position}, kind: ${_this.kind}, date: ${_this.date}, startTime: ${_this.startTime}, endTime: ${_this.endTime}, durationMinutes: ${_this.durationMinutes}, place: ${_this.place}, isPinned: ${_this.isPinned}, warnings: ${_this.warnings}, backup: ${_this.backup}, note: ${_this.note}, budgetVnd: ${_this.budgetVnd})';
+  return 'ActivityDto(id: ${_this.id}, version: ${_this.version}, position: ${_this.position}, kind: ${_this.kind}, date: ${_this.date}, startTime: ${_this.startTime}, endTime: ${_this.endTime}, durationMinutes: ${_this.durationMinutes}, place: ${_this.place}, isPinned: ${_this.isPinned}, isManuallyEdited: ${_this.isManuallyEdited}, warnings: ${_this.warnings}, backup: ${_this.backup}, note: ${_this.note}, budgetVnd: ${_this.budgetVnd})';
 }
 
 
@@ -694,7 +694,7 @@ abstract mixin class $ActivityDtoCopyWith<$Res>  {
   factory $ActivityDtoCopyWith(ActivityDto value, $Res Function(ActivityDto) _then) = _$ActivityDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, int? version, int? position, String? kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
+ String id, int? version, int? position, String? kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, bool isManuallyEdited, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
 });
 
 
@@ -711,7 +711,7 @@ class _$ActivityDtoCopyWithImpl<$Res>
 
 /// Create a copy of ActivityDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? version = freezed,Object? position = freezed,Object? kind = freezed,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? version = freezed,Object? position = freezed,Object? kind = freezed,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? isManuallyEdited = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
   return _then(ActivityDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,version: freezed == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
@@ -723,6 +723,7 @@ as String,endTime: null == endTime ? _self.endTime : endTime // ignore: cast_nul
 as String,durationMinutes: freezed == durationMinutes ? _self.durationMinutes : durationMinutes // ignore: cast_nullable_to_non_nullable
 as int?,place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
 as PlaceDto,isPinned: null == isPinned ? _self.isPinned : isPinned // ignore: cast_nullable_to_non_nullable
+as bool,isManuallyEdited: null == isManuallyEdited ? _self.isManuallyEdited : isManuallyEdited // ignore: cast_nullable_to_non_nullable
 as bool,warnings: null == warnings ? _self.warnings : warnings // ignore: cast_nullable_to_non_nullable
 as List<ActivityWarningDto>,backup: freezed == backup ? _self.backup : backup // ignore: cast_nullable_to_non_nullable
 as ActivityBackupDto?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
@@ -833,10 +834,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  bool isManuallyEdited,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ActivityDto() when $default != null:
-return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
+return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.isManuallyEdited,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
   return orElse();
 
 }
@@ -854,10 +855,10 @@ return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  bool isManuallyEdited,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)  $default,) {final _that = this;
 switch (_that) {
 case _ActivityDto():
-return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
+return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.isManuallyEdited,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -874,10 +875,10 @@ return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int? version,  int? position,  String? kind,  String date,  String startTime,  String endTime,  int? durationMinutes,  PlaceDto place,  bool isPinned,  bool isManuallyEdited,  List<ActivityWarningDto> warnings,  ActivityBackupDto? backup,  String? note,  int? budgetVnd)?  $default,) {final _that = this;
 switch (_that) {
 case _ActivityDto() when $default != null:
-return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
+return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_that.startTime,_that.endTime,_that.durationMinutes,_that.place,_that.isPinned,_that.isManuallyEdited,_that.warnings,_that.backup,_that.note,_that.budgetVnd);case _:
   return null;
 
 }
@@ -889,7 +890,7 @@ return $default(_that.id,_that.version,_that.position,_that.kind,_that.date,_tha
 
 @JsonSerializable(explicitToJson: true)
 class _ActivityDto implements ActivityDto {
-  const _ActivityDto({required this.id, this.version, this.position, this.kind, required this.date, required this.startTime, required this.endTime, this.durationMinutes, required this.place, required this.isPinned,  List<ActivityWarningDto> warnings = const <ActivityWarningDto>[], this.backup, this.note, this.budgetVnd}): _warnings = warnings;
+  const _ActivityDto({required this.id, this.version, this.position, this.kind, required this.date, required this.startTime, required this.endTime, this.durationMinutes, required this.place, required this.isPinned, this.isManuallyEdited = false,  List<ActivityWarningDto> warnings = const <ActivityWarningDto>[], this.backup, this.note, this.budgetVnd}): _warnings = warnings;
   factory _ActivityDto.fromJson(Map<String, dynamic> json) => _$ActivityDtoFromJson(json);
 
 @override final  String id;
@@ -902,6 +903,7 @@ class _ActivityDto implements ActivityDto {
 @override final  int? durationMinutes;
 @override final  PlaceDto place;
 @override final  bool isPinned;
+@override@JsonKey() final  bool isManuallyEdited;
  final  List<ActivityWarningDto> _warnings;
 @override@JsonKey() List<ActivityWarningDto> get warnings {
   if (_warnings is EqualUnmodifiableListView) return _warnings;
@@ -926,18 +928,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActivityDto&&(identical(other.id, id) || other.id == id)&&(identical(other.version, version) || other.version == version)&&(identical(other.position, position) || other.position == position)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.date, date) || other.date == date)&&(identical(other.startTime, startTime) || other.startTime == startTime)&&(identical(other.endTime, endTime) || other.endTime == endTime)&&(identical(other.durationMinutes, durationMinutes) || other.durationMinutes == durationMinutes)&&(identical(other.place, place) || other.place == place)&&(identical(other.isPinned, isPinned) || other.isPinned == isPinned)&&const DeepCollectionEquality().equals(other.warnings, _warnings)&&(identical(other.backup, backup) || other.backup == backup)&&(identical(other.note, note) || other.note == note)&&(identical(other.budgetVnd, budgetVnd) || other.budgetVnd == budgetVnd));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ActivityDto&&(identical(other.id, id) || other.id == id)&&(identical(other.version, version) || other.version == version)&&(identical(other.position, position) || other.position == position)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.date, date) || other.date == date)&&(identical(other.startTime, startTime) || other.startTime == startTime)&&(identical(other.endTime, endTime) || other.endTime == endTime)&&(identical(other.durationMinutes, durationMinutes) || other.durationMinutes == durationMinutes)&&(identical(other.place, place) || other.place == place)&&(identical(other.isPinned, isPinned) || other.isPinned == isPinned)&&(identical(other.isManuallyEdited, isManuallyEdited) || other.isManuallyEdited == isManuallyEdited)&&const DeepCollectionEquality().equals(other.warnings, _warnings)&&(identical(other.backup, backup) || other.backup == backup)&&(identical(other.note, note) || other.note == note)&&(identical(other.budgetVnd, budgetVnd) || other.budgetVnd == budgetVnd));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,version,position,kind,date,startTime,endTime,durationMinutes,place,isPinned,const DeepCollectionEquality().hash(_warnings),backup,note,budgetVnd);
+    return Object.hash(runtimeType,id,version,position,kind,date,startTime,endTime,durationMinutes,place,isPinned,isManuallyEdited,const DeepCollectionEquality().hash(_warnings),backup,note,budgetVnd);
 }
 
 @override
 String toString() {
-    return 'ActivityDto(id: $id, version: $version, position: $position, kind: $kind, date: $date, startTime: $startTime, endTime: $endTime, durationMinutes: $durationMinutes, place: $place, isPinned: $isPinned, warnings: $warnings, backup: $backup, note: $note, budgetVnd: $budgetVnd)';
+    return 'ActivityDto(id: $id, version: $version, position: $position, kind: $kind, date: $date, startTime: $startTime, endTime: $endTime, durationMinutes: $durationMinutes, place: $place, isPinned: $isPinned, isManuallyEdited: $isManuallyEdited, warnings: $warnings, backup: $backup, note: $note, budgetVnd: $budgetVnd)';
 }
 
 
@@ -948,7 +950,7 @@ abstract mixin class _$ActivityDtoCopyWith<$Res> implements $ActivityDtoCopyWith
   factory _$ActivityDtoCopyWith(_ActivityDto value, $Res Function(_ActivityDto) _then) = __$ActivityDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, int? version, int? position, String? kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
+ String id, int? version, int? position, String? kind, String date, String startTime, String endTime, int? durationMinutes, PlaceDto place, bool isPinned, bool isManuallyEdited, List<ActivityWarningDto> warnings, ActivityBackupDto? backup, String? note, int? budgetVnd
 });
 
 
@@ -965,7 +967,7 @@ class __$ActivityDtoCopyWithImpl<$Res>
 
 /// Create a copy of ActivityDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? version = freezed,Object? position = freezed,Object? kind = freezed,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? version = freezed,Object? position = freezed,Object? kind = freezed,Object? date = null,Object? startTime = null,Object? endTime = null,Object? durationMinutes = freezed,Object? place = null,Object? isPinned = null,Object? isManuallyEdited = null,Object? warnings = null,Object? backup = freezed,Object? note = freezed,Object? budgetVnd = freezed,}) {
   return _then(_ActivityDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,version: freezed == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
@@ -977,6 +979,7 @@ as String,endTime: null == endTime ? _self.endTime : endTime // ignore: cast_nul
 as String,durationMinutes: freezed == durationMinutes ? _self.durationMinutes : durationMinutes // ignore: cast_nullable_to_non_nullable
 as int?,place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
 as PlaceDto,isPinned: null == isPinned ? _self.isPinned : isPinned // ignore: cast_nullable_to_non_nullable
+as bool,isManuallyEdited: null == isManuallyEdited ? _self.isManuallyEdited : isManuallyEdited // ignore: cast_nullable_to_non_nullable
 as bool,warnings: null == warnings ? _self._warnings : warnings // ignore: cast_nullable_to_non_nullable
 as List<ActivityWarningDto>,backup: freezed == backup ? _self.backup : backup // ignore: cast_nullable_to_non_nullable
 as ActivityBackupDto?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
