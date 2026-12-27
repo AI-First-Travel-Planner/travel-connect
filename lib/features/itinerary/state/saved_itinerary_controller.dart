@@ -84,6 +84,12 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
     return last != null && !identical(last, written) && loaded.version < last.version ? last : loaded;
   }
 
+  /// Lịch đang giữ; `null` khi chưa đọc xong lần nào.
+  Itinerary? get current => state.value;
+
+  /// Giờ của Hoàn tác đề xuất (TASK-124 FR-T124-4).
+  DateTime now() => ref.read(proposalClockProvider)();
+
   /// Máy này đã ghi thành công một lần khác sau [after]: bản hoàn tác của [after] không còn dùng được.
   bool hasWrittenSince(Itinerary after) => (_lastWrite?.version ?? 0) > after.version;
 
@@ -135,11 +141,25 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
 }
 
 /// Dấu một lần áp đề xuất của La Cà: [itinerary] là lịch phản hồi, hoặc lịch vừa đọc lại khi kết luận lần gửi
-/// chưa rõ đã vào. TASK-124 thêm bản trước để Hoàn tác.
+/// chưa rõ đã vào. Có [before] (lịch chụp ngay trước `save`) thì Hoàn tác được tới [undoUntil] (TASK-124 FR-T124-2).
+/// Chỉ ở bộ nhớ của RD-28; không log (NFR-02).
 class ItineraryAppliedProposal extends AppliedProposalHandle {
-  const ItineraryAppliedProposal(this.itinerary);
+  ItineraryAppliedProposal(this.itinerary, {this.before, this.proposal, DateTime? undoUntil})
+    : _undoUntil = before == null || proposal == null ? null : undoUntil;
 
   final Itinerary itinerary;
+  final Itinerary? before;
+  final ChangeProposal? proposal;
+  final DateTime? _undoUntil;
+
+  /// Đã kết thúc (§6 luật 2): Hoàn tác xong, xung đột hoặc bị từ chối.
+  var _finished = false;
+
+  /// Lần Hoàn tác trước chưa rõ kết quả (mất mạng, 5xx): có thể đã vào máy chủ.
+  var _unclear = false;
+
+  @override
+  DateTime? get undoUntil => _undoUntil;
 }
 
 const _proposalExpired = 'ITINERARY_PROPOSAL_EXPIRED';
@@ -160,12 +180,20 @@ class ItineraryProposalApplier implements ProposalApplier {
     final controller = _controller();
     final draft = ItinerarySaveDraft.fromProposal(proposal);
     final retry = _unclear.contains(proposal);
+    // Chụp ngay trước khi gửi (TASK-124 §6 luật 1).
+    final before = controller.current;
     switch (await controller.save(draft)) {
       case null:
         return const ProposalBusy();
       case Ok(:final value):
         _unclear.remove(proposal);
-        return ProposalApplied(ItineraryAppliedProposal(value), proposal.firstChangedDate);
+        final handle = ItineraryAppliedProposal(
+          value,
+          before: before,
+          proposal: proposal,
+          undoUntil: controller.now().add(proposalUndoWindow),
+        );
+        return ProposalApplied(handle, proposal.firstChangedDate);
       case Err(failure: ApiFailure(code: _proposalExpired)):
         _unclear.remove(proposal);
         return const ProposalExpired();
@@ -188,6 +216,42 @@ class ItineraryProposalApplier implements ProposalApplier {
           _unclear.remove(proposal);
         }
         return ProposalFailed(failure);
+    }
+  }
+
+  /// Hoàn tác lần áp của [handle] (TASK-124 FR-T124-4): gửi thân [ItinerarySaveDraft.undoProposal] qua
+  /// [SavedItineraryController.save]. `409` không gửi đè; chỉ mạng, 5xx, đang lưu dở mới cho Hoàn tác lại.
+  @override
+  Future<ProposalUndoResult> undo(AppliedProposalHandle handle) async {
+    if (handle is! ItineraryAppliedProposal) return const ProposalUndoExpired();
+    final controller = _controller();
+    final (before, proposal, until) = (handle.before, handle.proposal, handle.undoUntil);
+    if (handle._finished || before == null || proposal == null || until == null || !controller.now().isBefore(until)) {
+      return const ProposalUndoExpired();
+    }
+    final draft = ItinerarySaveDraft.undoProposal(before, proposal, handle.itinerary);
+    final retry = handle._unclear;
+    switch (await controller.save(draft)) {
+      case null:
+        return const ProposalUndoBusy();
+      case Ok():
+        handle._finished = true;
+        return const ProposalUndone();
+      case Err(failure: ApiFailure(code: _versionConflict)):
+        handle._finished = true;
+        final reloaded = await controller.reload();
+        // Lần trước có thể đã vào: lịch mang đúng thân Hoàn tác thì coi là đã hoàn tác (TASK-120 §6 luật 5).
+        // Đề xuất chỉ đổi quán, chỗ ở thì không đối chiếu được (TASK-124 §6 luật 7).
+        if (retry && proposal.touchesActivities) {
+          if (reloaded case Ok(:final value) when draft.isReflectedIn(value)) return const ProposalUndone();
+        }
+        return const ProposalUndoConflict();
+      case Err(:final failure) when isOutcomeUnknown(failure):
+        handle._unclear = true;
+        return ProposalUndoFailed(failure);
+      case Err(:final failure):
+        handle._finished = true;
+        return ProposalUndoRejected(failure);
     }
   }
 }

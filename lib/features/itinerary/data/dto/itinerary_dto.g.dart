@@ -76,6 +76,7 @@ _ActivityDto _$ActivityDtoFromJson(Map<String, dynamic> json) => _ActivityDto(
   durationMinutes: (json['durationMinutes'] as num?)?.toInt(),
   place: PlaceDto.fromJson(json['place'] as Map<String, dynamic>),
   isPinned: json['isPinned'] as bool,
+  isManuallyEdited: json['isManuallyEdited'] as bool? ?? false,
   warnings:
       (json['warnings'] as List<dynamic>?)
           ?.map((e) => ActivityWarningDto.fromJson(e as Map<String, dynamic>))
@@ -100,6 +101,7 @@ Map<String, dynamic> _$ActivityDtoToJson(_ActivityDto instance) =>
       'durationMinutes': instance.durationMinutes,
       'place': instance.place.toJson(),
       'isPinned': instance.isPinned,
+      'isManuallyEdited': instance.isManuallyEdited,
       'warnings': instance.warnings.map((e) => e.toJson()).toList(),
       'backup': instance.backup?.toJson(),
       'note': instance.note,

@@ -3,6 +3,7 @@ import 'dto/stay_choices_dto.dart';
 
 const _known = 'known';
 const _units = {'per_person': StayPriceUnit.perPerson, 'per_room_night': StayPriceUnit.perRoomNight};
+final _meals = {for (final m in DiningMeal.values) m.name: m};
 
 /// Xếp theo `rank`. Từ v0.13 `rank` đếm lại theo từng bữa: trùng thì giữ thứ tự máy chủ gửi. Thiếu `rank` xếp cuối.
 List<StayChoice> stayChoices(List<StayChoiceDto>? rows) {
@@ -32,6 +33,8 @@ StayChoice? _choice(StayChoiceDto row) {
   return StayChoice(
     id: id,
     name: name,
+    meal: _meals[row.meal],
+    isSelected: row.isSelected ?? false,
     isUsedForCost: row.isUsedForCost ?? false,
     priceVnd: price?.status == _known ? price?.amountVnd : null,
     priceUnit: _units[price?.unit] ?? StayPriceUnit.unknown,

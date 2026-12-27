@@ -1,5 +1,6 @@
 import '../../../core/result/result.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import 'itinerary.dart';
 
 // Nền ghi lịch bằng `PUT …/itinerary/activities` (`itinerary-api.md` v0.11 §2.8). `PUT` thay toàn bộ danh sách:
@@ -13,6 +14,7 @@ class DraftActivity {
     required this.startTime,
     required this.endTime,
     this.isPinned,
+    this.isManuallyEdited,
   });
 
   final String? id;
@@ -22,6 +24,9 @@ class DraftActivity {
 
   /// Chỉ có khi áp đề xuất của La Cà (TASK-122 §11 A7); sửa thường để `null` nên không gửi.
   final bool? isPinned;
+
+  /// Chỉ có ở thân Hoàn tác đề xuất, dòng có `id` (TASK-124 FR-T124-3); `null` thì không gửi.
+  final bool? isManuallyEdited;
 }
 
 class DraftDay {
@@ -147,15 +152,75 @@ class ItinerarySaveDraft {
     ]);
   }
 
+  /// Thân Hoàn tác đề xuất (TASK-124 FR-T124-3): lịch [before] kèm `isPinned`, `isManuallyEdited` cũ, đặt lên
+  /// [applied] bằng [undoOnto]. Quán chỉ gửi cho bữa [proposal] đã đổi, chỗ ở chỉ cho điểm đến đã đổi; không có
+  /// `validUntil`.
+  factory ItinerarySaveDraft.undoProposal(Itinerary before, ChangeProposal proposal, Itinerary applied) {
+    List<ProposalMeal>? mealsOf(ItineraryDay day) {
+      final changed = proposal.days.where((d) => isSameDate(d.date, day.date)).firstOrNull?.meals;
+      if (changed == null || changed.isEmpty) return null;
+      return [
+        for (final kind in {for (final m in changed) m.meal})
+          ProposalMeal(
+            meal: kind,
+            selectedPlaceIds: [
+              for (final c in day.diningOptions)
+                if (c.meal?.name == kind.name && c.isSelected) c.id,
+            ],
+            alternativePlaceIds: [
+              for (final c in day.diningOptions)
+                if (c.meal?.name == kind.name && !c.isSelected) c.id,
+            ],
+          ),
+      ];
+    }
+
+    final undo = ItinerarySaveDraft(
+      version: before.version,
+      days: [
+        for (final day in before.days)
+          DraftDay(
+            date: day.date,
+            meals: mealsOf(day),
+            activities: [
+              for (final a in day.activities)
+                DraftActivity(
+                  id: a.id,
+                  placeId: a.place.id,
+                  startTime: a.startTime,
+                  endTime: a.endTime,
+                  isPinned: a.isPinned,
+                  isManuallyEdited: a.isManuallyEdited,
+                ),
+            ],
+          ),
+      ],
+    ).undoOnto(applied);
+    return ItinerarySaveDraft(
+      version: undo.version,
+      days: undo.days,
+      lodgingOptions: proposal.lodgingOptions.isEmpty
+          ? null
+          : [
+              for (final l in proposal.lodgingOptions)
+                ProposalLodging(
+                  destinationId: l.destinationId,
+                  placeIds: [for (final c in before.lodgingOptions[l.destinationId] ?? const <StayChoice>[]) c.id],
+                ),
+            ],
+    );
+  }
+
   /// Bản chụp này (lịch trước lần sửa) thành thân hoàn tác của lần lưu trả về [after] (`PRD.md` FR-LT-25): `version`
-  /// của lần lưu đó, nơi đã bị xoá gửi lại như nơi mới.
+  /// của lần lưu đó, nơi đã bị xoá gửi lại như nơi mới (giữ `isPinned`, bỏ `isManuallyEdited`: §2.8 bỏ qua field này
+  /// với hoạt động mới).
   ItinerarySaveDraft undoOnto(Itinerary after) => ItinerarySaveDraft(
     version: after.version,
     days: _map((day) => [
       for (final a in day.activities)
         a.id == null || after.find(a.id!) != null
             ? a
-            : DraftActivity(id: null, placeId: a.placeId, startTime: a.startTime, endTime: a.endTime),
+            : DraftActivity(id: null, placeId: a.placeId, startTime: a.startTime, endTime: a.endTime, isPinned: a.isPinned),
     ]).days,
   );
 
