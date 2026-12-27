@@ -32,6 +32,7 @@ class Itinerary {
     this.costEstimate,
     this.timezone,
     this.isMismatched = false,
+    this.unscheduledSuggestions = const [],
   });
 
   final String tripId;
@@ -50,6 +51,9 @@ class Itinerary {
   /// `null` khi máy chủ chưa gửi chi phí.
   final CostEstimate? costEstimate;
 
+  /// Nơi máy chủ để riêng vì thiếu thời lượng hoặc khung giờ (§3.5). Rỗng khi không có hoặc thiếu khoá.
+  final List<UnscheduledSuggestion> unscheduledSuggestions;
+
   /// Hoạt động theo `id` cùng ngày chứa nó; `null` khi không còn trong lịch.
   ({ItineraryDay day, ItineraryActivity activity})? find(String activityId) {
     for (final day in days) {
@@ -60,7 +64,7 @@ class Itinerary {
     return null;
   }
 
-  Itinerary copyWith({int? version, List<ItineraryDay>? days}) =>
+  Itinerary copyWith({int? version, List<ItineraryDay>? days, List<UnscheduledSuggestion>? unscheduledSuggestions}) =>
       Itinerary(
         tripId: tripId,
         version: version ?? this.version,
@@ -69,7 +73,18 @@ class Itinerary {
         costEstimate: costEstimate,
         timezone: timezone,
         isMismatched: isMismatched,
+        unscheduledSuggestions: unscheduledSuggestions ?? this.unscheduledSuggestions,
       );
+}
+
+/// Một nơi chưa xếp được giờ (`UnscheduledSuggestion` §3.5). `reason` không đọc: app không đổi cách hiện theo lý do.
+class UnscheduledSuggestion {
+  const UnscheduledSuggestion({required this.place, this.date});
+
+  final ActivityPlace place;
+
+  /// Ngày máy chủ gắn khi nơi có thời lượng nhưng hết chỗ; `null` khi chưa biết thời lượng.
+  final DateTime? date;
 }
 
 class ItineraryDay {

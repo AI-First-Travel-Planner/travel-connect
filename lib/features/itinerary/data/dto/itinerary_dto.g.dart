@@ -26,6 +26,8 @@ _ItineraryDto _$ItineraryDtoFromJson(
   mismatch: json['mismatch'] == null
       ? null
       : ItineraryMismatchDto.fromJson(json['mismatch'] as Map<String, dynamic>),
+  unscheduledSuggestions:
+      json['unscheduledSuggestions'] as List<dynamic>? ?? const <Object?>[],
 );
 
 Map<String, dynamic> _$ItineraryDtoToJson(
@@ -38,6 +40,7 @@ Map<String, dynamic> _$ItineraryDtoToJson(
   'costEstimate': instance.costEstimate?.toJson(),
   'timezone': instance.timezone,
   'mismatch': instance.mismatch?.toJson(),
+  'unscheduledSuggestions': instance.unscheduledSuggestions,
 };
 
 _ItineraryMismatchDto _$ItineraryMismatchDtoFromJson(

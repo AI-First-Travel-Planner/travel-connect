@@ -664,6 +664,30 @@ abstract class AppLocalizations {
   /// **'Tour gợi ý'**
   String get placeSuggestedTour;
 
+  /// RD-63, RD-18 · Tiêu đề mục nơi chưa xếp giờ. MASTER §7 ghi "Gợi ý chưa xếp giờ", theo mockup (TASK-088 A1).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa xếp giờ'**
+  String get unscheduledTitle;
+
+  /// RD-63, RD-18 · Dòng phụ dưới tên của nơi chưa xếp giờ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ngày và giờ để đưa vào lịch'**
+  String get unscheduledHint;
+
+  /// RD-63 · Nút ở mỗi dòng nơi chưa xếp giờ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa vào lịch'**
+  String get unscheduledAction;
+
+  /// RD-63 · Nhãn đọc của nút "Đưa vào lịch".
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa {name} vào lịch'**
+  String unscheduledActionFor(String name);
+
   /// RD-18 · Tiêu đề chữ đã tìm.
   ///
   /// In vi, this message translates to:

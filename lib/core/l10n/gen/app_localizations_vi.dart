@@ -332,6 +332,20 @@ class AppLocalizationsVi extends AppLocalizations {
   String get placeSuggestedTour => 'Tour gợi ý';
 
   @override
+  String get unscheduledTitle => 'Chưa xếp giờ';
+
+  @override
+  String get unscheduledHint => 'Chọn ngày và giờ để đưa vào lịch';
+
+  @override
+  String get unscheduledAction => 'Đưa vào lịch';
+
+  @override
+  String unscheduledActionFor(String name) {
+    return 'Đưa $name vào lịch';
+  }
+
+  @override
   String get placeRecent => 'Tìm gần đây';
 
   @override
