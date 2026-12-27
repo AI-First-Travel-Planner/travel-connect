@@ -152,6 +152,7 @@ void main() {
       await _openSheet(tester);
 
       await tester.enterText(_note, 'B');
+      await tester.pump();
       await _tap(tester, find.text(_vi.placeSaveAction));
 
       expect(repo.calls.last, 'put:p1:B');
