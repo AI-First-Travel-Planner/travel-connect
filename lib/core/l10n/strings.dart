@@ -1423,5 +1423,72 @@ abstract final class L10n {
   static const rd14People = 'người';
   static const rd14You = 'Bạn';
   static const rd14JustNow = 'Vừa xong';
+
+  static const rd16ExportTitle = 'Xuất lịch trình';
+  static const rd16TableTitle = 'Bảng lịch trình';
+  static const rd16TableHint =
+      'PDF như bảng tính: từng ngày, giờ, điểm dừng, chi phí. Để xem lại hoặc gửi cho bạn đồng hành.';
+  static const rd16VisaTitle = 'Lịch trình xin visa';
+  static const rd16VisaHint =
+      'Mẫu tiếng Anh nộp đại sứ quán, có thông tin hộ chiếu. Xuất PDF, Word hoặc ảnh.';
+  static const rd16FeeToggle = 'Gồm chi phí ước tính';
+  static const rd16FeeToggleHint = 'Tắt nếu chỉ cần ngày giờ và điểm dừng';
+  static const rd16EstimatedTotal = 'Tổng ước tính';
+  static const rd16ReserveLine = 'Đã cộng';
+  static const rd16ReserveSuffix = 'dự phòng.';
+  static const rd16MissingLine = 'Khoản ghi "chưa gồm" chưa có giá nên chưa cộng vào tổng.';
+  static const rd16SendSheetTitle = 'Gửi bảng lịch trình';
+  static const rd16SendChat = 'Trò chuyện của chuyến';
+  static const rd16SendOther = 'Ứng dụng khác';
+  static const rd16SendOtherHint = 'Mở bảng chia sẻ của điện thoại';
+  static const rd16SentChat = 'Đã gửi bảng lịch trình vào trò chuyện của chuyến.';
+  static const rd16SentOther = 'Đã mở bảng chia sẻ của điện thoại.';
+  static const rd16DownloadPdf = 'Tải PDF';
+  static const rd16CreatingPdf = 'Đang tạo PDF…';
+  static const rd16SendShort = 'Gửi';
+  static const rd16VisaIntro =
+      'Bản lịch trình khổ A4 bằng tiếng Anh theo mẫu "Schedule of Stay", để in nộp đại sứ quán hoặc mang theo khi xuất nhập cảnh.';
+  static const rd16FullName = 'Họ tên (như trong hộ chiếu)';
+  static const rd16FullNameHint = 'Nhập đúng tên in trên hộ chiếu. Có thể nhập cho người khác đi cùng chuyến.';
+  static const rd16Nationality = 'Quốc tịch (tiếng Anh)';
+  static const rd16NationalityHint = 'Ví dụ: Korean';
+  static const rd16PassportNo = 'Số hộ chiếu';
+  static const rd16Contact = 'Điện thoại hoặc email liên hệ';
+  static const rd16Purpose = 'Mục đích chuyến đi';
+  static const rd16WhyTourism = 'Du lịch';
+  static const rd16WhyBusiness = 'Công tác';
+  static const rd16WhyRelatives = 'Thăm thân';
+  static const rd16PrivacyNote =
+      'Thông tin hộ chiếu chỉ dùng để tạo tệp ngay trên máy này: không gửi lên máy chủ và không được lưu lại.';
+  static const rd16Disclaimer =
+      'Đây là kế hoạch do bạn tự lập, không phải xác nhận đặt chỗ. Đại sứ quán có thể yêu cầu vé máy bay, đặt phòng và giấy tờ khác, hãy xem danh mục hồ sơ chính thức.';
+  static const rd16Download = 'Tải xuống';
+  static const rd16Busy = 'Đang tạo…';
+  static const rd16Saved = 'Đã lưu';
+  static const rd16IntoDownloads = 'vào Tải xuống.';
+  static const rd16ErrName = 'Nhập họ tên như trong hộ chiếu.';
+  static const rd16ErrNationality = 'Nhập quốc tịch bằng tiếng Anh.';
+  static const rd16ErrPassport = 'Nhập số hộ chiếu.';
+  static const rd16ErrPassportFormat = 'Số hộ chiếu gồm 6 đến 9 chữ cái hoặc chữ số.';
+  static const rd16DocumentTitle = 'Schedule of Stay';
+  static const rd16SendFile = 'Gửi tệp';
+  static const rd16PdfShort = 'PDF';
+  static const rd16ImageShort = 'Ảnh';
+  static const rd16WordShort = 'Word';
+  static const rd16CreatedPdf = 'Schedule-of-Stay.pdf';
+  static const rd16CreatedPng = 'Schedule-of-Stay.png';
+  static const rd16CreatedDocx = 'Schedule-of-Stay.docx';
+  static const rd16DocDisclaimer = 'This is a self-made travel plan, not a booking confirmation.';
+  static const rd16PaperTime = 'Giờ';
+  static const rd16PaperStop = 'Điểm dừng';
+  static const rd16PaperCost = 'Chi phí ước tính';
+  static const rd16PaperDay = 'Ngày';
+  static const rd16PaperTrip = 'Lịch trình';
+  static const rd16PurposeEnTourism = 'Tourism';
+  static const rd16PurposeEnBusiness = 'Business';
+  static const rd16PurposeEnRelatives = 'Visiting relatives';
+  static const rd16CloseFile = 'Đóng';
+  static String rd16SendChatHint(int count) =>
+      count > 0 ? 'Gửi cho $count người đi cùng' : 'Gửi cho những người đi cùng';
 }
 

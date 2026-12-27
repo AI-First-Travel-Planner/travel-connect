@@ -105,4 +105,11 @@ abstract final class AppTypography {
 
   /// Lựa chọn mức xem ([15px] trong `.se14`).
   static const TextStyle option = TextStyle(fontSize: 15, height: 20 / 15, fontWeight: FontWeight.w600);
+
+  /// Giấy in A4 thu nhỏ (`.pp16`, 12/17, 17/24, 11/15).
+  static const TextStyle paper = TextStyle(fontSize: 12, height: 17 / 12);
+  static const TextStyle paperTitle = TextStyle(fontSize: 17, height: 24 / 17, fontWeight: FontWeight.w800);
+  static const TextStyle paperHead = TextStyle(fontSize: 11, height: 15 / 11, fontWeight: FontWeight.w700);
+  static const TextStyle paperDay = TextStyle(fontSize: 12, height: 17 / 12, fontWeight: FontWeight.w700);
+  static const TextStyle paperSummary = TextStyle(fontSize: 14, height: 20 / 14, fontWeight: FontWeight.w700);
 }
