@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'bootstrap.dart';
 import 'core/debug_log/debug_log_kit.dart';
 import 'core/di/data_overrides.dart';
+import 'core/di/sample_overrides.dart';
 import 'core/firebase/firebase_bootstrap.dart';
 import 'core/firebase/firebase_identity_client.dart';
 import 'features/auth/data/unconfigured_identity_client.dart';
@@ -15,9 +16,12 @@ Future<void> main() async {
   final debugLog = DebugLogKit(flavorName: 'dev')..install();
   final firebaseReady = await initFirebase();
   bootstrap(
-    devOverridesWith(
-      firebaseReady ? FirebaseIdentityClient() : const UnconfiguredIdentityClient(),
-    ),
+    [
+      ...devOverridesWith(
+        firebaseReady ? FirebaseIdentityClient() : const UnconfiguredIdentityClient(),
+      ),
+      ...sampleOverrides,
+    ],
     debugHooks: debugLog,
   );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/l10n/l10n_context.dart';
 import '../core/l10n/strings.dart';
@@ -9,6 +10,8 @@ import '../features/place/presentation/place_detail_screen.dart';
 import '../features/post/presentation/post_screen.dart';
 import '../features/post/presentation/post_sheets.dart';
 import '../features/profile/presentation/me_screen.dart';
+import '../features/search/presentation/search_screen.dart';
+import '../features/search/state/search_controller.dart';
 import '../features/shared_trip/presentation/shared_trip_screen.dart';
 import '../features/trip_create/presentation/trip_info_screen.dart';
 import '../features/trips/presentation/trips_screen.dart';
@@ -24,7 +27,7 @@ class AppCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openPost(BuildContext context, FeedPost post) => switch (post) {
         SharedTripPost() => openSharedTrip(context, post.id),
-        CheckinPost() => _push(context, PostScreen(postId: post.id)),
+        CheckinPost() => openCheckin(context, post.id),
       };
 
   @override
@@ -61,8 +64,14 @@ class AppCommunityNavigator implements CommunityNavigator {
       _push(context, PlaceholderScreen(code: 'RD-02', title: context.l10n.exploreTitle));
 
   @override
-  Future<void> openSearch(BuildContext context) =>
-      _push(context, PlaceholderScreen(code: 'RD-04', title: context.l10n.exploreTitle));
+  Future<void> openSearch(BuildContext context) {
+    // Bản prod chưa gắn cổng tìm nên vẫn là màn chờ (TASK-125).
+    final ready = ProviderScope.containerOf(context, listen: false).read(searchRepositoryProvider) != null;
+    return _push(
+      context,
+      ready ? const SearchScreen() : PlaceholderScreen(code: 'RD-04', title: context.l10n.exploreTitle),
+    );
+  }
 
   @override
   Future<void> openChat(BuildContext context, String accountId) =>
@@ -75,4 +84,19 @@ class AppCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openTripMap(BuildContext context, String sharedTripId) =>
       _push(context, PlaceholderScreen(code: 'RD-56', title: context.l10n.sharedTripTitle));
+
+  @override
+  Future<void> openCheckin(BuildContext context, String postId) => _push(context, PostScreen(postId: postId));
+
+  @override
+  Future<void> openTour(BuildContext context, String tourId) =>
+      _push(context, PlaceholderScreen(code: 'RD-19', title: context.l10n.searchType('tour')));
+
+  @override
+  Future<void> openEvent(BuildContext context, String eventId) =>
+      _push(context, PlaceholderScreen(code: 'RD-25', title: context.l10n.searchType('event')));
+
+  @override
+  Future<void> openContribution(BuildContext context) =>
+      _push(context, PlaceholderScreen(code: 'RD-42', title: context.l10n.searchContribute));
 }

@@ -2865,6 +2865,114 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{kind, select, lodging{Chỗ ở} dining{Ăn uống} restaurant{Quán ăn} cafe{Cà phê} street_food{Quán vỉa hè} seafood{Hải sản} dessert_drinks{Kem, chè, đồ uống} bar{Quán bar} beach{Bãi biển} spiritual{Tâm linh} nature{Thiên nhiên} shopping{Mua sắm} entertainment{Giải trí} other{Điểm đến}}'**
   String placeDetailKind(String kind);
+
+  /// RD-04 · Chữ mờ trong ô tìm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm người, nơi, tour, sự kiện'**
+  String get searchHint;
+
+  /// RD-04 · Nút quay lại.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại'**
+  String get searchBack;
+
+  /// RD-04 · Nút x trong ô tìm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá chữ đang tìm'**
+  String get searchClear;
+
+  /// RD-04 · Tiêu đề khối lời tìm cũ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm gần đây'**
+  String get searchRecent;
+
+  /// RD-04 · Xoá mọi lời tìm cũ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá hết'**
+  String get searchRecentClear;
+
+  /// RD-04 · Tiêu đề khối gợi ý.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đi đâu, ăn gì?'**
+  String get searchSuggest;
+
+  /// RD-04 · Khối chào khi chưa có lời tìm cũ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm mọi thứ cho chuyến đi'**
+  String get searchWelcomeTitle;
+
+  /// RD-04 · Khối chào khi chưa có lời tìm cũ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người để theo dõi, địa điểm, chỗ ở, tour, sự kiện, bài check-in và lịch trình được chia sẻ công khai. Gõ không dấu cũng được.'**
+  String get searchWelcomeBody;
+
+  /// RD-04 · Thẻ đầu tiên.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get searchAll;
+
+  /// RD-04 · Tên loại kết quả.
+  ///
+  /// In vi, this message translates to:
+  /// **'{type, select, person{Người dùng} post{Bài viết} tripPost{Lịch trình} place{Địa điểm} lodging{Lưu trú} tour{Tour} event{Sự kiện} other{Khác}}'**
+  String searchType(String type);
+
+  /// RD-04 · Nhãn thẻ và tiêu đề nhóm.
+  ///
+  /// In vi, this message translates to:
+  /// **'{type} · {count}'**
+  String searchTypeCount(String type, String count);
+
+  /// RD-04 · Cuối danh sách một loại.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hiện hết kết quả'**
+  String get searchEnd;
+
+  /// RD-04 · Trang tiếp tải lỗi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được thêm kết quả.'**
+  String get searchMoreFailed;
+
+  /// RD-04 · RD-04h.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thấy kết quả cho “{q}”'**
+  String searchEmptyTitle(String q);
+
+  /// RD-04 · RD-04h.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử tên thành phố, tên quán hoặc tên người.'**
+  String get searchEmptyBody;
+
+  /// RD-04 · RD-04h · Mở RD-42.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng góp địa điểm'**
+  String get searchContribute;
+
+  /// RD-04 · Câu trình đọc màn hình của nút Theo dõi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo dõi {name}'**
+  String searchFollowPerson(String name);
+
+  /// RD-04 · Câu trình đọc màn hình của nút Đang theo dõi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang theo dõi {name}'**
+  String searchFollowingPerson(String name);
 }
 
 class _AppLocalizationsDelegate
