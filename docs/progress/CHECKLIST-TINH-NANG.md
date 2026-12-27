@@ -80,7 +80,7 @@
 
 ## 5. Khám phá, cộng đồng, hồ sơ công khai (FL-58 đến FL-79)
 
-- [x] **F-58** Chi tiết địa điểm, nơi gần đó · Must · TASK-114, 119 · liên kết ngoài và bản đồ nhỏ đang ẩn (B-23)
+- [x] **F-58** Chi tiết địa điểm, nơi gần đó · Must · TASK-114, 119 · ảnh, liên kết ngoài ở TASK-138 (đã viết phiếu); bản đồ nhỏ đang ẩn (B-23)
 - [ ] **F-59** Lưu địa điểm, lưu bài, lưu lịch trình, danh sách Đã lưu · Should · Lưu chuyến đã nối staging (TASK-109); lưu địa điểm, danh sách Đã lưu chưa có phiếu
 - [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Chưa có phiếu
 - [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở chờ backend
