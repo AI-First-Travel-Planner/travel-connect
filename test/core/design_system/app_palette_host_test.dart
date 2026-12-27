@@ -63,4 +63,16 @@ void main() {
     await tester.pump();
     expect(_builds, before);
   });
+
+  testWidgets('BUG-030: bottom sheet đang mở cũng đổi màu ngay', (tester) async {
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(Brightness.light, nav));
+    showModalBottomSheet<void>(context: nav.currentContext!, builder: (_) => const _Probe('sheet'));
+    await tester.pumpAndSettle();
+    expect(_bg(tester, 'sheet'), AppColorPalette.light.background);
+
+    await tester.pumpWidget(_app(Brightness.dark, nav));
+    await tester.pump();
+    expect(_bg(tester, 'sheet'), AppColorPalette.dark.background);
+  });
 }
