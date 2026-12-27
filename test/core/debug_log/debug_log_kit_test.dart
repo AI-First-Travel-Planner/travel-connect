@@ -66,7 +66,7 @@ void main() {
     expect(DebugLogger.instance.length, 0);
   });
 
-  testWidgets('bộ công cụ thật: mở log từ màn A chỉ thấy mục của A, mở chi tiết rồi quay lại vẫn vậy', (tester) async {
+  testWidgets('bộ công cụ thật: mở log từ màn A, bấm Màn này chỉ thấy mục của A, mở chi tiết rồi quay lại vẫn vậy', (tester) async {
     final kit = DebugLogKit(flavorName: 'test')..onSessionReset();
     final key = GlobalKey<NavigatorState>();
     await tester.pumpWidget(MaterialApp(
@@ -82,6 +82,8 @@ void main() {
     DebugLogOverlay.openOn(key.currentState);
     await tester.pumpAndSettle();
     expect(find.byType(DebugLogScreen), findsOneWidget);
+    await tester.tap(find.text('Màn này'));
+    await tester.pumpAndSettle();
     expect(find.text('của A'), findsOneWidget);
     expect(find.text('của gốc'), findsNothing);
 
