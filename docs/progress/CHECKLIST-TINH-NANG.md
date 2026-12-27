@@ -91,8 +91,8 @@
 - [ ] **F-66** Bản đồ khám phá 7 lớp · Could · RD-02 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
 - [ ] **F-67** Sự kiện · Could · RD-25 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
 - [x] **F-68** Trang cá nhân · Should · TASK-016, 027 · đổi ảnh đại diện chờ backend (B-22)
-- [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện có trên dữ liệu mẫu (TASK-092); nối staging ở TASK-111 (chưa code)
-- [ ] **F-70** Trang người khác · Should · Giao diện có trên dữ liệu mẫu (TASK-092); nối staging ở TASK-111 (chưa code)
+- [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện TASK-092; theo dõi ở RD-08 đã nối staging (TASK-111); danh sách theo dõi (RD-36) chưa có phiếu
+- [ ] **F-70** Trang người khác · Should · Giao diện TASK-092; hồ sơ, chuyến đã nối staging (TASK-111), thẻ Check-in ẩn tới khi staging có; chuyến đi cùng, thành phố đã tới, mời chờ backend
 - [ ] **F-71** Ẩn, chặn, báo cáo · Should · Đã đọc danh sách người đã chặn (TASK-101); ẩn bài, ẩn người, chặn, báo cáo nối ở TASK-112 (chưa code)
 - [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); gửi thật cần WebSocket (ADR-AP)
 - [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03 chưa có phiếu
@@ -174,7 +174,7 @@
 | RD-09 | Bài đăng và bình luận | [x] | Một phần | Đọc bài, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; báo cáo còn dữ liệu mẫu tới TASK-112; gửi bài, thêm nơi chờ backend |
 | RD-10 | Chuyến được chia sẻ | [x] | Mẫu | Chờ TASK-113; cổng bình luận đã nối (TASK-110), dùng được khi có chuyến thật |
 | RD-50 | Check-in | [ ] | — | Chỉ có thẻ bài check-in ở Trang cá nhân; chờ package camera |
-| RD-08 | Trang người khác | [x] | Mẫu | Chờ TASK-111, 112 |
+| RD-08 | Trang người khác | [x] | Một phần | Hồ sơ, chuyến, theo dõi đã nối staging (TASK-111); ẩn, chặn, báo cáo chờ TASK-112; chuyến đi cùng, thành phố đã tới, mời chờ backend |
 | RD-03 | Cộng đồng, trò chuyện | [ ] | — | Tab đang là màn chờ; cần WebSocket (ADR-AP) |
 | RD-42 | Đóng góp địa điểm | [ ] | — | Chưa có phiếu; staging chưa có (B-19) |
 
