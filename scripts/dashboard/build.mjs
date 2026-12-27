@@ -5,12 +5,13 @@
 //   node scripts/dashboard/build.mjs              # lấy api-docs theo config/staging.json, ghi build/dashboard/noi-api.html
 //   node scripts/dashboard/build.mjs --open       # sinh xong mở trình duyệt
 //   node scripts/dashboard/build.mjs --api-docs build/dashboard/api-docs.json   # dùng file có sẵn, không gọi mạng
+//   node scripts/dashboard/build.mjs --check      # như trên, thoát mã 1 khi phần ghi tay chưa theo kịp phiếu, git, BLOCKERS
 //   node scripts/dashboard/build.mjs --root ../travel-connect   # quét lib/ của thư mục khác (vd nhánh đang làm)
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseApiDocs, scanDartApi, mergeRoutes, parseChecklist, normPath } from './lib.mjs';
+import { parseApiDocs, scanDartApi, mergeRoutes, parseChecklist, normPath, buildWork, auditWork, openBlockers, workIds } from './lib.mjs';
 import { SCREENS, ROUTE_USE, JOBS, WAIT, QUESTIONS } from './data.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -61,7 +62,7 @@ function dartApiFiles(dir) {
 
 function git(...a) {
   try {
-    return execFileSync('git', ['-C', root, ...a], { encoding: 'utf8' }).trim();
+    return execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', maxBuffer: 64 << 20 }).trim();
   } catch {
     return '';
   }
@@ -73,7 +74,35 @@ const calls = dartApiFiles(path.join(root, 'lib')).flatMap((f) =>
   scanDartApi(fs.readFileSync(f, 'utf8'), path.relative(root, f).replaceAll('\\', '/')),
 );
 const routes = mergeRoutes(staging, calls, ROUTE_USE);
-const features = parseChecklist(fs.readFileSync(path.join(repo, 'docs/progress/CHECKLIST-TINH-NANG.md'), 'utf8'));
+const checklist = fs.readFileSync(path.join(repo, 'docs/progress/CHECKLIST-TINH-NANG.md'), 'utf8');
+const features = parseChecklist(checklist);
+
+// Phiếu và bug: tên lấy từ file, trạng thái lấy từ git nên không phải ghi tay.
+function titles(dir, re) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => re.test(f)).map((f) => ({
+    id: f.replace('.md', ''),
+    title: fs.readFileSync(path.join(dir, f), 'utf8').split(/\r?\n/, 1)[0],
+  }));
+}
+const tickets = titles(path.join(repo, 'specs/afp-app/docs/specs/tasks'), /^TASK-\d{3}\.md$/);
+const mainLog = git('log', 'origin/main', '--format=%s%n%b');
+const work = buildWork({
+  tickets: [...tickets, ...titles(path.join(repo, 'docs/progress/bugs'), /^BUG-\d{3}\.md$/)],
+  merged: mainLog.split('\n'),
+  unmerged: git('log', '--branches', '--remotes', '--not', 'origin/main', '--format=%s').split('\n'),
+  branches: git('for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes').split('\n'),
+});
+const audit = tickets.length && mainLog
+  ? auditWork({
+      work,
+      jobs: JOBS,
+      text: checklist + fs.readFileSync(path.join(here, 'data.mjs'), 'utf8'),
+      blockers: openBlockers(fs.readFileSync(path.join(repo, 'docs/progress/BLOCKERS.md'), 'utf8')),
+    })
+  : ['Không đọc được phiếu ở specs/ hoặc origin/main; chạy `git submodule update --init specs` và `git fetch origin`.'];
+const wipIds = new Set(work.filter((w) => w.st === 'wip').map((w) => w.id));
+const jobs = JOBS.map((j) => (workIds(j.task).some((id) => wipIds.has(id)) ? { ...j, wip: 1, tst: 'Đang làm' } : j));
 
 // Ghi tay lệch với staging thì báo để sửa data.mjs, không tự sửa.
 const stagingKeys = new Set(staging.map((r) => `${r.m} ${normPath(r.p)}`));
@@ -89,6 +118,8 @@ for (const j of JOBS) for (const k of j.rt) {
 }
 const fresh = routes.filter((r) => r.fresh && r.st !== 'missing');
 if (fresh.length) warn.push(`${fresh.length} route mới trên staging chưa gắn màn: ${fresh.map((r) => `${r.m} ${r.p}`).join(', ')}.`);
+
+warn.push(...audit);
 
 const now = new Date();
 const pad = (n) => String(n).padStart(2, '0');
@@ -106,7 +137,8 @@ const data = {
   features,
   screens: SCREENS,
   routes,
-  jobs: JOBS,
+  jobs,
+  work,
   wait: WAIT,
   questions: QUESTIONS,
 };
@@ -121,7 +153,11 @@ const count = (st) => routes.filter((r) => r.st === st).length;
 console.log(`Đã ghi ${path.relative(process.cwd(), out)}`);
 console.log(`Route staging ${staging.length} · app đã gọi ${count('called')} · chưa gọi ${count('none')} · staging chưa có ${count('missing')}`);
 console.log(`Mã F ${features.length} (xong ${features.filter((f) => f.done).length}) · màn ${SCREENS.length} · ${branch} ${sha}${dirty}`);
+const by = (st) => work.filter((w) => w.st === st).length;
+console.log(`Phiếu, bug ${work.length} (đã vào main ${by('done')} · đang làm ${by('wip')} · mới có phiếu ${by('todo')})`);
 for (const w of warn) console.warn(`! ${w}`);
+// `fresh`: route mới chưa gắn màn cũng là phần ghi tay chưa theo kịp.
+if (args.includes('--check') && (audit.length || fresh.length)) process.exitCode = 1;
 
 if (args.includes('--open')) {
   const cmd = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', out]] : process.platform === 'darwin' ? ['open', [out]] : ['xdg-open', [out]];

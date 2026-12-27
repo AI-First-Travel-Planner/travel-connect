@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseApiDocs, scanDartApi, mergeRoutes, parseChecklist, resolveTemplate } from './lib.mjs';
+import { parseApiDocs, scanDartApi, mergeRoutes, parseChecklist, resolveTemplate, workIds, workOfCommit, buildWork, auditWork, openBlockers } from './lib.mjs';
 
 test('parseApiDocs chỉ lấy route có tiền tố app và 5 method', () => {
   const doc = {
@@ -90,5 +90,62 @@ test('parseChecklist đọc mã F, mức, ghi chú và nhóm', () => {
     { id: 'F-01', name: 'Đăng ký', mo: 'Must', done: true, note: 'TASK-011, 103', sec: 'Tài khoản và hồ sơ' },
     { id: 'F-13', name: 'Dùng khi mất mạng', mo: 'Should', done: false, note: 'Chờ ADR-AP', sec: 'Tài khoản và hồ sơ' },
     { id: 'F-99', name: 'Không có mức', mo: '', done: false, note: '', sec: 'Tài khoản và hồ sơ' },
+  ]);
+});
+
+test('workIds mở rộng danh sách và khoảng số', () => {
+  assert.deepEqual(workIds('TASK-011, 103 · TASK-031 → 086 → 087'), ['TASK-011', 'TASK-103', 'TASK-031', 'TASK-086', 'TASK-087']);
+  assert.deepEqual(workIds('TASK-089 đến 092'), ['TASK-089', 'TASK-090', 'TASK-091', 'TASK-092']);
+  assert.deepEqual(workIds('BUG-005, 27/12 và B-20'), ['BUG-005']);
+});
+
+test('workOfCommit chỉ nhận feat của TASK và fix của BUG', () => {
+  assert.deepEqual(workOfCommit('(app) feat(TASK-089 đến 091): bốn màn'), ['TASK-089', 'TASK-090', 'TASK-091']);
+  assert.deepEqual(workOfCommit('fix(BUG-007): bỏ hàng thẻ'), ['BUG-007']);
+  assert.deepEqual(workOfCommit('docs(TASK-123): journal phiếu'), []);
+  assert.deepEqual(workOfCommit('fix(TASK-011): sửa sau review'), []);
+  assert.deepEqual(workOfCommit('spec(TASK-125): phiếu, không phải feat(TASK-125)'), []);
+});
+
+test('buildWork: đã vào main, đang làm, mới có phiếu', () => {
+  const work = buildWork({
+    tickets: [
+      { id: 'TASK-119', title: '# TASK-119: RD-06 hiện loại quán (F-58)' },
+      { id: 'TASK-086', title: '# TASK-086: RD-56 — Bản đồ' },
+      { id: 'TASK-109', title: '# TASK-109: Nối cộng đồng — RD-60' },
+      { id: 'TASK-123', title: '# TASK-123: RD-65 tối ưu' },
+      { id: 'BUG-007', title: '# BUG-007 — RD-05 bỏ hàng thẻ' },
+    ],
+    merged: ['feat(TASK-119): a', 'fix(BUG-007): b'],
+    unmerged: ['feat(TASK-086): c', 'docs(TASK-123): d'],
+    branches: ['app/feat/task-109', 'origin/app/feat/task-119', 'app/docs/task-123-phieu'],
+  });
+  assert.deepEqual(work.map((w) => `${w.id} ${w.st}`), ['TASK-086 wip', 'TASK-109 wip', 'TASK-119 done', 'TASK-123 todo', 'BUG-007 done']);
+  assert.equal(work[2].name, 'RD-06 hiện loại quán (F-58)');
+  assert.deepEqual([work[2].rd, work[2].f], [['RD-06'], ['F-58']]);
+});
+
+test('openBlockers bỏ dòng đã đóng', () => {
+  const md = ['| B-25 | EXT | 27/12 | Thiếu | RD-65 | Sang | Mở · chờ |', '| B-03 | DEC | 23/10 | Cũ | FL-01 | TL | Đóng 25/12 · xong |'].join('\n');
+  assert.deepEqual(openBlockers(md), ['B-25']);
+});
+
+test('auditWork báo phiếu chưa ghi, việc đã xong còn treo, số phiếu không có, blocker chưa ghi', () => {
+  const work = [
+    { id: 'TASK-119', st: 'done' },
+    { id: 'TASK-120', st: 'todo' },
+    { id: 'TASK-123', st: 'todo' },
+    { id: 'BUG-030', st: 'todo' },
+  ];
+  const jobs = [
+    { id: 'J1', t: 'Quán ăn', task: 'TASK-119' },
+    { id: 'J2', t: 'Sửa lịch', task: 'TASK-119, TASK-120' },
+    { id: 'J3', t: 'Lạ', task: 'TASK-999' },
+  ];
+  assert.deepEqual(auditWork({ work, jobs, text: 'TASK-119, 120 · B-20', blockers: ['B-20', 'B-25'] }), [
+    'TASK-123 chưa có trên checklist hoặc data.mjs.',
+    'J1 "Quán ăn" đã vào main hết (TASK-119), gỡ khỏi JOBS và cập nhật màn, mã F.',
+    'J3 "Lạ" nhắc TASK-999 nhưng không có phiếu.',
+    'B-25 đang mở ở BLOCKERS.md nhưng chưa có trên checklist hoặc data.mjs.',
   ]);
 });
