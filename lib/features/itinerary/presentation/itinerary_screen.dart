@@ -12,6 +12,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 import '../../trips/presentation/rd11_memory_tab.dart';
 import '../../trips/presentation/rd11_notes_tab.dart';
+import '../../trips/presentation/rd13_shell.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
@@ -105,6 +106,10 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
               if (value == 'manage') {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => TripInfoScreen(existingTrip: trip)),
+                );
+              } else if (value == 'members') {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => Rd13Shell(trip: trip, initialTab: 'members', onChanged: () => setState(() {}))),
                 );
               }
             },

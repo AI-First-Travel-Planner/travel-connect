@@ -12,8 +12,8 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../auth/presentation/widgets/verify_banner.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../auth/presentation/widgets/verify_banner.dart';
 
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -22,8 +22,14 @@ import '../../profile/presentation/offline_screen.dart';
 import '../../trip_create/presentation/story_screen.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 import '../data/rd11_data.dart';
+import '../data/rd13_data.dart';
 import 'rd11_memory_tab.dart';
 import 'rd11_notes_tab.dart';
+import 'rd13_log_tab.dart';
+import 'rd13_members_tab.dart';
+import 'rd13_polls_tab.dart';
+import 'rd13_shell.dart';
+import 'rd13_style.dart';
 
 class TripsScreen extends StatefulWidget {
   const TripsScreen({super.key});
@@ -43,6 +49,7 @@ class _TripsScreenState extends State<TripsScreen> {
     super.initState();
     for (final t in AppScope.read(context).trips) {
       Rd11Data.seed(t);
+      Rd13Data.seed(t);
     }
   }
 
@@ -64,7 +71,13 @@ class _TripsScreenState extends State<TripsScreen> {
     }
   }
 
+  static const _rd13Tabs = {'members', 'polls', 'log', 'manage'};
+
   void _openTab(BuildContext context, Trip trip, String tab) {
+    if (_rd13Tabs.contains(tab)) {
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Rd13Shell(trip: trip, initialTab: tab, onChanged: () => setState(() {}))));
+      return;
+    }
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => switch (tab) {
       'notes' => Rd11NotesTab(trip: trip),
       'memory' => Rd11MemoryTab(trip: trip),
@@ -101,9 +114,10 @@ class _TripsScreenState extends State<TripsScreen> {
             ListTile(
               leading: Icon(Icons.key_outlined, color: AppColors.primary),
               title: const Text(L10n.joinByCode),
-              subtitle: const Text('Sẽ làm ở màn Đi cùng nhau'),
-              enabled: false,
-              onTap: () {},
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Rd13JoinScreen()));
+              },
             ),
           ],
         ),
@@ -111,72 +125,67 @@ class _TripsScreenState extends State<TripsScreen> {
     );
   }
 
-  Future<void> _menu(BuildContext context, Trip trip, Offset anchor) {
-    final screen = MediaQuery.sizeOf(context);
-    final menuHeight = 3 * AppSize.touchMin + 40;
-    final right = (screen.width - anchor.dx + 8).clamp(8.0, screen.width - 16.0);
-    final below = anchor.dy + 8;
-    final above = anchor.dy - menuHeight - 8;
-    final top = below + menuHeight > screen.height - 8 && above >= 8 ? above : below;
-    return showDialog<void>(
+  void _menu(BuildContext context, Trip trip, RenderBox buttonBox) {
+    final scrimColor = AppColors.textPrimary.withValues(alpha: 0.56);
+    showDialog<void>(
       context: context,
-      barrierColor: AppOverlay.transparent,
-      builder: (ctx) => Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              onTap: () => Navigator.pop(ctx),
-              behavior: HitTestBehavior.opaque,
-            ),
+      barrierColor: scrimColor,
+      barrierDismissible: true,
+      builder: (ctx) {
+        final overlay = Overlay.of(ctx).context;
+        final overlayBox = overlay.findRenderObject() as RenderBox;
+        final buttonTopLeft = buttonBox.localToGlobal(Offset.zero, ancestor: overlayBox);
+        final buttonBottomRight = buttonBox.localToGlobal(
+          Offset(buttonBox.size.width, buttonBox.size.height),
+          ancestor: overlayBox,
+        );
+        final screen = overlayBox.size;
+        const margin = 8.0;
+        const gap = 4.0;
+        return CustomSingleChildLayout(
+          delegate: _MenuLayoutDelegate(
+            anchor: Rect.fromPoints(buttonTopLeft, buttonBottomRight),
+            screen: screen,
+            margin: margin,
+            gap: gap,
           ),
-          Positioned(
-            right: right,
-            top: top,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: screen.width - 16),
-              child: Material(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(20),
-                elevation: AppElevation.dialog,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _MenuAction(
-                      icon: Icons.tune,
-                      label: L10n.rd11ManageTrip,
-                      onTap: () async {
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _ManageScreen(trip: trip)));
-                        if (mounted) setState(() {});
-                      },
-                    ),
-                    Divider(height: 1, color: AppColors.surfaceVariant),
-                    _MenuAction(
-                      icon: Icons.image_outlined,
-                      label: L10n.rd11ChangeCover,
-                      onTap: () {
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        _openCoverRoll(context, trip, forCover: true);
-                      },
-                    ),
-                    Divider(height: 1, color: AppColors.surfaceVariant),
-                    _MenuAction(
-                      icon: Icons.delete_outline,
-                      label: L10n.rd11DeleteTrip,
-                      destructive: true,
-                      onTap: () {
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        _confirmDelete(context, trip);
-                      },
-                    ),
-                  ],
-                ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const SizedBox(height: gap),
+              _MenuPill(
+                icon: Icons.tune,
+                label: L10n.rd11ManageTrip,
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _ManageScreen(trip: trip)));
+                  if (mounted) setState(() {});
+                },
               ),
-            ),
+              const SizedBox(height: gap),
+              _MenuPill(
+                icon: Icons.image_outlined,
+                label: L10n.rd11ChangeCover,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openCoverRoll(context, trip, forCover: true);
+                },
+              ),
+              const SizedBox(height: gap),
+              _MenuPill(
+                icon: Icons.delete_outline,
+                label: L10n.rd11DeleteTrip,
+                destructive: true,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _confirmDelete(context, trip);
+                },
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -275,7 +284,7 @@ class _TripsScreenState extends State<TripsScreen> {
                       trip: t,
                       todayIndex: _todayIndex(t),
                       onTap: () => _open(context, t),
-                      onMenu: (anchor) => _menu(context, t, anchor),
+                      onMenu: (box) => _menu(context, t, box),
                     ),
                 ],
                 if (next.isNotEmpty) ...[
@@ -285,7 +294,7 @@ class _TripsScreenState extends State<TripsScreen> {
                       trip: t,
                       offline: offline?.on == true && !(offline?.isDownloaded(t.id) ?? false),
                       onTap: () => _open(context, t),
-                      onMenu: (anchor) => _menu(context, t, anchor),
+                      onMenu: (box) => _menu(context, t, box),
                     ),
                 ],
                 if (past.isNotEmpty) ...[
@@ -295,7 +304,7 @@ class _TripsScreenState extends State<TripsScreen> {
                       trip: t,
                       offline: offline?.on == true && !(offline?.isDownloaded(t.id) ?? false),
                       onTap: () => _open(context, t),
-                      onMenu: (anchor) => _menu(context, t, anchor),
+                      onMenu: (box) => _menu(context, t, box),
                     ),
                 ],
               ],
@@ -309,8 +318,46 @@ class _TripsScreenState extends State<TripsScreen> {
       );
 }
 
-class _MenuAction extends StatelessWidget {
-  const _MenuAction({required this.icon, required this.label, required this.onTap, this.destructive = false});
+class _MenuLayoutDelegate extends SingleChildLayoutDelegate {
+  const _MenuLayoutDelegate({
+    required this.anchor,
+    required this.screen,
+    required this.margin,
+    required this.gap,
+  });
+
+  final Rect anchor;
+  final Size screen;
+  final double margin;
+  final double gap;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => BoxConstraints(
+        minWidth: 0,
+        maxWidth: screen.width - 2 * margin,
+        minHeight: 0,
+        maxHeight: screen.height - 2 * margin,
+      );
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final maxLeft = size.width - margin - childSize.width;
+    final maxTop = size.height - margin - childSize.height;
+    final preferredRight = anchor.right + gap;
+    final left = (preferredRight - childSize.width).clamp(margin, maxLeft);
+    final below = anchor.bottom + gap;
+    final above = anchor.top - gap - childSize.height;
+    final top = below > maxTop && above >= margin ? above : below;
+    return Offset(left, top.clamp(margin, maxTop));
+  }
+
+  @override
+  bool shouldRelayout(covariant _MenuLayoutDelegate oldDelegate) =>
+      anchor != oldDelegate.anchor || screen != oldDelegate.screen;
+}
+
+class _MenuPill extends StatelessWidget {
+  const _MenuPill({required this.icon, required this.label, required this.onTap, this.destructive = false});
 
   final IconData icon;
   final String label;
@@ -318,30 +365,47 @@ class _MenuAction extends StatelessWidget {
   final bool destructive;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSize.touchMin),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: AppSpace.s2),
-            child: Row(
-              children: [
-                Icon(icon, size: 22, color: destructive ? AppColors.error : AppColors.primary),
-                const SizedBox(width: AppSpace.s3),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: AppTypography.bodyMd.copyWith(
-                      color: destructive ? AppColors.error : AppColors.textPrimary,
-                      fontWeight: FontWeight.w500,
+  Widget build(BuildContext context) {
+    final fg = destructive ? AppColors.error : AppColors.textPrimary;
+    return Semantics(
+      button: true,
+      label: label,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppSize.touchMin / 2),
+          elevation: AppElevation.dialog,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppSize.touchMin / 2),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.s1, AppSpace.s1, AppSpace.s4, AppSpace.s1),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: AppColors.surfaceVariant,
+                    child: Icon(icon, size: 22, color: destructive ? AppColors.error : AppColors.primary),
+                  ),
+                  const SizedBox(width: AppSpace.s2),
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: AppTypography.label.copyWith(color: fg, fontWeight: FontWeight.w600),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _CoverRollSheet extends StatelessWidget {
@@ -422,93 +486,152 @@ class _CoverRollSheet extends StatelessWidget {
   }
 }
 
-class _ManageScreen extends StatelessWidget {
+class _ManageScreen extends StatefulWidget {
   const _ManageScreen({required this.trip});
 
   final Trip trip;
 
+  @override
+  State<_ManageScreen> createState() => _ManageScreenState();
+}
+
+class _ManageScreenState extends State<_ManageScreen> {
+  Trip get trip => widget.trip;
+
+  late final List<String> _tabs = [
+    'members',
+    if (trip.hasPlan) 'polls',
+    'log',
+    'manage',
+  ];
+  late int _selectedTab = _tabs.length - 1;
+
+  @override
+  void initState() {
+    super.initState();
+    Rd13Data.seed(trip);
+  }
+
+  void _openTab(String tab) {
+    final index = _tabs.indexOf(tab);
+    if (index >= 0) setState(() => _selectedTab = index);
+  }
+
   Future<void> _go(BuildContext context, Widget next) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => next));
+    if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
+    final rd13 = Rd13Data.stateOf(trip.id);
+    final current = _tabs[_selectedTab];
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: AppIconButton(icon: Icons.arrow_back, label: L10n.back, onPressed: () => Navigator.of(context).maybePop()),
         title: Text(trip.title, style: AppTypography.titleLg, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s5),
+      body: Column(
         children: [
-          _RowBox(
-            children: [
-              _ManageRow(icon: Icons.chat_bubble_outline, label: L10n.rd11Chat, onTap: () => _go(context, ItineraryScreen(trip: trip))),
-              _ManageRow(icon: Icons.share_outlined, label: L10n.rd11ShareTrip, onTap: () {}, connector: L10n.rd11PendingConnector),
-              _ManageRow(
-                icon: Icons.image_outlined,
-                label: L10n.rd11ChangeCover,
-                onTap: () => showAppSheet<void>(
-                  context: context,
-                  child: _CoverRollSheet(
-                    photo: Rd11Data.coverOf(trip),
-                    title: L10n.rd11CoverTitle,
-                    onPick: (p) {
-                      Rd11Data.covers[trip.id] = p;
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.rd11CoverDone)));
-                    },
-                  ),
-                ),
-              ),
-              _ManageRow(
-                icon: Icons.calendar_month_outlined,
-                label: L10n.rd11DestinationsAndDates,
-                onTap: () => _go(context, TripInfoScreen(existingTrip: trip)),
-              ),
+          Rd13Style.subNav(
+            [
+              (L10n.rd13TabMembers, 'members', current == 'members', false),
+              if (trip.hasPlan) (L10n.rd13TabPolls, 'polls', current == 'polls', false),
+              (L10n.rd13TabActivity, 'log', current == 'log', rd13.clash != null),
+              (L10n.rd13TabManage, 'manage', current == 'manage', false),
             ],
+            _openTab,
           ),
-          if (trip.hasPlan) ...[
-            const SizedBox(height: AppSpace.s2),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.s1, AppSpace.s2, AppSpace.s1, AppSpace.s2),
-              child: Text(L10n.rd11TellTrip, style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary)),
-            ),
-            _RowBox(
-              children: [
-                _ManageRow(icon: Icons.video_file_outlined, label: L10n.rd11Recap, onTap: () {}, connector: L10n.rd11PendingConnector),
-                _ManageRow(icon: Icons.file_download_outlined, label: L10n.rd11ExportItinerary, onTap: () {}, connector: L10n.rd11PendingConnector),
-              ],
-            ),
-          ],
-          const SizedBox(height: AppSpace.s2),
-          _RowBox(
-            children: [
-              _ManageRow(
-                icon: Icons.delete_outline,
-                label: L10n.rd11DeleteTrip,
-                destructive: true,
-                onTap: () async {
-                  final ok = await showAppDialog(
-                    context: context,
-                    title: '${L10n.rd11DeleteTitle} ${trip.title}?',
-                    message: L10n.rd11DeleteBody,
-                    cancel: L10n.cancel,
-                    confirm: L10n.rd11DeleteConfirm,
-                    destructive: true,
-                  );
-                  if (ok == true && context.mounted) {
-                    AppScope.read(context).deleteTrip(trip);
-                    Navigator.of(context).pop();
-                    if (context.mounted) Navigator.of(context).pop();
-                  }
-                },
+          const Divider(height: 1),
+          Expanded(
+            child: switch (current) {
+              'members' => Rd13MembersTab(trip: trip, onChanged: () => setState(() {}), embedded: true),
+              'polls' => Rd13PollsTab(trip: trip, onChanged: () => setState(() {}), embedded: true),
+              'log' => Rd13LogTab(
+                trip: trip,
+                onChanged: () => setState(() {}),
+                onOpenTab: _openTab,
+                embedded: true,
               ),
-            ],
+              _ => _manageBody(context),
+            },
           ),
         ],
       ),
+    );
+  }
+
+  Widget _manageBody(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s5),
+      children: [
+        _RowBox(
+          children: [
+            _ManageRow(icon: Icons.chat_bubble_outline, label: L10n.rd11Chat, onTap: () => _go(context, ItineraryScreen(trip: trip))),
+            _ManageRow(icon: Icons.share_outlined, label: L10n.rd11ShareTrip, onTap: () {}, connector: L10n.rd11PendingConnector),
+            _ManageRow(
+              icon: Icons.image_outlined,
+              label: L10n.rd11ChangeCover,
+              onTap: () => showAppSheet<void>(
+                context: context,
+                child: _CoverRollSheet(
+                  photo: Rd11Data.coverOf(trip),
+                  title: L10n.rd11CoverTitle,
+                  onPick: (p) {
+                    Rd11Data.covers[trip.id] = p;
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.rd11CoverDone)));
+                  },
+                ),
+              ),
+            ),
+            _ManageRow(
+              icon: Icons.calendar_month_outlined,
+              label: L10n.rd11DestinationsAndDates,
+              onTap: () => _go(context, TripInfoScreen(existingTrip: trip)),
+            ),
+          ],
+        ),
+        if (trip.hasPlan) ...[
+          const SizedBox(height: AppSpace.s2),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.s1, AppSpace.s2, AppSpace.s1, AppSpace.s2),
+            child: Text(L10n.rd11TellTrip, style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary)),
+          ),
+          _RowBox(
+            children: [
+              _ManageRow(icon: Icons.video_file_outlined, label: L10n.rd11Recap, onTap: () {}, connector: L10n.rd11PendingConnector),
+              _ManageRow(icon: Icons.file_download_outlined, label: L10n.rd11ExportItinerary, onTap: () {}, connector: L10n.rd11PendingConnector),
+            ],
+          ),
+        ],
+        const SizedBox(height: AppSpace.s2),
+        _RowBox(
+          children: [
+            _ManageRow(
+              icon: Icons.delete_outline,
+              label: L10n.rd11DeleteTrip,
+              destructive: true,
+              onTap: () async {
+                final ok = await showAppDialog(
+                  context: context,
+                  title: '${L10n.rd11DeleteTitle} ${trip.title}?',
+                  message: L10n.rd11DeleteBody,
+                  cancel: L10n.cancel,
+                  confirm: L10n.rd11DeleteConfirm,
+                  destructive: true,
+                );
+                if (ok == true && context.mounted) {
+                  AppScope.read(context).deleteTrip(trip);
+                  Navigator.of(context).pop();
+                  if (context.mounted) Navigator.of(context).pop();
+                }
+              },
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -660,7 +783,7 @@ class _TripTicket extends StatelessWidget {
   final Trip trip;
   final bool offline;
   final VoidCallback onTap;
-  final ValueChanged<Offset> onMenu;
+  final ValueChanged<RenderBox> onMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -765,7 +888,7 @@ class _TripTicket extends StatelessWidget {
                   child: InkWell(
                     onTap: () {
                       final box = buttonContext.findRenderObject() as RenderBox;
-                      onMenu(box.localToGlobal(Offset.zero));
+                      onMenu(box);
                     },
                     customBorder: const CircleBorder(),
                     child: SizedBox(
@@ -790,7 +913,7 @@ class _NowCard extends StatelessWidget {
   final Trip trip;
   final int todayIndex;
   final VoidCallback onTap;
-  final ValueChanged<Offset> onMenu;
+  final ValueChanged<RenderBox> onMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -868,7 +991,7 @@ class _NowCard extends StatelessWidget {
                   child: InkWell(
                     onTap: () {
                       final box = buttonContext.findRenderObject() as RenderBox;
-                      onMenu(box.localToGlobal(Offset.zero));
+                      onMenu(box);
                     },
                     customBorder: const CircleBorder(),
                     child: SizedBox(

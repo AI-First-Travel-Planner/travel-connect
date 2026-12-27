@@ -743,7 +743,7 @@ class DayPlanViewState extends State<DayPlanView>
             }),
             Rd63PopAction(icon: Icons.group_outlined, label: L10n.members, onTap: () {
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Mời thành viên sẽ làm ở bước sau.')));
+              widget.onBarAction?.call('members');
             }),
             Rd63PopAction(icon: Icons.tune, label: L10n.infoTripInfo, onTap: () {
               Navigator.pop(context);

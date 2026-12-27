@@ -24,6 +24,7 @@ import '../../itinerary_options/presentation/redo_sheet.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../profile/presentation/me_screen.dart';
 import '../../profile/presentation/widgets/me_avatar.dart';
+import '../../trips/presentation/rd13_log_tab.dart';
 import '../../trips/presentation/trips_screen.dart';
 import 'trip_info_screen.dart';
 
@@ -369,9 +370,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ListTile(
               leading: Icon(Icons.key_outlined, color: AppColors.primary),
               title: const Text(L10n.joinByCode),
-              subtitle: const Text('Sẽ làm ở màn Đi cùng nhau (RD-13)'),
-              enabled: false,
-              onTap: () {},
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Rd13JoinScreen()));
+              },
             ),
           ],
         ),
