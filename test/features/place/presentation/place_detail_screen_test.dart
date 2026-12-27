@@ -1,13 +1,16 @@
 // TASK-114 · TC-T114-7 → TC-T114-21, AC-T114-1 → 8: màn RD-06 chi tiết địa điểm và nơi gần đó.
+// TASK-119 · TC-T119-9 → TC-T119-18, AC-T119-1 → 5: nhãn, biểu tượng loại quán và dòng Điện thoại.
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/community_navigator.dart';
 import 'package:travel_connect/app/shell/placeholder_screen.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
@@ -71,11 +74,32 @@ Future<void> _pump(
   await tester.pump(const Duration(seconds: 1));
 }
 
-FakePlaceRepository _one(PlaceInfo place, {String? introduction, Map<PlaceKind, List<NearbyPlace>>? nearby}) =>
-    FakePlaceRepository(
-      details: {place.id: PlaceDetail(place: place, introduction: introduction)},
-      nearbyByKind: nearby,
-    );
+FakePlaceRepository _one(
+  PlaceInfo place, {
+  String? introduction,
+  String? phone,
+  Map<PlaceKind, List<NearbyPlace>>? nearby,
+}) => FakePlaceRepository(
+  details: {place.id: PlaceDetail(place: place, introduction: introduction, phone: phone)},
+  nearbyByKind: nearby,
+);
+
+/// Icon trong khung ảnh đầu trang (16:9). Dòng "Món" cũng dùng `forkKnife`, nên phải tìm trong khung.
+Finder _headerIcon(IconData icon) => find.descendant(of: find.byType(AspectRatio), matching: find.byIcon(icon));
+
+/// Giả kênh nền tảng để bắt `Clipboard.setData`. Trả danh sách văn bản đã chép.
+List<String> _captureClipboard(WidgetTester tester, {bool fail = false}) {
+  final copied = <String>[];
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+    if (call.method == 'Clipboard.setData') {
+      if (fail) throw PlatformException(code: 'clipboard_unavailable');
+      copied.add((call.arguments as Map)['text'] as String);
+    }
+    return null;
+  });
+  addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+  return copied;
+}
 
 Future<void> _openMap(WidgetTester tester) async {
   await tester.tap(find.text(_vi.placeDetailMap));
@@ -495,6 +519,134 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  // TASK-119 · RD-06 loại quán ăn và số điện thoại (F-58, CR-014 đợt 1).
+  final labelsByCategory = <(DiningCategory, String, IconData)>[
+    (DiningCategory.restaurant, 'Quán ăn', AppIcons.forkKnife),
+    (DiningCategory.cafe, 'Cà phê', AppIcons.coffee),
+    (DiningCategory.streetFood, 'Quán vỉa hè', AppIcons.bowlSteam),
+    (DiningCategory.seafood, 'Hải sản', AppIcons.fishSimple),
+    (DiningCategory.dessertDrinks, 'Kem, chè, đồ uống', AppIcons.iceCream),
+    (DiningCategory.bar, 'Quán bar', AppIcons.beerStein),
+  ];
+  for (final (category, label, icon) in labelsByCategory) {
+    testWidgets('TC-T119-9 · AC-T119-1 · quán ${category.name}: nhãn "$label" và biểu tượng ở đầu trang', (tester) async {
+      await _pump(tester, _one(placeInfo(kind: PlaceKind.dining, category: null, diningCategory: category)));
+
+      expect(find.text(label), findsOneWidget);
+      expect(find.text('Ăn uống'), findsNothing);
+      expect(_headerIcon(icon), findsOneWidget);
+    });
+  }
+
+  testWidgets('TC-T119-10 · AC-T119-2 · quán không có diningCategory: Ăn uống và forkKnife', (tester) async {
+    await _pump(tester, _one(placeInfo(kind: PlaceKind.dining, category: null)));
+
+    expect(find.text('Ăn uống'), findsOneWidget);
+    expect(_headerIcon(AppIcons.forkKnife), findsOneWidget);
+  });
+
+  testWidgets('TC-T119-11 · AC-T119-1 · thẻ nơi gần đổi biểu tượng theo loại, không thêm nhãn loại', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final repo = FakePlaceRepository(
+      nearbyByKind: {
+        PlaceKind.dining: [nearby('s', 800, kind: PlaceKind.dining, diningCategory: DiningCategory.seafood)],
+      },
+    );
+    await _pump(tester, repo);
+
+    final card = find.ancestor(of: find.text('Nơi s'), matching: find.byType(InkWell)).first;
+    expect(find.descendant(of: card, matching: find.byIcon(AppIcons.fishSimple)), findsOneWidget);
+    expect(find.text('Hải sản'), findsNothing);
+    expect(find.bySemanticsLabel('Nơi s, cách 800 m'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('TC-T119-12 · AC-T119-3 · có phone: dòng Điện thoại, số đã nhóm, nút chép ≥ 48dp', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester, _one(placeInfo(kind: PlaceKind.dining, category: null), phone: '+842412345678'));
+
+    expect(find.text('Điện thoại'), findsOneWidget);
+    expect(find.text('+84 24 1234 5678'), findsOneWidget);
+    expect(find.byTooltip('Chép số điện thoại'), findsOneWidget);
+    final button = find.widgetWithIcon(IconButton, AppIcons.copy);
+    expect(tester.getSize(button).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+    expect(find.bySemanticsLabel('Điện thoại\n+84 24 1234 5678'), findsOneWidget);
+    expect(find.bySemanticsLabel('Chép số điện thoại'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('TC-T119-13 · AC-T119-4 · phone null: không có dòng Điện thoại ở tham quan lẫn quán ăn', (tester) async {
+    await _pump(tester, _one(placeInfo()));
+    expect(find.text('Điện thoại'), findsNothing);
+    expect(find.byTooltip('Chép số điện thoại'), findsNothing);
+
+    await _pump(tester, _one(placeInfo(kind: PlaceKind.dining, category: null)));
+    expect(find.text('Điện thoại'), findsNothing);
+  });
+
+  testWidgets('TC-T119-14 · AC-T119-5 · bấm chép: bộ nhớ tạm nhận chuỗi gốc, hiện snackbar', (tester) async {
+    final copied = _captureClipboard(tester);
+    await _pump(tester, _one(placeInfo(kind: PlaceKind.dining, category: null), phone: '+842412345678'));
+
+    await tester.tap(find.byTooltip('Chép số điện thoại'));
+    await tester.pump();
+
+    expect(copied, ['+842412345678']);
+    expect(find.text('Đã chép số điện thoại'), findsOneWidget);
+    expect(find.text('Hoàn tác'), findsNothing, reason: 'snackbar không có Hoàn tác');
+  });
+
+  testWidgets('TC-T119-15 · chỗ ở có phone: dòng Điện thoại ngay sau Phòng mỗi đêm, trước dòng chi phí ước tính', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _one(
+        placeInfo(
+          kind: PlaceKind.lodging,
+          category: null,
+          price: const PlacePrice(amountVnd: 850000, isKnown: true, unit: PriceUnit.perRoomNight),
+        ),
+        phone: '+842412345678',
+      ),
+    );
+
+    final room = tester.getTopLeft(find.text(_vi.placeDetailRoomPerNight)).dy;
+    final phone = tester.getTopLeft(find.text('Điện thoại')).dy;
+    final note = tester.getTopLeft(find.text(_vi.placeDetailCostNoteNoDate)).dy;
+    expect(room, lessThan(phone));
+    expect(phone, lessThan(note));
+  });
+
+  testWidgets('TC-T119-16 · chữ 130%, màn 360dp, quán dessert_drinks có phone: không tràn', (tester) async {
+    await _pump(
+      tester,
+      _one(
+        placeInfo(kind: PlaceKind.dining, category: null, diningCategory: DiningCategory.dessertDrinks),
+        phone: '+842412345678',
+      ),
+      size: const Size(360, 800),
+      scale: 1.3,
+    );
+
+    expect(find.text('Kem, chè, đồ uống'), findsOneWidget);
+    expect(find.text('+84 24 1234 5678'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('TC-T119-18 · §7 · Clipboard.setData lỗi: không snackbar, không văng lỗi', (tester) async {
+    _captureClipboard(tester, fail: true);
+    await _pump(tester, _one(placeInfo(kind: PlaceKind.dining, category: null), phone: '+842412345678'));
+
+    await tester.tap(find.byTooltip('Chép số điện thoại'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Đã chép số điện thoại'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
