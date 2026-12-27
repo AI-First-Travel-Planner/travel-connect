@@ -107,7 +107,7 @@ void main() {
     expect(find.text('Hội An'), findsOneWidget);
   });
 
-  testWidgets('FR-T092-3: ba thẻ, check-in dùng PostCard, chuyến dùng thẻ ba số', (tester) async {
+  testWidgets('FR-T092-3, FR-T111-6: thẻ Tất cả dùng PostCard cho check-in, thẻ Chuyến đi dùng thẻ ba số', (tester) async {
     await _open(tester, 'u-minh-anh');
 
     expect(find.byType(PostCard), findsNWidgets(2));
@@ -194,6 +194,17 @@ void main() {
     expect(find.text('128 người theo dõi'), findsOneWidget);
     expect(_inFollow('Theo dõi'), findsOneWidget);
     expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('AC-T111-4: theo dõi gặp COMMUNITY_BLOCKED thì nút về Theo dõi và báo đúng câu', (tester) async {
+    final repo = MockCommunityRepository(latency: Duration.zero);
+    await _open(tester, 'u-minh-anh', repo: repo);
+    repo.failWith = const ApiFailure(code: 'COMMUNITY_BLOCKED', messageVi: 'Bạn đã chặn người này. Bỏ chặn để tiếp tục.');
+
+    await _tap(tester, find.byKey(_follow));
+
+    expect(_inFollow('Theo dõi'), findsOneWidget);
+    expect(find.text('Bạn đã chặn người này. Bỏ chặn để tiếp tục.'), findsOneWidget);
   });
 
   testWidgets('TC-T092-4: Lan Chi chưa có bài công khai, câu đổi theo việc theo dõi', (tester) async {
