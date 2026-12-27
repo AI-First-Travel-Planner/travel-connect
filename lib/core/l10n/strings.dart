@@ -1490,5 +1490,66 @@ abstract final class L10n {
   static const rd16CloseFile = 'Đóng';
   static String rd16SendChatHint(int count) =>
       count > 0 ? 'Gửi cho $count người đi cùng' : 'Gửi cho những người đi cùng';
+
+  static const rd09Near = 'Đà Nẵng';
+  static const rd09ForYou = 'Dành cho bạn';
+  static const rd09Friends = 'Bạn bè';
+  static const rd09End = 'Bạn đã xem hết bài';
+  static const rd09EmptyNearTitle = 'Hết bài để xem';
+  static String rd09EmptyNearBody(String city) => 'Không còn bài nào quanh $city.';
+  static const rd09EmptyForYouBody = 'Check-in và chuyến đi công khai của mọi người sẽ hiện ở đây.';
+  static const rd09EmptyFriendsTitle = 'Bạn bè chưa có bài nào';
+  static const rd09EmptyFriendsBody =
+      'Những người bạn theo dõi chưa chia sẻ check-in hay lịch trình công khai. Theo dõi thêm người để tab này có nội dung.';
+  static const rd09Map = 'Bản đồ';
+  static const rd09Search = 'Tìm';
+  static const rd09Like = 'Thích';
+  static const rd09LikePost = 'Thích bài';
+  static const rd09Comment = 'Bình luận';
+  static const rd09CommentsTitle = 'Bình luận';
+  static const rd09SendFriend = 'Gửi cho bạn bè';
+  static const rd09Save = 'Lưu';
+  static const rd09ReportPost = 'Báo cáo bài';
+  static String rd09CommentCount(int count) => count > 0 ? '$count bình luận' : 'Bình luận';
+  static const rd09NoComments = 'Chưa có bình luận nào';
+  static const rd09Reply = 'Trả lời';
+  static const rd09Delete = 'Xoá';
+  static const rd09Report = 'Báo cáo';
+  static const rd09CancelReply = 'Thôi trả lời';
+  static String rd09ReplyingTo(String name) => 'Trả lời $name';
+  static const rd09WriteComment = 'Viết bình luận';
+  static const rd09Send = 'Gửi';
+  static const rd09JustNow = 'Vừa xong';
+  static const String rd09YourComment = 'bình luận của bạn';
+  static String rd09LikeComment(String name) => 'Thích bình luận của $name';
+  static const rd09DeletedToast = 'Đã xoá bình luận';
+  static const rd09ReportTitle = 'Báo cáo bình luận này?';
+  static const rd09ReportBody =
+      'Bình luận sẽ được gửi đi kiểm duyệt và ẩn khỏi máy bạn. Người viết không biết ai báo cáo.';
+  static const rd09ReportPostTitle = 'Báo cáo bài này?';
+  static String rd09ReportPostBody(String name) =>
+      'Bài của $name sẽ được gửi đi kiểm duyệt. Người đăng không biết ai báo cáo.';
+  static const rd09ReportedToast = 'Đã gửi báo cáo';
+  static const rd09Options = 'Tuỳ chọn';
+  static const rd09HidePost = 'Ẩn bài này';
+  static String rd09HideAuthor(String name) => 'Ẩn bài của $name';
+  static const rd09Follow = 'Theo dõi';
+  static const rd09Following = 'Đang theo dõi';
+  static const rd09AddTrip = 'Thêm vào chuyến đi';
+  static const rd09AddTripTitle = 'Thêm vào chuyến nào?';
+  static const rd09TripHasPlace = 'Đã có nơi này';
+  static const rd09NoUpcoming = 'Bạn chưa có chuyến nào sắp đi.';
+  static const rd09PlanAi = 'Lên lịch với AI';
+  static const rd09SendToTitle = 'Gửi cho ai?';
+  static const rd09Friend = 'Bạn bè';
+  static String rd09GroupSize(int count) => 'Nhóm $count người';
+  static const rd09CopyLink = 'Chép link';
+  static const rd09Copied = 'Đã chép link';
+  static const rd09SendOther = 'Gửi cách khác';
+  static String rd09SendCount(int count) => count > 1 ? 'Gửi $count nơi' : 'Gửi';
+  static String rd09SentTo(String name) => 'Đã gửi cho $name';
+  static String rd09SentCount(int count) => 'Đã gửi tới $count nơi';
+  static String rd09AddedTo(String city) => 'Đã thêm vào chuyến $city, phần Chưa xếp giờ';
+  static const rd09MarksLabel = 'Điểm người đăng chấm';
 }
 
