@@ -255,7 +255,10 @@ void main() {
     final date = DateTime(2026, 12, 1);
 
     final results = <Result<Object?>>[
-      await repo.updateActivity(_tripId, 'a-1', const ActivityPatch(version: 1, isPinned: true)),
+      // TASK-120 §11 A6 (Type B, Sang chốt 27/12): patch chỉ có `isPinned` nay gọi `PATCH`, xem TC-04 bên dưới.
+      await repo.updateActivity(_tripId, 'a-1', const ActivityPatch(version: 1, note: (value: 'x'))),
+      await repo.updateActivity(_tripId, 'a-1', const ActivityPatch(version: 1, startTime: 600)),
+      await repo.updateActivity(_tripId, 'a-1', const ActivityPatch(version: 1, isPinned: true, durationMinutes: 60)),
       await repo.deleteActivity(_tripId, 'a-1', 1),
       await repo.reorderDay(_tripId, date, const [(activityId: 'a-1', version: 1)]),
       await repo.undo(_tripId, 'u-1'),
@@ -267,6 +270,37 @@ void main() {
       expect((r as Err).failure, isA<UnsupportedFailure>());
     }
     expect(adapter.requests, isEmpty);
+  });
+
+  group('TASK-120 · cố định qua PATCH (v0.13 §2.9)', () {
+    const pin = ActivityPatch(version: 4, isPinned: true);
+
+    test('TC-04: đúng một PATCH, thân chỉ có version và isPinned; trả lịch phản hồi', () async {
+      final (repo, adapter) = _repo(
+        (_) => _json(
+          _itinerary([
+            _day('2026-12-01', 1, [_activity('a-1', '08:30', '10:30', extra: {'isPinned': true})]),
+          ]),
+        ),
+      );
+
+      final result = await repo.updateActivity(_tripId, 'a-1', pin);
+
+      final r = adapter.requests.single;
+      expect((r.method, r.uri.path), ('PATCH', '/api/app/v1/itinerary/trips/$_tripId/itinerary/activities/a-1'));
+      expect(r.data, {'version': 4, 'isPinned': true});
+      expect((result as Ok<ItineraryEdit>).value.itinerary.find('a-1')!.activity.isPinned, isTrue);
+    });
+
+    test('TC-06: lỗi giữ nguyên Failure của ApiClient', () async {
+      for (final (code, status) in [('ITINERARY_VERSION_CONFLICT', 409), ('ITINERARY_ACTIVITY_NOT_FOUND', 404)]) {
+        final (repo, _) = _repo((_) => _json(_error(code), status: status));
+        final failure = ((await repo.updateActivity(_tripId, 'a-1', pin)) as Err).failure;
+        expect(failure, isA<ApiFailure>().having((f) => f.code, 'code', code));
+      }
+      final (repo, _) = _repo((o) => throw DioException(requestOptions: o, type: DioExceptionType.connectionError));
+      expect(((await repo.updateActivity(_tripId, 'a-1', pin)) as Err).failure, isA<OfflineFailure>());
+    });
   });
 
   group('TASK-052 · Day.legs[] (v0.11 §3.6)', () {
