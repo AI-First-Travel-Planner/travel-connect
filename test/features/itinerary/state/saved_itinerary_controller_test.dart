@@ -1,6 +1,6 @@
 // TASK-120 · TC-13: một đường ghi lịch thật, lần đọc về muộn không đè lịch mới; bản hoàn tác (FR-T120-5).
 // TASK-122 · TC-T122-5 → 8, 19 → 21: áp đề xuất của La Cà qua `ItineraryProposalApplier` (FR-T122-4).
-// TASK-124 · TC-T124-8 → 14, 21, 23, 24: Hoàn tác đề xuất (FR-T124-2, FR-T124-4).
+// TASK-124 · TC-T124-8 → 14, 21, 23 → 25: Hoàn tác đề xuất (FR-T124-2, FR-T124-4).
 
 import 'dart:async';
 
@@ -340,6 +340,7 @@ void main() {
       final loads = server.loads;
 
       expect(await applier.undo(handle), isA<ProposalUndoConflict>());
+      expect(server.puts, hasLength(2), reason: 'một lần áp, một lần Hoàn tác; không gửi lại với version mới');
       expect(server.loads, loads + 1);
       final puts = server.puts.length;
       expect(await applier.undo(handle), isA<ProposalUndoExpired>());
@@ -378,6 +379,21 @@ void main() {
     test('TC-T124-13: áp khi provider chưa có lịch → handle không có Hoàn tác; undo → ProposalUndoExpired', () async {
       final server = FakeServerItinerary(_five())..loadReplies.add(() => Completer<Result<Itinerary>>().future);
       final container = _container(server, _Clock());
+
+      final result = await applierOf(container).apply(_retimeDrop(server.current));
+
+      expect(result, isA<ProposalApplied>());
+      final handle = (result as ProposalApplied).handle;
+      expect(handle.undoUntil, isNull);
+      expect(await applierOf(container).undo(handle), isA<ProposalUndoExpired>());
+      expect(server.puts, hasLength(1));
+    });
+
+    test('TC-T124-25: lịch app cũ hơn baseVersion (máy khác vừa sửa) → áp vẫn lưu, không có Hoàn tác (Sang chốt 28/12)', () async {
+      final server = FakeServerItinerary(_five());
+      final (container, saved) = await _open(server, clock: _Clock());
+      server.editElsewhere();
+      expect(saved.current!.version, 7, reason: 'app còn giữ v7');
 
       final result = await applierOf(container).apply(_retimeDrop(server.current));
 
