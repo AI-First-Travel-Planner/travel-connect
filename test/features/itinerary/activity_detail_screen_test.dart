@@ -12,7 +12,10 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/mock/fixture_loader.dart';
 import 'package:travel_connect/core/mock/mock_scenario.dart';
 import 'package:travel_connect/core/models/models.dart';
+import '../../support/fake_community_navigator.dart';
 import '../../support/fake_server_itinerary.dart';
+import 'package:travel_connect/core/shared/community/domain/community_navigator.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import '../../support/fake_trip_expense_repository.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
@@ -46,11 +49,13 @@ Widget _host(
   ItinerarySaveRepository? saves,
   AppState? state,
   double textScale = 1,
+  CommunityNavigator? navigator,
 }) {
   final appState = state ?? AppState();
   return ProviderScope(
     retry: (_, _) => null,
     overrides: [
+      if (navigator != null) communityNavigatorProvider.overrideWithValue(navigator),
       itineraryRepositoryProvider.overrideWithValue(repo),
       if (saves != null) itinerarySaveRepositoryProvider.overrideWithValue(saves),
       tripExpenseRepositoryProvider.overrideWithValue(FakeTripExpenseRepository()),
@@ -708,6 +713,58 @@ void main() {
         expect(chip(L10n.activityChipStart, '13:00'), findsOneWidget);
         expect(server.loads, loads);
       }
+    });
+  });
+
+  // Journal 2026-12-27-rd57-cham-the-mo-rd06.md: AC-1 → AC-4.
+  group('RD-57 chạm thẻ địa điểm', () {
+    final card = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_PlaceCard');
+    Finder nameInCard(String name) => find.descendant(of: card, matching: find.text(name));
+    Finder buttonInCard() => find.descendant(
+          of: card,
+          matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.button == true),
+        );
+
+    Future<FakeCommunityNavigator> open(WidgetTester tester, Itinerary itinerary) async {
+      final navigator = FakeCommunityNavigator();
+      final server = FakeServerItinerary(itinerary);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_host(
+        const ActivityDetailScreen(tripId: 'trip-1', activityId: 'b', serverBacked: true),
+        repo: server,
+        saves: server,
+        navigator: navigator,
+      ));
+      await tester.pumpAndSettle();
+      return navigator;
+    }
+
+    _test('AC-1, AC-4 · nơi trong kho: chạm thẻ mở RD-06 đúng placeId, thẻ là nút', (tester) async {
+      final navigator = await open(tester, serverItinerary());
+
+      expect(buttonInCard(), findsOneWidget);
+      await _tap(tester, nameInCard('Chợ Hàn'));
+
+      expect(navigator.calls, ['place:Chợ Hàn']);
+      expect(navigator.placeIds, ['p-b']);
+    });
+
+    _test('AC-2 · nơi tự nhập, tự ghim, origin lạ: thẻ không chạm được', (tester) async {
+      for (final origin in [PlaceOrigin.userManual, PlaceOrigin.userPinned, PlaceOrigin.unknown]) {
+        final navigator = await open(tester, serverItinerary(origin: origin));
+
+        expect(buttonInCard(), findsNothing, reason: '$origin');
+        await _tap(tester, nameInCard('Chợ Hàn'));
+        expect(navigator.calls, isEmpty, reason: '$origin');
+      }
+    });
+
+    _test('AC-3 · tour: không mở RD-06', (tester) async {
+      final navigator = await open(tester, serverItinerary(kind: ActivityKind.tour));
+
+      expect(buttonInCard(), findsNothing);
+      await _tap(tester, nameInCard('Chợ Hàn'));
+      expect(navigator.calls, isEmpty);
     });
   });
 }
