@@ -1576,4 +1576,79 @@ class AppLocalizationsVi extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get searchHint => 'Tìm người, nơi, tour, sự kiện';
+
+  @override
+  String get searchBack => 'Quay lại';
+
+  @override
+  String get searchClear => 'Xoá chữ đang tìm';
+
+  @override
+  String get searchRecent => 'Tìm gần đây';
+
+  @override
+  String get searchRecentClear => 'Xoá hết';
+
+  @override
+  String get searchSuggest => 'Đi đâu, ăn gì?';
+
+  @override
+  String get searchWelcomeTitle => 'Tìm mọi thứ cho chuyến đi';
+
+  @override
+  String get searchWelcomeBody =>
+      'Người để theo dõi, địa điểm, chỗ ở, tour, sự kiện, bài check-in và lịch trình được chia sẻ công khai. Gõ không dấu cũng được.';
+
+  @override
+  String get searchAll => 'Tất cả';
+
+  @override
+  String searchType(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'person': 'Người dùng',
+      'post': 'Bài viết',
+      'tripPost': 'Lịch trình',
+      'place': 'Địa điểm',
+      'lodging': 'Lưu trú',
+      'tour': 'Tour',
+      'event': 'Sự kiện',
+      'other': 'Khác',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String searchTypeCount(String type, String count) {
+    return '$type · $count';
+  }
+
+  @override
+  String get searchEnd => 'Đã hiện hết kết quả';
+
+  @override
+  String get searchMoreFailed => 'Chưa tải được thêm kết quả.';
+
+  @override
+  String searchEmptyTitle(String q) {
+    return 'Không thấy kết quả cho “$q”';
+  }
+
+  @override
+  String get searchEmptyBody => 'Thử tên thành phố, tên quán hoặc tên người.';
+
+  @override
+  String get searchContribute => 'Đóng góp địa điểm';
+
+  @override
+  String searchFollowPerson(String name) {
+    return 'Theo dõi $name';
+  }
+
+  @override
+  String searchFollowingPerson(String name) {
+    return 'Đang theo dõi $name';
+  }
 }

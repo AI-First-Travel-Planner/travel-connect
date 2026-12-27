@@ -268,7 +268,8 @@ void main() {
     _container.invalidate(communitySessionProvider);
     await tester.pump();
     expect(_state.query, isNull);
-    await tester.pump();
+    // Cho hết hẹn giờ dọn dẹp của Riverpod sau khi dựng lại.
+    await tester.pump(const Duration(milliseconds: 1));
     expect(_recent, isEmpty);
   });
 }
