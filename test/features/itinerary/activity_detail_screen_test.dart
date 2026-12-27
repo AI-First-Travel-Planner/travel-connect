@@ -544,8 +544,13 @@ void main() {
       expect(server.puts, isEmpty);
     });
 
-    _test('TC-10 (c) · xoá: nơi có sẵn có Hoàn tác, nơi tự nhập thì không', (tester) async {
-      for (final (origin, undo) in [(PlaceOrigin.catalog, findsOneWidget), (PlaceOrigin.userManual, findsNothing)]) {
+    _test('TC-10 (c) · xoá: nơi có sẵn hoặc origin vắng, lạ có Hoàn tác; nơi tự nhập, tự ghim thì không', (tester) async {
+      for (final (origin, undo) in [
+        (PlaceOrigin.catalog, findsOneWidget),
+        (PlaceOrigin.unknown, findsOneWidget),
+        (PlaceOrigin.userManual, findsNothing),
+        (PlaceOrigin.userPinned, findsNothing),
+      ]) {
         final server = FakeServerItinerary(serverItinerary(origin: origin));
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(
