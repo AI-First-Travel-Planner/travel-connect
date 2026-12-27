@@ -42,7 +42,7 @@ Tiếp theo `2026-12-27-task-123-toi-uu-lich-trinh.md` (phiếu, duyệt, ghim s
 ## Review lần 2 (`c6a9581..6ef8f91`): REQUEST CHANGES, đã sửa
 
 - A1, A3, B1, B2, B3 sửa đúng. Ghi nhận merge `origin/main` (TASK-124, 143, BUG-030): xung đột chỉ ở chú thích `isManuallyEdited` và dòng RD-65, RD-28 ở dashboard, checklist; gỡ J12 và J13 khỏi `JOBS`.
-- Phát hiện 1 (Trung bình): cách sửa A2 lần 1 làm lần áp dụng chưa rõ đã vào bị báo "sửa ở thiết bị khác", mất Hoàn tác. Nay đổi công tắc chỉ bỏ việc gửi lại bản cũ; gặp `409` thì vẫn đối chiếu bản cũ bằng `isReflectedIn`, đúng thì đi §6 luật 9 (đã áp dụng, Hoàn tác khi `version = baseVersion + 1`). Ca A2 viết ở lần 1 chưa qua người duyệt, sửa expected theo §6 luật 9. Phiếu không nói riêng việc đổi công tắc sau lần chưa rõ: chọn theo luật 9, **chờ Sang hoặc Nhi xác nhận** trên PR.
+- Phát hiện 1 (Trung bình): cách sửa A2 lần 1 làm lần áp dụng chưa rõ đã vào bị báo "sửa ở thiết bị khác", mất Hoàn tác. Nay đổi công tắc chỉ bỏ việc gửi lại bản cũ; gặp `409` thì vẫn đối chiếu bản cũ bằng `isReflectedIn`, đúng thì đi §6 luật 9 (đã áp dụng, Hoàn tác khi `version = baseVersion + 1`). Ca A2 viết ở lần 1 chưa qua người duyệt, sửa expected theo §6 luật 9. Phiếu không nói riêng việc đổi công tắc sau lần chưa rõ: chọn theo luật 9; Sang chốt 28/12, xem mục cuối.
 - Phát hiện 2: rời RD-65 đọc lại lịch theo việc controller còn bản nháp chưa rõ (`hasUnclear`), không theo snackbar còn hiện. Ca `(R2-2)`.
 - Phát hiện 3: lần quay lại bị chặn không xoá tham chiếu snackbar nữa. Sửa một dòng, chưa có ca riêng (cần `save` trả `null` giữa chừng).
 - Phát hiện 4: Hoàn tác `422` có câu field trống thì hiện câu chung. Ca `(R2-4)`.
@@ -50,4 +50,11 @@ Tiếp theo `2026-12-27-task-123-toi-uu-lich-trinh.md` (phiếu, duyệt, ghim s
 
 ## Review lần 3 (`d29bd9b..f5b3faa`): APPROVE
 
-- Còn một ca Thấp, để nguyên: lần áp dụng đầu đã vào nhưng mất phản hồi, người dùng đổi sang tập ngày khác, lần gửi này cũng chưa rõ, rồi "Thử lại" gặp `409` ⇒ bản nháp đang giữ là bản mới, không khớp, báo "sửa ở thiết bị khác", không có Hoàn tác. Cần hỏng mạng hai lần liên tiếp; fixture chỉ có một ngày `changed` nên chưa có ca. Hỏi cùng câu xác nhận trên PR.
+- Còn một ca Thấp, để nguyên: lần áp dụng đầu đã vào nhưng mất phản hồi, người dùng đổi sang tập ngày khác, lần gửi này cũng chưa rõ, rồi "Thử lại" gặp `409` ⇒ bản nháp đang giữ là bản mới, không khớp, báo "sửa ở thiết bị khác", không có Hoàn tác. Cần hỏng mạng hai lần liên tiếp; fixture chỉ có một ngày `changed` nên chưa có ca. Đã hỏi cùng câu xác nhận, Sang chốt 28/12, xem mục cuối.
+
+## Quyết định 28/12 (PR #169)
+
+- Câu chốt nguyên văn của Sang: "giữ cách theo luật 9, ghi vào journal".
+- Ghi nhận: Sang chốt giữ cách theo §6 luật 9 → đổi công tắc sau một lần áp dụng chưa rõ, gặp `409` mà lịch đọc lại khớp bản nháp cũ thì coi là đã áp dụng theo bản cũ, có Hoàn tác khi `version = baseVersion + 1`. Ca hai lần hỏng mạng liên tiếp kèm đổi sang ngày khác giữ như hiện tại (báo "sửa ở thiết bị khác", không có Hoàn tác), đã nêu trong câu hỏi.
+- Không treo luật nào: đây là chốt chỗ phiếu chưa nói riêng (`00-authority` §0). Không chạm hệ khác, không ghi `DECISIONS.md`.
+- Phiên sau đừng sửa ngược `toggle` về xoá bản nháp chưa rõ, cũng đừng đổi ca A2 trong `itinerary_optimize_controller_test.dart`.
