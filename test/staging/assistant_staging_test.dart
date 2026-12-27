@@ -11,17 +11,20 @@ import 'package:travel_connect/core/network/uuid_v7.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/assistant/data/assistant_api.dart';
+import 'package:travel_connect/features/assistant/data/dto/assistant_dto.dart';
 import 'package:travel_connect/features/assistant/data/remote_assistant_repository.dart';
 import 'package:travel_connect/features/assistant/domain/assistant.dart';
 
 const _baseUrl = String.fromEnvironment('API_BASE_URL');
 const _idToken = String.fromEnvironment('STAGING_ID_TOKEN');
 
-RemoteAssistantRepository _repo(String? token) {
+AssistantApi _api(String? token) {
   final client = ApiClient(baseUrl: _baseUrl, tokens: StaticAccessTokenSource(token));
   addTearDown(client.close);
-  return RemoteAssistantRepository(api: AssistantApi(client));
+  return AssistantApi(client);
 }
+
+RemoteAssistantRepository _repo(String? token) => RemoteAssistantRepository(api: _api(token));
 
 /// Hỏi 2 giây một lần tới khi hết `pending`, tối đa 75 giây như app.
 Future<AssistantReply> _waitReply(RemoteAssistantRepository repo, String replyId) async {
@@ -54,7 +57,12 @@ void main() {
       final answer = await _waitReply(repo, first.replyId);
       expect(answer.status, AssistantReplyStatus.completed);
       expect(answer.text, isNotEmpty);
-      expect(answer.placeSuggestions.every((p) => p.placeId.isNotEmpty), isTrue);
+      // Đọc DTO thô: mapper đã bỏ thẻ thiếu id, nên phải kiểm `place.id` máy chủ gửi trước khi lọc.
+      final raw = ((await _api(_idToken).getMessage(first.replyId)) as Ok<AssistantMessageDto>).value;
+      for (final suggestion in raw.placeSuggestions) {
+        expect(suggestion.place?.id, isNotNull);
+        expect(suggestion.place!.id, isNotEmpty);
+      }
 
       final second = ((await repo.send(
                 conversationId: first.conversationId,

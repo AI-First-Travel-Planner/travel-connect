@@ -145,7 +145,6 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
   }
 
-  // RD-28 chưa dựng; Sang chốt 23/12 mở màn chờ như Khám phá, Cộng đồng.
   /// RD-28 hỏi chung (TASK-121 FR-T121-6).
   void _openAskLaCa() {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AssistantScreen()));
