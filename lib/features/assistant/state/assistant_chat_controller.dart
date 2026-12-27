@@ -6,6 +6,7 @@ import '../../../core/jobs/job_poller.dart';
 import '../../../core/network/uuid_v7.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
 import '../domain/assistant.dart';
 
 /// Provider nền: mặc định ném lỗi để quên override là biết ngay. Gắn ở `data_overrides.dart`.
@@ -60,12 +61,40 @@ final class AssistantPendingEntry extends AssistantChatEntry {
   const AssistantPendingEntry();
 }
 
-/// Trả lời `completed`. [text] `null` khi chỉ có thẻ nơi đi.
+/// Trả lời `completed`. [text] `null` khi chỉ có thẻ nơi đi hoặc thẻ đề xuất.
 final class AssistantAnswerEntry extends AssistantChatEntry {
-  const AssistantAnswerEntry({this.text, this.places = const []});
+  const AssistantAnswerEntry({this.text, this.places = const [], this.card});
 
   final String? text;
   final List<AssistantPlaceSuggestion> places;
+
+  /// Thẻ đề xuất sửa lịch (TASK-122), chỉ ở cuộc theo chuyến.
+  final AssistantProposalCard? card;
+}
+
+/// Trạng thái thẻ đề xuất (TASK-122 §4). Chỉ ở bộ nhớ: rời màn là mất (§5b).
+enum ProposalCardStatus {
+  /// Còn hai nút.
+  open,
+
+  /// Đang gửi `PUT`: hai nút mờ.
+  applying,
+
+  /// "Đã đổi lịch trình".
+  applied,
+
+  /// "Lịch trình giữ nguyên": người dùng giữ nguyên, hoặc đề xuất quá giờ, lịch đã khác.
+  kept,
+}
+
+class AssistantProposalCard {
+  const AssistantProposalCard(this.proposal, {this.status = ProposalCardStatus.open, this.firstChangedDate});
+
+  final ChangeProposal proposal;
+  final ProposalCardStatus status;
+
+  /// Ngày "Xem lịch trình" mở ở RD-63, khi [status] là [ProposalCardStatus.applied].
+  final DateTime? firstChangedDate;
 }
 
 /// Trả lời `unsupported`: câu máy chủ gửi, lịch giữ nguyên (contract §3.3). Màn hiện kèm gợi ý của cuộc mới.
@@ -267,8 +296,16 @@ class AssistantChatController extends Notifier<AssistantChatState> {
         switch (value.status) {
           case AssistantReplyStatus.pending:
             return;
-          case AssistantReplyStatus.completed when text.isNotEmpty || value.placeSuggestions.isNotEmpty:
-            _settle(AssistantAnswerEntry(text: text.isEmpty ? null : value.text, places: value.placeSuggestions));
+          case AssistantReplyStatus.completed
+              when text.isNotEmpty || value.placeSuggestions.isNotEmpty || _proposalOf(value) != null:
+            final proposal = _proposalOf(value);
+            _settle(
+              AssistantAnswerEntry(
+                text: text.isEmpty ? null : value.text,
+                places: value.placeSuggestions,
+                card: proposal == null ? null : AssistantProposalCard(proposal),
+              ),
+            );
           case AssistantReplyStatus.unsupported when text.isNotEmpty:
             _settle(AssistantUnsupportedEntry(value.text!));
           // `failed`, hoặc trả lời rỗng: không hiện bong bóng trống (§6.8).
@@ -281,6 +318,54 @@ class AssistantChatController extends Notifier<AssistantChatState> {
       case Err():
         return;
     }
+  }
+
+  /// Đề xuất chỉ có nghĩa ở cuộc theo chuyến (contract §3.1).
+  ChangeProposal? _proposalOf(AssistantReply reply) => tripId == null ? null : reply.proposal;
+
+  /// "Đồng ý" trên thẻ của [proposal] (TASK-122 FR-T122-4). Thẻ không còn mở, hoặc đề xuất đã quá giờ, thì `null`:
+  /// không gửi gì. Kết quả để màn báo; thẻ đổi theo §4.
+  Future<ProposalApplyResult?> applyProposal(ChangeProposal proposal, ProposalApplier applier) async {
+    final card = _cardOf(proposal);
+    if (card == null || card.status != ProposalCardStatus.open || proposal.isExpired) return null;
+    _setCard(AssistantProposalCard(proposal, status: ProposalCardStatus.applying));
+    final result = await applier.apply(proposal);
+    if (!ref.mounted) return result;
+    _setCard(switch (result) {
+      ProposalApplied(:final firstChangedDate) => AssistantProposalCard(
+        proposal,
+        status: ProposalCardStatus.applied,
+        firstChangedDate: firstChangedDate,
+      ),
+      ProposalExpired() || ProposalConflict() => AssistantProposalCard(proposal, status: ProposalCardStatus.kept),
+      ProposalBusy() || ProposalFailed() => AssistantProposalCard(proposal),
+    });
+    return result;
+  }
+
+  /// "Giữ nguyên": không gọi mạng (FR-T122-5).
+  void keepProposal(ChangeProposal proposal) {
+    if (_cardOf(proposal)?.status != ProposalCardStatus.open) return;
+    _setCard(AssistantProposalCard(proposal, status: ProposalCardStatus.kept));
+  }
+
+  AssistantProposalCard? _cardOf(ChangeProposal proposal) => state.entries
+      .whereType<AssistantAnswerEntry>()
+      .map((e) => e.card)
+      .where((c) => c != null && identical(c.proposal, proposal))
+      .firstOrNull;
+
+  /// Thay thẻ cùng đề xuất với [card].
+  void _setCard(AssistantProposalCard card) {
+    state = state.copyWith(
+      entries: [
+        for (final e in state.entries)
+          if (e is AssistantAnswerEntry && identical(e.card?.proposal, card.proposal))
+            AssistantAnswerEntry(text: e.text, places: e.places, card: card)
+          else
+            e,
+      ],
+    );
   }
 
   /// Thay ba chấm bằng [entry].

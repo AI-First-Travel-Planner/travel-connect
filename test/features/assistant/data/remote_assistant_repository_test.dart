@@ -1,5 +1,6 @@
 // TASK-121 · TC-T121-1 → TC-T121-5: `RemoteAssistantRepository` trên `ApiClient` với adapter giả
 // (assistant-api v0.2 §2.1, §2.2, §3.1, §4).
+// TASK-122 · TC-T122-1, TC-T122-2: đọc `proposal` (§3.4) thành `ChangeProposal`.
 
 import 'dart:convert';
 
@@ -9,6 +10,7 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/assistant_proposal/domain/change_proposal.dart';
 import 'package:travel_connect/features/assistant/data/assistant_api.dart';
 import 'package:travel_connect/features/assistant/data/remote_assistant_repository.dart';
 import 'package:travel_connect/features/assistant/domain/assistant.dart';
@@ -54,6 +56,7 @@ Map<String, dynamic> _message({
   String status = 'completed',
   String? text = 'Cuối năm hợp đi ba nơi này.',
   List<Map<String, dynamic>> places = const [],
+  Object? proposal,
   String? unsupportedReason,
 }) => {
   'success': true,
@@ -65,7 +68,7 @@ Map<String, dynamic> _message({
     'unsupportedReason': unsupportedReason,
     'text': text,
     'placeSuggestions': places,
-    'proposal': null,
+    'proposal': proposal,
     'createdAt': '2026-12-27T07:00:00Z',
     'completedAt': '2026-12-27T07:00:04Z',
     'extra': 'bỏ qua',
@@ -169,4 +172,127 @@ void main() {
     expect(failure, isA<ApiFailure>().having((f) => f.code, 'code', 'ASSISTANT_QUOTA_EXCEEDED'));
     expect(failure.displayMessage, 'Hết lượt hôm nay. Ngày mai bạn hỏi tiếp nhé.');
   });
+
+  group('proposal (TASK-122)', () {
+    test('TC-T122-1: đọc đề xuất đổi giờ ngày 2, giữ nguyên days và lodgingOptions để gửi lại', () async {
+      final (repo, _) = _repo((_) => _json(_message(text: 'Dời ngày 2 muộn hơn 1 giờ nhé?', proposal: _proposal())));
+
+      final reply = ((await repo.fetchReply('m1')) as Ok<AssistantReply>).value;
+
+      final p = reply.proposal!;
+      expect(p.baseVersion, 7);
+      expect(p.expiresAt, DateTime.utc(2026, 12, 28, 1));
+      expect(p.isExpired, isFalse);
+      final change = p.changes.single;
+      expect(change.kind, ProposalChangeKind.changeTime);
+      expect(change.activityId, 'a2');
+      expect((change.before!.startTime, change.after!.startTime), (480, 540));
+      expect((change.before!.date, change.after!.placeName), (DateTime(2026, 12, 29), 'Hồ Xuân Hương'));
+      expect(change.openingHoursUnknown, isFalse);
+      expect(p.days.map((d) => d.date), [DateTime(2026, 12, 28), DateTime(2026, 12, 29)]);
+      final first = p.days.first.activities.single;
+      expect((first.id, first.placeId, first.startTime, first.endTime, first.isPinned), ('a1', 'p1', 480, 540, true));
+      final meal = p.days.first.meals!.single;
+      expect(meal.meal, ProposalMealKind.lunch);
+      expect(meal.selectedPlaceIds, ['q1']);
+      expect(meal.alternativePlaceIds, isEmpty);
+      expect(p.days.last.meals, isNull);
+      expect(p.days.last.activities.single.isPinned, isNull);
+      final lodging = p.lodgingOptions.single;
+      expect(lodging.destinationId, 'd1');
+      expect(lodging.placeIds, ['h1', 'h2']);
+      expect((p.cost.beforeVnd, p.cost.afterVnd, p.cost.differenceVnd), (1000000, null, null));
+    });
+
+    test('TC-T122-2: kind lạ thì bỏ cả đề xuất, câu trả lời vẫn còn chữ', () async {
+      final (repo, _) = _repo((_) => _json(_message(text: 'Dời ngày 2 nhé?', proposal: _proposal(kind: 'teleport'))));
+
+      final reply = ((await repo.fetchReply('m1')) as Ok<AssistantReply>).value;
+
+      expect(reply.proposal, isNull);
+      expect(reply.text, 'Dời ngày 2 nhé?');
+    });
+
+    test('days vắng, giờ sai dạng hoặc kiểu sai thì bỏ đề xuất, không làm hỏng câu trả lời', () async {
+      for (final broken in [
+        _proposal()..remove('days'),
+        _proposal()..['baseVersion'] = 'bảy',
+        _proposal(startTime: '8 giờ'),
+      ]) {
+        final (repo, _) = _repo((_) => _json(_message(text: 'Có chữ', proposal: broken)));
+
+        final reply = ((await repo.fetchReply('m1')) as Ok<AssistantReply>).value;
+
+        expect(reply.proposal, isNull);
+        expect(reply.text, 'Có chữ');
+      }
+    });
+
+    test('proposal không phải object (chuỗi, mảng) thì chỉ bỏ đề xuất, câu trả lời vẫn đọc được', () async {
+      for (final broken in <Object>['đề xuất', <Object>[]]) {
+        final (repo, _) = _repo((_) => _json(_message(text: 'Có chữ', proposal: broken)));
+
+        final reply = ((await repo.fetchReply('m1')) as Ok<AssistantReply>).value;
+
+        expect(reply.proposal, isNull);
+        expect(reply.text, 'Có chữ');
+      }
+    });
+  });
 }
+
+/// Đề xuất mẫu (§3.4): ngày 2 (29/12) Hồ Xuân Hương 08:00 → 09:00; ngày 1 có hoạt động cố định và quán trưa.
+Map<String, dynamic> _proposal({String kind = 'change_time', String startTime = '08:00'}) => {
+  'baseVersion': 7,
+  'expiresAt': '2026-12-28T01:00:00Z',
+  'isExpired': false,
+  'changes': [
+    {
+      'kind': kind,
+      'activityId': 'a2',
+      'before': {
+        'date': '2026-12-29',
+        'startTime': '08:00',
+        'endTime': '10:00',
+        'placeId': 'p2',
+        'placeName': 'Hồ Xuân Hương',
+      },
+      'after': {
+        'date': '2026-12-29',
+        'startTime': '09:00',
+        'endTime': '11:00',
+        'placeId': 'p2',
+        'placeName': 'Hồ Xuân Hương',
+      },
+      'openingHoursUnknown': false,
+    },
+  ],
+  'days': [
+    {
+      'date': '2026-12-28',
+      'activities': [
+        {'id': 'a1', 'placeId': 'p1', 'startTime': startTime, 'endTime': '09:00', 'isPinned': true},
+      ],
+      'meals': [
+        {
+          'meal': 'lunch',
+          'selectedPlaceIds': ['q1'],
+          'alternativePlaceIds': <String>[],
+        },
+      ],
+    },
+    {
+      'date': '2026-12-29',
+      'activities': [
+        {'id': 'a2', 'placeId': 'p2', 'startTime': '09:00', 'endTime': '11:00'},
+      ],
+    },
+  ],
+  'lodgingOptions': [
+    {
+      'destinationId': 'd1',
+      'placeIds': ['h1', 'h2'],
+    },
+  ],
+  'cost': {'beforeVnd': 1000000, 'afterVnd': null, 'differenceVnd': null},
+};

@@ -3,6 +3,8 @@
 //   flutter test test/staging --dart-define-from-file=config/staging.json
 // Ca có token cần `--dart-define=STAGING_ID_TOKEN=<token>` của một tài khoản thử; mỗi câu trừ một lượt của tài khoản đó.
 // Chỉ kiểm hình dạng trả lời: staging có thể chạy AI thật hoặc `INTEGRATION_AI=mock` (§11 A8).
+// TASK-122 · TC-T122-18: nhờ sửa lịch ở cuộc theo chuyến rồi áp đề xuất bằng `PUT` kèm `validUntil`. Cần thêm
+//   --dart-define=STAGING_EDIT_TRIP_ID=<chuyến RIÊNG để ghi thử, lịch ở tương lai, có ngày 2>; cuối ca trả lịch về.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/network/api_client.dart';
@@ -10,13 +12,32 @@ import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/network/uuid_v7.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/assistant_proposal/domain/change_proposal.dart';
 import 'package:travel_connect/features/assistant/data/assistant_api.dart';
 import 'package:travel_connect/features/assistant/data/dto/assistant_dto.dart';
 import 'package:travel_connect/features/assistant/data/remote_assistant_repository.dart';
 import 'package:travel_connect/features/assistant/domain/assistant.dart';
+import 'package:travel_connect/features/itinerary/data/itinerary_api.dart';
+import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary_save.dart';
 
 const _baseUrl = String.fromEnvironment('API_BASE_URL');
 const _idToken = String.fromEnvironment('STAGING_ID_TOKEN');
+const _editTripId = String.fromEnvironment('STAGING_EDIT_TRIP_ID');
+
+/// Lý do "không làm được" của contract §3.3.
+const _unsupportedReasons = {
+  'not_supported',
+  'past_day',
+  'pinned',
+  'no_valid_schedule',
+  'day_unclear',
+  'meal_unclear',
+  'destination_unclear',
+  'no_alternative',
+  'no_itinerary',
+};
 
 AssistantApi _api(String? token) {
   final client = ApiClient(baseUrl: _baseUrl, tokens: StaticAccessTokenSource(token));
@@ -77,5 +98,52 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 3)),
     skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null,
+  );
+
+  test(
+    'TC-T122-18: nhờ "Ngày 2 bắt đầu muộn hơn" → đề xuất; áp bằng PUT kèm validUntil, version tăng 1; trả lịch về',
+    () async {
+      final client = ApiClient(baseUrl: _baseUrl, tokens: StaticAccessTokenSource(_idToken));
+      addTearDown(client.close);
+      final itineraries = RemoteItineraryRepository(api: ItineraryApi(client));
+      final start = (await itineraries.load(_editTripId) as Ok<Itinerary>).value;
+      final original = ItinerarySaveDraft.from(start);
+      addTearDown(() async {
+        final latest = (await itineraries.load(_editTripId) as Ok<Itinerary>).value;
+        if (original.isReflectedIn(latest)) return;
+        expect(await itineraries.saveActivities(_editTripId, original.undoOnto(latest)), isA<Ok<Itinerary>>());
+      });
+
+      final repo = _repo(_idToken);
+      final receipt = ((await repo.send(
+        tripId: _editTripId,
+        text: 'Ngày 2 bắt đầu muộn hơn',
+        idempotencyKey: generateUuidV7(),
+      )) as Ok<AssistantSendReceipt>).value;
+      final reply = await _waitReply(repo, receipt.replyId);
+
+      if (reply.status == AssistantReplyStatus.unsupported) {
+        expect(_unsupportedReasons, contains(reply.unsupportedReason));
+        return;
+      }
+      expect(reply.status, AssistantReplyStatus.completed);
+      final proposal = reply.proposal!;
+      expect(proposal.baseVersion, start.version);
+
+      final applied = (await itineraries.saveActivities(_editTripId, ItinerarySaveDraft.fromProposal(proposal))
+          as Ok<Itinerary>).value;
+      expect(applied.version, start.version + 1);
+      for (final change in proposal.changes.where((c) => c.kind == ProposalChangeKind.changeTime)) {
+        expect(applied.find(change.activityId!)!.activity.startTime, change.after!.startTime);
+      }
+
+      final restored = await itineraries.saveActivities(_editTripId, original.undoOnto(applied));
+      expect(restored, isA<Ok<Itinerary>>());
+      expect(original.isReflectedIn((restored as Ok<Itinerary>).value), isTrue);
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+    skip: _baseUrl.isEmpty || _idToken.isEmpty || _editTripId.isEmpty
+        ? 'chưa truyền API_BASE_URL, STAGING_ID_TOKEN hoặc STAGING_EDIT_TRIP_ID'
+        : null,
   );
 }

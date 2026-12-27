@@ -577,16 +577,26 @@ class DayPlanViewState extends State<DayPlanView> {
       );
 
   /// RD-28 theo chuyến khi lịch đã lưu trên máy chủ; chưa có `tripId` thì hỏi chung (TASK-121 FR-T121-6, §11 A4).
-  void _openAskLaCa() {
+  /// Cuộc theo chuyến được áp đề xuất vào lịch này; RD-28 đóng bằng "Xem lịch trình" thì chuyển sang ngày có thay đổi
+  /// đầu tiên, `null` thì giữ tab (TASK-122 FR-T122-6).
+  Future<void> _openAskLaCa() async {
     final tripId = widget.tripId;
     final onServer = widget.saved && widget.serverBacked && tripId != null;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
+    final container = ProviderScope.containerOf(context, listen: false);
+    final result = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute<Object?>(
         builder: (_) => onServer
-            ? AssistantScreen(tripId: tripId, destinationName: widget.city)
+            ? AssistantScreen(
+                tripId: tripId,
+                destinationName: widget.city,
+                applier: ItineraryProposalApplier(() => container.read(savedItineraryProvider(tripId).notifier)),
+              )
             : const AssistantScreen(),
       ),
     );
+    if (!mounted || result is! DateTime) return;
+    final index = _days.indexWhere((d) => isSameDate(d.date, result));
+    if (index >= 0) setState(() => _day = index);
   }
 
   /// Xuất lịch đang xem (TASK-041): chụp một lần từ lịch đã đọc, không gọi thêm API.

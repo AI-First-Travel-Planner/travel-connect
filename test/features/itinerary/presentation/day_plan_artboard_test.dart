@@ -254,6 +254,25 @@ void main() {
     expect(find.text('Chuyến Hội An, bạn muốn đổi gì?'), findsOneWidget);
   });
 
+  _test('TC-T122-17: RD-28 đóng với ngày có thay đổi → RD-63 chuyển sang tab ngày đó; null thì giữ tab', (tester) async {
+    await tester.pumpWidget(_host(_server));
+    await tester.pumpAndSettle();
+    expect(find.text('Chùa Cầu'), findsOneWidget);
+
+    await _tap(tester, find.byTooltip(_vi.itineraryAskLaCa));
+    expect(tester.widget<AssistantScreen>(find.byType(AssistantScreen)).applier, isNotNull, reason: 'cuộc theo chuyến');
+    Navigator.of(tester.element(find.byType(AssistantScreen))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Chùa Cầu'), findsOneWidget, reason: 'không có ngày thì giữ tab');
+
+    await _tap(tester, find.byTooltip(_vi.itineraryAskLaCa));
+    Navigator.of(tester.element(find.byType(AssistantScreen))).pop(DateTime(2026, 12, 26));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rừng dừa Bảy Mẫu'), findsOneWidget);
+    expect(find.text('Chùa Cầu'), findsNothing);
+  });
+
   _test('TC-06: cuộn qua ảnh bìa → tên chuyến trên thanh, bốn tab còn và chạm được', size: const Size(1080, 1920), (
     tester,
   ) async {

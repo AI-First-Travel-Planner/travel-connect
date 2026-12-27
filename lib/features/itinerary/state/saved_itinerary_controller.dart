@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
 import '../data/itinerary_repository_provider.dart';
 import '../domain/itinerary.dart';
 import '../domain/itinerary_repository.dart';
@@ -129,6 +130,64 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
       return result;
     } finally {
       _saving = false;
+    }
+  }
+}
+
+/// Dấu một lần áp đề xuất của La Cà: [itinerary] là lịch phản hồi, hoặc lịch vừa đọc lại khi kết luận lần gửi
+/// chưa rõ đã vào. TASK-124 thêm bản trước để Hoàn tác.
+class ItineraryAppliedProposal extends AppliedProposalHandle {
+  const ItineraryAppliedProposal(this.itinerary);
+
+  final Itinerary itinerary;
+}
+
+const _proposalExpired = 'ITINERARY_PROPOSAL_EXPIRED';
+const _versionConflict = 'ITINERARY_VERSION_CONFLICT';
+
+/// Áp đề xuất của La Cà vào lịch đã lưu (TASK-122 FR-T122-4). Đi qua [SavedItineraryController.save], chung chốt
+/// "đang lưu" với các thao tác sửa của RD-57, nên RD-63 tự vẽ lại theo state. Mỗi lần mở RD-28 theo chuyến một bản.
+class ItineraryProposalApplier implements ProposalApplier {
+  ItineraryProposalApplier(this._controller);
+
+  final SavedItineraryController Function() _controller;
+
+  /// Đề xuất mà lần gửi trước chưa rõ kết quả (mất mạng, 5xx): có thể đã vào máy chủ.
+  final _unclear = Set<ChangeProposal>.identity();
+
+  @override
+  Future<ProposalApplyResult> apply(ChangeProposal proposal) async {
+    final controller = _controller();
+    final draft = ItinerarySaveDraft.fromProposal(proposal);
+    final retry = _unclear.contains(proposal);
+    switch (await controller.save(draft)) {
+      case null:
+        return const ProposalBusy();
+      case Ok(:final value):
+        _unclear.remove(proposal);
+        return ProposalApplied(ItineraryAppliedProposal(value), proposal.firstChangedDate);
+      case Err(failure: ApiFailure(code: _proposalExpired)):
+        _unclear.remove(proposal);
+        return const ProposalExpired();
+      case Err(failure: ApiFailure(code: _versionConflict)):
+        _unclear.remove(proposal);
+        final reloaded = await controller.reload();
+        // Lần trước có thể đã lưu: lịch mới mang đúng hoạt động của đề xuất thì coi là đã áp (TASK-120 §6 luật 5).
+        // Đề xuất chỉ đổi quán, chỗ ở thì không đối chiếu được (§6 luật 8).
+        if (retry && proposal.touchesActivities) {
+          if (reloaded case Ok(:final value) when draft.isReflectedIn(value)) {
+            return ProposalApplied(ItineraryAppliedProposal(value), proposal.firstChangedDate);
+          }
+        }
+        return const ProposalConflict();
+      case Err(:final failure):
+        // Máy chủ kiểm `version` trước: 4xx khác nghĩa là lần trước chưa vào.
+        if (isOutcomeUnknown(failure)) {
+          _unclear.add(proposal);
+        } else {
+          _unclear.remove(proposal);
+        }
+        return ProposalFailed(failure);
     }
   }
 }

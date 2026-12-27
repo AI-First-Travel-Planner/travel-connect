@@ -1,4 +1,5 @@
 import '../../../core/result/result.dart';
+import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
 
 /// Trạng thái câu trả lời của La Cà (assistant-api v0.2 §3.1). Giá trị lạ coi như [failed] (TASK-121 §5).
 enum AssistantReplyStatus {
@@ -51,7 +52,7 @@ class AssistantPlaceSuggestion {
   final String? destinationName;
 }
 
-/// Câu trả lời đọc được từ `GET /assistant/messages/{messageId}`. `proposal` để TASK-122.
+/// Câu trả lời đọc được từ `GET /assistant/messages/{messageId}`.
 class AssistantReply {
   const AssistantReply({
     required this.id,
@@ -60,6 +61,7 @@ class AssistantReply {
     this.unsupportedReason,
     this.text,
     this.placeSuggestions = const [],
+    this.proposal,
   });
 
   final String id;
@@ -68,6 +70,9 @@ class AssistantReply {
   final String? unsupportedReason;
   final String? text;
   final List<AssistantPlaceSuggestion> placeSuggestions;
+
+  /// Đề xuất sửa lịch, chỉ ở cuộc theo chuyến (§3.1). Đọc thiếu thì `null` (TASK-122 FR-T122-1).
+  final ChangeProposal? proposal;
 }
 
 /// `202` của `POST /assistant/messages`. `quota` không đọc (Sang chốt 27/12: không hiện lượt).

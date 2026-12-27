@@ -1819,4 +1819,85 @@ class AppLocalizationsVi extends AppLocalizations {
   String assistantPlaceSemantics(String name, String reason) {
     return '$name. $reason';
   }
+
+  @override
+  String get assistantProposalTitle => 'Đề xuất thay đổi';
+
+  @override
+  String get assistantProposalApplied => 'Đã đổi lịch trình';
+
+  @override
+  String get assistantProposalKept => 'Lịch trình giữ nguyên';
+
+  @override
+  String get assistantProposalKeep => 'Giữ nguyên';
+
+  @override
+  String get assistantProposalAccept => 'Đồng ý';
+
+  @override
+  String get assistantProposalView => 'Xem lịch trình';
+
+  @override
+  String get assistantProposalExpired =>
+      'Đề xuất này đã quá giờ. Bạn nhờ La Cà lại nhé';
+
+  @override
+  String get assistantProposalConflict =>
+      'Lịch trình đã khác lúc đề xuất. Bạn nhờ La Cà lại nhé';
+
+  @override
+  String get assistantProposalBusy =>
+      'Lịch trình đang được lưu. Bạn thử lại sau một chút nhé.';
+
+  @override
+  String assistantProposalLess(String amount) {
+    return 'Bớt $amount, ước tính';
+  }
+
+  @override
+  String assistantProposalMore(String amount) {
+    return 'Thêm $amount, ước tính';
+  }
+
+  @override
+  String get assistantProposalCostUnknown => 'Chênh lệch: chưa xác định';
+
+  @override
+  String assistantProposalHoursUnknown(String name) {
+    return '$name: chưa có giờ mở cửa — hãy kiểm tra trước khi đi';
+  }
+
+  @override
+  String assistantChangeAdd(String name) {
+    return 'Thêm $name';
+  }
+
+  @override
+  String assistantChangeRemove(String name) {
+    return 'Bỏ $name';
+  }
+
+  @override
+  String get assistantChangeLunch => 'Quán ăn trưa';
+
+  @override
+  String get assistantChangeDinner => 'Quán ăn tối';
+
+  @override
+  String get assistantChangeCafe => 'Cà phê';
+
+  @override
+  String get assistantChangeLodging => 'Chỗ ở';
+
+  @override
+  String get assistantChangeNotChosen => 'chưa chọn';
+
+  @override
+  String get assistantChangeDropDining => 'bỏ quán';
+
+  @override
+  String assistantChangeSemantics(String before, String after) {
+    return 'trước: $before, sau: $after';
+  }
 }

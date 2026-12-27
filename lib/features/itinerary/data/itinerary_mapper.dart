@@ -268,10 +268,12 @@ PlaceDto _placeToDto(ActivityPlace p) => PlaceDto(
 String placeTypeParam(ActivityKind type) => _key(_kinds, type);
 
 extension ItinerarySaveDraftMapper on ItinerarySaveDraft {
-  /// Thân `PUT` (§2.8). Cố ý không có `isPinned` (vắng là giữ giá trị cũ) và `isManuallyEdited` (chỉ gửi khi
-  /// Hoàn tác sau tối ưu).
+  /// Thân `PUT` (§2.8). Sửa thường không có `isPinned` (vắng là giữ giá trị cũ), `meals`, `lodgingOptions`,
+  /// `validUntil`; áp đề xuất của La Cà thì có, lấy nguyên văn từ đề xuất (TASK-122). Không bao giờ có
+  /// `isManuallyEdited` (chỉ gửi khi Hoàn tác sau tối ưu).
   Map<String, Object?> toJson() => {
     'version': version,
+    if (validUntil case final until?) 'validUntil': until.toUtc().toIso8601String(),
     'days': [
       for (final d in days)
         {
@@ -283,10 +285,20 @@ extension ItinerarySaveDraftMapper on ItinerarySaveDraft {
                 'placeId': a.placeId,
                 'startTime': formatClock(a.startTime),
                 'endTime': formatClock(a.endTime),
+                'isPinned': ?a.isPinned,
               },
           ],
+          if (d.meals case final meals?)
+            'meals': [
+              for (final m in meals)
+                {'meal': m.meal.name, 'selectedPlaceIds': m.selectedPlaceIds, 'alternativePlaceIds': m.alternativePlaceIds},
+            ],
         },
     ],
+    if (lodgingOptions case final lodging?)
+      'lodgingOptions': [
+        for (final l in lodging) {'destinationId': l.destinationId, 'placeIds': l.placeIds},
+      ],
   };
 }
 
