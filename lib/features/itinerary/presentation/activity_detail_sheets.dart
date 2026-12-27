@@ -102,12 +102,19 @@ Future<int?> showMoveDaySheet(
 enum ActivityMenuAction { moveUp, moveDown, delete }
 
 /// Nút ba chấm "Tuỳ chọn hoạt động" mở menu nổi cạnh nút (RD-57g). Nơi đầu ngày khoá "Đưa lên trước",
-/// nơi cuối khoá "Đưa xuống sau". "Chuyển vào dự phòng" chưa có endpoint nên không hiện (TASK-028 §11 Q2).
+/// nơi cuối khoá "Đưa xuống sau"; [canReorder] `false` thì ẩn cả hai (TASK-120 §11 A1). "Chuyển vào dự phòng" chưa có endpoint nên không hiện (TASK-028 §11 Q2).
 class ActivityOptionsButton extends StatelessWidget {
-  const ActivityOptionsButton({super.key, required this.canMoveUp, required this.canMoveDown, required this.onSelected});
+  const ActivityOptionsButton({
+    super.key,
+    required this.canMoveUp,
+    required this.canMoveDown,
+    this.canReorder = true,
+    required this.onSelected,
+  });
 
   final bool canMoveUp;
   final bool canMoveDown;
+  final bool canReorder;
   final ValueChanged<ActivityMenuAction> onSelected;
 
   @override
@@ -117,8 +124,10 @@ class ActivityOptionsButton extends StatelessWidget {
       icon: const Icon(Icons.more_horiz),
       onSelected: onSelected,
       itemBuilder: (context) => [
-        PopupMenuItem(value: ActivityMenuAction.moveUp, enabled: canMoveUp, child: const Text(L10n.activityMoveUp)),
-        PopupMenuItem(value: ActivityMenuAction.moveDown, enabled: canMoveDown, child: const Text(L10n.activityMoveDown)),
+        if (canReorder) ...[
+          PopupMenuItem(value: ActivityMenuAction.moveUp, enabled: canMoveUp, child: const Text(L10n.activityMoveUp)),
+          PopupMenuItem(value: ActivityMenuAction.moveDown, enabled: canMoveDown, child: const Text(L10n.activityMoveDown)),
+        ],
         PopupMenuItem(
           value: ActivityMenuAction.delete,
           child: Text(L10n.activityDelete, style: TextStyle(color: AppColors.error)),

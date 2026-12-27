@@ -73,6 +73,87 @@ class ItinerarySaveDraft {
       ],
     );
   }
+
+  /// Đổi giờ một hoạt động, giữ ngày (TASK-120 FR-T120-1). `id` không có trong bản nháp là lỗi lập trình.
+  ItinerarySaveDraft retime(String activityId, int startTime, int endTime) {
+    final current = _of(activityId);
+    return _map((day) => [
+      for (final a in day.activities) identical(a, current) ? _timed(a, startTime, endTime) : a,
+    ]);
+  }
+
+  /// Chuyển hoạt động sang [date]. Giữ `id` để máy chủ hiểu là chuyển, không phải xoá rồi thêm.
+  ItinerarySaveDraft moveTo(String activityId, DateTime date, int startTime, int endTime) {
+    final current = _of(activityId);
+    if (!days.any((d) => isSameDate(d.date, date))) throw ArgumentError.value(date, 'date', 'không có trong lịch');
+    return _map((day) => [
+      for (final a in day.activities)
+        if (!identical(a, current)) a,
+      if (isSameDate(day.date, date)) _timed(current, startTime, endTime),
+    ]);
+  }
+
+  /// Bỏ hoạt động khỏi thân: `PUT` thay toàn bộ danh sách nên vắng là bị xoá (§2.8).
+  ItinerarySaveDraft remove(String activityId) {
+    final current = _of(activityId);
+    return _map((day) => [
+      for (final a in day.activities)
+        if (!identical(a, current)) a,
+    ]);
+  }
+
+  /// Bản chụp này (lịch trước lần sửa) thành thân hoàn tác của lần lưu trả về [after] (`PRD.md` FR-LT-25): `version`
+  /// của lần lưu đó, nơi đã bị xoá gửi lại như nơi mới.
+  ItinerarySaveDraft undoOnto(Itinerary after) => ItinerarySaveDraft(
+    version: after.version,
+    days: _map((day) => [
+      for (final a in day.activities)
+        a.id == null || after.find(a.id!) != null
+            ? a
+            : DraftActivity(id: null, placeId: a.placeId, startTime: a.startTime, endTime: a.endTime),
+    ]).days,
+  );
+
+  /// [current] đã mang đúng nội dung bản nháp chưa, để kết luận một lần gửi chưa rõ kết quả (TASK-120 §6 luật 5).
+  /// Dòng mới (`id = null`) đối chiếu theo nơi, ngày và giờ vì máy chủ cấp `id` khi lưu.
+  bool isReflectedIn(Itinerary current) {
+    final left = {
+      for (final day in current.days)
+        for (final a in day.activities) a.id: (day: day, activity: a),
+    };
+    bool matches(({ItineraryDay day, ItineraryActivity activity}) hit, DateTime date, DraftActivity a) =>
+        isSameDate(hit.day.date, date) && hit.activity.startTime == a.startTime && hit.activity.endTime == a.endTime;
+
+    for (final day in days) {
+      for (final a in day.activities.where((a) => a.id != null)) {
+        final hit = left.remove(a.id);
+        if (hit == null || !matches(hit, day.date, a)) return false;
+      }
+    }
+    for (final day in days) {
+      for (final a in day.activities.where((a) => a.id == null)) {
+        final id = left.entries
+            .where((e) => e.value.activity.place.id == a.placeId && matches(e.value, day.date, a))
+            .firstOrNull
+            ?.key;
+        if (id == null) return false;
+        left.remove(id);
+      }
+    }
+    return left.isEmpty;
+  }
+
+  DraftActivity _of(String activityId) =>
+      days.expand((d) => d.activities).where((a) => a.id == activityId).firstOrNull ??
+      (throw ArgumentError.value(activityId, 'activityId', 'không có trong lịch'));
+
+  ItinerarySaveDraft _map(List<DraftActivity> Function(DraftDay day) activities) => ItinerarySaveDraft(
+    version: version,
+    days: [for (final day in days) DraftDay(date: day.date, activities: activities(day))],
+  );
+
+  static DraftActivity _timed(DraftActivity a, int startTime, int endTime) =>
+      DraftActivity(id: a.id, placeId: a.placeId, startTime: startTime, endTime: endTime);
 }
 
 bool isSameDate(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;

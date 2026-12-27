@@ -129,8 +129,8 @@ void main() {
       server.gate = null;
       await other;
 
-      final undone = await editor.undo(token, serverBacked: true);
-      expect((undone! as Ok<ItineraryEdit>).value.itinerary.find('b')!.activity.startTime, 780);
+      final undone = await editor.undo(token, serverBacked: true) as Ok<ItineraryEdit>;
+      expect(undone.value.itinerary.find('b')!.activity.startTime, 780);
       expect(undone.value.undoToken, isNull);
       expect(server.puts.last.version, 6);
       expect(await editor.undo(token, serverBacked: true), isNull, reason: 'mỗi token một lần');
