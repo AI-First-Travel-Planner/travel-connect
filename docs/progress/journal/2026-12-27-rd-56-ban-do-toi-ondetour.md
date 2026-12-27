@@ -15,6 +15,12 @@
 - Luật bị treo: không có. Sửa spec ở travel-spec PR #175. Bước 4 bên dưới không còn đúng: các màn khác đã tối theo công tắc, không giữ sáng.
 - Đã kiểm 27/12: Vietmap có kiểu tối `dm` ("SEA Map Dark"), khoá hiện tại tải được (HTTP 200). Màu ngày bản tối trong app (`AppColorPalette.dark.mapDay`, 14 màu) khác bảng `map-day-1..7` ở MASTER §3.1b; để phiếu hỏi Sang chọn.
 
+## Phiếu TASK-143 · Sang chốt ba điểm 27/12
+
+- Ghi nhận: Sang chốt (1) giữ bộ màu ngày bản tối đang có trong app (`AppColorPalette.dark.mapDay`), không đổi theo MASTER §3.1b; (2) tách ảnh và địa chỉ thật của nơi sang phiếu riêng sau TASK-138, phiếu này giữ tên điểm đến làm địa chỉ và chưa có dải ảnh; (3) làm TASK-143 trước TASK-087. Luật bị treo: không có.
+- Phiếu: TASK-143 ở travel-spec PR #178, đã merge `1f44572` (cỡ M, 15 file; số 142 bị phiếu RD-57 lấy trước nên đổi sang 143). Contract có `Place.address` (v0.2) và `Place.coverPhoto` (v0.4) trong `Activity.place`; bản nháp đầu của phiếu ghi "chưa có" là sai, đã sửa.
+- Bước 3 ở dưới đổi thành: làm theo công tắc "Giao diện tối" (không theo máy), chỉ phần giao diện; ảnh và địa chỉ thật ở phiếu sau.
+
 ## Khác biệt đã quan sát (mockup RD-56 hiện tại so với ảnh OnDetour)
 
 | | RD-56 hiện tại | OnDetour (từ ảnh) |
