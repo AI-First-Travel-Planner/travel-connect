@@ -42,6 +42,19 @@ class _PartialRepo extends MockCommunityRepository {
       postsFail ? Err(postsFailure) : super.fetchPosts(accountId);
 }
 
+/// Hồ sơ riêng tư như staging trả: số đếm `null`, danh sách chuyến bị từ chối (TASK-111 AC-T111-2).
+class _PrivateStagingRepo extends MockCommunityRepository {
+  _PrivateStagingRepo() : super(latency: Duration.zero);
+
+  @override
+  Future<Result<PersonProfile>> fetchProfile(String accountId) async =>
+      const Ok(PersonProfile(accountId: 'a1', displayName: 'Minh Anh', isPrivate: true));
+
+  @override
+  Future<Result<List<FeedPost>>> fetchPosts(String accountId) async =>
+      const Err(ApiFailure(code: 'COMMUNITY_PROFILE_PRIVATE', messageVi: 'Tài khoản này đang riêng tư.'));
+}
+
 Future<FakeCommunityNavigator> _open(
   WidgetTester tester,
   String accountId, {
@@ -103,9 +116,7 @@ void main() {
     expect(find.text('Đà Nẵng, Hội An'), findsOneWidget);
     expect(find.text('Điểm dừng'), findsOneWidget);
 
-    await _tap(tester, find.text('Check-in 2'));
-    expect(find.byType(PostCard), findsNWidgets(2));
-    expect(find.byType(SharedTripTile), findsNothing);
+    expect(find.text('Check-in 2'), findsNothing);
 
     await _tap(tester, find.text('Chuyến đi 1'));
     expect(find.byType(PostCard), findsNothing);
@@ -127,11 +138,28 @@ void main() {
     await interactions.setPostHidden('p2', true);
     await tester.pumpAndSettle();
     expect(find.byType(PostCard), findsOneWidget);
-    expect(find.text('Check-in 1'), findsOneWidget);
+    expect(find.textContaining('Check-in'), findsNothing);
 
     await interactions.setAuthorHidden('u-minh-anh', true);
     await tester.pumpAndSettle();
     expect(find.byType(PostCard), findsOneWidget);
+  });
+
+  testWidgets('TC-T111-13, AC-T111-2: hồ sơ riêng tư báo ở đầu trang và vùng chuyến, không hiện số 0', (tester) async {
+    await _open(tester, 'a1', repo: _PrivateStagingRepo());
+
+    expect(find.text('Tài khoản riêng tư'), findsOneWidget);
+    expect(find.text('Tài khoản này đang riêng tư.'), findsOneWidget);
+    expect(find.textContaining('người theo dõi'), findsNothing);
+    expect(find.textContaining('lượt thích'), findsNothing);
+  });
+
+  testWidgets('TC-T111-14, AC-T111-6: hai thẻ Tất cả và Chuyến đi, không có thẻ Check-in', (tester) async {
+    await _open(tester, 'u-minh-anh');
+
+    expect(find.text('Tất cả'), findsOneWidget);
+    expect(find.text('Chuyến đi 1'), findsOneWidget);
+    expect(find.textContaining('Check-in'), findsNothing);
   });
 
   testWidgets('TC-T092-2: theo dõi thì số người theo dõi tăng, bấm lại về như cũ', (tester) async {
