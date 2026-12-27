@@ -246,6 +246,7 @@ button.li:hover{border-color:var(--sel-line)}
     <div class="nav-h">Theo dõi</div>
     <button class="nav" data-page="overview"><svg class="ic"><use href="#i-home"/></svg>Tổng quan</button>
     <button class="nav" data-page="next"><svg class="ic"><use href="#i-next"/></svg>Việc tiếp theo<span class="cnt" id="n-next"></span></button>
+    <button class="nav" data-page="work"><svg class="ic"><use href="#i-flag"/></svg>Phiếu và bug<span class="cnt" id="n-work"></span></button>
     <div class="nav-h">Dữ liệu</div>
     <button class="nav" data-page="screens"><svg class="ic"><use href="#i-phone"/></svg>Màn hình<span class="cnt" id="n-screens"></span></button>
     <button class="nav" data-page="routes"><svg class="ic"><use href="#i-route"/></svg>Route API<span class="cnt" id="n-routes"></span></button>
@@ -287,9 +288,11 @@ R.forEach((r,i)=>{r.i=i;r.rds=expand(r.use,"RD");r.tasks=(r.use.match(/TASK-\d+/
 const JOBS=DATA.jobs;
 const WAIT=DATA.wait.map(w=>({...w,rds:expand(w.rd,"RD"),fs:expand(w.f,"F")}));
 const QUESTIONS=DATA.questions;
+const WORK=DATA.work;
 
 const AST={ok:"Nối đủ",part:"Một phần",mock:"Dữ liệu mẫu",wip:"Đang nối",na:"Không cần API",no:"Chưa code"};
 const RST={called:["ok","Đã gọi"],none:["na","Chưa gọi"],missing:["no","Staging chưa có"]};
+const WST={wip:["wip","Đang làm"],todo:["part","Mới có phiếu"],done:["ok","Đã vào main"]};
 const LANES={ready:["Đã có phiếu","ok"],write:["Cần viết phiếu","part"],build:["Thiếu màn hoặc package","mock"],wait:["Chờ backend","no"]};
 
 function expand(s,pre){const out=[];let base=null;for(const tok of String(s||"").split(/[,·]/)){const t=tok.trim();const m=t.match(new RegExp("^"+pre+"-(\\d+)$"));if(m){out.push(pre+"-"+m[1].padStart(2,"0"));base=1;continue}if(base&&/^\d+$/.test(t))out.push(pre+"-"+t.padStart(2,"0"));else if(!/^\d+$/.test(t))base=null}return [...new Set(out)]}
@@ -315,14 +318,14 @@ const K={stg:STG.length,called:cnt(R,r=>r.st==="called"),none:cnt(R,r=>r.st==="n
 
 // state
 const S={page:"overview",theme:localStorage.getItem("tc-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"),
-  scr:{q:"",f:"all",grp:"all",sort:null},rt:{q:"",f:"all",dom:"all",sort:null},ft:{q:"",f:"all",mo:"all",sec:"all"},wt:{f:"all"},sel:null};
+  scr:{q:"",f:"all",grp:"all",sort:null},rt:{q:"",f:"all",dom:"all",sort:null},ft:{q:"",f:"all",mo:"all",sec:"all"},wt:{f:"all"},wk:{q:"",f:"open"},sel:null};
 $("#app").dataset.theme=S.theme;
 $("#theme").onclick=()=>{S.theme=S.theme==="dark"?"light":"dark";$("#app").dataset.theme=S.theme;localStorage.setItem("tc-theme",S.theme)};
 
 $("#meta-time").textContent="Sinh lúc "+DATA.meta.time;$("#meta-git").textContent=DATA.meta.git;$("#meta-src").textContent=DATA.meta.src;
-$("#n-next").textContent=K.ready;$("#n-screens").textContent=SCREENS.length;$("#n-routes").textContent=STG.length;$("#n-features").textContent=FS.length;$("#n-wait").textContent=WAIT.length;
+$("#n-next").textContent=K.ready;$("#n-screens").textContent=SCREENS.length;$("#n-routes").textContent=STG.length;$("#n-features").textContent=FS.length;$("#n-wait").textContent=WAIT.length;$("#n-work").textContent=cnt(WORK,w=>w.st!=="done");
 
-const TITLES={overview:"Tổng quan",next:"Việc tiếp theo",screens:"Màn hình",routes:"Route API",features:"Mã F",wait:"Chờ backend"};
+const TITLES={overview:"Tổng quan",next:"Việc tiếp theo",work:"Phiếu và bug",screens:"Màn hình",routes:"Route API",features:"Mã F",wait:"Chờ backend"};
 function go(page,push=true){if($("#drawer").classList.contains("on"))closeDr();S.page=page;document.querySelectorAll(".nav").forEach(n=>n.setAttribute("aria-current",n.dataset.page===page?"page":"false"));
  $("#crumb").textContent=TITLES[page];render();if(push)history.replaceState(null,"","#"+page);window.scrollTo(0,0)}
 document.querySelectorAll(".nav").forEach(n=>n.onclick=()=>go(n.dataset.page));
@@ -448,7 +451,18 @@ function pWait(){
  </tbody></table></div></div>`;
 }
 
-const PAGES={overview:pOverview,next:pNext,screens:pScreens,routes:pRoutes,features:pFeatures,wait:pWait};
+function pWork(){
+ const st=S.wk,q=st.q.toLowerCase(),order={wip:0,todo:1,done:2},c=k=>cnt(WORK,w=>w.st===k);
+ const rows=WORK.filter(w=>(st.f==="all"||(st.f==="open"?w.st!=="done":w.st===st.f))&&(!q||(w.id+" "+w.name).toLowerCase().includes(q))).sort((a,b)=>order[a.st]-order[b.st]);
+ return `<div class="ph"><div><h1>Phiếu và bug</h1><p>Tên lấy từ phiếu ở <span class="mono">specs/</span> và <span class="mono">docs/progress/bugs/</span>, trạng thái lấy từ git trên máy lúc sinh trang. Chạy <span class="mono">git fetch</span> trước để thấy nhánh của người khác.</p></div></div>
+ <div class="card"><div class="toolbar">${seg("wk",[["open","Chưa xong",c("wip")+c("todo")],["wip","Đang làm",c("wip")],["todo","Mới có phiếu",c("todo")],["done","Đã vào main",c("done")],["all","Tất cả",WORK.length]],st.f)}
+ <div class="tb-r"><div class="tsearch">${ic("search")}<input data-q="wk" value="${esc(st.q)}" placeholder="Tìm phiếu, bug, màn…" aria-label="Tìm phiếu, bug"></div><span>${rows.length} mục</span></div></div>
+ <div class="tw"><table><thead><tr><th>Mã</th><th>Nội dung</th><th>Trạng thái</th></tr></thead><tbody>
+ ${rows.map(w=>`<tr data-open="work:${w.id}"><td><b class="mono">${w.id}</b></td><td>${esc(w.name)}</td><td>${badge(...WST[w.st])}</td></tr>`).join("")||`<tr><td colspan="3">Không có mục nào.</td></tr>`}
+ </tbody></table></div></div>`;
+}
+
+const PAGES={overview:pOverview,next:pNext,work:pWork,screens:pScreens,routes:pRoutes,features:pFeatures,wait:pWait};
 function render(){const pg=$("#page");const fa=document.activeElement;const key=fa&&fa.dataset&&fa.dataset.q;const pos=key?fa.selectionStart:0;
  pg.innerHTML=PAGES[S.page]();if(key){const el=pg.querySelector(`[data-q="${key}"]`);if(el){el.focus();el.setSelectionRange(pos,pos)}}}
 
@@ -481,6 +495,11 @@ function open(key){const [type,id]=key.split(/:(.+)/);let h="";S.sel=key;
   <dl class="dl"><dt>Mã F</dt><dd>${esc(j.f||"—")}</dd>${j.size?`<dt>Cỡ</dt><dd>${esc(j.size)}</dd>`:""}${j.task?`<dt>Lệnh</dt><dd><span class="mono">/implement-task ${tasksIn(j.task)[0]}</span> <button class="copy" style="display:inline-grid" data-copy="/implement-task ${tasksIn(j.task)[0]}" aria-label="Sao chép">${ic("copy")}</button></dd>`:`<dt>Lệnh</dt><dd><span class="mono">/task-write</span> (cấp số khi viết)</dd>`}</dl>
   <div class="dsec"><h4>Route cần gọi (${j.rt.length})</h4>${j.rt.map(routeLi).join("")}</div>
   <div class="dsec"><h4>Màn</h4>${expand(j.rd,"RD").map(scrLi).join("")}</div></div>`}
+ else if(type==="work"){const w=WORK.find(x=>x.id===id);const js=JOBS.filter(j=>tasksIn(j.task).includes(id));const fs=[...new Set([...w.f,...FS.filter(f=>f.tasks.includes(id)).map(f=>f.id)])];
+  h=dh(id.startsWith("BUG")?"Bug":"Phiếu",`${id} · ${esc(w.name)}`,badge(...WST[w.st]))+`<div class="dr-b">
+  ${js.length?`<div class="dsec"><h4>Việc liên quan</h4>${js.map(j=>`<button class="li" data-go="job:${j.id}"><span class="grow"><b>${esc(j.t)}</b></span></button>`).join("")}</div>`:""}
+  ${w.rd.length?`<div class="dsec"><h4>Màn</h4>${w.rd.map(scrLi).join("")}</div>`:""}
+  ${fs.length?`<div class="dsec"><h4>Mã F</h4>${fs.map(fLi).join("")}</div>`:""}</div>`}
  else if(type==="wait"){const w=WAIT[+id];
   h=dh("Chờ backend",`<span class="${w.k!=="field"?"mono":""}">${esc(w.t)}</span>`,w.b?badge("no",w.b,false):"")+`<div class="dr-b">
   ${w.d?`<div class="note">${esc(w.d)}</div>`:""}<dl class="dl"><dt>Issue</dt><dd>${w.iss?"travel-backend "+esc(w.iss):"—"}</dd><dt>BLOCKERS</dt><dd>${esc(w.b||"—")}</dd></dl>
@@ -503,7 +522,7 @@ document.addEventListener("click",e=>{
  const n=e.target.closest("[data-nav]");if(n){go(n.dataset.nav);return}
  const d=e.target.closest("[data-dom]");if(d){S.rt.dom=d.dataset.dom;S.rt.f="all";go("routes");return}
  const gr=e.target.closest("[data-grp]");if(gr){S.scr.grp=gr.dataset.grp;S.scr.f="all";go("screens");return}
- const sb=e.target.closest(".seg button");if(sb){const name=sb.parentElement.dataset.seg;const map={scr:["scr","f"],rt:["rt","f"],ft:["ft","f"],"ft-mo":["ft","mo"],wt:["wt","f"]}[name];S[map[0]][map[1]]=sb.dataset.k;render();return}
+ const sb=e.target.closest(".seg button");if(sb){const name=sb.parentElement.dataset.seg;const map={scr:["scr","f"],rt:["rt","f"],ft:["ft","f"],"ft-mo":["ft","mo"],wt:["wt","f"],wk:["wk","f"]}[name];S[map[0]][map[1]]=sb.dataset.k;render();return}
  const ts=e.target.closest("th[data-sort]");if(ts){const st=S.page==="screens"?S.scr:S.rt;const k=ts.dataset.sort;st.sort=!st.sort||st.sort[0]!==k?[k,1]:st.sort[1]===1?[k,-1]:null;render();return}
  const cv=e.target.closest("[data-csv]");if(cv){csv(cv.dataset.csv);return}
  if(!e.target.closest(".gsearch"))$("#gres").classList.remove("on");
@@ -525,6 +544,7 @@ function gsearch(q){q=q.trim().toLowerCase();const box=$("#gres");if(!q){box.cla
  const sec=[["Màn",m(SCREENS,s=>s.id+" "+s.name).map(s=>({k:"screen:"+s.id,a:s.id,b:s.name}))],
   ["Mã F",m(FS,f=>f.id+" "+f.name).map(f=>({k:"f:"+f.id,a:f.id,b:f.name}))],
   ["Việc",m(JOBS,j=>j.t+" "+j.task).map(j=>({k:"job:"+j.id,a:j.task?tasksIn(j.task)[0]:"Mới",b:j.t}))],
+  ["Phiếu",m(WORK,w=>w.id+" "+w.name).map(w=>({k:"work:"+w.id,a:w.id,b:w.name}))],
   ["Route",m(R,r=>r.m+" "+r.p).map(r=>({k:"route:"+r.i,a:r.m,b:r.p}))]].filter(s=>s[1].length);
  gitems=sec.flatMap(s=>s[1]);gi=0;
  box.innerHTML=sec.length?sec.map(([h,it])=>`<div class="gh">${h}</div>`+it.map(x=>`<button data-gk="${esc(x.k)}"><span class="t1 ${h==="Route"?"mono":""}">${esc(x.a)}</span><span class="t2 ${h==="Route"?"mono":""}">${esc(x.b)}</span></button>`).join("")).join(""):`<div class="empty">Không thấy kết quả.</div>`;

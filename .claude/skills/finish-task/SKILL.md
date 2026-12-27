@@ -7,7 +7,7 @@ description: Dùng khi user gõ /finish-task.
 > Bản fallback gen theo spec H5 — đối chiếu template repo official khi có.
 ## Protocol
 Theo `superpowers:finishing-a-development-branch` (kiểm test → chọn cách đóng nhánh), với các điều chỉnh của repo: không merge thẳng, chỉ mở PR (hard rule #8); không xoá nhánh hay worktree khi chưa hỏi.
-Chạy DoD checklist: full test, build, JOURNAL, commit prefix, TEST_PLAN nếu cần → tick từng mục có evidence. Cỡ S: bỏ bước reviewer, review trên PR (rule 11).
+Chạy DoD checklist: full test, build, JOURNAL, commit prefix, TEST_PLAN nếu cần, dashboard nối API (rule 13, `node scripts/dashboard/build.mjs --check` thoát mã 0) → tick từng mục có evidence. Cỡ S: bỏ bước reviewer, review trên PR (rule 11).
 ## Gate chính
 Mọi mục PASS mới đóng task
 
