@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>afp-app · Bảng điều khiển nối API</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<style>
+.app{
+  --bg:#f6f7f9;--panel:#fff;--panel2:#f9fafb;--line:#e4e7ec;--line2:#eef0f3;
+  --tx:#101828;--tx2:#475467;--tx3:#667085;--pri:#1e293b;--on-pri:#fff;--acc:#16a34a;--focus:#2563eb;
+  --hover:#f2f4f7;--sel:#eef4ff;--sel-line:#c7d7fe;
+  --ok:#067647;--ok-bg:#ecfdf3;--ok-ln:#abefc6;--ok-bar:#17b26a;
+  --part:#b54708;--part-bg:#fffaeb;--part-ln:#fedf89;--part-bar:#f79009;
+  --mock:#3538cd;--mock-bg:#eef4ff;--mock-ln:#c7d7fe;--mock-bar:#6172f3;
+  --wip:#026aa2;--wip-bg:#f0f9ff;--wip-ln:#b9e6fe;--wip-bar:#0ba5ec;
+  --na:#475467;--na-bg:#f2f4f7;--na-ln:#e4e7ec;--na-bar:#98a2b3;
+  --no:#b42318;--no-bg:#fef3f2;--no-ln:#fecdca;--no-bar:#f04438;
+  --sh:0 1px 2px rgba(16,24,40,.06);--sh2:0 12px 32px -8px rgba(16,24,40,.18);
+  --r:10px;--rs:6px;
+  font-family:"Fira Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;color:var(--tx);background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+.app[data-theme=dark]{
+  --bg:#0b1220;--panel:#111a2b;--panel2:#0f1726;--line:#223049;--line2:#1a2639;
+  --tx:#f1f5f9;--tx2:#cbd5e1;--tx3:#94a3b8;--pri:#e2e8f0;--on-pri:#0f172a;--focus:#60a5fa;
+  --hover:#17223a;--sel:#15233f;--sel-line:#2f4a7a;
+  --ok:#75e0a7;--ok-bg:#0c2a1c;--ok-ln:#145c3a;
+  --part:#fdb022;--part-bg:#2e1f06;--part-ln:#6b4a0c;
+  --mock:#a4bcfd;--mock-bg:#1a1f45;--mock-ln:#343b85;
+  --wip:#7cd4fd;--wip-bg:#0b2638;--wip-ln:#11496b;
+  --na:#cbd5e1;--na-bg:#1b2639;--na-ln:#2a3a55;
+  --no:#fda29b;--no-bg:#3a1210;--no-ln:#7a271a;
+  --sh:0 1px 2px rgba(0,0,0,.3);--sh2:0 16px 40px -8px rgba(0,0,0,.6);
+}
+.app *{box-sizing:border-box}
+body{margin:0;background:var(--background,#f6f7f9)}
+.app button{font:inherit;color:inherit;cursor:pointer}
+.app :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.app code{background:var(--na-bg);padding:0 4px;border-radius:4px}
+.mono{font-family:"Fira Code",ui-monospace,Consolas,monospace;font-size:12.5px}
+.ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* shell */
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:720px}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:16px 12px}
+.side-in{display:flex;flex-direction:column;gap:2px;position:sticky;top:16px}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 16px}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--pri);color:var(--on-pri);display:grid;place-items:center;font-weight:700;font-size:13px}
+.brand b{display:block;font-size:14px}
+.brand span{font-size:11.5px;color:var(--tx3)}
+.nav-h{font-size:11px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.06em;padding:14px 10px 6px}
+.nav{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px 10px;border-radius:var(--rs);color:var(--tx2);font-weight:500;text-align:left;min-height:38px;transition:background .15s}
+.nav:hover{background:var(--hover);color:var(--tx)}
+.nav[aria-current=page]{background:var(--sel);color:var(--tx)}
+.nav[aria-current=page] .ic{color:var(--focus)}
+.nav .cnt{margin-left:auto;font-size:11.5px;font-weight:600;padding:0 7px;border-radius:999px;background:var(--na-bg);color:var(--tx3);font-variant-numeric:tabular-nums}
+.side-foot{margin-top:18px;padding:12px 10px 0;border-top:1px solid var(--line2);font-size:11.5px;color:var(--tx3);display:grid;gap:4px}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:12px 24px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.crumb{font-size:13px;color:var(--tx3)}
+.crumb b{color:var(--tx);font-weight:600}
+.gsearch{position:relative;margin-left:auto;width:min(420px,100%)}
+.gsearch input{width:100%;font:inherit;padding:8px 12px 8px 34px;border:1px solid var(--line);border-radius:var(--rs);background:var(--panel2);color:var(--tx);min-height:38px}
+.gsearch input:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 20%,transparent)}
+.gsearch .ic{position:absolute;left:11px;top:11px;color:var(--tx3)}
+.gsearch kbd{position:absolute;right:8px;top:8px;font:500 11px "Fira Code",monospace;border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:var(--tx3);background:var(--panel)}
+.gres{position:absolute;left:0;right:0;top:44px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh2);max-height:420px;overflow:auto;padding:6px;display:none}
+.gres.on{display:block}
+.gres .gh{font-size:11px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;padding:8px 8px 4px}
+.gres button{display:flex;width:100%;gap:10px;align-items:center;border:0;background:none;padding:7px 8px;border-radius:var(--rs);text-align:left}
+.gres button:hover,.gres button.act{background:var(--hover)}
+.gres .t1{font-weight:600;min-width:72px}
+.gres .t2{color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iconbtn{border:1px solid var(--line);background:var(--panel);border-radius:var(--rs);width:38px;height:38px;display:grid;place-items:center;color:var(--tx2)}
+.iconbtn:hover{background:var(--hover);color:var(--tx)}
+
+.page{padding:22px 24px 40px;display:grid;gap:18px}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ph h1{font-size:20px;margin:0;letter-spacing:-.01em}
+.ph p{margin:2px 0 0;color:var(--tx3);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line2)}
+.card-h h2{font-size:14px;margin:0}
+.card-h span{font-size:12px;color:var(--tx3)}
+.card-b{padding:14px 16px}
+.link{border:0;background:none;color:var(--focus);font-weight:500;padding:0;font-size:12.5px}
+.link:hover{text-decoration:underline}
+
+/* kpi */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{padding:16px}
+.kpi .l{font-size:12.5px;color:var(--tx3);font-weight:500;display:flex;gap:6px;align-items:center}
+.kpi .n{font-size:28px;font-weight:700;margin:6px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi .n small{font-size:14px;color:var(--tx3);font-weight:500}
+.kpi .s{font-size:12px;color:var(--tx3);margin:0 0 10px}
+.bar{display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--na-bg);gap:2px}
+.bar i{display:block;height:100%}
+.bar.thick{height:12px;border-radius:4px}
+.b-ok{background:var(--ok-bar)}.b-part{background:var(--part-bar)}.b-mock{background:var(--mock-bar)}.b-wip{background:var(--wip-bar)}.b-na{background:var(--na-bar)}.b-no{background:var(--no-bar)}
+
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.hrows{display:grid;grid-template-columns:120px 1fr 54px;gap:10px 12px;align-items:center;font-size:13px}
+.hrows .num{text-align:right;color:var(--tx3);font-variant-numeric:tabular-nums}
+.hrows button{border:0;background:none;text-align:left;padding:0;color:var(--tx);font:inherit}
+.hrows button:hover{color:var(--focus)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--tx3);margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* badges */
+.bd{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;padding:1px 8px;border-radius:999px;border:1px solid;white-space:nowrap;line-height:20px}
+.bd::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.bd.nodot::before{display:none}
+.s-ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-ln)}
+.s-part{color:var(--part);background:var(--part-bg);border-color:var(--part-ln)}
+.s-mock{color:var(--mock);background:var(--mock-bg);border-color:var(--mock-ln)}
+.s-wip{color:var(--wip);background:var(--wip-bg);border-color:var(--wip-ln)}
+.s-na{color:var(--na);background:var(--na-bg);border-color:var(--na-ln)}
+.s-no{color:var(--no);background:var(--no-bg);border-color:var(--no-ln)}
+.tag{display:inline-flex;font-size:11.5px;font-weight:500;padding:0 7px;border-radius:4px;background:var(--na-bg);color:var(--tx2);white-space:nowrap;line-height:20px;border:0}
+button.tag:hover{background:var(--sel);color:var(--focus)}
+.mo-Must{color:var(--no);background:var(--no-bg)}
+.mo-Should{color:var(--part);background:var(--part-bg)}
+.mo-Could{color:var(--na)}
+.m{display:inline-block;width:56px;font-weight:600;font-size:11.5px}
+.m-GET{color:var(--ok)}.m-POST{color:var(--wip)}.m-PUT{color:var(--part)}.m-PATCH{color:var(--mock)}.m-DELETE{color:var(--no)}
+
+/* toolbar + table */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line2)}
+.tsearch{position:relative;flex:1;min-width:200px;max-width:320px}
+.tsearch input{width:100%;font:inherit;font-size:13px;padding:7px 10px 7px 32px;border:1px solid var(--line);border-radius:var(--rs);background:var(--panel);color:var(--tx);min-height:36px}
+.tsearch input:focus{outline:none;border-color:var(--focus)}
+.tsearch .ic{position:absolute;left:10px;top:10px;color:var(--tx3)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--rs);overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;border-right:1px solid var(--line);background:var(--panel);padding:6px 11px;font-size:12.5px;color:var(--tx2);min-height:34px;display:inline-flex;gap:6px;align-items:center}
+.seg button:last-child{border-right:0}
+.seg button:hover{background:var(--hover)}
+.seg button[aria-pressed=true]{background:var(--sel);color:var(--tx);font-weight:600}
+.seg .n{font-size:11px;color:var(--tx3);font-variant-numeric:tabular-nums}
+select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--rs);background:var(--panel);color:var(--tx);min-height:36px}
+.tb-r{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--tx3)}
+.btn{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:var(--rs);padding:6px 11px;font-size:12.5px;font-weight:500;min-height:34px}
+.btn:hover{background:var(--hover)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+th{position:sticky;top:0;background:var(--panel2);text-align:left;font-size:11.5px;font-weight:600;color:var(--tx3);padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;user-select:none}
+th.s{cursor:pointer}
+th.s:hover{color:var(--tx)}
+th .ar{opacity:.4;margin-left:4px}
+th[aria-sort] .ar{opacity:1;color:var(--focus)}
+td{padding:9px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tbody tr{cursor:pointer;transition:background .12s}
+tbody tr:hover{background:var(--hover)}
+tbody tr.sel{background:var(--sel)}
+tr.grp td{background:var(--panel2);font-size:11.5px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;cursor:default;padding:7px 12px}
+tr.grp:hover{background:none}
+td .sub{display:block;font-size:12px;color:var(--tx3)}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.empty{padding:28px;text-align:center;color:var(--tx3)}
+.cell-rd{font-weight:600;white-space:nowrap}
+
+/* board */
+.board{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:12px;overflow-x:auto;align-items:start}
+.col{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:10px;display:grid;gap:8px}
+.col-h{display:flex;align-items:center;gap:8px;padding:4px 4px 6px;font-weight:600;font-size:13px}
+.col-h .cnt{margin-left:auto;font-size:11.5px;color:var(--tx3);font-weight:600}
+.col-h i{width:8px;height:8px;border-radius:50%}
+.tk{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;text-align:left;width:100%;display:grid;gap:6px;box-shadow:var(--sh);transition:border-color .15s}
+.tk:hover{border-color:var(--sel-line)}
+.tk .t{font-weight:600;font-size:13.5px;line-height:1.35;display:flex;gap:8px}
+.tk .rk{flex:none;width:20px;height:20px;border-radius:5px;background:var(--pri);color:var(--on-pri);font-size:11px;display:grid;place-items:center}
+.tk .d{font-size:12px;color:var(--tx3);line-height:1.4}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(16,24,40,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--sh2);transform:translateX(100%);transition:transform .22s ease-out;z-index:21;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dr-h{display:flex;gap:12px;align-items:flex-start;padding:18px 20px;border-bottom:1px solid var(--line)}
+.dr-h .k{font-size:12px;color:var(--tx3);font-weight:500}
+.dr-h h3{margin:2px 0 6px;font-size:17px;line-height:1.3}
+.dr-h .iconbtn{margin-left:auto;flex:none}
+.dr-b{padding:16px 20px;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-content:start;flex:1}
+.dr-b>*{min-width:0}
+.dl{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:13px}
+.dl dt{color:var(--tx3)}
+.dl dd{margin:0}
+.dsec h4{margin:0 0 8px;font-size:11.5px;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em}
+.li{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line2);border-radius:var(--rs);margin-bottom:6px;background:var(--panel2);width:100%;min-width:0;text-align:left}
+.li>*{flex:none}
+button.li:hover{border-color:var(--sel-line)}
+.li .grow{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .grow.mono{font-family:"Fira Code",ui-monospace,Consolas,monospace;font-size:12px;color:var(--tx);white-space:normal;overflow-wrap:anywhere}
+.li .grow.mono:hover{color:var(--focus)}
+.copy{border:0;background:none;color:var(--tx3);padding:2px;border-radius:4px;display:grid;place-items:center}
+.copy:hover{color:var(--tx);background:var(--hover)}
+.note{font-size:13px;padding:10px 12px;border-radius:var(--rs);background:var(--part-bg);color:var(--part);border:1px solid var(--part-ln)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--pri);color:var(--on-pri);padding:8px 14px;border-radius:var(--rs);font-size:13px;opacity:0;transition:.2s;z-index:30;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+.qa{display:grid;gap:8px}
+.qa .q{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:var(--rs);background:var(--panel2);font-size:13px}
+.qa .q .ic{color:var(--part);margin-top:2px}
+.mini li{margin:0 0 6px}
+
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:1fr}}
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .side{border-right:0;border-bottom:1px solid var(--line);padding:10px}
+  .side-in{position:static;flex-direction:row;flex-wrap:wrap}
+  .brand,.nav-h,.side-foot{display:none}
+  .nav{width:auto}
+  .grid2{grid-template-columns:1fr}
+  .board{grid-template-columns:repeat(4,260px)}
+  .top{position:static}
+}
+@media (prefers-reduced-motion:reduce){.app *{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M3 5h6v14H3zM15 5h6v8h-6z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 6.5h.01M7 17.5h.01"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.8 1c0 1.7-2.3 2-2.3 3.5M12 17h.01"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="side" aria-label="Điều hướng"><div class="side-in">
+    <div class="brand"><div class="logo">TC</div><div><b>travel-connect</b><span>Bảng điều khiển nối API</span></div></div>
+    <div class="nav-h">Theo dõi</div>
+    <button class="nav" data-page="overview"><svg class="ic"><use href="#i-home"/></svg>Tổng quan</button>
+    <button class="nav" data-page="next"><svg class="ic"><use href="#i-next"/></svg>Việc tiếp theo<span class="cnt" id="n-next"></span></button>
+    <div class="nav-h">Dữ liệu</div>
+    <button class="nav" data-page="screens"><svg class="ic"><use href="#i-phone"/></svg>Màn hình<span class="cnt" id="n-screens"></span></button>
+    <button class="nav" data-page="routes"><svg class="ic"><use href="#i-route"/></svg>Route API<span class="cnt" id="n-routes"></span></button>
+    <button class="nav" data-page="features"><svg class="ic"><use href="#i-list"/></svg>Mã F<span class="cnt" id="n-features"></span></button>
+    <button class="nav" data-page="wait"><svg class="ic"><use href="#i-clock"/></svg>Chờ backend<span class="cnt" id="n-wait"></span></button>
+    <div class="side-foot">
+      <span id="meta-time"></span>
+      <span class="mono" id="meta-git"></span>
+      <span id="meta-src"></span>
+    </div>
+  </div></aside>
+
+  <div class="main">
+    <header class="top">
+      <div class="crumb">afp-app / <b id="crumb"></b></div>
+      <div class="gsearch">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input id="gq" placeholder="Tìm màn, mã F, route, phiếu…" autocomplete="off" aria-label="Tìm toàn trang">
+        <kbd>/</kbd>
+        <div class="gres" id="gres" role="listbox"></div>
+      </div>
+      <button class="iconbtn" id="theme" aria-label="Đổi giao diện sáng tối"><svg class="ic"><use href="#i-moon"/></svg></button>
+    </header>
+    <main class="page" id="page"></main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-label="Chi tiết"></aside>
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+const DATA=/*__DATA__*/{};
+const FS=DATA.features;
+const SCREENS=DATA.screens.map(r=>({grp:r[0],id:r[1],name:r[2],fs:expand(r[3],"F"),app:r[4],stg:r[5],next:r[6]}));
+const R=DATA.routes;
+R.forEach((r,i)=>{r.i=i;r.rds=expand(r.use,"RD");r.tasks=(r.use.match(/TASK-\d+/g)||[])});
+const JOBS=DATA.jobs;
+const WAIT=DATA.wait.map(w=>({...w,rds:expand(w.rd,"RD"),fs:expand(w.f,"F")}));
+const QUESTIONS=DATA.questions;
+
+const AST={ok:"Nối đủ",part:"Một phần",mock:"Dữ liệu mẫu",wip:"Đang nối",na:"Không cần API",no:"Chưa code"};
+const RST={called:["ok","Đã gọi"],none:["na","Chưa gọi"],missing:["no","Staging chưa có"]};
+const LANES={ready:["Đã có phiếu","ok"],write:["Cần viết phiếu","part"],build:["Thiếu màn hoặc package","mock"],wait:["Chờ backend","no"]};
+
+function expand(s,pre){const out=[];let base=null;for(const tok of String(s||"").split(/[,·]/)){const t=tok.trim();const m=t.match(new RegExp("^"+pre+"-(\\d+)$"));if(m){out.push(pre+"-"+m[1].padStart(2,"0"));base=1;continue}if(base&&/^\d+$/.test(t))out.push(pre+"-"+t.padStart(2,"0"));else if(!/^\d+$/.test(t))base=null}return [...new Set(out)]}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ic=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
+const cnt=(a,f)=>a.filter(f).length;
+const taskBadge=j=>j.task?badge(j.wip?"wip":/Nháp|chờ/i.test(j.tst)?"part":"ok",j.task):badge(LANES[j.lane][1]==="ok"?"part":LANES[j.lane][1],j.tst);
+const badge=(k,t,dot=true)=>`<span class="bd s-${k}${dot?"":" nodot"}">${esc(t)}</span>`;
+const scrById=id=>SCREENS.find(s=>s.id===id);
+const fById=id=>FS.find(f=>f.id===id);
+const rdTag=id=>`<button class="tag" data-go="screen:${id}">${id}</button>`;
+const fTag=id=>`<button class="tag" data-go="f:${id}">${id}</button>`;
+const tasksIn=s=>{const out=[];for(const m of String(s).matchAll(/TASK-(\d{3})((?:,\s*\d{3}(?!\d))*)/g)){out.push("TASK-"+m[1]);for(const n of (m[2].match(/\d{3}/g)||[]))out.push("TASK-"+n)}return [...new Set(out)]};
+const md=s=>esc(s).replace(/`([^`]+)`/g,"<code class=\"mono\">$1</code>");
+const routeKey=s=>{const [m,...p]=s.split(" ");return R.find(r=>r.m===m&&r.p===p.join(" "))};
+
+// derived
+FS.forEach(f=>{f.rds=SCREENS.filter(s=>s.fs.includes(f.id)).map(s=>s.id);f.tasks=tasksIn(f.note);f.bl=(f.note.match(/B-\d+/g)||[])});
+const STG=R.filter(r=>r.st!=="missing");
+const K={stg:STG.length,called:cnt(R,r=>r.st==="called"),none:cnt(R,r=>r.st==="none"),miss:cnt(R,r=>r.st==="missing"),fresh:cnt(R,r=>r.fresh&&r.st!=="missing"),
+  coded:cnt(SCREENS,s=>s.app!=="no"),ok:cnt(SCREENS,s=>s.app==="ok"),fdone:cnt(FS,f=>f.done),ready:cnt(JOBS,j=>j.lane==="ready"||j.lane==="write")};
+
+// state
+const S={page:"overview",theme:localStorage.getItem("tc-theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"),
+  scr:{q:"",f:"all",grp:"all",sort:null},rt:{q:"",f:"all",dom:"all",sort:null},ft:{q:"",f:"all",mo:"all",sec:"all"},wt:{f:"all"},sel:null};
+$("#app").dataset.theme=S.theme;
+$("#theme").onclick=()=>{S.theme=S.theme==="dark"?"light":"dark";$("#app").dataset.theme=S.theme;localStorage.setItem("tc-theme",S.theme)};
+
+$("#meta-time").textContent="Sinh lúc "+DATA.meta.time;$("#meta-git").textContent=DATA.meta.git;$("#meta-src").textContent=DATA.meta.src;
+$("#n-next").textContent=K.ready;$("#n-screens").textContent=SCREENS.length;$("#n-routes").textContent=STG.length;$("#n-features").textContent=FS.length;$("#n-wait").textContent=WAIT.length;
+
+const TITLES={overview:"Tổng quan",next:"Việc tiếp theo",screens:"Màn hình",routes:"Route API",features:"Mã F",wait:"Chờ backend"};
+function go(page,push=true){if($("#drawer").classList.contains("on"))closeDr();S.page=page;document.querySelectorAll(".nav").forEach(n=>n.setAttribute("aria-current",n.dataset.page===page?"page":"false"));
+ $("#crumb").textContent=TITLES[page];render();if(push)history.replaceState(null,"","#"+page);window.scrollTo(0,0)}
+document.querySelectorAll(".nav").forEach(n=>n.onclick=()=>go(n.dataset.page));
+
+function seg(name,opts,cur){return `<div class="seg" data-seg="${name}">${opts.map(([k,t,n])=>`<button data-k="${k}" aria-pressed="${k===cur}">${esc(t)}${n!=null?`<span class="n">${n}</span>`:""}</button>`).join("")}</div>`}
+function stackBar(parts,total,cls=""){return `<div class="bar ${cls}">${parts.filter(p=>p[1]).map(([k,v,t])=>`<i class="b-${k}" style="width:${v/total*100}%" title="${esc(t||k)}: ${v}"></i>`).join("")}</div>`}
+
+// ---------- pages
+function pOverview(){
+ const doms=[...new Set(R.map(r=>r.dom))].map(d=>{const rs=STG.filter(r=>r.dom===d);return {d,t:rs.length,m:cnt(rs,r=>r.st==="called"),n:cnt(rs,r=>r.st==="none")}}).sort((a,b)=>b.t-a.t);
+ const maxT=Math.max(...doms.map(d=>d.t));
+ const grps=[...new Set(SCREENS.map(s=>s.grp))];
+ const top=JOBS.filter(j=>j.lane==="ready"||j.lane==="write").slice(0,6);
+ return `<div class="ph"><div><h1>Tổng quan</h1><p>Đã nối API tới đâu và nên làm gì tiếp</p></div></div>
+ ${DATA.meta.warn.length?`<div class="note"><b>Cần xem lại khi sinh trang:</b><ul style="margin:6px 0 0;padding-left:18px">${DATA.meta.warn.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`:""}
+ <div class="kpis">
+  ${kpi("route","Route staging app đã gọi",`${K.called}<small> / ${K.stg}</small>`,K.miss?`${K.miss} route app gọi mà staging chưa có`:"Mọi route app gọi đều có trên staging",stackBar([["ok",K.called,"Đã gọi"],["na",K.none,"Chưa gọi"]],K.stg),"routes")}
+  ${kpi("next","Route có sẵn, app chưa gọi",`${K.none}`,`${K.ready} việc nối được ngay`,stackBar([["part",K.none,"Chưa gọi"],["na",K.called,"Đã gọi"]],K.stg),"next")}
+  ${kpi("phone","Màn đã code",`${K.coded}<small> / ${SCREENS.length}</small>`,`${K.ok} màn đã nối API đủ`,stackBar(["ok","part","mock","wip","na","no"].map(k=>[k,cnt(SCREENS,s=>s.app===k),AST[k]]),SCREENS.length),"screens")}
+  ${kpi("list","Mã F đã xong",`${K.fdone}<small> / ${FS.length}</small>`,`${Math.round(K.fdone/FS.length*100)}% tính năng của app`,stackBar([["ok",K.fdone,"Xong"],["na",FS.length-K.fdone,"Chưa xong"]],FS.length),"features")}
+ </div>
+ <div class="grid3">
+  <div class="card"><div class="card-h"><h2>Việc nên làm tiếp</h2><button class="link" data-nav="next">Xem bảng việc →</button></div>
+   <div class="tw"><table><thead><tr><th>#</th><th>Việc</th><th>Phiếu</th><th>Route</th></tr></thead><tbody>
+   ${top.map(j=>`<tr data-open="job:${j.id}"><td style="width:34px;color:var(--tx3)">${j.rank}</td><td><b>${esc(j.t)}</b><span class="sub">${esc(j.rd)} · ${esc(j.f)}</span></td><td>${taskBadge(j)}</td><td style="color:var(--tx3)">${j.rt.length}</td></tr>`).join("")}
+   </tbody></table></div></div>
+  <div class="card"><div class="card-h"><h2>Cần Sang quyết</h2><span>${QUESTIONS.length} câu</span></div><div class="card-b qa">
+   ${QUESTIONS.map(q=>`<div class="q">${ic("help")}<div>${esc(q)}</div></div>`).join("")}</div></div>
+ </div>
+ <div class="grid2">
+  <div class="card"><div class="card-h"><h2>Route staging theo domain</h2><span>bấm để lọc</span></div><div class="card-b">
+   <div class="hrows">${doms.map(d=>`<button class="mono" data-dom="${d.d}">${d.d}</button><div><div style="width:${Math.max(d.t/maxT*100,6)}%">${stackBar([["ok",d.m,"Đã gọi"],["na",d.n,"Chưa gọi"]],d.t,"thick")}</div></div><div class="num">${d.m}/${d.t}</div>`).join("")}</div>
+   <div class="legend"><span><i class="b-ok"></i>App đã gọi</span><span><i class="b-na"></i>Chưa gọi</span></div></div></div>
+  <div class="card"><div class="card-h"><h2>Màn theo nhóm</h2><span>bấm để lọc</span></div><div class="card-b">
+   <div class="hrows">${grps.map(g=>{const ss=SCREENS.filter(s=>s.grp===g);return `<button data-grp="${esc(g)}">${esc(g)}</button><div>${stackBar(["ok","part","mock","wip","na","no"].map(k=>[k,cnt(ss,s=>s.app===k),AST[k]]),ss.length,"thick")}</div><div class="num">${cnt(ss,s=>s.app!=="no")}/${ss.length}</div>`}).join("")}</div>
+   <div class="legend">${["ok","part","mock","wip","na","no"].map(k=>`<span><i class="b-${k}"></i>${AST[k]}</span>`).join("")}</div></div></div>
+ </div>
+ <div class="card"><div class="card-h"><h2>Chờ backend nhiều nhất</h2><button class="link" data-nav="wait">Xem hết →</button></div>
+  <div class="tw"><table><thead><tr><th>Thiếu trên staging</th><th>Màn</th><th>BLOCKERS</th></tr></thead><tbody>
+  ${WAIT.filter(w=>w.k!=="domain").slice(0,5).map(w=>`<tr data-open="wait:${WAIT.indexOf(w)}"><td><b class="${w.k!=="field"?"mono":""}">${esc(w.t)}</b><span class="sub">${esc(w.d)}</span></td><td><div class="tags">${w.rds.map(rdTag).join("")}</div></td><td>${w.b?badge("no",w.b,false):""}</td></tr>`).join("")}
+  </tbody></table></div></div>`;
+}
+function kpi(i,l,n,s,bar,nav){return `<button class="card kpi" data-nav="${nav}" style="text-align:left;border:1px solid var(--line)"><div class="l">${ic(i)}${l}</div><div class="n">${n}</div><div class="s">${s}</div>${bar}</button>`}
+
+function pNext(){
+ const lanes=["ready","write","build","wait"];
+ const card=j=>`<button class="tk" data-open="job:${j.id}"><div class="t">${j.rank?`<span class="rk">${j.rank}</span>`:""}<span>${esc(j.t)}</span></div>
+  <div class="tags">${j.must?`<span class="tag mo-Must">Must</span>`:""}${expand(j.rd,"RD").map(x=>`<span class="tag">${x}</span>`).join("")}${j.f?`<span class="tag">${esc(j.f)}</span>`:""}</div>
+  <div class="tags">${taskBadge(j)}<span class="tag">${j.rt.length} route</span>${j.size&&j.size!=="—"?`<span class="tag">cỡ ${esc(j.size)}</span>`:""}</div></button>`;
+ const wcard=(w,i)=>`<button class="tk" data-open="wait:${i}"><div class="t"><span class="${w.k==="domain"?"mono":""}">${esc(w.t)}</span></div><div class="tags">${w.rds.map(x=>`<span class="tag">${x}</span>`).join("")}${w.b?badge("no",w.b,false):""}</div></button>`;
+ return `<div class="ph"><div><h1>Việc tiếp theo</h1><p>Xếp theo mức MoSCoW, việc phát hành Play và phiếu đã có. Bấm thẻ để xem route và ghi chú.</p></div></div>
+ <div class="board">${lanes.map(l=>{const items=l==="wait"?WAIT:JOBS.filter(j=>j.lane===l);
+  return `<div class="col"><div class="col-h"><i class="b-${LANES[l][1]}"></i>${LANES[l][0]}<span class="cnt">${items.length}</span></div>${l==="wait"?WAIT.map(wcard).join(""):items.map(card).join("")}</div>`}).join("")}</div>`;
+}
+
+function sorter(arr,sort,get){if(!sort)return arr;const [k,dir]=sort;return [...arr].sort((a,b)=>{const x=get(a,k),y=get(b,k);return (x>y?1:x<y?-1:0)*dir})}
+function th(label,key,sort){if(!key)return `<th>${label}</th>`;const on=sort&&sort[0]===key;return `<th class="s" data-sort="${key}" ${on?`aria-sort="${sort[1]>0?"ascending":"descending"}"`:""}>${label}<span class="ar">${on?(sort[1]>0?"▲":"▼"):"↕"}</span></th>`}
+
+function pScreens(){
+ const st=S.scr,q=st.q.toLowerCase(),grps=[...new Set(SCREENS.map(s=>s.grp))];
+ let rows=SCREENS.filter(s=>(st.f==="all"||s.app===st.f||(st.f==="mock"&&s.app==="wip"))&&(st.grp==="all"||s.grp===st.grp)&&(!q||[s.id,s.name,s.fs.join(" "),s.next,s.stg,AST[s.app]].join(" ").toLowerCase().includes(q)));
+ const order={ok:0,part:1,wip:2,mock:3,na:4,no:5};
+ rows=sorter(rows,st.sort,(s,k)=>k==="app"?order[s.app]:k==="fs"?s.fs.length:s[k]);
+ let html="",g="";
+ for(const s of rows){if(!st.sort&&s.grp!==g){g=s.grp;html+=`<tr class="grp"><td colspan="6">${esc(g)}</td></tr>`}
+  html+=`<tr data-open="screen:${s.id}" class="${S.sel==="screen:"+s.id?"sel":""}"><td class="cell-rd">${s.id}</td><td>${esc(s.name)}</td><td>${badge(s.app,AST[s.app])}</td><td>${esc(s.stg)}</td><td><div class="tags">${s.fs.map(f=>`<span class="tag">${f}</span>`).join("")}</div></td><td style="color:var(--tx2)">${esc(s.next)}</td></tr>`}
+ const c=k=>cnt(SCREENS,s=>s.app===k||(k==="mock"&&s.app==="wip"));
+ return `<div class="ph"><div><h1>Màn hình</h1><p>41 màn theo <span class="mono">spikes/design/DANH-MUC.md</span>. Bấm một dòng để xem mã F, route, việc tiếp.</p></div></div>
+ <div class="card"><div class="toolbar">
+  <div class="tsearch">${ic("search")}<input data-q="scr" value="${esc(st.q)}" placeholder="Tìm màn, mã F, việc…"></div>
+  ${seg("scr",[["all","Tất cả",41],["ok","Đủ",c("ok")],["part","Một phần",c("part")],["mock","Mẫu",c("mock")],["na","Không cần",c("na")],["no","Chưa code",c("no")]],st.f)}
+  <select data-sel="scr-grp"><option value="all">Mọi nhóm</option>${grps.map(x=>`<option ${st.grp===x?"selected":""}>${esc(x)}</option>`).join("")}</select>
+  <div class="tb-r"><span>${rows.length} màn</span><button class="btn" data-csv="screens">${ic("dl")}CSV</button></div></div>
+  <div class="tw"><table><thead><tr>${th("Màn","id",st.sort)}${th("Tên","name",st.sort)}${th("App","app",st.sort)}${th("Staging","stg",st.sort)}${th("Mã F","fs",st.sort)}${th("Việc tiếp")}</tr></thead>
+  <tbody>${html||`<tr><td colspan="6" class="empty">Không có màn khớp bộ lọc.</td></tr>`}</tbody></table></div></div>`;
+}
+
+function pRoutes(){
+ const st=S.rt,q=st.q.toLowerCase(),doms=[...new Set(R.map(r=>r.dom))];
+ let rows=R.filter(r=>(st.f==="all"||r.st===st.f||(st.f==="fresh"&&r.fresh))&&(st.dom==="all"||r.dom===st.dom)&&(!q||[r.m,r.p,r.use,RST[r.st][1]].join(" ").toLowerCase().includes(q)));
+ const order={called:0,none:1,missing:2};
+ rows=sorter(rows,st.sort,(r,k)=>k==="st"?order[r.st]:r[k]);
+ let html="",g="";
+ for(const r of rows){if(!st.sort&&r.dom!==g){g=r.dom;const rs=R.filter(x=>x.dom===g&&x.st!=="missing");html+=`<tr class="grp"><td colspan="4">${g} · ${cnt(rs,x=>x.st!=="none")}/${rs.length} đã gọi</td></tr>`}
+  html+=`<tr data-open="route:${r.i}" class="${S.sel==="route:"+r.i?"sel":""}"><td class="mono"><span class="m m-${r.m}">${r.m}</span>${esc(r.p)}${r.fresh?` <span class="tag mo-Should">Chưa gắn màn</span>`:""}</td><td>${badge(RST[r.st][0],RST[r.st][1])}</td><td>${r.rds.length||r.tasks.length?`<div class="tags">${r.rds.map(x=>`<span class="tag">${x}</span>`).join("")}${r.tasks.map(x=>`<span class="tag">${x}</span>`).join("")}</div>`:`<span style="color:var(--tx3);font-size:12.5px">${esc(r.use)}</span>`}</td><td><button class="copy" data-copy="${esc(r.m+" /api/app/v1/"+r.p)}" aria-label="Sao chép route">${ic("copy")}</button></td></tr>`}
+ const c=k=>cnt(R,r=>r.st===k);
+ return `<div class="ph"><div><h1>Route API</h1><p>${K.stg} route trên staging (tiền tố <span class="mono">/api/app/v1</span>)${K.miss?` và ${K.miss} route app gọi mà staging chưa có`:""}. "Đã gọi" quét từ <span class="mono">lib/**/*_api.dart</span>.</p></div></div>
+ <div class="card"><div class="toolbar">
+  <div class="tsearch">${ic("search")}<input data-q="rt" value="${esc(st.q)}" placeholder="Tìm route, màn, phiếu…"></div>
+  ${seg("rt",[["all","Tất cả",R.length],["called","Đã gọi",c("called")],["none","Chưa gọi",c("none")],["missing","Staging chưa có",c("missing")],["fresh","Chưa gắn màn",cnt(R,r=>r.fresh)]],st.f)}
+  <select data-sel="rt-dom"><option value="all">Mọi domain</option>${doms.map(x=>`<option ${st.dom===x?"selected":""}>${x}</option>`).join("")}</select>
+  <div class="tb-r"><span>${rows.length} route</span><button class="btn" data-csv="routes">${ic("dl")}CSV</button></div></div>
+  <div class="tw"><table><thead><tr>${th("Route","p",st.sort)}${th("App","st",st.sort)}${th("Màn, phiếu")}<th style="width:40px"></th></tr></thead>
+  <tbody>${html||`<tr><td colspan="4" class="empty">Không có route khớp bộ lọc.</td></tr>`}</tbody></table></div></div>`;
+}
+
+function pFeatures(){
+ const st=S.ft,q=st.q.toLowerCase(),secs=[...new Set(FS.map(f=>f.sec))];
+ const rows=FS.filter(f=>(st.f==="all"||(st.f==="done")===f.done)&&(st.mo==="all"||f.mo===st.mo)&&(st.sec==="all"||f.sec===st.sec)&&(!q||[f.id,f.name,f.note,f.mo,f.rds.join(" ")].join(" ").toLowerCase().includes(q)));
+ let html="",g="";
+ for(const f of rows){if(f.sec!==g){g=f.sec;const fs=FS.filter(x=>x.sec===g);html+=`<tr class="grp"><td colspan="5">${esc(g)} · ${cnt(fs,x=>x.done)}/${fs.length} xong</td></tr>`}
+  html+=`<tr data-open="f:${f.id}" class="${S.sel==="f:"+f.id?"sel":""}"><td class="cell-rd">${f.id}</td><td>${esc(f.name)}</td><td>${f.mo?`<span class="tag mo-${f.mo}">${f.mo}</span>`:""}</td><td>${f.done?badge("ok","Xong"):badge(f.rds.some(id=>scrById(id)&&scrById(id).app!=="no")?"part":"na",f.rds.some(id=>scrById(id)&&scrById(id).app!=="no")?"Một phần":"Chưa làm")}</td><td style="color:var(--tx2);font-size:12.5px">${md(f.note)}</td></tr>`}
+ const mc=m=>cnt(FS,f=>f.mo===m);
+ return `<div class="ph"><div><h1>Mã F</h1><p>${FS.length} mã thuộc app theo <span class="mono">docs/rd-spec/FEATURE-LIST.md</span>, đọc từ <span class="mono">CHECKLIST-TINH-NANG.md</span>.</p></div></div>
+ <div class="card"><div class="toolbar">
+  <div class="tsearch">${ic("search")}<input data-q="ft" value="${esc(st.q)}" placeholder="Tìm mã F, tên, phiếu…"></div>
+  ${seg("ft",[["all","Tất cả",FS.length],["done","Xong",K.fdone],["todo","Chưa xong",FS.length-K.fdone]],st.f)}
+  ${seg("ft-mo",[["all","Mọi mức"],["Must","Must",mc("Must")],["Should","Should",mc("Should")],["Could","Could",mc("Could")]],st.mo)}
+  <select data-sel="ft-sec"><option value="all">Mọi nhóm</option>${secs.map(x=>`<option ${st.sec===x?"selected":""}>${esc(x)}</option>`).join("")}</select>
+  <div class="tb-r"><span>${rows.length} mã</span><button class="btn" data-csv="features">${ic("dl")}CSV</button></div></div>
+  <div class="tw"><table><thead><tr><th>Mã</th><th>Tính năng</th><th>Mức</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
+  <tbody>${html||`<tr><td colspan="5" class="empty">Không có mã khớp bộ lọc.</td></tr>`}</tbody></table></div></div>`;
+}
+
+function pWait(){
+ const st=S.wt;const rows=WAIT.map((w,i)=>({...w,i})).filter(w=>st.f==="all"||w.k===st.f);
+ const kl={route:"Thiếu route",field:"Thiếu field",domain:"Cả domain"};
+ return `<div class="ph"><div><h1>Chờ backend</h1><p>Staging chưa có, phía app không tự làm được. Contract nháp ở <span class="mono">docs/rd-spec/api-contracts/</span>.</p></div></div>
+ <div class="card"><div class="toolbar">${seg("wt",[["all","Tất cả",WAIT.length],["route","Thiếu route",cnt(WAIT,w=>w.k==="route")],["field","Thiếu field",cnt(WAIT,w=>w.k==="field")],["domain","Cả domain",cnt(WAIT,w=>w.k==="domain")]],st.f)}
+ <div class="tb-r"><span>${rows.length} mục</span></div></div>
+ <div class="tw"><table><thead><tr><th>Thiếu trên staging</th><th>Loại</th><th>Màn bị chặn</th><th>Mã F</th><th>BLOCKERS</th><th>Issue</th></tr></thead><tbody>
+ ${rows.map(w=>`<tr data-open="wait:${w.i}"><td><b class="${w.k!=="field"?"mono":""}">${esc(w.t)}</b>${w.d?`<span class="sub">${esc(w.d)}</span>`:""}</td><td><span class="tag">${kl[w.k]}</span></td><td><div class="tags">${w.rds.map(x=>`<span class="tag">${x}</span>`).join("")}</div></td><td><div class="tags">${w.fs.map(x=>`<span class="tag">${x}</span>`).join("")}</div></td><td>${w.b?badge("no",w.b,false):"—"}</td><td class="mono">${esc(w.iss||"—")}</td></tr>`).join("")}
+ </tbody></table></div></div>`;
+}
+
+const PAGES={overview:pOverview,next:pNext,screens:pScreens,routes:pRoutes,features:pFeatures,wait:pWait};
+function render(){const pg=$("#page");const fa=document.activeElement;const key=fa&&fa.dataset&&fa.dataset.q;const pos=key?fa.selectionStart:0;
+ pg.innerHTML=PAGES[S.page]();if(key){const el=pg.querySelector(`[data-q="${key}"]`);if(el){el.focus();el.setSelectionRange(pos,pos)}}}
+
+// ---------- drawer
+function routeLi(s){const r=typeof s==="string"?routeKey(s):s;if(!r)return `<div class="li mono"><span class="grow">${esc(s)}</span></div>`;
+ return `<div class="li"><span class="m m-${r.m} mono">${r.m}</span><button class="grow mono" style="border:0;background:none;text-align:left;padding:0" data-go="route:${r.i}">${esc(r.p)}</button>${badge(RST[r.st][0],RST[r.st][1])}<button class="copy" data-copy="${esc(r.m+" /api/app/v1/"+r.p)}" aria-label="Sao chép">${ic("copy")}</button></div>`}
+function scrLi(id){const s=scrById(id);if(!s)return `<span class="tag">${id}</span>`;return `<button class="li" data-go="screen:${id}"><b style="min-width:52px">${id}</b><span class="grow">${esc(s.name)}</span>${badge(s.app,AST[s.app])}</button>`}
+function fLi(id){const f=fById(id);if(!f)return `<div class="li"><b style="min-width:44px">${id}</b><span class="grow" style="color:var(--tx3)">Ngoài app hoặc đã bỏ</span></div>`;return `<button class="li" data-go="f:${id}"><b style="min-width:44px">${id}</b><span class="grow">${esc(f.name)}</span>${f.mo?`<span class="tag mo-${f.mo}">${f.mo}</span>`:""}${f.done?badge("ok","Xong"):badge("na","Chưa")}</button>`}
+function open(key){const [type,id]=key.split(/:(.+)/);let h="";S.sel=key;
+ if(type==="screen"){const s=scrById(id);const rs=R.filter(r=>r.rds.includes(id));const js=JOBS.filter(j=>expand(j.rd,"RD").includes(id));const ws=WAIT.filter(w=>w.rds.includes(id));
+  h=dh("Màn · "+s.grp,`${s.id} · ${s.name}`,badge(s.app,AST[s.app]))+`<div class="dr-b"><dl class="dl"><dt>Staging</dt><dd>${esc(s.stg)}</dd><dt>Việc tiếp</dt><dd>${esc(s.next)}</dd></dl>
+  ${js.length?`<div class="dsec"><h4>Việc liên quan</h4>${js.map(j=>`<button class="li" data-go="job:${j.id}"><span class="grow"><b>${esc(j.t)}</b></span>${j.task?badge(j.wip?"wip":"ok",j.task):badge("part",j.tst)}</button>`).join("")}</div>`:""}
+  ${ws.length?`<div class="dsec"><h4>Đang chờ backend</h4>${ws.map(w=>`<button class="li" data-go="wait:${WAIT.indexOf(w)}"><span class="grow">${esc(w.t)}</span>${w.b?badge("no",w.b,false):""}</button>`).join("")}</div>`:""}
+  <div class="dsec"><h4>Mã F (${s.fs.length})</h4>${s.fs.map(fLi).join("")}</div>
+  <div class="dsec"><h4>Route staging dùng cho màn này (${rs.length})</h4>${rs.length?rs.map(routeLi).join(""):`<div class="hint" style="color:var(--tx3);font-size:13px">Chưa có route nào trên staging.</div>`}</div></div>`}
+ else if(type==="route"){const r=R[+id];const full=r.m+" /api/app/v1/"+r.p;const js=JOBS.filter(j=>j.rt.includes(r.m+" "+r.p));
+  h=dh("Route · "+r.dom,`<span class="mono" style="font-size:15px">${esc(r.m)} ${esc(r.p)}</span>`,badge(RST[r.st][0],RST[r.st][1]))+`<div class="dr-b">
+  <div class="li mono"><span class="grow">${esc(full)}</span><button class="copy" data-copy="${esc(full)}" aria-label="Sao chép">${ic("copy")}</button></div>
+  <dl class="dl"><dt>Dùng cho</dt><dd>${esc(r.use)}</dd></dl>
+  ${js.length?`<div class="dsec"><h4>Việc liên quan</h4>${js.map(j=>`<button class="li" data-go="job:${j.id}"><span class="grow"><b>${esc(j.t)}</b></span>${j.task?badge(j.wip?"wip":"ok",j.task):badge("part",j.tst)}</button>`).join("")}</div>`:""}
+  ${r.rds.length?`<div class="dsec"><h4>Màn</h4>${r.rds.map(scrLi).join("")}</div>`:""}</div>`}
+ else if(type==="f"){const f=fById(id);
+  h=dh("Mã F · "+f.sec,`${f.id} · ${esc(f.name)}`,(f.mo?`<span class="tag mo-${f.mo}">${f.mo}</span> `:"")+(f.done?badge("ok","Xong"):badge("na","Chưa xong")))+`<div class="dr-b">
+  ${f.note?`<dl class="dl"><dt>Ghi chú</dt><dd>${md(f.note)}</dd></dl>`:""}
+  ${f.tasks.length?`<div class="dsec"><h4>Phiếu</h4><div class="tags">${f.tasks.map(t=>`<button class="tag" data-copy="${t}">${t}</button>`).join("")}</div></div>`:""}
+  <div class="dsec"><h4>Màn (${f.rds.length})</h4>${f.rds.length?f.rds.map(scrLi).join(""):`<div style="color:var(--tx3);font-size:13px">Chưa gắn màn nào trong danh mục.</div>`}</div></div>`}
+ else if(type==="job"){const j=JOBS.find(x=>x.id===id);
+  h=dh(LANES[j.lane][0]+(j.rank?" · #"+j.rank:""),esc(j.t),(j.must?`<span class="tag mo-Must">Must</span> `:"")+(j.task?badge(j.wip?"wip":/Nháp|chờ/i.test(j.tst)?"part":"ok",j.task+" · "+j.tst):badge("part",j.tst)))+`<div class="dr-b">
+  ${j.d?`<div class="note">${esc(j.d)}</div>`:""}
+  <dl class="dl"><dt>Mã F</dt><dd>${esc(j.f||"—")}</dd>${j.size?`<dt>Cỡ</dt><dd>${esc(j.size)}</dd>`:""}${j.task?`<dt>Lệnh</dt><dd><span class="mono">/implement-task ${tasksIn(j.task)[0]}</span> <button class="copy" style="display:inline-grid" data-copy="/implement-task ${tasksIn(j.task)[0]}" aria-label="Sao chép">${ic("copy")}</button></dd>`:`<dt>Lệnh</dt><dd><span class="mono">/task-write</span> (cấp số khi viết)</dd>`}</dl>
+  <div class="dsec"><h4>Route cần gọi (${j.rt.length})</h4>${j.rt.map(routeLi).join("")}</div>
+  <div class="dsec"><h4>Màn</h4>${expand(j.rd,"RD").map(scrLi).join("")}</div></div>`}
+ else if(type==="wait"){const w=WAIT[+id];
+  h=dh("Chờ backend",`<span class="${w.k!=="field"?"mono":""}">${esc(w.t)}</span>`,w.b?badge("no",w.b,false):"")+`<div class="dr-b">
+  ${w.d?`<div class="note">${esc(w.d)}</div>`:""}<dl class="dl"><dt>Issue</dt><dd>${w.iss?"travel-backend "+esc(w.iss):"—"}</dd><dt>BLOCKERS</dt><dd>${esc(w.b||"—")}</dd></dl>
+  <div class="dsec"><h4>Màn bị chặn</h4>${w.rds.map(scrLi).join("")}</div><div class="dsec"><h4>Mã F</h4>${w.fs.map(fLi).join("")}</div></div>`}
+ $("#drawer").innerHTML=h;$("#drawer").classList.add("on");$("#drawer").setAttribute("aria-hidden","false");$("#scrim").classList.add("on");
+ document.querySelectorAll("tbody tr.sel").forEach(t=>t.classList.remove("sel"));const tr=document.querySelector(`tr[data-open="${CSS.escape(key)}"]`);if(tr)tr.classList.add("sel");
+ setTimeout(()=>{const b=$("#drawer .iconbtn");b&&b.focus()},50)}
+function dh(k,t,b){return `<div class="dr-h"><div><div class="k">${k}</div><h3>${t}</h3><div class="tags">${b}</div></div><button class="iconbtn" data-close aria-label="Đóng">${ic("x")}</button></div>`}
+function closeDr(){$("#drawer").classList.remove("on");$("#drawer").setAttribute("aria-hidden","true");$("#scrim").classList.remove("on");S.sel=null;document.querySelectorAll("tbody tr.sel").forEach(t=>t.classList.remove("sel"))}
+$("#scrim").onclick=closeDr;
+
+// ---------- events
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("on"),1400)}
+function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Đã chép: "+t),()=>{const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();toast("Đã chép: "+t)})}
+document.addEventListener("click",e=>{
+ const c=e.target.closest("[data-copy]");if(c){e.stopPropagation();copy(c.dataset.copy);return}
+ if(e.target.closest("[data-close]")){closeDr();return}
+ const g=e.target.closest("[data-go]");if(g){open(g.dataset.go);return}
+ const o=e.target.closest("[data-open]");if(o){open(o.dataset.open);return}
+ const n=e.target.closest("[data-nav]");if(n){go(n.dataset.nav);return}
+ const d=e.target.closest("[data-dom]");if(d){S.rt.dom=d.dataset.dom;S.rt.f="all";go("routes");return}
+ const gr=e.target.closest("[data-grp]");if(gr){S.scr.grp=gr.dataset.grp;S.scr.f="all";go("screens");return}
+ const sb=e.target.closest(".seg button");if(sb){const name=sb.parentElement.dataset.seg;const map={scr:["scr","f"],rt:["rt","f"],ft:["ft","f"],"ft-mo":["ft","mo"],wt:["wt","f"]}[name];S[map[0]][map[1]]=sb.dataset.k;render();return}
+ const ts=e.target.closest("th[data-sort]");if(ts){const st=S.page==="screens"?S.scr:S.rt;const k=ts.dataset.sort;st.sort=!st.sort||st.sort[0]!==k?[k,1]:st.sort[1]===1?[k,-1]:null;render();return}
+ const cv=e.target.closest("[data-csv]");if(cv){csv(cv.dataset.csv);return}
+ if(!e.target.closest(".gsearch"))$("#gres").classList.remove("on");
+});
+document.addEventListener("input",e=>{const q=e.target.dataset.q;if(q){S[q].q=e.target.value;render()}});
+document.addEventListener("change",e=>{const s=e.target.dataset.sel;if(!s)return;const [a,b]=s.split("-");S[a][b]=e.target.value;render()});
+
+function csv(kind){let rows;
+ if(kind==="screens")rows=[["Màn","Tên","Nhóm","App","Staging","Mã F","Việc tiếp"],...SCREENS.map(s=>[s.id,s.name,s.grp,AST[s.app],s.stg,s.fs.join(" "),s.next])];
+ else if(kind==="routes")rows=[["Method","Route","Domain","App","Dùng cho"],...R.map(r=>[r.m,"/api/app/v1/"+r.p,r.dom,RST[r.st][1],r.use])];
+ else rows=[["Mã","Tên","Mức","Xong","Ghi chú","Màn"],...FS.map(f=>[f.id,f.name,f.mo,f.done?"x":"",f.note,f.rds.join(" ")])];
+ const t="\ufeff"+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download=`tc-${kind}-${DATA.meta.stamp}.csv`;a.click()}
+
+// ---------- global search
+let gi=0,gitems=[];
+function gsearch(q){q=q.trim().toLowerCase();const box=$("#gres");if(!q){box.classList.remove("on");return}
+ const m=(a,f)=>a.filter(x=>f(x).toLowerCase().includes(q)).slice(0,6);
+ const sec=[["Màn",m(SCREENS,s=>s.id+" "+s.name).map(s=>({k:"screen:"+s.id,a:s.id,b:s.name}))],
+  ["Mã F",m(FS,f=>f.id+" "+f.name).map(f=>({k:"f:"+f.id,a:f.id,b:f.name}))],
+  ["Việc",m(JOBS,j=>j.t+" "+j.task).map(j=>({k:"job:"+j.id,a:j.task?tasksIn(j.task)[0]:"Mới",b:j.t}))],
+  ["Route",m(R,r=>r.m+" "+r.p).map(r=>({k:"route:"+r.i,a:r.m,b:r.p}))]].filter(s=>s[1].length);
+ gitems=sec.flatMap(s=>s[1]);gi=0;
+ box.innerHTML=sec.length?sec.map(([h,it])=>`<div class="gh">${h}</div>`+it.map(x=>`<button data-gk="${esc(x.k)}"><span class="t1 ${h==="Route"?"mono":""}">${esc(x.a)}</span><span class="t2 ${h==="Route"?"mono":""}">${esc(x.b)}</span></button>`).join("")).join(""):`<div class="empty">Không thấy kết quả.</div>`;
+ box.classList.add("on");mark()}
+function mark(){document.querySelectorAll("#gres [data-gk]").forEach((b,i)=>b.classList.toggle("act",i===gi))}
+$("#gq").addEventListener("input",e=>gsearch(e.target.value));
+$("#gq").addEventListener("keydown",e=>{if(e.key==="ArrowDown"){gi=Math.min(gi+1,gitems.length-1);mark();e.preventDefault()}else if(e.key==="ArrowUp"){gi=Math.max(gi-1,0);mark();e.preventDefault()}else if(e.key==="Enter"&&gitems[gi]){open(gitems[gi].k);$("#gres").classList.remove("on")}else if(e.key==="Escape"){e.target.blur();$("#gres").classList.remove("on")}});
+$("#gres").addEventListener("click",e=>{const b=e.target.closest("[data-gk]");if(b){e.stopPropagation();open(b.dataset.gk);$("#gres").classList.remove("on")}});
+document.addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#gq").focus()}if(e.key==="Escape"&&$("#drawer").classList.contains("on"))closeDr()});
+
+const fromHash=()=>{const h=(location.hash||"#overview").slice(1);return h in PAGES?h:"overview"};
+addEventListener("hashchange",()=>{if(fromHash()!==S.page)go(fromHash(),false)});
+go(fromHash(),false);
+</script>
+</body>
+</html>
