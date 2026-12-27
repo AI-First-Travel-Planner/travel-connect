@@ -174,9 +174,6 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
   /// Chế độ mở thẳng RD-63m từ mục "Chưa xếp giờ" của RD-63.
   bool get _direct => widget.suggestion != null;
 
-  /// Còn câu "chưa rõ" cần người dùng thấy: ở chế độ mở thẳng thì chưa đóng tấm.
-  var _keepOpen = false;
-
   @override
   void initState() {
     super.initState();
@@ -485,7 +482,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     }
 
     return InkWell(
-      onTap: () => lodging ? _note(l10n.placeLodgingUnsupported) : _openSchedule(place),
+      onTap: () => lodging ? _note(l10n.placeLodgingUnsupported) : _openSchedule(place, query: _text.text.trim()),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppSize.touchMin),
         child: Padding(
@@ -575,13 +572,14 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     Navigator.of(context).pop();
   }
 
-  /// Nơi lấy từ "Chưa xếp giờ" không đi qua ô tìm: không ghi gì vào "Tìm gần đây" (FR-T088-3).
-  Future<void> _openSchedule(ActivityPlace place, {bool fromSuggestion = false, DateTime? initialDate}) => _schedule(
+  /// [query] là chữ tìm dẫn tới nơi này, để nhớ vào "Tìm gần đây" khi thêm xong; `null` là không đi qua ô tìm
+  /// (nơi lấy từ "Chưa xếp giờ", FR-T088-3).
+  Future<void> _openSchedule(ActivityPlace place, {required String? query, DateTime? initialDate}) => _schedule(
     key: PlaceKey.catalog(place.id),
     name: place.name,
     durationMinutes: place.visitMinutes,
     hasOpeningHours: place.openingHours.status == DataStatus.known,
-    query: fromSuggestion ? null : _text.text.trim(),
+    query: query,
     initialDate: initialDate,
     choice: (c) => AddChoice.catalog(
       placeId: place.id,
@@ -613,16 +611,16 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     if (itinerary == null) return Future.value();
     return _openSchedule(
       suggestion.place,
-      fromSuggestion: true,
+      query: null,
       initialDate: suggestionStartDate(suggestion, itinerary, widget.date),
     );
   }
 
-  /// Chế độ mở thẳng: mở tấm chọn giờ, rồi đóng tấm giữ chỗ nếu không còn gì để báo.
+  /// Chế độ mở thẳng: mở tấm chọn giờ, rồi đóng tấm giữ chỗ. Câu "chưa rõ" (nếu có) đã giao cho RD-63 báo.
   Future<void> _openDirect(UnscheduledSuggestion suggestion) async {
     if (!mounted) return;
     await _openSuggestion(suggestion);
-    if (mounted && !_closed && !_keepOpen) _closeSheet();
+    if (mounted && !_closed) _closeSheet();
   }
 
   Future<void> _schedule({
@@ -783,13 +781,18 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
         if (live) _finish(outcome);
       case AddStay(:final record?):
         if (!live) return notice.stillUnclear(record);
-        _keepOpen = true;
+        // Tấm giữ chỗ trong suốt không có chỗ cho câu báo và che cả RD-63: giao cho RD-63, rồi đóng tấm.
+        if (_direct) {
+          notice.stillUnclear(record);
+          return _closeSheet();
+        }
         _note(
           l10n.itineraryAddUnclear(record.placeName),
           action: SnackBarAction(label: L10n.reload, onPressed: () => _afterClose(key, choice)),
         );
       case AddStay() || null:
-        break;
+        // "Tải lại" đọc không thấy lần lưu: không còn gì để báo, tấm giữ chỗ không được ở lại.
+        if (_direct && live) _closeSheet();
     }
   }
 

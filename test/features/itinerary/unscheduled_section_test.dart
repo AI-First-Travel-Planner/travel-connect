@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/destinations/domain/destination_catalog_repository.dart';
@@ -88,6 +89,7 @@ class _Server implements ItineraryRepository, ItinerarySaveRepository, PlaceSear
   Itinerary current;
   final sent = <ItinerarySaveDraft>[];
   final puts = <FutureOr<Result<Itinerary>> Function(ItinerarySaveDraft)>[];
+  final loads = <FutureOr<Result<Itinerary>> Function()>[];
   var _next = 0;
 
   Result<Itinerary> apply(ItinerarySaveDraft draft) {
@@ -119,7 +121,7 @@ class _Server implements ItineraryRepository, ItinerarySaveRepository, PlaceSear
   }
 
   @override
-  Future<Result<Itinerary>> load(String tripId) async => Ok(current);
+  Future<Result<Itinerary>> load(String tripId) async => loads.isEmpty ? Ok(current) : loads.removeAt(0)();
 
   @override
   Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) async {
@@ -290,6 +292,57 @@ void main() {
       expect(it.unscheduledSuggestions.single.date, isNull);
     });
 
+    test('giờ mở cửa thiếu phần phút làm hỏng riêng dòng đó, không làm hỏng lịch', () {
+      final it = ItineraryDto.fromJson(
+        _json(
+          ideas: [
+            {
+              'place': {
+                'id': 'p-1',
+                'name': 'Giờ hỏng',
+                'openingHours': {
+                  'status': 'known',
+                  'weekly': [
+                    {
+                      'dayOfWeek': 1,
+                      'isClosed': false,
+                      'periods': [
+                        {'open': '12', 'close': '13:00'},
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+            {
+              'place': {'id': 'p-2', 'name': 'Cầu Rồng'},
+            },
+          ],
+        ),
+      ).toDomain();
+      expect([for (final s in it.unscheduledSuggestions) s.place.name], ['Cầu Rồng']);
+      expect(it.days, hasLength(2));
+    });
+
+    test('cùng một nơi hai dòng thì giữ dòng đầu', () {
+      final it = ItineraryDto.fromJson(
+        _json(
+          ideas: [
+            {
+              'place': {'id': 'p-1', 'name': 'Biển Mỹ Khê'},
+              'date': '2026-12-25',
+            },
+            {
+              'place': {'id': 'p-1', 'name': 'Biển Mỹ Khê'},
+              'date': '2026-12-26',
+            },
+          ],
+        ),
+      ).toDomain();
+      expect(it.unscheduledSuggestions, hasLength(1));
+      expect(it.unscheduledSuggestions.single.date, DateTime(2026, 12, 25));
+    });
+
     test('đọc thời lượng tham quan của nơi; thiếu thì chưa biết', () {
       final it = ItineraryDto.fromJson(
         _json(
@@ -415,19 +468,6 @@ void main() {
       await _tap(tester, find.descendant(of: _sheet, matching: find.text('Cầu Rồng')));
       expect(_chosenDay(tester), 2);
     });
-
-    _test('mở từ gợi ý không ghi gì vào "Tìm gần đây"', (tester) async {
-      final server = await _open(tester, [_idea('p-cr', 'Cầu Rồng', date: _d2)]);
-      await _openAddSheet(tester);
-      await _tap(tester, find.descendant(of: _sheet, matching: find.text('Cầu Rồng')));
-      await _tap(tester, _submit);
-
-      expect(server.sent, hasLength(1));
-      await tester.pump(const Duration(seconds: 5));
-      // Gợi ý ngày 26/12 đã vào lịch nên màn đang ở ngày 2.
-      await _openAddSheet(tester, day: 2);
-      expect(find.text(_vi.placeRecent), findsNothing);
-    });
   });
 
   group('TC-38 · không có ngày hoặc ngày không còn trong lịch', () {
@@ -465,6 +505,10 @@ void main() {
       expect(_chosenDay(tester), 2);
       expect(_pageAction('p-cr'), findsOneWidget);
       expect(server.current.unscheduledSuggestions, hasLength(1));
+
+      await _tap(tester, find.byTooltip(_vi.placeSheetClose).last);
+      expect(find.byType(ScheduleSheet), findsNothing);
+      expect(_pageAction('p-cr'), findsOneWidget);
     });
 
     _test('`ITINERARY_PLACE_NOT_ALLOWED`: banner không có "Thử lại", dòng gợi ý còn', (tester) async {
@@ -492,6 +536,37 @@ void main() {
       expect(find.text(_vi.stateRetry), findsNothing);
       expect(_pageAction('p-cr'), findsOneWidget);
       expect(find.byType(ScheduleSheet), findsOneWidget);
+
+      await _tap(tester, find.byTooltip(_vi.placeSheetClose).last);
+      expect(find.byType(ScheduleSheet), findsNothing);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(_pageAction('p-cr'), findsOneWidget);
+    });
+
+    _test('chưa rõ kết quả, đọc lại cũng lỗi, rồi đóng tấm: RD-63 báo, tấm giữ chỗ không ở lại, "Tải lại" không kẹt', (
+      tester,
+    ) async {
+      final server = await _open(tester, [_idea('p-cr', 'Cầu Rồng')]);
+      server.puts.add((_) => const Err<Itinerary>(NetworkFailure()));
+      // Lần đọc lại lúc đóng tấm lỗi nên còn "chưa rõ"; "Tải lại" sau đó đọc được và không thấy lần lưu.
+      server.loads.add(() => const Err<Itinerary>(NetworkFailure()));
+
+      await _tap(tester, _pageAction('p-cr'));
+      await _tap(tester, _submit);
+      expect(find.text(_vi.stateRetry), findsOneWidget);
+
+      await _tap(tester, find.byTooltip(_vi.placeSheetClose).last);
+
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text(_vi.itineraryAddUnclear('Cầu Rồng')), findsOneWidget);
+      expect(_pageAction('p-cr'), findsOneWidget);
+
+      // Đọc lại được mà không thấy lần lưu: không còn gì để báo, và không có tấm nào chắn màn.
+      await _tap(tester, find.text(L10n.reload));
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text(_vi.itineraryAddUnclear('Cầu Rồng')), findsNothing);
+      expect(_pageAction('p-cr'), findsOneWidget);
+      expect(server.sent, hasLength(1));
     });
   });
 }

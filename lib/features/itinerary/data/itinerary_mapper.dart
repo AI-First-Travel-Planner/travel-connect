@@ -66,8 +66,17 @@ extension ItineraryDtoMapper on ItineraryDto {
         days: [for (final d in days) d.toDomain(itineraryVersion: version)],
         lodgingOptions: lodgingByDestination(lodgingOptions),
         costEstimate: costEstimate?.toDomain(),
-        unscheduledSuggestions: [for (final raw in unscheduledSuggestions) ?_suggestion(raw)],
+        unscheduledSuggestions: _suggestions(unscheduledSuggestions),
       );
+}
+
+/// Mỗi nơi một dòng: máy chủ gỡ mọi gợi ý của nơi đó khi nơi vào lịch, nên dòng lặp (cùng `place.id`) chỉ giữ dòng đầu.
+List<UnscheduledSuggestion> _suggestions(List<Object?> raw) {
+  final seen = <String>{};
+  return [
+    for (final item in raw)
+      if (_suggestion(item) case final s? when seen.add(s.place.id)) s,
+  ];
 }
 
 /// Một dòng của `unscheduledSuggestions` (§3.5). Dòng thiếu `place`, `place.id` hoặc `place.name`, hoặc `place` không
@@ -86,6 +95,9 @@ UnscheduledSuggestion? _suggestion(Object? raw) {
     return null;
   } on FormatException {
     // Giờ mở cửa hoặc ngày đóng cửa sai định dạng.
+    return null;
+  } on RangeError {
+    // Thiếu phần phút của giờ, hoặc thiếu tháng, ngày: `parseClock`, `parseDate` truy cập ngoài mảng.
     return null;
   }
 }
