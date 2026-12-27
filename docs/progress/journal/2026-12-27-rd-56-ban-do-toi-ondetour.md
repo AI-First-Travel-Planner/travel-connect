@@ -18,7 +18,7 @@
 ## Phiếu TASK-142 · Sang chốt ba điểm 27/12
 
 - Ghi nhận: Sang chốt (1) giữ bộ màu ngày bản tối đang có trong app (`AppColorPalette.dark.mapDay`), không đổi theo MASTER §3.1b; (2) tách ảnh và địa chỉ thật của nơi sang phiếu riêng sau TASK-138, phiếu này giữ tên điểm đến làm địa chỉ và chưa có dải ảnh; (3) làm TASK-142 trước TASK-087. Luật bị treo: không có.
-- Phiếu: TASK-142 ở travel-spec PR #176 (cỡ M, 15 file). Contract có `Place.address` (v0.2) và `Place.coverPhoto` (v0.4) trong `Activity.place`; bước 1 ở trên ghi "chưa có" là sai.
+- Phiếu: TASK-142 ở travel-spec PR #176 (cỡ M, 15 file). Contract có `Place.address` (v0.2) và `Place.coverPhoto` (v0.4) trong `Activity.place`; bản nháp đầu của phiếu ghi "chưa có" là sai, đã sửa.
 - Bước 3 ở dưới đổi thành: làm theo công tắc "Giao diện tối" (không theo máy), chỉ phần giao diện; ảnh và địa chỉ thật ở phiếu sau.
 
 ## Khác biệt đã quan sát (mockup RD-56 hiện tại so với ảnh OnDetour)
