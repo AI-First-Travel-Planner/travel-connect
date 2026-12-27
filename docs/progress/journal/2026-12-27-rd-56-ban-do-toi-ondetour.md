@@ -9,6 +9,12 @@
 - Luật bị treo: không có. Làm đúng rule 08 ("Đổi design"): sửa design spec và mockup trước (`design(rd-56)`), rồi mới viết phiếu.
 - Điểm đang đứng ở spec: `MASTER.md` ghi "Chưa làm chế độ tối"; `DESIGN.md` §Chế độ tối ghi bản thử tối trong `spikes/design/app.css` "chưa phải đề xuất". Quyết định ngày 27/12 biến bản thử này thành đề xuất cần viết vào spec.
 
+## Đính chính 27/12 (cùng ngày)
+
+- Ghi nhận: Sang chốt màn Bản đồ đổi sáng, tối **theo công tắc "Giao diện tối" ở Cài đặt (RD-39d, `LaunchStore.darkMode`)**, bỏ "theo hệ thống". Lý do: app đã có công tắc này đổi tông cả app, `AppColorPalette.dark` gần trùng bảng tối ở MASTER §3.1b; lúc chốt lần đầu tôi chưa thấy công tắc.
+- Luật bị treo: không có. Sửa spec ở travel-spec PR #175. Bước 4 bên dưới không còn đúng: các màn khác đã tối theo công tắc, không giữ sáng.
+- Đã kiểm 27/12: Vietmap có kiểu tối `dm` ("SEA Map Dark"), khoá hiện tại tải được (HTTP 200). Màu ngày bản tối trong app (`AppColorPalette.dark.mapDay`, 14 màu) khác bảng `map-day-1..7` ở MASTER §3.1b; để phiếu hỏi Sang chọn.
+
 ## Khác biệt đã quan sát (mockup RD-56 hiện tại so với ảnh OnDetour)
 
 | | RD-56 hiện tại | OnDetour (từ ảnh) |
