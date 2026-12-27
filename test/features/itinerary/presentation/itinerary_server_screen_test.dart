@@ -935,6 +935,82 @@ void main() {
       expect(find.text(L10n.optimizeApplied), findsNothing);
     });
   });
+
+  group('Review TASK-123 · snackbar lỗi Hoàn tác ở RD-63 (TC-07 d, e)', () {
+    final vi = lookupAppLocalizations(const Locale('vi'));
+
+    Future<FakeServerItinerary> applied(WidgetTester tester) async {
+      final server = FakeServerItinerary(optimizeItinerary());
+      await tester.pumpWidget(
+        ProviderScope(
+          retry: (_, _) => null,
+          overrides: [
+            itineraryRepositoryProvider.overrideWithValue(server),
+            itinerarySaveRepositoryProvider.overrideWithValue(server),
+            itineraryOptimizeRepositoryProvider.overrideWithValue(_Optimizer()),
+            itineraryClockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 30, 3)),
+          ],
+          child: AppScope(
+            state: AppState(),
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              locale: const Locale('vi'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: const ItineraryScreen.server(tripId: optimizeTripId, title: 'Hội An', city: 'Hội An'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, find.widgetWithText(AppButton, L10n.optimize));
+      await _tap(tester, find.text(L10n.optimizeReorderHint));
+      await _tap(tester, find.widgetWithText(AppButton, L10n.optimizeApply));
+      return server;
+    }
+
+    _test('(d) Hoàn tác 409: câu máy chủ, không có "Tải lại", đọc lại ngay', (tester) async {
+      final server = await applied(tester);
+      server.editElsewhere();
+      final loads = server.loads;
+
+      await tester.tap(find.widgetWithText(SnackBarAction, L10n.undo));
+      await tester.pumpAndSettle();
+
+      expect(find.text(versionConflictMessage), findsOneWidget);
+      expect(find.byType(SnackBarAction), findsNothing);
+      expect(server.loads, loads + 1);
+      // Một PUT áp dụng, một PUT hoàn tác; không gửi lần hai.
+      expect(server.puts, hasLength(2));
+    });
+
+    _test('(e) Hoàn tác mất mạng: câu mất mạng, không có "Thử lại"', (tester) async {
+      final server = await applied(tester);
+      server.failures.add(const OfflineFailure());
+
+      await tester.tap(find.widgetWithText(SnackBarAction, L10n.undo));
+      await tester.pumpAndSettle();
+
+      expect(find.text(vi.stateOfflineMessage), findsOneWidget);
+      expect(find.byType(SnackBarAction), findsNothing);
+    });
+
+    _test('(B2) Hoàn tác 422 có fieldError: hiện câu của field', (tester) async {
+      final server = await applied(tester);
+      server.failures.add(
+        const ApiFailure(
+          code: 'ITINERARY_VALIDATION_FAILED',
+          messageVi: 'Chỉnh sửa chưa hợp lệ.',
+          fieldErrors: [FieldError(field: 'days', code: 'TIME_OVERLAP', messageVi: 'Hai nơi trùng giờ.')],
+        ),
+      );
+
+      await tester.tap(find.widgetWithText(SnackBarAction, L10n.undo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hai nơi trùng giờ.'), findsOneWidget);
+    });
+  });
 }
 
 /// TASK-123: máy chủ tối ưu giả trả kết quả mẫu §2.10 theo `version` gửi.

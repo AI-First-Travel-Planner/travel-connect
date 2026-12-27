@@ -331,4 +331,34 @@ void main() {
       expect(await undoOptimization(env.container, _trip, token), isNull);
     });
   });
+
+  group('Review TASK-123 · công tắc và lịch đã đổi', () {
+    test('(A2) đổi công tắc sau lần áp dụng chưa rõ: không gửi lại bản nháp cũ, 409 đi luật 8', () async {
+      final env = await _previewed();
+      env.server.lateFailures.add(const OfflineFailure());
+      expect(await env.controller.apply(), isA<OptimizeRetry>());
+
+      env.controller
+        ..toggle(2)
+        ..toggle(2);
+      final notice = await env.controller.apply();
+
+      expect(env.server.puts, hasLength(2));
+      expect((notice! as OptimizeMessage).text, versionConflictMessage);
+      expect(env.optimizer.versions, [5, 6]);
+    });
+
+    test('(B1) lịch đang giữ đã mới hơn kết quả xem trước: không gửi PUT, xem trước lại trên lịch mới', () async {
+      final env = await _previewed();
+      env.server.editElsewhere();
+      await env.saved.reload();
+
+      final notice = await env.controller.apply();
+
+      expect(env.server.puts, isEmpty);
+      expect(env.optimizer.versions, [5, 6]);
+      expect((notice! as OptimizeMessage).text, L10n.itineraryChangedElsewhere);
+      expect(env.state.result!.baseVersion, 6);
+    });
+  });
 }

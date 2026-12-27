@@ -306,4 +306,41 @@ void main() {
       expect(find.text('Chuyến đi chưa có lịch trình.'), findsOneWidget);
     });
   });
+
+  group('Review TASK-123 · rời RD-65', () {
+    _test('(A3) đang áp dụng: nút quay lại không rời RD-65; lưu xong thì đóng', (tester) async {
+      final (server, _) = await _open(tester);
+      server.gate = Completer<void>();
+
+      await tester.tap(find.widgetWithText(AppButton, L10n.optimizeApply));
+      await tester.pump();
+      await tester.tap(find.byType(BackButton));
+      // Nút đang quay vòng chờ: không đợi được tới lúc yên.
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Mở RD-65'), findsNothing);
+
+      server.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Mở RD-65'), findsOneWidget);
+      expect(server.puts, hasLength(1));
+    });
+
+    _test('(A1) áp dụng mất mạng rồi rời RD-65: snackbar Thử lại đóng, lịch được đọc lại', (tester) async {
+      final (server, _) = await _open(tester);
+      server.failures.add(const OfflineFailure());
+
+      await tester.tap(find.widgetWithText(AppButton, L10n.optimizeApply));
+      await tester.pumpAndSettle();
+      expect(find.text(_vi.stateRetry), findsOneWidget);
+      final loads = server.loads;
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mở RD-65'), findsOneWidget);
+      expect(find.text(_vi.stateRetry), findsNothing);
+      expect(server.loads, loads + 1);
+      expect(server.puts, hasLength(1));
+    });
+  });
 }

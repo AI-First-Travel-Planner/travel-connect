@@ -197,6 +197,9 @@ class ItineraryOptimizeController extends Notifier<OptimizeState> {
   /// Bật hoặc tắt một ngày `changed` (FR-T123-4).
   void toggle(int dayIndex) {
     if (state.result == null || state.applying) return;
+    // Bản nháp chưa rõ mang các ngày cũ: đổi công tắc thì lần sau dựng lại (AC-05). Nếu lần trước đã vào, lần gửi
+    // mới gặp `409` và đi §6 luật 8.
+    _unclear = null;
     final off = {...state.off};
     if (!off.remove(dayIndex)) off.add(dayIndex);
     state = state.copyWith(off: off);
@@ -217,6 +220,12 @@ class ItineraryOptimizeController extends Notifier<OptimizeState> {
 
     final saved = _saved;
     final resent = _unclear;
+    // Lịch đang giữ đã khác lịch dùng để tính (vd đọc lại sau `422`): không dựng bản nháp trên lịch mới, tính lại.
+    if (resent == null && ref.read(savedItineraryProvider(tripId)).value?.version != result.baseVersion) {
+      final notice = await preview();
+      if (!ref.mounted) return null;
+      return notice ?? const OptimizeMessage(L10n.itineraryChangedElsewhere);
+    }
     final apply = resent ?? _draft(result, current.off);
     state = current.copyWith(applying: true);
     final sent = await saved.save(apply.draft);

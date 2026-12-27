@@ -19,3 +19,22 @@ Tiếp theo `2026-12-27-task-123-toi-uu-lich-trinh.md` (phiếu, duyệt, ghim s
   - `flutter build apk --flavor dev --debug`: lần đầu hỏng ở cache Kotlin của `vietmap_flutter_gl`, chạy lại với `--android-project-arg=kotlin.incremental=false` thì qua.
   - `check-android.sh devDebug` (JDK 21): đạt.
   - `build.mjs --check`: mã 0, đã thêm TASK-143 mà phiên khác chưa đưa lên.
+
+## Review lần 1 (`a95df1e..c6a9581`): REQUEST CHANGES, đã sửa
+
+- A1: snackbar "Thử lại" còn ở RD-63 sau khi rời RD-65, chạm vào thì lỗi. Rời RD-65 nay đóng snackbar và đọc lại lịch; `_apply` kiểm `mounted`.
+- A2: đổi công tắc sau lần áp dụng chưa rõ vẫn gửi bản nháp cũ. `toggle` nay bỏ bản nháp chưa rõ; nếu lần trước đã vào thì lần gửi mới gặp `409` và đi §6 luật 8.
+- A3: quay lại lúc đang lưu làm mất snackbar và Hoàn tác. Thêm `PopScope(canPop: !applying)`.
+- B1: lịch đang giữ khác `baseVersion` (vd đọc lại sau `422`) thì xem trước lại, không dựng bản nháp.
+- B2: Hoàn tác gặp `422` hiện câu của field.
+- B3: thêm ca widget cho snackbar lỗi Hoàn tác ở RD-63 (TC-07 d, e).
+- Mỗi chỗ có ca test tái hiện, thấy đỏ trước khi sửa. A3 đã kiểm thêm bằng cách tạm bỏ chặn: đỏ.
+- Hai ca mới viết lượt này được sửa trước khi commit:
+  - (d) kỳ vọng 2 `PUT` (áp dụng và một lần hoàn tác), đúng TC-07(d) "không gửi lần hai";
+  - A3 chờ bằng `pump` vì nút có vòng quay.
+- Để nguyên, đã ghi:
+  - B4: Hoàn tác trả `null` khi đang lưu dở, giống TASK-120.
+  - B5: ba hằng số cứng trong view (icon 16, cột nhãn 96, độ mờ 0.5); `app_dimens.dart` chưa có token cho các giá trị này, chưa đối chiếu MASTER.
+  - B6: `itineraryToDto` không ghi `mismatch`; chỉ bản giả dùng.
+  - B7: lối vào tính "hôm nay" lúc dựng RD-63; qua nửa đêm thì máy chủ trả `no_days_left`.
+  - B8: journal triển khai là file mới, không sửa file 27/12 như §12 ghi.

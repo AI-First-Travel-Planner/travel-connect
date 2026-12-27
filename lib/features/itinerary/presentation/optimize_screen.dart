@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -65,6 +67,10 @@ class OptimizeScreen extends ConsumerStatefulWidget {
 class _OptimizeScreenState extends ConsumerState<OptimizeScreen> {
   ItineraryOptimizeController get _controller => ref.read(itineraryOptimizeProvider(widget.tripId).notifier);
 
+  /// Snackbar "Thử lại" của lần áp dụng chưa rõ. Bản nháp chưa rõ mất theo controller khi rời RD-65, nên rời màn
+  /// thì đóng snackbar và đọc lại lịch để RD-63 hiện đúng máy chủ (§6 luật 9).
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _retrySnack;
+
   @override
   void initState() {
     super.initState();
@@ -75,7 +81,18 @@ class _OptimizeScreenState extends ConsumerState<OptimizeScreen> {
 
   Future<void> _preview() async => _handle(await _controller.preview());
 
-  Future<void> _apply() async => _handle(await _controller.apply());
+  Future<void> _apply() async {
+    if (!mounted) return;
+    _handle(await _controller.apply());
+  }
+
+  void _leaving(bool didPop, Object? _) {
+    final retry = _retrySnack;
+    _retrySnack = null;
+    if (!didPop || retry == null) return;
+    retry.close();
+    unawaited(ref.read(savedItineraryProvider(widget.tripId).notifier).reload());
+  }
 
   Future<void> _otherGoal() async {
     if (await showOptimizeGoalSheet(context) && mounted) await _preview();
@@ -83,11 +100,12 @@ class _OptimizeScreenState extends ConsumerState<OptimizeScreen> {
 
   void _handle(OptimizeNotice? notice) {
     if (!mounted || notice == null) return;
+    // Mọi câu mới đều thay snackbar đang hiện.
+    _retrySnack = null;
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
-    void snack(String text, {SnackBarAction? action}) => messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text), action: action));
+    ScaffoldFeatureController<SnackBar, SnackBarClosedReason> snack(String text, {SnackBarAction? action}) =>
+        (messenger..hideCurrentSnackBar()).showSnackBar(SnackBar(content: Text(text), action: action));
     switch (notice) {
       case OptimizeDone(:final applied):
         messenger.hideCurrentSnackBar();
@@ -98,10 +116,19 @@ class _OptimizeScreenState extends ConsumerState<OptimizeScreen> {
       case OptimizeMessage(:final text):
         snack(text);
       case OptimizeRetry(:final failure):
-        snack(
+        final bar = _retrySnack = snack(
           failure is OfflineFailure ? l10n.stateOfflineMessage : l10n.stateErrorMessage,
-          action: SnackBarAction(label: l10n.stateRetry, onPressed: _apply),
+          action: SnackBarAction(
+            label: l10n.stateRetry,
+            onPressed: () {
+              _retrySnack = null;
+              _apply();
+            },
+          ),
         );
+        bar.closed.then((_) {
+          if (identical(_retrySnack, bar)) _retrySnack = null;
+        });
       case OptimizeRejected(:final failure):
         final field = failure is ApiFailure ? failure.fieldErrors.firstOrNull?.messageVi.trim() : null;
         snack(field != null && field.isNotEmpty ? field : failure.displayMessage ?? l10n.stateErrorMessage);
@@ -144,19 +171,24 @@ class _OptimizeScreenState extends ConsumerState<OptimizeScreen> {
     } else {
       body = _Empty(result: result, onOtherGoal: _otherGoal);
     }
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text(L10n.optimizeReorder)),
-      body: body,
-      bottomNavigationBar: footer == null
-          ? null
-          : SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, AppSpace.s3),
-                child: footer,
+    // Đang lưu thì không rời màn: lịch có thể đã đổi mà RD-63 không được báo, không có Hoàn tác (§4).
+    return PopScope(
+      canPop: !state.applying,
+      onPopInvokedWithResult: _leaving,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(title: const Text(L10n.optimizeReorder)),
+        body: body,
+        bottomNavigationBar: footer == null
+            ? null
+            : SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, AppSpace.s3),
+                  child: footer,
+                ),
               ),
-            ),
+      ),
     );
   }
 }

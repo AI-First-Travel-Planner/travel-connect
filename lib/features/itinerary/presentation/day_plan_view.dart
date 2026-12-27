@@ -947,6 +947,9 @@ class DayPlanViewState extends State<DayPlanView> {
                     content: Text(switch (failure) {
                       _ when isVersionConflict(failure) => failure.displayMessage ?? L10n.itineraryChangedElsewhere,
                       OfflineFailure() => l10n.stateOfflineMessage,
+                      // `422`: câu của trường sai, vắng thì câu ngoài (TASK-123 bảng mã lỗi).
+                      ApiFailure(:final fieldErrors, :final displayMessage) =>
+                        fieldErrors.firstOrNull?.messageVi ?? displayMessage ?? l10n.stateErrorMessage,
                       _ => l10n.stateErrorMessage,
                     }),
                   ),
