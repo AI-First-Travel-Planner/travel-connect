@@ -22,6 +22,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        DebugToolsBridge.attach(flutterEngine, this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vn.travelconnect.app/legal")
             .setMethodCallHandler { call, result ->
                 if (call.method == "open") {
@@ -45,6 +46,11 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        DebugToolsBridge.detach(flutterEngine)
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun openSaveDialog(save: PendingSave, mimeType: String) {

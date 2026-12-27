@@ -26,6 +26,7 @@ class ApiClient {
     required String baseUrl,
     required AccessTokenSource tokens,
     HttpClientAdapter? adapter,
+    List<Interceptor> interceptors = const [],
   }) : dio = Dio(
           BaseOptions(
             baseUrl: baseUrl,
@@ -36,8 +37,11 @@ class ApiClient {
             validateStatus: (_) => true,
           ),
         ) {
-    // Cố ý không gắn bộ ghi log request: header có token, body có email (NFR-02).
-    dio.interceptors.add(ApiHeaderInterceptor(tokens));
+    // Không tự ghi log: header có token, body có email (NFR-02). [interceptors] chỉ có ở bản dev và staging,
+    // là màn log lắc máy, tự che dữ liệu trước khi giữ trong bộ nhớ.
+    dio.interceptors
+      ..add(ApiHeaderInterceptor(tokens))
+      ..addAll(interceptors);
     if (adapter != null) dio.httpClientAdapter = adapter;
   }
 

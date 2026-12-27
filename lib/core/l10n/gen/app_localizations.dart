@@ -2727,6 +2727,144 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Nơi {i}, ngày {n}: {name}'**
   String mapStopSemantics(int i, int n, String name);
+
+  /// RD-06 · Dòng giờ mở cửa (TASK-114).
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ mở cửa'**
+  String get placeDetailOpeningHours;
+
+  /// RD-06 · Hôm nay đóng cửa cả ngày hoặc nằm trong ngày đóng cửa (TASK-114 §11 A2).
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay đóng cửa'**
+  String get placeDetailClosedToday;
+
+  /// RD-06 · Dòng thời lượng, chỉ nơi tham quan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời lượng tham quan'**
+  String get placeDetailVisitDuration;
+
+  /// RD-06g · Thiếu thời lượng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có thời lượng — nằm trong Gợi ý chưa xếp giờ'**
+  String get placeDetailNoDuration;
+
+  /// RD-06 · Nhãn cạnh thời lượng đặt sẵn theo loại (CR-012).
+  ///
+  /// In vi, this message translates to:
+  /// **'ước tính theo loại địa điểm'**
+  String get placeDetailTypeEstimate;
+
+  /// RD-06e · Dòng món, chỉ quán ăn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Món'**
+  String get placeDetailDishes;
+
+  /// RD-06 · Nhãn chi phí của nơi tham quan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé tham quan'**
+  String get placeDetailTicket;
+
+  /// RD-06e · Nhãn chi phí của quán ăn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí mỗi người'**
+  String get placeDetailCostPerPerson;
+
+  /// RD-06f · Nhãn chi phí của chỗ ở.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phòng mỗi đêm'**
+  String get placeDetailRoomPerNight;
+
+  /// RD-06 · Giá 0 đã được nguồn xác nhận.
+  ///
+  /// In vi, this message translates to:
+  /// **'Miễn phí'**
+  String get placeDetailFree;
+
+  /// RD-06g · Thiếu địa chỉ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa chỉ: chưa xác định'**
+  String get placeDetailAddressUnknown;
+
+  /// RD-06g · Thiếu điểm đánh giá.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh giá: chưa xác định'**
+  String get placeDetailRatingUnknown;
+
+  /// RD-06 · Dòng nhỏ dưới bảng khi không có ngày cập nhật.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí là ước tính.'**
+  String get placeDetailCostNoteNoDate;
+
+  /// RD-06b · Mục mở gập Bản đồ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản đồ'**
+  String get placeDetailMap;
+
+  /// RD-06b · Nơi không có toạ độ.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không định vị được trên bản đồ.'**
+  String get placeDetailNoCoordinates;
+
+  /// RD-06d · Dải nơi tham quan trong 15 km.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tham quan gần đây'**
+  String get placeDetailNearbyAttractions;
+
+  /// RD-06d · Dải quán ăn trong 15 km.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn uống gần đây'**
+  String get placeDetailNearbyDining;
+
+  /// RD-06 · Dòng nhỏ dưới bảng thông tin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí là ước tính. Cập nhật {date}.'**
+  String placeDetailCostNote(String date);
+
+  /// RD-06d · Câu trình đọc màn hình của một thẻ nơi gần.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name}, cách {distance}'**
+  String placeDetailNearbySemantics(String name, String distance);
+
+  /// RD-06 · Nhãn dòng số điện thoại (TASK-119).
+  ///
+  /// In vi, this message translates to:
+  /// **'Điện thoại'**
+  String get placeDetailPhone;
+
+  /// RD-06 · Tooltip và nhãn đọc của nút chép số điện thoại (TASK-119).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chép số điện thoại'**
+  String get placeDetailPhoneCopy;
+
+  /// RD-06 · Snackbar sau khi chép số điện thoại (TASK-119).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chép số điện thoại'**
+  String get placeDetailPhoneCopied;
+
+  /// RD-06 · Nhãn loại nơi ở đầu trang (TASK-114 §6.3).
+  ///
+  /// In vi, this message translates to:
+  /// **'{kind, select, lodging{Chỗ ở} dining{Ăn uống} restaurant{Quán ăn} cafe{Cà phê} street_food{Quán vỉa hè} seafood{Hải sản} dessert_drinks{Kem, chè, đồ uống} bar{Quán bar} beach{Bãi biển} spiritual{Tâm linh} nature{Thiên nhiên} shopping{Mua sắm} entertainment{Giải trí} other{Điểm đến}}'**
+  String placeDetailKind(String kind);
 }
 
 class _AppLocalizationsDelegate

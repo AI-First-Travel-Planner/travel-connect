@@ -16,6 +16,9 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/models/travel_profile.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
@@ -23,6 +26,7 @@ import 'package:travel_connect/features/itinerary_options/domain/plan_job.dart';
 import 'package:travel_connect/features/itinerary_options/domain/planner_repository.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/explore/presentation/explore_screen.dart';
+import 'package:travel_connect/features/explore/state/feed_controller.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_input.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
@@ -78,6 +82,7 @@ class _RunningPlanner implements PlannerRepository {
 /// để danh sách có ngay khung hình đầu như trước TASK-020 (vài test chạm nơi ngay sau `pumpWidget`).
 /// TASK-025: cùng lý do, bộ gửi và danh sách RD-11 được dựng lại trong scope con để đọc repository giả của scope này.
 /// TASK-083: thứ tự điểm đến cũng là repository giả ở scope con; bỏ trống [order] thì trả thứ tự đang gửi.
+/// TASK-109: bảng tin Khám phá đọc dữ liệu mẫu, dựng lại controller ở scope con vì cùng lý do.
 Widget _host(Widget child, {AppState? state, TripCreateRepository? create, FakeDestinationOrderRepository? order}) => appRoot(
   remoteOverrides,
   child: ProviderScope(
@@ -89,6 +94,8 @@ Widget _host(Widget child, {AppState? state, TripCreateRepository? create, FakeD
       destinationOrderRepositoryProvider.overrideWithValue(order ?? FakeDestinationOrderRepository()),
       plannerRepositoryProvider.overrideWithValue(_RunningPlanner()),
       planJobControllerProvider.overrideWith(PlanJobController.new),
+      feedRepositoryProvider.overrideWithValue(MockCommunityRepository(latency: Duration.zero)),
+      feedControllerProvider.overrideWith2(FeedController.new),
     ],
     child: AppScope(
       state: state ?? AppState(),
@@ -528,6 +535,8 @@ void main() {
       await tester.pumpWidget(_host(const HomeScreen()));
       await _tap(tester, find.text(L10n.navExplore));
       expect(find.byType(ExploreScreen), findsOneWidget);
+      // TASK-109: bảng tin đọc dữ liệu mẫu ở scope con, không gọi mạng.
+      expect(find.byType(PostCard), findsWidgets);
       // Màn cấp đầu không có nút quay lại: về bằng mục Trang chủ ở thanh đáy.
       await _tap(tester, find.text(L10n.navHome).last);
       expect(find.text(L10n.homeQuestion), findsOneWidget);

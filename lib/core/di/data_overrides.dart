@@ -19,6 +19,9 @@ import '../../features/itinerary_options/state/plan_options_controller.dart';
 import '../../features/map/data/remote_trip_map_repository.dart';
 import '../../features/map/data/trip_map_api.dart';
 import '../../features/map/data/trip_map_repository_provider.dart';
+import '../../features/place/data/place_api.dart';
+import '../../features/place/data/remote_place_repository.dart';
+import '../../features/place/state/place_detail_controller.dart';
 import '../../features/profile/data/blocked_people_api.dart';
 import '../../features/profile/data/community_profile_api.dart';
 import '../../features/profile/data/notification_settings_api.dart';
@@ -46,7 +49,12 @@ import '../../features/trip_create/state/trip_submit_controller.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
+import '../shared/community/data/comment_api.dart';
+import '../shared/community/data/feed_api.dart';
 import '../shared/community/data/mock_community_repository.dart';
+import '../shared/community/data/remote_comment_repository.dart';
+import '../shared/community/data/remote_feed_repository.dart';
+import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
 import '../shared/destinations/data/destination_api.dart';
 import '../shared/destinations/data/remote_destination_catalog_repository.dart';
@@ -55,6 +63,7 @@ import '../shared/trip_list/data/remote_trip_manage_repository.dart';
 import '../shared/trip_list/data/trip_manage_api.dart';
 import '../shared/trip_list/state/trip_list_controller.dart';
 import 'account_display_name.dart';
+import 'debug_hooks.dart';
 
 /// Địa chỉ máy chủ theo flavor (vd staging Railway: `https://travel-backend-staging-50a365ac.up.railway.app`).
 const _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
@@ -82,7 +91,11 @@ final apiClientProvider = Provider<ApiClient>(
 
 /// ApiClient dùng chung cho cả hai bản: domain đã nối backend gọi qua đây dù domain khác còn giả.
 final _apiClientOverride = apiClientProvider.overrideWith((ref) {
-  final client = ApiClient(baseUrl: _apiBaseUrl, tokens: ref.watch(accessTokenSourceProvider));
+  final client = ApiClient(
+    baseUrl: _apiBaseUrl,
+    tokens: ref.watch(accessTokenSourceProvider),
+    interceptors: ref.watch(debugHooksProvider)?.dioInterceptors ?? const [],
+  );
   ref.onDispose(client.close);
   return client;
 });
@@ -162,6 +175,11 @@ final _blockedPeopleOverride = blockedPeopleRepositoryProvider.overrideWith(
   (ref) => RemoteBlockedPeopleRepository(api: BlockedPeopleApi(ref.watch(apiClientProvider))),
 );
 
+/// Chi tiết địa điểm và nơi gần (RD-06) đọc qua `travel-backend` ở mọi bản (TASK-114, place-api v0.3).
+final _placeOverride = placeRepositoryProvider.overrideWith(
+  (ref) => RemotePlaceRepository(api: PlaceApi(ref.watch(apiClientProvider))),
+);
+
 /// Loại thông báo (RD-39e, nhãn ở RD-47) đọc và lưu qua `travel-backend` ở mọi bản (TASK-102, notification-api v0.1).
 final _notificationSettingsOverride = notificationSettingsRepositoryProvider.overrideWith(
   (ref) => RemoteNotificationSettingsRepository(api: NotificationSettingsApi(ref.watch(apiClientProvider))),
@@ -200,15 +218,26 @@ final _tripMapOverride = tripMapRepositoryProvider.overrideWith(
   (ref) => RemoteTripMapRepository(api: TripMapApi(ref.watch(apiClientProvider))),
 );
 
-/// Cộng đồng (RD-60, 09, 08, 10) dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
-/// `ref.watch(_communityMock)` bằng repository thật của cổng đó, ba cổng đổi riêng được.
+/// Cộng đồng (RD-60, 09, 08, 10): bảng tin, thích, lưu (TASK-109) và bình luận (TASK-110) đọc `travel-backend`;
+/// ba cổng còn lại dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
+/// `ref.watch(_communityMock)` bằng repository thật của cổng đó, năm cổng đổi riêng được (TASK-109→113). Repository thật
+/// cũng phải `ref.watch(communitySessionProvider)` để hết phiên thì ra bản mới (TASK-108 §6.5).
 final _communityMock = Provider((ref) {
   ref.watch(communitySessionProvider);
   return MockCommunityRepository();
 });
 final _communityOverrides = <Override>[
-  feedRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  feedRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    final client = ref.watch(apiClientProvider);
+    return RemoteFeedRepository(feed: FeedApi(client), trips: SharedTripApi(client));
+  }),
   peopleRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  commentRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    return RemoteCommentRepository(CommentApi(ref.watch(apiClientProvider)));
+  }),
+  safetyRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
   sharedTripRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
   communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
 ];
@@ -233,6 +262,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _planOptionsOverride,
       _profileOverride,
       _blockedPeopleOverride,
+      _placeOverride,
       _notificationSettingsOverride,
       displayNameOverride,
       _travelProfileOverride,
@@ -258,6 +288,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _planOptionsOverride,
       _profileOverride,
       _blockedPeopleOverride,
+      _placeOverride,
       _notificationSettingsOverride,
       displayNameOverride,
       _travelProfileOverride,

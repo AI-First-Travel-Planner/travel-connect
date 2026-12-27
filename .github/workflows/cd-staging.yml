@@ -129,7 +129,7 @@ jobs:
           if [ -z "$VIETMAP_TILE_KEY" ]; then
             echo "::warning::Thiếu secret VIETMAP_TILE_KEY ở environment staging, bản đồ sẽ không tải được."
           fi
-          flutter build apk --flavor staging --release \
+          flutter build apk --flavor staging --release -t lib/main_staging.dart \
             --dart-define-from-file=config/staging.json \
             --dart-define=VIETMAP_TILE_KEY="$VIETMAP_TILE_KEY" \
             --build-name="$VER_NAME" \

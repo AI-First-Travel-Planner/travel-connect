@@ -67,6 +67,15 @@ abstract final class AppIcons {
   static const IconData church = IconData(0xecea, fontFamily: _regular);
   static const IconData tree = IconData(0xe6da, fontFamily: _regular);
   static const IconData maskHappy = IconData(0xe9f4, fontFamily: _regular);
+
+  /// Loại quán ăn và số điện thoại ở RD-06 (TASK-119 §6.1).
+  static const IconData coffee = IconData(0xe1c2, fontFamily: _regular);
+  static const IconData bowlSteam = IconData(0xe8e4, fontFamily: _regular);
+  static const IconData fishSimple = IconData(0xe72a, fontFamily: _regular);
+  static const IconData iceCream = IconData(0xe804, fontFamily: _regular);
+  static const IconData beerStein = IconData(0xeb62, fontFamily: _regular);
+  static const IconData phone = IconData(0xe3b8, fontFamily: _regular);
+
   static const IconData warning = IconData(0xe4e0, fontFamily: _regular);
   static const IconData heartFill = IconData(0xe2a8, fontFamily: _fill);
   static const IconData bookmarkSimpleFill = IconData(0xe0ea, fontFamily: _fill);

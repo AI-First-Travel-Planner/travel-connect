@@ -5,6 +5,7 @@ import '../core/l10n/strings.dart';
 import '../core/shared/community/domain/community_models.dart';
 import '../core/shared/community/domain/community_navigator.dart';
 import '../features/people/presentation/person_screen.dart';
+import '../features/place/presentation/place_detail_screen.dart';
 import '../features/post/presentation/post_screen.dart';
 import '../features/post/presentation/post_sheets.dart';
 import '../features/profile/presentation/me_screen.dart';
@@ -53,7 +54,7 @@ class AppCommunityNavigator implements CommunityNavigator {
 
   @override
   Future<void> openPlace(BuildContext context, {required String placeId, required String name}) =>
-      _push(context, PlaceholderScreen(code: 'RD-06', title: name));
+      _push(context, PlaceDetailScreen(placeId: placeId, initialName: name));
 
   @override
   Future<void> openExploreMap(BuildContext context) =>
