@@ -18,13 +18,20 @@ class TripMapEntry {
   final TripMapStop stop;
 }
 
-/// Hàng hai nút cuối tấm: khoảng cách trên, nút cao tới 56dp (đệm 12 và nhãn một dòng).
-const double _buttonRow = AppSpace.s3 + 56;
+/// Hàng hai nút cuối tấm: khoảng cách trên cộng chiều cao nút. Nút cao 56dp khi nhãn một dòng (đệm 12 mỗi bên);
+/// từ cỡ chữ 115% trở lên nhãn "Xem chi tiết" xuống hai dòng, từ 200% xuống ba dòng, nên nút cao hơn (rule 04: 130% không vỡ).
+/// Một dòng nhãn cao 20 theo `AppTypography.label`, đệm trên và dưới 12.
+double _buttonRowHeight(BuildContext context) {
+  final scale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
+  final lines = scale >= 2 ? 3 : (scale >= 1.15 ? 2 : 1);
+  final button = 24 + 20 * scale * lines;
+  return AppSpace.s3 + (button < 56 ? 56 : button);
+}
 
 /// Chiều cao một thẻ nơi, nở theo cỡ chữ hệ thống để chữ 130% không vỡ thẻ (rule 04).
 double tripMapCardHeight(BuildContext context) {
   final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-  return 112 * scale.clamp(1.0, 2.0) + _buttonRow;
+  return 112 * scale.clamp(1.0, 2.0) + _buttonRowHeight(context);
 }
 
 /// Dải báo "không nơi nào định vị được" phía trên hàng đầu; nở theo cỡ chữ như thẻ.
@@ -37,6 +44,12 @@ double tripMapPagerHeight(BuildContext context, {required bool noLocatable}) =>
     tripMapSheetHeaderHeight +
     tripMapCardHeight(context) +
     AppSpace.s3;
+
+/// "Ngày {n} · {thứ, ngày}": dòng ngày của thẻ ở tấm dưới và của thẻ nổi trên ghim.
+String tripMapDayLabel(AppLocalizations l10n, TripMapDay day) {
+  final date = day.date;
+  return l10n.mapStopDay(day.dayNumber, '${weekdayShort(date)}, ${date.day}/${date.month}');
+}
 
 /// Hàng đầu của tấm: "{k}/{n} · Lịch trình" và hai nút chuyển nơi.
 const double tripMapSheetHeaderHeight = 48;
@@ -172,21 +185,32 @@ class TripMapStopPager extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: AppButton(
-                  label: l10n.mapOpenDetail,
-                  variant: AppButtonVariant.secondary,
-                  block: true,
-                  onPressed: onDetail,
+          // Hai nút cao bằng nhau dù nhãn một nút xuống dòng còn nút kia không.
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: AppButton(
+                    label: l10n.mapOpenDetail,
+                    variant: AppButtonVariant.secondary,
+                    icon: AppIcons.arrowSquareOut,
+                    block: true,
+                    onPressed: onDetail,
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpace.s3),
-              Expanded(
-                child: AppButton(label: l10n.mapDirections, block: true, onPressed: current.stop.hasPosition ? onDirections : null),
-              ),
-            ],
+                const SizedBox(width: AppSpace.s3),
+                Expanded(
+                  child: AppButton(
+                    label: l10n.mapDirections,
+                    variant: AppButtonVariant.secondary,
+                    icon: AppIcons.navigationArrow,
+                    block: true,
+                    onPressed: current.stop.hasPosition ? onDirections : null,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -208,9 +232,8 @@ class _StopCard extends StatelessWidget {
     final stop = entry.stop;
     final day = entry.day;
     final color = AppColors.mapDay[(day.dayNumber - 1) % AppColors.mapDay.length];
-    final date = day.date;
     final dayLine = [
-      l10n.mapStopDay(day.dayNumber, '${weekdayShort(date)}, ${date.day}/${date.month}'),
+      tripMapDayLabel(l10n, day),
       if (stop.startTime != null) stop.startTime!,
     ].join(' · ');
     final label = allDays ? '${day.dayNumber}·${stop.order}' : '${stop.order}';
