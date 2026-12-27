@@ -1,0 +1,48 @@
+# Dashboard nối API
+
+Trang HTML một file để chọn việc nối API tiếp theo. Có 6 trang: tổng quan, bảng việc, 41 màn, route staging, mã F, chờ backend. Bấm vào một dòng để mở chi tiết, bấm `/` để tìm.
+
+## Chạy
+
+```bash
+node scripts/dashboard/build.mjs --open
+```
+
+Mặc định:
+
+- Lấy `GET {API_BASE_URL}/v3/api-docs` theo `config/staging.json`, lưu lại ở `build/dashboard/api-docs.json`. Staging không trả lời thì dùng bản lưu và ghi cảnh báo lên trang.
+- Quét `lib/**/*_api.dart` của cây đang checkout (cả thay đổi chưa commit) để biết route nào app đã gọi.
+- Đọc mã F từ `docs/progress/CHECKLIST-TINH-NANG.md`.
+- Ghi `build/dashboard/noi-api.html` (thư mục `build/` không vào git).
+
+| Cờ | Dùng khi |
+|---|---|
+| `--open` | Sinh xong mở trình duyệt |
+| `--api-docs <url\|file>` | Dùng URL hoặc file JSON khác, vd `build/dashboard/api-docs.json` khi không có mạng |
+| `--root <thư mục>` | Quét `lib/` và đọc `config/staging.json` ở thư mục khác, vd worktree của nhánh đang làm |
+| `--out <file>` | Ghi ra chỗ khác |
+
+Test: `node --test scripts/dashboard/*.test.mjs`
+
+## Phần tự động và phần ghi tay
+
+| Dữ liệu | Nguồn |
+|---|---|
+| Danh sách route staging | `/v3/api-docs` (tự động) |
+| Route nào app đã gọi, route app gọi mà staging chưa có | Quét `lib/**/*_api.dart` (tự động) |
+| Mã F, đã xong hay chưa | `docs/progress/CHECKLIST-TINH-NANG.md` |
+| Màn, việc tiếp theo, chờ backend, câu hỏi, route dùng cho màn nào | `scripts/dashboard/data.mjs` (ghi tay) |
+
+Khi sinh trang, bộ sinh in cảnh báo (và hiện ở trang Tổng quan) nếu:
+
+- staging có route mới chưa có trong `ROUTE_USE`: thêm một dòng "METHOD đường dẫn" → màn, phiếu;
+- `ROUTE_USE` hoặc `JOBS` nhắc tới route mà staging không còn.
+
+## Bộ quét nhận ra những gì
+
+Trong mỗi file `*_api.dart`:
+
+- hằng `static const name = '...'` và hàm `static String name(...) => '...'`, kể cả ghép `$_base`, `${itinerary(tripId)}`;
+- lời gọi `_client.get`, `getEnvelope`, `post`, `postWithoutIdempotency`, `put`, `patch`, `delete` có đối số đầu là hằng của lớp Paths, hằng cùng file, hoặc biến `final path = Paths.x(...)`.
+
+Đường dẫn dựng kiểu khác (ghép chuỗi trong hàm, lấy từ biến truyền vào) sẽ không được nhận. Khi đó route hiện "Chưa gọi". Thêm ca vào `lib.test.mjs` rồi sửa `lib.mjs`.
