@@ -23,7 +23,7 @@ Tab ngày giữ nguyên ở bản vẽ lại: spec RD-56 (FL-17) cần chọn ng
 
 ## Các bước
 
-1. `design(rd-56)` ở `travel-spec` (repo spec, PR tiêu đề `(design)`): thêm bảng màu tối vào MASTER, cập nhật page spec `rd-56`, vẽ lại `man-56.js` có hai bản sáng, tối, xuất lại ảnh. Chờ Sang duyệt bản vẽ. Đã mở: travel-spec PR #170.
+1. `design(rd-56)` ở `travel-spec` (repo spec, PR tiêu đề `(design)`): thêm bảng màu tối vào MASTER, cập nhật page spec `rd-56`, vẽ lại `man-56.js` có hai bản sáng, tối, xuất lại ảnh. Sang duyệt bản vẽ và bảng màu tối ngày 27/12/2026 (trả lời "ok"). Mở ở travel-spec PR #170.
 2. Ghim spec mới ở repo app, viết phiếu (`/task-write`, `/task-review`).
 3. Làm trong app: kiểu bản đồ tối của Vietmap, tấm dưới, thẻ nổi trên ghim, theo chế độ sáng/tối của máy.
 4. Việc ngoài RD-56 sinh ra: các màn khác chưa có bản tối, nên chỉ màn Bản đồ đổi theo chế độ máy; phần còn lại giữ sáng tới khi có phiếu riêng. Ghi vào journal khi lập phiếu.
