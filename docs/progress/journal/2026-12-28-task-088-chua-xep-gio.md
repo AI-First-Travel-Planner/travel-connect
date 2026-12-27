@@ -1,0 +1,9 @@
+# 28/12/2026 · TASK-088 mục "Chưa xếp giờ" ở RD-63 và RD-18
+
+- Ghi nhận: Sang gõ `/implement-task TASK-088` (28/12). Cỡ M (rule 11): phiếu spec `1f44572`, `/task-review` PASS 24/12. Không treo luật nào.
+- Làm: đọc `unscheduledSuggestions` (domain, DTO, mapper); mục dùng chung `unscheduled_section.dart` ở RD-63 (nút "Đưa vào lịch") và tấm RD-18 (chạm cả dòng, chỉ chip Tham quan và Ăn uống, chưa gõ); đưa vào ngày bằng tấm RD-63m và hàm lưu của TASK-032.
+- Đối chiếu backend `travel-backend` `origin/main` `f48ea1f` (đọc mã; token staging hết hạn 27/12 09:27 nên chưa gọi `GET` thật). Phần tử gồm `place`, `reason`, `date` (null khi chưa biết thời lượng), **không có `id`**. `PUT` bỏ gợi ý khi nhận nơi đó (`ActivityEdits.introducedPlaceIds`). `ITINERARY_PLACE_NOT_ALLOWED` là mã cấp field trong `ITINERARY_VALIDATION_FAILED` (422), phiếu §7 viết như mã chính: cần PR sửa phiếu ở travel-spec, mã đã đọc đúng kiểu field (TASK-032).
+- Quyết định nhỏ: DTO giữ phần tử thô, mapper bỏ từng dòng hỏng (`PlaceDto` bắt buộc `id`, `name`). Mục RD-63 đặt sau khối quán ăn và dòng "Đêm" theo prototype; phiếu A2 ghi "ngay dưới danh sách nơi". Từ RD-63 mở thẳng RD-63m qua tấm giữ chỗ trong suốt của `showAddPlaceSheet(suggestion:)`, dùng lại toàn bộ đường lưu, đối chiếu, báo "chưa rõ".
+- Lệch danh sách file §12: thêm `AppIcons.hourglass` (`0xe2b2`, `phosphor_flutter` 2.1.0, bộ Phosphor đã dùng) ở `app_icons.dart`, nơi duy nhất được biết font icon (rule 03 luật 4).
+- Kiểm: test mới 17/17 (TC-16, 25, 37, 38, 39); toàn bộ suite 2546 xanh, 50 bỏ qua (test staging cần token); coverage toàn hệ 93,4%, tạo chuyến 96,5%; `flutter analyze` toàn dự án sạch trước lần sửa cuối, sau đó sạch trên phần đã đổi; test cấm `Colors.` bắt một lỗi của tôi, đã sửa theo cách của `AppButton`.
+- Còn lại: thử tay trên staging cần token mới và một chuyến có gợi ý chưa xếp giờ (phiếu A3); chưa gọi `GET` thật nên chưa xác nhận `date` ở phản hồi thật.

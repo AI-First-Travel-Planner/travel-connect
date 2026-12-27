@@ -21,6 +21,7 @@ import '../domain/itinerary_save.dart';
 import '../state/add_to_itinerary_controller.dart';
 import '../state/saved_itinerary_controller.dart';
 import 'manual_entry_sheet.dart';
+import 'unscheduled_section.dart';
 
 const _searchDelay = Duration(milliseconds: 300);
 const _queryMin = 2;
@@ -31,24 +32,34 @@ Future<ActivityKind?> showAddMenu(BuildContext context) =>
     showDialog<ActivityKind>(context: context, builder: (_) => const _AddMenu());
 
 /// Tấm RD-18 cho ngày [date]. Trả [AddDone] khi đã thêm được một nơi.
+///
+/// Có [suggestion] (nút "Đưa vào lịch" của mục "Chưa xếp giờ" ở RD-63, TASK-088): mở thẳng tấm chọn ngày giờ RD-63m
+/// cho nơi đó, không hiện RD-18; đóng tấm chọn mà chưa thêm thì tự đóng luôn.
 Future<AddOutcome?> showAddPlaceSheet(
   BuildContext context, {
   required String tripId,
   required String tripName,
   required DateTime date,
   required ActivityKind type,
+  UnscheduledSuggestion? suggestion,
 }) {
+  final direct = suggestion != null;
+  final clear = AppColors.surface.withValues(alpha: 0);
   return showModalBottomSheet<AddOutcome>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     enableDrag: false,
     clipBehavior: Clip.antiAlias,
+    // Tấm ở đây chỉ giữ chỗ cho câu báo: không vẽ nền, bóng, màn mờ thứ hai chồng lên tấm RD-63m.
+    backgroundColor: direct ? clear : null,
+    elevation: direct ? 0 : null,
+    barrierColor: direct ? clear : null,
     builder: (context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: FractionallySizedBox(
         heightFactor: .92,
-        child: _AddPlaceSheet(tripId: tripId, tripName: tripName, date: date, type: type),
+        child: _AddPlaceSheet(tripId: tripId, tripName: tripName, date: date, type: type, suggestion: suggestion),
       ),
     ),
   );
@@ -115,12 +126,21 @@ class _AddMenu extends StatelessWidget {
 }
 
 class _AddPlaceSheet extends ConsumerStatefulWidget {
-  const _AddPlaceSheet({required this.tripId, required this.tripName, required this.date, required this.type});
+  const _AddPlaceSheet({
+    required this.tripId,
+    required this.tripName,
+    required this.date,
+    required this.type,
+    this.suggestion,
+  });
 
   final String tripId;
   final String tripName;
   final DateTime date;
   final ActivityKind type;
+
+  /// Có thì tấm chạy ở chế độ mở thẳng RD-63m cho nơi này (xem [showAddPlaceSheet]).
+  final UnscheduledSuggestion? suggestion;
 
   @override
   ConsumerState<_AddPlaceSheet> createState() => _AddPlaceSheetState();
@@ -150,6 +170,19 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
   AddOutcome? _result;
   var _opened = 0;
   var _closed = false;
+
+  /// Chế độ mở thẳng RD-63m từ mục "Chưa xếp giờ" của RD-63.
+  bool get _direct => widget.suggestion != null;
+
+  /// Còn câu "chưa rõ" cần người dùng thấy: ở chế độ mở thẳng thì chưa đóng tấm.
+  var _keepOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final suggestion = widget.suggestion;
+    if (suggestion != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openDirect(suggestion));
+  }
 
   @override
   void dispose() {
@@ -213,9 +246,9 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
       child: ScaffoldMessenger(
         key: _messenger,
         child: Scaffold(
-          backgroundColor: AppColors.surface,
+          backgroundColor: _direct ? AppColors.surface.withValues(alpha: 0) : AppColors.surface,
           resizeToAvoidBottomInset: false,
-          body: Column(
+          body: _direct ? const SizedBox.shrink() : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
@@ -291,7 +324,9 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
               ),
             ],
           ),
-          bottomNavigationBar: _manual
+          bottomNavigationBar: _direct
+              ? null
+              : _manual
               ? ManualEntryFooter(enabled: collapseSpaces(_name.text).isNotEmpty, onPressed: _openManualSchedule)
               : SafeArea(
                   top: false,
@@ -383,6 +418,13 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
             AppChip(label: query, selected: false, icon: Icons.schedule, onPressed: () => _setText(query)),
         ]),
       ],
+      // Chỉ ở Tham quan và Ăn uống, và chỉ khi chưa gõ (TASK-088 FR-T088-2).
+      if (_type == ActivityKind.attraction || _type == ActivityKind.dining)
+        UnscheduledSection(
+          suggestions: itinerary.unscheduledSuggestions,
+          variant: UnscheduledVariant.sheet,
+          onPick: _openSuggestion,
+        ),
       _heading(chips.firstWhere((c) => c.$1 == _type).$3),
       // Máy chủ chưa có dữ liệu tour: không gọi mạng.
       if (_type == ActivityKind.tour)
@@ -533,12 +575,14 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     Navigator.of(context).pop();
   }
 
-  Future<void> _openSchedule(ActivityPlace place) => _schedule(
+  /// Nơi lấy từ "Chưa xếp giờ" không đi qua ô tìm: không ghi gì vào "Tìm gần đây" (FR-T088-3).
+  Future<void> _openSchedule(ActivityPlace place, {bool fromSuggestion = false, DateTime? initialDate}) => _schedule(
     key: PlaceKey.catalog(place.id),
     name: place.name,
     durationMinutes: place.visitMinutes,
     hasOpeningHours: place.openingHours.status == DataStatus.known,
-    query: _text.text.trim(),
+    query: fromSuggestion ? null : _text.text.trim(),
+    initialDate: initialDate,
     choice: (c) => AddChoice.catalog(
       placeId: place.id,
       placeName: place.name,
@@ -563,12 +607,31 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     );
   }
 
+  /// "Đưa vào lịch" của một gợi ý chưa xếp giờ: ngày chọn sẵn theo gợi ý nếu còn trong lịch (AC-27).
+  Future<void> _openSuggestion(UnscheduledSuggestion suggestion) {
+    final itinerary = _held;
+    if (itinerary == null) return Future.value();
+    return _openSchedule(
+      suggestion.place,
+      fromSuggestion: true,
+      initialDate: suggestionStartDate(suggestion, itinerary, widget.date),
+    );
+  }
+
+  /// Chế độ mở thẳng: mở tấm chọn giờ, rồi đóng tấm giữ chỗ nếu không còn gì để báo.
+  Future<void> _openDirect(UnscheduledSuggestion suggestion) async {
+    if (!mounted) return;
+    await _openSuggestion(suggestion);
+    if (mounted && !_closed && !_keepOpen) _closeSheet();
+  }
+
   Future<void> _schedule({
     required PlaceKey key,
     required String name,
     required int? durationMinutes,
     required bool hasOpeningHours,
     required String? query,
+    DateTime? initialDate,
     required AddChoice Function(ScheduleChoice) choice,
   }) async {
     FocusScope.of(context).unfocus();
@@ -604,7 +667,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
                     ),
                   ),
               ],
-              initialDate: widget.date,
+              initialDate: initialDate ?? widget.date,
               onSubmit: (picked, session) => _submit(key, choice(picked), picked, session),
               onChanged: (picked) => chosen = picked,
             );
@@ -720,6 +783,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
         if (live) _finish(outcome);
       case AddStay(:final record?):
         if (!live) return notice.stillUnclear(record);
+        _keepOpen = true;
         _note(
           l10n.itineraryAddUnclear(record.placeName),
           action: SnackBarAction(label: L10n.reload, onPressed: () => _afterClose(key, choice)),

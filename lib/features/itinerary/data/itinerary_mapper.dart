@@ -66,7 +66,40 @@ extension ItineraryDtoMapper on ItineraryDto {
         days: [for (final d in days) d.toDomain(itineraryVersion: version)],
         lodgingOptions: lodgingByDestination(lodgingOptions),
         costEstimate: costEstimate?.toDomain(),
+        unscheduledSuggestions: [for (final raw in unscheduledSuggestions) ?_suggestion(raw)],
       );
+}
+
+/// Một dòng của `unscheduledSuggestions` (§3.5). Dòng thiếu `place`, `place.id` hoặc `place.name`, hoặc `place` không
+/// đọc được, thì bỏ riêng dòng đó, không làm hỏng cả lịch (TASK-088 FR-T088-1). `reason` không đọc.
+UnscheduledSuggestion? _suggestion(Object? raw) {
+  if (raw is! Map<String, dynamic>) return null;
+  final place = raw['place'];
+  if (place is! Map<String, dynamic>) return null;
+  final id = place['id'];
+  final name = place['name'];
+  if (id is! String || id.isEmpty || name is! String || name.trim().isEmpty) return null;
+  try {
+    return UnscheduledSuggestion(place: PlaceDto.fromJson(place).toDomain(), date: _optionalDate(raw['date']));
+  } on TypeError {
+    // Field của `place` sai kiểu: phép ép kiểu trong mã sinh ném TypeError.
+    return null;
+  } on FormatException {
+    // Giờ mở cửa hoặc ngày đóng cửa sai định dạng.
+    return null;
+  }
+}
+
+/// `YYYY-MM-DD`; vắng hoặc sai định dạng là chưa có ngày, không đoán.
+DateTime? _optionalDate(Object? value) {
+  if (value is! String) return null;
+  try {
+    return parseDate(value);
+  } on FormatException {
+    return null;
+  } on RangeError {
+    return null;
+  }
 }
 
 extension ItineraryDayDtoMapper on ItineraryDayDto {

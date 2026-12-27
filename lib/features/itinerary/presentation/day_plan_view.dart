@@ -18,6 +18,7 @@ import '../../../core/widgets/place_image.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../map/presentation/trip_map_screen.dart';
 import '../../trip_export/presentation/export_sheet.dart';
+import '../domain/itinerary.dart' show ActivityKind, UnscheduledSuggestion;
 import '../domain/itinerary_save.dart';
 import '../domain/itinerary_sheet_mapper.dart';
 import '../state/activity_detail_controller.dart';
@@ -27,6 +28,7 @@ import 'activity_detail_screen.dart';
 import 'add_to_itinerary_sheet.dart';
 import 'cost_estimate_screen.dart';
 import 'stay_choices_section.dart';
+import 'unscheduled_section.dart';
 
 /// Khung chung của màn lịch từng ngày (RD-63), dùng cho hai lúc:
 /// [saved] = false là phương án đang xem/sửa (detail), true là lịch trình đã lưu (itinerary).
@@ -187,6 +189,25 @@ class DayPlanViewState extends State<DayPlanView> {
       date: date,
       type: type,
     );
+    _afterAdd(outcome);
+  }
+
+  /// "Đưa vào lịch" ở mục "Chưa xếp giờ": mở thẳng tấm chọn ngày giờ RD-63m cho nơi đó (TASK-088 FR-T088-3).
+  Future<void> _addSuggestion(UnscheduledSuggestion suggestion) async {
+    if (!_canAdd) return;
+    final outcome = await showAddPlaceSheet(
+      context,
+      tripId: widget.tripId!,
+      tripName: widget.title ?? widget.city,
+      date: _current.date,
+      type: ActivityKind.attraction,
+      suggestion: suggestion,
+    );
+    _afterAdd(outcome);
+  }
+
+  /// Đã thêm được một nơi: sang ngày của nơi đó và báo.
+  void _afterAdd(AddOutcome? outcome) {
     if (!mounted || outcome is! AddDone) return;
     final record = outcome.record;
     ProviderScope.containerOf(context, listen: false).read(itineraryNoticeProvider(widget.tripId!).notifier).clear();
@@ -736,6 +757,19 @@ class DayPlanViewState extends State<DayPlanView> {
                   // Chuyến cục bộ không có lựa chọn của máy chủ (TASK-096 AC-07).
                   if (widget.serverBacked)
                     SliverToBoxAdapter(child: StayChoicesSection(dining: day.dining, lodging: day.lodging)),
+                  // Chỉ lịch đã lưu trên máy chủ (TASK-088 §1); mục đọc thẳng lịch đã lưu, rỗng thì ẩn.
+                  if (_canAdd)
+                    SliverToBoxAdapter(
+                      child: Consumer(
+                        builder: (context, ref, _) => UnscheduledSection(
+                          suggestions:
+                              ref.watch(savedItineraryProvider(widget.tripId!)).value?.unscheduledSuggestions ??
+                              const [],
+                          variant: UnscheduledVariant.page,
+                          onPick: _addSuggestion,
+                        ),
+                      ),
+                    ),
                   if (!widget.saved && _days.isNotEmpty) SliverToBoxAdapter(child: _planFooter()),
                   // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
                   const SliverToBoxAdapter(child: SizedBox(height: 96)),
