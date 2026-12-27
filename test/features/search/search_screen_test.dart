@@ -427,6 +427,7 @@ void main() {
       }
       await _type(tester, 'quoc huy');
       await _openTab(tester, 'Người dùng · 1');
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await tester.tap(find.text('Theo dõi'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

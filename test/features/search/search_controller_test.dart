@@ -268,7 +268,7 @@ void main() {
     _container.invalidate(communitySessionProvider);
     await tester.pump();
     expect(_state.query, isNull);
-    // Cho hết hẹn giờ dọn dẹp của Riverpod sau khi dựng lại.
+    // Cho hết hẹn giờ làm mới (0 ms) Riverpod đặt sau `invalidate`.
     await tester.pump(const Duration(milliseconds: 1));
     expect(_recent, isEmpty);
   });
