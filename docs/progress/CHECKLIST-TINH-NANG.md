@@ -85,7 +85,7 @@
 - [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Chưa có phiếu
 - [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở chờ backend
 - [ ] **F-62** Check-in · Could · RD-50 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
-- [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện có trên dữ liệu mẫu (TASK-091); nối staging ở TASK-110 (chưa code; B-21)
+- [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện TASK-091; bình luận đã nối staging (TASK-110; B-21 chặn lên Google Play); gửi bài, thêm nơi vào chuyến chờ backend
 - [ ] **F-64** Xem chuyến được chia sẻ, chép chuyến · Should · Giao diện có trên dữ liệu mẫu (TASK-093); nối staging ở TASK-113 (chưa code)
 - [ ] **F-65** Tìm tổng hợp · Should · TASK-125 (đã duyệt phiếu): UI trên dữ liệu mẫu ở dev và staging; staging chưa có route tìm
 - [ ] **F-66** Bản đồ khám phá 7 lớp · Could · RD-02 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
@@ -166,13 +166,13 @@
 
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
-| RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu đã nối staging (TASK-109); ẩn, báo cáo còn dữ liệu mẫu tới TASK-112; tab nơi đang ở chờ backend |
+| RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; ẩn, báo cáo còn dữ liệu mẫu tới TASK-112; tab nơi đang ở chờ backend |
 | RD-04 | Tìm | [ ] | — | TASK-125, UI trên dữ liệu mẫu |
 | RD-02 | Bản đồ khám phá | [ ] | — | Chưa có phiếu |
 | RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114; liên kết ngoài và bản đồ nhỏ đang ẩn (B-23) |
 | RD-25 | Sự kiện | [ ] | — | Chưa có phiếu |
-| RD-09 | Bài đăng và bình luận | [x] | Một phần | Đọc bài, thích, lưu đã nối staging (TASK-109); bình luận chờ TASK-110 (B-21) |
-| RD-10 | Chuyến được chia sẻ | [x] | Mẫu | Chờ TASK-113 |
+| RD-09 | Bài đăng và bình luận | [x] | Một phần | Đọc bài, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; báo cáo còn dữ liệu mẫu tới TASK-112; gửi bài, thêm nơi chờ backend |
+| RD-10 | Chuyến được chia sẻ | [x] | Mẫu | Chờ TASK-113; cổng bình luận đã nối (TASK-110), dùng được khi có chuyến thật |
 | RD-50 | Check-in | [ ] | — | Chỉ có thẻ bài check-in ở Trang cá nhân; chờ package camera |
 | RD-08 | Trang người khác | [x] | Mẫu | Chờ TASK-111, 112 |
 | RD-03 | Cộng đồng, trò chuyện | [ ] | — | Tab đang là màn chờ; cần WebSocket (ADR-AP) |

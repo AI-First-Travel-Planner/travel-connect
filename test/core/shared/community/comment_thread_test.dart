@@ -234,6 +234,21 @@ void main() {
     expect(find.textContaining('mạng'), findsOneWidget);
   });
 
+  testWidgets('TC-T110-6, AC-T110-4 xoá câu đã mất ở máy chủ thì coi như xong, không báo lỗi', (tester) async {
+    await repo.addComment('p4', content: 'Câu gốc', idempotencyKey: 'a');
+    repo.failDelete = const ApiFailure(code: 'COMMUNITY_COMMENT_NOT_FOUND', messageVi: 'Không tìm thấy bình luận.');
+    await open(tester, 'p4');
+    await tester.tap(inRow('p4.new0', 'Xoá'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+
+    expect(repo.deleted, ['p4.new0']);
+    expect(row('p4.new0'), findsNothing);
+    expect(count(tester, await post('p4')), 0);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   testWidgets('TC-T091-4 gửi khi mất mạng: chữ còn trong ô, gửi lại cùng khoá chỉ ra một bình luận', (tester) async {
     await open(tester, 'p4');
     repo.failWith = const OfflineFailure();
