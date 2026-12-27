@@ -1,4 +1,5 @@
 import '../../../core/result/result.dart';
+import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
 import 'itinerary.dart';
 
 // Nền ghi lịch bằng `PUT …/itinerary/activities` (`itinerary-api.md` v0.11 §2.8). `PUT` thay toàn bộ danh sách:
@@ -6,24 +7,61 @@ import 'itinerary.dart';
 
 /// Một hoạt động trong thân gửi đi; [id] `null` là hoạt động mới.
 class DraftActivity {
-  const DraftActivity({required this.id, required this.placeId, required this.startTime, required this.endTime});
+  const DraftActivity({
+    required this.id,
+    required this.placeId,
+    required this.startTime,
+    required this.endTime,
+    this.isPinned,
+  });
 
   final String? id;
   final String placeId;
   final int startTime;
   final int endTime;
+
+  /// Chỉ có khi áp đề xuất của La Cà (TASK-122 §11 A7); sửa thường để `null` nên không gửi.
+  final bool? isPinned;
 }
 
 class DraftDay {
-  const DraftDay({required this.date, required this.activities});
+  const DraftDay({required this.date, required this.activities, this.meals});
 
   final DateTime date;
   final List<DraftActivity> activities;
+
+  /// Quán theo bữa, chỉ khi áp đề xuất đổi quán; `null` thì không gửi (máy chủ giữ quán).
+  final List<ProposalMeal>? meals;
 }
 
 /// Bản nháp lịch để lưu: [version] đang giữ và mọi ngày, kể cả ngày trống.
 class ItinerarySaveDraft {
-  const ItinerarySaveDraft({required this.version, required this.days});
+  const ItinerarySaveDraft({required this.version, required this.days, this.validUntil, this.lodgingOptions});
+
+  /// Thân áp đề xuất của La Cà (TASK-122 FR-T122-4): `days`, `lodgingOptions` nguyên văn từ đề xuất,
+  /// `version = baseVersion`, `validUntil = expiresAt`. Không có `isManuallyEdited` (§2.8).
+  factory ItinerarySaveDraft.fromProposal(ChangeProposal proposal) => ItinerarySaveDraft(
+    version: proposal.baseVersion,
+    validUntil: proposal.expiresAt,
+    lodgingOptions: proposal.lodgingOptions,
+    days: [
+      for (final day in proposal.days)
+        DraftDay(
+          date: day.date,
+          meals: day.meals,
+          activities: [
+            for (final a in day.activities)
+              DraftActivity(
+                id: a.id,
+                placeId: a.placeId,
+                startTime: a.startTime,
+                endTime: a.endTime,
+                isPinned: a.isPinned,
+              ),
+          ],
+        ),
+    ],
+  );
 
   factory ItinerarySaveDraft.from(Itinerary itinerary) => ItinerarySaveDraft(
     version: itinerary.version,
@@ -47,6 +85,12 @@ class ItinerarySaveDraft {
   final int version;
   final List<DraftDay> days;
 
+  /// Chỉ có khi áp đề xuất: máy chủ kiểm hạn lúc lưu (`409 ITINERARY_PROPOSAL_EXPIRED`).
+  final DateTime? validUntil;
+
+  /// Chỉ có khi áp đề xuất; `null` thì không gửi.
+  final List<ProposalLodging>? lodgingOptions;
+
   /// Thêm một hoạt động mới vào [date]. Ngày không có trong lịch là lỗi lập trình: lặng lẽ bỏ qua thì lần lưu
   /// vẫn "thành công" mà không thêm gì.
   ItinerarySaveDraft add({
@@ -63,6 +107,7 @@ class ItinerarySaveDraft {
           if (isSameDate(day.date, date))
             DraftDay(
               date: day.date,
+              meals: day.meals,
               activities: [
                 ...day.activities,
                 DraftActivity(id: null, placeId: placeId, startTime: startTime, endTime: endTime),
@@ -149,11 +194,13 @@ class ItinerarySaveDraft {
 
   ItinerarySaveDraft _map(List<DraftActivity> Function(DraftDay day) activities) => ItinerarySaveDraft(
     version: version,
-    days: [for (final day in days) DraftDay(date: day.date, activities: activities(day))],
+    validUntil: validUntil,
+    lodgingOptions: lodgingOptions,
+    days: [for (final day in days) DraftDay(date: day.date, meals: day.meals, activities: activities(day))],
   );
 
   static DraftActivity _timed(DraftActivity a, int startTime, int endTime) =>
-      DraftActivity(id: a.id, placeId: a.placeId, startTime: startTime, endTime: endTime);
+      DraftActivity(id: a.id, placeId: a.placeId, startTime: startTime, endTime: endTime, isPinned: a.isPinned);
 }
 
 bool isSameDate(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;

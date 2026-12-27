@@ -10,22 +10,26 @@ import '../../../core/l10n/gen/app_localizations.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
+import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../domain/assistant.dart';
 import '../state/assistant_chat_controller.dart';
 import 'assistant_message_view.dart';
 
-/// RD-28 Trợ lý La Cà, hỏi đáp (TASK-121, F-37). Theo `rd-28-tro-ly-ai.md` khung RD-28, 28b, 28d, 28g, 28k.
-/// [tripId] `null` là hỏi chung; có thì cuộc gắn với chuyến đó. Không có tấm "Trợ lý La Cà", danh sách cuộc, gửi ảnh,
-/// số lượt (§1 Ngoài phạm vi).
+/// RD-28 Trợ lý La Cà (F-37): hỏi đáp (TASK-121, khung RD-28, 28b, 28d, 28g, 28k) và thẻ đề xuất sửa lịch (TASK-122,
+/// RD-28e, 28f). [tripId] `null` là hỏi chung; có thì cuộc gắn với chuyến đó. Không có tấm "Trợ lý La Cà", danh sách
+/// cuộc, gửi ảnh, số lượt (TASK-121 §1 Ngoài phạm vi). Đóng bằng "Xem lịch trình" thì trả ngày có thay đổi đầu tiên.
 class AssistantScreen extends ConsumerStatefulWidget {
-  const AssistantScreen({super.key, this.tripId, this.destinationName});
+  const AssistantScreen({super.key, this.tripId, this.destinationName, this.applier});
 
   final String? tripId;
 
   /// Tên điểm đến cho tiêu đề cuộc theo chuyến.
   final String? destinationName;
+
+  /// Cổng áp đề xuất vào lịch, RD-63 truyền khi mở cuộc theo chuyến. `null` thì không hiện thẻ đề xuất.
+  final ProposalApplier? applier;
 
   @override
   ConsumerState<AssistantScreen> createState() => _AssistantScreenState();
@@ -84,6 +88,31 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   void _openPlace(AssistantPlaceSuggestion place) =>
       ref.read(communityNavigatorProvider).openPlace(context, placeId: place.placeId, name: place.name);
+
+  /// "Đồng ý": báo kết quả bằng snackbar (TASK-122 §4, §7). Thẻ không còn mở thì controller không gửi gì.
+  Future<void> _apply(ChangeProposal proposal) async {
+    final applier = widget.applier;
+    if (applier == null) return;
+    final result = await _controller.applyProposal(proposal, applier);
+    if (result == null || !mounted) return;
+    final l10n = context.l10n;
+    _snack(switch (result) {
+      ProposalApplied() => l10n.assistantProposalApplied,
+      ProposalBusy() => l10n.assistantProposalBusy,
+      ProposalConflict() => l10n.assistantProposalConflict,
+      ProposalExpired() => l10n.assistantProposalExpired,
+      ProposalFailed(:final failure) => _message(failure, l10n),
+    });
+  }
+
+  void _keep(ChangeProposal proposal) => _controller.keepProposal(proposal);
+
+  /// "Xem lịch trình": về RD-63, mang theo ngày có thay đổi đầu tiên (FR-T122-6).
+  void _viewItinerary(DateTime? firstChangedDate) => Navigator.of(context).pop(firstChangedDate);
+
+  void _snack(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
 
   String _message(Failure failure, AppLocalizations l10n) => switch (failure) {
     OfflineFailure() => l10n.stateOfflineMessage,
@@ -148,6 +177,9 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                       onSuggestion: _sendSuggestion,
                       onRetry: _controller.retryReply,
                       onOpenPlace: _openPlace,
+                      onApply: widget.applier == null ? null : _apply,
+                      onKeep: widget.applier == null ? null : _keep,
+                      onViewItinerary: widget.applier == null ? null : _viewItinerary,
                     ),
             ),
             if (state.lockedUntil != null)
@@ -252,6 +284,9 @@ class _Messages extends StatelessWidget {
     required this.onSuggestion,
     required this.onRetry,
     required this.onOpenPlace,
+    required this.onApply,
+    required this.onKeep,
+    required this.onViewItinerary,
   });
 
   final ScrollController scroll;
@@ -262,6 +297,9 @@ class _Messages extends StatelessWidget {
   final void Function(String text) onSuggestion;
   final VoidCallback onRetry;
   final void Function(AssistantPlaceSuggestion place) onOpenPlace;
+  final void Function(ChangeProposal proposal)? onApply;
+  final void Function(ChangeProposal proposal)? onKeep;
+  final void Function(DateTime? firstChangedDate)? onViewItinerary;
 
   @override
   Widget build(BuildContext context) {
@@ -286,6 +324,9 @@ class _Messages extends StatelessWidget {
                 onSuggestion: onSuggestion,
                 onRetry: onRetry,
                 onOpenPlace: onOpenPlace,
+                onApply: onApply,
+                onKeep: onKeep,
+                onViewItinerary: onViewItinerary,
               ),
             ),
         ],

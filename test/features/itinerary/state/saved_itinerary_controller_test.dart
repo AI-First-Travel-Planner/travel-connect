@@ -204,7 +204,8 @@ void main() {
 
       expect(result, isA<ProposalExpired>());
       final held = container.read(savedItineraryProvider(_trip)).requireValue;
-      expect((held.version, held.days[1].activities), (5, isEmpty));
+      expect(held.version, 5);
+      expect(held.days[1].activities, isEmpty);
     });
 
     test('TC-T122-8: đang lưu dở → ProposalBusy, không gửi PUT lần hai', () async {

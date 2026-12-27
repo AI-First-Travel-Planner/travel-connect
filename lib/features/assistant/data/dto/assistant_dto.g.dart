@@ -74,6 +74,7 @@ _AssistantMessageDto _$AssistantMessageDtoFromJson(Map<String, dynamic> json) =>
               )
               .toList() ??
           const <PlaceSuggestionDto>[],
+      proposal: json['proposal'] as Map<String, dynamic>?,
     );
 
 Map<String, dynamic> _$AssistantMessageDtoToJson(
@@ -85,4 +86,160 @@ Map<String, dynamic> _$AssistantMessageDtoToJson(
   'unsupportedReason': instance.unsupportedReason,
   'text': instance.text,
   'placeSuggestions': instance.placeSuggestions,
+  'proposal': instance.proposal,
 };
+
+_ProposalPointDto _$ProposalPointDtoFromJson(Map<String, dynamic> json) =>
+    _ProposalPointDto(
+      date: json['date'] as String?,
+      startTime: json['startTime'] as String?,
+      endTime: json['endTime'] as String?,
+      placeId: json['placeId'] as String?,
+      placeName: json['placeName'] as String?,
+      meal: json['meal'] as String?,
+    );
+
+Map<String, dynamic> _$ProposalPointDtoToJson(_ProposalPointDto instance) =>
+    <String, dynamic>{
+      'date': instance.date,
+      'startTime': instance.startTime,
+      'endTime': instance.endTime,
+      'placeId': instance.placeId,
+      'placeName': instance.placeName,
+      'meal': instance.meal,
+    };
+
+_ProposalChangeDto _$ProposalChangeDtoFromJson(Map<String, dynamic> json) =>
+    _ProposalChangeDto(
+      kind: json['kind'] as String?,
+      activityId: json['activityId'] as String?,
+      before: json['before'] == null
+          ? null
+          : ProposalPointDto.fromJson(json['before'] as Map<String, dynamic>),
+      after: json['after'] == null
+          ? null
+          : ProposalPointDto.fromJson(json['after'] as Map<String, dynamic>),
+      openingHoursUnknown: json['openingHoursUnknown'] as bool?,
+    );
+
+Map<String, dynamic> _$ProposalChangeDtoToJson(_ProposalChangeDto instance) =>
+    <String, dynamic>{
+      'kind': instance.kind,
+      'activityId': instance.activityId,
+      'before': instance.before,
+      'after': instance.after,
+      'openingHoursUnknown': instance.openingHoursUnknown,
+    };
+
+_ProposalActivityDto _$ProposalActivityDtoFromJson(Map<String, dynamic> json) =>
+    _ProposalActivityDto(
+      id: json['id'] as String?,
+      placeId: json['placeId'] as String?,
+      startTime: json['startTime'] as String?,
+      endTime: json['endTime'] as String?,
+      isPinned: json['isPinned'] as bool?,
+    );
+
+Map<String, dynamic> _$ProposalActivityDtoToJson(
+  _ProposalActivityDto instance,
+) => <String, dynamic>{
+  'id': instance.id,
+  'placeId': instance.placeId,
+  'startTime': instance.startTime,
+  'endTime': instance.endTime,
+  'isPinned': instance.isPinned,
+};
+
+_ProposalMealDto _$ProposalMealDtoFromJson(Map<String, dynamic> json) =>
+    _ProposalMealDto(
+      meal: json['meal'] as String?,
+      selectedPlaceIds: (json['selectedPlaceIds'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
+      alternativePlaceIds: (json['alternativePlaceIds'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
+    );
+
+Map<String, dynamic> _$ProposalMealDtoToJson(_ProposalMealDto instance) =>
+    <String, dynamic>{
+      'meal': instance.meal,
+      'selectedPlaceIds': instance.selectedPlaceIds,
+      'alternativePlaceIds': instance.alternativePlaceIds,
+    };
+
+_ProposalDayDto _$ProposalDayDtoFromJson(Map<String, dynamic> json) =>
+    _ProposalDayDto(
+      date: json['date'] as String?,
+      activities: (json['activities'] as List<dynamic>?)
+          ?.map((e) => ProposalActivityDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      meals: (json['meals'] as List<dynamic>?)
+          ?.map((e) => ProposalMealDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$ProposalDayDtoToJson(_ProposalDayDto instance) =>
+    <String, dynamic>{
+      'date': instance.date,
+      'activities': instance.activities,
+      'meals': instance.meals,
+    };
+
+_ProposalLodgingDto _$ProposalLodgingDtoFromJson(Map<String, dynamic> json) =>
+    _ProposalLodgingDto(
+      destinationId: json['destinationId'] as String?,
+      placeIds: (json['placeIds'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
+    );
+
+Map<String, dynamic> _$ProposalLodgingDtoToJson(_ProposalLodgingDto instance) =>
+    <String, dynamic>{
+      'destinationId': instance.destinationId,
+      'placeIds': instance.placeIds,
+    };
+
+_ProposalCostDto _$ProposalCostDtoFromJson(Map<String, dynamic> json) =>
+    _ProposalCostDto(
+      beforeVnd: (json['beforeVnd'] as num?)?.toInt(),
+      afterVnd: (json['afterVnd'] as num?)?.toInt(),
+      differenceVnd: (json['differenceVnd'] as num?)?.toInt(),
+    );
+
+Map<String, dynamic> _$ProposalCostDtoToJson(_ProposalCostDto instance) =>
+    <String, dynamic>{
+      'beforeVnd': instance.beforeVnd,
+      'afterVnd': instance.afterVnd,
+      'differenceVnd': instance.differenceVnd,
+    };
+
+_ChangeProposalDto _$ChangeProposalDtoFromJson(Map<String, dynamic> json) =>
+    _ChangeProposalDto(
+      baseVersion: (json['baseVersion'] as num?)?.toInt(),
+      expiresAt: json['expiresAt'] as String?,
+      isExpired: json['isExpired'] as bool?,
+      changes: (json['changes'] as List<dynamic>?)
+          ?.map((e) => ProposalChangeDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      days: (json['days'] as List<dynamic>?)
+          ?.map((e) => ProposalDayDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      lodgingOptions: (json['lodgingOptions'] as List<dynamic>?)
+          ?.map((e) => ProposalLodgingDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      cost: json['cost'] == null
+          ? null
+          : ProposalCostDto.fromJson(json['cost'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$ChangeProposalDtoToJson(_ChangeProposalDto instance) =>
+    <String, dynamic>{
+      'baseVersion': instance.baseVersion,
+      'expiresAt': instance.expiresAt,
+      'isExpired': instance.isExpired,
+      'changes': instance.changes,
+      'days': instance.days,
+      'lodgingOptions': instance.lodgingOptions,
+      'cost': instance.cost,
+    };

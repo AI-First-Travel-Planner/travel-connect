@@ -193,11 +193,14 @@ void main() {
       final first = p.days.first.activities.single;
       expect((first.id, first.placeId, first.startTime, first.endTime, first.isPinned), ('a1', 'p1', 480, 540, true));
       final meal = p.days.first.meals!.single;
-      expect((meal.meal, meal.selectedPlaceIds, meal.alternativePlaceIds), (ProposalMealKind.lunch, ['q1'], <String>[]));
+      expect(meal.meal, ProposalMealKind.lunch);
+      expect(meal.selectedPlaceIds, ['q1']);
+      expect(meal.alternativePlaceIds, isEmpty);
       expect(p.days.last.meals, isNull);
       expect(p.days.last.activities.single.isPinned, isNull);
       final lodging = p.lodgingOptions.single;
-      expect((lodging.destinationId, lodging.placeIds), ('d1', ['h1', 'h2']));
+      expect(lodging.destinationId, 'd1');
+      expect(lodging.placeIds, ['h1', 'h2']);
       expect((p.cost.beforeVnd, p.cost.afterVnd, p.cost.differenceVnd), (1000000, null, null));
     });
 

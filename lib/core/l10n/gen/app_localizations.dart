@@ -3075,6 +3075,138 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{name}. {reason}'**
   String assistantPlaceSemantics(String name, String reason);
+
+  /// RD-28e · Tiêu đề thẻ đề xuất (TASK-122).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất thay đổi'**
+  String get assistantProposalTitle;
+
+  /// RD-28f · Tiêu đề thẻ sau Đồng ý, cũng là snackbar.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi lịch trình'**
+  String get assistantProposalApplied;
+
+  /// RD-28 · Tiêu đề thẻ sau Giữ nguyên, quá giờ hoặc lịch đã khác.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình giữ nguyên'**
+  String get assistantProposalKept;
+
+  /// RD-28e · Nút không áp đề xuất.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ nguyên'**
+  String get assistantProposalKeep;
+
+  /// RD-28e · Nút áp đề xuất.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồng ý'**
+  String get assistantProposalAccept;
+
+  /// RD-28f · Nút về RD-63 ở ngày có thay đổi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lịch trình'**
+  String get assistantProposalView;
+
+  /// RD-28 · Đề xuất quá giờ (isExpired hoặc 409 ITINERARY_PROPOSAL_EXPIRED).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất này đã quá giờ. Bạn nhờ La Cà lại nhé'**
+  String get assistantProposalExpired;
+
+  /// RD-28 · 409 ITINERARY_VERSION_CONFLICT, câu của assistant-api §3.4.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình đã khác lúc đề xuất. Bạn nhờ La Cà lại nhé'**
+  String get assistantProposalConflict;
+
+  /// RD-28 · Lịch đang lưu dở, chưa áp đề xuất (TASK-122 §11 A4).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình đang được lưu. Bạn thử lại sau một chút nhé.'**
+  String get assistantProposalBusy;
+
+  /// RD-28e · Chênh lệch âm; amount đã định dạng tiền.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bớt {amount}, ước tính'**
+  String assistantProposalLess(String amount);
+
+  /// RD-28e · Chênh lệch dương; amount đã định dạng tiền.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm {amount}, ước tính'**
+  String assistantProposalMore(String amount);
+
+  /// RD-28e · differenceVnd null (TASK-122 §11 A3).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chênh lệch: chưa xác định'**
+  String get assistantProposalCostUnknown;
+
+  /// RD-28e · Cảnh báo nơi mới chưa có giờ mở cửa.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name}: chưa có giờ mở cửa — hãy kiểm tra trước khi đi'**
+  String assistantProposalHoursUnknown(String name);
+
+  /// RD-28e · Dòng thêm hoạt động.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm {name}'**
+  String assistantChangeAdd(String name);
+
+  /// RD-28e · Dòng bỏ hoạt động.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ {name}'**
+  String assistantChangeRemove(String name);
+
+  /// RD-28e · Dòng đổi quán bữa trưa.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quán ăn trưa'**
+  String get assistantChangeLunch;
+
+  /// RD-28e · Dòng đổi quán bữa tối.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quán ăn tối'**
+  String get assistantChangeDinner;
+
+  /// RD-28e · Dòng đổi quán cà phê.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cà phê'**
+  String get assistantChangeCafe;
+
+  /// RD-28e · Dòng đổi chỗ ở.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỗ ở'**
+  String get assistantChangeLodging;
+
+  /// RD-28e · Phía cũ chưa có quán hoặc chỗ ở.
+  ///
+  /// In vi, this message translates to:
+  /// **'chưa chọn'**
+  String get assistantChangeNotChosen;
+
+  /// RD-28e · Đề xuất bỏ quán của bữa.
+  ///
+  /// In vi, this message translates to:
+  /// **'bỏ quán'**
+  String get assistantChangeDropDining;
+
+  /// RD-28e · Phần trình đọc màn hình của dòng thay đổi, đặt sau tên nơi nếu có.
+  ///
+  /// In vi, this message translates to:
+  /// **'trước: {before}, sau: {after}'**
+  String assistantChangeSemantics(String before, String after);
 }
 
 class _AppLocalizationsDelegate

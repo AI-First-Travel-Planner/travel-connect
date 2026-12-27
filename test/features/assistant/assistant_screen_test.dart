@@ -19,14 +19,6 @@ import 'package:travel_connect/features/assistant/state/assistant_chat_controlle
 
 import '../../support/fake_community_navigator.dart';
 
-class _Navigator extends FakeCommunityNavigator {
-  final placeIds = <String>[];
-
-  @override
-  Future<void> openPlace(BuildContext context, {required String placeId, required String name}) async =>
-      placeIds.add(placeId);
-}
-
 class _FakeRepo implements AssistantRepository {
   final sendReplies = <Result<AssistantSendReceipt>>[];
   final fetchReplies = <Result<AssistantReply>>[];
@@ -93,7 +85,7 @@ AssistantReply _reply(AssistantReplyStatus status, {String? text, List<Assistant
 class _Host {
   final repo = _FakeRepo();
   final timers = _Timers();
-  final navigator = _Navigator();
+  final navigator = FakeCommunityNavigator();
 
   Future<void> pump(WidgetTester tester, Widget screen) async {
     tester.view.physicalSize = const Size(1080, 2400);

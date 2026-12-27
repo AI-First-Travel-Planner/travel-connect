@@ -1,11 +1,17 @@
+import 'dart:ui' show PathMetric;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/format/money_format.dart';
+import '../../../core/l10n/gen/app_localizations.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/format.dart' show clock;
 import '../domain/assistant.dart';
 import '../state/assistant_chat_controller.dart';
 
@@ -31,6 +37,9 @@ class AssistantMessageView extends StatelessWidget {
     required this.onSuggestion,
     required this.onRetry,
     required this.onOpenPlace,
+    this.onApply,
+    this.onKeep,
+    this.onViewItinerary,
   });
 
   final AssistantChatEntry entry;
@@ -45,6 +54,11 @@ class AssistantMessageView extends StatelessWidget {
   final void Function(String text) onSuggestion;
   final VoidCallback onRetry;
   final void Function(AssistantPlaceSuggestion place) onOpenPlace;
+
+  /// Ba hành động của thẻ đề xuất. `null` (cuộc không có `applier`) thì không hiện thẻ (FR-T122-3).
+  final void Function(ChangeProposal proposal)? onApply;
+  final void Function(ChangeProposal proposal)? onKeep;
+  final void Function(DateTime? firstChangedDate)? onViewItinerary;
 
   @override
   Widget build(BuildContext context) {
@@ -67,13 +81,22 @@ class AssistantMessageView extends StatelessWidget {
           ),
         ),
       ),
-      AssistantAnswerEntry(:final text, :final places) => Column(
+      AssistantAnswerEntry(:final text, :final places, :final card) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (text != null) _Bubble(child: Text(text, style: _theirStyle)),
           if (places.isNotEmpty) ...[
             const SizedBox(height: AppSpace.s2),
             _PlaceStrip(places: places, onOpen: onOpenPlace),
+          ],
+          if (card != null && onApply != null && onKeep != null && onViewItinerary != null) ...[
+            const SizedBox(height: AppSpace.s2),
+            _ProposalCard(
+              card: card,
+              onApply: () => onApply!(card.proposal),
+              onKeep: () => onKeep!(card.proposal),
+              onView: () => onViewItinerary!(card.firstChangedDate),
+            ),
           ],
         ],
       ),
@@ -276,6 +299,262 @@ class _PlaceCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Thẻ đề xuất thay đổi (RD-28e, RD-28f; TASK-122 §4). Đang chờ quyết thì viền nét đứt (`AiMark`); đã quyết thì
+/// viền liền. Thẻ chưa có trong MASTER nên dựng tại đây, không thêm vào `core/widgets`.
+class _ProposalCard extends StatelessWidget {
+  const _ProposalCard({required this.card, required this.onApply, required this.onKeep, required this.onView});
+
+  final AssistantProposalCard card;
+  final VoidCallback onApply;
+  final VoidCallback onKeep;
+  final VoidCallback onView;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final proposal = card.proposal;
+    final status = card.status;
+    final deciding = status == ProposalCardStatus.open || status == ProposalCardStatus.applying;
+    final open = status == ProposalCardStatus.open;
+    final applied = status == ProposalCardStatus.applied;
+    final title = switch (status) {
+      ProposalCardStatus.applied => l10n.assistantProposalApplied,
+      ProposalCardStatus.kept => l10n.assistantProposalKept,
+      _ => l10n.assistantProposalTitle,
+    };
+    final cost = _costLine(proposal.cost.differenceVnd, l10n);
+    final content = Padding(
+      padding: const EdgeInsets.all(AppSpace.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              if (applied) ...[
+                ExcludeSemantics(child: Icon(AppIcons.checkCircle, size: 20, color: AppColors.primary)),
+                const SizedBox(width: AppSpace.s2),
+              ],
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(title, style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary)),
+                ),
+              ),
+            ],
+          ),
+          for (final change in proposal.changes) ...[
+            const SizedBox(height: AppSpace.s3),
+            _ChangeRow(row: _rowOf(change, l10n)),
+          ],
+          if (cost != null) ...[
+            const SizedBox(height: AppSpace.s3),
+            Text(cost, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+          ],
+          for (final change in proposal.changes.where((c) => c.openingHoursUnknown)) ...[
+            const SizedBox(height: AppSpace.s2),
+            _Warning(
+              text: l10n.assistantProposalHoursUnknown(change.after?.placeName ?? l10n.notDetermined),
+            ),
+          ],
+          if (deciding && proposal.isExpired) ...[
+            const SizedBox(height: AppSpace.s3),
+            _Warning(text: l10n.assistantProposalExpired),
+          ],
+          if (deciding) ...[
+            const SizedBox(height: AppSpace.s4),
+            // MASTER `DecisionBar`: hai nút ngang cỡ, giữ lịch cũ là lựa chọn bình thường.
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.tonal(
+                    style: _decisionStyle,
+                    onPressed: open ? onKeep : null,
+                    child: Text(l10n.assistantProposalKeep, textAlign: TextAlign.center),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.s3),
+                Expanded(
+                  child: FilledButton(
+                    style: _decisionStyle,
+                    onPressed: open && !proposal.isExpired ? onApply : null,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (status == ProposalCardStatus.applying) ...[
+                          const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                          const SizedBox(width: AppSpace.s2),
+                        ],
+                        Flexible(child: Text(l10n.assistantProposalAccept, textAlign: TextAlign.center)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (applied) ...[
+            const SizedBox(height: AppSpace.s4),
+            FilledButton.tonal(style: _decisionStyle, onPressed: onView, child: Text(l10n.assistantProposalView)),
+          ],
+        ],
+      ),
+    );
+    final radius = BorderRadius.circular(AppRadius.md);
+    if (deciding) {
+      return CustomPaint(
+        painter: _DashedBorder(color: AppColors.primary, radius: AppRadius.md),
+        child: Material(color: AppColors.surface, borderRadius: radius, child: content),
+      );
+    }
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: applied ? AppColors.primary : AppColors.border, width: applied ? 2 : 1),
+      ),
+      child: content,
+    );
+  }
+}
+
+ButtonStyle get _decisionStyle =>
+    FilledButton.styleFrom(minimumSize: const Size(AppSize.touchMin, AppSize.touchMin));
+
+/// Dòng tiền theo `differenceVnd` (FR-T122-2): bằng 0 thì ẩn; `null` là "chưa xác định", không hiện 0 (BR-01).
+String? _costLine(int? difference, AppLocalizations l10n) => switch (difference) {
+  null => l10n.assistantProposalCostUnknown,
+  0 => null,
+  < 0 => l10n.assistantProposalLess(formatVnd(-difference)),
+  _ => l10n.assistantProposalMore(formatVnd(difference)),
+};
+
+/// Một dòng thay đổi: [label] ở trên; [before] gạch ngang → [after] in đậm ở dưới.
+typedef _Row = ({String? label, String? before, String? after});
+
+String _dayMonth(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+
+/// Chữ từng loại dòng theo bảng §4. Thiếu giá trị thì "chưa xác định".
+_Row _rowOf(ProposalChange change, AppLocalizations l10n) {
+  final before = change.before;
+  final after = change.after;
+  final missing = l10n.notDetermined;
+  String name(ProposalPoint? p) => p?.placeName ?? missing;
+  String time(ProposalPoint? p) => p?.startTime == null ? missing : clock(p!.startTime!);
+  String date(ProposalPoint? p) => p?.date == null ? missing : _dayMonth(p!.date!);
+  return switch (change.kind) {
+    ProposalChangeKind.changeTime => (label: name(after ?? before), before: time(before), after: time(after)),
+    ProposalChangeKind.moveDay => (label: name(after ?? before), before: date(before), after: date(after)),
+    ProposalChangeKind.replacePlace => (label: null, before: name(before), after: name(after)),
+    ProposalChangeKind.add => (label: l10n.assistantChangeAdd(name(after)), before: null, after: '${date(after)} ${time(after)}'),
+    ProposalChangeKind.remove => (label: l10n.assistantChangeRemove(name(before)), before: null, after: null),
+    ProposalChangeKind.changeDining => (
+      label: switch (after?.meal ?? before?.meal) {
+        ProposalMealKind.lunch => l10n.assistantChangeLunch,
+        ProposalMealKind.dinner => l10n.assistantChangeDinner,
+        ProposalMealKind.cafe => l10n.assistantChangeCafe,
+        null => null,
+      },
+      before: before?.placeName ?? l10n.assistantChangeNotChosen,
+      after: after == null ? l10n.assistantChangeDropDining : name(after),
+    ),
+    ProposalChangeKind.changeLodging => (
+      label: l10n.assistantChangeLodging,
+      before: before?.placeName ?? l10n.assistantChangeNotChosen,
+      after: name(after),
+    ),
+  };
+}
+
+class _ChangeRow extends StatelessWidget {
+  const _ChangeRow({required this.row});
+
+  final _Row row;
+
+  @override
+  Widget build(BuildContext context) {
+    final (:label, :before, :after) = row;
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (label != null) Text(label, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+        if (before != null || after != null)
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpace.s2,
+            children: [
+              if (before != null)
+                Text(
+                  before,
+                  style: AppTypography.label.copyWith(
+                    color: AppColors.textMuted,
+                    fontWeight: FontWeight.w400,
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
+              if (before != null && after != null) Icon(AppIcons.arrowRight, size: 16, color: AppColors.textMuted),
+              if (after != null)
+                Text(after, style: AppTypography.label.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+            ],
+          ),
+      ],
+    );
+    if (before == null || after == null) return MergeSemantics(child: body);
+    // Dòng gạch ngang có nhãn "trước: …, sau: …" (§8).
+    return Semantics(
+      label: [?label, context.l10n.assistantChangeSemantics(before, after)].join(', '),
+      excludeSemantics: true,
+      child: body,
+    );
+  }
+}
+
+class _Warning extends StatelessWidget {
+  const _Warning({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExcludeSemantics(child: Icon(AppIcons.warning, size: 18, color: AppColors.warning)),
+        const SizedBox(width: AppSpace.s2),
+        Expanded(child: Text(text, style: AppTypography.bodySm.copyWith(color: AppColors.textPrimary))),
+      ],
+    );
+  }
+}
+
+/// Viền nét đứt bo góc của thẻ đang chờ quyết.
+class _DashedBorder extends CustomPainter {
+  const _DashedBorder({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  static const _dash = 6.0;
+  static const _gap = 4.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final outline = Path()
+      ..addRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)).deflate(0.75));
+    for (final PathMetric metric in outline.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += _dash + _gap) {
+        canvas.drawPath(metric.extractPath(d, d + _dash), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorder oldDelegate) => oldDelegate.color != color || oldDelegate.radius != radius;
 }
 
 /// Một gợi ý dạng thẻ ở khối cuộc mới (RD-28, RD-28d).
