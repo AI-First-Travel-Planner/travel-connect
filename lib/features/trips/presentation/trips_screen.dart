@@ -23,6 +23,7 @@ import '../../trip_create/presentation/story_screen.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 import '../data/rd11_data.dart';
 import '../data/rd13_data.dart';
+import '../data/rd14_data.dart';
 import 'rd11_memory_tab.dart';
 import 'rd11_notes_tab.dart';
 import 'rd13_log_tab.dart';
@@ -30,6 +31,7 @@ import 'rd13_members_tab.dart';
 import 'rd13_polls_tab.dart';
 import 'rd13_shell.dart';
 import 'rd13_style.dart';
+import 'rd14_sheets.dart';
 
 class TripsScreen extends StatefulWidget {
   const TripsScreen({super.key});
@@ -566,10 +568,16 @@ class _ManageScreenState extends State<_ManageScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s5),
       children: [
+        
         _RowBox(
           children: [
             _ManageRow(icon: Icons.chat_bubble_outline, label: L10n.rd11Chat, onTap: () => _go(context, ItineraryScreen(trip: trip))),
-            _ManageRow(icon: Icons.share_outlined, label: L10n.rd11ShareTrip, onTap: () {}, connector: L10n.rd11PendingConnector),
+            _ManageRow(
+              icon: Icons.share_outlined,
+              label: L10n.rd11ShareTrip,
+              onTap: () => Rd14Flow.openShare(context: context, trip: trip, onChanged: () => setState(() {})),
+              subtitle: Rd14Data.stateOf(trip).see == TripPrivacy.me ? null : Rd14Data.privacyLabel(Rd14Data.stateOf(trip).see),
+            ),
             _ManageRow(
               icon: Icons.image_outlined,
               label: L10n.rd11ChangeCover,
@@ -654,13 +662,21 @@ class _RowBox extends StatelessWidget {
 }
 
 class _ManageRow extends StatelessWidget {
-  const _ManageRow({required this.icon, required this.label, required this.onTap, this.destructive = false, this.connector});
+  const _ManageRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.destructive = false,
+    this.connector,
+    this.subtitle,
+  });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool destructive;
   final String? connector;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -678,12 +694,27 @@ class _ManageRow extends StatelessWidget {
                     Icon(icon, size: 22, color: destructive ? AppColors.error : AppColors.primary),
                     const SizedBox(width: AppSpace.s3),
                     Expanded(
-                      child: Text(
-                        label,
-                        style: AppTypography.bodyMd.copyWith(
-                          color: destructive ? AppColors.error : AppColors.textPrimary,
-                          fontWeight: FontWeight.w500,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            label,
+                            style: AppTypography.bodyMd.copyWith(
+                              color: destructive ? AppColors.error : AppColors.textPrimary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: AppSpace.s1),
+                            Text(
+                              subtitle!,
+                              style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     if (!destructive) Icon(Icons.chevron_right, size: 16, color: AppColors.textMuted),

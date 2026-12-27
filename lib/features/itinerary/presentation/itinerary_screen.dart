@@ -13,6 +13,7 @@ import '../../trip_create/presentation/trip_info_screen.dart';
 import '../../trips/presentation/rd11_memory_tab.dart';
 import '../../trips/presentation/rd11_notes_tab.dart';
 import '../../trips/presentation/rd13_shell.dart';
+import '../../trips/presentation/rd14_sheets.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
@@ -111,6 +112,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => Rd13Shell(trip: trip, initialTab: 'members', onChanged: () => setState(() {}))),
                 );
+              } else if (value == 'share') {
+                Rd14Flow.openShare(context: context, trip: trip, onChanged: () => setState(() {}));
               }
             },
             onAssistant: () => Navigator.of(context).push(

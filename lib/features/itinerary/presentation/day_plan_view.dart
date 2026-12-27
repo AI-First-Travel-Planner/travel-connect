@@ -739,7 +739,7 @@ class DayPlanViewState extends State<DayPlanView>
             Rd63PopAction(icon: Icons.payments_outlined, label: L10n.estimateCost, onTap: _openRd64),
             Rd63PopAction(icon: Icons.share_outlined, label: L10n.shareTrip, onTap: () {
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chia sẻ chuyến đi sẽ làm ở bước sau.')));
+              widget.onBarAction?.call('share');
             }),
             Rd63PopAction(icon: Icons.group_outlined, label: L10n.members, onTap: () {
               Navigator.pop(context);
