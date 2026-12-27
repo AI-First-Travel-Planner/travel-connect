@@ -19,11 +19,11 @@
 | Tab ngày | Có | Không thấy trong ảnh (chưa biết ẩn hay không có) |
 | Tấm dưới | Mũi tên Nơi trước, Nơi sau; ảnh bo lớn; một nút chính | Không mũi tên (vuốt ngang); ảnh cuộn ngang, ló ảnh kế; hai nút viền mảnh ngang hàng, có biểu tượng ↗ và ➤ |
 
-Tab ngày giữ nguyên ở bản vẽ lại: spec RD-56 và AC-F17 cần chọn ngày, ảnh OnDetour không chứng minh họ bỏ.
+Tab ngày giữ nguyên ở bản vẽ lại: spec RD-56 (FL-17) cần chọn ngày, ảnh OnDetour không chứng minh họ bỏ.
 
 ## Các bước
 
-1. `design(rd-56)` ở `travel-spec` (repo spec, PR tiêu đề `(design)`): thêm bảng màu tối vào MASTER, cập nhật page spec `rd-56`, vẽ lại `man-56.js` có hai bản sáng, tối, xuất lại ảnh. Chờ Sang duyệt bản vẽ.
+1. `design(rd-56)` ở `travel-spec` (repo spec, PR tiêu đề `(design)`): thêm bảng màu tối vào MASTER, cập nhật page spec `rd-56`, vẽ lại `man-56.js` có hai bản sáng, tối, xuất lại ảnh. Chờ Sang duyệt bản vẽ. Đã mở: travel-spec PR #170.
 2. Ghim spec mới ở repo app, viết phiếu (`/task-write`, `/task-review`).
 3. Làm trong app: kiểu bản đồ tối của Vietmap, tấm dưới, thẻ nổi trên ghim, theo chế độ sáng/tối của máy.
 4. Việc ngoài RD-56 sinh ra: các màn khác chưa có bản tối, nên chỉ màn Bản đồ đổi theo chế độ máy; phần còn lại giữ sáng tới khi có phiếu riêng. Ghi vào journal khi lập phiếu.
