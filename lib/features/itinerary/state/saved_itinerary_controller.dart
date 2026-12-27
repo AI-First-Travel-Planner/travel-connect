@@ -180,8 +180,10 @@ class ItineraryProposalApplier implements ProposalApplier {
     final controller = _controller();
     final draft = ItinerarySaveDraft.fromProposal(proposal);
     final retry = _unclear.contains(proposal);
-    // Chụp ngay trước khi gửi (TASK-124 §6 luật 1).
-    final before = controller.current;
+    // Chụp ngay trước khi gửi (TASK-124 §6 luật 1). Lịch app cũ hơn bản đề xuất dựa vào thì không giữ: thân áp gửi
+    // `baseVersion` nên vẫn lưu được, còn Hoàn tác sẽ xoá phần sửa ở nơi khác (Sang chốt 28/12).
+    final current = controller.current;
+    final before = current?.version == proposal.baseVersion ? current : null;
     switch (await controller.save(draft)) {
       case null:
         return const ProposalBusy();
