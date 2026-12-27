@@ -343,6 +343,21 @@ class AssistantChatController extends Notifier<AssistantChatState> {
     return result;
   }
 
+  /// "Hoàn tác" sau Đồng ý (TASK-124 FR-T124-5). Thẻ không ở "Đã đổi lịch trình" thì `null`, không gửi gì. Trong
+  /// lúc chờ thẻ giữ nguyên; xong thì thẻ thành "Lịch trình giữ nguyên", kết quả khác giữ "Đã đổi lịch trình".
+  Future<ProposalUndoResult?> undoProposal(
+    ChangeProposal proposal,
+    AppliedProposalHandle handle,
+    ProposalApplier applier,
+  ) async {
+    if (_cardOf(proposal)?.status != ProposalCardStatus.applied) return null;
+    final result = await applier.undo(handle);
+    if (ref.mounted && result is ProposalUndone) {
+      _setCard(AssistantProposalCard(proposal, status: ProposalCardStatus.kept));
+    }
+    return result;
+  }
+
   /// "Giữ nguyên": không gọi mạng (FR-T122-5).
   void keepProposal(ChangeProposal proposal) {
     if (_cardOf(proposal)?.status != ProposalCardStatus.open) return;

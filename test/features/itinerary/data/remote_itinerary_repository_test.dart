@@ -1,5 +1,6 @@
 // TASK-051 · TC-01 → TC-06, TC-10: `RemoteItineraryRepository` trên `ApiClient` với adapter giả
 // (itinerary-api v0.11 §2.7, §3.3, §3.4, §3.9; field RD §3.3 đọc là tuỳ chọn).
+// TASK-124 · TC-T124-1, 2: `isManuallyEdited`, `DiningOption.meal`, `isSelected` (v0.13 §3.4, §3.7).
 
 import 'dart:convert';
 
@@ -11,6 +12,7 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/stay_choices/domain/stay_choices.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_api.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
@@ -349,6 +351,58 @@ void main() {
 
       expect(legs.map((l) => l.distanceMeters), [null, null]);
       expect(legs.map((l) => l.scope), [LegScope.intercity, LegScope.intercity]);
+    });
+  });
+
+  group('TASK-124 · isManuallyEdited, DiningOption.meal, isSelected (v0.13 §3.4, §3.7)', () {
+    test('TC-T124-1: isManuallyEdited true đọc là true; vắng field đọc là false', () async {
+      final missing = _activity('a-2', '11:00', '12:00')..remove('isManuallyEdited');
+      final (repo, _) = _repo(
+        (_) => _json(
+          _itinerary([
+            _day('2026-12-01', 1, [
+              _activity('a-1', '08:00', '09:00', extra: {'isManuallyEdited': true}),
+              missing,
+            ]),
+          ]),
+        ),
+      );
+
+      final acts = ((await repo.load(_tripId)) as Ok<Itinerary>).value.days.single.activities;
+
+      expect(acts.map((a) => a.isManuallyEdited), [true, false]);
+    });
+
+    test('TC-T124-2: quán có meal, isSelected; meal lạ → null; vắng isSelected → false', () async {
+      Map<String, dynamic> dining(String id, int rank, String meal, {bool? isSelected}) => {
+        'rank': rank,
+        'meal': meal,
+        'isSelected': ?isSelected,
+        'isUsedForCost': false,
+        'place': {
+          'id': id,
+          'name': 'Quán $id',
+          'price': {'amountVnd': null, 'status': 'unknown', 'unit': 'per_person'},
+        },
+        'distance': null,
+      };
+      final day = _day('2026-12-01', 1, [_activity('a-1', '08:00', '09:00')])
+        ..['diningOptions'] = [
+          dining('d1', 1, 'dinner', isSelected: true),
+          dining('d2', 2, 'dinner', isSelected: false),
+          dining('d3', 1, 'brunch'),
+        ];
+      final (repo, _) = _repo((_) => _json(_itinerary([day])));
+
+      final options = ((await repo.load(_tripId)) as Ok<Itinerary>).value.days.single.diningOptions;
+      final byId = {for (final o in options) o.id: o};
+
+      expect(byId['d1']!.meal, DiningMeal.dinner);
+      expect(byId['d1']!.isSelected, isTrue);
+      expect(byId['d2']!.meal, DiningMeal.dinner);
+      expect(byId['d2']!.isSelected, isFalse);
+      expect(byId['d3']!.meal, isNull);
+      expect(byId['d3']!.isSelected, isFalse);
     });
   });
 

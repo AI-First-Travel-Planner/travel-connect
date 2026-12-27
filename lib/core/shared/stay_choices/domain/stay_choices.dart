@@ -4,10 +4,15 @@ library;
 /// `PlacePrice.unit`. Giá trị lạ hoặc vắng thành [unknown]: chỉ ghi số tiền.
 enum StayPriceUnit { perPerson, perRoomNight, unknown }
 
+/// `DiningOption.meal` (§3.7). Tên trùng chuỗi máy chủ gửi.
+enum DiningMeal { lunch, dinner, cafe }
+
 class StayChoice {
   const StayChoice({
     required this.id,
     required this.name,
+    this.meal,
+    this.isSelected = false,
     this.isUsedForCost = false,
     this.priceVnd,
     this.priceUnit = StayPriceUnit.unknown,
@@ -18,6 +23,12 @@ class StayChoice {
 
   final String id;
   final String name;
+
+  /// Bữa của quán ăn; `null` với chỗ ở hoặc giá trị lạ (TASK-124 §11 A3).
+  final DiningMeal? meal;
+
+  /// Quán đang chọn cho bữa của nó (§3.7 `isSelected`); vắng là `false`.
+  final bool isSelected;
 
   /// Máy chủ dùng lựa chọn này để tính chi phí; không suy từ thứ hạng.
   final bool isUsedForCost;

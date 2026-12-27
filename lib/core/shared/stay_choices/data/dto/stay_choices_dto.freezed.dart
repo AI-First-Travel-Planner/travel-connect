@@ -297,7 +297,7 @@ as List<StayChoiceDto>?,
 /// @nodoc
 mixin _$StayChoiceDto {
 
- int? get rank; bool? get isUsedForCost; StayPlaceDto? get place; StayDistanceDto? get distance;
+ int? get rank; String? get meal; bool? get isSelected; bool? get isUsedForCost; StayPlaceDto? get place; StayDistanceDto? get distance;
 /// Create a copy of StayChoiceDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -311,20 +311,20 @@ $StayChoiceDtoCopyWith<StayChoiceDto> get copyWith => _$StayChoiceDtoCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as StayChoiceDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StayChoiceDto&&(identical(other.rank, _this.rank) || other.rank == _this.rank)&&(identical(other.isUsedForCost, _this.isUsedForCost) || other.isUsedForCost == _this.isUsedForCost)&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.distance, _this.distance) || other.distance == _this.distance));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StayChoiceDto&&(identical(other.rank, _this.rank) || other.rank == _this.rank)&&(identical(other.meal, _this.meal) || other.meal == _this.meal)&&(identical(other.isSelected, _this.isSelected) || other.isSelected == _this.isSelected)&&(identical(other.isUsedForCost, _this.isUsedForCost) || other.isUsedForCost == _this.isUsedForCost)&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.distance, _this.distance) || other.distance == _this.distance));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as StayChoiceDto;
-  return Object.hash(runtimeType,_this.rank,_this.isUsedForCost,_this.place,_this.distance);
+  return Object.hash(runtimeType,_this.rank,_this.meal,_this.isSelected,_this.isUsedForCost,_this.place,_this.distance);
 }
 
 @override
 String toString() {
   final _this = this as StayChoiceDto;
-  return 'StayChoiceDto(rank: ${_this.rank}, isUsedForCost: ${_this.isUsedForCost}, place: ${_this.place}, distance: ${_this.distance})';
+  return 'StayChoiceDto(rank: ${_this.rank}, meal: ${_this.meal}, isSelected: ${_this.isSelected}, isUsedForCost: ${_this.isUsedForCost}, place: ${_this.place}, distance: ${_this.distance})';
 }
 
 
@@ -335,7 +335,7 @@ abstract mixin class $StayChoiceDtoCopyWith<$Res>  {
   factory $StayChoiceDtoCopyWith(StayChoiceDto value, $Res Function(StayChoiceDto) _then) = _$StayChoiceDtoCopyWithImpl;
 @useResult
 $Res call({
- int? rank, bool? isUsedForCost, StayPlaceDto? place, StayDistanceDto? distance
+ int? rank, String? meal, bool? isSelected, bool? isUsedForCost, StayPlaceDto? place, StayDistanceDto? distance
 });
 
 
@@ -352,10 +352,12 @@ class _$StayChoiceDtoCopyWithImpl<$Res>
 
 /// Create a copy of StayChoiceDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? rank = freezed,Object? isUsedForCost = freezed,Object? place = freezed,Object? distance = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? rank = freezed,Object? meal = freezed,Object? isSelected = freezed,Object? isUsedForCost = freezed,Object? place = freezed,Object? distance = freezed,}) {
   return _then(StayChoiceDto(
 rank: freezed == rank ? _self.rank : rank // ignore: cast_nullable_to_non_nullable
-as int?,isUsedForCost: freezed == isUsedForCost ? _self.isUsedForCost : isUsedForCost // ignore: cast_nullable_to_non_nullable
+as int?,meal: freezed == meal ? _self.meal : meal // ignore: cast_nullable_to_non_nullable
+as String?,isSelected: freezed == isSelected ? _self.isSelected : isSelected // ignore: cast_nullable_to_non_nullable
+as bool?,isUsedForCost: freezed == isUsedForCost ? _self.isUsedForCost : isUsedForCost // ignore: cast_nullable_to_non_nullable
 as bool?,place: freezed == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
 as StayPlaceDto?,distance: freezed == distance ? _self.distance : distance // ignore: cast_nullable_to_non_nullable
 as StayDistanceDto?,
@@ -467,10 +469,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? rank,  bool? isUsedForCost,  StayPlaceDto? place,  StayDistanceDto? distance)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? rank,  String? meal,  bool? isSelected,  bool? isUsedForCost,  StayPlaceDto? place,  StayDistanceDto? distance)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _StayChoiceDto() when $default != null:
-return $default(_that.rank,_that.isUsedForCost,_that.place,_that.distance);case _:
+return $default(_that.rank,_that.meal,_that.isSelected,_that.isUsedForCost,_that.place,_that.distance);case _:
   return orElse();
 
 }
@@ -488,10 +490,10 @@ return $default(_that.rank,_that.isUsedForCost,_that.place,_that.distance);case 
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? rank,  bool? isUsedForCost,  StayPlaceDto? place,  StayDistanceDto? distance)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? rank,  String? meal,  bool? isSelected,  bool? isUsedForCost,  StayPlaceDto? place,  StayDistanceDto? distance)  $default,) {final _that = this;
 switch (_that) {
 case _StayChoiceDto():
-return $default(_that.rank,_that.isUsedForCost,_that.place,_that.distance);case _:
+return $default(_that.rank,_that.meal,_that.isSelected,_that.isUsedForCost,_that.place,_that.distance);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -508,10 +510,10 @@ return $default(_that.rank,_that.isUsedForCost,_that.place,_that.distance);case 
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? rank,  bool? isUsedForCost,  StayPlaceDto? place,  StayDistanceDto? distance)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? rank,  String? meal,  bool? isSelected,  bool? isUsedForCost,  StayPlaceDto? place,  StayDistanceDto? distance)?  $default,) {final _that = this;
 switch (_that) {
 case _StayChoiceDto() when $default != null:
-return $default(_that.rank,_that.isUsedForCost,_that.place,_that.distance);case _:
+return $default(_that.rank,_that.meal,_that.isSelected,_that.isUsedForCost,_that.place,_that.distance);case _:
   return null;
 
 }
@@ -523,10 +525,12 @@ return $default(_that.rank,_that.isUsedForCost,_that.place,_that.distance);case 
 
 @JsonSerializable(explicitToJson: true)
 class _StayChoiceDto implements StayChoiceDto {
-  const _StayChoiceDto({this.rank, this.isUsedForCost, this.place, this.distance});
+  const _StayChoiceDto({this.rank, this.meal, this.isSelected, this.isUsedForCost, this.place, this.distance});
   factory _StayChoiceDto.fromJson(Map<String, dynamic> json) => _$StayChoiceDtoFromJson(json);
 
 @override final  int? rank;
+@override final  String? meal;
+@override final  bool? isSelected;
 @override final  bool? isUsedForCost;
 @override final  StayPlaceDto? place;
 @override final  StayDistanceDto? distance;
@@ -544,18 +548,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StayChoiceDto&&(identical(other.rank, rank) || other.rank == rank)&&(identical(other.isUsedForCost, isUsedForCost) || other.isUsedForCost == isUsedForCost)&&(identical(other.place, place) || other.place == place)&&(identical(other.distance, distance) || other.distance == distance));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StayChoiceDto&&(identical(other.rank, rank) || other.rank == rank)&&(identical(other.meal, meal) || other.meal == meal)&&(identical(other.isSelected, isSelected) || other.isSelected == isSelected)&&(identical(other.isUsedForCost, isUsedForCost) || other.isUsedForCost == isUsedForCost)&&(identical(other.place, place) || other.place == place)&&(identical(other.distance, distance) || other.distance == distance));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,rank,isUsedForCost,place,distance);
+    return Object.hash(runtimeType,rank,meal,isSelected,isUsedForCost,place,distance);
 }
 
 @override
 String toString() {
-    return 'StayChoiceDto(rank: $rank, isUsedForCost: $isUsedForCost, place: $place, distance: $distance)';
+    return 'StayChoiceDto(rank: $rank, meal: $meal, isSelected: $isSelected, isUsedForCost: $isUsedForCost, place: $place, distance: $distance)';
 }
 
 
@@ -566,7 +570,7 @@ abstract mixin class _$StayChoiceDtoCopyWith<$Res> implements $StayChoiceDtoCopy
   factory _$StayChoiceDtoCopyWith(_StayChoiceDto value, $Res Function(_StayChoiceDto) _then) = __$StayChoiceDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int? rank, bool? isUsedForCost, StayPlaceDto? place, StayDistanceDto? distance
+ int? rank, String? meal, bool? isSelected, bool? isUsedForCost, StayPlaceDto? place, StayDistanceDto? distance
 });
 
 
@@ -583,10 +587,12 @@ class __$StayChoiceDtoCopyWithImpl<$Res>
 
 /// Create a copy of StayChoiceDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? rank = freezed,Object? isUsedForCost = freezed,Object? place = freezed,Object? distance = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? rank = freezed,Object? meal = freezed,Object? isSelected = freezed,Object? isUsedForCost = freezed,Object? place = freezed,Object? distance = freezed,}) {
   return _then(_StayChoiceDto(
 rank: freezed == rank ? _self.rank : rank // ignore: cast_nullable_to_non_nullable
-as int?,isUsedForCost: freezed == isUsedForCost ? _self.isUsedForCost : isUsedForCost // ignore: cast_nullable_to_non_nullable
+as int?,meal: freezed == meal ? _self.meal : meal // ignore: cast_nullable_to_non_nullable
+as String?,isSelected: freezed == isSelected ? _self.isSelected : isSelected // ignore: cast_nullable_to_non_nullable
+as bool?,isUsedForCost: freezed == isUsedForCost ? _self.isUsedForCost : isUsedForCost // ignore: cast_nullable_to_non_nullable
 as bool?,place: freezed == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
 as StayPlaceDto?,distance: freezed == distance ? _self.distance : distance // ignore: cast_nullable_to_non_nullable
 as StayDistanceDto?,

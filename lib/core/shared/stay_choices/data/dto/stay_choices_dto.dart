@@ -18,8 +18,14 @@ abstract class LodgingOptionsDto with _$LodgingOptionsDto {
 abstract class StayChoiceDto with _$StayChoiceDto {
   // ignore: invalid_annotation_target
   @JsonSerializable(explicitToJson: true)
-  const factory StayChoiceDto({int? rank, bool? isUsedForCost, StayPlaceDto? place, StayDistanceDto? distance}) =
-      _StayChoiceDto;
+  const factory StayChoiceDto({
+    int? rank,
+    String? meal,
+    bool? isSelected,
+    bool? isUsedForCost,
+    StayPlaceDto? place,
+    StayDistanceDto? distance,
+  }) = _StayChoiceDto;
   factory StayChoiceDto.fromJson(Map<String, dynamic> json) => _$StayChoiceDtoFromJson(json);
 }
 

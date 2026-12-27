@@ -99,6 +99,7 @@ extension ActivityDtoMapper on ActivityDto {
         durationMinutes: durationMinutes ?? (kind == null ? _span(startTime, endTime) : null),
         place: place.toDomain(),
         isPinned: isPinned,
+        isManuallyEdited: isManuallyEdited,
         warnings: [
           for (final w in warnings)
             ActivityWarning(
@@ -219,6 +220,7 @@ ActivityDto _activityToDto(ItineraryActivity a) => ActivityDto(
       durationMinutes: a.durationMinutes,
       place: _placeToDto(a.place),
       isPinned: a.isPinned,
+      isManuallyEdited: a.isManuallyEdited,
       warnings: [
         for (final w in a.warnings)
           ActivityWarningDto(
@@ -269,8 +271,8 @@ String placeTypeParam(ActivityKind type) => _key(_kinds, type);
 
 extension ItinerarySaveDraftMapper on ItinerarySaveDraft {
   /// Thân `PUT` (§2.8). Sửa thường không có `isPinned` (vắng là giữ giá trị cũ), `meals`, `lodgingOptions`,
-  /// `validUntil`; áp đề xuất của La Cà thì có, lấy nguyên văn từ đề xuất (TASK-122). Không bao giờ có
-  /// `isManuallyEdited` (chỉ gửi khi Hoàn tác sau tối ưu).
+  /// `validUntil`; áp đề xuất của La Cà thì có, lấy nguyên văn từ đề xuất (TASK-122). `isManuallyEdited` chỉ có ở
+  /// thân Hoàn tác đề xuất, với dòng có `id` (TASK-124 FR-T124-3).
   Map<String, Object?> toJson() => {
     'version': version,
     if (validUntil case final until?) 'validUntil': until.toUtc().toIso8601String(),
@@ -286,6 +288,7 @@ extension ItinerarySaveDraftMapper on ItinerarySaveDraft {
                 'startTime': formatClock(a.startTime),
                 'endTime': formatClock(a.endTime),
                 'isPinned': ?a.isPinned,
+                'isManuallyEdited': ?a.isManuallyEdited,
               },
           ],
           if (d.meals case final meals?)

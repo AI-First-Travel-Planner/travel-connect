@@ -53,6 +53,7 @@ abstract class ActivityDto with _$ActivityDto {
     int? durationMinutes,
     required PlaceDto place,
     required bool isPinned,
+    @Default(false) bool isManuallyEdited,
     @Default(<ActivityWarningDto>[]) List<ActivityWarningDto> warnings,
     ActivityBackupDto? backup,
     String? note,
