@@ -40,3 +40,9 @@ Luật bị treo: không treo luật nào. Phiếu vẫn đi đủ FRS, `/task-r
 ## Duyệt
 
 Ghi nhận: Sang duyệt phiếu 27/12/2026 với câu "duyệt, commit spec và mở PR cả hai". Quyết định chỉ trong hệ app, nên ghi ở journal, không ghi `DECISIONS.md`. Q1 → Q4 ở §11 B của phiếu làm theo đề xuất.
+
+## Merge và ghim spec
+
+- travel-spec PR #165 đã merge, commit `900138a`. travel-connect PR #134 (journal, handoff mục E, B-25) đã merge, commit `5abf92f`.
+- Submodule `specs/` ghim `207e053` → `900138a`, chỉ thêm `spec(TASK-123)`.
+- Bước tiếp theo: `/implement-task TASK-123`, sau khi TASK-120 merge.
