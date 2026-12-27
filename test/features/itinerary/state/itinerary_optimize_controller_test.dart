@@ -333,7 +333,7 @@ void main() {
   });
 
   group('Review TASK-123 · công tắc và lịch đã đổi', () {
-    test('(A2) đổi công tắc sau lần áp dụng chưa rõ: không gửi lại bản nháp cũ, 409 đi luật 8', () async {
+    test('(A2) đổi công tắc rồi bật lại sau lần áp dụng chưa rõ đã vào: 409 thấy bản nháp cũ, coi là đã áp dụng (§6 luật 9)', () async {
       final env = await _previewed();
       env.server.lateFailures.add(const OfflineFailure());
       expect(await env.controller.apply(), isA<OptimizeRetry>());
@@ -344,8 +344,8 @@ void main() {
       final notice = await env.controller.apply();
 
       expect(env.server.puts, hasLength(2));
-      expect((notice! as OptimizeMessage).text, versionConflictMessage);
-      expect(env.optimizer.versions, [5, 6]);
+      expect((notice! as OptimizeDone).applied.undoToken, isNotNull);
+      expect(env.optimizer.versions, [5]);
     });
 
     test('(B1) lịch đang giữ đã mới hơn kết quả xem trước: không gửi PUT, xem trước lại trên lịch mới', () async {

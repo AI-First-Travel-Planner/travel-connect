@@ -38,3 +38,12 @@ Tiếp theo `2026-12-27-task-123-toi-uu-lich-trinh.md` (phiếu, duyệt, ghim s
   - B6: `itineraryToDto` không ghi `mismatch`; chỉ bản giả dùng.
   - B7: lối vào tính "hôm nay" lúc dựng RD-63; qua nửa đêm thì máy chủ trả `no_days_left`.
   - B8: journal triển khai là file mới, không sửa file 27/12 như §12 ghi.
+
+## Review lần 2 (`c6a9581..6ef8f91`): REQUEST CHANGES, đã sửa
+
+- A1, A3, B1, B2, B3 sửa đúng. Ghi nhận merge `origin/main` (TASK-124, 143, BUG-030): xung đột chỉ ở chú thích `isManuallyEdited` và dòng RD-65, RD-28 ở dashboard, checklist; gỡ J12 và J13 khỏi `JOBS`.
+- Phát hiện 1 (Trung bình): cách sửa A2 lần 1 làm lần áp dụng chưa rõ đã vào bị báo "sửa ở thiết bị khác", mất Hoàn tác. Nay đổi công tắc chỉ bỏ việc gửi lại bản cũ; gặp `409` thì vẫn đối chiếu bản cũ bằng `isReflectedIn`, đúng thì đi §6 luật 9 (đã áp dụng, Hoàn tác khi `version = baseVersion + 1`). Ca A2 viết ở lần 1 chưa qua người duyệt, sửa expected theo §6 luật 9. Phiếu không nói riêng việc đổi công tắc sau lần chưa rõ: chọn theo luật 9, **chờ Sang hoặc Nhi xác nhận** trên PR.
+- Phát hiện 2: rời RD-65 đọc lại lịch theo việc controller còn bản nháp chưa rõ (`hasUnclear`), không theo snackbar còn hiện. Ca `(R2-2)`.
+- Phát hiện 3: lần quay lại bị chặn không xoá tham chiếu snackbar nữa. Sửa một dòng, chưa có ca riêng (cần `save` trả `null` giữa chừng).
+- Phát hiện 4: Hoàn tác `422` có câu field trống thì hiện câu chung. Ca `(R2-4)`.
+- Phát hiện 5: ghi nhận, các vòng sửa sau tách test riêng không bắt buộc cho phần sửa review trong cùng phiếu.

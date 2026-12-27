@@ -113,7 +113,13 @@ class ItineraryOptimizeController extends Notifier<OptimizeState> {
   DateTime? _previewAt;
   String? _timezone;
 
+  /// Lần áp dụng chưa rõ kết quả gần nhất (§6 luật 9). [_toggled]: người dùng đã đổi công tắc sau lần đó, nên lần
+  /// bấm sau dựng bản nháp mới; [_unclear] chỉ còn để đối chiếu khi gặp `409`.
   _Apply? _unclear;
+  var _toggled = false;
+
+  /// Còn lần áp dụng chưa rõ kết quả: rời RD-65 thì phải đọc lại lịch.
+  bool get hasUnclear => _unclear != null;
 
   /// Lần xem trước mới nhất; phản hồi của lần cũ hơn bị bỏ.
   var _run = 0;
@@ -198,8 +204,8 @@ class ItineraryOptimizeController extends Notifier<OptimizeState> {
   void toggle(int dayIndex) {
     if (state.result == null || state.applying) return;
     // Bản nháp chưa rõ mang các ngày cũ: đổi công tắc thì lần sau dựng lại (AC-05). Nếu lần trước đã vào, lần gửi
-    // mới gặp `409` và đi §6 luật 8.
-    _unclear = null;
+    // mới gặp `409`, đọc lại thấy bản cũ thì coi là đã áp dụng (§6 luật 9).
+    if (_unclear != null) _toggled = true;
     final off = {...state.off};
     if (!off.remove(dayIndex)) off.add(dayIndex);
     state = state.copyWith(off: off);
@@ -219,7 +225,8 @@ class ItineraryOptimizeController extends Notifier<OptimizeState> {
     }
 
     final saved = _saved;
-    final resent = _unclear;
+    final earlier = _unclear;
+    final resent = _toggled ? null : earlier;
     // Lịch đang giữ đã khác lịch dùng để tính (vd đọc lại sau `422`): không dựng bản nháp trên lịch mới, tính lại.
     if (resent == null && ref.read(savedItineraryProvider(tripId)).value?.version != result.baseVersion) {
       final notice = await preview();
@@ -240,16 +247,18 @@ class ItineraryOptimizeController extends Notifier<OptimizeState> {
         return _done(apply, value, undoable: true);
       case Err(:final failure) when isOutcomeUnknown(failure):
         _unclear = apply;
+        _toggled = false;
         state = current;
         return OptimizeRetry(failure);
       case Err(:final failure) when isVersionConflict(failure):
         _unclear = null;
         final reloaded = await saved.reload();
         if (!ref.mounted) return null;
-        // §6 luật 9: lần gửi trước có thể đã vào. Có bản lưu khác chen sau thì không còn Hoàn tác được.
-        if (resent != null) {
-          if (reloaded case Ok(:final value) when apply.draft.isReflectedIn(value)) {
-            return _done(apply, value, undoable: value.version == apply.draft.version + 1);
+        // §6 luật 9: lần gửi chưa rõ trước có thể đã vào, kể cả khi bản nháp lần này đã khác vì đổi công tắc. Có bản
+        // lưu khác chen sau thì không còn Hoàn tác được.
+        if (earlier != null) {
+          if (reloaded case Ok(:final value) when earlier.draft.isReflectedIn(value)) {
+            return _done(earlier, value, undoable: value.version == earlier.draft.version + 1);
           }
         }
         return _afterConflict(failure, reloaded, sent: apply.draft.version, recompute: true);

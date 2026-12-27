@@ -342,5 +342,23 @@ void main() {
       expect(server.loads, loads + 1);
       expect(server.puts, hasLength(1));
     });
+
+    _test('(R2-2) áp dụng mất mạng, đóng snackbar Thử lại rồi rời RD-65: lịch vẫn được đọc lại', (tester) async {
+      final (server, _) = await _open(tester);
+      server.failures.add(const OfflineFailure());
+
+      await tester.tap(find.widgetWithText(AppButton, L10n.optimizeApply));
+      await tester.pumpAndSettle();
+      ScaffoldMessenger.of(tester.element(find.byType(OptimizeScreen))).hideCurrentSnackBar();
+      await tester.pumpAndSettle();
+      expect(find.text(_vi.stateRetry), findsNothing);
+      final loads = server.loads;
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mở RD-65'), findsOneWidget);
+      expect(server.loads, loads + 1);
+    });
   });
 }

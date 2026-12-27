@@ -1010,6 +1010,22 @@ void main() {
 
       expect(find.text('Hai nơi trùng giờ.'), findsOneWidget);
     });
+
+    _test('(R2-4) Hoàn tác 422 có fieldError câu trống: hiện câu chung của lỗi, không hiện chuỗi trống', (tester) async {
+      final server = await applied(tester);
+      server.failures.add(
+        const ApiFailure(
+          code: 'ITINERARY_VALIDATION_FAILED',
+          messageVi: 'Chỉnh sửa chưa hợp lệ.',
+          fieldErrors: [FieldError(field: 'days', code: 'TIME_OVERLAP', messageVi: ' ')],
+        ),
+      );
+
+      await tester.tap(find.widgetWithText(SnackBarAction, L10n.undo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chỉnh sửa chưa hợp lệ.'), findsOneWidget);
+    });
   });
 }
 

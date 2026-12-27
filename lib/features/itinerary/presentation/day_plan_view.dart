@@ -949,7 +949,10 @@ class DayPlanViewState extends State<DayPlanView> {
                       OfflineFailure() => l10n.stateOfflineMessage,
                       // `422`: câu của trường sai, vắng thì câu ngoài (TASK-123 bảng mã lỗi).
                       ApiFailure(:final fieldErrors, :final displayMessage) =>
-                        fieldErrors.firstOrNull?.messageVi ?? displayMessage ?? l10n.stateErrorMessage,
+                        switch (fieldErrors.firstOrNull?.messageVi.trim()) {
+                          final String field when field.isNotEmpty => field,
+                          _ => displayMessage ?? l10n.stateErrorMessage,
+                        },
                       _ => l10n.stateErrorMessage,
                     }),
                   ),

@@ -68,7 +68,7 @@ class _OptimizeScreenState extends ConsumerState<OptimizeScreen> {
   ItineraryOptimizeController get _controller => ref.read(itineraryOptimizeProvider(widget.tripId).notifier);
 
   /// Snackbar "Thử lại" của lần áp dụng chưa rõ. Bản nháp chưa rõ mất theo controller khi rời RD-65, nên rời màn
-  /// thì đóng snackbar và đọc lại lịch để RD-63 hiện đúng máy chủ (§6 luật 9).
+  /// thì đóng snackbar, và còn bản nháp chưa rõ thì đọc lại lịch để RD-63 hiện đúng máy chủ (§6 luật 9).
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _retrySnack;
 
   @override
@@ -87,11 +87,10 @@ class _OptimizeScreenState extends ConsumerState<OptimizeScreen> {
   }
 
   void _leaving(bool didPop, Object? _) {
-    final retry = _retrySnack;
+    if (!didPop) return;
+    _retrySnack?.close();
     _retrySnack = null;
-    if (!didPop || retry == null) return;
-    retry.close();
-    unawaited(ref.read(savedItineraryProvider(widget.tripId).notifier).reload());
+    if (_controller.hasUnclear) unawaited(ref.read(savedItineraryProvider(widget.tripId).notifier).reload());
   }
 
   Future<void> _otherGoal() async {
