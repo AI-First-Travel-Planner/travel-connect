@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../app/community_navigator.dart';
+import '../../features/assistant/data/assistant_api.dart';
+import '../../features/assistant/data/remote_assistant_repository.dart';
+import '../../features/assistant/state/assistant_chat_controller.dart';
 import '../../features/auth/data/auth_api.dart';
 import '../../features/auth/data/remote_auth_repository.dart';
 import '../../features/auth/data/unconfigured_identity_client.dart';
@@ -182,6 +185,11 @@ final _placeOverride = placeRepositoryProvider.overrideWith(
   (ref) => RemotePlaceRepository(api: PlaceApi(ref.watch(apiClientProvider))),
 );
 
+/// Trợ lý La Cà (RD-28) gửi câu và hỏi trả lời qua `travel-backend` ở mọi bản (TASK-121, assistant-api v0.2).
+final _assistantOverride = assistantRepositoryProvider.overrideWith(
+  (ref) => RemoteAssistantRepository(api: AssistantApi(ref.watch(apiClientProvider))),
+);
+
 /// Loại thông báo (RD-39e, nhãn ở RD-47) đọc và lưu qua `travel-backend` ở mọi bản (TASK-102, notification-api v0.1).
 final _notificationSettingsOverride = notificationSettingsRepositoryProvider.overrideWith(
   (ref) => RemoteNotificationSettingsRepository(api: NotificationSettingsApi(ref.watch(apiClientProvider))),
@@ -268,6 +276,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _profileOverride,
       _blockedPeopleOverride,
       _placeOverride,
+      _assistantOverride,
       _notificationSettingsOverride,
       displayNameOverride,
       _travelProfileOverride,
@@ -294,6 +303,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _profileOverride,
       _blockedPeopleOverride,
       _placeOverride,
+      _assistantOverride,
       _notificationSettingsOverride,
       displayNameOverride,
       _travelProfileOverride,

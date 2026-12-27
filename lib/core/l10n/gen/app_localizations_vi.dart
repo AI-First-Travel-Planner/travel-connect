@@ -1763,4 +1763,60 @@ class AppLocalizationsVi extends AppLocalizations {
   String searchFollowingPerson(String name) {
     return 'Đang theo dõi $name';
   }
+
+  @override
+  String get assistantName => 'La Cà';
+
+  @override
+  String get assistantGreeting => 'Mình là La Cà, bạn cần gì nào?';
+
+  @override
+  String assistantTripGreeting(String destination) {
+    return 'Chuyến $destination, bạn muốn đổi gì?';
+  }
+
+  @override
+  String get assistantSuggestWeekend => 'Gợi ý nơi đi cuối tuần';
+
+  @override
+  String get assistantSuggestBeach => 'Tháng này đi biển ở đâu?';
+
+  @override
+  String get assistantSuggestLaterStart => 'Ngày 2 bắt đầu muộn hơn';
+
+  @override
+  String get assistantSuggestChangeDining => 'Đổi quán ăn ngày 1';
+
+  @override
+  String get assistantSuggestLighterDay => 'Ngày 2 đi nhẹ hơn';
+
+  @override
+  String get assistantThinking => 'La Cà đang nghĩ';
+
+  @override
+  String get assistantThinkingTrip => 'La Cà đang xem lịch trình';
+
+  @override
+  String get assistantInputHint => 'Hỏi La Cà';
+
+  @override
+  String get assistantInputHintTrip => 'Nhờ La Cà sửa lịch';
+
+  @override
+  String get assistantPrivacyNote => 'Đừng gõ thông tin riêng tư';
+
+  @override
+  String get assistantSend => 'Gửi';
+
+  @override
+  String get assistantReplyFailed =>
+      'La Cà chưa trả lời được câu này. Bạn thử lại nhé.';
+
+  @override
+  String get assistantQuotaHint => 'Bạn vẫn tự sửa lịch trình được.';
+
+  @override
+  String assistantPlaceSemantics(String name, String reason) {
+    return '$name. $reason';
+  }
 }

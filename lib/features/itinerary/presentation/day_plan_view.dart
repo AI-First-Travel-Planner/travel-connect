@@ -15,6 +15,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../assistant/presentation/assistant_screen.dart';
 import '../../map/presentation/trip_map_screen.dart';
 import '../../trip_export/presentation/export_sheet.dart';
 import '../domain/itinerary_save.dart';
@@ -575,7 +576,18 @@ class DayPlanViewState extends State<DayPlanView> {
         MaterialPageRoute<void>(builder: (_) => PlaceholderScreen(code: code, title: title)),
       );
 
-  void _openAskLaCa() => _openPlaceholder('RD-28', context.l10n.itineraryAskLaCa);
+  /// RD-28 theo chuyến khi lịch đã lưu trên máy chủ; chưa có `tripId` thì hỏi chung (TASK-121 FR-T121-6, §11 A4).
+  void _openAskLaCa() {
+    final tripId = widget.tripId;
+    final onServer = widget.saved && widget.serverBacked && tripId != null;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => onServer
+            ? AssistantScreen(tripId: tripId, destinationName: widget.city)
+            : const AssistantScreen(),
+      ),
+    );
+  }
 
   /// Xuất lịch đang xem (TASK-041): chụp một lần từ lịch đã đọc, không gọi thêm API.
   Future<void> _openExport() async {
