@@ -8,6 +8,8 @@
 // Chỉ ca ghi thử sửa lịch, và tự dọn. Chỉ dùng tài khoản dành cho test; biến không commit (§11 Q2).
 // TASK-033 · TC-26: thêm nơi tự nhập bằng `POST …/itinerary/activities`, cùng STAGING_EDIT_TRIP_ID. Chỉ chạy được khi
 //   backend đã có route (B-20); chưa có thì ca này đỏ, và PR của TASK-033 chưa được merge.
+// TASK-120 · TC-14: đổi giờ, cố định, `version` cũ, hoàn tác xoá; cùng STAGING_EDIT_TRIP_ID, cần một ngày có từ hai
+//   hoạt động. Hoàn tác xoá cấp id mới cho nơi được khôi phục.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/network/api_client.dart';
@@ -18,6 +20,7 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_api.dart';
 import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_save.dart';
 
 const _baseUrl = String.fromEnvironment('API_BASE_URL');
@@ -190,6 +193,62 @@ void main() {
           reread,
         ).add(date: day.date, placeId: places.first.id, startTime: 8 * 60, endTime: 8 * 60 + 30);
         expect(await repo.saveActivities(_editTripId, withPlace), isA<Ok<Itinerary>>());
+      });
+    },
+  );
+
+  group(
+    'sửa lịch trên staging (TASK-120)',
+    skip: _baseUrl.isEmpty || _idToken.isEmpty || _editTripId.isEmpty
+        ? 'cần API_BASE_URL, STAGING_ID_TOKEN, STAGING_EDIT_TRIP_ID'
+        : null,
+    () {
+      test('TC-14: chồng giờ có cảnh báo, cố định, version cũ bị 409, hoàn tác xoá đưa nơi trở lại', () async {
+        final repo = _repo(_idToken);
+        final start = (await repo.load(_editTripId) as Ok<Itinerary>).value;
+        final original = ItinerarySaveDraft.from(start);
+        final day = start.days.firstWhere((d) => d.activities.length >= 2);
+        final first = day.activities[0];
+        final second = day.activities[1];
+
+        // Ca hỏng giữa chừng vẫn trả giờ và danh sách nơi về như đầu.
+        addTearDown(() async {
+          final latest = (await repo.load(_editTripId) as Ok<Itinerary>).value;
+          if (original.isReflectedIn(latest)) return;
+          expect(await repo.saveActivities(_editTripId, original.undoOnto(latest)), isA<Ok<Itinerary>>());
+        });
+
+        final overlapped = (await repo.saveActivities(
+          _editTripId,
+          original.retime(second.id, first.startTime, first.startTime + second.length),
+        ) as Ok<Itinerary>).value;
+        expect(
+          overlapped.find(second.id)!.activity.warnings.map((w) => w.type),
+          contains(WarningType.timeOverlap),
+        );
+
+        var held = overlapped;
+        for (final pinned in [!second.isPinned, second.isPinned]) {
+          final edit = await repo.updateActivity(
+            _editTripId,
+            second.id,
+            ActivityPatch(version: held.version, isPinned: pinned),
+          );
+          final next = (edit as Ok<ItineraryEdit>).value.itinerary;
+          expect(next.version, held.version + 1);
+          expect(next.find(second.id)!.activity.isPinned, pinned);
+          held = next;
+        }
+
+        final stale = await repo.saveActivities(_editTripId, original);
+        expect((stale as Err).failure, isA<ApiFailure>().having((f) => f.code, 'code', 'ITINERARY_VERSION_CONFLICT'));
+
+        final before = ItinerarySaveDraft.from(held);
+        final removed = (await repo.saveActivities(_editTripId, before.remove(second.id)) as Ok<Itinerary>).value;
+        expect(removed.find(second.id), isNull);
+        final undo = before.undoOnto(removed);
+        final restored = (await repo.saveActivities(_editTripId, undo) as Ok<Itinerary>).value;
+        expect(undo.isReflectedIn(restored), isTrue);
       });
     },
   );

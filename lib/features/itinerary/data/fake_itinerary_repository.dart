@@ -6,8 +6,11 @@ import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../domain/itinerary.dart';
 import '../domain/itinerary_repository.dart';
+import '../domain/start_time_suggestion.dart';
 import 'dto/itinerary_dto.dart';
 import 'itinerary_mapper.dart';
+
+export '../domain/start_time_suggestion.dart' show suggestStartTime;
 
 /// Chuyến mẫu của `itinerary.md` §5: lịch `version = 7`, 3 ngày, ngày 2 trống.
 const fixtureItineraryTripId = '01900000-0000-7000-8000-0000000b0001';
@@ -20,9 +23,6 @@ const _noteMax = 500;
 
 /// Máy chủ giữ mã hoàn tác 30 giây (§2.19); app chỉ hiện nút 5 giây.
 const _undoWindow = Duration(seconds: 30);
-
-/// Giờ trống gợi ý phải kết thúc trước 23:45, như `free57` của prototype.
-const _latestEnd = 23 * 60 + 45;
 
 /// Thời lượng hợp lệ theo `ITINERARY_DURATION_OUT_OF_RANGE`: 5 phút đến 24 giờ.
 const _minDuration = 5;
@@ -431,20 +431,15 @@ ItineraryDay _normalize(ItineraryDay day) {
   );
 }
 
-bool _overlaps(int start, int end, ItineraryActivity other) => start < other.endTime && other.startTime < end;
-
-bool _within(int start, int end, List<OpeningPeriod> periods) =>
-    periods.any((p) => p.open <= start && end <= p.close);
-
 /// Cảnh báo của [activity] trong ngày [day] như máy chủ trả (§3.3): trùng giờ từng nơi, ngoài giờ mở cửa,
 /// thiếu giờ mở cửa. Cảnh báo không chặn lưu (R-05.2).
 List<ActivityWarning> computeWarnings(ItineraryActivity activity, List<ItineraryActivity> day) {
   final overlaps = [
     for (final x in day)
-      if (x.id != activity.id && _overlaps(activity.startTime, activity.endTime, x)) x,
+      if (x.id != activity.id && overlapsActivity(activity.startTime, activity.endTime, x)) x,
   ];
   final periods = activity.place.openingHours.periodsOn(activity.date);
-  final outside = periods != null && !_within(activity.startTime, activity.endTime, periods);
+  final outside = periods != null && !withinOpening(activity.startTime, activity.endTime, periods);
   final suggestion = overlaps.isEmpty && !outside ? null : suggestStartTime(activity, day);
   return [
     for (final x in overlaps)
@@ -452,21 +447,4 @@ List<ActivityWarning> computeWarnings(ItineraryActivity activity, List<Itinerary
     if (outside) ActivityWarning(type: WarningType.outsideOpeningHours, suggestedStartTime: suggestion),
     if (periods == null) const ActivityWarning(type: WarningType.openingHoursUnknown),
   ];
-}
-
-/// Giờ bắt đầu gần nhất không trùng nơi khác, trong giờ mở cửa (nếu biết), kết thúc trước 23:45.
-/// Thử lệch +15, −15, +30, −30… phút như `free57` của prototype; không có thì `null`.
-int? suggestStartTime(ItineraryActivity activity, List<ItineraryActivity> day) {
-  final length = activity.length;
-  final periods = activity.place.openingHours.periodsOn(activity.date);
-  bool fits(int start) =>
-      start >= 0 &&
-      start + length <= _latestEnd &&
-      !day.any((x) => x.id != activity.id && _overlaps(start, start + length, x)) &&
-      (periods == null || _within(start, start + length, periods));
-  for (var k = 15; k < _maxDuration; k += 15) {
-    if (fits(activity.startTime + k)) return activity.startTime + k;
-    if (fits(activity.startTime - k)) return activity.startTime - k;
-  }
-  return null;
 }

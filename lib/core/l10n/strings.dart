@@ -815,6 +815,7 @@ abstract final class L10n {
   static const activityGone = 'Hoạt động này không còn trong lịch.';
   static const activityConflict = 'Hoạt động này vừa được người khác sửa.';
   static const activityReload = 'Tải lại';
+  static const itineraryChangedElsewhere = 'Lịch trình vừa được sửa ở thiết bị khác. Vui lòng tải lại.';
   static String activityDeleteTitle(String name) => 'Xoá hoạt động $name?';
   static String activityStartsAt(String time) => 'Bắt đầu lúc $time';
   static String activityMovedToDay(int day) => 'Đã chuyển sang ngày $day';

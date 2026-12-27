@@ -10,6 +10,8 @@ abstract final class ItineraryApiPaths {
 
   static String activities(String tripId) => '${itinerary(tripId)}/activities';
 
+  static String activity(String tripId, String activityId) => '${activities(tripId)}/$activityId';
+
   static String places(String destinationId) => '/api/app/v1/place/destinations/$destinationId/places';
 }
 
@@ -27,6 +29,14 @@ class ItineraryApi {
   /// §2.8: không `Idempotency-Key`, `version` trong thân chống ghi trùng.
   Future<Result<Itinerary>> putActivities(String tripId, Map<String, Object?> body) =>
       _client.put(ItineraryApiPaths.activities(tripId), body: body, parse: _itinerary);
+
+  /// §2.9: đặt hoặc bỏ cố định. Chỉ hai field này, `version` là của cả lịch.
+  Future<Result<Itinerary>> patchPinned(String tripId, String activityId, {required int version, required bool isPinned}) =>
+      _client.patch(
+        ItineraryApiPaths.activity(tripId, activityId),
+        body: {'version': version, 'isPinned': isPinned},
+        parse: _itinerary,
+      );
 
   /// `itinerary.md` §2.3 (nháp, B-20): thêm một hoạt động. `201` trả `data.itinerary`; thiếu thì `ApiClient` đổi
   /// thành `ServerFailure`. App không đọc `changedActivityIds`, `unscheduledSuggestionId`, `undo`.

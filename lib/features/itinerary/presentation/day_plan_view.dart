@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
-import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/models/models.dart';
 import '../../../app/shell/placeholder_screen.dart';
@@ -72,9 +71,9 @@ class DayPlanView extends StatefulWidget {
   /// Có khi là lịch đã lưu: bấm một nơi mở RD-57 (TASK-028).
   final String? tripId;
 
-  /// Lịch đọc từ máy chủ, đã lưu (TASK-051) hoặc phương án đang xem (BUG-024): máy chủ chưa có route sửa từng
-  /// thao tác, nên sửa trên màn này chỉ báo "chưa hỗ trợ" và giữ nguyên lịch; RD-57 ẩn các hàng chưa có dữ liệu.
-  /// Riêng thêm nơi vào lịch đã lưu thì ghi được (TASK-032).
+  /// Lịch đọc từ máy chủ, đã lưu (TASK-051) hoặc phương án đang xem (BUG-024): sửa thẳng trên
+  /// màn này chỉ báo "chưa hỗ trợ" và giữ nguyên lịch; RD-57 ẩn các hàng chưa có dữ liệu. Lịch đã lưu thì thêm nơi
+  /// (TASK-032) và sửa trong RD-57 (TASK-120) ghi được.
   final bool serverBacked;
 
   /// Tên chuyến hiện trên thanh trên khi đã cuộn qua ảnh bìa; vắng thì dùng [city].
@@ -218,7 +217,7 @@ class DayPlanViewState extends State<DayPlanView> {
     return true;
   }
 
-  /// RD-57: sửa đi qua repository; khi quay lại vẽ lại từ dữ liệu đã đổi, kết quả xoá hiện kèm Hoàn tác.
+  /// RD-57: sửa đi qua repository, lịch máy chủ thì qua [savedItineraryProvider]; khi quay lại vẽ lại từ dữ liệu đã đổi, kết quả xoá hiện kèm Hoàn tác.
   Future<void> _openDetail(Stop s) async {
     final tripId = widget.tripId!;
     final result = await Navigator.of(context).push<ActivityDetailResult>(
@@ -234,31 +233,27 @@ class DayPlanViewState extends State<DayPlanView> {
     if (!mounted) return;
     setState(() {});
     if (result == null) return;
-    final token = result.undoToken;
-    final editor = ProviderScope.containerOf(context, listen: false).read(itineraryEditorProvider);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(result.message),
-        duration: activityUndoDuration,
-        action: token == null
-            ? null
-            : SnackBarAction(
-                label: L10n.undo,
-                onPressed: () async {
-                  final undone = await editor.undo(tripId, token);
-                  if (!mounted) return;
-                  setState(() {});
-                  if (undone case Err(:final failure)) {
-                    // Hết hạn, lịch đã đổi tiếp: máy chủ gửi câu riêng (TASK-028 §7).
-                    final text = failure is OfflineFailure
-                        ? context.l10n.stateOfflineMessage
-                        : failure.displayMessage ?? context.l10n.stateErrorMessage;
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-                  }
-                },
-              ),
-      ));
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final container = ProviderScope.containerOf(context, listen: false);
+    showUndoSnack(
+      messenger,
+      container.read(itineraryEditorProvider(tripId).notifier),
+      message: result.message,
+      token: result.undoToken,
+      serverBacked: widget.serverBacked,
+      onUndone: (undone) {
+        if (mounted) setState(() {});
+        if (undone case Err(:final failure)) {
+          showUndoFailure(
+            messenger,
+            l10n,
+            failure,
+            reload: () => container.read(savedItineraryProvider(tripId).notifier).reload(),
+          );
+        }
+      },
+    );
   }
 
   List<String> _warnings(Stop s, List<Stop> day) {
