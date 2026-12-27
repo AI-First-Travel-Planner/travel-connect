@@ -47,3 +47,19 @@ M3 coi như đã chốt. M2 (luật R8 cho `Log.i`, `Log.w`) vẫn chờ K2.
 - Lần 1: 4 test probe đỏ khi chạy cả bộ song song (hạn chót 400 ms quá chặt trên máy đang tải). Sửa test: hạn chót mặc định 5 giây, chỉ ca quá giờ dùng 400 ms. Không đổi giá trị kỳ vọng.
 - Lần 2: `flutter analyze` không còn cảnh báo; `flutter test --coverage` 2016 qua, 35 bỏ qua; coverage toàn hệ 93,7%, tạo chuyến đi 96,5%, hồ sơ và xoá tài khoản 93,3%.
 - `flutter build apk --flavor dev --debug`: xong, `check-android.sh devDebug` đạt. `flutter build apk --flavor staging --release --dart-define-from-file=config/staging.json`: xong (101,6 MB), `check-android.sh stagingRelease` đạt. Các lần này chưa có khoá bản đồ.
+
+## Sang chốt bỏ K2 (27/12/2026)
+Ghi nhận: Sang chốt "bỏ K2 đi" → PR #114 không chờ máy Android thật, merge khi toàn bộ test xanh và review đạt; treo bước K2 ở FR-T031-1 và điều kiện "K2, AC-22 phải chạy trên máy thật trước khi merge" ở mục đầu journal này (`00-authority` §A). AC-22 bỏ cùng K2 vì cũng cần máy thật. K3 (dung lượng arm64) vẫn chưa đo.
+Hệ quả, chưa ai kiểm (ghi ở BLOCKERS B-26, chặn khai Data safety, không chặn merge):
+- M2: luật R8 chỉ gỡ `Log.v`, `Log.d`; chưa biết `apikey=` có lộ ở `Log.i`, `Log.w` khi khoá sai hoặc mất mạng.
+- K2 (c): danh sách tên máy chủ SDK gọi tới, cần cho Data safety (FR-T031-3); không khai theo suy đoán.
+- K2 (h): ô trong `style.json` thật của Vietmap có là `https` không; nếu không, probe báo `unavailable` mãi. Cùng rủi ro nếu nguồn vector khai bằng `url` (TileJSON) thay vì `tiles` (review lần 4, MINOR-3); kiểm một lần bằng `curl` `style.json` thật trước khi bật cho người dùng.
+- K2 (d): tuyến còn sau khi bật rồi tắt chế độ máy bay; `ensureVisible`, `isVisible` (đổi điểm ảnh sang dp) chưa chạy trên máy thật.
+
+## Gộp main (27/12/2026)
+- Nhánh sau main 72 commit, PR báo xung đột. Gộp `origin/main`, cả 7 xung đột là hai bên cùng thêm, giữ cả hai: rule 05 và `cd-staging.yml` lấy `-t lib/main_staging.dart` của main, giữ khoá Vietmap; `DEPLOYS.md` giữ dòng +11, +12 và +13→+15; `data_overrides.dart` giữ `_tripMapOverride` (TASK-086) và phần chi tiết địa điểm của main; ARB nối khoá `map*` và `placeDetail*`, `gen/` sinh lại bằng `flutter gen-l10n`.
+- Gitlink `specs` lấy `269396a` của main: chứa `f7945f2`, TASK-031.md không đổi giữa hai bản.
+- `flutter analyze`: không còn cảnh báo.
+- TC-46 đỏ sau khi gộp: `place_detail_screen.dart` (TASK-114, từ main) có chú thích "chờ phiếu Mapbox". Sửa chữ chú thích thành seam `lib/core/map`, không đổi test.
+- Lần chạy cả bộ đầu tiên hỏng vì máy hết bộ nhớ (hai bộ test không nạp được), không phải lỗi mã; chạy lại `--concurrency=4`: 2334 qua, 44 bỏ qua; coverage toàn hệ 93,3%, tạo chuyến đi 96,4%, hồ sơ và xoá tài khoản 93,3%.
+- Review lần 4: APPROVE, không BLOCKER, MAJOR. MINOR-3 ghi vào mục bỏ K2 ở trên, MINOR-4 đính chính ở `DEPLOYS.md` dòng +12. Còn mở: MINOR-1 (`insecureHosts` công khai, chưa test khoá mặc định rỗng; đề xuất `@visibleForTesting` và một ca test), MINOR-2 (`7b49fe0` gộp sửa test với mã trong một commit `feat(`, cỡ L).
