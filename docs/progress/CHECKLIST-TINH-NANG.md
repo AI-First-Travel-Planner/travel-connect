@@ -94,8 +94,8 @@
 - [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện TASK-092; theo dõi ở RD-08 đã nối staging (TASK-111); danh sách theo dõi (RD-36) chưa có phiếu
 - [ ] **F-70** Trang người khác · Should · Giao diện TASK-092; hồ sơ, chuyến đã nối staging (TASK-111), thẻ Check-in ẩn tới khi staging có; chuyến đi cùng, thành phố đã tới, mời chờ backend
 - [ ] **F-71** Ẩn, chặn, báo cáo · Should · Đã đọc danh sách người đã chặn (TASK-101); ẩn bài, ẩn người, chặn, báo cáo nối ở TASK-112 (chưa code)
-- [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); gửi thật cần WebSocket (ADR-AP)
-- [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03 chưa có phiếu
+- [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03 ở TASK-135 (đã viết phiếu, UI trên dữ liệu mẫu; 136, 137 chưa viết); staging chưa có route (B-27); gửi thật cần WebSocket (ADR-AP)
+- [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03 ở TASK-135 (đã viết phiếu, nhắn tin mới trên dữ liệu mẫu)
 - [ ] **F-74** Đóng góp địa điểm · Could · RD-42 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); staging chưa có (B-19)
 - [ ] **F-75** Đề xuất sửa thông tin nơi, báo đóng cửa · Could · Chưa có phiếu
 - [ ] **F-76** Hộp thông báo trong app · Should · RD-05 hiện thông báo mẫu, contract chưa có phần thông báo
