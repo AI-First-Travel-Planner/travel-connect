@@ -99,4 +99,10 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w700,
     letterSpacing: -2,
   );
+
+  /// Tiêu đề bài chia sẻ / tên điểm trong ảnh bìa (`24px`).
+  static const TextStyle titleCard = TextStyle(fontSize: 24, height: 32 / 24, fontWeight: FontWeight.w700);
+
+  /// Lựa chọn mức xem ([15px] trong `.se14`).
+  static const TextStyle option = TextStyle(fontSize: 15, height: 20 / 15, fontWeight: FontWeight.w600);
 }

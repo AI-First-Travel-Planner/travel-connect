@@ -12,6 +12,9 @@ abstract final class AppRadius {
   static const double sm = 4;
   static const double md = 8;
   static const double lg = 16;
+  static const double card = 24;
+  static const double sheet = 28;
+  static const double pill = 24;
 }
 
 abstract final class AppElevation {
