@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
+import '../../../core/l10n/l10n_context.dart';
+import '../../../core/result/failure.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -42,13 +44,22 @@ class _ReopenOptionsScreenState extends ConsumerState<ReopenOptionsScreen> {
   Widget build(BuildContext context) {
     final provider = tripEditControllerProvider(widget.tripId);
     final value = ref.watch(provider);
+    // Chuyến đã bị xoá ở nơi khác: Thử lại sẽ 404 mãi, nên báo và về danh sách (BUG-029 AC-4).
+    ref.listen(provider, (_, next) {
+      final error = next.error;
+      if (error is ApiFailure && error.code == 'TRIP_NOT_FOUND') {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.tripNotFound)));
+        Navigator.of(context).pop();
+      }
+    });
     final planning = value.value?.planning;
     // Chuyến đã được chọn ở nơi khác hoặc hết phương án chờ: đọc lịch từ máy chủ như thường.
     if (value.hasValue && !(planning != null && planning.jobStatus == 'succeeded' && planning.optionsPending)) {
       return ItineraryScreen.server(tripId: widget.tripId, title: widget.title);
     }
     if (value.hasValue) {
-      return OptionsScreen(job: _jobFor(value.requireValue, planning!));
+      // Khoá theo `jobId`: lượt khác thì State cũ không được giữ, vì RD-62 chỉ nghe phương án một lần ở `initState`.
+      return OptionsScreen(key: ValueKey(planning!.jobId), job: _jobFor(value.requireValue, planning));
     }
     return Scaffold(
       appBar: AppBar(title: Text(widget.title ?? '')),

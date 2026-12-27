@@ -1,4 +1,4 @@
-// BUG-029 · AC-1..AC-3, AC-6: chạm dòng chuyến còn phương án chờ chọn thì mở lại RD-62 từ máy chủ,
+// BUG-029 · AC-1, AC-2, AC-4, AC-5, AC-6 (AC-3 xem BUG-029.md: nhánh phiên không chạy với dòng lấy từ backend): chạm dòng chuyến còn phương án chờ chọn thì mở lại RD-62 từ máy chủ,
 // không rơi về "Chưa có lịch trình" khi phiên không còn `AppState.results`.
 
 import 'dart:async';
@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/bootstrap.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/network/api_client.dart';
@@ -20,6 +21,7 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary_options/domain/plan_options_repository.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/options_screen.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_options_controller.dart';
@@ -27,6 +29,8 @@ import 'package:travel_connect/features/trip_create/domain/trip_detail.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_edit_repository.dart';
 import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
+
+final _vi = lookupAppLocalizations(const Locale('vi'));
 
 const _tripId = '01900000-0000-7000-8000-0000000b0001';
 const _jobId = '01900000-0000-7000-8000-0000000c0001';
@@ -95,6 +99,7 @@ class _FakeDetail implements TripEditRepository {
 
 class _FakeOptions implements PlanOptionsRepository {
   final listed = <String>[];
+  final selects = <({String tripId, String jobId, String optionId})>[];
   @override
   Future<Result<List<PlanOption>>> list(String jobId) async {
     listed.add(jobId);
@@ -134,7 +139,10 @@ class _FakeOptions implements PlanOptionsRepository {
     required String jobId,
     required String optionId,
     required String idempotencyKey,
-  }) => throw UnimplementedError();
+  }) async {
+    selects.add((tripId: tripId, jobId: jobId, optionId: optionId));
+    return const Ok(null);
+  }
 }
 
 Future<({_FakeDetail detail, _FakeOptions options})> _pump(
@@ -232,6 +240,102 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(OptionsScreen), findsNothing);
+    expect(fakes.options.listed, isEmpty);
+  });
+
+  testWidgets(
+    'AC-2: mất mạng khi đọc chi tiết chuyến thì báo mất mạng và có Thử lại, không rơi về "Chưa có lịch trình"',
+    (tester) async {
+      await _pump(
+        tester,
+        row: _row(hasItinerary: false, planning: _pending),
+        detail: () => throw StateError('không dùng'),
+        detailReplies: [() => const Err(OfflineFailure())],
+      );
+
+      await tester.tap(find.byKey(const ValueKey(_tripId)));
+      await tester.pumpAndSettle();
+
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+      expect(find.text('Thử lại'), findsOneWidget);
+      expect(find.text(L10n.tripIdle), findsNothing);
+    },
+  );
+
+  testWidgets('AC-4: chuyến đã bị xoá ở nơi khác (TRIP_NOT_FOUND) thì báo và về danh sách, không Thử lại mãi', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      row: _row(hasItinerary: false, planning: _pending),
+      detail: () => throw StateError('không dùng'),
+      detailReplies: [() => const Err(ApiFailure(code: 'TRIP_NOT_FOUND'))],
+    );
+
+    await tester.tap(find.byKey(const ValueKey(_tripId)));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_vi.tripNotFound), findsOneWidget);
+    expect(find.byType(TripsScreen), findsOneWidget);
+    expect(find.text('Thử lại'), findsNothing);
+    expect(find.byType(OptionsScreen), findsNothing);
+  });
+
+  testWidgets('AC-5: chọn từ RD-62 vừa mở lại gửi đúng chuyến và lượt, rồi mở lịch đọc từ máy chủ', (tester) async {
+    final fakes = await _pump(
+      tester,
+      row: _row(hasItinerary: false, planning: _pending),
+      detail: () => _detail(
+        hasItinerary: false,
+        planning: const TripPlanning(jobId: _jobId, jobStatus: 'succeeded', optionsPending: true),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey(_tripId)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(L10n.optionsChoose).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text(L10n.optionsChoose)));
+    await tester.pumpAndSettle();
+
+    expect(fakes.options.selects, [(tripId: _tripId, jobId: _jobId, optionId: 'o-1')]);
+    expect(find.byType(OptionsScreen), findsNothing);
+    expect(find.byType(ItineraryScreen), findsOneWidget);
+  });
+
+  testWidgets('AC-6: máy chủ đã hết phương án chờ chọn lúc mở (chọn ở nơi khác) thì mở lịch, không đọc phương án', (
+    tester,
+  ) async {
+    final fakes = await _pump(
+      tester,
+      row: _row(hasItinerary: false, planning: _pending),
+      detail: () => _detail(hasItinerary: true),
+    );
+
+    await tester.tap(find.byKey(const ValueKey(_tripId)));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OptionsScreen), findsNothing);
+    expect(find.byType(ItineraryScreen), findsOneWidget);
+    expect(fakes.options.listed, isEmpty);
+  });
+
+  testWidgets('AC-6: dòng có planning nhưng optionsPending=false mở lịch, không đọc chi tiết chuyến', (tester) async {
+    final fakes = await _pump(
+      tester,
+      row: _row(
+        hasItinerary: true,
+        planning: const {'jobId': _jobId, 'jobStatus': 'succeeded', 'optionsPending': false},
+      ),
+      detail: () => throw StateError('không dùng'),
+    );
+
+    await tester.tap(find.byKey(const ValueKey(_tripId)));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ItineraryScreen), findsOneWidget);
+    expect(find.byType(OptionsScreen), findsNothing);
+    expect(fakes.detail.fetches, 0);
     expect(fakes.options.listed, isEmpty);
   });
 }
