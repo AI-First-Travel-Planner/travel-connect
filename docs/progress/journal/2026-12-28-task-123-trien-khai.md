@@ -46,4 +46,8 @@ Tiếp theo `2026-12-27-task-123-toi-uu-lich-trinh.md` (phiếu, duyệt, ghim s
 - Phát hiện 2: rời RD-65 đọc lại lịch theo việc controller còn bản nháp chưa rõ (`hasUnclear`), không theo snackbar còn hiện. Ca `(R2-2)`.
 - Phát hiện 3: lần quay lại bị chặn không xoá tham chiếu snackbar nữa. Sửa một dòng, chưa có ca riêng (cần `save` trả `null` giữa chừng).
 - Phát hiện 4: Hoàn tác `422` có câu field trống thì hiện câu chung. Ca `(R2-4)`.
-- Phát hiện 5: ghi nhận, các vòng sửa sau tách test riêng không bắt buộc cho phần sửa review trong cùng phiếu.
+- Phát hiện 5: phần sửa sau review (6ef8f91, f5b3faa) gộp test và code vào commit `feat(`, chưa tách `test(` riêng như hard rule #2 cho cỡ L. Ghi nhận, không phải tiền lệ; test vẫn viết trước và thấy đỏ.
+
+## Review lần 3 (`d29bd9b..f5b3faa`): APPROVE
+
+- Còn một ca Thấp, để nguyên: lần áp dụng đầu đã vào nhưng mất phản hồi, người dùng đổi sang tập ngày khác, lần gửi này cũng chưa rõ, rồi "Thử lại" gặp `409` ⇒ bản nháp đang giữ là bản mới, không khớp, báo "sửa ở thiết bị khác", không có Hoàn tác. Cần hỏng mạng hai lần liên tiếp; fixture chỉ có một ngày `changed` nên chưa có ca. Hỏi cùng câu xác nhận trên PR.
