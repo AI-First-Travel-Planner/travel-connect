@@ -491,4 +491,11 @@ class RenderCalloutShift extends RenderShiftedBox {
     paintShift = shift;
     context.paintChild(child, offset + Offset(shift, 0));
   }
+
+  /// Báo cho `localToGlobal` của con (và test) biết con được vẽ lệch `paintShift`.
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    super.applyPaintTransform(child, transform);
+    transform.translateByDouble(paintShift, 0, 0, 1);
+  }
 }

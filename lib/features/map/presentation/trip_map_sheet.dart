@@ -19,11 +19,12 @@ class TripMapEntry {
 }
 
 /// Hàng hai nút cuối tấm: khoảng cách trên cộng chiều cao nút. Nút cao 56dp khi nhãn một dòng (đệm 12 mỗi bên);
-/// từ cỡ chữ 115% trở lên nhãn "Xem chi tiết" xuống hai dòng nên nút cao hơn (rule 04: 130% không vỡ).
+/// từ cỡ chữ 115% trở lên nhãn "Xem chi tiết" xuống hai dòng, từ 200% xuống ba dòng, nên nút cao hơn (rule 04: 130% không vỡ).
+/// Một dòng nhãn cao 20 theo `AppTypography.label`, đệm trên và dưới 12.
 double _buttonRowHeight(BuildContext context) {
   final scale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
-  final lines = scale >= 1.15 ? 2 : 1;
-  final button = 24 + 22 * scale * lines;
+  final lines = scale >= 2 ? 3 : (scale >= 1.15 ? 2 : 1);
+  final button = 24 + 20 * scale * lines;
   return AppSpace.s3 + (button < 56 ? 56 : button);
 }
 

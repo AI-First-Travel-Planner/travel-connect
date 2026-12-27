@@ -23,7 +23,7 @@ const _singlePointSpan = 0.003;
 
 LatLng _toLatLng(MapLatLng p) => LatLng(p.lat, p.lng);
 
-/// Một nét vẽ của tuyến: nét viền rộng nằm dưới, nét màu ngày nằm trên (TASK-143 FR-T142-4).
+/// Một nét vẽ của tuyến: nét viền rộng nằm dưới, nét màu ngày nằm trên (TASK-143 FR-T143-4).
 @immutable
 class RouteStroke {
   const RouteStroke({required this.points, required this.color, required this.width});

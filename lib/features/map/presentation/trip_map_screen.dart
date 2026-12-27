@@ -24,7 +24,7 @@ const double _barHeight = 56;
 const double _tabsHeight = 48;
 const double _gap = AppSpace.s2;
 
-/// Chỗ chừa phía trên ghim đang chọn cho thẻ nổi (TASK-143 FR-T142-6).
+/// Chỗ chừa phía trên ghim đang chọn cho thẻ nổi (TASK-143 FR-T143-6).
 const double _calloutRoom = 70;
 
 /// RD-56 · Bản đồ chuyến đi (FR-ATP-40, 41). Đọc lịch đã lưu trên máy chủ; mọi quy tắc nhà cung cấp bản đồ ở TASK-031.
@@ -388,9 +388,11 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
   }
 }
 
-/// Hai phần đầu của một địa chỉ ngăn bằng dấu phẩy; không có dấu phẩy thì giữ nguyên.
-String _firstTwoParts(String text) =>
-    text.split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).take(2).join(', ');
+/// Hai phần đầu của một địa chỉ ngăn bằng dấu phẩy; không có dấu phẩy thì giữ nguyên; rỗng thì `null` (không vẽ thẻ).
+String? _firstTwoParts(String text) {
+  final parts = text.split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).take(2);
+  return parts.isEmpty ? null : parts.join(', ');
+}
 
 class _View {
   const _View({required this.days, required this.entries, required this.index, required this.all});

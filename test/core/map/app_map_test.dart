@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
+import 'package:travel_connect/core/design_system/tokens/app_dimens.dart';
 import 'package:travel_connect/core/map/app_map.dart';
 import 'package:travel_connect/core/map/map_probe.dart';
 import 'package:travel_connect/core/map/vietmap_app_map.dart' show buildRoutePolylines;
@@ -468,8 +469,11 @@ void main() {
 
       final card = find.byType(MapPinCallout);
       expect(card, findsOneWidget);
-      expect(find.ancestor(of: card, matching: find.byWidgetPredicate((w) => w is IgnorePointer && w.ignoring)), findsWidgets);
-      expect(find.ancestor(of: card, matching: find.byType(ExcludeSemantics)), findsWidgets);
+      // Chỉ xét phần nằm trong ghim: thẻ nằm trong một IgnorePointer(ignoring) và một ExcludeSemantics của chính ghim.
+      final ignoring = find.descendant(of: find.byType(MapPinMarker), matching: find.byWidgetPredicate((w) => w is IgnorePointer && w.ignoring));
+      expect(find.descendant(of: ignoring, matching: card), findsOneWidget);
+      final excluded = find.descendant(of: find.byType(MapPinMarker), matching: find.byType(ExcludeSemantics));
+      expect(find.descendant(of: excluded, matching: card), findsOneWidget);
 
       // Nhãn ghim giữ nguyên (TC-54 của TASK-031), không lẫn chữ của thẻ.
       final pinNode = find.bySemanticsLabel(RegExp('Điểm 1'));
@@ -529,12 +533,13 @@ void main() {
         final pinRect = tester.getRect(find.byType(MapPinMarker));
         expect(pinRect.left, left, reason: 'ghim không dịch');
 
+        // Hình chữ nhật của nội dung thẻ sau khi dịch (applyPaintTransform), không dùng giá trị do mã tự báo.
         final render = tester.renderObject<RenderCalloutShift>(find.byType(MapPinCallout));
-        final laid = tester.getRect(find.byType(MapPinCallout));
-        final painted = laid.shift(Offset(render.paintShift, 0));
-        expect(painted.left, greaterThanOrEqualTo(0));
-        expect(painted.right, lessThanOrEqualTo(360));
-        expect(laid.width, lessThanOrEqualTo(360 * 0.7 + 0.5), reason: 'thẻ tối đa 70% bề ngang');
+        final painted = tester.getRect(find.descendant(of: find.byType(MapPinCallout), matching: find.byType(DecoratedBox)).first);
+        expect(render.paintShift, isNot(0), reason: 'ghim sát mép nên thẻ phải dịch');
+        expect(painted.left, greaterThanOrEqualTo(AppSpace.s2 - 0.5), reason: 'cách mép trái ít nhất lề: $painted');
+        expect(painted.right, lessThanOrEqualTo(360 - AppSpace.s2 + 0.5), reason: 'cách mép phải ít nhất lề: $painted');
+        expect(tester.getSize(find.byType(MapPinCallout)).width, lessThanOrEqualTo(360 * 0.7 + 0.5), reason: 'thẻ tối đa 70% bề ngang');
         final title = tester.widget<Text>(find.text(longName));
         expect(title.maxLines, 2);
         expect(title.overflow, TextOverflow.ellipsis);
@@ -546,7 +551,7 @@ void main() {
       await pumpMarker(tester, selected);
       final render = tester.renderObject<RenderCalloutShift>(find.byType(MapPinCallout));
       expect(render.paintShift, 0);
-      final card = tester.getRect(find.byType(MapPinCallout));
+      final card = tester.getRect(find.descendant(of: find.byType(MapPinCallout), matching: find.byType(DecoratedBox)).first);
       expect(card.center.dx, closeTo(tester.getCenter(find.byType(MapPinMarker)).dx, 0.5));
       expect(card.bottom, lessThanOrEqualTo(tester.getRect(find.byType(MapPinMarker)).top + 8), reason: 'thẻ nằm trên ghim');
     });

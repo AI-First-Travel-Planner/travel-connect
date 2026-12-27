@@ -64,7 +64,8 @@ class _Env {
   List<String> get pinLabels => [for (final p in map.args!.pins) p.label];
 }
 
-Widget _app(_Env env, Widget home, {List<Override> extra = const [], bool dark = false, double textScale = 1}) => ProviderScope(
+/// [textScale] vắng thì giữ cỡ chữ của nền thử (để TC-28 cũ đặt được qua `textScaleFactorTestValue`).
+Widget _app(_Env env, Widget home, {List<Override> extra = const [], bool dark = false, double? textScale}) => ProviderScope(
   retry: (_, _) => null,
   overrides: [...env.overrides, ...extra],
   child: MaterialApp(
@@ -74,8 +75,10 @@ Widget _app(_Env env, Widget home, {List<Override> extra = const [], bool dark =
     locale: const Locale('vi'),
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
-    builder: (context, child) =>
-        MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)), child: child!),
+    builder: textScale == null
+        ? null
+        : (context, child) =>
+              MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)), child: child!),
     home: home,
   ),
 );
@@ -104,7 +107,7 @@ Future<void> _open(
   String? activityId,
   bool styleLoaded = true,
   bool dark = false,
-  double textScale = 1,
+  double? textScale,
 }) async {
   _phone(tester);
   // App đặt bảng màu theo công tắc trước khi dựng (lib/app/app.dart).
@@ -812,10 +815,10 @@ void main() {
       expect(controller.ensureInsets.single.bottom, base.bottom);
     });
 
-    for (final dark in [false, true]) {
-      testWidgets('TC-12 cỡ chữ 130% (${dark ? 'tối' : 'sáng'}): không tràn, hai nút đủ chữ', (tester) async {
+    for (final (dark, scale) in [(false, 1.15), (false, 1.3), (true, 1.3), (false, 2.0)]) {
+      testWidgets('TC-12 cỡ chữ ${(scale * 100).round()}% (${dark ? 'tối' : 'sáng'}): không tràn, hai nút đủ chữ', (tester) async {
         final env = _Env();
-        await _open(tester, env, dark: dark, textScale: 1.3);
+        await _open(tester, env, dark: dark, textScale: scale);
 
         expect(tester.takeException(), isNull);
         expect(find.widgetWithText(AppButton, 'Xem chi tiết'), findsOneWidget);
@@ -844,6 +847,8 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(env.map.args!.dark, isTrue);
+        final material = tester.widget<Material>(find.descendant(of: _sheet, matching: find.byType(Material)).first);
+        expect(material.color, AppColorPalette.dark.surface, reason: 'tấm dưới dùng nền bản tối');
         switch (scenario) {
           case TripMapScenario.error:
             expect(_inSheet(find.text(_vi.stateErrorMessage)), findsOneWidget);
@@ -856,6 +861,28 @@ void main() {
         }
       });
     }
+
+    testWidgets('TC-11 màn: đổi công tắc tối khi đang mở → dựng lại bản đồ, giữ ngày và nơi đang chọn, fitAll một lần', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+      await _tapTooltip(tester, 'Nơi sau');
+      expect(find.text('2/4 · Lịch trình'), findsOneWidget);
+      final selectedBefore = env.map.args!.pins.firstWhere((p) => p.selected).id;
+      final fitsBefore = env.map.controller.fitAllCalls.length;
+      final mountsBefore = env.map.mounts;
+
+      AppColors.apply(Brightness.dark);
+      await tester.pumpWidget(_app(env, _screen(env, date: _day1), dark: true));
+      await tester.pumpAndSettle();
+      expect(env.map.mounts, mountsBefore + 1, reason: 'bản đồ dựng lại với kiểu mới');
+      expect(env.map.args!.dark, isTrue);
+      env.map.styleLoaded();
+      await tester.pumpAndSettle();
+
+      expect(find.text('2/4 · Lịch trình'), findsOneWidget, reason: 'nơi đang chọn giữ nguyên');
+      expect(env.map.args!.pins.firstWhere((p) => p.selected).id, selectedBefore);
+      expect(env.map.controller.fitAllCalls, hasLength(fitsBefore + 1));
+    });
 
     testWidgets('TC-13 bản tối, đang tải quá 300 ms: khung xương trong tấm dưới', (tester) async {
       final env = _Env(repo: FakeTripMapRepository(delay: const Duration(seconds: 2)));
