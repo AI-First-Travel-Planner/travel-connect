@@ -1,6 +1,6 @@
 # Dashboard nối API
 
-Trang HTML một file để chọn việc nối API tiếp theo. Có 6 trang: tổng quan, bảng việc, 41 màn, route staging, mã F, chờ backend. Bấm vào một dòng để mở chi tiết, bấm `/` để tìm.
+Trang HTML một file để chọn việc nối API tiếp theo. Có 7 trang: tổng quan, bảng việc, phiếu và bug, 41 màn, route staging, mã F, chờ backend. Bấm vào một dòng để mở chi tiết, bấm `/` để tìm.
 
 ## Chạy
 
@@ -18,6 +18,7 @@ Mặc định:
 | Cờ | Dùng khi |
 |---|---|
 | `--open` | Sinh xong mở trình duyệt |
+| `--check` | Kiểm trước khi mở PR (rule 13): thoát mã 1 nếu phần ghi tay chưa theo kịp phiếu, git, BLOCKERS |
 | `--api-docs <url\|file>` | Dùng URL hoặc file JSON khác, vd `build/dashboard/api-docs.json` khi không có mạng |
 | `--root <thư mục>` | Quét `lib/` và đọc `config/staging.json` ở thư mục khác, vd worktree của nhánh đang làm |
 | `--out <file>` | Ghi ra chỗ khác |
@@ -30,13 +31,16 @@ Test: `node --test scripts/dashboard/*.test.mjs`
 |---|---|
 | Danh sách route staging | `/v3/api-docs` (tự động) |
 | Route nào app đã gọi, route app gọi mà staging chưa có | Quét `lib/**/*_api.dart` (tự động) |
+| Danh sách phiếu, bug | Tiêu đề file ở `specs/afp-app/docs/specs/tasks/` và `docs/progress/bugs/` (tự động) |
+| Phiếu, bug đã vào main, đang làm | `git log` của `origin/main`, commit chưa merge và nhánh `feat/task-NNN`, `fix/bug-NNN` có trên máy (tự động) |
 | Mã F, đã xong hay chưa | `docs/progress/CHECKLIST-TINH-NANG.md` |
 | Màn, việc tiếp theo, chờ backend, câu hỏi, route dùng cho màn nào | `scripts/dashboard/data.mjs` (ghi tay) |
 
 Khi sinh trang, bộ sinh in cảnh báo (và hiện ở trang Tổng quan) nếu:
 
 - staging có route mới chưa có trong `ROUTE_USE`: thêm một dòng "METHOD đường dẫn" → màn, phiếu;
-- `ROUTE_USE` hoặc `JOBS` nhắc tới route mà staging không còn.
+- `ROUTE_USE` hoặc `JOBS` nhắc tới route mà staging không còn;
+- phiếu hoặc dòng BLOCKERS đang mở chưa có trên checklist hay `data.mjs`; việc trong `JOBS` đã vào `main` hết; `JOBS` nhắc số phiếu không có.
 
 ## Bộ quét nhận ra những gì
 

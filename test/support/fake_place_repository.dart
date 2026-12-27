@@ -12,6 +12,7 @@ PlaceInfo placeInfo({
   String name = 'Chùa Cầu',
   String? address = 'Nguyễn Thị Minh Khai, Hội An',
   PlaceCategory? category = PlaceCategory.landmark,
+  DiningCategory? diningCategory,
   PlaceCoordinates? coordinates = const PlaceCoordinates(lat: 15.877, lng: 108.326),
   List<String>? dishes,
   PlaceOpeningHours? openingHours,
@@ -26,6 +27,7 @@ PlaceInfo placeInfo({
   name: name,
   address: address,
   category: category,
+  diningCategory: diningCategory,
   coordinates: coordinates,
   dishes: dishes,
   openingHours: openingHours ?? everyDay(const [PlacePeriod('08:00', '17:00')]),
@@ -48,8 +50,14 @@ PlaceOpeningHours everyDay(List<PlacePeriod> periods) => PlaceOpeningHours(
   weekly: [for (var d = 1; d <= 7; d++) PlaceDayHours(dayOfWeek: d, isClosed: false, periods: periods)],
 );
 
-NearbyPlace nearby(String id, int distanceMeters, {String? name, PlaceKind kind = PlaceKind.attraction}) => NearbyPlace(
-  place: placeInfo(id: id, name: name ?? 'Nơi $id', kind: kind),
+NearbyPlace nearby(
+  String id,
+  int distanceMeters, {
+  String? name,
+  PlaceKind kind = PlaceKind.attraction,
+  DiningCategory? diningCategory,
+}) => NearbyPlace(
+  place: placeInfo(id: id, name: name ?? 'Nơi $id', kind: kind, diningCategory: diningCategory),
   distanceMeters: distanceMeters,
 );
 

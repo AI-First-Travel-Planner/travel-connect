@@ -54,3 +54,12 @@ ACK ghi ở `afp-ecosystem/progress/CASCADE-ALERTS.md`, commit `docs(ecosystem)`
 Sang chốt 27/12 "merge #163 giúp tôi rồi ghim spec". PR #163 đã merge, commit `c3098d2`. Ghim submodule `specs/` ở `c3098d2` trong commit `18c7708`, nhánh `app/docs/task-119-ghim-spec` (PR ghim spec). Lần ghim này kéo theo `place-api.md` v0.4.
 
 Bước sau: `/implement-task TASK-119` ở phiên riêng, sau khi PR ghim spec merge.
+
+## Triển khai (`/implement-task`, nhánh `app/feat/task-119`)
+- Test đỏ trước (`395c6b7`): cả bốn file test không nạp được vì thiếu `DiningCategory`, `PlaceDetail.phone`, `formatPlacePhone`.
+- Code: `DiningCategory` + `phone` ở domain, DTO, mapper (lạ hoặc sai `type` ⇒ `null`; `phone` cắt khoảng trắng); `formatPlacePhone` theo §6.2; nhãn và biểu tượng sáu loại; dòng "Điện thoại" kèm nút chép (`MergeSemantics` quanh chữ, nút đứng riêng); sáu hằng `AppIcons` mới; ba khoá ARB mới cùng nhánh `placeDetailKind`.
+- Mã sinh: `build_runner` đụng thêm 40 file ngoài phiếu chỉ vì khác đầu dòng, đã không đưa vào commit. Chỉ giữ `place_dto.*` và `l10n/gen`.
+- Kiểm: `flutter test test/features/place` 73/73 (50 ca TASK-114 giữ nguyên giá trị kỳ vọng, 23 ca mới) · `flutter analyze` sạch.
+- Quyết định khi code: `diningCategory` ở nơi không phải `dining` (sai contract) bị bỏ qua, theo `type` (§6.1). Không chạm manifest, không thêm package.
+- Review: APPROVE, không blocker. Sau review chỉnh `place_dto.g.dart` về 120 cột như bản cũ (diff còn 4 dòng). Giữ `semanticLabel` của icon chép vì thiếu nó thì nút không có nhãn đọc riêng (TC-T119-12).
+- Còn đỏ có sẵn ở `main`, ngoài phiếu: `test/core/debug_log/debug_log_kit_test.dart` (PR #127 đổi mặc định "Cả app" mà chưa sửa test này). Cần phiếu `fix(BUG-NNN)` riêng.

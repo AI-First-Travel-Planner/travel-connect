@@ -16,6 +16,9 @@ import '../../features/itinerary_options/data/remote_plan_options_repository.dar
 import '../../features/itinerary_options/data/remote_planner_repository.dart';
 import '../../features/itinerary_options/state/plan_job_controller.dart';
 import '../../features/itinerary_options/state/plan_options_controller.dart';
+import '../../features/map/data/remote_trip_map_repository.dart';
+import '../../features/map/data/trip_map_api.dart';
+import '../../features/map/data/trip_map_repository_provider.dart';
 import '../../features/place/data/place_api.dart';
 import '../../features/place/data/remote_place_repository.dart';
 import '../../features/place/state/place_detail_controller.dart';
@@ -46,7 +49,12 @@ import '../../features/trip_create/state/trip_submit_controller.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
+import '../shared/community/data/comment_api.dart';
+import '../shared/community/data/feed_api.dart';
 import '../shared/community/data/mock_community_repository.dart';
+import '../shared/community/data/remote_comment_repository.dart';
+import '../shared/community/data/remote_feed_repository.dart';
+import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
 import '../shared/destinations/data/destination_api.dart';
 import '../shared/destinations/data/remote_destination_catalog_repository.dart';
@@ -205,7 +213,13 @@ final _placeSearchOverride = placeSearchRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
 );
 
-/// Cộng đồng (RD-60, 09, 08, 10) dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
+/// Bản đồ chuyến đi (RD-56) đọc `GET …/itinerary/map` và `GET …/itinerary` ở mọi bản (TASK-086).
+final _tripMapOverride = tripMapRepositoryProvider.overrideWith(
+  (ref) => RemoteTripMapRepository(api: TripMapApi(ref.watch(apiClientProvider))),
+);
+
+/// Cộng đồng (RD-60, 09, 08, 10): bảng tin, thích, lưu (TASK-109) và bình luận (TASK-110) đọc `travel-backend`;
+/// ba cổng còn lại dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
 /// `ref.watch(_communityMock)` bằng repository thật của cổng đó, năm cổng đổi riêng được (TASK-109→113). Repository thật
 /// cũng phải `ref.watch(communitySessionProvider)` để hết phiên thì ra bản mới (TASK-108 §6.5).
 final _communityMock = Provider((ref) {
@@ -213,9 +227,16 @@ final _communityMock = Provider((ref) {
   return MockCommunityRepository();
 });
 final _communityOverrides = <Override>[
-  feedRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  feedRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    final client = ref.watch(apiClientProvider);
+    return RemoteFeedRepository(feed: FeedApi(client), trips: SharedTripApi(client));
+  }),
   peopleRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
-  commentRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  commentRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    return RemoteCommentRepository(CommentApi(ref.watch(apiClientProvider)));
+  }),
   safetyRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
   sharedTripRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
   communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
@@ -236,6 +257,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
+      _tripMapOverride,
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,
@@ -261,6 +283,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
+      _tripMapOverride,
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,

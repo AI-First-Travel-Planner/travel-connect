@@ -4,6 +4,7 @@ import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../data/itinerary_repository_provider.dart';
 import '../domain/itinerary.dart';
+import '../domain/itinerary_repository.dart';
 import '../domain/itinerary_save.dart';
 
 /// Lịch đã lưu của một chuyến trên máy chủ cho RD-63 (TASK-051 FR-T051-2). Lỗi ném nguyên `Failure` để màn
@@ -33,12 +34,17 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   var _saving = false;
   Future<Result<Itinerary>>? _reading;
 
+  /// Lịch trong phản hồi của lần ghi thành công gần nhất trên máy này.
+  Itinerary? _lastWrite;
+
   @override
   Future<Itinerary> build() async {
     final repository = ref.watch(itineraryRepositoryProvider);
     final unclear = ref.read(unclearSavesProvider(tripId).notifier);
+    final written = _lastWrite;
     switch (await repository.load(tripId)) {
-      case Ok(:final value):
+      case Ok(value: final loaded):
+        final value = _newest(loaded, written);
         // Mở lại mà thấy lần lưu chưa rõ đã vào thì RD-63 báo một lần.
         if (ref.mounted) unclear.reconcile(value);
         return value;
@@ -54,17 +60,31 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   Future<Result<Itinerary>> _read() async {
     final repository = ref.read(itineraryRepositoryProvider);
     final unclear = ref.read(unclearSavesProvider(tripId).notifier);
+    final written = _lastWrite;
     final result = await repository.load(tripId);
     if (!ref.mounted) return result;
     switch (result) {
-      case Ok(:final value):
+      case Ok(value: final loaded):
+        final value = _newest(loaded, written);
         unclear.reconcile(value);
         state = AsyncData(value);
+        return Ok(value);
       case Err(:final failure):
         if (isItineraryGone(failure)) state = AsyncError(failure, StackTrace.current);
     }
     return result;
   }
+
+  /// Có lần lưu xong trong lúc đọc ([written] là lần ghi cuối khi bắt đầu đọc) mà [loaded] cũ hơn thì giữ lịch vừa
+  /// lưu (TASK-120 §6 luật 9). Không có lần lưu xen giữa thì tin máy chủ, kể cả `version` nhỏ hơn: lịch có thể
+  /// vừa được dựng lại.
+  Itinerary _newest(Itinerary loaded, Itinerary? written) {
+    final last = _lastWrite;
+    return last != null && !identical(last, written) && loaded.version < last.version ? last : loaded;
+  }
+
+  /// Máy này đã ghi thành công một lần khác sau [after]: bản hoàn tác của [after] không còn dùng được.
+  bool hasWrittenSince(Itinerary after) => (_lastWrite?.version ?? 0) > after.version;
 
   /// Gửi [draft] bằng `PUT`; xong thì state là lịch trong phản hồi. Đang lưu dở thì lần gọi này bị bỏ qua (`null`).
   ///
@@ -78,6 +98,17 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   Future<Result<Itinerary>?> addCustom(CustomActivityRequest request, String idempotencyKey, {UnclearSave? unclear}) =>
       _write(() => ref.read(customActivityRepositoryProvider).add(tripId, request, idempotencyKey), unclear);
 
+  /// Đặt hoặc bỏ cố định bằng `PATCH` (TASK-120 FR-T120-3), dùng chung chốt "đang lưu" để không tự gây `409`.
+  Future<Result<Itinerary>?> setPinned(String activityId, bool isPinned, int version) => _write(() async {
+    final result = await ref
+        .read(itineraryRepositoryProvider)
+        .updateActivity(tripId, activityId, ActivityPatch(version: version, isPinned: isPinned));
+    return switch (result) {
+      Ok(:final value) => Ok(value.itinerary),
+      Err(:final failure) => Err(failure),
+    };
+  }, null);
+
   Future<Result<Itinerary>?> _write(Future<Result<Itinerary>> Function() send, UnclearSave? unclear) async {
     if (_saving) return null;
     _saving = true;
@@ -89,6 +120,7 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
       final result = await send();
       switch (result) {
         case Ok(:final value):
+          _lastWrite = value;
           if (records.session == session) records.clear();
           if (ref.mounted) state = AsyncData(value);
         case Err(:final failure):

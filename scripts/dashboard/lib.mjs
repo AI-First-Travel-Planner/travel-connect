@@ -109,3 +109,64 @@ export function parseChecklist(md) {
   }
   return out;
 }
+
+const pad3 = (n) => String(n).padStart(3, '0');
+
+/** Mã TASK, BUG trong một đoạn chữ: hiểu `TASK-011, 103`, `TASK-031 → 086` và khoảng `TASK-089 đến 094`. */
+export function workIds(s) {
+  const out = [];
+  for (const m of String(s).matchAll(/(TASK|BUG)-(\d{3})(?!\d)((?:\s*(?:,|→|đến)\s*(?:\1-)?\d{3}(?!\d))*)/g)) {
+    let last = Number(m[2]);
+    out.push(`${m[1]}-${m[2]}`);
+    for (const t of m[3].matchAll(/(,|→|đến)\s*(?:(?:TASK|BUG)-)?(\d{3})/g)) {
+      const n = Number(t[2]);
+      if (t[1] === 'đến') for (let i = last + 1; i < n; i++) out.push(`${m[1]}-${pad3(i)}`);
+      out.push(`${m[1]}-${pad3(n)}`);
+      last = n;
+    }
+  }
+  return [...new Set(out)];
+}
+
+/** Việc mà một dòng commit hoặc tiêu đề PR giao: `feat(TASK-…)` và `fix(BUG-…)`. */
+export function workOfCommit(line) {
+  const m = line.trim().match(/^(?:\(\w+\)\s*)?(feat|fix)\(([^)]*)\)/);
+  if (!m) return [];
+  return workIds(m[2]).filter((id) => id.startsWith(m[1] === 'feat' ? 'TASK' : 'BUG'));
+}
+
+/** Trạng thái từng phiếu, bug lấy từ git: `done` đã vào main · `wip` có commit hoặc nhánh code chưa merge · `todo` mới có phiếu. */
+export function buildWork({ tickets, merged, unmerged, branches }) {
+  const done = new Set(merged.flatMap(workOfCommit));
+  const wip = new Set(unmerged.flatMap(workOfCommit));
+  for (const b of branches) {
+    const m = b.match(/\/(?:feat\/task|fix\/bug)-(\d{3})(?!\d)/);
+    if (m) wip.add(`${b.includes('/fix/') ? 'BUG' : 'TASK'}-${m[1]}`);
+  }
+  const uniq = (re, s) => [...new Set(s.match(re) ?? [])];
+  return tickets
+    .map(({ id, title }) => {
+      const name = title.replace(/^#\s*/, '').replace(id, '').replace(/^[\s:—-]+/, '').trim();
+      return { id, name, st: done.has(id) ? 'done' : wip.has(id) ? 'wip' : 'todo', rd: uniq(/RD-\d+/g, name), f: uniq(/F-\d{2}/g, name) };
+    })
+    .sort((a, b) => b.id.slice(0, 1).localeCompare(a.id.slice(0, 1)) || a.id.localeCompare(b.id));
+}
+
+/** Mã các dòng còn mở trong bảng BLOCKERS.md. */
+export const openBlockers = (md) =>
+  md.split(/\r?\n/).filter((l) => /^\|\s*B-\d+/.test(l) && !/\|\s*Đóng[^|]*\|\s*$/.test(l)).map((l) => l.match(/B-\d+/)[0]);
+
+/** Chỗ phần ghi tay ([text]: checklist và data.mjs) chưa theo kịp phiếu, git và BLOCKERS. */
+export function auditWork({ work, jobs, text, blockers }) {
+  const st = new Map(work.map((w) => [w.id, w.st]));
+  const noted = new Set(workIds(text));
+  const out = work.filter((w) => w.id.startsWith('TASK') && !noted.has(w.id)).map((w) => `${w.id} chưa có trên checklist hoặc data.mjs.`);
+  for (const j of jobs) {
+    const ids = workIds(j.task);
+    if (ids.length && ids.every((id) => st.get(id) === 'done')) out.push(`${j.id} "${j.t}" đã vào main hết (${ids.join(', ')}), gỡ khỏi JOBS và cập nhật màn, mã F.`);
+    for (const id of ids) if (!st.has(id)) out.push(`${j.id} "${j.t}" nhắc ${id} nhưng không có phiếu.`);
+  }
+  const has = new Set(text.match(/B-\d+/g) ?? []);
+  for (const b of blockers) if (!has.has(b)) out.push(`${b} đang mở ở BLOCKERS.md nhưng chưa có trên checklist hoặc data.mjs.`);
+  return out;
+}

@@ -1,5 +1,6 @@
 # Tổng hợp nối API — FL, màn, backend staging
 
+> **Bản chụp 27/12/2026, không cập nhật nữa.** Nơi theo dõi duy nhất là dashboard: `node scripts/dashboard/build.mjs --open` (rule 13).
 > Lập 27/12/2026. Dùng để chọn việc nối API tiếp theo.
 > Nguồn:
 > - Backend: `GET /v3/api-docs` của staging (`config/staging.json`) lấy ngày 27/12, có **94 route**.

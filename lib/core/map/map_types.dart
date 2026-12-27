@@ -1,0 +1,126 @@
+import 'package:flutter/foundation.dart';
+
+/// Toạ độ trong seam bản đồ. Thuần Dart, không phụ thuộc SDK (rule 03 luật 4).
+@immutable
+class MapLatLng {
+  const MapLatLng(this.lat, this.lng);
+
+  final double lat;
+  final double lng;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MapLatLng && other.lat == lat && other.lng == lng;
+
+  @override
+  int get hashCode => Object.hash(lat, lng);
+}
+
+/// Một ghim đánh số. `colorIndex` chọn màu ngày trong `AppColors.mapDay`, lặp theo độ dài danh sách.
+@immutable
+class MapPin {
+  const MapPin({
+    required this.id,
+    required this.position,
+    required this.label,
+    required this.title,
+    required this.colorIndex,
+    this.selected = false,
+  });
+
+  final String id;
+  final MapLatLng position;
+  final String label;
+  final String title;
+  final int colorIndex;
+  final bool selected;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MapPin &&
+      other.id == id &&
+      other.position == position &&
+      other.label == label &&
+      other.title == title &&
+      other.colorIndex == colorIndex &&
+      other.selected == selected;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, position, label, title, colorIndex, selected);
+}
+
+/// Một tuyến nối các điểm, nét liền cùng màu ngày.
+@immutable
+class MapRoute {
+  const MapRoute({
+    required this.id,
+    required this.points,
+    required this.colorIndex,
+  });
+
+  final String id;
+  final List<MapLatLng> points;
+  final int colorIndex;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MapRoute &&
+      other.id == id &&
+      other.colorIndex == colorIndex &&
+      listEquals(other.points, points);
+
+  @override
+  int get hashCode => Object.hash(id, colorIndex, Object.hashAll(points));
+}
+
+/// Vùng bản đồ bị tấm hoặc thanh phía trên che, đơn vị dp.
+@immutable
+class MapInsets {
+  const MapInsets({this.top = 0, this.bottom = 0});
+
+  static const zero = MapInsets();
+
+  final double top;
+  final double bottom;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MapInsets && other.top == top && other.bottom == bottom;
+
+  @override
+  int get hashCode => Object.hash(top, bottom);
+}
+
+/// Giải mã Encoded Polyline Algorithm, độ chính xác 1e-5 (`route-api.md` §3.1), thứ tự lat rồi lng.
+/// Chuỗi rỗng trả danh sách rỗng; chuỗi hỏng ném [FormatException].
+List<MapLatLng> decodePolyline5(String encoded) {
+  final points = <MapLatLng>[];
+  var index = 0;
+  var lat = 0;
+  var lng = 0;
+
+  int next() {
+    var shift = 0;
+    var value = 0;
+    while (true) {
+      if (index >= encoded.length) {
+        throw const FormatException('Chuỗi polyline bị cụt');
+      }
+      final b = encoded.codeUnitAt(index++) - 63;
+      if (b < 0) {
+        throw const FormatException('Ký tự ngoài bảng polyline');
+      }
+      value |= (b & 0x1f) << shift;
+      shift += 5;
+      if (b < 0x20) return value.isOdd ? ~(value >> 1) : value >> 1;
+    }
+  }
+
+  while (index < encoded.length) {
+    lat += next();
+    lng += next();
+    points.add(MapLatLng(lat / 1e5, lng / 1e5));
+  }
+  return points;
+}

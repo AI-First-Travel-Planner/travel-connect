@@ -3,7 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'place_dto.freezed.dart';
 part 'place_dto.g.dart';
 
-// `place-api.md` v0.3 §3, chỉ khai field RD-06 dùng (TASK-114 §5). Field lạ bỏ qua; enum đọc dạng chuỗi,
+// `place-api.md` v0.4 §3, chỉ khai field RD-06 dùng (TASK-114 §5, TASK-119 §5). Field lạ bỏ qua; enum đọc dạng chuỗi,
 // mapper kiểm ở biên.
 
 @freezed
@@ -14,6 +14,7 @@ abstract class PlaceDto with _$PlaceDto {
     required String name,
     String? address,
     String? category,
+    String? diningCategory,
     CoordinatesDto? coordinates,
     List<String>? dishes,
     required OpeningHoursDto openingHours,
@@ -78,7 +79,8 @@ abstract class IntroductionDto with _$IntroductionDto {
 
 @freezed
 abstract class PlaceDetailDto with _$PlaceDetailDto {
-  const factory PlaceDetailDto({required PlaceDto place, IntroductionDto? introduction}) = _PlaceDetailDto;
+  const factory PlaceDetailDto({required PlaceDto place, IntroductionDto? introduction, String? phone}) =
+      _PlaceDetailDto;
   factory PlaceDetailDto.fromJson(Map<String, dynamic> json) => _$PlaceDetailDtoFromJson(json);
 }
 

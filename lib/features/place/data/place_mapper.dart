@@ -2,9 +2,9 @@ import '../domain/place_detail.dart';
 import 'dto/place_dto.dart';
 
 /// Đổi DTO sang domain. Enum `type`, `status`, `unit` lạ thì ném [FormatException]: sai hình dạng contract,
-/// `ApiClient` đổi thành `ServerFailure`. `category` lạ thì coi như `null` (`place-api.md` §3.1).
+/// `ApiClient` đổi thành `ServerFailure`. `category`, `diningCategory` lạ thì coi như `null` (`place-api.md` §3.1).
 PlaceDetail toPlaceDetail(PlaceDetailDto dto) =>
-    PlaceDetail(place: toPlaceInfo(dto.place), introduction: dto.introduction?.text);
+    PlaceDetail(place: toPlaceInfo(dto.place), introduction: dto.introduction?.text, phone: _phone(dto.phone));
 
 NearbyPlace toNearbyPlace(NearbyPlaceDto dto) =>
     NearbyPlace(place: toPlaceInfo(dto.place), distanceMeters: dto.distanceMeters);
@@ -15,6 +15,8 @@ PlaceInfo toPlaceInfo(PlaceDto dto) => PlaceInfo(
   name: dto.name,
   address: dto.address,
   category: _category(dto.category),
+  // Sai contract (`diningCategory` ở nơi không phải `dining`) thì theo `type`, bỏ qua loại quán (TASK-119 §6.1).
+  diningCategory: _kind(dto.type) == PlaceKind.dining ? _diningCategory(dto.diningCategory) : null,
   coordinates: switch (dto.coordinates) {
     final c? => PlaceCoordinates(lat: c.lat, lng: c.lng),
     null => null,
@@ -68,6 +70,22 @@ PlaceCategory? _category(String? value) => switch (value) {
   'landmark' => PlaceCategory.landmark,
   _ => null,
 };
+
+DiningCategory? _diningCategory(String? value) => switch (value) {
+  'restaurant' => DiningCategory.restaurant,
+  'cafe' => DiningCategory.cafe,
+  'street_food' => DiningCategory.streetFood,
+  'seafood' => DiningCategory.seafood,
+  'dessert_drinks' => DiningCategory.dessertDrinks,
+  'bar' => DiningCategory.bar,
+  _ => null,
+};
+
+/// Cắt khoảng trắng hai đầu; rỗng thì coi như không có số (TASK-119 FR-T119-1).
+String? _phone(String? value) {
+  final trimmed = value?.trim();
+  return trimmed == null || trimmed.isEmpty ? null : trimmed;
+}
 
 bool _known(String status) => switch (status) {
   'known' => true,

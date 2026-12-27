@@ -31,9 +31,29 @@ Ghi nhận: Sang chốt "duyệt, Q1 làm phiếu riêng, Q2 đồng ý, commit 
 - Q1: menu giữ lâu RD-63i làm phiếu riêng, cấp số lúc viết, sau khi TASK-120 merge.
 - Q2: đồng ý sửa giá trị kỳ vọng của TASK-051 TC-06 trong `test/features/itinerary/data/remote_itinerary_repository_test.dart`. Chỉ sửa ca patch chỉ có `isPinned`: ca này gọi `PATCH`, không còn trả `UnsupportedFailure`. Luật bị treo: hard rule #3 (`00-authority` §A, Type B do Sang nói ra), chỉ cho đúng ca này.
 
-## Còn chờ Sang
-- §11 Q3: nơi tự nhập đã xoá có khôi phục được qua `placeId` không. Đo bằng TC-14 khi làm phiếu.
+## Sang chốt §11 Q3 (27/12)
+- Ghi nhận: Sang chốt "Q3 không khôi phục được" → nơi tự nhập (`origin` `user_manual`, `user_pinned`) đã xoá không khôi phục qua `placeId`; giữ §6 luật 7 (snackbar "Đã xoá" không kèm Hoàn tác) và TC-10 như phiếu. Không treo luật nào, không đổi mã. TC-14 không cần đo câu này nữa.
 
 ## Đổi số phiếu 119 → 120 (27/12)
 
 Lúc commit spec thì thấy số TASK-119 đã dùng cho phiếu khác: "RD-06 hiện loại quán ăn và số điện thoại", travel-spec PR #163, đã merge, đang làm ở `app/feat/task-119`. Phiếu sửa hoạt động vì vậy đổi sang TASK-120. Chỉ đổi số, nội dung giữ nguyên. Mã FR đổi theo, từ `FR-T119-k` sang `FR-T120-k`.
+
+## Triển khai (27/12)
+- Cỡ L (luồng lịch trình, ngưỡng coverage 85%; đọc `place.origin` ngoài contract, §11 C). Nhánh `app/feat/task-120`, `specs/` ghim `269396a`.
+- `test(TASK-120)` đỏ trước (`5ad85e1`): test import `domain/start_time_suggestion.dart` chưa có nên không biên dịch. `feat(TASK-120)` xanh sau (`ab797b0`).
+- Trong `feat(` có sửa một dòng test của chính commit `test(`: `saved_itinerary_controller_test.dart:132` đổi `(undone! as Ok<ItineraryEdit>)` thành `... as Ok<ItineraryEdit>` vì bản cũ không biên dịch. Giá trị kỳ vọng (780, `isNull`, version 6) giữ nguyên.
+- Đính chính dòng "dùng `L10n.activityConflict`" ở mục quyết định: `409` không kèm `messageVi` thì dùng `L10n.itineraryChangedElsewhere` (đúng FR-T120-6 và mã). `L10n.activityConflict` chỉ còn ở test cũ của bản giả, nơi luôn có `messageVi`.
+- File ngoài §12: `activity_detail_sheets.dart` thêm `canReorder` (ẩn "Đưa lên trước", "Đưa xuống sau" trên lịch thật, AC-08); test mới `test/support/fake_server_itinerary.dart`; ledger `CHECKLIST-TINH-NANG.md`, `scripts/dashboard/data.mjs` (rule 13). Cùng lượt sửa dòng RD-56 và F-35 ở dashboard, checklist cho khớp TASK-031, 086 đã vào `main` (#114) và gắn B-26: phần ghi vết còn sót của TASK-031.
+- Gộp `origin/main` (`eb74b59`), không xung đột.
+
+## Kiểm
+- `flutter analyze` sạch. `flutter test --coverage --concurrency=4`: 2375 qua, 45 bỏ qua; toàn hệ 93,3%, tạo chuyến đi 96,4%, hồ sơ và xoá tài khoản 93,3%.
+- Coverage 4 file ở §8: `itinerary_save.dart` 100%, `activity_detail_controller.dart` 99,0%, `saved_itinerary_controller.dart` 100%, `remote_itinerary_repository.dart` 100%.
+- `node scripts/dashboard/build.mjs --check`: không cảnh báo.
+- TC-14 (staging): **chưa chạy**, bỏ qua vì máy này thiếu `STAGING_ID_TOKEN`, `STAGING_EDIT_TRIP_ID`. Q3 đã chốt ở trên nên TC-14 không cần đo nơi tự nhập.
+
+## Review: CHANGES REQUESTED, không có BLOCKER trong mã
+- MAJOR 1 (journal thiếu phần triển khai) và MINOR 1, 2: ghi ở hai mục trên.
+- MINOR 3: thêm `PlaceOrigin.unknown` (có Hoàn tác) và `userPinned` (không có) vào TC-10 (c). Thử đột biến coi `unknown` như nơi tự nhập thì ca đỏ, rồi khôi phục mã.
+- MINOR 4, để Sang biết, chưa sửa (đúng chữ FR-T120-5, AC-10): đổi chip thời lượng thì bản hoàn tác bị bỏ nhưng snackbar Hoàn tác cũ còn tới hết 5 giây, chạm không có gì; `expiresAt` tính từ lúc lưu xong, snackbar "Đã xoá" ở RD-63 hiện sau khi RD-57 đóng nên phần cuối có thể chạm mà không có gì.
+- MINOR 5: chưa có ca chữ 130% cho hộp cảnh báo và nút "Đổi sang {giờ}"; component cũ, rủi ro thấp, chưa làm.

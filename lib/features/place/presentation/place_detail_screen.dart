@@ -151,7 +151,7 @@ class _Body extends StatelessWidget {
         const SizedBox(height: AppSpace.s3),
         Padding(
           padding: gutter,
-          child: PlaceInfoTable(place: place, utcNow: utcNow),
+          child: PlaceInfoTable(place: place, utcNow: utcNow, phone: detail.phone),
         ),
         const SizedBox(height: AppSpace.s2),
         _MapSection(coordinates: place.coordinates),
@@ -230,7 +230,7 @@ class _PhotoFrame extends StatelessWidget {
   }
 }
 
-/// Mục "Bản đồ" mở gập (FR-T114-4). Bản đồ nhỏ chờ phiếu Mapbox; giờ hiện toạ độ (Sang chốt 26/12).
+/// Mục "Bản đồ" mở gập (FR-T114-4). Bản đồ nhỏ chờ phiếu dùng seam bản đồ `lib/core/map` (TASK-031); giờ hiện toạ độ (Sang chốt 26/12).
 class _MapSection extends StatelessWidget {
   const _MapSection({required this.coordinates});
 

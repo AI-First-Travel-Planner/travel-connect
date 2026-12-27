@@ -3,7 +3,7 @@
 > Lập ngày 27/12/2026 trên nhánh `app/feat/task-109`, đối chiếu `origin/main` (`d82a863`).
 > Nguồn danh sách: `docs/rd-spec/FEATURE-LIST.md` (FL v1.6, mã F-01 đến F-90). Nguồn trạng thái: commit `feat(TASK-…)` trên `main`, `docs/progress/BLOCKERS.md`, các phiếu ở `specs/afp-app/docs/specs/tasks/`, code trong `lib/`.
 > Cách đọc: `[x]` = phần cốt lõi đã vào `main` (còn thiếu gì thì ghi cuối dòng). `[ ]` = chưa xong hoặc mới xong một phần (ghi rõ phần đã có).
-> Đây là bản chụp một thời điểm, không phải nguồn chân lý. Khi một phiếu đóng, sửa dòng tương ứng.
+> Phiếu đóng, viết mới hay đổi tình trạng thì sửa dòng tương ứng trong cùng PR, theo rule 13. Cập nhật gần nhất: 27/12/2026, `main` `ee8572d`.
 
 ## Tóm tắt
 
@@ -42,7 +42,7 @@
 ## 3. Lịch trình (FL-24 đến FL-39)
 
 - [x] **F-24** Xem lịch từng ngày · Must · TASK-051, 052
-- [ ] **F-25** Sửa hoạt động: thêm, xoá, đổi giờ, chuyển ngày, cố định, hoàn tác · Must · Giao diện RD-57 đã có (TASK-028, 029); sửa trên lịch thật chờ TASK-119 (phiếu nháp) và backend (B-13)
+- [x] **F-25** Sửa hoạt động: thêm, xoá, đổi giờ, chuyển ngày, cố định, hoàn tác · Must · TASK-028, 032, 120 · còn: đổi thứ tự chờ CQ-IT-03, menu giữ lâu RD-63i chưa có phiếu
 - [ ] **F-26** Quản lý ngày: thêm, chuyển, xoá ngày · Should · Chưa có phiếu
 - [ ] **F-27** Gợi ý chưa xếp giờ, kéo vào ngày · Must · TASK-088 (phiếu nháp, chưa code)
 - [ ] **F-28** Dự phòng, ghi chú, ngân sách từng hoạt động · Could · Giao diện có (TASK-029); chờ backend (B-13)
@@ -51,10 +51,10 @@
 - [ ] **F-31** Chặng di chuyển, đổi phương tiện, báo trễ · Must · TASK-030 (chưa code)
 - [ ] **F-32** Thêm chặng tự nhập (bay, xe khách, tàu) · Should · TASK-030 (chưa code)
 - [x] **F-33** Chi phí ước tính · Must · TASK-095, 097 · chi tiết từng khoản chờ backend (B-18)
-- [ ] **F-34** Tối ưu lịch trình · Should · RD-65 chưa có phiếu
-- [ ] **F-35** Bản đồ chuyến đi · Must · TASK-031, 086, 087 (viết phiếu, chưa code; chờ ghim Vietmap)
+- [ ] **F-34** Tối ưu lịch trình · Should · TASK-123 (đã duyệt phiếu, chưa code); Gần hơn, Rẻ hơn chờ backend (B-25)
+- [ ] **F-35** Bản đồ chuyến đi · Must · TASK-031, 086 đã vào `main` (#114); TASK-087 chưa code; kiểm trên máy thật, Data safety chờ B-26
 - [ ] **F-36** Tour: danh sách, chi tiết, thêm vào lịch · Could · TASK-034 (chưa code)
-- [ ] **F-37** Trợ lý La Cà · Should · RD-28 chưa có phiếu
+- [ ] **F-37** Trợ lý La Cà · Should · TASK-121, 122, 124 (đã duyệt phiếu, chưa code); lưu cuộc trò chuyện, gửi ảnh chờ backend (B-24)
 - [ ] **F-38** Ghi nhớ sở thích của La Cà · Could · Chưa có phiếu
 
 ## 4. Chuyến đi và đi cùng nhau (FL-40 đến FL-57)
@@ -80,23 +80,23 @@
 
 ## 5. Khám phá, cộng đồng, hồ sơ công khai (FL-58 đến FL-79)
 
-- [x] **F-58** Chi tiết địa điểm, nơi gần đó · Must · TASK-114 · liên kết ngoài và bản đồ nhỏ đang ẩn (B-23)
-- [ ] **F-59** Lưu địa điểm, lưu bài, lưu lịch trình, danh sách Đã lưu · Should · Lưu chuyến đang nối ở TASK-109 (nhánh hiện tại, chưa merge)
+- [x] **F-58** Chi tiết địa điểm, nơi gần đó · Must · TASK-114, 119 · liên kết ngoài và bản đồ nhỏ đang ẩn (B-23)
+- [ ] **F-59** Lưu địa điểm, lưu bài, lưu lịch trình, danh sách Đã lưu · Should · Lưu chuyến đã nối staging (TASK-109); lưu địa điểm, danh sách Đã lưu chưa có phiếu
 - [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Chưa có phiếu
-- [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện có trên dữ liệu mẫu (TASK-090); nối staging ở TASK-109, đang làm
-- [ ] **F-62** Check-in · Could · RD-50 chưa có phiếu (chờ package camera)
-- [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện có trên dữ liệu mẫu (TASK-091); nối staging ở TASK-110 (chưa code; B-21)
+- [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở chờ backend
+- [ ] **F-62** Check-in · Could · RD-50 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
+- [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện TASK-091; bình luận đã nối staging (TASK-110; B-21 chặn lên Google Play); gửi bài, thêm nơi vào chuyến chờ backend
 - [ ] **F-64** Xem chuyến được chia sẻ, chép chuyến · Should · Giao diện có trên dữ liệu mẫu (TASK-093); nối staging ở TASK-113 (chưa code)
-- [ ] **F-65** Tìm tổng hợp · Should · RD-04 chưa có phiếu
-- [ ] **F-66** Bản đồ khám phá 7 lớp · Could · RD-02 chưa có phiếu
-- [ ] **F-67** Sự kiện · Could · RD-25 chưa có phiếu
-- [x] **F-68** Trang cá nhân · Should · TASK-016 · đổi ảnh đại diện chờ backend (B-22)
+- [ ] **F-65** Tìm tổng hợp · Should · TASK-125 (đã duyệt phiếu): UI trên dữ liệu mẫu ở dev và staging; staging chưa có route tìm
+- [ ] **F-66** Bản đồ khám phá 7 lớp · Could · RD-02 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
+- [ ] **F-67** Sự kiện · Could · RD-25 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
+- [x] **F-68** Trang cá nhân · Should · TASK-016, 027 · đổi ảnh đại diện chờ backend (B-22)
 - [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện có trên dữ liệu mẫu (TASK-092); nối staging ở TASK-111 (chưa code)
 - [ ] **F-70** Trang người khác · Should · Giao diện có trên dữ liệu mẫu (TASK-092); nối staging ở TASK-111 (chưa code)
 - [ ] **F-71** Ẩn, chặn, báo cáo · Should · Đã đọc danh sách người đã chặn (TASK-101); ẩn bài, ẩn người, chặn, báo cáo nối ở TASK-112 (chưa code)
-- [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03 chưa có phiếu (cần WebSocket, chờ ADR-AP)
+- [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); gửi thật cần WebSocket (ADR-AP)
 - [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03 chưa có phiếu
-- [ ] **F-74** Đóng góp địa điểm · Could · RD-42 chưa có phiếu; staging chưa có (B-19)
+- [ ] **F-74** Đóng góp địa điểm · Could · RD-42 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); staging chưa có (B-19)
 - [ ] **F-75** Đề xuất sửa thông tin nơi, báo đóng cửa · Could · Chưa có phiếu
 - [ ] **F-76** Hộp thông báo trong app · Should · RD-05 hiện thông báo mẫu, contract chưa có phần thông báo
 - [ ] **F-77** Thông báo đẩy (FCM) · Should · Chờ ADR-AP
@@ -107,8 +107,10 @@
 - [x] Khung app Flutter, Riverpod, client `dio`, `StateView` 4 trạng thái, l10n tiếng Việt · TASK-002, 003
 - [x] Bản thử nội bộ lên Firebase App Distribution (staging) · journal `2026-12-22-cd-app-distribution.md`
 - [ ] Crashlytics kèm mapping R8 và symbol Dart · ADR-E09 · chưa ghim package
-- [ ] Bản đồ hiển thị (Vietmap) · TASK-031 chưa code
-- [ ] Soi merged manifest, khai Data safety · ADR-E10
+- [x] Nền cộng đồng: model, dữ liệu mẫu, trạng thái dùng chung · TASK-089, 094, 108 · bài mẫu còn chạy tới khi nối xong (B-17)
+- [ ] Bản đồ hiển thị (Vietmap) · TASK-031 đã code ở PR #114, chưa vào `main`
+- [ ] Chặn build staging, prod khi thiếu cấu hình Firebase · TASK-118 chưa code
+- [ ] Soi merged manifest, khai Data safety · ADR-E10 · kết quả spike ADR-E01 còn thiếu (B-05)
 - [ ] Ký bằng Play App Signing, build AAB prod · ADR-E10
 - [ ] Tài khoản Play Console và tối thiểu 12 người thử để mở closed testing · BLOCKERS B-02
 - [ ] Dọn file dữ liệu giả còn trong `lib/` · BLOCKERS B-16
@@ -137,21 +139,21 @@
 | RD-31 | Thông tin chuyến | [x] | Đủ | Tạo, sửa, điểm đến, thứ tự điểm đến (TASK-020, 025, 026, 083) |
 | RD-61 | AI đang lên lịch trình | [x] | Đủ | `plan-jobs` (TASK-021); không có nút Huỷ (Sang chốt 24/12) |
 | RD-62 | So sánh 3 phương án | [x] | Đủ | Xem, báo, chọn (TASK-022); "Lên lịch lại" mới gửi lượt mới |
-| RD-63 | Lịch từng ngày, tuỳ chỉnh | [x] | Một phần | Đọc và ghi `PUT activities` nối; các thao tác sửa còn lại chờ backend (B-13) |
+| RD-63 | Lịch từng ngày, tuỳ chỉnh | [x] | Một phần | Đọc và ghi `PUT activities` nối; sửa trong RD-57 (TASK-120); quản lý ngày chưa có phiếu |
 | RD-64 | Chi phí ước tính | [x] | Đủ | TASK-095; chi tiết từng khoản chờ B-18 |
-| RD-65 | Tối ưu lịch trình | [ ] | — | Chạm vào chỉ hiện "sẽ làm sau" |
-| RD-28 | Trợ lý AI | [ ] | — | Tab La Cà đang là màn chờ |
+| RD-65 | Tối ưu lịch trình | [ ] | — | TASK-123; hiện chạm vào chỉ hiện "sẽ làm sau" |
+| RD-28 | Trợ lý AI | [ ] | — | TASK-121, 122, 124; tab La Cà đang là màn chờ |
 
 ### Chuyến đi
 
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
 | RD-11 | Chuyến đi của tôi | [x] | Đủ | Danh sách, xoá (TASK-004, 019) |
-| RD-57 | Chi tiết hoạt động | [x] | Một phần | Đọc lịch thật (TASK-051); sửa, dự phòng, ghi chú, ngân sách chờ backend (B-13) |
+| RD-57 | Chi tiết hoạt động | [x] | Một phần | Đọc, đổi giờ, ngày, xoá, cố định trên lịch thật (TASK-051, 120); dự phòng, ghi chú, ngân sách chờ backend (B-13) |
 | RD-58 | Di chuyển giữa hai nơi | [ ] | — | TASK-030 chưa code |
 | RD-18 | Thêm vào lịch | [x] | Một phần | Tìm nơi nối (TASK-032); nhập thủ công chờ route (B-20); ghim vị trí, tour chưa làm |
 | RD-19 | Tour | [ ] | — | TASK-034 chưa code |
-| RD-56 | Bản đồ chuyến đi | [ ] | — | Chạm vào chỉ hiện "sẽ làm ở bước bản đồ"; chờ ghim Vietmap (TASK-031) |
+| RD-56 | Bản đồ chuyến đi | [x] | Một phần | Bản đồ Vietmap, ghim, tuyến theo ngày (TASK-031, 086); TASK-087 chưa code; kiểm trên máy thật chờ B-26 |
 | RD-66 | Hôm nay trên đường đi | [ ] | — | TASK-035, 036 chưa code |
 | RD-13 | Đi cùng nhau | [ ] | — | TASK-037 chưa code |
 | RD-22 | Chi tiêu | [x] | Mẫu | Chỉ có bản rút gọn trong tab chuyến, chưa nối API chi tiêu; ghi, sửa, chia tiền, Ví chưa làm |
@@ -164,13 +166,13 @@
 
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
-| RD-60 | Khám phá | [x] | Mẫu | Bảng tin, thích, lưu đang nối staging ở TASK-109 (nhánh `app/feat/task-109`, chưa merge) |
-| RD-04 | Tìm | [ ] | — | Chưa có phiếu |
+| RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; ẩn, báo cáo còn dữ liệu mẫu tới TASK-112; tab nơi đang ở chờ backend |
+| RD-04 | Tìm | [ ] | — | TASK-125, UI trên dữ liệu mẫu |
 | RD-02 | Bản đồ khám phá | [ ] | — | Chưa có phiếu |
 | RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114; liên kết ngoài và bản đồ nhỏ đang ẩn (B-23) |
 | RD-25 | Sự kiện | [ ] | — | Chưa có phiếu |
-| RD-09 | Bài đăng và bình luận | [x] | Mẫu | Chờ TASK-110 (B-21) |
-| RD-10 | Chuyến được chia sẻ | [x] | Mẫu | Chờ TASK-113 |
+| RD-09 | Bài đăng và bình luận | [x] | Một phần | Đọc bài, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; báo cáo còn dữ liệu mẫu tới TASK-112; gửi bài, thêm nơi chờ backend |
+| RD-10 | Chuyến được chia sẻ | [x] | Mẫu | Chờ TASK-113; cổng bình luận đã nối (TASK-110), dùng được khi có chuyến thật |
 | RD-50 | Check-in | [ ] | — | Chỉ có thẻ bài check-in ở Trang cá nhân; chờ package camera |
 | RD-08 | Trang người khác | [x] | Mẫu | Chờ TASK-111, 112 |
 | RD-03 | Cộng đồng, trò chuyện | [ ] | — | Tab đang là màn chờ; cần WebSocket (ADR-AP) |
@@ -193,13 +195,12 @@
 ### Tổng 41 màn
 
 - **Đã code: 26 màn** · **Chưa code: 15 màn** (RD-65, 28, 58, 19, 56, 66, 13, 54, 15, 04, 02, 25, 50, 03, 42).
-- Trong 26 màn đã code: **Đủ 11** (RD-31, 61, 62, 64, 11, 06, 71, 72, 73, 74, 36) · **Một phần 6** (RD-01, 63, 57, 18, 39, 47) · **Mẫu hoặc chưa có API 7** (RD-22, 14, 60, 09, 10, 08, 05) · **Không cần API 2** (RD-70, 16).
+- Trong 26 màn đã code: **Đủ 11** (RD-31, 61, 62, 64, 11, 06, 71, 72, 73, 74, 36) · **Một phần 8** (RD-01, 63, 57, 18, 60, 09, 39, 47) · **Mẫu hoặc chưa có API 5** (RD-22, 14, 10, 08, 05) · **Không cần API 2** (RD-70, 16).
 - Chưa nối được vì backend thiếu: xem BLOCKERS B-08, B-13, B-14, B-18, B-19, B-20, B-22.
 
-## Đang làm lúc lập file
+## Đang làm
 
-- TASK-109 nối bảng tin, thích, lưu chuyến (nhánh `app/feat/task-109`, chưa commit hết)
-- TASK-119 sửa hoạt động trên lịch thật (phiếu nháp 27/12, chờ Sang duyệt)
+Xem trang "Phiếu và bug" của dashboard (`node scripts/dashboard/build.mjs --open`), trạng thái lấy từ git.
 
 ## Tổng
 
