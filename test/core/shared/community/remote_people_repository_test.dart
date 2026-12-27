@@ -1,0 +1,283 @@
+// TASK-111 · TC-T111-1 đến 10, 12: hồ sơ người khác, chuyến của họ, theo dõi qua community-api v0.1.3 §2.1, §2.2, §2.6.
+
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/di/data_overrides.dart';
+import 'package:travel_connect/core/network/api_client.dart';
+import 'package:travel_connect/core/network/api_interceptors.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/data/people_api.dart';
+import 'package:travel_connect/core/shared/community/data/remote_people_repository.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+
+class _Adapter implements HttpClientAdapter {
+  _Adapter(this.handler);
+  final ResponseBody Function(RequestOptions options) handler;
+  final requests = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<List<int>>? requestStream, Future<void>? cancel) async {
+    requests.add(options);
+    return handler(options);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ResponseBody _json(Object body, {int status = 200}) => ResponseBody.fromString(
+      jsonEncode(body),
+      status,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+
+ResponseBody _data(Object? data, {int status = 200}) => _json({'success': true, 'data': data}, status: status);
+
+ResponseBody _error(int status, String code, String messageVi) => _json({
+      'success': false,
+      'error': {'code': code, 'messageVi': messageVi},
+    }, status: status);
+
+(RemotePeopleRepository, _Adapter) _repo(ResponseBody Function(RequestOptions) handler) {
+  final adapter = _Adapter(handler);
+  final client = ApiClient(
+    baseUrl: 'https://api.example.com',
+    tokens: const StaticAccessTokenSource('t'),
+    adapter: adapter,
+  );
+  addTearDown(client.close);
+  return (RemotePeopleRepository(PeopleApi(client)), adapter);
+}
+
+Map<String, Object?> _profile({
+  String? displayName = 'Minh Anh',
+  String? visibility = 'public',
+  String? bio = 'Ăn là chính',
+  int? followerCount = 128,
+}) =>
+    {
+      'accountId': 'a1',
+      'displayName': displayName,
+      'username': 'minhanh',
+      'bio': bio,
+      'profileVisibility': ?visibility,
+      'followerCount': followerCount,
+      'followingCount': followerCount == null ? null : 40,
+      'likeCount': followerCount == null ? null : 312,
+      'isMe': false,
+      'isFollowing': true,
+      'isFollowedBy': true,
+      'isBlocked': false,
+      'isAuthorHidden': false,
+    };
+
+Map<String, Object?> _trip(String id) => {
+      'id': id,
+      'author': {'accountId': 'a1', 'displayName': 'Minh Anh', 'username': 'minhanh', 'isFollowing': true},
+      'destinations': [{'id': 'd1', 'name': 'Đà Nẵng'}],
+      'dayCount': 3,
+      'activityCount': 9,
+      'likeCount': 4,
+      'updatedAt': '2026-12-20T03:00:00Z',
+    };
+
+const _profiles = '/api/app/v1/community/profiles';
+
+void main() {
+  group('hồ sơ', () {
+    test('TC-T111-1, AC-T111-1: hồ sơ công khai đủ số', () async {
+      final (repo, adapter) = _repo((_) => _data(_profile()));
+
+      final profile = (await repo.fetchProfile('a1') as Ok<PersonProfile>).value;
+
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.uri.path, '$_profiles/a1');
+      expect(profile.accountId, 'a1');
+      expect(profile.displayName, 'Minh Anh');
+      expect(profile.username, 'minhanh');
+      expect(profile.bio, 'Ăn là chính');
+      expect(profile.isPrivate, isFalse);
+      expect(profile.followerCount, 128);
+      expect(profile.followingCount, 40);
+      expect(profile.likeCount, 312);
+      expect(profile.isFollowing, isTrue);
+      expect(profile.isFollowedBy, isTrue);
+      expect(profile.avatar, isNull);
+    });
+
+    test('TC-T111-2, AC-T111-2: hồ sơ riêng tư giữ số đếm null, không ra 0', () async {
+      final (repo, _) = _repo((_) => _data(_profile(visibility: 'private', bio: null, followerCount: null)));
+
+      final profile = (await repo.fetchProfile('a1') as Ok<PersonProfile>).value;
+
+      expect(profile.isPrivate, isTrue);
+      expect(profile.bio, isNull);
+      expect(profile.followerCount, isNull);
+      expect(profile.followingCount, isNull);
+      expect(profile.likeCount, isNull);
+    });
+
+    test('TC-T111-3: không có tên thì là "Người dùng"', () async {
+      for (final name in [null, '', '   ']) {
+        final (repo, _) = _repo((_) => _data(_profile(displayName: name)));
+
+        final profile = (await repo.fetchProfile('a1') as Ok<PersonProfile>).value;
+
+        expect(profile.displayName, 'Người dùng', reason: 'displayName: $name');
+      }
+    });
+
+    test('TC-T111-4: profileVisibility lạ hoặc vắng thì coi như riêng tư', () async {
+      for (final visibility in ['friends', null]) {
+        final (repo, _) = _repo((_) => _data(_profile(visibility: visibility)));
+
+        final profile = (await repo.fetchProfile('a1') as Ok<PersonProfile>).value;
+
+        expect(profile.isPrivate, isTrue, reason: 'profileVisibility: $visibility');
+      }
+    });
+
+    test('TC-T111-12: hồ sơ rút gọn khi mình đang chặn người này', () async {
+      final (repo, _) = _repo((_) => _data({
+            'accountId': 'a1',
+            'displayName': 'Minh Anh',
+            'username': 'minhanh',
+            'isBlocked': true,
+          }));
+
+      final profile = (await repo.fetchProfile('a1') as Ok<PersonProfile>).value;
+
+      expect(profile.isBlocked, isTrue);
+      expect(profile.isMe, isFalse);
+      expect(profile.isFollowing, isFalse);
+      expect(profile.isFollowedBy, isFalse);
+      expect(profile.isAuthorHidden, isFalse);
+      expect(profile.isPrivate, isTrue);
+      expect(profile.followerCount, isNull);
+    });
+
+    test('không tìm thấy trả đúng mã của máy chủ', () async {
+      final (repo, _) = _repo((_) => _error(404, 'COMMUNITY_PROFILE_NOT_FOUND', 'Không tìm thấy người dùng.'));
+
+      final failure = (await repo.fetchProfile('a1') as Err).failure as ApiFailure;
+
+      expect(failure.code, 'COMMUNITY_PROFILE_NOT_FOUND');
+      expect(failure.messageVi, 'Không tìm thấy người dùng.');
+    });
+
+    test('sai hình dạng contract là lỗi máy chủ', () async {
+      final (repo, _) = _repo((_) => _data({'displayName': 'Thiếu accountId'}));
+
+      expect((await repo.fetchProfile('a1') as Err).failure, isA<ServerFailure>());
+    });
+  });
+
+  group('chuyến của người đó', () {
+    test('TC-T111-5, AC-T111-1: lấy 50 chuyến đầu, giữ thứ tự máy chủ', () async {
+      final (repo, adapter) = _repo((_) => _json({
+            'success': true,
+            'data': [_trip('t2'), _trip('t1')],
+            'pagination': {'limit': 50, 'offset': 0, 'total': 2},
+          }));
+
+      final posts = (await repo.fetchPosts('a1') as Ok<List<FeedPost>>).value;
+
+      final request = adapter.requests.single;
+      expect(request.method, 'GET');
+      expect(request.uri.path, '$_profiles/a1/shared-trips');
+      expect(request.queryParameters, {'limit': 50, 'offset': 0});
+      expect(posts.map((p) => p.id), ['t2', 't1']);
+      expect(posts, everyElement(isA<SharedTripPost>()));
+      expect(posts.first.author.displayName, 'Minh Anh');
+    });
+
+    test('TC-T111-6, AC-T111-2: hồ sơ riêng tư trả đúng mã', () async {
+      final (repo, _) = _repo((_) => _error(403, 'COMMUNITY_PROFILE_PRIVATE', 'Tài khoản này đang riêng tư.'));
+
+      final failure = (await repo.fetchPosts('a1') as Err).failure as ApiFailure;
+
+      expect(failure.code, 'COMMUNITY_PROFILE_PRIVATE');
+      expect(failure.messageVi, 'Tài khoản này đang riêng tư.');
+    });
+  });
+
+  group('theo dõi', () {
+    test('TC-T111-7, AC-T111-3: theo dõi gọi PUT, trả số của máy chủ', () async {
+      final (repo, adapter) = _repo((_) => _data({'isFollowing': true, 'followerCount': 12}));
+
+      final state = (await repo.setFollowing('a1', true) as Ok<({bool isFollowing, int? followerCount})>).value;
+
+      final request = adapter.requests.single;
+      expect(request.method, 'PUT');
+      expect(request.uri.path, '$_profiles/a1/follow');
+      expect(request.headers.containsKey('Idempotency-Key'), isFalse);
+      expect(state, (isFollowing: true, followerCount: 12));
+    });
+
+    test('bỏ theo dõi gọi DELETE; hồ sơ riêng tư thì followerCount null', () async {
+      final (repo, adapter) = _repo((_) => _data({'isFollowing': false, 'followerCount': null}));
+
+      final state = (await repo.setFollowing('a1', false) as Ok<({bool isFollowing, int? followerCount})>).value;
+
+      expect(adapter.requests.single.method, 'DELETE');
+      expect(adapter.requests.single.uri.path, '$_profiles/a1/follow');
+      expect(state, (isFollowing: false, followerCount: null));
+    });
+
+    test('TC-T111-8, AC-T111-4: đang chặn người này trả đúng mã', () async {
+      final (repo, _) = _repo((_) => _error(409, 'COMMUNITY_BLOCKED', 'Bạn đã chặn người này. Bỏ chặn để tiếp tục.'));
+
+      final failure = (await repo.setFollowing('a1', true) as Err).failure as ApiFailure;
+
+      expect(failure.code, 'COMMUNITY_BLOCKED');
+      expect(failure.messageVi, 'Bạn đã chặn người này. Bỏ chặn để tiếp tục.');
+    });
+  });
+
+  test('TC-T111-9, AC-T111-5: phần staging chưa có trả UnsupportedFailure, không gọi mạng', () async {
+    final (repo, adapter) = _repo((_) => throw StateError('không được gọi mạng'));
+
+    expect((await repo.fetchVisitedCities('a1') as Err).failure, isA<UnsupportedFailure>());
+    expect((await repo.fetchTripsTogether('a1') as Err).failure, isA<UnsupportedFailure>());
+    expect((await repo.fetchTripsToInvite('a1') as Err).failure, isA<UnsupportedFailure>());
+    expect(
+      (await repo.inviteToTrip(accountId: 'a1', tripId: 'p1', idempotencyKey: 'k1') as Err).failure,
+      isA<UnsupportedFailure>(),
+    );
+    expect((await repo.cancelInvite(accountId: 'a1', tripId: 'p1') as Err).failure, isA<UnsupportedFailure>());
+    expect(adapter.requests, isEmpty);
+  });
+
+  test('id được mã hoá trong đường dẫn', () async {
+    final (repo, adapter) = _repo((_) => _data({'isFollowing': true, 'followerCount': 1}));
+
+    await repo.setFollowing('a 1', true);
+
+    expect(adapter.requests.single.uri.path, '$_profiles/a%201/follow');
+  });
+
+  group('gắn vào app', () {
+    for (final (name, overrides) in [('bản thật', remoteOverrides), ('bản dev', devOverrides)]) {
+      test('TC-T111-10: $name dùng hồ sơ từ backend, hết phiên thì ra bản mới', () {
+        final container = ProviderContainer(overrides: overrides);
+        addTearDown(container.dispose);
+        final before = container.read(peopleRepositoryProvider);
+        expect(before, isA<RemotePeopleRepository>());
+
+        container.invalidate(communitySessionProvider);
+
+        final after = container.read(peopleRepositoryProvider);
+        expect(after, isA<RemotePeopleRepository>());
+        expect(after, isNot(same(before)));
+      });
+    }
+  });
+}

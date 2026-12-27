@@ -199,13 +199,14 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
     if (all.isEmpty) {
       return [SliverToBoxAdapter(child: _NoPosts(name: profile.displayName, following: following))];
     }
-    final checkins = all.whereType<CheckinPost>().toList();
+    // Staging chưa có bài check-in của một người nên ẩn thẻ Check-in; thẻ Tất cả vẫn hiện mọi bài (TASK-111 §11 A7).
+    // Khoá `personTabCheckins`, `personNoCheckins` để lại trong ARB, dùng lại khi staging có.
     final trips = all.whereType<SharedTripPost>().toList();
-    final shown = switch (_tab) { 1 => checkins, 2 => trips, _ => all };
+    final shown = _tab == 1 ? trips : all;
     return [
       PinnedHeaderSliver(
         child: _Tabs(
-          labels: [l10n.personTabAll, l10n.personTabCheckins(checkins.length), l10n.personTabTrips(trips.length)],
+          labels: [l10n.personTabAll, l10n.personTabTrips(trips.length)],
           selected: _tab,
           onSelected: _selectTab,
         ),
@@ -215,7 +216,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.s6, vertical: AppSpace.s6),
             child: Text(
-              _tab == 1 ? l10n.personNoCheckins(profile.displayName) : l10n.personNoTrips(profile.displayName),
+              l10n.personNoTrips(profile.displayName),
               textAlign: TextAlign.center,
               style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
             ),

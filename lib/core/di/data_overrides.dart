@@ -52,8 +52,10 @@ import '../network/api_interceptors.dart';
 import '../shared/community/data/comment_api.dart';
 import '../shared/community/data/feed_api.dart';
 import '../shared/community/data/mock_community_repository.dart';
+import '../shared/community/data/people_api.dart';
 import '../shared/community/data/remote_comment_repository.dart';
 import '../shared/community/data/remote_feed_repository.dart';
+import '../shared/community/data/remote_people_repository.dart';
 import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
 import '../shared/destinations/data/destination_api.dart';
@@ -218,8 +220,8 @@ final _tripMapOverride = tripMapRepositoryProvider.overrideWith(
   (ref) => RemoteTripMapRepository(api: TripMapApi(ref.watch(apiClientProvider))),
 );
 
-/// Cộng đồng (RD-60, 09, 08, 10): bảng tin, thích, lưu (TASK-109) và bình luận (TASK-110) đọc `travel-backend`;
-/// ba cổng còn lại dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
+/// Cộng đồng (RD-60, 09, 08, 10): bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) và trang người khác,
+/// theo dõi (TASK-111) đọc `travel-backend`; hai cổng còn lại dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
 /// `ref.watch(_communityMock)` bằng repository thật của cổng đó, năm cổng đổi riêng được (TASK-109→113). Repository thật
 /// cũng phải `ref.watch(communitySessionProvider)` để hết phiên thì ra bản mới (TASK-108 §6.5).
 final _communityMock = Provider((ref) {
@@ -232,7 +234,10 @@ final _communityOverrides = <Override>[
     final client = ref.watch(apiClientProvider);
     return RemoteFeedRepository(feed: FeedApi(client), trips: SharedTripApi(client));
   }),
-  peopleRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  peopleRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    return RemotePeopleRepository(PeopleApi(ref.watch(apiClientProvider)));
+  }),
   commentRepositoryProvider.overrideWith((ref) {
     ref.watch(communitySessionProvider);
     return RemoteCommentRepository(CommentApi(ref.watch(apiClientProvider)));

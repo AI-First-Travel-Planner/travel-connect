@@ -142,7 +142,7 @@ void main() {
 
     expect(find.text('128 người theo dõi'), findsOneWidget);
     expect(find.textContaining('Ăn là chính'), findsOneWidget);
-    expect(find.text('Check-in 2'), findsOneWidget);
+    expect(find.text('Chuyến đi 1'), findsOneWidget);
   });
 
   testWidgets('không có chuyến chung thì hộp thoại chặn không nhắc chuyến; Huỷ giữ nguyên', (tester) async {
