@@ -54,3 +54,9 @@ ACK ghi ở `afp-ecosystem/progress/CASCADE-ALERTS.md`, commit `docs(ecosystem)`
 Sang chốt 27/12 "merge #163 giúp tôi rồi ghim spec". PR #163 đã merge, commit `c3098d2`. Ghim submodule `specs/` ở `c3098d2` trong commit `18c7708`, nhánh `app/docs/task-119-ghim-spec` (PR ghim spec). Lần ghim này kéo theo `place-api.md` v0.4.
 
 Bước sau: `/implement-task TASK-119` ở phiên riêng, sau khi PR ghim spec merge.
+
+## Triển khai (`/implement-task`, nhánh `app/feat/task-119`)
+- Test đỏ trước (`395c6b7`): cả bốn file test không nạp được vì thiếu `DiningCategory`, `PlaceDetail.phone`, `formatPlacePhone`.
+- Code: `DiningCategory` + `phone` ở domain, DTO, mapper (lạ hoặc sai `type` ⇒ `null`; `phone` cắt khoảng trắng); `formatPlacePhone` theo §6.2; nhãn và biểu tượng sáu loại; dòng "Điện thoại" kèm nút chép (`MergeSemantics` quanh chữ, nút đứng riêng); sáu hằng `AppIcons` mới; ba khoá ARB mới cùng nhánh `placeDetailKind`.
+- Mã sinh: `build_runner` đụng thêm 40 file ngoài phiếu chỉ vì khác đầu dòng, đã không đưa vào commit. Chỉ giữ `place_dto.*` và `l10n/gen`.
+- Kiểm: `flutter test test/features/place` 73/73 (50 ca TASK-114 giữ nguyên giá trị kỳ vọng, 23 ca mới) · `flutter analyze` sạch.

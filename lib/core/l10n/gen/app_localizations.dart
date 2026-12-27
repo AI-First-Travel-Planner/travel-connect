@@ -2674,10 +2674,28 @@ abstract class AppLocalizations {
   /// **'{name}, cách {distance}'**
   String placeDetailNearbySemantics(String name, String distance);
 
+  /// RD-06 · Nhãn dòng số điện thoại (TASK-119).
+  ///
+  /// In vi, this message translates to:
+  /// **'Điện thoại'**
+  String get placeDetailPhone;
+
+  /// RD-06 · Tooltip và nhãn đọc của nút chép số điện thoại (TASK-119).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chép số điện thoại'**
+  String get placeDetailPhoneCopy;
+
+  /// RD-06 · Snackbar sau khi chép số điện thoại (TASK-119).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chép số điện thoại'**
+  String get placeDetailPhoneCopied;
+
   /// RD-06 · Nhãn loại nơi ở đầu trang (TASK-114 §6.3).
   ///
   /// In vi, this message translates to:
-  /// **'{kind, select, lodging{Chỗ ở} dining{Ăn uống} beach{Bãi biển} spiritual{Tâm linh} nature{Thiên nhiên} shopping{Mua sắm} entertainment{Giải trí} other{Điểm đến}}'**
+  /// **'{kind, select, lodging{Chỗ ở} dining{Ăn uống} restaurant{Quán ăn} cafe{Cà phê} street_food{Quán vỉa hè} seafood{Hải sản} dessert_drinks{Kem, chè, đồ uống} bar{Quán bar} beach{Bãi biển} spiritual{Tâm linh} nature{Thiên nhiên} shopping{Mua sắm} entertainment{Giải trí} other{Điểm đến}}'**
   String placeDetailKind(String kind);
 }
 
