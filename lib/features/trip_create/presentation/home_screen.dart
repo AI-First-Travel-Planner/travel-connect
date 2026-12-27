@@ -16,6 +16,7 @@ import '../../../core/widgets/place_image.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/budget_sheet.dart';
 import '../../assistant/presentation/assistant_screen.dart';
+import '../../community/presentation/rd09_feed_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/pending_options_card.dart';
@@ -163,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _navTo(int index) {
     setState(() => _nav = index);
     final screen = switch (index) {
-      1 => const PlaceholderScreen(code: 'RD-60', title: L10n.navExplore, note: 'Màn Khám phá sẽ làm sau luồng tạo chuyến và lịch trình.'),
+      1 => const Rd09FeedScreen(),
       3 => const PlaceholderScreen(code: 'RD-03', title: L10n.navSocial, note: 'Màn Cộng đồng sẽ làm sau luồng tạo chuyến và lịch trình.'),
       4 => const MeScreen(),
       _ => null,

@@ -18,6 +18,7 @@ import 'package:travel_connect/features/profile/presentation/widgets/me_avatar.d
 import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/planning_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
+import 'package:travel_connect/features/community/presentation/rd09_feed_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 
 /// Khung hình điện thoại để trang và tấm trượt đủ chỗ (tránh tràn bố cục ở cỡ mặc định).
@@ -536,8 +537,8 @@ void main() {
     _test('thanh dưới mở Khám phá rồi quay lại Trang chủ', (tester) async {
       await tester.pumpWidget(_host(const HomeScreen()));
       await _tap(tester, find.text(L10n.navExplore));
-      expect(find.text('RD-60 · ${L10n.navExplore}'), findsOneWidget);
-      await _tap(tester, find.byIcon(Icons.arrow_back));
+      expect(find.byType(Rd09FeedScreen), findsOneWidget);
+      await _tap(tester, find.text(L10n.navHome));
       expect(find.text(L10n.homeQuestion), findsOneWidget);
     });
 
@@ -797,8 +798,8 @@ void main() {
         final explore = tester.getCenter(find.text(L10n.navExplore));
         await tester.tapAt(explore);
         await tester.pumpAndSettle();
-        expect(find.text('RD-60 · ${L10n.navExplore}'), findsOneWidget, reason: '$label: bấm Khám phá không mở');
-        await tester.tapAt(tester.getCenter(find.byIcon(Icons.arrow_back)));
+        expect(find.byType(Rd09FeedScreen), findsOneWidget, reason: '$label: bấm Khám phá không mở');
+        await tester.tapAt(tester.getCenter(find.text(L10n.navHome)));
         await tester.pumpAndSettle();
         final backdrop = tester.getRect(find.byType(IgnorePointer).last);
         final nav = tester.getRect(find.byType(AppBottomNav));
