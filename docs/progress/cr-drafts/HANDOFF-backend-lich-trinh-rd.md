@@ -105,6 +105,15 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 
 **Cần Backend trả lời:** làm theo `POST` của RD hay mở rộng `PUT` hiện có. Chọn cách khác thì sửa RD trước, app làm theo bản đã sửa. Tên nơi, địa chỉ, toạ độ là PII, không ghi log.
 
+## Bổ sung từ TASK-120 (sửa hoạt động trên lịch thật)
+
+**Trạng thái: chờ Sang duyệt.** App đã gọi `PUT …/itinerary/activities` (đổi giờ, thời lượng, ngày, xoá, hoàn tác) và `PATCH …/activities/{activityId}` (`isPinned`). Vì vậy dòng 1 đến 3 của mục B không còn chặn các thao tác này. Ghi chú, ngân sách, dự phòng vẫn chờ mục A, B.
+
+| # | Cần | Vì sao | App đang làm trong lúc chờ |
+|---|---|---|---|
+| G1 | Trả lời CQ-IT-03: thứ tự hoạt động trong ngày suy từ `startTime` (tạm, `itinerary-api.md` §2.8) hay là thứ tự riêng. Chọn thứ tự riêng thì cần route đổi thứ tự (mục B dòng 4) | AC-LT-25.3: đổi thứ tự mà giữ nguyên giờ | Ẩn "Đưa lên trước", "Đưa xuống sau" ở RD-57g |
+| G2 | Xác nhận `PUT` có nhận lại `placeId` của nơi tự nhập (`user_manual`, `user_pinned`) vừa bị xoá khỏi lịch không, với `id = null` | Hoàn tác sau khi xoá nơi tự nhập (gần với H2) | Xoá nơi tự nhập thì không có nút Hoàn tác. Sang chốt 27/12: app không khôi phục loại này, giữ ẩn Hoàn tác |
+
 ## E. Tối ưu lịch trình RD-65 (TASK-123)
 
 **Trạng thái: chờ Sang duyệt.** Sang chốt 27/12/2026: app chỉ dựng mục tiêu "Sắp lại điểm dừng", phần dưới đây ẩn tới khi staging có (journal `2026-12-27-task-123-toi-uu-lich-trinh.md`, BLOCKERS B-25).
