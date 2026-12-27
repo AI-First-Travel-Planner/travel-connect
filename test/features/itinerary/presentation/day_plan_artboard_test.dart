@@ -16,6 +16,7 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
@@ -227,7 +228,8 @@ void main() {
     expect(find.textContaining('08:00 – 09:00'), findsNothing);
   });
 
-  _test('TC-05: lịch đã lưu, chạm "Nhờ La Cà sửa lịch trình" → màn chờ RD-28', (tester) async {
+  // TASK-121 TC-T121-28 thay kỳ vọng "màn chờ RD-28" của TC-05 (§11 Q1, Sang duyệt 27/12): lịch chỉ có trên máy thì hỏi chung.
+  _test('TC-05: lịch chưa lên máy chủ, chạm "Nhờ La Cà sửa lịch trình" → RD-28 hỏi chung', (tester) async {
     final state = AppState();
     final trip = _savedTrip(state);
     await tester.pumpWidget(_host(ItineraryScreen(trip: trip), state: state));
@@ -236,7 +238,20 @@ void main() {
     expect(find.byType(AppBar), findsNothing, reason: 'AC-01 ở nhánh lịch AppState');
     await _tap(tester, find.byTooltip(_vi.itineraryAskLaCa));
 
-    expect(tester.widget<PlaceholderScreen>(find.byType(PlaceholderScreen)).code, 'RD-28');
+    expect(tester.widget<AssistantScreen>(find.byType(AssistantScreen)).tripId, isNull);
+    expect(find.text('Mình là La Cà, bạn cần gì nào?'), findsOneWidget);
+    expect(find.byType(PlaceholderScreen), findsNothing);
+  });
+
+  _test('TC-T121-19: lịch đã lưu trên máy chủ, chạm nút La Cà → RD-28 theo chuyến với tripId của lịch', (tester) async {
+    await tester.pumpWidget(_host(_server));
+    await tester.pumpAndSettle();
+
+    await _tap(tester, find.byTooltip(_vi.itineraryAskLaCa));
+
+    final screen = tester.widget<AssistantScreen>(find.byType(AssistantScreen));
+    expect((screen.tripId, screen.destinationName), (_tripId, 'Hội An'));
+    expect(find.text('Chuyến Hội An, bạn muốn đổi gì?'), findsOneWidget);
   });
 
   _test('TC-06: cuộn qua ảnh bìa → tên chuyến trên thanh, bốn tab còn và chạm được', size: const Size(1080, 1920), (

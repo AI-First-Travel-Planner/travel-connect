@@ -8,6 +8,7 @@ import 'package:travel_connect/app/shell/placeholder_screen.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
@@ -52,14 +53,16 @@ void main() {
       expect(tester.getSize(avatar), const Size(44, 44));
     });
 
-    testWidgets('AC2: bấm "Hỏi La Cà" mở màn chờ RD-28', (tester) async {
+    // TASK-121 TC-T121-18 thay kỳ vọng "mở màn chờ RD-28" (§11 Q1, Sang duyệt 27/12).
+    testWidgets('AC2: bấm "Hỏi La Cà" mở RD-28 hỏi chung', (tester) async {
       await _pumpHome(tester);
 
       await tester.tap(find.text(L10n.homeAskAi));
       await tester.pumpAndSettle();
 
-      final screen = tester.widget<PlaceholderScreen>(find.byType(PlaceholderScreen));
-      expect(screen.code, 'RD-28');
+      final screen = tester.widget<AssistantScreen>(find.byType(AssistantScreen));
+      expect(screen.tripId, isNull);
+      expect(find.byType(PlaceholderScreen), findsNothing);
     });
   });
 

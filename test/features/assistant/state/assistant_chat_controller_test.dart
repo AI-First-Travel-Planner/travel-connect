@@ -1,0 +1,370 @@
+// TASK-121 · TC-T121-6 → 10, 21 → 27: `AssistantChatController` với repository giả và đồng hồ giả (đẩy giờ bằng tay).
+
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/features/assistant/domain/assistant.dart';
+import 'package:travel_connect/features/assistant/state/assistant_chat_controller.dart';
+
+const _replyId = 'r1';
+
+typedef _Sent = ({String? conversationId, String? tripId, String text, String key});
+
+AssistantReply _reply(AssistantReplyStatus status, {String? text, List<AssistantPlaceSuggestion> places = const []}) =>
+    AssistantReply(id: _replyId, conversationId: 'c1', status: status, text: text, placeSuggestions: places);
+
+Result<AssistantSendReceipt> _accepted({String conversationId = 'c1', String replyId = _replyId}) =>
+    Ok(AssistantSendReceipt(conversationId: conversationId, userMessageId: 'u1', replyId: replyId));
+
+ApiFailure _api(String code, [String? messageVi]) => ApiFailure(code: code, messageVi: messageVi);
+
+class _FakeRepo implements AssistantRepository {
+  final sendReplies = <Result<AssistantSendReceipt>>[];
+  final fetchReplies = <Result<AssistantReply>>[];
+  final sent = <_Sent>[];
+  final fetched = <String>[];
+  Completer<Result<AssistantReply>>? hold;
+
+  @override
+  Future<Result<AssistantSendReceipt>> send({
+    String? conversationId,
+    String? tripId,
+    required String text,
+    required String idempotencyKey,
+  }) async {
+    sent.add((conversationId: conversationId, tripId: tripId, text: text, key: idempotencyKey));
+    return sendReplies.isEmpty ? _accepted() : sendReplies.removeAt(0);
+  }
+
+  @override
+  Future<Result<AssistantReply>> fetchReply(String messageId) async {
+    fetched.add(messageId);
+    final waiting = hold;
+    if (waiting != null) return waiting.future;
+    return fetchReplies.isEmpty ? Ok(_reply(AssistantReplyStatus.pending)) : fetchReplies.removeAt(0);
+  }
+}
+
+class _Clock {
+  _Clock(this.start);
+  final DateTime start;
+  Duration elapsed = Duration.zero;
+  final _timers = <_FakeTimer>[];
+
+  DateTime now() => start.add(elapsed);
+
+  Timer create(Duration d, void Function() cb) {
+    final t = _FakeTimer(elapsed + d, cb);
+    _timers.add(t);
+    return t;
+  }
+
+  int get active => _timers.where((t) => t.isActive).length;
+
+  Future<void> advance(Duration d) async {
+    final target = elapsed + d;
+    while (true) {
+      final due = _timers.where((t) => t.isActive && t.at <= target).toList()..sort((a, b) => a.at.compareTo(b.at));
+      if (due.isEmpty) break;
+      elapsed = due.first.at;
+      due.first.fire();
+      await pumpEventQueue();
+    }
+    elapsed = target;
+    await pumpEventQueue();
+  }
+}
+
+class _FakeTimer implements Timer {
+  _FakeTimer(this.at, this._cb);
+  final Duration at;
+  final void Function() _cb;
+  bool _active = true;
+
+  void fire() {
+    _active = false;
+    _cb();
+  }
+
+  @override
+  void cancel() => _active = false;
+  @override
+  bool get isActive => _active;
+  @override
+  int get tick => 0;
+}
+
+class _Harness {
+  _Harness({this.tripId, DateTime? start}) : clock = _Clock(start ?? DateTime.utc(2026, 12, 27, 3)) {
+    container = ProviderContainer(
+      overrides: [
+        assistantRepositoryProvider.overrideWithValue(repo),
+        assistantClockProvider.overrideWithValue(AssistantClock(now: clock.now, createTimer: clock.create)),
+      ],
+    );
+    subscription = container.listen(assistantChatControllerProvider(tripId), (_, _) {});
+  }
+
+  final String? tripId;
+  final repo = _FakeRepo();
+  final _Clock clock;
+  late final ProviderContainer container;
+  late final ProviderSubscription<AssistantChatState> subscription;
+
+  AssistantChatController get controller => container.read(assistantChatControllerProvider(tripId).notifier);
+  AssistantChatState get state => container.read(assistantChatControllerProvider(tripId));
+
+  void dispose() => container.dispose();
+}
+
+void main() {
+  late _Harness h;
+  tearDown(() => h.dispose());
+
+  test('TC-T121-6: pending hai lần rồi completed: hỏi ở giây 2, 4, 6 rồi ngừng; có tin La Cà', () async {
+    h = _Harness();
+    h.repo.fetchReplies.addAll([
+      Ok(_reply(AssistantReplyStatus.pending)),
+      Ok(_reply(AssistantReplyStatus.pending)),
+      Ok(_reply(AssistantReplyStatus.completed, text: 'Cuối năm hợp đi ba nơi này.')),
+    ]);
+
+    expect(await h.controller.send('Gợi ý nơi đi cuối tuần'), AssistantSendOutcome.sent);
+    expect(h.state.isWaiting, isTrue);
+    expect(h.state.entries.last, isA<AssistantPendingEntry>());
+
+    await h.clock.advance(const Duration(seconds: 1));
+    expect(h.repo.fetched, isEmpty);
+    await h.clock.advance(const Duration(seconds: 1));
+    expect(h.repo.fetched, [_replyId]);
+    await h.clock.advance(const Duration(seconds: 2));
+    expect(h.repo.fetched, hasLength(2));
+    await h.clock.advance(const Duration(seconds: 2));
+    expect(h.repo.fetched, hasLength(3));
+    await h.clock.advance(const Duration(seconds: 10));
+    expect(h.repo.fetched, hasLength(3), reason: 'đã có trả lời thì ngừng hỏi');
+
+    final [user, answer] = h.state.entries;
+    expect((user as AssistantUserEntry).text, 'Gợi ý nơi đi cuối tuần');
+    expect((answer as AssistantAnswerEntry).text, 'Cuối năm hợp đi ba nơi này.');
+    expect(h.state.isWaiting, isFalse);
+    expect(h.state.canSend, isTrue);
+  });
+
+  test('TC-T121-7: gửi mất mạng; Thử lại dùng cùng Idempotency-Key; chưa có bong bóng tới khi 202', () async {
+    h = _Harness();
+    h.repo.sendReplies.add(const Err(OfflineFailure()));
+
+    expect(await h.controller.send('Gợi ý nơi đi cuối tuần'), AssistantSendOutcome.failed);
+    expect(h.state.entries, isEmpty);
+    expect(h.state.notice?.failure, isA<OfflineFailure>());
+    expect(h.state.notice?.retryable, isTrue);
+
+    expect(await h.controller.retrySend(), AssistantSendOutcome.sent);
+    expect(h.repo.sent, hasLength(2));
+    expect(h.repo.sent[1].key, h.repo.sent[0].key);
+    expect(h.repo.sent[1].text, 'Gợi ý nơi đi cuối tuần');
+    expect(h.state.entries.first, isA<AssistantUserEntry>());
+  });
+
+  test('TC-T121-7b: 5xx khi gửi cũng giữ key và cho Thử lại', () async {
+    h = _Harness();
+    h.repo.sendReplies.add(const Err(ServerFailure()));
+
+    await h.controller.send('Gợi ý nơi đi cuối tuần');
+    expect(h.state.notice?.retryable, isTrue);
+    await h.controller.retrySend();
+
+    expect(h.repo.sent[1].key, h.repo.sent[0].key);
+  });
+
+  test('TC-T121-8: hết phiên cuộc (404) thì tự gửi lại một lần, không conversationId, key mới, kèm tripId', () async {
+    h = _Harness(tripId: 't1');
+    h.repo.fetchReplies.add(Ok(_reply(AssistantReplyStatus.completed, text: 'Được.')));
+    await h.controller.send('Ngày 2 bắt đầu muộn hơn');
+    await h.clock.advance(const Duration(seconds: 2));
+    h.repo.sent.clear();
+
+    h.repo.sendReplies.addAll([Err(_api('ASSISTANT_CONVERSATION_NOT_FOUND')), _accepted(conversationId: 'c2')]);
+    expect(await h.controller.send('Thêm nữa'), AssistantSendOutcome.sent);
+
+    expect(h.repo.sent, hasLength(2));
+    expect((h.repo.sent[0].conversationId, h.repo.sent[0].tripId), ('c1', null));
+    expect((h.repo.sent[1].conversationId, h.repo.sent[1].tripId), (null, 't1'));
+    expect(h.repo.sent[1].key, isNot(h.repo.sent[0].key));
+    expect(h.state.entries.whereType<AssistantUserEntry>().map((e) => e.text), ['Ngày 2 bắt đầu muộn hơn', 'Thêm nữa']);
+  });
+
+  test('TC-T121-9: pending mãi; qua 75 giây thì ngừng, lỗi có Thử lại; Thử lại gửi lại câu với key mới', () async {
+    h = _Harness();
+    await h.controller.send('Gợi ý nơi đi cuối tuần');
+
+    await h.clock.advance(const Duration(seconds: 80));
+    final count = h.repo.fetched.length;
+    await h.clock.advance(const Duration(seconds: 10));
+    expect(h.repo.fetched.length, count, reason: 'đã ngừng hỏi');
+    final failed = h.state.entries.last as AssistantFailedEntry;
+    expect(failed.question, 'Gợi ý nơi đi cuối tuần');
+    expect(h.state.isWaiting, isFalse);
+
+    expect(await h.controller.retryReply(), AssistantSendOutcome.sent);
+    expect(h.repo.sent, hasLength(2));
+    expect(h.repo.sent[1].text, 'Gợi ý nơi đi cuối tuần');
+    expect(h.repo.sent[1].key, isNot(h.repo.sent[0].key));
+    expect(h.state.entries.whereType<AssistantUserEntry>(), hasLength(1), reason: 'không nhân đôi câu hỏi');
+    expect(h.state.entries.last, isA<AssistantPendingEntry>());
+  });
+
+  test('TC-T121-9b: trả lời failed hiện lỗi có Thử lại', () async {
+    h = _Harness();
+    h.repo.fetchReplies.add(Ok(_reply(AssistantReplyStatus.failed)));
+    await h.controller.send('lỗi hệ thống');
+    await h.clock.advance(const Duration(seconds: 2));
+
+    expect(h.state.entries.last, isA<AssistantFailedEntry>());
+  });
+
+  test('TC-T121-10: rời màn khi đang chờ thì dừng hỏi; trả lời đến sau không đổi gì, không lỗi', () async {
+    h = _Harness();
+    h.repo.hold = Completer();
+    await h.controller.send('Gợi ý nơi đi cuối tuần');
+    await h.clock.advance(const Duration(seconds: 2));
+    expect(h.repo.fetched, hasLength(1));
+
+    h.subscription.close();
+    await pumpEventQueue();
+    h.repo.hold!.complete(Ok(_reply(AssistantReplyStatus.completed, text: 'Muộn.')));
+    await pumpEventQueue();
+    await h.clock.advance(const Duration(seconds: 10));
+
+    expect(h.repo.fetched, hasLength(1));
+    expect(h.clock.active, 0);
+  });
+
+  test('TC-T121-21: câu chỉ có khoảng trắng thì không gửi, state không đổi', () async {
+    h = _Harness();
+    final before = h.state;
+
+    expect(await h.controller.send('   '), AssistantSendOutcome.ignored);
+
+    expect(h.repo.sent, isEmpty);
+    expect(h.state, same(before));
+  });
+
+  test('TC-T121-22: mất mạng lúc hỏi trạng thái thì không báo, vẫn chờ, nhận trả lời ở lần sau', () async {
+    h = _Harness();
+    h.repo.fetchReplies.addAll([
+      const Err(OfflineFailure()),
+      Ok(_reply(AssistantReplyStatus.completed, text: 'Đây.')),
+    ]);
+    await h.controller.send('Gợi ý nơi đi cuối tuần');
+
+    await h.clock.advance(const Duration(seconds: 2));
+    expect(h.state.notice, isNull);
+    expect(h.state.entries.last, isA<AssistantPendingEntry>());
+
+    await h.clock.advance(const Duration(seconds: 2));
+    expect((h.state.entries.last as AssistantAnswerEntry).text, 'Đây.');
+  });
+
+  test('TC-T121-23: hết phiên, tự gửi lại cũng 404 thì dừng ở 2 request, báo lỗi chung', () async {
+    h = _Harness();
+    h.repo.fetchReplies.add(Ok(_reply(AssistantReplyStatus.completed, text: 'Được.')));
+    await h.controller.send('Câu đầu');
+    await h.clock.advance(const Duration(seconds: 2));
+    h.repo.sent.clear();
+
+    h.repo.sendReplies.addAll([
+      Err(_api('ASSISTANT_CONVERSATION_NOT_FOUND', 'Cuộc trò chuyện này không còn.')),
+      Err(_api('ASSISTANT_CONVERSATION_NOT_FOUND', 'Cuộc trò chuyện này không còn.')),
+    ]);
+    expect(await h.controller.send('Thêm nữa'), AssistantSendOutcome.failed);
+
+    expect(h.repo.sent, hasLength(2));
+    expect(h.state.notice?.failure, isA<ServerFailure>());
+    expect(h.state.entries.whereType<AssistantUserEntry>(), hasLength(1));
+  });
+
+  test('TC-T121-24: hỏi trạng thái gặp 404 ASSISTANT_MESSAGE_NOT_FOUND thì ngừng, hiện lỗi có Thử lại', () async {
+    h = _Harness();
+    h.repo.fetchReplies.add(Err(_api('ASSISTANT_MESSAGE_NOT_FOUND')));
+    await h.controller.send('Gợi ý nơi đi cuối tuần');
+
+    await h.clock.advance(const Duration(seconds: 2));
+    await h.clock.advance(const Duration(seconds: 10));
+
+    expect(h.repo.fetched, hasLength(1));
+    expect(h.state.entries.last, isA<AssistantFailedEntry>());
+  });
+
+  for (final (code, message) in [
+    ('ASSISTANT_REPLY_PENDING', 'La Cà đang trả lời câu trước. Bạn đợi một chút nhé.'),
+    ('COMMON_VALIDATION_FAILED', 'Câu hỏi quá dài.'),
+    ('TRIP_NOT_FOUND', 'Không tìm thấy chuyến đi.'),
+  ]) {
+    test('TC-T121-25: $code thì báo đúng câu, giữ câu, không bong bóng, không tự gửi lại', () async {
+      h = _Harness(tripId: 't1');
+      h.repo.sendReplies.add(Err(_api(code, message)));
+
+      expect(await h.controller.send('Ngày 2 bắt đầu muộn hơn'), AssistantSendOutcome.failed);
+
+      expect(h.repo.sent, hasLength(1));
+      expect(h.state.notice?.failure.displayMessage, message);
+      expect(h.state.notice?.retryable, isFalse);
+      expect(h.state.entries, isEmpty);
+    });
+  }
+
+  test('TC-T121-26: completed với text rỗng, không thẻ: không bong bóng trống, hiện lỗi có Thử lại', () async {
+    h = _Harness();
+    h.repo.fetchReplies.add(Ok(_reply(AssistantReplyStatus.completed, text: '')));
+    await h.controller.send('Gợi ý nơi đi cuối tuần');
+    await h.clock.advance(const Duration(seconds: 2));
+
+    expect(h.state.entries.last, isA<AssistantFailedEntry>());
+    expect(h.state.entries.whereType<AssistantAnswerEntry>(), isEmpty);
+  });
+
+  test('TC-T121-27: 429 lúc 23:59:30 giờ Việt Nam khoá gửi; qua 00:00 thì gửi được lại', () async {
+    // 16:59:30 UTC = 23:59:30 giờ Việt Nam.
+    h = _Harness(start: DateTime.utc(2026, 12, 27, 16, 59, 30));
+    h.repo.sendReplies.add(Err(_api('ASSISTANT_QUOTA_EXCEEDED', 'Hết lượt hôm nay. Ngày mai bạn hỏi tiếp nhé.')));
+
+    expect(await h.controller.send('Gợi ý nơi đi cuối tuần'), AssistantSendOutcome.failed);
+    expect(h.state.lockedUntil, DateTime.utc(2026, 12, 27, 17));
+    expect(h.state.canSend, isFalse);
+    expect(await h.controller.send('Câu khác'), AssistantSendOutcome.ignored);
+    expect(h.repo.sent, hasLength(1));
+
+    await h.clock.advance(const Duration(seconds: 20));
+    expect(h.state.canSend, isFalse);
+    await h.clock.advance(const Duration(seconds: 11));
+    expect(h.state.lockedUntil, isNull);
+    expect(h.state.canSend, isTrue);
+
+    expect(await h.controller.send('Câu khác'), AssistantSendOutcome.sent);
+    expect(h.repo.sent[1].key, isNot(h.repo.sent[0].key));
+  });
+
+  test('unsupported giữ đúng text máy chủ', () async {
+    h = _Harness(tripId: 't1');
+    const text = 'Mình chưa làm được việc này nên lịch trình vẫn giữ nguyên. Bạn thử nhờ mình như bên dưới nhé.';
+    h.repo.fetchReplies.add(Ok(_reply(AssistantReplyStatus.unsupported, text: text)));
+    await h.controller.send('Đặt vé máy bay giúp mình');
+    await h.clock.advance(const Duration(seconds: 2));
+
+    expect((h.state.entries.last as AssistantUnsupportedEntry).text, text);
+  });
+
+  test('đang chờ thì không gửi câu mới', () async {
+    h = _Harness();
+    await h.controller.send('Câu 1');
+
+    expect(h.state.canSend, isFalse);
+    expect(await h.controller.send('Câu 2'), AssistantSendOutcome.ignored);
+    expect(h.repo.sent, hasLength(1));
+  });
+}
