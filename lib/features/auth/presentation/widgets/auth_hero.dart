@@ -30,7 +30,7 @@ class AuthHero extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            Positioned.fill(child: CustomPaint(painter: _DottedWayPainter())),
+            Positioned.fill(child: CustomPaint(painter: _DottedWayPainter(AppColors.border))),
             Padding(
               padding: EdgeInsets.fromLTRB(24, top + 80, 16, 18),
               child: Row(
@@ -74,6 +74,11 @@ class AuthHero extends StatelessWidget {
 }
 
 class _DottedWayPainter extends CustomPainter {
+  _DottedWayPainter(this.color);
+
+  /// Màu đọc lúc dựng widget, để đổi sáng/tối thì vẽ lại (BUG-030).
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path()
@@ -82,7 +87,7 @@ class _DottedWayPainter extends CustomPainter {
       ..cubicTo(size.width * 0.83, 0, size.width * 0.83, -size.height * 0.02, size.width * 1.03, size.height * 0.06);
 
     final paint = Paint()
-      ..color = AppColors.border.withValues(alpha: 0.75)
+      ..color = color.withValues(alpha: 0.75)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
@@ -97,5 +102,5 @@ class _DottedWayPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _DottedWayPainter oldDelegate) => oldDelegate.color != color;
 }

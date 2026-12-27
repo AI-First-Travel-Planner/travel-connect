@@ -319,7 +319,7 @@ class _Header extends StatelessWidget {
               color: AppColors.primary,
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.lg)),
             ),
-            child: CustomPaint(painter: _RoutePainter()),
+            child: CustomPaint(painter: _RoutePainter(AppColors.border)),
           ),
         ),
         Padding(
@@ -461,13 +461,18 @@ class _AskLaCa extends StatelessWidget {
 }
 
 class _RoutePainter extends CustomPainter {
+  _RoutePainter(this.color);
+
+  /// Màu đọc lúc dựng widget, để đổi sáng/tối thì vẽ lại (BUG-030).
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.border.withValues(alpha: 0.8);
+      ..color = color.withValues(alpha: 0.8);
 
     // Đường nét đứt kiểu hành trình, vẽ lại path "M-10 196C60 150 96 214 168 176S236 60 372 84"
     // trên khung 360x230 của prototype.
@@ -488,7 +493,7 @@ class _RoutePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RoutePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _RoutePainter oldDelegate) => oldDelegate.color != color;
 }
 
 class _Composer extends StatelessWidget {
