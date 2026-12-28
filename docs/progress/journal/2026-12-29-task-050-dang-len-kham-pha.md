@@ -18,7 +18,7 @@
 
 - Hết thời gian chờ khi Đăng mà máy chủ đã ghi xong: tấm vẫn hiện mức cũ tới khi mở lại. Cần phiếu sau: đọc lại trạng thái khi gặp `NetworkFailure`.
 - Menu RD-63 còn mở màn chờ RD-14: cần Sang phán Type B cho ca ở `itinerary_server_screen_test.dart`.
-- Ba mức xem đang xếp dọc (TASK-049), artboard RD-14 xếp ba ô ngang.
+- Ba mức xem: đã đổi thành ba ô ngang, journal `2026-12-29-rd-14-ba-o-ngang.md`.
 - Ô kể ở 300/300: gõ phím dấu kiểu Telex cho từ cuối có thể bị chặn (suy luận, chưa kiểm). Thử trên máy thật với Gboard tiếng Việt.
 
 ## Kiểm (29/12, nền 958eba0; bản main sau đó chỉ đổi tài liệu, dashboard, ghim spec)

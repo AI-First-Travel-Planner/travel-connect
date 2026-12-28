@@ -10,6 +10,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/bootstrap.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/export/file_export_service.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
@@ -108,8 +109,14 @@ void main() {
     textShareServiceProvider.overrideWithValue(textShare),
   ];
 
-  Future<void> openSheet(WidgetTester tester, {TripSummary? trip, bool enabled = true}) async {
-    tester.view.physicalSize = const Size(1200, 2600);
+  Future<void> openSheet(
+    WidgetTester tester, {
+    TripSummary? trip,
+    bool enabled = true,
+    double textScale = 1,
+    Size size = const Size(1200, 2600),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -117,6 +124,10 @@ void main() {
         overrides(enabled: enabled),
         child: MaterialApp(
           theme: AppTheme.light(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
@@ -141,6 +152,80 @@ void main() {
 
   bool enabledLevel(WidgetTester tester, ShareLevel level) =>
       tester.widget<InkWell>(find.byKey(ValueKey('share-level-${level.name}'))).onTap != null;
+
+  group('ba mức xem là ba ô ngang', () {
+    Finder box(ShareLevel level) => find.byKey(ValueKey('share-level-${level.name}'));
+
+    void expectOneRow(WidgetTester tester) {
+      final rects = [for (final level in ShareLevel.values) tester.getRect(box(level))]
+        ..sort((a, b) => a.left.compareTo(b.left));
+      expect(rects, hasLength(3));
+      for (final rect in rects) {
+        expect(rect.top, rects.first.top);
+        expect(rect.height, rects.first.height);
+        expect(rect.height, greaterThanOrEqualTo(92));
+        expect(rect.width, moreOrLessEquals(rects.first.width, epsilon: 0.5));
+      }
+      expect(rects[1].left, greaterThan(rects[0].right));
+      expect(rects[2].left, greaterThan(rects[1].right));
+    }
+
+    Border borderOf(WidgetTester tester, ShareLevel level) {
+      final ink = tester.widget<Ink>(find.ancestor(of: box(level), matching: find.byType(Ink)).first);
+      return (ink.decoration! as BoxDecoration).border! as Border;
+    }
+
+    testWidgets('một hàng, bằng nhau, biểu tượng trên chữ, ô đang chọn có viền', (tester) async {
+      fetchReturns(Ok(_share(level: ShareLevel.link)));
+      await openSheet(tester);
+      await tester.pumpAndSettle();
+
+      expectOneRow(tester);
+      expect(
+        tester.getRect(find.descendant(of: box(ShareLevel.link), matching: find.byType(Icon))).bottom,
+        lessThanOrEqualTo(tester.getRect(find.text('Chỉ link')).top),
+      );
+      expect(borderOf(tester, ShareLevel.link).top.color, AppColors.primary);
+      expect(borderOf(tester, ShareLevel.private).top.color, isNot(AppColors.primary));
+      expect(borderOf(tester, ShareLevel.public).top.color, isNot(AppColors.primary));
+      for (final level in ShareLevel.values) {
+        final semantics = tester.widget<Semantics>(find.byKey(ValueKey('share-level-${level.name}-semantics')));
+        expect(semantics.properties.inMutuallyExclusiveGroup, isTrue);
+      }
+    });
+
+    testWidgets('đang gửi: vòng chờ thay biểu tượng, ô không đổi cỡ', (tester) async {
+      fetchReturns(Ok(_share()));
+      final sending = Completer<Result<TripShare>>();
+      when(
+        () => repo.update(_t, level: ShareLevel.link, showDates: false, showCost: false),
+      ).thenAnswer((_) => sending.future);
+      await openSheet(tester);
+      await tester.pumpAndSettle();
+      final before = tester.getRect(box(ShareLevel.link)).size;
+
+      await tester.tap(find.text('Chỉ link'));
+      await tester.pump();
+
+      expect(
+        find.descendant(of: box(ShareLevel.link), matching: find.byType(CircularProgressIndicator)),
+        findsOneWidget,
+      );
+      expect(find.descendant(of: box(ShareLevel.link), matching: find.byType(Icon)), findsNothing);
+      expect(tester.getRect(box(ShareLevel.link)).size, before);
+      sending.complete(Ok(_share(level: ShareLevel.link)));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('máy rộng 320dp, chữ 130%: đủ ba ô, không tràn', (tester) async {
+      fetchReturns(Ok(_share()));
+      await openSheet(tester, textScale: 1.3, size: const Size(960, 1920));
+      await tester.pumpAndSettle();
+
+      expectOneRow(tester);
+      expect(tester.takeException(), isNull);
+    });
+  });
 
   group('TC-05 · dòng menu ở RD-11', () {
     testWidgets('chuyến của mình có "Chia sẻ chuyến đi", chuyến người khác làm chủ thì không', (tester) async {

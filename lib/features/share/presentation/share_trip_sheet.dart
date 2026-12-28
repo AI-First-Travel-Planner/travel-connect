@@ -186,24 +186,35 @@ class _ShareBody extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (level, icon, title, _) in _levels)
-            if (enabled || level == ShareLevel.private || level == current)
-              _LevelOption(
-                level: level,
-                icon: icon,
-                title: title,
-                selected: level == current,
-                sending: state.sendingLevel == level,
-                // Mức đang chọn mà bị khoá vẫn có mô tả lý do: cờ tắt (AC-11), mất lịch trình (AC-16).
-                lockReason: level == current && enabled && !noSchedule ? null : lockReason(level),
-                // Công khai chưa gửi gì: mở màn Đăng, đóng màn thì mức giữ như cũ (TASK-050 AC-01).
-                onTap: !canPick(level)
-                    ? null
-                    : level == ShareLevel.public
-                    ? () => _openPost(context, ref)
-                    : () => _pick(context, ref, level),
-              ),
-          const SizedBox(height: AppSpace.s2),
+          // Chữ dài xuống dòng ở cỡ chữ lớn thì ba ô vẫn cao bằng nhau.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpace.s2,
+              children: [
+                for (final (level, icon, title, _) in _levels)
+                  if (enabled || level == ShareLevel.private || level == current)
+                    Expanded(
+                      child: _LevelOption(
+                        level: level,
+                        icon: icon,
+                        title: title,
+                        selected: level == current,
+                        sending: state.sendingLevel == level,
+                        // Mức đang chọn mà bị khoá vẫn có mô tả lý do: cờ tắt (AC-11), mất lịch trình (AC-16).
+                        lockReason: level == current && enabled && !noSchedule ? null : lockReason(level),
+                        // Công khai chưa gửi gì: mở màn Đăng, đóng màn thì mức giữ như cũ (TASK-050 AC-01).
+                        onTap: !canPick(level)
+                            ? null
+                            : level == ShareLevel.public
+                            ? () => _openPost(context, ref)
+                            : () => _pick(context, ref, level),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.s3),
           Text(hint, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
           if (!share.levelKnown) ...[
             const SizedBox(height: AppSpace.s2),
@@ -384,44 +395,50 @@ class _LevelOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dimmed = onTap == null && !selected;
+    final color = selected
+        ? AppColors.onPrimaryContainer
+        : onTap == null
+        ? AppColors.textMuted
+        : AppColors.textPrimary;
+    final radius = BorderRadius.circular(AppRadius.lg);
     return Semantics(
       key: ValueKey('share-level-${level.name}-semantics'),
       selected: selected,
+      inMutuallyExclusiveGroup: true,
       button: true,
       enabled: onTap != null,
       hint: lockReason,
-      child: InkWell(
-        key: ValueKey('share-level-${level.name}'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
-                  child: Icon(icon, color: dimmed ? AppColors.textMuted : AppColors.primary),
-                ),
-                const SizedBox(width: AppSpace.s3),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTypography.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: dimmed ? AppColors.textMuted : AppColors.textPrimary,
-                    ),
+      child: Ink(
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primaryContainer : AppColors.surfaceVariant,
+          borderRadius: radius,
+          border: Border.all(width: 2, color: selected ? AppColors.primary : AppOverlay.transparent),
+        ),
+        child: InkWell(
+          key: ValueKey('share-level-${level.name}'),
+          onTap: onTap,
+          borderRadius: radius,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 92),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.s2, horizontal: AppSpace.s1),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: AppSpace.s2,
+                children: [
+                  SizedBox.square(
+                    dimension: 26,
+                    child: sending
+                        ? const CircularProgressIndicator(strokeWidth: 2)
+                        : Icon(icon, size: 26, color: color),
                   ),
-                ),
-                if (sending)
-                  const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                else if (selected)
-                  Icon(Icons.check_circle, color: AppColors.primary),
-              ],
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.label.copyWith(fontWeight: FontWeight.w600, color: color),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -430,7 +447,6 @@ class _LevelOption extends StatelessWidget {
   }
 }
 
-/// Tấm "Người xem thấy gì?" (RD-14c). Dùng chung state với tấm Chia sẻ đang mở bên dưới.
 class _ViewerSheet extends ConsumerWidget {
   const _ViewerSheet({required this.trip});
 
