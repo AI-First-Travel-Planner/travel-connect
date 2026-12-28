@@ -102,7 +102,14 @@ TripMapStop _stop(
     startTime: activity?.startTime,
     rating: activity?.place?.rating,
     ratingCount: activity?.place?.ratingCount,
+    address: _address(activity?.place?.address),
   );
+}
+
+/// Cắt khoảng trắng hai đầu; rỗng thì `null`. Không cắt độ dài (contract: ≤ 255 ký tự, giao diện tự cắt bằng "…").
+String? _address(String? raw) {
+  final trimmed = raw?.trim();
+  return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
 /// Chỉ vẽ đoạn `available` có polyline giải mã được; còn lại `null`, không nối đường thẳng thay.

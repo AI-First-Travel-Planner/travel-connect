@@ -15,6 +15,7 @@ class TripMapStop {
     this.startTime,
     this.rating,
     this.ratingCount,
+    this.address,
   });
 
   final String activityId;
@@ -29,6 +30,10 @@ class TripMapStop {
   final String? startTime;
   final double? rating;
   final int? ratingCount;
+
+  /// `Place.address` của lịch trình: một dòng, đã cắt khoảng trắng hai đầu. Thiếu hoặc rỗng là `null`: màn ghi
+  /// "Địa chỉ: chưa xác định", không thay bằng tên điểm đến (BR-01).
+  final String? address;
 
   bool get hasPosition => position != null;
 }

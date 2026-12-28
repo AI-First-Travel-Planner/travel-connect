@@ -2605,7 +2605,7 @@ $MapPlaceDtoCopyWith<$Res>? get place {
 /// @nodoc
 mixin _$MapPlaceDto {
 
- double? get rating; int? get ratingCount;
+ String? get address; double? get rating; int? get ratingCount;
 /// Create a copy of MapPlaceDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2619,20 +2619,20 @@ $MapPlaceDtoCopyWith<MapPlaceDto> get copyWith => _$MapPlaceDtoCopyWithImpl<MapP
 @override
 bool operator ==(Object other) {
   final _this = this as MapPlaceDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MapPlaceDto&&(identical(other.rating, _this.rating) || other.rating == _this.rating)&&(identical(other.ratingCount, _this.ratingCount) || other.ratingCount == _this.ratingCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MapPlaceDto&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.rating, _this.rating) || other.rating == _this.rating)&&(identical(other.ratingCount, _this.ratingCount) || other.ratingCount == _this.ratingCount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as MapPlaceDto;
-  return Object.hash(runtimeType,_this.rating,_this.ratingCount);
+  return Object.hash(runtimeType,_this.address,_this.rating,_this.ratingCount);
 }
 
 @override
 String toString() {
   final _this = this as MapPlaceDto;
-  return 'MapPlaceDto(rating: ${_this.rating}, ratingCount: ${_this.ratingCount})';
+  return 'MapPlaceDto(address: ${_this.address}, rating: ${_this.rating}, ratingCount: ${_this.ratingCount})';
 }
 
 
@@ -2643,7 +2643,7 @@ abstract mixin class $MapPlaceDtoCopyWith<$Res>  {
   factory $MapPlaceDtoCopyWith(MapPlaceDto value, $Res Function(MapPlaceDto) _then) = _$MapPlaceDtoCopyWithImpl;
 @useResult
 $Res call({
- double? rating, int? ratingCount
+ String? address, double? rating, int? ratingCount
 });
 
 
@@ -2660,9 +2660,10 @@ class _$MapPlaceDtoCopyWithImpl<$Res>
 
 /// Create a copy of MapPlaceDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? rating = freezed,Object? ratingCount = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? address = freezed,Object? rating = freezed,Object? ratingCount = freezed,}) {
   return _then(MapPlaceDto(
-rating: freezed == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
+address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String?,rating: freezed == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
 as double?,ratingCount: freezed == ratingCount ? _self.ratingCount : ratingCount // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
@@ -2749,10 +2750,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double? rating,  int? ratingCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? address,  double? rating,  int? ratingCount)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MapPlaceDto() when $default != null:
-return $default(_that.rating,_that.ratingCount);case _:
+return $default(_that.address,_that.rating,_that.ratingCount);case _:
   return orElse();
 
 }
@@ -2770,10 +2771,10 @@ return $default(_that.rating,_that.ratingCount);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double? rating,  int? ratingCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? address,  double? rating,  int? ratingCount)  $default,) {final _that = this;
 switch (_that) {
 case _MapPlaceDto():
-return $default(_that.rating,_that.ratingCount);case _:
+return $default(_that.address,_that.rating,_that.ratingCount);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2790,10 +2791,10 @@ return $default(_that.rating,_that.ratingCount);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double? rating,  int? ratingCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? address,  double? rating,  int? ratingCount)?  $default,) {final _that = this;
 switch (_that) {
 case _MapPlaceDto() when $default != null:
-return $default(_that.rating,_that.ratingCount);case _:
+return $default(_that.address,_that.rating,_that.ratingCount);case _:
   return null;
 
 }
@@ -2805,9 +2806,10 @@ return $default(_that.rating,_that.ratingCount);case _:
 @JsonSerializable()
 
 class _MapPlaceDto implements MapPlaceDto {
-  const _MapPlaceDto({this.rating, this.ratingCount});
+  const _MapPlaceDto({this.address, this.rating, this.ratingCount});
   factory _MapPlaceDto.fromJson(Map<String, dynamic> json) => _$MapPlaceDtoFromJson(json);
 
+@override final  String? address;
 @override final  double? rating;
 @override final  int? ratingCount;
 
@@ -2824,18 +2826,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MapPlaceDto&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MapPlaceDto&&(identical(other.address, address) || other.address == address)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,rating,ratingCount);
+    return Object.hash(runtimeType,address,rating,ratingCount);
 }
 
 @override
 String toString() {
-    return 'MapPlaceDto(rating: $rating, ratingCount: $ratingCount)';
+    return 'MapPlaceDto(address: $address, rating: $rating, ratingCount: $ratingCount)';
 }
 
 
@@ -2846,7 +2848,7 @@ abstract mixin class _$MapPlaceDtoCopyWith<$Res> implements $MapPlaceDtoCopyWith
   factory _$MapPlaceDtoCopyWith(_MapPlaceDto value, $Res Function(_MapPlaceDto) _then) = __$MapPlaceDtoCopyWithImpl;
 @override @useResult
 $Res call({
- double? rating, int? ratingCount
+ String? address, double? rating, int? ratingCount
 });
 
 
@@ -2863,9 +2865,10 @@ class __$MapPlaceDtoCopyWithImpl<$Res>
 
 /// Create a copy of MapPlaceDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? rating = freezed,Object? ratingCount = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? address = freezed,Object? rating = freezed,Object? ratingCount = freezed,}) {
   return _then(_MapPlaceDto(
-rating: freezed == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
+address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String?,rating: freezed == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
 as double?,ratingCount: freezed == ratingCount ? _self.ratingCount : ratingCount // ignore: cast_nullable_to_non_nullable
 as int?,
   ));

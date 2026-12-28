@@ -51,6 +51,13 @@ String tripMapDayLabel(AppLocalizations l10n, TripMapDay day) {
   return l10n.mapStopDay(day.dayNumber, '${weekdayShort(date)}, ${date.day}/${date.month}');
 }
 
+/// Dòng địa chỉ của thẻ nổi trên ghim: hai phần đầu của địa chỉ ngăn bằng dấu phẩy (bỏ phần rỗng, cắt khoảng trắng);
+/// một phần thì giữ nguyên; thiếu hoặc không còn phần nào thì [unknown] ("Địa chỉ: chưa xác định").
+String tripMapCalloutAddress(String? address, String unknown) {
+  final parts = (address ?? '').split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).take(2);
+  return parts.isEmpty ? unknown : parts.join(', ');
+}
+
 /// Hàng đầu của tấm: "{k}/{n} · Lịch trình" và hai nút chuyển nơi.
 const double tripMapSheetHeaderHeight = 48;
 
@@ -84,7 +91,6 @@ class TripMapStopPager extends StatelessWidget {
     required this.index,
     required this.controller,
     required this.allDays,
-    required this.city,
     required this.noLocatable,
     required this.onPage,
     required this.onPrevious,
@@ -98,9 +104,6 @@ class TripMapStopPager extends StatelessWidget {
   final int index;
   final PageController controller;
   final bool allDays;
-
-  /// Tên điểm đến của chuyến: staging chưa có địa chỉ nên dòng địa chỉ ghi tên này.
-  final String city;
 
   /// Không nơi nào đang xem có toạ độ.
   final bool noLocatable;
@@ -179,7 +182,6 @@ class TripMapStopPager extends StatelessWidget {
               entry: entries[i],
               position: i + 1,
               allDays: allDays,
-              city: city,
             ),
           ),
         ),
@@ -219,12 +221,11 @@ class TripMapStopPager extends StatelessWidget {
 }
 
 class _StopCard extends StatelessWidget {
-  const _StopCard({super.key, required this.entry, required this.position, required this.allDays, required this.city});
+  const _StopCard({super.key, required this.entry, required this.position, required this.allDays});
 
   final TripMapEntry entry;
   final int position;
   final bool allDays;
-  final String city;
 
   @override
   Widget build(BuildContext context) {
@@ -270,7 +271,7 @@ class _StopCard extends StatelessWidget {
                   Text(dayLine, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                   Text(_ratingLine(l10n, stop), style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                   Text(
-                    stop.hasPosition ? city : l10n.mapUnlocatable,
+                    stop.hasPosition ? (stop.address ?? l10n.placeDetailAddressUnknown) : l10n.mapUnlocatable,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodySm.copyWith(color: AppColors.textMuted),

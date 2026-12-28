@@ -28,6 +28,7 @@ import 'package:travel_connect/features/map/data/trip_map_mapper.dart';
 import 'package:travel_connect/features/map/data/trip_map_repository_provider.dart';
 import 'package:travel_connect/features/map/domain/trip_map.dart';
 import 'package:travel_connect/features/map/presentation/trip_map_screen.dart';
+import 'package:travel_connect/features/map/presentation/trip_map_sheet.dart';
 
 import '../../support/fake_trip_map_repository.dart';
 import '../../support/recording_app_map.dart';
@@ -201,7 +202,8 @@ void main() {
       expect(_inSheet(find.textContaining('4,6')), findsOneWidget);
       expect(_inSheet(find.textContaining('1280')), findsOneWidget);
       expect(_inSheet(find.textContaining('Điểm đến')), findsOneWidget);
-      expect(_inSheet(find.text('Đà Nẵng')), findsOneWidget);
+      // TASK-147 Q1 (Sang duyệt 28/12/2026): dòng địa chỉ là địa chỉ thật của nơi, không còn là tên điểm đến.
+      expect(_inSheet(find.text(sonTraAddress)), findsOneWidget);
       expect(find.widgetWithText(AppButton, 'Xem chi tiết'), findsOneWidget);
       expect(find.widgetWithText(AppButton, 'Chỉ đường'), findsOneWidget);
     });
@@ -722,7 +724,8 @@ void main() {
 
       final pins = env.map.args!.pins;
       final selected = pins.firstWhere((p) => p.selected);
-      expect(selected.calloutSubtitle, 'Đà Nẵng', reason: 'địa chỉ = tên điểm đến (phiếu §1)');
+      // TASK-147 Q1 (Sang duyệt 28/12/2026): hai phần đầu của địa chỉ thật.
+      expect(selected.calloutSubtitle, 'Hoàng Sa, Sơn Trà', reason: 'hai phần đầu của địa chỉ');
       expect(selected.calloutMeta, startsWith('Ngày 1'));
       expect(selected.calloutMeta, isNot(contains('08:30')), reason: 'thẻ nổi không có giờ');
       expect(pins.where((p) => p.hasCallout), hasLength(1));
@@ -894,6 +897,93 @@ void main() {
       expect(_inSheet(find.byType(Skeleton)), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
+    });
+  });
+
+  // ---- TASK-147 · địa chỉ thật của nơi ----
+
+  group('TASK-147 · địa chỉ thật', () {
+    const unknown = 'Địa chỉ: chưa xác định';
+
+    TripMap mapWithFirstAddress(String? address) {
+      final itinerary = sampleItineraryJson();
+      final place = ((itinerary['days'] as List<dynamic>).first as Map<String, dynamic>)['activities'] is List<dynamic>
+          ? ((((itinerary['days'] as List<dynamic>).first as Map<String, dynamic>)['activities'] as List<dynamic>).first as Map<String, dynamic>)['place'] as Map<String, dynamic>
+          : <String, dynamic>{};
+      place['address'] = address;
+      return tripMapFromDtos(ItineraryMapDto.fromJson(sampleMapJson()), MapItineraryDto.fromJson(itinerary));
+    }
+
+    testWidgets('TC-T147-4 thẻ tấm dưới ghi địa chỉ thật, không ghi tên điểm đến; thanh trên vẫn có tên', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+
+      expect(_inSheet(find.text(sonTraAddress)), findsOneWidget);
+      expect(_inSheet(find.text('Đà Nẵng')), findsNothing);
+      expect(find.text('Đà Nẵng'), findsOneWidget, reason: 'tên điểm đến chỉ còn ở thanh trên');
+    });
+
+    testWidgets('TC-T147-5 nơi có toạ độ mà thiếu địa chỉ: thẻ và thẻ nổi ghi "Địa chỉ: chưa xác định"', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+      for (var i = 0; i < 3; i++) {
+        await _tapTooltip(tester, 'Nơi sau');
+      }
+
+      expect(find.text('4/4 · Lịch trình'), findsOneWidget);
+      expect(_inSheet(find.text(unknown)), findsOneWidget);
+      final selected = env.map.args!.pins.firstWhere((p) => p.selected);
+      expect(selected.title, 'Cầu Rồng');
+      expect(selected.calloutSubtitle, unknown);
+      expect(selected.hasCallout, isTrue);
+      expect(_inSheet(find.text('Đà Nẵng')), findsNothing, reason: 'không thay bằng tên điểm đến');
+    });
+
+    testWidgets('TC-T147-6 nơi không toạ độ: ghi "Không định vị được trên bản đồ" dù có địa chỉ, không thẻ nổi', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+      await _tapTooltip(tester, 'Nơi sau');
+      await _tapTooltip(tester, 'Nơi sau');
+
+      expect(find.text('3/4 · Lịch trình'), findsOneWidget);
+      expect(_inSheet(find.text('Không định vị được trên bản đồ')), findsOneWidget);
+      expect(_inSheet(find.text(quanDAddress)), findsNothing);
+      expect(env.map.args!.pins.where((p) => p.hasCallout), isEmpty);
+      expect(_appButton(tester, 'Chỉ đường').onPressed, isNull);
+    });
+
+    test('TC-T147-7 tripMapCalloutAddress: hai phần đầu, một phần, phần rỗng, thiếu', () {
+      expect(tripMapCalloutAddress('a, b, c', unknown), 'a, b');
+      expect(tripMapCalloutAddress('a', unknown), 'a');
+      expect(tripMapCalloutAddress('a,, b', unknown), 'a, b');
+      expect(tripMapCalloutAddress(' a ,  b ,c', unknown), 'a, b');
+      expect(tripMapCalloutAddress(null, unknown), unknown);
+      expect(tripMapCalloutAddress('', unknown), unknown);
+      expect(tripMapCalloutAddress(' , ', unknown), unknown);
+    });
+
+    for (final dark in [false, true]) {
+      testWidgets('TC-T147-8 cỡ chữ 130% (${dark ? 'tối' : 'sáng'}), địa chỉ dài 255 ký tự: một dòng, không tràn', (tester) async {
+        final longAddress = List.filled(36, 'Phố Cổ').join(', ').substring(0, 255);
+        expect(longAddress.length, 255);
+        final env = _Env(repo: FakeTripMapRepository(data: mapWithFirstAddress(longAddress)));
+        await _open(tester, env, dark: dark, textScale: 1.3);
+
+        expect(tester.takeException(), isNull);
+        final text = tester.widget<Text>(_inSheet(find.text(longAddress)));
+        expect(text.maxLines, 1);
+        expect(text.overflow, TextOverflow.ellipsis);
+        final selected = env.map.args!.pins.firstWhere((p) => p.selected);
+        expect(selected.calloutSubtitle, isNot(longAddress), reason: 'thẻ nổi chỉ lấy hai phần đầu');
+      });
+    }
+
+    testWidgets('TC-T147-10 bản tối: dòng địa chỉ dùng màu chữ phụ của bản tối', (tester) async {
+      final env = _Env();
+      await _open(tester, env, dark: true);
+
+      final text = tester.widget<Text>(_inSheet(find.text(sonTraAddress)));
+      expect(text.style!.color, AppColorPalette.dark.textMuted);
     });
   });
 }

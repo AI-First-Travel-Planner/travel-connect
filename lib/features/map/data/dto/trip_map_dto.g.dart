@@ -172,12 +172,14 @@ Map<String, dynamic> _$MapActivityDtoToJson(_MapActivityDto instance) =>
     };
 
 _MapPlaceDto _$MapPlaceDtoFromJson(Map<String, dynamic> json) => _MapPlaceDto(
+  address: json['address'] as String?,
   rating: (json['rating'] as num?)?.toDouble(),
   ratingCount: (json['ratingCount'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$MapPlaceDtoToJson(_MapPlaceDto instance) =>
     <String, dynamic>{
+      'address': instance.address,
       'rating': instance.rating,
       'ratingCount': instance.ratingCount,
     };
