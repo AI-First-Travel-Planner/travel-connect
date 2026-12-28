@@ -10,11 +10,14 @@ import '../../core/design_system/tokens/app_typography.dart';
 /// thanh trắng nổi cách mép 10, hai đầu bo 28, khấc tròn ôm nút máy ảnh ở giữa (không chữ),
 /// vệt chọn trượt theo mục đang mở, phía trên có lớp mờ dần về màu nền màn.
 class AppBottomNav extends StatelessWidget {
-  const AppBottomNav({super.key, required this.index, required this.onSelect, required this.onCreate});
+  const AppBottomNav({super.key, required this.index, required this.onSelect, required this.onCreate, this.discKey});
 
   final int index;
   final ValueChanged<int> onSelect;
   final VoidCallback onCreate;
+
+  /// Khoá của đĩa nút giữa, để nơi gọi đo chỗ của nút.
+  final Key? discKey;
 
   static const _icons = [
     (AppIcons.navHome, AppIcons.navHomeFill),
@@ -120,7 +123,7 @@ class AppBottomNav extends StatelessWidget {
           top: _fadeAbove - _discRise,
           left: 0,
           right: 0,
-          child: Center(child: _CreateDisc(label: labels[2], onTap: onCreate)),
+          child: Center(child: _CreateDisc(key: discKey, label: labels[2], onTap: onCreate)),
         ),
       ],
     );
@@ -181,7 +184,7 @@ class _NavItem extends StatelessWidget {
 
 /// Đĩa máy ảnh 60dp nhô 24dp khỏi thanh. Không chữ; trình đọc màn hình đọc nhãn "Tạo mới".
 class _CreateDisc extends StatelessWidget {
-  const _CreateDisc({required this.label, required this.onTap});
+  const _CreateDisc({super.key, required this.label, required this.onTap});
 
   final String label;
   final VoidCallback onTap;
