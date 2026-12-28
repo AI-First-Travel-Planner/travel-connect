@@ -27,8 +27,9 @@ Stop _stop(ItineraryDay day, ItineraryActivity activity, int id) {
     time: activity.startTime,
     length: (activity.endTime - activity.startTime).clamp(0, 24 * 60),
     kind: _kind(activity.kind),
-    // `Place` không có địa chỉ (TASK-028 §11 Q1).
-    address: '',
+    // Rỗng thì thẻ ghi tên thành phố.
+    address: activity.place.address ?? '',
+    position: activity.place.position,
     pinned: activity.isPinned,
     // Giá chưa biết giữ `null`, không thành 0 (BR-01).
     entryFee: activity.place.price.status == DataStatus.known ? activity.place.price.amountVnd : null,

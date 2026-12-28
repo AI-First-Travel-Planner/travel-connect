@@ -1500,6 +1500,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get stayUsedForCost => 'Dùng để tính chi phí';
 
   @override
+  String get stayLunch => 'Trưa';
+
+  @override
+  String get stayDinner => 'Tối';
+
+  @override
+  String get stayMealPlanned => 'dự kiến';
+
+  @override
   String get stayNight => 'Đêm';
 
   @override

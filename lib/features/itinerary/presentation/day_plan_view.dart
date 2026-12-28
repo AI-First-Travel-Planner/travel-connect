@@ -14,8 +14,11 @@ import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/map/map_types.dart';
+import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/utils/geo.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../assistant/presentation/assistant_screen.dart';
@@ -32,6 +35,7 @@ import 'activity_detail_screen.dart';
 import 'add_to_itinerary_sheet.dart';
 import 'cost_estimate_screen.dart';
 import 'stay_choices_section.dart';
+import 'timeline_row.dart';
 import 'unscheduled_section.dart';
 
 /// Khung chung của màn lịch từng ngày (RD-63), dùng cho hai lúc:
@@ -698,6 +702,7 @@ class DayPlanViewState extends State<DayPlanView> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final day = _current;
+    final (rows, nightLeg) = _timeline(day);
     final cover = widget.coverKey ?? PlaceImage.keyFor(widget.city);
     final end = widget.start.add(Duration(days: _days.length - 1));
     final tabs = widget.saved ? widget.onTabs : null;
@@ -749,26 +754,21 @@ class DayPlanViewState extends State<DayPlanView> {
                       ),
                     ),
                   SliverToBoxAdapter(child: _dayRow()),
-                  if (day.stops.isEmpty)
-                    SliverToBoxAdapter(child: _emptyDay())
-                  else
-                    SliverList.list(
-                      children: [
-                        for (var i = 0; i < day.stops.length; i++)
-                          _StopRow(
-                            key: ValueKey('rd63-stop-$i'),
-                            stop: day.stops[i],
-                            first: i == 0,
-                            city: widget.city,
-                            warnings: _warnings(day.stops[i], day.stops),
-                            onTap: () => _editStop(day.stops[i]),
-                            onSwap: day.stops[i].kind == StopKind.eat ? () => _swapStop(day.stops[i]) : null,
-                          ),
-                      ],
-                    ),
+                  if (day.stops.isEmpty) SliverToBoxAdapter(child: _emptyDay()),
+                  SliverList.list(children: rows),
                   // Chuyến cục bộ không có lựa chọn của máy chủ (TASK-096 AC-07).
                   if (widget.serverBacked)
-                    SliverToBoxAdapter(child: StayChoicesSection(dining: day.dining, lodging: day.lodging)),
+                    SliverToBoxAdapter(
+                      child: StayChoicesSection(
+                        dining: [
+                          for (final c in day.dining)
+                            if (!mealWindows.containsKey(c.meal)) c,
+                        ],
+                        lodging: day.lodging,
+                        city: widget.city,
+                        nightLeg: nightLeg,
+                      ),
+                    ),
                   // Chỉ lịch đã lưu trên máy chủ (TASK-088 §1); mục đọc thẳng lịch đã lưu, rỗng thì ẩn.
                   if (_canAdd)
                     SliverToBoxAdapter(
@@ -892,6 +892,67 @@ class DayPlanViewState extends State<DayPlanView> {
         ],
       ),
     );
+  }
+
+  /// Dòng thời gian của ngày: các nơi, quán trưa và quán tối chen giữa; kèm chặng về chỗ ở, `null` khi ngày chưa có
+  /// dòng nào. Chuyến cục bộ không có quán (TASK-096 AC-07).
+  (List<Widget>, TimelineLeg?) _timeline(PlanDay day) {
+    final stops = day.stops;
+    final meals = [
+      if (widget.serverBacked)
+        for (final MapEntry(key: meal, value: window) in mealWindows.entries)
+          if ([for (final c in day.dining) if (c.meal == meal) c] case final choices when choices.isNotEmpty)
+            (
+              meal: meal,
+              choices: choices,
+              spot: mealSpot(stops, window, firstDay: _day == 0, lastDay: _day == _days.length - 1),
+            ),
+    ];
+    final rows = <Widget>[];
+    MapLatLng? previous;
+    // Chặng có đầu là quán hoặc chỗ ở: máy chủ không có, ước tính từ toạ độ.
+    TimelineLeg? estimate(MapLatLng? to, {StopTravel? mode}) {
+      if (rows.isEmpty) return null;
+      final from = previous;
+      return (meters: from == null || to == null ? null : estimatedRoadMeters(from, to), mode: mode, estimated: true);
+    }
+
+    for (var i = 0; i <= stops.length; i++) {
+      final here = meals.where((m) => m.spot.index == i);
+      final mode = i < stops.length ? stops[i].legMode : null;
+      for (final m in here) {
+        final position = m.choices.shown.first.position;
+        rows.add(
+          MealRow(
+            meal: m.meal,
+            choices: m.choices,
+            city: widget.city,
+            time: m.spot.time,
+            leg: estimate(position, mode: mode),
+          ),
+        );
+        previous = position;
+      }
+      if (i == stops.length) break;
+      final stop = stops[i];
+      rows.add(
+        _StopRow(
+          key: ValueKey('rd63-stop-$i'),
+          stop: stop,
+          leg: here.isNotEmpty
+              ? estimate(stop.position, mode: mode)
+              : i == 0
+              ? null
+              : (meters: stop.legMeters, mode: mode, estimated: false),
+          city: widget.city,
+          warnings: _warnings(stop, stops),
+          onTap: () => _editStop(stop),
+          onSwap: stop.kind == StopKind.eat ? () => _swapStop(stop) : null,
+        ),
+      );
+      previous = stop.position;
+    }
+    return (rows, estimate(day.lodging?.shown.firstOrNull?.position));
   }
 
   Widget _emptyDay() => Padding(
@@ -1304,7 +1365,7 @@ class _StopRow extends StatelessWidget {
   const _StopRow({
     super.key,
     required this.stop,
-    required this.first,
+    required this.leg,
     required this.city,
     required this.warnings,
     required this.onTap,
@@ -1313,141 +1374,42 @@ class _StopRow extends StatelessWidget {
 
   final Stop stop;
 
-  /// Nơi đầu ngày: không có chặng, chỉ có giờ (§6 luật 2).
-  final bool first;
+  /// `null` là nơi đầu ngày: không có chặng, chỉ có giờ (§6 luật 2).
+  final TimelineLeg? leg;
   final String city;
   final List<String> warnings;
   final VoidCallback onTap;
   final VoidCallback? onSwap;
 
-  static IconData _icon(StopTravel mode) => switch (mode) {
-        StopTravel.walking => AppIcons.travelWalking,
-        StopTravel.motorbike => AppIcons.travelMotorbike,
-        StopTravel.taxi => AppIcons.travelTaxi,
-        StopTravel.car => AppIcons.travelCar,
-        StopTravel.coach => AppIcons.travelCoach,
-        StopTravel.train => AppIcons.travelTrain,
-        StopTravel.ferry => AppIcons.travelFerry,
-        StopTravel.plane => AppIcons.travelPlane,
-      };
-
-  static String _label(StopTravel mode) => switch (mode) {
-        StopTravel.walking => L10n.transportWalking,
-        StopTravel.motorbike => L10n.transportMotorbike,
-        StopTravel.taxi => L10n.transportTaxi,
-        StopTravel.car => L10n.transportCar,
-        StopTravel.coach => L10n.transportCoach,
-        StopTravel.train => L10n.transportTrain,
-        StopTravel.ferry => L10n.transportFerry,
-        StopTravel.plane => L10n.transportPlane,
-      };
-
   @override
-  Widget build(BuildContext context) {
-    final meters = stop.legMeters;
-    final mode = stop.legMode;
-    final muted = AppTypography.captionSm.copyWith(color: AppColors.textSecondary);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 64,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!first) ...[
-                  // Thiếu quãng đường ghi "chưa xác định", không hiện 0 (AC-LT-24.4).
-                  Text(meters == null ? context.l10n.notDetermined : km(meters), textAlign: TextAlign.center, style: muted),
-                  if (mode != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Icon(_icon(mode), size: 18, color: AppColors.primary, semanticLabel: _label(mode)),
-                    ),
-                ],
-                Text(clock(stop.time), style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.s2),
-          Expanded(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                boxShadow: AppShadows.card,
-              ),
-              child: Material(
-                color: AppOverlay.transparent,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: onTap,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s1, AppSpace.s3),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(stop.name, style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
-                                  ),
-                                  if (stop.pinned) ...[
-                                    const SizedBox(width: AppSpace.s1),
-                                    Icon(Icons.push_pin, size: 16, color: AppColors.primary),
-                                  ],
-                                ],
-                              ),
-                              // Máy chủ chưa có địa chỉ thì ghi tên thành phố (page spec "Dữ liệu hiển thị").
-                              Text(
-                                stop.address.isEmpty ? city : stop.address,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-                              ),
-                              for (final w in warnings)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.warning_amber_rounded, size: 14, color: AppColors.warning),
-                                      const SizedBox(width: 4),
-                                      Expanded(
-                                        child: Text(
-                                          w,
-                                          style: AppTypography.captionSm.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        if (onSwap != null)
-                          IconButton(
-                            onPressed: onSwap,
-                            tooltip: L10n.swapEatery,
-                            icon: Icon(Icons.swap_horiz, size: 20, color: AppColors.textSecondary),
-                          )
-                        else
-                          const SizedBox(width: AppSpace.s3),
-                      ],
-                    ),
-                  ),
+  Widget build(BuildContext context) => TimelineRow(
+        leg: leg,
+        label: clock(stop.time),
+        child: TimelineCard(
+          icon: switch (stop.kind) {
+            StopKind.eat => AppIcons.forkKnife,
+            StopKind.bed => AppIcons.bed,
+            StopKind.spot || StopKind.move => AppIcons.mapPin,
+          },
+          name: stop.name,
+          pinned: stop.pinned,
+          address: cardAddress(stop.address, city),
+          price: switch (stop.entryFee) {
+            null || 0 => null,
+            final fee when stop.kind == StopKind.bed => context.l10n.stayPricePerRoomNight(money(fee)),
+            final fee => context.l10n.stayPricePerPerson(money(fee)),
+          },
+          warnings: warnings,
+          onTap: onTap,
+          trailing: onSwap == null
+              ? null
+              : IconButton(
+                  onPressed: onSwap,
+                  tooltip: L10n.swapEatery,
+                  icon: Icon(Icons.swap_horiz, size: 20, color: AppColors.textSecondary),
                 ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
 }
 
 class _EditStopSheet extends StatefulWidget {

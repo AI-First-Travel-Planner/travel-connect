@@ -2,6 +2,7 @@
 /// Prototype: `man-31.js`, `man-62.js`, `man-63.js`, `man-11.js`.
 library;
 
+import '../map/map_types.dart';
 import '../shared/stay_choices/domain/stay_choices.dart';
 import '../shared/trip_cost/domain/cost_estimate.dart';
 
@@ -179,6 +180,7 @@ class Stop {
     this.activityId,
     this.legMeters,
     this.legMode,
+    this.position,
   });
 
   final int id;
@@ -200,6 +202,9 @@ class Stop {
 
   /// Phương tiện của chặng đó; `null` là chưa chọn.
   final StopTravel? legMode;
+
+  /// `Place.coordinates`; `null` là chưa định vị được.
+  final MapLatLng? position;
 }
 
 /// Một ngày của lịch trình.

@@ -1,6 +1,8 @@
 /// Lựa chọn quán ăn, chỗ ở máy chủ gợi ý (`itinerary-api.md` §3.7), dùng chung cho lịch đã lưu và phương án.
 library;
 
+import '../../../map/map_types.dart';
+
 /// `PlacePrice.unit`. Giá trị lạ hoặc vắng thành [unknown]: chỉ ghi số tiền.
 enum StayPriceUnit { perPerson, perRoomNight, unknown }
 
@@ -19,6 +21,8 @@ class StayChoice {
     this.rating,
     this.ratingCount,
     this.distanceMeters,
+    this.address,
+    this.position,
   });
 
   final String id;
@@ -41,6 +45,10 @@ class StayChoice {
 
   /// `null` là chưa biết. Quán ăn chưa có trong contract.
   final int? distanceMeters;
+
+  /// `Place.address`, `Place.coordinates`; `null` là chưa biết.
+  final String? address;
+  final MapLatLng? position;
 }
 
 extension StayChoiceList on List<StayChoice> {

@@ -2566,6 +2566,24 @@ abstract class AppLocalizations {
   /// **'Dùng để tính chi phí'**
   String get stayUsedForCost;
 
+  /// RD-63 · Cột trái của quán trưa khi chưa tính được giờ ăn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trưa'**
+  String get stayLunch;
+
+  /// RD-63 · Cột trái của quán tối khi chưa tính được giờ ăn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tối'**
+  String get stayDinner;
+
+  /// RD-63 · Dưới giờ ăn do app tính từ khoảng trống trong ngày; máy chủ không gán giờ ăn.
+  ///
+  /// In vi, this message translates to:
+  /// **'dự kiến'**
+  String get stayMealPlanned;
+
   /// RD-63 · TASK-096.
   ///
   /// In vi, this message translates to:
