@@ -43,3 +43,10 @@ Yêu cầu gốc: ảnh chụp một app khác, "khi bấm vào ô ở giữa na
 - `test/app`: 90 test qua trước khi thêm test focus; file `tab_screens_quick_menu_test.dart` sau khi thêm: 8 qua.
 - `flutter analyze`: không lỗi (trước khi thêm test focus); `dart analyze` trên file test mới: không lỗi.
 - Toàn bộ suite: **chưa chạy xong**, lượt chạy bị dừng khi đã qua 2062 test, chưa có test đỏ. Coverage chưa đo. Chưa thử trên máy thật.
+
+## Gộp `main` (BUG-028)
+
+- Xung đột ở `home_screen.dart`: giữ phần đọc chuyến từ backend của BUG-028, cùng menu và La Cà nổi.
+- Sau gộp: 583 test ở các phần bị chạm qua (`test/app`, `test/features/{trip_create,explore}`, luồng tạo chuyến, thanh dưới, Tài khoản, l10n); `flutter analyze` không lỗi.
+- Review bản gộp: APPROVE. Mở rồi đóng menu làm Trang chủ đọc lại chuyến như tấm chọn cũ; mất mạng thì khối chuyến chuyển sang lỗi kèm Thử lại. `BUG-028.md` đã chấp nhận, nếu muốn đổi thì làm phiếu riêng.
+- Toàn bộ suite và coverage: chờ CI trên PR.
