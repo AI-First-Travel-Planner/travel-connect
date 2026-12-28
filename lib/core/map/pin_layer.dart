@@ -12,6 +12,17 @@ bool pinIsClear(Offset pin, Size size, MapInsets insets) =>
     pin.dy - _pinClearance >= insets.top &&
     pin.dy + _pinClearance <= size.height - insets.bottom;
 
+/// Đệm khi canh mọi ghim vào khung: ghim ở mép khung vẫn đạt [pinIsClear], nên không phải dời bản đồ lần nữa.
+/// Vùng trống quá thấp thì bớt đệm trên để khung không bị âm.
+MapInsets fitPadding(Size size, MapInsets insets) {
+  const edge = _pinClearance + 2;
+  const minHeight = 24.0;
+  final bottom = insets.bottom + edge;
+  final top = insets.top + edge;
+  final room = size.height - bottom - minHeight;
+  return MapInsets(top: top > room ? (room < 0 ? 0 : room) : top, bottom: bottom);
+}
+
 /// Điểm trên màn mà camera phải nhắm tới để ghim ở [pin] về giữa vùng không bị che (giữa màn có thể đang bị tấm che).
 Offset cameraCenterFor(Offset pin, Size size, MapInsets insets) {
   final clearCenter = (insets.top + size.height - insets.bottom) / 2;
@@ -103,7 +114,8 @@ class _PinLayerState extends State<PinLayer> {
         // Ghim đang chọn vẽ sau cùng để nằm trên ghim khác.
         for (final e in [...shown.where((e) => !e.pin.selected), ...shown.where((e) => e.pin.selected)])
           Positioned(
-            key: ValueKey('map-pin-slot-${e.pin.id}'),
+            // Kèm nhãn: từ "Tất cả" ("1·3") sang một ngày ("3") là ghim mới, được nảy ra lại.
+            key: ValueKey('map-pin-slot-${e.pin.id}-${e.pin.label}'),
             left: e.at.dx - MapPinMarker.box / 2,
             top: e.at.dy - MapPinMarker.box / 2,
             width: MapPinMarker.box,

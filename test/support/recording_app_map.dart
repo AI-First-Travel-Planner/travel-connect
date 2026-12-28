@@ -9,6 +9,7 @@ import 'package:travel_connect/core/map/map_probe.dart';
 
 class RecordingMapController implements AppMapController {
   final List<List<MapLatLng>> fitAllCalls = [];
+  final List<MapInsets> fitAllInsets = [];
 
   /// Vùng không bị che đã truyền cho từng lần hỏi `isVisible`, `ensureVisible` (TASK-143 TC-10).
   final List<MapInsets> isVisibleInsets = [];
@@ -18,8 +19,10 @@ class RecordingMapController implements AppMapController {
   bool visible = true;
 
   @override
-  Future<void> fitAll(List<MapLatLng> points, MapInsets insets) async =>
-      fitAllCalls.add(points);
+  Future<void> fitAll(List<MapLatLng> points, MapInsets insets) async {
+    fitAllCalls.add(points);
+    fitAllInsets.add(insets);
+  }
 
   @override
   Future<bool> isVisible(MapLatLng point, MapInsets insets) async {

@@ -101,6 +101,17 @@ void main() {
     }
   });
 
+  testWidgets('cùng nơi nhưng đổi nhãn (Tất cả sang một ngày): ghim nảy ra lại', (tester) async {
+    MapPin pin(String label) => MapPin(id: 'a', position: const MapLatLng(200, 0), label: label, title: 'A', colorIndex: 0);
+    await tester.pumpWidget(host([pin('1·1')]));
+    await tester.pumpAndSettle();
+    expect(scaleOf(tester, 'a'), 1);
+    await tester.pumpWidget(host([pin('1')]));
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(scaleOf(tester, 'a'), lessThan(1));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('giảm chuyển động: ghim đủ cỡ ngay', (tester) async {
     await tester.pumpWidget(host([_pin('1', 200), _pin('2', 300)], reduce: true));
     await tester.pump(const Duration(milliseconds: 1));
@@ -117,6 +128,17 @@ void main() {
       expect(pinIsClear(const Offset(180, 490), size, insets), isFalse, reason: 'ghim bị che nửa dưới');
       expect(pinIsClear(const Offset(-1, 300), size, insets), isFalse);
       expect(pinIsClear(const Offset(361, 300), size, insets), isFalse);
+    });
+    test('canh khung: ghim ở mép khung vẫn thấy rõ, không phải dời lần nữa', () {
+      final pad = fitPadding(size, insets);
+      expect(pinIsClear(Offset(180, pad.top), size, insets), isTrue);
+      expect(pinIsClear(Offset(180, size.height - pad.bottom), size, insets), isTrue);
+    });
+    test('vùng trống quá thấp: đệm không vượt chiều cao màn', () {
+      const tight = MapInsets(top: 400, bottom: 380);
+      final pad = fitPadding(size, tight);
+      expect(pad.top + pad.bottom, lessThan(size.height));
+      expect(pad.top, greaterThanOrEqualTo(0));
     });
     test('tâm camera mới đưa ghim về giữa vùng thấy rõ, không phải giữa màn', () {
       // Vùng thấy rõ 100 → 500, giữa là 300; giữa màn là 400: camera nhắm thấp hơn ghim 100.

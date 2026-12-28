@@ -232,15 +232,16 @@ class _VietmapAppMapController implements AppMapController {
       west -= _singlePointSpan;
       east += _singlePointSpan;
     }
+    final padding = _size.isEmpty ? insets : fitPadding(_size, insets);
     final update = CameraUpdate.newLatLngBounds(
       LatLngBounds(
         southwest: LatLng(south, west),
         northeast: LatLng(north, east),
       ),
       left: 48,
-      top: insets.top + 48,
+      top: padding.top,
       right: 48,
-      bottom: insets.bottom + 48,
+      bottom: padding.bottom,
     );
     await _move(update);
   }
