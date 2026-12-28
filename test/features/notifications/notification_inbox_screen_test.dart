@@ -342,11 +342,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(rig.repo.fetchOffsets, [0, 20]);
-    expect(find.text('Người 0', skipOffstage: false), findsOneWidget);
-    expect(find.text('Người 19', skipOffstage: false), findsOneWidget);
+    expect(find.text('Người 19'), findsOneWidget);
     await tester.tap(find.text(_vi.stateRetry));
     await tester.pumpAndSettle();
     expect(rig.repo.fetchOffsets, [0, 20, 20]);
+    // Danh sách chỉ dựng dòng gần vùng nhìn: cuộn lại đầu để thấy dòng đầu vẫn còn.
+    await tester.scrollUntilVisible(find.text('Người 0'), -300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Người 0'), findsOneWidget);
   });
 
   testWidgets('dòng máy chủ và dòng tính trên máy chung một danh sách, mới trước', (tester) async {

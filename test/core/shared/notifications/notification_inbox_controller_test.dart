@@ -1,5 +1,7 @@
 // TASK-149 · TC-T149-7, 16b: tải thêm, bỏ trùng, dừng khi trang rỗng; đọc một, đọc hết trên controller.
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/result/failure.dart';
@@ -140,5 +142,52 @@ void main() {
     await _state(c);
 
     expect(repo.fetchOffsets, [0, 0]);
+  });
+
+  // Review TASK-149 mục 1: đóng màn khi đang chờ thì controller đã bị huỷ, không được đọc `state`.
+  test('đóng màn khi markRead, readAll đang chờ thì trả kết quả, không ném', () async {
+    final read = Completer<Result<({AppNotification notification, int unreadCount})>>();
+    final all = Completer<Result<({int markedCount, int unreadCount})>>();
+    final repo = FakeNotificationRepository(items: [sampleNotification('n1')])
+      ..onMarkRead = ((_) => read.future)
+      ..onReadAll = (() => all.future);
+    final container = ProviderContainer(overrides: [notificationRepositoryProvider.overrideWithValue(repo)]);
+    final sub = container.listen(notificationInboxControllerProvider, (_, _) {});
+    await container.read(notificationInboxControllerProvider.future);
+    final controller = container.read(notificationInboxControllerProvider.notifier);
+
+    final pendingRead = controller.markRead('n1');
+    final pendingAll = controller.readAll();
+    sub.close();
+    container.dispose();
+    read.complete(Ok((notification: repo.items.single.read(DateTime.utc(2027)), unreadCount: 0)));
+    all.complete(const Ok((markedCount: 1, unreadCount: 0)));
+
+    expect(await pendingRead, isA<Ok<AppNotification>>());
+    expect(await pendingAll, isA<Ok<void>>());
+  });
+
+  // Review TASK-149 mục 3: tải thêm trong lúc đang đọc lại thì bỏ qua, không gộp trang cũ vào hộp mới.
+  test('loadMore khi đang đọc lại thì không gọi trang tiếp', () async {
+    final first = [for (var i = 0; i < 20; i++) sampleNotification('n$i')];
+    final reloading = Completer<Result<NotificationPage>>();
+    var calls = 0;
+    final repo = FakeNotificationRepository()
+      ..onFetch = (offset, _) {
+        calls++;
+        if (calls == 2) return reloading.future;
+        return Future.value(Ok(NotificationPage(items: first, total: 25)));
+      };
+    final (c, _) = _container(repo);
+    await _state(c);
+
+    _controller(c).reload();
+    await Future<void>.delayed(Duration.zero);
+    await _controller(c).loadMore();
+    reloading.complete(Ok(NotificationPage(items: first, total: 25)));
+    await _state(c);
+
+    expect(repo.fetchOffsets, [0, 0]);
+    expect(c.read(notificationInboxControllerProvider).requireValue.received, 20);
   });
 }
