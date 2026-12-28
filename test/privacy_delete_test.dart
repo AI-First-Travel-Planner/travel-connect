@@ -230,6 +230,19 @@ void main() {
     expect(find.text(L10n.privacyLocationWhileUsing), findsOneWidget);
   });
 
+  _test('TC-T160-4: hệ điều hành huỷ hộp quyền không trả lời, quay lại app thì bấm lại được', (tester, _, _) async {
+    final location = _location(tester)..requestGate = Completer<void>();
+    await _tap(tester, find.text(L10n.privacyLocation));
+    await _tap(tester, find.text(L10n.privacyLocationAllow));
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    location.requestGate = null;
+    await _tap(tester, find.text(L10n.privacyLocationAllow));
+    expect(location.requests, 2);
+    expect(find.text(L10n.privacyLocationWhileUsing), findsOneWidget);
+  });
+
   _test('TC-T160-4: đóng tấm trước khi có trả lời thì không đóng nhầm màn', (tester, _, _) async {
     final location = _location(tester)..requestGate = Completer<void>();
     await _tap(tester, find.text(L10n.privacyLocation));

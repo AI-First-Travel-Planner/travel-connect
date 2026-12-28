@@ -3,9 +3,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/app/app.dart';
+import 'package:travel_connect/app/launch_persistence.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/app/location_consent_sync.dart';
 import 'package:travel_connect/core/location/location_consent.dart';
+
+import '../support/auth_mocks.dart';
+import '../support/profile_scope.dart';
 
 void main() {
   late int saves;
@@ -44,5 +49,18 @@ void main() {
     expect(container.read(locationConsentProvider), isTrue);
     expect(loaded.locationOn, isTrue);
     expect(saves, 0);
+  });
+
+  testWidgets('AC-T160-4 app thật: cờ đọc từ bản lưu, đổi cờ thì lưu lại', (tester) async {
+    final persistence = await LaunchPersistence.memory();
+    await persistence.save(LaunchStore(locationOn: true));
+    await tester.pumpWidget(withFakeProfile(TravelConnectApp(authRepository: MockAuthRepository(), persistence: persistence)));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.byType(TravelConnectApp)), listen: false);
+    expect(container.read(locationConsentProvider), isTrue);
+
+    container.read(locationConsentProvider.notifier).set(false);
+    await tester.pump();
+    expect((await persistence.load()).locationOn, isFalse);
   });
 }

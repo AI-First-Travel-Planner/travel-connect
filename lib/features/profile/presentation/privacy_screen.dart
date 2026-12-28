@@ -37,8 +37,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> with LegalDocumen
   @override
   void initState() {
     super.initState();
-    // Người dùng có thể thu hồi quyền ở Cài đặt máy rồi quay lại.
-    _lifecycle = AppLifecycleListener(onResume: _checkLocation);
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
     _checkLocation();
   }
 
@@ -80,6 +79,13 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> with LegalDocumen
     _save();
     _refresh();
     _notice(value ? L10n.privacyBugOn : L10n.privacyBugOff);
+  }
+
+  /// Người dùng có thể thu hồi quyền ở Cài đặt máy rồi quay lại. Hộp quyền bị hệ điều hành huỷ thì plugin không trả lời,
+  /// nên về lại app là cho bấm lại.
+  void _onResume() {
+    _requestingLocation = false;
+    _checkLocation();
   }
 
   /// Đọc quyền thật, không hỏi quyền. Chỉ lần đọc mới nhất được dùng.

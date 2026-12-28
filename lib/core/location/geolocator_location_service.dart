@@ -52,7 +52,8 @@ class GeolocatorLocationService implements LocationService {
 
   @override
   Future<GeoPoint?> current({required LocationPrecision precision}) async {
-    if (!_consent) return null;
+    // Định vị của máy tắt mà vẫn đọc thì plugin tự bật hộp hệ thống, dù người dùng không bấm gì.
+    if (await check() != LocationAccess.granted) return null;
     try {
       final position = await _getCurrentPosition(
         locationSettings: LocationSettings(

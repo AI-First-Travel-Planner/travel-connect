@@ -5,6 +5,7 @@ import '../core/location/location_consent.dart';
 import 'launch_store.dart';
 
 /// Nối [locationConsentProvider] với [LaunchStore.locationOn] hai chiều. Đặt ngay dưới [LaunchScope].
+/// Cờ có giá trị sau khung hình đầu: màn đọc quyền lúc dựng phải nghe [locationConsentProvider] để đọc lại.
 class LocationConsentSync extends ConsumerStatefulWidget {
   const LocationConsentSync({super.key, required this.child});
 

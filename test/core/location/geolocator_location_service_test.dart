@@ -123,6 +123,15 @@ void main() {
       expect(plugin.reads, isEmpty);
     });
 
+    test('định vị của máy tắt hoặc mất quyền: current() = null, không gọi plugin kẻo bật hộp hệ thống', () async {
+      for (final plugin in [_Plugin(serviceOn: false), _Plugin(permission: LocationPermission.denied)]) {
+        final (seam, _) = _seam(plugin);
+        expect(await seam.current(precision: LocationPrecision.low), isNull);
+        expect(plugin.reads, isEmpty);
+        expect(plugin.permissionRequests, 0);
+      }
+    });
+
     test('tắt cờ trong lúc đang đọc: bỏ toạ độ vừa đọc', () async {
       final plugin = _Plugin();
       final (seam, container) = _seam(plugin);
@@ -154,8 +163,10 @@ void main() {
 
     test('quá giờ, lỗi → null', () async {
       for (final error in [TimeoutException('quá giờ'), const LocationServiceDisabledException()]) {
-        final (seam, _) = _seam(_Plugin(error: error));
+        final plugin = _Plugin()..onRead = () => throw error;
+        final (seam, _) = _seam(plugin);
         expect(await seam.current(precision: LocationPrecision.low), isNull, reason: '$error');
+        expect(plugin.reads, hasLength(1));
       }
     });
 
