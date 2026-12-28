@@ -245,7 +245,7 @@ void main() {
 
   for (final fromDetail in [false, true]) {
     final where = fromDetail ? 'RD-63e' : 'RD-62';
-    testWidgets('TC-03 · chọn ở $where: chỉ báo "Đã lưu lịch trình." sau khi máy chủ nhận', (tester) async {
+    testWidgets('TC-03 · chọn ở $where: chỉ báo "Đã thêm vào Chuyến đi của tôi." sau khi máy chủ nhận', (tester) async {
       final rig = _Rig(tester);
       rig.options.selectGate = Completer<void>();
       await rig.openFromHome();

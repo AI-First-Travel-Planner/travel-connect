@@ -137,8 +137,11 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     );
   }
 
-  Widget _emptyOf(int tab) =>
-      _Empty(title: _empty[tab].$1, body: _empty[tab].$2, onTap: () => Navigator.of(context).pop());
+  Widget _emptyOf(int tab) => _Empty(
+        title: _empty[tab].$1,
+        body: _empty[tab].$2,
+        onTap: () => ref.read(communityNavigatorProvider).openExplore(context),
+      );
 
   Widget _placesTab(AsyncValue<SavedPlaces> places) => switch (places) {
         AsyncData(:final value) when value.items.isEmpty => _emptyOf(0),
