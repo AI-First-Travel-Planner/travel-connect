@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +7,8 @@ import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../core/location/location_consent.dart';
+import '../../../core/location/location_service.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../state/legal_documents.dart';
 import '../state/notification_settings_controller.dart';
@@ -23,6 +26,28 @@ class PrivacyScreen extends ConsumerStatefulWidget {
 
 class _PrivacyScreenState extends ConsumerState<PrivacyScreen> with LegalDocumentLinks {
   LaunchStore? _launch;
+  late final LocationService _location = ref.read(locationServiceProvider);
+  late final AppLifecycleListener _lifecycle;
+
+  /// App đang được dùng vị trí. Quyền chưa đọc xong thì theo cờ, sau đó theo quyền thật.
+  late final ValueNotifier<bool> _locationOn = ValueNotifier(ref.read(locationConsentProvider));
+  int _locationChecks = 0;
+  bool _requestingLocation = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Người dùng có thể thu hồi quyền ở Cài đặt máy rồi quay lại.
+    _lifecycle = AppLifecycleListener(onResume: _checkLocation);
+    _checkLocation();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _locationOn.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -57,27 +82,53 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> with LegalDocumen
     _notice(value ? L10n.privacyBugOn : L10n.privacyBugOff);
   }
 
-  Future<void> _openLocation() async {
-    final store = _launch;
-    if (store == null) return;
-    await showAppSheet<void>(
+  /// Đọc quyền thật, không hỏi quyền. Chỉ lần đọc mới nhất được dùng.
+  Future<void> _checkLocation() async {
+    final check = ++_locationChecks;
+    final access = await _location.check();
+    if (mounted && check == _locationChecks) _locationOn.value = access == LocationAccess.granted;
+  }
+
+  void _openLocation() {
+    _checkLocation();
+    showAppSheet<void>(
       context: context,
-      child: _LocationSheet(
-        store: store,
-        onChanged: () {
-          _save();
-          _refresh();
-        },
-        onStopped: () => _notice(L10n.privacyLocationStopped),
-        onAllowed: () => _notice(L10n.privacyLocationAllowed),
-      ),
+      child: _LocationSheet(on: _locationOn, onAllow: _allowLocation, onStop: _stopLocation),
     );
   }
 
-  String get _locationLabel {
-    final store = _launch;
-    if (store == null || !store.locationOn) return L10n.privacyLocationOff;
-    return store.locationBackground ? L10n.privacyLocationAlways : L10n.privacyLocationWhileUsing;
+  Future<void> _allowLocation(BuildContext sheet) async {
+    if (_requestingLocation) return;
+    _requestingLocation = true;
+    final access = await _location.request();
+    _requestingLocation = false;
+    if (sheet.mounted) _closeSheet(sheet);
+    if (!mounted) return;
+    // Cờ có thể đã bật sẵn (quyền bị thu hồi rồi cấp lại) nên không chờ cờ đổi.
+    _checkLocation();
+    switch (access) {
+      case LocationAccess.granted:
+        _notice(L10n.privacyLocationAllowed);
+      case LocationAccess.denied:
+        _notice(L10n.privacyLocationNotAllowed);
+      case LocationAccess.serviceDisabled:
+        _notice(L10n.privacyLocationServiceOff);
+      case LocationAccess.deniedForever:
+        // Hệ điều hành không hiện lại hộp xin quyền.
+        final opened = await _location.openAppSettings();
+        if (!opened && mounted) _notice(L10n.privacyLocationNotAllowed);
+    }
+  }
+
+  void _stopLocation(BuildContext sheet) {
+    ref.read(locationConsentProvider.notifier).set(false);
+    _closeSheet(sheet);
+    _notice(L10n.privacyLocationStopped);
+  }
+
+  /// Người dùng có thể đã tự đóng tấm; khi đó không đóng nhầm màn phía dưới.
+  void _closeSheet(BuildContext sheet) {
+    if (ModalRoute.of(sheet)?.isCurrent ?? false) Navigator.of(sheet).pop();
   }
 
   Widget _legalCaret(LegalDocument document) => openingLegal == document
@@ -90,6 +141,10 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> with LegalDocumen
   @override
   Widget build(BuildContext context) {
     final launch = _launch;
+    ref.listen(locationConsentProvider, (_, on) {
+      _locationOn.value = on;
+      _checkLocation();
+    });
     // Chưa đọc được thì không có nhãn, không đoán bật hay tắt (TASK-102 FR-T102-4).
     final pushLabel = switch (ref.watch(notificationSettingsControllerProvider)) {
       AsyncData(:final value) => value.settings.anyOn ? L10n.privacyNotificationsOn : L10n.privacyNotificationsOff,
@@ -127,9 +182,12 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> with LegalDocumen
                         onTap: _openLocation,
                         title: Text(L10n.privacyLocation, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
                         trailing: [
-                          Text(
-                            _locationLabel,
-                            style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                          ValueListenableBuilder(
+                            valueListenable: _locationOn,
+                            builder: (_, on, _) => Text(
+                              on ? L10n.privacyLocationWhileUsing : L10n.privacyLocationOff,
+                              style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                            ),
                           ),
                           Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
                         ],
@@ -181,18 +239,16 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> with LegalDocumen
   }
 }
 
-/// Tấm chọn quyền vị trí (RD-47 d): chỉ là lựa chọn giao diện, không theo dõi GPS.
+/// Tấm chọn quyền vị trí (RD-47 d). Hai nút nhận context của tấm để tự đóng tấm.
 class _LocationSheet extends StatelessWidget {
-  const _LocationSheet({required this.store, required this.onChanged, required this.onStopped, required this.onAllowed});
+  const _LocationSheet({required this.on, required this.onAllow, required this.onStop});
 
-  final LaunchStore store;
-  final VoidCallback onChanged;
-  final VoidCallback onStopped;
-  final VoidCallback onAllowed;
+  final ValueListenable<bool> on;
+  final ValueChanged<BuildContext> onAllow;
+  final ValueChanged<BuildContext> onStop;
 
   @override
   Widget build(BuildContext context) {
-    final on = store.locationOn;
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s3, AppSpace.s5, AppSpace.s5),
       child: Column(
@@ -203,43 +259,21 @@ class _LocationSheet extends StatelessWidget {
           const SizedBox(height: AppSpace.s2),
           Text(L10n.privacyLocationBody, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
           const SizedBox(height: AppSpace.s3),
-          if (on) ...[
-            AppSwitchRow(
-              title: L10n.privacyLocationBackground,
-              subtitle: L10n.privacyLocationBackgroundSub,
-              value: store.locationBackground,
-              onChanged: (value) {
-                store.locationBackground = value;
-                onChanged();
-              },
-            ),
-            const SizedBox(height: AppSpace.s2),
-            AppButton(
-              label: L10n.privacyLocationStop,
-              variant: AppButtonVariant.tonal,
-              block: true,
-              onPressed: () {
-                store
-                  ..locationOn = false
-                  ..locationBackground = false;
-                onChanged();
-                Navigator.of(context).pop();
-                onStopped();
-              },
-            ),
-          ] else
-            AppButton(
-              label: L10n.privacyLocationAllow,
-              block: true,
-              onPressed: () {
-                store
-                  ..locationOn = true
-                  ..locationBackground = false;
-                onChanged();
-                Navigator.of(context).pop();
-                onAllowed();
-              },
-            ),
+          ValueListenableBuilder(
+            valueListenable: on,
+            builder: (_, on, _) => on
+                ? AppButton(
+                    label: L10n.privacyLocationStop,
+                    variant: AppButtonVariant.tonal,
+                    block: true,
+                    onPressed: () => onStop(context),
+                  )
+                : AppButton(
+                    label: L10n.privacyLocationAllow,
+                    block: true,
+                    onPressed: () => onAllow(context),
+                  ),
+          ),
         ],
       ),
     );

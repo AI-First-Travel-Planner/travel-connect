@@ -303,6 +303,20 @@ void main() {
   );
 
   _test(
+    'TC-T160-5: cờ còn bật, quyền bị thu hồi rồi được cấp lại thì nhãn về bật',
+    (tester, _, _) async {
+      final location = _location(tester)..access = LocationAccess.denied;
+      await _tap(tester, find.text(L10n.privacyLocation));
+      expect(find.text(L10n.privacyLocationOff), findsOneWidget);
+      location.access = LocationAccess.granted;
+      await _tap(tester, find.text(L10n.privacyLocationAllow));
+      expect(location.requests, 1);
+      expect(find.text(L10n.privacyLocationWhileUsing), findsOneWidget);
+    },
+    setup: (_, store) => store.locationOn = true,
+  );
+
+  _test(
     'TC-T160-6: tấm đang bật không còn công tắc báo trễ nền',
     (tester, _, _) async {
       await _tap(tester, find.text(L10n.privacyLocation));
