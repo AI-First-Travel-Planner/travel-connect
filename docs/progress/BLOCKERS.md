@@ -33,3 +33,4 @@
 | B-04 | DEC | 23/10 | Rule 02 đã điền (E01, E05); rule 03, 05 còn `<điền>` (cây `lib/`, lệnh Flutter) | Audit harness | Mobile TL | Đóng 25/12 · rule 03, 05 không còn `<điền>`; bảng feature ở rule 03 vẫn chờ Mobile TL xác nhận |
 | B-15 | EXT | 23/12 | Staging chưa có `POST /planner/plan-jobs/{jobId}/cancel` (plan.md §2.3); kiểm `/v3/api-docs` 23/12 | Nút Huỷ ở màn chờ RD-61 | Sang + Backend | Đóng 24/12 · Sang chốt không làm nút Huỷ, giữ DX-03 |
 | B-01 | DEC | 23/10 | Stack app chưa chốt (ADR-E01) | Mọi task code | Mobile TL | Đóng 26/10 · ADR-E01 `Accepted` (Sang duyệt) |
+| B-28 | DEC | 28/12 | ADR-AP-04 vị trí máy (`geolocator`, chung seam TASK-035) | Phiếu tab "nơi đang ở" RD-60 | Sang | Đóng 28/12 · Sang duyệt; travel-spec #188 |

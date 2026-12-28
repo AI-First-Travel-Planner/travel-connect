@@ -24,6 +24,7 @@ import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/presentation/cost_estimate_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
+import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
 import 'package:travel_connect/features/trip_create/data/trip_edit_api.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
@@ -483,6 +484,107 @@ void main() {
         expect(find.text(_stale), findsOneWidget);
       });
     }
+
+    // BUG-031: lần đọc do nơi khác, hoặc do lần mở RD-64 trước, bắt đầu.
+    SavedItineraryController controllerOf(WidgetTester tester) => ProviderScope.containerOf(
+      tester.element(find.byType(ItineraryScreen, skipOffstage: false)),
+    ).read(savedItineraryProvider(_tripId).notifier);
+
+    Future<void> reopenWhileReading(WidgetTester tester) async {
+      await tester.tap(find.byTooltip(_vi.itineraryTripOptions));
+      await _pumpFor(tester);
+      await tester.tap(find.text(_vi.itineraryMenuEstimate));
+      await _pumpFor(tester);
+    }
+
+    for (final (name, start) in <(String, void Function(WidgetTester))>[
+      ('tấm Thêm địa điểm đang đọc lại', (tester) => unawaited(controllerOf(tester).reload())),
+      (
+        'RD-63 đang đọc lại',
+        (tester) => ProviderScope.containerOf(
+          tester.element(find.byType(ItineraryScreen)),
+        ).invalidate(savedItineraryProvider(_tripId)),
+      ),
+    ]) {
+      _test('BUG-031 · $name từ trước khi sửa RD-31: quay lại vẫn đọc thêm một lần, hiện số mới', (tester) async {
+        final before = Completer<Result<Itinerary>>();
+        final repo = _Repo([
+          () => Ok(_itinerary(_cost())),
+          () => before.future,
+          () => Ok(_itinerary(_cost(total: 7000000))),
+        ]);
+        await tester.pumpWidget(_host(plan, repo: repo));
+        await tester.pumpAndSettle();
+        start(tester);
+        await _pumpFor(tester);
+        await reopenWhileReading(tester);
+        await tester.tap(find.bySemanticsLabel('Sửa ngân sách'));
+        await _pumpFor(tester);
+        await tester.tap(find.byType(BackButton));
+        await _pumpFor(tester);
+
+        before.complete(Ok(_itinerary(_cost())));
+        await tester.pumpAndSettle();
+
+        expect(repo.loads, hasLength(3));
+        expect(find.text('7.000.000 đ'), findsOneWidget);
+        expect(find.text(_stale), findsNothing);
+      });
+    }
+
+    _test('BUG-031 · mở lại RD-64 khi lần đọc còn treo: có thanh đang đọc, lỗi thì báo ngay, Thử lại được', (
+      tester,
+    ) async {
+      final reread = Completer<Result<Itinerary>>();
+      final repo = _Repo([
+        () => Ok(_itinerary(_cost())),
+        () => reread.future,
+        () => Ok(_itinerary(_cost(total: 7000000))),
+      ]);
+      await tester.pumpWidget(_host(plan, repo: repo));
+      await tester.pumpAndSettle();
+      await openFromMenu(tester, _vi.itineraryMenuEstimate);
+      await _tap(tester, find.bySemanticsLabel('Sửa ngân sách'));
+      await tester.tap(find.byType(BackButton));
+      await _pumpFor(tester);
+      await tester.tap(find.byType(BackButton));
+      await _pumpFor(tester);
+      await reopenWhileReading(tester);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+      reread.complete(const Err(OfflineFailure()));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.text('6.237.000 đ'), findsOneWidget);
+      expect(find.text(_stale), findsOneWidget);
+
+      await _tap(tester, find.text(_vi.stateRetry));
+      expect(find.text('7.000.000 đ'), findsOneWidget);
+      expect(find.text(_stale), findsNothing);
+    });
+
+    _test('BUG-031 · đang có banner mà nơi khác đọc lại: khoá Thử lại, có bản mới thì bỏ banner', (tester) async {
+      final other = Completer<Result<Itinerary>>();
+      final repo = _Repo([
+        () => Ok(_itinerary(_cost())),
+        () => const Err(OfflineFailure()),
+        () => other.future,
+      ]);
+      await tester.pumpWidget(_host(plan, repo: repo));
+      await tester.pumpAndSettle();
+      await controllerOf(tester).reload();
+      await openFromMenu(tester, _vi.itineraryMenuEstimate);
+      expect(find.text(_stale), findsOneWidget);
+
+      unawaited(controllerOf(tester).reload());
+      await _pumpFor(tester);
+      expect(tester.widget<TextButton>(find.widgetWithText(TextButton, _vi.stateRetry)).onPressed, isNull);
+
+      other.complete(Ok(_itinerary(_cost(total: 7000000))));
+      await tester.pumpAndSettle();
+      expect(find.text('7.000.000 đ'), findsOneWidget);
+      expect(find.text(_stale), findsNothing);
+    });
 
     _test('đọc lại thấy lịch không còn ngày nào: như chưa có lịch, không hiện "0 ngày"', (tester) async {
       await tester.pumpWidget(
