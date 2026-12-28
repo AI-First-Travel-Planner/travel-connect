@@ -16,6 +16,8 @@ import '../../../core/widgets/place_image.dart';
 import '../../auth/presentation/widgets/verify_banner.dart';
 
 import '../../community/presentation/rd03_chat_screen.dart';
+import '../../itinerary/presentation/rd15/rd15_screen.dart';
+import '../../itinerary/presentation/rd66/rd66_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
@@ -287,7 +289,14 @@ class _TripsScreenState extends State<TripsScreen> {
                     _NowCard(
                       trip: t,
                       todayIndex: _todayIndex(t),
-                      onTap: () => _open(context, t),
+                      onTap: () => Rd66Screen.open(
+                        context,
+                        Rd66OpenArgs(
+                          trip: t,
+                          dayIndex: _todayIndex(t),
+                          onChanged: () => setState(() {}),
+                        ),
+                      ),
                       onMenu: (box) => _menu(context, t, box),
                     ),
                 ],
@@ -615,7 +624,7 @@ class _ManageScreenState extends State<_ManageScreen> {
           ),
           _RowBox(
             children: [
-              _ManageRow(icon: Icons.video_file_outlined, label: L10n.rd11Recap, onTap: () {}, connector: L10n.rd11PendingConnector),
+              _ManageRow(icon: Icons.video_file_outlined, label: L10n.rd11Recap, onTap: () => Rd15Screen.open(context, Rd15OpenArgs(trip: trip))),
               _ManageRow(icon: Icons.file_download_outlined, label: L10n.rd11ExportItinerary, onTap: () => Rd16Flow.openChoice(context: context, trip: trip)),
             ],
           ),
@@ -673,7 +682,6 @@ class _ManageRow extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.destructive = false,
-    this.connector,
     this.subtitle,
   });
 
@@ -681,16 +689,13 @@ class _ManageRow extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final bool destructive;
-  final String? connector;
   final String? subtitle;
 
   @override
   Widget build(BuildContext context) => Column(
         children: [
           InkWell(
-            onTap: connector != null
-                ? () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$label: $connector')))
-                : onTap,
+            onTap: onTap,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 58),
               child: Padding(
@@ -729,8 +734,7 @@ class _ManageRow extends StatelessWidget {
               ),
             ),
           ),
-          if (connector == null || true)
-            Divider(height: 1, color: AppColors.surfaceVariant),
+          Divider(height: 1, color: AppColors.surfaceVariant),
         ],
       );
 }
