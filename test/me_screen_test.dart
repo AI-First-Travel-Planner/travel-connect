@@ -8,18 +8,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/shell/app_bottom_nav.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/me_content.dart';
 import 'package:travel_connect/core/models/me_profile.dart';
 import 'package:travel_connect/core/models/models.dart';
+import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
+import 'package:travel_connect/features/profile/presentation/saved_screen.dart';
 import 'package:travel_connect/features/profile/presentation/sheets/followers_sheet.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/me_avatar.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/visited_map.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
+
+import 'support/fake_community_navigator.dart';
+import 'support/fake_saved_repository.dart';
 
 void _test(String description, Future<void> Function(WidgetTester, AppState) body) {
   testWidgets(description, (tester) async {
@@ -45,8 +52,13 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 /// Hồ sơ đọc qua repository (TASK-016); bản giả trả hồ sơ mẫu Hoài An, @hoaian, 2 người theo dõi, 2 đang theo dõi.
-Widget _scope(Widget child) => ProviderScope(
-      overrides: [profileRepositoryProvider.overrideWithValue(FakeProfileRepository())],
+/// Đã lưu đọc qua repository (TASK-148); bỏ trống [saved] thì danh sách rỗng.
+Widget _scope(Widget child, {FakeSavedRepository? saved}) => ProviderScope(
+      overrides: [
+        profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+        savedRepositoryProvider.overrideWithValue(saved ?? FakeSavedRepository()),
+        ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
+      ],
       retry: (_, _) => null,
       child: child,
     );
@@ -188,24 +200,6 @@ void main() {
     await _tap(tester, find.byIcon(Icons.close));
   });
 
-  _test('Đã lưu sự kiện: dòng danh sách có nút bỏ lưu', (tester, state) async {
-    state.saved.add(SavedItem(
-      id: 'e1',
-      kind: SavedKind.event,
-      title: 'Lễ hội đèn lồng',
-      sub: 'Hội An · 20/12',
-      photo: 'hoian',
-    ));
-    await tester.pumpAndSettle();
-    await _tap(tester, find.byIcon(Icons.bookmark_border));
-    await _tap(tester, find.text('${L10n.savedEvents} 1'));
-    expect(find.text('Lễ hội đèn lồng'), findsOneWidget);
-    expect(find.byIcon(Icons.bookmark), findsOneWidget);
-    await _tap(tester, find.byIcon(Icons.bookmark));
-    expect(state.saved, isEmpty);
-    expect(find.text(L10n.savedEmptyEvent), findsOneWidget);
-  });
-
   _test('người theo dõi: nút trong tấm đổi nhãn ngay sau khi theo dõi', (tester, state) async {
     await _openFollowers(tester, state, following: false);
     expect(_inSheet(find.widgetWithText(AppButton, L10n.meFollowAgain)), findsOneWidget);
@@ -308,25 +302,33 @@ void main() {
     expect(find.byIcon(Icons.bookmark), findsOneWidget);
   });
 
-  _test('Đã lưu có mục: bỏ lưu rồi hoàn tác', (tester, state) async {
-    state.saved.add(SavedItem(
-      id: 's1',
-      kind: SavedKind.place,
-      title: 'Bãi biển Mỹ Khê',
-      sub: 'Đà Nẵng',
-      photo: 'danang',
-      note: 'Ngắm bình minh',
+  testWidgets('TASK-148 · nút Đã lưu ở đầu màn mở màn Đã lưu đọc máy chủ', (tester) async {
+    tester.view.physicalSize = const Size(1200, 3600);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final state = AppState();
+    addTearDown(state.dispose);
+    final repo = FakeSavedRepository(places: [savedPlace('p1', note: 'Ngắm bình minh')]);
+    await tester.pumpWidget(_scope(
+      AppScope(
+        state: state,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const MeScreen(),
+        ),
+      ),
+      saved: repo,
     ));
     await tester.pumpAndSettle();
+
     await _tap(tester, find.byIcon(Icons.bookmark_border));
+    expect(find.byType(SavedScreen), findsOneWidget);
     expect(find.text('${L10n.savedPlaces} 1'), findsOneWidget);
     expect(find.text('Bãi biển Mỹ Khê'), findsOneWidget);
     expect(find.text('Ngắm bình minh'), findsOneWidget);
-    await _tap(tester, find.byIcon(Icons.bookmark).first);
-    expect(state.saved, isEmpty);
-    await _tap(tester, find.text(L10n.meUndo));
-    expect(state.saved, hasLength(1));
-    await _waitSnack(tester);
+    expect(repo.calls, contains('places:0'));
   });
 
   _test('bản đồ lớn: phóng to, thu nhỏ, quay lại', (tester, state) async {

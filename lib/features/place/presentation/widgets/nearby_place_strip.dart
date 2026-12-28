@@ -6,6 +6,8 @@ import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_icons.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/l10n_context.dart';
+import '../../../../core/shared/saved/state/saved_controller.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/place_detail.dart';
 import 'place_info_table.dart';
 
@@ -16,12 +18,22 @@ const double _photoHeight = 88;
 const double _pendingHeight = 196;
 
 /// "Tham quan gần đây", "Ăn uống gần đây" (RD-06d, FR-T114-5). Rỗng hoặc lỗi thì ẩn cả dải.
+/// Mỗi thẻ có dấu trang lưu, bỏ lưu theo [saved] (FR-T148-6); chưa biết trạng thái lưu hoặc đang gửi thì khoá.
 class NearbyPlaceStrip extends StatelessWidget {
-  const NearbyPlaceStrip({super.key, required this.title, required this.places, required this.onOpen});
+  const NearbyPlaceStrip({
+    super.key,
+    required this.title,
+    required this.places,
+    required this.onOpen,
+    required this.saved,
+    required this.onToggleSave,
+  });
 
   final String title;
   final AsyncValue<List<NearbyPlace>> places;
   final void Function(PlaceInfo place) onOpen;
+  final AsyncValue<SavedPlaces> saved;
+  final void Function(PlaceInfo place) onToggleSave;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +54,15 @@ class NearbyPlaceStrip extends StatelessWidget {
               children: [
                 for (final (i, near) in value.indexed) ...[
                   if (i > 0) const SizedBox(width: AppSpace.s3),
-                  _NearbyCard(near: near, onTap: () => onOpen(near.place)),
+                  _NearbyCard(
+                    near: near,
+                    onTap: () => onOpen(near.place),
+                    isSaved: saved.value?.of(near.place.id) != null,
+                    onToggleSave: switch (saved.value) {
+                      final s? when !s.isBusy(near.place.id) => () => onToggleSave(near.place),
+                      _ => null,
+                    },
+                  ),
                 ],
               ],
             ),
@@ -56,16 +76,43 @@ class NearbyPlaceStrip extends StatelessWidget {
 }
 
 class _NearbyCard extends StatelessWidget {
-  const _NearbyCard({required this.near, required this.onTap});
+  const _NearbyCard({required this.near, required this.onTap, required this.isSaved, required this.onToggleSave});
 
   final NearbyPlace near;
   final VoidCallback onTap;
+  final bool isSaved;
+
+  /// `null` là khoá: chưa biết trạng thái lưu, hoặc đang gửi.
+  final VoidCallback? onToggleSave;
 
   @override
   Widget build(BuildContext context) {
     final place = near.place;
     final distance = formatDistance(near.distanceMeters);
     final rating = place.rating;
+    final l10n = context.l10n;
+    // Dấu trang nằm ngoài vùng gộp nhãn của thẻ để trình đọc màn hình chạm được riêng (NFR-11).
+    return SizedBox(
+      width: _cardWidth,
+      child: Stack(
+        children: [
+          _card(context, place, distance, rating),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: AppIconButton(
+              icon: isSaved ? AppIcons.bookmarkSimpleFill : AppIcons.bookmarkSimple,
+              label: isSaved ? l10n.savedRemoveSemantics(place.name) : l10n.placeSaveSemantics(place.name),
+              selected: isSaved,
+              onPressed: onToggleSave,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, PlaceInfo place, String distance, double? rating) {
     return Semantics(
       button: true,
       label: context.l10n.placeDetailNearbySemantics(place.name, distance),

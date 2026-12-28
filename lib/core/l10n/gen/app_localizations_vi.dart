@@ -1924,4 +1924,48 @@ class AppLocalizationsVi extends AppLocalizations {
   String assistantChangeSemantics(String before, String after) {
     return 'trước: $before, sau: $after';
   }
+
+  @override
+  String get placeSaveFab => 'Lưu hoặc thêm vào chuyến đi';
+
+  @override
+  String get placeSaveSheetTitle => 'Lưu hoặc thêm';
+
+  @override
+  String get placeSaveNoteLabel => 'Ghi chú cho nơi này';
+
+  @override
+  String get placeSaveNoteHint =>
+      'Vì sao bạn lưu nơi này? Món nên thử, ai giới thiệu…';
+
+  @override
+  String get placeSaveAction => 'Lưu lại';
+
+  @override
+  String get placeSaveActionHint => 'Giữ lại để xem sau';
+
+  @override
+  String get placeSavedAction => 'Đã lưu';
+
+  @override
+  String get placeSavedActionHint => 'Chạm để bỏ lưu';
+
+  @override
+  String get placeSavedSnack => 'Đã lưu nơi này';
+
+  @override
+  String get placeSaveStatusFailed => 'Chưa tải được trạng thái lưu.';
+
+  @override
+  String placeSaveSemantics(String name) {
+    return 'Lưu $name';
+  }
+
+  @override
+  String get savedRemoved => 'Đã bỏ lưu';
+
+  @override
+  String savedRemoveSemantics(String name) {
+    return 'Bỏ lưu $name';
+  }
 }

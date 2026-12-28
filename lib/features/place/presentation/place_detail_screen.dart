@@ -7,18 +7,22 @@ import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/result/failure.dart';
+import '../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../core/shared/saved/state/saved_controller.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
 import '../domain/place_detail.dart';
 import '../state/place_detail_controller.dart';
 import 'widgets/nearby_place_strip.dart';
 import 'widgets/place_info_table.dart';
+import 'widgets/save_place_sheet.dart';
 
 /// Cuộn qua tên lớn thì tên lên thanh trên (page spec RD-06 "Thanh trên").
 const double _titleRevealOffset = 72;
 
 /// RD-06 chi tiết địa điểm và nơi gần đó (TASK-114, F-58). Theo `rd-06-chi-tiet-dia-diem.md`.
-/// Liên kết ra ngoài app, bản đồ nhỏ, lưu, thêm vào chuyến, chấm sao, check-in để phiếu sau (§1).
+/// Lưu nơi kèm ghi chú (RD-06h) và dấu trang trên thẻ nơi gần đó: TASK-148. Liên kết ra ngoài app, bản đồ nhỏ,
+/// thêm vào chuyến, chấm sao, check-in để phiếu sau (§1).
 class PlaceDetailScreen extends ConsumerStatefulWidget {
   const PlaceDetailScreen({super.key, required this.placeId, this.initialName});
 
@@ -49,6 +53,49 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
     ),
   );
 
+  void _snack(String text, {VoidCallback? onUndo}) {
+    if (mounted) showCommunitySnack(context, text, onUndo: onUndo);
+  }
+
+  /// Hoàn tác: lỗi thì báo, không thử lại.
+  Future<void> _undo(Future<Failure?> action) async {
+    final failure = await action;
+    if (failure != null && mounted) _snack(communityFailureText(context, failure));
+  }
+
+  /// Tấm RD-06h (FR-T148-5). Báo và Hoàn tác ở đây vì tấm đã đóng.
+  Future<void> _openSaveSheet(PlaceInfo place) async {
+    final outcome = await showAppSheet<SavePlaceOutcome>(context: context, child: SavePlaceSheet(place: place));
+    if (!mounted || outcome == null) return;
+    final l10n = context.l10n;
+    final notifier = ref.read(savedPlacesProvider.notifier);
+    switch (outcome) {
+      case PlaceSaved():
+        _snack(l10n.placeSavedSnack, onUndo: () => _undo(notifier.remove(place.id)));
+      case PlaceNoteUpdated():
+        _snack(l10n.placeSavedSnack);
+      case PlaceUnsaved(:final previousNote):
+        _snack(l10n.savedRemoved, onUndo: () => _undo(notifier.save(savedPlaceOf(place), note: previousNote)));
+    }
+  }
+
+  /// Dấu trang trên thẻ nơi gần đó (FR-T148-6): lưu không kèm ghi chú; Hoàn tác sau khi bỏ lưu gửi lại ghi chú cũ.
+  Future<void> _toggleNearby(PlaceInfo place) async {
+    final saved = ref.read(savedPlacesProvider).value;
+    if (saved == null || saved.isBusy(place.id)) return;
+    final existing = saved.of(place.id);
+    final notifier = ref.read(savedPlacesProvider.notifier);
+    final failure = existing == null ? await notifier.save(savedPlaceOf(place)) : await notifier.remove(place.id);
+    if (!mounted) return;
+    final l10n = context.l10n;
+    if (failure != null) return _snack(communityFailureText(context, failure));
+    if (existing == null) {
+      _snack(l10n.placeSavedSnack, onUndo: () => _undo(notifier.remove(place.id)));
+    } else {
+      _snack(l10n.savedRemoved, onUndo: () => _undo(notifier.save(savedPlaceOf(place), note: existing.note)));
+    }
+  }
+
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
     final show = n.metrics.pixels > _titleRevealOffset;
@@ -62,12 +109,33 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
     final detail = ref.watch(placeDetailProvider(widget.placeId));
     final attractions = ref.watch(placeNearbyProvider(_nearby(PlaceKind.attraction)));
     final dining = ref.watch(placeNearbyProvider(_nearby(PlaceKind.dining)));
+    // Tải danh sách đã lưu dùng chung ngay khi mở, để nút lưu và dấu trang biết trạng thái (FR-T148-1).
+    final saved = ref.watch(savedPlacesProvider);
     final title = switch (detail) {
       AsyncData(:final value) => _showTitle ? value.place.name : '',
       _ => widget.initialName ?? '',
     };
     return Scaffold(
       backgroundColor: AppColors.background,
+      // Nút "+" chỉ hiện khi chi tiết nơi đã tải xong (TASK-148 §4).
+      floatingActionButton: switch (detail) {
+        // Nhãn cho trình đọc theo chữ page spec; không dùng tooltip để không hiện chữ nổi khi giữ lâu.
+        AsyncData(:final value) => Semantics(
+          label: context.l10n.placeSaveFab,
+          button: true,
+          excludeSemantics: true,
+          onTap: () => _openSaveSheet(value.place),
+          child: FloatingActionButton(
+            heroTag: null,
+            onPressed: () => _openSaveSheet(value.place),
+            backgroundColor: AppColors.primary,
+            foregroundColor: AppColors.onPrimary,
+            shape: const CircleBorder(),
+            child: const Icon(AppIcons.plus, size: 28),
+          ),
+        ),
+        _ => null,
+      },
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -83,6 +151,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                     attractions: attractions,
                     dining: dining,
                     onOpen: _openNearby,
+                    saved: saved,
+                    onToggleSave: _toggleNearby,
                   ),
                 ),
                 // Bấm Thử lại thì Riverpod giữ lỗi cũ kèm `isLoading`: phải hiện đang tải, không hiện lại lỗi.
@@ -116,6 +186,8 @@ class _Body extends StatelessWidget {
     required this.attractions,
     required this.dining,
     required this.onOpen,
+    required this.saved,
+    required this.onToggleSave,
   });
 
   final PlaceDetail detail;
@@ -123,6 +195,8 @@ class _Body extends StatelessWidget {
   final AsyncValue<List<NearbyPlace>> attractions;
   final AsyncValue<List<NearbyPlace>> dining;
   final void Function(PlaceInfo place) onOpen;
+  final AsyncValue<SavedPlaces> saved;
+  final void Function(PlaceInfo place) onToggleSave;
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +204,8 @@ class _Body extends StatelessWidget {
     final place = detail.place;
     const gutter = EdgeInsets.symmetric(horizontal: AppSize.layoutGutter);
     return ListView(
-      padding: const EdgeInsets.only(bottom: AppSpace.s6),
+      // Chừa chỗ cho nút "+" nổi để không che dòng cuối.
+      padding: const EdgeInsets.only(bottom: 96),
       children: [
         Padding(
           padding: gutter,
@@ -155,8 +230,20 @@ class _Body extends StatelessWidget {
         ),
         const SizedBox(height: AppSpace.s2),
         _MapSection(coordinates: place.coordinates),
-        NearbyPlaceStrip(title: l10n.placeDetailNearbyAttractions, places: attractions, onOpen: onOpen),
-        NearbyPlaceStrip(title: l10n.placeDetailNearbyDining, places: dining, onOpen: onOpen),
+        NearbyPlaceStrip(
+          title: l10n.placeDetailNearbyAttractions,
+          places: attractions,
+          onOpen: onOpen,
+          saved: saved,
+          onToggleSave: onToggleSave,
+        ),
+        NearbyPlaceStrip(
+          title: l10n.placeDetailNearbyDining,
+          places: dining,
+          onOpen: onOpen,
+          saved: saved,
+          onToggleSave: onToggleSave,
+        ),
       ],
     );
   }

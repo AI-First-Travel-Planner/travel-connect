@@ -35,34 +35,3 @@ class Checkin {
   /// Cách nơi đang đứng bao nhiêu km lúc check-in.
   final int km;
 }
-
-/// Bốn tab của màn Đã lưu (`kept36` của prototype).
-enum SavedKind { place, post, plan, event }
-
-/// Một mục đã lưu: địa điểm, bài viết, lịch trình hoặc sự kiện.
-class SavedItem {
-  SavedItem({
-    required this.id,
-    required this.kind,
-    required this.title,
-    required this.sub,
-    this.photo,
-    this.note,
-    DateTime? savedAt,
-  }) : savedAt = savedAt ?? DateTime.now();
-
-  final String id;
-  final SavedKind kind;
-  final String title;
-
-  /// Dòng phụ: địa chỉ, người đăng, thời gian…
-  final String sub;
-
-  /// Khoá ảnh trong `assets/photos`.
-  final String? photo;
-
-  /// Lý do muốn tới, ghi lúc lưu địa điểm.
-  final String? note;
-
-  final DateTime savedAt;
-}
