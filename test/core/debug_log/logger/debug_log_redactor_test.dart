@@ -182,6 +182,43 @@ void main() {
       expect(out, isNot(contains('y/a')));
     });
   });
+
+  // BUG-032: link chia sẻ chuyến (community-api §3.3) mang quyền xem chuyến, không được nằm trong nhật ký.
+  group('link chia sẻ chuyến', () {
+    const link = 'https://web.test/s/AbC_123-xyz';
+
+    test('AC-1 khoá linkUrl bị che ở mọi cách viết; sourceUrl vẫn giữ (AC-4)', () {
+      for (final key in ['linkUrl', 'LINKURL', 'link_url', 'link-url']) {
+        expect(redactor.isSensitiveKey(key), isTrue, reason: key);
+      }
+      expect(redactor.isSensitiveKey('sourceUrl'), isFalse);
+    });
+
+    test('AC-1 body phản hồi TripShare: che linkUrl và linkToken, giữ level', () {
+      final out = redactor.body({
+        'data': {'level': 'link', 'linkToken': 'AbC_123-xyz', 'linkUrl': link},
+      }, isRequest: false)!;
+      expect(out, contains('"linkUrl": "***"'));
+      expect(out, contains('"level": "link"'));
+      expect(out, isNot(contains('AbC_123-xyz')));
+    });
+
+    test('AC-1 body request', () {
+      expect(redactor.body({'linkUrl': link}, isRequest: true), contains('"linkUrl": "***"'));
+    });
+
+    test('AC-2 chữ tự do: che tới khoảng trắng', () {
+      expect(redactor.text('linkUrl: $link rồi hết'), 'linkUrl: *** rồi hết');
+      expect(redactor.text('linkUrl=$link?a=1&b=2;c rồi hết'), 'linkUrl=*** rồi hết');
+    });
+
+    test('AC-3 tham số query linkUrl', () {
+      final out = redactor.url(Uri.parse('https://x/p?linkUrl=${Uri.encodeQueryComponent(link)}&n=1'));
+      expect(out, contains('linkUrl=***'));
+      expect(out, contains('n=1'));
+      expect(out, isNot(contains('AbC_123')));
+    });
+  });
 }
 
 class _Patient {

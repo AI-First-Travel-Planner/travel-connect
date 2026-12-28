@@ -54,7 +54,12 @@ class DebugLogRedactor {
     // URL ảnh ký mang quyền đọc ảnh (ADR-E11 mục 5, TASK-146). Liên kết công khai như sourceUrl không khớp nên vẫn giữ.
     'url',
     'thumburl',
+    // Link chia sẻ chuyến `{WEB_BASE_URL}/s/{linkToken}` mang quyền xem chuyến (community-api §3.3, BUG-032).
+    'linkurl',
   };
+
+  /// Khoá có giá trị là URL: che tới khoảng trắng vì query có `&`, `;`.
+  static const Set<String> _urlKeys = {'url', 'thumburl', 'linkurl'};
 
   static final RegExp _bearer = RegExp(r'''\bBearer\s+[^\s,"']+''', caseSensitive: false);
   static final RegExp _jwt = RegExp(r'\beyJ[\w-]+\.[\w-]+(?:\.[\w-]*)?');
@@ -101,7 +106,7 @@ class DebugLogRedactor {
       // Địa chỉ, mật khẩu không có nháy thì có thể chứa dấu cách, dấu phẩy: che tới hết dòng.
       final wholeLine = name == 'address' || name == 'location' || name.contains('password');
       // URL ký có `&`, `;` trong phần query: che tới khoảng trắng, nếu không chữ ký còn sót lại.
-      final free = wholeLine ? _restOfLine : (name == 'url' || name == 'thumburl' ? _untilSpace : null);
+      final free = wholeLine ? _restOfLine : (_urlKeys.contains(name) ? _untilSpace : null);
       final value = free?.matchAsPrefix(raw, key.end) ?? _value.matchAsPrefix(raw, key.end);
       if (value == null) continue;
       out
