@@ -593,7 +593,7 @@ void main() {
       }
     }
 
-    _test('lịch trình chia sẻ: dùng lịch mở màn lên lịch', (tester) async {
+    _test('lịch trình chia sẻ: dùng lịch mở tấm chọn cách dùng', (tester) async {
       await tester.pumpWidget(_host(const HomeScreen()));
       // Kéo danh sách chính xuống tới dải lịch được chia sẻ ở cuối trang.
       for (var i = 0; i < 5 && find.text(L10n.homeUsePlan).evaluate().isEmpty; i++) {
@@ -603,8 +603,8 @@ void main() {
       await tester.ensureVisible(find.text(L10n.homeUsePlan).first);
       await tester.pumpAndSettle();
       await _tapNoSettle(tester, find.text(L10n.homeUsePlan).first);
-      expect(find.text(L10n.planning), findsWidgets);
-      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.rd10CopyWhole), findsOneWidget);
       await tester.pumpAndSettle();
     });
   });

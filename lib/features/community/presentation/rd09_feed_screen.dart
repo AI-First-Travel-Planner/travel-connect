@@ -8,8 +8,12 @@ import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../data/rd09_data.dart';
+import '../data/rd10_data.dart';
 import 'rd09_comments_sheet.dart';
 import 'rd09_post_card.dart';
+import 'rd10_shared_trip_screen.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/place_image.dart';
 
 class Rd09FeedScreen extends StatefulWidget {
   const Rd09FeedScreen({super.key});
@@ -20,8 +24,31 @@ class Rd09FeedScreen extends StatefulWidget {
 
 class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
   int _tab = 1;
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   void _refresh() => setState(() {});
+
+  void _openSharedTrip(String id, BuildContext context) {
+    final offset = _scroll.hasClients ? _scroll.offset.floor() : 0;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Rd10SharedTripScreen(tripId: id, onChanged: _refresh),
+      ),
+    ).then((_) {
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          _scroll.jumpTo(offset.clamp(0.0, _scroll.position.maxScrollExtent).toDouble());
+        }
+      });
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,10 +138,51 @@ class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
               child: list.isEmpty
                   ? _EmptyFeed(tabKey: tabKey)
                   : ListView.builder(
+                      controller: _scroll,
                       padding: const EdgeInsets.only(top: AppSpace.s2),
-                      itemCount: list.length + 1,
+                      itemCount: list.length + 2,
                       itemBuilder: (context, index) {
-                        if (index == list.length) {
+                        if (index == 0) {
+                          return SizedBox(
+                            height: 156,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s3),
+                              itemCount: Rd10Data.feedIds.length,
+                              separatorBuilder: (_, _) => const SizedBox(width: AppSpace.s3),
+                              itemBuilder: (_, i) {
+                                final id = Rd10Data.feedIds[i];
+                                final plan = Rd10Data.list[id]!;
+                                return GestureDetector(
+                                  onTap: () => _openSharedTrip(id, context),
+                                  child: Container(
+                                    width: 132,
+                                    padding: const EdgeInsets.all(AppSpace.s1),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surface,
+                                      borderRadius: BorderRadius.circular(AppRadius.card),
+                                      boxShadow: AppShadows.card,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        PlaceImage(name: plan.pics.first, height: 84, width: double.infinity, borderRadius: AppRadius.md),
+                                        const SizedBox(height: AppSpace.s1),
+                                        Text(
+                                          plan.title,
+                                          style: AppTypography.caption.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          );
+                        }
+                        if (index == list.length + 1) {
                           return Padding(
                             padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s5),
                             child: Text(
@@ -124,7 +192,7 @@ class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
                             ),
                           );
                         }
-                        final post = list[index];
+                        final post = list[index - 1];
                         return Rd09PostCard(
                           post: post,
                           commentCount: Rd09Data.commentCount(post.id),

@@ -18,7 +18,9 @@ import '../../assistant/presentation/assistant_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
 import 'day_plan_view.dart';
+import '../../community/presentation/rd10_shared_trip_screen.dart';
 import 'rd65/rd65_screen.dart';
+import '../../community/data/rd10_data.dart';
 
 /// Lịch trình đã lưu của một chuyến (RD-63, trạng thái itinerary) kèm các tab
 /// Chi tiêu, Kỷ niệm, Ghi chú của chuyến (RD-22, RD-11).
@@ -58,6 +60,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
   Widget build(BuildContext context) {
     final trips = AppScope.of(context).trips;
     final trip = trips.firstWhere((t) => t.id == widget.trip.id, orElse: () => widget.trip);
+    final origin = Rd10Data.copyOf(trip.id.toString());
 
     if (!trip.hasPlan) {
       return Scaffold(
@@ -101,6 +104,8 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
             saved: true,
             bleed: true,
             mismatch: trip.planMismatch,
+            originLabel: origin == null ? null : L10n.rd10FromAuthorName(Rd10Data.of(origin)?.author ?? ''),
+            onOrigin: origin == null ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Rd10SharedTripScreen(tripId: origin, onChanged: () => setState(() {})))),
             onRedo: () => _redo(trip),
             onBack: () => Navigator.of(context).maybePop(),
             onBarAction: (value) {

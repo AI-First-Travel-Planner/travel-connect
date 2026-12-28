@@ -7,6 +7,7 @@ import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../community/presentation/rd10_shared_trip_screen.dart';
 import '../data/rd11_data.dart';
 import '../data/rd14_data.dart';
 import 'rd14_post_screen.dart';
@@ -132,7 +133,7 @@ class _ShareSheetState extends State<_ShareSheet> {
             Rd14Style.row(
               title: L10n.rd14ViewPost,
               subtitle: L10n.rd14InExplore,
-              onTap: () { final host = Navigator.of(context); final changed = widget.onChanged; host.pop(); host.push<void>(MaterialPageRoute<void>(builder: (_) => _PostView(trip: trip, onChanged: changed))); },
+              onTap: () { final host = Navigator.of(context); host.pop(); host.push<void>(MaterialPageRoute<void>(builder: (_) => Rd10SharedTripScreen(tripId: 'me-${trip.id}', onChanged: widget.onChanged ?? () {}))); },
             ),
           Rd14Style.twoButtons(
             left: L10n.rd14CopyLink,
@@ -330,44 +331,4 @@ class _WhatSheetState extends State<_WhatSheet> {
       ],
     );
   }
-}
-
-class _PostView extends StatefulWidget {
-  const _PostView({required this.trip, this.onChanged});
-
-  final Trip trip;
-  final VoidCallback? onChanged;
-
-  @override
-  State<_PostView> createState() => _PostViewState();
-}
-
-class _PostViewState extends State<_PostView> {
-  void _refresh() {
-    widget.onChanged?.call();
-    if (!mounted) return;
-    setState(() {});
-    final gone = Rd14Data.stateOf(widget.trip).see != TripPrivacy.all;
-    if (gone && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(title: Text(L10n.rd14ViewPost, style: AppTypography.titleLg)),
-        body: ListView(
-          padding: const EdgeInsets.all(AppSpace.s4),
-          children: [
-            Rd14PostPreview(
-              trip: widget.trip,
-              onMenu: (anchor) => Rd14Flow.openPostMenu(
-                context: context,
-                trip: widget.trip,
-                anchor: anchor,
-                onChanged: _refresh,
-              ),
-            ),
-          ],
-        ),
-      );
 }

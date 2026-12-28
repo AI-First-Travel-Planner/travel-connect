@@ -57,6 +57,8 @@ class DayPlanView extends StatefulWidget {
     this.editor,
     this.onEditorChanged,
     this.onOptimize,
+    this.originLabel,
+    this.onOrigin,
   });
 
   final List<PlanDay> days;
@@ -79,6 +81,8 @@ class DayPlanView extends StatefulWidget {
   final bool mismatch;
   final ItineraryEditor? editor;
   final VoidCallback? onOptimize;
+  final String? originLabel;
+  final VoidCallback? onOrigin;
 
   @override
   State<DayPlanView> createState() => DayPlanViewState();
@@ -1049,6 +1053,34 @@ class DayPlanViewState extends State<DayPlanView>
                     ),
                     SliverList(
                       delegate: SliverChildListDelegate([
+                        if (widget.originLabel != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, 0),
+                            child: InkWell(
+                              onTap: widget.onOrigin,
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3, vertical: AppSpace.s2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceVariant,
+                                  borderRadius: BorderRadius.circular(AppRadius.md),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.link_outlined, size: 18, color: AppColors.primary),
+                                    const SizedBox(width: AppSpace.s2),
+                                    Expanded(
+                                      child: Text(
+                                        widget.originLabel!,
+                                        style: AppTypography.bodySm.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
+                                      ),
+                                    ),
+                                    Icon(Icons.chevron_right, size: 18, color: AppColors.primary),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                         if (saved && widget.mismatch) _MismatchBanner(onRedo: widget.onRedo),
                         if (saved)
                           Padding(

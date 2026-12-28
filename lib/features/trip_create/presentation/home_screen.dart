@@ -17,6 +17,9 @@ import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/budget_sheet.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../community/presentation/rd09_feed_screen.dart';
+import '../../community/data/rd10_data.dart';
+import '../../community/presentation/rd10_shared_trip_screen.dart';
+import '../../community/presentation/rd10_use_flow.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/pending_options_card.dart';
@@ -201,6 +204,32 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _openSharedTrip(String id) {
+    final offset = _homeScroll.hasClients ? _homeScroll.offset.floor() : 0;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Rd10SharedTripScreen(tripId: id, onChanged: () => setState(() {})),
+      ),
+    ).then((_) {
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_homeScroll.hasClients) {
+          _homeScroll.jumpTo(offset.clamp(0.0, _homeScroll.position.maxScrollExtent).toDouble());
+        }
+      });
+    });
+  }
+
+  void _useSharedTrip(String id) {
+    Rd10UseFlow.open(
+      context: context,
+      source: Rd10Data.list[id]!,
+      onChanged: () {
+        if (mounted) setState(() {});
+      },
+    );
+  }
+
   final _hiddenJobs = <int>{};
 
   void _hideJob(PlanningJob job) => setState(() => _hiddenJobs.add(job.trip.id));
@@ -317,7 +346,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const _SectionHeader(title: L10n.homeSharedPlans),
-              const _SharedPlansRail(),
+              _SharedPlansRail(onOpen: _openSharedTrip, onUse: _useSharedTrip),
               const SizedBox(height: 24),
             ],
           ),
@@ -1013,28 +1042,26 @@ class _IdeaCard extends StatelessWidget {
 }
 
 class _SharedPlansRail extends StatelessWidget {
-  const _SharedPlansRail();
+  const _SharedPlansRail({required this.onOpen, required this.onUse});
 
-  static const _plans = [
-    ('Đà Nẵng 3 ngày cùng gia đình', 'danang', 'Minh Anh', 3, 6),
-    ('Hội An đi chậm, ăn địa phương', 'hoianst', 'Thu Hà', 2, 5),
-    ('Vũng Tàu cuối tuần cho trẻ nhỏ', 'vungtau', 'Quốc Huy', 2, 4),
-  ];
+  final ValueChanged<String> onOpen;
+  final ValueChanged<String> onUse;
 
   @override
   Widget build(BuildContext context) {
     final textPart = MediaQuery.textScalerOf(context).scale(146);
     return SizedBox(
-      // Đủ chỗ cho thẻ cao nhất: ảnh 110 + tiêu đề 2 dòng + tên + nút 48 + lề;
-      // phần chữ co giãn theo cỡ chữ hệ thống để không tràn khi chữ to.
       height: 110 + textPart,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s1, AppSpace.s4, AppSpace.s3),
-        itemCount: _plans.length,
+        itemCount: Rd10Data.homeIds.length,
         separatorBuilder: (_, _) => const SizedBox(width: AppSpace.s3),
         itemBuilder: (_, i) {
-          final (title, photo, who, days, stops) = _plans[i];
+          final id = Rd10Data.homeIds[i];
+          final plan = Rd10Data.list[id]!;
+          final photo = plan.pics.first;
+          final stops = plan.day.fold(0, (n, d) => n + d.split(', ').length);
           return Container(
             width: 236,
             padding: const EdgeInsets.all(AppSpace.s2),
@@ -1047,9 +1074,7 @@ class _SharedPlansRail extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 InkWell(
-                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Màn Chuyến được chia sẻ (RD-10) sẽ làm sau.')),
-                  ),
+                  onTap: () => onOpen(id),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1062,15 +1087,18 @@ class _SharedPlansRail extends StatelessWidget {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2, vertical: AppSpace.s1),
                               decoration: BoxDecoration(color: AppColors.onPrimary.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(AppRadius.md)),
-                              child: Text('$days ngày · $stops điểm', style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w600)),
+                              child: Text(
+                                L10n.daysAndStops(plan.day.length, stops),
+                                style: AppTypography.captionSm.copyWith(fontWeight: FontWeight.w600),
+                              ),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: AppSpace.s2),
-                      Text(title, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      Text(plan.title, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary), maxLines: 2, overflow: TextOverflow.ellipsis),
                       const SizedBox(height: 2),
-                      Text(who, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
+                      Text(plan.author, style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
                     ],
                   ),
                 ),
@@ -1078,16 +1106,12 @@ class _SharedPlansRail extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: TextButton(
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => PlanningScreen(
-                        draft: TripDraft.fromPrompt(prompt: title, hintDays: days, people: 2),
-                      ),
-                    )),
+                    onPressed: () => onUse(id),
                     style: TextButton.styleFrom(
                       backgroundColor: AppColors.surfaceVariant,
                       foregroundColor: AppColors.primary,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
-                      minimumSize: const Size.fromHeight(44),
+                      minimumSize: const Size.fromHeight(AppSize.touchMin),
                     ),
                     child: const Text(L10n.homeUsePlan),
                   ),
@@ -1100,4 +1124,3 @@ class _SharedPlansRail extends StatelessWidget {
     );
   }
 }
-
