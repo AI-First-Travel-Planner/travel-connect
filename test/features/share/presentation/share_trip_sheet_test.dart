@@ -1,4 +1,4 @@
-// TASK-049 · TC-05 → TC-10, TC-12: dòng menu ở RD-11, tấm Chia sẻ chuyến đi, tấm Người xem thấy gì, cờ mức.
+// TASK-049 · TC-05 → TC-10, TC-12, TC-14, TC-16, TC-17: dòng menu ở RD-11, tấm Chia sẻ chuyến đi, tấm Người xem thấy gì, cờ mức.
 
 import 'dart:async';
 
@@ -37,14 +37,20 @@ class _FakeTrips implements TripManageRepository {
   _FakeTrips(this.rows);
   final List<TripSummary> rows;
 
+  /// Số lần RD-11 đọc danh sách, để kiểm làm mới sau khi tấm báo chuyến không còn (TC-14).
+  int reads = 0;
+
   @override
-  Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) async => Ok(
-    TripListResult(
-      items: rows,
-      pagination: (limit: limit, offset: 0, total: rows.length),
-      counts: (ongoing: 0, upcoming: rows.length, past: 0),
-    ),
-  );
+  Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) async {
+    reads++;
+    return Ok(
+      TripListResult(
+        items: rows,
+        pagination: (limit: limit, offset: 0, total: rows.length),
+        counts: (ongoing: 0, upcoming: rows.length, past: 0),
+      ),
+    );
+  }
 
   @override
   Future<Result<TripDeletionPreview>> fetchDeletionPreview(String tripId) async => const Err(ServerFailure());
@@ -518,6 +524,133 @@ void main() {
       expect(find.text('Công khai'), findsOneWidget);
       expect(enabledLevel(tester, ShareLevel.public), isFalse);
       expect(find.text('Chỉ link'), findsNothing);
+    });
+  });
+
+  group('TC-14 · 404 TRIP_NOT_FOUND mở từ RD-11', () {
+    Future<_FakeTrips> openFromTrips(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1200, 2600);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final trips = _FakeTrips([_trip()]);
+      await tester.pumpWidget(
+        appRoot(
+          [...overrides(), tripManageRepositoryProvider.overrideWith((ref, _) => trips)],
+          child: AppScope(
+            state: AppState(),
+            child: MaterialApp(theme: AppTheme.light(), home: const TripsScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chia sẻ chuyến đi'));
+      await tester.pumpAndSettle();
+      return trips;
+    }
+
+    testWidgets('đọc nhận 404: đóng tấm, báo chuyến không còn, đọc lại danh sách một lần', (tester) async {
+      fetchReturns(const Err(ApiFailure(code: 'TRIP_NOT_FOUND')));
+      final trips = await openFromTrips(tester);
+
+      expect(find.text('Ai xem được chuyến đi này?'), findsNothing);
+      expect(find.text('Không tìm thấy chuyến đi.'), findsOneWidget);
+      expect(trips.reads, 2);
+    });
+
+    testWidgets('mức link, chọn Riêng tư nhận 404: đóng tấm, báo, đọc lại danh sách một lần', (tester) async {
+      fetchReturns(Ok(_share(level: ShareLevel.link)));
+      updateReturns(ShareLevel.private, const Err(ApiFailure(code: 'TRIP_NOT_FOUND')));
+      final trips = await openFromTrips(tester);
+      expect(trips.reads, 1);
+
+      await tester.tap(find.text('Riêng tư'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ai xem được chuyến đi này?'), findsNothing);
+      expect(find.text('Không tìm thấy chuyến đi.'), findsOneWidget);
+      expect(trips.reads, 2);
+    });
+  });
+
+  group('TC-16 · đổi link khi chuyến đã về riêng tư ở máy khác', () {
+    testWidgets('409 COMMUNITY_SHARE_PRIVATE: báo, đọc lại, tấm hiện Riêng tư không link', (tester) async {
+      var reads = 0;
+      when(
+        () => repo.fetch(_t),
+      ).thenAnswer((_) async => reads++ == 0 ? Ok(_share(level: ShareLevel.link)) : Ok(_share()));
+      when(() => repo.rotateLink(_t, idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer(
+        (_) async => const Err(ApiFailure(code: 'COMMUNITY_SHARE_PRIVATE', messageVi: 'Chuyến đang ở chế độ riêng tư.')),
+      );
+      await openSheet(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Đổi link khác'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chuyến đang ở chế độ riêng tư.'), findsOneWidget);
+      verify(() => repo.fetch(_t)).called(2);
+      expect(
+        tester.widget<Semantics>(find.byKey(const ValueKey('share-level-private-semantics'))).properties.selected,
+        isTrue,
+      );
+      expect(find.text(_url), findsNothing);
+      expect(find.text('Đổi link khác'), findsNothing);
+    });
+  });
+
+  group('TC-17 · đang chia sẻ mà chuyến không còn lịch trình', () {
+    void expectLockedLink(WidgetTester tester) {
+      final semantics = tester.widget<Semantics>(find.byKey(const ValueKey('share-level-link-semantics'))).properties;
+      expect(semantics.selected, isTrue);
+      expect(semantics.hint, 'Chọn xong lịch trình rồi mới chia sẻ được.');
+      expect(enabledLevel(tester, ShareLevel.link), isFalse);
+      expect(enabledLevel(tester, ShareLevel.private), isTrue);
+      expect(find.text('Chọn xong lịch trình rồi mới chia sẻ được.'), findsOneWidget);
+      for (final gone in ['Chép link', 'Gửi link', 'Đổi link khác', 'Người xem thấy gì', _url]) {
+        expect(find.text(gone), findsNothing, reason: gone);
+      }
+    }
+
+    testWidgets('mức link, scheduleStatus none: Chỉ link đang chọn và khoá, không công cụ link', (tester) async {
+      fetchReturns(Ok(_share(level: ShareLevel.link)));
+      await openSheet(tester, trip: _trip(schedule: ScheduleStatus.none));
+      await tester.pumpAndSettle();
+
+      expectLockedLink(tester);
+    });
+
+    testWidgets('mức link, gạt Ngày đi nhận 409 NOT_SHAREABLE: đóng tấm Người xem, khoá như trên', (tester) async {
+      fetchReturns(Ok(_share(level: ShareLevel.link)));
+      updateReturns(
+        ShareLevel.link,
+        const Err(ApiFailure(code: 'COMMUNITY_TRIP_NOT_SHAREABLE')),
+        showDates: true,
+      );
+      await openSheet(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Người xem thấy gì'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Ngày đi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ghi chú, tên thành viên và từng khoản chi không bao giờ hiện.'), findsNothing);
+      expectLockedLink(tester);
+    });
+
+    testWidgets('từ ca không lịch trình chọn Riêng tư: báo link cũ, không có Hoàn tác', (tester) async {
+      fetchReturns(Ok(_share(level: ShareLevel.link)));
+      updateReturns(ShareLevel.private, Ok(_share()));
+      await openSheet(tester, trip: _trip(schedule: ScheduleStatus.none));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Riêng tư'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Link cũ không mở được nữa'), findsOneWidget);
+      expect(find.text('Hoàn tác'), findsNothing);
     });
   });
 }

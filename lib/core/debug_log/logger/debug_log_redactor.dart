@@ -56,6 +56,8 @@ class DebugLogRedactor {
     'thumburl',
     // Link chia sẻ chuyến `{WEB_BASE_URL}/s/{linkToken}` mang quyền xem chuyến (community-api §3.3, BUG-032).
     'linkurl',
+    // Lời kể của chủ chuyến trên bài Khám phá (community-api §3.3, TASK-049 AC-15).
+    'caption',
   };
 
   /// Khoá có giá trị là URL: che tới khoảng trắng vì query có `&`, `;`.
@@ -104,7 +106,7 @@ class DebugLogRedactor {
       if (key.start < last || !isSensitiveKey(key[2]!)) continue;
       final name = _normalize(key[2]!);
       // Địa chỉ, mật khẩu không có nháy thì có thể chứa dấu cách, dấu phẩy: che tới hết dòng.
-      final wholeLine = name == 'address' || name == 'location' || name.contains('password');
+      final wholeLine = name == 'address' || name == 'location' || name == 'caption' || name.contains('password');
       // URL ký có `&`, `;` trong phần query: che tới khoảng trắng, nếu không chữ ký còn sót lại.
       final free = wholeLine ? _restOfLine : (_urlKeys.contains(name) ? _untilSpace : null);
       final value = free?.matchAsPrefix(raw, key.end) ?? _value.matchAsPrefix(raw, key.end);

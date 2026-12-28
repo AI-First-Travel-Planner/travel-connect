@@ -178,7 +178,9 @@ class TripShareController extends AsyncNotifier<TripShareState> {
           case Ok(:final value):
             state = AsyncData(now.copyWith(share: value, writing: false));
           case Err(:final failure):
-            state = AsyncData(_reverted(now));
+            // Chuyến mất lịch trình khi đang chia sẻ: tấm chuyển sang khoá, chỉ cho về Riêng tư (AC-16).
+            final notShareable = failure is ApiFailure && failure.code == 'COMMUNITY_TRIP_NOT_SHAREABLE';
+            state = AsyncData(_reverted(now, notShareable: notShareable ? true : null));
             return failure;
         }
       }
