@@ -49,4 +49,4 @@ Yêu cầu gốc: ảnh chụp một app khác, "khi bấm vào ô ở giữa na
 - Xung đột ở `home_screen.dart`: giữ phần đọc chuyến từ backend của BUG-028, cùng menu và La Cà nổi.
 - Sau gộp: 583 test ở các phần bị chạm qua (`test/app`, `test/features/{trip_create,explore}`, luồng tạo chuyến, thanh dưới, Tài khoản, l10n); `flutter analyze` không lỗi.
 - Review bản gộp: APPROVE. Mở rồi đóng menu làm Trang chủ đọc lại chuyến như tấm chọn cũ; mất mạng thì khối chuyến chuyển sang lỗi kèm Thử lại. `BUG-028.md` đã chấp nhận, nếu muốn đổi thì làm phiếu riêng.
-- Toàn bộ suite và coverage: chờ CI trên PR.
+- Toàn bộ suite, coverage, build APK: chưa chạy xong. Workflow `CI` đang tắt nên PR #183 không có check, phải chạy ở máy trước khi merge.
