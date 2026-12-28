@@ -41,6 +41,12 @@ Ghi nhận: Sang chọn "Chung seam, RD-60 gần đúng (Recommended)" → một
 
 Ghi nhận: Sang chốt "gỡ service bằng tools:node remove, sửa hết rồi push lại hai PR" → app gỡ `GeolocatorLocationService` bằng `tools:node="remove"`, CI fail nếu còn; sửa hết các mục trên. Không treo thêm luật.
 
+## Review lần ba (28/12)
+- #188 trên `6dc48af`: APPROVE. Nhỏ: phiếu nào gỡ service (TASK-035 có thể lên trước); tên đầy đủ của service. Nên sửa ở #178: seam kiểm `locationOn` chặn RD-66 vì TASK-035 không bật cờ.
+- #178 trên `0f67492`: APPROVE. Nhỏ: phiếu nào gỡ service; ca thử máy thật đọc vị trí sau khi gỡ service (để phiếu L).
+
+Ghi nhận: Sang chốt "sửa locationOn, phiếu gỡ service, tên service rồi push lại" → `request()` của seam tự bật `locationOn`; phiếu đầu tiên dùng vị trí gỡ service; ghi `com.baseflow.geolocator.GeolocatorLocationService`. Không treo thêm luật.
+
 ## Còn lại
 1. ADR-AP-04, sửa ADR-E10 và CR-018 (nháp) ở PR travel-spec #188, chờ merge cùng PR này (#178). Sau khi merge: ghim `specs/` mới.
 2. Bình xem CR-018 phần contract; sau đó PR sửa `rd-60-kham-pha.md`, `community-api.md` v0.1.4, `trip-api.md` v0.3, mở issue travel-backend.
