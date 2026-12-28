@@ -3,15 +3,18 @@ import 'package:flutter/material.dart';
 import '../../../../core/design_system/tokens/app_colors.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/strings.dart';
+import '../data/vietnam_outline.dart';
 import 'widgets/visited_map.dart';
 
 /// Bản đồ lớn (`SCREEN.map36`): kéo để xem, phóng to thu nhỏ, chạm ghim mở tấm
 /// thành phố.
 class BigMapScreen extends StatefulWidget {
-  const BigMapScreen({super.key, required this.cities, this.onCity});
+  const BigMapScreen({super.key, required this.cities, this.onCity, this.title, this.focus});
 
   final List<VisitedCity> cities;
   final void Function(List<VisitedCity> cities)? onCity;
+  final String? title;
+  final List<VisitedCity>? focus;
 
   @override
   State<BigMapScreen> createState() => _BigMapScreenState();
@@ -24,12 +27,25 @@ class _BigMapScreenState extends State<BigMapScreen> {
   double _x = 0;
   double _y = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    final focus = widget.focus;
+    final shown = focus ?? widget.cities;
+    if (focus != null) _zoom = 4;
+    if (shown.isEmpty) return;
+    final x = shown.map((c) => mapX(c.lng)).reduce((a, b) => a + b) / shown.length;
+    final y = shown.map((c) => mapY(c.lat)).reduce((a, b) => a + b) / shown.length;
+    _x = mapWidth / 2 - x * _zoom;
+    _y = mapHeight / 2 - y * _zoom;
+  }
+
   void _zoomBy(double factor) {
     setState(() {
       final next = (_zoom * factor).clamp(_minZoom, _maxZoom);
       final ratio = next / _zoom;
-      _x = _x * ratio;
-      _y = _y * ratio;
+      _x = mapWidth / 2 - (mapWidth / 2 - _x) * ratio;
+      _y = mapHeight / 2 - (mapHeight / 2 - _y) * ratio;
       _zoom = next;
     });
   }
@@ -87,7 +103,7 @@ class _BigMapScreenState extends State<BigMapScreen> {
                         borderRadius: BorderRadius.circular(24),
                       ),
                       child: Text(
-                        L10n.meBeenTo(widget.cities.length),
+                        widget.title ?? L10n.meBeenTo(widget.cities.length),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.bodyLg.copyWith(fontWeight: FontWeight.w700),

@@ -86,7 +86,7 @@ class VisitedMap extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: CustomPaint(
-                    painter: _MapPainter(scale: scale, offset: Offset(ox, oy)),
+                    painter: _MapPainter(scale: z, offset: Offset(ox, oy)),
                   ),
                 ),
                 for (final (name, lat, lng) in seaLabels)
@@ -265,7 +265,7 @@ class _MapPainter extends CustomPainter {
       ..color = AppIllustration.mapLand;
     final neighbourLine = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
+      ..strokeWidth = 1 / scale
       ..strokeJoin = StrokeJoin.round
       ..color = AppIllustration.mapLandLine;
     final vietnam = Paint()
@@ -273,7 +273,7 @@ class _MapPainter extends CustomPainter {
       ..color = AppIllustration.mapVietnam;
     final vietnamLine = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
+      ..strokeWidth = 1 / scale
       ..strokeJoin = StrokeJoin.round
       ..color = AppIllustration.mapVietnamLine;
 
