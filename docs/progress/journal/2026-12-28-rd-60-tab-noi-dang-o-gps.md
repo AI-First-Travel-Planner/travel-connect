@@ -74,8 +74,13 @@ Review lần bốn #199 trên `89055a5`: APPROVE, ba mục nhỏ. Review lần b
 
 Ghi nhận: Sang chốt "ok sửa hết rồi push lại, chạy reviewer cho hai PR" → #199 `756435c`: `TASK-031.md` mục thay đổi, bảng truy vết dẫn về AC-25 sửa 28/12; #188: ADR-AP-04 Hệ quả thêm `vietmap_config_test.dart`, sửa journal. Không treo thêm luật.
 
+## Ghim spec
+- Sang merge travel-spec #199 (`0241c4b`), #201 (`461adf0`: afp-app ACK CASC-E-039, 040, 041), travel-connect #193 (ghim `specs/` `461adf0`; gộp `main` sau khi #192 ghim `9319f00`) và #188.
+
+Ghi nhận: Sang chốt "ok anh merge #193, #188 rồi, cập nhật journal và gỡ worktree" → gỡ worktree `tc-rd60-sau-merge`, `tc-ghim-spec-0241c4b`, `ts-task-035`; cập nhật mục 4 "Còn lại". Không treo thêm luật.
+
 ## Còn lại
 1. ~~ADR-AP-04, ADR-E10, CR-018 merge, ghim `specs/`~~: xong 28/12 (mục "Sau merge").
 2. Bình xem CR-018 phần contract; sau đó PR sửa `rd-60-kham-pha.md`, `community-api.md` v0.1.4, `trip-api.md` v0.3, mở issue travel-backend.
 3. Phiếu triển khai cỡ L (`/task-write` → `/task-review`). Có thể làm bằng mock khi contract đã ghim (rule 09).
-4. PR travel-spec #199 (TASK-035 §11, TASK-031 AC-25, ADR-AP-04): chờ review, merge; sau đó ghim `specs/`. Nhận TASK-035 (trước hay sau RD-60 đều vậy) thì sửa phiếu theo §11, nâng cỡ L, chạy lại `/task-review`; RD-60 làm trước thì theo câu cuối khối §11 (TASK-035 vẫn mở `FINE`, sửa TC-49).
+4. ~~PR travel-spec #199 (TASK-035 §11, TASK-031 AC-25, ADR-AP-04) merge, ghim `specs/`~~: xong 28/12 (mục "Ghim spec"). Nhận TASK-035 (trước hay sau RD-60 đều vậy) thì sửa phiếu theo §11, nâng cỡ L, chạy lại `/task-review`; RD-60 làm trước thì theo câu cuối khối §11 (TASK-035 vẫn mở `FINE`, sửa TC-49).
