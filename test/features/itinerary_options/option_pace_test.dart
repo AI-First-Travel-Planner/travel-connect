@@ -148,6 +148,11 @@ void main() {
       expect(find.text(_within), findsOneWidget);
       expect(find.textContaining(L10n.optionsOverBudget), findsNothing);
       expect(find.text(L10n.optionsIncomplete), findsOneWidget);
+      // Ở chỗ dòng vượt, tức trên dòng "chưa gồm" (FR-T156-4).
+      expect(
+        tester.getTopLeft(find.text(_within)).dy,
+        lessThan(tester.getTopLeft(find.text(L10n.optionsIncomplete)).dy),
+      );
     });
 
     testWidgets('(b) chưa đủ, vượt 500.000 → chỉ dòng vượt', (tester) async {
