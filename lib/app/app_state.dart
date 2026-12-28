@@ -493,7 +493,8 @@ class AppState extends ChangeNotifier {
       ..days.clear()
       ..days.addAll(option.days)
       ..planName = option.name;
-    results = null;
+    // Chỉ bỏ kết quả của chính chuyến vừa chọn; kết quả lượt khác xong giữa chừng vẫn chờ chọn.
+    if (identical(results?.trip, trip)) results = null;
     notifyListeners();
   }
 }

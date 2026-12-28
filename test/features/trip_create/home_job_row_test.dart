@@ -16,6 +16,7 @@ import 'package:travel_connect/features/itinerary_options/presentation/options_s
 import 'package:travel_connect/features/itinerary_options/presentation/planning_screen.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
+import '../../support/profile_scope.dart' show legacyTripOverride;
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 
 const _tripId = '01900000-0000-7000-8000-0000000b0001';
@@ -55,7 +56,7 @@ Future<_Repo> _pump(WidgetTester tester, AppState state) async {
   final repo = _Repo();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [plannerRepositoryProvider.overrideWithValue(repo)],
+      overrides: [plannerRepositoryProvider.overrideWithValue(repo), legacyTripOverride],
       child: AppScope(
         state: state,
         child: MaterialApp(theme: AppTheme.light(), home: const HomeScreen()),

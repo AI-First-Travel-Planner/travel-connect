@@ -13,6 +13,7 @@ import 'package:travel_connect/features/assistant/presentation/assistant_screen.
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
+import '../../support/profile_scope.dart' show legacyTripsAt;
 
 Future<AppState> _pumpHome(WidgetTester tester, {void Function(AppState)? seed}) async {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -23,7 +24,7 @@ Future<AppState> _pumpHome(WidgetTester tester, {void Function(AppState)? seed})
   addTearDown(state.dispose);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [profileRepositoryProvider.overrideWithValue(FakeProfileRepository())],
+      overrides: [profileRepositoryProvider.overrideWithValue(FakeProfileRepository()), legacyTripsAt(DateTime(2026, 12, 1))],
       retry: (_, _) => null,
       child: AppScope(
         state: state,

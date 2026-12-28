@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../support/profile_scope.dart' show legacyTripOverride;
 import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/app_state.dart';
@@ -129,6 +130,7 @@ Future<void> _open(WidgetTester tester, {LaunchPersistence? persistence, Size? s
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      legacyTripOverride,
       profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
       travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
       plannerRepositoryProvider.overrideWithValue(_planner),

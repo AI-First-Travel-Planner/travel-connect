@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'support/profile_scope.dart' show legacyTripOverride;
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/shell/app_bottom_nav.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
@@ -58,6 +59,7 @@ Widget _scope(Widget child, {FakeSavedRepository? saved}) => ProviderScope(
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
         savedRepositoryProvider.overrideWithValue(saved ?? FakeSavedRepository()),
         ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
+        legacyTripOverride,
       ],
       retry: (_, _) => null,
       child: child,
