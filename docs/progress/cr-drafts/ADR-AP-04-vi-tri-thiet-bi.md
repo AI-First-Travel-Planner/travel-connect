@@ -1,6 +1,6 @@
 # ADR-AP-04 · Lấy vị trí máy cho tab "nơi đang ở" ở Khám phá
 
-> Trạng thái: **Accepted · Sang chốt 28/12/2026**. Phần RD-60 chỉ có hiệu lực sau khi CR-018 ký (contract `nearby`); trước đó không thêm mã vị trí cho RD-60. Dòng quyết định ở `specs/afp-app/docs/specs/architecture.md` §6, sửa ADR-E10 kèm theo, travel-spec PR #188 (chờ merge).
+> Trạng thái: **Accepted · Sang chốt 28/12/2026**. Phần RD-60 theo toạ độ (TASK-162) chỉ có hiệu lực sau khi CR-018 ký (contract `nearby`). Sửa 29/12 (Sang chốt): TASK-160 (seam, quyền gần đúng, RD-47) và TASK-161 (tab đầu theo chuyến đang đi, nút "Bật vị trí") làm trước vì không gọi route mới; bản có hai phiếu này chưa lên track production tới khi TASK-162 hoặc TASK-035 lên. Dòng quyết định ở `specs/afp-app/docs/specs/architecture.md` §6, sửa ADR-E10 kèm theo, travel-spec PR #188 (chờ merge).
 > Nguồn: AC-KP-61.1, NFR-02, NFR-06, AC-TK-10.2, AC-TK-10.3 (`docs/rd-spec/PRD.md`) · `specs/afp-design/app/pages/rd-60-kham-pha.md` dòng 26, 32, 63, 88 · TASK-035 (RD-66, Sang duyệt 22/12) · ADR-E10 · `docs/tech-stack-deps.md` dòng 48 · BLOCKERS B-28, B-29.
 > Backend đi kèm: `HANDOFF-backend-bang-tin-gan-ban.md`.
 
