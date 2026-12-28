@@ -277,6 +277,24 @@ class AppLocalizationsVi extends AppLocalizations {
   String get itineraryAddDescription => 'Thêm mô tả';
 
   @override
+  String get tripSpendEmpty => 'Chưa có chi tiêu nào';
+
+  @override
+  String get tripSpendEmptyHint => 'Khoản chi của chuyến đi sẽ nằm ở đây.';
+
+  @override
+  String get tripMemoryEmpty => 'Chưa có kỷ niệm nào';
+
+  @override
+  String get tripMemoryEmptyHint => 'Ảnh và lời kể của chuyến đi sẽ nằm ở đây.';
+
+  @override
+  String get tripNotesEmpty => 'Chưa có ghi chú nào';
+
+  @override
+  String get tripNotesEmptyHint => 'Điều cần nhớ và việc cần làm sẽ nằm ở đây.';
+
+  @override
   String get itineraryDescriptionUnsupported =>
       'Chưa thêm được mô tả. Tính năng sẽ có ở bản sau.';
 

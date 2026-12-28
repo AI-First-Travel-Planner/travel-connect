@@ -50,6 +50,8 @@ class DayPlanView extends StatefulWidget {
     required this.people,
     required this.saved,
     this.onTabs,
+    this.tab = 'itinerary',
+    this.tabBody,
     this.coverKey,
     this.onChoose,
     this.choosing = false,
@@ -71,6 +73,12 @@ class DayPlanView extends StatefulWidget {
 
   /// Bấm tab Lịch trình / Chi tiêu / Kỷ niệm / Ghi chú (chỉ lịch đã lưu).
   final ValueChanged<String>? onTabs;
+
+  /// Tab đang chọn.
+  final String tab;
+
+  /// Thân của tab khác Lịch trình: hiện dưới ảnh bìa và thanh tab, thay cho lịch. `null` thì hiện lịch.
+  final Widget? tabBody;
   final String? coverKey;
 
   /// Chọn lịch này / lên lịch lại từ màn đang xem phương án.
@@ -706,6 +714,7 @@ class DayPlanViewState extends State<DayPlanView> {
     final cover = widget.coverKey ?? PlaceImage.keyFor(widget.city);
     final end = widget.start.add(Duration(days: _days.length - 1));
     final tabs = widget.saved ? widget.onTabs : null;
+    final tabBody = widget.tabBody;
 
     return Column(
       children: [
@@ -730,78 +739,84 @@ class DayPlanViewState extends State<DayPlanView> {
                       onAskLaCa: widget.saved ? _openAskLaCa : null,
                       onTripMenu: widget.saved ? _openTripMenu : null,
                       onCostEstimate: widget.saved ? null : widget.onCostEstimate,
+                      tab: widget.tab,
                       onTab: tabs,
                     ),
                   ),
-                  if (widget.saved)
-                    SliverToBoxAdapter(
-                      child: InkWell(
-                        onTap: () => _snack(l10n.itineraryDescriptionUnsupported),
-                        child: ConstrainedBox(
-                          // Vùng chạm ≥ 48dp (rule 04).
-                          constraints: const BoxConstraints(minHeight: AppSize.touchMin),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, AppSpace.s1),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                l10n.itineraryAddDescription,
-                                style: AppTypography.body.copyWith(color: AppColors.textMuted),
+                  if (tabBody != null)
+                    SliverFillRemaining(hasScrollBody: false, child: tabBody)
+                  else ...[
+                    if (widget.saved)
+                      SliverToBoxAdapter(
+                        child: InkWell(
+                          onTap: () => _snack(l10n.itineraryDescriptionUnsupported),
+                          child: ConstrainedBox(
+                            // Vùng chạm ≥ 48dp (rule 04).
+                            constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, AppSpace.s1),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  l10n.itineraryAddDescription,
+                                  style: AppTypography.body.copyWith(color: AppColors.textMuted),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  SliverToBoxAdapter(child: _dayRow()),
-                  if (day.stops.isEmpty) SliverToBoxAdapter(child: _emptyDay()),
-                  SliverList.list(children: rows),
-                  // Chuyến cục bộ không có lựa chọn của máy chủ (TASK-096 AC-07).
-                  if (widget.serverBacked)
-                    SliverToBoxAdapter(
-                      child: StayChoicesSection(
-                        dining: [
-                          for (final c in day.dining)
-                            if (!mealWindows.containsKey(c.meal)) c,
-                        ],
-                        lodging: day.lodging,
-                        city: widget.city,
-                        nightLeg: nightLeg,
-                      ),
-                    ),
-                  // Chỉ lịch đã lưu trên máy chủ (TASK-088 §1); mục đọc thẳng lịch đã lưu, rỗng thì ẩn.
-                  if (_canAdd)
-                    SliverToBoxAdapter(
-                      child: Consumer(
-                        builder: (context, ref, _) => UnscheduledSection(
-                          suggestions:
-                              ref.watch(savedItineraryProvider(widget.tripId!)).value?.unscheduledSuggestions ??
-                              const [],
-                          variant: UnscheduledVariant.page,
-                          onPick: _addSuggestion,
+                    SliverToBoxAdapter(child: _dayRow()),
+                    if (day.stops.isEmpty) SliverToBoxAdapter(child: _emptyDay()),
+                    SliverList.list(children: rows),
+                    // Chuyến cục bộ không có lựa chọn của máy chủ (TASK-096 AC-07).
+                    if (widget.serverBacked)
+                      SliverToBoxAdapter(
+                        child: StayChoicesSection(
+                          dining: [
+                            for (final c in day.dining)
+                              if (!mealWindows.containsKey(c.meal)) c,
+                          ],
+                          lodging: day.lodging,
+                          city: widget.city,
+                          nightLeg: nightLeg,
                         ),
                       ),
-                    ),
-                  if (!widget.saved && _days.isNotEmpty) SliverToBoxAdapter(child: _planFooter()),
-                  if (widget.saved && widget.onOptimize != null && widget.tripId != null)
-                    SliverToBoxAdapter(child: _optimizeFooter()),
-                  // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
-                  const SliverToBoxAdapter(child: SizedBox(height: 96)),
+                    // Chỉ lịch đã lưu trên máy chủ (TASK-088 §1); mục đọc thẳng lịch đã lưu, rỗng thì ẩn.
+                    if (_canAdd)
+                      SliverToBoxAdapter(
+                        child: Consumer(
+                          builder: (context, ref, _) => UnscheduledSection(
+                            suggestions:
+                                ref.watch(savedItineraryProvider(widget.tripId!)).value?.unscheduledSuggestions ??
+                                const [],
+                            variant: UnscheduledVariant.page,
+                            onPick: _addSuggestion,
+                          ),
+                        ),
+                      ),
+                    if (!widget.saved && _days.isNotEmpty) SliverToBoxAdapter(child: _planFooter()),
+                    if (widget.saved && widget.onOptimize != null && widget.tripId != null)
+                      SliverToBoxAdapter(child: _optimizeFooter()),
+                    // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
+                    const SliverToBoxAdapter(child: SizedBox(height: 96)),
+                  ],
                 ],
               ),
-              Positioned(
-                right: AppSpace.s4,
-                bottom: AppSpace.s4,
-                child: FloatingActionButton(
-                  heroTag: null,
-                  onPressed: _addActivity,
-                  tooltip: l10n.itineraryAddToDay(_day + 1),
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.onPrimary,
-                  shape: const CircleBorder(),
-                  child: const Icon(AppIcons.plus, size: 28),
+              if (tabBody == null)
+                Positioned(
+                  right: AppSpace.s4,
+                  bottom: AppSpace.s4,
+                  child: FloatingActionButton(
+                    heroTag: null,
+                    onPressed: _addActivity,
+                    tooltip: l10n.itineraryAddToDay(_day + 1),
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.onPrimary,
+                    shape: const CircleBorder(),
+                    child: const Icon(AppIcons.plus, size: 28),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -1100,6 +1115,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
     this.onAskLaCa,
     this.onTripMenu,
     this.onCostEstimate,
+    required this.tab,
     this.onTab,
   });
 
@@ -1116,6 +1132,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
   final VoidCallback? onAskLaCa;
   final ValueChanged<BuildContext>? onTripMenu;
   final VoidCallback? onCostEstimate;
+  final String tab;
   final ValueChanged<String>? onTab;
 
   static const _bar = 56.0;
@@ -1291,7 +1308,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
               right: AppSpace.s3,
               bottom: AppSpace.s1,
               height: _tabs - AppSpace.s2,
-              child: _PillTabs(onTab: onTab),
+              child: _PillTabs(selected: tab, onTab: onTab),
             ),
         ],
       ),
@@ -1309,10 +1326,11 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
       );
 }
 
-/// Bốn tab viên thuốc của lịch đã lưu; tab Lịch trình luôn là tab đang chọn trên màn này.
+/// Bốn tab viên thuốc của lịch đã lưu.
 class _PillTabs extends StatelessWidget {
-  const _PillTabs({required this.onTab});
+  const _PillTabs({required this.selected, required this.onTab});
 
+  final String selected;
   final ValueChanged<String> onTab;
 
   @override
@@ -1333,20 +1351,25 @@ class _PillTabs extends StatelessWidget {
               ('notes', L10n.tabsNotes),
             ])
               Expanded(
-                child: Material(
-                  color: key == 'itinerary' ? AppColors.primary : AppOverlay.transparent,
-                  shape: const StadiumBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: key == 'itinerary' ? null : () => onTab(key),
-                    child: Center(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.bodySm.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: key == 'itinerary' ? AppColors.onPrimary : AppOverlay.photoWhite,
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  selected: key == selected,
+                  child: Material(
+                    color: key == selected ? AppColors.primary : AppOverlay.transparent,
+                    shape: const StadiumBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: key == selected ? null : () => onTab(key),
+                      child: Center(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodySm.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: key == selected ? AppColors.onPrimary : AppOverlay.photoWhite,
+                          ),
                         ),
                       ),
                     ),

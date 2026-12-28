@@ -184,6 +184,7 @@ export const WAIT = [
   {"t":"Tối ưu: Gần hơn có đổi quán, Rẻ hơn, tiền đi lại nội thành","k":"field","rd":"RD-65, 64","f":"F-34","b":"B-25","iss":"","d":"Staging chỉ có less_travel_time. Chờ Sang duyệt handoff."},
   {"t":"WalletTrip thiếu spendingBudgetVnd","k":"field","rd":"RD-22","f":"F-56","b":"B-08","iss":"#118","d":"Ví không hiện ngân sách, thanh tiến độ."},
   {"t":"expense","k":"domain","rd":"RD-22","f":"F-54, 55, 56","b":"B-09","iss":"","d":"Chi tiêu, chia tiền, Ví."},
+  {"t":"Kỷ niệm, ghi chú và việc cần làm của chuyến","k":"route","rd":"RD-63, 11","f":"F-43, 44","b":"B-35","iss":"","d":"Hai tab ở RD-63 đang hiện \"Sắp có\"; tab Chi tiêu chờ domain expense."},
   {"t":"receipt","k":"domain","rd":"RD-54","f":"F-57","b":"","iss":"","d":"Quét hoá đơn."},
   {"t":"collab","k":"domain","rd":"RD-13","f":"F-45, 46, 47","b":"B-11","iss":"","d":"Thành viên, mời, bình chọn, nhật ký."},
   {"t":"tour","k":"domain","rd":"RD-19","f":"F-36","b":"","iss":"","d":""},

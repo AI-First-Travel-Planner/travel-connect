@@ -568,6 +568,42 @@ abstract class AppLocalizations {
   /// **'Thêm mô tả'**
   String get itineraryAddDescription;
 
+  /// RD-63 · Tab Chi tiêu khi máy chủ chưa có API chi tiêu (B-35).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có chi tiêu nào'**
+  String get tripSpendEmpty;
+
+  /// RD-63 · Dòng phụ của tab Chi tiêu chưa có dữ liệu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoản chi của chuyến đi sẽ nằm ở đây.'**
+  String get tripSpendEmptyHint;
+
+  /// RD-63 · Tab Kỷ niệm khi máy chủ chưa có API kỷ niệm (B-35).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có kỷ niệm nào'**
+  String get tripMemoryEmpty;
+
+  /// RD-63 · Dòng phụ của tab Kỷ niệm chưa có dữ liệu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh và lời kể của chuyến đi sẽ nằm ở đây.'**
+  String get tripMemoryEmptyHint;
+
+  /// RD-63 · Tab Ghi chú khi máy chủ chưa có API ghi chú (B-35).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có ghi chú nào'**
+  String get tripNotesEmpty;
+
+  /// RD-63 · Dòng phụ của tab Ghi chú chưa có dữ liệu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điều cần nhớ và việc cần làm sẽ nằm ở đây.'**
+  String get tripNotesEmptyHint;
+
   /// RD-63 · Chạm Thêm mô tả khi contract chưa có mô tả chuyến (TASK-052 §11 Q2).
   ///
   /// In vi, this message translates to:

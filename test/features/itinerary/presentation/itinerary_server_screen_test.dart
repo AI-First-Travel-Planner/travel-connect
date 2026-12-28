@@ -396,6 +396,50 @@ void main() {
     expect(find.bySemanticsLabel('${L10n.activityChipStart}: 10:00'), findsOneWidget);
   });
 
+  _test('Bốn tab: chuyến trên máy chủ hiện đủ; ba tab chưa có API hiện trạng thái rỗng, quay lại vẫn đúng ngày', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary()))));
+    await _settle(tester);
+
+    void expectTabs(String selected) {
+      for (final tab in [L10n.tabsItinerary, L10n.tabsSpend, L10n.tabsMemory, L10n.tabsNotes]) {
+        expect(
+          tester.getSemantics(find.text(tab)),
+          isSemantics(isButton: true, isSelected: tab == selected),
+          reason: tab,
+        );
+      }
+    }
+
+    expectTabs(L10n.tabsItinerary);
+    await tester.tap(find.byType(ChoiceChip).last);
+    await _settle(tester);
+
+    for (final (tab, title) in [
+      (L10n.tabsSpend, 'Chưa có chi tiêu nào'),
+      (L10n.tabsMemory, 'Chưa có kỷ niệm nào'),
+      (L10n.tabsNotes, 'Chưa có ghi chú nào'),
+    ]) {
+      await tester.tap(find.text(tab));
+      await _settle(tester);
+      expectTabs(tab);
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(_vi.quickSoon), findsOneWidget);
+      // Không nhận dữ liệu chưa lưu được; không còn phần của lịch.
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.text(_vi.itineraryAddDescription), findsNothing);
+    }
+
+    await tester.tap(find.text(L10n.tabsItinerary));
+    await _settle(tester);
+    expectTabs(L10n.tabsItinerary);
+    expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).last).selected, isTrue);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+  });
+
   _test('TC-09 (b): RD-63 nhánh server bấm Thêm ngày → snackbar chưa hỗ trợ, số ngày giữ nguyên', (tester) async {
     final repo = _Repo()..replies.add(() => Ok(_itinerary()));
     await tester.pumpWidget(_host(_server, repo: repo));
