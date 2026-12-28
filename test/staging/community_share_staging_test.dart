@@ -64,6 +64,11 @@ void main() {
 
         final current = ((await repo.fetch(tripId)) as Ok<TripShare>).value;
         expect(current.tripId, tripId);
+        // Trả chuyến thử về mức ban đầu, kể cả khi ca lỗi giữa chừng (chuyến đang Công khai thì không bị gỡ khỏi Khám phá).
+        addTearDown(() async {
+          if (current.level == ShareLevel.private) return;
+          await repo.update(tripId, level: current.level, showDates: current.showDates, showCost: current.showCost);
+        });
 
         final link = ((await repo.update(
           tripId,

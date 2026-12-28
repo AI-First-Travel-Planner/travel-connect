@@ -80,7 +80,7 @@ class _SheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, AppSpace.s3, AppSpace.s2, AppSpace.s1),
+    padding: const EdgeInsets.fromLTRB(AppSpace.s4 + AppSpace.s1, AppSpace.s3, AppSpace.s2, AppSpace.s1),
     child: Row(
       children: [
         Expanded(
@@ -137,10 +137,11 @@ class ShareTripSheet extends ConsumerWidget {
     });
     final value = ref.watch(provider);
     final Widget body;
-    if (value.hasValue) {
-      body = _ShareBody(trip: trip, state: value.requireValue);
-    } else if (value.hasError) {
+    // Lỗi xét trước giá trị: đọc lại lỗi thì Riverpod vẫn giữ giá trị cũ, không được hiện dữ liệu cũ thiếu Thử lại.
+    if (value.hasError && !value.isLoading) {
       body = SizedBox(height: 320, child: StateView.failure(value.error!, onRetry: () => ref.invalidate(provider)));
+    } else if (value.hasValue) {
+      body = _ShareBody(trip: trip, state: value.requireValue);
     } else {
       body = const SizedBox(height: 320, child: StateView.loading());
     }
@@ -196,7 +197,7 @@ class _ShareBody extends ConsumerWidget {
 
     final hint = _levels.firstWhere((l) => l.$1 == current).$4;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      padding: const EdgeInsets.fromLTRB(AppSpace.s4 + AppSpace.s1, 0, AppSpace.s4 + AppSpace.s1, AppSpace.s4 + AppSpace.s1),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -209,7 +210,8 @@ class _ShareBody extends ConsumerWidget {
                 title: title,
                 selected: level == current,
                 sending: state.sendingLevel == level,
-                lockReason: level == current ? null : lockReason(level),
+                // Cờ tắt: mức đang chọn từ bản khác vẫn có mô tả "Chưa mở ở bản này" (AC-11).
+                lockReason: level == current && enabled ? null : lockReason(level),
                 onTap: canPick(level) ? () => _pick(context, ref, level) : null,
               ),
           const SizedBox(height: AppSpace.s2),
@@ -414,7 +416,14 @@ class _ViewerSheet extends ConsumerWidget {
 
     Future<void> toggle(Future<Failure?> pending) async {
       final failure = await pending;
-      if (failure != null && context.mounted) _snack(context, _failureText(context, failure));
+      if (failure == null || !context.mounted) return;
+      if (failure case ApiFailure(code: 'TRIP_NOT_FOUND')) {
+        // Đọc lại để tấm Chia sẻ bên dưới nhận 404 và tự đóng, làm mới RD-11 (§7).
+        ref.invalidate(provider);
+        Navigator.of(context).pop();
+        return;
+      }
+      _snack(context, _failureText(context, failure));
     }
 
     return Column(
@@ -423,7 +432,7 @@ class _ViewerSheet extends ConsumerWidget {
       children: [
         const _SheetHeader(title: L10n.shareViewerTitle, subtitle: L10n.shareViewerSubtitle),
         SwitchListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s4 + AppSpace.s1),
           title: const Text(L10n.shareDates),
           subtitle: Text(_datesHint()),
           value: state.showDates,
@@ -431,17 +440,17 @@ class _ViewerSheet extends ConsumerWidget {
         ),
         // Dòng phụ chi phí để trống: RD-11 chưa có số tiền của chuyến, không hiện 0 (§11 A5).
         SwitchListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s4 + AppSpace.s1),
           title: const Text(L10n.shareCost),
           value: state.showCost,
           onChanged: (v) => toggle(controller.setShowCost(v)),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, AppSpace.s2, 20, AppSpace.s3),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s4 + AppSpace.s1, AppSpace.s2, AppSpace.s4 + AppSpace.s1, AppSpace.s3),
           child: Text(L10n.shareNeverShown, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s4 + AppSpace.s1, 0, AppSpace.s4 + AppSpace.s1, AppSpace.s4 + AppSpace.s1),
           child: AppButton(label: L10n.done, block: true, onPressed: () => Navigator.of(context).pop()),
         ),
       ],

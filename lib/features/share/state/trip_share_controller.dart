@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/uuid_v7.dart';
@@ -71,6 +73,9 @@ class TripShareController extends AsyncNotifier<TripShareState> {
   String? _rotationKey;
   bool _draining = false;
 
+  /// Các lần gạt công tắc trong lúc đổi mức hoặc đổi link: chờ lượt ghi đó xong rồi gửi vị trí cuối, nhận lỗi nếu có.
+  Completer<Failure?>? _queued;
+
   TripShareRepository get _repo => ref.read(tripShareRepositoryProvider);
 
   @override
@@ -98,6 +103,8 @@ class TripShareController extends AsyncNotifier<TripShareState> {
   Future<Result<TripShare>?> _writeLevel(ShareLevel level, bool showDates, bool showCost) async {
     final s = _current;
     if (s == null || s.writing) return null;
+    // Cờ tắt: không đường nào gửi `link`/`public` (§5), kể cả nơi gọi mới ở TASK-050.
+    if (level != ShareLevel.private && !ref.read(shareLevelsEnabledProvider)) return null;
     state = AsyncData(s.copyWith(writing: true, sendingLevel: () => level, showDates: showDates, showCost: showCost));
     final result = await _repo.update(tripId, level: level, showDates: showDates, showCost: showCost);
     if (!ref.mounted) return result;
@@ -107,8 +114,29 @@ class TripShareController extends AsyncNotifier<TripShareState> {
       Err(failure: ApiFailure(code: 'COMMUNITY_TRIP_NOT_SHAREABLE')) => _reverted(now, notShareable: true),
       Err() => _reverted(now),
     });
-    if (result is Ok) await _drainVisibility();
+    switch (result) {
+      case Ok():
+        // Mức đổi thì link đổi: key đổi link cũ không còn đúng ý định.
+        _rotationKey = null;
+        await _afterWrite();
+      case Err(:final failure):
+        _dropQueued(failure);
+    }
     return result;
+  }
+
+  /// Lượt ghi xong và công tắc còn khác máy chủ: gửi vị trí cuối, báo kết quả cho các lần gạt đã xếp hàng.
+  Future<void> _afterWrite() async {
+    final queued = _queued;
+    _queued = null;
+    final failure = await _drainVisibility();
+    queued?.complete(failure);
+  }
+
+  /// Lượt ghi lỗi, công tắc đã về vị trí máy chủ: các lần gạt đã xếp hàng nhận lỗi đó.
+  void _dropQueued(Failure failure) {
+    _queued?.complete(failure);
+    _queued = null;
   }
 
   /// Công tắc về vị trí máy chủ đã xác nhận.
@@ -130,7 +158,8 @@ class TripShareController extends AsyncNotifier<TripShareState> {
     final s = _current;
     if (s == null) return Future.value();
     state = AsyncData(s.copyWith(showDates: showDates, showCost: showCost));
-    if (s.writing) return Future.value();
+    if (_draining) return Future.value();
+    if (s.writing) return (_queued ??= Completer<Failure?>()).future;
     return _drainVisibility();
   }
 
@@ -158,7 +187,8 @@ class TripShareController extends AsyncNotifier<TripShareState> {
     }
   }
 
-  /// Đổi link. Thử lại sau lỗi mạng giữ nguyên `Idempotency-Key`; lần bấm sau khi đã có kết quả sinh key mới.
+  /// Đổi link. Thử lại sau lỗi mạng, lỗi máy chủ hoặc khi lượt trước còn đang xử lý giữ nguyên `Idempotency-Key`;
+  /// lần bấm sau khi đã có kết quả, hoặc sau khi đổi mức, sinh key mới.
   Future<Result<TripShare>?> rotateLink() async {
     final s = _current;
     if (s == null || s.writing) return null;
@@ -171,16 +201,22 @@ class TripShareController extends AsyncNotifier<TripShareState> {
       case Ok(:final value):
         _rotationKey = null;
         state = AsyncData(now.copyWith(share: value, writing: false));
-      case Err(failure: OfflineFailure() || NetworkFailure()):
+      case Err(
+        failure: OfflineFailure() || NetworkFailure() || ServerFailure() || ApiFailure(code: 'COMMON_IDEMPOTENCY_IN_PROGRESS'),
+      ):
         state = AsyncData(now.copyWith(writing: false));
-      case Err(failure: ApiFailure(code: 'COMMUNITY_SHARE_PRIVATE')):
-        // Chuyến đã về riêng tư ở máy khác: đọc lại.
+      case Err(failure: final failure && ApiFailure(code: 'COMMUNITY_SHARE_PRIVATE')):
+        // Chuyến đã về riêng tư ở máy khác: đọc lại; công tắc theo bản đọc lại.
         _rotationKey = null;
+        state = AsyncData(now.copyWith(writing: false));
+        _dropQueued(failure);
         ref.invalidateSelf();
+        return result;
       case Err():
         _rotationKey = null;
         state = AsyncData(now.copyWith(writing: false));
     }
+    await _afterWrite();
     return result;
   }
 }

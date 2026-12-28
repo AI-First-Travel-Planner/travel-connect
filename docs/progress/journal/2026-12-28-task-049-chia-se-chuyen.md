@@ -41,3 +41,21 @@ Mã đổi từ 22/12, khác giả định của phiếu:
 - Chưa làm:
   - TC-13 (staging) tự bỏ qua vì không truyền `STAGING_ID_TOKEN`.
   - Chưa thử tay bản dev/staging có cờ bật (tấm hiện đủ ba mức) và chưa xem `linkUrl` staging có trỏ localhost không (Q1). Thấy localhost thì ghi BLOCKERS.
+
+## Review 57ab6ed: REQUEST CHANGES, đã sửa
+
+Agent `reviewer` báo 1 lỗi major, 6 lỗi minor, 4 nit. Đã sửa:
+
+- **Major:** gạt công tắc trong lúc đổi link thì công tắc đổi trên máy nhưng không có PUT. Sửa: các lần gạt trong lúc đổi mức hoặc đổi link được xếp hàng. Khi lượt ghi đó xong thì gửi vị trí cuối, và lần gạt nhận lỗi nếu có (lỗi 1, 4). Nếu đổi mức lỗi, lần gạt nhận chính lỗi đó.
+- **Đọc lại lỗi sau `COMMUNITY_SHARE_PRIVATE`:** tấm hiện khối lỗi có Thử lại, không giữ dữ liệu cũ đang khoá (lỗi 2).
+- **Key đổi link:** đổi mức thành công thì sinh key mới. Key được giữ khi `COMMON_IDEMPOTENCY_IN_PROGRESS`, 5xx hoặc mất mạng; lỗi khác thì sinh key mới (lỗi 3).
+- **`TRIP_NOT_FOUND` khi gạt công tắc:** đóng cả hai tấm và làm mới RD-11 (lỗi 5).
+- **Test thêm:** bấm Hoàn tác trên snackbar (lỗi 7); assert chặt hơn ở TC-06, TC-08 và TC-12 (nit 8).
+- **Lỗi thật lộ ra khi siết TC-12:** cờ tắt mà mức đang chọn là link/public thì trước đây thiếu mô tả "Chưa mở ở bản này" (AC-11). Đã sửa.
+- **Controller tự chặn mức link/public khi cờ tắt** (nit 9). Vì vậy controller test nay bật cờ ở `setUp`; ca "mặc định tắt" dùng container riêng. Chỉ đổi phần chuẩn bị, không đổi giá trị kỳ vọng.
+- **Khoảng cách:** đổi 20 sang `AppSpace.s4 + AppSpace.s1` theo `post_sheets.dart`, giao diện không đổi (nit 10).
+- **TC-13 staging:** trả chuyến thử về mức ban đầu sau khi chạy (nit 11).
+
+Các ca mới đều đỏ trên mã của 57ab6ed rồi xanh sau khi sửa: 6 ca ở controller, 3 ca ở tấm.
+
+Chưa sửa: lỗi 6. `debug_log_redactor.dart` chưa che `linkUrl` trong nhật ký gỡ lỗi của bản dev và staging; bản prod không có nhật ký này. File này nằm ngoài §12, cần một việc cỡ S riêng.

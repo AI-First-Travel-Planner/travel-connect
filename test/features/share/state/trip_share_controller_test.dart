@@ -31,8 +31,9 @@ void main() {
 
   setUp(() {
     repo = _MockRepo();
+    // Controller tự chặn mức link/public khi cờ tắt; các ca ghi chạy với cờ bật như bản dev, staging.
     container = ProviderContainer(
-      overrides: [tripShareRepositoryProvider.overrideWithValue(repo)],
+      overrides: [tripShareRepositoryProvider.overrideWithValue(repo), shareLevelsEnabledProvider.overrideWithValue(true)],
       retry: (_, _) => null,
     );
     addTearDown(container.dispose);
@@ -187,9 +188,150 @@ void main() {
     });
   });
 
+  group('TC-04 · gạt công tắc trong lúc đổi mức, đổi link', () {
+    test('gạt khi đang đổi link: đổi link xong thì PUT mang vị trí cuối', () async {
+      when(() => repo.fetch(_t)).thenAnswer((_) async => Ok(_share(level: ShareLevel.link, showDates: true)));
+      final rotation = Completer<Result<TripShare>>();
+      when(() => repo.rotateLink(_t, idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) => rotation.future);
+      when(
+        () => repo.update(_t, level: ShareLevel.link, showDates: false, showCost: false),
+      ).thenAnswer((_) async => Ok(_share(level: ShareLevel.link, link: 'https://x.test/s/b')));
+      final c = await open();
+
+      final rotating = c.rotateLink();
+      final queued = c.setShowDates(false);
+      rotation.complete(Ok(_share(level: ShareLevel.link, showDates: true, link: 'https://x.test/s/b')));
+      await rotating;
+
+      expect(await queued, isNull);
+      verify(() => repo.update(_t, level: ShareLevel.link, showDates: false, showCost: false)).called(1);
+      expect(state().share.showDates, isFalse);
+      expect(state().showDates, isFalse);
+      expect(state().writing, isFalse);
+    });
+
+    test('gạt khi đang đổi link, PUT sau đó lỗi: công tắc về vị trí máy chủ, lần gạt nhận lỗi', () async {
+      when(() => repo.fetch(_t)).thenAnswer((_) async => Ok(_share(level: ShareLevel.link, showDates: true)));
+      final rotation = Completer<Result<TripShare>>();
+      when(() => repo.rotateLink(_t, idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) => rotation.future);
+      when(
+        () => repo.update(_t, level: ShareLevel.link, showDates: false, showCost: false),
+      ).thenAnswer((_) async => const Err(OfflineFailure()));
+      final c = await open();
+
+      final rotating = c.rotateLink();
+      final queued = c.setShowDates(false);
+      rotation.complete(Ok(_share(level: ShareLevel.link, showDates: true, link: 'https://x.test/s/b')));
+      await rotating;
+
+      expect(await queued, isA<OfflineFailure>());
+      expect(state().showDates, isTrue);
+      expect(state().share.showDates, isTrue);
+    });
+
+    test('gạt khi đang đổi mức, đổi mức lỗi: lần gạt nhận lỗi, không PUT thêm', () async {
+      when(() => repo.fetch(_t)).thenAnswer((_) async => Ok(_share()));
+      final write = Completer<Result<TripShare>>();
+      when(
+        () => repo.update(_t, level: ShareLevel.link, showDates: false, showCost: false),
+      ).thenAnswer((_) => write.future);
+      final c = await open();
+
+      final picking = c.setLevel(ShareLevel.link);
+      final queued = c.setShowCost(true);
+      write.complete(const Err(NetworkFailure()));
+      await picking;
+
+      expect(await queued, isA<NetworkFailure>());
+      expect(state().showCost, isFalse);
+      verify(
+        () => repo.update(
+          _t,
+          level: any(named: 'level'),
+          showDates: any(named: 'showDates'),
+          showCost: any(named: 'showCost'),
+        ),
+      ).called(1);
+    });
+  });
+
+  group('TC-04 · Idempotency-Key đổi link', () {
+    test('lỗi mạng rồi đổi mức: lần đổi link sau dùng key mới', () async {
+      when(() => repo.fetch(_t)).thenAnswer((_) async => Ok(_share(level: ShareLevel.link)));
+      final keys = <String>[];
+      when(() => repo.rotateLink(_t, idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((inv) async {
+        keys.add(inv.namedArguments[#idempotencyKey] as String);
+        return const Err(NetworkFailure());
+      });
+      when(
+        () => repo.update(_t, level: ShareLevel.private, showDates: false, showCost: false),
+      ).thenAnswer((_) async => Ok(_share()));
+      when(
+        () => repo.update(_t, level: ShareLevel.link, showDates: false, showCost: false),
+      ).thenAnswer((_) async => Ok(_share(level: ShareLevel.link, link: 'https://x.test/s/c')));
+      final c = await open();
+
+      await c.rotateLink();
+      await c.setLevel(ShareLevel.private);
+      await c.setLevel(ShareLevel.link);
+      await c.rotateLink();
+
+      expect(keys, hasLength(2));
+      expect(keys[1], isNot(keys[0]));
+    });
+
+    test('COMMON_IDEMPOTENCY_IN_PROGRESS, 5xx: bấm lại giữ key; lỗi khác: key mới', () async {
+      when(() => repo.fetch(_t)).thenAnswer((_) async => Ok(_share(level: ShareLevel.link)));
+      final keys = <String>[];
+      final answers = <Result<TripShare>>[
+        const Err(ApiFailure(code: 'COMMON_IDEMPOTENCY_IN_PROGRESS')),
+        const Err(ServerFailure()),
+        const Err(ApiFailure(code: 'COMMON_IDEMPOTENCY_KEY_MISMATCH')),
+        Ok(_share(level: ShareLevel.link, link: 'https://x.test/s/d')),
+      ];
+      when(() => repo.rotateLink(_t, idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((inv) async {
+        keys.add(inv.namedArguments[#idempotencyKey] as String);
+        return answers.removeAt(0);
+      });
+      final c = await open();
+
+      for (var i = 0; i < 4; i++) {
+        await c.rotateLink();
+      }
+
+      expect(keys[1], keys[0]);
+      expect(keys[2], keys[0]);
+      expect(keys[3], isNot(keys[2]));
+    });
+  });
+
   group('TC-04b · cờ và đổi phiên', () {
     test('không override thì cờ SHARE_LEVELS_ENABLED tắt', () {
-      expect(container.read(shareLevelsEnabledProvider), isFalse);
+      final plain = ProviderContainer(overrides: [tripShareRepositoryProvider.overrideWithValue(repo)]);
+      addTearDown(plain.dispose);
+      expect(plain.read(shareLevelsEnabledProvider), isFalse);
+    });
+
+    test('cờ tắt: controller không gửi mức link, public; vẫn cho về Riêng tư', () async {
+      final off = ProviderContainer(
+        overrides: [tripShareRepositoryProvider.overrideWithValue(repo), shareLevelsEnabledProvider.overrideWithValue(false)],
+        retry: (_, _) => null,
+      );
+      addTearDown(off.dispose);
+      when(() => repo.fetch(_t)).thenAnswer((_) async => Ok(_share(level: ShareLevel.link)));
+      when(
+        () => repo.update(_t, level: ShareLevel.private, showDates: false, showCost: false),
+      ).thenAnswer((_) async => Ok(_share()));
+      off.listen(tripShareControllerProvider(_t), (_, _) {});
+      await off.read(tripShareControllerProvider(_t).future);
+      final c = off.read(tripShareControllerProvider(_t).notifier);
+
+      expect(await c.setLevel(ShareLevel.public), isNull);
+      expect(await c.restore(_share(level: ShareLevel.link)), isNull);
+      expect(await c.setLevel(ShareLevel.private), isA<Ok<TripShare>>());
+
+      verifyNever(() => repo.update(_t, level: ShareLevel.public, showDates: any(named: 'showDates'), showCost: any(named: 'showCost')));
+      verifyNever(() => repo.update(_t, level: ShareLevel.link, showDates: any(named: 'showDates'), showCost: any(named: 'showCost')));
     });
 
     test('đóng rồi mở lại: gọi fetch lần hai, không giữ link của lần trước', () async {

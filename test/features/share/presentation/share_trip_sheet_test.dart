@@ -183,6 +183,7 @@ void main() {
       await openSheet(tester);
 
       expect(find.byType(StateView), findsOneWidget);
+      expect(find.text('Thử lại'), findsNothing);
       expect(find.text('Riêng tư'), findsNothing);
       pending.complete(Ok(_share()));
       await tester.pumpAndSettle();
@@ -286,8 +287,12 @@ void main() {
       await tester.tap(find.text('Chỉ link'));
       await tester.pumpAndSettle();
 
-      expect(find.text(noSchedule), findsWidgets);
+      expect(find.text(noSchedule), findsOneWidget);
       expect(enabledLevel(tester, ShareLevel.link), isFalse);
+      expect(
+        tester.widget<Semantics>(find.byKey(const ValueKey('share-level-private-semantics'))).properties.selected,
+        isTrue,
+      );
       expect(find.text('Chép link'), findsNothing);
     });
 
@@ -318,6 +323,43 @@ void main() {
 
       expect(find.text(gone), findsOneWidget);
       expect(find.text('Hoàn tác'), findsOneWidget);
+    });
+
+    testWidgets('bấm Hoàn tác: PUT lại mức và hai cờ trước khi đổi', (tester) async {
+      fetchReturns(Ok(_share(level: ShareLevel.link, showDates: true)));
+      updateReturns(ShareLevel.private, Ok(_share(showDates: true)), showDates: true);
+      updateReturns(ShareLevel.link, Ok(_share(level: ShareLevel.link, showDates: true)), showDates: true);
+      await openSheet(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Riêng tư'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hoàn tác'));
+      await tester.pumpAndSettle();
+
+      verifyInOrder([
+        () => repo.update(_t, level: ShareLevel.private, showDates: true, showCost: false),
+        () => repo.update(_t, level: ShareLevel.link, showDates: true, showCost: false),
+      ]);
+      expect(find.text(_url), findsOneWidget);
+    });
+
+    testWidgets('đổi link gặp 409 COMMUNITY_SHARE_PRIVATE mà đọc lại lỗi: khối lỗi có Thử lại', (tester) async {
+      var reads = 0;
+      when(() => repo.fetch(_t)).thenAnswer(
+        (_) async => reads++ == 0 ? Ok(_share(level: ShareLevel.link)) : const Err(ServerFailure()),
+      );
+      when(() => repo.rotateLink(_t, idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer(
+        (_) async => const Err(ApiFailure(code: 'COMMUNITY_SHARE_PRIVATE', messageVi: 'Chuyến đang ở chế độ riêng tư.')),
+      );
+      await openSheet(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Đổi link khác'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Thử lại'), findsOneWidget);
+      expect(find.text('Chỉ link'), findsNothing);
     });
 
     testWidgets('Công khai → Riêng tư: không có Hoàn tác; ở Công khai nút Chỉ link khoá', (tester) async {
@@ -383,6 +425,27 @@ void main() {
     });
   });
 
+  group('TC-10 · Người xem thấy gì, chuyến đã bị xoá', () {
+    testWidgets('gạt Chi phí gặp 404 TRIP_NOT_FOUND: đóng cả hai tấm, báo chuyến không còn', (tester) async {
+      var reads = 0;
+      when(() => repo.fetch(_t)).thenAnswer(
+        (_) async => reads++ == 0 ? Ok(_share(level: ShareLevel.link)) : const Err(ApiFailure(code: 'TRIP_NOT_FOUND')),
+      );
+      updateReturns(ShareLevel.link, const Err(ApiFailure(code: 'TRIP_NOT_FOUND')), showCost: true);
+      await openSheet(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Người xem thấy gì'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Chi phí'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ghi chú, tên thành viên và từng khoản chi không bao giờ hiện.'), findsNothing);
+      expect(find.text('Ai xem được chuyến đi này?'), findsNothing);
+      expect(exit, ShareSheetExit.tripGone);
+    });
+  });
+
   group('TC-12 · cờ SHARE_LEVELS_ENABLED tắt', () {
     testWidgets('mức private: chỉ có Riêng tư', (tester) async {
       fetchReturns(Ok(_share()));
@@ -402,6 +465,10 @@ void main() {
 
       expect(find.text('Chỉ link'), findsOneWidget);
       expect(enabledLevel(tester, ShareLevel.link), isFalse);
+      expect(
+        tester.widget<Semantics>(find.byKey(const ValueKey('share-level-link-semantics'))).properties.hint,
+        'Chưa mở ở bản này',
+      );
       for (final hidden in [_url, 'Chép link', 'Gửi link', 'Đổi link khác', 'Người xem thấy gì']) {
         expect(find.text(hidden), findsNothing, reason: hidden);
       }
