@@ -29,6 +29,12 @@ class ItineraryScreen extends StatefulWidget {
 
   final Trip trip;
 
+  static Widget spend({required Trip trip}) => Scaffold(
+    backgroundColor: AppColors.background,
+    appBar: AppBar(title: Text(trip.title)),
+    body: SafeArea(child: _SpendTab(trip: trip)),
+  );
+
   @override
   State<ItineraryScreen> createState() => _ItineraryScreenState();
 }

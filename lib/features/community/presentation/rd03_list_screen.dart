@@ -37,14 +37,20 @@ class _Rd03ListScreenState extends State<Rd03ListScreen> {
 
   AppState get _app => AppScope.read(context);
 
-  void _refresh() => setState(() {});
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
 
-  void _openChat(Rd03Chat chat) {
+  void _openChat(Rd03Chat chat, {Rd03Message? target}) {
     Rd03Data.markRead(chat);
     _refresh();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Rd03ChatScreen(chatKey: chat.key, onChanged: _refresh),
+        builder: (_) => Rd03ChatScreen(
+          chatKey: chat.key,
+          onChanged: _refresh,
+          highlightIndex: target == null ? null : chat.messages.indexOf(target),
+        ),
       ),
     );
   }
@@ -139,6 +145,7 @@ class _Rd03ListScreenState extends State<Rd03ListScreen> {
       0 => (L10n.rd03EmptyAllTitle, L10n.rd03EmptyAllHint, MascotMood.hi),
       1 => (L10n.rd03EmptyUnreadTitle, '', MascotMood.happy),
       2 => (L10n.rd03EmptyGroupsTitle, L10n.rd03EmptyGroupsHint, MascotMood.hi),
+      4 => (L10n.rd03SearchEmptyTitle, L10n.rd03SearchEmptyHint, MascotMood.oops),
       _ => (L10n.rd03EmptyDirectTitle, L10n.rd03EmptyDirectHint, MascotMood.hi),
     };
     return Center(
@@ -170,18 +177,18 @@ class _Rd03ListScreenState extends State<Rd03ListScreen> {
 
   Widget _chatRow(Rd03Chat chat) {
     final unread = chat.unread > 0;
-    final titleStyle = (unread ? AppTypography.bodyLg : AppTypography.body)
+    final titleStyle = AppTypography.bodyLg
         .copyWith(color: AppColors.textPrimary, fontWeight: unread ? FontWeight.w700 : FontWeight.w600);
-    final subStyle = (unread ? AppTypography.bodySm : AppTypography.bodySm)
+    final subStyle = AppTypography.bodyMd
         .copyWith(color: unread ? AppColors.textPrimary : AppColors.textSecondary, fontWeight: unread ? FontWeight.w600 : FontWeight.w400);
     return Material(
       color: AppColors.surface.withValues(alpha: 0),
       child: InkWell(
         onTap: () => _openChat(chat),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s2, AppSpace.s4, AppSpace.s2),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4 + AppSpace.s1, vertical: AppSpace.s2 + AppSpace.s1 / 2),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 80),
+            constraints: const BoxConstraints(minHeight: AppSize.touchMin + AppSpace.s3),
             child: Row(
               children: [
                 Rd03Avatar(
@@ -237,7 +244,7 @@ class _Rd03ListScreenState extends State<Rd03ListScreen> {
                           ),
                         ),
                       )
-                    else if (chat.muted)
+                    else if (Rd03Data.isMuted(chat, _app))
                       Icon(Icons.dark_mode_outlined, size: 17, color: AppColors.textMuted),
                   ],
                 ),
@@ -257,9 +264,9 @@ class _Rd03ListScreenState extends State<Rd03ListScreen> {
           MaterialPageRoute<void>(builder: (_) => const AssistantScreen()),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s2, AppSpace.s4, AppSpace.s2),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4 + AppSpace.s1, vertical: AppSpace.s2 + AppSpace.s1 / 2),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 80),
+            constraints: const BoxConstraints(minHeight: AppSize.touchMin + AppSpace.s3),
             child: Row(
               children: [
                 Rd03Avatar.bot(size: 56),
@@ -330,9 +337,9 @@ class _Rd03ListScreenState extends State<Rd03ListScreen> {
     return Material(
       color: AppColors.surface.withValues(alpha: 0),
       child: InkWell(
-        onTap: () => _openChat(chat),
+        onTap: () => _openChat(chat, target: message),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s2, AppSpace.s4, AppSpace.s2),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4 + AppSpace.s1, vertical: AppSpace.s2 + AppSpace.s1 / 2),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 72),
             child: Row(
@@ -374,33 +381,49 @@ class _Rd03ListScreenState extends State<Rd03ListScreen> {
   }
 
   Widget _tabBar() {
-    final labels = [L10n.rd03TabAll, L10n.rd03TabUnread, L10n.rd03TabGroups, L10n.rd03TabDirect];
+    const labels = [
+      L10n.rd03TabAll, L10n.rd03TabUnread,
+      L10n.rd03TabGroups, L10n.rd03TabDirect,
+    ];
     return SizedBox(
       height: AppSize.touchMin,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4 + AppSpace.s1),
         itemCount: labels.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpace.s2),
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpace.s5 - AppSpace.s1 / 2),
         itemBuilder: (ctx, i) {
           final selected = i == _tab;
-          return Material(
-            color: selected ? AppColors.primaryContainer : AppColors.surfaceVariant.withValues(alpha: 0),
-            borderRadius: BorderRadius.circular(AppRadius.pill),
+          return Semantics(
+            selected: selected,
+            button: true,
             child: InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              onTap: () => setState(() => _tab = i),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
-                child: Center(
-                  child: Text(
+              onTap: () {
+                setState(() => _tab = i);
+                Scrollable.ensureVisible(ctx, alignment: 0.5, duration: AppMotion.fast);
+              },
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Text(
                     labels[i],
-                    style: AppTypography.bodySm.copyWith(
-                      color: selected ? AppColors.onPrimaryContainer : AppColors.textSecondary,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    style: AppTypography.bodyLg.copyWith(
+                      color: selected ? AppColors.textPrimary : AppColors.textMuted,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
+                  if (selected)
+                    Positioned(
+                      left: 0, right: 0, bottom: AppSpace.s1,
+                      child: Container(
+                        height: AppSpace.s1 * 0.75,
+                        decoration: BoxDecoration(
+                          color: AppColors.textPrimary,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           );
@@ -420,7 +443,7 @@ class _Rd03ListScreenState extends State<Rd03ListScreen> {
     };
     return Scaffold(
       backgroundColor: AppColors.background,
-      bottomNavigationBar: AppBottomNav(
+      bottomNavigationBar: _searching ? null : AppBottomNav(
         index: 3,
         onSelect: (i) {
           if (i == 3) return;
@@ -433,18 +456,10 @@ class _Rd03ListScreenState extends State<Rd03ListScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s4, AppSpace.s2, 0),
+              padding: const EdgeInsets.fromLTRB(AppSpace.s1, AppSpace.s4, AppSpace.s2, AppSpace.s2),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      _searching ? L10n.rd03SearchHint : L10n.rd03Title,
-                      style: AppTypography.titleXl.copyWith(color: AppColors.textPrimary),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (_searching)
+                  if (_searching) ...[
                     AppIconButton(
                       icon: Icons.arrow_back,
                       label: L10n.rd03StopSearch,
@@ -452,68 +467,58 @@ class _Rd03ListScreenState extends State<Rd03ListScreen> {
                         _query.clear();
                         setState(() => _searching = false);
                       },
-                    )
-                  else ...[
-                    AppIconButton(
-                      icon: Icons.search,
-                      label: L10n.rd03Search,
-                      onPressed: () => setState(() => _searching = true),
                     ),
-                    AppIconButton(
-                      icon: Icons.edit_outlined,
-                      label: L10n.rd03NewChat,
-                      onPressed: _openNewChat,
+                    Expanded(
+                      child: TextField(
+                        controller: _query,
+                        maxLength: 40,
+                        autofocus: true,
+                        decoration: InputDecoration(
+                          prefixIcon: Icon(Icons.search, size: 20, color: AppColors.textMuted),
+                          hintText: L10n.rd03SearchHint,
+                          border: OutlineInputBorder(
+                            borderSide: BorderSide.none,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                          ),
+                          filled: true,
+                          fillColor: AppColors.surface,
+                          counterText: '',
+                        ),
+                        style: AppTypography.body.copyWith(color: AppColors.textPrimary),
+                        onChanged: (_) => _refresh(),
+                      ),
                     ),
+                  ] else ...[
+                    const SizedBox(width: AppSpace.s5 - AppSpace.s1),
+                    Expanded(
+                      child: Text(
+                        L10n.rd03Title,
+                        style: AppTypography.titleXl.copyWith(color: AppColors.textPrimary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    AppIconButton(icon: Icons.search, label: L10n.rd03Search,
+                        onPressed: () => setState(() => _searching = true)),
+                    AppIconButton(icon: Icons.edit_outlined, label: L10n.rd03NewChat,
+                        onPressed: _openNewChat),
                   ],
                 ],
               ),
             ),
-            if (_searching)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s3),
-                child: Container(
-                  height: AppSize.touchMin,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    boxShadow: AppShadows.card,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.search, size: 20, color: AppColors.textMuted),
-                      const SizedBox(width: AppSpace.s2),
-                      Expanded(
-                        child: TextField(
-                          controller: _query,
-                          maxLength: 40,
-                          autofocus: true,
-                          decoration: InputDecoration(
-                            hintText: L10n.rd03SearchHint,
-                            border: InputBorder.none,
-                            counterText: '',
-                            hintStyle: AppTypography.body.copyWith(color: AppColors.textSecondary),
-                          ),
-                          style: AppTypography.body.copyWith(color: AppColors.textPrimary),
-                          onChanged: (_) => _refresh(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else
+            if (!_searching)
               Padding(padding: const EdgeInsets.only(top: AppSpace.s2), child: _tabBar()),
             const SizedBox(height: AppSpace.s1),
             Expanded(
               child: _searching
                   ? _searchBody(all)
-                  : filtered.isEmpty
+                  : filtered.isEmpty && _tab != 0
                       ? _emptyState(_tab)
                       : ListView(
                           padding: const EdgeInsets.only(bottom: AppSpace.s5),
                           children: [
                             if (_tab == 0) _assistantRow(),
+                            if (filtered.isEmpty) _emptyState(_tab),
                             for (final chat in filtered) _chatRow(chat),
                           ],
                         ),

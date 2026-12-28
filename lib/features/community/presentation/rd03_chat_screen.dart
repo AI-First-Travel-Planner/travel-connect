@@ -17,6 +17,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../trips/data/rd13_data.dart';
 import '../../trips/presentation/rd_poll_card.dart';
 import '../../trips/presentation/rd13_shell.dart';
@@ -66,16 +67,20 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
   bool _inSearch = false;
 
   final TextEditingController _searchInput = TextEditingController();
-  final GlobalKey _clipKey = GlobalKey();
+  final FocusNode _composerFocus = FocusNode();
+  final GlobalKey _targetKey = GlobalKey();
+  Timer? _highlightTimer;
+  bool _popupOpen = false;
+  bool _showSearchTarget = false;
 
-  Rd03Chat get _chat => Rd03Data.chats[widget.chatKey]!;
+  late final Rd03Chat _chat = Rd03Data.chats[widget.chatKey]!;
 
   Trip? get _trip => Rd03Data.tripFor(_chat, _app);
 
   String? get _replyText {
     final index = _replyToIndex;
 
-    if (index == null || index >= _chat.messages.length) return null;
+    if (index == null || index < 0 || index >= _chat.messages.length) return null;
 
     final m = _chat.messages[index];
 
@@ -96,18 +101,22 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
         ? null
         : _chat.messages.indexWhere((m) => m.id == _chat.replyToId);
 
-    _highlightIndex = widget.highlightIndex;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) => _toBottom());
+    if (_replyToIndex == -1) _replyToIndex = null;
+    final index = widget.highlightIndex;
+    if (index != null && index >= 0 && index < _chat.messages.length) {
+      _reveal(index);
+    }
   }
 
   @override
   void dispose() {
+    if (_botTimer?.isActive == true) _chat.waitingBot = false;
     _botTimer?.cancel();
-
+    _highlightTimer?.cancel();
+    _composerFocus.dispose();
     _chat.draft = _input.text;
 
-    _chat.replyToId = _replyToIndex == null
+    _chat.replyToId = _replyText == null
         ? null
         : _chat.messages[_replyToIndex!].id;
 
@@ -121,15 +130,40 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
   }
 
   void _refresh() {
+    if (!mounted) return;
     setState(() {});
 
     widget.onChanged?.call();
   }
 
-  void _toBottom() {
-    if (!_scroll.hasClients) return;
+  void _reveal(int index) {
+    _highlightTimer?.cancel();
+    _showSearchTarget = true;
+    _highlightIndex = index;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _inSearch || _highlightIndex != index) return;
+      final target = _targetKey.currentContext;
+      if (target != null) {
+        Scrollable.ensureVisible(target, alignment: 0.4);
+      }
+      _highlightTimer = Timer(const Duration(milliseconds: 1600), () {
+        if (mounted) setState(() => _highlightIndex = null);
+      });
+    });
+  }
 
-    _scroll.jumpTo(_scroll.position.maxScrollExtent);
+  void _toBottom() {
+    if (!mounted || _inSearch) return;
+    if (_showSearchTarget) {
+      setState(() {
+        _showSearchTarget = false;
+        _highlightIndex = null;
+      });
+      return;
+    }
+    if (_scroll.positions.length == 1) {
+      _scroll.jumpTo(_scroll.position.minScrollExtent);
+    }
   }
 
   void _send({String? override}) {
@@ -166,7 +200,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
 
         final chat = Rd03Data.chats[widget.chatKey];
 
-        if (chat == null) return;
+        if (chat == null || !identical(chat, _chat)) return;
 
         for (final reply in Rd03Data.botResponses(_app, text, trip: _trip)) {
           Rd03Data.append(chat, reply);
@@ -182,6 +216,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
   }
 
   void _toast(String text, {VoidCallback? undo}) {
+    if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
       SnackBar(
         content: Text(text),
@@ -194,26 +229,31 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
   }
 
   Future<void> _showPopupMenu(
-    List<(IconData, String, VoidCallback, Color?)> items,
-    double left,
-    double top, {
+    List<(IconData, String, VoidCallback, Color?)> items, {
+    Rect? anchor,
     required bool leftAlign,
-    double? aboveBottom,
   }) async {
-    if (!mounted || items.isEmpty) return;
+    if (!mounted || _popupOpen || items.isEmpty) return;
     final nav = Navigator.of(context);
-    final textDirection = Directionality.of(context);
+    final owner = ModalRoute.of(context);
+    if (owner == null || !owner.isCurrent) return;
     final route = _Rd03PopupRoute(
       items: items,
-      left: left,
-      top: top,
+      anchor: anchor,
       leftAlign: leftAlign,
-      aboveBottom: aboveBottom,
       pillBuilder: _popupPill,
-      scrimColor: AppOverlay.bar,
-      textDirection: textDirection,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     );
-    await nav.push<void>(route);
+    _popupOpen = true;
+    final int? selection;
+    try {
+      selection = await nav.push<int>(route);
+      await route.completed;
+    } finally {
+      _popupOpen = false;
+    }
+    if (!mounted || !owner.isCurrent || selection == null) return;
+    items[selection].$3();
   }
 
   void _openAttachmentMenu() {
@@ -257,22 +297,22 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
         null,
       ));
     }
-    final box = _clipKey.currentContext?.findRenderObject() as RenderBox?;
-    final origin = box == null ? Offset.zero : box.localToGlobal(Offset.zero);
-    unawaited(
-      _showPopupMenu(
-        items,
-        origin.dx,
-        origin.dy,
-        leftAlign: true,
-        aboveBottom: origin.dy,
-      ),
-    );
+    unawaited(_showPopupMenu(items, leftAlign: true));
   }
 
-  Future<void> _onMessageTap(Rd03Message message, Offset position) async {
+  Future<void> _onMessageTap(Rd03Message message, BuildContext bubble) async {
+    final box = bubble.findRenderObject();
+    final overlay = Navigator.of(bubble).overlay?.context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize ||
+        overlay is! RenderBox || !overlay.attached) {
+      return;
+    }
+    final anchor = Rect.fromPoints(
+      box.localToGlobal(Offset.zero, ancestor: overlay),
+      box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
+    );
     final liked = message.likes.contains(Rd03Data.me);
-    final destructive = message.isMe ? AppColors.error : AppColors.textPrimary;
+    final destructive = AppColors.error;
     final items = <(IconData, String, VoidCallback, Color?)>[
       (
         Icons.favorite_border,
@@ -283,7 +323,12 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
       (
         Icons.format_quote,
         L10n.rd03Reply,
-        () => setState(() => _replyToIndex = _chat.messages.indexOf(message)),
+        () {
+          final index = _chat.messages.indexOf(message);
+          if (index < 0) return;
+          setState(() => _replyToIndex = index);
+          _composerFocus.requestFocus();
+        },
         null,
       ),
       (
@@ -319,8 +364,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
     ];
     await _showPopupMenu(
       items,
-      position.dx,
-      position.dy,
+      anchor: anchor,
       leftAlign: !message.isMe,
     );
   }
@@ -369,7 +413,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
     );
   }
 
-  Widget _popupPill(
+  static Widget _popupPill(
     IconData icon,
     String label,
     VoidCallback onTap, {
@@ -389,7 +433,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
             padding: const EdgeInsets.fromLTRB(
               AppSpace.s1,
               AppSpace.s1,
-              AppSpace.s4 + AppSpace.s1,
+              AppSpace.s4 + AppSpace.s1 / 2,
               AppSpace.s1,
             ),
             child: Row(
@@ -404,12 +448,14 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                   ),
                   child: Center(child: Icon(icon, color: tint)),
                 ),
-                const SizedBox(width: AppSpace.s2 + AppSpace.s1),
-                Text(
-                  label,
-                  style: AppTypography.bodyMd.copyWith(
-                    color: tint,
-                    fontWeight: FontWeight.w600,
+                const SizedBox(width: AppSpace.s2 + AppSpace.s1 / 2),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: AppTypography.bodyMd.copyWith(
+                      color: tint,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -600,23 +646,17 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
   void _openBotAction(String action) {
     final trip = _trip;
 
-    if (action == 'spend' && trip != null) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => Rd13Shell(trip: trip, initialTab: 'spend'),
-        ),
-      );
-
-      return;
-    }
-
-    if (action == 'itinerary' && trip != null) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => Rd13Shell(trip: trip, initialTab: 'members'),
-        ),
-      );
-    }
+    if (trip == null) return;
+    final Widget? destination = switch (action) {
+      'members' => Rd13Shell(trip: trip, onChanged: _refresh),
+      'itinerary' => ItineraryScreen(trip: trip),
+      'spend' => ItineraryScreen.spend(trip: trip),
+      _ => null,
+    };
+    if (destination == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => destination),
+    );
   }
 
   Widget _systemRow(Rd03Message message) => Padding(
@@ -719,6 +759,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
 
   Widget _cardBody(Rd03Message message) {
     if (message.pollKey != null) {
+      final trip = _trip;
       final poll = Rd03Data.sharedPolls[message.pollKey];
       if (poll == null) {
         return Container(
@@ -740,7 +781,9 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
         width: 282,
         child: RdPollCard(
           poll: poll,
-          state: Rd13State(
+          state: trip != null && _chat.tripId != null
+              ? Rd13Data.stateOf(trip.id)
+              : Rd13State(
             members: const [L10n.rd03You, 'Minh Anh'],
             accounts: const {'Minh Anh': 'minhanh'},
           ),
@@ -927,7 +970,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                 padding: const EdgeInsets.all(AppSpace.s2),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(
-                    AppRadius.lg - AppSpace.s1,
+                    AppRadius.lg + AppSpace.s1 / 2,
                   ),
                   child: SizedBox(
                     width: double.infinity,
@@ -948,9 +991,9 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpace.s2,
-                  0,
-                  AppSpace.s2,
+                  AppSpace.s4,
+                  AppSpace.s1 / 2,
+                  AppSpace.s4,
                   0,
                 ),
                 child: Text(
@@ -965,10 +1008,10 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpace.s2,
-                  AppSpace.s1 - AppSpace.s2,
-                  AppSpace.s2,
-                  AppSpace.s3 + AppSpace.s1,
+                  AppSpace.s4,
+                  0,
+                  AppSpace.s4,
+                  AppSpace.s3 + AppSpace.s1 / 2,
                 ),
                 child: Text(
                   subtitle,
@@ -1001,7 +1044,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
     final bubbleColor = me ? AppColors.primary : AppColors.surface;
     final bubbleText = me ? AppColors.onPrimary : AppColors.textPrimary;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpace.s2),
+      padding: EdgeInsets.only(bottom: last ? AppSpace.s4 : AppSpace.s1),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisAlignment: me ? MainAxisAlignment.end : MainAxisAlignment.start,
@@ -1070,57 +1113,49 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                       borderRadius: BorderRadius.only(
                         topLeft: const Radius.circular(22),
                         topRight: const Radius.circular(22),
-                        bottomLeft: Radius.circular(me || last ? 22 : 6),
+                        bottomLeft: Radius.circular(!me && last ? 6 : 22),
                         bottomRight: Radius.circular(me && last ? 6 : 22),
                       ),
                       elevation: me ? 0 : AppElevation.card,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(22),
-                        onTap: () {
-                          final box = context.findRenderObject() as RenderBox?;
-                          final origin = box == null
-                              ? Offset.zero
-                              : box.localToGlobal(
-                                  Offset(
-                                    me ? AppSpace.s4 : AppSpace.s6,
-                                    AppSpace.s4,
-                                  ),
-                                );
-                          _onMessageTap(message, origin);
-                        },
-                        child: Container(
-                          decoration: _highlightIndex == index
-                              ? BoxDecoration(
-                                  border: Border.all(
-                                    color: AppColors.primary,
-                                    width: 2,
-                                  ),
-                                  borderRadius: BorderRadius.circular(22),
-                                )
-                              : null,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpace.s4,
-                            vertical: AppSpace.s3,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _quoteHeader(message, bubbleText),
-                              RichText(
-                                text: TextSpan(
-                                  style: AppTypography.body.copyWith(
-                                    color: bubbleText,
-                                  ),
-                                  children: _highlightBot(
-                                    message.text ?? '',
-                                    bubbleText,
+                      child: Builder(
+                        builder: (bubble) => InkWell(
+                          borderRadius: BorderRadius.circular(22),
+                          onTap: () => _onMessageTap(message, bubble),
+                          child: Container(
+                            decoration: _highlightIndex == index
+                                ? BoxDecoration(
+                                    border: Border.all(
+                                      color: AppColors.primary,
+                                      width: 2,
+                                    ),
+                                    borderRadius: BorderRadius.circular(22),
+                                  )
+                                : null,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpace.s4,
+                              vertical: AppSpace.s3,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _quoteHeader(message, bubbleText),
+                                RichText(
+                                  textScaler: MediaQuery.textScalerOf(context),
+                                  text: TextSpan(
+                                    style: AppTypography.body.copyWith(
+                                      color: bubbleText,
+                                    ),
+                                    children: _highlightBot(
+                                      message.text ?? '',
+                                      bubbleText,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              if (message.lines.isNotEmpty)
-                                _botLines(message.lines, bubbleText),
-                            ],
+                                if (message.lines.isNotEmpty)
+                                  _botLines(message.lines, bubbleText),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -1258,6 +1293,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
     _input.text = replaced;
 
     _input.selection = TextSelection.collapsed(offset: replaced.length);
+    _composerFocus.requestFocus();
 
     _refresh();
   }
@@ -1317,7 +1353,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
           border: Border(
             left: BorderSide(
               color: AppColors.primary,
-              width: AppSpace.s1 - AppSpace.s2,
+              width: AppSpace.s1 * 0.75,
             ),
           ),
         ),
@@ -1486,6 +1522,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
   );
 
   Widget _inSearchBody() {
+    if (_searchInput.text.trim().isEmpty) return const SizedBox.shrink();
     final hits = Rd03Data.searchInChat(_chat, _searchInput.text);
 
     if (hits.isEmpty) {
@@ -1550,19 +1587,11 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
 
             onTap: () {
               final index = _chat.messages.indexOf(m);
-
+              if (index < 0) return;
+              _searchInput.clear();
               setState(() {
                 _inSearch = false;
-
-                _highlightIndex = index;
-              });
-
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (_scroll.hasClients && index >= 0) {
-                  _scroll.jumpTo(
-                    (index * 96.0).clamp(0.0, _scroll.position.maxScrollExtent),
-                  );
-                }
+                _reveal(index);
               });
             },
 
@@ -1649,8 +1678,8 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
     final trip = _trip;
     final name = chat.isGroup ? L10n.rd03GroupTitle(chat.name) : chat.name;
     final dateRange = trip == null ? '' : '${dm(trip.start)} – ${dm(trip.end)}';
-    final muted = Rd03Data.isMuted(chat, _app);
-    await showAppSheet<void>(
+    var muted = Rd03Data.isMuted(chat, _app);
+    final remove = await showAppSheet<bool>(
       context: context,
       child: StatefulBuilder(
         builder: (sheetCtx, setSheet) => Column(
@@ -1677,7 +1706,10 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                 Icons.group_outlined,
                 L10n.rd03Members,
                 L10n.rd03MemberDescription(chat.memberCount),
-                () {},
+                () {
+                  Navigator.of(sheetCtx).pop();
+                  _openBotAction('members');
+                },
               ),
             ] else
               _infoRow(Icons.person_outline, L10n.rd03ViewProfile, '', () {
@@ -1722,7 +1754,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                     value: muted,
                     onChanged: (value) {
                       Rd03Data.setMuted(chat, value, _app);
-                      setSheet(() {});
+                      setSheet(() => muted = value);
                       _refresh();
                     },
                   ),
@@ -1733,18 +1765,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
               const Divider(height: 1),
               TextButton(
                 onPressed: () {
-                  final key = chat.key;
-                  final removed = chat;
-                  Navigator.of(sheetCtx).pop();
-                  Rd03Data.deleteChat(key);
-                  _refresh();
-                  _toast(
-                    L10n.rd03DeleteChatToast,
-                    undo: () {
-                      Rd03Data.restoreChat(removed);
-                      _refresh();
-                    },
-                  );
+                  Navigator.of(sheetCtx).pop(true);
                 },
                 child: Text(
                   L10n.rd03DeleteChat,
@@ -1764,6 +1785,27 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                 ),
             ],
           ],
+        ),
+      ),
+    );
+    if (!mounted || remove != true || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final changed = widget.onChanged;
+    Rd03Data.deleteChat(chat.key);
+    changed?.call();
+    Navigator.of(context).pop();
+    messenger?.showSnackBar(
+      SnackBar(
+        content: const Text(L10n.rd03DeleteChatToast),
+        action: SnackBarAction(
+          label: L10n.undo,
+          onPressed: () {
+            if (Rd03Data.chats.containsKey(chat.key)) return;
+            Rd03Data.restoreChat(chat);
+            changed?.call();
+          },
         ),
       ),
     );
@@ -1974,15 +2016,15 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
     final trip = _trip;
     if (trip == null) return;
     final state = Rd13Data.stateOf(trip.id);
-    final existing = state.polls.length;
+    final existing = state.polls.toSet();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => Rd13PollsTab(
           trip: trip,
           onChanged: () {
-            if (state.polls.length > existing) {
-              final poll = state.polls.lastOrNull;
-              if (poll == null) return;
+            if (!mounted) return;
+            for (final poll in state.polls) {
+              if (!existing.add(poll)) continue;
               Rd03Data.sendPoll(
                 chat,
                 poll,
@@ -1994,6 +2036,48 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
           },
         ),
       ),
+    );
+  }
+
+  Widget _history(Rd03Chat chat) {
+    const padding = EdgeInsets.fromLTRB(
+      AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s3 + AppSpace.s1 / 2,
+    );
+    final count = chat.messages.length + (chat.waitingBot ? 1 : 0);
+    Widget row(int index) {
+      if (index == chat.messages.length) return _typingRow();
+      final message = chat.messages[index];
+      return Column(
+        key: index == _highlightIndex ? _targetKey : ValueKey(message.id),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (message.day != null &&
+              (index == 0 || chat.messages[index - 1].day != message.day))
+            _dateHeader(message.day!),
+          if (message.isSystem)
+            _systemRow(message)
+          else
+            _messageRow(message, index, chat.messages),
+        ],
+      );
+    }
+
+    if (_showSearchTarget) {
+      return SingleChildScrollView(
+        primary: false,
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: List.generate(count, row),
+        ),
+      );
+    }
+    return ListView.builder(
+      controller: _scroll,
+      reverse: true,
+      padding: padding,
+      itemCount: count,
+      itemBuilder: (_, i) => row(count - 1 - i),
     );
   }
 
@@ -2094,7 +2178,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                 padding: const EdgeInsets.fromLTRB(
                   AppSpace.s1,
                   AppSpace.s4,
-                  AppSpace.s2,
+                  AppSpace.s1,
                   AppSpace.s2,
                 ),
 
@@ -2109,65 +2193,68 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                     ),
 
                     Expanded(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: AppSize.touchMin,
-                        ),
+                      child: InkWell(
+                        onTap: _openInfoSheet,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: AppSize.touchMin,
+                          ),
 
-                        child: Row(
-                          children: [
-                            Rd03Avatar(
-                              name: chat.name,
+                          child: Row(
+                            children: [
+                              Rd03Avatar(
+                                name: chat.name,
 
-                              size: 44,
+                                size: 44,
 
-                              photo: chat.avatarPhoto,
+                                photo: chat.avatarPhoto,
 
-                              author: Rd03Data.people[chat.name],
+                                author: Rd03Data.people[chat.name],
 
-                              initials: chat.avatarInitials,
+                                initials: chat.avatarInitials,
 
-                              tone: chat.avatarTone,
-                            ),
+                                tone: chat.avatarTone,
+                              ),
 
-                            const SizedBox(width: AppSpace.s3),
+                              const SizedBox(width: AppSpace.s3),
 
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
 
-                                mainAxisSize: MainAxisSize.min,
+                                  mainAxisSize: MainAxisSize.min,
 
-                                children: [
-                                  Text(
-                                    chat.name,
-
-                                    style: AppTypography.bodyLg.copyWith(
-                                      color: AppColors.textPrimary,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-
-                                    maxLines: 1,
-
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-
-                                  if (subtitle.isNotEmpty)
+                                  children: [
                                     Text(
-                                      subtitle,
+                                      chat.name,
 
-                                      style: AppTypography.bodySm.copyWith(
-                                        color: AppColors.textSecondary,
+                                      style: AppTypography.bodyLg.copyWith(
+                                        color: AppColors.textPrimary,
+                                        fontWeight: FontWeight.w700,
                                       ),
 
                                       maxLines: 1,
 
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                ],
+
+                                    if (subtitle.isNotEmpty)
+                                      Text(
+                                        subtitle,
+
+                                        style: AppTypography.bodySm.copyWith(
+                                          color: AppColors.textSecondary,
+                                        ),
+
+                                        maxLines: 1,
+
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -2241,42 +2328,9 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                         ),
                       ),
                     )
-                  : LayoutBuilder(
-                      builder: (ctx, constraints) => ListView.builder(
-                        controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(
-                          0,
-                          AppSpace.s2,
-                          0,
-                          AppSpace.s5,
-                        ),
-                        itemCount:
-                            chat.messages.length + (chat.waitingBot ? 1 : 0),
-                        itemBuilder: (ctx, i) {
-                          if (chat.waitingBot && i == chat.messages.length) {
-                            return _typingRow();
-                          }
-                          final message = chat.messages[i];
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (i == 0)
-                                SizedBox(height: constraints.maxHeight * 0.35),
-                              if (message.day != null &&
-                                  (i == 0 ||
-                                      chat.messages[i - 1].day != message.day))
-                                _dateHeader(message.day!),
-                              if (message.isSystem)
-                                _systemRow(message)
-                              else
-                                _messageRow(message, i, chat.messages),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
+                  : _history(chat),
             ),
-            if (blocked)
+            if (!_inSearch && blocked)
               Container(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpace.s4,
@@ -2320,13 +2374,13 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                   ),
                 ),
               )
-            else
+            else if (!_inSearch)
               Container(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpace.s2,
-                  AppSpace.s2,
+                  AppSpace.s1 * 1.5,
+                  AppSpace.s1 * 1.5,
                   AppSpace.s3,
-                  AppSpace.s5,
+                  AppSpace.s4 + AppSpace.s1,
                 ),
                 color: AppColors.background,
                 child: SafeArea(
@@ -2343,7 +2397,6 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                             width: AppSize.touchMin,
                             height: AppSize.touchMin,
                             child: IconButton(
-                              key: _clipKey,
                               onPressed: _openAttachmentMenu,
                               tooltip: L10n.rd03Clip,
                               icon: Icon(
@@ -2352,15 +2405,15 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: AppSpace.s1 + AppSpace.s2),
+                          const SizedBox(width: AppSpace.s1 * 1.5),
                           Expanded(
                             child: Container(
                               constraints: const BoxConstraints(
-                                minHeight: AppSize.touchMin + AppSpace.s2,
+                                minHeight: AppSize.touchMin + AppSpace.s1 / 2,
                               ),
                               alignment: Alignment.centerLeft,
                               padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpace.s4 + AppSpace.s1,
+                                horizontal: AppSpace.s4 + AppSpace.s1 / 2,
                               ),
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
@@ -2371,6 +2424,7 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                               ),
                               child: TextField(
                                 controller: _input,
+                                focusNode: _composerFocus,
                                 maxLength: 500,
                                 minLines: 1,
                                 maxLines: 4,
@@ -2391,10 +2445,10 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: AppSpace.s1 + AppSpace.s2),
+                          const SizedBox(width: AppSpace.s1 * 1.5),
                           SizedBox(
-                            width: AppSize.touchMin + AppSpace.s2,
-                            height: AppSize.touchMin + AppSpace.s2,
+                            width: AppSize.touchMin + AppSpace.s1 / 2,
+                            height: AppSize.touchMin + AppSpace.s1 / 2,
                             child: Material(
                               color: canSend
                                   ? AppColors.primary
@@ -2426,46 +2480,39 @@ class _Rd03ChatScreenState extends State<Rd03ChatScreen> {
   }
 }
 
-class _Rd03PopupRoute extends PopupRoute<void> {
+class _Rd03PopupRoute extends PopupRoute<int> {
   _Rd03PopupRoute({
     required this.items,
-    required this.left,
-    required this.top,
+    required this.anchor,
     required this.leftAlign,
-    this.aboveBottom,
     required this.pillBuilder,
-    required this.scrimColor,
-    required this.textDirection,
-  });
+    required this.barrierLabel,
+  }) : super(requestFocus: false);
 
   final List<(IconData, String, VoidCallback, Color?)> items;
-  final double left;
-  final double top;
+  final Rect? anchor;
   final bool leftAlign;
-  final double? aboveBottom;
   final Widget Function(IconData, String, VoidCallback, {Color? color})
-  pillBuilder;
-  final Color scrimColor;
-  final TextDirection textDirection;
+      pillBuilder;
+  bool _chosen = false;
 
   @override
   bool get barrierDismissible => true;
 
   @override
-  bool get opaque => false;
+  Color get barrierColor => AppOverlay.bar;
 
   @override
-  Color? get barrierColor => scrimColor;
-
-  @override
-  String? get barrierLabel {
-    final nav = navigator;
-    if (nav == null) return null;
-    return MaterialLocalizations.of(nav.context).modalBarrierDismissLabel;
-  }
+  final String barrierLabel;
 
   @override
   Duration get transitionDuration => Duration.zero;
+
+  void _select(int index) {
+    if (_chosen || !isCurrent) return;
+    _chosen = true;
+    navigator?.pop<int>(index);
+  }
 
   @override
   Widget buildPage(
@@ -2474,59 +2521,86 @@ class _Rd03PopupRoute extends PopupRoute<void> {
     Animation<double> secondaryAnimation,
   ) {
     final media = MediaQuery.of(context);
-    final viewBottom = media.size.height - media.viewInsets.bottom;
-    final bottomBound = viewBottom - AppSpace.s2;
-    final boundsTop = media.padding.top + AppSpace.s2;
-    final maxHeight = (bottomBound - boundsTop).clamp(
-      AppSize.touchMin,
-      viewBottom,
-    );
-    final pillHeight = AppSize.touchMin + AppSpace.s2;
-    final totalHeight =
-        items.length * pillHeight + (items.length - 1) * AppSpace.s2;
-    final fitMax = (bottomBound - totalHeight).clamp(boundsTop, bottomBound);
-    final anchorBottom = aboveBottom;
-    final menuTop = anchorBottom == null
-        ? top.clamp(boundsTop, fitMax)
-        : (anchorBottom - totalHeight).clamp(boundsTop, fitMax);
-    final menuLeft = leftAlign
-        ? left
-        : (left - AppSpace.s5).clamp(
-            AppSpace.s2 + AppSpace.s1,
-            media.size.width - AppSpace.s5 - AppSpace.s4,
-          );
-    return Directionality(
-      textDirection: textDirection,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            left: menuLeft,
-            top: menuTop,
-            height: totalHeight > maxHeight ? maxHeight : null,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxHeight - AppSpace.s4),
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpace.s2,
-                  children: [
-                    for (final (icon, label, action, color) in items)
-                      pillBuilder(icon, label, () {
-                        final nav = Navigator.of(context, rootNavigator: false);
-                        if (nav.canPop()) nav.pop();
-                        action();
-                      }, color: color),
-                  ],
-                ),
+    return CustomSingleChildLayout(
+      delegate: _MenuPosition(
+        anchor: anchor,
+        leftAlign: leftAlign,
+        top: media.padding.top + AppSize.touchMin + AppSpace.s5,
+        bottom: media.viewInsets.bottom + media.padding.bottom +
+            AppSize.touchMin + AppSpace.s6 + AppSpace.s2,
+      ),
+      child: SingleChildScrollView(
+        primary: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment:
+              leftAlign ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+          spacing: AppSpace.s2,
+          children: [
+            for (var i = 0; i < items.length; i++)
+              pillBuilder(
+                items[i].$1,
+                items[i].$2,
+                () => _select(i),
+                color: items[i].$4,
               ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+class _MenuPosition extends SingleChildLayoutDelegate {
+  const _MenuPosition({
+    required this.anchor,
+    required this.leftAlign,
+    required this.top,
+    required this.bottom,
+  });
+
+  final Rect? anchor;
+  final bool leftAlign;
+  final double top;
+  final double bottom;
+
+  double get _edge => anchor == null ? AppSpace.s3 : AppSpace.s4;
+
+  double _limit(Size size) =>
+      (size.height - bottom).clamp(0.0, size.height).toDouble();
+
+  double _start(Size size) => top.clamp(0.0,
+      (_limit(size) - AppSize.touchMin).clamp(0.0, size.height)).toDouble();
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
+    final size = constraints.biggest;
+    return BoxConstraints(
+      maxWidth: (size.width - 2 * _edge).clamp(0.0, size.width).toDouble(),
+      maxHeight: _limit(size) - _start(size),
+    );
+  }
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final rect = anchor;
+    final x = leftAlign ? _edge : size.width - _edge - childSize.width;
+    final minY = _start(size);
+    final maxY = (_limit(size) - childSize.height)
+        .clamp(minY, size.height).toDouble();
+    if (rect == null) return Offset(x, maxY);
+    final below = _limit(size) - rect.bottom;
+    final above = rect.top - minY;
+    final y = below >= childSize.height || below >= above
+        ? rect.bottom
+        : rect.top - childSize.height;
+    return Offset(x, y.clamp(minY, maxY).toDouble());
+  }
+
+  @override
+  bool shouldRelayout(_MenuPosition oldDelegate) =>
+      anchor != oldDelegate.anchor || leftAlign != oldDelegate.leftAlign ||
+      top != oldDelegate.top || bottom != oldDelegate.bottom;
 }
 
 class _Dot extends StatefulWidget {
@@ -2543,19 +2617,21 @@ class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
     vsync: this,
 
     duration: const Duration(milliseconds: 600),
-  )..repeat(reverse: true);
+  );
+  Timer? _startTimer;
 
   @override
   void initState() {
     super.initState();
 
-    Future<void>.delayed(Duration(milliseconds: widget.delay), () {
+    _startTimer = Timer(Duration(milliseconds: widget.delay), () {
       if (mounted) _controller.repeat(reverse: true);
     });
   }
 
   @override
   void dispose() {
+    _startTimer?.cancel();
     _controller.dispose();
 
     super.dispose();
