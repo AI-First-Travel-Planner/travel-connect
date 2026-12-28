@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -9,6 +10,7 @@ import '../design_system/tokens/app_dimens.dart';
 import '../design_system/tokens/app_map_colors.dart';
 import '../design_system/tokens/app_typography.dart';
 import '../l10n/l10n_context.dart';
+import '../theme/app_spacing.dart';
 import '../widgets/app_button.dart';
 import 'map_probe.dart';
 import 'map_types.dart';
@@ -292,33 +294,75 @@ class _AppMapState extends ConsumerState<AppMap> {
 
 /// Ghim tròn đánh số. Là widget Flutter nên trình đọc màn hình đọc được từng ghim và test không cần SDK.
 /// Ghim đang chọn có thẻ nổi ngay trên ghim (TASK-143): tên, địa chỉ, ngày; thẻ không nhận chạm và không đọc riêng.
-class MapPinMarker extends StatelessWidget {
-  const MapPinMarker({super.key, required this.pin, required this.onPinTap});
+class MapPinMarker extends StatefulWidget {
+  const MapPinMarker({super.key, required this.pin, required this.onPinTap, this.enterDelay});
 
   final MapPin pin;
   final ValueChanged<String> onPinTap;
 
-  static const double _box = 48;
-  static const double _calloutGap = 6;
+  /// Có thì ghim nảy ra lúc mới xuất hiện, sau khoảng chờ này. Vắng thì hiện ngay.
+  final Duration? enterDelay;
+
+  /// Vùng chạm.
+  static const double box = 48;
+
+  @override
+  State<MapPinMarker> createState() => _MapPinMarkerState();
+}
+
+class _MapPinMarkerState extends State<MapPinMarker> with SingleTickerProviderStateMixin {
+  late final AnimationController _enter;
+  late final Animation<double> _enterScale;
+
+  @override
+  void initState() {
+    super.initState();
+    final delay = widget.enterDelay ?? Duration.zero;
+    final total = delay + AppMotion.slow;
+    _enter = AnimationController(vsync: this, duration: total, value: widget.enterDelay == null ? 1 : 0);
+    _enterScale = CurvedAnimation(
+      parent: _enter,
+      curve: Interval(delay.inMicroseconds / total.inMicroseconds, 1, curve: Curves.easeOutBack),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _enter.value = 1;
+    } else if (!_enter.isCompleted && !_enter.isAnimating) {
+      _enter.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _enter.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final pin = widget.pin;
     final colors = AppColors.mapDay;
     final color = colors[pin.colorIndex % colors.length];
     final map = AppMapColors.of(Theme.of(context).brightness);
     final diameter = pin.selected ? 40.0 : 30.0;
-    final marker = Semantics(
-      button: true,
-      label: context.l10n.mapPinSemantics(pin.label, pin.title),
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onPinTap(pin.id),
-        child: SizedBox(
-          width: _box,
-          height: _box,
-          child: Center(
-            child: Container(
+    final marker = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => widget.onPinTap(pin.id),
+      child: SizedBox(
+        width: MapPinMarker.box,
+        height: MapPinMarker.box,
+        child: Center(
+          child: ScaleTransition(
+            key: const ValueKey('map-pin-enter'),
+            scale: _enterScale,
+            child: AnimatedContainer(
+              key: const ValueKey('map-pin-dot'),
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.spring,
+              curve: Curves.easeOutBack,
               width: diameter,
               height: diameter,
               alignment: Alignment.center,
@@ -339,57 +383,169 @@ class MapPinMarker extends StatelessWidget {
         ),
       ),
     );
-    if (!pin.hasCallout) return marker;
+    return Semantics(
+      button: true,
+      label: context.l10n.mapPinSemantics(pin.label, pin.title),
+      excludeSemantics: true,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          marker,
+          if (pin.hasCallout)
+            Positioned(
+              left: 0,
+              right: 0,
+              // Cao đúng một ô ghim: OverflowBox bên trong cần khung hữu hạn, thẻ tràn lên phía trên.
+              height: MapPinMarker.box,
+              bottom: MapPinMarker.box - (MapPinMarker.box - diameter) / 2 + _PinCallout.gap,
+              child: _PinCallout(pin: pin, color: color),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
-    final maxWidth = MediaQuery.sizeOf(context).width * 0.7;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        marker,
-        Positioned(
-          left: 0,
-          right: 0,
-          // Cao đúng một ô ghim: OverflowBox bên trong cần khung hữu hạn, thẻ tràn lên phía trên.
-          height: _box,
-          bottom: _box - (_box - diameter) / 2 + _calloutGap,
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              child: OverflowBox(
-                alignment: Alignment.bottomCenter,
-                minWidth: 0,
-                maxWidth: maxWidth,
-                minHeight: 0,
-                maxHeight: double.infinity,
-                child: MapPinCallout(
-                  screenWidth: MediaQuery.sizeOf(context).width,
-                  child: _CalloutCard(pin: pin, color: color),
+/// Thẻ nổi và mũi nhọn, bung ra từ phía ghim. Thẻ có thể dịch ngang để nằm trong màn, mũi nhọn luôn ở giữa ghim.
+class _PinCallout extends StatefulWidget {
+  const _PinCallout({required this.pin, required this.color});
+
+  final MapPin pin;
+  final Color color;
+
+  static const double gap = 6;
+
+  /// Bề ngang tối đa ở cỡ chữ 100%; cỡ chữ lớn thì nở theo, không quá 70% màn.
+  static const double _maxWidth = 212;
+  static const Size _arrow = Size(14, 8);
+
+  @override
+  State<_PinCallout> createState() => _PinCalloutState();
+}
+
+class _PinCalloutState extends State<_PinCallout> with SingleTickerProviderStateMixin {
+  late final AnimationController _show = AnimationController(vsync: this, duration: AppMotion.base);
+  late final Animation<double> _fade = CurvedAnimation(parent: _show, curve: AppMotion.easeStandard);
+  late final Animation<double> _grow = Tween<double>(begin: 0.9, end: 1).animate(_fade);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _show.value = 1;
+    } else if (!_show.isCompleted && !_show.isAnimating) {
+      _show.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _show.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final textScale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.expand,
+          children: [
+            OverflowBox(
+              alignment: Alignment.bottomCenter,
+              minWidth: 0,
+              maxWidth: math.min(_PinCallout._maxWidth * textScale, screenWidth * 0.7),
+              minHeight: 0,
+              maxHeight: double.infinity,
+              child: MapPinCallout(
+                screenWidth: screenWidth,
+                child: FadeTransition(
+                  key: const ValueKey('map-callout-card-fade'),
+                  opacity: _fade,
+                  child: ScaleTransition(
+                    scale: _grow,
+                    alignment: Alignment.bottomCenter,
+                    child: _CalloutCard(pin: widget.pin, color: widget.color),
+                  ),
                 ),
               ),
             ),
-          ),
+            Positioned(
+              left: 0,
+              right: 0,
+              height: _PinCallout._arrow.height,
+              // Chồng lên viền dưới của thẻ đúng bề dày viền để hai phần liền nhau.
+              bottom: _CalloutCard.borderWidth - _PinCallout._arrow.height,
+              child: Center(
+                child: FadeTransition(
+                  opacity: _fade,
+                  child: CustomPaint(
+                    key: const ValueKey('map-callout-arrow'),
+                    size: _PinCallout._arrow,
+                    painter: _ArrowPainter(fill: AppColors.surface, border: widget.color),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
+}
+
+class _ArrowPainter extends CustomPainter {
+  const _ArrowPainter({required this.fill, required this.border});
+
+  final Color fill;
+  final Color border;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width / 2, size.height - 1)
+      ..lineTo(size.width, 0);
+    canvas
+      ..drawPath(path, Paint()..color = fill)
+      ..drawPath(
+        path,
+        Paint()
+          ..color = border
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = _CalloutCard.borderWidth,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_ArrowPainter old) => old.fill != fill || old.border != border;
 }
 
 class _CalloutCard extends StatelessWidget {
   const _CalloutCard({required this.pin, required this.color});
 
   final MapPin pin;
+
+  /// Màu ngày, cùng màu nét tuyến.
   final Color color;
+
+  static const double borderWidth = 2;
+  static const double _radius = 12;
 
   @override
   Widget build(BuildContext context) {
+    final small = AppTypography.captionSm.copyWith(color: AppColors.textSecondary);
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.s3,
-        vertical: AppSpace.s2,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3, vertical: 6),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: color, width: 2),
+        borderRadius: BorderRadius.circular(_radius),
+        border: Border.all(color: color, width: borderWidth),
+        boxShadow: AppShadows.card,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -397,22 +553,12 @@ class _CalloutCard extends StatelessWidget {
         children: [
           Text(
             pin.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary),
-          ),
-          Text(
-            pin.calloutSubtitle!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+            style: AppTypography.label.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
           ),
-          Text(
-            pin.calloutMeta!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-          ),
+          Text(pin.calloutSubtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+          Text(pin.calloutMeta!, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
         ],
       ),
     );

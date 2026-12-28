@@ -1,0 +1,121 @@
+import 'package:flutter/widgets.dart';
+
+import 'app_map.dart';
+
+/// Nửa bề ngang ghim đang chọn (20dp) cộng khoảng hở tới thẻ nổi (6dp).
+const double _pinClearance = 26;
+
+/// Cả ghim, không chỉ tâm ghim, nằm trong vùng không bị thanh trên và tấm dưới che.
+bool pinIsClear(Offset pin, Size size, MapInsets insets) =>
+    pin.dx >= 0 &&
+    pin.dx <= size.width &&
+    pin.dy - _pinClearance >= insets.top &&
+    pin.dy + _pinClearance <= size.height - insets.bottom;
+
+/// Điểm trên màn mà camera phải nhắm tới để ghim ở [pin] về giữa vùng không bị che (giữa màn có thể đang bị tấm che).
+Offset cameraCenterFor(Offset pin, Size size, MapInsets insets) {
+  final clearCenter = (insets.top + size.height - insets.bottom) / 2;
+  return pin.translate(0, size.height / 2 - clearCenter);
+}
+
+/// Lớp ghim trên bản đồ. Thay `MarkerLayer` của SDK: lớp đó gắn khoá ngẫu nhiên mỗi lần cập nhật nên ghim bị dựng
+/// lại từ đầu, chuyển động chạy lại ở mọi lần màn vẽ lại. Ở đây khoá theo nơi, ghim giữ nguyên trạng thái.
+class PinLayer extends StatefulWidget {
+  const PinLayer({super.key, required this.pins, required this.camera, required this.project, required this.onPinTap});
+
+  final List<MapPin> pins;
+
+  /// Báo mỗi khi camera đổi.
+  final Listenable camera;
+
+  /// Đổi toạ độ sang điểm trên màn (dp), cùng thứ tự với danh sách vào.
+  final Future<List<Offset>> Function(List<MapLatLng> points) project;
+  final ValueChanged<String> onPinTap;
+
+  /// Khoảng cách giữa hai ghim liền nhau khi nảy ra.
+  static const Duration enterStep = Duration(milliseconds: 50);
+
+  @override
+  State<PinLayer> createState() => _PinLayerState();
+}
+
+class _PinLayerState extends State<PinLayer> {
+  Map<String, Offset> _at = const {};
+  int _asked = 0;
+  int _applied = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.camera.addListener(_project);
+    _project();
+  }
+
+  @override
+  void didUpdateWidget(PinLayer old) {
+    super.didUpdateWidget(old);
+    if (old.camera != widget.camera) {
+      old.camera.removeListener(_project);
+      widget.camera.addListener(_project);
+    }
+    if (!_samePlaces(old.pins, widget.pins)) _project();
+  }
+
+  static bool _samePlaces(List<MapPin> a, List<MapPin> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id || a[i].position != b[i].position) return false;
+    }
+    return true;
+  }
+
+  @override
+  void dispose() {
+    widget.camera.removeListener(_project);
+    super.dispose();
+  }
+
+  Future<void> _project() async {
+    final pins = widget.pins;
+    if (pins.isEmpty) return;
+    final turn = ++_asked;
+    final List<Offset> points;
+    try {
+      points = await widget.project([for (final p in pins) p.position]);
+    } catch (_) {
+      // Bản đồ vừa bị gỡ hoặc đang nạp lại kiểu: giữ vị trí cũ, lần camera đổi sau sẽ chiếu lại.
+      return;
+    }
+    // Lời gọi chồng nhau khi kéo nhanh: bỏ kết quả về muộn hơn lần đã áp dụng.
+    if (!mounted || turn < _applied || points.length != pins.length) return;
+    _applied = turn;
+    setState(() => _at = {for (var i = 0; i < pins.length; i++) pins[i].id: points[i]});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = [
+      for (var i = 0; i < widget.pins.length; i++)
+        if (_at[widget.pins[i].id] case final at?) (index: i, pin: widget.pins[i], at: at),
+    ];
+    return Stack(
+      children: [
+        // Ghim đang chọn vẽ sau cùng để nằm trên ghim khác.
+        for (final e in [...shown.where((e) => !e.pin.selected), ...shown.where((e) => e.pin.selected)])
+          Positioned(
+            key: ValueKey('map-pin-slot-${e.pin.id}'),
+            left: e.at.dx - MapPinMarker.box / 2,
+            top: e.at.dy - MapPinMarker.box / 2,
+            width: MapPinMarker.box,
+            height: MapPinMarker.box,
+            child: MapPinMarker(
+              key: ValueKey('map-pin-${e.pin.id}'),
+              pin: e.pin,
+              onPinTap: widget.onPinTap,
+              enterDelay: PinLayer.enterStep * e.index,
+            ),
+          ),
+      ],
+    );
+  }
+}

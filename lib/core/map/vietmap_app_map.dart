@@ -11,6 +11,7 @@ import '../design_system/tokens/app_colors.dart';
 import '../design_system/tokens/app_map_colors.dart';
 import 'app_map.dart';
 import 'map_probe.dart';
+import 'pin_layer.dart';
 
 /// Bản dựng thật của `appMapBuilderProvider`.
 Widget buildVietmapMap(BuildContext context, AppMapPlatformArgs args) =>
@@ -147,11 +148,6 @@ class _VietmapViewState extends State<_VietmapView> {
           reduceMotion: reduceMotion,
         );
         final controller = _controller;
-        // Ghim đang chọn nằm trên cùng; hai danh sách để thứ tự giữa các ghim cùng trạng thái ổn định.
-        final pins = [
-          ...args.pins.where((p) => !p.selected),
-          ...args.pins.where((p) => p.selected),
-        ];
         return Stack(
           children: [
             VietmapGL(
@@ -178,18 +174,17 @@ class _VietmapViewState extends State<_VietmapView> {
               onStyleLoadedCallback: _onStyleLoaded,
             ),
             if (_ready && controller != null)
-              MarkerLayer(
-                ignorePointer: false,
-                mapController: controller,
-                markers: [
-                  for (final pin in pins)
-                    Marker(
-                      latLng: _toLatLng(pin.position),
-                      width: 48,
-                      height: 48,
-                      child: MapPinMarker(pin: pin, onPinTap: args.onPinTap),
-                    ),
-                ],
+              PinLayer(
+                pins: args.pins,
+                camera: controller,
+                onPinTap: args.onPinTap,
+                project: (points) async {
+                  final pixels = await controller.toScreenLocationBatch([for (final p in points) _toLatLng(p)]);
+                  // Chờ khung bản đồ native vẽ xong, như `MarkerLayer` của plugin, để ghim không chạy trước nền.
+                  await Future<void>.delayed(const Duration(milliseconds: 20));
+                  // SDK trả điểm ảnh của máy; đổi về dp.
+                  return [for (final p in pixels) Offset(p.x / dpr, p.y / dpr)];
+                },
               ),
           ],
         );
@@ -256,18 +251,18 @@ class _VietmapAppMapController implements AppMapController {
     final pixel = await _controller.toScreenLocation(_toLatLng(point));
     if (disposed) return false;
     // SDK trả điểm ảnh của máy; đổi về dp để so với vùng không bị che.
-    final x = pixel.x / _dpr;
-    final y = pixel.y / _dpr;
-    return x >= 0 &&
-        x <= _size.width &&
-        y >= insets.top &&
-        y <= _size.height - insets.bottom;
+    return pinIsClear(Offset(pixel.x / _dpr, pixel.y / _dpr), _size, insets);
   }
 
   @override
   Future<void> ensureVisible(MapLatLng point, MapInsets insets) async {
     if (disposed) return;
-    await _move(CameraUpdate.newLatLng(_toLatLng(point)));
+    final pixel = await _controller.toScreenLocation(_toLatLng(point));
+    if (disposed) return;
+    final center = cameraCenterFor(Offset(pixel.x / _dpr, pixel.y / _dpr), _size, insets);
+    final target = await _controller.toLatLng(math.Point(center.dx * _dpr, center.dy * _dpr));
+    if (disposed) return;
+    await _move(CameraUpdate.newLatLng(target));
   }
 
   Future<void> _move(CameraUpdate update) async {

@@ -10,6 +10,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/map/app_map.dart';
 import '../../../core/result/failure.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/state_view.dart';
 import '../domain/trip_map.dart';
@@ -174,7 +175,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final changed = _selectedId != id;
     setState(() => _selectedId = id);
     final pages = _pages;
-    if (jump && pages != null && pages.hasClients && pages.page?.round() != index) pages.jumpToPage(index);
+    if (jump && pages != null && pages.hasClients && pages.page?.round() != index) _goToPage(pages, index);
     if (changed) unawaited(_ensureVisible(view.entries[index].stop));
   }
 
@@ -183,10 +184,16 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final pages = _pages;
     if (view == null || pages == null || !pages.hasClients) return;
     final target = (view.index + delta).clamp(0, view.entries.length - 1);
-    if (MediaQuery.disableAnimationsOf(context)) {
+    _goToPage(pages, target);
+  }
+
+  /// Trượt tới nơi liền kề. Nơi cách xa thì nhảy thẳng: trượt qua các trang giữa sẽ chọn lần lượt từng nơi.
+  void _goToPage(PageController pages, int target) {
+    final distance = ((pages.page ?? target.toDouble()) - target).abs();
+    if (distance > 1 || MediaQuery.disableAnimationsOf(context)) {
       pages.jumpToPage(target);
     } else {
-      unawaited(pages.animateToPage(target, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
+      unawaited(pages.animateToPage(target, duration: AppMotion.base, curve: AppMotion.easeStandard));
     }
   }
 
@@ -209,16 +216,24 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final view = _view(_data);
     if (map == null || view == null || !_needFit) return;
     _needFit = false;
+    unawaited(_fitAll(map, view));
+  }
+
+  /// Canh mọi ghim vào khung, rồi chừa chỗ cho thẻ nổi của ghim đang chọn nếu nó bị hàng ngày che.
+  Future<void> _fitAll(AppMapController map, _View view) async {
     final points = _positions(view);
-    if (points.isNotEmpty) unawaited(map.fitAll(points, _insets));
+    if (points.isEmpty) return;
+    await map.fitAll(points, _insets);
+    if (!mounted || _map != map) return;
+    final now = _view(_data);
+    if (now != null && now.entries.isNotEmpty) await _ensureVisible(now.entries[now.index].stop);
   }
 
   void _fitAllNow() {
     final map = _map;
     final view = _view(_data);
     if (map == null || view == null) return;
-    final points = _positions(view);
-    if (points.isNotEmpty) unawaited(map.fitAll(points, _insets));
+    unawaited(_fitAll(map, view));
   }
 
   List<MapLatLng> _positions(_View view) => [
@@ -326,13 +341,16 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
           ),
           Positioned(
             top: topInset + _gap,
-            left: AppSpace.s2,
-            right: AppSpace.s2,
+            left: 0,
+            right: 0,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _TopBar(title: widget.title, onFitAll: view == null ? null : _fitAllNow),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
+                  child: _TopBar(title: widget.title, onFitAll: view == null ? null : _fitAllNow),
+                ),
                 if (data != null && _resolved) ...[
                   const SizedBox(height: _gap),
                   _DayTabs(
@@ -353,6 +371,8 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
             child: TripMapSheet(
               key: const ValueKey('trip-map-sheet'),
               height: sheetHeight,
+              // Chỉ co giãn khi đang hiện thẻ nơi: màn báo lỗi cần đủ chỗ ngay từ khung hình đầu.
+              animate: view != null && view.entries.isNotEmpty,
               child: _sheetBody(context, async, view, noLocatable, l10n.mapDayEmpty),
             ),
           ),
@@ -515,6 +535,7 @@ class _DayTabsState extends State<_DayTabs> {
       height: _tabsHeight,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
         child: Row(
           children: [
             _Tab(key: _keys[0], label: l10n.mapTabAll, selected: widget.all, onTap: widget.onAll),
@@ -546,11 +567,16 @@ class _Tab extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
-        color: selected ? AppColors.primary : AppColors.surface,
-        elevation: AppElevation.card,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        clipBehavior: Clip.antiAlias,
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: selected ? AppColors.primary : AppColors.surface),
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.fast,
+        builder: (context, color, child) => Material(
+          color: color,
+          elevation: AppElevation.card,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        ),
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(

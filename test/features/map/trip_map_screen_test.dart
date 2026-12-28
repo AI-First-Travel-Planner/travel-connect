@@ -994,4 +994,60 @@ void main() {
       expect(text.style!.color, AppColorPalette.dark.textMuted);
     });
   });
+
+  // ---- Bản vẽ Sang duyệt 28/12/2026 (journal 2026-12-28-rd-56-the-noi-anh-chuyen-dong.md) ----
+
+  group('RD-56 · thẻ gọn và chuyển động', () {
+    testWidgets('hai nút cách đáy tấm 12dp', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+      final sheet = tester.getRect(_sheet);
+      final button = tester.getRect(find.widgetWithText(AppButton, 'Chỉ đường'));
+      expect(sheet.bottom - button.bottom, closeTo(12, 0.5));
+    });
+
+    testWidgets('hàng ngày cuộn tràn tới hai mép màn', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+      final row = tester.getRect(find.ancestor(of: find.text('Tất cả'), matching: find.byType(SingleChildScrollView)).first);
+      expect(row.left, 0);
+      expect(row.right, 360);
+    });
+
+    testWidgets('canh khung xong mà thẻ nổi bị che: dời bản đồ tới nơi đang chọn', (tester) async {
+      final env = _Env();
+      await _open(tester, env, styleLoaded: false);
+      final controller = _Controller()..visible = false;
+      env.map.args!.onStyleLoaded(controller);
+      await tester.pumpAndSettle();
+      expect(controller.fitAllCalls, hasLength(1));
+      expect(controller.ensured, [env.map.args!.pins.firstWhere((p) => p.selected).position]);
+    });
+
+    testWidgets('nhấn giữ nút: thu còn 97%, thả ra về cũ', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+      final button = find.widgetWithText(AppButton, 'Chỉ đường');
+      final width = tester.getRect(button).width;
+      final gesture = await tester.startGesture(tester.getCenter(button));
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.getRect(button).width, closeTo(width * 0.97, 0.5));
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+      expect(tester.getRect(button).width, closeTo(width, 0.01));
+    });
+
+    testWidgets('chạm ghim của nơi kế: tấm dưới trượt, không nhảy', (tester) async {
+      final env = _Env();
+      await _open(tester, env);
+      env.map.args!.onPinTap(env.map.args!.pins[1].id);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final page = tester.widget<PageView>(find.byType(PageView)).controller!.page!;
+      expect(page, inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(find.text('2/4 · Lịch trình'), findsOneWidget);
+    });
+  });
 }

@@ -6,6 +6,7 @@ import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/gen/app_localizations.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../domain/trip_map.dart';
@@ -70,9 +71,12 @@ const double tripMapSheetHeaderHeight = 48;
 
 /// Khung tấm dưới: nền bo góc trên, đổ bóng nhẹ. Nội dung do màn quyết định theo trạng thái.
 class TripMapSheet extends StatelessWidget {
-  const TripMapSheet({super.key, required this.height, required this.child});
+  const TripMapSheet({super.key, required this.height, required this.child, this.animate = false});
 
   final double height;
+
+  /// Đổi [height] thì co giãn dần thay vì đổi ngay.
+  final bool animate;
   final Widget child;
 
   @override
@@ -84,7 +88,12 @@ class TripMapSheet extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
         top: false,
-        child: SizedBox(height: height, child: child),
+        child: AnimatedContainer(
+          duration: animate && !MediaQuery.disableAnimationsOf(context) ? AppMotion.base : Duration.zero,
+          curve: AppMotion.easeStandard,
+          height: height,
+          child: child,
+        ),
       ),
     );
   }
@@ -193,29 +202,35 @@ class TripMapStopPager extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, 0),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, AppSpace.s3),
           // Hai nút cao bằng nhau dù nhãn một nút xuống dòng còn nút kia không.
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: AppButton(
-                    label: l10n.mapOpenDetail,
-                    variant: AppButtonVariant.secondary,
-                    icon: AppIcons.arrowSquareOut,
-                    block: true,
-                    onPressed: onDetail,
+                  child: _PressScale(
+                    enabled: true,
+                    child: AppButton(
+                      label: l10n.mapOpenDetail,
+                      variant: AppButtonVariant.secondary,
+                      icon: AppIcons.arrowSquareOut,
+                      block: true,
+                      onPressed: onDetail,
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpace.s3),
                 Expanded(
-                  child: AppButton(
-                    label: l10n.mapDirections,
-                    variant: AppButtonVariant.secondary,
-                    icon: AppIcons.navigationArrow,
-                    block: true,
-                    onPressed: current.stop.hasPosition ? onDirections : null,
+                  child: _PressScale(
+                    enabled: current.stop.hasPosition && onDirections != null,
+                    child: AppButton(
+                      label: l10n.mapDirections,
+                      variant: AppButtonVariant.secondary,
+                      icon: AppIcons.navigationArrow,
+                      block: true,
+                      onPressed: current.stop.hasPosition ? onDirections : null,
+                    ),
                   ),
                 ),
               ],
@@ -223,6 +238,41 @@ class TripMapStopPager extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Nút thu nhẹ còn 97% khi đang nhấn. Chỉ nghe con trỏ, không giành thao tác chạm của nút.
+class _PressScale extends StatefulWidget {
+  const _PressScale({required this.enabled, required this.child});
+
+  final bool enabled;
+  final Widget child;
+
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale> {
+  bool _down = false;
+
+  void _set(bool down) {
+    if (_down != down) setState(() => _down = down);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _down && widget.enabled && !reduce ? 0.97 : 1,
+        duration: reduce ? Duration.zero : AppMotion.fast,
+        curve: AppMotion.easeStandard,
+        child: widget.child,
+      ),
     );
   }
 }
