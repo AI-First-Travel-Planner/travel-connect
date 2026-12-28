@@ -61,6 +61,9 @@ import '../shared/community/data/remote_feed_repository.dart';
 import '../shared/community/data/remote_people_repository.dart';
 import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
+import '../shared/saved/data/remote_saved_repository.dart';
+import '../shared/saved/data/saved_api.dart';
+import '../shared/saved/state/saved_controller.dart';
 import '../shared/destinations/data/destination_api.dart';
 import '../shared/destinations/data/remote_destination_catalog_repository.dart';
 import '../shared/destinations/state/destination_catalog_provider.dart';
@@ -260,6 +263,13 @@ final _communityOverrides = <Override>[
   communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
 ];
 
+/// Đã lưu (RD-36m, 36n) và lưu nơi ở RD-06 qua `travel-backend` ở mọi bản (TASK-148, community-api v0.1.3 §2.10).
+/// Hết phiên thì ra bản mới, như các cổng cộng đồng.
+final _savedOverride = savedRepositoryProvider.overrideWith((ref) {
+  ref.watch(communitySessionProvider);
+  return RemoteSavedRepository(SavedApi(ref.watch(apiClientProvider)));
+});
+
 /// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
 /// đổi một domain sang backend là sửa một dòng ở đây.
 ///
@@ -287,6 +297,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       displayNameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
+      _savedOverride,
       ..._authOverrides(identity),
     ];
 
@@ -315,6 +326,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       displayNameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
+      _savedOverride,
       ..._authOverrides(identity),
     ];
 

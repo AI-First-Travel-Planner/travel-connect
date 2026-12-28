@@ -3249,6 +3249,84 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'trước: {before}, sau: {after}'**
   String assistantChangeSemantics(String before, String after);
+
+  /// RD-06 · Nhãn trình đọc màn hình của nút tròn "+" (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu hoặc thêm vào chuyến đi'**
+  String get placeSaveFab;
+
+  /// RD-06h · Tiêu đề tấm lưu nơi (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu hoặc thêm'**
+  String get placeSaveSheetTitle;
+
+  /// RD-06h · Nhãn trình đọc màn hình của ô ghi chú (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chú cho nơi này'**
+  String get placeSaveNoteLabel;
+
+  /// RD-06h · Chữ gợi ý trong ô ghi chú (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Vì sao bạn lưu nơi này? Món nên thử, ai giới thiệu…'**
+  String get placeSaveNoteHint;
+
+  /// RD-06h · Dòng hành động khi chưa lưu hoặc đã sửa ghi chú (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu lại'**
+  String get placeSaveAction;
+
+  /// RD-06h · Dòng phụ của "Lưu lại" (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ lại để xem sau'**
+  String get placeSaveActionHint;
+
+  /// RD-06h · Dòng hành động khi nơi đã lưu (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu'**
+  String get placeSavedAction;
+
+  /// RD-06h · Dòng phụ của "Đã lưu" (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm để bỏ lưu'**
+  String get placeSavedActionHint;
+
+  /// RD-06 · Snackbar sau khi lưu nơi (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu nơi này'**
+  String get placeSavedSnack;
+
+  /// RD-06h · Thay dòng hành động khi tải danh sách đã lưu lỗi (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được trạng thái lưu.'**
+  String get placeSaveStatusFailed;
+
+  /// RD-06d · Nhãn trình đọc màn hình của dấu trang rỗng (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu {name}'**
+  String placeSaveSemantics(String name);
+
+  /// RD-36m, 36n, RD-06 · Snackbar sau khi bỏ lưu (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã bỏ lưu'**
+  String get savedRemoved;
+
+  /// RD-36m, 36n, RD-06d · Nhãn trình đọc màn hình của dấu trang đặc (TASK-148).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ lưu {name}'**
+  String savedRemoveSemantics(String name);
 }
 
 class _AppLocalizationsDelegate
