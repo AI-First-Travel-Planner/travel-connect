@@ -60,10 +60,14 @@ Ghi nhận: Sang chốt "ok gỡ hai worktree, mở PR TASK-035 và sửa journa
 
 Review: travel-spec #199 trên `f7ed254` REQUEST CHANGES (chặn: chưa nhắc bỏ dòng gỡ `FINE`, `COARSE` ở manifest); travel-connect #188 trên `5a22f5a` APPROVE, vài mục nhỏ.
 
-Ghi nhận: Sang chốt "ok sửa hết rồi push lại, chạy reviewer lần hai" → sửa TASK-035 (#199) và journal theo review; chấp nhận không review lại `a44b3a6` vì chỉ sửa chữ theo mục nhỏ của review lần bốn. Không treo thêm luật.
+Ghi nhận: Sang chốt "ok sửa hết rồi push lại, chạy reviewer lần hai" → sửa TASK-035 (#199, `c9fd0c2`) và journal theo review; chấp nhận không review lại `a44b3a6` vì chỉ sửa chữ theo mục nhỏ của review lần bốn. Không treo thêm luật.
+
+Review lần hai: #199 trên `c9fd0c2` REQUEST CHANGES, không chặn (RD-60 làm trước thì lọt dòng gỡ `ACCESS_FINE_LOCATION`); #188 trên `86c55b2` APPROVE.
+
+Ghi nhận: Sang chốt "ok sửa hết rồi push lại, chạy reviewer lần ba" → sửa TASK-035 ở `80fa71c` (RD-60 làm trước thì TASK-035 vẫn mở FINE; cờ tắt thì `check()` trả `denied`; nút RD-47 không tự bật cờ; sửa chú thích manifest), chạy review lần ba #199. Không treo thêm luật.
 
 ## Còn lại
 1. ~~ADR-AP-04, ADR-E10, CR-018 merge, ghim `specs/`~~: xong 28/12 (mục "Sau merge").
 2. Bình xem CR-018 phần contract; sau đó PR sửa `rd-60-kham-pha.md`, `community-api.md` v0.1.4, `trip-api.md` v0.3, mở issue travel-backend.
 3. Phiếu triển khai cỡ L (`/task-write` → `/task-review`). Có thể làm bằng mock khi contract đã ghim (rule 09).
-4. PR travel-spec #199 (TASK-035 §11, ADR-AP-04): chờ review lần hai, merge; sau đó ghim `specs/`. Nhận TASK-035 trước RD-60 thì sửa phiếu theo §11, nâng cỡ L, chạy lại `/task-review`.
+4. PR travel-spec #199 (TASK-035 §11, ADR-AP-04): chờ review lần ba, merge; sau đó ghim `specs/`. Nhận TASK-035 trước RD-60 thì sửa phiếu theo §11, nâng cỡ L, chạy lại `/task-review`.
