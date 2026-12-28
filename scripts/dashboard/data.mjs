@@ -17,7 +17,7 @@ export const SCREENS = [
   ["Chuyến đi","RD-58","Di chuyển giữa hai nơi","F-31, 32","no","Một phần","TASK-030; đổi phương tiện chưa có route"],
   ["Chuyến đi","RD-18","Thêm vào lịch","F-27, 30","part","Một phần","Nhập tay chờ B-20; ghim vị trí TASK-107"],
   ["Chuyến đi","RD-19","Tour","F-36","no","Chưa","Chờ backend domain tour"],
-  ["Chuyến đi","RD-56","Bản đồ chuyến đi","F-35","part","Có","TASK-143 (giao diện OnDetour, chế độ tối), TASK-087 chưa code; kiểm trên máy thật, Data safety chờ B-26"],
+  ["Chuyến đi","RD-56","Bản đồ chuyến đi","F-35","part","Có","Thẻ nổi gọn, dải ảnh, chuyển động, địa chỉ thật (TASK-143, 145, 147, #184); TASK-087 chưa code; kiểm trên máy thật, Data safety chờ B-26"],
   ["Chuyến đi","RD-66","Hôm nay trên đường","F-52, 53","no","Chưa","Chờ backend domain ontrip"],
   ["Chuyến đi","RD-13","Đi cùng nhau","F-45, 46, 47","no","Chưa","Chờ backend domain collab"],
   ["Chuyến đi","RD-22","Chi tiêu","F-54, 55, 56","mock","Chưa","Mới có bản rút gọn; chờ domain expense"],
@@ -161,7 +161,7 @@ export const JOBS = [
   {"id":"J20","lane":"write","rank":16,"t":"Đóng góp địa điểm, UI trên dữ liệu mẫu","rd":"RD-42","f":"F-74","task":"","tst":"Chưa có phiếu","size":"L","rt":[],"d":"Kế hoạch 27/12: 2 phiếu, số dự kiến 131, 132. Cần bản đồ."},
   {"id":"J21","lane":"write","rank":17,"t":"Bản đồ khám phá, UI trên dữ liệu mẫu","rd":"RD-02","f":"F-66","task":"","tst":"Chưa có phiếu","size":"L","rt":[],"d":"Kế hoạch 27/12: 2 phiếu, số dự kiến 133, 134. Cần bản đồ. Lớp Tham quan, Ăn uống dùng được route tìm nơi của staging."},
   {"id":"J22","lane":"ready","rank":18,"t":"Trò chuyện, UI trên dữ liệu mẫu","rd":"RD-03","f":"F-72, 73","task":"TASK-135","tst":"Đã viết phiếu","size":"L","rt":[],"d":"Chain 3 phiếu CH-135-tro-chuyen: TASK-135 đã viết phiếu (danh sách, tìm, nhắn tin mới); 136, 137 chưa viết. Staging chưa có route trò chuyện (B-27). Gửi thật cần WebSocket (ADR-AP)."},
-  {"id":"J11","lane":"build","t":"Bản đồ chuyến đi","rd":"RD-56, 15","f":"F-35","task":"TASK-031, TASK-086, TASK-143, TASK-087, TASK-145, TASK-146, TASK-147","tst":"Đã viết phiếu","must":1,"rt":["GET routing/trips/{tripId}/itinerary/map"],"d":"Ghim Vietmap, dựng seam lib/core/map/ (TASK-031) rồi mới làm 086, 143 (giao diện OnDetour, chế độ tối), 087. Tấm dưới RD-56: dải ảnh của nơi (TASK-145), địa chỉ thật (TASK-147), che URL ảnh ký trong nhật ký gỡ lỗi (TASK-146)."},
+  {"id":"J11","lane":"build","t":"Bản đồ chuyến đi","rd":"RD-56, 15","f":"F-35","task":"TASK-087","tst":"Đã viết phiếu","must":1,"rt":["GET routing/trips/{tripId}/itinerary/map"],"d":"Còn danh sách chặng và nơi không định vị được (TASK-087). Đã vào main: TASK-031, 086, 143, 145, 146, 147 (#184)."},
   {"id":"J14","lane":"ready","rank":22,"t":"Tải ảnh lên (lõi dùng chung)","rd":"RD-36, 50, 11","f":"F-87","task":"TASK-151","tst":"Đã viết phiếu","size":"L","rt":["POST media/uploads","POST media/uploads/{mediaId}/complete","GET media/{mediaId}","DELETE media/{mediaId}"],"d":"ADR-AP-03 (Sang chốt 28/12): image_picker + flutter_image_compress. Chỉ lõi, chưa màn nào gắn mediaId (staging chưa có). Đụng redactor với TASK-146."},
   {"id":"J15","lane":"ready","rank":21,"t":"Thông báo đẩy: đăng ký thiết bị, chạm mở, banner","rd":"RD-05","f":"F-77","task":"TASK-153, TASK-154, TASK-152","tst":"Đã viết phiếu","size":"L","rt":["PUT notification/devices/{deviceId}","DELETE notification/devices/{deviceId}"],"d":"ADR-E12 Accepted, ADR-AP-02 (Sang chốt 28/12). TASK-152 banner chờ CR-017 ký."},
   {"id":"J26","lane":"build","t":"Tab nơi đang ở theo vị trí","rd":"RD-60","f":"F-61","task":"","tst":"Cần viết phiếu","size":"L","rt":["GET community/feed"],"d":"ADR-AP-04 vị trí đã duyệt 28/12 (geolocator, chung seam TASK-035). Chờ Backend tab=nearby và tên nơi (B-29). Tab đang ghi cố định Đà Nẵng."},
@@ -193,7 +193,7 @@ export const WAIT = [
   {"t":"search","k":"domain","rd":"RD-04","f":"F-65","b":"","iss":"","d":""},
   {"t":"event","k":"domain","rd":"RD-25","f":"F-67","b":"","iss":"","d":""},
   {"t":"discover-map","k":"domain","rd":"RD-02","f":"F-66","b":"","iss":"","d":""},
-  {"t":"checkin","k":"domain","rd":"RD-50","f":"F-62","b":"","iss":"","d":""}
+  {"t":"checkin","k":"domain","rd":"RD-50","f":"F-62","b":"B-32","iss":"","d":"Menu nút giữa đang ghi \"Sắp có\" cho Check-in (RD-50), Thêm chi tiêu (RD-22), Tham gia chuyến đi (RD-13)."}
 ];
 
 export const QUESTIONS = [
