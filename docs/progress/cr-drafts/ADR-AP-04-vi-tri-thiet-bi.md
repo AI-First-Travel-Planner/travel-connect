@@ -13,7 +13,7 @@
 
 ## Quyết định
 1. **Dùng chung `geolocator` `14.2.0` và một seam với TASK-035** (Sang chốt 28/12): `lib/core/location/geolocator_location_service.dart` là file duy nhất import package (rule 03 luật 4). Phiếu nào làm trước thì tạo seam, phiếu sau dùng lại. Không thêm `permission_handler`. MIT, Baseflow bảo trì, Flutter Favorite.
-2. **RD-60 chỉ cần vị trí gần đúng**: đọc với độ chính xác thấp, đủ cho bán kính 15 km. Manifest: `ACCESS_COARSE_LOCATION` khi phiếu RD-60 lên; `ACCESS_FINE_LOCATION` chỉ thêm khi TASK-035 lên (RD-66 giữ "Gần bạn" chính xác). Không bao giờ có `ACCESS_BACKGROUND_LOCATION` (gỡ bằng `tools:node="remove"` như TASK-035).
+2. **RD-60 chỉ cần vị trí gần đúng**: đọc với độ chính xác thấp, đủ cho bán kính 15 km. Manifest: `ACCESS_COARSE_LOCATION` khi phiếu đầu tiên dùng vị trí lên (RD-60, hoặc TASK-035 nếu lên trước); `ACCESS_FINE_LOCATION` chỉ thêm khi TASK-035 lên (RD-66 giữ "Gần bạn" chính xác). Không bao giờ có `ACCESS_BACKGROUND_LOCATION` (gỡ bằng `tools:node="remove"` như TASK-035).
 3. **Chỉ xin quyền khi bấm** (NFR-06; tab mở bằng vuốt ngang nên không tính là bấm):
 
 | Tình trạng | Tab đầu |
@@ -40,7 +40,7 @@
 **Dự phòng (không phải phương án bỏ):** lọc theo thành phố bằng `destinationId` khi không có vị trí (mục 6).
 
 ## Hệ quả
-- **ADR-E10**: sửa bước kiểm manifest, cho phép `ACCESS_COARSE_LOCATION` (phiếu RD-60) và `ACCESS_FINE_LOCATION` (TASK-035); vẫn fail nếu có `ACCESS_BACKGROUND_LOCATION`, `FOREGROUND_SERVICE_LOCATION` hoặc service `com.baseflow.geolocator.GeolocatorLocationService` của plugin (không phải lớp Dart cùng tên của seam). Cùng PR travel-spec #188.
+- **ADR-E10**: sửa bước kiểm manifest, cho phép `ACCESS_COARSE_LOCATION` (phiếu đầu tiên dùng vị trí, RD-60 hoặc TASK-035) và `ACCESS_FINE_LOCATION` (TASK-035); vẫn fail nếu có `ACCESS_BACKGROUND_LOCATION`, `FOREGROUND_SERVICE_LOCATION` hoặc service `com.baseflow.geolocator.GeolocatorLocationService` của plugin (không phải lớp Dart cùng tên của seam). Cùng PR travel-spec #188.
 - **File app phải sửa ở phiếu đầu tiên dùng vị trí (RD-60 hoặc TASK-035)**: `android/app/src/main/AndroidManifest.xml:10` bỏ dòng gỡ `ACCESS_COARSE_LOCATION`, thêm `<service android:name="com.baseflow.geolocator.GeolocatorLocationService" tools:node="remove" />` (Sang chốt 28/12); `scripts/ci/check-android.sh:14` thêm `ACCESS_COARSE_LOCATION` vào danh sách cho phép và fail nếu service trên còn trong manifest gộp.
 - **Data safety**: "Vị trí gần đúng" (RD-60), thêm "Vị trí chính xác" khi TASK-035 lên · có thu · không chia sẻ (đúng cho RD-60; TASK-035 có thể đổi thành chia sẻ với bên cung cấp tuyến đường, `TASK-035.md:149`) · không bắt buộc (người dùng tự bật) · mục đích "Chức năng ứng dụng" · chỉ khi app đang mở · "xử lý tạm thời" vì Backend không lưu toạ độ (NFR-02, handoff mục 4). Sửa `RELEASE-GOOGLE-PLAY.md` cùng phiếu.
 - **Manifest gộp**: `geolocator_android` kéo `play-services-location`, và có thể khai sẵn service `com.baseflow.geolocator.GeolocatorLocationService` kiểu `foregroundServiceType="location"` (chưa kiểm, máy chưa có pub cache). App luôn gỡ service này (dòng trên); phiếu soi manifest gộp bằng `bash scripts/ci/check-android.sh devDebug` để xác nhận.
