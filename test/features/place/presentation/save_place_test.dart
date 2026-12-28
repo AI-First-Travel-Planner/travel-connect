@@ -207,6 +207,53 @@ void main() {
       expect(find.text(_vi.placeSaveSheetTitle), findsOneWidget);
     });
 
+    testWidgets('review B1 · danh sách đã lưu tải xong sau khi đã gõ: giữ chữ đã gõ', (tester) async {
+      final repo = FakeSavedRepository(places: [savedPlace('p1', note: 'Ghi chú cũ')])..placesGate = Completer<void>();
+      await _pump(tester, repo, settle: false);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.tap(find.byIcon(AppIcons.plus));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      await tester.enterText(_note, 'Minh Anh giới thiệu');
+      repo.placesGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(_noteText(tester), 'Minh Anh giới thiệu');
+    });
+
+    testWidgets('review B1 · trạng thái lưu tải lỗi, gõ rồi "Thử lại": giữ chữ đã gõ', (tester) async {
+      final repo = FakeSavedRepository(places: [savedPlace('p1', note: 'Ghi chú cũ')])
+        ..placesFailure = const ServerFailure();
+      await _pump(tester, repo);
+      await _openSheet(tester);
+
+      await tester.enterText(_note, 'Minh Anh giới thiệu');
+      await _tap(tester, find.text(_vi.stateRetry));
+
+      expect(_noteText(tester), 'Minh Anh giới thiệu');
+    });
+
+    testWidgets('review nit · lỗi 422 dưới ô mất khi sửa chữ', (tester) async {
+      final repo = FakeSavedRepository()
+        ..saveFailure = const ApiFailure(
+          code: 'COMMON_VALIDATION_FAILED',
+          fieldErrors: [FieldError(field: 'note', code: 'too_long', messageVi: 'Ghi chú tối đa 200 ký tự.')],
+        );
+      await _pump(tester, repo);
+      await _openSheet(tester);
+      await tester.enterText(_note, 'Quá dài');
+      await _tap(tester, find.text(_vi.placeSaveAction));
+
+      await tester.enterText(_note, 'Ngắn');
+      await tester.pump();
+
+      expect(find.text('Ghi chú tối đa 200 ký tự.'), findsNothing);
+    });
+
     testWidgets('TC-T148-18 · trạng thái lưu tải lỗi: báo và "Thử lại", không có "Lưu lại"', (tester) async {
       final repo = FakeSavedRepository()..placesFailure = const ServerFailure();
       await _pump(tester, repo);

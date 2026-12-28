@@ -1,5 +1,7 @@
 // TASK-148 · TC-T148-6 đến 14, 22 (thẻ Địa điểm), 23, 24 và AC-T148-1, 2, 5, 7: màn Đã lưu RD-36m, 36n.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +13,7 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
+import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/profile/presentation/saved_screen.dart';
 
@@ -134,6 +137,21 @@ void main() {
       expect(find.text(_vi.communityActionFailed), findsOneWidget);
     });
 
+    testWidgets('review N1 · Hoàn tác đang gửi: dấu trang của dòng đó khoá tới khi xong', (tester) async {
+      final repo = FakeSavedRepository(places: [savedPlace('p1', note: 'A')]);
+      await _pump(tester, repo);
+      await _tap(tester, _filledBookmark);
+      repo.gate = Completer<void>();
+
+      await _tap(tester, find.text(_vi.communityUndo));
+      AppIconButton button() => tester.widget<AppIconButton>(find.widgetWithIcon(AppIconButton, AppIcons.bookmarkSimpleFill));
+      expect(button().onPressed, isNull);
+
+      repo.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(button().onPressed, isNotNull);
+    });
+
     testWidgets('TC-T148-22 · cỡ chữ 130%: thẻ Địa điểm không tràn', (tester) async {
       await _pump(
         tester,
@@ -178,6 +196,18 @@ void main() {
       await _tap(tester, find.text(_vi.communityUndo));
       expect(container.read(communityInteractionsProvider).saves['t1'], isTrue);
       expect(find.text('Hội An'), findsOneWidget);
+    });
+
+    testWidgets('review N3 · cỡ chữ 130%: lưới Lịch trình không tràn', (tester) async {
+      final repo = FakeSavedRepository(trips: [
+        savedTrip('t1', destinations: ['Thành phố Hồ Chí Minh', 'Bà Rịa - Vũng Tàu', 'Phan Thiết'], author: 'Nguyễn Thị Thu Hà Phương'),
+        savedTrip('t2'),
+      ], tripTotal: 2);
+      await _pump(tester, repo, scale: 1.3);
+
+      await _tap(tester, find.text('${L10n.savedPlans} 2'));
+
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('TC-T148-23 · máy chủ trả rỗng: "Chưa lưu lịch trình nào", nút "Mở Khám phá"', (tester) async {
