@@ -255,6 +255,10 @@
   "@tripsManage": {
     "description": "RD-11 · Quản lý chuyến đi"
   },
+  "tripsShare": "Chia sẻ chuyến đi",
+  "@tripsShare": {
+    "description": "RD-11 · dòng menu mở tấm Chia sẻ chuyến đi (RD-14, TASK-049)"
+  },
 
   "authVerificationResentTo": "Đã gửi lại email xác minh tới {email}.",
   "@authVerificationResentTo": {

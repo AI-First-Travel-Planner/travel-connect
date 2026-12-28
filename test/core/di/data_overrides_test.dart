@@ -18,6 +18,8 @@ import 'package:travel_connect/features/itinerary/data/itinerary_repository_prov
 import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary_options/data/remote_planner_repository.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
+import 'package:travel_connect/features/share/data/remote_trip_share_repository.dart';
+import 'package:travel_connect/features/share/state/trip_share_controller.dart';
 import 'package:travel_connect/features/trip_create/data/remote_destination_order_repository.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
@@ -202,6 +204,23 @@ void main() {
   });
 
   _itinerarySuite();
+
+  // TASK-049 · TC-11: chia sẻ chuyến nối backend ở cả hai bản, không có bản giả trong `lib/`.
+  group('TC-11 (TASK-049) · chia sẻ chuyến nối backend', () {
+    test('cả hai bản gắn RemoteTripShareRepository', () {
+      for (final overrides in [devOverrides, remoteOverrides]) {
+        final container = ProviderContainer(overrides: overrides);
+        addTearDown(container.dispose);
+        expect(container.read(tripShareRepositoryProvider), isA<RemoteTripShareRepository>());
+      }
+    });
+
+    test('provider chia sẻ không override thì ném UnimplementedError', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      expect(() => container.read(tripShareRepositoryProvider), throwsA(_unimplemented));
+    });
+  });
 
   group('TC-08 · app dưới ProviderScope', () {
     testWidgets('Trang chủ hiện y như trước khi đã hướng dẫn và đã đăng nhập', (tester) async {

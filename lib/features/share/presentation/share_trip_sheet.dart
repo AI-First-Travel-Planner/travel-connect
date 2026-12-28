@@ -1,0 +1,450 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_overlay.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/export/file_export_service.dart';
+import '../../../core/format/date_time_format.dart';
+import '../../../core/l10n/l10n_context.dart';
+import '../../../core/l10n/strings.dart';
+import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
+import '../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/state_view.dart';
+import '../domain/trip_share.dart';
+import '../state/trip_share_controller.dart';
+
+/// Kết quả đóng tấm mà màn mở cần xử lý.
+enum ShareSheetExit {
+  /// Máy chủ trả `404 TRIP_NOT_FOUND`: chuyến không còn hoặc không phải của mình.
+  tripGone,
+}
+
+/// Mở tấm "Chia sẻ chuyến đi" (RD-14) cho một chuyến mình làm chủ.
+Future<ShareSheetExit?> showShareTripSheet(BuildContext context, TripSummary trip) =>
+    _showFramedSheet<ShareSheetExit>(context, (_) => ShareTripSheet(trip: trip));
+
+/// Không dùng `showAppSheet`: tấm cần `ScaffoldMessenger` riêng để snackbar (kèm Hoàn tác) hiện trên tấm,
+/// không nằm ở màn dưới sau lớp mờ.
+Future<T?> _showFramedSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: AppOverlay.transparent,
+  elevation: 0,
+  builder: (sheetContext) => _SheetFrame(child: builder(sheetContext)),
+);
+
+class _SheetFrame extends StatelessWidget {
+  const _SheetFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ScaffoldMessenger(
+    child: Scaffold(
+      backgroundColor: AppOverlay.transparent,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Material(
+              color: AppColors.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+              clipBehavior: Clip.antiAlias,
+              child: SafeArea(top: false, child: SingleChildScrollView(child: child)),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _SheetHeader extends StatelessWidget {
+  const _SheetHeader({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, AppSpace.s3, AppSpace.s2, AppSpace.s1),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(title, style: AppTypography.titleMd),
+              Text(subtitle, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: L10n.close,
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.close),
+        ),
+      ],
+    ),
+  );
+}
+
+void _snack(BuildContext context, String message, {SnackBarAction? action}) {
+  final messenger = ScaffoldMessenger.of(context);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message), action: action, persist: false));
+}
+
+/// Câu cho lỗi ghi (§7): mất mạng, câu của máy chủ cho mã có hướng dẫn riêng, còn lại câu chung.
+String _failureText(BuildContext context, Failure failure) => switch (failure) {
+  OfflineFailure() => context.l10n.stateOfflineMessage,
+  ApiFailure(
+    code: 'COMMON_IDEMPOTENCY_IN_PROGRESS' || 'COMMON_RATE_LIMITED' || 'COMMUNITY_SHARE_PRIVATE',
+    :final displayMessage?,
+  ) =>
+    displayMessage,
+  _ => context.l10n.stateErrorMessage,
+};
+
+/// Tấm "Chia sẻ chuyến đi": RD-14, RD-14b, RD-14g, trạng thái cờ tắt (TASK-049 §4).
+class ShareTripSheet extends ConsumerWidget {
+  const ShareTripSheet({super.key, required this.trip});
+
+  final TripSummary trip;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = tripShareControllerProvider(trip.id);
+    ref.listen(provider, (_, next) {
+      if (next case AsyncError(error: ApiFailure(code: 'TRIP_NOT_FOUND'))) {
+        Navigator.of(context).pop(ShareSheetExit.tripGone);
+      }
+    });
+    final value = ref.watch(provider);
+    final Widget body;
+    if (value.hasValue) {
+      body = _ShareBody(trip: trip, state: value.requireValue);
+    } else if (value.hasError) {
+      body = SizedBox(height: 320, child: StateView.failure(value.error!, onRetry: () => ref.invalidate(provider)));
+    } else {
+      body = const SizedBox(height: 320, child: StateView.loading());
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SheetHeader(title: L10n.shareTitle, subtitle: L10n.mePrivacyTitle),
+        body,
+      ],
+    );
+  }
+}
+
+class _ShareBody extends ConsumerWidget {
+  const _ShareBody({required this.trip, required this.state});
+
+  final TripSummary trip;
+  final TripShareState state;
+
+  static const _levels = [
+    (ShareLevel.private, Icons.lock_outline, L10n.mePrivate, L10n.mePrivacyMeHint),
+    (ShareLevel.link, Icons.link, L10n.meLinkOnly, L10n.mePrivacyLinkHint),
+    (ShareLevel.public, Icons.public, L10n.mePublic, L10n.mePrivacyAllHint),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(shareLevelsEnabledProvider);
+    final share = state.share;
+    final current = share.level;
+    final noSchedule = trip.scheduleStatus == ScheduleStatus.none || state.notShareable;
+    final linkTools = enabled && share.levelKnown && current != ShareLevel.private;
+    final url = share.linkUrl;
+
+    bool canPick(ShareLevel level) {
+      if (state.writing || !share.levelKnown || level == current) return false;
+      if (!enabled) return level == ShareLevel.private;
+      return switch (level) {
+        ShareLevel.private => true,
+        // Từ Công khai về Chỉ link là gỡ bài (TASK-050).
+        ShareLevel.link => !noSchedule && current != ShareLevel.public,
+        // Đăng lên Khám phá là việc của TASK-050.
+        ShareLevel.public => false,
+      };
+    }
+
+    String? lockReason(ShareLevel level) {
+      if (!enabled && level != ShareLevel.private) return L10n.shareLevelHidden;
+      if (noSchedule && level != ShareLevel.private) return L10n.shareNoSchedule;
+      return null;
+    }
+
+    final hint = _levels.firstWhere((l) => l.$1 == current).$4;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (level, icon, title, _) in _levels)
+            if (enabled || level == ShareLevel.private || level == current)
+              _LevelOption(
+                level: level,
+                icon: icon,
+                title: title,
+                selected: level == current,
+                sending: state.sendingLevel == level,
+                lockReason: level == current ? null : lockReason(level),
+                onTap: canPick(level) ? () => _pick(context, ref, level) : null,
+              ),
+          const SizedBox(height: AppSpace.s2),
+          Text(hint, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+          if (!share.levelKnown) ...[
+            const SizedBox(height: AppSpace.s2),
+            Text(context.l10n.stateErrorMessage, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
+          ],
+          if (noSchedule && current == ShareLevel.private) ...[
+            const SizedBox(height: AppSpace.s2),
+            Text(L10n.shareNoSchedule, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+          ],
+          if (linkTools) ...[
+            const SizedBox(height: AppSpace.s2),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(L10n.shareViewerRow),
+              subtitle: Text(L10n.shareViewerParts(dates: state.showDates, cost: state.showCost)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _showFramedSheet<void>(context, (_) => _ViewerSheet(trip: trip)),
+            ),
+            if (url != null) ...[
+              Text(url, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+              const SizedBox(height: AppSpace.s3),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppButton(
+                      label: L10n.shareCopyLink,
+                      variant: AppButtonVariant.secondary,
+                      block: true,
+                      onPressed: () => _copy(context, url),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.s3),
+                  Expanded(
+                    child: AppButton(label: L10n.shareSendLink, block: true, onPressed: () => _send(context, ref, url)),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: AppSpace.s2),
+            AppButton(
+              label: L10n.shareRotateLink,
+              variant: AppButtonVariant.text,
+              onPressed: state.writing ? null : () => _rotate(context, ref),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  TripShareController _controller(WidgetRef ref) => ref.read(tripShareControllerProvider(trip.id).notifier);
+
+  Future<void> _pick(BuildContext context, WidgetRef ref, ShareLevel level) async {
+    final previous = state.share;
+    final undoable = ref.read(shareLevelsEnabledProvider) && previous.levelKnown && previous.level != ShareLevel.public;
+    final result = await _controller(ref).setLevel(level);
+    if (result == null || !context.mounted) return;
+    switch (result) {
+      case Ok():
+        final message = level == ShareLevel.private ? L10n.shareLinkGone : L10n.shareLinkOn;
+        _snack(
+          context,
+          message,
+          action: undoable
+              ? SnackBarAction(label: L10n.undo, onPressed: () => _restore(context, ref, previous))
+              : null,
+        );
+      case Err(failure: ApiFailure(code: 'TRIP_NOT_FOUND')):
+        Navigator.of(context).pop(ShareSheetExit.tripGone);
+      case Err(failure: ApiFailure(code: 'COMMUNITY_TRIP_NOT_SHAREABLE')):
+        // Tấm tự chuyển sang RD-14g theo state.
+        break;
+      case Err(:final failure):
+        _snack(context, _failureText(context, failure));
+    }
+  }
+
+  Future<void> _restore(BuildContext context, WidgetRef ref, TripShare previous) async {
+    final result = await _controller(ref).restore(previous);
+    if (result case Err(:final failure) when context.mounted) _snack(context, _failureText(context, failure));
+  }
+
+  Future<void> _copy(BuildContext context, String url) async {
+    await Clipboard.setData(ClipboardData(text: url));
+    if (context.mounted) _snack(context, L10n.shareLinkCopied);
+  }
+
+  Future<void> _send(BuildContext context, WidgetRef ref, String url) async {
+    final result = await ref.read(textShareServiceProvider).shareText(url, subject: trip.title);
+    if (result is Err && context.mounted) _snack(context, context.l10n.stateErrorMessage);
+  }
+
+  Future<void> _rotate(BuildContext context, WidgetRef ref) async {
+    final result = await _controller(ref).rotateLink();
+    if (result == null || !context.mounted) return;
+    switch (result) {
+      case Ok():
+        _snack(context, L10n.shareLinkGone);
+      case Err(failure: ApiFailure(code: 'TRIP_NOT_FOUND')):
+        Navigator.of(context).pop(ShareSheetExit.tripGone);
+      case Err(:final failure):
+        _snack(context, _failureText(context, failure));
+    }
+  }
+}
+
+class _LevelOption extends StatelessWidget {
+  const _LevelOption({
+    required this.level,
+    required this.icon,
+    required this.title,
+    required this.selected,
+    required this.sending,
+    required this.lockReason,
+    required this.onTap,
+  });
+
+  final ShareLevel level;
+  final IconData icon;
+  final String title;
+  final bool selected;
+  final bool sending;
+  final String? lockReason;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dimmed = onTap == null && !selected;
+    return Semantics(
+      key: ValueKey('share-level-${level.name}-semantics'),
+      selected: selected,
+      button: true,
+      enabled: onTap != null,
+      hint: lockReason,
+      child: InkWell(
+        key: ValueKey('share-level-${level.name}'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
+                  child: Icon(icon, color: dimmed ? AppColors.textMuted : AppColors.primary),
+                ),
+                const SizedBox(width: AppSpace.s3),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: AppTypography.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: dimmed ? AppColors.textMuted : AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+                if (sending)
+                  const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                else if (selected)
+                  Icon(Icons.check_circle, color: AppColors.primary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tấm "Người xem thấy gì?" (RD-14c). Dùng chung state với tấm Chia sẻ đang mở bên dưới.
+class _ViewerSheet extends ConsumerWidget {
+  const _ViewerSheet({required this.trip});
+
+  final TripSummary trip;
+
+  /// Khoảng ngày khi chuyến đã qua, còn lại lời nhắc nên tắt (page spec RD-14c).
+  String _datesHint() {
+    final start = trip.startDate;
+    final end = trip.endDate;
+    final today = vietnamTime().toIso8601String().substring(0, 10);
+    if (start == null || end == null || end.compareTo(today) >= 0) return L10n.shareDatesUpcomingHint;
+    try {
+      return '${formatCalendarDate(start)} – ${formatCalendarDate(end)}';
+    } on FormatException {
+      return L10n.shareDatesUpcomingHint;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = tripShareControllerProvider(trip.id);
+    final state = ref.watch(provider).value;
+    if (state == null) return const SizedBox.shrink();
+    final controller = ref.read(provider.notifier);
+
+    Future<void> toggle(Future<Failure?> pending) async {
+      final failure = await pending;
+      if (failure != null && context.mounted) _snack(context, _failureText(context, failure));
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SheetHeader(title: L10n.shareViewerTitle, subtitle: L10n.shareViewerSubtitle),
+        SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          title: const Text(L10n.shareDates),
+          subtitle: Text(_datesHint()),
+          value: state.showDates,
+          onChanged: (v) => toggle(controller.setShowDates(v)),
+        ),
+        // Dòng phụ chi phí để trống: RD-11 chưa có số tiền của chuyến, không hiện 0 (§11 A5).
+        SwitchListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+          title: const Text(L10n.shareCost),
+          value: state.showCost,
+          onChanged: (v) => toggle(controller.setShowCost(v)),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, AppSpace.s2, 20, AppSpace.s3),
+          child: Text(L10n.shareNeverShown, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: AppButton(label: L10n.done, block: true, onPressed: () => Navigator.of(context).pop()),
+        ),
+      ],
+    );
+  }
+}

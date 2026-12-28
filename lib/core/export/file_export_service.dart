@@ -14,6 +14,29 @@ import '../result/result.dart';
 
 final fileExportServiceProvider = Provider<FileExportService>((_) => const FileExportService());
 
+/// Gửi một đoạn chữ (link chia sẻ chuyến RD-14, mã mời RD-13) qua bảng chia sẻ của điện thoại.
+/// Dùng chung với TASK-037; test thay [textShareServiceProvider] bằng bản giả.
+abstract class TextShareService {
+  /// `Ok` nghĩa là bảng đã mở, không phải chữ đã được gửi. Lỗi plugin trả `Err`, không throw.
+  Future<Result<void>> shareText(String text, {String? subject});
+}
+
+class DeviceTextShareService implements TextShareService {
+  const DeviceTextShareService();
+
+  @override
+  Future<Result<void>> shareText(String text, {String? subject}) async {
+    try {
+      await SharePlus.instance.share(ShareParams(text: text, subject: subject));
+      return const Ok(null);
+    } on Exception {
+      return const Err(UnsupportedFailure());
+    }
+  }
+}
+
+final textShareServiceProvider = Provider<TextShareService>((_) => const DeviceTextShareService());
+
 sealed class SaveOutcome {
   const SaveOutcome();
 }

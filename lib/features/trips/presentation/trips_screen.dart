@@ -14,6 +14,7 @@ import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
 import '../../profile/presentation/offline_screen.dart';
+import '../../share/presentation/share_trip_sheet.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +30,9 @@ import '../../../core/widgets/async_state_view.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../state/trip_deletion_controller.dart';
 import 'reopen_options_screen.dart';
+
+/// Dòng được chọn trong menu ba chấm của một chuyến.
+enum _TripMenuAction { manage, share, deleteOrLeave }
 
 class TripsScreen extends ConsumerStatefulWidget {
   const TripsScreen({super.key, this.today});
@@ -186,7 +190,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
 
   Future<void> _menu(TripSummary row) async {
     final l = context.l10n;
-    final edit = await showModalBottomSheet<bool>(
+    final action = await showModalBottomSheet<_TripMenuAction>(
       context: context,
       useSafeArea: true,
       builder: (ctx) => Column(
@@ -196,7 +200,14 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
             ListTile(
               leading: const Icon(Icons.tune),
               title: Text(l.tripsManage),
-              onTap: () => Navigator.pop(ctx, true),
+              onTap: () => Navigator.pop(ctx, _TripMenuAction.manage),
+            ),
+          // Chủ chuyến luôn có dòng này, kể cả khi cờ mức chia sẻ tắt, để luôn có lối về Riêng tư (TASK-049).
+          if (row.canDelete)
+            ListTile(
+              leading: const Icon(Icons.ios_share),
+              title: Text(l.tripsShare),
+              onTap: () => Navigator.pop(ctx, _TripMenuAction.share),
             ),
           ListTile(
             leading: Icon(row.canDelete ? Icons.delete_outline : Icons.logout, color: AppColors.error),
@@ -204,15 +215,22 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
               row.canDelete ? l.tripsDeleteAction : l.tripsLeaveAction,
               style: TextStyle(color: AppColors.error),
             ),
-            onTap: () => Navigator.pop(ctx, false),
+            onTap: () => Navigator.pop(ctx, _TripMenuAction.deleteOrLeave),
           ),
         ],
       ),
     );
-    if (!mounted || edit == null) return;
-    if (edit) {
+    if (!mounted || action == null) return;
+    if (action == _TripMenuAction.manage) {
       // Sửa theo `id` trên máy chủ: chuyến đọc lại sau khi mở app không có bản trong AppState (TASK-026).
       await _push(TripInfoScreen.server(tripId: row.id));
+      return;
+    }
+    if (action == _TripMenuAction.share) {
+      final exit = await showShareTripSheet(context, row);
+      if (!mounted || exit != ShareSheetExit.tripGone) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.tripNotFound)));
+      ref.invalidate(tripListControllerProvider(source));
       return;
     }
     if (!row.canDelete) {

@@ -1,0 +1,186 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/uuid_v7.dart';
+import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
+import '../domain/trip_share.dart';
+
+/// Cờ mở mức "Chỉ link", "Công khai" (`community-api.md` §1.3). Mặc định tắt; `config/staging.json` bật cho bản dev
+/// và staging. Bản prod không truyền nên tắt tới khi đủ điều kiện §1.3. Đọc đúng chỗ này (TASK-049 §5).
+final shareLevelsEnabledProvider = Provider<bool>((ref) => const bool.fromEnvironment('SHARE_LEVELS_ENABLED'));
+
+/// Nguồn chia sẻ chuyến; `lib/core/di/data_overrides.dart` gắn bản nối backend, test gắn bản giả.
+final tripShareRepositoryProvider = Provider<TripShareRepository>(
+  (ref) => throw UnimplementedError('tripShareRepositoryProvider chưa được override'),
+);
+
+class TripShareState {
+  const TripShareState({
+    required this.share,
+    required this.showDates,
+    required this.showCost,
+    this.writing = false,
+    this.sendingLevel,
+    this.notShareable = false,
+  });
+
+  /// Trạng thái máy chủ đã xác nhận.
+  final TripShare share;
+
+  /// Vị trí hai công tắc; khác [share] khi đang chờ máy chủ ghi.
+  final bool showDates;
+  final bool showCost;
+
+  /// Đang có một PUT/POST chạy: khoá đổi mức, đổi link.
+  final bool writing;
+
+  /// Mức đang gửi, để nút đó có vòng chờ.
+  final ShareLevel? sendingLevel;
+
+  /// Máy chủ trả `409 COMMUNITY_TRIP_NOT_SHAREABLE`: chuyến chưa có lịch trình (RD-14g).
+  final bool notShareable;
+
+  TripShareState copyWith({
+    TripShare? share,
+    bool? showDates,
+    bool? showCost,
+    bool? writing,
+    ShareLevel? Function()? sendingLevel,
+    bool? notShareable,
+  }) => TripShareState(
+    share: share ?? this.share,
+    showDates: showDates ?? this.showDates,
+    showCost: showCost ?? this.showCost,
+    writing: writing ?? this.writing,
+    sendingLevel: sendingLevel == null ? this.sendingLevel : sendingLevel(),
+    notShareable: notShareable ?? this.notShareable,
+  );
+}
+
+/// Chia sẻ của một chuyến. `autoDispose` theo `tripId`: chỉ sống khi tấm còn mở, nên đóng tấm (kể cả do đăng xuất)
+/// là bỏ state; mở lại đọc máy chủ mới (§6 "Đổi phiên"). Lỗi hiện kèm Thử lại nên không để Riverpod tự thử lại.
+final tripShareControllerProvider = AsyncNotifierProvider.autoDispose
+    .family<TripShareController, TripShareState, String>(TripShareController.new, retry: (_, _) => null);
+
+class TripShareController extends AsyncNotifier<TripShareState> {
+  TripShareController(this.tripId);
+
+  final String tripId;
+
+  /// Key của lần bấm "Đổi link khác" chưa xong; giữ để thử lại sau lỗi mạng (NFR-13).
+  String? _rotationKey;
+  bool _draining = false;
+
+  TripShareRepository get _repo => ref.read(tripShareRepositoryProvider);
+
+  @override
+  Future<TripShareState> build() async {
+    _rotationKey = null;
+    return switch (await ref.watch(tripShareRepositoryProvider).fetch(tripId)) {
+      Ok(:final value) => TripShareState(share: value, showDates: value.showDates, showCost: value.showCost),
+      Err(:final failure) => throw failure,
+    };
+  }
+
+  TripShareState? get _current => state.value;
+
+  /// Đổi mức, giữ hai công tắc đang có, không gửi `caption`. `null` khi đang có thao tác ghi khác.
+  Future<Result<TripShare>?> setLevel(ShareLevel level) {
+    final s = _current;
+    if (s == null) return Future.value();
+    return _writeLevel(level, s.showDates, s.showCost);
+  }
+
+  /// Hoàn tác: gửi lại mức và hai cờ trước khi đổi.
+  Future<Result<TripShare>?> restore(TripShare previous) =>
+      _writeLevel(previous.level, previous.showDates, previous.showCost);
+
+  Future<Result<TripShare>?> _writeLevel(ShareLevel level, bool showDates, bool showCost) async {
+    final s = _current;
+    if (s == null || s.writing) return null;
+    state = AsyncData(s.copyWith(writing: true, sendingLevel: () => level, showDates: showDates, showCost: showCost));
+    final result = await _repo.update(tripId, level: level, showDates: showDates, showCost: showCost);
+    if (!ref.mounted) return result;
+    final now = _current!;
+    state = AsyncData(switch (result) {
+      Ok(:final value) => now.copyWith(share: value, writing: false, sendingLevel: () => null),
+      Err(failure: ApiFailure(code: 'COMMUNITY_TRIP_NOT_SHAREABLE')) => _reverted(now, notShareable: true),
+      Err() => _reverted(now),
+    });
+    if (result is Ok) await _drainVisibility();
+    return result;
+  }
+
+  /// Công tắc về vị trí máy chủ đã xác nhận.
+  TripShareState _reverted(TripShareState s, {bool? notShareable}) => s.copyWith(
+    showDates: s.share.showDates,
+    showCost: s.share.showCost,
+    writing: false,
+    sendingLevel: () => null,
+    notShareable: notShareable,
+  );
+
+  /// Gạt công tắc. Trả lỗi (hoặc `null` khi xong) cho lần gạt mở lượt ghi; các lần gạt trong lúc đang ghi xếp hàng
+  /// và trả `null` ngay, lượt đang chạy gửi vị trí cuối khi xong lần trước (FR-T049-3).
+  Future<Failure?> setShowDates(bool value) => _toggle(showDates: value);
+
+  Future<Failure?> setShowCost(bool value) => _toggle(showCost: value);
+
+  Future<Failure?> _toggle({bool? showDates, bool? showCost}) {
+    final s = _current;
+    if (s == null) return Future.value();
+    state = AsyncData(s.copyWith(showDates: showDates, showCost: showCost));
+    if (s.writing) return Future.value();
+    return _drainVisibility();
+  }
+
+  Future<Failure?> _drainVisibility() async {
+    if (_draining) return null;
+    _draining = true;
+    try {
+      while (true) {
+        final s = _current;
+        if (s == null || (s.showDates == s.share.showDates && s.showCost == s.share.showCost)) return null;
+        state = AsyncData(s.copyWith(writing: true));
+        final result = await _repo.update(tripId, level: s.share.level, showDates: s.showDates, showCost: s.showCost);
+        if (!ref.mounted) return null;
+        final now = _current!;
+        switch (result) {
+          case Ok(:final value):
+            state = AsyncData(now.copyWith(share: value, writing: false));
+          case Err(:final failure):
+            state = AsyncData(_reverted(now));
+            return failure;
+        }
+      }
+    } finally {
+      _draining = false;
+    }
+  }
+
+  /// Đổi link. Thử lại sau lỗi mạng giữ nguyên `Idempotency-Key`; lần bấm sau khi đã có kết quả sinh key mới.
+  Future<Result<TripShare>?> rotateLink() async {
+    final s = _current;
+    if (s == null || s.writing) return null;
+    final key = _rotationKey ??= generateUuidV7();
+    state = AsyncData(s.copyWith(writing: true));
+    final result = await _repo.rotateLink(tripId, idempotencyKey: key);
+    if (!ref.mounted) return result;
+    final now = _current!;
+    switch (result) {
+      case Ok(:final value):
+        _rotationKey = null;
+        state = AsyncData(now.copyWith(share: value, writing: false));
+      case Err(failure: OfflineFailure() || NetworkFailure()):
+        state = AsyncData(now.copyWith(writing: false));
+      case Err(failure: ApiFailure(code: 'COMMUNITY_SHARE_PRIVATE')):
+        // Chuyến đã về riêng tư ở máy khác: đọc lại.
+        _rotationKey = null;
+        ref.invalidateSelf();
+      case Err():
+        _rotationKey = null;
+        state = AsyncData(now.copyWith(writing: false));
+    }
+    return result;
+  }
+}

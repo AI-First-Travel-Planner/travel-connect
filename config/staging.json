@@ -1,3 +1,4 @@
 {
-  "API_BASE_URL": "https://travel-backend-staging-50a365ac.up.railway.app"
+  "API_BASE_URL": "https://travel-backend-staging-50a365ac.up.railway.app",
+  "SHARE_LEVELS_ENABLED": true
 }
