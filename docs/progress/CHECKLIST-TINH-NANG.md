@@ -24,7 +24,7 @@
 - [x] **F-09** Đăng xuất · Must · TASK-015 · còn thử tay với tài khoản thật (BLOCKERS B-07)
 - [ ] **F-10** Quyền riêng tư · Must · Đã có: mở chính sách và điều khoản thật (TASK-103), danh sách người đã chặn (TASK-101). Chưa có: công tắc gửi báo cáo lỗi (`firebase_crashlytics` chưa ghim trong `pubspec.yaml`), quyền vị trí
 - [ ] **F-11** Tiền tệ hiển thị, giao diện tối · Could · Giao diện tối đã có (`ThemeMode`); đổi tiền tệ chưa xác nhận trong code
-- [x] **F-12** Chọn loại thông báo · Should · TASK-102 · staging chưa có đủ công tắc (B-19)
+- [x] **F-12** Chọn loại thông báo · Should · TASK-102 · staging chưa có đủ công tắc (B-19) · quyền máy ở RD-39 (AC-TK-12.2, 12.3): TASK-155 đã viết phiếu, sau TASK-153
 - [ ] **F-13** Dùng khi mất mạng: tải trước, hàng đợi, chọn bản khi xung đột · Should · Chờ ADR-AP (kho lưu cục bộ)
 - [ ] **F-15** Góp ý và báo lỗi · Should · Chờ staging (B-19)
 
@@ -98,8 +98,8 @@
 - [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03 ở TASK-135 (đã viết phiếu, nhắn tin mới trên dữ liệu mẫu)
 - [ ] **F-74** Đóng góp địa điểm · Could · RD-42 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); staging chưa có (B-19)
 - [ ] **F-75** Đề xuất sửa thông tin nơi, báo đóng cửa · Could · Chưa có phiếu
-- [ ] **F-76** Hộp thông báo trong app · Should · RD-05 hiện thông báo mẫu, contract chưa có phần thông báo
-- [ ] **F-77** Thông báo đẩy (FCM) · Should · Chờ ADR-AP
+- [ ] **F-76** Hộp thông báo trong app · Should · TASK-149 (hộp RD-05 nối staging), TASK-150 (số chưa đọc ở chuông); RD-05 còn thông báo mẫu tới khi làm xong
+- [ ] **F-77** Thông báo đẩy (FCM) · Should · TASK-153 (đăng ký thiết bị), TASK-154 (chạm mở RD-05), TASK-152 (banner; chờ CR-017); quyền ở RD-39 (AC-TK-12.2, 12.3) cần phiếu
 - [ ] **F-78** Tự dịch bài · Could · Chưa có phiếu
 
 ## 6. Việc kỹ thuật và phát hành Google Play
@@ -123,7 +123,7 @@
 ## 8. Ngoài app Android này (Admin web, Backend, hạ tầng)
 
 - F-80 Xử lý báo cáo · F-81 Khoá, mở khoá tài khoản · F-82 Duyệt đóng góp địa điểm · F-83 Nhập danh mục tour, sự kiện · F-85 Xem góp ý · F-86 Nhật ký quản trị
-- F-87 Xử lý ảnh tải lên · F-88 Danh mục điểm đến nạp dần · F-89 Đồng bộ WebSocket (phía app chờ ADR-AP) · F-90 Bộ lập lịch nhắc và thông báo đẩy
+- F-87 Xử lý ảnh tải lên (lõi phía app: TASK-151) · F-88 Danh mục điểm đến nạp dần · F-89 Đồng bộ WebSocket (phía app chờ ADR-AP) · F-90 Bộ lập lịch nhắc và thông báo đẩy
 
 ## 9. Màn hình theo danh mục 41 màn (`spikes/design/DANH-MUC.md`)
 
