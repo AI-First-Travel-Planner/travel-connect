@@ -22,6 +22,13 @@ const legSonTraCham = '01900000-0000-7000-8000-0000000a2001';
 const legQuanDCauRong = '01900000-0000-7000-8000-0000000a2003';
 const legMyKheChoHan = '01900000-0000-7000-8000-0000000a2301';
 
+/// Địa chỉ mẫu (`Place.address`, TASK-147). Cầu Rồng và Chợ Hàn không có địa chỉ để có ca "Địa chỉ: chưa xác định".
+/// Quán D không có toạ độ nhưng có địa chỉ: thẻ vẫn ghi "Không định vị được trên bản đồ".
+const sonTraAddress = 'Hoàng Sa, Sơn Trà, Đà Nẵng';
+const chamAddress = '02 Đường 2 Tháng 9, Hải Châu, Đà Nẵng';
+const quanDAddress = '12 Trần Phú, Hải Châu, Đà Nẵng';
+const myKheAddress = 'Võ Nguyên Giáp, Sơn Trà, Đà Nẵng';
+
 /// Chuỗi polyline5 mẫu của contract: ba điểm.
 const samplePolyline = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
 
@@ -42,10 +49,11 @@ Map<String, dynamic> _segment(String legId, String from, String to, String statu
   'encodedPolyline': polyline,
 };
 
-Map<String, dynamic> _place(String id, String name, String type, {double? rating, int? count}) => {
+Map<String, dynamic> _place(String id, String name, String type, {double? rating, int? count, String? address}) => {
   'id': 'p-$id',
   'type': type,
   'name': name,
+  'address': address,
   'rating': rating,
   'ratingCount': count,
 };
@@ -102,9 +110,9 @@ Map<String, dynamic> sampleItineraryJson() => {
       'date': '2026-12-25',
       'dayIndex': 1,
       'activities': [
-        _activity(sonTraId, '2026-12-25', '08:30', _place(sonTraId, 'Bán đảo Sơn Trà', 'attraction', rating: 4.6, count: 1280)),
-        _activity(chamId, '2026-12-25', '11:00', _place(chamId, 'Bảo tàng Điêu khắc Chăm', 'attraction', rating: 4.4, count: 310)),
-        _activity(quanDId, '2026-12-25', '12:30', _place(quanDId, 'Quán D', 'dining')),
+        _activity(sonTraId, '2026-12-25', '08:30', _place(sonTraId, 'Bán đảo Sơn Trà', 'attraction', rating: 4.6, count: 1280, address: sonTraAddress)),
+        _activity(chamId, '2026-12-25', '11:00', _place(chamId, 'Bảo tàng Điêu khắc Chăm', 'attraction', rating: 4.4, count: 310, address: chamAddress)),
+        _activity(quanDId, '2026-12-25', '12:30', _place(quanDId, 'Quán D', 'dining', address: quanDAddress)),
         _activity(cauRongId, '2026-12-25', '15:00', _place(cauRongId, 'Cầu Rồng', 'attraction', rating: 4.7, count: 5400)),
       ],
       'legs': [
@@ -133,7 +141,7 @@ Map<String, dynamic> sampleItineraryJson() => {
       'date': '2026-12-27',
       'dayIndex': 3,
       'activities': [
-        _activity(myKheId, '2026-12-27', '08:00', _place(myKheId, 'Biển Mỹ Khê', 'attraction', rating: 4.8, count: 920)),
+        _activity(myKheId, '2026-12-27', '08:00', _place(myKheId, 'Biển Mỹ Khê', 'attraction', rating: 4.8, count: 920, address: myKheAddress)),
         _activity(choHanId, '2026-12-27', '10:30', _place(choHanId, 'Chợ Hàn', 'dining')),
       ],
       'legs': [

@@ -296,8 +296,8 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
               title: e.stop.name,
               colorIndex: e.day.dayNumber - 1,
               selected: e.stop.activityId == selectedId,
-              // Staging chưa trả địa chỉ nơi (TASK-143 §1): dòng địa chỉ là hai phần đầu của tên điểm đến.
-              calloutSubtitle: e.stop.activityId == selectedId ? _firstTwoParts(widget.title) : null,
+              // Địa chỉ thật của nơi (TASK-147): hai phần đầu; thiếu thì "Địa chỉ: chưa xác định".
+              calloutSubtitle: e.stop.activityId == selectedId ? tripMapCalloutAddress(e.stop.address, l10n.placeDetailAddressUnknown) : null,
               calloutMeta: e.stop.activityId == selectedId ? tripMapDayLabel(l10n, e.day) : null,
             ),
     ];
@@ -376,7 +376,6 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
       index: view.index,
       controller: pages,
       allDays: view.all,
-      city: widget.title,
       noLocatable: noLocatable,
       onPage: (i) => _select(view.entries[i].stop.activityId),
       onPrevious: view.index > 0 ? () => _step(-1) : null,
@@ -386,12 +385,6 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
       onViewList: () => Navigator.of(context).maybePop(),
     );
   }
-}
-
-/// Hai phần đầu của một địa chỉ ngăn bằng dấu phẩy; không có dấu phẩy thì giữ nguyên; rỗng thì `null` (không vẽ thẻ).
-String? _firstTwoParts(String text) {
-  final parts = text.split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).take(2);
-  return parts.isEmpty ? null : parts.join(', ');
 }
 
 class _View {
