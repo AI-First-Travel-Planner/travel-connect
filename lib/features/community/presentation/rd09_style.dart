@@ -111,7 +111,7 @@ abstract final class Rd09Style {
                 children: [
                   Text(
                     title,
-                    style: AppTypography.titleLg.copyWith(color: AppColors.textPrimary),
+                    style: AppTypography.titleLg.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
