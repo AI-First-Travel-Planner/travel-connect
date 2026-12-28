@@ -173,8 +173,9 @@ class _ShareBody extends ConsumerWidget {
     final enabled = ref.watch(shareLevelsEnabledProvider);
     final share = state.share;
     final current = share.level;
-    final noSchedule = trip.scheduleStatus == ScheduleStatus.none || state.notShareable;
-    final linkTools = enabled && share.levelKnown && current != ShareLevel.private;
+    final noSchedule = _noSchedule;
+    // Đang chia sẻ mà chuyến không còn lịch trình: không đưa link ra, chỉ cho về Riêng tư (AC-16).
+    final linkTools = enabled && share.levelKnown && current != ShareLevel.private && !noSchedule;
     final url = share.linkUrl;
 
     bool canPick(ShareLevel level) {
@@ -210,8 +211,8 @@ class _ShareBody extends ConsumerWidget {
                 title: title,
                 selected: level == current,
                 sending: state.sendingLevel == level,
-                // Cờ tắt: mức đang chọn từ bản khác vẫn có mô tả "Chưa mở ở bản này" (AC-11).
-                lockReason: level == current && enabled ? null : lockReason(level),
+                // Mức đang chọn mà bị khoá vẫn có mô tả lý do: cờ tắt (AC-11), mất lịch trình (AC-16).
+                lockReason: level == current && enabled && !noSchedule ? null : lockReason(level),
                 onTap: canPick(level) ? () => _pick(context, ref, level) : null,
               ),
           const SizedBox(height: AppSpace.s2),
@@ -220,7 +221,7 @@ class _ShareBody extends ConsumerWidget {
             const SizedBox(height: AppSpace.s2),
             Text(context.l10n.stateErrorMessage, style: AppTypography.bodySm.copyWith(color: AppColors.error)),
           ],
-          if (noSchedule && current == ShareLevel.private) ...[
+          if (noSchedule) ...[
             const SizedBox(height: AppSpace.s2),
             Text(L10n.shareNoSchedule, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
           ],
@@ -268,9 +269,16 @@ class _ShareBody extends ConsumerWidget {
 
   TripShareController _controller(WidgetRef ref) => ref.read(tripShareControllerProvider(trip.id).notifier);
 
+  bool get _noSchedule => trip.scheduleStatus == ScheduleStatus.none || state.notShareable;
+
   Future<void> _pick(BuildContext context, WidgetRef ref, ShareLevel level) async {
     final previous = state.share;
-    final undoable = ref.read(shareLevelsEnabledProvider) && previous.levelKnown && previous.level != ShareLevel.public;
+    // Không Hoàn tác khi: cờ tắt, rời Công khai (§6), chuyến không còn lịch trình (Hoàn tác sẽ nhận 409, AC-16).
+    final undoable =
+        ref.read(shareLevelsEnabledProvider) &&
+        previous.levelKnown &&
+        previous.level != ShareLevel.public &&
+        !_noSchedule;
     final result = await _controller(ref).setLevel(level);
     if (result == null || !context.mounted) return;
     switch (result) {
@@ -421,6 +429,11 @@ class _ViewerSheet extends ConsumerWidget {
       if (failure case ApiFailure(code: 'TRIP_NOT_FOUND')) {
         // Đọc lại để tấm Chia sẻ bên dưới nhận 404 và tự đóng, làm mới RD-11 (§7).
         ref.invalidate(provider);
+        Navigator.of(context).pop();
+        return;
+      }
+      if (failure case ApiFailure(code: 'COMMUNITY_TRIP_NOT_SHAREABLE')) {
+        // Công tắc đã về vị trí cũ; tấm Chia sẻ bên dưới hiện câu RD-14g và khoá (§4, AC-16).
         Navigator.of(context).pop();
         return;
       }
