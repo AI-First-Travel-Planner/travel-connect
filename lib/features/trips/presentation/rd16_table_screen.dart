@@ -5,10 +5,12 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../app/app_state.dart';
 import '../../../core/models/models.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../community/data/rd03_data.dart';
 import '../data/rd16_data.dart';
 import 'rd16_style.dart';
 import 'rd16_visa_screen.dart';
@@ -91,6 +93,8 @@ abstract final class Rd16Flow {
                       final nav = Navigator.of(context);
                       Navigator.pop(context);
                       onChat();
+                      final rd03 = Rd03Data.openGroup(trip, AppScope.read(nav.context));
+                      Rd03Data.sendSharedTrip(rd03, trip.id.toString());
                       ScaffoldMessenger.of(nav.context).showSnackBar(
                         const SnackBar(content: Text(L10n.rd16SentChat)),
                       );

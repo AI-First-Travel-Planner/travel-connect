@@ -13,6 +13,7 @@ import '../../../../core/models/models.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_mascot.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../community/presentation/rd03_list_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 import 'big_map_screen.dart';
@@ -181,7 +182,11 @@ class _MeScreenState extends State<MeScreen> {
                       index: 4,
                       onSelect: (i) {
                         if (i == 4) return;
-                        Navigator.of(context).pop();
+                        if (i == 3) {
+                          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Rd03ListScreen()));
+                        } else {
+                          Navigator.of(context).pop();
+                        }
                       },
                       onCreate: () => Navigator.of(context).pop(),
                     ),

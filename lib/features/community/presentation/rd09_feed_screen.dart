@@ -9,6 +9,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../data/rd09_data.dart';
 import '../data/rd10_data.dart';
+import 'rd03_list_screen.dart';
 import 'rd08_profile_screen.dart';
 import 'rd09_comments_sheet.dart';
 import 'rd09_post_card.dart';
@@ -66,7 +67,17 @@ class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
     };
     final list = Rd09Data.feedFor(tabKey);
     return Scaffold(
-      backgroundColor: AppColors.background, bottomNavigationBar: AppBottomNav(index: 1, onSelect: (i) { if (i != 1) Navigator.of(context).pop(); }, onCreate: () => Navigator.of(context).pop()),
+      bottomNavigationBar: AppBottomNav(
+        index: 1,
+        onSelect: (i) {
+          if (i == 3) {
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Rd03ListScreen()));
+          } else if (i != 1) {
+            Navigator.of(context).pop();
+          }
+        },
+        onCreate: () => Navigator.of(context).pop(),
+      ),
       body: SafeArea(
         child: Column(
           children: [

@@ -15,6 +15,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../auth/presentation/widgets/verify_banner.dart';
 
+import '../../community/presentation/rd03_chat_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/planning_screen.dart';
@@ -572,7 +573,11 @@ class _ManageScreenState extends State<_ManageScreen> {
         
         _RowBox(
           children: [
-            _ManageRow(icon: Icons.chat_bubble_outline, label: L10n.rd11Chat, onTap: () => _go(context, ItineraryScreen(trip: trip))),
+            _ManageRow(
+              icon: Icons.chat_bubble_outline,
+              label: L10n.rd11Chat,
+              onTap: () => Rd03Flow.openGroup(context, trip: trip, onChanged: () => setState(() {})),
+            ),
             _ManageRow(
               icon: Icons.share_outlined,
               label: L10n.rd11ShareTrip,

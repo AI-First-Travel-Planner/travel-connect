@@ -13,6 +13,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../itinerary/presentation/rd63/rd63_editor.dart';
+import '../data/rd03_data.dart';
 import '../data/rd09_data.dart';
 import 'rd09_style.dart';
 
@@ -63,6 +64,21 @@ class _Rd09SendSheetState extends State<Rd09SendSheet> {
   }
 
   void _send(List<_Recipient> recipients) {
+    final app = AppScope.read(context);
+    for (final i in _selected) {
+      final r = recipients[i];
+      final chat = r.isTrip
+          ? (app.trips.where((t) => t.title == r.title).firstOrNull == null
+              ? null
+              : Rd03Data.openGroup(app.trips.where((t) => t.title == r.title).first, app))
+          : Rd03Data.openDirect(r.title, app);
+      if (chat == null) continue;
+      if (r.isTrip) {
+        Rd03Data.sendSharedTrip(chat, chat.tripId.toString());
+      } else {
+        Rd03Data.sendPost(chat, widget.postId);
+      }
+    }
     final names = _selected.map((i) => recipients[i].title).toList();
     final count = names.length;
     Navigator.of(context).pop();

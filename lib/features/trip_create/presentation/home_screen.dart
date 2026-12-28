@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../../../app/app_state.dart';
 import '../../../app/shell/app_bottom_nav.dart';
-import '../../../app/shell/placeholder_screen.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -16,6 +15,7 @@ import '../../../core/widgets/place_image.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/budget_sheet.dart';
 import '../../assistant/presentation/assistant_screen.dart';
+import '../../community/presentation/rd03_list_screen.dart';
 import '../../community/presentation/rd09_feed_screen.dart';
 import '../../community/data/rd10_data.dart';
 import '../../community/presentation/rd10_shared_trip_screen.dart';
@@ -168,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _nav = index);
     final screen = switch (index) {
       1 => const Rd09FeedScreen(),
-      3 => const PlaceholderScreen(code: 'RD-03', title: L10n.navSocial, note: 'Màn Cộng đồng sẽ làm sau luồng tạo chuyến và lịch trình.'),
+      3 => const Rd03ListScreen(),
       4 => const MeScreen(),
       _ => null,
     };

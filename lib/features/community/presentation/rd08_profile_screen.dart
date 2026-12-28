@@ -18,6 +18,7 @@ import '../../trips/data/rd13_data.dart';
 import '../data/rd08_data.dart';
 import '../data/rd09_data.dart';
 import '../data/rd10_data.dart';
+import 'rd03_chat_screen.dart';
 import 'rd09_comments_sheet.dart';
 import 'rd09_post_card.dart';
 import 'rd09_post_screen.dart';
@@ -138,7 +139,7 @@ class _Rd08ProfileScreenState extends State<Rd08ProfileScreen> {
     );
   }
 
-  void _chat() => _toast(L10n.rd08ChatToast);
+  void _chat() => Rd03Flow.openChat(context, name: widget.name, onChanged: _refresh);
 
   void _unblock() {
     final name = widget.name;
