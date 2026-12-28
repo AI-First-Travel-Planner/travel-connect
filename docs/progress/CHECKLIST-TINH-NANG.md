@@ -60,7 +60,7 @@
 ## 4. Chuyến đi và đi cùng nhau (FL-40 đến FL-57)
 
 - [x] **F-40** Danh sách chuyến theo Đang đi, Sắp đi, Đã đi · Must · TASK-004, 019
-- [x] **F-41** Quản lý và xoá chuyến có nói rõ hậu quả · Must · TASK-004, 019
+- [ ] **F-41** Quản lý và xoá chuyến có nói rõ hậu quả · Must · Xoá chuyến đã xong (TASK-004, 019); màn Quản lý chuyến đi RD-11d chưa dựng: phiếu TASK-163
 - [ ] **F-42** Đổi ảnh bìa chuyến · Could · Chưa có phiếu
 - [ ] **F-43** Ghi chú và việc cần làm của chuyến · Could · Chưa có phiếu
 - [ ] **F-44** Kỷ niệm: ảnh, tiêu đề, lời kể · Could · Chưa có phiếu
@@ -148,7 +148,7 @@
 
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
-| RD-11 | Chuyến đi của tôi | [x] | Đủ | Danh sách, xoá (TASK-004, 019) |
+| RD-11 | Chuyến đi của tôi | [x] | Một phần | Danh sách, xoá (TASK-004, 019); màn Quản lý chuyến đi RD-11d: TASK-163 |
 | RD-57 | Chi tiết hoạt động | [x] | Một phần | Đọc, đổi giờ, ngày, xoá, cố định trên lịch thật (TASK-051, 120); dự phòng, ghi chú, ngân sách chờ backend (B-13) |
 | RD-58 | Di chuyển giữa hai nơi | [ ] | — | TASK-030 chưa code |
 | RD-18 | Thêm vào lịch | [x] | Một phần | Tìm nơi nối (TASK-032); nhập thủ công chờ route (B-20); ghim vị trí, tour chưa làm |
