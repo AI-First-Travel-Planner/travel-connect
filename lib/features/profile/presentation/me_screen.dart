@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/app_state.dart';
-import '../../../../app/shell/app_bottom_nav.dart';
+import '../../../../app/shell/app_tab_bar.dart';
+import '../../../../app/shell/ask_la_ca_button.dart';
 import '../../../../core/data/destination_catalog.dart';
 import '../../../../core/design_system/tokens/app_colors.dart';
 import '../../../../core/design_system/tokens/app_dimens.dart';
@@ -70,7 +71,11 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     final name = loaded == null ? null : (loaded.displayName ?? L10n.meUnnamed);
 
     final content = ListView(
-      padding: EdgeInsets.only(bottom: (widget.showNav ? AppMetrics.bottomNav : 0) + AppSpace.s5),
+      padding: EdgeInsets.only(
+        bottom: widget.showNav
+            ? AppMetrics.bottomNav + AskLaCaButton.clearance + MediaQuery.viewPaddingOf(context).bottom
+            : AppSpace.s5,
+      ),
       children: [
         _Header(
           name: name,
@@ -141,15 +146,16 @@ class _MeScreenState extends ConsumerState<MeScreen> {
       // Thanh nổi trên nội dung; đặt ở bottomNavigationBar để không trồi lên theo bàn phím (BUG-023).
       extendBody: true,
       bottomNavigationBar: widget.showNav
-          ? AppBottomNav(
+          ? AppTabBar(
               index: 4,
               onSelect: (i) {
                 if (i == 4) return;
                 Navigator.of(context).pop();
               },
-              onCreate: () => Navigator.of(context).pop(),
             )
           : null,
+      floatingActionButton: widget.showNav ? const AskLaCaButton() : null,
+      floatingActionButtonLocation: AskLaCaButton.location,
       body: SafeArea(bottom: false, child: content),
     );
   }

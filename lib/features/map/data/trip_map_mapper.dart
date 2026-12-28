@@ -73,8 +73,8 @@ TripMap tripMapFromDtos(ItineraryMapDto map, MapItineraryDto itinerary) {
 List<TripMapStop> _stops(MapDayDto day, Map<String, MapActivityDto> activities) {
   final stops = <TripMapStop>[
     for (final p in day.points)
-      _stop(p.order, p.activityId, p.name, p.type, activities, p.coordinates == null ? null : MapLatLng(p.coordinates!.lat, p.coordinates!.lng)),
-    for (final u in day.unlocatable) _stop(u.order, u.activityId, u.name, u.type, activities, null),
+      _stop(p.order, p.activityId, p.placeId, p.name, p.type, activities, p.coordinates == null ? null : MapLatLng(p.coordinates!.lat, p.coordinates!.lng)),
+    for (final u in day.unlocatable) _stop(u.order, u.activityId, u.placeId, u.name, u.type, activities, null),
   ];
   final indexed = [for (var i = 0; i < stops.length; i++) (i, stops[i])]
     ..sort((a, b) {
@@ -87,6 +87,7 @@ List<TripMapStop> _stops(MapDayDto day, Map<String, MapActivityDto> activities) 
 TripMapStop _stop(
   int order,
   String activityId,
+  String? placeId,
   String name,
   String? type,
   Map<String, MapActivityDto> activities,
@@ -97,17 +98,18 @@ TripMapStop _stop(
     activityId: activityId,
     order: order,
     name: name,
+    placeId: _trimmed(placeId),
     type: _types[type],
     position: position,
     startTime: activity?.startTime,
     rating: activity?.place?.rating,
     ratingCount: activity?.place?.ratingCount,
-    address: _address(activity?.place?.address),
+    address: _trimmed(activity?.place?.address),
   );
 }
 
-/// Cắt khoảng trắng hai đầu; rỗng thì `null`. Không cắt độ dài (contract: ≤ 255 ký tự, giao diện tự cắt bằng "…").
-String? _address(String? raw) {
+/// Cắt khoảng trắng hai đầu; rỗng thì `null`. Không cắt độ dài (địa chỉ theo contract: ≤ 255 ký tự, giao diện tự cắt bằng "…").
+String? _trimmed(String? raw) {
   final trimmed = raw?.trim();
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }

@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../support/profile_scope.dart' show legacyTripOverride;
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
@@ -156,6 +157,7 @@ class _Rig {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          legacyTripOverride,
           plannerRepositoryProvider.overrideWithValue(planner),
           planOptionsRepositoryProvider.overrideWithValue(options),
           itineraryRepositoryProvider.overrideWithValue(_Itineraries()),

@@ -306,7 +306,6 @@ abstract final class L10n {
   static const newTripTitle = 'Tạo chuyến mới';
   static const tellAi = 'Kể cho AI';
   static const fillInfo = 'Tự điền thông tin';
-  static const joinByCode = 'Nhập mã tham gia';
 
   // Màn chưa xây
   static const notBuilt = 'Màn này chưa được xây dựng';
@@ -741,6 +740,8 @@ abstract final class L10n {
   static const noticeYesterday = 'Hôm qua';
   static const noticeReadAll = 'Đọc hết';
   static const noticeReadAllToast = 'Đã đọc hết';
+  /// Đích của thông báo không còn hoặc không còn quyền xem (TASK-149, notification-api §2.1).
+  static const noticeTargetGone = 'Nội dung này không còn';
   static const noticeEmpty = 'Chưa có thông báo';
   static const noticeEmptyBody = 'Lời mời, nhắc lịch và việc của nhóm sẽ hiện ở đây.';
   static const noticeInvitesEmpty = 'Chưa có lời mời nào';
@@ -930,4 +931,27 @@ abstract final class L10n {
   static const expenseTickets = 'Vé';
   static const expenseShopping = 'Mua sắm';
   static const expenseOther = 'Phát sinh';
+
+  // RD-14 Chia sẻ chuyến đi (TASK-049). Mức, câu giải thích, tiêu đề phụ dùng lại `mePrivate`… `mePrivacyTitle`.
+  static const shareTitle = 'Chia sẻ chuyến đi';
+  static const shareViewerRow = 'Người xem thấy gì';
+  static const shareViewerTitle = 'Người xem thấy gì?';
+  static const shareViewerSubtitle = 'Lịch trình luôn hiện';
+  static String shareViewerParts({required bool dates, required bool cost}) => [
+    'Lịch trình',
+    if (dates) 'ngày đi',
+    if (cost) 'chi phí',
+  ].join(', ');
+  static const shareDates = 'Ngày đi';
+  static const shareDatesUpcomingHint = 'Nên tắt tới khi bạn đi về';
+  static const shareCost = 'Chi phí';
+  static const shareNeverShown = 'Ghi chú, tên thành viên và từng khoản chi không bao giờ hiện.';
+  static const shareCopyLink = 'Chép link';
+  static const shareSendLink = 'Gửi link';
+  static const shareRotateLink = 'Đổi link khác';
+  static const shareLinkOn = 'Đã bật link';
+  static const shareLinkGone = 'Link cũ không mở được nữa';
+  static const shareLinkCopied = 'Đã chép link';
+  static const shareNoSchedule = 'Chọn xong lịch trình rồi mới chia sẻ được.';
+  static const shareLevelHidden = 'Chưa mở ở bản này';
 }

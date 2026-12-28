@@ -24,6 +24,7 @@ extension StagingTripSummaryMapper on StagingTripSummaryDto {
       // Chưa có nguồn cho ảnh bìa, số người, việc kế tiếp: để trống, màn hiện nhãn thiếu hoặc ẩn (rule 04).
       nextActivityKnown: false,
       updatedAt: updatedAt,
+      hasItinerary: hasItinerary,
     );
   }
 }

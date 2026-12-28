@@ -15,6 +15,40 @@ final savedItineraryProvider = AsyncNotifierProvider.autoDispose.family<SavedIti
   dependencies: [itineraryRepositoryProvider, itinerarySaveRepositoryProvider, customActivityRepositoryProvider],
 );
 
+/// Lần đọc lại lịch đã lưu của một chuyến (BUG-031): đang đọc, và lỗi tạm thời của lần đọc lại gần nhất, tức số
+/// đang hiện có thể đã cũ. Tách khỏi [savedItineraryProvider] để lỗi tạm thời không thành lỗi của lịch (RD-63
+/// không báo hai lần). Sống cùng [SavedItineraryController].
+final itineraryRefreshProvider = NotifierProvider.autoDispose
+    .family<ItineraryRefreshNotifier, ItineraryRefresh, String>(ItineraryRefreshNotifier.new);
+
+class ItineraryRefresh {
+  const ItineraryRefresh({this.reading = false, this.failure});
+
+  final bool reading;
+
+  /// Khác `null`: lần đọc lại gần nhất lỗi tạm thời, chưa có bản mới nào sau đó.
+  final Failure? failure;
+}
+
+class ItineraryRefreshNotifier extends Notifier<ItineraryRefresh> {
+  ItineraryRefreshNotifier(this.tripId);
+
+  final String tripId;
+
+  @override
+  ItineraryRefresh build() => const ItineraryRefresh();
+
+  /// Bắt đầu đọc lại; giữ lỗi cũ để banner còn tới khi có kết quả.
+  void start() => state = ItineraryRefresh(reading: true, failure: state.failure);
+
+  void finish(Failure? failure) => state = ItineraryRefresh(failure: failure);
+
+  /// Có bản mới từ máy chủ (đọc lần đầu hoặc lưu xong): bỏ dấu "đã cũ".
+  void fresh() {
+    if (state.failure != null) state = ItineraryRefresh(reading: state.reading);
+  }
+}
+
 /// Chuyến hoặc lịch không còn trên máy chủ: khác với lỗi tạm thời, màn không được giữ bản cũ.
 bool isItineraryGone(Failure failure) =>
     failure is ApiFailure && (failure.code == 'TRIP_NOT_FOUND' || failure.code == 'ITINERARY_NOT_FOUND');
@@ -42,21 +76,51 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   Future<Itinerary> build() async {
     final repository = ref.watch(itineraryRepositoryProvider);
     final unclear = ref.read(unclearSavesProvider(tripId).notifier);
+    // Giữ trạng thái đọc lại sống cùng controller: rời RD-64 rồi mở lại vẫn thấy đang đọc hoặc "đã cũ".
+    ref.listen(itineraryRefreshProvider(tripId), (_, _) {});
     final written = _lastWrite;
     switch (await repository.load(tripId)) {
       case Ok(value: final loaded):
         final value = _newest(loaded, written);
         // Mở lại mà thấy lần lưu chưa rõ đã vào thì RD-63 báo một lần.
-        if (ref.mounted) unclear.reconcile(value);
+        if (ref.mounted) {
+          unclear.reconcile(value);
+          _refresh.fresh();
+        }
         return value;
       case Err(:final failure):
         throw failure;
     }
   }
 
+  ItineraryRefreshNotifier get _refresh => ref.read(itineraryRefreshProvider(tripId).notifier);
+
   /// Đọc lại mà không đưa màn về khung xương. Lỗi tạm thời giữ nguyên lịch cũ, không đặt lỗi (tránh màn báo
-  /// hai lần); chuyến hoặc lịch không còn thì đặt lỗi đó. Đang đọc dở thì dùng chung một lần đọc.
-  Future<Result<Itinerary>> reload() => _reading ??= _read().whenComplete(() => _reading = null);
+  /// hai lần) mà ghi vào [itineraryRefreshProvider]; chuyến hoặc lịch không còn thì đặt lỗi đó. Đang đọc dở thì
+  /// dùng chung một lần đọc.
+  Future<Result<Itinerary>> reload() {
+    final pending = _reading;
+    if (pending != null) return pending;
+    _refresh.start();
+    return _reading = _read().whenComplete(() => _reading = null);
+  }
+
+  /// Đọc một lần bắt đầu sau lời gọi này (BUG-031): lần đang đọc, của [reload] hay của `build`, có thể mang số
+  /// trước khi sửa, nên chờ nó xong rồi đọc thêm. `null` khi controller đã bỏ trong lúc chờ.
+  Future<Result<Itinerary>?> reloadFresh() async {
+    final pending = _reading;
+    if (pending != null) {
+      await pending;
+    } else if (state.isLoading) {
+      try {
+        await future;
+      } on Object catch (_) {
+        // Lỗi của lần đọc đó đã nằm trong state; lần đọc dưới đây quyết định số hiện ra.
+      }
+    }
+    if (!ref.mounted) return null;
+    return reload();
+  }
 
   Future<Result<Itinerary>> _read() async {
     final repository = ref.read(itineraryRepositoryProvider);
@@ -69,9 +133,15 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
         final value = _newest(loaded, written);
         unclear.reconcile(value);
         state = AsyncData(value);
+        _refresh.finish(null);
         return Ok(value);
       case Err(:final failure):
-        if (isItineraryGone(failure)) state = AsyncError(failure, StackTrace.current);
+        if (isItineraryGone(failure)) {
+          state = AsyncError(failure, StackTrace.current);
+          _refresh.finish(null);
+        } else {
+          _refresh.finish(failure);
+        }
     }
     return result;
   }
@@ -129,7 +199,10 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
         case Ok(:final value):
           _lastWrite = value;
           if (records.session == session) records.clear();
-          if (ref.mounted) state = AsyncData(value);
+          if (ref.mounted) {
+            state = AsyncData(value);
+            _refresh.fresh();
+          }
         case Err(:final failure):
           if (firstSend && !isOutcomeUnknown(failure) && records.session == session) records.remove(unclear);
       }

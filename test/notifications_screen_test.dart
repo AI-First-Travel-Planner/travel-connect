@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/launch_store.dart';
@@ -8,6 +9,7 @@ import 'package:travel_connect/core/design_system/tokens/app_dimens.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/models/notice.dart';
+import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
 import 'package:travel_connect/core/utils/format.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
@@ -15,7 +17,14 @@ import 'package:travel_connect/features/notifications/data/lock_reminder.dart';
 import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
+import 'support/fake_notification_repository.dart';
 import 'support/profile_scope.dart';
+
+/// Hộp thông báo máy chủ rỗng cho các ca có từ trước TASK-149.
+Widget _emptyInbox(Widget child) => ProviderScope(
+  overrides: [notificationRepositoryProvider.overrideWithValue(FakeNotificationRepository())],
+  child: child,
+);
 
 class _Host extends StatefulWidget {
   const _Host({required this.store, required this.state, this.home});
@@ -31,7 +40,8 @@ class _Host extends StatefulWidget {
 class _HostState extends State<_Host> {
   @override
   Widget build(BuildContext context) {
-    return AppScope(
+    // TASK-149: RD-05 đọc hộp thông báo qua repository; test cũ dùng hộp máy chủ rỗng.
+    return _emptyInbox(AppScope(
       state: widget.state,
       child: LaunchScope(
         store: widget.store,
@@ -43,7 +53,7 @@ class _HostState extends State<_Host> {
           home: widget.home ?? const NotificationsScreen(),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -330,7 +340,7 @@ void main() {
   _test('a/b/c ở 360×800, chữ 130%: hàng và thẻ bấm được, không tràn', (tester, _, _) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
-    await tester.pumpWidget(AppScope(
+    await tester.pumpWidget(_emptyInbox(AppScope(
       state: AppState(seedNotices: true),
       child: LaunchScope(
         store: LaunchStore(notificationsOn: false),
@@ -343,7 +353,7 @@ void main() {
           home: const NotificationsScreen(),
         ),
       ),
-    ));
+    )));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byType(AppButton).first).height, greaterThanOrEqualTo(48));
@@ -365,7 +375,7 @@ void main() {
     for (final size in [const Size(360, 800), const Size(393, 852), const Size(400, 650), const Size(430, 932)]) {
       tester.view.physicalSize = size * 3;
       final state = AppState(seedNotices: true);
-      await tester.pumpWidget(AppScope(
+      await tester.pumpWidget(_emptyInbox(AppScope(
         state: state,
         child: LaunchScope(
           store: LaunchStore(notificationsOn: true),
@@ -378,7 +388,7 @@ void main() {
             home: const NotificationsScreen(),
           ),
         ),
-      ));
+      )));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Thông báo ở $size');
       await tester.ensureVisible(find.text(L10n.noticeTabInvites));

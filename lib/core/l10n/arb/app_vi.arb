@@ -7,6 +7,18 @@
   "@navExplore": { "description": "Nhãn thanh điều hướng dưới: mục Khám phá." },
   "navNew": "Tạo mới",
   "@navNew": { "description": "Nhãn thanh điều hướng dưới: nút giữa, tạo chuyến đi mới." },
+  "quickCheckIn": "Check-in",
+  "@quickCheckIn": { "description": "Menu nút giữa thanh dưới: đăng check-in (RD-50)." },
+  "quickAddExpense": "Thêm chi tiêu",
+  "@quickAddExpense": { "description": "Menu nút giữa thanh dưới: ghi khoản chi (RD-22)." },
+  "quickJoinTrip": "Tham gia chuyến đi",
+  "@quickJoinTrip": { "description": "Menu nút giữa thanh dưới: xin vào chuyến bằng mã (RD-13)." },
+  "quickCreateTrip": "Tạo lịch trình",
+  "@quickCreateTrip": { "description": "Menu nút giữa thanh dưới: mở Thông tin chuyến (RD-31)." },
+  "quickSoon": "Sắp có",
+  "@quickSoon": { "description": "Menu nút giữa thanh dưới: dòng phụ của mục chưa có màn." },
+  "quickClose": "Đóng",
+  "@quickClose": { "description": "Menu nút giữa thanh dưới: nhãn trình đọc màn hình của dấu X và nền tối." },
   "navSocial": "Cộng đồng",
   "@navSocial": { "description": "Nhãn thanh điều hướng dưới: mục Cộng đồng." },
   "navMe": "Tài khoản",
@@ -254,6 +266,10 @@
   "tripsManage": "Quản lý chuyến đi",
   "@tripsManage": {
     "description": "RD-11 · Quản lý chuyến đi"
+  },
+  "tripsShare": "Chia sẻ chuyến đi",
+  "@tripsShare": {
+    "description": "RD-11 · dòng menu mở tấm Chia sẻ chuyến đi (RD-14, TASK-049)"
   },
 
   "authVerificationResentTo": "Đã gửi lại email xác minh tới {email}.",
@@ -1021,6 +1037,10 @@
   "@mapTypeUnknown": {"description": "RD-56 · Loại nơi lạ hoặc vắng. · TASK-086."},
   "mapUnlocatable": "Không định vị được trên bản đồ",
   "@mapUnlocatable": {"description": "RD-56 · Dòng địa chỉ của nơi không có toạ độ. · TASK-086."},
+  "mapPhotoSemantics": "Ảnh {index} trong {total} của {name}",
+  "@mapPhotoSemantics": {"description": "RD-56 · Nhãn trình đọc màn hình của một ảnh ở dải ảnh. · TASK-145.", "placeholders": {"index": {"type": "int"}, "total": {"type": "int"}, "name": {"type": "String"}}},
+  "mapPhotosLoading": "Đang tải ảnh",
+  "@mapPhotosLoading": {"description": "RD-56 · Nhãn trình đọc màn hình của khung chờ ảnh. · TASK-145."},
   "mapOpenDetail": "Xem chi tiết",
   "@mapOpenDetail": {"description": "RD-56 · Nút mở RD-57 của hoạt động. · TASK-086."},
   "mapDirections": "Chỉ đường",

@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-32 | DEC | 28/12 | Menu nút giữa có ba mục "Sắp có" chưa có màn: Check-in (RD-50), Thêm chi tiêu (RD-22), Tham gia chuyến đi (RD-13). Làm xong màn thì mở mục, chưa xong thì ẩn trước khi nộp Play | Phát hành Play | Sang | Mở · Sang chốt 28/12, journal `2026-12-28-menu-nut-giua-la-ca.md` |
 | B-30 | EXT | 28/12 | Staging chưa trả `PlanOption.pace`, `rank` còn theo ngân sách (`itinerary-api` v0.14, CR-015; TASK-138 → 140). Handoff: `cr-drafts/HANDOFF-backend-nhip-di.md` | Tên thẻ nhịp đi ở RD-62 | Sang + Backend | Mở · Sang duyệt 28/12, chờ App ACK CASC-E-038 |
 | B-27 | EXT | 27/12 | Staging chưa có route trò chuyện nào; contract `chat.md` thiếu tìm, người để nhắn, lọc chưa đọc. Handoff: `cr-drafts/HANDOFF-backend-tro-chuyen.md` | RD-03 thật ở prod (TASK-135→137) | Sang + Backend | Mở · chờ Sang duyệt handoff |
 | B-26 | DEC | 27/12 | TASK-031 merge không qua K2 (Sang chốt 27/12): chưa kiểm trên máy thật `apikey=` ở `Log.i`/`Log.w`, tên máy chủ SDK, ô https, tuyến sau chế độ máy bay | Khai Data safety, phát hành Play | Sang | Mở · journal `2026-12-26-task-031-trien-khai.md` |
@@ -32,3 +33,5 @@
 | B-04 | DEC | 23/10 | Rule 02 đã điền (E01, E05); rule 03, 05 còn `<điền>` (cây `lib/`, lệnh Flutter) | Audit harness | Mobile TL | Đóng 25/12 · rule 03, 05 không còn `<điền>`; bảng feature ở rule 03 vẫn chờ Mobile TL xác nhận |
 | B-15 | EXT | 23/12 | Staging chưa có `POST /planner/plan-jobs/{jobId}/cancel` (plan.md §2.3); kiểm `/v3/api-docs` 23/12 | Nút Huỷ ở màn chờ RD-61 | Sang + Backend | Đóng 24/12 · Sang chốt không làm nút Huỷ, giữ DX-03 |
 | B-01 | DEC | 23/10 | Stack app chưa chốt (ADR-E01) | Mọi task code | Mobile TL | Đóng 26/10 · ADR-E01 `Accepted` (Sang duyệt) |
+| B-28 | DEC | 28/12 | ADR-AP-04 vị trí máy (`geolocator`, chung seam TASK-035) | Phiếu tab "nơi đang ở" RD-60 | Sang | Đóng 28/12 · Sang duyệt; travel-spec #188 |
+| B-33 | A | 28/12 | Nhật ký gỡ lỗi dev/staging (`debug_log_redactor.dart`) chưa che `linkUrl` của chia sẻ chuyến (TASK-049 NFR §8); màn log chép được ra clipboard. Prod không có nhật ký này | Phát APK staging cho người thử | Sang | Đóng 28/12 · BUG-032 che khoá `linkUrl` trong nhật ký |

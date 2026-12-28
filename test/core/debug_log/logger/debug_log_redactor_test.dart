@@ -130,6 +130,95 @@ void main() {
     expect(url, contains('token=***'));
     expect(url, contains('page=2'));
   });
+
+  // TASK-146: URL ảnh ký là chuỗi mang quyền đọc ảnh, không được nằm trong nhật ký.
+  group('URL ảnh ký', () {
+    test('TC-T146-1, 2 khoá url và thumbUrl bị che; liên kết công khai thì không', () {
+      for (final key in ['url', 'URL', 'Url', 'thumbUrl']) {
+        expect(redactor.isSensitiveKey(key), isTrue, reason: key);
+      }
+      for (final key in ['sourceUrl', 'licenseUrl', 'providerUrl', 'urlPath']) {
+        expect(redactor.isSensitiveKey(key), isFalse, reason: key);
+      }
+    });
+
+    test('TC-T146-3 photos[].url trong body phản hồi', () {
+      final out = redactor.body({
+        'data': {
+          'photos': [
+            {'url': 'https://x/a?sig=abc', 'width': 100},
+          ],
+        },
+      }, isRequest: false);
+      expect(out, contains('"url": "***"'));
+      expect(out, contains('"width": 100'));
+      expect(out, isNot(contains('sig=abc')));
+    });
+
+    test('TC-T146-4 sourceUrl giữ nguyên', () {
+      final out = redactor.body({
+        'data': {
+          'photos': [
+            {'sourceUrl': 'https://commons.wikimedia.org/x'},
+          ],
+        },
+      }, isRequest: false);
+      expect(out, contains('https://commons.wikimedia.org/x'));
+    });
+
+    test('TC-T146-5 body request', () {
+      expect(redactor.body({'url': 'https://x/?t=1'}, isRequest: true), contains('"url": "***"'));
+    });
+
+    test('TC-T146-7 chuỗi tự do: che cả phần sau dấu &', () {
+      expect(redactor.text('url: https://x/a?s=1'), 'url: ***');
+      expect(redactor.text('thumbUrl=https://x/a?Expires=1&Signature=abc rồi hết'), 'thumbUrl=*** rồi hết');
+    });
+
+    test('TC-T146-7 tham số query url', () {
+      final out = redactor.url(Uri.parse('https://x/p?url=https://y/a&n=1')).toString();
+      expect(out, contains('url=***'));
+      expect(out, contains('n=1'));
+      expect(out, isNot(contains('y/a')));
+    });
+  });
+
+  // BUG-032: link chia sẻ chuyến (community-api §3.3) mang quyền xem chuyến, không được nằm trong nhật ký.
+  group('link chia sẻ chuyến', () {
+    const link = 'https://web.test/s/AbC_123-xyz';
+
+    test('AC-1 khoá linkUrl bị che ở mọi cách viết; sourceUrl vẫn giữ (AC-4)', () {
+      for (final key in ['linkUrl', 'LINKURL', 'link_url', 'link-url']) {
+        expect(redactor.isSensitiveKey(key), isTrue, reason: key);
+      }
+      expect(redactor.isSensitiveKey('sourceUrl'), isFalse);
+    });
+
+    test('AC-1 body phản hồi TripShare: che linkUrl và linkToken, giữ level', () {
+      final out = redactor.body({
+        'data': {'level': 'link', 'linkToken': 'AbC_123-xyz', 'linkUrl': link},
+      }, isRequest: false)!;
+      expect(out, contains('"linkUrl": "***"'));
+      expect(out, contains('"level": "link"'));
+      expect(out, isNot(contains('AbC_123-xyz')));
+    });
+
+    test('AC-1 body request', () {
+      expect(redactor.body({'linkUrl': link}, isRequest: true), contains('"linkUrl": "***"'));
+    });
+
+    test('AC-2 chữ tự do: che tới khoảng trắng', () {
+      expect(redactor.text('linkUrl: $link rồi hết'), 'linkUrl: *** rồi hết');
+      expect(redactor.text('linkUrl=$link?a=1&b=2;c rồi hết'), 'linkUrl=*** rồi hết');
+    });
+
+    test('AC-3 tham số query linkUrl', () {
+      final out = redactor.url(Uri.parse('https://x/p?linkUrl=${Uri.encodeQueryComponent(link)}&n=1'));
+      expect(out, contains('linkUrl=***'));
+      expect(out, contains('n=1'));
+      expect(out, isNot(contains('AbC_123')));
+    });
+  });
 }
 
 class _Patient {
