@@ -27,3 +27,10 @@
 - MINOR: chuỗi tự do `url: …&Signature=…` còn sót đuôi (che tới khoảng trắng); chỗ thẻ nổi nở theo cỡ chữ; dải ảnh bật ngược ở màn rộng 435–515dp; "Tất cả" sang một ngày ghim không nảy; chạm lại ghim cũ khi tấm đang trượt. Đã sửa kèm test.
 - Chấp nhận: `placeId` có trong đường dẫn lời gọi ở nhật ký gỡ lỗi, như mọi endpoint khác; TC-T145-13 tự bỏ `placeId` trong ca nên không sửa `trip_map_sample.dart`.
 - Có từ trước, chưa sửa: `MapPinMarker` che thao tác chạm khỏi trình đọc màn hình (`excludeSemantics` không khai `onTap`).
+
+## Review lần 2 và kiểm
+- Review lần 2: APPROVE. Còn để nguyên: máy thấp kèm chữ lớn thì canh khung thu nhỏ hơn trước (đổi lại việc chừa chỗ thẻ nổi); màn ngang chữ rất lớn thì đệm canh khung có thể tính âm (bản trước còn tệ hơn).
+- TC-T145-6: nhãn nút không khai phông nên trong khung test dùng phông giả, gập ba dòng làm nút phồng 84dp. Dòng kiểm đổi từ "đáy dải trên đỉnh nút" sang đo chỗ chừa dưới dải (80dp). Test viết trong phiên này, chưa từng commit.
+- Thấy đỏ: 5/5 test màn của thẻ gọn trên mã cũ; TASK-146 5/6 trên bộ che cũ (ca giữ `sourceUrl` đạt đúng ý); ca tên hai dòng 78 < 80. Test TASK-145 còn lại viết trước khi áp mã nhưng chưa chạy ở trạng thái đỏ.
+- `flutter test --coverage -j 2`: +2837, bỏ qua 56, đạt. Coverage toàn hệ 93,6%, tạo chuyến đi 96,5%, hồ sơ và xoá tài khoản 94,7%. `flutter analyze` không có vấn đề. `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
+- Chưa thử trên máy Android thật (không có thiết bị). Chưa kiểm staging trả ảnh và `placeId` thật (không có token; TC-T145-16 tự bỏ qua).
