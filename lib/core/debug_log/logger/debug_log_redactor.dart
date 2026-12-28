@@ -51,6 +51,9 @@ class DebugLogRedactor {
     'location',
     'geo',
     'otp',
+    // URL ảnh ký mang quyền đọc ảnh (ADR-E11 mục 5, TASK-146). Liên kết công khai như sourceUrl không khớp nên vẫn giữ.
+    'url',
+    'thumburl',
   };
 
   static final RegExp _bearer = RegExp(r'''\bBearer\s+[^\s,"']+''', caseSensitive: false);
