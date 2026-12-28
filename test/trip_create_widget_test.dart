@@ -30,6 +30,7 @@ import 'package:travel_connect/features/explore/state/feed_controller.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_input.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
+import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 import 'package:travel_connect/features/trip_create/state/destination_order_controller.dart';
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
@@ -543,17 +544,22 @@ void main() {
     });
 
     _test('có chuyến thì hiện mục chuyến của bạn và mở được', (tester) async {
+      // Ngày tính từ hôm nay: RD-01 ẩn chuyến đã đi (BUG-028), ngày cố định sẽ tự thành chuyến đã đi.
+      final now = DateTime.now();
       final state = AppState();
       final trip = state.addTrip(TripDraft(
         destinations: const [Destination(name: 'Huế', province: 'Huế')],
-        start: DateTime(2026, 12, 20),
-        end: DateTime(2026, 12, 22),
+        start: DateTime(now.year, now.month, now.day + 7),
+        end: DateTime(now.year, now.month, now.day + 9),
       ));
       await tester.pumpWidget(_host(const HomeScreen(), state: state));
 
       expect(find.text(L10n.homeMyTrips), findsOneWidget);
       await _tap(tester, find.textContaining(trip.title).first);
-      expect(find.text(L10n.tripIdle), findsOneWidget);
+      // Type B, Sang chốt 28/12 (BUG-028 AC 3): chuyến chưa có lịch mở thông tin chuyến theo mã máy chủ, thay cho
+      // kỳ vọng cũ "thấy Chưa có lịch trình" ở RD-63.
+      expect(tester.widget<TripInfoScreen>(find.byType(TripInfoScreen)).tripId, isNotNull);
+      expect(find.byType(ItineraryScreen), findsNothing);
     });
 
     _test('xem tất cả mở màn Chuyến đi của tôi', (tester) async {
