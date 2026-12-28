@@ -472,6 +472,12 @@ abstract class AppLocalizations {
   /// **'Quản lý chuyến đi'**
   String get tripsManage;
 
+  /// RD-11 · dòng menu mở tấm Chia sẻ chuyến đi (RD-14, TASK-049)
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia sẻ chuyến đi'**
+  String get tripsShare;
+
   /// RD-72d · snackbar gửi lại thư xác minh thành công (page spec RD-39).
   ///
   /// In vi, this message translates to:

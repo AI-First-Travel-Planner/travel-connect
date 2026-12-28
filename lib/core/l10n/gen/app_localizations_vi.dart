@@ -223,6 +223,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tripsManage => 'Quản lý chuyến đi';
 
   @override
+  String get tripsShare => 'Chia sẻ chuyến đi';
+
+  @override
   String authVerificationResentTo(String email) {
     return 'Đã gửi lại email xác minh tới $email.';
   }
