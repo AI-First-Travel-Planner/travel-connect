@@ -1635,4 +1635,64 @@ abstract final class L10n {
   static const rd10RecapGoing = 'Đang đến';
   static const rd10RecapTimeLabel = 'Thời điểm trong phim';
   static String rd10RecapTime(String a, String b) => '$a / $b';
+  static const rd08All = 'Tất cả';
+  static const rd08Checkin = 'Check-in';
+  static const rd08Trips = 'Chuyến đi';
+  static String rd08CheckinCount(int count) => count > 0 ? 'Check-in $count' : 'Check-in';
+  static String rd08TripsCount(int count) => count > 0 ? 'Chuyến đi $count' : 'Chuyến đi';
+  static const rd08FollowersUnit = 'người theo dõi';
+  static const rd08LikesUnit = 'lượt thích';
+  static const rd08Follow = 'Theo dõi';
+  static const rd08Following = 'Đang theo dõi';
+  static const rd08Chat = 'Nhắn tin';
+  static const rd08FollowsYou = 'Đang theo dõi bạn';
+  static const rd08TripsUnit = 'chuyến';
+  static const rd08Latest = 'gần nhất là';
+  static const rd08TripWord = 'Chuyến';
+  static const rd08GoingWithYou = 'Đi cùng bạn';
+  static const rd08WentWithYou = 'Từng đi cùng bạn';
+  static const rd08SharedTrip = 'Chia sẻ chuyến đi';
+  static const rd08BlockShort = 'Chặn';
+  static const rd08Days = 'Ngày';
+  static String rd08BeenTo(int count) => 'Đã tới $count thành phố';
+  static String rd08CityCount(int count) => '$count thành phố';
+  static const rd08OpenBigMap = 'Mở bản đồ lớn';
+  static String rd08NoPublic(String name, bool following) => following
+      ? 'Khi $name đăng bài, bạn sẽ thấy ở tab Bạn bè.'
+      : 'Theo dõi để thấy bài mới của $name.';
+  static String rd08NoCheckins(String name) => '$name chưa chia sẻ check-in nào.';
+  static String rd08NoTrips(String name) => '$name chưa chia sẻ chuyến đi nào.';
+  static String rd08InviteTitle(String name) => 'Mời $name đi cùng';
+  static const rd08InviteSub = 'Đồng ý rồi mới xem và sửa được lịch trình';
+  static const rd08AlreadyJoined = 'Đã tham gia';
+  static const rd08InviteWaiting = 'Đã mời, đang chờ trả lời';
+  static String rd08InvitedToast(String name, String city) => 'Đã mời $name vào chuyến $city';
+  static const rd08InviteMenu = 'Mời vào chuyến đi';
+  static String rd08HidePosts(String name) => 'Ẩn bài của $name';
+  static String rd08ShowPosts(String name) => 'Hiện lại bài của $name';
+  static String rd08Block(String name) => 'Chặn $name';
+  static String rd08BlockTitle(String name) => 'Chặn $name?';
+  static String rd08BlockBody(String name, bool shared) =>
+      'Hai bạn sẽ không thấy trang, bài và không nhắn tin cho nhau. $name không được báo.'
+      '${shared ? ' Chuyến đang đi chung vẫn giữ nguyên.' : ''}';
+  static String rd08Blocked(String name) => 'Bạn đã chặn $name';
+  static const rd08BlockedBody = 'Hai bạn không thấy bài của nhau.';
+  static String rd08BlockToast(String name) => 'Đã chặn $name';
+  static String rd08UnblockToast(String name) => 'Đã bỏ chặn $name';
+  static String rd08HideToast(String name) => 'Đã ẩn bài của $name khỏi bảng tin';
+  static String rd08ShowToast(String name) => 'Bài của $name sẽ hiện lại ở bảng tin';
+  static String rd08ReportTitle(String name) => 'Báo cáo $name';
+  static const rd08ReportSub = 'Người này không biết ai báo cáo';
+  static const rd08ReportWhy1 = 'Giả làm người khác';
+  static const rd08ReportWhy2 = 'Nội dung xúc phạm hoặc phản cảm';
+  static const rd08ReportWhy3 = 'Quảng cáo, làm phiền';
+  static const rd08ReportWhy4 = 'Thông tin sai về địa điểm';
+  static const rd08ChatToast = 'Đã mở trò chuyện';
+  static const rd08UsePlan = 'Dùng lịch này';
+  static const rd08Light = 'Hết bài để xem';
+  static const rd08Empty = 'Chưa có bài công khai';
+  static String rd08TripsAndCheckins(int trips, int checkins) => [
+        if (trips > 0) '$trips ${L10n.rd08TripsUnit}',
+        if (checkins > 0) '$checkins check-in',
+      ].join(' · ');
 }
