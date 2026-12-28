@@ -1,6 +1,6 @@
 # 28/12/2026 · RD-60 tab "nơi đang ở" theo GPS (F-61)
 
-`specs/` ghim `faced10`. Chưa có code, chưa có phiếu.
+`specs/` ghim `faced10` (lúc mở; nay `b741705`, xem "Sau merge"). Chưa có code, chưa có phiếu.
 
 ## Vì sao tab ghi "Đà Nẵng"
 - Tên tab là chuỗi cố định `exploreNearbyCity = "Đà Nẵng"` (`lib/core/l10n/arb/app_vi.arb:526`), được dùng ở `explore_screen.dart:82` và trong câu báo rỗng ở dòng 268.
@@ -54,12 +54,16 @@ Ghi nhận: Sang chốt "sửa locationOn, phiếu gỡ service, tên service r�
 Ghi nhận: Sang chốt "ok sửa ADR dòng COARSE rồi push lại" → ADR-AP-04 mục 2 và Hệ quả ghi `COARSE` theo phiếu đầu tiên dùng vị trí (RD-60 hoặc TASK-035). Không treo thêm luật.
 
 ## Sau merge
-- Sang merge travel-spec #188 (`9e30aaf`, gồm `910f6e5`) và travel-connect #178 (gồm `a44b3a6`; commit này chỉ sửa hai câu `COARSE`, chưa review lại). `main` đã ghim `specs/` ở `b741705` (PR #186), có sẵn ADR-AP-04, ADR-E10 sửa 28/12, CR-018.
+- Sang merge travel-spec #188 (`9e30aaf`, gồm `910f6e5`) và travel-connect #178 (gồm `a44b3a6`; commit này chỉ sửa hai câu `COARSE` theo mục nhỏ của review lần bốn, chưa review lại). `main` travel-connect đã ghim `specs/` ở `b741705` (travel-connect #186), có sẵn ADR-AP-04, ADR-E10 sửa 28/12, CR-018.
 
-Ghi nhận: Sang chốt "ok gỡ hai worktree, mở PR TASK-035 và sửa journal" → gỡ worktree `tc-docs-rd60-vi-tri`, `ts-cr-018`; thêm vào TASK-035 §11 các việc ADR-AP-04 giao cho phiếu đầu tiên dùng vị trí (travel-spec nhánh `app/spec/task-035-adr-ap-04`); sửa mục "Còn lại". Không treo thêm luật.
+Ghi nhận: Sang chốt "ok gỡ hai worktree, mở PR TASK-035 và sửa journal" → gỡ worktree `tc-docs-rd60-vi-tri`, `ts-cr-018`; thêm vào TASK-035 §11 các việc ADR-AP-04 giao cho phiếu đầu tiên dùng vị trí (travel-spec #199); sửa mục "Còn lại". Không treo thêm luật.
+
+Review: travel-spec #199 trên `f7ed254` REQUEST CHANGES (chặn: chưa nhắc bỏ dòng gỡ `FINE`, `COARSE` ở manifest); travel-connect #188 trên `5a22f5a` APPROVE, vài mục nhỏ.
+
+Ghi nhận: Sang chốt "ok sửa hết rồi push lại, chạy reviewer lần hai" → sửa TASK-035 (#199) và journal theo review; chấp nhận không review lại `a44b3a6` vì chỉ sửa chữ theo mục nhỏ của review lần bốn. Không treo thêm luật.
 
 ## Còn lại
 1. ~~ADR-AP-04, ADR-E10, CR-018 merge, ghim `specs/`~~: xong 28/12 (mục "Sau merge").
 2. Bình xem CR-018 phần contract; sau đó PR sửa `rd-60-kham-pha.md`, `community-api.md` v0.1.4, `trip-api.md` v0.3, mở issue travel-backend.
 3. Phiếu triển khai cỡ L (`/task-write` → `/task-review`). Có thể làm bằng mock khi contract đã ghim (rule 09).
-4. PR travel-spec TASK-035 §11 (ADR-AP-04): chờ review, merge; sau đó ghim `specs/`. Đổi FR-T035-1 và §12 khi nhận phiếu thì chạy lại `/task-review`.
+4. PR travel-spec #199 (TASK-035 §11, ADR-AP-04): chờ review lần hai, merge; sau đó ghim `specs/`. Nhận TASK-035 trước RD-60 thì sửa phiếu theo §11, nâng cỡ L, chạy lại `/task-review`.
