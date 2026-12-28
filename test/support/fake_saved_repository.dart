@@ -40,6 +40,9 @@ class FakeSavedRepository implements SavedRepository {
   /// Khác `null` thì lời gọi tải danh sách nơi chờ tới khi hoàn tất.
   Completer<void>? placesGate;
 
+  /// Khác `null` thì lời gọi tải danh sách chuyến chờ tới khi hoàn tất.
+  Completer<void>? tripsGate;
+
   DateTime _clock = DateTime.utc(2026, 12, 28, 3);
 
   static Failure? _take(Failure? failure, void Function() clear) {
@@ -59,6 +62,7 @@ class FakeSavedRepository implements SavedRepository {
   @override
   Future<Result<CommunityPage<SavedTrip>>> fetchTrips({required int limit, required int offset}) async {
     calls.add('trips:$offset');
+    await tripsGate?.future;
     if (_take(tripsFailure, () => tripsFailure = null) case final f?) return Err(f);
     return Ok(CommunityPage(items: trips.skip(offset).take(limit).toList(), total: tripTotal));
   }

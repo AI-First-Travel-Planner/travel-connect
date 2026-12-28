@@ -22,7 +22,8 @@ import '../../../support/fake_saved_repository.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
-Future<FakeCommunityNavigator> _pump(WidgetTester tester, FakeSavedRepository repo, {double scale = 1}) async {
+Future<FakeCommunityNavigator> _pump(WidgetTester tester, FakeSavedRepository repo,
+    {double scale = 1, bool settle = true}) async {
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = const Size(400, 1600) * 3;
   addTearDown(tester.view.reset);
@@ -44,7 +45,8 @@ Future<FakeCommunityNavigator> _pump(WidgetTester tester, FakeSavedRepository re
       home: const SavedScreen(),
     ),
   ));
-  await tester.pumpAndSettle();
+  // Đang tải có hiệu ứng chạy mãi: chỉ dựng một khung.
+  settle ? await tester.pumpAndSettle() : await tester.pump();
   return navigator;
 }
 
@@ -94,6 +96,19 @@ void main() {
 
       expect(find.text('Bãi biển Mỹ Khê'), findsOneWidget);
       expect(repo.calls.where((c) => c.startsWith('places:')), ['places:0', 'places:0']);
+    });
+
+    testWidgets('đang tải: StateView chờ, chưa có dòng; máy chủ trả xong thì hiện danh sách', (tester) async {
+      final repo = FakeSavedRepository(places: [savedPlace('p1')])..placesGate = Completer<void>();
+      await _pump(tester, repo, settle: false);
+
+      expect(find.byType(StateView), findsOneWidget);
+      expect(find.text('Bãi biển Mỹ Khê'), findsNothing);
+
+      repo.placesGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(StateView), findsNothing);
+      expect(find.text('Bãi biển Mỹ Khê'), findsOneWidget);
     });
 
     testWidgets('TC-T148-9 · mất mạng: StateView mất mạng có Thử lại', (tester) async {
@@ -217,6 +232,22 @@ void main() {
 
       expect(find.text(L10n.savedEmptyPlan), findsOneWidget);
       expect(find.text(L10n.savedOpenExplore), findsOneWidget);
+    });
+
+    testWidgets('đang tải: StateView chờ, chưa có ô; máy chủ trả xong thì hiện lưới', (tester) async {
+      final repo = FakeSavedRepository(trips: [savedTrip('t1')])..tripsGate = Completer<void>();
+      await _pump(tester, repo, settle: false);
+
+      await tester.tap(find.text(L10n.savedPlans));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(StateView), findsOneWidget);
+      expect(find.text('Hội An'), findsNothing);
+
+      repo.tripsGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(StateView), findsNothing);
+      expect(find.text('Hội An'), findsOneWidget);
     });
 
     testWidgets('lỗi trang đầu: StateView lỗi có Thử lại', (tester) async {
