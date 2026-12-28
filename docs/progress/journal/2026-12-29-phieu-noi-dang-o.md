@@ -2,7 +2,7 @@
 
 ## Bối cảnh
 
-Yêu cầu: "ok viết phiếu cỡ L cho tab nơi đang ở". Việc này theo ADR-AP-04 (Accepted 28/12, journal `2026-12-28-rd-60-tab-noi-dang-o-gps.md`) và CR-018 (nháp, chờ Bình xem contract). Spec ghim ở `main` lúc viết phiếu: `461adf0`; nay ghim `49d136d` (travel-connect PR #199).
+Yêu cầu: "ok viết phiếu cỡ L cho tab nơi đang ở". Việc này theo ADR-AP-04 (Accepted 28/12, journal `2026-12-28-rd-60-tab-noi-dang-o-gps.md`) và CR-018 (nháp, chờ Bình xem contract). Spec ghim ở `main` lúc viết phiếu: `461adf0`; sau đó ghim `49d136d` (travel-connect PR #199), nay ghim `b0a7bb6` (travel-spec PR #205, bản TASK-160, 161 đã PASS).
 
 Bước 0 của `/task-write` cho thấy một phiếu sẽ vượt ngân sách (>24 file, nhiều hơn 3 endpoint nếu tính cả route chưa ghim, hai màn RD-47 và RD-60). Phương án tách được trình và Sang chọn.
 
@@ -25,6 +25,14 @@ Ghi nhận: Sang chốt cho TASK-160, 161 làm trước CR-018, treo câu "trư�
 
 Sau khi mở PR spec:
 - B-29: "thêm lại B-29"
+
+Sau `/task-review` lượt ba (29/12, TASK-160, 161 đều NEEDS-FIX), hỏi thêm (ba câu đầu cho TASK-161):
+- Tên tab đầu khi danh sách chuyến đang tải hoặc lỗi: `"Gần bạn" (Recommended)`.
+- `openAppSettings()` trả `false` ở nút "Bật vị trí": "Snackbar như TASK-160 (Recommended)".
+- Đường kiểm thử chính cho F-61: "Thêm SP-30 vào TEST_PLAN (Recommended)".
+- Làm tiếp: "Sửa cả hai, mở PR, review lại (Recommended)".
+
+Ghi nhận: Sang chốt tab đầu tên "Gần bạn" lúc đang tải, lỗi; mở cài đặt không được thì hiện snackbar như TASK-160; thêm SP-30 vào TEST_PLAN; sửa TASK-160, 161 qua PR travel-spec rồi `/task-review` lượt bốn. Không treo luật nào.
 
 ## Luật bị treo
 
@@ -49,7 +57,14 @@ Sau khi mở PR spec:
   - `BLOCKERS.md`: thêm lại B-29 (Sang chốt "thêm lại B-29"; dòng bị mất khỏi bảng sau 28/12), chặn TASK-162.
   - Dashboard: J26 sang `ready`, ghi TASK-160, 161, 162 và ba route; dòng RD-60, RD-47 ở `SCREENS`; `WAIT` B-29 ghi chặn TASK-162. Checklist F-61, F-10.
 
+- `/task-review` lượt ba đến lượt năm cho TASK-160, 161 (review độc lập), travel-spec PR #205:
+  - Lượt ba (`49d136d`): cả hai NEEDS-FIX. TASK-160: bản giả `FakeLocationService` chưa tả, thiếu ca bấm hai lần, dòng Trạng thái ghi đạt điều kiện code. TASK-161: TC-T161-1 trái FR-T161-2, tên tab lúc tải/lỗi chưa định, chưa có SP cho F-61. Sửa ở `e85d2f5`, `65dbd98` sau ba lời chốt ở trên; thêm SP-30 vào `TEST_PLAN.md`.
+  - Lượt bốn: TASK-160 PASS kèm hai câu làm rõ bản giả; TASK-161 NEEDS-FIX (ca bấm "Bật vị trí" nhiều lần, câu trích SP-30). Sửa ở `8c10375`, `83f76d9`.
+  - Lượt năm (`83f76d9`, soát phần đổi): TASK-160 PASS, TASK-161 PASS. Dòng Trạng thái ghi kết quả ở `e6456ce`, `8dd94f4`.
+  - PR #205 đã merge (`b0a7bb6`).
+- travel-connect PR ghim lượt sửa: `specs/` `49d136d` → `b0a7bb6`.
+
 ## Còn lại
 
-1. Chạy lại `/task-review` cho TASK-160, 161 tới PASS (cỡ L, rule 11), rồi TASK-160 code sau khi PR #199 merge; xếp lượt với TASK-035 (`file`: seam vị trí, manifest, `check-android.sh`); TASK-161 chạy sau TASK-160 (`blocks`).
+1. Sau khi PR ghim `b0a7bb6` merge: TASK-160 `/implement-task`; xếp lượt với TASK-035 (`file`: seam vị trí, manifest, `check-android.sh`); TASK-161 chạy sau TASK-160 (`blocks`).
 2. CR-018 ghim contract → sửa §5, §7 của TASK-162 theo bản ghim → chạy lại `/task-review` → đóng B-29 khi staging có hai route và TC-T162-7 đạt.
