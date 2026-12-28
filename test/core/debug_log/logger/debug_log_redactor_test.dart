@@ -219,6 +219,27 @@ void main() {
       expect(out, isNot(contains('AbC_123')));
     });
   });
+
+  // BUG-033: giá trị có nháy mà chứa nháy thoát không được để lộ phần sau.
+  group('chữ tự do có nháy thoát', () {
+    test('AC-1 nháy kép chứa \\"', () {
+      expect(redactor.text(r'caption: "Ăn \"ngon\" lắm" rồi'), 'caption: *** rồi');
+      expect(redactor.text(r'token="a\"b c" xong'), 'token=*** xong');
+    });
+
+    test("AC-2 nháy đơn chứa \\'", () {
+      expect(redactor.text(r"password: 'a\'b c' xong"), 'password: *** xong');
+    });
+
+    test('AC-3 không có nháy đóng: che tới hết chuỗi', () {
+      expect(redactor.text(r'secret: "a\"b c'), 'secret: ***');
+    });
+
+    test('AC-4 không có nháy thoát: như cũ', () {
+      expect(redactor.text('token: "abc" còn lại'), 'token: *** còn lại');
+      expect(redactor.text("token: 'abc' còn lại"), 'token: *** còn lại');
+    });
+  });
 }
 
 class _Patient {
