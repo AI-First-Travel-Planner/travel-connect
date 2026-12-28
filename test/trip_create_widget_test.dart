@@ -22,6 +22,8 @@ import 'package:travel_connect/core/shared/community/state/community_providers.d
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
+import 'package:travel_connect/core/shared/notifications/state/unread_count_controller.dart';
 import 'package:travel_connect/features/itinerary_options/domain/plan_job.dart';
 import 'package:travel_connect/features/itinerary_options/domain/planner_repository.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
@@ -36,6 +38,7 @@ import 'package:travel_connect/features/trip_create/state/destination_order_cont
 import 'package:travel_connect/features/trip_create/state/trip_submit_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
+import 'support/fake_notification_repository.dart';
 import 'support/fake_destination_order_repository.dart';
 import 'support/trip_dates.dart';
 
@@ -84,6 +87,7 @@ class _RunningPlanner implements PlannerRepository {
 /// TASK-025: cùng lý do, bộ gửi và danh sách RD-11 được dựng lại trong scope con để đọc repository giả của scope này.
 /// TASK-083: thứ tự điểm đến cũng là repository giả ở scope con; bỏ trống [order] thì trả thứ tự đang gửi.
 /// TASK-109: bảng tin Khám phá đọc dữ liệu mẫu, dựng lại controller ở scope con vì cùng lý do.
+/// TASK-150: chuông Trang chủ đọc số chưa đọc; hộp máy chủ rỗng ở scope con, dựng lại controller vì cùng lý do.
 Widget _host(Widget child, {AppState? state, TripCreateRepository? create, FakeDestinationOrderRepository? order}) => appRoot(
   remoteOverrides,
   child: ProviderScope(
@@ -97,6 +101,8 @@ Widget _host(Widget child, {AppState? state, TripCreateRepository? create, FakeD
       planJobControllerProvider.overrideWith(PlanJobController.new),
       feedRepositoryProvider.overrideWithValue(MockCommunityRepository(latency: Duration.zero)),
       feedControllerProvider.overrideWith2(FeedController.new),
+      notificationRepositoryProvider.overrideWithValue(FakeNotificationRepository()),
+      unreadCountControllerProvider.overrideWith(UnreadCountController.new),
     ],
     child: AppScope(
       state: state ?? AppState(),
