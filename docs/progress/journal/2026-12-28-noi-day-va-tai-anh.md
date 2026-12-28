@@ -65,3 +65,14 @@ Ghi nhận: Sang chốt 28/12/2026 qua bảng hỏi trong phiên:
 
 Kéo theo: TASK-152 gọi `unreadCountController.refresh()` của TASK-150 khi có đẩy lúc đang mở (CR-017 phương án A); TASK-153 khai đụng file với TASK-149 (`notifications_screen.dart`, test của nó) và TASK-150 (`app.dart`, `sign_out_test.dart`). Chạy lại `/task-review` cho 152, 153, 154.
 - Chấm lại sau đổi số: **TASK-151 PASS · TASK-153 PASS · TASK-154 PASS** (sau khi sửa ba chỗ chữ) · **TASK-152 BLOCKED** chỉ vì CR-017 chưa ký. Ghi rõ ở TASK-154 §6: chuông không nhận `unreadCount` từ lần bấm, cập nhật khi TASK-150 gọi lại (chấp nhận).
+
+## Phiếu J25: quyền thông báo ở RD-39 (TASK-155)
+Sang yêu cầu 28/12/2026: "viết phiếu J25 quyền thông báo ở RD-39". Số trống kế tiếp là TASK-155. Kiểm 28/12: travel-spec `main` dừng ở TASK-150; PR mở chỉ có #186 (151–154) và #181 (backend).
+PRD.md:252 (AC-TK-12.2) ghi "bật công tắc đầu tiên thì mới hỏi quyền". `rd-39-cai-dat.md:36` và `spikes/design/man-39.js:53-54` lại vẽ khối "Thông báo đang tắt" có nút "Bật thông báo", công tắc mờ và khoá. Hai nguồn vênh nhau.
+Ghi nhận: Sang chốt 28/12/2026 qua bảng hỏi trong phiên:
+1. **Gộp cả hai**: giữ khối và nút "Bật thông báo" như design, nhưng công tắc không khoá. Chưa từng xin quyền mà bật một công tắc thì hỏi quyền (đúng PRD, PRD thắng khi vênh), đồng thời vẫn lưu lên máy chủ. Đã bị từ chối thì không hỏi lại, công tắc vẫn lưu. Treo: chữ "mờ và khoá" ở `rd-39-cai-dat.md:36` (ghi ở TASK-155 §11).
+2. Dòng "Thông báo" ở RD-39 ghi "Đang tắt" khi quyền khác `granted`, gồm cả lúc chưa từng hỏi (khớp design, prototype `on05`).
+3. Android đã từ chối hẳn: xử lý như TASK-153. Vẫn gọi xin quyền; hộp không hiện thì kết quả là không cho phép, hiện snackbar "Lịch trình vẫn dùng được như thường". Không mở Cài đặt Android, không thêm mã native.
+4. Phiếu nằm trong PR spec #186, commit `spec(TASK-155)` riêng, vì phiếu phụ thuộc TASK-153. Dòng J25 trên dashboard sửa ở PR #176.
+- Chấm `/task-review TASK-155`: lần một NEEDS-FIX (thiếu vết hai dòng design `rd-39-cai-dat.md:102`, `rd-05-thong-bao.md:44`; ghi nhầm TASK-123 là chưa có mã; thiếu năm bộ test cũ ở TC-T155-13; hở biên thứ tự `PATCH` và hộp quyền; thiếu dep TASK-149). Lần hai NEEDS-FIX (câu văn trong §12 làm lệnh kiểm đụng file báo giả; chữ "đọc lỗi" ở §6; thứ tự snackbar). Lần ba **PASS**. Phiếu chờ TASK-153 merge rồi mới `/implement-task`.
+- Ghi nhận: Sang chốt 28/12/2026 "PASS thì commit và thêm vào PR #186": commit `spec(TASK-155)` vào nhánh PR #186; J25 trên dashboard trỏ TASK-155.
