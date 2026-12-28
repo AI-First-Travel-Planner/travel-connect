@@ -76,7 +76,10 @@ class DebugLogRedactor {
   static final RegExp _key = RegExp(r'''(["']?)([A-Za-z][\w-]*)\1\s*[:=]\s*''');
   static final RegExp _restOfLine = RegExp(r'''[^"'\[{\n][^\n]*''');
   static final RegExp _untilSpace = RegExp(r'''[^\s"'\[{]\S*''');
-  static final RegExp _value = RegExp(r'''"[^"]*"?|'[^']*'?|[\[{][^\]}]*[\]}]?|[^\s,;&}\])]+''');
+  /// Giá trị có nháy bỏ qua nháy đã thoát bằng `\` (BUG-033), nếu không phần sau `\"` lộ ra.
+  static final RegExp _value = RegExp(
+    r'''"(?:[^"\\]|\\.)*(?:"|\\)?|'(?:[^'\\]|\\.)*(?:'|\\)?|[\[{][^\]}]*[\]}]?|[^\s,;&}\])]+''',
+  );
 
   /// Header che theo tên chính xác (so chữ thường).
   final Set<String> headerKeys;
