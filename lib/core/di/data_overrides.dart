@@ -63,6 +63,9 @@ import '../shared/community/data/remote_feed_repository.dart';
 import '../shared/community/data/remote_people_repository.dart';
 import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
+import '../shared/notifications/data/notification_api.dart';
+import '../shared/notifications/data/remote_notification_repository.dart';
+import '../shared/notifications/state/notification_inbox_controller.dart';
 import '../shared/saved/data/remote_saved_repository.dart';
 import '../shared/saved/data/saved_api.dart';
 import '../shared/saved/state/saved_controller.dart';
@@ -200,6 +203,11 @@ final _notificationSettingsOverride = notificationSettingsRepositoryProvider.ove
   (ref) => RemoteNotificationSettingsRepository(api: NotificationSettingsApi(ref.watch(apiClientProvider))),
 );
 
+/// Hộp thông báo RD-05 đọc qua `travel-backend` ở mọi bản (TASK-149, notification-api v0.1 §2.1–2.3).
+final _notificationInboxOverride = notificationRepositoryProvider.overrideWith(
+  (ref) => RemoteNotificationRepository(api: NotificationApi(ref.watch(apiClientProvider))),
+);
+
 /// Tên chào ở Trang chủ (BUG-012) lấy từ hồ sơ của feature `profile`; nối ở đây để `core` không import feature.
 final displayNameOverride = accountDisplayNameProvider.overrideWith((ref) => ref.watch(profileDisplayNameProvider));
 
@@ -302,6 +310,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _placeOverride,
       _assistantOverride,
       _notificationSettingsOverride,
+      _notificationInboxOverride,
       displayNameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
@@ -332,6 +341,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _placeOverride,
       _assistantOverride,
       _notificationSettingsOverride,
+      _notificationInboxOverride,
       displayNameOverride,
       _travelProfileOverride,
       ..._communityOverrides,

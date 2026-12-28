@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
 import '../../../app/launch_store.dart';
@@ -6,26 +7,42 @@ import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/models/notice.dart';
+import '../../../core/result/failure.dart';
+import '../../../core/result/result.dart';
+import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/notifications/domain/notification_models.dart';
+import '../../../core/shared/notifications/state/notification_inbox_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../../core/widgets/state_view.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
+import '../../trips/presentation/reopen_options_screen.dart';
 import '../data/lock_reminder.dart';
 
-class NotificationsScreen extends StatefulWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  State<NotificationsScreen> createState() => _NotificationsScreenState();
+  ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   int _tab = 0;
+
+  /// Dòng máy chủ đang chờ §2.2: chạm lần hai vào cùng dòng thì bỏ qua, để không mở màn hai lần.
+  final _opening = <String>{};
+
+  /// Đang chờ §2.3: bấm "Đọc hết" lần hai thì bỏ qua.
+  var _readingAll = false;
+
+  NotificationInboxController get _inbox => ref.read(notificationInboxControllerProvider.notifier);
 
   LaunchStore? _launch;
 
@@ -93,10 +110,70 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _toast(allowed ? L10n.noticePermissionOnToast : L10n.noticePermissionOffToast);
   }
 
-  void _readAll(AppState state) {
-    final was = state.readAllNotices();
-    _toast(L10n.noticeReadAllToast, undo: () => state.restoreUnread(was));
+  /// Có dòng máy chủ chưa đọc thì gọi §2.3, không có Hoàn tác vì contract không có route đánh dấu chưa đọc
+  /// (TASK-149 §6.5, Sang chốt 28/12). Chỉ có dòng tính trên máy thì đọc hết trên máy, giữ Hoàn tác.
+  Future<void> _readAll(AppState state, {required bool serverUnread}) async {
+    if (!serverUnread) {
+      final was = state.readAllNotices();
+      _toast(L10n.noticeReadAllToast, undo: () => state.restoreUnread(was));
+      return;
+    }
+    if (_readingAll) return;
+    _readingAll = true;
+    final result = await _inbox.readAll();
+    _readingAll = false;
+    if (!mounted) return;
+    switch (result) {
+      case Ok():
+        state.readAllNotices();
+        _toast(L10n.noticeReadAllToast);
+      case Err(:final failure):
+        _toast(_failureText(failure));
+    }
   }
+
+  /// Chạm một dòng máy chủ: đọc (§2.2) rồi mở đích của phản hồi (FR-T149-4).
+  Future<void> _openServer(AppNotification notification) async {
+    if (!_opening.add(notification.id)) return;
+    final inbox = _inbox;
+    final result = await inbox.markRead(notification.id);
+    _opening.remove(notification.id);
+    if (!mounted) return;
+    switch (result) {
+      case Ok(:final value):
+        _openTarget(value.target);
+      case Err(failure: final ApiFailure failure) when failure.code == 'NOTIFICATION_NOT_FOUND':
+        _toast(_failureText(failure));
+        inbox.reload();
+      case Err(:final failure):
+        _toast(_failureText(failure));
+    }
+  }
+
+  /// Đích theo `notification-api.md` §3.2. `kind` lạ, hoặc thiếu field cần cho đích, thì không mở gì.
+  void _openTarget(NotificationTarget target) {
+    if (!target.available) {
+      _toast(L10n.noticeTargetGone);
+      return;
+    }
+    switch (target) {
+      case NotificationTarget(kind: 'plan_options', tripId: final String tripId):
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReopenOptionsScreen(tripId: tripId)));
+      case NotificationTarget(kind: 'profile', accountId: final String accountId):
+        ref.read(communityNavigatorProvider).openPerson(context, accountId);
+      // v0.1 chỉ có bài là chuyến chia sẻ: `postId` là `sharedTripId`. Chưa cuộn tới `commentId` (§11 A3).
+      case NotificationTarget(kind: 'post', postId: final String postId):
+        ref.read(communityNavigatorProvider).openSharedTrip(context, postId);
+      default:
+    }
+  }
+
+  /// Chữ snackbar khi chạm hoặc đọc hết lỗi (TASK-149 §7).
+  String _failureText(Failure failure) => switch (failure) {
+    OfflineFailure() => context.l10n.stateOfflineMessage,
+    ApiFailure(displayMessage: final String message) => message,
+    _ => context.l10n.stateErrorMessage,
+  };
 
   void _handle(AppState state, NoticeAction action) {
     final outcome = state.handleNoticeAction(action);
@@ -141,7 +218,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final unread = state.unreadNotices;
+    final inbox = ref.watch(notificationInboxControllerProvider);
+    final serverUnread = inbox.value?.items.any((n) => n.isUnread) ?? false;
+    // Đang tải hoặc lỗi lần đầu thì danh sách, kể cả dòng tính trên máy, nằm sau StateView: không có gì để đọc hết.
+    final listShown = inbox.hasValue && !inbox.hasError;
+    final unread = listShown && (state.unreadNotices > 0 || serverUnread) ? 1 : 0;
     final counts = [0, state.shownInvites.length, state.shownRequests.length];
     // Thẻ Lời mời, Yêu cầu chưa có contract: bản thật chỉ còn một danh sách (BUG-007).
     final tabs = state.uncontractedNotices;
@@ -159,7 +240,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ? AppButton(
                       label: L10n.noticeReadAll,
                       variant: AppButtonVariant.text,
-                      onPressed: () => _readAll(state),
+                      onPressed: () => _readAll(state, serverUnread: serverUnread),
                     )
                   : null,
             ),
@@ -186,8 +267,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ),
                 _ => _AllPane(
                     state: state,
+                    inbox: inbox,
                     notificationsOn: _launch?.notificationsOn ?? false,
                     onEnable: _askPermission,
+                    onOpenServer: _openServer,
+                    onRetry: () => _inbox.reload(),
+                    onLoadMore: () => _inbox.loadMore(),
                     onOpen: (n) {
                       state.readNotice(n);
                       switch (n.kind) {
@@ -346,23 +431,26 @@ class _Count extends StatelessWidget {
 class _AllPane extends StatelessWidget {
   const _AllPane({
     required this.state,
+    required this.inbox,
     required this.notificationsOn,
     required this.onEnable,
     required this.onOpen,
+    required this.onOpenServer,
+    required this.onRetry,
+    required this.onLoadMore,
   });
 
   final AppState state;
+  final AsyncValue<NotificationInboxState> inbox;
   final bool notificationsOn;
   final VoidCallback onEnable;
   final ValueChanged<Notice> onOpen;
+  final ValueChanged<AppNotification> onOpenServer;
+  final VoidCallback onRetry;
+  final VoidCallback onLoadMore;
 
   @override
   Widget build(BuildContext context) {
-    final notices = [...state.feed];
-    final now = DateTime.now();
-    bool today(Notice n) => n.at.year == now.year && n.at.month == now.month && n.at.day == now.day;
-    final todayList = notices.where(today).toList();
-    final earlier = notices.where((n) => !today(n)).toList();
     return ListView(
       padding: const EdgeInsets.only(bottom: AppSpace.s6),
       children: [
@@ -371,23 +459,147 @@ class _AllPane extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s4, AppSize.layoutGutter, 0),
             child: _PermissionCard(onEnable: onEnable),
           ),
-        if (todayList.isNotEmpty) ...[
-          _GroupTitle(L10n.noticeToday),
-          for (final n in todayList) _NoticeRow(notice: n, onTap: () => onOpen(n)),
-        ],
-        if (earlier.isNotEmpty) ...[
-          _GroupTitle(L10n.noticeEarlier),
-          for (final n in earlier) _NoticeRow(notice: n, onTap: () => onOpen(n)),
-        ],
-        if (notices.isEmpty)
-          _EmptyState(
-            title: L10n.noticeEmpty,
-            body: L10n.noticeEmptyBody,
-            mascot: notificationsOn,
-          ),
+        // Thử lại sau lỗi lần đầu thì hiện đang tải, không giữ màn lỗi; đọc lại khi đã có hộp thì giữ dòng cũ.
+        ...inbox.when(
+          skipLoadingOnRefresh: !inbox.hasError,
+          loading: () => [const _InboxState(child: StateView.loading())],
+          error: (error, _) => [_InboxState(child: StateView.failure(error, onRetry: onRetry))],
+          data: (data) => _rows(context, data),
+        ),
       ],
     );
   }
+
+  /// Dòng máy chủ giữ đúng thứ tự máy chủ trả; dòng tính trên máy chen vào theo thời gian, mới trước.
+  List<Widget> _rows(BuildContext context, NotificationInboxState data) {
+    final local = state.feed;
+    final entries = <({DateTime at, Widget row})>[];
+    var next = 0;
+    ({DateTime at, Widget row}) localEntry(Notice n) => (
+      at: n.at,
+      row: _NoticeRow(
+        icon: _kindIcon(n.kind),
+        title: n.title,
+        detail: n.detail,
+        at: n.at,
+        unread: n.unread,
+        warn: n.kind == NoticeKind.clash || n.kind == NoticeKind.late,
+        onTap: () => onOpen(n),
+      ),
+    );
+    for (final n in data.items) {
+      final at = n.createdAt.toLocal();
+      while (next < local.length && local[next].at.isAfter(at)) {
+        entries.add(localEntry(local[next++]));
+      }
+      entries.add((
+        at: at,
+        row: _NoticeRow(
+          icon: _typeIcon(n.type),
+          title: n.title,
+          detail: n.body,
+          at: at,
+          unread: n.isUnread,
+          warn: false,
+          onTap: () => onOpenServer(n),
+        ),
+      ));
+    }
+    while (next < local.length) {
+      entries.add(localEntry(local[next++]));
+    }
+    final now = DateTime.now();
+    bool today(DateTime at) => at.year == now.year && at.month == now.month && at.day == now.day;
+    final todayList = [for (final e in entries) if (today(e.at)) e.row];
+    final earlier = [for (final e in entries) if (!today(e.at)) e.row];
+    return [
+      if (todayList.isNotEmpty) ...[_GroupTitle(L10n.noticeToday), ...todayList],
+      if (earlier.isNotEmpty) ...[_GroupTitle(L10n.noticeEarlier), ...earlier],
+      if (entries.isEmpty)
+        _EmptyState(
+          title: L10n.noticeEmpty,
+          body: L10n.noticeEmptyBody,
+          mascot: notificationsOn,
+        ),
+      if (data.moreFailure != null)
+        Padding(
+          padding: const EdgeInsets.all(AppSpace.s3),
+          child: Center(
+            child: TextButton(
+              onPressed: onLoadMore,
+              style: TextButton.styleFrom(minimumSize: const Size(AppSize.touchMin, AppSize.touchMin)),
+              child: Text(context.l10n.stateRetry),
+            ),
+          ),
+        )
+      else if (data.hasMore)
+        // Dựng tới gần cuối danh sách thì tải trang tiếp; mỗi trang một khoá để lần sau dựng lại.
+        _LoadMore(key: ValueKey((data.generation, data.received)), onVisible: onLoadMore),
+    ];
+  }
+
+  static IconData _kindIcon(NoticeKind kind) => switch (kind) {
+    NoticeKind.plan => Icons.auto_awesome,
+    NoticeKind.clash => Icons.warning_amber_rounded,
+    NoticeKind.expense => Icons.receipt_long,
+    NoticeKind.rain => Icons.water_drop_outlined,
+    NoticeKind.late => Icons.schedule,
+    NoticeKind.reminder => Icons.alarm,
+    NoticeKind.invite => Icons.mail_outline,
+    NoticeKind.request => Icons.person_add_alt,
+    NoticeKind.message => Icons.chat_bubble_outline,
+    NoticeKind.follow => Icons.person_outline,
+    NoticeKind.post => Icons.photo_camera_outlined,
+  };
+
+  /// Icon theo `type` của notification-api §1.1, như icon của `NoticeKind` tương ứng. Loại lạ dùng chuông.
+  static IconData _typeIcon(String type) => switch (type) {
+    'plan.job.completed' => Icons.auto_awesome,
+    'profile.follower.new' => Icons.person_outline,
+    _ when type.startsWith('feed.') => Icons.photo_camera_outlined,
+    _ => Icons.notifications_none,
+  };
+}
+
+/// Chỗ của đang tải và lỗi lần đầu trong danh sách cuộn, dưới khối "Bật thông báo".
+class _InboxState extends StatelessWidget {
+  const _InboxState({required this.child});
+
+  final Widget child;
+
+  @override
+  // Cao tối thiểu theo màn, không cố định: chữ 130% thì khối tự dài ra, không tràn.
+  Widget build(BuildContext context) =>
+      ConstrainedBox(constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height / 2), child: child);
+}
+
+/// Cuối danh sách khi còn trang: dựng lần đầu thì xin trang tiếp.
+class _LoadMore extends StatefulWidget {
+  const _LoadMore({super.key, required this.onVisible});
+
+  final VoidCallback onVisible;
+
+  @override
+  State<_LoadMore> createState() => _LoadMoreState();
+}
+
+class _LoadMoreState extends State<_LoadMore> {
+  @override
+  void initState() {
+    super.initState();
+    // Đang dựng cây nên không đổi provider ngay; đợi hết khung hình.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onVisible();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.all(AppSpace.s3),
+    child: Center(
+      child: SizedBox.square(dimension: AppMetrics.icon, child: CircularProgressIndicator(strokeWidth: 2)),
+    ),
+  );
 }
 
 class _GroupTitle extends StatelessWidget {
@@ -405,39 +617,40 @@ class _GroupTitle extends StatelessWidget {
 }
 
 class _NoticeRow extends StatelessWidget {
-  const _NoticeRow({required this.notice, required this.onTap});
+  const _NoticeRow({
+    required this.icon,
+    required this.title,
+    required this.detail,
+    required this.at,
+    required this.unread,
+    required this.warn,
+    required this.onTap,
+  });
 
-  final Notice notice;
+  final IconData icon;
+  final String title;
+  final String detail;
+
+  /// Giờ máy.
+  final DateTime at;
+  final bool unread;
+
+  /// Màu cảnh báo của dòng trùng giờ, trễ giờ tính trên máy. Dòng máy chủ luôn `false`.
+  final bool warn;
   final VoidCallback onTap;
-
-  IconData get _icon => switch (notice.kind) {
-        NoticeKind.plan => Icons.auto_awesome,
-        NoticeKind.clash => Icons.warning_amber_rounded,
-        NoticeKind.expense => Icons.receipt_long,
-        NoticeKind.rain => Icons.water_drop_outlined,
-        NoticeKind.late => Icons.schedule,
-        NoticeKind.reminder => Icons.alarm,
-        NoticeKind.invite => Icons.mail_outline,
-        NoticeKind.request => Icons.person_add_alt,
-        NoticeKind.message => Icons.chat_bubble_outline,
-        NoticeKind.follow => Icons.person_outline,
-        NoticeKind.post => Icons.photo_camera_outlined,
-      };
-
-  bool get _warn => notice.kind == NoticeKind.clash || notice.kind == NoticeKind.late;
 
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final today = notice.at.year == now.year && notice.at.month == now.month && notice.at.day == now.day;
-    final yesterday = notice.at.year == now.subtract(const Duration(days: 1)).year &&
-        notice.at.month == now.subtract(const Duration(days: 1)).month &&
-        notice.at.day == now.subtract(const Duration(days: 1)).day;
+    final today = at.year == now.year && at.month == now.month && at.day == now.day;
+    final yesterday = at.year == now.subtract(const Duration(days: 1)).year &&
+        at.month == now.subtract(const Duration(days: 1)).month &&
+        at.day == now.subtract(const Duration(days: 1)).day;
     final when = today
-        ? clock(notice.at.hour * 60 + notice.at.minute)
+        ? clock(at.hour * 60 + at.minute)
         : yesterday
             ? L10n.noticeYesterday
-            : L10n.noticeDay(notice.at.day, notice.at.month);
+            : L10n.noticeDay(at.day, at.month);
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
@@ -451,13 +664,13 @@ class _NoticeRow extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: _warn ? AppColors.warningContainer : AppColors.primaryContainer,
+                  color: warn ? AppColors.warningContainer : AppColors.primaryContainer,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  _icon,
+                  icon,
                   size: AppMetrics.icon,
-                  color: _warn ? AppColors.onWarningContainer : AppColors.onPrimaryContainer,
+                  color: warn ? AppColors.onWarningContainer : AppColors.onPrimaryContainer,
                 ),
               ),
               const SizedBox(width: 14),
@@ -466,14 +679,14 @@ class _NoticeRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      notice.title,
+                      title,
                       style: AppTypography.bodyLg.copyWith(
-                        fontWeight: notice.unread ? FontWeight.w700 : FontWeight.w600,
+                        fontWeight: unread ? FontWeight.w700 : FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
                     ),
                     Text(
-                      notice.detail,
+                      detail,
                       style: AppTypography.bodySm.copyWith(color: AppColors.textMuted),
                     ),
                   ],
@@ -484,7 +697,7 @@ class _NoticeRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(when, style: AppTypography.caption.copyWith(color: AppColors.textMuted)),
-                  if (notice.unread) ...[
+                  if (unread) ...[
                     const SizedBox(height: 8),
                     Semantics(
                       container: true,
