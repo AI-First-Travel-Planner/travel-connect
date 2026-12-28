@@ -53,6 +53,9 @@ class _FakeTrips implements TripManageRepository {
   }
 
   @override
+  Future<Result<TripSummary>> fetchTrip(String tripId) async => const Err(ServerFailure());
+
+  @override
   Future<Result<TripDeletionPreview>> fetchDeletionPreview(String tripId) async => const Err(ServerFailure());
 
   @override
