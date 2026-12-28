@@ -253,6 +253,53 @@ void main() {
         ),
       ).called(1);
     });
+
+    test('gạt khi đang đổi mức, đổi mức thành công: lần gạt nhận null, PUT mang vị trí cuối', () async {
+      when(() => repo.fetch(_t)).thenAnswer((_) async => Ok(_share()));
+      final write = Completer<Result<TripShare>>();
+      when(
+        () => repo.update(_t, level: ShareLevel.link, showDates: false, showCost: false),
+      ).thenAnswer((_) => write.future);
+      when(
+        () => repo.update(_t, level: ShareLevel.link, showDates: false, showCost: true),
+      ).thenAnswer((_) async => Ok(_share(level: ShareLevel.link, showCost: true)));
+      final c = await open();
+
+      final picking = c.setLevel(ShareLevel.link);
+      final queued = c.setShowCost(true);
+      write.complete(Ok(_share(level: ShareLevel.link)));
+      await picking;
+
+      expect(await queued, isNull);
+      verify(() => repo.update(_t, level: ShareLevel.link, showDates: false, showCost: true)).called(1);
+      expect(state().share.showCost, isTrue);
+      expect(state().writing, isFalse);
+    });
+
+    test('gạt khi đang đổi link, máy chủ báo COMMUNITY_SHARE_PRIVATE: lần gạt nhận đúng lỗi đó, không PUT', () async {
+      var fetches = 0;
+      when(() => repo.fetch(_t)).thenAnswer(
+        (_) async => Ok(fetches++ == 0 ? _share(level: ShareLevel.link, showDates: true) : _share()),
+      );
+      final rotation = Completer<Result<TripShare>>();
+      when(() => repo.rotateLink(_t, idempotencyKey: any(named: 'idempotencyKey'))).thenAnswer((_) => rotation.future);
+      final c = await open();
+
+      final rotating = c.rotateLink();
+      final queued = c.setShowDates(false);
+      rotation.complete(const Err(ApiFailure(code: 'COMMUNITY_SHARE_PRIVATE')));
+      await rotating;
+
+      expect(await queued, isA<ApiFailure>().having((f) => f.code, 'code', 'COMMUNITY_SHARE_PRIVATE'));
+      verifyNever(
+        () => repo.update(
+          _t,
+          level: any(named: 'level'),
+          showDates: any(named: 'showDates'),
+          showCost: any(named: 'showCost'),
+        ),
+      );
+    });
   });
 
   group('TC-04 · Idempotency-Key đổi link', () {

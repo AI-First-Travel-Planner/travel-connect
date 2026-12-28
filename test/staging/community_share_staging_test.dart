@@ -59,14 +59,24 @@ void main() {
           markTestSkipped('tài khoản thử chưa có chuyến của mình đã lưu lịch trình');
           return;
         }
-        final tripId = candidates.first.id;
         final repo = RemoteTripShareRepository(api: TripShareApi(client(_idToken)));
-
-        final current = ((await repo.fetch(tripId)) as Ok<TripShare>).value;
-        expect(current.tripId, tripId);
-        // Trả chuyến thử về mức ban đầu, kể cả khi ca lỗi giữa chừng (chuyến đang Công khai thì không bị gỡ khỏi Khám phá).
+        // Bỏ qua chuyến đang Công khai: ca này sẽ gỡ nó khỏi Khám phá rồi đăng lại.
+        TripShare? found;
+        for (final t in candidates) {
+          final share = ((await repo.fetch(t.id)) as Ok<TripShare>).value;
+          if (share.level != ShareLevel.public) {
+            found = share;
+            break;
+          }
+        }
+        if (found == null) {
+          markTestSkipped('mọi chuyến đã lưu lịch trình của tài khoản thử đang Công khai');
+          return;
+        }
+        final current = found;
+        final tripId = current.tripId;
+        // Trả chuyến thử về mức ban đầu, kể cả khi ca lỗi giữa chừng; ghi lại `private` y hệt cũ vẫn thành công (§6).
         addTearDown(() async {
-          if (current.level == ShareLevel.private) return;
           await repo.update(tripId, level: current.level, showDates: current.showDates, showCost: current.showCost);
         });
 

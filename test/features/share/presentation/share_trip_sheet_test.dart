@@ -425,6 +425,27 @@ void main() {
     });
   });
 
+  group('TC-10 · Người xem thấy gì khi đang ghi', () {
+    testWidgets('đang đổi link: dòng Người xem thấy gì không mở được, xong thì mở lại', (tester) async {
+      fetchReturns(Ok(_share(level: ShareLevel.link)));
+      final rotation = Completer<Result<TripShare>>();
+      when(
+        () => repo.rotateLink(_t, idempotencyKey: any(named: 'idempotencyKey')),
+      ).thenAnswer((_) => rotation.future);
+      await openSheet(tester);
+      await tester.pumpAndSettle();
+      ListTile row() => tester.widget<ListTile>(find.widgetWithText(ListTile, 'Người xem thấy gì'));
+
+      await tester.tap(find.text('Đổi link khác'));
+      await tester.pump();
+      expect(row().onTap, isNull);
+
+      rotation.complete(Ok(_share(level: ShareLevel.link, link: 'https://x.test/s/b')));
+      await tester.pumpAndSettle();
+      expect(row().onTap, isNotNull);
+    });
+  });
+
   group('TC-10 · Người xem thấy gì, chuyến đã bị xoá', () {
     testWidgets('gạt Chi phí gặp 404 TRIP_NOT_FOUND: đóng cả hai tấm, báo chuyến không còn', (tester) async {
       var reads = 0;

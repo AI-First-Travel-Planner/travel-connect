@@ -148,8 +148,8 @@ class TripShareController extends AsyncNotifier<TripShareState> {
     notShareable: notShareable,
   );
 
-  /// Gạt công tắc. Trả lỗi (hoặc `null` khi xong) cho lần gạt mở lượt ghi; các lần gạt trong lúc đang ghi xếp hàng
-  /// và trả `null` ngay, lượt đang chạy gửi vị trí cuối khi xong lần trước (FR-T049-3).
+  /// Gạt công tắc, trả lỗi hoặc `null` khi xong (FR-T049-3). Gạt trong lúc đang gửi công tắc: trả `null` ngay, lượt
+  /// đang chạy gửi vị trí cuối. Gạt trong lúc đổi mức, đổi link: xếp hàng, nhận kết quả của lượt gửi sau đó.
   Future<Failure?> setShowDates(bool value) => _toggle(showDates: value);
 
   Future<Failure?> setShowCost(bool value) => _toggle(showCost: value);

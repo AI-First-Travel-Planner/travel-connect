@@ -231,7 +231,8 @@ class _ShareBody extends ConsumerWidget {
               title: const Text(L10n.shareViewerRow),
               subtitle: Text(L10n.shareViewerParts(dates: state.showDates, cost: state.showCost)),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => _showFramedSheet<void>(context, (_) => _ViewerSheet(trip: trip)),
+              // Đang ghi thì không mở: lượt ghi trả 404 sẽ đóng tấm trên cùng, mở thêm tấm thì đóng nhầm.
+              onTap: state.writing ? null : () => _showFramedSheet<void>(context, (_) => _ViewerSheet(trip: trip)),
             ),
             if (url != null) ...[
               Text(url, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
