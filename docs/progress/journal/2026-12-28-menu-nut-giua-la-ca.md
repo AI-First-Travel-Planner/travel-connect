@@ -50,3 +50,9 @@ Yêu cầu gốc: ảnh chụp một app khác, "khi bấm vào ô ở giữa na
 - Sau gộp: 583 test ở các phần bị chạm qua (`test/app`, `test/features/{trip_create,explore}`, luồng tạo chuyến, thanh dưới, Tài khoản, l10n); `flutter analyze` không lỗi.
 - Review bản gộp: APPROVE. Mở rồi đóng menu làm Trang chủ đọc lại chuyến như tấm chọn cũ; mất mạng thì khối chuyến chuyển sang lỗi kèm Thử lại. `BUG-028.md` đã chấp nhận, nếu muốn đổi thì làm phiếu riêng.
 - Toàn bộ suite, coverage, build APK: chưa chạy xong. Workflow `CI` đang tắt nên PR #183 không có check, phải chạy ở máy trước khi merge.
+
+## Sau merge (28/12)
+
+- PR #183 đã vào `main` (`19d47cae`) khi chưa có CI và chưa chạy xong toàn bộ suite.
+- Kiểm trên `main` tại `3ad9b999` (đã gồm #184, #185): `flutter analyze` sạch; 763/763 test qua ở `test/app`, `test/features/{trip_create,explore,map,notifications}` và tám file test màn ở `test/`.
+- Còn lại: toàn bộ suite, coverage, build APK, thử trên máy thật.
