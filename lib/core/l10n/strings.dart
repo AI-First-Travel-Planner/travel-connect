@@ -955,4 +955,14 @@ abstract final class L10n {
   static const shareLinkCopied = 'Đã chép link';
   static const shareNoSchedule = 'Chọn xong lịch trình rồi mới chia sẻ được.';
   static const shareLevelHidden = 'Chưa mở ở bản này';
+
+  // RD-14d Đăng lên Khám phá, sửa bài, gỡ bài (TASK-050).
+  static const sharePostTitle = 'Đăng lên Khám phá';
+  static const sharePostEditTitle = 'Sửa bài đăng';
+  static const sharePostCaptionHint = 'Kể một câu về chuyến đi';
+  static const sharePostCaptionLabel = 'Lời kể';
+  static const sharePostSubmit = 'Đăng';
+  static const sharePosted = 'Đã đăng lên Khám phá';
+  static const sharePostSaved = 'Đã lưu bài đăng';
+  static const sharePostRemoved = 'Đã gỡ khỏi Khám phá';
 }

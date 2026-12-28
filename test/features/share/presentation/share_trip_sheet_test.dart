@@ -1,4 +1,4 @@
-// TASK-049 · TC-05 → TC-10, TC-12, TC-14, TC-16, TC-17: dòng menu ở RD-11, tấm Chia sẻ chuyến đi, tấm Người xem thấy gì, cờ mức.
+// TASK-049 · TC-05 → TC-10, TC-12, TC-14, TC-16, TC-17 (hai vế khoá ở TC-09 theo TASK-050 AC-10): dòng menu ở RD-11, tấm Chia sẻ chuyến đi, tấm Người xem thấy gì, cờ mức.
 
 import 'dart:async';
 
@@ -317,12 +317,17 @@ void main() {
   group('TC-09 · về Riêng tư, đổi link, khoá mức', () {
     const gone = 'Link cũ không mở được nữa';
 
-    testWidgets('Chỉ link → Riêng tư: có Hoàn tác; ở Chỉ link nút Công khai khoá', (tester) async {
+    testWidgets('Chỉ link → Riêng tư: có Hoàn tác; ở Chỉ link nút Công khai mở màn Đăng', (tester) async {
       fetchReturns(Ok(_share(level: ShareLevel.link)));
       updateReturns(ShareLevel.private, Ok(_share()));
       await openSheet(tester);
       await tester.pumpAndSettle();
-      expect(enabledLevel(tester, ShareLevel.public), isFalse);
+      expect(enabledLevel(tester, ShareLevel.public), isTrue);
+      await tester.tap(find.text('Công khai'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đăng lên Khám phá'), findsOneWidget);
+      await tester.tap(find.byTooltip('Đóng'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Riêng tư'));
       await tester.pumpAndSettle();
@@ -368,12 +373,12 @@ void main() {
       expect(find.text('Chỉ link'), findsNothing);
     });
 
-    testWidgets('Công khai → Riêng tư: không có Hoàn tác; ở Công khai nút Chỉ link khoá', (tester) async {
+    testWidgets('Công khai → Riêng tư: không có Hoàn tác; ở Công khai nút Chỉ link bấm được', (tester) async {
       fetchReturns(Ok(_share(level: ShareLevel.public)));
       updateReturns(ShareLevel.private, Ok(_share()));
       await openSheet(tester);
       await tester.pumpAndSettle();
-      expect(enabledLevel(tester, ShareLevel.link), isFalse);
+      expect(enabledLevel(tester, ShareLevel.link), isTrue);
 
       await tester.tap(find.text('Riêng tư'));
       await tester.pumpAndSettle();
