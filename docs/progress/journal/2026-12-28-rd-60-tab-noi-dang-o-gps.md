@@ -1,6 +1,6 @@
 # 28/12/2026 · RD-60 tab "nơi đang ở" theo GPS (F-61)
 
-`specs/` ghim `faced10`. Chưa có code, chưa có phiếu.
+`specs/` ghim `faced10` (lúc mở; nay `b741705`, xem "Sau merge"). Chưa có code, chưa có phiếu.
 
 ## Vì sao tab ghi "Đà Nẵng"
 - Tên tab là chuỗi cố định `exploreNearbyCity = "Đà Nẵng"` (`lib/core/l10n/arb/app_vi.arb:526`), được dùng ở `explore_screen.dart:82` và trong câu báo rỗng ở dòng 268.
@@ -53,7 +53,29 @@ Ghi nhận: Sang chốt "sửa locationOn, phiếu gỡ service, tên service r�
 
 Ghi nhận: Sang chốt "ok sửa ADR dòng COARSE rồi push lại" → ADR-AP-04 mục 2 và Hệ quả ghi `COARSE` theo phiếu đầu tiên dùng vị trí (RD-60 hoặc TASK-035). Không treo thêm luật.
 
+## Sau merge
+- Sang merge travel-spec #188 (`9e30aaf`, gồm `910f6e5`) và travel-connect #178 (gồm `a44b3a6`; commit này chỉ sửa hai câu `COARSE` theo mục nhỏ của review lần bốn, chưa review lại). `main` travel-connect đã ghim `specs/` ở `b741705` (travel-connect #186), có sẵn ADR-AP-04, ADR-E10 sửa 28/12, CR-018.
+
+Ghi nhận: Sang chốt "ok gỡ hai worktree, mở PR TASK-035 và sửa journal" → gỡ worktree `tc-docs-rd60-vi-tri`, `ts-cr-018`; thêm vào TASK-035 §11 các việc ADR-AP-04 giao cho phiếu đầu tiên dùng vị trí (travel-spec #199); sửa mục "Còn lại". Không treo thêm luật.
+
+Review: travel-spec #199 trên `f7ed254` REQUEST CHANGES (chặn: chưa nhắc bỏ dòng gỡ `FINE`, `COARSE` ở manifest); travel-connect #188 trên `5a22f5a` APPROVE, vài mục nhỏ.
+
+Ghi nhận: Sang chốt "ok sửa hết rồi push lại, chạy reviewer lần hai" → sửa TASK-035 (#199, `c9fd0c2`) và journal theo review; chấp nhận không review lại `a44b3a6` vì chỉ sửa chữ theo mục nhỏ của review lần bốn. Không treo thêm luật.
+
+Review lần hai: #199 trên `c9fd0c2` REQUEST CHANGES, không chặn (RD-60 làm trước thì lọt dòng gỡ `ACCESS_FINE_LOCATION`); #188 trên `86c55b2` APPROVE.
+
+Ghi nhận: Sang chốt "ok sửa hết rồi push lại, chạy reviewer lần ba" → sửa TASK-035 ở `80fa71c` (RD-60 làm trước thì TASK-035 vẫn mở FINE; cờ tắt thì `check()` trả `denied`; nút RD-47 không tự bật cờ; dòng gỡ `ACCESS_BACKGROUND_LOCATION` chưa có trên main, thêm theo FR-T035-1, sửa chú thích `AndroidManifest.xml:8`), chạy review lần ba #199. Không treo thêm luật.
+
+Review lần ba: #199 trên `80fa71c` REQUEST CHANGES, không chặn: bỏ dòng gỡ `FINE`, `COARSE` làm đỏ TC-49 của TASK-031 (`test/android/vietmap_config_test.dart`, AC-25), chưa có căn cứ sửa expected (hard rule #3).
+
+Ghi nhận: Sang chọn "Sửa cả TASK-031 (Recommended)" → #199 thêm ghi chú sửa 28/12 theo ADR-AP-04 vào AC-25, TC-49 của TASK-031 (căn cứ cho phiếu dùng vị trí sửa danh sách quyền gỡ ở TC-49); TASK-035 ghi việc sửa TC-49 theo từng trường hợp, dòng Trạng thái nói cả hai trường hợp (`89055a5`). Không treo thêm luật.
+
+Review lần bốn #199 trên `89055a5`: APPROVE, ba mục nhỏ. Review lần ba #188 trên `bbfbc96`: REQUEST CHANGES, không chặn (mục 4 "Còn lại" chỉ nói một trường hợp).
+
+Ghi nhận: Sang chốt "ok sửa hết rồi push lại, chạy reviewer cho hai PR" → #199 `756435c`: `TASK-031.md` mục thay đổi, bảng truy vết dẫn về AC-25 sửa 28/12; #188: ADR-AP-04 Hệ quả thêm `vietmap_config_test.dart`, sửa journal. Không treo thêm luật.
+
 ## Còn lại
-1. ADR-AP-04, sửa ADR-E10 và CR-018 (nháp) ở PR travel-spec #188, chờ merge cùng PR này (#178). Sau khi merge: ghim `specs/` mới.
+1. ~~ADR-AP-04, ADR-E10, CR-018 merge, ghim `specs/`~~: xong 28/12 (mục "Sau merge").
 2. Bình xem CR-018 phần contract; sau đó PR sửa `rd-60-kham-pha.md`, `community-api.md` v0.1.4, `trip-api.md` v0.3, mở issue travel-backend.
 3. Phiếu triển khai cỡ L (`/task-write` → `/task-review`). Có thể làm bằng mock khi contract đã ghim (rule 09).
+4. PR travel-spec #199 (TASK-035 §11, TASK-031 AC-25, ADR-AP-04): chờ review, merge; sau đó ghim `specs/`. Nhận TASK-035 (trước hay sau RD-60 đều vậy) thì sửa phiếu theo §11, nâng cỡ L, chạy lại `/task-review`; RD-60 làm trước thì theo câu cuối khối §11 (TASK-035 vẫn mở `FINE`, sửa TC-49).
