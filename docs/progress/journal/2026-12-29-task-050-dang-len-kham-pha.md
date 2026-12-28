@@ -1,6 +1,6 @@
 # 29/12/2026 · TASK-050 RD-14 Đăng lên Khám phá, sửa bài, gỡ bài
 
-- Sang giao "màn RD-14 chưa code UI và nối api làm đi" → làm TASK-050 (cỡ M) theo phiếu đã sửa sau `/task-review` 28/12 (travel-spec 0f55fab, ghim 6b1ad45). Phiếu chưa có lượt `/task-review` PASS sau khi sửa: **chờ Sang xác nhận trước khi merge**.
+- Sang giao "màn RD-14 chưa code UI và nối api làm đi" → làm TASK-050 (cỡ M) theo phiếu đã sửa sau `/task-review` 28/12 (travel-spec 0f55fab, ghim 6b1ad45). Phiếu chưa có lượt `/task-review` PASS sau khi sửa; 29/12 **Sang chốt "xác nhận phiếu đạt, push và mở PR đi"** → coi phiếu là đạt, treo bước chạy lại `/task-review` của rule 11 cho riêng TASK-050.
 - Đã làm: màn Đăng / Sửa bài đăng; controller thêm `publish`, `restorePost`; tấm Chia sẻ mở khoá Công khai, gỡ bài qua Chỉ link, dòng "Sửa bài đăng".
 - Lệch phiếu có chủ ý: đăng và lưu cùng một request nên dùng chung `publish`, không tách `savePost`; gỡ bài dùng `setLevel(link)` sẵn có, không thêm `unpublish`.
 - Hết thời gian chờ (`NetworkFailure`) khi ghi nay báo câu mất mạng ở cả tấm Chia sẻ, đúng §7 của TASK-049 và TASK-050; trước đó hiện câu lỗi chung.
