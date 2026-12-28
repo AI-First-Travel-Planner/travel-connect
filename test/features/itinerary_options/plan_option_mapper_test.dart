@@ -1,4 +1,5 @@
 // TASK-022 · TC-05 → TC-07: `PlanOptionDto` (itinerary-api v0.11 §3.2, §3.8) → thẻ RD-62 (`PlanOption`).
+// TASK-156 · TC-T156-1 → 4: tên thẻ theo `pace` (itinerary-api v0.14 §3.2).
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/models/models.dart';
@@ -28,7 +29,9 @@ Map<String, dynamic> _option({
   List<Map<String, dynamic>> violations = const [],
   int calendarDays = 3,
   Map<String, dynamic> cost = const {},
+  Map<String, dynamic> extra = const {},
 }) => {
+  ...extra,
   'id': 'o-$rank',
   'jobId': 'j-1',
   'rank': rank,
@@ -216,6 +219,42 @@ void main() {
     expect(option.isAlternative, isFalse);
     expect(option.violations.single.type, PlanViolationType.unknown);
     expect(option.violations.single.placeName, isNull);
+  });
+
+  // TASK-156 · tên thẻ theo nhịp đi (`pace`, itinerary-api v0.14 §3.2).
+  group('TASK-156 tên theo pace', () {
+    test('TC-T156-1: packed, balanced, relaxed → Khám phá nhiều, Vừa phải, Thong thả', () {
+      expect(_map(_option(extra: {'pace': 'packed'})).name, 'Khám phá nhiều');
+      expect(_map(_option(extra: {'pace': 'balanced'})).name, 'Vừa phải');
+      expect(_map(_option(extra: {'pace': 'relaxed'})).name, 'Thong thả');
+    });
+
+    test('TC-T156-2: rank 2 với pace null, thiếu khoá, rỗng, viết hoa, lạ → Phương án 2', () {
+      final cases = <Map<String, dynamic>>[
+        {'pace': null},
+        {},
+        {'pace': ''},
+        {'pace': 'PACKED'},
+        {'pace': 'slow'},
+      ];
+      for (final extra in cases) {
+        expect(_map(_option(rank: 2, extra: extra)).name, 'Phương án 2', reason: '$extra');
+      }
+    });
+
+    test('TC-T156-3: pace là số → vẫn đọc được phương án, tên Phương án {rank}', () {
+      final option = _map(_option(rank: 3, extra: {'pace': 5}));
+
+      expect(option.name, 'Phương án 3');
+      expect(option.rank, 3);
+    });
+
+    test('TC-T156-4: alternative, pace null → nhãn thay thế, tên Phương án 1', () {
+      final option = _map(_option(kind: 'alternative', extra: {'pace': null}));
+
+      expect(option.isAlternative, isTrue);
+      expect(option.name, 'Phương án 1');
+    });
   });
 
   // TASK-097

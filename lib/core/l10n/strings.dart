@@ -219,6 +219,13 @@ abstract final class L10n {
   static const optionsIntercity = 'Chưa gồm chi phí di chuyển liên tỉnh';
   static const optionsReopenTrip = 'Mở lại chuyến';
 
+  // RD-62 tên phương án theo nhịp đi (TASK-156, CR-015, design RD-62 "Dữ liệu hiển thị").
+  static const optionsPacePacked = 'Khám phá nhiều';
+  static const optionsPaceBalanced = 'Vừa phải';
+  static const optionsPaceRelaxed = 'Thong thả';
+  static String optionsRankName(int rank) => 'Phương án $rank';
+  static const optionsWithinBudget = 'Phần đã tính nằm trong ngân sách';
+
   // Lịch từng ngày (RD-63)
   static const dayN = 'Ngày';
   static const addDay = 'Thêm ngày';

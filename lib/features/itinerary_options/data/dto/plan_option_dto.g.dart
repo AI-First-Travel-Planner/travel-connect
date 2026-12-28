@@ -92,6 +92,7 @@ _PlanOptionDto _$PlanOptionDtoFromJson(Map<String, dynamic> json) =>
       jobId: json['jobId'] as String,
       rank: (json['rank'] as num).toInt(),
       kind: json['kind'] as String,
+      pace: _stringOrNull(json['pace']),
       violations:
           (json['violations'] as List<dynamic>?)
               ?.map((e) => PlanViolationDto.fromJson(e as Map<String, dynamic>))
@@ -118,6 +119,7 @@ Map<String, dynamic> _$PlanOptionDtoToJson(
   'jobId': instance.jobId,
   'rank': instance.rank,
   'kind': instance.kind,
+  'pace': instance.pace,
   'violations': instance.violations.map((e) => e.toJson()).toList(),
   'calendarDays': instance.calendarDays,
   'days': instance.days.map((e) => e.toJson()).toList(),

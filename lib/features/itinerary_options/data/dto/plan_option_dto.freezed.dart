@@ -1461,7 +1461,7 @@ as List<StayChoiceDto>?,
 /// @nodoc
 mixin _$PlanOptionDto {
 
- String get id; String get jobId; int get rank; String get kind; List<PlanViolationDto> get violations; int get calendarDays; List<PlanDayDto> get days; List<LodgingOptionsDto>? get lodgingOptions; CostEstimateDto get costEstimate;
+ String get id; String get jobId; int get rank; String get kind;@JsonKey(fromJson: _stringOrNull) String? get pace; List<PlanViolationDto> get violations; int get calendarDays; List<PlanDayDto> get days; List<LodgingOptionsDto>? get lodgingOptions; CostEstimateDto get costEstimate;
 /// Create a copy of PlanOptionDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1475,20 +1475,20 @@ $PlanOptionDtoCopyWith<PlanOptionDto> get copyWith => _$PlanOptionDtoCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as PlanOptionDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlanOptionDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.jobId, _this.jobId) || other.jobId == _this.jobId)&&(identical(other.rank, _this.rank) || other.rank == _this.rank)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&const DeepCollectionEquality().equals(other.violations, _this.violations)&&(identical(other.calendarDays, _this.calendarDays) || other.calendarDays == _this.calendarDays)&&const DeepCollectionEquality().equals(other.days, _this.days)&&const DeepCollectionEquality().equals(other.lodgingOptions, _this.lodgingOptions)&&(identical(other.costEstimate, _this.costEstimate) || other.costEstimate == _this.costEstimate));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlanOptionDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.jobId, _this.jobId) || other.jobId == _this.jobId)&&(identical(other.rank, _this.rank) || other.rank == _this.rank)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.pace, _this.pace) || other.pace == _this.pace)&&const DeepCollectionEquality().equals(other.violations, _this.violations)&&(identical(other.calendarDays, _this.calendarDays) || other.calendarDays == _this.calendarDays)&&const DeepCollectionEquality().equals(other.days, _this.days)&&const DeepCollectionEquality().equals(other.lodgingOptions, _this.lodgingOptions)&&(identical(other.costEstimate, _this.costEstimate) || other.costEstimate == _this.costEstimate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PlanOptionDto;
-  return Object.hash(runtimeType,_this.id,_this.jobId,_this.rank,_this.kind,const DeepCollectionEquality().hash(_this.violations),_this.calendarDays,const DeepCollectionEquality().hash(_this.days),const DeepCollectionEquality().hash(_this.lodgingOptions),_this.costEstimate);
+  return Object.hash(runtimeType,_this.id,_this.jobId,_this.rank,_this.kind,_this.pace,const DeepCollectionEquality().hash(_this.violations),_this.calendarDays,const DeepCollectionEquality().hash(_this.days),const DeepCollectionEquality().hash(_this.lodgingOptions),_this.costEstimate);
 }
 
 @override
 String toString() {
   final _this = this as PlanOptionDto;
-  return 'PlanOptionDto(id: ${_this.id}, jobId: ${_this.jobId}, rank: ${_this.rank}, kind: ${_this.kind}, violations: ${_this.violations}, calendarDays: ${_this.calendarDays}, days: ${_this.days}, lodgingOptions: ${_this.lodgingOptions}, costEstimate: ${_this.costEstimate})';
+  return 'PlanOptionDto(id: ${_this.id}, jobId: ${_this.jobId}, rank: ${_this.rank}, kind: ${_this.kind}, pace: ${_this.pace}, violations: ${_this.violations}, calendarDays: ${_this.calendarDays}, days: ${_this.days}, lodgingOptions: ${_this.lodgingOptions}, costEstimate: ${_this.costEstimate})';
 }
 
 
@@ -1499,7 +1499,7 @@ abstract mixin class $PlanOptionDtoCopyWith<$Res>  {
   factory $PlanOptionDtoCopyWith(PlanOptionDto value, $Res Function(PlanOptionDto) _then) = _$PlanOptionDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String jobId, int rank, String kind, List<PlanViolationDto> violations, int calendarDays, List<PlanDayDto> days, List<LodgingOptionsDto>? lodgingOptions, CostEstimateDto costEstimate
+ String id, String jobId, int rank, String kind,@JsonKey(fromJson: _stringOrNull) String? pace, List<PlanViolationDto> violations, int calendarDays, List<PlanDayDto> days, List<LodgingOptionsDto>? lodgingOptions, CostEstimateDto costEstimate
 });
 
 
@@ -1516,13 +1516,14 @@ class _$PlanOptionDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlanOptionDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? jobId = null,Object? rank = null,Object? kind = null,Object? violations = null,Object? calendarDays = null,Object? days = null,Object? lodgingOptions = freezed,Object? costEstimate = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? jobId = null,Object? rank = null,Object? kind = null,Object? pace = freezed,Object? violations = null,Object? calendarDays = null,Object? days = null,Object? lodgingOptions = freezed,Object? costEstimate = null,}) {
   return _then(PlanOptionDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,jobId: null == jobId ? _self.jobId : jobId // ignore: cast_nullable_to_non_nullable
 as String,rank: null == rank ? _self.rank : rank // ignore: cast_nullable_to_non_nullable
 as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
-as String,violations: null == violations ? _self.violations : violations // ignore: cast_nullable_to_non_nullable
+as String,pace: freezed == pace ? _self.pace : pace // ignore: cast_nullable_to_non_nullable
+as String?,violations: null == violations ? _self.violations : violations // ignore: cast_nullable_to_non_nullable
 as List<PlanViolationDto>,calendarDays: null == calendarDays ? _self.calendarDays : calendarDays // ignore: cast_nullable_to_non_nullable
 as int,days: null == days ? _self.days : days // ignore: cast_nullable_to_non_nullable
 as List<PlanDayDto>,lodgingOptions: freezed == lodgingOptions ? _self.lodgingOptions : lodgingOptions // ignore: cast_nullable_to_non_nullable
@@ -1621,10 +1622,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String jobId,  int rank,  String kind,  List<PlanViolationDto> violations,  int calendarDays,  List<PlanDayDto> days,  List<LodgingOptionsDto>? lodgingOptions,  CostEstimateDto costEstimate)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String jobId,  int rank,  String kind, @JsonKey(fromJson: _stringOrNull)  String? pace,  List<PlanViolationDto> violations,  int calendarDays,  List<PlanDayDto> days,  List<LodgingOptionsDto>? lodgingOptions,  CostEstimateDto costEstimate)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlanOptionDto() when $default != null:
-return $default(_that.id,_that.jobId,_that.rank,_that.kind,_that.violations,_that.calendarDays,_that.days,_that.lodgingOptions,_that.costEstimate);case _:
+return $default(_that.id,_that.jobId,_that.rank,_that.kind,_that.pace,_that.violations,_that.calendarDays,_that.days,_that.lodgingOptions,_that.costEstimate);case _:
   return orElse();
 
 }
@@ -1642,10 +1643,10 @@ return $default(_that.id,_that.jobId,_that.rank,_that.kind,_that.violations,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String jobId,  int rank,  String kind,  List<PlanViolationDto> violations,  int calendarDays,  List<PlanDayDto> days,  List<LodgingOptionsDto>? lodgingOptions,  CostEstimateDto costEstimate)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String jobId,  int rank,  String kind, @JsonKey(fromJson: _stringOrNull)  String? pace,  List<PlanViolationDto> violations,  int calendarDays,  List<PlanDayDto> days,  List<LodgingOptionsDto>? lodgingOptions,  CostEstimateDto costEstimate)  $default,) {final _that = this;
 switch (_that) {
 case _PlanOptionDto():
-return $default(_that.id,_that.jobId,_that.rank,_that.kind,_that.violations,_that.calendarDays,_that.days,_that.lodgingOptions,_that.costEstimate);case _:
+return $default(_that.id,_that.jobId,_that.rank,_that.kind,_that.pace,_that.violations,_that.calendarDays,_that.days,_that.lodgingOptions,_that.costEstimate);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1662,10 +1663,10 @@ return $default(_that.id,_that.jobId,_that.rank,_that.kind,_that.violations,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String jobId,  int rank,  String kind,  List<PlanViolationDto> violations,  int calendarDays,  List<PlanDayDto> days,  List<LodgingOptionsDto>? lodgingOptions,  CostEstimateDto costEstimate)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String jobId,  int rank,  String kind, @JsonKey(fromJson: _stringOrNull)  String? pace,  List<PlanViolationDto> violations,  int calendarDays,  List<PlanDayDto> days,  List<LodgingOptionsDto>? lodgingOptions,  CostEstimateDto costEstimate)?  $default,) {final _that = this;
 switch (_that) {
 case _PlanOptionDto() when $default != null:
-return $default(_that.id,_that.jobId,_that.rank,_that.kind,_that.violations,_that.calendarDays,_that.days,_that.lodgingOptions,_that.costEstimate);case _:
+return $default(_that.id,_that.jobId,_that.rank,_that.kind,_that.pace,_that.violations,_that.calendarDays,_that.days,_that.lodgingOptions,_that.costEstimate);case _:
   return null;
 
 }
@@ -1677,13 +1678,14 @@ return $default(_that.id,_that.jobId,_that.rank,_that.kind,_that.violations,_tha
 
 @JsonSerializable(explicitToJson: true)
 class _PlanOptionDto implements PlanOptionDto {
-  const _PlanOptionDto({required this.id, required this.jobId, required this.rank, required this.kind,  List<PlanViolationDto> violations = const <PlanViolationDto>[], required this.calendarDays,  List<PlanDayDto> days = const <PlanDayDto>[],  List<LodgingOptionsDto>? lodgingOptions, required this.costEstimate}): _violations = violations,_days = days,_lodgingOptions = lodgingOptions;
+  const _PlanOptionDto({required this.id, required this.jobId, required this.rank, required this.kind, @JsonKey(fromJson: _stringOrNull) this.pace,  List<PlanViolationDto> violations = const <PlanViolationDto>[], required this.calendarDays,  List<PlanDayDto> days = const <PlanDayDto>[],  List<LodgingOptionsDto>? lodgingOptions, required this.costEstimate}): _violations = violations,_days = days,_lodgingOptions = lodgingOptions;
   factory _PlanOptionDto.fromJson(Map<String, dynamic> json) => _$PlanOptionDtoFromJson(json);
 
 @override final  String id;
 @override final  String jobId;
 @override final  int rank;
 @override final  String kind;
+@override@JsonKey(fromJson: _stringOrNull) final  String? pace;
  final  List<PlanViolationDto> _violations;
 @override@JsonKey() List<PlanViolationDto> get violations {
   if (_violations is EqualUnmodifiableListView) return _violations;
@@ -1723,18 +1725,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlanOptionDto&&(identical(other.id, id) || other.id == id)&&(identical(other.jobId, jobId) || other.jobId == jobId)&&(identical(other.rank, rank) || other.rank == rank)&&(identical(other.kind, kind) || other.kind == kind)&&const DeepCollectionEquality().equals(other.violations, _violations)&&(identical(other.calendarDays, calendarDays) || other.calendarDays == calendarDays)&&const DeepCollectionEquality().equals(other.days, _days)&&const DeepCollectionEquality().equals(other.lodgingOptions, _lodgingOptions)&&(identical(other.costEstimate, costEstimate) || other.costEstimate == costEstimate));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlanOptionDto&&(identical(other.id, id) || other.id == id)&&(identical(other.jobId, jobId) || other.jobId == jobId)&&(identical(other.rank, rank) || other.rank == rank)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.pace, pace) || other.pace == pace)&&const DeepCollectionEquality().equals(other.violations, _violations)&&(identical(other.calendarDays, calendarDays) || other.calendarDays == calendarDays)&&const DeepCollectionEquality().equals(other.days, _days)&&const DeepCollectionEquality().equals(other.lodgingOptions, _lodgingOptions)&&(identical(other.costEstimate, costEstimate) || other.costEstimate == costEstimate));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,jobId,rank,kind,const DeepCollectionEquality().hash(_violations),calendarDays,const DeepCollectionEquality().hash(_days),const DeepCollectionEquality().hash(_lodgingOptions),costEstimate);
+    return Object.hash(runtimeType,id,jobId,rank,kind,pace,const DeepCollectionEquality().hash(_violations),calendarDays,const DeepCollectionEquality().hash(_days),const DeepCollectionEquality().hash(_lodgingOptions),costEstimate);
 }
 
 @override
 String toString() {
-    return 'PlanOptionDto(id: $id, jobId: $jobId, rank: $rank, kind: $kind, violations: $violations, calendarDays: $calendarDays, days: $days, lodgingOptions: $lodgingOptions, costEstimate: $costEstimate)';
+    return 'PlanOptionDto(id: $id, jobId: $jobId, rank: $rank, kind: $kind, pace: $pace, violations: $violations, calendarDays: $calendarDays, days: $days, lodgingOptions: $lodgingOptions, costEstimate: $costEstimate)';
 }
 
 
@@ -1745,7 +1747,7 @@ abstract mixin class _$PlanOptionDtoCopyWith<$Res> implements $PlanOptionDtoCopy
   factory _$PlanOptionDtoCopyWith(_PlanOptionDto value, $Res Function(_PlanOptionDto) _then) = __$PlanOptionDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String jobId, int rank, String kind, List<PlanViolationDto> violations, int calendarDays, List<PlanDayDto> days, List<LodgingOptionsDto>? lodgingOptions, CostEstimateDto costEstimate
+ String id, String jobId, int rank, String kind,@JsonKey(fromJson: _stringOrNull) String? pace, List<PlanViolationDto> violations, int calendarDays, List<PlanDayDto> days, List<LodgingOptionsDto>? lodgingOptions, CostEstimateDto costEstimate
 });
 
 
@@ -1762,13 +1764,14 @@ class __$PlanOptionDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlanOptionDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? jobId = null,Object? rank = null,Object? kind = null,Object? violations = null,Object? calendarDays = null,Object? days = null,Object? lodgingOptions = freezed,Object? costEstimate = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? jobId = null,Object? rank = null,Object? kind = null,Object? pace = freezed,Object? violations = null,Object? calendarDays = null,Object? days = null,Object? lodgingOptions = freezed,Object? costEstimate = null,}) {
   return _then(_PlanOptionDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,jobId: null == jobId ? _self.jobId : jobId // ignore: cast_nullable_to_non_nullable
 as String,rank: null == rank ? _self.rank : rank // ignore: cast_nullable_to_non_nullable
 as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
-as String,violations: null == violations ? _self._violations : violations // ignore: cast_nullable_to_non_nullable
+as String,pace: freezed == pace ? _self.pace : pace // ignore: cast_nullable_to_non_nullable
+as String?,violations: null == violations ? _self._violations : violations // ignore: cast_nullable_to_non_nullable
 as List<PlanViolationDto>,calendarDays: null == calendarDays ? _self.calendarDays : calendarDays // ignore: cast_nullable_to_non_nullable
 as int,days: null == days ? _self._days : days // ignore: cast_nullable_to_non_nullable
 as List<PlanDayDto>,lodgingOptions: freezed == lodgingOptions ? _self._lodgingOptions : lodgingOptions // ignore: cast_nullable_to_non_nullable
