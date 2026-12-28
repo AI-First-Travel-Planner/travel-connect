@@ -34,7 +34,7 @@
 - [x] **F-17** Tự điền thông tin chuyến, 1 đến 5 điểm đến, giờ đi và về, hỏi số người · Must · TASK-020, 025, 099, 100
 - [x] **F-18** So thứ tự điểm đến với thứ tự AI đề xuất · Should · TASK-083
 - [x] **F-19** Chờ AI lên lịch, quá 60 giây thì dừng cho thử lại · Must · TASK-021, 082, 084, 098 · không làm nút Huỷ (Sang chốt 24/12)
-- [x] **F-20** So sánh 3 phương án, chọn thì bỏ phương án còn lại · Must · TASK-022, 085, 097 · tên theo nhịp đi: TASK-156 (đã viết phiếu, chờ B-30)
+- [x] **F-20** So sánh 3 phương án, chọn thì bỏ phương án còn lại · Must · TASK-022, 085, 097 · tên theo nhịp đi: TASK-156
 - [x] **F-21** Báo phương án không phù hợp kèm lý do · Should · TASK-022
 - [ ] **F-22** Lên lịch lại với điều muốn đổi, giữ hoạt động cố định · Must · Mới gửi được lượt mới (TASK-085); chưa có ô "điều muốn đổi" và chưa giữ hoạt động cố định (contract chưa có field)
 - [x] **F-23** Sửa chuyến đã có lịch · Must · TASK-026
