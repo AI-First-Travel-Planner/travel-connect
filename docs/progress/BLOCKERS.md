@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-33 | A | 28/12 | Nhật ký gỡ lỗi dev/staging (`debug_log_redactor.dart`) chưa che `linkUrl` của chia sẻ chuyến (TASK-049 NFR §8); màn log chép được ra clipboard. Prod không có nhật ký này | Phát APK staging cho người thử | Sang | Mở · cần việc cỡ S riêng, journal `2026-12-28-task-049-chia-se-chuyen.md` |
 | B-32 | DEC | 28/12 | Menu nút giữa có ba mục "Sắp có" chưa có màn: Check-in (RD-50), Thêm chi tiêu (RD-22), Tham gia chuyến đi (RD-13). Làm xong màn thì mở mục, chưa xong thì ẩn trước khi nộp Play | Phát hành Play | Sang | Mở · Sang chốt 28/12, journal `2026-12-28-menu-nut-giua-la-ca.md` |
 | B-30 | EXT | 28/12 | Staging chưa trả `PlanOption.pace`, `rank` còn theo ngân sách (`itinerary-api` v0.14, CR-015; TASK-138 → 140). Handoff: `cr-drafts/HANDOFF-backend-nhip-di.md` | Tên thẻ nhịp đi ở RD-62 | Sang + Backend | Mở · Sang duyệt 28/12, chờ App ACK CASC-E-038 |
 | B-27 | EXT | 27/12 | Staging chưa có route trò chuyện nào; contract `chat.md` thiếu tìm, người để nhắn, lọc chưa đọc. Handoff: `cr-drafts/HANDOFF-backend-tro-chuyen.md` | RD-03 thật ở prod (TASK-135→137) | Sang + Backend | Mở · chờ Sang duyệt handoff |

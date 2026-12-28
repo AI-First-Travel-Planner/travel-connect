@@ -27,7 +27,7 @@ Mã đổi từ 22/12, khác giả định của phiếu:
 - Cỡ M: test và code gộp một commit `feat(TASK-049)` (rule 11 §B). Test viết trước, đã thấy đỏ (thiếu module, TC-11 chưa có override, TC-07 snackbar che nút) rồi mới code.
 - Lệch phiếu có chủ ý:
   - Tấm mở bằng `showModalBottomSheet` + khung có `ScaffoldMessenger` riêng (khuôn `PostSheetFrame`), không dùng `showAppSheet`, để snackbar hiện trên tấm.
-  - DTO không khai `linkToken`, vì app chỉ dùng `linkUrl` và field lạ được bỏ qua an toàn. App không ghi log `linkUrl`.
+  - DTO không khai `linkToken`, vì app chỉ dùng `linkUrl` và field lạ được bỏ qua an toàn. Mã của feature không ghi log `linkUrl`; nhật ký gỡ lỗi dev/staging vẫn lộ, xem cuối file và B-33.
   - Câu giải thích chỉ hiện cho mức đang chọn, không gắn dưới từng nút.
   - Thêm một ca widget cho `TRIP_NOT_FOUND`: đóng tấm, báo, làm mới danh sách.
 - Snackbar có "Hoàn tác" đặt `persist: false` như cả app. Mặc định Flutter 3.47 giữ mãi snackbar có action và che "Chép link" ở đáy tấm (TC-07 bắt được).
@@ -44,7 +44,7 @@ Mã đổi từ 22/12, khác giả định của phiếu:
 
 ## Review 57ab6ed: REQUEST CHANGES, đã sửa
 
-Agent `reviewer` báo 1 lỗi major, 6 lỗi minor, 4 nit. Đã sửa:
+Review 57ab6ed: REQUEST CHANGES, 1 major, 6 minor, 4 nit. Đã sửa:
 
 - **Major:** gạt công tắc trong lúc đổi link thì công tắc đổi trên máy nhưng không có PUT. Sửa: các lần gạt trong lúc đổi mức hoặc đổi link được xếp hàng. Khi lượt ghi đó xong thì gửi vị trí cuối, và lần gạt nhận lỗi nếu có (lỗi 1, 4). Nếu đổi mức lỗi, lần gạt nhận chính lỗi đó.
 - **Đọc lại lỗi sau `COMMUNITY_SHARE_PRIVATE`:** tấm hiện khối lỗi có Thử lại, không giữ dữ liệu cũ đang khoá (lỗi 2).
@@ -58,4 +58,13 @@ Agent `reviewer` báo 1 lỗi major, 6 lỗi minor, 4 nit. Đã sửa:
 
 Các ca mới đều đỏ trên mã của 57ab6ed rồi xanh sau khi sửa: 6 ca ở controller, 3 ca ở tấm.
 
-Chưa sửa: lỗi 6. `debug_log_redactor.dart` chưa che `linkUrl` trong nhật ký gỡ lỗi của bản dev và staging; bản prod không có nhật ký này. File này nằm ngoài §12, cần một việc cỡ S riêng.
+Chưa sửa: lỗi 6. `debug_log_redactor.dart` chưa che `linkUrl` trong nhật ký gỡ lỗi của bản dev và staging; bản prod không có nhật ký này. File này nằm ngoài §12, cần một việc cỡ S riêng; theo dõi ở BLOCKERS B-33.
+
+## Review 7b1ac04: REQUEST CHANGES, đã sửa (e008f71)
+
+- Ca staging: teardown trả về mức ban đầu cả khi là Riêng tư; bỏ qua chuyến đang Công khai để không gỡ bài khỏi Khám phá.
+- Thêm 2 ca controller: gạt khi đổi mức thành công thì lần gạt nhận `null` và PUT mang vị trí cuối; gạt khi đổi link gặp `COMMUNITY_SHARE_PRIVATE` thì lần gạt nhận đúng lỗi đó. Cả hai xanh ngay trên 7b1ac04 (mã đã đúng, chỉ thiếu test bảo vệ).
+- Nit: dòng "Người xem thấy gì" khoá khi đang ghi, tránh lượt ghi trả 404 đóng nhầm tấm; ca widget mới đỏ trước, xanh sau. Sửa doc comment hàng đợi.
+- Chưa sửa (nit): Completer xếp hàng không complete khi provider đã huỷ; công cụ link cũ còn hiện trong lúc đọc lại sau `COMMUNITY_SHARE_PRIVATE`.
+- Gộp `origin/main` (4eec118) vào nhánh, ghim spec theo main `b741705`.
+- Việc hoãn che `linkUrl`: BLOCKERS B-33.
