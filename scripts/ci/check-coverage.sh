@@ -25,6 +25,10 @@ check "Tạo chuyến đi" "lib/features/trip_create/" 85
 check "Hồ sơ và xoá tài khoản" "lib/features/profile/" 85
 
 # File chưa test nào import thì không vào lcov, nên không bị tính: liệt kê ra để thấy.
-missing=$(for f in $(git ls-files 'lib/*.dart'); do tr '\\' '/' < "$lcov" | grep -qF "$f" || echo "  $f"; done)
+# Chuẩn hoá một lần rồi grep trên file: `tr | grep -q` dưới pipefail báo sai khi grep thoát sớm (BUG-034).
+norm=$(mktemp)
+trap 'rm -f "$norm"' EXIT
+tr '\\' '/' < "$lcov" > "$norm"
+missing=$(for f in $(git ls-files 'lib/*.dart'); do grep -qF "$f" "$norm" || echo "  $f"; done)
 [ -z "$missing" ] || { echo "Không có trong báo cáo coverage:"; echo "$missing"; }
 exit "$fail"
