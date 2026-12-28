@@ -181,7 +181,7 @@ export const WAIT = [
   {"t":"Góp ý, công tắc thông báo, lời mời, ghi nhớ La Cà, đóng góp địa điểm","k":"route","rd":"RD-39, 47, 42","f":"F-15, 38, 74","b":"B-19","iss":"","d":"Các dòng đang bị ẩn ở RD-39, RD-47."},
   {"t":"Lưu cuộc trò chuyện La Cà, nhận ảnh, bỏ hạn mức lượt","k":"field","rd":"RD-28","f":"F-37","b":"B-24","iss":"","d":"Chờ Sang duyệt handoff."},
   {"t":"Tối ưu: Gần hơn có đổi quán, Rẻ hơn, tiền đi lại nội thành","k":"field","rd":"RD-65, 64","f":"F-34","b":"B-25","iss":"","d":"Staging chỉ có less_travel_time. Chờ Sang duyệt handoff."},
-  {"t":"PlanOption.pace, rank theo nhịp đi","k":"field","rd":"RD-62","f":"F-20","b":"B-30","iss":"","d":"Contract v0.14 đã có; Backend TASK-138 → 140 chưa merge. App đã đọc pace (TASK-156); tới khi staging trả, thẻ còn ghi Phương án {rank}."},
+  {"t":"PlanOption.pace, rank theo nhịp đi","k":"field","rd":"RD-62","f":"F-20","b":"B-30","iss":"","d":"Backend TASK-138 → 140 đã lên staging 28/12 17:42, app đã đọc pace (TASK-156). Còn kiểm bằng một lượt tạo thật (TC-T156-8). Lượt tạo trước đó vẫn ghi Phương án {rank}."},
   {"t":"WalletTrip thiếu spendingBudgetVnd","k":"field","rd":"RD-22","f":"F-56","b":"B-08","iss":"#118","d":"Ví không hiện ngân sách, thanh tiến độ."},
   {"t":"expense","k":"domain","rd":"RD-22","f":"F-54, 55, 56","b":"B-09","iss":"","d":"Chi tiêu, chia tiền, Ví."},
   {"t":"receipt","k":"domain","rd":"RD-54","f":"F-57","b":"","iss":"","d":"Quét hoá đơn."},
