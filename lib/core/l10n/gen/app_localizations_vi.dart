@@ -19,6 +19,24 @@ class AppLocalizationsVi extends AppLocalizations {
   String get navNew => 'Tạo mới';
 
   @override
+  String get quickCheckIn => 'Check-in';
+
+  @override
+  String get quickAddExpense => 'Thêm chi tiêu';
+
+  @override
+  String get quickJoinTrip => 'Tham gia chuyến đi';
+
+  @override
+  String get quickCreateTrip => 'Tạo lịch trình';
+
+  @override
+  String get quickSoon => 'Sắp có';
+
+  @override
+  String get quickClose => 'Đóng';
+
+  @override
   String get navSocial => 'Cộng đồng';
 
   @override
@@ -1580,6 +1598,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get mapUnlocatable => 'Không định vị được trên bản đồ';
+
+  @override
+  String mapPhotoSemantics(int index, int total, String name) {
+    return 'Ảnh $index trong $total của $name';
+  }
+
+  @override
+  String get mapPhotosLoading => 'Đang tải ảnh';
 
   @override
   String get mapOpenDetail => 'Xem chi tiết';

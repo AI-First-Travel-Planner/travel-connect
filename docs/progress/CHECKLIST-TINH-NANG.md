@@ -34,7 +34,7 @@
 - [x] **F-17** Tự điền thông tin chuyến, 1 đến 5 điểm đến, giờ đi và về, hỏi số người · Must · TASK-020, 025, 099, 100
 - [x] **F-18** So thứ tự điểm đến với thứ tự AI đề xuất · Should · TASK-083
 - [x] **F-19** Chờ AI lên lịch, quá 60 giây thì dừng cho thử lại · Must · TASK-021, 082, 084, 098 · không làm nút Huỷ (Sang chốt 24/12)
-- [x] **F-20** So sánh 3 phương án, chọn thì bỏ phương án còn lại · Must · TASK-022, 085, 097
+- [x] **F-20** So sánh 3 phương án, chọn thì bỏ phương án còn lại · Must · TASK-022, 085, 097 · tên theo nhịp đi: TASK-156 (đã viết phiếu, chờ B-30)
 - [x] **F-21** Báo phương án không phù hợp kèm lý do · Should · TASK-022
 - [ ] **F-22** Lên lịch lại với điều muốn đổi, giữ hoạt động cố định · Must · Mới gửi được lượt mới (TASK-085); chưa có ô "điều muốn đổi" và chưa giữ hoạt động cố định (contract chưa có field)
 - [x] **F-23** Sửa chuyến đã có lịch · Must · TASK-026
@@ -52,7 +52,7 @@
 - [ ] **F-32** Thêm chặng tự nhập (bay, xe khách, tàu) · Should · TASK-030 (chưa code)
 - [x] **F-33** Chi phí ước tính · Must · TASK-095, 097 · chi tiết từng khoản chờ backend (B-18)
 - [x] **F-34** Tối ưu lịch trình · Should · TASK-123 (Sắp lại điểm dừng, Hoàn tác) · Gần hơn, Rẻ hơn chờ backend (B-25)
-- [ ] **F-35** Bản đồ chuyến đi · Must · TASK-031, 086 đã vào `main` (#114); TASK-087 chưa code; dải ảnh, địa chỉ thật ở tấm dưới TASK-145, 147, che URL ảnh ký TASK-146 (đã viết phiếu); kiểm trên máy thật, Data safety chờ B-26
+- [ ] **F-35** Bản đồ chuyến đi · Must · TASK-031, 086 đã vào `main` (#114); thẻ nổi gọn, dải ảnh, chuyển động, địa chỉ thật ở tấm dưới và che URL ảnh ký đã vào `main` (TASK-143, 145, 146, 147; #184); TASK-087 chưa code; kiểm trên máy thật, Data safety chờ B-26
 - [ ] **F-36** Tour: danh sách, chi tiết, thêm vào lịch · Could · TASK-034 (chưa code)
 - [ ] **F-37** Trợ lý La Cà · Should · hỏi đáp (TASK-121), đề xuất sửa lịch Đồng ý, Giữ nguyên (TASK-122), Hoàn tác (TASK-124) xong; lưu cuộc trò chuyện, gửi ảnh chờ backend (B-24)
 - [ ] **F-38** Ghi nhớ sở thích của La Cà · Could · Chưa có phiếu
@@ -138,7 +138,7 @@
 | RD-01 | Trang chủ | [x] | Một phần | Danh sách chuyến nối; "kể một câu" chờ `from-narrative` (B-14) |
 | RD-31 | Thông tin chuyến | [x] | Đủ | Tạo, sửa, điểm đến, thứ tự điểm đến (TASK-020, 025, 026, 083) |
 | RD-61 | AI đang lên lịch trình | [x] | Đủ | `plan-jobs` (TASK-021); không có nút Huỷ (Sang chốt 24/12) |
-| RD-62 | So sánh 3 phương án | [x] | Đủ | Xem, báo, chọn (TASK-022); "Lên lịch lại" mới gửi lượt mới |
+| RD-62 | So sánh 3 phương án | [x] | Đủ | Xem, báo, chọn (TASK-022); "Lên lịch lại" mới gửi lượt mới; tên theo nhịp đi TASK-156 |
 | RD-63 | Lịch từng ngày, tuỳ chỉnh | [x] | Một phần | Đọc và ghi `PUT activities` nối; sửa trong RD-57 (TASK-120); quản lý ngày chưa có phiếu |
 | RD-64 | Chi phí ước tính | [x] | Đủ | TASK-095; chi tiết từng khoản chờ B-18 |
 | RD-65 | Tối ưu lịch trình | [x] | Một phần | Sắp lại điểm dừng: xem trước `optimizations`, áp dụng `PUT activities`, Hoàn tác (TASK-123); Gần hơn, Rẻ hơn chờ B-25 |
@@ -153,7 +153,7 @@
 | RD-58 | Di chuyển giữa hai nơi | [ ] | — | TASK-030 chưa code |
 | RD-18 | Thêm vào lịch | [x] | Một phần | Tìm nơi nối (TASK-032); nhập thủ công chờ route (B-20); ghim vị trí, tour chưa làm |
 | RD-19 | Tour | [ ] | — | TASK-034 chưa code |
-| RD-56 | Bản đồ chuyến đi | [x] | Một phần | Bản đồ Vietmap, ghim, tuyến theo ngày (TASK-031, 086); TASK-087 chưa code; TASK-145, 146, 147 đã viết phiếu; kiểm trên máy thật chờ B-26 |
+| RD-56 | Bản đồ chuyến đi | [x] | Một phần | Bản đồ Vietmap, ghim, tuyến theo ngày (TASK-031, 086); giao diện mới, địa chỉ thật, dải ảnh, chuyển động (TASK-143, 145, 147; #184); TASK-087 chưa code; kiểm trên máy thật chờ B-26 |
 | RD-66 | Hôm nay trên đường đi | [ ] | — | TASK-035, 036 chưa code |
 | RD-13 | Đi cùng nhau | [ ] | — | TASK-037 chưa code |
 | RD-22 | Chi tiêu | [x] | Mẫu | Chỉ có bản rút gọn trong tab chuyến, chưa nối API chi tiêu; ghi, sửa, chia tiền, Ví chưa làm |

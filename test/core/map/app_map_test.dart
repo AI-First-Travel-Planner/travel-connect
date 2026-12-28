@@ -514,7 +514,7 @@ void main() {
     });
 
     for (final (name, left) in [('trái', 0.0), ('phải', 312.0)]) {
-      testWidgets('TC-15 ghim sát mép $name, tên dài: thẻ nằm trọn trong màn, tên cắt hai dòng, ghim không dịch', (tester) async {
+      testWidgets('TC-15 ghim sát mép $name, tên dài: thẻ nằm trọn trong màn, tên cắt một dòng, ghim không dịch', (tester) async {
         const longName = 'Khu di tích lịch sử và văn hoá phố cổ Hội An, thành phố Hội An, tỉnh Quảng Nam';
         await pumpMarker(
           tester,
@@ -541,7 +541,8 @@ void main() {
         expect(painted.right, lessThanOrEqualTo(360 - AppSpace.s2 + 0.5), reason: 'cách mép phải ít nhất lề: $painted');
         expect(tester.getSize(find.byType(MapPinCallout)).width, lessThanOrEqualTo(360 * 0.7 + 0.5), reason: 'thẻ tối đa 70% bề ngang');
         final title = tester.widget<Text>(find.text(longName));
-        expect(title.maxLines, 2);
+        // Sang duyệt bản vẽ 28/12/2026: thẻ nhỏ gọn, tên một dòng.
+        expect(title.maxLines, 1);
         expect(title.overflow, TextOverflow.ellipsis);
         expect(tester.takeException(), isNull);
       });
@@ -554,6 +555,41 @@ void main() {
       final card = tester.getRect(find.descendant(of: find.byType(MapPinCallout), matching: find.byType(DecoratedBox)).first);
       expect(card.center.dx, closeTo(tester.getCenter(find.byType(MapPinMarker)).dx, 0.5));
       expect(card.bottom, lessThanOrEqualTo(tester.getRect(find.byType(MapPinMarker)).top + 8), reason: 'thẻ nằm trên ghim');
+    });
+
+    testWidgets('thẻ gọn: tối đa 212 × 72dp, viền 2dp và mũi nhọn cùng màu ngày, mũi chỉ vào giữa ghim', (tester) async {
+      await pumpMarker(tester, selected);
+      await tester.pumpAndSettle();
+      final card = tester.getRect(find.byType(MapPinCallout));
+      expect(card.width, lessThanOrEqualTo(212));
+      expect(card.height, lessThanOrEqualTo(72));
+      final box = tester.widgetList<Container>(find.descendant(of: find.byType(MapPinCallout), matching: find.byType(Container))).map((c) => c.decoration).whereType<BoxDecoration>().first;
+      expect((box.border! as Border).top.width, 2);
+      final arrow = find.byKey(const ValueKey('map-callout-arrow'));
+      expect(tester.getCenter(arrow).dx, closeTo(tester.getCenter(find.byType(MapPinMarker)).dx, 0.5));
+      expect(tester.getRect(arrow).top, lessThan(card.bottom), reason: 'mũi nối liền thẻ');
+      expect(tester.getRect(arrow).bottom, greaterThan(card.bottom));
+    });
+
+    testWidgets('ghim sát mép: thẻ dịch vào trong, mũi nhọn vẫn ở ghim', (tester) async {
+      await pumpMarker(tester, selected, left: 0);
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(find.byKey(const ValueKey('map-callout-arrow'))).dx, closeTo(24, 0.5));
+    });
+
+    testWidgets('chọn ghim: phóng từ 30 lên 40dp, thẻ hiện dần rồi rõ hẳn', (tester) async {
+      const plain = MapPin(id: 'p1', position: MapLatLng(16.06, 108.22), label: '1', title: 'Bán đảo Sơn Trà', colorIndex: 0);
+      await pumpMarker(tester, plain);
+      final dot = find.byKey(const ValueKey('map-pin-dot'));
+      expect(tester.getSize(dot).width, 30);
+      await pumpMarker(tester, selected);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.getSize(dot).width, greaterThan(30));
+      double opacity() => tester.widget<FadeTransition>(find.byKey(const ValueKey('map-callout-card-fade'))).opacity.value;
+      expect(opacity(), inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(dot).width, 40);
+      expect(opacity(), 1);
     });
   });
 

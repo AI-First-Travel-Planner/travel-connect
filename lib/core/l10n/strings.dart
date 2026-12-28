@@ -299,7 +299,6 @@ abstract final class L10n {
   static const newTripTitle = 'Tạo chuyến mới';
   static const tellAi = 'Kể cho AI';
   static const fillInfo = 'Tự điền thông tin';
-  static const joinByCode = 'Nhập mã tham gia';
 
   // Màn chưa xây
   static const notBuilt = 'Màn này chưa được xây dựng';
@@ -734,6 +733,8 @@ abstract final class L10n {
   static const noticeYesterday = 'Hôm qua';
   static const noticeReadAll = 'Đọc hết';
   static const noticeReadAllToast = 'Đã đọc hết';
+  /// Đích của thông báo không còn hoặc không còn quyền xem (TASK-149, notification-api §2.1).
+  static const noticeTargetGone = 'Nội dung này không còn';
   static const noticeEmpty = 'Chưa có thông báo';
   static const noticeEmptyBody = 'Lời mời, nhắc lịch và việc của nhóm sẽ hiện ở đây.';
   static const noticeInvitesEmpty = 'Chưa có lời mời nào';

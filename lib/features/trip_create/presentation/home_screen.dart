@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
-import '../../../app/shell/app_bottom_nav.dart';
+import '../../../app/app.dart' show AppTripSource;
+import '../../../app/shell/app_tab_bar.dart';
+import '../../../app/shell/ask_la_ca_button.dart';
 import '../../../app/shell/placeholder_screen.dart';
 import '../../../core/di/account_display_name.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../core/l10n/l10n_context.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
@@ -13,7 +16,9 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/widgets/place_image.dart';
-import '../../assistant/presentation/assistant_screen.dart';
+import '../../../core/widgets/async_state_view.dart';
+import '../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../explore/presentation/explore_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -26,19 +31,38 @@ import 'trip_info_screen.dart';
 
 /// Trang chủ (RD-01): kể một câu để AI lên lịch, chuyến của bạn, ý tưởng.
 /// Thanh dưới dẫn tới các mục khác.
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _text = TextEditingController();
   int _nav = 0;
   String _days = '';
   String _people = '';
   String _budget = '';
+
+  AppTripSource get _tripSource => AppTripSource.of(AppScope.read(context));
+  void _reloadTrips() => ref.invalidate(tripListControllerProvider(_tripSource));
+
+  /// Trang chủ vừa nằm trên cùng trở lại (đóng lịch, danh sách, màn chọn phương án…): đọc lại backend (AC 4).
+  bool _onTop = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    // Đang dựng cây nên không làm mới provider ngay; đợi hết khung hình.
+    if (onTop && !_onTop) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reloadTrips();
+      });
+    }
+    _onTop = onTop;
+  }
 
   /// Khác `null` khi RD-31 mở từ câu kể còn trong ngăn: nghe tín hiệu tạo chuyến và chặn mở màn thứ hai.
   ProviderSubscription<TripSubmitState>? _composing;
@@ -138,20 +162,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openTrips() {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripsScreen()));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripsScreen()));
   }
 
   void _openNotices() {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
   }
 
-  /// RD-28 hỏi chung (TASK-121 FR-T121-6).
-  void _openAskLaCa() {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AssistantScreen()));
-  }
-
-  void _openDetail(Trip trip) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
+  void _openDetail(TripSummary trip) {
+    // Lượt AI mới đang chạy hoặc chờ chọn mà không có trong phiên: vẫn mở lịch đã lưu.
+    final hasItinerary = trip.hasItinerary ??
+        (trip.scheduleStatus == ScheduleStatus.saved || trip.scheduleStatus == ScheduleStatus.mismatch);
+    // Chưa có lịch thì mở thông tin chuyến theo mã máy chủ (BUG-028 AC 3, Sang chốt 28/12).
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => hasItinerary
+          ? ItineraryScreen.summary(summary: trip)
+          : TripInfoScreen.server(tripId: trip.id),
+    ));
   }
 
   void _openJob(PlanningJob job) {
@@ -165,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final trips = state.trips;
+    final trips = ref.watch(tripListControllerProvider(_tripSource));
     final running = state.running;
     final results = state.results;
     // Đang gửi lượt mới cho chuyến đang chờ chọn: chỉ một dòng "AI đang lên lịch trình"; gửi lỗi thì dòng cũ hiện lại.
@@ -177,13 +204,13 @@ class _HomeScreenState extends State<HomeScreen> {
       // Thanh nổi trên nội dung. Đặt ở bottomNavigationBar để bàn phím mở thì thanh nằm yên dưới bàn phím,
       // chỉ thân màn co lại (BUG-023); đặt trong body thì thanh trồi lên theo bàn phím.
       extendBody: true,
-      bottomNavigationBar: AppBottomNav(
-        index: _nav,
-        onSelect: _navTo,
-        onCreate: () => _showCreateSheet(),
-      ),
+      bottomNavigationBar: AppTabBar(index: _nav, onSelect: _navTo),
+      floatingActionButton: const AskLaCaButton(),
+      floatingActionButtonLocation: AskLaCaButton.location,
       body: ListView(
-        padding: const EdgeInsets.only(bottom: AppMetrics.bottomNav + 40),
+        padding: EdgeInsets.only(
+          bottom: AppMetrics.bottomNav + AskLaCaButton.clearance + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         children: [
           // Tên lấy qua `core` cùng nguồn với tab Tài khoản; chưa có tên thì "Chào bạn".
           Consumer(
@@ -191,7 +218,6 @@ class _HomeScreenState extends State<HomeScreen> {
               name: ref.watch(accountDisplayNameProvider),
               onAccount: () => _navTo(4),
               onBell: _openNotices,
-              onAskLaCa: _openAskLaCa,
               unread: state.unreadNotices,
             ),
           ),
@@ -204,14 +230,14 @@ class _HomeScreenState extends State<HomeScreen> {
             onPlan: _plan,
             onChanged: () => setState(() {}),
           ),
-          if (trips.isNotEmpty || pending.isNotEmpty)
-            _TripSection(
-              trips: trips,
-              pending: pending,
-              onOpenTrip: _openDetail,
-              onOpenJob: _openJob,
-              onSeeAll: _openTrips,
-            ),
+          _TripSection(
+            trips: trips,
+            pending: pending,
+            onOpenTrip: _openDetail,
+            onOpenJob: _openJob,
+            onSeeAll: _openTrips,
+            onRetry: _reloadTrips,
+          ),
           const _SectionHeader(title: L10n.homeIdeas),
           SizedBox(
             height: 196,
@@ -240,49 +266,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showCreateSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(AppMetrics.pill)),
-            ),
-            ListTile(
-              leading: Icon(Icons.auto_awesome, color: AppColors.primary),
-              title: const Text(L10n.tellAi),
-              onTap: () {
-                Navigator.pop(ctx);
-                FocusScope.of(context).requestFocus(FocusNode());
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.edit_outlined, color: AppColors.primary),
-              title: const Text(L10n.fillInfo),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen()));
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.key_outlined, color: AppColors.primary),
-              title: const Text(L10n.joinByCode),
-              subtitle: const Text('Sẽ làm ở màn Đi cùng nhau (RD-13)'),
-              enabled: false,
-              onTap: () {},
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Phần thẻ nhập đè lên nền xanh đầu trang (RD-01).
@@ -292,13 +275,12 @@ const double _composerOverlap = 72;
 const double _headerBottomGap = 96;
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onAccount, required this.onBell, required this.onAskLaCa, this.name, this.unread = 0});
+  const _Header({required this.onAccount, required this.onBell, this.name, this.unread = 0});
 
   /// Tên hiển thị; `null` khi chưa có (đang tải, lỗi, chưa đặt tên).
   final String? name;
   final VoidCallback onAccount;
   final VoidCallback onBell;
-  final VoidCallback onAskLaCa;
   final int unread;
 
   @override
@@ -378,84 +360,14 @@ class _Header extends StatelessWidget {
                   ),
                 ],
               ),
-              // Tiêu đề bên trái, La Cà xách vali kèm nút "Hỏi La Cà" bên phải, đáy nút ngang dòng "đi đâu?".
               Padding(
                 padding: const EdgeInsets.only(top: AppSpace.s1, right: AppSpace.s3),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        L10n.homeQuestion,
-                        style: AppTypography.display.copyWith(color: AppColors.onPrimary),
-                      ),
-                    ),
-                    _AskLaCa(onTap: onAskLaCa),
-                  ],
-                ),
+                child: Text(L10n.homeQuestion, style: AppTypography.display.copyWith(color: AppColors.onPrimary)),
               ),
             ],
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Nút "Hỏi La Cà": nhãn trắng bo tròn đè lên chân La Cà xách vali (RD-01).
-class _AskLaCa extends StatelessWidget {
-  const _AskLaCa({required this.onTap});
-
-  final VoidCallback onTap;
-
-  static const double _mascotWidth = 88;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: L10n.homeAskAi,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: SizedBox(
-          width: 152,
-          height: 104,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Image.asset(
-                  'assets/mascot/la_ca_vali.png',
-                  width: _mascotWidth,
-                  excludeFromSemantics: true,
-                ),
-              ),
-              Positioned(
-                left: 0,
-                bottom: AppSpace.s1,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: AppSize.touchMin),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(AppMetrics.pill),
-                    boxShadow: AppShadows.card,
-                  ),
-                  child: Text(
-                    L10n.homeAskAi,
-                    style: AppTypography.body.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -686,25 +598,62 @@ class _TripSection extends StatelessWidget {
     required this.onOpenTrip,
     required this.onOpenJob,
     required this.onSeeAll,
+    required this.onRetry,
   });
 
-  final List<Trip> trips;
+  final AsyncValue<TripListResult> trips;
   final List<PlanningJob> pending;
-  final ValueChanged<Trip> onOpenTrip;
+  final ValueChanged<TripSummary> onOpenTrip;
   final ValueChanged<PlanningJob> onOpenJob;
   final VoidCallback onSeeAll;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final recent = trips.reversed.take(2).toList();
+    final pendingIds = {for (final job in pending) job.serverTripId};
+    final recent = trips.whenData((page) {
+      final rows = page.items
+          .where(
+            (trip) =>
+                !trip.isPending &&
+                trip.phase != TripPhase.past &&
+                !pendingIds.contains(trip.id),
+          )
+          .toList();
+      // RD-01 lấy chuyến mới nhất, khác thứ tự nhóm/ngày của RD-11.
+      final order = {for (final (index, trip) in rows.indexed) trip.id: index};
+      // So theo thời điểm, không so chuỗi: "10:00:00Z" và "10:00:00.500Z" lệch thứ tự khi so ký tự.
+      final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+      DateTime at(TripSummary t) => DateTime.tryParse(t.updatedAt ?? '') ?? epoch;
+      rows.sort((a, b) {
+        final updated = at(b).compareTo(at(a));
+        return updated != 0 ? updated : order[a.id]!.compareTo(order[b.id]!);
+      });
+      return rows.take(2).toList();
+    });
+    // Ẩn khối chỉ khi chưa có chuyến nào; chỉ còn chuyến đã đi thì giữ tiêu đề và nút xem tất cả. Xét theo dữ liệu
+    // đang giữ, không theo cờ đang tải: đọc lại một danh sách rỗng không làm tiêu đề hiện rồi mất.
+    if (trips.hasValue &&
+        !trips.hasError &&
+        trips.requireValue.items.isEmpty &&
+        pending.isEmpty) {
+      return const SizedBox.shrink();
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, AppSpace.s4, AppSpace.s2, AppSpace.s1),
+          padding: const EdgeInsets.fromLTRB(
+            20,
+            AppSpace.s4,
+            AppSpace.s2,
+            AppSpace.s1,
+          ),
           child: Row(
             children: [
-              Expanded(child: Text(L10n.homeMyTrips, style: AppTypography.titleSm)),
+              Expanded(
+                child: Text(L10n.homeMyTrips, style: AppTypography.titleSm),
+              ),
               IconButton(
                 onPressed: onSeeAll,
                 tooltip: L10n.homeSeeTrips,
@@ -714,15 +663,18 @@ class _TripSection extends StatelessWidget {
           ),
         ),
         for (final job in pending)
-          _JobRow(
-            job: job,
-            onTap: () => onOpenJob(job),
+          _JobRow(job: job, onTap: () => onOpenJob(job)),
+        AsyncStateView<List<TripSummary>>(
+          value: recent,
+          isEmpty: (_) => false,
+          onRetry: onRetry,
+          data: (items) => Column(
+            children: [
+              for (final trip in items)
+                _TripRow(trip: trip, onTap: () => onOpenTrip(trip)),
+            ],
           ),
-        for (final trip in recent)
-          _TripRow(
-            trip: trip,
-            onTap: () => onOpenTrip(trip),
-          ),
+        ),
       ],
     );
   }
@@ -793,12 +745,24 @@ class _JobRow extends StatelessWidget {
 class _TripRow extends StatelessWidget {
   const _TripRow({required this.trip, required this.onTap});
 
-  final Trip trip;
+  final TripSummary trip;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final cover = PlaceImage.keyFor(trip.destinations.isEmpty ? 'Đà Lạt' : trip.destinations.first.name);
+    final l = context.l10n;
+    final cover = PlaceImage.keyFor(trip.destinations?.firstOrNull?.name ?? '');
+    final title = trip.title ?? l.notDetermined;
+    final days = trip.calendarDays;
+    final status = switch (trip.scheduleStatus) {
+      ScheduleStatus.saved => L10n.homeTripSaved,
+      ScheduleStatus.none => L10n.tripIdle,
+      ScheduleStatus.planning => l.tripsStatusPlanning,
+      ScheduleStatus.optionsReady => l.tripsStatusOptionsReady,
+      ScheduleStatus.failed => l.tripsStatusFailed,
+      ScheduleStatus.mismatch => l.tripsStatusMismatch,
+      _ => l.notDetermined,
+    };
     // RD-01: tên "{điểm đến}, {số ngày}" và dòng trạng thái thay cho khoảng ngày.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -812,21 +776,28 @@ class _TripRow extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpace.s2),
             child: Row(
               children: [
-                PlaceImage(name: cover, width: 56, height: 56, borderRadius: AppRadius.md),
+                PlaceImage(
+                  name: cover,
+                  width: 56,
+                  height: 56,
+                  borderRadius: AppRadius.md,
+                ),
                 const SizedBox(width: AppSpace.s3),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${trip.title}, ${trip.dayCount} ngày',
+                        days == null ? title : '$title, ${L10n.planningDays(days)}',
                         style: AppTypography.titleMd,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        trip.hasPlan ? L10n.homeTripSaved : L10n.tripIdle,
-                        style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                        status,
+                        style: AppTypography.bodySm.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),

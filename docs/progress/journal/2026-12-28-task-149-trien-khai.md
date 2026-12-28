@@ -1,0 +1,27 @@
+# 28/12/2026 · TASK-149 · RD-05 hộp thông báo nối staging (triển khai)
+
+- Phiếu `afp-app/docs/specs/tasks/TASK-149.md` (spec `4eca125`, nay ghim `97f1a3f`), `/task-review` vòng 3 PASS. Quy trình cỡ L: commit `test(TASK-149)` trước `feat(TASK-149)`.
+- Ghi nhận: Sang chốt "Tiếp" (sau khi được đề xuất mở phiên riêng cho TASK-149) → làm TASK-149 trong cùng phiên với BUG-028, BUG-031, treo hard rule #4 (`00-authority` §C). Commit và journal riêng.
+- `test(TASK-149)` `02037f55`: đỏ vì chưa có `AppNotification`, `NotificationPage`, `NotificationRepository` (lỗi biên dịch ở `test/support/fake_notification_repository.dart`).
+- Mã: `lib/core/shared/notifications/` (API, DTO, repository, controller); RD-05 đổi sang `ConsumerStatefulWidget`, dòng máy chủ và dòng tính trên máy chung một danh sách; gắn `notificationRepositoryProvider` ở cả bản dev và bản thật; thêm `L10n.noticeTargetGone`.
+- Tải thêm dùng số lần dựng lại thay cho so `identical`, để chạm một dòng trong lúc tải trang sau không làm mất trang đó.
+- TC-T149-16 sửa cách kiểm sau commit test: danh sách chỉ dựng dòng gần vùng nhìn, nên cuộn lại đầu rồi mới tìm "Người 0". Kỳ vọng giữ nguyên (20 dòng cũ còn).
+- `build_runner --build-filter` xoá các file sinh khác; đã `git checkout` lại, chỉ giữ ba file `notification_dto*`.
+- Kiểm: test của phiếu 48/48 đạt (`test/core/shared/notifications`, `test/features/notifications`, `test/notifications_screen_test.dart`).
+- Review lần 1: REQUEST CHANGES.
+  - Chặn: `markRead`, `readAll` đọc `state` sau `await` mà chưa kiểm `ref.mounted`, nên đóng màn lúc đang chờ thì ném `UnmountedRefException`. Đã sửa; thêm ca tái hiện, đỏ trước khi sửa.
+  - Nên sửa: khoá của phần tải thêm không đổi sau khi đọc lại. Đã thêm `generation` vào state và vào khoá.
+  - Nên sửa: `loadMore` chạy được trong lúc đang đọc lại. Đã cho thoát sớm khi `state.isLoading`; thêm ca, đỏ trước khi sửa.
+  - Nhỏ, đã sửa:
+    - bỏ tham số không dùng;
+    - vòng xoay theo token, khối trạng thái theo chiều cao màn;
+    - chặn bấm "Đọc hết" hai lần;
+    - Thử lại sau lỗi lần đầu thì hiện đang tải;
+    - thứ tự import.
+- Sau khi sửa: `flutter analyze` các file của phiếu sạch; test của phiếu 68/68 đạt.
+- Review lần 2: APPROVE. Ba điểm nhỏ giữ nguyên, để phiếu sau nếu cần:
+  - `markRead`, `readAll` trả về trong lúc đang đọc lại thì màn lóe lại hộp cũ một chốc, trước khi hộp mới ghi đè;
+  - chưa có test riêng cho khoá tải thêm sau khi đọc lại, chặn "Đọc hết" hai lần, đang tải khi Thử lại;
+  - nút "Đọc hết" không mờ đi khi đang chờ.
+- Kiểm cuối: `flutter analyze` sạch; `flutter test --coverage` 2832 đạt, 57 bỏ qua, 0 đỏ; coverage toàn hệ 93,6%, tạo chuyến đi 96,4%, hồ sơ và xoá tài khoản 94,7%; `flutter build apk --flavor dev --debug` đạt; `check-android.sh devDebug` đạt.
+- Chưa smoke trên máy thật (5 bước ở §10 của phiếu).

@@ -19,9 +19,11 @@ import '../../features/itinerary_options/data/remote_plan_options_repository.dar
 import '../../features/itinerary_options/data/remote_planner_repository.dart';
 import '../../features/itinerary_options/state/plan_job_controller.dart';
 import '../../features/itinerary_options/state/plan_options_controller.dart';
+import '../../features/map/data/remote_trip_map_photos_repository.dart';
 import '../../features/map/data/remote_trip_map_repository.dart';
 import '../../features/map/data/trip_map_api.dart';
 import '../../features/map/data/trip_map_repository_provider.dart';
+import '../../features/map/state/trip_map_photos_controller.dart';
 import '../../features/place/data/place_api.dart';
 import '../../features/place/data/remote_place_repository.dart';
 import '../../features/place/state/place_detail_controller.dart';
@@ -64,6 +66,9 @@ import '../shared/community/data/remote_feed_repository.dart';
 import '../shared/community/data/remote_people_repository.dart';
 import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
+import '../shared/notifications/data/notification_api.dart';
+import '../shared/notifications/data/remote_notification_repository.dart';
+import '../shared/notifications/state/notification_inbox_controller.dart';
 import '../shared/saved/data/remote_saved_repository.dart';
 import '../shared/saved/data/saved_api.dart';
 import '../shared/saved/state/saved_controller.dart';
@@ -201,6 +206,11 @@ final _notificationSettingsOverride = notificationSettingsRepositoryProvider.ove
   (ref) => RemoteNotificationSettingsRepository(api: NotificationSettingsApi(ref.watch(apiClientProvider))),
 );
 
+/// Hộp thông báo RD-05 đọc qua `travel-backend` ở mọi bản (TASK-149, notification-api v0.1 §2.1–2.3).
+final _notificationInboxOverride = notificationRepositoryProvider.overrideWith(
+  (ref) => RemoteNotificationRepository(api: NotificationApi(ref.watch(apiClientProvider))),
+);
+
 /// Tên chào ở Trang chủ (BUG-012) lấy từ hồ sơ của feature `profile`; nối ở đây để `core` không import feature.
 final displayNameOverride = accountDisplayNameProvider.overrideWith((ref) => ref.watch(profileDisplayNameProvider));
 
@@ -237,6 +247,11 @@ final _itineraryOptimizeOverride = itineraryOptimizeRepositoryProvider.overrideW
 /// Bản đồ chuyến đi (RD-56) đọc `GET …/itinerary/map` và `GET …/itinerary` ở mọi bản (TASK-086).
 final _tripMapOverride = tripMapRepositoryProvider.overrideWith(
   (ref) => RemoteTripMapRepository(api: TripMapApi(ref.watch(apiClientProvider))),
+);
+
+/// Ảnh của nơi ở tấm dưới bản đồ (RD-56, TASK-145).
+final _tripMapPhotosOverride = tripMapPhotosRepositoryProvider.overrideWith(
+  (ref) => RemoteTripMapPhotosRepository(api: TripMapApi(ref.watch(apiClientProvider))),
 );
 
 /// Cộng đồng (RD-60, 09, 08, 10): bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) và trang người khác,
@@ -294,6 +309,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _placeSearchOverride,
       _itineraryOptimizeOverride,
       _tripMapOverride,
+      _tripMapPhotosOverride,
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,
@@ -301,6 +317,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _placeOverride,
       _assistantOverride,
       _notificationSettingsOverride,
+      _notificationInboxOverride,
       displayNameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
@@ -323,6 +340,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _placeSearchOverride,
       _itineraryOptimizeOverride,
       _tripMapOverride,
+      _tripMapPhotosOverride,
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,
@@ -330,6 +348,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _placeOverride,
       _assistantOverride,
       _notificationSettingsOverride,
+      _notificationInboxOverride,
       displayNameOverride,
       _travelProfileOverride,
       ..._communityOverrides,

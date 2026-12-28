@@ -47,6 +47,7 @@ class TripSummary {
     this.nextActivity,
     this.nextActivityKnown = true,
     this.updatedAt,
+    this.hasItinerary,
   });
   final String id;
   final String? title;
@@ -67,6 +68,9 @@ class TripSummary {
   /// là "chưa biết", không phải "hôm nay hết việc", nên thẻ ẩn dòng thay vì báo hết việc.
   final bool nextActivityKnown;
   final String? updatedAt;
+
+  /// Đã có lịch đã lưu, kể cả khi lượt AI mới đang chạy hoặc chờ chọn; `null` khi nguồn không báo.
+  final bool? hasItinerary;
   bool get isPending => membership.status == MembershipStatus.pendingApproval;
   bool get canDelete => membership.status == MembershipStatus.active && myRole == TripRole.owner;
 }

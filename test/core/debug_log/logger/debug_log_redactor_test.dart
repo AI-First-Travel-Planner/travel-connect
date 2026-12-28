@@ -130,6 +130,58 @@ void main() {
     expect(url, contains('token=***'));
     expect(url, contains('page=2'));
   });
+
+  // TASK-146: URL ảnh ký là chuỗi mang quyền đọc ảnh, không được nằm trong nhật ký.
+  group('URL ảnh ký', () {
+    test('TC-T146-1, 2 khoá url và thumbUrl bị che; liên kết công khai thì không', () {
+      for (final key in ['url', 'URL', 'Url', 'thumbUrl']) {
+        expect(redactor.isSensitiveKey(key), isTrue, reason: key);
+      }
+      for (final key in ['sourceUrl', 'licenseUrl', 'providerUrl', 'urlPath']) {
+        expect(redactor.isSensitiveKey(key), isFalse, reason: key);
+      }
+    });
+
+    test('TC-T146-3 photos[].url trong body phản hồi', () {
+      final out = redactor.body({
+        'data': {
+          'photos': [
+            {'url': 'https://x/a?sig=abc', 'width': 100},
+          ],
+        },
+      }, isRequest: false);
+      expect(out, contains('"url": "***"'));
+      expect(out, contains('"width": 100'));
+      expect(out, isNot(contains('sig=abc')));
+    });
+
+    test('TC-T146-4 sourceUrl giữ nguyên', () {
+      final out = redactor.body({
+        'data': {
+          'photos': [
+            {'sourceUrl': 'https://commons.wikimedia.org/x'},
+          ],
+        },
+      }, isRequest: false);
+      expect(out, contains('https://commons.wikimedia.org/x'));
+    });
+
+    test('TC-T146-5 body request', () {
+      expect(redactor.body({'url': 'https://x/?t=1'}, isRequest: true), contains('"url": "***"'));
+    });
+
+    test('TC-T146-7 chuỗi tự do: che cả phần sau dấu &', () {
+      expect(redactor.text('url: https://x/a?s=1'), 'url: ***');
+      expect(redactor.text('thumbUrl=https://x/a?Expires=1&Signature=abc rồi hết'), 'thumbUrl=*** rồi hết');
+    });
+
+    test('TC-T146-7 tham số query url', () {
+      final out = redactor.url(Uri.parse('https://x/p?url=https://y/a&n=1')).toString();
+      expect(out, contains('url=***'));
+      expect(out, contains('n=1'));
+      expect(out, isNot(contains('y/a')));
+    });
+  });
 }
 
 class _Patient {

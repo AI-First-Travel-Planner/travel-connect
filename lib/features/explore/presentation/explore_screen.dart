@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/shell/app_bottom_nav.dart';
+import '../../../app/shell/app_tab_bar.dart';
+import '../../../app/shell/ask_la_ca_button.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_icons.dart';
@@ -86,14 +87,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with SingleTicker
       backgroundColor: AppColors.background,
       // Thanh đáy nổi trên nội dung, cư xử như ở Trang cá nhân.
       extendBody: true,
-      bottomNavigationBar: AppBottomNav(
+      bottomNavigationBar: AppTabBar(
         index: 1,
         onSelect: (i) {
           if (i == 1) return;
           Navigator.of(context).pop();
         },
-        onCreate: () => Navigator.of(context).pop(),
       ),
+      floatingActionButton: const AskLaCaButton(),
+      floatingActionButtonLocation: AskLaCaButton.location,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -250,7 +252,7 @@ class _FeedPageState extends ConsumerState<_FeedPage> with AutomaticKeepAliveCli
       controller: widget.scroll,
       physics: const AlwaysScrollableScrollPhysics(),
       // Chừa chỗ cho thanh đáy đang nổi trên danh sách.
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AppSpace.s2),
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AskLaCaButton.clearance),
       itemCount: posts.length + 1,
       findChildIndexCallback: (key) => key is ValueKey<String> ? index[key.value] : null,
       itemBuilder: (context, i) => i < posts.length

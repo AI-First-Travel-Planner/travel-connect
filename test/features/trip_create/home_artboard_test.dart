@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
+import 'package:travel_connect/app/shell/ask_la_ca_button.dart';
 import 'package:travel_connect/app/shell/placeholder_screen.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
@@ -12,6 +13,7 @@ import 'package:travel_connect/features/assistant/presentation/assistant_screen.
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
+import '../../support/profile_scope.dart' show legacyTripsAt;
 
 Future<AppState> _pumpHome(WidgetTester tester, {void Function(AppState)? seed}) async {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -22,7 +24,7 @@ Future<AppState> _pumpHome(WidgetTester tester, {void Function(AppState)? seed})
   addTearDown(state.dispose);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [profileRepositoryProvider.overrideWithValue(FakeProfileRepository())],
+      overrides: [profileRepositoryProvider.overrideWithValue(FakeProfileRepository()), legacyTripsAt(DateTime(2026, 12, 1))],
       retry: (_, _) => null,
       child: AppScope(
         state: state,
@@ -36,14 +38,12 @@ Future<AppState> _pumpHome(WidgetTester tester, {void Function(AppState)? seed})
 
 void main() {
   group('RD-01 đầu trang', () {
-    testWidgets('AC1: có nút "Hỏi La Cà" kèm hình La Cà xách vali', (tester) async {
+    // Sang chốt 28/12: La Cà chuyển từ đầu trang xuống góc phải trên thanh dưới.
+    testWidgets('đầu trang không còn "Hỏi La Cà", chỉ một La Cà nổi', (tester) async {
       await _pumpHome(tester);
 
-      expect(find.text(L10n.homeAskAi), findsOneWidget);
-      final vali = find.byWidgetPredicate(
-        (w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/mascot/la_ca_vali.png',
-      );
-      expect(vali, findsOneWidget);
+      expect(find.text(L10n.homeAskAi), findsNothing);
+      expect(find.byType(AskLaCaButton), findsOneWidget);
     });
 
     testWidgets('AC1: ảnh đại diện 44dp', (tester) async {
@@ -54,10 +54,10 @@ void main() {
     });
 
     // TASK-121 TC-T121-18 thay kỳ vọng "mở màn chờ RD-28" (§11 Q1, Sang duyệt 27/12).
-    testWidgets('AC2: bấm "Hỏi La Cà" mở RD-28 hỏi chung', (tester) async {
+    testWidgets('AC2: bấm La Cà mở RD-28 hỏi chung', (tester) async {
       await _pumpHome(tester);
 
-      await tester.tap(find.text(L10n.homeAskAi));
+      await tester.tap(find.byType(AskLaCaButton));
       await tester.pumpAndSettle();
 
       final screen = tester.widget<AssistantScreen>(find.byType(AssistantScreen));

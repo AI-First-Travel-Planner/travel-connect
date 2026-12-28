@@ -112,6 +112,42 @@ abstract class AppLocalizations {
   /// **'Tạo mới'**
   String get navNew;
 
+  /// Menu nút giữa thanh dưới: đăng check-in (RD-50).
+  ///
+  /// In vi, this message translates to:
+  /// **'Check-in'**
+  String get quickCheckIn;
+
+  /// Menu nút giữa thanh dưới: ghi khoản chi (RD-22).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm chi tiêu'**
+  String get quickAddExpense;
+
+  /// Menu nút giữa thanh dưới: xin vào chuyến bằng mã (RD-13).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tham gia chuyến đi'**
+  String get quickJoinTrip;
+
+  /// Menu nút giữa thanh dưới: mở Thông tin chuyến (RD-31).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo lịch trình'**
+  String get quickCreateTrip;
+
+  /// Menu nút giữa thanh dưới: dòng phụ của mục chưa có màn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp có'**
+  String get quickSoon;
+
+  /// Menu nút giữa thanh dưới: nhãn trình đọc màn hình của dấu X và nền tối.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get quickClose;
+
   /// Nhãn thanh điều hướng dưới: mục Cộng đồng.
   ///
   /// In vi, this message translates to:
@@ -2697,6 +2733,18 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không định vị được trên bản đồ'**
   String get mapUnlocatable;
+
+  /// RD-56 · Nhãn trình đọc màn hình của một ảnh ở dải ảnh. · TASK-145.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {index} trong {total} của {name}'**
+  String mapPhotoSemantics(int index, int total, String name);
+
+  /// RD-56 · Nhãn trình đọc màn hình của khung chờ ảnh. · TASK-145.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải ảnh'**
+  String get mapPhotosLoading;
 
   /// RD-56 · Nút mở RD-57 của hoạt động. · TASK-086.
   ///
