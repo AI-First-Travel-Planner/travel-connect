@@ -81,6 +81,9 @@ class SavePlaceSheet extends ConsumerStatefulWidget {
 class _SavePlaceSheetState extends ConsumerState<SavePlaceSheet> {
   final _note = TextEditingController();
   bool _prefilled = false;
+
+  /// Người dùng đã gõ vào ô: điền sẵn tới muộn cũng không ghi đè.
+  bool _edited = false;
   bool _sending = false;
 
   /// Dòng hành động lúc chạm, giữ nguyên trong lúc gửi: lưu đổi ngay danh sách, không để dòng lật sang "Đã lưu".
@@ -90,11 +93,11 @@ class _SavePlaceSheetState extends ConsumerState<SavePlaceSheet> {
   @override
   void initState() {
     super.initState();
-    // Điền sẵn ghi chú đã lưu một lần, khi biết trạng thái lưu; sau đó là chữ người gõ.
+    // Điền sẵn ghi chú đã lưu một lần, khi biết trạng thái lưu; người đã gõ thì giữ chữ người gõ.
     ref.listenManual(savedPlacesProvider, (_, next) {
       if (_prefilled || !next.hasValue) return;
       _prefilled = true;
-      _note.text = next.requireValue.of(widget.place.id)?.note ?? '';
+      if (!_edited) _note.text = next.requireValue.of(widget.place.id)?.note ?? '';
     }, fireImmediately: true);
   }
 
@@ -194,6 +197,10 @@ class _SavePlaceSheetState extends ConsumerState<SavePlaceSheet> {
                 minLines: 2,
                 maxLines: 4,
                 textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) {
+                  _edited = true;
+                  if (_noteError != null) setState(() => _noteError = null);
+                },
                 decoration: InputDecoration(hintText: l10n.placeSaveNoteHint, errorText: _noteError),
               ),
             ),

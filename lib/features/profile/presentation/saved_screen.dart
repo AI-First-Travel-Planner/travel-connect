@@ -152,7 +152,8 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                 place: place,
                 onOpen: () =>
                     ref.read(communityNavigatorProvider).openPlace(context, placeId: place.id, name: place.name),
-                onRemove: () => _removePlace(place),
+                // Nơi đang có lệnh chạy (Hoàn tác đang gửi) thì khoá, khỏi báo "Đã bỏ lưu" khi không bỏ gì.
+                onRemove: value.isBusy(place.id) ? null : () => _removePlace(place),
               );
             },
           ),
@@ -272,7 +273,9 @@ class _PlaceRow extends StatelessWidget {
 
   final SavedPlace place;
   final VoidCallback onOpen;
-  final VoidCallback onRemove;
+
+  /// `null` khi nơi đang có lệnh chạy.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
