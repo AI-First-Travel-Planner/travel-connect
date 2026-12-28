@@ -240,6 +240,29 @@ void main() {
       expect(redactor.text("token: 'abc' còn lại"), 'token: *** còn lại');
     });
   });
+
+  // BUG-035: giá trị ngoặc lồng nhau phải che tới ngoặc đóng khớp.
+  group('chữ tự do có ngoặc lồng nhau', () {
+    test('AC-1 {…} và […] lồng nhau', () {
+      expect(redactor.text('token: {"a":{"b":1},"c":"x"} rồi'), 'token: *** rồi');
+      expect(redactor.text('secret: [[1,2],[3,4]] xong'), 'secret: *** xong');
+      expect(redactor.text('token: {"a":[1,{"b":2}],"c":3} rồi'), 'token: *** rồi');
+    });
+
+    test('AC-2 ngoặc và nháy thoát nằm trong chuỗi không tính', () {
+      expect(redactor.text('token: {"a":"}","c":"x"} rồi'), 'token: *** rồi');
+      expect(redactor.text(r'token: {"a":"\"}","c":"x"} rồi'), 'token: *** rồi');
+    });
+
+    test('AC-3 không có ngoặc đóng khớp: che tới hết chuỗi', () {
+      expect(redactor.text('secret: {"a":{"b":1} còn'), 'secret: ***');
+    });
+
+    test('AC-4 không lồng nhau: như cũ', () {
+      expect(redactor.text('token: {"a":1} còn'), 'token: *** còn');
+      expect(redactor.text('secret: [1,2] còn'), 'secret: *** còn');
+    });
+  });
 }
 
 class _Patient {

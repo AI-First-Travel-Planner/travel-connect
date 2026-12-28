@@ -78,7 +78,7 @@ class DebugLogRedactor {
   static final RegExp _untilSpace = RegExp(r'''[^\s"'\[{]\S*''');
   /// Giá trị có nháy bỏ qua nháy đã thoát bằng `\` (BUG-033), nếu không phần sau `\"` lộ ra.
   static final RegExp _value = RegExp(
-    r'''"(?:[^"\\]|\\.)*(?:"|\\)?|'(?:[^'\\]|\\.)*(?:'|\\)?|[\[{][^\]}]*[\]}]?|[^\s,;&}\])]+''',
+    r'''"(?:[^"\\]|\\.)*(?:"|\\)?|'(?:[^'\\]|\\.)*(?:'|\\)?|[^\s,;&}\])]+''',
   );
 
   /// Header che theo tên chính xác (so chữ thường).
@@ -112,14 +112,43 @@ class DebugLogRedactor {
       final wholeLine = name == 'address' || name == 'location' || name == 'caption' || name.contains('password');
       // URL ký có `&`, `;` trong phần query: che tới khoảng trắng, nếu không chữ ký còn sót lại.
       final free = wholeLine ? _restOfLine : (_urlKeys.contains(name) ? _untilSpace : null);
-      final value = free?.matchAsPrefix(raw, key.end) ?? _value.matchAsPrefix(raw, key.end);
-      if (value == null) continue;
+      // Giá trị `{…}`, `[…]` có thể lồng nhau: đếm ngoặc thay vì dừng ở ngoặc đóng đầu tiên (BUG-035).
+      final bracket = key.end < raw.length && (raw[key.end] == '{' || raw[key.end] == '[');
+      final value = bracket ? null : (free?.matchAsPrefix(raw, key.end) ?? _value.matchAsPrefix(raw, key.end));
+      if (!bracket && value == null) continue;
       out
         ..write(raw.substring(last, key.end))
         ..write(mask);
-      last = value.end;
+      last = bracket ? _bracketEnd(raw, key.end) : value!.end;
     }
     return (out..write(raw.substring(last))).toString();
+  }
+
+  /// Vị trí ngay sau ngoặc đóng khớp với ngoặc mở ở [start]. Ngoặc trong chuỗi có nháy không tính, nháy thoát
+  /// bằng `\` không đóng chuỗi. Thiếu ngoặc đóng thì tới hết [raw].
+  static int _bracketEnd(String raw, int start) {
+    var depth = 0;
+    String? quote;
+    for (var i = start; i < raw.length; i++) {
+      final c = raw[i];
+      if (quote != null) {
+        if (c == r'\') {
+          i++;
+        } else if (c == quote) {
+          quote = null;
+        }
+        continue;
+      }
+      switch (c) {
+        case '"' || "'":
+          quote = c;
+        case '{' || '[':
+          depth++;
+        case '}' || ']':
+          if (--depth == 0) return i + 1;
+      }
+    }
+    return raw.length;
   }
 
   static final RegExp _separators = RegExp('[-_]');
