@@ -13,7 +13,7 @@ Có ba cách được nêu: (1) lọc theo một thành phố bằng `destinatio
 
 Ghi nhận: Sang chốt "3" → soạn nháp ADR-AP-04 và handoff Backend. Không treo luật nào: package chưa thêm (hard rule #5 giữ nguyên, chờ duyệt ADR), contract chưa sửa (#6, cần CR).
 
-## Đã làm
+## Đã làm (bản nháp đầu, đã đổi ở mục Review)
 - `docs/progress/cr-drafts/ADR-AP-04-vi-tri-thiet-bi.md`: đề xuất `geolocator` 14.2.0 (MIT, Baseflow), chỉ quyền `ACCESS_COARSE_LOCATION`, lấy một lần lúc mở tab, không lưu và không log toạ độ, làm tròn 2 chữ số trước khi gửi. Không có vị trí thì dùng `for_you&destinationId` của chuyến đang đi.
 - `docs/progress/cr-drafts/HANDOFF-backend-bang-tin-gan-ban.md`: `tab=nearby&lat&lng`, `FeedItem.distanceKm`, route tên nơi đang ở, cam kết không lưu và không log toạ độ.
 - BLOCKERS B-28 (ADR), B-29 (Backend). Dashboard: `WAIT`, `JOBS` J26, dòng RD-60 ở `SCREENS`.
@@ -35,7 +35,13 @@ Bản nháp đầu ghi ADR-AP-02 và J23. Trên `main` của travel-spec, ADR-AP
 
 Ghi nhận: Sang chọn "Chung seam, RD-60 gần đúng (Recommended)" → một seam theo TASK-035; RD-60 đọc mức gần đúng; RD-66 giữ `FINE`; ADR-E10 mở `COARSE` ngay, `FINE` khi làm TASK-035. Không treo thêm luật; ADR-E10 sửa qua PR travel-spec (#6 giữ nguyên).
 
+## Review lại (28/12)
+- #188 trên `fc17c21`: REQUEST CHANGES, không chặn. Nên sửa N1: câu cấm "service vị trí chạy nền" ở ADR-E10 có thể chặn chính `geolocator_android` (tự khai `GeolocatorLocationService`, chưa đo). Nhỏ: Data safety "không chia sẻ" đổi khi TASK-035 lên; seam cần tham số độ chính xác; điều kiện hiện nút; câu bối cảnh ADR-E10; chọn điểm đến khi chuyến nhiều thành phố.
+- #178 trên `1852bab`: REQUEST CHANGES, không chặn. Nên sửa: mục "Còn lại" ghi sai contract. Nhỏ: route tên nơi trả `Destination`; bật `locationOn` khi được cấp quyền; Hệ quả liệt kê manifest, `check-android.sh`.
+
+Ghi nhận: Sang chốt "gỡ service bằng tools:node remove, sửa hết rồi push lại hai PR" → app gỡ `GeolocatorLocationService` bằng `tools:node="remove"`, CI fail nếu còn; sửa hết các mục trên. Không treo thêm luật.
+
 ## Còn lại
-1. ADR-AP-04 và CR-018 (nháp) ở PR travel-spec #188 (`f945b34`), chờ merge. Sau khi merge: ghim `specs/` mới.
-2. Bình xem CR-018 phần contract; sau đó PR sửa `community-api.md` v0.1.4, `place-api.md`, mở issue travel-backend.
+1. ADR-AP-04, sửa ADR-E10 và CR-018 (nháp) ở PR travel-spec #188, chờ merge cùng PR này (#178). Sau khi merge: ghim `specs/` mới.
+2. Bình xem CR-018 phần contract; sau đó PR sửa `rd-60-kham-pha.md`, `community-api.md` v0.1.4, `trip-api.md` v0.3, mở issue travel-backend.
 3. Phiếu triển khai cỡ L (`/task-write` → `/task-review`). Có thể làm bằng mock khi contract đã ghim (rule 09).

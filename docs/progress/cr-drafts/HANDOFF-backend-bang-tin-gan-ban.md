@@ -33,7 +33,7 @@ Không có bài nào trong 15 km thì trả `200`, danh sách rỗng. Chữ app 
 ### 2. `GET /api/app/v1/trip/destinations/nearest?lat=…&lng=…`: tên nơi đang ở
 - Điểm đến thuộc `trip-api.md` §2.1 (`/trip/destinations`), nên route nằm cùng chỗ. Envelope danh sách chỉ có `data` và `pagination` (`_conventions.md` dòng 42), nên tên nơi tách thành route riêng thay vì nhét vào bảng tin.
 - `Destination` không có toạ độ (`trip-api.md` §3.1). Đề xuất: lấy điểm đến của nơi đang dùng có toạ độ gần nhất (`Place.coordinates`), trong 50 km.
-- Response `200`: `{ "destinationId": "…", "name": "Đà Nẵng" }`. Không có nơi nào trong 50 km: `200` với `data = null`; tên tab lúc đó chốt ở phiếu app.
+- Response `200`: `Destination` (`trip-api.md` §3.1: `id`, `code`, `name`, `timezone`), cùng kiểu với `GET /trip/destinations`. Không có nơi nào trong 50 km: `200` với `data = null`; tên tab lúc đó chốt ở phiếu app.
 - Lỗi: `422 COMMON_VALIDATION_FAILED` như mục 1.
 - Bản đồ khám phá RD-02 ("gần bạn", AC-KP-66.2) có thể dùng lại route này.
 

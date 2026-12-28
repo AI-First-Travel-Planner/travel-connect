@@ -26,7 +26,8 @@
 4. **Không giữ, không log vị trí trên máy**: toạ độ chỉ ở bộ nhớ trong lượt gọi; không ghi `shared_preferences`, tệp, log, breadcrumb hay báo cáo Crashlytics. Làm tròn còn 2 chữ số thập phân (khoảng 1,1 km) trước khi gửi. Nhật ký mạng gỡ lỗi ở dev, staging đã che `lat`, `lng` trong URL (`lib/core/debug_log/logger/debug_log_redactor.dart:44-45`); phiếu thêm test cho hai route mới.
 5. **App không tự đổi toạ độ ra tên nơi** (không gọi dịch vụ geocoding ngoài, rule 09). Tên nơi do Backend trả (handoff mục 2).
 6. **Không có vị trí** ⇒ theo thành phố của chuyến đang đi qua `GET /community/feed?tab=for_you&destinationId=…` (route có sẵn). Chọn điểm đến: chuyến đang đi bắt đầu sớm nhất; trong chuyến đó lấy điểm đến của ngày hôm nay theo lịch, không có thì điểm đến `order = 1`. Đây là đề xuất, phiếu chốt lại. Nhánh "thành phố đã chọn" của AC-KP-61.1 để sau: thiết kế đã có tấm "Đổi thành phố" RD-02j (`rd-02-ban-do-kham-pha.md:24, 50`) nhưng RD-02 chưa dựng.
-7. **"Ngừng dùng vị trí" (AC-TK-10.2)** dùng lại cờ `LaunchStore.locationOn` có sẵn, không tạo cờ mới. Seam kiểm cờ này trước khi đọc vị trí; cờ tắt thì coi như chưa có quyền (mục 3).
+7. **"Ngừng dùng vị trí" (AC-TK-10.2)** dùng lại cờ `LaunchStore.locationOn` có sẵn (mặc định `false`), không tạo cờ mới. Bấm "Bật vị trí" và hệ điều hành cấp quyền thì đặt `locationOn = true`; seam kiểm cờ này trước khi đọc vị trí; cờ tắt thì coi như chưa có quyền (mục 3). Nút "Cho phép vị trí" ở Quyền riêng tư (`privacy_screen.dart:231-240`) hiện chỉ bật cờ, không mở hộp quyền; phiếu nối nút này vào seam.
+8. **Seam thêm tham số độ chính xác**: FR-T035-1 chỉ có `current()` độ chính xác cao; phiếu nào làm trước thì thêm tham số để RD-60 đọc mức thấp, RD-66 giữ mức cao.
 
 ## Phương án bỏ
 | Phương án | Vì sao bỏ |
@@ -39,9 +40,10 @@
 **Dự phòng (không phải phương án bỏ):** lọc theo thành phố bằng `destinationId` khi không có vị trí (mục 6).
 
 ## Hệ quả
-- **ADR-E10**: sửa bước kiểm manifest, cho phép `ACCESS_COARSE_LOCATION` (phiếu RD-60) và `ACCESS_FINE_LOCATION` (TASK-035); vẫn fail nếu có `ACCESS_BACKGROUND_LOCATION`. Cùng PR travel-spec #188.
-- **Data safety**: "Vị trí gần đúng" (RD-60), thêm "Vị trí chính xác" khi TASK-035 lên · có thu · không chia sẻ · không bắt buộc (người dùng tự bật) · mục đích "Chức năng ứng dụng" · chỉ khi app đang mở · "xử lý tạm thời" vì Backend không lưu toạ độ (NFR-02, handoff mục 4). Sửa `RELEASE-GOOGLE-PLAY.md` cùng phiếu.
-- **Manifest gộp**: `geolocator_android` kéo `play-services-location`, và có thể khai sẵn service `GeolocatorLocationService` kiểu `foregroundServiceType="location"` (chưa kiểm, máy chưa có pub cache). Phiếu soi manifest gộp bằng `bash scripts/ci/check-android.sh devDebug`; có service đó thì gỡ bằng `tools:node="remove"` cho khớp AC-TK-10.3.
+- **ADR-E10**: sửa bước kiểm manifest, cho phép `ACCESS_COARSE_LOCATION` (phiếu RD-60) và `ACCESS_FINE_LOCATION` (TASK-035); vẫn fail nếu có `ACCESS_BACKGROUND_LOCATION`, `FOREGROUND_SERVICE_LOCATION` hoặc service `GeolocatorLocationService`. Cùng PR travel-spec #188.
+- **File app phải sửa khi phiếu RD-60 lên**: `android/app/src/main/AndroidManifest.xml:10` bỏ dòng gỡ `ACCESS_COARSE_LOCATION`, thêm `<service android:name="com.baseflow.geolocator.GeolocatorLocationService" tools:node="remove" />` (Sang chốt 28/12); `scripts/ci/check-android.sh:14` thêm `ACCESS_COARSE_LOCATION` vào danh sách cho phép và fail nếu service trên còn trong manifest gộp.
+- **Data safety**: "Vị trí gần đúng" (RD-60), thêm "Vị trí chính xác" khi TASK-035 lên · có thu · không chia sẻ (đúng cho RD-60; TASK-035 có thể đổi thành chia sẻ với bên cung cấp tuyến đường, `TASK-035.md:149`) · không bắt buộc (người dùng tự bật) · mục đích "Chức năng ứng dụng" · chỉ khi app đang mở · "xử lý tạm thời" vì Backend không lưu toạ độ (NFR-02, handoff mục 4). Sửa `RELEASE-GOOGLE-PLAY.md` cùng phiếu.
+- **Manifest gộp**: `geolocator_android` kéo `play-services-location`, và có thể khai sẵn service `GeolocatorLocationService` kiểu `foregroundServiceType="location"` (chưa kiểm, máy chưa có pub cache). App luôn gỡ service này (dòng trên); phiếu soi manifest gộp bằng `bash scripts/ci/check-android.sh devDebug` để xác nhận.
 - **Công tắc "Báo trễ khi không mở ứng dụng"** ở Quyền riêng tư trái AC-TK-10.3 (FEATURE-LIST: RD-47d phải gỡ). Có từ trước ADR này; phiếu RD-60 hoặc một việc sửa riêng gỡ nó, cùng `locationBackground`.
 - **Phiếu triển khai cỡ L** (rule 11): seam (nếu TASK-035 chưa làm), luồng quyền mục 3, tab đầu đủ 4 trạng thái màn, dự phòng mục 6, gỡ chuỗi cố định `exploreNearbyCity`. Chữ trên màn (nút, câu rỗng, tên tab khi Backend không trả tên nơi) chốt ở phiếu theo rule 08 luật 1.
 - Bản dev, staging trên giả lập cần đặt toạ độ giả (Extended controls → Location) khi test.
@@ -49,3 +51,4 @@
 ## Đã chốt (Sang, 28/12/2026)
 1. "duyệt geolocator, lấy cả chuyến chia sẻ, hiện nút Bật vị trí": duyệt package, tab gồm cả chuyến chia sẻ, có nút "Bật vị trí" (mục 3). Thiết kế chưa vẽ nút này: chủ dự án chốt tại chỗ (rule 08 luật 1, `00-authority`).
 2. Sau review PR #188, chọn "Chung seam, RD-60 gần đúng": một seam theo TASK-035; RD-60 đọc mức gần đúng; RD-66 giữ `FINE`; ADR-E10 mở `COARSE` ngay, `FINE` khi làm TASK-035.
+3. Sau review lại: "gỡ service bằng tools:node remove": app gỡ `GeolocatorLocationService` bằng `tools:node="remove"`, CI fail nếu service còn trong manifest gộp.
