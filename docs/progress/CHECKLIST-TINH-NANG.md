@@ -60,7 +60,7 @@
 ## 4. Chuyến đi và đi cùng nhau (FL-40 đến FL-57)
 
 - [x] **F-40** Danh sách chuyến theo Đang đi, Sắp đi, Đã đi · Must · TASK-004, 019
-- [x] **F-41** Quản lý và xoá chuyến có nói rõ hậu quả · Must · TASK-004, 019
+- [ ] **F-41** Quản lý và xoá chuyến có nói rõ hậu quả · Must · Xoá chuyến đã xong (TASK-004, 019); màn Quản lý chuyến đi RD-11d chưa dựng: phiếu TASK-163
 - [ ] **F-42** Đổi ảnh bìa chuyến · Could · Chưa có phiếu
 - [ ] **F-43** Ghi chú và việc cần làm của chuyến · Could · Chưa có phiếu
 - [ ] **F-44** Kỷ niệm: ảnh, tiêu đề, lời kể · Could · Chưa có phiếu
@@ -148,7 +148,7 @@
 
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
-| RD-11 | Chuyến đi của tôi | [x] | Đủ | Danh sách, xoá (TASK-004, 019) |
+| RD-11 | Chuyến đi của tôi | [x] | Một phần | Danh sách, xoá (TASK-004, 019); màn Quản lý chuyến đi RD-11d: TASK-163 |
 | RD-57 | Chi tiết hoạt động | [x] | Một phần | Đọc, đổi giờ, ngày, xoá, cố định trên lịch thật (TASK-051, 120); dự phòng, ghi chú, ngân sách chờ backend (B-13) |
 | RD-58 | Di chuyển giữa hai nơi | [ ] | — | TASK-030 chưa code |
 | RD-18 | Thêm vào lịch | [x] | Một phần | Tìm nơi nối (TASK-032); nhập thủ công chờ route (B-20); ghim vị trí, tour chưa làm |
@@ -194,8 +194,8 @@
 
 ### Tổng 41 màn
 
-- **Đã code: 27 màn** · **Chưa code: 14 màn** (RD-28, 58, 19, 56, 66, 13, 54, 15, 04, 02, 25, 50, 03, 42).
-- Trong 27 màn đã code: **Đủ 11** (RD-31, 61, 62, 64, 11, 06, 71, 72, 73, 74, 36) · **Một phần 9** (RD-01, 63, 65, 57, 18, 60, 09, 39, 47) · **Mẫu hoặc chưa có API 5** (RD-22, 14, 10, 08, 05) · **Không cần API 2** (RD-70, 16).
+- **Đã code: 29 màn** · **Chưa code: 12 màn** (RD-28, 58, 19, 66, 13, 54, 15, 02, 25, 50, 03, 42).
+- Trong 29 màn đã code: **Đủ 10** (RD-31, 61, 62, 64, 06, 71, 72, 36, 73, 74) · **Một phần 13** (RD-01, 63, 65, 11, 57, 18, 56, 60, 04, 09, 08, 39, 47) · **Mẫu hoặc chưa có API 4** (RD-22, 14, 10, 05) · **Không cần API 2** (RD-16, 70).
 - Chưa nối được vì backend thiếu: xem BLOCKERS B-08, B-13, B-14, B-18, B-19, B-20, B-22.
 
 ## Đang làm
@@ -204,4 +204,4 @@ Xem trang "Phiếu và bug" của dashboard (`node scripts/dashboard/build.mjs -
 
 ## Tổng
 
-**23 / 76 mã F đã xong** (30%). Chưa xong 53 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.
+**24 / 76 mã F đã xong** (32%). Chưa xong 52 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.
