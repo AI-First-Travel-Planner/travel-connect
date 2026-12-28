@@ -73,11 +73,11 @@ flutter run
 
 ## 🧪 Kiểm tra
 
-Chạy phân tích tĩnh và bộ widget test:
+Tại máy, chạy phân tích tĩnh và test của phần vừa sửa. Bộ test đầy đủ chạy ở CI trên PR:
 
 ```bash
 flutter analyze
-flutter test
+flutter test test/features/<feature>
 ```
 
 ## 👀 Hiện trạng và đặc tả
