@@ -1,0 +1,314 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_icons.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/gen/app_localizations.dart';
+import '../../../core/l10n/l10n_context.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../domain/trip_map.dart';
+
+/// Một nơi đang xem kèm ngày của nó: ở "Tất cả", dãy nơi trải qua nhiều ngày.
+class TripMapEntry {
+  const TripMapEntry({required this.day, required this.stop});
+
+  final TripMapDay day;
+  final TripMapStop stop;
+}
+
+/// Hàng hai nút cuối tấm: khoảng cách trên cộng chiều cao nút. Nút cao 56dp khi nhãn một dòng (đệm 12 mỗi bên);
+/// từ cỡ chữ 115% trở lên nhãn "Xem chi tiết" xuống hai dòng, từ 200% xuống ba dòng, nên nút cao hơn (rule 04: 130% không vỡ).
+/// Một dòng nhãn cao 20 theo `AppTypography.label`, đệm trên và dưới 12.
+double _buttonRowHeight(BuildContext context) {
+  final scale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
+  final lines = scale >= 2 ? 3 : (scale >= 1.15 ? 2 : 1);
+  final button = 24 + 20 * scale * lines;
+  return AppSpace.s3 + (button < 56 ? 56 : button);
+}
+
+/// Chiều cao một thẻ nơi, nở theo cỡ chữ hệ thống để chữ 130% không vỡ thẻ (rule 04).
+double tripMapCardHeight(BuildContext context) {
+  final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+  return 112 * scale.clamp(1.0, 2.0) + _buttonRowHeight(context);
+}
+
+/// Dải báo "không nơi nào định vị được" phía trên hàng đầu; nở theo cỡ chữ như thẻ.
+double tripMapBannerHeight(BuildContext context) =>
+    56 * (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
+
+/// Chiều cao cả tấm khi hiện thẻ một nơi.
+double tripMapPagerHeight(BuildContext context, {required bool noLocatable}) =>
+    (noLocatable ? tripMapBannerHeight(context) : 0) +
+    tripMapSheetHeaderHeight +
+    tripMapCardHeight(context) +
+    AppSpace.s3;
+
+/// "Ngày {n} · {thứ, ngày}": dòng ngày của thẻ ở tấm dưới và của thẻ nổi trên ghim.
+String tripMapDayLabel(AppLocalizations l10n, TripMapDay day) {
+  final date = day.date;
+  return l10n.mapStopDay(day.dayNumber, '${weekdayShort(date)}, ${date.day}/${date.month}');
+}
+
+/// Dòng địa chỉ của thẻ tấm dưới: đủ chuỗi địa chỉ; thiếu hoặc rỗng thì [unknown]. Cùng quy tắc "rỗng là thiếu" với
+/// [tripMapCalloutAddress], để hai thẻ không lệch nhau dù ai tạo `TripMapStop`.
+String tripMapCardAddress(String? address, String unknown) {
+  final text = address?.trim() ?? '';
+  return text.isEmpty ? unknown : text;
+}
+
+/// Dòng địa chỉ của thẻ nổi trên ghim: hai phần đầu của địa chỉ ngăn bằng dấu phẩy (bỏ phần rỗng, cắt khoảng trắng);
+/// một phần thì giữ nguyên; thiếu hoặc không còn phần nào thì [unknown] ("Địa chỉ: chưa xác định").
+String tripMapCalloutAddress(String? address, String unknown) {
+  final parts = (address ?? '').split(',').map((p) => p.trim()).where((p) => p.isNotEmpty).take(2);
+  return parts.isEmpty ? unknown : parts.join(', ');
+}
+
+/// Hàng đầu của tấm: "{k}/{n} · Lịch trình" và hai nút chuyển nơi.
+const double tripMapSheetHeaderHeight = 48;
+
+/// Khung tấm dưới: nền bo góc trên, đổ bóng nhẹ. Nội dung do màn quyết định theo trạng thái.
+class TripMapSheet extends StatelessWidget {
+  const TripMapSheet({super.key, required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      elevation: AppElevation.sheet,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: SizedBox(height: height, child: child),
+      ),
+    );
+  }
+}
+
+/// Thẻ một nơi: vuốt ngang để đổi nơi, hai nút đổi nơi, hai nút hành động.
+class TripMapStopPager extends StatelessWidget {
+  const TripMapStopPager({
+    super.key,
+    required this.entries,
+    required this.index,
+    required this.controller,
+    required this.allDays,
+    required this.noLocatable,
+    required this.onPage,
+    required this.onPrevious,
+    required this.onNext,
+    required this.onDetail,
+    required this.onDirections,
+    required this.onViewList,
+  });
+
+  final List<TripMapEntry> entries;
+  final int index;
+  final PageController controller;
+  final bool allDays;
+
+  /// Không nơi nào đang xem có toạ độ.
+  final bool noLocatable;
+  final ValueChanged<int> onPage;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+  final VoidCallback onDetail;
+  final VoidCallback? onDirections;
+  final VoidCallback onViewList;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final current = entries[index];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (noLocatable)
+          SizedBox(
+            height: tripMapBannerHeight(context),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s2, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.mapNoLocatable,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                    ),
+                  ),
+                  AppButton(label: l10n.mapViewList, variant: AppButtonVariant.text, onPressed: onViewList),
+                ],
+              ),
+            ),
+          ),
+        SizedBox(
+          height: tripMapSheetHeaderHeight,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: AppSpace.s2),
+                    child: Text(
+                      l10n.mapSheetPosition(index + 1, entries.length),
+                      style: AppTypography.label.copyWith(color: AppColors.textSecondary),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.mapPrevPlace,
+                  onPressed: onPrevious,
+                  icon: const Icon(AppIcons.caretLeft),
+                  constraints: const BoxConstraints(minWidth: AppSize.touchMin, minHeight: AppSize.touchMin),
+                ),
+                IconButton(
+                  tooltip: l10n.mapNextPlace,
+                  onPressed: onNext,
+                  icon: const Icon(AppIcons.caretRight),
+                  constraints: const BoxConstraints(minWidth: AppSize.touchMin, minHeight: AppSize.touchMin),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: PageView.builder(
+            controller: controller,
+            onPageChanged: onPage,
+            itemCount: entries.length,
+            itemBuilder: (context, i) => _StopCard(
+              key: ValueKey('trip-map-card-${entries[i].stop.activityId}'),
+              entry: entries[i],
+              position: i + 1,
+              allDays: allDays,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, 0),
+          // Hai nút cao bằng nhau dù nhãn một nút xuống dòng còn nút kia không.
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: AppButton(
+                    label: l10n.mapOpenDetail,
+                    variant: AppButtonVariant.secondary,
+                    icon: AppIcons.arrowSquareOut,
+                    block: true,
+                    onPressed: onDetail,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.s3),
+                Expanded(
+                  child: AppButton(
+                    label: l10n.mapDirections,
+                    variant: AppButtonVariant.secondary,
+                    icon: AppIcons.navigationArrow,
+                    block: true,
+                    onPressed: current.stop.hasPosition ? onDirections : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StopCard extends StatelessWidget {
+  const _StopCard({super.key, required this.entry, required this.position, required this.allDays});
+
+  final TripMapEntry entry;
+  final int position;
+  final bool allDays;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final stop = entry.stop;
+    final day = entry.day;
+    final color = AppColors.mapDay[(day.dayNumber - 1) % AppColors.mapDay.length];
+    final dayLine = [
+      tripMapDayLabel(l10n, day),
+      if (stop.startTime != null) stop.startTime!,
+    ].join(' · ');
+    final label = allDays ? '${day.dayNumber}·${stop.order}' : '${stop.order}';
+    return Semantics(
+      container: true,
+      label: l10n.mapStopSemantics(position, day.dayNumber, stop.name),
+      child: SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ExcludeSemantics(
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 32),
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.md)),
+                child: Text(label, style: AppTypography.label.copyWith(color: AppColors.onPrimary)),
+              ),
+            ),
+            const SizedBox(width: AppSpace.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    stop.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary),
+                  ),
+                  Text(dayLine, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                  Text(_ratingLine(l10n, stop), style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                  Text(
+                    stop.hasPosition ? tripMapCardAddress(stop.address, l10n.placeDetailAddressUnknown) : l10n.mapUnlocatable,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodySm.copyWith(color: AppColors.textMuted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// "{điểm} ({số lượt})" hoặc "Đánh giá: chưa xác định", rồi loại nơi. Thiếu điểm thì không hiện 0 (BR-01).
+  static String _ratingLine(AppLocalizations l10n, TripMapStop stop) {
+    final rating = stop.rating;
+    final count = stop.ratingCount;
+    final score = rating == null
+        ? l10n.mapRatingUnknown
+        : count == null
+        ? l10n.mapRatingOnly(_decimal(rating))
+        : l10n.mapRatingWithCount(_decimal(rating), count);
+    final type = switch (stop.type) {
+      TripMapPlaceType.attraction => l10n.mapTypeAttraction,
+      TripMapPlaceType.dining => l10n.mapTypeDining,
+      TripMapPlaceType.lodging => l10n.mapTypeLodging,
+      null => l10n.mapTypeUnknown,
+    };
+    return '$score · $type';
+  }
+
+  static String _decimal(double value) => value.toStringAsFixed(1).replaceAll('.', ',');
+}

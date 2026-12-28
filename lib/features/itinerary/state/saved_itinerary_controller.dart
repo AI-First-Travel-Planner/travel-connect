@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
 import '../data/itinerary_repository_provider.dart';
 import '../domain/itinerary.dart';
+import '../domain/itinerary_repository.dart';
 import '../domain/itinerary_save.dart';
 
 /// Lịch đã lưu của một chuyến trên máy chủ cho RD-63 (TASK-051 FR-T051-2). Lỗi ném nguyên `Failure` để màn
@@ -33,12 +35,17 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   var _saving = false;
   Future<Result<Itinerary>>? _reading;
 
+  /// Lịch trong phản hồi của lần ghi thành công gần nhất trên máy này.
+  Itinerary? _lastWrite;
+
   @override
   Future<Itinerary> build() async {
     final repository = ref.watch(itineraryRepositoryProvider);
     final unclear = ref.read(unclearSavesProvider(tripId).notifier);
+    final written = _lastWrite;
     switch (await repository.load(tripId)) {
-      case Ok(:final value):
+      case Ok(value: final loaded):
+        final value = _newest(loaded, written);
         // Mở lại mà thấy lần lưu chưa rõ đã vào thì RD-63 báo một lần.
         if (ref.mounted) unclear.reconcile(value);
         return value;
@@ -54,17 +61,37 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   Future<Result<Itinerary>> _read() async {
     final repository = ref.read(itineraryRepositoryProvider);
     final unclear = ref.read(unclearSavesProvider(tripId).notifier);
+    final written = _lastWrite;
     final result = await repository.load(tripId);
     if (!ref.mounted) return result;
     switch (result) {
-      case Ok(:final value):
+      case Ok(value: final loaded):
+        final value = _newest(loaded, written);
         unclear.reconcile(value);
         state = AsyncData(value);
+        return Ok(value);
       case Err(:final failure):
         if (isItineraryGone(failure)) state = AsyncError(failure, StackTrace.current);
     }
     return result;
   }
+
+  /// Có lần lưu xong trong lúc đọc ([written] là lần ghi cuối khi bắt đầu đọc) mà [loaded] cũ hơn thì giữ lịch vừa
+  /// lưu (TASK-120 §6 luật 9). Không có lần lưu xen giữa thì tin máy chủ, kể cả `version` nhỏ hơn: lịch có thể
+  /// vừa được dựng lại.
+  Itinerary _newest(Itinerary loaded, Itinerary? written) {
+    final last = _lastWrite;
+    return last != null && !identical(last, written) && loaded.version < last.version ? last : loaded;
+  }
+
+  /// Lịch đang giữ; `null` khi chưa đọc xong lần nào.
+  Itinerary? get current => state.value;
+
+  /// Giờ của Hoàn tác đề xuất (TASK-124 FR-T124-4).
+  DateTime now() => ref.read(proposalClockProvider)();
+
+  /// Máy này đã ghi thành công một lần khác sau [after]: bản hoàn tác của [after] không còn dùng được.
+  bool hasWrittenSince(Itinerary after) => (_lastWrite?.version ?? 0) > after.version;
 
   /// Gửi [draft] bằng `PUT`; xong thì state là lịch trong phản hồi. Đang lưu dở thì lần gọi này bị bỏ qua (`null`).
   ///
@@ -78,6 +105,17 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
   Future<Result<Itinerary>?> addCustom(CustomActivityRequest request, String idempotencyKey, {UnclearSave? unclear}) =>
       _write(() => ref.read(customActivityRepositoryProvider).add(tripId, request, idempotencyKey), unclear);
 
+  /// Đặt hoặc bỏ cố định bằng `PATCH` (TASK-120 FR-T120-3), dùng chung chốt "đang lưu" để không tự gây `409`.
+  Future<Result<Itinerary>?> setPinned(String activityId, bool isPinned, int version) => _write(() async {
+    final result = await ref
+        .read(itineraryRepositoryProvider)
+        .updateActivity(tripId, activityId, ActivityPatch(version: version, isPinned: isPinned));
+    return switch (result) {
+      Ok(:final value) => Ok(value.itinerary),
+      Err(:final failure) => Err(failure),
+    };
+  }, null);
+
   Future<Result<Itinerary>?> _write(Future<Result<Itinerary>> Function() send, UnclearSave? unclear) async {
     if (_saving) return null;
     _saving = true;
@@ -89,6 +127,7 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
       final result = await send();
       switch (result) {
         case Ok(:final value):
+          _lastWrite = value;
           if (records.session == session) records.clear();
           if (ref.mounted) state = AsyncData(value);
         case Err(:final failure):
@@ -97,6 +136,124 @@ class SavedItineraryController extends AsyncNotifier<Itinerary> {
       return result;
     } finally {
       _saving = false;
+    }
+  }
+}
+
+/// Dấu một lần áp đề xuất của La Cà: [itinerary] là lịch phản hồi, hoặc lịch vừa đọc lại khi kết luận lần gửi
+/// chưa rõ đã vào. Có [before] (lịch chụp ngay trước `save`) thì Hoàn tác được tới [undoUntil] (TASK-124 FR-T124-2).
+/// Chỉ ở bộ nhớ của RD-28; không log (NFR-02).
+class ItineraryAppliedProposal extends AppliedProposalHandle {
+  ItineraryAppliedProposal(this.itinerary, {this.before, this.proposal, DateTime? undoUntil})
+    : _undoUntil = before == null || proposal == null ? null : undoUntil;
+
+  final Itinerary itinerary;
+  final Itinerary? before;
+  final ChangeProposal? proposal;
+  final DateTime? _undoUntil;
+
+  /// Đã kết thúc (§6 luật 2): Hoàn tác xong, xung đột hoặc bị từ chối.
+  var _finished = false;
+
+  /// Lần Hoàn tác trước chưa rõ kết quả (mất mạng, 5xx): có thể đã vào máy chủ.
+  var _unclear = false;
+
+  @override
+  DateTime? get undoUntil => _undoUntil;
+}
+
+const _proposalExpired = 'ITINERARY_PROPOSAL_EXPIRED';
+const _versionConflict = 'ITINERARY_VERSION_CONFLICT';
+
+/// Áp đề xuất của La Cà vào lịch đã lưu (TASK-122 FR-T122-4). Đi qua [SavedItineraryController.save], chung chốt
+/// "đang lưu" với các thao tác sửa của RD-57, nên RD-63 tự vẽ lại theo state. Mỗi lần mở RD-28 theo chuyến một bản.
+class ItineraryProposalApplier implements ProposalApplier {
+  ItineraryProposalApplier(this._controller);
+
+  final SavedItineraryController Function() _controller;
+
+  /// Đề xuất mà lần gửi trước chưa rõ kết quả (mất mạng, 5xx): có thể đã vào máy chủ.
+  final _unclear = Set<ChangeProposal>.identity();
+
+  @override
+  Future<ProposalApplyResult> apply(ChangeProposal proposal) async {
+    final controller = _controller();
+    final draft = ItinerarySaveDraft.fromProposal(proposal);
+    final retry = _unclear.contains(proposal);
+    // Chụp ngay trước khi gửi (TASK-124 §6 luật 1). Lịch app cũ hơn bản đề xuất dựa vào thì không giữ: thân áp gửi
+    // `baseVersion` nên vẫn lưu được, còn Hoàn tác sẽ xoá phần sửa ở nơi khác (Sang chốt 28/12).
+    final current = controller.current;
+    final before = current?.version == proposal.baseVersion ? current : null;
+    switch (await controller.save(draft)) {
+      case null:
+        return const ProposalBusy();
+      case Ok(:final value):
+        _unclear.remove(proposal);
+        final handle = ItineraryAppliedProposal(
+          value,
+          before: before,
+          proposal: proposal,
+          undoUntil: controller.now().add(proposalUndoWindow),
+        );
+        return ProposalApplied(handle, proposal.firstChangedDate);
+      case Err(failure: ApiFailure(code: _proposalExpired)):
+        _unclear.remove(proposal);
+        return const ProposalExpired();
+      case Err(failure: ApiFailure(code: _versionConflict)):
+        _unclear.remove(proposal);
+        final reloaded = await controller.reload();
+        // Lần trước có thể đã lưu: lịch mới mang đúng hoạt động của đề xuất thì coi là đã áp (TASK-120 §6 luật 5).
+        // Đề xuất chỉ đổi quán, chỗ ở thì không đối chiếu được (§6 luật 8).
+        if (retry && proposal.touchesActivities) {
+          if (reloaded case Ok(:final value) when draft.isReflectedIn(value)) {
+            return ProposalApplied(ItineraryAppliedProposal(value), proposal.firstChangedDate);
+          }
+        }
+        return const ProposalConflict();
+      case Err(:final failure):
+        // Máy chủ kiểm `version` trước: 4xx khác nghĩa là lần trước chưa vào.
+        if (isOutcomeUnknown(failure)) {
+          _unclear.add(proposal);
+        } else {
+          _unclear.remove(proposal);
+        }
+        return ProposalFailed(failure);
+    }
+  }
+
+  /// Hoàn tác lần áp của [handle] (TASK-124 FR-T124-4): gửi thân [ItinerarySaveDraft.undoProposal] qua
+  /// [SavedItineraryController.save]. `409` không gửi đè; chỉ mạng, 5xx, đang lưu dở mới cho Hoàn tác lại.
+  @override
+  Future<ProposalUndoResult> undo(AppliedProposalHandle handle) async {
+    if (handle is! ItineraryAppliedProposal) return const ProposalUndoExpired();
+    final controller = _controller();
+    final (before, proposal, until) = (handle.before, handle.proposal, handle.undoUntil);
+    if (handle._finished || before == null || proposal == null || until == null || !controller.now().isBefore(until)) {
+      return const ProposalUndoExpired();
+    }
+    final draft = ItinerarySaveDraft.undoProposal(before, proposal, handle.itinerary);
+    final retry = handle._unclear;
+    switch (await controller.save(draft)) {
+      case null:
+        return const ProposalUndoBusy();
+      case Ok():
+        handle._finished = true;
+        return const ProposalUndone();
+      case Err(failure: ApiFailure(code: _versionConflict)):
+        handle._finished = true;
+        final reloaded = await controller.reload();
+        // Lần trước có thể đã vào: lịch mang đúng thân Hoàn tác thì coi là đã hoàn tác (TASK-120 §6 luật 5).
+        // Đề xuất chỉ đổi quán, chỗ ở thì không đối chiếu được (TASK-124 §6 luật 7).
+        if (retry && proposal.touchesActivities) {
+          if (reloaded case Ok(:final value) when draft.isReflectedIn(value)) return const ProposalUndone();
+        }
+        return const ProposalUndoConflict();
+      case Err(:final failure) when isOutcomeUnknown(failure):
+        handle._unclear = true;
+        return ProposalUndoFailed(failure);
+      case Err(:final failure):
+        handle._finished = true;
+        return ProposalUndoRejected(failure);
     }
   }
 }

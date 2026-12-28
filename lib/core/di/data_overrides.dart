@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../../app/community_navigator.dart';
+import '../../features/assistant/data/assistant_api.dart';
+import '../../features/assistant/data/remote_assistant_repository.dart';
+import '../../features/assistant/state/assistant_chat_controller.dart';
 import '../../features/auth/data/auth_api.dart';
 import '../../features/auth/data/remote_auth_repository.dart';
 import '../../features/auth/data/unconfigured_identity_client.dart';
@@ -16,6 +19,9 @@ import '../../features/itinerary_options/data/remote_plan_options_repository.dar
 import '../../features/itinerary_options/data/remote_planner_repository.dart';
 import '../../features/itinerary_options/state/plan_job_controller.dart';
 import '../../features/itinerary_options/state/plan_options_controller.dart';
+import '../../features/map/data/remote_trip_map_repository.dart';
+import '../../features/map/data/trip_map_api.dart';
+import '../../features/map/data/trip_map_repository_provider.dart';
 import '../../features/place/data/place_api.dart';
 import '../../features/place/data/remote_place_repository.dart';
 import '../../features/place/state/place_detail_controller.dart';
@@ -46,8 +52,18 @@ import '../../features/trip_create/state/trip_submit_controller.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
+import '../shared/community/data/comment_api.dart';
+import '../shared/community/data/feed_api.dart';
 import '../shared/community/data/mock_community_repository.dart';
+import '../shared/community/data/people_api.dart';
+import '../shared/community/data/remote_comment_repository.dart';
+import '../shared/community/data/remote_feed_repository.dart';
+import '../shared/community/data/remote_people_repository.dart';
+import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
+import '../shared/saved/data/remote_saved_repository.dart';
+import '../shared/saved/data/saved_api.dart';
+import '../shared/saved/state/saved_controller.dart';
 import '../shared/destinations/data/destination_api.dart';
 import '../shared/destinations/data/remote_destination_catalog_repository.dart';
 import '../shared/destinations/state/destination_catalog_provider.dart';
@@ -172,6 +188,11 @@ final _placeOverride = placeRepositoryProvider.overrideWith(
   (ref) => RemotePlaceRepository(api: PlaceApi(ref.watch(apiClientProvider))),
 );
 
+/// Trợ lý La Cà (RD-28) gửi câu và hỏi trả lời qua `travel-backend` ở mọi bản (TASK-121, assistant-api v0.2).
+final _assistantOverride = assistantRepositoryProvider.overrideWith(
+  (ref) => RemoteAssistantRepository(api: AssistantApi(ref.watch(apiClientProvider))),
+);
+
 /// Loại thông báo (RD-39e, nhãn ở RD-47) đọc và lưu qua `travel-backend` ở mọi bản (TASK-102, notification-api v0.1).
 final _notificationSettingsOverride = notificationSettingsRepositoryProvider.overrideWith(
   (ref) => RemoteNotificationSettingsRepository(api: NotificationSettingsApi(ref.watch(apiClientProvider))),
@@ -205,7 +226,18 @@ final _placeSearchOverride = placeSearchRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
 );
 
-/// Cộng đồng (RD-60, 09, 08, 10) dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
+/// Xem trước tối ưu `POST …/itinerary/optimizations` (TASK-123, RD-65).
+final _itineraryOptimizeOverride = itineraryOptimizeRepositoryProvider.overrideWith(
+  (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
+);
+
+/// Bản đồ chuyến đi (RD-56) đọc `GET …/itinerary/map` và `GET …/itinerary` ở mọi bản (TASK-086).
+final _tripMapOverride = tripMapRepositoryProvider.overrideWith(
+  (ref) => RemoteTripMapRepository(api: TripMapApi(ref.watch(apiClientProvider))),
+);
+
+/// Cộng đồng (RD-60, 09, 08, 10): bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) và trang người khác,
+/// theo dõi (TASK-111) đọc `travel-backend`; hai cổng còn lại dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
 /// `ref.watch(_communityMock)` bằng repository thật của cổng đó, năm cổng đổi riêng được (TASK-109→113). Repository thật
 /// cũng phải `ref.watch(communitySessionProvider)` để hết phiên thì ra bản mới (TASK-108 §6.5).
 final _communityMock = Provider((ref) {
@@ -213,13 +245,30 @@ final _communityMock = Provider((ref) {
   return MockCommunityRepository();
 });
 final _communityOverrides = <Override>[
-  feedRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
-  peopleRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
-  commentRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  feedRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    final client = ref.watch(apiClientProvider);
+    return RemoteFeedRepository(feed: FeedApi(client), trips: SharedTripApi(client));
+  }),
+  peopleRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    return RemotePeopleRepository(PeopleApi(ref.watch(apiClientProvider)));
+  }),
+  commentRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    return RemoteCommentRepository(CommentApi(ref.watch(apiClientProvider)));
+  }),
   safetyRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
   sharedTripRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
   communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
 ];
+
+/// Đã lưu (RD-36m, 36n) và lưu nơi ở RD-06 qua `travel-backend` ở mọi bản (TASK-148, community-api v0.1.3 §2.10).
+/// Hết phiên thì ra bản mới, như các cổng cộng đồng.
+final _savedOverride = savedRepositoryProvider.overrideWith((ref) {
+  ref.watch(communitySessionProvider);
+  return RemoteSavedRepository(SavedApi(ref.watch(apiClientProvider)));
+});
 
 /// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
 /// đổi một domain sang backend là sửa một dòng ở đây.
@@ -236,15 +285,19 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
+      _itineraryOptimizeOverride,
+      _tripMapOverride,
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,
       _blockedPeopleOverride,
       _placeOverride,
+      _assistantOverride,
       _notificationSettingsOverride,
       displayNameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
+      _savedOverride,
       ..._authOverrides(identity),
     ];
 
@@ -261,15 +314,19 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
+      _itineraryOptimizeOverride,
+      _tripMapOverride,
       _plannerOverride,
       _planOptionsOverride,
       _profileOverride,
       _blockedPeopleOverride,
       _placeOverride,
+      _assistantOverride,
       _notificationSettingsOverride,
       displayNameOverride,
       _travelProfileOverride,
       ..._communityOverrides,
+      _savedOverride,
       ..._authOverrides(identity),
     ];
 

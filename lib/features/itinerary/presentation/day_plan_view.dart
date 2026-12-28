@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,16 +18,21 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../assistant/presentation/assistant_screen.dart';
+import '../../map/presentation/trip_map_screen.dart';
 import '../../trip_export/presentation/export_sheet.dart';
+import '../domain/itinerary.dart' show ActivityKind, UnscheduledSuggestion;
 import '../domain/itinerary_save.dart';
 import '../domain/itinerary_sheet_mapper.dart';
 import '../state/activity_detail_controller.dart';
 import '../state/add_to_itinerary_controller.dart';
+import '../state/itinerary_optimize_controller.dart';
 import '../state/saved_itinerary_controller.dart';
 import 'activity_detail_screen.dart';
 import 'add_to_itinerary_sheet.dart';
 import 'cost_estimate_screen.dart';
 import 'stay_choices_section.dart';
+import 'unscheduled_section.dart';
 
 /// Khung chung của màn lịch từng ngày (RD-63), dùng cho hai lúc:
 /// [saved] = false là phương án đang xem/sửa (detail), true là lịch trình đã lưu (itinerary).
@@ -48,6 +55,7 @@ class DayPlanView extends StatefulWidget {
     this.title,
     this.onManageTrip,
     this.onCostEstimate,
+    this.onOptimize,
   });
 
   final List<PlanDay> days;
@@ -71,9 +79,9 @@ class DayPlanView extends StatefulWidget {
   /// Có khi là lịch đã lưu: bấm một nơi mở RD-57 (TASK-028).
   final String? tripId;
 
-  /// Lịch đọc từ máy chủ, đã lưu (TASK-051) hoặc phương án đang xem (BUG-024): máy chủ chưa có route sửa từng
-  /// thao tác, nên sửa trên màn này chỉ báo "chưa hỗ trợ" và giữ nguyên lịch; RD-57 ẩn các hàng chưa có dữ liệu.
-  /// Riêng thêm nơi vào lịch đã lưu thì ghi được (TASK-032).
+  /// Lịch đọc từ máy chủ, đã lưu (TASK-051) hoặc phương án đang xem (BUG-024): sửa thẳng trên
+  /// màn này chỉ báo "chưa hỗ trợ" và giữ nguyên lịch; RD-57 ẩn các hàng chưa có dữ liệu. Lịch đã lưu thì thêm nơi
+  /// (TASK-032) và sửa trong RD-57 (TASK-120) ghi được.
   final bool serverBacked;
 
   /// Tên chuyến hiện trên thanh trên khi đã cuộn qua ảnh bìa; vắng thì dùng [city].
@@ -85,6 +93,9 @@ class DayPlanView extends StatefulWidget {
   /// Nút "Chi phí ước tính" trên thanh trên của phương án đang xem (RD-63e, TASK-097); `null` thì ẩn nút.
   final VoidCallback? onCostEstimate;
 
+  /// Nút "Tối ưu" ở chân lịch đã lưu (RD-65, TASK-123): mở RD-65, trả kết quả khi đã áp dụng. `null` thì ẩn nút.
+  final Future<OptimizeApplied?> Function()? onOptimize;
+
   @override
   State<DayPlanView> createState() => DayPlanViewState();
 }
@@ -93,6 +104,9 @@ class DayPlanViewState extends State<DayPlanView> {
   int _day = 0;
 
   ProviderSubscription<PendingNotices>? _notices;
+
+  /// Đóng snackbar RD-65h đúng lúc bản hoàn tác hết hạn (TASK-123 FR-T123-6).
+  Timer? _undoExpiry;
 
   /// Lịch đã lưu trên máy chủ: thêm nơi ghi thật.
   bool get _canAdd => widget.saved && widget.serverBacked && widget.tripId != null;
@@ -123,6 +137,7 @@ class DayPlanViewState extends State<DayPlanView> {
   @override
   void dispose() {
     _notices?.close();
+    _undoExpiry?.cancel();
     super.dispose();
   }
 
@@ -186,6 +201,25 @@ class DayPlanViewState extends State<DayPlanView> {
       date: date,
       type: type,
     );
+    _afterAdd(outcome);
+  }
+
+  /// "Đưa vào lịch" ở mục "Chưa xếp giờ": mở thẳng tấm chọn ngày giờ RD-63m cho nơi đó (TASK-088 FR-T088-3).
+  Future<void> _addSuggestion(UnscheduledSuggestion suggestion) async {
+    if (!_canAdd) return;
+    final outcome = await showAddPlaceSheet(
+      context,
+      tripId: widget.tripId!,
+      tripName: widget.title ?? widget.city,
+      date: _current.date,
+      type: ActivityKind.attraction,
+      suggestion: suggestion,
+    );
+    _afterAdd(outcome);
+  }
+
+  /// Đã thêm được một nơi: sang ngày của nơi đó và báo.
+  void _afterAdd(AddOutcome? outcome) {
     if (!mounted || outcome is! AddDone) return;
     final record = outcome.record;
     ProviderScope.containerOf(context, listen: false).read(itineraryNoticeProvider(widget.tripId!).notifier).clear();
@@ -217,7 +251,7 @@ class DayPlanViewState extends State<DayPlanView> {
     return true;
   }
 
-  /// RD-57: sửa đi qua repository; khi quay lại vẽ lại từ dữ liệu đã đổi, kết quả xoá hiện kèm Hoàn tác.
+  /// RD-57: sửa đi qua repository, lịch máy chủ thì qua [savedItineraryProvider]; khi quay lại vẽ lại từ dữ liệu đã đổi, kết quả xoá hiện kèm Hoàn tác.
   Future<void> _openDetail(Stop s) async {
     final tripId = widget.tripId!;
     final result = await Navigator.of(context).push<ActivityDetailResult>(
@@ -233,31 +267,27 @@ class DayPlanViewState extends State<DayPlanView> {
     if (!mounted) return;
     setState(() {});
     if (result == null) return;
-    final token = result.undoToken;
-    final editor = ProviderScope.containerOf(context, listen: false).read(itineraryEditorProvider);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(result.message),
-        duration: activityUndoDuration,
-        action: token == null
-            ? null
-            : SnackBarAction(
-                label: L10n.undo,
-                onPressed: () async {
-                  final undone = await editor.undo(tripId, token);
-                  if (!mounted) return;
-                  setState(() {});
-                  if (undone case Err(:final failure)) {
-                    // Hết hạn, lịch đã đổi tiếp: máy chủ gửi câu riêng (TASK-028 §7).
-                    final text = failure is OfflineFailure
-                        ? context.l10n.stateOfflineMessage
-                        : failure.displayMessage ?? context.l10n.stateErrorMessage;
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-                  }
-                },
-              ),
-      ));
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final container = ProviderScope.containerOf(context, listen: false);
+    showUndoSnack(
+      messenger,
+      container.read(itineraryEditorProvider(tripId).notifier),
+      message: result.message,
+      token: result.undoToken,
+      serverBacked: widget.serverBacked,
+      onUndone: (undone) {
+        if (mounted) setState(() {});
+        if (undone case Err(:final failure)) {
+          showUndoFailure(
+            messenger,
+            l10n,
+            failure,
+            reload: () => container.read(savedItineraryProvider(tripId).notifier).reload(),
+          );
+        }
+      },
+    );
   }
 
   List<String> _warnings(Stop s, List<Stop> day) {
@@ -538,6 +568,39 @@ class DayPlanViewState extends State<DayPlanView> {
     );
   }
 
+  /// RD-63 → RD-56 (FR-T086-5). Chỉ lịch đã lưu trên máy chủ có bản đồ; chuyến chỉ có trong máy báo "chưa có bản đồ";
+  /// phương án đang xem giữ câu báo cũ vì staging chưa có endpoint bản đồ cho phương án.
+  void _openMap() {
+    final tripId = widget.tripId;
+    if (!widget.saved) {
+      _snack(context.l10n.mapPlanOptionNoMap);
+      return;
+    }
+    if (!widget.serverBacked || tripId == null) {
+      _snack(context.l10n.mapNoMapForTrip);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TripMapScreen(
+          tripId: tripId,
+          title: widget.city,
+          initialDate: _dateOf(_day),
+          onOpenActivity: (activityId) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ActivityDetailScreen(
+                tripId: tripId,
+                activityId: activityId,
+                city: widget.city,
+                serverBacked: widget.serverBacked,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _snack(String text) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
@@ -546,7 +609,28 @@ class DayPlanViewState extends State<DayPlanView> {
         MaterialPageRoute<void>(builder: (_) => PlaceholderScreen(code: code, title: title)),
       );
 
-  void _openAskLaCa() => _openPlaceholder('RD-28', context.l10n.itineraryAskLaCa);
+  /// RD-28 theo chuyến khi lịch đã lưu trên máy chủ; chưa có `tripId` thì hỏi chung (TASK-121 FR-T121-6, §11 A4).
+  /// Cuộc theo chuyến được áp đề xuất vào lịch này; RD-28 đóng bằng "Xem lịch trình" thì chuyển sang ngày có thay đổi
+  /// đầu tiên, `null` thì giữ tab (TASK-122 FR-T122-6).
+  Future<void> _openAskLaCa() async {
+    final tripId = widget.tripId;
+    final onServer = widget.saved && widget.serverBacked && tripId != null;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final result = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute<Object?>(
+        builder: (_) => onServer
+            ? AssistantScreen(
+                tripId: tripId,
+                destinationName: widget.city,
+                applier: ItineraryProposalApplier(() => container.read(savedItineraryProvider(tripId).notifier)),
+              )
+            : const AssistantScreen(),
+      ),
+    );
+    if (!mounted || result is! DateTime) return;
+    final index = _days.indexWhere((d) => isSameDate(d.date, result));
+    if (index >= 0) setState(() => _day = index);
+  }
 
   /// Xuất lịch đang xem (TASK-041): chụp một lần từ lịch đã đọc, không gọi thêm API.
   Future<void> _openExport() async {
@@ -637,7 +721,7 @@ class DayPlanViewState extends State<DayPlanView> {
                       people: widget.people,
                       activities: _days.fold(0, (t, d) => t + d.stops.length),
                       onBack: () => Navigator.of(context).maybePop(),
-                      onMap: () => _snack('Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.'),
+                      onMap: _openMap,
                       onAskLaCa: widget.saved ? _openAskLaCa : null,
                       onTripMenu: widget.saved ? _openTripMenu : null,
                       onCostEstimate: widget.saved ? null : widget.onCostEstimate,
@@ -685,7 +769,22 @@ class DayPlanViewState extends State<DayPlanView> {
                   // Chuyến cục bộ không có lựa chọn của máy chủ (TASK-096 AC-07).
                   if (widget.serverBacked)
                     SliverToBoxAdapter(child: StayChoicesSection(dining: day.dining, lodging: day.lodging)),
+                  // Chỉ lịch đã lưu trên máy chủ (TASK-088 §1); mục đọc thẳng lịch đã lưu, rỗng thì ẩn.
+                  if (_canAdd)
+                    SliverToBoxAdapter(
+                      child: Consumer(
+                        builder: (context, ref, _) => UnscheduledSection(
+                          suggestions:
+                              ref.watch(savedItineraryProvider(widget.tripId!)).value?.unscheduledSuggestions ??
+                              const [],
+                          variant: UnscheduledVariant.page,
+                          onPick: _addSuggestion,
+                        ),
+                      ),
+                    ),
                   if (!widget.saved && _days.isNotEmpty) SliverToBoxAdapter(child: _planFooter()),
+                  if (widget.saved && widget.onOptimize != null && widget.tripId != null)
+                    SliverToBoxAdapter(child: _optimizeFooter()),
                   // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
                   const SliverToBoxAdapter(child: SizedBox(height: 96)),
                 ],
@@ -822,16 +921,6 @@ class DayPlanViewState extends State<DayPlanView> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
         child: Row(
           children: [
-            if (_day < _days.length - 1)
-              Expanded(
-                child: AppButton(
-                  label: L10n.optimize,
-                  icon: Icons.route,
-                  variant: AppButtonVariant.tonal,
-                  onPressed: () => _snack('Màn Tối ưu lịch trình (RD-65) sẽ làm sau.'),
-                ),
-              ),
-            if (_day < _days.length - 1) const SizedBox(width: 8),
             Expanded(
               child: AppButton(
                 label: L10n.redo,
@@ -843,6 +932,78 @@ class DayPlanViewState extends State<DayPlanView> {
           ],
         ),
       );
+
+  /// Chân lịch đã lưu: "Tối ưu" mở RD-65 (TASK-123 FR-T123-3).
+  Widget _optimizeFooter() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: AppButton(
+          label: L10n.optimize,
+          icon: Icons.route,
+          variant: AppButtonVariant.tonal,
+          block: true,
+          onPressed: _optimize,
+        ),
+      );
+
+  /// RD-65h: về ngày đầu được áp dụng, snackbar kèm Hoàn tác trong thời gian còn lại của bản hoàn tác.
+  Future<void> _optimize() async {
+    final applied = await widget.onOptimize!();
+    if (!mounted || applied == null) return;
+    final index = _days.indexWhere((d) => isSameDate(d.date, applied.firstAppliedDate));
+    if (index >= 0) setState(() => _day = index);
+    final tripId = widget.tripId!;
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final l10n = context.l10n;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final editor = container.read(itineraryEditorProvider(tripId).notifier);
+    final token = applied.undoToken;
+    final left = token == null ? Duration.zero : editor.remaining(token);
+    if (token == null || left == Duration.zero) {
+      messenger.showSnackBar(const SnackBar(content: Text(L10n.optimizeApplied)));
+      return;
+    }
+    final bar = messenger.showSnackBar(
+      SnackBar(
+        content: const Text(L10n.optimizeApplied),
+        duration: left,
+        persist: false,
+        action: SnackBarAction(
+          label: L10n.undo,
+          onPressed: () async {
+            final result = await undoOptimization(container, tripId, token);
+            if (mounted) setState(() {});
+            if (result case Err(:final failure) when messenger.mounted) {
+              // FR-T123-6: báo một câu, không "Tải lại", không "Thử lại"; lịch đã được đọc lại.
+              messenger
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(switch (failure) {
+                      _ when isVersionConflict(failure) => failure.displayMessage ?? L10n.itineraryChangedElsewhere,
+                      OfflineFailure() => l10n.stateOfflineMessage,
+                      // `422`: câu của trường sai, vắng thì câu ngoài (TASK-123 bảng mã lỗi).
+                      ApiFailure(:final fieldErrors, :final displayMessage) =>
+                        switch (fieldErrors.firstOrNull?.messageVi.trim()) {
+                          final String field when field.isNotEmpty => field,
+                          _ => displayMessage ?? l10n.stateErrorMessage,
+                        },
+                      _ => l10n.stateErrorMessage,
+                    }),
+                  ),
+                );
+            }
+          },
+        ),
+      ),
+    );
+    // `duration` chỉ bắt đầu đếm sau khi snackbar hiện xong: tự đóng đúng lúc bản hoàn tác hết hạn.
+    _undoExpiry?.cancel();
+    final expiry = _undoExpiry = Timer(left, bar.close);
+    bar.closed.then((reason) {
+      expiry.cancel();
+      if (reason != SnackBarClosedReason.action) editor.discard(token);
+    });
+  }
 
   /// Thêm hoạt động từ gợi ý (dùng cho màn kết quả AI).
   void addSuggestion(String name) {

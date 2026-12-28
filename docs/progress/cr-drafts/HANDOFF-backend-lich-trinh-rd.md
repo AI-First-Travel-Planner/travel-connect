@@ -104,3 +104,27 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 | H5 | Toạ độ trung tâm của điểm đến trong `GET /trip/destinations` (field mới, có thể `null`) | Mở bản đồ ghim đúng nơi. App đang tra theo tên trong danh sách cố định, thiếu nơi mới | Nơi không tra được thì mở khung nhìn cả nước |
 
 **Cần Backend trả lời:** làm theo `POST` của RD hay mở rộng `PUT` hiện có. Chọn cách khác thì sửa RD trước, app làm theo bản đã sửa. Tên nơi, địa chỉ, toạ độ là PII, không ghi log.
+
+## Bổ sung từ TASK-120 (sửa hoạt động trên lịch thật)
+
+**Trạng thái: chờ Sang duyệt.** App đã gọi `PUT …/itinerary/activities` (đổi giờ, thời lượng, ngày, xoá, hoàn tác) và `PATCH …/activities/{activityId}` (`isPinned`). Vì vậy dòng 1 đến 3 của mục B không còn chặn các thao tác này. Ghi chú, ngân sách, dự phòng vẫn chờ mục A, B.
+
+| # | Cần | Vì sao | App đang làm trong lúc chờ |
+|---|---|---|---|
+| G1 | Trả lời CQ-IT-03: thứ tự hoạt động trong ngày suy từ `startTime` (tạm, `itinerary-api.md` §2.8) hay là thứ tự riêng. Chọn thứ tự riêng thì cần route đổi thứ tự (mục B dòng 4) | AC-LT-25.3: đổi thứ tự mà giữ nguyên giờ | Ẩn "Đưa lên trước", "Đưa xuống sau" ở RD-57g |
+| G2 | Xác nhận `PUT` có nhận lại `placeId` của nơi tự nhập (`user_manual`, `user_pinned`) vừa bị xoá khỏi lịch không, với `id = null` | Hoàn tác sau khi xoá nơi tự nhập (gần với H2) | Xoá nơi tự nhập thì không có nút Hoàn tác. Sang chốt 27/12: app không khôi phục loại này, giữ ẩn Hoàn tác |
+
+## E. Tối ưu lịch trình RD-65 (TASK-123)
+
+**Trạng thái: chờ Sang duyệt.** Sang chốt 27/12/2026: app chỉ dựng mục tiêu "Sắp lại điểm dừng", phần dưới đây ẩn tới khi staging có (journal `2026-12-27-task-123-toi-uu-lich-trinh.md`, BLOCKERS B-25).
+
+> Kiểm `/v3/api-docs` staging 27/12: `POST …/itinerary/optimizations` (`previewOptimization`) có `OptimizationRequest.goal` pattern `less_travel_time`, chạy đồng bộ, trả `200`. Khớp `itinerary-api.md` v0.13 §2.10, §3.12 (CR-010 phương án A). Đặc tả cho phần còn thiếu: `travel-connect` `docs/rd-spec/api-contracts/optimize.md` v0.2-draft, PRD FR-LT-34.
+
+| # | Cần | Vì sao | App đang làm trong lúc chờ |
+|---|---|---|---|
+| E1 | Mục tiêu "Gần hơn": sắp lại thứ tự **và** đổi quán trong `diningOptions` của ngày cho bớt đi đường. Kết quả ghi quán bị thay ("Thay {quán cũ}") | Page RD-65 câu phụ "Đổi thứ tự và quán để bớt đi đường". CR-010 để phần đổi quán cho CR sau | Không hiện dòng "Gần hơn" |
+| E2 | Mục tiêu "Rẻ hơn" (RD-65d): đổi quán, chỗ ở, cách đi, giữ ngày đi và nơi tham quan. Mỗi thay đổi có tên cũ, tên mới, số tiền bớt. Có chi phí ước tính trước, sau, và trong hay vượt ngân sách | AC-LT-34.2, AC-LT-33.5 ("Tìm cách rẻ hơn" ở RD-64) | Không hiện dòng "Rẻ hơn". "Nhờ AI tiết kiệm hơn" ở RD-64 vẫn ẩn (TASK-095 §11 A2) |
+| E3 | Chi phí chặng nội thành (`Leg.cost` hiện luôn `unknown`, §3.6) và tab "Ít tiền đi lại" ở RD-65f | AC-LT-34.2 đòi so tiền đi lại trước và sau | Khối so sánh ghi "Tiền đi lại: chưa xác định". Không hiện tab |
+| E4 | Xác nhận `403` khi Người xem gọi §2.10 (R-07.4). §2.10 v0.13 chưa ghi mã này | App chưa ẩn nút theo vai trò (B-11) | Lỗi máy chủ đi dòng lỗi chung |
+
+**Cần Backend trả lời:** làm E1 → E3 theo `optimize.md` (job `202`, ba mục tiêu) hay mở rộng §2.10 đồng bộ hiện có. Chọn cách khác thì sửa `optimize.md` trước, app làm theo bản đã sửa.

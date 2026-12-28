@@ -19,21 +19,30 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary_save.dart';
 import 'package:travel_connect/features/itinerary/presentation/activity_detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/cost_estimate_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
+import 'package:travel_connect/features/itinerary/presentation/itinerary_plan_days.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary_optimization.dart';
+import 'package:travel_connect/features/itinerary/state/activity_detail_controller.dart';
+import 'package:travel_connect/features/itinerary/state/itinerary_optimize_controller.dart';
+import 'package:travel_connect/core/widgets/app_button.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
 import 'package:travel_connect/features/trip_create/data/trip_edit_api.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
+import '../../../support/fake_server_itinerary.dart';
+import '../../../support/optimization_fixture.dart';
 import '../../../support/sample_plan.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -42,7 +51,7 @@ const _tripId = '01900000-0000-7000-8000-0000000b0001';
 const _destId = '01900000-0000-7000-8000-000000000002';
 
 /// Repository giả của test: `load` trả lần lượt [replies]; hàm sửa trả "chưa hỗ trợ" như bản nối backend.
-class _Repo implements ItineraryRepository {
+class _Repo implements ItineraryRepository, ItinerarySaveRepository {
   final replies = <FutureOr<Result<Itinerary>> Function()>[];
   final loads = <String>[];
   var edits = 0;
@@ -58,6 +67,9 @@ class _Repo implements ItineraryRepository {
     return const Err(UnsupportedFailure());
   }
 
+  /// TASK-120: đổi giờ, ngày, xoá đi đường `PUT` cả lịch.
+  @override
+  Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) => _edit();
   @override
   Future<Result<ItineraryEdit>> updateActivity(String tripId, String activityId, ActivityPatch patch) => _edit();
   @override
@@ -168,7 +180,7 @@ class _TripAdapter implements HttpClientAdapter {
 
 const _detailCall = 'GET /api/app/v1/trip/trips/$_tripId';
 
-Widget _host(Widget home, {required _Repo repo, AppState? state, _TripAdapter? trips}) {
+Widget _host(Widget home, {required ItineraryRepository repo, AppState? state, _TripAdapter? trips}) {
   final appState = state ?? AppState();
   final client = ApiClient(
     baseUrl: 'https://api.test',
@@ -180,6 +192,7 @@ Widget _host(Widget home, {required _Repo repo, AppState? state, _TripAdapter? t
     retry: (_, _) => null,
     overrides: [
       itineraryRepositoryProvider.overrideWithValue(repo),
+      itinerarySaveRepositoryProvider.overrideWithValue(repo as ItinerarySaveRepository),
       tripEditRepositoryProvider.overrideWithValue(RemoteTripEditRepository(api: TripEditApi(client))),
       tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),
     ],
@@ -591,4 +604,434 @@ void main() {
       expect(find.text(L10n.tripIdle), findsOneWidget);
     });
   });
+
+  group('TASK-120 TC-12 · RD-63 ↔ RD-57 trên lịch thật', () {
+    const screen = ItineraryScreen.server(tripId: 'trip-1', title: 'Đà Nẵng 3 ngày', city: 'Đà Nẵng');
+
+    Future<FakeServerItinerary> open(WidgetTester tester) async {
+      final server = FakeServerItinerary(serverItinerary());
+      await tester.pumpWidget(_host(screen, repo: server));
+      await tester.pumpAndSettle();
+      return server;
+    }
+
+    Future<void> delete(WidgetTester tester) async {
+      await _tap(tester, find.text('Chợ Hàn'));
+      await _tap(tester, find.byTooltip(L10n.activityOptions));
+      await _tap(tester, find.text(L10n.activityDelete));
+      await _tap(tester, find.text(L10n.delete));
+      expect(find.byType(ActivityDetailScreen), findsNothing);
+      expect(find.text('Chợ Hàn'), findsNothing);
+      expect(find.text(L10n.activityDeleted), findsOneWidget);
+    }
+
+    Finder inSnack(String text) => find.descendant(of: find.byType(SnackBar), matching: find.text(text));
+
+    _test('(a) đổi giờ và ghim ở RD-57, quay lại RD-63 thấy ngay, không đọc thêm', (tester) async {
+      final server = await open(tester);
+      await _tap(tester, find.text('Chợ Hàn'));
+      await _tap(tester, find.bySemanticsLabel('${L10n.activityChipStart}: 13:00'));
+      await tester.drag(find.byKey(const Key('activity-hour-wheel')), const Offset(0, -activityWheelItemExtent));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text(L10n.done));
+      await _tap(tester, find.byType(Switch));
+      await _tap(tester, find.byTooltip(L10n.back));
+
+      expect(find.textContaining('14:00'), findsWidgets);
+      expect(find.textContaining('13:00'), findsNothing);
+      expect(find.byIcon(Icons.push_pin), findsOneWidget);
+      expect(server.loads, 1);
+    });
+
+    _test('(b) xoá rồi Hoàn tác: nơi đã xoá trở lại, thân mang id null và version của lần xoá', (tester) async {
+      final server = await open(tester);
+      await delete(tester);
+      await _tap(tester, find.text(L10n.undo));
+
+      expect(find.text('Chợ Hàn'), findsOneWidget);
+      expect(server.puts.last.version, 6);
+      expect(server.puts.last.days.first.activities.map((a) => a.id), ['a', null]);
+      expect(server.loads, 1);
+    });
+
+    _test('(c) Hoàn tác gặp 409: câu của máy chủ + Tải lại', (tester) async {
+      final server = await open(tester);
+      await delete(tester);
+      server.editElsewhere();
+      await _tap(tester, find.text(L10n.undo));
+
+      expect(inSnack(versionConflictMessage), findsOneWidget);
+      expect(server.loads, 1);
+      await _tap(tester, find.text(L10n.activityReload));
+      expect(server.loads, 2);
+      expect(find.text('Chợ Hàn'), findsNothing, reason: 'không ghi đè');
+    });
+
+    _test('(d) Hoàn tác mất mạng: câu mất mạng, không có Thử lại, đọc lại một lần', (tester) async {
+      final server = await open(tester);
+      await delete(tester);
+      server.lateFailures.add(const OfflineFailure());
+      await _tap(tester, find.text(L10n.undo));
+
+      expect(inSnack(_vi.stateOfflineMessage), findsOneWidget);
+      expect(find.text(L10n.retry), findsNothing);
+      expect(server.loads, 2);
+      expect(find.text('Chợ Hàn'), findsOneWidget, reason: 'lần gửi thật ra đã vào');
+    });
+
+    _test('(e) RD-57 mở khi lịch đang tải, mất mạng, lỗi rồi Thử lại, và nơi không còn', (tester) async {
+      const detail = ActivityDetailScreen(tripId: 'trip-1', activityId: 'b', serverBacked: true);
+      final server = FakeServerItinerary(serverItinerary());
+      final gate = Completer<Result<Itinerary>>();
+      server.loadReplies
+        ..add(() => gate.future)
+        ..add(() => const Err(ServerFailure()));
+      await tester.pumpWidget(_host(detail, repo: server));
+      await _settle(tester);
+      expect(find.byType(Skeleton), findsOneWidget);
+
+      gate.complete(const Err(OfflineFailure()));
+      await tester.pumpAndSettle();
+      expect(find.text(_vi.stateOfflineMessage), findsOneWidget);
+
+      await _tap(tester, find.text(_vi.stateRetry));
+      expect(find.text(_vi.stateErrorMessage), findsOneWidget);
+
+      await _tap(tester, find.text(_vi.stateRetry));
+      expect(find.text('Chợ Hàn'), findsWidgets);
+      expect(server.loads, 3);
+    });
+
+    _test('(e) nơi đã bị xoá ở máy khác: báo rồi đóng RD-57, RD-63 đọc lịch mới', (tester) async {
+      final server = await open(tester);
+      await _tap(tester, find.text('Chợ Hàn'));
+      final base = serverItinerary();
+      server
+        ..current = base.copyWith(version: 6, days: [
+          base.days[0].copyWith(activities: [base.days[0].activities.first]),
+          ...base.days.skip(1),
+        ])
+        ..failures.add(const ApiFailure(code: 'ITINERARY_ACTIVITY_NOT_FOUND'));
+      await _tap(tester, find.byType(Switch));
+
+      expect(find.byType(ActivityDetailScreen), findsNothing);
+      expect(find.text(L10n.activityGone), findsOneWidget);
+      expect(find.text('Chợ Hàn'), findsNothing);
+      expect(server.loads, 2);
+    });
+
+    _test('chuyến chưa có lịch nữa (404 ITINERARY_NOT_FOUND): đóng RD-57, RD-63 hiện khối chưa có lịch', (tester) async {
+      final server = await open(tester);
+      await _tap(tester, find.text('Chợ Hàn'));
+      const gone = ApiFailure(code: 'ITINERARY_NOT_FOUND', messageVi: 'Chuyến đi chưa có lịch trình.');
+      server
+        ..failures.add(gone)
+        ..loadReplies.add(() => const Err(gone));
+      await _tap(tester, find.byType(Switch));
+
+      expect(find.byType(ActivityDetailScreen), findsNothing);
+      expect(find.text('Chuyến đi chưa có lịch trình.'), findsOneWidget);
+      expect(find.text(L10n.tripIdle), findsOneWidget);
+    });
+  });
+
+  group('TASK-123 · lối vào Tối ưu ở RD-63 và RD-65h', () {
+    Widget host(Widget home, FakeServerItinerary server, {DateTime? now}) => ProviderScope(
+      retry: (_, _) => null,
+      overrides: [
+        itineraryRepositoryProvider.overrideWithValue(server),
+        itinerarySaveRepositoryProvider.overrideWithValue(server),
+        itineraryOptimizeRepositoryProvider.overrideWithValue(_Optimizer()),
+        // 10:00 ngày 30/11/2026 giờ Việt Nam: cả ba ngày của lịch còn ở phía trước.
+        itineraryClockProvider.overrideWithValue(() => now ?? DateTime.utc(2026, 11, 30, 3)),
+      ],
+      child: AppScope(
+        state: AppState(),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('vi'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: home,
+        ),
+      ),
+    );
+
+    const screen = ItineraryScreen.server(tripId: optimizeTripId, title: 'Hội An', city: 'Hội An');
+
+    Future<FakeServerItinerary> open(WidgetTester tester, {DateTime? now, bool mismatched = false}) async {
+      final server = FakeServerItinerary(optimizeItinerary(mismatched: mismatched));
+      await tester.pumpWidget(host(screen, server, now: now));
+      await tester.pumpAndSettle();
+      return server;
+    }
+
+    Finder optimizeButton() => find.widgetWithText(AppButton, L10n.optimize);
+
+    /// RD-63 → Tối ưu → Sắp lại điểm dừng → Áp dụng.
+    Future<FakeServerItinerary> applyOnce(WidgetTester tester) async {
+      final server = await open(tester);
+      await _tap(tester, optimizeButton());
+      await _tap(tester, find.text(L10n.optimizeReorderHint));
+      expect(find.text('Bớt 25 phút'), findsOneWidget);
+      await _tap(tester, find.widgetWithText(AppButton, L10n.optimizeApply));
+      return server;
+    }
+
+    _test('TC-10 (a): còn ngày sau hôm nay, không lệch → có "Tối ưu"; tấm chỉ có "Sắp lại điểm dừng"', (tester) async {
+      await open(tester);
+
+      expect(optimizeButton(), findsOneWidget);
+      await _tap(tester, optimizeButton());
+
+      expect(find.text(L10n.optimizeSheetTitle), findsOneWidget);
+      expect(find.text(L10n.optimizeReorder), findsOneWidget);
+      expect(find.text(L10n.optimizeReorderHint), findsOneWidget);
+      expect(find.text('Gần hơn'), findsNothing);
+      expect(find.text('Rẻ hơn'), findsNothing);
+    });
+
+    _test('TC-10 (b): mọi ngày đã qua → không có "Tối ưu"', (tester) async {
+      await open(tester, now: DateTime.utc(2026, 12, 20, 3));
+
+      expect(find.byType(DayPlanView), findsOneWidget);
+      expect(optimizeButton(), findsNothing);
+    });
+
+    _test('TC-10 (c): lịch đang lệch (mismatch.isMismatched) → không có "Tối ưu"', (tester) async {
+      await open(tester, mismatched: true);
+
+      expect(find.byType(DayPlanView), findsOneWidget);
+      expect(optimizeButton(), findsNothing);
+    });
+
+    _test('TC-10 (d): phương án đang xem (chưa lưu) → không có "Tối ưu", vẫn có "Lên lịch lại"', (tester) async {
+      final plan = optimizeItinerary();
+      await tester.pumpWidget(
+        host(
+          Scaffold(
+            body: DayPlanView(
+              days: itineraryPlanDays(plan),
+              city: 'Hội An',
+              planName: 'Thong thả',
+              start: plan.days.first.date,
+              people: 1,
+              saved: false,
+              serverBacked: true,
+            ),
+          ),
+          FakeServerItinerary(plan),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(L10n.optimize), findsNothing);
+      expect(find.text(L10n.redo), findsWidgets);
+    });
+
+    _test('TC-10 (e): ngày cuối của chuyến là hôm nay → không có "Tối ưu"', (tester) async {
+      await open(tester, now: DateTime.utc(2026, 12, 3, 3));
+
+      expect(find.byType(DayPlanView), findsOneWidget);
+      expect(optimizeButton(), findsNothing);
+    });
+
+    _test('TC-11 (a): áp dụng → về RD-63 ở ngày 2, giờ mới, snackbar có Hoàn tác', (tester) async {
+      final server = await applyOnce(tester);
+
+      expect(server.puts, hasLength(1));
+      expect(find.text(L10n.optimizeReorderHint), findsNothing);
+      expect(find.text('Chùa Cầu'), findsOneWidget);
+      expect(find.text('Phố cổ'), findsNothing);
+      expect(find.textContaining('10:15'), findsWidgets);
+      expect(find.text(L10n.optimizeApplied), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, L10n.undo), findsOneWidget);
+    });
+
+    _test('TC-11 (b): chạm Hoàn tác → giờ cũ hiện lại, chỉ một PUT hoàn tác', (tester) async {
+      final server = await applyOnce(tester);
+
+      await tester.tap(find.widgetWithText(SnackBarAction, L10n.undo));
+      await tester.pumpAndSettle();
+
+      expect(server.puts, hasLength(2));
+      expect(server.puts.last.version, 6);
+      expect(find.textContaining('13:40'), findsWidgets);
+      expect(find.textContaining('10:15'), findsNothing);
+    });
+
+    _test('TC-11 (c): để snackbar hết giờ → không có PUT thứ hai', (tester) async {
+      final server = await applyOnce(tester);
+
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+
+      expect(find.text(L10n.optimizeApplied), findsNothing);
+      expect(server.puts, hasLength(1));
+    });
+
+    Widget direct(Future<OptimizeApplied?> Function() onOptimize, FakeServerItinerary server) {
+      final plan = server.current;
+      return host(
+        Scaffold(
+          body: DayPlanView(
+            days: itineraryPlanDays(plan),
+            city: 'Hội An',
+            planName: '',
+            start: plan.days.first.date,
+            people: 1,
+            saved: true,
+            tripId: optimizeTripId,
+            serverBacked: true,
+            onOptimize: onOptimize,
+          ),
+        ),
+        server,
+      );
+    }
+
+    _test('TC-11 (d): RD-65 trả OptimizeApplied không có undoToken → snackbar không có Hoàn tác', (tester) async {
+      final server = FakeServerItinerary(optimizeItinerary());
+      await tester.pumpWidget(direct(() async => OptimizeApplied(firstAppliedDate: DateTime(2026, 12, 2)), server));
+      await tester.pumpAndSettle();
+
+      await _tap(tester, optimizeButton());
+
+      expect(find.text(L10n.optimizeApplied), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, L10n.undo), findsNothing);
+      expect(find.text('Chùa Cầu'), findsOneWidget);
+    });
+
+    _test('TC-11 (e): RD-65 đóng 2 giây sau khi lưu → snackbar đóng sau khoảng 3 giây', (tester) async {
+      final server = FakeServerItinerary(optimizeItinerary());
+      final start = DateTime(2026, 11, 30, 10);
+      var clock = start;
+      late ProviderContainer container;
+      await tester.pumpWidget(
+        direct(() async {
+          final editor = container.read(itineraryEditorProvider(optimizeTripId).notifier)..now = () => clock;
+          final token = editor.record(
+            kind: UndoKind.put,
+            before: ItinerarySaveDraft.restoreOf(server.current),
+            after: server.current,
+            activityId: null,
+          );
+          clock = start.add(const Duration(seconds: 2));
+          return OptimizeApplied(firstAppliedDate: DateTime(2026, 12, 2), undoToken: token);
+        }, server),
+      );
+      await tester.pumpAndSettle();
+      container = ProviderScope.containerOf(tester.element(find.byType(DayPlanView)));
+
+      await tester.ensureVisible(optimizeButton());
+      await tester.pumpAndSettle();
+      await tester.tap(optimizeButton());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 2500));
+      expect(find.text(L10n.optimizeApplied), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.optimizeApplied), findsNothing);
+    });
+  });
+
+  group('Review TASK-123 · snackbar lỗi Hoàn tác ở RD-63 (TC-07 d, e)', () {
+    final vi = lookupAppLocalizations(const Locale('vi'));
+
+    Future<FakeServerItinerary> applied(WidgetTester tester) async {
+      final server = FakeServerItinerary(optimizeItinerary());
+      await tester.pumpWidget(
+        ProviderScope(
+          retry: (_, _) => null,
+          overrides: [
+            itineraryRepositoryProvider.overrideWithValue(server),
+            itinerarySaveRepositoryProvider.overrideWithValue(server),
+            itineraryOptimizeRepositoryProvider.overrideWithValue(_Optimizer()),
+            itineraryClockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 30, 3)),
+          ],
+          child: AppScope(
+            state: AppState(),
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              locale: const Locale('vi'),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: const ItineraryScreen.server(tripId: optimizeTripId, title: 'Hội An', city: 'Hội An'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, find.widgetWithText(AppButton, L10n.optimize));
+      await _tap(tester, find.text(L10n.optimizeReorderHint));
+      await _tap(tester, find.widgetWithText(AppButton, L10n.optimizeApply));
+      return server;
+    }
+
+    _test('(d) Hoàn tác 409: câu máy chủ, không có "Tải lại", đọc lại ngay', (tester) async {
+      final server = await applied(tester);
+      server.editElsewhere();
+      final loads = server.loads;
+
+      await tester.tap(find.widgetWithText(SnackBarAction, L10n.undo));
+      await tester.pumpAndSettle();
+
+      expect(find.text(versionConflictMessage), findsOneWidget);
+      expect(find.byType(SnackBarAction), findsNothing);
+      expect(server.loads, loads + 1);
+      // Một PUT áp dụng, một PUT hoàn tác; không gửi lần hai.
+      expect(server.puts, hasLength(2));
+    });
+
+    _test('(e) Hoàn tác mất mạng: câu mất mạng, không có "Thử lại"', (tester) async {
+      final server = await applied(tester);
+      server.failures.add(const OfflineFailure());
+
+      await tester.tap(find.widgetWithText(SnackBarAction, L10n.undo));
+      await tester.pumpAndSettle();
+
+      expect(find.text(vi.stateOfflineMessage), findsOneWidget);
+      expect(find.byType(SnackBarAction), findsNothing);
+    });
+
+    _test('(B2) Hoàn tác 422 có fieldError: hiện câu của field', (tester) async {
+      final server = await applied(tester);
+      server.failures.add(
+        const ApiFailure(
+          code: 'ITINERARY_VALIDATION_FAILED',
+          messageVi: 'Chỉnh sửa chưa hợp lệ.',
+          fieldErrors: [FieldError(field: 'days', code: 'TIME_OVERLAP', messageVi: 'Hai nơi trùng giờ.')],
+        ),
+      );
+
+      await tester.tap(find.widgetWithText(SnackBarAction, L10n.undo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hai nơi trùng giờ.'), findsOneWidget);
+    });
+
+    _test('(R2-4) Hoàn tác 422 có fieldError câu trống: hiện câu chung của lỗi, không hiện chuỗi trống', (tester) async {
+      final server = await applied(tester);
+      server.failures.add(
+        const ApiFailure(
+          code: 'ITINERARY_VALIDATION_FAILED',
+          messageVi: 'Chỉnh sửa chưa hợp lệ.',
+          fieldErrors: [FieldError(field: 'days', code: 'TIME_OVERLAP', messageVi: ' ')],
+        ),
+      );
+
+      await tester.tap(find.widgetWithText(SnackBarAction, L10n.undo));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Chỉnh sửa chưa hợp lệ.'), findsOneWidget);
+    });
+  });
+}
+
+/// TASK-123: máy chủ tối ưu giả trả kết quả mẫu §2.10 theo `version` gửi.
+class _Optimizer implements ItineraryOptimizeRepository {
+  @override
+  Future<Result<ItineraryOptimization>> preview(String tripId, int version) async =>
+      Ok(sampleOptimization(baseVersion: version));
 }

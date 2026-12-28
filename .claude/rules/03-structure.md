@@ -2,6 +2,7 @@
 
 > Cây thư mục chi tiết điền sau ADR-E01. Các ranh giới dưới đây không phụ thuộc stack.
 > ⏳ Bảng feature là **đề xuất lúc dựng scaffold (23/10)** — Mobile TL xác nhận khi audit harness ở nhóm Nền; sau đó đổi = ADR-AP.
+> Từ `trips` tới `chat`: ADR-AP-01 (Sang chốt 27/12/2026), cột cuối ghi mã F của `docs/rd-spec/FEATURE-LIST.md`.
 
 ## Feature-first
 
@@ -14,6 +15,20 @@
 | `itinerary` | Lưu, mở lại, sửa tay | FL-15, 16, 20 |
 | `map` | Bản đồ, tuyến, thứ tự điểm đến | FL-17, 18 |
 | `onboarding` | Hướng dẫn lần đầu | FL-36 |
+| `trips` | Chuyến đi của tôi (RD-11) | F-40, 41 |
+| `trip_export` | Xuất lịch trình (RD-16) | F-49, 50 |
+| `explore` | Khám phá, bảng tin (RD-60) | F-61 |
+| `post` | Bài đăng, bình luận (RD-09) | F-63 |
+| `people` | Trang người khác (RD-08) | F-69 đến 71 |
+| `shared_trip` | Chuyến được chia sẻ (RD-10) | F-64 |
+| `place` | Chi tiết địa điểm (RD-06) | F-58 |
+| `notifications` | Thông báo (RD-05) | F-76 |
+| `search` | Tìm tổng hợp (RD-04) | F-65 |
+| `event` | Sự kiện (RD-25) | F-67 |
+| `checkin` | Check-in (RD-50) | F-62 |
+| `contribution` | Đóng góp địa điểm (RD-42) | F-74 |
+| `explore_map` | Bản đồ khám phá (RD-02) | F-66 |
+| `chat` | Trò chuyện (RD-03) | F-72, 73 |
 | `core` | Network client, lỗi, token, design system, l10n | — |
 
 ## Luật lớp (bắt buộc)

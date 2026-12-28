@@ -52,6 +52,12 @@ abstract final class AppIcons {
   static const IconData shareNetwork = IconData(0xe408, fontFamily: _regular);
   static const IconData x = IconData(0xe4f6, fontFamily: _regular);
   static const IconData arrowLeft = IconData(0xe058, fontFamily: _regular);
+
+  /// "Xem chi tiết" ở tấm dưới bản đồ (TASK-143): liên kết ra.
+  static const IconData arrowSquareOut = IconData(0xe5de, fontFamily: _regular);
+
+  /// "Chỉ đường" ở tấm dưới bản đồ (TASK-143).
+  static const IconData navigationArrow = IconData(0xeade, fontFamily: _regular);
   static const IconData caretRight = IconData(0xe13a, fontFamily: _regular);
   static const IconData star = IconData(0xe46a, fontFamily: _regular);
   static const IconData filmSlate = IconData(0xe8c2, fontFamily: _regular);
@@ -67,6 +73,15 @@ abstract final class AppIcons {
   static const IconData church = IconData(0xecea, fontFamily: _regular);
   static const IconData tree = IconData(0xe6da, fontFamily: _regular);
   static const IconData maskHappy = IconData(0xe9f4, fontFamily: _regular);
+
+  /// Loại quán ăn và số điện thoại ở RD-06 (TASK-119 §6.1).
+  static const IconData coffee = IconData(0xe1c2, fontFamily: _regular);
+  static const IconData bowlSteam = IconData(0xe8e4, fontFamily: _regular);
+  static const IconData fishSimple = IconData(0xe72a, fontFamily: _regular);
+  static const IconData iceCream = IconData(0xe804, fontFamily: _regular);
+  static const IconData beerStein = IconData(0xeb62, fontFamily: _regular);
+  static const IconData phone = IconData(0xe3b8, fontFamily: _regular);
+
   static const IconData warning = IconData(0xe4e0, fontFamily: _regular);
   static const IconData heartFill = IconData(0xe2a8, fontFamily: _fill);
   static const IconData bookmarkSimpleFill = IconData(0xe0ea, fontFamily: _fill);
@@ -77,6 +92,9 @@ abstract final class AppIcons {
   static const IconData path = IconData(0xe39c, fontFamily: _regular);
   static const IconData calendar = IconData(0xe10a, fontFamily: _regular);
   static const IconData clock = IconData(0xe19a, fontFamily: _regular);
+
+  /// Nơi chưa xếp giờ (RD-63, RD-18, TASK-088).
+  static const IconData hourglass = IconData(0xe2b2, fontFamily: _regular);
   static const IconData coins = IconData(0xe78e, fontFamily: _regular);
   static const IconData users = IconData(0xe4d6, fontFamily: _regular);
   static const IconData bus = IconData(0xe106, fontFamily: _regular);
@@ -85,6 +103,12 @@ abstract final class AppIcons {
   static const IconData close = IconData(0xe4f6, fontFamily: _regular);
   static const IconData caretLeft = IconData(0xe138, fontFamily: _regular);
   static const IconData warningFill = IconData(0xe4e2, fontFamily: _fill);
+
+  /// Loại kết quả và nút ở RD-04.
+  static const IconData arrowRight = IconData(0xe06c, fontFamily: _regular);
+  static const IconData camera = IconData(0xe10e, fontFamily: _regular);
+  static const IconData ticket = IconData(0xe490, fontFamily: _regular);
+  static const IconData mapPinPlus = IconData(0xe314, fontFamily: _regular);
 
   static const _regular = 'PhosphorRegular';
   static const _fill = 'PhosphorFill';

@@ -82,7 +82,7 @@ description: Dùng khi user gõ /task-write TASK-NNN — cân ngân sách, tách
    ```
    - Ra "không có" → ghi `Parallel: yes — §12 rời hoàn toàn (đã kiểm bằng task-collision.sh)`.
    - Ra danh sách → hoặc đổi ranh giới task cho hết trùng, hoặc ghi `Parallel: no — đụng <file> với <TASK>`. Cấm ghi `yes` rồi giải thích sau.
-7. Đây là **thay đổi SPEC** → theo gate new-spec: draft → CHỜ approve → commit `spec:(TASK-NNN)`. Không ghi đè/không commit khi chưa được duyệt (rule 01: no spec, no code).
+7. Đây là **thay đổi SPEC** → theo gate new-spec: draft → CHỜ approve → commit `spec:(TASK-NNN)`, và ghi phiếu lên dashboard nối API (rule 13) trong PR journal hoặc PR ghim spec. Không ghi đè/không commit khi chưa được duyệt (rule 01: no spec, no code).
 8. Chạy `/task-review TASK-NNN` để tự kiểm trước khi trình duyệt — verdict phải **PASS** (không còn gap route/contract/FE/ngân sách/song song) mới đủ điều kiện `/implement-task`.
 
 ## Template FRS 12 mục

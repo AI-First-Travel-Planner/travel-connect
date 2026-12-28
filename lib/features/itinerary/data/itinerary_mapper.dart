@@ -1,6 +1,7 @@
 import '../../../core/shared/stay_choices/data/stay_choices_mapper.dart';
 import '../../../core/shared/trip_cost/data/cost_estimate_mapper.dart';
 import '../domain/itinerary.dart';
+import '../domain/itinerary_optimization.dart';
 import '../domain/itinerary_repository.dart';
 import '../domain/itinerary_save.dart';
 import 'dto/itinerary_dto.dart';
@@ -66,7 +67,54 @@ extension ItineraryDtoMapper on ItineraryDto {
         days: [for (final d in days) d.toDomain(itineraryVersion: version)],
         lodgingOptions: lodgingByDestination(lodgingOptions),
         costEstimate: costEstimate?.toDomain(),
+        timezone: timezone,
+        isMismatched: mismatch?.isMismatched ?? false,
+        unscheduledSuggestions: _suggestions(unscheduledSuggestions),
       );
+}
+
+/// Mỗi nơi một dòng: máy chủ gỡ mọi gợi ý của nơi đó khi nơi vào lịch, nên dòng lặp (cùng `place.id`) chỉ giữ dòng đầu.
+List<UnscheduledSuggestion> _suggestions(List<Object?> raw) {
+  final seen = <String>{};
+  return [
+    for (final item in raw)
+      if (_suggestion(item) case final s? when seen.add(s.place.id)) s,
+  ];
+}
+
+/// Một dòng của `unscheduledSuggestions` (§3.5). Dòng thiếu `place`, `place.id` hoặc `place.name`, hoặc `place` không
+/// đọc được, thì bỏ riêng dòng đó, không làm hỏng cả lịch (TASK-088 FR-T088-1). `reason` không đọc.
+UnscheduledSuggestion? _suggestion(Object? raw) {
+  if (raw is! Map<String, dynamic>) return null;
+  final place = raw['place'];
+  if (place is! Map<String, dynamic>) return null;
+  final id = place['id'];
+  final name = place['name'];
+  if (id is! String || id.isEmpty || name is! String || name.trim().isEmpty) return null;
+  try {
+    return UnscheduledSuggestion(place: PlaceDto.fromJson(place).toDomain(), date: _optionalDate(raw['date']));
+  } on TypeError {
+    // Field của `place` sai kiểu: phép ép kiểu trong mã sinh ném TypeError.
+    return null;
+  } on FormatException {
+    // Giờ mở cửa hoặc ngày đóng cửa sai định dạng.
+    return null;
+  } on RangeError {
+    // Thiếu phần phút của giờ, hoặc thiếu tháng, ngày: `parseClock`, `parseDate` truy cập ngoài mảng.
+    return null;
+  }
+}
+
+/// `YYYY-MM-DD`; vắng hoặc sai định dạng là chưa có ngày, không đoán.
+DateTime? _optionalDate(Object? value) {
+  if (value is! String) return null;
+  try {
+    return parseDate(value);
+  } on FormatException {
+    return null;
+  } on RangeError {
+    return null;
+  }
 }
 
 extension ItineraryDayDtoMapper on ItineraryDayDto {
@@ -99,6 +147,7 @@ extension ActivityDtoMapper on ActivityDto {
         durationMinutes: durationMinutes ?? (kind == null ? _span(startTime, endTime) : null),
         place: place.toDomain(),
         isPinned: isPinned,
+        isManuallyEdited: isManuallyEdited,
         warnings: [
           for (final w in warnings)
             ActivityWarning(
@@ -183,6 +232,7 @@ extension LegDtoMapper on LegDto {
 ItineraryDto itineraryToDto(Itinerary it) => ItineraryDto(
       tripId: it.tripId,
       version: it.version,
+      timezone: it.timezone,
       days: [
         for (final d in it.days)
           ItineraryDayDto(
@@ -219,6 +269,7 @@ ActivityDto _activityToDto(ItineraryActivity a) => ActivityDto(
       durationMinutes: a.durationMinutes,
       place: _placeToDto(a.place),
       isPinned: a.isPinned,
+      isManuallyEdited: a.isManuallyEdited,
       warnings: [
         for (final w in a.warnings)
           ActivityWarningDto(
@@ -268,10 +319,12 @@ PlaceDto _placeToDto(ActivityPlace p) => PlaceDto(
 String placeTypeParam(ActivityKind type) => _key(_kinds, type);
 
 extension ItinerarySaveDraftMapper on ItinerarySaveDraft {
-  /// Thân `PUT` (§2.8). Cố ý không có `isPinned` (vắng là giữ giá trị cũ) và `isManuallyEdited` (chỉ gửi khi
-  /// Hoàn tác sau tối ưu).
+  /// Thân `PUT` (§2.8). Sửa thường không có `isPinned` (vắng là giữ giá trị cũ), `meals`, `lodgingOptions`,
+  /// `validUntil`; áp đề xuất của La Cà thì có, lấy nguyên văn từ đề xuất (TASK-122). `isManuallyEdited` chỉ có ở
+  /// thân Hoàn tác đề xuất, với dòng có `id` (TASK-124 FR-T124-3), và thân Hoàn tác sau tối ưu (TASK-123 FR-T123-6).
   Map<String, Object?> toJson() => {
     'version': version,
+    if (validUntil case final until?) 'validUntil': until.toUtc().toIso8601String(),
     'days': [
       for (final d in days)
         {
@@ -283,10 +336,21 @@ extension ItinerarySaveDraftMapper on ItinerarySaveDraft {
                 'placeId': a.placeId,
                 'startTime': formatClock(a.startTime),
                 'endTime': formatClock(a.endTime),
+                'isPinned': ?a.isPinned,
+                'isManuallyEdited': ?a.isManuallyEdited,
               },
           ],
+          if (d.meals case final meals?)
+            'meals': [
+              for (final m in meals)
+                {'meal': m.meal.name, 'selectedPlaceIds': m.selectedPlaceIds, 'alternativePlaceIds': m.alternativePlaceIds},
+            ],
         },
     ],
+    if (lodgingOptions case final lodging?)
+      'lodgingOptions': [
+        for (final l in lodging) {'destinationId': l.destinationId, 'placeIds': l.placeIds},
+      ],
   };
 }
 
@@ -309,3 +373,61 @@ String _customKind(ActivityKind kind) => switch (kind) {
   ActivityKind.lodging => 'lodging',
   _ => 'attraction',
 };
+
+const _outcomes = {
+  'improved': OptimizationOutcome.improved,
+  'no_improvement': OptimizationOutcome.noImprovement,
+  'insufficient_data': OptimizationOutcome.insufficientData,
+  'no_days_left': OptimizationOutcome.noDaysLeft,
+};
+const _dayStatuses = {
+  'changed': OptimizedDayStatus.changed,
+  'unchanged': OptimizedDayStatus.unchanged,
+  'skipped': OptimizedDayStatus.skipped,
+};
+const _skipReasons = {
+  'not_upcoming': OptimizationSkipReason.notUpcoming,
+  'intercity_travel_day': OptimizationSkipReason.intercityTravelDay,
+  'route_data_missing': OptimizationSkipReason.routeDataMissing,
+};
+
+/// Giá trị enum của §3.12 phải nằm trong contract: lạ thì là body lạ, `ApiClient` đổi thành `ServerFailure`.
+T _known<T>(Map<String, T> values, Object? raw, String field) =>
+    values[raw] ?? (throw FormatException('$field lạ: $raw'));
+
+TravelMinutes? _travel(Object? raw) {
+  if (raw == null) return null;
+  final m = raw as Map<String, dynamic>;
+  return TravelMinutes(before: m['before'] as int, after: m['after'] as int);
+}
+
+/// `ItineraryOptimization` (§3.12). Không đọc `goal` và `travelMinutes` gốc: khối so sánh tự cộng từ các ngày
+/// (TASK-123 FR-T123-2). Field lạ bỏ qua.
+ItineraryOptimization optimizationFromJson(Map<String, dynamic> json) => ItineraryOptimization(
+  baseVersion: json['baseVersion'] as int,
+  outcome: _known(_outcomes, json['outcome'], 'outcome'),
+  days: [
+    for (final raw in json['days'] as List<dynamic>)
+      () {
+        final day = raw as Map<String, dynamic>;
+        final reason = day['skipReason'];
+        return OptimizedDay(
+          date: parseDate(day['date'] as String),
+          dayIndex: day['dayIndex'] as int,
+          status: _known(_dayStatuses, day['status'], 'days[].status'),
+          skipReason: reason == null ? null : _known(_skipReasons, reason, 'days[].skipReason'),
+          travelMinutes: _travel(day['travelMinutes']),
+          activities: [
+            for (final a in (day['activities'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+              OptimizedActivity(
+                activityId: a['activityId'] as String,
+                startTime: parseClock(a['startTime'] as String),
+                endTime: parseClock(a['endTime'] as String),
+                previousStartTime: parseClock(a['previousStartTime'] as String),
+                isHeld: a['isHeld'] as bool,
+              ),
+          ],
+        );
+      }(),
+  ],
+);

@@ -1,16 +1,22 @@
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../domain/itinerary.dart';
+import '../domain/itinerary_optimization.dart';
 import '../domain/itinerary_repository.dart';
 import '../domain/itinerary_save.dart';
 import 'itinerary_api.dart';
 import 'itinerary_mapper.dart';
 
 /// Lịch trình đã lưu trên `travel-backend`. Lỗi giữ nguyên `Failure` của `ApiClient`.
-/// Backend chưa có route sửa theo thao tác (B-13): mọi hàm sửa của [ItineraryRepository] trả [UnsupportedFailure],
-/// không gọi mạng (TASK-051 FR-T051-5). Ghi lịch đi đường `PUT` cả danh sách của [ItinerarySaveRepository].
+/// Đổi giờ, ngày, xoá đi đường `PUT` cả danh sách của [ItinerarySaveRepository]; cố định đi `PATCH` (TASK-120). Các hàm
+/// sửa còn lại của [ItineraryRepository] chưa có route (B-13): trả [UnsupportedFailure], không gọi mạng.
 class RemoteItineraryRepository
-    implements ItineraryRepository, ItinerarySaveRepository, PlaceSearchRepository, CustomActivityRepository {
+    implements
+        ItineraryRepository,
+        ItinerarySaveRepository,
+        PlaceSearchRepository,
+        CustomActivityRepository,
+        ItineraryOptimizeRepository {
   const RemoteItineraryRepository({required this._api});
 
   final ItineraryApi _api;
@@ -24,6 +30,11 @@ class RemoteItineraryRepository
   Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) =>
       _api.putActivities(tripId, draft.toJson());
 
+  /// Xem trước tối ưu (TASK-123 FR-T123-2, §2.10).
+  @override
+  Future<Result<ItineraryOptimization>> preview(String tripId, int version) =>
+      _api.postOptimization(tripId, version: version);
+
   @override
   Future<Result<Itinerary>> add(String tripId, CustomActivityRequest request, String idempotencyKey) =>
       _api.postActivity(tripId, request.toJson(), idempotencyKey: idempotencyKey);
@@ -33,8 +44,22 @@ class RemoteItineraryRepository
       _api.searchPlaces(destinationId, type: type == null ? null : placeTypeParam(type), q: q);
 
   @override
-  Future<Result<ItineraryEdit>> updateActivity(String tripId, String activityId, ActivityPatch patch) async =>
-      _unsupported;
+  Future<Result<ItineraryEdit>> updateActivity(String tripId, String activityId, ActivityPatch patch) async {
+    final isPinned = patch.isPinned;
+    final pinOnly =
+        patch.date == null &&
+        patch.startTime == null &&
+        patch.durationMinutes == null &&
+        patch.note == null &&
+        patch.budgetVnd == null &&
+        patch.backupPlaceId == null;
+    if (isPinned == null || !pinOnly) return _unsupported;
+    final result = await _api.patchPinned(tripId, activityId, version: patch.version, isPinned: isPinned);
+    return switch (result) {
+      Ok(:final value) => Ok(ItineraryEdit(itinerary: value, changedActivityIds: [activityId])),
+      Err(:final failure) => Err(failure),
+    };
+  }
 
   @override
   Future<Result<ItineraryEdit>> reorderDay(

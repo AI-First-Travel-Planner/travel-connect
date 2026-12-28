@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/itinerary_optimization.dart';
 import '../domain/itinerary_repository.dart';
 import '../domain/itinerary_save.dart';
 
@@ -21,6 +22,11 @@ final placeSearchRepositoryProvider = Provider<PlaceSearchRepository>(
 /// Thêm nơi tự nhập bằng `POST` (TASK-033), gắn ở `data_overrides.dart`.
 final customActivityRepositoryProvider = Provider<CustomActivityRepository>(
   (ref) => throw UnimplementedError('customActivityRepositoryProvider chưa được override'),
+);
+
+/// Xem trước tối ưu (TASK-123), gắn ở `data_overrides.dart` cho cả bản dev lẫn staging.
+final itineraryOptimizeRepositoryProvider = Provider<ItineraryOptimizeRepository>(
+  (ref) => throw UnimplementedError('itineraryOptimizeRepositoryProvider chưa được override'),
 );
 
 /// Lịch của chuyến chưa lên máy chủ (chuyến trong `AppState`). `null` khi chỉ có chuyến mẫu.

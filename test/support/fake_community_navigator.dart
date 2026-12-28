@@ -10,6 +10,9 @@ import 'package:travel_connect/core/shared/community/state/community_providers.d
 class FakeCommunityNavigator implements CommunityNavigator {
   final calls = <String>[];
 
+  /// `placeId` của mỗi lần [openPlace], theo thứ tự.
+  final placeIds = <String>[];
+
   Future<void> _log(String call) async => calls.add(call);
 
   @override
@@ -30,7 +33,10 @@ class FakeCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openCreateTrip(BuildContext context) => _log('create-trip');
   @override
-  Future<void> openPlace(BuildContext context, {required String placeId, required String name}) => _log('place:$name');
+  Future<void> openPlace(BuildContext context, {required String placeId, required String name}) {
+    placeIds.add(placeId);
+    return _log('place:$name');
+  }
   @override
   Future<void> openExploreMap(BuildContext context) => _log('map');
   @override
@@ -41,6 +47,14 @@ class FakeCommunityNavigator implements CommunityNavigator {
   Future<void> openTripVideo(BuildContext context, String sharedTripId) => _log('video:$sharedTripId');
   @override
   Future<void> openTripMap(BuildContext context, String sharedTripId) => _log('trip-map:$sharedTripId');
+  @override
+  Future<void> openCheckin(BuildContext context, String postId) => _log('checkin:$postId');
+  @override
+  Future<void> openTour(BuildContext context, String tourId) => _log('tour:$tourId');
+  @override
+  Future<void> openEvent(BuildContext context, String eventId) => _log('event:$eventId');
+  @override
+  Future<void> openContribution(BuildContext context) => _log('contribution');
 }
 
 /// Gắn dữ liệu mẫu và đường đi giả cho test màn cộng đồng; truyền [repo] có `latency: Duration.zero`.

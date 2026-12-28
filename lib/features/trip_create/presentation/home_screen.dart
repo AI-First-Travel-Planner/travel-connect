@@ -13,6 +13,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../assistant/presentation/assistant_screen.dart';
 import '../../explore/presentation/explore_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -144,15 +145,9 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
   }
 
-  // RD-28 chưa dựng; Sang chốt 23/12 mở màn chờ như Khám phá, Cộng đồng.
+  /// RD-28 hỏi chung (TASK-121 FR-T121-6).
   void _openAskLaCa() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => const PlaceholderScreen(
-        code: 'RD-28',
-        title: L10n.homeAskAi,
-        note: 'Màn Hỏi La Cà sẽ làm sau luồng tạo chuyến và lịch trình.',
-      ),
-    ));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AssistantScreen()));
   }
 
   void _openDetail(Trip trip) {
@@ -324,7 +319,7 @@ class _Header extends StatelessWidget {
               color: AppColors.primary,
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.lg)),
             ),
-            child: CustomPaint(painter: _RoutePainter()),
+            child: CustomPaint(painter: _RoutePainter(AppColors.border)),
           ),
         ),
         Padding(
@@ -466,13 +461,18 @@ class _AskLaCa extends StatelessWidget {
 }
 
 class _RoutePainter extends CustomPainter {
+  _RoutePainter(this.color);
+
+  /// Màu đọc lúc dựng widget, để đổi sáng/tối thì vẽ lại (BUG-030).
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round
-      ..color = AppColors.border.withValues(alpha: 0.8);
+      ..color = color.withValues(alpha: 0.8);
 
     // Đường nét đứt kiểu hành trình, vẽ lại path "M-10 196C60 150 96 214 168 176S236 60 372 84"
     // trên khung 360x230 của prototype.
@@ -493,7 +493,7 @@ class _RoutePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RoutePainter oldDelegate) => false;
+  bool shouldRepaint(covariant _RoutePainter oldDelegate) => oldDelegate.color != color;
 }
 
 class _Composer extends StatelessWidget {

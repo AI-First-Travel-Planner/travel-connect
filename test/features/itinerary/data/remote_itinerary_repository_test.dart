@@ -1,5 +1,6 @@
 // TASK-051 · TC-01 → TC-06, TC-10: `RemoteItineraryRepository` trên `ApiClient` với adapter giả
 // (itinerary-api v0.11 §2.7, §3.3, §3.4, §3.9; field RD §3.3 đọc là tuỳ chọn).
+// TASK-124 · TC-T124-1, 2: `isManuallyEdited`, `DiningOption.meal`, `isSelected` (v0.13 §3.4, §3.7).
 
 import 'dart:convert';
 
@@ -11,10 +12,12 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/stay_choices/domain/stay_choices.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_api.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
+import 'package:travel_connect/features/itinerary/domain/itinerary_optimization.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
 
 class _Adapter implements HttpClientAdapter {
@@ -255,7 +258,10 @@ void main() {
     final date = DateTime(2026, 12, 1);
 
     final results = <Result<Object?>>[
-      await repo.updateActivity(_tripId, 'a-1', const ActivityPatch(version: 1, isPinned: true)),
+      // TASK-120 §11 A6 (Type B, Sang chốt 27/12): patch chỉ có `isPinned` nay gọi `PATCH`, xem TC-04 bên dưới.
+      await repo.updateActivity(_tripId, 'a-1', const ActivityPatch(version: 1, note: (value: 'x'))),
+      await repo.updateActivity(_tripId, 'a-1', const ActivityPatch(version: 1, startTime: 600)),
+      await repo.updateActivity(_tripId, 'a-1', const ActivityPatch(version: 1, isPinned: true, durationMinutes: 60)),
       await repo.deleteActivity(_tripId, 'a-1', 1),
       await repo.reorderDay(_tripId, date, const [(activityId: 'a-1', version: 1)]),
       await repo.undo(_tripId, 'u-1'),
@@ -267,6 +273,37 @@ void main() {
       expect((r as Err).failure, isA<UnsupportedFailure>());
     }
     expect(adapter.requests, isEmpty);
+  });
+
+  group('TASK-120 · cố định qua PATCH (v0.13 §2.9)', () {
+    const pin = ActivityPatch(version: 4, isPinned: true);
+
+    test('TC-04: đúng một PATCH, thân chỉ có version và isPinned; trả lịch phản hồi', () async {
+      final (repo, adapter) = _repo(
+        (_) => _json(
+          _itinerary([
+            _day('2026-12-01', 1, [_activity('a-1', '08:30', '10:30', extra: {'isPinned': true})]),
+          ]),
+        ),
+      );
+
+      final result = await repo.updateActivity(_tripId, 'a-1', pin);
+
+      final r = adapter.requests.single;
+      expect((r.method, r.uri.path), ('PATCH', '/api/app/v1/itinerary/trips/$_tripId/itinerary/activities/a-1'));
+      expect(r.data, {'version': 4, 'isPinned': true});
+      expect((result as Ok<ItineraryEdit>).value.itinerary.find('a-1')!.activity.isPinned, isTrue);
+    });
+
+    test('TC-06: lỗi giữ nguyên Failure của ApiClient', () async {
+      for (final (code, status) in [('ITINERARY_VERSION_CONFLICT', 409), ('ITINERARY_ACTIVITY_NOT_FOUND', 404)]) {
+        final (repo, _) = _repo((_) => _json(_error(code), status: status));
+        final failure = ((await repo.updateActivity(_tripId, 'a-1', pin)) as Err).failure;
+        expect(failure, isA<ApiFailure>().having((f) => f.code, 'code', code));
+      }
+      final (repo, _) = _repo((o) => throw DioException(requestOptions: o, type: DioExceptionType.connectionError));
+      expect(((await repo.updateActivity(_tripId, 'a-1', pin)) as Err).failure, isA<OfflineFailure>());
+    });
   });
 
   group('TASK-052 · Day.legs[] (v0.11 §3.6)', () {
@@ -318,11 +355,199 @@ void main() {
     });
   });
 
+  group('TASK-124 · isManuallyEdited, DiningOption.meal, isSelected (v0.13 §3.4, §3.7)', () {
+    test('TC-T124-1: isManuallyEdited true đọc là true; vắng field đọc là false', () async {
+      final missing = _activity('a-2', '11:00', '12:00')..remove('isManuallyEdited');
+      final (repo, _) = _repo(
+        (_) => _json(
+          _itinerary([
+            _day('2026-12-01', 1, [
+              _activity('a-1', '08:00', '09:00', extra: {'isManuallyEdited': true}),
+              missing,
+            ]),
+          ]),
+        ),
+      );
+
+      final acts = ((await repo.load(_tripId)) as Ok<Itinerary>).value.days.single.activities;
+
+      expect(acts.map((a) => a.isManuallyEdited), [true, false]);
+    });
+
+    test('TC-T124-2: quán có meal, isSelected; meal lạ → null; vắng isSelected → false', () async {
+      Map<String, dynamic> dining(String id, int rank, String meal, {bool? isSelected}) => {
+        'rank': rank,
+        'meal': meal,
+        'isSelected': ?isSelected,
+        'isUsedForCost': false,
+        'place': {
+          'id': id,
+          'name': 'Quán $id',
+          'price': {'amountVnd': null, 'status': 'unknown', 'unit': 'per_person'},
+        },
+        'distance': null,
+      };
+      final day = _day('2026-12-01', 1, [_activity('a-1', '08:00', '09:00')])
+        ..['diningOptions'] = [
+          dining('d1', 1, 'dinner', isSelected: true),
+          dining('d2', 2, 'dinner', isSelected: false),
+          dining('d3', 1, 'brunch'),
+        ];
+      final (repo, _) = _repo((_) => _json(_itinerary([day])));
+
+      final options = ((await repo.load(_tripId)) as Ok<Itinerary>).value.days.single.diningOptions;
+      final byId = {for (final o in options) o.id: o};
+
+      expect(byId['d1']!.meal, DiningMeal.dinner);
+      expect(byId['d1']!.isSelected, isTrue);
+      expect(byId['d2']!.meal, DiningMeal.dinner);
+      expect(byId['d2']!.isSelected, isFalse);
+      expect(byId['d3']!.meal, isNull);
+      expect(byId['d3']!.isSelected, isFalse);
+    });
+  });
+
   test('TC-10: devOverrides và remoteOverrides gắn RemoteItineraryRepository', () {
     for (final overrides in [devOverrides, remoteOverrides]) {
       final container = ProviderContainer(overrides: overrides);
       addTearDown(container.dispose);
       expect(container.read(itineraryRepositoryProvider), isA<RemoteItineraryRepository>());
+      // TASK-123 FR-T123-2: tối ưu gắn cho cả bản dev lẫn staging.
+      expect(container.read(itineraryOptimizeRepositoryProvider), isA<RemoteItineraryRepository>());
     }
+  });
+
+  group('TASK-123 · xem trước tối ưu (v0.13 §2.10, §3.12)', () {
+    const a2001 = '01900000-0000-7000-8000-0000000a2001';
+    const a2002 = '01900000-0000-7000-8000-0000000a2002';
+    const a2003 = '01900000-0000-7000-8000-0000000a2003';
+
+    Map<String, dynamic> optimization({String outcome = 'improved', String day2Status = 'changed'}) => {
+      'success': true,
+      'data': {
+        'baseVersion': 5,
+        'goal': 'less_travel_time',
+        'outcome': outcome,
+        'travelMinutes': {'before': 95, 'after': 70},
+        'days': [
+          {
+            'date': '2026-12-01',
+            'dayIndex': 1,
+            'status': 'skipped',
+            'skipReason': 'not_upcoming',
+            'travelMinutes': null,
+            'activities': <Object?>[],
+          },
+          {
+            'date': '2026-12-02',
+            'dayIndex': 2,
+            'status': day2Status,
+            'skipReason': null,
+            'travelMinutes': {'before': 60, 'after': 35},
+            'activities': [
+              {'activityId': a2001, 'startTime': '08:30', 'endTime': '10:00', 'previousStartTime': '08:30', 'isHeld': true},
+              {'activityId': a2003, 'startTime': '10:15', 'endTime': '11:15', 'previousStartTime': '13:40', 'isHeld': false},
+              {'activityId': a2002, 'startTime': '13:30', 'endTime': '15:00', 'previousStartTime': '10:20', 'isHeld': false},
+            ],
+          },
+          {
+            'date': '2026-12-03',
+            'dayIndex': 3,
+            'status': 'unchanged',
+            'skipReason': null,
+            'travelMinutes': {'before': 35, 'after': 35},
+            'activities': <Object?>[],
+          },
+        ],
+      },
+    };
+
+    test('TC-01: đúng một POST …/optimizations, thân {version, goal}, không Idempotency-Key; đọc đủ kết quả', () async {
+      final (repo, adapter) = _repo((_) => _json(optimization()));
+
+      final result = await repo.preview(_tripId, 5);
+
+      expect(adapter.requests, hasLength(1));
+      final r = adapter.requests.single;
+      expect(r.method, 'POST');
+      expect(r.uri.path, '/api/app/v1/itinerary/trips/$_tripId/itinerary/optimizations');
+      expect(r.data, {'version': 5, 'goal': 'less_travel_time'});
+      expect(r.headers.keys.map((k) => k.toLowerCase()), isNot(contains('idempotency-key')));
+
+      final opt = (result as Ok<ItineraryOptimization>).value;
+      expect(opt.baseVersion, 5);
+      expect(opt.outcome, OptimizationOutcome.improved);
+      expect(opt.days, hasLength(3));
+      expect(opt.days.first.status, OptimizedDayStatus.skipped);
+      expect(opt.days.first.skipReason, OptimizationSkipReason.notUpcoming);
+      expect(opt.days.first.travelMinutes, isNull);
+      final day2 = opt.days[1];
+      expect((day2.date, day2.dayIndex, day2.status), (DateTime(2026, 12, 2), 2, OptimizedDayStatus.changed));
+      expect((day2.travelMinutes!.before, day2.travelMinutes!.after), (60, 35));
+      expect(day2.activities, hasLength(3));
+      final moved = day2.activities.singleWhere((a) => a.activityId == a2003);
+      expect((moved.startTime, moved.endTime, moved.previousStartTime, moved.isHeld), (615, 675, 820, false));
+      expect(day2.activities.first.isHeld, isTrue);
+    });
+
+    group('TC-02: body lạ và lỗi', () {
+      test('(a) outcome lạ → ServerFailure', () async {
+        final (repo, _) = _repo((_) => _json(optimization(outcome: 'faster')));
+        expect(((await repo.preview(_tripId, 5)) as Err).failure, isA<ServerFailure>());
+      });
+
+      test('(b) days[].status lạ → ServerFailure', () async {
+        final (repo, _) = _repo((_) => _json(optimization(day2Status: 'moved')));
+        expect(((await repo.preview(_tripId, 5)) as Err).failure, isA<ServerFailure>());
+      });
+
+      test('(c) 409 ITINERARY_VERSION_CONFLICT → ApiFailure đúng code', () async {
+        final (repo, _) = _repo((_) => _json(_error('ITINERARY_VERSION_CONFLICT'), status: 409));
+        final failure = ((await repo.preview(_tripId, 5)) as Err).failure;
+        expect(failure, isA<ApiFailure>().having((f) => f.code, 'code', 'ITINERARY_VERSION_CONFLICT'));
+      });
+
+      test('(d) 404 ITINERARY_NOT_FOUND → ApiFailure đúng code', () async {
+        final (repo, _) = _repo((_) => _json(_error('ITINERARY_NOT_FOUND'), status: 404));
+        final failure = ((await repo.preview(_tripId, 5)) as Err).failure;
+        expect(failure, isA<ApiFailure>().having((f) => f.code, 'code', 'ITINERARY_NOT_FOUND'));
+      });
+
+      test('(e) mất mạng → OfflineFailure', () async {
+        final (repo, _) = _repo((o) => throw DioException(requestOptions: o, type: DioExceptionType.connectionError));
+        expect(((await repo.preview(_tripId, 5)) as Err).failure, isA<OfflineFailure>());
+      });
+    });
+
+    test('TC-02 (f): GET có isManuallyEdited, timezone, mismatch.isMismatched → entity mang đúng giá trị', () async {
+      final body = _itinerary([
+        _day('2026-12-01', 1, [_activity('a-1', '08:30', '10:30', extra: {'isManuallyEdited': true})]),
+      ]);
+      (body['data'] as Map<String, dynamic>)['mismatch'] = {'isMismatched': true, 'reasons': <Object?>[]};
+      final (repo, _) = _repo((_) => _json(body));
+
+      final it = ((await repo.load(_tripId)) as Ok<Itinerary>).value;
+
+      expect(it.days.single.activities.single.isManuallyEdited, isTrue);
+      expect(it.timezone, 'Asia/Ho_Chi_Minh');
+      expect(it.isMismatched, isTrue);
+    });
+
+    test('TC-02 (g): GET thiếu cả ba field → false, null, false', () async {
+      final body = _itinerary([
+        _day('2026-12-01', 1, [_activity('a-1', '08:30', '10:30')]),
+      ]);
+      final data = body['data'] as Map<String, dynamic>
+        ..remove('timezone')
+        ..remove('mismatch');
+      (((data['days'] as List).single as Map)['activities'] as List).single.remove('isManuallyEdited');
+      final (repo, _) = _repo((_) => _json(body));
+
+      final it = ((await repo.load(_tripId)) as Ok<Itinerary>).value;
+
+      expect(it.days.single.activities.single.isManuallyEdited, isFalse);
+      expect(it.timezone, isNull);
+      expect(it.isMismatched, isFalse);
+    });
   });
 }

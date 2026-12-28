@@ -815,6 +815,7 @@ abstract final class L10n {
   static const activityGone = 'Hoạt động này không còn trong lịch.';
   static const activityConflict = 'Hoạt động này vừa được người khác sửa.';
   static const activityReload = 'Tải lại';
+  static const itineraryChangedElsewhere = 'Lịch trình vừa được sửa ở thiết bị khác. Vui lòng tải lại.';
   static String activityDeleteTitle(String name) => 'Xoá hoạt động $name?';
   static String activityStartsAt(String time) => 'Bắt đầu lúc $time';
   static String activityMovedToDay(int day) => 'Đã chuyển sang ngày $day';
@@ -822,6 +823,42 @@ abstract final class L10n {
   static String activityOutsideRange(String open, String close) => 'Ngoài giờ mở cửa ($open – $close)';
   static String activityShiftTo(String time) => 'Đổi sang $time';
   static String activityOpeningOn(String weekday) => '$activityOpeningHours · $weekday';
+
+  // RD-65 Tối ưu lịch trình (TASK-123), chép từ `rd-65-toi-uu-lich-trinh.md`.
+  static const optimizeSheetTitle = 'Bạn muốn lịch thế nào?';
+  static const optimizeReorder = 'Sắp lại điểm dừng';
+  static const optimizeReorderHint = 'Giữ mọi nơi, chỉ đổi thứ tự trong ngày';
+  static const optimizeThinking = 'AI đang so các cách đi';
+  static const optimizeOnlyOnApply = 'Lịch trình chỉ đổi khi bạn áp dụng.';
+  static const optimizeTravelTime = 'Thời gian trên đường';
+  static const optimizeCurrent = 'Hiện tại';
+  static const optimizeAfter = 'Sau khi đổi';
+  static const optimizeNoChange = 'Không đổi';
+  static const optimizeEstimate = 'Số liệu là ước tính.';
+  static const optimizeApply = 'Áp dụng';
+  static const optimizeCancel = 'Huỷ';
+  static const optimizeOtherGoal = 'Chọn mục tiêu khác';
+  static const optimizeNoBetter = 'Chưa tìm được thứ tự tốt hơn';
+  static const optimizeKept = 'Lịch trình của bạn giữ nguyên.';
+  static const optimizeNoData = 'Chưa đủ dữ liệu để so sánh';
+  static const optimizeNoDays = 'Không còn ngày nào để tối ưu';
+  static const optimizeApplied = 'Đã đổi lịch: sắp lại điểm dừng';
+  static const optimizeReasonNoRoute = 'chưa đủ dữ liệu đường đi';
+  static const optimizeReasonIntercity = 'có chuyến đi lại đã đặt giờ';
+  // Không có trên page: TASK-123 §11 A2, Q2, bảng mã lỗi.
+  static const optimizeTravelCost = 'Tiền đi lại: chưa xác định';
+  static const optimizeRecomputed = 'Kết quả vừa được tính lại theo ngày hôm nay.';
+  static const optimizeGone = 'Chuyến đi chưa có lịch trình.';
+  static String optimizeMinutes(int n) => '$n phút';
+  static String optimizeSaved(int n) => 'Bớt $n phút';
+  static String optimizeWasAt(String time) => 'Trước ở $time';
+  static String optimizeDayTravel(int before, int after) => '$before phút còn $after phút';
+  static String optimizeDayNoData(int day) => 'Ngày $day chưa đủ dữ liệu đường đi.';
+  static String optimizeSkipped(String day, String reason) => '$day $reason nên giữ nguyên.';
+  // Nhãn đọc màn hình (TASK-123 §8).
+  static String optimizeToggleLabel(int day) => 'Áp dụng thay đổi ngày $day';
+  static String optimizeCurrentLabel(int n) => 'Hiện tại $n phút';
+  static String optimizeAfterLabel(int n) => 'Sau khi đổi $n phút';
   static String activityDayRow(String weekday, int day, int month) => '$weekday, $day thg $month';
 
   // RD-57c, 57f, 57h (TASK-029): dự phòng, ghi chú, ngân sách, chi tiêu của một hoạt động.

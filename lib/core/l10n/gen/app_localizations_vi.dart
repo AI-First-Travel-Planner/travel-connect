@@ -332,6 +332,20 @@ class AppLocalizationsVi extends AppLocalizations {
   String get placeSuggestedTour => 'Tour gợi ý';
 
   @override
+  String get unscheduledTitle => 'Chưa xếp giờ';
+
+  @override
+  String get unscheduledHint => 'Chọn ngày và giờ để đưa vào lịch';
+
+  @override
+  String get unscheduledAction => 'Đưa vào lịch';
+
+  @override
+  String unscheduledActionFor(String name) {
+    return 'Đưa $name vào lịch';
+  }
+
+  @override
   String get placeRecent => 'Tìm gần đây';
 
   @override
@@ -1501,6 +1515,103 @@ class AppLocalizationsVi extends AppLocalizations {
   String get stayDistanceUnknown => 'Khoảng cách: chưa xác định';
 
   @override
+  String get mapLoadFailed => 'Không tải được bản đồ.';
+
+  @override
+  String get mapSemanticsLabel => 'Bản đồ, kéo để di chuyển';
+
+  @override
+  String mapPinSemantics(String label, String title) {
+    return 'Điểm $label, $title';
+  }
+
+  @override
+  String get mapBack => 'Quay lại';
+
+  @override
+  String get mapFitAll => 'Thấy hết các nơi';
+
+  @override
+  String get mapTabAll => 'Tất cả';
+
+  @override
+  String mapSheetPosition(int k, int n) {
+    return '$k/$n · Lịch trình';
+  }
+
+  @override
+  String get mapPrevPlace => 'Nơi trước';
+
+  @override
+  String get mapNextPlace => 'Nơi sau';
+
+  @override
+  String mapStopDay(int n, String date) {
+    return 'Ngày $n · $date';
+  }
+
+  @override
+  String mapRatingWithCount(String rating, int count) {
+    return '$rating ($count)';
+  }
+
+  @override
+  String mapRatingOnly(String rating) {
+    return '$rating';
+  }
+
+  @override
+  String get mapRatingUnknown => 'Đánh giá: chưa xác định';
+
+  @override
+  String get mapTypeAttraction => 'Điểm đến';
+
+  @override
+  String get mapTypeDining => 'Ăn uống';
+
+  @override
+  String get mapTypeLodging => 'Chỗ ở';
+
+  @override
+  String get mapTypeUnknown => 'chưa xác định';
+
+  @override
+  String get mapUnlocatable => 'Không định vị được trên bản đồ';
+
+  @override
+  String get mapOpenDetail => 'Xem chi tiết';
+
+  @override
+  String get mapDirections => 'Chỉ đường';
+
+  @override
+  String get mapDirectionsLater => 'Chỉ đường sẽ có ở bản sau.';
+
+  @override
+  String get mapDayEmpty => 'Ngày này chưa có hoạt động.';
+
+  @override
+  String get mapNoLocatable => 'Chưa có địa điểm nào định vị được trên bản đồ.';
+
+  @override
+  String get mapViewList => 'Xem dạng danh sách';
+
+  @override
+  String get mapItineraryNotFound => 'Chuyến đi chưa có lịch trình.';
+
+  @override
+  String get mapPlanOptionNoMap =>
+      'Màn Bản đồ chuyến đi (RD-56) sẽ làm ở bước bản đồ.';
+
+  @override
+  String get mapNoMapForTrip => 'Chuyến này chưa có bản đồ.';
+
+  @override
+  String mapStopSemantics(int i, int n, String name) {
+    return 'Nơi $i, ngày $n: $name';
+  }
+
+  @override
   String get placeDetailOpeningHours => 'Giờ mở cửa';
 
   @override
@@ -1563,10 +1674,25 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get placeDetailPhone => 'Điện thoại';
+
+  @override
+  String get placeDetailPhoneCopy => 'Chép số điện thoại';
+
+  @override
+  String get placeDetailPhoneCopied => 'Đã chép số điện thoại';
+
+  @override
   String placeDetailKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'lodging': 'Chỗ ở',
       'dining': 'Ăn uống',
+      'restaurant': 'Quán ăn',
+      'cafe': 'Cà phê',
+      'street_food': 'Quán vỉa hè',
+      'seafood': 'Hải sản',
+      'dessert_drinks': 'Kem, chè, đồ uống',
+      'bar': 'Quán bar',
       'beach': 'Bãi biển',
       'spiritual': 'Tâm linh',
       'nature': 'Thiên nhiên',
@@ -1575,5 +1701,271 @@ class AppLocalizationsVi extends AppLocalizations {
       'other': 'Điểm đến',
     });
     return '$_temp0';
+  }
+
+  @override
+  String get searchHint => 'Tìm người, nơi, tour, sự kiện';
+
+  @override
+  String get searchBack => 'Quay lại';
+
+  @override
+  String get searchClear => 'Xoá chữ đang tìm';
+
+  @override
+  String get searchRecent => 'Tìm gần đây';
+
+  @override
+  String get searchRecentClear => 'Xoá hết';
+
+  @override
+  String get searchSuggest => 'Đi đâu, ăn gì?';
+
+  @override
+  String get searchWelcomeTitle => 'Tìm mọi thứ cho chuyến đi';
+
+  @override
+  String get searchWelcomeBody =>
+      'Người để theo dõi, địa điểm, chỗ ở, tour, sự kiện, bài check-in và lịch trình được chia sẻ công khai. Gõ không dấu cũng được.';
+
+  @override
+  String get searchAll => 'Tất cả';
+
+  @override
+  String searchType(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'person': 'Người dùng',
+      'post': 'Bài viết',
+      'tripPost': 'Lịch trình',
+      'place': 'Địa điểm',
+      'lodging': 'Lưu trú',
+      'tour': 'Tour',
+      'event': 'Sự kiện',
+      'other': 'Khác',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String searchTypeCount(String type, String count) {
+    return '$type · $count';
+  }
+
+  @override
+  String get searchEnd => 'Đã hiện hết kết quả';
+
+  @override
+  String get searchMoreFailed => 'Chưa tải được thêm kết quả.';
+
+  @override
+  String searchEmptyTitle(String q) {
+    return 'Không thấy kết quả cho “$q”';
+  }
+
+  @override
+  String get searchEmptyBody => 'Thử tên thành phố, tên quán hoặc tên người.';
+
+  @override
+  String get searchContribute => 'Đóng góp địa điểm';
+
+  @override
+  String searchFollowPerson(String name) {
+    return 'Theo dõi $name';
+  }
+
+  @override
+  String searchFollowingPerson(String name) {
+    return 'Đang theo dõi $name';
+  }
+
+  @override
+  String get assistantName => 'La Cà';
+
+  @override
+  String get assistantGreeting => 'Mình là La Cà, bạn cần gì nào?';
+
+  @override
+  String assistantTripGreeting(String destination) {
+    return 'Chuyến $destination, bạn muốn đổi gì?';
+  }
+
+  @override
+  String get assistantSuggestWeekend => 'Gợi ý nơi đi cuối tuần';
+
+  @override
+  String get assistantSuggestBeach => 'Tháng này đi biển ở đâu?';
+
+  @override
+  String get assistantSuggestLaterStart => 'Ngày 2 bắt đầu muộn hơn';
+
+  @override
+  String get assistantSuggestChangeDining => 'Đổi quán ăn ngày 1';
+
+  @override
+  String get assistantSuggestLighterDay => 'Ngày 2 đi nhẹ hơn';
+
+  @override
+  String get assistantThinking => 'La Cà đang nghĩ';
+
+  @override
+  String get assistantThinkingTrip => 'La Cà đang xem lịch trình';
+
+  @override
+  String get assistantInputHint => 'Hỏi La Cà';
+
+  @override
+  String get assistantInputHintTrip => 'Nhờ La Cà sửa lịch';
+
+  @override
+  String get assistantPrivacyNote => 'Đừng gõ thông tin riêng tư';
+
+  @override
+  String get assistantSend => 'Gửi';
+
+  @override
+  String get assistantReplyFailed =>
+      'La Cà chưa trả lời được câu này. Bạn thử lại nhé.';
+
+  @override
+  String get assistantQuotaHint => 'Bạn vẫn tự sửa lịch trình được.';
+
+  @override
+  String assistantPlaceSemantics(String name, String reason) {
+    return '$name. $reason';
+  }
+
+  @override
+  String get assistantProposalTitle => 'Đề xuất thay đổi';
+
+  @override
+  String get assistantProposalApplied => 'Đã đổi lịch trình';
+
+  @override
+  String get assistantProposalKept => 'Lịch trình giữ nguyên';
+
+  @override
+  String get assistantProposalKeep => 'Giữ nguyên';
+
+  @override
+  String get assistantProposalAccept => 'Đồng ý';
+
+  @override
+  String get assistantProposalView => 'Xem lịch trình';
+
+  @override
+  String get assistantProposalExpired =>
+      'Đề xuất này đã quá giờ. Bạn nhờ La Cà lại nhé';
+
+  @override
+  String get assistantProposalConflict =>
+      'Lịch trình đã khác lúc đề xuất. Bạn nhờ La Cà lại nhé';
+
+  @override
+  String get assistantProposalBusy =>
+      'Lịch trình đang được lưu. Bạn thử lại sau một chút nhé.';
+
+  @override
+  String get assistantProposalUndo => 'Hoàn tác';
+
+  @override
+  String get assistantProposalUndone => 'Đã hoàn tác';
+
+  @override
+  String get assistantProposalUndoConflict =>
+      'Lịch trình vừa được sửa ở thiết bị khác. Vui lòng tải lại.';
+
+  @override
+  String assistantProposalLess(String amount) {
+    return 'Bớt $amount, ước tính';
+  }
+
+  @override
+  String assistantProposalMore(String amount) {
+    return 'Thêm $amount, ước tính';
+  }
+
+  @override
+  String get assistantProposalCostUnknown => 'Chênh lệch: chưa xác định';
+
+  @override
+  String assistantProposalHoursUnknown(String name) {
+    return '$name: chưa có giờ mở cửa — hãy kiểm tra trước khi đi';
+  }
+
+  @override
+  String assistantChangeAdd(String name) {
+    return 'Thêm $name';
+  }
+
+  @override
+  String assistantChangeRemove(String name) {
+    return 'Bỏ $name';
+  }
+
+  @override
+  String get assistantChangeLunch => 'Quán ăn trưa';
+
+  @override
+  String get assistantChangeDinner => 'Quán ăn tối';
+
+  @override
+  String get assistantChangeCafe => 'Cà phê';
+
+  @override
+  String get assistantChangeLodging => 'Chỗ ở';
+
+  @override
+  String get assistantChangeNotChosen => 'chưa chọn';
+
+  @override
+  String get assistantChangeDropDining => 'bỏ quán';
+
+  @override
+  String assistantChangeSemantics(String before, String after) {
+    return 'trước: $before, sau: $after';
+  }
+
+  @override
+  String get placeSaveFab => 'Lưu hoặc thêm vào chuyến đi';
+
+  @override
+  String get placeSaveSheetTitle => 'Lưu hoặc thêm';
+
+  @override
+  String get placeSaveNoteLabel => 'Ghi chú cho nơi này';
+
+  @override
+  String get placeSaveNoteHint =>
+      'Vì sao bạn lưu nơi này? Món nên thử, ai giới thiệu…';
+
+  @override
+  String get placeSaveAction => 'Lưu lại';
+
+  @override
+  String get placeSaveActionHint => 'Giữ lại để xem sau';
+
+  @override
+  String get placeSavedAction => 'Đã lưu';
+
+  @override
+  String get placeSavedActionHint => 'Chạm để bỏ lưu';
+
+  @override
+  String get placeSavedSnack => 'Đã lưu nơi này';
+
+  @override
+  String get placeSaveStatusFailed => 'Chưa tải được trạng thái lưu.';
+
+  @override
+  String placeSaveSemantics(String name) {
+    return 'Lưu $name';
+  }
+
+  @override
+  String get savedRemoved => 'Đã bỏ lưu';
+
+  @override
+  String savedRemoveSemantics(String name) {
+    return 'Bỏ lưu $name';
   }
 }

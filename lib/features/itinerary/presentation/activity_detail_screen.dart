@@ -4,24 +4,110 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/gen/app_localizations.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_expense/domain/trip_expense.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../domain/itinerary.dart';
 import '../domain/itinerary_repository.dart';
+import '../domain/start_time_suggestion.dart';
 import '../state/activity_detail_controller.dart';
+import '../state/saved_itinerary_controller.dart';
 import 'activity_detail_sheets.dart';
 import 'activity_extras_sheets.dart';
 
 export 'activity_detail_sheets.dart' show activityWheelItemExtent;
 
-/// Snackbar có Hoàn tác hiện 5 giây (contract §2.19, TASK-028 §11 A5).
-const activityUndoDuration = Duration(seconds: 5);
+/// Snackbar [message], có [token] thì kèm Hoàn tác. Đóng mà không chạm Hoàn tác thì bỏ bản hoàn tác (TASK-120
+/// FR-T120-5). [onUndone] không được gọi khi không có gì để gửi.
+void showUndoSnack(
+  ScaffoldMessengerState messenger,
+  ItineraryEditor editor, {
+  required String message,
+  required String? token,
+  required bool serverBacked,
+  required void Function(Result<ItineraryEdit> result) onUndone,
+}) {
+  messenger.hideCurrentSnackBar();
+  if (token == null) {
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+    return;
+  }
+  messenger
+      .showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: activityUndoDuration,
+          // Mặc định Flutter giữ snackbar có nút cho tới khi chạm; Hoàn tác phải tự tắt sau 5 giây.
+          persist: false,
+          action: SnackBarAction(
+            label: L10n.undo,
+            onPressed: () async {
+              final result = await editor.undo(token, serverBacked: serverBacked);
+              if (result != null) onUndone(result);
+            },
+          ),
+        ),
+      )
+      .closed
+      .then((reason) {
+        if (reason != SnackBarClosedReason.action) editor.discard(token);
+      });
+}
+
+/// Hoàn tác lỗi khi RD-57 đã đóng (FR-T120-6): xung đột có "Tải lại", lỗi khác chỉ báo vì chưa biết lần gửi đã vào
+/// hay chưa.
+void showUndoFailure(
+  ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
+  Failure failure, {
+  required Future<Result<Itinerary>> Function() reload,
+}) {
+  if (!messenger.mounted) return;
+  final conflict = isVersionConflict(failure);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(switch (failure) {
+          _ when conflict => failure.displayMessage ?? L10n.itineraryChangedElsewhere,
+          OfflineFailure() => l10n.stateOfflineMessage,
+          ApiFailure() => _apiMessage(failure) ?? l10n.stateErrorMessage,
+          _ => l10n.stateErrorMessage,
+        }),
+        action: conflict
+            ? SnackBarAction(
+                label: L10n.activityReload,
+                onPressed: () async {
+                  if (await reload() case Err(:final failure)) {
+                    showUndoFailure(messenger, l10n, failure, reload: reload);
+                  }
+                },
+              )
+            : null,
+      ),
+    );
+}
+
+/// Câu của trường sai cụ thể hơn câu ngoài; rỗng thì câu ngoài.
+String? _apiMessage(ApiFailure failure) {
+  final field = failure.fieldErrors.firstOrNull?.messageVi.trim() ?? '';
+  return field.isNotEmpty ? field : failure.displayMessage;
+}
+
+/// Lịch đang giữ lệch máy chủ (TASK-120 §7): báo lỗi xong phải đọc lại.
+const _staleCodes = {
+  'ITINERARY_TIME_FORMAT_INVALID',
+  'ITINERARY_DAYS_MISMATCH',
+  'ITINERARY_ACTIVITY_DUPLICATED',
+  'ITINERARY_PLACE_NOT_ALLOWED',
+};
 
 /// Kết quả trả về RD-63 khi màn đóng sau một thao tác (xoá): RD-63 hiện [message] kèm Hoàn tác.
 class ActivityDetailResult {
@@ -47,7 +133,7 @@ class ActivityDetailScreen extends ConsumerStatefulWidget {
   final String? city;
 
   /// Lịch đọc từ máy chủ (TASK-051 FR-T051-4): ẩn hàng Ghi chú, Ngân sách, Nơi dự phòng khi chưa có giá trị,
-  /// vì máy chủ chưa có route sửa để thêm mới.
+  /// vì máy chủ chưa có route sửa để thêm mới. Đổi giờ, thời lượng, ngày, xoá, cố định thì ghi được (TASK-120).
   final bool serverBacked;
 
   @override
@@ -64,7 +150,7 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _retrySnack;
 
   AsyncNotifierProvider<ActivityDetailController, Itinerary> get _provider =>
-      activityDetailControllerProvider(widget.tripId);
+      activityDetailControllerProvider((tripId: widget.tripId, serverBacked: widget.serverBacked));
 
   ActivityDetailController get _controller => ref.read(_provider.notifier);
 
@@ -91,22 +177,32 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
   }
 
   void _snackWithUndo(String text, String? token) {
-    if (token == null) {
-      _snack(text);
-      return;
-    }
-    // Màn có thể đã đóng khi người dùng bấm Hoàn tác: giữ editor để vẫn hoàn tác được.
-    final editor = ref.read(itineraryEditorProvider);
-    _snack(
-      text,
-      duration: activityUndoDuration,
-      action: SnackBarAction(
-        label: L10n.undo,
-        onPressed: () async {
-          final result = mounted ? await _controller.undo(token) : await editor.undo(widget.tripId, token);
-          if (result case Err(:final failure)) _handleFailure(failure);
-        },
-      ),
+    // Màn có thể đã đóng khi người dùng bấm Hoàn tác: giữ sẵn mọi thứ cần để vẫn hoàn tác và báo lỗi được.
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final tripId = widget.tripId;
+    showUndoSnack(
+      messenger,
+      ref.read(itineraryEditorProvider(tripId).notifier),
+      message: text,
+      token: token,
+      serverBacked: widget.serverBacked,
+      onUndone: (result) {
+        switch (result) {
+          case Ok(:final value):
+            if (mounted) _controller.undone(value.itinerary);
+          case Err(:final failure) when mounted:
+            _handleFailure(failure);
+          case Err(:final failure):
+            showUndoFailure(
+              messenger,
+              l10n,
+              failure,
+              reload: () => container.read(savedItineraryProvider(tripId).notifier).reload(),
+            );
+        }
+      },
     );
   }
 
@@ -117,6 +213,14 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
     final retryAction = retry == null
         ? null
         : SnackBarAction(label: L10n.retry, onPressed: () => mounted ? retry() : null);
+    if (isVersionConflict(failure)) {
+      _conflict(failure.displayMessage ?? L10n.itineraryChangedElsewhere);
+      return;
+    }
+    if (widget.serverBacked && isItineraryGone(failure)) {
+      _leave(failure.displayMessage ?? l10n.stateErrorMessage);
+      return;
+    }
     switch (failure) {
       // Máy chủ chưa có route sửa (TASK-051 FR-T051-5): giá trị đã trả về như cũ, không có Thử lại.
       case UnsupportedFailure():
@@ -126,17 +230,15 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
       case ApiFailure(code: 'ITINERARY_NO_BACKUP'):
         _snack(failure.displayMessage ?? l10n.stateErrorMessage);
         _controller.reload();
-      case ApiFailure(code: 'ITINERARY_ACTIVITY_VERSION_CONFLICT'):
-        _conflict(failure.displayMessage ?? L10n.activityConflict);
+      case ApiFailure(:final fieldErrors) when fieldErrors.any((e) => e.code == 'ITINERARY_ACTIVITY_NOT_FOUND'):
+        _gone();
       case ApiFailure(:final fieldErrors) when fieldErrors.any((e) => e.code == 'ITINERARY_ORDER_MISMATCH'):
         _snack(failure.displayMessage ?? l10n.stateErrorMessage);
         _controller.reload();
       // Ghi chú, ngân sách, dự phòng sai (§7 TASK-029): câu của trường cụ thể hơn câu ngoài; rỗng thì câu ngoài.
-      case ApiFailure(:final fieldErrors) when fieldErrors.isNotEmpty:
-        final field = fieldErrors.first.messageVi.trim();
-        _snack(field.isNotEmpty ? field : failure.displayMessage ?? l10n.stateErrorMessage);
-      case ApiFailure():
-        _snack(failure.displayMessage ?? l10n.stateErrorMessage);
+      case ApiFailure(:final fieldErrors):
+        _snack(_apiMessage(failure) ?? l10n.stateErrorMessage);
+        if (widget.serverBacked && fieldErrors.any((e) => _staleCodes.contains(e.code))) _controller.reload();
       case OfflineFailure():
         _retrySnack = _snack(l10n.stateOfflineMessage, action: retryAction);
       case _:
@@ -145,10 +247,14 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
   }
 
   /// Hoạt động đã bị xoá ở nơi khác: báo rồi đóng màn (TASK-028 §11 A3).
-  void _gone() {
+  void _gone() => _leave(L10n.activityGone);
+
+  void _leave(String message) {
     if (_closing || !mounted) return;
     _closing = true;
-    _snack(L10n.activityGone);
+    _snack(message);
+    // RD-63 dùng chung lịch này: đọc lại để không còn hiện nơi đã mất.
+    if (widget.serverBacked) _controller.reload();
     Navigator.of(context).maybePop();
   }
 
@@ -163,12 +269,14 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
         actions: [AppButton(label: L10n.activityReload, onPressed: () => Navigator.pop(dialogContext))],
       ),
     );
-    if (mounted) _controller.reload();
+    if (!mounted) return;
+    final failure = await _controller.reload();
+    if (failure != null) _handleFailure(failure, retry: () => _controller.reload());
   }
 
   Future<void> _patch(ActivityPatch patch, {String? message}) => _guard(() async {
         final result = await _controller.updateActivity(widget.activityId, patch);
-        if (!mounted) return;
+        if (!mounted || result == null) return;
         switch (result) {
           case Ok(:final value):
             if (message != null) _snackWithUndo(message, value.undoToken);
@@ -198,18 +306,20 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
       destructive: true,
     );
     if (ok != true || !mounted) return;
-    await _guard(() async {
-      final result = await _controller.delete(activity.id);
-      if (!mounted || result == null) return;
-      switch (result) {
-        case Ok(:final value):
-          _closing = true;
-          Navigator.of(context).pop(ActivityDetailResult(message: L10n.activityDeleted, undoToken: value.undoToken));
-        case Err(:final failure):
-          _handleFailure(failure, retry: () => _delete(activity));
-      }
-    });
+    await _sendDelete(activity);
   }
+
+  Future<void> _sendDelete(ItineraryActivity activity) => _guard(() async {
+        final result = await _controller.delete(activity);
+        if (!mounted || result == null) return;
+        switch (result) {
+          case Ok(:final value):
+            _closing = true;
+            Navigator.of(context).pop(ActivityDetailResult(message: L10n.activityDeleted, undoToken: value.undoToken));
+          case Err(:final failure):
+            _handleFailure(failure, retry: () => _sendDelete(activity));
+        }
+      });
 
   Future<void> _pickTime(ItineraryActivity activity) async {
     final picked = await showActivityTimePicker(context, initial: activity.startTime, length: activity.length);
@@ -344,6 +454,8 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
               ActivityOptionsButton(
                 canMoveUp: day.activities.first.id != activity.id,
                 canMoveDown: day.activities.last.id != activity.id,
+                // Máy chủ xếp theo giờ bắt đầu (CQ-IT-03, TASK-120 §11 A1).
+                canReorder: !widget.serverBacked,
                 onSelected: (action) => switch (action) {
                   ActivityMenuAction.moveUp => _move(-1),
                   ActivityMenuAction.moveDown => _move(1),
@@ -355,7 +467,7 @@ class _ActivityDetailScreenState extends ConsumerState<ActivityDetailScreen> {
         body: AsyncStateView<Itinerary>(
           value: value,
           isEmpty: (_) => false,
-          onRetry: () => ref.invalidate(_provider),
+          onRetry: _controller.retry,
           data: (itinerary) {
             final hit = itinerary.find(widget.activityId);
             if (hit == null) return const SizedBox.shrink();
@@ -426,11 +538,14 @@ class _Body extends StatelessWidget {
     final startLabel = clock(activity.startTime);
     final stayLabel = activity.durationMinutes == null ? L10n.notDetermined : long(activity.durationMinutes!);
     final warnings = _warningLines(itinerary, activity);
-    final suggestion = activity.warnings
-        .where((w) => w.type == WarningType.timeOverlap || w.type == WarningType.outsideOpeningHours)
-        .map((w) => w.suggestedStartTime)
-        .nonNulls
-        .firstOrNull;
+    final shiftable = activity.warnings.where(
+      (w) => w.type == WarningType.timeOverlap || w.type == WarningType.outsideOpeningHours,
+    );
+    // Máy chủ không gửi giờ gợi ý thì app tự tính (TASK-120 FR-T120-4).
+    final suggestion = shiftable.isEmpty
+        ? null
+        : shiftable.map((w) => w.suggestedStartTime).nonNulls.firstOrNull ??
+              suggestStartTime(activity, day.activities);
 
     // Hàng chip đứng yên dưới thanh trên: phần dưới dài (TASK-029) cuộn mà vẫn thấy ngày, giờ, thời lượng.
     return Column(
@@ -597,100 +712,117 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
-class _PlaceCard extends StatelessWidget {
+class _PlaceCard extends ConsumerWidget {
   const _PlaceCard({required this.activity, required this.city});
 
   final ItineraryActivity activity;
   final String? city;
 
+  /// Chạm thẻ mở RD-06 chỉ với nơi có trong kho địa điểm; tour mở RD-19, chưa dựng
+  /// (journal 2026-12-27-rd57-cham-the-mo-rd06, AC-1 → AC-3).
+  bool get _opensPlace => activity.place.origin == PlaceOrigin.catalog && activity.kind != ActivityKind.tour;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final place = activity.place;
     final periods = place.openingHours.periodsOn(activity.date);
     final rating = place.rating;
+    final opens = _opensPlace;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Icon(_kindIcon(place.type == ActivityKind.unknown ? activity.kind : place.type),
-                      color: AppColors.primary, size: 28),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
+      child: Semantics(
+        button: opens,
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: opens
+                ? () => ref.read(communityNavigatorProvider).openPlace(context, placeId: place.id, name: place.name)
+                : null,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(place.name, style: AppTypography.titleMd),
-                      if (city != null && city!.isNotEmpty)
-                        Text(city!, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                      const SizedBox(height: 4),
-                      if (rating == null)
-                        Text(L10n.activityRatingUnknown, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary))
-                      else
-                        Row(
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryContainer,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                        child: Icon(_kindIcon(place.type == ActivityKind.unknown ? activity.kind : place.type),
+                            color: AppColors.primary, size: 28),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.star_rounded, size: 18, color: AppColors.warning),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                place.ratingCount == null
-                                    ? rating.toStringAsFixed(1)
-                                    : '${rating.toStringAsFixed(1)} (${_thousands(place.ratingCount!)})',
-                                style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600),
+                            Text(place.name, style: AppTypography.titleMd),
+                            if (city != null && city!.isNotEmpty)
+                              Text(city!, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                            const SizedBox(height: 4),
+                            if (rating == null)
+                              Text(L10n.activityRatingUnknown, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary))
+                            else
+                              Row(
+                                children: [
+                                  Icon(Icons.star_rounded, size: 18, color: AppColors.warning),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      place.ratingCount == null
+                                          ? rating.toStringAsFixed(1)
+                                          : '${rating.toStringAsFixed(1)} (${_thousands(place.ratingCount!)})',
+                                      style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
                           ],
                         ),
+                      ),
                     ],
                   ),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.schedule, size: 20, color: AppColors.textSecondary),
-                const SizedBox(width: 8),
-                if (periods == null)
-                  Expanded(
-                    child: Text(L10n.activityOpeningUnknown, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                  )
-                else ...[
-                  Expanded(
-                    child: Text(
-                      L10n.activityOpeningOn(weekdayShort(activity.date)),
-                      style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      periods.isEmpty
-                          ? L10n.activityClosed
-                          : periods.map((p) => '${clock(p.open)}–${clock(p.close)}').join(', '),
-                      textAlign: TextAlign.end,
-                      style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
-                    ),
+                  const Divider(height: 24),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.schedule, size: 20, color: AppColors.textSecondary),
+                      const SizedBox(width: 8),
+                      if (periods == null)
+                        Expanded(
+                          child: Text(L10n.activityOpeningUnknown, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                        )
+                      else ...[
+                        Expanded(
+                          child: Text(
+                            L10n.activityOpeningOn(weekdayShort(activity.date)),
+                            style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            periods.isEmpty
+                                ? L10n.activityClosed
+                                : periods.map((p) => '${clock(p.open)}–${clock(p.close)}').join(', '),
+                            textAlign: TextAlign.end,
+                            style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
-              ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );

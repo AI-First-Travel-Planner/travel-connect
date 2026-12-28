@@ -30,17 +30,29 @@ class Itinerary {
     required this.days,
     this.lodgingOptions = const {},
     this.costEstimate,
+    this.timezone,
+    this.isMismatched = false,
+    this.unscheduledSuggestions = const [],
   });
 
   final String tripId;
   final int version;
   final List<ItineraryDay> days;
 
+  /// `Itinerary.timezone` (IANA, §3.9); vắng là `null`. Dùng để tính "hôm nay" (TASK-123 §6 luật 2).
+  final String? timezone;
+
+  /// `mismatch.isMismatched` (§3.9); vắng là `false`. Lịch lệch với chuyến thì ẩn "Tối ưu" (TASK-123 FR-T123-3).
+  final bool isMismatched;
+
   /// Chỗ ở gợi ý theo `destinationId`, đã xếp theo thứ hạng.
   final Map<String, List<StayChoice>> lodgingOptions;
 
   /// `null` khi máy chủ chưa gửi chi phí.
   final CostEstimate? costEstimate;
+
+  /// Nơi máy chủ để riêng vì thiếu thời lượng hoặc khung giờ (§3.5). Rỗng khi không có hoặc thiếu khoá.
+  final List<UnscheduledSuggestion> unscheduledSuggestions;
 
   /// Hoạt động theo `id` cùng ngày chứa nó; `null` khi không còn trong lịch.
   ({ItineraryDay day, ItineraryActivity activity})? find(String activityId) {
@@ -52,14 +64,27 @@ class Itinerary {
     return null;
   }
 
-  Itinerary copyWith({int? version, List<ItineraryDay>? days}) =>
+  Itinerary copyWith({int? version, List<ItineraryDay>? days, List<UnscheduledSuggestion>? unscheduledSuggestions}) =>
       Itinerary(
         tripId: tripId,
         version: version ?? this.version,
         days: days ?? this.days,
         lodgingOptions: lodgingOptions,
         costEstimate: costEstimate,
+        timezone: timezone,
+        isMismatched: isMismatched,
+        unscheduledSuggestions: unscheduledSuggestions ?? this.unscheduledSuggestions,
       );
+}
+
+/// Một nơi chưa xếp được giờ (`UnscheduledSuggestion` §3.5). `reason` không đọc: app không đổi cách hiện theo lý do.
+class UnscheduledSuggestion {
+  const UnscheduledSuggestion({required this.place, this.date});
+
+  final ActivityPlace place;
+
+  /// Ngày máy chủ gắn khi nơi có thời lượng nhưng hết chỗ; `null` khi chưa biết thời lượng.
+  final DateTime? date;
 }
 
 class ItineraryDay {
@@ -106,6 +131,7 @@ class ItineraryActivity {
     required this.place,
     required this.isPinned,
     required this.warnings,
+    this.isManuallyEdited = false,
     this.backup,
     this.note,
     this.budgetVnd,
@@ -124,6 +150,9 @@ class ItineraryActivity {
   final ActivityPlace place;
   final bool isPinned;
   final List<ActivityWarning> warnings;
+
+  /// Người dùng đã sửa tay hoạt động này (§3.4); vắng là `false`. Chỉ gửi lại khi Hoàn tác đề xuất (TASK-124) hoặc Hoàn tác sau tối ưu (TASK-123).
+  final bool isManuallyEdited;
   final ActivityPlace? backup;
   final String? note;
   final int? budgetVnd;
@@ -142,6 +171,7 @@ class ItineraryActivity {
     ActivityPlace? place,
     bool? isPinned,
     List<ActivityWarning>? warnings,
+    bool? isManuallyEdited,
     ({ActivityPlace? value})? backup,
     ({String? value})? note,
     ({int? value})? budgetVnd,
@@ -158,6 +188,7 @@ class ItineraryActivity {
         place: place ?? this.place,
         isPinned: isPinned ?? this.isPinned,
         warnings: warnings ?? this.warnings,
+        isManuallyEdited: isManuallyEdited ?? this.isManuallyEdited,
         backup: backup == null ? this.backup : backup.value,
         note: note == null ? this.note : note.value,
         budgetVnd: budgetVnd == null ? this.budgetVnd : budgetVnd.value,
