@@ -177,6 +177,18 @@ void main() {
     expect(sheetBottom - tester.getRect(_strip).bottom, greaterThanOrEqualTo(12 + 56 + 12));
   });
 
+  testStrip('tên nơi hai dòng: tấm vẫn đủ chỗ cho ảnh, không cắt đáy', (tester) async {
+    final json = sampleMapJson();
+    final day = (json['days'] as List).first as Map<String, dynamic>;
+    const name = 'Bảo tàng Lịch sử và Văn hoá phố cổ Hội An';
+    ((day['points'] as List).first as Map<String, dynamic>)['name'] = name;
+    final data = tripMapFromDtos(ItineraryMapDto.fromJson(json), MapItineraryDto.fromJson(sampleItineraryJson()));
+    await _open(tester, _Env(FakeTripMapPhotosRepository(samplePhotos(3)), data: data));
+    expect(tester.getSize(find.descendant(of: find.byType(PageView), matching: find.text(name))).height, greaterThan(40), reason: 'tên xuống hai dòng');
+    final sheetBottom = tester.getRect(find.byKey(const ValueKey('trip-map-sheet'))).bottom;
+    expect(sheetBottom - tester.getRect(_strip).bottom, greaterThanOrEqualTo(12 + 56 + 12));
+  });
+
   testStrip('TC-T145-7 một ảnh: rộng hết khung', (tester) async {
     await _open(tester, _Env(FakeTripMapPhotosRepository(samplePhotos(1))));
     expect(tester.getSize(_photo(1, 1, _sonTra)), const Size(328, 104));

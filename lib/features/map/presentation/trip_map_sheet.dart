@@ -30,8 +30,8 @@ double _buttonRowHeight(BuildContext context) {
   return AppSpace.s3 + (button < 56 ? 56 : button);
 }
 
-/// Phần chữ của thẻ ở cỡ chữ 100%: tên hai dòng, ngày, đánh giá, địa chỉ.
-const double _cardTextHeight = 112;
+/// Phần chữ của thẻ ở cỡ chữ 100%: tên hai dòng (54), ngày, đánh giá, địa chỉ (60).
+const double _cardTextHeight = 114;
 
 /// Chiều cao một thẻ nơi, nở theo cỡ chữ hệ thống để chữ 130% không vỡ thẻ (rule 04).
 double tripMapCardHeight(BuildContext context) {
