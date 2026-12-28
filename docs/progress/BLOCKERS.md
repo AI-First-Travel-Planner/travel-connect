@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-30 | EXT | 28/12 | Staging chưa trả `PlanOption.pace`, `rank` còn theo ngân sách (`itinerary-api` v0.14, CR-015; TASK-138 → 140). Handoff: `cr-drafts/HANDOFF-backend-nhip-di.md` | Tên thẻ nhịp đi ở RD-62 | Sang + Backend | Mở · Sang duyệt 28/12, chờ App ACK CASC-E-038 |
 | B-27 | EXT | 27/12 | Staging chưa có route trò chuyện nào; contract `chat.md` thiếu tìm, người để nhắn, lọc chưa đọc. Handoff: `cr-drafts/HANDOFF-backend-tro-chuyen.md` | RD-03 thật ở prod (TASK-135→137) | Sang + Backend | Mở · chờ Sang duyệt handoff |
 | B-26 | DEC | 27/12 | TASK-031 merge không qua K2 (Sang chốt 27/12): chưa kiểm trên máy thật `apikey=` ở `Log.i`/`Log.w`, tên máy chủ SDK, ô https, tuyến sau chế độ máy bay | Khai Data safety, phát hành Play | Sang | Mở · journal `2026-12-26-task-031-trien-khai.md` |
 | B-25 | EXT | 27/12 | Staging tối ưu (`itinerary-api` §2.10) chỉ có `less_travel_time`: chưa có "Gần hơn" đổi quán, "Rẻ hơn", tiền đi lại nội thành. Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md` mục E | Gần hơn, Rẻ hơn ở RD-65 (TASK-123); "Nhờ AI tiết kiệm hơn" ở RD-64 | Sang + Backend | Mở · chờ Sang duyệt handoff |
