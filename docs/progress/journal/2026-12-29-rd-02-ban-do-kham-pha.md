@@ -1,0 +1,29 @@
+# 29/12/2026 · RD-02 Bản đồ khám phá: chia phiếu, dữ liệu từng lớp
+
+- Hiện trạng: `openExploreMap` (`lib/app/community_navigator.dart`) mở màn chờ RD-02. Chưa có phiếu, chưa có mã trong `lib/features/explore_map/`.
+- `/v3/api-docs` staging ngày 29/12: có nơi theo điểm đến, danh mục điểm đến, lưu nơi, bảng tin lọc theo `destinationId`. Chưa có `discover/map/pins`, sự kiện, tour, check-in. Danh mục điểm đến không có toạ độ.
+- Nền có sẵn trên `main`: seam bản đồ Vietmap (`lib/core/map/`), lưu nơi (`lib/core/shared/saved/`), RD-06. Nền vị trí (TASK-160) mới có phiếu, chưa code.
+
+Ghi nhận: Sang chốt "4 phiếu theo lát dọc" → thay hai phiếu 133, 134 của kế hoạch 27/12 bằng chain CH-133-ban-do-kham-pha:
+
+| Phiếu | Nội dung |
+|---|---|
+| TASK-133 | Khung bản đồ, lớp Đề xuất, Tham quan, Ăn uống, ghim, mở RD-06 |
+| TASK-134 | Đổi thành phố, lưu nơi, thẻ Đang đi, lên lịch với AI |
+| TASK-164 | Lớp Bạn bè, Lịch trình, Sự kiện, Tour & vé |
+| TASK-165 | Tìm ở khu vực này, về vị trí của tôi, xếp Gần đây (sau TASK-160) |
+
+Ghi nhận: Sang chốt "Danh sách thật, chưa có ghim" → lớp Bạn bè và Lịch trình đọc `GET /community/feed` theo điểm đến, chưa có ghim. Ghim và check-in ghi handoff cho Backend.
+
+Ghi nhận: Sang chốt "Cả hai dùng dữ liệu mẫu" → lớp Sự kiện và Tour & vé chạy dữ liệu mẫu ở dev và staging, prod ẩn hai lớp. Đổi lại chốt CQ-E20 ngày 17/12 (không đưa tour lên bản đồ); PRD v0.9 đang ghi 7 lớp nên không phải sửa, `discover-map.md` còn ghi 6 lớp. Treo quy ước không giả, mock trong `lib/` cho hai lớp này, theo ngoại lệ 27/12.
+
+## Viết phiếu và chấm
+
+- Bốn phiếu ở travel-spec, nhánh `app/spec/task-133-rd-02-ban-do` (PR #210). Số 163 đã thuộc phiếu RD-11d nên dùng 164, 165; smoke là SP-31.
+- `/task-review` lượt một: TASK-133, 134 NEEDS-FIX; TASK-164, 165 BLOCKED (thiếu file ở §12). Lượt hai: cả bốn PASS về nội dung, lỗi nhẹ đã sửa sau đó.
+- Chưa làm: handoff Backend cho ghim theo khung bản đồ, check-in, sự kiện, tour có toạ độ.
+
+Ghi nhận: Sang chốt "duyệt, commit rồi mở hai PR, giữ nút vị trí" → duyệt bốn phiếu; giữ nút "Về vị trí của tôi" ở TASK-165 dù Vietmap có thể biết vùng người dùng đang đứng qua ô bản đồ được tải. ADR-AP-04 thêm RD-02, dòng Data safety ở `RELEASE-GOOGLE-PLAY.md` sửa trong PR #210. Không treo luật nào.
+
+- Việc kế: PR #210 merge thì ghim submodule `specs/`, rồi `/implement-task TASK-133`.
+- Cần để ý: TASK-142 được chốt merge sau TASK-138 để ảnh giấy phép CC có chỗ ghi công ở RD-06. TASK-133 cũng hiện ảnh bìa địa điểm, nên thứ tự với TASK-138 phải chốt trước khi TASK-133 merge.
