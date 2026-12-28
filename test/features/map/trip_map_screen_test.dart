@@ -30,7 +30,9 @@ import 'package:travel_connect/features/map/data/trip_map_repository_provider.da
 import 'package:travel_connect/features/map/domain/trip_map.dart';
 import 'package:travel_connect/features/map/presentation/trip_map_screen.dart';
 import 'package:travel_connect/features/map/presentation/trip_map_sheet.dart';
+import 'package:travel_connect/features/map/state/trip_map_photos_controller.dart';
 
+import '../../support/fake_trip_map_photos_repository.dart';
 import '../../support/fake_trip_map_repository.dart';
 import '../../support/recording_app_map.dart';
 import '../../support/sample_plan.dart';
@@ -61,7 +63,11 @@ class _Env {
   final RecordingAppMap map;
   final opened = <String>[];
 
-  List<Override> get overrides => [tripMapRepositoryProvider.overrideWithValue(repo), ...map.overrides];
+  List<Override> get overrides => [
+    tripMapRepositoryProvider.overrideWithValue(repo),
+    tripMapPhotosRepositoryProvider.overrideWithValue(FakeTripMapPhotosRepository()),
+    ...map.overrides,
+  ];
 
   List<String> get pinLabels => [for (final p in map.args!.pins) p.label];
 }
@@ -1014,14 +1020,29 @@ void main() {
       expect(row.right, 360);
     });
 
-    testWidgets('canh khung xong mà thẻ nổi bị che: dời bản đồ tới nơi đang chọn', (tester) async {
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('canh khung chừa sẵn chỗ thẻ nổi ở cỡ chữ ${(scale * 100).round()}%, không dời thêm lần nào', (tester) async {
+        final env = _Env();
+        await _open(tester, env, styleLoaded: false, textScale: scale);
+        final controller = _Controller()..visible = false;
+        env.map.args!.onStyleLoaded(controller);
+        await tester.pumpAndSettle();
+        expect(controller.fitAllCalls, hasLength(1));
+        expect(controller.fitAllInsets.single.top, closeTo(env.map.args!.insets.top + 70 * scale, 0.01));
+        expect(controller.fitAllInsets.single.bottom, env.map.args!.insets.bottom);
+        expect(controller.ensured, isEmpty);
+      });
+    }
+
+    testWidgets('chạm ghim 2 rồi chạm lại ghim 1 khi tấm mới trượt: ở lại nơi 1', (tester) async {
       final env = _Env();
-      await _open(tester, env, styleLoaded: false);
-      final controller = _Controller()..visible = false;
-      env.map.args!.onStyleLoaded(controller);
+      await _open(tester, env);
+      env.map.args!.onPinTap(env.map.args!.pins[1].id);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      env.map.args!.onPinTap(env.map.args!.pins[0].id);
       await tester.pumpAndSettle();
-      expect(controller.fitAllCalls, hasLength(1));
-      expect(controller.ensured, [env.map.args!.pins.firstWhere((p) => p.selected).position]);
+      expect(find.text('1/4 · Lịch trình'), findsOneWidget);
     });
 
     testWidgets('nhấn giữ nút: thu còn 97%, thả ra về cũ', (tester) async {

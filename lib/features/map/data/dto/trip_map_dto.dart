@@ -37,6 +37,7 @@ abstract class MapPointDto with _$MapPointDto {
   const factory MapPointDto({
     required int order,
     required String activityId,
+    String? placeId,
     required String name,
     String? type,
     MapCoordinatesDto? coordinates,
@@ -55,6 +56,7 @@ abstract class MapUnlocatableDto with _$MapUnlocatableDto {
   const factory MapUnlocatableDto({
     required int order,
     required String activityId,
+    String? placeId,
     required String name,
     String? type,
   }) = _MapUnlocatableDto;

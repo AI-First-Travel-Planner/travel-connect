@@ -8,8 +8,22 @@
 
 ## AC (EARS)
 1. WHEN một ghim được chọn THE SYSTEM SHALL hiện thẻ nổi rộng tối đa 212dp (cỡ chữ 100%), ba dòng, mỗi dòng cắt bằng "…", viền 2dp cùng màu tuyến, mũi nhọn chỉ vào ghim.
-2. WHEN bản đồ canh khung xong hoặc nơi chọn đổi THE SYSTEM SHALL dời bản đồ nếu ghim hoặc thẻ nổi bị hàng ngày, tấm dưới che.
+2. WHEN bản đồ canh khung THE SYSTEM SHALL chừa sẵn chỗ cho thẻ nổi; WHEN nơi chọn đổi THE SYSTEM SHALL dời bản đồ nếu ghim hoặc thẻ nổi bị hàng ngày, tấm dưới che.
 3. THE SYSTEM SHALL đặt hai nút cách đáy tấm 12dp và cho hàng ngày cuộn tràn tới mép màn.
 4. WHEN chọn nơi khác THE SYSTEM SHALL phóng ghim mới, thu ghim cũ (500ms), bung thẻ nổi (220ms), trượt tấm dưới (220ms); WHEN đổi ngày THE SYSTEM SHALL cho ghim nảy ra lần lượt (420ms, cách nhau 50ms).
 5. WHEN chiều cao tấm dưới đổi THE SYSTEM SHALL co giãn trong 220ms; WHEN nhấn nút THE SYSTEM SHALL thu nút còn 97%.
 6. WHILE máy bật giảm chuyển động THE SYSTEM SHALL tắt mọi hiệu ứng trên, nội dung không đổi.
+
+## Quyết định khi làm
+- `MarkerLayer` của `vietmap_flutter_gl` gắn khoá ngẫu nhiên mỗi lần cập nhật nên ghim bị dựng lại, chuyển động chạy lại ở mọi lần màn vẽ lại. Thay bằng `lib/core/map/pin_layer.dart` trong cùng seam, khoá theo nơi. Không thêm package.
+- "Thấy rõ" tính cả ghim (26dp quanh tâm), không chỉ tâm ghim. `ensureVisible` đưa ghim về giữa vùng không bị che; trước đây đưa về giữa màn, có thể nằm dưới tấm khi tấm cao.
+- Tuyến hiện ngay, không hiện dần: chưa có máy Android để thử độ mượt. Bản vẽ đã báo trước khả năng này.
+- Chạm ghim cách xa hơn một nơi thì tấm dưới đổi thẳng: trượt qua các trang giữa sẽ chọn lần lượt từng nơi.
+- TASK-145: tên một dòng thì khoảng trống chia đều trên và dưới ảnh, để tấm không đổi chiều cao theo độ dài tên. Nơi vừa rời đi vẫn vẽ ảnh đã tải trong lúc trượt, không gọi mạng thêm.
+- Spec: travel-spec nhánh `app/design/rd-56-the-noi-anh` (page spec RD-56, TASK-145). Chưa ghim submodule; ghim sau khi spec merge.
+
+## Review lần 1: REQUEST CHANGES, đã sửa trong mã
+- MAJOR: canh khung xong lại dời thêm lần nữa, có thể đẩy nơi khác xuống dưới tấm và chen ngang lần canh mới khi bấm nhanh. Sửa: đệm canh khung chừa sẵn chỗ thẻ nổi (`fitPadding`), bỏ lần dời sau đó. Test mới của phiên này đổi theo.
+- MINOR: chuỗi tự do `url: …&Signature=…` còn sót đuôi (che tới khoảng trắng); chỗ thẻ nổi nở theo cỡ chữ; dải ảnh bật ngược ở màn rộng 435–515dp; "Tất cả" sang một ngày ghim không nảy; chạm lại ghim cũ khi tấm đang trượt. Đã sửa kèm test.
+- Chấp nhận: `placeId` có trong đường dẫn lời gọi ở nhật ký gỡ lỗi, như mọi endpoint khác; TC-T145-13 tự bỏ `placeId` trong ca nên không sửa `trip_map_sample.dart`.
+- Có từ trước, chưa sửa: `MapPinMarker` che thao tác chạm khỏi trình đọc màn hình (`excludeSemantics` không khai `onTap`).

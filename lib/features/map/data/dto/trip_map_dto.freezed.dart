@@ -595,7 +595,7 @@ as List<MapSegmentDto>,
 /// @nodoc
 mixin _$MapPointDto {
 
- int get order; String get activityId; String get name; String? get type; MapCoordinatesDto? get coordinates;
+ int get order; String get activityId; String? get placeId; String get name; String? get type; MapCoordinatesDto? get coordinates;
 /// Create a copy of MapPointDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -609,20 +609,20 @@ $MapPointDtoCopyWith<MapPointDto> get copyWith => _$MapPointDtoCopyWithImpl<MapP
 @override
 bool operator ==(Object other) {
   final _this = this as MapPointDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MapPointDto&&(identical(other.order, _this.order) || other.order == _this.order)&&(identical(other.activityId, _this.activityId) || other.activityId == _this.activityId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.coordinates, _this.coordinates) || other.coordinates == _this.coordinates));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MapPointDto&&(identical(other.order, _this.order) || other.order == _this.order)&&(identical(other.activityId, _this.activityId) || other.activityId == _this.activityId)&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.coordinates, _this.coordinates) || other.coordinates == _this.coordinates));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as MapPointDto;
-  return Object.hash(runtimeType,_this.order,_this.activityId,_this.name,_this.type,_this.coordinates);
+  return Object.hash(runtimeType,_this.order,_this.activityId,_this.placeId,_this.name,_this.type,_this.coordinates);
 }
 
 @override
 String toString() {
   final _this = this as MapPointDto;
-  return 'MapPointDto(order: ${_this.order}, activityId: ${_this.activityId}, name: ${_this.name}, type: ${_this.type}, coordinates: ${_this.coordinates})';
+  return 'MapPointDto(order: ${_this.order}, activityId: ${_this.activityId}, placeId: ${_this.placeId}, name: ${_this.name}, type: ${_this.type}, coordinates: ${_this.coordinates})';
 }
 
 
@@ -633,7 +633,7 @@ abstract mixin class $MapPointDtoCopyWith<$Res>  {
   factory $MapPointDtoCopyWith(MapPointDto value, $Res Function(MapPointDto) _then) = _$MapPointDtoCopyWithImpl;
 @useResult
 $Res call({
- int order, String activityId, String name, String? type, MapCoordinatesDto? coordinates
+ int order, String activityId, String? placeId, String name, String? type, MapCoordinatesDto? coordinates
 });
 
 
@@ -650,11 +650,12 @@ class _$MapPointDtoCopyWithImpl<$Res>
 
 /// Create a copy of MapPointDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? order = null,Object? activityId = null,Object? name = null,Object? type = freezed,Object? coordinates = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? order = null,Object? activityId = null,Object? placeId = freezed,Object? name = null,Object? type = freezed,Object? coordinates = freezed,}) {
   return _then(MapPointDto(
 order: null == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
 as int,activityId: null == activityId ? _self.activityId : activityId // ignore: cast_nullable_to_non_nullable
-as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,placeId: freezed == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
+as String?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String?,coordinates: freezed == coordinates ? _self.coordinates : coordinates // ignore: cast_nullable_to_non_nullable
 as MapCoordinatesDto?,
@@ -754,10 +755,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int order,  String activityId,  String name,  String? type,  MapCoordinatesDto? coordinates)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int order,  String activityId,  String? placeId,  String name,  String? type,  MapCoordinatesDto? coordinates)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MapPointDto() when $default != null:
-return $default(_that.order,_that.activityId,_that.name,_that.type,_that.coordinates);case _:
+return $default(_that.order,_that.activityId,_that.placeId,_that.name,_that.type,_that.coordinates);case _:
   return orElse();
 
 }
@@ -775,10 +776,10 @@ return $default(_that.order,_that.activityId,_that.name,_that.type,_that.coordin
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int order,  String activityId,  String name,  String? type,  MapCoordinatesDto? coordinates)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int order,  String activityId,  String? placeId,  String name,  String? type,  MapCoordinatesDto? coordinates)  $default,) {final _that = this;
 switch (_that) {
 case _MapPointDto():
-return $default(_that.order,_that.activityId,_that.name,_that.type,_that.coordinates);case _:
+return $default(_that.order,_that.activityId,_that.placeId,_that.name,_that.type,_that.coordinates);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -795,10 +796,10 @@ return $default(_that.order,_that.activityId,_that.name,_that.type,_that.coordin
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int order,  String activityId,  String name,  String? type,  MapCoordinatesDto? coordinates)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int order,  String activityId,  String? placeId,  String name,  String? type,  MapCoordinatesDto? coordinates)?  $default,) {final _that = this;
 switch (_that) {
 case _MapPointDto() when $default != null:
-return $default(_that.order,_that.activityId,_that.name,_that.type,_that.coordinates);case _:
+return $default(_that.order,_that.activityId,_that.placeId,_that.name,_that.type,_that.coordinates);case _:
   return null;
 
 }
@@ -810,11 +811,12 @@ return $default(_that.order,_that.activityId,_that.name,_that.type,_that.coordin
 
 @JsonSerializable(explicitToJson: true)
 class _MapPointDto implements MapPointDto {
-  const _MapPointDto({required this.order, required this.activityId, required this.name, this.type, this.coordinates});
+  const _MapPointDto({required this.order, required this.activityId, this.placeId, required this.name, this.type, this.coordinates});
   factory _MapPointDto.fromJson(Map<String, dynamic> json) => _$MapPointDtoFromJson(json);
 
 @override final  int order;
 @override final  String activityId;
+@override final  String? placeId;
 @override final  String name;
 @override final  String? type;
 @override final  MapCoordinatesDto? coordinates;
@@ -832,18 +834,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MapPointDto&&(identical(other.order, order) || other.order == order)&&(identical(other.activityId, activityId) || other.activityId == activityId)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.coordinates, coordinates) || other.coordinates == coordinates));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MapPointDto&&(identical(other.order, order) || other.order == order)&&(identical(other.activityId, activityId) || other.activityId == activityId)&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.coordinates, coordinates) || other.coordinates == coordinates));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,order,activityId,name,type,coordinates);
+    return Object.hash(runtimeType,order,activityId,placeId,name,type,coordinates);
 }
 
 @override
 String toString() {
-    return 'MapPointDto(order: $order, activityId: $activityId, name: $name, type: $type, coordinates: $coordinates)';
+    return 'MapPointDto(order: $order, activityId: $activityId, placeId: $placeId, name: $name, type: $type, coordinates: $coordinates)';
 }
 
 
@@ -854,7 +856,7 @@ abstract mixin class _$MapPointDtoCopyWith<$Res> implements $MapPointDtoCopyWith
   factory _$MapPointDtoCopyWith(_MapPointDto value, $Res Function(_MapPointDto) _then) = __$MapPointDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int order, String activityId, String name, String? type, MapCoordinatesDto? coordinates
+ int order, String activityId, String? placeId, String name, String? type, MapCoordinatesDto? coordinates
 });
 
 
@@ -871,11 +873,12 @@ class __$MapPointDtoCopyWithImpl<$Res>
 
 /// Create a copy of MapPointDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? order = null,Object? activityId = null,Object? name = null,Object? type = freezed,Object? coordinates = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? order = null,Object? activityId = null,Object? placeId = freezed,Object? name = null,Object? type = freezed,Object? coordinates = freezed,}) {
   return _then(_MapPointDto(
 order: null == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
 as int,activityId: null == activityId ? _self.activityId : activityId // ignore: cast_nullable_to_non_nullable
-as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,placeId: freezed == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
+as String?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String?,coordinates: freezed == coordinates ? _self.coordinates : coordinates // ignore: cast_nullable_to_non_nullable
 as MapCoordinatesDto?,
@@ -1174,7 +1177,7 @@ as double,
 /// @nodoc
 mixin _$MapUnlocatableDto {
 
- int get order; String get activityId; String get name; String? get type;
+ int get order; String get activityId; String? get placeId; String get name; String? get type;
 /// Create a copy of MapUnlocatableDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1188,20 +1191,20 @@ $MapUnlocatableDtoCopyWith<MapUnlocatableDto> get copyWith => _$MapUnlocatableDt
 @override
 bool operator ==(Object other) {
   final _this = this as MapUnlocatableDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MapUnlocatableDto&&(identical(other.order, _this.order) || other.order == _this.order)&&(identical(other.activityId, _this.activityId) || other.activityId == _this.activityId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MapUnlocatableDto&&(identical(other.order, _this.order) || other.order == _this.order)&&(identical(other.activityId, _this.activityId) || other.activityId == _this.activityId)&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as MapUnlocatableDto;
-  return Object.hash(runtimeType,_this.order,_this.activityId,_this.name,_this.type);
+  return Object.hash(runtimeType,_this.order,_this.activityId,_this.placeId,_this.name,_this.type);
 }
 
 @override
 String toString() {
   final _this = this as MapUnlocatableDto;
-  return 'MapUnlocatableDto(order: ${_this.order}, activityId: ${_this.activityId}, name: ${_this.name}, type: ${_this.type})';
+  return 'MapUnlocatableDto(order: ${_this.order}, activityId: ${_this.activityId}, placeId: ${_this.placeId}, name: ${_this.name}, type: ${_this.type})';
 }
 
 
@@ -1212,7 +1215,7 @@ abstract mixin class $MapUnlocatableDtoCopyWith<$Res>  {
   factory $MapUnlocatableDtoCopyWith(MapUnlocatableDto value, $Res Function(MapUnlocatableDto) _then) = _$MapUnlocatableDtoCopyWithImpl;
 @useResult
 $Res call({
- int order, String activityId, String name, String? type
+ int order, String activityId, String? placeId, String name, String? type
 });
 
 
@@ -1229,11 +1232,12 @@ class _$MapUnlocatableDtoCopyWithImpl<$Res>
 
 /// Create a copy of MapUnlocatableDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? order = null,Object? activityId = null,Object? name = null,Object? type = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? order = null,Object? activityId = null,Object? placeId = freezed,Object? name = null,Object? type = freezed,}) {
   return _then(MapUnlocatableDto(
 order: null == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
 as int,activityId: null == activityId ? _self.activityId : activityId // ignore: cast_nullable_to_non_nullable
-as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,placeId: freezed == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
+as String?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -1320,10 +1324,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int order,  String activityId,  String name,  String? type)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int order,  String activityId,  String? placeId,  String name,  String? type)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MapUnlocatableDto() when $default != null:
-return $default(_that.order,_that.activityId,_that.name,_that.type);case _:
+return $default(_that.order,_that.activityId,_that.placeId,_that.name,_that.type);case _:
   return orElse();
 
 }
@@ -1341,10 +1345,10 @@ return $default(_that.order,_that.activityId,_that.name,_that.type);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int order,  String activityId,  String name,  String? type)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int order,  String activityId,  String? placeId,  String name,  String? type)  $default,) {final _that = this;
 switch (_that) {
 case _MapUnlocatableDto():
-return $default(_that.order,_that.activityId,_that.name,_that.type);case _:
+return $default(_that.order,_that.activityId,_that.placeId,_that.name,_that.type);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1361,10 +1365,10 @@ return $default(_that.order,_that.activityId,_that.name,_that.type);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int order,  String activityId,  String name,  String? type)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int order,  String activityId,  String? placeId,  String name,  String? type)?  $default,) {final _that = this;
 switch (_that) {
 case _MapUnlocatableDto() when $default != null:
-return $default(_that.order,_that.activityId,_that.name,_that.type);case _:
+return $default(_that.order,_that.activityId,_that.placeId,_that.name,_that.type);case _:
   return null;
 
 }
@@ -1376,11 +1380,12 @@ return $default(_that.order,_that.activityId,_that.name,_that.type);case _:
 @JsonSerializable()
 
 class _MapUnlocatableDto implements MapUnlocatableDto {
-  const _MapUnlocatableDto({required this.order, required this.activityId, required this.name, this.type});
+  const _MapUnlocatableDto({required this.order, required this.activityId, this.placeId, required this.name, this.type});
   factory _MapUnlocatableDto.fromJson(Map<String, dynamic> json) => _$MapUnlocatableDtoFromJson(json);
 
 @override final  int order;
 @override final  String activityId;
+@override final  String? placeId;
 @override final  String name;
 @override final  String? type;
 
@@ -1397,18 +1402,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MapUnlocatableDto&&(identical(other.order, order) || other.order == order)&&(identical(other.activityId, activityId) || other.activityId == activityId)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MapUnlocatableDto&&(identical(other.order, order) || other.order == order)&&(identical(other.activityId, activityId) || other.activityId == activityId)&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,order,activityId,name,type);
+    return Object.hash(runtimeType,order,activityId,placeId,name,type);
 }
 
 @override
 String toString() {
-    return 'MapUnlocatableDto(order: $order, activityId: $activityId, name: $name, type: $type)';
+    return 'MapUnlocatableDto(order: $order, activityId: $activityId, placeId: $placeId, name: $name, type: $type)';
 }
 
 
@@ -1419,7 +1424,7 @@ abstract mixin class _$MapUnlocatableDtoCopyWith<$Res> implements $MapUnlocatabl
   factory _$MapUnlocatableDtoCopyWith(_MapUnlocatableDto value, $Res Function(_MapUnlocatableDto) _then) = __$MapUnlocatableDtoCopyWithImpl;
 @override @useResult
 $Res call({
- int order, String activityId, String name, String? type
+ int order, String activityId, String? placeId, String name, String? type
 });
 
 
@@ -1436,11 +1441,12 @@ class __$MapUnlocatableDtoCopyWithImpl<$Res>
 
 /// Create a copy of MapUnlocatableDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? order = null,Object? activityId = null,Object? name = null,Object? type = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? order = null,Object? activityId = null,Object? placeId = freezed,Object? name = null,Object? type = freezed,}) {
   return _then(_MapUnlocatableDto(
 order: null == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
 as int,activityId: null == activityId ? _self.activityId : activityId // ignore: cast_nullable_to_non_nullable
-as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,placeId: freezed == placeId ? _self.placeId : placeId // ignore: cast_nullable_to_non_nullable
+as String?,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: freezed == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String?,
   ));

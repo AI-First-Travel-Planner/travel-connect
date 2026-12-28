@@ -2692,6 +2692,18 @@ abstract class AppLocalizations {
   /// **'Không định vị được trên bản đồ'**
   String get mapUnlocatable;
 
+  /// RD-56 · Nhãn trình đọc màn hình của một ảnh ở dải ảnh. · TASK-145.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {index} trong {total} của {name}'**
+  String mapPhotoSemantics(int index, int total, String name);
+
+  /// RD-56 · Nhãn trình đọc màn hình của khung chờ ảnh. · TASK-145.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải ảnh'**
+  String get mapPhotosLoading;
+
   /// RD-56 · Nút mở RD-57 của hoạt động. · TASK-086.
   ///
   /// In vi, this message translates to:

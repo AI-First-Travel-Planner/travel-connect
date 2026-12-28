@@ -10,6 +10,7 @@ class TripMapStop {
     required this.activityId,
     required this.order,
     required this.name,
+    this.placeId,
     this.type,
     this.position,
     this.startTime,
@@ -23,6 +24,9 @@ class TripMapStop {
   /// Thứ tự trong ngày do máy chủ đánh, chung cho nơi có và không có toạ độ.
   final int order;
   final String name;
+
+  /// Địa điểm trong kho, để đọc ảnh (TASK-145). `null` khi máy chủ không trả: không gọi mạng, không có dải ảnh.
+  final String? placeId;
   final TripMapPlaceType? type;
   final MapLatLng? position;
 
