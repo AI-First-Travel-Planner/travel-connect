@@ -22,7 +22,7 @@ export const SCREENS = [
   ["Chuyến đi","RD-13","Đi cùng nhau","F-45, 46, 47","no","Chưa","Chờ backend domain collab"],
   ["Chuyến đi","RD-22","Chi tiêu","F-54, 55, 56","mock","Chưa","Mới có bản rút gọn; chờ domain expense"],
   ["Chuyến đi","RD-54","Quét hoá đơn","F-57","no","Chưa","Chờ backend, package ảnh"],
-  ["Chuyến đi","RD-14","Chia sẻ chuyến đi","F-48","part","Có","Riêng tư, Chỉ link, Người xem thấy gì xong (TASK-049); Công khai, đăng lên Khám phá ở TASK-050; prod ẩn hai mức tới khi đủ community-api §1.3; còn lệch AC-15, AC-16 của phiếu mới, B-34"],
+  ["Chuyến đi","RD-14","Chia sẻ chuyến đi","F-48","part","Có","Riêng tư, Chỉ link, Người xem thấy gì xong (TASK-049); Công khai, đăng lên Khám phá ở TASK-050; prod ẩn hai mức tới khi đủ community-api §1.3"],
   ["Chuyến đi","RD-16","Xuất lịch trình","F-49, 50","na","—","PDF dựng trên máy; visa TASK-042"],
   ["Chuyến đi","RD-15","Nhìn lại chuyến đi","F-51","no","Có","Chờ bản đồ, package video"],
   ["Khám phá, cộng đồng","RD-60","Khám phá","F-61, 59, 78","part","Có","Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối; ẩn, báo cáo TASK-112; tab nơi đang ở chờ B-29 (backend), ADR vị trí đã duyệt"],
