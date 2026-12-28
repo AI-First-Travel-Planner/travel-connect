@@ -194,8 +194,8 @@
 
 ### Tổng 41 màn
 
-- **Đã code: 27 màn** · **Chưa code: 14 màn** (RD-28, 58, 19, 56, 66, 13, 54, 15, 04, 02, 25, 50, 03, 42).
-- Trong 27 màn đã code: **Đủ 11** (RD-31, 61, 62, 64, 11, 06, 71, 72, 73, 74, 36) · **Một phần 9** (RD-01, 63, 65, 57, 18, 60, 09, 39, 47) · **Mẫu hoặc chưa có API 5** (RD-22, 14, 10, 08, 05) · **Không cần API 2** (RD-70, 16).
+- **Đã code: 29 màn** · **Chưa code: 12 màn** (RD-28, 58, 19, 66, 13, 54, 15, 02, 25, 50, 03, 42).
+- Trong 29 màn đã code: **Đủ 10** (RD-31, 61, 62, 64, 06, 71, 72, 36, 73, 74) · **Một phần 13** (RD-01, 63, 65, 11, 57, 18, 56, 60, 04, 09, 08, 39, 47) · **Mẫu hoặc chưa có API 4** (RD-22, 14, 10, 05) · **Không cần API 2** (RD-16, 70).
 - Chưa nối được vì backend thiếu: xem BLOCKERS B-08, B-13, B-14, B-18, B-19, B-20, B-22.
 
 ## Đang làm
@@ -204,4 +204,4 @@ Xem trang "Phiếu và bug" của dashboard (`node scripts/dashboard/build.mjs -
 
 ## Tổng
 
-**23 / 76 mã F đã xong** (30%). Chưa xong 53 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.
+**24 / 76 mã F đã xong** (32%). Chưa xong 52 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.
