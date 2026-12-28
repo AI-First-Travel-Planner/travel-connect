@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-29 | EXT | 28/12 | Staging chưa có bảng tin `tab=nearby` theo toạ độ, `distanceKm`, route tên nơi đang ở. Handoff: `cr-drafts/HANDOFF-backend-bang-tin-gan-ban.md` | Tab "nơi đang ở" RD-60 (AC-KP-61.1); tab đang ghi cố định "Đà Nẵng" | Sang + Backend | Mở · Sang chốt nội dung 28/12 (gồm cả chuyến chia sẻ); CR-018 nháp ở travel-spec PR #188, chờ Bình xem contract, rồi issue travel-backend |
 | B-27 | EXT | 27/12 | Staging chưa có route trò chuyện nào; contract `chat.md` thiếu tìm, người để nhắn, lọc chưa đọc. Handoff: `cr-drafts/HANDOFF-backend-tro-chuyen.md` | RD-03 thật ở prod (TASK-135→137) | Sang + Backend | Mở · chờ Sang duyệt handoff |
 | B-26 | DEC | 27/12 | TASK-031 merge không qua K2 (Sang chốt 27/12): chưa kiểm trên máy thật `apikey=` ở `Log.i`/`Log.w`, tên máy chủ SDK, ô https, tuyến sau chế độ máy bay | Khai Data safety, phát hành Play | Sang | Mở · journal `2026-12-26-task-031-trien-khai.md` |
 | B-25 | EXT | 27/12 | Staging tối ưu (`itinerary-api` §2.10) chỉ có `less_travel_time`: chưa có "Gần hơn" đổi quán, "Rẻ hơn", tiền đi lại nội thành. Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md` mục E | Gần hơn, Rẻ hơn ở RD-65 (TASK-123); "Nhờ AI tiết kiệm hơn" ở RD-64 | Sang + Backend | Mở · chờ Sang duyệt handoff |
@@ -31,3 +32,4 @@
 | B-04 | DEC | 23/10 | Rule 02 đã điền (E01, E05); rule 03, 05 còn `<điền>` (cây `lib/`, lệnh Flutter) | Audit harness | Mobile TL | Đóng 25/12 · rule 03, 05 không còn `<điền>`; bảng feature ở rule 03 vẫn chờ Mobile TL xác nhận |
 | B-15 | EXT | 23/12 | Staging chưa có `POST /planner/plan-jobs/{jobId}/cancel` (plan.md §2.3); kiểm `/v3/api-docs` 23/12 | Nút Huỷ ở màn chờ RD-61 | Sang + Backend | Đóng 24/12 · Sang chốt không làm nút Huỷ, giữ DX-03 |
 | B-01 | DEC | 23/10 | Stack app chưa chốt (ADR-E01) | Mọi task code | Mobile TL | Đóng 26/10 · ADR-E01 `Accepted` (Sang duyệt) |
+| B-28 | DEC | 28/12 | ADR-AP-04 vị trí máy (`geolocator` 14.2.0, chỉ `COARSE`). Nháp: `cr-drafts/ADR-AP-04-vi-tri-thiet-bi.md` | Phiếu tab "nơi đang ở" RD-60 | Sang | Đóng 28/12 · Sang duyệt; chép vào `architecture.md` §6 ở travel-spec PR #188 |
