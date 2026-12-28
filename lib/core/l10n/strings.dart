@@ -299,7 +299,6 @@ abstract final class L10n {
   static const newTripTitle = 'Tạo chuyến mới';
   static const tellAi = 'Kể cho AI';
   static const fillInfo = 'Tự điền thông tin';
-  static const joinByCode = 'Nhập mã tham gia';
 
   // Màn chưa xây
   static const notBuilt = 'Màn này chưa được xây dựng';

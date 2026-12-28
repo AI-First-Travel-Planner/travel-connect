@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/app_state.dart';
-import '../../../app/shell/app_bottom_nav.dart';
+import '../../../app/shell/app_tab_bar.dart';
+import '../../../app/shell/ask_la_ca_button.dart';
 import '../../../app/shell/placeholder_screen.dart';
 import '../../../core/di/account_display_name.dart';
 import '../../../core/l10n/strings.dart';
@@ -13,7 +14,6 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/widgets/place_image.dart';
-import '../../assistant/presentation/assistant_screen.dart';
 import '../../explore/presentation/explore_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
@@ -145,11 +145,6 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
   }
 
-  /// RD-28 hỏi chung (TASK-121 FR-T121-6).
-  void _openAskLaCa() {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AssistantScreen()));
-  }
-
   void _openDetail(Trip trip) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItineraryScreen(trip: trip)));
   }
@@ -177,13 +172,13 @@ class _HomeScreenState extends State<HomeScreen> {
       // Thanh nổi trên nội dung. Đặt ở bottomNavigationBar để bàn phím mở thì thanh nằm yên dưới bàn phím,
       // chỉ thân màn co lại (BUG-023); đặt trong body thì thanh trồi lên theo bàn phím.
       extendBody: true,
-      bottomNavigationBar: AppBottomNav(
-        index: _nav,
-        onSelect: _navTo,
-        onCreate: () => _showCreateSheet(),
-      ),
+      bottomNavigationBar: AppTabBar(index: _nav, onSelect: _navTo),
+      floatingActionButton: const AskLaCaButton(),
+      floatingActionButtonLocation: AskLaCaButton.location,
       body: ListView(
-        padding: const EdgeInsets.only(bottom: AppMetrics.bottomNav + 40),
+        padding: EdgeInsets.only(
+          bottom: AppMetrics.bottomNav + AskLaCaButton.clearance + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         children: [
           // Tên lấy qua `core` cùng nguồn với tab Tài khoản; chưa có tên thì "Chào bạn".
           Consumer(
@@ -191,7 +186,6 @@ class _HomeScreenState extends State<HomeScreen> {
               name: ref.watch(accountDisplayNameProvider),
               onAccount: () => _navTo(4),
               onBell: _openNotices,
-              onAskLaCa: _openAskLaCa,
               unread: state.unreadNotices,
             ),
           ),
@@ -240,49 +234,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showCreateSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(AppMetrics.pill)),
-            ),
-            ListTile(
-              leading: Icon(Icons.auto_awesome, color: AppColors.primary),
-              title: const Text(L10n.tellAi),
-              onTap: () {
-                Navigator.pop(ctx);
-                FocusScope.of(context).requestFocus(FocusNode());
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.edit_outlined, color: AppColors.primary),
-              title: const Text(L10n.fillInfo),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen()));
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.key_outlined, color: AppColors.primary),
-              title: const Text(L10n.joinByCode),
-              subtitle: const Text('Sẽ làm ở màn Đi cùng nhau (RD-13)'),
-              enabled: false,
-              onTap: () {},
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Phần thẻ nhập đè lên nền xanh đầu trang (RD-01).
@@ -292,13 +243,12 @@ const double _composerOverlap = 72;
 const double _headerBottomGap = 96;
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onAccount, required this.onBell, required this.onAskLaCa, this.name, this.unread = 0});
+  const _Header({required this.onAccount, required this.onBell, this.name, this.unread = 0});
 
   /// Tên hiển thị; `null` khi chưa có (đang tải, lỗi, chưa đặt tên).
   final String? name;
   final VoidCallback onAccount;
   final VoidCallback onBell;
-  final VoidCallback onAskLaCa;
   final int unread;
 
   @override
@@ -378,84 +328,14 @@ class _Header extends StatelessWidget {
                   ),
                 ],
               ),
-              // Tiêu đề bên trái, La Cà xách vali kèm nút "Hỏi La Cà" bên phải, đáy nút ngang dòng "đi đâu?".
               Padding(
                 padding: const EdgeInsets.only(top: AppSpace.s1, right: AppSpace.s3),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        L10n.homeQuestion,
-                        style: AppTypography.display.copyWith(color: AppColors.onPrimary),
-                      ),
-                    ),
-                    _AskLaCa(onTap: onAskLaCa),
-                  ],
-                ),
+                child: Text(L10n.homeQuestion, style: AppTypography.display.copyWith(color: AppColors.onPrimary)),
               ),
             ],
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Nút "Hỏi La Cà": nhãn trắng bo tròn đè lên chân La Cà xách vali (RD-01).
-class _AskLaCa extends StatelessWidget {
-  const _AskLaCa({required this.onTap});
-
-  final VoidCallback onTap;
-
-  static const double _mascotWidth = 88;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: L10n.homeAskAi,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: SizedBox(
-          width: 152,
-          height: 104,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Image.asset(
-                  'assets/mascot/la_ca_vali.png',
-                  width: _mascotWidth,
-                  excludeFromSemantics: true,
-                ),
-              ),
-              Positioned(
-                left: 0,
-                bottom: AppSpace.s1,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: AppSize.touchMin),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(AppMetrics.pill),
-                    boxShadow: AppShadows.card,
-                  ),
-                  child: Text(
-                    L10n.homeAskAi,
-                    style: AppTypography.body.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

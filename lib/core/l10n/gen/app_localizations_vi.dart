@@ -19,6 +19,24 @@ class AppLocalizationsVi extends AppLocalizations {
   String get navNew => 'Tạo mới';
 
   @override
+  String get quickCheckIn => 'Check-in';
+
+  @override
+  String get quickAddExpense => 'Thêm chi tiêu';
+
+  @override
+  String get quickJoinTrip => 'Tham gia chuyến đi';
+
+  @override
+  String get quickCreateTrip => 'Tạo lịch trình';
+
+  @override
+  String get quickSoon => 'Sắp có';
+
+  @override
+  String get quickClose => 'Đóng';
+
+  @override
   String get navSocial => 'Cộng đồng';
 
   @override

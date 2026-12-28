@@ -519,15 +519,11 @@ void main() {
       expect(find.text('2 người'), findsOneWidget);
     });
 
-    _test('nút tạo mới mở tấm chọn cách tạo', (tester) async {
+    _test('nút giữa bung menu, Tạo lịch trình mở Thông tin chuyến', (tester) async {
       await tester.pumpWidget(_host(const HomeScreen()));
       await _tap(tester, find.byIcon(AppIcons.navCreate));
 
-      expect(find.text(L10n.tellAi), findsOneWidget);
-      expect(find.text(L10n.fillInfo), findsOneWidget);
-      expect(find.text(L10n.joinByCode), findsOneWidget);
-
-      await _tap(tester, find.text(L10n.fillInfo));
+      await _tap(tester, find.text('Tạo lịch trình'));
       expect(find.text(L10n.infoNewTrip), findsOneWidget);
     });
 

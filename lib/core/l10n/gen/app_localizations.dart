@@ -112,6 +112,42 @@ abstract class AppLocalizations {
   /// **'Tạo mới'**
   String get navNew;
 
+  /// Menu nút giữa thanh dưới: đăng check-in (RD-50).
+  ///
+  /// In vi, this message translates to:
+  /// **'Check-in'**
+  String get quickCheckIn;
+
+  /// Menu nút giữa thanh dưới: ghi khoản chi (RD-22).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm chi tiêu'**
+  String get quickAddExpense;
+
+  /// Menu nút giữa thanh dưới: xin vào chuyến bằng mã (RD-13).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tham gia chuyến đi'**
+  String get quickJoinTrip;
+
+  /// Menu nút giữa thanh dưới: mở Thông tin chuyến (RD-31).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo lịch trình'**
+  String get quickCreateTrip;
+
+  /// Menu nút giữa thanh dưới: dòng phụ của mục chưa có màn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp có'**
+  String get quickSoon;
+
+  /// Menu nút giữa thanh dưới: nhãn trình đọc màn hình của dấu X và nền tối.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get quickClose;
+
   /// Nhãn thanh điều hướng dưới: mục Cộng đồng.
   ///
   /// In vi, this message translates to:
