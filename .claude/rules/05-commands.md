@@ -8,9 +8,9 @@
 | Cài đặt | `flutter pub get --enforce-lockfile` |
 | Chạy trên máy thật / giả lập | Đăng nhập luôn qua Firebase + backend staging (Sang chốt 21/12): `flutter run --flavor staging -t lib/main_staging.dart --dart-define-from-file=config/staging.json --dart-define-from-file=config/vietmap.local.json` · bản dev cùng gọi staging cho chuyến đi (TASK-019, Sang chốt 21/12; không còn đọc fixture): `flutter run --flavor dev -t lib/main_dev.dart --dart-define-from-file=config/staging.json --dart-define-from-file=config/vietmap.local.json` (khoá bản đồ `VIETMAP_TILE_KEY` trong `config/vietmap.local.json`, không commit; thiếu file thì bỏ cờ thứ hai, app báo "Không tải được bản đồ.", TASK-031) |
 | Xem log backend trên máy (dev, staging) | Lắc máy, hoặc giữ lâu góc trên bên phải. Bản prod không có |
-| Test toàn bộ | `flutter test --coverage && bash scripts/ci/check-coverage.sh` |
 | Test trên browser | `flutter test --platform chrome` |
-| Test một feature (vòng sửa nhanh) | `flutter test test/features/<feature>` |
+| Test phần thay đổi (trên máy, mọi task) | `flutter test <các thư mục, file test của phần đổi>`, vd `flutter test test/features/<feature>` · xem mục dưới |
+| Test toàn bộ + coverage (việc của CI, không chạy trên máy) | `flutter test --coverage && bash scripts/ci/check-coverage.sh` |
 | Test gọi backend staging thật | `flutter test test/staging --dart-define-from-file=config/staging.json` (không truyền URL thì tự bỏ qua) |
 | Lint · phân tích tĩnh | `flutter analyze` |
 | Build debug | `flutter build apk --flavor dev --debug` |
@@ -20,5 +20,14 @@
 | Bảng kanban cục bộ | `node scripts/kanban/server.mjs` (mở trình duyệt: thêm `open`) · báo/kiểm theo rule 12: `node scripts/kanban/server.mjs report|check TASK-NNN <bước> <công cụ> …` |
 | Dashboard nối API | `node scripts/dashboard/build.mjs --open` · kiểm trước khi mở PR (rule 13): `node scripts/dashboard/build.mjs --check` |
 | Test bảng kanban | `node --test scripts/kanban/*.test.mjs` |
+
+## Trên máy chỉ chạy test của phần thay đổi
+
+> Sang chốt 29/12/2026, áp dụng mọi task và bug, mọi cỡ; vết ở `docs/progress/journal/2026-12-29-chi-test-phan-thay-doi.md`. Thắng chỉ dẫn "chạy toàn bộ suite" của skill superpowers.
+
+- Chạy: file test vừa thêm hoặc sửa, và `test/features/<feature>` của mỗi tính năng có mã đổi.
+- Đổi `lib/core/…`: chạy test cùng phần trong `test/core/…` và test của tính năng mà việc này chạm tới.
+- Không chạy `flutter test` cả bộ và không đo coverage trên máy, kể cả trước commit và trước khi mở PR. `flutter analyze` và build giữ như cũ.
+- Báo cáo, journal, PR ghi đúng phần đã chạy (lệnh và số ca), không viết "toàn bộ test xanh". Dòng Coverage của PR ghi "đo ở CI"; CI không chạy thì ghi "chưa đo".
 
 > Test trên browser bắt buộc dùng device profile Android thật (ví dụ Pixel 5), mô phỏng đủ viewport, DPR, touch và user agent như máy thật. Không chấp nhận test browser bằng desktop viewport; nếu browser tool không thể đặt device profile thì dừng và báo blocker thay vì coi đó là test đã đạt.
