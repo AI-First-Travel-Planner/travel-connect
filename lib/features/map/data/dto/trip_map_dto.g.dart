@@ -54,6 +54,7 @@ Map<String, dynamic> _$MapDayDtoToJson(_MapDayDto instance) =>
 _MapPointDto _$MapPointDtoFromJson(Map<String, dynamic> json) => _MapPointDto(
   order: (json['order'] as num).toInt(),
   activityId: json['activityId'] as String,
+  placeId: json['placeId'] as String?,
   name: json['name'] as String,
   type: json['type'] as String?,
   coordinates: json['coordinates'] == null
@@ -65,6 +66,7 @@ Map<String, dynamic> _$MapPointDtoToJson(_MapPointDto instance) =>
     <String, dynamic>{
       'order': instance.order,
       'activityId': instance.activityId,
+      'placeId': instance.placeId,
       'name': instance.name,
       'type': instance.type,
       'coordinates': instance.coordinates?.toJson(),
@@ -83,6 +85,7 @@ _MapUnlocatableDto _$MapUnlocatableDtoFromJson(Map<String, dynamic> json) =>
     _MapUnlocatableDto(
       order: (json['order'] as num).toInt(),
       activityId: json['activityId'] as String,
+      placeId: json['placeId'] as String?,
       name: json['name'] as String,
       type: json['type'] as String?,
     );
@@ -91,6 +94,7 @@ Map<String, dynamic> _$MapUnlocatableDtoToJson(_MapUnlocatableDto instance) =>
     <String, dynamic>{
       'order': instance.order,
       'activityId': instance.activityId,
+      'placeId': instance.placeId,
       'name': instance.name,
       'type': instance.type,
     };

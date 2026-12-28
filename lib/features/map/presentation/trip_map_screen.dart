@@ -10,10 +10,13 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/map/app_map.dart';
 import '../../../core/result/failure.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/state_view.dart';
 import '../domain/trip_map.dart';
 import '../state/trip_map_controller.dart';
+import '../state/trip_map_photos_controller.dart';
+import 'trip_map_photo_strip.dart';
 import 'trip_map_sheet.dart';
 
 /// Mã lỗi của chuyến hoặc lịch không còn: báo `messageVi` rồi đóng màn (TASK-086 §7).
@@ -26,6 +29,9 @@ const double _gap = AppSpace.s2;
 
 /// Chỗ chừa phía trên ghim đang chọn cho thẻ nổi (TASK-143 FR-T143-6).
 const double _calloutRoom = 70;
+
+/// Vùng bản đồ còn thấy tối thiểu để được thêm dải ảnh: đủ một ghim và thẻ nổi (TASK-145 FR-T145-4).
+const double _minMapHeight = 160;
 
 /// RD-56 · Bản đồ chuyến đi (FR-ATP-40, 41). Đọc lịch đã lưu trên máy chủ; mọi quy tắc nhà cung cấp bản đồ ở TASK-031.
 class TripMapScreen extends ConsumerStatefulWidget {
@@ -72,6 +78,12 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
   int _pagerEpoch = 0;
 
   MapInsets _insets = MapInsets.zero;
+
+  /// Vùng thấy rõ: thấp hơn mép trên thêm chỗ của thẻ nổi, nở theo cỡ chữ như thẻ.
+  MapInsets get _clearInsets {
+    final textScale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
+    return MapInsets(top: _insets.top + _calloutRoom * textScale, bottom: _insets.bottom);
+  }
 
   @override
   void dispose() {
@@ -174,8 +186,13 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final changed = _selectedId != id;
     setState(() => _selectedId = id);
     final pages = _pages;
-    if (jump && pages != null && pages.hasClients && pages.page?.round() != index) pages.jumpToPage(index);
-    if (changed) unawaited(_ensureVisible(view.entries[index].stop));
+    // So vị trí thật, không làm tròn: tấm đang trượt dở sang nơi khác thì vẫn phải kéo về nơi vừa chạm.
+    if (jump && pages != null && pages.hasClients && pages.page != index) _goToPage(pages, index);
+    if (!changed) return;
+    // Sau khung hình: nơi mới có thể có dải ảnh, `_insets` lúc đó mới đúng.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _selectedId == id) unawaited(_ensureVisible(view.entries[index].stop));
+    });
   }
 
   void _step(int delta) {
@@ -183,10 +200,16 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final pages = _pages;
     if (view == null || pages == null || !pages.hasClients) return;
     final target = (view.index + delta).clamp(0, view.entries.length - 1);
-    if (MediaQuery.disableAnimationsOf(context)) {
+    _goToPage(pages, target);
+  }
+
+  /// Trượt tới nơi liền kề. Nơi cách xa thì nhảy thẳng: trượt qua các trang giữa sẽ chọn lần lượt từng nơi.
+  void _goToPage(PageController pages, int target) {
+    final distance = ((pages.page ?? target.toDouble()) - target).abs();
+    if (distance > 1 || MediaQuery.disableAnimationsOf(context)) {
       pages.jumpToPage(target);
     } else {
-      unawaited(pages.animateToPage(target, duration: const Duration(milliseconds: 250), curve: Curves.easeOut));
+      unawaited(pages.animateToPage(target, duration: AppMotion.base, curve: AppMotion.easeStandard));
     }
   }
 
@@ -209,16 +232,20 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final view = _view(_data);
     if (map == null || view == null || !_needFit) return;
     _needFit = false;
+    unawaited(_fitAll(map, view));
+  }
+
+  /// Canh mọi ghim vào khung, chừa sẵn chỗ cho thẻ nổi để không phải dời bản đồ lần nữa sau khi canh.
+  Future<void> _fitAll(AppMapController map, _View view) async {
     final points = _positions(view);
-    if (points.isNotEmpty) unawaited(map.fitAll(points, _insets));
+    if (points.isNotEmpty) await map.fitAll(points, _clearInsets);
   }
 
   void _fitAllNow() {
     final map = _map;
     final view = _view(_data);
     if (map == null || view == null) return;
-    final points = _positions(view);
-    if (points.isNotEmpty) unawaited(map.fitAll(points, _insets));
+    unawaited(_fitAll(map, view));
   }
 
   List<MapLatLng> _positions(_View view) => [
@@ -232,7 +259,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final position = stop.position;
     if (map == null || position == null) return;
     // Vùng thấy rõ thấp hơn mép trên thêm chỗ của thẻ nổi, nên ghim sát hàng ngày cũng được lướt xuống.
-    final insets = MapInsets(top: _insets.top + _calloutRoom, bottom: _insets.bottom);
+    final insets = _clearInsets;
     if (await map.isVisible(position, insets)) return;
     if (!mounted || _map != map) return;
     await map.ensureVisible(position, insets);
@@ -277,11 +304,22 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
 
     final noLocatable = view != null && view.entries.isNotEmpty && view.entries.every((e) => !e.stop.hasPosition);
-    final pagerHeight = tripMapPagerHeight(context, noLocatable: noLocatable);
+    final baseHeight = tripMapPagerHeight(context, noLocatable: noLocatable);
+    final topSpace = topInset + _gap + _barHeight + (view == null ? 0 : _gap + _tabsHeight) + _gap;
+    final photosFit =
+        MediaQuery.sizeOf(context).height - topSpace - baseHeight - tripMapPhotoStripHeight - bottomSafe >= _minMapHeight;
+    final placeId = view == null || view.entries.isEmpty ? null : view.entries[view.index].stop.placeId;
+    // Chừa chỗ từ lúc đang tải, để khi ảnh về tấm dưới và bản đồ không đổi nữa.
+    final photos = photosFit && placeId != null ? ref.watch(tripMapPhotosProvider(placeId)) : null;
+    final hasStrip = photos != null && !photos.hasError && (photos.value?.isNotEmpty ?? true);
+    final pagerHeight = tripMapPagerHeight(
+      context,
+      noLocatable: noLocatable,
+      stripHeight: hasStrip ? tripMapPhotoStripHeight : 0,
+    );
     // Trạng thái lỗi, mất mạng có linh vật, câu và nút: cần cao hơn thẻ để nút "Thử lại" nằm trong tấm.
     final stateHeight = pagerHeight < 380 ? 380.0 : pagerHeight;
     final sheetHeight = view != null && view.entries.isNotEmpty ? pagerHeight : stateHeight;
-    final topSpace = topInset + _gap + _barHeight + (view == null ? 0 : _gap + _tabsHeight) + _gap;
     _insets = MapInsets(top: topSpace, bottom: sheetHeight + bottomSafe);
 
     final selectedId = view == null || view.entries.isEmpty ? null : view.entries[view.index].stop.activityId;
@@ -326,13 +364,16 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
           ),
           Positioned(
             top: topInset + _gap,
-            left: AppSpace.s2,
-            right: AppSpace.s2,
+            left: 0,
+            right: 0,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _TopBar(title: widget.title, onFitAll: view == null ? null : _fitAllNow),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
+                  child: _TopBar(title: widget.title, onFitAll: view == null ? null : _fitAllNow),
+                ),
                 if (data != null && _resolved) ...[
                   const SizedBox(height: _gap),
                   _DayTabs(
@@ -353,7 +394,9 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
             child: TripMapSheet(
               key: const ValueKey('trip-map-sheet'),
               height: sheetHeight,
-              child: _sheetBody(context, async, view, noLocatable, l10n.mapDayEmpty),
+              // Chỉ co giãn khi đang hiện thẻ nơi: màn báo lỗi cần đủ chỗ ngay từ khung hình đầu.
+              animate: view != null && view.entries.isNotEmpty,
+              child: _sheetBody(context, async, view, noLocatable, photosFit, l10n.mapDayEmpty),
             ),
           ),
         ],
@@ -361,7 +404,14 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     );
   }
 
-  Widget _sheetBody(BuildContext context, AsyncValue<TripMap> async, _View? view, bool noLocatable, String emptyText) {
+  Widget _sheetBody(
+    BuildContext context,
+    AsyncValue<TripMap> async,
+    _View? view,
+    bool noLocatable,
+    bool photosFit,
+    String emptyText,
+  ) {
     if (view == null) {
       return switch (async) {
         AsyncError(:final error) => StateView.failure(error, onRetry: _retry),
@@ -377,6 +427,7 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
       controller: pages,
       allDays: view.all,
       noLocatable: noLocatable,
+      photosFit: photosFit,
       onPage: (i) => _select(view.entries[i].stop.activityId),
       onPrevious: view.index > 0 ? () => _step(-1) : null,
       onNext: view.index < view.entries.length - 1 ? () => _step(1) : null,
@@ -515,6 +566,7 @@ class _DayTabsState extends State<_DayTabs> {
       height: _tabsHeight,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
         child: Row(
           children: [
             _Tab(key: _keys[0], label: l10n.mapTabAll, selected: widget.all, onTap: widget.onAll),
@@ -546,11 +598,16 @@ class _Tab extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
-        color: selected ? AppColors.primary : AppColors.surface,
-        elevation: AppElevation.card,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        clipBehavior: Clip.antiAlias,
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: selected ? AppColors.primary : AppColors.surface),
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : AppMotion.fast,
+        builder: (context, color, child) => Material(
+          color: color,
+          elevation: AppElevation.card,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        ),
         child: InkWell(
           onTap: onTap,
           child: ConstrainedBox(

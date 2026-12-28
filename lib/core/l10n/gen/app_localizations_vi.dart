@@ -1597,6 +1597,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mapUnlocatable => 'Không định vị được trên bản đồ';
 
   @override
+  String mapPhotoSemantics(int index, int total, String name) {
+    return 'Ảnh $index trong $total của $name';
+  }
+
+  @override
+  String get mapPhotosLoading => 'Đang tải ảnh';
+
+  @override
   String get mapOpenDetail => 'Xem chi tiết';
 
   @override

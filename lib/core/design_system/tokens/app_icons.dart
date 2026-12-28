@@ -58,6 +58,9 @@ abstract final class AppIcons {
 
   /// "Chỉ đường" ở tấm dưới bản đồ (TASK-143).
   static const IconData navigationArrow = IconData(0xeade, fontFamily: _regular);
+
+  /// Ô ảnh không tải được ở dải ảnh của bản đồ (TASK-145).
+  static const IconData image = IconData(0xe2ca, fontFamily: _regular);
   static const IconData caretRight = IconData(0xe13a, fontFamily: _regular);
   static const IconData star = IconData(0xe46a, fontFamily: _regular);
   static const IconData filmSlate = IconData(0xe8c2, fontFamily: _regular);

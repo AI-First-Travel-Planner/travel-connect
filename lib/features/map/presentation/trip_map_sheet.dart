@@ -6,9 +6,11 @@ import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/gen/app_localizations.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../domain/trip_map.dart';
+import 'trip_map_photo_strip.dart';
 
 /// Một nơi đang xem kèm ngày của nó: ở "Tất cả", dãy nơi trải qua nhiều ngày.
 class TripMapEntry {
@@ -28,21 +30,25 @@ double _buttonRowHeight(BuildContext context) {
   return AppSpace.s3 + (button < 56 ? 56 : button);
 }
 
+/// Phần chữ của thẻ ở cỡ chữ 100%: tên hai dòng (54), ngày, đánh giá, địa chỉ (60).
+const double _cardTextHeight = 114;
+
 /// Chiều cao một thẻ nơi, nở theo cỡ chữ hệ thống để chữ 130% không vỡ thẻ (rule 04).
 double tripMapCardHeight(BuildContext context) {
   final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-  return 112 * scale.clamp(1.0, 2.0) + _buttonRowHeight(context);
+  return _cardTextHeight * scale.clamp(1.0, 2.0) + _buttonRowHeight(context);
 }
 
 /// Dải báo "không nơi nào định vị được" phía trên hàng đầu; nở theo cỡ chữ như thẻ.
 double tripMapBannerHeight(BuildContext context) =>
     56 * (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
 
-/// Chiều cao cả tấm khi hiện thẻ một nơi.
-double tripMapPagerHeight(BuildContext context, {required bool noLocatable}) =>
+/// Chiều cao cả tấm khi hiện thẻ một nơi. [stripHeight]: chỗ của dải ảnh, 0 khi nơi đang chọn không có dải ảnh.
+double tripMapPagerHeight(BuildContext context, {required bool noLocatable, double stripHeight = 0}) =>
     (noLocatable ? tripMapBannerHeight(context) : 0) +
     tripMapSheetHeaderHeight +
     tripMapCardHeight(context) +
+    stripHeight +
     AppSpace.s3;
 
 /// "Ngày {n} · {thứ, ngày}": dòng ngày của thẻ ở tấm dưới và của thẻ nổi trên ghim.
@@ -70,9 +76,12 @@ const double tripMapSheetHeaderHeight = 48;
 
 /// Khung tấm dưới: nền bo góc trên, đổ bóng nhẹ. Nội dung do màn quyết định theo trạng thái.
 class TripMapSheet extends StatelessWidget {
-  const TripMapSheet({super.key, required this.height, required this.child});
+  const TripMapSheet({super.key, required this.height, required this.child, this.animate = false});
 
   final double height;
+
+  /// Đổi [height] thì co giãn dần thay vì đổi ngay.
+  final bool animate;
   final Widget child;
 
   @override
@@ -84,7 +93,12 @@ class TripMapSheet extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
         top: false,
-        child: SizedBox(height: height, child: child),
+        child: AnimatedContainer(
+          duration: animate && !MediaQuery.disableAnimationsOf(context) ? AppMotion.base : Duration.zero,
+          curve: AppMotion.easeStandard,
+          height: height,
+          child: child,
+        ),
       ),
     );
   }
@@ -99,6 +113,7 @@ class TripMapStopPager extends StatelessWidget {
     required this.controller,
     required this.allDays,
     required this.noLocatable,
+    required this.photosFit,
     required this.onPage,
     required this.onPrevious,
     required this.onNext,
@@ -114,6 +129,9 @@ class TripMapStopPager extends StatelessWidget {
 
   /// Không nơi nào đang xem có toạ độ.
   final bool noLocatable;
+
+  /// Màn đủ cao để thêm dải ảnh. Không đủ thì không vẽ và không gọi mạng.
+  final bool photosFit;
   final ValueChanged<int> onPage;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
@@ -189,33 +207,41 @@ class TripMapStopPager extends StatelessWidget {
               entry: entries[i],
               position: i + 1,
               allDays: allDays,
+              active: i == index,
+              photosFit: photosFit,
             ),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, 0),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, AppSpace.s3),
           // Hai nút cao bằng nhau dù nhãn một nút xuống dòng còn nút kia không.
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: AppButton(
-                    label: l10n.mapOpenDetail,
-                    variant: AppButtonVariant.secondary,
-                    icon: AppIcons.arrowSquareOut,
-                    block: true,
-                    onPressed: onDetail,
+                  child: _PressScale(
+                    enabled: true,
+                    child: AppButton(
+                      label: l10n.mapOpenDetail,
+                      variant: AppButtonVariant.secondary,
+                      icon: AppIcons.arrowSquareOut,
+                      block: true,
+                      onPressed: onDetail,
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpace.s3),
                 Expanded(
-                  child: AppButton(
-                    label: l10n.mapDirections,
-                    variant: AppButtonVariant.secondary,
-                    icon: AppIcons.navigationArrow,
-                    block: true,
-                    onPressed: current.stop.hasPosition ? onDirections : null,
+                  child: _PressScale(
+                    enabled: current.stop.hasPosition && onDirections != null,
+                    child: AppButton(
+                      label: l10n.mapDirections,
+                      variant: AppButtonVariant.secondary,
+                      icon: AppIcons.navigationArrow,
+                      block: true,
+                      onPressed: current.stop.hasPosition ? onDirections : null,
+                    ),
                   ),
                 ),
               ],
@@ -227,12 +253,56 @@ class TripMapStopPager extends StatelessWidget {
   }
 }
 
+/// Nút thu nhẹ còn 97% khi đang nhấn. Chỉ nghe con trỏ, không giành thao tác chạm của nút.
+class _PressScale extends StatefulWidget {
+  const _PressScale({required this.enabled, required this.child});
+
+  final bool enabled;
+  final Widget child;
+
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale> {
+  bool _down = false;
+
+  void _set(bool down) {
+    if (_down != down) setState(() => _down = down);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _down && widget.enabled && !reduce ? 0.97 : 1,
+        duration: reduce ? Duration.zero : AppMotion.fast,
+        curve: AppMotion.easeStandard,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class _StopCard extends StatelessWidget {
-  const _StopCard({super.key, required this.entry, required this.position, required this.allDays});
+  const _StopCard({
+    super.key,
+    required this.entry,
+    required this.position,
+    required this.allDays,
+    required this.active,
+    required this.photosFit,
+  });
 
   final TripMapEntry entry;
   final int position;
   final bool allDays;
+  final bool active;
+  final bool photosFit;
 
   @override
   Widget build(BuildContext context) {
@@ -245,47 +315,68 @@ class _StopCard extends StatelessWidget {
       if (stop.startTime != null) stop.startTime!,
     ].join(' · ');
     final label = allDays ? '${day.dayNumber}·${stop.order}' : '${stop.order}';
+    final placeId = stop.placeId;
+    final hasStrip = photosFit && placeId != null;
+    final textScale = (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(1.0, 2.0);
     return Semantics(
       container: true,
       label: l10n.mapStopSemantics(position, day.dayNumber, stop.name),
       child: SingleChildScrollView(
         physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ExcludeSemantics(
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 32),
-                height: 32,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.md)),
-                child: Text(label, style: AppTypography.label.copyWith(color: AppColors.onPrimary)),
+            ConstrainedBox(
+              // Có dải ảnh thì chừa sẵn chỗ chữ, để khoảng trống chia đều trên và dưới ảnh khi tên chỉ một dòng.
+              constraints: BoxConstraints(minHeight: hasStrip ? _cardTextHeight * textScale - AppSpace.s3 : 0),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ExcludeSemantics(
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 32),
+                        height: 32,
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.md)),
+                        child: Text(label, style: AppTypography.label.copyWith(color: AppColors.onPrimary)),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.s3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            stop.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary),
+                          ),
+                          Text(dayLine, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                          Text(_ratingLine(l10n, stop), style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+                          Text(
+                            stop.hasPosition ? tripMapCardAddress(stop.address, l10n.placeDetailAddressUnknown) : l10n.mapUnlocatable,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodySm.copyWith(color: AppColors.textMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(width: AppSpace.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    stop.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.titleSm.copyWith(color: AppColors.textPrimary),
-                  ),
-                  Text(dayLine, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                  Text(_ratingLine(l10n, stop), style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
-                  Text(
-                    stop.hasPosition ? tripMapCardAddress(stop.address, l10n.placeDetailAddressUnknown) : l10n.mapUnlocatable,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodySm.copyWith(color: AppColors.textMuted),
-                  ),
-                ],
+            if (hasStrip)
+              TripMapPhotoStrip(
+                key: ValueKey('trip-map-photos-$placeId'),
+                placeId: placeId,
+                placeName: stop.name,
+                active: active,
               ),
-            ),
           ],
         ),
       ),
