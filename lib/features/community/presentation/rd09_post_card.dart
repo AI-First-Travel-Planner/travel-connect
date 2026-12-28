@@ -23,6 +23,7 @@ class Rd09PostCard extends StatelessWidget {
     required this.onSave,
     required this.onPlace,
     required this.onMore,
+    required this.onAuthor,
   });
 
   final Rd09Post post;
@@ -36,6 +37,7 @@ class Rd09PostCard extends StatelessWidget {
   final VoidCallback onSave;
   final VoidCallback onPlace;
   final VoidCallback onMore;
+  final VoidCallback onAuthor;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -47,14 +49,23 @@ class Rd09PostCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s1, AppSpace.s2),
               child: Row(
                 children: [
-                  Rd09Style.avatar(post.author),
+                  Semantics(
+                    button: true,
+                    label: post.author.name,
+                    onTap: onAuthor,
+                    child: GestureDetector(
+                      onTap: onAuthor,
+                      behavior: HitTestBehavior.opaque,
+                      child: Rd09Style.avatar(post.author),
+                    ),
+                  ),
                   const SizedBox(width: AppSpace.s2),
                   Expanded(
                     child: Semantics(
                       button: true,
-                      onTap: onPlace,
+                      onTap: onAuthor,
                       child: GestureDetector(
-                        onTap: onPlace,
+                        onTap: onAuthor,
                         behavior: HitTestBehavior.opaque,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

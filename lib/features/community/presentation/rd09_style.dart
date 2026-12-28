@@ -38,7 +38,12 @@ abstract final class Rd09Style {
       alignment: Alignment.center,
       child: Text(
         author.initials,
-        style: (size <= 34 ? AppTypography.captionSm : AppTypography.bodyMd).copyWith(
+        style: (size <= 34
+                ? AppTypography.captionSm
+                : size >= 90
+                    ? AppTypography.headline
+                    : AppTypography.bodyMd)
+            .copyWith(
           color: toneForeground(author.tone),
           fontWeight: FontWeight.w700,
         ),

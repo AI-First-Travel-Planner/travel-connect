@@ -9,6 +9,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../data/rd09_data.dart';
 import '../data/rd10_data.dart';
+import 'rd08_profile_screen.dart';
 import 'rd09_comments_sheet.dart';
 import 'rd09_post_card.dart';
 import 'rd10_shared_trip_screen.dart';
@@ -30,6 +31,11 @@ class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _openAuthor(String name) {
+    if (name == Rd09Data.me.name) return;
+    Rd08Flow.open(context: context, name: name, onChanged: _refresh);
   }
 
   void _refresh() => setState(() {});
@@ -213,6 +219,7 @@ class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
                           },
                           onPlace: () => Rd09Flow.openPost(context: context, postId: post.id, onChanged: _refresh),
                           onMore: () => Rd09Flow.openPostMenu(context: context, post: post, onChanged: _refresh),
+                          onAuthor: () => _openAuthor(post.author.name),
                         );
                       },
                     ),

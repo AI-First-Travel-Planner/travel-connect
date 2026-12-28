@@ -8,9 +8,11 @@ import '../../../core/l10n/strings.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_mascot.dart';
+import '../data/rd08_data.dart';
 import '../data/rd09_data.dart';
 import 'rd09_sheets.dart' show Rd09AddTripSheet, Rd09SendSheet;
 
+import 'rd08_profile_screen.dart';
 import 'rd09_comment_list.dart';
 import 'rd09_post_screen.dart';
 import 'rd09_style.dart';
@@ -186,6 +188,12 @@ class _Rd09CommentsSheetState extends State<Rd09CommentsSheet> {
                       padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s2, AppSpace.s4),
                       child: Rd09CommentList(
                         comments: comments,
+                        onAuthor: (name) {
+                          if (name == Rd09Data.me.name) return;
+                          final navigator = Navigator.of(context);
+                          navigator.pop();
+                          Rd08Flow.open(context: navigator.context, name: name, onChanged: widget.onChanged);
+                        },
                         onReply: _reply,
                         onDelete: _delete,
                         onReport: widget.onReport,
@@ -411,10 +419,12 @@ abstract final class Rd09Flow {
                 },
               ),
               _menuRow(
-                icon: Icons.person_remove_outlined,
-                label: L10n.rd09HideAuthor(post.author.name),
+                icon: Rd08Data.isMuted(post.author.name) ? Icons.visibility_outlined : Icons.person_remove_outlined,
+                label: Rd08Data.isMuted(post.author.name)
+                    ? L10n.rd08ShowPosts(post.author.name)
+                    : L10n.rd09HideAuthor(post.author.name),
                 onTap: () {
-                  Rd09Data.mutedAuthors.add(post.author.name);
+                  Rd08Data.setMuted(post.author.name, muted: !Rd08Data.isMuted(post.author.name));
                   Navigator.pop(ctx);
                   onChanged();
                 },

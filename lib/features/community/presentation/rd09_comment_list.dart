@@ -17,6 +17,7 @@ class Rd09CommentList extends StatelessWidget {
     required this.onDelete,
     required this.onReport,
     required this.onLike,
+    required this.onAuthor,
   });
 
   final List<Rd09Comment> comments;
@@ -24,12 +25,21 @@ class Rd09CommentList extends StatelessWidget {
   final ValueChanged<Rd09Comment> onDelete;
   final ValueChanged<Rd09Comment> onReport;
   final ValueChanged<Rd09Comment> onLike;
+  final ValueChanged<String> onAuthor;
 
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final c in comments) _CommentItem(comment: c, onReply: onReply, onDelete: onDelete, onReport: onReport, onLike: onLike),
+          for (final c in comments)
+            _CommentItem(
+              comment: c,
+              onReply: onReply,
+              onDelete: onDelete,
+              onReport: onReport,
+              onLike: onLike,
+              onAuthor: onAuthor,
+            ),
         ],
       );
 }
@@ -41,6 +51,7 @@ class _CommentItem extends StatelessWidget {
     required this.onDelete,
     required this.onReport,
     required this.onLike,
+    required this.onAuthor,
   });
 
   final Rd09Comment comment;
@@ -48,6 +59,7 @@ class _CommentItem extends StatelessWidget {
   final ValueChanged<Rd09Comment> onDelete;
   final ValueChanged<Rd09Comment> onReport;
   final ValueChanged<Rd09Comment> onLike;
+  final ValueChanged<String> onAuthor;
 
   @override
   Widget build(BuildContext context) {
@@ -60,30 +72,35 @@ class _CommentItem extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Rd09Style.avatar(comment.author, size: isReply ? 32 : 44, isMe: comment.mine),
+          Semantics(
+            button: true,
+            label: comment.author.name,
+            onTap: () => onAuthor(comment.author.name),
+            child: GestureDetector(
+              onTap: () => onAuthor(comment.author.name),
+              behavior: HitTestBehavior.opaque,
+              child: Rd09Style.avatar(comment.author, size: isReply ? 32 : 44, isMe: comment.mine),
+            ),
+          ),
           const SizedBox(width: AppSpace.s3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        comment.author.name,
-                        style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpace.s2),
-                    Text(
-                      comment.at,
-                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                Semantics(
+                  button: true,
+                  label: comment.author.name,
+                  onTap: () => onAuthor(comment.author.name),
+                  child: GestureDetector(
+                    onTap: () => onAuthor(comment.author.name),
+                    behavior: HitTestBehavior.opaque,
+                    child: Text(
+                      comment.author.name,
+                      style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(

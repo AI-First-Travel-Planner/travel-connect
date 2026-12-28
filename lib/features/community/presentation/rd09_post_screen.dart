@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_state.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
@@ -8,7 +9,9 @@ import '../../../core/l10n/strings.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/place_image.dart';
+import '../data/rd08_data.dart';
 import '../data/rd09_data.dart';
+import 'rd08_profile_screen.dart';
 import 'rd09_comment_list.dart';
 import 'rd09_comments_sheet.dart';
 import 'rd09_style.dart';
@@ -57,6 +60,19 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
     widget.onChanged();
   }
 
+  void _openAuthor(String name) {
+    if (name == Rd09Data.me.name) return;
+    Rd08Flow.open(context: context, name: name, onChanged: _refresh);
+  }
+
+  void _syncFollow(String name) {
+    final next = !Rd08Data.isFollowing(name);
+    Rd08Data.setFollowing(name, next);
+    final app = AppScope.read(context);
+    if (app.me.following.contains(name) != next) app.toggleFollow(name);
+    _refresh();
+  }
+
   void _scrollToComments() {
     final context = _commentsKey.currentContext;
     if (context != null) {
@@ -91,7 +107,7 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
     final comments = Rd09Data.commentsOf(widget.postId);
     final liked = Rd09Data.postLiked.contains(post.id);
     final saved = Rd09Data.saved.contains(post.id);
-    final following = Rd09Data.following.contains(post.author.name);
+    final following = Rd08Data.isFollowing(post.author.name);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Stack(
@@ -226,35 +242,45 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
                                   height: 76,
                                   child: Row(
                                     children: [
-                                      Rd09Style.avatar(post.author),
-                                      const SizedBox(width: AppSpace.s3),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              post.author.name,
-                                              style: AppTypography.body.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            Text(
-                                              post.when,
-                                              style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ],
+                                      Semantics(
+                                        button: true,
+                                        label: post.author.name,
+                                        onTap: () => _openAuthor(post.author.name),
+                                        child: GestureDetector(
+                                          onTap: () => _openAuthor(post.author.name),
+                                          behavior: HitTestBehavior.opaque,
+                                          child: Row(
+                                            children: [
+                                              Rd09Style.avatar(post.author),
+                                              const SizedBox(width: AppSpace.s3),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                      post.author.name,
+                                                      style: AppTypography.body.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                    Text(
+                                                      post.when,
+                                                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                                                      maxLines: 1,
+                                                      overflow: TextOverflow.ellipsis,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                       AppButton(
                                         label: following ? L10n.rd09Following : L10n.rd09Follow,
                                         variant: AppButtonVariant.tonal,
-                                        onPressed: () {
-                                          if (!Rd09Data.following.remove(post.author.name)) Rd09Data.following.add(post.author.name);
-                                          _refresh();
-                                        },
+                                        onPressed: () => _syncFollow(post.author.name),
                                       ),
                                     ],
                                   ),
@@ -347,6 +373,7 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
                                 padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s2, AppSpace.s4),
                                 child: Rd09CommentList(
                                   comments: comments,
+                                  onAuthor: _openAuthor,
                                   onReply: (c) {
                                     final d = Rd09Data.draftOf(post.id);
                                     Rd09Data.setDraft(

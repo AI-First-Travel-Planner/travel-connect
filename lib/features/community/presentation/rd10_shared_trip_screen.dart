@@ -16,9 +16,11 @@ import '../../itinerary/presentation/rd56/rd56_screen.dart';
 import '../../itinerary/presentation/stop_detail_screen.dart';
 import '../../trips/data/rd14_data.dart';
 import '../../trips/presentation/rd14_sheets.dart';
+import '../data/rd08_data.dart';
 import '../data/rd09_data.dart';
 import '../data/rd10_data.dart';
 import '../data/rd10_logic.dart';
+import 'rd08_profile_screen.dart';
 import 'rd09_comment_list.dart';
 import 'rd09_style.dart';
 import 'rd10_compact_view.dart';
@@ -278,7 +280,7 @@ class _Rd10SharedTripScreenState extends State<Rd10SharedTripScreen> {
     final author = ctx.author;
     final id = ctx.id;
     if (all) {
-      Rd10Data.hideAuthor(author, undo: false);
+      Rd08Data.setMuted(author, muted: true);
     } else {
       Rd10Data.hideTrip(id, undo: false);
     }
@@ -291,7 +293,7 @@ class _Rd10SharedTripScreenState extends State<Rd10SharedTripScreen> {
           label: L10n.undo,
           onPressed: () {
             if (all) {
-              Rd10Data.hideAuthor(author, undo: true);
+              Rd08Data.setMuted(author, muted: false);
             } else {
               Rd10Data.hideTrip(id, undo: true);
             }
@@ -382,11 +384,16 @@ class _Rd10SharedTripScreenState extends State<Rd10SharedTripScreen> {
 
   void _follow(Rd10Context ctx) {
     final name = ctx.author;
-    if (!Rd10Data.following.remove(name)) Rd10Data.following.add(name);
-    if (!Rd09Data.following.remove(name)) Rd09Data.following.add(name);
+    final next = !Rd08Data.isFollowing(name);
+    Rd08Data.setFollowing(name, next);
     final app = AppScope.read(context);
-    app.toggleFollow(name);
+    if (app.me.following.contains(name) != next) app.toggleFollow(name);
     _refresh();
+  }
+
+  void _openAuthor(String name) {
+    if (name == Rd09Data.me.name) return;
+    Rd08Flow.open(context: context, name: name, onChanged: _refresh);
   }
 
   void _share(Rd10Context ctx, BuildContext context) {
@@ -457,7 +464,7 @@ class _Rd10SharedTripScreenState extends State<Rd10SharedTripScreen> {
     final comments = _commentsOf(ctx.id);
     final liked = Rd10Data.liked.contains(ctx.id);
     final saved = Rd10Data.saved.contains(ctx.id);
-    final following = Rd10Data.following.contains(ctx.author);
+    final following = Rd08Data.isFollowing(ctx.author);
     final translated = Rd10Data.translated.contains(ctx.id);
     final own = ctx.mineTrip != null;
     final pageCount = _pageCount;
@@ -607,7 +614,7 @@ class _Rd10SharedTripScreenState extends State<Rd10SharedTripScreen> {
                                           child: Material(
                                             color: AppOverlay.transparent,
                                             child: InkWell(
-                                              onTap: () {},
+                                              onTap: () => _openAuthor(ctx.author),
                                               child: Row(
                                                 children: [
                                                   Rd09Style.avatar(
@@ -862,6 +869,7 @@ class _Rd10SharedTripScreenState extends State<Rd10SharedTripScreen> {
                           padding: const EdgeInsets.fromLTRB(AppSpace.s5, 0, AppSpace.s2, AppSpace.s4),
                           child: Rd09CommentList(
                             comments: comments,
+                            onAuthor: _openAuthor,
                             onReply: (c) {
                               final d = Rd09Data.draftOf(ctx.id);
                               Rd09Data.setDraft(
