@@ -64,14 +64,18 @@ Ghi nhận: Sang chốt "ok sửa hết rồi push lại, chạy reviewer lần 
 
 Review lần hai: #199 trên `c9fd0c2` REQUEST CHANGES, không chặn (RD-60 làm trước thì lọt dòng gỡ `ACCESS_FINE_LOCATION`); #188 trên `86c55b2` APPROVE.
 
-Ghi nhận: Sang chốt "ok sửa hết rồi push lại, chạy reviewer lần ba" → sửa TASK-035 ở `80fa71c` (RD-60 làm trước thì TASK-035 vẫn mở FINE; cờ tắt thì `check()` trả `denied`; nút RD-47 không tự bật cờ; sửa chú thích manifest), chạy review lần ba #199. Không treo thêm luật.
+Ghi nhận: Sang chốt "ok sửa hết rồi push lại, chạy reviewer lần ba" → sửa TASK-035 ở `80fa71c` (RD-60 làm trước thì TASK-035 vẫn mở FINE; cờ tắt thì `check()` trả `denied`; nút RD-47 không tự bật cờ; dòng gỡ `ACCESS_BACKGROUND_LOCATION` chưa có trên main, thêm theo FR-T035-1, sửa chú thích `AndroidManifest.xml:8`), chạy review lần ba #199. Không treo thêm luật.
 
 Review lần ba: #199 trên `80fa71c` REQUEST CHANGES, không chặn: bỏ dòng gỡ `FINE`, `COARSE` làm đỏ TC-49 của TASK-031 (`test/android/vietmap_config_test.dart`, AC-25), chưa có căn cứ sửa expected (hard rule #3).
 
-Ghi nhận: Sang chốt "Sửa cả TASK-031" → #199 thêm ghi chú sửa 28/12 theo ADR-AP-04 vào AC-25, TC-49 của TASK-031 (căn cứ cho phiếu dùng vị trí sửa danh sách quyền gỡ ở TC-49); TASK-035 ghi việc sửa TC-49 theo từng trường hợp, dòng Trạng thái nói cả hai trường hợp (`89055a5`). Không treo thêm luật.
+Ghi nhận: Sang chọn "Sửa cả TASK-031 (Recommended)" → #199 thêm ghi chú sửa 28/12 theo ADR-AP-04 vào AC-25, TC-49 của TASK-031 (căn cứ cho phiếu dùng vị trí sửa danh sách quyền gỡ ở TC-49); TASK-035 ghi việc sửa TC-49 theo từng trường hợp, dòng Trạng thái nói cả hai trường hợp (`89055a5`). Không treo thêm luật.
+
+Review lần bốn #199 trên `89055a5`: APPROVE, ba mục nhỏ. Review lần ba #188 trên `bbfbc96`: REQUEST CHANGES, không chặn (mục 4 "Còn lại" chỉ nói một trường hợp).
+
+Ghi nhận: Sang chốt "ok sửa hết rồi push lại, chạy reviewer cho hai PR" → #199 `756435c`: `TASK-031.md` mục thay đổi, bảng truy vết dẫn về AC-25 sửa 28/12; #188: ADR-AP-04 Hệ quả thêm `vietmap_config_test.dart`, sửa journal. Không treo thêm luật.
 
 ## Còn lại
 1. ~~ADR-AP-04, ADR-E10, CR-018 merge, ghim `specs/`~~: xong 28/12 (mục "Sau merge").
 2. Bình xem CR-018 phần contract; sau đó PR sửa `rd-60-kham-pha.md`, `community-api.md` v0.1.4, `trip-api.md` v0.3, mở issue travel-backend.
 3. Phiếu triển khai cỡ L (`/task-write` → `/task-review`). Có thể làm bằng mock khi contract đã ghim (rule 09).
-4. PR travel-spec #199 (TASK-035 §11, TASK-031 AC-25, ADR-AP-04): chờ review lần bốn, merge; sau đó ghim `specs/`. Nhận TASK-035 trước RD-60 thì sửa phiếu theo §11, nâng cỡ L, chạy lại `/task-review`.
+4. PR travel-spec #199 (TASK-035 §11, TASK-031 AC-25, ADR-AP-04): chờ review, merge; sau đó ghim `specs/`. Nhận TASK-035 (trước hay sau RD-60 đều vậy) thì sửa phiếu theo §11, nâng cỡ L, chạy lại `/task-review`; RD-60 làm trước thì theo câu cuối khối §11 (TASK-035 vẫn mở `FINE`, sửa TC-49).
