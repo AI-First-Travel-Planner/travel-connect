@@ -7,7 +7,7 @@ export const SCREENS = [
   ["Lên lịch bằng AI","RD-01","Trang chủ","F-16, 40","part","Một phần","Chờ from-narrative (B-14)"],
   ["Lên lịch bằng AI","RD-31","Thông tin chuyến","F-17, 18, 23","ok","Có","—"],
   ["Lên lịch bằng AI","RD-61","AI đang lên lịch","F-19","ok","Có","—"],
-  ["Lên lịch bằng AI","RD-62","So sánh 3 phương án","F-20, 21, 22","ok","Có","F-22 chưa gửi được điều muốn đổi"],
+  ["Lên lịch bằng AI","RD-62","So sánh 3 phương án","F-20, 21, 22","ok","Có","F-22 chưa gửi được điều muốn đổi; tên theo nhịp đi TASK-156 (#191), ca staging chờ B-30"],
   ["Lên lịch bằng AI","RD-63","Lịch từng ngày","F-24, 25, 26, 27, 29","part","Một phần","TASK-088"],
   ["Lên lịch bằng AI","RD-64","Chi phí ước tính","F-33","ok","Một phần","Chi tiết từng khoản chờ B-18"],
   ["Lên lịch bằng AI","RD-65","Tối ưu lịch trình","F-34","ok","Một phần","Sắp lại điểm dừng xong (TASK-123); Gần hơn, Rẻ hơn chờ B-25"],
