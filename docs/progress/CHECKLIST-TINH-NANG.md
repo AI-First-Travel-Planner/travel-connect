@@ -166,7 +166,7 @@
 
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
-| RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; ẩn, báo cáo còn dữ liệu mẫu tới TASK-112; tab nơi đang ở chờ backend |
+| RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; ẩn, báo cáo còn dữ liệu mẫu tới TASK-112; tab nơi đang ở: TASK-160, 161 (không chờ backend), TASK-162 chờ B-29 |
 | RD-04 | Tìm | [x] | Một phần | UI trên dữ liệu mẫu ở dev, staging (TASK-125); prod mở màn chờ; chờ domain search |
 | RD-02 | Bản đồ khám phá | [ ] | — | Chưa có phiếu |
 | RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114; liên kết ngoài và bản đồ nhỏ đang ẩn (B-23) |
@@ -189,7 +189,7 @@
 | RD-73 | Hồ sơ du lịch | [x] | Đủ | TASK-014 |
 | RD-05 | Thông báo | [x] | Mẫu | Hiện thông báo mẫu, contract chưa có phần hộp thông báo |
 | RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; góp ý, ghi nhớ La Cà, tải chuyến offline chưa (B-19) |
-| RD-47 | Quyền riêng tư | [x] | Một phần | Người đã chặn, loại thông báo, chính sách nối; công tắc báo cáo lỗi chưa |
+| RD-47 | Quyền riêng tư | [x] | Một phần | Người đã chặn, loại thông báo, chính sách nối; công tắc báo cáo lỗi chưa; nút Cho phép vị trí, gỡ công tắc báo trễ nền: TASK-160 |
 | RD-74 | Xoá tài khoản | [x] | Đủ | `DELETE /account/me` qua `AuthRepository` |
 
 ### Tổng 41 màn

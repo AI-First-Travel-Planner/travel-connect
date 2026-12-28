@@ -23,6 +23,9 @@ Sau review lần một, hỏi thêm hai việc:
 
 Ghi nhận: Sang chốt cho TASK-160, 161 làm trước CR-018, treo câu "trước đó không thêm mã vị trí cho RD-60" của ADR-AP-04; production đợi TASK-162 hoặc TASK-035.
 
+Sau khi mở PR spec:
+- B-29: "thêm lại B-29"
+
 ## Luật bị treo
 
 - Hard rule #3, chỉ ở hai test kiểm công tắc nền: `test/privacy_delete_test.dart` ca "d: bật, tắt rồi bật lại vị trí" và `test/app/sign_out_test.dart` TC-03, các dòng `locationBackground`. Căn cứ là lời chốt gỡ công tắc ở trên (Type B do người quyết nói ra). TASK-160 §11 A2 ghi lại; giá trị kỳ vọng của `locationOn` giữ nguyên.
@@ -39,7 +42,7 @@ Ghi nhận: Sang chốt cho TASK-160, 161 làm trước CR-018, treo câu "trư�
   - `architecture.md` §6: TASK-160, 161 làm trước CR-018. `RELEASE-GOOGLE-PLAY.md`: khai vị trí từ bản có phiếu đầu tiên gửi toạ độ (TASK-162 hoặc TASK-035), TASK-160 chỉ xin quyền; bản có TASK-160, 161 chưa lên production trước TASK-162 hoặc 035 (`e0bcf08`).
 - `/task-review` hai lượt (review độc lập):
   - Lượt một: TASK-160, 161 NEEDS-FIX, TASK-162 BLOCKED (contract chưa ghim, đúng dự kiến). Đã sửa: nối cờ bằng `LocationConsentSync`, thêm TC, §12 thêm file test bị ảnh hưởng, Type B test TASK-090, provider family theo `LocalTripSource`, chữ snackbar vào design RD-47, dòng Data safety.
-  - Lượt hai: TASK-160 còn số dòng design RD-47, TASK-161 còn dòng 147 ở Type B, `architecture.md` lặp chữ. Đã sửa; chỉ sửa chữ, chưa review lại (như dòng Trạng thái của hai phiếu). TASK-162 vẫn BLOCKED chỉ vì CR-018.
+  - Lượt hai (không ra PASS): TASK-160 còn số dòng design RD-47, TASK-161 còn dòng 147 ở Type B, `architecture.md` lặp chữ. Đã sửa; chỉ sửa chữ, chưa review lại (như dòng Trạng thái của hai phiếu). TASK-162 vẫn BLOCKED chỉ vì CR-018.
 - travel-connect PR #199:
   - Ghim `specs/` `461adf0` → `49d136d`.
   - ADR-AP-04 dòng 3: phần RD-60 theo toạ độ chờ CR-018, TASK-160, 161 làm trước, production đợi TASK-162 hoặc 035.
@@ -48,5 +51,5 @@ Ghi nhận: Sang chốt cho TASK-160, 161 làm trước CR-018, treo câu "trư�
 
 ## Còn lại
 
-1. TASK-160 code được sau khi PR #199 merge; TASK-161 chạy sau TASK-160 (`blocks`).
+1. Chạy lại `/task-review` cho TASK-160, 161 tới PASS (cỡ L, rule 11), rồi TASK-160 code sau khi PR #199 merge; xếp lượt với TASK-035 (`file`: seam vị trí, manifest, `check-android.sh`); TASK-161 chạy sau TASK-160 (`blocks`).
 2. CR-018 ghim contract → sửa §5, §7 của TASK-162 theo bản ghim → chạy lại `/task-review` → đóng B-29 khi staging có hai route và TC-T162-7 đạt.
