@@ -25,7 +25,7 @@ export const SCREENS = [
   ["Chuyến đi","RD-14","Chia sẻ chuyến đi","F-48","part","Có","Riêng tư, Chỉ link, Người xem thấy gì xong (TASK-049); Công khai, đăng lên Khám phá ở TASK-050; prod ẩn hai mức tới khi đủ community-api §1.3"],
   ["Chuyến đi","RD-16","Xuất lịch trình","F-49, 50","na","—","PDF dựng trên máy; visa TASK-042"],
   ["Chuyến đi","RD-15","Nhìn lại chuyến đi","F-51","no","Có","Chờ bản đồ, package video"],
-  ["Khám phá, cộng đồng","RD-60","Khám phá","F-61, 59, 78","part","Có","Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối; ẩn, báo cáo TASK-112; tab nơi đang ở chờ B-29 (backend), ADR vị trí đã duyệt"],
+  ["Khám phá, cộng đồng","RD-60","Khám phá","F-61, 59, 78","part","Có","Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối; ẩn, báo cáo TASK-112; tab nơi đang ở: TASK-160, 161 (không chờ backend), TASK-162 chờ B-29"],
   ["Khám phá, cộng đồng","RD-04","Tìm","F-65","part","Chưa","UI trên dữ liệu mẫu ở dev, staging (TASK-125); prod mở màn chờ; nối khi có domain search"],
   ["Khám phá, cộng đồng","RD-02","Bản đồ khám phá","F-66","no","Chưa","UI trên dữ liệu mẫu (kế hoạch 27/12), cần bản đồ"],
   ["Khám phá, cộng đồng","RD-06","Chi tiết địa điểm","F-58, 59, 60, 75","ok","Có","Lưu địa điểm (nút +, thẻ nơi gần đó) đã nối (TASK-148); đánh giá chưa nối"],
@@ -43,7 +43,7 @@ export const SCREENS = [
   ["Tài khoản","RD-73","Hồ sơ du lịch","F-07","ok","Có","—"],
   ["Tài khoản","RD-05","Thông báo","F-76, 77","mock","Có","Viết phiếu nối hộp thông báo"],
   ["Tài khoản","RD-39","Cài đặt","F-09, 11, 12, 13, 15","part","Một phần","Góp ý chờ B-19"],
-  ["Tài khoản","RD-47","Quyền riêng tư","F-10, 71","part","Một phần","Công tắc báo cáo lỗi chờ Crashlytics"],
+  ["Tài khoản","RD-47","Quyền riêng tư","F-10, 71","part","Một phần","Công tắc báo cáo lỗi chờ Crashlytics; nút Cho phép vị trí, gỡ công tắc báo trễ nền: TASK-160"],
   ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Có","—"]
 ];
 
@@ -164,14 +164,14 @@ export const JOBS = [
   {"id":"J11","lane":"build","t":"Bản đồ chuyến đi","rd":"RD-56, 15","f":"F-35","task":"TASK-087","tst":"Đã viết phiếu","must":1,"rt":["GET routing/trips/{tripId}/itinerary/map"],"d":"Còn danh sách chặng và nơi không định vị được (TASK-087). Đã vào main: TASK-031, 086, 143, 145, 146, 147 (#184)."},
   {"id":"J14","lane":"ready","rank":22,"t":"Tải ảnh lên (lõi dùng chung)","rd":"RD-36, 50, 11","f":"F-87","task":"TASK-151","tst":"Đã viết phiếu","size":"L","rt":["POST media/uploads","POST media/uploads/{mediaId}/complete","GET media/{mediaId}","DELETE media/{mediaId}"],"d":"ADR-AP-03 (Sang chốt 28/12): image_picker + flutter_image_compress. Chỉ lõi, chưa màn nào gắn mediaId (staging chưa có). Đụng redactor với TASK-146."},
   {"id":"J15","lane":"ready","rank":21,"t":"Thông báo đẩy: đăng ký thiết bị, chạm mở, banner","rd":"RD-05","f":"F-77","task":"TASK-153, TASK-154, TASK-152","tst":"Đã viết phiếu","size":"L","rt":["PUT notification/devices/{deviceId}","DELETE notification/devices/{deviceId}"],"d":"ADR-E12 Accepted, ADR-AP-02 (Sang chốt 28/12). TASK-152 banner chờ CR-017 ký."},
-  {"id":"J26","lane":"build","t":"Tab nơi đang ở theo vị trí","rd":"RD-60","f":"F-61","task":"","tst":"Cần viết phiếu","size":"L","rt":["GET community/feed"],"d":"ADR-AP-04 vị trí đã duyệt 28/12 (geolocator, chung seam TASK-035). Chờ Backend tab=nearby và tên nơi (B-29). Tab đang ghi cố định Đà Nẵng."},
+  {"id":"J26","lane":"ready","rank":25,"t":"Tab nơi đang ở theo vị trí","rd":"RD-60, 47","f":"F-61, 10","task":"TASK-160, TASK-161, TASK-162","tst":"Đã viết phiếu","size":"L","rt":["GET community/feed","GET trip/trips","GET itinerary/trips/{tripId}/itinerary"],"d":"Chain 3 phiếu CH-160-noi-dang-o (Sang chốt 29/12): TASK-160 nền vị trí (geolocator, COARSE, nút Cho phép vị trí ở RD-47, gỡ công tắc nền); TASK-161 tab đầu theo chuyến đang đi, nút Bật vị trí; TASK-162 bảng tin theo toạ độ, chờ CR-018 ghim contract (B-29). Tab đang ghi cố định Đà Nẵng."},
   {"id":"J25","lane":"ready","rank":20,"t":"Quyền thông báo ở Cài đặt: dòng Đang tắt, hỏi quyền khi bật công tắc đầu","rd":"RD-39","f":"F-12","task":"TASK-155","tst":"Đã viết phiếu","size":"L","rt":["PATCH notification/settings","PUT notification/devices/{deviceId}"],"d":"AC-TK-12.2, 12.3. Sau TASK-153 (blocks). Sang chốt 28/12: giữ khối Bật thông báo, công tắc không khoá, bật công tắc đầu khi chưa từng xin thì hỏi quyền; Đang tắt khi quyền khác granted."},
   {"id":"J16","lane":"build","t":"Email liên hệ, số điện thoại","rd":"RD-71, 39","f":"","task":"","tst":"Chờ Sang quyết","rt":["PUT account/me/contact-email","DELETE account/me/contact-email","POST account/me/contact-email/verification","POST account/phone-registrations","POST account/sessions","POST account/phone-password-resets"],"d":"FEATURE-LIST chưa có mã F cho số điện thoại."}
 ];
 
 /** k: route · field · domain. b: mã BLOCKERS, iss: issue travel-backend. */
 export const WAIT = [
-  {"t":"Bảng tin tab=nearby theo toạ độ, distanceMeters, tên nơi đang ở","k":"route","rd":"RD-60","f":"F-61","b":"B-29","iss":"","d":"Chờ CR-018 và issue travel-backend. ADR-AP-04 vị trí đã duyệt."},
+  {"t":"Bảng tin tab=nearby theo toạ độ, distanceMeters, tên nơi đang ở","k":"route","rd":"RD-60","f":"F-61","b":"B-29","iss":"","d":"Chờ CR-018 và issue travel-backend. ADR-AP-04 vị trí đã duyệt. Chặn TASK-162."},
   {"t":"POST …/itinerary/activities","k":"route","rd":"RD-18","f":"F-30","b":"B-20","iss":"#117","d":"Thêm nơi tự nhập. App đã code (TASK-033), ca staging đỏ tới khi có route."},
   {"t":"POST trip/trips/from-narrative","k":"route","rd":"RD-01","f":"F-16","b":"B-14","iss":"#116","d":"Kể một câu rồi lên lịch (Must)."},
   {"t":"Field note, budgetVnd, backup, kind của hoạt động","k":"field","rd":"RD-57","f":"F-25, 28","b":"B-13","iss":"#114","d":"Và route ghi các field này. Đổi giờ, ngày, xoá, cố định đã nối."},

@@ -6,6 +6,7 @@
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
 | B-32 | DEC | 28/12 | Menu nút giữa có ba mục "Sắp có" chưa có màn: Check-in (RD-50), Thêm chi tiêu (RD-22), Tham gia chuyến đi (RD-13). Làm xong màn thì mở mục, chưa xong thì ẩn trước khi nộp Play | Phát hành Play | Sang | Mở · Sang chốt 28/12, journal `2026-12-28-menu-nut-giua-la-ca.md` |
+| B-29 | EXT | 28/12 | Staging chưa có bảng tin `tab=nearby` theo toạ độ, `distanceMeters`, route tên nơi đang ở; CR-018 chưa ghim contract. Handoff: `cr-drafts/HANDOFF-backend-bang-tin-gan-ban.md` | TASK-162 (tab "nơi đang ở" RD-60 theo vị trí, AC-KP-61.1) | Sang + Backend | Mở · thêm lại 29/12 (Sang chốt), CR-018 chờ Bình xem |
 | B-27 | EXT | 27/12 | Staging chưa có route trò chuyện nào; contract `chat.md` thiếu tìm, người để nhắn, lọc chưa đọc. Handoff: `cr-drafts/HANDOFF-backend-tro-chuyen.md` | RD-03 thật ở prod (TASK-135→137) | Sang + Backend | Mở · chờ Sang duyệt handoff |
 | B-26 | DEC | 27/12 | TASK-031 merge không qua K2 (Sang chốt 27/12): chưa kiểm trên máy thật `apikey=` ở `Log.i`/`Log.w`, tên máy chủ SDK, ô https, tuyến sau chế độ máy bay | Khai Data safety, phát hành Play | Sang | Mở · journal `2026-12-26-task-031-trien-khai.md` |
 | B-25 | EXT | 27/12 | Staging tối ưu (`itinerary-api` §2.10) chỉ có `less_travel_time`: chưa có "Gần hơn" đổi quán, "Rẻ hơn", tiền đi lại nội thành. Handoff: `cr-drafts/HANDOFF-backend-lich-trinh-rd.md` mục E | Gần hơn, Rẻ hơn ở RD-65 (TASK-123); "Nhờ AI tiết kiệm hơn" ở RD-64 | Sang + Backend | Mở · chờ Sang duyệt handoff |
