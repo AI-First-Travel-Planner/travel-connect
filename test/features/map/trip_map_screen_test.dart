@@ -10,6 +10,7 @@ import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
+import 'package:travel_connect/core/design_system/tokens/app_typography.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/map/app_map.dart';
 import 'package:travel_connect/core/map/map_probe.dart';
@@ -907,9 +908,8 @@ void main() {
 
     TripMap mapWithFirstAddress(String? address) {
       final itinerary = sampleItineraryJson();
-      final place = ((itinerary['days'] as List<dynamic>).first as Map<String, dynamic>)['activities'] is List<dynamic>
-          ? ((((itinerary['days'] as List<dynamic>).first as Map<String, dynamic>)['activities'] as List<dynamic>).first as Map<String, dynamic>)['place'] as Map<String, dynamic>
-          : <String, dynamic>{};
+      final activities = ((itinerary['days'] as List<dynamic>).first as Map<String, dynamic>)['activities'] as List<dynamic>;
+      final place = (activities.first as Map<String, dynamic>)['place'] as Map<String, dynamic>;
       place['address'] = address;
       return tripMapFromDtos(ItineraryMapDto.fromJson(sampleMapJson()), MapItineraryDto.fromJson(itinerary));
     }
@@ -973,6 +973,14 @@ void main() {
         final text = tester.widget<Text>(_inSheet(find.text(longAddress)));
         expect(text.maxLines, 1);
         expect(text.overflow, TextOverflow.ellipsis);
+        // Một dòng thật: cao bằng một dòng chữ `bodySm` ở cùng cỡ chữ (dòng thứ hai sẽ làm gấp đôi).
+        final addressHeight = tester.getSize(_inSheet(find.text(longAddress))).height;
+        final oneLine = (TextPainter(
+          text: TextSpan(text: 'A', style: AppTypography.bodySm),
+          textDirection: TextDirection.ltr,
+          textScaler: const TextScaler.linear(1.3),
+        )..layout()).height;
+        expect(addressHeight, closeTo(oneLine, 1), reason: 'địa chỉ dài vẫn một dòng');
         final selected = env.map.args!.pins.firstWhere((p) => p.selected);
         expect(selected.calloutSubtitle, isNot(longAddress), reason: 'thẻ nổi chỉ lấy hai phần đầu');
       });

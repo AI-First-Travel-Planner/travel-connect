@@ -51,6 +51,13 @@ String tripMapDayLabel(AppLocalizations l10n, TripMapDay day) {
   return l10n.mapStopDay(day.dayNumber, '${weekdayShort(date)}, ${date.day}/${date.month}');
 }
 
+/// Dòng địa chỉ của thẻ tấm dưới: đủ chuỗi địa chỉ; thiếu hoặc rỗng thì [unknown]. Cùng quy tắc "rỗng là thiếu" với
+/// [tripMapCalloutAddress], để hai thẻ không lệch nhau dù ai tạo `TripMapStop`.
+String tripMapCardAddress(String? address, String unknown) {
+  final text = address?.trim() ?? '';
+  return text.isEmpty ? unknown : text;
+}
+
 /// Dòng địa chỉ của thẻ nổi trên ghim: hai phần đầu của địa chỉ ngăn bằng dấu phẩy (bỏ phần rỗng, cắt khoảng trắng);
 /// một phần thì giữ nguyên; thiếu hoặc không còn phần nào thì [unknown] ("Địa chỉ: chưa xác định").
 String tripMapCalloutAddress(String? address, String unknown) {
@@ -271,7 +278,7 @@ class _StopCard extends StatelessWidget {
                   Text(dayLine, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                   Text(_ratingLine(l10n, stop), style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
                   Text(
-                    stop.hasPosition ? (stop.address ?? l10n.placeDetailAddressUnknown) : l10n.mapUnlocatable,
+                    stop.hasPosition ? tripMapCardAddress(stop.address, l10n.placeDetailAddressUnknown) : l10n.mapUnlocatable,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodySm.copyWith(color: AppColors.textMuted),
