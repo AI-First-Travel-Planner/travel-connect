@@ -1823,4 +1823,132 @@ abstract final class L10n {
   static const rd03BotMealEve = 'Bữa tối';
   static const rd03BotMealNext = 'Bữa tới';
   static String rd03Day(int day) => 'Ngày $day';
+  static const rd66Title = 'Hôm nay';
+  static const rd66Back = 'Quay lại';
+  static const rd66SeeItinerary = 'Xem cả lịch trình';
+  static String rd66HeaderSub(String city, int day, int total) => '$city, ngày $day/$total';
+  static String rd66NextIn(String duration) => 'Tiếp theo, còn $duration';
+  static String rd66MayBeLate(String duration) => 'Có thể trễ $duration';
+  static String rd66AddressFallback = 'Địa chỉ chưa xác định';
+  static String rd66UnknownDuration = 'chưa xác định';
+  static String rd66FromYou = 'chỗ bạn';
+  static String rd66GoNowArrive(String time) => 'Đi ngay thì tới lúc $time';
+  static String rd66ShouldLeave(String from, String time) => 'Từ $from, nên đi lúc $time';
+  static const rd66LeaveUnknown = 'Thời gian đi chưa xác định';
+  static const rd66AdjustSchedule = 'Điều chỉnh lịch';
+  static const rd66Arrived = 'Đã tới nơi';
+  static const rd66Directions = 'Chỉ đường';
+  static const rd66DayDone = 'Hôm nay đi xong rồi';
+  static String rd66TomorrowStart(String time, String place) => 'Mai bắt đầu lúc $time ở $place.';
+  static const rd66TripEnded = 'Chuyến đi đã tới nơi cuối cùng.';
+  static const rd66LocationTitle = 'Báo khi sắp trễ giờ';
+  static const rd66LocationBody = 'Ứng dụng cần vị trí của bạn để tính giờ tới nơi.';
+  static const rd66AllowLocation = 'Cho phép vị trí';
+  static String rd66RainMay(String when) => '$when có thể mưa';
+  static String rd66RainBody(String place, int percent, String range) =>
+      '$place ở ngoài trời. Khả năng mưa $percent% trong khoảng $range.';
+  static const rd66SeeOptions = 'Xem cách đổi';
+  static String rd66TimePart(String part, bool tomorrow) => '$part ${tomorrow ? 'mai' : 'nay'}';
+  static const rd66Morning = 'Sáng';
+  static const rd66Noon = 'Trưa';
+  static const rd66Afternoon = 'Chiều';
+  static const rd66Evening = 'Tối';
+  static const rd66AfterThat = 'Sau đó';
+  static const rd66WeatherTitle = 'Thời tiết hôm nay';
+  static String rd66WeatherSub(String area, String time) => '$area, dự báo lúc $time';
+  static const rd66NowHour = 'Bây giờ';
+  static String rd66Hour(int hour) => '$hour giờ';
+  static String rd66NoForecast(String city) => 'Chưa lấy được dự báo cho $city.';
+  static const rd66NearYou = 'Gần bạn';
+  static const rd66FastestFirst = 'Nhanh nhất xếp trước';
+  static String rd66TransportLabel(String mode) => 'Phương tiện: $mode';
+  static const rd66ChooseTransport = 'Đi bằng gì?';
+  static String rd66AddToToday(String place) => 'Thêm $place vào hôm nay';
+  static const rd66BackgroundTitle = 'Báo trễ khi không mở ứng dụng';
+  static const rd66BackgroundBody = 'Chỉ lấy vị trí trong những ngày đi chuyến này.';
+  static const rd66StripTitle = 'Hôm nay trên đường đi';
+  static String rd66StripNext(String time, String place) => 'Tiếp theo $time $place';
+  static const rd66StripDone = 'Đã đi xong';
+  static const rd66LocationDialogTitle = 'Quyền vị trí';
+  static const rd66LocationQuestion = 'Cho phép ứng dụng dùng vị trí của thiết bị này?';
+  static const rd66LocationWhileUsing = 'Khi dùng ứng dụng';
+  static const rd66LocationOnce = 'Chỉ lần này';
+  static const rd66LocationDeny = 'Không cho phép';
+  static String rd66AdjustSub(String place, String arrival, String late) =>
+      'Tới $place lúc $arrival, trễ $late';
+  static String rd66ShiftTo(String time) => 'Lùi sang $time';
+  static String rd66ShiftOthers(List<String> items) =>
+      items.isEmpty ? 'Các nơi sau giữ nguyên giờ' : items.join(', ');
+  static String rd66SkipTo(String place) => 'Đi thẳng tới $place';
+  static String rd66MoveToSpare(String place) => '$place chuyển vào dự phòng';
+  static const rd66KeepSchedule = 'Giữ nguyên lịch';
+  static const rd66KeepScheduleBody = 'Bạn tự sắp xếp trên đường';
+  static String rd66RainOptionTitle(String when, int percent) => '$when mưa $percent%';
+  static String rd66RainOptionSub(String place, String range) => '$place, $range';
+  static String rd66SwapWith(String first, String second) => 'Đổi giờ với $second';
+  static String rd66ReplaceIndoorTitle(String place) => 'Thay bằng $place';
+  static String rd66SwapDetail({
+    required String rainPlace,
+    required String swapPlace,
+    required String newTime,
+    required int rainPercent,
+    required String swapTime,
+  }) =>
+      '$rainPlace sang $newTime, lúc đó mưa $rainPercent%. $swapPlace lên $swapTime';
+  static String rd66ReplaceIndoor(String place, String hours, String rainPlace) =>
+      'Ở trong nhà, mở cửa $hours. $rainPlace chuyển vào dự phòng';
+  static const rd66NoIndoor = 'Chưa tìm được nơi trong nhà phù hợp.';
+  static const rd66DontRemind = 'Không nhắc lại nơi này';
+  static const rd66ToastAllow = 'Sẽ báo khi bạn có thể trễ từ 15 phút';
+  static const rd66ToastDeny = 'Lịch trình và chỉ đường vẫn dùng được';
+  static const rd66ToastBackgroundOn = 'Tự tắt khi chuyến đi kết thúc';
+  static const rd66ToastBackgroundOff = 'Chỉ báo trễ khi bạn mở ứng dụng';
+  static String rd66ToastArrived(String place) => 'Đã tới $place';
+  static String rd66ToastShifted(String place, String time) => '$place lùi sang $time';
+  static String rd66ToastSkipped(String place) => 'Đã bỏ qua $place';
+  static String rd66ToastSwapped(String place, String time) => '$place sang $time';
+  static String rd66ToastReplaced(String place) => 'Đã thay bằng $place';
+  static const rd66ToastNoForecast = 'Vẫn chưa có dự báo. Thử lại sau nhé';
+  static const rd66ToastKeep = 'Giữ nguyên lịch trình';
+  static const rd66Undo = 'Hoàn tác';
+  static const rd15Title = 'Nhìn lại chuyến đi';
+  static const rd15Options = 'Tuỳ chọn phim';
+  static const rd15EmptyTitle = 'Chưa có gì để nhìn lại';
+  static const rd15EmptyBody =
+      'Thêm vài địa điểm có vị trí vào lịch trình để La Cà cùng bạn đi lại chuyến này nhé.';
+  static const rd15Play = 'Phát';
+  static const rd15Pause = 'Tạm dừng';
+  static const rd15Replay = 'Xem lại';
+  static const rd15TimelineLabel = 'Thời điểm trong phim';
+  static String rd15TimeRange(String current, String total) => '$current / $total';
+  static const rd15Export = 'Xuất video';
+  static const rd15GoingTo = 'Đang đến';
+  static const rd15Arrived = 'Đã đến';
+  static const rd15Walking = 'Di chuyển';
+  static const rd15AddressUnknown = 'Địa chỉ: chưa xác định';
+  static const rd15Speed = 'Tốc độ';
+  static const rd15View = 'Xem';
+  static const rd15Slow = 'Chậm';
+  static const rd15Normal = 'Vừa';
+  static const rd15Fast = 'Nhanh';
+  static const rd15WholeTrip = 'Cả chuyến';
+  static String rd15Day(int day) => 'Ngày $day';
+  static const rd15Frame = 'Khung hình';
+  static const rd15Vertical = 'Dọc 9:16';
+  static const rd15Square = 'Vuông 1:1';
+  static const rd15ExportNote =
+      'Video gồm bản đồ, tên các nơi và giờ đến. Không gồm chi phí và người đi cùng.';
+  static const rd15CreateVideo = 'Tạo video';
+  static const rd15Creating = 'Đang tạo video';
+  static String rd15CreatingNote(String duration) =>
+      'Giữ ứng dụng mở trong lúc tạo, khoảng $duration.';
+  static const rd15ProgressLabel = 'Tiến độ tạo video';
+  static const rd15Stop = 'Huỷ';
+  static const rd15Created = 'Đã tạo video';
+  static String rd15SavedFile(String name) => 'Đã lưu "$name" vào Thư viện ảnh.';
+  static const rd15Share = 'Chia sẻ';
+  static const rd15ToastCancelled = 'Đã huỷ tạo video.';
+  static const rd15ToastShared = 'Đã mở bảng chia sẻ của điện thoại.';
+  static const rd15ToastOpenPlan = 'Mở tab Lịch trình để thêm địa điểm có vị trí.';
+  static const rd15OpenItinerary = 'Mở lịch trình';
 }
