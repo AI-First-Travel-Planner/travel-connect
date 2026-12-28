@@ -5,6 +5,7 @@ import '../core/l10n/l10n_context.dart';
 import '../core/l10n/strings.dart';
 import '../core/shared/community/domain/community_models.dart';
 import '../core/shared/community/domain/community_navigator.dart';
+import '../features/explore/presentation/explore_screen.dart';
 import '../features/people/presentation/person_screen.dart';
 import '../features/place/presentation/place_detail_screen.dart';
 import '../features/post/presentation/post_screen.dart';
@@ -43,6 +44,12 @@ class AppCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openSharedTrip(BuildContext context, String sharedTripId) =>
       _push(context, SharedTripScreen(sharedTripId: sharedTripId));
+
+  @override
+  Future<void> openExplore(BuildContext context) => Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const ExploreScreen()),
+        (route) => route.isFirst,
+      );
 
   @override
   Future<void> openMyTrips(BuildContext context) => _push(context, const TripsScreen());

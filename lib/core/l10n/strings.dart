@@ -182,7 +182,7 @@ abstract final class L10n {
   static const optionsPickTitle = 'Chọn phương án này?';
   static const optionsPickBody = 'Phương án này sẽ thành lịch trình của chuyến đi. Hai phương án còn lại sẽ không được lưu.';
   static const optionsReview = 'Xem lại';
-  static const optionsSaved = 'Đã lưu lịch trình.';
+  static const optionsSaved = 'Đã thêm vào Chuyến đi của tôi.';
   static const optionsRedoTitle = 'Lên lịch lại?';
   static const optionsRedoToast = 'Đang lên lịch lại';
   static const optionsFlag = 'Phương án này chưa ổn?';
@@ -668,7 +668,8 @@ abstract final class L10n {
   static const savedEmptyPost = 'Chưa lưu bài nào';
   static const savedEmptyPostHint = 'Chạm dấu trang dưới một bài ở Khám phá.';
   static const savedEmptyPlan = 'Chưa lưu lịch trình nào';
-  static const savedEmptyPlanHint = 'Lưu lịch trình của mọi người để dùng cho chuyến sau.';
+  static const savedEmptyPlanHint =
+      'Lịch trình bạn lưu từ người khác sẽ nằm ở đây. Chuyến bạn tạo nằm ở Chuyến đi của tôi.';
   static const savedEmptyEvent = 'Chưa lưu sự kiện nào';
   static const savedEmptyEventHint = 'Sự kiện bạn lưu hoặc tham gia sẽ nằm ở đây.';
   static const savedOpenExplore = 'Mở Khám phá';

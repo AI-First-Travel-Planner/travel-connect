@@ -27,6 +27,8 @@ class FakeCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openSharedTrip(BuildContext context, String sharedTripId) => _log('trip:$sharedTripId');
   @override
+  Future<void> openExplore(BuildContext context) => _log('explore');
+  @override
   Future<void> openMyTrips(BuildContext context) => _log('my-trips');
   @override
   Future<void> openMyTrip(BuildContext context, String tripId) => _log('my-trip:$tripId');
