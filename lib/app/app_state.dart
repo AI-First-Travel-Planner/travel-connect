@@ -68,6 +68,8 @@ class AppState extends ChangeNotifier {
     if (trips.contains(trip)) notifyListeners();
   }
 
+  void refresh() => notifyListeners();
+
   void toggleFollow(String name) {
     if (!me.following.remove(name)) me.following.add(name);
     notifyListeners();
