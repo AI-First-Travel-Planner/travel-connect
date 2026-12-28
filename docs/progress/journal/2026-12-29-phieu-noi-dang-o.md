@@ -2,7 +2,7 @@
 
 ## Bối cảnh
 
-Yêu cầu: "ok viết phiếu cỡ L cho tab nơi đang ở". Việc này theo ADR-AP-04 (Accepted 28/12, journal `2026-12-28-rd-60-tab-noi-dang-o-gps.md`) và CR-018 (nháp, chờ Bình xem contract). Spec ghim ở `main`: `461adf0`.
+Yêu cầu: "ok viết phiếu cỡ L cho tab nơi đang ở". Việc này theo ADR-AP-04 (Accepted 28/12, journal `2026-12-28-rd-60-tab-noi-dang-o-gps.md`) và CR-018 (nháp, chờ Bình xem contract). Spec ghim ở `main` lúc viết phiếu: `461adf0`; nay ghim `49d136d` (travel-connect PR #199).
 
 Bước 0 của `/task-write` cho thấy một phiếu sẽ vượt ngân sách (>24 file, nhiều hơn 3 endpoint nếu tính cả route chưa ghim, hai màn RD-47 và RD-60). Phương án tách được trình và Sang chọn.
 
@@ -33,19 +33,20 @@ Ghi nhận: Sang chốt cho TASK-160, 161 làm trước CR-018, treo câu "trư�
 
 ## Đã làm
 
-- travel-spec, nhánh `app/spec/task-160-162-noi-dang-o`:
-  - `afp-app/docs/specs/tasks/TASK-160.md`, `TASK-161.md`, `TASK-162.md`.
-  - Design Δ 29/12: RD-60 thêm các trạng thái tab đầu khi chưa có vị trí; RD-47 bỏ công tắc nền và nhãn "Cả khi không mở".
-  - `RELEASE-GOOGLE-PLAY.md`: dòng Data safety ghi khai vị trí từ bản có phiếu đầu tiên gửi toạ độ (TASK-162 hoặc TASK-035); TASK-160 chỉ xin quyền.
-- Dashboard: J26 tách thành ba phiếu (`scripts/dashboard/data.mjs`).
-
-## Ghi chú
-
-- B-29 (Backend `tab=nearby`, tên nơi) đang có ở dashboard `WAIT` và journal 28/12 nhưng không còn dòng trong `BLOCKERS.md`. Sang chốt 29/12 "thêm lại B-29": đã thêm lại, ghi chặn TASK-162.
-- TASK-162 chưa đủ điều kiện `/implement-task` tới khi CR-018 ghim contract. Khi ghim: sửa §5, §7, chạy lại `/task-review`.
+- travel-spec PR #203, đã merge (`49d136d`):
+  - `afp-app/docs/specs/tasks/TASK-160.md`, `TASK-161.md`, `TASK-162.md` (`8a6e8b6`, `a3a5e97`, `fb63222`).
+  - Design Δ 29/12: RD-60 thêm các trạng thái tab đầu khi chưa có vị trí; RD-47 bỏ công tắc nền và nhãn "Cả khi không mở", thêm phản hồi khi xin quyền (`3e52754`, `ece1925`).
+  - `architecture.md` §6: TASK-160, 161 làm trước CR-018. `RELEASE-GOOGLE-PLAY.md`: khai vị trí từ bản có phiếu đầu tiên gửi toạ độ (TASK-162 hoặc TASK-035), TASK-160 chỉ xin quyền; bản có TASK-160, 161 chưa lên production trước TASK-162 hoặc 035 (`e0bcf08`).
+- `/task-review` hai lượt (review độc lập):
+  - Lượt một: TASK-160, 161 NEEDS-FIX, TASK-162 BLOCKED (contract chưa ghim, đúng dự kiến). Đã sửa: nối cờ bằng `LocationConsentSync`, thêm TC, §12 thêm file test bị ảnh hưởng, Type B test TASK-090, provider family theo `LocalTripSource`, chữ snackbar vào design RD-47, dòng Data safety.
+  - Lượt hai: TASK-160 còn số dòng design RD-47, TASK-161 còn dòng 147 ở Type B, `architecture.md` lặp chữ. Đã sửa; chỉ sửa chữ, chưa review lại (như dòng Trạng thái của hai phiếu). TASK-162 vẫn BLOCKED chỉ vì CR-018.
+- travel-connect PR #199:
+  - Ghim `specs/` `461adf0` → `49d136d`.
+  - ADR-AP-04 dòng 3: phần RD-60 theo toạ độ chờ CR-018, TASK-160, 161 làm trước, production đợi TASK-162 hoặc 035.
+  - `BLOCKERS.md`: thêm lại B-29 (Sang chốt "thêm lại B-29"; dòng bị mất khỏi bảng sau 28/12), chặn TASK-162.
+  - Dashboard: J26 sang `ready`, ghi TASK-160, 161, 162 và ba route; dòng RD-60, RD-47 ở `SCREENS`; `WAIT` B-29 ghi chặn TASK-162. Checklist F-61, F-10.
 
 ## Còn lại
 
-1. `/task-review` lần một (review độc lập): TASK-160, 161 NEEDS-FIX, TASK-162 BLOCKED (contract chưa ghim, đúng dự kiến). Đã sửa theo review: nối cờ bằng `LocationConsentSync`, thêm TC, §12 thêm file test bị ảnh hưởng, Type B test TASK-090, provider family theo `LocalTripSource`, chữ snackbar vào design RD-47, dòng Data safety. Sang đã quyết hai việc ở mục Lời chốt. `/task-review` lần hai: sửa số dòng design RD-47 ở TASK-160, thêm dòng 147 vào Type B của TASK-161, bỏ chữ lặp ở `architecture.md`. Kết quả: TASK-160, 161 PASS; TASK-162 BLOCKED chỉ vì CR-018 chưa ghim.
-2. Sang chốt "ok commit, push và mở PR travel-spec, thêm lại B-29": travel-spec PR #203 (`3e52754`, `ece1925`, `e0bcf08`, `8a6e8b6`, `a3a5e97`, `fb63222`).
-3. Sau khi PR spec merge: ghim `specs/` ở travel-connect.
+1. TASK-160 code được sau khi PR #199 merge; TASK-161 chạy sau TASK-160 (`blocks`).
+2. CR-018 ghim contract → sửa §5, §7 của TASK-162 theo bản ghim → chạy lại `/task-review` → đóng B-29 khi staging có hai route và TC-T162-7 đạt.
