@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/launch_store.dart';
+import 'package:travel_connect/app/location_consent_sync.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
@@ -25,6 +27,7 @@ import 'package:travel_connect/features/profile/state/my_profile_controller.dart
 import 'package:travel_connect/features/profile/state/notification_settings_controller.dart';
 
 import 'support/fake_blocked_people_repository.dart';
+import 'support/fake_location_service.dart';
 import 'support/fake_notification_settings_repository.dart';
 
 class _Host extends StatefulWidget {
@@ -48,11 +51,13 @@ class _HostState extends State<_Host> {
         store: widget.store,
         onChanged: () => setState(() {}),
         onSignOut: widget.onSignOut,
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: widget.store.darkMode ? ThemeMode.dark : ThemeMode.light,
-          home: widget.home,
+        child: LocationConsentSync(
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: widget.store.darkMode ? ThemeMode.dark : ThemeMode.light,
+            home: widget.home,
+          ),
         ),
       ),
     );
@@ -89,6 +94,7 @@ void _test(
           (document, {required messenger, required isVisible, required onBusy}) async => legal!.add(document),
         ),
         notificationSettingsRepositoryProvider.overrideWithValue(push ?? FakeNotificationSettingsRepository()),
+        locationServiceProvider.overrideWith(FakeLocationService.new),
       ],
       retry: (_, _) => null,
       child: _Host(store: store, state: state, home: home, onSignOut: onSignOut),
@@ -96,6 +102,28 @@ void _test(
     await tester.pumpAndSettle();
     await body(tester, state, store);
   });
+}
+
+/// Màn đứng trước RD-47, để kiểm lần đầu mở và mở lại.
+class _Opener extends StatelessWidget {
+  const _Opener();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyScreen())),
+          child: const Text('mở'),
+        ),
+      );
+}
+
+FakeLocationService _location(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(_Host)), listen: false).read(locationServiceProvider)
+        as FakeLocationService;
+
+Future<void> _openPrivacy(WidgetTester tester) async {
+  await tester.tap(find.text('mở'));
+  await tester.pumpAndSettle();
 }
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -149,14 +177,8 @@ void main() {
     expect(saved.locationOn, isTrue);
 
     await _tap(tester, find.text(L10n.privacyLocation).last);
-    await _tap(tester, find.text(L10n.privacyLocationBackground));
-    expect(store.locationBackground, isTrue);
-    expect(find.text(L10n.privacyLocationAlways), findsOneWidget);
-
-    await _tap(tester, find.text(L10n.privacyLocation).last);
     await _tap(tester, find.text(L10n.privacyLocationStop));
     expect(store.locationOn, isFalse);
-    expect(store.locationBackground, isFalse);
     expect(find.text(L10n.privacyLocationOff), findsOneWidget);
     expect(find.text(L10n.privacyLocationStopped), findsOneWidget);
 
@@ -165,6 +187,131 @@ void main() {
     expect(store.locationOn, isTrue);
     expect(find.text(L10n.privacyLocationWhileUsing), findsOneWidget);
   });
+
+  // TASK-160: nút "Cho phép vị trí" gọi seam, nhãn theo quyền thật.
+  const notAllowed = 'Chưa bật được vị trí. Các phần khác vẫn dùng được.';
+  const serviceOff = 'Định vị của máy đang tắt. Bật trong Cài đặt của máy rồi thử lại.';
+
+  for (final (access, opensSettings, notice) in [
+    (LocationAccess.granted, true, L10n.privacyLocationAllowed),
+    (LocationAccess.denied, true, notAllowed),
+    (LocationAccess.serviceDisabled, true, serviceOff),
+    (LocationAccess.deniedForever, true, null),
+    (LocationAccess.deniedForever, false, notAllowed),
+  ]) {
+    _test('TC-T160-4: Cho phép vị trí → ${access.name}, mở Cài đặt được: $opensSettings', (tester, _, store) async {
+      final location = _location(tester)
+        ..requestAccess = access
+        ..opensAppSettings = opensSettings;
+      await _tap(tester, find.text(L10n.privacyLocation));
+      expect(location.requests, 0);
+      await _tap(tester, find.text(L10n.privacyLocationAllow));
+
+      final granted = access == LocationAccess.granted;
+      expect(location.requests, 1);
+      expect(location.settingsOpened, access == LocationAccess.deniedForever ? 1 : 0);
+      expect(find.text(L10n.privacyLocationAllow), findsNothing);
+      expect(find.byType(SnackBar), notice == null ? findsNothing : findsOneWidget);
+      if (notice != null) expect(find.text(notice), findsOneWidget);
+      expect(find.text(granted ? L10n.privacyLocationWhileUsing : L10n.privacyLocationOff), findsOneWidget);
+      expect(store.locationOn, granted);
+    });
+  }
+
+  _test('TC-T160-4: bấm Cho phép vị trí hai lần khi chưa có trả lời thì chỉ hỏi một lần', (tester, _, _) async {
+    final location = _location(tester)..requestGate = Completer<void>();
+    await _tap(tester, find.text(L10n.privacyLocation));
+    await _tap(tester, find.text(L10n.privacyLocationAllow));
+    await _tap(tester, find.text(L10n.privacyLocationAllow));
+    location.requestGate!.complete();
+    await tester.pumpAndSettle();
+    expect(location.requests, 1);
+    expect(find.byType(PrivacyScreen), findsOneWidget);
+    expect(find.text(L10n.privacyLocationWhileUsing), findsOneWidget);
+  });
+
+  _test('TC-T160-4: đóng tấm trước khi có trả lời thì không đóng nhầm màn', (tester, _, _) async {
+    final location = _location(tester)..requestGate = Completer<void>();
+    await _tap(tester, find.text(L10n.privacyLocation));
+    await _tap(tester, find.text(L10n.privacyLocationAllow));
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.text(L10n.privacyLocationAllow), findsNothing);
+    location.requestGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(PrivacyScreen), findsOneWidget);
+    expect(find.text(L10n.privacyLocationAllowed), findsOneWidget);
+  });
+
+  for (final on in [true, false]) {
+    _test(
+      'TC-T160-4: quyền chưa đọc xong thì nhãn theo cờ ($on), không hỏi quyền',
+      (tester, _, _) async {
+        final location = _location(tester)..checkGate = Completer<void>();
+        await _openPrivacy(tester);
+        expect(location.checks, 1);
+        expect(find.text(on ? L10n.privacyLocationWhileUsing : L10n.privacyLocationOff), findsOneWidget);
+        location.checkGate!.complete();
+        await tester.pumpAndSettle();
+        expect(location.requests, 0);
+      },
+      setup: (_, store) => store.locationOn = on,
+      home: const _Opener(),
+    );
+  }
+
+  _test(
+    'TC-T160-5: ngừng dùng rồi mở lại màn thì vẫn tắt, không tự hỏi lại',
+    (tester, _, store) async {
+      final location = _location(tester);
+      await _openPrivacy(tester);
+      await _tap(tester, find.text(L10n.privacyLocation));
+      await _tap(tester, find.text(L10n.privacyLocationStop));
+      expect(store.locationOn, isFalse);
+      expect(find.text(L10n.privacyLocationStopped), findsOneWidget);
+
+      await _tap(tester, find.byIcon(Icons.arrow_back));
+      expect(find.byType(PrivacyScreen), findsNothing);
+      await _openPrivacy(tester);
+      expect(find.text(L10n.privacyLocationOff), findsOneWidget);
+      expect(location.requests, 0);
+      expect(store.locationOn, isFalse);
+    },
+    setup: (_, store) => store.locationOn = true,
+    home: const _Opener(),
+  );
+
+  _test(
+    'TC-T160-5: thu hồi quyền ở Cài đặt máy rồi quay lại app thì nhãn và tấm về tắt, cờ giữ nguyên',
+    (tester, _, store) async {
+      expect(find.text(L10n.privacyLocationWhileUsing), findsOneWidget);
+      await _tap(tester, find.text(L10n.privacyLocation));
+      expect(find.text(L10n.privacyLocationStop), findsOneWidget);
+
+      final location = _location(tester)..access = LocationAccess.denied;
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.privacyLocationOff), findsOneWidget);
+      expect(find.text(L10n.privacyLocationAllow), findsOneWidget);
+      expect(find.text(L10n.privacyLocationStop), findsNothing);
+      expect(location.requests, 0);
+      expect(store.locationOn, isTrue);
+    },
+    setup: (_, store) => store.locationOn = true,
+  );
+
+  _test(
+    'TC-T160-6: tấm đang bật không còn công tắc báo trễ nền',
+    (tester, _, _) async {
+      await _tap(tester, find.text(L10n.privacyLocation));
+      expect(find.text(L10n.privacyLocationStop), findsOneWidget);
+      expect(find.text('Báo trễ khi không mở ứng dụng'), findsNothing);
+      expect(find.text('Cả khi không mở'), findsNothing);
+    },
+    setup: (_, store) => store.locationOn = true,
+  );
 
   // TASK-102, Type B Sang duyệt 25/12: nhãn đọc theo máy chủ, không còn theo `LaunchStore.pushKinds`.
   _test('d: hàng Thông báo hiện Đang bật/Đang tắt và mở màn loại thông báo', (tester, _, _) async {
@@ -418,6 +565,7 @@ void main() {
                 FakeBlockedPeopleRepository([blockedPerson(1, name: 'Nam Phong')]),
               ),
               notificationSettingsRepositoryProvider.overrideWithValue(FakeNotificationSettingsRepository()),
+              locationServiceProvider.overrideWith(FakeLocationService.new),
             ],
             child: AppScope(
               state: state,
