@@ -7,7 +7,7 @@ export const SCREENS = [
   ["Lên lịch bằng AI","RD-01","Trang chủ","F-16, 40","part","Một phần","Chờ from-narrative (B-14)"],
   ["Lên lịch bằng AI","RD-31","Thông tin chuyến","F-17, 18, 23","ok","Có","—"],
   ["Lên lịch bằng AI","RD-61","AI đang lên lịch","F-19","ok","Có","—"],
-  ["Lên lịch bằng AI","RD-62","So sánh 3 phương án","F-20, 21, 22","ok","Có","F-22 chưa gửi được điều muốn đổi"],
+  ["Lên lịch bằng AI","RD-62","So sánh 3 phương án","F-20, 21, 22","ok","Có","F-22 chưa gửi được điều muốn đổi; tên theo nhịp đi TASK-156 (#191), ca staging chờ B-30"],
   ["Lên lịch bằng AI","RD-63","Lịch từng ngày","F-24, 25, 26, 27, 29","part","Một phần","TASK-088"],
   ["Lên lịch bằng AI","RD-64","Chi phí ước tính","F-33","ok","Một phần","Chi tiết từng khoản chờ B-18"],
   ["Lên lịch bằng AI","RD-65","Tối ưu lịch trình","F-34","ok","Một phần","Sắp lại điểm dừng xong (TASK-123); Gần hơn, Rẻ hơn chờ B-25"],
@@ -166,7 +166,6 @@ export const JOBS = [
   {"id":"J15","lane":"ready","rank":21,"t":"Thông báo đẩy: đăng ký thiết bị, chạm mở, banner","rd":"RD-05","f":"F-77","task":"TASK-153, TASK-154, TASK-152","tst":"Đã viết phiếu","size":"L","rt":["PUT notification/devices/{deviceId}","DELETE notification/devices/{deviceId}"],"d":"ADR-E12 Accepted, ADR-AP-02 (Sang chốt 28/12). TASK-152 banner chờ CR-017 ký."},
   {"id":"J26","lane":"build","t":"Tab nơi đang ở theo vị trí","rd":"RD-60","f":"F-61","task":"","tst":"Cần viết phiếu","size":"L","rt":["GET community/feed"],"d":"ADR-AP-04 vị trí đã duyệt 28/12 (geolocator, chung seam TASK-035). Chờ Backend tab=nearby và tên nơi (B-29). Tab đang ghi cố định Đà Nẵng."},
   {"id":"J25","lane":"ready","rank":20,"t":"Quyền thông báo ở Cài đặt: dòng Đang tắt, hỏi quyền khi bật công tắc đầu","rd":"RD-39","f":"F-12","task":"TASK-155","tst":"Đã viết phiếu","size":"L","rt":["PATCH notification/settings","PUT notification/devices/{deviceId}"],"d":"AC-TK-12.2, 12.3. Sau TASK-153 (blocks). Sang chốt 28/12: giữ khối Bật thông báo, công tắc không khoá, bật công tắc đầu khi chưa từng xin thì hỏi quyền; Đang tắt khi quyền khác granted."},
-  {"id":"J27","lane":"ready","rank":24,"t":"Tên phương án theo nhịp đi, câu ngân sách khi ước tính chưa đủ","rd":"RD-62","f":"F-20","task":"TASK-156","tst":"Đã viết phiếu","size":"M","rt":["GET planner/plan-jobs/{jobId}/options"],"d":"Đọc pace (itinerary-api v0.14). Code bằng dữ liệu giả; ca staging chờ B-30 (Backend TASK-140)."},
   {"id":"J16","lane":"build","t":"Email liên hệ, số điện thoại","rd":"RD-71, 39","f":"","task":"","tst":"Chờ Sang quyết","rt":["PUT account/me/contact-email","DELETE account/me/contact-email","POST account/me/contact-email/verification","POST account/phone-registrations","POST account/sessions","POST account/phone-password-resets"],"d":"FEATURE-LIST chưa có mã F cho số điện thoại."}
 ];
 
