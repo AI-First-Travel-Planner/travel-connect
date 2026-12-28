@@ -104,7 +104,7 @@ abstract class MapActivityDto with _$MapActivityDto {
 
 @freezed
 abstract class MapPlaceDto with _$MapPlaceDto {
-  const factory MapPlaceDto({double? rating, int? ratingCount}) = _MapPlaceDto;
+  const factory MapPlaceDto({String? address, double? rating, int? ratingCount}) = _MapPlaceDto;
   factory MapPlaceDto.fromJson(Map<String, dynamic> json) => _$MapPlaceDtoFromJson(json);
 }
 

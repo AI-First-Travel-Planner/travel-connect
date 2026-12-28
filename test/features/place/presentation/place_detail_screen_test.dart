@@ -13,12 +13,14 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/place/domain/place_detail.dart';
 import 'package:travel_connect/features/place/presentation/place_detail_screen.dart';
 import 'package:travel_connect/features/place/state/place_detail_controller.dart';
 
 import '../../../support/fake_place_repository.dart';
+import '../../../support/fake_saved_repository.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -42,7 +44,12 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       key: UniqueKey(),
-      overrides: [placeRepositoryProvider.overrideWithValue(repo), placeUtcNowProvider.overrideWithValue(() => now)],
+      overrides: [
+        placeRepositoryProvider.overrideWithValue(repo),
+        placeUtcNowProvider.overrideWithValue(() => now),
+        // Nút lưu và dấu trang đọc danh sách đã lưu (TASK-148).
+        savedRepositoryProvider.overrideWithValue(FakeSavedRepository()),
+      ],
       retry: (_, _) => null,
       child: MaterialApp(
         theme: AppTheme.light(),

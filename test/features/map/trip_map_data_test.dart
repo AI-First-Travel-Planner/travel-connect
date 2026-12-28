@@ -140,6 +140,40 @@ void main() {
       expect(stop.ratingCount, isNull);
     });
 
+    // TASK-147 · TC-T147-1, 2, 3: địa chỉ thật của nơi.
+    test('TC-T147-1 · address của Place thành TripMapStop.address', () {
+      final stops = sampleTripMap().days.first.stops;
+
+      expect(stops[0].address, sonTraAddress);
+      expect(stops[1].address, chamAddress);
+      expect(stops[2].address, quanDAddress, reason: 'nơi không toạ độ vẫn giữ địa chỉ trong dữ liệu');
+      expect(stops[3].address, isNull, reason: 'Cầu Rồng không có địa chỉ');
+    });
+
+    test('TC-T147-2 · address null, rỗng, chỉ khoảng trắng → null; khoảng trắng hai đầu bị cắt', () {
+      Object? addressFor(Object? raw) {
+        final itinerary = sampleItineraryJson();
+        final place = (_day(itinerary, 0)['activities'] as List<dynamic>).first['place'] as Map<String, dynamic>;
+        place['address'] = raw;
+        return _map(sampleMapJson(), itinerary).days.first.stops.first.address;
+      }
+
+      expect(addressFor(null), isNull);
+      expect(addressFor(''), isNull);
+      expect(addressFor('   '), isNull);
+      expect(addressFor('  Hội An  '), 'Hội An');
+    });
+
+    test('TC-T147-3 · hoạt động có ở bản đồ mà không có ở lịch: address là null như rating', () {
+      final itinerary = sampleItineraryJson();
+      (_day(itinerary, 0)['activities'] as List<dynamic>).removeAt(0);
+
+      final stop = _map(sampleMapJson(), itinerary).days.first.stops.first;
+
+      expect(stop.name, 'Bán đảo Sơn Trà');
+      expect(stop.address, isNull);
+    });
+
     test('thứ tự theo order của máy chủ, nơi có toạ độ và không có toạ độ được gộp theo order', () {
       final map = sampleMapJson();
       final unlocatable = _list(_day(map, 0)['unlocatable']).single;

@@ -66,15 +66,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Bài check-in của mình (RD-36, RD-50) và các mục Đã lưu.
+  /// Bài check-in của mình (RD-36, RD-50).
   final List<Checkin> checkins = [];
-  final List<SavedItem> saved = [];
 
   /// Xoá tài khoản (RD-74): bỏ hết dữ liệu cục bộ của tài khoản.
   void wipe() {
     trips.clear();
     checkins.clear();
-    saved.clear();
     blocked.clear();
     me.following.clear();
     notices.clear();
@@ -386,18 +384,6 @@ class AppState extends ChangeNotifier {
   /// Ai xem được chuyến, đổi từ thẻ chuyến ở Trang cá nhân (RD-36).
   void setTripPrivacy(Trip trip, TripPrivacy see) {
     trip.see = see;
-    notifyListeners();
-  }
-
-  /// Bỏ một mục khỏi Đã lưu; trả lại mục đó để hoàn tác.
-  SavedItem? removeSaved(SavedItem item) {
-    if (!saved.remove(item)) return null;
-    notifyListeners();
-    return item;
-  }
-
-  void restoreSaved(SavedItem item) {
-    saved.add(item);
     notifyListeners();
   }
 

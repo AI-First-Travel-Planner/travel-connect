@@ -57,6 +57,23 @@ void main() {
           expect(map.days[i].stops, hasLength(activities.length), reason: 'ngày ${i + 1}');
         }
       });
+
+      // TASK-147 · TC-T147-9: địa chỉ thật của nơi (`Place.address`) trong lịch trình staging.
+      test('TC-T147-9 địa chỉ của nơi: null, hoặc không rỗng và không quá 255 ký tự', () async {
+        final result = await RemoteTripMapRepository(api: TripMapApi(_client(_idToken))).load(_tripId);
+
+        final stops = [for (final d in (result as Ok<TripMap>).value.days) ...d.stops];
+        for (final stop in stops) {
+          final address = stop.address;
+          if (address == null) continue;
+          expect(address.trim(), isNotEmpty);
+          expect(address.length, lessThanOrEqualTo(255));
+        }
+        final withAddress = stops.where((s) => s.address != null).length;
+        // Ghi lại để biết staging đã trả địa chỉ chưa (phiếu §11 Q3); không ghi nội dung địa chỉ.
+        // ignore: avoid_print
+        print('TC-T147-9: $withAddress/${stops.length} nơi có địa chỉ');
+      });
     },
   );
 }
