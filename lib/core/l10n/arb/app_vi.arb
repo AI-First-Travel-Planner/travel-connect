@@ -741,6 +741,8 @@
   "@personTogetherMany": {"description": "RD-08 · TASK-092.", "placeholders": {"count": {"type": "int"}, "city": {"type": "String"}}},
   "personVisited": "Đã tới {count} thành phố",
   "@personVisited": {"description": "RD-08 · TASK-092.", "placeholders": {"count": {"type": "int"}}},
+  "personMapTitle": "{name} · {count} thành phố",
+  "@personMapTitle": {"description": "RD-08 · TASK-168: thanh trên bản đồ lớn.", "placeholders": {"name": {"type": "String"}, "count": {"type": "int"}}},
   "personTabAll": "Tất cả",
   "@personTabAll": {"description": "RD-08 · TASK-092."},
   "personTabCheckins": "{count, plural, =0{Check-in} other{Check-in {count}}}",

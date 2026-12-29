@@ -8,7 +8,10 @@ import 'package:travel_connect/core/shared/community/data/mock_community_reposit
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
+import 'package:travel_connect/core/shared/visited_map/presentation/big_map_screen.dart';
+import 'package:travel_connect/core/shared/visited_map/presentation/visited_map.dart';
 import 'package:travel_connect/features/people/presentation/person_screen.dart';
+import 'package:travel_connect/features/people/presentation/widgets/person_city_sheet.dart';
 import 'package:travel_connect/features/people/presentation/widgets/shared_trip_tile.dart';
 import 'package:travel_connect/features/people/state/person_controller.dart';
 
@@ -32,9 +35,6 @@ class _PartialRepo extends MockCommunityRepository {
   Failure postsFailure = const ServerFailure();
 
   @override
-  Future<Result<List<String>>> fetchVisitedCities(String accountId) async => const Err(ServerFailure());
-
-  @override
   Future<Result<List<TogetherTrip>>> fetchTripsTogether(String accountId) async => const Err(ServerFailure());
 
   @override
@@ -54,6 +54,44 @@ class _PrivateStagingRepo extends MockCommunityRepository {
   Future<Result<List<FeedPost>>> fetchPosts(String accountId) async =>
       const Err(ApiFailure(code: 'COMMUNITY_PROFILE_PRIVATE', messageVi: 'Tài khoản này đang riêng tư.'));
 }
+
+class _CountingRepo extends MockCommunityRepository {
+  _CountingRepo() : super(latency: Duration.zero);
+
+  var postCalls = 0;
+
+  @override
+  Future<Result<List<FeedPost>>> fetchPosts(String accountId) {
+    postCalls++;
+    return super.fetchPosts(accountId);
+  }
+}
+
+/// Hai chuyến ghi cùng một nơi bằng hai tên.
+class _TwoNamesRepo extends MockCommunityRepository {
+  _TwoNamesRepo() : super(latency: Duration.zero);
+
+  @override
+  Future<Result<List<FeedPost>>> fetchPosts(String accountId) async => Ok([
+        for (final (id, place) in [('h1', 'TP.HCM'), ('h2', 'Hồ Chí Minh')])
+          SharedTripPost(SharedTripSummary(
+            id: id,
+            author: const AuthorRef(accountId: 'u-minh-anh', displayName: 'Minh Anh'),
+            destinationNames: [place],
+            dayCount: 1,
+            activityCount: 1,
+            publishedAt: DateTime(2026, 12, 12),
+          )),
+      ]);
+}
+
+Finder _onMap(Finder finder) => find.descendant(of: find.byType(VisitedMap), matching: finder);
+
+Finder _inSheet(Finder finder) => find.descendant(of: find.byType(PersonCitySheet), matching: finder);
+
+Finder _pin(String label) => find.bySemanticsLabel(RegExp(label));
+
+Finder get _openBig => find.bySemanticsLabel('Mở bản đồ lớn');
 
 Future<FakeCommunityNavigator> _open(
   WidgetTester tester,
@@ -85,6 +123,8 @@ ProviderContainer _container(WidgetTester tester) => ProviderScope.containerOf(t
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
+  // Cuộn xong phải dựng lại thì toạ độ chạm mới đúng.
+  await tester.pump();
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
@@ -104,7 +144,8 @@ void main() {
     expect(find.text('Đi cùng bạn'), findsOneWidget);
     expect(find.text('Chuyến Đà Nẵng'), findsOneWidget);
     expect(find.text('Đã tới 2 thành phố'), findsOneWidget);
-    expect(find.text('Hội An'), findsOneWidget);
+    expect(find.byType(VisitedMap), findsOneWidget);
+    expect(_onMap(find.bySemanticsLabel(RegExp('Đà Nẵng, Hội An'))), findsOneWidget);
   });
 
   testWidgets('FR-T092-3, FR-T111-6: thẻ Tất cả dùng PostCard cho check-in, thẻ Chuyến đi dùng thẻ ba số', (tester) async {
@@ -292,5 +333,103 @@ void main() {
     }
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('TC-T168-5, AC-T168-1: bản đồ có một ghim, không gọi thêm route', (tester) async {
+    final repo = _CountingRepo();
+    await _open(tester, 'u-minh-anh', repo: repo);
+
+    expect(find.text('Đã tới 2 thành phố'), findsOneWidget);
+    expect(find.byType(VisitedMap), findsOneWidget);
+    expect(_onMap(_pin('Đà Nẵng|Hội An')), findsOneWidget);
+    expect(repo.postCalls, 1);
+  });
+
+  testWidgets('TC-T168-6, AC-T168-3: hồ sơ riêng tư thì không có bản đồ', (tester) async {
+    await _open(tester, 'a1', repo: _PrivateStagingRepo());
+
+    expect(find.byType(VisitedMap), findsNothing);
+    expect(find.textContaining('Đã tới'), findsNothing);
+  });
+
+  testWidgets('TC-T168-6, AC-T168-3: chuyến lỗi mạng thì không có bản đồ, Thử lại được thì có', (tester) async {
+    final repo = _PartialRepo()..postsFailure = const OfflineFailure();
+    await _open(tester, 'u-minh-anh', repo: repo);
+    expect(find.byType(VisitedMap), findsNothing);
+    expect(find.textContaining('Đã tới'), findsNothing);
+
+    repo.postsFail = false;
+    await _tap(tester, find.text('Thử lại'));
+
+    expect(find.byType(VisitedMap), findsOneWidget);
+  });
+
+  testWidgets('TC-T168-7, AC-T168-4: bản đồ lớn ghi tên người', (tester) async {
+    await _open(tester, 'u-minh-anh');
+
+    await _tap(tester, _openBig);
+
+    expect(find.descendant(of: find.byType(BigMapScreen), matching: find.text('Minh Anh · 2 thành phố')), findsOneWidget);
+  });
+
+  for (final big in [false, true]) {
+    testWidgets('TC-T168-8, AC-T168-5: chạm ghim ở bản đồ ${big ? 'lớn' : 'nhỏ'} rồi chạm chuyến', (tester) async {
+      final navigator = await _open(tester, 'u-minh-anh', size: big ? const Size(360, 800) : const Size(390, 2400));
+      if (big) await _tap(tester, _openBig);
+
+      await _tap(tester, _onMap(_pin('Đà Nẵng, Hội An')));
+
+      expect(_inSheet(find.text('Đà Nẵng, Hội An')), findsWidgets);
+      expect(_inSheet(find.text('1 chuyến đi')), findsOneWidget);
+      expect(_inSheet(find.byKey(const Key('person-city-trip-t1'))), findsOneWidget);
+
+      await _tap(tester, _inSheet(find.byKey(const Key('person-city-trip-t1'))));
+
+      expect(navigator.calls, ['trip:t1']);
+      expect(find.byType(PersonCitySheet), findsNothing);
+    });
+  }
+
+  testWidgets('TC-T168-9: ẩn bài chuyến duy nhất thì bản đồ mất', (tester) async {
+    await _open(tester, 'u-minh-anh');
+
+    await _container(tester).read(communityInteractionsProvider.notifier).setPostHidden('t1', true);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VisitedMap), findsNothing);
+    expect(find.textContaining('Đã tới'), findsNothing);
+  });
+
+  testWidgets('TC-T168-11: cỡ chữ 130%, rộng 360 không tràn ở bản đồ lớn và tấm thành phố', (tester) async {
+    await _open(tester, 'u-minh-anh', size: const Size(360, 800), textScale: 1.3);
+
+    await _tap(tester, _openBig);
+    await _tap(tester, _onMap(_pin('Đà Nẵng, Hội An')));
+
+    expect(find.byType(PersonCitySheet), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('TC-T168-13: hai tên của một nơi gộp thành một ghim, hai chuyến', (tester) async {
+    await _open(tester, 'u-minh-anh', repo: _TwoNamesRepo());
+    expect(find.text('Đã tới 1 thành phố'), findsOneWidget);
+
+    await _tap(tester, _onMap(_pin('TP.HCM')));
+
+    expect(_inSheet(find.text('2 chuyến đi')), findsOneWidget);
+    expect(_inSheet(find.byKey(const Key('person-city-trip-h1'))), findsOneWidget);
+    expect(_inSheet(find.byKey(const Key('person-city-trip-h2'))), findsOneWidget);
+  });
+
+  testWidgets('§6.2: ẩn bài khi bản đồ lớn đang mở thì ghim và số thành phố đổi theo', (tester) async {
+    await _open(tester, 'u-minh-anh');
+    final interactions = _container(tester).read(communityInteractionsProvider.notifier);
+    await _tap(tester, _openBig);
+
+    await interactions.setPostHidden('t1', true);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minh Anh · 0 thành phố'), findsOneWidget);
+    expect(_onMap(_pin('Đà Nẵng')), findsNothing);
   });
 }

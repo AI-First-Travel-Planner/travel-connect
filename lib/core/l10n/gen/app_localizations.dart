@@ -1846,6 +1846,12 @@ abstract class AppLocalizations {
   /// **'Đã tới {count} thành phố'**
   String personVisited(int count);
 
+  /// RD-08 · TASK-168: thanh trên bản đồ lớn.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name} · {count} thành phố'**
+  String personMapTitle(String name, int count);
+
   /// RD-08 · TASK-092.
   ///
   /// In vi, this message translates to:

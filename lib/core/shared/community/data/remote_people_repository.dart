@@ -35,9 +35,6 @@ class RemotePeopleRepository implements PeopleRepository {
       following ? _api.follow(accountId) : _api.unfollow(accountId);
 
   @override
-  Future<Result<List<String>>> fetchVisitedCities(String accountId) async => const Err(UnsupportedFailure());
-
-  @override
   Future<Result<List<TogetherTrip>>> fetchTripsTogether(String accountId) async => const Err(UnsupportedFailure());
 
   @override

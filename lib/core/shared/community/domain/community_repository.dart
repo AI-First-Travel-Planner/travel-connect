@@ -47,8 +47,7 @@ abstract interface class PeopleRepository {
   /// Chuyến: `GET /profiles/{accountId}/shared-trips`. Bài check-in của một người chưa có trên staging.
   Future<Result<List<FeedPost>>> fetchPosts(String accountId);
 
-  /// Tên các thành phố đã tới, dựng từ bài công khai; chuyến chung. Cả hai chưa có trên staging.
-  Future<Result<List<String>>> fetchVisitedCities(String accountId);
+  /// Chuyến chung. Chưa có trên staging.
   Future<Result<List<TogetherTrip>>> fetchTripsTogether(String accountId);
 
   /// `PUT`, `DELETE /profiles/{accountId}/follow`; `followerCount` `null` khi hồ sơ riêng tư.

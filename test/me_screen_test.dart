@@ -24,7 +24,7 @@ import 'package:travel_connect/features/profile/presentation/saved_screen.dart';
 import 'package:travel_connect/features/profile/presentation/sheets/followers_sheet.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/me_avatar.dart';
-import 'package:travel_connect/features/profile/presentation/widgets/visited_map.dart';
+import 'package:travel_connect/core/shared/visited_map/presentation/visited_map.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
 import 'support/fake_community_navigator.dart';
