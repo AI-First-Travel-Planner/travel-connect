@@ -42,3 +42,5 @@ Ghi nhận: Sang chốt "merge #210, TASK-133 tạm dùng khung biểu tượng"
 - Gộp `origin/main` (`b823c846`) và ghim travel-spec `6839f51` ở `cb60cd11`: năm xung đột đều là hai bên cùng thêm dòng, giữ cả hai. Dòng J21 trên `main` bị một lần gộp khác trả về bản cũ, đã lấy lại.
 - Kiểm tại `cb60cd11`: `flutter analyze` sạch; `flutter test test/features/explore_map test/core/map test/features/map test/features/explore test/app/sample_overrides_test.dart` 274 ca đạt; ca staging không token đạt, ca có token bỏ qua; `build.mjs --check` thoát mã 0; build dev debug và `check-android.sh devDebug` đạt.
 - TASK-138 đã vào `main` nên RD-06 có chỗ ghi công ảnh: bật ảnh bìa ở thẻ RD-02 là việc riêng, chờ Sang chốt làm lúc nào.
+
+Ghi nhận: Sang chốt "chạy toàn bộ test rồi merge #216, bật ảnh bìa cùng TASK-134" → chạy cả bộ kèm coverage trên commit cuối đã gộp `main`, xanh thì merge #216; phiếu TASK-134 thêm ảnh bìa ở thẻ nơi. Staging chưa có ảnh địa điểm (B-36) nên trước mắt thẻ vẫn hiện khung biểu tượng. Không treo luật nào.
