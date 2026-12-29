@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_state.dart';
 import '../../../app/shell/app_bottom_nav.dart';
 
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -9,6 +10,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../data/rd09_data.dart';
 import '../data/rd10_data.dart';
+import 'rd04/rd04_find_screen.dart';
 import 'rd03_list_screen.dart';
 import 'rd08_profile_screen.dart';
 import 'rd09_comments_sheet.dart';
@@ -27,6 +29,11 @@ class Rd09FeedScreen extends StatefulWidget {
 
 class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
   int _tab = 1;
+  @override
+  void initState() {
+    super.initState();
+    _tab = context.getInheritedWidgetOfExactType<AppScope>()?.notifier?.feedTab ?? 1;
+  }
   final _scroll = ScrollController();
 
   @override
@@ -93,7 +100,9 @@ class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    onPressed: () {},
+                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text(L10n.rd60MapPending)),
+                    ),
                     tooltip: L10n.rd09Map,
                     icon: Icon(Icons.map_outlined, color: AppColors.textPrimary),
                   ),
@@ -109,7 +118,11 @@ class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
                               child: Material(
                                 color: AppOverlay.transparent,
                                 child: InkWell(
-                                  onTap: () => setState(() => _tab = i),
+                                  onTap: () {
+                                    final app = context.getInheritedWidgetOfExactType<AppScope>()?.notifier;
+                                    if (app != null) app.feedTab = i;
+                                    setState(() => _tab = i);
+                                  },
                                   borderRadius: BorderRadius.circular(AppRadius.pill),
                                   child: ConstrainedBox(
                                     constraints: const BoxConstraints(minHeight: AppSize.touchMin),
@@ -150,11 +163,15 @@ class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
                     ),
                   ),),
                   IconButton(
-                    onPressed: () {},
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Rd04FindScreen(),
+                      ),
+                    ),
                     tooltip: L10n.rd09Search,
                     icon: Icon(Icons.search, color: AppColors.textPrimary),
                   ),
-                  
+
                 ],
               ),
             ),
