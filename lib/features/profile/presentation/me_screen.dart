@@ -12,6 +12,9 @@ import '../../../../core/l10n/strings.dart';
 import '../../../../core/models/me_content.dart';
 import '../../../../core/models/me_profile.dart';
 import '../../../../core/models/models.dart';
+import '../../../../core/shared/visited_map/domain/visited_city.dart';
+import '../../../../core/shared/visited_map/presentation/big_map_screen.dart';
+import '../../../../core/shared/visited_map/presentation/visited_map.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_mascot.dart';
 import '../../../../core/widgets/app_widgets.dart';
@@ -20,7 +23,6 @@ import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 import '../domain/my_profile.dart';
 import '../state/my_profile_controller.dart';
-import 'big_map_screen.dart';
 import 'saved_screen.dart';
 import 'settings_screen.dart';
 import 'sheets/city_sheet.dart';
@@ -30,7 +32,6 @@ import 'sheets/privacy_sheet.dart';
 import 'widgets/checkin_card.dart';
 import 'widgets/me_avatar.dart';
 import 'widgets/trip_card.dart';
-import 'widgets/visited_map.dart';
 
 /// Trang cá nhân (RD-36): màn đầu của luồng 8 khi chạm tab Tài khoản.
 ///

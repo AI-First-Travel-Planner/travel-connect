@@ -2,24 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/design_system/tokens/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/design_system/tokens/app_dimens.dart';
-import '../../../../core/design_system/tokens/app_illustration.dart';
-import '../../../../core/design_system/tokens/app_typography.dart';
-import '../../../../core/l10n/strings.dart';
-import '../../../../core/widgets/svg_path.dart';
-import '../../data/vietnam_outline.dart';
-
-/// Một thành phố đã tới, kèm ảnh đại diện cho ghim.
-class VisitedCity {
-  const VisitedCity({required this.name, required this.lat, required this.lng, this.photo});
-
-  final String name;
-  final double lat;
-  final double lng;
-  final String? photo;
-}
+import '../../../design_system/tokens/app_colors.dart';
+import '../../../design_system/tokens/app_dimens.dart';
+import '../../../design_system/tokens/app_illustration.dart';
+import '../../../design_system/tokens/app_typography.dart';
+import '../../../l10n/strings.dart';
+import '../../../theme/app_spacing.dart';
+import '../../../widgets/svg_path.dart';
+import '../data/vietnam_outline.dart';
+import '../domain/visited_city.dart';
 
 /// Gom các thành phố sát nhau thành một ghim (hai thành phố gần nhau thì chung
 /// một ghim, chạm vào thấy cả hai) — `pins36` của prototype.
@@ -50,6 +41,7 @@ class VisitedMap extends StatelessWidget {
     this.zoom = 1,
     this.offsetX = -4,
     this.offsetY = -14,
+    this.origin,
     this.showTags = false,
     this.onCity,
     this.onOpenBig,
@@ -59,6 +51,9 @@ class VisitedMap extends StatelessWidget {
   final double zoom;
   final double offsetX;
   final double offsetY;
+
+  /// Góc trên trái của khung bản đồ tính bằng điểm trên màn; có thì thay [offsetX], [offsetY] (bản đồ lớn tự canh).
+  final Offset? origin;
 
   /// Hiện nhãn tên thành phố dưới ghim (chỉ ở bản đồ lớn).
   final bool showTags;
@@ -74,8 +69,8 @@ class VisitedMap extends StatelessWidget {
         // Co giãn khung gốc vừa khung chứa, giữ đúng tỉ lệ của thiết kế.
         final scale = math.min(width / mapWidth, height / mapHeight);
         final z = zoom * scale;
-        final ox = offsetX * scale + (width - mapWidth * scale) / 2;
-        final oy = offsetY * scale + (height - mapHeight * scale) / 2;
+        final ox = origin?.dx ?? offsetX * scale + (width - mapWidth * scale) / 2;
+        final oy = origin?.dy ?? offsetY * scale + (height - mapHeight * scale) / 2;
         final pins = groupPins(cities, z);
 
         return ClipRRect(
@@ -87,7 +82,7 @@ class VisitedMap extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: CustomPaint(
-                    painter: _MapPainter(scale: scale, offset: Offset(ox, oy)),
+                    painter: _MapPainter(scale: z, strokeWidth: scale / z, offset: Offset(ox, oy)),
                   ),
                 ),
                 for (final (name, lat, lng) in seaLabels)
@@ -118,16 +113,21 @@ class VisitedMap extends StatelessWidget {
                   Positioned(
                     right: AppSpace.s2,
                     top: AppSpace.s2,
-                    child: Material(
-                      color: AppColors.surface,
-                      shape: const CircleBorder(),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: onOpenBig,
-                        child: SizedBox(
-                          width: 48,
-                          height: 48,
-                          child: Icon(Icons.open_in_full, size: 22, color: AppColors.primary),
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      label: L10n.meOpenBigMap,
+                      child: Material(
+                        color: AppColors.surface,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: onOpenBig,
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Icon(Icons.open_in_full, size: 22, color: AppColors.primary),
+                          ),
                         ),
                       ),
                     ),
@@ -172,6 +172,7 @@ class _Pin extends StatelessWidget {
       left: left - 24,
       top: top - 24,
       child: Semantics(
+        container: true,
         button: onTap != null,
         label: cities.map((c) => c.name).join(', '),
         child: GestureDetector(
@@ -230,13 +231,16 @@ class _Pin extends StatelessWidget {
                   Positioned(
                     left: 24 + math.max(labelWidth, math.min(boardWidth - labelWidth, tagLeft)) - tagLeft,
                     top: 46,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                    // Nhãn vẽ lặp tên đã có ở nhãn của nút.
+                    child: ExcludeSemantics(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                        ),
+                        child: Text(label, style: AppTypography.bodySm.copyWith(color: AppColors.textPrimary)),
                       ),
-                      child: Text(label, style: AppTypography.bodySm.copyWith(color: AppColors.textPrimary)),
                     ),
                   ),
               ],
@@ -250,9 +254,12 @@ class _Pin extends StatelessWidget {
 
 /// Vẽ đường biên Việt Nam và các nước lân cận.
 class _MapPainter extends CustomPainter {
-  const _MapPainter({required this.scale, required this.offset});
+  const _MapPainter({required this.scale, required this.strokeWidth, required this.offset});
 
   final double scale;
+
+  /// Theo đơn vị khung: chia cho mức phóng để nét không dày lên khi phóng to (`non-scaling-stroke` của prototype).
+  final double strokeWidth;
   final Offset offset;
 
   @override
@@ -266,7 +273,7 @@ class _MapPainter extends CustomPainter {
       ..color = AppIllustration.mapLand;
     final neighbourLine = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
+      ..strokeWidth = strokeWidth
       ..strokeJoin = StrokeJoin.round
       ..color = AppIllustration.mapLandLine;
     final vietnam = Paint()
@@ -274,7 +281,7 @@ class _MapPainter extends CustomPainter {
       ..color = AppIllustration.mapVietnam;
     final vietnamLine = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
+      ..strokeWidth = strokeWidth
       ..strokeJoin = StrokeJoin.round
       ..color = AppIllustration.mapVietnamLine;
 
@@ -290,5 +297,6 @@ class _MapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _MapPainter old) => old.scale != scale || old.offset != offset;
+  bool shouldRepaint(covariant _MapPainter old) =>
+      old.scale != scale || old.strokeWidth != strokeWidth || old.offset != offset;
 }

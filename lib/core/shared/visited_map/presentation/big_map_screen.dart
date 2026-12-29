@@ -1,17 +1,24 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-import '../../../../core/design_system/tokens/app_colors.dart';
-import '../../../../core/design_system/tokens/app_dimens.dart';
-import '../../../../core/design_system/tokens/app_typography.dart';
-import '../../../../core/l10n/strings.dart';
-import 'widgets/visited_map.dart';
+import '../../../design_system/tokens/app_colors.dart';
+import '../../../design_system/tokens/app_dimens.dart';
+import '../../../design_system/tokens/app_typography.dart';
+import '../../../l10n/strings.dart';
+import '../data/vietnam_outline.dart';
+import '../domain/visited_city.dart';
+import 'visited_map.dart';
 
 /// Bản đồ lớn (`SCREEN.map36`): kéo để xem, phóng to thu nhỏ, chạm ghim mở tấm
 /// thành phố.
 class BigMapScreen extends StatefulWidget {
-  const BigMapScreen({super.key, required this.cities, this.onCity});
+  const BigMapScreen({super.key, required this.cities, this.title, this.onCity});
 
   final List<VisitedCity> cities;
+
+  /// `null` thì ghi "Đã tới {n} thành phố" (bản đồ của mình).
+  final String? title;
   final void Function(List<VisitedCity> cities)? onCity;
 
   @override
@@ -22,16 +29,40 @@ class _BigMapScreenState extends State<BigMapScreen> {
   static const _minZoom = 2.1;
   static const _maxZoom = 10.0;
   double _zoom = _minZoom;
-  double _x = 0;
-  double _y = 0;
+  Size _view = Size.zero;
 
+  /// Góc trên trái của khung bản đồ trên màn; `null` tới lần dựng đầu.
+  Offset? _origin;
+
+  /// Điểm trên màn ứng với một đơn vị khung, như [VisitedMap] tính.
+  double _pixels(double zoom) => zoom * math.min(_view.width / mapWidth, _view.height / mapHeight);
+
+  /// Kéo tới mép thì dừng; chiều nào bản đồ nhỏ hơn khung thì canh giữa (`fit36` của prototype).
+  Offset _fit(Offset origin) {
+    final z = _pixels(_zoom);
+    double axis(double at, double view, double length) =>
+        length <= view ? (view - length) / 2 : at.clamp(view - length, 0);
+    return Offset(axis(origin.dx, _view.width, mapWidth * z), axis(origin.dy, _view.height, mapHeight * z));
+  }
+
+  /// Vị trí trung bình của các thành phố ở giữa màn (`to36`).
+  Offset _centred() {
+    var sum = Offset.zero;
+    for (final city in widget.cities) {
+      sum += Offset(mapX(city.lng), mapY(city.lat));
+    }
+    final mean = widget.cities.isEmpty ? const Offset(mapWidth / 2, mapHeight / 2) : sum / widget.cities.length.toDouble();
+    return _view.center(Offset.zero) - mean * _pixels(_zoom);
+  }
+
+  /// Phóng quanh tâm màn (`zoom36`).
   void _zoomBy(double factor) {
     setState(() {
       final next = (_zoom * factor).clamp(_minZoom, _maxZoom);
-      final ratio = next / _zoom;
-      _x = _x * ratio;
-      _y = _y * ratio;
+      final centre = _view.center(Offset.zero);
+      final origin = centre - (centre - _origin!) * (next / _zoom);
       _zoom = next;
+      _origin = _fit(origin);
     });
   }
 
@@ -43,19 +74,22 @@ class _BigMapScreenState extends State<BigMapScreen> {
         child: Stack(
           children: [
             Positioned.fill(
-              child: GestureDetector(
-                onPanUpdate: (d) => setState(() {
-                  _x += d.delta.dx;
-                  _y += d.delta.dy;
-                }),
-                child: VisitedMap(
-                  cities: widget.cities,
-                  zoom: _zoom,
-                  offsetX: _x,
-                  offsetY: _y,
-                  showTags: true,
-                  onCity: widget.onCity,
-                ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  _view = constraints.biggest;
+                  // Lần đầu thì canh theo thành phố; đổi cỡ khung (xoay máy) thì giữ trong mép.
+                  final origin = _origin = _fit(_origin ?? _centred());
+                  return GestureDetector(
+                    onPanUpdate: (d) => setState(() => _origin = _fit(_origin! + d.delta)),
+                    child: VisitedMap(
+                      cities: widget.cities,
+                      zoom: _zoom,
+                      origin: origin,
+                      showTags: true,
+                      onCity: widget.onCity,
+                    ),
+                  );
+                },
               ),
             ),
             Positioned(
@@ -88,7 +122,7 @@ class _BigMapScreenState extends State<BigMapScreen> {
                         borderRadius: BorderRadius.circular(AppRadius.lg),
                       ),
                       child: Text(
-                        L10n.meBeenTo(widget.cities.length),
+                        widget.title ?? L10n.meBeenTo(widget.cities.length),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.bodyLg.copyWith(fontWeight: FontWeight.w700),

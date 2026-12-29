@@ -357,14 +357,6 @@ class MockCommunityRepository
   Future<Result<List<FeedPost>>> fetchPosts(String accountId) => _reply(() => Ok(_postsOf(accountId)));
 
   @override
-  Future<Result<List<String>>> fetchVisitedCities(String accountId) => _reply(() => Ok({
-        for (final c in mockCheckins)
-          if (c.who == accountId) c.city,
-        for (final t in mockTrips)
-          if (t.who == accountId) ...t.places,
-      }.toList()));
-
-  @override
   Future<Result<List<TogetherTrip>>> fetchTripsTogether(String accountId) => _reply(() => Ok([
         if (accountId == 'u-minh-anh')
           const TogetherTrip(tripId: 'my-da-nang', title: 'Đà Nẵng', isFinished: false, cover: CommunityPhoto.asset('danang')),

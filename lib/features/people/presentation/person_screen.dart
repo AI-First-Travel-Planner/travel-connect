@@ -13,12 +13,16 @@ import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/presentation/post_card.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/visited_map/domain/visited_city.dart';
+import '../../../core/shared/visited_map/presentation/big_map_screen.dart';
+import '../../../core/shared/visited_map/presentation/visited_map.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
 import '../state/person_controller.dart';
 import 'person_sheets.dart';
+import 'widgets/person_city_sheet.dart';
 import 'widgets/shared_trip_tile.dart';
 
 const double _avatarSize = 100;
@@ -93,7 +97,11 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   Widget _page(PersonProfile profile) {
     final interactions = ref.watch(communityInteractionsProvider);
     final posts = ref.watch(personPostsProvider(_id));
-    final cities = ref.watch(personCitiesProvider(_id)).value ?? const <String>[];
+    final trips = [
+      for (final p in personVisiblePosts(posts.value ?? const [], interactions))
+        if (p is SharedTripPost) p,
+    ];
+    final cities = personVisitedCities(trips);
     final together = ref.watch(personTogetherProvider(_id)).value ?? const <TogetherTrip>[];
     final blocked = interactions.isBlocked(_id, fallback: profile.isBlocked);
     final header = _Header(
@@ -130,7 +138,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
                 ),
               _actions(following),
               if (together.isNotEmpty) _TogetherCard(trips: together, onTap: () => _openTogether(together)),
-              if (cities.isNotEmpty) _Cities(cities: cities),
+              if (cities.isNotEmpty) ..._map(profile.displayName, cities, [for (final p in trips) p.trip]),
             ],
           ),
         ),
@@ -139,6 +147,49 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
       ],
     );
   }
+
+  /// Bản đồ thành phố đã tới, cùng khung với Trang cá nhân (FR-T168-3).
+  List<Widget> _map(String name, List<VisitedCity> cities, List<SharedTripSummary> trips) {
+    void openCity(List<VisitedCity> group) => _openCity(group, trips);
+    return [
+      AppSection(title: context.l10n.personVisited(cities.length)),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+        child: SizedBox(
+          height: 320,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              boxShadow: AppShadows.card,
+            ),
+            child: VisitedMap(
+              cities: cities,
+              onCity: openCity,
+              onOpenBig: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => BigMapScreen(
+                  cities: cities,
+                  title: context.l10n.personMapTitle(name, cities.length),
+                  onCity: openCity,
+                ),
+              )),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Future<void> _openCity(List<VisitedCity> group, List<SharedTripSummary> trips) => showAppSheet<void>(
+        context: context,
+        child: PersonCitySheet(
+          cities: group,
+          trips: trips,
+          onOpenTrip: (trip) {
+            Navigator.of(context).pop();
+            ref.read(communityNavigatorProvider).openSharedTrip(context, trip.id);
+          },
+        ),
+      );
 
   Widget _actions(bool following) {
     final l10n = context.l10n;
@@ -564,42 +615,6 @@ class _TogetherCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Tên các thành phố đã tới. Bản đồ chờ đưa `VisitedMap` lên `core` (TASK-092 §11 Q1).
-class _Cities extends StatelessWidget {
-  const _Cities({required this.cities});
-
-  final List<String> cities;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppSection(title: context.l10n.personVisited(cities.length)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s5),
-          child: Wrap(
-            spacing: AppSpace.s2,
-            runSpacing: AppSpace.s2,
-            children: [
-              for (final city in cities)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: AppSpace.s2),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(AppMetrics.pill),
-                    boxShadow: AppShadows.card,
-                  ),
-                  child: Text(city, style: AppTypography.label),
-                ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
