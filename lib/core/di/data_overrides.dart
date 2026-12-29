@@ -70,6 +70,8 @@ import '../shared/community/data/people_api.dart';
 import '../shared/community/data/remote_comment_repository.dart';
 import '../shared/community/data/remote_feed_repository.dart';
 import '../shared/community/data/remote_people_repository.dart';
+import '../shared/community/data/remote_safety_repository.dart';
+import '../shared/community/data/safety_api.dart';
 import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
 import '../shared/notifications/data/notification_api.dart';
@@ -276,8 +278,8 @@ final _tripMapPhotosOverride = tripMapPhotosRepositoryProvider.overrideWith(
   (ref) => RemoteTripMapPhotosRepository(api: TripMapApi(ref.watch(apiClientProvider))),
 );
 
-/// Cộng đồng (RD-60, 09, 08, 10): bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) và trang người khác,
-/// theo dõi (TASK-111) đọc `travel-backend`; hai cổng còn lại dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
+/// Cộng đồng (RD-60, 09, 08, 10): bảng tin, thích, lưu (TASK-109), bình luận (TASK-110), trang người khác,
+/// theo dõi (TASK-111) và ẩn, chặn, báo cáo (TASK-112) dùng `travel-backend`; cổng còn lại dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
 /// `ref.watch(_communityMock)` bằng repository thật của cổng đó, năm cổng đổi riêng được (TASK-109→113). Repository thật
 /// cũng phải `ref.watch(communitySessionProvider)` để hết phiên thì ra bản mới (TASK-108 §6.5).
 final _communityMock = Provider((ref) {
@@ -298,7 +300,10 @@ final _communityOverrides = <Override>[
     ref.watch(communitySessionProvider);
     return RemoteCommentRepository(CommentApi(ref.watch(apiClientProvider)));
   }),
-  safetyRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  safetyRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    return RemoteSafetyRepository(SafetyApi(ref.watch(apiClientProvider)));
+  }),
   sharedTripRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
   communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
   // Chia sẻ chuyến đi RD-14 (TASK-049, community-api §2.5).
