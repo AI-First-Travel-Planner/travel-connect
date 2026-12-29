@@ -3,7 +3,7 @@
 > Lập ngày 27/12/2026 trên nhánh `app/feat/task-109`, đối chiếu `origin/main` (`d82a863`).
 > Nguồn danh sách: `docs/rd-spec/FEATURE-LIST.md` (FL v1.6, mã F-01 đến F-90). Nguồn trạng thái: commit `feat(TASK-…)` trên `main`, `docs/progress/BLOCKERS.md`, các phiếu ở `specs/afp-app/docs/specs/tasks/`, code trong `lib/`.
 > Cách đọc: `[x]` = phần cốt lõi đã vào `main` (còn thiếu gì thì ghi cuối dòng). `[ ]` = chưa xong hoặc mới xong một phần (ghi rõ phần đã có).
-> Phiếu đóng, viết mới hay đổi tình trạng thì sửa dòng tương ứng trong cùng PR, theo rule 13. Cập nhật gần nhất: 27/12/2026, `main` `ee8572d`.
+> Phiếu đóng, viết mới hay đổi tình trạng thì sửa dòng tương ứng trong cùng PR, theo rule 13. Cập nhật gần nhất: 30/12/2026, `main` `e71dc255`.
 
 ## Tóm tắt
 
@@ -32,7 +32,7 @@
 
 - [ ] **F-16** Kể một câu rồi lên lịch · Must · Trang chủ RD-01 đã có; `POST /trip/trips/from-narrative` staging chưa có (B-14)
 - [x] **F-17** Tự điền thông tin chuyến, 1 đến 5 điểm đến, giờ đi và về, hỏi số người · Must · TASK-020, 025, 099, 100
-- [x] **F-18** So thứ tự điểm đến với thứ tự AI đề xuất · Should · TASK-083
+- [x] **F-18** So thứ tự điểm đến với thứ tự AI đề xuất · Should · TASK-083 · số phút từng chặng: staging đã có, chưa có phiếu
 - [x] **F-19** Chờ AI lên lịch, quá 60 giây thì dừng cho thử lại · Must · TASK-021, 082, 084, 098 · không làm nút Huỷ (Sang chốt 24/12)
 - [x] **F-20** So sánh 3 phương án, chọn thì bỏ phương án còn lại · Must · TASK-022, 085, 097 · tên theo nhịp đi: TASK-156 đã vào `main` (#191), ca staging chờ B-30
 - [x] **F-21** Báo phương án không phù hợp kèm lý do · Should · TASK-022
@@ -204,4 +204,4 @@ Xem trang "Phiếu và bug" của dashboard (`node scripts/dashboard/build.mjs -
 
 ## Tổng
 
-**24 / 76 mã F đã xong** (32%). Chưa xong 52 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.
+**25 / 76 mã F đã xong** (33%). Chưa xong 51 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.
