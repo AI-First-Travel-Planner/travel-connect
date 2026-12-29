@@ -16,6 +16,7 @@ import '../../../core/result/result.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/notifications/domain/notification_models.dart';
 import '../../../core/shared/notifications/state/notification_inbox_controller.dart';
+import '../../../core/shared/push_device/state/push_registration_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_mascot.dart';
@@ -33,7 +34,7 @@ class NotificationsScreen extends ConsumerStatefulWidget {
   ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with WidgetsBindingObserver {
   int _tab = 0;
 
   /// Dòng máy chủ đang chờ §2.2: chạm lần hai vào cùng dòng thì bỏ qua, để không mở màn hai lần.
@@ -67,47 +68,52 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ));
   }
 
+  PushRegistrationController get _push => ref.read(pushRegistrationControllerProvider.notifier);
+
+  /// Hộp xin quyền của hệ điều hành đang mở: bấm lần hai thì bỏ qua.
+  var _asking = false;
+
   Future<void> _askPermission() async {
-    var allowed = false;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.notifications_active_outlined, size: 28, color: AppColors.primary),
-            const SizedBox(height: AppSpace.s3),
-            Text(
-              L10n.noticePermissionAsk,
-              style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpace.s4),
-            AppButton(
-              label: L10n.noticePermissionAllow,
-              variant: AppButtonVariant.tonal,
-              block: true,
-              onPressed: () {
-                allowed = true;
-                Navigator.of(ctx).pop();
-              },
-            ),
-            const SizedBox(height: AppSpace.s1),
-            AppButton(
-              label: L10n.noticePermissionDeny,
-              variant: AppButtonVariant.tonal,
-              block: true,
-              onPressed: () => Navigator.of(ctx).pop(),
-            ),
-          ],
-        ),
-      ),
-    );
+    if (_asking) return;
+    _asking = true;
+    final allowed = await _push.requestPermission();
+    _asking = false;
     if (!mounted) return;
-    _launch?.notificationsOn = allowed;
+    _remember(allowed);
+    _toast(allowed ? L10n.noticePermissionOnToast : L10n.noticePermissionOffToast);
+  }
+
+  Future<void> _readPermission() async {
+    final allowed = await _push.readPermission();
+    if (mounted) _remember(allowed);
+  }
+
+  /// Cờ đã lưu đi theo quyền thật của máy, cho chỗ khác còn đọc cờ này (TASK-153 FR-T153-3).
+  void _remember(bool allowed) {
+    final launch = _launch;
+    if (launch == null || launch.notificationsOn == allowed) return;
+    launch.notificationsOn = allowed;
     _save();
     _refresh();
-    _toast(allowed ? L10n.noticePermissionOnToast : L10n.noticePermissionOffToast);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _readPermission();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Người dùng có thể vừa đổi quyền ở Cài đặt Android.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _readPermission();
   }
 
   /// Có dòng máy chủ chưa đọc thì gọi §2.3, không có Hoàn tác vì contract không có route đánh dấu chưa đọc
@@ -227,6 +233,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     // Thẻ Lời mời, Yêu cầu chưa có contract: bản thật chỉ còn một danh sách (BUG-007).
     final tabs = state.uncontractedNotices;
     final tab = tabs ? _tab : 0;
+    // Quyền thật của máy; trước lần đọc đầu thì dùng cờ đã lưu để khối không nháy.
+    final allowed = ref.watch(pushRegistrationControllerProvider) ?? _launch?.notificationsOn ?? false;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -268,7 +276,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 _ => _AllPane(
                     state: state,
                     inbox: inbox,
-                    notificationsOn: _launch?.notificationsOn ?? false,
+                    notificationsOn: allowed,
                     onEnable: _askPermission,
                     onOpenServer: _openServer,
                     onRetry: () => _inbox.reload(),

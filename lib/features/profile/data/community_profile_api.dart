@@ -17,12 +17,22 @@ class CommunityProfileApi {
 
   Future<Result<CommunityProfileDto>> getMine() => _client.get(CommunityProfilePaths.me, parse: _profile);
 
-  /// PUT thay cả hồ sơ, tự idempotent nên không gửi `Idempotency-Key`. Không gửi `profileVisibility`:
-  /// vắng thì máy chủ giữ giá trị cũ. `bio` luôn có khoá, `null` là xoá giới thiệu.
-  Future<Result<CommunityProfileDto>> putMine({required String displayName, required String username, String? bio}) =>
+  /// PUT thay cả hồ sơ, tự idempotent nên không gửi `Idempotency-Key`. `bio` luôn có khoá, `null` là xoá giới thiệu.
+  /// `profileVisibility` `null` thì không có khoá: máy chủ giữ giá trị cũ.
+  Future<Result<CommunityProfileDto>> putMine({
+    required String displayName,
+    required String username,
+    String? bio,
+    String? profileVisibility,
+  }) =>
       _client.put(
         CommunityProfilePaths.me,
-        body: <String, Object?>{'displayName': displayName, 'username': username, 'bio': bio},
+        body: <String, Object?>{
+          'displayName': displayName,
+          'username': username,
+          'bio': bio,
+          'profileVisibility': ?profileVisibility,
+        },
         parse: _profile,
       );
 

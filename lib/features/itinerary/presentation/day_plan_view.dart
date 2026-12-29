@@ -110,7 +110,8 @@ class DayPlanView extends StatefulWidget {
   /// Tên chuyến hiện trên thanh trên khi đã cuộn qua ảnh bìa; vắng thì dùng [city].
   final String? title;
 
-  /// Mục "Quản lý chuyến đi" của menu chuyến (RD-31); `null` thì ẩn mục (TASK-052 §11 Q1).
+  /// Mục cuối của menu chuyến: "Quản lý chuyến đi" (RD-11d) với lịch trên máy chủ, "Thông tin chuyến" (RD-31) với
+  /// chuyến chỉ có trong phiên (TASK-163). `null` thì ẩn mục.
   final VoidCallback? onManageTrip;
 
   /// Nút "Chi phí ước tính" trên thanh trên của phương án đang xem (RD-63e, TASK-097); `null` thì ẩn nút.
@@ -823,8 +824,8 @@ class DayPlanViewState extends State<DayPlanView> {
     container.invalidate(savedItineraryProvider(tripId));
   }
 
-  /// Menu ba chấm của chuyến (TASK-052 §11 Q1): mục chưa có màn mở màn chờ; "Quản lý chuyến đi" chỉ có khi
-  /// có [DayPlanView.onManageTrip].
+  /// Menu ba chấm của chuyến (TASK-052 §11 Q1): mục chưa có màn mở màn chờ; mục quản lý chỉ có khi có
+  /// [DayPlanView.onManageTrip].
   Future<void> _openTripMenu(BuildContext anchor) async {
     final l10n = context.l10n;
     final box = anchor.findRenderObject()! as RenderBox;
@@ -844,7 +845,11 @@ class DayPlanViewState extends State<DayPlanView> {
         PopupMenuItem(value: 'RD-64', child: Text(l10n.itineraryMenuEstimate)),
         PopupMenuItem(value: 'RD-14', child: Text(l10n.itineraryMenuShare)),
         PopupMenuItem(value: 'RD-13', child: Text(l10n.itineraryMenuMembers)),
-        if (manage != null) PopupMenuItem(value: 'RD-31', child: Text(l10n.itineraryMenuManage)),
+        if (manage != null)
+          PopupMenuItem(
+            value: 'manage',
+            child: Text(widget.serverBacked ? l10n.itineraryMenuManage : L10n.infoTripInfo),
+          ),
         if (_canAdd && _days.isNotEmpty) PopupMenuItem(value: 'RD-16', child: Text(l10n.itineraryMenuExport)),
       ],
     );
@@ -870,7 +875,7 @@ class DayPlanViewState extends State<DayPlanView> {
         }
       case 'RD-13':
         _openPlaceholder('RD-13', l10n.itineraryMenuMembers);
-      case 'RD-31':
+      case 'manage':
         manage?.call();
       case 'RD-16':
         await _openExport();

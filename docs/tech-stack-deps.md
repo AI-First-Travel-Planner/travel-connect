@@ -16,7 +16,8 @@
 | `dio` | `5.11.1` (ghim 20/12/2026) | Client HTTP typed, interceptor header. Bảo trì: cfug, phát hành đều | MIT (LICENSE trong pub cache) | Sang · 26/10/2026 |
 | `freezed`, `json_serializable` (sinh mã bằng `build_runner`) | `freezed` `4.0.3` + `freezed_annotation` `3.1.0` · `json_serializable` `6.15.2` + `json_annotation` `4.12.0` · `build_runner` `2.17.2` (ghim 20/12/2026) | Model JSON bất biến theo contract. Bảo trì: freezed cùng tác giả Riverpod; json_serializable và build_runner do nhóm Dart duy trì, phát hành đều | freezed, freezed_annotation: MIT · json_annotation, json_serializable, build_runner: BSD-3-Clause (LICENSE trong pub cache) | Sang · 26/10/2026 |
 | `shared_preferences` | `<ghim khi scaffold>` | Cờ không nhạy cảm | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
-| `flutter_secure_storage` | `<ghim khi scaffold>` | Dữ liệu nhạy cảm ở Keystore (NFR-ATP-03) | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
+| `flutter_secure_storage` | `11.2.0` (ghim 29/12/2026, kéo theo `_darwin` 0.4.3, `_linux` 3.0.3, `_platform_interface` 2.1.1, `_web` 2.1.1, `_windows` 4.2.2) | Dữ liệu nhạy cảm ở Keystore (NFR-ATP-03): `deviceId` của thông báo đẩy (TASK-153), chỉ import ở `lib/core/security/secure_key_value_store.dart`. Bảo trì: juliansteenbakker, phát hành đều | BSD-3-Clause (LICENSE trong pub cache, đọc 29/12/2026) | Sang · 26/10/2026 và 28/12/2026 (TASK-153) |
+| `firebase_messaging` | `17.2.0` (ghim 29/12/2026, kéo theo `_platform_interface` 4.12.1, `_web` 4.4.0) | Thông báo đẩy FCM (ADR-E12, ADR-AP-02, TASK-153), chỉ import ở `lib/core/firebase/firebase_push_client.dart`. Bảo trì: nhóm FlutterFire, phát hành đều | BSD-3-Clause (LICENSE trong pub cache, đọc 29/12/2026) | Sang · 28/12/2026 (`00-authority` §C) |
 | `google_sign_in`, `firebase_auth` | `google_sign_in` `7.2.0` · `firebase_auth` `7.2.0` (ghim 20/12/2026) | Đăng nhập Google, custom token (ADR-E06 `Proposed`). Bảo trì: `firebase_auth` do nhóm FlutterFire, `google_sign_in` do nhóm Flutter, phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 26/10/2026 (ADR-E01) |
 | `firebase_core` | `5.3.0` (ghim 20/12/2026) | Khởi tạo Firebase, bắt buộc cho `firebase_auth` và `firebase_crashlytics`. Bảo trì: nhóm FlutterFire, phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 20/12/2026 (`00-authority` §C) |
 | Plugin Gradle `com.google.gms.google-services` | `4.6.0` (ghim 20/12/2026, `android/settings.gradle.kts`) | Nạp `google-services.json` cho `firebase_auth`, `firebase_crashlytics`; chỉ áp khi file có mặt. Bảo trì: Google, bản 4.6.0 phát hành 11/11/2026 | Apache-2.0 (POM trên Google Maven) | Sang · 20/12/2026 (`00-authority` §C) |
@@ -43,7 +44,7 @@
 
 | Hạng mục | Mã F · FR | Vì sao | Trạng thái |
 |---|---|---|---|
-| Thông báo đẩy FCM ở app | F-77, F-90 · FR-KP-77, FR-NN-90 | Nhắc 30 phút, lời mời, phương án AI xong, hai người cùng sửa | Chờ ADR-AP |
+| Thông báo đẩy FCM ở app | F-77, F-90 · FR-KP-77, FR-NN-90 | Nhắc 30 phút, lời mời, phương án AI xong, hai người cùng sửa | Đã duyệt: ADR-E12, ADR-AP-02 (Sang chốt 28/12/2026), `firebase_messaging` ở bảng trên |
 | WebSocket, tải bù theo `since` | F-89, F-72 · FR-NN-89, FR-KP-72 | Chat và thay đổi chuyến chung đồng bộ tức thì | Chờ ADR-AP |
 | Kho lưu trên máy có mã hoá | F-13 · FR-TK-13 | Chuyến tải trước, hàng đợi thao tác lúc mất mạng | Chờ ADR-AP |
 | Dựng Word, video trên máy | F-50, F-51 · FR-CD-50, 51 | Mẫu visa, nhìn lại chuyến; hộ chiếu không rời máy | PDF đã duyệt (bảng trên) · Word, video chờ ADR-AP |

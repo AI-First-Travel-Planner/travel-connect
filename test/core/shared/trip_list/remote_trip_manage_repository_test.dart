@@ -124,6 +124,44 @@ void main() {
     });
   });
 
+  group('TASK-163 TC-19 · fetchTrip', () {
+    test('đọc một chuyến theo mã, bỏ field ngoài TripSummary', () async {
+      build(
+        (_) => _json({
+          'success': true,
+          'data': {
+            ..._trip(_id),
+            'version': 4,
+            'timezone': 'Asia/Ho_Chi_Minh',
+            'travelerCount': 3,
+            'interests': ['food'],
+            'itineraryMismatchReasons': ['dates_changed'],
+            'createdAt': '2026-10-26T07:00:00Z',
+          },
+        }),
+      );
+
+      final trip = ((await repo.fetchTrip(_id)) as Ok<TripSummary>).value;
+
+      expect(adapter.requests.single.method, 'GET');
+      expect(adapter.requests.single.path, '/api/app/v1/trip/trips/$_id');
+      expect(trip.id, _id);
+      expect(trip.title, 'Đà Nẵng, Hội An');
+      expect(trip.hasItinerary, isTrue);
+      expect(trip.canDelete, isTrue);
+    });
+
+    test('404 giữ mã TRIP_NOT_FOUND', () async {
+      build((_) => _json(_error404, status: 404));
+      expect((((await repo.fetchTrip(_id)) as Err).failure as ApiFailure).code, 'TRIP_NOT_FOUND');
+    });
+
+    test('sai hình dạng contract là ServerFailure, không throw', () async {
+      build((_) => _json({'success': true, 'data': {'id': 1}}));
+      expect(((await repo.fetchTrip(_id)) as Err).failure, isA<ServerFailure>());
+    });
+  });
+
   test('TC-05 · phase khác null chưa hỗ trợ, không gọi mạng', () async {
     build((_) => _json(_page(const [])));
 

@@ -11,7 +11,7 @@ manifest=$(find build/app/intermediates/merged_manifests/"$variant" -name Androi
 # Quyền cho phép ở GĐ1. Thêm quyền = cập nhật Data safety trước, rồi thêm vào đây và rule 02.
 extra=$(grep -oE '<uses-permission(-sdk-23)?[^>]*android:name="[^"]+"' "$manifest" |
   sed -E 's/.*android:name="([^"]+)"/\1/' |
-  grep -vxE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_COARSE_LOCATION)|.+\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
+  grep -vxE 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_COARSE_LOCATION|POST_NOTIFICATIONS|WAKE_LOCK)|com\.google\.android\.c2dm\.permission\.RECEIVE|.+\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
 if [ -n "$extra" ]; then echo "Quyền ngoài danh sách cho phép trong $variant:"; echo "$extra"; fail=1; fi
 
 # Vị trí chỉ lúc dùng app (AC-TK-10.3, ADR-AP-04): cấm hẳn, kể cả khi danh sách trên được nới.

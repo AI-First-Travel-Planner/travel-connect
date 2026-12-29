@@ -775,9 +775,6 @@ abstract final class L10n {
   static const noticePermissionTitle = 'Nhắc trước 30 phút';
   static const noticePermissionBody = 'Bật thông báo để không lỡ giờ đi.';
   static const noticePermissionTurnOn = 'Bật thông báo';
-  static const noticePermissionAsk = 'Cho phép ứng dụng gửi thông báo cho bạn?';
-  static const noticePermissionAllow = 'Cho phép';
-  static const noticePermissionDeny = 'Không cho phép';
   static const noticePermissionOnToast = 'Sẽ nhắc bạn 30 phút trước mỗi hoạt động';
   static const noticePermissionOffToast = 'Lịch trình vẫn dùng được như thường';
   static const noticeUnread = 'Chưa đọc';

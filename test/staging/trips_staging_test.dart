@@ -31,6 +31,12 @@ void main() {
       expect((result as Err).failure, isA<UnauthenticatedFailure>());
     });
 
+    test('GET /trip/trips/{id} không có token thì bị từ chối bằng lỗi chưa đăng nhập (TASK-163 TC-20)', () async {
+      final result = await repo.fetchTrip('01900000-0000-7000-8000-0000000b0001');
+
+      expect((result as Err).failure, isA<UnauthenticatedFailure>());
+    });
+
     test('DELETE /trip/trips/{id} không có token cũng bị từ chối, không xoá được gì', () async {
       final result = await repo.deleteTrip('01900000-0000-7000-8000-0000000b0001');
 

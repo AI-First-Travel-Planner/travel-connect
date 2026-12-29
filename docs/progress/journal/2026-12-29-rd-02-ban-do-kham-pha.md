@@ -44,3 +44,17 @@ Ghi nhận: Sang chốt "merge #210, TASK-133 tạm dùng khung biểu tượng"
 - TASK-138 đã vào `main` nên RD-06 có chỗ ghi công ảnh: bật ảnh bìa ở thẻ RD-02 là việc riêng, chờ Sang chốt làm lúc nào.
 
 Ghi nhận: Sang chốt "chạy toàn bộ test rồi merge #216, bật ảnh bìa cùng TASK-134" → chạy cả bộ kèm coverage trên commit cuối đã gộp `main`, xanh thì merge #216; phiếu TASK-134 thêm ảnh bìa ở thẻ nơi. Staging chưa có ảnh địa điểm (B-36) nên trước mắt thẻ vẫn hiện khung biểu tượng. Không treo luật nào.
+
+Bổ sung cho lời chốt trên: gộp ảnh bìa làm phiếu TASK-134 có 7 FR, hơn trần 6 của `/task-write`. Suy ra từ lời chốt gộp, chưa hỏi Sang riêng về trần.
+
+## TASK-134 triển khai
+
+- Nhánh `app/feat/task-134` tách từ `app/feat/task-133` lúc #216 chưa merge, sau đó đã gộp `main` có #216. Phiếu bổ sung ở travel-spec #220, Sang merge ngày 29/12; `specs/` ghim `6027a09`.
+- `/task-review` phần ảnh bìa: lượt một BLOCKED (25 file, luật ảnh thiếu `width`, `height`), lượt hai PASS. Test đỏ và phần đọc ảnh viết trước lượt hai; đối chiếu lại thì khớp phiếu.
+- `test(TASK-134)` đỏ trước (`a08b6741`). Hai test cũ của TASK-133 thêm bước cuộn vì thẻ mới đẩy dải "Nổi bật" xuống; giá trị kỳ vọng giữ nguyên.
+- Khác export: thẻ đầu lớp Đề xuất lùi 20dp để tay nắm không che mép thẻ. Nền thẻ AI pha từ `AppColors.ai` vì app chưa có token `color.ai-container`.
+- Chưa kiểm: gọi staging có token, máy thật (SP-31), ảnh thật (B-36).
+- Review lần một (`ac0b3091`): REQUEST CHANGES. Thiếu test ảnh tải xong và nút khoá khi đang gửi; chạm đúp báo "Đã bỏ lưu." sai; danh sách chuyến đang tải lại bị coi là lỗi; đổi thành phố lúc lớp rỗng thì bản đồ đứng ở chỗ cũ. Đã sửa, mỗi điểm có test.
+- Để việc riêng: Hoàn tác lưu mà lỗi sau khi rời màn thì không báo, giống nhau ở RD-02 và RD-06.
+- Review lần hai (`04802de4`): APPROVE, hai lỗi nhẹ về canh khung (lớp tải lỗi, bản đồ dựng lại khi đổi sáng tối) đã sửa sau đó, mỗi điểm có test.
+- Kiểm: `flutter analyze` sạch; `flutter test test/features/explore_map test/features/trip_create/home_prompt_test.dart` 60 ca đạt trên mã cuối; `test/features/trip_create`, `test/app` và các phần dùng chung cổng điều hướng 952 ca đạt ở bản gộp `main` (`c059083e`); build dev debug và `check-android.sh devDebug` đạt.

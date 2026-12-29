@@ -265,12 +265,16 @@
   },
   "tripsManage": "Quản lý chuyến đi",
   "@tripsManage": {
-    "description": "RD-11 · Quản lý chuyến đi"
+    "description": "RD-11 · Quản lý chuyến đi, mở RD-11d"
   },
   "tripsShare": "Chia sẻ chuyến đi",
   "@tripsShare": {
-    "description": "RD-11 · dòng menu mở tấm Chia sẻ chuyến đi (RD-14, TASK-049)"
+    "description": "RD-11, RD-11d · dòng mở tấm Chia sẻ chuyến đi (RD-14, TASK-049)"
   },
+  "tripManageInfo": "Điểm đến và ngày đi",
+  "@tripManageInfo": { "description": "RD-11d · Dòng mở RD-31 (TASK-163)." },
+  "tripManageRetell": "Kể lại chuyến đi",
+  "@tripManageRetell": { "description": "RD-11d · Tiêu đề khối Xuất lịch trình, chỉ khi đã có lịch (TASK-163)." },
 
   "authVerificationResentTo": "Đã gửi lại email xác minh tới {email}.",
   "@authVerificationResentTo": {
@@ -304,7 +308,7 @@
   "itineraryMenuMembers": "Thành viên",
   "@itineraryMenuMembers": { "description": "RD-63 · Mục menu chuyến, mở màn chờ RD-13 (TASK-052 §11 Q1)." },
   "itineraryMenuManage": "Quản lý chuyến đi",
-  "@itineraryMenuManage": { "description": "RD-63 · Mục menu chuyến, mở RD-31; ẩn khi không có chuyến cục bộ (TASK-052 §11 Q1)." },
+  "@itineraryMenuManage": { "description": "RD-63 · Mục menu chuyến trên máy chủ, mở RD-11d (TASK-163)." },
   "itineraryMapRoute": "Xem đường đi trên bản đồ",
   "@itineraryMapRoute": { "description": "RD-63 · Nhãn nút bản đồ tròn trên ảnh bìa." },
   "itineraryAddDescription": "Thêm mô tả",
@@ -1407,6 +1411,34 @@
   "@exploreMapEmptyBody": {"description":"RD-02 · RD-02l (TASK-133)."},
   "exploreMapAddressUnknown": "Địa chỉ chưa xác định",
   "@exploreMapAddressUnknown": {"description":"RD-02 · Thẻ nơi (TASK-133)."},
+  "exploreMapChangeCity": "Đổi thành phố",
+  "@exploreMapChangeCity": {"description": "RD-02 · Tấm 02j, gợi ý của nút tên thành phố (TASK-134)."},
+  "exploreMapCitySearch": "Tìm tỉnh, thành phố",
+  "@exploreMapCitySearch": {"description": "RD-02 · Ô tìm ở tấm 02j (TASK-134)."},
+  "exploreMapCityRecent": "Tìm gần đây",
+  "@exploreMapCityRecent": {"description": "RD-02 · Tấm 02j (TASK-134)."},
+  "exploreMapCityRecentClear": "Xoá hết",
+  "@exploreMapCityRecentClear": {"description": "RD-02 · Tấm 02j (TASK-134)."},
+  "exploreMapCitySuggested": "Điểm đến gợi ý",
+  "@exploreMapCitySuggested": {"description": "RD-02 · Tấm 02j (TASK-134)."},
+  "exploreMapCityCountry": "Việt Nam",
+  "@exploreMapCityCountry": {"description": "RD-02 · Dòng phụ của một thành phố ở tấm 02j (TASK-134)."},
+  "exploreMapCityCurrent": "đang chọn",
+  "@exploreMapCityCurrent": {"description": "RD-02 · Trình đọc màn hình, dòng thành phố đang xem ở tấm 02j (TASK-134)."},
+  "exploreMapCityNotFound": "Chưa có “{query}”. Ứng dụng đang có {count} điểm đến trong nước.",
+  "@exploreMapCityNotFound": {"description": "RD-02 · Tấm 02j, tìm không thấy (TASK-134).", "placeholders": {"query": {"type": "String"}, "count": {"type": "int"}}},
+  "exploreMapOngoing": "Đang đi",
+  "@exploreMapOngoing": {"description": "RD-02 · Thẻ đầu lớp Đề xuất (TASK-134)."},
+  "exploreMapPlanTitle": "Lên lịch ở {city} cùng AI",
+  "@exploreMapPlanTitle": {"description": "RD-02 · Thẻ đầu lớp Đề xuất (TASK-134).", "placeholders": {"city": {"type": "String"}}},
+  "exploreMapPlanBody": "Kể ngày đi và sở thích, AI gợi ý tới 3 phương án.",
+  "@exploreMapPlanBody": {"description": "RD-02 · Thẻ đầu lớp Đề xuất (TASK-134)."},
+  "exploreMapPlanAction": "Lên lịch với AI",
+  "@exploreMapPlanAction": {"description": "RD-02 · Nút ở lớp chưa có dữ liệu (02l) (TASK-134)."},
+  "exploreMapPlaceSaved": "Đã lưu {name}.",
+  "@exploreMapPlaceSaved": {"description": "RD-02 · Snackbar (TASK-134).", "placeholders": {"name": {"type": "String"}}},
+  "exploreMapPlaceUnsaved": "Đã bỏ lưu.",
+  "@exploreMapPlaceUnsaved": {"description": "RD-02 · Snackbar (TASK-134)."},
   "itineraryAskRearrange": "Nhờ La Cà xếp lại",
   "@itineraryAskRearrange": {"description": "RD-63 · Nút dưới hàng ngày, mở RD-28 theo chuyến."},
   "suggestAttractionTitle": "Điểm đến quanh {city}",
@@ -1472,5 +1504,11 @@
   "suggestStale": "Lịch vừa thay đổi. Bạn chọn lại nhé.",
   "@suggestStale": {"description": "RD-63 · Nơi định thay đã khác trong lúc tấm còn mở; không ghi gì."},
   "suggestThisPlace": "nơi này",
-  "@suggestThisPlace": {"description": "RD-63 · Thay tên thành phố trong tiêu đề dải khi chưa biết."}
+  "@suggestThisPlace": {"description": "RD-63 · Thay tên thành phố trong tiêu đề dải khi chưa biết."},
+  "meProfilePublicTitle": "Hồ sơ công khai",
+  "@meProfilePublicTitle": {"description": "RD-36f · Tên công tắc mở công khai hồ sơ (TASK-167)."},
+  "meProfilePublicOff": "Người khác mở trang của bạn chỉ thấy tên và tên người dùng.",
+  "@meProfilePublicOff": {"description": "RD-36f · Câu dưới công tắc khi hồ sơ riêng tư."},
+  "meProfilePublicOn": "Người khác xem được giới thiệu, người theo dõi, lượt thích và chuyến bạn để công khai.",
+  "@meProfilePublicOn": {"description": "RD-36f · Câu dưới công tắc khi hồ sơ công khai."}
 }

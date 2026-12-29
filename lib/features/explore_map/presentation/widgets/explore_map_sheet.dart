@@ -3,9 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../../core/design_system/tokens/app_colors.dart';
 import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_icons.dart';
+import '../../../../core/design_system/tokens/app_overlay.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/l10n_context.dart';
+import '../../../../core/shared/saved/state/saved_controller.dart';
+import '../../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/app_mascot.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/explore_place.dart';
@@ -18,6 +22,11 @@ const double _railCardWidth = 168;
 
 /// Nội dung bắt đầu ngay dưới tay nắm; vùng chạm 48dp của tay nắm đè lên mép trên nội dung (export RD-02).
 const double _contentTop = 28;
+
+/// Phần nội dung bị tay nắm đè: thẻ bấm được phải nằm dưới dải này (TASK-134 §4).
+const double _handleOverlap = AppSize.touchMin - _contentTop;
+
+const double _topCardIcon = 52;
 
 /// Tấm dưới hai nấc. Kéo tay nắm lên hoặc chạm để mở rộng, kéo xuống hoặc chạm để thu.
 class ExploreMapSheet extends StatefulWidget {
@@ -102,18 +111,30 @@ class _ExploreMapSheetState extends State<ExploreMapSheet> {
   }
 }
 
-/// Lớp Đề xuất: "Sáng nay đi đâu?" và dải "Nổi bật quanh {thành phố}".
+/// Lớp Đề xuất: thẻ "Đang đi" hoặc thẻ lên lịch với AI, "Sáng nay đi đâu?" và dải "Nổi bật quanh {thành phố}".
 class ExploreRecommendedView extends StatelessWidget {
   const ExploreRecommendedView({
     super.key,
     required this.city,
+    required this.trip,
     required this.content,
+    required this.saved,
     required this.onLayer,
     required this.onPlace,
+    required this.onToggleSave,
+    required this.onTrip,
+    required this.onPlan,
   });
 
   final String city;
+
+  /// Chuyến đang đi ở thành phố này; `null` thì hiện thẻ lên lịch với AI.
+  final TripSummary? trip;
   final ExploreLayerContent content;
+  final SavedPlaces? saved;
+  final ValueChanged<ExplorePlace> onToggleSave;
+  final ValueChanged<TripSummary> onTrip;
+  final VoidCallback onPlan;
   final ValueChanged<ExploreLayer> onLayer;
   final ValueChanged<ExplorePlace> onPlace;
 
@@ -126,8 +147,19 @@ class ExploreRecommendedView extends StatelessWidget {
       (AppIcons.bank, l10n.exploreMapLayerAttractions, ExploreLayer.attractions),
     ];
     return ListView(
-      padding: const EdgeInsets.only(bottom: AppSpace.s4),
+      padding: const EdgeInsets.only(top: _handleOverlap, bottom: AppSpace.s4),
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, 0, AppSize.layoutGutter, AppSpace.s4),
+          child: switch (trip) {
+            final trip? => _TopCard.trip(
+              city: city,
+              dates: _tripDates(trip) ?? l10n.notDetermined,
+              onTap: () => onTrip(trip),
+            ),
+            null => _TopCard.plan(city: city, onTap: onPlan),
+          },
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter),
           child: _Title(l10n.exploreMapMorning),
@@ -175,7 +207,13 @@ class ExploreRecommendedView extends StatelessWidget {
                     padding: const EdgeInsets.only(right: AppSpace.s3),
                     child: SizedBox(
                       width: _railCardWidth,
-                      child: ExplorePlaceCard(place: place, showAddress: false, onTap: () => onPlace(place)),
+                      child: ExplorePlaceCard(
+                        place: place,
+                        showAddress: false,
+                        onTap: () => onPlace(place),
+                        saved: saved,
+                        onToggleSave: onToggleSave,
+                      ),
                     ),
                   ),
               ],
@@ -189,11 +227,20 @@ class ExploreRecommendedView extends StatelessWidget {
 
 /// Lớp Tham quan, Ăn uống: tiêu đề và lưới hai cột. Hàng tự cao theo chữ để chữ 130% không tràn.
 class ExplorePlaceGrid extends StatelessWidget {
-  const ExplorePlaceGrid({super.key, required this.title, required this.places, required this.onPlace});
+  const ExplorePlaceGrid({
+    super.key,
+    required this.title,
+    required this.places,
+    required this.saved,
+    required this.onPlace,
+    required this.onToggleSave,
+  });
 
   final String title;
   final List<ExplorePlace> places;
+  final SavedPlaces? saved;
   final ValueChanged<ExplorePlace> onPlace;
+  final ValueChanged<ExplorePlace> onToggleSave;
 
   @override
   Widget build(BuildContext context) {
@@ -218,14 +265,20 @@ class ExplorePlaceGrid extends StatelessWidget {
     );
   }
 
-  Widget _card(int i) => ExplorePlaceCard(place: places[i], onTap: () => onPlace(places[i]));
+  Widget _card(int i) => ExplorePlaceCard(
+    place: places[i],
+    onTap: () => onPlace(places[i]),
+    saved: saved,
+    onToggleSave: onToggleSave,
+  );
 }
 
 /// Lớp không có nơi nào ở thành phố đang xem (RD-02l).
 class ExploreEmptyView extends StatelessWidget {
-  const ExploreEmptyView({super.key, required this.title});
+  const ExploreEmptyView({super.key, required this.title, required this.onPlan});
 
   final String title;
+  final VoidCallback onPlan;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -248,9 +301,100 @@ class ExploreEmptyView extends StatelessWidget {
           textAlign: TextAlign.center,
           style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary),
         ),
+        const SizedBox(height: AppSpace.s4),
+        AppButton(
+          label: context.l10n.exploreMapPlanAction,
+          icon: AppIcons.sparkle,
+          variant: AppButtonVariant.tonal,
+          onPressed: onPlan,
+        ),
       ],
     ),
   );
+}
+
+/// "28/12 – 31/12/2026"; `null` khi chuyến thiếu ngày.
+String? _tripDates(TripSummary trip) {
+  final start = DateTime.tryParse(trip.startDate ?? '');
+  final end = DateTime.tryParse(trip.endDate ?? '');
+  return start == null || end == null ? null : dateRange(start, end);
+}
+
+/// Thẻ đầu lớp Đề xuất (export RD-02): chuyến đang đi, hoặc lời mời lên lịch với AI.
+class _TopCard extends StatelessWidget {
+  const _TopCard.trip({required this.city, required String this.dates, required this.onTap});
+  const _TopCard.plan({required this.city, required this.onTap}) : dates = null;
+
+  final String city;
+
+  /// Khoảng ngày của chuyến đang đi; `null` là thẻ lên lịch.
+  final String? dates;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final dates = this.dates;
+    final ongoing = dates != null;
+    return Semantics(
+      button: true,
+      child: Material(
+        key: const ValueKey('explore-top-card'),
+        // Nền `color.ai-container` của MASTER §3: màu AI pha loãng trên nền tấm, đổi theo sáng, tối.
+        color: ongoing
+            ? AppColors.primaryContainer
+            : Color.alphaBlend(AppColors.ai.withValues(alpha: 0.25), AppColors.surface),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.s3),
+            child: Row(
+              children: [
+                Container(
+                  width: _topCardIcon,
+                  height: _topCardIcon,
+                  decoration: BoxDecoration(
+                    color: ongoing ? AppColors.primary : AppColors.ai,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Icon(
+                    ongoing ? AppIcons.suitcase : AppIcons.sparkleFill,
+                    size: 24,
+                    color: ongoing ? AppColors.onPrimary : AppOverlay.photoInk,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.s3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (ongoing)
+                        Text(
+                          l10n.exploreMapOngoing,
+                          style: AppTypography.caption.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700),
+                        ),
+                      Text(
+                        ongoing ? city : l10n.exploreMapPlanTitle(city),
+                        style: AppTypography.label.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        dates ?? l10n.exploreMapPlanBody,
+                        style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpace.s2),
+                Icon(AppIcons.caretRight, size: 18, color: AppColors.textSecondary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Title extends StatelessWidget {

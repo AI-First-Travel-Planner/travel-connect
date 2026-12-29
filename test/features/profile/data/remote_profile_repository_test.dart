@@ -138,6 +138,31 @@ void main() {
     expect((result as Ok<MyProfile>).value.bio, isNull);
   });
 
+  group('TASK-167 · profileVisibility', () {
+    test('TC-T167-1 · saveMine gửi đúng giá trị khi có, không có khoá khi null', () async {
+      build((_) => _json(_ok(_profile())));
+
+      await repo.saveMine(const ProfileEdit(displayName: 'An', username: 'an_le', visibility: ProfileVisibility.public));
+      await repo.saveMine(const ProfileEdit(displayName: 'An', username: 'an_le', visibility: ProfileVisibility.private));
+      await repo.saveMine(const ProfileEdit(displayName: 'An', username: 'an_le'));
+
+      final bodies = [for (final request in adapter.requests) request.data as Map];
+      expect(bodies[0]['profileVisibility'], 'public');
+      expect(bodies[1]['profileVisibility'], 'private');
+      expect(bodies[2].containsKey('profileVisibility'), isFalse);
+    });
+
+    test('TC-T167-2 · PUT trả public thì đọc là public, giá trị lạ đọc là riêng tư', () async {
+      var visibility = 'public';
+      build((_) => _json(_ok(_profile(visibility: visibility))));
+      const edit = ProfileEdit(displayName: 'An', username: 'an_le');
+
+      expect(((await repo.saveMine(edit)) as Ok<MyProfile>).value.visibility, ProfileVisibility.public);
+      visibility = 'friends';
+      expect(((await repo.saveMine(edit)) as Ok<MyProfile>).value.visibility, ProfileVisibility.private);
+    });
+  });
+
   test('TC-04 · 409 COMMUNITY_USERNAME_TAKEN trả ApiFailure đúng mã', () async {
     build((_) => _json(
           {

@@ -91,6 +91,41 @@ void main() {
     expect(draft.belongsTo('b'), isFalse);
   });
 
+  test('TC-T167-15 · bản đang sửa mang visibility: phân biệt được, giữ khi lưu lỗi, xoá khi lưu xong', () async {
+    await load();
+    const draft = ProfileDraft(
+      accountId: FakeProfileRepository.demoAccountId,
+      displayName: 'An',
+      username: 'an_le',
+      bio: '',
+      visibility: ProfileVisibility.public,
+    );
+    const untouched =
+        ProfileDraft(accountId: FakeProfileRepository.demoAccountId, displayName: 'An', username: 'an_le', bio: '');
+    expect(draft, isNot(untouched));
+    expect(
+      draft,
+      isNot(const ProfileDraft(
+        accountId: FakeProfileRepository.demoAccountId,
+        displayName: 'An',
+        username: 'an_le',
+        bio: '',
+        visibility: ProfileVisibility.private,
+      )),
+    );
+
+    container.read(profileDraftProvider.notifier).keep(draft);
+    const edit = ProfileEdit(displayName: 'An', username: 'an_le', visibility: ProfileVisibility.public);
+    repo.saveFailure = const OfflineFailure();
+    await container.read(myProfileControllerProvider.notifier).save(edit);
+    expect(container.read(profileDraftProvider)?.visibility, ProfileVisibility.public);
+
+    repo.saveFailure = null;
+    await container.read(myProfileControllerProvider.notifier).save(edit);
+    expect(container.read(profileDraftProvider), isNull);
+    expect(container.read(myProfileControllerProvider).value?.visibility, ProfileVisibility.public);
+  });
+
   test('kiểm tên người dùng đi qua repository', () async {
     await load();
     final notifier = container.read(myProfileControllerProvider.notifier);

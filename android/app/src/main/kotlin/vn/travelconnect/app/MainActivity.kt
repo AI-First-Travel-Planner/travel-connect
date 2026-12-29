@@ -23,6 +23,17 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         DebugToolsBridge.attach(flutterEngine, this)
+        // Phiên bản app gửi kèm khi đăng ký máy nhận đẩy (TASK-153); có ở mọi flavor.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vn.travelconnect.app/app_info")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "versionName") {
+                    @Suppress("DEPRECATION")
+                    val info = packageManager.getPackageInfo(packageName, 0)
+                    result.success(info.versionName)
+                } else {
+                    result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vn.travelconnect.app/legal")
             .setMethodCallHandler { call, result ->
                 if (call.method == "open") {

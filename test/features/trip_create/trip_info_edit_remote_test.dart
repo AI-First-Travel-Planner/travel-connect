@@ -651,8 +651,10 @@ void main() {
 
     await _tap(tester, find.byIcon(Icons.more_vert));
     await _tap(tester, find.text(_vi.tripsManage));
+    await _tap(tester, find.text('Điểm đến và ngày đi'));
 
-    expect(rig.adapter.gets, hasLength(1));
+    // TASK-163 §11 Q2 (Type B, Sang chốt 29/12): RD-11d đọc một lần, RD-31 đọc một lần.
+    expect(rig.adapter.gets, hasLength(2));
     expect(find.text(L10n.infoTripInfo), findsOneWidget);
     expect(find.text(dateRange(_day(10), _day(12))), findsOneWidget);
     expect(find.text('10.000.000 đ'), findsOneWidget);
@@ -723,11 +725,15 @@ void main() {
     final rig = await _pump(tester, _Server(), home: const TripsScreen());
     await _tap(tester, find.byIcon(Icons.more_vert));
     await _tap(tester, find.text(_vi.tripsManage));
+    await _tap(tester, find.text('Điểm đến và ngày đi'));
     expect(rig.adapter.lists, 1);
 
     await _setBudget(tester, '12000000');
     await _save(tester);
 
+    // TASK-163 §11 Q2 (Type B, Sang chốt 29/12): lưu xong về RD-11d, quay lại RD-11 mới đọc lại danh sách.
+    expect(rig.adapter.lists, 1);
+    await _tap(tester, find.byType(BackButton));
     expect(rig.adapter.lists, 2);
   });
 

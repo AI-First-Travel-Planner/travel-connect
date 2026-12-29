@@ -60,6 +60,10 @@ dependencies:
   url_launcher: 6.3.3
   # Vị trí lúc dùng app (TASK-160, ADR-AP-04). Chỉ import ở lib/core/location/geolocator_location_service.dart. Ghim bản cụ thể, không dùng ^.
   geolocator: 14.2.0
+  # Thông báo đẩy (TASK-153, ADR-E12). Chỉ import ở lib/core/firebase/firebase_push_client.dart. Ghim bản cụ thể, không dùng ^.
+  firebase_messaging: 17.2.0
+  # Giữ deviceId của máy (TASK-153). Chỉ import ở lib/core/security/secure_key_value_store.dart. Ghim bản cụ thể, không dùng ^.
+  flutter_secure_storage: 11.2.0
 
 dev_dependencies:
   flutter_test:

@@ -16,7 +16,7 @@
 - Routing: **`go_router`**. **Không** dùng App Links: liên kết trong email, link mời và link chia sẻ mở trang web chờ của Backend, có nút Mở app và Tải từ Google Play (PRD OQ-23)
 - Gọi API: một client typed theo contract bằng **`dio`**; interceptor gắn `Authorization`, `X-Correlation-Id`, `Accept-Language`, `Idempotency-Key`; chuẩn hoá lỗi envelope. Model JSON sinh bằng `freezed` + `json_serializable`
 - **Không gọi API trong widget/view** — qua repository → state
-- Thao tác chạy lâu (tạo lịch trình): gửi → `202` + `jobId` → hỏi trạng thái định kỳ (2 giây một lần, ADR-E03 Decision 5). Thông báo đẩy FCM (F-77, F-90) và đồng bộ tức thì bằng WebSocket (F-89) nằm trong phạm vi nhưng chờ ADR-AP; chưa dùng cho tới khi duyệt. Mở lại chuyến đi đọc trạng thái job từ máy chủ (AC-F14.8)
+- Thao tác chạy lâu (tạo lịch trình): gửi → `202` + `jobId` → hỏi trạng thái định kỳ (2 giây một lần, ADR-E03 Decision 5). Thông báo đẩy FCM (F-77, F-90) đã duyệt (ADR-E12, ADR-AP-02, Sang chốt 28/12/2026), xem bảng dịch vụ bên dưới. Đồng bộ tức thì bằng WebSocket (F-89) nằm trong phạm vi nhưng chờ ADR-AP; chưa dùng cho tới khi duyệt. Mở lại chuyến đi đọc trạng thái job từ máy chủ (AC-F14.8)
 
 ## Lưu trữ và bảo mật
 - Token chỉ ở kho bảo mật của hệ điều hành: `flutter_secure_storage` (Keystore-backed). **Cấm** lưu token ở preferences thường; `shared_preferences` chỉ cho cờ không nhạy cảm (vd đã xem hướng dẫn, F-GD1-35)
@@ -30,6 +30,7 @@
 | Đăng nhập Google | `google_sign_in` + `firebase_auth` (email, Google đăng nhập Firebase trực tiếp rồi `POST /account/me`; custom token chỉ cho số điện thoại — Sang chốt 23/12/2026 theo staging, `docs/rd-spec/TECH-ARCHITECTURE.md` 4.4) — `<ghim khi scaffold>` | FL-01 | E01 · E06 `Accepted` |
 | Bản đồ hiển thị | `vietmap_flutter_gl` `4.1.3` — khoá `public tile` qua `--dart-define=VIETMAP_TILE_KEY` | FL-17 | E05 |
 | Crash | `firebase_crashlytics` — `<ghim khi scaffold>`; mỗi bản release tải **cả** mapping R8 **và** tệp symbol Dart | Vận hành; **phải khai Data safety** | E09 |
+| Thông báo đẩy | `firebase_messaging` `17.2.0` — quyền thêm vào manifest gộp: `POST_NOTIFICATIONS` (xin khi người dùng bấm "Bật thông báo"), `WAKE_LOCK`, `com.google.android.c2dm.permission.RECEIVE`; `deviceId` giữ ở `flutter_secure_storage` `11.2.0`; **phải khai Data safety** (mã thiết bị chia sẻ với Google) trước track Play đầu tiên có bản này | F-77 | E12 · AP-02 |
 | Analytics, quảng cáo | **Không dùng** | Không thu analytics | E01 |
 
 ## Test
@@ -39,4 +40,4 @@
 
 ## Dependency
 - Danh sách duyệt, pin, license: `docs/tech-stack-deps.md`. Package ngoài danh sách: không thêm (hard rule #5).
-- Hạng mục cần package/kiến trúc mới (FCM, WebSocket, kho mã hoá, PDF/Word/video, camera, vị trí): chờ ADR-AP, xem cuối file đó.
+- Hạng mục cần package/kiến trúc mới (WebSocket, kho mã hoá, PDF/Word/video, camera, vị trí): chờ ADR-AP, xem cuối file đó.

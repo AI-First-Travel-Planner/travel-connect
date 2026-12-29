@@ -40,6 +40,12 @@ class TripManageApi {
     parse: (data) => StagingTripStateDto.fromJson(data! as Map<String, dynamic>),
   );
 
+  /// `Trip` §3.4 có đủ field của `TripSummary` §3.5, cùng kiểu; phần thừa bị bỏ qua.
+  Future<Result<StagingTripSummaryDto>> getTripSummary(String id) => _client.get(
+    TripManageApiPaths.trip(id),
+    parse: (data) => StagingTripSummaryDto.fromJson(data! as Map<String, dynamic>),
+  );
+
   Future<Result<StagingTripDeletedDto>> deleteTrip(String id) => _client.delete(
     TripManageApiPaths.trip(id),
     parse: (data) => StagingTripDeletedDto.fromJson(data! as Map<String, dynamic>),

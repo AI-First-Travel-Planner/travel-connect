@@ -466,17 +466,29 @@ abstract class AppLocalizations {
   /// **'Chỉ chủ chuyến mới sửa được thông tin chuyến đi.'**
   String get tripNotOwner;
 
-  /// RD-11 · Quản lý chuyến đi
+  /// RD-11 · Quản lý chuyến đi, mở RD-11d
   ///
   /// In vi, this message translates to:
   /// **'Quản lý chuyến đi'**
   String get tripsManage;
 
-  /// RD-11 · dòng menu mở tấm Chia sẻ chuyến đi (RD-14, TASK-049)
+  /// RD-11, RD-11d · dòng mở tấm Chia sẻ chuyến đi (RD-14, TASK-049)
   ///
   /// In vi, this message translates to:
   /// **'Chia sẻ chuyến đi'**
   String get tripsShare;
+
+  /// RD-11d · Dòng mở RD-31 (TASK-163).
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm đến và ngày đi'**
+  String get tripManageInfo;
+
+  /// RD-11d · Tiêu đề khối Xuất lịch trình, chỉ khi đã có lịch (TASK-163).
+  ///
+  /// In vi, this message translates to:
+  /// **'Kể lại chuyến đi'**
+  String get tripManageRetell;
 
   /// RD-72d · snackbar gửi lại thư xác minh thành công (page spec RD-39).
   ///
@@ -550,7 +562,7 @@ abstract class AppLocalizations {
   /// **'Thành viên'**
   String get itineraryMenuMembers;
 
-  /// RD-63 · Mục menu chuyến, mở RD-31; ẩn khi không có chuyến cục bộ (TASK-052 §11 Q1).
+  /// RD-63 · Mục menu chuyến trên máy chủ, mở RD-11d (TASK-163).
   ///
   /// In vi, this message translates to:
   /// **'Quản lý chuyến đi'**
@@ -3844,6 +3856,90 @@ abstract class AppLocalizations {
   /// **'Địa chỉ chưa xác định'**
   String get exploreMapAddressUnknown;
 
+  /// RD-02 · Tấm 02j, gợi ý của nút tên thành phố (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi thành phố'**
+  String get exploreMapChangeCity;
+
+  /// RD-02 · Ô tìm ở tấm 02j (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm tỉnh, thành phố'**
+  String get exploreMapCitySearch;
+
+  /// RD-02 · Tấm 02j (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm gần đây'**
+  String get exploreMapCityRecent;
+
+  /// RD-02 · Tấm 02j (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá hết'**
+  String get exploreMapCityRecentClear;
+
+  /// RD-02 · Tấm 02j (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm đến gợi ý'**
+  String get exploreMapCitySuggested;
+
+  /// RD-02 · Dòng phụ của một thành phố ở tấm 02j (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Việt Nam'**
+  String get exploreMapCityCountry;
+
+  /// RD-02 · Trình đọc màn hình, dòng thành phố đang xem ở tấm 02j (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'đang chọn'**
+  String get exploreMapCityCurrent;
+
+  /// RD-02 · Tấm 02j, tìm không thấy (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có “{query}”. Ứng dụng đang có {count} điểm đến trong nước.'**
+  String exploreMapCityNotFound(String query, int count);
+
+  /// RD-02 · Thẻ đầu lớp Đề xuất (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đi'**
+  String get exploreMapOngoing;
+
+  /// RD-02 · Thẻ đầu lớp Đề xuất (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên lịch ở {city} cùng AI'**
+  String exploreMapPlanTitle(String city);
+
+  /// RD-02 · Thẻ đầu lớp Đề xuất (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Kể ngày đi và sở thích, AI gợi ý tới 3 phương án.'**
+  String get exploreMapPlanBody;
+
+  /// RD-02 · Nút ở lớp chưa có dữ liệu (02l) (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên lịch với AI'**
+  String get exploreMapPlanAction;
+
+  /// RD-02 · Snackbar (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu {name}.'**
+  String exploreMapPlaceSaved(String name);
+
+  /// RD-02 · Snackbar (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã bỏ lưu.'**
+  String get exploreMapPlaceUnsaved;
+
   /// RD-63 · Nút dưới hàng ngày, mở RD-28 theo chuyến.
   ///
   /// In vi, this message translates to:
@@ -4041,6 +4137,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'nơi này'**
   String get suggestThisPlace;
+
+  /// RD-36f · Tên công tắc mở công khai hồ sơ (TASK-167).
+  ///
+  /// In vi, this message translates to:
+  /// **'Hồ sơ công khai'**
+  String get meProfilePublicTitle;
+
+  /// RD-36f · Câu dưới công tắc khi hồ sơ riêng tư.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người khác mở trang của bạn chỉ thấy tên và tên người dùng.'**
+  String get meProfilePublicOff;
+
+  /// RD-36f · Câu dưới công tắc khi hồ sơ công khai.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người khác xem được giới thiệu, người theo dõi, lượt thích và chuyến bạn để công khai.'**
+  String get meProfilePublicOn;
 }
 
 class _AppLocalizationsDelegate
