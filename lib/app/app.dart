@@ -164,7 +164,12 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
 
   void _finishIntro() => _go(_Stage.auth, onboarded: true);
 
-  void _signIn() => _go(_Stage.home, signedIn: true);
+  void _signIn() {
+    // Phản hồi đọc thông báo về lúc RD-05 đang đóng có thể đặt lại số của tài khoản cũ sau khi [_endSession] đã dọn
+    // (TASK-150 AC-T150-7). Lúc này chưa ai nghe provider nên dọn thêm không gọi thừa; Trang chủ dựng lên mới đọc.
+    ProviderScope.containerOf(context, listen: false).invalidate(unreadCountControllerProvider);
+    _go(_Stage.home, signedIn: true);
+  }
 
   /// Ghi tài khoản vừa đăng nhập để Cài đặt biết email, cách đăng nhập và đã
   /// xác minh hay chưa; `google` và `verified` lấy từ backend (`GET /account/me`).

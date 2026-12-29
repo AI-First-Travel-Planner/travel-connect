@@ -16,24 +16,30 @@ class UnreadCountController extends AsyncNotifier<int?> {
   /// Tăng ở mỗi `build()` và mỗi [set]: lượt hỏi về sau đó thì số đã cũ, bỏ (§6.5).
   int _generation = 0;
 
-  /// Lượt [refresh] đang chạy; riverpod giữ instance qua các lần dựng lại nên `build()` đặt lại.
+  /// Lượt hỏi máy chủ đang chạy, của `build()` hoặc [refresh]: còn lượt chạy thì [refresh] bỏ qua, không gọi chồng.
+  /// Riverpod giữ instance qua các lần dựng lại nên `build()` thay bằng lượt của mình.
   Object? _inFlight;
 
   @override
   Future<int?> build() async {
     final generation = ++_generation;
-    _inFlight = null;
-    final NotificationRepository repository;
+    final token = Object();
+    _inFlight = token;
     try {
-      repository = ref.watch(notificationRepositoryProvider);
-    } on Object {
-      // Chưa gắn repository (test dựng Trang chủ không cần hộp thông báo): coi như chưa biết.
-      return null;
+      final NotificationRepository repository;
+      try {
+        repository = ref.watch(notificationRepositoryProvider);
+      } on Object {
+        // Chưa gắn repository (test dựng Trang chủ không cần hộp thông báo): coi như chưa biết.
+        return null;
+      }
+      final value = await _fetch(repository);
+      // RD-05 đã đặt số trong lúc chờ: số đó mới hơn.
+      if (generation != _generation) return state.value;
+      return value;
+    } finally {
+      if (identical(_inFlight, token)) _inFlight = null;
     }
-    final value = await _fetch(repository);
-    // RD-05 đã đặt số trong lúc chờ: số đó mới hơn.
-    if (generation != _generation) return state.value;
-    return value;
   }
 
   /// Hỏi lại máy chủ, giữ số cũ trong lúc chờ. Lượt trước chưa xong thì bỏ lượt này.
