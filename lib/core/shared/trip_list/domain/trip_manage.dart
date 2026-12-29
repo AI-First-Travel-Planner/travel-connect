@@ -120,6 +120,9 @@ class TripListResult {
 
 abstract interface class TripManageRepository {
   Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0});
+
+  /// Một chuyến theo mã, đọc mới từ máy chủ (RD-11d).
+  Future<Result<TripSummary>> fetchTrip(String tripId);
   Future<Result<TripDeletionPreview>> fetchDeletionPreview(String tripId);
   Future<Result<DeletedTrip>> deleteTrip(String tripId);
 }

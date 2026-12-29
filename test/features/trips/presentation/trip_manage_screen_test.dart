@@ -3,6 +3,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show Tristate;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_rep
 import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
@@ -370,6 +372,10 @@ void main() {
         for (final label in [_share, _info, _retell, _export, _delete]) tester.getTopLeft(find.text(label)).dy,
       ];
       expect(tops, [...tops]..sort());
+      expect(find.descendant(of: _screen, matching: find.byType(AppRowLayout)), findsNWidgets(4));
+      // Tiêu đề khối nằm gần mép hộp, không lùi sâu hơn icon của dòng (khung RD-11d).
+      final icon = find.descendant(of: _row(_export), matching: find.byType(Icon)).first;
+      expect(tester.getTopLeft(find.text(_retell)).dx, lessThan(tester.getTopLeft(icon).dx));
       expect(find.widgetWithText(AppBar, 'Đà Nẵng'), findsOneWidget);
       for (final hidden in ['Trò chuyện', 'Đổi ảnh bìa', 'Nhìn lại chuyến đi', 'Thành viên', 'Bình chọn', 'Hoạt động']) {
         expect(find.text(hidden), findsNothing, reason: hidden);
@@ -517,6 +523,7 @@ void main() {
       await tester.tap(find.text(_export));
       await _pumpFor(tester);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(tester.getSemantics(find.text(_info)).flagsCollection.isEnabled, Tristate.isFalse);
       for (final label in [_export, _info, _delete]) {
         await tester.tap(find.text(label), warnIfMissed: false);
         await _pumpFor(tester);
@@ -558,6 +565,38 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('TC-09 · lịch vừa mất ở máy khác: đọc lại thì khối Kể lại chuyến đi tự ẩn', (tester) async {
+      await _pump(
+        tester,
+        server: _Server(detail: [() => _ok(_trip(_first)), () => _ok(_trip(_first, hasItinerary: false))]),
+        plans: _Plans([() => const Err(ApiFailure(code: 'ITINERARY_NOT_FOUND'))]),
+      );
+      await _tap(tester, find.text(_export));
+
+      expect(find.widgetWithText(SnackBar, L10n.tripIdle), findsOneWidget, reason: 'máy chủ không gửi câu');
+      expect(find.text(_retell), findsNothing);
+      expect(find.text(_export), findsNothing);
+      expect(find.text(_info), findsOneWidget);
+    });
+
+    testWidgets('TC-10 · lịch về đúng lúc màn đang đóng: không mở tấm trên màn dưới', (tester) async {
+      final pending = Completer<Result<Itinerary>>();
+      await _pump(tester, plans: _Plans([() => pending.future]));
+      await tester.tap(find.text(_export));
+      await _pumpFor(tester);
+      await tester.tap(find.byType(BackButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(_screen, findsOneWidget, reason: 'còn đang chạy hiệu ứng đóng');
+
+      pending.complete(Ok(_plan()));
+      await tester.pumpAndSettle();
+
+      expect(_screen, findsNothing);
+      expect(find.text('Bảng lịch trình'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('TC-10 · rời màn khi lịch chưa về: không mở tấm, không báo', (tester) async {
       final pending = Completer<Result<Itinerary>>();
@@ -670,14 +709,18 @@ void main() {
       ('5xx', _broken, _vi.stateErrorMessage),
       ('mất mạng', _offline, _vi.stateOfflineMessage),
     ]) {
-      testWidgets('TC-14 · DELETE $name: ở lại RD-11d, báo đúng câu, mở khoá', (tester) async {
-        await _pump(tester, server: _Server(delete: fail));
+      testWidgets('TC-14 · DELETE $name: ở lại RD-11d, báo đúng câu, chuyến còn trong danh sách', (tester) async {
+        await _pump(tester, server: _Server(delete: fail), home: const TripsScreen());
+        await _tap(tester, find.byIcon(Icons.more_vert));
+        await _tap(tester, find.text('Quản lý chuyến đi'));
         await _tap(tester, find.text(_delete));
         await _tap(tester, find.text('Xoá'));
 
         expect(_screen, findsOneWidget);
         expect(find.widgetWithText(SnackBar, message), findsOneWidget);
         expect(_enabled(tester, _delete), isTrue);
+        await _tap(tester, find.byType(BackButton));
+        expect(find.descendant(of: find.byType(TripsScreen), matching: find.text('Đà Nẵng')), findsOneWidget);
       });
     }
 

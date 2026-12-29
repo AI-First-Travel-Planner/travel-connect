@@ -466,17 +466,29 @@ abstract class AppLocalizations {
   /// **'Chỉ chủ chuyến mới sửa được thông tin chuyến đi.'**
   String get tripNotOwner;
 
-  /// RD-11 · Quản lý chuyến đi
+  /// RD-11 · Quản lý chuyến đi, mở RD-11d
   ///
   /// In vi, this message translates to:
   /// **'Quản lý chuyến đi'**
   String get tripsManage;
 
-  /// RD-11 · dòng menu mở tấm Chia sẻ chuyến đi (RD-14, TASK-049)
+  /// RD-11, RD-11d · dòng mở tấm Chia sẻ chuyến đi (RD-14, TASK-049)
   ///
   /// In vi, this message translates to:
   /// **'Chia sẻ chuyến đi'**
   String get tripsShare;
+
+  /// RD-11d · Dòng mở RD-31 (TASK-163).
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm đến và ngày đi'**
+  String get tripManageInfo;
+
+  /// RD-11d · Tiêu đề khối Xuất lịch trình, chỉ khi đã có lịch (TASK-163).
+  ///
+  /// In vi, this message translates to:
+  /// **'Kể lại chuyến đi'**
+  String get tripManageRetell;
 
   /// RD-72d · snackbar gửi lại thư xác minh thành công (page spec RD-39).
   ///
@@ -550,7 +562,7 @@ abstract class AppLocalizations {
   /// **'Thành viên'**
   String get itineraryMenuMembers;
 
-  /// RD-63 · Mục menu chuyến, mở RD-31; ẩn khi không có chuyến cục bộ (TASK-052 §11 Q1).
+  /// RD-63 · Mục menu chuyến trên máy chủ, mở RD-11d (TASK-163).
   ///
   /// In vi, this message translates to:
   /// **'Quản lý chuyến đi'**

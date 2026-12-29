@@ -24,5 +24,15 @@ Phần TASK-052 §11 Q1 nói "Quản lý chuyến đi" mở RD-31 hết hiệu l
 - travel-spec #206 đã merge; travel-connect ghim `6b1ad45`.
 - Dashboard thêm J28 (TASK-163). F-41 bỏ tích và RD-11 đổi thành "Một phần", vì FR-CD-41 gồm cả màn Quản lý chuyến đi mà app chưa có.
 
+## Dựng màn (29/12)
+- "Quản lý chuyến đi" ở RD-11 và RD-63 mở màn RD-11d. Chuyến chỉ có trong phiên vẫn mở thẳng form, nhãn ở RD-63 đổi thành "Thông tin chuyến".
+- Luồng xoá tách ra `trip_delete_flow.dart`, RD-11 và RD-11d dùng chung. Xoá khi mở từ RD-63 thì đóng cả RD-63 (Q4).
+- Xuất lịch trình luôn đọc lại bản mới nhất trên máy chủ, không dùng bản đang giữ trên máy.
+- Khi đang xuất hoặc xoá thì khoá mọi dòng; chỉ lúc đang xoá mới chặn nút quay lại.
+- Review lượt một: REQUEST CHANGES (tiêu đề nhóm thụt thừa 16dp, thiếu journal). Đã sửa, thêm test. Lượt hai: APPROVE.
+- Kiểm: trên nền `356a58d4`, `flutter analyze` sạch; `flutter test --coverage` 3.039 ca đạt, 62 bỏ qua; coverage toàn hệ 93,7%; build debug dev và `check-android.sh devDebug` đạt.
+- Chưa kiểm: test gọi staging thật, thử tay trên máy, SP-08, SP-11.
+
 ## Còn lại
-- `/implement-task TASK-163` ở phiên mới, nhánh tách từ `main` sau khi PR ghim spec merge.
+- Trước khi merge: gộp `main` mới, chạy lại test toàn bộ một lần (đoạn "Tạm" cuối rule 05, vì CI đang tắt).
+- Merge PR, rồi `/finish-task TASK-163`: gỡ J28 ở dashboard, cập nhật F-41 và RD-11 ở checklist.
