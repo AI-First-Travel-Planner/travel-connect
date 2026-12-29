@@ -1,4 +1,5 @@
 // TASK-133 · TC-T133-1, 2, 4, 5, 6: đọc nơi của một thành phố, thứ tự phổ biến và khung nhìn.
+// TASK-134 · TC-T134-18: ảnh bìa.
 
 import 'dart:convert';
 
@@ -100,6 +101,28 @@ void main() {
 
     expect([for (final p in items) p.id], ['a', 'b']);
     expect((items.last.position, items.last.rating, items.last.address), (null, null, null));
+  });
+
+  test('TC-T134-18: chỉ nhận ảnh https có tác giả; ảnh hỏng thì bỏ riêng ảnh', () async {
+    const good = {'url': 'https://img.example.com/a.jpg', 'width': 320, 'height': 200, 'author': 'A'};
+    final (repo, _) = _repo(_page([
+      {..._row('co-anh'), 'coverPhoto': good},
+      {..._row('vang')}..remove('coverPhoto'),
+      {..._row('null'), 'coverPhoto': null},
+      {..._row('http'), 'coverPhoto': {...good, 'url': 'http://img.example.com/a.jpg'}},
+      {..._row('khong-may-chu'), 'coverPhoto': {...good, 'url': 'https:///a.jpg'}},
+      {..._row('thieu-tac-gia'), 'coverPhoto': {...good, 'author': ' '}},
+      {..._row('rong-0'), 'coverPhoto': {...good, 'width': 0}},
+      {..._row('cao-0'), 'coverPhoto': {...good, 'height': 0}},
+      {..._row('sai-kieu'), 'coverPhoto': 'a.jpg'},
+      {..._row('thieu-url'), 'coverPhoto': {'author': 'A'}},
+    ]));
+
+    final items = (await repo.fetchPlaces('d1', ExplorePlaceKind.dining) as Ok<ExplorePlacePage>).value.items;
+
+    expect(items, hasLength(10));
+    expect(items.first.photoUrl, Uri.parse('https://img.example.com/a.jpg'));
+    expect([for (final p in items.skip(1)) p.photoUrl], everyElement(isNull));
   });
 
   test('TC-T133-4: lỗi contract giữ mã, sai hình dạng là lỗi máy chủ', () async {

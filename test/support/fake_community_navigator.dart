@@ -5,6 +5,7 @@ import 'package:travel_connect/core/shared/community/data/mock_community_reposit
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/domain/community_navigator.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 
 /// Ghi lại đường đi thay vì mở màn, vd `person:u-minh-anh`.
 class FakeCommunityNavigator implements CommunityNavigator {
@@ -32,6 +33,10 @@ class FakeCommunityNavigator implements CommunityNavigator {
   Future<void> openMyTrips(BuildContext context) => _log('my-trips');
   @override
   Future<void> openMyTrip(BuildContext context, String tripId) => _log('my-trip:$tripId');
+  @override
+  Future<void> openTripSummary(BuildContext context, TripSummary trip) => _log('trip-summary:${trip.id}');
+  @override
+  Future<void> openHomeWithPrompt(BuildContext context, String prompt) => _log('home:$prompt');
   @override
   Future<void> openCreateTrip(BuildContext context) => _log('create-trip');
   @override
