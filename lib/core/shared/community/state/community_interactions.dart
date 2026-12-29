@@ -84,18 +84,23 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
   final _changedAt = <String, int>{};
   int _changes = 0;
 
+  /// Số lần [acceptBlocked] ghi theo người, để lệnh cũ về muộn mà hỏng thì không trả lại giá trị trước đó.
+  final _accepted = <String, int>{};
+
   /// Đổi mỗi lần dựng lại, để kết quả của tài khoản trước không ghi vào trạng thái mới.
   Object _session = Object();
+  Object? _account;
 
   @override
   CommunityInteractions build() {
-    ref.watch(communitySessionProvider);
+    _account = ref.watch(communitySessionProvider);
     ref.watch(feedRepositoryProvider);
     ref.watch(peopleRepositoryProvider);
     ref.watch(safetyRepositoryProvider);
     _session = Object();
     _running.clear();
     _changedAt.clear();
+    _accepted.clear();
     _reportKeys = RequestKeys();
     return const CommunityInteractions();
   }
@@ -119,7 +124,16 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
         }
       });
 
-  bool _isCurrent(Object session) => ref.mounted && identical(session, _session);
+  /// Hết phiên mà chưa ai đọc lại trạng thái này thì nó chưa dựng lại, nên hỏi thẳng [communitySessionProvider].
+  bool _isCurrent(Object session) =>
+      ref.mounted && identical(session, _session) && identical(_account, ref.read(communitySessionProvider));
+
+  /// Lấy trước khi gửi; gọi lại trả `false` khi đã hết phiên. Thao tác ở đây trả `null` cả khi hết phiên, nên màn báo
+  /// "đã xong" ở chỗ còn sống sau khi đăng xuất phải hỏi thêm.
+  bool Function() sessionGuard() {
+    final session = _session;
+    return () => _isCurrent(session);
+  }
 
   void _setLike(String id, ({bool isLiked, int likeCount})? value) =>
       state = state.copyWith(likes: _with(state.likes, id, value));
@@ -160,23 +174,36 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
       queue: true);
 
   /// Chặn thì bỏ theo dõi luôn; bỏ chặn không tự theo dõi lại (AC-KP-69.2).
-  Future<Failure?> setBlocked(String accountId, bool blocked) async {
-    final failure = await _flag('block:$accountId', () => state.blocked, (m) => state.copyWith(blocked: m), accountId,
-        blocked, () => ref.read(safetyRepositoryProvider).setBlocked(accountId, blocked),
-        confirmed: (s) => _hideConfirmed(blocked
-            ? s.copyWith(follows: _with(s.follows, accountId, false), followRevision: s.followRevision + 1)
-            : s),
-        queue: true);
-    return failure;
+  Future<Failure?> setBlocked(String accountId, bool blocked) => _flag(
+      'block:$accountId',
+      () => state.blocked,
+      (m) => state.copyWith(blocked: m),
+      accountId,
+      blocked,
+      () => ref.read(safetyRepositoryProvider).setBlocked(accountId, blocked),
+      confirmed: (s) => _blockConfirmed(s, accountId, blocked),
+      queue: true);
+
+  /// Người đã chặn (RD-47) vừa ghi xong lên máy chủ: phiên theo cùng, không gửi lại.
+  void acceptBlocked(String accountId, bool blocked) {
+    _accepted.update('block:$accountId', (n) => n + 1, ifAbsent: () => 1);
+    state = _blockConfirmed(state.copyWith(blocked: _with(state.blocked, accountId, blocked)), accountId, blocked);
   }
+
+  static CommunityInteractions _blockConfirmed(CommunityInteractions s, String accountId, bool blocked) =>
+      _hideConfirmed(blocked
+          ? s.copyWith(follows: _with(s.follows, accountId, false), followRevision: s.followRevision + 1)
+          : s);
 
   static CommunityInteractions _hideConfirmed(CommunityInteractions s) => s.copyWith(hideRevision: s.hideRevision + 1);
 
   Future<Failure?> report(ReportTarget target, String targetId, ReportReason reason) async {
+    final session = _session;
     final payload = (target, targetId, reason);
     final result = await ref
         .read(safetyRepositoryProvider)
         .report(target: target, targetId: targetId, reason: reason, idempotencyKey: _reportKeys.of(payload));
+    if (!_isCurrent(session)) return null;
     switch (result) {
       case Ok():
         _reportKeys.done(payload);
@@ -225,11 +252,12 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
       _once(key, queue: queue, () async {
         final session = _session;
         final before = read()[id];
+        final accepted = _accepted[key];
         state = write(_with(read(), id, value));
         final result = await send();
         if (!_isCurrent(session)) return null;
         if (result case Err(:final failure)) {
-          state = write(_with(read(), id, before));
+          if (_accepted[key] == accepted) state = write(_with(read(), id, before));
           return failure;
         }
         if (confirmed != null) state = confirmed(state);

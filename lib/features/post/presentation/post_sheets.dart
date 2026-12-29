@@ -274,12 +274,13 @@ class _CommentsHeader extends ConsumerWidget {
 /// Hỏi lý do rồi gửi báo cáo bài; [context] phải nằm dưới `ScaffoldMessenger` đang hiển thị.
 Future<void> reportPost(BuildContext context, WidgetRef ref, FeedPost post) async {
   final interactions = ref.read(communityInteractionsProvider.notifier);
+  final messenger = rootMessengerOf(context);
   final reason = await showReportPostSheet(context, post.author.displayName);
   if (reason == null) return;
   final failure = await interactions.report(ReportTarget.post, post.id, reason);
+  if (failure != null) return showCommunityFailure(messenger, failure);
   if (!context.mounted) return;
-  showCommunitySnack(
-      context, failure == null ? context.l10n.communityReportSent : communityFailureText(context, failure));
+  showCommunitySnack(context, context.l10n.communityReportSent);
 }
 
 /// Tấm "Gửi cho ai?" (RD-09f).
