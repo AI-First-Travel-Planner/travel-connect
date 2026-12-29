@@ -8,6 +8,7 @@ import '../../../core/l10n/strings.dart';
 import '../../../core/widgets/place_image.dart';
 import '../data/rd09_data.dart';
 import 'rd09_style.dart';
+import 'rd50/rd50_widgets.dart';
 
 class Rd09PostCard extends StatelessWidget {
   const Rd09PostCard({
@@ -105,7 +106,15 @@ class Rd09PostCard extends StatelessWidget {
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
-                      PlacePhoto(name: post.photo),
+                      post.shots.isNotEmpty
+                          ? Rd50PhotoView(
+                              shot: post.shots.first,
+                              placeName: post.place,
+                              full: true,
+                              constrainFrame: false,
+                              showTag: post.shots.first.frame != 0,
+                            )
+                          : PlacePhoto(name: post.photo),
                       Positioned.fill(
                         child: DecoratedBox(
                           decoration: BoxDecoration(

@@ -14,7 +14,6 @@ import '../../data/rd09_data.dart';
 import '../../data/rd50_models.dart';
 import '../rd09_post_screen.dart';
 import 'rd50_camera_screen.dart';
-import 'rd50_photo_view.dart';
 import 'rd50_place_screen.dart';
 import 'rd50_sheets.dart';
 import 'rd50_write_screen.dart';
@@ -84,18 +83,18 @@ class Rd50Flow {
     List<Trip>? trips,
     VoidCallback? onPublished,
   }) {
+    attachAppState(context);
     final list = trips ?? _appState?.trips ?? const <Trip>[];
     final draft = startDraft(args, trips: list);
     final initial = draft.signature();
-    final permission = ValueNotifier<bool>(true);
+
     return Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) {
-          attachAppState(context);
+        builder: (routeContext) {
+          attachAppState(routeContext);
           return _Rd50Coordinator(
             draft: draft,
             initialSignature: initial,
-            permission: permission,
             args: args,
             trips: list,
             onPublished: onPublished,
@@ -139,12 +138,11 @@ class Rd50Flow {
     final initial = draft.signature();
     return Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) {
-          attachAppState(context);
+        builder: (routeContext) {
+          attachAppState(routeContext);
           return _Rd50Coordinator(
             draft: draft,
             initialSignature: initial,
-            permission: ValueNotifier<bool>(true),
             args: const Rd50Args(startAtWrite: true),
             trips: trips,
             editOnly: true,
@@ -168,6 +166,7 @@ class Rd50Flow {
     required List<Trip> trips,
     VoidCallback? onChanged,
   }) {
+    if (draft.photos.isEmpty || draft.place == null) return;
     final isEdit = draft.id != null;
     final id = draft.id ?? 'ci${++_postSeq}';
     final place = draft.place!;
@@ -182,7 +181,9 @@ class Rd50Flow {
     final dist = Rd50Data.distanceOf(place);
 
     if (isEdit) {
-      _detachLinks(draft);
+      _detachLinks(Rd09Data.postOf(id)?.checkinDraft?.copyForEdit() ?? draft);
+      draft.expenseId = null;
+      draft.expenseTripId = null;
     } else {
       draft.id = id;
       draft.originRoute = _originOf(context);
@@ -235,6 +236,7 @@ class Rd50Flow {
       draft.expenseTripId = null;
     }
 
+    if (!isEdit) draft.baseOrder = -_postSeq.toDouble();
     final storedDraft = draft.copyForEdit();
     final post = Rd09Post(
       id: id,
@@ -288,7 +290,7 @@ class Rd50Flow {
           km: dist == null ? 999 : dist.round(),
         ),
       );
-      app.syncCheckins(app.checkins);
+      app.syncCheckins(List<Checkin>.of(app.checkins));
     }
     onChanged?.call();
 
@@ -300,15 +302,17 @@ class Rd50Flow {
     final postRoute = isEdit
         ? null
         : MaterialPageRoute<void>(
-            builder: (_) => Rd09PostScreen(postId: id, onChanged: onChanged ?? () {}),
+            builder: (_) => Rd09PostScreen(showStamp: true, postId: id, onChanged: onChanged ?? () {}),
           );
+    messenger.removeCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
         content: Row(
           children: [
             Expanded(child: Text(toast)),
-            TextButton(
+            if (!isEdit) TextButton(
               onPressed: () {
+                if (!messenger.mounted || !navigator.mounted) return;
                 messenger.hideCurrentSnackBar();
                 if (postRoute != null && postRoute.isActive) navigator.removeRoute(postRoute);
                 undoPublish(draft: storedDraft, onChanged: onChanged);
@@ -319,8 +323,11 @@ class Rd50Flow {
         ),
       ),
     );
-    navigator.pop();
-    if (postRoute != null) navigator.push(postRoute);
+    if (postRoute == null) {
+      navigator.pop();
+    } else {
+      navigator.pushReplacement<void, void>(postRoute);
+    }
   }
 
   static String? _cityOf(Rd50Place place) {
@@ -342,7 +349,7 @@ class Rd50Flow {
     final app = _appState;
     if (app != null) {
       app.checkins.removeWhere((x) => x.id == id);
-      app.syncCheckins(app.checkins);
+      app.syncCheckins(List<Checkin>.of(app.checkins));
     }
     draft.id = null;
     draft.expenseId = null;
@@ -362,8 +369,14 @@ class Rd50Flow {
     VoidCallback? onChanged,
   }) {
     final index = Rd09Data.posts.indexWhere((p) => p.id == post.id);
+    final app = context.getInheritedWidgetOfExactType<AppScope>()?.notifier ?? _appState;
+    final item = app?.checkins.where((x) => x.id == post.id).firstOrNull;
+    if (app != null && item != null) {
+      app.syncCheckins(app.checkins.where((x) => x.id != post.id).toList());
+    }
     Rd09Data.posts.removeWhere((p) => p.id == post.id);
-    final snapshot = post.checkinDraft?.copyForEdit();
+
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -373,6 +386,9 @@ class Rd50Flow {
               onPressed: () {
                 if (index >= 0 && Rd09Data.postOf(post.id) == null) {
                   Rd09Data.posts.insert(index.clamp(0, Rd09Data.posts.length), post);
+                  if (app != null && item != null && !app.checkins.any((x) => x.id == item.id)) {
+                    app.syncCheckins([item, ...app.checkins]);
+                  }
                   onChanged?.call();
                 }
               },
@@ -382,11 +398,11 @@ class Rd50Flow {
         ),
       ),
     );
-    if (context.mounted && Navigator.of(context).canPop()) {
+    if (context.mounted && context.widget is Rd09PostScreen && Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     }
     onChanged?.call();
-    assert(snapshot != null);
+
   }
 
   static void _detachLinks(Rd50Draft draft) {
@@ -424,7 +440,6 @@ class _Rd50Coordinator extends StatefulWidget {
   const _Rd50Coordinator({
     required this.draft,
     required this.initialSignature,
-    required this.permission,
     required this.args,
     required this.trips,
     this.editOnly = false,
@@ -434,7 +449,7 @@ class _Rd50Coordinator extends StatefulWidget {
 
   final Rd50Draft draft;
   final String initialSignature;
-  final ValueNotifier<bool> permission;
+
   final Rd50Args args;
   final List<Trip> trips;
   final bool editOnly;
@@ -459,6 +474,7 @@ class _Rd50CoordinatorState extends State<_Rd50Coordinator> {
 
   Future<void> _openFrameSheet() async {
     final c = widget.draft;
+    final selected = c.editingPhoto;
     final shot = c.previewPhoto();
     final k = await showModalBottomSheet<int>(
       context: context,
@@ -466,12 +482,19 @@ class _Rd50CoordinatorState extends State<_Rd50Coordinator> {
       backgroundColor: AppColors.surface.withValues(alpha: 0),
       builder: (_) => Rd50FrameSheet(
         shot: shot,
-        placeName: c.place?.name ?? 'Tên nơi',
-        date: Rd50Data.dayLabel(c.dayOffset),
+        placeName: c.place?.name ?? L10n.rd50PlaceFallback,
+        date: Rd50Data.frameDate(c.dayOffset),
         onPick: (v) => Navigator.of(context).pop(v),
       ),
     );
-    if (k != null) _setState(() => c.frame = k);
+    if (k == null || !mounted) return;
+    _setState(() {
+      if (selected == null) {
+        c.frame = k;
+      } else {
+        selected.frame = k;
+      }
+    });
   }
 
   Future<void> _openRollSheet() async {
@@ -487,14 +510,10 @@ class _Rd50CoordinatorState extends State<_Rd50Coordinator> {
     );
     if (picked != null && picked.isNotEmpty) {
       _setState(() {
-        for (final name in picked) {
-          c.photos.add(Rd50Photo(
-            photo: name,
-            filter: c.filter,
-            frame: c.frame,
-            ratio: c.ratio,
-          ));
+        for (final name in picked.take(Rd50Data.maxPhotos - c.photos.length)) {
+          c.photos.add(Rd50Photo(photo: name));
         }
+        c.current = null;
       });
     }
   }
@@ -506,6 +525,7 @@ class _Rd50CoordinatorState extends State<_Rd50Coordinator> {
     final removed = c.photos.removeAt(index);
     final removedIndex = index;
     _setState(() => c.current = null);
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -514,7 +534,10 @@ class _Rd50CoordinatorState extends State<_Rd50Coordinator> {
             TextButton(
               onPressed: () {
                 _setState(() {
+                  if (c.photos.length >= Rd50Data.maxPhotos || c.photos.contains(removed)) return;
+                  final selected = c.editingPhoto;
                   c.photos.insert(removedIndex.clamp(0, c.photos.length), removed);
+                  if (selected != null) c.current = c.photos.indexOf(selected);
                 });
               },
               child: Text(L10n.rd50Undo),
@@ -525,25 +548,15 @@ class _Rd50CoordinatorState extends State<_Rd50Coordinator> {
     );
   }
 
-  Future<void> _openPhotoEdit(int index) async {
+  bool _albumOpened = false;
+  static bool _allowed = false;
+
+  void _editPhoto(int? index) {
     final c = widget.draft;
-    final shot = c.photos[index];
-    final deleted = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => Rd50PhotoScreen(
-          shot: shot,
-          placeName: c.place?.name ?? 'Tên nơi',
-          date: Rd50Data.dayLabel(c.dayOffset),
-          onChanged: () => _setState(() {}),
-          onDelete: () => Navigator.of(context).pop(true),
-        ),
-      ),
-    );
-    if (deleted == true) {
-      _setState(() => c.photos.removeAt(index));
-      if (!mounted) return;
-      if (Navigator.of(context).canPop()) Navigator.of(context).pop();
-    }
+    _setState(() {
+      c.current = index;
+      _step = 0;
+    });
   }
 
   @override
@@ -564,26 +577,28 @@ class _Rd50CoordinatorState extends State<_Rd50Coordinator> {
         } else if (_step == 1) {
           _setState(() => _step = 0);
         } else {
-          _close();
+          unawaited(_confirmLeave());
         }
       },
       child: switch (_step) {
         0 => Rd50CameraScreen(
             draft: c,
-            permissionGranted: widget.permission.value,
-            openAlbumOnStart: widget.args.openAlbum,
+            permissionGranted: _allowed,
+            openAlbumOnStart: widget.args.openAlbum && !_albumOpened,
             onChanged: (fn) => _setState(fn),
-            onAllow: () => _setState(() => widget.permission.value = true),
+            onAllow: () => _setState(() => _allowed = true),
             onOpenFrame: _openFrameSheet,
-            onOpenRoll: _openRollSheet,
+            onOpenRoll: () {
+              _albumOpened = true;
+              unawaited(_openRollSheet());
+            },
             onDelete: _deleteCurrentPhoto,
-            onClose: _close,
+            onClose: _confirmLeave,
             onFinish: () {
-              if (c.current != null) {
-                _openPhotoEdit(c.current!);
-                return;
-              }
-              _setState(() => _step = 1);
+              _setState(() {
+                c.current = null;
+                _step = c.place == null ? 1 : 2;
+              });
             },
           ),
         1 => Rd50PlaceScreen(
@@ -603,6 +618,7 @@ class _Rd50CoordinatorState extends State<_Rd50Coordinator> {
               onChanged: widget.onChanged ?? widget.onPublished,
             ),
             onDiscard: _close,
+            onEditPhoto: _editPhoto,
           ),
       },
     );
@@ -637,6 +653,6 @@ class _Rd50CoordinatorState extends State<_Rd50Coordinator> {
         ],
       ),
     );
-    if (leave == true) _close();
+    if (mounted && leave == true) _close();
   }
 }

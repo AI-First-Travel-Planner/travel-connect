@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/app_state.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
@@ -16,6 +17,7 @@ import 'rd08_profile_screen.dart';
 import 'rd09_comment_list.dart';
 import 'rd09_post_screen.dart';
 import 'rd09_style.dart';
+import 'rd50/rd50_flow.dart';
 
 class Rd09CommentsSheet extends StatefulWidget {
   const Rd09CommentsSheet({
@@ -387,6 +389,10 @@ abstract final class Rd09Flow {
     required Rd09Post post,
     required VoidCallback onChanged,
   }) async {
+    if (post.isMine) {
+      await _openOwnMenu(context: context, post: post, onChanged: onChanged);
+      return;
+    }
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -445,6 +451,119 @@ abstract final class Rd09Flow {
     );
   }
 
+  static Future<void> _openOwnMenu({
+    required BuildContext context,
+    required Rd09Post post,
+    required VoidCallback onChanged,
+  }) async {
+    final choice = await showGeneralDialog<int>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: AppOverlay.bar,
+      transitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (ctx, _, _) => SafeArea(
+        child: Align(
+          alignment: Alignment.topRight,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 56, right: AppSpace.s3),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final (id, icon, label) in [
+                    (0, Icons.edit_outlined, L10n.rd50EditPost),
+                    (1, Icons.visibility_outlined, L10n.rd50SeeLabel),
+                    (2, Icons.delete_outline, L10n.rd50DeletePost),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpace.s2),
+                      child: Material(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: id == 2 ? AppColors.error : AppColors.textPrimary,
+                            minimumSize: const Size(48, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+                          ),
+                          icon: Icon(icon), label: Text(label),
+                          onPressed: () => Navigator.of(ctx).pop(id),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!context.mounted || choice == null) return;
+    if (choice == 0) {
+      await Rd50Flow.openFromPost(context, post: post, trips: AppScope.read(context).trips, onChanged: onChanged);
+    } else if (choice == 1) {
+      await _openPrivacy(context: context, post: post, onChanged: onChanged);
+    } else {
+      Rd50Flow.deletePost(context: context, post: post, onChanged: onChanged);
+    }
+  }
+
+  static Future<void> _openPrivacy({
+    required BuildContext context,
+    required Rd09Post post,
+    required VoidCallback onChanged,
+  }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: AppColors.surface,
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+          boxShadow: AppShadows.sheet,
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, AppSpace.s2),
+                child: Text(
+                  L10n.rd50SeeTitle,
+                  style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
+                ),
+              ),
+              ..._privacyOptions.map((option) {
+                return _menuRow(
+                  icon: option.$3,
+                  label: option.$2,
+                  onTap: () {
+                    final updated = post.copyWith(privacy: option.$1);
+                    final index = Rd09Data.posts.indexWhere((p) => p.id == post.id);
+                    if (index >= 0) Rd09Data.posts[index] = updated;
+                    updated.checkinDraft?.see = option.$1;
+                    Navigator.pop(ctx);
+                    onChanged();
+                  },
+                );
+              }),
+              const SizedBox(height: AppSpace.s2),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static const List<(String, String, IconData)> _privacyOptions = [
+    ('all', 'Công khai', Icons.public),
+    ('fr', 'Bạn bè', Icons.people_outline),
+    ('me', 'Chỉ mình tôi', Icons.lock_outline),
+  ];
   static Widget _menuRow({required IconData icon, required String label, required VoidCallback onTap}) => Semantics(
         button: true,
         label: label,

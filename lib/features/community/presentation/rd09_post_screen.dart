@@ -11,19 +11,24 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/place_image.dart';
 import '../data/rd08_data.dart';
 import '../data/rd09_data.dart';
+import '../data/rd50_models.dart';
+import '../../../core/utils/format.dart' show money;
 import 'rd08_profile_screen.dart';
 import 'rd09_comment_list.dart';
 import 'rd09_comments_sheet.dart';
 import 'rd09_style.dart';
+import 'rd50/rd50_widgets.dart';
 
 class Rd09PostScreen extends StatefulWidget {
   const Rd09PostScreen({
     super.key,
     required this.postId,
+    this.showStamp = false,
     required this.onChanged,
   });
 
   final String postId;
+  final bool showStamp;
   final VoidCallback onChanged;
 
   @override
@@ -34,6 +39,7 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
   final _focusNode = FocusNode();
   final _scroll = ScrollController();
   bool _past = false;
+  int _photoIndex = 0;
   final _commentsKey = GlobalKey();
 
   @override
@@ -56,7 +62,7 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
   }
 
   void _refresh() {
-    setState(() {});
+    if (mounted) setState(() {});
     widget.onChanged();
   }
 
@@ -103,7 +109,16 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final post = Rd09Data.postOf(widget.postId)!;
+    final post = Rd09Data.postOf(widget.postId);
+    if (post == null) return const SizedBox.shrink();
+    final draft = post.checkinDraft;
+    final place = draft?.place;
+    final distance = place == null ? '${post.km} km' : rd50FormatKm(place);
+    final stampDate = Rd50Data.frameDate(draft?.dayOffset ?? 0);
+    final marks = [
+      for (var i = 0; i < Rd09Data.marks.length && i < post.scores.values.length; i++)
+        if (post.scores.values[i] > 0) i,
+    ];
     final comments = Rd09Data.commentsOf(widget.postId);
     final liked = Rd09Data.postLiked.contains(post.id);
     final saved = Rd09Data.saved.contains(post.id);
@@ -126,10 +141,24 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
                           SizedBox(
                             height: 420,
                             width: double.infinity,
-                            child: PlacePhoto(name: post.photo),
+                            child: post.shots.isNotEmpty
+                                ? PageView.builder(
+                                    key: ValueKey((post.id, post.shots.length)),
+                                    itemCount: post.shots.length,
+                                    onPageChanged: (i) => setState(() => _photoIndex = i),
+                                    itemBuilder: (_, i) => Rd50PhotoView(
+                                      shot: post.shots[i],
+                                      placeName: post.place,
+                                      date: stampDate,
+                                      full: true,
+                                      constrainFrame: false,
+                                      showTag: post.shots[i].frame == 1,
+                                    ),
+                                  )
+                                : PlacePhoto(name: post.photo),
                           ),
                           Positioned.fill(
-                            child: DecoratedBox(
+                            child: IgnorePointer(child: DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.topCenter,
@@ -138,8 +167,57 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
                                   stops: const [0.0, 0.35, 1.0],
                                 ),
                               ),
-                            ),
+                            )),
                           ),
+                          if (post.shots.length > 1)
+                            Positioned(
+                              bottom: 124, left: 0, right: 0,
+                              child: IgnorePointer(child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  for (var i = 0; i < post.shots.length; i++)
+                                    Container(
+                                      width: 8, height: 8,
+                                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: AppColors.onPrimary.withValues(alpha: i == (_photoIndex < post.shots.length ? _photoIndex : 0) ? 1 : 0.5),
+                                      ),
+                                    ),
+                                ],
+                              )),
+                            ),
+                          if (widget.showStamp && post.isMine)
+                            Positioned(
+                              right: 10, top: 104,
+                              child: IgnorePointer(
+                                child: TweenAnimationBuilder<double>(
+                                  tween: Tween(begin: 1.8, end: 1.0),
+                                  duration: const Duration(milliseconds: 620),
+                                  curve: Curves.easeOutBack,
+                                  builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+                                  child: Transform.rotate(
+                                    angle: -0.244,
+                                    child: Container(
+                                      width: 108, height: 108,
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: AppColors.onPrimary, width: 2),
+                                      ),
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                          Text(L10n.rd50ArrivedStamp, style: AppTypography.titleMd.copyWith(color: AppColors.onPrimary)),
+                                          Text(stampDate, style: AppTypography.caption.copyWith(color: AppColors.onPrimary)),
+                                        ]),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                       Transform.translate(
@@ -165,6 +243,7 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
                                 const SizedBox(height: AppSpace.s1),
                                 Row(
                                   children: [
+                                    if (!post.isMine || marks.isNotEmpty) ...[
                                     Icon(Icons.star, size: 16, color: AppColors.warning),
                                     const SizedBox(width: 4),
                                     Text(post.rating, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
@@ -184,7 +263,8 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
                                       decoration: BoxDecoration(color: AppColors.textMuted, shape: BoxShape.circle),
                                     ),
                                     const SizedBox(width: AppSpace.s2),
-                                    Text('${post.km} km', style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary)),
+                                    ],
+                                    Text(distance, style: AppTypography.bodyMd.copyWith(color: AppColors.textSecondary)),
                                   ],
                                 ),
                                 const SizedBox(height: AppSpace.s1),
@@ -200,7 +280,7 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
                                     label: L10n.rd09MarksLabel,
                                     child: Row(
                                       children: [
-                                        for (var i = 0; i < Rd09Data.marks.length; i++)
+                                        for (final i in marks)
                                           Expanded(
                                             child: Column(
                                               mainAxisSize: MainAxisSize.min,
@@ -242,42 +322,44 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
                                   height: 76,
                                   child: Row(
                                     children: [
-                                      Semantics(
-                                        button: true,
-                                        label: post.author.name,
-                                        onTap: () => _openAuthor(post.author.name),
-                                        child: GestureDetector(
+                                      Expanded(
+                                        child: Semantics(
+                                          button: true,
+                                          label: post.author.name,
                                           onTap: () => _openAuthor(post.author.name),
-                                          behavior: HitTestBehavior.opaque,
-                                          child: Row(
-                                            children: [
-                                              Rd09Style.avatar(post.author),
-                                              const SizedBox(width: AppSpace.s3),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  children: [
-                                                    Text(
-                                                      post.author.name,
-                                                      style: AppTypography.body.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
-                                                      maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
-                                                    ),
-                                                    Text(
-                                                      post.when,
-                                                      style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
-                                                      maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
-                                                    ),
-                                                  ],
+                                          child: GestureDetector(
+                                            onTap: () => _openAuthor(post.author.name),
+                                            behavior: HitTestBehavior.opaque,
+                                            child: Row(
+                                              children: [
+                                                Rd09Style.avatar(post.author),
+                                                const SizedBox(width: AppSpace.s3),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      Text(
+                                                        post.author.name,
+                                                        style: AppTypography.body.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                      ),
+                                                      Text(
+                                                        post.when,
+                                                        style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                      ),
+                                                    ],
+                                                  ),
                                                 ),
-                                              ),
-                                            ],
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ),
-                                      AppButton(
+                                      if (!post.isMine) AppButton(
                                         label: following ? L10n.rd09Following : L10n.rd09Follow,
                                         variant: AppButtonVariant.tonal,
                                         onPressed: () => _syncFollow(post.author.name),
@@ -341,9 +423,14 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
                             if (post.text.isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s1, AppSpace.s4, 0),
-                                child: Text(post.text, style: AppTypography.body.copyWith(color: AppColors.textPrimary)),
+                                child: draft != null ? Rd50RichTextView(text: draft.text) : Text(post.text, style: AppTypography.body.copyWith(color: AppColors.textPrimary)),
                               ),
-                            Padding(
+                            if (post.isMine && post.cost != null && post.cost! > 0)
+                              Padding(
+                                padding: const EdgeInsets.all(AppSpace.s4),
+                                child: Text(L10n.rd50SpentLabel(money(post.cost!)), style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
+                              ),
+                            if (!post.isMine) Padding(
                               padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s4, AppSpace.s4, 0),
                               child: AppButton(
                                 label: L10n.rd09AddTrip,
