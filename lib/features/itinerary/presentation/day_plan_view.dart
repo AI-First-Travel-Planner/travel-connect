@@ -19,6 +19,7 @@ import '../../../core/widgets/place_image.dart';
 import '../../expenses/data/expense_models.dart';
 import '../../expenses/presentation/rd22/rd22_expense_screen.dart';
 import '../../expenses/presentation/rd54/rd54_flow.dart';
+import '../../community/presentation/rd50/rd50_flow.dart';
 import '../data/itinerary_mock_data.dart';
 import 'rd18/rd18_add_sheet.dart';
 import 'rd18/rd18_flow.dart';
@@ -797,7 +798,7 @@ class DayPlanViewState extends State<DayPlanView>
       case 'bill':
         await _openReceiptScan();
       case 'checkin':
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Check-in: màn RD-50 sẽ làm ở bước sau.')));
+        await Rd50Flow.open(context, trips: AppScope.read(context).trips);
     }
   }
 

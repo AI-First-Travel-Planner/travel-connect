@@ -16,6 +16,7 @@ import '../data/rd09_data.dart';
 import '../../trips/data/rd13_data.dart';
 import 'rd03_chat_screen.dart';
 import 'rd09_style.dart';
+import 'rd50/rd50_flow.dart';
 
 class Rd03ListScreen extends StatefulWidget {
   const Rd03ListScreen({super.key});
@@ -449,7 +450,9 @@ class _Rd03ListScreenState extends State<Rd03ListScreen> {
           if (i == 3) return;
           Navigator.of(context).pop();
         },
-        onCreate: () => Navigator.of(context).pop(),
+        onCreate: () {
+          Rd50Flow.open(context);
+        },
       ),
       body: SafeArea(
         bottom: false,

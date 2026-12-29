@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../app/app_state.dart';
@@ -15,6 +17,7 @@ import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../expenses/presentation/rd22/rd22_wallet_screen.dart';
 import '../../community/presentation/rd03_list_screen.dart';
+import '../../community/presentation/rd50/rd50_flow.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 import 'big_map_screen.dart';
@@ -162,7 +165,10 @@ class _MeScreenState extends State<MeScreen> {
           onCreateTrip: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const TripInfoScreen()),
           ),
-          onCheckin: () => Navigator.of(context).pop(),
+          onCheckin: () {
+            Navigator.of(context).pop();
+            _openCheckin(context, trips);
+          },
         ),
       ],
     );
@@ -189,7 +195,9 @@ class _MeScreenState extends State<MeScreen> {
                           Navigator.of(context).pop();
                         }
                       },
-                      onCreate: () => Navigator.of(context).pop(),
+                      onCreate: () {
+                        _openCheckin(context, trips);
+                      },
                     ),
                   ),
                 ],
@@ -323,6 +331,10 @@ class _MeScreenState extends State<MeScreen> {
   void _openSaved(BuildContext context) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SavedScreen()));
   }
+
+  void _openCheckin(BuildContext context, List<Trip> trips) {
+    unawaited(Rd50Flow.open(context, trips: trips));
+  }
 }
 
 class _Header extends StatelessWidget {
@@ -410,6 +422,7 @@ class _Bio extends StatelessWidget {
       ],
     );
   }
+
 
   void _open(BuildContext context, String label) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(L10n.meOpening(label))));

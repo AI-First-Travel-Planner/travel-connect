@@ -16,6 +16,7 @@ import 'rd09_post_card.dart';
 import 'rd10_shared_trip_screen.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/place_image.dart';
+import 'rd50/rd50_flow.dart';
 
 class Rd09FeedScreen extends StatefulWidget {
   const Rd09FeedScreen({super.key});
@@ -39,7 +40,9 @@ class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
     Rd08Flow.open(context: context, name: name, onChanged: _refresh);
   }
 
-  void _refresh() => setState(() {});
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
 
   void _openSharedTrip(String id, BuildContext context) {
     final offset = _scroll.hasClients ? _scroll.offset.floor() : 0;
@@ -76,7 +79,11 @@ class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
             Navigator.of(context).pop();
           }
         },
-        onCreate: () => Navigator.of(context).pop(),
+        onCreate: () {
+          Rd50Flow.open(context, onPublished: () {
+            if (mounted) setState(() => _tab = 1);
+          });
+        },
       ),
       body: SafeArea(
         child: Column(

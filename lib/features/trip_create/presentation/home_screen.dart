@@ -20,6 +20,7 @@ import '../../community/presentation/rd09_feed_screen.dart';
 import '../../community/data/rd10_data.dart';
 import '../../community/presentation/rd10_shared_trip_screen.dart';
 import '../../community/presentation/rd10_use_flow.dart';
+import '../../community/presentation/rd50/rd50_flow.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../itinerary_options/presentation/options_screen.dart';
 import '../../itinerary_options/presentation/pending_options_card.dart';
@@ -395,6 +396,14 @@ class _HomeScreenState extends State<HomeScreen> {
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen()));
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.camera_alt_outlined, color: AppColors.primary),
+              title: const Text(L10n.checkin),
+              onTap: () {
+                Navigator.pop(ctx);
+                Rd50Flow.open(context, trips: AppScope.of(context).trips);
               },
             ),
             ListTile(

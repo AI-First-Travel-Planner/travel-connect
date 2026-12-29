@@ -14,6 +14,8 @@ import '../../../core/widgets/place_image.dart';
 import '../../../core/widgets/time_wheel.dart';
 import '../../expenses/data/expense_models.dart';
 import '../../expenses/presentation/rd22/rd22_expense_screen.dart';
+import '../../community/data/rd50_models.dart';
+import '../../community/presentation/rd50/rd50_flow.dart';
 import '../data/itinerary_mock_data.dart';
 import 'rd63/rd63_editor.dart';
 import 'rd63/rd63_edit_sheets.dart';
@@ -106,6 +108,26 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
         action: undo == null ? null : SnackBarAction(label: L10n.undo, onPressed: undo),
       ));
   }
+  void _openCheckin({bool album = false}) {
+    final stop = _stop;
+    final place = Rd50Data.placeNamed(stop?.name ?? '') ??
+        Rd50Place(
+          name: stop?.name ?? '',
+          address: stop?.address ?? '',
+          lat: Rd50Data.here.lat,
+          lng: Rd50Data.here.lng,
+        );
+    Rd50Flow.open(
+      context,
+      args: Rd50Args(
+        place: place,
+        tripId: widget.trip.id,
+        openAlbum: album,
+      ),
+      trips: [widget.trip, ...AppScope.read(context).trips],
+    );
+  }
+
   void _pop() {
     final s = _stop;
     if (s != null && !widget.preview) s.note = _note.text.isEmpty ? null : _note.text;
@@ -685,7 +707,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
                               label: L10n.chooseExistingPhoto,
                               child: IconButton.filledTonal(
                                 key: const ValueKey('rd57Album'),
-                                onPressed: () => _toast(L10n.photoFeaturePending),
+                                onPressed: () => _openCheckin(album: true),
                                 icon: const Icon(Icons.photo_library_outlined),
                                 iconSize: 24,
                               ),
@@ -700,7 +722,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
                                 child: FloatingActionButton(
                                   key: const ValueKey('rd57Camera'),
                                   heroTag: 'rd57Camera',
-                                  onPressed: () => _toast(L10n.checkinPending),
+                                  onPressed: () => _openCheckin(),
                                   backgroundColor: AppColors.primary,
                                   foregroundColor: AppColors.onPrimary,
                                   shape: const CircleBorder(),
