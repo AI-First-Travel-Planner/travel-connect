@@ -11,3 +11,5 @@
 - Test: `flutter test test/core/{di,debug_log,media,shared/media,jobs}` 191 ca đạt; sau khi sửa, `test/core/media test/core/shared/media` 48 ca đạt. Coverage đo ở CI.
 - Chưa làm: TC-T151-13 (staging, `STAGING_ID_TOKEN` trên máy đã hết hạn); TC-T151-14 phần chọn, chụp ảnh thật và HEIC (cần máy thật và người bấm).
 - Để lại cho phiếu màn đầu tiên: huỷ lúc đang tải thì ngừng luồng nhưng byte đang gửi vẫn đi tiếp tới kho (tối đa 60 giây), ảnh tự dọn sau 24 giờ.
+- Review: lần một REQUEST CHANGES (ảnh Ultra HDR, thiếu bằng chứng); lần hai APPROVE ở `c39d834f`. Góp ý còn lại: ảnh HDR không theo Ultra HDR v1 có thể vẫn bị từ chối (hướng an toàn), thử cùng HEIC HDR trên máy thật.
+- Gộp `main` `03efb818` (TASK-030, BUG-039), không xung đột. Trên bản đã gộp: `flutter analyze` sạch; `test/core/{media,shared/media,di,debug_log,jobs}` 196 ca đạt, 2 ca staging bỏ qua; `dashboard --check` thoát 0.
