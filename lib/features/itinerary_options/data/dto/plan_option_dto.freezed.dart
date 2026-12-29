@@ -562,7 +562,7 @@ as String?,
 /// @nodoc
 mixin _$PlanPlaceDto {
 
- String get id; String get type; String get name; PlacePriceDto? get price;
+ String get id; String get type; String get name; PlacePriceDto? get price; String? get address; PlaceCoordinatesDto? get coordinates;
 /// Create a copy of PlanPlaceDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -576,20 +576,20 @@ $PlanPlaceDtoCopyWith<PlanPlaceDto> get copyWith => _$PlanPlaceDtoCopyWithImpl<P
 @override
 bool operator ==(Object other) {
   final _this = this as PlanPlaceDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlanPlaceDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.price, _this.price) || other.price == _this.price));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlanPlaceDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.price, _this.price) || other.price == _this.price)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.coordinates, _this.coordinates) || other.coordinates == _this.coordinates));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PlanPlaceDto;
-  return Object.hash(runtimeType,_this.id,_this.type,_this.name,_this.price);
+  return Object.hash(runtimeType,_this.id,_this.type,_this.name,_this.price,_this.address,_this.coordinates);
 }
 
 @override
 String toString() {
   final _this = this as PlanPlaceDto;
-  return 'PlanPlaceDto(id: ${_this.id}, type: ${_this.type}, name: ${_this.name}, price: ${_this.price})';
+  return 'PlanPlaceDto(id: ${_this.id}, type: ${_this.type}, name: ${_this.name}, price: ${_this.price}, address: ${_this.address}, coordinates: ${_this.coordinates})';
 }
 
 
@@ -600,11 +600,11 @@ abstract mixin class $PlanPlaceDtoCopyWith<$Res>  {
   factory $PlanPlaceDtoCopyWith(PlanPlaceDto value, $Res Function(PlanPlaceDto) _then) = _$PlanPlaceDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String type, String name, PlacePriceDto? price
+ String id, String type, String name, PlacePriceDto? price, String? address, PlaceCoordinatesDto? coordinates
 });
 
 
-$PlacePriceDtoCopyWith<$Res>? get price;
+$PlacePriceDtoCopyWith<$Res>? get price;$PlaceCoordinatesDtoCopyWith<$Res>? get coordinates;
 
 }
 /// @nodoc
@@ -617,13 +617,15 @@ class _$PlanPlaceDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlanPlaceDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? name = null,Object? price = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? name = null,Object? price = freezed,Object? address = freezed,Object? coordinates = freezed,}) {
   return _then(PlanPlaceDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,price: freezed == price ? _self.price : price // ignore: cast_nullable_to_non_nullable
-as PlacePriceDto?,
+as PlacePriceDto?,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String?,coordinates: freezed == coordinates ? _self.coordinates : coordinates // ignore: cast_nullable_to_non_nullable
+as PlaceCoordinatesDto?,
   ));
 }
 /// Create a copy of PlanPlaceDto
@@ -637,6 +639,18 @@ $PlacePriceDtoCopyWith<$Res>? get price {
 
   return $PlacePriceDtoCopyWith<$Res>(_self.price!, (value) {
     return _then(_self.copyWith(price: value));
+  });
+}/// Create a copy of PlanPlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PlaceCoordinatesDtoCopyWith<$Res>? get coordinates {
+    if (_self.coordinates == null) {
+    return null;
+  }
+
+  return $PlaceCoordinatesDtoCopyWith<$Res>(_self.coordinates!, (value) {
+    return _then(_self.copyWith(coordinates: value));
   });
 }
 }
@@ -720,10 +734,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  String name,  PlacePriceDto? price)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  String name,  PlacePriceDto? price,  String? address,  PlaceCoordinatesDto? coordinates)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlanPlaceDto() when $default != null:
-return $default(_that.id,_that.type,_that.name,_that.price);case _:
+return $default(_that.id,_that.type,_that.name,_that.price,_that.address,_that.coordinates);case _:
   return orElse();
 
 }
@@ -741,10 +755,10 @@ return $default(_that.id,_that.type,_that.name,_that.price);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  String name,  PlacePriceDto? price)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  String name,  PlacePriceDto? price,  String? address,  PlaceCoordinatesDto? coordinates)  $default,) {final _that = this;
 switch (_that) {
 case _PlanPlaceDto():
-return $default(_that.id,_that.type,_that.name,_that.price);case _:
+return $default(_that.id,_that.type,_that.name,_that.price,_that.address,_that.coordinates);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -761,10 +775,10 @@ return $default(_that.id,_that.type,_that.name,_that.price);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  String name,  PlacePriceDto? price)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  String name,  PlacePriceDto? price,  String? address,  PlaceCoordinatesDto? coordinates)?  $default,) {final _that = this;
 switch (_that) {
 case _PlanPlaceDto() when $default != null:
-return $default(_that.id,_that.type,_that.name,_that.price);case _:
+return $default(_that.id,_that.type,_that.name,_that.price,_that.address,_that.coordinates);case _:
   return null;
 
 }
@@ -773,16 +787,18 @@ return $default(_that.id,_that.type,_that.name,_that.price);case _:
 }
 
 /// @nodoc
-@JsonSerializable()
 
+@JsonSerializable(explicitToJson: true)
 class _PlanPlaceDto implements PlanPlaceDto {
-  const _PlanPlaceDto({required this.id, required this.type, required this.name, this.price});
+  const _PlanPlaceDto({required this.id, required this.type, required this.name, this.price, this.address, this.coordinates});
   factory _PlanPlaceDto.fromJson(Map<String, dynamic> json) => _$PlanPlaceDtoFromJson(json);
 
 @override final  String id;
 @override final  String type;
 @override final  String name;
 @override final  PlacePriceDto? price;
+@override final  String? address;
+@override final  PlaceCoordinatesDto? coordinates;
 
 /// Create a copy of PlanPlaceDto
 /// with the given fields replaced by the non-null parameter values.
@@ -797,18 +813,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlanPlaceDto&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlanPlaceDto&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.name, name) || other.name == name)&&(identical(other.price, price) || other.price == price)&&(identical(other.address, address) || other.address == address)&&(identical(other.coordinates, coordinates) || other.coordinates == coordinates));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,type,name,price);
+    return Object.hash(runtimeType,id,type,name,price,address,coordinates);
 }
 
 @override
 String toString() {
-    return 'PlanPlaceDto(id: $id, type: $type, name: $name, price: $price)';
+    return 'PlanPlaceDto(id: $id, type: $type, name: $name, price: $price, address: $address, coordinates: $coordinates)';
 }
 
 
@@ -819,11 +835,11 @@ abstract mixin class _$PlanPlaceDtoCopyWith<$Res> implements $PlanPlaceDtoCopyWi
   factory _$PlanPlaceDtoCopyWith(_PlanPlaceDto value, $Res Function(_PlanPlaceDto) _then) = __$PlanPlaceDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String type, String name, PlacePriceDto? price
+ String id, String type, String name, PlacePriceDto? price, String? address, PlaceCoordinatesDto? coordinates
 });
 
 
-@override $PlacePriceDtoCopyWith<$Res>? get price;
+@override $PlacePriceDtoCopyWith<$Res>? get price;@override $PlaceCoordinatesDtoCopyWith<$Res>? get coordinates;
 
 }
 /// @nodoc
@@ -836,13 +852,15 @@ class __$PlanPlaceDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlanPlaceDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? name = null,Object? price = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? name = null,Object? price = freezed,Object? address = freezed,Object? coordinates = freezed,}) {
   return _then(_PlanPlaceDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,price: freezed == price ? _self.price : price // ignore: cast_nullable_to_non_nullable
-as PlacePriceDto?,
+as PlacePriceDto?,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
+as String?,coordinates: freezed == coordinates ? _self.coordinates : coordinates // ignore: cast_nullable_to_non_nullable
+as PlaceCoordinatesDto?,
   ));
 }
 
@@ -857,6 +875,18 @@ $PlacePriceDtoCopyWith<$Res>? get price {
 
   return $PlacePriceDtoCopyWith<$Res>(_self.price!, (value) {
     return _then(_self.copyWith(price: value));
+  });
+}/// Create a copy of PlanPlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PlaceCoordinatesDtoCopyWith<$Res>? get coordinates {
+    if (_self.coordinates == null) {
+    return null;
+  }
+
+  return $PlaceCoordinatesDtoCopyWith<$Res>(_self.coordinates!, (value) {
+    return _then(_self.copyWith(coordinates: value));
   });
 }
 }

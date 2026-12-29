@@ -79,6 +79,18 @@ const _base = 'https://api.example.com/api/app/v1/community';
 
 void main() {
   group('bảng tin', () {
+    test('RD-63 dải "Lịch trình đi …": đọc tab for_you theo destinationId', () async {
+      final (repo, adapter) = _repo((_) => _page([_item('t1')]));
+      final trips = (await repo.fetchTripsTo('d1') as Ok<List<SharedTripPost>>).value;
+      expect(trips.single.id, 't1');
+      expect(adapter.requests.single.uri.queryParameters, {
+        'tab': 'for_you',
+        'destinationId': 'd1',
+        'limit': '10',
+        'offset': '0',
+      });
+    });
+
     test('TC-T109-1, AC-T109-1: "Dành cho bạn" giữ thứ tự và tổng số của máy chủ', () async {
       final (repo, adapter) = _repo((_) => _page([_item('t2'), _item('t1')], total: 5));
 
@@ -99,6 +111,18 @@ void main() {
       await repo.fetchFeed(FeedTab.following, offset: 20);
 
       expect(adapter.requests.single.queryParameters, {'tab': 'following', 'limit': 20, 'offset': 20});
+    });
+
+    test('TC-T161-3, AC-T161-1: bảng tin theo thành phố gửi thêm destinationId, trang tiếp cũng vậy', () async {
+      final (repo, adapter) = _repo((_) => _page([_item('t1')]));
+
+      await repo.fetchFeed(FeedTab.forYou, destinationId: 'd-hoi-an');
+      await repo.fetchFeed(FeedTab.forYou, destinationId: 'd-hoi-an', offset: 20);
+
+      expect(adapter.requests.map((r) => r.queryParameters), [
+        {'tab': 'for_you', 'limit': 20, 'offset': 0, 'destinationId': 'd-hoi-an'},
+        {'tab': 'for_you', 'limit': 20, 'offset': 20, 'destinationId': 'd-hoi-an'},
+      ]);
     });
 
     test('TC-T109-3, AC-T109-6: bỏ mục loại khác và mục thiếu chuyến, không báo lỗi', () async {

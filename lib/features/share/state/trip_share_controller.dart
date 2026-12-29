@@ -96,17 +96,41 @@ class TripShareController extends AsyncNotifier<TripShareState> {
     return _writeLevel(level, s.showDates, s.showCost);
   }
 
-  /// Hoàn tác: gửi lại mức và hai cờ trước khi đổi.
+  /// Hoàn tác đổi mức, gỡ bài: gửi lại mức và hai cờ trước khi đổi, giữ lời kể.
   Future<Result<TripShare>?> restore(TripShare previous) =>
       _writeLevel(previous.level, previous.showDates, previous.showCost);
 
-  Future<Result<TripShare>?> _writeLevel(ShareLevel level, bool showDates, bool showCost) async {
+  /// Đăng lên Khám phá, hoặc lưu bài đang đăng: cùng là đặt mức Công khai kèm lời kể (TASK-050 §5).
+  Future<Result<TripShare>?> publish({required String caption, required bool showDates, required bool showCost}) =>
+      _writeLevel(ShareLevel.public, showDates, showCost, caption: _captionEdit(caption));
+
+  /// Hoàn tác đăng, sửa bài: như [restore], thêm lời kể trước đó.
+  Future<Result<TripShare>?> restorePost(TripShare previous) =>
+      _writeLevel(previous.level, previous.showDates, previous.showCost, caption: _captionEdit(previous.caption));
+
+  static CaptionEdit _captionEdit(String? text) {
+    final trimmed = text?.trim() ?? '';
+    return trimmed.isEmpty ? const CaptionClear() : CaptionSet(trimmed);
+  }
+
+  Future<Result<TripShare>?> _writeLevel(
+    ShareLevel level,
+    bool showDates,
+    bool showCost, {
+    CaptionEdit caption = const CaptionKeep(),
+  }) async {
     final s = _current;
     if (s == null || s.writing) return null;
-    // Cờ tắt: không đường nào gửi `link`/`public` (§5), kể cả nơi gọi mới ở TASK-050.
+    // Cờ tắt: không đường nào gửi `link`/`public` (§5), kể cả đăng bài (TASK-050).
     if (level != ShareLevel.private && !ref.read(shareLevelsEnabledProvider)) return null;
     state = AsyncData(s.copyWith(writing: true, sendingLevel: () => level, showDates: showDates, showCost: showCost));
-    final result = await _repo.update(tripId, level: level, showDates: showDates, showCost: showCost);
+    final result = await _repo.update(
+      tripId,
+      level: level,
+      showDates: showDates,
+      showCost: showCost,
+      caption: caption,
+    );
     if (!ref.mounted) return result;
     final now = _current!;
     state = AsyncData(switch (result) {

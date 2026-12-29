@@ -2,6 +2,7 @@
 // TASK-156 · TC-T156-1 → 4: tên thẻ theo `pace` (itinerary-api v0.14 §3.2).
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/map/map_types.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/shared/trip_cost/domain/cost_estimate.dart';
 import 'package:travel_connect/features/itinerary_options/data/dto/plan_option_dto.dart';
@@ -296,5 +297,20 @@ void main() {
     expect(option.days[0].lodging, isEmpty);
     expect(option.days[1].lodging, isEmpty);
     expect(option.days[2].lodging, isNull);
+  });
+
+  // Journal 2026-12-29-rd-63-gop-quan-cho-o.md AC-7, AC-8.
+  test('đọc địa chỉ, toạ độ của nơi; thiếu thì rỗng và null', () {
+    final json = _option();
+    final first = ((json['days'] as List).first as Map)['activities'] as List;
+    final place = (first.first as Map)['place'] as Map;
+    expect(_map(json).days.first.stops.first.address, '');
+    expect(_map(json).days.first.stops.first.position, isNull);
+
+    place['address'] = ' 2 Đường 2 Tháng 9 ';
+    place['coordinates'] = {'lat': 16.06, 'lng': 108.22};
+    final stop = _map(json).days.first.stops.first;
+    expect(stop.address, '2 Đường 2 Tháng 9');
+    expect(stop.position, const MapLatLng(16.06, 108.22));
   });
 }

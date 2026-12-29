@@ -14,7 +14,7 @@ description: Dùng khi user gõ /fix-bug.
    - Type C (chỉ khi 07-ai-project bật): code đúng + spec đúng + model output degrade → prompt patch / pin model version / switch provider → chạy lại evals
    Không chắc A hay B → DỪNG, hỏi PM/Tech Lead — phân loại sai làm hỏng spec-debt signal
 3. Tạo docs/progress/bugs/BUG-NNN.md theo _TEMPLATE.md: type, mô tả, RCA ngắn
-4. Fix theo type → test tái hiện bug chuyển PASS + full suite GREEN
+4. Fix theo type → test tái hiện bug chuyển PASS + test của phần thay đổi GREEN (rule 05, không chạy cả bộ)
 5. Commit: fix(BUG-NNN): {mô tả}
 6. Type B → verify cascade resolve; update TEST_PLAN regression set nếu flow critical
 ## Gates

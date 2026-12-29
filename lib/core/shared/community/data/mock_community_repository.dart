@@ -169,8 +169,14 @@ class MockCommunityRepository
 
   // ---- FeedRepository ----
 
+  /// Dữ liệu mẫu không chia theo thành phố nên bỏ qua [destinationId].
   @override
-  Future<Result<CommunityPage<FeedPost>>> fetchFeed(FeedTab tab, {int limit = 20, int offset = 0}) => _reply(() {
+  Future<Result<CommunityPage<FeedPost>>> fetchFeed(
+    FeedTab tab, {
+    String? destinationId,
+    int limit = 20,
+    int offset = 0,
+  }) => _reply(() {
         final posts = _all().where((p) => _visible(p)).toList();
         final picked = switch (tab) {
           FeedTab.forYou => posts,
@@ -180,6 +186,11 @@ class MockCommunityRepository
         };
         return Ok(CommunityPage(items: picked.skip(offset).take(limit).toList(), total: picked.length));
       });
+
+  /// Chuyến mẫu không có mã điểm đến của máy chủ nên không khớp điểm đến nào.
+  @override
+  Future<Result<List<SharedTripPost>>> fetchTripsTo(String destinationId, {int limit = 10}) =>
+      _reply(() => const Ok([]));
 
   @override
   Future<Result<FeedPost>> fetchPost(String postId) => _reply(() {

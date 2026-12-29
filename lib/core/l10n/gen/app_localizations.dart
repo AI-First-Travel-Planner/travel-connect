@@ -538,7 +538,7 @@ abstract class AppLocalizations {
   /// **'Chi phí ước tính'**
   String get itineraryMenuEstimate;
 
-  /// RD-63 · Mục menu chuyến, mở màn chờ RD-14 (TASK-052 §11 Q1).
+  /// RD-63 · Mục menu chuyến, mở tấm Chia sẻ RD-14.
   ///
   /// In vi, this message translates to:
   /// **'Chia sẻ chuyến đi'**
@@ -567,6 +567,42 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Thêm mô tả'**
   String get itineraryAddDescription;
+
+  /// RD-63 · Tab Chi tiêu khi máy chủ chưa có API chi tiêu (B-35).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có chi tiêu nào'**
+  String get tripSpendEmpty;
+
+  /// RD-63 · Dòng phụ của tab Chi tiêu chưa có dữ liệu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoản chi của chuyến đi sẽ nằm ở đây.'**
+  String get tripSpendEmptyHint;
+
+  /// RD-63 · Tab Kỷ niệm khi máy chủ chưa có API kỷ niệm (B-35).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có kỷ niệm nào'**
+  String get tripMemoryEmpty;
+
+  /// RD-63 · Dòng phụ của tab Kỷ niệm chưa có dữ liệu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh và lời kể của chuyến đi sẽ nằm ở đây.'**
+  String get tripMemoryEmptyHint;
+
+  /// RD-63 · Tab Ghi chú khi máy chủ chưa có API ghi chú (B-35).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có ghi chú nào'**
+  String get tripNotesEmpty;
+
+  /// RD-63 · Dòng phụ của tab Ghi chú chưa có dữ liệu.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điều cần nhớ và việc cần làm sẽ nằm ở đây.'**
+  String get tripNotesEmptyHint;
 
   /// RD-63 · Chạm Thêm mô tả khi contract chưa có mô tả chuyến (TASK-052 §11 Q2).
   ///
@@ -1240,11 +1276,53 @@ abstract class AppLocalizations {
   /// **'Khám phá'**
   String get exploreTitle;
 
-  /// Tab đầu; chưa có quyền vị trí nên cố định một thành phố · TASK-090 §11 Q1.
+  /// Khám phá · TASK-161.
   ///
   /// In vi, this message translates to:
-  /// **'Đà Nẵng'**
-  String get exploreNearbyCity;
+  /// **'Gần bạn'**
+  String get exploreTabNearby;
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xem bài ở {city} theo chuyến đang đi.'**
+  String exploreTripCity(String city);
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật vị trí'**
+  String get exploreLocationEnable;
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật vị trí để xem bài quanh bạn. Khi có chuyến đang đi, tab này hiện bài ở thành phố của chuyến.'**
+  String get exploreLocationEmpty;
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng vị trí để xem bài quanh bạn'**
+  String get exploreLocationTitle;
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'App đọc vị trí gần đúng một lần khi bạn mở tab này, không lưu lại. Bạn tắt được ở Quyền riêng tư.'**
+  String get exploreLocationBody;
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục'**
+  String get exploreLocationContinue;
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get exploreLocationLater;
 
   /// Khám phá · TASK-090.
   ///
@@ -2566,6 +2644,24 @@ abstract class AppLocalizations {
   /// **'Dùng để tính chi phí'**
   String get stayUsedForCost;
 
+  /// RD-63 · Cột trái của quán trưa khi chưa tính được giờ ăn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trưa'**
+  String get stayLunch;
+
+  /// RD-63 · Cột trái của quán tối khi chưa tính được giờ ăn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tối'**
+  String get stayDinner;
+
+  /// RD-63 · Dưới giờ ăn do app tính từ khoảng trống trong ngày; máy chủ không gán giờ ăn.
+  ///
+  /// In vi, this message translates to:
+  /// **'dự kiến'**
+  String get stayMealPlanned;
+
   /// RD-63 · TASK-096.
   ///
   /// In vi, this message translates to:
@@ -2937,6 +3033,96 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã chép số điện thoại'**
   String get placeDetailPhoneCopied;
+
+  /// RD-06 · Dòng ghi công dưới ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh: {author} · {license}'**
+  String placeDetailPhotoCredit(String author, String license);
+
+  /// RD-06 · Dòng ghi công của ảnh không có giấy phép, đội tự chụp (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh: {author}'**
+  String placeDetailPhotoCreditOwn(String author);
+
+  /// RD-06 · Câu đọc của ảnh khi chỉ có một ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {name}'**
+  String placeDetailPhotoSemantics(String name);
+
+  /// RD-06 · Câu đọc của ảnh khi có từ hai ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {index} trên {count}, {name}'**
+  String placeDetailPhotoSemanticsOf(int index, int count, String name);
+
+  /// RD-06 · Số đếm trên ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'{index}/{count}'**
+  String placeDetailPhotoCounter(int index, int count);
+
+  /// RD-06 · Tiêu đề tấm ghi công ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông tin ảnh'**
+  String get placeDetailPhotoInfo;
+
+  /// RD-06 · Dòng tác giả trong tấm Thông tin ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tác giả'**
+  String get placeDetailPhotoAuthor;
+
+  /// RD-06 · Dòng giấy phép trong tấm Thông tin ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Giấy phép'**
+  String get placeDetailPhotoLicense;
+
+  /// RD-06 · Dòng mở trang ảnh gốc trong tấm Thông tin ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem ảnh gốc'**
+  String get placeDetailPhotoSource;
+
+  /// RD-06 · Mở trang nguồn của bài giới thiệu (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem nguồn bài viết'**
+  String get placeDetailIntroductionSource;
+
+  /// RD-06 · Mở trang nhà cung cấp (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trên trang nhà cung cấp'**
+  String get placeDetailProvider;
+
+  /// RD-06 · Dòng phụ của liên kết nhà cung cấp (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ứng dụng không đặt chỗ hay thanh toán.'**
+  String get placeDetailProviderNote;
+
+  /// RD-06b · Nút trong mục Bản đồ (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đường'**
+  String get placeDetailDirections;
+
+  /// RD-06 · Tooltip và nhãn đọc của nút trên thanh trên (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đường bằng Google Maps'**
+  String get placeDetailDirectionsGoogle;
+
+  /// RD-06 · Snackbar khi không mở được liên kết ngoài (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được trang này.'**
+  String get placeDetailLinkFailed;
 
   /// RD-06 · Nhãn loại nơi ở đầu trang (TASK-114 §6.3).
   ///
@@ -3471,6 +3657,204 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Địa chỉ chưa xác định'**
   String get exploreMapAddressUnknown;
+
+  /// RD-63 · Nút dưới hàng ngày, mở RD-28 theo chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhờ La Cà xếp lại'**
+  String get itineraryAskRearrange;
+
+  /// RD-63 · Tiêu đề dải nơi tham quan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm đến quanh {city}'**
+  String suggestAttractionTitle(String city);
+
+  /// RD-63 · Dòng phụ khi lấy quanh một nơi trong ngày.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các điểm tham quan gần {place}'**
+  String suggestAttractionNear(String place);
+
+  /// RD-63 · Dòng phụ khi ngày chưa có nơi làm mốc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các điểm tham quan ở điểm đến này'**
+  String get suggestAttractionAll;
+
+  /// RD-63 · Tiêu đề dải quán ăn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quán ăn quanh {city}'**
+  String suggestDiningTitle(String city);
+
+  /// RD-63 · Dòng phụ khi lấy quanh một nơi trong ngày.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các quán ăn gần {place}'**
+  String suggestDiningNear(String place);
+
+  /// RD-63 · Dòng phụ khi ngày chưa có nơi làm mốc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các quán ăn ở điểm đến này'**
+  String get suggestDiningAll;
+
+  /// RD-63 · Tiêu đề dải chuyến công khai.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình đi {city}'**
+  String suggestTripsTitle(String city);
+
+  /// RD-63 · Dòng phụ của dải chuyến công khai.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến đi công khai của người khác'**
+  String get suggestTripsHint;
+
+  /// RD-63 · Số ngày của chuyến công khai.
+  ///
+  /// In vi, this message translates to:
+  /// **'{days} ngày'**
+  String suggestTripDays(int days);
+
+  /// RD-63 · Số người của chuyến công khai.
+  ///
+  /// In vi, this message translates to:
+  /// **'{people} người'**
+  String suggestTripPeople(int people);
+
+  /// RD-63 · Dòng dưới tên người đăng.
+  ///
+  /// In vi, this message translates to:
+  /// **'đã chia sẻ chuyến đi · {date}'**
+  String suggestTripShared(String date);
+
+  /// RD-63 · Nhãn nút mũi tên của dải.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem tất cả: {title}'**
+  String suggestSeeAll(String title);
+
+  /// RD-63 · Tên bữa cà phê trên dòng thời gian.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cà phê'**
+  String get stayCafe;
+
+  /// RD-63 · Tiêu đề tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi quán bữa trưa'**
+  String get mealChangeLunch;
+
+  /// RD-63 · Tiêu đề tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi quán bữa tối'**
+  String get mealChangeDinner;
+
+  /// RD-63 · Tiêu đề tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi quán cà phê'**
+  String get mealChangeCafe;
+
+  /// RD-63 · Dòng trên thẻ quán khi bữa chỉ có một quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi quán'**
+  String get mealChange;
+
+  /// RD-63 · Nhãn của quán đang chọn trong tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chọn'**
+  String get mealCurrent;
+
+  /// RD-63 · Tiêu đề nhóm trong tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý khác cho bữa này'**
+  String get mealOthers;
+
+  /// RD-63 · Tiêu đề nhóm trong tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quán khác gần đây'**
+  String get mealNearby;
+
+  /// RD-63 · Tấm đổi quán không có quán nào khác.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có quán khác để đổi.'**
+  String get mealNoOther;
+
+  /// RD-63 · Nút chọn một quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn'**
+  String get placeChoose;
+
+  /// RD-63 · Nhãn đọc của nút Chọn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn {place}'**
+  String placeChooseThis(String place);
+
+  /// RD-63 · Nút trong tấm của nơi gợi ý.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào lịch'**
+  String get suggestAdd;
+
+  /// RD-63 · Tiêu đề danh sách nơi thay được.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoặc thay một nơi trong ngày {day}'**
+  String suggestReplaceTitle(int day);
+
+  /// RD-63 · Nút thay một nơi trong ngày.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay'**
+  String get suggestReplace;
+
+  /// RD-63 · Nhãn đọc của nút Thay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay {place}'**
+  String suggestReplaceThis(String place);
+
+  /// RD-63 · Nút mở chi tiết nơi gợi ý.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem chi tiết'**
+  String get suggestDetail;
+
+  /// RD-63 · Câu báo sau khi thay, kèm Hoàn tác.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi {from} thành {to}'**
+  String suggestReplaced(String from, String to);
+
+  /// RD-63 · Trong lúc gửi lần thay nơi, đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang lưu lịch trình…'**
+  String get suggestSaving;
+
+  /// RD-63 · Nơi định thay đã khác trong lúc tấm còn mở; không ghi gì.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch vừa thay đổi. Bạn chọn lại nhé.'**
+  String get suggestStale;
+
+  /// RD-63 · Thay tên thành phố trong tiêu đề dải khi chưa biết.
+  ///
+  /// In vi, this message translates to:
+  /// **'nơi này'**
+  String get suggestThisPlace;
 }
 
 class _AppLocalizationsDelegate

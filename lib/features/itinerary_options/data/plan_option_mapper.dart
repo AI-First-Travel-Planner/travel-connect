@@ -24,8 +24,9 @@ extension PlanOptionDtoMapper on PlanOptionDto {
           time: start,
           length: (_minutes(activity.endTime) - start).clamp(0, 24 * 60),
           kind: _kind(activity.place.type),
-          // `Place` không có địa chỉ (§11 A1).
-          address: '',
+          // Rỗng thì thẻ ghi tên thành phố.
+          address: placeAddress(activity.place.address) ?? '',
+          position: placePosition(activity.place.coordinates),
           pinned: activity.isPinned,
           entryFee: activity.place.price?.amountVnd,
         ));
@@ -33,6 +34,7 @@ extension PlanOptionDtoMapper on PlanOptionDto {
       final destinationId = day.destinationId;
       planDays.add(PlanDay(
         date: DateTime.parse(day.date),
+        destinationId: destinationId,
         stops: stops,
         dining: stayChoices(day.diningOptions),
         // Ngày cuối không ngủ lại (TASK-096 FR-T096-3); điểm đến chưa có lựa chọn thì rỗng = "chưa xác định".

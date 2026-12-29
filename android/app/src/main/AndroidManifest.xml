@@ -5,9 +5,11 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
     <uses-permission android:name="com.google.android.providers.gsf.permission.READ_GSERVICES" tools:node="remove" />
-    <!-- SDK Vietmap tự khai vị trí và trạng thái Wi-Fi; app không bật lớp vị trí và không dùng Wi-Fi state (TASK-031, ADR-E05 S21). -->
+    <!-- Vị trí chỉ lúc dùng app, mức gần đúng, qua geolocator (TASK-160, ADR-AP-04). SDK Vietmap tự khai thêm vị trí chính xác
+         và trạng thái Wi-Fi: vị trí chính xác mở ở TASK-035, Wi-Fi state không dùng (ADR-E05 S21). Không bao giờ xin quyền nền (AC-TK-10.3). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
     <application
         android:label="Travel Connect"
@@ -37,6 +39,8 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Service chạy nền của geolocator: app chỉ đọc vị trí một lần khi đang mở nên gỡ (ADR-AP-04). -->
+        <service android:name="com.baseflow.geolocator.GeolocatorLocationService" tools:node="remove" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

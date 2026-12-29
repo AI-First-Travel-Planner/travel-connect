@@ -20,7 +20,7 @@
 |---|---|
 | Đã có quyền, `locationOn` bật | Đọc vị trí một lần khi mở tab, gọi bảng tin `nearby` và tên nơi |
 | Chưa có quyền, hoặc `locationOn` tắt | Không hỏi. Có chuyến đang đi ⇒ bảng tin theo thành phố của chuyến (mục 6); không có ⇒ trạng thái rỗng. Cả hai đều có nút "Bật vị trí"; bấm thì hiện lời giải thích rồi hộp quyền của hệ điều hành |
-| Đã từ chối hẳn | Như dòng trên, nút "Bật vị trí" mở Cài đặt của app |
+| Đã từ chối hẳn | Như dòng trên; sau lời giải thích, snackbar có nút "Mở Cài đặt", app không tự mở (Sang chốt 29/12: `check()` của plugin không báo được từ chối hẳn; TASK-161 §11 A7) |
 | Lấy vị trí lỗi, tắt định vị | Như dòng "chưa có quyền" |
 
 4. **Không giữ, không log vị trí trên máy**: toạ độ chỉ ở bộ nhớ trong lượt gọi; không ghi `shared_preferences`, tệp, log, breadcrumb hay báo cáo Crashlytics. Làm tròn còn 2 chữ số thập phân (khoảng 1,1 km) trước khi gửi. Nhật ký mạng gỡ lỗi ở dev, staging đã che `lat`, `lng` trong URL (`lib/core/debug_log/logger/debug_log_redactor.dart:44-45`); phiếu thêm test cho hai route mới.
