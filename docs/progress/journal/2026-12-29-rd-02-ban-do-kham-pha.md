@@ -49,7 +49,7 @@ Bổ sung cho lời chốt trên: gộp ảnh bìa làm phiếu TASK-134 có 7 F
 
 ## TASK-134 triển khai
 
-- Nhánh `app/feat/task-134` chồng lên `app/feat/task-133` vì #216 chưa merge. Phiếu bổ sung ở travel-spec, nhánh `app/spec/task-134-anh-bia`, chưa có PR nên `specs/` chưa ghim lại.
+- Nhánh `app/feat/task-134` tách từ `app/feat/task-133` lúc #216 chưa merge, sau đó đã gộp `main` có #216. Phiếu bổ sung ở travel-spec #220, Sang merge ngày 29/12; `specs/` ghim `6027a09`.
 - `/task-review` phần ảnh bìa: lượt một BLOCKED (25 file, luật ảnh thiếu `width`, `height`), lượt hai PASS. Test đỏ và phần đọc ảnh viết trước lượt hai; đối chiếu lại thì khớp phiếu.
 - `test(TASK-134)` đỏ trước (`a08b6741`). Hai test cũ của TASK-133 thêm bước cuộn vì thẻ mới đẩy dải "Nổi bật" xuống; giá trị kỳ vọng giữ nguyên.
 - Khác export: thẻ đầu lớp Đề xuất lùi 20dp để tay nắm không che mép thẻ. Nền thẻ AI pha từ `AppColors.ai` vì app chưa có token `color.ai-container`.
