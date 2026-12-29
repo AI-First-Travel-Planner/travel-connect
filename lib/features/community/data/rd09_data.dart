@@ -349,6 +349,7 @@ abstract final class Rd09Data {
   static int commentCount(String id) => commentsOf(id).length;
 
   static List<Rd09Post> feedFor(String tab) {
+    if (tab == 'friends' && following.isNotEmpty) return const <Rd09Post>[];
     final visible = posts
         .where((p) => !hidden.contains(p.id) && !mutedAuthors.contains(p.author.name))
         .toList();

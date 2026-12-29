@@ -1,3 +1,5 @@
+import '../utils/format.dart';
+
 abstract final class L10n {
   static const back = 'Quay lại';
   static const close = 'Đóng';
@@ -2170,4 +2172,56 @@ abstract final class L10n {
   static String rd50DistanceFromHere(String distance) => 'Bạn đang cách địa điểm này $distance. Bài sẽ ghi “Chưa xác thực vị trí”.';
   static const rd50NoCoordinates = 'Nơi này chưa có vị trí trên bản đồ. Bài sẽ ghi “Chưa xác thực vị trí”.';
   static const rd50PastDay = 'Check-in cho ngày đã qua. Bài sẽ ghi “Chưa xác thực vị trí”.';
+
+  static const rd60Days = 'ngày';
+  static const rd60Stops = 'điểm dừng';
+  static const rd60People = 'người';
+  static const rd60SharedTripPrefix = 'Chia sẻ chuyến đi · ';
+  static const rd60HidePostToast = 'Đã ẩn bài này';
+  static String rd60HideAuthorToast(String name) => 'Đã ẩn mọi bài của $name';
+  static const rd60LocationTipVerified = 'Đã xác thực vị trí';
+  static const rd60LocationTipUnverified = 'Chưa xác thực vị trí';
+  static const rd60TranslateVi = 'Dịch sang tiếng Việt';
+  static const rd60ShowOriginal = 'Xem bản gốc';
+  static const rd60MapPending = 'Bản đồ đang chuẩn bị';
+
+  static const rd04All = 'Tất cả';
+  static const initialRecent = ['da nang', 'Bánh khọt'];
+  static const rd04Recent = 'Tìm gần đây';
+  static const rd04Hints = 'Đi đâu, ăn gì?';
+  static const rd04MascotTitle = 'Tìm mọi thứ cho chuyến đi';
+  static const rd04MascotBody =
+      'Người để theo dõi, địa điểm, chỗ ở, tour, sự kiện, bài check-in và lịch trình được chia sẻ công khai. Gõ không dấu cũng được.';
+  static const rd04SearchFieldLabel = 'Tìm người, địa điểm, tour, sự kiện';
+  static const rd04SearchHint = 'Tìm người, nơi, tour, sự kiện';
+  static const rd04ClearQuery = 'Xoá chữ đang tìm';
+  static const rd04NoResultPrefix = 'Không thấy kết quả cho';
+  static const rd04NoResultBody = 'Thử tên thành phố, tên quán hoặc tên người.';
+  static const rd04ContributePlace = 'Đóng góp địa điểm';
+  static const rd04End = 'Đã hiện hết kết quả';
+  static const rd04Follow = 'Theo dõi';
+  static const rd04Following = 'Đang theo dõi';
+  static const rd04RatingUnknown = 'Đánh giá: chưa xác định';
+  static const rd04AddressUnknown = 'Địa chỉ chưa xác định';
+  static const rd04PlaceUnknown = 'Nơi chưa xác định';
+  static const rd04TimeUnknown = 'Thời gian chưa xác định';
+  static const rd04PerNight = 'một đêm';
+  static const rd04PerPerson = 'một người';
+  static const rd04Uses = 'Dùng';
+  static const rd04Times = 'lần';
+  static const rd04EventFeeFree = 'Miễn phí';
+  static const rd04EventFeeUnknown = 'Phí: chưa xác định';
+  static const rd04EventDetailTitle = 'Sự kiện';
+  static const rd04EventWhenUnknown = 'Thời gian: chưa xác định';
+  static const rd04EventTip = 'Ghi chú';
+  static const rd04EventSave = 'Lưu sự kiện';
+  static const rd04EventSaved = 'Đã lưu sự kiện';
+  static const rd04EventOpenMap = 'Xem trên bản đồ';
+  static const rd04PendingRoute = 'Màn này đang chuẩn bị';
+  static String rd04NoResult(String query) => 'Không thấy kết quả cho “$query”';
+  static String rd04FollowingOf(String name) => 'Đang theo dõi $name';
+  static String rd04FollowOf(String name) => 'Theo dõi $name';
+  static String rd04EventFee(int fee) => fee == 0 ? rd04EventFeeFree : money(fee);
+  static String rd04OpenPhoto(int index, String title) => 'Mở ảnh $index của $title';
+  static String rd04OptionsOf(String name) => 'Tuỳ chọn bài của $name';
 }
