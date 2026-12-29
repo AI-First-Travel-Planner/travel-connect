@@ -2269,6 +2269,55 @@ class AppLocalizationsVi extends AppLocalizations {
   String get exploreMapAddressUnknown => 'Địa chỉ chưa xác định';
 
   @override
+  String get exploreMapChangeCity => 'Đổi thành phố';
+
+  @override
+  String get exploreMapCitySearch => 'Tìm tỉnh, thành phố';
+
+  @override
+  String get exploreMapCityRecent => 'Tìm gần đây';
+
+  @override
+  String get exploreMapCityRecentClear => 'Xoá hết';
+
+  @override
+  String get exploreMapCitySuggested => 'Điểm đến gợi ý';
+
+  @override
+  String get exploreMapCityCountry => 'Việt Nam';
+
+  @override
+  String get exploreMapCityCurrent => 'đang chọn';
+
+  @override
+  String exploreMapCityNotFound(String query, int count) {
+    return 'Chưa có “$query”. Ứng dụng đang có $count điểm đến trong nước.';
+  }
+
+  @override
+  String get exploreMapOngoing => 'Đang đi';
+
+  @override
+  String exploreMapPlanTitle(String city) {
+    return 'Lên lịch ở $city cùng AI';
+  }
+
+  @override
+  String get exploreMapPlanBody =>
+      'Kể ngày đi và sở thích, AI gợi ý tới 3 phương án.';
+
+  @override
+  String get exploreMapPlanAction => 'Lên lịch với AI';
+
+  @override
+  String exploreMapPlaceSaved(String name) {
+    return 'Đã lưu $name.';
+  }
+
+  @override
+  String get exploreMapPlaceUnsaved => 'Đã bỏ lưu.';
+
+  @override
   String get itineraryAskRearrange => 'Nhờ La Cà xếp lại';
 
   @override

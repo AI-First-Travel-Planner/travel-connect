@@ -1,17 +1,23 @@
 // TASK-133 · TC-T133-3, 10 → 19, 21, 22: màn RD-02 với ba lớp Đề xuất, Tham quan, Ăn uống.
+// TASK-134 · TC-T134-4, 7 → 10, 14, 15, 19, 20: đổi thành phố, lưu nơi, thẻ đầu lớp Đề xuất, ảnh bìa.
 // Bản đồ thay bằng `RecordingAppMap` của TASK-031: không cần SDK thật.
 
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart' show Mock, any, registerFallbackValue, when;
+import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/community_navigator.dart';
 import 'package:travel_connect/app/shell/placeholder_screen.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/di/data_overrides.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/map/app_map.dart';
@@ -21,6 +27,10 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/destinations/domain/destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
+import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
+import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/core/widgets/app_widgets.dart' show AppIconButton;
 import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/explore_map/domain/explore_map_repository.dart';
@@ -29,6 +39,7 @@ import 'package:travel_connect/features/explore_map/presentation/explore_map_scr
 import 'package:travel_connect/features/explore_map/state/explore_map_controller.dart';
 
 import '../../support/fake_community_navigator.dart';
+import '../../support/fake_saved_repository.dart';
 import '../../support/recording_app_map.dart';
 
 const _offline = 'Không có kết nối mạng. Kiểm tra kết nối rồi thử lại.';
@@ -59,6 +70,10 @@ class _Repo implements ExploreMapRepository {
   /// Khác `null` thì lời gọi chờ tới khi hoàn tất.
   Completer<void>? gate;
 
+  /// Nơi, và chốt chờ, riêng của một thành phố; vắng thì dùng [replies], [gate].
+  final byCity = <String, Map<ExplorePlaceKind, List<ExplorePlace>>>{};
+  final gateByCity = <String, Completer<void>>{};
+
   static ExplorePlacePage _page(List<ExplorePlace> items) => ExplorePlacePage(items: items, total: items.length);
 
   void set(ExplorePlaceKind kind, List<ExplorePlace> items) => replies[kind] = Ok(_page(items));
@@ -66,7 +81,8 @@ class _Repo implements ExploreMapRepository {
   @override
   Future<Result<ExplorePlacePage>> fetchPlaces(String destinationId, ExplorePlaceKind kind, {int offset = 0}) async {
     calls.add((destinationId, kind));
-    await gate?.future;
+    await (gateByCity[destinationId] ?? gate)?.future;
+    if (byCity[destinationId] case final city?) return Ok(_page(city[kind] ?? const []));
     return replies[kind]!;
   }
 }
@@ -81,6 +97,38 @@ class _Catalog implements DestinationCatalogRepository {
   Future<Result<List<Destination>>> fetchAll() async => reply;
 }
 
+class _Source implements LocalTripSource {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
+}
+
+final _source = _Source();
+
+class _Trips implements TripManageRepository {
+  List<TripSummary> items = const [];
+
+  @override
+  Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) async => Ok(
+    TripListResult(
+      items: items,
+      pagination: (limit: limit, offset: offset, total: items.length),
+      counts: (ongoing: 0, upcoming: 0, past: 0),
+    ),
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+const _hoiAnTrip = TripSummary(
+  id: 't1',
+  phase: TripPhase.ongoing,
+  startDate: '2026-12-28',
+  endDate: '2026-12-31',
+  destinations: [TripDestinationRef(destinationId: 'd2', name: 'Hội An', order: 1)],
+  membership: TripMembership(status: MembershipStatus.active),
+);
+
 class _Env {
   _Env({_Repo? repo}) : repo = repo ?? _Repo();
 
@@ -88,11 +136,17 @@ class _Env {
   final catalog = _Catalog();
   final map = RecordingAppMap();
   final navigator = FakeCommunityNavigator();
+  final saved = FakeSavedRepository(
+    catalog: {for (var i = 1; i <= 6; i++) 'attraction-$i': savedPlace('attraction-$i', name: 'Điểm $i')},
+  );
+  final trips = _Trips();
 
   List<Override> get overrides => [
     exploreMapRepositoryProvider.overrideWithValue(repo),
     destinationCatalogRepositoryProvider.overrideWithValue(catalog),
     communityNavigatorProvider.overrideWithValue(navigator),
+    savedRepositoryProvider.overrideWithValue(saved),
+    tripManageRepositoryProvider.overrideWith((ref, _) => trips),
     ...map.overrides,
   ];
 
@@ -128,7 +182,7 @@ Future<void> _open(
   addTearDown(tester.view.reset);
   AppColors.apply(dark ? Brightness.dark : Brightness.light);
   addTearDown(AppColors.reset);
-  await tester.pumpWidget(_app(env.overrides, const ExploreMapScreen(), dark: dark, textScale: textScale));
+  await tester.pumpWidget(_app(env.overrides, ExploreMapScreen(source: _source), dark: dark, textScale: textScale));
   if (!settle) return;
   await tester.pumpAndSettle();
   if (styleLoaded) {
@@ -149,7 +203,53 @@ Future<void> _pickLayer(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
+/// Mở tấm Đổi thành phố rồi chọn [name].
+Future<void> _changeCity(WidgetTester tester, String id, {bool settle = true}) async {
+  await tester.tap(find.byKey(const ValueKey('explore-map-city')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(ValueKey('explore-city-$id')));
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+}
+
+SavedPlaces _savedState(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(ExploreMapScreen))).read(savedPlacesProvider).requireValue;
+
+Finder _button(String label) =>
+    find.byWidgetPredicate((w) => w is AppIconButton && w.label == label, skipOffstage: false);
+
+/// Chạm nút có nhãn [label], cuộn tới nếu cần.
+Future<void> _tapLabel(WidgetTester tester, String label) async {
+  final button = _button(label);
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+}
+
+/// Hết giờ snackbar đang hiện.
+Future<void> _snackGone(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 10));
+  await tester.pumpAndSettle();
+}
+
+class _HttpClient extends Mock implements HttpClient {}
+
+/// Mọi `Image` đọc từ mạng, kể cả khi bọc `ResizeImage`.
+List<String> _networkUrls(WidgetTester tester) => [
+  for (final image in tester.widgetList<Image>(find.byType(Image, skipOffstage: false)))
+    if (switch (image.image) { ResizeImage(:final imageProvider) => imageProvider, final other => other }
+        case NetworkImage(:final url))
+      url,
+];
+
 void main() {
+  setUpAll(() => registerFallbackValue(Uri()));
+
   testWidgets('TC-T133-10: mở ở lớp Đề xuất, 4 nơi tham quan và 2 quán', (tester) async {
     final env = _Env();
     await _open(tester, env);
@@ -206,6 +306,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ăn uống quanh Đà Nẵng'), findsOneWidget);
     await _pickLayer(tester, 'Đề xuất');
+    await tester.ensureVisible(find.text('Nổi bật quanh Đà Nẵng', skipOffstage: false));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Nổi bật quanh Đà Nẵng'));
     await tester.pumpAndSettle();
     expect(find.text('Tham quan quanh Đà Nẵng'), findsOneWidget);
@@ -297,7 +399,8 @@ void main() {
     await _open(tester, env);
 
     expect(env.pinIds, hasLength(4));
-    expect(find.text('Điểm 1'), findsOneWidget);
+    // Dải thẻ nằm dưới thẻ đầu lớp Đề xuất nên có thể chưa cuộn tới.
+    expect(find.text('Điểm 1', skipOffstage: false), findsOneWidget);
     expect(find.byType(StateView), findsNothing);
   });
 
@@ -328,7 +431,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(env.map.controller.fitAllCalls, hasLength(1));
 
-    await tester.pumpWidget(_app(env.overrides, const ExploreMapScreen(), dark: true));
+    await tester.pumpWidget(_app(env.overrides, ExploreMapScreen(source: _source), dark: true));
     await tester.pumpAndSettle();
     env.map.styleLoaded();
     await tester.pumpAndSettle();
@@ -377,13 +480,18 @@ void main() {
 
   testWidgets('TC-T133-18: nút Bản đồ mở màn thật với dữ liệu máy chủ', (tester) async {
     final env = _Env();
+    final state = AppState();
+    addTearDown(state.dispose);
     await tester.pumpWidget(
-      _app(
-        [...remoteOverrides, ...env.map.overrides],
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () => const AppCommunityNavigator().openExploreMap(context),
-            child: const Text('mở'),
+      AppScope(
+        state: state,
+        child: _app(
+          [...remoteOverrides, ...env.map.overrides],
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => const AppCommunityNavigator().openExploreMap(context),
+              child: const Text('mở'),
+            ),
           ),
         ),
       ),
@@ -403,6 +511,359 @@ void main() {
     await _open(tester, env, textScale: 1.3);
     final paragraph = tester.renderObject<RenderParagraph>(find.text('Đà Lạt'));
     expect(paragraph.didExceedMaxLines, isFalse);
+  });
+
+  testWidgets('TC-T134-4: đổi thành phố giữ lớp, thu tấm, gọi theo thành phố mới, canh lại khung', (tester) async {
+    final env = _Env();
+    env.repo.byCity['d2'] = {
+      ExplorePlaceKind.dining: [
+        const ExplorePlace(
+          id: 'hoi-an-1',
+          kind: ExplorePlaceKind.dining,
+          name: 'Cao lầu',
+          position: MapLatLng(15.88, 108.33),
+        ),
+      ],
+    };
+    await _open(tester, env);
+    await _pickLayer(tester, 'Ăn uống');
+    final collapsed = _sheetHeight(tester);
+    await tester.tap(find.bySemanticsLabel('Mở rộng'));
+    await tester.pumpAndSettle();
+    final fits = env.map.controller.fitAllCalls.length;
+
+    await _changeCity(tester, 'd2');
+
+    expect(find.text('Đổi thành phố'), findsNothing);
+    expect(find.text('Ăn uống quanh Hội An'), findsOneWidget);
+    expect(find.text('Hội An'), findsOneWidget);
+    expect(_sheetHeight(tester), collapsed);
+    expect(env.repo.calls.skip(2), unorderedEquals([
+      ('d2', ExplorePlaceKind.attraction),
+      ('d2', ExplorePlaceKind.dining),
+    ]));
+    expect(env.pinIds, ['hoi-an-1']);
+    expect(env.map.controller.fitAllCalls, hasLength(fits + 1));
+    expect(env.map.controller.fitAllCalls.last, const [MapLatLng(15.88, 108.33)]);
+  });
+
+  testWidgets('TC-T134-14: nơi của thành phố cũ về muộn không lẫn sang thành phố mới', (tester) async {
+    final env = _Env();
+    final late = env.repo.gateByCity['d1'] = Completer<void>();
+    env.repo.byCity['d2'] = {
+      ExplorePlaceKind.attraction: [
+        const ExplorePlace(
+          id: 'chua-cau',
+          kind: ExplorePlaceKind.attraction,
+          name: 'Chùa Cầu',
+          position: MapLatLng(15.877, 108.326),
+        ),
+      ],
+    };
+    await _open(tester, env, settle: false);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(const ValueKey('explore-map-city')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const ValueKey('explore-city-d2')));
+    await tester.pumpAndSettle();
+    expect(env.pinIds, ['chua-cau']);
+
+    late.complete();
+    await tester.pumpAndSettle();
+    expect(env.pinIds, ['chua-cau']);
+    expect(find.text('Chùa Cầu', skipOffstage: false), findsOneWidget);
+    expect(find.text('Điểm 1', skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('TC-T134-7: lưu, Hoàn tác, bỏ lưu, máy chủ lỗi thì trả dấu trang', (tester) async {
+    final env = _Env();
+    await _open(tester, env);
+
+    await _tapLabel(tester, 'Lưu Điểm 1');
+    expect(find.text('Đã lưu Điểm 1.'), findsOneWidget);
+    expect(_savedState(tester).of('attraction-1')?.name, 'Điểm 1');
+    expect(_savedState(tester).of('attraction-1')?.type, 'attraction');
+    await tester.tap(find.text('Hoàn tác'));
+    await tester.pumpAndSettle();
+    expect(_savedState(tester).of('attraction-1'), isNull);
+    expect(find.bySemanticsLabel('Lưu Điểm 1'), findsOneWidget);
+
+    await _tapLabel(tester, 'Lưu Điểm 1');
+    await _snackGone(tester);
+    await _tapLabel(tester, 'Bỏ lưu Điểm 1');
+    expect(find.text('Đã bỏ lưu.'), findsOneWidget);
+    await _snackGone(tester);
+
+    env.saved.saveFailure = const OfflineFailure();
+    await _tapLabel(tester, 'Lưu Điểm 1');
+    expect(find.text(_offline), findsOneWidget);
+    expect(find.bySemanticsLabel('Lưu Điểm 1'), findsOneWidget);
+    expect(env.navigator.placeIds, isEmpty, reason: 'chạm dấu trang không mở nơi');
+  });
+
+  testWidgets('đang gửi thì dấu trang khoá; hai lần chạm trong một khung hình chỉ là một lần lưu', (tester) async {
+    final env = _Env();
+    await _open(tester, env);
+    final gate = env.saved.gate = Completer<void>();
+    final save = _button('Lưu Điểm 1');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('Đã bỏ lưu.'), findsNothing);
+    expect(tester.widget<AppIconButton>(_button('Bỏ lưu Điểm 1')).onPressed, isNull);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(env.saved.calls, ['places:0', 'put:attraction-1:']);
+    expect(find.text('Đã lưu Điểm 1.'), findsOneWidget);
+    expect(tester.widget<AppIconButton>(_button('Bỏ lưu Điểm 1')).onPressed, isNotNull);
+  });
+
+  testWidgets('AC-T134-5: bỏ lưu lỗi thì dấu trang và ghi chú trở lại, có báo', (tester) async {
+    final env = _Env();
+    env.saved.places.add(savedPlace('attraction-1', name: 'Điểm 1', note: 'A'));
+    await _open(tester, env);
+    env.saved.removeFailure = const OfflineFailure();
+    await _tapLabel(tester, 'Bỏ lưu Điểm 1');
+    expect(find.text(_offline), findsOneWidget);
+    expect(_savedState(tester).of('attraction-1')?.note, 'A');
+    expect(_button('Bỏ lưu Điểm 1'), findsOneWidget);
+  });
+
+  testWidgets('đổi sang thành phố mà lớp đang xem rỗng: bản đồ vẫn về thành phố mới; đổi lớp rỗng thì giữ khung',
+      (tester) async {
+    final env = _Env();
+    env.repo.byCity['d2'] = {
+      ExplorePlaceKind.attraction: [
+        const ExplorePlace(
+          id: 'chua-cau',
+          kind: ExplorePlaceKind.attraction,
+          name: 'Chùa Cầu',
+          position: MapLatLng(15.877, 108.326),
+        ),
+      ],
+    };
+    await _open(tester, env);
+    await _pickLayer(tester, 'Ăn uống');
+    await _changeCity(tester, 'd2');
+    expect(find.text('Chưa có dữ liệu quán ăn ở Hội An'), findsOneWidget);
+    expect(env.pinIds, isEmpty);
+    expect(env.map.controller.fitAllCalls.last, const [MapLatLng(15.877, 108.326)]);
+
+    await _pickLayer(tester, 'Tham quan');
+    final fits = env.map.controller.fitAllCalls.length;
+    await _pickLayer(tester, 'Ăn uống');
+    expect(env.map.controller.fitAllCalls, hasLength(fits));
+  });
+
+  testWidgets('đổi sang thành phố mà lớp đang xem tải lỗi: bản đồ vẫn về thành phố mới', (tester) async {
+    final env = _Env();
+    await _open(tester, env);
+    await _pickLayer(tester, 'Ăn uống');
+    env.repo
+      ..set(ExplorePlaceKind.attraction, [_place(ExplorePlaceKind.attraction, 50)])
+      ..replies[ExplorePlaceKind.dining] = const Err(ServerFailure());
+    await _changeCity(tester, 'd2');
+    expect(find.text(_error), findsOneWidget);
+    expect(env.map.controller.fitAllCalls.last, [_place(ExplorePlaceKind.attraction, 50).position]);
+  });
+
+  testWidgets('bản đồ dựng lại (đổi sáng, tối) lúc lớp rỗng: vẫn canh về thành phố đang xem', (tester) async {
+    final env = _Env(repo: _Repo(attractions: 2, dining: 0));
+    await _open(tester, env);
+    await _pickLayer(tester, 'Ăn uống');
+    final fits = env.map.controller.fitAllCalls.length;
+
+    await tester.pumpWidget(_app(env.overrides, ExploreMapScreen(source: _source), dark: true));
+    await tester.pumpAndSettle();
+    env.map.styleLoaded();
+    await tester.pumpAndSettle();
+    expect(env.map.controller.fitAllCalls, hasLength(fits + 1));
+    expect(env.map.controller.fitAllCalls.last, hasLength(2));
+  });
+
+  testWidgets('TC-T134-15: Hoàn tác bỏ lưu gửi lại ghi chú; 404 thì về chưa lưu và báo', (tester) async {
+    final env = _Env();
+    env.saved.places.addAll([
+      savedPlace('attraction-1', name: 'Điểm 1', note: 'A'),
+      savedPlace('attraction-2', name: 'Điểm 2'),
+    ]);
+    await _open(tester, env);
+
+    await _tapLabel(tester, 'Bỏ lưu Điểm 1');
+    await tester.tap(find.text('Hoàn tác'));
+    await tester.pumpAndSettle();
+    expect(env.saved.calls.last, 'put:attraction-1:A');
+    expect(_savedState(tester).of('attraction-1')?.note, 'A');
+    await _snackGone(tester);
+
+    env.saved.removeFailure = const ApiFailure(
+      code: 'COMMUNITY_PLACE_NOT_FOUND',
+      messageVi: 'Không tìm thấy địa điểm.',
+    );
+    await _tapLabel(tester, 'Bỏ lưu Điểm 2');
+    expect(find.bySemanticsLabel('Lưu Điểm 2'), findsOneWidget);
+    expect(find.text('Không tìm thấy địa điểm.'), findsOneWidget);
+  });
+
+  testWidgets('TC-T134-8: danh sách đã lưu lỗi thì khoá dấu trang; mở lại màn thì tải lại', (tester) async {
+    final env = _Env();
+    env.saved.placesFailure = const ServerFailure();
+    await _open(tester, env);
+    expect(env.saved.calls, ['places:0']);
+    await _tapLabel(tester, 'Lưu Điểm 1');
+    expect(env.saved.calls, ['places:0']);
+    await tester.ensureVisible(find.text('Điểm 1', skipOffstage: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Điểm 1'));
+    expect(env.navigator.placeIds, ['attraction-1']);
+
+    // Đóng rồi mở lại màn trong cùng phiên.
+    await tester.pumpWidget(_app(env.overrides, const SizedBox()));
+    await tester.pumpWidget(_app(env.overrides, ExploreMapScreen(source: _source)));
+    await tester.pumpAndSettle();
+    expect(env.saved.calls, ['places:0', 'places:0']);
+    await _tapLabel(tester, 'Lưu Điểm 1');
+    expect(env.saved.calls.last, 'put:attraction-1:');
+  });
+
+  testWidgets('TC-T134-8: đang tải danh sách đã lưu thì khoá dấu trang; Thử lại ở tấm tải lại danh sách lỗi',
+      (tester) async {
+    final env = _Env();
+    final gate = env.saved.placesGate = Completer<void>();
+    await _open(tester, env);
+    await _tapLabel(tester, 'Lưu Điểm 1');
+    expect(env.saved.calls, ['places:0']);
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    final other = _Env();
+    other.saved.placesFailure = const ServerFailure();
+    for (final kind in ExplorePlaceKind.values) {
+      other.repo.replies[kind] = const Err(ServerFailure());
+    }
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, other);
+    await tester.ensureVisible(find.text('Thử lại'));
+    await tester.tap(find.text('Thử lại'));
+    await tester.pumpAndSettle();
+    expect(other.saved.calls, ['places:0', 'places:0']);
+  });
+
+  testWidgets('TC-T134-9: thẻ Đang đi ở thành phố của chuyến; đổi thành phố thì thành thẻ lên lịch', (tester) async {
+    final env = _Env();
+    env.trips.items = const [_hoiAnTrip];
+    await _open(tester, env);
+
+    expect(find.text('Nổi bật quanh Hội An'), findsOneWidget);
+    expect(find.text('Đang đi'), findsOneWidget);
+    expect(find.text('28/12 – 31/12/2026'), findsOneWidget);
+    expect(find.text('Lên lịch ở Hội An cùng AI'), findsNothing);
+    await tester.tap(find.text('Đang đi'));
+    expect(env.navigator.calls.last, 'trip-summary:t1');
+
+    await _changeCity(tester, 'd1');
+    expect(find.text('Đang đi'), findsNothing);
+    expect(find.text('Lên lịch ở Đà Nẵng cùng AI'), findsOneWidget);
+    expect(find.text('Kể ngày đi và sở thích, AI gợi ý tới 3 phương án.'), findsOneWidget);
+  });
+
+  testWidgets('TC-T134-10: thẻ lên lịch và nút ở lớp rỗng về Trang chủ với tên thành phố', (tester) async {
+    final env = _Env(repo: _Repo(dining: 0));
+    env.catalog.reply = const Ok([Destination(id: 'd2', name: 'Hội An', province: '')]);
+    await _open(tester, env);
+
+    await tester.tap(find.text('Lên lịch ở Hội An cùng AI'));
+    await _pickLayer(tester, 'Ăn uống');
+    await tester.ensureVisible(find.text('Lên lịch với AI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lên lịch với AI'));
+    expect(env.navigator.calls, ['home:Hội An, ', 'home:Hội An, ']);
+  });
+
+  testWidgets('TC-T134-20: chạm mép trên của thẻ đầu là mở thẻ, tấm giữ nguyên nấc', (tester) async {
+    final env = _Env();
+    await _open(tester, env);
+    final collapsed = _sheetHeight(tester);
+    final card = tester.getRect(find.byKey(const ValueKey('explore-top-card')));
+
+    await tester.tapAt(card.topCenter + const Offset(0, 2));
+    await tester.pumpAndSettle();
+    expect(env.navigator.calls, ['home:Đà Nẵng, ']);
+    expect(_sheetHeight(tester), collapsed);
+  });
+
+  testWidgets('TC-T134-19: thẻ có ảnh tải đúng địa chỉ; không ảnh, ảnh lỗi thì khung theo loại', (tester) async {
+    final client = _HttpClient();
+    when(() => client.getUrl(any())).thenThrow(const SocketException('mất mạng'));
+    debugNetworkImageHttpClientProvider = () => client;
+    try {
+      final env = _Env();
+      env.repo
+        ..set(ExplorePlaceKind.attraction, [
+          ExplorePlace(
+            id: 'co-anh',
+            kind: ExplorePlaceKind.attraction,
+            name: 'Có ảnh',
+            photoUrl: Uri.parse('https://img.example.com/a.jpg?sig=bi-mat'),
+          ),
+          const ExplorePlace(id: 'khong-anh', kind: ExplorePlaceKind.attraction, name: 'Không ảnh'),
+        ])
+        ..set(ExplorePlaceKind.dining, const []);
+      await _open(tester, env);
+
+      expect(_networkUrls(tester), ['https://img.example.com/a.jpg?sig=bi-mat']);
+      final frames = find.byWidgetPredicate(
+        (w) => w is Icon && w.icon == AppIcons.bank && w.size == 32,
+        skipOffstage: false,
+      );
+      expect(frames, findsNWidgets(2), reason: 'ảnh tải lỗi về khung theo loại');
+      expect(tester.takeException(), isNull);
+
+      // Đang tải: phản hồi không bao giờ về.
+      when(() => client.getUrl(any())).thenAnswer((_) => Completer<HttpClientRequest>().future);
+      imageCache.clear();
+      imageCache.clearLiveImages();
+      await tester.pumpWidget(const SizedBox());
+      await _open(tester, env);
+      expect(frames, findsNWidgets(2), reason: 'đang tải cũng là khung theo loại');
+    } finally {
+      debugNetworkImageHttpClientProvider = null;
+      imageCache.clear();
+      imageCache.clearLiveImages();
+    }
+  });
+
+  testWidgets('AC-T134-7: ảnh tải xong thì hiện ảnh thay khung theo loại', (tester) async {
+    const url = 'https://img.example.com/a.jpg';
+    final image = (await tester.runAsync(() => createTestImage(width: 4, height: 4)))!;
+    imageCache.putIfAbsent(
+      const NetworkImage(url),
+      () => OneFrameImageStreamCompleter(SynchronousFuture(ImageInfo(image: image))),
+    );
+    addTearDown(() {
+      imageCache.clear();
+      imageCache.clearLiveImages();
+    });
+    final env = _Env();
+    env.repo
+      ..set(ExplorePlaceKind.attraction, [
+        ExplorePlace(id: 'a', kind: ExplorePlaceKind.attraction, name: 'Có ảnh', photoUrl: Uri.parse(url)),
+        const ExplorePlace(id: 'b', kind: ExplorePlaceKind.attraction, name: 'Không ảnh'),
+      ])
+      ..set(ExplorePlaceKind.dining, const []);
+    await _open(tester, env);
+
+    final shown = tester.widgetList<RawImage>(find.byType(RawImage, skipOffstage: false)).where((w) => w.image != null);
+    expect(shown.where((w) => w.image!.width == 4 && w.image!.height == 4), hasLength(1));
+    expect(
+      find.byWidgetPredicate((w) => w is Icon && w.icon == AppIcons.bank && w.size == 32, skipOffstage: false),
+      findsOneWidget,
+      reason: 'chỉ còn khung của nơi không có ảnh',
+    );
   });
 
   for (final dark in [false, true]) {

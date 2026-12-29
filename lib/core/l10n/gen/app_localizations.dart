@@ -3856,6 +3856,90 @@ abstract class AppLocalizations {
   /// **'Địa chỉ chưa xác định'**
   String get exploreMapAddressUnknown;
 
+  /// RD-02 · Tấm 02j, gợi ý của nút tên thành phố (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi thành phố'**
+  String get exploreMapChangeCity;
+
+  /// RD-02 · Ô tìm ở tấm 02j (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm tỉnh, thành phố'**
+  String get exploreMapCitySearch;
+
+  /// RD-02 · Tấm 02j (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm gần đây'**
+  String get exploreMapCityRecent;
+
+  /// RD-02 · Tấm 02j (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá hết'**
+  String get exploreMapCityRecentClear;
+
+  /// RD-02 · Tấm 02j (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm đến gợi ý'**
+  String get exploreMapCitySuggested;
+
+  /// RD-02 · Dòng phụ của một thành phố ở tấm 02j (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Việt Nam'**
+  String get exploreMapCityCountry;
+
+  /// RD-02 · Trình đọc màn hình, dòng thành phố đang xem ở tấm 02j (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'đang chọn'**
+  String get exploreMapCityCurrent;
+
+  /// RD-02 · Tấm 02j, tìm không thấy (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có “{query}”. Ứng dụng đang có {count} điểm đến trong nước.'**
+  String exploreMapCityNotFound(String query, int count);
+
+  /// RD-02 · Thẻ đầu lớp Đề xuất (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đi'**
+  String get exploreMapOngoing;
+
+  /// RD-02 · Thẻ đầu lớp Đề xuất (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên lịch ở {city} cùng AI'**
+  String exploreMapPlanTitle(String city);
+
+  /// RD-02 · Thẻ đầu lớp Đề xuất (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Kể ngày đi và sở thích, AI gợi ý tới 3 phương án.'**
+  String get exploreMapPlanBody;
+
+  /// RD-02 · Nút ở lớp chưa có dữ liệu (02l) (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lên lịch với AI'**
+  String get exploreMapPlanAction;
+
+  /// RD-02 · Snackbar (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu {name}.'**
+  String exploreMapPlaceSaved(String name);
+
+  /// RD-02 · Snackbar (TASK-134).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã bỏ lưu.'**
+  String get exploreMapPlaceUnsaved;
+
   /// RD-63 · Nút dưới hàng ngày, mở RD-28 theo chuyến.
   ///
   /// In vi, this message translates to:
