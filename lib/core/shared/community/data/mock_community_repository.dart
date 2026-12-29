@@ -181,6 +181,11 @@ class MockCommunityRepository
         return Ok(CommunityPage(items: picked.skip(offset).take(limit).toList(), total: picked.length));
       });
 
+  /// Chuyến mẫu không có mã điểm đến của máy chủ nên không khớp điểm đến nào.
+  @override
+  Future<Result<List<SharedTripPost>>> fetchTripsTo(String destinationId, {int limit = 10}) =>
+      _reply(() => const Ok([]));
+
   @override
   Future<Result<FeedPost>> fetchPost(String postId) => _reply(() {
         final post = _find(postId);

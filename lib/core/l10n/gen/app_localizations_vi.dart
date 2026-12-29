@@ -2024,4 +2024,66 @@ class AppLocalizationsVi extends AppLocalizations {
   String savedRemoveSemantics(String name) {
     return 'Bỏ lưu $name';
   }
+
+  @override
+  String get itineraryAskRearrange => 'Nhờ La Cà xếp lại';
+
+  @override
+  String suggestAttractionTitle(String city) {
+    return 'Điểm đến quanh $city';
+  }
+
+  @override
+  String suggestAttractionNear(String place) {
+    return 'Các điểm tham quan gần $place';
+  }
+
+  @override
+  String get suggestAttractionAll => 'Các điểm tham quan ở điểm đến này';
+
+  @override
+  String suggestDiningTitle(String city) {
+    return 'Quán ăn quanh $city';
+  }
+
+  @override
+  String suggestDiningNear(String place) {
+    return 'Các quán ăn gần $place';
+  }
+
+  @override
+  String get suggestDiningAll => 'Các quán ăn ở điểm đến này';
+
+  @override
+  String suggestTripsTitle(String city) {
+    return 'Lịch trình đi $city';
+  }
+
+  @override
+  String get suggestTripsHint => 'Chuyến đi công khai của người khác';
+
+  @override
+  String suggestTripDays(int days) {
+    return '$days ngày';
+  }
+
+  @override
+  String suggestTripPeople(int people) {
+    return '$people người';
+  }
+
+  @override
+  String suggestTripShared(String date) {
+    return 'đã chia sẻ chuyến đi · $date';
+  }
+
+  @override
+  String suggestAddToDay(String place, int day) {
+    return 'Thêm $place vào ngày $day';
+  }
+
+  @override
+  String suggestSeeAll(String title) {
+    return 'Xem tất cả: $title';
+  }
 }

@@ -27,6 +27,8 @@ class TimelineRow extends StatelessWidget {
   final TimelineLeg? leg;
   final Widget child;
 
+  static const _railWidth = 64.0;
+
   static IconData _icon(StopTravel mode) => switch (mode) {
         StopTravel.walking => AppIcons.travelWalking,
         StopTravel.motorbike => AppIcons.travelMotorbike,
@@ -52,13 +54,15 @@ class TimelineRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = AppTypography.captionSm.copyWith(color: AppColors.textSecondary);
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SizedBox(
-            width: 64,
+          Container(
+            width: _railWidth,
+            // Che đường nối sau chữ cho dễ đọc.
+            color: AppColors.background,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -88,6 +92,18 @@ class TimelineRow extends StatelessWidget {
           Expanded(child: child),
         ],
       ),
+    );
+    return Stack(
+      children: [
+        Positioned(
+          left: AppSpace.s4 + _railWidth / 2,
+          top: 0,
+          bottom: 0,
+          width: 1,
+          child: ColoredBox(color: AppColors.border.withValues(alpha: 0.35)),
+        ),
+        row,
+      ],
     );
   }
 }

@@ -323,6 +323,9 @@ void main() {
         _day(1, dining: [for (var i = 1; i <= 7; i++) _choice(i, 'Quán số $i', used: i == 1 || i == 3, price: 50000)]),
       ]),
     );
+    // Hàng nút dưới các ngày đẩy thẻ quán xuống dưới màn 640dp.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
+    await tester.pumpAndSettle();
     expect(find.text('Quán số 1'), findsOneWidget);
     expect(find.text('Quán số 3'), findsOneWidget);
     expect(find.textContaining('Quán số'), findsNWidgets(2));

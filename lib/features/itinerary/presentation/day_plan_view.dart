@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +25,7 @@ import '../../../core/widgets/place_image.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../map/presentation/trip_map_screen.dart';
 import '../../trip_export/presentation/export_sheet.dart';
-import '../domain/itinerary.dart' show ActivityKind, UnscheduledSuggestion;
+import '../domain/itinerary.dart' show ActivityKind, ActivityPlace, UnscheduledSuggestion;
 import '../domain/itinerary_save.dart';
 import '../domain/itinerary_sheet_mapper.dart';
 import '../state/activity_detail_controller.dart';
@@ -34,6 +35,7 @@ import '../state/saved_itinerary_controller.dart';
 import 'activity_detail_screen.dart';
 import 'add_to_itinerary_sheet.dart';
 import 'cost_estimate_screen.dart';
+import 'day_suggestions_section.dart';
 import 'stay_choices_section.dart';
 import 'timeline_row.dart';
 import 'unscheduled_section.dart';
@@ -214,14 +216,18 @@ class DayPlanViewState extends State<DayPlanView> {
   /// Nút cộng và nút của ngày trống: lịch máy chủ đi RD-63l → RD-18, còn lại giữ tấm cũ.
   Future<void> _addActivity() async {
     if (!_canAdd) return _addActivitySheet();
-    final date = _current.date;
     final type = await showAddMenu(context);
     if (type == null || !mounted) return;
+    await _openAddSheet(type);
+  }
+
+  /// RD-18 cho ngày đang xem, mở sẵn loại [type].
+  Future<void> _openAddSheet(ActivityKind type) async {
     final outcome = await showAddPlaceSheet(
       context,
       tripId: widget.tripId!,
       tripName: widget.title ?? widget.city,
-      date: date,
+      date: _current.date,
       type: type,
     );
     _afterAdd(outcome);
@@ -240,6 +246,9 @@ class DayPlanViewState extends State<DayPlanView> {
     );
     _afterAdd(outcome);
   }
+
+  /// Nút cộng trên thẻ gợi ý: cùng đường với "Đưa vào lịch".
+  Future<void> _addPlace(ActivityPlace place) => _addSuggestion(UnscheduledSuggestion(place: place));
 
   /// Đã thêm được một nơi: sang ngày của nơi đó và báo.
   void _afterAdd(AddOutcome? outcome) {
@@ -778,6 +787,7 @@ class DayPlanViewState extends State<DayPlanView> {
                         ),
                       ),
                     SliverToBoxAdapter(child: _dayRow()),
+                    if (_canAdd) SliverToBoxAdapter(child: _dayActions()),
                     if (day.stops.isEmpty) SliverToBoxAdapter(child: _emptyDay()),
                     SliverList.list(children: rows),
                     // Chuyến cục bộ không có lựa chọn của máy chủ (TASK-096 AC-07).
@@ -807,8 +817,7 @@ class DayPlanViewState extends State<DayPlanView> {
                         ),
                       ),
                     if (!widget.saved && _days.isNotEmpty) SliverToBoxAdapter(child: _planFooter()),
-                    if (widget.saved && widget.onOptimize != null && widget.tripId != null)
-                      SliverToBoxAdapter(child: _optimizeFooter()),
+                    if (_canAdd) SliverList.list(children: [_suggestions(day)]),
                     // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
                     const SliverToBoxAdapter(child: SizedBox(height: 96)),
                   ],
@@ -1033,16 +1042,44 @@ class DayPlanViewState extends State<DayPlanView> {
         ),
       );
 
-  /// Chân lịch đã lưu: "Tối ưu" mở RD-65 (TASK-123 FR-T123-3).
-  Widget _optimizeFooter() => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        child: AppButton(
-          label: L10n.optimize,
-          icon: Icons.route,
-          variant: AppButtonVariant.tonal,
-          block: true,
-          onPressed: _optimize,
+  /// Dưới hàng ngày của lịch đã lưu: "Tối ưu" mở RD-65 (TASK-123 FR-T123-3), "Nhờ La Cà xếp lại" mở RD-28.
+  Widget _dayActions() => Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s2),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            if (widget.onOptimize != null)
+              AppButton(
+                label: L10n.optimize,
+                icon: Icons.route,
+                variant: AppButtonVariant.tonal,
+                onPressed: _optimize,
+              ),
+            AppButton(
+              label: context.l10n.itineraryAskRearrange,
+              variant: AppButtonVariant.text,
+              onPressed: _openAskLaCa,
+            ),
+          ],
         ),
+      );
+
+  /// Các dải gợi ý của ngày đang xem; lịch vừa đọc lại không còn ngày này thì không có.
+  Widget _suggestions(PlanDay day) => Consumer(
+        builder: (context, ref, _) {
+          final itinerary = ref.watch(savedItineraryProvider(widget.tripId!)).value;
+          final index = itinerary?.days.indexWhere((d) => isSameDate(d.date, day.date)) ?? -1;
+          if (itinerary == null || index < 0) return const SizedBox.shrink();
+          final city = _cityOf(day);
+          return DaySuggestionsSection(
+            itinerary: itinerary,
+            dayIndex: index,
+            city: city == context.l10n.notDetermined ? context.l10n.placeThisDestination : city,
+            addressOf: _addressOf(day),
+            onAdd: _addPlace,
+            onSeeAll: _openAddSheet,
+          );
+        },
       );
 
   /// RD-65h: về ngày đầu được áp dụng, snackbar kèm Hoàn tác trong thời gian còn lại của bản hoàn tác.
@@ -1122,7 +1159,7 @@ class DayPlanViewState extends State<DayPlanView> {
   }
 }
 
-/// Ảnh bìa ghim (TASK-052 FR-T052-1, 2): thanh trên đè ảnh; cuộn qua ảnh thì thanh nền sáng có tên chuyến;
+/// Ảnh bìa ghim (TASK-052 FR-T052-1, 2): thanh trên đè ảnh; cuộn qua ảnh thì ảnh mờ đi dưới thanh và có tên chuyến;
 /// bốn tab viên thuốc ở đáy và ở lại dưới thanh trên khi cuộn.
 class _CoverHeader extends SliverPersistentHeaderDelegate {
   _CoverHeader({
@@ -1179,8 +1216,8 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
     final span = maxExtent - minExtent;
     final t = span <= 0 ? 1.0 : (shrinkOffset / span).clamp(0.0, 1.0);
     final collapsed = t >= 0.98;
-    final ink = collapsed ? AppColors.textPrimary : AppOverlay.photoWhite;
-    final circle = collapsed ? AppOverlay.transparent : AppOverlay.photoInk.withValues(alpha: 0.35);
+    final ink = AppOverlay.photoWhite;
+    final circle = AppOverlay.photoInk.withValues(alpha: 0.35);
     final onTab = this.onTab;
 
     ButtonStyle round(Color background) => IconButton.styleFrom(
@@ -1192,25 +1229,23 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(color: AppColors.surface),
-          Opacity(
-            opacity: 1 - t,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                PlaceImage(name: cover, width: double.infinity, height: maxExtent),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: AppOverlay.photoScrim,
-                    ),
-                  ),
-                ),
-              ],
+          ImageFiltered(
+            key: const ValueKey('rd63-cover-photo'),
+            enabled: t > 0,
+            imageFilter: ImageFilter.blur(sigmaX: 12 * t, sigmaY: 12 * t, tileMode: TileMode.mirror),
+            child: PlaceImage(name: cover, width: double.infinity, height: maxExtent),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: AppOverlay.photoScrim,
+              ),
             ),
           ),
+          // Thanh trên nằm ở phần sáng của lớp tối: thu gọn thì tối thêm để chữ trắng đọc được trên mọi ảnh.
+          ColoredBox(color: AppOverlay.photoInk.withValues(alpha: 0.45 * t)),
           // Tên điểm đến, dòng phụ và nút bản đồ: mờ dần khi cuộn, nằm ngay trên thanh tab.
           Positioned(
             left: AppSpace.s4,
@@ -1294,6 +1329,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: AppTypography.titleMd.copyWith(color: ink),
                         )
                       : const SizedBox.shrink(),

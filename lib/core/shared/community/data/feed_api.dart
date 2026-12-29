@@ -23,8 +23,12 @@ class FeedApi {
     required String tab,
     required int limit,
     required int offset,
+    String? destinationId,
   }) async {
-    final result = await _client.getEnvelope(FeedPaths.feed, query: {'tab': tab, 'limit': limit, 'offset': offset});
+    final result = await _client.getEnvelope(
+      FeedPaths.feed,
+      query: {'tab': tab, 'destinationId': ?destinationId, 'limit': limit, 'offset': offset},
+    );
     switch (result) {
       case Err(:final failure):
         return Err(failure);

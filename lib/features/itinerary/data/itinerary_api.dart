@@ -2,6 +2,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/result/result.dart';
 import '../domain/itinerary.dart';
 import '../domain/itinerary_optimization.dart';
+import '../domain/place_suggestions.dart';
 import 'dto/itinerary_dto.dart';
 import 'itinerary_mapper.dart';
 
@@ -17,6 +18,8 @@ abstract final class ItineraryApiPaths {
   static String optimizations(String tripId) => '${itinerary(tripId)}/optimizations';
 
   static String places(String destinationId) => '/api/app/v1/place/destinations/$destinationId/places';
+
+  static String nearbyPlaces(String placeId) => '/api/app/v1/place/places/${Uri.encodeComponent(placeId)}/nearby';
 }
 
 /// Client HTTP typed cho lịch trình đã lưu. Chỉ tầng `data` gọi lớp này (rule 03).
@@ -69,6 +72,48 @@ class ItineraryApi {
       for (final row in data! as List<dynamic>) PlaceDto.fromJson(row as Map<String, dynamic>).toDomain(),
     ],
   );
+
+  /// `place-api.md` v0.4 §2.3: nơi quanh [placeId] cho dải gợi ý của RD-63. Lấy đủ một trang vì nơi đã có trong lịch
+  /// bị bỏ bớt sau đó.
+  Future<Result<List<SuggestedPlace>>> nearbyPlaces(String placeId, {required String type}) => _client.get(
+    ItineraryApiPaths.nearbyPlaces(placeId),
+    query: {'type': type, 'limit': 30, 'offset': 0},
+    parse: (data) => [
+      for (final row in data! as List<dynamic>)
+        if (row case {'place': final Object? place, 'distanceMeters': final int meters})
+          ?_suggestedOrNull(place, distanceMeters: meters),
+    ],
+  );
+
+  /// `place-api.md` v0.4 §2.1: như [searchPlaces], kèm ảnh.
+  Future<Result<List<SuggestedPlace>>> destinationPlaces(String destinationId, {required String type}) => _client.get(
+    ItineraryApiPaths.places(destinationId),
+    query: {'type': type, 'limit': 30, 'offset': 0},
+    parse: (data) => [for (final row in data! as List<dynamic>) ?_suggestedOrNull(row)],
+  );
+
+  /// Mục sai hình dạng thì bỏ riêng mục đó, dải vẫn hiện.
+  static SuggestedPlace? _suggestedOrNull(Object? raw, {int? distanceMeters}) {
+    try {
+      final json = raw! as Map<String, dynamic>;
+      return SuggestedPlace(
+        place: PlaceDto.fromJson(json).toDomain(),
+        distanceMeters: distanceMeters,
+        photoUrl: _photoUrl(json['coverPhoto']),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// §3.7: chỉ nhận `https`; thiếu hoặc sai dạng là không có ảnh.
+  static Uri? _photoUrl(Object? raw) {
+    if (raw case {'url': final String url}) {
+      final uri = Uri.tryParse(url);
+      if (uri != null && uri.isScheme('https') && uri.host.isNotEmpty) return uri;
+    }
+    return null;
+  }
 
   static Itinerary _itinerary(Object? data) => ItineraryDto.fromJson(data! as Map<String, dynamic>).toDomain();
 }

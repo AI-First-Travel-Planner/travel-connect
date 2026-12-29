@@ -3435,6 +3435,90 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Bỏ lưu {name}'**
   String savedRemoveSemantics(String name);
+
+  /// RD-63 · Nút dưới hàng ngày, mở RD-28 theo chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhờ La Cà xếp lại'**
+  String get itineraryAskRearrange;
+
+  /// RD-63 · Tiêu đề dải nơi tham quan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm đến quanh {city}'**
+  String suggestAttractionTitle(String city);
+
+  /// RD-63 · Dòng phụ khi lấy quanh một nơi trong ngày.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các điểm tham quan gần {place}'**
+  String suggestAttractionNear(String place);
+
+  /// RD-63 · Dòng phụ khi ngày chưa có nơi làm mốc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các điểm tham quan ở điểm đến này'**
+  String get suggestAttractionAll;
+
+  /// RD-63 · Tiêu đề dải quán ăn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quán ăn quanh {city}'**
+  String suggestDiningTitle(String city);
+
+  /// RD-63 · Dòng phụ khi lấy quanh một nơi trong ngày.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các quán ăn gần {place}'**
+  String suggestDiningNear(String place);
+
+  /// RD-63 · Dòng phụ khi ngày chưa có nơi làm mốc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các quán ăn ở điểm đến này'**
+  String get suggestDiningAll;
+
+  /// RD-63 · Tiêu đề dải chuyến công khai.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình đi {city}'**
+  String suggestTripsTitle(String city);
+
+  /// RD-63 · Dòng phụ của dải chuyến công khai.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến đi công khai của người khác'**
+  String get suggestTripsHint;
+
+  /// RD-63 · Số ngày của chuyến công khai.
+  ///
+  /// In vi, this message translates to:
+  /// **'{days} ngày'**
+  String suggestTripDays(int days);
+
+  /// RD-63 · Số người của chuyến công khai.
+  ///
+  /// In vi, this message translates to:
+  /// **'{people} người'**
+  String suggestTripPeople(int people);
+
+  /// RD-63 · Dòng dưới tên người đăng.
+  ///
+  /// In vi, this message translates to:
+  /// **'đã chia sẻ chuyến đi · {date}'**
+  String suggestTripShared(String date);
+
+  /// RD-63 · Nhãn nút cộng trên thẻ gợi ý.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm {place} vào ngày {day}'**
+  String suggestAddToDay(String place, int day);
+
+  /// RD-63 · Nhãn nút mũi tên của dải.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem tất cả: {title}'**
+  String suggestSeeAll(String title);
 }
 
 class _AppLocalizationsDelegate
