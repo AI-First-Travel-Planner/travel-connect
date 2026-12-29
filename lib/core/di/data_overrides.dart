@@ -64,9 +64,11 @@ import '../shared/community/data/comment_api.dart';
 import '../shared/community/data/feed_api.dart';
 import '../shared/community/data/mock_community_repository.dart';
 import '../shared/community/data/people_api.dart';
+import '../shared/community/data/place_name_api.dart';
 import '../shared/community/data/remote_comment_repository.dart';
 import '../shared/community/data/remote_feed_repository.dart';
 import '../shared/community/data/remote_people_repository.dart';
+import '../shared/community/data/remote_shared_trip_repository.dart';
 import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
 import '../shared/notifications/data/notification_api.dart';
@@ -291,7 +293,11 @@ final _communityOverrides = <Override>[
     return RemoteCommentRepository(CommentApi(ref.watch(apiClientProvider)));
   }),
   safetyRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
-  sharedTripRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  sharedTripRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    final client = ref.watch(apiClientProvider);
+    return RemoteSharedTripRepository(trips: SharedTripApi(client), places: PlaceNameApi(client));
+  }),
   communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
   // Chia sẻ chuyến đi RD-14 (TASK-049, community-api §2.5).
   tripShareRepositoryProvider.overrideWith(

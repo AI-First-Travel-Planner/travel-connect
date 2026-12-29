@@ -9,6 +9,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/format/date_time_format.dart';
 import '../../../core/format/money_format.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
@@ -22,9 +23,9 @@ enum UseTripChoice { copy, openCopy, adjust }
 Future<UseTripChoice?> showUseTripSheet(BuildContext context, SharedTripSummary trip, {required bool copied}) =>
     showAppSheet<UseTripChoice>(context: context, child: _UseTripSheet(trip: trip, copied: copied));
 
-/// Tấm hỏi ngày đi, ngân sách, số người; trả mã chuyến mới, `null` là chưa chép.
-Future<String?> showCopyTripSheet(BuildContext context, SharedTripSummary trip) =>
-    showModalBottomSheet<String>(
+/// Tấm hỏi ngày đi, ngân sách, số người; trả mã chuyến và `isNew`, `null` là chưa chép.
+Future<({String tripId, bool isNew})?> showCopyTripSheet(BuildContext context, SharedTripSummary trip) =>
+    showModalBottomSheet<({String tripId, bool isNew})>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -241,6 +242,12 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
   DateTime? _start;
   String? _error;
 
+  /// Ô trong biểu mẫu mà `fieldErrors` của máy chủ có thể gắn vào (TASK-113 FR-T113-5).
+  static const _copyFields = {'startDate', 'budgetVnd', 'travelerCount'};
+
+  /// Câu lỗi máy chủ trả cho từng ô, khoá là tên ô.
+  Map<String, String> _fieldErrors = const {};
+
   /// Đã bấm chép khi còn thiếu ô; từ đó báo lỗi dưới từng ô còn thiếu.
   bool _showMissing = false;
 
@@ -284,6 +291,7 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
     if (start == null || budget == null) {
       setState(() {
         _error = null;
+        _fieldErrors = const {};
         _showMissing = true;
       });
       final missing = start == null ? _dateField : _budgetField;
@@ -294,7 +302,10 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
       });
       return;
     }
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _fieldErrors = const {};
+    });
     final result = await ref.read(copyTripControllerProvider(widget.trip.id).notifier).submit(
           startDate: _iso(start),
           budgetVnd: budget,
@@ -305,8 +316,22 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
       case Ok(:final value):
         Navigator.pop(context, value);
       case Err(:final failure):
-        setState(() => _error = communityFailureText(context, failure));
+        _showFailure(failure);
     }
+  }
+
+  /// `fieldErrors` về đúng ô; câu chung chỉ hiện khi không có `fieldErrors` hoặc còn lỗi không gắn được vào ô nào.
+  void _showFailure(Failure failure) {
+    final errors = failure is ApiFailure ? failure.fieldErrors : const <FieldError>[];
+    final onFields = <String, String>{};
+    for (final e in errors) {
+      if (_copyFields.contains(e.field)) onFields.putIfAbsent(e.field, () => e.messageVi);
+    }
+    final allAttached = errors.isNotEmpty && errors.every((e) => _copyFields.contains(e.field));
+    setState(() {
+      _fieldErrors = onFields;
+      _error = allAttached ? null : communityFailureText(context, failure);
+    });
   }
 
   @override
@@ -339,7 +364,7 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
                 child: AppField(
                   key: _dateField,
                   label: l10n.sharedTripStartDate,
-                  error: _showMissing && start == null ? l10n.sharedTripDateRequired : null,
+                  error: _showMissing && start == null ? l10n.sharedTripDateRequired : _fieldErrors['startDate'],
                   child: InkWell(
                     key: const Key('sharedTripDateField'),
                     onTap: _pickDate,
@@ -365,7 +390,7 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
                 child: NumberInput(
                   key: _budgetField,
                   label: l10n.sharedTripBudget,
-                  error: _showMissing && budget == null ? l10n.sharedTripBudgetRequired : null,
+                  error: _showMissing && budget == null ? l10n.sharedTripBudgetRequired : _fieldErrors['budgetVnd'],
                   fieldKey: const Key('sharedTripBudgetField'),
                   controller: _budget,
                   money: true,
@@ -378,6 +403,7 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
                 fieldKey: const Key('sharedTripTravelersField'),
                 controller: _travelers,
                 hint: l10n.sharedTripOptional,
+                error: _fieldErrors['travelerCount'],
               ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpace.s3),

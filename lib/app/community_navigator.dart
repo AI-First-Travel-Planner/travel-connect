@@ -6,6 +6,7 @@ import '../core/l10n/strings.dart';
 import '../core/shared/community/domain/community_models.dart';
 import '../core/shared/community/domain/community_navigator.dart';
 import '../features/explore/presentation/explore_screen.dart';
+import '../features/itinerary/presentation/itinerary_screen.dart';
 import '../features/people/presentation/person_screen.dart';
 import '../features/place/presentation/place_detail_screen.dart';
 import '../features/post/presentation/post_screen.dart';
@@ -54,10 +55,9 @@ class AppCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openMyTrips(BuildContext context) => _push(context, const TripsScreen());
 
-  // Mã chuyến của dữ liệu mẫu không có trên máy chủ nên tạm mở danh sách. Nối máy chủ xong thì đổi sang
-  // `ItineraryScreen.server(tripId: tripId)`.
   @override
-  Future<void> openMyTrip(BuildContext context, String tripId) => openMyTrips(context);
+  Future<void> openMyTrip(BuildContext context, String tripId) =>
+      _push(context, ItineraryScreen.server(tripId: tripId));
 
   @override
   Future<void> openCreateTrip(BuildContext context) => _push(context, const TripInfoScreen());
