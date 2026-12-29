@@ -12,3 +12,7 @@ Nhánh `app/feat/task-138` từ `main` (`4109ddb`, spec `6b1ad45`, sau ghim `8e7
 - Review lượt 2 (`4109ddb..f1eed59`): APPROVE. PR mở ở dạng nháp vì phiếu §10 đòi thử trên máy thật trước khi mở PR, việc này chưa làm.
 - Ghi nhận: Sang chốt 29/12 "gộp main, chạy lại cả bộ test rồi merge đi" → PR #211 merge lúc 09:54 khi chưa thử trên máy thật, treo điều kiện kiểm tay ở phiếu §10. Còn phải làm: thử máy thật với dữ liệu staging, TC-T138-24.
 - Cả bộ (CI đang tắt, rule 05), chạy xong 09:59 trên mã giống hệt `main` `fb63fff`: `flutter test --coverage -j 3` 3118 ca đạt, 62 bỏ qua; coverage toàn hệ 93,7%, tạo chuyến đi 96,5%, hồ sơ và xoá tài khoản 94,8%; `flutter analyze` sạch; build APK dev debug và `check-android.sh devDebug` đạt.
+- TC-T138-24 chạy 29/12 trên staging bằng tài khoản thử mới, app ở `b823c846`: `flutter test test/staging/place_staging_test.dart` 2 ca đạt. Ca này vẫn xanh khi nơi không có ảnh, nên chưa chứng minh được ảnh thật hiện đúng.
+- Staging chưa có ảnh nào: 0/682 điểm tham quan của 6 điểm đến có `coverPhoto`; 86 nơi trùng tên với danh sách ảnh ở travel-backend `data/places/photos/` cũng có `photos` rỗng. Nhiều khả năng chưa chạy `load-photos` (chưa xem log staging). Mở B-36.
+- Còn phải làm: thử máy thật; ảnh và ghi công ảnh chờ B-36, có ảnh thì chạy lại TC-T138-24. Bản APK staging phải build khi có `android/app/google-services.json`, thiếu file này thì build vẫn xong nhưng không đăng nhập được.
+- `.gitignore` thêm `config/staging.token.json` (chứa token đăng nhập staging).
