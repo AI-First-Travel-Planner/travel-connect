@@ -10,4 +10,7 @@ abstract interface class NotificationRepository {
 
   /// Đọc hết thông báo tạo tới lúc gọi (§2.3).
   Future<Result<({int markedCount, int unreadCount})>> readAll();
+
+  /// Số chưa đọc của tài khoản (§2.4), không tính thông báo đang ẩn vì chặn (§1.3).
+  Future<Result<int>> fetchUnreadCount();
 }

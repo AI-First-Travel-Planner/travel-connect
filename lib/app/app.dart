@@ -1,3 +1,4 @@
+import '../core/shared/notifications/state/unread_count_controller.dart';
 import '../core/shared/trip_list/domain/trip_manage.dart';
 import '../core/network/uuid_v7.dart';
 import '../core/models/models.dart';
@@ -381,6 +382,11 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     final container = ProviderScope.containerOf(context, listen: false)
       ..invalidate(profileDraftProvider)
       ..invalidate(communitySessionProvider);
+    // Số chưa đọc của tài khoản cũ (TASK-150 FR-T150-6), với mọi [keepData]: phiên hết hạn giữ dữ liệu nên `_wipe`
+    // không chạy. Chờ Trang chủ gỡ khỏi cây, không thì provider dựng lại ngay và gọi máy chủ khi phiên đã đóng.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) container.invalidate(unreadCountControllerProvider);
+    });
     container.read(planJobControllerProvider.notifier).endSession();
     if (_appState.running case final running?) _appState.endPlanning(running);
     setState(() {

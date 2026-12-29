@@ -15,6 +15,7 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
+import 'package:travel_connect/core/shared/notifications/state/unread_count_controller.dart';
 import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
@@ -137,5 +138,25 @@ void main() {
 
     expect(repo.unreadCountCalls, 2);
     expect(_label(tester), '4');
+  });
+
+  // Review TASK-150 mục 1 (AC-T150-7): dọn khi đổi phiên rồi dựng lại thì riverpod giữ giá trị cũ lúc đang tải;
+  // chuông không được hiện số của tài khoản trước trong lúc chờ §2.4.
+  testWidgets('đọc lại sau khi dọn: đang chờ máy chủ thì không hiện số cũ', (tester) async {
+    final repo = FakeNotificationRepository()..unreadCount = 4;
+    await _pumpHome(tester, repo);
+    expect(_label(tester), '4');
+
+    final pending = Completer<Result<int>>();
+    repo.onUnreadCount = () => pending.future;
+    ProviderScope.containerOf(tester.element(find.byType(HomeScreen))).invalidate(unreadCountControllerProvider);
+    await tester.pump();
+    await tester.pump();
+
+    expect(repo.unreadCountCalls, 2);
+    expect(_label(tester), isNull);
+    pending.complete(const Ok(1));
+    await tester.pumpAndSettle();
+    expect(_label(tester), '1');
   });
 }

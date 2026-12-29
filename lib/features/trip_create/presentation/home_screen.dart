@@ -18,6 +18,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../core/shared/notifications/state/unread_count_controller.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../explore/presentation/explore_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
@@ -67,6 +68,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Khác `null` khi RD-31 mở từ câu kể còn trong ngăn: nghe tín hiệu tạo chuyến và chặn mở màn thứ hai.
   ProviderSubscription<TripSubmitState>? _composing;
 
+  /// App trở lại màn hình thì hỏi lại số chưa đọc (TASK-150 FR-T150-5, contract §2.4). Trang chủ nằm dưới mọi màn
+  /// trong phiên nên chỉ nghe ở đây, không thêm vào `app.dart` để khỏi gọi trùng.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refreshUnread);
+  }
+
+  void _refreshUnread() => ref.read(unreadCountControllerProvider.notifier).refresh();
+
+  /// Phần máy chủ của chuông: đang tải hoặc chưa biết thì 0 (FR-T150-4). Dọn khi đổi phiên rồi dựng lại thì riverpod
+  /// giữ giá trị cũ lúc đang tải, nên không đọc `value` khi đó, kẻo hiện số của tài khoản trước. `refresh()`, `set()`
+  /// không đặt đang tải nên lúc gọi lại chuông vẫn giữ số cũ, không nháy về 0.
+  static int _serverUnread(AsyncValue<int?> count) => count.isLoading ? 0 : count.value ?? 0;
+
   static const _pick = {
     'days': (L10n.homeDays, ['1 ngày', '2 ngày', '3 ngày', '4 ngày', '5 ngày', '1 tuần']),
     'people': (L10n.homePeople, ['Một mình', '2 người', 'Nhóm bạn', 'Cả nhà']),
@@ -82,6 +100,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _composing?.close();
     _text.dispose();
     super.dispose();
@@ -165,8 +184,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripsScreen()));
   }
 
-  void _openNotices() {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+  Future<void> _openNotices() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()));
+    if (mounted) _refreshUnread();
   }
 
   void _openDetail(TripSummary trip) {
@@ -218,7 +238,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               name: ref.watch(accountDisplayNameProvider),
               onAccount: () => _navTo(4),
               onBell: _openNotices,
-              unread: state.unreadNotices,
+              // Số máy chủ cộng dòng tính trên máy (nhắc lịch); hai nguồn không trùng nhau (TASK-150 §6.3).
+              unread: state.unreadNotices + _serverUnread(ref.watch(unreadCountControllerProvider)),
             ),
           ),
           _Composer(
@@ -354,7 +375,8 @@ class _Header extends StatelessWidget {
                       isLabelVisible: unread > 0,
                       backgroundColor: AppColors.error,
                       textColor: AppColors.onPrimary,
-                      label: Text('$unread'),
+                      // Contract §2.4: quá 99 thì "99+".
+                      label: Text(unread > 99 ? '99+' : '$unread'),
                       child: Icon(Icons.notifications_none, color: AppColors.onPrimary),
                     ),
                   ),
