@@ -13,6 +13,7 @@ import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/place_image.dart';
 import '../../data/rd02_data.dart';
 import '../../data/rd04_data.dart';
+import '../../data/rd25_data.dart';
 
 abstract final class Rd02Widgets {
   static BoxDecoration surface([double radius = AppRadius.card]) => BoxDecoration(
@@ -423,14 +424,44 @@ abstract final class Rd02Widgets {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        event.name,
-                        style: AppTypography.body.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              event.name,
+                              style: AppTypography.body.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (Rd25Data.isJoined(event)) ...[
+                            const SizedBox(width: AppSpace.s2),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 32),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryContainer,
+                                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                                ),
+                                child: Text(
+                                  L10n.rd25Joining,
+                                  style: AppTypography.caption.copyWith(
+                                    color: AppColors.onPrimaryContainer,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 2),
                       Text(

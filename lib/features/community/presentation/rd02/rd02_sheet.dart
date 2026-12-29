@@ -11,6 +11,7 @@ import '../../../../core/l10n/strings.dart';
 import '../../../../core/widgets/place_image.dart';
 import '../../data/rd02_data.dart';
 import '../../data/rd04_data.dart';
+import '../../data/rd25_data.dart';
 import 'rd02_widgets.dart';
 
 class Rd02Sheet extends StatelessWidget {
@@ -325,7 +326,10 @@ class Rd02Sheet extends StatelessWidget {
     final city = state.city;
     final all = Rd02Data.eventsOf(city);
     if (all.isEmpty) return _noData(context, 'sự kiện');
-    final kept = Rd02Data.keepEvents(city, state.filter);
+    final kept = Rd25Data.keep25(
+      all.map((e) => e.index).toList(),
+      state.filter,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

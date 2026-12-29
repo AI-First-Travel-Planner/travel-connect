@@ -9,6 +9,9 @@ import '../../../core/models/me_content.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../community/data/rd04_data.dart';
+import '../../community/data/rd25_data.dart';
+import '../../community/presentation/rd25/rd25_event_screen.dart';
 
 /// Đã lưu (`SCREEN.saved`): địa điểm, bài viết, lịch trình, sự kiện.
 class SavedScreen extends StatefulWidget {
@@ -32,6 +35,17 @@ class _SavedScreenState extends State<SavedScreen> {
 
   void _remove(SavedItem item) {
     final state = AppScope.read(context);
+    if (item.kind == SavedKind.event) {
+      Rd25Data.removeSavedEntry(state, item);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: const Text(L10n.meSavedUndo),
+          action: SnackBarAction(label: L10n.meUndo, onPressed: () => Rd25Data.restoreSavedEntry(state, item)),
+        ));
+      return;
+    }
     final removed = state.removeSaved(item);
     if (removed == null) return;
     ScaffoldMessenger.of(context)
@@ -40,6 +54,33 @@ class _SavedScreenState extends State<SavedScreen> {
         content: const Text(L10n.meSavedUndo),
         action: SnackBarAction(label: L10n.meUndo, onPressed: () => state.restoreSaved(removed)),
       ));
+  }
+
+  Rd04Event? _eventOf(SavedItem item) {
+    final index = int.tryParse(item.id.replaceFirst('ev', ''));
+    if (index != null && index >= 0 && index < Rd04Data.events.length) {
+      return Rd04Data.events[index];
+    }
+    for (final event in Rd04Data.events) {
+      if (event.name == item.title) return event;
+    }
+    return null;
+  }
+
+  Future<void> _openEvent(SavedItem item) async {
+    final event = _eventOf(item);
+    if (event == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => Rd25EventScreen(
+          event: event,
+          onChanged: () {
+            if (mounted) setState(() {});
+          },
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   @override
@@ -113,7 +154,11 @@ class _SavedScreenState extends State<SavedScreen> {
                               padding: const EdgeInsets.fromLTRB(8, AppSpace.s2, 8, AppSpace.s5),
                               itemCount: items.length,
                               separatorBuilder: (_, _) => const Divider(height: 1, indent: 20, endIndent: 20),
-                              itemBuilder: (_, i) => _PlaceRow(item: items[i], onRemove: () => _remove(items[i])),
+                              itemBuilder: (_, i) => _PlaceRow(
+                                item: items[i],
+                                onRemove: () => _remove(items[i]),
+                                onTap: () => _openEvent(items[i]),
+                              ),
                             )
                           : GridView.builder(
                           padding: const EdgeInsets.fromLTRB(16, AppSpace.s2, 16, AppSpace.s5),
@@ -136,10 +181,11 @@ class _SavedScreenState extends State<SavedScreen> {
 
 /// Một địa điểm đã lưu (`.pl36`): ảnh, tên, địa chỉ, ghi chú lúc lưu.
 class _PlaceRow extends StatelessWidget {
-  const _PlaceRow({required this.item, required this.onRemove});
+  const _PlaceRow({required this.item, required this.onRemove, this.onTap});
 
   final SavedItem item;
   final VoidCallback onRemove;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -147,7 +193,7 @@ class _PlaceRow extends StatelessWidget {
       children: [
         Expanded(
           child: InkWell(
-            onTap: null,
+            onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, AppSpace.s2, 0, AppSpace.s2),
               child: Row(
