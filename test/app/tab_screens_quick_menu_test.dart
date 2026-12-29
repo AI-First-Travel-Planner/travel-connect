@@ -23,7 +23,7 @@ import '../support/fake_location_service.dart';
 const _items = ['Check-in', 'Thêm chi tiêu', 'Tham gia chuyến đi', 'Tạo lịch trình'];
 
 /// Máy dùng ba nút điều hướng: thanh hệ thống cao 48dp ở đáy.
-Future<void> _pump(WidgetTester tester, Widget screen) async {
+Future<void> _pump(WidgetTester tester, Widget screen, {FakeCommunityNavigator? navigator}) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 3;
   tester.view.padding = const FakeViewPadding(bottom: 144);
@@ -34,7 +34,7 @@ Future<void> _pump(WidgetTester tester, Widget screen) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
+        ...communityOverrides(MockCommunityRepository(latency: Duration.zero), navigator ?? FakeCommunityNavigator()),
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
         // TASK-161: tab đầu của Khám phá đọc chuyến đang đi và quyền vị trí.
         tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),
@@ -91,6 +91,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(field.hasFocus, isFalse);
+  });
+
+  testWidgets('TASK-135: mục Cộng đồng ở Trang chủ đi qua openChats', (tester) async {
+    final navigator = FakeCommunityNavigator();
+    await _pump(tester, const HomeScreen(), navigator: navigator);
+    await tester.tap(find.text('Cộng đồng'));
+    await tester.pumpAndSettle();
+    expect(navigator.calls, ['chats']);
   });
 
   testWidgets('Tài khoản không có thanh dưới thì không có La Cà nổi', (tester) async {
