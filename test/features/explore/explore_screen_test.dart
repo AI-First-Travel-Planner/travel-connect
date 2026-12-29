@@ -1,21 +1,34 @@
 // TASK-090 · RD-60 Khám phá: ba tab, ẩn và hoàn tác, trạng thái rỗng, lỗi, tải trang tiếp (§9, §10).
+// TASK-161 · tab đầu theo thành phố của chuyến đang đi, nút "Bật vị trí" (TC-T161-4 đến 9).
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/location/location_consent.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/day_destination_lookup.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
+import 'package:travel_connect/core/shared/trip_list/state/day_destination_provider.dart';
+import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/explore/presentation/explore_screen.dart';
 
 import '../../support/fake_community_navigator.dart';
+import '../../support/fake_location_service.dart';
 
 /// Dữ liệu mẫu có đếm số lời gọi, cắt trang nhỏ và làm hỏng được trang tiếp.
 class _Repo extends MockCommunityRepository {
@@ -25,11 +38,23 @@ class _Repo extends MockCommunityRepository {
   Failure? failNextPage;
   final reports = <String>[];
 
+  /// Tham số của mỗi lời gọi bảng tin.
+  final feeds = <({FeedTab tab, String? destinationId, int offset})>[];
+  bool cityEmpty = false;
+
+  /// Bảng tin của một thành phố khác hẳn "Dành cho bạn": trả các bài gần của dữ liệu mẫu.
   @override
-  Future<Result<CommunityPage<FeedPost>>> fetchFeed(FeedTab tab, {int limit = 20, int offset = 0}) async {
+  Future<Result<CommunityPage<FeedPost>>> fetchFeed(
+    FeedTab tab, {
+    String? destinationId,
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    feeds.add((tab: tab, destinationId: destinationId, offset: offset));
     final failure = failNextPage;
     if (offset > 0 && failure != null) return Err(failure);
-    return super.fetchFeed(tab, limit: pageSize ?? limit, offset: offset);
+    if (destinationId != null && cityEmpty) return const Ok(CommunityPage(items: [], total: 0));
+    return super.fetchFeed(destinationId == null ? tab : FeedTab.nearby, limit: pageSize ?? limit, offset: offset);
   }
 
   @override
@@ -44,7 +69,44 @@ class _Repo extends MockCommunityRepository {
   }
 }
 
+TripSummary _trip(String city) => TripSummary(
+      id: 't-$city',
+      destinations: [TripDestinationRef(destinationId: 'd-$city', name: city, order: 1)],
+      startDate: '2026-12-28',
+      endDate: '2027-01-02',
+      phase: TripPhase.ongoing,
+      membership: const TripMembership(status: MembershipStatus.active),
+    );
+
+/// Danh sách chuyến trả đúng một trang, làm hỏng hoặc giữ lại được.
+class _Trips extends Fake implements TripManageRepository {
+  _Trips([this.items = const []]);
+
+  final List<TripSummary> items;
+  Failure? failure;
+  Completer<void>? gate;
+
+  @override
+  Future<Result<TripListResult>> fetchTrips({TripPhase? phase, int limit = 20, int offset = 0}) async {
+    await gate?.future;
+    if (failure case final failure?) return Err(failure);
+    return Ok(TripListResult(
+      items: items,
+      pagination: (limit: limit, offset: 0, total: items.length),
+      counts: (ongoing: items.length, upcoming: 0, past: 0),
+    ));
+  }
+}
+
+class _NoSchedule implements DayDestinationLookup {
+  const _NoSchedule();
+
+  @override
+  Future<Result<String?>> destinationOn(String tripId, DateTime day) async => const Ok(null);
+}
+
 late FakeCommunityNavigator _navigator;
+late FakeLocationService _location;
 
 /// [height] lớn để mọi bài được dựng cùng lúc.
 Future<ProviderContainer> _pump(
@@ -53,31 +115,55 @@ Future<ProviderContainer> _pump(
   double width = 390,
   double height = 844,
   double textScale = 1,
+  _Trips? trips,
+  bool consent = false,
+  LocationAccess access = LocationAccess.granted,
+  LocationAccess requestAccess = LocationAccess.granted,
 }) async {
   tester.view.physicalSize = Size(width * 3, height * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   _navigator = FakeCommunityNavigator();
+  final state = AppState();
+  addTearDown(state.dispose);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: communityOverrides(repo, _navigator),
+      overrides: [
+        ...communityOverrides(repo, _navigator),
+        ..._nearbyOverrides(trips ?? _Trips([_trip('Hội An')])),
+      ],
       retry: (_, _) => null,
-      child: MaterialApp(
-        theme: AppTheme.light(),
-        locale: const Locale('vi'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-          child: child!,
+      child: AppScope(
+        state: state,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          locale: const Locale('vi'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: const ExploreScreen(),
         ),
-        home: const ExploreScreen(),
       ),
     ),
   );
+  final container = ProviderScope.containerOf(tester.element(find.byType(ExploreScreen)));
+  container.read(locationConsentProvider.notifier).set(consent);
+  _location = container.read(locationServiceProvider) as FakeLocationService
+    ..access = access
+    ..requestAccess = requestAccess;
   await tester.pumpAndSettle();
-  return ProviderScope.containerOf(tester.element(find.byType(ExploreScreen)));
+  return container;
 }
+
+/// Chuyến đang đi, lịch và quyền vị trí giả cho tab đầu (TASK-161 §6).
+List<Override> _nearbyOverrides(_Trips trips) => [
+      tripManageRepositoryProvider.overrideWith((ref, _) => trips),
+      dayDestinationLookupProvider.overrideWithValue(const _NoSchedule()),
+      locationServiceProvider.overrideWith(FakeLocationService.new),
+    ];
 
 List<String> _ids(WidgetTester tester) => [for (final c in tester.widgetList<PostCard>(find.byType(PostCard))) c.post.id];
 
@@ -104,14 +190,14 @@ void main() {
     await _pump(tester, _Repo());
 
     expect(_tabIndex(tester), 1);
-    expect(find.text('Đà Nẵng'), findsOneWidget);
+    expect(find.text('Hội An'), findsOneWidget);
     expect(_ids(tester).first, 'p3');
     expect(tester.getTopLeft(find.byType(PostCard).first).dy, greaterThan(0));
   });
 
   testWidgets('AC-T090-2 · TC-T090-2: ẩn mọi bài của một người khỏi cả ba tab, Hoàn tác thì hiện lại', (tester) async {
     await _pump(tester, _Repo(), height: 9000);
-    await _openTab(tester, 'Đà Nẵng');
+    await _openTab(tester, 'Hội An');
     expect(_authors(tester), contains('Minh Anh'));
     await _openTab(tester, 'Dành cho bạn');
 
@@ -122,7 +208,7 @@ void main() {
 
     expect(_authors(tester), isNot(contains('Minh Anh')));
     expect(find.text('Đã ẩn mọi bài của Minh Anh'), findsOneWidget);
-    await _openTab(tester, 'Đà Nẵng');
+    await _openTab(tester, 'Hội An');
     expect(_authors(tester), isNot(contains('Minh Anh')));
 
     await tester.tap(find.text('Hoàn tác'));
@@ -139,7 +225,7 @@ void main() {
     await tester.tap(find.text('Ẩn bài của Minh Anh'));
     await tester.pumpAndSettle();
 
-    await _openTab(tester, 'Đà Nẵng');
+    await _openTab(tester, 'Hội An');
     expect(_authors(tester), isNot(contains('Minh Anh')));
     await tester.tap(find.text('Hoàn tác'));
     await tester.pumpAndSettle();
@@ -193,9 +279,9 @@ void main() {
     expect(_authors(tester), {'Thu Hà'});
   });
 
-  testWidgets('FR-T090-1: tab thành phố chỉ có bài gần, gần trước', (tester) async {
+  testWidgets('FR-T161-3: tab thành phố chỉ có bài của thành phố đó, giữ thứ tự máy chủ', (tester) async {
     await _pump(tester, _Repo(), height: 9000);
-    await _openTab(tester, 'Đà Nẵng');
+    await _openTab(tester, 'Hội An');
 
     expect(_ids(tester), ['p5', 'p2', 'p6', 'p8', 'p1']);
     expect(find.text('Bạn đã xem hết bài'), findsOneWidget);
@@ -222,7 +308,7 @@ void main() {
     final offset = _scroll(tester, FeedTab.forYou).offset;
     expect(offset, greaterThan(0));
 
-    await _openTab(tester, 'Đà Nẵng');
+    await _openTab(tester, 'Hội An');
     await _openTab(tester, 'Dành cho bạn');
     expect(_scroll(tester, FeedTab.forYou).offset, offset);
 
@@ -283,10 +369,15 @@ void main() {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
+    final state = AppState();
+    addTearDown(state.dispose);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: communityOverrides(MockCommunityRepository(latency: const Duration(seconds: 2)), FakeCommunityNavigator()),
-        child: const MaterialApp(home: ExploreScreen()),
+        overrides: [
+          ...communityOverrides(MockCommunityRepository(latency: const Duration(seconds: 2)), FakeCommunityNavigator()),
+          ..._nearbyOverrides(_Trips()),
+        ],
+        child: AppScope(state: state, child: const MaterialApp(home: ExploreScreen())),
       ),
     );
     await tester.pump(const Duration(milliseconds: 400));
@@ -350,9 +441,297 @@ void main() {
   testWidgets('TC-T090-7: cỡ chữ 130%, rộng 360 không tràn', (tester) async {
     await _pump(tester, _Repo(), width: 360, height: 9000, textScale: 1.3);
     expect(tester.takeException(), isNull);
-    for (final label in ['Đà Nẵng', 'Bạn bè', 'Dành cho bạn']) {
+    for (final label in ['Hội An', 'Bạn bè', 'Dành cho bạn']) {
       await _openTab(tester, label);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  group('TASK-161 · tab đầu', () {
+    const notice = 'Đang xem bài ở Hội An theo chuyến đang đi.';
+    const enable = 'Bật vị trí';
+    const sheetTitle = 'Dùng vị trí để xem bài quanh bạn';
+    const emptyBody =
+        'Bật vị trí để xem bài quanh bạn. Khi có chuyến đang đi, tab này hiện bài ở thành phố của chuyến.';
+
+    Future<void> tap(WidgetTester tester, String text) async {
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('TC-T161-4: chưa cho vị trí thì mang tên và hiện bài ở thành phố của chuyến', (tester) async {
+      final repo = _Repo(pageSize: 3);
+      await _pump(tester, repo, height: 9000);
+      await _openTab(tester, 'Hội An');
+
+      final city = repo.feeds.where((f) => f.destinationId != null).toList();
+      expect(city.first, (tab: FeedTab.forYou, destinationId: 'd-Hội An', offset: 0));
+      expect(city.last, (tab: FeedTab.forYou, destinationId: 'd-Hội An', offset: 3));
+      expect(repo.feeds.map((f) => f.tab), isNot(contains(FeedTab.nearby)));
+      expect(find.text(notice), findsOneWidget);
+      expect(find.text(enable), findsOneWidget);
+      expect(find.text('Đà Nẵng'), findsNothing);
+      expect(tester.getTopLeft(find.text(notice)).dy, lessThan(tester.getTopLeft(find.byType(PostCard).first).dy));
+    });
+
+    testWidgets('FR-T161-3: kéo để tải lại đọc lại bảng tin của thành phố', (tester) async {
+      final repo = _Repo();
+      await _pump(tester, repo);
+      await _openTab(tester, 'Hội An');
+      final before = repo.feeds.length;
+
+      await tester.fling(find.byKey(const ValueKey(FeedTab.nearby)), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+
+      expect(repo.feeds.skip(before), [(tab: FeedTab.forYou, destinationId: 'd-Hội An', offset: 0)]);
+    });
+
+    testWidgets('TC-T161-4: đã cho vị trí thì ẩn dòng và nút', (tester) async {
+      await _pump(tester, _Repo(), consent: true);
+      await _openTab(tester, 'Hội An');
+
+      expect(find.byType(PostCard), findsWidgets);
+      expect(find.text(notice), findsNothing);
+      expect(find.text(enable), findsNothing);
+    });
+
+    testWidgets('TC-T161-5: mở màn, vuốt sang, Để sau đều không xin quyền; Tiếp tục xin một lần', (tester) async {
+      final repo = _Repo();
+      await _pump(tester, repo);
+      await tester.fling(find.byType(TabBarView), const Offset(300, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(_tabIndex(tester), 0);
+      expect(_location.checks, greaterThan(0));
+      expect(_location.requests, 0);
+
+      await tap(tester, enable);
+      expect(find.text(sheetTitle), findsOneWidget);
+      expect(
+        find.text('App đọc vị trí gần đúng một lần khi bạn mở tab này, không lưu lại. Bạn tắt được ở Quyền riêng tư.'),
+        findsOneWidget,
+      );
+      await tap(tester, 'Để sau');
+      expect(find.text(sheetTitle), findsNothing);
+      expect(_location.requests, 0);
+
+      await tap(tester, enable);
+      final before = repo.feeds.length;
+      await tap(tester, 'Tiếp tục');
+      expect(_location.requests, 1);
+      expect(find.text(sheetTitle), findsNothing);
+      expect(find.text(notice), findsNothing);
+      expect(find.text(enable), findsNothing);
+      expect(repo.feeds.skip(before), [(tab: FeedTab.forYou, destinationId: 'd-Hội An', offset: 0)]);
+    });
+
+    for (final (access, text) in [
+      (LocationAccess.denied, L10n.privacyLocationNotAllowed),
+      (LocationAccess.serviceDisabled, L10n.privacyLocationServiceOff),
+    ]) {
+      testWidgets('TC-T161-5: Tiếp tục mà ${access.name} thì báo, giữ bảng tin', (tester) async {
+        await _pump(tester, _Repo(), requestAccess: access);
+        await _openTab(tester, 'Hội An');
+        await tap(tester, enable);
+        await tap(tester, 'Tiếp tục');
+
+        expect(find.text(text), findsOneWidget);
+        expect(find.text(L10n.privacyLocationOpenSettings), findsNothing);
+        expect(find.text(notice), findsOneWidget);
+        expect(find.byType(PostCard), findsWidgets);
+        expect(_location.settingsOpened, 0);
+      });
+    }
+
+    testWidgets('TC-T161-5: bấm nhiều lần lúc đang chờ chỉ mở một tấm, xin quyền một lần', (tester) async {
+      await _pump(tester, _Repo());
+      await _openTab(tester, 'Hội An');
+      _location.checkGate = Completer();
+      final checks = _location.checks;
+      await tester.tap(find.text(enable));
+      await tester.pump();
+      await tester.tap(find.text(enable));
+      await tester.pump();
+      expect(_location.checks, checks + 1);
+      _location.checkGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(sheetTitle), findsOneWidget);
+
+      _location.requestGate = Completer();
+      await tester.tap(find.text('Tiếp tục'));
+      await tester.pump();
+      await tester.tap(find.text('Tiếp tục'), warnIfMissed: false);
+      await tester.pump();
+      expect(_location.requests, 1);
+      _location.requestGate!.complete();
+      await tester.pumpAndSettle();
+      expect(_location.requests, 1);
+      expect(find.byType(ExploreScreen), findsOneWidget);
+      expect(find.text(sheetTitle), findsNothing);
+    });
+
+    testWidgets('FR-T161-5: hộp quyền bị huỷ không trả lời thì quay lại app vẫn bấm lại được', (tester) async {
+      await _pump(tester, _Repo());
+      await _openTab(tester, 'Hội An');
+      await tap(tester, enable);
+      _location.requestGate = Completer();
+      await tester.tap(find.text('Tiếp tục'));
+      await tester.pump();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      _location.requestGate = null;
+      await tap(tester, 'Tiếp tục');
+
+      expect(_location.requests, 2);
+      expect(find.text(notice), findsNothing);
+    });
+
+    for (final access in [LocationAccess.denied, LocationAccess.deniedForever]) {
+      testWidgets('TC-T161-6: check ${access.name}, từ chối hẳn thì chỉ mở Cài đặt khi bấm nút', (tester) async {
+        await _pump(
+          tester,
+          _Repo(),
+          consent: true,
+          access: access,
+          requestAccess: LocationAccess.deniedForever,
+        );
+        await _openTab(tester, 'Hội An');
+
+        for (final opens in [true, false]) {
+          _location
+            ..opensAppSettings = opens
+            ..settingsOpened = 0;
+          await tap(tester, enable);
+          expect(find.text(sheetTitle), findsOneWidget);
+          await tap(tester, 'Tiếp tục');
+          expect(find.text(L10n.privacyLocationNotAllowed), findsOneWidget);
+          expect(_location.settingsOpened, 0);
+
+          await tap(tester, L10n.privacyLocationOpenSettings);
+          expect(_location.settingsOpened, 1);
+          expect(find.text(L10n.privacyLocationOpenSettings), findsNothing);
+          expect(find.text(L10n.privacyLocationNotAllowed), opens ? findsNothing : findsOneWidget);
+        }
+      });
+    }
+
+    testWidgets('FR-T161-4: từ Cài đặt quay lại, tắt ở Quyền riêng tư hay mở lại tab thì đọc lại quyền', (tester) async {
+      final container = await _pump(tester, _Repo(), consent: true, access: LocationAccess.denied);
+      await _openTab(tester, 'Hội An');
+      expect(find.text(notice), findsOneWidget);
+
+      _location.access = LocationAccess.granted;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text(notice), findsNothing);
+
+      container.read(locationConsentProvider.notifier).set(false);
+      await tester.pumpAndSettle();
+      expect(find.text(notice), findsOneWidget);
+
+      container.read(locationConsentProvider.notifier).set(true);
+      await tester.pumpAndSettle();
+      _location.access = LocationAccess.denied;
+      await _openTab(tester, 'Dành cho bạn');
+      await _openTab(tester, 'Hội An');
+      expect(find.text(notice), findsOneWidget);
+      expect(_location.requests, 0);
+    });
+
+    testWidgets('TC-T161-7: không có chuyến đang đi, chưa cho vị trí thì mời bật vị trí', (tester) async {
+      final repo = _Repo();
+      await _pump(tester, repo, trips: _Trips());
+      await _openTab(tester, 'Gần bạn');
+
+      expect(find.text(emptyBody), findsOneWidget);
+      expect(find.widgetWithText(AppButton, enable), findsOneWidget);
+      expect(repo.feeds.where((f) => f.destinationId != null || f.tab == FeedTab.nearby), isEmpty);
+
+      await tap(tester, enable);
+      await tap(tester, 'Tiếp tục');
+      expect(find.text('Tính năng này sẽ có ở bản sau.'), findsOneWidget);
+      expect(find.text(enable), findsNothing);
+    });
+
+    testWidgets('TC-T161-7: không có chuyến đang đi, đã cho vị trí thì báo có ở bản sau', (tester) async {
+      await _pump(tester, _Repo(), trips: _Trips(), consent: true);
+      await _openTab(tester, 'Gần bạn');
+
+      expect(find.text('Tính năng này sẽ có ở bản sau.'), findsOneWidget);
+      expect(find.text(enable), findsNothing);
+    });
+
+    testWidgets('TC-T161-8: đang tải danh sách chuyến thì khung xương, tên "Gần bạn"', (tester) async {
+      final trips = _Trips([_trip('Hội An')])..gate = Completer();
+      await _pump(tester, _Repo(), trips: trips);
+      await tester.tap(find.text('Gần bạn'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.byKey(const ValueKey('postCardSkeleton')), findsOneWidget);
+      expect(find.text('Gần bạn'), findsOneWidget);
+      trips.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Hội An'), findsOneWidget);
+      expect(find.byType(PostCard), findsWidgets);
+    });
+
+    testWidgets('TC-T161-8: thành phố không còn bài thì rỗng, kéo làm mới được', (tester) async {
+      final repo = _Repo()..cityEmpty = true;
+      await _pump(tester, repo);
+      await _openTab(tester, 'Hội An');
+
+      expect(find.text('Hết bài để xem'), findsOneWidget);
+      expect(find.text('Không còn bài nào quanh Hội An.'), findsOneWidget);
+      expect(find.text(notice), findsOneWidget);
+
+      repo.cityEmpty = false;
+      await tester.fling(find.byKey(const ValueKey(FeedTab.nearby)), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+      expect(find.byType(PostCard), findsWidgets);
+    });
+
+    for (final (name, failure, text) in [
+      ('lỗi 5xx', const ServerFailure(), 'Đã có lỗi xảy ra'),
+      ('mất mạng', const OfflineFailure(), 'Không có kết nối mạng'),
+    ]) {
+      testWidgets('TC-T161-8: danh sách chuyến $name thì tên "Gần bạn", Thử lại được', (tester) async {
+        final trips = _Trips([_trip('Hội An')])..failure = failure;
+        await _pump(tester, _Repo(), trips: trips);
+        await _openTab(tester, 'Gần bạn');
+        expect(find.textContaining(text), findsOneWidget);
+
+        trips.failure = null;
+        await tap(tester, 'Thử lại');
+        expect(find.text('Hội An'), findsOneWidget);
+        expect(find.byType(PostCard), findsWidgets);
+      });
+    }
+
+    testWidgets('TC-T161-9: tên dài, chữ 130% không tràn, trình đọc màn hình đọc đủ tên, nút đủ lớn', (tester) async {
+      final semantics = tester.ensureSemantics();
+      const name = 'Thành phố Hồ Chí Minh';
+      await _pump(tester, _Repo(), width: 360, textScale: 1.3, trips: _Trips([_trip(name)]));
+      await _openTab(tester, name);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Đang xem bài ở $name theo chuyến đang đi.'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^$name')), findsOneWidget);
+      expect(tester.getSize(find.text(name)).width, lessThan(120));
+      expect(tester.getSize(find.widgetWithText(AppButton, enable)).height, greaterThanOrEqualTo(48));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      semantics.dispose();
+    });
+
+    testWidgets('TC-T161-9: trạng thái mời bật vị trí ở chữ 130% không tràn', (tester) async {
+      await _pump(tester, _Repo(), width: 360, height: 640, textScale: 1.3, trips: _Trips());
+      await _openTab(tester, 'Gần bạn');
+      expect(tester.takeException(), isNull);
+      await tap(tester, enable);
+      expect(tester.takeException(), isNull);
+      expect(find.text(sheetTitle), findsOneWidget);
+    });
   });
 }

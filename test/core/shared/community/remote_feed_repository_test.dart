@@ -101,6 +101,18 @@ void main() {
       expect(adapter.requests.single.queryParameters, {'tab': 'following', 'limit': 20, 'offset': 20});
     });
 
+    test('TC-T161-3, AC-T161-1: bảng tin theo thành phố gửi thêm destinationId, trang tiếp cũng vậy', () async {
+      final (repo, adapter) = _repo((_) => _page([_item('t1')]));
+
+      await repo.fetchFeed(FeedTab.forYou, destinationId: 'd-hoi-an');
+      await repo.fetchFeed(FeedTab.forYou, destinationId: 'd-hoi-an', offset: 20);
+
+      expect(adapter.requests.map((r) => r.queryParameters), [
+        {'tab': 'for_you', 'limit': 20, 'offset': 0, 'destinationId': 'd-hoi-an'},
+        {'tab': 'for_you', 'limit': 20, 'offset': 20, 'destinationId': 'd-hoi-an'},
+      ]);
+    });
+
     test('TC-T109-3, AC-T109-6: bỏ mục loại khác và mục thiếu chuyến, không báo lỗi', () async {
       final (repo, _) = _repo((_) => _page([
             {'kind': 'check_in', 'checkIn': {'id': 'c1'}},
