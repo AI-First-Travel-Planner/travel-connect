@@ -162,9 +162,33 @@ abstract class LegDto with _$LegDto {
     String? toActivityId,
     String? transportMode,
     String? scope,
+    LegDurationDto? duration,
     LegDistanceDto? distance,
+    LegCostDto? cost,
+    LegSourceDto? source,
   }) = _LegDto;
   factory LegDto.fromJson(Map<String, dynamic> json) => _$LegDtoFromJson(json);
+}
+
+/// `Leg.duration` (§3.6): `minutes = null`, `status = unknown` là chưa biết thời gian.
+@freezed
+abstract class LegDurationDto with _$LegDurationDto {
+  const factory LegDurationDto({int? minutes, required String status}) = _LegDurationDto;
+  factory LegDurationDto.fromJson(Map<String, dynamic> json) => _$LegDurationDtoFromJson(json);
+}
+
+/// `Leg.cost` (§3.6), cho cả nhóm: `amountVnd = null`, `status = unknown` là chưa biết chi phí.
+@freezed
+abstract class LegCostDto with _$LegCostDto {
+  const factory LegCostDto({int? amountVnd, required String status}) = _LegCostDto;
+  factory LegCostDto.fromJson(Map<String, dynamic> json) => _$LegCostDtoFromJson(json);
+}
+
+/// `Leg.source` (§3.6): app chỉ dùng `isEstimate`.
+@freezed
+abstract class LegSourceDto with _$LegSourceDto {
+  const factory LegSourceDto({@Default(false) bool isEstimate}) = _LegSourceDto;
+  factory LegSourceDto.fromJson(Map<String, dynamic> json) => _$LegSourceDtoFromJson(json);
 }
 
 /// `Leg.distance` (§3.6): `meters = null`, `status = unknown` là chưa biết quãng đường.

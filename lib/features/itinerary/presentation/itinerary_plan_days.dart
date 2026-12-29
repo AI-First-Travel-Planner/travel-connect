@@ -19,7 +19,7 @@ List<PlanDay> itineraryPlanDays(Itinerary itinerary) {
 }
 
 Stop _stop(ItineraryDay day, ItineraryActivity activity, int id) {
-  final leg = _legTo(day, activity.id);
+  final leg = legTo(day, activity.id);
   return Stop(
     // Số cục bộ cho widget; mở RD-57 bằng [Stop.activityId].
     id: id,
@@ -35,7 +35,7 @@ Stop _stop(ItineraryDay day, ItineraryActivity activity, int id) {
     // Giá chưa biết giữ `null`, không thành 0 (BR-01).
     entryFee: activity.place.price.status == DataStatus.known ? activity.place.price.amountVnd : null,
     legMeters: leg?.distanceMeters,
-    legMode: _travel(leg?.transportMode),
+    legMode: stopTravel(leg?.transportMode),
   );
 }
 
@@ -47,10 +47,11 @@ StopKind _kind(ActivityKind kind) => switch (kind) {
 };
 
 /// Chặng nội thành tới [activityId] (TASK-052 FR-T052-4). Chặng liên tỉnh không gắn vào hoạt động (§6 luật 3).
-ItineraryLeg? _legTo(ItineraryDay day, String activityId) =>
+ItineraryLeg? legTo(ItineraryDay day, String activityId) =>
     day.legs.where((l) => l.scope == LegScope.intracity && l.toActivityId == activityId).firstOrNull;
 
-StopTravel? _travel(TransportMode? mode) => switch (mode) {
+/// `null` là chưa chọn, hoặc phương tiện lạ.
+StopTravel? stopTravel(TransportMode? mode) => switch (mode) {
   TransportMode.walking => StopTravel.walking,
   TransportMode.motorbike => StopTravel.motorbike,
   TransportMode.taxiRideHailing => StopTravel.taxi,

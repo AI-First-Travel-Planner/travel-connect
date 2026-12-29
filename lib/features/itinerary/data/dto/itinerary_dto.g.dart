@@ -263,9 +263,18 @@ _LegDto _$LegDtoFromJson(Map<String, dynamic> json) => _LegDto(
   toActivityId: json['toActivityId'] as String?,
   transportMode: json['transportMode'] as String?,
   scope: json['scope'] as String?,
+  duration: json['duration'] == null
+      ? null
+      : LegDurationDto.fromJson(json['duration'] as Map<String, dynamic>),
   distance: json['distance'] == null
       ? null
       : LegDistanceDto.fromJson(json['distance'] as Map<String, dynamic>),
+  cost: json['cost'] == null
+      ? null
+      : LegCostDto.fromJson(json['cost'] as Map<String, dynamic>),
+  source: json['source'] == null
+      ? null
+      : LegSourceDto.fromJson(json['source'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$LegDtoToJson(_LegDto instance) => <String, dynamic>{
@@ -274,8 +283,37 @@ Map<String, dynamic> _$LegDtoToJson(_LegDto instance) => <String, dynamic>{
   'toActivityId': instance.toActivityId,
   'transportMode': instance.transportMode,
   'scope': instance.scope,
+  'duration': instance.duration,
   'distance': instance.distance,
+  'cost': instance.cost,
+  'source': instance.source,
 };
+
+_LegDurationDto _$LegDurationDtoFromJson(Map<String, dynamic> json) =>
+    _LegDurationDto(
+      minutes: (json['minutes'] as num?)?.toInt(),
+      status: json['status'] as String,
+    );
+
+Map<String, dynamic> _$LegDurationDtoToJson(_LegDurationDto instance) =>
+    <String, dynamic>{'minutes': instance.minutes, 'status': instance.status};
+
+_LegCostDto _$LegCostDtoFromJson(Map<String, dynamic> json) => _LegCostDto(
+  amountVnd: (json['amountVnd'] as num?)?.toInt(),
+  status: json['status'] as String,
+);
+
+Map<String, dynamic> _$LegCostDtoToJson(_LegCostDto instance) =>
+    <String, dynamic>{
+      'amountVnd': instance.amountVnd,
+      'status': instance.status,
+    };
+
+_LegSourceDto _$LegSourceDtoFromJson(Map<String, dynamic> json) =>
+    _LegSourceDto(isEstimate: json['isEstimate'] as bool? ?? false);
+
+Map<String, dynamic> _$LegSourceDtoToJson(_LegSourceDto instance) =>
+    <String, dynamic>{'isEstimate': instance.isEstimate};
 
 _LegDistanceDto _$LegDistanceDtoFromJson(Map<String, dynamic> json) =>
     _LegDistanceDto(
