@@ -538,7 +538,7 @@ abstract class AppLocalizations {
   /// **'Chi phí ước tính'**
   String get itineraryMenuEstimate;
 
-  /// RD-63 · Mục menu chuyến, mở màn chờ RD-14 (TASK-052 §11 Q1).
+  /// RD-63 · Mục menu chuyến, mở tấm Chia sẻ RD-14.
   ///
   /// In vi, this message translates to:
   /// **'Chia sẻ chuyến đi'**
