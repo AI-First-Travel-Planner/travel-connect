@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -130,8 +132,11 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
       case UseTripChoice.copy:
         final copied = await showCopyTripSheet(context, trip);
         if (copied == null || !mounted) return;
-        _copiedTripId = copied;
-        showCommunitySnack(context, context.l10n.sharedTripCopied);
+        _copiedTripId = copied.tripId;
+        // Đã chép từ trước (`isNew = false`) thì chỉ mở lại chuyến cũ, không báo (R-08.5).
+        if (copied.isNew) showCommunitySnack(context, context.l10n.sharedTripCopied);
+        // Không `await` trước khi báo: ở app thật việc mở chuyến chỉ xong khi người dùng đóng màn lịch.
+        unawaited(ref.read(communityNavigatorProvider).openMyTrip(context, copied.tripId));
       case UseTripChoice.openCopy:
         final navigator = ref.read(communityNavigatorProvider);
         await (copiedTripId == null ? navigator.openMyTrips(context) : navigator.openMyTrip(context, copiedTripId));

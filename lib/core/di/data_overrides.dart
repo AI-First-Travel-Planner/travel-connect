@@ -67,9 +67,11 @@ import '../shared/community/data/comment_api.dart';
 import '../shared/community/data/feed_api.dart';
 import '../shared/community/data/mock_community_repository.dart';
 import '../shared/community/data/people_api.dart';
+import '../shared/community/data/place_name_api.dart';
 import '../shared/community/data/remote_comment_repository.dart';
 import '../shared/community/data/remote_feed_repository.dart';
 import '../shared/community/data/remote_people_repository.dart';
+import '../shared/community/data/remote_shared_trip_repository.dart';
 import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
 import '../shared/notifications/data/notification_api.dart';
@@ -277,9 +279,9 @@ final _tripMapPhotosOverride = tripMapPhotosRepositoryProvider.overrideWith(
 );
 
 /// Cộng đồng (RD-60, 09, 08, 10): bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) và trang người khác,
-/// theo dõi (TASK-111) đọc `travel-backend`; hai cổng còn lại dùng dữ liệu mẫu ở mọi bản (TASK-089, Sang chốt 24/12). Nối backend: thay từng dòng
-/// `ref.watch(_communityMock)` bằng repository thật của cổng đó, năm cổng đổi riêng được (TASK-109→113). Repository thật
-/// cũng phải `ref.watch(communitySessionProvider)` để hết phiên thì ra bản mới (TASK-108 §6.5).
+/// theo dõi (TASK-111), chuyến chia sẻ (TASK-113) đọc `travel-backend`; cổng ẩn, chặn, báo cáo còn dùng dữ liệu mẫu ở
+/// mọi bản (TASK-089, Sang chốt 24/12) tới TASK-112. Repository thật cũng phải `ref.watch(communitySessionProvider)` để
+/// hết phiên thì ra bản mới (TASK-108 §6.5).
 final _communityMock = Provider((ref) {
   ref.watch(communitySessionProvider);
   return MockCommunityRepository();
@@ -299,7 +301,11 @@ final _communityOverrides = <Override>[
     return RemoteCommentRepository(CommentApi(ref.watch(apiClientProvider)));
   }),
   safetyRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
-  sharedTripRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  sharedTripRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    final client = ref.watch(apiClientProvider);
+    return RemoteSharedTripRepository(trips: SharedTripApi(client), places: PlaceNameApi(client));
+  }),
   communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
   // Chia sẻ chuyến đi RD-14 (TASK-049, community-api §2.5).
   tripShareRepositoryProvider.overrideWith(
