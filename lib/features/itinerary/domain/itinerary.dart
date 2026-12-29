@@ -290,7 +290,10 @@ class ItineraryLeg {
     required this.toActivityId,
     this.transportMode,
     this.scope = LegScope.intercity,
+    this.durationMinutes,
     this.distanceMeters,
+    this.costVnd,
+    this.isEstimate = false,
   });
 
   final String id;
@@ -301,8 +304,17 @@ class ItineraryLeg {
   final TransportMode? transportMode;
   final LegScope scope;
 
+  /// `duration.minutes` khi `status = known`; `null` là chưa biết thời gian, không phải 0 (BR-01).
+  final int? durationMinutes;
+
   /// `distance.meters` khi `status = known`; `null` là chưa biết quãng đường, không phải 0 (BR-01).
   final int? distanceMeters;
+
+  /// `cost.amountVnd` cho cả nhóm khi `status = known`; 0 là miễn phí, `null` là chưa biết.
+  final int? costVnd;
+
+  /// `source.isEstimate`; vắng là `false`.
+  final bool isEstimate;
 }
 
 /// Kết quả một thao tác sửa (`ItineraryResult` §3.1).

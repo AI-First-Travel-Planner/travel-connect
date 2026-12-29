@@ -226,7 +226,10 @@ extension LegDtoMapper on LegDto {
         toActivityId: toActivityId,
         transportMode: transportMode == null ? null : _enum(_modes, transportMode, TransportMode.unknown),
         scope: _enum(_scopes, scope, LegScope.intercity),
+        durationMinutes: duration?.status == 'known' ? duration?.minutes : null,
         distanceMeters: distance?.status == 'known' ? distance?.meters : null,
+        costVnd: cost?.status == 'known' ? cost?.amountVnd : null,
+        isEstimate: source?.isEstimate ?? false,
       );
 }
 
@@ -250,6 +253,12 @@ ItineraryDto itineraryToDto(Itinerary it) => ItineraryDto(
                   toActivityId: l.toActivityId,
                   transportMode: l.transportMode == null ? null : _key(_modes, l.transportMode),
                   scope: _key(_scopes, l.scope),
+                  duration: LegDurationDto(
+                    minutes: l.durationMinutes,
+                    status: l.durationMinutes == null ? 'unknown' : 'known',
+                  ),
+                  cost: LegCostDto(amountVnd: l.costVnd, status: l.costVnd == null ? 'unknown' : 'known'),
+                  source: LegSourceDto(isEstimate: l.isEstimate),
                   distance: LegDistanceDto(
                     meters: l.distanceMeters,
                     status: l.distanceMeters == null ? 'unknown' : 'known',

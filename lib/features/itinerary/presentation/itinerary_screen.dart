@@ -23,6 +23,7 @@ import '../state/itinerary_optimize_controller.dart';
 import '../state/saved_itinerary_controller.dart';
 import 'day_plan_view.dart';
 import 'itinerary_plan_days.dart';
+import 'leg_sheet.dart';
 import 'optimize_screen.dart';
 
 /// Lịch trình đã lưu của một chuyến (RD-63, trạng thái itinerary) kèm các tab
@@ -231,6 +232,10 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
           onManageTrip: openManage,
           // FR-T123-3: lịch không lệch và còn ngày sau hôm nay.
           onOptimize: !plan.isMismatched && hasUpcomingDay(plan, now) ? () => openOptimize(context, tripId) : null,
+          onOpenLeg: (activityId) {
+            final day = plan.days.where((d) => d.activities.any((a) => a.id == activityId)).firstOrNull;
+            if (day != null) showLegSheet(context, day: day, activityId: activityId);
+          },
         ),
       );
     }

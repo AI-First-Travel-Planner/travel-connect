@@ -9,6 +9,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
@@ -31,6 +32,7 @@ class BlockedPeopleScreen extends ConsumerWidget {
 
   Future<void> _unblock(BuildContext context, WidgetRef ref, BlockedPerson person) async {
     final messenger = ScaffoldMessenger.of(context);
+    final rootMessenger = rootMessengerOf(context);
     final l10n = context.l10n;
     final controller = ref.read(blockedPeopleControllerProvider.notifier);
     void show(String text, {SnackBarAction? action}) {
@@ -41,7 +43,12 @@ class BlockedPeopleScreen extends ConsumerWidget {
     }
 
     final result = await controller.unblock(person);
-    if (result == null || !context.mounted) return;
+    if (result == null) return;
+    if (!context.mounted) {
+      // Đã rời màn: hỏng thì vẫn phải báo, xong thì thôi (BUG-039).
+      if (result case Err(:final failure)) showCommunityFailure(rootMessenger, failure);
+      return;
+    }
     switch (result) {
       case Err(:final failure):
         show(_message(l10n, failure));

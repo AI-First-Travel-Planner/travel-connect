@@ -112,7 +112,7 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
     }
   }
 
-  /// Bỏ chặn. `null`: đang bận nên bỏ qua. `Ok(true)`: đã bỏ chặn, hoàn tác được.
+  /// Bỏ chặn. `null`: đang bận nên bỏ qua, hoặc hỏng khi đã hết phiên nên không báo. `Ok(true)`: đã bỏ chặn, hoàn tác được.
   /// `Ok(false)`: tài khoản không còn, chỉ bỏ dòng.
   Future<Result<bool>?> unblock(BlockedPerson person) async {
     final now = state.value;
@@ -126,7 +126,7 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
     final gone = result is Err<void> && _isNotFound(result.failure);
     if (result case Err(:final failure) when !gone) {
       if (ref.mounted) state = AsyncData(now);
-      return Err(failure);
+      return identical(session, _container.read(communitySessionProvider)) ? Err(failure) : null;
     }
     _syncSession(session, person.accountId, blocked: false);
     if (!ref.mounted) {
