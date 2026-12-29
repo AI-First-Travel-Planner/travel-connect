@@ -64,11 +64,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(_inboxScreens, findsOneWidget);
     expect(inbox.markReadIds, ['n1']);
+    final loads = inbox.fetchOffsets.length;
 
     push.tap('n2');
     await tester.pumpAndSettle();
     expect(_inboxScreens, findsOneWidget);
     expect(inbox.markReadIds, ['n1', 'n2']);
+    // RD-05 đang mở phải tải lại, để thông báo vừa bấm hiện là đã đọc (TASK-154 §6).
+    expect(inbox.fetchOffsets, hasLength(loads + 1));
 
     await _back(tester);
     expect(_inboxScreens, findsNothing);
