@@ -91,10 +91,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
         : interactions.setPostHidden(trip.id, hidden);
 
     final failure = await set(true);
-    if (failure != null) {
-      if (mounted) showCommunitySnack(context, communityFailureText(context, failure));
-      return;
-    }
+    if (failure != null) return showCommunityFailure(messenger, failure);
     // Đã bấm quay lại trong lúc chờ thì không đóng thêm màn dưới.
     if (route?.isCurrent ?? false) navigator.pop();
     if (!messenger.mounted) return;
@@ -104,9 +101,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
       undoLabel: l10n.communityUndo,
       onUndo: () async {
         final undone = await set(false);
-        if (undone != null && messenger.mounted) {
-          messenger.showSnackBar(SnackBar(content: Text(communityFailureText(messenger.context, undone))));
-        }
+        if (undone != null) showCommunityFailure(messenger, undone);
       },
     );
   }
@@ -114,14 +109,13 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
   Future<void> _report(SharedTripSummary trip) async {
     final reason = await showReportPostSheet(context, trip.author.displayName);
     if (reason == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
     final failure = await ref
         .read(communityInteractionsProvider.notifier)
         .report(ReportTarget.post, trip.id, reason);
+    if (failure != null) return showCommunityFailure(messenger, failure);
     if (!mounted) return;
-    showCommunitySnack(
-      context,
-      failure == null ? context.l10n.communityReportSent : communityFailureText(context, failure),
-    );
+    showCommunitySnack(context, context.l10n.communityReportSent);
   }
 
   Future<void> _useTrip(SharedTripSummary trip) async {

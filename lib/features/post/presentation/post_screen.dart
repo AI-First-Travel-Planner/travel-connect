@@ -270,16 +270,14 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     final interactions = ref.read(communityInteractionsProvider.notifier);
     // `this.context` đứng trên messenger của màn, nên đây là messenger của màn trước.
     final outer = ScaffoldMessenger.of(this.context);
+    final inner = ScaffoldMessenger.of(context);
     final route = ModalRoute.of(this.context);
     final navigator = Navigator.of(context);
     Future<Failure?> set(bool hidden) => author
         ? interactions.setAuthorHidden(post.author.accountId, hidden)
         : interactions.setPostHidden(post.id, hidden);
     final failure = await set(true);
-    if (failure != null) {
-      if (context.mounted) showCommunitySnack(context, communityFailureText(context, failure));
-      return;
-    }
+    if (failure != null) return showCommunityFailure(route?.isCurrent ?? false ? inner : outer, failure);
     // Đã bấm quay lại trong lúc chờ thì không đóng thêm màn dưới.
     if (route?.isCurrent ?? false) navigator.pop();
     if (!outer.mounted) return;
@@ -289,9 +287,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
       undoLabel: l10n.communityUndo,
       onUndo: () async {
         final failure = await set(false);
-        if (failure != null && outer.mounted) {
-          outer.showSnackBar(SnackBar(content: Text(communityFailureText(outer.context, failure))));
-        }
+        if (failure != null) showCommunityFailure(outer, failure);
       },
     );
   }

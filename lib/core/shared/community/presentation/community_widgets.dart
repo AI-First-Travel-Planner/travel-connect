@@ -78,6 +78,14 @@ void showCommunitySnack(BuildContext context, String text, {VoidCallback? onUndo
     ));
 }
 
+/// Báo lỗi trên [messenger] lấy trước khi gửi, để vẫn hiện khi màn gọi đã đóng.
+void showCommunityFailure(ScaffoldMessengerState messenger, Failure failure) {
+  if (!messenger.mounted) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(communityFailureText(messenger.context, failure))));
+}
+
 /// Câu báo khi một thao tác không xong.
 String communityFailureText(BuildContext context, Failure failure) => switch (failure) {
       UnsupportedFailure() => context.l10n.communityUnsupported,
