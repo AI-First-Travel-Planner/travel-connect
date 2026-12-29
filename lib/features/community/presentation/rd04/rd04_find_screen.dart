@@ -18,6 +18,7 @@ import '../rd09_comments_sheet.dart';
 import '../rd09_style.dart';
 import '../rd10_shared_trip_screen.dart';
 import '../rd06/rd06_screen.dart';
+import '../rd42/rd42_give_screen.dart';
 import 'rd04_event_screen.dart';
 
 class Rd04FindScreen extends StatefulWidget {
@@ -126,9 +127,11 @@ class _Rd04FindScreenState extends State<Rd04FindScreen> {
     }
   }
 
-  void _showPending(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  Future<void> _openContribute() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const Rd42GiveScreen()),
+    );
+    if (mounted) setState(() {});
   }
 
   void _toggleFollow(String name) {
@@ -394,7 +397,7 @@ class _Rd04FindScreenState extends State<Rd04FindScreen> {
             label: L10n.rd04ContributePlace,
             variant: AppButtonVariant.text,
             icon: Icons.add_location_alt_outlined,
-            onPressed: () => _showPending(L10n.rd04PendingRoute),
+            onPressed: _openContribute,
           ),
         ),
       ],

@@ -17,6 +17,7 @@ import '../../../itinerary/presentation/rd19/rd19_tour_detail.dart';
 import '../../data/rd04_data.dart';
 import '../../data/rd06_data.dart';
 import '../../data/rd09_data.dart';
+import '../../data/rd42_data.dart';
 import '../../data/rd50_models.dart';
 import '../rd04/rd04_event_screen.dart';
 import '../rd08_profile_screen.dart';
@@ -386,11 +387,18 @@ class _Rd06ScreenState extends State<Rd06Screen> {
     );
     if (!mounted || result == null) return;
     Rd06Data.reported[_name] = L10n.rd06GoneReasons[result].toLowerCase();
+    final entry = Rd42Store.addFix(
+      name: _name,
+      what: L10n.rd42GoneWhat(L10n.rd06GoneReasons[result]),
+      bad: true,
+    );
+    Rd42Store.tab = 1;
     _refresh();
     _toast(
       L10n.rd06ReportToast,
       onUndo: () {
         Rd06Data.reported.remove(_name);
+        Rd42Store.fixes.remove(entry);
         _refresh();
       },
     );
@@ -402,6 +410,12 @@ class _Rd06ScreenState extends State<Rd06Screen> {
       child: Rd06FixSheet(name: _name),
     );
     if (!mounted || result == null) return;
+    Rd42Store.addFix(
+      name: _name,
+      what: L10n.rd42FixWhat(L10n.rd06FixFields[result.$1]),
+      txt: result.$2,
+    );
+    Rd42Store.tab = 1;
     _toast(L10n.rd06EditSentToast);
   }
 

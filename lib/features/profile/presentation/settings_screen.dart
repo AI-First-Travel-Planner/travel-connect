@@ -7,6 +7,8 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../community/presentation/rd42/rd42_give_screen.dart';
+import '../../community/presentation/rd42/rd42_given_screen.dart';
 import '../../onboarding/presentation/intro_screen.dart';
 import '../../auth/presentation/widgets/verify_banner.dart';
 import 'account_delete_screen.dart';
@@ -256,12 +258,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _Row(
                       icon: Icons.add_location_alt_outlined,
                       title: L10n.settingsContributePlace,
-                      onTap: _notBuilt,
+                      onTap: () => _openScreen(const Rd42GiveScreen()),
                     ),
                     _Row(
                       icon: Icons.description_outlined,
                       title: L10n.settingsMyContributions,
-                      onTap: _notBuilt,
+                      onTap: () => _openScreen(const Rd42GivenScreen()),
                     ),
                     _Row(
                       icon: Icons.mail_outline,
