@@ -1916,6 +1916,103 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get chatTitle => 'Trò chuyện';
+
+  @override
+  String get chatSearchOpen => 'Tìm trong trò chuyện';
+
+  @override
+  String get chatNew => 'Nhắn tin mới';
+
+  @override
+  String get chatTabAll => 'Tất cả';
+
+  @override
+  String get chatTabUnread => 'Chưa đọc';
+
+  @override
+  String get chatTabGroup => 'Nhóm';
+
+  @override
+  String get chatTabDirect => 'Tin nhắn';
+
+  @override
+  String get chatLaCaSubtitle => 'Trợ lý AI của riêng bạn';
+
+  @override
+  String get chatMe => 'Bạn';
+
+  @override
+  String chatSaid(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatToday => 'Hôm nay';
+
+  @override
+  String get chatYesterday => 'Hôm qua';
+
+  @override
+  String chatUnreadLabel(String count) {
+    return '$count tin chưa đọc';
+  }
+
+  @override
+  String get chatMuted => 'Đã tắt thông báo';
+
+  @override
+  String get chatMoreFailed => 'Chưa tải được thêm cuộc trò chuyện.';
+
+  @override
+  String get chatEmptyAll => 'Chưa có cuộc trò chuyện nào';
+
+  @override
+  String get chatEmptyAllBody =>
+      'Mỗi chuyến đi chung có một nhóm chat. Mời người đi cùng để bắt đầu.';
+
+  @override
+  String get chatEmptyUnread => 'Bạn đã đọc hết';
+
+  @override
+  String get chatEmptyGroup => 'Chưa có nhóm nào';
+
+  @override
+  String get chatEmptyGroupBody =>
+      'Mời người đi cùng, chuyến đó sẽ có nhóm chat.';
+
+  @override
+  String get chatEmptyDirect => 'Chưa có tin nhắn riêng';
+
+  @override
+  String get chatEmptyDirectBody =>
+      'Chạm nút viết ở trên để nhắn cho một người.';
+
+  @override
+  String get chatSearchHint => 'Tìm tên hoặc tin nhắn';
+
+  @override
+  String get chatSearchClose => 'Thôi tìm';
+
+  @override
+  String get chatSearchConversations => 'Cuộc trò chuyện';
+
+  @override
+  String get chatSearchMessages => 'Tin nhắn';
+
+  @override
+  String get chatSearchEmpty => 'Không tìm thấy';
+
+  @override
+  String get chatSearchEmptyBody => 'Thử một tên hoặc từ khác nhé.';
+
+  @override
+  String get chatNewTitle => 'Nhắn cho ai?';
+
+  @override
+  String get chatNewEmpty => 'Chưa có ai để nhắn';
+
+  @override
   String get assistantName => 'La Cà';
 
   @override

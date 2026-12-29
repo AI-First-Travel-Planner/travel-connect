@@ -35,6 +35,12 @@ abstract interface class CommunityNavigator {
   Future<void> openExploreMap(BuildContext context);
   Future<void> openSearch(BuildContext context);
   Future<void> openChat(BuildContext context, String accountId);
+
+  /// Danh sách trò chuyện (RD-03); bản prod mở màn chờ.
+  Future<void> openChats(BuildContext context);
+
+  /// Trợ lý La Cà hỏi chung (RD-28).
+  Future<void> openAssistant(BuildContext context);
   Future<void> openTripVideo(BuildContext context, String sharedTripId);
   Future<void> openTripMap(BuildContext context, String sharedTripId);
 

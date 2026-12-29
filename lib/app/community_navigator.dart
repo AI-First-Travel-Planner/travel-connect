@@ -5,6 +5,9 @@ import '../core/l10n/l10n_context.dart';
 import '../core/l10n/strings.dart';
 import '../core/shared/community/domain/community_models.dart';
 import '../core/shared/community/domain/community_navigator.dart';
+import '../features/assistant/presentation/assistant_screen.dart';
+import '../features/chat/presentation/chat_list_screen.dart';
+import '../features/chat/state/chat_list_controller.dart';
 import '../features/explore/presentation/explore_screen.dart';
 import '../features/people/presentation/person_screen.dart';
 import '../features/place/presentation/place_detail_screen.dart';
@@ -83,6 +86,19 @@ class AppCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openChat(BuildContext context, String accountId) =>
       _push(context, const PlaceholderScreen(code: 'RD-03', title: L10n.navSocial));
+
+  @override
+  Future<void> openChats(BuildContext context) {
+    // Bản prod chưa gắn cổng trò chuyện nên vẫn là màn chờ (TASK-135).
+    final ready = ProviderScope.containerOf(context, listen: false).read(chatRepositoryProvider) != null;
+    return _push(
+      context,
+      ready ? const ChatListScreen() : const PlaceholderScreen(code: 'RD-03', title: L10n.navSocial),
+    );
+  }
+
+  @override
+  Future<void> openAssistant(BuildContext context) => _push(context, const AssistantScreen());
 
   @override
   Future<void> openTripVideo(BuildContext context, String sharedTripId) =>
