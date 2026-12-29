@@ -10,6 +10,7 @@ import 'account_scope.dart';
 import 'app_state.dart';
 import 'launch_persistence.dart';
 import 'launch_store.dart';
+import 'location_consent_sync.dart';
 import '../core/di/debug_hooks.dart';
 import '../core/l10n/gen/app_localizations.dart';
 import '../core/l10n/l10n_context.dart';
@@ -473,45 +474,47 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
         onSignOut: _endClosedSession,
         signOut: _signOut,
         guardSessionEnd: _guardSessionEnd,
-        child: AccountScope(
-          account: _account,
-          busy: _refreshing || _resending,
-          resend: _resend,
-          // Bảng màu tĩnh đổi cùng khung hình với theme, không nội suy (BUG-030).
-          child: AppPaletteHost(
-            brightness: dark ? Brightness.dark : Brightness.light,
-            child: MaterialApp(
-              title: 'Travel Connect',
-              debugShowCheckedModeBanner: false,
-              locale: const Locale('vi'),
-              supportedLocales: AppLocalizations.supportedLocales,
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              theme: AppTheme.light(),
-              darkTheme: AppTheme.dark(),
-              themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-              themeAnimationDuration: Duration.zero,
-              scaffoldMessengerKey: _messengerKey,
-              navigatorKey: _navigatorKey,
-              navigatorObservers: debugHooks?.navigatorObservers ?? const [],
-              builder: debugHooks == null
-                  ? null
-                  : (_, child) => debugHooks.wrap(child ?? const SizedBox.shrink(), navigatorKey: _navigatorKey),
-              home: switch (_stage) {
-                _Stage.loading => const Scaffold(body: SizedBox.shrink()),
-                _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
-                _Stage.auth => AuthScreen(
-                    repository: widget.authRepository,
-                    sessionExpired: _launch.expired,
-                    onGoogle: _signIn,
-                    onLogin: _signIn,
-                    onAccount: _rememberAccount,
-                    onForgotPassword: _forgotPassword,
-                    onVerifyEmail: _verifyEmail,
-                    onTerms: () => _openLegalDocument(terms: true),
-                    onPrivacy: () => _openLegalDocument(terms: false),
-                  ),
-                _Stage.home => const HomeScreen(),
-              },
+        child: LocationConsentSync(
+          child: AccountScope(
+            account: _account,
+            busy: _refreshing || _resending,
+            resend: _resend,
+            // Bảng màu tĩnh đổi cùng khung hình với theme, không nội suy (BUG-030).
+            child: AppPaletteHost(
+              brightness: dark ? Brightness.dark : Brightness.light,
+              child: MaterialApp(
+                title: 'Travel Connect',
+                debugShowCheckedModeBanner: false,
+                locale: const Locale('vi'),
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                theme: AppTheme.light(),
+                darkTheme: AppTheme.dark(),
+                themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+                themeAnimationDuration: Duration.zero,
+                scaffoldMessengerKey: _messengerKey,
+                navigatorKey: _navigatorKey,
+                navigatorObservers: debugHooks?.navigatorObservers ?? const [],
+                builder: debugHooks == null
+                    ? null
+                    : (_, child) => debugHooks.wrap(child ?? const SizedBox.shrink(), navigatorKey: _navigatorKey),
+                home: switch (_stage) {
+                  _Stage.loading => const Scaffold(body: SizedBox.shrink()),
+                  _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
+                  _Stage.auth => AuthScreen(
+                      repository: widget.authRepository,
+                      sessionExpired: _launch.expired,
+                      onGoogle: _signIn,
+                      onLogin: _signIn,
+                      onAccount: _rememberAccount,
+                      onForgotPassword: _forgotPassword,
+                      onVerifyEmail: _verifyEmail,
+                      onTerms: () => _openLegalDocument(terms: true),
+                      onPrivacy: () => _openLegalDocument(terms: false),
+                    ),
+                  _Stage.home => const HomeScreen(),
+                },
+              ),
             ),
           ),
         ),

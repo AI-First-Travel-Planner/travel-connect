@@ -13,6 +13,7 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/di/data_overrides.dart' show authRepositoryProvider, legalDocumentsOverride;
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
@@ -24,6 +25,7 @@ import 'package:travel_connect/features/profile/state/my_profile_controller.dart
 import 'package:travel_connect/features/profile/state/notification_settings_controller.dart';
 
 import '../../../support/auth_mocks.dart';
+import '../../../support/fake_location_service.dart';
 import '../../../support/fake_notification_settings_repository.dart';
 
 const _channel = MethodChannel('vn.travelconnect.app/legal');
@@ -52,6 +54,7 @@ Future<void> _pump(
       legalDocumentsOverride,
       profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
       notificationSettingsRepositoryProvider.overrideWithValue(FakeNotificationSettingsRepository()),
+      locationServiceProvider.overrideWith(FakeLocationService.new),
     ],
     retry: (_, _) => null,
     child: AppScope(

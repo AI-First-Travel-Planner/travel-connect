@@ -18,16 +18,19 @@ class FeedState {
   final Failure? moreFailure;
 }
 
+/// Bảng tin cần đọc; có `destinationId` thì chỉ bài của thành phố đó.
+typedef FeedQuery = ({FeedTab tab, String? destinationId});
+
 /// Lỗi hiện kèm nút Thử lại nên không để Riverpod tự thử lại.
-final feedControllerProvider = AsyncNotifierProvider.autoDispose.family<FeedController, FeedState, FeedTab>(
+final feedControllerProvider = AsyncNotifierProvider.autoDispose.family<FeedController, FeedState, FeedQuery>(
   FeedController.new,
   retry: (_, _) => null,
 );
 
 class FeedController extends AsyncNotifier<FeedState> {
-  FeedController(this.tab);
+  FeedController(this.query);
 
-  final FeedTab tab;
+  final FeedQuery query;
 
   /// Máy chủ bỏ bài đã ẩn khỏi trang, nên phải trừ chúng khi tính vị trí trang tiếp.
   int _offset(List<FeedPost> items) => items.where(ref.read(communityInteractionsProvider).isVisible).length;
@@ -43,10 +46,10 @@ class FeedController extends AsyncNotifier<FeedState> {
     _generation++;
     final repository = ref.watch(feedRepositoryProvider);
     // Theo dõi thêm hoặc bỏ theo dõi thì tab Bạn bè đổi bài.
-    if (tab == FeedTab.following) ref.watch(communityInteractionsProvider.select((s) => s.followRevision));
+    if (query.tab == FeedTab.following) ref.watch(communityInteractionsProvider.select((s) => s.followRevision));
     ref.listen(communityInteractionsProvider.select((s) => s.hideRevision), (_, _) => _reloadIfShownAgain());
     _missing = _hiddenNow();
-    return switch (await repository.fetchFeed(tab)) {
+    return switch (await repository.fetchFeed(query.tab, destinationId: query.destinationId)) {
       Ok(:final value) => FeedState(items: value.items, total: value.total),
       Err(:final failure) => throw failure,
     };
@@ -74,7 +77,8 @@ class FeedController extends AsyncNotifier<FeedState> {
     final interactions = ref.read(communityInteractionsProvider.notifier);
     final mark = interactions.changeMark;
     final hidden = _hiddenNow();
-    final result = await ref.read(feedRepositoryProvider).fetchFeed(tab);
+    final result =
+        await ref.read(feedRepositoryProvider).fetchFeed(query.tab, destinationId: query.destinationId);
     if (!ref.mounted || generation != _generation) return null;
     switch (result) {
       case Ok(:final value):
@@ -94,7 +98,9 @@ class FeedController extends AsyncNotifier<FeedState> {
     final loading = FeedState(items: current.items, total: current.total, loadingMore: true);
     state = AsyncData(loading);
     final hidden = _hiddenNow().difference({for (final p in current.items) 'post:${p.id}'});
-    final result = await ref.read(feedRepositoryProvider).fetchFeed(tab, offset: _offset(current.items));
+    final result = await ref
+        .read(feedRepositoryProvider)
+        .fetchFeed(query.tab, destinationId: query.destinationId, offset: _offset(current.items));
     // Trong lúc chờ đã tải lại cả bảng tin thì bỏ trang cũ.
     if (!ref.mounted || !identical(state.value, loading)) return;
     switch (result) {

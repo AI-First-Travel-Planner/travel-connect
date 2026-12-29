@@ -12,6 +12,7 @@ import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/domain/identity_client.dart';
 import '../../features/auth/presentation/auth_legal_documents.dart';
 import '../../features/itinerary/data/itinerary_api.dart';
+import '../../features/itinerary/data/itinerary_day_destination_lookup.dart';
 import '../../features/itinerary/data/itinerary_repository_provider.dart';
 import '../../features/itinerary/data/remote_itinerary_repository.dart';
 import '../../features/itinerary_options/data/planner_api.dart';
@@ -54,6 +55,8 @@ import '../../features/trip_create/data/trip_edit_api.dart';
 import '../../features/trip_create/state/destination_order_controller.dart';
 import '../../features/trip_create/state/trip_edit_controller.dart';
 import '../../features/trip_create/state/trip_submit_controller.dart';
+import '../location/geolocator_location_service.dart';
+import '../location/location_service.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
@@ -77,6 +80,7 @@ import '../shared/destinations/data/remote_destination_catalog_repository.dart';
 import '../shared/destinations/state/destination_catalog_provider.dart';
 import '../shared/trip_list/data/remote_trip_manage_repository.dart';
 import '../shared/trip_list/data/trip_manage_api.dart';
+import '../shared/trip_list/state/day_destination_provider.dart';
 import '../shared/trip_list/state/trip_list_controller.dart';
 import 'account_display_name.dart';
 import 'debug_hooks.dart';
@@ -226,6 +230,11 @@ final _itineraryOverride = itineraryRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
 );
 
+/// Khám phá hỏi điểm đến của hôm nay qua lịch trình đã lưu (TASK-161), `explore` không import `itinerary`.
+final _dayDestinationOverride = dayDestinationLookupProvider.overrideWith(
+  (ref) => ItineraryDayDestinationLookup(ref.watch(itineraryRepositoryProvider)),
+);
+
 /// Ghi lịch bằng `PUT …/itinerary/activities` và tìm nơi khi thêm hoạt động (TASK-032).
 final _itinerarySaveOverride = itinerarySaveRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
@@ -292,6 +301,9 @@ final _savedOverride = savedRepositoryProvider.overrideWith((ref) {
   return RemoteSavedRepository(SavedApi(ref.watch(apiClientProvider)));
 });
 
+/// Vị trí lúc dùng app ở mọi bản (TASK-160, ADR-AP-04).
+final _locationOverride = locationServiceProvider.overrideWith(GeolocatorLocationService.new);
+
 /// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
 /// đổi một domain sang backend là sửa một dòng ở đây.
 ///
@@ -304,6 +316,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _tripEditOverride,
       _destinationOrderOverride,
       _itineraryOverride,
+      _dayDestinationOverride,
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
@@ -322,6 +335,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _travelProfileOverride,
       ..._communityOverrides,
       _savedOverride,
+      _locationOverride,
       ..._authOverrides(identity),
     ];
 
@@ -335,6 +349,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _tripEditOverride,
       _destinationOrderOverride,
       _itineraryOverride,
+      _dayDestinationOverride,
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
@@ -353,6 +368,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _travelProfileOverride,
       ..._communityOverrides,
       _savedOverride,
+      _locationOverride,
       ..._authOverrides(identity),
     ];
 

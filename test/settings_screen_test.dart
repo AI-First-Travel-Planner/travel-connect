@@ -16,6 +16,7 @@ import 'package:travel_connect/app/offline_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
@@ -38,6 +39,7 @@ import 'package:travel_connect/features/profile/state/travel_profile_controller.
 
 import 'support/auth_mocks.dart';
 import 'support/fake_blocked_people_repository.dart';
+import 'support/fake_location_service.dart';
 import 'support/fake_notification_settings_repository.dart';
 
 class _Host extends StatefulWidget {
@@ -114,6 +116,7 @@ Widget _withProfile(Widget app, {FakeNotificationSettingsRepository? push}) => P
         blockedPeopleRepositoryProvider.overrideWithValue(FakeBlockedPeopleRepository()),
         notificationSettingsRepositoryProvider.overrideWithValue(push ?? FakeNotificationSettingsRepository()),
         travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
+        locationServiceProvider.overrideWith(FakeLocationService.new),
       ],
       retry: (_, _) => null,
       child: app,

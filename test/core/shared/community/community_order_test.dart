@@ -23,7 +23,12 @@ class _SlowRepo extends MockCommunityRepository {
   final blocks = <bool>[];
 
   @override
-  Future<Result<CommunityPage<FeedPost>>> fetchFeed(FeedTab tab, {int limit = 20, int offset = 0}) async {
+  Future<Result<CommunityPage<FeedPost>>> fetchFeed(
+    FeedTab tab, {
+    String? destinationId,
+    int limit = 20,
+    int offset = 0,
+  }) async {
     feedLoads++;
     final page = await super.fetchFeed(tab, limit: limit, offset: offset);
     await feedGate?.future;
@@ -62,13 +67,13 @@ void main() {
   CommunityInteractionsController actions() => container.read(communityInteractionsProvider.notifier);
   CommunityInteractions state() => container.read(communityInteractionsProvider);
   Future<List<String>> feed(FeedTab tab) async =>
-      [for (final p in (await container.read(feedControllerProvider(tab).future)).items) p.id];
+      [for (final p in (await container.read(feedControllerProvider((tab: tab, destinationId: null)).future)).items) p.id];
 
   test('ẩn, kéo tải lại rồi Hoàn tác thì bài trở lại', () async {
-    container.listen(feedControllerProvider(FeedTab.forYou), (_, _) {});
+    container.listen(feedControllerProvider((tab: FeedTab.forYou, destinationId: null)), (_, _) {});
     expect(await feed(FeedTab.forYou), contains('p3'));
     await actions().setPostHidden('p3', true);
-    await container.read(feedControllerProvider(FeedTab.forYou).notifier).refresh();
+    await container.read(feedControllerProvider((tab: FeedTab.forYou, destinationId: null)).notifier).refresh();
     expect(await feed(FeedTab.forYou), isNot(contains('p3')));
 
     await actions().setPostHidden('p3', false);
@@ -78,7 +83,7 @@ void main() {
 
   test('bỏ ẩn: chỉ tải lại bảng tin sau khi máy chủ ghi xong', () async {
     await actions().setPostHidden('p3', true);
-    container.listen(feedControllerProvider(FeedTab.forYou), (_, _) {});
+    container.listen(feedControllerProvider((tab: FeedTab.forYou, destinationId: null)), (_, _) {});
     await feed(FeedTab.forYou);
     final before = repo.feedLoads;
 
@@ -94,7 +99,7 @@ void main() {
   });
 
   test('theo dõi: tab Bạn bè chỉ tải lại sau khi máy chủ ghi xong', () async {
-    container.listen(feedControllerProvider(FeedTab.following), (_, _) {});
+    container.listen(feedControllerProvider((tab: FeedTab.following, destinationId: null)), (_, _) {});
     expect(await feed(FeedTab.following), isEmpty);
     final before = repo.feedLoads;
 
@@ -124,7 +129,7 @@ void main() {
   });
 
   test('chặn rồi bỏ chặn thì tab Bạn bè không hiện lại bài của người đã thôi theo dõi', () async {
-    container.listen(feedControllerProvider(FeedTab.following), (_, _) {});
+    container.listen(feedControllerProvider((tab: FeedTab.following, destinationId: null)), (_, _) {});
     await actions().setFollowing('u-minh-anh', true);
     await pumpEventQueue();
     expect(await feed(FeedTab.following), isNotEmpty);
@@ -136,11 +141,11 @@ void main() {
   });
 
   test('thích xong trong lúc đang tải lại thì kết quả tải cũ không xoá lượt thích', () async {
-    container.listen(feedControllerProvider(FeedTab.forYou), (_, _) {});
+    container.listen(feedControllerProvider((tab: FeedTab.forYou, destinationId: null)), (_, _) {});
     await feed(FeedTab.forYou);
-    final post = (await container.read(feedControllerProvider(FeedTab.forYou).future)).items.firstWhere((p) => p.id == 'p3');
+    final post = (await container.read(feedControllerProvider((tab: FeedTab.forYou, destinationId: null)).future)).items.firstWhere((p) => p.id == 'p3');
     repo.feedGate = Completer<void>();
-    final refresh = container.read(feedControllerProvider(FeedTab.forYou).notifier).refresh();
+    final refresh = container.read(feedControllerProvider((tab: FeedTab.forYou, destinationId: null)).notifier).refresh();
     await pumpEventQueue();
     await actions().toggleLike(post);
     actions().setCommentCount('p3', 7);
@@ -152,12 +157,12 @@ void main() {
   });
 
   test('kéo tải lại thì số bình luận theo máy chủ', () async {
-    container.listen(feedControllerProvider(FeedTab.forYou), (_, _) {});
+    container.listen(feedControllerProvider((tab: FeedTab.forYou, destinationId: null)), (_, _) {});
     await feed(FeedTab.forYou);
     actions().setCommentCount('p3', 99);
-    await container.read(feedControllerProvider(FeedTab.forYou).notifier).refresh();
+    await container.read(feedControllerProvider((tab: FeedTab.forYou, destinationId: null)).notifier).refresh();
 
-    final post = (await container.read(feedControllerProvider(FeedTab.forYou).future)).items.firstWhere((p) => p.id == 'p3');
+    final post = (await container.read(feedControllerProvider((tab: FeedTab.forYou, destinationId: null)).future)).items.firstWhere((p) => p.id == 'p3');
     expect(state().commentCount(post), post.commentCount);
   });
 
