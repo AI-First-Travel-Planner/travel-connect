@@ -8,3 +8,6 @@
   1. RD-10 còn đọc kho mẫu tới khi TASK-113 (PR #222) vào `main`; mở chuyến mẫu từ Tìm (dev, staging) rồi ẩn, báo cáo sẽ gửi id mẫu lên staging. Merge sau PR #222.
   2. Rời màn lúc đang gửi ẩn, chặn, báo cáo mà gửi hỏng thì không có snackbar (`person_screen.dart`, `shared_trip_screen.dart`, `post_sheets.dart`). Trái §4, §7.
   3. Chặn ở RD-08 rồi bỏ chặn ở RD-47: trạng thái trong phiên vẫn ghi đã chặn tới khi đăng nhập lại (`blocked_people_controller.dart`).
+- Chạy cả bộ một lượt ở `cab43e17` (`flutter test --coverage`): 3342 ca xanh, 66 bỏ qua, 1 đỏ ở `test/app/sample_overrides_test.dart`; coverage toàn hệ 94,1%, tạo chuyến đi 96,5%, hồ sơ và xoá tài khoản 94,8%.
+- Ca đỏ do phiếu này: ca chặn người mẫu qua `setBlocked`, nay đi staging. Sửa cách dựng trạng thái, giữ giá trị mong đợi (`9ce545b1`, file ngoài §12); chạy lại file đó 8/8 xanh, chưa review lại.
+- Không chạy lại cả bộ: phiên điều phối chuyển lời Sang chốt 29/12 "tắt chạy full test đi, chỉ chạy khi build"; bản sửa rule 05 chưa commit.
