@@ -25,6 +25,7 @@ import 'package:travel_connect/features/auth/domain/auth_repository.dart';
 import '../core/result/failure.dart';
 import '../core/result/result.dart';
 import '../core/shared/community/state/community_providers.dart';
+import '../core/shared/push_device/state/push_open_controller.dart';
 import '../core/shared/push_device/state/push_registration_controller.dart';
 import '../core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/auth/presentation/auth_legal_documents.dart';
@@ -34,6 +35,7 @@ import 'package:travel_connect/features/auth/presentation/verify_email_screen.da
 import 'package:travel_connect/features/itinerary/state/add_to_itinerary_controller.dart';
 import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
+import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/onboarding/presentation/intro_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 import 'package:travel_connect/features/trips/state/trip_deletion_controller.dart';
@@ -86,6 +88,31 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     if (value == _stageValue) return;
     _stageValue = value;
     widget.debugHooks?.onRootScreenChanged();
+    _syncPushOpen();
+  }
+
+  /// Bấm thông báo đẩy chỉ mở hộp khi đang ở màn chính và không đóng phiên (TASK-154 FR-T154-3).
+  PushOpenController get _pushOpen =>
+      ProviderScope.containerOf(context, listen: false).read(pushOpenControllerProvider);
+
+  /// RD-05 do lần bấm mở, để lần bấm sau không chồng thêm.
+  Route<void>? _inboxRoute;
+
+  void _syncPushOpen() {
+    if (_stage == _Stage.loading) return;
+    if (_stage != _Stage.home || _ending) return _pushOpen.close();
+    // Đợi màn chính dựng xong mới có chỗ đẩy RD-05 lên.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _stage == _Stage.home && !_ending) _pushOpen.enterHome();
+    });
+  }
+
+  void _openInbox() {
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null || _inboxRoute?.isCurrent == true) return;
+    final route = MaterialPageRoute<void>(builder: (_) => const NotificationsScreen());
+    _inboxRoute = route;
+    navigator.push(route);
   }
 
 
@@ -110,6 +137,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Gắn trước `_prepare`: màn đầu tiên quyết định lần bấm lúc khởi động được mở hay bỏ.
+    _pushOpen.bind(_openInbox);
     _prepare();
   }
 
@@ -309,17 +338,21 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   }
 
   /// Phiên sắp đóng: bỏ kết quả của các yêu cầu đang bay, kể cả `401`, và không gửi thêm.
-  void _beginEnding() => setState(() {
-        _ending = true;
-        _session++;
-        _refreshing = false;
-        _resending = false;
-        _refreshAfterConflict = false;
-      });
+  void _beginEnding() {
+    setState(() {
+      _ending = true;
+      _session++;
+      _refreshing = false;
+      _resending = false;
+      _refreshAfterConflict = false;
+    });
+    _syncPushOpen();
+  }
 
   /// Phiên vẫn còn: chạy lại như thường. Làm mới token vì máy chủ có thể đã thu hồi token cũ.
   void _cancelEnding() {
     setState(() => _ending = false);
+    _syncPushOpen();
     _refresh();
   }
 

@@ -16,6 +16,13 @@ PushPermission pushPermissionFor(PushAuthorization authorization, {required bool
   _ => PushPermission.unknown,
 };
 
+/// Một lần bấm thông báo đẩy. Chỉ mang mã thông báo: app không đọc chữ trong đẩy (ADR-E12 mục 7).
+class PushOpen {
+  const PushOpen({this.notificationId});
+
+  final String? notificationId;
+}
+
 /// Token FCM và quyền thông báo của máy. Mọi hàm trả `null` khi không dùng được, không ném lỗi.
 abstract interface class PushClient {
   Future<String?> token();
@@ -25,6 +32,12 @@ abstract interface class PushClient {
 
   /// Mở hộp xin quyền của hệ điều hành (nếu còn mở được) rồi trả câu trả lời.
   Future<PushAuthorization?> requestPermission();
+
+  /// Lần bấm thông báo lúc app đang ở nền.
+  Stream<PushOpen> get opened;
+
+  /// Lần bấm đã mở app từ trạng thái tắt; đọc một lần lúc khởi động.
+  Future<PushOpen?> initialOpen();
 }
 
 /// Chưa gắn FCM (test): không có token, không có quyền.
@@ -45,6 +58,12 @@ class UnavailablePushClient implements PushClient {
 
   @override
   Future<PushAuthorization?> requestPermission() async => null;
+
+  @override
+  Stream<PushOpen> get opened => const Stream.empty();
+
+  @override
+  Future<PushOpen?> initialOpen() async => null;
 }
 
 /// notification-api §2.5.

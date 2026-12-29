@@ -48,6 +48,23 @@ class FirebasePushClient implements PushClient {
   Future<PushAuthorization?> requestPermission() =>
       _run((messaging) async => _authorization((await messaging.requestPermission()).authorizationStatus));
 
+  @override
+  Stream<PushOpen> get opened => _messaging == null
+      ? const Stream.empty()
+      : FirebaseMessaging.onMessageOpenedApp.map((message) => openFrom(message.data));
+
+  @override
+  Future<PushOpen?> initialOpen() => _run((messaging) async {
+    final message = await messaging.getInitialMessage();
+    return message == null ? null : openFrom(message.data);
+  });
+
+  /// Phần `data` của đẩy (notification-api §3.6): app chỉ lấy `notificationId`.
+  static PushOpen openFrom(Map<String, dynamic> data) {
+    final id = data['notificationId'];
+    return PushOpen(notificationId: id is String && id.isNotEmpty ? id : null);
+  }
+
   static PushAuthorization _authorization(AuthorizationStatus status) => switch (status) {
     AuthorizationStatus.authorized => PushAuthorization.authorized,
     AuthorizationStatus.provisional => PushAuthorization.provisional,
