@@ -23,9 +23,6 @@ const _placePhotoHeight = 116.0;
 const _tripWidth = 232.0;
 const _tripPhotoHeight = 116.0;
 
-/// Ảnh địa điểm phải ghi công ở trang chi tiết (`place-api.md` §3.7). Phần đó ở TASK-138: vào `main` rồi mới bật.
-const _photoCredited = false;
-
 /// Giữ chỗ khi dải đang tải, để phần dưới không nhảy.
 const _pendingHeight = 240.0;
 
@@ -225,7 +222,7 @@ class _PlaceCard extends StatelessWidget {
                     _Photo(
                       width: _placeWidth,
                       height: _placePhotoHeight,
-                      child: _placePhoto(context, _photoCredited ? suggestion.photoUrl : null, place.type),
+                      child: _placePhoto(context, suggestion.photoUrl, place.type),
                     ),
                     const SizedBox(height: AppSpace.s2),
                     Text(place.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.titleMd),
@@ -285,6 +282,7 @@ class _PlaceCard extends StatelessWidget {
     );
   }
 
+  /// Tác giả, giấy phép của ảnh hiện ở trang chi tiết (`place-api.md` §3.7).
   static Widget _placePhoto(BuildContext context, Uri? url, ActivityKind type) {
     final fallback = Center(
       child: Icon(
@@ -299,6 +297,7 @@ class _PlaceCard extends StatelessWidget {
       fit: BoxFit.cover,
       cacheWidth: (_placeWidth * MediaQuery.devicePixelRatioOf(context)).round(),
       excludeFromSemantics: true,
+      frameBuilder: (_, child, loaded, _) => loaded == null ? fallback : child,
       // Bắt buộc có: thiếu thì lỗi tải ảnh, có chứa URL ký, rơi vào nhật ký gỡ lỗi.
       errorBuilder: (_, _, _) => fallback,
     );

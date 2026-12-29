@@ -326,7 +326,7 @@ void main() {
     expect(find.byKey(const ValueKey('rd63-suggest-p-Nơi attraction')), findsOneWidget);
   });
 
-  _test('AC-3: chưa có chỗ ghi công ảnh (TASK-138) thì thẻ dùng khung biểu tượng', (tester) async {
+  _test('AC-3: nơi có ảnh thì thẻ tải ảnh đó; đang tải hoặc tải lỗi thì hiện khung biểu tượng', (tester) async {
     final places = _Places(
       around: [
         SuggestedPlace(
@@ -339,8 +339,10 @@ void main() {
     await tester.pumpWidget(_host(_screen, places: places));
     await tester.pumpAndSettle();
 
+    // Máy test không có mạng: ảnh luôn tải lỗi.
     final card = find.byKey(const ValueKey('rd63-suggest-p-Có ảnh')).first;
-    expect(find.descendant(of: card, matching: find.byType(Image)), findsNothing);
+    expect(find.descendant(of: card, matching: find.byType(Image)), findsOneWidget);
+    expect(tester.takeException(), isNull);
     expect(find.descendant(of: card, matching: find.byIcon(AppIcons.mapPin)), findsOneWidget);
   });
 

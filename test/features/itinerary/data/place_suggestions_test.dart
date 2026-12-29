@@ -114,17 +114,19 @@ void main() {
     expect(adapter.requests.single.uri.queryParameters['type'], 'attraction');
   });
 
-  test('AC-3: chỉ nhận ảnh https; ảnh thiếu hoặc sai dạng là không có ảnh, nơi vẫn còn', () async {
+  test('AC-3: chỉ nhận ảnh https có tác giả để ghi công; ảnh thiếu hoặc sai dạng là không có ảnh, nơi vẫn còn', () async {
     final (repo, _) = _repo([
-      _place('a', photo: {'url': 'https://cdn.example.com/a.jpg'}),
-      _place('b', photo: {'url': 'http://cdn.example.com/b.jpg'}),
+      _place('a', photo: {'url': 'https://cdn.example.com/a.jpg', 'author': 'Hiên'}),
+      _place('b', photo: {'url': 'http://cdn.example.com/b.jpg', 'author': 'Hiên'}),
       _place('c', photo: 'sai'),
       _place('d'),
+      _place('e', photo: {'url': 'https://cdn.example.com/e.jpg', 'author': ' '}),
+      _place('g', photo: {'url': 'https://cdn.example.com/g.jpg'}),
     ]);
 
     final places = (await repo.inDestination('d1', ActivityKind.dining) as Ok<List<SuggestedPlace>>).value;
 
-    expect([for (final p in places) p.photoUrl?.host], ['cdn.example.com', null, null, null]);
+    expect([for (final p in places) p.photoUrl?.host], ['cdn.example.com', null, null, null, null, null]);
   });
 
   group('chọn nguồn', () {

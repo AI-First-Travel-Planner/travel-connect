@@ -106,9 +106,10 @@ class ItineraryApi {
     }
   }
 
-  /// §3.7: chỉ nhận `https`; thiếu hoặc sai dạng là không có ảnh.
+  /// §3.7: chỉ nhận `https`; thiếu hoặc sai dạng là không có ảnh. Thiếu tác giả cũng bỏ, như RD-06 (TASK-138 §6.1):
+  /// ảnh không ghi công được thì không được hiện.
   static Uri? _photoUrl(Object? raw) {
-    if (raw case {'url': final String url}) {
+    if (raw case {'url': final String url, 'author': final String author} when author.trim().isNotEmpty) {
       final uri = Uri.tryParse(url);
       if (uri != null && uri.isScheme('https') && uri.host.isNotEmpty) return uri;
     }
