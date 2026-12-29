@@ -191,7 +191,7 @@ export const WAIT = [
   {"t":"collab","k":"domain","rd":"RD-13","f":"F-45, 46, 47","b":"B-11","iss":"","d":"Thành viên, mời, bình chọn, nhật ký."},
   {"t":"tour","k":"domain","rd":"RD-19","f":"F-36","b":"","iss":"","d":""},
   {"t":"ontrip","k":"domain","rd":"RD-66","f":"F-52, 53","b":"","iss":"","d":"Hôm nay trên đường, thời tiết."},
-  {"t":"chat, realtime","k":"domain","rd":"RD-03","f":"F-72, 73, 89","b":"B-27","iss":"","d":"Staging chưa có route trò chuyện; contract chat.md thiếu tìm, người để nhắn, lọc chưa đọc. Cần WebSocket (ADR-AP)."},
+  {"t":"chat, realtime","k":"domain","rd":"RD-03","f":"F-72, 73, 89","b":"B-27","iss":"#162","d":"Staging chưa có route trò chuyện; contract chat.md thiếu tìm, người để nhắn, lọc chưa đọc. Cần WebSocket (ADR-AP)."},
   {"t":"search","k":"domain","rd":"RD-04","f":"F-65","b":"","iss":"","d":""},
   {"t":"event","k":"domain","rd":"RD-25","f":"F-67","b":"","iss":"","d":""},
   {"t":"discover-map","k":"domain","rd":"RD-02","f":"F-66","b":"","iss":"","d":""},
