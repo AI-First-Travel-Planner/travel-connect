@@ -1,5 +1,6 @@
 // TASK-138 · TC-T138-9 → TC-T138-16, TC-T138-22, AC-T138-1 → 5: ảnh, ghi công ảnh ở RD-06 và ảnh bìa thẻ nơi gần.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -31,10 +32,11 @@ class _Response extends Mock implements HttpClientResponse {}
 
 class _Headers extends Mock implements HttpHeaders {}
 
-/// Trả PNG 1×1 với mã 200, hoặc mã lỗi [status].
-HttpClient _images({int status = 200}) {
+/// Trả PNG 1×1 với mã 200, hoặc mã lỗi [status]. [status] `null` thì phản hồi không bao giờ về.
+HttpClient _images({int? status = 200}) {
   final client = _Client();
   when(() => client.getUrl(any())).thenAnswer((_) async {
+    if (status == null) return Completer<HttpClientRequest>().future;
     final response = _Response();
     when(() => response.statusCode).thenReturn(status);
     when(() => response.contentLength).thenReturn(_png.length);
@@ -62,7 +64,7 @@ HttpClient _images({int status = 200}) {
 }
 
 /// Ca test có ảnh mạng giả; xoá đệm ảnh để ca trước không ảnh hưởng ca sau.
-void _testPhotos(String name, WidgetTesterCallback body, {int status = 200}) => testWidgets(name, (tester) async {
+void _testPhotos(String name, WidgetTesterCallback body, {int? status = 200}) => testWidgets(name, (tester) async {
   debugNetworkImageHttpClientProvider = () => _images(status: status);
   try {
     await body(tester);
@@ -150,7 +152,7 @@ void main() {
     expect(find.text('1/3'), findsOneWidget);
     expect(find.text('Ảnh: A · CC BY-SA 4.0'), findsOneWidget);
     expect(_photo('Ảnh 1 trên 3, Chùa Cầu'), findsOneWidget);
-    expect(_frameIcon(AppIcons.mapPin), findsNothing);
+    expect(_frameIcon(AppIcons.bank), findsNothing);
 
     await tester.fling(_frame, const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
@@ -207,12 +209,30 @@ void main() {
     expect(tester.takeException(), isNull);
   }, status: 403);
 
+  _testPhotos('TC-T138-12 (b) · AC-T138-4 · ảnh đang tải: khung theo loại ở trang và ở thẻ nơi gần', (tester) async {
+    await _pump(
+      tester,
+      place: placeInfo(kind: PlaceKind.dining, category: null),
+      photos: [placeImage('A')],
+      near: [nearby('a', 180, coverPhoto: placeImage('Bìa'))],
+    );
+
+    expect(imageCache.pendingImageCount, greaterThan(0), reason: 'ảnh phải còn đang tải');
+    expect(_frameIcon(AppIcons.forkKnife), findsOneWidget);
+    expect(find.descendant(of: _row('Nơi a').first, matching: find.byIcon(AppIcons.bank)), findsOneWidget);
+  }, status: null);
+
   _testPhotos('TC-T138-13 · AC-T138-3 · tấm Thông tin ảnh mở đúng trang giấy phép và ảnh gốc', (tester) async {
+    final semantics = tester.ensureSemantics();
     final links = FakeLinkOpener();
     await _pump(tester, photos: [placeImage('A', licenseUrl: _license, sourceUrl: _source)], links: links);
     final credit = find.text('Ảnh: A · CC BY-SA 4.0');
     expect(tester.getSize(_row('Ảnh: A · CC BY-SA 4.0')).height, greaterThanOrEqualTo(48));
     expect(find.descendant(of: _row('Ảnh: A · CC BY-SA 4.0'), matching: find.byIcon(AppIcons.caretRight)), findsOneWidget);
+    // Nút riêng cho trình đọc màn hình: khung đúng bằng dòng, không trùm lên ảnh.
+    final button = tester.getSemantics(credit);
+    expect(button.getSemanticsData().flagsCollection.isButton, isTrue);
+    expect(button.rect.size, tester.getSize(_row('Ảnh: A · CC BY-SA 4.0')));
 
     await tester.tap(credit);
     await tester.pumpAndSettle();
@@ -232,6 +252,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Thông tin ảnh'), findsNothing);
     expect(links.opened, [_license, _source]);
+    semantics.dispose();
   });
 
   _testPhotos('TC-T138-14 · ảnh đội tự chụp: dòng ghi công chỉ là chữ', (tester) async {
@@ -312,6 +333,25 @@ void main() {
     await tester.tap(credit);
     await tester.pumpAndSettle();
     expect(find.text('Thông tin ảnh'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  _testPhotos('TC-T138-22 (b) · chữ 130%, màn 360dp: mục Bản đồ, nhà cung cấp, thẻ nơi gần không tràn', (tester) async {
+    await _pump(
+      tester,
+      place: placeInfo(providerUrl: Uri.parse('https://booking.example.test/p1')),
+      introductionSourceUrl: Uri.parse('https://example.org/chua-cau'),
+      photos: [placeImage('A', licenseUrl: _license)],
+      near: [nearby('a', 180, coverPhoto: placeImage('Bìa'))],
+      size: const Size(360, 3000),
+      scale: 1.3,
+    );
+    await tester.tap(find.text('Bản đồ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chỉ đường'), findsOneWidget);
+    expect(find.text('Xem trên trang nhà cung cấp'), findsOneWidget);
+    expect(find.text('Nơi a'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

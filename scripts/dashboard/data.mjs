@@ -177,7 +177,7 @@ export const WAIT = [
   {"t":"Field note, budgetVnd, backup, kind của hoạt động","k":"field","rd":"RD-57","f":"F-25, 28","b":"B-13","iss":"#114","d":"Và route ghi các field này. Đổi giờ, ngày, xoá, cố định đã nối."},
   {"t":"categories[] chi tiết, khoảng cách quán ăn","k":"field","rd":"RD-64, 63","f":"F-33","b":"B-18","iss":"","d":"ESCALATION itinerary-api §3.8."},
   {"t":"Field avatar, route đổi ảnh đại diện","k":"field","rd":"RD-36","f":"F-68","b":"B-22","iss":"#141","d":"AC-KP-68.5."},
-  {"t":"Ảnh địa điểm","k":"field","rd":"RD-63","f":"F-24","b":"B-06","iss":"#117","d":"Chưa có thì hiện ô biểu tượng."},
+  {"t":"Ảnh địa điểm","k":"field","rd":"RD-63","f":"F-24","b":"B-06","iss":"#117","d":"Contract đã có field, RD-06 đã dùng; RD-63 chưa dùng, đang hiện ô biểu tượng."},
   {"t":"Góp ý, công tắc thông báo, lời mời, ghi nhớ La Cà, đóng góp địa điểm","k":"route","rd":"RD-39, 47, 42","f":"F-15, 38, 74","b":"B-19","iss":"","d":"Các dòng đang bị ẩn ở RD-39, RD-47."},
   {"t":"Lưu cuộc trò chuyện La Cà, nhận ảnh, bỏ hạn mức lượt","k":"field","rd":"RD-28","f":"F-37","b":"B-24","iss":"","d":"Chờ Sang duyệt handoff."},
   {"t":"Tối ưu: Gần hơn có đổi quán, Rẻ hơn, tiền đi lại nội thành","k":"field","rd":"RD-65, 64","f":"F-34","b":"B-25","iss":"","d":"Staging chỉ có less_travel_time. Chờ Sang duyệt handoff."},

@@ -182,6 +182,8 @@ class PlaceLinkRow extends StatelessWidget {
     );
     if (onTap == null) return MergeSemantics(child: row);
     return Semantics(
+      // Nút riêng: thiếu thì nhãn nhập vào nút trùm cả dải ảnh.
+      container: true,
       button: true,
       child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(AppRadius.sm), child: row),
     );
