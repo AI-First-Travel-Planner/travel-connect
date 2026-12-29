@@ -50,12 +50,12 @@ async function loadApiDocs() {
   }
 }
 
-function dartApiFiles(dir) {
+function dartFiles(dir, suffix) {
   const files = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) files.push(...dartApiFiles(p));
-    else if (e.name.endsWith('_api.dart')) files.push(p);
+    if (e.isDirectory()) files.push(...dartFiles(p, suffix));
+    else if (e.name.endsWith(suffix)) files.push(p);
   }
   return files;
 }
@@ -70,8 +70,9 @@ function git(...a) {
 
 const { doc, from } = await loadApiDocs();
 const staging = parseApiDocs(doc);
-const calls = dartApiFiles(path.join(root, 'lib')).flatMap((f) =>
-  scanDartApi(fs.readFileSync(f, 'utf8'), path.relative(root, f).replaceAll('\\', '/')),
+const callers = dartFiles(path.join(root, 'lib'), '_repository.dart').map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+const calls = dartFiles(path.join(root, 'lib'), '_api.dart').flatMap((f) =>
+  scanDartApi(fs.readFileSync(f, 'utf8'), path.relative(root, f).replaceAll('\\', '/'), callers),
 );
 const routes = mergeRoutes(staging, calls, ROUTE_USE);
 const checklist = fs.readFileSync(path.join(repo, 'docs/progress/CHECKLIST-TINH-NANG.md'), 'utf8');

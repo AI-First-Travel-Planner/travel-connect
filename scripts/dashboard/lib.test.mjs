@@ -62,6 +62,34 @@ class NotificationSettingsApi {
   assert.deepEqual(scanDartApi(src).map((c) => `${c.m} ${c.p}`), ['GET notification/settings', 'PATCH notification/settings']);
 });
 
+test('scanDartApi nhận hằng trỏ sang hằng khác', () => {
+  const src = `
+class SavedPaths {
+  static const _base = '/api/app/v1/community/me/saved';
+  static const list = _base;
+}
+class SavedApi {
+  Future list() => _client.getEnvelope(SavedPaths.list, query: {});
+}`;
+  assert.deepEqual(scanDartApi(src).map((c) => `${c.m} ${c.p}`), ['GET community/me/saved']);
+});
+
+test('scanDartApi lấy đường dẫn từ nơi gọi khi method nhận tham số `String path`', () => {
+  const src = `
+class SafetyPaths {
+  static const _base = '/api/app/v1/community';
+  static String hiddenPost(String postId) => '$_base/hidden-posts/\${Uri.encodeComponent(postId)}';
+  static String unused(String id) => '$_base/unused/\${Uri.encodeComponent(id)}';
+}
+class SafetyApi {
+  Future set(String path, bool on) =>
+      on ? _client.put<void>(path, parse: (_) {}) : _client.delete<void>(path, parse: (_) {});
+}`;
+  const callers = 'await _api.set(SafetyPaths.hiddenPost(id), on);';
+  assert.deepEqual(scanDartApi(src, '', callers).map((c) => `${c.m} ${c.p}`), ['PUT community/hidden-posts/{}', 'DELETE community/hidden-posts/{}']);
+  assert.deepEqual(scanDartApi(src), []);
+});
+
 test('mergeRoutes đánh dấu đã gọi, chưa gắn màn và route staging chưa có', () => {
   const staging = [
     { m: 'GET', p: 'trip/trips/{tripId}' },

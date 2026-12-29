@@ -24,15 +24,20 @@ export function parseApiDocs(doc) {
 
 // `static const name = '...';` và `static String name(...) => '...';` trong lớp Paths của từng file `*_api.dart`.
 const CONST_RE = /static\s+const\s+(\w+)\s*=\s*'([^']*)'\s*;/g;
+// Hằng trỏ sang hằng khác: `static const list = _base;`.
+const ALIAS_RE = /static\s+const\s+(\w+)\s*=\s*([A-Za-z_]\w*)\s*;/g;
 const FN_RE = /static\s+String\s+(\w+)\s*\([^)]*\)\s*=>\s*'([^']*)'\s*;/g;
 // Lời gọi `_client.get(...)`, `_client.getEnvelope(...)`, `_client.postWithoutIdempotency(...)`…; bắt đối số đầu.
 const CALL_RE = /_client\s*\.\s*(get|getEnvelope|post\w*|put|patch|delete)\s*(?:<[^>(]*>)?\s*\(\s*([A-Za-z_][\w.]*)/g;
+// Method nhận sẵn đường dẫn: `set(String path, bool on)`; đường dẫn thật nằm ở nơi gọi, thường là repository.
+const PATH_ARG_RE = /(\w+)\s*\(\s*String\s+path\b[^)]*\)/g;
 const LOCAL_RE = /final\s+(\w+)\s*=\s*([A-Za-z_][\w.]*)\s*(?:\(|;)/g;
 
 function templatesOf(src) {
   const t = new Map();
   for (const m of src.matchAll(CONST_RE)) t.set(m[1], m[2]);
   for (const m of src.matchAll(FN_RE)) t.set(m[1], m[2]);
+  for (const m of src.matchAll(ALIAS_RE)) if (t.has(m[2])) t.set(m[1], `$${m[2]}`);
   return t;
 }
 
@@ -55,19 +60,30 @@ function methodOf(call) {
 /**
  * Route app gọi trong một file `*_api.dart`: `[{m, p, file}]`, `p` đã bỏ tiền tố, tham số là `{}`.
  * Đối số đầu là hằng của lớp Paths (`FeedPaths.like`), hằng cùng lớp (`path`) hoặc biến cục bộ `final path = …`.
+ * Method nhận tham số `String path` thì tìm `.method(XxxPaths.name` trong `callers` (mã repository).
  */
-export function scanDartApi(src, file = '') {
+export function scanDartApi(src, file = '', callers = '') {
   const names = templatesOf(src);
   const locals = new Map([...src.matchAll(LOCAL_RE)].map((m) => [m[1], m[2]]));
   const out = [];
+  const add = (method, name) => {
+    if (!names.has(name)) return;
+    const full = resolveTemplate(names.get(name), names);
+    if (full.startsWith('/api/')) out.push({ m: methodOf(method), p: normPath(shortPath(full)), file });
+  };
+  const pathArgs = [...src.matchAll(PATH_ARG_RE)];
   for (const m of src.matchAll(CALL_RE)) {
     let id = m[2];
+    if (id === 'path' && !names.has(id) && !locals.has(id)) {
+      const owner = pathArgs.filter((a) => a.index < m.index).pop();
+      if (!owner) continue;
+      for (const c of callers.matchAll(new RegExp(`\\.${owner[1]}\\(\\s*(\\w+Paths)\\.(\\w+)`, 'g'))) {
+        if (new RegExp(`class\\s+${c[1]}\\b`).test(src)) add(m[1], c[2]);
+      }
+      continue;
+    }
     if (locals.has(id) && !names.has(id)) id = locals.get(id);
-    const name = id.split('.').pop();
-    if (!names.has(name)) continue;
-    const full = resolveTemplate(names.get(name), names);
-    if (!full.startsWith('/api/')) continue;
-    out.push({ m: methodOf(m[1]), p: normPath(shortPath(full)), file });
+    add(m[1], id.split('.').pop());
   }
   return out;
 }
