@@ -17,6 +17,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/push_device/domain/push_device.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
@@ -40,6 +41,7 @@ import 'package:travel_connect/features/profile/state/travel_profile_controller.
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
 import '../support/auth_mocks.dart';
+import '../support/fake_push_client.dart';
 
 const _a = 'a@example.com';
 const _b = 'b@example.com';
@@ -53,6 +55,9 @@ late LaunchStore _launch;
 late _Planner _planner;
 late _Itineraries _itineraries;
 late Future<Result<DateTime?>> Function() _delete;
+late FakePushClient _push;
+late FakePushDeviceRepository _devices;
+late List<String> _log;
 
 AuthAccount _account(String? email, {String? id}) => AuthAccount(
       id: id ?? 'acc-$email',
@@ -137,6 +142,7 @@ Future<void> _open(WidgetTester tester, {LaunchPersistence? persistence, Size? s
       itineraryRepositoryProvider.overrideWithValue(_itineraries),
       itinerarySaveRepositoryProvider.overrideWithValue(_itineraries),
       accountDeletionProvider.overrideWithValue(() => _delete()),
+      ...pushOverrides(client: _push, store: MemorySecureStore(), repository: _devices),
     ],
     retry: (_, _) => null,
     child: TravelConnectApp(
@@ -222,6 +228,9 @@ void main() {
     _planner = _Planner();
     _itineraries = _Itineraries();
     _delete = () => fail('không được gửi yêu cầu xoá tài khoản');
+    _log = [];
+    _push = FakePushClient(log: _log);
+    _devices = FakePushDeviceRepository(log: _log);
     when(() => _repo.fetchLegal()).thenAnswer((_) async => const Ok(testLegal));
     when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(_account(_a)));
     _stubRefresh(() async => Ok(_account(_a)));
@@ -750,6 +759,83 @@ void main() {
       await jobs.start(tripId: '01900000-0000-7000-8000-0000000b0002', appJob: _planning(_state(tester)));
       await tester.pumpAndSettle();
       expect(find.text(_jobReady), findsOneWidget);
+    });
+  });
+  group('TASK-153 · đăng ký máy nhận đẩy theo phiên', () {
+    testWidgets('mở app đã đăng nhập thì PUT một lần; trở lại app sau khi tắt quyền thì PUT lại', (tester) async {
+      await _open(tester);
+      expect(_log, ['PUT fcm-1']);
+
+      await _resume(tester);
+      await tester.pumpAndSettle();
+      expect(_log, ['PUT fcm-1']);
+
+      _push.status = PushAuthorization.denied;
+      await _resume(tester);
+      await tester.pumpAndSettle();
+      expect(_devices.puts, hasLength(2));
+      expect(_devices.puts.last.permission, PushPermission.unknown);
+    });
+
+    final removals = <String, Future<Result<void>> Function()>{
+      '200': () async => const Ok(null),
+      '404': () async => const Err(ApiFailure(code: 'NOTIFICATION_DEVICE_NOT_FOUND')),
+      'mất mạng': () async => const Err(OfflineFailure()),
+      'treo quá 5 giây': () => Completer<Result<void>>().future,
+    };
+    for (final MapEntry(key: name, value: answer) in removals.entries) {
+      testWidgets('TC-T153-8 · DELETE $name: gọi trước sign-out, xoá token, đăng xuất xong', (tester) async {
+        _devices.onUnregister = answer;
+        when(() => _repo.signOut()).thenAnswer((_) async {
+          _log.add('signOut');
+          return Ok(DateTime.utc(2026, 12, 25));
+        });
+        await _open(tester);
+        await _openSettings(tester);
+        await _signOut(tester);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+
+        expect(_log, ['PUT fcm-1', 'DELETE', 'deleteToken', 'signOut']);
+        expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+      });
+    }
+
+    testWidgets('TC-T153-14 · sign-out lỗi mạng, người dùng ở lại: PUT ngay với token mới', (tester) async {
+      when(() => _repo.signOut()).thenAnswer((_) async {
+        _log.add('signOut');
+        return const Err(OfflineFailure());
+      });
+      await _open(tester);
+      await _openSettings(tester);
+      await _signOut(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(_log, ['PUT fcm-1', 'DELETE', 'deleteToken', 'signOut', 'PUT fcm-2']);
+    });
+
+    testWidgets('TC-T153-10 · phiên hết hạn: xoá token, không DELETE', (tester) async {
+      when(() => _repo.closeLocalSession()).thenAnswer((_) async => const Ok(null));
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      await _resume(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AuthScreen), findsOneWidget);
+      expect(_log, ['PUT fcm-1', 'deleteToken']);
+    });
+
+    testWidgets('TC-T153-10 · xoá tài khoản: xoá token, không DELETE', (tester) async {
+      _delete = () async => Ok(DateTime.utc(2026, 12, 25));
+      await _open(tester);
+      await _openSettings(tester);
+      await _openDelete(tester);
+      await _confirmDelete(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+      expect(_log, ['PUT fcm-1', 'deleteToken']);
     });
   });
 }

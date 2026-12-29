@@ -10,6 +10,8 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/models/notice.dart';
 import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
+import 'package:travel_connect/core/shared/push_device/domain/push_device.dart';
+import 'package:travel_connect/core/shared/push_device/state/push_registration_controller.dart';
 import 'package:travel_connect/core/utils/format.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
@@ -18,17 +20,35 @@ import 'package:travel_connect/features/notifications/presentation/notifications
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
 import 'support/fake_notification_repository.dart';
+import 'support/fake_push_client.dart';
 import 'support/profile_scope.dart';
 
-/// Hộp thông báo máy chủ rỗng cho các ca có từ trước TASK-149.
-Widget _emptyInbox(Widget child) => ProviderScope(
-  overrides: [notificationRepositoryProvider.overrideWithValue(FakeNotificationRepository())],
+/// Hộp thông báo máy chủ rỗng cho các ca có từ trước TASK-149; quyền thông báo và đăng ký máy giả (TASK-153).
+Widget _emptyInbox(Widget child, _Push push) => ProviderScope(
+  overrides: [
+    notificationRepositoryProvider.overrideWithValue(FakeNotificationRepository()),
+    ...pushOverrides(client: push.client, store: push.store, repository: push.repository),
+  ],
   child: child,
 );
 
-class _Host extends StatefulWidget {
-  const _Host({required this.store, required this.state, this.home});
+/// Ba bản giả của đăng ký máy, giữ nguyên qua các lần dựng lại `_Host`.
+class _Push {
+  _Push([FakePushClient? client]) : client = client ?? FakePushClient();
 
+  final FakePushClient client;
+  final store = MemorySecureStore();
+  final repository = FakePushDeviceRepository();
+}
+
+/// Quyền chưa hỏi trên Android: hệ điều hành báo không được phép, hộp xin quyền trả [answer].
+_Push _unasked({PushAuthorization answer = PushAuthorization.authorized}) =>
+    _Push(FakePushClient(status: PushAuthorization.denied, requestResult: answer));
+
+class _Host extends StatefulWidget {
+  const _Host({required this.store, required this.state, required this.push, this.home});
+
+  final _Push push;
   final LaunchStore store;
   final AppState state;
   final Widget? home;
@@ -53,7 +73,7 @@ class _HostState extends State<_Host> {
           home: widget.home ?? const NotificationsScreen(),
         ),
       ),
-    ));
+    ), widget.push);
   }
 }
 
@@ -64,7 +84,9 @@ void _test(
   LaunchStore? store,
   Widget? home,
   bool dark = false,
+  _Push? push,
 }) {
+  final fakes = push ?? _Push();
   testWidgets(description, (tester) async {
     tester.view.physicalSize = const Size(1200, 4200);
     tester.view.devicePixelRatio = 3;
@@ -74,10 +96,18 @@ void _test(
     final launch = store ?? LaunchStore(notificationsOn: true);
     launch.darkMode = dark;
     AppColors.apply(dark ? Brightness.dark : Brightness.light);
-    await tester.pumpWidget(_Host(store: launch, state: appState, home: home));
+    await tester.pumpWidget(_Host(store: launch, state: appState, push: fakes, home: home));
     await tester.pumpAndSettle();
     await body(tester, appState, launch);
   });
+}
+
+/// Như sau khi đăng nhập: app đã đăng ký máy nên lần xin quyền gửi được `PUT`.
+Future<void> _register(WidgetTester tester) async {
+  await ProviderScope.containerOf(tester.element(find.byType(NotificationsScreen)))
+      .read(pushRegistrationControllerProvider.notifier)
+      .activate();
+  await tester.pumpAndSettle();
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
@@ -215,31 +245,58 @@ void main() {
     expect(find.text(L10n.noticePermissionTitle), findsOneWidget);
     expect(find.text(L10n.noticePermissionBody), findsOneWidget);
     expect(find.text(L10n.noticePermissionTurnOn), findsOneWidget);
-  }, store: LaunchStore(notificationsOn: false));
+  }, store: LaunchStore(notificationsOn: false), push: _unasked());
 
   _test('e: đã bật thông báo thì không còn thẻ xin quyền', (tester, _, _) async {
     expect(find.text(L10n.noticePermissionTitle), findsNothing);
   });
 
-  _test('f: xin quyền chỉ hỏi khi bấm bật, cho phép thì lưu và ẩn thẻ', (tester, _, store) async {
-    expect(find.text(L10n.noticePermissionAsk), findsNothing);
-    await _tap(tester, find.text(L10n.noticePermissionTurnOn));
-    expect(find.text(L10n.noticePermissionAsk), findsOneWidget);
-    expect(find.text(L10n.noticePermissionAllow), findsOneWidget);
-    expect(find.text(L10n.noticePermissionDeny), findsOneWidget);
-    await _tap(tester, find.text(L10n.noticePermissionAllow));
-    expect(store.notificationsOn, isTrue);
-    expect(find.text(L10n.noticePermissionTitle), findsNothing);
-    expect(find.text(L10n.noticePermissionOnToast), findsOneWidget);
-  }, store: LaunchStore(notificationsOn: false));
-
-  _test('f: không cho phép thì giữ tắt và vẫn hiện thẻ', (tester, _, store) async {
-    await _tap(tester, find.text(L10n.noticePermissionTurnOn));
-    await _tap(tester, find.text(L10n.noticePermissionDeny));
-    expect(store.notificationsOn, isFalse);
+  _test('e: thẻ đi theo quyền thật, không theo cờ đã lưu', (tester, _, store) async {
     expect(find.text(L10n.noticePermissionTitle), findsOneWidget);
-    expect(find.text(L10n.noticePermissionOffToast), findsOneWidget);
-  }, store: LaunchStore(notificationsOn: false));
+    expect(store.notificationsOn, isFalse);
+  }, store: LaunchStore(notificationsOn: true), push: _unasked());
+
+  {
+    final push = _unasked();
+    _test('f: xin quyền chỉ hỏi khi bấm bật, cho phép thì lưu và ẩn thẻ', (tester, _, store) async {
+      await _register(tester);
+      expect(push.client.requestCalls, 0);
+      await _tap(tester, find.text(L10n.noticePermissionTurnOn));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(push.client.requestCalls, 1);
+      expect(store.notificationsOn, isTrue);
+      expect(find.text(L10n.noticePermissionTitle), findsNothing);
+      expect(find.text(L10n.noticePermissionOnToast), findsOneWidget);
+      expect(push.repository.puts.map((p) => p.permission), [PushPermission.unknown, PushPermission.granted]);
+    }, store: LaunchStore(notificationsOn: false), push: push);
+  }
+
+  {
+    final push = _unasked(answer: PushAuthorization.denied);
+    _test('f: không cho phép thì giữ tắt và vẫn hiện thẻ', (tester, _, store) async {
+      await _register(tester);
+      await _tap(tester, find.text(L10n.noticePermissionTurnOn));
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(store.notificationsOn, isFalse);
+      expect(find.text(L10n.noticePermissionTitle), findsOneWidget);
+      expect(find.text(L10n.noticePermissionOffToast), findsOneWidget);
+      expect(push.repository.puts.last.permission, PushPermission.denied);
+    }, store: LaunchStore(notificationsOn: false), push: push);
+  }
+
+  {
+    final push = _unasked();
+    _test('f: trở lại app sau khi đổi quyền ở Cài đặt Android thì thẻ đổi theo', (tester, _, store) async {
+      expect(find.text(L10n.noticePermissionTitle), findsOneWidget);
+      push.client.status = PushAuthorization.authorized;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.noticePermissionTitle), findsNothing);
+      expect(store.notificationsOn, isTrue);
+      expect(push.client.requestCalls, 0);
+    }, store: LaunchStore(notificationsOn: false), push: push);
+  }
 
   _test('g: nhắc lịch màn khoá hiện hoạt động kế tiếp, 30 phút trước giờ bắt đầu', (tester, state, _) async {
     final today = DateTime.now();
@@ -256,7 +313,7 @@ void main() {
         Stop(id: 2, name: 'Chợ Hàn', time: minutes + 120, length: 30, kind: StopKind.eat, address: 'Trần Phú'),
       ],
     ));
-    await tester.pumpWidget(_Host(store: LaunchStore(notificationsOn: true), state: state, home: LockReminderScreen(trip: trip)));
+    await tester.pumpWidget(_Host(store: LaunchStore(notificationsOn: true), state: state, push: _Push(), home: LockReminderScreen(trip: trip)));
     await tester.pumpAndSettle();
     expect(find.text(L10n.noticeLockTitle), findsOneWidget);
     expect(find.textContaining('30 phút nữa:'), findsWidgets);
@@ -266,7 +323,7 @@ void main() {
   });
 
   _test('g: chưa có chuyến thì màn khoá hiện trạng thái chờ', (tester, _, _) async {
-    await tester.pumpWidget(_Host(store: LaunchStore(), state: AppState(seedNotices: true), home: const LockReminderScreen()));
+    await tester.pumpWidget(_Host(store: LaunchStore(), state: AppState(seedNotices: true), push: _Push(), home: const LockReminderScreen()));
     await tester.pumpAndSettle();
     expect(find.text(L10n.noticeLockEmpty), findsOneWidget);
   });
