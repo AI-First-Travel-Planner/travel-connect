@@ -232,6 +232,30 @@ void main() {
     });
   }
 
+  _test('TC-T160-4: từ chối hẳn, rời màn rồi bấm Mở Cài đặt thì vẫn mở, không lỗi', (tester, _, _) async {
+    final location = _location(tester)
+      ..requestAccess = LocationAccess.deniedForever
+      ..opensAppSettings = false;
+    await _openPrivacy(tester);
+    await _tap(tester, find.text(L10n.privacyLocation));
+    await _tap(tester, find.text(L10n.privacyLocationAllow));
+    await _tap(tester, find.byIcon(Icons.arrow_back));
+    expect(find.byType(PrivacyScreen), findsNothing);
+    await _tap(tester, find.text(openSettings));
+    expect(location.settingsOpened, 1);
+    expect(tester.takeException(), isNull);
+  }, home: const _Opener());
+
+  _test('TC-T160-4: snackbar có nút Mở Cài đặt tự đóng', (tester, _, _) async {
+    _location(tester).requestAccess = LocationAccess.deniedForever;
+    await _tap(tester, find.text(L10n.privacyLocation));
+    await _tap(tester, find.text(L10n.privacyLocationAllow));
+    expect(find.text(openSettings), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(openSettings), findsNothing);
+  });
+
   _test('TC-T160-4: bấm Cho phép vị trí hai lần khi chưa có trả lời thì chỉ hỏi một lần', (tester, _, _) async {
     final location = _location(tester)..requestGate = Completer<void>();
     await _tap(tester, find.text(L10n.privacyLocation));
