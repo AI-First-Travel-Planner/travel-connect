@@ -123,7 +123,7 @@
 ## 8. Ngoài app Android này (Admin web, Backend, hạ tầng)
 
 - F-80 Xử lý báo cáo · F-81 Khoá, mở khoá tài khoản · F-82 Duyệt đóng góp địa điểm · F-83 Nhập danh mục tour, sự kiện · F-85 Xem góp ý · F-86 Nhật ký quản trị
-- F-87 Xử lý ảnh tải lên (lõi phía app: TASK-151) · F-88 Danh mục điểm đến nạp dần · F-89 Đồng bộ WebSocket (phía app chờ ADR-AP) · F-90 Bộ lập lịch nhắc và thông báo đẩy
+- F-87 Xử lý ảnh tải lên (lõi phía app: TASK-151 đã code, chưa màn nào dùng) · F-88 Danh mục điểm đến nạp dần · F-89 Đồng bộ WebSocket (phía app chờ ADR-AP) · F-90 Bộ lập lịch nhắc và thông báo đẩy
 
 ## 9. Màn hình theo danh mục 41 màn (`spikes/design/DANH-MUC.md`)
 

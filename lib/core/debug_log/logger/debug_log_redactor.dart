@@ -54,6 +54,8 @@ class DebugLogRedactor {
     // URL ảnh ký mang quyền đọc ảnh (ADR-E11 mục 5, TASK-146). Liên kết công khai như sourceUrl không khớp nên vẫn giữ.
     'url',
     'thumburl',
+    // `upload.fields`: tham số ký tải ảnh lên kho, bí mật ngắn hạn (media-api §2.1, TASK-151).
+    'fields',
     // Link chia sẻ chuyến `{WEB_BASE_URL}/s/{linkToken}` mang quyền xem chuyến (community-api §3.3, BUG-032).
     'linkurl',
     // Lời kể của chủ chuyến trên bài Khám phá (community-api §3.3, TASK-049 AC-15).
