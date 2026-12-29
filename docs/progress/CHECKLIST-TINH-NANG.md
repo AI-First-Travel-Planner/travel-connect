@@ -90,7 +90,7 @@
 - [ ] **F-65** Tìm tổng hợp · Should · TASK-125 đã code: UI trên dữ liệu mẫu ở dev và staging, prod mở màn chờ; staging chưa có route tìm
 - [ ] **F-66** Bản đồ khám phá 7 lớp · Could · ba lớp Đề xuất, Tham quan, Ăn uống đã code (TASK-133); còn TASK-134, 164, 165
 - [ ] **F-67** Sự kiện · Could · RD-25 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
-- [x] **F-68** Trang cá nhân · Should · TASK-016, 027 · đổi ảnh đại diện chờ backend (B-22)
+- [x] **F-68** Trang cá nhân · Should · TASK-016, 027 · đổi ảnh đại diện chờ backend (B-22); công tắc Hồ sơ công khai ở TASK-167 (chưa code)
 - [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện TASK-092; theo dõi ở RD-08 đã nối staging (TASK-111); danh sách theo dõi (RD-36) chưa có phiếu
 - [ ] **F-70** Trang người khác · Should · Giao diện TASK-092; hồ sơ, chuyến đã nối staging (TASK-111), thẻ Check-in ẩn tới khi staging có; chuyến đi cùng, thành phố đã tới, mời chờ backend
 - [ ] **F-71** Ẩn, chặn, báo cáo · Should · Đã đọc danh sách người đã chặn (TASK-101); ẩn bài, ẩn người, chặn, báo cáo nối ở TASK-112 (chưa code)
@@ -185,7 +185,7 @@
 | RD-70 | Hướng dẫn lần đầu | [x] | Không cần | Cờ đã xem lưu trên máy |
 | RD-71 | Đăng ký, đăng nhập | [x] | Đủ | Firebase + backend, Google, khoá 15 phút (TASK-011) |
 | RD-72 | Xác minh email, đặt lại mật khẩu | [x] | Đủ | TASK-012, 018 |
-| RD-36 | Trang cá nhân | [x] | Đủ | TASK-016; đổi ảnh đại diện chờ backend (B-22) |
+| RD-36 | Trang cá nhân | [x] | Đủ | TASK-016; đổi ảnh đại diện chờ backend (B-22); công tắc Hồ sơ công khai ở TASK-167 (chưa code) |
 | RD-73 | Hồ sơ du lịch | [x] | Đủ | TASK-014 |
 | RD-05 | Thông báo | [x] | Mẫu | Hiện thông báo mẫu, contract chưa có phần hộp thông báo |
 | RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; góp ý, ghi nhớ La Cà, tải chuyến offline chưa (B-19) |
