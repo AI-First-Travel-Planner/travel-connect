@@ -9,6 +9,7 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/profile/domain/blocked_person.dart';
@@ -62,6 +63,64 @@ Future<void> _pump(
 Finder _unblock(int i) => find.widgetWithText(AppButton, L10n.privacyUnblock).at(i);
 
 void main() {
+  group('BUG-039 · rời màn lúc đang bỏ chặn', () {
+    late FakeBlockedPeopleRepository repo;
+    setUp(() => repo = FakeBlockedPeopleRepository([_nam]));
+
+    NavigatorState navigator(WidgetTester tester) => tester.state<NavigatorState>(find.byType(Navigator));
+
+    Future<void> leave(WidgetTester tester) async {
+      repo.unblockGate = Completer();
+      await _pump(tester, repo);
+      await tester.tap(_unblock(0));
+      await tester.pump();
+      navigator(tester).pop();
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> finish(WidgetTester tester) async {
+      repo.unblockGate!.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('hỏng thì vẫn báo ở màn đang xem', (tester) async {
+      repo.unblockFailure = const ApiFailure(code: 'TEST_REFUSED', messageVi: 'Máy chủ từ chối.');
+      await leave(tester);
+      await finish(tester);
+      expect(find.text('Máy chủ từ chối.'), findsOneWidget);
+    });
+
+    testWidgets('màn đang xem có messenger riêng thì báo trong màn đó', (tester) async {
+      repo.unblockFailure = const OfflineFailure();
+      await leave(tester);
+      unawaited(navigator(tester).push(MaterialPageRoute<void>(
+        builder: (_) => const ScaffoldMessenger(key: Key('riêng'), child: Scaffold(body: Text('bài'))),
+      )));
+      await tester.pumpAndSettle();
+      await finish(tester);
+      expect(
+        find.descendant(of: find.byKey(const Key('riêng')), matching: find.text(_vi.stateOfflineMessage)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('xong thì không báo thêm', (tester) async {
+      await leave(tester);
+      await finish(tester);
+      expect(repo.people, isEmpty);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('hết phiên rồi mới hỏng thì không báo gì', (tester) async {
+      repo.unblockFailure = const OfflineFailure();
+      await leave(tester);
+      ProviderScope.containerOf(tester.element(find.text('mở'))).invalidate(communitySessionProvider);
+      await finish(tester);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+  });
+
   testWidgets('TC-01 · hiện người đã chặn theo thứ tự máy chủ, có câu ghi chú', (tester) async {
     await _pump(tester, FakeBlockedPeopleRepository([_nam, _lan]));
 
