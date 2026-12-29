@@ -1,5 +1,7 @@
 // RD-63 dải gợi ý, hàng nút dưới các ngày, thanh trên giữ ảnh bìa (journal 2026-12-29-rd-63-dai-goi-y).
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +31,7 @@ import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dar
 import 'package:travel_connect/features/itinerary/presentation/itinerary_plan_days.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary/state/itinerary_optimize_controller.dart';
+import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
 
 import '../../../support/fake_community_navigator.dart';
 
@@ -106,20 +109,37 @@ class _Repo implements ItineraryRepository, ItinerarySaveRepository, PlaceSearch
   final Failure? saveFailure;
   final saved = <ItinerarySaveDraft>[];
 
-  /// Trả lại đúng lịch cũ, tăng `version`: màn chỉ cần biết đã lưu.
+  /// Có thì lần lưu chờ tới khi xong.
+  Completer<void>? gate;
+
+  /// Có thì lần đọc lại (từ lần thứ hai) chờ tới khi xong.
+  Completer<void>? reloadGate;
+  var _loads = 0;
+
+  /// Lịch máy chủ trả sau khi lưu; vắng thì trả đúng lịch cũ, chỉ tăng `version`.
+  List<ItineraryDay>? daysAfter;
+
+  /// Kết quả tìm ở RD-18.
+  List<ActivityPlace> found = const [];
+
   @override
   Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) async {
     saved.add(draft);
+    await gate?.future;
     if (saveFailure case final failure?) return Err(failure);
     final base = itinerary ?? _itinerary();
-    return Ok(Itinerary(tripId: base.tripId, version: draft.version + 1, days: base.days));
+    return Ok(Itinerary(tripId: base.tripId, version: draft.version + 1, days: daysAfter ?? base.days));
   }
 
   @override
-  Future<Result<Itinerary>> load(String tripId) async => Ok(itinerary ?? _itinerary());
+  Future<Result<Itinerary>> load(String tripId) async {
+    if (_loads++ > 0) await reloadGate?.future;
+    return Ok(itinerary ?? _itinerary());
+  }
+
   @override
   Future<Result<List<ActivityPlace>>> search(String destinationId, {ActivityKind? type, String? q}) async =>
-      const Ok([]);
+      Ok(found);
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -201,7 +221,7 @@ Widget _host(
     itineraryRepositoryProvider.overrideWithValue(repo ?? _Repo(itinerary)),
     itineraryClockProvider.overrideWithValue(() => _d1),
     itinerarySaveRepositoryProvider.overrideWithValue(repo ?? _Repo()),
-    placeSearchRepositoryProvider.overrideWithValue(_Repo()),
+    placeSearchRepositoryProvider.overrideWithValue(repo ?? _Repo()),
     placeSuggestionRepositoryProvider.overrideWithValue(places),
     feedRepositoryProvider.overrideWithValue(feed ?? _Feed(const Ok([]))),
     communityNavigatorProvider.overrideWithValue(navigator ?? FakeCommunityNavigator()),
@@ -455,6 +475,158 @@ void main() {
     await tester.pumpAndSettle();
     expect(mealsOf(repo.saved.single), [['lunch', ['p-Quán dự phòng'], ['p-Quán trưa']]]);
     expect(find.text(_vi.suggestReplaced('Quán trưa', 'Quán dự phòng')), findsOneWidget);
+  });
+
+  StayChoice meal(String name, DiningMeal meal, {bool on = false, bool shown = false}) =>
+      StayChoice(id: 'p-$name', name: name, meal: meal, isSelected: on, isUsedForCost: shown);
+
+  _test('AC-1: quán cà phê đang chọn thứ hai không gợi ý lại, kể cả khi đổi quán bữa trưa', (tester) async {
+    final places = _Places(
+      around: [
+        for (final name in ['Cà phê hai', 'Quán mới'])
+          SuggestedPlace(place: _place(name, type: ActivityKind.dining), distanceMeters: 300),
+      ],
+    );
+    final itinerary = _itinerary(
+      dining: [
+        ...lunch,
+        meal('Cà phê một', DiningMeal.cafe, on: true, shown: true),
+        meal('Cà phê hai', DiningMeal.cafe, on: true),
+      ],
+    );
+    await tester.pumpWidget(_host(_screen, places: places, itinerary: itinerary));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('rd63-suggest-p-Quán mới')), findsWidgets);
+    expect(find.byKey(const ValueKey('rd63-suggest-p-Cà phê hai')), findsNothing);
+
+    await tester.tap(find.text('Quán trưa'));
+    await tester.pumpAndSettle();
+    expect(inSheet(find.text('Quán mới')), findsOneWidget);
+    expect(inSheet(find.text('Cà phê hai')), findsNothing);
+  });
+
+  _test('AC-12: quán gợi ý của bữa đã là hoạt động trong lịch thì không đưa ra; không có quán gần thì không ghi "gần đây"', (
+    tester,
+  ) async {
+    final itinerary = _itinerary(dining: [...lunch, meal('Cầu Rồng', DiningMeal.lunch)]);
+    await tester.pumpWidget(_host(_screen, places: _Places(around: const []), itinerary: itinerary));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quán trưa'));
+    await tester.pumpAndSettle();
+
+    expect(inSheet(find.text('Quán dự phòng')), findsOneWidget);
+    expect(inSheet(find.text('Cầu Rồng')), findsNothing);
+    expect(inSheet(find.text('Nơi dining')), findsOneWidget);
+    expect(inSheet(find.text(_vi.suggestDiningAll)), findsOneWidget);
+    expect(inSheet(find.text(_vi.mealNearby)), findsNothing);
+  });
+
+  _test('RD-18: quán đang ghi ở một bữa cũng báo đã có trong ngày', (tester) async {
+    final repo = _Repo(_itinerary(dining: lunch))
+      ..found = [
+        _place('Quán trưa', type: ActivityKind.dining),
+        _place('Quán mới', type: ActivityKind.dining),
+      ];
+    await tester.pumpWidget(_host(_screen, places: _Places(), repo: repo));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(_vi.suggestSeeAll(_vi.suggestDiningTitle('Đà Nẵng'))));
+    await tester.pumpAndSettle();
+    expect(find.text('Quán mới'), findsOneWidget);
+    expect(find.text(_vi.placeAlreadyInDay(1)), findsOneWidget);
+  });
+
+  _test('Trình đọc màn hình: nút trong tấm đọc rõ nơi sẽ chọn, sẽ thay', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_host(_screen, places: _Places(), itinerary: _itinerary(dining: lunch)));
+    await tester.pumpAndSettle();
+    await tapCard(tester, 'Bún chả cá Hờn');
+    final button = find.bySemanticsLabel(_vi.suggestReplaceThis('Quán trưa'));
+    expect(button, findsOneWidget);
+    expect(tester.getSemantics(button), isSemantics(isButton: true, hasTapAction: true));
+    expect(find.bySemanticsLabel(_vi.suggestReplace), findsNothing);
+    handle.dispose();
+  });
+
+  _test('AC-13: đổi quán xong thì dòng thời gian ghi quán mới', (tester) async {
+    final repo = _Repo(_itinerary(dining: lunch))
+      ..daysAfter = _itinerary(
+        dining: [meal('Quán dự phòng', DiningMeal.lunch, on: true, shown: true), meal('Quán trưa', DiningMeal.lunch)],
+      ).days;
+    await tester.pumpWidget(_host(_screen, places: _Places(), repo: repo));
+    await tester.pumpAndSettle();
+    expect(find.text('Quán dự phòng'), findsNothing);
+    await tester.tap(find.text('Quán trưa'));
+    await tester.pumpAndSettle();
+    await tester.tap(inSheet(find.byTooltip(_vi.placeChooseThis('Quán dự phòng'))));
+    await tester.pumpAndSettle();
+    expect(find.text('Quán dự phòng'), findsOneWidget);
+    expect(find.text('Quán trưa'), findsNothing);
+  });
+
+  Future<void> chooseBackup(WidgetTester tester) async {
+    await tester.tap(find.text('Quán trưa'));
+    await tester.pumpAndSettle();
+    await tester.tap(inSheet(find.byTooltip(_vi.placeChooseThis('Quán dự phòng'))));
+    await tester.pumpAndSettle();
+  }
+
+  _test('AC-13: đang lưu thì báo; chọn thêm lúc đó thì nói đang lưu, không gửi chồng', (tester) async {
+    final repo = _Repo(_itinerary(dining: lunch))..gate = Completer();
+    await tester.pumpWidget(_host(_screen, places: _Places(), repo: repo));
+    await tester.pumpAndSettle();
+
+    await chooseBackup(tester);
+    expect(find.text(_vi.suggestSaving), findsOneWidget);
+    await chooseBackup(tester);
+    expect(repo.saved, hasLength(1));
+    expect(find.text(_vi.assistantProposalBusy), findsOneWidget);
+
+    repo.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(_vi.suggestSaving), findsNothing);
+    expect(find.text(_vi.suggestReplaced('Quán trưa', 'Quán dự phòng')), findsOneWidget);
+  });
+
+  _test('AC-13: lưu lỗi thì báo ngay, không chờ đọc lại lịch', (tester) async {
+    const failure = ApiFailure(code: 'ITINERARY_MEALS_INVALID', messageVi: 'Quán này không chọn được.');
+    final repo = _Repo(_itinerary(dining: lunch), failure)..reloadGate = Completer();
+    await tester.pumpWidget(_host(_screen, places: _Places(), repo: repo));
+    await tester.pumpAndSettle();
+    await chooseBackup(tester);
+    expect(find.text('Quán này không chọn được.'), findsOneWidget);
+    repo.reloadGate!.complete();
+    await tester.pumpAndSettle();
+  });
+
+  _test('AC-13: thay nơi tự nhập thì không mời Hoàn tác, vì máy chủ không nhận lại nơi đó', (tester) async {
+    final repo = _Repo();
+    await tester.pumpWidget(_host(_screen, places: _Places(), repo: repo));
+    await tester.pumpAndSettle();
+    await tapCard(tester, 'Bãi biển Mỹ Khê');
+    await tester.tap(inSheet(find.byTooltip(_vi.suggestReplaceThis('Nhà cô Ba'))));
+    await tester.pumpAndSettle();
+    expect(repo.saved.single.days.first.activities.last.placeId, 'p-Bãi biển Mỹ Khê');
+    expect(find.text(_vi.suggestReplaced('Nhà cô Ba', 'Bãi biển Mỹ Khê')), findsOneWidget);
+    expect(find.text(L10n.undo), findsNothing);
+  });
+
+  _test('AC-13: bữa đã đổi trong lúc tấm còn mở → báo chọn lại, không ghi', (tester) async {
+    final repo = _Repo(_itinerary(dining: lunch));
+    await tester.pumpWidget(_host(_screen, places: _Places(), repo: repo));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quán trưa'));
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(ItineraryScreen)), listen: false);
+    repo.daysAfter = _itinerary(dining: [meal('Quán khác', DiningMeal.lunch, on: true, shown: true)]).days;
+    await container
+        .read(savedItineraryProvider(_tripId).notifier)
+        .save(ItinerarySaveDraft.from(container.read(savedItineraryProvider(_tripId)).requireValue));
+    repo.saved.clear();
+    await tester.tap(inSheet(find.byTooltip(_vi.placeChooseThis('Bún chả cá Hờn'))));
+    await tester.pumpAndSettle();
+    expect(repo.saved, isEmpty);
+    expect(find.text(_vi.suggestStale), findsOneWidget);
   });
 
   _test('AC-13: lưu lỗi → báo, không có Hoàn tác; sửa ở máy khác thì mời tải lại', (tester) async {

@@ -862,6 +862,24 @@ void main() {
       expect(find.text(planned), findsNothing);
     });
 
+    _test('phương án chưa chọn: chạm dòng bữa ăn mở tấm chỉ xem', (tester) async {
+      await tester.pumpWidget(_host(Scaffold(
+        body: DayPlanView(
+          days: itineraryPlanDays(_itinerary([day([('09:00', '10:00', 'Nơi sáng')], dining: [meals[2]])])),
+          city: 'Đà Nẵng',
+          planName: '',
+          start: DateTime(2026, 12, 1),
+          people: 1,
+          saved: false,
+          serverBacked: true,
+        ),
+      )));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Quán tối 1'));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      _expectReadOnlySheet();
+    });
+
     _test('chuyến cục bộ không có dòng bữa ăn', (tester) async {
       await tester.pumpWidget(_host(Scaffold(
         body: DayPlanView(

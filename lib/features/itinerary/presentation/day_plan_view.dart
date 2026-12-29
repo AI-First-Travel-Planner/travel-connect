@@ -26,7 +26,7 @@ import '../../../core/widgets/place_image.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../map/presentation/trip_map_screen.dart';
 import '../../trip_export/presentation/export_sheet.dart';
-import '../domain/itinerary.dart' show ActivityKind, Itinerary, ItineraryDay, UnscheduledSuggestion;
+import '../domain/itinerary.dart' show ActivityKind, Itinerary, ItineraryDay, PlaceOrigin, UnscheduledSuggestion;
 import '../domain/itinerary_save.dart';
 import '../domain/itinerary_sheet_mapper.dart';
 import '../domain/place_suggestions.dart';
@@ -305,22 +305,35 @@ class DayPlanViewState extends State<DayPlanView> {
 
   /// Lưu lần thay rồi báo kèm Hoàn tác. Dựng thân trên lịch đang giữ lúc lưu, không phải lúc mở tấm.
   Future<void> _replace(SwapTarget target, {required ({String id, String name}) to}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    // Bỏ cả câu đang xếp hàng: "Đang lưu" còn chờ mà hiện sau kết quả thì sai.
+    void say(String message, {Duration duration = const Duration(seconds: 4)}) => messenger
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(message), duration: duration));
+
     final (itinerary, day) = _savedDay() ?? (null, null);
-    if (itinerary == null || day == null) return;
+    final activity = target.activityId == null ? null : itinerary?.find(target.activityId!)?.activity;
+    // Lịch có thể đã đọc lại trong lúc tấm còn mở.
+    final now = target.activityId != null
+        ? activity?.place.id
+        : [for (final c in day?.diningOptions ?? const <StayChoice>[]) if (c.meal == target.meal) c].shown.firstOrNull?.id;
+    if (itinerary == null || day == null || now != target.placeId) return say(l10n.suggestStale);
+
     var draft = ItinerarySaveDraft.from(itinerary);
-    var before = draft;
+    ItinerarySaveDraft? before = draft;
     if (target.meal case final meal?) {
       final meals = swapMeal(day, meal, from: target.placeId, to: to.id);
       draft = draft.withMeals(day.date, meals);
       before = before.withMeals(day.date, [for (final m in meals) mealLists(day, m.meal)]);
     } else {
-      if (itinerary.find(target.activityId!) == null) return;
       draft = draft.replacePlace(target.activityId!, to.id);
+      // Nơi tự nhập có thể không được máy chủ nhận lại qua `placeId`: không Hoàn tác, như khi xoá.
+      final origin = activity!.place.origin;
+      if (origin == PlaceOrigin.userManual || origin == PlaceOrigin.userPinned) before = null;
     }
     final tripId = widget.tripId!;
     final container = ProviderScope.containerOf(context, listen: false);
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = context.l10n;
     final editor = container.read(itineraryEditorProvider(tripId).notifier);
     void failed(Failure failure) => showUndoFailure(
       messenger,
@@ -328,7 +341,13 @@ class DayPlanViewState extends State<DayPlanView> {
       failure,
       reload: () => container.read(savedItineraryProvider(tripId).notifier).reload(),
     );
-    switch (await editor.replace(draft, before: before, activityId: target.activityId)) {
+    // Giữ tới khi có kết quả; hạn chờ của lần gửi ngắn hơn một phút.
+    say(l10n.suggestSaving, duration: const Duration(minutes: 1));
+    final result = await editor.replace(draft, before: before, activityId: target.activityId);
+    if (messenger.mounted) messenger.clearSnackBars();
+    switch (result) {
+      case null when messenger.mounted:
+        say(l10n.assistantProposalBusy);
       case Ok(value: final token) when messenger.mounted:
         showUndoSnack(
           messenger,

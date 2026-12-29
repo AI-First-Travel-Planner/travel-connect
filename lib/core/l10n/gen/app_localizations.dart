@@ -3508,12 +3508,6 @@ abstract class AppLocalizations {
   /// **'đã chia sẻ chuyến đi · {date}'**
   String suggestTripShared(String date);
 
-  /// RD-63 · Nhãn nút cộng trên thẻ gợi ý.
-  ///
-  /// In vi, this message translates to:
-  /// **'Thêm {place} vào ngày {day}'**
-  String suggestAddToDay(String place, int day);
-
   /// RD-63 · Nhãn nút mũi tên của dải.
   ///
   /// In vi, this message translates to:
@@ -3621,6 +3615,18 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã đổi {from} thành {to}'**
   String suggestReplaced(String from, String to);
+
+  /// RD-63 · Trong lúc gửi lần thay nơi, đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang lưu lịch trình…'**
+  String get suggestSaving;
+
+  /// RD-63 · Nơi định thay đã khác trong lúc tấm còn mở; không ghi gì.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch vừa thay đổi. Bạn chọn lại nhé.'**
+  String get suggestStale;
 
   /// RD-63 · Thay tên thành phố trong tiêu đề dải khi chưa biết.
   ///

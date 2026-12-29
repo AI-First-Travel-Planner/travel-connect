@@ -2078,11 +2078,6 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String suggestAddToDay(String place, int day) {
-    return 'Thêm $place vào ngày $day';
-  }
-
-  @override
   String suggestSeeAll(String title) {
     return 'Xem tất cả: $title';
   }
@@ -2145,6 +2140,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String suggestReplaced(String from, String to) {
     return 'Đã đổi $from thành $to';
   }
+
+  @override
+  String get suggestSaving => 'Đang lưu lịch trình…';
+
+  @override
+  String get suggestStale => 'Lịch vừa thay đổi. Bạn chọn lại nhé.';
 
   @override
   String get suggestThisPlace => 'nơi này';

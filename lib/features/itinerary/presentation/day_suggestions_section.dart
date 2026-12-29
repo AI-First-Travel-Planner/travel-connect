@@ -10,7 +10,6 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/state/community_providers.dart';
-import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/place_image.dart';
 import '../domain/itinerary.dart';
@@ -26,15 +25,6 @@ const _tripPhotoHeight = 116.0;
 
 /// Ảnh địa điểm phải ghi công ở trang chi tiết (`place-api.md` §3.7). Phần đó ở TASK-138: vào `main` rồi mới bật.
 const _photoCredited = false;
-
-/// Các nơi đã nằm trong lịch: nơi có giờ, và quán đang ghi trên dòng thời gian của mọi ngày.
-Set<String> plannedPlaceIds(Itinerary itinerary) => {
-  for (final day in itinerary.days) ...[
-    for (final a in day.activities) a.place.id,
-    for (final meal in [...DiningMeal.values, null])
-      for (final c in [for (final c in day.diningOptions) if (c.meal == meal) c].shown) c.id,
-  ],
-};
 
 /// Giữ chỗ khi dải đang tải, để phần dưới không nhảy.
 const _pendingHeight = 240.0;

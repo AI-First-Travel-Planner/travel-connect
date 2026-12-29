@@ -82,7 +82,7 @@ Future<SuggestionPick?> showSuggestionSheet(
 }
 
 /// Tấm đổi quán của [meal]: quán đang chọn, quán gợi ý khác của bữa, rồi quán gần quán đang chọn. [taken] là các nơi
-/// đã có trong lịch, không đưa vào nhóm gần đó.
+/// đã có trong lịch, không đưa ra nữa.
 Future<({String id, String name})?> showChangeMealSheet(
   BuildContext context, {
   required ItineraryDay day,
@@ -107,7 +107,11 @@ class _ChangeMeal extends ConsumerWidget {
     final l10n = context.l10n;
     final choices = [for (final c in day.diningOptions) if (c.meal == meal) c];
     final current = choices.shown.first;
-    final others = [for (final c in choices) if (c.id != current.id) c];
+    // Cà phê có hai quán đang chọn: quán thứ hai vẫn đưa ra để đổi chỗ.
+    final others = [
+      for (final c in choices)
+        if (c.id != current.id && (c.isSelected || c.isUsedForCost || !taken.contains(c.id))) c,
+    ];
     final around = ref.watch(
       placeSuggestionsProvider((destinationId: day.destinationId, anchorId: current.id, type: ActivityKind.dining)),
     );
@@ -117,8 +121,8 @@ class _ChangeMeal extends ConsumerWidget {
         if (!listed.contains(s.place.id) && s.place.destinationId == day.destinationId) s,
     ];
 
-    Widget row(String id, String name, Widget? facts, String? address) => _Row(
-      icon: _iconOf(meal, dining: true),
+    Widget row(String id, String name, Widget? facts, String? address, {required IconData icon}) => _Row(
+      icon: icon,
       name: name,
       facts: facts,
       detail: address ?? '',
@@ -149,8 +153,9 @@ class _ChangeMeal extends ConsumerWidget {
             c.name,
             _facts(l10n, rating: c.rating, count: c.ratingCount, priceVnd: c.priceVnd),
             c.address == null ? null : addressOf(c.address),
+            icon: _iconOf(meal, dining: true),
           ),
-        if (nearby.isNotEmpty) _heading(l10n.mealNearby),
+        if (nearby.isNotEmpty) _heading(around.value!.nearAnchor ? l10n.mealNearby : l10n.suggestDiningAll),
         for (final SuggestedPlace(:place, :distanceMeters) in nearby)
           row(
             place.id,
@@ -163,6 +168,7 @@ class _ChangeMeal extends ConsumerWidget {
               priceVnd: place.price.amountVnd,
             ),
             place.address == null ? null : addressOf(place.address),
+            icon: AppIcons.forkKnife,
           ),
         if (around.isLoading)
           const Padding(
@@ -342,9 +348,15 @@ class _Row extends StatelessWidget {
       ),
       if (action case final label?) ...[
         const SizedBox(width: AppSpace.s2),
-        Tooltip(
-          message: actionLabel ?? label,
-          child: AppButton(label: label, variant: AppButtonVariant.tonal, onPressed: onAction),
+        Semantics(
+          button: true,
+          label: actionLabel,
+          onTap: onAction,
+          excludeSemantics: true,
+          child: Tooltip(
+            message: actionLabel ?? label,
+            child: AppButton(label: label, variant: AppButtonVariant.tonal, onPressed: onAction),
+          ),
         ),
       ],
     ],

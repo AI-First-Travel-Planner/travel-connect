@@ -323,7 +323,7 @@ ProposalMeal mealLists(ItineraryDay day, ProposalMealKind kind) {
 }
 
 /// Các bữa phải gửi khi thay quán [from] của [meal] bằng [to]: [from] thành quán dự phòng (mỗi bữa máy chủ giữ một
-/// quán dự phòng). [to] đang dự phòng ở bữa khác thì bỏ khỏi bữa đó, vì máy chủ không nhận một quán ở hai bữa (§2.8).
+/// quán dự phòng). [to] đang có ở bữa khác thì bỏ khỏi bữa đó, vì máy chủ không nhận một quán ở hai bữa (§2.8).
 List<ProposalMeal> swapMeal(ItineraryDay day, DiningMeal meal, {required String from, required String to}) => [
   for (final kind in ProposalMealKind.values)
     if (mealLists(day, kind) case ProposalMeal(selectedPlaceIds: final selected, alternativePlaceIds: final others))
@@ -336,10 +336,13 @@ List<ProposalMeal> swapMeal(ItineraryDay day, DiningMeal meal, {required String 
               : [to],
           alternativePlaceIds: selected.contains(to) ? others : [from],
         )
-      else if (others.contains(to))
+      else if (selected.contains(to) || others.contains(to))
         ProposalMeal(
           meal: kind,
-          selectedPlaceIds: selected,
+          selectedPlaceIds: [
+            for (final id in selected)
+              if (id != to) id,
+          ],
           alternativePlaceIds: [
             for (final id in others)
               if (id != to) id,

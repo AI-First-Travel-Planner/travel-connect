@@ -51,6 +51,13 @@ void main() {
     ]);
   });
 
+  test('quán mới đang chọn ở bữa khác: cũng bỏ khỏi bữa đó', () {
+    expect(_swap([_c('a', DiningMeal.lunch, on: true), ...cafes], DiningMeal.lunch, 'a', 'c2'), [
+      ['lunch', ['c2'], ['a']],
+      ['cafe', ['c1'], ['c3']],
+    ]);
+  });
+
   test('bữa chưa đánh dấu quán đang chọn: quán mới là quán đang chọn', () {
     expect(_swap([_c('a', DiningMeal.lunch)], DiningMeal.lunch, 'a', 'x'), [['lunch', ['x'], ['a']]]);
   });

@@ -1295,8 +1295,6 @@
   "@suggestTripPeople": {"description": "RD-63 · Số người của chuyến công khai.", "placeholders": {"people": {"type": "int"}}},
   "suggestTripShared": "đã chia sẻ chuyến đi · {date}",
   "@suggestTripShared": {"description": "RD-63 · Dòng dưới tên người đăng.", "placeholders": {"date": {"type": "String"}}},
-  "suggestAddToDay": "Thêm {place} vào ngày {day}",
-  "@suggestAddToDay": {"description": "RD-63 · Nhãn nút cộng trên thẻ gợi ý.", "placeholders": {"place": {"type": "String"}, "day": {"type": "int"}}},
   "suggestSeeAll": "Xem tất cả: {title}",
   "@suggestSeeAll": {"description": "RD-63 · Nhãn nút mũi tên của dải.", "placeholders": {"title": {"type": "String"}}},
   "stayCafe": "Cà phê",
@@ -1333,6 +1331,10 @@
   "@suggestDetail": {"description": "RD-63 · Nút mở chi tiết nơi gợi ý."},
   "suggestReplaced": "Đã đổi {from} thành {to}",
   "@suggestReplaced": {"description": "RD-63 · Câu báo sau khi thay, kèm Hoàn tác.", "placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "suggestSaving": "Đang lưu lịch trình…",
+  "@suggestSaving": {"description": "RD-63 · Trong lúc gửi lần thay nơi, đổi quán."},
+  "suggestStale": "Lịch vừa thay đổi. Bạn chọn lại nhé.",
+  "@suggestStale": {"description": "RD-63 · Nơi định thay đã khác trong lúc tấm còn mở; không ghi gì."},
   "suggestThisPlace": "nơi này",
   "@suggestThisPlace": {"description": "RD-63 · Thay tên thành phố trong tiêu đề dải khi chưa biết."}
 }
