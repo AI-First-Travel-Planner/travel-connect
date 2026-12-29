@@ -13,7 +13,25 @@ class FakePushClient implements PushClient {
     this.status = PushAuthorization.authorized,
     this.requestResult,
     this.log,
+    this.launchOpen,
   });
+
+  /// Lần bấm thông báo đã mở app từ trạng thái tắt (TASK-154).
+  final PushOpen? launchOpen;
+  var initialCalls = 0;
+  final _opened = StreamController<PushOpen>.broadcast(sync: true);
+
+  /// Người dùng bấm một thông báo khi app đang ở nền.
+  void tap([String? notificationId]) => _opened.add(PushOpen(notificationId: notificationId));
+
+  @override
+  Stream<PushOpen> get opened => _opened.stream;
+
+  @override
+  Future<PushOpen?> initialOpen() async {
+    initialCalls++;
+    return launchOpen;
+  }
 
   String? currentToken;
   PushAuthorization? status;
