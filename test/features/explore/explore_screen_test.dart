@@ -600,12 +600,14 @@ void main() {
       _location.requestGate = Completer();
       await tester.tap(find.text('Tiếp tục'));
       await tester.pump();
-      await tap(tester, 'Để sau');
-      expect(find.text(sheetTitle), findsNothing);
-
+      await tester.tap(find.text('Để sau'));
+      await tester.pump();
+      // Quyền trả về lúc tấm còn đang trượt xuống.
+      expect(find.text(sheetTitle), findsOneWidget);
       _location.requestGate!.complete();
       await tester.pumpAndSettle();
 
+      expect(find.text(sheetTitle), findsNothing);
       expect(navigator.canPop(), isTrue);
       expect(find.text(notice), findsNothing);
     });
