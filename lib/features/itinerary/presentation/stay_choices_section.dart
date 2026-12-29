@@ -19,7 +19,7 @@ import 'timeline_row.dart';
 /// Dòng "Đêm" nối tiếp dòng thời gian của RD-63, rồi mục "Ăn uống trong ngày" cho quán không gắn bữa trưa, tối
 /// (TASK-096, journal 2026-12-29-rd-63-gop-quan-cho-o). Chỉ xem.
 class StayChoicesSection extends StatelessWidget {
-  const StayChoicesSection({super.key, required this.dining, required this.lodging, required this.city, this.nightLeg});
+  const StayChoicesSection({super.key, required this.dining, required this.lodging, required this.addressOf, this.nightLeg});
 
   /// Rỗng thì ẩn mục quán ăn.
   final List<StayChoice> dining;
@@ -27,8 +27,8 @@ class StayChoicesSection extends StatelessWidget {
   /// `null` thì không có dòng "Đêm"; rỗng thì ghi "chưa xác định".
   final List<StayChoice>? lodging;
 
-  /// Ghi thay địa chỉ còn thiếu.
-  final String city;
+  /// Địa chỉ trên thẻ, xem [cardAddress].
+  final String Function(String? address) addressOf;
 
   /// Chặng từ nơi cuối ngày về chỗ ở; `null` khi ngày chưa có dòng nào.
   final TimelineLeg? nightLeg;
@@ -37,7 +37,7 @@ class StayChoicesSection extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (lodging case final choices?) _NightRow(choices, city: city, leg: nightLeg),
+      if (lodging case final choices?) _NightRow(choices, addressOf: addressOf, leg: nightLeg),
       if (dining.isNotEmpty) _DiningCard(dining),
     ],
   );
@@ -86,7 +86,7 @@ class MealRow extends StatelessWidget {
     super.key,
     required this.meal,
     required this.choices,
-    required this.city,
+    required this.addressOf,
     required this.time,
     required this.leg,
   });
@@ -95,7 +95,7 @@ class MealRow extends StatelessWidget {
 
   /// Các quán của đúng một bữa, không rỗng.
   final List<StayChoice> choices;
-  final String city;
+  final String Function(String? address) addressOf;
   final int? time;
   final TimelineLeg? leg;
 
@@ -103,22 +103,27 @@ class MealRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final choice = choices.shown.first;
+    final mealName = meal == DiningMeal.lunch ? l10n.stayLunch : l10n.stayDinner;
     return MergeSemantics(
-      child: TimelineRow(
-        leg: leg,
-        label: switch (time) {
-          final minutes? => clock(minutes),
-          null => meal == DiningMeal.lunch ? l10n.stayLunch : l10n.stayDinner,
-        },
-        note: time == null ? null : l10n.stayMealPlanned,
-        child: Semantics(
-          button: true,
-          child: TimelineCard(
-            icon: AppIcons.forkKnife,
-            name: choice.name,
-            address: cardAddress(choice.address, city),
-            price: _price(l10n, choice),
-            onTap: () => _showChoices(context, title: l10n.stayDiningSheet, icon: AppIcons.forkKnife, choices: choices),
+      child: Semantics(
+        // Đã có giờ thì cột trái không còn tên bữa: trình đọc màn hình vẫn cần nghe.
+        label: time == null ? null : mealName,
+        child: TimelineRow(
+          leg: leg,
+          label: switch (time) {
+            final minutes? => clock(minutes),
+            null => mealName,
+          },
+          note: time == null ? null : l10n.stayMealPlanned,
+          child: Semantics(
+            button: true,
+            child: TimelineCard(
+              icon: AppIcons.forkKnife,
+              name: choice.name,
+              address: addressOf(choice.address),
+              price: _price(l10n, choice),
+              onTap: () => _showChoices(context, title: l10n.stayDiningSheet, icon: AppIcons.forkKnife, choices: choices),
+            ),
           ),
         ),
       ),
@@ -170,10 +175,10 @@ class _DiningCard extends StatelessWidget {
 }
 
 class _NightRow extends StatelessWidget {
-  const _NightRow(this.choices, {required this.city, required this.leg});
+  const _NightRow(this.choices, {required this.addressOf, required this.leg});
 
   final List<StayChoice> choices;
-  final String city;
+  final String Function(String? address) addressOf;
   final TimelineLeg? leg;
 
   @override
@@ -199,7 +204,7 @@ class _NightRow extends StatelessWidget {
                 child: TimelineCard(
                   icon: AppIcons.bed,
                   name: choice.name,
-                  address: cardAddress(choice.address, city),
+                  address: addressOf(choice.address),
                   price: _price(l10n, choice),
                   onTap: () => _showChoices(
                     context,

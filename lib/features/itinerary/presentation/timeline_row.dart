@@ -92,16 +92,17 @@ class TimelineRow extends StatelessWidget {
   }
 }
 
-/// Địa chỉ gọn cho thẻ: bỏ tên nước và tên thành phố của chuyến ở cuối vì ảnh bìa đã ghi. Thiếu thì ghi thành phố.
-String cardAddress(String? address, String city) {
+/// Địa chỉ gọn cho thẻ: bỏ tên nước và [coverCity] ở cuối vì ảnh bìa đã ghi. Thiếu thì ghi [dayCity], thành phố của
+/// ngày đó: chuyến nhiều điểm đến thì khác [coverCity].
+String cardAddress(String? address, {required String coverCity, required String dayCity}) {
   final parts = [
     for (final part in (address ?? '').split(','))
       if (part.trim() case final text when text.isNotEmpty) text,
   ];
-  while (parts.isNotEmpty && {'việt nam', 'vietnam', city.toLowerCase()}.contains(parts.last.toLowerCase())) {
+  while (parts.isNotEmpty && {'việt nam', 'vietnam', coverCity.toLowerCase()}.contains(parts.last.toLowerCase())) {
     parts.removeLast();
   }
-  return parts.isEmpty ? city : parts.join(', ');
+  return parts.isEmpty ? dayCity : parts.join(', ');
 }
 
 /// Thẻ của một nơi: ô biểu tượng theo loại; bên phải là tên, địa chỉ, giá thẳng một hàng.

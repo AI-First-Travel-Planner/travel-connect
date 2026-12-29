@@ -34,6 +34,7 @@ class ItineraryScreen extends StatefulWidget {
     : serverTripId = null,
       title = null,
       city = null,
+      cityNames = const {},
       localTrip = null;
 
   /// Chuyến trên máy chủ, mở từ RD-11.
@@ -41,17 +42,22 @@ class ItineraryScreen extends StatefulWidget {
     : trip = null,
       serverTripId = summary.id,
       title = summary.title,
-      city = _firstDestination(summary);
+      city = _firstDestination(summary),
+      cityNames = {for (final d in summary.destinations ?? const <TripDestinationRef>[]) d.destinationId: d.name};
 
   /// Chuyến trên máy chủ theo [tripId], vd ngay sau khi chọn phương án ở RD-62.
   const ItineraryScreen.server({super.key, required String tripId, this.title, this.city, this.localTrip})
     : trip = null,
-      serverTripId = tripId;
+      serverTripId = tripId,
+      cityNames = const {};
 
   final Trip? trip;
   final String? serverTripId;
   final String? title;
   final String? city;
+
+  /// Tên các điểm đến theo `destinationId`; rỗng khi nơi gọi chỉ biết [city].
+  final Map<String, String> cityNames;
 
   /// Bản chép trong phiên của chuyến trên máy chủ, do nơi gọi truyền vào. Màn không còn dùng: RD-31 đọc chuyến theo
   /// [serverTripId] nên "Thông tin chuyến" và "Quản lý chuyến đi" luôn hiện (Sang chốt 24/12, thay chốt ẩn 23/12).
@@ -73,7 +79,12 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
   Widget build(BuildContext context) {
     final serverTripId = widget.serverTripId;
     if (serverTripId != null) {
-      return _ServerItinerary(tripId: serverTripId, title: widget.title, city: widget.city);
+      return _ServerItinerary(
+        tripId: serverTripId,
+        title: widget.title,
+        city: widget.city,
+        cityNames: widget.cityNames,
+      );
     }
     // Theo dõi thay đổi lịch trình (lên lịch lại, sửa tay).
     final state = AppScope.of(context);
@@ -142,11 +153,12 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 
 /// RD-63 nhánh server (TASK-051 §4): đang tải, có lịch, chưa có lịch, lỗi, chuyến không còn, mất mạng.
 class _ServerItinerary extends ConsumerStatefulWidget {
-  const _ServerItinerary({required this.tripId, required this.title, required this.city});
+  const _ServerItinerary({required this.tripId, required this.title, required this.city, required this.cityNames});
 
   final String tripId;
   final String? title;
   final String? city;
+  final Map<String, String> cityNames;
 
   @override
   ConsumerState<_ServerItinerary> createState() => _ServerItineraryState();
@@ -187,6 +199,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
         body: DayPlanView(
           days: itineraryPlanDays(plan),
           city: city ?? context.l10n.notDetermined,
+          cityNames: widget.cityNames,
           title: title,
           planName: '',
           start: plan.days.first.date,

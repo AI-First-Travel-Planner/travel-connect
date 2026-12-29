@@ -52,6 +52,7 @@ class DayPlanView extends StatefulWidget {
     this.onTabs,
     this.tab = 'itinerary',
     this.tabBody,
+    this.cityNames = const {},
     this.coverKey,
     this.onChoose,
     this.choosing = false,
@@ -79,6 +80,9 @@ class DayPlanView extends StatefulWidget {
 
   /// Thân của tab khác Lịch trình: hiện dưới ảnh bìa và thanh tab, thay cho lịch. `null` thì hiện lịch.
   final Widget? tabBody;
+
+  /// Tên các điểm đến theo `destinationId`, cho ngày ở thành phố khác [city].
+  final Map<String, String> cityNames;
   final String? coverKey;
 
   /// Chọn lịch này / lên lịch lại từ màn đang xem phương án.
@@ -135,6 +139,13 @@ class DayPlanViewState extends State<DayPlanView> {
         listen: false,
       ).listen(itineraryNoticeProvider(widget.tripId!), (_, _) => _showNotice(), fireImmediately: true);
     });
+  }
+
+  @override
+  void didUpdateWidget(DayPlanView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Lịch đọc lại có thể ít ngày hơn.
+    if (_days.isNotEmpty) _day = _day.clamp(0, _days.length - 1);
   }
 
   @override
@@ -778,7 +789,7 @@ class DayPlanViewState extends State<DayPlanView> {
                               if (!mealWindows.containsKey(c.meal)) c,
                           ],
                           lodging: day.lodging,
-                          city: widget.city,
+                          addressOf: _addressOf(day),
                           nightLeg: nightLeg,
                         ),
                       ),
@@ -909,6 +920,16 @@ class DayPlanViewState extends State<DayPlanView> {
     );
   }
 
+  /// Thành phố của [day]. `city` là điểm đến đầu tiên, nên chỉ đúng cho các ngày cùng điểm đến với ngày đầu.
+  String _cityOf(PlanDay day) {
+    final id = day.destinationId;
+    return widget.cityNames[id] ??
+        (id == null || id == _days.first.destinationId ? widget.city : context.l10n.notDetermined);
+  }
+
+  String Function(String?) _addressOf(PlanDay day) =>
+      (address) => cardAddress(address, coverCity: widget.city, dayCity: _cityOf(day));
+
   /// Dòng thời gian của ngày: các nơi, quán trưa và quán tối chen giữa; kèm chặng về chỗ ở, `null` khi ngày chưa có
   /// dòng nào. Chuyến cục bộ không có quán (TASK-096 AC-07).
   (List<Widget>, TimelineLeg?) _timeline(PlanDay day) {
@@ -941,7 +962,7 @@ class DayPlanViewState extends State<DayPlanView> {
           MealRow(
             meal: m.meal,
             choices: m.choices,
-            city: widget.city,
+            addressOf: _addressOf(day),
             time: m.spot.time,
             leg: estimate(position, mode: mode),
           ),
@@ -959,7 +980,7 @@ class DayPlanViewState extends State<DayPlanView> {
               : i == 0
               ? null
               : (meters: stop.legMeters, mode: mode, estimated: false),
-          city: widget.city,
+          address: _addressOf(day)(stop.address),
           warnings: _warnings(stop, stops),
           onTap: () => _editStop(stop),
           onSwap: stop.kind == StopKind.eat ? () => _swapStop(stop) : null,
@@ -1389,7 +1410,7 @@ class _StopRow extends StatelessWidget {
     super.key,
     required this.stop,
     required this.leg,
-    required this.city,
+    required this.address,
     required this.warnings,
     required this.onTap,
     this.onSwap,
@@ -1399,7 +1420,7 @@ class _StopRow extends StatelessWidget {
 
   /// `null` là nơi đầu ngày: không có chặng, chỉ có giờ (§6 luật 2).
   final TimelineLeg? leg;
-  final String city;
+  final String address;
   final List<String> warnings;
   final VoidCallback onTap;
   final VoidCallback? onSwap;
@@ -1416,9 +1437,12 @@ class _StopRow extends StatelessWidget {
           },
           name: stop.name,
           pinned: stop.pinned,
-          address: cardAddress(stop.address, city),
+          address: address,
           price: switch (stop.entryFee) {
-            null || 0 => null,
+            // Nơi tham quan miễn phí hoặc chưa rõ giá không có nhãn; quán, chỗ ở ghi rõ như quán gợi ý (AC-8).
+            null || 0 when stop.kind == StopKind.spot || stop.kind == StopKind.move => null,
+            null => context.l10n.stayPriceUnknown,
+            0 => context.l10n.stayPriceFree,
             final fee when stop.kind == StopKind.bed => context.l10n.stayPricePerRoomNight(money(fee)),
             final fee => context.l10n.stayPricePerPerson(money(fee)),
           },

@@ -34,6 +34,7 @@ extension PlanOptionDtoMapper on PlanOptionDto {
       final destinationId = day.destinationId;
       planDays.add(PlanDay(
         date: DateTime.parse(day.date),
+        destinationId: destinationId,
         stops: stops,
         dining: stayChoices(day.diningOptions),
         // Ngày cuối không ngủ lại (TASK-096 FR-T096-3); điểm đến chưa có lựa chọn thì rỗng = "chưa xác định".

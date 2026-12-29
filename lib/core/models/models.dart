@@ -209,7 +209,7 @@ class Stop {
 
 /// Một ngày của lịch trình.
 class PlanDay {
-  PlanDay({required this.date, required this.stops, this.dining = const [], this.lodging});
+  PlanDay({required this.date, required this.stops, this.dining = const [], this.lodging, this.destinationId});
 
   final DateTime date;
   final List<Stop> stops;
@@ -219,6 +219,9 @@ class PlanDay {
 
   /// Chỗ ở gợi ý cho đêm của ngày: `null` là không có dòng "Đêm" (ngày cuối), rỗng là chưa xác định.
   final List<StayChoice>? lodging;
+
+  /// Điểm đến của ngày trên máy chủ; `null` với chuyến cục bộ.
+  final String? destinationId;
 }
 
 enum PlanViolationType { outsideOpeningHours, timeOverlap, unknown }

@@ -8,7 +8,8 @@ Cỡ S: một màn có sẵn, không chạm contract (`DiningOption.meal` đã �
 - AC-1: WHEN ngày có quán `meal = lunch` hoặc `dinner` THE SYSTEM SHALL đặt dòng "Trưa", "Tối" vào khoảng trống dài nhất giữa các nơi trong khung bữa (trưa 11:00–14:00, tối 17:00–21:00, như Backend); bằng nhau thì lấy khoảng sớm hơn; khung không còn chỗ trống thì đặt trước nơi đầu tiên bắt đầu từ đầu khung, không có thì sau nơi cuối.
 - AC-2: WHEN khoảng trống đó từ 60 phút THE SYSTEM SHALL ghi ở cột trái một giờ ăn kèm chữ "dự kiến": trưa 12:00, tối 18:30, dời vào trong khoảng trống nếu lệch (còn đủ 60 phút trước nơi sau); IF ngắn hơn, hoặc là đầu ngày đầu tiên, cuối ngày cuối cùng (chưa biết giờ tới, giờ về) THEN ghi "Trưa", "Tối". Bữa ăn không tính vào số hoạt động.
 - AC-7: THE SYSTEM SHALL ghi ở cột trái quãng đường từ dòng ngay trên. Chặng có đầu là quán hoặc chỗ ở thì app ước tính từ toạ độ (đường chim bay × 1,3 như Backend), có dấu "~"; thiếu toạ độ thì "chưa xác định".
-- AC-8: THE SYSTEM SHALL vẽ quán ăn, chỗ ở, nơi tham quan bằng cùng một kiểu thẻ: ô biểu tượng theo loại, tên, địa chỉ tối đa hai dòng, giá trong nhãn. Địa chỉ (`Place.address`) bỏ tên nước và tên thành phố của chuyến ở cuối; thiếu thì ghi tên thành phố. Nơi tham quan miễn phí hoặc chưa rõ giá thì không có nhãn giá.
+- AC-8: THE SYSTEM SHALL vẽ quán ăn, chỗ ở, nơi tham quan bằng cùng một kiểu thẻ: ô biểu tượng theo loại, tên, địa chỉ tối đa hai dòng, giá trong nhãn. Địa chỉ (`Place.address`) bỏ tên nước và tên thành phố trên ảnh bìa ở cuối; thiếu thì ghi tên thành phố của ngày đó, không biết tên thì "chưa xác định". Nơi tham quan miễn phí hoặc chưa rõ giá thì không có nhãn giá; quán, chỗ ở luôn có ("Miễn phí", "Giá: chưa xác định").
+- AC-9: THE SYSTEM SHALL cho trình đọc màn hình đọc tên bữa ở dòng bữa ăn đã có giờ.
 - AC-3: WHEN chạm dòng bữa ăn THE SYSTEM SHALL mở tấm "Quán ăn gợi ý" chỉ gồm quán của bữa đó, chỉ xem.
 - AC-4: THE SYSTEM SHALL hiện dòng "Đêm" ngay sau dòng thời gian, trên mục "Ăn uống trong ngày".
 - AC-5: Quán cà phê và quán không rõ bữa vẫn ở mục "Ăn uống trong ngày"; không còn quán nào thì ẩn mục.
@@ -21,5 +22,10 @@ Cỡ S: một màn có sẵn, không chạm contract (`DiningOption.meal` đã �
 - Ghi nhận: Sang chốt "sửa mấy cái card và hiển thị địa chỉ đẹp hơn": thẻ gọn hơn, mọi loại có biểu tượng, địa chỉ không lặp tên thành phố (AC-8).
 - Chưa có trong contract: giờ nhận phòng, nên chỗ ở vẫn ở cuối ngày, ghi "Đêm".
 
+## Review
+- Lượt 1 (PR #208): REQUEST CHANGES. Đã sửa, có test đỏ trước: thành phố sai ở chuyến nhiều điểm đến (AC-8), mất nhãn giá của quán, chỗ ở đã xếp (AC-8), ngày cuối tính sai khi lịch đọc lại ít ngày hơn (AC-2), trình đọc màn hình không nghe tên bữa (AC-9). Bổ sung test AC-1 và phương án chưa chọn.
+- Để lại: `Stop` chưa mang `price.unit`, đơn vị giá suy theo loại nơi (hai giá trị của contract §3.4 trùng với cách suy này).
+
 ## Còn lại
+- Chờ Sang xác nhận: thẻ quán trưa, tối và chỗ ở không còn nhãn "Dùng để tính chi phí" và dòng "Xem {n} quán gợi ý" (page spec dòng 31); hai thứ này chỉ còn trong tấm mở ra khi chạm.
 - Page spec RD-63 ở travel-spec (dòng 31, 32, 72) còn ghi quán nằm dưới danh sách nơi: cần PR design theo quyết định trên.

@@ -440,6 +440,22 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
   });
 
+  testWidgets('Bốn tab: chữ 130% ở khung 360dp, thân "Sắp có" không tràn', (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(_host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary()))));
+    await _settle(tester);
+    for (final tab in [L10n.tabsSpend, L10n.tabsMemory, L10n.tabsNotes]) {
+      await tester.tap(find.text(tab));
+      await _settle(tester);
+      expect(find.text(_vi.quickSoon), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   _test('TC-09 (b): RD-63 nhánh server bấm Thêm ngày → snackbar chưa hỗ trợ, số ngày giữ nguyên', (tester) async {
     final repo = _Repo()..replies.add(() => Ok(_itinerary()));
     await tester.pumpWidget(_host(_server, repo: repo));

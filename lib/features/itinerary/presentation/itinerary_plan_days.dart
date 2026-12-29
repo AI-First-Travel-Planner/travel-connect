@@ -9,6 +9,7 @@ List<PlanDay> itineraryPlanDays(Itinerary itinerary) {
     for (final day in itinerary.days)
       PlanDay(
         date: day.date,
+        destinationId: day.destinationId,
         stops: [for (final activity in day.activities) _stop(day, activity, ++nextId)],
         dining: day.diningOptions,
         // Ngày cuối không ngủ lại (TASK-096 FR-T096-3).
