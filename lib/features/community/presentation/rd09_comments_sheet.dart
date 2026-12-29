@@ -393,6 +393,14 @@ abstract final class Rd09Flow {
       await _openOwnMenu(context: context, post: post, onChanged: onChanged);
       return;
     }
+    await _openOthersMenu(context: context, post: post, onChanged: onChanged);
+  }
+
+  static Future<void> _openOthersMenu({
+    required BuildContext context,
+    required Rd09Post post,
+    required VoidCallback onChanged,
+  }) async {
     await showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -422,6 +430,20 @@ abstract final class Rd09Flow {
                   Rd09Data.hidden.add(post.id);
                   Navigator.pop(ctx);
                   onChanged();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(L10n.rd60HidePostToast),
+                        action: SnackBarAction(
+                          label: L10n.rd50Undo,
+                          onPressed: () {
+                            Rd09Data.hidden.remove(post.id);
+                            onChanged();
+                          },
+                        ),
+                      ),
+                    );
+                  }
                 },
               ),
               _menuRow(
@@ -430,9 +452,24 @@ abstract final class Rd09Flow {
                     ? L10n.rd08ShowPosts(post.author.name)
                     : L10n.rd09HideAuthor(post.author.name),
                 onTap: () {
-                  Rd08Data.setMuted(post.author.name, muted: !Rd08Data.isMuted(post.author.name));
+                  final muted = !Rd08Data.isMuted(post.author.name);
+                  Rd08Data.setMuted(post.author.name, muted: muted);
                   Navigator.pop(ctx);
                   onChanged();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(L10n.rd60HideAuthorToast(post.author.name)),
+                        action: SnackBarAction(
+                          label: L10n.rd50Undo,
+                          onPressed: () {
+                            Rd08Data.setMuted(post.author.name, muted: !muted);
+                            onChanged();
+                          },
+                        ),
+                      ),
+                    );
+                  }
                 },
               ),
               _menuRow(

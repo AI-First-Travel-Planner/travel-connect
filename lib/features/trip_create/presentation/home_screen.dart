@@ -16,7 +16,7 @@ import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/budget_sheet.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../community/presentation/rd03_list_screen.dart';
-import '../../community/presentation/rd09_feed_screen.dart';
+import '../../community/presentation/rd60/rd60_explore_screen.dart';
 import '../../community/data/rd10_data.dart';
 import '../../community/presentation/rd10_shared_trip_screen.dart';
 import '../../community/presentation/rd10_use_flow.dart';
@@ -168,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _navTo(int index) {
     setState(() => _nav = index);
     final screen = switch (index) {
-      1 => const Rd09FeedScreen(),
+      1 => const Rd60ExploreScreen(),
       3 => const Rd03ListScreen(),
       4 => const MeScreen(),
       _ => null,
