@@ -146,6 +146,15 @@ void main() {
     expect(repo.lists, hasLength(3));
   });
 
+  testWidgets('TC-T135-8: mở màn chỉ tải trang đầu; mỗi lần cuộn tới cuối tải đúng một trang', (tester) async {
+    final repo = ChatRepo(conversations: [for (var i = 0; i < 100; i++) conversation(i)]);
+    await pumpChat(tester, repo: repo);
+    expect(repo.lists, [(null, 0)]);
+    await tester.scrollUntilVisible(find.text('Người 29'), 300, scrollable: _vertical());
+    await tester.pumpAndSettle();
+    expect(repo.lists, [(null, 0), (null, 30)]);
+  });
+
   testWidgets('"Chưa đọc" chưa có dòng nào ở trang đầu thì tự tải trang tiếp', (tester) async {
     final repo = ChatRepo(conversations: [for (var i = 0; i < 35; i++) conversation(i, unread: i == 33 ? 4 : 0)]);
     await pumpChat(tester, repo: repo);

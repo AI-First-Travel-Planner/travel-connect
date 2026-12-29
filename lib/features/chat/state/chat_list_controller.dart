@@ -87,7 +87,9 @@ final chatListControllerProvider =
 class ChatListController extends Notifier<ChatListState> {
   /// Lần tải mới nhất của từng loại; kết quả của lần cũ hơn bị bỏ.
   final _loads = <ConversationKind?, Object>{};
-  bool _opening = false;
+
+  /// Lần mở nhắn riêng đang chờ.
+  Object? _opening;
 
   ChatRepository get _repository => ref.read(chatRepositoryProvider)!;
 
@@ -163,14 +165,17 @@ class ChatListController extends Notifier<ChatListState> {
 
   /// `null` là đang mở một cuộc khác, bỏ qua lần chạm này.
   Future<Result<Conversation>?> openDirect(String accountId) async {
-    if (_opening) return null;
-    _opening = true;
+    if (_opening != null) return null;
+    final opening = _opening = Object();
     try {
       return await _repository.openDirect(accountId);
     } finally {
-      _opening = false;
+      if (identical(_opening, opening)) _opening = null;
     }
   }
+
+  /// Tấm chọn người đã đóng: thôi chờ, lần mở tấm sau chọn được ngay.
+  void stopOpening() => _opening = null;
 
   Future<void> _load(ConversationKind? kind) async {
     final load = _loads[kind] = Object();

@@ -43,7 +43,9 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> with SingleTick
 
   Future<void> _newChat() async {
     final conversation = await showNewChatSheet(context);
-    if (conversation != null && mounted) _open(conversation);
+    if (!mounted) return;
+    ref.read(chatListControllerProvider.notifier).stopOpening();
+    if (conversation != null) _open(conversation);
   }
 
   Future<void> _refresh() async {
@@ -179,10 +181,11 @@ class _ConversationList extends ConsumerWidget {
         ...switch (state.list) {
           AsyncData(value: final list) when rows.isNotEmpty || list.hasMore => [
               SliverList.builder(
-                itemCount: rows.length,
-                itemBuilder: (_, i) => ConversationRow(conversation: rows[i], onTap: () => onOpen(rows[i])),
+                itemCount: rows.length + (list.hasMore ? 1 : 0),
+                itemBuilder: (_, i) => i < rows.length
+                    ? ConversationRow(conversation: rows[i], onTap: () => onOpen(rows[i]))
+                    : _Footer(list: list, onLoadMore: controller.loadMore),
               ),
-              if (list.hasMore) SliverToBoxAdapter(child: _Footer(list: list, onLoadMore: controller.loadMore)),
               SliverToBoxAdapter(child: SizedBox(height: bottom)),
             ],
           AsyncData() => [_fill(bottom, _empty(context))],
@@ -211,7 +214,7 @@ class _ConversationList extends ConsumerWidget {
   }
 }
 
-/// Cuối danh sách khi còn trang sau. `SliverList` dựng tới gần đáy mới gặp khối này, lúc đó tải tiếp.
+/// Cuối danh sách khi còn trang sau, là phần tử cuối của `SliverList` nên cuộn gần tới mới dựng và tải tiếp.
 class _Footer extends StatelessWidget {
   const _Footer({required this.list, required this.onLoadMore});
 

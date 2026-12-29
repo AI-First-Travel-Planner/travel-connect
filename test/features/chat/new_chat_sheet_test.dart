@@ -75,6 +75,27 @@ void main() {
     expect(find.text('Trò chuyện'), findsOneWidget);
   });
 
+  testWidgets('Đóng tấm khi chưa mở xong, mở lại thì chọn được người khác', (tester) async {
+    final repo = ChatRepo()..holdOpen = Completer<void>();
+    await pumpChat(tester, repo: repo);
+    await _open(tester);
+    await tester.tap(find.text('Thu Hà'));
+    await _close(tester);
+    final late = repo.holdOpen!;
+    repo.holdOpen = Completer<void>();
+    await _open(tester);
+    await tester.tap(_inSheet(find.text('Minh Anh')));
+    expect(repo.opened, ['u-thu-ha', 'u-minh-anh']);
+    // Lời gọi của lần trước về muộn không mở khoá cho lần đang chờ.
+    late.complete();
+    await tester.pump();
+    await tester.tap(_inSheet(find.text('Minh Anh')));
+    expect(repo.opened, ['u-thu-ha', 'u-minh-anh']);
+    repo.holdOpen!.complete();
+    await tester.pumpAndSettle();
+    expect(tester.widget<PlaceholderScreen>(find.byType(PlaceholderScreen)).title, 'Minh Anh');
+  });
+
   testWidgets('TC-T135-16: không mở được thì giữ tấm, báo câu của máy chủ, chọn lại được', (tester) async {
     final repo = ChatRepo()
       ..failOpen = const ApiFailure(code: 'PROFILE_NOT_FOUND', messageVi: 'Không tìm thấy người này.');
@@ -108,6 +129,8 @@ void main() {
     repo.fail = const OfflineFailure();
     await _open(tester);
     expect(_inSheet(find.text('Thử lại')), findsOneWidget);
+    // Tấm vẫn là tấm, không phình kín màn.
+    expect(tester.getTopLeft(find.text('Nhắn cho ai?')).dy, greaterThan(300));
     repo.fail = null;
     await tester.tap(_inSheet(find.text('Thử lại')));
     await tester.pumpAndSettle();
