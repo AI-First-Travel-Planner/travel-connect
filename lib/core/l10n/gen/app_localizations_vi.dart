@@ -2086,4 +2086,66 @@ class AppLocalizationsVi extends AppLocalizations {
   String suggestSeeAll(String title) {
     return 'Xem tất cả: $title';
   }
+
+  @override
+  String get stayCafe => 'Cà phê';
+
+  @override
+  String get mealChangeLunch => 'Đổi quán bữa trưa';
+
+  @override
+  String get mealChangeDinner => 'Đổi quán bữa tối';
+
+  @override
+  String get mealChangeCafe => 'Đổi quán cà phê';
+
+  @override
+  String get mealChange => 'Đổi quán';
+
+  @override
+  String get mealCurrent => 'Đang chọn';
+
+  @override
+  String get mealOthers => 'Gợi ý khác cho bữa này';
+
+  @override
+  String get mealNearby => 'Quán khác gần đây';
+
+  @override
+  String get mealNoOther => 'Chưa có quán khác để đổi.';
+
+  @override
+  String get placeChoose => 'Chọn';
+
+  @override
+  String placeChooseThis(String place) {
+    return 'Chọn $place';
+  }
+
+  @override
+  String get suggestAdd => 'Thêm vào lịch';
+
+  @override
+  String suggestReplaceTitle(int day) {
+    return 'Hoặc thay một nơi trong ngày $day';
+  }
+
+  @override
+  String get suggestReplace => 'Thay';
+
+  @override
+  String suggestReplaceThis(String place) {
+    return 'Thay $place';
+  }
+
+  @override
+  String get suggestDetail => 'Xem chi tiết';
+
+  @override
+  String suggestReplaced(String from, String to) {
+    return 'Đã đổi $from thành $to';
+  }
+
+  @override
+  String get suggestThisPlace => 'nơi này';
 }

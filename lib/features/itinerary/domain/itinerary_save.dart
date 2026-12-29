@@ -165,6 +165,28 @@ class ItinerarySaveDraft {
     ]);
   }
 
+  /// Đổi nơi của một hoạt động, giữ `id`, giờ và cố định (journal 2026-12-29-rd-63-dai-goi-y AC-13).
+  ItinerarySaveDraft replacePlace(String activityId, String placeId) {
+    final current = _of(activityId);
+    return _map((day) => [
+      for (final a in day.activities)
+        identical(a, current)
+            ? DraftActivity(id: a.id, placeId: placeId, startTime: a.startTime, endTime: a.endTime, isPinned: a.isPinned)
+            : a,
+    ]);
+  }
+
+  /// Gửi kèm quán của [date]; bữa không có trong [meals] thì máy chủ giữ nguyên.
+  ItinerarySaveDraft withMeals(DateTime date, List<ProposalMeal> meals) => ItinerarySaveDraft(
+    version: version,
+    validUntil: validUntil,
+    lodgingOptions: lodgingOptions,
+    days: [
+      for (final day in days)
+        isSameDate(day.date, date) ? DraftDay(date: day.date, meals: meals, activities: day.activities) : day,
+    ],
+  );
+
   /// Bỏ hoạt động khỏi thân: `PUT` thay toàn bộ danh sách nên vắng là bị xoá (§2.8).
   ItinerarySaveDraft remove(String activityId) {
     final current = _of(activityId);
@@ -181,20 +203,7 @@ class ItinerarySaveDraft {
     List<ProposalMeal>? mealsOf(ItineraryDay day) {
       final changed = proposal.days.where((d) => isSameDate(d.date, day.date)).firstOrNull?.meals;
       if (changed == null || changed.isEmpty) return null;
-      return [
-        for (final kind in {for (final m in changed) m.meal})
-          ProposalMeal(
-            meal: kind,
-            selectedPlaceIds: [
-              for (final c in day.diningOptions)
-                if (c.meal?.name == kind.name && c.isSelected) c.id,
-            ],
-            alternativePlaceIds: [
-              for (final c in day.diningOptions)
-                if (c.meal?.name == kind.name && !c.isSelected) c.id,
-            ],
-          ),
-      ];
+      return [for (final kind in {for (final m in changed) m.meal}) mealLists(day, kind)];
     }
 
     final undo = ItinerarySaveDraft(
@@ -296,6 +305,47 @@ class ItinerarySaveDraft {
     isManuallyEdited: a.isManuallyEdited,
   );
 }
+
+/// Quán của một bữa như đang lưu, để gửi lại nguyên văn khi Hoàn tác.
+ProposalMeal mealLists(ItineraryDay day, ProposalMealKind kind) {
+  final choices = day.diningOptions.where((c) => c.meal?.name == kind.name);
+  return ProposalMeal(
+    meal: kind,
+    selectedPlaceIds: [
+      for (final c in choices)
+        if (c.isSelected) c.id,
+    ],
+    alternativePlaceIds: [
+      for (final c in choices)
+        if (!c.isSelected) c.id,
+    ],
+  );
+}
+
+/// Các bữa phải gửi khi thay quán [from] của [meal] bằng [to]: [from] thành quán dự phòng (mỗi bữa máy chủ giữ một
+/// quán dự phòng). [to] đang dự phòng ở bữa khác thì bỏ khỏi bữa đó, vì máy chủ không nhận một quán ở hai bữa (§2.8).
+List<ProposalMeal> swapMeal(ItineraryDay day, DiningMeal meal, {required String from, required String to}) => [
+  for (final kind in ProposalMealKind.values)
+    if (mealLists(day, kind) case ProposalMeal(selectedPlaceIds: final selected, alternativePlaceIds: final others))
+      if (kind.name == meal.name)
+        ProposalMeal(
+          meal: kind,
+          // [to] cũng đang chọn (cà phê có hai quán) thì đổi chỗ hai quán.
+          selectedPlaceIds: selected.contains(from)
+              ? [for (final id in selected) id == from ? to : (id == to ? from : id)]
+              : [to],
+          alternativePlaceIds: selected.contains(to) ? others : [from],
+        )
+      else if (others.contains(to))
+        ProposalMeal(
+          meal: kind,
+          selectedPlaceIds: selected,
+          alternativePlaceIds: [
+            for (final id in others)
+              if (id != to) id,
+          ],
+        ),
+];
 
 bool isSameDate(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 

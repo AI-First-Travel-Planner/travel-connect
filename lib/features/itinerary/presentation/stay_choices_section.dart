@@ -14,6 +14,7 @@ import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
+import 'swap_place_sheets.dart';
 import 'timeline_row.dart';
 
 /// Dòng "Đêm" nối tiếp dòng thời gian của RD-63, rồi mục "Ăn uống trong ngày" cho quán không gắn bữa trưa, tối
@@ -43,9 +44,11 @@ class StayChoicesSection extends StatelessWidget {
   );
 }
 
-/// Khung giờ của bữa trưa, tối như `MealSlots` của Backend, và giờ ăn thường lệ; phút trong ngày. Cà phê không có khung.
+/// Khung giờ của bữa trưa, tối như `MealSlots` của Backend, và giờ ăn thường lệ; phút trong ngày. Khung cà phê do app
+/// chọn, Backend không có (journal 2026-12-29-rd-63-dai-goi-y AC-10).
 const mealWindows = {
   DiningMeal.lunch: (from: 11 * 60, to: 14 * 60, usual: 12 * 60),
+  DiningMeal.cafe: (from: 14 * 60 + 30, to: 17 * 60, usual: 15 * 60),
   DiningMeal.dinner: (from: 17 * 60, to: 21 * 60, usual: 18 * 60 + 30),
 };
 
@@ -80,7 +83,7 @@ MealSpot mealSpot(
   return (index: next < 0 ? stops.length : next, time: null);
 }
 
-/// Quán trưa hoặc quán tối gợi ý, cùng kiểu thẻ với các nơi trong ngày. Máy chủ không gán giờ ăn: [time] do app tính.
+/// Quán trưa, cà phê hoặc quán tối, cùng kiểu thẻ với các nơi trong ngày. Máy chủ không gán giờ ăn: [time] do app tính.
 class MealRow extends StatelessWidget {
   const MealRow({
     super.key,
@@ -89,6 +92,7 @@ class MealRow extends StatelessWidget {
     required this.addressOf,
     required this.time,
     required this.leg,
+    this.onChange,
   });
 
   final DiningMeal meal;
@@ -99,11 +103,14 @@ class MealRow extends StatelessWidget {
   final int? time;
   final TimelineLeg? leg;
 
+  /// Mở tấm đổi quán; `null` (phương án chưa chọn) thì tấm chỉ xem.
+  final VoidCallback? onChange;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final choice = choices.shown.first;
-    final mealName = meal == DiningMeal.lunch ? l10n.stayLunch : l10n.stayDinner;
+    final mealName = mealLabel(l10n, meal);
     return MergeSemantics(
       child: Semantics(
         // Đã có giờ thì cột trái không còn tên bữa: trình đọc màn hình vẫn cần nghe.
@@ -118,12 +125,18 @@ class MealRow extends StatelessWidget {
           child: Semantics(
             button: true,
             child: TimelineCard(
-              icon: AppIcons.forkKnife,
+              icon: meal == DiningMeal.cafe ? AppIcons.coffee : AppIcons.forkKnife,
               name: choice.name,
               address: addressOf(choice.address),
               price: _price(l10n, choice),
-              more: choices.length > 1 ? l10n.staySeeDining(choices.length) : null,
-              onTap: () => _showChoices(context, title: l10n.stayDiningSheet, icon: AppIcons.forkKnife, choices: choices),
+              more: choices.length > 1
+                  ? l10n.staySeeDining(choices.length)
+                  : onChange == null
+                  ? null
+                  : l10n.mealChange,
+              onTap:
+                  onChange ??
+                  () => _showChoices(context, title: l10n.stayDiningSheet, icon: AppIcons.forkKnife, choices: choices),
             ),
           ),
         ),

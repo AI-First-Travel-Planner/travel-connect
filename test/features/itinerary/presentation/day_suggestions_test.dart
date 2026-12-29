@@ -1,6 +1,7 @@
 // RD-63 dải gợi ý, hàng nút dưới các ngày, thanh trên giữ ảnh bìa (journal 2026-12-29-rd-63-dai-goi-y).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
@@ -8,6 +9,7 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/design_system/tokens/app_overlay.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/map/map_types.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
@@ -15,6 +17,8 @@ import 'package:travel_connect/core/shared/community/domain/community_models.dar
 import 'package:travel_connect/core/shared/community/domain/community_repository.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/schedule/schedule_sheet.dart';
+import 'package:travel_connect/core/shared/stay_choices/domain/stay_choices.dart';
+import 'package:travel_connect/core/widgets/app_button.dart';
 import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
@@ -24,6 +28,7 @@ import 'package:travel_connect/features/itinerary/domain/place_suggestions.dart'
 import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_plan_days.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
+import 'package:travel_connect/features/itinerary/state/itinerary_optimize_controller.dart';
 
 import '../../../support/fake_community_navigator.dart';
 
@@ -71,7 +76,7 @@ final _d1 = DateTime(2026, 12, 1);
 final _d2 = DateTime(2026, 12, 2);
 
 /// Ngày 1: Chùa Linh Ứng rồi Cầu Rồng (có toạ độ), Nhà cô Ba tự nhập ở cuối. Ngày 2 trống.
-Itinerary _itinerary() => Itinerary(
+Itinerary _itinerary({List<StayChoice> dining = const []}) => Itinerary(
   tripId: _tripId,
   version: 1,
   days: [
@@ -89,14 +94,29 @@ Itinerary _itinerary() => Itinerary(
         ),
       ],
       legs: const [],
+      diningOptions: dining,
     ),
     ItineraryDay(date: _d2, dayIndex: 2, destinationId: 'dn', activities: const [], legs: const []),
   ],
 );
 
 class _Repo implements ItineraryRepository, ItinerarySaveRepository, PlaceSearchRepository {
+  _Repo([this.itinerary, this.saveFailure]);
+  final Itinerary? itinerary;
+  final Failure? saveFailure;
+  final saved = <ItinerarySaveDraft>[];
+
+  /// Trả lại đúng lịch cũ, tăng `version`: màn chỉ cần biết đã lưu.
   @override
-  Future<Result<Itinerary>> load(String tripId) async => Ok(_itinerary());
+  Future<Result<Itinerary>> saveActivities(String tripId, ItinerarySaveDraft draft) async {
+    saved.add(draft);
+    if (saveFailure case final failure?) return Err(failure);
+    final base = itinerary ?? _itinerary();
+    return Ok(Itinerary(tripId: base.tripId, version: draft.version + 1, days: base.days));
+  }
+
+  @override
+  Future<Result<Itinerary>> load(String tripId) async => Ok(itinerary ?? _itinerary());
   @override
   Future<Result<List<ActivityPlace>>> search(String destinationId, {ActivityKind? type, String? q}) async =>
       const Ok([]);
@@ -105,8 +125,11 @@ class _Repo implements ItineraryRepository, ItinerarySaveRepository, PlaceSearch
 }
 
 class _Places implements PlaceSuggestionRepository {
-  _Places({this.fail = false});
+  _Places({this.fail = false, this.around});
   final bool fail;
+
+  /// Thay danh sách quanh mốc, cho mọi loại.
+  final List<SuggestedPlace>? around;
   final calls = <String>[];
 
   Result<List<SuggestedPlace>> _reply(List<SuggestedPlace> places) => fail ? const Err(ServerFailure()) : Ok(places);
@@ -114,6 +137,7 @@ class _Places implements PlaceSuggestionRepository {
   @override
   Future<Result<List<SuggestedPlace>>> nearPlace(String placeId, ActivityKind type) async {
     calls.add('near:$placeId:${type.name}');
+    if (around case final places?) return _reply(places);
     return _reply(
       type == ActivityKind.dining
           ? [SuggestedPlace(place: _place('Bún chả cá Hờn', type: type), distanceMeters: 1200)]
@@ -169,11 +193,14 @@ Widget _host(
   _Feed? feed,
   FakeCommunityNavigator? navigator,
   double textScale = 1,
+  Itinerary? itinerary,
+  _Repo? repo,
 }) => ProviderScope(
   retry: (_, _) => null,
   overrides: [
-    itineraryRepositoryProvider.overrideWithValue(_Repo()),
-    itinerarySaveRepositoryProvider.overrideWithValue(_Repo()),
+    itineraryRepositoryProvider.overrideWithValue(repo ?? _Repo(itinerary)),
+    itineraryClockProvider.overrideWithValue(() => _d1),
+    itinerarySaveRepositoryProvider.overrideWithValue(repo ?? _Repo()),
     placeSearchRepositoryProvider.overrideWithValue(_Repo()),
     placeSuggestionRepositoryProvider.overrideWithValue(places),
     feedRepositoryProvider.overrideWithValue(feed ?? _Feed(const Ok([]))),
@@ -234,6 +261,85 @@ void main() {
     expect(find.descendant(of: bun, matching: find.byIcon(AppIcons.forkKnife)), findsOneWidget);
   });
 
+  _test('AC-1: quán đang ghi trên dòng thời gian không gợi ý lại; quán chỉ nằm trong danh sách của bữa thì vẫn có', (
+    tester,
+  ) async {
+    final places = _Places(
+      around: [
+        for (final name in ['Quán trưa', 'Quán khác', 'Quán mới'])
+          SuggestedPlace(place: _place(name, type: ActivityKind.dining), distanceMeters: 300),
+      ],
+    );
+    final itinerary = _itinerary(
+      dining: const [
+        StayChoice(id: 'p-Quán trưa', name: 'Quán trưa', meal: DiningMeal.lunch, isUsedForCost: true),
+        StayChoice(id: 'p-Quán khác', name: 'Quán khác', meal: DiningMeal.lunch),
+      ],
+    );
+    await tester.pumpWidget(_host(_screen, places: places, itinerary: itinerary));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('rd63-suggest-p-Quán trưa')), findsNothing);
+    expect(find.byKey(const ValueKey('rd63-suggest-p-Quán khác')), findsWidgets);
+    expect(find.byKey(const ValueKey('rd63-suggest-p-Quán mới')), findsWidgets);
+  });
+
+  _test('AC-1: tối đa 10 thẻ mỗi dải', (tester) async {
+    final places = _Places(
+      around: [for (var i = 1; i <= 14; i++) SuggestedPlace(place: _place('Nơi $i'), distanceMeters: i * 100)],
+    );
+    await tester.pumpWidget(_host(_screen, places: places));
+    await tester.pumpAndSettle();
+
+    // Hai dải cùng danh sách.
+    expect(find.byKey(const ValueKey('rd63-suggest-p-Nơi 10')), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('rd63-suggest-p-Nơi 11')), findsNothing);
+  });
+
+  _test('AC-2: mọi nơi quanh mốc đã có trong lịch → nơi của cả điểm đến', (tester) async {
+    final places = _Places(around: [SuggestedPlace(place: _place('Chùa Linh Ứng'), distanceMeters: 90)]);
+    await tester.pumpWidget(_host(_screen, places: places));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_vi.suggestAttractionAll), findsOneWidget);
+    expect(find.text(_vi.suggestAttractionNear('Cầu Rồng')), findsNothing);
+    expect(find.byKey(const ValueKey('rd63-suggest-p-Nơi attraction')), findsOneWidget);
+  });
+
+  _test('AC-3: chưa có chỗ ghi công ảnh (TASK-138) thì thẻ dùng khung biểu tượng', (tester) async {
+    final places = _Places(
+      around: [
+        SuggestedPlace(
+          place: _place('Có ảnh'),
+          distanceMeters: 100,
+          photoUrl: Uri.parse('https://example.com/a.jpg'),
+        ),
+      ],
+    );
+    await tester.pumpWidget(_host(_screen, places: places));
+    await tester.pumpAndSettle();
+
+    final card = find.byKey(const ValueKey('rd63-suggest-p-Có ảnh')).first;
+    expect(find.descendant(of: card, matching: find.byType(Image)), findsNothing);
+    expect(find.descendant(of: card, matching: find.byIcon(AppIcons.mapPin)), findsOneWidget);
+  });
+
+  _test('Trình đọc màn hình: cả thẻ là một nút, đọc tên, khoảng cách và việc sẽ làm', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_host(_screen, places: _Places()));
+    await tester.pumpAndSettle();
+    final card = find.bySemanticsLabel(RegExp('Bãi biển Mỹ Khê[^]*277 m'));
+    expect(card, findsOneWidget);
+    expect(tester.getSemantics(card), isSemantics(isButton: true, hasTapAction: true));
+    handle.dispose();
+  });
+
+  _test('Không biết tên điểm đến → tiêu đề không lặp chữ', (tester) async {
+    await tester.pumpWidget(_host(const ItineraryScreen.server(tripId: _tripId, title: 'Chuyến đi'), places: _Places()));
+    await tester.pumpAndSettle();
+    expect(find.text('Điểm đến quanh nơi này'), findsOneWidget);
+  });
+
   _test('AC-2: ngày trống → nơi của cả điểm đến, không ghi khoảng cách', (tester) async {
     final places = _Places();
     await tester.pumpWidget(_host(_screen, places: places));
@@ -248,28 +354,149 @@ void main() {
     expect(find.descendant(of: card, matching: find.textContaining(RegExp(r'\d+ k?m$'))), findsNothing);
   });
 
-  _test('AC-4: nút cộng mở tấm chọn ngày giờ của nơi đó; chạm thẻ mở chi tiết; mũi tên mở danh sách để thêm', (
+  Future<void> tapCard(WidgetTester tester, String name) async {
+    await tester.tap(find.byKey(ValueKey('rd63-suggest-p-$name')).first);
+    await tester.pumpAndSettle();
+  }
+
+  Finder inSheet(Finder finder) => find.descendant(of: find.byType(BottomSheet), matching: finder);
+
+  _test('AC-4: mũi tên mở danh sách để thêm', (tester) async {
+    await tester.pumpWidget(_host(_screen, places: _Places()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(_vi.suggestSeeAll(_vi.suggestDiningTitle('Đà Nẵng'))));
+    await tester.pumpAndSettle();
+    expect(find.text(_vi.placeSuggestedDining), findsOneWidget);
+  });
+
+  _test('AC-11: chọn nơi gợi ý → "Thêm vào lịch" mở tấm chọn ngày giờ; "Xem chi tiết" mở trang của nơi đó', (
     tester,
   ) async {
     final navigator = FakeCommunityNavigator();
     await tester.pumpWidget(_host(_screen, places: _Places(), navigator: navigator));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Bún chả cá Hờn'));
+    await tapCard(tester, 'Bãi biển Mỹ Khê');
+    await tester.tap(inSheet(find.text(_vi.suggestDetail)));
     await tester.pumpAndSettle();
-    expect(navigator.placeIds, ['p-Bún chả cá Hờn']);
+    expect(navigator.placeIds, ['p-Bãi biển Mỹ Khê']);
 
-    await tester.tap(find.byTooltip(_vi.suggestAddToDay('Bún chả cá Hờn', 1)));
+    await tapCard(tester, 'Bãi biển Mỹ Khê');
+    await tester.tap(inSheet(find.text(_vi.suggestAdd)));
     await tester.pumpAndSettle();
-    final sheet = tester.widget<ScheduleSheet>(find.byType(ScheduleSheet));
-    expect(sheet.placeName, 'Bún chả cá Hờn');
-    Navigator.of(tester.element(find.byType(ScheduleSheet))).pop();
-    await tester.pumpAndSettle();
-    expect(find.byType(ScheduleSheet), findsNothing);
+    expect(tester.widget<ScheduleSheet>(find.byType(ScheduleSheet)).placeName, 'Bãi biển Mỹ Khê');
+  });
 
-    await tester.tap(find.byTooltip(_vi.suggestSeeAll(_vi.suggestDiningTitle('Đà Nẵng'))));
+  _test('AC-11, AC-13: thay một nơi tham quan → giữ id, giờ; báo kèm Hoàn tác; Hoàn tác gửi lại nơi cũ', (tester) async {
+    final repo = _Repo();
+    await tester.pumpWidget(_host(_screen, places: _Places(), repo: repo));
     await tester.pumpAndSettle();
-    expect(find.text(_vi.placeSuggestedDining), findsOneWidget);
+
+    await tapCard(tester, 'Bãi biển Mỹ Khê');
+    await tester.tap(inSheet(find.byTooltip(_vi.suggestReplaceThis('Cầu Rồng'))));
+    await tester.pumpAndSettle();
+
+    final day = repo.saved.single.days.first;
+    expect(day.meals, isNull);
+    expect([for (final a in day.activities) (a.id, a.placeId, a.startTime, a.endTime)], [
+      ('a-Chùa Linh Ứng', 'p-Chùa Linh Ứng', 480, 540),
+      ('a-Cầu Rồng', 'p-Bãi biển Mỹ Khê', 600, 660),
+      ('a-Nhà cô Ba', 'p-Nhà cô Ba', 900, 960),
+    ]);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text(_vi.suggestReplaced('Cầu Rồng', 'Bãi biển Mỹ Khê')), findsOneWidget);
+
+    await tester.tap(find.text(L10n.undo));
+    await tester.pumpAndSettle();
+    expect(repo.saved.last.version, 2);
+    expect(repo.saved.last.days.first.activities[1].placeId, 'p-Cầu Rồng');
+  });
+
+  const lunch = [
+    StayChoice(id: 'p-Quán trưa', name: 'Quán trưa', meal: DiningMeal.lunch, isSelected: true, isUsedForCost: true),
+    StayChoice(id: 'p-Quán dự phòng', name: 'Quán dự phòng', meal: DiningMeal.lunch),
+  ];
+  List<List<Object>> mealsOf(ItinerarySaveDraft draft) => [
+    for (final m in draft.days.first.meals!) [m.meal.name, m.selectedPlaceIds, m.alternativePlaceIds],
+  ];
+
+  _test('AC-11: quán gợi ý thay quán của bữa trưa, không đụng nơi tham quan; Hoàn tác trả quán cũ', (tester) async {
+    final repo = _Repo(_itinerary(dining: lunch));
+    await tester.pumpWidget(_host(_screen, places: _Places(), repo: repo));
+    await tester.pumpAndSettle();
+
+    await tapCard(tester, 'Bún chả cá Hờn');
+    expect(inSheet(find.text('Cầu Rồng')), findsNothing);
+    await tester.tap(inSheet(find.byTooltip(_vi.suggestReplaceThis('Quán trưa'))));
+    await tester.pumpAndSettle();
+    expect(mealsOf(repo.saved.single), [['lunch', ['p-Bún chả cá Hờn'], ['p-Quán trưa']]]);
+    expect(repo.saved.single.days.first.activities, hasLength(3));
+
+    await tester.tap(find.text(L10n.undo));
+    await tester.pumpAndSettle();
+    expect(mealsOf(repo.saved.last), [['lunch', ['p-Quán trưa'], ['p-Quán dự phòng']]]);
+  });
+
+  _test('AC-12: chạm thẻ quán → tấm đổi quán có quán đang chọn, quán gợi ý, quán gần đó; chọn thì lưu', (tester) async {
+    final repo = _Repo(_itinerary(dining: lunch));
+    final places = _Places();
+    await tester.pumpWidget(_host(_screen, places: places, repo: repo));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Quán trưa'));
+    await tester.pumpAndSettle();
+    expect(places.calls, contains('near:p-Quán trưa:dining'));
+    expect(inSheet(find.text(_vi.mealChangeLunch)), findsOneWidget);
+    expect(inSheet(find.text(_vi.mealCurrent)), findsOneWidget);
+    expect(inSheet(find.byTooltip(_vi.placeChooseThis('Quán trưa'))), findsNothing);
+    expect(inSheet(find.byTooltip(_vi.placeChooseThis('Bún chả cá Hờn'))), findsOneWidget);
+
+    await tester.tap(inSheet(find.byTooltip(_vi.placeChooseThis('Quán dự phòng'))));
+    await tester.pumpAndSettle();
+    expect(mealsOf(repo.saved.single), [['lunch', ['p-Quán dự phòng'], ['p-Quán trưa']]]);
+    expect(find.text(_vi.suggestReplaced('Quán trưa', 'Quán dự phòng')), findsOneWidget);
+  });
+
+  _test('AC-13: lưu lỗi → báo, không có Hoàn tác; sửa ở máy khác thì mời tải lại', (tester) async {
+    for (final (failure, action) in [
+      (const OfflineFailure() as Failure, null),
+      (const ApiFailure(code: 'ITINERARY_VERSION_CONFLICT'), L10n.activityReload),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_host(_screen, places: _Places(), repo: _Repo(_itinerary(dining: lunch), failure)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quán trưa'));
+      await tester.pumpAndSettle();
+      await tester.tap(inSheet(find.byTooltip(_vi.placeChooseThis('Quán dự phòng'))));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text(L10n.undo), findsNothing);
+      if (action != null) expect(find.text(action), findsOneWidget);
+      expect(find.text('Quán trưa'), findsOneWidget);
+    }
+  });
+
+  _test('Tấm chọn nơi, tấm đổi quán ở 360dp, chữ 130% không tràn', size: const Size(360, 640), (tester) async {
+    await tester.pumpWidget(
+      _host(_screen, places: _Places(), itinerary: _itinerary(dining: lunch), textScale: 1.3),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Quán trưa'), 100, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Quán trưa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quán trưa'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip(_vi.placeSheetClose));
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('rd63-suggest-p-Bún chả cá Hờn'));
+    await tester.scrollUntilVisible(card, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(find.text(_vi.suggestAdd), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   _test('AC-5: chuyến công khai của người khác tới điểm đến của ngày; bỏ chuyến của mình; chạm thì mở', (tester) async {
@@ -315,6 +542,19 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  _test('AC-7: "Tối ưu" ở giữa hàng ngày và nơi đầu tiên, chỉ có một nút', (tester) async {
+    await tester.pumpWidget(_host(_screen, places: _Places()));
+    await tester.pumpAndSettle();
+
+    final optimize = find.widgetWithText(AppButton, L10n.optimize);
+    expect(optimize, findsOneWidget);
+    expect(tester.getTopLeft(optimize).dy, greaterThan(tester.getBottomLeft(find.text('1 thg 12')).dy));
+    expect(
+      tester.getBottomLeft(optimize).dy,
+      lessThan(tester.getTopLeft(find.byKey(const ValueKey('rd63-stop-0'))).dy),
+    );
+  });
+
   _test('AC-8: cuộn qua ảnh bìa → ảnh bìa còn dưới thanh trên, tên chuyến màu trắng', size: const Size(400, 700), (
     tester,
   ) async {
@@ -330,9 +570,12 @@ void main() {
       findsNothing,
       reason: 'ảnh không mờ dần về trong suốt',
     );
+    // Giờ, pin của máy nằm trên ảnh tối: biểu tượng màu sáng.
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
   });
 
-  _test('AC-9: phương án đang xem không có dải, không có "Nhờ La Cà xếp lại"', (tester) async {
+  for (final (name, saved, server) in [('phương án đang xem', false, true), ('chuyến chỉ có trên máy', true, false)]) {
+    _test('AC-9: $name không có dải, không có "Nhờ La Cà xếp lại"', (tester) async {
     final places = _Places();
     final feed = _Feed(Ok([_trip('t1')]));
     await tester.pumpWidget(
@@ -344,8 +587,8 @@ void main() {
             planName: '',
             start: _d1,
             people: 1,
-            saved: false,
-            serverBacked: true,
+            saved: saved,
+            serverBacked: server,
           ),
         ),
         places: places,
@@ -358,6 +601,7 @@ void main() {
     expect(feed.destinations, isEmpty);
     expect(find.text(_vi.itineraryAskRearrange), findsNothing);
   });
+  }
 
   _test('Máy 360dp, chữ 130% không tràn', size: const Size(360, 3600), (tester) async {
     await tester.pumpWidget(

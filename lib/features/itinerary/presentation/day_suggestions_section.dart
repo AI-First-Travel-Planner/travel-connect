@@ -10,17 +10,31 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/place_image.dart';
 import '../domain/itinerary.dart';
 import '../domain/place_suggestions.dart';
 import '../state/day_suggestions_controller.dart';
+import 'swap_place_sheets.dart';
 
 const _maxCards = 10;
 const _placeWidth = 156.0;
 const _placePhotoHeight = 116.0;
 const _tripWidth = 232.0;
 const _tripPhotoHeight = 116.0;
+
+/// Ảnh địa điểm phải ghi công ở trang chi tiết (`place-api.md` §3.7). Phần đó ở TASK-138: vào `main` rồi mới bật.
+const _photoCredited = false;
+
+/// Các nơi đã nằm trong lịch: nơi có giờ, và quán đang ghi trên dòng thời gian của mọi ngày.
+Set<String> plannedPlaceIds(Itinerary itinerary) => {
+  for (final day in itinerary.days) ...[
+    for (final a in day.activities) a.place.id,
+    for (final meal in [...DiningMeal.values, null])
+      for (final c in [for (final c in day.diningOptions) if (c.meal == meal) c].shown) c.id,
+  ],
+};
 
 /// Giữ chỗ khi dải đang tải, để phần dưới không nhảy.
 const _pendingHeight = 240.0;
@@ -34,7 +48,7 @@ class DaySuggestionsSection extends ConsumerStatefulWidget {
     required this.dayIndex,
     required this.city,
     required this.addressOf,
-    required this.onAdd,
+    required this.onPick,
     required this.onSeeAll,
   });
 
@@ -48,7 +62,7 @@ class DaySuggestionsSection extends ConsumerStatefulWidget {
 
   /// Địa chỉ gọn trên thẻ.
   final String Function(String? address) addressOf;
-  final ValueChanged<ActivityPlace> onAdd;
+  final ValueChanged<SuggestedPlace> onPick;
   final ValueChanged<ActivityKind> onSeeAll;
 
   @override
@@ -71,15 +85,23 @@ class _DaySuggestionsSectionState extends ConsumerState<DaySuggestionsSection> w
         .map((a) => a.place)
         .where((p) => p.position != null && p.origin != PlaceOrigin.userManual && p.origin != PlaceOrigin.userPinned)
         .lastOrNull;
-    final planned = {for (final d in itinerary.days) for (final a in d.activities) a.place.id};
+    final planned = plannedPlaceIds(itinerary);
 
     Widget places(ActivityKind type, {required String title, required String all, required String Function(String) near}) {
-      final value = ref.watch(
+      // Máy chủ chỉ nhận nơi thuộc điểm đến của chuyến; dải lấy đúng điểm đến của ngày.
+      List<SuggestedPlace> fresh(PlaceSuggestions? found) => [
+        for (final s in found?.places ?? const <SuggestedPlace>[])
+          if (!planned.contains(s.place.id) && s.place.destinationId == day.destinationId) s,
+      ];
+      var value = ref.watch(
         placeSuggestionsProvider((destinationId: day.destinationId, anchorId: anchor?.id, type: type)),
       );
+      if (anchor != null && value.hasValue && fresh(value.value).isEmpty) {
+        value = ref.watch(placeSuggestionsProvider((destinationId: day.destinationId, anchorId: null, type: type)));
+      }
       final result = value.value;
       if (result == null) return value.isLoading ? const SizedBox(height: _pendingHeight) : const SizedBox.shrink();
-      final shown = result.places.where((p) => !planned.contains(p.place.id)).take(_maxCards);
+      final shown = fresh(result).take(_maxCards);
       return _Strip(
         title: title,
         subtitle: result.nearAnchor && anchor != null ? near(anchor.name) : all,
@@ -90,8 +112,7 @@ class _DaySuggestionsSectionState extends ConsumerState<DaySuggestionsSection> w
               key: ValueKey('rd63-suggest-${suggestion.place.id}'),
               suggestion: suggestion,
               address: suggestion.place.address == null ? null : widget.addressOf(suggestion.place.address),
-              dayNumber: widget.dayIndex + 1,
-              onAdd: () => widget.onAdd(suggestion.place),
+              onTap: () => widget.onPick(suggestion),
             ),
         ],
       );
@@ -178,24 +199,23 @@ class _PlaceCard extends StatelessWidget {
     super.key,
     required this.suggestion,
     required this.address,
-    required this.dayNumber,
-    required this.onAdd,
+    required this.onTap,
   });
 
   final SuggestedPlace suggestion;
 
   /// `null` thì không có dòng địa chỉ.
   final String? address;
-  final int dayNumber;
-  final VoidCallback onAdd;
+
+  /// Mở tấm thêm vào lịch hoặc thay một nơi.
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final place = suggestion.place;
     final distance = switch (suggestion.distanceMeters) {
       null => null,
-      final meters when meters < 1000 => '$meters m',
-      final meters => km(meters),
+      final meters => shortDistance(meters),
     };
     final rating = place.rating;
     final muted = AppTypography.bodySm.copyWith(color: AppColors.textSecondary);
@@ -208,17 +228,14 @@ class _PlaceCard extends StatelessWidget {
               button: true,
               child: InkWell(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                onTap: () => ProviderScope.containerOf(
-                  context,
-                  listen: false,
-                ).read(communityNavigatorProvider).openPlace(context, placeId: place.id, name: place.name),
+                onTap: onTap,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _Photo(
                       width: _placeWidth,
                       height: _placePhotoHeight,
-                      child: _placePhoto(context, suggestion.photoUrl, place.type),
+                      child: _placePhoto(context, _photoCredited ? suggestion.photoUrl : null, place.type),
                     ),
                     const SizedBox(height: AppSpace.s2),
                     Text(place.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTypography.titleMd),
@@ -256,20 +273,18 @@ class _PlaceCard extends StatelessWidget {
               ),
             ),
           ),
+          // Chỉ để nhìn: chạm đâu trên thẻ cũng mở cùng một tấm.
           Positioned(
-            top: 0,
-            right: 0,
-            child: IconButton(
-              onPressed: onAdd,
-              tooltip: context.l10n.suggestAddToDay(place.name, dayNumber),
-              // Vòng tròn nhìn thấy 32dp, vùng chạm vẫn 48dp.
-              icon: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppOverlay.photoWhite.withValues(alpha: 0.9),
-                  shape: BoxShape.circle,
-                ),
-                child: Padding(
+            top: AppSpace.s2,
+            right: AppSpace.s2,
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: Container(
                   padding: const EdgeInsets.all(AppSpace.s1),
+                  decoration: BoxDecoration(
+                    color: AppOverlay.photoWhite.withValues(alpha: 0.9),
+                    shape: BoxShape.circle,
+                  ),
                   child: Icon(AppIcons.plus, size: 24, color: AppOverlay.photoInk),
                 ),
               ),

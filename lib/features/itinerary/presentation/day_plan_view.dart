@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n_context.dart';
@@ -25,9 +26,10 @@ import '../../../core/widgets/place_image.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../map/presentation/trip_map_screen.dart';
 import '../../trip_export/presentation/export_sheet.dart';
-import '../domain/itinerary.dart' show ActivityKind, ActivityPlace, UnscheduledSuggestion;
+import '../domain/itinerary.dart' show ActivityKind, Itinerary, ItineraryDay, UnscheduledSuggestion;
 import '../domain/itinerary_save.dart';
 import '../domain/itinerary_sheet_mapper.dart';
+import '../domain/place_suggestions.dart';
 import '../state/activity_detail_controller.dart';
 import '../state/add_to_itinerary_controller.dart';
 import '../state/itinerary_optimize_controller.dart';
@@ -37,6 +39,7 @@ import 'add_to_itinerary_sheet.dart';
 import 'cost_estimate_screen.dart';
 import 'day_suggestions_section.dart';
 import 'stay_choices_section.dart';
+import 'swap_place_sheets.dart';
 import 'timeline_row.dart';
 import 'unscheduled_section.dart';
 
@@ -247,8 +250,102 @@ class DayPlanViewState extends State<DayPlanView> {
     _afterAdd(outcome);
   }
 
-  /// Nút cộng trên thẻ gợi ý: cùng đường với "Đưa vào lịch".
-  Future<void> _addPlace(ActivityPlace place) => _addSuggestion(UnscheduledSuggestion(place: place));
+  /// Lịch đang giữ và ngày đang xem trong đó; `null` khi lịch vừa đọc lại không còn ngày này.
+  (Itinerary, ItineraryDay)? _savedDay() {
+    final itinerary = ProviderScope.containerOf(context, listen: false).read(savedItineraryProvider(widget.tripId!)).value;
+    final day = itinerary?.days.where((d) => isSameDate(d.date, _current.date)).firstOrNull;
+    return itinerary == null || day == null ? null : (itinerary, day);
+  }
+
+  /// Chọn một nơi ở dải gợi ý: thêm vào lịch (cùng đường với "Đưa vào lịch") hoặc thay một nơi trong ngày.
+  Future<void> _pickSuggestion(SuggestedPlace suggestion) async {
+    final day = _savedDay()?.$2;
+    if (day == null) return;
+    final place = suggestion.place;
+    final dining = place.type == ActivityKind.dining;
+    final l10n = context.l10n;
+    final pick = await showSuggestionSheet(
+      context,
+      suggestion: suggestion,
+      address: place.address == null ? null : _addressOf(_current)(place.address),
+      dayNumber: _day + 1,
+      targets: [
+        if (dining)
+          for (final meal in mealWindows.keys)
+            if ([for (final c in day.diningOptions) if (c.meal == meal) c].shown.firstOrNull case final c?)
+              (activityId: null, meal: meal, placeId: c.id, name: c.name, when: mealLabel(l10n, meal)),
+        for (final a in day.activities)
+          if ((a.place.type == ActivityKind.dining) == dining)
+            (activityId: a.id, meal: null, placeId: a.place.id, name: a.place.name, when: clock(a.startTime)),
+      ],
+    );
+    if (pick == null || !mounted) return;
+    if (pick.replace case final target?) {
+      await _replace(target, to: (id: place.id, name: place.name));
+    } else {
+      await _addSuggestion(UnscheduledSuggestion(place: place));
+    }
+  }
+
+  /// Chạm thẻ quán: đổi sang quán khác của bữa hoặc quán gần đó.
+  Future<void> _changeMeal(DiningMeal meal) async {
+    final (itinerary, day) = _savedDay() ?? (null, null);
+    final current = [for (final c in day?.diningOptions ?? const <StayChoice>[]) if (c.meal == meal) c].shown.firstOrNull;
+    if (itinerary == null || day == null || current == null) return;
+    final to = await showChangeMealSheet(
+      context,
+      day: day,
+      meal: meal,
+      taken: plannedPlaceIds(itinerary),
+      addressOf: _addressOf(_current),
+    );
+    if (to == null || !mounted) return;
+    await _replace((activityId: null, meal: meal, placeId: current.id, name: current.name, when: ''), to: to);
+  }
+
+  /// Lưu lần thay rồi báo kèm Hoàn tác. Dựng thân trên lịch đang giữ lúc lưu, không phải lúc mở tấm.
+  Future<void> _replace(SwapTarget target, {required ({String id, String name}) to}) async {
+    final (itinerary, day) = _savedDay() ?? (null, null);
+    if (itinerary == null || day == null) return;
+    var draft = ItinerarySaveDraft.from(itinerary);
+    var before = draft;
+    if (target.meal case final meal?) {
+      final meals = swapMeal(day, meal, from: target.placeId, to: to.id);
+      draft = draft.withMeals(day.date, meals);
+      before = before.withMeals(day.date, [for (final m in meals) mealLists(day, m.meal)]);
+    } else {
+      if (itinerary.find(target.activityId!) == null) return;
+      draft = draft.replacePlace(target.activityId!, to.id);
+    }
+    final tripId = widget.tripId!;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final editor = container.read(itineraryEditorProvider(tripId).notifier);
+    void failed(Failure failure) => showUndoFailure(
+      messenger,
+      l10n,
+      failure,
+      reload: () => container.read(savedItineraryProvider(tripId).notifier).reload(),
+    );
+    switch (await editor.replace(draft, before: before, activityId: target.activityId)) {
+      case Ok(value: final token) when messenger.mounted:
+        showUndoSnack(
+          messenger,
+          editor,
+          message: l10n.suggestReplaced(target.name, to.name),
+          token: token,
+          serverBacked: true,
+          onUndone: (undone) {
+            if (undone case Err(:final failure)) failed(failure);
+          },
+        );
+      case Err(:final failure):
+        failed(failure);
+      case _:
+        break;
+    }
+  }
 
   /// Đã thêm được một nơi: sang ngày của nơi đó và báo.
   void _afterAdd(AddOutcome? outcome) {
@@ -942,7 +1039,7 @@ class DayPlanViewState extends State<DayPlanView> {
   String Function(String?) _addressOf(PlanDay day) =>
       (address) => cardAddress(address, coverCity: widget.city, dayCity: _cityOf(day));
 
-  /// Dòng thời gian của ngày: các nơi, quán trưa và quán tối chen giữa; kèm chặng về chỗ ở, `null` khi ngày chưa có
+  /// Dòng thời gian của ngày: các nơi, quán trưa, cà phê và quán tối chen giữa; kèm chặng về chỗ ở, `null` khi ngày chưa có
   /// dòng nào. Chuyến cục bộ không có quán (TASK-096 AC-07).
   (List<Widget>, TimelineLeg?) _timeline(PlanDay day) {
     final stops = day.stops;
@@ -977,6 +1074,7 @@ class DayPlanViewState extends State<DayPlanView> {
             addressOf: _addressOf(day),
             time: m.spot.time,
             leg: estimate(position, mode: mode),
+            onChange: _canAdd ? () => _changeMeal(m.meal) : null,
           ),
         );
         previous = position;
@@ -1074,9 +1172,9 @@ class DayPlanViewState extends State<DayPlanView> {
           return DaySuggestionsSection(
             itinerary: itinerary,
             dayIndex: index,
-            city: city == context.l10n.notDetermined ? context.l10n.placeThisDestination : city,
+            city: city == context.l10n.notDetermined ? context.l10n.suggestThisPlace : city,
             addressOf: _addressOf(day),
-            onAdd: _addPlace,
+            onPick: _pickSuggestion,
             onSeeAll: _openAddSheet,
           );
         },
@@ -1225,7 +1323,13 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
           minimumSize: const Size.square(AppSize.touchMin),
         );
 
-    return ClipRect(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Giờ, pin của máy nằm trên ảnh tối.
+      value: const SystemUiOverlayStyle(
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: ClipRect(
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -1372,6 +1476,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
             ),
         ],
       ),
+    ),
     );
   }
 

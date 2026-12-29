@@ -476,7 +476,7 @@ void main() {
       expect(tops.toSet(), hasLength(texts.length));
     }
 
-    _test('quán trưa, tối nằm giữa các nơi; chỗ ở nối tiếp; cà phê ở mục riêng', (tester) async {
+    _test('quán trưa, tối nằm giữa các nơi; chỗ ở nối tiếp; cà phê giữa trưa và tối', (tester) async {
       await _open(
         tester,
         _itinerary(
@@ -488,15 +488,17 @@ void main() {
         ),
       );
       expectOrder(tester, [
-        'Nơi sáng', 'Quán trưa 1', 'Nơi chiều', 'Quán tối 1', 'Nơi tối', 'Khách sạn A', _section, 'Cà phê 1',
+        'Nơi sáng', 'Quán trưa 1', 'Nơi chiều', 'Cà phê 1', 'Quán tối 1', 'Nơi tối', 'Khách sạn A',
       ]);
+      expect(find.text(_section), findsNothing);
+      expect(find.text('16:00'), findsOneWidget);
       expect(find.text('12:00'), findsOneWidget);
       expect(find.text('18:30'), findsOneWidget);
-      expect(find.text(planned), findsNWidgets(2));
+      expect(find.text(planned), findsNWidgets(3));
       expect(find.textContaining('· 3 hoạt động'), findsOneWidget);
     });
 
-    _test('không có nơi sau bữa thì bữa ở sau nơi cuối; không có cà phê thì ẩn mục', (tester) async {
+    _test('không có nơi sau bữa thì bữa ở sau nơi cuối', (tester) async {
       await _open(tester, _itinerary([day([('09:00', '10:00', 'Nơi sáng')], dining: meals.sublist(0, 3))]));
       expectOrder(tester, ['Nơi sáng', 'Quán trưa 1', 'Quán tối 1']);
       expect(find.text(_section), findsNothing);
@@ -504,7 +506,7 @@ void main() {
 
     _test('ngày trống vẫn hiện quán theo bữa', (tester) async {
       await _open(tester, _itinerary([day([], dining: meals)]));
-      expectOrder(tester, ['Quán trưa 1', 'Quán tối 1', _section]);
+      expectOrder(tester, ['Quán trưa 1', 'Cà phê 1', 'Quán tối 1']);
     });
 
     _test('bữa có nhiều quán: thẻ ghi số quán của bữa đó, chạm vào mở tấm; một quán thì không ghi', (tester) async {
@@ -514,13 +516,12 @@ void main() {
       expect(_inSheet(find.text('Quán trưa 2')), findsOneWidget);
     });
 
-    _test('chạm dòng bữa ăn: tấm chỉ có quán của bữa đó, chỉ xem', (tester) async {
+    _test('chạm dòng bữa ăn: tấm đổi quán chỉ có quán của bữa đó', (tester) async {
       await _open(tester, _itinerary([day([('09:00', '10:00', 'Nơi sáng')], dining: meals)]));
       await _tap(tester, find.text('Quán trưa 1'));
-      expect(_inSheet(find.text(_diningSheet)), findsOneWidget);
+      expect(_inSheet(find.text('Đổi quán bữa trưa')), findsOneWidget);
       expect(_inSheet(find.text('Quán trưa 2')), findsOneWidget);
       expect(_inSheet(find.text('Quán tối 1')), findsNothing);
-      _expectReadOnlySheet();
     });
 
     _test('chữ 130% ở khung 360dp không tràn; dòng bữa ăn là một nút đọc đủ', (tester) async {

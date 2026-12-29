@@ -3519,6 +3519,114 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Xem tất cả: {title}'**
   String suggestSeeAll(String title);
+
+  /// RD-63 · Tên bữa cà phê trên dòng thời gian.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cà phê'**
+  String get stayCafe;
+
+  /// RD-63 · Tiêu đề tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi quán bữa trưa'**
+  String get mealChangeLunch;
+
+  /// RD-63 · Tiêu đề tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi quán bữa tối'**
+  String get mealChangeDinner;
+
+  /// RD-63 · Tiêu đề tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi quán cà phê'**
+  String get mealChangeCafe;
+
+  /// RD-63 · Dòng trên thẻ quán khi bữa chỉ có một quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi quán'**
+  String get mealChange;
+
+  /// RD-63 · Nhãn của quán đang chọn trong tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chọn'**
+  String get mealCurrent;
+
+  /// RD-63 · Tiêu đề nhóm trong tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gợi ý khác cho bữa này'**
+  String get mealOthers;
+
+  /// RD-63 · Tiêu đề nhóm trong tấm đổi quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quán khác gần đây'**
+  String get mealNearby;
+
+  /// RD-63 · Tấm đổi quán không có quán nào khác.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có quán khác để đổi.'**
+  String get mealNoOther;
+
+  /// RD-63 · Nút chọn một quán.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn'**
+  String get placeChoose;
+
+  /// RD-63 · Nhãn đọc của nút Chọn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn {place}'**
+  String placeChooseThis(String place);
+
+  /// RD-63 · Nút trong tấm của nơi gợi ý.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm vào lịch'**
+  String get suggestAdd;
+
+  /// RD-63 · Tiêu đề danh sách nơi thay được.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoặc thay một nơi trong ngày {day}'**
+  String suggestReplaceTitle(int day);
+
+  /// RD-63 · Nút thay một nơi trong ngày.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay'**
+  String get suggestReplace;
+
+  /// RD-63 · Nhãn đọc của nút Thay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay {place}'**
+  String suggestReplaceThis(String place);
+
+  /// RD-63 · Nút mở chi tiết nơi gợi ý.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem chi tiết'**
+  String get suggestDetail;
+
+  /// RD-63 · Câu báo sau khi thay, kèm Hoàn tác.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi {from} thành {to}'**
+  String suggestReplaced(String from, String to);
+
+  /// RD-63 · Thay tên thành phố trong tiêu đề dải khi chưa biết.
+  ///
+  /// In vi, this message translates to:
+  /// **'nơi này'**
+  String get suggestThisPlace;
 }
 
 class _AppLocalizationsDelegate
