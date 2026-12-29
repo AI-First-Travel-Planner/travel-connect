@@ -36,6 +36,9 @@ import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.
 import 'package:travel_connect/features/itinerary/domain/itinerary_optimization.dart';
 import 'package:travel_connect/features/itinerary/state/activity_detail_controller.dart';
 import 'package:travel_connect/features/itinerary/state/itinerary_optimize_controller.dart';
+import 'package:travel_connect/features/share/domain/trip_share.dart';
+import 'package:travel_connect/features/share/presentation/share_trip_sheet.dart';
+import 'package:travel_connect/features/share/state/trip_share_controller.dart';
 import 'package:travel_connect/core/widgets/app_button.dart';
 import 'package:travel_connect/features/trip_create/data/remote_trip_edit_repository.dart';
 import 'package:travel_connect/features/trip_create/data/trip_edit_api.dart';
@@ -183,6 +186,22 @@ class _TripAdapter implements HttpClientAdapter {
 
 const _detailCall = 'GET /api/app/v1/trip/trips/$_tripId';
 
+/// Trạng thái chia sẻ của chuyến khi mở tấm RD-14 từ menu.
+class _Shares extends Fake implements TripShareRepository {
+  _Shares(this.result);
+
+  final Result<TripShare> result;
+  final reads = <String>[];
+
+  @override
+  Future<Result<TripShare>> fetch(String tripId) async {
+    reads.add(tripId);
+    return result;
+  }
+}
+
+const _private = TripShare(tripId: _tripId, level: ShareLevel.private, showDates: false, showCost: false);
+
 /// [manage]: `true` thì RD-11d đọc chuyến qua [trips] như RD-31 (TASK-163); mặc định giữ bản giả theo phiên cho RD-11.
 Widget _host(
   Widget home, {
@@ -190,6 +209,7 @@ Widget _host(
   AppState? state,
   _TripAdapter? trips,
   bool manage = false,
+  _Shares? shares,
 }) {
   final appState = state ?? AppState();
   final client = ApiClient(
@@ -209,6 +229,7 @@ Widget _host(
             ? RemoteTripManageRepository(api: TripManageApi(client))
             : FakeTripManageRepository(source: source),
       ),
+      if (shares != null) tripShareRepositoryProvider.overrideWithValue(shares),
     ],
     child: AppScope(
       state: appState,
@@ -411,6 +432,66 @@ void main() {
     expect(find.bySemanticsLabel('${L10n.activityChipStart}: 10:00'), findsOneWidget);
   });
 
+  _test('Bốn tab: chuyến trên máy chủ hiện đủ; ba tab chưa có API hiện trạng thái rỗng, quay lại vẫn đúng ngày', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary()))));
+    await _settle(tester);
+
+    void expectTabs(String selected) {
+      for (final tab in [L10n.tabsItinerary, L10n.tabsSpend, L10n.tabsMemory, L10n.tabsNotes]) {
+        expect(
+          tester.getSemantics(find.text(tab)),
+          isSemantics(isButton: true, isSelected: tab == selected),
+          reason: tab,
+        );
+      }
+    }
+
+    expectTabs(L10n.tabsItinerary);
+    await tester.tap(find.byType(ChoiceChip).last);
+    await _settle(tester);
+
+    for (final (tab, title) in [
+      (L10n.tabsSpend, 'Chưa có chi tiêu nào'),
+      (L10n.tabsMemory, 'Chưa có kỷ niệm nào'),
+      (L10n.tabsNotes, 'Chưa có ghi chú nào'),
+    ]) {
+      await tester.tap(find.text(tab));
+      await _settle(tester);
+      expectTabs(tab);
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(_vi.quickSoon), findsOneWidget);
+      // Không nhận dữ liệu chưa lưu được; không còn phần của lịch.
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.text(_vi.itineraryAddDescription), findsNothing);
+    }
+
+    await tester.tap(find.text(L10n.tabsItinerary));
+    await _settle(tester);
+    expectTabs(L10n.tabsItinerary);
+    expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip).last).selected, isTrue);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+  });
+
+  testWidgets('Bốn tab: chữ 130% ở khung 360dp, thân "Sắp có" không tràn', (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(_host(_server, repo: _Repo()..replies.add(() => Ok(_itinerary()))));
+    await _settle(tester);
+    for (final tab in [L10n.tabsSpend, L10n.tabsMemory, L10n.tabsNotes]) {
+      await tester.tap(find.text(tab));
+      await _settle(tester);
+      expect(find.text(_vi.quickSoon), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   _test('TC-09 (b): RD-63 nhánh server bấm Thêm ngày → snackbar chưa hỗ trợ, số ngày giữ nguyên', (tester) async {
     final repo = _Repo()..replies.add(() => Ok(_itinerary()));
     await tester.pumpWidget(_host(_server, repo: repo));
@@ -449,7 +530,7 @@ void main() {
   });
 
   group('TASK-052 TC-13 · menu Tuỳ chọn chuyến đi', () {
-    _test('có chuyến cục bộ: bốn mục; Chi phí mở RD-64 (TASK-095), hai mục kế mở màn chờ RD-14, RD-13; Quản lý mở RD-31 của chuyến', (tester) async {
+    _test('có chuyến cục bộ: bốn mục; Chi phí mở RD-64 (TASK-095), Chia sẻ mở tấm RD-14, Thành viên mở màn chờ RD-13; Quản lý mở RD-31 của chuyến', (tester) async {
       final state = AppState();
       final trip = state.addTrip(
         TripDraft(
@@ -467,6 +548,7 @@ void main() {
           state: state,
           trips: trips,
           manage: true,
+          shares: _Shares(const Ok(_private)),
         ),
       );
       await tester.pumpAndSettle();
@@ -477,17 +559,21 @@ void main() {
       Navigator.of(tester.element(find.byType(CostEstimateScreen))).pop();
       await tester.pumpAndSettle();
 
-      for (final (label, code) in [
-        (_vi.itineraryMenuShare, 'RD-14'),
-        (_vi.itineraryMenuMembers, 'RD-13'),
-      ]) {
-        await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
-        expect(find.text(_vi.itineraryMenuManage), findsOneWidget);
-        await _tap(tester, find.text(label));
-        expect(tester.widget<PlaceholderScreen>(find.byType(PlaceholderScreen)).code, code);
-        Navigator.of(tester.element(find.byType(PlaceholderScreen))).pop();
-        await tester.pumpAndSettle();
-      }
+      await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+      await _tap(tester, find.text(_vi.itineraryMenuShare));
+      expect(find.byType(PlaceholderScreen), findsNothing);
+      final shared = tester.widget<ShareTripSheet>(find.byType(ShareTripSheet)).trip;
+      expect(shared.id, _tripId);
+      expect(shared.destinations, isNull, reason: 'thiếu nơi đến thì để trống, không gửi chữ "chưa xác định"');
+      Navigator.of(tester.element(find.byType(ShareTripSheet))).pop();
+      await tester.pumpAndSettle();
+
+      await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+      expect(find.text(_vi.itineraryMenuManage), findsOneWidget);
+      await _tap(tester, find.text(_vi.itineraryMenuMembers));
+      expect(tester.widget<PlaceholderScreen>(find.byType(PlaceholderScreen)).code, 'RD-13');
+      Navigator.of(tester.element(find.byType(PlaceholderScreen))).pop();
+      await tester.pumpAndSettle();
 
       await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
       await _tap(tester, find.text(_vi.itineraryMenuManage));
@@ -509,6 +595,74 @@ void main() {
       expect(find.text(_vi.itineraryMenuShare), findsOneWidget);
       expect(find.text(_vi.itineraryMenuMembers), findsOneWidget);
       expect(find.text(_vi.itineraryMenuManage), findsOneWidget);
+    });
+  });
+
+  group('menu RD-63 mở tấm Chia sẻ RD-14', () {
+    Future<void> openShare(WidgetTester tester) async {
+      await tester.pumpAndSettle();
+      await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
+      await _tap(tester, find.text(_vi.itineraryMenuShare));
+    }
+
+    _test('đúng chuyến, tên, nơi đến, ngày như RD-63 đang hiện', (tester) async {
+      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+      final shares = _Shares(const Ok(_private));
+      await tester.pumpWidget(_host(_server, repo: repo, shares: shares));
+      await openShare(tester);
+
+      final trip = tester.widget<ShareTripSheet>(find.byType(ShareTripSheet)).trip;
+      expect(trip.title, 'Đà Nẵng 3 ngày');
+      expect(trip.destinations!.single.name, 'Đà Nẵng');
+      expect((trip.startDate, trip.endDate, trip.calendarDays), ('2026-12-01', '2026-12-02', 2));
+      expect(shares.reads, [_tripId]);
+      expect(find.text(L10n.mePrivacyMeHint), findsOneWidget);
+    });
+
+    _test('lịch lệch với chuyến: không đưa ngày của lịch vào tấm', (tester) async {
+      final base = _itinerary();
+      final repo = _Repo()
+        ..replies.add(
+          () => Ok(Itinerary(tripId: base.tripId, version: base.version, days: base.days, isMismatched: true)),
+        );
+      await tester.pumpWidget(_host(_server, repo: repo, shares: _Shares(const Ok(_private))));
+      await openShare(tester);
+
+      final trip = tester.widget<ShareTripSheet>(find.byType(ShareTripSheet)).trip;
+      expect((trip.startDate, trip.endDate, trip.calendarDays), (null, null, null));
+    });
+
+    _test('404 TRIP_NOT_FOUND: đóng tấm, báo chuyến không còn, đọc lại lịch cũng nhận 404', (tester) async {
+      final repo = _Repo()
+        ..replies.addAll([() => Ok(_itinerary()), () => const Err(ApiFailure(code: 'TRIP_NOT_FOUND'))]);
+      await tester.pumpWidget(
+        _host(_server, repo: repo, shares: _Shares(const Err(ApiFailure(code: 'TRIP_NOT_FOUND')))),
+      );
+      await openShare(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ShareTripSheet), findsNothing);
+      expect(find.byType(DayPlanView), findsNothing);
+      expect(find.descendant(of: find.byType(SnackBar), matching: find.text(_vi.tripNotFound)), findsOneWidget);
+      expect(repo.loads, [_tripId, _tripId]);
+    });
+
+    _test('chuyến chỉ có trên máy: giữ màn chờ, không gọi máy chủ', (tester) async {
+      final state = AppState();
+      final draft = TripDraft(
+        destinations: const [Destination(name: 'Hội An', province: 'Quảng Nam')],
+        start: DateTime(2026, 12, 1),
+        end: DateTime(2026, 12, 2),
+      );
+      final trip = state.addTrip(draft);
+      state.savePlan(trip, samplePlan(draft).first);
+      final shares = _Shares(const Ok(_private));
+      await tester.pumpWidget(_host(ItineraryScreen(trip: trip), repo: _Repo(), state: state, shares: shares));
+      await openShare(tester);
+
+      expect(tester.widget<PlaceholderScreen>(find.byType(PlaceholderScreen)).code, 'RD-14');
+      expect(find.byType(ShareTripSheet), findsNothing);
+      expect(shares.reads, isEmpty);
     });
   });
 

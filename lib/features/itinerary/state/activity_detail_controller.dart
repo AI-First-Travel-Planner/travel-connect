@@ -143,6 +143,38 @@ class ItineraryEditor extends Notifier<PendingUndo?> {
     return token;
   }
 
+  /// Thay một nơi hoặc một quán từ RD-63: gửi [draft], xong thì trả token Hoàn tác về [before]; [before] `null` là
+  /// không hoàn tác được nên token cũng `null`. Kết quả `null` là đang lưu dở, chưa gửi gì.
+  Future<Result<String?>?> replace(
+    ItinerarySaveDraft draft, {
+    required ItinerarySaveDraft? before,
+    String? activityId,
+  }) async {
+    // Giữ lịch sống suốt thao tác, kể cả khi RD-63 đã đóng.
+    final keep = ref.listen(savedItineraryProvider(tripId), (_, _) {});
+    final saved = ref.read(savedItineraryProvider(tripId).notifier);
+    final result = await saved.save(draft);
+    // Lỗi: có thể đã vào, hoặc lịch đang giữ đã lệch, đọc lại để màn hiện đúng lịch máy chủ. Xung đột thì chờ người
+    // dùng chạm "Tải lại".
+    if (result case Err(:final failure) when !isVersionConflict(failure)) {
+      unawaited(saved.reload().whenComplete(keep.close));
+    } else {
+      keep.close();
+    }
+    switch (result) {
+      case null:
+        return null;
+      case Ok(:final value):
+        if (before != null) {
+          return Ok(record(kind: UndoKind.put, before: before, after: value, activityId: activityId));
+        }
+        clear();
+        return const Ok(null);
+      case Err(:final failure):
+        return Err(failure);
+    }
+  }
+
   /// Vừa lưu một lần không có Hoàn tác: bản cũ không còn đúng.
   void clear() => state = null;
 

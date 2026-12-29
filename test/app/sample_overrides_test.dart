@@ -1,4 +1,5 @@
 // TASK-125 · Dữ liệu mẫu chỉ có ở dev và staging; bản prod mở màn chờ RD-04 (AC-T125-7).
+// TASK-135 · Như trên với RD-03 (AC-T135-7).
 
 import 'dart:io';
 
@@ -15,6 +16,10 @@ import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
+import 'package:travel_connect/features/chat/domain/chat_models.dart';
+import 'package:travel_connect/features/chat/presentation/chat_list_screen.dart';
+import 'package:travel_connect/features/chat/state/chat_list_controller.dart';
 import 'package:travel_connect/features/search/domain/search_models.dart';
 import 'package:travel_connect/features/search/presentation/search_screen.dart';
 import 'package:travel_connect/features/search/state/search_controller.dart';
@@ -59,6 +64,41 @@ void main() {
     expect(_placeholder(tester), isNull);
   });
 
+  testWidgets('TC-T135-20: chưa gắn dữ liệu mẫu thì mở màn chờ RD-03, gắn rồi thì mở Trò chuyện', (tester) async {
+    await _open(tester, remoteOverrides, navigator.openChats);
+    expect(_placeholder(tester), 'RD-03');
+    expect(find.byType(ChatListScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await _open(tester, [...remoteOverrides, ...sampleOverrides], navigator.openChats);
+    expect(find.byType(ChatListScreen), findsOneWidget);
+    expect(_placeholder(tester), isNull);
+  });
+
+  testWidgets('TC-T135-19: openAssistant mở Trợ lý RD-28', (tester) async {
+    await _open(tester, [...remoteOverrides, ...sampleOverrides], navigator.openAssistant);
+    expect(find.byType(AssistantScreen), findsOneWidget);
+  });
+
+  testWidgets('TC-T135-22: bản mẫu trò chuyện đọc người bị chặn lúc gọi, hết phiên thì ra bản mới', (tester) async {
+    final container = ProviderContainer(overrides: [...remoteOverrides, ...sampleOverrides], retry: (_, _) => null);
+    addTearDown(container.dispose);
+    Future<List<String>> titles() async {
+      final reply = container.read(chatRepositoryProvider)!.listConversations();
+      await tester.pump(const Duration(seconds: 1));
+      return [for (final c in (await reply as Ok<ConversationPage>).value.items) c.title];
+    }
+
+    expect(await titles(), contains('Minh Anh'));
+    container.read(communityInteractionsProvider.notifier).state =
+        const CommunityInteractions(blocked: {'u-minh-anh': true});
+    expect(await titles(), isNot(contains('Minh Anh')));
+
+    final before = container.read(chatRepositoryProvider);
+    container.invalidate(communitySessionProvider);
+    expect(container.read(chatRepositoryProvider), isNot(same(before)));
+  });
+
   testWidgets('Tour, sự kiện, đóng góp địa điểm mở màn chờ của mình', (tester) async {
     for (final (go, code) in <(Future<void> Function(BuildContext), String)>[
       ((c) => navigator.openTour(c, 'tour-1'), 'RD-19'),
@@ -99,5 +139,7 @@ void main() {
         ]..sort();
     expect(importers('sample_overrides.dart'), ['lib/main_dev.dart', 'lib/main_staging.dart']);
     expect(importers('sample_search_repository.dart'), ['lib/core/di/sample_overrides.dart']);
+    // TC-T135-21.
+    expect(importers('sample_chat_repository.dart'), ['lib/core/di/sample_overrides.dart']);
   });
 }

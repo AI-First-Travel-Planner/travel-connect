@@ -1,4 +1,4 @@
-// TASK-049 · TC-05 → TC-10, TC-12, TC-14, TC-16, TC-17: dòng menu ở RD-11, tấm Chia sẻ chuyến đi, tấm Người xem thấy gì, cờ mức.
+// TASK-049 · TC-05 → TC-10, TC-12, TC-14, TC-16, TC-17 (hai vế khoá ở TC-09 theo TASK-050 AC-10): dòng menu ở RD-11, tấm Chia sẻ chuyến đi, tấm Người xem thấy gì, cờ mức.
 
 import 'dart:async';
 
@@ -10,6 +10,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/bootstrap.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/export/file_export_service.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
@@ -111,8 +112,14 @@ void main() {
     textShareServiceProvider.overrideWithValue(textShare),
   ];
 
-  Future<void> openSheet(WidgetTester tester, {TripSummary? trip, bool enabled = true}) async {
-    tester.view.physicalSize = const Size(1200, 2600);
+  Future<void> openSheet(
+    WidgetTester tester, {
+    TripSummary? trip,
+    bool enabled = true,
+    double textScale = 1,
+    Size size = const Size(1200, 2600),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -120,6 +127,10 @@ void main() {
         overrides(enabled: enabled),
         child: MaterialApp(
           theme: AppTheme.light(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: Scaffold(
             body: Builder(
               builder: (context) => TextButton(
@@ -144,6 +155,83 @@ void main() {
 
   bool enabledLevel(WidgetTester tester, ShareLevel level) =>
       tester.widget<InkWell>(find.byKey(ValueKey('share-level-${level.name}'))).onTap != null;
+
+  group('ba mức xem là ba ô ngang', () {
+    Finder box(ShareLevel level) => find.byKey(ValueKey('share-level-${level.name}'));
+
+    void expectOneRow(WidgetTester tester) {
+      final rects = [for (final level in ShareLevel.values) tester.getRect(box(level))]
+        ..sort((a, b) => a.left.compareTo(b.left));
+      expect(rects, hasLength(3));
+      for (final rect in rects) {
+        expect(rect.top, rects.first.top);
+        expect(rect.height, rects.first.height);
+        expect(rect.height, greaterThanOrEqualTo(92));
+        expect(rect.width, moreOrLessEquals(rects.first.width, epsilon: 0.5));
+      }
+      expect(rects[1].left, greaterThan(rects[0].right));
+      expect(rects[2].left, greaterThan(rects[1].right));
+    }
+
+    BoxDecoration decorationOf(WidgetTester tester, ShareLevel level) =>
+        tester.widget<Ink>(find.ancestor(of: box(level), matching: find.byType(Ink)).first).decoration!
+            as BoxDecoration;
+
+    testWidgets('một hàng, bằng nhau, biểu tượng trên chữ, ô đang chọn có viền', (tester) async {
+      fetchReturns(Ok(_share(level: ShareLevel.link)));
+      await openSheet(tester);
+      await tester.pumpAndSettle();
+
+      expectOneRow(tester);
+      expect(
+        tester.getRect(find.descendant(of: box(ShareLevel.link), matching: find.byType(Icon))).bottom,
+        lessThanOrEqualTo(tester.getRect(find.text('Chỉ link')).top),
+      );
+      for (final level in ShareLevel.values) {
+        final selected = level == ShareLevel.link;
+        final decoration = decorationOf(tester, level);
+        expect((decoration.border! as Border).top.color == AppColors.primary, selected);
+        expect(decoration.color, selected ? AppColors.primaryContainer : AppColors.surfaceVariant);
+        // Android chỉ báo "nút chọn một" khi node có trạng thái checked, không đủ nếu chỉ có selected.
+        expect(
+          tester.getSemantics(find.byKey(ValueKey('share-level-${level.name}-semantics'))),
+          isSemantics(hasCheckedState: true, isChecked: selected, isInMutuallyExclusiveGroup: true),
+        );
+      }
+    });
+
+    testWidgets('đang gửi: vòng chờ thay biểu tượng, ô không đổi cỡ', (tester) async {
+      fetchReturns(Ok(_share()));
+      final sending = Completer<Result<TripShare>>();
+      when(
+        () => repo.update(_t, level: ShareLevel.link, showDates: false, showCost: false),
+      ).thenAnswer((_) => sending.future);
+      await openSheet(tester);
+      await tester.pumpAndSettle();
+      final before = tester.getRect(box(ShareLevel.link)).size;
+
+      await tester.tap(find.text('Chỉ link'));
+      await tester.pump();
+
+      expect(
+        find.descendant(of: box(ShareLevel.link), matching: find.byType(CircularProgressIndicator)),
+        findsOneWidget,
+      );
+      expect(find.descendant(of: box(ShareLevel.link), matching: find.byType(Icon)), findsNothing);
+      expect(tester.getRect(box(ShareLevel.link)).size, before);
+      sending.complete(Ok(_share(level: ShareLevel.link)));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('máy rộng 320dp, chữ 130%: đủ ba ô, không tràn', (tester) async {
+      fetchReturns(Ok(_share()));
+      await openSheet(tester, textScale: 1.3, size: const Size(960, 1920));
+      await tester.pumpAndSettle();
+
+      expectOneRow(tester);
+      expect(tester.takeException(), isNull);
+    });
+  });
 
   group('TC-05 · dòng menu ở RD-11', () {
     testWidgets('chuyến của mình có "Chia sẻ chuyến đi", chuyến người khác làm chủ thì không', (tester) async {
@@ -320,12 +408,17 @@ void main() {
   group('TC-09 · về Riêng tư, đổi link, khoá mức', () {
     const gone = 'Link cũ không mở được nữa';
 
-    testWidgets('Chỉ link → Riêng tư: có Hoàn tác; ở Chỉ link nút Công khai khoá', (tester) async {
+    testWidgets('Chỉ link → Riêng tư: có Hoàn tác; ở Chỉ link nút Công khai mở màn Đăng', (tester) async {
       fetchReturns(Ok(_share(level: ShareLevel.link)));
       updateReturns(ShareLevel.private, Ok(_share()));
       await openSheet(tester);
       await tester.pumpAndSettle();
-      expect(enabledLevel(tester, ShareLevel.public), isFalse);
+      expect(enabledLevel(tester, ShareLevel.public), isTrue);
+      await tester.tap(find.text('Công khai'));
+      await tester.pumpAndSettle();
+      expect(find.text('Đăng lên Khám phá'), findsOneWidget);
+      await tester.tap(find.byTooltip('Đóng'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Riêng tư'));
       await tester.pumpAndSettle();
@@ -371,12 +464,12 @@ void main() {
       expect(find.text('Chỉ link'), findsNothing);
     });
 
-    testWidgets('Công khai → Riêng tư: không có Hoàn tác; ở Công khai nút Chỉ link khoá', (tester) async {
+    testWidgets('Công khai → Riêng tư: không có Hoàn tác; ở Công khai nút Chỉ link bấm được', (tester) async {
       fetchReturns(Ok(_share(level: ShareLevel.public)));
       updateReturns(ShareLevel.private, Ok(_share()));
       await openSheet(tester);
       await tester.pumpAndSettle();
-      expect(enabledLevel(tester, ShareLevel.link), isFalse);
+      expect(enabledLevel(tester, ShareLevel.link), isTrue);
 
       await tester.tap(find.text('Riêng tư'));
       await tester.pumpAndSettle();

@@ -686,15 +686,15 @@ abstract final class L10n {
   static const privacyLocation = 'Vị trí';
   static const privacyLocationOff = 'Đang tắt';
   static const privacyLocationWhileUsing = 'Khi dùng ứng dụng';
-  static const privacyLocationAlways = 'Cả khi không mở';
   static const privacyLocationTitle = 'Vị trí';
   static const privacyLocationBody = 'Dùng để tính giờ tới nơi, báo khi sắp trễ và gợi ý nơi gần bạn.';
-  static const privacyLocationBackground = 'Báo trễ khi không mở ứng dụng';
-  static const privacyLocationBackgroundSub = 'Chỉ trong những ngày đi, tự tắt khi chuyến đi kết thúc.';
   static const privacyLocationAllow = 'Cho phép vị trí';
   static const privacyLocationStop = 'Ngừng dùng vị trí';
   static const privacyLocationStopped = 'Đã ngừng dùng vị trí';
   static const privacyLocationAllowed = 'Sẽ báo khi bạn có thể trễ từ 15 phút';
+  static const privacyLocationNotAllowed = 'Chưa bật được vị trí. Các phần khác vẫn dùng được.';
+  static const privacyLocationOpenSettings = 'Mở Cài đặt';
+  static const privacyLocationServiceOff = 'Định vị của máy đang tắt. Bật trong Cài đặt của máy rồi thử lại.';
   static const privacyNotificationsOn = 'Đang bật';
   static const privacyNotificationsOff = 'Đang tắt';
   static const privacyTexts = 'Văn bản và tài khoản';
@@ -955,4 +955,14 @@ abstract final class L10n {
   static const shareLinkCopied = 'Đã chép link';
   static const shareNoSchedule = 'Chọn xong lịch trình rồi mới chia sẻ được.';
   static const shareLevelHidden = 'Chưa mở ở bản này';
+
+  // RD-14d Đăng lên Khám phá, sửa bài, gỡ bài (TASK-050).
+  static const sharePostTitle = 'Đăng lên Khám phá';
+  static const sharePostEditTitle = 'Sửa bài đăng';
+  static const sharePostCaptionHint = 'Kể một câu về chuyến đi';
+  static const sharePostCaptionLabel = 'Lời kể';
+  static const sharePostSubmit = 'Đăng';
+  static const sharePosted = 'Đã đăng lên Khám phá';
+  static const sharePostSaved = 'Đã lưu bài đăng';
+  static const sharePostRemoved = 'Đã gỡ khỏi Khám phá';
 }

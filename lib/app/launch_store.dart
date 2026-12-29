@@ -22,7 +22,6 @@ class LaunchStore {
     this.sendBugReports = false,
     this.shareOnGoogle = true,
     this.locationOn = false,
-    this.locationBackground = false,
     this.aiMemory = true,
     List<String>? aiNotes,
     this.notificationsOn = false,
@@ -56,7 +55,6 @@ class LaunchStore {
   bool sendBugReports;
   bool shareOnGoogle;
   bool locationOn;
-  bool locationBackground;
   bool aiMemory;
   final List<String> aiNotes;
 
@@ -83,7 +81,6 @@ class LaunchStore {
         sendBugReports: sendBugReports,
         shareOnGoogle: shareOnGoogle,
         locationOn: locationOn,
-        locationBackground: locationBackground,
         aiMemory: aiMemory,
         aiNotes: aiNotes,
         notificationsOn: notificationsOn,
@@ -108,7 +105,6 @@ class LaunchStore {
     sendBugReports = other.sendBugReports;
     shareOnGoogle = other.shareOnGoogle;
     locationOn = other.locationOn;
-    locationBackground = other.locationBackground;
     aiMemory = other.aiMemory;
     aiNotes
       ..clear()
@@ -146,7 +142,6 @@ class LaunchStore {
         'sendBugReports': sendBugReports,
         'shareOnGoogle': shareOnGoogle,
         'locationOn': locationOn,
-        'locationBackground': locationBackground,
         'aiMemory': aiMemory,
         'notificationsOn': notificationsOn,
       };
@@ -167,7 +162,6 @@ class LaunchStore {
         sendBugReports: json['sendBugReports'] == true,
         shareOnGoogle: json['shareOnGoogle'] != false,
         locationOn: json['locationOn'] == true,
-        locationBackground: json['locationBackground'] == true,
         aiMemory: json['aiMemory'] != false,
         notificationsOn: json['notificationsOn'] == true,
       );

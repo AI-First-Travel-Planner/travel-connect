@@ -4,6 +4,7 @@ import '../domain/itinerary.dart';
 import '../domain/itinerary_optimization.dart';
 import '../domain/itinerary_repository.dart';
 import '../domain/itinerary_save.dart';
+import '../domain/place_suggestions.dart';
 import 'itinerary_api.dart';
 import 'itinerary_mapper.dart';
 
@@ -15,6 +16,7 @@ class RemoteItineraryRepository
         ItineraryRepository,
         ItinerarySaveRepository,
         PlaceSearchRepository,
+        PlaceSuggestionRepository,
         CustomActivityRepository,
         ItineraryOptimizeRepository {
   const RemoteItineraryRepository({required this._api});
@@ -42,6 +44,14 @@ class RemoteItineraryRepository
   @override
   Future<Result<List<ActivityPlace>>> search(String destinationId, {ActivityKind? type, String? q}) =>
       _api.searchPlaces(destinationId, type: type == null ? null : placeTypeParam(type), q: q);
+
+  @override
+  Future<Result<List<SuggestedPlace>>> nearPlace(String placeId, ActivityKind type) =>
+      _api.nearbyPlaces(placeId, type: placeTypeParam(type));
+
+  @override
+  Future<Result<List<SuggestedPlace>>> inDestination(String destinationId, ActivityKind type) =>
+      _api.destinationPlaces(destinationId, type: placeTypeParam(type));
 
   @override
   Future<Result<ItineraryEdit>> updateActivity(String tripId, String activityId, ActivityPatch patch) async {

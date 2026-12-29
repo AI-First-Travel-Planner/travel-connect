@@ -29,6 +29,6 @@ Màn chờ AI tạo lịch trình (tới 60s, NFR-ATP-11): có tiến trình, ch
 - Theo `06-commit-style.md`. `test(TASK-NNN)` đỏ trước `feat(TASK-NNN)` xanh (trừ khi `00-authority` §B).
 
 ## Definition of Done
-- [ ] Test của task xanh + toàn bộ suite xanh · lint sạch · build debug + release sạch
+- [ ] Test của phần thay đổi xanh, không chạy cả bộ trên máy (rule 05) · lint sạch · build debug + release sạch
 - [ ] 4 trạng thái màn hình có test
 - [ ] Journal ghi · commit đúng tiền tố · agent `reviewer` APPROVE (cỡ S: review trên PR, rule 11)

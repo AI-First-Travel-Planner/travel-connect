@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
@@ -16,6 +17,7 @@ import 'package:travel_connect/features/profile/presentation/notifications_setti
 import 'package:travel_connect/features/profile/presentation/privacy_screen.dart';
 import 'package:travel_connect/features/profile/state/notification_settings_controller.dart';
 
+import '../../../support/fake_location_service.dart';
 import '../../../support/fake_notification_settings_repository.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -35,7 +37,10 @@ Future<void> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     key: UniqueKey(),
-    overrides: [notificationSettingsRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      notificationSettingsRepositoryProvider.overrideWithValue(repo),
+      locationServiceProvider.overrideWith(FakeLocationService.new),
+    ],
     retry: (_, _) => null,
     child: MaterialApp(
       theme: AppTheme.light(),

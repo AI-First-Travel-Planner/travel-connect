@@ -6,6 +6,7 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/links/external_link_opener.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/saved/state/saved_controller.dart';
@@ -15,14 +16,15 @@ import '../domain/place_detail.dart';
 import '../state/place_detail_controller.dart';
 import 'widgets/nearby_place_strip.dart';
 import 'widgets/place_info_table.dart';
+import 'widgets/place_photo_gallery.dart';
 import 'widgets/save_place_sheet.dart';
 
 /// Cuộn qua tên lớn thì tên lên thanh trên (page spec RD-06 "Thanh trên").
 const double _titleRevealOffset = 72;
 
 /// RD-06 chi tiết địa điểm và nơi gần đó (TASK-114, F-58). Theo `rd-06-chi-tiet-dia-diem.md`.
-/// Lưu nơi kèm ghi chú (RD-06h) và dấu trang trên thẻ nơi gần đó: TASK-148. Liên kết ra ngoài app, bản đồ nhỏ,
-/// thêm vào chuyến, chấm sao, check-in để phiếu sau (§1).
+/// Lưu nơi kèm ghi chú (RD-06h) và dấu trang trên thẻ nơi gần đó: TASK-148. Ảnh, ghi công ảnh, liên kết
+/// ra ngoài app: TASK-138. Bản đồ nhỏ, thêm vào chuyến, chấm sao, check-in để phiếu sau (§1).
 class PlaceDetailScreen extends ConsumerStatefulWidget {
   const PlaceDetailScreen({super.key, required this.placeId, this.initialName});
 
@@ -96,6 +98,12 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
     }
   }
 
+  /// Mở trang ngoài app; không được thì báo, trang giữ nguyên (AC-T138-7).
+  Future<void> _openLink(Uri uri) async {
+    final opened = await ref.read(externalLinkOpenerProvider).open(uri);
+    if (!opened && mounted) _snack(context.l10n.placeDetailLinkFailed);
+  }
+
   bool _onScroll(ScrollNotification n) {
     if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
     final show = n.metrics.pixels > _titleRevealOffset;
@@ -140,7 +148,22 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
         bottom: false,
         child: Column(
           children: [
-            AppHeader(title: title, onBack: () => Navigator.of(context).maybePop()),
+            AppHeader(
+              title: title,
+              onBack: () => Navigator.of(context).maybePop(),
+              trailing: switch (detail) {
+                AsyncData(value: PlaceDetail(place: PlaceInfo(:final coordinates?))) => IconButton(
+                  tooltip: context.l10n.placeDetailDirectionsGoogle,
+                  icon: Icon(
+                    AppIcons.navigationArrow,
+                    color: AppColors.textPrimary,
+                    semanticLabel: context.l10n.placeDetailDirectionsGoogle,
+                  ),
+                  onPressed: () => _openLink(_directionsTo(coordinates)),
+                ),
+                _ => null,
+              },
+            ),
             Expanded(
               child: switch (detail) {
                 AsyncData(:final value) => NotificationListener<ScrollNotification>(
@@ -153,6 +176,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                     onOpen: _openNearby,
                     saved: saved,
                     onToggleSave: _toggleNearby,
+                    onOpenLink: _openLink,
                   ),
                 ),
                 // Bấm Thử lại thì Riverpod giữ lỗi cũ kèm `isLoading`: phải hiện đang tải, không hiện lại lỗi.
@@ -188,6 +212,7 @@ class _Body extends StatelessWidget {
     required this.onOpen,
     required this.saved,
     required this.onToggleSave,
+    required this.onOpenLink,
   });
 
   final PlaceDetail detail;
@@ -197,6 +222,7 @@ class _Body extends StatelessWidget {
   final void Function(PlaceInfo place) onOpen;
   final AsyncValue<SavedPlaces> saved;
   final void Function(PlaceInfo place) onToggleSave;
+  final void Function(Uri uri) onOpenLink;
 
   @override
   Widget build(BuildContext context) {
@@ -214,7 +240,7 @@ class _Body extends StatelessWidget {
         const SizedBox(height: AppSpace.s4),
         Padding(
           padding: gutter,
-          child: _PhotoFrame(place: place),
+          child: PlacePhotoGallery(place: place, photos: detail.photos, onOpenLink: onOpenLink),
         ),
         if (detail.introduction case final intro?) ...[
           const SizedBox(height: AppSpace.s4),
@@ -222,6 +248,17 @@ class _Body extends StatelessWidget {
             padding: gutter,
             child: Text(intro, style: AppTypography.bodyMd.copyWith(color: AppColors.textPrimary)),
           ),
+          if (detail.introductionSourceUrl case final source?)
+            Padding(
+              padding: gutter,
+              child: PlaceLinkRow(
+                onTap: () => onOpenLink(source),
+                child: Text(
+                  l10n.placeDetailIntroductionSource,
+                  style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                ),
+              ),
+            ),
         ],
         const SizedBox(height: AppSpace.s3),
         Padding(
@@ -229,7 +266,24 @@ class _Body extends StatelessWidget {
           child: PlaceInfoTable(place: place, utcNow: utcNow, phone: detail.phone),
         ),
         const SizedBox(height: AppSpace.s2),
-        _MapSection(coordinates: place.coordinates),
+        _MapSection(coordinates: place.coordinates, onOpenLink: onOpenLink),
+        if (place.providerUrl case final provider?)
+          Padding(
+            padding: gutter,
+            child: PlaceLinkRow(
+              onTap: () => onOpenLink(provider),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.placeDetailProvider, style: AppTypography.label.copyWith(color: AppColors.textPrimary)),
+                  Text(
+                    l10n.placeDetailProviderNote,
+                    style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ),
         NearbyPlaceStrip(
           title: l10n.placeDetailNearbyAttractions,
           places: attractions,
@@ -297,31 +351,16 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// Khung ảnh theo loại: contract chưa có ảnh (BLOCKERS B-06, §11 Q3). Chỉ trang trí, trình đọc bỏ qua.
-class _PhotoFrame extends StatelessWidget {
-  const _PhotoFrame({required this.place});
-
-  final PlaceInfo place;
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppRadius.md)),
-          child: Center(child: Icon(placeKindIcon(place), size: 48, color: AppColors.textMuted)),
-        ),
-      ),
-    );
-  }
-}
+/// Chỉ đường tới nơi bằng Maps URLs của Google, không gửi vị trí người dùng (TASK-138 §6.3).
+Uri _directionsTo(PlaceCoordinates c) =>
+    Uri.https('www.google.com', '/maps/dir/', {'api': '1', 'destination': '${c.lat},${c.lng}'});
 
 /// Mục "Bản đồ" mở gập (FR-T114-4). Bản đồ nhỏ chờ phiếu dùng seam bản đồ `lib/core/map` (TASK-031); giờ hiện toạ độ (Sang chốt 26/12).
 class _MapSection extends StatelessWidget {
-  const _MapSection({required this.coordinates});
+  const _MapSection({required this.coordinates, required this.onOpenLink});
 
   final PlaceCoordinates? coordinates;
+  final void Function(Uri uri) onOpenLink;
 
   @override
   Widget build(BuildContext context) {
@@ -341,6 +380,14 @@ class _MapSection extends StatelessWidget {
           c == null ? l10n.placeDetailNoCoordinates : '${c.lat.toStringAsFixed(4)}, ${c.lng.toStringAsFixed(4)}',
           style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
         ),
+        if (c != null) ...[
+          const SizedBox(height: AppSpace.s2),
+          FilledButton.tonalIcon(
+            onPressed: () => onOpenLink(_directionsTo(c)),
+            icon: const Icon(AppIcons.navigationArrow, size: 20),
+            label: Text(l10n.placeDetailDirections),
+          ),
+        ],
       ],
     );
   }

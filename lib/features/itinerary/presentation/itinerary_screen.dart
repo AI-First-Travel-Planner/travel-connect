@@ -11,6 +11,7 @@ import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -34,6 +35,7 @@ class ItineraryScreen extends StatefulWidget {
     : serverTripId = null,
       title = null,
       city = null,
+      cityNames = const {},
       localTrip = null;
 
   /// Chuyến trên máy chủ, mở từ RD-11.
@@ -41,17 +43,27 @@ class ItineraryScreen extends StatefulWidget {
     : trip = null,
       serverTripId = summary.id,
       title = summary.title,
-      city = _firstDestination(summary);
+      city = _firstDestination(summary),
+      cityNames = {for (final d in summary.destinations ?? const <TripDestinationRef>[]) d.destinationId: d.name};
 
   /// Chuyến trên máy chủ theo [tripId], vd ngay sau khi chọn phương án ở RD-62.
-  const ItineraryScreen.server({super.key, required String tripId, this.title, this.city, this.localTrip})
-    : trip = null,
-      serverTripId = tripId;
+  const ItineraryScreen.server({
+    super.key,
+    required String tripId,
+    this.title,
+    this.city,
+    this.cityNames = const {},
+    this.localTrip,
+  }) : trip = null,
+       serverTripId = tripId;
 
   final Trip? trip;
   final String? serverTripId;
   final String? title;
   final String? city;
+
+  /// Tên các điểm đến theo `destinationId`; rỗng khi nơi gọi chỉ biết [city].
+  final Map<String, String> cityNames;
 
   /// Bản chép trong phiên của chuyến trên máy chủ, do nơi gọi truyền vào. Màn không còn dùng: RD-31 đọc chuyến theo
   /// [serverTripId] nên "Thông tin chuyến" và "Quản lý chuyến đi" luôn hiện (Sang chốt 24/12, thay chốt ẩn 23/12).
@@ -73,7 +85,12 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
   Widget build(BuildContext context) {
     final serverTripId = widget.serverTripId;
     if (serverTripId != null) {
-      return _ServerItinerary(tripId: serverTripId, title: widget.title, city: widget.city);
+      return _ServerItinerary(
+        tripId: serverTripId,
+        title: widget.title,
+        city: widget.city,
+        cityNames: widget.cityNames,
+      );
     }
     // Theo dõi thay đổi lịch trình (lên lịch lại, sửa tay).
     final state = AppScope.of(context);
@@ -116,6 +133,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         body: DayPlanView(
           days: trip.days,
           city: trip.destinations.isEmpty ? 'Chuyến mới' : trip.destinations.first.name,
+          cityNames: trip.cityNames,
           title: trip.title,
           planName: trip.planName ?? '',
           start: trip.start,
@@ -141,15 +159,24 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
 }
 
 /// RD-63 nhánh server (TASK-051 §4): đang tải, có lịch, chưa có lịch, lỗi, chuyến không còn, mất mạng.
-class _ServerItinerary extends ConsumerWidget {
-  const _ServerItinerary({required this.tripId, required this.title, required this.city});
+class _ServerItinerary extends ConsumerStatefulWidget {
+  const _ServerItinerary({required this.tripId, required this.title, required this.city, required this.cityNames});
 
   final String tripId;
   final String? title;
   final String? city;
+  final Map<String, String> cityNames;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ServerItinerary> createState() => _ServerItineraryState();
+}
+
+class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
+  String _tab = 'itinerary';
+
+  @override
+  Widget build(BuildContext context) {
+    final _ServerItinerary(:tripId, :title, :city) = widget;
     final provider = savedItineraryProvider(tripId);
     final value = ref.watch(provider);
     final error = value.hasError && !value.isLoading ? value.error : null;
@@ -189,6 +216,7 @@ class _ServerItinerary extends ConsumerWidget {
         body: DayPlanView(
           days: itineraryPlanDays(plan),
           city: city ?? context.l10n.notDetermined,
+          cityNames: widget.cityNames,
           title: title,
           planName: '',
           start: plan.days.first.date,
@@ -197,6 +225,9 @@ class _ServerItinerary extends ConsumerWidget {
           saved: true,
           tripId: tripId,
           serverBacked: true,
+          tab: _tab,
+          tabBody: _tab == 'itinerary' ? null : _TabSoon(tab: _tab),
+          onTabs: (tab) => setState(() => _tab = tab),
           onManageTrip: openManage,
           // FR-T123-3: lịch không lệch và còn ngày sau hôm nay.
           onOptimize: !plan.isMismatched && hasUpcomingDay(plan, now) ? () => openOptimize(context, tripId) : null,
@@ -223,6 +254,51 @@ class _ServerItinerary extends ConsumerWidget {
           data: (_) => noItinerary,
         ),
       },
+    );
+  }
+}
+
+/// Tab chưa có API trên máy chủ (B-35): trạng thái rỗng theo RD-22, RD-11, không nhận dữ liệu chưa lưu được.
+class _TabSoon extends StatelessWidget {
+  const _TabSoon({required this.tab});
+
+  final String tab;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final (icon, title, message) = switch (tab) {
+      'spend' => (AppIcons.coins, l10n.tripSpendEmpty, l10n.tripSpendEmptyHint),
+      'memory' => (AppIcons.camera, l10n.tripMemoryEmpty, l10n.tripMemoryEmptyHint),
+      _ => (Icons.sticky_note_2_outlined, l10n.tripNotesEmpty, l10n.tripNotesEmptyHint),
+    };
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.s5),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: AppColors.textMuted),
+            const SizedBox(height: AppSpace.s3),
+            Text(title, style: AppTypography.titleMd, textAlign: TextAlign.center),
+            const SizedBox(height: AppSpace.s1),
+            Text(
+              message,
+              style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpace.s3),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s3, vertical: AppSpace.s1),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceVariant,
+                borderRadius: BorderRadius.circular(AppMetrics.pill),
+              ),
+              child: Text(l10n.quickSoon, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

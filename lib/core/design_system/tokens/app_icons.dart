@@ -118,6 +118,10 @@ abstract final class AppIcons {
   static const IconData ticket = IconData(0xe490, fontFamily: _regular);
   static const IconData mapPinPlus = IconData(0xe314, fontFamily: _regular);
 
+  /// Trò chuyện RD-03: tắt thông báo và nút nhắn tin mới.
+  static const IconData moonFill = IconData(0xe330, fontFamily: _fill);
+  static const IconData notePencil = IconData(0xe34c, fontFamily: _regular);
+
   static const _regular = 'PhosphorRegular';
   static const _fill = 'PhosphorFill';
 

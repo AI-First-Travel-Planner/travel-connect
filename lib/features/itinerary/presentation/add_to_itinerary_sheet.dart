@@ -18,6 +18,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
 import '../domain/itinerary.dart';
 import '../domain/itinerary_save.dart';
+import '../domain/place_suggestions.dart';
 import '../state/add_to_itinerary_controller.dart';
 import '../state/saved_itinerary_controller.dart';
 import 'manual_entry_sheet.dart';
@@ -465,7 +466,7 @@ class _AddPlaceSheetState extends ConsumerState<_AddPlaceSheet> {
     final rating = place.rating;
     final count = place.ratingCount;
 
-    bool has(int i) => itinerary.days[i].activities.any((a) => a.place.id == place.id);
+    bool has(int i) => dayPlaceIds(itinerary.days[i]).contains(place.id);
     final usedOn = has(index) ? index : List.generate(itinerary.days.length, (i) => i).where(has).firstOrNull;
 
     final String detail;

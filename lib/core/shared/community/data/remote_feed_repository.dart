@@ -15,14 +15,19 @@ class RemoteFeedRepository implements FeedRepository {
   final SharedTripApi _trips;
 
   @override
-  Future<Result<CommunityPage<FeedPost>>> fetchFeed(FeedTab tab, {int limit = 20, int offset = 0}) async {
+  Future<Result<CommunityPage<FeedPost>>> fetchFeed(
+    FeedTab tab, {
+    String? destinationId,
+    int limit = 20,
+    int offset = 0,
+  }) async {
     final name = switch (tab) {
       FeedTab.forYou => 'for_you',
       FeedTab.following => 'following',
       FeedTab.nearby => null,
     };
     if (name == null) return const Err(UnsupportedFailure());
-    return switch (await _feed.list(tab: name, limit: limit, offset: offset)) {
+    return switch (await _feed.list(tab: name, destinationId: destinationId, limit: limit, offset: offset)) {
       Ok(:final value) => Ok(CommunityPage(
           items: [for (final trip in value.items) toFeedPost(trip)],
           total: value.total,
@@ -30,6 +35,15 @@ class RemoteFeedRepository implements FeedRepository {
       Err(:final failure) => Err(failure),
     };
   }
+
+  @override
+  Future<Result<List<SharedTripPost>>> fetchTripsTo(String destinationId, {int limit = 10}) async =>
+      switch (await _feed.list(tab: 'for_you', limit: limit, offset: 0, destinationId: destinationId)) {
+        Ok(:final value) => Ok([for (final trip in value.items) ?_tripPost(toFeedPost(trip))]),
+        Err(:final failure) => Err(failure),
+      };
+
+  static SharedTripPost? _tripPost(FeedPost post) => post is SharedTripPost ? post : null;
 
   @override
   Future<Result<FeedPost>> fetchPost(String postId) async => switch (await _trips.getSharedTrip(postId)) {

@@ -25,8 +25,16 @@ abstract class PlacePriceDto with _$PlacePriceDto {
 
 @freezed
 abstract class PlanPlaceDto with _$PlanPlaceDto {
-  const factory PlanPlaceDto({required String id, required String type, required String name, PlacePriceDto? price}) =
-      _PlanPlaceDto;
+  // ignore: invalid_annotation_target
+  @JsonSerializable(explicitToJson: true)
+  const factory PlanPlaceDto({
+    required String id,
+    required String type,
+    required String name,
+    PlacePriceDto? price,
+    String? address,
+    PlaceCoordinatesDto? coordinates,
+  }) = _PlanPlaceDto;
   factory PlanPlaceDto.fromJson(Map<String, dynamic> json) => _$PlanPlaceDtoFromJson(json);
 }
 

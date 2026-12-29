@@ -2,6 +2,7 @@
 /// Prototype: `man-31.js`, `man-62.js`, `man-63.js`, `man-11.js`.
 library;
 
+import '../map/map_types.dart';
 import '../shared/stay_choices/domain/stay_choices.dart';
 import '../shared/trip_cost/domain/cost_estimate.dart';
 
@@ -179,6 +180,7 @@ class Stop {
     this.activityId,
     this.legMeters,
     this.legMode,
+    this.position,
   });
 
   final int id;
@@ -200,11 +202,14 @@ class Stop {
 
   /// Phương tiện của chặng đó; `null` là chưa chọn.
   final StopTravel? legMode;
+
+  /// `Place.coordinates`; `null` là chưa định vị được.
+  final MapLatLng? position;
 }
 
 /// Một ngày của lịch trình.
 class PlanDay {
-  PlanDay({required this.date, required this.stops, this.dining = const [], this.lodging});
+  PlanDay({required this.date, required this.stops, this.dining = const [], this.lodging, this.destinationId});
 
   final DateTime date;
   final List<Stop> stops;
@@ -214,6 +219,9 @@ class PlanDay {
 
   /// Chỗ ở gợi ý cho đêm của ngày: `null` là không có dòng "Đêm" (ngày cuối), rỗng là chưa xác định.
   final List<StayChoice>? lodging;
+
+  /// Điểm đến của ngày trên máy chủ; `null` với ngày thêm trong app.
+  final String? destinationId;
 }
 
 enum PlanViolationType { outsideOpeningHours, timeOverlap, unknown }
@@ -320,6 +328,9 @@ class Trip {
   /// Ai xem được chuyến; mặc định riêng tư như prototype.
   TripPrivacy see;
   final List<PlanDay> days;
+
+  /// Tên điểm đến theo `id` của máy chủ; nơi không có `id` thì không có ở đây.
+  Map<String, String> get cityNames => {for (final d in destinations) ?d.id: d.name};
 
   bool get hasPlan => days.isNotEmpty;
   bool get idle => !hasPlan;

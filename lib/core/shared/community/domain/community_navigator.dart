@@ -30,11 +30,17 @@ abstract interface class CommunityNavigator {
   /// Màn nhập thông tin chuyến mới (RD-31).
   Future<void> openCreateTrip(BuildContext context);
 
-  /// Màn chưa dựng thì mở màn chờ: RD-02, RD-03, RD-15, RD-56, RD-19, RD-25, RD-42; RD-04 chỉ ở bản prod.
+  /// Màn chưa dựng thì mở màn chờ: RD-03, RD-15, RD-56, RD-19, RD-25, RD-42; RD-04 chỉ ở bản prod.
   Future<void> openPlace(BuildContext context, {required String placeId, required String name});
   Future<void> openExploreMap(BuildContext context);
   Future<void> openSearch(BuildContext context);
   Future<void> openChat(BuildContext context, String accountId);
+
+  /// Danh sách trò chuyện (RD-03); bản prod mở màn chờ.
+  Future<void> openChats(BuildContext context);
+
+  /// Trợ lý La Cà hỏi chung (RD-28).
+  Future<void> openAssistant(BuildContext context);
   Future<void> openTripVideo(BuildContext context, String sharedTripId);
   Future<void> openTripMap(BuildContext context, String sharedTripId);
 
