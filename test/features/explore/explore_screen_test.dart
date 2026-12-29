@@ -41,6 +41,7 @@ class _Repo extends MockCommunityRepository {
   /// Tham số của mỗi lời gọi bảng tin.
   final feeds = <({FeedTab tab, String? destinationId, int offset})>[];
   bool cityEmpty = false;
+  Failure? cityFailure;
 
   /// Bảng tin của một thành phố khác hẳn "Dành cho bạn": trả các bài gần của dữ liệu mẫu.
   @override
@@ -53,6 +54,7 @@ class _Repo extends MockCommunityRepository {
     feeds.add((tab: tab, destinationId: destinationId, offset: offset));
     final failure = failNextPage;
     if (offset > 0 && failure != null) return Err(failure);
+    if (cityFailure case final failure? when destinationId != null) return Err(failure);
     if (destinationId != null && cityEmpty) return const Ok(CommunityPage(items: [], total: 0));
     return super.fetchFeed(destinationId == null ? tab : FeedTab.nearby, limit: pageSize ?? limit, offset: offset);
   }
@@ -587,6 +589,46 @@ void main() {
       expect(find.text(notice), findsNothing);
     });
 
+    testWidgets('FR-T161-5: tự đóng tấm lúc hộp quyền chưa trả lời thì không đóng nhầm màn Khám phá', (tester) async {
+      await _pump(tester, _Repo());
+      // Khám phá nằm trên một màn khác như khi mở từ Trang chủ, để đóng nhầm là thấy ngay.
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const ExploreScreen())));
+      await tester.pumpAndSettle();
+      await _openTab(tester, 'Hội An');
+      await tap(tester, enable);
+      _location.requestGate = Completer();
+      await tester.tap(find.text('Tiếp tục'));
+      await tester.pump();
+      await tap(tester, 'Để sau');
+      expect(find.text(sheetTitle), findsNothing);
+
+      _location.requestGate!.complete();
+      await tester.pumpAndSettle();
+
+      expect(navigator.canPop(), isTrue);
+      expect(find.text(notice), findsNothing);
+    });
+
+    testWidgets('FR-T161-5: đã sang màn khác khi đang đọc quyền thì không mở tấm đè lên màn đó', (tester) async {
+      await _pump(tester, _Repo());
+      await _openTab(tester, 'Hội An');
+      _location.checkGate = Completer();
+      await tester.tap(find.text(enable));
+      await tester.pump();
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('Màn khác')))));
+      await tester.pumpAndSettle();
+      _location.checkGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(sheetTitle), findsNothing);
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      await tap(tester, enable);
+      expect(find.text(sheetTitle), findsOneWidget);
+    });
+
     for (final access in [LocationAccess.denied, LocationAccess.deniedForever]) {
       testWidgets('TC-T161-6: check ${access.name}, từ chối hẳn thì chỉ mở Cài đặt khi bấm nút', (tester) async {
         await _pump(
@@ -708,6 +750,22 @@ void main() {
         trips.failure = null;
         await tap(tester, 'Thử lại');
         expect(find.text('Hội An'), findsOneWidget);
+        expect(find.byType(PostCard), findsWidgets);
+      });
+    }
+
+    for (final (name, failure, text) in [
+      ('lỗi 5xx', const ServerFailure(), 'Đã có lỗi xảy ra'),
+      ('mất mạng', const OfflineFailure(), 'Không có kết nối mạng'),
+    ]) {
+      testWidgets('§4: bảng tin của thành phố $name thì Thử lại được', (tester) async {
+        final repo = _Repo()..cityFailure = failure;
+        await _pump(tester, repo);
+        await _openTab(tester, 'Hội An');
+        expect(find.textContaining(text), findsOneWidget);
+
+        repo.cityFailure = null;
+        await tap(tester, 'Thử lại');
         expect(find.byType(PostCard), findsWidgets);
       });
     }
