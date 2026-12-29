@@ -1,5 +1,6 @@
 import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../data/rd10_data.dart';
+import '../rd06/rd06_screen.dart';
 import 'rd02_widgets.dart';
 import 'package:flutter/material.dart';
 
@@ -139,18 +140,8 @@ class _Rd02MapScreenState extends State<Rd02MapScreen> {
   }
 
   Future<void> _openPlace(Rd02Spot spot) async {
-    final match = Rd04Data.places
-        .where((p) => p.name == spot.name || p.address == spot.address)
-        .firstOrNull;
-    final state = Rd04State(query: spot.name);
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => Rd04FindScreen(state: state),
-      ),
-    );
-    if (match != null && state.savedEvents.contains(spot.name) && !_state.saved.contains(spot.name)) {
-      _state.toggleSaved(spot.name);
-    }
+    await rd06OpenPlace(context, spot.name, city: _state.city);
+    _refresh();
   }
 
   Future<void> _openEvent(Rd04Event event) async {

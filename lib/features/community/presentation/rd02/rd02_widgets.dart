@@ -303,7 +303,7 @@ abstract final class Rd02Widgets {
                     ),
                     const SizedBox(height: 2),
                     rating(spot.rating, spot.reviews),
-                    if (extra != null) extra,
+                    ?extra,
                     if (showAddress)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
