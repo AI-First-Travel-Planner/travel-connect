@@ -92,7 +92,7 @@
 - [ ] **F-67** Sự kiện · Could · RD-25 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
 - [x] **F-68** Trang cá nhân · Should · TASK-016, 027 · đổi ảnh đại diện chờ backend (B-22); công tắc Hồ sơ công khai ở TASK-167 (chưa code)
 - [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện TASK-092; theo dõi ở RD-08 đã nối staging (TASK-111); danh sách theo dõi (RD-36) chưa có phiếu
-- [ ] **F-70** Trang người khác · Should · Giao diện TASK-092; hồ sơ, chuyến đã nối staging (TASK-111), thẻ Check-in ẩn tới khi staging có; bản đồ thành phố đã tới ở TASK-168 (chưa code); chuyến đi cùng, mời chờ backend
+- [ ] **F-70** Trang người khác · Should · Giao diện TASK-092; hồ sơ, chuyến đã nối staging (TASK-111), thẻ Check-in ẩn tới khi staging có; bản đồ thành phố đã tới xong (TASK-168), chưa thử trên máy thật; chuyến đi cùng, mời chờ backend
 - [ ] **F-71** Ẩn, chặn, báo cáo · Should · Đã đọc danh sách người đã chặn (TASK-101); ẩn bài, ẩn người, chặn, báo cáo đã nối staging (TASK-112), chưa thử trên máy thật
 - [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03: danh sách, tìm xong ở TASK-135 trên dữ liệu mẫu (dev, staging); màn nhóm ở 136, 137 chưa viết phiếu; staging chưa có route (B-27); gửi thật cần WebSocket (ADR-AP)
 - [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03: nhắn tin mới xong ở TASK-135 trên dữ liệu mẫu (dev, staging); màn cuộc trò chuyện ở 136 chưa viết phiếu; staging chưa có route (B-27)
@@ -174,7 +174,7 @@
 | RD-09 | Bài đăng và bình luận | [x] | Một phần | Đọc bài, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; báo cáo đã nối (TASK-112); gửi bài, thêm nơi chờ backend |
 | RD-10 | Chuyến được chia sẻ | [x] | Một phần | Xem chuyến, tên nơi, chép chuyến rồi mở lịch đã nối staging (TASK-113); cổng bình luận (TASK-110); ẩn, báo cáo (TASK-112); Nhờ AI chỉnh báo bản sau |
 | RD-50 | Check-in | [ ] | — | Chỉ có thẻ bài check-in ở Trang cá nhân; chờ package camera |
-| RD-08 | Trang người khác | [x] | Một phần | Hồ sơ, chuyến, theo dõi đã nối staging (TASK-111); ẩn, chặn, báo cáo đã nối (TASK-112); bản đồ thành phố đã tới ở TASK-168 (chưa code); chuyến đi cùng, mời chờ backend |
+| RD-08 | Trang người khác | [x] | Một phần | Hồ sơ, chuyến, theo dõi đã nối staging (TASK-111); ẩn, chặn, báo cáo đã nối (TASK-112); bản đồ thành phố đã tới xong (TASK-168); chuyến đi cùng, mời chờ backend |
 | RD-03 | Cộng đồng, trò chuyện | [ ] | — | Danh sách, tìm, nhắn tin mới trên dữ liệu mẫu ở dev, staging (TASK-135); prod là màn chờ; nối thật chờ B-27, WebSocket (ADR-AP) |
 | RD-42 | Đóng góp địa điểm | [ ] | — | Chưa có phiếu; staging chưa có (B-19) |
 

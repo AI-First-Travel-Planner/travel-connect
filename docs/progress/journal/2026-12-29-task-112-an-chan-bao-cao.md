@@ -13,3 +13,5 @@
 - Không chạy lại cả bộ: phiên điều phối chuyển lời Sang chốt 29/12 "tắt chạy full test đi, chỉ chạy khi build"; bản sửa rule 05 chưa commit.
 - Gộp `main` b2968c5e (đã có TASK-113 ở PR #222, TASK-150): xung đột ở `data_overrides.dart`, checklist, dashboard, giữ cả hai phía. Điểm 1 của review hết hiệu lực cho màn RD-10; gỡ `_communityMock` vì không cổng nào còn dùng.
 - Kiểm trên cây đã gộp: `flutter analyze` sạch; `flutter test test/core/shared/community test/app test/features/{people,post,shared_trip,explore,profile}` 600 ca xanh; `build.mjs --check` mã 0. Không chạy cả bộ (rule 05).
+- Review lại sau khi gộp (`9827c2bf`, gồm `9ce545b1`): APPROVE. Điểm 2, 3 tách thành BUG-037, BUG-038, sửa trước khi phát hành Play. `community_session_test.dart` ca TC-T108-12 nay không còn cổng mẫu để kiểm, dọn cùng B-16.
+- Gộp thêm `main` a701307b (TASK-168, PR #225): chỉ xung đột chữ RD-08 ở checklist và dashboard.

@@ -13,12 +13,16 @@ import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/presentation/post_card.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/visited_map/domain/visited_city.dart';
+import '../../../core/shared/visited_map/presentation/big_map_screen.dart';
+import '../../../core/shared/visited_map/presentation/visited_map.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
 import '../state/person_controller.dart';
 import 'person_sheets.dart';
+import 'widgets/person_city_sheet.dart';
 import 'widgets/shared_trip_tile.dart';
 
 const double _avatarSize = 100;
@@ -90,10 +94,16 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
         : StateView.empty(message: message, actionLabel: context.l10n.personBack, onAction: _back);
   }
 
+  /// Chuyến công khai còn thấy được, nguồn của bản đồ đã tới.
+  List<SharedTripPost> _visibleTrips(AsyncValue<List<FeedPost>> posts, CommunityInteractions interactions) => [
+        for (final p in personVisiblePosts(posts.value ?? const [], interactions))
+          if (p is SharedTripPost) p,
+      ];
+
   Widget _page(PersonProfile profile) {
     final interactions = ref.watch(communityInteractionsProvider);
     final posts = ref.watch(personPostsProvider(_id));
-    final cities = ref.watch(personCitiesProvider(_id)).value ?? const <String>[];
+    final cities = personVisitedCities(_visibleTrips(posts, interactions));
     final together = ref.watch(personTogetherProvider(_id)).value ?? const <TogetherTrip>[];
     final blocked = interactions.isBlocked(_id, fallback: profile.isBlocked);
     final header = _Header(
@@ -130,13 +140,67 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
                 ),
               _actions(following),
               if (together.isNotEmpty) _TogetherCard(trips: together, onTap: () => _openTogether(together)),
-              if (cities.isNotEmpty) _Cities(cities: cities),
+              if (cities.isNotEmpty) ..._map(profile.displayName, cities),
             ],
           ),
         ),
         ..._postSlivers(profile, posts, interactions, following),
         const SliverToBoxAdapter(child: SizedBox(height: AppSpace.s6)),
       ],
+    );
+  }
+
+  /// Bản đồ thành phố đã tới, cùng khung với Trang cá nhân (FR-T168-3).
+  List<Widget> _map(String name, List<VisitedCity> cities) {
+    return [
+      AppSection(title: context.l10n.personVisited(cities.length)),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+        child: SizedBox(
+          height: 320,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              boxShadow: AppShadows.card,
+            ),
+            child: VisitedMap(
+              cities: cities,
+              onCity: _openCity,
+              onOpenBig: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                // Bản đồ lớn là route riêng nên tự theo dõi: ẩn một bài là ghim và số đổi ngay (§6.2).
+                builder: (_) => Consumer(
+                  builder: (context, scope, _) {
+                    final live = personVisitedCities(
+                      _visibleTrips(scope.watch(personPostsProvider(_id)), scope.watch(communityInteractionsProvider)),
+                    );
+                    return BigMapScreen(
+                      cities: live,
+                      title: context.l10n.personMapTitle(name, live.length),
+                      onCity: _openCity,
+                    );
+                  },
+                ),
+              )),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Future<void> _openCity(List<VisitedCity> group) {
+    // Đọc lúc chạm: danh sách chuyến có thể đã đổi trong khi bản đồ lớn đang mở.
+    final trips = _visibleTrips(ref.read(personPostsProvider(_id)), ref.read(communityInteractionsProvider));
+    return showAppSheet<void>(
+      context: context,
+      child: PersonCitySheet(
+        cities: group,
+        trips: [for (final p in trips) p.trip],
+        onOpenTrip: (trip) {
+          Navigator.of(context).pop();
+          ref.read(communityNavigatorProvider).openSharedTrip(context, trip.id);
+        },
+      ),
     );
   }
 
@@ -564,42 +628,6 @@ class _TogetherCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Tên các thành phố đã tới. Bản đồ chờ đưa `VisitedMap` lên `core` (TASK-092 §11 Q1).
-class _Cities extends StatelessWidget {
-  const _Cities({required this.cities});
-
-  final List<String> cities;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppSection(title: context.l10n.personVisited(cities.length)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.s5),
-          child: Wrap(
-            spacing: AppSpace.s2,
-            runSpacing: AppSpace.s2,
-            children: [
-              for (final city in cities)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: AppSpace.s2),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(AppMetrics.pill),
-                    boxShadow: AppShadows.card,
-                  ),
-                  child: Text(city, style: AppTypography.label),
-                ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

@@ -245,7 +245,6 @@ void main() {
   test('TC-T111-9, AC-T111-5: phần staging chưa có trả UnsupportedFailure, không gọi mạng', () async {
     final (repo, adapter) = _repo((_) => throw StateError('không được gọi mạng'));
 
-    expect((await repo.fetchVisitedCities('a1') as Err).failure, isA<UnsupportedFailure>());
     expect((await repo.fetchTripsTogether('a1') as Err).failure, isA<UnsupportedFailure>());
     expect((await repo.fetchTripsToInvite('a1') as Err).failure, isA<UnsupportedFailure>());
     expect(

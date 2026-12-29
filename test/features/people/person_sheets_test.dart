@@ -135,7 +135,7 @@ void main() {
   testWidgets('mở trang người đang bị chặn, bỏ chặn thì tải lại đủ hồ sơ và bài', (tester) async {
     final repo = MockCommunityRepository(latency: Duration.zero);
     await repo.setBlocked('u-minh-anh', true);
-    await _open(tester, 'u-minh-anh', repo: repo);
+    await _open(tester, 'u-minh-anh', repo: repo, size: const Size(390, 2400));
     expect(find.text('Bạn đã chặn Minh Anh'), findsOneWidget);
 
     await _tap(tester, find.text('Bỏ chặn'));
