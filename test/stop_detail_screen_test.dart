@@ -5,7 +5,9 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/utils/format.dart';
+import 'package:travel_connect/core/widgets/app_button.dart';
 import 'package:travel_connect/core/widgets/time_wheel.dart';
+import 'package:travel_connect/features/expenses/presentation/rd22/rd22_expense_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/stop_detail_screen.dart';
 import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
@@ -214,10 +216,11 @@ void main() {
     await tester.pumpWidget(_host(_detail(trip, stopId: stop.id), state: state));
     await tester.pumpAndSettle();
     await _tap(tester, find.byKey(const ValueKey('rd57ToolExpense')));
-    expect(find.byKey(const ValueKey('rd57ExpenseAmount')), findsOneWidget);
-    await tester.enterText(find.byKey(const ValueKey('rd57ExpenseAmount')), '45000');
-    await tester.enterText(find.byKey(const ValueKey('rd57ExpenseNote')), 'Nước mía');
-    await _tap(tester, find.byKey(const ValueKey('rd57ExpenseSubmit')));
+    expect(find.byType(Rd22ExpenseScreen), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), '45000');
+    await tester.enterText(find.byType(TextField).at(1), 'Nước mía');
+    await tester.pumpAndSettle();
+    await _tap(tester, find.widgetWithText(AppButton, L10n.rd22AddExpenseAction));
 
     expect(stop.expenses.length, 1);
     expect(stop.expenses.first.amount, 45000);

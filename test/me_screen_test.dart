@@ -11,6 +11,7 @@ import 'package:travel_connect/core/models/me_content.dart';
 import 'package:travel_connect/core/models/me_profile.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/features/expenses/presentation/rd22/rd22_wallet_screen.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/me_avatar.dart';
 import 'package:travel_connect/features/profile/presentation/widgets/visited_map.dart';
@@ -343,10 +344,11 @@ void main() {
     expect(find.byType(MeScreen), findsOneWidget);
   });
 
-  _test('Ví báo màn chưa xây, Cài đặt mở màn Cài đặt', (tester, _) async {
+  _test('Ví mở màn Ví, Cài đặt mở màn Cài đặt', (tester, _) async {
     await _tap(tester, find.byIcon(Icons.account_balance_wallet_outlined));
-    expect(find.text(L10n.meNotBuilt), findsOneWidget);
-    await _waitSnack(tester);
+    expect(find.byType(Rd22WalletScreen), findsOneWidget);
+    expect(find.text(L10n.rd22WalletEmpty), findsOneWidget);
+    await _tap(tester, find.byIcon(Icons.arrow_back));
     await _tap(tester, find.byIcon(Icons.settings_outlined));
     expect(find.text(L10n.settingsTitle), findsOneWidget);
   });

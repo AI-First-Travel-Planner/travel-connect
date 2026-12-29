@@ -12,12 +12,14 @@ import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/models/travel_profile.dart';
+import 'package:travel_connect/core/utils/format.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/place_image.dart';
 import 'package:travel_connect/features/itinerary_options/data/option_photos.dart';
 import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
 import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
+import 'package:travel_connect/features/itinerary/presentation/rd66/rd66_screen.dart';
 import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/options_screen.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/planning_screen.dart';
@@ -136,8 +138,9 @@ void main() {
 
       await tester.tap(find.text(L10n.tabsSpend));
       await tester.pumpAndSettle();
-      expect(find.text('Đã chi (ước tính)'), findsOneWidget);
-      expect(find.text('Chưa có ngân sách cho chuyến này'), findsOneWidget);
+      expect(find.text(L10n.rd22Spent), findsOneWidget);
+      expect(find.text(L10n.rd22SetBudget), findsOneWidget);
+      expect(find.text(L10n.rd22NoExpense), findsOneWidget);
 
       await reopen(L10n.tabsMemory);
       expect(find.text('Thêm ảnh cho chuyến đi'), findsOneWidget);
@@ -169,12 +172,12 @@ void main() {
     _test('chi tiêu có ngân sách thấp: cảnh báo hết ngân sách', (tester) async {
       final state = AppState();
       final trip = _tripWithPlan(state, budget: 1000);
+      trip.days.first.stops.first.expenses.add(TripExpense(amount: 5000, note: 'Nước'));
       await tester.pumpWidget(_host(ItineraryScreen(trip: trip), state: state));
 
       await tester.tap(find.text(L10n.tabsSpend));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Đã hết ngân sách'), findsOneWidget);
-      expect(find.text('Đã dùng hết ngân sách của chuyến đi.'), findsOneWidget);
+      expect(find.text(L10n.rd22OverAmount(money(4000))), findsOneWidget);
     });
   });
 
@@ -203,7 +206,7 @@ void main() {
       expect(find.byType(FloatingActionButton), findsOneWidget);
 
       await _tap(tester, find.text('Hội An').first);
-      expect(find.byType(ItineraryScreen), findsOneWidget);
+      expect(find.byType(Rd66Screen), findsOneWidget);
     });
 
   _test('menu chuyến: xoá sau khi xác nhận', (tester) async {
