@@ -7,6 +7,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/di/data_overrides.dart' show displayNameOverride;
+import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
 import 'package:travel_connect/core/shared/push_device/domain/push_device.dart';
@@ -81,6 +82,24 @@ void main() {
     push.tap('n2');
     await tester.pumpAndSettle();
     expect(_inboxScreens, findsOneWidget);
+  });
+
+  // TASK-150 AC-T150-3: quay về Trang chủ từ RD-05 thì gọi lại số chưa đọc, cả khi RD-05 do lần bấm đẩy mở.
+  testWidgets('bấm thông báo rồi quay lại: chuông Trang chủ bỏ thông báo vừa đọc', (tester) async {
+    final push = FakePushClient();
+    final inbox = FakeNotificationRepository(items: [sampleNotification('n1')]);
+    inbox.onUnreadCount = () async => Ok(inbox.items.where((n) => n.isUnread).length);
+    await _open(tester, push: push, inbox: inbox);
+    final badge = find.descendant(of: find.byTooltip(L10n.noticeTitle), matching: find.byType(Badge));
+    expect(tester.widget<Badge>(badge).isLabelVisible, isTrue);
+    final calls = inbox.unreadCountCalls;
+
+    push.tap('n1');
+    await tester.pumpAndSettle();
+    await _back(tester);
+
+    expect(inbox.unreadCountCalls, calls + 1);
+    expect(tester.widget<Badge>(badge).isLabelVisible, isFalse);
   });
 
   testWidgets('app đã tắt: qua màn chính rồi mở RD-05, quay lại về Trang chủ', (tester) async {
