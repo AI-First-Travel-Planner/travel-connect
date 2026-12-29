@@ -1,4 +1,5 @@
 import '../../../core/l10n/strings.dart';
+import 'rd50_models.dart';
 
 class Rd09Author {
   const Rd09Author(this.initials, this.tone, this.name);
@@ -50,6 +51,12 @@ class Rd09Post {
     required this.scores,
     this.text = '',
     this.cost,
+    this.shots = const [],
+    this.checkinDraft,
+    this.isMine = false,
+    this.isVerified = true,
+    this.privacy = 'all',
+    this.scoresList,
   });
 
   final String id;
@@ -66,6 +73,57 @@ class Rd09Post {
   final Rd09Scores scores;
   final String text;
   final int? cost;
+  final List<Rd50Photo> shots;
+  final Rd50Draft? checkinDraft;
+  final bool isMine;
+  final bool isVerified;
+  final String privacy;
+  final List<int>? scoresList;
+
+  Rd09Post copyWith({
+    String? id,
+    double? order,
+    Rd09Author? author,
+    String? when,
+    String? place,
+    String? rating,
+    String? reviews,
+    int? km,
+    String? address,
+    String? photo,
+    int? likes,
+    Rd09Scores? scores,
+    String? text,
+    int? cost,
+    bool clearCost = false,
+    List<Rd50Photo>? shots,
+    Rd50Draft? checkinDraft,
+    bool? isMine,
+    bool? isVerified,
+    String? privacy,
+    List<int>? scoresList,
+  }) => Rd09Post(
+        id: id ?? this.id,
+        order: order ?? this.order,
+        author: author ?? this.author,
+        when: when ?? this.when,
+        place: place ?? this.place,
+        rating: rating ?? this.rating,
+        reviews: reviews ?? this.reviews,
+        km: km ?? this.km,
+        address: address ?? this.address,
+        photo: photo ?? this.photo,
+        likes: likes ?? this.likes,
+        scores: scores ?? this.scores,
+        text: text ?? this.text,
+        cost: clearCost ? null : (cost ?? this.cost),
+        shots: shots ?? this.shots,
+        checkinDraft: checkinDraft ?? this.checkinDraft,
+        isMine: isMine ?? this.isMine,
+        isVerified: isVerified ?? this.isVerified,
+        privacy: privacy ?? this.privacy,
+        scoresList: scoresList ?? this.scoresList,
+      );
 }
 
 abstract final class Rd09Data {

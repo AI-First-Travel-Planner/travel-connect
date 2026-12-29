@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/utils/format.dart';
+import '../../../core/utils/format.dart';
 
 class Rd50Photo {
   Rd50Photo({
@@ -418,6 +418,8 @@ abstract final class Rd50Data {
     final now = DateTime.now();
     return DateTime(now.year, now.month, now.day).subtract(Duration(days: offset));
   }
+
+  static String frameDate(int offset) => dayMonth(dayOf(offset));
 
   static String dayLabel(int offset) => switch (offset) {
         0 => 'Hôm nay',

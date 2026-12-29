@@ -128,9 +128,20 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Tab Khám phá đang chọn (RD-09); cập nhật sau khi đăng check-in (RD-50).
+  int feedTab = 1;
+
   /// Bài check-in của mình (RD-36, RD-50) và các mục Đã lưu.
   final List<Checkin> checkins = [];
   final List<SavedItem> saved = [];
+
+  /// Đồng bộ bài check-in mới/sửa/xoá (RD-50).
+  void syncCheckins(List<Checkin> items) {
+    checkins
+      ..clear()
+      ..addAll(items);
+    notifyListeners();
+  }
 
   /// Xoá tài khoản (RD-74): bỏ hết dữ liệu cục bộ của tài khoản.
   void wipe() {
