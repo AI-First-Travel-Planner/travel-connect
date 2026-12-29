@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../trip_list/domain/trip_manage.dart';
 import 'community_models.dart';
 
 /// Đường đi giữa các màn cộng đồng. Feature gọi qua đây để không import nội bộ feature khác (rule 03 luật 3);
@@ -26,6 +27,12 @@ abstract interface class CommunityNavigator {
 
   /// Lịch trình một chuyến của mình.
   Future<void> openMyTrip(BuildContext context, String tripId);
+
+  /// Một chuyến lấy từ danh sách chuyến của máy chủ: có lịch thì mở lịch trình, chưa có thì mở thông tin chuyến.
+  Future<void> openTripSummary(BuildContext context, TripSummary trip);
+
+  /// Về Trang chủ (RD-01) với [prompt] điền sẵn ở ô kể cho AI.
+  Future<void> openHomeWithPrompt(BuildContext context, String prompt);
 
   /// Màn nhập thông tin chuyến mới (RD-31).
   Future<void> openCreateTrip(BuildContext context);

@@ -5,6 +5,8 @@ import '../core/l10n/l10n_context.dart';
 import '../core/l10n/strings.dart';
 import '../core/shared/community/domain/community_models.dart';
 import '../core/shared/community/domain/community_navigator.dart';
+import '../core/shared/home_prompt/home_prompt_provider.dart';
+import '../core/shared/trip_list/domain/trip_manage.dart';
 import '../features/explore/presentation/explore_screen.dart';
 import '../features/explore_map/presentation/explore_map_screen.dart';
 import '../features/people/presentation/person_screen.dart';
@@ -15,8 +17,11 @@ import '../features/profile/presentation/me_screen.dart';
 import '../features/search/presentation/search_screen.dart';
 import '../features/search/state/search_controller.dart';
 import '../features/shared_trip/presentation/shared_trip_screen.dart';
+import '../features/trip_create/presentation/home_screen.dart';
 import '../features/trip_create/presentation/trip_info_screen.dart';
 import '../features/trips/presentation/trips_screen.dart';
+import 'app.dart' show AppTripSource;
+import 'app_state.dart';
 import 'shell/placeholder_screen.dart';
 
 /// Nối các màn cộng đồng với nhau. Dựng xong màn nào còn chờ thì đổi dòng của màn đó ở đây.
@@ -61,6 +66,15 @@ class AppCommunityNavigator implements CommunityNavigator {
   Future<void> openMyTrip(BuildContext context, String tripId) => openMyTrips(context);
 
   @override
+  Future<void> openTripSummary(BuildContext context, TripSummary trip) => _push(context, tripSummaryScreen(trip));
+
+  @override
+  Future<void> openHomeWithPrompt(BuildContext context, String prompt) async {
+    ProviderScope.containerOf(context, listen: false).read(homePromptProvider.notifier).set(prompt);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  @override
   Future<void> openCreateTrip(BuildContext context) => _push(context, const TripInfoScreen());
 
   @override
@@ -68,7 +82,8 @@ class AppCommunityNavigator implements CommunityNavigator {
       _push(context, PlaceDetailScreen(placeId: placeId, initialName: name));
 
   @override
-  Future<void> openExploreMap(BuildContext context) => _push(context, const ExploreMapScreen());
+  Future<void> openExploreMap(BuildContext context) =>
+      _push(context, ExploreMapScreen(source: AppTripSource.of(AppScope.read(context))));
 
   @override
   Future<void> openSearch(BuildContext context) {

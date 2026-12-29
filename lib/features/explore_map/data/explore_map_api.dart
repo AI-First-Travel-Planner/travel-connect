@@ -43,7 +43,8 @@ class ExploreMapApi {
   /// Mục sai hình dạng hoặc khác loại đã hỏi thì bỏ riêng mục đó.
   static ExplorePlace? _placeOrNull(Object? row, ExplorePlaceKind kind) {
     try {
-      final dto = ExplorePlaceDto.fromJson(row as Map<String, dynamic>);
+      final json = row as Map<String, dynamic>;
+      final dto = ExplorePlaceDto.fromJson(json);
       if (dto.type != kind.wire) return null;
       return ExplorePlace(
         id: dto.id,
@@ -58,10 +59,25 @@ class ExploreMapApi {
         },
         rating: dto.rating,
         ratingCount: dto.ratingCount,
+        photoUrl: _photoUrl(json['coverPhoto']),
       );
     } catch (_) {
       return null;
     }
+  }
+
+  /// §3.7, cùng luật với RD-06 (TASK-138 §6.1): `https`, có tác giả để ghi công, có kích thước. Trượt thì không có ảnh.
+  static Uri? _photoUrl(Object? raw) {
+    if (raw case {
+      'url': final String url,
+      'author': final String author,
+      'width': final int width,
+      'height': final int height,
+    } when author.trim().isNotEmpty && width > 0 && height > 0) {
+      final uri = Uri.tryParse(url);
+      if (uri != null && uri.isScheme('https') && uri.host.isNotEmpty) return uri;
+    }
+    return null;
   }
 
   static String? _textOrNull(String? value) {

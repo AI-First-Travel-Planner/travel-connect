@@ -5,7 +5,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show debugNetworkImageHttpClientProvider;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +29,7 @@ import 'package:travel_connect/core/shared/destinations/state/destination_catalo
 import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/core/widgets/app_widgets.dart' show AppIconButton;
 import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/explore_map/domain/explore_map_repository.dart';
@@ -135,7 +135,9 @@ class _Env {
   final catalog = _Catalog();
   final map = RecordingAppMap();
   final navigator = FakeCommunityNavigator();
-  final saved = FakeSavedRepository();
+  final saved = FakeSavedRepository(
+    catalog: {for (var i = 1; i <= 6; i++) 'attraction-$i': savedPlace('attraction-$i', name: 'Điểm $i')},
+  );
   final trips = _Trips();
 
   List<Override> get overrides => [
@@ -216,10 +218,12 @@ Future<void> _changeCity(WidgetTester tester, String id, {bool settle = true}) a
 SavedPlaces _savedState(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(ExploreMapScreen))).read(savedPlacesProvider).requireValue;
 
+/// Chạm nút có nhãn [label], cuộn tới nếu cần.
 Future<void> _tapLabel(WidgetTester tester, String label) async {
-  await tester.ensureVisible(find.bySemanticsLabel(label));
+  final button = find.byWidgetPredicate((w) => w is AppIconButton && w.label == label, skipOffstage: false);
+  await tester.ensureVisible(button);
   await tester.pumpAndSettle();
-  await tester.tap(find.bySemanticsLabel(label));
+  await tester.tap(button);
   await tester.pumpAndSettle();
 }
 
@@ -233,7 +237,7 @@ class _HttpClient extends Mock implements HttpClient {}
 
 /// Mọi `Image` đọc từ mạng, kể cả khi bọc `ResizeImage`.
 List<String> _networkUrls(WidgetTester tester) => [
-  for (final image in tester.widgetList<Image>(find.byType(Image)))
+  for (final image in tester.widgetList<Image>(find.byType(Image, skipOffstage: false)))
     if (switch (image.image) { ResizeImage(:final imageProvider) => imageProvider, final other => other }
         case NetworkImage(:final url))
       url,
@@ -298,6 +302,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ăn uống quanh Đà Nẵng'), findsOneWidget);
     await _pickLayer(tester, 'Đề xuất');
+    await tester.ensureVisible(find.text('Nổi bật quanh Đà Nẵng', skipOffstage: false));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Nổi bật quanh Đà Nẵng'));
     await tester.pumpAndSettle();
     expect(find.text('Tham quan quanh Đà Nẵng'), findsOneWidget);
@@ -389,7 +395,8 @@ void main() {
     await _open(tester, env);
 
     expect(env.pinIds, hasLength(4));
-    expect(find.text('Điểm 1'), findsOneWidget);
+    // Dải thẻ nằm dưới thẻ đầu lớp Đề xuất nên có thể chưa cuộn tới.
+    expect(find.text('Điểm 1', skipOffstage: false), findsOneWidget);
     expect(find.byType(StateView), findsNothing);
   });
 
@@ -561,8 +568,8 @@ void main() {
     late.complete();
     await tester.pumpAndSettle();
     expect(env.pinIds, ['chua-cau']);
-    expect(find.text('Chùa Cầu'), findsOneWidget);
-    expect(find.text('Điểm 1'), findsNothing);
+    expect(find.text('Chùa Cầu', skipOffstage: false), findsOneWidget);
+    expect(find.text('Điểm 1', skipOffstage: false), findsNothing);
   });
 
   testWidgets('TC-T134-7: lưu, Hoàn tác, bỏ lưu, máy chủ lỗi thì trả dấu trang', (tester) async {
@@ -622,6 +629,8 @@ void main() {
     expect(env.saved.calls, ['places:0']);
     await _tapLabel(tester, 'Lưu Điểm 1');
     expect(env.saved.calls, ['places:0']);
+    await tester.ensureVisible(find.text('Điểm 1', skipOffstage: false));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Điểm 1'));
     expect(env.navigator.placeIds, ['attraction-1']);
 
@@ -720,10 +729,9 @@ void main() {
       await _open(tester, env);
 
       expect(_networkUrls(tester), ['https://img.example.com/a.jpg?sig=bi-mat']);
-      final sheet = find.byKey(const ValueKey('explore-map-sheet'));
-      final frames = find.descendant(
-        of: sheet,
-        matching: find.byWidgetPredicate((w) => w is Icon && w.icon == AppIcons.bank && w.size == 32),
+      final frames = find.byWidgetPredicate(
+        (w) => w is Icon && w.icon == AppIcons.bank && w.size == 32,
+        skipOffstage: false,
       );
       expect(frames, findsNWidgets(2), reason: 'ảnh tải lỗi về khung theo loại');
       expect(tester.takeException(), isNull);

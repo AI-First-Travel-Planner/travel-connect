@@ -17,6 +17,7 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../../core/widgets/async_state_view.dart';
+import '../../../core/shared/home_prompt/home_prompt_provider.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../explore/presentation/explore_screen.dart';
@@ -29,6 +30,14 @@ import '../../trips/presentation/trips_screen.dart';
 import '../state/trip_submit_controller.dart';
 import 'trip_info_screen.dart';
 
+/// Màn của một chuyến trong danh sách máy chủ. Lượt AI mới đang chạy hoặc chờ chọn mà không có trong phiên: vẫn mở lịch
+/// đã lưu. Chưa có lịch thì mở thông tin chuyến theo mã máy chủ (BUG-028 AC 3, Sang chốt 28/12).
+Widget tripSummaryScreen(TripSummary trip) {
+  final hasItinerary = trip.hasItinerary ??
+      (trip.scheduleStatus == ScheduleStatus.saved || trip.scheduleStatus == ScheduleStatus.mismatch);
+  return hasItinerary ? ItineraryScreen.summary(summary: trip) : TripInfoScreen.server(tripId: trip.id);
+}
+
 /// Trang chủ (RD-01): kể một câu để AI lên lịch, chuyến của bạn, ý tưởng.
 /// Thanh dưới dẫn tới các mục khác.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -40,6 +49,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _text = TextEditingController();
+  final _textFocus = FocusNode();
+  final _scroll = ScrollController();
   int _nav = 0;
   String _days = '';
   String _people = '';
@@ -84,6 +95,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     _composing?.close();
     _text.dispose();
+    _textFocus.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -147,6 +160,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  /// Chữ điền sẵn từ bản đồ khám phá (TASK-134 FR-T134-6): thay chữ đang có, bỏ ba lựa chọn cũ để chúng không đi vào
+  /// chuyến mới, rồi đưa con trỏ về cuối chữ. Chờ hết khung hình vì Trang chủ còn nằm dưới màn đang đóng.
+  void _takePrompt() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final prompt = ref.read(homePromptProvider.notifier).take();
+      if (prompt == null) return;
+      setState(() {
+        _text.value = TextEditingValue(text: prompt, selection: TextSelection.collapsed(offset: prompt.length));
+        _days = _people = _budget = '';
+      });
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      _textFocus.requestFocus();
+    });
+  }
+
   void _navTo(int index) {
     setState(() => _nav = index);
     final screen = switch (index) {
@@ -170,15 +199,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _openDetail(TripSummary trip) {
-    // Lượt AI mới đang chạy hoặc chờ chọn mà không có trong phiên: vẫn mở lịch đã lưu.
-    final hasItinerary = trip.hasItinerary ??
-        (trip.scheduleStatus == ScheduleStatus.saved || trip.scheduleStatus == ScheduleStatus.mismatch);
-    // Chưa có lịch thì mở thông tin chuyến theo mã máy chủ (BUG-028 AC 3, Sang chốt 28/12).
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => hasItinerary
-          ? ItineraryScreen.summary(summary: trip)
-          : TripInfoScreen.server(tripId: trip.id),
-    ));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => tripSummaryScreen(trip)));
   }
 
   void _openJob(PlanningJob job) {
@@ -193,6 +214,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final trips = ref.watch(tripListControllerProvider(_tripSource));
+    ref.listen(homePromptProvider, (_, prompt) {
+      if (prompt != null) _takePrompt();
+    });
     final running = state.running;
     final results = state.results;
     // Đang gửi lượt mới cho chuyến đang chờ chọn: chỉ một dòng "AI đang lên lịch trình"; gửi lỗi thì dòng cũ hiện lại.
@@ -208,6 +232,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       floatingActionButton: const AskLaCaButton(),
       floatingActionButtonLocation: AskLaCaButton.location,
       body: ListView(
+        controller: _scroll,
         padding: EdgeInsets.only(
           bottom: AppMetrics.bottomNav + AskLaCaButton.clearance + MediaQuery.viewPaddingOf(context).bottom,
         ),
@@ -223,6 +248,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           _Composer(
             controller: _text,
+            focusNode: _textFocus,
             days: _days,
             people: _people,
             budget: _budget,
@@ -411,6 +437,7 @@ class _RoutePainter extends CustomPainter {
 class _Composer extends StatelessWidget {
   const _Composer({
     required this.controller,
+    required this.focusNode,
     required this.days,
     required this.people,
     required this.budget,
@@ -420,6 +447,7 @@ class _Composer extends StatelessWidget {
   });
 
   final TextEditingController controller;
+  final FocusNode focusNode;
   final String days;
   final String people;
   final String budget;
@@ -443,6 +471,7 @@ class _Composer extends StatelessWidget {
         children: [
           TextField(
             controller: controller,
+            focusNode: focusNode,
             minLines: 2,
             maxLines: 3,
             onChanged: (_) => onChanged(),

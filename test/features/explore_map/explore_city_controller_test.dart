@@ -1,7 +1,5 @@
 // TASK-134 · TC-T134-1, 2, 3, 17: thành phố lúc mở, Tìm gần đây, chuyến đang đi ở một thành phố.
 
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/models/models.dart';

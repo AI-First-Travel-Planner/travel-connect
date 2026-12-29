@@ -36,6 +36,7 @@ class ExplorePlace {
     this.position,
     this.rating,
     this.ratingCount,
+    this.photoUrl,
   });
 
   final String id;
@@ -51,6 +52,9 @@ class ExplorePlace {
   final MapLatLng? position;
   final double? rating;
   final int? ratingCount;
+
+  /// `coverPhoto.url`, URL ký: không lưu xuống máy, không ghi nhật ký (TASK-138 §6.4). `null` là không có ảnh dùng được.
+  final Uri? photoUrl;
 }
 
 /// Nhiều lượt đánh giá trước, thiếu thì cuối; bằng nhau giữ thứ tự máy chủ (`List.sort` không ổn định).

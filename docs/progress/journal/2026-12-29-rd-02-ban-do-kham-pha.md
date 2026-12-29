@@ -44,3 +44,13 @@ Ghi nhận: Sang chốt "merge #210, TASK-133 tạm dùng khung biểu tượng"
 - TASK-138 đã vào `main` nên RD-06 có chỗ ghi công ảnh: bật ảnh bìa ở thẻ RD-02 là việc riêng, chờ Sang chốt làm lúc nào.
 
 Ghi nhận: Sang chốt "chạy toàn bộ test rồi merge #216, bật ảnh bìa cùng TASK-134" → chạy cả bộ kèm coverage trên commit cuối đã gộp `main`, xanh thì merge #216; phiếu TASK-134 thêm ảnh bìa ở thẻ nơi. Staging chưa có ảnh địa điểm (B-36) nên trước mắt thẻ vẫn hiện khung biểu tượng. Không treo luật nào.
+
+Bổ sung cho lời chốt trên: gộp ảnh bìa làm phiếu TASK-134 có 7 FR, hơn trần 6 của `/task-write`. Suy ra từ lời chốt gộp, chưa hỏi Sang riêng về trần.
+
+## TASK-134 triển khai
+
+- Nhánh `app/feat/task-134` chồng lên `app/feat/task-133` vì #216 chưa merge. Phiếu bổ sung ở travel-spec, nhánh `app/spec/task-134-anh-bia`, chưa có PR nên `specs/` chưa ghim lại.
+- `/task-review` phần ảnh bìa: lượt một BLOCKED (25 file, luật ảnh thiếu `width`, `height`), lượt hai PASS. Test đỏ và phần đọc ảnh viết trước lượt hai; đối chiếu lại thì khớp phiếu.
+- `test(TASK-134)` đỏ trước (`a08b6741`). Hai test cũ của TASK-133 thêm bước cuộn vì thẻ mới đẩy dải "Nổi bật" xuống; giá trị kỳ vọng giữ nguyên.
+- Khác export: thẻ đầu lớp Đề xuất lùi 20dp để tay nắm không che mép thẻ. Nền thẻ AI pha từ `AppColors.ai` vì app chưa có token `color.ai-container`.
+- Chưa kiểm: gọi staging có token, máy thật (SP-31), ảnh thật (B-36).
