@@ -175,6 +175,44 @@ void main() {
     expect(_client.deleteCalls, 1);
   });
 
+  testWidgets('đăng xuất khi PUT treo quá 5 giây rồi đăng nhập lại: không DELETE máy của phiên mới', (tester) async {
+    final first = Completer<Result<void>>();
+    _repo.onRegister = () => first.future;
+    unawaited(_push.activate());
+    await tester.pump();
+    unawaited(_push.unregister());
+    await tester.pump(const Duration(seconds: 6));
+    unawaited(_push.activate());
+    await tester.pump();
+
+    _repo.onRegister = null;
+    first.complete(const Ok(null));
+    await tester.pump();
+    await tester.pump();
+
+    expect(_repo.deletes, isEmpty);
+    expect(_repo.puts.map((p) => p.fcmToken), ['fcm-1', 'fcm-2']);
+  });
+
+  testWidgets('DELETE của phiên cũ còn đang chạy thì PUT của phiên mới đợi nó xong', (tester) async {
+    unawaited(_push.activate());
+    await tester.pump();
+    final slow = Completer<Result<void>>();
+    _repo.onUnregister = () => slow.future;
+    unawaited(_push.unregister());
+    await tester.pump(const Duration(seconds: 6));
+    expect(_repo.deletes, hasLength(1));
+
+    unawaited(_push.activate());
+    await tester.pump();
+    expect(_repo.puts, hasLength(1));
+
+    slow.complete(const Ok(null));
+    await tester.pump();
+    await tester.pump();
+    expect(_repo.puts.map((p) => p.fcmToken), ['fcm-1', 'fcm-2']);
+  });
+
   test('TC-T153-15: chưa từng xin thì gửi unknown; xin rồi bị từ chối thì gửi denied', () async {
     _client.status = PushAuthorization.denied;
     await _push.activate();
