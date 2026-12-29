@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show IconData;
 
-/// Toạ độ trong seam bản đồ. Thuần Dart, không phụ thuộc SDK (rule 03 luật 4).
+/// Toạ độ trong seam bản đồ, không phụ thuộc SDK bản đồ (rule 03 luật 4).
 @immutable
 class MapLatLng {
   const MapLatLng(this.lat, this.lng);
@@ -16,7 +17,7 @@ class MapLatLng {
   int get hashCode => Object.hash(lat, lng);
 }
 
-/// Một ghim đánh số. `colorIndex` chọn màu ngày trong `AppColors.mapDay`, lặp theo độ dài danh sách.
+/// Một ghim: đánh số bằng [label], hoặc có [icon] thì vẽ biểu tượng và tên [title] bên dưới. `colorIndex` chọn màu ngày trong `AppColors.mapDay`, lặp theo độ dài danh sách.
 @immutable
 class MapPin {
   const MapPin({
@@ -28,6 +29,7 @@ class MapPin {
     this.selected = false,
     this.calloutSubtitle,
     this.calloutMeta,
+    this.icon,
   });
 
   final String id;
@@ -43,6 +45,9 @@ class MapPin {
   /// Dòng "Ngày {n} · {thứ, ngày}" của thẻ nổi.
   final String? calloutMeta;
 
+  /// Biểu tượng thay số (bản đồ khám phá, TASK-133). Có thì ghim kèm tên, tên đè nhau thì tự ẩn.
+  final IconData? icon;
+
   /// Thẻ nổi chỉ có ở ghim đang chọn và đủ cả hai dòng chữ.
   bool get hasCallout =>
       selected && calloutSubtitle != null && calloutMeta != null;
@@ -57,7 +62,8 @@ class MapPin {
       other.colorIndex == colorIndex &&
       other.selected == selected &&
       other.calloutSubtitle == calloutSubtitle &&
-      other.calloutMeta == calloutMeta;
+      other.calloutMeta == calloutMeta &&
+      other.icon == icon;
 
   @override
   int get hashCode => Object.hash(
@@ -69,6 +75,7 @@ class MapPin {
     selected,
     calloutSubtitle,
     calloutMeta,
+    icon,
   );
 }
 

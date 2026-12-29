@@ -1916,6 +1916,103 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get chatTitle => 'Trò chuyện';
+
+  @override
+  String get chatSearchOpen => 'Tìm trong trò chuyện';
+
+  @override
+  String get chatNew => 'Nhắn tin mới';
+
+  @override
+  String get chatTabAll => 'Tất cả';
+
+  @override
+  String get chatTabUnread => 'Chưa đọc';
+
+  @override
+  String get chatTabGroup => 'Nhóm';
+
+  @override
+  String get chatTabDirect => 'Tin nhắn';
+
+  @override
+  String get chatLaCaSubtitle => 'Trợ lý AI của riêng bạn';
+
+  @override
+  String get chatMe => 'Bạn';
+
+  @override
+  String chatSaid(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatToday => 'Hôm nay';
+
+  @override
+  String get chatYesterday => 'Hôm qua';
+
+  @override
+  String chatUnreadLabel(String count) {
+    return '$count tin chưa đọc';
+  }
+
+  @override
+  String get chatMuted => 'Đã tắt thông báo';
+
+  @override
+  String get chatMoreFailed => 'Chưa tải được thêm cuộc trò chuyện.';
+
+  @override
+  String get chatEmptyAll => 'Chưa có cuộc trò chuyện nào';
+
+  @override
+  String get chatEmptyAllBody =>
+      'Mỗi chuyến đi chung có một nhóm chat. Mời người đi cùng để bắt đầu.';
+
+  @override
+  String get chatEmptyUnread => 'Bạn đã đọc hết';
+
+  @override
+  String get chatEmptyGroup => 'Chưa có nhóm nào';
+
+  @override
+  String get chatEmptyGroupBody =>
+      'Mời người đi cùng, chuyến đó sẽ có nhóm chat.';
+
+  @override
+  String get chatEmptyDirect => 'Chưa có tin nhắn riêng';
+
+  @override
+  String get chatEmptyDirectBody =>
+      'Chạm nút viết ở trên để nhắn cho một người.';
+
+  @override
+  String get chatSearchHint => 'Tìm tên hoặc tin nhắn';
+
+  @override
+  String get chatSearchClose => 'Thôi tìm';
+
+  @override
+  String get chatSearchConversations => 'Cuộc trò chuyện';
+
+  @override
+  String get chatSearchMessages => 'Tin nhắn';
+
+  @override
+  String get chatSearchEmpty => 'Không tìm thấy';
+
+  @override
+  String get chatSearchEmptyBody => 'Thử một tên hoặc từ khác nhé.';
+
+  @override
+  String get chatNewTitle => 'Nhắn cho ai?';
+
+  @override
+  String get chatNewEmpty => 'Chưa có ai để nhắn';
+
+  @override
   String get assistantName => 'La Cà';
 
   @override
@@ -2105,6 +2202,60 @@ class AppLocalizationsVi extends AppLocalizations {
   String savedRemoveSemantics(String name) {
     return 'Bỏ lưu $name';
   }
+
+  @override
+  String get exploreMapLayerRecommended => 'Đề xuất';
+
+  @override
+  String get exploreMapLayerAttractions => 'Tham quan';
+
+  @override
+  String get exploreMapLayerDining => 'Ăn uống';
+
+  @override
+  String get exploreMapSearch => 'Tìm địa điểm';
+
+  @override
+  String get exploreMapExpand => 'Mở rộng';
+
+  @override
+  String get exploreMapCollapse => 'Thu gọn';
+
+  @override
+  String get exploreMapMorning => 'Sáng nay đi đâu?';
+
+  @override
+  String get exploreMapChipCoffee => 'Cà phê';
+
+  @override
+  String get exploreMapChipBreakfast => 'Ăn sáng';
+
+  @override
+  String exploreMapFeatured(String city) {
+    return 'Nổi bật quanh $city';
+  }
+
+  @override
+  String exploreMapAround(String layer, String city) {
+    return '$layer quanh $city';
+  }
+
+  @override
+  String exploreMapEmptyAttractions(String city) {
+    return 'Chưa có dữ liệu nơi tham quan ở $city';
+  }
+
+  @override
+  String exploreMapEmptyDining(String city) {
+    return 'Chưa có dữ liệu quán ăn ở $city';
+  }
+
+  @override
+  String get exploreMapEmptyBody =>
+      'Bạn vẫn có thể kể cho AI để được gợi ý nơi đi ở đây.';
+
+  @override
+  String get exploreMapAddressUnknown => 'Địa chỉ chưa xác định';
 
   @override
   String get itineraryAskRearrange => 'Nhờ La Cà xếp lại';

@@ -292,10 +292,17 @@ class _AppMapState extends ConsumerState<AppMap> {
   }
 }
 
-/// Ghim tròn đánh số. Là widget Flutter nên trình đọc màn hình đọc được từng ghim và test không cần SDK.
+/// Ghim tròn đánh số hoặc có biểu tượng. Là widget Flutter nên trình đọc màn hình đọc được từng ghim và test không cần SDK.
 /// Ghim đang chọn có thẻ nổi ngay trên ghim (TASK-143): tên, địa chỉ, ngày; thẻ không nhận chạm và không đọc riêng.
 class MapPinMarker extends StatefulWidget {
-  const MapPinMarker({super.key, required this.pin, required this.onPinTap, this.enterDelay});
+  const MapPinMarker({
+    super.key,
+    required this.pin,
+    required this.onPinTap,
+    this.enterDelay,
+    this.showName = false,
+    this.onTapUp,
+  });
 
   final MapPin pin;
   final ValueChanged<String> onPinTap;
@@ -303,8 +310,28 @@ class MapPinMarker extends StatefulWidget {
   /// Có thì ghim nảy ra lúc mới xuất hiện, sau khoảng chờ này. Vắng thì hiện ngay.
   final Duration? enterDelay;
 
+  /// Hiện tên dưới ghim; chỉ ghim có biểu tượng.
+  final bool showName;
+
+  /// Có thì nhận điểm chạm thay cho [onPinTap], để lớp ghim tự chọn ghim gần nhất khi vùng chạm chồng nhau.
+  final GestureTapUpCallback? onTapUp;
+
   /// Vùng chạm.
   static const double box = 48;
+
+  /// Nửa bề ngang ghim chưa chọn, tính cả viền.
+  static const double radius = 15;
+
+  /// Bề ngang tối đa của tên, và khoảng hở giữa ghim với tên.
+  static const double nameMaxWidth = 112;
+  static const double nameGap = 2;
+
+  static TextStyle get nameStyle => AppTypography.captionSm.copyWith(
+    color: AppColors.textPrimary,
+    fontWeight: FontWeight.w600,
+    // Viền chữ cùng màu nền để tên đọc được trên mọi nền bản đồ.
+    shadows: [for (var i = 0; i < 3; i++) Shadow(color: AppColors.surface, blurRadius: 3)],
+  );
 
   @override
   State<MapPinMarker> createState() => _MapPinMarkerState();
@@ -351,7 +378,8 @@ class _MapPinMarkerState extends State<MapPinMarker> with SingleTickerProviderSt
     final diameter = pin.selected ? 40.0 : 30.0;
     final marker = GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => widget.onPinTap(pin.id),
+      onTap: widget.onTapUp == null ? () => widget.onPinTap(pin.id) : null,
+      onTapUp: widget.onTapUp,
       child: SizedBox(
         width: MapPinMarker.box,
         height: MapPinMarker.box,
@@ -371,13 +399,15 @@ class _MapPinMarkerState extends State<MapPinMarker> with SingleTickerProviderSt
                 shape: BoxShape.circle,
                 border: Border.all(color: map.mapRing, width: 3),
               ),
-              child: Text(
-                pin.label,
-                style: AppTypography.label.copyWith(
-                  color: map.mapOnDay,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              child: pin.icon != null
+                  ? Icon(pin.icon, size: 16, color: map.mapOnDay)
+                  : Text(
+                      pin.label,
+                      style: AppTypography.label.copyWith(
+                        color: map.mapOnDay,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
             ),
           ),
         ),
@@ -385,12 +415,30 @@ class _MapPinMarkerState extends State<MapPinMarker> with SingleTickerProviderSt
     );
     return Semantics(
       button: true,
-      label: context.l10n.mapPinSemantics(pin.label, pin.title),
+      label: pin.icon != null ? pin.title : context.l10n.mapPinSemantics(pin.label, pin.title),
+      // Trình đọc màn hình mở đúng ghim đang đọc, không qua điểm chạm.
+      onTap: widget.onTapUp == null ? null : () => widget.onPinTap(pin.id),
       excludeSemantics: true,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           marker,
+          if (widget.showName)
+            Positioned(
+              top: MapPinMarker.box / 2 + MapPinMarker.radius + MapPinMarker.nameGap,
+              left: (MapPinMarker.box - MapPinMarker.nameMaxWidth) / 2,
+              width: MapPinMarker.nameMaxWidth,
+              child: IgnorePointer(
+                child: Text(
+                  pin.title,
+                  key: ValueKey('map-pin-name-${pin.id}'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: MapPinMarker.nameStyle,
+                ),
+              ),
+            ),
           if (pin.hasCallout)
             Positioned(
               left: 0,

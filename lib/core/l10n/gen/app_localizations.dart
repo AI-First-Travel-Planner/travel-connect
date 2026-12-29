@@ -3238,6 +3238,186 @@ abstract class AppLocalizations {
   /// **'Đang theo dõi {name}'**
   String searchFollowingPerson(String name);
 
+  /// RD-03 · Tiêu đề màn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trò chuyện'**
+  String get chatTitle;
+
+  /// RD-03 · Nhãn nút tìm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm trong trò chuyện'**
+  String get chatSearchOpen;
+
+  /// RD-03 · Nhãn nút viết tin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắn tin mới'**
+  String get chatNew;
+
+  /// RD-03 · Thẻ đầu tiên.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả'**
+  String get chatTabAll;
+
+  /// RD-03 · Thẻ thứ hai.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đọc'**
+  String get chatTabUnread;
+
+  /// RD-03 · Thẻ nhóm chuyến.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhóm'**
+  String get chatTabGroup;
+
+  /// RD-03 · Thẻ nhắn riêng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tin nhắn'**
+  String get chatTabDirect;
+
+  /// RD-03 · Dòng phụ của La Cà ở đầu thẻ Tất cả.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trợ lý AI của riêng bạn'**
+  String get chatLaCaSubtitle;
+
+  /// RD-03 · Người gửi tin cuối là mình.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn'**
+  String get chatMe;
+
+  /// RD-03 · Tin cuối kèm tên người gửi.
+  ///
+  /// In vi, this message translates to:
+  /// **'{name}: {text}'**
+  String chatSaid(String name, String text);
+
+  /// RD-03 · Ngày của tin trong kết quả tìm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay'**
+  String get chatToday;
+
+  /// RD-03 · Ngày của tin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm qua'**
+  String get chatYesterday;
+
+  /// RD-03 · Câu trình đọc màn hình của số chưa đọc.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} tin chưa đọc'**
+  String chatUnreadLabel(String count);
+
+  /// RD-03 · Câu trình đọc màn hình của icon trăng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tắt thông báo'**
+  String get chatMuted;
+
+  /// RD-03 · Trang tiếp tải lỗi.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được thêm cuộc trò chuyện.'**
+  String get chatMoreFailed;
+
+  /// RD-03 · Thẻ Tất cả rỗng (RD-03n).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có cuộc trò chuyện nào'**
+  String get chatEmptyAll;
+
+  /// RD-03 · Thẻ Tất cả rỗng (RD-03n).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi chuyến đi chung có một nhóm chat. Mời người đi cùng để bắt đầu.'**
+  String get chatEmptyAllBody;
+
+  /// RD-03 · Thẻ Chưa đọc rỗng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã đọc hết'**
+  String get chatEmptyUnread;
+
+  /// RD-03 · Thẻ Nhóm rỗng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có nhóm nào'**
+  String get chatEmptyGroup;
+
+  /// RD-03 · Thẻ Nhóm rỗng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mời người đi cùng, chuyến đó sẽ có nhóm chat.'**
+  String get chatEmptyGroupBody;
+
+  /// RD-03 · Thẻ Tin nhắn rỗng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có tin nhắn riêng'**
+  String get chatEmptyDirect;
+
+  /// RD-03 · Thẻ Tin nhắn rỗng.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm nút viết ở trên để nhắn cho một người.'**
+  String get chatEmptyDirectBody;
+
+  /// RD-03 · Chữ mờ trong ô tìm (RD-03m).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm tên hoặc tin nhắn'**
+  String get chatSearchHint;
+
+  /// RD-03 · Nhãn nút đóng ô tìm (RD-03m).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thôi tìm'**
+  String get chatSearchClose;
+
+  /// RD-03 · Nhóm kết quả khớp tên (RD-03m).
+  ///
+  /// In vi, this message translates to:
+  /// **'Cuộc trò chuyện'**
+  String get chatSearchConversations;
+
+  /// RD-03 · Nhóm kết quả khớp nội dung tin (RD-03m).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tin nhắn'**
+  String get chatSearchMessages;
+
+  /// RD-03 · Tìm không ra (RD-03m).
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy'**
+  String get chatSearchEmpty;
+
+  /// RD-03 · Tìm không ra (RD-03m).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử một tên hoặc từ khác nhé.'**
+  String get chatSearchEmptyBody;
+
+  /// RD-03 · Tiêu đề tấm nhắn tin mới (RD-03l).
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhắn cho ai?'**
+  String get chatNewTitle;
+
+  /// RD-03 · Tấm nhắn tin mới không có ai (TASK-135 §11 A7).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có ai để nhắn'**
+  String get chatNewEmpty;
+
   /// RD-28 · Tên trợ lý trên thanh trên (TASK-121 §4).
   ///
   /// In vi, this message translates to:
@@ -3567,6 +3747,96 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Bỏ lưu {name}'**
   String savedRemoveSemantics(String name);
+
+  /// RD-02 · Lớp (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất'**
+  String get exploreMapLayerRecommended;
+
+  /// RD-02 · Lớp và chip (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tham quan'**
+  String get exploreMapLayerAttractions;
+
+  /// RD-02 · Lớp (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn uống'**
+  String get exploreMapLayerDining;
+
+  /// RD-02 · Ô mở màn Tìm (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm địa điểm'**
+  String get exploreMapSearch;
+
+  /// RD-02 · Tay nắm tấm dưới (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở rộng'**
+  String get exploreMapExpand;
+
+  /// RD-02 · Tay nắm tấm dưới (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu gọn'**
+  String get exploreMapCollapse;
+
+  /// RD-02 · Lớp Đề xuất (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Sáng nay đi đâu?'**
+  String get exploreMapMorning;
+
+  /// RD-02 · Lớp Đề xuất (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Cà phê'**
+  String get exploreMapChipCoffee;
+
+  /// RD-02 · Lớp Đề xuất (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn sáng'**
+  String get exploreMapChipBreakfast;
+
+  /// RD-02 · Lớp Đề xuất (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Nổi bật quanh {city}'**
+  String exploreMapFeatured(String city);
+
+  /// RD-02 · Tiêu đề lớp Tham quan, Ăn uống (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'{layer} quanh {city}'**
+  String exploreMapAround(String layer, String city);
+
+  /// RD-02 · RD-02l (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu nơi tham quan ở {city}'**
+  String exploreMapEmptyAttractions(String city);
+
+  /// RD-02 · RD-02l (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu quán ăn ở {city}'**
+  String exploreMapEmptyDining(String city);
+
+  /// RD-02 · RD-02l (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn vẫn có thể kể cho AI để được gợi ý nơi đi ở đây.'**
+  String get exploreMapEmptyBody;
+
+  /// RD-02 · Thẻ nơi (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa chỉ chưa xác định'**
+  String get exploreMapAddressUnknown;
 
   /// RD-63 · Nút dưới hàng ngày, mở RD-28 theo chuyến.
   ///

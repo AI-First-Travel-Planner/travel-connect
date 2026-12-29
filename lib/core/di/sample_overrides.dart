@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
 
+import '../../features/chat/data/sample_chat_repository.dart';
+import '../../features/chat/state/chat_list_controller.dart';
 import '../../features/search/data/sample_search_repository.dart';
 import '../../features/search/state/search_controller.dart';
 import '../shared/community/data/community_mock_data.dart';
@@ -18,4 +20,12 @@ final List<Override> sampleOverrides = [
     );
   }),
   searchMyAccountIdProvider.overrideWithValue(mockMeId),
+  chatRepositoryProvider.overrideWith((ref) {
+    // Hết phiên thì ra bản mới, bỏ cuộc vừa mở của người trước.
+    ref.watch(communitySessionProvider);
+    return SampleChatRepository(
+      isBlocked: (id) => !ref.mounted || ref.read(communityInteractionsProvider).isBlocked(id),
+      isFollowing: (id) => ref.mounted && ref.read(communityInteractionsProvider).isFollowing(id, fallback: false),
+    );
+  }),
 ];

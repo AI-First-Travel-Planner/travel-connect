@@ -1,0 +1,248 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/shell/app_tab_bar.dart';
+import '../../../app/shell/placeholder_screen.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_icons.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/l10n_context.dart';
+import '../../../core/shared/community/presentation/community_widgets.dart';
+import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/widgets/app_mascot.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/state_view.dart';
+import '../domain/chat_models.dart';
+import '../state/chat_list_controller.dart';
+import 'chat_search_view.dart';
+import 'widgets/conversation_row.dart';
+import 'widgets/new_chat_sheet.dart';
+
+/// Trò chuyện (RD-03), mục "Cộng đồng" ở thanh đáy. Prototype: `spikes/design/man-03.js` (`SCREEN.social`).
+class ChatListScreen extends ConsumerStatefulWidget {
+  const ChatListScreen({super.key});
+
+  @override
+  ConsumerState<ChatListScreen> createState() => _ChatListScreenState();
+}
+
+class _ChatListScreenState extends ConsumerState<ChatListScreen> with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: ChatTab.values.length, vsync: this);
+  bool _searching = false;
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  // Màn cuộc trò chuyện: TASK-136.
+  void _open(Conversation c) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => PlaceholderScreen(code: 'RD-03b', title: c.title)));
+
+  Future<void> _newChat() async {
+    final conversation = await showNewChatSheet(context);
+    if (!mounted) return;
+    ref.read(chatListControllerProvider.notifier).stopOpening();
+    if (conversation != null) _open(conversation);
+  }
+
+  Future<void> _refresh() async {
+    final failure = await ref.read(chatListControllerProvider.notifier).refresh();
+    if (failure != null && mounted) showCommunitySnack(context, communityFailureText(context, failure));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Hết phiên thì trạng thái về thẻ đầu, hàng thẻ đi theo.
+    ref.listen(chatListControllerProvider.select((s) => s.tab), (_, tab) => _tabs.index = tab.index);
+    final state = ref.watch(chatListControllerProvider);
+    return PopScope(
+      canPop: !_searching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _searching = false);
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        // Thanh đáy nổi trên nội dung, như ở Khám phá.
+        extendBody: true,
+        bottomNavigationBar: _searching
+            ? null
+            : AppTabBar(
+                index: 3,
+                onSelect: (i) {
+                  if (i != 3) Navigator.of(context).pop();
+                },
+              ),
+        body: SafeArea(
+          bottom: false,
+          child: _searching
+              ? ChatSearchView(onClose: () => setState(() => _searching = false), onOpen: _open)
+              : Column(
+                  children: [
+                    _header(context),
+                    _tabBar(context),
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: _refresh,
+                        child: _ConversationList(state: state, onOpen: _open),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(chatGutter, AppSpace.s2, AppSpace.s2, 0),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  context.l10n.chatTitle,
+                  style: AppTypography.headlineXs.copyWith(color: AppColors.textPrimary),
+                ),
+              ),
+            ),
+            AppIconButton(
+              icon: AppIcons.magnifyingGlass,
+              label: context.l10n.chatSearchOpen,
+              onPressed: () => setState(() => _searching = true),
+            ),
+            AppIconButton(icon: AppIcons.notePencil, label: context.l10n.chatNew, onPressed: _newChat),
+          ],
+        ),
+      );
+
+  Widget _tabBar(BuildContext context) {
+    final l10n = context.l10n;
+    final style = AppTypography.bodyLg.copyWith(fontWeight: FontWeight.w700);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TabBar(
+        controller: _tabs,
+        onTap: (i) => ref.read(chatListControllerProvider.notifier).select(ChatTab.values[i]),
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        // Lề và khoảng cách thẻ theo prototype: 20 và 22.
+        padding: const EdgeInsets.symmetric(horizontal: chatGutter - 11),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 11),
+        labelColor: AppColors.textPrimary,
+        unselectedLabelColor: AppColors.textMuted,
+        labelStyle: style,
+        unselectedLabelStyle: style,
+        dividerHeight: 0,
+        indicatorSize: TabBarIndicatorSize.label,
+        indicatorColor: AppColors.textPrimary,
+        indicatorWeight: 3,
+        tabs: [
+          for (final label in [l10n.chatTabAll, l10n.chatTabUnread, l10n.chatTabGroup, l10n.chatTabDirect])
+            Tab(height: AppSize.touchMin, text: label),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConversationList extends ConsumerWidget {
+  const _ConversationList({required this.state, required this.onOpen});
+
+  final ChatListState state;
+  final ValueChanged<Conversation> onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final controller = ref.read(chatListControllerProvider.notifier);
+    final bottom = MediaQuery.paddingOf(context).bottom + AppSpace.s4;
+    final rows = state.visible;
+    return CustomScrollView(
+      key: ValueKey(state.tab),
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpace.s2)),
+        if (state.tab == ChatTab.all)
+          SliverToBoxAdapter(
+            child: ChatRow(
+              avatar: ColoredBox(
+                color: AppColors.primaryContainer,
+                child: Image.asset('assets/mascot/la_ca_dau.png', fit: BoxFit.cover),
+              ),
+              title: l10n.assistantName,
+              subtitle: l10n.chatLaCaSubtitle,
+              onTap: () => ref.read(communityNavigatorProvider).openAssistant(context),
+            ),
+          ),
+        ...switch (state.list) {
+          AsyncData(value: final list) when rows.isNotEmpty || list.hasMore => [
+              SliverList.builder(
+                itemCount: rows.length + (list.hasMore ? 1 : 0),
+                itemBuilder: (_, i) => i < rows.length
+                    ? ConversationRow(conversation: rows[i], onTap: () => onOpen(rows[i]))
+                    : _Footer(list: list, onLoadMore: controller.loadMore),
+              ),
+              SliverToBoxAdapter(child: SizedBox(height: bottom)),
+            ],
+          AsyncData() => [_fill(bottom, _empty(context))],
+          AsyncError(:final error) => [_fill(bottom, StateView.failure(error, onRetry: controller.retry))],
+          _ => const [SliverToBoxAdapter(child: StateView.loading(skeleton: ChatSkeleton()))],
+        },
+      ],
+    );
+  }
+
+  /// Khối giữa phần còn trống, phía trên thanh đáy.
+  static Widget _fill(double bottom, Widget child) => SliverFillRemaining(
+        hasScrollBody: false,
+        child: Padding(padding: EdgeInsets.only(bottom: bottom), child: Center(child: child)),
+      );
+
+  Widget _empty(BuildContext context) {
+    final l10n = context.l10n;
+    final (title, body) = switch (state.tab) {
+      ChatTab.all => (l10n.chatEmptyAll, l10n.chatEmptyAllBody),
+      ChatTab.unread => (l10n.chatEmptyUnread, null),
+      ChatTab.group => (l10n.chatEmptyGroup, l10n.chatEmptyGroupBody),
+      ChatTab.direct => (l10n.chatEmptyDirect, l10n.chatEmptyDirectBody),
+    };
+    return ChatNotice(mood: MascotMood.hi, title: title, body: body);
+  }
+}
+
+/// Cuối danh sách khi còn trang sau, là phần tử cuối của `SliverList` nên cuộn gần tới mới dựng và tải tiếp.
+class _Footer extends StatelessWidget {
+  const _Footer({required this.list, required this.onLoadMore});
+
+  final ChatList list;
+  final VoidCallback onLoadMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    if (list.moreFailure == null && !list.loadingMore) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) onLoadMore();
+      });
+    }
+    return Padding(
+      padding: const EdgeInsets.all(AppSpace.s4),
+      child: list.moreFailure == null
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                Text(
+                  l10n.chatMoreFailed,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                ),
+                AppButton(label: l10n.stateRetry, variant: AppButtonVariant.text, onPressed: onLoadMore),
+              ],
+            ),
+    );
+  }
+}
