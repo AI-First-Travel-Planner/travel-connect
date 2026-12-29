@@ -669,6 +669,8 @@ void main() {
       await tester.tap(find.text('Gần bạn'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
+      // Khung xương chỉ hiện sau một nhịp chờ, tính từ lúc trang được dựng.
+      await tester.pump(const Duration(seconds: 1));
 
       expect(find.byKey(const ValueKey('postCardSkeleton')), findsOneWidget);
       expect(find.text('Gần bạn'), findsOneWidget);
@@ -729,6 +731,8 @@ void main() {
       await _pump(tester, _Repo(), width: 360, height: 640, textScale: 1.3, trips: _Trips());
       await _openTab(tester, 'Gần bạn');
       expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.text(enable));
+      await tester.pumpAndSettle();
       await tap(tester, enable);
       expect(tester.takeException(), isNull);
       expect(find.text(sheetTitle), findsOneWidget);

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/app.dart' show AppTripSource;
+import '../../../app/app_state.dart';
 import '../../../app/shell/app_tab_bar.dart';
 import '../../../app/shell/ask_la_ca_button.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -8,17 +10,24 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/l10n/strings.dart';
+import '../../../core/location/location_consent.dart';
+import '../../../core/location/location_service.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/community/domain/community_models.dart';
 import '../../../core/shared/community/presentation/community_widgets.dart';
 import '../../../core/shared/community/presentation/post_card.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
+import '../../../core/shared/trip_list/domain/trip_manage.dart';
+import '../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../../core/theme/app_spacing.dart' show AppMetrics;
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
+import '../../../core/widgets/state_view.dart';
 import '../state/feed_controller.dart';
+import '../state/nearby_target.dart';
 
 /// Khám phá (RD-60): bảng tin ba tab nằm cạnh nhau, vuốt ngang để đổi.
 /// Prototype: `spikes/design/man-60.js` (`SCREEN.explore`).
@@ -80,7 +89,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with SingleTicker
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final navigator = ref.read(communityNavigatorProvider);
-    final labels = [l10n.exploreNearbyCity, l10n.exploreTabForYou, l10n.exploreTabFollowing];
+    final tripSource = AppTripSource.of(AppScope.read(context));
+    final nearby = ref.watch(nearbyTargetProvider(tripSource));
+    // Tên thành phố chỉ hiện khi trang bên dưới đang hiện bài của thành phố đó, không hiện cùng trạng thái lỗi.
+    final city = nearby.hasError && !nearby.isLoading ? null : nearby.value;
+    final labels = [
+      city is NearbyCity ? city.name : l10n.exploreTabNearby,
+      l10n.exploreTabForYou,
+      l10n.exploreTabFollowing,
+    ];
     final labelStyle = AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.15);
 
     return Scaffold(
@@ -159,7 +176,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with SingleTicker
             Expanded(
               child: TabBarView(
                 controller: _tabs,
-                children: [for (final (i, tab) in _tabList.indexed) _FeedPage(tab: tab, scroll: _scrolls[i])],
+                children: [
+                  for (final (i, tab) in _tabList.indexed)
+                    if (tab == FeedTab.nearby)
+                      _NearbyPage(tabs: _tabs, scroll: _scrolls[i], source: tripSource)
+                    else
+                      _FeedPage(tab: tab, scroll: _scrolls[i]),
+                ],
               ),
             ),
           ],
@@ -192,11 +215,240 @@ class _TabMarkPainter extends BoxPainter {
   }
 }
 
+/// Tab đầu khi chưa có bảng tin theo vị trí (ADR-AP-04 mục 3): bài ở thành phố của chuyến đang đi, nút "Bật vị trí".
+/// Chỉ xin quyền khi người dùng bấm nút; mở tab, vuốt sang hay quay lại app chỉ đọc quyền đang có.
+class _NearbyPage extends ConsumerStatefulWidget {
+  const _NearbyPage({required this.tabs, required this.scroll, required this.source});
+
+  final TabController tabs;
+  final ScrollController scroll;
+  final LocalTripSource source;
+
+  @override
+  ConsumerState<_NearbyPage> createState() => _NearbyPageState();
+}
+
+class _NearbyPageState extends ConsumerState<_NearbyPage> with AutomaticKeepAliveClientMixin {
+  late final LocationService _location = ref.read(locationServiceProvider);
+  late final AppLifecycleListener _lifecycle;
+
+  /// `null` khi chưa đọc xong lần đầu.
+  LocationAccess? _access;
+  int _checks = 0;
+
+  /// Tab đầu đang được chọn.
+  late bool _shown;
+
+  /// Từ lúc bấm "Bật vị trí" tới khi tấm giải thích đóng.
+  bool _explaining = false;
+  bool _requesting = false;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _shown = widget.tabs.index == 0;
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
+    widget.tabs.addListener(_onTabChanged);
+    _checkLocation();
+  }
+
+  @override
+  void dispose() {
+    widget.tabs.removeListener(_onTabChanged);
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _onTabChanged() {
+    final shown = widget.tabs.index == 0;
+    if (shown && !_shown) _checkLocation();
+    _shown = shown;
+  }
+
+  /// Hộp quyền bị hệ điều hành huỷ thì plugin không trả lời, nên về lại app là cho bấm lại (như RD-47).
+  void _onResume() {
+    _requesting = false;
+    _checkLocation();
+  }
+
+  /// Đọc quyền, không hỏi quyền. Chỉ lần đọc mới nhất được hiện.
+  Future<LocationAccess> _checkLocation() async {
+    final check = ++_checks;
+    final access = await _location.check();
+    if (mounted && check == _checks) setState(() => _access = access);
+    return access;
+  }
+
+  void _notice(String text, {SnackBarAction? action}) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(persist: false, content: Text(text), action: action));
+
+  Future<void> _enableLocation() async {
+    if (_explaining) return;
+    _explaining = true;
+    final access = await _checkLocation();
+    if (mounted && access != LocationAccess.granted) {
+      await showAppSheet<void>(context: context, child: _LocationSheet(onContinue: _requestLocation));
+    }
+    _explaining = false;
+  }
+
+  Future<void> _requestLocation(BuildContext sheet) async {
+    if (_requesting) return;
+    _requesting = true;
+    final access = await _location.request();
+    _requesting = false;
+    // Người dùng có thể đã tự đóng tấm; khi đó không đóng nhầm màn phía dưới.
+    if (sheet.mounted && (ModalRoute.of(sheet)?.isCurrent ?? false)) Navigator.of(sheet).pop();
+    if (!mounted) return;
+    switch (access) {
+      case LocationAccess.granted:
+        _checkLocation();
+        await _reload();
+      case LocationAccess.denied:
+        _notice(L10n.privacyLocationNotAllowed);
+      case LocationAccess.serviceDisabled:
+        _notice(L10n.privacyLocationServiceOff);
+      case LocationAccess.deniedForever:
+        // Plugin trả giá trị này ngay lúc vừa bị từ chối lần hai, nên không tự đẩy người dùng sang Cài đặt.
+        _notice(
+          L10n.privacyLocationNotAllowed,
+          action: SnackBarAction(label: L10n.privacyLocationOpenSettings, onPressed: _openAppSettings),
+        );
+    }
+  }
+
+  Future<void> _openAppSettings() async {
+    final opened = await _location.openAppSettings();
+    if (!opened && mounted) _notice(L10n.privacyLocationNotAllowed);
+  }
+
+  /// Tải lại bảng tin của thành phố đang hiện; lỗi thì giữ bài đang có.
+  Future<void> _reload() async {
+    final target = ref.read(nearbyTargetProvider(widget.source)).value;
+    if (target is! NearbyCity) return;
+    final query = (tab: FeedTab.forYou, destinationId: target.destinationId);
+    final failure = await ref.read(feedControllerProvider(query).notifier).refresh();
+    if (failure != null && mounted) showCommunitySnack(context, communityFailureText(context, failure));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final l10n = context.l10n;
+    ref.listen(locationConsentProvider, (_, _) => _checkLocation());
+    return AsyncStateView<NearbyTarget>(
+      value: ref.watch(nearbyTargetProvider(widget.source)),
+      skeleton: const _FeedSkeleton(),
+      isEmpty: (_) => false,
+      onRetry: () => ref.invalidate(tripListControllerProvider(widget.source)),
+      data: (target) => switch (target) {
+        NearbyCity() => _FeedPage(
+            tab: FeedTab.nearby,
+            scroll: widget.scroll,
+            city: target,
+            header: _access == null || _access == LocationAccess.granted
+                ? null
+                : _TripCityNotice(city: target.name, onEnable: _enableLocation),
+          ),
+        NearbyNone() => switch (_access) {
+            null => const StateView.loading(skeleton: _FeedSkeleton()),
+            LocationAccess.granted => _EmptyView(body: l10n.communityUnsupported),
+            // Thanh đáy nổi trên nội dung, không để nó che nút trên máy thấp.
+            _ => Padding(
+                padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+                child: StateView.empty(
+                  message: l10n.exploreLocationEmpty,
+                  actionLabel: l10n.exploreLocationEnable,
+                  onAction: _enableLocation,
+                ),
+              ),
+          },
+      },
+    );
+  }
+}
+
+/// Dòng đầu bảng tin của thành phố khi chưa cho dùng vị trí.
+class _TripCityNotice extends StatelessWidget {
+  const _TripCityNotice({required this.city, required this.onEnable});
+
+  final String city;
+  final VoidCallback onEnable;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              l10n.exploreTripCity(city),
+              style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+            ),
+          ),
+          AppButton(label: l10n.exploreLocationEnable, variant: AppButtonVariant.text, onPressed: onEnable),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lời giải thích trước hộp quyền của hệ điều hành. [onContinue] nhận context của tấm để tự đóng tấm.
+class _LocationSheet extends StatelessWidget {
+  const _LocationSheet({required this.onContinue});
+
+  final ValueChanged<BuildContext> onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s5, AppSpace.s3, AppSpace.s5, AppSpace.s5),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.exploreLocationTitle, style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary)),
+          const SizedBox(height: AppSpace.s2),
+          Text(l10n.exploreLocationBody, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
+          const SizedBox(height: AppSpace.s3),
+          AppButton(label: l10n.exploreLocationContinue, block: true, onPressed: () => onContinue(context)),
+          const SizedBox(height: AppSpace.s2),
+          AppButton(
+            label: l10n.exploreLocationLater,
+            variant: AppButtonVariant.text,
+            block: true,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FeedPage extends ConsumerStatefulWidget {
-  const _FeedPage({required this.tab, required this.scroll});
+  const _FeedPage({required this.tab, required this.scroll, this.city, this.header});
 
   final FeedTab tab;
   final ScrollController scroll;
+
+  /// Thành phố của tab đầu; hai tab kia không có.
+  final NearbyCity? city;
+
+  /// Dòng nằm trên bài đầu tiên, cuộn cùng danh sách.
+  final Widget? header;
+
+  /// Tab đầu đọc bảng tin chung lọc theo thành phố tới khi có bảng tin theo vị trí (TASK-162).
+  FeedQuery get query => switch (city) {
+        null => (tab: tab, destinationId: null),
+        final city => (tab: FeedTab.forYou, destinationId: city.destinationId),
+      };
 
   @override
   ConsumerState<_FeedPage> createState() => _FeedPageState();
@@ -208,14 +460,14 @@ class _FeedPageState extends ConsumerState<_FeedPage> with AutomaticKeepAliveCli
   bool get wantKeepAlive => true;
 
   Future<void> _refresh() async {
-    final failure = await ref.read(feedControllerProvider(widget.tab).notifier).refresh();
+    final failure = await ref.read(feedControllerProvider(widget.query).notifier).refresh();
     if (failure != null && mounted) showCommunitySnack(context, communityFailureText(context, failure));
   }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final value = ref.watch(feedControllerProvider(widget.tab));
+    final value = ref.watch(feedControllerProvider(widget.query));
     // Chỉ dựng lại danh sách khi có bài bị ẩn hay hiện lại; thích, lưu do từng thẻ tự theo dõi.
     ref.watch(communityInteractionsProvider.select((s) => (s.hiddenPosts, s.hiddenAuthors, s.blocked)));
     // Máy chủ chưa có loại bảng tin này: Thử lại cũng vô ích.
@@ -227,7 +479,7 @@ class _FeedPageState extends ConsumerState<_FeedPage> with AutomaticKeepAliveCli
       skeleton: const _FeedSkeleton(),
       // Rỗng tính theo bài còn hiện và vẫn phải kéo tải lại được, nên tự xử lý trong [_list].
       isEmpty: (_) => false,
-      onRetry: () => ref.invalidate(feedControllerProvider(widget.tab)),
+      onRetry: () => ref.invalidate(feedControllerProvider(widget.query)),
       data: (feed) => RefreshIndicator(onRefresh: _refresh, child: _list(feed)),
     );
   }
@@ -242,32 +494,39 @@ class _FeedPageState extends ConsumerState<_FeedPage> with AutomaticKeepAliveCli
         key: ValueKey(widget.tab),
         controller: widget.scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [SliverFillRemaining(hasScrollBody: false, child: _emptyFor(widget.tab))],
+        slivers: [
+          if (widget.header case final header?) SliverToBoxAdapter(child: header),
+          SliverFillRemaining(hasScrollBody: false, child: _emptyFor(widget.tab)),
+        ],
       );
     }
 
-    final index = {for (final (i, post) in posts.indexed) post.id: i};
+    final header = widget.header;
+    final lead = header == null ? 0 : 1;
+    final index = {for (final (i, post) in posts.indexed) post.id: i + lead};
     return ListView.builder(
       key: ValueKey(widget.tab),
       controller: widget.scroll,
       physics: const AlwaysScrollableScrollPhysics(),
       // Chừa chỗ cho thanh đáy đang nổi trên danh sách.
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + AskLaCaButton.clearance),
-      itemCount: posts.length + 1,
+      itemCount: lead + posts.length + 1,
       findChildIndexCallback: (key) => key is ValueKey<String> ? index[key.value] : null,
-      itemBuilder: (context, i) => i < posts.length
-          ? PostCard(key: ValueKey(posts[i].id), post: posts[i])
-          : _Footer(
-              feed: feed,
-              onLoadMore: () => ref.read(feedControllerProvider(widget.tab).notifier).loadMore(),
-            ),
+      itemBuilder: (context, i) {
+        if (i < lead) return header;
+        if (i - lead < posts.length) return PostCard(key: ValueKey(posts[i - lead].id), post: posts[i - lead]);
+        return _Footer(
+          feed: feed,
+          onLoadMore: () => ref.read(feedControllerProvider(widget.query).notifier).loadMore(),
+        );
+      },
     );
   }
 
   Widget _emptyFor(FeedTab tab) {
     final l10n = context.l10n;
     return switch (tab) {
-      FeedTab.nearby => _EmptyView(title: l10n.exploreEmptyTitle, body: l10n.exploreEmptyNearby(l10n.exploreNearbyCity)),
+      FeedTab.nearby => _EmptyView(title: l10n.exploreEmptyTitle, body: l10n.exploreEmptyNearby(widget.city?.name ?? '')),
       FeedTab.forYou => _EmptyView(title: l10n.exploreEmptyTitle, body: l10n.exploreEmptyForYou),
       FeedTab.following => _EmptyView(title: l10n.exploreEmptyFollowingTitle, body: l10n.exploreEmptyFollowingBody),
     };
