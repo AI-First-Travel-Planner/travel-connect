@@ -84,6 +84,9 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
   final _changedAt = <String, int>{};
   int _changes = 0;
 
+  /// Số lần [acceptBlocked] ghi theo người, để lệnh cũ về muộn mà hỏng thì không trả lại giá trị trước đó.
+  final _accepted = <String, int>{};
+
   /// Đổi mỗi lần dựng lại, để kết quả của tài khoản trước không ghi vào trạng thái mới.
   Object _session = Object();
 
@@ -96,6 +99,7 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
     _session = Object();
     _running.clear();
     _changedAt.clear();
+    _accepted.clear();
     _reportKeys = RequestKeys();
     return const CommunityInteractions();
   }
@@ -171,8 +175,10 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
       queue: true);
 
   /// Người đã chặn (RD-47) vừa ghi xong lên máy chủ: phiên theo cùng, không gửi lại.
-  void acceptBlocked(String accountId, bool blocked) => state =
-      _blockConfirmed(state.copyWith(blocked: _with(state.blocked, accountId, blocked)), accountId, blocked);
+  void acceptBlocked(String accountId, bool blocked) {
+    _accepted.update('block:$accountId', (n) => n + 1, ifAbsent: () => 1);
+    state = _blockConfirmed(state.copyWith(blocked: _with(state.blocked, accountId, blocked)), accountId, blocked);
+  }
 
   static CommunityInteractions _blockConfirmed(CommunityInteractions s, String accountId, bool blocked) =>
       _hideConfirmed(blocked
@@ -236,11 +242,12 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
       _once(key, queue: queue, () async {
         final session = _session;
         final before = read()[id];
+        final accepted = _accepted[key];
         state = write(_with(read(), id, value));
         final result = await send();
         if (!_isCurrent(session)) return null;
         if (result case Err(:final failure)) {
-          state = write(_with(read(), id, before));
+          if (_accepted[key] == accepted) state = write(_with(read(), id, before));
           return failure;
         }
         if (confirmed != null) state = confirmed(state);

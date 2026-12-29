@@ -22,15 +22,30 @@ import '../support/fake_community_navigator.dart';
 const _id = 'u-minh-anh';
 const _person = BlockedPerson(accountId: _id, displayName: 'Minh Anh', username: 'minhanh');
 
+/// Có [gate] thì lệnh chặn, bỏ chặn từ RD-08 đợi rồi hỏng.
+class _Repo extends MockCommunityRepository {
+  _Repo() : super(latency: Duration.zero);
+
+  Completer<void>? gate;
+
+  @override
+  Future<Result<void>> setBlocked(String accountId, bool blocked) async {
+    final wait = gate;
+    if (wait == null) return super.setBlocked(accountId, blocked);
+    await wait.future;
+    return const Err(OfflineFailure());
+  }
+}
+
 void main() {
-  late MockCommunityRepository community;
+  late _Repo community;
   late FakeBlockedPeopleRepository settings;
   late ProviderContainer c;
   late ProviderSubscription<Object?> screen;
 
   /// Chặn ở RD-08 rồi mở RD-47.
   setUp(() async {
-    community = MockCommunityRepository(latency: Duration.zero);
+    community = _Repo();
     settings = FakeBlockedPeopleRepository([_person]);
     c = ProviderContainer(
       overrides: [
@@ -85,6 +100,15 @@ void main() {
       ..blockFailure = const OfflineFailure();
     await actions().unblock(_person);
     await actions().undo(_id);
+    expect(session().isBlocked(_id, fallback: true), isFalse);
+  });
+
+  test('lệnh bỏ chặn cũ từ RD-08 về muộn và hỏng thì không đưa trạng thái đã chặn trở lại', () async {
+    final gate = community.gate = Completer<void>();
+    final slow = c.read(communityInteractionsProvider.notifier).setBlocked(_id, false);
+    await actions().unblock(_person);
+    gate.complete();
+    expect(await slow, isA<OfflineFailure>());
     expect(session().isBlocked(_id, fallback: true), isFalse);
   });
 
