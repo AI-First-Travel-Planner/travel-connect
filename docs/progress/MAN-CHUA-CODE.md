@@ -55,7 +55,7 @@
 | Màn | Tên | Đã có | Còn thiếu |
 |---|---|---|---|
 | RD-22 | Chi tiêu | Bản rút gọn trong tab chuyến: đã chi trên ngân sách, còn lại, cảnh báo 80% và 100% (`lib/features/itinerary/presentation/itinerary_screen.dart:106`) | Ghi, sửa, xoá khoản chi; chia tiền giữa các thành viên; Ví gom mọi chuyến |
-| RD-14 | Chia sẻ chuyến đi | Tấm chọn ai xem được chuyến (`lib/features/profile/presentation/sheets/privacy_sheet.dart`) | Chép, gửi, đổi link; chọn phần người xem thấy; đăng lên Khám phá, sửa và gỡ bài |
+| RD-14 | Chia sẻ chuyến đi | Ba mức xem, chép, gửi, đổi link, chọn phần người xem thấy, đăng, sửa, gỡ bài (`lib/features/share/`, TASK-049, 050) | Dòng Xem bài đăng; menu trên bài của mình ở RD-60 |
 
 ## Đã code UI (19 màn)
 

@@ -7,7 +7,6 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/export/file_export_service.dart';
-import '../../../core/format/date_time_format.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
@@ -17,6 +16,7 @@ import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/state_view.dart';
 import '../domain/trip_share.dart';
 import '../state/trip_share_controller.dart';
+import 'publish_post_screen.dart';
 
 /// Kết quả đóng tấm mà màn mở cần xử lý.
 enum ShareSheetExit {
@@ -110,18 +110,7 @@ void _snack(BuildContext context, String message, {SnackBarAction? action}) {
     ..showSnackBar(SnackBar(content: Text(message), action: action, persist: false));
 }
 
-/// Câu cho lỗi ghi (§7): mất mạng, câu của máy chủ cho mã có hướng dẫn riêng, còn lại câu chung.
-String _failureText(BuildContext context, Failure failure) => switch (failure) {
-  OfflineFailure() => context.l10n.stateOfflineMessage,
-  ApiFailure(
-    code: 'COMMON_IDEMPOTENCY_IN_PROGRESS' || 'COMMON_RATE_LIMITED' || 'COMMUNITY_SHARE_PRIVATE',
-    :final displayMessage?,
-  ) =>
-    displayMessage,
-  _ => context.l10n.stateErrorMessage,
-};
-
-/// Tấm "Chia sẻ chuyến đi": RD-14, RD-14b, RD-14g, trạng thái cờ tắt (TASK-049 §4).
+/// Tấm "Chia sẻ chuyến đi": RD-14, RD-14b, RD-14g, trạng thái cờ tắt (TASK-049 §4); RD-14e (TASK-050).
 class ShareTripSheet extends ConsumerWidget {
   const ShareTripSheet({super.key, required this.trip});
 
@@ -181,13 +170,7 @@ class _ShareBody extends ConsumerWidget {
     bool canPick(ShareLevel level) {
       if (state.writing || !share.levelKnown || level == current) return false;
       if (!enabled) return level == ShareLevel.private;
-      return switch (level) {
-        ShareLevel.private => true,
-        // Từ Công khai về Chỉ link là gỡ bài (TASK-050).
-        ShareLevel.link => !noSchedule && current != ShareLevel.public,
-        // Đăng lên Khám phá là việc của TASK-050.
-        ShareLevel.public => false,
-      };
+      return level == ShareLevel.private || !noSchedule;
     }
 
     String? lockReason(ShareLevel level) {
@@ -203,19 +186,35 @@ class _ShareBody extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (level, icon, title, _) in _levels)
-            if (enabled || level == ShareLevel.private || level == current)
-              _LevelOption(
-                level: level,
-                icon: icon,
-                title: title,
-                selected: level == current,
-                sending: state.sendingLevel == level,
-                // Mức đang chọn mà bị khoá vẫn có mô tả lý do: cờ tắt (AC-11), mất lịch trình (AC-16).
-                lockReason: level == current && enabled && !noSchedule ? null : lockReason(level),
-                onTap: canPick(level) ? () => _pick(context, ref, level) : null,
-              ),
-          const SizedBox(height: AppSpace.s2),
+          // Chữ dài xuống dòng ở cỡ chữ lớn thì ba ô vẫn cao bằng nhau.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpace.s2,
+              children: [
+                for (final (level, icon, title, _) in _levels)
+                  if (enabled || level == ShareLevel.private || level == current)
+                    Expanded(
+                      child: _LevelOption(
+                        level: level,
+                        icon: icon,
+                        title: title,
+                        selected: level == current,
+                        sending: state.sendingLevel == level,
+                        // Mức đang chọn mà bị khoá vẫn có mô tả lý do: cờ tắt (AC-11), mất lịch trình (AC-16).
+                        lockReason: level == current && enabled && !noSchedule ? null : lockReason(level),
+                        // Công khai chưa gửi gì: mở màn Đăng, đóng màn thì mức giữ như cũ (TASK-050 AC-01).
+                        onTap: !canPick(level)
+                            ? null
+                            : level == ShareLevel.public
+                            ? () => _openPost(context, ref)
+                            : () => _pick(context, ref, level),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpace.s3),
           Text(hint, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
           if (!share.levelKnown) ...[
             const SizedBox(height: AppSpace.s2),
@@ -235,6 +234,13 @@ class _ShareBody extends ConsumerWidget {
               // Đang ghi thì không mở: lượt ghi trả 404 sẽ đóng tấm trên cùng, mở thêm tấm thì đóng nhầm.
               onTap: state.writing ? null : () => _showFramedSheet<void>(context, (_) => _ViewerSheet(trip: trip)),
             ),
+            if (current == ShareLevel.public)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(L10n.sharePostEditTitle),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: state.writing ? null : () => _openPost(context, ref),
+              ),
             if (url != null) ...[
               Text(url, style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary)),
               const SizedBox(height: AppSpace.s3),
@@ -273,37 +279,75 @@ class _ShareBody extends ConsumerWidget {
 
   Future<void> _pick(BuildContext context, WidgetRef ref, ShareLevel level) async {
     final previous = state.share;
-    // Không Hoàn tác khi: cờ tắt, rời Công khai (§6), chuyến không còn lịch trình (Hoàn tác sẽ nhận 409, AC-16).
+    final unpublish = previous.level == ShareLevel.public && level == ShareLevel.link;
+    // Không Hoàn tác khi: cờ tắt, từ Công khai về Riêng tư (§6), chuyến không còn lịch trình (Hoàn tác sẽ nhận 409, AC-16).
     final undoable =
         ref.read(shareLevelsEnabledProvider) &&
         previous.levelKnown &&
-        previous.level != ShareLevel.public &&
+        (previous.level != ShareLevel.public || unpublish) &&
         !_noSchedule;
     final result = await _controller(ref).setLevel(level);
     if (result == null || !context.mounted) return;
     switch (result) {
       case Ok():
-        final message = level == ShareLevel.private ? L10n.shareLinkGone : L10n.shareLinkOn;
+        final message = switch (level) {
+          ShareLevel.private => L10n.shareLinkGone,
+          _ when unpublish => L10n.sharePostRemoved,
+          _ => L10n.shareLinkOn,
+        };
         _snack(
           context,
           message,
           action: undoable
-              ? SnackBarAction(label: L10n.undo, onPressed: () => _restore(context, ref, previous))
+              ? SnackBarAction(label: L10n.undo, onPressed: () => _undo(context, _controller(ref).restore(previous)))
               : null,
         );
-      case Err(failure: ApiFailure(code: 'TRIP_NOT_FOUND')):
-        Navigator.of(context).pop(ShareSheetExit.tripGone);
-      case Err(failure: ApiFailure(code: 'COMMUNITY_TRIP_NOT_SHAREABLE')):
-        // Tấm tự chuyển sang RD-14g theo state.
-        break;
       case Err(:final failure):
-        _snack(context, _failureText(context, failure));
+        _onWriteFailure(context, failure);
     }
   }
 
-  Future<void> _restore(BuildContext context, WidgetRef ref, TripShare previous) async {
-    final result = await _controller(ref).restore(previous);
-    if (result case Err(:final failure) when context.mounted) _snack(context, _failureText(context, failure));
+  /// Mở màn Đăng, hoặc Sửa bài khi đang Công khai; báo kết quả trên tấm này (TASK-050).
+  Future<void> _openPost(BuildContext context, WidgetRef ref) async {
+    final previous = state.share;
+    final result = await await Navigator.of(context).push(
+      MaterialPageRoute<Future<Result<TripShare>?>>(
+        fullscreenDialog: true,
+        builder: (_) => PublishPostScreen(trip: trip, share: previous),
+      ),
+    );
+    if (result == null || !context.mounted) return;
+    switch (result) {
+      case Ok():
+        _snack(
+          context,
+          previous.level == ShareLevel.public ? L10n.sharePostSaved : L10n.sharePosted,
+          action: SnackBarAction(
+            label: L10n.undo,
+            onPressed: () => _undo(context, _controller(ref).restorePost(previous)),
+          ),
+        );
+      case Err(:final failure):
+        _onWriteFailure(context, failure);
+    }
+  }
+
+  Future<void> _undo(BuildContext context, Future<Result<TripShare>?> restoring) async {
+    final result = await restoring;
+    if (result case Err(:final failure) when context.mounted) _onWriteFailure(context, failure);
+  }
+
+  /// Lỗi khi ghi: chuyến không còn thì đóng tấm, chưa có lịch trình thì tấm tự chuyển sang RD-14g theo state,
+  /// còn lại báo trên tấm.
+  void _onWriteFailure(BuildContext context, Failure failure) {
+    switch (failure) {
+      case ApiFailure(code: 'TRIP_NOT_FOUND'):
+        Navigator.of(context).pop(ShareSheetExit.tripGone);
+      case ApiFailure(code: 'COMMUNITY_TRIP_NOT_SHAREABLE'):
+        break;
+      default:
+        _snack(context, shareFailureText(context, failure));
+    }
   }
 
   Future<void> _copy(BuildContext context, String url) async {
@@ -325,7 +369,7 @@ class _ShareBody extends ConsumerWidget {
       case Err(failure: ApiFailure(code: 'TRIP_NOT_FOUND')):
         Navigator.of(context).pop(ShareSheetExit.tripGone);
       case Err(:final failure):
-        _snack(context, _failureText(context, failure));
+        _snack(context, shareFailureText(context, failure));
     }
   }
 }
@@ -351,44 +395,52 @@ class _LevelOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dimmed = onTap == null && !selected;
+    final color = selected
+        ? AppColors.onPrimaryContainer
+        : onTap == null
+        ? AppColors.textMuted
+        : AppColors.textPrimary;
+    final radius = BorderRadius.circular(AppRadius.lg);
     return Semantics(
       key: ValueKey('share-level-${level.name}-semantics'),
       selected: selected,
+      // Android chỉ đọc nhóm chọn một khi có trạng thái checked.
+      checked: selected,
+      inMutuallyExclusiveGroup: true,
       button: true,
       enabled: onTap != null,
       hint: lockReason,
-      child: InkWell(
-        key: ValueKey('share-level-${level.name}'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: AppColors.surfaceVariant, shape: BoxShape.circle),
-                  child: Icon(icon, color: dimmed ? AppColors.textMuted : AppColors.primary),
-                ),
-                const SizedBox(width: AppSpace.s3),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTypography.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: dimmed ? AppColors.textMuted : AppColors.textPrimary,
-                    ),
+      child: Ink(
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primaryContainer : AppColors.surfaceVariant,
+          borderRadius: radius,
+          border: Border.all(width: 2, color: selected ? AppColors.primary : AppOverlay.transparent),
+        ),
+        child: InkWell(
+          key: ValueKey('share-level-${level.name}'),
+          onTap: onTap,
+          borderRadius: radius,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 92),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.s2, horizontal: AppSpace.s1),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: AppSpace.s2,
+                children: [
+                  SizedBox.square(
+                    dimension: 26,
+                    child: sending
+                        ? const CircularProgressIndicator(strokeWidth: 2)
+                        : Icon(icon, size: 26, color: color),
                   ),
-                ),
-                if (sending)
-                  const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                else if (selected)
-                  Icon(Icons.check_circle, color: AppColors.primary),
-              ],
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.label.copyWith(fontWeight: FontWeight.w600, color: color),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -402,19 +454,6 @@ class _ViewerSheet extends ConsumerWidget {
   const _ViewerSheet({required this.trip});
 
   final TripSummary trip;
-
-  /// Khoảng ngày khi chuyến đã qua, còn lại lời nhắc nên tắt (page spec RD-14c).
-  String _datesHint() {
-    final start = trip.startDate;
-    final end = trip.endDate;
-    final today = vietnamTime().toIso8601String().substring(0, 10);
-    if (start == null || end == null || end.compareTo(today) >= 0) return L10n.shareDatesUpcomingHint;
-    try {
-      return '${formatCalendarDate(start)} – ${formatCalendarDate(end)}';
-    } on FormatException {
-      return L10n.shareDatesUpcomingHint;
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -437,7 +476,7 @@ class _ViewerSheet extends ConsumerWidget {
         Navigator.of(context).pop();
         return;
       }
-      _snack(context, _failureText(context, failure));
+      _snack(context, shareFailureText(context, failure));
     }
 
     return Column(
@@ -448,7 +487,7 @@ class _ViewerSheet extends ConsumerWidget {
         SwitchListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.s4 + AppSpace.s1),
           title: const Text(L10n.shareDates),
-          subtitle: Text(_datesHint()),
+          subtitle: Text(shareDatesHint(trip)),
           value: state.showDates,
           onChanged: (v) => toggle(controller.setShowDates(v)),
         ),

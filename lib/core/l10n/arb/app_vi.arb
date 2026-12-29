@@ -300,7 +300,7 @@
   "itineraryMenuEstimate": "Chi phí ước tính",
   "@itineraryMenuEstimate": { "description": "RD-63 · Mục menu chuyến và tiêu đề RD-64." },
   "itineraryMenuShare": "Chia sẻ chuyến đi",
-  "@itineraryMenuShare": { "description": "RD-63 · Mục menu chuyến, mở màn chờ RD-14 (TASK-052 §11 Q1)." },
+  "@itineraryMenuShare": { "description": "RD-63 · Mục menu chuyến, mở tấm Chia sẻ RD-14." },
   "itineraryMenuMembers": "Thành viên",
   "@itineraryMenuMembers": { "description": "RD-63 · Mục menu chuyến, mở màn chờ RD-13 (TASK-052 §11 Q1)." },
   "itineraryMenuManage": "Quản lý chuyến đi",

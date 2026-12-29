@@ -9,6 +9,7 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/models/models.dart';
 import '../../../app/shell/placeholder_screen.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -25,6 +26,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../map/presentation/trip_map_screen.dart';
+import '../../share/presentation/share_trip_sheet.dart';
 import '../../trip_export/presentation/export_sheet.dart';
 import '../domain/itinerary.dart' show ActivityKind, Itinerary, ItineraryDay, PlaceOrigin, UnscheduledSuggestion;
 import '../domain/itinerary_save.dart';
@@ -794,6 +796,33 @@ class DayPlanViewState extends State<DayPlanView> {
     await showExportSheet(context, itinerarySheetFrom(itinerary, title: widget.title, city: city));
   }
 
+  /// Tấm Chia sẻ chuyến đi (RD-14) của lịch đang xem.
+  Future<void> _openShare(String tripId) async {
+    final l10n = context.l10n;
+    final container = ProviderScope.containerOf(context, listen: false);
+    // Lịch lệch với chuyến thì ngày của lịch không phải ngày của chuyến: để trống, không hiện sai.
+    final mismatched = container.read(savedItineraryProvider(tripId)).value?.isMismatched ?? false;
+    String isoDate(DateTime date) => date.toIso8601String().substring(0, 10);
+    final exit = await showShareTripSheet(
+      context,
+      TripSummary(
+        id: tripId,
+        title: widget.title,
+        // RD-63 truyền nhãn "chưa xác định" khi thiếu nơi đến.
+        destinations: widget.city == l10n.notDetermined
+            ? null
+            : [TripDestinationRef(destinationId: '', name: widget.city, order: 1)],
+        startDate: mismatched ? null : isoDate(_days.first.date),
+        endDate: mismatched ? null : isoDate(_days.last.date),
+        calendarDays: mismatched ? null : _days.length,
+        membership: const TripMembership(status: MembershipStatus.active),
+      ),
+    );
+    if (!mounted || exit != ShareSheetExit.tripGone) return;
+    _snack(l10n.tripNotFound);
+    container.invalidate(savedItineraryProvider(tripId));
+  }
+
   /// Menu ba chấm của chuyến (TASK-052 §11 Q1): mục chưa có màn mở màn chờ; "Quản lý chuyến đi" chỉ có khi
   /// có [DayPlanView.onManageTrip].
   Future<void> _openTripMenu(BuildContext anchor) async {
@@ -832,7 +861,13 @@ class DayPlanViewState extends State<DayPlanView> {
           _openPlaceholder('RD-64', l10n.itineraryMenuEstimate);
         }
       case 'RD-14':
-        _openPlaceholder('RD-14', l10n.itineraryMenuShare);
+        final tripId = widget.tripId;
+        // Mức chia sẻ nằm ở máy chủ, chuyến cục bộ chưa có.
+        if (widget.serverBacked && tripId != null) {
+          await _openShare(tripId);
+        } else {
+          _openPlaceholder('RD-14', l10n.itineraryMenuShare);
+        }
       case 'RD-13':
         _openPlaceholder('RD-13', l10n.itineraryMenuMembers);
       case 'RD-31':
