@@ -5,5 +5,6 @@
 - Lỗi tìm thấy khi test: máy 360×640, chữ 130% thì thanh đáy che nút "Bật vị trí" ở trạng thái không có chuyến. Đã chừa đáy, ca TC-T161-9.
 - Type B theo phiếu §11 A2b: `explore_screen_test.dart` đổi "Đà Nẵng" thành "Hội An" của chuyến giả; thứ tự bài giữ nguyên vì bảng tin giả của thành phố trả đúng các bài đó.
 - Kiểm: `flutter analyze` sạch; test phần thay đổi 822 ca đạt (`test/features/explore`, `test/features/itinerary`, `test/core/shared/community`, `test/core/shared/trip_list`, `test/core/di`, `test/app`, `test/trip_create_widget_test.dart`). Không chạy cả bộ, coverage chưa đo (rule 05). Build APK dev debug và `check-android.sh devDebug` đạt.
+- Review lượt một: APPROVE (`0272756..eceaa38`), 5 góp ý nhỏ. Đã làm ba: không mở tấm khi đã sang màn khác, thêm ca đóng tấm lúc chờ quyền, thêm ca bảng tin thành phố lỗi 5xx và mất mạng; `test/features/explore` chạy lại 53 ca đạt. Hai góp ý để nguyên: tấm thứ hai kẹt khi hộp quyền còn treo (hộp quyền che màn), thẻ J26 còn ở cột có phiếu (mô tả đã ghi chờ B-29).
 - Chưa chạy: TC-T161-10 (cần `STAGING_ID_TOKEN`), thử tay SP-30 trên máy thật.
 - Bản này chưa lên production một mình (§11 A6): người đã cho vị trí mà không có chuyến đang đi còn thấy "Tính năng này sẽ có ở bản sau." tới TASK-162.
