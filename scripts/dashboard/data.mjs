@@ -178,7 +178,7 @@ export const WAIT = [
   {"t":"Field note, budgetVnd, backup, kind của hoạt động","k":"field","rd":"RD-57","f":"F-25, 28","b":"B-13","iss":"#114","d":"Và route ghi các field này. Đổi giờ, ngày, xoá, cố định đã nối."},
   {"t":"Route sửa chặng: đổi phương tiện, chặng tự nhập, hoàn tác","k":"route","rd":"RD-58","f":"F-31, 32","b":"B-31","iss":"","d":"App đã có tấm xem chặng (TASK-030). Chờ Sang duyệt handoff mục F."},
   {"t":"categories[] chi tiết, khoảng cách quán ăn","k":"field","rd":"RD-64, 63","f":"F-33","b":"B-18","iss":"","d":"ESCALATION itinerary-api §3.8."},
-  {"t":"Field avatar, route đổi ảnh đại diện","k":"field","rd":"RD-36","f":"F-68","b":"B-22","iss":"#141","d":"AC-KP-68.5."},
+  {"t":"Ảnh đại diện: staging đã có route và field, app chờ ghim community-api v0.2 và phiếu","k":"field","rd":"RD-36","f":"F-68","b":"B-22","iss":"#141","d":"AC-KP-68.5."},
   {"t":"Nạp ảnh địa điểm lên staging","k":"field","rd":"RD-06, 63","f":"F-58, 24","b":"B-36","iss":"","d":"0/682 điểm tham quan có ảnh; cần chạy load-photos. App đã code (TASK-138)."},
   {"t":"Ảnh địa điểm","k":"field","rd":"RD-63","f":"F-24","b":"B-06","iss":"#117","d":"RD-06 và dải gợi ý RD-63 đã dùng; thẻ trên dòng thời gian RD-63 chưa dùng. Nơi chưa có ảnh thì hiện ô biểu tượng."},
   {"t":"Góp ý, công tắc thông báo, lời mời, ghi nhớ La Cà, đóng góp địa điểm","k":"route","rd":"RD-39, 47, 42","f":"F-15, 38, 74","b":"B-19","iss":"","d":"Các dòng đang bị ẩn ở RD-39, RD-47."},
