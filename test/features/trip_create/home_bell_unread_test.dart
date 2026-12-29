@@ -102,6 +102,18 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
+  for (final (server, label) in [(3, '4'), (99, '99+')]) {
+    testWidgets('AC-T150-1: máy chủ có $server, trên máy có 1 thì chuông "$label"', (tester) async {
+      final state = AppState()
+        ..notices.add(
+          Notice(id: 'local-1', kind: NoticeKind.plan, who: '', title: 'Nhắc lịch', at: DateTime.now(), unread: true),
+        );
+      await _pumpHome(tester, FakeNotificationRepository()..unreadCount = server, state: state);
+
+      expect(_label(tester), label);
+    });
+  }
+
   testWidgets('TC-T150-9: đọc một dòng ở RD-05 thì chuông theo unreadCount ngay, không chờ gọi lại', (tester) async {
     final repo = FakeNotificationRepository(items: [sampleNotification('n1', accountId: 'a2')])..unreadCount = 2;
     repo.onMarkRead = (id) async => Ok((notification: repo.items.single.read(DateTime.utc(2027)), unreadCount: 1));

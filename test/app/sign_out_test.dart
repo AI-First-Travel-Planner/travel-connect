@@ -38,6 +38,7 @@ import 'package:travel_connect/features/profile/presentation/settings_screen.dar
 import 'package:travel_connect/features/profile/state/account_deletion.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/profile/state/travel_profile_controller.dart';
+import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
 import '../support/auth_mocks.dart';
@@ -778,6 +779,38 @@ void main() {
       await _login(tester, _b);
       await tester.pumpAndSettle();
 
+      expect(bell(tester), isNull);
+    });
+
+    testWidgets('A đọc hết ở RD-05, phiên hết hạn, phản hồi về lúc màn đang đóng: B không thấy số của A', (tester) async {
+      _inbox
+        ..items = [sampleNotification('n1')]
+        ..unreadCount = 4;
+      final late = Completer<Result<({int markedCount, int unreadCount})>>();
+      _inbox.onReadAll = () => late.future;
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      await tester.tap(find.byTooltip(L10n.noticeTitle));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(L10n.noticeReadAll));
+      await tester.pump();
+      expect(_inbox.readAllCalls, 1);
+
+      await _resume(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      // Đúng khe cần thử: phiên đã đóng, RD-05 còn chạy hiệu ứng đóng.
+      expect(_launch.signedIn, isFalse);
+      expect(find.byType(NotificationsScreen, skipOffstage: false), findsOneWidget);
+      late.complete(const Ok((markedCount: 1, unreadCount: 3)));
+      await tester.pumpAndSettle();
+
+      _inbox.unreadCount = 0;
+      final before = _inbox.unreadCountCalls;
+      await _login(tester, _b);
+      await tester.pumpAndSettle();
+
+      expect(_inbox.unreadCountCalls, before + 1);
       expect(bell(tester), isNull);
     });
 

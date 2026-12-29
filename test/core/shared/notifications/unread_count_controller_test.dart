@@ -133,6 +133,23 @@ void main() {
     expect(_value(c), 2);
   });
 
+  test('§6.5: refresh() khi build() còn chờ thì không gọi chồng, lượt sau vẫn gọi được', () async {
+    final pending = Completer<Result<int>>();
+    final repo = FakeNotificationRepository()..onUnreadCount = () => pending.future;
+    final c = _container(repo);
+
+    final refreshing = _controller(c).refresh();
+    expect(repo.unreadCountCalls, 1);
+    pending.complete(const Ok(3));
+    await refreshing;
+    expect(await c.read(unreadCountControllerProvider.future), 3);
+
+    repo.onUnreadCount = () async => const Ok(5);
+    await _controller(c).refresh();
+    expect(repo.unreadCountCalls, 2);
+    expect(_value(c), 5);
+  });
+
   test('FR-T150-3: RD-05 đọc một dòng, đọc hết thì đặt số theo unreadCount của phản hồi', () async {
     final repo = FakeNotificationRepository(items: [sampleNotification('n1'), sampleNotification('n2')])
       ..unreadCount = 2;
