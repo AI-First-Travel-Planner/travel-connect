@@ -2,7 +2,7 @@
 
 ## Bối cảnh
 
-Yêu cầu: "ok viết phiếu cỡ L cho tab nơi đang ở". Việc này theo ADR-AP-04 (Accepted 28/12, journal `2026-12-28-rd-60-tab-noi-dang-o-gps.md`) và CR-018 (nháp, chờ Bình xem contract). Spec ghim ở `main` lúc viết phiếu: `461adf0`; sau đó ghim `49d136d` (travel-connect PR #199), nay ghim `b0a7bb6` (travel-spec PR #205, bản TASK-160, 161 đã PASS).
+Yêu cầu: "ok viết phiếu cỡ L cho tab nơi đang ở". Việc này theo ADR-AP-04 (Accepted 28/12, journal `2026-12-28-rd-60-tab-noi-dang-o-gps.md`) và CR-018 (nháp, chờ Bình xem contract). Spec ghim ở `main` lúc viết phiếu: `461adf0`; sau đó ghim `49d136d` (travel-connect PR #199), nay ghim `b0a7bb6` (travel-spec PR #205, bản TASK-160, 161 đã PASS; bản này gồm cả travel-spec PR #202, #204 của afp-backend TASK-160: `itinerary-api.md` v0.18, CASC-E-042), rồi `8dfeeee` (travel-connect PR #202, BUG-036).
 
 Bước 0 của `/task-write` cho thấy một phiếu sẽ vượt ngân sách (>24 file, nhiều hơn 3 endpoint nếu tính cả route chưa ghim, hai màn RD-47 và RD-60). Phương án tách được trình và Sang chọn.
 
@@ -28,11 +28,17 @@ Sau khi mở PR spec:
 
 Sau `/task-review` lượt ba (29/12, TASK-160, 161 đều NEEDS-FIX), hỏi thêm (ba câu đầu cho TASK-161):
 - Tên tab đầu khi danh sách chuyến đang tải hoặc lỗi: `"Gần bạn" (Recommended)`.
-- `openAppSettings()` trả `false` ở nút "Bật vị trí": "Snackbar như TASK-160 (Recommended)".
-- Đường kiểm thử chính cho F-61: "Thêm SP-30 vào TEST_PLAN (Recommended)".
-- Làm tiếp: "Sửa cả hai, mở PR, review lại (Recommended)".
+- `openAppSettings()` trả `false` ở nút "Bật vị trí": `Snackbar như TASK-160 (Recommended)`.
+- Đường kiểm thử chính cho F-61: `Thêm SP-30 vào TEST_PLAN (Recommended)`.
+- Làm tiếp: `Sửa cả hai, mở PR, review lại (Recommended)`.
 
 Ghi nhận: Sang chốt tab đầu tên "Gần bạn" lúc đang tải, lỗi; mở cài đặt không được thì hiện snackbar như TASK-160; thêm SP-30 vào TEST_PLAN; sửa TASK-160, 161 qua PR travel-spec rồi `/task-review` lượt bốn. Không treo luật nào.
+
+Sau review lần một của PR #201 (bản ghim `b0a7bb6` kéo theo `itinerary-api.md` v0.18 và CASC-E-042 chưa có ACK của app), hỏi thêm:
+- ACK CASC-E-042: `ACK, nhãn để sau (Recommended)`.
+- Sửa PR #201: `Sửa hết, chạy reviewer lại (Recommended)`.
+
+Ghi nhận: Sang chốt ACK CASC-E-042 phía afp-app (app đọc `isOverBudget`, `overBudgetVnd` như cũ, không sửa mã); nhãn "Tùy chọn, vượt …" để phiếu sau, ghi dashboard J27; sửa hết PR #201 rồi review lại. Không treo luật nào.
 
 ## Luật bị treo
 
@@ -56,15 +62,15 @@ Ghi nhận: Sang chốt tab đầu tên "Gần bạn" lúc đang tải, lỗi; m
   - ADR-AP-04 dòng 3: phần RD-60 theo toạ độ chờ CR-018, TASK-160, 161 làm trước, production đợi TASK-162 hoặc 035.
   - `BLOCKERS.md`: thêm lại B-29 (Sang chốt "thêm lại B-29"; dòng bị mất khỏi bảng sau 28/12), chặn TASK-162.
   - Dashboard: J26 sang `ready`, ghi TASK-160, 161, 162 và ba route; dòng RD-60, RD-47 ở `SCREENS`; `WAIT` B-29 ghi chặn TASK-162. Checklist F-61, F-10.
-
 - `/task-review` lượt ba đến lượt năm cho TASK-160, 161 (review độc lập), travel-spec PR #205:
   - Lượt ba (`49d136d`): cả hai NEEDS-FIX. TASK-160: bản giả `FakeLocationService` chưa tả, thiếu ca bấm hai lần, dòng Trạng thái ghi đạt điều kiện code. TASK-161: TC-T161-1 trái FR-T161-2, tên tab lúc tải/lỗi chưa định, chưa có SP cho F-61. Sửa ở `e85d2f5`, `65dbd98` sau ba lời chốt ở trên; thêm SP-30 vào `TEST_PLAN.md`.
-  - Lượt bốn: TASK-160 PASS kèm hai câu làm rõ bản giả; TASK-161 NEEDS-FIX (ca bấm "Bật vị trí" nhiều lần, câu trích SP-30). Sửa ở `8c10375`, `83f76d9`.
+  - Lượt bốn (`65dbd98`): TASK-160 PASS kèm hai câu làm rõ bản giả; TASK-161 NEEDS-FIX (ca bấm "Bật vị trí" nhiều lần, tên tab lúc mất mạng, coi như lỗi theo lời chốt "Gần bạn"; câu trích SP-30). Sửa ở `8c10375`, `83f76d9`.
   - Lượt năm (`83f76d9`, soát phần đổi): TASK-160 PASS, TASK-161 PASS. Dòng Trạng thái ghi kết quả ở `e6456ce`, `8dd94f4`.
   - PR #205 đã merge (`b0a7bb6`).
-- travel-connect PR ghim lượt sửa: `specs/` `49d136d` → `b0a7bb6`.
+- travel-connect PR #201 (đã merge, `b55e761`): ghim `specs/` `49d136d` → `b0a7bb6`. Bản này gồm cả travel-spec PR #202, #204 (afp-backend TASK-160, khác TASK-160 của app: BRULE-ATP-52, `itinerary-api.md` v0.17 → v0.18 §3.8 `isOverBudget`, không đổi field; CASC-E-042). ACK CASC-E-042 phía afp-app ở travel-spec PR #209. PR #201 merge trước khi có bản sửa theo review, nên lời chốt ACK, các sửa journal và dòng dashboard J27 (nhãn phương án vượt ngân sách, RD-62, chưa có phiếu) vào `main` qua PR tiếp theo.
 
 ## Còn lại
 
-1. Sau khi PR ghim `b0a7bb6` merge: TASK-160 `/implement-task`; xếp lượt với TASK-035 (`file`: seam vị trí, manifest, `check-android.sh`); TASK-161 chạy sau TASK-160 (`blocks`).
+1. PR #201 đã merge (`b55e761`); `main` nay ghim `8dfeeee`. TASK-160 `/implement-task`; xếp lượt với TASK-035 (`file`: seam vị trí, manifest, `check-android.sh`); TASK-161 chạy sau TASK-160 (`blocks`).
 2. CR-018 ghim contract → sửa §5, §7 của TASK-162 theo bản ghim → chạy lại `/task-review` → đóng B-29 khi staging có hai route và TC-T162-7 đạt.
+3. Sang merge travel-spec PR #209 (ACK CASC-E-042). Nhãn "Tùy chọn, vượt {overBudgetVnd}" ở RD-62: viết phiếu sau (dashboard J27).
