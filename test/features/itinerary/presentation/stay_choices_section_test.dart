@@ -7,9 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/stay_choices/domain/stay_choices.dart';
+import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/itinerary/data/dto/itinerary_dto.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_mapper.dart';
@@ -17,9 +21,14 @@ import 'package:travel_connect/features/itinerary/data/itinerary_repository_prov
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
+import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_plan_days.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
+import 'package:travel_connect/features/itinerary/presentation/stay_choices_section.dart';
+import 'package:travel_connect/features/itinerary/presentation/timeline_row.dart';
 import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
+
+import '../../../support/sample_plan.dart';
 
 const _tripId = '01900000-0000-7000-8000-0000000b0001';
 
@@ -314,6 +323,9 @@ void main() {
         _day(1, dining: [for (var i = 1; i <= 7; i++) _choice(i, 'Quán số $i', used: i == 1 || i == 3, price: 50000)]),
       ]),
     );
+    // Hàng nút dưới các ngày đẩy thẻ quán xuống dưới màn 640dp.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
+    await tester.pumpAndSettle();
     expect(find.text('Quán số 1'), findsOneWidget);
     expect(find.text('Quán số 3'), findsOneWidget);
     expect(find.textContaining('Quán số'), findsNWidgets(2));
@@ -379,6 +391,8 @@ void main() {
       );
       for (final name in ['Nhà hàng Hải sản Bé Mặn Võ Nguyên Giáp', 'Khu nghỉ dưỡng Bán đảo Sơn Trà Đà Nẵng']) {
         final target = find.ancestor(of: find.text(name), matching: find.byType(InkWell));
+        // Màn chỉ dựng phần gần khung nhìn: cuộn tới nơi, không gọi thẳng.
+        await tester.dragUntilVisible(target, find.byType(CustomScrollView), const Offset(0, -100));
         await tester.ensureVisible(target);
         await tester.pumpAndSettle();
         expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
@@ -426,5 +440,460 @@ void main() {
     expect(find.text('Chùa Linh Ứng'), findsOneWidget);
     expect(find.text(_section), findsNothing);
     expect(find.text(_night), findsNothing);
+  });
+
+  // Journal 2026-12-29-rd-63-gop-quan-cho-o.md.
+  group('Quán ăn, chỗ ở trong dòng thời gian', () {
+    Map<String, dynamic> eatery(String meal, int rank, String name, {bool used = false}) => {
+      ..._choice(rank, name, used: used, price: 60000),
+      'meal': meal,
+      'isSelected': used,
+    };
+    const planned = 'dự kiến';
+    final meals = [
+      eatery('lunch', 1, 'Quán trưa 1', used: true),
+      eatery('lunch', 2, 'Quán trưa 2'),
+      eatery('dinner', 1, 'Quán tối 1', used: true),
+      eatery('cafe', 1, 'Cà phê 1'),
+    ];
+    Map<String, dynamic> day(List<(String, String, String)> stops, {List<Object> dining = const [], int index = 1}) => {
+      ..._day(index, dining: dining),
+      'activities': [
+        for (final (start, end, name) in stops)
+          {
+            'id': 'a-$name',
+            'date': '2026-12-0$index',
+            'startTime': start,
+            'endTime': end,
+            'place': {'id': 'p-$name', 'type': 'attraction', 'name': name},
+            'isPinned': false,
+          },
+      ],
+    };
+    void expectOrder(WidgetTester tester, List<String> texts) {
+      final tops = [for (final t in texts) tester.getTopLeft(find.text(t)).dy];
+      expect(tops, [...tops]..sort(), reason: '$texts');
+      expect(tops.toSet(), hasLength(texts.length));
+    }
+
+    _test('quán trưa, tối nằm giữa các nơi; chỗ ở nối tiếp; cà phê giữa trưa và tối', (tester) async {
+      await _open(
+        tester,
+        _itinerary(
+          [
+            day([('09:00', '11:45', 'Nơi sáng'), ('14:00', '16:00', 'Nơi chiều'), ('19:30', '21:00', 'Nơi tối')], dining: meals),
+            _day(2),
+          ],
+          lodging: {'A': [_room(1, 'Khách sạn A', used: true)]},
+        ),
+      );
+      expectOrder(tester, [
+        'Nơi sáng', 'Quán trưa 1', 'Nơi chiều', 'Cà phê 1', 'Quán tối 1', 'Nơi tối', 'Khách sạn A',
+      ]);
+      expect(find.text(_section), findsNothing);
+      expect(find.text('16:00'), findsOneWidget);
+      expect(find.text('12:00'), findsOneWidget);
+      expect(find.text('18:30'), findsOneWidget);
+      expect(find.text(planned), findsNWidgets(3));
+      expect(find.textContaining('· 3 hoạt động'), findsOneWidget);
+    });
+
+    _test('không có nơi sau bữa thì bữa ở sau nơi cuối', (tester) async {
+      await _open(tester, _itinerary([day([('09:00', '10:00', 'Nơi sáng')], dining: meals.sublist(0, 3))]));
+      expectOrder(tester, ['Nơi sáng', 'Quán trưa 1', 'Quán tối 1']);
+      expect(find.text(_section), findsNothing);
+    });
+
+    _test('ngày trống vẫn hiện quán theo bữa', (tester) async {
+      await _open(tester, _itinerary([day([], dining: meals)]));
+      expectOrder(tester, ['Quán trưa 1', 'Cà phê 1', 'Quán tối 1']);
+    });
+
+    _test('bữa có nhiều quán: thẻ ghi số quán của bữa đó, chạm vào mở tấm; một quán thì không ghi', (tester) async {
+      await _open(tester, _itinerary([day([('09:00', '10:00', 'Nơi sáng')], dining: meals)]));
+      expect(find.textContaining('quán gợi ý'), findsOneWidget, reason: 'quán tối và cà phê chỉ có một');
+      await _tap(tester, find.text('Xem 2 quán gợi ý'));
+      expect(_inSheet(find.text('Quán trưa 2')), findsOneWidget);
+    });
+
+    _test('chạm dòng bữa ăn: tấm đổi quán chỉ có quán của bữa đó', (tester) async {
+      await _open(tester, _itinerary([day([('09:00', '10:00', 'Nơi sáng')], dining: meals)]));
+      await _tap(tester, find.text('Quán trưa 1'));
+      expect(_inSheet(find.text('Đổi quán bữa trưa')), findsOneWidget);
+      expect(_inSheet(find.text('Quán trưa 2')), findsOneWidget);
+      expect(_inSheet(find.text('Quán tối 1')), findsNothing);
+    });
+
+    _test('chữ 130% ở khung 360dp không tràn; dòng bữa ăn là một nút đọc đủ', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _open(
+        tester,
+        _itinerary([day([('09:00', '10:00', 'Nơi sáng')], dining: meals), _day(2)]),
+        textScale: 1.3,
+      );
+      await tester.ensureVisible(find.text('Quán trưa 1'));
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel(RegExp(r'^Trưa\s+chưa xác định\s+12:00\s+dự kiến\s+Quán trưa 1[^]*60\.000 đ/người\s+Xem 2 quán gợi ý$')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    }, size: const Size(360, 640));
+
+    _test('nơi ngắn ngay 12:00: quán vào khoảng trống dài hơn ở phía sau', (tester) async {
+      await _open(
+        tester,
+        _itinerary([
+          day([('09:00', '11:30', 'Nơi A'), ('12:00', '12:30', 'Nơi B'), ('14:00', '15:00', 'Nơi C')], dining: meals),
+          _day(2),
+        ]),
+      );
+      expectOrder(tester, ['Nơi A', 'Nơi B', 'Quán trưa 1', 'Nơi C']);
+      expect(find.text('12:30'), findsOneWidget);
+    });
+
+    _test('khoảng trống dưới 60 phút: chỉ ghi tên bữa', (tester) async {
+      await _open(
+        tester,
+        _itinerary([
+          day([('09:00', '12:00', 'Nơi A'), ('12:59', '15:00', 'Nơi B')], dining: meals.sublist(0, 2)),
+          _day(2),
+        ]),
+      );
+      expectOrder(tester, ['Nơi A', 'Quán trưa 1', 'Nơi B']);
+      expect(find.text('Trưa'), findsOneWidget);
+      expect(find.text(planned), findsNothing);
+    });
+
+    _test('một nơi phủ kín khung bữa: quán ở sau nơi đó, không giờ', (tester) async {
+      await _open(
+        tester,
+        _itinerary([day([('09:00', '15:00', 'Nơi A')], dining: meals.sublist(0, 2)), _day(2)]),
+      );
+      expectOrder(tester, ['Nơi A', 'Quán trưa 1']);
+      expect(find.text(planned), findsNothing);
+    });
+
+    _test('đầu ngày đầu, cuối ngày cuối chưa biết giờ tới, giờ về: không ghi giờ; ngày giữa thì ghi', (tester) async {
+      await _open(
+        tester,
+        _itinerary([
+          day([('14:00', '15:00', 'Nơi A')], dining: meals.sublist(0, 2)),
+          day([('14:00', '15:00', 'Nơi B')], dining: meals, index: 2),
+          day([('14:00', '15:00', 'Nơi C')], dining: [meals[2]], index: 3),
+        ]),
+      );
+      expect(find.text('Quán trưa 1'), findsOneWidget);
+      expect(find.text(planned), findsNothing);
+      await _tap(tester, find.text('2 thg 12'));
+      expect(find.text('12:00'), findsOneWidget);
+      expect(find.text('18:30'), findsOneWidget);
+      await _tap(tester, find.text('3 thg 12'));
+      expect(find.text('Quán tối 1'), findsOneWidget);
+      expect(find.text(planned), findsNothing);
+    });
+
+    _test('số km từ dòng ngay trên: chặng có quán, chỗ ở ước tính từ toạ độ, thiếu toạ độ thì chưa xác định', (tester) async {
+      Map<String, dynamic> at(Map<String, dynamic> row, double? lat) => {
+        ...row,
+        'place': {
+          ...row['place'] as Map<String, dynamic>,
+          'coordinates': lat == null ? null : {'lat': lat, 'lng': 108},
+        },
+      };
+      Itinerary plan(double? lunchLat) {
+        final base = day([('09:00', '10:00', 'Nơi A'), ('10:30', '11:30', 'Nơi B'), ('14:00', '15:00', 'Nơi C')]);
+        final activities = (base['activities'] as List).cast<Map<String, dynamic>>();
+        return _itinerary(
+          [
+            {
+              ...base,
+              'activities': [at(activities[0], 16.05), at(activities[1], 16), at(activities[2], 16.03)],
+              'diningOptions': [at(meals[0], lunchLat)],
+              'legs': [
+                for (final (from, to, m) in [('Nơi A', 'Nơi B', 8200), ('Nơi B', 'Nơi C', 4100)])
+                  {
+                    'id': '$from-$to',
+                    'scope': 'intracity',
+                    'fromActivityId': 'a-$from',
+                    'toActivityId': 'a-$to',
+                    'transportMode': 'motorbike',
+                    'distance': {'meters': m, 'status': 'known'},
+                  },
+              ],
+            },
+            _day(2),
+          ],
+          lodging: {'A': [at(_room(1, 'Khách sạn A', used: true), 16.0)]},
+        );
+      }
+
+      // 0,01 độ vĩ = 1.112 m đường chim bay, × 1,3 = 1.446 m.
+      await _open(tester, plan(16.01));
+      expectOrder(tester, ['8.2 km', '~1.4 km', '~2.9 km', '~4.3 km']);
+      expect(find.text('4.1 km'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await _open(tester, plan(null));
+      expect(find.text('8.2 km'), findsOneWidget);
+      expect(find.text('chưa xác định'), findsNWidgets(2));
+      expect(find.text('~4.3 km'), findsOneWidget);
+    });
+
+    _test('mọi thẻ cùng kiểu: biểu tượng theo loại, địa chỉ bỏ tên thành phố, nhãn giá; thiếu địa chỉ thì ghi thành phố', (tester) async {
+      Map<String, dynamic> withPlace(Map<String, dynamic> row, Map<String, dynamic> extra) => {
+        ...row,
+        'place': {...row['place'] as Map<String, dynamic>, ...extra},
+      };
+      Map<String, dynamic> ticket(int? amount) => {
+        'price': {'amountVnd': amount, 'status': amount == null ? 'unknown' : 'known', 'unit': 'per_person'},
+      };
+      final base = day([
+        ('08:00', '09:00', 'Nơi có vé'), ('09:30', '10:30', 'Nơi miễn phí'), ('10:40', '11:00', 'Nơi chưa rõ giá'),
+      ]);
+      final activities = (base['activities'] as List).cast<Map<String, dynamic>>();
+      await _open(
+        tester,
+        _itinerary(
+          [
+            {
+              ...base,
+              'activities': [
+                withPlace(activities[0], {'address': ' 2 Đường 2 Tháng 9, Hải Châu, Đà Nẵng ', ...ticket(40000)}),
+                withPlace(activities[1], ticket(0)),
+                withPlace(activities[2], ticket(null)),
+              ],
+              'diningOptions': [
+                withPlace(meals[0], {'address': '19 Trần Bình Trọng, Đà Nẵng, Việt Nam'}),
+              ],
+            },
+            _day(2),
+          ],
+          lodging: {
+            'A': [withPlace(_room(1, 'Khách sạn A', used: true, price: 600000), {'address': '1 Bạch Đằng, Hội An'})],
+          },
+        ),
+      );
+      // Nơi ở thành phố khác thì giữ tên thành phố đó.
+      for (final text in ['2 Đường 2 Tháng 9, Hải Châu', '19 Trần Bình Trọng', '1 Bạch Đằng, Hội An']) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+      expect(find.byIcon(AppIcons.mapPin), findsNWidgets(3));
+      expect(find.byIcon(AppIcons.forkKnife), findsOneWidget);
+      expect(find.byIcon(AppIcons.bed), findsOneWidget);
+      expect(find.text('Đà Nẵng'), findsNWidgets(3), reason: 'ảnh bìa và hai nơi thiếu địa chỉ');
+      expect(find.text('40.000 đ/người'), findsOneWidget);
+      expect(find.text('60.000 đ/người'), findsOneWidget);
+      expect(find.text('600.000 đ/phòng/đêm'), findsOneWidget);
+      expect(find.text('Miễn phí'), findsNothing);
+      expect(find.text(_noPrice), findsNothing);
+      // Nhãn tính chi phí chỉ còn trong tấm lựa chọn.
+      expect(find.text(_used), findsNothing);
+    });
+
+    Map<String, dynamic> priced(Map<String, dynamic> base, String type, int? amount) => {
+      ...base,
+      'activities': [
+        for (final a in (base['activities'] as List).cast<Map<String, dynamic>>())
+          {
+            ...a,
+            'place': {
+              ...a['place'] as Map<String, dynamic>,
+              'type': type,
+              'price': {'amountVnd': amount, 'status': amount == null ? 'unknown' : 'known', 'unit': 'per_person'},
+            },
+          },
+      ],
+    };
+
+    _test('chuyến nhiều điểm đến: nơi thiếu địa chỉ ghi thành phố của ngày đó, không rõ thì "chưa xác định"', (tester) async {
+      final plan = _itinerary(
+        [
+          day([('08:00', '09:00', 'Nơi A')], dining: [meals[0]]),
+          {...day([('08:00', '09:00', 'Nơi B')], dining: [meals[0]], index: 2), 'destinationId': 'B'},
+          _day(3, destination: 'B'),
+        ],
+        lodging: {'A': [_room(1, 'Khách sạn A', used: true)], 'B': [_room(1, 'Khách sạn B', used: true)]},
+      );
+      Future<void> openDay2(ItineraryScreen screen) async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(_host(screen, repo: _Repo([() => Ok(plan)])));
+        await tester.pumpAndSettle();
+        expect(find.text('Đà Nẵng'), findsNWidgets(4), reason: 'ảnh bìa, nơi, quán, chỗ ở của ngày 1');
+        await _tap(tester, find.text('2 thg 12'));
+        expect(find.text('Khách sạn B'), findsOneWidget);
+        expect(find.text('Đà Nẵng'), findsOneWidget, reason: 'chỉ còn ảnh bìa');
+      }
+
+      await openDay2(
+        ItineraryScreen.summary(
+          summary: const TripSummary(
+            id: _tripId,
+            title: 'Miền Trung',
+            membership: TripMembership(status: MembershipStatus.active),
+            destinations: [
+              TripDestinationRef(destinationId: 'B', name: 'Hội An', order: 2),
+              TripDestinationRef(destinationId: 'A', name: 'Đà Nẵng', order: 1),
+            ],
+          ),
+        ),
+      );
+      expect(find.text('Hội An'), findsNWidgets(3));
+
+      // Nơi mở màn không có danh sách điểm đến: chỉ biết tên điểm đến đầu tiên.
+      await openDay2(_screen);
+      expect(find.text('Hội An'), findsNothing);
+      expect(
+        find.descendant(of: find.byType(TimelineCard), matching: find.text('chưa xác định')),
+        findsNWidgets(3),
+      );
+    });
+
+    group('thành phố của ngày ở chuyến trong app', () {
+      Trip tripOf(AppState state, List<Destination> destinations, List<PlanDay> days) => state.addTrip(
+        TripDraft(destinations: destinations, start: DateTime(2026, 12, 1), end: DateTime(2026, 12, 3), people: 2),
+      )..days.addAll(days);
+      const daNang = Destination(id: 'A', name: 'Đà Nẵng', province: '');
+      const hoiAn = Destination(id: 'B', name: 'Hội An', province: '');
+      final cities = find.descendant(of: find.byType(TimelineCard), matching: find.text('Đà Nẵng'));
+      Widget host(AppState state, Widget home) => ProviderScope(
+        child: AppScope(
+          state: state,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            locale: const Locale('vi'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: home,
+          ),
+        ),
+      );
+
+      for (final id in ['A', null]) {
+        _test('một điểm đến (id $id), thêm ngày trống vào đầu: nơi thiếu địa chỉ vẫn ghi đúng thành phố', (tester) async {
+          final state = AppState();
+          final trip = tripOf(state, [Destination(id: id, name: 'Đà Nẵng', province: '')], [
+            PlanDay(date: DateTime(2026, 12, 1), stops: []),
+            ...itineraryPlanDays(_itinerary([day([('08:00', '09:00', 'Nơi A')], index: 2)])),
+          ]);
+          await tester.pumpWidget(host(state, ItineraryScreen(trip: trip)));
+          await tester.pumpAndSettle();
+          await _tap(tester, find.byType(ChoiceChip).at(1));
+          expect(find.text('Nơi A'), findsOneWidget);
+          expect(cities, findsOneWidget);
+        });
+      }
+
+      final hoiAnFirst = _itinerary([
+        {...day([('08:00', '09:00', 'Nơi B')]), 'destinationId': 'B'},
+        _day(2),
+      ]);
+
+      _test('chuyến trong app, ngày Hội An lên đầu: ghi "Hội An"', (tester) async {
+        final state = AppState();
+        final trip = tripOf(state, const [daNang, hoiAn], itineraryPlanDays(hoiAnFirst));
+        await tester.pumpWidget(host(state, ItineraryScreen(trip: trip)));
+        await tester.pumpAndSettle();
+        expect(find.text('Hội An'), findsOneWidget);
+        expect(cities, findsNothing);
+      });
+
+      _test('phương án đang xem ghi đúng tên điểm đến của ngày', (tester) async {
+        final state = AppState();
+        final trip = tripOf(state, const [daNang, hoiAn], []);
+        final draft = TripDraft(destinations: const [hoiAn], start: trip.start, end: trip.end, people: 2);
+        final job = PlanningJob(draft: draft, trip: trip)
+          ..options = samplePlan(draft)
+          ..done = true;
+        job.options.first.days
+          ..clear()
+          ..addAll(itineraryPlanDays(hoiAnFirst));
+        await tester.pumpWidget(host(state, DetailScreen(job: job, optionIndex: 0, onChoose: () {})));
+        await tester.pumpAndSettle();
+        expect(find.text('Hội An'), findsOneWidget);
+        expect(cities, findsNothing);
+      });
+    });
+
+    _test('quán người dùng đã xếp mà chưa rõ giá thì ghi "chưa xác định", miễn phí thì ghi miễn phí', (tester) async {
+      final base = day([('08:00', '09:00', 'Quán tự thêm')]);
+      await _open(tester, _itinerary([priced(base, 'dining', null), _day(2)]));
+      expect(find.text(_noPrice), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await _open(tester, _itinerary([priced(base, 'dining', 0), _day(2)]));
+      expect(find.text('Miễn phí'), findsOneWidget);
+    });
+
+    test('mealSpot: khoảng bằng nhau lấy khoảng sớm; khung kín thì đứng trước nơi đầu tiên bắt đầu từ đầu khung', () {
+      Stop at(int from, int to) =>
+          Stop(id: from, name: '$from', time: from * 60, length: (to - from) * 60, kind: StopKind.spot, address: '');
+      final lunch = mealWindows[DiningMeal.lunch]!;
+      expect(mealSpot([at(9, 11), at(12, 13), at(14, 15)], lunch, firstDay: false, lastDay: false).index, 1);
+      expect(mealSpot([at(9, 11), at(11, 14), at(15, 16)], lunch, firstDay: false, lastDay: false), (index: 1, time: null));
+    });
+
+    _test('đang xem ngày cuối, đọc lại lịch còn ít ngày hơn: cuối ngày cuối mới vẫn không ghi giờ', (tester) async {
+      List<PlanDay> days(int count) => itineraryPlanDays(
+        _itinerary([
+          for (var i = 1; i <= count; i++) day([('09:00', '10:00', 'Nơi $i')], dining: [meals[2]], index: i),
+        ]),
+      );
+      Widget view(List<PlanDay> days) => _host(
+        Scaffold(
+          body: DayPlanView(
+            days: days,
+            city: 'Đà Nẵng',
+            planName: '',
+            start: DateTime(2026, 12, 1),
+            people: 1,
+            saved: false,
+            serverBacked: true,
+          ),
+        ),
+      );
+      await tester.pumpWidget(view(days(3)));
+      await tester.pumpAndSettle();
+      expect(find.text(planned), findsOneWidget, reason: 'phương án chưa chọn cũng có dòng bữa ăn');
+      await _tap(tester, find.byType(ChoiceChip).last);
+      await tester.pumpWidget(view(days(2)));
+      await tester.pumpAndSettle();
+      expect(find.text('Nơi 2'), findsOneWidget);
+      expect(find.text(planned), findsNothing);
+    });
+
+    _test('phương án chưa chọn: chạm dòng bữa ăn mở tấm chỉ xem', (tester) async {
+      await tester.pumpWidget(_host(Scaffold(
+        body: DayPlanView(
+          days: itineraryPlanDays(_itinerary([day([('09:00', '10:00', 'Nơi sáng')], dining: [meals[2]])])),
+          city: 'Đà Nẵng',
+          planName: '',
+          start: DateTime(2026, 12, 1),
+          people: 1,
+          saved: false,
+          serverBacked: true,
+        ),
+      )));
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text('Quán tối 1'));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      _expectReadOnlySheet();
+    });
+
+    _test('chuyến cục bộ không có dòng bữa ăn', (tester) async {
+      await tester.pumpWidget(_host(Scaffold(
+        body: DayPlanView(
+          days: itineraryPlanDays(_itinerary([day([('09:00', '10:00', 'Nơi sáng')], dining: meals)])),
+          city: 'Đà Nẵng',
+          planName: '',
+          start: DateTime(2026, 12, 1),
+          people: 1,
+          saved: false,
+        ),
+      )));
+      await tester.pumpAndSettle();
+      expect(find.text('Nơi sáng'), findsOneWidget);
+      expect(find.text('Quán trưa 1'), findsNothing);
+    });
   });
 }

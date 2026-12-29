@@ -117,7 +117,13 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
         navigator.popUntil((r) => r.isFirst);
         navigator.push(
           MaterialPageRoute<void>(
-            builder: (_) => ItineraryScreen.server(tripId: tripId, title: title, city: city, localTrip: localTrip),
+            builder: (_) => ItineraryScreen.server(
+              tripId: tripId,
+              title: title,
+              city: city,
+              cityNames: localTrip.cityNames,
+              localTrip: localTrip,
+            ),
           ),
         );
         messenger

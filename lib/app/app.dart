@@ -3,6 +3,7 @@ import '../core/network/uuid_v7.dart';
 import '../core/models/models.dart';
 import '../core/utils/format.dart' show clock;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 
@@ -495,12 +496,27 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
                 scaffoldMessengerKey: _messengerKey,
                 navigatorKey: _navigatorKey,
                 navigatorObservers: debugHooks?.navigatorObservers ?? const [],
-                builder: debugHooks == null
-                    ? null
-                    : (_, child) => debugHooks.wrap(child ?? const SizedBox.shrink(), navigatorKey: _navigatorKey),
+                // Mặc định cho màn không tự đặt: thiếu nó thì màu của màn có ảnh bìa vừa đóng dính lại.
+                builder: (_, child) {
+                  final body = child ?? const SizedBox.shrink();
+                  return AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: SystemUiOverlayStyle(
+                      statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+                      statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+                    ),
+                    child: debugHooks == null ? body : debugHooks.wrap(body, navigatorKey: _navigatorKey),
+                  );
+                },
                 home: switch (_stage) {
                   _Stage.loading => const Scaffold(body: SizedBox.shrink()),
-                  _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
+                  // Nền ảnh tối ở cả hai giao diện.
+                  _Stage.onboarding => AnnotatedRegion<SystemUiOverlayStyle>(
+                      value: const SystemUiOverlayStyle(
+                        statusBarIconBrightness: Brightness.light,
+                        statusBarBrightness: Brightness.dark,
+                      ),
+                      child: IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
+                    ),
                   _Stage.auth => AuthScreen(
                       repository: widget.authRepository,
                       sessionExpired: _launch.expired,

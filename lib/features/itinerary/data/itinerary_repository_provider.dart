@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/itinerary_optimization.dart';
 import '../domain/itinerary_repository.dart';
 import '../domain/itinerary_save.dart';
+import '../domain/place_suggestions.dart';
 
 /// Repository lịch trình; `data_overrides.dart` gắn bản giả hoặc bản nối backend.
 /// Mặc định ném lỗi để quên override là biết ngay.
@@ -17,6 +18,11 @@ final itinerarySaveRepositoryProvider = Provider<ItinerarySaveRepository>(
 
 final placeSearchRepositoryProvider = Provider<PlaceSearchRepository>(
   (ref) => throw UnimplementedError('placeSearchRepositoryProvider chưa được override'),
+);
+
+/// Nơi cho các dải gợi ý của RD-63, gắn ở `data_overrides.dart`.
+final placeSuggestionRepositoryProvider = Provider<PlaceSuggestionRepository>(
+  (ref) => throw UnimplementedError('placeSuggestionRepositoryProvider chưa được override'),
 );
 
 /// Thêm nơi tự nhập bằng `POST` (TASK-033), gắn ở `data_overrides.dart`.

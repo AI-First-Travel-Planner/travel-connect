@@ -1,3 +1,4 @@
+import '../../../map/map_types.dart';
 import '../domain/stay_choices.dart';
 import 'dto/stay_choices_dto.dart';
 
@@ -41,5 +42,19 @@ StayChoice? _choice(StayChoiceDto row) {
     rating: place.rating,
     ratingCount: place.ratingCount,
     distanceMeters: distance?.status == _known ? distance?.meters : null,
+    address: placeAddress(place.address),
+    position: placePosition(place.coordinates),
   );
 }
+
+/// Địa chỉ đã cắt khoảng trắng; vắng hoặc rỗng là `null`.
+String? placeAddress(String? raw) => switch (raw?.trim()) {
+  null || '' => null,
+  final text => text,
+};
+
+/// Thiếu một trong hai số là chưa định vị được.
+MapLatLng? placePosition(PlaceCoordinatesDto? raw) => switch (raw) {
+  PlaceCoordinatesDto(:final lat?, :final lng?) => MapLatLng(lat, lng),
+  _ => null,
+};

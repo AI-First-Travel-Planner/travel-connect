@@ -37,6 +37,15 @@ class RemoteFeedRepository implements FeedRepository {
   }
 
   @override
+  Future<Result<List<SharedTripPost>>> fetchTripsTo(String destinationId, {int limit = 10}) async =>
+      switch (await _feed.list(tab: 'for_you', limit: limit, offset: 0, destinationId: destinationId)) {
+        Ok(:final value) => Ok([for (final trip in value.items) ?_tripPost(toFeedPost(trip))]),
+        Err(:final failure) => Err(failure),
+      };
+
+  static SharedTripPost? _tripPost(FeedPost post) => post is SharedTripPost ? post : null;
+
+  @override
   Future<Result<FeedPost>> fetchPost(String postId) async => switch (await _trips.getSharedTrip(postId)) {
         Ok(:final value) => Ok(toFeedPost(value.summary)),
         Err(:final failure) => Err(failure),

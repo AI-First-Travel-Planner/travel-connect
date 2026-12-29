@@ -79,6 +79,18 @@ const _base = 'https://api.example.com/api/app/v1/community';
 
 void main() {
   group('bảng tin', () {
+    test('RD-63 dải "Lịch trình đi …": đọc tab for_you theo destinationId', () async {
+      final (repo, adapter) = _repo((_) => _page([_item('t1')]));
+      final trips = (await repo.fetchTripsTo('d1') as Ok<List<SharedTripPost>>).value;
+      expect(trips.single.id, 't1');
+      expect(adapter.requests.single.uri.queryParameters, {
+        'tab': 'for_you',
+        'destinationId': 'd1',
+        'limit': '10',
+        'offset': '0',
+      });
+    });
+
     test('TC-T109-1, AC-T109-1: "Dành cho bạn" giữ thứ tự và tổng số của máy chủ', () async {
       final (repo, adapter) = _repo((_) => _page([_item('t2'), _item('t1')], total: 5));
 

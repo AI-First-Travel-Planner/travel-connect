@@ -180,6 +180,8 @@ extension PlaceDtoMapper on PlaceDto {
       destinationId: destinationId ?? '',
       rating: rating,
       ratingCount: ratingCount,
+      address: placeAddress(address),
+      position: placePosition(coordinates),
       openingHours: hours == null
           ? const OpeningHours(status: DataStatus.unknown)
           : OpeningHours(

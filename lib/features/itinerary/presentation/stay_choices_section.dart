@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -7,14 +9,18 @@ import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/gen/app_localizations.dart';
 import '../../../core/l10n/l10n_context.dart';
+import '../../../core/models/models.dart';
 import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
+import 'swap_place_sheets.dart';
+import 'timeline_row.dart';
 
-/// Mục "Ăn uống trong ngày" và dòng "Đêm" dưới danh sách nơi của RD-63 (TASK-096). Chỉ xem.
+/// Dòng "Đêm" nối tiếp dòng thời gian của RD-63, rồi mục "Ăn uống trong ngày" cho quán không gắn bữa trưa, tối
+/// (TASK-096, journal 2026-12-29-rd-63-gop-quan-cho-o). Chỉ xem.
 class StayChoicesSection extends StatelessWidget {
-  const StayChoicesSection({super.key, required this.dining, required this.lodging});
+  const StayChoicesSection({super.key, required this.dining, required this.lodging, required this.addressOf, this.nightLeg});
 
   /// Rỗng thì ẩn mục quán ăn.
   final List<StayChoice> dining;
@@ -22,14 +28,121 @@ class StayChoicesSection extends StatelessWidget {
   /// `null` thì không có dòng "Đêm"; rỗng thì ghi "chưa xác định".
   final List<StayChoice>? lodging;
 
+  /// Địa chỉ trên thẻ, xem [cardAddress].
+  final String Function(String? address) addressOf;
+
+  /// Chặng từ nơi cuối ngày về chỗ ở; `null` khi ngày chưa có dòng nào.
+  final TimelineLeg? nightLeg;
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      if (lodging case final choices?) _NightRow(choices, addressOf: addressOf, leg: nightLeg),
       if (dining.isNotEmpty) _DiningCard(dining),
-      if (lodging case final choices?) _NightRow(choices),
     ],
   );
+}
+
+/// Khung giờ của bữa trưa, tối như `MealSlots` của Backend, và giờ ăn thường lệ; phút trong ngày. Khung cà phê do app
+/// chọn, Backend không có (journal 2026-12-29-rd-63-dai-goi-y AC-10).
+const mealWindows = {
+  DiningMeal.lunch: (from: 11 * 60, to: 14 * 60, usual: 12 * 60),
+  DiningMeal.cafe: (from: 14 * 60 + 30, to: 17 * 60, usual: 15 * 60),
+  DiningMeal.dinner: (from: 17 * 60, to: 21 * 60, usual: 18 * 60 + 30),
+};
+
+const _mealMinutes = 60;
+
+/// Chỗ của một bữa trong ngày: đứng trước nơi thứ [index], ăn lúc [time]; `null` là chưa tính được giờ.
+typedef MealSpot = ({int index, int? time});
+
+/// Khoảng trống dài nhất giữa các nơi trong khung bữa, bằng nhau thì lấy khoảng sớm hơn. Giờ ăn là giờ thường lệ, dời
+/// vào trong khoảng đó nếu lệch. Chưa biết giờ tới của ngày đầu và giờ về của ngày cuối nên hai đầu đó không có giờ.
+MealSpot mealSpot(
+  List<Stop> stops,
+  ({int from, int to, int usual}) window, {
+  required bool firstDay,
+  required bool lastDay,
+}) {
+  var from = window.from;
+  var best = 0;
+  MealSpot? spot;
+  for (var i = 0; i <= stops.length; i++) {
+    final to = i < stops.length ? min(stops[i].time, window.to) : window.to;
+    if (to - from > best) {
+      best = to - from;
+      final unknownEdge = (i == 0 && firstDay) || (i == stops.length && lastDay);
+      final fits = best >= _mealMinutes && !unknownEdge;
+      spot = (index: i, time: fits ? window.usual.clamp(from, to - _mealMinutes) : null);
+    }
+    if (i < stops.length) from = max(from, stops[i].time + stops[i].length);
+  }
+  if (spot != null) return spot;
+  final next = stops.indexWhere((s) => s.time >= window.from);
+  return (index: next < 0 ? stops.length : next, time: null);
+}
+
+/// Quán trưa, cà phê hoặc quán tối, cùng kiểu thẻ với các nơi trong ngày. Máy chủ không gán giờ ăn: [time] do app tính.
+class MealRow extends StatelessWidget {
+  const MealRow({
+    super.key,
+    required this.meal,
+    required this.choices,
+    required this.addressOf,
+    required this.time,
+    required this.leg,
+    this.onChange,
+  });
+
+  final DiningMeal meal;
+
+  /// Các quán của đúng một bữa, không rỗng.
+  final List<StayChoice> choices;
+  final String Function(String? address) addressOf;
+  final int? time;
+  final TimelineLeg? leg;
+
+  /// Mở tấm đổi quán; `null` (phương án chưa chọn) thì tấm chỉ xem.
+  final VoidCallback? onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final choice = choices.shown.first;
+    final mealName = mealLabel(l10n, meal);
+    return MergeSemantics(
+      child: Semantics(
+        // Đã có giờ thì cột trái không còn tên bữa: trình đọc màn hình vẫn cần nghe.
+        label: time == null ? null : mealName,
+        child: TimelineRow(
+          leg: leg,
+          label: switch (time) {
+            final minutes? => clock(minutes),
+            null => mealName,
+          },
+          note: time == null ? null : l10n.stayMealPlanned,
+          child: Semantics(
+            button: true,
+            child: TimelineCard(
+              icon: meal == DiningMeal.cafe ? AppIcons.coffee : AppIcons.forkKnife,
+              name: choice.name,
+              address: addressOf(choice.address),
+              price: _price(l10n, choice),
+              more: choices.length > 1
+                  ? l10n.staySeeDining(choices.length)
+                  : onChange == null
+                  ? null
+                  : l10n.mealChange,
+              onTap:
+                  onChange ??
+                  () => _showChoices(context, title: l10n.stayDiningSheet, icon: AppIcons.forkKnife, choices: choices),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _DiningCard extends StatelessWidget {
@@ -76,59 +189,47 @@ class _DiningCard extends StatelessWidget {
 }
 
 class _NightRow extends StatelessWidget {
-  const _NightRow(this.choices);
+  const _NightRow(this.choices, {required this.addressOf, required this.leg});
 
   final List<StayChoice> choices;
+  final String Function(String? address) addressOf;
+  final TimelineLeg? leg;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final choice = choices.shown.firstOrNull;
     return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4, vertical: AppSpace.s2),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 64,
-              child: Text(
-                l10n.stayNight,
-                textAlign: TextAlign.center,
-                style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
+      child: choice == null
+          ? TimelineRow(
+              label: l10n.stayNight,
+              child: _Card(
+                child: Text(
+                  l10n.stayLodgingUnknown,
+                  style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+                ),
+              ),
+            )
+          : TimelineRow(
+              leg: leg,
+              label: l10n.stayNight,
+              child: Semantics(
+                button: true,
+                child: TimelineCard(
+                  icon: AppIcons.bed,
+                  name: choice.name,
+                  address: addressOf(choice.address),
+                  price: _price(l10n, choice),
+                  onTap: () => _showChoices(
+                    context,
+                    title: l10n.stayLodgingSheet,
+                    icon: AppIcons.bed,
+                    choices: choices,
+                    withDistance: true,
+                  ),
+                ),
               ),
             ),
-            const SizedBox(width: AppSpace.s2),
-            Expanded(
-              child: choice == null
-                  ? _Card(
-                      child: Text(
-                        l10n.stayLodgingUnknown,
-                        style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-                      ),
-                    )
-                  : _Card(
-                      onTap: () => _showChoices(
-                        context,
-                        title: l10n.stayLodgingSheet,
-                        icon: AppIcons.bed,
-                        choices: choices,
-                        withDistance: true,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(choice.name, style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
-                          Text(
-                            _price(l10n, choice),
-                            style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -191,54 +292,54 @@ class _ChoiceRow extends StatelessWidget {
     final l10n = context.l10n;
     final secondary = AppTypography.bodySm.copyWith(color: AppColors.textSecondary);
     final distance = choice.distanceMeters;
-    return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpace.s1),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: _iconBox,
-              height: _iconBox,
-              decoration: BoxDecoration(
-                color: AppColors.primaryContainer,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Icon(icon, size: 20, color: AppColors.primary),
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.s1),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: _iconBox,
+            height: _iconBox,
+            decoration: BoxDecoration(
+              color: AppColors.primaryContainer,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
-            const SizedBox(width: AppSpace.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(choice.name, style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
-                  Text(_price(l10n, choice), style: secondary),
-                  if (detailed) _rating(l10n, secondary),
-                  if (withDistance)
-                    Text(distance == null ? l10n.stayDistanceUnknown : l10n.stayDistance(km(distance)), style: secondary),
-                  if (choice.isUsedForCost)
-                    Container(
-                      margin: const EdgeInsets.symmetric(vertical: AppSpace.s1),
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryContainer,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      child: Text(
-                        l10n.stayUsedForCost,
-                        style: AppTypography.captionSm.copyWith(
-                          color: AppColors.onPrimaryContainer,
-                          fontWeight: FontWeight.w600,
-                        ),
+            child: Icon(icon, size: 20, color: AppColors.primary),
+          ),
+          const SizedBox(width: AppSpace.s3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(choice.name, style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
+                Text(_price(l10n, choice), style: secondary),
+                if (detailed) _rating(l10n, secondary),
+                if (withDistance)
+                  Text(distance == null ? l10n.stayDistanceUnknown : l10n.stayDistance(km(distance)), style: secondary),
+                if (choice.isUsedForCost)
+                  Container(
+                    margin: const EdgeInsets.symmetric(vertical: AppSpace.s1),
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryContainer,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Text(
+                      l10n.stayUsedForCost,
+                      style: AppTypography.captionSm.copyWith(
+                        color: AppColors.onPrimaryContainer,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+    // Trong tấm mỗi dòng là một mục; ngoài màn thì thẻ chứa nó đã gộp, gộp thêm sẽ đọc sai thứ tự.
+    return detailed ? MergeSemantics(child: row) : row;
   }
 
   /// Cùng cách viết với tấm RD-18: "4.6 (1.284)".

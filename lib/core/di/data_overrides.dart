@@ -248,6 +248,11 @@ final _placeSearchOverride = placeSearchRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
 );
 
+/// Nơi cho các dải gợi ý của RD-63 (`place-api.md` v0.4 §2.1, §2.3).
+final _placeSuggestionOverride = placeSuggestionRepositoryProvider.overrideWith(
+  (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
+);
+
 /// Xem trước tối ưu `POST …/itinerary/optimizations` (TASK-123, RD-65).
 final _itineraryOptimizeOverride = itineraryOptimizeRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
@@ -320,6 +325,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
+      _placeSuggestionOverride,
       _itineraryOptimizeOverride,
       _tripMapOverride,
       _tripMapPhotosOverride,
@@ -353,6 +359,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
+      _placeSuggestionOverride,
       _itineraryOptimizeOverride,
       _tripMapOverride,
       _tripMapPhotosOverride,

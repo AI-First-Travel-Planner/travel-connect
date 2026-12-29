@@ -14,6 +14,9 @@ abstract interface class FeedRepository {
     int offset = 0,
   });
 
+  /// Chuyến công khai có đi qua một điểm đến: `GET /feed?tab=for_you&destinationId=…`, mới trước.
+  Future<Result<List<SharedTripPost>>> fetchTripsTo(String destinationId, {int limit = 10});
+
   /// Chuyến chia sẻ: `GET /shared-trips/{id}`. Bài check-in: chưa có trên staging.
   Future<Result<FeedPost>> fetchPost(String postId);
 
