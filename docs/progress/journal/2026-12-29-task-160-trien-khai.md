@@ -12,4 +12,5 @@
 - Kiểm: `flutter analyze` sạch; test phần thay đổi 462 ca đạt, sau review chạy lại 79 ca của các file sửa, không chạy cả bộ và không đo coverage trên máy (Sang chốt 29/12). Workflow CI đang tắt nên chưa nơi nào chạy cả bộ; build APK dev debug đạt (`-P kotlin.incremental=false` vì pub cache khác ổ đĩa).
 - TC-T160-8: `check-android.sh devDebug` mã 0; mở lại quyền nền, `FOREGROUND_SERVICE_LOCATION`, service plugin thì mã 1.
 - Lưu ý cho TASK-162: máy chỉ bật GPS, tắt định vị mạng thì `check()` vẫn `granted` nhưng đọc mức `low` có thể vẫn bật hộp hệ thống (suy luận từ mã plugin, chưa thử máy).
-- Còn lại: ghim `specs/` sau khi PR spec merge; TC-T160-9 trên máy thật Android 13+ (không có máy cắm). Bản này chưa lên production trước TASK-162 hoặc TASK-035.
+- Đóng task: gộp `main` (`905d135`), ghim `specs/` `6afc6d6` (travel-spec PR #213). Trước khi gộp: test phần thay đổi cùng `test/features/profile`, `test/features/auth/presentation` 433 ca đạt, `flutter analyze` sạch, build APK dev debug và `check-android.sh devDebug` đạt; `main` mới chỉ đổi tài liệu, quy tắc. Test cả bộ kèm coverage theo đoạn "Tạm" ở rule 05: kết quả ghi ở mục Bằng chứng của PR.
+- Còn lại: TC-T160-9 trên máy thật Android 13+ (không có máy cắm). Bản này chưa lên production trước TASK-162 hoặc TASK-035.
