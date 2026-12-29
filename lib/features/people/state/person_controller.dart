@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/data/destination_catalog.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
 import '../../../core/shared/community/domain/community_models.dart';
@@ -7,6 +8,7 @@ import '../../../core/shared/community/domain/community_repository.dart';
 import '../../../core/shared/community/state/community_interactions.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/community/state/request_keys.dart';
+import '../../../core/shared/visited_map/domain/visited_city.dart';
 
 // Mỗi phần tải riêng để một phần lỗi không kéo hỏng cả trang.
 // Tắt tự thử lại: màn có nút Thử lại.
@@ -18,11 +20,6 @@ final personProfileProvider = FutureProvider.autoDispose.family<PersonProfile, S
 
 final personPostsProvider = FutureProvider.autoDispose.family<List<FeedPost>, String>(
   (ref, accountId) async => _unwrap(await ref.watch(peopleRepositoryProvider).fetchPosts(accountId)),
-  retry: (_, _) => null,
-);
-
-final personCitiesProvider = FutureProvider.autoDispose.family<List<String>, String>(
-  (ref, accountId) async => _unwrap(await ref.watch(peopleRepositoryProvider).fetchVisitedCities(accountId)),
   retry: (_, _) => null,
 );
 
@@ -43,7 +40,6 @@ T _unwrap<T>(Result<T> result) => switch (result) { Ok(:final value) => value, E
 void reloadPerson(WidgetRef ref, String accountId) {
   ref.invalidate(personProfileProvider(accountId));
   ref.invalidate(personPostsProvider(accountId));
-  ref.invalidate(personCitiesProvider(accountId));
   ref.invalidate(personTogetherProvider(accountId));
 }
 
@@ -64,6 +60,22 @@ int? likeCountNow(PersonProfile profile, List<FeedPost> posts, CommunityInteract
 List<FeedPost> personVisiblePosts(List<FeedPost> posts, CommunityInteractions interactions) =>
     posts.where((p) => !(interactions.hiddenPosts[p.id] ?? false)).toList()
       ..sort((a, b) => b.publishedAt.compareTo(a.publishedAt));
+
+/// Thành phố đã tới, suy từ các chuyến đang hiện (mới trước). Nơi không có toạ độ thì không lên bản đồ
+/// (AC-KP-68.3); "TP.HCM" và "Hồ Chí Minh" là một, ghi theo tên gặp trước.
+List<VisitedCity> personVisitedCities(List<FeedPost> posts) {
+  final cities = <String, VisitedCity>{};
+  for (final post in posts.whereType<SharedTripPost>()) {
+    for (final name in post.trip.destinationNames) {
+      final place = DestinationCatalog.find(name);
+      final lat = place?.lat, lng = place?.lng;
+      if (place == null || lat == null || lng == null) continue;
+      cities.putIfAbsent(
+          place.name, () => VisitedCity(name: name, lat: lat, lng: lng, photo: DestinationCatalog.coverFor(name)));
+    }
+  }
+  return cities.values.toList();
+}
 
 /// Mời và thu lại lời mời; màn chỉ nhận [Failure] để báo, `null` là xong.
 class PersonInvites {

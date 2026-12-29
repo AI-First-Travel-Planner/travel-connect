@@ -1029,6 +1029,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String personMapTitle(String name, int count) {
+    return '$name · $count thành phố';
+  }
+
+  @override
   String get personTabAll => 'Tất cả';
 
   @override

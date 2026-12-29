@@ -6,9 +6,9 @@ import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/models/me_content.dart';
 import '../../../../core/models/models.dart';
+import '../../../../core/shared/visited_map/domain/visited_city.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/place_image.dart';
-import '../widgets/visited_map.dart';
 
 /// Tấm thành phố đã tới (`OVER.city36`): chuyến và check-in ở thành phố đó.
 class CitySheet extends StatelessWidget {
