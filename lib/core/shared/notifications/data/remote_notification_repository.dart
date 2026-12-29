@@ -29,6 +29,9 @@ class RemoteNotificationRepository implements NotificationRepository {
   @override
   Future<Result<({int markedCount, int unreadCount})>> readAll() => _api.readAll();
 
+  @override
+  Future<Result<int>> fetchUnreadCount() => _api.unreadCount();
+
   static AppNotification _toDomain(NotificationDto dto) => AppNotification(
     id: dto.id,
     type: dto.type,
