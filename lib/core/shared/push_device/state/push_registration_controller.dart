@@ -42,6 +42,7 @@ class PushRegistrationController extends Notifier<bool?> {
   PushPermission? _sent;
 
   Future<void> _dropping = Future.value();
+  Future<void> _deleting = Future.value();
 
   PushClient get _client => ref.read(pushClientProvider);
   SecureKeyValueStore get _store => ref.read(secureKeyValueStoreProvider);
@@ -55,6 +56,8 @@ class PushRegistrationController extends Notifier<bool?> {
 
   /// Đăng nhập xong, hoặc đăng xuất lỗi và người dùng ở lại.
   Future<void> activate() {
+    // Phiên mới: việc gỡ máy còn dang dở của phiên trước phải thôi, không thì nó gỡ máy vừa đăng ký.
+    if (!_signedIn) _session++;
     _signedIn = true;
     return _register();
   }
@@ -129,7 +132,9 @@ class PushRegistrationController extends Notifier<bool?> {
       final deviceId = await _store.read(_deviceIdKey);
       // Đã sang phiên khác thì không gỡ máy của phiên đó.
       if (deviceId == null || session != _session || !ref.mounted) return;
-      await ref.read(pushDeviceRepositoryProvider).unregister(deviceId);
+      final deleting = ref.read(pushDeviceRepositoryProvider).unregister(deviceId);
+      _deleting = deleting.then<void>((_) {}, onError: (_) {});
+      await deleting;
     } catch (_) {
       // Không chặn đăng xuất; token bị xoá ngay sau đó nên máy chủ sẽ tự gỡ máy khi đẩy hỏng.
     }
@@ -160,7 +165,8 @@ class PushRegistrationController extends Notifier<bool?> {
   Future<void> _send() async {
     final session = _session;
     try {
-      // Token cũ phải xoá xong rồi mới lấy token cho phiên mới.
+      // `DELETE` đã gửi và token cũ phải xong trước, rồi mới đăng ký cho phiên mới.
+      await _deleting;
       await _dropping;
       final token = await _client.token();
       if (token == null) return;
