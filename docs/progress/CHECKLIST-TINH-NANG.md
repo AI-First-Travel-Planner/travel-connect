@@ -46,7 +46,7 @@
 - [ ] **F-26** Quản lý ngày: thêm, chuyển, xoá ngày · Should · Chưa có phiếu
 - [ ] **F-27** Gợi ý chưa xếp giờ, kéo vào ngày · Must · TASK-088 (đã code, chờ review và merge)
 - [ ] **F-28** Dự phòng, ghi chú, ngân sách từng hoạt động · Could · Giao diện có (TASK-029); chờ backend (B-13)
-- [ ] **F-29** Đổi quán ăn hoặc chỗ ở trong 3 lựa chọn · Should · Mới xem được (TASK-096); chưa đổi được
+- [ ] **F-29** Đổi quán ăn hoặc chỗ ở trong 3 lựa chọn · Should · Đổi quán xong ở RD-63; chỗ ở mới xem được (TASK-096), đổi chỗ ở: phiếu TASK-166
 - [ ] **F-30** Thêm vào lịch · Must · Đã có: tìm nơi, quán, chỗ ở (TASK-032), nhập thủ công (TASK-033; staging chưa có route, B-20). Chưa có: ghim vị trí (TASK-107), tour
 - [ ] **F-31** Chặng di chuyển, đổi phương tiện, báo trễ · Must · TASK-030 (chưa code)
 - [ ] **F-32** Thêm chặng tự nhập (bay, xe khách, tàu) · Should · TASK-030 (chưa code)
@@ -151,7 +151,7 @@
 | RD-11 | Chuyến đi của tôi | [x] | Một phần | Danh sách, xoá (TASK-004, 019); màn Quản lý chuyến đi RD-11d: TASK-163 |
 | RD-57 | Chi tiết hoạt động | [x] | Một phần | Đọc, đổi giờ, ngày, xoá, cố định trên lịch thật (TASK-051, 120); dự phòng, ghi chú, ngân sách chờ backend (B-13) |
 | RD-58 | Di chuyển giữa hai nơi | [ ] | — | TASK-030 chưa code |
-| RD-18 | Thêm vào lịch | [x] | Một phần | Tìm nơi nối (TASK-032); nhập thủ công chờ route (B-20); ghim vị trí, tour chưa làm |
+| RD-18 | Thêm vào lịch | [x] | Một phần | Tìm nơi nối (TASK-032); nhập thủ công chờ route (B-20); đổi chỗ ở: TASK-166; ghim vị trí, tour chưa làm |
 | RD-19 | Tour | [ ] | — | TASK-034 chưa code |
 | RD-56 | Bản đồ chuyến đi | [x] | Một phần | Bản đồ Vietmap, ghim, tuyến theo ngày (TASK-031, 086); giao diện mới, địa chỉ thật, dải ảnh, chuyển động (TASK-143, 145, 147; #184); TASK-087 chưa code; kiểm trên máy thật chờ B-26 |
 | RD-66 | Hôm nay trên đường đi | [ ] | — | TASK-035, 036 chưa code |
