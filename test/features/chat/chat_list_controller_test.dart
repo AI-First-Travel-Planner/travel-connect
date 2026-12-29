@@ -106,6 +106,19 @@ void main() {
     expect(_titles(c), hasLength(4));
   });
 
+  test('Kéo tải lại lúc lần tải đầu chưa xong mà lỗi thì hiện lỗi, không kẹt ở đang tải', () async {
+    final repo = ChatRepo();
+    final hold = repo.holdList = Completer<void>();
+    final c = _container(repo);
+    repo
+      ..holdList = null
+      ..fail = const OfflineFailure();
+    expect(await _controller(c).refresh(), isA<OfflineFailure>());
+    hold.complete();
+    await _settle();
+    expect(_state(c).list, isA<AsyncError<Object?>>());
+  });
+
   test('Đang tải trang tiếp mà kéo tải lại thì bỏ trang tiếp về muộn', () async {
     final repo = ChatRepo(conversations: [for (var i = 0; i < 35; i++) conversation(i)]);
     final c = _container(repo);

@@ -3,7 +3,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/shell/placeholder_screen.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
@@ -114,8 +113,8 @@ void main() {
   });
 
   for (final (name, failure, text) in [
-    ('mất mạng', const OfflineFailure() as Failure, 'Không có mạng'),
-    ('lỗi máy chủ', const ServerFailure(), 'Có lỗi'),
+    ('mất mạng', const OfflineFailure() as Failure, 'Không có kết nối mạng'),
+    ('lỗi máy chủ', const ServerFailure(), 'Đã có lỗi'),
   ]) {
     testWidgets('TC-T135-7: $name có câu báo và Thử lại, La Cà vẫn chạm được', (tester) async {
       final repo = ChatRepo()..fail = failure;

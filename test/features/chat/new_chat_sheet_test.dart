@@ -58,7 +58,7 @@ void main() {
     expect(repo.opened, ['u-thu-ha']);
     expect(find.byType(NewChatSheet), findsNothing);
     expect(tester.widget<PlaceholderScreen>(find.byType(PlaceholderScreen)).code, 'RD-03b');
-    await tester.pageBack();
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Thu Hà'), findsNothing);
   });

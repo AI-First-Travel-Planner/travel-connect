@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
@@ -114,6 +115,9 @@ Future<ChatPump> pumpChat(
   tester.view.physicalSize = Size(width * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
+  // Bảng màu là bảng tĩnh, ngoài app thật thì phải tự đổi.
+  AppColors.apply(brightness);
+  addTearDown(() => AppColors.apply(Brightness.light));
   final navigator = FakeCommunityNavigator();
   await tester.pumpWidget(
     ProviderScope(
