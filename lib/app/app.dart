@@ -25,6 +25,7 @@ import 'package:travel_connect/features/auth/domain/auth_repository.dart';
 import '../core/result/failure.dart';
 import '../core/result/result.dart';
 import '../core/shared/community/state/community_providers.dart';
+import '../core/shared/notifications/state/notification_inbox_controller.dart';
 import '../core/shared/push_device/state/push_open_controller.dart';
 import '../core/shared/push_device/state/push_registration_controller.dart';
 import '../core/shared/trip_list/state/trip_list_controller.dart';
@@ -108,6 +109,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   }
 
   void _openInbox() {
+    // Đã có RD-05 trong ngăn xếp (kể cả mở từ chuông) thì nó giữ danh sách cũ: bắt tải lại (TASK-154 §6).
+    ProviderScope.containerOf(context, listen: false).invalidate(notificationInboxControllerProvider);
     final navigator = _navigatorKey.currentState;
     if (navigator == null || _inboxRoute?.isCurrent == true) return;
     final route = MaterialPageRoute<void>(builder: (_) => const NotificationsScreen());
