@@ -119,6 +119,113 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
+  group('ghim có biểu tượng và tên (TASK-133)', () {
+    MapPin named(String id, double lat) => MapPin(
+      id: id,
+      position: MapLatLng(lat, 0),
+      label: '',
+      title: 'Nơi $id',
+      colorIndex: 0,
+      icon: Icons.place,
+    );
+    Finder name(String id) => find.byKey(ValueKey('map-pin-name-$id'));
+
+    Widget layer(List<MapPin> pins, ValueChanged<String> onTap) => MaterialApp(
+      home: PinLayer(pins: pins, camera: camera, project: (p) => project(p), onPinTap: onTap),
+    );
+
+    testWidgets('TC-T133-7: tên đè nhau thì ẩn một tên, chạm tâm ghim nào mở đúng ghim đó', (tester) async {
+      final taps = <String>[];
+      final semantics = tester.ensureSemantics();
+      // `lat` là hoành độ ở nhóm này: hai ghim ngang hàng, cách nhau 10dp.
+      project = (points) async => [for (final p in points) Offset(p.lat, 200)];
+      await tester.pumpWidget(layer([named('1', 100), named('2', 110)], taps.add));
+      await tester.pumpAndSettle();
+
+      expect(name('1'), findsOneWidget);
+      expect(name('2'), findsNothing);
+      expect(find.byIcon(Icons.place), findsNWidgets(2));
+      expect(find.bySemanticsLabel('Nơi 2'), findsOneWidget, reason: 'tên ẩn vẫn đọc được');
+      await tester.tapAt(const Offset(100, 200));
+      await tester.tapAt(const Offset(110, 200));
+      await tester.pump(const Duration(seconds: 1));
+      expect(taps, ['1', '2']);
+
+      project = (points) async => [for (final p in points) Offset(p.lat * 3 - 200, 200)];
+      await tester.pumpWidget(layer([named('1', 100), named('2', 200)], taps.add));
+      camera.tick();
+      await tester.pumpAndSettle();
+      expect(name('1'), findsOneWidget);
+      expect(name('2'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('TC-T133-7: tên đè lên ghim khác cũng ẩn', (tester) async {
+      // Ghim 2 nằm ngay dưới ghim 1, đúng chỗ tên của ghim 1.
+      await tester.pumpWidget(host([named('1', 200), named('2', 228)]));
+      await tester.pumpAndSettle();
+      expect(name('1'), findsNothing);
+      expect(name('2'), findsOneWidget);
+    });
+
+    testWidgets('kéo từ trên ghim thì bản đồ bên dưới vẫn nhận, chạm vẫn mở ghim', (tester) async {
+      final taps = <String>[];
+      var panned = Offset.zero;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onPanUpdate: (d) => panned += d.delta,
+                ),
+              ),
+              PinLayer(pins: [named('1', 200)], camera: camera, project: (p) => project(p), onPinTap: taps.add),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.dragFrom(const Offset(100, 200), const Offset(0, 80));
+      await tester.pump();
+      expect(panned.dy, greaterThan(0));
+      expect(taps, isEmpty);
+
+      await tester.tapAt(const Offset(100, 200));
+      await tester.pump(const Duration(seconds: 1));
+      expect(taps, ['1']);
+    });
+
+    testWidgets('qua lớp rỗng rồi quay lại: ghim không hiện ở chỗ cũ', (tester) async {
+      await tester.pumpWidget(host([named('1', 200)]));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(host(const []));
+      await tester.pumpAndSettle();
+
+      final pending = Completer<List<Offset>>();
+      project = (_) => pending.future;
+      await tester.pumpWidget(host([named('1', 200)]));
+      await tester.pump();
+      expect(marker('1'), findsNothing);
+      pending.complete([const Offset(150, 320)]);
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(marker('1')), const Offset(150, 320));
+    });
+
+    testWidgets('TC-T133-9: 50 ghim: ghim cuối bắt đầu nảy trong 300 ms', (tester) async {
+      await tester.pumpWidget(host([for (var i = 0; i < 50; i++) named('$i', 10.0 + i * 10)]));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(scaleOf(tester, '0'), greaterThan(0));
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(scaleOf(tester, '49'), greaterThan(0));
+      await tester.pump(const Duration(milliseconds: 420));
+      expect(scaleOf(tester, '49'), 1);
+    });
+  });
+
   group('vùng thấy rõ', () {
     const size = Size(360, 800);
     const insets = MapInsets(top: 100, bottom: 300);

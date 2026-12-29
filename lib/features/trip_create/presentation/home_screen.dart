@@ -5,7 +5,6 @@ import '../../../app/app_state.dart';
 import '../../../app/app.dart' show AppTripSource;
 import '../../../app/shell/app_tab_bar.dart';
 import '../../../app/shell/ask_la_ca_button.dart';
-import '../../../app/shell/placeholder_screen.dart';
 import '../../../core/di/account_display_name.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/l10n/l10n_context.dart';
@@ -17,6 +16,7 @@ import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../../core/widgets/async_state_view.dart';
+import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/shared/notifications/state/unread_count_controller.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
@@ -167,10 +167,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _navTo(int index) {
+    if (index == 3) {
+      ref.read(communityNavigatorProvider).openChats(context);
+      return;
+    }
     setState(() => _nav = index);
     final screen = switch (index) {
       1 => const ExploreScreen(),
-      3 => const PlaceholderScreen(code: 'RD-03', title: L10n.navSocial, note: 'Màn Cộng đồng sẽ làm sau luồng tạo chuyến và lịch trình.'),
       4 => const MeScreen(),
       _ => null,
     };

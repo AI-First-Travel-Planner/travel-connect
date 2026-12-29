@@ -1,3 +1,4 @@
+import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/shared/stay_choices/data/stay_choices_mapper.dart';
 import '../../../core/shared/trip_cost/data/cost_estimate_mapper.dart';
@@ -23,8 +24,9 @@ extension PlanOptionDtoMapper on PlanOptionDto {
           time: start,
           length: (_minutes(activity.endTime) - start).clamp(0, 24 * 60),
           kind: _kind(activity.place.type),
-          // `Place` không có địa chỉ (§11 A1).
-          address: '',
+          // Rỗng thì thẻ ghi tên thành phố.
+          address: placeAddress(activity.place.address) ?? '',
+          position: placePosition(activity.place.coordinates),
           pinned: activity.isPinned,
           entryFee: activity.place.price?.amountVnd,
         ));
@@ -32,6 +34,7 @@ extension PlanOptionDtoMapper on PlanOptionDto {
       final destinationId = day.destinationId;
       planDays.add(PlanDay(
         date: DateTime.parse(day.date),
+        destinationId: destinationId,
         stops: stops,
         dining: stayChoices(day.diningOptions),
         // Ngày cuối không ngủ lại (TASK-096 FR-T096-3); điểm đến chưa có lựa chọn thì rỗng = "chưa xác định".
@@ -41,7 +44,7 @@ extension PlanOptionDtoMapper on PlanOptionDto {
 
     final cost = costEstimate;
     return PlanOption(
-      name: 'Phương án $rank',
+      name: _name(pace, rank),
       summary: '',
       estimatedCost: cost.totalVnd,
       who: cost.isTravelerCountAssumed ? 'Tạm tính 1 người' : 'cho ${cost.travelerCountUsed} người',
@@ -77,6 +80,14 @@ const _categoryLabels = {
   'attraction_tickets': 'vé tham quan',
   'parking': 'gửi xe',
   'contingency': 'dự phòng',
+};
+
+/// Tên thẻ theo nhịp đi (TASK-156 FR-T156-2); `null`, rỗng, viết hoa hay giá trị lạ thì đánh số theo `rank`.
+String _name(String? pace, int rank) => switch (pace) {
+  'packed' => L10n.optionsPacePacked,
+  'balanced' => L10n.optionsPaceBalanced,
+  'relaxed' => L10n.optionsPaceRelaxed,
+  _ => L10n.optionsRankName(rank),
 };
 
 StopKind _kind(String type) => switch (type) {

@@ -1,4 +1,5 @@
 // TASK-114 · TC-T114-1 → TC-T114-6: đọc chi tiết và nơi gần qua place-api v0.3 §2.2, §2.3.
+// TASK-138 · TC-T138-1 → TC-T138-6: ảnh, liên kết nhà cung cấp, nguồn bài giới thiệu (place-api v0.4 §3.7).
 
 import 'dart:convert';
 
@@ -100,6 +101,29 @@ Map<String, Object?> _detail(Map<String, Object?> place, {Object? introduction, 
   'success': true,
   'data': {'place': place, 'introduction': introduction, 'phone': phone},
 };
+
+/// `Photo` theo `place-api.md` §3.7.
+Map<String, Object?> _photo(String name) => {
+  'url': 'https://img.example.test/$name.jpg?sig=abc',
+  'width': 1600,
+  'height': 1200,
+  'author': 'Tác giả $name',
+  'license': 'CC BY-SA 4.0',
+  'licenseUrl': 'https://creativecommons.org/licenses/by-sa/4.0',
+  'sourceUrl': 'https://commons.wikimedia.org/wiki/File:$name.jpg',
+};
+
+/// Chi tiết của một nơi có [photos].
+Map<String, Object?> _detailWithPhotos(Object? photos, {Map<String, Object?>? place}) {
+  final body = _detail(place ?? _place());
+  (body['data']! as Map<String, Object?>)['photos'] = photos;
+  return body;
+}
+
+Future<PlaceDetail> _fetch(Map<String, Object?> body) async {
+  final (repo, _) = _repo((_) => _json(body));
+  return ((await repo.fetchDetail('p1')) as Ok<PlaceDetail>).value;
+}
 
 Map<String, Object?> _nearbyPage(List<Object?> data) => {
   'success': true,
@@ -351,5 +375,135 @@ void main() {
     await repo.fetchNearby('a/b c', PlaceKind.attraction);
 
     expect(adapter.requests.single.uri.path, '/api/app/v1/place/places/a%2Fb%20c/nearby');
+  });
+
+  test('TC-T138-1 · ảnh bìa, trang nhà cung cấp, nguồn bài và hai ảnh đủ trường', () async {
+    final place = _place()
+      ..['coverPhoto'] = {..._photo('bia'), 'width': 320, 'height': 320}
+      ..['providerUrl'] = 'https://booking.example.test/p1';
+    final body = _detail(place, introduction: {'text': 'Bài.', 'sourceUrl': 'https://example.org/chua-cau'});
+    (body['data']! as Map<String, Object?>)['photos'] = [
+      _photo('a'),
+      {..._photo('b'), 'license': null, 'licenseUrl': null, 'sourceUrl': null},
+    ];
+
+    final detail = await _fetch(body);
+
+    expect(detail.place.coverPhoto!.url, Uri.parse('https://img.example.test/bia.jpg?sig=abc'));
+    expect(detail.place.coverPhoto!.width, 320);
+    expect(detail.place.providerUrl, Uri.parse('https://booking.example.test/p1'));
+    expect(detail.introduction, 'Bài.');
+    expect(detail.introductionSourceUrl, Uri.parse('https://example.org/chua-cau'));
+    expect(detail.photos.map((p) => p.author), ['Tác giả a', 'Tác giả b']);
+    expect(detail.photos.first.license, 'CC BY-SA 4.0');
+    expect(detail.photos.first.licenseUrl, Uri.parse('https://creativecommons.org/licenses/by-sa/4.0'));
+    expect(detail.photos.first.sourceUrl, Uri.parse('https://commons.wikimedia.org/wiki/File:a.jpg'));
+    expect(detail.photos.last.license, isNull);
+    expect(detail.photos.last.licenseUrl, isNull);
+    expect(detail.photos.last.sourceUrl, isNull);
+  });
+
+  test('TC-T138-2 · ảnh http, thiếu tác giả, sai kiểu: bỏ riêng ảnh đó', () async {
+    final detail = await _fetch(
+      _detailWithPhotos([
+        _photo('a'),
+        {..._photo('b'), 'url': 'http://img.example.test/b.jpg'},
+        {..._photo('c'), 'author': '  '},
+        {..._photo('d'), 'width': '1200'},
+        _photo('e'),
+      ]),
+    );
+
+    expect(detail.photos.map((p) => p.author), ['Tác giả a', 'Tác giả e']);
+  });
+
+  test('TC-T138-2 · kích thước không dương: bỏ ảnh; phần tử không phải đối tượng: bỏ', () async {
+    final detail = await _fetch(
+      _detailWithPhotos([
+        {..._photo('a'), 'width': 0},
+        {..._photo('b'), 'height': -1},
+        'ảnh',
+        null,
+        _photo('e'),
+      ]),
+    );
+
+    expect(detail.photos.map((p) => p.author), ['Tác giả e']);
+  });
+
+  test('TC-T138-3 · coverPhoto thiếu tác giả: null, nơi vẫn đọc được', () async {
+    final detail = await _fetch(_detail(_place()..['coverPhoto'] = (_photo('bia')..remove('author'))));
+
+    expect(detail.place.coverPhoto, isNull);
+    expect(detail.place.name, 'Chùa Cầu');
+    expect(detail.place.rating, 4.6);
+  });
+
+  test('TC-T138-3 · bảy ảnh hợp lệ: lấy năm ảnh đầu', () async {
+    final detail = await _fetch(_detailWithPhotos([for (var i = 1; i <= 7; i++) _photo('$i')]));
+
+    expect(detail.photos.map((p) => p.author), [for (var i = 1; i <= 5; i++) 'Tác giả $i']);
+  });
+
+  for (final bad in ['http://a.test', 'javascript:alert(1)', 'https://u@a.test', 'not a url', 'https://[']) {
+    test('TC-T138-4 · liên kết "$bad": coi như null, trang vẫn đọc được', () async {
+      final body = _detail(_place()..['providerUrl'] = bad, introduction: {'text': 'Bài.', 'sourceUrl': bad});
+
+      final detail = await _fetch(body);
+
+      expect(detail.place.providerUrl, isNull);
+      expect(detail.introduction, 'Bài.');
+      expect(detail.introductionSourceUrl, isNull);
+    });
+  }
+
+  test('TC-T138-4 · licenseUrl http, license rỗng: ảnh giữ, hai field null; url hỏng: bỏ ảnh', () async {
+    final detail = await _fetch(
+      _detailWithPhotos([
+        {..._photo('a'), 'licenseUrl': 'http://cc.test', 'license': '  '},
+        {..._photo('b'), 'url': 'https://['},
+      ]),
+    );
+
+    expect(detail.photos.single.author, 'Tác giả a');
+    expect(detail.photos.single.license, isNull);
+    expect(detail.photos.single.licenseUrl, isNull);
+    expect(detail.photos.single.sourceUrl, isNotNull);
+  });
+
+  test('TC-T138-5 · phản hồi dạng TASK-119, không có field ảnh và liên kết: rỗng và null', () async {
+    final detail = await _fetch(_detail(_place()..remove('providerUrl'), introduction: {'text': 'Bài.'}));
+
+    expect(detail.photos, isEmpty);
+    expect(detail.place.coverPhoto, isNull);
+    expect(detail.place.providerUrl, isNull);
+    expect(detail.introductionSourceUrl, isNull);
+
+    final (repo, _) = _repo(
+      (_) => _json(
+        _nearbyPage([
+          {'place': _place()..remove('providerUrl'), 'distanceMeters': 180},
+        ]),
+      ),
+    );
+    final near = ((await repo.fetchNearby('p1', PlaceKind.attraction)) as Ok<List<NearbyPlace>>).value.single;
+    expect(near.place.coverPhoto, isNull);
+    expect(near.place.providerUrl, isNull);
+  });
+
+  test('TC-T138-6 · nơi gần có coverPhoto', () async {
+    final (repo, _) = _repo(
+      (_) => _json(
+        _nearbyPage([
+          {'place': _place(id: 'a')..['coverPhoto'] = _photo('bia'), 'distanceMeters': 180},
+          {'place': _place(id: 'b'), 'distanceMeters': 300},
+        ]),
+      ),
+    );
+
+    final items = ((await repo.fetchNearby('p1', PlaceKind.attraction)) as Ok<List<NearbyPlace>>).value;
+
+    expect(items.first.place.coverPhoto!.url, Uri.parse('https://img.example.test/bia.jpg?sig=abc'));
+    expect(items.last.place.coverPhoto, isNull);
   });
 }

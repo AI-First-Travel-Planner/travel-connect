@@ -1,5 +1,6 @@
 // TASK-114 · TC-T114-7 → TC-T114-21, AC-T114-1 → 8: màn RD-06 chi tiết địa điểm và nơi gần đó.
 // TASK-119 · TC-T119-9 → TC-T119-18, AC-T119-1 → 5: nhãn, biểu tượng loại quán và dòng Điện thoại.
+// TASK-138 · TC-T138-17 → TC-T138-21, AC-T138-6, 7: ba liên kết ra ngoài app.
 
 import 'dart:async';
 
@@ -12,6 +13,7 @@ import 'package:travel_connect/app/shell/placeholder_screen.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
+import 'package:travel_connect/core/links/external_link_opener.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
@@ -36,6 +38,7 @@ Future<void> _pump(
   Size size = const Size(400, 2400),
   double scale = 1,
   void Function(BuildContext context)? open,
+  FakeLinkOpener? links,
 }) async {
   tester.view.devicePixelRatio = 3;
   tester.view.physicalSize = size * 3;
@@ -49,6 +52,7 @@ Future<void> _pump(
         placeUtcNowProvider.overrideWithValue(() => now),
         // Nút lưu và dấu trang đọc danh sách đã lưu (TASK-148).
         savedRepositoryProvider.overrideWithValue(FakeSavedRepository()),
+        externalLinkOpenerProvider.overrideWithValue(links ?? FakeLinkOpener()),
       ],
       retry: (_, _) => null,
       child: MaterialApp(
@@ -84,10 +88,18 @@ Future<void> _pump(
 FakePlaceRepository _one(
   PlaceInfo place, {
   String? introduction,
+  Uri? introductionSourceUrl,
   String? phone,
   Map<PlaceKind, List<NearbyPlace>>? nearby,
 }) => FakePlaceRepository(
-  details: {place.id: PlaceDetail(place: place, introduction: introduction, phone: phone)},
+  details: {
+    place.id: PlaceDetail(
+      place: place,
+      introduction: introduction,
+      introductionSourceUrl: introductionSourceUrl,
+      phone: phone,
+    ),
+  },
   nearbyByKind: nearby,
 );
 
@@ -655,5 +667,100 @@ void main() {
 
     expect(find.text('Đã chép số điện thoại'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  // TASK-138 · RD-06 ba liên kết ra ngoài app (F-58, B-23).
+  testWidgets('TC-T138-17 · AC-T138-6 · nguồn bài giới thiệu: có URL thì mở đúng URL, không có thì ẩn', (tester) async {
+    final links = FakeLinkOpener();
+    final source = Uri.parse('https://example.org/chua-cau');
+    await _pump(tester, _one(placeInfo(), introduction: 'Bài.', introductionSourceUrl: source), links: links);
+
+    final row = find.ancestor(of: find.text('Xem nguồn bài viết'), matching: find.byType(InkWell));
+    expect(tester.getSize(row).height, greaterThanOrEqualTo(48));
+    await tester.tap(find.text('Xem nguồn bài viết'));
+    await tester.pump();
+    expect(links.opened, [source]);
+
+    await _pump(tester, _one(placeInfo(), introduction: 'Bài.'));
+    expect(find.text('Bài.'), findsOneWidget);
+    expect(find.text('Xem nguồn bài viết'), findsNothing);
+  });
+
+  testWidgets('TC-T138-18 · AC-T138-6 · trang nhà cung cấp: đúng chỗ, mở nguyên URL; null thì ẩn', (tester) async {
+    final links = FakeLinkOpener();
+    final place = placeInfo(
+      kind: PlaceKind.lodging,
+      category: null,
+      providerUrl: Uri.parse('https://booking.example.test/p1?ref=x'),
+    );
+    final near = {
+      PlaceKind.attraction: [nearby('a', 180)],
+    };
+    await _pump(tester, _one(place, nearby: near), links: links);
+
+    expect(find.text('Ứng dụng không đặt chỗ hay thanh toán.'), findsOneWidget);
+    final row = tester.getTopLeft(find.text('Xem trên trang nhà cung cấp')).dy;
+    expect(tester.getTopLeft(find.text(_vi.placeDetailMap)).dy, lessThan(row));
+    expect(row, lessThan(tester.getTopLeft(find.text(_vi.placeDetailNearbyAttractions)).dy));
+    await tester.tap(find.text('Xem trên trang nhà cung cấp'));
+    await tester.pump();
+    expect(links.opened.map((u) => u.toString()), ['https://booking.example.test/p1?ref=x']);
+
+    await _pump(tester, _one(placeInfo(kind: PlaceKind.lodging, category: null)));
+    expect(find.text('Xem trên trang nhà cung cấp'), findsNothing);
+  });
+
+  testWidgets('TC-T138-19 · AC-T138-6 · Chỉ đường ở thanh trên và trong Bản đồ mở Google Maps', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final links = FakeLinkOpener();
+    await _pump(tester, FakePlaceRepository(), links: links);
+
+    final header = find.byTooltip('Chỉ đường bằng Google Maps');
+    expect(header, findsOneWidget);
+    final button = find.widgetWithIcon(IconButton, AppIcons.navigationArrow);
+    expect(tester.getSize(button).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+    expect(find.bySemanticsLabel('Chỉ đường bằng Google Maps'), findsOneWidget);
+    await tester.tap(header);
+    await tester.pump();
+    await _openMap(tester);
+    await tester.tap(find.text('Chỉ đường'));
+    await tester.pump();
+
+    final directions = Uri.https('www.google.com', '/maps/dir/', {'api': '1', 'destination': '15.877,108.326'});
+    expect(links.opened, [directions, directions]);
+    semantics.dispose();
+  });
+
+  testWidgets('TC-T138-19 · không có toạ độ: không có nút Chỉ đường nào', (tester) async {
+    await _pump(tester, _one(placeInfo(coordinates: null)));
+    await _openMap(tester);
+
+    expect(find.byTooltip('Chỉ đường bằng Google Maps'), findsNothing);
+    expect(find.text(_vi.placeDetailNoCoordinates), findsOneWidget);
+    expect(find.text('Chỉ đường'), findsNothing);
+  });
+
+  testWidgets('TC-T138-20 · AC-T138-7 · không mở được liên kết: snackbar, trang giữ nguyên', (tester) async {
+    final place = placeInfo(providerUrl: Uri.parse('https://booking.example.test/p1'));
+    await _pump(tester, _one(place), links: FakeLinkOpener()..result = false);
+
+    await tester.tap(find.text('Xem trên trang nhà cung cấp'));
+    await tester.pump();
+
+    expect(find.text('Không mở được trang này.'), findsOneWidget);
+    expect(find.text('Chùa Cầu'), findsOneWidget);
+  });
+
+  testWidgets('TC-T138-21 · đang tải, lỗi: thanh trên không có nút Chỉ đường', (tester) async {
+    final repo = FakePlaceRepository()..detailGate = Completer<void>();
+    await _pump(tester, repo);
+    expect(find.byTooltip('Chỉ đường bằng Google Maps'), findsNothing);
+
+    repo
+      ..detailFailure = const ServerFailure()
+      ..detailGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Chỉ đường bằng Google Maps'), findsNothing);
   });
 }

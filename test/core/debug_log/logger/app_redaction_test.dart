@@ -108,4 +108,22 @@ void main() {
   test('FormData và object lạ không in giá trị nhạy cảm', () {
     expect(redactor.body(FormData.fromMap({'a': 1}), isRequest: true), '<FormData>');
   });
+
+  // TASK-049 TC-15 (AC-15): chia sẻ chuyến. linkToken là khoá xem chuyến, caption là lời kể của chủ chuyến.
+  test('TC-15 chia sẻ chuyến: che linkToken, linkUrl, caption ở hai chiều, giữ level', () {
+    final response = redactor.body(
+      '{"success":true,"data":{"tripId":"t1","level":"link","linkToken":"Vf3kQ9rT2x8LmN4pYw",'
+      '"linkUrl":"https://web.example.test/s/Vf3kQ9rT2x8LmN4pYw","caption":"Ăn là chính",'
+      '"showDates":false,"showCost":true}}',
+      isRequest: false,
+    )!;
+    final request = redactor.body({'level': 'public', 'caption': 'Ăn là chính'}, isRequest: true)!;
+    for (final out in [response, request]) {
+      expect(out, isNot(contains('Vf3kQ9rT2x8LmN4pYw')));
+      expect(out, isNot(contains('Ăn là chính')));
+    }
+    expect(response, contains('"level": "link"'));
+    expect(response, contains('"caption": "***"'));
+    expect(request, contains('"level": "public"'));
+  });
 }

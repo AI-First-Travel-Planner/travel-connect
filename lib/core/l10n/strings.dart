@@ -182,7 +182,7 @@ abstract final class L10n {
   static const optionsPickTitle = 'Chọn phương án này?';
   static const optionsPickBody = 'Phương án này sẽ thành lịch trình của chuyến đi. Hai phương án còn lại sẽ không được lưu.';
   static const optionsReview = 'Xem lại';
-  static const optionsSaved = 'Đã lưu lịch trình.';
+  static const optionsSaved = 'Đã thêm vào Chuyến đi của tôi.';
   static const optionsRedoTitle = 'Lên lịch lại?';
   static const optionsRedoToast = 'Đang lên lịch lại';
   static const optionsFlag = 'Phương án này chưa ổn?';
@@ -218,6 +218,13 @@ abstract final class L10n {
   static const optionsIncomplete = 'Ước tính chưa đủ';
   static const optionsIntercity = 'Chưa gồm chi phí di chuyển liên tỉnh';
   static const optionsReopenTrip = 'Mở lại chuyến';
+
+  // RD-62 tên phương án theo nhịp đi (TASK-156, CR-015, design RD-62 "Dữ liệu hiển thị").
+  static const optionsPacePacked = 'Khám phá nhiều';
+  static const optionsPaceBalanced = 'Vừa phải';
+  static const optionsPaceRelaxed = 'Thong thả';
+  static String optionsRankName(int rank) => 'Phương án $rank';
+  static const optionsWithinBudget = 'Phần đã tính nằm trong ngân sách';
 
   // Lịch từng ngày (RD-63)
   static const dayN = 'Ngày';
@@ -661,7 +668,8 @@ abstract final class L10n {
   static const savedEmptyPost = 'Chưa lưu bài nào';
   static const savedEmptyPostHint = 'Chạm dấu trang dưới một bài ở Khám phá.';
   static const savedEmptyPlan = 'Chưa lưu lịch trình nào';
-  static const savedEmptyPlanHint = 'Lưu lịch trình của mọi người để dùng cho chuyến sau.';
+  static const savedEmptyPlanHint =
+      'Lịch trình bạn lưu từ người khác sẽ nằm ở đây. Chuyến bạn tạo nằm ở Chuyến đi của tôi.';
   static const savedEmptyEvent = 'Chưa lưu sự kiện nào';
   static const savedEmptyEventHint = 'Sự kiện bạn lưu hoặc tham gia sẽ nằm ở đây.';
   static const savedOpenExplore = 'Mở Khám phá';
@@ -678,15 +686,15 @@ abstract final class L10n {
   static const privacyLocation = 'Vị trí';
   static const privacyLocationOff = 'Đang tắt';
   static const privacyLocationWhileUsing = 'Khi dùng ứng dụng';
-  static const privacyLocationAlways = 'Cả khi không mở';
   static const privacyLocationTitle = 'Vị trí';
   static const privacyLocationBody = 'Dùng để tính giờ tới nơi, báo khi sắp trễ và gợi ý nơi gần bạn.';
-  static const privacyLocationBackground = 'Báo trễ khi không mở ứng dụng';
-  static const privacyLocationBackgroundSub = 'Chỉ trong những ngày đi, tự tắt khi chuyến đi kết thúc.';
   static const privacyLocationAllow = 'Cho phép vị trí';
   static const privacyLocationStop = 'Ngừng dùng vị trí';
   static const privacyLocationStopped = 'Đã ngừng dùng vị trí';
   static const privacyLocationAllowed = 'Sẽ báo khi bạn có thể trễ từ 15 phút';
+  static const privacyLocationNotAllowed = 'Chưa bật được vị trí. Các phần khác vẫn dùng được.';
+  static const privacyLocationOpenSettings = 'Mở Cài đặt';
+  static const privacyLocationServiceOff = 'Định vị của máy đang tắt. Bật trong Cài đặt của máy rồi thử lại.';
   static const privacyNotificationsOn = 'Đang bật';
   static const privacyNotificationsOff = 'Đang tắt';
   static const privacyTexts = 'Văn bản và tài khoản';
@@ -924,4 +932,37 @@ abstract final class L10n {
   static const expenseTickets = 'Vé';
   static const expenseShopping = 'Mua sắm';
   static const expenseOther = 'Phát sinh';
+
+  // RD-14 Chia sẻ chuyến đi (TASK-049). Mức, câu giải thích, tiêu đề phụ dùng lại `mePrivate`… `mePrivacyTitle`.
+  static const shareTitle = 'Chia sẻ chuyến đi';
+  static const shareViewerRow = 'Người xem thấy gì';
+  static const shareViewerTitle = 'Người xem thấy gì?';
+  static const shareViewerSubtitle = 'Lịch trình luôn hiện';
+  static String shareViewerParts({required bool dates, required bool cost}) => [
+    'Lịch trình',
+    if (dates) 'ngày đi',
+    if (cost) 'chi phí',
+  ].join(', ');
+  static const shareDates = 'Ngày đi';
+  static const shareDatesUpcomingHint = 'Nên tắt tới khi bạn đi về';
+  static const shareCost = 'Chi phí';
+  static const shareNeverShown = 'Ghi chú, tên thành viên và từng khoản chi không bao giờ hiện.';
+  static const shareCopyLink = 'Chép link';
+  static const shareSendLink = 'Gửi link';
+  static const shareRotateLink = 'Đổi link khác';
+  static const shareLinkOn = 'Đã bật link';
+  static const shareLinkGone = 'Link cũ không mở được nữa';
+  static const shareLinkCopied = 'Đã chép link';
+  static const shareNoSchedule = 'Chọn xong lịch trình rồi mới chia sẻ được.';
+  static const shareLevelHidden = 'Chưa mở ở bản này';
+
+  // RD-14d Đăng lên Khám phá, sửa bài, gỡ bài (TASK-050).
+  static const sharePostTitle = 'Đăng lên Khám phá';
+  static const sharePostEditTitle = 'Sửa bài đăng';
+  static const sharePostCaptionHint = 'Kể một câu về chuyến đi';
+  static const sharePostCaptionLabel = 'Lời kể';
+  static const sharePostSubmit = 'Đăng';
+  static const sharePosted = 'Đã đăng lên Khám phá';
+  static const sharePostSaved = 'Đã lưu bài đăng';
+  static const sharePostRemoved = 'Đã gỡ khỏi Khám phá';
 }

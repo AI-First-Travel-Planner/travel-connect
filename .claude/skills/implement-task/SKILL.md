@@ -15,7 +15,7 @@ description: Dùng khi user gõ /implement-task TASK-NNN.
 3. TDD — `superpowers:test-driven-development`: viết test theo AC → chạy thấy đỏ → code tối thiểu cho xanh. Chỉ chạm file trong mục Files.
    - Cỡ L: commit `test(TASK-NNN)` riêng trước. Cỡ M: được gộp vào commit `feat(`.
    - Task cỡ L nhiều phần: `superpowers:writing-plans` + `superpowers:subagent-driven-development`.
-4. Kiểm — `superpowers:verification-before-completion`: `flutter test test/features/<feature>` trong lúc sửa; trước commit chạy `flutter analyze` + test toàn bộ + `flutter build apk --flavor dev --debug` (rule 05, DoD rule 04). Dán kết quả lệnh, không nói "đã chạy" suông.
+4. Kiểm — `superpowers:verification-before-completion`: `flutter test test/features/<feature>` trong lúc sửa; trước commit chạy `flutter analyze` + test của phần thay đổi (rule 05, không chạy cả bộ) + `flutter build apk --flavor dev --debug` (rule 05, DoD rule 04). Dán kết quả lệnh, không nói "đã chạy" suông.
 5. Journal `docs/progress/journal/YYYY-MM-DD-<slug>.md`: ≤10 dòng (việc làm, quyết định, lệnh kiểm).
 6. Commit `feat(TASK-NNN): …` → `superpowers:requesting-code-review` với agent `reviewer` (gửi: diff range + AC của phiếu) → `superpowers:receiving-code-review` xử lý kết quả.
 

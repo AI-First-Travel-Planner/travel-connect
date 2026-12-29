@@ -2,6 +2,7 @@
 /// Giờ trong ngày lưu bằng số phút sau nửa đêm; thiếu dữ liệu giữ là `null` hoặc [DataStatus.unknown], không đổi thành 0.
 library;
 
+import '../../../core/map/map_types.dart';
 import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/shared/trip_cost/domain/cost_estimate.dart';
 
@@ -208,6 +209,8 @@ class ActivityPlace {
     this.ratingCount,
     this.providerUrl,
     this.visitMinutes,
+    this.address,
+    this.position,
   });
 
   final String id;
@@ -223,6 +226,10 @@ class ActivityPlace {
 
   /// Thời lượng tham quan của nơi; `null` là chưa biết, không đoán (R-05.4).
   final int? visitMinutes;
+
+  /// `Place.address`, `Place.coordinates`; `null` là chưa biết.
+  final String? address;
+  final MapLatLng? position;
 }
 
 class OpeningHours {

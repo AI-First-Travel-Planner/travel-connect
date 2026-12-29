@@ -97,6 +97,8 @@ abstract class PlaceDto with _$PlaceDto {
     PriceDto? price,
     String? providerUrl,
     VisitDurationDto? visitDuration,
+    String? address,
+    PlaceCoordinatesDto? coordinates,
   }) = _PlaceDto;
   factory PlaceDto.fromJson(Map<String, dynamic> json) => _$PlaceDtoFromJson(json);
 }

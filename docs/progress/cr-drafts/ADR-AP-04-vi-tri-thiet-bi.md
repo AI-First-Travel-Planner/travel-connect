@@ -1,6 +1,6 @@
 # ADR-AP-04 · Lấy vị trí máy cho tab "nơi đang ở" ở Khám phá
 
-> Trạng thái: **Accepted · Sang chốt 28/12/2026**. Phần RD-60 chỉ có hiệu lực sau khi CR-018 ký (contract `nearby`); trước đó không thêm mã vị trí cho RD-60. Dòng quyết định ở `specs/afp-app/docs/specs/architecture.md` §6, sửa ADR-E10 kèm theo, travel-spec PR #188 (chờ merge).
+> Trạng thái: **Accepted · Sang chốt 28/12/2026**. Phần RD-60 theo toạ độ (TASK-162) chỉ có hiệu lực sau khi CR-018 ký (contract `nearby`). Sửa 29/12 (Sang chốt): TASK-160 (seam, quyền gần đúng, RD-47) và TASK-161 (tab đầu theo chuyến đang đi, nút "Bật vị trí") làm trước vì không gọi route mới; bản có hai phiếu này chưa lên track production tới khi TASK-162 hoặc TASK-035 lên. Dòng quyết định ở `specs/afp-app/docs/specs/architecture.md` §6, sửa ADR-E10 kèm theo, travel-spec PR #188 (đã merge 28/12) và PR #203 (sửa 29/12, ghim `49d136d`).
 > Nguồn: AC-KP-61.1, NFR-02, NFR-06, AC-TK-10.2, AC-TK-10.3 (`docs/rd-spec/PRD.md`) · `specs/afp-design/app/pages/rd-60-kham-pha.md` dòng 26, 32, 63, 88 · TASK-035 (RD-66, Sang duyệt 22/12) · ADR-E10 · `docs/tech-stack-deps.md` dòng 48 · BLOCKERS B-28, B-29.
 > Backend đi kèm: `HANDOFF-backend-bang-tin-gan-ban.md`.
 
@@ -20,7 +20,7 @@
 |---|---|
 | Đã có quyền, `locationOn` bật | Đọc vị trí một lần khi mở tab, gọi bảng tin `nearby` và tên nơi |
 | Chưa có quyền, hoặc `locationOn` tắt | Không hỏi. Có chuyến đang đi ⇒ bảng tin theo thành phố của chuyến (mục 6); không có ⇒ trạng thái rỗng. Cả hai đều có nút "Bật vị trí"; bấm thì hiện lời giải thích rồi hộp quyền của hệ điều hành |
-| Đã từ chối hẳn | Như dòng trên, nút "Bật vị trí" mở Cài đặt của app |
+| Đã từ chối hẳn | Như dòng trên; sau lời giải thích, snackbar có nút "Mở Cài đặt", app không tự mở (Sang chốt 29/12: `check()` của plugin không báo được từ chối hẳn; TASK-161 §11 A7) |
 | Lấy vị trí lỗi, tắt định vị | Như dòng "chưa có quyền" |
 
 4. **Không giữ, không log vị trí trên máy**: toạ độ chỉ ở bộ nhớ trong lượt gọi; không ghi `shared_preferences`, tệp, log, breadcrumb hay báo cáo Crashlytics. Làm tròn còn 2 chữ số thập phân (khoảng 1,1 km) trước khi gửi. Nhật ký mạng gỡ lỗi ở dev, staging đã che `lat`, `lng` trong URL (`lib/core/debug_log/logger/debug_log_redactor.dart:44-45`); phiếu thêm test cho hai route mới.
@@ -41,7 +41,7 @@
 
 ## Hệ quả
 - **ADR-E10**: sửa bước kiểm manifest, cho phép `ACCESS_COARSE_LOCATION` (phiếu đầu tiên dùng vị trí, RD-60 hoặc TASK-035) và `ACCESS_FINE_LOCATION` (TASK-035); vẫn fail nếu có `ACCESS_BACKGROUND_LOCATION`, `FOREGROUND_SERVICE_LOCATION` hoặc service `com.baseflow.geolocator.GeolocatorLocationService` của plugin (không phải lớp Dart cùng tên của seam). Cùng PR travel-spec #188.
-- **File app phải sửa ở phiếu đầu tiên dùng vị trí (RD-60 hoặc TASK-035)**: `android/app/src/main/AndroidManifest.xml:10` bỏ dòng gỡ `ACCESS_COARSE_LOCATION`, thêm `<service android:name="com.baseflow.geolocator.GeolocatorLocationService" tools:node="remove" />` (Sang chốt 28/12); `scripts/ci/check-android.sh:14` thêm `ACCESS_COARSE_LOCATION` vào danh sách cho phép và fail nếu service trên còn trong manifest gộp.
+- **File app phải sửa ở phiếu đầu tiên dùng vị trí (RD-60 hoặc TASK-035)**: `android/app/src/main/AndroidManifest.xml:10` bỏ dòng gỡ `ACCESS_COARSE_LOCATION`, thêm `<service android:name="com.baseflow.geolocator.GeolocatorLocationService" tools:node="remove" />` (Sang chốt 28/12); `scripts/ci/check-android.sh:14` thêm `ACCESS_COARSE_LOCATION` vào danh sách cho phép và fail nếu service trên còn trong manifest gộp; `test/android/vietmap_config_test.dart` (TC-49 của TASK-031) bỏ quyền vừa mở khỏi danh sách kiểm gỡ, căn cứ AC-25 sửa 28/12 của TASK-031 (travel-spec #199). TASK-035 làm tương tự với `ACCESS_FINE_LOCATION`.
 - **Data safety**: "Vị trí gần đúng" (RD-60), thêm "Vị trí chính xác" khi TASK-035 lên · có thu · không chia sẻ (đúng cho RD-60; TASK-035 có thể đổi thành chia sẻ với bên cung cấp tuyến đường, `TASK-035.md:149`) · không bắt buộc (người dùng tự bật) · mục đích "Chức năng ứng dụng" · chỉ khi app đang mở · "xử lý tạm thời" vì Backend không lưu toạ độ (NFR-02, handoff mục 4). Sửa `RELEASE-GOOGLE-PLAY.md` cùng phiếu.
 - **Manifest gộp**: `geolocator_android` kéo `play-services-location`, và có thể khai sẵn service `com.baseflow.geolocator.GeolocatorLocationService` kiểu `foregroundServiceType="location"` (chưa kiểm, máy chưa có pub cache). App luôn gỡ service này (dòng trên); phiếu soi manifest gộp bằng `bash scripts/ci/check-android.sh devDebug` để xác nhận.
 - **Công tắc "Báo trễ khi không mở ứng dụng"** ở Quyền riêng tư trái AC-TK-10.3 (FEATURE-LIST: RD-47d phải gỡ). Có từ trước ADR này; phiếu RD-60 hoặc một việc sửa riêng gỡ nó, cùng `locationBackground`.

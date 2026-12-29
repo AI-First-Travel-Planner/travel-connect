@@ -33,9 +33,23 @@ abstract class StayChoiceDto with _$StayChoiceDto {
 abstract class StayPlaceDto with _$StayPlaceDto {
   // ignore: invalid_annotation_target
   @JsonSerializable(explicitToJson: true)
-  const factory StayPlaceDto({String? id, String? name, StayPriceDto? price, double? rating, int? ratingCount}) =
-      _StayPlaceDto;
+  const factory StayPlaceDto({
+    String? id,
+    String? name,
+    StayPriceDto? price,
+    double? rating,
+    int? ratingCount,
+    String? address,
+    PlaceCoordinatesDto? coordinates,
+  }) = _StayPlaceDto;
   factory StayPlaceDto.fromJson(Map<String, dynamic> json) => _$StayPlaceDtoFromJson(json);
+}
+
+/// `Place.coordinates` (`place-api.md` §3.1), dùng chung cho hoạt động của lịch và của phương án.
+@freezed
+abstract class PlaceCoordinatesDto with _$PlaceCoordinatesDto {
+  const factory PlaceCoordinatesDto({double? lat, double? lng}) = _PlaceCoordinatesDto;
+  factory PlaceCoordinatesDto.fromJson(Map<String, dynamic> json) => _$PlaceCoordinatesDtoFromJson(json);
 }
 
 @freezed

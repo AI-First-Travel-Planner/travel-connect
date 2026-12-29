@@ -15,6 +15,7 @@ import 'package:travel_connect/core/models/me_content.dart';
 import 'package:travel_connect/core/models/me_profile.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
@@ -349,7 +350,7 @@ void main() {
     expect(find.byType(MeScreen), findsOneWidget);
   });
 
-  _test('Đã lưu: bốn tab, trạng thái rỗng, nút mở Khám phá quay lại', (tester, _) async {
+  _test('Đã lưu: bốn tab, trạng thái rỗng, nút Mở Khám phá gọi mở Khám phá', (tester, _) async {
     await _tap(tester, find.byIcon(Icons.bookmark_border));
     expect(find.text(L10n.savedTitle), findsOneWidget);
     expect(find.text(L10n.savedEmptyPlace), findsOneWidget);
@@ -361,7 +362,8 @@ void main() {
     await _tap(tester, find.text(L10n.savedEvents));
     expect(find.text(L10n.savedEmptyEvent), findsOneWidget);
     await _tap(tester, find.text(L10n.savedOpenExplore));
-    expect(find.byType(MeScreen), findsOneWidget);
+    final navigator = ProviderScope.containerOf(tester.element(find.byType(SavedScreen))).read(communityNavigatorProvider);
+    expect((navigator as FakeCommunityNavigator).calls, ['explore']);
   });
 
   _test('Ví báo màn chưa xây, Cài đặt mở màn Cài đặt', (tester, _) async {

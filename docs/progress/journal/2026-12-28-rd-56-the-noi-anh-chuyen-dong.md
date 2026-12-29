@@ -34,3 +34,9 @@
 - Thấy đỏ: 5/5 test màn của thẻ gọn trên mã cũ; TASK-146 5/6 trên bộ che cũ (ca giữ `sourceUrl` đạt đúng ý); ca tên hai dòng 78 < 80. Test TASK-145 còn lại viết trước khi áp mã nhưng chưa chạy ở trạng thái đỏ.
 - `flutter test --coverage -j 2`: +2837, bỏ qua 56, đạt. Coverage toàn hệ 93,6%, tạo chuyến đi 96,5%, hồ sơ và xoá tài khoản 94,7%. `flutter analyze` không có vấn đề. `flutter build apk --flavor dev --debug` và `check-android.sh devDebug` đạt.
 - Chưa thử trên máy Android thật (không có thiết bị). Chưa kiểm staging trả ảnh và `placeId` thật (không có token; TC-T145-16 tự bỏ qua).
+
+## Đã merge (28/12)
+- App PR #184 (`5cabf579`), spec travel-spec PR #197 (`b741705`). Ghim submodule `specs/` ở `b741705`.
+- PR #184 thiếu phần dashboard theo rule 13; bù cùng PR ghim spec.
+- Còn chờ kiểm: máy Android thật (ghim chuyển động trên nền Vietmap), staging trả ảnh và `placeId` (TASK-145 §11 Q2). GitHub không chạy check nào trên PR #184.
+

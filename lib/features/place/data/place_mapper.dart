@@ -1,10 +1,18 @@
+import '../../../core/links/external_link_opener.dart' show isOpenableLink;
 import '../domain/place_detail.dart';
 import 'dto/place_dto.dart';
 
 /// Đổi DTO sang domain. Enum `type`, `status`, `unit` lạ thì ném [FormatException]: sai hình dạng contract,
 /// `ApiClient` đổi thành `ServerFailure`. `category`, `diningCategory` lạ thì coi như `null` (`place-api.md` §3.1).
-PlaceDetail toPlaceDetail(PlaceDetailDto dto) =>
-    PlaceDetail(place: toPlaceInfo(dto.place), introduction: dto.introduction?.text, phone: _phone(dto.phone));
+PlaceDetail toPlaceDetail(PlaceDetailDto dto) => PlaceDetail(
+  place: toPlaceInfo(dto.place),
+  introduction: dto.introduction?.text,
+  introductionSourceUrl: _link(dto.introduction?.sourceUrl),
+  phone: _textOrNull(dto.phone),
+  photos: [for (final photo in dto.photos) ?_image(photo)].take(_maxPhotos).toList(),
+);
+
+const _maxPhotos = 5;
 
 NearbyPlace toNearbyPlace(NearbyPlaceDto dto) =>
     NearbyPlace(place: toPlaceInfo(dto.place), distanceMeters: dto.distanceMeters);
@@ -50,7 +58,33 @@ PlaceInfo toPlaceInfo(PlaceDto dto) => PlaceInfo(
   rating: dto.rating,
   ratingCount: dto.ratingCount,
   updatedAt: _instant(dto.updatedAt),
+  coverPhoto: _image(dto.coverPhoto),
+  providerUrl: _link(dto.providerUrl),
 );
+
+/// Ảnh trượt một luật thì bỏ (TASK-138 §6.1). Thiếu tác giả cũng bỏ: ảnh CC không ghi công được thì không được hiện.
+PlaceImage? _image(PhotoDto? dto) {
+  if (dto == null) return null;
+  final url = Uri.tryParse(dto.url);
+  final author = dto.author.trim();
+  if (url == null || url.scheme != 'https' || url.host.isEmpty) return null;
+  if (author.isEmpty || dto.width <= 0 || dto.height <= 0) return null;
+  return PlaceImage(
+    url: url,
+    width: dto.width,
+    height: dto.height,
+    author: author,
+    license: _textOrNull(dto.license),
+    licenseUrl: _link(dto.licenseUrl),
+    sourceUrl: _link(dto.sourceUrl),
+  );
+}
+
+/// Liên kết hỏng hoặc không mở được thì coi như không có (§6.2).
+Uri? _link(String? value) {
+  final uri = value == null ? null : Uri.tryParse(value);
+  return uri != null && isOpenableLink(uri) ? uri : null;
+}
 
 PlaceKind _kind(String value) => switch (value) {
   'attraction' => PlaceKind.attraction,
@@ -81,8 +115,8 @@ DiningCategory? _diningCategory(String? value) => switch (value) {
   _ => null,
 };
 
-/// Cắt khoảng trắng hai đầu; rỗng thì coi như không có số (TASK-119 FR-T119-1).
-String? _phone(String? value) {
+/// Cắt khoảng trắng hai đầu; rỗng thì coi như không có (TASK-119 FR-T119-1, TASK-138 §6.1).
+String? _textOrNull(String? value) {
   final trimmed = value?.trim();
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }

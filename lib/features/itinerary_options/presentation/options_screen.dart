@@ -117,7 +117,13 @@ class _OptionsScreenState extends ConsumerState<OptionsScreen> {
         navigator.popUntil((r) => r.isFirst);
         navigator.push(
           MaterialPageRoute<void>(
-            builder: (_) => ItineraryScreen.server(tripId: tripId, title: title, city: city, localTrip: localTrip),
+            builder: (_) => ItineraryScreen.server(
+              tripId: tripId,
+              title: title,
+              city: city,
+              cityNames: localTrip.cityNames,
+              localTrip: localTrip,
+            ),
           ),
         );
         messenger
@@ -635,7 +641,10 @@ class _OptionCard extends StatelessWidget {
                     _warning(
                       Icons.warning_amber_rounded,
                       over == null ? L10n.optionsOverBudget : '${L10n.optionsOverBudget} ${money(over)}',
-                    ),
+                    )
+                  // Có khoản thiếu mà chưa vượt: câu nằm ở chỗ dòng vượt (TASK-156 FR-T156-4, §11 A2).
+                  else if (option.incomplete)
+                    _warning(Icons.info_outline, L10n.optionsWithinBudget),
                   if (option.incomplete) _warning(Icons.info_outline, L10n.optionsIncomplete),
                   if (option.excludesIntercity)
                     Padding(

@@ -53,6 +53,12 @@ _StayPlaceDto _$StayPlaceDtoFromJson(Map<String, dynamic> json) =>
           : StayPriceDto.fromJson(json['price'] as Map<String, dynamic>),
       rating: (json['rating'] as num?)?.toDouble(),
       ratingCount: (json['ratingCount'] as num?)?.toInt(),
+      address: json['address'] as String?,
+      coordinates: json['coordinates'] == null
+          ? null
+          : PlaceCoordinatesDto.fromJson(
+              json['coordinates'] as Map<String, dynamic>,
+            ),
     );
 
 Map<String, dynamic> _$StayPlaceDtoToJson(_StayPlaceDto instance) =>
@@ -62,7 +68,19 @@ Map<String, dynamic> _$StayPlaceDtoToJson(_StayPlaceDto instance) =>
       'price': instance.price?.toJson(),
       'rating': instance.rating,
       'ratingCount': instance.ratingCount,
+      'address': instance.address,
+      'coordinates': instance.coordinates?.toJson(),
     };
+
+_PlaceCoordinatesDto _$PlaceCoordinatesDtoFromJson(Map<String, dynamic> json) =>
+    _PlaceCoordinatesDto(
+      lat: (json['lat'] as num?)?.toDouble(),
+      lng: (json['lng'] as num?)?.toDouble(),
+    );
+
+Map<String, dynamic> _$PlaceCoordinatesDtoToJson(
+  _PlaceCoordinatesDto instance,
+) => <String, dynamic>{'lat': instance.lat, 'lng': instance.lng};
 
 _StayPriceDto _$StayPriceDtoFromJson(Map<String, dynamic> json) =>
     _StayPriceDto(

@@ -6,6 +6,7 @@
 // Không tạo lượt mới để khỏi tốn lượt AI mỗi lần chạy. Chỉ dùng tài khoản dành cho test.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
@@ -62,6 +63,19 @@ void main() {
           expect(option.days, isNotEmpty);
         }
         expect(options.map((o) => o.rank), orderedEquals([...options.map((o) => o.rank)]..sort()));
+      });
+
+      // TASK-156 TC-T156-8: chỉ dùng lượt tạo sau khi TASK-140 lên staging (B-30 đóng); lượt cũ có `pace = null`.
+      test('TC-T156-8: phương án hợp lệ mang tên nhịp, không trùng, rank liên tục từ 1', () async {
+        final result = await _repo(_idToken).list(_jobId);
+
+        final options = ((result as Ok).value as List).cast<PlanOption>();
+        final valid = options.where((o) => !o.isAlternative).toList();
+        expect(valid, isNotEmpty);
+        final names = valid.map((o) => o.name).toList();
+        expect(names.every(const {'Khám phá nhiều', 'Vừa phải', 'Thong thả'}.contains), isTrue, reason: '$names');
+        expect(names.toSet(), hasLength(names.length));
+        expect(options.map((o) => o.rank), orderedEquals([for (var i = 1; i <= options.length; i++) i]));
       });
     },
   );

@@ -153,6 +153,12 @@ _PlaceDto _$PlaceDtoFromJson(Map<String, dynamic> json) => _PlaceDto(
       : VisitDurationDto.fromJson(
           json['visitDuration'] as Map<String, dynamic>,
         ),
+  address: json['address'] as String?,
+  coordinates: json['coordinates'] == null
+      ? null
+      : PlaceCoordinatesDto.fromJson(
+          json['coordinates'] as Map<String, dynamic>,
+        ),
 );
 
 Map<String, dynamic> _$PlaceDtoToJson(_PlaceDto instance) => <String, dynamic>{
@@ -167,6 +173,8 @@ Map<String, dynamic> _$PlaceDtoToJson(_PlaceDto instance) => <String, dynamic>{
   'price': instance.price?.toJson(),
   'providerUrl': instance.providerUrl,
   'visitDuration': instance.visitDuration?.toJson(),
+  'address': instance.address,
+  'coordinates': instance.coordinates?.toJson(),
 };
 
 _VisitDurationDto _$VisitDurationDtoFromJson(Map<String, dynamic> json) =>

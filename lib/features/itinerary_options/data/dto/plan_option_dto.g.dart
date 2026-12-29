@@ -35,6 +35,12 @@ _PlanPlaceDto _$PlanPlaceDtoFromJson(Map<String, dynamic> json) =>
       price: json['price'] == null
           ? null
           : PlacePriceDto.fromJson(json['price'] as Map<String, dynamic>),
+      address: json['address'] as String?,
+      coordinates: json['coordinates'] == null
+          ? null
+          : PlaceCoordinatesDto.fromJson(
+              json['coordinates'] as Map<String, dynamic>,
+            ),
     );
 
 Map<String, dynamic> _$PlanPlaceDtoToJson(_PlanPlaceDto instance) =>
@@ -42,7 +48,9 @@ Map<String, dynamic> _$PlanPlaceDtoToJson(_PlanPlaceDto instance) =>
       'id': instance.id,
       'type': instance.type,
       'name': instance.name,
-      'price': instance.price,
+      'price': instance.price?.toJson(),
+      'address': instance.address,
+      'coordinates': instance.coordinates?.toJson(),
     };
 
 _PlanActivityDto _$PlanActivityDtoFromJson(Map<String, dynamic> json) =>
@@ -92,6 +100,7 @@ _PlanOptionDto _$PlanOptionDtoFromJson(Map<String, dynamic> json) =>
       jobId: json['jobId'] as String,
       rank: (json['rank'] as num).toInt(),
       kind: json['kind'] as String,
+      pace: _stringOrNull(json['pace']),
       violations:
           (json['violations'] as List<dynamic>?)
               ?.map((e) => PlanViolationDto.fromJson(e as Map<String, dynamic>))
@@ -118,6 +127,7 @@ Map<String, dynamic> _$PlanOptionDtoToJson(
   'jobId': instance.jobId,
   'rank': instance.rank,
   'kind': instance.kind,
+  'pace': instance.pace,
   'violations': instance.violations.map((e) => e.toJson()).toList(),
   'calendarDays': instance.calendarDays,
   'days': instance.days.map((e) => e.toJson()).toList(),

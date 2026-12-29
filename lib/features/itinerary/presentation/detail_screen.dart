@@ -50,6 +50,7 @@ class _DetailScreenState extends State<DetailScreen> {
     return DayPlanView(
       days: _option.days,
       city: trip.destinations.isEmpty ? 'Chuyến mới' : trip.destinations.first.name,
+      cityNames: trip.cityNames,
       title: trip.title,
       planName: _option.name,
       start: trip.start,

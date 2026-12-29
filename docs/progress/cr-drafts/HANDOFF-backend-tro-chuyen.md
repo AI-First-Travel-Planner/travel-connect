@@ -1,6 +1,6 @@
 # HANDOFF backend · Trò chuyện (RD-03)
 
-> Trạng thái: **chờ Sang duyệt**. Đối chiếu OpenAPI staging `/v3/api-docs` ngày 27/12/2026 với `docs/rd-spec/PRD.md` FR-KP-72, 73, contract nháp `docs/rd-spec/api-contracts/chat.md` v0.1-draft và design `specs/afp-design/app/pages/rd-03-tro-chuyen.md`. App chạy RD-03 trên dữ liệu mẫu ở bản dev và staging; bản prod giữ màn chờ (Sang chốt 27/12, journal `2026-12-27-task-135-rd-03-tro-chuyen.md`; TASK-135).
+> Trạng thái: **Sang duyệt 29/12/2026** · travel-backend issue #162. Đối chiếu OpenAPI staging `/v3/api-docs` ngày 27/12/2026 với `docs/rd-spec/PRD.md` FR-KP-72, 73, contract nháp `docs/rd-spec/api-contracts/chat.md` v0.1-draft và design `specs/afp-design/app/pages/rd-03-tro-chuyen.md`. App chạy RD-03 trên dữ liệu mẫu ở bản dev và staging; bản prod giữ màn chờ (Sang chốt 27/12, journal `2026-12-27-task-135-rd-03-tro-chuyen.md`; TASK-135).
 
 ## Staging chưa có
 

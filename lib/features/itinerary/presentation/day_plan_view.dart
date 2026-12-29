@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/models/models.dart';
 import '../../../app/shell/placeholder_screen.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
@@ -14,16 +17,21 @@ import '../../../core/design_system/tokens/app_icons.dart';
 import '../../../core/design_system/tokens/app_overlay.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/map/map_types.dart';
+import '../../../core/shared/stay_choices/domain/stay_choices.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/utils/geo.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../assistant/presentation/assistant_screen.dart';
 import '../../map/presentation/trip_map_screen.dart';
+import '../../share/presentation/share_trip_sheet.dart';
 import '../../trip_export/presentation/export_sheet.dart';
-import '../domain/itinerary.dart' show ActivityKind, UnscheduledSuggestion;
+import '../domain/itinerary.dart' show ActivityKind, Itinerary, ItineraryDay, PlaceOrigin, UnscheduledSuggestion;
 import '../domain/itinerary_save.dart';
 import '../domain/itinerary_sheet_mapper.dart';
+import '../domain/place_suggestions.dart';
 import '../state/activity_detail_controller.dart';
 import '../state/add_to_itinerary_controller.dart';
 import '../state/itinerary_optimize_controller.dart';
@@ -31,7 +39,10 @@ import '../state/saved_itinerary_controller.dart';
 import 'activity_detail_screen.dart';
 import 'add_to_itinerary_sheet.dart';
 import 'cost_estimate_screen.dart';
+import 'day_suggestions_section.dart';
 import 'stay_choices_section.dart';
+import 'swap_place_sheets.dart';
+import 'timeline_row.dart';
 import 'unscheduled_section.dart';
 
 /// Khung chung của màn lịch từng ngày (RD-63), dùng cho hai lúc:
@@ -46,6 +57,9 @@ class DayPlanView extends StatefulWidget {
     required this.people,
     required this.saved,
     this.onTabs,
+    this.tab = 'itinerary',
+    this.tabBody,
+    this.cityNames = const {},
     this.coverKey,
     this.onChoose,
     this.choosing = false,
@@ -67,6 +81,15 @@ class DayPlanView extends StatefulWidget {
 
   /// Bấm tab Lịch trình / Chi tiêu / Kỷ niệm / Ghi chú (chỉ lịch đã lưu).
   final ValueChanged<String>? onTabs;
+
+  /// Tab đang chọn.
+  final String tab;
+
+  /// Thân của tab khác Lịch trình: hiện dưới ảnh bìa và thanh tab, thay cho lịch. `null` thì hiện lịch.
+  final Widget? tabBody;
+
+  /// Tên các điểm đến theo `destinationId`, cho ngày ở thành phố khác [city].
+  final Map<String, String> cityNames;
   final String? coverKey;
 
   /// Chọn lịch này / lên lịch lại từ màn đang xem phương án.
@@ -123,6 +146,13 @@ class DayPlanViewState extends State<DayPlanView> {
         listen: false,
       ).listen(itineraryNoticeProvider(widget.tripId!), (_, _) => _showNotice(), fireImmediately: true);
     });
+  }
+
+  @override
+  void didUpdateWidget(DayPlanView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Lịch đọc lại có thể ít ngày hơn.
+    if (_days.isNotEmpty) _day = _day.clamp(0, _days.length - 1);
   }
 
   @override
@@ -191,14 +221,18 @@ class DayPlanViewState extends State<DayPlanView> {
   /// Nút cộng và nút của ngày trống: lịch máy chủ đi RD-63l → RD-18, còn lại giữ tấm cũ.
   Future<void> _addActivity() async {
     if (!_canAdd) return _addActivitySheet();
-    final date = _current.date;
     final type = await showAddMenu(context);
     if (type == null || !mounted) return;
+    await _openAddSheet(type);
+  }
+
+  /// RD-18 cho ngày đang xem, mở sẵn loại [type].
+  Future<void> _openAddSheet(ActivityKind type) async {
     final outcome = await showAddPlaceSheet(
       context,
       tripId: widget.tripId!,
       tripName: widget.title ?? widget.city,
-      date: date,
+      date: _current.date,
       type: type,
     );
     _afterAdd(outcome);
@@ -216,6 +250,122 @@ class DayPlanViewState extends State<DayPlanView> {
       suggestion: suggestion,
     );
     _afterAdd(outcome);
+  }
+
+  /// Lịch đang giữ và ngày đang xem trong đó; `null` khi lịch vừa đọc lại không còn ngày này.
+  (Itinerary, ItineraryDay)? _savedDay() {
+    final itinerary = ProviderScope.containerOf(context, listen: false).read(savedItineraryProvider(widget.tripId!)).value;
+    final day = itinerary?.days.where((d) => isSameDate(d.date, _current.date)).firstOrNull;
+    return itinerary == null || day == null ? null : (itinerary, day);
+  }
+
+  /// Chọn một nơi ở dải gợi ý: thêm vào lịch (cùng đường với "Đưa vào lịch") hoặc thay một nơi trong ngày.
+  Future<void> _pickSuggestion(SuggestedPlace suggestion) async {
+    final day = _savedDay()?.$2;
+    if (day == null) return;
+    final place = suggestion.place;
+    final dining = place.type == ActivityKind.dining;
+    final l10n = context.l10n;
+    final pick = await showSuggestionSheet(
+      context,
+      suggestion: suggestion,
+      address: place.address == null ? null : _addressOf(_current)(place.address),
+      dayNumber: _day + 1,
+      targets: [
+        if (dining)
+          for (final meal in mealWindows.keys)
+            if ([for (final c in day.diningOptions) if (c.meal == meal) c].shown.firstOrNull case final c?)
+              (activityId: null, meal: meal, placeId: c.id, name: c.name, when: mealLabel(l10n, meal)),
+        for (final a in day.activities)
+          if ((a.place.type == ActivityKind.dining) == dining)
+            (activityId: a.id, meal: null, placeId: a.place.id, name: a.place.name, when: clock(a.startTime)),
+      ],
+    );
+    if (pick == null || !mounted) return;
+    if (pick.replace case final target?) {
+      await _replace(target, to: (id: place.id, name: place.name));
+    } else {
+      await _addSuggestion(UnscheduledSuggestion(place: place));
+    }
+  }
+
+  /// Chạm thẻ quán: đổi sang quán khác của bữa hoặc quán gần đó.
+  Future<void> _changeMeal(DiningMeal meal) async {
+    final (itinerary, day) = _savedDay() ?? (null, null);
+    final current = [for (final c in day?.diningOptions ?? const <StayChoice>[]) if (c.meal == meal) c].shown.firstOrNull;
+    if (itinerary == null || day == null || current == null) return;
+    final to = await showChangeMealSheet(
+      context,
+      day: day,
+      meal: meal,
+      taken: plannedPlaceIds(itinerary),
+      addressOf: _addressOf(_current),
+    );
+    if (to == null || !mounted) return;
+    await _replace((activityId: null, meal: meal, placeId: current.id, name: current.name, when: ''), to: to);
+  }
+
+  /// Lưu lần thay rồi báo kèm Hoàn tác. Dựng thân trên lịch đang giữ lúc lưu, không phải lúc mở tấm.
+  Future<void> _replace(SwapTarget target, {required ({String id, String name}) to}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    // Bỏ cả câu đang xếp hàng: "Đang lưu" còn chờ mà hiện sau kết quả thì sai.
+    void say(String message, {Duration duration = const Duration(seconds: 4)}) => messenger
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(content: Text(message), duration: duration));
+
+    final (itinerary, day) = _savedDay() ?? (null, null);
+    final activity = target.activityId == null ? null : itinerary?.find(target.activityId!)?.activity;
+    // Lịch có thể đã đọc lại trong lúc tấm còn mở.
+    final now = target.activityId != null
+        ? activity?.place.id
+        : [for (final c in day?.diningOptions ?? const <StayChoice>[]) if (c.meal == target.meal) c].shown.firstOrNull?.id;
+    if (itinerary == null || day == null || now != target.placeId) return say(l10n.suggestStale);
+
+    var draft = ItinerarySaveDraft.from(itinerary);
+    ItinerarySaveDraft? before = draft;
+    if (target.meal case final meal?) {
+      final meals = swapMeal(day, meal, from: target.placeId, to: to.id);
+      draft = draft.withMeals(day.date, meals);
+      before = before.withMeals(day.date, [for (final m in meals) mealLists(day, m.meal)]);
+    } else {
+      draft = draft.replacePlace(target.activityId!, to.id);
+      // Nơi tự nhập có thể không được máy chủ nhận lại qua `placeId`: không Hoàn tác, như khi xoá.
+      final origin = activity!.place.origin;
+      if (origin == PlaceOrigin.userManual || origin == PlaceOrigin.userPinned) before = null;
+    }
+    final tripId = widget.tripId!;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final editor = container.read(itineraryEditorProvider(tripId).notifier);
+    void failed(Failure failure) => showUndoFailure(
+      messenger,
+      l10n,
+      failure,
+      reload: () => container.read(savedItineraryProvider(tripId).notifier).reload(),
+    );
+    // Giữ tới khi có kết quả; hạn chờ của lần gửi ngắn hơn một phút.
+    say(l10n.suggestSaving, duration: const Duration(minutes: 1));
+    final result = await editor.replace(draft, before: before, activityId: target.activityId);
+    if (messenger.mounted) messenger.clearSnackBars();
+    switch (result) {
+      case null when messenger.mounted:
+        say(l10n.assistantProposalBusy);
+      case Ok(value: final token) when messenger.mounted:
+        showUndoSnack(
+          messenger,
+          editor,
+          message: l10n.suggestReplaced(target.name, to.name),
+          token: token,
+          serverBacked: true,
+          onUndone: (undone) {
+            if (undone case Err(:final failure)) failed(failure);
+          },
+        );
+      case Err(:final failure):
+        failed(failure);
+      case _:
+        break;
+    }
   }
 
   /// Đã thêm được một nơi: sang ngày của nơi đó và báo.
@@ -646,6 +796,33 @@ class DayPlanViewState extends State<DayPlanView> {
     await showExportSheet(context, itinerarySheetFrom(itinerary, title: widget.title, city: city));
   }
 
+  /// Tấm Chia sẻ chuyến đi (RD-14) của lịch đang xem.
+  Future<void> _openShare(String tripId) async {
+    final l10n = context.l10n;
+    final container = ProviderScope.containerOf(context, listen: false);
+    // Lịch lệch với chuyến thì ngày của lịch không phải ngày của chuyến: để trống, không hiện sai.
+    final mismatched = container.read(savedItineraryProvider(tripId)).value?.isMismatched ?? false;
+    String isoDate(DateTime date) => date.toIso8601String().substring(0, 10);
+    final exit = await showShareTripSheet(
+      context,
+      TripSummary(
+        id: tripId,
+        title: widget.title,
+        // RD-63 truyền nhãn "chưa xác định" khi thiếu nơi đến.
+        destinations: widget.city == l10n.notDetermined
+            ? null
+            : [TripDestinationRef(destinationId: '', name: widget.city, order: 1)],
+        startDate: mismatched ? null : isoDate(_days.first.date),
+        endDate: mismatched ? null : isoDate(_days.last.date),
+        calendarDays: mismatched ? null : _days.length,
+        membership: const TripMembership(status: MembershipStatus.active),
+      ),
+    );
+    if (!mounted || exit != ShareSheetExit.tripGone) return;
+    _snack(l10n.tripNotFound);
+    container.invalidate(savedItineraryProvider(tripId));
+  }
+
   /// Menu ba chấm của chuyến (TASK-052 §11 Q1): mục chưa có màn mở màn chờ; "Quản lý chuyến đi" chỉ có khi
   /// có [DayPlanView.onManageTrip].
   Future<void> _openTripMenu(BuildContext anchor) async {
@@ -684,7 +861,13 @@ class DayPlanViewState extends State<DayPlanView> {
           _openPlaceholder('RD-64', l10n.itineraryMenuEstimate);
         }
       case 'RD-14':
-        _openPlaceholder('RD-14', l10n.itineraryMenuShare);
+        final tripId = widget.tripId;
+        // Mức chia sẻ nằm ở máy chủ, chuyến cục bộ chưa có.
+        if (widget.serverBacked && tripId != null) {
+          await _openShare(tripId);
+        } else {
+          _openPlaceholder('RD-14', l10n.itineraryMenuShare);
+        }
       case 'RD-13':
         _openPlaceholder('RD-13', l10n.itineraryMenuMembers);
       case 'RD-31':
@@ -698,9 +881,11 @@ class DayPlanViewState extends State<DayPlanView> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final day = _current;
+    final (rows, nightLeg) = _timeline(day);
     final cover = widget.coverKey ?? PlaceImage.keyFor(widget.city);
     final end = widget.start.add(Duration(days: _days.length - 1));
     final tabs = widget.saved ? widget.onTabs : null;
+    final tabBody = widget.tabBody;
 
     return Column(
       children: [
@@ -725,83 +910,84 @@ class DayPlanViewState extends State<DayPlanView> {
                       onAskLaCa: widget.saved ? _openAskLaCa : null,
                       onTripMenu: widget.saved ? _openTripMenu : null,
                       onCostEstimate: widget.saved ? null : widget.onCostEstimate,
+                      tab: widget.tab,
                       onTab: tabs,
                     ),
                   ),
-                  if (widget.saved)
-                    SliverToBoxAdapter(
-                      child: InkWell(
-                        onTap: () => _snack(l10n.itineraryDescriptionUnsupported),
-                        child: ConstrainedBox(
-                          // Vùng chạm ≥ 48dp (rule 04).
-                          constraints: const BoxConstraints(minHeight: AppSize.touchMin),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, AppSpace.s1),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                l10n.itineraryAddDescription,
-                                style: AppTypography.body.copyWith(color: AppColors.textMuted),
+                  if (tabBody != null)
+                    SliverFillRemaining(hasScrollBody: false, child: tabBody)
+                  else ...[
+                    if (widget.saved)
+                      SliverToBoxAdapter(
+                        child: InkWell(
+                          onTap: () => _snack(l10n.itineraryDescriptionUnsupported),
+                          child: ConstrainedBox(
+                            // Vùng chạm ≥ 48dp (rule 04).
+                            constraints: const BoxConstraints(minHeight: AppSize.touchMin),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s4, AppSpace.s1),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  l10n.itineraryAddDescription,
+                                  style: AppTypography.body.copyWith(color: AppColors.textMuted),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  SliverToBoxAdapter(child: _dayRow()),
-                  if (day.stops.isEmpty)
-                    SliverToBoxAdapter(child: _emptyDay())
-                  else
-                    SliverList.list(
-                      children: [
-                        for (var i = 0; i < day.stops.length; i++)
-                          _StopRow(
-                            key: ValueKey('rd63-stop-$i'),
-                            stop: day.stops[i],
-                            first: i == 0,
-                            city: widget.city,
-                            warnings: _warnings(day.stops[i], day.stops),
-                            onTap: () => _editStop(day.stops[i]),
-                            onSwap: day.stops[i].kind == StopKind.eat ? () => _swapStop(day.stops[i]) : null,
-                          ),
-                      ],
-                    ),
-                  // Chuyến cục bộ không có lựa chọn của máy chủ (TASK-096 AC-07).
-                  if (widget.serverBacked)
-                    SliverToBoxAdapter(child: StayChoicesSection(dining: day.dining, lodging: day.lodging)),
-                  // Chỉ lịch đã lưu trên máy chủ (TASK-088 §1); mục đọc thẳng lịch đã lưu, rỗng thì ẩn.
-                  if (_canAdd)
-                    SliverToBoxAdapter(
-                      child: Consumer(
-                        builder: (context, ref, _) => UnscheduledSection(
-                          suggestions:
-                              ref.watch(savedItineraryProvider(widget.tripId!)).value?.unscheduledSuggestions ??
-                              const [],
-                          variant: UnscheduledVariant.page,
-                          onPick: _addSuggestion,
+                    SliverToBoxAdapter(child: _dayRow()),
+                    if (_canAdd) SliverToBoxAdapter(child: _dayActions()),
+                    if (day.stops.isEmpty) SliverToBoxAdapter(child: _emptyDay()),
+                    SliverList.list(children: rows),
+                    // Chuyến cục bộ không có lựa chọn của máy chủ (TASK-096 AC-07).
+                    if (widget.serverBacked)
+                      SliverToBoxAdapter(
+                        child: StayChoicesSection(
+                          dining: [
+                            for (final c in day.dining)
+                              if (!mealWindows.containsKey(c.meal)) c,
+                          ],
+                          lodging: day.lodging,
+                          addressOf: _addressOf(day),
+                          nightLeg: nightLeg,
                         ),
                       ),
-                    ),
-                  if (!widget.saved && _days.isNotEmpty) SliverToBoxAdapter(child: _planFooter()),
-                  if (widget.saved && widget.onOptimize != null && widget.tripId != null)
-                    SliverToBoxAdapter(child: _optimizeFooter()),
-                  // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
-                  const SliverToBoxAdapter(child: SizedBox(height: 96)),
+                    // Chỉ lịch đã lưu trên máy chủ (TASK-088 §1); mục đọc thẳng lịch đã lưu, rỗng thì ẩn.
+                    if (_canAdd)
+                      SliverToBoxAdapter(
+                        child: Consumer(
+                          builder: (context, ref, _) => UnscheduledSection(
+                            suggestions:
+                                ref.watch(savedItineraryProvider(widget.tripId!)).value?.unscheduledSuggestions ??
+                                const [],
+                            variant: UnscheduledVariant.page,
+                            onPick: _addSuggestion,
+                          ),
+                        ),
+                      ),
+                    if (!widget.saved && _days.isNotEmpty) SliverToBoxAdapter(child: _planFooter()),
+                    if (_canAdd) SliverList.list(children: [_suggestions(day)]),
+                    // Chừa chỗ cho nút cộng nổi để không che dòng cuối.
+                    const SliverToBoxAdapter(child: SizedBox(height: 96)),
+                  ],
                 ],
               ),
-              Positioned(
-                right: AppSpace.s4,
-                bottom: AppSpace.s4,
-                child: FloatingActionButton(
-                  heroTag: null,
-                  onPressed: _addActivity,
-                  tooltip: l10n.itineraryAddToDay(_day + 1),
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.onPrimary,
-                  shape: const CircleBorder(),
-                  child: const Icon(AppIcons.plus, size: 28),
+              if (tabBody == null)
+                Positioned(
+                  right: AppSpace.s4,
+                  bottom: AppSpace.s4,
+                  child: FloatingActionButton(
+                    heroTag: null,
+                    onPressed: _addActivity,
+                    tooltip: l10n.itineraryAddToDay(_day + 1),
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.onPrimary,
+                    shape: const CircleBorder(),
+                    child: const Icon(AppIcons.plus, size: 28),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -894,6 +1080,81 @@ class DayPlanViewState extends State<DayPlanView> {
     );
   }
 
+  /// Thành phố của [day]. Không có trong `cityNames` thì chỉ biết `city`, tên điểm đến đầu tiên: đúng cho ngày thêm
+  /// trong app và các ngày cùng điểm đến với ngày đầu.
+  String _cityOf(PlanDay day) {
+    final id = day.destinationId;
+    return widget.cityNames[id] ??
+        (id == null || id == _days.map((d) => d.destinationId).nonNulls.first
+            ? widget.city
+            : context.l10n.notDetermined);
+  }
+
+  String Function(String?) _addressOf(PlanDay day) =>
+      (address) => cardAddress(address, coverCity: widget.city, dayCity: _cityOf(day));
+
+  /// Dòng thời gian của ngày: các nơi, quán trưa, cà phê và quán tối chen giữa; kèm chặng về chỗ ở, `null` khi ngày chưa có
+  /// dòng nào. Chuyến cục bộ không có quán (TASK-096 AC-07).
+  (List<Widget>, TimelineLeg?) _timeline(PlanDay day) {
+    final stops = day.stops;
+    final meals = [
+      if (widget.serverBacked)
+        for (final MapEntry(key: meal, value: window) in mealWindows.entries)
+          if ([for (final c in day.dining) if (c.meal == meal) c] case final choices when choices.isNotEmpty)
+            (
+              meal: meal,
+              choices: choices,
+              spot: mealSpot(stops, window, firstDay: _day == 0, lastDay: _day == _days.length - 1),
+            ),
+    ];
+    final rows = <Widget>[];
+    MapLatLng? previous;
+    // Chặng có đầu là quán hoặc chỗ ở: máy chủ không có, ước tính từ toạ độ.
+    TimelineLeg? estimate(MapLatLng? to, {StopTravel? mode}) {
+      if (rows.isEmpty) return null;
+      final from = previous;
+      return (meters: from == null || to == null ? null : estimatedRoadMeters(from, to), mode: mode, estimated: true);
+    }
+
+    for (var i = 0; i <= stops.length; i++) {
+      final here = meals.where((m) => m.spot.index == i);
+      final mode = i < stops.length ? stops[i].legMode : null;
+      for (final m in here) {
+        final position = m.choices.shown.first.position;
+        rows.add(
+          MealRow(
+            meal: m.meal,
+            choices: m.choices,
+            addressOf: _addressOf(day),
+            time: m.spot.time,
+            leg: estimate(position, mode: mode),
+            onChange: _canAdd ? () => _changeMeal(m.meal) : null,
+          ),
+        );
+        previous = position;
+      }
+      if (i == stops.length) break;
+      final stop = stops[i];
+      rows.add(
+        _StopRow(
+          key: ValueKey('rd63-stop-$i'),
+          stop: stop,
+          leg: here.isNotEmpty
+              ? estimate(stop.position, mode: mode)
+              : i == 0
+              ? null
+              : (meters: stop.legMeters, mode: mode, estimated: false),
+          address: _addressOf(day)(stop.address),
+          warnings: _warnings(stop, stops),
+          onTap: () => _editStop(stop),
+          onSwap: stop.kind == StopKind.eat ? () => _swapStop(stop) : null,
+        ),
+      );
+      previous = stop.position;
+    }
+    return (rows, estimate(day.lodging?.shown.firstOrNull?.position));
+  }
+
   Widget _emptyDay() => Padding(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
         child: Column(
@@ -933,16 +1194,44 @@ class DayPlanViewState extends State<DayPlanView> {
         ),
       );
 
-  /// Chân lịch đã lưu: "Tối ưu" mở RD-65 (TASK-123 FR-T123-3).
-  Widget _optimizeFooter() => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        child: AppButton(
-          label: L10n.optimize,
-          icon: Icons.route,
-          variant: AppButtonVariant.tonal,
-          block: true,
-          onPressed: _optimize,
+  /// Dưới hàng ngày của lịch đã lưu: "Tối ưu" mở RD-65 (TASK-123 FR-T123-3), "Nhờ La Cà xếp lại" mở RD-28.
+  Widget _dayActions() => Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpace.s4, 0, AppSpace.s4, AppSpace.s2),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            if (widget.onOptimize != null)
+              AppButton(
+                label: L10n.optimize,
+                icon: Icons.route,
+                variant: AppButtonVariant.tonal,
+                onPressed: _optimize,
+              ),
+            AppButton(
+              label: context.l10n.itineraryAskRearrange,
+              variant: AppButtonVariant.text,
+              onPressed: _openAskLaCa,
+            ),
+          ],
         ),
+      );
+
+  /// Các dải gợi ý của ngày đang xem; lịch vừa đọc lại không còn ngày này thì không có.
+  Widget _suggestions(PlanDay day) => Consumer(
+        builder: (context, ref, _) {
+          final itinerary = ref.watch(savedItineraryProvider(widget.tripId!)).value;
+          final index = itinerary?.days.indexWhere((d) => isSameDate(d.date, day.date)) ?? -1;
+          if (itinerary == null || index < 0) return const SizedBox.shrink();
+          final city = _cityOf(day);
+          return DaySuggestionsSection(
+            itinerary: itinerary,
+            dayIndex: index,
+            city: city == context.l10n.notDetermined ? context.l10n.suggestThisPlace : city,
+            addressOf: _addressOf(day),
+            onPick: _pickSuggestion,
+            onSeeAll: _openAddSheet,
+          );
+        },
       );
 
   /// RD-65h: về ngày đầu được áp dụng, snackbar kèm Hoàn tác trong thời gian còn lại của bản hoàn tác.
@@ -1022,7 +1311,7 @@ class DayPlanViewState extends State<DayPlanView> {
   }
 }
 
-/// Ảnh bìa ghim (TASK-052 FR-T052-1, 2): thanh trên đè ảnh; cuộn qua ảnh thì thanh nền sáng có tên chuyến;
+/// Ảnh bìa ghim (TASK-052 FR-T052-1, 2): thanh trên đè ảnh; cuộn qua ảnh thì ảnh mờ đi dưới thanh và có tên chuyến;
 /// bốn tab viên thuốc ở đáy và ở lại dưới thanh trên khi cuộn.
 class _CoverHeader extends SliverPersistentHeaderDelegate {
   _CoverHeader({
@@ -1039,6 +1328,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
     this.onAskLaCa,
     this.onTripMenu,
     this.onCostEstimate,
+    required this.tab,
     this.onTab,
   });
 
@@ -1055,6 +1345,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
   final VoidCallback? onAskLaCa;
   final ValueChanged<BuildContext>? onTripMenu;
   final VoidCallback? onCostEstimate;
+  final String tab;
   final ValueChanged<String>? onTab;
 
   static const _bar = 56.0;
@@ -1077,8 +1368,8 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
     final span = maxExtent - minExtent;
     final t = span <= 0 ? 1.0 : (shrinkOffset / span).clamp(0.0, 1.0);
     final collapsed = t >= 0.98;
-    final ink = collapsed ? AppColors.textPrimary : AppOverlay.photoWhite;
-    final circle = collapsed ? AppOverlay.transparent : AppOverlay.photoInk.withValues(alpha: 0.35);
+    final ink = AppOverlay.photoWhite;
+    final circle = AppOverlay.photoInk.withValues(alpha: 0.35);
     final onTab = this.onTab;
 
     ButtonStyle round(Color background) => IconButton.styleFrom(
@@ -1086,29 +1377,33 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
           minimumSize: const Size.square(AppSize.touchMin),
         );
 
-    return ClipRect(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Giờ, pin của máy nằm trên ảnh tối.
+      value: const SystemUiOverlayStyle(
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: ClipRect(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(color: AppColors.surface),
-          Opacity(
-            opacity: 1 - t,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                PlaceImage(name: cover, width: double.infinity, height: maxExtent),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: AppOverlay.photoScrim,
-                    ),
-                  ),
-                ),
-              ],
+          ImageFiltered(
+            key: const ValueKey('rd63-cover-photo'),
+            enabled: t > 0,
+            imageFilter: ImageFilter.blur(sigmaX: 12 * t, sigmaY: 12 * t, tileMode: TileMode.mirror),
+            child: PlaceImage(name: cover, width: double.infinity, height: maxExtent),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: AppOverlay.photoScrim,
+              ),
             ),
           ),
+          // Thanh trên nằm ở phần sáng của lớp tối: thu gọn thì tối thêm để chữ trắng đọc được trên mọi ảnh.
+          ColoredBox(color: AppOverlay.photoInk.withValues(alpha: 0.45 * t)),
           // Tên điểm đến, dòng phụ và nút bản đồ: mờ dần khi cuộn, nằm ngay trên thanh tab.
           Positioned(
             left: AppSpace.s4,
@@ -1192,6 +1487,7 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: AppTypography.titleMd.copyWith(color: ink),
                         )
                       : const SizedBox.shrink(),
@@ -1230,10 +1526,11 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
               right: AppSpace.s3,
               bottom: AppSpace.s1,
               height: _tabs - AppSpace.s2,
-              child: _PillTabs(onTab: onTab),
+              child: _PillTabs(selected: tab, onTab: onTab),
             ),
         ],
       ),
+    ),
     );
   }
 
@@ -1248,10 +1545,11 @@ class _CoverHeader extends SliverPersistentHeaderDelegate {
       );
 }
 
-/// Bốn tab viên thuốc của lịch đã lưu; tab Lịch trình luôn là tab đang chọn trên màn này.
+/// Bốn tab viên thuốc của lịch đã lưu.
 class _PillTabs extends StatelessWidget {
-  const _PillTabs({required this.onTab});
+  const _PillTabs({required this.selected, required this.onTab});
 
+  final String selected;
   final ValueChanged<String> onTab;
 
   @override
@@ -1272,20 +1570,25 @@ class _PillTabs extends StatelessWidget {
               ('notes', L10n.tabsNotes),
             ])
               Expanded(
-                child: Material(
-                  color: key == 'itinerary' ? AppColors.primary : AppOverlay.transparent,
-                  shape: const StadiumBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: key == 'itinerary' ? null : () => onTab(key),
-                    child: Center(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.bodySm.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: key == 'itinerary' ? AppColors.onPrimary : AppOverlay.photoWhite,
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  selected: key == selected,
+                  child: Material(
+                    color: key == selected ? AppColors.primary : AppOverlay.transparent,
+                    shape: const StadiumBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: key == selected ? null : () => onTab(key),
+                      child: Center(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodySm.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: key == selected ? AppColors.onPrimary : AppOverlay.photoWhite,
+                          ),
                         ),
                       ),
                     ),
@@ -1304,8 +1607,8 @@ class _StopRow extends StatelessWidget {
   const _StopRow({
     super.key,
     required this.stop,
-    required this.first,
-    required this.city,
+    required this.leg,
+    required this.address,
     required this.warnings,
     required this.onTap,
     this.onSwap,
@@ -1313,141 +1616,45 @@ class _StopRow extends StatelessWidget {
 
   final Stop stop;
 
-  /// Nơi đầu ngày: không có chặng, chỉ có giờ (§6 luật 2).
-  final bool first;
-  final String city;
+  /// `null` là nơi đầu ngày: không có chặng, chỉ có giờ (§6 luật 2).
+  final TimelineLeg? leg;
+  final String address;
   final List<String> warnings;
   final VoidCallback onTap;
   final VoidCallback? onSwap;
 
-  static IconData _icon(StopTravel mode) => switch (mode) {
-        StopTravel.walking => AppIcons.travelWalking,
-        StopTravel.motorbike => AppIcons.travelMotorbike,
-        StopTravel.taxi => AppIcons.travelTaxi,
-        StopTravel.car => AppIcons.travelCar,
-        StopTravel.coach => AppIcons.travelCoach,
-        StopTravel.train => AppIcons.travelTrain,
-        StopTravel.ferry => AppIcons.travelFerry,
-        StopTravel.plane => AppIcons.travelPlane,
-      };
-
-  static String _label(StopTravel mode) => switch (mode) {
-        StopTravel.walking => L10n.transportWalking,
-        StopTravel.motorbike => L10n.transportMotorbike,
-        StopTravel.taxi => L10n.transportTaxi,
-        StopTravel.car => L10n.transportCar,
-        StopTravel.coach => L10n.transportCoach,
-        StopTravel.train => L10n.transportTrain,
-        StopTravel.ferry => L10n.transportFerry,
-        StopTravel.plane => L10n.transportPlane,
-      };
-
   @override
-  Widget build(BuildContext context) {
-    final meters = stop.legMeters;
-    final mode = stop.legMode;
-    final muted = AppTypography.captionSm.copyWith(color: AppColors.textSecondary);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s2, AppSpace.s4, AppSpace.s2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 64,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!first) ...[
-                  // Thiếu quãng đường ghi "chưa xác định", không hiện 0 (AC-LT-24.4).
-                  Text(meters == null ? context.l10n.notDetermined : km(meters), textAlign: TextAlign.center, style: muted),
-                  if (mode != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Icon(_icon(mode), size: 18, color: AppColors.primary, semanticLabel: _label(mode)),
-                    ),
-                ],
-                Text(clock(stop.time), style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpace.s2),
-          Expanded(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                boxShadow: AppShadows.card,
-              ),
-              child: Material(
-                color: AppOverlay.transparent,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: onTap,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s3, AppSpace.s1, AppSpace.s3),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(stop.name, style: AppTypography.body.copyWith(fontWeight: FontWeight.w700)),
-                                  ),
-                                  if (stop.pinned) ...[
-                                    const SizedBox(width: AppSpace.s1),
-                                    Icon(Icons.push_pin, size: 16, color: AppColors.primary),
-                                  ],
-                                ],
-                              ),
-                              // Máy chủ chưa có địa chỉ thì ghi tên thành phố (page spec "Dữ liệu hiển thị").
-                              Text(
-                                stop.address.isEmpty ? city : stop.address,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
-                              ),
-                              for (final w in warnings)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.warning_amber_rounded, size: 14, color: AppColors.warning),
-                                      const SizedBox(width: 4),
-                                      Expanded(
-                                        child: Text(
-                                          w,
-                                          style: AppTypography.captionSm.copyWith(color: AppColors.warning, fontWeight: FontWeight.w600),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        if (onSwap != null)
-                          IconButton(
-                            onPressed: onSwap,
-                            tooltip: L10n.swapEatery,
-                            icon: Icon(Icons.swap_horiz, size: 20, color: AppColors.textSecondary),
-                          )
-                        else
-                          const SizedBox(width: AppSpace.s3),
-                      ],
-                    ),
-                  ),
+  Widget build(BuildContext context) => TimelineRow(
+        leg: leg,
+        label: clock(stop.time),
+        child: TimelineCard(
+          icon: switch (stop.kind) {
+            StopKind.eat => AppIcons.forkKnife,
+            StopKind.bed => AppIcons.bed,
+            StopKind.spot || StopKind.move => AppIcons.mapPin,
+          },
+          name: stop.name,
+          pinned: stop.pinned,
+          address: address,
+          price: switch (stop.entryFee) {
+            // Nơi tham quan miễn phí hoặc chưa rõ giá không có nhãn; quán, chỗ ở ghi rõ như quán gợi ý (AC-8).
+            null || 0 when stop.kind == StopKind.spot || stop.kind == StopKind.move => null,
+            null => context.l10n.stayPriceUnknown,
+            0 => context.l10n.stayPriceFree,
+            final fee when stop.kind == StopKind.bed => context.l10n.stayPricePerRoomNight(money(fee)),
+            final fee => context.l10n.stayPricePerPerson(money(fee)),
+          },
+          warnings: warnings,
+          onTap: onTap,
+          trailing: onSwap == null
+              ? null
+              : IconButton(
+                  onPressed: onSwap,
+                  tooltip: L10n.swapEatery,
+                  icon: Icon(Icons.swap_horiz, size: 20, color: AppColors.textSecondary),
                 ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
 }
 
 class _EditStopSheet extends StatefulWidget {

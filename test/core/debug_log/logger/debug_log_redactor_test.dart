@@ -182,6 +182,87 @@ void main() {
       expect(out, isNot(contains('y/a')));
     });
   });
+
+  // BUG-032: link chia sẻ chuyến (community-api §3.3) mang quyền xem chuyến, không được nằm trong nhật ký.
+  group('link chia sẻ chuyến', () {
+    const link = 'https://web.test/s/AbC_123-xyz';
+
+    test('AC-1 khoá linkUrl bị che ở mọi cách viết; sourceUrl vẫn giữ (AC-4)', () {
+      for (final key in ['linkUrl', 'LINKURL', 'link_url', 'link-url']) {
+        expect(redactor.isSensitiveKey(key), isTrue, reason: key);
+      }
+      expect(redactor.isSensitiveKey('sourceUrl'), isFalse);
+    });
+
+    test('AC-1 body phản hồi TripShare: che linkUrl và linkToken, giữ level', () {
+      final out = redactor.body({
+        'data': {'level': 'link', 'linkToken': 'AbC_123-xyz', 'linkUrl': link},
+      }, isRequest: false)!;
+      expect(out, contains('"linkUrl": "***"'));
+      expect(out, contains('"level": "link"'));
+      expect(out, isNot(contains('AbC_123-xyz')));
+    });
+
+    test('AC-1 body request', () {
+      expect(redactor.body({'linkUrl': link}, isRequest: true), contains('"linkUrl": "***"'));
+    });
+
+    test('AC-2 chữ tự do: che tới khoảng trắng', () {
+      expect(redactor.text('linkUrl: $link rồi hết'), 'linkUrl: *** rồi hết');
+      expect(redactor.text('linkUrl=$link?a=1&b=2;c rồi hết'), 'linkUrl=*** rồi hết');
+    });
+
+    test('AC-3 tham số query linkUrl', () {
+      final out = redactor.url(Uri.parse('https://x/p?linkUrl=${Uri.encodeQueryComponent(link)}&n=1'));
+      expect(out, contains('linkUrl=***'));
+      expect(out, contains('n=1'));
+      expect(out, isNot(contains('AbC_123')));
+    });
+  });
+
+  // BUG-033: giá trị có nháy mà chứa nháy thoát không được để lộ phần sau.
+  group('chữ tự do có nháy thoát', () {
+    test('AC-1 nháy kép chứa \\"', () {
+      expect(redactor.text(r'caption: "Ăn \"ngon\" lắm" rồi'), 'caption: *** rồi');
+      expect(redactor.text(r'token="a\"b c" xong'), 'token=*** xong');
+    });
+
+    test("AC-2 nháy đơn chứa \\'", () {
+      expect(redactor.text(r"password: 'a\'b c' xong"), 'password: *** xong');
+    });
+
+    test('AC-3 không có nháy đóng: che tới hết chuỗi', () {
+      expect(redactor.text(r'secret: "a\"b c'), 'secret: ***');
+    });
+
+    test('AC-4 không có nháy thoát: như cũ', () {
+      expect(redactor.text('token: "abc" còn lại'), 'token: *** còn lại');
+      expect(redactor.text("token: 'abc' còn lại"), 'token: *** còn lại');
+    });
+  });
+
+  // BUG-035: giá trị ngoặc lồng nhau phải che tới ngoặc đóng khớp.
+  group('chữ tự do có ngoặc lồng nhau', () {
+    test('AC-1 {…} và […] lồng nhau', () {
+      expect(redactor.text('token: {"a":{"b":1},"c":"x"} rồi'), 'token: *** rồi');
+      expect(redactor.text('secret: [[1,2],[3,4]] xong'), 'secret: *** xong');
+      expect(redactor.text('token: {"a":[1,{"b":2}],"c":3} rồi'), 'token: *** rồi');
+    });
+
+    test('AC-2 ngoặc và nháy thoát nằm trong chuỗi không tính', () {
+      expect(redactor.text('token: {"a":"}","c":"x"} rồi'), 'token: *** rồi');
+      expect(redactor.text(r'token: {"a":"\"}","c":"x"} rồi'), 'token: *** rồi');
+    });
+
+    test('AC-3 không có ngoặc đóng khớp: che tới hết chuỗi', () {
+      expect(redactor.text('secret: {"a":{"b":1} còn'), 'secret: ***');
+    });
+
+    test('AC-4 không lồng nhau: như cũ', () {
+      expect(redactor.text('token: {"a":1} còn'), 'token: *** còn');
+      expect(redactor.text('secret: [1,2] còn'), 'secret: *** còn');
+    });
+  });
 }
 
 class _Patient {

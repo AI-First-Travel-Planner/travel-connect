@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:travel_connect/core/links/external_link_opener.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/features/place/domain/place_detail.dart';
@@ -21,6 +22,8 @@ PlaceInfo placeInfo({
   double? rating = 4.6,
   int? ratingCount = 12850,
   DateTime? updatedAt,
+  PlaceImage? coverPhoto,
+  Uri? providerUrl,
 }) => PlaceInfo(
   id: id,
   kind: kind,
@@ -42,6 +45,25 @@ PlaceInfo placeInfo({
   rating: rating,
   ratingCount: ratingCount,
   updatedAt: updatedAt,
+  coverPhoto: coverPhoto,
+  providerUrl: providerUrl,
+);
+
+/// Một ảnh Wikimedia đủ ghi công (`place-api.md` §3.7). Ảnh đội tự chụp: truyền `null` cho ba tham số cuối.
+PlaceImage placeImage(
+  String author, {
+  String? url,
+  String? license = 'CC BY-SA 4.0',
+  Uri? licenseUrl,
+  Uri? sourceUrl,
+}) => PlaceImage(
+  url: Uri.parse(url ?? 'https://img.example.test/$author.jpg?sig=bi-mat'),
+  width: 1600,
+  height: 1200,
+  author: author,
+  license: license,
+  licenseUrl: licenseUrl,
+  sourceUrl: sourceUrl,
 );
 
 /// Bảy ngày cùng một giờ mở cửa.
@@ -56,8 +78,15 @@ NearbyPlace nearby(
   String? name,
   PlaceKind kind = PlaceKind.attraction,
   DiningCategory? diningCategory,
+  PlaceImage? coverPhoto,
 }) => NearbyPlace(
-  place: placeInfo(id: id, name: name ?? 'Nơi $id', kind: kind, diningCategory: diningCategory),
+  place: placeInfo(
+    id: id,
+    name: name ?? 'Nơi $id',
+    kind: kind,
+    diningCategory: diningCategory,
+    coverPhoto: coverPhoto,
+  ),
   distanceMeters: distanceMeters,
 );
 
@@ -99,5 +128,17 @@ class FakePlaceRepository implements PlaceRepository {
     nearbyCalls.add((placeId, type));
     if (nearbyFailures[type] case final failure?) return Err(failure);
     return Ok(nearbyByKind[type] ?? const []);
+  }
+}
+
+/// Ghi lại các liên kết được mở; [result] là kết quả trả về.
+class FakeLinkOpener implements ExternalLinkOpener {
+  bool result = true;
+  final opened = <Uri>[];
+
+  @override
+  Future<bool> open(Uri uri) async {
+    opened.add(uri);
+    return result;
   }
 }
