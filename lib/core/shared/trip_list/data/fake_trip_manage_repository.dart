@@ -84,6 +84,18 @@ class FakeTripManageRepository implements TripManageRepository {
     }
   }
 
+  @override
+  Future<Result<TripSummary>> fetchTrip(String tripId) async {
+    final failure = scenarioFailure(scenario?.call() ?? MockScenario.normal);
+    if (failure != null) return Err(failure);
+    try {
+      final trip = (await _snapshot()).where((t) => t.id == tripId).firstOrNull;
+      return trip == null ? const Err(_missing) : Ok(trip);
+    } catch (_) {
+      return const Err(ServerFailure());
+    }
+  }
+
   Future<Result<T>> _asOwner<T>(String id, Future<Result<T>> Function(TripSummary) action) async {
     final failure = scenarioFailure(scenario?.call() ?? MockScenario.normal);
     if (failure != null) return Err(failure);

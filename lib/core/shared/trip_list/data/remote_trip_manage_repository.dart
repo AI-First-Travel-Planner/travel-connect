@@ -38,6 +38,15 @@ class RemoteTripManageRepository implements TripManageRepository {
     );
   }
 
+  @override
+  Future<Result<TripSummary>> fetchTrip(String tripId) async {
+    final result = await _api.getTripSummary(tripId);
+    return switch (result) {
+      Err(:final failure) => Err(failure),
+      Ok(:final value) => Ok(value.toDomain(now: _clock())),
+    };
+  }
+
   /// Staging chưa có `deletion-preview`: dựng từ `GET /trips/{id}` (còn lập lịch không, đã có lịch trình chưa).
   /// Không có số hoạt động, chi tiêu, thành viên nên các số đó là 0 và hộp xoá bỏ dòng đếm.
   @override

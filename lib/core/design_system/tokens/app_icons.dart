@@ -107,6 +107,11 @@ abstract final class AppIcons {
   static const IconData caretLeft = IconData(0xe138, fontFamily: _regular);
   static const IconData warningFill = IconData(0xe4e2, fontFamily: _fill);
 
+  /// Quản lý chuyến đi RD-11d (TASK-163).
+  static const IconData fileArrowDown = IconData(0xe232, fontFamily: _regular);
+  static const IconData trash = IconData(0xe4a6, fontFamily: _regular);
+  static const IconData signOut = IconData(0xe42a, fontFamily: _regular);
+
   /// Loại kết quả và nút ở RD-04.
   static const IconData arrowRight = IconData(0xe06c, fontFamily: _regular);
   static const IconData camera = IconData(0xe10e, fontFamily: _regular);

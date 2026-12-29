@@ -22,14 +22,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/app.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/format/date_time_format.dart';
-import '../../../core/result/failure.dart';
-import '../../../core/result/result.dart';
 import '../../../core/shared/trip_list/domain/trip_manage.dart';
 import '../../../core/shared/trip_list/state/trip_list_controller.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../../core/widgets/app_mascot.dart';
-import '../state/trip_deletion_controller.dart';
 import 'reopen_options_screen.dart';
+import 'trip_delete_flow.dart';
+import 'trip_manage_screen.dart';
 
 /// Dòng được chọn trong menu ba chấm của một chuyến.
 enum _TripMenuAction { manage, share, deleteOrLeave }
@@ -222,8 +221,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     );
     if (!mounted || action == null) return;
     if (action == _TripMenuAction.manage) {
-      // Sửa theo `id` trên máy chủ: chuyến đọc lại sau khi mở app không có bản trong AppState (TASK-026).
-      await _push(TripInfoScreen.server(tripId: row.id));
+      await _push(TripManageScreen(tripId: row.id, title: row.title));
       return;
     }
     if (action == _TripMenuAction.share) {
@@ -237,37 +235,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.tripsLeavePlaceholder)));
       return;
     }
-    final controller = ref.read(tripDeletionControllerProvider(source));
-    final result = await controller.request(row.id, (preview) async {
-      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return false;
-      final d = preview.willDelete;
-      final counts = [d.activityCount, d.expenseCount, d.memoryCount, d.noteCount, d.pollCount];
-      final message = [
-        l.tripsDeleteDialogMessage,
-        if (counts.any((n) => n > 0))
-          l.tripsDeleteCounts(d.activityCount, d.expenseCount, d.memoryCount, d.noteCount, d.pollCount),
-        if (preview.otherMemberCount > 0) l.tripsDeleteGroupWarning(preview.otherMemberCount),
-        if (preview.planningInProgress) l.tripsDeletePlanningWarning,
-      ].join('\n\n');
-      return await showAppDialog(
-            context: context,
-            title: l.tripsDeleteDialogTitle(row.title ?? l.notDetermined),
-            message: message,
-            cancel: l.tripsCancel,
-            confirm: l.tripsDeleteConfirm,
-            destructive: true,
-          ) ==
-          true;
-    });
-    if (!mounted || result == null || ModalRoute.of(context)?.isCurrent != true) return;
-    final message = switch (result) {
-      Ok() => l.tripsDeletedToast,
-      Err(failure: OfflineFailure()) => l.stateOfflineMessage,
-      Err(failure: ApiFailure(code: 'TRIP_NOT_OWNER')) => l.tripNotOwner,
-      Err(failure: ApiFailure(code: 'TRIP_NOT_FOUND')) => l.tripNotFound,
-      _ => l.stateErrorMessage,
-    };
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    await confirmAndDeleteTrip(context, ref, source: source, tripId: row.id, title: row.title);
   }
 
   void _showCreate(BuildContext context) {

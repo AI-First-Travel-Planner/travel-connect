@@ -227,6 +227,9 @@ class _PagedRepo implements TripManageRepository {
   }
 
   @override
+  Future<Result<TripSummary>> fetchTrip(String tripId) => throw UnimplementedError();
+
+  @override
   Future<Result<TripDeletionPreview>> fetchDeletionPreview(String tripId) => throw UnimplementedError();
 
   @override

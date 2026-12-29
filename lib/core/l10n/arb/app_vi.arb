@@ -265,12 +265,16 @@
   },
   "tripsManage": "Quản lý chuyến đi",
   "@tripsManage": {
-    "description": "RD-11 · Quản lý chuyến đi"
+    "description": "RD-11 · Quản lý chuyến đi, mở RD-11d"
   },
   "tripsShare": "Chia sẻ chuyến đi",
   "@tripsShare": {
-    "description": "RD-11 · dòng menu mở tấm Chia sẻ chuyến đi (RD-14, TASK-049)"
+    "description": "RD-11, RD-11d · dòng mở tấm Chia sẻ chuyến đi (RD-14, TASK-049)"
   },
+  "tripManageInfo": "Điểm đến và ngày đi",
+  "@tripManageInfo": { "description": "RD-11d · Dòng mở RD-31 (TASK-163)." },
+  "tripManageRetell": "Kể lại chuyến đi",
+  "@tripManageRetell": { "description": "RD-11d · Tiêu đề khối Xuất lịch trình, chỉ khi đã có lịch (TASK-163)." },
 
   "authVerificationResentTo": "Đã gửi lại email xác minh tới {email}.",
   "@authVerificationResentTo": {
@@ -304,7 +308,7 @@
   "itineraryMenuMembers": "Thành viên",
   "@itineraryMenuMembers": { "description": "RD-63 · Mục menu chuyến, mở màn chờ RD-13 (TASK-052 §11 Q1)." },
   "itineraryMenuManage": "Quản lý chuyến đi",
-  "@itineraryMenuManage": { "description": "RD-63 · Mục menu chuyến, mở RD-31; ẩn khi không có chuyến cục bộ (TASK-052 §11 Q1)." },
+  "@itineraryMenuManage": { "description": "RD-63 · Mục menu chuyến trên máy chủ, mở RD-11d (TASK-163)." },
   "itineraryMapRoute": "Xem đường đi trên bản đồ",
   "@itineraryMapRoute": { "description": "RD-63 · Nhãn nút bản đồ tròn trên ảnh bìa." },
   "itineraryAddDescription": "Thêm mô tả",

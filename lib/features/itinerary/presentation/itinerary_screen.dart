@@ -17,6 +17,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/async_state_view.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
+import '../../trips/presentation/trip_manage_screen.dart';
 import '../domain/itinerary_optimization.dart';
 import '../state/itinerary_optimize_controller.dart';
 import '../state/saved_itinerary_controller.dart';
@@ -193,6 +194,16 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
       if (context.mounted) ref.invalidate(provider);
     }
 
+    Future<void> openManage() async {
+      final navigator = Navigator.of(context);
+      final exit = await navigator.push(
+        MaterialPageRoute<TripManageExit>(builder: (_) => TripManageScreen(tripId: tripId, title: title)),
+      );
+      if (!context.mounted) return;
+      if (exit == TripManageExit.deleted) return navigator.pop();
+      ref.invalidate(provider);
+    }
+
     final noItinerary = _NoItinerary(onTripInfo: openTripInfo);
     // Đang đọc lại thì giữ lịch đang xem. Máy chủ đã báo chuyến hoặc lịch không còn thì bỏ bản cũ, kể cả lúc
     // đang đọc lần nữa.
@@ -217,7 +228,7 @@ class _ServerItineraryState extends ConsumerState<_ServerItinerary> {
           tab: _tab,
           tabBody: _tab == 'itinerary' ? null : _TabSoon(tab: _tab),
           onTabs: (tab) => setState(() => _tab = tab),
-          onManageTrip: openTripInfo,
+          onManageTrip: openManage,
           // FR-T123-3: lịch không lệch và còn ngày sau hôm nay.
           onOptimize: !plan.isMismatched && hasUpcomingDay(plan, now) ? () => openOptimize(context, tripId) : null,
         ),

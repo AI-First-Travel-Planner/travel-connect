@@ -21,6 +21,8 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
+import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
+import 'package:travel_connect/core/shared/trip_list/data/trip_manage_api.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
@@ -42,6 +44,7 @@ import 'package:travel_connect/features/trip_create/data/remote_trip_edit_reposi
 import 'package:travel_connect/features/trip_create/data/trip_edit_api.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 import 'package:travel_connect/features/trip_create/state/trip_edit_controller.dart';
+import 'package:travel_connect/features/trips/presentation/trip_manage_screen.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import '../../../support/fake_server_itinerary.dart';
@@ -199,11 +202,13 @@ class _Shares extends Fake implements TripShareRepository {
 
 const _private = TripShare(tripId: _tripId, level: ShareLevel.private, showDates: false, showCost: false);
 
+/// [manage]: `true` thì RD-11d đọc chuyến qua [trips] như RD-31 (TASK-163); mặc định giữ bản giả theo phiên cho RD-11.
 Widget _host(
   Widget home, {
   required ItineraryRepository repo,
   AppState? state,
   _TripAdapter? trips,
+  bool manage = false,
   _Shares? shares,
 }) {
   final appState = state ?? AppState();
@@ -219,7 +224,11 @@ Widget _host(
       itineraryRepositoryProvider.overrideWithValue(repo),
       itinerarySaveRepositoryProvider.overrideWithValue(repo as ItinerarySaveRepository),
       tripEditRepositoryProvider.overrideWithValue(RemoteTripEditRepository(api: TripEditApi(client))),
-      tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),
+      tripManageRepositoryProvider.overrideWith(
+        (ref, source) => manage
+            ? RemoteTripManageRepository(api: TripManageApi(client))
+            : FakeTripManageRepository(source: source),
+      ),
       if (shares != null) tripShareRepositoryProvider.overrideWithValue(shares),
     ],
     child: AppScope(
@@ -238,11 +247,12 @@ Widget _host(
 const _server = ItineraryScreen.server(tripId: _tripId, title: 'Đà Nẵng 3 ngày', city: 'Đà Nẵng');
 
 /// TASK-026 (Type B, Sang chốt 24/12): RD-31 mở chế độ máy chủ đúng chuyến, đọc `GET /trip/trips/{id}`.
-void _expectServerForm(WidgetTester tester, _TripAdapter trips) {
+/// Đi qua RD-11d thì RD-11d đã đọc chuyến một lần trước đó (TASK-163 §11 Q2): truyền [calls].
+void _expectServerForm(WidgetTester tester, _TripAdapter trips, {List<String> calls = const [_detailCall]}) {
   final form = tester.widget<TripInfoScreen>(find.byType(TripInfoScreen));
   expect(form.tripId, _tripId);
   expect(form.existingTrip, isNull);
-  expect(trips.calls, [_detailCall]);
+  expect(trips.calls, calls);
 }
 
 void _test(String description, Future<void> Function(WidgetTester) body) {
@@ -537,6 +547,7 @@ void main() {
           repo: repo,
           state: state,
           trips: trips,
+          manage: true,
           shares: _Shares(const Ok(_private)),
         ),
       );
@@ -566,7 +577,11 @@ void main() {
 
       await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
       await _tap(tester, find.text(_vi.itineraryMenuManage));
-      _expectServerForm(tester, trips);
+      // TASK-163 §11 Q2 (Type B, Sang chốt 29/12): mở RD-11d, RD-31 là một dòng trong đó.
+      expect(tester.widget<TripManageScreen>(find.byType(TripManageScreen)).tripId, _tripId);
+      expect(find.byType(TripInfoScreen), findsNothing);
+      await _tap(tester, find.text('Điểm đến và ngày đi'));
+      _expectServerForm(tester, trips, calls: [_detailCall, _detailCall]);
     });
 
     _test('không có chuyến cục bộ: vẫn bốn mục, hiện Quản lý chuyến đi', (tester) async {
@@ -665,17 +680,23 @@ void main() {
         ..replies.add(() => Ok(_itinerary()))
         ..replies.add(() => reload.future);
       final trips = _TripAdapter();
-      await tester.pumpWidget(_host(_server, repo: repo, trips: trips));
+      await tester.pumpWidget(_host(_server, repo: repo, trips: trips, manage: true));
       await tester.pumpAndSettle();
       await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
       await _tap(tester, find.text(_vi.itineraryMenuManage));
-      _expectServerForm(tester, trips);
+      await _tap(tester, find.text('Điểm đến và ngày đi'));
+      _expectServerForm(tester, trips, calls: [_detailCall, _detailCall]);
 
       await saveBudget(tester);
 
-      expect(trips.calls, [_detailCall, 'PATCH /api/app/v1/trip/trips/$_tripId']);
-      expect(trips.requests.last.data, {'version': 4, 'budgetVnd': 12000000});
+      // TASK-163 §11 Q2 (Type B, Sang chốt 29/12): lưu xong về RD-11d, RD-11d đọc lại chuyến.
+      const patch = 'PATCH /api/app/v1/trip/trips/$_tripId';
+      expect(trips.calls, [_detailCall, _detailCall, patch, _detailCall]);
+      expect(trips.requests[2].data, {'version': 4, 'budgetVnd': 12000000});
       expect(find.byType(TripInfoScreen), findsNothing);
+      expect(find.byType(TripManageScreen), findsOneWidget);
+      expect(repo.loads, [_tripId]);
+      await _tap(tester, find.byType(BackButton));
       expect(repo.loads, [_tripId, _tripId]);
       // Đang đọc lại: giữ lịch cũ, không chớp khối "chưa có lịch".
       expect(find.byType(DayPlanView), findsOneWidget);
