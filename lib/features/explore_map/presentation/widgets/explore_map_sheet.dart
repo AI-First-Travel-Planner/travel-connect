@@ -16,6 +16,9 @@ import 'explore_place_card.dart';
 const double _dragThreshold = 24;
 const double _railCardWidth = 168;
 
+/// Nội dung bắt đầu ngay dưới tay nắm; vùng chạm 48dp của tay nắm đè lên mép trên nội dung (export RD-02).
+const double _contentTop = 28;
+
 /// Tấm dưới hai nấc. Kéo tay nắm lên hoặc chạm để mở rộng, kéo xuống hoặc chạm để thu.
 class ExploreMapSheet extends StatefulWidget {
   const ExploreMapSheet({
@@ -62,8 +65,9 @@ class _ExploreMapSheetState extends State<ExploreMapSheet> {
         duration: animate ? AppMotion.base : Duration.zero,
         curve: AppMotion.easeStandard,
         height: height,
-        child: Column(
+        child: Stack(
           children: [
+            Positioned.fill(top: _contentTop, child: SafeArea(top: false, child: widget.child)),
             Semantics(
               button: true,
               label: widget.expanded ? context.l10n.exploreMapCollapse : context.l10n.exploreMapExpand,
@@ -91,7 +95,6 @@ class _ExploreMapSheetState extends State<ExploreMapSheet> {
                 ),
               ),
             ),
-            Expanded(child: SafeArea(top: false, child: widget.child)),
           ],
         ),
       ),

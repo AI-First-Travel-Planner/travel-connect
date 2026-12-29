@@ -168,6 +168,52 @@ void main() {
       expect(name('2'), findsOneWidget);
     });
 
+    testWidgets('kéo từ trên ghim thì bản đồ bên dưới vẫn nhận, chạm vẫn mở ghim', (tester) async {
+      final taps = <String>[];
+      var panned = Offset.zero;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onPanUpdate: (d) => panned += d.delta,
+                ),
+              ),
+              PinLayer(pins: [named('1', 200)], camera: camera, project: (p) => project(p), onPinTap: taps.add),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.dragFrom(const Offset(100, 200), const Offset(0, 80));
+      await tester.pump();
+      expect(panned.dy, greaterThan(0));
+      expect(taps, isEmpty);
+
+      await tester.tapAt(const Offset(100, 200));
+      await tester.pump(const Duration(seconds: 1));
+      expect(taps, ['1']);
+    });
+
+    testWidgets('qua lớp rỗng rồi quay lại: ghim không hiện ở chỗ cũ', (tester) async {
+      await tester.pumpWidget(host([named('1', 200)]));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(host(const []));
+      await tester.pumpAndSettle();
+
+      final pending = Completer<List<Offset>>();
+      project = (_) => pending.future;
+      await tester.pumpWidget(host([named('1', 200)]));
+      await tester.pump();
+      expect(marker('1'), findsNothing);
+      pending.complete([const Offset(150, 320)]);
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(marker('1')), const Offset(150, 320));
+    });
+
     testWidgets('TC-T133-9: 50 ghim: ghim cuối bắt đầu nảy trong 300 ms', (tester) async {
       await tester.pumpWidget(host([for (var i = 0; i < 50; i++) named('$i', 10.0 + i * 10)]));
       await tester.pump();

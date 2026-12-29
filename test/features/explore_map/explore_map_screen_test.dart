@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,7 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/destinations/domain/destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
+import 'package:travel_connect/core/widgets/skeleton.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/explore_map/domain/explore_map_repository.dart';
 import 'package:travel_connect/features/explore_map/domain/explore_place.dart';
@@ -177,6 +179,8 @@ void main() {
     expect(_sheetHeight(tester), collapsed);
     expect(find.text('Ăn uống quanh Đà Nẵng'), findsOneWidget);
     expect(find.text('Điểm 1'), findsNothing);
+    expect(env.map.controller.fitAllCalls.last, hasLength(3));
+    expect(env.map.controller.fitAllInsets.last.bottom, collapsed);
 
     await _pickLayer(tester, 'Tham quan');
     await _pickLayer(tester, 'Đề xuất');
@@ -256,7 +260,10 @@ void main() {
     // Khung xương chỉ hiện sau 300 ms để khỏi nháy (StateView).
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.bySemanticsLabel('Đang tải'), findsWidgets);
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('explore-map-sheet')), matching: find.byType(Skeleton)),
+      findsOneWidget,
+    );
 
     for (final kind in ExplorePlaceKind.values) {
       env.repo.replies[kind] = const Err(OfflineFailure());
@@ -385,6 +392,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ExploreMapScreen), findsOneWidget);
     expect(find.byType(PlaceholderScreen), findsNothing);
+  });
+
+  testWidgets('tên thành phố không bị cắt ở rộng 360, chữ 130%', (tester) async {
+    final env = _Env();
+    await _open(tester, env, textScale: 1.3);
+    // Phông của môi trường test rộng bằng cỡ chữ.
+    env.catalog.reply = const Ok([Destination(id: 'd3', name: 'Đà Lạt', province: '')]);
+    await tester.pumpWidget(const SizedBox());
+    await _open(tester, env, textScale: 1.3);
+    final paragraph = tester.renderObject<RenderParagraph>(find.text('Đà Lạt'));
+    expect(paragraph.didExceedMaxLines, isFalse);
   });
 
   for (final dark in [false, true]) {

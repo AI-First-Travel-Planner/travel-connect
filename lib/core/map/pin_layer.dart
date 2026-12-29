@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'app_map.dart';
@@ -118,7 +119,12 @@ class _PinLayerState extends State<PinLayer> {
 
   Future<void> _project() async {
     final pins = widget.pins;
-    if (pins.isEmpty) return;
+    if (pins.isEmpty) {
+      // Bỏ toạ độ cũ và lời gọi còn dở: ghim quay lại sau đó không được hiện thoáng ở chỗ cũ.
+      _applied = ++_asked;
+      _at = const {};
+      return;
+    }
     final turn = ++_asked;
     final List<Offset> points;
     try {
@@ -188,7 +194,7 @@ class _PinLayerState extends State<PinLayer> {
       for (final e in shown)
         if (e.pin.icon != null) (id: e.pin.id, at: e.at, name: _nameSize(e.pin, scaler)),
     ]);
-    return Stack(
+    final layer = Stack(
       children: [
         // Ghim đang chọn vẽ sau cùng để nằm trên ghim khác.
         for (final e in [...shown.where((e) => !e.pin.selected), ...shown.where((e) => e.pin.selected)])
@@ -210,5 +216,24 @@ class _PinLayerState extends State<PinLayer> {
           ),
       ],
     );
+    // Lớp có nhiều ghim gần như phủ kín bản đồ: cho bản đồ bên dưới cùng nhận ngón tay để vẫn kéo, phóng được từ
+    // trên ghim. Chạm nhanh thì ghim thắng. Ghim đánh số (RD-56) giữ cách cũ.
+    return widget.pins.any((p) => p.icon != null) ? _HitThrough(child: layer) : layer;
+  }
+}
+
+/// Nhận con trỏ như thường nhưng không chặn lớp bên dưới trong cùng `Stack`.
+class _HitThrough extends SingleChildRenderObjectWidget {
+  const _HitThrough({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderHitThrough();
+}
+
+class _RenderHitThrough extends RenderProxyBox {
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    super.hitTest(result, position: position);
+    return false;
   }
 }

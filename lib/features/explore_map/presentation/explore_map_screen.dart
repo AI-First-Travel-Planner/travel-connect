@@ -26,6 +26,7 @@ const _destinationNotFound = 'PLACE_DESTINATION_NOT_FOUND';
 
 const double _gap = AppSpace.s2;
 const double _barHeight = AppSize.touchMin;
+const double _cityShare = 0.45;
 
 /// Phần màn tấm dưới chiếm khi thu gọn (export RD-02).
 const double _collapsedShare = 0.42;
@@ -265,8 +266,8 @@ class _TopBar extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: _barHeight),
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
-          alignment: Alignment.centerLeft,
-          child: child,
+          // `widthFactor`: khung ôm vừa chữ khi cha không ép bề rộng.
+          child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: child),
         ),
       ),
     );
@@ -288,7 +289,9 @@ class _TopBar extends StatelessWidget {
             ),
             const SizedBox(width: AppSpace.s2),
             if (city != null) ...[
-              Flexible(
+              // Tên lấy bề rộng của chữ, không quá nửa thanh; ô tìm lấy phần còn lại.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * _cityShare),
                 child: pill(
                   child: Text(
                     city!,
@@ -301,7 +304,6 @@ class _TopBar extends StatelessWidget {
               const SizedBox(width: AppSpace.s2),
             ],
             Expanded(
-              flex: 2,
               child: Semantics(
                 button: true,
                 child: pill(
