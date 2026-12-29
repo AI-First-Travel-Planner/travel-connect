@@ -45,9 +45,14 @@ class FakeNotificationRepository implements NotificationRepository {
   Future<Result<({AppNotification notification, int unreadCount})>> Function(String id)? onMarkRead;
   Future<Result<({int markedCount, int unreadCount})>> Function()? onReadAll;
 
+  /// Số chưa đọc mặc định của §2.4 (TASK-150); [onUnreadCount] khác `null` thì thay.
+  int unreadCount = 0;
+  Future<Result<int>> Function()? onUnreadCount;
+
   final fetchOffsets = <int>[];
   final markReadIds = <String>[];
   var readAllCalls = 0;
+  var unreadCountCalls = 0;
 
   @override
   Future<Result<NotificationPage>> fetchPage({int limit = 20, int offset = 0}) async {
@@ -79,5 +84,13 @@ class FakeNotificationRepository implements NotificationRepository {
     final marked = items.where((n) => n.isUnread).length;
     items = [for (final n in items) n.isUnread ? n.read(DateTime.utc(2027, 1, 8, 9, 5)) : n];
     return Ok((markedCount: marked, unreadCount: 0));
+  }
+
+  @override
+  Future<Result<int>> fetchUnreadCount() async {
+    unreadCountCalls++;
+    final handler = onUnreadCount;
+    if (handler != null) return handler();
+    return Ok(unreadCount);
   }
 }

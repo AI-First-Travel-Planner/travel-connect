@@ -9,9 +9,10 @@ abstract final class NotificationPaths {
   static const list = _base;
   static String read(String notificationId) => '$_base/${Uri.encodeComponent(notificationId)}/read';
   static const readAll = '$_base/read-all';
+  static const unreadCount = '/api/app/v1/notification/unread-count';
 }
 
-/// Client HTTP typed cho `notification-api.md` v0.1 §2.1–2.3 (TASK-149). Chỉ tầng `data` gọi lớp này (rule 03 luật 2).
+/// Client HTTP typed cho `notification-api.md` v0.1 §2.1–2.3 (TASK-149), §2.4 (TASK-150). Chỉ tầng `data` gọi lớp này (rule 03 luật 2).
 /// Không endpoint nào cần `Idempotency-Key` (contract §2): gọi lại cho cùng kết quả.
 class NotificationApi {
   const NotificationApi(this._client);
@@ -58,4 +59,9 @@ class NotificationApi {
       return (markedCount: json['markedCount'] as int, unreadCount: json['unreadCount'] as int);
     },
   );
+
+  /// Số chưa đọc cho chuông (§2.4). Gọi khi mở Trang chủ, khi app trở lại màn hình, khi quay về từ RD-05;
+  /// không hỏi định kỳ.
+  Future<Result<int>> unreadCount() =>
+      _client.get(NotificationPaths.unreadCount, parse: (data) => (data as Map<String, dynamic>)['unreadCount'] as int);
 }

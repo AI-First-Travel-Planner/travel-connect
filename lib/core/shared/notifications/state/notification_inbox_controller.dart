@@ -4,6 +4,7 @@ import '../../../result/failure.dart';
 import '../../../result/result.dart';
 import '../domain/notification_models.dart';
 import '../domain/notification_repository.dart';
+import 'unread_count_controller.dart';
 
 /// Gắn ở `core/di/data_overrides.dart`. `lib/` không có bản giả (BLOCKERS B-16).
 final notificationRepositoryProvider = Provider<NotificationRepository>(
@@ -121,6 +122,8 @@ class NotificationInboxController extends AsyncNotifier<NotificationInboxState> 
         final read = value.notification;
         // Đã đóng màn trong lúc chờ: controller đã bị huỷ, không đọc `state` nữa.
         if (!ref.mounted) return Ok(read);
+        // Chuông Trang chủ theo số của máy chủ ngay, không chờ gọi §2.4 (TASK-150 FR-T150-3).
+        ref.read(unreadCountControllerProvider.notifier).set(value.unreadCount);
         final current = state.value;
         if (current != null) {
           state = AsyncData(
@@ -141,8 +144,9 @@ class NotificationInboxController extends AsyncNotifier<NotificationInboxState> 
   Future<Result<void>> readAll() async {
     final result = await ref.read(notificationRepositoryProvider).readAll();
     switch (result) {
-      case Ok():
+      case Ok(:final value):
         if (!ref.mounted) return const Ok(null);
+        ref.read(unreadCountControllerProvider.notifier).set(value.unreadCount);
         final current = state.value;
         if (current != null) {
           final now = DateTime.now().toUtc();

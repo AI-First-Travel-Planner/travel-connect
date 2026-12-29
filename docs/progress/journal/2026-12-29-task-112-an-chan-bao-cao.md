@@ -11,3 +11,5 @@
 - Chạy cả bộ một lượt ở `cab43e17` (`flutter test --coverage`): 3342 ca xanh, 66 bỏ qua, 1 đỏ ở `test/app/sample_overrides_test.dart`; coverage toàn hệ 94,1%, tạo chuyến đi 96,5%, hồ sơ và xoá tài khoản 94,8%.
 - Ca đỏ do phiếu này: ca chặn người mẫu qua `setBlocked`, nay đi staging. Sửa cách dựng trạng thái, giữ giá trị mong đợi (`9ce545b1`, file ngoài §12); chạy lại file đó 8/8 xanh, chưa review lại.
 - Không chạy lại cả bộ: phiên điều phối chuyển lời Sang chốt 29/12 "tắt chạy full test đi, chỉ chạy khi build"; bản sửa rule 05 chưa commit.
+- Gộp `main` b2968c5e (đã có TASK-113 ở PR #222, TASK-150): xung đột ở `data_overrides.dart`, checklist, dashboard, giữ cả hai phía. Điểm 1 của review hết hiệu lực cho màn RD-10; gỡ `_communityMock` vì không cổng nào còn dùng.
+- Kiểm trên cây đã gộp: `flutter analyze` sạch; `flutter test test/core/shared/community test/app test/features/{people,post,shared_trip,explore,profile}` 600 ca xanh; `build.mjs --check` mã 0. Không chạy cả bộ (rule 05).

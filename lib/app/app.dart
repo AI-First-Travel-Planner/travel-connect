@@ -1,3 +1,4 @@
+import '../core/shared/notifications/state/unread_count_controller.dart';
 import '../core/shared/trip_list/domain/trip_manage.dart';
 import '../core/network/uuid_v7.dart';
 import '../core/models/models.dart';
@@ -163,7 +164,12 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
 
   void _finishIntro() => _go(_Stage.auth, onboarded: true);
 
-  void _signIn() => _go(_Stage.home, signedIn: true);
+  void _signIn() {
+    // Phản hồi đọc thông báo về lúc RD-05 đang đóng có thể đặt lại số của tài khoản cũ sau khi [_endSession] đã dọn
+    // (TASK-150 AC-T150-7). Lúc này chưa ai nghe provider nên dọn thêm không gọi thừa; Trang chủ dựng lên mới đọc.
+    ProviderScope.containerOf(context, listen: false).invalidate(unreadCountControllerProvider);
+    _go(_Stage.home, signedIn: true);
+  }
 
   /// Ghi tài khoản vừa đăng nhập để Cài đặt biết email, cách đăng nhập và đã
   /// xác minh hay chưa; `google` và `verified` lấy từ backend (`GET /account/me`).
@@ -383,6 +389,11 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     final container = ProviderScope.containerOf(context, listen: false)
       ..invalidate(profileDraftProvider)
       ..invalidate(communitySessionProvider);
+    // Số chưa đọc của tài khoản cũ (TASK-150 FR-T150-6), với mọi [keepData]: phiên hết hạn giữ dữ liệu nên `_wipe`
+    // không chạy. Chờ Trang chủ gỡ khỏi cây, không thì provider dựng lại ngay và gọi máy chủ khi phiên đã đóng.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) container.invalidate(unreadCountControllerProvider);
+    });
     container.read(planJobControllerProvider.notifier).endSession();
     if (_appState.running case final running?) _appState.endPlanning(running);
     setState(() {

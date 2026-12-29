@@ -85,8 +85,12 @@ class CopyTripController extends Notifier<bool> {
   @override
   bool build() => false;
 
-  /// Trả mã chuyến mới; `null` là bỏ qua vì lượt trước chưa xong.
-  Future<Result<String>?> submit({required String startDate, required int budgetVnd, int? travelerCount}) async {
+  /// Trả mã chuyến và `isNew` (`false` là đã chép từ trước, R-08.5); `null` là bỏ qua vì lượt trước chưa xong.
+  Future<Result<({String tripId, bool isNew})>?> submit({
+    required String startDate,
+    required int budgetVnd,
+    int? travelerCount,
+  }) async {
     if (state) return null;
     state = true;
     final result = await ref.read(sharedTripRepositoryProvider).copyTrip(
@@ -102,7 +106,7 @@ class CopyTripController extends Notifier<bool> {
       case Ok(:final value):
         // Tải lại để có `copiedTripId` và số lượt dùng mới.
         ref.invalidate(sharedTripProvider(sharedTripId));
-        return Ok(value.tripId);
+        return Ok(value);
       case Err(:final failure):
         return Err(failure);
     }

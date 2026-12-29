@@ -17,6 +17,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/auth/domain/auth_models.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
@@ -37,9 +38,11 @@ import 'package:travel_connect/features/profile/presentation/settings_screen.dar
 import 'package:travel_connect/features/profile/state/account_deletion.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/profile/state/travel_profile_controller.dart';
+import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
 import '../support/auth_mocks.dart';
+import '../support/fake_notification_repository.dart';
 
 const _a = 'a@example.com';
 const _b = 'b@example.com';
@@ -53,6 +56,7 @@ late LaunchStore _launch;
 late _Planner _planner;
 late _Itineraries _itineraries;
 late Future<Result<DateTime?>> Function() _delete;
+late FakeNotificationRepository _inbox;
 
 AuthAccount _account(String? email, {String? id}) => AuthAccount(
       id: id ?? 'acc-$email',
@@ -137,6 +141,7 @@ Future<void> _open(WidgetTester tester, {LaunchPersistence? persistence, Size? s
       itineraryRepositoryProvider.overrideWithValue(_itineraries),
       itinerarySaveRepositoryProvider.overrideWithValue(_itineraries),
       accountDeletionProvider.overrideWithValue(() => _delete()),
+      notificationRepositoryProvider.overrideWithValue(_inbox),
     ],
     retry: (_, _) => null,
     child: TravelConnectApp(
@@ -222,6 +227,7 @@ void main() {
     _planner = _Planner();
     _itineraries = _Itineraries();
     _delete = () => fail('không được gửi yêu cầu xoá tài khoản');
+    _inbox = FakeNotificationRepository();
     when(() => _repo.fetchLegal()).thenAnswer((_) async => const Ok(testLegal));
     when(() => _repo.fetchAccount()).thenAnswer((_) async => Ok(_account(_a)));
     _stubRefresh(() async => Ok(_account(_a)));
@@ -750,6 +756,81 @@ void main() {
       await jobs.start(tripId: '01900000-0000-7000-8000-0000000b0002', appJob: _planning(_state(tester)));
       await tester.pumpAndSettle();
       expect(find.text(_jobReady), findsOneWidget);
+    });
+  });
+
+  // TASK-150 · TC-T150-11, 11b: số chưa đọc của tài khoản cũ không sang phiên sau.
+  group('TC-T150-11 · số chưa đọc khi đổi phiên', () {
+    String? bell(WidgetTester tester) {
+      final badge = tester.widget<Badge>(
+        find.descendant(of: find.byTooltip(L10n.noticeTitle), matching: find.byType(Badge)),
+      );
+      return badge.isLabelVisible ? (badge.label as Text?)?.data : null;
+    }
+
+    testWidgets('A có 4, đăng xuất, đăng nhập B có 0: Trang chủ của B không có huy hiệu', (tester) async {
+      _inbox.unreadCount = 4;
+      await _open(tester);
+      expect(bell(tester), '4');
+
+      await _openSettings(tester);
+      await _signOut(tester);
+      _inbox.unreadCount = 0;
+      await _login(tester, _b);
+      await tester.pumpAndSettle();
+
+      expect(bell(tester), isNull);
+    });
+
+    testWidgets('A đọc hết ở RD-05, phiên hết hạn, phản hồi về lúc màn đang đóng: B không thấy số của A', (tester) async {
+      _inbox
+        ..items = [sampleNotification('n1')]
+        ..unreadCount = 4;
+      final late = Completer<Result<({int markedCount, int unreadCount})>>();
+      _inbox.onReadAll = () => late.future;
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      await tester.tap(find.byTooltip(L10n.noticeTitle));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(L10n.noticeReadAll));
+      await tester.pump();
+      expect(_inbox.readAllCalls, 1);
+
+      await _resume(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      // Đúng khe cần thử: phiên đã đóng, RD-05 còn chạy hiệu ứng đóng.
+      expect(_launch.signedIn, isFalse);
+      expect(find.byType(NotificationsScreen, skipOffstage: false), findsOneWidget);
+      late.complete(const Ok((markedCount: 1, unreadCount: 3)));
+      await tester.pumpAndSettle();
+
+      _inbox.unreadCount = 0;
+      final before = _inbox.unreadCountCalls;
+      await _login(tester, _b);
+      await tester.pumpAndSettle();
+
+      expect(_inbox.unreadCountCalls, before + 1);
+      expect(bell(tester), isNull);
+    });
+
+    testWidgets('A có 4, phiên hết hạn, đăng nhập lại A có 1: gọi lại số chưa đọc, chuông "1"', (tester) async {
+      _inbox.unreadCount = 4;
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      expect(bell(tester), '4');
+      final before = _inbox.unreadCountCalls;
+
+      await _resume(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.authSessionExpired), findsOneWidget);
+      _inbox.unreadCount = 1;
+      _stubRefresh(() async => Ok(_account(_a)));
+      await _login(tester, _a);
+      await tester.pumpAndSettle();
+
+      expect(_inbox.unreadCountCalls, greaterThan(before));
+      expect(bell(tester), '1');
     });
   });
 }
