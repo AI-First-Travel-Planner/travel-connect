@@ -76,8 +76,15 @@ class _BigMapScreenState extends State<BigMapScreen> {
             Positioned.fill(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  _view = constraints.biggest;
-                  // Lần đầu thì canh theo thành phố; đổi cỡ khung (xoay máy) thì giữ trong mép.
+                  final size = constraints.biggest;
+                  // Đổi cỡ khung (xoay máy) thì điểm đang ở giữa màn vẫn ở giữa.
+                  if (_origin != null && size != _view) {
+                    final at = (_view.center(Offset.zero) - _origin!) / _pixels(_zoom);
+                    _view = size;
+                    _origin = size.center(Offset.zero) - at * _pixels(_zoom);
+                  }
+                  _view = size;
+                  // Lần đầu thì canh theo thành phố.
                   final origin = _origin = _fit(_origin ?? _centred());
                   return GestureDetector(
                     onPanUpdate: (d) => setState(() => _origin = _fit(_origin! + d.delta)),

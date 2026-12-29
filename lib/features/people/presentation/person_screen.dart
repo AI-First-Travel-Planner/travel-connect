@@ -94,14 +94,16 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
         : StateView.empty(message: message, actionLabel: context.l10n.personBack, onAction: _back);
   }
 
+  /// Chuyến công khai còn thấy được, nguồn của bản đồ đã tới.
+  List<SharedTripPost> _visibleTrips(AsyncValue<List<FeedPost>> posts, CommunityInteractions interactions) => [
+        for (final p in personVisiblePosts(posts.value ?? const [], interactions))
+          if (p is SharedTripPost) p,
+      ];
+
   Widget _page(PersonProfile profile) {
     final interactions = ref.watch(communityInteractionsProvider);
     final posts = ref.watch(personPostsProvider(_id));
-    final trips = [
-      for (final p in personVisiblePosts(posts.value ?? const [], interactions))
-        if (p is SharedTripPost) p,
-    ];
-    final cities = personVisitedCities(trips);
+    final cities = personVisitedCities(_visibleTrips(posts, interactions));
     final together = ref.watch(personTogetherProvider(_id)).value ?? const <TogetherTrip>[];
     final blocked = interactions.isBlocked(_id, fallback: profile.isBlocked);
     final header = _Header(
@@ -138,7 +140,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
                 ),
               _actions(following),
               if (together.isNotEmpty) _TogetherCard(trips: together, onTap: () => _openTogether(together)),
-              if (cities.isNotEmpty) ..._map(profile.displayName, cities, [for (final p in trips) p.trip]),
+              if (cities.isNotEmpty) ..._map(profile.displayName, cities),
             ],
           ),
         ),
@@ -149,8 +151,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   }
 
   /// Bản đồ thành phố đã tới, cùng khung với Trang cá nhân (FR-T168-3).
-  List<Widget> _map(String name, List<VisitedCity> cities, List<SharedTripSummary> trips) {
-    void openCity(List<VisitedCity> group) => _openCity(group, trips);
+  List<Widget> _map(String name, List<VisitedCity> cities) {
     return [
       AppSection(title: context.l10n.personVisited(cities.length)),
       Padding(
@@ -164,12 +165,20 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
             ),
             child: VisitedMap(
               cities: cities,
-              onCity: openCity,
+              onCity: _openCity,
               onOpenBig: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => BigMapScreen(
-                  cities: cities,
-                  title: context.l10n.personMapTitle(name, cities.length),
-                  onCity: openCity,
+                // Bản đồ lớn là route riêng nên tự theo dõi: ẩn một bài là ghim và số đổi ngay (§6.2).
+                builder: (_) => Consumer(
+                  builder: (context, scope, _) {
+                    final live = personVisitedCities(
+                      _visibleTrips(scope.watch(personPostsProvider(_id)), scope.watch(communityInteractionsProvider)),
+                    );
+                    return BigMapScreen(
+                      cities: live,
+                      title: context.l10n.personMapTitle(name, live.length),
+                      onCity: _openCity,
+                    );
+                  },
                 ),
               )),
             ),
@@ -179,17 +188,21 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
     ];
   }
 
-  Future<void> _openCity(List<VisitedCity> group, List<SharedTripSummary> trips) => showAppSheet<void>(
-        context: context,
-        child: PersonCitySheet(
-          cities: group,
-          trips: trips,
-          onOpenTrip: (trip) {
-            Navigator.of(context).pop();
-            ref.read(communityNavigatorProvider).openSharedTrip(context, trip.id);
-          },
-        ),
-      );
+  Future<void> _openCity(List<VisitedCity> group) {
+    // Đọc lúc chạm: danh sách chuyến có thể đã đổi trong khi bản đồ lớn đang mở.
+    final trips = _visibleTrips(ref.read(personPostsProvider(_id)), ref.read(communityInteractionsProvider));
+    return showAppSheet<void>(
+      context: context,
+      child: PersonCitySheet(
+        cities: group,
+        trips: [for (final p in trips) p.trip],
+        onOpenTrip: (trip) {
+          Navigator.of(context).pop();
+          ref.read(communityNavigatorProvider).openSharedTrip(context, trip.id);
+        },
+      ),
+    );
+  }
 
   Widget _actions(bool following) {
     final l10n = context.l10n;
