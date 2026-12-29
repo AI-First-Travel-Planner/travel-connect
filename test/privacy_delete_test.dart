@@ -192,29 +192,43 @@ void main() {
   const notAllowed = 'Chưa bật được vị trí. Các phần khác vẫn dùng được.';
   const serviceOff = 'Định vị của máy đang tắt. Bật trong Cài đặt của máy rồi thử lại.';
 
-  for (final (access, opensSettings, notice) in [
-    (LocationAccess.granted, true, L10n.privacyLocationAllowed),
-    (LocationAccess.denied, true, notAllowed),
-    (LocationAccess.serviceDisabled, true, serviceOff),
-    (LocationAccess.deniedForever, true, null),
-    (LocationAccess.deniedForever, false, notAllowed),
+  const openSettings = 'Mở Cài đặt';
+
+  for (final (access, notice) in [
+    (LocationAccess.granted, L10n.privacyLocationAllowed),
+    (LocationAccess.denied, notAllowed),
+    (LocationAccess.serviceDisabled, serviceOff),
+    (LocationAccess.deniedForever, notAllowed),
   ]) {
-    _test('TC-T160-4: Cho phép vị trí → ${access.name}, mở Cài đặt được: $opensSettings', (tester, _, store) async {
-      final location = _location(tester)
-        ..requestAccess = access
-        ..opensAppSettings = opensSettings;
+    _test('TC-T160-4: Cho phép vị trí → ${access.name}', (tester, _, store) async {
+      final location = _location(tester)..requestAccess = access;
       await _tap(tester, find.text(L10n.privacyLocation));
       expect(location.requests, 0);
       await _tap(tester, find.text(L10n.privacyLocationAllow));
 
       final granted = access == LocationAccess.granted;
       expect(location.requests, 1);
-      expect(location.settingsOpened, access == LocationAccess.deniedForever ? 1 : 0);
+      expect(location.settingsOpened, 0);
       expect(find.text(L10n.privacyLocationAllow), findsNothing);
-      expect(find.byType(SnackBar), notice == null ? findsNothing : findsOneWidget);
-      if (notice != null) expect(find.text(notice), findsOneWidget);
+      expect(find.text(notice), findsOneWidget);
+      expect(find.text(openSettings), access == LocationAccess.deniedForever ? findsOneWidget : findsNothing);
       expect(find.text(granted ? L10n.privacyLocationWhileUsing : L10n.privacyLocationOff), findsOneWidget);
       expect(store.locationOn, granted);
+    });
+  }
+
+  // Type B, Sang chốt 29/12 (TASK-160 §11 A7): từ chối hẳn thì chỉ mở Cài đặt khi bấm nút trong snackbar.
+  for (final opens in [true, false]) {
+    _test('TC-T160-4: từ chối hẳn, bấm Mở Cài đặt, mở được: $opens', (tester, _, _) async {
+      final location = _location(tester)
+        ..requestAccess = LocationAccess.deniedForever
+        ..opensAppSettings = opens;
+      await _tap(tester, find.text(L10n.privacyLocation));
+      await _tap(tester, find.text(L10n.privacyLocationAllow));
+      await _tap(tester, find.text(openSettings));
+      expect(location.settingsOpened, 1);
+      expect(find.text(openSettings), findsNothing);
+      expect(find.text(notAllowed), opens ? findsNothing : findsOneWidget);
     });
   }
 
