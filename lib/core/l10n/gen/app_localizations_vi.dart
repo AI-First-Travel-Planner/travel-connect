@@ -2204,6 +2204,60 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get exploreMapLayerRecommended => 'Đề xuất';
+
+  @override
+  String get exploreMapLayerAttractions => 'Tham quan';
+
+  @override
+  String get exploreMapLayerDining => 'Ăn uống';
+
+  @override
+  String get exploreMapSearch => 'Tìm địa điểm';
+
+  @override
+  String get exploreMapExpand => 'Mở rộng';
+
+  @override
+  String get exploreMapCollapse => 'Thu gọn';
+
+  @override
+  String get exploreMapMorning => 'Sáng nay đi đâu?';
+
+  @override
+  String get exploreMapChipCoffee => 'Cà phê';
+
+  @override
+  String get exploreMapChipBreakfast => 'Ăn sáng';
+
+  @override
+  String exploreMapFeatured(String city) {
+    return 'Nổi bật quanh $city';
+  }
+
+  @override
+  String exploreMapAround(String layer, String city) {
+    return '$layer quanh $city';
+  }
+
+  @override
+  String exploreMapEmptyAttractions(String city) {
+    return 'Chưa có dữ liệu nơi tham quan ở $city';
+  }
+
+  @override
+  String exploreMapEmptyDining(String city) {
+    return 'Chưa có dữ liệu quán ăn ở $city';
+  }
+
+  @override
+  String get exploreMapEmptyBody =>
+      'Bạn vẫn có thể kể cho AI để được gợi ý nơi đi ở đây.';
+
+  @override
+  String get exploreMapAddressUnknown => 'Địa chỉ chưa xác định';
+
+  @override
   String get itineraryAskRearrange => 'Nhờ La Cà xếp lại';
 
   @override

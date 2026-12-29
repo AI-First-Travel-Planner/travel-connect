@@ -3748,6 +3748,96 @@ abstract class AppLocalizations {
   /// **'Bỏ lưu {name}'**
   String savedRemoveSemantics(String name);
 
+  /// RD-02 · Lớp (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất'**
+  String get exploreMapLayerRecommended;
+
+  /// RD-02 · Lớp và chip (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tham quan'**
+  String get exploreMapLayerAttractions;
+
+  /// RD-02 · Lớp (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn uống'**
+  String get exploreMapLayerDining;
+
+  /// RD-02 · Ô mở màn Tìm (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm địa điểm'**
+  String get exploreMapSearch;
+
+  /// RD-02 · Tay nắm tấm dưới (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở rộng'**
+  String get exploreMapExpand;
+
+  /// RD-02 · Tay nắm tấm dưới (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thu gọn'**
+  String get exploreMapCollapse;
+
+  /// RD-02 · Lớp Đề xuất (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Sáng nay đi đâu?'**
+  String get exploreMapMorning;
+
+  /// RD-02 · Lớp Đề xuất (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Cà phê'**
+  String get exploreMapChipCoffee;
+
+  /// RD-02 · Lớp Đề xuất (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ăn sáng'**
+  String get exploreMapChipBreakfast;
+
+  /// RD-02 · Lớp Đề xuất (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Nổi bật quanh {city}'**
+  String exploreMapFeatured(String city);
+
+  /// RD-02 · Tiêu đề lớp Tham quan, Ăn uống (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'{layer} quanh {city}'**
+  String exploreMapAround(String layer, String city);
+
+  /// RD-02 · RD-02l (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu nơi tham quan ở {city}'**
+  String exploreMapEmptyAttractions(String city);
+
+  /// RD-02 · RD-02l (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có dữ liệu quán ăn ở {city}'**
+  String exploreMapEmptyDining(String city);
+
+  /// RD-02 · RD-02l (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn vẫn có thể kể cho AI để được gợi ý nơi đi ở đây.'**
+  String get exploreMapEmptyBody;
+
+  /// RD-02 · Thẻ nơi (TASK-133).
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa chỉ chưa xác định'**
+  String get exploreMapAddressUnknown;
+
   /// RD-63 · Nút dưới hàng ngày, mở RD-28 theo chuyến.
   ///
   /// In vi, this message translates to:

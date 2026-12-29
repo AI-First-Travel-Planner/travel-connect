@@ -9,6 +9,7 @@ import '../features/assistant/presentation/assistant_screen.dart';
 import '../features/chat/presentation/chat_list_screen.dart';
 import '../features/chat/state/chat_list_controller.dart';
 import '../features/explore/presentation/explore_screen.dart';
+import '../features/explore_map/presentation/explore_map_screen.dart';
 import '../features/people/presentation/person_screen.dart';
 import '../features/place/presentation/place_detail_screen.dart';
 import '../features/post/presentation/post_screen.dart';
@@ -70,8 +71,7 @@ class AppCommunityNavigator implements CommunityNavigator {
       _push(context, PlaceDetailScreen(placeId: placeId, initialName: name));
 
   @override
-  Future<void> openExploreMap(BuildContext context) =>
-      _push(context, PlaceholderScreen(code: 'RD-02', title: context.l10n.exploreTitle));
+  Future<void> openExploreMap(BuildContext context) => _push(context, const ExploreMapScreen());
 
   @override
   Future<void> openSearch(BuildContext context) {
