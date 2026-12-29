@@ -112,6 +112,7 @@ Finder _inField(Finder field, String text) =>
 final _submit = find.widgetWithText(AppButton, 'Chép lịch này');
 final _budget = find.byKey(const Key('sharedTripBudgetField'));
 final _date = find.byKey(const Key('sharedTripDateField'));
+final _travelers = find.byKey(const Key('sharedTripTravelersField'));
 
 /// Nút mờ khi thiếu ô nhưng vẫn bấm được (MASTER §5).
 bool _dimmed(WidgetTester tester) {
@@ -358,6 +359,58 @@ void main() {
     expect(_inField(find.byKey(const Key('sharedTripTravelersField')), 'Số người từ 1 đến 20.'), findsOneWidget);
     // Còn một fieldError không khớp ô nào nên câu chung vẫn hiện.
     expect(find.text('Dữ liệu chưa hợp lệ.'), findsOneWidget);
+  });
+
+  testWidgets('FR-T113-5: máy chủ báo lỗi ô thì cuộn tới ô lỗi đầu tiên, trình đọc màn hình đọc câu đó', (tester) async {
+    final repo = _CopyFailsRepo(const ApiFailure(
+      code: 'TRIP_VALIDATION_FAILED',
+      messageVi: 'Dữ liệu chưa hợp lệ.',
+      fieldErrors: [
+        FieldError(field: 'travelerCount', code: 'TRIP_TRAVELER_COUNT_INVALID', messageVi: 'Số người từ 1 đến 20.'),
+        FieldError(field: 'startDate', code: 'TRIP_START_DATE_IN_PAST', messageVi: 'Ngày đi đã qua.'),
+      ],
+    ));
+    await pumpTrip(tester, repo, navigator, 't1', size: const Size(360, 300), textScale: 1.3);
+    await _openCopyForm(tester);
+    await tester.enterText(_budget, '3000000');
+    await tester.enterText(_travelers, '99');
+    await tester.pump();
+    await tester.ensureVisible(_submit);
+    await tester.pumpAndSettle();
+    // Đang ở cuối biểu mẫu, ô ngày bị cuộn khuất.
+    expect(_date.hitTestable(), findsNothing);
+    await tester.tap(_submit);
+    await tester.pumpAndSettle();
+
+    expect(_date.hitTestable(), findsOneWidget);
+    expect(_isLive(tester, 'Ngày đi đã qua.'), isTrue);
+    expect(_isLive(tester, 'Số người từ 1 đến 20.'), isFalse);
+  });
+
+  testWidgets('FR-T113-5: sửa ô nào thì bỏ câu lỗi máy chủ của ô đó, ô khác giữ nguyên', (tester) async {
+    final repo = _CopyFailsRepo(const ApiFailure(
+      code: 'TRIP_VALIDATION_FAILED',
+      messageVi: 'Dữ liệu chưa hợp lệ.',
+      fieldErrors: [
+        FieldError(field: 'budgetVnd', code: 'TRIP_BUDGET_TOO_LOW', messageVi: 'Ngân sách tối thiểu 100.000 đ'),
+        FieldError(field: 'travelerCount', code: 'TRIP_TRAVELER_COUNT_INVALID', messageVi: 'Số người từ 1 đến 20.'),
+      ],
+    ));
+    await pumpTrip(tester, repo, navigator, 't1');
+    await _openCopyForm(tester);
+    await tester.enterText(_budget, '5000');
+    await tester.enterText(_travelers, '99');
+    await tester.pump();
+    await tapVisible(tester, _submit);
+
+    await tester.enterText(_budget, '3000000');
+    await tester.pumpAndSettle();
+    expect(find.text('Ngân sách tối thiểu 100.000 đ'), findsNothing);
+    expect(find.text('Số người từ 1 đến 20.'), findsOneWidget);
+
+    await tester.enterText(_travelers, '2');
+    await tester.pumpAndSettle();
+    expect(find.text('Số người từ 1 đến 20.'), findsNothing);
   });
 
   testWidgets('lỗi không có fieldErrors (vd chép chuyến của mình) thì câu messageVi hiện ở câu chung', (tester) async {
