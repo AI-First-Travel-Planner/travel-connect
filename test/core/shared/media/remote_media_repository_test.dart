@@ -187,7 +187,7 @@ void main() {
       expect(names, isNot(contains(header)));
     }
     final body = rig.store.bodies.single;
-    final parts = RegExp(r'name="([^"]+)"').allMatches(body).map((m) => m[1]).toList();
+    final parts = RegExp(r'[ ;]name="([^"]+)"').allMatches(body).map((m) => m[1]).toList();
     expect(parts, [..._fields.keys, 'file']);
     for (final MapEntry(:key, :value) in _fields.entries) {
       expect(body, contains('name="$key"\r\n\r\n$value\r\n'));

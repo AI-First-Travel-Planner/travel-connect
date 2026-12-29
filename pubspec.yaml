@@ -64,9 +64,19 @@ dependencies:
   firebase_messaging: 17.2.0
   # Giữ deviceId của máy (TASK-153). Chỉ import ở lib/core/security/secure_key_value_store.dart. Ghim bản cụ thể, không dùng ^.
   flutter_secure_storage: 11.2.0
+  # Chọn, chụp ảnh (TASK-151, ADR-AP-03). Chỉ import ở lib/core/media/image_source_client.dart. Ghim bản cụ thể, không dùng ^.
+  image_picker: 1.2.4
+  # Hai gói thành phần của image_picker, khai thẳng để bật Photo Picker trên Android 15 trở xuống (cùng seam).
+  image_picker_android: 0.8.13+26
+  image_picker_platform_interface: 2.11.2
+  # Mã hoá lại thành JPEG, bỏ EXIF và GPS (TASK-151, ADR-AP-03). Chỉ import ở lib/core/media/image_sanitizer.dart. Ghim bản cụ thể, không dùng ^.
+  flutter_image_compress: 2.5.2
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  # Chạy tay trên máy thật (TASK-151, integration_test/media_upload_test.dart).
+  integration_test:
     sdk: flutter
 
   # The "flutter_lints" package below contains a set of recommended lints to

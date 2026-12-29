@@ -40,4 +40,5 @@
 
 ## Dependency
 - Danh sách duyệt, pin, license: `docs/tech-stack-deps.md`. Package ngoài danh sách: không thêm (hard rule #5).
-- Hạng mục cần package/kiến trúc mới (WebSocket, kho mã hoá, PDF/Word/video, camera, vị trí): chờ ADR-AP, xem cuối file đó.
+- Chọn ảnh, chụp qua ứng dụng máy ảnh: `image_picker` + `flutter_image_compress` (ADR-AP-03, TASK-151), chỉ qua `lib/core/media/`; tải lên bằng `mediaUploadControllerProvider`.
+- Hạng mục cần package/kiến trúc mới (WebSocket, kho mã hoá, Word/video, camera trong app): chờ ADR-AP, xem cuối file đó.

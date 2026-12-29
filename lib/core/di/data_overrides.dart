@@ -61,6 +61,8 @@ import '../../features/trip_create/state/trip_submit_controller.dart';
 import '../firebase/firebase_push_client.dart';
 import '../location/geolocator_location_service.dart';
 import '../location/location_service.dart';
+import '../media/image_sanitizer.dart';
+import '../media/image_source_client.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
@@ -80,6 +82,10 @@ import '../shared/community/data/safety_api.dart';
 import '../shared/community/data/remote_shared_trip_repository.dart';
 import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
+import '../shared/media/data/direct_uploader.dart';
+import '../shared/media/data/media_api.dart';
+import '../shared/media/data/remote_media_repository.dart';
+import '../shared/media/state/media_upload_controller.dart';
 import '../shared/notifications/data/notification_api.dart';
 import '../shared/notifications/data/remote_notification_repository.dart';
 import '../shared/notifications/state/notification_inbox_controller.dart';
@@ -336,6 +342,17 @@ final _savedOverride = savedRepositoryProvider.overrideWith((ref) {
 /// Vị trí lúc dùng app ở mọi bản (TASK-160, ADR-AP-04).
 final _locationOverride = locationServiceProvider.overrideWith(GeolocatorLocationService.new);
 
+/// Chọn, làm sạch và tải ảnh ở mọi bản (TASK-151, media-api v0.1.1, ADR-AP-03). Chưa màn nào dùng.
+final _mediaOverrides = <Override>[
+  imageSourceClientProvider.overrideWith((ref) => DeviceImageSourceClient()),
+  imageSanitizerProvider.overrideWithValue(const DeviceImageSanitizer()),
+  mediaRepositoryProvider.overrideWith((ref) {
+    final uploader = DirectUploader();
+    ref.onDispose(uploader.close);
+    return RemoteMediaRepository(api: MediaApi(ref.watch(apiClientProvider)), uploader: uploader);
+  }),
+];
+
 /// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
 /// đổi một domain sang backend là sửa một dòng ở đây.
 ///
@@ -370,6 +387,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       ..._communityOverrides,
       _savedOverride,
       _locationOverride,
+      ..._mediaOverrides,
       ..._pushOverrides,
       ..._authOverrides(identity),
     ];
@@ -406,6 +424,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       ..._communityOverrides,
       _savedOverride,
       _locationOverride,
+      ..._mediaOverrides,
       ..._pushOverrides,
       ..._authOverrides(identity),
     ];
