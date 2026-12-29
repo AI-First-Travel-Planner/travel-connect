@@ -160,15 +160,24 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
       queue: true);
 
   /// Chặn thì bỏ theo dõi luôn; bỏ chặn không tự theo dõi lại (AC-KP-69.2).
-  Future<Failure?> setBlocked(String accountId, bool blocked) async {
-    final failure = await _flag('block:$accountId', () => state.blocked, (m) => state.copyWith(blocked: m), accountId,
-        blocked, () => ref.read(safetyRepositoryProvider).setBlocked(accountId, blocked),
-        confirmed: (s) => _hideConfirmed(blocked
-            ? s.copyWith(follows: _with(s.follows, accountId, false), followRevision: s.followRevision + 1)
-            : s),
-        queue: true);
-    return failure;
-  }
+  Future<Failure?> setBlocked(String accountId, bool blocked) => _flag(
+      'block:$accountId',
+      () => state.blocked,
+      (m) => state.copyWith(blocked: m),
+      accountId,
+      blocked,
+      () => ref.read(safetyRepositoryProvider).setBlocked(accountId, blocked),
+      confirmed: (s) => _blockConfirmed(s, accountId, blocked),
+      queue: true);
+
+  /// Người đã chặn (RD-47) vừa ghi xong lên máy chủ: phiên theo cùng, không gửi lại.
+  void acceptBlocked(String accountId, bool blocked) => state =
+      _blockConfirmed(state.copyWith(blocked: _with(state.blocked, accountId, blocked)), accountId, blocked);
+
+  static CommunityInteractions _blockConfirmed(CommunityInteractions s, String accountId, bool blocked) =>
+      _hideConfirmed(blocked
+          ? s.copyWith(follows: _with(s.follows, accountId, false), followRevision: s.followRevision + 1)
+          : s);
 
   static CommunityInteractions _hideConfirmed(CommunityInteractions s) => s.copyWith(hideRevision: s.hideRevision + 1);
 
