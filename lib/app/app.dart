@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../core/shared/notifications/state/unread_count_controller.dart';
 import '../core/shared/trip_list/domain/trip_manage.dart';
 import '../core/network/uuid_v7.dart';
@@ -24,6 +26,9 @@ import 'package:travel_connect/features/auth/domain/auth_repository.dart';
 import '../core/result/failure.dart';
 import '../core/result/result.dart';
 import '../core/shared/community/state/community_providers.dart';
+import '../core/shared/notifications/state/notification_inbox_controller.dart';
+import '../core/shared/push_device/state/push_open_controller.dart';
+import '../core/shared/push_device/state/push_registration_controller.dart';
 import '../core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/auth/presentation/auth_legal_documents.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
@@ -32,6 +37,7 @@ import 'package:travel_connect/features/auth/presentation/verify_email_screen.da
 import 'package:travel_connect/features/itinerary/state/add_to_itinerary_controller.dart';
 import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
+import 'package:travel_connect/features/notifications/presentation/notifications_screen.dart';
 import 'package:travel_connect/features/onboarding/presentation/intro_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 import 'package:travel_connect/features/trips/state/trip_deletion_controller.dart';
@@ -84,6 +90,37 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     if (value == _stageValue) return;
     _stageValue = value;
     widget.debugHooks?.onRootScreenChanged();
+    _syncPushOpen();
+  }
+
+  /// Bấm thông báo đẩy chỉ mở hộp khi đang ở màn chính và không đóng phiên (TASK-154 FR-T154-3).
+  PushOpenController get _pushOpen =>
+      ProviderScope.containerOf(context, listen: false).read(pushOpenControllerProvider);
+
+  /// RD-05 do lần bấm mở, để lần bấm sau không chồng thêm.
+  Route<void>? _inboxRoute;
+
+  void _syncPushOpen() {
+    if (_stage == _Stage.loading) return;
+    if (_stage != _Stage.home || _ending) return _pushOpen.close();
+    // Đợi màn chính dựng xong mới có chỗ đẩy RD-05 lên.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _stage == _Stage.home && !_ending) _pushOpen.enterHome();
+    });
+  }
+
+  void _openInbox() {
+    // Đã có RD-05 trong ngăn xếp (kể cả mở từ chuông) thì nó giữ danh sách cũ: bắt tải lại (TASK-154 §6).
+    ProviderScope.containerOf(context, listen: false).invalidate(notificationInboxControllerProvider);
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null || _inboxRoute?.isCurrent == true) return;
+    final route = MaterialPageRoute<void>(builder: (_) => const NotificationsScreen());
+    _inboxRoute = route;
+    navigator.push(route).then((_) {
+      // Trang chủ chỉ hỏi lại số chưa đọc khi RD-05 mở từ chuông (TASK-150 AC-T150-3). Phiên đang đóng thì thôi.
+      if (!mounted || _stage != _Stage.home || _ending) return;
+      ProviderScope.containerOf(context, listen: false).read(unreadCountControllerProvider.notifier).refresh();
+    });
   }
 
 
@@ -108,12 +145,21 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Gắn trước `_prepare`: màn đầu tiên quyết định lần bấm lúc khởi động được mở hay bỏ.
+    _pushOpen.bind(_openInbox);
     _prepare();
   }
 
+  /// Đăng ký máy nhận đẩy theo vòng đời phiên (TASK-153).
+  PushRegistrationController get _pushRegistration =>
+      ProviderScope.containerOf(context, listen: false).read(pushRegistrationControllerProvider.notifier);
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _stage == _Stage.home) _refresh();
+    if (state == AppLifecycleState.resumed && _stage == _Stage.home) {
+      _refresh();
+      unawaited(_pushRegistration.onResume());
+    }
   }
 
   Future<void> _prepare() async {
@@ -218,6 +264,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
           return;
         }
         _useAccount(account);
+        // Lần đọc được đầu tiên của phiên: máy này nhận đẩy của tài khoản này (FR-T153-2a).
+        if (previous == null) unawaited(_pushRegistration.activate());
       case Err(:final failure):
         // Mất mạng, lỗi máy chủ: giữ account cũ, không báo gì.
         _endSessionOn(failure, read);
@@ -303,17 +351,21 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   }
 
   /// Phiên sắp đóng: bỏ kết quả của các yêu cầu đang bay, kể cả `401`, và không gửi thêm.
-  void _beginEnding() => setState(() {
-        _ending = true;
-        _session++;
-        _refreshing = false;
-        _resending = false;
-        _refreshAfterConflict = false;
-      });
+  void _beginEnding() {
+    setState(() {
+      _ending = true;
+      _session++;
+      _refreshing = false;
+      _resending = false;
+      _refreshAfterConflict = false;
+    });
+    _syncPushOpen();
+  }
 
   /// Phiên vẫn còn: chạy lại như thường. Làm mới token vì máy chủ có thể đã thu hồi token cũ.
   void _cancelEnding() {
     setState(() => _ending = false);
+    _syncPushOpen();
     _refresh();
   }
 
@@ -322,10 +374,15 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     // Phiên đang đóng vì lý do khác: lần đó sẽ đưa về màn đăng nhập.
     if (_ending) return true;
     _beginEnding();
+    // Gỡ máy trước khi phiên đóng: sau đó không còn token để gọi `DELETE` (notification-api §2.5).
+    await _pushRegistration.unregister();
+    if (!mounted) return true;
     final result = await widget.authRepository.signOut();
     if (!mounted) return true;
     if (result is Err) {
       _cancelEnding();
+      // Token vừa bị xoá: đăng ký lại ngay, không đợi lần mở app sau.
+      unawaited(_pushRegistration.activate());
       return false;
     }
     _endSession(expired: false);
@@ -333,7 +390,10 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   }
 
   /// Phiên đã đóng ở nơi khác (xoá tài khoản): chỉ còn dọn trên máy.
-  void _endClosedSession() => _endSession(expired: false);
+  void _endClosedSession() {
+    unawaited(_pushRegistration.clearToken());
+    _endSession(expired: false);
+  }
 
   Future<Result<DateTime?>> _guardSessionEnd(Future<Result<DateTime?>> Function() run) async {
     if (_ending) return const Err(UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED'));
@@ -354,6 +414,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   Future<void> _closeSession({required bool expired, bool keepData = true}) async {
     if (_ending) return;
     _beginEnding();
+    unawaited(_pushRegistration.clearToken());
     // Đóng lỗi thì vẫn về đăng nhập: lần đăng nhập sau thay phiên cũ.
     await widget.authRepository.closeLocalSession();
     if (mounted) _endSession(expired: expired, keepData: keepData);
