@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../core/shared/trip_list/domain/trip_manage.dart';
 import '../core/network/uuid_v7.dart';
 import '../core/models/models.dart';
@@ -23,6 +25,7 @@ import 'package:travel_connect/features/auth/domain/auth_repository.dart';
 import '../core/result/failure.dart';
 import '../core/result/result.dart';
 import '../core/shared/community/state/community_providers.dart';
+import '../core/shared/push_device/state/push_registration_controller.dart';
 import '../core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/auth/presentation/auth_legal_documents.dart';
 import 'package:travel_connect/features/auth/presentation/auth_screen.dart';
@@ -110,9 +113,16 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     _prepare();
   }
 
+  /// Đăng ký máy nhận đẩy theo vòng đời phiên (TASK-153).
+  PushRegistrationController get _pushRegistration =>
+      ProviderScope.containerOf(context, listen: false).read(pushRegistrationControllerProvider.notifier);
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _stage == _Stage.home) _refresh();
+    if (state == AppLifecycleState.resumed && _stage == _Stage.home) {
+      _refresh();
+      unawaited(_pushRegistration.onResume());
+    }
   }
 
   Future<void> _prepare() async {
@@ -212,6 +222,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
           return;
         }
         _useAccount(account);
+        // Lần đọc được đầu tiên của phiên: máy này nhận đẩy của tài khoản này (FR-T153-2a).
+        if (previous == null) unawaited(_pushRegistration.activate());
       case Err(:final failure):
         // Mất mạng, lỗi máy chủ: giữ account cũ, không báo gì.
         _endSessionOn(failure, read);
@@ -316,10 +328,15 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     // Phiên đang đóng vì lý do khác: lần đó sẽ đưa về màn đăng nhập.
     if (_ending) return true;
     _beginEnding();
+    // Gỡ máy trước khi phiên đóng: sau đó không còn token để gọi `DELETE` (notification-api §2.5).
+    await _pushRegistration.unregister();
+    if (!mounted) return true;
     final result = await widget.authRepository.signOut();
     if (!mounted) return true;
     if (result is Err) {
       _cancelEnding();
+      // Token vừa bị xoá: đăng ký lại ngay, không đợi lần mở app sau.
+      unawaited(_pushRegistration.activate());
       return false;
     }
     _endSession(expired: false);
@@ -327,7 +344,10 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   }
 
   /// Phiên đã đóng ở nơi khác (xoá tài khoản): chỉ còn dọn trên máy.
-  void _endClosedSession() => _endSession(expired: false);
+  void _endClosedSession() {
+    unawaited(_pushRegistration.clearToken());
+    _endSession(expired: false);
+  }
 
   Future<Result<DateTime?>> _guardSessionEnd(Future<Result<DateTime?>> Function() run) async {
     if (_ending) return const Err(UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED'));
@@ -348,6 +368,7 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
   Future<void> _closeSession({required bool expired, bool keepData = true}) async {
     if (_ending) return;
     _beginEnding();
+    unawaited(_pushRegistration.clearToken());
     // Đóng lỗi thì vẫn về đăng nhập: lần đăng nhập sau thay phiên cũ.
     await widget.authRepository.closeLocalSession();
     if (mounted) _endSession(expired: expired, keepData: keepData);

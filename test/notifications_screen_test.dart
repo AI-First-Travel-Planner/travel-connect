@@ -410,7 +410,7 @@ void main() {
           home: const NotificationsScreen(),
         ),
       ),
-    )));
+    ), _Push()));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byType(AppButton).first).height, greaterThanOrEqualTo(48));
@@ -445,7 +445,7 @@ void main() {
             home: const NotificationsScreen(),
           ),
         ),
-      )));
+      ), _Push()));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'Thông báo ở $size');
       await tester.ensureVisible(find.text(L10n.noticeTabInvites));
@@ -474,7 +474,7 @@ void main() {
       expect(find.text('Hai người cùng sửa'), findsNothing);
       expect(find.text(L10n.noticeFeedRequest('Đà Nẵng 3 ngày')), findsNothing);
       expect(state.unreadNotices, 1);
-      await tester.pumpWidget(withFakeProfile(_Host(store: LaunchStore(notificationsOn: true), state: state, home: const HomeScreen())));
+      await tester.pumpWidget(withFakeProfile(_Host(store: LaunchStore(notificationsOn: true), state: state, home: const HomeScreen(), push: _Push())));
       await tester.pumpAndSettle();
       expect((tester.widget<Badge>(find.byType(Badge).first).label! as Text).data, '1');
     }, state: AppState(seedNotices: true, uncontractedNotices: false));
@@ -496,7 +496,7 @@ void main() {
       trip.days.add(PlanDay(date: today, stops: [
         Stop(id: 1, name: 'Cầu Rồng', time: minutes + 60, length: 30, kind: StopKind.spot, address: 'Bạch Đằng'),
       ]));
-      await tester.pumpWidget(_Host(store: LaunchStore(notificationsOn: true), state: state));
+      await tester.pumpWidget(_Host(store: LaunchStore(notificationsOn: true), state: state, push: _Push()));
       await tester.pumpAndSettle();
       expect(find.text('Cầu Rồng'), findsOneWidget);
       expect(find.text(L10n.noticeEmpty), findsNothing);
@@ -517,7 +517,7 @@ void main() {
   });
 
   _test('chuông Trang chủ hiện số chưa đọc, mở màn Thông báo', (tester, state, _) async {
-    await tester.pumpWidget(withFakeProfile(_Host(store: LaunchStore(notificationsOn: true), state: state, home: const HomeScreen())));
+    await tester.pumpWidget(withFakeProfile(_Host(store: LaunchStore(notificationsOn: true), state: state, home: const HomeScreen(), push: _Push())));
     await tester.pumpAndSettle();
     final badge = tester.widget<Badge>(find.byType(Badge).first);
     expect(badge.isLabelVisible, isTrue);

@@ -58,11 +58,16 @@ import '../../features/trip_create/data/trip_edit_api.dart';
 import '../../features/trip_create/state/destination_order_controller.dart';
 import '../../features/trip_create/state/trip_edit_controller.dart';
 import '../../features/trip_create/state/trip_submit_controller.dart';
+import '../firebase/firebase_push_client.dart';
 import '../location/geolocator_location_service.dart';
 import '../location/location_service.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
+import '../security/secure_key_value_store.dart';
+import '../shared/push_device/data/push_device_api.dart';
+import '../shared/push_device/data/remote_push_device_repository.dart';
+import '../shared/push_device/state/push_registration_controller.dart';
 import '../shared/community/data/comment_api.dart';
 import '../shared/community/data/feed_api.dart';
 import '../shared/community/data/mock_community_repository.dart';
@@ -111,6 +116,15 @@ final fixtureLoaderProvider = Provider<FixtureLoader>(
 final apiClientProvider = Provider<ApiClient>(
   (ref) => throw UnimplementedError('apiClientProvider chưa được override'),
 );
+
+/// Đăng ký máy nhận đẩy ở mọi bản (TASK-153, notification-api v0.1 §2.5, ADR-E12).
+final _pushOverrides = <Override>[
+  pushClientProvider.overrideWith((ref) => FirebasePushClient()),
+  secureKeyValueStoreProvider.overrideWithValue(const DeviceSecureKeyValueStore()),
+  pushDeviceRepositoryProvider.overrideWith(
+    (ref) => RemotePushDeviceRepository(api: PushDeviceApi(ref.watch(apiClientProvider))),
+  ),
+];
 
 /// ApiClient dùng chung cho cả hai bản: domain đã nối backend gọi qua đây dù domain khác còn giả.
 final _apiClientOverride = apiClientProvider.overrideWith((ref) {
@@ -351,6 +365,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       ..._communityOverrides,
       _savedOverride,
       _locationOverride,
+      ..._pushOverrides,
       ..._authOverrides(identity),
     ];
 
@@ -386,6 +401,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       ..._communityOverrides,
       _savedOverride,
       _locationOverride,
+      ..._pushOverrides,
       ..._authOverrides(identity),
     ];
 
