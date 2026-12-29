@@ -39,3 +39,6 @@ Ghi nhận: Sang chốt "merge #210, TASK-133 tạm dùng khung biểu tượng"
 - Review lần hai (`826993af`): APPROVE phần mã.
 - Để TASK-134: thẻ bấm được ở đầu tấm dưới phải nằm ngoài dải 20dp mà tay nắm nhận chạm (`explore_map_sheet.dart`, `_contentTop`).
 - Chưa kiểm: gọi staging có token; máy thật với Vietmap, nhất là kéo và phóng hai ngón từ trên ghim (SP-31).
+- Gộp `origin/main` (`b823c846`) và ghim travel-spec `6839f51` ở `cb60cd11`: năm xung đột đều là hai bên cùng thêm dòng, giữ cả hai. Dòng J21 trên `main` bị một lần gộp khác trả về bản cũ, đã lấy lại.
+- Kiểm tại `cb60cd11`: `flutter analyze` sạch; `flutter test test/features/explore_map test/core/map test/features/map test/features/explore test/app/sample_overrides_test.dart` 274 ca đạt; ca staging không token đạt, ca có token bỏ qua; `build.mjs --check` thoát mã 0; build dev debug và `check-android.sh devDebug` đạt.
+- TASK-138 đã vào `main` nên RD-06 có chỗ ghi công ảnh: bật ảnh bìa ở thẻ RD-02 là việc riêng, chờ Sang chốt làm lúc nào.
