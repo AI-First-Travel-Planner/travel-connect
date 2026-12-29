@@ -34,3 +34,8 @@ Ghi nhận: Sang chốt "merge #210, TASK-133 tạm dùng khung biểu tượng"
 - Nhánh `app/feat/task-133`. `test(TASK-133)` đỏ trước (`fbc78424`: chưa có `features/explore_map`, `MapPin.icon`).
 - Seam bản đồ: ghim có biểu tượng và tên, ẩn tên đè nhau, chạm chọn ghim gần nhất, ghim cuối nảy trong 300 ms. Ghim đánh số của RD-56 giữ nguyên.
 - Mục đầu danh mục điểm đến là thành phố mở sẵn; đổi thành phố ở TASK-134.
+- Kiểm tại `0a3327a1`: `flutter analyze` sạch; 3.023 test đạt, 63 ca staging bỏ qua (không token); độ phủ 93,7%; build dev debug và `check-android.sh devDebug` đạt.
+- Review lần một (`0a3327a1`): REQUEST CHANGES. Ghim chặn kéo bản đồ, test khung xương kiểm sai chỗ, ghim hiện ở chỗ cũ, tên thành phố bị cắt, thiếu test canh khung, J21 cũ. Đã sửa ở `826993af`.
+- Review lần hai (`826993af`): APPROVE phần mã.
+- Để TASK-134: thẻ bấm được ở đầu tấm dưới phải nằm ngoài dải 20dp mà tay nắm nhận chạm (`explore_map_sheet.dart`, `_contentTop`).
+- Chưa kiểm: gọi staging có token; máy thật với Vietmap, nhất là kéo và phóng hai ngón từ trên ghim (SP-31).
