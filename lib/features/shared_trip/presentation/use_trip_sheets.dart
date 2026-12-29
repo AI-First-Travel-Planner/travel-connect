@@ -239,14 +239,18 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
   final _travelers = TextEditingController();
   final _dateField = GlobalKey();
   final _budgetField = GlobalKey();
+  final _travelersField = GlobalKey();
   DateTime? _start;
   String? _error;
 
-  /// Ô trong biểu mẫu mà `fieldErrors` của máy chủ có thể gắn vào (TASK-113 FR-T113-5).
-  static const _copyFields = {'startDate', 'budgetVnd', 'travelerCount'};
+  /// Ô trong biểu mẫu mà `fieldErrors` của máy chủ có thể gắn vào (TASK-113 FR-T113-5), theo thứ tự trên màn.
+  late final _copyFields = {'startDate': _dateField, 'budgetVnd': _budgetField, 'travelerCount': _travelersField};
 
   /// Câu lỗi máy chủ trả cho từng ô, khoá là tên ô.
   Map<String, String> _fieldErrors = const {};
+
+  /// Ô đầu tiên trên màn đang có lỗi máy chủ; `null` là không có.
+  String? get _firstFieldError => _copyFields.keys.where(_fieldErrors.containsKey).firstOrNull;
 
   /// Đã bấm chép khi còn thiếu ô; từ đó báo lỗi dưới từng ô còn thiếu.
   bool _showMissing = false;
@@ -282,8 +286,19 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
       lastDate: _lastDate(today),
       helpText: context.l10n.sharedTripStartDate,
     );
-    if (picked != null && mounted) setState(() => _start = picked);
+    if (picked == null || !mounted) return;
+    setState(() => _start = picked);
+    _clearFieldError('startDate');
   }
+
+  /// Người dùng sửa ô nào thì câu lỗi máy chủ của ô đó hết đúng.
+  void _clearFieldError(String field) => setState(() => _fieldErrors = {..._fieldErrors}..remove(field));
+
+  /// Chờ câu lỗi dựng xong rồi mới cuộn.
+  void _scrollTo(GlobalKey field) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = field.currentContext;
+        if (target != null) Scrollable.ensureVisible(target, duration: AppMotion.base);
+      });
 
   Future<void> _submit() async {
     final start = _start;
@@ -294,12 +309,7 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
         _fieldErrors = const {};
         _showMissing = true;
       });
-      final missing = start == null ? _dateField : _budgetField;
-      // Chờ câu lỗi dựng xong rồi mới cuộn.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final target = missing.currentContext;
-        if (target != null) Scrollable.ensureVisible(target, duration: AppMotion.base);
-      });
+      _scrollTo(start == null ? _dateField : _budgetField);
       return;
     }
     setState(() {
@@ -325,13 +335,15 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
     final errors = failure is ApiFailure ? failure.fieldErrors : const <FieldError>[];
     final onFields = <String, String>{};
     for (final e in errors) {
-      if (_copyFields.contains(e.field)) onFields.putIfAbsent(e.field, () => e.messageVi);
+      if (_copyFields.containsKey(e.field)) onFields.putIfAbsent(e.field, () => e.messageVi);
     }
-    final allAttached = errors.isNotEmpty && errors.every((e) => _copyFields.contains(e.field));
+    final allAttached = errors.isNotEmpty && errors.every((e) => _copyFields.containsKey(e.field));
     setState(() {
       _fieldErrors = onFields;
       _error = allAttached ? null : communityFailureText(context, failure);
     });
+    final first = _copyFields[_firstFieldError];
+    if (first != null) _scrollTo(first);
   }
 
   @override
@@ -340,6 +352,7 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
     final busy = ref.watch(copyTripControllerProvider(widget.trip.id));
     final start = _start;
     final budget = digitsValue(_budget.text);
+    final firstFieldError = _firstFieldError;
     // Đang chép thì giữ tấm lại để còn nhận kết quả.
     return PopScope(
       canPop: !busy,
@@ -357,10 +370,10 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
                 onClose: busy ? null : () => Navigator.pop(context),
               ),
               const SizedBox(height: AppSpace.s4),
-              // Trình đọc màn hình tự đọc lỗi của ô thiếu đầu tiên.
+              // Trình đọc màn hình tự đọc lỗi của ô thiếu, hoặc ô máy chủ báo lỗi, đầu tiên.
               Semantics(
                 container: true,
-                liveRegion: _showMissing && start == null,
+                liveRegion: (_showMissing && start == null) || firstFieldError == 'startDate',
                 child: AppField(
                   key: _dateField,
                   label: l10n.sharedTripStartDate,
@@ -386,7 +399,7 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
               const SizedBox(height: AppSpace.s3),
               Semantics(
                 container: true,
-                liveRegion: _showMissing && start != null && budget == null,
+                liveRegion: (_showMissing && start != null && budget == null) || firstFieldError == 'budgetVnd',
                 child: NumberInput(
                   key: _budgetField,
                   label: l10n.sharedTripBudget,
@@ -394,16 +407,22 @@ class _CopyTripSheetState extends ConsumerState<_CopyTripSheet> {
                   fieldKey: const Key('sharedTripBudgetField'),
                   controller: _budget,
                   money: true,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => _clearFieldError('budgetVnd'),
                 ),
               ),
               const SizedBox(height: AppSpace.s3),
-              NumberInput(
-                label: l10n.sharedTripTravelers,
-                fieldKey: const Key('sharedTripTravelersField'),
-                controller: _travelers,
-                hint: l10n.sharedTripOptional,
-                error: _fieldErrors['travelerCount'],
+              Semantics(
+                container: true,
+                liveRegion: firstFieldError == 'travelerCount',
+                child: NumberInput(
+                  key: _travelersField,
+                  label: l10n.sharedTripTravelers,
+                  fieldKey: const Key('sharedTripTravelersField'),
+                  controller: _travelers,
+                  hint: l10n.sharedTripOptional,
+                  error: _fieldErrors['travelerCount'],
+                  onChanged: (_) => _clearFieldError('travelerCount'),
+                ),
               ),
               if (_error != null) ...[
                 const SizedBox(height: AppSpace.s3),
