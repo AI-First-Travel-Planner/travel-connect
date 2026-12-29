@@ -116,7 +116,11 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     if (navigator == null || _inboxRoute?.isCurrent == true) return;
     final route = MaterialPageRoute<void>(builder: (_) => const NotificationsScreen());
     _inboxRoute = route;
-    navigator.push(route);
+    navigator.push(route).then((_) {
+      // Trang chủ chỉ hỏi lại số chưa đọc khi RD-05 mở từ chuông (TASK-150 AC-T150-3). Phiên đang đóng thì thôi.
+      if (!mounted || _stage != _Stage.home || _ending) return;
+      ProviderScope.containerOf(context, listen: false).read(unreadCountControllerProvider.notifier).refresh();
+    });
   }
 
 

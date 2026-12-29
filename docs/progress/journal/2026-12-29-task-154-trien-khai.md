@@ -6,3 +6,4 @@
 - Test (sau cả bản sửa TASK-153): `test/core/shared/{push_device,community}`, `test/core/{di,l10n,debug_log}`, `test/android`, `test/app`, `test/features/{notifications,share,auth,trips,trip_create}`, `test/notifications_screen_test.dart` và 10 file test gốc dựng app; không còn ca đỏ.
 - `flutter analyze`: sạch · `flutter build apk --flavor dev --debug` (thêm `--android-project-arg kotlin.incremental=false`): đạt · `check-android.sh devDebug`, `dashboard --check`: thoát 0.
 - Chưa làm: TC-T154-8 (máy thật Android 13+, bấm thông báo từ staging).
+- Sau khi gộp TASK-150: review CHANGES REQUESTED — bấm thông báo rồi quay lại, chuông giữ số cũ (trái AC-T150-3, chỉ gọi lại khi RD-05 mở từ chuông). Sửa ở `app.dart`: RD-05 do lần bấm mở đóng lại thì `refresh()` số chưa đọc, trừ khi phiên đang đóng; test đỏ trước (95ee73de). Test lại: `test/app` 122, thông báo + đẩy + `features/trip_create` 538, 7 file test gốc 58 ca đạt; analyze sạch.
