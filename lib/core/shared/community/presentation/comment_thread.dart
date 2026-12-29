@@ -154,10 +154,12 @@ class CommentThread extends ConsumerWidget {
   Future<void> _report(BuildContext context, CommentsController controller, PostComment comment) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
+    final rootMessenger = rootMessengerOf(context);
     final reason = await showReportSheet(context, title: l10n.commentReportTitle, subtitle: l10n.commentReportBody);
     if (reason == null) return;
     final failure = await controller.report(comment.id, reason);
-    failure == null ? _showPlain(messenger, l10n.communityReportSent) : _showFailure(messenger, failure);
+    if (failure != null) return showCommunityFailure(rootMessenger, failure);
+    _showPlain(messenger, l10n.communityReportSent);
   }
 }
 

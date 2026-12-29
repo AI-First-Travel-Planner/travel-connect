@@ -274,16 +274,11 @@ class _CommentsHeader extends ConsumerWidget {
 /// Hỏi lý do rồi gửi báo cáo bài; [context] phải nằm dưới `ScaffoldMessenger` đang hiển thị.
 Future<void> reportPost(BuildContext context, WidgetRef ref, FeedPost post) async {
   final interactions = ref.read(communityInteractionsProvider.notifier);
-  final messenger = ScaffoldMessenger.of(context);
-  final outer = context.findRootAncestorStateOfType<ScaffoldMessengerState>() ?? messenger;
-  final route = ModalRoute.of(context);
+  final messenger = rootMessengerOf(context);
   final reason = await showReportPostSheet(context, post.author.displayName);
   if (reason == null) return;
   final failure = await interactions.report(ReportTarget.post, post.id, reason);
-  if (failure != null) {
-    // Màn, tấm này có messenger riêng và đóng thì mất theo, nên báo ở messenger ngoài cùng.
-    return showCommunityFailure(route?.isCurrent ?? false ? messenger : outer, failure);
-  }
+  if (failure != null) return showCommunityFailure(messenger, failure);
   if (!context.mounted) return;
   showCommunitySnack(context, context.l10n.communityReportSent);
 }

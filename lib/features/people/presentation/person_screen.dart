@@ -370,7 +370,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
 
   Future<void> _setHidden(String name, bool hidden) async {
     final interactions = _interactions;
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = rootMessengerOf(context);
     final failure = await interactions.setAuthorHidden(_id, hidden);
     if (failure != null) return showCommunityFailure(messenger, failure);
     if (!mounted) return;
@@ -395,7 +395,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
       destructive: true,
     );
     if (confirmed != true || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = rootMessengerOf(context);
     final failure = await _interactions.setBlocked(_id, true);
     if (failure != null) return showCommunityFailure(messenger, failure);
     if (!mounted) return;
@@ -403,7 +403,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
   }
 
   Future<void> _unblock(PersonProfile profile) async {
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = rootMessengerOf(context);
     final failure = await _interactions.setBlocked(_id, false);
     if (failure != null) return showCommunityFailure(messenger, failure);
     if (!mounted) return;
@@ -418,7 +418,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
       subtitle: context.l10n.personReportSubtitle,
     );
     if (reason == null || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = rootMessengerOf(context);
     final failure = await _interactions.report(ReportTarget.account, _id, reason);
     if (failure != null) return showCommunityFailure(messenger, failure);
     if (!mounted) return;

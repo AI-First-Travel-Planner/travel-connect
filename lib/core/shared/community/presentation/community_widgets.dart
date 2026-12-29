@@ -78,12 +78,31 @@ void showCommunitySnack(BuildContext context, String text, {VoidCallback? onUndo
     ));
 }
 
-/// Báo lỗi trên [messenger] lấy trước khi gửi, để vẫn hiện khi màn gọi đã đóng.
-void showCommunityFailure(ScaffoldMessengerState messenger, Failure failure) {
-  if (!messenger.mounted) return;
-  messenger
+/// Messenger ngoài cùng, còn sống khi màn hoặc tấm gọi đã đóng. Lấy trước khi gửi rồi đưa vào [showCommunityFailure].
+ScaffoldMessengerState rootMessengerOf(BuildContext context) =>
+    context.findRootAncestorStateOfType<ScaffoldMessengerState>() ?? ScaffoldMessenger.of(context);
+
+/// Báo lỗi ở màn đang xem, kể cả khi màn gọi đã đóng hoặc bị che. [root] lấy từ [rootMessengerOf].
+void showCommunityFailure(ScaffoldMessengerState root, Failure failure) {
+  if (!root.mounted) return;
+  _visibleMessenger(root)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(communityFailureText(messenger.context, failure))));
+    ..showSnackBar(SnackBar(content: Text(communityFailureText(root.context, failure))));
+}
+
+/// Messenger của `Scaffold` trên cùng. RD-09 và vài tấm có messenger riêng, báo ở [root] thì khuất sau chúng; menu, hộp
+/// thoại không có `Scaffold` nên vẫn báo ở màn bên dưới. Màn đang trượt ra thì bỏ qua.
+ScaffoldMessengerState _visibleMessenger(ScaffoldMessengerState root) {
+  var top = root;
+  void visit(Element element) {
+    if (element is StatefulElement && element.state is ScaffoldState && (ModalRoute.of(element)?.isActive ?? true)) {
+      top = ScaffoldMessenger.of(element);
+    }
+    element.visitChildren(visit);
+  }
+
+  root.context.visitChildElements(visit);
+  return top;
 }
 
 /// Câu báo khi một thao tác không xong.

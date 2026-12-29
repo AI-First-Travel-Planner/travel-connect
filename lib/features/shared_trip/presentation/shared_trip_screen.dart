@@ -82,7 +82,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
 
   Future<void> _hide(SharedTripSummary trip, {required bool wholeAuthor}) async {
     final interactions = ref.read(communityInteractionsProvider.notifier);
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = rootMessengerOf(context);
     final navigator = Navigator.of(context);
     final route = ModalRoute.of(context);
     final l10n = context.l10n;
@@ -109,7 +109,7 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
   Future<void> _report(SharedTripSummary trip) async {
     final reason = await showReportPostSheet(context, trip.author.displayName);
     if (reason == null || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
+    final messenger = rootMessengerOf(context);
     final failure = await ref
         .read(communityInteractionsProvider.notifier)
         .report(ReportTarget.post, trip.id, reason);

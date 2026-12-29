@@ -182,10 +182,12 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
   static CommunityInteractions _hideConfirmed(CommunityInteractions s) => s.copyWith(hideRevision: s.hideRevision + 1);
 
   Future<Failure?> report(ReportTarget target, String targetId, ReportReason reason) async {
+    final session = _session;
     final payload = (target, targetId, reason);
     final result = await ref
         .read(safetyRepositoryProvider)
         .report(target: target, targetId: targetId, reason: reason, idempotencyKey: _reportKeys.of(payload));
+    if (!_isCurrent(session)) return null;
     switch (result) {
       case Ok():
         _reportKeys.done(payload);
