@@ -11,6 +11,9 @@ import '../../features/auth/data/unconfigured_identity_client.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/domain/identity_client.dart';
 import '../../features/auth/presentation/auth_legal_documents.dart';
+import '../../features/explore_map/data/explore_map_api.dart';
+import '../../features/explore_map/data/remote_explore_map_repository.dart';
+import '../../features/explore_map/state/explore_map_controller.dart';
 import '../../features/itinerary/data/itinerary_api.dart';
 import '../../features/itinerary/data/itinerary_day_destination_lookup.dart';
 import '../../features/itinerary/data/itinerary_repository_provider.dart';
@@ -202,6 +205,11 @@ final _placeOverride = placeRepositoryProvider.overrideWith(
   (ref) => RemotePlaceRepository(api: PlaceApi(ref.watch(apiClientProvider))),
 );
 
+/// Nơi trên bản đồ khám phá (RD-02) đọc qua `travel-backend` ở mọi bản (TASK-133, place-api v0.6).
+final _exploreMapOverride = exploreMapRepositoryProvider.overrideWith(
+  (ref) => RemoteExploreMapRepository(api: ExploreMapApi(ref.watch(apiClientProvider))),
+);
+
 /// Trợ lý La Cà (RD-28) gửi câu và hỏi trả lời qua `travel-backend` ở mọi bản (TASK-121, assistant-api v0.2).
 final _assistantOverride = assistantRepositoryProvider.overrideWith(
   (ref) => RemoteAssistantRepository(api: AssistantApi(ref.watch(apiClientProvider))),
@@ -340,6 +348,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _profileOverride,
       _blockedPeopleOverride,
       _placeOverride,
+      _exploreMapOverride,
       _assistantOverride,
       _notificationSettingsOverride,
       _notificationInboxOverride,
@@ -374,6 +383,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _profileOverride,
       _blockedPeopleOverride,
       _placeOverride,
+      _exploreMapOverride,
       _assistantOverride,
       _notificationSettingsOverride,
       _notificationInboxOverride,

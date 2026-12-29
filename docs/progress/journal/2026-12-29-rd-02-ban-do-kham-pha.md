@@ -26,4 +26,21 @@ Ghi nhận: Sang chốt "Cả hai dùng dữ liệu mẫu" → lớp Sự kiện
 Ghi nhận: Sang chốt "duyệt, commit rồi mở hai PR, giữ nút vị trí" → duyệt bốn phiếu; giữ nút "Về vị trí của tôi" ở TASK-165 dù Vietmap có thể biết vùng người dùng đang đứng qua ô bản đồ được tải. ADR-AP-04 thêm RD-02, dòng Data safety ở `RELEASE-GOOGLE-PLAY.md` sửa trong PR #210. Không treo luật nào.
 
 - Việc kế: PR #210 merge thì ghim submodule `specs/`, rồi `/implement-task TASK-133`.
-- Cần để ý: TASK-142 được chốt merge sau TASK-138 để ảnh giấy phép CC có chỗ ghi công ở RD-06. TASK-133 cũng hiện ảnh bìa địa điểm, nên thứ tự với TASK-138 phải chốt trước khi TASK-133 merge.
+
+Ghi nhận: Sang chốt "merge #210, TASK-133 tạm dùng khung biểu tượng" → #210 đã vào `main`; phần khung biểu tượng ở travel-spec #211. Thẻ nơi chưa đọc `coverPhoto` tới khi TASK-138 có chỗ ghi công ảnh ở RD-06. Không treo luật nào.
+
+## TASK-133 triển khai
+
+- Nhánh `app/feat/task-133`. `test(TASK-133)` đỏ trước (`fbc78424`: chưa có `features/explore_map`, `MapPin.icon`).
+- Seam bản đồ: ghim có biểu tượng và tên, ẩn tên đè nhau, chạm chọn ghim gần nhất, ghim cuối nảy trong 300 ms. Ghim đánh số của RD-56 giữ nguyên.
+- Mục đầu danh mục điểm đến là thành phố mở sẵn; đổi thành phố ở TASK-134.
+- Kiểm tại `0a3327a1`: `flutter analyze` sạch; 3.023 test đạt, 63 ca staging bỏ qua (không token); độ phủ 93,7%; build dev debug và `check-android.sh devDebug` đạt.
+- Review lần một (`0a3327a1`): REQUEST CHANGES. Ghim chặn kéo bản đồ, test khung xương kiểm sai chỗ, ghim hiện ở chỗ cũ, tên thành phố bị cắt, thiếu test canh khung, J21 cũ. Đã sửa ở `826993af`.
+- Review lần hai (`826993af`): APPROVE phần mã.
+- Để TASK-134: thẻ bấm được ở đầu tấm dưới phải nằm ngoài dải 20dp mà tay nắm nhận chạm (`explore_map_sheet.dart`, `_contentTop`).
+- Chưa kiểm: gọi staging có token; máy thật với Vietmap, nhất là kéo và phóng hai ngón từ trên ghim (SP-31).
+- Gộp `origin/main` (`b823c846`) và ghim travel-spec `6839f51` ở `cb60cd11`: năm xung đột đều là hai bên cùng thêm dòng, giữ cả hai. Dòng J21 trên `main` bị một lần gộp khác trả về bản cũ, đã lấy lại.
+- Kiểm tại `cb60cd11`: `flutter analyze` sạch; `flutter test test/features/explore_map test/core/map test/features/map test/features/explore test/app/sample_overrides_test.dart` 274 ca đạt; ca staging không token đạt, ca có token bỏ qua; `build.mjs --check` thoát mã 0; build dev debug và `check-android.sh devDebug` đạt.
+- TASK-138 đã vào `main` nên RD-06 có chỗ ghi công ảnh: bật ảnh bìa ở thẻ RD-02 là việc riêng, chờ Sang chốt làm lúc nào.
+
+Ghi nhận: Sang chốt "chạy toàn bộ test rồi merge #216, bật ảnh bìa cùng TASK-134" → chạy cả bộ kèm coverage trên commit cuối đã gộp `main`, xanh thì merge #216; phiếu TASK-134 thêm ảnh bìa ở thẻ nơi. Staging chưa có ảnh địa điểm (B-36) nên trước mắt thẻ vẫn hiện khung biểu tượng. Không treo luật nào.
