@@ -60,11 +60,11 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> with LegalDocumen
     if (mounted) setState(() {});
   }
 
-  void _notice(String text) {
+  void _notice(String text, {SnackBarAction? action}) {
     legalNoticeReplaced();
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(text)));
+      ..showSnackBar(SnackBar(persist: false, content: Text(text), action: action));
   }
 
   void _open(Widget screen) {
@@ -120,10 +120,17 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> with LegalDocumen
       case LocationAccess.serviceDisabled:
         _notice(L10n.privacyLocationServiceOff);
       case LocationAccess.deniedForever:
-        // Hệ điều hành không hiện lại hộp xin quyền.
-        final opened = await _location.openAppSettings();
-        if (!opened && mounted) _notice(L10n.privacyLocationNotAllowed);
+        // Plugin trả giá trị này ngay lúc vừa bị từ chối lần hai, nên không tự đẩy người dùng sang Cài đặt.
+        _notice(
+          L10n.privacyLocationNotAllowed,
+          action: SnackBarAction(label: L10n.privacyLocationOpenSettings, onPressed: _openAppSettings),
+        );
     }
+  }
+
+  Future<void> _openAppSettings() async {
+    final opened = await _location.openAppSettings();
+    if (!opened && mounted) _notice(L10n.privacyLocationNotAllowed);
   }
 
   void _stopLocation(BuildContext sheet) {

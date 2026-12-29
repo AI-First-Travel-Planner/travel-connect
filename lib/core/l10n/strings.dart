@@ -693,6 +693,7 @@ abstract final class L10n {
   static const privacyLocationStopped = 'Đã ngừng dùng vị trí';
   static const privacyLocationAllowed = 'Sẽ báo khi bạn có thể trễ từ 15 phút';
   static const privacyLocationNotAllowed = 'Chưa bật được vị trí. Các phần khác vẫn dùng được.';
+  static const privacyLocationOpenSettings = 'Mở Cài đặt';
   static const privacyLocationServiceOff = 'Định vị của máy đang tắt. Bật trong Cài đặt của máy rồi thử lại.';
   static const privacyNotificationsOn = 'Đang bật';
   static const privacyNotificationsOff = 'Đang tắt';
