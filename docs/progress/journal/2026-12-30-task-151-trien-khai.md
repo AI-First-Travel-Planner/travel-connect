@@ -13,3 +13,4 @@
 - Để lại cho phiếu màn đầu tiên: huỷ lúc đang tải thì ngừng luồng nhưng byte đang gửi vẫn đi tiếp tới kho (tối đa 60 giây), ảnh tự dọn sau 24 giờ.
 - Review: lần một REQUEST CHANGES (ảnh Ultra HDR, thiếu bằng chứng); lần hai APPROVE ở `c39d834f`. Góp ý còn lại: ảnh HDR không theo Ultra HDR v1 có thể vẫn bị từ chối (hướng an toàn), thử cùng HEIC HDR trên máy thật.
 - Gộp `main` `03efb818` (TASK-030, BUG-039), không xung đột. Trên bản đã gộp: `flutter analyze` sạch; `test/core/{media,shared/media,di,debug_log,jobs}` 196 ca đạt, 2 ca staging bỏ qua; `dashboard --check` thoát 0.
+- Ghi nhận: Sang chốt 30/12/2026 khai thẳng `image_picker_android` 0.8.13+26 và `image_picker_platform_interface` 2.11.2 để bật Photo Picker trên Android 15 trở xuống. Nguyên văn: "đồng ý, merge PR 235 rồi viết phiếu ảnh đại diện". Treo hard rule #5 theo `00-authority` §C.
