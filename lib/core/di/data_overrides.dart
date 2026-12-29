@@ -54,6 +54,8 @@ import '../../features/trip_create/data/trip_edit_api.dart';
 import '../../features/trip_create/state/destination_order_controller.dart';
 import '../../features/trip_create/state/trip_edit_controller.dart';
 import '../../features/trip_create/state/trip_submit_controller.dart';
+import '../location/geolocator_location_service.dart';
+import '../location/location_service.dart';
 import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
@@ -292,6 +294,9 @@ final _savedOverride = savedRepositoryProvider.overrideWith((ref) {
   return RemoteSavedRepository(SavedApi(ref.watch(apiClientProvider)));
 });
 
+/// Vị trí lúc dùng app ở mọi bản (TASK-160, ADR-AP-04).
+final _locationOverride = locationServiceProvider.overrideWith(GeolocatorLocationService.new);
+
 /// ĐIỂM ĐỔI DUY NHẤT giữa dữ liệu giả và backend. Chỉ file này được biết `fake_*` và `remote_*`;
 /// đổi một domain sang backend là sửa một dòng ở đây.
 ///
@@ -322,6 +327,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _travelProfileOverride,
       ..._communityOverrides,
       _savedOverride,
+      _locationOverride,
       ..._authOverrides(identity),
     ];
 
@@ -353,6 +359,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _travelProfileOverride,
       ..._communityOverrides,
       _savedOverride,
+      _locationOverride,
       ..._authOverrides(identity),
     ];
 

@@ -22,7 +22,7 @@
 - [x] **F-07** Hồ sơ du lịch, chuyến mới lấy mặc định từ hồ sơ · Must · TASK-014
 - [x] **F-08** Xoá tài khoản 2 bước, đăng xuất sau khi xoá · Must · RD-74 (`account_delete_screen.dart`)
 - [x] **F-09** Đăng xuất · Must · TASK-015 · còn thử tay với tài khoản thật (BLOCKERS B-07)
-- [ ] **F-10** Quyền riêng tư · Must · Đã có: mở chính sách và điều khoản thật (TASK-103), danh sách người đã chặn (TASK-101). Chưa có: công tắc gửi báo cáo lỗi (`firebase_crashlytics` chưa ghim trong `pubspec.yaml`), quyền vị trí (phiếu TASK-160, CH-160-noi-dang-o)
+- [ ] **F-10** Quyền riêng tư · Must · Đã có: mở chính sách và điều khoản thật (TASK-103), danh sách người đã chặn (TASK-101), quyền vị trí lúc dùng app (TASK-160). Chưa có: công tắc gửi báo cáo lỗi (`firebase_crashlytics` chưa ghim trong `pubspec.yaml`)
 - [ ] **F-11** Tiền tệ hiển thị, giao diện tối · Could · Giao diện tối đã có (`ThemeMode`); đổi tiền tệ chưa xác nhận trong code
 - [x] **F-12** Chọn loại thông báo · Should · TASK-102 · staging chưa có đủ công tắc (B-19) · quyền máy ở RD-39 (AC-TK-12.2, 12.3): TASK-155 đã viết phiếu, sau TASK-153
 - [ ] **F-13** Dùng khi mất mạng: tải trước, hàng đợi, chọn bản khi xung đột · Should · Chờ ADR-AP (kho lưu cục bộ)
@@ -83,7 +83,7 @@
 - [x] **F-58** Chi tiết địa điểm, nơi gần đó · Must · TASK-114, 119, 138 (ảnh, ghi công ảnh, liên kết ngoài) · bản đồ nhỏ đang ẩn (B-23)
 - [ ] **F-59** Lưu địa điểm, lưu bài, lưu lịch trình, danh sách Đã lưu · Should · Lưu chuyến đã nối staging (TASK-109); lưu địa điểm, danh sách Đã lưu (thẻ Địa điểm, Lịch trình) đã nối staging (TASK-148); lưu bài, lưu sự kiện chưa có trong contract, thẻ giữ trống
 - [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Chưa có phiếu
-- [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở: phiếu TASK-160, 161, 162 (CH-160-noi-dang-o), TASK-162 chờ CR-018
+- [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở: nền vị trí xong (TASK-160), còn phiếu TASK-161, 162 (CH-160-noi-dang-o), TASK-162 chờ CR-018
 - [ ] **F-62** Check-in · Could · RD-50 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
 - [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện TASK-091; bình luận đã nối staging (TASK-110; B-21 chặn lên Google Play); gửi bài, thêm nơi vào chuyến chờ backend
 - [ ] **F-64** Xem chuyến được chia sẻ, chép chuyến · Should · Giao diện có trên dữ liệu mẫu (TASK-093); nối staging ở TASK-113 (chưa code)
@@ -166,7 +166,7 @@
 
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
-| RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; ẩn, báo cáo còn dữ liệu mẫu tới TASK-112; tab nơi đang ở: TASK-160, 161 (không chờ backend), TASK-162 chờ B-29 |
+| RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; ẩn, báo cáo còn dữ liệu mẫu tới TASK-112; tab nơi đang ở: TASK-161 (không chờ backend), TASK-162 chờ B-29 |
 | RD-04 | Tìm | [x] | Một phần | UI trên dữ liệu mẫu ở dev, staging (TASK-125); prod mở màn chờ; chờ domain search |
 | RD-02 | Bản đồ khám phá | [ ] | — | Đã viết phiếu TASK-133, 134, 164, 165; Sự kiện, Tour & vé dùng dữ liệu mẫu ở dev, staging, prod ẩn |
 | RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114, 138; bản đồ nhỏ đang ẩn (B-23) |
@@ -189,7 +189,7 @@
 | RD-73 | Hồ sơ du lịch | [x] | Đủ | TASK-014 |
 | RD-05 | Thông báo | [x] | Mẫu | Hiện thông báo mẫu, contract chưa có phần hộp thông báo |
 | RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; góp ý, ghi nhớ La Cà, tải chuyến offline chưa (B-19) |
-| RD-47 | Quyền riêng tư | [x] | Một phần | Người đã chặn, loại thông báo, chính sách nối; công tắc báo cáo lỗi chưa; nút Cho phép vị trí, gỡ công tắc báo trễ nền: TASK-160 |
+| RD-47 | Quyền riêng tư | [x] | Một phần | Người đã chặn, loại thông báo, chính sách nối; quyền vị trí thật, gỡ công tắc báo trễ nền (TASK-160); công tắc báo cáo lỗi chưa |
 | RD-74 | Xoá tài khoản | [x] | Đủ | `DELETE /account/me` qua `AuthRepository` |
 
 ### Tổng 41 màn
