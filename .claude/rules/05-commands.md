@@ -31,3 +31,5 @@
 - Báo cáo, journal, PR ghi đúng phần đã chạy (lệnh và số ca), không viết "toàn bộ test xanh". Dòng Coverage của PR ghi "đo ở CI"; CI không chạy thì ghi "chưa đo".
 
 > Test trên browser bắt buộc dùng device profile Android thật (ví dụ Pixel 5), mô phỏng đủ viewport, DPR, touch và user agent như máy thật. Không chấp nhận test browser bằng desktop viewport; nếu browser tool không thể đặt device profile thì dừng và báo blocker thay vì coi đó là test đã đạt.
+
+> **Tạm, trong lúc workflow `CI` tắt** (Sang chốt 29/12/2026): trước khi merge PR vào `main`, chạy test toàn bộ + coverage tại máy một lần, trên commit cuối của PR đã gộp `main` mới nhất; ghi lệnh và số ca vào mục Bằng chứng. Commit sau đó có đổi mã ⇒ chạy lại. PR chỉ sửa tài liệu thì bỏ qua. Trước commit và trước khi mở PR vẫn chỉ chạy test mới sửa. CI bật lại và có lượt xanh ⇒ xoá đoạn này.
