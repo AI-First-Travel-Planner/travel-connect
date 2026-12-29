@@ -134,6 +134,46 @@ void main() {
       }
     });
 
+    // Bộ nén của Android 14 trở lên tự ghi XMP và ảnh gainmap khi nguồn là Ultra HDR (đo trên Android 16, 30/12/2026).
+    test('ảnh Ultra HDR: bỏ phần HDR, còn đúng ảnh chính không có APP1', () async {
+      // Dữ liệu ảnh có 0xFF đã đệm 00, mốc RST, và một lượt quét thứ hai của ảnh progressive.
+      const scan = [1, 0xFF, 0, 0xFF, 0xD3, 2, 0xFF, 0xDA, 0, 4, 0xFF, 0xD9, 3, 0xFF, 0, 4];
+      final (sanitizer, _) = _sanitizer([sampleUltraHdrJpeg(scan: scan)]);
+
+      final bytes = (await sanitizer.sanitize('/a') as SanitizedImage).bytes;
+
+      expect(readJpegHeader(bytes), (hasApp1: false, width: 1600, height: 1200));
+      final text = String.fromCharCodes(bytes);
+      expect(text, contains('ICC_PROFILE'));
+      for (final gone in ['Exif', 'hdrgm', 'http://ns.adobe.com', 'MPF']) {
+        expect(text, isNot(contains(gone)));
+      }
+      expect(bytes.sublist(bytes.length - scan.length - 2), [...scan, 0xFF, 0xD9]);
+    });
+
+    test('ảnh Ultra HDR dài: lượt hai nhận byte đã bỏ phần HDR', () async {
+      final seen = <Uint8List>[];
+      final sanitizer = DeviceImageSanitizer(
+        compressFile: (_, {required minWidth, required minHeight, required quality}) async =>
+            sampleUltraHdrJpeg(width: 2730, height: 2048),
+        compressBytes: (bytes, {required minWidth, required minHeight, required quality}) async {
+          seen.add(bytes);
+          return sampleJpeg(width: 2048, height: 1536);
+        },
+      );
+
+      expect(await sanitizer.sanitize('/a'), isA<SanitizedImage>());
+      expect(readJpegHeader(seen.single)!.hasApp1, isFalse);
+    });
+
+    test('ảnh Ultra HDR cụt, không thấy hết ảnh chính: vẫn chặn', () async {
+      final whole = sampleUltraHdrJpeg();
+      final end = String.fromCharCodes(whole).indexOf('\u00FF\u00D9');
+      final (sanitizer, _) = _sanitizer([Uint8List.sublistView(whole, 0, end)]);
+
+      expect(_error(await sanitizer.sanitize('/a')), ImageSanitizeError.metadataNotRemoved);
+    });
+
     test('không giải mã được (lỗi, null, byte rỗng): unsupported', () async {
       for (final output in [null, Uint8List(0)]) {
         expect(_error(await _sanitizer([output]).$1.sanitize('/a')), ImageSanitizeError.unsupported);

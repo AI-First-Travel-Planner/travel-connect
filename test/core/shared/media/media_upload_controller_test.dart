@@ -461,6 +461,34 @@ void main() {
     expect(rig.state, isA<MediaUploadIdle>());
   });
 
+  test('§6: huỷ lúc đang chọn ảnh: ảnh chọn xong sau đó bị bỏ, lượt đang chờ cũng bỏ', () async {
+    final gate = Completer<void>();
+    final rig = _Rig()..source.gate = gate;
+    await rig.upload();
+    await rig.upload();
+    rig.controller.cancel();
+    gate.complete();
+    await pumpEventQueue();
+
+    expect(rig.source.origins, hasLength(1));
+    expect(rig.sanitizer.paths, isEmpty);
+    expect(rig.repo.log, isEmpty);
+    expect(rig.state, isA<MediaUploadIdle>());
+  });
+
+  test('§6: huỷ lúc đang làm sạch thì không gọi API', () async {
+    final gate = Completer<void>();
+    final rig = _Rig()..sanitizer.gate = gate;
+    await rig.upload();
+    expect(rig.state, isA<MediaPreparing>());
+    rig.controller.cancel();
+    gate.complete();
+    await pumpEventQueue();
+
+    expect(rig.repo.log, isEmpty);
+    expect(rig.state, isA<MediaUploadIdle>());
+  });
+
   test('§6: huỷ lúc chờ gọi lại complete thì không gọi nữa', () async {
     final rig = _Rig();
     rig.repo.completeReplies.add(_busy);

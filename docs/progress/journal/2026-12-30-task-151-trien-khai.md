@@ -5,3 +5,9 @@
 - Photo Picker: `image_picker` chỉ tự dùng từ Android 16; bản thấp hơn phải bật cờ trong `image_picker_android`. Vì vậy khai thẳng hai gói thành phần `image_picker_android`, `image_picker_platform_interface` (đã có sẵn trong lockfile theo `image_picker`), không thêm mã mới vào app.
 - Phiếu im lặng, tự chọn: không mở được máy ảnh, thư viện ⇒ lỗi trên máy `pickerFailed`; xin chữ ký mất mạng rồi thử lại ⇒ giữ nguyên `Idempotency-Key` (rule 04).
 - Quyền trong manifest gộp không đổi so với trước phiếu.
+- **Giả định sai của phiếu (FR-T151-2 "ảnh xuất ra không có `APP1`")**: đo trên máy ảo Android 16, 3/3 ảnh Ultra HDR mẫu của Google bị chặn `metadataNotRemoved`, vì bộ nén của Android tự ghi XMP `hdrgm` và nối thêm JPEG gainmap (không có GPS). Sửa: nhận ra `hdrgm` thì chỉ giữ ảnh chính và ICC, rồi vẫn quét lại `APP1`; ảnh còn `APP1` vì lý do khác vẫn bị từ chối. AC-T151-1, 2 giữ nguyên; câu trong phiếu cần sửa ở travel-spec.
+- TC-T151-14, phần tự chạy (máy ảo Android 16 x86_64): 4/4 đạt: ảnh có GPS và hướng 6, PNG 3000×1000, Ultra HDR 12 MP, tệp hỏng. Sau khi sửa 3/3 ảnh Ultra HDR và 1 ảnh thường 12 MP đều nhận. Làm sạch ảnh 12 MP mất 1,3 đến 3,7 giây trên máy ảo; mốc ≤ 2 giây phải đo trên máy thật.
+- TC-T151-15: `flutter build apk --flavor dev --debug`, `check-android.sh devDebug`: thoát 0.
+- Test: `flutter test test/core/{di,debug_log,media,shared/media,jobs}` 191 ca đạt; sau khi sửa, `test/core/media test/core/shared/media` 48 ca đạt. Coverage đo ở CI.
+- Chưa làm: TC-T151-13 (staging, `STAGING_ID_TOKEN` trên máy đã hết hạn); TC-T151-14 phần chọn, chụp ảnh thật và HEIC (cần máy thật và người bấm).
+- Để lại cho phiếu màn đầu tiên: huỷ lúc đang tải thì ngừng luồng nhưng byte đang gửi vẫn đi tiếp tới kho (tối đa 60 giây), ảnh tự dọn sau 24 giờ.

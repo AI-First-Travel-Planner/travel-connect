@@ -69,14 +69,18 @@ class DeviceImageSanitizer implements ImageSanitizer {
   Future<ImageSanitizeOutcome> sanitize(String path) async {
     try {
       for (final quality in _qualities) {
-        var bytes = await _compressFile(path, minWidth: _maxEdge, minHeight: _maxEdge, quality: quality);
-        var header = bytes == null ? null : readJpegHeader(bytes);
-        if (bytes == null || header == null) return const ImageNotSanitized(ImageSanitizeError.unsupported);
+        final first = await _compressFile(path, minWidth: _maxEdge, minHeight: _maxEdge, quality: quality);
+        if (first == null) return const ImageNotSanitized(ImageSanitizeError.unsupported);
+        var bytes = _withoutGainmap(first);
+        var header = readJpegHeader(bytes);
+        if (header == null) return const ImageNotSanitized(ImageSanitizeError.unsupported);
 
         // Package giữ cả hai cạnh ≥ mốc, nên ảnh không vuông còn cạnh dài quá trần sau lượt một.
         final target = secondPassMinimum(header.width, header.height);
         if (target != null) {
-          bytes = await _compressBytes(bytes, minWidth: target.width, minHeight: target.height, quality: quality);
+          bytes = _withoutGainmap(
+            await _compressBytes(bytes, minWidth: target.width, minHeight: target.height, quality: quality),
+          );
           header = readJpegHeader(bytes);
           if (header == null) return const ImageNotSanitized(ImageSanitizeError.unsupported);
         }
@@ -128,9 +132,34 @@ class DeviceImageSanitizer implements ImageSanitizer {
 /// Đọc các khối JPEG đứng trước dữ liệu ảnh: kích thước ở `SOF`, và có khối `APP1` (EXIF hoặc XMP, cả hai đều mang được
 /// GPS) hay không. `null` khi không phải JPEG hoặc bị cụt.
 ({bool hasApp1, int width, int height})? readJpegHeader(Uint8List bytes) {
-  if (bytes.length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8) return null;
-  var hasApp1 = false;
+  final parsed = _parseHeader(bytes);
+  if (parsed == null) return null;
   ({int width, int height})? size;
+  for (final s in parsed.segments) {
+    // SOF0 đến SOF15, trừ C4 (DHT), C8 (JPG), CC (DAC).
+    if (s.marker < 0xC0 || s.marker > 0xCF || const {0xC4, 0xC8, 0xCC}.contains(s.marker)) continue;
+    if (s.end - s.start < 9) return null;
+    size = (
+      width: bytes[s.start + 7] << 8 | bytes[s.start + 8],
+      height: bytes[s.start + 5] << 8 | bytes[s.start + 6],
+    );
+  }
+  if (size == null) return null;
+  return (hasApp1: parsed.segments.any((s) => s.marker == _app1), width: size.width, height: size.height);
+}
+
+const _app1 = 0xE1;
+const _app2 = 0xE2;
+const _sos = 0xDA;
+const _eoi = 0xD9;
+
+/// Một khối `FF marker length …`; [start] ở byte `FF`, [end] ngay sau khối.
+typedef _Segment = ({int marker, int start, int end});
+
+/// Các khối từ sau `SOI` tới trước `SOS`; `null` khi không phải JPEG hoặc bị cụt.
+({List<_Segment> segments, int sos})? _parseHeader(Uint8List bytes) {
+  if (bytes.length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8) return null;
+  final segments = <_Segment>[];
   var i = 2;
   while (i + 3 < bytes.length) {
     if (bytes[i] != 0xFF) return null;
@@ -139,16 +168,54 @@ class DeviceImageSanitizer implements ImageSanitizer {
       i++; // byte đệm
       continue;
     }
-    if (marker == 0xDA) return size == null ? null : (hasApp1: hasApp1, width: size.width, height: size.height);
+    if (marker == _sos) return (segments: segments, sos: i);
     final length = bytes[i + 2] << 8 | bytes[i + 3];
-    if (length < 2 || i + 2 + length > bytes.length) return null;
-    if (marker == 0xE1) hasApp1 = true;
-    // SOF0 đến SOF15, trừ C4 (DHT), C8 (JPG), CC (DAC).
-    if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC) {
-      if (length < 7) return null;
-      size = (width: bytes[i + 7] << 8 | bytes[i + 8], height: bytes[i + 5] << 8 | bytes[i + 6]);
+    final end = i + 2 + length;
+    if (length < 2 || end > bytes.length) return null;
+    segments.add((marker: marker, start: i, end: end));
+    i = end;
+  }
+  return null;
+}
+
+/// Bỏ phần HDR mà Android 14 trở lên tự ghi khi nén lại ảnh Ultra HDR: XMP `hdrgm`, EXIF tối thiểu, chỉ mục `MPF` và
+/// JPEG gainmap nối sau ảnh chính. Bộ nén vừa sinh các khối này nên không có GPS, nhưng để nguyên thì bước kiểm `APP1`
+/// chặn mọi ảnh Ultra HDR. Chỉ cắt khi nhận ra gainmap; ảnh còn `APP1` vì lý do khác giữ nguyên để bước kiểm từ chối.
+Uint8List _withoutGainmap(Uint8List bytes) {
+  final parsed = _parseHeader(bytes);
+  if (parsed == null) return bytes;
+  String body(_Segment s) => String.fromCharCodes(bytes, s.start + 4, s.end);
+  final isUltraHdr = parsed.segments.any((s) => s.marker == _app1 && body(s).contains('hdrgm'));
+  final end = isUltraHdr ? _endOfImage(bytes, parsed.sos) : null;
+  if (end == null) return bytes;
+
+  final out = BytesBuilder(copy: false)..add(const [0xFF, 0xD8]);
+  for (final s in parsed.segments) {
+    final drop = s.marker == _app1 || (s.marker == _app2 && !body(s).startsWith('ICC_PROFILE'));
+    if (!drop) out.add(Uint8List.sublistView(bytes, s.start, s.end));
+  }
+  return (out..add(Uint8List.sublistView(bytes, parsed.sos, end))).takeBytes();
+}
+
+/// Vị trí ngay sau `EOI` của ảnh có `SOS` ở [sos]; `null` khi bị cụt.
+int? _endOfImage(Uint8List bytes, int sos) {
+  var i = sos;
+  while (i + 1 < bytes.length) {
+    if (bytes[i] != 0xFF) {
+      i++;
+      continue;
     }
-    i += 2 + length;
+    final marker = bytes[i + 1];
+    if (marker == _eoi) return i + 2;
+    if (marker == 0xFF) {
+      i++;
+    } else if (marker == 0 || (marker >= 0xD0 && marker <= 0xD7)) {
+      i += 2; // byte FF của dữ liệu ảnh, hoặc mốc RST
+    } else {
+      // Khối nằm giữa các lượt quét của ảnh progressive.
+      if (i + 3 >= bytes.length) return null;
+      i += 2 + (bytes[i + 2] << 8 | bytes[i + 3]);
+    }
   }
   return null;
 }

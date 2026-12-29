@@ -20,16 +20,18 @@ class FakeImageSource implements ImageSourceClient {
   }
 }
 
-/// Bước làm sạch giả: trả [outcome], ghi đường dẫn đã nhận.
+/// Bước làm sạch giả: trả [outcome], đợi [gate] nếu có, ghi đường dẫn đã nhận.
 class FakeImageSanitizer implements ImageSanitizer {
   FakeImageSanitizer(this.outcome);
 
   ImageSanitizeOutcome outcome;
+  Completer<void>? gate;
   final paths = <String>[];
 
   @override
   Future<ImageSanitizeOutcome> sanitize(String path) async {
     paths.add(path);
+    await gate?.future;
     return outcome;
   }
 }
@@ -48,6 +50,23 @@ Uint8List sampleJpeg({List<int>? app1, int width = 1600, int height = 1200, int 
       ...Uint8List(padding),
       0xFF, 0xD9,
     ]);
+
+/// Ảnh Ultra HDR như Android 14 trở lên nén ra: ảnh chính có EXIF, XMP `hdrgm`, ICC, MPF, rồi một JPEG gainmap nối sau
+/// `EOI`, có XMP riêng. [scan] là dữ liệu ảnh chính.
+Uint8List sampleUltraHdrJpeg({List<int> scan = const [1, 2, 3], int width = 1600, int height = 1200}) {
+  final plain = sampleJpeg(width: width, height: height);
+  return Uint8List.fromList([
+    0xFF, 0xD8,
+    ..._segment(0xE1, jpegExif),
+    ..._segment(0xE1, [...jpegXmp, ...'<x hdrgm:Version="1.0"/>'.codeUnits]),
+    ..._segment(0xE2, [...'ICC_PROFILE'.codeUnits, 0, 1, 1]),
+    ..._segment(0xE2, [...'MPF'.codeUnits, 0, 9, 9]),
+    ...plain.sublist(2, plain.length - 2),
+    ...scan,
+    0xFF, 0xD9,
+    ...sampleJpeg(app1: [...jpegXmp, ...'hdrgm'.codeUnits], width: 400, height: 300),
+  ]);
+}
 
 List<int> _segment(int marker, List<int> body) =>
     [0xFF, marker, (body.length + 2) >> 8, (body.length + 2) & 0xFF, ...body];

@@ -3,13 +3,13 @@
 //     --dart-define-from-file=config/staging.json --dart-define=STAGING_ID_TOKEN=<token>
 //
 // Nhóm đầu tự chạy (máy ảo cũng được). Nhóm sau mở thư viện, máy ảnh thật nên cần người bấm; thiếu token thì bỏ qua.
-// Thử thêm bằng tay: ảnh chụp có GPS, ảnh HEIC, ảnh Ultra HDR.
+// Thử thêm bằng tay: ảnh chụp có GPS, ảnh HEIC.
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,6 +80,27 @@ void main() {
       expect(header.hasApp1, isFalse);
       expect(header.width, inInclusiveRange(2045, 2048));
       expect(header.width / header.height, closeTo(3, 0.01));
+    });
+
+    // Bộ nén của Android 14 trở lên ghi thêm APP1 cho ảnh này. Ảnh mẫu của Google (Apache-2.0), cần mạng.
+    testWidgets('ảnh Ultra HDR 12 MP: vẫn nhận, không còn APP1', (tester) async {
+      final request = await HttpClient().getUrl(
+        Uri.parse(
+          'https://raw.githubusercontent.com/android/platform-samples/main/'
+          'samples/graphics/ultrahdr/src/main/assets/gainmaps/lamps.jpg',
+        ),
+      );
+      final photo = await consolidateHttpClientResponseBytes(await request.close());
+
+      final watch = Stopwatch()..start();
+      final result = await _sanitize(photo) as SanitizedImage;
+      debugPrint('Ultra HDR 4080×3072: làm sạch ${watch.elapsedMilliseconds} ms, ra ${result.sizeBytes} byte');
+
+      final header = readJpegHeader(result.bytes)!;
+      expect(header.hasApp1, isFalse);
+      expect(header.width, inInclusiveRange(2045, 2048));
+      expect(String.fromCharCodes(result.bytes), isNot(contains('hdrgm')));
+      expect((await _decode(result.bytes)).width, header.width);
     });
 
     testWidgets('tệp không phải ảnh: unsupported', (tester) async {
