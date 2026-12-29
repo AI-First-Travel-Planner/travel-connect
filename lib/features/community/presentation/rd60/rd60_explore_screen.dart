@@ -872,15 +872,23 @@ class _FeedPageState extends State<_FeedPage> with AutomaticKeepAliveClientMixin
                                           if (rating != null && rating != '0.0') ...[
                                             Icon(Icons.star_rounded, size: 15, color: AppColors.warning),
                                             const SizedBox(width: 4),
-                                            Text(
-                                              '$rating${reviews != null && reviews.isNotEmpty ? ' ($reviews)' : ''}',
-                                              style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary),
+                                            Flexible(
+                                              child: Text(
+                                                '$rating${reviews != null && reviews.isNotEmpty ? ' ($reviews)' : ''}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary),
+                                              ),
                                             ),
                                             const SizedBox(width: 10),
                                           ],
-                                          Text(
-                                            km == null ? '' : '$km km',
-                                            style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary),
+                                          Flexible(
+                                            child: Text(
+                                              km == null ? '' : '$km km',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: AppTypography.bodySm.copyWith(color: AppColors.onPrimary),
+                                            ),
                                           ),
                                         ],
                                       ),
