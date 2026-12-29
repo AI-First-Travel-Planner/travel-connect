@@ -121,9 +121,9 @@ void main() {
     }
 
     expect(await find(), isNotEmpty);
-    final blocking = container.read(communityInteractionsProvider.notifier).setBlocked('u-minh-anh', true);
-    await tester.pump(const Duration(seconds: 1));
-    await blocking;
+    // Chặn đã đi qua staging (TASK-112) nên đặt thẳng trạng thái của phiên, như ca TC-T135-22.
+    container.read(communityInteractionsProvider.notifier).state =
+        const CommunityInteractions(blocked: {'u-minh-anh': true});
     expect(await find(), isEmpty);
 
     final before = container.read(searchRepositoryProvider);

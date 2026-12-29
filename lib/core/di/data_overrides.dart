@@ -65,12 +65,13 @@ import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
 import '../shared/community/data/comment_api.dart';
 import '../shared/community/data/feed_api.dart';
-import '../shared/community/data/mock_community_repository.dart';
 import '../shared/community/data/people_api.dart';
 import '../shared/community/data/place_name_api.dart';
 import '../shared/community/data/remote_comment_repository.dart';
 import '../shared/community/data/remote_feed_repository.dart';
 import '../shared/community/data/remote_people_repository.dart';
+import '../shared/community/data/remote_safety_repository.dart';
+import '../shared/community/data/safety_api.dart';
 import '../shared/community/data/remote_shared_trip_repository.dart';
 import '../shared/community/data/shared_trip_api.dart';
 import '../shared/community/state/community_providers.dart';
@@ -278,14 +279,9 @@ final _tripMapPhotosOverride = tripMapPhotosRepositoryProvider.overrideWith(
   (ref) => RemoteTripMapPhotosRepository(api: TripMapApi(ref.watch(apiClientProvider))),
 );
 
-/// Cộng đồng (RD-60, 09, 08, 10): bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) và trang người khác,
-/// theo dõi (TASK-111), chuyến chia sẻ (TASK-113) đọc `travel-backend`; cổng ẩn, chặn, báo cáo còn dùng dữ liệu mẫu ở
-/// mọi bản (TASK-089, Sang chốt 24/12) tới TASK-112. Repository thật cũng phải `ref.watch(communitySessionProvider)` để
-/// hết phiên thì ra bản mới (TASK-108 §6.5).
-final _communityMock = Provider((ref) {
-  ref.watch(communitySessionProvider);
-  return MockCommunityRepository();
-});
+/// Cộng đồng (RD-60, 09, 08, 10) đọc và ghi `travel-backend` ở mọi bản: bảng tin, thích, lưu (TASK-109), bình luận
+/// (TASK-110), trang người khác, theo dõi (TASK-111), ẩn, chặn, báo cáo (TASK-112), chuyến chia sẻ (TASK-113).
+/// Repository phải `ref.watch(communitySessionProvider)` để hết phiên thì ra bản mới (TASK-108 §6.5).
 final _communityOverrides = <Override>[
   feedRepositoryProvider.overrideWith((ref) {
     ref.watch(communitySessionProvider);
@@ -300,7 +296,10 @@ final _communityOverrides = <Override>[
     ref.watch(communitySessionProvider);
     return RemoteCommentRepository(CommentApi(ref.watch(apiClientProvider)));
   }),
-  safetyRepositoryProvider.overrideWith((ref) => ref.watch(_communityMock)),
+  safetyRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    return RemoteSafetyRepository(SafetyApi(ref.watch(apiClientProvider)));
+  }),
   sharedTripRepositoryProvider.overrideWith((ref) {
     ref.watch(communitySessionProvider);
     final client = ref.watch(apiClientProvider);
