@@ -12,6 +12,7 @@ import '../../features/auth/domain/auth_repository.dart';
 import '../../features/auth/domain/identity_client.dart';
 import '../../features/auth/presentation/auth_legal_documents.dart';
 import '../../features/itinerary/data/itinerary_api.dart';
+import '../../features/itinerary/data/itinerary_day_destination_lookup.dart';
 import '../../features/itinerary/data/itinerary_repository_provider.dart';
 import '../../features/itinerary/data/remote_itinerary_repository.dart';
 import '../../features/itinerary_options/data/planner_api.dart';
@@ -79,6 +80,7 @@ import '../shared/destinations/data/remote_destination_catalog_repository.dart';
 import '../shared/destinations/state/destination_catalog_provider.dart';
 import '../shared/trip_list/data/remote_trip_manage_repository.dart';
 import '../shared/trip_list/data/trip_manage_api.dart';
+import '../shared/trip_list/state/day_destination_provider.dart';
 import '../shared/trip_list/state/trip_list_controller.dart';
 import 'account_display_name.dart';
 import 'debug_hooks.dart';
@@ -228,6 +230,11 @@ final _itineraryOverride = itineraryRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
 );
 
+/// Khám phá hỏi điểm đến của hôm nay qua lịch trình đã lưu (TASK-161), `explore` không import `itinerary`.
+final _dayDestinationOverride = dayDestinationLookupProvider.overrideWith(
+  (ref) => ItineraryDayDestinationLookup(ref.watch(itineraryRepositoryProvider)),
+);
+
 /// Ghi lịch bằng `PUT …/itinerary/activities` và tìm nơi khi thêm hoạt động (TASK-032).
 final _itinerarySaveOverride = itinerarySaveRepositoryProvider.overrideWith(
   (ref) => RemoteItineraryRepository(api: ItineraryApi(ref.watch(apiClientProvider))),
@@ -314,6 +321,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _tripEditOverride,
       _destinationOrderOverride,
       _itineraryOverride,
+      _dayDestinationOverride,
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,
@@ -347,6 +355,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _tripEditOverride,
       _destinationOrderOverride,
       _itineraryOverride,
+      _dayDestinationOverride,
       _itinerarySaveOverride,
       _customActivityOverride,
       _placeSearchOverride,

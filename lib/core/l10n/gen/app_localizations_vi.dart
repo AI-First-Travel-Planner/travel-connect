@@ -681,7 +681,32 @@ class AppLocalizationsVi extends AppLocalizations {
   String get exploreTitle => 'Khám phá';
 
   @override
-  String get exploreNearbyCity => 'Đà Nẵng';
+  String get exploreTabNearby => 'Gần bạn';
+
+  @override
+  String exploreTripCity(String city) {
+    return 'Đang xem bài ở $city theo chuyến đang đi.';
+  }
+
+  @override
+  String get exploreLocationEnable => 'Bật vị trí';
+
+  @override
+  String get exploreLocationEmpty =>
+      'Bật vị trí để xem bài quanh bạn. Khi có chuyến đang đi, tab này hiện bài ở thành phố của chuyến.';
+
+  @override
+  String get exploreLocationTitle => 'Dùng vị trí để xem bài quanh bạn';
+
+  @override
+  String get exploreLocationBody =>
+      'App đọc vị trí gần đúng một lần khi bạn mở tab này, không lưu lại. Bạn tắt được ở Quyền riêng tư.';
+
+  @override
+  String get exploreLocationContinue => 'Tiếp tục';
+
+  @override
+  String get exploreLocationLater => 'Để sau';
 
   @override
   String get exploreTabForYou => 'Dành cho bạn';

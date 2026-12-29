@@ -15,14 +15,19 @@ class RemoteFeedRepository implements FeedRepository {
   final SharedTripApi _trips;
 
   @override
-  Future<Result<CommunityPage<FeedPost>>> fetchFeed(FeedTab tab, {int limit = 20, int offset = 0}) async {
+  Future<Result<CommunityPage<FeedPost>>> fetchFeed(
+    FeedTab tab, {
+    String? destinationId,
+    int limit = 20,
+    int offset = 0,
+  }) async {
     final name = switch (tab) {
       FeedTab.forYou => 'for_you',
       FeedTab.following => 'following',
       FeedTab.nearby => null,
     };
     if (name == null) return const Err(UnsupportedFailure());
-    return switch (await _feed.list(tab: name, limit: limit, offset: offset)) {
+    return switch (await _feed.list(tab: name, destinationId: destinationId, limit: limit, offset: offset)) {
       Ok(:final value) => Ok(CommunityPage(
           items: [for (final trip in value.items) toFeedPost(trip)],
           total: value.total,

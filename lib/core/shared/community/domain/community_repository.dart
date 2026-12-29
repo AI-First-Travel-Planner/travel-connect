@@ -6,8 +6,13 @@ import 'community_models.dart';
 
 /// Bài, thích, lưu (`feed.md`, `saved.md`).
 abstract interface class FeedRepository {
-  /// `GET /feed?tab=for_you|following`; `nearby` chưa có trên staging.
-  Future<Result<CommunityPage<FeedPost>>> fetchFeed(FeedTab tab, {int limit = 20, int offset = 0});
+  /// `GET /feed?tab=for_you|following`; `nearby` chưa có trên staging. [destinationId]: chỉ bài của thành phố đó.
+  Future<Result<CommunityPage<FeedPost>>> fetchFeed(
+    FeedTab tab, {
+    String? destinationId,
+    int limit = 20,
+    int offset = 0,
+  });
 
   /// Chuyến công khai có đi qua một điểm đến: `GET /feed?tab=for_you&destinationId=…`, mới trước.
   Future<Result<List<SharedTripPost>>> fetchTripsTo(String destinationId, {int limit = 10});

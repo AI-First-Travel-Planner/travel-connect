@@ -16,6 +16,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/models/travel_profile.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
@@ -27,6 +28,7 @@ import 'package:travel_connect/features/itinerary_options/domain/planner_reposit
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/explore/presentation/explore_screen.dart';
 import 'package:travel_connect/features/explore/state/feed_controller.dart';
+import 'package:travel_connect/features/explore/state/nearby_target.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_create_repository.dart';
 import 'package:travel_connect/features/trip_create/domain/trip_input.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
@@ -37,6 +39,7 @@ import 'package:travel_connect/features/trip_create/state/trip_submit_controller
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import 'support/fake_destination_order_repository.dart';
+import 'support/fake_location_service.dart';
 import 'support/trip_dates.dart';
 
 /// Khung hình điện thoại để trang và tấm trượt đủ chỗ (tránh tràn bố cục ở cỡ mặc định).
@@ -84,6 +87,7 @@ class _RunningPlanner implements PlannerRepository {
 /// TASK-025: cùng lý do, bộ gửi và danh sách RD-11 được dựng lại trong scope con để đọc repository giả của scope này.
 /// TASK-083: thứ tự điểm đến cũng là repository giả ở scope con; bỏ trống [order] thì trả thứ tự đang gửi.
 /// TASK-109: bảng tin Khám phá đọc dữ liệu mẫu, dựng lại controller ở scope con vì cùng lý do.
+/// TASK-161: tab đầu của Khám phá không có chuyến đang đi, quyền vị trí giả.
 Widget _host(Widget child, {AppState? state, TripCreateRepository? create, FakeDestinationOrderRepository? order}) => appRoot(
   remoteOverrides,
   child: ProviderScope(
@@ -97,6 +101,8 @@ Widget _host(Widget child, {AppState? state, TripCreateRepository? create, FakeD
       planJobControllerProvider.overrideWith(PlanJobController.new),
       feedRepositoryProvider.overrideWithValue(MockCommunityRepository(latency: Duration.zero)),
       feedControllerProvider.overrideWith2(FeedController.new),
+      nearbyTargetProvider.overrideWith((ref, _) async => NearbyTarget.none),
+      locationServiceProvider.overrideWith(FakeLocationService.new),
     ],
     child: AppScope(
       state: state ?? AppState(),

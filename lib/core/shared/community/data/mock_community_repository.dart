@@ -169,8 +169,14 @@ class MockCommunityRepository
 
   // ---- FeedRepository ----
 
+  /// Dữ liệu mẫu không chia theo thành phố nên bỏ qua [destinationId].
   @override
-  Future<Result<CommunityPage<FeedPost>>> fetchFeed(FeedTab tab, {int limit = 20, int offset = 0}) => _reply(() {
+  Future<Result<CommunityPage<FeedPost>>> fetchFeed(
+    FeedTab tab, {
+    String? destinationId,
+    int limit = 20,
+    int offset = 0,
+  }) => _reply(() {
         final posts = _all().where((p) => _visible(p)).toList();
         final picked = switch (tab) {
           FeedTab.forYou => posts,

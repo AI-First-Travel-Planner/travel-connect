@@ -7,7 +7,10 @@ import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/app/shell/ask_la_ca_button.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
+import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
+import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/features/explore/presentation/explore_screen.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
@@ -15,6 +18,7 @@ import 'package:travel_connect/features/profile/state/my_profile_controller.dart
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 
 import '../support/fake_community_navigator.dart';
+import '../support/fake_location_service.dart';
 
 const _items = ['Check-in', 'Thêm chi tiêu', 'Tham gia chuyến đi', 'Tạo lịch trình'];
 
@@ -32,6 +36,9 @@ Future<void> _pump(WidgetTester tester, Widget screen) async {
       overrides: [
         ...communityOverrides(MockCommunityRepository(latency: Duration.zero), FakeCommunityNavigator()),
         profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
+        // TASK-161: tab đầu của Khám phá đọc chuyến đang đi và quyền vị trí.
+        tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),
+        locationServiceProvider.overrideWith(FakeLocationService.new),
       ],
       retry: (_, _) => null,
       child: AppScope(state: state, child: MaterialApp(theme: AppTheme.light(), home: screen)),

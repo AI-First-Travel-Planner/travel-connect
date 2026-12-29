@@ -21,9 +21,9 @@ class FeedApi {
   /// `pagination.total` nằm ngoài `data` nên đọc cả envelope. Mục không phải chuyến chia sẻ thì bỏ qua (rule 04).
   Future<Result<({List<SharedTripSummaryDto> items, int total})>> list({
     required String tab,
+    String? destinationId,
     required int limit,
     required int offset,
-    String? destinationId,
   }) async {
     final result = await _client.getEnvelope(
       FeedPaths.feed,
