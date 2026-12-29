@@ -421,7 +421,7 @@ void main() {
     expect(_inSheet(find.byKey(const Key('person-city-trip-h2'))), findsOneWidget);
   });
 
-  testWidgets('AC-T168-3: ẩn bài khi bản đồ lớn đang mở thì ghim và số thành phố đổi theo', (tester) async {
+  testWidgets('§6.2: ẩn bài khi bản đồ lớn đang mở thì ghim và số thành phố đổi theo', (tester) async {
     await _open(tester, 'u-minh-anh');
     final interactions = _container(tester).read(communityInteractionsProvider.notifier);
     await _tap(tester, _openBig);
