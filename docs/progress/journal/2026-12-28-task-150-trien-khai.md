@@ -16,4 +16,15 @@
     - hai controller import vòng nhau để lấy `notificationRepositoryProvider`; Dart cho phép. Tách provider ra file riêng là việc ngoài §12.
 - Review lần 2: APPROVE.
   - Ca mới gọi `invalidate` khi Trang chủ còn trong cây, không đi qua `_endSession`. Phần sửa nằm ở tầng hiển thị nên vẫn che được; giữ nguyên.
-  - Việc còn mở: phiếu TASK-150 FR-T150-4 (`TASK-150.md` dòng 58 và 60) vẫn còn hai câu vênh nhau. Cần sửa ở travel-spec thành "đang tải hoặc lỗi thì tính 0", để phiên sau không đọc câu "`value ?? 0`" rồi sửa mã ngược lại. Đã nêu ở PR.
+  - Việc còn mở: phiếu TASK-150 FR-T150-4 (`TASK-150.md` dòng 58 và 60) vẫn còn hai câu vênh nhau. Cần sửa ở travel-spec thành "đang tải hoặc lỗi thì tính 0", để phiên sau không đọc câu "`value ?? 0`" rồi sửa mã ngược lại. Đã sửa ở travel-spec PR #221 (29/12), cùng SP-34 trong TEST_PLAN.
+
+## 29/12/2026 · gộp `main`, review lại
+
+- Gộp `main` (`42af436d`), spec ghim `61eb94c`. Xung đột duy nhất ở `_host` của `test/trip_create_widget_test.dart`: giữ cả phần TASK-150 và TASK-161.
+- Review lần 3 (sau khi gộp): REQUEST CHANGES. Test tái hiện ở `875c691b` (hai ca đỏ), sửa ở `26ab9091`:
+  - phản hồi đọc hết về lúc RD-05 đang đóng sau khi phiên hết hạn thì đặt lại số của tài khoản cũ, B đăng nhập thấy số của A ⇒ dọn thêm ở `_signIn`;
+  - `refresh()` khi `build()` còn chờ thì gọi chồng, số cũ có thể đè số mới ⇒ `build()` cũng giữ cờ đang gọi;
+  - thiếu ca cho phép cộng số máy chủ và số trên máy ⇒ thêm 3 + 1 = "4", 99 + 1 = "99+" (mã vốn đúng).
+- Review lần 4: APPROVE.
+- Kiểm trên `26ab9091`: `flutter test` phần thay đổi 684 ca xanh (`test/features/trip_create` 389; `test/core/shared/notifications`, `test/features/notifications`, `test/app` và sáu file dựng Trang chủ của TC-T150-12: 295) · `flutter analyze` sạch · `flutter build apk --flavor dev --debug` đạt, `check-android.sh devDebug` đạt.
+- Chưa làm: ca staging TC-T150-13 (cần `STAGING_ID_TOKEN`), smoke bốn bước trên máy thật (§10), test toàn bộ và coverage (CI đang tắt, chạy tại máy trước khi merge theo rule 05).
