@@ -420,4 +420,16 @@ void main() {
     expect(_inSheet(find.byKey(const Key('person-city-trip-h1'))), findsOneWidget);
     expect(_inSheet(find.byKey(const Key('person-city-trip-h2'))), findsOneWidget);
   });
+
+  testWidgets('AC-T168-3: ẩn bài khi bản đồ lớn đang mở thì ghim và số thành phố đổi theo', (tester) async {
+    await _open(tester, 'u-minh-anh');
+    final interactions = _container(tester).read(communityInteractionsProvider.notifier);
+    await _tap(tester, _openBig);
+
+    await interactions.setPostHidden('t1', true);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Minh Anh · 0 thành phố'), findsOneWidget);
+    expect(_onMap(_pin('Đà Nẵng')), findsNothing);
+  });
 }

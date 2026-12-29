@@ -128,4 +128,14 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('xoay máy giữ điểm đang xem, ghim không trôi ra ngoài', (tester) async {
+    await _pump(tester, const Size(390, 844), const BigMapScreen(cities: [_hcm]));
+
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pumpAndSettle();
+
+    expect((Offset.zero & const Size(844, 390)).contains(tester.getCenter(_pin(_hcm.name))), isTrue);
+    _expectCovers(tester);
+  });
 }
