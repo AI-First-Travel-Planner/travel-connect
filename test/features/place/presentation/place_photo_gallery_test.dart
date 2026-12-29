@@ -4,10 +4,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meta/meta.dart' show isTest;
 import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
@@ -64,7 +62,6 @@ HttpClient _images({int status = 200}) {
 }
 
 /// Ca test có ảnh mạng giả; xoá đệm ảnh để ca trước không ảnh hưởng ca sau.
-@isTest
 void _testPhotos(String name, WidgetTesterCallback body, {int status = 200}) => testWidgets(name, (tester) async {
   debugNetworkImageHttpClientProvider = () => _images(status: status);
   try {
@@ -200,8 +197,7 @@ void main() {
     }
 
     expect(errors, isEmpty);
-    // Lỗi đã về: `Image` không còn dựng ảnh thô.
-    expect(find.descendant(of: _photo('Ảnh 1 trên 2, Chùa Cầu'), matching: find.byType(RawImage)), findsNothing);
+    expect(imageCache.pendingImageCount, 0, reason: 'lỗi đã về, không phải đang tải');
     expect(
       find.descendant(of: _photo('Ảnh 1 trên 2, Chùa Cầu'), matching: find.byIcon(AppIcons.forkKnife)),
       findsOneWidget,

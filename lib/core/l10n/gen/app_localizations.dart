@@ -2938,6 +2938,96 @@ abstract class AppLocalizations {
   /// **'Đã chép số điện thoại'**
   String get placeDetailPhoneCopied;
 
+  /// RD-06 · Dòng ghi công dưới ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh: {author} · {license}'**
+  String placeDetailPhotoCredit(String author, String license);
+
+  /// RD-06 · Dòng ghi công của ảnh không có giấy phép, đội tự chụp (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh: {author}'**
+  String placeDetailPhotoCreditOwn(String author);
+
+  /// RD-06 · Câu đọc của ảnh khi chỉ có một ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {name}'**
+  String placeDetailPhotoSemantics(String name);
+
+  /// RD-06 · Câu đọc của ảnh khi có từ hai ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh {index} trên {count}, {name}'**
+  String placeDetailPhotoSemanticsOf(int index, int count, String name);
+
+  /// RD-06 · Số đếm trên ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'{index}/{count}'**
+  String placeDetailPhotoCounter(int index, int count);
+
+  /// RD-06 · Tiêu đề tấm ghi công ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông tin ảnh'**
+  String get placeDetailPhotoInfo;
+
+  /// RD-06 · Dòng tác giả trong tấm Thông tin ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Tác giả'**
+  String get placeDetailPhotoAuthor;
+
+  /// RD-06 · Dòng giấy phép trong tấm Thông tin ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Giấy phép'**
+  String get placeDetailPhotoLicense;
+
+  /// RD-06 · Dòng mở trang ảnh gốc trong tấm Thông tin ảnh (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem ảnh gốc'**
+  String get placeDetailPhotoSource;
+
+  /// RD-06 · Mở trang nguồn của bài giới thiệu (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem nguồn bài viết'**
+  String get placeDetailIntroductionSource;
+
+  /// RD-06 · Mở trang nhà cung cấp (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trên trang nhà cung cấp'**
+  String get placeDetailProvider;
+
+  /// RD-06 · Dòng phụ của liên kết nhà cung cấp (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Ứng dụng không đặt chỗ hay thanh toán.'**
+  String get placeDetailProviderNote;
+
+  /// RD-06b · Nút trong mục Bản đồ (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đường'**
+  String get placeDetailDirections;
+
+  /// RD-06 · Tooltip và nhãn đọc của nút trên thanh trên (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đường bằng Google Maps'**
+  String get placeDetailDirectionsGoogle;
+
+  /// RD-06 · Snackbar khi không mở được liên kết ngoài (TASK-138).
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được trang này.'**
+  String get placeDetailLinkFailed;
+
   /// RD-06 · Nhãn loại nơi ở đầu trang (TASK-114 §6.3).
   ///
   /// In vi, this message translates to:

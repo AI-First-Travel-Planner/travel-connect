@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PlaceDto {
 
- String get id; String get type; String get name; String? get address; String? get category; String? get diningCategory; CoordinatesDto? get coordinates; List<String>? get dishes; OpeningHoursDto get openingHours; VisitDurationDto get visitDuration; PriceDto get price; double? get rating; int? get ratingCount; String? get updatedAt;
+ String get id; String get type; String get name; String? get address; String? get category; String? get diningCategory; CoordinatesDto? get coordinates; List<String>? get dishes; OpeningHoursDto get openingHours; VisitDurationDto get visitDuration; PriceDto get price; double? get rating; int? get ratingCount; String? get updatedAt;@JsonKey(fromJson: _photoOrNull) PhotoDto? get coverPhoto; String? get providerUrl;
 /// Create a copy of PlaceDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $PlaceDtoCopyWith<PlaceDto> get copyWith => _$PlaceDtoCopyWithImpl<PlaceDto>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as PlaceDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaceDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.diningCategory, _this.diningCategory) || other.diningCategory == _this.diningCategory)&&(identical(other.coordinates, _this.coordinates) || other.coordinates == _this.coordinates)&&const DeepCollectionEquality().equals(other.dishes, _this.dishes)&&(identical(other.openingHours, _this.openingHours) || other.openingHours == _this.openingHours)&&(identical(other.visitDuration, _this.visitDuration) || other.visitDuration == _this.visitDuration)&&(identical(other.price, _this.price) || other.price == _this.price)&&(identical(other.rating, _this.rating) || other.rating == _this.rating)&&(identical(other.ratingCount, _this.ratingCount) || other.ratingCount == _this.ratingCount)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaceDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.address, _this.address) || other.address == _this.address)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.diningCategory, _this.diningCategory) || other.diningCategory == _this.diningCategory)&&(identical(other.coordinates, _this.coordinates) || other.coordinates == _this.coordinates)&&const DeepCollectionEquality().equals(other.dishes, _this.dishes)&&(identical(other.openingHours, _this.openingHours) || other.openingHours == _this.openingHours)&&(identical(other.visitDuration, _this.visitDuration) || other.visitDuration == _this.visitDuration)&&(identical(other.price, _this.price) || other.price == _this.price)&&(identical(other.rating, _this.rating) || other.rating == _this.rating)&&(identical(other.ratingCount, _this.ratingCount) || other.ratingCount == _this.ratingCount)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.coverPhoto, _this.coverPhoto) || other.coverPhoto == _this.coverPhoto)&&(identical(other.providerUrl, _this.providerUrl) || other.providerUrl == _this.providerUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PlaceDto;
-  return Object.hash(runtimeType,_this.id,_this.type,_this.name,_this.address,_this.category,_this.diningCategory,_this.coordinates,const DeepCollectionEquality().hash(_this.dishes),_this.openingHours,_this.visitDuration,_this.price,_this.rating,_this.ratingCount,_this.updatedAt);
+  return Object.hash(runtimeType,_this.id,_this.type,_this.name,_this.address,_this.category,_this.diningCategory,_this.coordinates,const DeepCollectionEquality().hash(_this.dishes),_this.openingHours,_this.visitDuration,_this.price,_this.rating,_this.ratingCount,_this.updatedAt,_this.coverPhoto,_this.providerUrl);
 }
 
 @override
 String toString() {
   final _this = this as PlaceDto;
-  return 'PlaceDto(id: ${_this.id}, type: ${_this.type}, name: ${_this.name}, address: ${_this.address}, category: ${_this.category}, diningCategory: ${_this.diningCategory}, coordinates: ${_this.coordinates}, dishes: ${_this.dishes}, openingHours: ${_this.openingHours}, visitDuration: ${_this.visitDuration}, price: ${_this.price}, rating: ${_this.rating}, ratingCount: ${_this.ratingCount}, updatedAt: ${_this.updatedAt})';
+  return 'PlaceDto(id: ${_this.id}, type: ${_this.type}, name: ${_this.name}, address: ${_this.address}, category: ${_this.category}, diningCategory: ${_this.diningCategory}, coordinates: ${_this.coordinates}, dishes: ${_this.dishes}, openingHours: ${_this.openingHours}, visitDuration: ${_this.visitDuration}, price: ${_this.price}, rating: ${_this.rating}, ratingCount: ${_this.ratingCount}, updatedAt: ${_this.updatedAt}, coverPhoto: ${_this.coverPhoto}, providerUrl: ${_this.providerUrl})';
 }
 
 
@@ -54,11 +54,11 @@ abstract mixin class $PlaceDtoCopyWith<$Res>  {
   factory $PlaceDtoCopyWith(PlaceDto value, $Res Function(PlaceDto) _then) = _$PlaceDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String type, String name, String? address, String? category, String? diningCategory, CoordinatesDto? coordinates, List<String>? dishes, OpeningHoursDto openingHours, VisitDurationDto visitDuration, PriceDto price, double? rating, int? ratingCount, String? updatedAt
+ String id, String type, String name, String? address, String? category, String? diningCategory, CoordinatesDto? coordinates, List<String>? dishes, OpeningHoursDto openingHours, VisitDurationDto visitDuration, PriceDto price, double? rating, int? ratingCount, String? updatedAt,@JsonKey(fromJson: _photoOrNull) PhotoDto? coverPhoto, String? providerUrl
 });
 
 
-$CoordinatesDtoCopyWith<$Res>? get coordinates;$OpeningHoursDtoCopyWith<$Res> get openingHours;$VisitDurationDtoCopyWith<$Res> get visitDuration;$PriceDtoCopyWith<$Res> get price;
+$CoordinatesDtoCopyWith<$Res>? get coordinates;$OpeningHoursDtoCopyWith<$Res> get openingHours;$VisitDurationDtoCopyWith<$Res> get visitDuration;$PriceDtoCopyWith<$Res> get price;$PhotoDtoCopyWith<$Res>? get coverPhoto;
 
 }
 /// @nodoc
@@ -71,7 +71,7 @@ class _$PlaceDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlaceDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? name = null,Object? address = freezed,Object? category = freezed,Object? diningCategory = freezed,Object? coordinates = freezed,Object? dishes = freezed,Object? openingHours = null,Object? visitDuration = null,Object? price = null,Object? rating = freezed,Object? ratingCount = freezed,Object? updatedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? name = null,Object? address = freezed,Object? category = freezed,Object? diningCategory = freezed,Object? coordinates = freezed,Object? dishes = freezed,Object? openingHours = null,Object? visitDuration = null,Object? price = null,Object? rating = freezed,Object? ratingCount = freezed,Object? updatedAt = freezed,Object? coverPhoto = freezed,Object? providerUrl = freezed,}) {
   return _then(PlaceDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -87,6 +87,8 @@ as VisitDurationDto,price: null == price ? _self.price : price // ignore: cast_n
 as PriceDto,rating: freezed == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
 as double?,ratingCount: freezed == ratingCount ? _self.ratingCount : ratingCount // ignore: cast_nullable_to_non_nullable
 as int?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as String?,coverPhoto: freezed == coverPhoto ? _self.coverPhoto : coverPhoto // ignore: cast_nullable_to_non_nullable
+as PhotoDto?,providerUrl: freezed == providerUrl ? _self.providerUrl : providerUrl // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -128,6 +130,18 @@ $PriceDtoCopyWith<$Res> get price {
   
   return $PriceDtoCopyWith<$Res>(_self.price, (value) {
     return _then(_self.copyWith(price: value));
+  });
+}/// Create a copy of PlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PhotoDtoCopyWith<$Res>? get coverPhoto {
+    if (_self.coverPhoto == null) {
+    return null;
+  }
+
+  return $PhotoDtoCopyWith<$Res>(_self.coverPhoto!, (value) {
+    return _then(_self.copyWith(coverPhoto: value));
   });
 }
 }
@@ -211,10 +225,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  String name,  String? address,  String? category,  String? diningCategory,  CoordinatesDto? coordinates,  List<String>? dishes,  OpeningHoursDto openingHours,  VisitDurationDto visitDuration,  PriceDto price,  double? rating,  int? ratingCount,  String? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  String name,  String? address,  String? category,  String? diningCategory,  CoordinatesDto? coordinates,  List<String>? dishes,  OpeningHoursDto openingHours,  VisitDurationDto visitDuration,  PriceDto price,  double? rating,  int? ratingCount,  String? updatedAt, @JsonKey(fromJson: _photoOrNull)  PhotoDto? coverPhoto,  String? providerUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlaceDto() when $default != null:
-return $default(_that.id,_that.type,_that.name,_that.address,_that.category,_that.diningCategory,_that.coordinates,_that.dishes,_that.openingHours,_that.visitDuration,_that.price,_that.rating,_that.ratingCount,_that.updatedAt);case _:
+return $default(_that.id,_that.type,_that.name,_that.address,_that.category,_that.diningCategory,_that.coordinates,_that.dishes,_that.openingHours,_that.visitDuration,_that.price,_that.rating,_that.ratingCount,_that.updatedAt,_that.coverPhoto,_that.providerUrl);case _:
   return orElse();
 
 }
@@ -232,10 +246,10 @@ return $default(_that.id,_that.type,_that.name,_that.address,_that.category,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  String name,  String? address,  String? category,  String? diningCategory,  CoordinatesDto? coordinates,  List<String>? dishes,  OpeningHoursDto openingHours,  VisitDurationDto visitDuration,  PriceDto price,  double? rating,  int? ratingCount,  String? updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  String name,  String? address,  String? category,  String? diningCategory,  CoordinatesDto? coordinates,  List<String>? dishes,  OpeningHoursDto openingHours,  VisitDurationDto visitDuration,  PriceDto price,  double? rating,  int? ratingCount,  String? updatedAt, @JsonKey(fromJson: _photoOrNull)  PhotoDto? coverPhoto,  String? providerUrl)  $default,) {final _that = this;
 switch (_that) {
 case _PlaceDto():
-return $default(_that.id,_that.type,_that.name,_that.address,_that.category,_that.diningCategory,_that.coordinates,_that.dishes,_that.openingHours,_that.visitDuration,_that.price,_that.rating,_that.ratingCount,_that.updatedAt);case _:
+return $default(_that.id,_that.type,_that.name,_that.address,_that.category,_that.diningCategory,_that.coordinates,_that.dishes,_that.openingHours,_that.visitDuration,_that.price,_that.rating,_that.ratingCount,_that.updatedAt,_that.coverPhoto,_that.providerUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -252,10 +266,10 @@ return $default(_that.id,_that.type,_that.name,_that.address,_that.category,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  String name,  String? address,  String? category,  String? diningCategory,  CoordinatesDto? coordinates,  List<String>? dishes,  OpeningHoursDto openingHours,  VisitDurationDto visitDuration,  PriceDto price,  double? rating,  int? ratingCount,  String? updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  String name,  String? address,  String? category,  String? diningCategory,  CoordinatesDto? coordinates,  List<String>? dishes,  OpeningHoursDto openingHours,  VisitDurationDto visitDuration,  PriceDto price,  double? rating,  int? ratingCount,  String? updatedAt, @JsonKey(fromJson: _photoOrNull)  PhotoDto? coverPhoto,  String? providerUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _PlaceDto() when $default != null:
-return $default(_that.id,_that.type,_that.name,_that.address,_that.category,_that.diningCategory,_that.coordinates,_that.dishes,_that.openingHours,_that.visitDuration,_that.price,_that.rating,_that.ratingCount,_that.updatedAt);case _:
+return $default(_that.id,_that.type,_that.name,_that.address,_that.category,_that.diningCategory,_that.coordinates,_that.dishes,_that.openingHours,_that.visitDuration,_that.price,_that.rating,_that.ratingCount,_that.updatedAt,_that.coverPhoto,_that.providerUrl);case _:
   return null;
 
 }
@@ -267,7 +281,7 @@ return $default(_that.id,_that.type,_that.name,_that.address,_that.category,_tha
 @JsonSerializable()
 
 class _PlaceDto implements PlaceDto {
-  const _PlaceDto({required this.id, required this.type, required this.name, this.address, this.category, this.diningCategory, this.coordinates,  List<String>? dishes, required this.openingHours, required this.visitDuration, required this.price, this.rating, this.ratingCount, this.updatedAt}): _dishes = dishes;
+  const _PlaceDto({required this.id, required this.type, required this.name, this.address, this.category, this.diningCategory, this.coordinates,  List<String>? dishes, required this.openingHours, required this.visitDuration, required this.price, this.rating, this.ratingCount, this.updatedAt, @JsonKey(fromJson: _photoOrNull) this.coverPhoto, this.providerUrl}): _dishes = dishes;
   factory _PlaceDto.fromJson(Map<String, dynamic> json) => _$PlaceDtoFromJson(json);
 
 @override final  String id;
@@ -292,6 +306,8 @@ class _PlaceDto implements PlaceDto {
 @override final  double? rating;
 @override final  int? ratingCount;
 @override final  String? updatedAt;
+@override@JsonKey(fromJson: _photoOrNull) final  PhotoDto? coverPhoto;
+@override final  String? providerUrl;
 
 /// Create a copy of PlaceDto
 /// with the given fields replaced by the non-null parameter values.
@@ -306,18 +322,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaceDto&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.category, category) || other.category == category)&&(identical(other.diningCategory, diningCategory) || other.diningCategory == diningCategory)&&(identical(other.coordinates, coordinates) || other.coordinates == coordinates)&&const DeepCollectionEquality().equals(other.dishes, _dishes)&&(identical(other.openingHours, openingHours) || other.openingHours == openingHours)&&(identical(other.visitDuration, visitDuration) || other.visitDuration == visitDuration)&&(identical(other.price, price) || other.price == price)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaceDto&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.name, name) || other.name == name)&&(identical(other.address, address) || other.address == address)&&(identical(other.category, category) || other.category == category)&&(identical(other.diningCategory, diningCategory) || other.diningCategory == diningCategory)&&(identical(other.coordinates, coordinates) || other.coordinates == coordinates)&&const DeepCollectionEquality().equals(other.dishes, _dishes)&&(identical(other.openingHours, openingHours) || other.openingHours == openingHours)&&(identical(other.visitDuration, visitDuration) || other.visitDuration == visitDuration)&&(identical(other.price, price) || other.price == price)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.ratingCount, ratingCount) || other.ratingCount == ratingCount)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.coverPhoto, coverPhoto) || other.coverPhoto == coverPhoto)&&(identical(other.providerUrl, providerUrl) || other.providerUrl == providerUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,type,name,address,category,diningCategory,coordinates,const DeepCollectionEquality().hash(_dishes),openingHours,visitDuration,price,rating,ratingCount,updatedAt);
+    return Object.hash(runtimeType,id,type,name,address,category,diningCategory,coordinates,const DeepCollectionEquality().hash(_dishes),openingHours,visitDuration,price,rating,ratingCount,updatedAt,coverPhoto,providerUrl);
 }
 
 @override
 String toString() {
-    return 'PlaceDto(id: $id, type: $type, name: $name, address: $address, category: $category, diningCategory: $diningCategory, coordinates: $coordinates, dishes: $dishes, openingHours: $openingHours, visitDuration: $visitDuration, price: $price, rating: $rating, ratingCount: $ratingCount, updatedAt: $updatedAt)';
+    return 'PlaceDto(id: $id, type: $type, name: $name, address: $address, category: $category, diningCategory: $diningCategory, coordinates: $coordinates, dishes: $dishes, openingHours: $openingHours, visitDuration: $visitDuration, price: $price, rating: $rating, ratingCount: $ratingCount, updatedAt: $updatedAt, coverPhoto: $coverPhoto, providerUrl: $providerUrl)';
 }
 
 
@@ -328,11 +344,11 @@ abstract mixin class _$PlaceDtoCopyWith<$Res> implements $PlaceDtoCopyWith<$Res>
   factory _$PlaceDtoCopyWith(_PlaceDto value, $Res Function(_PlaceDto) _then) = __$PlaceDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String type, String name, String? address, String? category, String? diningCategory, CoordinatesDto? coordinates, List<String>? dishes, OpeningHoursDto openingHours, VisitDurationDto visitDuration, PriceDto price, double? rating, int? ratingCount, String? updatedAt
+ String id, String type, String name, String? address, String? category, String? diningCategory, CoordinatesDto? coordinates, List<String>? dishes, OpeningHoursDto openingHours, VisitDurationDto visitDuration, PriceDto price, double? rating, int? ratingCount, String? updatedAt,@JsonKey(fromJson: _photoOrNull) PhotoDto? coverPhoto, String? providerUrl
 });
 
 
-@override $CoordinatesDtoCopyWith<$Res>? get coordinates;@override $OpeningHoursDtoCopyWith<$Res> get openingHours;@override $VisitDurationDtoCopyWith<$Res> get visitDuration;@override $PriceDtoCopyWith<$Res> get price;
+@override $CoordinatesDtoCopyWith<$Res>? get coordinates;@override $OpeningHoursDtoCopyWith<$Res> get openingHours;@override $VisitDurationDtoCopyWith<$Res> get visitDuration;@override $PriceDtoCopyWith<$Res> get price;@override $PhotoDtoCopyWith<$Res>? get coverPhoto;
 
 }
 /// @nodoc
@@ -345,7 +361,7 @@ class __$PlaceDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlaceDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? name = null,Object? address = freezed,Object? category = freezed,Object? diningCategory = freezed,Object? coordinates = freezed,Object? dishes = freezed,Object? openingHours = null,Object? visitDuration = null,Object? price = null,Object? rating = freezed,Object? ratingCount = freezed,Object? updatedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? name = null,Object? address = freezed,Object? category = freezed,Object? diningCategory = freezed,Object? coordinates = freezed,Object? dishes = freezed,Object? openingHours = null,Object? visitDuration = null,Object? price = null,Object? rating = freezed,Object? ratingCount = freezed,Object? updatedAt = freezed,Object? coverPhoto = freezed,Object? providerUrl = freezed,}) {
   return _then(_PlaceDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -361,6 +377,8 @@ as VisitDurationDto,price: null == price ? _self.price : price // ignore: cast_n
 as PriceDto,rating: freezed == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
 as double?,ratingCount: freezed == ratingCount ? _self.ratingCount : ratingCount // ignore: cast_nullable_to_non_nullable
 as int?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as String?,coverPhoto: freezed == coverPhoto ? _self.coverPhoto : coverPhoto // ignore: cast_nullable_to_non_nullable
+as PhotoDto?,providerUrl: freezed == providerUrl ? _self.providerUrl : providerUrl // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -404,7 +422,307 @@ $PriceDtoCopyWith<$Res> get price {
   return $PriceDtoCopyWith<$Res>(_self.price, (value) {
     return _then(_self.copyWith(price: value));
   });
+}/// Create a copy of PlaceDto
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PhotoDtoCopyWith<$Res>? get coverPhoto {
+    if (_self.coverPhoto == null) {
+    return null;
+  }
+
+  return $PhotoDtoCopyWith<$Res>(_self.coverPhoto!, (value) {
+    return _then(_self.copyWith(coverPhoto: value));
+  });
 }
+}
+
+
+/// @nodoc
+mixin _$PhotoDto {
+
+ String get url; int get width; int get height; String get author; String? get license; String? get licenseUrl; String? get sourceUrl;
+/// Create a copy of PhotoDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PhotoDtoCopyWith<PhotoDto> get copyWith => _$PhotoDtoCopyWithImpl<PhotoDto>(this as PhotoDto, _$identity);
+
+  /// Serializes this PhotoDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PhotoDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PhotoDto&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.width, _this.width) || other.width == _this.width)&&(identical(other.height, _this.height) || other.height == _this.height)&&(identical(other.author, _this.author) || other.author == _this.author)&&(identical(other.license, _this.license) || other.license == _this.license)&&(identical(other.licenseUrl, _this.licenseUrl) || other.licenseUrl == _this.licenseUrl)&&(identical(other.sourceUrl, _this.sourceUrl) || other.sourceUrl == _this.sourceUrl));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as PhotoDto;
+  return Object.hash(runtimeType,_this.url,_this.width,_this.height,_this.author,_this.license,_this.licenseUrl,_this.sourceUrl);
+}
+
+@override
+String toString() {
+  final _this = this as PhotoDto;
+  return 'PhotoDto(url: ${_this.url}, width: ${_this.width}, height: ${_this.height}, author: ${_this.author}, license: ${_this.license}, licenseUrl: ${_this.licenseUrl}, sourceUrl: ${_this.sourceUrl})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PhotoDtoCopyWith<$Res>  {
+  factory $PhotoDtoCopyWith(PhotoDto value, $Res Function(PhotoDto) _then) = _$PhotoDtoCopyWithImpl;
+@useResult
+$Res call({
+ String url, int width, int height, String author, String? license, String? licenseUrl, String? sourceUrl
+});
+
+
+
+
+}
+/// @nodoc
+class _$PhotoDtoCopyWithImpl<$Res>
+    implements $PhotoDtoCopyWith<$Res> {
+  _$PhotoDtoCopyWithImpl(this._self, this._then);
+
+  final PhotoDto _self;
+  final $Res Function(PhotoDto) _then;
+
+/// Create a copy of PhotoDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? url = null,Object? width = null,Object? height = null,Object? author = null,Object? license = freezed,Object? licenseUrl = freezed,Object? sourceUrl = freezed,}) {
+  return _then(PhotoDto(
+url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,width: null == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
+as int,height: null == height ? _self.height : height // ignore: cast_nullable_to_non_nullable
+as int,author: null == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
+as String,license: freezed == license ? _self.license : license // ignore: cast_nullable_to_non_nullable
+as String?,licenseUrl: freezed == licenseUrl ? _self.licenseUrl : licenseUrl // ignore: cast_nullable_to_non_nullable
+as String?,sourceUrl: freezed == sourceUrl ? _self.sourceUrl : sourceUrl // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PhotoDto].
+extension PhotoDtoPatterns on PhotoDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PhotoDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PhotoDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PhotoDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _PhotoDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PhotoDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PhotoDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String url,  int width,  int height,  String author,  String? license,  String? licenseUrl,  String? sourceUrl)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PhotoDto() when $default != null:
+return $default(_that.url,_that.width,_that.height,_that.author,_that.license,_that.licenseUrl,_that.sourceUrl);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String url,  int width,  int height,  String author,  String? license,  String? licenseUrl,  String? sourceUrl)  $default,) {final _that = this;
+switch (_that) {
+case _PhotoDto():
+return $default(_that.url,_that.width,_that.height,_that.author,_that.license,_that.licenseUrl,_that.sourceUrl);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String url,  int width,  int height,  String author,  String? license,  String? licenseUrl,  String? sourceUrl)?  $default,) {final _that = this;
+switch (_that) {
+case _PhotoDto() when $default != null:
+return $default(_that.url,_that.width,_that.height,_that.author,_that.license,_that.licenseUrl,_that.sourceUrl);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _PhotoDto implements PhotoDto {
+  const _PhotoDto({required this.url, required this.width, required this.height, required this.author, this.license, this.licenseUrl, this.sourceUrl});
+  factory _PhotoDto.fromJson(Map<String, dynamic> json) => _$PhotoDtoFromJson(json);
+
+@override final  String url;
+@override final  int width;
+@override final  int height;
+@override final  String author;
+@override final  String? license;
+@override final  String? licenseUrl;
+@override final  String? sourceUrl;
+
+/// Create a copy of PhotoDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PhotoDtoCopyWith<_PhotoDto> get copyWith => __$PhotoDtoCopyWithImpl<_PhotoDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PhotoDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PhotoDto&&(identical(other.url, url) || other.url == url)&&(identical(other.width, width) || other.width == width)&&(identical(other.height, height) || other.height == height)&&(identical(other.author, author) || other.author == author)&&(identical(other.license, license) || other.license == license)&&(identical(other.licenseUrl, licenseUrl) || other.licenseUrl == licenseUrl)&&(identical(other.sourceUrl, sourceUrl) || other.sourceUrl == sourceUrl));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,url,width,height,author,license,licenseUrl,sourceUrl);
+}
+
+@override
+String toString() {
+    return 'PhotoDto(url: $url, width: $width, height: $height, author: $author, license: $license, licenseUrl: $licenseUrl, sourceUrl: $sourceUrl)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PhotoDtoCopyWith<$Res> implements $PhotoDtoCopyWith<$Res> {
+  factory _$PhotoDtoCopyWith(_PhotoDto value, $Res Function(_PhotoDto) _then) = __$PhotoDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String url, int width, int height, String author, String? license, String? licenseUrl, String? sourceUrl
+});
+
+
+
+
+}
+/// @nodoc
+class __$PhotoDtoCopyWithImpl<$Res>
+    implements _$PhotoDtoCopyWith<$Res> {
+  __$PhotoDtoCopyWithImpl(this._self, this._then);
+
+  final _PhotoDto _self;
+  final $Res Function(_PhotoDto) _then;
+
+/// Create a copy of PhotoDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? url = null,Object? width = null,Object? height = null,Object? author = null,Object? license = freezed,Object? licenseUrl = freezed,Object? sourceUrl = freezed,}) {
+  return _then(_PhotoDto(
+url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,width: null == width ? _self.width : width // ignore: cast_nullable_to_non_nullable
+as int,height: null == height ? _self.height : height // ignore: cast_nullable_to_non_nullable
+as int,author: null == author ? _self.author : author // ignore: cast_nullable_to_non_nullable
+as String,license: freezed == license ? _self.license : license // ignore: cast_nullable_to_non_nullable
+as String?,licenseUrl: freezed == licenseUrl ? _self.licenseUrl : licenseUrl // ignore: cast_nullable_to_non_nullable
+as String?,sourceUrl: freezed == sourceUrl ? _self.sourceUrl : sourceUrl // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
 }
 
 
@@ -2084,7 +2402,7 @@ as String?,
 /// @nodoc
 mixin _$IntroductionDto {
 
- String get text;
+ String get text; String? get sourceUrl;
 /// Create a copy of IntroductionDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2098,20 +2416,20 @@ $IntroductionDtoCopyWith<IntroductionDto> get copyWith => _$IntroductionDtoCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as IntroductionDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IntroductionDto&&(identical(other.text, _this.text) || other.text == _this.text));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IntroductionDto&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.sourceUrl, _this.sourceUrl) || other.sourceUrl == _this.sourceUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as IntroductionDto;
-  return Object.hash(runtimeType,_this.text);
+  return Object.hash(runtimeType,_this.text,_this.sourceUrl);
 }
 
 @override
 String toString() {
   final _this = this as IntroductionDto;
-  return 'IntroductionDto(text: ${_this.text})';
+  return 'IntroductionDto(text: ${_this.text}, sourceUrl: ${_this.sourceUrl})';
 }
 
 
@@ -2122,7 +2440,7 @@ abstract mixin class $IntroductionDtoCopyWith<$Res>  {
   factory $IntroductionDtoCopyWith(IntroductionDto value, $Res Function(IntroductionDto) _then) = _$IntroductionDtoCopyWithImpl;
 @useResult
 $Res call({
- String text
+ String text, String? sourceUrl
 });
 
 
@@ -2139,10 +2457,11 @@ class _$IntroductionDtoCopyWithImpl<$Res>
 
 /// Create a copy of IntroductionDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? text = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? text = null,Object? sourceUrl = freezed,}) {
   return _then(IntroductionDto(
 text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
-as String,
+as String,sourceUrl: freezed == sourceUrl ? _self.sourceUrl : sourceUrl // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -2227,10 +2546,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String text)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String text,  String? sourceUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _IntroductionDto() when $default != null:
-return $default(_that.text);case _:
+return $default(_that.text,_that.sourceUrl);case _:
   return orElse();
 
 }
@@ -2248,10 +2567,10 @@ return $default(_that.text);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String text)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String text,  String? sourceUrl)  $default,) {final _that = this;
 switch (_that) {
 case _IntroductionDto():
-return $default(_that.text);case _:
+return $default(_that.text,_that.sourceUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2268,10 +2587,10 @@ return $default(_that.text);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String text)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String text,  String? sourceUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _IntroductionDto() when $default != null:
-return $default(_that.text);case _:
+return $default(_that.text,_that.sourceUrl);case _:
   return null;
 
 }
@@ -2283,10 +2602,11 @@ return $default(_that.text);case _:
 @JsonSerializable()
 
 class _IntroductionDto implements IntroductionDto {
-  const _IntroductionDto({required this.text});
+  const _IntroductionDto({required this.text, this.sourceUrl});
   factory _IntroductionDto.fromJson(Map<String, dynamic> json) => _$IntroductionDtoFromJson(json);
 
 @override final  String text;
+@override final  String? sourceUrl;
 
 /// Create a copy of IntroductionDto
 /// with the given fields replaced by the non-null parameter values.
@@ -2301,18 +2621,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IntroductionDto&&(identical(other.text, text) || other.text == text));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IntroductionDto&&(identical(other.text, text) || other.text == text)&&(identical(other.sourceUrl, sourceUrl) || other.sourceUrl == sourceUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,text);
+    return Object.hash(runtimeType,text,sourceUrl);
 }
 
 @override
 String toString() {
-    return 'IntroductionDto(text: $text)';
+    return 'IntroductionDto(text: $text, sourceUrl: $sourceUrl)';
 }
 
 
@@ -2323,7 +2643,7 @@ abstract mixin class _$IntroductionDtoCopyWith<$Res> implements $IntroductionDto
   factory _$IntroductionDtoCopyWith(_IntroductionDto value, $Res Function(_IntroductionDto) _then) = __$IntroductionDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String text
+ String text, String? sourceUrl
 });
 
 
@@ -2340,10 +2660,11 @@ class __$IntroductionDtoCopyWithImpl<$Res>
 
 /// Create a copy of IntroductionDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? text = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? text = null,Object? sourceUrl = freezed,}) {
   return _then(_IntroductionDto(
 text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
-as String,
+as String,sourceUrl: freezed == sourceUrl ? _self.sourceUrl : sourceUrl // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -2354,7 +2675,7 @@ as String,
 /// @nodoc
 mixin _$PlaceDetailDto {
 
- PlaceDto get place; IntroductionDto? get introduction; String? get phone;
+ PlaceDto get place; IntroductionDto? get introduction; String? get phone;@JsonKey(fromJson: _photoList) List<PhotoDto> get photos;
 /// Create a copy of PlaceDetailDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2368,20 +2689,20 @@ $PlaceDetailDtoCopyWith<PlaceDetailDto> get copyWith => _$PlaceDetailDtoCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as PlaceDetailDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaceDetailDto&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.introduction, _this.introduction) || other.introduction == _this.introduction)&&(identical(other.phone, _this.phone) || other.phone == _this.phone));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaceDetailDto&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.introduction, _this.introduction) || other.introduction == _this.introduction)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&const DeepCollectionEquality().equals(other.photos, _this.photos));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PlaceDetailDto;
-  return Object.hash(runtimeType,_this.place,_this.introduction,_this.phone);
+  return Object.hash(runtimeType,_this.place,_this.introduction,_this.phone,const DeepCollectionEquality().hash(_this.photos));
 }
 
 @override
 String toString() {
   final _this = this as PlaceDetailDto;
-  return 'PlaceDetailDto(place: ${_this.place}, introduction: ${_this.introduction}, phone: ${_this.phone})';
+  return 'PlaceDetailDto(place: ${_this.place}, introduction: ${_this.introduction}, phone: ${_this.phone}, photos: ${_this.photos})';
 }
 
 
@@ -2392,7 +2713,7 @@ abstract mixin class $PlaceDetailDtoCopyWith<$Res>  {
   factory $PlaceDetailDtoCopyWith(PlaceDetailDto value, $Res Function(PlaceDetailDto) _then) = _$PlaceDetailDtoCopyWithImpl;
 @useResult
 $Res call({
- PlaceDto place, IntroductionDto? introduction, String? phone
+ PlaceDto place, IntroductionDto? introduction, String? phone,@JsonKey(fromJson: _photoList) List<PhotoDto> photos
 });
 
 
@@ -2409,12 +2730,13 @@ class _$PlaceDetailDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlaceDetailDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? place = null,Object? introduction = freezed,Object? phone = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? place = null,Object? introduction = freezed,Object? phone = freezed,Object? photos = null,}) {
   return _then(PlaceDetailDto(
 place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
 as PlaceDto,introduction: freezed == introduction ? _self.introduction : introduction // ignore: cast_nullable_to_non_nullable
 as IntroductionDto?,phone: freezed == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,photos: null == photos ? _self.photos : photos // ignore: cast_nullable_to_non_nullable
+as List<PhotoDto>,
   ));
 }
 /// Create a copy of PlaceDetailDto
@@ -2520,10 +2842,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( PlaceDto place,  IntroductionDto? introduction,  String? phone)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( PlaceDto place,  IntroductionDto? introduction,  String? phone, @JsonKey(fromJson: _photoList)  List<PhotoDto> photos)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlaceDetailDto() when $default != null:
-return $default(_that.place,_that.introduction,_that.phone);case _:
+return $default(_that.place,_that.introduction,_that.phone,_that.photos);case _:
   return orElse();
 
 }
@@ -2541,10 +2863,10 @@ return $default(_that.place,_that.introduction,_that.phone);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( PlaceDto place,  IntroductionDto? introduction,  String? phone)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( PlaceDto place,  IntroductionDto? introduction,  String? phone, @JsonKey(fromJson: _photoList)  List<PhotoDto> photos)  $default,) {final _that = this;
 switch (_that) {
 case _PlaceDetailDto():
-return $default(_that.place,_that.introduction,_that.phone);case _:
+return $default(_that.place,_that.introduction,_that.phone,_that.photos);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2561,10 +2883,10 @@ return $default(_that.place,_that.introduction,_that.phone);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( PlaceDto place,  IntroductionDto? introduction,  String? phone)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( PlaceDto place,  IntroductionDto? introduction,  String? phone, @JsonKey(fromJson: _photoList)  List<PhotoDto> photos)?  $default,) {final _that = this;
 switch (_that) {
 case _PlaceDetailDto() when $default != null:
-return $default(_that.place,_that.introduction,_that.phone);case _:
+return $default(_that.place,_that.introduction,_that.phone,_that.photos);case _:
   return null;
 
 }
@@ -2576,12 +2898,19 @@ return $default(_that.place,_that.introduction,_that.phone);case _:
 @JsonSerializable()
 
 class _PlaceDetailDto implements PlaceDetailDto {
-  const _PlaceDetailDto({required this.place, this.introduction, this.phone});
+  const _PlaceDetailDto({required this.place, this.introduction, this.phone, @JsonKey(fromJson: _photoList)  List<PhotoDto> photos = const <PhotoDto>[]}): _photos = photos;
   factory _PlaceDetailDto.fromJson(Map<String, dynamic> json) => _$PlaceDetailDtoFromJson(json);
 
 @override final  PlaceDto place;
 @override final  IntroductionDto? introduction;
 @override final  String? phone;
+ final  List<PhotoDto> _photos;
+@override@JsonKey(fromJson: _photoList) List<PhotoDto> get photos {
+  if (_photos is EqualUnmodifiableListView) return _photos;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_photos);
+}
+
 
 /// Create a copy of PlaceDetailDto
 /// with the given fields replaced by the non-null parameter values.
@@ -2596,18 +2925,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaceDetailDto&&(identical(other.place, place) || other.place == place)&&(identical(other.introduction, introduction) || other.introduction == introduction)&&(identical(other.phone, phone) || other.phone == phone));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaceDetailDto&&(identical(other.place, place) || other.place == place)&&(identical(other.introduction, introduction) || other.introduction == introduction)&&(identical(other.phone, phone) || other.phone == phone)&&const DeepCollectionEquality().equals(other.photos, _photos));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,place,introduction,phone);
+    return Object.hash(runtimeType,place,introduction,phone,const DeepCollectionEquality().hash(_photos));
 }
 
 @override
 String toString() {
-    return 'PlaceDetailDto(place: $place, introduction: $introduction, phone: $phone)';
+    return 'PlaceDetailDto(place: $place, introduction: $introduction, phone: $phone, photos: $photos)';
 }
 
 
@@ -2618,7 +2947,7 @@ abstract mixin class _$PlaceDetailDtoCopyWith<$Res> implements $PlaceDetailDtoCo
   factory _$PlaceDetailDtoCopyWith(_PlaceDetailDto value, $Res Function(_PlaceDetailDto) _then) = __$PlaceDetailDtoCopyWithImpl;
 @override @useResult
 $Res call({
- PlaceDto place, IntroductionDto? introduction, String? phone
+ PlaceDto place, IntroductionDto? introduction, String? phone,@JsonKey(fromJson: _photoList) List<PhotoDto> photos
 });
 
 
@@ -2635,12 +2964,13 @@ class __$PlaceDetailDtoCopyWithImpl<$Res>
 
 /// Create a copy of PlaceDetailDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? place = null,Object? introduction = freezed,Object? phone = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? place = null,Object? introduction = freezed,Object? phone = freezed,Object? photos = null,}) {
   return _then(_PlaceDetailDto(
 place: null == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
 as PlaceDto,introduction: freezed == introduction ? _self.introduction : introduction // ignore: cast_nullable_to_non_nullable
 as IntroductionDto?,phone: freezed == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,photos: null == photos ? _self._photos : photos // ignore: cast_nullable_to_non_nullable
+as List<PhotoDto>,
   ));
 }
 

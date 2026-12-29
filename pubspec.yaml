@@ -56,6 +56,8 @@ dependencies:
   path_provider: 2.1.7
   # Bản đồ hiển thị Vietmap (TASK-031, ADR-E05 sửa 26/12/2026). Chỉ import ở lib/core/map/vietmap_app_map.dart. Ghim bản cụ thể, không dùng ^.
   vietmap_flutter_gl: 4.1.3
+  # Mở liên kết ngoài app (TASK-138). Chỉ import ở lib/core/links/external_link_opener.dart. Ghim bản cụ thể, không dùng ^.
+  url_launcher: 6.3.3
 
 dev_dependencies:
   flutter_test:

@@ -23,6 +23,8 @@ _PlaceDto _$PlaceDtoFromJson(Map<String, dynamic> json) => _PlaceDto(
   rating: (json['rating'] as num?)?.toDouble(),
   ratingCount: (json['ratingCount'] as num?)?.toInt(),
   updatedAt: json['updatedAt'] as String?,
+  coverPhoto: _photoOrNull(json['coverPhoto']),
+  providerUrl: json['providerUrl'] as String?,
 );
 
 Map<String, dynamic> _$PlaceDtoToJson(_PlaceDto instance) => <String, dynamic>{
@@ -40,6 +42,28 @@ Map<String, dynamic> _$PlaceDtoToJson(_PlaceDto instance) => <String, dynamic>{
   'rating': instance.rating,
   'ratingCount': instance.ratingCount,
   'updatedAt': instance.updatedAt,
+  'coverPhoto': instance.coverPhoto,
+  'providerUrl': instance.providerUrl,
+};
+
+_PhotoDto _$PhotoDtoFromJson(Map<String, dynamic> json) => _PhotoDto(
+  url: json['url'] as String,
+  width: (json['width'] as num).toInt(),
+  height: (json['height'] as num).toInt(),
+  author: json['author'] as String,
+  license: json['license'] as String?,
+  licenseUrl: json['licenseUrl'] as String?,
+  sourceUrl: json['sourceUrl'] as String?,
+);
+
+Map<String, dynamic> _$PhotoDtoToJson(_PhotoDto instance) => <String, dynamic>{
+  'url': instance.url,
+  'width': instance.width,
+  'height': instance.height,
+  'author': instance.author,
+  'license': instance.license,
+  'licenseUrl': instance.licenseUrl,
+  'sourceUrl': instance.sourceUrl,
 };
 
 _CoordinatesDto _$CoordinatesDtoFromJson(Map<String, dynamic> json) =>
@@ -110,9 +134,13 @@ Map<String, dynamic> _$PriceDtoToJson(_PriceDto instance) => <String, dynamic>{
   'updatedAt': instance.updatedAt,
 };
 
-_IntroductionDto _$IntroductionDtoFromJson(Map<String, dynamic> json) => _IntroductionDto(text: json['text'] as String);
+_IntroductionDto _$IntroductionDtoFromJson(Map<String, dynamic> json) =>
+    _IntroductionDto(text: json['text'] as String, sourceUrl: json['sourceUrl'] as String?);
 
-Map<String, dynamic> _$IntroductionDtoToJson(_IntroductionDto instance) => <String, dynamic>{'text': instance.text};
+Map<String, dynamic> _$IntroductionDtoToJson(_IntroductionDto instance) => <String, dynamic>{
+  'text': instance.text,
+  'sourceUrl': instance.sourceUrl,
+};
 
 _PlaceDetailDto _$PlaceDetailDtoFromJson(Map<String, dynamic> json) => _PlaceDetailDto(
   place: PlaceDto.fromJson(json['place'] as Map<String, dynamic>),
@@ -120,12 +148,14 @@ _PlaceDetailDto _$PlaceDetailDtoFromJson(Map<String, dynamic> json) => _PlaceDet
       ? null
       : IntroductionDto.fromJson(json['introduction'] as Map<String, dynamic>),
   phone: json['phone'] as String?,
+  photos: json['photos'] == null ? const <PhotoDto>[] : _photoList(json['photos']),
 );
 
 Map<String, dynamic> _$PlaceDetailDtoToJson(_PlaceDetailDto instance) => <String, dynamic>{
   'place': instance.place,
   'introduction': instance.introduction,
   'phone': instance.phone,
+  'photos': instance.photos,
 };
 
 _NearbyPlaceDto _$NearbyPlaceDtoFromJson(Map<String, dynamic> json) => _NearbyPlaceDto(

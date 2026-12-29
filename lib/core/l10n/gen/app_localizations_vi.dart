@@ -1712,6 +1712,62 @@ class AppLocalizationsVi extends AppLocalizations {
   String get placeDetailPhoneCopied => 'Đã chép số điện thoại';
 
   @override
+  String placeDetailPhotoCredit(String author, String license) {
+    return 'Ảnh: $author · $license';
+  }
+
+  @override
+  String placeDetailPhotoCreditOwn(String author) {
+    return 'Ảnh: $author';
+  }
+
+  @override
+  String placeDetailPhotoSemantics(String name) {
+    return 'Ảnh $name';
+  }
+
+  @override
+  String placeDetailPhotoSemanticsOf(int index, int count, String name) {
+    return 'Ảnh $index trên $count, $name';
+  }
+
+  @override
+  String placeDetailPhotoCounter(int index, int count) {
+    return '$index/$count';
+  }
+
+  @override
+  String get placeDetailPhotoInfo => 'Thông tin ảnh';
+
+  @override
+  String get placeDetailPhotoAuthor => 'Tác giả';
+
+  @override
+  String get placeDetailPhotoLicense => 'Giấy phép';
+
+  @override
+  String get placeDetailPhotoSource => 'Xem ảnh gốc';
+
+  @override
+  String get placeDetailIntroductionSource => 'Xem nguồn bài viết';
+
+  @override
+  String get placeDetailProvider => 'Xem trên trang nhà cung cấp';
+
+  @override
+  String get placeDetailProviderNote =>
+      'Ứng dụng không đặt chỗ hay thanh toán.';
+
+  @override
+  String get placeDetailDirections => 'Chỉ đường';
+
+  @override
+  String get placeDetailDirectionsGoogle => 'Chỉ đường bằng Google Maps';
+
+  @override
+  String get placeDetailLinkFailed => 'Không mở được trang này.';
+
+  @override
   String placeDetailKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'lodging': 'Chỗ ở',

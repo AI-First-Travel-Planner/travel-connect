@@ -10,6 +10,7 @@ import '../../../../core/shared/saved/state/saved_controller.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/place_detail.dart';
 import 'place_info_table.dart';
+import 'place_photo_gallery.dart';
 
 const double _cardWidth = 168;
 const double _photoHeight = 88;
@@ -98,12 +99,14 @@ class _NearbyCard extends StatelessWidget {
         children: [
           _card(context, place, distance, rating),
           Positioned(
-            top: 0,
-            right: 0,
+            top: AppSpace.s1,
+            right: AppSpace.s1,
             child: AppIconButton(
               icon: isSaved ? AppIcons.bookmarkSimpleFill : AppIcons.bookmarkSimple,
               label: isSaved ? l10n.savedRemoveSemantics(place.name) : l10n.placeSaveSemantics(place.name),
               selected: isSaved,
+              // Nền trắng để dấu trang đọc được trên ảnh tối.
+              filled: true,
               onPressed: onToggleSave,
             ),
           ),
@@ -129,11 +132,13 @@ class _NearbyCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
+                SizedBox(
+                  width: _cardWidth,
                   height: _photoHeight,
-                  color: AppColors.surfaceVariant,
-                  alignment: Alignment.center,
-                  child: Icon(placeKindIcon(place), size: 32, color: AppColors.textMuted),
+                  child: switch (place.coverPhoto) {
+                    final photo? => PlacePhoto(photo: photo, place: place, iconSize: 32),
+                    null => PlaceKindFrame(place: place, iconSize: 32),
+                  },
                 ),
                 Padding(
                   padding: const EdgeInsets.all(AppSpace.s2),
