@@ -170,10 +170,9 @@ void main() {
       expect(rects[2].left, greaterThan(rects[1].right));
     }
 
-    Border borderOf(WidgetTester tester, ShareLevel level) {
-      final ink = tester.widget<Ink>(find.ancestor(of: box(level), matching: find.byType(Ink)).first);
-      return (ink.decoration! as BoxDecoration).border! as Border;
-    }
+    BoxDecoration decorationOf(WidgetTester tester, ShareLevel level) =>
+        tester.widget<Ink>(find.ancestor(of: box(level), matching: find.byType(Ink)).first).decoration!
+            as BoxDecoration;
 
     testWidgets('một hàng, bằng nhau, biểu tượng trên chữ, ô đang chọn có viền', (tester) async {
       fetchReturns(Ok(_share(level: ShareLevel.link)));
@@ -185,12 +184,16 @@ void main() {
         tester.getRect(find.descendant(of: box(ShareLevel.link), matching: find.byType(Icon))).bottom,
         lessThanOrEqualTo(tester.getRect(find.text('Chỉ link')).top),
       );
-      expect(borderOf(tester, ShareLevel.link).top.color, AppColors.primary);
-      expect(borderOf(tester, ShareLevel.private).top.color, isNot(AppColors.primary));
-      expect(borderOf(tester, ShareLevel.public).top.color, isNot(AppColors.primary));
       for (final level in ShareLevel.values) {
-        final semantics = tester.widget<Semantics>(find.byKey(ValueKey('share-level-${level.name}-semantics')));
-        expect(semantics.properties.inMutuallyExclusiveGroup, isTrue);
+        final selected = level == ShareLevel.link;
+        final decoration = decorationOf(tester, level);
+        expect((decoration.border! as Border).top.color == AppColors.primary, selected);
+        expect(decoration.color, selected ? AppColors.primaryContainer : AppColors.surfaceVariant);
+        // Android chỉ báo "nút chọn một" khi node có trạng thái checked, không đủ nếu chỉ có selected.
+        expect(
+          tester.getSemantics(find.byKey(ValueKey('share-level-${level.name}-semantics'))),
+          isSemantics(hasCheckedState: true, isChecked: selected, isInMutuallyExclusiveGroup: true),
+        );
       }
     });
 

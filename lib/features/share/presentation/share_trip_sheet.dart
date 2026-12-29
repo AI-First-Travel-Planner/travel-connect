@@ -404,6 +404,8 @@ class _LevelOption extends StatelessWidget {
     return Semantics(
       key: ValueKey('share-level-${level.name}-semantics'),
       selected: selected,
+      // Android chỉ đọc nhóm chọn một khi có trạng thái checked.
+      checked: selected,
       inMutuallyExclusiveGroup: true,
       button: true,
       enabled: onTap != null,
@@ -447,6 +449,7 @@ class _LevelOption extends StatelessWidget {
   }
 }
 
+/// Tấm "Người xem thấy gì?" (RD-14c). Dùng chung state với tấm Chia sẻ đang mở bên dưới.
 class _ViewerSheet extends ConsumerWidget {
   const _ViewerSheet({required this.trip});
 

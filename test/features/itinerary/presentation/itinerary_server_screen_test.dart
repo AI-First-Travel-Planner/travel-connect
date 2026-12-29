@@ -491,7 +491,9 @@ void main() {
       await _tap(tester, find.byTooltip(_vi.itineraryTripOptions));
       await _tap(tester, find.text(_vi.itineraryMenuShare));
       expect(find.byType(PlaceholderScreen), findsNothing);
-      expect(tester.widget<ShareTripSheet>(find.byType(ShareTripSheet)).trip.id, _tripId);
+      final shared = tester.widget<ShareTripSheet>(find.byType(ShareTripSheet)).trip;
+      expect(shared.id, _tripId);
+      expect(shared.destinations, isNull, reason: 'thiếu nơi đến thì để trống, không gửi chữ "chưa xác định"');
       Navigator.of(tester.element(find.byType(ShareTripSheet))).pop();
       await tester.pumpAndSettle();
 
@@ -555,8 +557,9 @@ void main() {
       expect((trip.startDate, trip.endDate, trip.calendarDays), (null, null, null));
     });
 
-    _test('404 TRIP_NOT_FOUND: đóng tấm, báo chuyến không còn, đọc lại lịch', (tester) async {
-      final repo = _Repo()..replies.add(() => Ok(_itinerary()));
+    _test('404 TRIP_NOT_FOUND: đóng tấm, báo chuyến không còn, đọc lại lịch cũng nhận 404', (tester) async {
+      final repo = _Repo()
+        ..replies.addAll([() => Ok(_itinerary()), () => const Err(ApiFailure(code: 'TRIP_NOT_FOUND'))]);
       await tester.pumpWidget(
         _host(_server, repo: repo, shares: _Shares(const Err(ApiFailure(code: 'TRIP_NOT_FOUND')))),
       );
@@ -564,8 +567,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ShareTripSheet), findsNothing);
-      expect(find.text(_vi.tripNotFound), findsOneWidget);
+      expect(find.byType(DayPlanView), findsNothing);
+      expect(find.descendant(of: find.byType(SnackBar), matching: find.text(_vi.tripNotFound)), findsOneWidget);
       expect(repo.loads, [_tripId, _tripId]);
+    });
+
+    _test('chuyến chỉ có trên máy: giữ màn chờ, không gọi máy chủ', (tester) async {
+      final state = AppState();
+      final draft = TripDraft(
+        destinations: const [Destination(name: 'Hội An', province: 'Quảng Nam')],
+        start: DateTime(2026, 12, 1),
+        end: DateTime(2026, 12, 2),
+      );
+      final trip = state.addTrip(draft);
+      state.savePlan(trip, samplePlan(draft).first);
+      final shares = _Shares(const Ok(_private));
+      await tester.pumpWidget(_host(ItineraryScreen(trip: trip), repo: _Repo(), state: state, shares: shares));
+      await openShare(tester);
+
+      expect(tester.widget<PlaceholderScreen>(find.byType(PlaceholderScreen)).code, 'RD-14');
+      expect(find.byType(ShareTripSheet), findsNothing);
+      expect(shares.reads, isEmpty);
     });
   });
 
