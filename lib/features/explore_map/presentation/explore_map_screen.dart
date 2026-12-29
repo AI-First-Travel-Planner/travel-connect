@@ -94,7 +94,11 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   }
 
   void _onReady(AppMapController controller) {
-    _map = controller;
+    // Bản đồ vừa dựng đang ở khung mặc định, chưa theo thành phố nào.
+    setState(() {
+      _map = controller;
+      _framedCityId = null;
+    });
     _scheduleFit();
   }
 
@@ -193,8 +197,9 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     final content = city == null ? null : _watchContent(city.id!);
     final pins = content?.value?.pins ?? const <ExplorePlace>[];
 
-    final layerIsEmpty = content?.value?.pins.isEmpty ?? false;
-    final points = layerIsEmpty && city!.id != _framedCityId
+    // Rỗng hoặc tải lỗi; đang tải thì chờ.
+    final noPins = content != null && !content.isLoading && pins.isEmpty;
+    final points = noPins && city!.id != _framedCityId
         ? _cityPoints(city.id!)
         : [for (final p in pins) p.position!];
     if (!_samePoints(points, _points)) {

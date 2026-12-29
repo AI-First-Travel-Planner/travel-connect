@@ -659,6 +659,32 @@ void main() {
     expect(env.map.controller.fitAllCalls, hasLength(fits));
   });
 
+  testWidgets('đổi sang thành phố mà lớp đang xem tải lỗi: bản đồ vẫn về thành phố mới', (tester) async {
+    final env = _Env();
+    await _open(tester, env);
+    await _pickLayer(tester, 'Ăn uống');
+    env.repo
+      ..set(ExplorePlaceKind.attraction, [_place(ExplorePlaceKind.attraction, 50)])
+      ..replies[ExplorePlaceKind.dining] = const Err(ServerFailure());
+    await _changeCity(tester, 'd2');
+    expect(find.text(_error), findsOneWidget);
+    expect(env.map.controller.fitAllCalls.last, [_place(ExplorePlaceKind.attraction, 50).position]);
+  });
+
+  testWidgets('bản đồ dựng lại (đổi sáng, tối) lúc lớp rỗng: vẫn canh về thành phố đang xem', (tester) async {
+    final env = _Env(repo: _Repo(attractions: 2, dining: 0));
+    await _open(tester, env);
+    await _pickLayer(tester, 'Ăn uống');
+    final fits = env.map.controller.fitAllCalls.length;
+
+    await tester.pumpWidget(_app(env.overrides, ExploreMapScreen(source: _source), dark: true));
+    await tester.pumpAndSettle();
+    env.map.styleLoaded();
+    await tester.pumpAndSettle();
+    expect(env.map.controller.fitAllCalls, hasLength(fits + 1));
+    expect(env.map.controller.fitAllCalls.last, hasLength(2));
+  });
+
   testWidgets('TC-T134-15: Hoàn tác bỏ lưu gửi lại ghi chú; 404 thì về chưa lưu và báo', (tester) async {
     final env = _Env();
     env.saved.places.addAll([

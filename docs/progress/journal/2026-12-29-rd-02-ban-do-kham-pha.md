@@ -56,3 +56,5 @@ Bổ sung cho lời chốt trên: gộp ảnh bìa làm phiếu TASK-134 có 7 F
 - Chưa kiểm: gọi staging có token, máy thật (SP-31), ảnh thật (B-36).
 - Review lần một (`ac0b3091`): REQUEST CHANGES. Thiếu test ảnh tải xong và nút khoá khi đang gửi; chạm đúp báo "Đã bỏ lưu." sai; danh sách chuyến đang tải lại bị coi là lỗi; đổi thành phố lúc lớp rỗng thì bản đồ đứng ở chỗ cũ. Đã sửa, mỗi điểm có test.
 - Để việc riêng: Hoàn tác lưu mà lỗi sau khi rời màn thì không báo, giống nhau ở RD-02 và RD-06.
+- Review lần hai (`04802de4`): APPROVE, hai lỗi nhẹ về canh khung (lớp tải lỗi, bản đồ dựng lại khi đổi sáng tối) đã sửa sau đó, mỗi điểm có test.
+- Kiểm: `flutter analyze` sạch; `flutter test test/features/explore_map test/features/trip_create/home_prompt_test.dart` 60 ca đạt trên mã cuối; `test/features/trip_create`, `test/app` và các phần dùng chung cổng điều hướng 952 ca đạt ở bản gộp `main` (`c059083e`); build dev debug và `check-android.sh devDebug` đạt.
