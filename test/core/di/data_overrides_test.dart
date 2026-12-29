@@ -8,6 +8,8 @@ import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/di/data_overrides.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/location/geolocator_location_service.dart';
+import 'package:travel_connect/core/location/location_service.dart';
 import 'package:travel_connect/core/shared/destinations/data/remote_destination_catalog_repository.dart';
 import 'package:travel_connect/core/shared/destinations/state/destination_catalog_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/data/remote_trip_manage_repository.dart';
@@ -110,6 +112,17 @@ void main() {
       expect(() => remote.read(fixtureLoaderProvider), throwsA(_unimplemented));
       expect(dev.read(tripManageRepositoryProvider(source)), isA<RemoteTripManageRepository>());
       expect(remote.read(tripManageRepositoryProvider(source)), isA<RemoteTripManageRepository>());
+    });
+
+    // TASK-160 · FR-T160-1: vị trí của máy ở cả hai bản.
+    test('cả hai bản đều đọc vị trí qua GeolocatorLocationService', () {
+      final dev = ProviderContainer(overrides: devOverrides);
+      final remote = ProviderContainer(overrides: remoteOverrides);
+      addTearDown(dev.dispose);
+      addTearDown(remote.dispose);
+
+      expect(dev.read(locationServiceProvider), isA<GeolocatorLocationService>());
+      expect(remote.read(locationServiceProvider), isA<GeolocatorLocationService>());
     });
 
     // TASK-020 · TC-13: danh mục điểm đến đọc `GET /trip/destinations` ở cả hai bản.
