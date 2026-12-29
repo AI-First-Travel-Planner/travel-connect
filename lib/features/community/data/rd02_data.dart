@@ -372,7 +372,7 @@ abstract final class Rd02Data {
       ...(_localEats[city] ?? const []),
       ...(_fallbackAddresses.keys),
     };
-    final add = (String name, {String? photo, double? rating, String reviews = '', String distance = '', String? address}) {
+    void add(String name, {String? photo, double? rating, String reviews = '', String distance = '', String? address}) {
       if (!seen.add(name)) return;
       out.add(Rd02Spot(
         name: name,
@@ -383,7 +383,7 @@ abstract final class Rd02Data {
         address: address ?? _fallbackAddresses[name],
         food: eat,
       ));
-    };
+    }
     final byName = <String, Rd04Place>{
       for (final p in Rd04Data.places) p.name: p,
     };
@@ -453,7 +453,7 @@ abstract final class Rd02Data {
     final base = baseOf(city);
     final used = <int, Offset>{};
     final eventIds = keepEvents(city, 0);
-    final add = ({
+    Rd02Pin add({
       required String name,
       required IconData icon,
       required Offset point,
@@ -471,13 +471,13 @@ abstract final class Rd02Data {
           action: action,
           actionValue: actionValue,
         );
-    final pinPlace = (String name, IconData icon, String action) => add(
+    Rd02Pin pinPlace(String name, IconData icon, String action) => add(
           name: name,
           icon: icon,
           point: pointOf(base, name, used),
           action: action,
         );
-    final pinEvent = (Rd04Event e, {Offset? fixed}) => add(
+    Rd02Pin pinEvent(Rd04Event e, {Offset? fixed}) => add(
           name: e.name,
           icon: Icons.celebration,
           point: fixed ??
@@ -487,7 +487,7 @@ abstract final class Rd02Data {
           action: 'event',
           actionValue: '${e.index}',
         );
-    final pinTour = (Rd02Tour t) => add(
+    Rd02Pin pinTour(Rd02Tour t) => add(
           name: t.name,
           icon: Icons.confirmation_number,
           point: pointOf(base, t.name, used),
