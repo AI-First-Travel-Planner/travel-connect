@@ -227,6 +227,24 @@ void main() {
     expect(_inSheet(find.text('Xong lúc 09:00')), findsOneWidget);
   });
 
+  _test('§6 luật 3: mốc đi theo fromActivityId, kể cả khi không phải nơi liền trước', (tester) async {
+    final base = _itinerary();
+    final [a, b] = base.days.single.activities;
+    const leg = ItineraryLeg(id: 'l-2', scope: LegScope.intracity, fromActivityId: 'a', toActivityId: 'c');
+    final day = base.days.single.copyWith(activities: [a, b, _act('c', 'Rừng dừa', 14 * 60, 15 * 60)], legs: [leg]);
+    await tester.pumpWidget(_host(_server, itinerary: base.copyWith(days: [day])));
+    await tester.pumpAndSettle();
+    final button = find.descendant(of: find.byKey(const ValueKey('rd63-stop-2')), matching: _legButton);
+    await tester.dragUntilVisible(button, find.byType(CustomScrollView), const Offset(0, -80));
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(_inSheet(find.text('Phố cổ')), findsOneWidget);
+    expect(_inSheet(find.text('Xong lúc 09:00')), findsOneWidget);
+    expect(_inSheet(find.text('Chùa Cầu')), findsNothing);
+  });
+
   _test('TC-25: chi phí biết bằng 0 → "Miễn phí"; thời gian biết bằng 0 → "0 phút"', (tester) async {
     await _openSheet(tester, _itinerary(leg: _leg(cost: 0, minutes: 0)));
 
@@ -330,6 +348,27 @@ void main() {
     expect(find.byType(BottomSheet), findsNothing);
   });
 
+  _test('TC-28: nội dung chặng thấp (một dòng, không phương tiện) vẫn có vùng chạm ≥48dp', (tester) async {
+    // Chữ 60%: phông của test rộng hơn thật, cần nhỏ lại để quãng đường nằm một dòng.
+    await tester.pumpWidget(_host(_server, itinerary: _itinerary(leg: _leg(meters: 600, mode: null)), textScale: 0.6));
+    await tester.pumpAndSettle();
+
+    expect(tester.getSize(find.text('0.6 km')).height, lessThan(20));
+    expect(tester.getSize(_legButton).height, greaterThanOrEqualTo(48));
+  });
+
+  _test('trình đọc màn hình đọc phần chặng là một nút chạm được, kèm quãng đường và phương tiện', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(_host(_server));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(RegExp('^$_open'))),
+      isSemantics(label: '$_open\n11.8 km\nTaxi, xe công nghệ', isButton: true, hasTapAction: true),
+    );
+    semantics.dispose();
+  });
+
   _test('TC-29: màn 360dp, chữ 130%, tên dài, có báo trễ, không tràn', (tester) async {
     await _openSheet(
       tester,
@@ -343,6 +382,8 @@ void main() {
     );
 
     expect(_inSheet(find.text('Tới nơi lúc 10:25, trễ 1 giờ 15 phút')), findsOneWidget);
+    // Số tiền không gãy giữa chữ số: nằm trọn một dòng.
+    expect(tester.getSize(_inSheet(find.text('1.250.000 đ'))).height, lessThan(24 * 1.3 * 1.5));
     expect(tester.takeException(), isNull);
   }, size: const Size(1080, 1920));
 }

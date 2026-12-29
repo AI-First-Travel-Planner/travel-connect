@@ -43,6 +43,25 @@ class _LegSheet extends StatelessWidget {
     final meters = leg?.distanceMeters;
     final cost = leg?.costVnd;
     final arrival = minutes == null ? null : from.endTime + minutes;
+    final facts = [
+      _Fact(
+        label: l10n.legDuration,
+        value: switch (minutes) {
+          null => l10n.notDetermined,
+          0 => l10n.legZeroMinutes,
+          _ => long(minutes),
+        },
+      ),
+      _Fact(label: l10n.legDistance, value: meters == null ? l10n.notDetermined : km(meters)),
+      _Fact(
+        label: l10n.legCost,
+        value: switch (cost) {
+          null => l10n.notDetermined,
+          0 => l10n.legFree,
+          _ => money(cost),
+        },
+      ),
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -84,30 +103,14 @@ class _LegSheet extends StatelessWidget {
                     color: AppColors.surfaceVariant,
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _Fact(
-                        label: l10n.legDuration,
-                        value: switch (minutes) {
-                          null => l10n.notDetermined,
-                          0 => l10n.legZeroMinutes,
-                          _ => long(minutes),
-                        },
-                      ),
-                      const SizedBox(width: AppSpace.s2),
-                      _Fact(label: l10n.legDistance, value: meters == null ? l10n.notDetermined : km(meters)),
-                      const SizedBox(width: AppSpace.s2),
-                      _Fact(
-                        label: l10n.legCost,
-                        value: switch (cost) {
-                          null => l10n.notDetermined,
-                          0 => l10n.legFree,
-                          _ => money(cost),
-                        },
-                      ),
-                    ],
-                  ),
+                  // Chữ lớn thì xếp dọc: một phần ba màn không đủ chỗ, số tiền sẽ gãy giữa chữ số.
+                  child: MediaQuery.textScalerOf(context).scale(1) > 1.1
+                      ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: AppSpace.s2, children: facts)
+                      : Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: AppSpace.s2,
+                          children: [for (final fact in facts) Expanded(child: fact)],
+                        ),
                 ),
                 if (minutes != null && leg!.isEstimate)
                   Padding(
@@ -199,18 +202,16 @@ class _Fact extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: Semantics(
-      label: '$label, $value',
-      container: true,
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-          Text(value, style: _strong),
-        ],
-      ),
+  Widget build(BuildContext context) => Semantics(
+    label: '$label, $value',
+    container: true,
+    excludeSemantics: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+        Text(value, style: _strong),
+      ],
     ),
   );
 }
