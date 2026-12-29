@@ -107,10 +107,13 @@ class _ChangeMeal extends ConsumerWidget {
     final l10n = context.l10n;
     final choices = [for (final c in day.diningOptions) if (c.meal == meal) c];
     final current = choices.shown.first;
-    // Cà phê có hai quán đang chọn: quán thứ hai vẫn đưa ra để đổi chỗ.
+    final scheduled = {for (final a in day.activities) a.place.id};
+    // Cà phê có hai quán đang chọn: quán thứ hai vẫn đưa ra để đổi chỗ, trừ khi đã là hoạt động trong ngày.
     final others = [
       for (final c in choices)
-        if (c.id != current.id && (c.isSelected || c.isUsedForCost || !taken.contains(c.id))) c,
+        if (c.id != current.id &&
+            (c.isSelected || c.isUsedForCost ? !scheduled.contains(c.id) : !taken.contains(c.id)))
+          c,
     ];
     final around = ref.watch(
       placeSuggestionsProvider((destinationId: day.destinationId, anchorId: current.id, type: ActivityKind.dining)),

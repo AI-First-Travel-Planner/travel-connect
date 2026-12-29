@@ -521,6 +521,23 @@ void main() {
     expect(inSheet(find.text(_vi.mealNearby)), findsNothing);
   });
 
+  _test('AC-12: quán cà phê đang chọn thứ hai vẫn đổi chỗ được, trừ khi đã là hoạt động trong ngày', (tester) async {
+    for (final (second, shown) in [('Cà phê hai', findsOneWidget), ('Cầu Rồng', findsNothing)]) {
+      final itinerary = _itinerary(
+        dining: [
+          meal('Cà phê một', DiningMeal.cafe, on: true, shown: true),
+          meal(second, DiningMeal.cafe, on: true),
+        ],
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_host(_screen, places: _Places(), itinerary: itinerary));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cà phê một'));
+      await tester.pumpAndSettle();
+      expect(inSheet(find.byTooltip(_vi.placeChooseThis(second))), shown);
+    }
+  });
+
   _test('RD-18: quán đang ghi ở một bữa cũng báo đã có trong ngày', (tester) async {
     final repo = _Repo(_itinerary(dining: lunch))
       ..found = [

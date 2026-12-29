@@ -7,6 +7,7 @@ import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/features/onboarding/presentation/intro_screen.dart';
 
 import '../support/auth_mocks.dart';
 import '../support/profile_scope.dart';
@@ -23,6 +24,14 @@ void main() {
     when(() => repo.fetchAccount()).thenAnswer((_) async => Ok(testAccount()));
   });
   tearDown(AppColors.reset);
+
+  testWidgets('hướng dẫn lần đầu nền ảnh tối → biểu tượng màu sáng ở giao diện sáng', (tester) async {
+    await tester.pumpWidget(withFakeProfile(TravelConnectApp(authRepository: repo, launch: LaunchStore())));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(IntroScreen), findsOneWidget);
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+  });
 
   for (final dark in [false, true]) {
     testWidgets('rời màn đặt màu riêng → biểu tượng về theo giao diện ${dark ? 'tối' : 'sáng'}', (tester) async {

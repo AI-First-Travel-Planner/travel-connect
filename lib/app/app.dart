@@ -509,7 +509,14 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
                 },
                 home: switch (_stage) {
                   _Stage.loading => const Scaffold(body: SizedBox.shrink()),
-                  _Stage.onboarding => IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
+                  // Nền ảnh tối ở cả hai giao diện.
+                  _Stage.onboarding => AnnotatedRegion<SystemUiOverlayStyle>(
+                      value: const SystemUiOverlayStyle(
+                        statusBarIconBrightness: Brightness.light,
+                        statusBarBrightness: Brightness.dark,
+                      ),
+                      child: IntroScreen(onFinish: _finishIntro, onSkip: _finishIntro),
+                    ),
                   _Stage.auth => AuthScreen(
                       repository: widget.authRepository,
                       sessionExpired: _launch.expired,
