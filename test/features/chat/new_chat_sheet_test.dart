@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/shell/placeholder_screen.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
+import 'package:travel_connect/core/widgets/app_button.dart';
 import 'package:travel_connect/features/chat/presentation/widgets/new_chat_sheet.dart';
 
 import 'chat_harness.dart';
@@ -135,6 +136,16 @@ void main() {
     await tester.tap(_inSheet(find.text('Thử lại')));
     await tester.pumpAndSettle();
     expect(find.text('Chưa có ai để nhắn'), findsOneWidget);
+  });
+
+  testWidgets('Tải lỗi thì nút Thử lại nằm trên thanh điều hướng của máy', (tester) async {
+    tester.view.padding = const FakeViewPadding(bottom: 48 * 3);
+    final repo = ChatRepo();
+    await pumpChat(tester, repo: repo);
+    repo.fail = const OfflineFailure();
+    await _open(tester);
+    final retry = find.ancestor(of: _inSheet(find.text('Thử lại')), matching: find.byType(AppButton));
+    expect(tester.getBottomLeft(retry).dy, lessThanOrEqualTo(844 - 48));
   });
 
   testWidgets('TC-T135-23: tấm ở cỡ chữ 130%, rộng 360 không tràn', (tester) async {

@@ -123,9 +123,12 @@ class NewChatSheet extends ConsumerWidget {
     }
     if (contacts.error case final error? when !contacts.isLoading) {
       // `StateView` chiếm hết chỗ được cho nên giới hạn chiều cao; chữ lớn thì cuộn bên trong.
-      return SizedBox(
-        height: 320,
-        child: StateView.failure(error, onRetry: () => ref.invalidate(chatContactsProvider)),
+      return Padding(
+        padding: EdgeInsets.only(bottom: bottom),
+        child: SizedBox(
+          height: 320,
+          child: StateView.failure(error, onRetry: () => ref.invalidate(chatContactsProvider)),
+        ),
       );
     }
     return const StateView.loading();
