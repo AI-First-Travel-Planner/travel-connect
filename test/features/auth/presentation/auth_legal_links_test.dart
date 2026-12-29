@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/app/app.dart';
@@ -32,9 +33,11 @@ void main() {
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
   Future<void> openApp(WidgetTester tester) => tester.pumpWidget(
-    TravelConnectApp(
-      authRepository: repository,
-      launch: LaunchStore(onboarded: true),
+    ProviderScope(
+      child: TravelConnectApp(
+        authRepository: repository,
+        launch: LaunchStore(onboarded: true),
+      ),
     ),
   );
 

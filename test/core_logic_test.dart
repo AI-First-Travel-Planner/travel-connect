@@ -150,6 +150,12 @@ void main() {
       expect(LaunchStore.fromJson(const {}).onboarded, isFalse);
     });
 
+    test('TC-T160-6: bản lưu cũ còn locationBackground vẫn đọc được, lần lưu sau bỏ khoá đó', () {
+      final store = LaunchStore.fromJson(const {'locationOn': true, 'locationBackground': true});
+      expect(store.locationOn, isTrue);
+      expect(store.toJson(), isNot(contains('locationBackground')));
+    });
+
     testWidgets('hiện mã màn và ghi chú', (tester) async {
       await tester.pumpWidget(const MaterialApp(
         home: PlaceholderScreen(code: 'RD-60', title: 'Khám phá', note: 'Làm sau.'),

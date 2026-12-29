@@ -281,7 +281,6 @@ void main() {
         ..sendBugReports = true
         ..notificationsOn = true
         ..locationOn = true
-        ..locationBackground = true
         ..referralCode = 'INV-minhanh'
         ..aiMemory = false
         ..shareOnGoogle = false
@@ -318,7 +317,6 @@ void main() {
       expect(_launch.sendBugReports, isTrue);
       expect(_launch.notificationsOn, isTrue);
       expect(_launch.locationOn, isTrue);
-      expect(_launch.locationBackground, isTrue);
       expect(_launch.pushKinds, isNot(contains('g')));
 
       await _login(tester, _b);
