@@ -103,14 +103,13 @@ class _LegSheet extends StatelessWidget {
                     color: AppColors.surfaceVariant,
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
-                  // Chữ lớn thì xếp dọc: một phần ba màn không đủ chỗ, số tiền sẽ gãy giữa chữ số.
-                  child: MediaQuery.textScalerOf(context).scale(1) > 1.1
-                      ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: AppSpace.s2, children: facts)
-                      : Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: AppSpace.s2,
-                          children: [for (final fact in facts) Expanded(child: fact)],
-                        ),
+                  // Không đủ chỗ một hàng thì xếp dọc, để số tiền không gãy giữa chữ số.
+                  child: OverflowBar(
+                    alignment: MainAxisAlignment.spaceBetween,
+                    spacing: AppSpace.s2,
+                    overflowSpacing: AppSpace.s2,
+                    children: facts,
+                  ),
                 ),
                 if (minutes != null && leg!.isEstimate)
                   Padding(

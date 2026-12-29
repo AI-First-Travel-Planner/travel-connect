@@ -369,6 +369,23 @@ void main() {
     semantics.dispose();
   });
 
+  _test('TC-29: màn 360dp, chữ 100%, số tiền hàng triệu nằm trọn một dòng', (tester) async {
+    await _openSheet(tester, _itinerary(leg: _leg(cost: 12500000)));
+
+    expect(tester.getSize(_inSheet(find.text('12.500.000 đ'))).height, lessThan(24 * 1.5));
+    expect(tester.takeException(), isNull);
+  }, size: const Size(1080, 1920));
+
+  _test('ba ô số đủ chỗ thì nằm ngang một hàng', (tester) async {
+    // Chữ 60%: phông của test rộng hơn thật.
+    await _openSheet(tester, _itinerary(leg: _leg()), textScale: 0.6);
+
+    final tops = [
+      for (final label in ['Thời gian', 'Quãng đường', 'Chi phí']) tester.getTopLeft(_inSheet(find.text(label))).dy,
+    ];
+    expect(tops.toSet(), hasLength(1));
+  });
+
   _test('TC-29: màn 360dp, chữ 130%, tên dài, có báo trễ, không tràn', (tester) async {
     await _openSheet(
       tester,
