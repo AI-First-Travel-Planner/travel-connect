@@ -13,18 +13,45 @@ Future<int?> showTimeWheel(
   BuildContext context, {
   required int initial,
   List<String> extraActions = const [],
+  int day = 0,
+  int firstSelectableDay = 0,
+  int dayCount = 1,
+  Key? confirmKey,
+  String dayKeyPrefix = 'rd58Day',
 }) {
   return showAppSheet<int>(
     context: context,
-    child: TimeWheelSheet(initial: initial, extraActions: extraActions),
+    child: TimeWheelSheet(
+      initial: initial,
+      extraActions: extraActions,
+      day: day,
+      firstSelectableDay: firstSelectableDay,
+      dayCount: dayCount,
+      confirmKey: confirmKey,
+      dayKeyPrefix: dayKeyPrefix,
+    ),
   );
 }
 
 class TimeWheelSheet extends StatefulWidget {
-  const TimeWheelSheet({super.key, required this.initial, this.extraActions = const []});
+  const TimeWheelSheet({
+    super.key,
+    required this.initial,
+    this.extraActions = const [],
+    this.day = 0,
+    this.firstSelectableDay = 0,
+    this.dayCount = 1,
+    this.confirmKey,
+    this.dayKeyPrefix = 'rd58Day',
+  });
 
   final int initial;
   final List<String> extraActions;
+  final int day;
+  final int firstSelectableDay;
+  final int dayCount;
+  final Key? confirmKey;
+  final String dayKeyPrefix;
 
   @override
   State<TimeWheelSheet> createState() => _TimeWheelSheetState();
@@ -35,8 +62,47 @@ class _TimeWheelSheetState extends State<TimeWheelSheet> {
 
   late int _hour = (widget.initial.clamp(0, 1439)) ~/ 60;
   late int _minuteIndex = ((widget.initial.clamp(0, 1439)) % 60) ~/ _minuteStep % 12;
+  late int _selectedDay = widget.day.clamp(widget.firstSelectableDay, widget.dayCount - 1);
 
   int get _minutes => _hour * 60 + _minuteIndex * _minuteStep;
+  int get _totalMinutes => _minutes + _selectedDay * 1440;
+
+  Widget _dayButton(int d) {
+    final selected = d == _selectedDay;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${L10n.dayN} ${d + 1}',
+      child: InkWell(
+        key: ValueKey('${widget.dayKeyPrefix}$d'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => setState(() => _selectedDay = d),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 56, minHeight: 60),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                L10n.dayN,
+                softWrap: false,
+                style: AppTypography.bodySm.copyWith(color: selected ? AppColors.onPrimary : AppColors.textSecondary),
+              ),
+              Text(
+                '${d + 1}',
+                style: AppTypography.titleSm.copyWith(color: selected ? AppColors.onPrimary : AppColors.textPrimary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +123,21 @@ class _TimeWheelSheetState extends State<TimeWheelSheet> {
             ],
           ),
           const SizedBox(height: AppSpace.s1),
+          if (widget.dayCount > widget.firstSelectableDay + 1)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpace.s2),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpace.s2,
+                  children: [
+                    for (var d = widget.firstSelectableDay; d < widget.dayCount; d++)
+                      _dayButton(d),
+                  ],
+                ),
+              ),
+            ),
           Center(
             child: Stack(
               alignment: Alignment.center,
@@ -111,7 +192,7 @@ class _TimeWheelSheetState extends State<TimeWheelSheet> {
                 onPressed: () => Navigator.pop(context, -1),
               ),
             ),
-          AppButton(label: L10n.done, block: true, onPressed: () => Navigator.pop(context, _minutes)),
+          AppButton(key: widget.confirmKey, label: L10n.done, block: true, onPressed: () => Navigator.pop(context, _totalMinutes)),
         ],
       ),
     );

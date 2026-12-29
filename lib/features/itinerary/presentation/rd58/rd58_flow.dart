@@ -7,7 +7,6 @@ import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/models/models.dart';
-import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/time_wheel.dart';
 import '../../data/itinerary_mock_data.dart';
@@ -42,10 +41,12 @@ class Rd58Flow {
 
   void _toast(String message, [VoidCallback? undo]) {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message),
-      action: undo == null ? null : SnackBarAction(label: L10n.undo, onPressed: undo),
-    ));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(message),
+        action: undo == null ? null : SnackBarAction(label: L10n.undo, onPressed: undo),
+      ));
   }
 
   Future<void> showLeg(Stop from, Stop to, {required VoidCallback onDirections}) {
@@ -137,14 +138,10 @@ class Rd58Flow {
   }
 
   Future<void> _pickPlace(TripMove draft, {TripMove? original, required bool isFrom}) async {
-    final queryController = TextEditingController();
-    String query = '';
     final picked = await showAppSheet<String>(
       context: context,
       child: _PickPlaceSheet(
         isFrom: isFrom,
-        initial: query,
-        controller: queryController,
         groups: (q) => Rd58Data.groups(
           city: editor.city,
           dayIndex: draft.time ~/ 1440,
@@ -152,10 +149,8 @@ class Rd58Flow {
           other: isFrom ? draft.to : draft.from,
           query: q,
         ),
-        onChanged: (v) => query = v,
       ),
     );
-    queryController.dispose();
     if (picked == null || !context.mounted) return;
     Navigator.pop(context);
     if (isFrom) {
@@ -191,43 +186,34 @@ class Rd58Flow {
     required int initialDay,
     required int firstSelectableDay,
   }) async {
-    final chosen = await showTimeWheel(context, initial: initialTime % 1440);
-    if (chosen == null || !context.mounted) return null;
-    final result = await showAppSheet<(String, int)>(
-      context: context,
-      child: _DayPickerSheet(
-        time: chosen,
-        day: initialDay,
-        dayCount: editor.days.length,
-        firstSelectableDay: firstSelectableDay,
-      ),
+    // Cùng một tấm chọn giờ + ngày như `when58` của prototype: hàng ngày
+    // `.pd63` nằm ngay trên bánh xe giờ, xác nhận trả phút tuyệt đối.
+    return showTimeWheel(
+      context,
+      initial: initialTime % 1440,
+      day: initialDay,
+      firstSelectableDay: firstSelectableDay,
+      dayCount: editor.days.length,
+      confirmKey: const ValueKey('rd58TimeConfirm'),
     );
-    if (result == null || !context.mounted) return null;
-    return chosen + result.$2 * 1440;
   }
 }
 
 class _PickPlaceSheet extends StatefulWidget {
   const _PickPlaceSheet({
     required this.isFrom,
-    required this.initial,
-    required this.controller,
     required this.groups,
-    required this.onChanged,
   });
 
   final bool isFrom;
-  final String initial;
-  final TextEditingController controller;
   final List<(String title, List<String> places)> Function(String) groups;
-  final ValueChanged<String> onChanged;
 
   @override
   State<_PickPlaceSheet> createState() => _PickPlaceSheetState();
 }
 
 class _PickPlaceSheetState extends State<_PickPlaceSheet> {
-  late String _query = widget.initial;
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -244,10 +230,8 @@ class _PickPlaceSheetState extends State<_PickPlaceSheet> {
           padding: const EdgeInsets.only(top: AppSpace.s3),
           child: TextField(
             key: const ValueKey('rd58PlaceQuery'),
-            controller: widget.controller,
             onChanged: (v) => setState(() {
               _query = v;
-              widget.onChanged(v);
             }),
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
@@ -329,66 +313,4 @@ class _PickPlaceSheetState extends State<_PickPlaceSheet> {
           ),
         ),
       );
-}
-
-class _DayPickerSheet extends StatelessWidget {
-  const _DayPickerSheet({
-    required this.time,
-    required this.day,
-    required this.dayCount,
-    required this.firstSelectableDay,
-  });
-
-  final int time;
-  final int day;
-  final int dayCount;
-  final int firstSelectableDay;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (dayCount > 1)
-          SizedBox(
-            height: AppMetrics.tileMin,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: dayCount - firstSelectableDay,
-              separatorBuilder: (_, _) => const SizedBox(width: AppSpace.s2),
-              itemBuilder: (_, i) {
-                final d = firstSelectableDay + i;
-                return AppChip(
-                  key: ValueKey('rd58Day$d'),
-                  label: ItineraryMockData.dayOf(d),
-                  selected: d == day,
-                  onPressed: () => Navigator.pop(context, ('day', d)),
-                );
-              },
-            ),
-          ),
-        const SizedBox(height: AppSpace.s2),
-        Row(
-          children: [
-            Expanded(
-              child: AppButton(
-                label: L10n.back,
-                variant: AppButtonVariant.tonal,
-                onPressed: () => Navigator.pop(context, ('back', day)),
-              ),
-            ),
-            const SizedBox(width: AppSpace.s2),
-            Expanded(
-              child: AppButton(
-                key: const ValueKey('rd58TimeConfirm'),
-                label: '${L10n.done}: ${clock(time)}',
-                onPressed: () => Navigator.pop(context, ('ok', day)),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
 }

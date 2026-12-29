@@ -308,10 +308,25 @@ class _MoveSheet extends StatefulWidget {
 
 class _MoveSheetState extends State<_MoveSheet> {
   late final TextEditingController _noteController = TextEditingController(text: widget.move.note);
+  final ScrollController _modesController = ScrollController();
+  BuildContext? _selectedModeContext;
+
+  @override
+  void initState() {
+    super.initState();
+    // Phương tiện đang chọn luôn thấy trọn trong hàng (show58 của prototype).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _selectedModeContext;
+      if (ctx != null && mounted) {
+        Scrollable.ensureVisible(ctx, alignment: 0.05, duration: const Duration(milliseconds: 250), curve: Curves.easeInOut);
+      }
+    });
+  }
 
   @override
   void dispose() {
     _noteController.dispose();
+    _modesController.dispose();
     super.dispose();
   }
 
@@ -349,17 +364,23 @@ class _MoveSheetState extends State<_MoveSheet> {
                     height: AppMetrics.chipStrip,
                     child: SingleChildScrollView(
                       key: const ValueKey('rd58Modes'),
+                      controller: _modesController,
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: AppSpace.s2),
                       child: Row(
                         children: [
                           for (final mode in [...LegMode.cityOrder, ...LegMode.farOrder]) ...[
-                            AppChip(
-                              key: ValueKey('rd58Mode${mode.index}'),
-                              icon: ItineraryMockData.legIcon(mode),
-                              label: ItineraryMockData.legLabel(mode),
-                              selected: move.mode == mode,
-                              onPressed: () => widget.onMode(mode),
+                            Builder(
+                              builder: (ctx) {
+                                if (move.mode == mode) _selectedModeContext = ctx;
+                                return AppChip(
+                                  key: ValueKey('rd58Mode${mode.index}'),
+                                  icon: ItineraryMockData.legIcon(mode),
+                                  label: ItineraryMockData.legLabel(mode),
+                                  selected: move.mode == mode,
+                                  onPressed: () => widget.onMode(mode),
+                                );
+                              },
                             ),
                             const SizedBox(width: AppSpace.s2),
                           ],
@@ -483,7 +504,13 @@ class _MoveSheetState extends State<_MoveSheet> {
                         ],
                       ),
                     ),
-                    Text(ItineraryMockData.dayOf(day), style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(L10n.dayN, style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                        Text(' ${day + 1}', style: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                      ],
+                    ),
                     Icon(Icons.chevron_right, color: AppColors.textSecondary),
                   ],
                 ),
