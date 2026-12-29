@@ -27,4 +27,5 @@
   - thiếu ca cho phép cộng số máy chủ và số trên máy ⇒ thêm 3 + 1 = "4", 99 + 1 = "99+" (mã vốn đúng).
 - Review lần 4: APPROVE.
 - Kiểm trên `26ab9091`: `flutter test` phần thay đổi 684 ca xanh (`test/features/trip_create` 389; `test/core/shared/notifications`, `test/features/notifications`, `test/app` và sáu file dựng Trang chủ của TC-T150-12: 295) · `flutter analyze` sạch · `flutter build apk --flavor dev --debug` đạt, `check-android.sh devDebug` đạt.
-- Chưa làm: ca staging TC-T150-13 (cần `STAGING_ID_TOKEN`), smoke bốn bước trên máy thật (§10), test toàn bộ và coverage (CI đang tắt, chạy tại máy trước khi merge theo rule 05).
+- Chưa làm: ca staging TC-T150-13 (cần `STAGING_ID_TOKEN`), smoke bốn bước trên máy thật (§10, nay là SP-34).
+- Test toàn bộ tại máy trước khi merge (rule 05, CI đang tắt), trên `cd7c8c3c` đã gộp `main` `42af436d`: chạy `flutter test --coverage` thành hai nửa số file rồi gộp lcov, 3.354 ca xanh, 66 ca bỏ qua, 0 đỏ. `check-coverage.sh`: toàn hệ 94,1% · tạo chuyến đi 96,5% · hồ sơ và xoá tài khoản 94,8%. PR mã #226.
