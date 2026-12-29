@@ -49,10 +49,20 @@ void main() {
     final detail = ((await repo.fetchDetail(placeId)) as Ok<PlaceDetail>).value;
     expect(detail.place.id, placeId);
     expect(detail.place.name, isNotEmpty);
+    // TC-T138-24: chưa chắc staging đã nạp ảnh, nên không có ảnh vẫn qua.
+    expect(detail.photos.length, lessThanOrEqualTo(5));
+    for (final photo in [...detail.photos, ?detail.place.coverPhoto]) {
+      expect(photo.url.scheme, 'https');
+      expect(photo.author, isNotEmpty);
+    }
 
     final near = ((await repo.fetchNearby(placeId, PlaceKind.attraction)) as Ok<List<NearbyPlace>>).value;
     for (var i = 1; i < near.length; i++) {
       expect(near[i].distanceMeters, greaterThanOrEqualTo(near[i - 1].distanceMeters));
+    }
+    for (final photo in [for (final n in near) ?n.place.coverPhoto]) {
+      expect(photo.url.scheme, 'https');
+      expect(photo.author, isNotEmpty);
     }
     expect(near.every((n) => n.place.id != placeId), isTrue, reason: 'không gồm chính nơi đang mở');
   }, skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null);

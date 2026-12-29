@@ -121,6 +121,29 @@ class PlacePrice {
   final DateTime? updatedAt;
 }
 
+/// Một ảnh địa điểm (`Photo`, `place-api.md` v0.4 §3.7). [url] là URL ký: không lưu xuống máy, không ghi nhật ký.
+/// Ảnh đội tự chụp có [license], [licenseUrl], [sourceUrl] đều `null`.
+@immutable
+class PlaceImage {
+  const PlaceImage({
+    required this.url,
+    required this.width,
+    required this.height,
+    required this.author,
+    this.license,
+    this.licenseUrl,
+    this.sourceUrl,
+  });
+
+  final Uri url;
+  final int width;
+  final int height;
+  final String author;
+  final String? license;
+  final Uri? licenseUrl;
+  final Uri? sourceUrl;
+}
+
 /// Một địa điểm (`Place`, `place-api.md` §3.1), chỉ phần RD-06 dùng.
 @immutable
 class PlaceInfo {
@@ -139,6 +162,8 @@ class PlaceInfo {
     required this.ratingCount,
     required this.updatedAt,
     this.diningCategory,
+    this.coverPhoto,
+    this.providerUrl,
   });
 
   final String id;
@@ -161,16 +186,31 @@ class PlaceInfo {
   final double? rating;
   final int? ratingCount;
   final DateTime? updatedAt;
+
+  /// Bản thu nhỏ cho thẻ; trang chi tiết dùng [PlaceDetail.photos].
+  final PlaceImage? coverPhoto;
+
+  /// Trang nhà cung cấp, đã qua luật liên kết mở được; `null` thì ẩn dòng liên kết.
+  final Uri? providerUrl;
 }
 
 /// Trang chi tiết (`PlaceDetail`, §3.5). [introduction] là chữ của bài giới thiệu, `null` thì ẩn phần đó.
 /// [phone] là chuỗi máy chủ trả đã cắt khoảng trắng hai đầu; `null` thì ẩn dòng Điện thoại.
+/// [photos] tối đa 5 ảnh, rỗng thì hiện khung theo loại.
 @immutable
 class PlaceDetail {
-  const PlaceDetail({required this.place, this.introduction, this.phone});
+  const PlaceDetail({
+    required this.place,
+    this.introduction,
+    this.introductionSourceUrl,
+    this.phone,
+    this.photos = const [],
+  });
   final PlaceInfo place;
   final String? introduction;
+  final Uri? introductionSourceUrl;
   final String? phone;
+  final List<PlaceImage> photos;
 }
 
 /// Một nơi gần (`NearbyPlace`, §3.6). Khoảng cách đường chim bay, mét.
