@@ -1240,11 +1240,53 @@ abstract class AppLocalizations {
   /// **'Khám phá'**
   String get exploreTitle;
 
-  /// Tab đầu; chưa có quyền vị trí nên cố định một thành phố · TASK-090 §11 Q1.
+  /// Khám phá · TASK-161.
   ///
   /// In vi, this message translates to:
-  /// **'Đà Nẵng'**
-  String get exploreNearbyCity;
+  /// **'Gần bạn'**
+  String get exploreTabNearby;
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xem bài ở {city} theo chuyến đang đi.'**
+  String exploreTripCity(String city);
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật vị trí'**
+  String get exploreLocationEnable;
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật vị trí để xem bài quanh bạn. Khi có chuyến đang đi, tab này hiện bài ở thành phố của chuyến.'**
+  String get exploreLocationEmpty;
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng vị trí để xem bài quanh bạn'**
+  String get exploreLocationTitle;
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'App đọc vị trí gần đúng một lần khi bạn mở tab này, không lưu lại. Bạn tắt được ở Quyền riêng tư.'**
+  String get exploreLocationBody;
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục'**
+  String get exploreLocationContinue;
+
+  /// Khám phá · TASK-161.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get exploreLocationLater;
 
   /// Khám phá · TASK-090.
   ///
