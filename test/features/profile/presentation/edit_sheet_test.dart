@@ -366,12 +366,14 @@ void main() {
 
       await tester.tap(_inSheet(find.widgetWithText(AppButton, L10n.save)));
       await tester.pump();
+      // Kiểm sau từng lần chạm: hai lần chạm liền nhau sẽ tự triệt tiêu khi mất chốt "đang lưu".
       await tester.tap(_inSheet(find.text(_publicTitle)));
       await tester.pump();
+      expect(_isPublic(tester), isFalse);
       await tester.tap(_inSheet(find.byType(Switch)));
       await tester.pump();
-
       expect(_isPublic(tester), isFalse);
+
       repo.saveGate!.complete();
       await tester.pumpAndSettle();
       expect(repo.saved.single.visibility, ProfileVisibility.private);

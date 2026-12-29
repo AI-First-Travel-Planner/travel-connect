@@ -81,7 +81,7 @@ void main() {
             );
         addTearDown(() async {
           final restore = _repo(_idToken, clients.add);
-          await restore.saveMine(edit(before.visibility));
+          expect(await restore.saveMine(edit(before.visibility)), isA<Ok<MyProfile>>());
         });
 
         for (final visibility in [ProfileVisibility.public, ProfileVisibility.private]) {
