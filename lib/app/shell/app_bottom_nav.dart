@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/strings.dart';
 import '../../core/design_system/tokens/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../core/design_system/tokens/app_typography.dart';
 
 /// Thanh điều hướng dưới kiểu "ôm nút" của prototype (`NAV`/`.bottomnav`):

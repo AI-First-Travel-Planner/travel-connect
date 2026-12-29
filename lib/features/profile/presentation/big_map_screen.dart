@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/design_system/tokens/app_colors.dart';
-import '../../../../core/design_system/tokens/app_typography.dart';
-import '../../../../core/l10n/strings.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/strings.dart';
 import '../data/vietnam_outline.dart';
 import 'widgets/visited_map.dart';
 

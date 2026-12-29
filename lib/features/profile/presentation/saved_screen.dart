@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/app_state.dart';
-import '../../../../core/design_system/tokens/app_colors.dart';
-import '../../../../core/design_system/tokens/app_dimens.dart';
-import '../../../../core/design_system/tokens/app_typography.dart';
-import '../../../../core/l10n/strings.dart';
-import '../../../../core/models/me_content.dart';
-import '../../../../core/widgets/app_mascot.dart';
-import '../../../../core/widgets/app_widgets.dart';
-import '../../../../core/widgets/place_image.dart';
+import '../../../app/app_state.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/strings.dart';
+import '../../../core/models/me_content.dart';
+import '../../../core/widgets/app_mascot.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/place_image.dart';
 
 /// Đã lưu (`SCREEN.saved`): địa điểm, bài viết, lịch trình, sự kiện.
 class SavedScreen extends StatefulWidget {
