@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/state/community_interactions.dart';
+import '../../../core/shared/community/state/community_providers.dart';
 import '../domain/blocked_people_repository.dart';
 import '../domain/blocked_person.dart';
 
@@ -81,6 +83,14 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
   /// Đọc lại danh sách, kể cả khi màn đã đóng rồi mở lại với controller khác.
   void _reload() => _container.invalidate(blockedPeopleControllerProvider);
 
+  /// Phiên cộng đồng theo việc vừa ghi xong, để Khám phá và RD-08 không giữ trạng thái chặn cũ. Chưa màn nào dùng
+  /// trạng thái đó thì không có gì để sửa; [session] khác thì đã sang tài khoản khác.
+  void _syncSession(Object session, String accountId, {required bool blocked}) {
+    if (!_container.read(communityInteractionsProvider.exists)) return;
+    if (!identical(session, _container.read(communitySessionProvider))) return;
+    _container.read(communityInteractionsProvider.notifier).acceptBlocked(accountId, blocked);
+  }
+
   /// Tải trang sau. `offset` là số người đang hiện, vì bỏ chặn làm danh sách trên máy chủ ngắn lại.
   Future<void> loadMore() async {
     final now = state.value;
@@ -109,6 +119,7 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
     if (now == null || now.loadingMore || now.busyId != null) return null;
     final ref = this.ref;
     state = AsyncData(now.copyWith(busyId: person.accountId, moreFailure: now.moreFailure));
+    final session = _container.read(communitySessionProvider);
     final work = _repo.unblock(person.accountId);
     _running = work;
     final result = await work;
@@ -117,6 +128,7 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
       if (ref.mounted) state = AsyncData(now);
       return Err(failure);
     }
+    _syncSession(session, person.accountId, blocked: false);
     if (!ref.mounted) {
       _reload();
     } else {
@@ -142,6 +154,7 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
     if (ref.mounted) {
       if (state.value case final now?) state = AsyncData(now.copyWith(busyId: accountId));
     }
+    final session = _container.read(communitySessionProvider);
     final work = _repo.block(accountId);
     _running = work;
     final result = await work;
@@ -151,6 +164,7 @@ class BlockedPeopleController extends AsyncNotifier<BlockedPeopleState> {
       }
       return failure;
     }
+    _syncSession(session, accountId, blocked: true);
     _reload();
     return null;
   }

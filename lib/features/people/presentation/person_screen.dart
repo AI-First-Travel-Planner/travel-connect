@@ -370,15 +370,16 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
 
   Future<void> _setHidden(String name, bool hidden) async {
     final interactions = _interactions;
+    final messenger = rootMessengerOf(context);
     final failure = await interactions.setAuthorHidden(_id, hidden);
+    if (failure != null) return showCommunityFailure(messenger, failure);
     if (!mounted) return;
-    if (failure != null) return _fail(failure);
     showCommunitySnack(
       context,
       hidden ? context.l10n.personHidden(name) : context.l10n.personShown(name),
       onUndo: () async {
         final undone = await interactions.setAuthorHidden(_id, !hidden);
-        if (undone != null && mounted) _fail(undone);
+        if (undone != null) showCommunityFailure(messenger, undone);
       },
     );
   }
@@ -394,16 +395,18 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
       destructive: true,
     );
     if (confirmed != true || !mounted) return;
+    final messenger = rootMessengerOf(context);
     final failure = await _interactions.setBlocked(_id, true);
+    if (failure != null) return showCommunityFailure(messenger, failure);
     if (!mounted) return;
-    if (failure != null) return _fail(failure);
     showCommunitySnack(context, l10n.personBlocked(name));
   }
 
   Future<void> _unblock(PersonProfile profile) async {
+    final messenger = rootMessengerOf(context);
     final failure = await _interactions.setBlocked(_id, false);
+    if (failure != null) return showCommunityFailure(messenger, failure);
     if (!mounted) return;
-    if (failure != null) return _fail(failure);
     reloadPerson(ref, _id);
     showCommunitySnack(context, context.l10n.personUnblocked(profile.displayName));
   }
@@ -415,9 +418,10 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
       subtitle: context.l10n.personReportSubtitle,
     );
     if (reason == null || !mounted) return;
+    final messenger = rootMessengerOf(context);
     final failure = await _interactions.report(ReportTarget.account, _id, reason);
+    if (failure != null) return showCommunityFailure(messenger, failure);
     if (!mounted) return;
-    if (failure != null) return _fail(failure);
     showCommunitySnack(context, context.l10n.communityReportSent);
   }
 }

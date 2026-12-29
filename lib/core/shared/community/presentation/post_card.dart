@@ -88,14 +88,15 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
   /// Ẩn xong thì thẻ đã rời cây, mọi thứ cần sau đó phải lấy trước.
   Future<void> _hide(Future<Failure?> Function(bool hidden) set, String done) async {
     final host = Navigator.of(context).context;
-    void report(Failure failure) => showCommunitySnack(host, communityFailureText(host, failure));
+    final messenger = rootMessengerOf(context);
+    final sameSession = ref.read(communityInteractionsProvider.notifier).sessionGuard();
 
     final failure = await set(true);
-    if (!host.mounted) return;
-    if (failure != null) return report(failure);
+    if (failure != null) return showCommunityFailure(messenger, failure);
+    if (!host.mounted || !sameSession()) return;
     showCommunitySnack(host, done, onUndo: () async {
       final undone = await set(false);
-      if (undone != null && host.mounted) report(undone);
+      if (undone != null) showCommunityFailure(messenger, undone);
     });
   }
 
@@ -117,12 +118,14 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
       case _PostAction.hideAuthor:
         await _hide((hidden) => interactions.setAuthorHidden(authorId, hidden), l10n.communityAuthorHidden(name));
       case _PostAction.report:
+        final host = Navigator.of(context).context;
+        final messenger = rootMessengerOf(context);
         final reason = await showReportPostSheet(context, name);
         if (reason == null || !mounted) return;
-        final host = Navigator.of(context).context;
+        final sameSession = interactions.sessionGuard();
         final failure = await interactions.report(ReportTarget.post, id, reason);
-        if (!host.mounted) return;
-        showCommunitySnack(host, failure == null ? l10n.communityReportSent : communityFailureText(host, failure));
+        if (failure != null) return showCommunityFailure(messenger, failure);
+        if (host.mounted && sameSession()) showCommunitySnack(host, l10n.communityReportSent);
     }
   }
 

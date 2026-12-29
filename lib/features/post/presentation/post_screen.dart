@@ -275,11 +275,10 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     Future<Failure?> set(bool hidden) => author
         ? interactions.setAuthorHidden(post.author.accountId, hidden)
         : interactions.setPostHidden(post.id, hidden);
+    final sameSession = interactions.sessionGuard();
     final failure = await set(true);
-    if (failure != null) {
-      if (context.mounted) showCommunitySnack(context, communityFailureText(context, failure));
-      return;
-    }
+    if (failure != null) return showCommunityFailure(outer, failure);
+    if (!sameSession()) return;
     // Đã bấm quay lại trong lúc chờ thì không đóng thêm màn dưới.
     if (route?.isCurrent ?? false) navigator.pop();
     if (!outer.mounted) return;
@@ -289,9 +288,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
       undoLabel: l10n.communityUndo,
       onUndo: () async {
         final failure = await set(false);
-        if (failure != null && outer.mounted) {
-          outer.showSnackBar(SnackBar(content: Text(communityFailureText(outer.context, failure))));
-        }
+        if (failure != null) showCommunityFailure(outer, failure);
       },
     );
   }
