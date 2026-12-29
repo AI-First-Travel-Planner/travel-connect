@@ -70,7 +70,7 @@ TripSummary _trip(
 final _source = _Source();
 
 class _Rig {
-  _Rig(_Trips trips) {
+  _Rig(_Trips trips, {bool open = true}) {
     container = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
@@ -78,8 +78,11 @@ class _Rig {
         tripManageRepositoryProvider.overrideWith((ref, _) => trips),
       ],
     );
-    container.listen(exploreCityControllerProvider(_source), (_, _) {});
+    if (open) this.open();
   }
+
+  /// Mở màn: bắt đầu nghe thành phố đang xem.
+  void open() => container.listen(exploreCityControllerProvider(_source), (_, _) {});
 
   late final ProviderContainer container;
 
@@ -136,6 +139,23 @@ void main() {
     expect(rig.cityId, 'd1');
     await tester.pump(const Duration(seconds: 2));
     expect(rig.cityId, 'd1');
+    rig.container.dispose();
+  });
+
+  testWidgets('danh sách chuyến lỗi đang được tải lại thì vẫn chờ, không coi là lỗi ngay', (tester) async {
+    final trips = _Trips([_trip('a', [3])])..failure = const ServerFailure();
+    final rig = _Rig(trips, open: false);
+    rig.container.listen(tripListControllerProvider(_source), (_, _) {});
+    await tester.pump();
+    trips
+      ..failure = null
+      ..delay = const Duration(milliseconds: 300);
+    rig.container.invalidate(tripListControllerProvider(_source));
+    rig.open();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(rig.state.isLoading, isTrue);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(rig.cityId, 'd3');
     rig.container.dispose();
   });
 

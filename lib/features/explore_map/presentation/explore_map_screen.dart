@@ -68,6 +68,9 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
 
   bool _fitPending = false;
 
+  /// Thành phố mà bản đồ đang canh khung theo.
+  String? _framedCityId;
+
   @override
   void initState() {
     super.initState();
@@ -103,6 +106,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
       _fitPending = false;
       final map = _map;
       if (!mounted || map == null || _points.isEmpty) return;
+      _framedCityId = ref.read(exploreCityControllerProvider(widget.source)).value?.id;
       unawaited(map.fitAll(framePoints(_points), _insets));
     });
   }
@@ -127,6 +131,14 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   void _openPlace(ExplorePlace place) =>
       ref.read(communityNavigatorProvider).openPlace(context, placeId: place.id, name: place.name);
 
+  /// Nơi có toạ độ của mọi loại, để đưa bản đồ về thành phố vừa mở khi lớp đang xem không có ghim nào.
+  List<MapLatLng> _cityPoints(String destinationId) => [
+    for (final kind in ExplorePlaceKind.values)
+      for (final p in ref.watch(explorePlacesProvider((destinationId: destinationId, kind: kind))).value ??
+          const <ExplorePlace>[])
+        ?p.position,
+  ];
+
   /// Đổi thành phố giữ lớp đang xem; ghim mới về thì `build` tự canh lại khung.
   Future<void> _changeCity(Destination current) async {
     final city = await showExploreCitySheet(context, current: current, onRetry: _reloadFailedSaved);
@@ -144,7 +156,10 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
 
   /// Lưu, bỏ lưu ngay trên thẻ; Hoàn tác bỏ lưu gửi lại ghi chú cũ, như RD-06 (TASK-148).
   Future<void> _toggleSave(ExplorePlace place) async {
-    final existing = ref.read(savedPlacesProvider).value?.of(place.id);
+    final saved = ref.read(savedPlacesProvider).value;
+    // Nút chỉ khoá từ khung hình sau: chạm lần hai trong cùng khung hình thì bỏ qua.
+    if (saved == null || saved.isBusy(place.id)) return;
+    final existing = saved.of(place.id);
     final notifier = ref.read(savedPlacesProvider.notifier);
     final target = existing ?? _savedPlaceOf(place);
     Future<void> undo(Future<Failure?> action) async {
@@ -178,7 +193,10 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     final content = city == null ? null : _watchContent(city.id!);
     final pins = content?.value?.pins ?? const <ExplorePlace>[];
 
-    final points = [for (final p in pins) p.position!];
+    final layerIsEmpty = content?.value?.pins.isEmpty ?? false;
+    final points = layerIsEmpty && city!.id != _framedCityId
+        ? _cityPoints(city.id!)
+        : [for (final p in pins) p.position!];
     if (!_samePoints(points, _points)) {
       _points = points;
       _scheduleFit();

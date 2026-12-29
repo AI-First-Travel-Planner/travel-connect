@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -218,9 +219,12 @@ Future<void> _changeCity(WidgetTester tester, String id, {bool settle = true}) a
 SavedPlaces _savedState(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(ExploreMapScreen))).read(savedPlacesProvider).requireValue;
 
+Finder _button(String label) =>
+    find.byWidgetPredicate((w) => w is AppIconButton && w.label == label, skipOffstage: false);
+
 /// Chạm nút có nhãn [label], cuộn tới nếu cần.
 Future<void> _tapLabel(WidgetTester tester, String label) async {
-  final button = find.byWidgetPredicate((w) => w is AppIconButton && w.label == label, skipOffstage: false);
+  final button = _button(label);
   await tester.ensureVisible(button);
   await tester.pumpAndSettle();
   await tester.tap(button);
@@ -598,6 +602,63 @@ void main() {
     expect(env.navigator.placeIds, isEmpty, reason: 'chạm dấu trang không mở nơi');
   });
 
+  testWidgets('đang gửi thì dấu trang khoá; hai lần chạm trong một khung hình chỉ là một lần lưu', (tester) async {
+    final env = _Env();
+    await _open(tester, env);
+    final gate = env.saved.gate = Completer<void>();
+    final save = _button('Lưu Điểm 1');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('Đã bỏ lưu.'), findsNothing);
+    expect(tester.widget<AppIconButton>(_button('Bỏ lưu Điểm 1')).onPressed, isNull);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(env.saved.calls, ['places:0', 'put:attraction-1:']);
+    expect(find.text('Đã lưu Điểm 1.'), findsOneWidget);
+    expect(tester.widget<AppIconButton>(_button('Bỏ lưu Điểm 1')).onPressed, isNotNull);
+  });
+
+  testWidgets('AC-T134-5: bỏ lưu lỗi thì dấu trang và ghi chú trở lại, có báo', (tester) async {
+    final env = _Env();
+    env.saved.places.add(savedPlace('attraction-1', name: 'Điểm 1', note: 'A'));
+    await _open(tester, env);
+    env.saved.removeFailure = const OfflineFailure();
+    await _tapLabel(tester, 'Bỏ lưu Điểm 1');
+    expect(find.text(_offline), findsOneWidget);
+    expect(_savedState(tester).of('attraction-1')?.note, 'A');
+    expect(_button('Bỏ lưu Điểm 1'), findsOneWidget);
+  });
+
+  testWidgets('đổi sang thành phố mà lớp đang xem rỗng: bản đồ vẫn về thành phố mới; đổi lớp rỗng thì giữ khung',
+      (tester) async {
+    final env = _Env();
+    env.repo.byCity['d2'] = {
+      ExplorePlaceKind.attraction: [
+        const ExplorePlace(
+          id: 'chua-cau',
+          kind: ExplorePlaceKind.attraction,
+          name: 'Chùa Cầu',
+          position: MapLatLng(15.877, 108.326),
+        ),
+      ],
+    };
+    await _open(tester, env);
+    await _pickLayer(tester, 'Ăn uống');
+    await _changeCity(tester, 'd2');
+    expect(find.text('Chưa có dữ liệu quán ăn ở Hội An'), findsOneWidget);
+    expect(env.pinIds, isEmpty);
+    expect(env.map.controller.fitAllCalls.last, const [MapLatLng(15.877, 108.326)]);
+
+    await _pickLayer(tester, 'Tham quan');
+    final fits = env.map.controller.fitAllCalls.length;
+    await _pickLayer(tester, 'Ăn uống');
+    expect(env.map.controller.fitAllCalls, hasLength(fits));
+  });
+
   testWidgets('TC-T134-15: Hoàn tác bỏ lưu gửi lại ghi chú; 404 thì về chưa lưu và báo', (tester) async {
     final env = _Env();
     env.saved.places.addAll([
@@ -748,6 +809,35 @@ void main() {
       imageCache.clear();
       imageCache.clearLiveImages();
     }
+  });
+
+  testWidgets('AC-T134-7: ảnh tải xong thì hiện ảnh thay khung theo loại', (tester) async {
+    const url = 'https://img.example.com/a.jpg';
+    final image = (await tester.runAsync(() => createTestImage(width: 4, height: 4)))!;
+    imageCache.putIfAbsent(
+      const NetworkImage(url),
+      () => OneFrameImageStreamCompleter(SynchronousFuture(ImageInfo(image: image))),
+    );
+    addTearDown(() {
+      imageCache.clear();
+      imageCache.clearLiveImages();
+    });
+    final env = _Env();
+    env.repo
+      ..set(ExplorePlaceKind.attraction, [
+        ExplorePlace(id: 'a', kind: ExplorePlaceKind.attraction, name: 'Có ảnh', photoUrl: Uri.parse(url)),
+        const ExplorePlace(id: 'b', kind: ExplorePlaceKind.attraction, name: 'Không ảnh'),
+      ])
+      ..set(ExplorePlaceKind.dining, const []);
+    await _open(tester, env);
+
+    final shown = tester.widgetList<RawImage>(find.byType(RawImage, skipOffstage: false)).where((w) => w.image != null);
+    expect(shown.where((w) => w.image!.width == 4 && w.image!.height == 4), hasLength(1));
+    expect(
+      find.byWidgetPredicate((w) => w is Icon && w.icon == AppIcons.bank && w.size == 32, skipOffstage: false),
+      findsOneWidget,
+      reason: 'chỉ còn khung của nơi không có ảnh',
+    );
   });
 
   for (final dark in [false, true]) {

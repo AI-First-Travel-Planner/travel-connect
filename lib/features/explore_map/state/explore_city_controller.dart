@@ -45,7 +45,8 @@ final _startCityIdProvider = FutureProvider.autoDispose.family<String?, LocalTri
     if (trips.value case final list?) {
       final stops = [...?_ongoing(list.items).firstOrNull?.destinations]..sort((a, b) => a.order.compareTo(b.order));
       finish(stops.firstOrNull?.destinationId);
-    } else if (trips.hasError) {
+    } else if (trips.hasError && !trips.isLoading) {
+      // Lỗi mà đang tải lại thì vẫn chờ, trong hạn [_tripWait].
       finish(null);
     }
   });

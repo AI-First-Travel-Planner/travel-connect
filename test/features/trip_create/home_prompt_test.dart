@@ -87,11 +87,14 @@ void main() {
       (tester) async {
     await _pumpHome(tester);
     await tester.enterText(find.byType(TextField), 'Huế, xem di tích');
-    await tester.tap(find.text(L10n.homePeople));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('2 người'));
-    await tester.pumpAndSettle();
-    expect(find.text('2 người'), findsOneWidget);
+    const picks = [(L10n.homeDays, '2 ngày'), (L10n.homePeople, '2 người'), (L10n.homeBudget, 'Vừa phải')];
+    for (final (chip, value) in picks) {
+      await tester.tap(find.text(chip));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(value));
+      await tester.pumpAndSettle();
+      expect(find.text(chip), findsNothing);
+    }
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.drag(find.byType(ListView).first, const Offset(0, -900));
     await tester.pumpAndSettle();
@@ -111,8 +114,10 @@ void main() {
     expect(field.focusNode.hasFocus, isTrue);
     expect(tester.getRect(find.byType(EditableText)).top, greaterThanOrEqualTo(0));
     expect(tester.getRect(find.byType(EditableText)).bottom, lessThanOrEqualTo(500));
-    expect(find.text(L10n.homePeople), findsOneWidget);
-    expect(find.text('2 người'), findsNothing);
+    for (final (chip, value) in picks) {
+      expect(find.text(chip), findsOneWidget);
+      expect(find.text(value), findsNothing);
+    }
 
     // Dùng một lần: rời rồi quay lại không điền nữa.
     await tester.enterText(find.byType(TextField), 'Chữ khác');
