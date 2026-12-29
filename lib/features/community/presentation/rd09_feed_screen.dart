@@ -10,6 +10,7 @@ import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/l10n/strings.dart';
 import '../data/rd09_data.dart';
 import '../data/rd10_data.dart';
+import 'rd02/rd02_map_screen.dart';
 import 'rd04/rd04_find_screen.dart';
 import 'rd03_list_screen.dart';
 import 'rd08_profile_screen.dart';
@@ -100,9 +101,11 @@ class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text(L10n.rd60MapPending)),
-                    ),
+                    onPressed: () {
+                      Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(builder: (_) => const Rd02MapScreen()),
+                    ).then((_) => _refresh());
+                    },
                     tooltip: L10n.rd09Map,
                     icon: Icon(Icons.map_outlined, color: AppColors.textPrimary),
                   ),

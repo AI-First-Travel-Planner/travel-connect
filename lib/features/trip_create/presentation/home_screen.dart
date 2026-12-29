@@ -36,7 +36,9 @@ import 'trip_info_screen.dart';
 /// Trang chủ (RD-01): kể một câu để AI lên lịch, chuyến của bạn, ý tưởng,
 /// lịch trình mọi người đã đi. Thanh dưới dẫn tới các mục khác.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.aiPrompt});
+
+  final String? aiPrompt;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -62,6 +64,9 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _composerFocus.addListener(_onComposerFocus);
     _homeScroll.addListener(_onScroll);
+    if (widget.aiPrompt != null && widget.aiPrompt!.trim().isNotEmpty) {
+      _text.text = widget.aiPrompt!;
+    }
   }
 
   void _onScroll() {

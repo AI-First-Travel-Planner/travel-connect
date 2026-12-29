@@ -15,6 +15,7 @@ import '../../data/rd04_data.dart';
 import '../../data/rd08_data.dart';
 import '../../data/rd09_data.dart';
 import '../../data/rd10_data.dart';
+import '../rd02/rd02_map_screen.dart';
 import '../rd03_list_screen.dart';
 import '../rd08_profile_screen.dart';
 import '../rd09_comments_sheet.dart';
@@ -142,7 +143,9 @@ class _Rd60ExploreScreenState extends State<Rd60ExploreScreen> {
   }
 
   void _openMap() {
-    _showToast(L10n.rd60MapPending);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const Rd02MapScreen()),
+    ).then((_) => _refresh());
   }
 
   void _openCheckin() {
