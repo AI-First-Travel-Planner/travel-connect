@@ -14,8 +14,13 @@ class RemoteProfileRepository implements ProfileRepository {
   Future<Result<MyProfile>> fetchMine() async => _map(await _api.getMine());
 
   @override
-  Future<Result<MyProfile>> saveMine(ProfileEdit edit) async =>
-      _map(await _api.putMine(displayName: edit.displayName, username: edit.username, bio: edit.bio));
+  Future<Result<MyProfile>> saveMine(ProfileEdit edit) async => _map(await _api.putMine(
+        displayName: edit.displayName,
+        username: edit.username,
+        bio: edit.bio,
+        // Tên enum trùng giá trị của contract: `private`, `public`.
+        profileVisibility: edit.visibility?.name,
+      ));
 
   @override
   Future<Result<bool>> isUsernameAvailable(String username) async {

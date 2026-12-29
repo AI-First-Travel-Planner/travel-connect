@@ -19,7 +19,8 @@ import 'photo_sheet.dart';
 /// Chờ người dùng ngừng gõ bao lâu rồi mới hỏi máy chủ tên người dùng còn trống không (TASK-016 A5, suy luận).
 const usernameCheckDelay = Duration(milliseconds: 400);
 
-/// Tấm sửa hồ sơ (`OVER.edit36`, RD-36f): ảnh đại diện, tên hiển thị, tên người dùng, giới thiệu ngắn.
+/// Tấm sửa hồ sơ (`OVER.edit36`, RD-36f): ảnh đại diện, tên hiển thị, tên người dùng, giới thiệu ngắn, công tắc
+/// "Hồ sơ công khai" (TASK-167).
 ///
 /// Lưu qua `PUT /community/me/profile` (TASK-016). Instagram, Facebook chưa có trong contract nên chưa có ô (Q1).
 /// Ảnh đại diện chưa có backend: chọn ở đây, áp vào trang khi lưu xong như trước.
@@ -45,6 +46,11 @@ class _EditSheetState extends ConsumerState<EditSheet> {
   late final TextEditingController _username;
   late final TextEditingController _bio;
   late String? _photo = widget.photo;
+
+  /// Vị trí người dùng đã chọn ở công tắc; `null` là chưa chạm, lấy theo hồ sơ đang có.
+  ProfileVisibility? _chosenVisibility;
+
+  ProfileVisibility get _visibility => _chosenVisibility ?? widget.profile.visibility;
 
   Timer? _checkTimer;
 
@@ -73,6 +79,7 @@ class _EditSheetState extends ConsumerState<EditSheet> {
     _name = TextEditingController(text: draft?.displayName ?? profile.displayName ?? '');
     _username = TextEditingController(text: draft?.username ?? profile.username ?? '');
     _bio = TextEditingController(text: draft?.bio ?? profile.bio ?? '');
+    _chosenVisibility = draft?.visibility;
   }
 
   @override
@@ -113,7 +120,14 @@ class _EditSheetState extends ConsumerState<EditSheet> {
           displayName: _name.text,
           username: _username.text,
           bio: _bio.text,
+          visibility: _chosenVisibility,
         ));
+  }
+
+  void _visibilityChanged(bool isPublic) {
+    if (_saving) return;
+    _chosenVisibility = isPublic ? ProfileVisibility.public : ProfileVisibility.private;
+    _edited('profileVisibility');
   }
 
   void _usernameChanged() {
@@ -146,7 +160,13 @@ class _EditSheetState extends ConsumerState<EditSheet> {
   Future<void> _save() async {
     if (_saving || !_valid) return;
     _checkTimer?.cancel();
-    final edit = ProfileEdit.fromInput(displayName: _name.text, username: _username.text, bio: _bio.text);
+    // Luôn gửi giá trị đang hiện: thứ người dùng thấy lúc bấm Lưu là thứ được lưu (TASK-167 §6).
+    final edit = ProfileEdit.fromInput(
+      displayName: _name.text,
+      username: _username.text,
+      bio: _bio.text,
+      visibility: _visibility,
+    );
     setState(() {
       _saving = true;
       _saveFailure = null;
@@ -307,6 +327,24 @@ class _EditSheetState extends ConsumerState<EditSheet> {
                   ),
                   _errorLine(_fieldErrors['bio']),
                 ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpace.s4),
+              child: MergeSemantics(
+                child: Material(
+                  color: AppColors.surfaceVariant,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  clipBehavior: Clip.antiAlias,
+                  child: AppSwitchRow(
+                    title: context.l10n.meProfilePublicTitle,
+                    subtitle: _visibility == ProfileVisibility.public
+                        ? context.l10n.meProfilePublicOn
+                        : context.l10n.meProfilePublicOff,
+                    value: _visibility == ProfileVisibility.public,
+                    onChanged: _visibilityChanged,
+                  ),
+                ),
               ),
             ),
             if (saveFailure != null)

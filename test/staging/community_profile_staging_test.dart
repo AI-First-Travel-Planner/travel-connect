@@ -1,4 +1,4 @@
-// TASK-016 · TC-13: gọi `travel-backend` staging thật cho community-api §2.1, không mock. Bỏ qua khi không truyền
+// TASK-016 · TC-13, TASK-167 · TC-T167-13: gọi `travel-backend` staging thật cho community-api §2.1, không mock. Bỏ qua khi không truyền
 // API_BASE_URL. Chạy:
 //   flutter test test/staging --dart-define-from-file=config/staging.json
 //
@@ -66,6 +66,28 @@ void main() {
 
         expect((saved as Ok<MyProfile>).value.username, username);
         expect(((await repo.isUsernameAvailable(username)) as Ok<bool>).value, isTrue);
+      });
+
+      test('TC-T167-13 · lưu public rồi private, đọc lại đúng; trả lại giá trị ban đầu', () async {
+        final repo = _repo(_idToken, clients.add);
+        final before = ((await repo.fetchMine()) as Ok<MyProfile>).value;
+        // Tài khoản thử chưa có tên người dùng thì giữ tên thử (PUT bắt buộc có tên).
+        final username = before.username ?? 'tc167_${Random().nextInt(1 << 30).toRadixString(36)}';
+        ProfileEdit edit(ProfileVisibility visibility) => ProfileEdit(
+              displayName: before.displayName ?? 'Tài khoản thử',
+              username: username,
+              bio: before.bio,
+              visibility: visibility,
+            );
+        addTearDown(() async {
+          final restore = _repo(_idToken, clients.add);
+          expect(await restore.saveMine(edit(before.visibility)), isA<Ok<MyProfile>>());
+        });
+
+        for (final visibility in [ProfileVisibility.public, ProfileVisibility.private]) {
+          expect(await repo.saveMine(edit(visibility)), isA<Ok<MyProfile>>());
+          expect(((await repo.fetchMine()) as Ok<MyProfile>).value.visibility, visibility);
+        }
       });
     },
   );

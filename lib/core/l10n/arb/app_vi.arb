@@ -1504,5 +1504,11 @@
   "suggestStale": "Lịch vừa thay đổi. Bạn chọn lại nhé.",
   "@suggestStale": {"description": "RD-63 · Nơi định thay đã khác trong lúc tấm còn mở; không ghi gì."},
   "suggestThisPlace": "nơi này",
-  "@suggestThisPlace": {"description": "RD-63 · Thay tên thành phố trong tiêu đề dải khi chưa biết."}
+  "@suggestThisPlace": {"description": "RD-63 · Thay tên thành phố trong tiêu đề dải khi chưa biết."},
+  "meProfilePublicTitle": "Hồ sơ công khai",
+  "@meProfilePublicTitle": {"description": "RD-36f · Tên công tắc mở công khai hồ sơ (TASK-167)."},
+  "meProfilePublicOff": "Người khác mở trang của bạn chỉ thấy tên và tên người dùng.",
+  "@meProfilePublicOff": {"description": "RD-36f · Câu dưới công tắc khi hồ sơ riêng tư."},
+  "meProfilePublicOn": "Người khác xem được giới thiệu, người theo dõi, lượt thích và chuyến bạn để công khai.",
+  "@meProfilePublicOn": {"description": "RD-36f · Câu dưới công tắc khi hồ sơ công khai."}
 }

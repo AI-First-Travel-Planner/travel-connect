@@ -4137,6 +4137,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'nơi này'**
   String get suggestThisPlace;
+
+  /// RD-36f · Tên công tắc mở công khai hồ sơ (TASK-167).
+  ///
+  /// In vi, this message translates to:
+  /// **'Hồ sơ công khai'**
+  String get meProfilePublicTitle;
+
+  /// RD-36f · Câu dưới công tắc khi hồ sơ riêng tư.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người khác mở trang của bạn chỉ thấy tên và tên người dùng.'**
+  String get meProfilePublicOff;
+
+  /// RD-36f · Câu dưới công tắc khi hồ sơ công khai.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người khác xem được giới thiệu, người theo dõi, lượt thích và chuyến bạn để công khai.'**
+  String get meProfilePublicOn;
 }
 
 class _AppLocalizationsDelegate

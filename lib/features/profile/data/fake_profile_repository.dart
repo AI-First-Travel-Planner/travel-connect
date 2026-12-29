@@ -66,7 +66,7 @@ class FakeProfileRepository implements ProfileRepository {
       displayName: edit.displayName,
       username: edit.username,
       bio: edit.bio,
-      visibility: profile.visibility,
+      visibility: edit.visibility ?? profile.visibility,
       followerCount: profile.followerCount,
       followingCount: profile.followingCount,
     );
