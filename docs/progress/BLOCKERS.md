@@ -5,7 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
-| B-37 | DEC | 29/12 | App chưa có chỗ để người dùng mở công khai hồ sơ; mặc định riêng tư. Hướng: công tắc ở Sửa hồ sơ (RD-36f), API đã nhận `profileVisibility` | Giới thiệu, số đếm, chuyến ở RD-08 | Sang | Mở · mockup đã duyệt 29/12, làm ở TASK-167, journal `2026-12-29-ho-so-cong-khai.md` |
+| B-37 | DEC | 29/12 | App chưa có chỗ để người dùng mở công khai hồ sơ; mặc định riêng tư. Hướng: công tắc ở Sửa hồ sơ (RD-36f), API đã nhận `profileVisibility` | Giới thiệu, số đếm, chuyến ở RD-08 | Sang | Mở · mã xong ở TASK-167; đóng khi chạy TC-T167-13 và SP-33 trên staging |
 | B-36 | EXT | 29/12 | Staging chưa có ảnh địa điểm: 0/682 điểm tham quan có `coverPhoto`. Cần chạy `load-photos` với `data/places/photos/*.json` (README travel-backend, mục Ảnh địa điểm) | Thử ảnh thật và ghi công ảnh ở RD-06, 57, 63 (TASK-138, 142) | Sang + Backend | Mở · journal `2026-12-29-task-138-trien-khai.md` |
 | B-35 | EXT | 29/12 | Backend chưa có route chi tiêu, kỷ niệm, ghi chú của chuyến; ba tab ở RD-63 hiện trạng thái rỗng "Sắp có". Có chức năng hoặc ẩn trước khi nộp Play | Ba tab ở RD-63, phát hành Play | Sang + Backend | Mở · journal `2026-12-29-rd-63-bon-tab.md` |
 | B-32 | DEC | 28/12 | Menu nút giữa có ba mục "Sắp có" chưa có màn: Check-in (RD-50), Thêm chi tiêu (RD-22), Tham gia chuyến đi (RD-13). Làm xong màn thì mở mục, chưa xong thì ẩn trước khi nộp Play | Phát hành Play | Sang | Mở · Sang chốt 28/12, journal `2026-12-28-menu-nut-giua-la-ca.md` |
