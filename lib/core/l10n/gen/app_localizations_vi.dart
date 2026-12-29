@@ -2452,4 +2452,43 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get meProfilePublicOn =>
       'Người khác xem được giới thiệu, người theo dõi, lượt thích và chuyến bạn để công khai.';
+
+  @override
+  String get legTitle => 'Di chuyển';
+
+  @override
+  String get legOpen => 'Xem chặng di chuyển';
+
+  @override
+  String legDoneAt(String time) {
+    return 'Xong lúc $time';
+  }
+
+  @override
+  String legStartsAt(String time) {
+    return 'Bắt đầu $time';
+  }
+
+  @override
+  String legLate(String time, String late) {
+    return 'Tới nơi lúc $time, trễ $late';
+  }
+
+  @override
+  String get legDuration => 'Thời gian';
+
+  @override
+  String get legZeroMinutes => '0 phút';
+
+  @override
+  String get legDistance => 'Quãng đường';
+
+  @override
+  String get legCost => 'Chi phí';
+
+  @override
+  String get legFree => 'Miễn phí';
+
+  @override
+  String get legEstimated => 'Ước tính theo dữ liệu bản đồ';
 }

@@ -17,7 +17,7 @@ typedef TimelineLeg = ({int? meters, StopTravel? mode, bool estimated});
 /// Một dòng của dòng thời gian RD-63: cột trái là chặng rồi giờ, bên phải là thẻ. Nơi tham quan, quán ăn và chỗ ở
 /// dùng chung (journal 2026-12-29-rd-63-gop-quan-cho-o AC-8).
 class TimelineRow extends StatelessWidget {
-  const TimelineRow({super.key, required this.label, required this.child, this.note, this.leg});
+  const TimelineRow({super.key, required this.label, required this.child, this.note, this.leg, this.onLeg});
 
   /// Giờ, hoặc tên bữa, "Đêm" khi chưa có giờ.
   final String label;
@@ -25,11 +25,14 @@ class TimelineRow extends StatelessWidget {
 
   /// `null` là dòng đầu ngày, không có chặng.
   final TimelineLeg? leg;
+
+  /// Chạm phần chặng mở RD-58 (TASK-030); `null` thì phần chặng chỉ để xem.
+  final VoidCallback? onLeg;
   final Widget child;
 
   static const _railWidth = 64.0;
 
-  static IconData _icon(StopTravel mode) => switch (mode) {
+  static IconData travelIcon(StopTravel mode) => switch (mode) {
         StopTravel.walking => AppIcons.travelWalking,
         StopTravel.motorbike => AppIcons.travelMotorbike,
         StopTravel.taxi => AppIcons.travelTaxi,
@@ -40,7 +43,7 @@ class TimelineRow extends StatelessWidget {
         StopTravel.plane => AppIcons.travelPlane,
       };
 
-  static String _label(StopTravel mode) => switch (mode) {
+  static String travelLabel(StopTravel mode) => switch (mode) {
         StopTravel.walking => L10n.transportWalking,
         StopTravel.motorbike => L10n.transportMotorbike,
         StopTravel.taxi => L10n.transportTaxi,
@@ -50,6 +53,43 @@ class TimelineRow extends StatelessWidget {
         StopTravel.ferry => L10n.transportFerry,
         StopTravel.plane => L10n.transportPlane,
       };
+
+  Widget _leg(BuildContext context, TimelineLeg leg, TextStyle muted) {
+    final (:meters, :mode, :estimated) = leg;
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Thiếu quãng đường ghi "chưa xác định", không hiện 0 (AC-LT-24.4).
+        Text(
+          meters == null ? context.l10n.notDetermined : '${estimated ? '~' : ''}${km(meters)}',
+          textAlign: TextAlign.center,
+          style: muted,
+        ),
+        if (mode != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Icon(travelIcon(mode), size: 18, color: AppColors.primary, semanticLabel: travelLabel(mode)),
+          ),
+      ],
+    );
+    if (onLeg == null) return content;
+    return Semantics(
+      container: true,
+      button: true,
+      label: context.l10n.legOpen,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onLeg,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: _railWidth, minHeight: AppSize.touchMin),
+            child: Center(widthFactor: 1, heightFactor: 1, child: content),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,19 +106,7 @@ class TimelineRow extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (leg case (:final meters, :final mode, :final estimated)) ...[
-                  // Thiếu quãng đường ghi "chưa xác định", không hiện 0 (AC-LT-24.4).
-                  Text(
-                    meters == null ? context.l10n.notDetermined : '${estimated ? '~' : ''}${km(meters)}',
-                    textAlign: TextAlign.center,
-                    style: muted,
-                  ),
-                  if (mode != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Icon(_icon(mode), size: 18, color: AppColors.primary, semanticLabel: _label(mode)),
-                    ),
-                ],
+                if (leg case final leg?) _leg(context, leg, muted),
                 Text(
                   label,
                   textAlign: TextAlign.center,

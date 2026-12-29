@@ -4155,6 +4155,72 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Người khác xem được giới thiệu, người theo dõi, lượt thích và chuyến bạn để công khai.'**
   String get meProfilePublicOn;
+
+  /// RD-58 · Tiêu đề tấm · TASK-030.
+  ///
+  /// In vi, this message translates to:
+  /// **'Di chuyển'**
+  String get legTitle;
+
+  /// RD-58 · Nhãn đọc của phần chặng ở cột trái RD-63 · TASK-030.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem chặng di chuyển'**
+  String get legOpen;
+
+  /// RD-58 · Giờ xong nơi trước · TASK-030.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong lúc {time}'**
+  String legDoneAt(String time);
+
+  /// RD-58 · Giờ bắt đầu nơi sau · TASK-030.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt đầu {time}'**
+  String legStartsAt(String time);
+
+  /// RD-58 · Cảnh báo tới sau giờ bắt đầu · TASK-030.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới nơi lúc {time}, trễ {late}'**
+  String legLate(String time, String late);
+
+  /// RD-58 · Ô số · TASK-030.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời gian'**
+  String get legDuration;
+
+  /// RD-58 · Thời gian biết và bằng 0 · TASK-030.
+  ///
+  /// In vi, this message translates to:
+  /// **'0 phút'**
+  String get legZeroMinutes;
+
+  /// RD-58 · Ô số · TASK-030.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quãng đường'**
+  String get legDistance;
+
+  /// RD-58 · Ô số · TASK-030.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi phí'**
+  String get legCost;
+
+  /// RD-58 · Chi phí biết và bằng 0 · TASK-030.
+  ///
+  /// In vi, this message translates to:
+  /// **'Miễn phí'**
+  String get legFree;
+
+  /// RD-58 · Dòng dưới ba ô khi biết thời gian · TASK-030.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ước tính theo dữ liệu bản đồ'**
+  String get legEstimated;
 }
 
 class _AppLocalizationsDelegate

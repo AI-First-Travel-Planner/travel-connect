@@ -10,6 +10,7 @@
 //   backend đã có route (B-20); chưa có thì ca này đỏ, và PR của TASK-033 chưa được merge.
 // TASK-120 · TC-14: đổi giờ, cố định, `version` cũ, hoàn tác xoá; cùng STAGING_EDIT_TRIP_ID, cần một ngày có từ hai
 //   hoạt động. Hoàn tác xoá cấp id mới cho nơi được khôi phục.
+// TASK-030 · TC-30: chặng trong ngày của STAGING_TRIP_ID; chuyến cần một ngày có từ hai hoạt động.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/network/api_client.dart';
@@ -270,6 +271,22 @@ void main() {
             expect(activity.id, isNotEmpty);
             expect(activity.endTime, greaterThanOrEqualTo(activity.startTime));
             expect(activity.place.name, isNotEmpty);
+          }
+        }
+      });
+
+      test('TC-30: Day.legs[] có chặng intracity; số nào có thì không âm', () async {
+        final itinerary = ((await _repo(_idToken).load(_tripId)) as Ok<Itinerary>).value;
+
+        final legs = [
+          for (final day in itinerary.days)
+            for (final leg in day.legs)
+              if (leg.scope == LegScope.intracity) leg,
+        ];
+        expect(legs, isNotEmpty);
+        for (final leg in legs) {
+          for (final value in [leg.durationMinutes, leg.distanceMeters, leg.costVnd]) {
+            expect(value ?? 0, isNonNegative);
           }
         }
       });

@@ -128,3 +128,17 @@ Mã lỗi theo RD §4: `ITINERARY_ACTIVITY_VERSION_CONFLICT` 409 kèm `details.c
 | E4 | Xác nhận `403` khi Người xem gọi §2.10 (R-07.4). §2.10 v0.13 chưa ghi mã này | App chưa ẩn nút theo vai trò (B-11) | Lỗi máy chủ đi dòng lỗi chung |
 
 **Cần Backend trả lời:** làm E1 → E3 theo `optimize.md` (job `202`, ba mục tiêu) hay mở rộng §2.10 đồng bộ hiện có. Chọn cách khác thì sửa `optimize.md` trước, app làm theo bản đã sửa.
+
+## F. Sửa chặng di chuyển RD-58 (TASK-030)
+
+**Trạng thái: chờ Sang duyệt.** Sang chốt 28/12/2026: app chỉ làm phần xem chặng từ `Day.legs[]`, phần sửa ẩn tới khi staging có route (BLOCKERS B-31).
+
+> Kiểm staging 30/12: `/v3/api-docs` không có route nào về chặng. Đặc tả cho phần thiếu: `travel-connect` `docs/rd-spec/api-contracts/itinerary.md` §2.14 → §2.16, §2.19; PRD FR-LT-31, FR-LT-32.
+
+| # | Cần | Vì sao | App đang làm trong lúc chờ |
+|---|---|---|---|
+| F1 | Đổi phương tiện của một chặng trong tám loại, trả lại thời gian, quãng đường, chi phí của chặng đó, không đổi giờ hoạt động | AC-LT-31.2 | Tấm "Di chuyển" chỉ ghi phương tiện hiện tại |
+| F2 | Thêm, sửa, xoá chặng tự nhập (bay, xe khách, tàu) có giờ đi, giờ tới, ngày tới; hoàn tác sau khi xoá | FR-LT-32, AC-LT-31.4 | Không có "Đặt giờ đi", "Thêm di chuyển" |
+| F3 | Ghi chú của chặng tự nhập (tối đa 200 ký tự) | Page RD-58 có ô "Ghi chú: số xe, số ghế…"; contract nháp chưa có field | Không có ô ghi chú |
+
+Chi phí chặng nội thành (`Leg.cost` luôn `unknown`) đã nêu ở E3: ô "Chi phí" của tấm ghi "chưa xác định".

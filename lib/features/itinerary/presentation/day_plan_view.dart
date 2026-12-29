@@ -70,6 +70,7 @@ class DayPlanView extends StatefulWidget {
     this.onManageTrip,
     this.onCostEstimate,
     this.onOptimize,
+    this.onOpenLeg,
   });
 
   final List<PlanDay> days;
@@ -119,6 +120,9 @@ class DayPlanView extends StatefulWidget {
 
   /// Nút "Tối ưu" ở chân lịch đã lưu (RD-65, TASK-123): mở RD-65, trả kết quả khi đã áp dụng. `null` thì ẩn nút.
   final Future<OptimizeApplied?> Function()? onOptimize;
+
+  /// Chạm chặng tới một nơi (`Activity.id`) mở RD-58 (TASK-030): chỉ lịch đã lưu trên máy chủ; `null` thì chỉ xem.
+  final ValueChanged<String>? onOpenLeg;
 
   @override
   State<DayPlanView> createState() => DayPlanViewState();
@@ -1140,6 +1144,8 @@ class DayPlanViewState extends State<DayPlanView> {
       }
       if (i == stops.length) break;
       final stop = stops[i];
+      final onOpenLeg = widget.onOpenLeg;
+      final activityId = stop.activityId;
       rows.add(
         _StopRow(
           key: ValueKey('rd63-stop-$i'),
@@ -1149,6 +1155,10 @@ class DayPlanViewState extends State<DayPlanView> {
               : i == 0
               ? null
               : (meters: stop.legMeters, mode: mode, estimated: false),
+          // Quán chen trước nơi này thì chặng đang ghi là ước tính từ quán, máy chủ không có số cho RD-58.
+          onLeg: here.isNotEmpty || i == 0 || onOpenLeg == null || activityId == null
+              ? null
+              : () => onOpenLeg(activityId),
           address: _addressOf(day)(stop.address),
           warnings: _warnings(stop, stops),
           onTap: () => _editStop(stop),
@@ -1616,6 +1626,7 @@ class _StopRow extends StatelessWidget {
     required this.address,
     required this.warnings,
     required this.onTap,
+    this.onLeg,
     this.onSwap,
   });
 
@@ -1626,11 +1637,13 @@ class _StopRow extends StatelessWidget {
   final String address;
   final List<String> warnings;
   final VoidCallback onTap;
+  final VoidCallback? onLeg;
   final VoidCallback? onSwap;
 
   @override
   Widget build(BuildContext context) => TimelineRow(
         leg: leg,
+        onLeg: onLeg,
         label: clock(stop.time),
         child: TimelineCard(
           icon: switch (stop.kind) {
