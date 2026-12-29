@@ -10,6 +10,7 @@ Cỡ S: một màn có sẵn, không chạm contract (`DiningOption.meal` đã �
 - AC-7: THE SYSTEM SHALL ghi ở cột trái quãng đường từ dòng ngay trên. Chặng có đầu là quán hoặc chỗ ở thì app ước tính từ toạ độ (đường chim bay × 1,3 như Backend), có dấu "~"; thiếu toạ độ thì "chưa xác định".
 - AC-8: THE SYSTEM SHALL vẽ quán ăn, chỗ ở, nơi tham quan bằng cùng một kiểu thẻ: ô biểu tượng theo loại, tên, địa chỉ tối đa hai dòng, giá trong nhãn. Địa chỉ (`Place.address`) bỏ tên nước và tên thành phố trên ảnh bìa ở cuối; thiếu thì ghi tên thành phố của ngày đó, không biết tên thì "chưa xác định". Nơi tham quan miễn phí hoặc chưa rõ giá thì không có nhãn giá; quán, chỗ ở luôn có ("Miễn phí", "Giá: chưa xác định").
 - AC-9: THE SYSTEM SHALL cho trình đọc màn hình đọc tên bữa ở dòng bữa ăn đã có giờ.
+- AC-10: WHERE bữa có từ hai quán THE SYSTEM SHALL ghi "Xem {n} quán gợi ý" ở cuối thẻ quán, n là số quán của bữa đó; một quán thì không ghi.
 - AC-3: WHEN chạm dòng bữa ăn THE SYSTEM SHALL mở tấm "Quán ăn gợi ý" chỉ gồm quán của bữa đó, chỉ xem.
 - AC-4: THE SYSTEM SHALL hiện dòng "Đêm" ngay sau dòng thời gian, trên mục "Ăn uống trong ngày".
 - AC-5: Quán cà phê và quán không rõ bữa vẫn ở mục "Ăn uống trong ngày"; không còn quán nào thì ẩn mục.
@@ -20,6 +21,7 @@ Cỡ S: một màn có sẵn, không chạm contract (`DiningOption.meal` đã �
 - Ghi nhận: Sang chốt "đồng ý, thay bằng giờ dự kiến": bỏ câu "Gợi ý chưa xếp giờ" (AC-1, AC-2). Căn cứ: `travel-backend` `bd9ec40` `MealSlots`, `GapFiller`, `DiningChoices` chỉ chọn quán cho bữa, không gán giờ.
 - Ghi nhận: Sang gửi ảnh mẫu, chốt "chưa đạt, tôi muốn như thế này các thẻ": quán và chỗ ở thành thẻ như mọi nơi, có giờ, số km ở cột trái, địa chỉ, nhãn giá (AC-2, 7, 8 viết lại; thay cách ghi "Khoảng …" và "km từ …" trước đó). Phải đọc thêm `address`, `coordinates` của `Place` (đã có trong `place-api.md` §3.1) nên vượt 3 file; vẫn không chạm contract. Theo `00-authority` §A làm từ lời chốt, không viết phiếu.
 - Ghi nhận: Sang chốt "sửa mấy cái card và hiển thị địa chỉ đẹp hơn": thẻ gọn hơn, mọi loại có biểu tượng, địa chỉ không lặp tên thành phố (AC-8).
+- Ghi nhận: Sang chốt "đồng ý, thêm lại dòng đó": thẻ quán có lại dòng "Xem {n} quán gợi ý" (AC-10); nhãn "Dùng để tính chi phí" chỉ còn trong tấm mở ra khi chạm (khác page spec dòng 31).
 - Chưa có trong contract: giờ nhận phòng, nên chỗ ở vẫn ở cuối ngày, ghi "Đêm".
 
 ## Review
@@ -30,5 +32,4 @@ Cỡ S: một màn có sẵn, không chạm contract (`DiningOption.meal` đã �
 - Để lại: `Stop` chưa mang `price.unit`, đơn vị giá suy theo loại nơi (hai giá trị của contract §3.4 trùng với cách suy này).
 
 ## Còn lại
-- Chờ Sang xác nhận: thẻ quán trưa, tối và chỗ ở không còn nhãn "Dùng để tính chi phí" và dòng "Xem {n} quán gợi ý" (page spec dòng 31); hai thứ này chỉ còn trong tấm mở ra khi chạm.
 - Page spec RD-63 ở travel-spec (dòng 31, 32, 72) còn ghi quán nằm dưới danh sách nơi: cần PR design theo quyết định trên.

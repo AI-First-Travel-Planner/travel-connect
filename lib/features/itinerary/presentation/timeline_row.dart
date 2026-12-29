@@ -115,6 +115,7 @@ class TimelineCard extends StatelessWidget {
     required this.onTap,
     this.pinned = false,
     this.price,
+    this.more,
     this.warnings = const [],
     this.trailing,
   });
@@ -129,6 +130,9 @@ class TimelineCard extends StatelessWidget {
 
   /// `null` thì không có nhãn giá.
   final String? price;
+
+  /// Lời mời xem thêm lựa chọn, ở cuối thẻ; chạm đâu trong thẻ cũng gọi [onTap].
+  final String? more;
   final List<String> warnings;
   final Widget? trailing;
 
@@ -193,6 +197,14 @@ class TimelineCard extends StatelessWidget {
                             color: AppColors.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
+                        ),
+                      ),
+                    if (more case final text?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpace.s2),
+                        child: Text(
+                          text,
+                          style: AppTypography.bodySm.copyWith(color: AppColors.primary, fontWeight: FontWeight.w600),
                         ),
                       ),
                     for (final w in warnings)

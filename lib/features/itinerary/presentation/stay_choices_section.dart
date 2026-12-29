@@ -122,6 +122,7 @@ class MealRow extends StatelessWidget {
               name: choice.name,
               address: addressOf(choice.address),
               price: _price(l10n, choice),
+              more: choices.length > 1 ? l10n.staySeeDining(choices.length) : null,
               onTap: () => _showChoices(context, title: l10n.stayDiningSheet, icon: AppIcons.forkKnife, choices: choices),
             ),
           ),

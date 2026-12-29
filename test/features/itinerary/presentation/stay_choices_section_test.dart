@@ -504,6 +504,13 @@ void main() {
       expectOrder(tester, ['Quán trưa 1', 'Quán tối 1', _section]);
     });
 
+    _test('bữa có nhiều quán: thẻ ghi số quán của bữa đó, chạm vào mở tấm; một quán thì không ghi', (tester) async {
+      await _open(tester, _itinerary([day([('09:00', '10:00', 'Nơi sáng')], dining: meals)]));
+      expect(find.textContaining('quán gợi ý'), findsOneWidget, reason: 'quán tối và cà phê chỉ có một');
+      await _tap(tester, find.text('Xem 2 quán gợi ý'));
+      expect(_inSheet(find.text('Quán trưa 2')), findsOneWidget);
+    });
+
     _test('chạm dòng bữa ăn: tấm chỉ có quán của bữa đó, chỉ xem', (tester) async {
       await _open(tester, _itinerary([day([('09:00', '10:00', 'Nơi sáng')], dining: meals)]));
       await _tap(tester, find.text('Quán trưa 1'));
@@ -523,7 +530,7 @@ void main() {
       await tester.ensureVisible(find.text('Quán trưa 1'));
       await tester.pumpAndSettle();
       expect(
-        find.bySemanticsLabel(RegExp(r'^Trưa\s+chưa xác định\s+12:00\s+dự kiến\s+Quán trưa 1[^]*60\.000 đ/người$')),
+        find.bySemanticsLabel(RegExp(r'^Trưa\s+chưa xác định\s+12:00\s+dự kiến\s+Quán trưa 1[^]*60\.000 đ/người\s+Xem 2 quán gợi ý$')),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
