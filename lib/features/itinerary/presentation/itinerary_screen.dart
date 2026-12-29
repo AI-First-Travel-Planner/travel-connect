@@ -46,10 +46,15 @@ class ItineraryScreen extends StatefulWidget {
       cityNames = {for (final d in summary.destinations ?? const <TripDestinationRef>[]) d.destinationId: d.name};
 
   /// Chuyến trên máy chủ theo [tripId], vd ngay sau khi chọn phương án ở RD-62.
-  const ItineraryScreen.server({super.key, required String tripId, this.title, this.city, this.localTrip})
-    : trip = null,
-      serverTripId = tripId,
-      cityNames = const {};
+  const ItineraryScreen.server({
+    super.key,
+    required String tripId,
+    this.title,
+    this.city,
+    this.cityNames = const {},
+    this.localTrip,
+  }) : trip = null,
+       serverTripId = tripId;
 
   final Trip? trip;
   final String? serverTripId;
@@ -127,6 +132,7 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
         body: DayPlanView(
           days: trip.days,
           city: trip.destinations.isEmpty ? 'Chuyến mới' : trip.destinations.first.name,
+          cityNames: trip.cityNames,
           title: trip.title,
           planName: trip.planName ?? '',
           start: trip.start,

@@ -220,7 +220,7 @@ class PlanDay {
   /// Chỗ ở gợi ý cho đêm của ngày: `null` là không có dòng "Đêm" (ngày cuối), rỗng là chưa xác định.
   final List<StayChoice>? lodging;
 
-  /// Điểm đến của ngày trên máy chủ; `null` với chuyến cục bộ.
+  /// Điểm đến của ngày trên máy chủ; `null` với ngày thêm trong app.
   final String? destinationId;
 }
 
@@ -328,6 +328,9 @@ class Trip {
   /// Ai xem được chuyến; mặc định riêng tư như prototype.
   TripPrivacy see;
   final List<PlanDay> days;
+
+  /// Tên điểm đến theo `id` của máy chủ; nơi không có `id` thì không có ở đây.
+  Map<String, String> get cityNames => {for (final d in destinations) ?d.id: d.name};
 
   bool get hasPlan => days.isNotEmpty;
   bool get idle => !hasPlan;

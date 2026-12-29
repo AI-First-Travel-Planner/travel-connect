@@ -920,11 +920,14 @@ class DayPlanViewState extends State<DayPlanView> {
     );
   }
 
-  /// Thành phố của [day]. `city` là điểm đến đầu tiên, nên chỉ đúng cho các ngày cùng điểm đến với ngày đầu.
+  /// Thành phố của [day]. Không có trong `cityNames` thì chỉ biết `city`, tên điểm đến đầu tiên: đúng cho ngày thêm
+  /// trong app và các ngày cùng điểm đến với ngày đầu.
   String _cityOf(PlanDay day) {
     final id = day.destinationId;
     return widget.cityNames[id] ??
-        (id == null || id == _days.first.destinationId ? widget.city : context.l10n.notDetermined);
+        (id == null || id == _days.map((d) => d.destinationId).nonNulls.first
+            ? widget.city
+            : context.l10n.notDetermined);
   }
 
   String Function(String?) _addressOf(PlanDay day) =>

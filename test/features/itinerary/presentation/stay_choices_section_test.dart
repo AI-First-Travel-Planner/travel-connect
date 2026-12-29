@@ -21,11 +21,14 @@ import 'package:travel_connect/features/itinerary/data/itinerary_repository_prov
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
 import 'package:travel_connect/features/itinerary/presentation/day_plan_view.dart';
+import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_plan_days.dart';
 import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary/presentation/stay_choices_section.dart';
 import 'package:travel_connect/features/itinerary/presentation/timeline_row.dart';
 import 'package:travel_connect/features/itinerary/state/saved_itinerary_controller.dart';
+
+import '../../../support/sample_plan.dart';
 
 const _tripId = '01900000-0000-7000-8000-0000000b0001';
 
@@ -727,13 +730,79 @@ void main() {
       );
       expect(find.text('Hội An'), findsNWidgets(3));
 
-      // Mở ngay sau khi chọn phương án: chỉ biết tên điểm đến đầu tiên.
+      // Nơi mở màn không có danh sách điểm đến: chỉ biết tên điểm đến đầu tiên.
       await openDay2(_screen);
       expect(find.text('Hội An'), findsNothing);
       expect(
         find.descendant(of: find.byType(TimelineCard), matching: find.text('chưa xác định')),
         findsNWidgets(3),
       );
+    });
+
+    group('thành phố của ngày ở chuyến trong app', () {
+      Trip tripOf(AppState state, List<Destination> destinations, List<PlanDay> days) => state.addTrip(
+        TripDraft(destinations: destinations, start: DateTime(2026, 12, 1), end: DateTime(2026, 12, 3), people: 2),
+      )..days.addAll(days);
+      const daNang = Destination(id: 'A', name: 'Đà Nẵng', province: '');
+      const hoiAn = Destination(id: 'B', name: 'Hội An', province: '');
+      final cities = find.descendant(of: find.byType(TimelineCard), matching: find.text('Đà Nẵng'));
+      Widget host(AppState state, Widget home) => ProviderScope(
+        child: AppScope(
+          state: state,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            locale: const Locale('vi'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: home,
+          ),
+        ),
+      );
+
+      for (final id in ['A', null]) {
+        _test('một điểm đến (id $id), thêm ngày trống vào đầu: nơi thiếu địa chỉ vẫn ghi đúng thành phố', (tester) async {
+          final state = AppState();
+          final trip = tripOf(state, [Destination(id: id, name: 'Đà Nẵng', province: '')], [
+            PlanDay(date: DateTime(2026, 12, 1), stops: []),
+            ...itineraryPlanDays(_itinerary([day([('08:00', '09:00', 'Nơi A')], index: 2)])),
+          ]);
+          await tester.pumpWidget(host(state, ItineraryScreen(trip: trip)));
+          await tester.pumpAndSettle();
+          await _tap(tester, find.byType(ChoiceChip).at(1));
+          expect(find.text('Nơi A'), findsOneWidget);
+          expect(cities, findsOneWidget);
+        });
+      }
+
+      final hoiAnFirst = _itinerary([
+        {...day([('08:00', '09:00', 'Nơi B')]), 'destinationId': 'B'},
+        _day(2),
+      ]);
+
+      _test('chuyến trong app, ngày Hội An lên đầu: ghi "Hội An"', (tester) async {
+        final state = AppState();
+        final trip = tripOf(state, const [daNang, hoiAn], itineraryPlanDays(hoiAnFirst));
+        await tester.pumpWidget(host(state, ItineraryScreen(trip: trip)));
+        await tester.pumpAndSettle();
+        expect(find.text('Hội An'), findsOneWidget);
+        expect(cities, findsNothing);
+      });
+
+      _test('phương án đang xem ghi đúng tên điểm đến của ngày', (tester) async {
+        final state = AppState();
+        final trip = tripOf(state, const [daNang, hoiAn], []);
+        final draft = TripDraft(destinations: const [hoiAn], start: trip.start, end: trip.end, people: 2);
+        final job = PlanningJob(draft: draft, trip: trip)
+          ..options = samplePlan(draft)
+          ..done = true;
+        job.options.first.days
+          ..clear()
+          ..addAll(itineraryPlanDays(hoiAnFirst));
+        await tester.pumpWidget(host(state, DetailScreen(job: job, optionIndex: 0, onChoose: () {})));
+        await tester.pumpAndSettle();
+        expect(find.text('Hội An'), findsOneWidget);
+        expect(cities, findsNothing);
+      });
     });
 
     _test('quán người dùng đã xếp mà chưa rõ giá thì ghi "chưa xác định", miễn phí thì ghi miễn phí', (tester) async {

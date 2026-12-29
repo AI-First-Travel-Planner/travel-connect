@@ -24,6 +24,7 @@ Cỡ S: một màn có sẵn, không chạm contract (`DiningOption.meal` đã �
 
 ## Review
 - Lượt 1 (PR #208): REQUEST CHANGES. Đã sửa, có test đỏ trước: thành phố sai ở chuyến nhiều điểm đến (AC-8), mất nhãn giá của quán, chỗ ở đã xếp (AC-8), ngày cuối tính sai khi lịch đọc lại ít ngày hơn (AC-2), trình đọc màn hình không nghe tên bữa (AC-9). Bổ sung test AC-1 và phương án chưa chọn.
+- Lượt 2: REQUEST CHANGES. Tên điểm đến mới truyền từ RD-11; đã truyền ở mọi đường có danh sách điểm đến (RD-63e, sau khi chọn phương án, chuyến trong app), ngày trống chèn đầu không còn làm lệch tên. Có test đỏ trước.
 - Để lại: `Stop` chưa mang `price.unit`, đơn vị giá suy theo loại nơi (hai giá trị của contract §3.4 trùng với cách suy này).
 
 ## Còn lại
