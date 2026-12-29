@@ -290,7 +290,8 @@ class _NearbyPageState extends ConsumerState<_NearbyPage> with AutomaticKeepAliv
     if (_explaining) return;
     _explaining = true;
     final access = await _checkLocation();
-    if (mounted && access != LocationAccess.granted) {
+    // Đã sang màn khác trong lúc đọc quyền thì thôi, không mở tấm đè lên màn đó.
+    if (mounted && access != LocationAccess.granted && (ModalRoute.of(context)?.isCurrent ?? true)) {
       await showAppSheet<void>(context: context, child: _LocationSheet(onContinue: _requestLocation));
     }
     _explaining = false;
