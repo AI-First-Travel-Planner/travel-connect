@@ -15,6 +15,7 @@ import 'rd04/rd04_find_screen.dart';
 import 'rd03_list_screen.dart';
 import 'rd08_profile_screen.dart';
 import 'rd09_comments_sheet.dart';
+import 'rd06/rd06_screen.dart';
 import 'rd09_post_card.dart';
 import 'rd10_shared_trip_screen.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -255,7 +256,7 @@ class _Rd09FeedScreenState extends State<Rd09FeedScreen> {
                               if (!Rd09Data.saved.remove(post.id)) Rd09Data.saved.add(post.id);
                             });
                           },
-                          onPlace: () => Rd09Flow.openPost(context: context, postId: post.id, onChanged: _refresh),
+                          onPlace: () => rd06OpenPlace(context, post.place),
                           onMore: () => Rd09Flow.openPostMenu(context: context, post: post, onChanged: _refresh),
                           onAuthor: () => _openAuthor(post.author.name),
                         );

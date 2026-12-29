@@ -141,14 +141,18 @@ class Rd09PostCard extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    post.place,
-                                    style: AppTypography.titleSm.copyWith(
-                                      color: AppColors.onPrimary,
-                                      fontWeight: FontWeight.w700,
+                                  GestureDetector(
+                                    onTap: onPlace,
+                                    behavior: HitTestBehavior.opaque,
+                                    child: Text(
+                                      post.place,
+                                      style: AppTypography.titleSm.copyWith(
+                                        color: AppColors.onPrimary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
                                   const SizedBox(height: 4),
                                   Row(

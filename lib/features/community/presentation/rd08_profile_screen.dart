@@ -19,6 +19,7 @@ import '../data/rd08_data.dart';
 import '../data/rd09_data.dart';
 import '../data/rd10_data.dart';
 import 'rd03_chat_screen.dart';
+import 'rd06/rd06_screen.dart';
 import 'rd09_comments_sheet.dart';
 import 'rd09_post_card.dart';
 import 'rd09_post_screen.dart';
@@ -465,7 +466,7 @@ class _Rd08ProfileScreenState extends State<Rd08ProfileScreen> {
               if (!Rd09Data.saved.remove(e.post.id)) Rd09Data.saved.add(e.post.id);
               _refresh();
             },
-            onPlace: () => _openPost(e.post.id),
+            onPlace: () => rd06OpenPlace(context, e.post.place),
             onMore: () => Rd09Flow.openPostMenu(context: context, post: e.post, onChanged: _refresh),
             onAuthor: () {},
           ),

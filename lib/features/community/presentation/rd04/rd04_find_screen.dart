@@ -17,6 +17,7 @@ import '../rd08_profile_screen.dart';
 import '../rd09_comments_sheet.dart';
 import '../rd09_style.dart';
 import '../rd10_shared_trip_screen.dart';
+import '../rd06/rd06_screen.dart';
 import 'rd04_event_screen.dart';
 
 class Rd04FindScreen extends StatefulWidget {
@@ -113,11 +114,15 @@ class _Rd04FindScreenState extends State<Rd04FindScreen> {
       return;
     }
     if (kind == 5 && value is Rd04Tour) {
-      _showPending(L10n.rd04PendingRoute);
+      rd06OpenPlace(context, value.name);
       return;
     }
-    if (kind == 3 || kind == 4) {
-      _showPending(L10n.rd04PendingRoute);
+    if (kind == 3 && value is Rd04Place) {
+      rd06OpenPlace(context, value.name);
+      return;
+    }
+    if (kind == 4 && value is Rd04Stay) {
+      rd06OpenPlace(context, value.name);
     }
   }
 

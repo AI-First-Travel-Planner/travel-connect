@@ -17,6 +17,7 @@ import 'rd08_profile_screen.dart';
 import 'rd09_comment_list.dart';
 import 'rd09_comments_sheet.dart';
 import 'rd09_style.dart';
+import 'rd06/rd06_screen.dart';
 import 'rd50/rd50_widgets.dart';
 
 class Rd09PostScreen extends StatefulWidget {
@@ -69,6 +70,10 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
   void _openAuthor(String name) {
     if (name == Rd09Data.me.name) return;
     Rd08Flow.open(context: context, name: name, onChanged: _refresh);
+  }
+
+  void _openPlace(String name) {
+    rd06OpenPlace(context, name);
   }
 
   void _syncFollow(String name) {
@@ -234,11 +239,15 @@ class _Rd09PostScreenState extends State<Rd09PostScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text(
-                                  post.place,
-                                  style: AppTypography.headlineXs.copyWith(color: AppColors.textPrimary),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                                GestureDetector(
+                                  onTap: () => _openPlace(post.place),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Text(
+                                    post.place,
+                                    style: AppTypography.headlineXs.copyWith(color: AppColors.textPrimary),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                                 const SizedBox(height: AppSpace.s1),
                                 Row(
