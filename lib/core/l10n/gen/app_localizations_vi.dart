@@ -2381,4 +2381,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get suggestThisPlace => 'nơi này';
+
+  @override
+  String get meProfilePublicTitle => 'Hồ sơ công khai';
+
+  @override
+  String get meProfilePublicOff =>
+      'Người khác mở trang của bạn chỉ thấy tên và tên người dùng.';
+
+  @override
+  String get meProfilePublicOn =>
+      'Người khác xem được giới thiệu, người theo dõi, lượt thích và chuyến bạn để công khai.';
 }

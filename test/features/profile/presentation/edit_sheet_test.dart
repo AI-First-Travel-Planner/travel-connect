@@ -1,4 +1,5 @@
 // TASK-016 · TC-09, TC-10, TC-11, TC-14: tấm Sửa hồ sơ (RD-36f) lưu qua máy chủ, kiểm tên khi gõ, giữ bản đang sửa.
+// TASK-167 · TC-T167-3 → 12, 14: công tắc "Hồ sơ công khai".
 
 import 'dart:async';
 
@@ -29,8 +30,25 @@ const _binh = MyProfile(
 
 const _debounce = Duration(milliseconds: 400);
 
-Future<void> _openSheet(WidgetTester tester, FakeProfileRepository repo) async {
-  tester.view.physicalSize = const Size(1200, 3600);
+// Chữ theo TASK-167 §4.
+const _publicTitle = 'Hồ sơ công khai';
+const _publicOff = 'Người khác mở trang của bạn chỉ thấy tên và tên người dùng.';
+const _publicOn = 'Người khác xem được giới thiệu, người theo dõi, lượt thích và chuyến bạn để công khai.';
+
+MyProfile _withVisibility(ProfileVisibility visibility) => MyProfile(
+      accountId: _binh.accountId,
+      displayName: _binh.displayName,
+      username: _binh.username,
+      bio: _binh.bio,
+      visibility: visibility,
+    );
+
+Future<void> _openSheet(
+  WidgetTester tester,
+  FakeProfileRepository repo, {
+  Size size = const Size(1200, 3600),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final state = AppState();
@@ -51,6 +69,27 @@ Future<void> _openSheet(WidgetTester tester, FakeProfileRepository repo) async {
 Finder _inSheet(Finder matching) => find.descendant(of: find.byType(BottomSheet), matching: matching);
 Finder _field(int i) => _inSheet(find.byType(TextField)).at(i);
 AppButton _save(WidgetTester tester) => tester.widget<AppButton>(_inSheet(find.widgetWithText(AppButton, L10n.save)));
+bool _isPublic(WidgetTester tester) => tester.widget<Switch>(_inSheet(find.byType(Switch))).value;
+
+Future<void> _tapSave(WidgetTester tester) async {
+  await tester.tap(_inSheet(find.widgetWithText(AppButton, L10n.save)));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _toggle(WidgetTester tester) async {
+  await tester.tap(_inSheet(find.text(_publicTitle)));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _closeSheet(WidgetTester tester) async {
+  Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+  await tester.pumpAndSettle();
+}
+
+Future<void> _reopenSheet(WidgetTester tester) async {
+  await tester.tap(find.text(L10n.meEdit));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets('tấm mở với giá trị trên máy chủ, không có ô Instagram, Facebook (Q1)', (tester) async {
@@ -253,5 +292,201 @@ void main() {
     await tester.tap(find.text(L10n.meEdit));
     await tester.pumpAndSettle();
     expect(_inSheet(find.text('Bình mới')), findsOneWidget);
+  });
+
+  group('TASK-167 · công tắc Hồ sơ công khai', () {
+    testWidgets('TC-T167-3 · vị trí và câu giải thích theo giá trị máy chủ', (tester) async {
+      await _openSheet(tester, FakeProfileRepository(profile: _withVisibility(ProfileVisibility.public)));
+
+      expect(_isPublic(tester), isTrue);
+      expect(_inSheet(find.text(_publicOn)), findsOneWidget);
+      expect(_inSheet(find.text(_publicOff)), findsNothing);
+    });
+
+    testWidgets('TC-T167-3 · hồ sơ riêng tư: công tắc tắt', (tester) async {
+      await _openSheet(tester, FakeProfileRepository(profile: _binh));
+
+      expect(_isPublic(tester), isFalse);
+      expect(_inSheet(find.text(_publicOff)), findsOneWidget);
+      expect(_inSheet(find.text(_publicOn)), findsNothing);
+    });
+
+    testWidgets('TC-T167-4 · chạm vào chữ thì đổi, chưa gọi máy chủ', (tester) async {
+      final repo = FakeProfileRepository(profile: _binh);
+      await _openSheet(tester, repo);
+
+      await _toggle(tester);
+
+      expect(_isPublic(tester), isTrue);
+      expect(_inSheet(find.text(_publicOn)), findsOneWidget);
+      expect(repo.saved, isEmpty);
+    });
+
+    testWidgets('TC-T167-5 · bật rồi Lưu: gửi public, mở lại thấy bật', (tester) async {
+      final repo = FakeProfileRepository(profile: _binh);
+      await _openSheet(tester, repo);
+
+      await _toggle(tester);
+      await _tapSave(tester);
+
+      expect(repo.saved.single.visibility, ProfileVisibility.public);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text(L10n.meProfileSaved), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await _reopenSheet(tester);
+      expect(_isPublic(tester), isTrue);
+    });
+
+    testWidgets('TC-T167-6 · chỉ sửa giới thiệu vẫn gửi giá trị đang hiện', (tester) async {
+      final repo = FakeProfileRepository(profile: _withVisibility(ProfileVisibility.public));
+      await _openSheet(tester, repo);
+
+      await tester.enterText(_field(2), 'Mê núi');
+      await tester.pumpAndSettle();
+      await _tapSave(tester);
+
+      expect(repo.saved.single.visibility, ProfileVisibility.public);
+    });
+
+    testWidgets('TC-T167-7 · tắt rồi Lưu: gửi private', (tester) async {
+      final repo = FakeProfileRepository(profile: _withVisibility(ProfileVisibility.public));
+      await _openSheet(tester, repo);
+
+      await _toggle(tester);
+      await _tapSave(tester);
+
+      expect(repo.saved.single.visibility, ProfileVisibility.private);
+    });
+
+    testWidgets('TC-T167-8 · đang lưu thì bấm công tắc không đổi', (tester) async {
+      final repo = FakeProfileRepository(profile: _binh)..saveGate = Completer<void>();
+      await _openSheet(tester, repo);
+
+      await tester.tap(_inSheet(find.widgetWithText(AppButton, L10n.save)));
+      await tester.pump();
+      await tester.tap(_inSheet(find.text(_publicTitle)));
+      await tester.pump();
+      await tester.tap(_inSheet(find.byType(Switch)));
+      await tester.pump();
+
+      expect(_isPublic(tester), isFalse);
+      repo.saveGate!.complete();
+      await tester.pumpAndSettle();
+      expect(repo.saved.single.visibility, ProfileVisibility.private);
+    });
+
+    for (final (name, failure) in <(String, Failure?)>[
+      ('mất mạng', const OfflineFailure()),
+      ('lỗi máy chủ', const ServerFailure()),
+      ('409', null),
+    ]) {
+      testWidgets('TC-T167-9 · lưu lỗi ($name): tấm còn mở, công tắc giữ vị trí, có câu lỗi', (tester) async {
+        // `null`: 409 do tên người dùng đã có; kiểm khi gõ bị lỗi mạng nên chỉ lúc lưu mới chặn.
+        final repo = FakeProfileRepository(profile: _binh, taken: {'an_le'})
+          ..saveFailure = failure
+          ..availabilityFailure = const NetworkFailure();
+        await _openSheet(tester, repo);
+        if (failure == null) {
+          await tester.enterText(_field(1), 'an_le');
+          await tester.pump(_debounce);
+          await tester.pumpAndSettle();
+        }
+
+        await _toggle(tester);
+        await _tapSave(tester);
+
+        expect(find.byType(BottomSheet), findsOneWidget);
+        expect(_isPublic(tester), isTrue);
+        final message = switch (failure) {
+          OfflineFailure() => _vi.stateOfflineMessage,
+          null => L10n.meUsernameTaken,
+          _ => _vi.stateErrorMessage,
+        };
+        expect(_inSheet(find.text(message)), findsOneWidget);
+      });
+    }
+
+    testWidgets('TC-T167-10 · đóng tấm chưa lưu rồi mở lại: còn bật', (tester) async {
+      await _openSheet(tester, FakeProfileRepository(profile: _binh));
+
+      await _toggle(tester);
+      await _closeSheet(tester);
+      await _reopenSheet(tester);
+
+      expect(_isPublic(tester), isTrue);
+    });
+
+    testWidgets('TC-T167-10 · bản đang sửa của tài khoản khác: theo giá trị máy chủ', (tester) async {
+      await _openSheet(tester, FakeProfileRepository(profile: _binh));
+      await _closeSheet(tester);
+      ProviderScope.containerOf(tester.element(find.byType(MeScreen))).read(profileDraftProvider.notifier).keep(
+            const ProfileDraft(
+              accountId: 'tai-khoan-khac',
+              displayName: 'An',
+              username: 'an_le',
+              bio: '',
+              visibility: ProfileVisibility.public,
+            ),
+          );
+
+      await _reopenSheet(tester);
+
+      expect(_isPublic(tester), isFalse);
+    });
+
+    testWidgets('TC-T167-14 · chưa chạm công tắc thì mở lại theo hồ sơ đọc gần nhất', (tester) async {
+      final repo = FakeProfileRepository(profile: _withVisibility(ProfileVisibility.public));
+      await _openSheet(tester, repo);
+      await tester.enterText(_field(2), 'Mê núi');
+      await tester.pumpAndSettle();
+      await _closeSheet(tester);
+
+      repo.profile = _withVisibility(ProfileVisibility.private);
+      ProviderScope.containerOf(tester.element(find.byType(MeScreen)))
+          .read(myProfileControllerProvider.notifier)
+          .retry();
+      await tester.pumpAndSettle();
+      await _reopenSheet(tester);
+
+      expect(_inSheet(find.text('Mê núi')), findsOneWidget);
+      expect(_isPublic(tester), isFalse);
+      await _tapSave(tester);
+      expect(repo.saved.single.visibility, ProfileVisibility.private);
+    });
+
+    testWidgets('TC-T167-11 · 360 × 780, chữ 130%: không tràn, hàng ≥ 48dp, cuộn tới được Lưu', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final repo = FakeProfileRepository(profile: _withVisibility(ProfileVisibility.public));
+      await _openSheet(tester, repo, size: const Size(1080, 2340));
+
+      final row = _inSheet(find.byType(AppSwitchRow));
+      expect(tester.getSize(row).height, greaterThanOrEqualTo(48));
+      await tester.ensureVisible(_inSheet(find.widgetWithText(AppButton, L10n.save)));
+      await tester.pumpAndSettle();
+      await _tapSave(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(repo.saved, hasLength(1));
+    });
+
+    testWidgets('TC-T167-12 · trình đọc màn hình đọc một mục có tên, câu giải thích, trạng thái, chạm được',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _openSheet(tester, FakeProfileRepository(profile: _binh));
+
+      expect(
+        tester.getSemantics(_inSheet(find.text(_publicTitle))),
+        isSemantics(
+          label: '$_publicTitle\n$_publicOff',
+          hasToggledState: true,
+          isToggled: false,
+          hasTapAction: true,
+        ),
+      );
+      semantics.dispose();
+    });
   });
 }

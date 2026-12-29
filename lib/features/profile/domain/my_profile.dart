@@ -33,24 +33,32 @@ class MyProfile {
   final int? followingCount;
 }
 
-/// Nội dung gửi khi lưu (`PUT /community/me/profile`). Không mang `profileVisibility`: vắng thì máy chủ giữ giá trị cũ.
+/// Nội dung gửi khi lưu (`PUT /community/me/profile`). [visibility] `null` thì không gửi `profileVisibility`:
+/// vắng thì máy chủ giữ giá trị cũ.
 @immutable
 class ProfileEdit {
-  const ProfileEdit({required this.displayName, required this.username, this.bio});
+  const ProfileEdit({required this.displayName, required this.username, this.bio, this.visibility});
 
   /// Chuẩn hoá chữ người dùng gõ: cắt khoảng trắng tên, tên người dùng chữ thường, giới thiệu trống thành `null` (xoá).
-  factory ProfileEdit.fromInput({required String displayName, required String username, required String bio}) {
+  factory ProfileEdit.fromInput({
+    required String displayName,
+    required String username,
+    required String bio,
+    ProfileVisibility? visibility,
+  }) {
     final about = bio.trim();
     return ProfileEdit(
       displayName: displayName.trim(),
       username: UsernameRule.normalize(username),
       bio: about.isEmpty ? null : about,
+      visibility: visibility,
     );
   }
 
   final String displayName;
   final String username;
   final String? bio;
+  final ProfileVisibility? visibility;
 }
 
 enum UsernameProblem { chars, tooShort }
@@ -81,12 +89,16 @@ class ProfileDraft {
     required this.displayName,
     required this.username,
     required this.bio,
+    this.visibility,
   });
 
   final String accountId;
   final String displayName;
   final String username;
   final String bio;
+
+  /// `null` = chưa chạm công tắc; tấm lấy theo hồ sơ đang có (TASK-167 FR-T167-4).
+  final ProfileVisibility? visibility;
 
   bool belongsTo(String id) => accountId == id;
 
@@ -96,8 +108,9 @@ class ProfileDraft {
       other.accountId == accountId &&
       other.displayName == displayName &&
       other.username == username &&
-      other.bio == bio;
+      other.bio == bio &&
+      other.visibility == visibility;
 
   @override
-  int get hashCode => Object.hash(accountId, displayName, username, bio);
+  int get hashCode => Object.hash(accountId, displayName, username, bio, visibility);
 }
