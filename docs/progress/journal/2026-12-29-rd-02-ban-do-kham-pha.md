@@ -26,4 +26,11 @@ Ghi nhận: Sang chốt "Cả hai dùng dữ liệu mẫu" → lớp Sự kiện
 Ghi nhận: Sang chốt "duyệt, commit rồi mở hai PR, giữ nút vị trí" → duyệt bốn phiếu; giữ nút "Về vị trí của tôi" ở TASK-165 dù Vietmap có thể biết vùng người dùng đang đứng qua ô bản đồ được tải. ADR-AP-04 thêm RD-02, dòng Data safety ở `RELEASE-GOOGLE-PLAY.md` sửa trong PR #210. Không treo luật nào.
 
 - Việc kế: PR #210 merge thì ghim submodule `specs/`, rồi `/implement-task TASK-133`.
-- Cần để ý: TASK-142 được chốt merge sau TASK-138 để ảnh giấy phép CC có chỗ ghi công ở RD-06. TASK-133 cũng hiện ảnh bìa địa điểm, nên thứ tự với TASK-138 phải chốt trước khi TASK-133 merge.
+
+Ghi nhận: Sang chốt "merge #210, TASK-133 tạm dùng khung biểu tượng" → #210 đã vào `main`; phần khung biểu tượng ở travel-spec #211. Thẻ nơi chưa đọc `coverPhoto` tới khi TASK-138 có chỗ ghi công ảnh ở RD-06. Không treo luật nào.
+
+## TASK-133 triển khai
+
+- Nhánh `app/feat/task-133`. `test(TASK-133)` đỏ trước (`fbc78424`: chưa có `features/explore_map`, `MapPin.icon`).
+- Seam bản đồ: ghim có biểu tượng và tên, ẩn tên đè nhau, chạm chọn ghim gần nhất, ghim cuối nảy trong 300 ms. Ghim đánh số của RD-56 giữ nguyên.
+- Mục đầu danh mục điểm đến là thành phố mở sẵn; đổi thành phố ở TASK-134.

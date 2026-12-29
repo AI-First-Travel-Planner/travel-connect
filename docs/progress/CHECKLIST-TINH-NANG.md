@@ -88,7 +88,7 @@
 - [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện TASK-091; bình luận đã nối staging (TASK-110; B-21 chặn lên Google Play); gửi bài, thêm nơi vào chuyến chờ backend
 - [ ] **F-64** Xem chuyến được chia sẻ, chép chuyến · Should · Giao diện có trên dữ liệu mẫu (TASK-093); nối staging ở TASK-113 (chưa code)
 - [ ] **F-65** Tìm tổng hợp · Should · TASK-125 đã code: UI trên dữ liệu mẫu ở dev và staging, prod mở màn chờ; staging chưa có route tìm
-- [ ] **F-66** Bản đồ khám phá 7 lớp · Could · đã viết phiếu TASK-133, 134, 164, 165 (journal 29/12), chưa code
+- [ ] **F-66** Bản đồ khám phá 7 lớp · Could · ba lớp Đề xuất, Tham quan, Ăn uống đã code (TASK-133); còn TASK-134, 164, 165
 - [ ] **F-67** Sự kiện · Could · RD-25 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
 - [x] **F-68** Trang cá nhân · Should · TASK-016, 027 · đổi ảnh đại diện chờ backend (B-22)
 - [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện TASK-092; theo dõi ở RD-08 đã nối staging (TASK-111); danh sách theo dõi (RD-36) chưa có phiếu
@@ -168,7 +168,7 @@
 |---|---|---|---|---|
 | RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; ẩn, báo cáo còn dữ liệu mẫu tới TASK-112; tab nơi đang ở: TASK-160, 161 (không chờ backend), TASK-162 chờ B-29 |
 | RD-04 | Tìm | [x] | Một phần | UI trên dữ liệu mẫu ở dev, staging (TASK-125); prod mở màn chờ; chờ domain search |
-| RD-02 | Bản đồ khám phá | [ ] | — | Đã viết phiếu TASK-133, 134, 164, 165; Sự kiện, Tour & vé dùng dữ liệu mẫu ở dev, staging, prod ẩn |
+| RD-02 | Bản đồ khám phá | [x] | Một phần | Lớp Đề xuất, Tham quan, Ăn uống nối staging (TASK-133); đổi thành phố, lưu, các lớp còn lại, vị trí ở TASK-134, 164, 165 |
 | RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114; liên kết ngoài và bản đồ nhỏ đang ẩn (B-23) |
 | RD-25 | Sự kiện | [ ] | — | Chưa có phiếu |
 | RD-09 | Bài đăng và bình luận | [x] | Một phần | Đọc bài, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; báo cáo còn dữ liệu mẫu tới TASK-112; gửi bài, thêm nơi chờ backend |
@@ -194,8 +194,8 @@
 
 ### Tổng 41 màn
 
-- **Đã code: 29 màn** · **Chưa code: 12 màn** (RD-28, 58, 19, 66, 13, 54, 15, 02, 25, 50, 03, 42).
-- Trong 29 màn đã code: **Đủ 10** (RD-31, 61, 62, 64, 06, 71, 72, 36, 73, 74) · **Một phần 13** (RD-01, 63, 65, 11, 57, 18, 56, 60, 04, 09, 08, 39, 47) · **Mẫu hoặc chưa có API 4** (RD-22, 14, 10, 05) · **Không cần API 2** (RD-16, 70).
+- **Đã code: 30 màn** · **Chưa code: 11 màn** (RD-28, 58, 19, 66, 13, 54, 15, 25, 50, 03, 42).
+- Trong 30 màn đã code: **Đủ 10** (RD-31, 61, 62, 64, 06, 71, 72, 36, 73, 74) · **Một phần 14** (RD-01, 63, 65, 11, 57, 18, 56, 60, 02, 04, 09, 08, 39, 47) · **Mẫu hoặc chưa có API 4** (RD-22, 14, 10, 05) · **Không cần API 2** (RD-16, 70).
 - Chưa nối được vì backend thiếu: xem BLOCKERS B-08, B-13, B-14, B-18, B-19, B-20, B-22.
 
 ## Đang làm

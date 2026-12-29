@@ -27,7 +27,7 @@ export const SCREENS = [
   ["Chuyến đi","RD-15","Nhìn lại chuyến đi","F-51","no","Có","Chờ bản đồ, package video"],
   ["Khám phá, cộng đồng","RD-60","Khám phá","F-61, 59, 78","part","Có","Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối; ẩn, báo cáo TASK-112; tab nơi đang ở: TASK-160, 161 (không chờ backend), TASK-162 chờ B-29"],
   ["Khám phá, cộng đồng","RD-04","Tìm","F-65","part","Chưa","UI trên dữ liệu mẫu ở dev, staging (TASK-125); prod mở màn chờ; nối khi có domain search"],
-  ["Khám phá, cộng đồng","RD-02","Bản đồ khám phá","F-66","no","Chưa","Đã viết phiếu TASK-133, 134, 164, 165; dữ liệu thật, riêng Sự kiện, Tour & vé dùng mẫu ở dev, staging"],
+  ["Khám phá, cộng đồng","RD-02","Bản đồ khám phá","F-66","part","Một phần","Ba lớp Đề xuất, Tham quan, Ăn uống nối staging (TASK-133). Còn đổi thành phố, lưu (TASK-134), bốn lớp còn lại (TASK-164), vị trí (TASK-165)"],
   ["Khám phá, cộng đồng","RD-06","Chi tiết địa điểm","F-58, 59, 60, 75","ok","Có","Lưu địa điểm (nút +, thẻ nơi gần đó) đã nối (TASK-148); đánh giá chưa nối"],
   ["Khám phá, cộng đồng","RD-25","Sự kiện","F-67","no","Chưa","UI trên dữ liệu mẫu (kế hoạch 27/12)"],
   ["Khám phá, cộng đồng","RD-09","Bài đăng, bình luận","F-63","part","Có","Đọc bài, thích, lưu (TASK-109), bình luận (TASK-110) đã nối; báo cáo TASK-112; gửi bài, thêm nơi chờ backend"],

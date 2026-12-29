@@ -140,6 +140,9 @@ Finder _layer(String name) => find.descendant(of: find.byType(TabBar), matching:
 double _sheetHeight(WidgetTester tester) => tester.getSize(find.byKey(const ValueKey('explore-map-sheet'))).height;
 
 Future<void> _pickLayer(WidgetTester tester, String name) async {
+  // Hàng lớp cuộn ngang: lớp cuối có thể nằm ngoài màn 360.
+  await tester.ensureVisible(_layer(name));
+  await tester.pumpAndSettle();
   await tester.tap(_layer(name));
   await tester.pumpAndSettle();
 }
@@ -222,13 +225,14 @@ void main() {
   testWidgets('TC-T133-3, 13: thiếu dữ liệu ghi chưa xác định, không ghim đoán, không ảnh mạng', (tester) async {
     final env = _Env();
     env.repo.set(ExplorePlaceKind.dining, [
-      _place(ExplorePlaceKind.dining, 1),
+      _place(ExplorePlaceKind.dining, 1, count: 12850),
       const ExplorePlace(id: 'thieu', kind: ExplorePlaceKind.dining, name: 'Quán Thiếu'),
     ]);
     await _open(tester, env);
     await _pickLayer(tester, 'Ăn uống');
 
     expect(env.pinIds, ['dining-1']);
+    expect(find.text('4.5 (12.850)'), findsOneWidget);
     expect(find.text('Quán Thiếu'), findsOneWidget);
     expect(find.text('Đánh giá: chưa xác định'), findsOneWidget);
     expect(find.text('Địa chỉ chưa xác định'), findsOneWidget);
@@ -249,7 +253,9 @@ void main() {
     final env = _Env();
     final gate = env.repo.gate = Completer<void>();
     await _open(tester, env, settle: false);
+    // Khung xương chỉ hiện sau 300 ms để khỏi nháy (StateView).
     await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.bySemanticsLabel('Đang tải'), findsWidgets);
 
     for (final kind in ExplorePlaceKind.values) {
