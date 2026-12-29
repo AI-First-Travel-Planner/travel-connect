@@ -10,7 +10,7 @@
 | Xem log backend trên máy (dev, staging) | Lắc máy, hoặc giữ lâu góc trên bên phải. Bản prod không có |
 | Test trên browser | `flutter test --platform chrome` |
 | Test phần thay đổi (trên máy, mọi task) | `flutter test <các thư mục, file test của phần đổi>`, vd `flutter test test/features/<feature>` · xem mục dưới |
-| Test toàn bộ + coverage (việc của CI, không chạy trên máy) | `flutter test --coverage && bash scripts/ci/check-coverage.sh` |
+| Test toàn bộ + coverage (chỉ khi build để giao hoặc phát hành, và CI) | `flutter test --coverage && bash scripts/ci/check-coverage.sh` |
 | Test gọi backend staging thật | `flutter test test/staging --dart-define-from-file=config/staging.json` (không truyền URL thì tự bỏ qua) |
 | Lint · phân tích tĩnh | `flutter analyze` |
 | Build debug | `flutter build apk --flavor dev --debug` |
@@ -27,9 +27,9 @@
 
 - Chạy: file test vừa thêm hoặc sửa, và `test/features/<feature>` của mỗi tính năng có mã đổi.
 - Đổi `lib/core/…`: chạy test cùng phần trong `test/core/…` và test của tính năng mà việc này chạm tới.
-- Không chạy `flutter test` cả bộ và không đo coverage trên máy, kể cả trước commit và trước khi mở PR. `flutter analyze` và build giữ như cũ.
+- Không chạy `flutter test` cả bộ và không đo coverage trên máy, kể cả trước commit, trước khi mở PR và trước khi merge. `flutter analyze` và build debug trong task giữ như cũ.
 - Báo cáo, journal, PR ghi đúng phần đã chạy (lệnh và số ca), không viết "toàn bộ test xanh". Dòng Coverage của PR ghi "đo ở CI"; CI không chạy thì ghi "chưa đo".
 
 > Test trên browser bắt buộc dùng device profile Android thật (ví dụ Pixel 5), mô phỏng đủ viewport, DPR, touch và user agent như máy thật. Không chấp nhận test browser bằng desktop viewport; nếu browser tool không thể đặt device profile thì dừng và báo blocker thay vì coi đó là test đã đạt.
 
-> **Tạm, trong lúc workflow `CI` tắt** (Sang chốt 29/12/2026): trước khi merge PR vào `main`, chạy test toàn bộ + coverage tại máy một lần, trên commit cuối của PR đã gộp `main` mới nhất; ghi lệnh và số ca vào mục Bằng chứng. Commit sau đó có đổi mã ⇒ chạy lại. PR chỉ sửa tài liệu thì bỏ qua. Trước commit và trước khi mở PR vẫn chỉ chạy test mới sửa. CI bật lại và có lượt xanh ⇒ xoá đoạn này.
+> **Chạy cả bộ chỉ khi build** (Sang chốt 29/12/2026, thay đoạn "Tạm" trước đó): khi build để giao hoặc phát hành (`/deploy`, APK hay AAB giao người khác) thì chạy test toàn bộ + coverage một lần trên đúng commit được build, ghi lệnh và số ca. `flutter build --debug` để kiểm trong task không tính. Merge PR không cần chạy cả bộ, kể cả khi workflow `CI` còn tắt. Vết ở `docs/progress/journal/2026-12-29-test-toan-bo-chi-khi-build.md`.

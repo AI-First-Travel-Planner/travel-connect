@@ -43,4 +43,11 @@ void main() {
       expect(n.createdAt.isUtc, isTrue);
     }
   }, skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null);
+
+  // TASK-150 · TC-T150-13.
+  test('có token: đọc được số chưa đọc, không âm', () async {
+    final result = await _repo(_idToken).fetchUnreadCount();
+
+    expect((result as Ok<int>).value, greaterThanOrEqualTo(0));
+  }, skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'chưa truyền API_BASE_URL hoặc STAGING_ID_TOKEN' : null);
 }

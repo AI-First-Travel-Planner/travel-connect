@@ -1,4 +1,5 @@
 // TASK-149 · TC-T149-1 đến 6, 18: hộp thông báo qua notification-api v0.1 §2.1–2.3.
+// TASK-150 · TC-T150-1, 2: số chưa đọc §2.4.
 
 import 'dart:convert';
 
@@ -188,6 +189,28 @@ void main() {
     final (repo, _) = _repo((_) => _json({'success': true, 'data': [{'id': 1}], 'pagination': {'total': 1}}));
 
     expect((await repo.fetchPage() as Err).failure, isA<ServerFailure>());
+  });
+
+  test('TC-T150-1: số chưa đọc gọi đúng một GET …/notification/unread-count, trả Ok(3)', () async {
+    final (repo, adapter) = _repo((_) => _data({'unreadCount': 3}));
+
+    final result = await repo.fetchUnreadCount();
+
+    final request = adapter.requests.single;
+    expect(request.method, 'GET');
+    expect(request.uri.toString(), 'https://api.example.com/api/app/v1/notification/unread-count');
+    expect((result as Ok<int>).value, 3);
+  });
+
+  test('TC-T150-2: số chưa đọc trả 500 thì ServerFailure', () async {
+    final (repo, _) = _repo(
+      (_) => _json({
+        'success': false,
+        'error': {'code': 'COMMON_INTERNAL_ERROR', 'messageVi': 'Lỗi máy chủ.'},
+      }, status: 500),
+    );
+
+    expect((await repo.fetchUnreadCount() as Err).failure, isA<ServerFailure>());
   });
 
   for (final (name, overrides) in [('bản thật', remoteOverrides), ('bản dev', devOverrides)]) {
