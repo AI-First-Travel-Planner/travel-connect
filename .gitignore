@@ -57,3 +57,4 @@ app.*.map.json
 spikes/research/ondetour/img/
 
 config/vietmap.local.json
+config/staging.token.json
