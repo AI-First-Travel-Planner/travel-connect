@@ -15,6 +15,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../auth/presentation/widgets/verify_banner.dart';
 
+import '../../expenses/presentation/rd22/rd22_wallet_screen.dart';
 import '../../community/presentation/rd03_chat_screen.dart';
 import '../../itinerary/presentation/rd15/rd15_screen.dart';
 import '../../itinerary/presentation/rd66/rd66_screen.dart';
@@ -27,12 +28,9 @@ import '../../trip_create/presentation/trip_info_screen.dart';
 import '../data/rd11_data.dart';
 import '../data/rd13_data.dart';
 import '../data/rd14_data.dart';
-import 'rd11_memory_tab.dart';
-import 'rd11_notes_tab.dart';
 import 'rd13_log_tab.dart';
 import 'rd13_members_tab.dart';
 import 'rd13_polls_tab.dart';
-import 'rd13_shell.dart';
 import 'rd13_style.dart';
 import 'rd14_sheets.dart';
 import 'rd16_table_screen.dart';
@@ -75,20 +73,6 @@ class _TripsScreenState extends State<TripsScreen> {
     } else {
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PlanningScreen(draft: job.draft, existingJob: job)));
     }
-  }
-
-  static const _rd13Tabs = {'members', 'polls', 'log', 'manage'};
-
-  void _openTab(BuildContext context, Trip trip, String tab) {
-    if (_rd13Tabs.contains(tab)) {
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Rd13Shell(trip: trip, initialTab: tab, onChanged: () => setState(() {}))));
-      return;
-    }
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => switch (tab) {
-      'notes' => Rd11NotesTab(trip: trip),
-      'memory' => Rd11MemoryTab(trip: trip),
-      _ => ItineraryScreen(trip: trip),
-    }));
   }
 
   Future<void> _showCreate(BuildContext context) {
@@ -251,11 +235,8 @@ class _TripsScreenState extends State<TripsScreen> {
           if (state.trips.any((t) => t.hasPlan))
             AppIconButton(
               icon: Icons.wallet_outlined,
-              label: L10n.tabsSpend,
-              onPressed: () {
-                final first = state.trips.firstWhere((t) => t.hasPlan);
-                _openTab(context, first, 'spend');
-              },
+              label: L10n.rd22WalletTitle,
+              onPressed: () => Rd22WalletScreen.open(context),
             ),
         ],
       ),

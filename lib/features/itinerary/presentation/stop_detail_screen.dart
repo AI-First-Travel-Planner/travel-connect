@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/app_state.dart';
+import '../../../app/app_state.dart';
 
-import '../../../../core/design_system/tokens/app_colors.dart';
-import '../../../../core/design_system/tokens/app_dimens.dart';
-import '../../../../core/design_system/tokens/app_typography.dart';
-import '../../../../core/l10n/strings.dart';
-import '../../../../core/models/models.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/utils/format.dart';
-import '../../../../core/widgets/app_widgets.dart';
-import '../../../../core/widgets/place_image.dart';
-import '../../../../core/widgets/time_wheel.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/strings.dart';
+import '../../../core/models/models.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/utils/format.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/place_image.dart';
+import '../../../core/widgets/time_wheel.dart';
+import '../../expenses/data/expense_models.dart';
+import '../../expenses/presentation/rd22/rd22_expense_screen.dart';
 import '../data/itinerary_mock_data.dart';
 import 'rd63/rd63_editor.dart';
 import 'rd63/rd63_edit_sheets.dart';
@@ -360,20 +362,66 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
     }));
   }
   Future<void> _addExpense(Stop s) async {
+    final dayIndex = _dayOf(s.id);
+    final category = switch (s.kind) {
+      StopKind.eat => 0,
+      StopKind.bed => 2,
+      StopKind.move => 1,
+      StopKind.spot => 3,
+    };
+    await Rd22ExpenseScreen.open(
+      context,
+      Rd22ExpenseArgs(
+        trip: widget.trip,
+        day: dayIndex,
+        stopId: s.id,
+        placeName: s.name,
+        category: category,
+        onSaved: () {
+          if (!mounted) return;
+          _commit(() {});
+        },
+      ),
+    );
+  }
+  Future<void> _editStopExpense(Stop s, int index) async {
+    final e = s.expenses[index];
+    Rd22Repository.syncFromStops(widget.trip);
+    final stored = Rd22Repository.expensesOf(widget.trip.id);
+    final found = stored.indexWhere((x) =>
+        x.stopId == s.id && x.amount == e.amount && x.note == e.note);
+    if (found >= 0) {
+      await Rd22ExpenseScreen.open(
+        context,
+        Rd22ExpenseArgs(
+          trip: widget.trip,
+          draft: stored[found].copy(),
+          expenseIndex: found,
+          originalExpense: e,
+          day: e.dayIndex ?? _dayOf(s.id),
+          stopId: s.id,
+          placeName: s.name,
+          category: e.category,
+          onSaved: () {
+            if (!mounted) return;
+            _commit(() {});
+          },
+          onDeleted: () {
+            if (!mounted) return;
+            _commit(() {});
+          },
+        ),
+      );
+      return;
+    }
     final item = await Rd57Overlays.expense(
       context,
       dayIndex: _dayOf(s.id),
       placeName: s.name,
-      initialCategory: switch (s.kind) {
-        StopKind.eat => 0,
-        StopKind.bed => 1,
-        StopKind.move => 1,
-        StopKind.spot => 3,
-      },
+      initialCategory: e.category,
     );
     if (item == null || !mounted) return;
-    _commit(() => s.expenses = [...s.expenses, item]);
-    _toast(L10n.expenseAdded);
+    _commit(() => s.expenses[index] = item);
   }
   @override
   Widget build(BuildContext context) {
@@ -828,10 +876,7 @@ class _StopDetailScreenState extends State<StopDetailScreen> {
                         key: ValueKey('rd57Expense$i'),
                         text: s.expenses[i].note.isEmpty ? L10n.expense : s.expenses[i].note,
                         amount: s.expenses[i].amount,
-                        onRemove: () => _commit(() => s.expenses = [
-                          for (var j = 0; j < s.expenses.length; j++)
-                            if (j != i) s.expenses[j],
-                        ]),
+                        onRemove: () => _editStopExpense(s, i),
                       ),
                   if (showProvider) ...[
                     Padding(

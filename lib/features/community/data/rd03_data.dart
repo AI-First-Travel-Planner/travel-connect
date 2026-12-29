@@ -6,6 +6,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/place_image.dart';
 import '../data/rd08_data.dart';
 import '../data/rd09_data.dart';
+import '../../expenses/data/expense_models.dart';
 import '../../trips/data/rd13_data.dart';
 import '../../itinerary/data/itinerary_mock_data.dart';
 
@@ -744,11 +745,13 @@ abstract final class Rd03Data {
       return BotReply(text: L10n.rd03BotWeather);
     }
     if (matches('da chi|chi tieu|bao nhieu|het tien|ngan sach')) {
-      var total = 0;
-      for (final day in j.days) {
-        for (final stop in day.stops) {
-          for (final e in stop.expenses) {
-            total += e.amount;
+      var total = Rd22Repository.spent(j.id);
+      if (total == 0) {
+        for (final day in j.days) {
+          for (final stop in day.stops) {
+            for (final e in stop.expenses) {
+              total += e.amount;
+            }
           }
         }
       }

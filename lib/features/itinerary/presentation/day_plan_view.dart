@@ -16,6 +16,9 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/place_image.dart';
+import '../../expenses/data/expense_models.dart';
+import '../../expenses/presentation/rd22/rd22_expense_screen.dart';
+import '../../expenses/presentation/rd54/rd54_flow.dart';
 import '../data/itinerary_mock_data.dart';
 import 'rd18/rd18_add_sheet.dart';
 import 'rd18/rd18_flow.dart';
@@ -46,6 +49,7 @@ class DayPlanView extends StatefulWidget {
     required this.people,
     required this.saved,
     this.onTabs,
+    this.expenseTrip,
     this.coverKey,
     this.onChoose,
     this.onRedo,
@@ -61,6 +65,7 @@ class DayPlanView extends StatefulWidget {
     this.onOrigin,
   });
 
+  final Trip? expenseTrip;
   final List<PlanDay> days;
   final String city;
   final String planName;
@@ -775,7 +780,7 @@ class DayPlanViewState extends State<DayPlanView>
     });
   }
 
-  void _fabPick(String action) {
+  Future<void> _fabPick(String action) async {
     if (action == 'tours19' || action == 'add18_3') {
       _openRd19Tours();
       return;
@@ -788,12 +793,51 @@ class DayPlanViewState extends State<DayPlanView>
       case 'leg':
         _addMove();
       case 'pay':
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chi tiêu: màn RD-22 sẽ làm ở bước sau.')));
+        await _openExpenseForm();
       case 'bill':
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Quét hoá đơn: màn RD-54 sẽ làm ở bước sau.')));
+        await _openReceiptScan();
       case 'checkin':
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Check-in: màn RD-50 sẽ làm ở bước sau.')));
     }
+  }
+
+  Future<void> _openExpenseForm() async {
+    final trip = widget.expenseTrip;
+    if (trip == null) return;
+    await Rd22ExpenseScreen.open(
+      context,
+      Rd22ExpenseArgs(
+        trip: trip,
+        day: _day,
+      ),
+    );
+  }
+
+  Future<void> _openReceiptScan() async {
+    final trip = widget.expenseTrip;
+    if (trip == null) return;
+    final picked = await Rd54Flow.pick(context, read: true);
+    if (!mounted || picked == null) return;
+    Rd22Repository.syncFromStops(trip);
+    final draft = Rd22Draft(
+      image: picked.image,
+      shared: Rd22Repository.membersOf(trip.id).asMap().keys.toList(),
+      day: _day,
+    );
+    Rd54Fill.apply(
+      draft: draft,
+      trip: trip,
+      image: picked.image,
+    );
+    if (!mounted) return;
+    await Rd22ExpenseScreen.open(
+      context,
+      Rd22ExpenseArgs(
+        trip: trip,
+        draft: draft,
+        day: _day,
+      ),
+    );
   }
 
   Future<void> _openRd18(int kind, {Rd18State? state, int? initialDay, int? initialTime}) async {

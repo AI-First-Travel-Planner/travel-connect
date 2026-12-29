@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/app_state.dart';
-import '../../../../app/shell/app_bottom_nav.dart';
-import '../../../../core/data/destination_catalog.dart';
-import '../../../../core/design_system/tokens/app_colors.dart';
-import '../../../../core/design_system/tokens/app_dimens.dart';
-import '../../../../core/design_system/tokens/app_typography.dart';
-import '../../../../core/l10n/strings.dart';
-import '../../../../core/models/me_content.dart';
-import '../../../../core/models/me_profile.dart';
-import '../../../../core/models/models.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/widgets/app_mascot.dart';
-import '../../../../core/widgets/app_widgets.dart';
+import '../../../app/app_state.dart';
+import '../../../app/shell/app_bottom_nav.dart';
+import '../../../core/data/destination_catalog.dart';
+import '../../../core/design_system/tokens/app_colors.dart';
+import '../../../core/design_system/tokens/app_dimens.dart';
+import '../../../core/design_system/tokens/app_typography.dart';
+import '../../../core/l10n/strings.dart';
+import '../../../core/models/me_content.dart';
+import '../../../core/models/me_profile.dart';
+import '../../../core/models/models.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/app_mascot.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../expenses/presentation/rd22/rd22_wallet_screen.dart';
 import '../../community/presentation/rd03_list_screen.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
@@ -69,7 +70,7 @@ class _MeScreenState extends State<MeScreen> {
           name: me.name,
           username: me.username,
           onSaved: () => _openSaved(context),
-          onWallet: () => _notBuilt(context),
+          onWallet: () => Rd22WalletScreen.open(context),
           onSettings: () => _openSettings(context),
         ),
         Padding(
@@ -225,10 +226,6 @@ class _MeScreenState extends State<MeScreen> {
       }
     }
     return map.values.toList();
-  }
-
-  void _notBuilt(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(L10n.meNotBuilt)));
   }
 
   void _openSettings(BuildContext context) {

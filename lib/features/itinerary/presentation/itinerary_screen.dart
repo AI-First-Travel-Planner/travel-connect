@@ -4,11 +4,7 @@ import '../../../app/app_state.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
-import '../../../core/utils/format.dart';
-import '../../../core/widgets/app_widgets.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 import '../../trips/presentation/rd11_memory_tab.dart';
 import '../../trips/presentation/rd11_notes_tab.dart';
@@ -21,6 +17,7 @@ import 'day_plan_view.dart';
 import '../../community/presentation/rd10_shared_trip_screen.dart';
 import 'rd65/rd65_screen.dart';
 import '../../community/data/rd10_data.dart';
+import '../../expenses/presentation/rd22/rd22_spend_tab.dart';
 
 /// Lịch trình đã lưu của một chuyến (RD-63, trạng thái itinerary) kèm các tab
 /// Chi tiêu, Kỷ niệm, Ghi chú của chuyến (RD-22, RD-11).
@@ -32,7 +29,7 @@ class ItineraryScreen extends StatefulWidget {
   static Widget spend({required Trip trip}) => Scaffold(
     backgroundColor: AppColors.background,
     appBar: AppBar(title: Text(trip.title)),
-    body: SafeArea(child: _SpendTab(trip: trip)),
+    body: SafeArea(child: Rd22SpendTab(trip: trip)),
   );
 
   @override
@@ -98,10 +95,11 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: switch (_tab) {
-        'spend' => _SpendTab(trip: trip),
+        'spend' => Rd22SpendTab(trip: trip),
         'memory' => Rd11MemoryTab(trip: trip),
         'notes' => Rd11NotesTab(trip: trip),
         _ => DayPlanView(
+            expenseTrip: trip,
             days: trip.days,
             city: trip.destinations.isEmpty ? 'Chuyến mới' : trip.destinations.first.name,
             planName: trip.planName ?? '',
@@ -156,76 +154,6 @@ class _ItineraryScreenState extends State<ItineraryScreen> {
             ),
           ),
       },
-    );
-  }
-}
-
-/// RD-22 rút gọn: đã chi trên ngân sách, còn lại, cảnh báo 80% và 100%.
-class _SpendTab extends StatelessWidget {
-  const _SpendTab({required this.trip});
-
-  final Trip trip;
-
-  @override
-  Widget build(BuildContext context) {
-    // Tổng ước tính từ lịch trình (giá vé + bữa ăn mẫu), chưa có khoản chi thật.
-    final spent = trip.days.fold<int>(0, (t, d) => t + d.stops.fold(0, (x, s) => x + (s.entryFee ?? (s.kind == StopKind.eat ? 80000 : 30000))));
-    final budget = trip.budget;
-    final ratio = budget == null ? 0.0 : (spent / budget).clamp(0.0, 1.0);
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            boxShadow: AppShadows.card,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Đã chi (ước tính)', style: AppTypography.captionSm.copyWith(color: AppColors.textSecondary)),
-              const SizedBox(height: 4),
-              Text(money(spent), style: AppTypography.titleLg),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: ratio,
-                  minHeight: 8,
-                  backgroundColor: AppColors.surfaceVariant,
-                  color: ratio >= 1 ? AppColors.warning : AppColors.primary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                budget == null
-                    ? 'Chưa có ngân sách cho chuyến này'
-                    : ratio >= 1
-                        ? 'Đã hết ngân sách · vượt ${money(spent - budget)}'
-                        : 'Còn lại ${money(budget - spent)} / ${money(budget)}',
-                style: AppTypography.bodySm.copyWith(color: ratio >= 1 ? AppColors.warning : AppColors.textSecondary),
-              ),
-            ],
-          ),
-        ),
-        if (ratio >= 0.8)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: AppBanner(
-              tone: AppBannerTone.warning,
-              text: ratio >= 1 ? 'Đã dùng hết ngân sách của chuyến đi.' : 'Đã dùng 80% ngân sách của chuyến đi.',
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(top: 24),
-          child: Text(
-            'Ghi, sửa, xoá khoản chi và chia tiền giữa các thành viên sẽ làm ở RD-22 đầy đủ.',
-            style: AppTypography.bodySm.copyWith(color: AppColors.textMuted),
-          ),
-        ),
-      ],
     );
   }
 }
