@@ -16,6 +16,7 @@ import '../../../widgets/app_widgets.dart';
 import '../../../widgets/state_view.dart';
 import '../domain/community_models.dart';
 import '../state/comments_controller.dart';
+import '../state/community_interactions.dart';
 import 'community_sheets.dart';
 import 'community_widgets.dart';
 
@@ -108,7 +109,7 @@ class CommentThread extends ConsumerWidget {
           composerFocus.requestFocus();
         },
         onDelete: comment.canDelete ? () => _delete(context, controller, comment) : null,
-        onReport: isMine ? null : () => _report(context, controller, comment),
+        onReport: isMine ? null : () => _report(context, ref, controller, comment),
         onLike: () async {
           final messenger = ScaffoldMessenger.of(context);
           _showFailure(messenger, await controller.toggleLike(comment));
@@ -151,15 +152,16 @@ class CommentThread extends ConsumerWidget {
     });
   }
 
-  Future<void> _report(BuildContext context, CommentsController controller, PostComment comment) async {
+  Future<void> _report(BuildContext context, WidgetRef ref, CommentsController controller, PostComment comment) async {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     final rootMessenger = rootMessengerOf(context);
+    final sameSession = ref.read(communityInteractionsProvider.notifier).sessionGuard();
     final reason = await showReportSheet(context, title: l10n.commentReportTitle, subtitle: l10n.commentReportBody);
     if (reason == null) return;
     final failure = await controller.report(comment.id, reason);
     if (failure != null) return showCommunityFailure(rootMessenger, failure);
-    _showPlain(messenger, l10n.communityReportSent);
+    if (sameSession()) _showPlain(messenger, l10n.communityReportSent);
   }
 }
 

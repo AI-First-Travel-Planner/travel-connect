@@ -89,10 +89,11 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
 
   /// Đổi mỗi lần dựng lại, để kết quả của tài khoản trước không ghi vào trạng thái mới.
   Object _session = Object();
+  Object? _account;
 
   @override
   CommunityInteractions build() {
-    ref.watch(communitySessionProvider);
+    _account = ref.watch(communitySessionProvider);
     ref.watch(feedRepositoryProvider);
     ref.watch(peopleRepositoryProvider);
     ref.watch(safetyRepositoryProvider);
@@ -123,7 +124,16 @@ class CommunityInteractionsController extends Notifier<CommunityInteractions> {
         }
       });
 
-  bool _isCurrent(Object session) => ref.mounted && identical(session, _session);
+  /// Hết phiên mà chưa ai đọc lại trạng thái này thì nó chưa dựng lại, nên hỏi thẳng [communitySessionProvider].
+  bool _isCurrent(Object session) =>
+      ref.mounted && identical(session, _session) && identical(_account, ref.read(communitySessionProvider));
+
+  /// Lấy trước khi gửi; gọi lại trả `false` khi đã hết phiên. Thao tác ở đây trả `null` cả khi hết phiên, nên màn báo
+  /// "đã xong" ở chỗ còn sống sau khi đăng xuất phải hỏi thêm.
+  bool Function() sessionGuard() {
+    final session = _session;
+    return () => _isCurrent(session);
+  }
 
   void _setLike(String id, ({bool isLiked, int likeCount})? value) =>
       state = state.copyWith(likes: _with(state.likes, id, value));

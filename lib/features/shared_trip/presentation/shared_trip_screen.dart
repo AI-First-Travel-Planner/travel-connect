@@ -90,8 +90,10 @@ class _SharedTripScreenState extends ConsumerState<SharedTripScreen> {
         ? interactions.setAuthorHidden(trip.author.accountId, hidden)
         : interactions.setPostHidden(trip.id, hidden);
 
+    final sameSession = interactions.sessionGuard();
     final failure = await set(true);
     if (failure != null) return showCommunityFailure(messenger, failure);
+    if (!sameSession()) return;
     // Đã bấm quay lại trong lúc chờ thì không đóng thêm màn dưới.
     if (route?.isCurrent ?? false) navigator.pop();
     if (!messenger.mounted) return;

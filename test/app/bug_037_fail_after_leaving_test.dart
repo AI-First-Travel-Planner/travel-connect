@@ -14,7 +14,6 @@ import 'package:travel_connect/core/shared/community/data/mock_community_reposit
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/comment_thread.dart';
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
-import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/people/presentation/person_screen.dart';
@@ -330,22 +329,76 @@ void main() {
     });
   });
 
-  testWidgets('hết phiên trước khi báo cáo hỏng thì không báo cho người sau', (tester) async {
-    hold();
-    await open(tester, push(const PersonScreen(accountId: 'u-minh-anh')));
-    await tap(tester, personMenu);
-    await tap(tester, find.text('Báo cáo'));
-    await tap(tester, find.text('Giả làm người khác'));
-    expect(repo.sent, 1);
-    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
-    await tester.pumpAndSettle();
-    final container = ProviderScope.containerOf(tester.element(find.text('mở')));
-    container
-      ..invalidate(communitySessionProvider)
-      ..read(communityInteractionsProvider);
-    repo.gate!.complete();
-    await tester.pumpAndSettle();
-    expect(find.text(_busy), findsNothing);
+  // Hết phiên thì không báo gì ở màn đăng nhập hay phiên sau, kể cả câu "đã xong".
+  group('hết phiên trước khi lệnh hỏng', () {
+    Future<void> endSessionThenFail(WidgetTester tester) async {
+      expect(repo.sent, 1);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+      ProviderScope.containerOf(tester.element(find.text('mở'))).invalidate(communitySessionProvider);
+      repo.gate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsNothing);
+    }
+
+    Future<void> cardMenu(WidgetTester tester, String item) async {
+      hold();
+      final post = (await repo.fetchPost('p2') as Ok<FeedPost>).value;
+      await open(tester, push(Scaffold(body: SingleChildScrollView(child: PostCard(post: post)))));
+      await tap(tester, find.byIcon(AppIcons.dotsThree));
+      await tap(tester, find.text(item));
+    }
+
+    testWidgets('báo cáo ở RD-08', (tester) async {
+      hold();
+      await open(tester, push(const PersonScreen(accountId: 'u-minh-anh')));
+      await tap(tester, personMenu);
+      await tap(tester, find.text('Báo cáo'));
+      await tap(tester, find.text('Giả làm người khác'));
+      await endSessionThenFail(tester);
+    });
+
+    testWidgets('báo cáo từ thẻ bài', (tester) async {
+      await cardMenu(tester, 'Báo cáo');
+      await tap(tester, find.text('Quảng cáo, làm phiền'));
+      await endSessionThenFail(tester);
+    });
+
+    testWidgets('ẩn từ thẻ bài', (tester) async {
+      await cardMenu(tester, 'Ẩn bài này');
+      await endSessionThenFail(tester);
+    });
+
+    testWidgets('ẩn chuyến ở RD-10', (tester) async {
+      hold();
+      await open(tester, push(const SharedTripScreen(sharedTripId: 't1')));
+      await tap(tester, find.byIcon(AppIcons.dotsThree));
+      await tap(tester, find.text('Ẩn chuyến này'));
+      await endSessionThenFail(tester);
+    });
+
+    testWidgets('ẩn bài ở RD-09', (tester) async {
+      hold();
+      await open(tester, push(const PostScreen(postId: 'p2')));
+      await tap(tester, button('Tuỳ chọn'));
+      await tap(tester, find.widgetWithText(PopupMenuItem<PostOption>, 'Ẩn bài này'));
+      await endSessionThenFail(tester);
+    });
+
+    testWidgets('báo cáo bình luận ở màn dùng messenger gốc', (tester) async {
+      hold();
+      final post = (await repo.fetchPost('p2') as Ok<FeedPost>).value;
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      await open(
+          tester, push(Scaffold(body: SingleChildScrollView(child: CommentThread(post: post, composerFocus: focus)))));
+      final report = find.descendant(of: find.byType(CommentThread), matching: find.text('Báo cáo')).first;
+      await tester.ensureVisible(report);
+      await tester.pumpAndSettle();
+      await tap(tester, report);
+      await tap(tester, find.text('Quảng cáo, làm phiền'));
+      await endSessionThenFail(tester);
+    });
   });
 
   testWidgets('xong sau khi đã rời RD-08 thì không báo thêm', (tester) async {

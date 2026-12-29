@@ -89,10 +89,11 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
   Future<void> _hide(Future<Failure?> Function(bool hidden) set, String done) async {
     final host = Navigator.of(context).context;
     final messenger = rootMessengerOf(context);
+    final sameSession = ref.read(communityInteractionsProvider.notifier).sessionGuard();
 
     final failure = await set(true);
     if (failure != null) return showCommunityFailure(messenger, failure);
-    if (!host.mounted) return;
+    if (!host.mounted || !sameSession()) return;
     showCommunitySnack(host, done, onUndo: () async {
       final undone = await set(false);
       if (undone != null) showCommunityFailure(messenger, undone);
@@ -121,9 +122,10 @@ class _PostCardState extends ConsumerState<PostCard> with AutomaticKeepAliveClie
         final messenger = rootMessengerOf(context);
         final reason = await showReportPostSheet(context, name);
         if (reason == null || !mounted) return;
+        final sameSession = interactions.sessionGuard();
         final failure = await interactions.report(ReportTarget.post, id, reason);
         if (failure != null) return showCommunityFailure(messenger, failure);
-        if (host.mounted) showCommunitySnack(host, l10n.communityReportSent);
+        if (host.mounted && sameSession()) showCommunitySnack(host, l10n.communityReportSent);
     }
   }
 

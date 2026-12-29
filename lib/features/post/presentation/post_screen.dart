@@ -275,8 +275,10 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     Future<Failure?> set(bool hidden) => author
         ? interactions.setAuthorHidden(post.author.accountId, hidden)
         : interactions.setPostHidden(post.id, hidden);
+    final sameSession = interactions.sessionGuard();
     final failure = await set(true);
     if (failure != null) return showCommunityFailure(outer, failure);
+    if (!sameSession()) return;
     // Đã bấm quay lại trong lúc chờ thì không đóng thêm màn dưới.
     if (route?.isCurrent ?? false) navigator.pop();
     if (!outer.mounted) return;
