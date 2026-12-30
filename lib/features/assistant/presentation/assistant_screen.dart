@@ -37,6 +37,7 @@ class AssistantScreen extends ConsumerStatefulWidget {
     this.tripId,
     this.destinationName,
     this.applier,
+    this.onViewItinerary,
     this.firstMessage,
     this.onFirstMessageSent,
   });
@@ -48,6 +49,9 @@ class AssistantScreen extends ConsumerStatefulWidget {
 
   /// Cổng áp đề xuất vào lịch, RD-63 truyền khi mở cuộc theo chuyến. `null` thì không hiện thẻ đề xuất.
   final ProposalApplier? applier;
+
+  /// Việc của "Xem lịch trình" khi RD-63 không nằm dưới màn này (TASK-209); `null` thì đóng màn, trả ngày.
+  final VoidCallback? onViewItinerary;
 
   /// Câu gửi ngay khi mở màn, từ ô kể ở Trang chủ. Gửi không được thì câu nằm lại trong ô nhập.
   final String? firstMessage;
@@ -241,7 +245,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   void _keep(ChangeProposal proposal) => _controller.keepProposal(proposal);
 
   /// "Xem lịch trình": về RD-63, mang theo ngày có thay đổi đầu tiên (FR-T122-6).
-  void _viewItinerary(DateTime? firstChangedDate) => Navigator.of(context).pop(firstChangedDate);
+  void _viewItinerary(DateTime? firstChangedDate) {
+    final open = widget.onViewItinerary;
+    open == null ? Navigator.of(context).pop(firstChangedDate) : open();
+  }
 
   void _snack(String text) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
