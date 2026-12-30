@@ -901,6 +901,8 @@
   "@sharedTripBudgetRequired": {"description": "RD-10 · TASK-093."},
   "sharedTripGone": "Chuyến này không còn được chia sẻ",
   "@sharedTripGone": {"description": "RD-10 · TASK-093."},
+  "sharedTripLinkGoneDetail": "Chuyến này đã đổi link hoặc không còn chia sẻ. Bạn xin người gửi link mới nhé.",
+  "@sharedTripLinkGoneDetail": {"description": "RD-10 mở từ link, câu phụ khi link không còn dùng được · TASK-195."},
   "sharedTripClose": "Đóng",
   "@sharedTripClose": {"description": "RD-10 · TASK-093."},
   "sharedTripCopy": "Chép nguyên lịch",

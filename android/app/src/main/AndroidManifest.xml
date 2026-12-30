@@ -50,6 +50,17 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Nút "Mở app" trên trang chờ của link chia sẻ chuyến: travelconnect://s/{linkToken} (TASK-195). Không phải
+                 App Links nên không có autoVerify. BROWSABLE để trình duyệt mở được app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="travelconnect" android:host="s"/>
+            </intent-filter>
+            <!-- MainActivity tự đưa đường dẫn sang Dart. Để Flutter tự điều hướng thì token bị coi là tên route và vào
+                 nhật ký lỗi. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
         </activity>
         <!-- Service chạy nền của geolocator: app chỉ đọc vị trí một lần khi đang mở nên gỡ (ADR-AP-04). -->
         <service android:name="com.baseflow.geolocator.GeolocatorLocationService" tools:node="remove" />

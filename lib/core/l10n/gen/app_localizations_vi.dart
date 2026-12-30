@@ -1367,6 +1367,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sharedTripGone => 'Chuyến này không còn được chia sẻ';
 
   @override
+  String get sharedTripLinkGoneDetail =>
+      'Chuyến này đã đổi link hoặc không còn chia sẻ. Bạn xin người gửi link mới nhé.';
+
+  @override
   String get sharedTripClose => 'Đóng';
 
   @override
