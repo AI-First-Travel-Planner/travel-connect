@@ -537,9 +537,10 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     final login = _account?.email ?? _launch.email ?? _phone;
     final kept = keepData && login != null && login.isNotEmpty ? login : null;
     final keptId = kept == null ? null : _account?.id ?? _keptId;
-    // Xét trước khi đóng các màn. Màn người dùng đã bấm quay lại thì không còn `isActive`.
-    final waiting = _linkRoutes.entries.where((e) => e.key.isActive && !e.value.settled).lastOrNull;
-    if (keepData && waiting != null) _tripLink.giveBack(waiting.value.token);
+    // Xét trước khi đóng các màn, chỉ link mới nhất: nó đã xong thì không lùi về link cũ còn mở bên dưới. Màn người dùng
+    // đã bấm quay lại thì không còn `isActive`.
+    final latest = _linkRoutes.entries.where((e) => e.key.isActive).lastOrNull?.value;
+    if (keepData && latest != null && !latest.settled) _tripLink.giveBack(latest.token);
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     _messengerKey.currentState?.clearSnackBars();
     // Bản đang sửa hồ sơ chỉ sống trong phiên đăng nhập (TASK-016 FR-T016-3): đăng nhập lại không thấy bản cũ.
