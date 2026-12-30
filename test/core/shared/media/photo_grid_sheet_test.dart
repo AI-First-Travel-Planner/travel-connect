@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/media/image_source_client.dart';
 import 'package:travel_connect/core/media/photo_library.dart';
 import 'package:travel_connect/core/shared/media/presentation/media_permission_sheet.dart';
@@ -67,6 +68,7 @@ Future<void> _open(WidgetTester tester, FakePhotoLibrary library, {FakeImageSour
   await tester.pumpAndSettle();
 }
 
+final _closeButton = find.widgetWithIcon(IconButton, AppIcons.x);
 Finder _photo(int i) => find.byKey(ValueKey('p$i'));
 Finder _button(String label) => find.ancestor(of: find.text(label), matching: find.byType(AppButton));
 
@@ -100,7 +102,7 @@ Future<List<String>> _idsInOrder(WidgetTester tester) async {
 }
 
 Future<void> _closeSheet(WidgetTester tester) async {
-  await tester.tap(find.byType(CloseSheetButton));
+  await tester.tap(_closeButton);
   await tester.pumpAndSettle();
 }
 
@@ -425,7 +427,7 @@ void main() {
     testWidgets('lưới có câu đếm', (tester) async {
       await _open(tester, FakePhotoLibrary(level: PhotoAccess.limited, count: 9), textScale: 1.3);
       final more = find.ancestor(of: find.text(_more), matching: find.byType(TextButton));
-      expectFits(tester, [_photo(0), more, find.byType(CloseSheetButton)]);
+      expectFits(tester, [_photo(0), more, _closeButton]);
       final camera = tester.getRect(find.byType(CameraTile));
       final label = tester.getRect(find.text(_camera));
       expect(camera.contains(label.topLeft) && camera.contains(label.bottomRight), isTrue);

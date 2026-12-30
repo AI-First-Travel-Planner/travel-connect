@@ -1,0 +1,433 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../design_system/tokens/app_colors.dart';
+import '../../../design_system/tokens/app_dimens.dart';
+import '../../../design_system/tokens/app_icons.dart';
+import '../../../design_system/tokens/app_typography.dart';
+import '../../../l10n/l10n_context.dart';
+import '../../../media/image_source_client.dart';
+import '../../../media/photo_library.dart';
+import '../../../widgets/app_widgets.dart';
+import '../state/photo_grid_controller.dart';
+
+/// Người dùng chọn gì ở lưới ảnh; đóng tấm mà không chọn thì không có kết quả.
+sealed class PhotoGridResult {
+  const PhotoGridResult();
+}
+
+/// Tệp gốc còn EXIF và còn trong cache: phải đưa cho `MediaUploadController.uploadFile`, hoặc gọi [PhotoCache.clear].
+final class PhotoGridPicked extends PhotoGridResult {
+  const PhotoGridPicked(this.path);
+
+  final String path;
+}
+
+final class PhotoGridCamera extends PhotoGridResult {
+  const PhotoGridCamera({required this.hasPermission});
+
+  /// Đã có quyền máy ảnh; chưa có thì giải thích trước.
+  final bool hasPermission;
+}
+
+/// Mở trình chọn ảnh của Android: người dùng muốn vậy, hoặc quyền xem ảnh không còn.
+final class PhotoGridSystemPicker extends PhotoGridResult {
+  const PhotoGridSystemPicker();
+}
+
+/// Tấm "Chọn ảnh": ảnh trong máy, mới nhất trước (TASK-178). Chỉ mở khi `PhotoLibrary.access` cho xem.
+/// [emptyHint]: câu gợi ý khi máy chưa có ảnh, theo việc của màn gọi.
+Future<PhotoGridResult?> showPhotoGridSheet(BuildContext context, {required String emptyHint}) =>
+    showAppSheet<PhotoGridResult>(context: context, child: _PhotoGridSheet(emptyHint: emptyHint));
+
+class _PhotoGridSheet extends ConsumerStatefulWidget {
+  const _PhotoGridSheet({required this.emptyHint});
+
+  final String emptyHint;
+
+  @override
+  ConsumerState<_PhotoGridSheet> createState() => _PhotoGridSheetState();
+}
+
+class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
+  late final PhotoCache _cache;
+  Future<String?>? _resolving;
+  bool _returnsPhoto = false;
+  bool _checkingCamera = false;
+
+  PhotoGridController get _controller => ref.read(photoGridControllerProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    _cache = ref.read(photoCacheProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _load();
+    });
+  }
+
+  @override
+  void dispose() {
+    // Trả ảnh rồi thì bước làm sạch dọn; dọn ở đây sẽ xoá mất tệp đó.
+    if (!_returnsPhoto) {
+      final resolving = _resolving;
+      unawaited(resolving == null ? _cache.clear() : resolving.whenComplete(_cache.clear));
+    }
+    super.dispose();
+  }
+
+  /// Đóng tấm với [result]. `false` khi tấm đã đóng hoặc đang có màn khác đè lên.
+  bool _close(PhotoGridResult result) {
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return false;
+    _returnsPhoto = result is PhotoGridPicked;
+    Navigator.pop(context, result);
+    return true;
+  }
+
+  Future<void> _load() => _leaveWithoutAccess(_controller.load());
+  Future<void> _loadMore() => _leaveWithoutAccess(_controller.loadMore());
+  Future<void> _selectMore() => _leaveWithoutAccess(_controller.selectMore());
+
+  Future<void> _leaveWithoutAccess(Future<bool> reading) async {
+    if (await reading || !mounted) return;
+    if (!_close(const PhotoGridSystemPicker()) && mounted) _controller.fail();
+  }
+
+  Future<void> _pick(LibraryPhoto photo) async {
+    if (_resolving != null) return;
+    final path = await (_resolving = _controller.originPath(photo));
+    _resolving = null;
+    if (path != null) _close(PhotoGridPicked(path));
+  }
+
+  /// Đọc quyền khi tấm còn mở, để chạm đúp không mở hai tấm.
+  Future<void> _useCamera() async {
+    if (_checkingCamera) return;
+    _checkingCamera = true;
+    final granted = await ref.read(imageSourceClientProvider).hasCameraPermission();
+    _checkingCamera = false;
+    _close(PhotoGridCamera(hasPermission: granted));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final state = ref.watch(photoGridControllerProvider);
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.82,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, AppSpace.s2, AppSpace.s2, 0),
+            child: Row(
+              children: [
+                Expanded(child: Text(l10n.photoGridTitle, style: AppTypography.titleMd)),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: const Icon(AppIcons.x),
+                ),
+              ],
+            ),
+          ),
+          if (state.isLimited) _LimitedLine(total: state.total, onSelectMore: _selectMore),
+          if (state.photoUnusable) const _UnusableLine(),
+          Expanded(
+            child: switch (state.phase) {
+              PhotoGridPhase.failed => _Message(
+                icon: AppIcons.warning,
+                title: l10n.photoGridErrorTitle,
+                hint: l10n.photoGridErrorHint,
+                actions: [
+                  AppButton(label: l10n.stateRetry, block: true, onPressed: _load),
+                  AppButton(
+                    label: l10n.photoGridOpenPicker,
+                    variant: AppButtonVariant.text,
+                    block: true,
+                    onPressed: () => _close(const PhotoGridSystemPicker()),
+                  ),
+                ],
+              ),
+              PhotoGridPhase.ready when state.isEmpty => _Message(
+                icon: AppIcons.image,
+                title: l10n.photoGridEmptyTitle,
+                hint: widget.emptyHint,
+                actions: [AppButton(label: l10n.avatarPickCamera, block: true, onPressed: _useCamera)],
+              ),
+              PhotoGridPhase.loading => Semantics(
+                container: true,
+                explicitChildNodes: true,
+                liveRegion: true,
+                label: l10n.photoGridLoading,
+                child: _grid(12, (_) => const _Placeholder()),
+              ),
+              PhotoGridPhase.ready => _grid(
+                1 + state.photos.length + (state.hasMore ? 1 : 0),
+                (index) => _cell(state, index - 1),
+              ),
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _grid(int count, Widget Function(int index) cell) => GridView.builder(
+    padding: EdgeInsets.fromLTRB(
+      AppSpace.s1,
+      AppSpace.s2,
+      AppSpace.s1,
+      AppSpace.s5 + MediaQuery.viewPaddingOf(context).bottom,
+    ),
+    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 3,
+      mainAxisSpacing: AppSpace.s1,
+      crossAxisSpacing: AppSpace.s1,
+    ),
+    itemCount: count,
+    itemBuilder: (_, index) => index == 0 ? CameraTile(onTap: _useCamera) : cell(index),
+  );
+
+  Widget _cell(PhotoGridState state, int index) {
+    if (index < state.photos.length) {
+      final photo = state.photos[index];
+      return PhotoTile(key: ValueKey(photo.id), photo: photo, number: index + 1, onTap: () => _pick(photo));
+    }
+    if (state.moreFailed) {
+      return TextButton(
+        onPressed: _loadMore,
+        style: TextButton.styleFrom(
+          backgroundColor: AppColors.surfaceVariant,
+          foregroundColor: AppColors.primary,
+          padding: const EdgeInsets.all(AppSpace.s1),
+          shape: _tileShape,
+          textStyle: AppTypography.label,
+        ),
+        child: Text(context.l10n.stateRetry, textAlign: TextAlign.center),
+      );
+    }
+    return _NextPage(key: ValueKey(state.nextPage), onReached: _loadMore);
+  }
+}
+
+final _tileShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.sm));
+
+/// Ô đầu lưới, đi theo luồng quyền máy ảnh của TASK-177.
+class CameraTile extends StatelessWidget {
+  const CameraTile({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: Material(
+      color: AppColors.primaryContainer,
+      shape: _tileShape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s1),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(AppIcons.camera, size: 28, color: AppColors.onPrimaryContainer),
+              const SizedBox(height: AppSpace.s1),
+              Text(
+                context.l10n.avatarPickCamera,
+                textAlign: TextAlign.center,
+                style: AppTypography.bodySm.copyWith(color: AppColors.onPrimaryContainer, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Một ảnh trong lưới. Chưa có hoặc không đọc được ảnh nhỏ thì là ô xám, vẫn chạm được.
+class PhotoTile extends ConsumerStatefulWidget {
+  const PhotoTile({super.key, required this.photo, required this.number, required this.onTap});
+
+  final LibraryPhoto photo;
+
+  /// Thứ tự trong lưới, từ 1, cho trình đọc màn hình.
+  final int number;
+  final VoidCallback onTap;
+
+  @override
+  ConsumerState<PhotoTile> createState() => _PhotoTileState();
+}
+
+class _PhotoTileState extends ConsumerState<PhotoTile> {
+  late final Future<Uint8List?> _thumbnail = ref.read(photoLibraryProvider).thumbnail(widget.photo);
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: context.l10n.photoGridItem(widget.number),
+    onTap: widget.onTap,
+    excludeSemantics: true,
+    child: Material(
+      color: AppColors.surfaceVariant,
+      shape: _tileShape,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          FutureBuilder(
+            future: _thumbnail,
+            builder: (_, snapshot) => switch (snapshot.data) {
+              final bytes? => Image.memory(
+                bytes,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+              null => const SizedBox.shrink(),
+            },
+          ),
+          Material(type: MaterialType.transparency, child: InkWell(onTap: widget.onTap)),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Placeholder extends StatelessWidget {
+  const _Placeholder();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: AppColors.surfaceVariant, borderRadius: BorderRadius.circular(AppRadius.sm)),
+  );
+}
+
+/// Ô cuối khi còn trang sau: cuộn tới gần là đọc. Khoá theo số trang để mỗi trang báo một lần, kể cả khi trang vừa đọc
+/// không thêm được ảnh nào.
+class _NextPage extends StatefulWidget {
+  const _NextPage({super.key, required this.onReached});
+
+  final VoidCallback onReached;
+
+  @override
+  State<_NextPage> createState() => _NextPageState();
+}
+
+class _NextPageState extends State<_NextPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onReached();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const _Placeholder();
+}
+
+class _LimitedLine extends StatelessWidget {
+  const _LimitedLine({required this.total, required this.onSelectMore});
+
+  final int total;
+  final VoidCallback onSelectMore;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 0, AppSpace.s3, 0),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            context.l10n.photoGridLimited(total),
+            style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+          ),
+        ),
+        const SizedBox(width: AppSpace.s2),
+        TextButton(
+          onPressed: onSelectMore,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(AppSize.touchMin, AppSize.touchMin),
+            foregroundColor: AppColors.primary,
+            textStyle: AppTypography.bodySm.copyWith(fontWeight: FontWeight.w700),
+          ),
+          child: Text(context.l10n.photoGridSelectMore),
+        ),
+      ],
+    ),
+  );
+}
+
+class _UnusableLine extends StatelessWidget {
+  const _UnusableLine();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, AppSpace.s1, 20, AppSpace.s1),
+    child: Row(
+      children: [
+        ExcludeSemantics(child: Icon(AppIcons.warning, size: 20, color: AppColors.error)),
+        const SizedBox(width: AppSpace.s2),
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              context.l10n.avatarUnusable,
+              style: AppTypography.bodySm.copyWith(color: AppColors.error, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Trạng thái rỗng và lỗi của lưới (`StateView` chỉ có một câu, một nút).
+class _Message extends StatelessWidget {
+  const _Message({required this.icon, required this.title, required this.hint, required this.actions});
+
+  final IconData icon;
+  final String title;
+  final String hint;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: AppColors.primaryContainer,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: Icon(icon, size: 30, color: AppColors.primary),
+          ),
+          const SizedBox(height: AppSpace.s2),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: AppTypography.body.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: AppSpace.s2),
+          Text(
+            hint,
+            textAlign: TextAlign.center,
+            style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: AppSpace.s4),
+          for (final action in actions) Padding(padding: const EdgeInsets.only(bottom: AppSpace.s1), child: action),
+        ],
+      ),
+    ),
+  );
+}

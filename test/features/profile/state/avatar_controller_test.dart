@@ -412,7 +412,8 @@ void main() {
       await rig.avatar.retry();
       expect(rig.sanitizer.paths, [path]);
       expect(rig.shown!.mediaId, 'C');
-      expect((rig.photos.reads, rig.source.origins), (isEmpty, isEmpty));
+      expect(rig.photos.reads, isEmpty);
+      expect(rig.source.origins, isEmpty);
       expect(rig.photos.clears, 1);
     });
 

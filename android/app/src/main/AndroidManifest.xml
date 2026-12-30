@@ -18,6 +18,11 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <!-- Xem ảnh trong máy (TASK-178, ADR-AP-03). Chỉ xin khi người dùng bấm "Tiếp tục" ở tấm giải thích. Android 12 trở xuống
+         dùng READ_EXTERNAL_STORAGE do photo_manager khai. Không khai quyền xem video hay đọc vị trí của ảnh. Phải khai lý do
+         trên Play Console trước khi lên bất kỳ track nào (B-40). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <application
         android:label="Travel Connect"
         android:name="${applicationName}"

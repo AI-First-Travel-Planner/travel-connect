@@ -2,7 +2,6 @@
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -144,7 +143,8 @@ void main() {
       answerAlbum(61, (page) => page == 0 ? [asset('a'), asset('b')] : [asset('c')]);
       final library = DevicePhotoLibrary();
       final first = (await library.read(0))!;
-      expect((first.total, first.photos.map((p) => p.id).toList()), (61, ['a', 'b']));
+      expect(first.total, 61);
+      expect(first.photos.map((p) => p.id), ['a', 'b']);
       final second = (await library.read(1))!;
       expect((second.total, second.photos.single.id), (61, 'c'));
       expect(calls.where((c) => c.method == 'getAssetPathList'), hasLength(1));
@@ -153,7 +153,8 @@ void main() {
     test('máy không có ảnh: tổng 0', () async {
       answerAlbum(0, (_) => []);
       final page = (await DevicePhotoLibrary().read(0))!;
-      expect((page.total, page.photos), (0, isEmpty));
+      expect(page.total, 0);
+      expect(page.photos, isEmpty);
     });
 
     test('lỗi thì trả null, không ném', () async {
