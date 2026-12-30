@@ -622,6 +622,8 @@ void main() {
       await _tapPending(tester, _send);
       await _closeWriting(tester);
 
+      Finder dimmed() => find.ancestor(of: _star(2), matching: find.byType(Opacity));
+      expect(tester.widget<Opacity>(dimmed().first).opacity, lessThan(1), reason: 'khoá thì nhìn thấy là khoá');
       await tester.tap(_star(2), warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(_screen, findsNothing);

@@ -1,4 +1,5 @@
 // TASK-184 · TC-T184-1 → TC-T184-6: đọc điểm chung, gửi, xoá đánh giá qua community-api v0.2 §2.11.
+// TASK-186 · TC-T186-1, 2: đọc danh sách đánh giá của mọi người.
 
 import 'dart:convert';
 
@@ -8,6 +9,7 @@ import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/features/place/data/place_review_api.dart';
 import 'package:travel_connect/features/place/data/remote_place_review_repository.dart';
 import 'package:travel_connect/features/place/domain/place_review.dart';
@@ -135,6 +137,50 @@ void main() {
     expect(await repo.submit('p1', stars: 4), isA<Ok<PlaceReview>>());
     status = 200;
     expect(await repo.submit('p1', stars: 4), isA<Ok<PlaceReview>>());
+  });
+
+  Map<String, Object?> listBody(List<Object?> rows, {int? total}) => {
+    'success': true,
+    'data': rows,
+    if (total != null) 'pagination': {'limit': 20, 'offset': 0, 'total': total},
+  };
+
+  test('TC-T186-1 · danh sách: đúng đường dẫn, đủ mục, lời null', () async {
+    final (repo, adapter) = _repo(
+      (_) => _json(listBody([_review(), {..._review(stars: 5, content: null), 'id': 'r2', 'isMine': false}], total: 2)),
+    );
+
+    final page =
+        ((await repo.fetchReviews('p1', limit: 20, offset: 0)) as Ok<CommunityPage<PlaceReviewEntry>>).value;
+
+    final request = adapter.requests.single;
+    expect(request.method, 'GET');
+    expect(request.path, '/api/app/v1/community/places/p1/reviews');
+    expect(request.queryParameters, {'limit': 20, 'offset': 0});
+    expect(page.total, 2);
+    expect(page.items.map((e) => e.id), ['r1', 'r2']);
+    expect(page.items.map((e) => e.isMine), [true, false]);
+    expect(page.items.map((e) => e.review.content), ['Cảnh đẹp', null]);
+    expect(page.items.last.review.stars, 5);
+    expect(page.items.last.review.author.accountId, 'a1');
+  });
+
+  test('TC-T186-2 · một mục thiếu stars: bỏ riêng mục đó', () async {
+    final (repo, _) = _repo((_) => _json(listBody([_review()..remove('stars'), {..._review(), 'id': 'r2'}], total: 2)));
+
+    final page =
+        ((await repo.fetchReviews('p1', limit: 20, offset: 0)) as Ok<CommunityPage<PlaceReviewEntry>>).value;
+    expect(page.items.map((e) => e.id), ['r2']);
+    expect(page.total, 2);
+  });
+
+  test('§6 luật 5 · thiếu pagination, hoặc cả trang sai hình dạng: là lỗi', () async {
+    var body = listBody([_review()]);
+    final (repo, _) = _repo((_) => _json(body));
+    expect(((await repo.fetchReviews('p1', limit: 20, offset: 0)) as Err).failure, isA<ServerFailure>());
+
+    body = listBody(['lạ'], total: 1);
+    expect(((await repo.fetchReviews('p1', limit: 20, offset: 0)) as Err).failure, isA<ServerFailure>());
   });
 
   test('TC-T184-6 · xoá: 200 là vừa xoá, 404 REVIEW_NOT_FOUND là đã xoá từ trước, 404 PLACE_NOT_FOUND là lỗi', () async {
