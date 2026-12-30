@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/uuid_v7.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/result/result.dart';
+import '../../../core/shared/community/state/shared_post_revision.dart';
 import '../domain/trip_share.dart';
 
 /// Cờ mở mức "Chỉ link", "Công khai" (`community-api.md` §1.3). Mặc định tắt; `config/staging.json` bật cho bản dev
@@ -124,6 +125,7 @@ class TripShareController extends AsyncNotifier<TripShareState> {
     // Cờ tắt: không đường nào gửi `link`/`public` (§5), kể cả đăng bài (TASK-050).
     if (level != ShareLevel.private && !ref.read(shareLevelsEnabledProvider)) return null;
     state = AsyncData(s.copyWith(writing: true, sendingLevel: () => level, showDates: showDates, showCost: showCost));
+    final posts = ref.read(sharedPostRevisionProvider.notifier);
     final result = await _repo.update(
       tripId,
       level: level,
@@ -131,6 +133,7 @@ class TripShareController extends AsyncNotifier<TripShareState> {
       showCost: showCost,
       caption: caption,
     );
+    _notePost(posts, result, wasPublic: s.share.level == ShareLevel.public || level == ShareLevel.public);
     if (!ref.mounted) return result;
     final now = _current!;
     state = AsyncData(switch (result) {
@@ -147,6 +150,18 @@ class TripShareController extends AsyncNotifier<TripShareState> {
         _dropQueued(failure);
     }
     return result;
+  }
+
+  /// Báo bảng tin khi lượt ghi làm bài Công khai đổi (TASK-179 §6 luật 7). Gọi trước khi xét `ref.mounted`: tấm đã đóng
+  /// thì bảng tin vẫn phải đọc lại. Chuyến không còn thì chỉ báo khi tấm đã đóng; tấm còn mở thì nơi mở tấm tự báo.
+  void _notePost(SharedPostRevision posts, Result<TripShare> result, {required bool wasPublic}) {
+    if (!wasPublic) return;
+    final changed = switch (result) {
+      Ok() => true,
+      Err(failure: ApiFailure(code: 'TRIP_NOT_FOUND')) => !ref.mounted,
+      Err() => false,
+    };
+    if (changed) posts.bump();
   }
 
   /// Lượt ghi xong và công tắc còn khác máy chủ: gửi vị trí cuối, báo kết quả cho các lần gạt đã xếp hàng.
@@ -195,7 +210,9 @@ class TripShareController extends AsyncNotifier<TripShareState> {
         final s = _current;
         if (s == null || (s.showDates == s.share.showDates && s.showCost == s.share.showCost)) return null;
         state = AsyncData(s.copyWith(writing: true));
+        final posts = ref.read(sharedPostRevisionProvider.notifier);
         final result = await _repo.update(tripId, level: s.share.level, showDates: s.showDates, showCost: s.showCost);
+        _notePost(posts, result, wasPublic: s.share.level == ShareLevel.public);
         if (!ref.mounted) return null;
         final now = _current!;
         switch (result) {
@@ -220,7 +237,10 @@ class TripShareController extends AsyncNotifier<TripShareState> {
     if (s == null || s.writing) return null;
     final key = _rotationKey ??= generateUuidV7();
     state = AsyncData(s.copyWith(writing: true));
+    final posts = ref.read(sharedPostRevisionProvider.notifier);
     final result = await _repo.rotateLink(tripId, idempotencyKey: key);
+    // Đổi link không làm bài đổi: chỉ báo khi chuyến không còn.
+    if (result is Err) _notePost(posts, result, wasPublic: s.share.level == ShareLevel.public);
     if (!ref.mounted) return result;
     final now = _current!;
     switch (result) {

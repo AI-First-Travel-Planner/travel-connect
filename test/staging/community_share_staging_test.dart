@@ -65,6 +65,21 @@ void main() {
         expect(levels.values, everyElement(anyOf(ShareLevel.link, ShareLevel.public)));
       });
 
+      test('TC-T179-15 · từ mã bài tra ngược ra đúng chuyến', () async {
+        final repo = RemoteMyTripSharesRepository(api: TripShareApi(client(_idToken)));
+        final levels = (await repo.fetchLevels() as Ok<Map<String, ShareLevel?>>).value;
+        if (levels.isEmpty) {
+          markTestSkipped('tài khoản thử chưa chia sẻ chuyến nào');
+          return;
+        }
+        final tripId = levels.keys.first;
+        final share = (await RemoteTripShareRepository(api: TripShareApi(client(_idToken))).fetch(tripId)
+                as Ok<TripShare>)
+            .value;
+
+        expect((await repo.findTripId(share.sharedTripId!) as Ok<String?>).value, tripId);
+      });
+
       test('GET → bật link → đổi link → về riêng tư', () async {
         final trips = RemoteTripManageRepository(api: TripManageApi(client(_idToken)));
         final list = ((await trips.fetchTrips(limit: 50)) as Ok<TripListResult>).value.items;

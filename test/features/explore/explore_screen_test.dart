@@ -1,5 +1,6 @@
 // TASK-090 · RD-60 Khám phá: ba tab, ẩn và hoàn tác, trạng thái rỗng, lỗi, tải trang tiếp (§9, §10).
 // TASK-161 · tab đầu theo thành phố của chuyến đang đi, nút "Bật vị trí" (TC-T161-4 đến 9).
+// TASK-179 · bài của mình đổi thì bảng tin đọc lại (TC-T179-11).
 
 import 'dart:async';
 
@@ -20,12 +21,14 @@ import 'package:travel_connect/core/shared/community/data/mock_community_reposit
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
+import 'package:travel_connect/core/shared/community/state/shared_post_revision.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/day_destination_lookup.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/shared/trip_list/state/day_destination_provider.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/explore/presentation/explore_screen.dart';
+import 'package:travel_connect/features/explore/state/feed_controller.dart';
 
 import '../../support/fake_community_navigator.dart';
 import '../../support/fake_location_service.dart';
@@ -43,6 +46,10 @@ class _Repo extends MockCommunityRepository {
   bool cityEmpty = false;
   Failure? cityFailure;
 
+  /// Bật thì mỗi lời gọi bảng tin chờ test trả lời qua [held].
+  bool holdFeeds = false;
+  final held = <Completer<Result<CommunityPage<FeedPost>>>>[];
+
   /// Bảng tin của một thành phố khác hẳn "Dành cho bạn": trả các bài gần của dữ liệu mẫu.
   @override
   Future<Result<CommunityPage<FeedPost>>> fetchFeed(
@@ -52,6 +59,10 @@ class _Repo extends MockCommunityRepository {
     int offset = 0,
   }) async {
     feeds.add((tab: tab, destinationId: destinationId, offset: offset));
+    if (holdFeeds) {
+      held.add(Completer());
+      return held.last.future;
+    }
     final failure = failNextPage;
     if (offset > 0 && failure != null) return Err(failure);
     if (cityFailure case final failure? when destinationId != null) return Err(failure);
@@ -447,6 +458,107 @@ void main() {
       await _openTab(tester, label);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  group('TC-T179-11 · bài của mình đổi thì bảng tin đọc lại', () {
+    void bump(ProviderContainer container) => container.read(sharedPostRevisionProvider.notifier).bump();
+
+    /// Bảng tin mẫu bỏ các bài [without].
+    Future<Result<CommunityPage<FeedPost>>> page({Set<String> without = const {}}) async {
+      final all = (await MockCommunityRepository(latency: Duration.zero).fetchFeed(FeedTab.forYou, limit: 50)
+              as Ok<CommunityPage<FeedPost>>)
+          .value;
+      final items = [for (final p in all.items) if (!without.contains(p.id)) p];
+      return Ok(CommunityPage(items: items, total: items.length));
+    }
+
+    testWidgets('giữ bài cũ trong lúc chờ, rồi bài vừa gỡ biến mất', (tester) async {
+      final repo = _Repo();
+      final container = await _pump(tester, repo, height: 9000);
+      final before = _ids(tester);
+      expect(before, contains('t1'));
+      repo.holdFeeds = true;
+
+      bump(container);
+      await tester.pumpAndSettle();
+      expect(repo.held, hasLength(1));
+      expect(repo.feeds.last.offset, 0);
+      expect(_ids(tester), before);
+
+      repo.held.single.complete(await page(without: {'t1'}));
+      await tester.pumpAndSettle();
+      expect(_ids(tester), [for (final id in before) if (id != 't1') id]);
+    });
+
+    testWidgets('đọc lại lỗi: giữ danh sách cũ, không báo', (tester) async {
+      final repo = _Repo();
+      final container = await _pump(tester, repo, height: 9000);
+      final before = _ids(tester);
+      repo.holdFeeds = true;
+
+      bump(container);
+      await tester.pumpAndSettle();
+      repo.held.single.complete(const Err(OfflineFailure()));
+      await tester.pumpAndSettle();
+
+      expect(_ids(tester), before);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('hai lượt, lượt đầu trả lời sau: hiện kết quả lượt hai', (tester) async {
+      final repo = _Repo();
+      final container = await _pump(tester, repo, height: 9000);
+      final before = _ids(tester);
+      repo.holdFeeds = true;
+
+      bump(container);
+      await tester.pumpAndSettle();
+      bump(container);
+      await tester.pumpAndSettle();
+      expect(repo.held, hasLength(2));
+
+      repo.held[1].complete(await page(without: {'t1'}));
+      await tester.pumpAndSettle();
+      repo.held[0].complete(await page());
+      await tester.pumpAndSettle();
+      expect(_ids(tester), [for (final id in before) if (id != 't1') id]);
+    });
+
+    testWidgets('đổi lúc Khám phá bị màn khác che: quay lại thì đã đọc lại', (tester) async {
+      final repo = _Repo();
+      final container = await _pump(tester, repo, height: 9000);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+      unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold())));
+      await tester.pumpAndSettle();
+      final reads = repo.feeds.length;
+
+      bump(container);
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      expect(repo.feeds.length, reads + 1);
+    });
+
+    test('đổi lúc đang tải lần đầu: tải lại từ đầu, kết quả cũ không đè lên', () async {
+      final repo = _Repo()..holdFeeds = true;
+      final container = communityContainer(repo);
+      addTearDown(container.dispose);
+      final provider = feedControllerProvider((tab: FeedTab.forYou, destinationId: null));
+      container.listen(provider, (_, _) {});
+      await pumpEventQueue();
+      expect(repo.held, hasLength(1));
+
+      bump(container);
+      await pumpEventQueue();
+      expect(repo.held, hasLength(2));
+      repo.held[1].complete(await page(without: {'t1'}));
+      await pumpEventQueue();
+      repo.held[0].complete(await page());
+      await pumpEventQueue();
+
+      expect([for (final p in container.read(provider).requireValue.items) p.id], isNot(contains('t1')));
+    });
   });
 
   group('TASK-161 · tab đầu', () {
