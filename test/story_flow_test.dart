@@ -7,6 +7,7 @@ import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/planning_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/story_screen.dart';
+import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 const _sizes = [Size(360, 800), Size(393, 852), Size(400, 650), Size(430, 932)];
@@ -62,6 +63,8 @@ void main() {
       await tester.pumpAndSettle();
       await _tapAt(tester, find.text(L10n.homePlan));
 
+      expect(find.byType(TripInfoScreen), findsOneWidget);
+      await _tapAt(tester, find.text(L10n.homePlan));
       expect(find.byType(PlanningScreen), findsOneWidget);
     });
 

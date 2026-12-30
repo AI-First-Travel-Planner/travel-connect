@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/widgets/app_button.dart';
+import 'package:travel_connect/features/itinerary_options/presentation/planning_screen.dart';
+import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 
@@ -21,7 +24,7 @@ void main() {
     expect(button.onPressed, isNull);
   });
 
-  testWidgets('Gõ câu thì bật nút lên lịch và mở màn AI đang lên lịch', (tester) async {
+  testWidgets('Gõ câu thì bật nút lên lịch, qua kiểm tra thông tin rồi mở màn AI đang lên lịch', (tester) async {
     await tester.pumpWidget(TravelConnectApp(launch: LaunchStore(onboarded: true, signedIn: true)));
 
     await tester.enterText(find.byType(TextField), 'Đà Lạt, thích cà phê');
@@ -32,13 +35,18 @@ void main() {
 
     await tester.tap(find.widgetWithText(FilledButton, L10n.homePlan));
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(TripInfoScreen), findsOneWidget);
+    expect(tester.widget<AppButton>(find.widgetWithText(AppButton, L10n.homePlan)).onPressed, isNotNull);
+    await tester.tap(find.widgetWithText(AppButton, L10n.homePlan));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(PlanningScreen), findsOneWidget);
     expect(find.text(L10n.planning), findsWidgets);
+    expect(find.byType(TripInfoScreen).evaluate().where((e) => ModalRoute.of(e)?.isCurrent == true), isEmpty);
 
-    // Chờ AI xong thì mở màn so sánh phương án (một nhịp mừng ngắn trước khi mở).
-    await tester.pump(const Duration(seconds: 2));
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
     expect(find.text(L10n.optionsQuestion), findsOneWidget);
   });

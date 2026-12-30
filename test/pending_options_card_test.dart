@@ -6,6 +6,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/itinerary/presentation/detail_screen.dart';
+import 'package:travel_connect/features/itinerary/presentation/itinerary_screen.dart';
 import 'package:travel_connect/features/itinerary_options/data/mock_planner.dart';
 import 'package:travel_connect/features/itinerary_options/presentation/pending_options_card.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
@@ -96,6 +97,7 @@ void main() {
 
       expect(job.trip.hasPlan, isTrue);
       expect(find.byType(PendingOptionsCard), findsNothing);
+      expect(find.byType(ItineraryScreen), findsOneWidget);
       expect(find.text(L10n.optionsSaved), findsOneWidget);
     });
 
@@ -113,6 +115,8 @@ void main() {
       await _pumpAt(tester, const Size(393, 852), _host(const HomeScreen(), state));
 
       final second = job.options[1].name;
+      await tester.ensureVisible(find.text(second));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(second));
       await tester.pumpAndSettle();
       expect(find.textContaining(job.options[1].who), findsWidgets);

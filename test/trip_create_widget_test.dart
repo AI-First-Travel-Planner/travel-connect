@@ -19,6 +19,7 @@ import 'package:travel_connect/features/assistant/presentation/assistant_screen.
 import 'package:travel_connect/features/itinerary_options/presentation/planning_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
 import 'package:travel_connect/features/community/presentation/rd09_feed_screen.dart';
+import 'package:travel_connect/features/community/presentation/rd50/rd50_camera_screen.dart';
 import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
 
 /// Khung hình điện thoại để trang và tấm trượt đủ chỗ (tránh tràn bố cục ở cỡ mặc định).
@@ -61,6 +62,17 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   }
   await tester.tap(finder, warnIfMissed: false);
   await tester.pumpAndSettle();
+}
+
+Future<void> _startFromInfo(WidgetTester tester) async {
+  await _tapNoSettle(tester, find.widgetWithText(AppButton, L10n.homePlan));
+  expect(find.byType(PlanningScreen), findsOneWidget);
+}
+
+Future<void> _startFromHome(WidgetTester tester) async {
+  await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
+  expect(find.byType(TripInfoScreen), findsOneWidget);
+  await _startFromInfo(tester);
 }
 
 /// Bấm rồi chỉ chờ khung hình chuyển màn, không chờ hoạt ảnh lặp (quả địa cầu quay).
@@ -281,14 +293,13 @@ void main() {
       expect(find.text(L10n.orderEstimate), findsOneWidget);
     });
 
-    _test('nút lên lịch: chưa có số người thì hỏi trước', (tester) async {
+    _test('nút lên lịch: không hỏi số người, vào thẳng màn chờ', (tester) async {
       await tester.pumpWidget(_host(const TripInfoScreen()));
       await _pickDestinations(tester, ['Huế']);
       await _setBudget(tester, '2000000');
 
       await _tapNoSettle(tester, find.widgetWithText(AppButton, L10n.homePlan));
-      expect(find.text(L10n.peopleAsk), findsOneWidget);
-      await _tapNoSettle(tester, _inSheet(find.widgetWithText(AppButton, L10n.homePlan)));
+      expect(find.byType(PlanningScreen), findsOneWidget);
       expect(find.text(L10n.planning), findsWidgets);
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
@@ -440,8 +451,7 @@ void main() {
       final state = AppScope.read(tester.element(find.byType(HomeScreen)));
       await tester.enterText(find.byType(TextField), 'Đà Lạt, thích cà phê');
       await tester.pumpAndSettle();
-      await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
-      expect(find.byType(PlanningScreen), findsOneWidget);
+      await _startFromHome(tester);
       expect(state.running?.draft.budget, 6000000);
       expect(state.running?.trip.budget, 6000000);
       await tester.pump(const Duration(seconds: 3));
@@ -462,7 +472,7 @@ void main() {
       await tester.pumpWidget(_host(const HomeScreen(), state: state));
       await tester.enterText(find.byType(TextField), 'Đà Lạt');
       await tester.pumpAndSettle();
-      await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
+      await _startFromHome(tester);
       final first = state.running;
       expect(first, isNotNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -493,7 +503,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_planButton(tester).onPressed, isNotNull);
       final state = AppScope.read(tester.element(find.byType(HomeScreen)));
-      await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
+      await _startFromHome(tester);
       expect(state.running?.draft.budget, isNull);
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
@@ -507,15 +517,18 @@ void main() {
       expect(find.text('2 người'), findsOneWidget);
     });
 
-    _test('nút tạo mới mở tấm chọn cách tạo', (tester) async {
+    _test('nút máy ảnh mở thẳng Check-in RD-50', (tester) async {
       await tester.pumpWidget(_host(const HomeScreen()));
       await _tap(tester, find.byIcon(Icons.camera_alt));
 
-      expect(find.text(L10n.tellAi), findsOneWidget);
-      expect(find.text(L10n.fillInfo), findsOneWidget);
-      expect(find.text(L10n.joinByCode), findsOneWidget);
+      expect(find.byType(Rd50CameraScreen), findsOneWidget);
+      expect(find.byType(ListTile), findsNothing);
+      expect(find.text(L10n.joinByCode), findsNothing);
+    });
 
-      await _tap(tester, find.text(L10n.fillInfo));
+    _test('nút tự điền mở biểu mẫu trống', (tester) async {
+      await tester.pumpWidget(_host(const HomeScreen()));
+      await _tap(tester, find.text(L10n.fillInfoShort));
       expect(find.text(L10n.infoNewTrip), findsOneWidget);
     });
 
@@ -669,8 +682,7 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.enterText(find.byType(TextField), 'Đà Lạt, thích cà phê');
         await tester.pumpAndSettle();
-        await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
-        expect(find.byType(PlanningScreen), findsOneWidget);
+        await _startFromHome(tester);
         expect(tester.takeException(), isNull);
         await tester.pump(const Duration(seconds: 3));
         await tester.pumpAndSettle();
@@ -693,8 +705,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.ensureVisible(find.widgetWithText(FilledButton, L10n.homePlan));
         await tester.pumpAndSettle();
-        await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
-        expect(find.byType(PlanningScreen), findsOneWidget);
+        await _startFromHome(tester);
         expect(tester.takeException(), isNull);
         AppScope.read(tester.element(find.byType(PlanningScreen).first)).dropPending();
         await tester.pumpWidget(const SizedBox.shrink());
@@ -738,8 +749,7 @@ void main() {
             if (typed.length == 1) expect(_planButton(tester).onPressed, isNotNull, reason: '$label: nút chưa bật sau ký tự đầu');
           }
 
-          await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
-          expect(find.byType(PlanningScreen), findsOneWidget, reason: '$label: bấm nút không mở màn chờ AI');
+          await _startFromHome(tester);
           AppScope.read(tester.element(find.byType(PlanningScreen).first)).dropPending();
           await tester.pumpWidget(const SizedBox.shrink());
         });
@@ -792,8 +802,11 @@ void main() {
         expect(reaches(tester, camera, 'RenderPointerListener'), isTrue, reason: '$label: tâm nút máy ảnh bị chặn');
         await tester.tapAt(camera);
         await tester.pumpAndSettle();
-        expect(find.text(L10n.tellAi), findsOneWidget, reason: '$label: bấm máy ảnh không mở tấm chọn');
+        expect(find.byType(Rd50CameraScreen), findsOneWidget, reason: '$label: bấm máy ảnh không mở màn máy ảnh RD-50');
         await tester.tapAt(Offset(size.width / 2, 8));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(_host(const HomeScreen()));
         await tester.pumpAndSettle();
         final explore = tester.getCenter(find.text(L10n.navExplore));
         await tester.tapAt(explore);
@@ -838,7 +851,7 @@ void main() {
         near(bubble.left, size.width - 227, 'bong bóng trái');
         near(bubble.width, 108, 'bong bóng rộng');
         near(card.top, 217, 'thẻ nhập trên');
-        near(card.bottom, 440, 'thẻ nhập đáy');
+        near(card.bottom, 467, 'thẻ nhập đáy');
         near(hero.bottom, card.top + 76, 'đáy hero');
         near(next.top - card.bottom, 44, 'khoảng thẻ tới mục kế');
 
@@ -949,8 +962,7 @@ void main() {
       await _tap(tester, _inSheet(find.text('2 ngày')));
       await tester.pumpAndSettle();
       expect(find.text('2 ngày'), findsOneWidget);
-      await _tapNoSettle(tester, find.widgetWithText(FilledButton, L10n.homePlan));
-      expect(find.byType(PlanningScreen), findsOneWidget);
+      await _startFromHome(tester);
       AppScope.read(tester.element(find.byType(PlanningScreen).first)).dropPending();
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
       for (var i = 0; i < 5; i++) {

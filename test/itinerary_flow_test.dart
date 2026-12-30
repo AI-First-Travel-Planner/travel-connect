@@ -247,6 +247,7 @@ void main() {
       expect(find.textContaining(L10n.optionsPickTitle), findsOneWidget);
       await _tap(tester, find.widgetWithText(AppButton, L10n.optionsChoose).last);
       expect(job.trip.hasPlan, isTrue);
+      expect(find.byType(ItineraryScreen), findsOneWidget);
       expect(find.text(L10n.optionsSaved), findsOneWidget);
     });
 
