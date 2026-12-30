@@ -1,6 +1,8 @@
 // TASK-121 · TC-T121-1 → TC-T121-5: `RemoteAssistantRepository` trên `ApiClient` với adapter giả
 // (assistant-api v0.2 §2.1, §2.2, §3.1, §4).
 // TASK-122 · TC-T122-1, TC-T122-2: đọc `proposal` (§3.4) thành `ChangeProposal`.
+// TASK-208 · TC-T208-1 → TC-T208-3: đọc lịch sử cuộc theo chuyến (assistant-api v0.6 §2.5).
+// TASK-210 · TC-T210-1, TC-T210-2: đọc `tripDraft` (§3.8) thành `PlannedTrip`.
 
 import 'dart:convert';
 
@@ -57,6 +59,7 @@ Map<String, dynamic> _message({
   String? text = 'Cuối năm hợp đi ba nơi này.',
   List<Map<String, dynamic>> places = const [],
   Object? proposal,
+  Object? tripDraft,
   String? unsupportedReason,
 }) => {
   'success': true,
@@ -69,6 +72,7 @@ Map<String, dynamic> _message({
     'text': text,
     'placeSuggestions': places,
     'proposal': proposal,
+    'tripDraft': tripDraft,
     'createdAt': '2026-12-27T07:00:00Z',
     'completedAt': '2026-12-27T07:00:04Z',
     'extra': 'bỏ qua',
@@ -88,7 +92,122 @@ Map<String, dynamic> _suggestion({String? id = 'p1', String? name = 'Hồ Xuân 
   return (RemoteAssistantRepository(api: AssistantApi(client)), adapter);
 }
 
+/// Một tin trong `messages` của lịch sử.
+Map<String, dynamic> _item(
+  String id,
+  String role, {
+  String status = 'completed',
+  String? text = 'Chữ',
+  Object? proposal,
+}) => {
+  ...(_message(status: status, text: text, proposal: proposal)['data'] as Map<String, dynamic>),
+  'id': id,
+  'role': role,
+};
+
+Map<String, dynamic> _history(
+  List<Map<String, dynamic>> messages, {
+  String? conversationId = _conversationId,
+  bool hasMore = false,
+}) => {
+  'success': true,
+  'data': {
+    'conversationId': conversationId,
+    'greeting': 'Chào bạn, mình là La Cà.',
+    'messages': messages,
+    'hasMore': hasMore,
+  },
+};
+
 void main() {
+  group('lịch sử theo chuyến (TASK-208)', () {
+    test('TC-T208-1: GET đúng đường dẫn, limit=30, before chỉ khi có; đọc đủ field, giữ thứ tự và vai', () async {
+      final (repo, adapter) = _repo(
+        (_) => _json(
+          _history([_item('m1', 'user', text: 'Đổi quán'), _item('m2', 'assistant', text: 'Được.')], hasMore: true),
+        ),
+      );
+
+      final result = await repo.fetchHistory('t1');
+      await repo.fetchHistory('t1', before: 'm1');
+
+      expect(adapter.requests[0].method, 'GET');
+      expect(adapter.requests[0].path, '/api/app/v1/assistant/trips/t1/messages');
+      expect(adapter.requests[0].queryParameters, {'limit': 30});
+      expect(adapter.requests[1].queryParameters, {'limit': 30, 'before': 'm1'});
+      final history = (result as Ok<AssistantHistory>).value;
+      expect((history.conversationId, history.greeting, history.hasMore), (
+        _conversationId,
+        'Chào bạn, mình là La Cà.',
+        true,
+      ));
+      expect(history.oldestId, 'm1');
+      final [question, reply] = history.messages;
+      expect((question.id, (question as AssistantQuestion).text), ('m1', 'Đổi quán'));
+      expect((reply.id, (reply as AssistantReply).text), ('m2', 'Được.'));
+    });
+
+    test('TC-T208-2: chưa nhắn câu nào thì lịch sử rỗng, còn lời chào', () async {
+      final (repo, _) = _repo((_) => _json(_history(const [], conversationId: null)));
+
+      final history = ((await repo.fetchHistory('t1')) as Ok<AssistantHistory>).value;
+
+      expect((history.conversationId, history.oldestId, history.hasMore), (null, null, false));
+      expect(history.messages, isEmpty);
+      expect(history.greeting, 'Chào bạn, mình là La Cà.');
+    });
+
+    test('TC-T208-2b: bỏ tin role lạ nhưng giữ id làm before; status lạ là failed; đề xuất thiếu thì còn chữ', () async {
+      final (repo, _) = _repo(
+        (_) => _json(
+          _history([
+            _item('m0', 'system'),
+            _item('m1', 'assistant', status: 'thinking'),
+            _item('m2', 'assistant', text: 'Đổi giờ nhé?', proposal: {'baseVersion': 5}),
+          ]),
+        ),
+      );
+
+      final history = ((await repo.fetchHistory('t1')) as Ok<AssistantHistory>).value;
+
+      expect(history.oldestId, 'm0');
+      expect(history.messages.map((m) => m.id), ['m1', 'm2']);
+      expect((history.messages[0] as AssistantReply).status, AssistantReplyStatus.failed);
+      final kept = history.messages[1] as AssistantReply;
+      expect((kept.text, kept.proposal), ('Đổi giờ nhé?', null));
+    });
+
+    test('TC-T208-3: 404 giữ mã và câu máy chủ; 500, thiếu messages là lỗi máy chủ; mất mạng', () async {
+      final (missing, _) = _repo(
+        (_) => _json({
+          'success': false,
+          'error': {'code': 'TRIP_NOT_FOUND', 'messageVi': 'Không tìm thấy chuyến đi.'},
+        }, status: 404),
+      );
+      final failure = ((await missing.fetchHistory('t1')) as Err).failure as ApiFailure;
+      expect((failure.code, failure.messageVi), ('TRIP_NOT_FOUND', 'Không tìm thấy chuyến đi.'));
+
+      final (broken, _) = _repo((_) => _json({'success': false}, status: 500));
+      expect(((await broken.fetchHistory('t1')) as Err).failure, isA<ServerFailure>());
+
+      final (shape, _) = _repo((_) => _json({'success': true, 'data': {'greeting': 'x', 'hasMore': false}}));
+      expect(((await shape.fetchHistory('t1')) as Err).failure, isA<ServerFailure>());
+
+      final (offline, _) = _repo(
+        (o) => throw DioException.connectionError(requestOptions: o, reason: 'mất mạng'),
+      );
+      expect(((await offline.fetchHistory('t1')) as Err).failure, isA<OfflineFailure>());
+    });
+
+    test('A10: câu trả lời đang chờ thiếu role vẫn đọc được', () async {
+      final body = _message();
+      (body['data'] as Map<String, dynamic>).remove('role');
+      final (repo, _) = _repo((_) => _json(body));
+
+      expect(await repo.fetchReply('m1'), isA<Ok<AssistantReply>>());
+    });
+  });
+
   test('TC-T121-1: câu đầu hỏi chung gửi đúng một POST, chỉ có text đã bỏ khoảng trắng, kèm Idempotency-Key', () async {
     final (repo, adapter) = _repo((_) => _json(_accepted(), status: 202));
 
@@ -239,6 +358,67 @@ void main() {
       }
     });
   });
+
+  group('thông tin chuyến (TASK-210)', () {
+    Future<AssistantReply> read(Object? tripDraft) async {
+      final (repo, _) = _repo((_) => _json(_message(text: 'Mình gom đủ rồi.', tripDraft: tripDraft)));
+      return ((await repo.fetchReply('m1')) as Ok<AssistantReply>).value;
+    }
+
+    test('TC-T210-1: đủ field thì đọc đúng từng giá trị', () async {
+      final plan = (await read(_tripDraft())).plannedTrip!;
+
+      expect(plan.destinations, [(id: 'd-dn', name: 'Đà Nẵng'), (id: 'd-ha', name: 'Hội An')]);
+      expect((plan.startDate, plan.endDate), (DateTime(2027, 1, 8), DateTime(2027, 1, 10)));
+      expect(plan.budgetVnd, 5000000);
+      expect((plan.departureTime, plan.returnTime), (7 * 60 + 30, 18 * 60));
+      expect(plan.travelerCount, 2);
+      expect(plan.interests, ['food', 'beach']);
+      expect((plan.preferredTransport, plan.intercityTransport), ('motorbike', 'train'));
+    });
+
+    test('TC-T210-1: mục tuỳ chọn chưa nói thì để trống', () async {
+      final plan = (await read(
+        _tripDraft({
+          'departureTime': null,
+          'returnTime': null,
+          'travelerCount': null,
+          'interests': <String>[],
+          'preferredTransport': null,
+          'intercityTransport': null,
+        }),
+      )).plannedTrip!;
+
+      expect((plan.departureTime, plan.returnTime, plan.travelerCount), (null, null, null));
+      expect(plan.interests, isEmpty);
+      expect((plan.preferredTransport, plan.intercityTransport), (null, null));
+    });
+
+    for (final (name, draft) in <(String, Object?)>[
+      ('null', null),
+      ('chưa đủ', _tripDraft({'isReady': false, 'budgetVnd': null, 'missing': ['budgetVnd']})),
+      ('không có nơi đến', _tripDraft({'destinations': <Object>[]})),
+      ('nơi đến thiếu id', _tripDraft({'destinations': [{'name': 'Đà Nẵng'}]})),
+      ('thiếu ngày về', _tripDraft({'endDate': null})),
+      ('ngày không có thật', _tripDraft({'startDate': '2027-02-30', 'endDate': '2027-03-04'})),
+      ('tháng 13', _tripDraft({'startDate': '2027-13-08', 'endDate': '2027-13-10'})),
+      ('tháng 0', _tripDraft({'startDate': '2027-00-10', 'endDate': '2027-00-12'})),
+      ('ngày về trước ngày đi', _tripDraft({'endDate': '2027-01-07'})),
+      ('ngân sách 0', _tripDraft({'budgetVnd': 0})),
+      ('ngân sách là chuỗi', _tripDraft({'budgetVnd': '5000000'})),
+      ('giờ sai dạng', _tripDraft({'departureTime': '25:00'})),
+      ('là mảng', <Object>[]),
+    ]) {
+      test('TC-T210-2: $name thì không có thông tin chuyến, chữ vẫn còn', () async {
+        final reply = await read(draft);
+
+        expect(reply.plannedTrip, isNull);
+        // Có `tripDraft` mà chưa dùng được nghĩa là La Cà đang gom lại; `null` là nói chuyện khác.
+        expect(reply.isPlanningTrip, draft != null);
+        expect(reply.text, 'Mình gom đủ rồi.');
+      });
+    }
+  });
 }
 
 /// Đề xuất mẫu (§3.4): ngày 2 (29/12) Hồ Xuân Hương 08:00 → 09:00; ngày 1 có hoạt động cố định và quán trưa.
@@ -295,4 +475,25 @@ Map<String, dynamic> _proposal({String kind = 'change_time', String startTime = 
     },
   ],
   'cost': {'beforeVnd': 1000000, 'afterVnd': null, 'differenceVnd': null},
+};
+
+/// `TripDraft` §3.8 đủ thông tin; [change] ghi đè từng field.
+Map<String, dynamic> _tripDraft([Map<String, dynamic> change = const {}]) => {
+  'destinations': [
+    {'id': 'd-dn', 'name': 'Đà Nẵng'},
+    {'id': 'd-ha', 'name': 'Hội An'},
+  ],
+  'startDate': '2027-01-08',
+  'endDate': '2027-01-10',
+  'dayCount': 3,
+  'budgetVnd': 5000000,
+  'departureTime': '07:30',
+  'returnTime': '18:00',
+  'travelerCount': 2,
+  'interests': ['food', 'beach'],
+  'preferredTransport': 'motorbike',
+  'intercityTransport': 'train',
+  'missing': <String>[],
+  'isReady': true,
+  ...change,
 };

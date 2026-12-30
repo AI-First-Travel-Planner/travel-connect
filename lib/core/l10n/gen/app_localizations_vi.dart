@@ -2033,6 +2033,32 @@ class AppLocalizationsVi extends AppLocalizations {
   String get chatLaCaSubtitle => 'Trợ lý AI của riêng bạn';
 
   @override
+  String chatTripAssistant(String places) {
+    return 'La Cà · $places';
+  }
+
+  @override
+  String chatTripAssistantDate(String date) {
+    return ', $date';
+  }
+
+  @override
+  String chatTripPlaces(String first, String second) {
+    return '$first, $second';
+  }
+
+  @override
+  String chatTripPlacesMore(String first, String second, int count) {
+    return '$first, $second và $count nơi';
+  }
+
+  @override
+  String get chatTripsMore => 'Xem thêm chuyến';
+
+  @override
+  String get chatTripsFailed => 'Chưa tải được các chuyến.';
+
+  @override
   String get chatMe => 'Bạn';
 
   @override
@@ -2217,7 +2243,17 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get assistantReviewTrip => 'Xem lại thông tin chuyến';
+
+  @override
+  String get tripPrefilledByLaCa =>
+      'Mình điền sẵn rồi nè. Bạn xem lại rồi bấm tạo nhé!';
+
+  @override
   String get assistantProposalTitle => 'Đề xuất thay đổi';
+
+  @override
+  String get assistantProposalPast => 'Đề xuất trước đó';
 
   @override
   String get assistantProposalApplied => 'Đã đổi lịch trình';
@@ -3253,4 +3289,23 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get recapMapCredit => '© Vietmap · © OpenStreetMap contributors';
+
+  @override
+  String placeSharedTripsCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'Có trong $countString lịch trình';
+  }
+
+  @override
+  String get placeSharedTripsTitle => 'Lịch trình công khai';
+
+  @override
+  String get placeSharedTripsHint =>
+      'Chỉ hiện các lịch trình được chia sẻ công khai.';
+
+  @override
+  String get placeSharedTripsMine => 'Chuyến của bạn';
 }

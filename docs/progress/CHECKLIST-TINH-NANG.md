@@ -56,7 +56,7 @@
 - [x] **F-34** Tối ưu lịch trình · Should · TASK-123 (Sắp lại điểm dừng, Hoàn tác) · Gần hơn, Rẻ hơn chờ backend (B-25)
 - [x] **F-35** Bản đồ chuyến đi · Must · TASK-031, 086 đã vào `main` (#114); thẻ nổi gọn, dải ảnh, chuyển động, địa chỉ thật ở tấm dưới và che URL ảnh ký đã vào `main` (TASK-143, 145, 146, 147; #184); danh sách chặng, nơi không định vị được xong (TASK-087); kiểm trên máy thật, Data safety chờ B-26
 - [ ] **F-36** Tour: danh sách, chi tiết, thêm vào lịch · Could · TASK-034 (chưa code)
-- [ ] **F-37** Trợ lý La Cà · Should · hỏi đáp (TASK-121), đề xuất sửa lịch Đồng ý, Giữ nguyên (TASK-122), Hoàn tác (TASK-124) xong; mở lại tin cũ theo chuyến (TASK-208) và các dòng La Cà ở Trò chuyện (TASK-209) đã viết phiếu, chưa code; gửi ảnh, xoá riêng một cuộc chờ backend (B-24); chính sách quyền riêng tư phải ghi tin theo chuyến trước khi phát hành (B-45)
+- [ ] **F-37** Trợ lý La Cà · Should · hỏi đáp (TASK-121), đề xuất sửa lịch Đồng ý, Giữ nguyên (TASK-122), Hoàn tác (TASK-124), lên lịch qua chat rồi mở màn tạo chuyến điền sẵn (TASK-210), mở lại tin cũ theo chuyến (TASK-208), các dòng La Cà theo chuyến ở Trò chuyện (TASK-209, dev và staging) xong; gửi ảnh, xoá riêng một cuộc chờ backend (B-24); chính sách quyền riêng tư phải ghi tin theo chuyến trước khi phát hành (B-45)
 - [ ] **F-38** Ghi nhớ sở thích của La Cà · Could · Chưa có phiếu
 
 ## 4. Chuyến đi và đi cùng nhau (FL-40 đến FL-57)
@@ -84,7 +84,7 @@
 
 - [x] **F-58** Chi tiết địa điểm, nơi gần đó · Must · TASK-114, 119, 138 (ảnh, ghi công ảnh, liên kết ngoài) · bản đồ nhỏ đang ẩn (B-23), staging chưa có ảnh (B-36)
 - [ ] **F-59** Lưu địa điểm, lưu bài, lưu lịch trình, danh sách Đã lưu · Should · Lưu chuyến đã nối staging (TASK-109); lưu địa điểm, danh sách Đã lưu (thẻ Địa điểm, Lịch trình) đã nối staging (TASK-148); lưu bài check-in từ RD-60, RD-09 đã nối (TASK-188), thẻ Bài viết ở Đã lưu chưa có phiếu; lưu sự kiện chưa có trong contract, thẻ giữ trống
-- [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Điểm của người dùng app, chấm sao, viết, sửa, xoá đánh giá đã nối staging (TASK-184), SP-47 chưa kiểm trên máy thật; "Có trong lịch trình của ai" TASK-185, đánh giá của mọi người TASK-186: đã viết phiếu, chưa code
+- [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Điểm của người dùng app, chấm sao, viết, sửa, xoá đánh giá đã nối staging (TASK-184), SP-47 chưa kiểm trên máy thật; "Có trong {n} lịch trình" đã nối staging (TASK-185), SP-48 chưa kiểm trên máy thật; đánh giá của mọi người TASK-186: đã viết phiếu, chưa code
 - [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở: nền vị trí (TASK-160), bài ở thành phố của chuyến đang đi và nút Bật vị trí (TASK-161) xong; bảng tin theo toạ độ TASK-162 chờ CR-018
 - [ ] **F-62** Check-in · Should · chain CH-188: TASK-188 (đọc bài ở RD-60, RD-09, lưu bài) xong, chờ SP-55; TASK-190 (chụp, chọn, tải ảnh), TASK-191 (chọn nơi, vị trí chính xác), TASK-192 (viết, đăng, lối vào ở menu nút giữa và RD-36) xong, chờ SP-56; đã viết phiếu TASK-189, 193, 194, staging đã có route; gắn chuyến, Kỷ niệm, Chi tiêu chờ backend (B-43)
 - [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện TASK-091; bình luận đã nối staging (TASK-110; B-21 chặn lên Google Play); bài check-in thật ở RD-09 (TASK-188); gửi bài, thêm nơi vào chuyến chờ backend
@@ -138,13 +138,13 @@
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
 | RD-01 | Trang chủ | [x] | Một phần | Danh sách chuyến, số chưa đọc ở chuông (TASK-150) nối; "kể một câu" gửi vào La Cà RD-28, tạo chuyến chờ `from-narrative` (B-14) |
-| RD-31 | Thông tin chuyến | [x] | Đủ | Tạo, sửa, điểm đến, thứ tự điểm đến (TASK-020, 025, 026, 083), ảnh điểm đến từ máy chủ (TASK-180) |
+| RD-31 | Thông tin chuyến | [x] | Đủ | Tạo, sửa, điểm đến, thứ tự điểm đến (TASK-020, 025, 026, 083), ảnh điểm đến từ máy chủ (TASK-180), điền sẵn từ La Cà (TASK-210) |
 | RD-61 | AI đang lên lịch trình | [x] | Đủ | `plan-jobs` (TASK-021); không có nút Huỷ (Sang chốt 24/12) |
 | RD-62 | So sánh 3 phương án | [x] | Đủ | Xem, báo, chọn (TASK-022); "Lên lịch lại" mới gửi lượt mới; tên theo nhịp đi TASK-156 (#191) |
 | RD-63 | Lịch từng ngày, tuỳ chỉnh | [x] | Một phần | Đọc và ghi `PUT activities` nối; sửa trong RD-57 (TASK-120); dải gợi ý quanh nơi cuối ngày và chuyến công khai (`nearby`, `destinations/{id}/places`, `feed?destinationId`); thay nơi, đổi quán từng bữa, đổi chỗ ở qua `PUT activities`; đưa nơi chưa xếp giờ vào ngày (TASK-088); quản lý ngày chưa có phiếu |
 | RD-64 | Chi phí ước tính | [x] | Đủ | TASK-095; chi tiết từng khoản chờ B-18 |
 | RD-65 | Tối ưu lịch trình | [x] | Một phần | Sắp lại điểm dừng: xem trước `optimizations`, áp dụng `PUT activities`, Hoàn tác (TASK-123); Gần hơn, Rẻ hơn chờ B-25 |
-| RD-28 | Trợ lý AI | [x] | Một phần | Hỏi đáp nối staging (TASK-121); đề xuất sửa lịch, Đồng ý, Giữ nguyên (TASK-122); Hoàn tác (TASK-124); mở lại tin cũ theo chuyến ở TASK-208; gửi ảnh chờ B-24 |
+| RD-28 | Trợ lý AI | [x] | Một phần | Hỏi đáp nối staging (TASK-121); đề xuất sửa lịch, Đồng ý, Giữ nguyên (TASK-122); Hoàn tác (TASK-124); lên lịch qua chat (TASK-210); mở lại tin cũ theo chuyến (TASK-208); gửi ảnh chờ B-24 |
 
 ### Chuyến đi
 
@@ -171,13 +171,13 @@
 | RD-60 | Khám phá | [x] | Một phần | Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; ẩn, báo cáo đã nối (TASK-112); menu trên bài của mình (TASK-179); tab đầu theo chuyến đang đi xong (TASK-161), theo vị trí TASK-162 chờ B-29; bài check-in thật (TASK-188) |
 | RD-04 | Tìm | [x] | Mẫu | UI trên dữ liệu mẫu ở dev, staging (TASK-125); prod mở màn chờ; chờ domain search |
 | RD-02 | Bản đồ khám phá | [x] | Một phần | Lớp Đề xuất, Tham quan, Ăn uống nối staging (TASK-133); đổi thành phố, lưu nơi, thẻ Đang đi, ảnh bìa (TASK-134); các lớp còn lại, vị trí ở TASK-164, 165 |
-| RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114, 138, 184 (chấm sao, viết đánh giá); bản đồ nhỏ đang ẩn (B-23), staging chưa có ảnh (B-36) |
+| RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114, 138, 184 (chấm sao, viết đánh giá), 185 (lịch trình công khai có ghé); bản đồ nhỏ đang ẩn (B-23), staging chưa có ảnh (B-36) |
 | RD-25 | Sự kiện | [ ] | — | Chưa có phiếu |
 | RD-09 | Bài đăng và bình luận | [x] | Một phần | Đọc bài, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; báo cáo đã nối (TASK-112); bài check-in thật, lưu bài (TASK-188); gửi bài, thêm nơi chờ backend |
 | RD-10 | Chuyến được chia sẻ | [x] | Một phần | Xem chuyến, tên nơi, chép chuyến rồi mở lịch đã nối staging (TASK-113); cổng bình luận (TASK-110); ẩn, báo cáo (TASK-112); mở từ link chia sẻ xong (TASK-195), đạt trên máy thật 31/12, chờ B-42; Nhờ AI chỉnh báo bản sau |
 | RD-50 | Check-in | [x] | Một phần | Ảnh (TASK-190), chọn nơi (TASK-191), viết và đăng (TASK-192) đã nối staging, chờ SP-56; đã viết phiếu TASK-193 (sửa, xoá), 194 (bộ lọc, khung ảnh); gắn chuyến chờ backend (B-43) |
 | RD-08 | Trang người khác | [x] | Một phần | Hồ sơ, chuyến, theo dõi đã nối staging (TASK-111); ẩn, chặn, báo cáo đã nối (TASK-112); bản đồ thành phố đã tới xong (TASK-168); chuyến đi cùng, mời chờ backend |
-| RD-03 | Cộng đồng, trò chuyện | [x] | Một phần | Danh sách, tìm, nhắn tin mới nối staging ở dev, staging (TASK-196); prod là màn chờ; tìm bạn bè theo tên người dùng nối staging ở cả ba bản (TASK-187, SP-50 đạt trên máy thật 30/12); cuộc trò chuyện riêng nối staging ở dev, staging (TASK-136); tin tức thì chờ WebSocket (TASK-199, ADR-AP); các dòng La Cà theo chuyến ở TASK-209 |
+| RD-03 | Cộng đồng, trò chuyện | [x] | Một phần | Danh sách, tìm, nhắn tin mới nối staging ở dev, staging (TASK-196); prod là màn chờ; tìm bạn bè theo tên người dùng nối staging ở cả ba bản (TASK-187, SP-50 đạt trên máy thật 30/12); cuộc trò chuyện riêng nối staging ở dev, staging (TASK-136); tin tức thì chờ WebSocket (TASK-199, ADR-AP); các dòng La Cà theo chuyến nối staging ở dev, staging (TASK-209), SP-63 chưa chạy |
 | RD-42 | Đóng góp địa điểm | [ ] | — | Chưa có phiếu; staging chưa có (B-19) |
 
 ### Tài khoản

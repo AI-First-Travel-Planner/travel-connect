@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/design_system/tokens/app_icons.dart';
 import '../core/l10n/l10n_context.dart';
 import '../core/l10n/strings.dart';
+import '../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../core/shared/community/domain/community_models.dart';
 import '../core/shared/community/domain/community_navigator.dart';
 import '../core/shared/home_prompt/home_prompt_provider.dart';
@@ -28,12 +29,14 @@ import '../features/search/state/search_controller.dart';
 import '../features/share/presentation/my_post_actions.dart';
 import '../features/share/state/trip_share_controller.dart';
 import '../features/shared_trip/presentation/shared_trip_screen.dart';
+import '../features/trip_create/domain/trip_patch_builder.dart';
 import '../features/trip_create/presentation/home_screen.dart';
 import '../features/trip_create/presentation/trip_info_screen.dart';
 import '../features/trips/presentation/trips_screen.dart';
 import 'app.dart' show AppTripSource;
 import 'app_state.dart';
 import 'shell/placeholder_screen.dart';
+import 'trip_assistant_screen.dart';
 
 /// Nối các màn cộng đồng với nhau. Dựng xong màn nào còn chờ thì đổi dòng của màn đó ở đây.
 class AppCommunityNavigator implements CommunityNavigator {
@@ -104,6 +107,14 @@ class AppCommunityNavigator implements CommunityNavigator {
 
   @override
   Future<void> openCreateTrip(BuildContext context) => _push(context, const TripInfoScreen());
+
+  @override
+  Future<void> openTripAssistant(BuildContext context, String tripId, {String? destinationName, String? tripName}) =>
+      _push(context, TripAssistantScreen(tripId: tripId, destinationName: destinationName, tripName: tripName));
+
+  @override
+  Future<void> openPlannedTrip(BuildContext context, PlannedTrip plan) =>
+      _push(context, TripInfoScreen(initialDraft: draftFromPlannedTrip(plan), fromLaCa: true));
 
   @override
   Future<void> openPlace(BuildContext context, {required String placeId, required String name}) =>
