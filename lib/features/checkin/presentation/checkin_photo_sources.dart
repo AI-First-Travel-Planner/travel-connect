@@ -19,7 +19,8 @@ class CheckinPicked {
   final CheckinSourceProblem? problem;
   final PhotoCache? _cache;
 
-  /// Gọi đúng một lần khi đã làm sạch xong [paths], hoặc không dùng tới: dọn bản chép ảnh gốc trong cache.
+  /// Gọi đúng một lần khi đã làm sạch xong [paths], hoặc không dùng tới: dọn bản chép ảnh gốc của lưới ảnh. Tệp do máy
+  /// ảnh hoặc trình chọn của Android trả về còn nằm trong cache của app, chưa có chỗ dọn (có từ TASK-151).
   void done() => _cache
     ?..clear()
     ..release();

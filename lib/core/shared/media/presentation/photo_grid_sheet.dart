@@ -133,7 +133,20 @@ class _PhotoGridSheetState extends ConsumerState<_PhotoGridSheet> {
 
   Future<void> _load() => _leaveWithoutAccess(_controller.load());
   Future<void> _loadMore() => _leaveWithoutAccess(_controller.loadMore());
-  Future<void> _selectMore() => _leaveWithoutAccess(_controller.selectMore());
+
+  /// Người dùng có thể bỏ quyền xem ảnh đang chọn: bỏ chọn các ảnh đó, nếu không chúng vẫn chiếm chỗ mà không hiện ra.
+  Future<void> _selectMore() async {
+    await _leaveWithoutAccess(_controller.selectMore());
+    if (!mounted || _chosen.isEmpty) return;
+    _cache.hold();
+    final lost = await _controller.lostPhotos([..._chosen]);
+    _cache.release();
+    if (!mounted || lost.isEmpty) return;
+    setState(() {
+      _overLimit = false;
+      _chosen.removeWhere((photo) => lost.contains(photo.id));
+    });
+  }
 
   Future<void> _leaveWithoutAccess(Future<bool> reading) async {
     if (await reading || !mounted) return;

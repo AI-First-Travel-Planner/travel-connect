@@ -626,6 +626,31 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('Chọn thêm làm mất quyền xem một ảnh đang chọn: chỉ bỏ ảnh đó, nhường chỗ cho ảnh khác', (tester) async {
+      final library = FakePhotoLibrary(level: PhotoAccess.limited, count: 4);
+      // p2 chỉ rời trang đã đọc, vẫn lấy được tệp.
+      library.onSelectMore = () {
+        library.withoutPath.add('p0');
+        library.photos = const [LibraryPhoto('p1'), LibraryPhoto('p3')];
+      };
+      await _openMulti(tester, library, limit: 2);
+      for (final number in [1, 3, 4]) {
+        await _tapPhoto(tester, number);
+      }
+      expect(find.text(_max), findsOneWidget);
+      await tester.tap(find.text(_more));
+      await tester.pumpAndSettle();
+      expect(find.text('Thêm 1 ảnh'), findsOneWidget);
+      expect(find.text(_max), findsNothing);
+      expect(find.text(_unusable), findsNothing);
+      expect(library.clears, 0);
+
+      await _tapPhoto(tester, 4);
+      await tester.tap(find.text('Thêm 2 ảnh'));
+      await tester.pumpAndSettle();
+      expect((_multiResults.single as PhotoMultiPicked).paths, ['/dcim/p2.jpg', '/dcim/p3.jpg']);
+    });
+
     testWidgets('đóng tấm lúc đang lấy tệp: không trả ảnh, cache được dọn', (tester) async {
       final gate = Completer<void>();
       final library = FakePhotoLibrary(level: PhotoAccess.all, count: 3)..pathGate = gate;

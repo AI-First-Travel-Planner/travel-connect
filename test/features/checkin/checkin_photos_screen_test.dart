@@ -405,6 +405,19 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('máy chủ đang kiểm tra', (tester) async {
+      final handle = tester.ensureSemantics();
+      final rig = _Rig();
+      rig.repo.completeReplies[_pixel.length] = Ok(FakeMediaRepository.media('m1', MediaStatus.processing));
+      await rig.open(tester);
+      await _tap(tester, find.text(_take));
+      await tester.tap(find.text('Tiếp (1)'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.bySemanticsLabel('Ảnh 1, đang kiểm tra, đang xem'), findsOneWidget);
+      handle.dispose();
+    });
+
     for (final (name, arrange, text, canRetry) in <(String, void Function(_Rig), String, bool)>[
       ('lỗi máy chủ', (r) => r.repo.signReplies.add(const Err(ServerFailure())), 'Ảnh chưa tải lên được.', true),
       (
@@ -417,6 +430,22 @@ void main() {
         'câu của máy chủ',
         (r) => r.repo.signReplies.add(const Err(ApiFailure(code: 'COMMON_RATE_LIMITED', messageVi: 'Thử lại sau nhé.'))),
         'Thử lại sau nhé.',
+        true,
+      ),
+      (
+        'kho chưa có ảnh',
+        (r) => r.repo.completeReplies[_pixel.length] = const Err(
+          ApiFailure(code: 'MEDIA_UPLOAD_MISSING', messageVi: 'Câu của máy chủ.'),
+        ),
+        'Chưa nhận được ảnh. Hãy tải lại.',
+        true,
+      ),
+      (
+        'kiểm tra quá lâu',
+        (r) => r.repo.completeReplies[_pixel.length] = Ok(
+          FakeMediaRepository.media('m1', MediaStatus.failed, failure: FailureReason.moderationTimeout),
+        ),
+        'Ảnh chưa kiểm tra xong. Hãy thử lại.',
         true,
       ),
       (

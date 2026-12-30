@@ -316,6 +316,9 @@ void main() {
     rig.subscription.close();
     await pumpEventQueue();
     expect(rig.timers.where((t) => t.isActive), isEmpty);
+    // Riverpod 3.5.0 chưa có `provider.exist` mà lời báo bỏ `exists` nhắc tới.
+    // ignore: deprecated_member_use
+    expect(rig.container.exists(checkinPhotosControllerProvider(rig.session)), isFalse);
     expect(rig.photos, isEmpty, reason: 'mở lại là danh sách mới');
     expect(rig.repo.fetches, isEmpty);
   });
