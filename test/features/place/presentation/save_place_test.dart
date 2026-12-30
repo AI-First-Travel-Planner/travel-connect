@@ -13,8 +13,10 @@ import 'package:travel_connect/core/shared/saved/state/saved_controller.dart';
 import 'package:travel_connect/features/place/domain/place_detail.dart';
 import 'package:travel_connect/features/place/presentation/place_detail_screen.dart';
 import 'package:travel_connect/features/place/state/place_detail_controller.dart';
+import 'package:travel_connect/features/place/state/place_review_controller.dart';
 
 import '../../../support/fake_place_repository.dart';
+import '../../../support/fake_place_review_repository.dart';
 import '../../../support/fake_saved_repository.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
@@ -34,6 +36,7 @@ Future<void> _pump(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       placeRepositoryProvider.overrideWithValue(places ?? FakePlaceRepository()),
+      placeReviewRepositoryProvider.overrideWithValue(FakePlaceReviewRepository()),
       placeUtcNowProvider.overrideWithValue(() => DateTime.utc(2027, 1, 4, 3)),
       savedRepositoryProvider.overrideWithValue(saved),
     ],

@@ -13,10 +13,14 @@ import '../../../core/shared/saved/state/saved_controller.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_view.dart';
 import '../domain/place_detail.dart';
+import '../domain/place_review.dart';
 import '../state/place_detail_controller.dart';
+import '../state/place_review_controller.dart';
+import 'rate_place_screen.dart';
 import 'widgets/nearby_place_strip.dart';
 import 'widgets/place_info_table.dart';
 import 'widgets/place_photo_gallery.dart';
+import 'widgets/place_review_section.dart';
 import 'widgets/save_place_sheet.dart';
 
 /// Cuộn qua tên lớn thì tên lên thanh trên (page spec RD-06 "Thanh trên").
@@ -24,7 +28,8 @@ const double _titleRevealOffset = 72;
 
 /// RD-06 chi tiết địa điểm và nơi gần đó (TASK-114, F-58). Theo `rd-06-chi-tiet-dia-diem.md`.
 /// Lưu nơi kèm ghi chú (RD-06h) và dấu trang trên thẻ nơi gần đó: TASK-148. Ảnh, ghi công ảnh, liên kết
-/// ra ngoài app: TASK-138. Bản đồ nhỏ, thêm vào chuyến, chấm sao, check-in để phiếu sau (§1).
+/// ra ngoài app: TASK-138. Điểm của người dùng app, chấm sao: TASK-184. Bản đồ nhỏ, thêm vào chuyến, check-in để
+/// phiếu sau (§1).
 class PlaceDetailScreen extends ConsumerStatefulWidget {
   const PlaceDetailScreen({super.key, required this.placeId, this.initialName});
 
@@ -42,9 +47,10 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
 
   NearbyQuery _nearby(PlaceKind type) => (placeId: widget.placeId, type: type);
 
-  /// Thử lại cả ba lời gọi (§6.6).
+  /// Thử lại mọi lời gọi (§6.6).
   void _retry() {
     ref.invalidate(placeDetailProvider(widget.placeId));
+    ref.invalidate(placeReviewProvider(widget.placeId));
     ref.invalidate(placeNearbyProvider(_nearby(PlaceKind.attraction)));
     ref.invalidate(placeNearbyProvider(_nearby(PlaceKind.dining)));
   }
@@ -52,6 +58,14 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
   void _openNearby(PlaceInfo place) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => PlaceDetailScreen(placeId: place.id, initialName: place.name),
+    ),
+  );
+
+  /// Màn viết RD-06k: chấm lần đầu với [stars] sao, hoặc sửa [current].
+  void _writeReview(PlaceInfo place, {required int stars, PlaceReview? current}) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => RatePlaceScreen(placeId: place.id, placeName: place.name, stars: stars, current: current),
     ),
   );
 
@@ -113,10 +127,11 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Xem cả ba ngay từ đầu để chi tiết và hai dải nơi gần chạy cùng lúc (§6.7).
+    // Xem cả bốn ngay từ đầu để chi tiết, hai dải nơi gần và điểm chung chạy cùng lúc (§6.7).
     final detail = ref.watch(placeDetailProvider(widget.placeId));
     final attractions = ref.watch(placeNearbyProvider(_nearby(PlaceKind.attraction)));
     final dining = ref.watch(placeNearbyProvider(_nearby(PlaceKind.dining)));
+    final reviews = ref.watch(placeReviewProvider(widget.placeId));
     // Tải danh sách đã lưu dùng chung ngay khi mở, để nút lưu và dấu trang biết trạng thái (FR-T148-1).
     final saved = ref.watch(savedPlacesProvider);
     final title = switch (detail) {
@@ -177,6 +192,9 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                     saved: saved,
                     onToggleSave: _toggleNearby,
                     onOpenLink: _openLink,
+                    reviews: reviews,
+                    onRate: (stars) => _writeReview(value.place, stars: stars),
+                    onEditReview: (review) => _writeReview(value.place, stars: review.stars, current: review),
                   ),
                 ),
                 // Bấm Thử lại thì Riverpod giữ lỗi cũ kèm `isLoading`: phải hiện đang tải, không hiện lại lỗi.
@@ -213,6 +231,9 @@ class _Body extends StatelessWidget {
     required this.saved,
     required this.onToggleSave,
     required this.onOpenLink,
+    required this.reviews,
+    required this.onRate,
+    required this.onEditReview,
   });
 
   final PlaceDetail detail;
@@ -223,6 +244,11 @@ class _Body extends StatelessWidget {
   final AsyncValue<SavedPlaces> saved;
   final void Function(PlaceInfo place) onToggleSave;
   final void Function(Uri uri) onOpenLink;
+
+  /// `null` khi chưa biết điểm: ẩn dòng điểm và khối đánh giá (AC-T184-8).
+  final PlaceReviews? reviews;
+  final ValueChanged<int> onRate;
+  final ValueChanged<PlaceReview> onEditReview;
 
   @override
   Widget build(BuildContext context) {
@@ -235,7 +261,7 @@ class _Body extends StatelessWidget {
       children: [
         Padding(
           padding: gutter,
-          child: _Heading(place: place),
+          child: _Heading(place: place, overall: reviews?.overall),
         ),
         const SizedBox(height: AppSpace.s4),
         Padding(
@@ -284,6 +310,8 @@ class _Body extends StatelessWidget {
               ),
             ),
           ),
+        if (reviews case final reviews?)
+          PlaceReviewSection(reviews: reviews, utcNow: utcNow, onRate: onRate, onEdit: onEditReview),
         NearbyPlaceStrip(
           title: l10n.placeDetailNearbyAttractions,
           places: attractions,
@@ -304,15 +332,18 @@ class _Body extends StatelessWidget {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading({required this.place});
+  const _Heading({required this.place, required this.overall});
 
   final PlaceInfo place;
+
+  /// Điểm của người dùng app, không phải `Place.rating` (TASK-184 D1). `null` là chưa biết: không có dòng điểm.
+  final PlaceReviewSummary? overall;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final secondary = AppTypography.bodySm.copyWith(color: AppColors.textSecondary);
-    final rating = place.rating;
+    final average = overall?.averageStars;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -332,16 +363,16 @@ class _Heading extends StatelessWidget {
           runSpacing: AppSpace.s1,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (rating != null)
+            if (average != null)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ExcludeSemantics(child: Icon(AppIcons.starFill, size: 18, color: AppColors.warning)),
                   const SizedBox(width: AppSpace.s1),
-                  Text(formatRating(rating, place.ratingCount), style: secondary),
+                  Text(formatRating(average, overall?.count), style: secondary),
                 ],
               )
-            else
+            else if (overall?.count == 0)
               Text(l10n.placeDetailRatingUnknown, style: secondary),
             AppStatusChip(label: placeKindLabel(l10n, place)),
           ],
