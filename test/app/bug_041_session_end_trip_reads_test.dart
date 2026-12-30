@@ -1,18 +1,23 @@
 // BUG-041 · phiên đã đóng (xoá tài khoản, đăng xuất, hết hạn) thì không đọc danh sách chuyến nữa.
 // Dựng app thật, trang Tôi và Cài đặt còn chạy hiệu ứng đóng khi phiên kết thúc. Repository giả, không gọi mạng.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/app/app.dart';
 import 'package:travel_connect/app/app_state.dart';
+import 'package:travel_connect/app/community_navigator.dart';
 import 'package:travel_connect/app/launch_store.dart';
 import 'package:travel_connect/core/di/data_overrides.dart' show avatarOverride;
+import 'package:travel_connect/core/l10n/gen/app_localizations_vi.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/models/models.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/shared/notifications/state/notification_inbox_controller.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
@@ -24,9 +29,13 @@ import 'package:travel_connect/features/itinerary_options/domain/planner_reposit
 import 'package:travel_connect/features/itinerary_options/state/plan_job_controller.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/data/fake_travel_profile_repository.dart';
+import 'package:travel_connect/features/profile/presentation/me_screen.dart';
 import 'package:travel_connect/features/profile/state/account_deletion.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
 import 'package:travel_connect/features/profile/state/travel_profile_controller.dart';
+import 'package:travel_connect/features/trip_create/presentation/home_screen.dart';
+import 'package:travel_connect/features/trip_create/presentation/trip_info_screen.dart';
+import 'package:travel_connect/features/trips/presentation/trips_screen.dart';
 
 import '../support/auth_mocks.dart';
 import '../support/fake_notification_repository.dart';
@@ -76,7 +85,7 @@ Future<void> _beat(WidgetTester tester) async {
   }
 }
 
-Future<void> _openSettings(WidgetTester tester, {required bool planning}) async {
+Future<void> _openApp(WidgetTester tester, {required bool planning}) async {
   tester.view.physicalSize = const Size(1200, 3000);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -85,6 +94,7 @@ Future<void> _openSettings(WidgetTester tester, {required bool planning}) async 
       tripManageRepositoryProvider.overrideWith((ref, source) => _Trips(source: source)),
       profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
       avatarOverride,
+      communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
       travelProfileRepositoryProvider.overrideWithValue(FakeTravelProfileRepository()),
       accountDeletionProvider.overrideWithValue(() async => _closed()),
       plannerRepositoryProvider.overrideWithValue(_Planner()),
@@ -119,9 +129,22 @@ Future<void> _openSettings(WidgetTester tester, {required bool planning}) async 
     await _beat(tester);
     expect(state.isPlanning, isTrue);
   }
+}
+
+Future<void> _openSettings(WidgetTester tester, {required bool planning}) async {
+  await _openApp(tester, planning: planning);
   await tester.tap(find.text(L10n.navMe));
   await _beat(tester);
   await tester.tap(find.byIcon(Icons.settings_outlined));
+  await _beat(tester);
+}
+
+/// Quay lại app, máy chủ báo phiên không còn.
+Future<void> _expire(WidgetTester tester) async {
+  when(() => _repo.fetchAccount(forceRefresh: true))
+      .thenAnswer((_) async => const Err(UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED')));
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   await _beat(tester);
 }
 
@@ -183,12 +206,36 @@ void main() {
     });
 
     testWidgets('BUG-041 · phiên hết hạn thì không đọc danh sách chuyến$suffix', (tester) async {
-      when(() => _repo.fetchAccount(forceRefresh: true))
-          .thenAnswer((_) async => const Err(UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED')));
       await _openSettings(tester, planning: planning);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await _expire(tester);
+
+      _expectNoReadAfterClose(tester, L10n.authSessionExpired);
+    });
+
+    // Màn con bị đóng theo phiên, không phải người dùng quay lại: màn cha không đọc lại danh sách.
+    testWidgets('BUG-041 · hết hạn khi đang tạo chuyến mở từ Chuyến đi của tôi$suffix', (tester) async {
+      await _openApp(tester, planning: planning);
+      final context = tester.element(find.byType(HomeScreen));
+      unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripsScreen())));
       await _beat(tester);
+      await tester.tap(find.text(AppLocalizationsVi().tripsFillManually));
+      await _beat(tester);
+      expect(find.byType(TripInfoScreen), findsOneWidget);
+      await _expire(tester);
+
+      _expectNoReadAfterClose(tester, L10n.authSessionExpired);
+    });
+
+    testWidgets('BUG-041 · hết hạn khi đang tạo chuyến mở từ trang Tôi$suffix', (tester) async {
+      await _openApp(tester, planning: planning);
+      await tester.tap(find.text(L10n.navMe));
+      await _beat(tester);
+      final create = find.descendant(of: find.byType(MeScreen), matching: find.text(L10n.homePlan));
+      await tester.ensureVisible(create);
+      await tester.tap(create);
+      await _beat(tester);
+      expect(find.byType(TripInfoScreen), findsOneWidget);
+      await _expire(tester);
 
       _expectNoReadAfterClose(tester, L10n.authSessionExpired);
     });
@@ -201,11 +248,7 @@ void main() {
           .thenAnswer((_) async => Ok(SignedInAccount(_account)));
       await _openSettings(tester, planning: false);
       if (expired) {
-        when(() => _repo.fetchAccount(forceRefresh: true))
-            .thenAnswer((_) async => const Err(UnauthenticatedFailure(code: 'AUTH_SESSION_REVOKED')));
-        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-        await _beat(tester);
+        await _expire(tester);
       } else {
         await _tapRow(tester, L10n.settingsSignOut);
         await tester.tap(find.widgetWithText(AppButton, L10n.settingsSignOut).last);
