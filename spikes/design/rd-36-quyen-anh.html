@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RD-36h Xin quyền máy ảnh, xem ảnh</title>
+<link rel="stylesheet" href="design-system/tokens.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:40px;background:#DDE5EE;font-family:var(--type-family);color:var(--color-text-primary)}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}h2{font-size:20px;line-height:1.4;margin:48px 0 4px}
+.lead{margin:0;max-width:68ch;color:var(--color-text-secondary);line-height:1.5}
+.board{display:flex;flex-wrap:wrap;gap:32px;margin-top:24px}
+figure{margin:0;width:360px;max-width:100%}
+figcaption{margin-bottom:12px;font-size:14px;line-height:20px;color:var(--color-text-secondary);min-height:64px}
+figcaption b{display:block;font-size:16px;line-height:24px;color:var(--color-text-primary)}
+/* Khung máy 360 x 780dp */
+.ph{--fs:1;position:relative;width:360px;height:780px;border-radius:36px;overflow:hidden;background:var(--color-background);isolation:isolate;box-shadow:0 18px 50px rgba(13,48,100,.18)}
+svg.i{width:1em;height:1em;display:block;flex:none}
+button{font-family:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.bar{height:36px;padding:0 24px;display:flex;align-items:center;font-size:14px;font-weight:600}
+.scr{padding:4px 0 0}
+.tp{padding:12px 20px 0}.tp b{display:block;font-size:calc(22px*var(--fs));line-height:1.3}.tp span{font-size:calc(15px*var(--fs));color:var(--color-text-secondary)}
+.id{display:flex;align-items:center;gap:18px;padding:16px 20px 0}.id p{margin:0;font-size:calc(16px*var(--fs));line-height:1.5}
+.me{position:relative;flex:none;width:100px;height:100px;padding:0;border:0;border-radius:50%;background:var(--color-surface-variant);color:var(--color-primary);display:grid;place-items:center;font-size:56px}
+.me i{position:absolute;inset:0;border-radius:50%;background-size:cover;background-position:center}
+.me u{position:absolute;right:-6px;bottom:-4px;width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:20px;box-shadow:0 2px 8px rgba(15,33,55,.12)}
+.msg{display:flex;align-items:center;gap:8px;margin:14px 20px 0;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--color-error);font-weight:600}
+.msg .i{font-size:20px}.msg span{flex:1}
+.lnk{min-height:48px;padding:0 8px;border:0;background:none;font:700 calc(14px*var(--fs))/1.43 var(--type-family);color:var(--color-primary);flex:none}
+.dim{position:absolute;inset:0;background:rgba(15,33,55,.5)}
+.sheet{position:absolute;inset:auto 0 0;max-height:724px;overflow-y:auto;background:#fff;border-radius:24px 24px 0 0;padding:12px 20px 20px;scrollbar-width:none}
+.sheet.tall{height:640px;padding-bottom:0}
+.hd{display:flex;align-items:center;justify-content:space-between;margin-right:-12px}
+.hd h3{margin:0;font-size:calc(16px*var(--fs));line-height:1.5;font-weight:700}
+.ib{width:48px;height:48px;flex:none;border:0;border-radius:50%;background:none;display:grid;place-items:center;font-size:24px}
+.rw{width:100%;min-height:60px;padding:8px 0;border:0;background:none;display:flex;align-items:center;gap:16px;text-align:left;font:600 calc(16px*var(--fs))/1.5 var(--type-family)}
+.ic{width:44px;height:44px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:24px;background:var(--color-primary-container);color:var(--color-primary)}
+.nt{margin:8px 0 0;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--color-text-secondary)}
+.why{margin:4px 0 20px;font-size:calc(16px*var(--fs));line-height:1.5;color:var(--color-text-secondary)}
+.btn{font:600 calc(15px*var(--fs))/1.4 var(--type-family);min-height:52px;width:100%;border:0;border-radius:16px;padding:12px 16px}
+.pri{background:var(--color-primary);color:#fff}.txt{background:none;color:var(--color-primary);margin-top:4px}
+/* Lưới ảnh */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px -16px 0;padding-bottom:20px}
+.grid button,.grid span{aspect-ratio:1;border:0;padding:0;border-radius:8px;background:var(--color-surface-variant) center/cover}
+.grid .cam{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--color-primary-container);color:var(--color-on-primary-container);font-size:calc(14px*var(--fs));font-weight:600}.cam .i{font-size:28px}
+.some{display:flex;align-items:center;gap:8px;font-size:calc(14px*var(--fs));line-height:1.43;color:var(--color-text-secondary)}.some span{flex:1}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:460px;gap:8px}.empty b{font-size:16px}.empty p{margin:0 0 16px;font-size:14px;line-height:20px;color:var(--color-text-secondary)}.empty .ic{width:56px;height:56px;font-size:30px}
+/* Hộp của Android, chỉ vẽ gần đúng */
+.sys{position:absolute;left:24px;right:24px;bottom:32px;background:#F3F3F8;border-radius:28px;padding:24px 20px 16px;text-align:center;font-family:Roboto,system-ui,sans-serif;color:#1B1B1F}
+.sys .i{margin:0 auto 12px;font-size:26px;color:#44546F}.sys p{margin:0 0 16px;font-size:18px;line-height:1.35}
+.sys button{display:block;width:100%;min-height:50px;margin-top:4px;border:0;border-radius:14px;background:#DCE2F3;font:500 14px/1.3 Roboto,system-ui,sans-serif}
+.away{position:absolute;inset:0;background:#1B1B1F;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:32px;font:400 15px/1.5 Roboto,system-ui,sans-serif}.away.lt{background:#F3F3F8;color:#1B1B1F}
+.away .i{font-size:40px}.away button{min-height:48px;padding:0 24px;border:0;border-radius:24px;background:#DCE2F3;color:#1B1B1F;font-size:14px}
+#live .ph~p{margin:12px 4px}
+#live p button{min-height:48px;border:0;background:none;color:var(--color-primary);font:600 14px var(--type-family);padding:0}
+@media(max-width:480px){body{padding:24px 12px}}
+</style>
+</head>
+<body>
+<h1>RD-36h Xin quyền máy ảnh và quyền xem ảnh</h1>
+<p class="lead">Bấm thử ở máy đầu tiên: chạm ảnh đại diện rồi chọn một dòng. Hộp xin quyền, máy ảnh và trình chọn ảnh là của Android, ở đây chỉ vẽ gần đúng.</p>
+<div class="board" id="live"></div>
+<h2>Chụp ảnh</h2>
+<p class="lead">Giải thích trước, rồi mới tới hộp của Android. Đã cho phép thì lần sau vào thẳng máy ảnh.</p>
+<div class="board" id="cam"></div>
+<h2>Chọn từ thư viện</h2>
+<p class="lead">Đã cho phép thì lần sau vào thẳng lưới ảnh. Từ chối thì app mở trình chọn ảnh của Android và không hỏi lại.</p>
+<div class="board" id="lib"></div>
+<script src="icons.js"></script>
+<script>
+const I = n => `<svg class="i" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${(PH[n] || PH.x)[0]}</svg>`;
+const ALL = ['dalat','hoian','mykhe','miquang','hue','sontra','nhatrang','hanoi','banhkhot','palms','haidang','vungtau','honba','hatien','cham','danang','baisau'];
+const b = (t, a, c) => `<button type="button" class="${c}" data-a="${a}">${t}</button>`;
+const head = t => `<div class="hd"><h3>${t}</h3><button type="button" class="ib" aria-label="Đóng" data-a="shut">${I('x')}</button></div>`;
+const sheet = (h, c = '') => `<div class="dim" data-a="shut"></div><div class="sheet ${c}">${h}</div>`;
+const row = (ic, t, a) => `<button type="button" class="rw" data-a="${a}"><span class="ic">${I(ic)}</span>${t}</button>`;
+const cell = `<button type="button" class="cam" data-a="cam">${I('camera')}Chụp ảnh</button>`;
+const grid = list => `<div class="grid">${cell}${list.map((p, i) => `<button type="button" data-a="use:${p}" aria-label="Ảnh ${i + 1}" style="background-image:url(photos/${p}.jpg)"></button>`).join('')}</div>`;
+const sys = (ic, q, opts) => `<div class="dim"></div><div class="sys">${I(ic)}<p>${q}</p>${opts.map(([t, a]) => b(t, a, '')).join('')}</div>`;
+const V = {
+  home: () => '',
+  menu: p => sheet(head('Ảnh đại diện') + row('images', 'Chọn từ thư viện', 'lib') + row('camera', 'Chụp ảnh', 'cam') + (p ? row('user', 'Dùng hình mặc định', 'none') : '') + '<p class="nt">Mọi người đều thấy ảnh này, kể cả khi hồ sơ riêng tư.</p>'),
+  whyCam: () => sheet(head('Cho phép dùng máy ảnh') + '<p class="why">Travel Connect cần quyền máy ảnh để bạn chụp ảnh. App chỉ mở máy ảnh khi bạn bấm “Chụp ảnh”.</p>' + b('Tiếp tục', 'askCam', 'btn pri') + b('Để sau', 'open', 'btn txt')),
+  whyLib: () => sheet(head('Cho phép xem ảnh') + '<p class="why">Travel Connect cần quyền xem ảnh để hiện ảnh trong máy ngay tại đây. Chỉ ảnh bạn chọn mới được tải lên.</p>' + b('Tiếp tục', 'askLib', 'btn pri') + b('Chọn ảnh mà không cấp quyền', 'picker', 'btn txt')),
+  sysCam: () => sys('camera', 'Cho phép <b>Travel Connect</b> chụp ảnh và quay video?', [['Trong khi dùng ứng dụng', 'camOk'], ['Chỉ lần này', 'camOk'], ['Không cho phép', 'camNo']]),
+  sysLib: () => sys('images', 'Cho phép <b>Travel Connect</b> truy cập ảnh trên thiết bị này?', [['Cho phép truy cập có giới hạn', 'libSome'], ['Cho phép tất cả', 'libAll'], ['Không cho phép', 'picker']]),
+  grid: () => sheet(head('Chọn ảnh') + grid(ALL), 'tall'),
+  some: () => sheet(head('Chọn ảnh') + `<div class="some"><span>Bạn đang cho app xem 4 ảnh.</span>${b('Chọn thêm', 'sysMore', 'lnk')}</div>` + grid(ALL.slice(0, 4)), 'tall'),
+  load: () => sheet(head('Chọn ảnh') + `<div class="grid" role="status" aria-label="Đang tải ảnh trong máy">${cell}${'<span></span>'.repeat(11)}</div>`, 'tall'),
+  empty: () => sheet(head('Chọn ảnh') + `<div class="empty"><span class="ic">${I('images')}</span><b>Chưa có ảnh nào trong máy</b><p>Chụp một tấm để dùng làm ảnh đại diện.</p>${b('Chụp ảnh', 'cam', 'btn pri')}</div>`, 'tall'),
+  fail: () => sheet(head('Chọn ảnh') + `<div class="empty"><span class="ic">${I('warning-circle')}</span><b>Không đọc được ảnh trong máy</b><p>Thử lại, hoặc chọn bằng trình chọn ảnh của điện thoại.</p>${b('Thử lại', 'grid', 'btn pri')}${b('Mở trình chọn ảnh', 'picker', 'btn txt')}</div>`, 'tall'),
+  camera: () => `<div class="away">${I('camera')}Ứng dụng máy ảnh của điện thoại${b('Chụp và dùng ảnh này', 'use:hoian', '')}</div>`,
+  picker: () => `<div class="away lt">${I('images')}Trình chọn ảnh của Android<br>App chỉ nhận ảnh bạn chọn${b('Chọn một ảnh', 'use:mykhe', '')}</div>`
+};
+const phone = (v, { p = null, no = false, fs = 1 } = {}) => `<div class="ph" style="--fs:${fs}"><div class="bar" aria-hidden="true">09:30</div><div class="scr"><div class="tp"><b>Hoài An</b><span>@hoaian</span></div>
+<div class="id"><button type="button" class="me" data-a="open" aria-label="Đổi ảnh đại diện">${p ? `<i style="background-image:url(photos/${p}.jpg)"></i>` : I('user')}<u>${I('camera')}</u></button><p>Thích biển, cà phê và những con đường vắng.</p></div>
+${no ? `<div class="msg" role="alert">${I('warning-circle')}<span>Chưa có quyền dùng máy ảnh.</span>${b('Mở Cài đặt', 'set', 'lnk')}</div>` : ''}</div>${V[v](p)}</div>`;
+const fig = (t, d, v, o) => `<figure><figcaption><b>${t}</b>${d}</figcaption>${phone(v, o)}</figure>`;
+const $ = id => document.getElementById(id);
+$('live').innerHTML = `<figure><figcaption><b>Bấm thử</b>Chạm ảnh đại diện để bắt đầu.</figcaption><div id="me"></div><p><button type="button" id="again">Làm lại từ đầu, xoá quyền đã cho</button></p></figure>`;
+$('cam').innerHTML = fig('1. Giải thích', 'Chỉ hiện khi chưa có quyền.', 'whyCam') + fig('2. Android hỏi', 'Chữ và nút do Android đặt.', 'sysCam')
+  + fig('3. Từ chối', 'Câu báo nằm dưới ảnh. Chọn từ thư viện vẫn dùng được.', 'home', { no: true }) + fig('Từ chối, cỡ chữ 130%', 'Câu xuống dòng, nút không bị cắt.', 'home', { no: true, fs: 1.3 });
+$('lib').innerHTML = fig('1. Giải thích', 'Có đường chọn ảnh không cần cấp quyền.', 'whyLib') + fig('2. Android hỏi', 'Từ Android 14 có thêm mức chỉ cho xem vài ảnh.', 'sysLib')
+  + fig('3. Lưới ảnh', 'Ảnh mới nhất trước. Chạm một ảnh là dùng ngay.', 'grid') + fig('Chỉ cho xem vài ảnh', '“Chọn thêm” mở lại hộp của Android.', 'some')
+  + fig('Đang tải', 'Ô trống giữ chỗ, vẫn chụp được.', 'load') + fig('Máy chưa có ảnh', 'Lối ra là chụp ảnh.', 'empty') + fig('Không đọc được', 'Vẫn còn trình chọn ảnh của Android.', 'fail') + fig('Giải thích, cỡ chữ 130%', 'Tấm cao lên theo chữ.', 'whyLib', { fs: 1.3 });
+document.querySelectorAll('#cam button,#lib button').forEach(x => { x.tabIndex = -1; x.style.pointerEvents = 'none'; });
+/* Máy bấm thử */
+let s;
+const go = (v, no = false) => { $('me').innerHTML = phone(v, { p: s.p, no }); };
+const reset = () => { s = { p: null, cam: false, lib: '' }; go('home'); };
+const act = {
+  open: () => go('menu'), shut: () => go('home'), none: () => { s.p = null; go('home'); },
+  cam: () => go(s.cam ? 'camera' : 'whyCam'), askCam: () => go('sysCam'), camOk: () => { s.cam = true; go('camera'); }, camNo: () => go('home', true), set: () => { s.cam = true; go('home'); },
+  lib: () => go({ '': 'whyLib', all: 'grid', some: 'some', no: 'picker' }[s.lib]), askLib: () => go('sysLib'), sysMore: () => go('sysLib'),
+  libAll: () => { s.lib = 'all'; go('grid'); }, libSome: () => { s.lib = 'some'; go('some'); }, picker: () => go('picker'), grid: () => go('grid')
+};
+$('me').addEventListener('click', e => {
+  const t = e.target.closest('[data-a]'); if (!t) return;
+  const a = t.dataset.a;
+  if (a === 'picker' && t.closest('.sys') && !s.lib) s.lib = 'no';
+  if (a.startsWith('use:')) { s.p = a.slice(4); go('home'); } else act[a]();
+});
+$('again').addEventListener('click', reset);
+reset();
+</script>
+</body>
+</html>
