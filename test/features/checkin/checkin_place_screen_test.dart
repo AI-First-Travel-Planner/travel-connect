@@ -563,7 +563,49 @@ void main() {
     });
   });
 
+  testWidgets('gợi ý còn đang tải mà đã tìm ra nơi: bấm là sang bước 3 ngay', (tester) async {
+    final rig = _Rig()..repo.suggestGate = Completer();
+    rig.repo.found['mì'] = [checkinPlace('m', name: 'Mì Quảng')];
+    await rig.open(tester, settle: false);
+    await _type(tester, 'mì');
+    await _tap(tester, 'Mì Quảng');
+    expect(rig.picked, hasLength(1));
+  });
+
+  testWidgets('lượt tìm lại của chữ cũ còn treo: nơi của chữ mới bấm là sang bước 3 ngay', (tester) async {
+    final rig = _Rig();
+    rig.repo.found['mì'] = [checkinPlace('m', name: 'Mì Quảng')];
+    rig.repo.found['bún'] = [checkinPlace('b', name: 'Bún chả cá', distanceMeters: 90)];
+    await rig.open(tester, allowed: true, arrange: (l) => l.currentGate = Completer(), settle: false);
+    await _type(tester, 'mì');
+    rig.repo.searchGates['mì'] = Completer();
+    rig.location.currentGate!.complete();
+    await tester.pump();
+    await _type(tester, 'bún');
+    await _tap(tester, 'Bún chả cá');
+    expect((rig.picked.single.place.distanceMeters, rig.picked.single.location), (90, _here));
+  });
+
   group('app hiện lại', () {
+    testWidgets('bấm ngay lúc app hiện lại, nơi rời Gần bạn: vẫn sang bước 3, không mang khoảng cách cũ', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, allowed: true);
+      rig.now = rig.now.add(const Duration(minutes: 3));
+      const there = GeoPoint(16.08, 108.23);
+      rig.location
+        ..point = there
+        ..checkGate = Completer();
+      rig.repo.suggestions = (_) => CheckinSuggestions(today: [checkinPlace('t1')], nearby: const []);
+      await _resume(tester);
+      await tester.tap(find.text('Mì Quảng Bà Mua'));
+      await tester.pump();
+      expect(rig.picked, isEmpty);
+      rig.location.checkGate!.complete();
+      await tester.pumpAndSettle();
+      final picked = rig.picked.single;
+      expect((picked.place.id, picked.place.distanceMeters, picked.location), ('n1', null, there));
+    });
+
     testWidgets('toạ độ đọc đã quá 2 phút thì đọc lại êm; chưa tới thì thôi', (tester) async {
       final rig = _Rig();
       await rig.open(tester, allowed: true);

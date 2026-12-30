@@ -89,8 +89,9 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
   int _search = 0;
   int _pick = 0;
 
-  /// Có giá trị khi còn đang đọc vị trí hoặc tải lại theo vị trí mới.
+  /// Có giá trị khi còn đang đọc vị trí ([_isLocating]) hoặc tải lại danh sách theo vị trí mới.
   Completer<void>? _reading;
+  bool _isLocating = false;
   late DateTime _readAt;
 
   /// Mức vị trí mà gợi ý đang theo; `null` khi chưa đọc lần nào.
@@ -110,7 +111,7 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
     _pick++;
     _level = null;
     _requesting = false;
-    _reading = Completer<void>();
+    _startReading();
     Future.microtask(() {
       if (ref.mounted) unawaited(_syncLocation());
     });
@@ -121,7 +122,21 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
   void appResumed() {
     // Hộp quyền bị huỷ giữa chừng thì plugin không trả lời lời xin đang chờ.
     _requesting = false;
+    // Đánh dấu ngay, để nơi bấm trong lúc còn hỏi quyền cũng đợi toạ độ mới.
+    if (_level != null && _level != CheckinLocationStatus.off && _isOutdated) _startReading();
     unawaited(_syncLocation());
+  }
+
+  bool get _isOutdated => _now().difference(_readAt) >= _locationMaxAge;
+
+  void _startReading() {
+    _isLocating = true;
+    _reading ??= Completer<void>();
+  }
+
+  void _finishReading() {
+    _reading?.complete();
+    _reading = null;
   }
 
   /// Mở hộp quyền của Android. Trả lý do chưa dùng được vị trí, `null` khi không có gì để báo.
@@ -151,7 +166,7 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
   }
 
   /// Nơi vừa bấm, kèm khoảng cách và toạ độ mới nhất: còn đang đọc vị trí thì đợi, kẻo bài mất phần xác thực vị trí.
-  /// `null` khi trong lúc đợi người dùng đã bấm nơi khác hoặc sửa chữ, hay nơi đó không còn trong danh sách.
+  /// `null` khi trong lúc đợi người dùng đã bấm nơi khác hoặc sửa chữ.
   Future<({CheckinPlace place, GeoPoint? location})?> pick(CheckinPlace place) async {
     final pick = ++_pick;
     var picked = place;
@@ -164,9 +179,17 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
         null => [...?state.suggestions.value?.today, ...?state.suggestions.value?.nearby],
         final results => results.value ?? const <CheckinPlace>[],
       };
-      final index = places.indexWhere((candidate) => candidate.id == place.id);
-      if (index < 0) return null;
-      picked = places[index];
+      picked = places.firstWhere(
+        (candidate) => candidate.id == place.id,
+        // Nơi rời danh sách theo vị trí mới: khoảng cách cũ không còn đúng.
+        orElse: () => CheckinPlace(
+          id: place.id,
+          name: place.name,
+          type: place.type,
+          destinationName: place.destinationName,
+          address: place.address,
+        ),
+      );
     }
     return (place: picked, location: state.location);
   }
@@ -184,6 +207,8 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
     _debounce?.cancel();
     _search++;
     _pick++;
+    // Đã có toạ độ thì lượt tìm sắp tới tự dùng, không cần đợi lượt tải của chữ cũ.
+    if (!_isLocating) _finishReading();
     final canSearch = query.length >= _minQueryLength;
     state = CheckinPlacesState(
       query: query,
@@ -209,7 +234,7 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
     if (level != _level || force) {
       _level = level;
       unawaited(_readLocation(level));
-    } else if (level != CheckinLocationStatus.off && _now().difference(_readAt) >= _locationMaxAge) {
+    } else if (level != CheckinLocationStatus.off && _isOutdated) {
       unawaited(_readLocation(level, quiet: true));
     }
     return access;
@@ -218,7 +243,7 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
   /// Đọc vị trí rồi tải lại theo vị trí mới. [quiet]: giữ những gì đang hiện trong lúc đọc.
   Future<void> _readLocation(CheckinLocationStatus level, {bool quiet = false}) async {
     final read = ++_read;
-    final reading = _reading ??= Completer<void>();
+    _startReading();
     final before = state.location;
     final isOff = level == CheckinLocationStatus.off;
     _readAt = _now();
@@ -232,6 +257,7 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
     }
     final point = isOff ? null : await _location.current(precision: LocationPrecision.high);
     if (!ref.mounted || read != _read) return;
+    _isLocating = false;
     state = state._with(
       locationStatus: point == null && !isOff ? CheckinLocationStatus.unreadable : level,
       location: () => point,
@@ -242,10 +268,9 @@ class CheckinPlacesController extends Notifier<CheckinPlacesState> {
         ? _runSearch(quiet: true)
         : null;
     final loading = _loadSuggestions(quiet: quiet);
-    await (state.results == null ? loading : searching);
-    if (!ref.mounted || read != _read) return;
-    _reading = null;
-    reading.complete();
+    // Chỉ đợi danh sách đang hiện, và chỉ khi khoảng cách trong đó đã cũ.
+    if (hasMoved) await (state.results == null ? loading : searching);
+    if (ref.mounted && read == _read) _finishReading();
   }
 
   /// [quiet]: giữ danh sách đang hiện trong lúc tải lại, và cả khi tải lại bị lỗi.
