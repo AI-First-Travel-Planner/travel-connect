@@ -1,10 +1,10 @@
 # Feature List — AI Travel Planner theo bộ prototype RD
 
-> Schema: FL-1.0 · Version: v1.7 · Ngày: 23/12/2026
+> Schema: FL-1.0 · Version: v1.8 · Ngày: 30/12/2026
 > Nguồn: prototype `spikes/design/` (41 màn, 365 khung) · trang quản trị `spikes/design/admin.html` (10 màn AD) · [DANH-MUC.md](../../spikes/design/DANH-MUC.md) · [TINH-NANG.md](../../spikes/design/TINH-NANG.md)
-> PRD nguồn: [PRD.md](PRD.md) v0.8. Khi FL, userflow và PRD vênh nhau thì theo PRD (ghi nhận 17/12/2026, journal 2026-12-17-doi-scope-lay-rd-spec-lam-nen). Thứ tự viết: FL → userflow → PRD → API contract. Mã tính năng `F-NN` đặt ở file này, PRD dùng lại đúng mã.
+> PRD nguồn: [PRD.md](PRD.md) v0.10. Khi FL, userflow và PRD vênh nhau thì theo PRD (ghi nhận 17/12/2026, journal 2026-12-17-doi-scope-lay-rd-spec-lam-nen). Thứ tự viết: FL → userflow → PRD → API contract. Mã tính năng `F-NN` đặt ở file này, PRD dùng lại đúng mã.
 > Quyết định nền: [journal 2026-12-15-fl-prd-api-rd.md](../progress/journal/2026-12-15-fl-prd-api-rd.md)
-> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27). · v1.4: theo câu hỏi mở của PRD, F-11 bỏ chọn ngôn ngữ (chỉ tiếng Việt), F-10 bỏ vị trí nền, F-01 đăng ký dùng câu chung; RD-71, RD-39b, RD-47d chờ sửa (journal mục 34–36). · v1.5: F-79 sang Won't (không có trang web công khai, journal mục 43); F-36 thêm chấm điểm tour của người dùng, chờ vẽ màn (journal mục 40). · v1.6 (17/12/2026, đồng bộ theo PRD v0.8): F-48 link chưa cài app mở trang web chờ của Backend, không App Links; ghi chấm điểm tour vào dòng F-36 (Cần CR) và coverage F-36 thành Thiếu một phần; sửa bảng Đếm (Could 24, Won't 2); F-78 vào sitemap. · v1.7 (23/12/2026, Sang chốt, PRD v0.9): F-39, F-84 sang Won't, bỏ hạn mức AI theo ngày cho lên lịch, trợ lý, quét hoá đơn; bỏ SCR-EU-S05, SCR-AD-08 và các khung hết lượt 01u, 62f, 28k, 54h; F-19 không còn trả lượt; sửa bảng Đếm (Must 29, Should 33, Won't 4). · 24/12 (Sang chốt): F-19 bỏ huỷ lượt lên lịch.
+> Change log: v1.0 khởi tạo, viết mới từ prototype RD, không đối chiếu FL cũ ở travel-spec. · v1.1 (Sang duyệt 15/12): F-14 sang Won't; link chia sẻ bắt buộc cài app; vẽ khung thiếu và workspace AD trước userflow. · v1.2: cập nhật Coverage Matrix sau khi vẽ khung thiếu và 10 màn AD (Sang duyệt từng màn, journal mục 16–24). · v1.3: vẽ nốt khung thiếu: RD-61 khung 61f, 61g (F-19), dòng thông tin máy ở 39n (F-15), gỡ 39m (F-14); phủ Đủ 85, Thiếu một phần 0 (journal mục 25–27). · v1.4: theo câu hỏi mở của PRD, F-11 bỏ chọn ngôn ngữ (chỉ tiếng Việt), F-10 bỏ vị trí nền, F-01 đăng ký dùng câu chung; RD-71, RD-39b, RD-47d chờ sửa (journal mục 34–36). · v1.5: F-79 sang Won't (không có trang web công khai, journal mục 43); F-36 thêm chấm điểm tour của người dùng, chờ vẽ màn (journal mục 40). · v1.6 (17/12/2026, đồng bộ theo PRD v0.8): F-48 link chưa cài app mở trang web chờ của Backend, không App Links; ghi chấm điểm tour vào dòng F-36 (Cần CR) và coverage F-36 thành Thiếu một phần; sửa bảng Đếm (Could 24, Won't 2); F-78 vào sitemap. · v1.7 (23/12/2026, Sang chốt, PRD v0.9): F-39, F-84 sang Won't, bỏ hạn mức AI theo ngày cho lên lịch, trợ lý, quét hoá đơn; bỏ SCR-EU-S05, SCR-AD-08 và các khung hết lượt 01u, 62f, 28k, 54h; F-19 không còn trả lượt; sửa bảng Đếm (Must 29, Should 33, Won't 4). · 24/12 (Sang chốt): F-19 bỏ huỷ lượt lên lịch. · v1.8 (30/12/2026, Sang chốt): thêm F-91 tài khoản số điện thoại, F-92 email liên hệ; sửa bảng Đếm (Should 35, cộng 92).
 
 ## Config digest
 
@@ -117,10 +117,10 @@ Quy ước mã: `SCR-EU-NN` dùng đúng số của màn RD (`SCR-EU-63` = RD-63
 |---|---|---|---|---|---|
 | SCR-EU-S01 | Màn khởi động | page | — | `[HỆ THỐNG]` `[ĐỀ XUẤT]` (prototype chưa vẽ) | — |
 | SCR-EU-70 | Hướng dẫn lần đầu | page | 70, 70b, 70c, 70d | `[HỆ THỐNG]` | F-06 |
-| SCR-EU-71 | Đăng ký, đăng nhập | page | 71, 71b–71h | `[HỆ THỐNG]` | F-01, F-02, F-05 |
-| SCR-EU-72 | Xác minh email, đặt lại mật khẩu | page | 72, 72d, 72e, 72f, 72g | `[HỆ THỐNG]` | F-03, F-04 |
+| SCR-EU-71 | Đăng ký, đăng nhập | page | 71, 71b–71j | `[HỆ THỐNG]` | F-01, F-02, F-05, F-91 |
+| SCR-EU-72 | Xác minh email, đặt lại mật khẩu | page | 72, 72d, 72e, 72f, 72g, 72j | `[HỆ THỐNG]` | F-03, F-04, F-91 |
 | SCR-EU-73 | Hồ sơ du lịch | page | 73, 73b–73g | `[HỆ THỐNG]` | F-07 |
-| SCR-EU-39 | Cài đặt | page | 39, 39b–39l, 39n–39p | `[HỆ THỐNG]` | F-09, F-11, F-12, F-13, F-15, F-78 |
+| SCR-EU-39 | Cài đặt | page | 39, 39b–39l, 39n–39p | `[HỆ THỐNG]` | F-09, F-11, F-12, F-13, F-15, F-78, F-91, F-92 |
 | SCR-EU-47 | Quyền riêng tư | page | 47, 47b–47h | `[HỆ THỐNG]` | F-10, F-38, F-71 |
 | SCR-EU-74 | Xoá tài khoản | page | 74, 74b, 74c, 74d | `[HỆ THỐNG]` | F-08 |
 | SCR-EU-05 | Thông báo | page | 05, 05b–05h | `[HỆ THỐNG]` | F-76, F-77, F-53, F-45 |
@@ -176,6 +176,8 @@ Cột "Hợp đồng": `SOW` = có trong SOW hoặc BRD · `Cần CR` = vượt 
 | F-13 | Dùng khi mất mạng: tải trước chuyến, hàng đợi thay đổi, gửi khi có mạng, chọn bản khi xung đột | EU-39: 39f–39k | Should | SOW |
 | F-14 | Nhập mã giới thiệu — bỏ, chưa có luật thưởng (Sang chốt 15/12) | EU-39: 39m (đã gỡ khỏi prototype) | Won't | — |
 | F-15 | Góp ý và báo lỗi | EU-39: 39n · AD-09 | Should | SOW |
+| F-91 | Đăng ký, đăng nhập, đặt lại mật khẩu bằng số điện thoại Việt Nam. Mã SMS chỉ gửi lúc đăng ký và quên mật khẩu | EU-71: 71b, 71d, 71j · EU-72: 72e, 72j · EU-39 | Should | Cần CR |
+| F-92 | Email liên hệ cho tài khoản số điện thoại: thêm, đổi, gỡ, xác minh | EU-39 | Should | Cần CR |
 
 ### B. Lên lịch bằng AI
 
@@ -378,18 +380,20 @@ Trạng thái: **Đủ** = prototype có khung cho mọi phần · **Thiếu m�
 | F-88 | Must | — | N/A | Non-UI, dữ liệu nền |
 | F-89 | Should | — | N/A | Non-UI, hạ tầng |
 | F-90 | Should | — | N/A | Non-UI, chạy nền |
+| F-91 | Should | EU-71, EU-72, EU-39 | Thiếu một phần | Chưa vẽ 71j, 72j; design page đã mô tả, dùng lại khung sẵn có |
+| F-92 | Should | EU-39 | Thiếu | Chưa vẽ mục email liên hệ |
 
 ### Đếm
 
 | Ưu tiên | Số mã | Có phần `Cần CR` |
 |---|---|---|
 | Must | 29 | 2 (F-80, F-81) |
-| Should | 33 | 7 |
+| Should | 35 | 9 |
 | Could | 24 | 20 |
 | Won't | 4 | 0 |
-| **Cộng** | **90** | **29** |
+| **Cộng** | **92** | **31** |
 
-Trạng thái phủ: Đủ 78 · Thiếu một phần 4 (F-01, F-10, F-11, F-36) · Thiếu 0 · N/A 8. 90 mã ở mục 3 đều có dòng ở mục 4.
+Trạng thái phủ: Đủ 78 · Thiếu một phần 5 (F-01, F-10, F-11, F-36, F-91) · Thiếu 1 (F-92) · N/A 8. 92 mã ở mục 3 đều có dòng ở mục 4.
 
 ## 5. Việc cần làm trước tầng sau
 

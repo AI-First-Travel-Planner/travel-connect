@@ -1,13 +1,13 @@
 # Checklist tính năng — afp-app
 
 > Lập ngày 27/12/2026 trên nhánh `app/feat/task-109`, đối chiếu `origin/main` (`d82a863`).
-> Nguồn danh sách: `docs/rd-spec/FEATURE-LIST.md` (FL v1.6, mã F-01 đến F-90). Nguồn trạng thái: commit `feat(TASK-…)` trên `main`, `docs/progress/BLOCKERS.md`, các phiếu ở `specs/afp-app/docs/specs/tasks/`, code trong `lib/`.
+> Nguồn danh sách: `docs/rd-spec/FEATURE-LIST.md` (FL v1.8, mã F-01 đến F-92). Nguồn trạng thái: commit `feat(TASK-…)` trên `main`, `docs/progress/BLOCKERS.md`, các phiếu ở `specs/afp-app/docs/specs/tasks/`, code trong `lib/`.
 > Cách đọc: `[x]` = phần cốt lõi đã vào `main` (còn thiếu gì thì ghi cuối dòng). `[ ]` = chưa xong hoặc mới xong một phần (ghi rõ phần đã có).
 > Phiếu đóng, viết mới hay đổi tình trạng thì sửa dòng tương ứng trong cùng PR, theo rule 13. Cập nhật gần nhất: 30/12/2026, `main` `e71dc255`.
 
 ## Tóm tắt
 
-Đếm trên 76 mã thuộc app (90 mã trừ 4 mã Won't, 6 mã Admin và 4 mã Backend hoặc hạ tầng, xem hai mục cuối): xem dòng "Tổng" ở cuối file.
+Đếm trên 78 mã thuộc app (92 mã trừ 4 mã Won't, 6 mã Admin và 4 mã Backend hoặc hạ tầng, xem hai mục cuối): xem dòng "Tổng" ở cuối file.
 
 ---
 
@@ -27,6 +27,8 @@
 - [x] **F-12** Chọn loại thông báo · Should · TASK-102 · staging chưa có đủ công tắc (B-19) · quyền máy ở RD-39 (AC-TK-12.2, 12.3): TASK-155 đã viết phiếu, sau TASK-153
 - [ ] **F-13** Dùng khi mất mạng: tải trước, hàng đợi, chọn bản khi xung đột · Should · Chờ ADR-AP (kho lưu cục bộ)
 - [ ] **F-15** Góp ý và báo lỗi · Should · Chờ staging (B-19)
+- [ ] **F-91** Đăng ký, đăng nhập, đặt lại mật khẩu bằng số điện thoại · Should · TASK-173, 174 đã viết phiếu, chưa code · thử máy thật chờ B-38
+- [ ] **F-92** Email liên hệ cho tài khoản số điện thoại · Should · Chưa có phiếu (số dự kiến TASK-175), chờ B-39
 
 ## 2. Lên lịch bằng AI (FL-16 đến FL-23)
 
@@ -183,19 +185,19 @@
 | Màn | Tên | Code | API | Ghi chú |
 |---|---|---|---|---|
 | RD-70 | Hướng dẫn lần đầu | [x] | Không cần | Cờ đã xem lưu trên máy |
-| RD-71 | Đăng ký, đăng nhập | [x] | Đủ | Firebase + backend, Google, khoá 15 phút (TASK-011) |
-| RD-72 | Xác minh email, đặt lại mật khẩu | [x] | Đủ | TASK-012, 018 |
+| RD-71 | Đăng ký, đăng nhập | [x] | Một phần | Firebase + backend, Google, khoá 15 phút (TASK-011); số điện thoại TASK-173 (đã viết phiếu) |
+| RD-72 | Xác minh email, đặt lại mật khẩu | [x] | Một phần | TASK-012, 018; đặt lại bằng số TASK-174 (đã viết phiếu) |
 | RD-36 | Trang cá nhân | [x] | Một phần | Thẻ Chuyến đi, Tất cả và bản đồ đã tới còn đọc danh sách trong bộ nhớ nên luôn rỗng, nối ở TASK-172 (đã viết phiếu); thẻ Check-in chờ RD-50 (B-32). TASK-016; công tắc Hồ sơ công khai TASK-167; ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (chưa thử staging, B-22) |
 | RD-73 | Hồ sơ du lịch | [x] | Đủ | TASK-014 |
 | RD-05 | Thông báo | [x] | Một phần | Danh sách, đọc một, đọc hết nối staging (TASK-149), số chưa đọc ở chuông (TASK-150); Lời mời, Yêu cầu chưa có contract (B-19) |
-| RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; góp ý, ghi nhớ La Cà, tải chuyến offline chưa (B-19) |
+| RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; góp ý, ghi nhớ La Cà, tải chuyến offline chưa (B-19); số điện thoại TASK-174, email liên hệ chờ B-39 |
 | RD-47 | Quyền riêng tư | [x] | Một phần | Người đã chặn, loại thông báo, chính sách nối; quyền vị trí thật, gỡ công tắc báo trễ nền (TASK-160); công tắc báo cáo lỗi chưa |
 | RD-74 | Xoá tài khoản | [x] | Đủ | `DELETE /account/me` qua `AuthRepository` |
 
 ### Tổng 41 màn
 
 - **Đã code: 31 màn** · **Chưa code: 10 màn** (RD-28, 19, 66, 13, 54, 15, 25, 50, 03, 42).
-- Trong 31 màn đã code: **Đủ 9** (RD-31, 61, 62, 64, 06, 71, 72, 73, 74) · **Một phần 19** (RD-01, 63, 65, 11, 57, 58, 18, 56, 60, 02, 04, 09, 10, 08, 39, 47, 14, 05, 36) · **Mẫu hoặc chưa có API 1** (RD-22) · **Không cần API 2** (RD-16, 70).
+- Trong 31 màn đã code: **Đủ 7** (RD-31, 61, 62, 64, 06, 73, 74) · **Một phần 21** (RD-01, 63, 65, 11, 57, 58, 18, 56, 60, 02, 04, 09, 10, 08, 39, 47, 14, 05, 36, 71, 72) · **Mẫu hoặc chưa có API 1** (RD-22) · **Không cần API 2** (RD-16, 70).
 - Chưa nối được vì backend thiếu: xem BLOCKERS B-08, B-13, B-14, B-18, B-19, B-20.
 
 ## Đang làm
@@ -204,4 +206,4 @@ Xem trang "Phiếu và bug" của dashboard (`node scripts/dashboard/build.mjs -
 
 ## Tổng
 
-**26 / 76 mã F đã xong** (34%). Chưa xong 50 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.
+**26 / 78 mã F đã xong** (33%). Chưa xong 52 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.

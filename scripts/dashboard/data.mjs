@@ -37,12 +37,12 @@ export const SCREENS = [
   ["Khám phá, cộng đồng","RD-03","Cộng đồng, trò chuyện","F-72, 73","mock","Một phần","Danh sách, tìm, nhắn tin mới trên dữ liệu mẫu ở dev, staging (TASK-135); prod giữ màn chờ. Màn cuộc trò chuyện, nhóm: 136, 137. Nối thật chờ B-27"],
   ["Khám phá, cộng đồng","RD-42","Đóng góp địa điểm","F-74","no","Chưa","UI trên dữ liệu mẫu (kế hoạch 27/12); gửi thật chờ B-19"],
   ["Tài khoản","RD-70","Hướng dẫn lần đầu","F-06","na","—","—"],
-  ["Tài khoản","RD-71","Đăng ký, đăng nhập","F-01, 02, 05","ok","Có","Số điện thoại: chờ Sang quyết"],
-  ["Tài khoản","RD-72","Xác minh email, mật khẩu","F-03, 04","ok","Có","—"],
+  ["Tài khoản","RD-71","Đăng ký, đăng nhập","F-01, 02, 05, 91","part","Có","Email, Google đã nối; số điện thoại TASK-173 (đã viết phiếu)"],
+  ["Tài khoản","RD-72","Xác minh email, mật khẩu","F-03, 04, 91","part","Có","Email đã nối; đặt lại mật khẩu bằng số TASK-174 (đã viết phiếu)"],
   ["Tài khoản","RD-36","Trang cá nhân","F-68, 69, 59, 56","ok","Một phần","Ảnh đại diện đã nối (TASK-169 → 171), chưa thử staging (B-22); công tắc Hồ sơ công khai đã nối (TASK-167); Đã lưu: Địa điểm, Lịch trình đã nối (TASK-148), Bài viết, Sự kiện giữ thẻ trống; thẻ Chuyến đi, Tất cả và bản đồ đã tới chưa nối nên luôn rỗng (TASK-172); thẻ Check-in chờ RD-50 (B-32)"],
   ["Tài khoản","RD-73","Hồ sơ du lịch","F-07","ok","Có","—"],
   ["Tài khoản","RD-05","Thông báo","F-76, 77","part","Có","Hộp thông báo, số chưa đọc ở chuông đã nối (TASK-149, 150); thông báo đẩy: đăng ký máy, chạm mở RD-05 xong mã (TASK-153, 154, chưa thử máy thật), banner TASK-152; Lời mời, Yêu cầu chờ B-19"],
-  ["Tài khoản","RD-39","Cài đặt","F-09, 11, 12, 13, 15","part","Một phần","Góp ý chờ B-19"],
+  ["Tài khoản","RD-39","Cài đặt","F-09, 11, 12, 13, 15, 91, 92","part","Một phần","Góp ý chờ B-19; số điện thoại TASK-174 (đã viết phiếu); email liên hệ chờ B-39"],
   ["Tài khoản","RD-47","Quyền riêng tư","F-10, 71","part","Một phần","Quyền vị trí thật, gỡ công tắc báo trễ nền xong (TASK-160); công tắc báo cáo lỗi chờ Crashlytics"],
   ["Tài khoản","RD-74","Xoá tài khoản","F-08","ok","Có","—"]
 ];
@@ -59,12 +59,12 @@ export const ROUTE_USE = {
   "POST account/sign-out": "RD-39",
   "GET account/me/travel-profile": "RD-73",
   "PUT account/me/travel-profile": "RD-73",
-  "PUT account/me/contact-email": "Chưa có trong FL",
-  "DELETE account/me/contact-email": "Chưa có trong FL",
-  "POST account/me/contact-email/verification": "Chưa có trong FL",
-  "POST account/phone-registrations": "Số điện thoại, chưa có trong FL",
-  "POST account/sessions": "Số điện thoại, chưa có trong FL",
-  "POST account/phone-password-resets": "Số điện thoại, chưa có trong FL",
+  "PUT account/me/contact-email": "RD-39 · F-92",
+  "DELETE account/me/contact-email": "RD-39 · F-92",
+  "POST account/me/contact-email/verification": "RD-39 · F-92",
+  "POST account/phone-registrations": "RD-71 · TASK-173",
+  "POST account/sessions": "RD-71 · TASK-173",
+  "POST account/phone-password-resets": "RD-72 · TASK-174",
   "GET trip/destinations": "RD-31",
   "GET trip/trips": "RD-11, 01, 60",
   "POST trip/trips": "RD-31",
@@ -170,7 +170,9 @@ export const JOBS = [
   {"id":"J33","lane":"write","rank":24,"t":"Nơi chưa xếp giờ, nơi tự thêm theo contract v0.20","rd":"RD-18, 62, 63","f":"F-27, 30","task":"","tst":"Chưa có phiếu","size":"L","rt":["POST itinerary/trips/{tripId}/itinerary/activities","DELETE itinerary/trips/{tripId}/itinerary/unscheduled-suggestions/{suggestionId}"],"d":"CASC-E-044: cất nơi chưa có giờ, xoá gợi ý, cảnh báo khi chọn phương án cũ, không mở trang chi tiết cho nơi tự thêm."},
   {"id":"J34","lane":"write","rank":29,"t":"Ảnh điểm đến từ máy chủ","rd":"RD-31, 61, 62, 63","f":"F-17","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET trip/destinations"],"d":"CASC-E-046 (trip-api v0.5): photos, coverPhoto. Phải hiện tác giả, giấy phép; photos rỗng thì giữ ảnh đóng gói. Staging có field từ 30/12, chưa kiểm dữ liệu."},
   {"id":"J35","lane":"write","rank":30,"t":"Số phút từng chặng khi so thứ tự điểm đến","rd":"RD-31","f":"F-18","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET routing/destination-order"],"d":"CASC-E-045 (route-api v0.3): inputLegs, suggestedLegs; chặng thiếu dữ liệu là null, không hiện 0."},
-  {"id":"J16","lane":"build","t":"Email liên hệ, số điện thoại","rd":"RD-71, 39","f":"","task":"","tst":"Chờ Sang quyết","rt":["PUT account/me/contact-email","DELETE account/me/contact-email","POST account/me/contact-email/verification","POST account/phone-registrations","POST account/sessions","POST account/phone-password-resets"],"d":"FEATURE-LIST chưa có mã F cho số điện thoại."}
+  {"id":"J16","lane":"ready","rank":19,"t":"Đăng ký, đăng nhập bằng số điện thoại","rd":"RD-71","f":"F-91","task":"TASK-173","tst":"Đã viết phiếu","size":"L","rt":["POST account/phone-registrations","POST account/sessions"],"d":"Sang chốt 30/12, chain CH-173-so-dien-thoai, làm lần lượt. Code không chờ gì; thử trên máy thật chờ bật SMS ở Firebase (B-38)."},
+  {"id":"J39","lane":"ready","rank":20,"t":"Quên mật khẩu bằng số, số điện thoại ở Cài đặt","rd":"RD-72, 39","f":"F-91","task":"TASK-174","tst":"Đã viết phiếu","size":"L","rt":["POST account/phone-password-resets"],"d":"Sau TASK-173. Phải xong trước khi đưa đăng nhập bằng số lên production."},
+  {"id":"J40","lane":"write","rank":21,"t":"Email liên hệ cho tài khoản số điện thoại","rd":"RD-39","f":"F-92","task":"","tst":"Chưa có phiếu","size":"L","rt":["PUT account/me/contact-email","DELETE account/me/contact-email","POST account/me/contact-email/verification"],"d":"Số dự kiến TASK-175. Phải thử trước trên staging xem đổi email có làm mất phiên không (B-39)."}
 ];
 
 /** k: route · field · domain. b: mã BLOCKERS, iss: issue travel-backend. */
@@ -203,7 +205,6 @@ export const WAIT = [
 ];
 
 export const QUESTIONS = [
-  "Có làm đăng nhập bằng số điện thoại và email liên hệ không? Staging đã có 6 route, FEATURE-LIST chưa có mã F.",
   "B-21: bình luận đã mở ở cả 3 bản (TASK-110). Trước khi đưa lên Google Play: sửa community-api §1.3 bằng CR, hay ký contract quản trị?",
   "Mở chuyến bằng link chia sẻ trong app (GET community/shared-trips/by-link/{linkToken}): chưa phiếu nào nhận. Có làm không, và lối vào ở đâu khi app không dùng App Links?"
 ];
