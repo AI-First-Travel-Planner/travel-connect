@@ -70,8 +70,10 @@ import '../mock/fixture_loader.dart';
 import '../network/api_client.dart';
 import '../network/api_interceptors.dart';
 import '../security/secure_key_value_store.dart';
+import '../push/local_banner_client.dart';
 import '../shared/push_device/data/push_device_api.dart';
 import '../shared/push_device/data/remote_push_device_repository.dart';
+import '../shared/push_device/state/push_banner_controller.dart';
 import '../shared/push_device/state/push_registration_controller.dart';
 import '../shared/community/data/comment_api.dart';
 import '../shared/community/data/feed_api.dart';
@@ -133,6 +135,7 @@ final apiClientProvider = Provider<ApiClient>(
 /// Đăng ký máy nhận đẩy ở mọi bản (TASK-153, notification-api v0.1 §2.5, ADR-E12).
 final _pushOverrides = <Override>[
   pushClientProvider.overrideWith((ref) => FirebasePushClient()),
+  localBannerClientProvider.overrideWith((ref) => AndroidLocalBannerClient()),
   secureKeyValueStoreProvider.overrideWithValue(const DeviceSecureKeyValueStore()),
   pushDeviceRepositoryProvider.overrideWith(
     (ref) => RemotePushDeviceRepository(api: PushDeviceApi(ref.watch(apiClientProvider))),

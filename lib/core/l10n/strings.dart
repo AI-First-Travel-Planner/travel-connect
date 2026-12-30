@@ -585,6 +585,8 @@ abstract final class L10n {
   static const settingsPushTripSub = 'Khi AI lên xong lịch trình';
   static const settingsPushFollow = 'Người theo dõi và bài mới';
   static const settingsPushFollowSub = 'Người theo dõi mới, lượt thích, bình luận';
+  /// Tên kênh thông báo, hiện trong Cài đặt Android của app (TASK-152).
+  static const pushChannelName = 'Thông báo chung';
   static const settingsPushNote = 'Loại đã tắt vẫn có trong mục Thông báo của ứng dụng.';
   static const settingsSupport = 'Hỗ trợ và quyền riêng tư';
   static const settingsReplayGuide = 'Xem lại hướng dẫn';

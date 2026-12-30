@@ -18,6 +18,7 @@
 | `shared_preferences` | `<ghim khi scaffold>` | Cờ không nhạy cảm | `<xác nhận khi ghim>` | Sang · 26/10/2026 |
 | `flutter_secure_storage` | `11.2.0` (ghim 29/12/2026, kéo theo `_darwin` 0.4.3, `_linux` 3.0.3, `_platform_interface` 2.1.1, `_web` 2.1.1, `_windows` 4.2.2) | Dữ liệu nhạy cảm ở Keystore (NFR-ATP-03): `deviceId` của thông báo đẩy (TASK-153), chỉ import ở `lib/core/security/secure_key_value_store.dart`. Bảo trì: juliansteenbakker, phát hành đều | BSD-3-Clause (LICENSE trong pub cache, đọc 29/12/2026) | Sang · 26/10/2026 và 28/12/2026 (TASK-153) |
 | `firebase_messaging` | `17.2.0` (ghim 29/12/2026, kéo theo `_platform_interface` 4.12.1, `_web` 4.4.0) | Thông báo đẩy FCM (ADR-E12, ADR-AP-02, TASK-153), chỉ import ở `lib/core/firebase/firebase_push_client.dart`. Bảo trì: nhóm FlutterFire, phát hành đều | BSD-3-Clause (LICENSE trong pub cache, đọc 29/12/2026) | Sang · 28/12/2026 (`00-authority` §C) |
+| `flutter_local_notifications` | `22.3.3` (ghim 30/12/2026, kéo theo `_platform_interface` 12.2.0, `_linux` 8.0.2, `_web` 1.0.0, `_windows` 3.1.1, `timezone` 0.11.2) | Hiện thông báo đẩy lúc app đang mở (CR-017, ADR-AP-02, TASK-152), chỉ import ở `lib/core/push/local_banner_client.dart`. Cần `desugar_jdk_libs` 2.1.4. Không lên 23.x: đòi `compileSdk` 37 và Android Gradle Plugin 9.1.1. Bảo trì: MaikuB, phát hành đều (23.2.0 ngày 15/12/2026) | BSD-3-Clause (LICENSE trong gói, đọc 30/12/2026) | Sang · 28/12/2026 và 30/12/2026 (`00-authority` §C) |
 | `google_sign_in`, `firebase_auth` | `google_sign_in` `7.2.0` · `firebase_auth` `7.2.0` (ghim 20/12/2026) | Đăng nhập Google, custom token (ADR-E06 `Proposed`). Bảo trì: `firebase_auth` do nhóm FlutterFire, `google_sign_in` do nhóm Flutter, phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 26/10/2026 (ADR-E01) |
 | `firebase_core` | `5.3.0` (ghim 20/12/2026) | Khởi tạo Firebase, bắt buộc cho `firebase_auth` và `firebase_crashlytics`. Bảo trì: nhóm FlutterFire, phát hành đều | BSD-3-Clause (LICENSE trong pub cache) | Sang · 20/12/2026 (`00-authority` §C) |
 | Plugin Gradle `com.google.gms.google-services` | `4.6.0` (ghim 20/12/2026, `android/settings.gradle.kts`) | Nạp `google-services.json` cho `firebase_auth`, `firebase_crashlytics`; chỉ áp khi file có mặt. Bảo trì: Google, bản 4.6.0 phát hành 11/11/2026 | Apache-2.0 (POM trên Google Maven) | Sang · 20/12/2026 (`00-authority` §C) |
@@ -48,7 +49,7 @@
 
 | Hạng mục | Mã F · FR | Vì sao | Trạng thái |
 |---|---|---|---|
-| Thông báo đẩy FCM ở app | F-77, F-90 · FR-KP-77, FR-NN-90 | Nhắc 30 phút, lời mời, phương án AI xong, hai người cùng sửa | Đã duyệt: ADR-E12, ADR-AP-02 (Sang chốt 28/12/2026), `firebase_messaging` ở bảng trên |
+| Thông báo đẩy FCM ở app | F-77, F-90 · FR-KP-77, FR-NN-90 | Nhắc 30 phút, lời mời, phương án AI xong, hai người cùng sửa | Đã duyệt: ADR-E12, ADR-AP-02 (Sang chốt 28/12/2026), `firebase_messaging`, `flutter_local_notifications` ở bảng trên |
 | WebSocket, tải bù theo `since` | F-89, F-72 · FR-NN-89, FR-KP-72 | Chat và thay đổi chuyến chung đồng bộ tức thì | Chờ ADR-AP |
 | Kho lưu trên máy có mã hoá | F-13 · FR-TK-13 | Chuyến tải trước, hàng đợi thao tác lúc mất mạng | Chờ ADR-AP |
 | Dựng Word, video trên máy | F-50, F-51 · FR-CD-50, 51 | Mẫu visa, nhìn lại chuyến; hộ chiếu không rời máy | PDF đã duyệt (bảng trên) · Word, video chờ ADR-AP |
