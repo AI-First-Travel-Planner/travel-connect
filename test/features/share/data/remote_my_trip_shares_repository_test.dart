@@ -77,25 +77,23 @@ void main() {
       expect(adapter.requests.map(offsetOf), [0, 50]);
     });
 
-    test('dòng trùng giữa hai trang: một mức cho mỗi chuyến, theo dòng đọc sau', () async {
-      build((o) => offsetOf(o) == 0
-          ? _json(_page([for (var i = 0; i < 50; i++) _row(i)], offset: 0, total: 51))
-          : _json(_page([_row(49, level: 'public')], offset: 50, total: 51)));
+    // Danh sách đổi trong lúc đọc thì có chuyến bị sót: không trả danh sách thiếu (§6 luật 4, Q4).
+    final first50 = [for (var i = 0; i < 50; i++) _row(i)];
+    for (final (name, firstPage, firstTotal, secondPage, secondTotal) in [
+      ('total từ 51 xuống 50, trang hai rỗng', first50, 51, <Object?>[], 50),
+      ('total từ 51 lên 52, trang hai có dòng trùng', first50, 51, [_row(49), _row(50)], 52),
+      ('dòng trùng, total vẫn 51', first50, 51, [_row(49, level: 'public')], 51),
+      ('trang hai rỗng khi chưa đủ total', [_row(1)], 9, <Object?>[], 9),
+    ]) {
+      test('$name: ServerFailure, dừng sau hai trang', () async {
+        build((o) => offsetOf(o) == 0
+            ? _json(_page(firstPage, offset: 0, total: firstTotal))
+            : _json(_page(secondPage, offset: offsetOf(o), total: secondTotal)));
 
-      final result = await levels();
-      expect(result, hasLength(50));
-      expect(result['t49'], ShareLevel.public);
-      expect(result['t48'], ShareLevel.link);
-    });
-
-    test('trang hai rỗng khi chưa đủ total: dừng', () async {
-      build((o) => offsetOf(o) == 0
-          ? _json(_page([_row(1)], offset: 0, total: 9))
-          : _json(_page([], offset: offsetOf(o), total: 9)));
-
-      expect(await levels(), {'t1': ShareLevel.link});
-      expect(adapter.requests, hasLength(2));
-    });
+        expect((await repo.fetchLevels() as Err).failure, isA<ServerFailure>());
+        expect(adapter.requests, hasLength(2));
+      });
+    }
 
     test('không chia sẻ chuyến nào: rỗng, gọi một lần', () async {
       build((_) => _json(_page([], offset: 0, total: 0)));
