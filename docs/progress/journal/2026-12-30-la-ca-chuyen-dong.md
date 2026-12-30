@@ -40,3 +40,5 @@ Ghi nhận: Sang chốt "khong can kiem cap nhat PR" → dừng kiểm giữa ch
 - `flutter analyze` không lỗi, chạy trước khi đưa nhánh lên `8807f594`, chưa chạy lại.
 - Dashboard `--check`: mã 0 trên `8807f594`.
 - Chưa gộp `main` mới, chưa chạy test toàn bộ và coverage, chưa thử trên máy thật.
+
+Ghi nhận: Sang chốt "merge PR 315 đi" (31/12) → merge khi chưa chạy test toàn bộ và coverage, TC-T166-6 còn đỏ chưa rõ nguyên nhân; treo yêu cầu chạy test toàn bộ trước khi merge của rule 05 cho PR này.
