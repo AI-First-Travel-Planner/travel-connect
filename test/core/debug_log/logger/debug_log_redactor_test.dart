@@ -288,6 +288,46 @@ void main() {
       expect(redactor.text('secret: [1,2] còn'), 'secret: *** còn');
     });
   });
+
+  // TASK-136: chữ của tin nhắn không được vào bảng log (chat-api §1.4).
+  group('TC-T136-28 tin nhắn', () {
+    test('thân gửi: che chữ, giữ mã tin', () {
+      final out = jsonDecode(redactor.body('{"clientMessageId":"c1","text":"Chào"}', isRequest: true)!);
+      expect(out, {'clientMessageId': 'c1', 'text': '***'});
+    });
+
+    test('thân trả về: che chữ và dòng xem trước ở mọi tầng', () {
+      final out = jsonDecode(redactor.body({
+        'data': {
+          'messages': [
+            {
+              'seq': 42,
+              'text': 'Chào',
+              'replyTo': {'seq': 40, 'preview': 'Đi đâu?'},
+            },
+          ],
+          'lastMessage': {'preview': 'Chào'},
+        },
+      }, isRequest: false)!);
+      expect(out, {
+        'data': {
+          'messages': [
+            {
+              'seq': 42,
+              'text': '***',
+              'replyTo': {'seq': 40, 'preview': '***'},
+            },
+          ],
+          'lastMessage': {'preview': '***'},
+        },
+      });
+    });
+
+    test('chữ tự do: che tới hết dòng', () {
+      expect(redactor.text('text: Chào bạn nhé, mai đi'), 'text: ***');
+      expect(redactor.text('preview: Chào bạn nhé'), 'preview: ***');
+    });
+  });
 }
 
 class _Patient {
