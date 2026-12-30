@@ -13,3 +13,8 @@
 - Đã sửa: B-40 trùng số với `main` (quyền xem ảnh), đổi mục của phiếu này sang B-41.
 - Đã thêm test: đóng phiên thay `AppState` khi màn còn trong cây thì vẫn một lời gọi. Đổi `late final` thành đọc `AppScope.of` thì ca này đỏ. Mã trong `lib/` không đổi.
 - Ghi nhận ngoài phạm vi: dựng app thật, xoá tài khoản xong còn 2 lời gọi danh sách chuyến không từ RD-74. Chưa rõ nguồn, chưa đo trên `main`.
+
+## Review lần 2: APPROVE
+
+- Phạm vi `e8107553..cb97726f`, đủ 10 mục đạt, không có điểm chặn hay nên sửa. Sau `cb97726f` chỉ thêm mục này vào journal.
+- Kiểm lại trên `cb97726f` (đã gộp `main`): cùng bộ test ở trên, 406 đạt; `flutter analyze` sạch; dashboard `--check` mã 0. `lib/`, `android/` không đổi so với `a710a5c6` nên không build lại.
