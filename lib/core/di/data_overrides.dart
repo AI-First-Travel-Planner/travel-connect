@@ -80,7 +80,6 @@ import '../shared/push_device/state/push_registration_controller.dart';
 import '../shared/community/data/comment_api.dart';
 import '../shared/community/data/feed_api.dart';
 import '../shared/community/data/people_api.dart';
-import '../shared/community/data/place_name_api.dart';
 import '../shared/community/data/remote_comment_repository.dart';
 import '../shared/community/data/remote_feed_repository.dart';
 import '../shared/community/data/remote_people_repository.dart';
@@ -344,8 +343,7 @@ final _communityOverrides = <Override>[
   }),
   sharedTripRepositoryProvider.overrideWith((ref) {
     ref.watch(communitySessionProvider);
-    final client = ref.watch(apiClientProvider);
-    return RemoteSharedTripRepository(trips: SharedTripApi(client), places: PlaceNameApi(client));
+    return RemoteSharedTripRepository(trips: SharedTripApi(ref.watch(apiClientProvider)));
   }),
   communityNavigatorProvider.overrideWithValue(const AppCommunityNavigator()),
   // Chia sẻ chuyến đi RD-14 (TASK-049, community-api §2.5).

@@ -14,6 +14,8 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/assistant_proposal/domain/change_proposal.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
+import 'package:travel_connect/core/widgets/app_mascot.dart';
+import 'package:travel_connect/core/widgets/motion_clock.dart';
 import 'package:travel_connect/features/assistant/domain/assistant.dart';
 import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
 import 'package:travel_connect/features/assistant/state/assistant_chat_controller.dart';
@@ -199,6 +201,15 @@ void main() {
     expect(host.repo.sent.single, (tripId: 't1', text: 'Ngày 2 bắt đầu muộn hơn'));
   });
 
+  testWidgets('hình mở đầu cuộc mới nhún theo nhịp, cả hỏi chung lẫn theo chuyến', (tester) async {
+    for (final screen in const [AssistantScreen(), AssistantScreen(tripId: 't1')]) {
+      final host = _Host();
+      await host.pump(tester, screen);
+      expect(find.descendant(of: find.byType(MascotBob), matching: find.byType(Image)), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('TC-T121-13: bấm gợi ý thì hiện câu bên phải và "La Cà đang nghĩ"; nút gửi mờ; vẫn quay lại được', (
     tester,
   ) async {
@@ -210,12 +221,38 @@ void main() {
 
     expect(find.text('Gợi ý nơi đi cuối tuần'), findsOneWidget);
     expect(find.text('La Cà đang nghĩ'), findsOneWidget);
+    final thinking = tester.widget<AppMascot>(find.byType(AppMascot));
+    expect((thinking.mood, thinking.motion), (MascotMood.think, MascotMotion.waiting));
     await _type(tester, 'Câu nữa');
     expect(_sendEnabled(tester), isFalse);
 
     await tester.tap(find.byTooltip(L10n.back));
     await tester.pumpAndSettle();
     expect(find.byType(AssistantScreen), findsNothing);
+  });
+
+  testWidgets('ba chấm nhấp nhô lần lượt trong lúc La Cà đang nghĩ', (tester) async {
+    final host = _Host();
+    await host.pump(tester, const AssistantScreen());
+    MotionClock.debugLoops = true;
+    addTearDown(() => MotionClock.debugLoops = false);
+
+    await tester.tap(find.text('Gợi ý nơi đi cuối tuần'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final dots = find.text('•');
+    expect(dots, findsNWidgets(3));
+    List<double> tops() => [for (var i = 0; i < 3; i++) tester.getTopLeft(dots.at(i)).dy];
+
+    final seen = <List<double>>[];
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      seen.add(tops());
+    }
+    expect(seen.any((t) => t.toSet().length > 1), isTrue, reason: 'các chấm lệch nhịp nhau');
+    for (var i = 0; i < 3; i++) {
+      expect(seen.map((t) => t[i]).toSet().length, greaterThan(1), reason: 'chấm $i có nhảy');
+    }
   });
 
   testWidgets('TC-T121-14: trả lời có thẻ nơi đi: thấy tên và lý do, không "Lên lịch"; chạm thẻ mở RD-06', (

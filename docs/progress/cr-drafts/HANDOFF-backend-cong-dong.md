@@ -20,8 +20,7 @@ Bảng tin `for_you`, `following` · bình luận (đọc, viết, xoá, thích)
 | RD-10 | Nhờ AI chỉnh từ chuyến chia sẻ | "Tính năng này sẽ có ở bản sau." |
 
 ## Cần kiểm khi nối
-- OpenAPI ghi `itinerary.days[].activities[]` chỉ có `placeId`, contract ghi có `place {name, type}`. RD-10 cần tên và loại nơi.
-  - 26/12 Sang chốt: app tạm tra `GET /place/places/{placeId}` cho từng nơi (TASK-113). **Đề nghị backend** trả kèm `place { name, type, category }` trong `SharedTripResponse.itinerary.days[].activities[]` đúng contract §3.4, để app bỏ N lời gọi.
+- **Không cần làm nữa (31/12, BUG-045).** Máy chủ đã trả kèm `place` trong `itinerary.days[].activities[]`, đúng contract §3.4. Chỉ `/v3/api-docs` ghi sai thành `placeId`, vì nhiều lớp cùng tên `Activity`. Đề nghị backend đặt tên schema riêng cho các lớp trùng tên.
 - Bình luận và mức `public` (§1.3) cần contract quản trị trước khi mở cho người dùng. Sang chốt 26/12 mở bình luận ở cả ba bản (TASK-110), nên cần CR sửa §1.3 hoặc contract quản trị trước khi nộp prod.
 
 ## Việc phía app khi nối

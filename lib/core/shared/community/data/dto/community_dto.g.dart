@@ -203,16 +203,32 @@ Map<String, dynamic> _$CheckInDtoToJson(_CheckInDto instance) =>
       'createdAt': instance.createdAt.toIso8601String(),
     };
 
+_SharedPlaceDto _$SharedPlaceDtoFromJson(Map<String, dynamic> json) =>
+    _SharedPlaceDto(
+      id: json['id'] as String,
+      name: json['name'] as String?,
+      type: json['type'] as String?,
+      category: json['category'] as String?,
+    );
+
+Map<String, dynamic> _$SharedPlaceDtoToJson(_SharedPlaceDto instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'name': instance.name,
+      'type': instance.type,
+      'category': instance.category,
+    };
+
 _SharedActivityDto _$SharedActivityDtoFromJson(Map<String, dynamic> json) =>
     _SharedActivityDto(
-      placeId: json['placeId'] as String,
+      place: SharedPlaceDto.fromJson(json['place'] as Map<String, dynamic>),
       startTime: json['startTime'] as String,
       endTime: json['endTime'] as String?,
     );
 
 Map<String, dynamic> _$SharedActivityDtoToJson(_SharedActivityDto instance) =>
     <String, dynamic>{
-      'placeId': instance.placeId,
+      'place': instance.place,
       'startTime': instance.startTime,
       'endTime': instance.endTime,
     };

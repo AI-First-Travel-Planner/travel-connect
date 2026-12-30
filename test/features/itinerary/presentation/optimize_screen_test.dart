@@ -12,6 +12,7 @@ import 'package:travel_connect/core/l10n/strings.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/widgets/app_button.dart';
+import 'package:travel_connect/core/widgets/app_mascot.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_optimization.dart';
 import 'package:travel_connect/features/itinerary/presentation/optimize_screen.dart';
@@ -95,6 +96,7 @@ void main() {
       expect(find.text(L10n.optimizeThinking), findsOneWidget);
       expect(find.text(L10n.optimizeOnlyOnApply), findsOneWidget);
       expect(find.text(L10n.optimizeCancel), findsOneWidget);
+      expect(tester.widget<AppMascot>(find.byType(AppMascot)).motion, MascotMotion.waiting);
 
       gate.complete(Ok(sampleOptimization()));
       await tester.pumpAndSettle();

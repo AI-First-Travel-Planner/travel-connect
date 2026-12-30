@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import '../../../l10n/strings.dart';
 import '../../../result/failure.dart';
 import '../../../result/result.dart';
@@ -7,19 +5,14 @@ import '../domain/community_models.dart';
 import '../domain/community_repository.dart';
 import 'community_mapper.dart';
 import 'dto/community_dto.dart';
-import 'place_name_api.dart';
 import 'shared_trip_api.dart';
 
 /// Chuyến được chia sẻ (RD-10) và chép chuyến qua `travel-backend` (community-api v0.1.3 §2.6, §2.9, TASK-113).
-/// Lịch trên staging chỉ có `placeId` (§11 A1) nên tên và loại nơi lấy bằng `GET /place/places/{id}`.
+/// Tên và loại nơi máy chủ trả kèm trong lịch (§3.4), không gọi thêm cho từng nơi.
 class RemoteSharedTripRepository implements SharedTripRepository {
-  const RemoteSharedTripRepository({required this._trips, required this._places});
-
-  /// Số lời gọi nơi chạy cùng lúc. Chọn để không dồn tải, chưa đo (§11 A3).
-  static const _maxParallel = 4;
+  const RemoteSharedTripRepository({required this._trips});
 
   final SharedTripApi _trips;
-  final PlaceNameApi _places;
 
   @override
   Future<Result<SharedTripDetail>> fetchSharedTrip(String sharedTripId) async {
@@ -30,37 +23,15 @@ class RemoteSharedTripRepository implements SharedTripRepository {
         final summary = toSummary(dto.summary);
         final itinerary = dto.itinerary;
         if (itinerary == null) return Ok(SharedTripDetail(summary: summary));
-        final briefs = await _briefs({
-          for (final day in itinerary.days)
-            for (final activity in day.activities) activity.placeId,
-        }.toList());
         return Ok(SharedTripDetail(
           summary: summary,
-          days: [for (final (i, day) in itinerary.days.indexed) _toDay(i + 1, day, briefs)],
+          days: [for (final (i, day) in itinerary.days.indexed) _toDay(i + 1, day)],
         ));
     }
   }
 
   @override
   Future<Result<String>> resolveLink(String linkToken) => _trips.getIdByLink(linkToken);
-
-  /// Mỗi `placeId` một lần, không quá [_maxParallel] lời gọi cùng lúc. Nơi lỗi thì giá trị `null`, các nơi khác vẫn có.
-  Future<Map<String, PlaceBrief?>> _briefs(List<String> placeIds) async {
-    final briefs = <String, PlaceBrief?>{};
-    var next = 0;
-    Future<void> worker() async {
-      while (next < placeIds.length) {
-        final id = placeIds[next++];
-        briefs[id] = switch (await _places.brief(id)) {
-          Ok(:final value) => value,
-          Err() => null,
-        };
-      }
-    }
-
-    await Future.wait([for (var i = 0; i < math.min(_maxParallel, placeIds.length); i++) worker()]);
-    return briefs;
-  }
 
   @override
   Future<Result<({String tripId, bool isNew})>> copyTrip(
@@ -93,32 +64,32 @@ class RemoteSharedTripRepository implements SharedTripRepository {
 }
 
 /// Chỗ nghỉ từng đêm chưa có trên staging nên `lodgingName` để `null`.
-SharedDay _toDay(int dayIndex, SharedDayDto day, Map<String, PlaceBrief?> briefs) => SharedDay(
+SharedDay _toDay(int dayIndex, SharedDayDto day) => SharedDay(
       dayIndex: dayIndex,
       date: day.date,
       activities: [
         for (final a in day.activities)
           SharedActivity(
-            placeId: a.placeId,
-            name: _nameOf(briefs[a.placeId]),
-            type: _stopTypeOf(briefs[a.placeId]),
+            placeId: a.place.id,
+            name: _nameOf(a.place),
+            type: _stopTypeOf(a.place),
             startTime: a.startTime,
             endTime: a.endTime,
           ),
       ],
     );
 
-/// Nơi không tra được hoặc tên trống thì "chưa xác định", không để dòng trống (rule 04).
-String _nameOf(PlaceBrief? place) {
-  final name = place?.name.trim();
+/// Tên thiếu hoặc trống thì "chưa xác định", không để dòng trống (rule 04).
+String _nameOf(SharedPlaceDto place) {
+  final name = place.name?.trim();
   return name == null || name.isEmpty ? L10n.notDetermined : name;
 }
 
 /// `type` quyết định, riêng `attraction` xét thêm `category`. Cách chia là của app, contract không quy định (§11 A2).
-StopType _stopTypeOf(PlaceBrief? place) => switch (place?.type) {
+StopType _stopTypeOf(SharedPlaceDto place) => switch (place.type) {
       'dining' => StopType.dining,
       'lodging' => StopType.lodging,
-      'attraction' => switch (place?.category) {
+      'attraction' => switch (place.category) {
           'beach' => StopType.beach,
           'temple_church' => StopType.spiritual,
           'park_nature' => StopType.nature,

@@ -148,10 +148,18 @@ final class CheckInItemDto extends FeedItemDto {
   final CheckInDto checkIn;
 }
 
-/// Hoạt động trong lịch chia sẻ. Staging chỉ có `placeId`, chưa có `place` như contract §3.4 (ESC-006).
+/// Phần của `Place` (`place-api.md` §3.1) mà RD-10 dùng. Chỉ `id` bắt buộc, để một nơi thiếu tên không làm hỏng cả chuyến.
+@freezed
+abstract class SharedPlaceDto with _$SharedPlaceDto {
+  const factory SharedPlaceDto({required String id, String? name, String? type, String? category}) = _SharedPlaceDto;
+  factory SharedPlaceDto.fromJson(Map<String, dynamic> json) => _$SharedPlaceDtoFromJson(json);
+}
+
+/// Hoạt động trong lịch chia sẻ, contract §3.4: nơi nằm ở `place`, không có `placeId` (BUG-045). `/v3/api-docs` ghi
+/// `placeId` là sai: springdoc lấy nhầm `Activity` của lệnh sửa lịch.
 @freezed
 abstract class SharedActivityDto with _$SharedActivityDto {
-  const factory SharedActivityDto({required String placeId, required String startTime, String? endTime}) =
+  const factory SharedActivityDto({required SharedPlaceDto place, required String startTime, String? endTime}) =
       _SharedActivityDto;
   factory SharedActivityDto.fromJson(Map<String, dynamic> json) => _$SharedActivityDtoFromJson(json);
 }
