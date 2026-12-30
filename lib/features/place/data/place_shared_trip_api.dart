@@ -26,11 +26,12 @@ class PlaceSharedTripApi {
         return Err(failure);
       case Ok(value: final body):
         try {
+          final rows = body['data'] as List;
+          final items = [for (final row in rows) ?_tripOrNull(row)];
+          // Không mục nào đọc được thì là lỗi, để khỏi nhầm với trang rỗng, tức là đã hết (§6 luật 3).
+          if (items.isEmpty && rows.isNotEmpty) return const Err(ServerFailure());
           return Ok(
-            CommunityPage(
-              items: [for (final row in body['data'] as List) ?_tripOrNull(row)],
-              total: (body['pagination'] as Map<String, dynamic>)['total'] as int,
-            ),
+            CommunityPage(items: items, total: (body['pagination'] as Map<String, dynamic>)['total'] as int),
           );
         } catch (_) {
           // Sai hình dạng contract: lỗi máy chủ, không lộ chi tiết (NFR-02).

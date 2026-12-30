@@ -38,13 +38,13 @@ class PlaceSharedTripsLine extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: AppSize.touchMin),
           child: Row(
             children: [
-              Icon(AppIcons.path, size: 18, color: AppColors.textSecondary),
+              Icon(AppIcons.path, size: 18, color: AppColors.primary),
               const SizedBox(width: AppSpace.s1),
               Flexible(
                 child: Text(
                   label,
-                  style: AppTypography.bodySm.copyWith(
-                    color: AppColors.textPrimary,
+                  style: AppTypography.label.copyWith(
+                    color: AppColors.primary,
                     decoration: TextDecoration.underline,
                   ),
                 ),
@@ -137,22 +137,74 @@ class _PlaceSharedTripsSheet extends ConsumerWidget {
       return const SizedBox(height: 200, child: Center(child: CircularProgressIndicator()));
     }
 
-    bool near(ScrollMetrics metrics) {
-      // Trang sau vừa lỗi thì chờ người chạm Thử lại (§6 luật 5). Đọc trạng thái mới nhất, vì thông báo cuộn có thể
-      // tới trước khi danh sách dựng lại.
-      final latest = ref.read(provider).list;
-      if (latest?.moreFailure == null && metrics.extentAfter < _loadMoreExtent) controller.loadMore();
-      return false;
-    }
+    return _TripList(
+      list: list,
+      latest: () => ref.read(provider).list,
+      onLoadMore: controller.loadMore,
+      bottomPadding: bottom,
+    );
+  }
+}
 
+/// Danh sách các chuyến, tải tiếp khi còn cách cuối dưới [_loadMoreExtent].
+class _TripList extends StatefulWidget {
+  const _TripList({required this.list, required this.latest, required this.onLoadMore, required this.bottomPadding});
+
+  final PlaceSharedTripList list;
+
+  /// Trạng thái mới nhất, vì thông báo cuộn có thể tới trước khi danh sách dựng lại.
+  final PlaceSharedTripList? Function() latest;
+  final VoidCallback onLoadMore;
+  final double bottomPadding;
+
+  @override
+  State<_TripList> createState() => _TripListState();
+}
+
+class _TripListState extends State<_TripList> {
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAfterLayout();
+  }
+
+  @override
+  void didUpdateWidget(_TripList old) {
+    super.didUpdateWidget(old);
+    // Tải xong mà không thêm dòng nào thì số đo cuộn có thể không đổi và không có thông báo, nên tự kiểm lại.
+    if (!identical(old.list, widget.list)) _checkAfterLayout();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _checkAfterLayout() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted && _scroll.hasClients) _loadIfNear(_scroll.position);
+  });
+
+  /// Trang sau vừa lỗi thì chờ người chạm Thử lại (§6 luật 5).
+  bool _loadIfNear(ScrollMetrics metrics) {
+    if (widget.latest()?.moreFailure == null && metrics.extentAfter < _loadMoreExtent) widget.onLoadMore();
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = widget.list;
     final hasFooter = list.isLoadingMore || list.moreFailure != null;
     return NotificationListener<ScrollMetricsNotification>(
-      onNotification: (n) => near(n.metrics),
+      onNotification: (n) => _loadIfNear(n.metrics),
       child: NotificationListener<ScrollNotification>(
-        onNotification: (n) => near(n.metrics),
+        onNotification: (n) => _loadIfNear(n.metrics),
         child: ListView.builder(
+          controller: _scroll,
           shrinkWrap: true,
-          padding: EdgeInsets.only(bottom: bottom),
+          padding: EdgeInsets.only(bottom: widget.bottomPadding),
           itemCount: list.items.length + (hasFooter ? 1 : 0),
           itemBuilder: (context, i) {
             if (i < list.items.length) {
@@ -160,7 +212,7 @@ class _PlaceSharedTripsSheet extends ConsumerWidget {
               return _TripRow(key: ValueKey(trip.id), trip: trip, onTap: () => Navigator.of(context).pop(trip.id));
             }
             return switch (list.moreFailure) {
-              final failure? => _MoreFailed(failure: failure, onRetry: controller.loadMore),
+              final failure? => _MoreFailed(failure: failure, onRetry: widget.onLoadMore),
               null => const Padding(
                 padding: EdgeInsets.all(AppSpace.s4),
                 child: Center(child: CircularProgressIndicator()),
@@ -221,6 +273,8 @@ class _TripRow extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(width: AppSpace.s2),
+                ExcludeSemantics(child: Icon(AppIcons.caretRight, size: 20, color: AppColors.textSecondary)),
               ],
             ),
           ),
