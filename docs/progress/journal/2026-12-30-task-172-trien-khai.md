@@ -32,3 +32,6 @@
 - Chỉ xét trang rỗng là chưa đủ: Backend đếm lại `total` ở mỗi trang (`SharedTripRepository.pageShared`), nên khi một chuyến về riêng tư giữa hai trang thì `total` cũng giảm theo và app vẫn tưởng đã đọc đủ. Mã so `total` giữa các trang và so số chuyến khác nhau với `total`.
 - Hai ca đã có ở TC-T172-1 (dòng trùng, trang rỗng) đổi giá trị mong đợi theo phiếu mới, thêm hai ca `total` giảm và tăng. Đỏ ở `c4b7e532`, xanh sau khi sửa.
 - App không tự đọc lại; mở lại màn, quay về từ chuyến hoặc đóng tấm RD-14 thì đọc lại.
+- Kiểm trên `4275991b`: `flutter test -j 2 test/me_screen_test.dart test/features/share test/features/profile` 401 đạt; `flutter analyze` sạch; build APK `dev` debug, `check-android.sh devDebug` và dashboard `--check` đạt.
+- Review: phiếu PASS, mã APPROVE (`da545b15..4275991b`). Còn một trường hợp không bắt được, không chặn: giữa hai trang vừa có chuyến về riêng tư vừa có chuyến khác được chia sẻ thì mức chỉ cũ đi tới lần đọc sau.
+- Phải merge PR phiếu travel-spec #240 và ghim lại `specs/` trước khi merge PR #249.
