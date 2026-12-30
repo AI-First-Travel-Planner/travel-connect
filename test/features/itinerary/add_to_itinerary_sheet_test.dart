@@ -1395,8 +1395,8 @@ void main() {
         ..current = _withLodging(server.current, lodging ?? {_destId: _rooms(['p-ks1', 'p-ks8', 'p-ks9'])});
     }
 
-    List<(String, List<String>)> sentLodging(_Server server) => [
-      for (final l in server.sent.single.lodgingOptions!) (l.destinationId, l.placeIds),
+    List<List<Object>> sentLodging(_Server server) => [
+      for (final l in server.sent.single.lodgingOptions!) [l.destinationId, l.placeIds],
     ];
 
     for (final (name, menu, query) in [
@@ -1414,7 +1414,7 @@ void main() {
         expect(_sheet63m, findsNothing);
         expect(server.count('PUT'), 1);
         expect(sentLodging(server), [
-          (_destId, ['p-ks2', 'p-ks1', 'p-ks8']),
+          [_destId, ['p-ks2', 'p-ks1', 'p-ks8']],
         ]);
         expect(_newActivities(server.sent.single), isEmpty);
         expect(server.countOf('p-mq') + server.countOf('p-lu'), 2);
@@ -1423,9 +1423,9 @@ void main() {
 
         await _tap(tester, find.text(L10n.undo));
         expect(
-          [for (final l in server.sent.last.lodgingOptions!) (l.destinationId, l.placeIds)],
+          [for (final l in server.sent.last.lodgingOptions!) [l.destinationId, l.placeIds]],
           [
-            (_destId, ['p-ks1', 'p-ks8', 'p-ks9']),
+            [_destId, ['p-ks1', 'p-ks8', 'p-ks9']],
           ],
         );
         expect(find.text('Khách sạn Sông Hàn'), findsOneWidget);
@@ -1450,7 +1450,7 @@ void main() {
       await _tap(tester, find.text('Nhà nghỉ Hoa Sen'));
 
       expect(sentLodging(server), [
-        (destB, ['p-ks2', 'p-ks1']),
+        [destB, ['p-ks2', 'p-ks1']],
       ]);
       expect(find.text('Đã đổi chỗ ở sang Nhà nghỉ Hoa Sen'), findsOneWidget);
       expect(find.text(L10n.undo), findsOneWidget);
@@ -1464,7 +1464,7 @@ void main() {
       await _tap(tester, find.text('Nhà nghỉ Hoa Sen'));
 
       expect(sentLodging(server), [
-        (_destId, ['p-ks2']),
+        [_destId, ['p-ks2']],
       ]);
     });
 

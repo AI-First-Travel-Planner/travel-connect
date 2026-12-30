@@ -192,9 +192,9 @@ _LodgingServer _fourDays() => _LodgingServer(
 );
 
 /// Danh sách chỗ ở trong từng thân `PUT`: điểm đến và các `placeId` theo thứ hạng.
-List<List<(String, List<String>)>> _sentLodging(_LodgingServer server) => [
+List<List<List<Object>>> _sentLodging(_LodgingServer server) => [
   for (final draft in server.puts)
-    [for (final l in draft.lodgingOptions ?? const []) (l.destinationId, l.placeIds)],
+    [for (final l in draft.lodgingOptions ?? const []) [l.destinationId, l.placeIds]],
 ];
 
 final _threeEateries = [
@@ -1026,7 +1026,7 @@ void main() {
 
       expect(find.byType(BottomSheet), findsNothing);
       expect(_sentLodging(server), [
-        [('A', ['p-Nhà nghỉ A3', 'p-Khách sạn A1', 'p-Homestay A2'])],
+        [['A', ['p-Nhà nghỉ A3', 'p-Khách sạn A1', 'p-Homestay A2']]],
       ]);
       final sent = server.puts.single;
       expect(sent.version, 4);
@@ -1066,7 +1066,7 @@ void main() {
       await _tap(tester, find.text(L10n.undo));
 
       expect(_sentLodging(server)[1], [
-        ('A', ['p-Khách sạn A1', 'p-Homestay A2', 'p-Nhà nghỉ A3']),
+        ['A', ['p-Khách sạn A1', 'p-Homestay A2', 'p-Nhà nghỉ A3']],
       ]);
       expect(server.puts[1].version, 5);
       expect(find.text('Khách sạn A1'), findsOneWidget);
@@ -1221,6 +1221,7 @@ void main() {
         {'A': [_room(1, 'Khách sạn A1', used: true, price: 600000), _room(2, long)]},
       );
       await openPlan(tester, server, textScale: 1.3);
+      await tester.dragUntilVisible(find.text('Khách sạn A1'), find.byType(CustomScrollView), const Offset(0, -100));
       await _tap(tester, find.text('Khách sạn A1'));
 
       expect(_inSheet(find.text(_noPrice)), findsOneWidget);
@@ -1234,7 +1235,7 @@ void main() {
 
       await _tap(tester, _choose(long));
       expect(_sentLodging(server), [
-        [('A', ['p-$long', 'p-Khách sạn A1'])],
+        [['A', ['p-$long', 'p-Khách sạn A1']]],
       ]);
       expect(tester.takeException(), isNull);
       semantics.dispose();

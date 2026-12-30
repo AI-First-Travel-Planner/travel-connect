@@ -115,6 +115,15 @@ final class AddDone extends AddOutcome {
   final bool asChosen;
 }
 
+/// Người dùng chọn chỗ ở [id] cho [destinationId]: tấm chỉ trả lựa chọn, RD-63 lưu (TASK-166 FR-T166-4).
+final class AddLodging extends AddOutcome {
+  const AddLodging({required this.destinationId, required this.id, required this.name});
+
+  final String destinationId;
+  final String id;
+  final String name;
+}
+
 /// Chuyến hoặc lịch không còn: đóng tấm.
 final class AddGone extends AddOutcome {
   const AddGone();

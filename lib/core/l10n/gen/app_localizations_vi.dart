@@ -445,8 +445,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get placeManual => 'Nhập thủ công';
 
   @override
-  String get placeLodgingUnsupported =>
-      'Chưa đổi được chỗ ở. Tính năng sẽ có ở bản sau.';
+  String get placeLodgingNotChangeable => 'Điểm đến này chưa đổi được chỗ ở.';
 
   @override
   String get placePinUnsupported =>
@@ -1549,6 +1548,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get stayLodgingSheet => 'Chỗ ở gợi ý';
+
+  @override
+  String get stayLodgingAllNights => 'Áp dụng cho mọi đêm ở điểm đến này.';
+
+  @override
+  String stayLodgingSwapped(String place) {
+    return 'Đã đổi chỗ ở sang $place';
+  }
 
   @override
   String get stayUsedForCost => 'Dùng để tính chi phí';
