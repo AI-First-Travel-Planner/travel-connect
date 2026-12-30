@@ -325,9 +325,13 @@ class _MessageListState extends State<_MessageList> {
   @override
   void didUpdateWidget(_MessageList old) {
     super.didUpdateWidget(old);
-    if (identical(old.state.messages, widget.state.messages)) return;
-    final arrived = _arrived(old.state.messages);
+    final before = old.state.messages;
+    if (identical(before, widget.state.messages)) return;
+    final arrived = _arrived(before);
     if (arrived.isNotEmpty) _fresh = arrived;
+    // Vừa tải lại cả trang, không còn tin nào chung: không có chỗ đọc nào để giữ.
+    final ids = {for (final m in widget.state.messages) m.id};
+    if (before.isNotEmpty && !before.any((m) => ids.contains(m.id))) _known = const {};
   }
 
   Set<String> _arrived(List<ThreadMessage> before) {
@@ -390,8 +394,7 @@ class _MessageListState extends State<_MessageList> {
       for (final m in widget.state.messages) _Entry.message(m),
       for (final p in widget.state.pending) _Entry.pending(p),
     ];
-    // Toàn tin lạ là vừa tải lại cả trang: không còn chỗ đọc nào để giữ.
-    if (_atEnd || !sorted.any((e) => _known.contains(e.key))) {
+    if (_atEnd || _known.isEmpty) {
       _known = {for (final e in sorted) e.key};
       _oldest = widget.state.messages.firstOrNull?.seq ?? 0;
     }
@@ -479,7 +482,7 @@ class _MessageListState extends State<_MessageList> {
       children: [
         if (newDay)
           Padding(
-            padding: const EdgeInsets.only(top: AppSpace.s4),
+            padding: const EdgeInsets.only(top: AppSpace.s2, bottom: AppSpace.s3),
             child: Semantics(
               header: true,
               child: Text(
@@ -489,7 +492,7 @@ class _MessageListState extends State<_MessageList> {
               ),
             ),
           ),
-        SizedBox(height: sameRun ? AppSpace.s2 : AppSpace.s3),
+        if (!sameRun && !newDay) const SizedBox(height: AppSpace.s1),
         KeyedSubtree(
           key: isNewest ? _newest : null,
           child: _bubble(
@@ -505,8 +508,8 @@ class _MessageListState extends State<_MessageList> {
             reason: p.failure?.displayMessage,
             onResend: p.canResend ? () => widget.onResend(p.clientMessageId) : null,
           ),
-        // Chừa chỗ cho bóng của bong bóng cuối.
-        if (below == null) const SizedBox(height: AppSpace.s2),
+        // Dòng nào cũng chừa như nhau, để có dòng mới bên dưới thì chiều cao không đổi. Cũng là chỗ cho bóng.
+        const SizedBox(height: AppSpace.s2),
       ],
     );
   }
