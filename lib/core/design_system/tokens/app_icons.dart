@@ -113,6 +113,14 @@ abstract final class AppIcons {
   static const IconData trash = IconData(0xe4a6, fontFamily: _regular);
   static const IconData signOut = IconData(0xe42a, fontFamily: _regular);
 
+  /// Phim nhìn lại chuyến RD-15 (TASK-043).
+  static const IconData play = IconData(0xe3d0, fontFamily: _regular);
+  static const IconData pause = IconData(0xe39e, fontFamily: _regular);
+  static const IconData arrowCounterClockwise = IconData(0xe038, fontFamily: _regular);
+  static const IconData sunFill = IconData(0xe472, fontFamily: _fill);
+  static const IconData mapPinFill = IconData(0xe316, fontFamily: _fill);
+  static const IconData checkCircleFill = IconData(0xe184, fontFamily: _fill);
+
   /// Loại kết quả và nút ở RD-04.
   static const IconData arrowRight = IconData(0xe06c, fontFamily: _regular);
   static const IconData camera = IconData(0xe10e, fontFamily: _regular);

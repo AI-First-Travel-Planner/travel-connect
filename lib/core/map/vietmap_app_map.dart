@@ -160,6 +160,8 @@ class _VietmapViewState extends State<_VietmapView> {
               myLocationEnabled: false,
               rotateGesturesEnabled: false,
               tiltGesturesEnabled: false,
+              scrollGesturesEnabled: args.interactive,
+              zoomGesturesEnabled: args.interactive,
               logoViewMargins: math.Point(12, args.insets.bottom + 12),
               attributionButtonMargins: math.Point(12, args.insets.bottom + 12),
               onMapCreated: (c) {
@@ -264,6 +266,12 @@ class _VietmapAppMapController implements AppMapController {
     final target = await _controller.toLatLng(math.Point(center.dx * _dpr, center.dy * _dpr));
     if (disposed) return;
     await _move(CameraUpdate.newLatLng(target));
+  }
+
+  @override
+  Future<void> moveTo(MapLatLng center, double zoom) async {
+    if (disposed) return;
+    await _controller.moveCamera(CameraUpdate.newLatLngZoom(_toLatLng(center), zoom));
   }
 
   Future<void> _move(CameraUpdate update) async {

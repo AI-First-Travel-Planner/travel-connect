@@ -2815,4 +2815,47 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get checkinGridEmptyHint => 'Chụp một tấm để thêm vào bài check-in.';
+
+  @override
+  String get recapTitle => 'Nhìn lại chuyến đi';
+
+  @override
+  String recapDay(int n) {
+    return 'Ngày $n';
+  }
+
+  @override
+  String get recapArrived => 'Đã đến';
+
+  @override
+  String get recapHeading => 'Đang đến';
+
+  @override
+  String get recapMoving => 'Di chuyển';
+
+  @override
+  String get recapPlay => 'Phát';
+
+  @override
+  String get recapPause => 'Tạm dừng';
+
+  @override
+  String get recapReplay => 'Xem lại';
+
+  @override
+  String get recapSeekLabel => 'Thời điểm trong phim';
+
+  @override
+  String get recapEmptyTitle => 'Chưa có gì để nhìn lại';
+
+  @override
+  String get recapEmptyBody =>
+      'Thêm vài địa điểm có vị trí vào lịch trình để La Cà cùng bạn đi lại chuyến này nhé.';
+
+  @override
+  String get recapOpenItinerary => 'Mở lịch trình';
+
+  @override
+  String get recapOpenItineraryHint =>
+      'Mở tab Lịch trình để thêm địa điểm có vị trí.';
 }

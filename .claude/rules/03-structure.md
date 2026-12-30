@@ -29,6 +29,7 @@
 | `contribution` | Đóng góp địa điểm (RD-42) | F-74 |
 | `explore_map` | Bản đồ khám phá (RD-02) | F-66 |
 | `chat` | Trò chuyện (RD-03) | F-72, 73 |
+| `trip_recap` | Nhìn lại chuyến đi (RD-15), ADR-AP-05 | F-51 |
 | `core` | Network client, lỗi, token, design system, l10n | — |
 
 ## Luật lớp (bắt buộc)
