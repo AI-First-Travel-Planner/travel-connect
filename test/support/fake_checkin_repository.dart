@@ -19,7 +19,7 @@ CheckinPlace checkinPlace(
   distanceMeters: distanceMeters,
 );
 
-/// Máy chủ check-in giả của test (TASK-191). Mặc định không có gợi ý, không tìm thấy gì.
+/// Máy chủ check-in giả của test (TASK-191, TASK-192). Mặc định không có gợi ý, không tìm thấy gì.
 class FakeCheckinRepository implements CheckinRepository {
   /// Vị trí gửi kèm từng lần tải gợi ý.
   final suggested = <GeoPoint?>[];
@@ -31,6 +31,11 @@ class FakeCheckinRepository implements CheckinRepository {
 
   CheckinSuggestions Function(GeoPoint? near) suggestions = (_) => const CheckinSuggestions(today: [], nearby: []);
   final found = <String, List<CheckinPlace>>{};
+
+  /// Các bài đã gửi, gồm cả lần bị lỗi. Mặc định đăng được, mã `bai-1`, `bai-2`…
+  final posts = <({CheckinDraft draft, String key})>[];
+  final postReplies = <Result<String>>[];
+  Completer<void>? postGate;
 
   Completer<void>? suggestGate;
   final searchGates = <String, Completer<void>>{};
@@ -48,6 +53,14 @@ class FakeCheckinRepository implements CheckinRepository {
     searched.add((query: query, near: near));
     final reply = searchReplies.isEmpty ? Ok(found[query] ?? const <CheckinPlace>[]) : searchReplies.removeAt(0);
     await searchGates[query]?.future;
+    return reply;
+  }
+
+  @override
+  Future<Result<String>> createPost(CheckinDraft draft, {required String idempotencyKey}) async {
+    posts.add((draft: draft, key: idempotencyKey));
+    final reply = postReplies.isEmpty ? Ok('bai-${posts.length}') : postReplies.removeAt(0);
+    await postGate?.future;
     return reply;
   }
 }

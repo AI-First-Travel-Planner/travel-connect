@@ -1,21 +1,36 @@
-// Check-in trên `travel-backend` staging thật (community-api v0.3 §2.7, §2.10, §2.12), không mock: TC-T188-21, TC-T191-19.
+// Check-in trên `travel-backend` staging thật (community-api v0.3 §2.7, §2.10, §2.12), không mock: TC-T188-21, TC-T191-19,
+// TC-T192-22.
 // Bỏ qua khi không truyền API_BASE_URL. Chạy:
 //   flutter test test/staging/community_checkin_staging_test.dart --dart-define-from-file=config/staging.json
 //
 // Ca cần đăng nhập chạy khi truyền thêm `--dart-define=STAGING_ID_TOKEN=<token>` của một tài khoản thử.
 
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/location/location_service.dart';
+import 'package:travel_connect/core/media/image_sanitizer.dart';
+import 'package:travel_connect/core/media/image_source_client.dart';
 import 'package:travel_connect/core/network/api_client.dart';
 import 'package:travel_connect/core/network/api_interceptors.dart';
+import 'package:travel_connect/core/network/uuid_v7.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/feed_api.dart';
 import 'package:travel_connect/core/shared/community/data/remote_feed_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/shared/media/data/direct_uploader.dart';
+import 'package:travel_connect/core/shared/media/data/media_api.dart';
+import 'package:travel_connect/core/shared/media/data/remote_media_repository.dart';
+import 'package:travel_connect/core/shared/media/domain/media_object.dart';
+import 'package:travel_connect/core/shared/media/state/media_upload_controller.dart';
 import 'package:travel_connect/features/checkin/data/checkin_api.dart';
 import 'package:travel_connect/features/checkin/data/remote_checkin_repository.dart';
 import 'package:travel_connect/features/checkin/domain/checkin_repository.dart';
+import 'package:travel_connect/features/checkin/state/checkin_form_controller.dart';
+
+import '../support/fake_image_source.dart';
 
 const _baseUrl = String.fromEnvironment('API_BASE_URL');
 const _idToken = String.fromEnvironment('STAGING_ID_TOKEN');
@@ -67,4 +82,49 @@ void main() {
     expect(_ok(await repo.setCheckinSaved(first.id, false)), isFalse);
     expect(_ok(await repo.fetchPost(first.id)).isSaved, isFalse);
   }, skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'cần API_BASE_URL và STAGING_ID_TOKEN' : null);
+
+  test('TC-T192-22: đăng bài Chỉ mình tôi, đọc lại, gửi lại cùng khoá thì vẫn là bài đó', () async {
+    final client = ApiClient(baseUrl: _baseUrl, tokens: StaticAccessTokenSource(_idToken));
+    addTearDown(client.close);
+    final repo = RemoteCheckinRepository(CheckinApi(client));
+    final place = _ok(await repo.searchPlaces('bao tang', near: _center)).first;
+
+    final uploader = DirectUploader();
+    addTearDown(uploader.close);
+    final container = ProviderContainer(
+      overrides: [
+        imageSourceClientProvider.overrideWithValue(FakeImageSource()),
+        imageSanitizerProvider.overrideWithValue(
+          FakeImageSanitizer(SanitizedImage(File('assets/photos/cham.jpg').readAsBytesSync())),
+        ),
+        mediaRepositoryProvider.overrideWithValue(RemoteMediaRepository(api: MediaApi(client), uploader: uploader)),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(mediaUploadControllerProvider, (_, _) {});
+    await container
+        .read(mediaUploadControllerProvider.notifier)
+        .pickAndUpload(kind: MediaKind.checkin, origin: ImageOrigin.gallery);
+    final photo = (container.read(mediaUploadControllerProvider) as MediaUploadReady).media;
+
+    final draft = CheckinDraft(
+      placeId: place.id,
+      mediaIds: [photo.mediaId],
+      story: 'Bài thử, **chỉ mình tôi**',
+      ratings: const {CheckinAspect.space: 4},
+      costVnd: 60000,
+      visibility: PostVisibility.private,
+      visitedOn: vietnamToday(DateTime.now()),
+    );
+    final key = generateUuidV7();
+    final id = _ok(await repo.createPost(draft, idempotencyKey: key));
+    // Bài thử không để lại trên staging; app có Xoá bài ở TASK-193.
+    addTearDown(() => client.delete('/api/app/v1/community/posts/$id', parse: (_) {}));
+
+    final post = _ok(await RemoteFeedRepository(feed: FeedApi(client)).fetchPost(id)) as CheckinPost;
+    expect((post.place.placeId, post.caption), (place.id, 'Bài thử, **chỉ mình tôi**'));
+    expect((post.ratings?.space, post.costVnd, post.visibility), (4, 60000, PostVisibility.private));
+    expect(post.isVerified, isFalse);
+    expect(_ok(await repo.createPost(draft, idempotencyKey: key)), id);
+  }, timeout: const Timeout(Duration(minutes: 3)), skip: _baseUrl.isEmpty || _idToken.isEmpty ? 'cần API_BASE_URL và STAGING_ID_TOKEN' : null);
 }

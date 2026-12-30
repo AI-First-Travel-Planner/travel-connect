@@ -50,6 +50,10 @@ class _SessionRepository implements CheckinRepository {
   @override
   Future<Result<List<CheckinPlace>>> searchPlaces(String query, {GeoPoint? near}) =>
       _repo.searchPlaces(query, near: near);
+
+  @override
+  Future<Result<String>> createPost(CheckinDraft draft, {required String idempotencyKey}) =>
+      _repo.createPost(draft, idempotencyKey: idempotencyKey);
 }
 
 class _Rig {
