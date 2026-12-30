@@ -8,3 +8,6 @@
 - Dashboard: gắn thêm hai route mới `assistant/trips` vào RD-28 (`--check` đòi, trùng chữ với PR #314).
 - Worktree đặt ở ổ C vì ổ D hết chỗ lúc bắt đầu.
 - Kiểm: `flutter analyze` sạch; `flutter test` cho `test/core/shared/community`, `test/features/{post,explore,search,people,shared_trip,share}`, `test/app`, `day_suggestions_test.dart` đạt; build `devDebug` và `check-android.sh` đạt. Coverage chưa đo. TC-T188-21 (staging) bỏ qua vì chưa có token tài khoản thử; SP-55 chưa chạy.
+- Review: APPROVE, không có điểm chặn, 5 ghi nhận mức thấp. Đã sửa hai: thêm khẳng định bài không có lời kể thì không có khối lời kể; gói lại chú thích dài.
+- Ghi nhận chưa sửa, cần chốt: hai dấu `*` dùng làm phép nhân trong cùng một dòng bị đọc là chữ nghiêng ("500k*2 đêm, vé 120k*3" hiện "500k2 đêm, vé 120k3"). Đúng §6.4 của phiếu và giống Markdown.
+- Ghi nhận ngoài phạm vi: `feed_controller.dart` tính `offset` theo số bài hiện được, không theo `pagination`; cả trang đầu hỏng thì không tải tiếp được. Mã có từ trước.

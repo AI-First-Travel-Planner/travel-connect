@@ -11,6 +11,7 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
+import 'package:travel_connect/core/shared/community/presentation/story_text.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
@@ -421,6 +422,7 @@ void main() {
         await open(tester, 'c1');
         expect(find.textContaining('Đi ngày'), findsNothing);
         expect(find.textContaining('Đã chi'), findsNothing);
+        expect(find.byType(StoryText), findsNothing);
       }
     });
 

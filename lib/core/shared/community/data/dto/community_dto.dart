@@ -3,11 +3,12 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'community_dto.freezed.dart';
 part 'community_dto.g.dart';
 
-// DTO của `community-api.md` v0.1.3, đọc theo schema staging `/v3/api-docs` (26/12); bài check-in theo v0.3. Chỉ khai field có trong contract
-// mà app dùng; `level`, `saveCount`, `activities[].id`, các field con khác của `costEstimate`, `meals`,
+// DTO của `community-api.md` v0.1.3, đọc theo schema staging `/v3/api-docs` (26/12); bài check-in theo v0.3.
+// Chỉ khai field có trong contract mà app dùng; `level`, `saveCount`, `activities[].id`, các field con khác của `costEstimate`, `meals`,
 // `diningPlaceIds` và field lạ bị json_serializable bỏ qua (rule 04).
 
-/// `MediaRef` của `media-api.md` §3.1, chỉ mã và hai URL app dùng; cho phép thiếu để ảnh hỏng không làm hỏng cả danh sách.
+/// `MediaRef` của `media-api.md` §3.1, chỉ mã và hai URL app dùng; cho phép thiếu để ảnh hỏng
+/// không làm hỏng cả danh sách.
 /// Không sinh `toString` vì URL ký không được vào nhật ký.
 @Freezed(toStringOverride: false)
 abstract class MediaRefDto with _$MediaRefDto {
