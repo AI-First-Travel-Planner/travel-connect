@@ -212,6 +212,43 @@ void main() {
     }
   });
 
+  testWidgets('§6 quy tắc 3: đang mở rộng, tìm rồi thôi tìm hoặc đổi thẻ thì vẫn mở rộng, không tải lại từ đầu', (
+    tester,
+  ) async {
+    final trips = TripRepo([for (var i = 0; i < 5; i++) tripAssistant(i)]);
+    await pumpChat(tester, repo: _people(1), trips: trips, height: 1400);
+    await tester.tap(find.text(_more));
+    await tester.pumpAndSettle();
+    expect(_rows(tester), hasLength(7));
+
+    await tester.tap(find.bySemanticsLabel('Tìm trong trò chuyện'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_rows(tester), hasLength(7));
+
+    await _tab(tester, 'Nhóm');
+    await _tab(tester, 'Tất cả');
+    expect(_rows(tester), hasLength(7));
+    expect(trips.calls, hasLength(1));
+  });
+
+  testWidgets('Ở thẻ Chưa đọc: mỗi lần làm mới gọi một lần; phần chuyến hỏng thì không báo', (tester) async {
+    final trips = TripRepo([tripAssistant(1)]);
+    await pumpChat(
+      tester,
+      repo: ChatRepo(conversations: [conversation(0, unread: 2)]),
+      trips: trips,
+    );
+    await _tab(tester, 'Chưa đọc');
+    trips.fail = const OfflineFailure();
+    await tester.fling(_row('Người 0'), const Offset(0, 400), 1200);
+    await tester.pumpAndSettle();
+
+    expect(trips.calls, hasLength(2));
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   testWidgets('Tải thêm chuyến: nút thành vòng quay, hỏng thì có câu báo và Thử lại', (tester) async {
     final trips = TripRepo([for (var i = 0; i < 25; i++) tripAssistant(i)]);
     await pumpChat(tester, repo: _people(1), trips: trips, height: 3000);
@@ -275,6 +312,13 @@ void main() {
       find.bySemanticsLabel('La Cà · Đà Nẵng, Hội An và 1 nơi, 12/1, Bạn: Đổi quán, 08:59'),
       findsOneWidget,
     );
+    handle.dispose();
+  });
+
+  testWidgets('TC-T209-19: câu phụ trống thì trình đọc màn hình bỏ qua, không đọc chỗ trống', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpChat(tester, trips: TripRepo([tripAssistant(1, text: null)]));
+    expect(find.bySemanticsLabel('La Cà · Huế, 12/1, 08:59'), findsOneWidget);
     handle.dispose();
   });
 }

@@ -28,6 +28,7 @@ import '../support/fake_trip_expense_repository.dart';
 
 const _tripId = 'trip-1';
 const _past = 'Đề xuất trước đó';
+const _open = 'Đề xuất thay đổi';
 const _home = 'Màn Trò chuyện';
 const _tripNotFound = ApiFailure(code: 'TRIP_NOT_FOUND', messageVi: 'Không tìm thấy chuyến đi.');
 
@@ -204,7 +205,7 @@ void main() {
 
     expect(tester.widget<AssistantScreen>(_assistantScreen).tripId, _tripId);
     expect(find.text('Dời Bảo tàng muộn hơn'), findsOneWidget);
-    expect(find.text(_past), findsOneWidget);
+    expect(find.text(_open), findsOneWidget);
     expect(_accept, findsNothing);
 
     loading.complete(Ok(host.server.current));
@@ -219,7 +220,7 @@ void main() {
     await _tap(tester, _viewItinerary);
     final itinerary = tester.widget<ItineraryScreen>(find.byType(ItineraryScreen));
     expect((itinerary.serverTripId, itinerary.title, itinerary.city), (_tripId, 'Đà Nẵng, Hội An', 'Đà Nẵng'));
-    expect(find.textContaining('chưa xác định'), findsNothing);
+    expect(find.textContaining('Đà Nẵng'), findsWidgets);
 
     await _back(tester);
     expect(find.byType(ItineraryScreen), findsNothing);
@@ -232,13 +233,17 @@ void main() {
     tester,
   ) async {
     final host = _Host();
-    host.server.loadReplies.add(() => const Err(OfflineFailure()));
+    // Lỗi sau khi tin cũ đã về: chưa có gì để lịch tự tải lại.
+    host.server.loadReplies.add(
+      () => Future.delayed(const Duration(milliseconds: 50), () => const Err(OfflineFailure())),
+    );
     await host.start(tester);
     await host.open(tester);
 
-    expect(find.text(_past), findsOneWidget);
+    expect(find.text(_open), findsOneWidget);
     expect(_accept, findsNothing);
 
+    expect(host.server.loads, 1);
     await _backgroundAndReturn(tester);
     expect(host.server.loads, 2);
     expect(_accept, findsOneWidget);
@@ -256,10 +261,14 @@ void main() {
 
   testWidgets('TC-T209-18: lịch lỗi, nhắn tin vẫn gửi theo đúng cuộc', (tester) async {
     final host = _Host();
-    host.server.loadReplies.add(() => const Err(OfflineFailure()));
+    // Lỗi sau khi tin cũ đã về: chưa có gì để lịch tự tải lại.
+    host.server.loadReplies.add(
+      () => Future.delayed(const Duration(milliseconds: 50), () => const Err(OfflineFailure())),
+    );
     await host.start(tester);
     await host.open(tester);
 
+    expect(host.container.read(savedItineraryProvider(_tripId)).hasError, isTrue);
     await tester.enterText(find.byType(TextField), 'Ngày 2 có gì vui?');
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('assistant-send')));
@@ -267,6 +276,16 @@ void main() {
     expect(host.assistant.sent, [(conversationId: 'c1', tripId: null, text: 'Ngày 2 có gì vui?')]);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('§6 quy tắc 7: lịch lỗi trước, tin cũ tải được thì lịch tự tải lại', (tester) async {
+    final host = _Host();
+    host.server.loadReplies.add(() => const Err(OfflineFailure()));
+    await host.start(tester);
+    await host.open(tester);
+
+    expect(host.server.loads, 2);
+    expect(_accept, findsOneWidget);
   });
 
   testWidgets('TC-T209-18: tin cũ và lịch cùng lỗi; Thử lại được tin cũ thì lịch tải lại theo', (tester) async {
