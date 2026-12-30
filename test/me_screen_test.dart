@@ -477,6 +477,65 @@ void main() {
       expect(find.text('Đã về hình mặc định'), findsOneWidget);
     });
 
+    testWidgets('§6 mục 5: thông báo khác đang chờ thì vẫn hiện ngay, hết hạn thì ẩn đúng nó', (tester) async {
+      final gate = Completer<void>();
+      final repo = _withAvatar();
+      await _openAvatarPage(tester, repo, media: _mediaRepo(sendGate: gate));
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_library));
+      await _settleBusy(tester);
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.byIcon(Icons.account_balance_wallet_outlined));
+        await tester.pump();
+      }
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.mePhotoChanged), findsOneWidget);
+      expect(find.text(L10n.meNotBuilt), findsNothing);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('§6 mục 5: bật trình đọc màn hình, rời trang lúc còn thông báo thì không lỗi', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        accessibleNavigation: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await _openAvatarPage(tester, _withAvatar(), pushed: true);
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_library));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      Navigator.of(tester.element(find.byType(MeScreen))).pop();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('§4: "Đang tải ảnh lên" và câu lỗi được đọc tự động', (tester) async {
+      final handle = tester.ensureSemantics();
+      final gate = Completer<void>();
+      await _openAvatarPage(
+        tester,
+        _withAvatar(),
+        media: _mediaRepo(sendGate: gate, rejection: RejectionReason.moderationFailed),
+      );
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_library));
+      await _settleBusy(tester);
+      expect(tester.getSemantics(find.text(_uploading)), isSemantics(isLiveRegion: true));
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.text('Ảnh này không phù hợp quy tắc cộng đồng.')),
+        isSemantics(isLiveRegion: true),
+      );
+      handle.dispose();
+    });
+
     testWidgets('§6 mục 5: rời Trang cá nhân thì ẩn thông báo', (tester) async {
       await _openAvatarPage(tester, _withAvatar(), pushed: true);
       await _openPhotoSheet(tester);

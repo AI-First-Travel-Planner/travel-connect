@@ -142,7 +142,10 @@ class _EditSheetState extends ConsumerState<EditSheet> {
     });
   }
 
-  Future<void> _pickPhoto() => showPhotoSheet(context, ref);
+  /// Đang lưu thì không mở tấm chọn: lưu xong tấm này tự đóng, lúc đó nó phải là tấm trên cùng.
+  Future<void> _pickPhoto() async {
+    if (!_saving) await showPhotoSheet(context, ref);
+  }
 
   Future<void> _save() async {
     if (_saving || !_valid) return;

@@ -61,10 +61,12 @@ class _MeScreenState extends ConsumerState<MeScreen> {
   /// Đang mở tấm Sửa hồ sơ.
   bool _editing = false;
   ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _avatarSnack;
+  ScaffoldMessengerState? _messenger;
 
   @override
   void dispose() {
-    _hideAvatarSnack();
+    // Cây widget đang khoá, chưa ẩn ngay được (bật trình đọc màn hình thì ẩn là dựng lại).
+    WidgetsBinding.instance.addPostFrameCallback((_) => _hideAvatarSnack());
     super.dispose();
   }
 
@@ -287,7 +289,12 @@ class _MeScreenState extends ConsumerState<MeScreen> {
   void _onAvatar(AvatarState? before, AvatarState now) {
     if (before is AvatarChanged) _hideAvatarSnack();
     if (now is! AvatarChanged || _editing) return;
-    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    // Bỏ hẳn các thông báo khác: xếp sau chúng thì tới lượt hiện đã hết hạn hoàn tác, và `close()` chỉ ẩn được thông
+    // báo đang đứng đầu.
+    final messenger = ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..removeCurrentSnackBar();
+    _messenger = messenger;
     final snack = _avatarSnack = messenger.showSnackBar(SnackBar(
       content: Text(now.removed ? context.l10n.avatarRemoved : L10n.mePhotoChanged),
       duration: avatarNoticeDuration,
@@ -301,7 +308,8 @@ class _MeScreenState extends ConsumerState<MeScreen> {
   }
 
   void _hideAvatarSnack() {
-    _avatarSnack?.close();
+    // Cả app bị gỡ (đăng xuất, đóng app) thì messenger mất trước, không còn gì để ẩn.
+    if (_messenger?.mounted ?? false) _avatarSnack?.close();
     _avatarSnack = null;
   }
 

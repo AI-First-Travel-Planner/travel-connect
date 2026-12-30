@@ -98,13 +98,14 @@ class AvatarController extends Notifier<AvatarState> {
 
   /// Trả lại ảnh trước lần đổi vừa rồi. Hết thông báo thì không làm gì.
   Future<void> undo() async {
-    if (state is! AvatarChanged) return;
+    if (!ref.mounted || state is! AvatarChanged) return;
     final previousId = _previousId;
     await _run((turn) => _apply(turn, previousId, isUndo: true));
   }
 
   /// Làm lại đúng bước hỏng.
   Future<void> retry() async {
+    if (!ref.mounted) return;
     final action = _retry;
     if (state is AvatarFailed && action != null) await action();
   }

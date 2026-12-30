@@ -41,12 +41,18 @@ class MyProfileController extends AsyncNotifier<MyProfile> {
   /// Đặt ảnh đại diện, [mediaId] `null` là bỏ ảnh. Nằm ở đây chứ không ở `AvatarController`: máy chủ đã nhận thì hồ sơ
   /// phải đổi theo dù Trang cá nhân đã đóng (TASK-169 §6 mục 6). Chỉ thay ảnh, tên và giới thiệu giữ như đang hiện.
   Future<Result<MyProfile>> setAvatar(String? mediaId) async {
-    final repository = ref.read(profileRepositoryProvider);
-    final result = await (mediaId == null ? repository.removeAvatar() : repository.setAvatar(mediaId));
-    if (result case Ok(:final value) when ref.mounted) {
-      if (_sameAccount(value) case final shown?) state = AsyncData(shown.withAvatar(value.avatar));
+    // Giữ hồ sơ tới khi có trả lời, kể cả khi không còn màn nào theo dõi.
+    final link = ref.keepAlive();
+    try {
+      final repository = ref.read(profileRepositoryProvider);
+      final result = await (mediaId == null ? repository.removeAvatar() : repository.setAvatar(mediaId));
+      if (result case Ok(:final value) when ref.mounted) {
+        if (_sameAccount(value) case final shown?) state = AsyncData(shown.withAvatar(value.avatar));
+      }
+      return result;
+    } finally {
+      link.close();
     }
-    return result;
   }
 
   /// Hồ sơ đang hiện nếu cùng tài khoản với [reply].

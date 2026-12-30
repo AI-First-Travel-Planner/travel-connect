@@ -53,7 +53,7 @@ MyProfile _profile({ProfileAvatar? avatar}) => FakeProfileRepository.demo.withAv
 
 /// Lõi tải ảnh thật với kho giả. Ảnh thứ n tải lên có mã lấy từ [ids].
 class _Rig {
-  _Rig({ProfileAvatar? avatar, FakeProfileRepository? profiles})
+  _Rig({ProfileAvatar? avatar, FakeProfileRepository? profiles, bool homeOpen = true})
     : profiles = profiles ?? FakeProfileRepository(profile: _profile(avatar: avatar)) {
     when(
       () => media.requestUpload(
@@ -89,8 +89,9 @@ class _Rig {
       retry: (_, _) => null,
     );
     addTearDown(container.dispose);
-    // Trang chủ luôn theo dõi hồ sơ, Trang cá nhân theo dõi cả hai.
-    container.listen(myProfileControllerProvider, (_, _) {});
+    // Trang chủ theo dõi hồ sơ để chào bằng tên, Trang cá nhân theo dõi cả hai.
+    if (homeOpen) container.listen(myProfileControllerProvider, (_, _) {});
+    page = container.listen(myProfileControllerProvider, (_, _) {});
     screen = container.listen(avatarControllerProvider, (_, next) => states.add(next));
   }
 
@@ -107,7 +108,13 @@ class _Rig {
   MediaUploadError? sendError;
   Result<MediaObject>? completed;
   late final ProviderContainer container;
+  late final ProviderSubscription<AsyncValue<MyProfile>> page;
   late final ProviderSubscription<AvatarState> screen;
+
+  void closePage() {
+    screen.close();
+    page.close();
+  }
 
   AvatarController get avatar => container.read(avatarControllerProvider.notifier);
   AvatarState get state => container.read(avatarControllerProvider);
@@ -471,6 +478,32 @@ void main() {
       rig.profiles.avatarGate!.complete();
       await pumpEventQueue();
       expect(rig.shown!.mediaId, 'B');
+    });
+
+    test('PUT đã gửi, không màn nào giữ hồ sơ, mở lại trước khi PUT xong: vẫn nhận ảnh mới', () async {
+      final rig = _Rig(avatar: _avatarA, homeOpen: false)..profiles.avatarGate = Completer();
+      await rig.ready();
+      await rig.pick();
+      rig.closePage();
+      await pumpEventQueue();
+      rig.container.listen(myProfileControllerProvider, (_, _) {});
+      await rig.ready();
+      expect(rig.shown!.mediaId, 'A');
+      rig.profiles.avatarGate!.complete();
+      await pumpEventQueue();
+      expect(rig.shown!.mediaId, 'B');
+    });
+
+    test('bấm Hoàn tác, Thử lại sau khi đã đóng trang: không lỗi, không gọi máy chủ', () async {
+      final rig = _Rig(avatar: _avatarA);
+      await rig.ready();
+      await rig.pick();
+      final avatar = rig.avatar;
+      rig.closePage();
+      await pumpEventQueue();
+      await avatar.undo();
+      await avatar.retry();
+      expect(rig.profiles.avatarCalls, ['B']);
     });
   });
 

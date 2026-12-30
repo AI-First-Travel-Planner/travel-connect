@@ -579,4 +579,61 @@ void main() {
     expect(repo.avatarCalls, ['B', null]);
     expect(_inSheet(find.text(hint)), findsOneWidget);
   });
+
+  group('TASK-169 · ảnh trong tấm Sửa hồ sơ', () {
+    setUpAll(() {
+      registerFallbackValue(MediaKind.avatar);
+      registerFallbackValue(_ticket);
+      registerFallbackValue(Uint8List(0));
+    });
+
+    FakeProfileRepository withAvatar() =>
+        FakeProfileRepository(profile: _binh.withAvatar(FakeProfileRepository.avatarFor('A')));
+    Future<void> openPhotoSheet(WidgetTester tester) async {
+      await tester.tap(_inSheet(find.byType(MeAvatar)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('AC-T169-1: hiện ảnh trên máy chủ; kết quả trong tấm tự hết sau 5 giây', (tester) async {
+      await _openSheet(tester, withAvatar());
+      expect(tester.widget<MeAvatar>(_inSheet(find.byType(MeAvatar))).imageUrl, 'https://i.test/A');
+
+      await openPhotoSheet(tester);
+      await tester.tap(find.text('Dùng hình mặc định'));
+      await tester.pumpAndSettle();
+      expect(_inSheet(find.text('Đã về hình mặc định')), findsOneWidget);
+      expect(tester.widget<MeAvatar>(_inSheet(find.byType(MeAvatar))).imageUrl, isNull);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(_inSheet(find.text('Đã về hình mặc định')), findsNothing);
+      expect(_inSheet(find.text('Ảnh đổi ngay, không cần bấm Lưu.')), findsOneWidget);
+    });
+
+    testWidgets('đang lưu hồ sơ thì không mở tấm chọn ảnh: lưu xong đóng đúng tấm Sửa hồ sơ', (tester) async {
+      final repo = withAvatar()..saveGate = Completer<void>();
+      await _openSheet(tester, repo);
+      await tester.tap(_inSheet(find.widgetWithText(AppButton, L10n.save)));
+      await tester.pump();
+      await tester.tap(_inSheet(find.byType(MeAvatar)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Chọn từ thư viện'), findsNothing);
+
+      repo.saveGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text(L10n.meProfileSaved), findsOneWidget);
+    });
+
+    testWidgets('360 × 780, chữ 130%, có câu lỗi: không tràn', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _openSheet(tester, withAvatar()..avatarFailure = const OfflineFailure(), size: const Size(1080, 2340));
+      await openPhotoSheet(tester);
+      await tester.tap(find.text('Chọn từ thư viện'));
+      await tester.pumpAndSettle();
+      expect(_inSheet(find.text('Thử lại')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
