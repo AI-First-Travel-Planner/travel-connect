@@ -575,6 +575,8 @@ abstract final class L10n {
   static const settingsDarkSaved = 'Đã lưu lựa chọn giao diện tối.';
   static const settingsNotifications = 'Thông báo';
   static const settingsNotificationsTitle = 'Thông báo';
+  static const settingsPushOffTitle = 'Thông báo đang tắt';
+  static const settingsPushOffBody = 'Bật để không lỡ giờ đi.';
   static const settingsPushTogether = 'Đi cùng nhau';
   static const settingsPushCommunity = 'Cộng đồng';
   static const settingsPushTrip = 'Thay đổi trong chuyến';
