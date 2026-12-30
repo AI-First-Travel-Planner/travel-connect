@@ -3436,6 +3436,42 @@ abstract class AppLocalizations {
   /// **'Trợ lý AI của riêng bạn'**
   String get chatLaCaSubtitle;
 
+  /// RD-03 · Tên dòng La Cà của một chuyến, ngày đi nối ở sau · TASK-209.
+  ///
+  /// In vi, this message translates to:
+  /// **'La Cà · {places}'**
+  String chatTripAssistant(String places);
+
+  /// RD-03 · Ngày đi, nối ngay sau tên dòng La Cà của một chuyến · TASK-209.
+  ///
+  /// In vi, this message translates to:
+  /// **', {date}'**
+  String chatTripAssistantDate(String date);
+
+  /// RD-03 · Tên chuyến có hai điểm đến · TASK-209.
+  ///
+  /// In vi, this message translates to:
+  /// **'{first}, {second}'**
+  String chatTripPlaces(String first, String second);
+
+  /// RD-03 · Tên chuyến có từ ba điểm đến · TASK-209.
+  ///
+  /// In vi, this message translates to:
+  /// **'{first}, {second} và {count} nơi'**
+  String chatTripPlacesMore(String first, String second, int count);
+
+  /// RD-03 · Nút hiện tiếp các dòng La Cà theo chuyến · TASK-209.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem thêm chuyến'**
+  String get chatTripsMore;
+
+  /// RD-03 · Tải các dòng La Cà theo chuyến bị lỗi · TASK-209.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được các chuyến.'**
+  String get chatTripsFailed;
+
   /// RD-03 · Người gửi tin cuối là mình.
   ///
   /// In vi, this message translates to:
@@ -5613,6 +5649,30 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'© Vietmap · © OpenStreetMap contributors'**
   String get recapMapCredit;
+
+  /// RD-06 · Dòng mở tấm Lịch trình công khai, ở đầu trang (TASK-185).
+  ///
+  /// In vi, this message translates to:
+  /// **'Có trong {count} lịch trình'**
+  String placeSharedTripsCount(int count);
+
+  /// RD-06l · Tiêu đề tấm (TASK-185).
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch trình công khai'**
+  String get placeSharedTripsTitle;
+
+  /// RD-06l · Câu dưới tiêu đề (TASK-185).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ hiện các lịch trình được chia sẻ công khai.'**
+  String get placeSharedTripsHint;
+
+  /// RD-06l · Dòng phụ của chuyến do mình đăng (TASK-185).
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyến của bạn'**
+  String get placeSharedTripsMine;
 }
 
 class _AppLocalizationsDelegate
