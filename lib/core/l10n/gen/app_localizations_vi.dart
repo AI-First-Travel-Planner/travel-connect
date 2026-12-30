@@ -2722,6 +2722,101 @@ class AppLocalizationsVi extends AppLocalizations {
   String get avatarGridEmptyHint => 'Chụp một tấm để dùng làm ảnh đại diện.';
 
   @override
+  String photoGridRemaining(int count) {
+    return 'Còn chọn được $count ảnh';
+  }
+
+  @override
+  String photoGridAdd(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Thêm $count ảnh',
+      zero: 'Thêm ảnh',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String photoGridItemChosen(int number, int order) {
+    return 'Ảnh $number, đã chọn, thứ $order';
+  }
+
+  @override
+  String get checkinPhotosEmpty => 'Thêm ít nhất một ảnh nơi bạn đang ở';
+
+  @override
+  String get checkinPickExisting => 'Chọn ảnh có sẵn';
+
+  @override
+  String get checkinAddPhoto => 'Thêm ảnh';
+
+  @override
+  String checkinPhotoPosition(int index, int total) {
+    return 'Ảnh $index/$total';
+  }
+
+  @override
+  String get checkinPhotosFull => 'Đủ 6 ảnh cho một bài';
+
+  @override
+  String get checkinPhotosMax => 'Mỗi bài tối đa 6 ảnh.';
+
+  @override
+  String get checkinPhotoRemove => 'Xoá ảnh này';
+
+  @override
+  String get checkinPhotoRemoved => 'Đã xoá ảnh';
+
+  @override
+  String checkinPhotosNext(int count) {
+    return 'Tiếp ($count)';
+  }
+
+  @override
+  String get checkinPhotoPreparing => 'đang chuẩn bị';
+
+  @override
+  String get checkinPhotoUploading => 'đang tải lên';
+
+  @override
+  String get checkinPhotoChecking => 'đang kiểm tra';
+
+  @override
+  String get checkinPhotoFailed => 'chưa tải được';
+
+  @override
+  String get checkinPhotoViewing => 'đang xem';
+
+  @override
+  String get checkinUploadNotReceived => 'Chưa nhận được ảnh. Hãy tải lại.';
+
+  @override
+  String get checkinUploadFailed => 'Ảnh chưa tải lên được.';
+
+  @override
+  String get checkinUploadOffline => 'Không có mạng. Ảnh chưa tải lên.';
+
+  @override
+  String get checkinCheckTimeout => 'Ảnh chưa kiểm tra xong. Hãy thử lại.';
+
+  @override
+  String get checkinDiscardTitle => 'Bỏ những gì bạn đã nhập?';
+
+  @override
+  String get checkinDiscardBody =>
+      'Những gì bạn vừa nhập sẽ không lấy lại được.';
+
+  @override
+  String get checkinDiscardStay => 'Ở lại';
+
+  @override
+  String get checkinDiscardLeave => 'Bỏ';
+
+  @override
+  String get checkinGridEmptyHint => 'Chụp một tấm để thêm vào bài check-in.';
+
+  @override
   String get recapTitle => 'Nhìn lại chuyến đi';
 
   @override

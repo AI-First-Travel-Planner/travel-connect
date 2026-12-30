@@ -100,6 +100,24 @@ class PhotoGridController extends Notifier<PhotoGridState> {
     return path;
   }
 
+  /// Tệp gốc của từng ảnh trong [photos], theo đúng thứ tự; `null` ở ảnh không lấy được, có câu báo (TASK-190).
+  Future<List<String?>> originPaths(List<LibraryPhoto> photos) async {
+    state = state.copyWith(photoUnusable: false);
+    final paths = [for (final photo in photos) await _library.originPath(photo)];
+    if (paths.contains(null) && ref.mounted) state = state.copyWith(photoUnusable: true);
+    return paths;
+  }
+
+  /// Mã các ảnh trong [photos] không còn lấy được tệp, không báo gì (TASK-190). Hỏi từng ảnh vì ảnh chưa cuộn tới không
+  /// có trong [PhotoGridState.photos].
+  Future<Set<String>> lostPhotos(List<LibraryPhoto> photos) async {
+    final library = _library;
+    return {
+      for (final photo in photos)
+        if (await library.originPath(photo) == null) photo.id,
+    };
+  }
+
   /// Hết quyền mà màn chưa đóng được: để lối thử lại.
   void fail() {
     _turn++;

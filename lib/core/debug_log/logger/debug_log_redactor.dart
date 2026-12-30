@@ -60,13 +60,17 @@ class DebugLogRedactor {
     'linkurl',
     // Lời kể của chủ chuyến trên bài Khám phá (community-api §3.3, TASK-049 AC-15).
     'caption',
+    // Bài check-in: lời kể, số tiền, khoảng cách tới từng nơi (đủ để tính ra chỗ đứng) (community-api §2.12, TASK-190).
+    'story',
+    'costvnd',
+    'distancemeters',
     // Chữ của tin nhắn và dòng xem trước (chat-api §1.4, TASK-136). Che luôn lời hỏi La Cà, giới thiệu địa điểm.
     'text',
     'preview',
   };
 
   /// Địa chỉ, lời kể, tin nhắn (và mật khẩu) không có nháy thì có thể chứa dấu cách, dấu phẩy: che tới hết dòng.
-  static const Set<String> _wholeLineKeys = {'address', 'location', 'caption', 'text', 'preview'};
+  static const Set<String> _wholeLineKeys = {'address', 'location', 'caption', 'text', 'preview', 'story'};
 
   /// Khoá có giá trị là URL: che tới khoảng trắng vì query có `&`, `;`.
   static const Set<String> _urlKeys = {'url', 'thumburl', 'linkurl'};
