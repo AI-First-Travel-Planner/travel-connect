@@ -7,16 +7,19 @@ import '../../core/design_system/tokens/app_typography.dart';
 
 /// Màn chưa xây trong UI v2: ghi mã màn RD và việc cần làm tiếp theo.
 class PlaceholderScreen extends StatelessWidget {
-  const PlaceholderScreen({super.key, required this.code, required this.title, this.note});
+  const PlaceholderScreen({super.key, required this.code, required this.title, this.note, this.actions});
 
   final String code;
   final String title;
   final String? note;
 
+  /// Nút ở thanh trên, cho phần đã làm xong của màn (TASK-187).
+  final List<Widget>? actions;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(title), actions: actions),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(AppSpace.s5),

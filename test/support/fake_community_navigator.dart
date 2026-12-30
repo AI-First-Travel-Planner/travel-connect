@@ -62,6 +62,8 @@ class FakeCommunityNavigator implements CommunityNavigator {
   @override
   Future<void> openChats(BuildContext context) => _log('chats');
   @override
+  Future<void> openFindPerson(BuildContext context) => _log('find-person');
+  @override
   Future<void> openAssistant(BuildContext context) => _log('assistant');
   @override
   Future<void> openTripVideo(BuildContext context, String sharedTripId) => _log('video:$sharedTripId');

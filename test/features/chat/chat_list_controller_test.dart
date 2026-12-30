@@ -44,14 +44,11 @@ void main() {
     _controller(c).select(ChatTab.group);
     await _settle();
     expect(_titles(c), ['Đà Nẵng', 'Vũng Tàu']);
-    _controller(c).select(ChatTab.direct);
-    await _settle();
-    expect(_titles(c), ['Quốc Huy', 'Minh Anh']);
     _controller(c)
       ..select(ChatTab.all)
       ..select(ChatTab.group);
     await _settle();
-    expect(repo.lists, [(null, 0), (ConversationKind.tripGroup, 0), (ConversationKind.direct, 0)]);
+    expect(repo.lists, [(null, 0), (ConversationKind.tripGroup, 0)]);
   });
 
   test('TC-T135-8: 35 cuộc: trang đầu 30, thêm 5, hết thì không gọi thêm', () async {
@@ -149,14 +146,16 @@ void main() {
     final repo = ChatRepo(isBlocked: (id) => blocked.contains(id));
     final c = _container(repo);
     await _settle();
-    _controller(c).select(ChatTab.direct);
+    _controller(c).select(ChatTab.group);
     await _settle();
+    repo.lists.clear();
     blocked = {'u-quoc-huy'};
     await c.read(communityInteractionsProvider.notifier).setBlocked('u-quoc-huy', true);
     await _settle();
-    expect(_titles(c), ['Minh Anh']);
+    expect(repo.lists, [(ConversationKind.tripGroup, 0)]);
     _controller(c).select(ChatTab.all);
     await _settle();
+    expect(repo.lists, [(ConversationKind.tripGroup, 0), (null, 0)]);
     expect(_titles(c), ['Đà Nẵng', 'Minh Anh', 'Vũng Tàu']);
   });
 

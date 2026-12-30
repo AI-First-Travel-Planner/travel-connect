@@ -1,5 +1,5 @@
 // TASK-125 · Dữ liệu mẫu chỉ có ở dev và staging; bản prod mở màn chờ RD-04 (AC-T125-7).
-// TASK-135 · Như trên với RD-03 (AC-T135-7).
+// TASK-135 · Như trên với RD-03 (AC-T135-7). TASK-187 · Màn chờ RD-03 vẫn tìm bạn bè được (AC-T187-1).
 
 import 'dart:io';
 
@@ -20,6 +20,7 @@ import 'package:travel_connect/features/assistant/presentation/assistant_screen.
 import 'package:travel_connect/features/chat/domain/chat_models.dart';
 import 'package:travel_connect/features/chat/presentation/chat_list_screen.dart';
 import 'package:travel_connect/features/chat/state/chat_list_controller.dart';
+import 'package:travel_connect/features/people/presentation/find_person_screen.dart';
 import 'package:travel_connect/features/search/domain/search_models.dart';
 import 'package:travel_connect/features/search/presentation/search_screen.dart';
 import 'package:travel_connect/features/search/state/search_controller.dart';
@@ -73,6 +74,19 @@ void main() {
     await _open(tester, [...remoteOverrides, ...sampleOverrides], navigator.openChats);
     expect(find.byType(ChatListScreen), findsOneWidget);
     expect(_placeholder(tester), isNull);
+  });
+
+  testWidgets('TC-T187-9: màn chờ Cộng đồng có icon Tìm bạn bè, màn chờ của Nhắn tin thì không', (tester) async {
+    await _open(tester, remoteOverrides, (c) => navigator.openChat(c, 'a1'));
+    expect(_placeholder(tester), 'RD-03');
+    expect(find.bySemanticsLabel('Tìm bạn bè'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await _open(tester, remoteOverrides, navigator.openChats);
+    expect(_placeholder(tester), 'RD-03');
+    await tester.tap(find.bySemanticsLabel('Tìm bạn bè'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FindPersonScreen), findsOneWidget);
   });
 
   testWidgets('TC-T135-19: openAssistant mở Trợ lý RD-28', (tester) async {

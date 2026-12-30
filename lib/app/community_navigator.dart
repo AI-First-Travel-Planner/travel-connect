@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/design_system/tokens/app_icons.dart';
 import '../core/l10n/l10n_context.dart';
 import '../core/l10n/strings.dart';
 import '../core/shared/community/domain/community_models.dart';
 import '../core/shared/community/domain/community_navigator.dart';
 import '../core/shared/home_prompt/home_prompt_provider.dart';
 import '../core/shared/trip_list/domain/trip_manage.dart';
+import '../core/widgets/app_widgets.dart';
 import '../features/assistant/presentation/assistant_screen.dart';
 import '../features/chat/presentation/chat_list_screen.dart';
 import '../features/chat/state/chat_list_controller.dart';
 import '../features/explore/presentation/explore_screen.dart';
 import '../features/explore_map/presentation/explore_map_screen.dart';
 import '../features/itinerary/presentation/itinerary_screen.dart';
+import '../features/people/presentation/find_person_screen.dart';
 import '../features/people/presentation/person_screen.dart';
 import '../features/place/presentation/place_detail_screen.dart';
 import '../features/post/presentation/post_screen.dart';
@@ -128,9 +131,26 @@ class AppCommunityNavigator implements CommunityNavigator {
     final ready = ProviderScope.containerOf(context, listen: false).read(chatRepositoryProvider) != null;
     return _push(
       context,
-      ready ? const ChatListScreen() : const PlaceholderScreen(code: 'RD-03', title: L10n.navSocial),
+      ready
+          ? const ChatListScreen()
+          : PlaceholderScreen(
+              code: 'RD-03',
+              title: L10n.navSocial,
+              actions: [
+                Builder(
+                  builder: (context) => AppIconButton(
+                    icon: AppIcons.users,
+                    label: context.l10n.findPersonTitle,
+                    onPressed: () => openFindPerson(context),
+                  ),
+                ),
+              ],
+            ),
     );
   }
+
+  @override
+  Future<void> openFindPerson(BuildContext context) => _push(context, const FindPersonScreen());
 
   @override
   Future<void> openAssistant(BuildContext context) => _push(context, const AssistantScreen());

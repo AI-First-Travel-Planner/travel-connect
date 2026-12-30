@@ -34,12 +34,12 @@ export const SCREENS = [
   ["Khám phá, cộng đồng","RD-10","Chuyến được chia sẻ","F-64","part","Có","Xem chuyến, tên nơi, chép chuyến rồi mở lịch (TASK-113), ẩn, báo cáo (TASK-112) đã nối; Nhờ AI chỉnh báo bản sau; lượt dùng, lượt xem, chỗ nghỉ, ảnh chờ backend"],
   ["Khám phá, cộng đồng","RD-50","Check-in","F-62","no","Chưa","UI trên dữ liệu mẫu (kế hoạch 27/12), chưa có phiếu"],
   ["Khám phá, cộng đồng","RD-08","Trang người khác","F-69, 70, 71","part","Có","Hồ sơ, chuyến, theo dõi (TASK-111), ẩn, chặn, báo cáo (TASK-112) đã nối; bản đồ thành phố đã tới (TASK-168) xong; chuyến đi cùng, mời chờ backend"],
-  ["Khám phá, cộng đồng","RD-03","Cộng đồng, trò chuyện","F-72, 73","mock","Một phần","Danh sách, tìm, nhắn tin mới trên dữ liệu mẫu ở dev, staging (TASK-135); prod giữ màn chờ. Màn cuộc trò chuyện, nhóm: 136, 137. Nối thật chờ B-27"],
+  ["Khám phá, cộng đồng","RD-03","Cộng đồng, trò chuyện","F-69, 72, 73","mock","Một phần","Danh sách, tìm, nhắn tin mới trên dữ liệu mẫu ở dev, staging (TASK-135); prod giữ màn chờ. Tìm bạn bè theo tên người dùng nối staging ở cả ba bản (TASK-187), chưa thử bằng tài khoản thật (SP-50). Màn cuộc trò chuyện, nhóm: 136, 137. Nối thật chờ B-27"],
   ["Khám phá, cộng đồng","RD-42","Đóng góp địa điểm","F-74","no","Chưa","UI trên dữ liệu mẫu (kế hoạch 27/12); gửi thật chờ B-19"],
   ["Tài khoản","RD-70","Hướng dẫn lần đầu","F-06","na","—","—"],
   ["Tài khoản","RD-71","Đăng ký, đăng nhập","F-01, 02, 05, 91","ok","Một phần","Email, Google đã nối; số điện thoại xong mã (TASK-173), chưa thử SMS trên máy thật (B-38)"],
   ["Tài khoản","RD-72","Xác minh email, mật khẩu","F-03, 04, 91","ok","Một phần","Email đã nối; quên mật khẩu bằng số xong mã (TASK-174), chưa thử SMS trên máy thật (B-38)"],
-  ["Tài khoản","RD-36","Trang cá nhân","F-68, 69, 59, 56","ok","Một phần","Ảnh đại diện đã nối (TASK-169 → 171), SP-34, SP-35, SP-36 đạt trên máy thật (30/12); công tắc Hồ sơ công khai đã nối (TASK-167); Đã lưu: Địa điểm, Lịch trình đã nối (TASK-148), Bài viết, Sự kiện giữ thẻ trống; chuyến đi, bản đồ đã tới, mức ai xem được đã nối (TASK-172), SP-37 đạt trên máy thật (30/12), ca tự động TC-T172-14 phần cần token chưa chạy; xin quyền máy ảnh (TASK-177), quyền xem ảnh và lưới ảnh trong app (TASK-178) đã có, chưa thử máy thật (SP-41, SP-42), khai quyền ảnh trước khi lên Play (B-40); người theo dõi, đang theo dõi đã nối (TASK-183), chưa thử bằng tài khoản thật (SP-46); thẻ Check-in chờ RD-50 (B-32)"],
+  ["Tài khoản","RD-36","Trang cá nhân","F-68, 69, 59, 56","ok","Một phần","Ảnh đại diện đã nối (TASK-169 → 171), SP-34, SP-35, SP-36 đạt trên máy thật (30/12); công tắc Hồ sơ công khai đã nối (TASK-167), SP-33 đạt trên máy thật (30/12); Đã lưu: Địa điểm, Lịch trình đã nối (TASK-148), Bài viết, Sự kiện giữ thẻ trống; chuyến đi, bản đồ đã tới, mức ai xem được đã nối (TASK-172), SP-37 đạt trên máy thật (30/12), ca tự động TC-T172-14 phần cần token chưa chạy; xin quyền máy ảnh (TASK-177), SP-41 đạt trên máy thật (30/12); quyền xem ảnh và lưới ảnh trong app (TASK-178), SP-42 đạt trên máy thật (30/12), còn khai quyền ảnh trước khi lên Play (B-40); người theo dõi, đang theo dõi đã nối (TASK-183), SP-46 đạt trên máy thật (30/12), ca tự động TC-T183-20 cần token chưa chạy; thẻ Check-in chờ RD-50 (B-32)"],
   ["Tài khoản","RD-73","Hồ sơ du lịch","F-07","ok","Có","—"],
   ["Tài khoản","RD-05","Thông báo","F-76, 77","part","Có","Hộp thông báo, số chưa đọc ở chuông đã nối (TASK-149, 150), SP-34 đạt trên máy thật (30/12); thông báo đẩy: đăng ký máy, chạm mở RD-05, hiện lúc app đang mở xong mã (TASK-153, 154, 152, chưa thử máy thật); Lời mời, Yêu cầu chờ B-19"],
   ["Tài khoản","RD-39","Cài đặt","F-09, 11, 12, 13, 15, 91, 92","part","Một phần","Quyền thông báo của máy xong mã (TASK-155, chưa thử máy thật); góp ý chờ B-19; số điện thoại dạng che đã nối (TASK-174); email liên hệ chờ B-39"],
@@ -117,9 +117,9 @@ export const ROUTE_USE = {
   "DELETE community/profiles/{accountId}/follow": "RD-08 · TASK-111",
   "GET community/profiles/{accountId}/followers": "RD-36 · TASK-183",
   "GET community/profiles/{accountId}/following": "RD-36 · TASK-183",
-  "GET community/profiles/by-username/{username}": "RD-08, 13",
+  "GET community/profiles/by-username/{username}": "RD-03 · TASK-187",
   "POST community/shared-trips/{sharedTripId}/copies": "RD-10 · TASK-113",
-  "GET community/shared-trips/by-link/{linkToken}": "RD-14, 10",
+  "GET community/shared-trips/by-link/{linkToken}": "RD-10 · TASK-195",
   "GET community/trips/{tripId}/share": "RD-14 · TASK-049",
   "PUT community/trips/{tripId}/share": "RD-14 · TASK-049, TASK-050",
   "POST community/trips/{tripId}/share/link-rotation": "RD-14 · TASK-049",
@@ -146,21 +146,42 @@ export const ROUTE_USE = {
   "DELETE media/{mediaId}": "RD-36, 50, 11",
   "POST assistant/messages": "RD-28 · TASK-121",
   "GET assistant/messages/{messageId}": "RD-28 · TASK-121",
-  "GET assistant/quota": "RD-28 · F-39 đã bỏ"
+  "GET assistant/quota": "RD-28 · F-39 đã bỏ",
+  "POST community/checkin/place-suggestions": "RD-50",
+  "POST community/posts": "RD-50",
+  "GET community/posts/{postId}": "RD-09, 50",
+  "PATCH community/posts/{postId}": "RD-50",
+  "DELETE community/posts/{postId}": "RD-50",
+  "GET community/profiles/{accountId}/check-ins": "RD-08, 36",
+  "PUT community/me/saved/check-ins/{postId}": "RD-60, 09, 36",
+  "DELETE community/me/saved/check-ins/{postId}": "RD-60, 09, 36",
+  "GET chat/conversations": "RD-03",
+  "GET chat/search": "RD-03",
+  "GET chat/contacts": "RD-03",
+  "POST chat/direct": "RD-03",
+  "GET chat/conversations/{conversationId}/messages": "RD-03",
+  "POST chat/conversations/{conversationId}/messages": "RD-03",
+  "DELETE chat/conversations/{conversationId}/messages/{messageId}": "RD-03",
+  "PUT chat/conversations/{conversationId}/messages/{messageId}/heart": "RD-03",
+  "DELETE chat/conversations/{conversationId}/messages/{messageId}/heart": "RD-03",
+  "POST chat/conversations/{conversationId}/read": "RD-03",
+  "PUT chat/conversations/{conversationId}/mute": "RD-03",
+  "POST chat/shares": "RD-03"
 };
 
 /** lane: ready (có phiếu) · write (cần viết phiếu) · build (thiếu màn hoặc package). rt là khoá của ROUTE_USE. */
 export const JOBS = [
-  {"id":"J5","lane":"write","rank":10,"t":"Tìm theo tên người dùng","rd":"RD-08, 13","f":"F-69","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/profiles/by-username/{username}"],"d":"Hồ sơ, chuyến, theo dõi đã nối ở TASK-111; hai danh sách theo dõi ở TASK-183; còn tra theo username."},
+  {"id":"J47","lane":"ready","rank":12,"t":"Mở chuyến bằng nút Mở app của link chia sẻ","rd":"RD-10","f":"F-48, 64","task":"TASK-195","tst":"Đã viết phiếu","size":"L","rt":["GET community/shared-trips/by-link/{linkToken}"],"d":"Đường dẫn riêng travelconnect://s/{linkToken}, không App Links (Sang chốt 30/12). App làm trước được; thử trọn luồng chờ trang chờ của Backend (B-42)."},
+  {"id":"J48","lane":"write","rank":13,"t":"Dán link chia sẻ để mở chuyến","rd":"RD-11","f":"F-48, 64","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/shared-trips/by-link/{linkToken}"],"d":"Sang chốt đặt ở Chuyến đi của tôi (30/12), dự phòng khi trình duyệt trong Zalo, Messenger chặn nút Mở app. Làm sau TASK-195, dùng lại phần mở link."},
   {"id":"J45","lane":"write","rank":7,"t":"Bài của mình ở Chuyến được chia sẻ: mở lịch trình, chia sẻ, ba chấm","rd":"RD-10","f":"F-64","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/me/shares","GET trip/trips/{tripId}"],"d":"RD-10k lệch page spec (TASK-179 §11 A1): Mở lịch trình đang mở danh sách chuyến, nút chia sẻ mở Gửi cho ai?, chưa có ba chấm. Dùng lại phần tra chuyến theo mã bài của TASK-179."},
   {"id":"J10","lane":"ready","rank":13,"t":"Chấm sao, lịch trình công khai có ghé nơi này","rd":"RD-06","f":"F-60","task":"TASK-184, TASK-185","tst":"Đã viết phiếu","size":"L","rt":["GET community/places/{placeId}/review-summary","PUT community/places/{placeId}/reviews/me","DELETE community/places/{placeId}/reviews/me","GET community/places/{placeId}/shared-trips"],"d":"Chain CH-184 (Sang duyệt 30/12), làm lần lượt vì cùng sửa màn RD-06."},
   {"id":"J46","lane":"ready","rank":13,"t":"Đánh giá của mọi người","rd":"RD-06","f":"F-60","task":"TASK-186","tst":"Đã viết phiếu","size":"L","rt":["GET community/places/{placeId}/reviews"],"d":"Phiếu thứ ba của chain CH-184 (Sang duyệt 30/12), làm sau TASK-184, 185; chặn Google Play chung với B-21."},
   {"id":"J18","lane":"write","rank":14,"t":"Sự kiện, UI trên dữ liệu mẫu","rd":"RD-25","f":"F-67","task":"","tst":"Chưa có phiếu","size":"L","rt":[],"d":"Kế hoạch 27/12: 2 phiếu, số dự kiến 126, 127."},
-  {"id":"J19","lane":"write","rank":15,"t":"Check-in, UI trên dữ liệu mẫu","rd":"RD-50","f":"F-62","task":"","tst":"Chưa có phiếu","size":"L","rt":[],"d":"Kế hoạch 27/12: 3 phiếu, số dự kiến 128 đến 130. Cần image_picker, geolocator, bản đồ."},
+  {"id":"J19","lane":"write","rank":15,"t":"Check-in, UI trên dữ liệu mẫu","rd":"RD-50","f":"F-62","task":"","tst":"Chưa có phiếu","size":"L","rt":["POST community/checkin/place-suggestions","POST community/posts","GET community/posts/{postId}","PATCH community/posts/{postId}","DELETE community/posts/{postId}","GET community/profiles/{accountId}/check-ins","PUT community/me/saved/check-ins/{postId}","DELETE community/me/saved/check-ins/{postId}"],"d":"Staging đã có route (30/12). Kế hoạch 27/12: 3 phiếu, số dự kiến 128 đến 130. Cần image_picker, geolocator, bản đồ."},
   {"id":"J20","lane":"write","rank":16,"t":"Đóng góp địa điểm, UI trên dữ liệu mẫu","rd":"RD-42","f":"F-74","task":"","tst":"Chưa có phiếu","size":"L","rt":[],"d":"Kế hoạch 27/12: 2 phiếu, số dự kiến 131, 132. Cần bản đồ."},
   {"id":"J21","lane":"ready","rank":17,"t":"Bản đồ khám phá","rd":"RD-02","f":"F-66","task":"TASK-164, TASK-165","tst":"Đã viết phiếu","size":"L","rt":["GET community/feed"],"d":"Chain CH-133 (Sang duyệt 29/12), làm lần lượt; TASK-133, 134 đã code. Bạn bè, Lịch trình là danh sách thật chưa có ghim; Sự kiện, Tour & vé dùng mẫu ở dev, staging, prod ẩn. TASK-165 dùng nền vị trí TASK-160 đã vào main."},
   {"id":"J27","lane":"write","rank":26,"t":"Nhãn phương án vượt ngân sách","rd":"RD-62","f":"F-20","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET planner/plan-jobs/{jobId}/options"],"d":"CASC-E-042 (itinerary-api v0.18 §3.8): nhãn \"Tùy chọn, vượt {overBudgetVnd}\" cho phương án packed có isOverBudget; mọi phương án vượt thì báo mức thấp nhất. App chạy đúng khi chưa làm (Sang chốt 29/12)."},
-  {"id":"J22","lane":"write","rank":18,"t":"Màn cuộc trò chuyện, nhóm, bình chọn, UI trên dữ liệu mẫu","rd":"RD-03","f":"F-72, 73","task":"","tst":"Chưa có phiếu","size":"L","rt":[],"d":"Phần còn lại của chain CH-135-tro-chuyen: số dự kiến 136, 137 (TASK-135 đã làm danh sách, tìm, nhắn tin mới). Staging chưa có route trò chuyện (B-27). Gửi thật cần WebSocket (ADR-AP)."},
+  {"id":"J22","lane":"write","rank":18,"t":"Màn cuộc trò chuyện, nhóm, bình chọn, UI trên dữ liệu mẫu","rd":"RD-03","f":"F-72, 73","task":"","tst":"Chưa có phiếu","size":"L","rt":["GET chat/conversations","GET chat/search","GET chat/contacts","POST chat/direct","GET chat/conversations/{conversationId}/messages","POST chat/conversations/{conversationId}/messages","DELETE chat/conversations/{conversationId}/messages/{messageId}","PUT chat/conversations/{conversationId}/messages/{messageId}/heart","DELETE chat/conversations/{conversationId}/messages/{messageId}/heart","POST chat/conversations/{conversationId}/read","PUT chat/conversations/{conversationId}/mute","POST chat/shares"],"d":"Phần còn lại của chain CH-135-tro-chuyen: số dự kiến 136, 137 (TASK-135 đã làm danh sách, tìm, nhắn tin mới). Staging đã có route nhắn riêng (30/12), chưa có mở nhóm chuyến, bình chọn (B-27). Tin mới tự hiện cần WebSocket (ADR-AP)."},
   {"id":"J26","lane":"ready","rank":25,"t":"Tab nơi đang ở theo vị trí","rd":"RD-60","f":"F-61","task":"TASK-162","tst":"Đã viết phiếu","size":"L","rt":["GET community/feed","GET trip/trips","GET itinerary/trips/{tripId}/itinerary"],"d":"Chain 3 phiếu CH-160-noi-dang-o (Sang chốt 29/12): TASK-160 nền vị trí, TASK-161 tab đầu theo chuyến đang đi và nút Bật vị trí đã xong; TASK-162 bảng tin theo toạ độ, chờ CR-018 ghim contract (B-29)."},
   {"id":"J32","lane":"ready","rank":23,"t":"Ghim vị trí trên bản đồ khi thêm vào lịch","rd":"RD-18","f":"F-30","task":"TASK-107","tst":"Đã viết phiếu","size":"L","rt":["POST itinerary/trips/{tripId}/itinerary/activities"],"d":"itinerary-api v0.20 §2.11 đã nhận source = pinned, staging có route từ 30/12 (B-20). Phiếu viết khi contract chưa ký: ghim specs có v0.20, soát lại §5, §7 rồi chạy lại /task-review trước khi code."},
   {"id":"J33","lane":"write","rank":24,"t":"Nơi chưa xếp giờ, nơi tự thêm theo contract v0.20","rd":"RD-18, 62, 63","f":"F-27, 30","task":"","tst":"Chưa có phiếu","size":"L","rt":["POST itinerary/trips/{tripId}/itinerary/activities","DELETE itinerary/trips/{tripId}/itinerary/unscheduled-suggestions/{suggestionId}"],"d":"CASC-E-044: cất nơi chưa có giờ, xoá gợi ý, cảnh báo khi chọn phương án cũ, không mở trang chi tiết cho nơi tự thêm."},
@@ -172,6 +193,7 @@ export const JOBS = [
 
 /** k: route · field · domain. b: mã BLOCKERS, iss: issue travel-backend. */
 export const WAIT = [
+  {"t":"Trang chờ /s/{linkToken} của link chia sẻ, WEB_BASE_URL","k":"route","rd":"RD-14, 10","f":"F-48","b":"B-42","iss":"#188","d":"Staging trả 401 nên link gửi đi chưa mở được. Chặn thử trọn luồng TASK-195."},
   {"t":"Email liên hệ: customToken sau khi đổi, thư xác minh lần đầu","k":"field","rd":"RD-39","f":"F-92","b":"B-39","iss":"#172","d":"Đổi email làm Firebase huỷ phiên; PUT trả 503 dù email đã lưu. Sang duyệt đường trả customToken. Chặn TASK-175."},
   {"t":"Chuyến đi nhóm, GET account/me/deletion-preview","k":"route","rd":"RD-74","f":"F-08","b":"B-41","iss":"","d":"AC-TK-08.1: chuyển chuyến cho người đi cùng khi xoá tài khoản. Khi có thì RD-74 đổi nguồn đếm số chuyến (TASK-176)."},
   {"t":"Bảng tin tab=nearby theo toạ độ, distanceMeters, tên nơi đang ở","k":"route","rd":"RD-60","f":"F-61","b":"B-29","iss":"","d":"Chờ CR-018 và issue travel-backend. ADR-AP-04 vị trí đã duyệt. Chặn TASK-162."},
@@ -193,7 +215,8 @@ export const WAIT = [
   {"t":"collab","k":"domain","rd":"RD-13","f":"F-45, 46, 47","b":"B-11","iss":"","d":"Thành viên, mời, bình chọn, nhật ký."},
   {"t":"tour","k":"domain","rd":"RD-19","f":"F-36","b":"","iss":"","d":""},
   {"t":"ontrip","k":"domain","rd":"RD-66","f":"F-52, 53","b":"","iss":"","d":"Hôm nay trên đường, thời tiết."},
-  {"t":"chat, realtime","k":"domain","rd":"RD-03","f":"F-72, 73, 89","b":"B-27","iss":"#162","d":"Staging chưa có route trò chuyện; contract chat.md thiếu tìm, người để nhắn, lọc chưa đọc. Cần WebSocket (ADR-AP)."},
+  {"t":"Tìm người theo một phần tên người dùng, tên hiển thị","k":"route","rd":"RD-03","f":"F-65, 69","b":"","iss":"#185","d":"Màn Tìm bạn bè (TASK-187) đang phải gõ đúng cả tên người dùng, ra tối đa một người."},
+  {"t":"chat, realtime","k":"domain","rd":"RD-03","f":"F-72, 73, 89","b":"B-27","iss":"#162","d":"Staging đã có 12 route nhắn riêng, tìm, người để nhắn, lọc chưa đọc (30/12); chưa có mở nhóm chuyến, bình chọn. Contract chưa đối chiếu. Tin mới tự hiện cần WebSocket (ADR-AP)."},
   {"t":"search","k":"domain","rd":"RD-04","f":"F-65","b":"","iss":"","d":""},
   {"t":"event","k":"domain","rd":"RD-25","f":"F-67","b":"","iss":"","d":""},
   {"t":"discover-map","k":"domain","rd":"RD-02","f":"F-66","b":"","iss":"","d":""},
@@ -202,5 +225,5 @@ export const WAIT = [
 
 export const QUESTIONS = [
   "B-21: bình luận đã mở ở cả 3 bản (TASK-110), đánh giá địa điểm của mọi người sẽ mở như vậy (TASK-186). Trước khi đưa lên Google Play: sửa community-api §1.3 bằng CR, hay ký contract quản trị?",
-  "Mở chuyến bằng link chia sẻ trong app (GET community/shared-trips/by-link/{linkToken}): chưa phiếu nào nhận. Có làm không, và lối vào ở đâu khi app không dùng App Links?"
+  "Tên miền prod cho link chia sẻ chuyến (WEB_BASE_URL) là gì? Chọn một lần vì link đã gửi dùng mãi. Chưa chặn staging."
 ];
