@@ -396,6 +396,24 @@ void main() {
       });
     }
 
+    testWidgets('không tuyến, lịch có chặng nhưng rỗng cả bốn phần → cả dòng chặng và câu không có tuyến', (tester) async {
+      final data = editedTripMap((_, itinerary) {
+        legsOf(itinerary, 0).last
+          ..['transportMode'] = null
+          ..['duration'] = {'minutes': null, 'status': 'unknown'}
+          ..['distance'] = {'meters': null, 'status': 'unknown'}
+          ..['source'] = null;
+      });
+      await _open(tester, _Env(data: data));
+      await _toggle(tester);
+
+      // Đoạn 3→4 có chặng rỗng; đoạn 2→3 không có chặng nên chỉ có câu không có tuyến.
+      final line = tester.getTopLeft(_inList(unknown)).dy;
+      expect(line, greaterThan(tester.getTopLeft(find.byKey(const ValueKey('trip-map-row-$quanDId'))).dy));
+      expect(line, lessThan(tester.getTopLeft(_inList('Cầu Rồng')).dy));
+      expect(_inList(_noRoute), findsNWidgets(2));
+    });
+
     testWidgets('không tuyến, không chặng → chỉ câu không có tuyến', (tester) async {
       await _open(tester, _Env());
       await _toggle(tester);

@@ -47,6 +47,7 @@ class TripMapSegment {
   const TripMapSegment({
     required this.fromActivityId,
     required this.toActivityId,
+    required this.hasLeg,
     this.routePoints,
     this.mode,
     this.minutes,
@@ -57,6 +58,9 @@ class TripMapSegment {
 
   final String fromActivityId;
   final String toActivityId;
+
+  /// Lịch có chặng giữa hai nơi, kể cả khi máy chủ chưa biết phương tiện, thời gian, quãng đường (TASK-087 FR-T087-3).
+  final bool hasLeg;
 
   /// `null` khi đoạn vắng, `unavailable`, polyline hỏng hoặc không phải `polyline5`.
   final List<MapLatLng>? routePoints;
