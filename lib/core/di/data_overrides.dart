@@ -41,8 +41,10 @@ import '../../features/profile/data/remote_travel_profile_repository.dart';
 import '../../features/profile/data/travel_profile_api.dart';
 import '../../features/profile/state/account_deletion.dart';
 import '../../features/profile/state/blocked_people_controller.dart';
+import '../../features/share/data/remote_my_trip_shares_repository.dart';
 import '../../features/share/data/remote_trip_share_repository.dart';
 import '../../features/share/data/trip_share_api.dart';
+import '../../features/share/state/my_trip_shares_provider.dart';
 import '../../features/share/state/trip_share_controller.dart';
 import '../../features/profile/state/legal_documents.dart';
 import '../../features/profile/state/my_profile_controller.dart';
@@ -333,6 +335,11 @@ final _communityOverrides = <Override>[
   tripShareRepositoryProvider.overrideWith(
     (ref) => RemoteTripShareRepository(api: TripShareApi(ref.watch(apiClientProvider))),
   ),
+  // Mức ai xem được của các chuyến ở RD-36 (TASK-172).
+  myTripSharesRepositoryProvider.overrideWith((ref) {
+    ref.watch(communitySessionProvider);
+    return RemoteMyTripSharesRepository(api: TripShareApi(ref.watch(apiClientProvider)));
+  }),
 ];
 
 /// Đã lưu (RD-36m, 36n) và lưu nơi ở RD-06 qua `travel-backend` ở mọi bản (TASK-148, community-api v0.1.3 §2.10).
