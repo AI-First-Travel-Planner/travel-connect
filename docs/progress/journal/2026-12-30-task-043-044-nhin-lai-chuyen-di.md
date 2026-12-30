@@ -14,7 +14,7 @@ Ghi nhận: Sang chốt "dùng MediaCodec cho TASK-044, làm tiếp luôn" → d
 - Ghim, tuyến, La Cà vẽ ở lớp Flutter trên nền Vietmap; `MapViewport` tự tính vị trí từ tâm và mức phóng. Đo trên máy ảo: lệch 0,00 dp so với SDK ở mức phóng 15; 12,3; 9.
 - Xem trên máy ảo Android 16, bản đồ thật, dữ liệu dựng tay (chưa có tài khoản thử): tự phát, sang ngày 2, Xem lại đúng khung RD-15. Sửa ba lỗi test ban đầu không thấy: hàng thẻ ngày rơi xuống giữa khung, sai mã icon Phát và mặt trời, ba hàng nhãn che logo Vietmap (ADR-E05 S24).
 - Máy ảo tắt khi dựng bản đồ nếu bật Vulkan; chạy với `-gpu host -feature -Vulkan`.
-- Chưa kiểm: chuyến thật trên staging (SP-47), máy thật, số khung mỗi giây.
+- Chưa kiểm: chuyến thật trên staging (SP-51), máy thật, số khung mỗi giây.
 
 - Review lượt một: REQUEST CHANGES. Đã sửa: phim tự chạy đè lên thao tác của người dùng; chữ "Ngày {n}" che góc logo Vietmap (logo chuyển lên dưới hàng thẻ ngày); thiếu ghi công OpenStreetMap; test không bắt được khi camera hoặc lớp vẽ hỏng (đã phá thử mã, test mới đỏ); đổi giao diện tối giữa chừng; màn ngang.
 - TC-12 đổi mốc bơm thời gian 3 thành 2,8 giây để không rơi đúng điểm giữa lúc sang ngày; giá trị kỳ vọng giữ nguyên.

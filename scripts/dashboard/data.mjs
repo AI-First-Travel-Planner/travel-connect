@@ -24,7 +24,7 @@ export const SCREENS = [
   ["Chuyến đi","RD-54","Quét hoá đơn","F-57","no","Chưa","Chờ backend domain receipt (TASK-040)"],
   ["Chuyến đi","RD-14","Chia sẻ chuyến đi","F-48","ok","Có","Ba mức, link, đăng, sửa, gỡ bài (TASK-049, 050), Xem bài đăng, menu trên bài của mình (TASK-179) xong mã, chưa thử máy thật (SP-43); prod ẩn hai mức tới khi đủ community-api §1.3"],
   ["Chuyến đi","RD-16","Xuất lịch trình","F-49, 50","na","—","PDF dựng trên máy; visa TASK-042"],
-  ["Chuyến đi","RD-15","Nhìn lại chuyến đi","F-51","part","Có","Phim trên bản đồ xong (TASK-043), đã xem trên máy ảo, chưa thử bằng chuyến thật (SP-47); tuỳ chọn phim, xuất video TASK-044"],
+  ["Chuyến đi","RD-15","Nhìn lại chuyến đi","F-51","part","Có","Phim trên bản đồ xong (TASK-043), đã xem trên máy ảo, chưa thử bằng chuyến thật (SP-51); tuỳ chọn phim, xuất video TASK-044"],
   ["Khám phá, cộng đồng","RD-60","Khám phá","F-61, 59, 78","part","Có","Bảng tin, thích, lưu (TASK-109), bình luận (TASK-110), ẩn, báo cáo (TASK-112), menu trên bài của mình (TASK-179) đã nối; tab đầu theo chuyến đang đi, nút Bật vị trí xong (TASK-161); bảng tin theo vị trí TASK-162 chờ B-29"],
   ["Khám phá, cộng đồng","RD-04","Tìm","F-65","mock","Chưa","UI trên dữ liệu mẫu ở dev, staging (TASK-125); prod mở màn chờ; nối khi có domain search"],
   ["Khám phá, cộng đồng","RD-02","Bản đồ khám phá","F-66","part","Một phần","Ba lớp Đề xuất, Tham quan, Ăn uống (TASK-133), đổi thành phố, lưu nơi, thẻ Đang đi, ảnh bìa (TASK-134) nối staging. Còn bốn lớp còn lại (TASK-164), vị trí (TASK-165)"],
