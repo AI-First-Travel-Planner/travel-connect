@@ -34,7 +34,7 @@ export const SCREENS = [
   ["Khám phá, cộng đồng","RD-10","Chuyến được chia sẻ","F-64","part","Có","Xem chuyến, tên nơi, chép chuyến rồi mở lịch (TASK-113), ẩn, báo cáo (TASK-112) đã nối; Nhờ AI chỉnh báo bản sau; lượt dùng, lượt xem, chỗ nghỉ, ảnh chờ backend"],
   ["Khám phá, cộng đồng","RD-50","Check-in","F-62","no","Chưa","UI trên dữ liệu mẫu (kế hoạch 27/12), chưa có phiếu"],
   ["Khám phá, cộng đồng","RD-08","Trang người khác","F-69, 70, 71","part","Có","Hồ sơ, chuyến, theo dõi (TASK-111), ẩn, chặn, báo cáo (TASK-112) đã nối; bản đồ thành phố đã tới (TASK-168) xong; chuyến đi cùng, mời chờ backend"],
-  ["Khám phá, cộng đồng","RD-03","Cộng đồng, trò chuyện","F-72, 73","mock","Một phần","Danh sách, tìm, nhắn tin mới trên dữ liệu mẫu ở dev, staging (TASK-135); prod giữ màn chờ. Màn cuộc trò chuyện, nhóm: 136, 137. Nối thật chờ B-27"],
+  ["Khám phá, cộng đồng","RD-03","Cộng đồng, trò chuyện","F-69, 72, 73","mock","Một phần","Danh sách, tìm, nhắn tin mới trên dữ liệu mẫu ở dev, staging (TASK-135); prod giữ màn chờ. Tìm bạn bè theo tên người dùng nối staging ở cả ba bản (TASK-187), chưa thử bằng tài khoản thật (SP-50). Màn cuộc trò chuyện, nhóm: 136, 137. Nối thật chờ B-27"],
   ["Khám phá, cộng đồng","RD-42","Đóng góp địa điểm","F-74","no","Chưa","UI trên dữ liệu mẫu (kế hoạch 27/12); gửi thật chờ B-19"],
   ["Tài khoản","RD-70","Hướng dẫn lần đầu","F-06","na","—","—"],
   ["Tài khoản","RD-71","Đăng ký, đăng nhập","F-01, 02, 05, 91","ok","Một phần","Email, Google đã nối; số điện thoại xong mã (TASK-173), chưa thử SMS trên máy thật (B-38)"],
@@ -117,7 +117,7 @@ export const ROUTE_USE = {
   "DELETE community/profiles/{accountId}/follow": "RD-08 · TASK-111",
   "GET community/profiles/{accountId}/followers": "RD-36 · TASK-183",
   "GET community/profiles/{accountId}/following": "RD-36 · TASK-183",
-  "GET community/profiles/by-username/{username}": "RD-08, 13",
+  "GET community/profiles/by-username/{username}": "RD-03 · TASK-187",
   "POST community/shared-trips/{sharedTripId}/copies": "RD-10 · TASK-113",
   "GET community/shared-trips/by-link/{linkToken}": "RD-14, 10",
   "GET community/trips/{tripId}/share": "RD-14 · TASK-049",
@@ -151,7 +151,6 @@ export const ROUTE_USE = {
 
 /** lane: ready (có phiếu) · write (cần viết phiếu) · build (thiếu màn hoặc package). rt là khoá của ROUTE_USE. */
 export const JOBS = [
-  {"id":"J5","lane":"write","rank":10,"t":"Tìm theo tên người dùng","rd":"RD-08, 13","f":"F-69","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/profiles/by-username/{username}"],"d":"Hồ sơ, chuyến, theo dõi đã nối ở TASK-111; hai danh sách theo dõi ở TASK-183; còn tra theo username."},
   {"id":"J45","lane":"write","rank":7,"t":"Bài của mình ở Chuyến được chia sẻ: mở lịch trình, chia sẻ, ba chấm","rd":"RD-10","f":"F-64","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/me/shares","GET trip/trips/{tripId}"],"d":"RD-10k lệch page spec (TASK-179 §11 A1): Mở lịch trình đang mở danh sách chuyến, nút chia sẻ mở Gửi cho ai?, chưa có ba chấm. Dùng lại phần tra chuyến theo mã bài của TASK-179."},
   {"id":"J10","lane":"ready","rank":13,"t":"Chấm sao, lịch trình công khai có ghé nơi này","rd":"RD-06","f":"F-60","task":"TASK-184, TASK-185","tst":"Đã viết phiếu","size":"L","rt":["GET community/places/{placeId}/review-summary","PUT community/places/{placeId}/reviews/me","DELETE community/places/{placeId}/reviews/me","GET community/places/{placeId}/shared-trips"],"d":"Chain CH-184 (Sang duyệt 30/12), làm lần lượt vì cùng sửa màn RD-06."},
   {"id":"J46","lane":"ready","rank":13,"t":"Đánh giá của mọi người","rd":"RD-06","f":"F-60","task":"TASK-186","tst":"Đã viết phiếu","size":"L","rt":["GET community/places/{placeId}/reviews"],"d":"Phiếu thứ ba của chain CH-184 (Sang duyệt 30/12), làm sau TASK-184, 185; chặn Google Play chung với B-21."},
