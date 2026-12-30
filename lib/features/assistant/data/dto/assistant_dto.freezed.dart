@@ -1156,7 +1156,7 @@ $SuggestedPlaceDtoCopyWith<$Res>? get place {
 /// @nodoc
 mixin _$AssistantMessageDto {
 
- String get id; String get conversationId; String get status; String? get unsupportedReason; String? get text; List<PlaceSuggestionDto> get placeSuggestions; Object? get proposal; Object? get tripDraft;
+ String get id; String get conversationId; String? get role; String get status; String? get unsupportedReason; String? get text; List<PlaceSuggestionDto> get placeSuggestions; Object? get proposal; Object? get tripDraft;
 /// Create a copy of AssistantMessageDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1170,20 +1170,20 @@ $AssistantMessageDtoCopyWith<AssistantMessageDto> get copyWith => _$AssistantMes
 @override
 bool operator ==(Object other) {
   final _this = this as AssistantMessageDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AssistantMessageDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.conversationId, _this.conversationId) || other.conversationId == _this.conversationId)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.unsupportedReason, _this.unsupportedReason) || other.unsupportedReason == _this.unsupportedReason)&&(identical(other.text, _this.text) || other.text == _this.text)&&const DeepCollectionEquality().equals(other.placeSuggestions, _this.placeSuggestions)&&const DeepCollectionEquality().equals(other.proposal, _this.proposal)&&const DeepCollectionEquality().equals(other.tripDraft, _this.tripDraft));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AssistantMessageDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.conversationId, _this.conversationId) || other.conversationId == _this.conversationId)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.unsupportedReason, _this.unsupportedReason) || other.unsupportedReason == _this.unsupportedReason)&&(identical(other.text, _this.text) || other.text == _this.text)&&const DeepCollectionEquality().equals(other.placeSuggestions, _this.placeSuggestions)&&const DeepCollectionEquality().equals(other.proposal, _this.proposal)&&const DeepCollectionEquality().equals(other.tripDraft, _this.tripDraft));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AssistantMessageDto;
-  return Object.hash(runtimeType,_this.id,_this.conversationId,_this.status,_this.unsupportedReason,_this.text,const DeepCollectionEquality().hash(_this.placeSuggestions),const DeepCollectionEquality().hash(_this.proposal),const DeepCollectionEquality().hash(_this.tripDraft));
+  return Object.hash(runtimeType,_this.id,_this.conversationId,_this.role,_this.status,_this.unsupportedReason,_this.text,const DeepCollectionEquality().hash(_this.placeSuggestions),const DeepCollectionEquality().hash(_this.proposal),const DeepCollectionEquality().hash(_this.tripDraft));
 }
 
 @override
 String toString() {
   final _this = this as AssistantMessageDto;
-  return 'AssistantMessageDto(id: ${_this.id}, conversationId: ${_this.conversationId}, status: ${_this.status}, unsupportedReason: ${_this.unsupportedReason}, text: ${_this.text}, placeSuggestions: ${_this.placeSuggestions}, proposal: ${_this.proposal}, tripDraft: ${_this.tripDraft})';
+  return 'AssistantMessageDto(id: ${_this.id}, conversationId: ${_this.conversationId}, role: ${_this.role}, status: ${_this.status}, unsupportedReason: ${_this.unsupportedReason}, text: ${_this.text}, placeSuggestions: ${_this.placeSuggestions}, proposal: ${_this.proposal}, tripDraft: ${_this.tripDraft})';
 }
 
 
@@ -1194,7 +1194,7 @@ abstract mixin class $AssistantMessageDtoCopyWith<$Res>  {
   factory $AssistantMessageDtoCopyWith(AssistantMessageDto value, $Res Function(AssistantMessageDto) _then) = _$AssistantMessageDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String conversationId, String status, String? unsupportedReason, String? text, List<PlaceSuggestionDto> placeSuggestions, Object? proposal, Object? tripDraft
+ String id, String conversationId, String? role, String status, String? unsupportedReason, String? text, List<PlaceSuggestionDto> placeSuggestions, Object? proposal, Object? tripDraft
 });
 
 
@@ -1211,11 +1211,12 @@ class _$AssistantMessageDtoCopyWithImpl<$Res>
 
 /// Create a copy of AssistantMessageDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? conversationId = null,Object? status = null,Object? unsupportedReason = freezed,Object? text = freezed,Object? placeSuggestions = null,Object? proposal = freezed,Object? tripDraft = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? conversationId = null,Object? role = freezed,Object? status = null,Object? unsupportedReason = freezed,Object? text = freezed,Object? placeSuggestions = null,Object? proposal = freezed,Object? tripDraft = freezed,}) {
   return _then(AssistantMessageDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,conversationId: null == conversationId ? _self.conversationId : conversationId // ignore: cast_nullable_to_non_nullable
-as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
+as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String,unsupportedReason: freezed == unsupportedReason ? _self.unsupportedReason : unsupportedReason // ignore: cast_nullable_to_non_nullable
 as String?,text: freezed == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String?,placeSuggestions: null == placeSuggestions ? _self.placeSuggestions : placeSuggestions // ignore: cast_nullable_to_non_nullable
@@ -1304,10 +1305,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String conversationId,  String status,  String? unsupportedReason,  String? text,  List<PlaceSuggestionDto> placeSuggestions,  Object? proposal,  Object? tripDraft)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String conversationId,  String? role,  String status,  String? unsupportedReason,  String? text,  List<PlaceSuggestionDto> placeSuggestions,  Object? proposal,  Object? tripDraft)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AssistantMessageDto() when $default != null:
-return $default(_that.id,_that.conversationId,_that.status,_that.unsupportedReason,_that.text,_that.placeSuggestions,_that.proposal,_that.tripDraft);case _:
+return $default(_that.id,_that.conversationId,_that.role,_that.status,_that.unsupportedReason,_that.text,_that.placeSuggestions,_that.proposal,_that.tripDraft);case _:
   return orElse();
 
 }
@@ -1325,10 +1326,10 @@ return $default(_that.id,_that.conversationId,_that.status,_that.unsupportedReas
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String conversationId,  String status,  String? unsupportedReason,  String? text,  List<PlaceSuggestionDto> placeSuggestions,  Object? proposal,  Object? tripDraft)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String conversationId,  String? role,  String status,  String? unsupportedReason,  String? text,  List<PlaceSuggestionDto> placeSuggestions,  Object? proposal,  Object? tripDraft)  $default,) {final _that = this;
 switch (_that) {
 case _AssistantMessageDto():
-return $default(_that.id,_that.conversationId,_that.status,_that.unsupportedReason,_that.text,_that.placeSuggestions,_that.proposal,_that.tripDraft);case _:
+return $default(_that.id,_that.conversationId,_that.role,_that.status,_that.unsupportedReason,_that.text,_that.placeSuggestions,_that.proposal,_that.tripDraft);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1345,10 +1346,10 @@ return $default(_that.id,_that.conversationId,_that.status,_that.unsupportedReas
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String conversationId,  String status,  String? unsupportedReason,  String? text,  List<PlaceSuggestionDto> placeSuggestions,  Object? proposal,  Object? tripDraft)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String conversationId,  String? role,  String status,  String? unsupportedReason,  String? text,  List<PlaceSuggestionDto> placeSuggestions,  Object? proposal,  Object? tripDraft)?  $default,) {final _that = this;
 switch (_that) {
 case _AssistantMessageDto() when $default != null:
-return $default(_that.id,_that.conversationId,_that.status,_that.unsupportedReason,_that.text,_that.placeSuggestions,_that.proposal,_that.tripDraft);case _:
+return $default(_that.id,_that.conversationId,_that.role,_that.status,_that.unsupportedReason,_that.text,_that.placeSuggestions,_that.proposal,_that.tripDraft);case _:
   return null;
 
 }
@@ -1360,11 +1361,12 @@ return $default(_that.id,_that.conversationId,_that.status,_that.unsupportedReas
 @JsonSerializable()
 
 class _AssistantMessageDto implements AssistantMessageDto {
-  const _AssistantMessageDto({required this.id, required this.conversationId, required this.status, this.unsupportedReason, this.text,  List<PlaceSuggestionDto> placeSuggestions = const <PlaceSuggestionDto>[], this.proposal, this.tripDraft}): _placeSuggestions = placeSuggestions;
+  const _AssistantMessageDto({required this.id, required this.conversationId, this.role, required this.status, this.unsupportedReason, this.text,  List<PlaceSuggestionDto> placeSuggestions = const <PlaceSuggestionDto>[], this.proposal, this.tripDraft}): _placeSuggestions = placeSuggestions;
   factory _AssistantMessageDto.fromJson(Map<String, dynamic> json) => _$AssistantMessageDtoFromJson(json);
 
 @override final  String id;
 @override final  String conversationId;
+@override final  String? role;
 @override final  String status;
 @override final  String? unsupportedReason;
 @override final  String? text;
@@ -1391,18 +1393,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AssistantMessageDto&&(identical(other.id, id) || other.id == id)&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.status, status) || other.status == status)&&(identical(other.unsupportedReason, unsupportedReason) || other.unsupportedReason == unsupportedReason)&&(identical(other.text, text) || other.text == text)&&const DeepCollectionEquality().equals(other.placeSuggestions, _placeSuggestions)&&const DeepCollectionEquality().equals(other.proposal, proposal)&&const DeepCollectionEquality().equals(other.tripDraft, tripDraft));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AssistantMessageDto&&(identical(other.id, id) || other.id == id)&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.role, role) || other.role == role)&&(identical(other.status, status) || other.status == status)&&(identical(other.unsupportedReason, unsupportedReason) || other.unsupportedReason == unsupportedReason)&&(identical(other.text, text) || other.text == text)&&const DeepCollectionEquality().equals(other.placeSuggestions, _placeSuggestions)&&const DeepCollectionEquality().equals(other.proposal, proposal)&&const DeepCollectionEquality().equals(other.tripDraft, tripDraft));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,conversationId,status,unsupportedReason,text,const DeepCollectionEquality().hash(_placeSuggestions),const DeepCollectionEquality().hash(proposal),const DeepCollectionEquality().hash(tripDraft));
+    return Object.hash(runtimeType,id,conversationId,role,status,unsupportedReason,text,const DeepCollectionEquality().hash(_placeSuggestions),const DeepCollectionEquality().hash(proposal),const DeepCollectionEquality().hash(tripDraft));
 }
 
 @override
 String toString() {
-    return 'AssistantMessageDto(id: $id, conversationId: $conversationId, status: $status, unsupportedReason: $unsupportedReason, text: $text, placeSuggestions: $placeSuggestions, proposal: $proposal, tripDraft: $tripDraft)';
+    return 'AssistantMessageDto(id: $id, conversationId: $conversationId, role: $role, status: $status, unsupportedReason: $unsupportedReason, text: $text, placeSuggestions: $placeSuggestions, proposal: $proposal, tripDraft: $tripDraft)';
 }
 
 
@@ -1413,7 +1415,7 @@ abstract mixin class _$AssistantMessageDtoCopyWith<$Res> implements $AssistantMe
   factory _$AssistantMessageDtoCopyWith(_AssistantMessageDto value, $Res Function(_AssistantMessageDto) _then) = __$AssistantMessageDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String conversationId, String status, String? unsupportedReason, String? text, List<PlaceSuggestionDto> placeSuggestions, Object? proposal, Object? tripDraft
+ String id, String conversationId, String? role, String status, String? unsupportedReason, String? text, List<PlaceSuggestionDto> placeSuggestions, Object? proposal, Object? tripDraft
 });
 
 
@@ -1430,15 +1432,301 @@ class __$AssistantMessageDtoCopyWithImpl<$Res>
 
 /// Create a copy of AssistantMessageDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? conversationId = null,Object? status = null,Object? unsupportedReason = freezed,Object? text = freezed,Object? placeSuggestions = null,Object? proposal = freezed,Object? tripDraft = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? conversationId = null,Object? role = freezed,Object? status = null,Object? unsupportedReason = freezed,Object? text = freezed,Object? placeSuggestions = null,Object? proposal = freezed,Object? tripDraft = freezed,}) {
   return _then(_AssistantMessageDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,conversationId: null == conversationId ? _self.conversationId : conversationId // ignore: cast_nullable_to_non_nullable
-as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
+as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String,unsupportedReason: freezed == unsupportedReason ? _self.unsupportedReason : unsupportedReason // ignore: cast_nullable_to_non_nullable
 as String?,text: freezed == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String?,placeSuggestions: null == placeSuggestions ? _self._placeSuggestions : placeSuggestions // ignore: cast_nullable_to_non_nullable
 as List<PlaceSuggestionDto>,proposal: freezed == proposal ? _self.proposal : proposal ,tripDraft: freezed == tripDraft ? _self.tripDraft : tripDraft ,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$AssistantHistoryDto {
+
+ String? get conversationId; String? get greeting; List<AssistantMessageDto> get messages; bool get hasMore;
+/// Create a copy of AssistantHistoryDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AssistantHistoryDtoCopyWith<AssistantHistoryDto> get copyWith => _$AssistantHistoryDtoCopyWithImpl<AssistantHistoryDto>(this as AssistantHistoryDto, _$identity);
+
+  /// Serializes this AssistantHistoryDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as AssistantHistoryDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AssistantHistoryDto&&(identical(other.conversationId, _this.conversationId) || other.conversationId == _this.conversationId)&&(identical(other.greeting, _this.greeting) || other.greeting == _this.greeting)&&const DeepCollectionEquality().equals(other.messages, _this.messages)&&(identical(other.hasMore, _this.hasMore) || other.hasMore == _this.hasMore));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as AssistantHistoryDto;
+  return Object.hash(runtimeType,_this.conversationId,_this.greeting,const DeepCollectionEquality().hash(_this.messages),_this.hasMore);
+}
+
+@override
+String toString() {
+  final _this = this as AssistantHistoryDto;
+  return 'AssistantHistoryDto(conversationId: ${_this.conversationId}, greeting: ${_this.greeting}, messages: ${_this.messages}, hasMore: ${_this.hasMore})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AssistantHistoryDtoCopyWith<$Res>  {
+  factory $AssistantHistoryDtoCopyWith(AssistantHistoryDto value, $Res Function(AssistantHistoryDto) _then) = _$AssistantHistoryDtoCopyWithImpl;
+@useResult
+$Res call({
+ String? conversationId, String? greeting, List<AssistantMessageDto> messages, bool hasMore
+});
+
+
+
+
+}
+/// @nodoc
+class _$AssistantHistoryDtoCopyWithImpl<$Res>
+    implements $AssistantHistoryDtoCopyWith<$Res> {
+  _$AssistantHistoryDtoCopyWithImpl(this._self, this._then);
+
+  final AssistantHistoryDto _self;
+  final $Res Function(AssistantHistoryDto) _then;
+
+/// Create a copy of AssistantHistoryDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? conversationId = freezed,Object? greeting = freezed,Object? messages = null,Object? hasMore = null,}) {
+  return _then(AssistantHistoryDto(
+conversationId: freezed == conversationId ? _self.conversationId : conversationId // ignore: cast_nullable_to_non_nullable
+as String?,greeting: freezed == greeting ? _self.greeting : greeting // ignore: cast_nullable_to_non_nullable
+as String?,messages: null == messages ? _self.messages : messages // ignore: cast_nullable_to_non_nullable
+as List<AssistantMessageDto>,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [AssistantHistoryDto].
+extension AssistantHistoryDtoPatterns on AssistantHistoryDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _AssistantHistoryDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _AssistantHistoryDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _AssistantHistoryDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _AssistantHistoryDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _AssistantHistoryDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _AssistantHistoryDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String? conversationId,  String? greeting,  List<AssistantMessageDto> messages,  bool hasMore)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _AssistantHistoryDto() when $default != null:
+return $default(_that.conversationId,_that.greeting,_that.messages,_that.hasMore);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String? conversationId,  String? greeting,  List<AssistantMessageDto> messages,  bool hasMore)  $default,) {final _that = this;
+switch (_that) {
+case _AssistantHistoryDto():
+return $default(_that.conversationId,_that.greeting,_that.messages,_that.hasMore);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String? conversationId,  String? greeting,  List<AssistantMessageDto> messages,  bool hasMore)?  $default,) {final _that = this;
+switch (_that) {
+case _AssistantHistoryDto() when $default != null:
+return $default(_that.conversationId,_that.greeting,_that.messages,_that.hasMore);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _AssistantHistoryDto implements AssistantHistoryDto {
+  const _AssistantHistoryDto({this.conversationId, this.greeting, required  List<AssistantMessageDto> messages, this.hasMore = false}): _messages = messages;
+  factory _AssistantHistoryDto.fromJson(Map<String, dynamic> json) => _$AssistantHistoryDtoFromJson(json);
+
+@override final  String? conversationId;
+@override final  String? greeting;
+ final  List<AssistantMessageDto> _messages;
+@override List<AssistantMessageDto> get messages {
+  if (_messages is EqualUnmodifiableListView) return _messages;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_messages);
+}
+
+@override@JsonKey() final  bool hasMore;
+
+/// Create a copy of AssistantHistoryDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AssistantHistoryDtoCopyWith<_AssistantHistoryDto> get copyWith => __$AssistantHistoryDtoCopyWithImpl<_AssistantHistoryDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$AssistantHistoryDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AssistantHistoryDto&&(identical(other.conversationId, conversationId) || other.conversationId == conversationId)&&(identical(other.greeting, greeting) || other.greeting == greeting)&&const DeepCollectionEquality().equals(other.messages, _messages)&&(identical(other.hasMore, hasMore) || other.hasMore == hasMore));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,conversationId,greeting,const DeepCollectionEquality().hash(_messages),hasMore);
+}
+
+@override
+String toString() {
+    return 'AssistantHistoryDto(conversationId: $conversationId, greeting: $greeting, messages: $messages, hasMore: $hasMore)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AssistantHistoryDtoCopyWith<$Res> implements $AssistantHistoryDtoCopyWith<$Res> {
+  factory _$AssistantHistoryDtoCopyWith(_AssistantHistoryDto value, $Res Function(_AssistantHistoryDto) _then) = __$AssistantHistoryDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String? conversationId, String? greeting, List<AssistantMessageDto> messages, bool hasMore
+});
+
+
+
+
+}
+/// @nodoc
+class __$AssistantHistoryDtoCopyWithImpl<$Res>
+    implements _$AssistantHistoryDtoCopyWith<$Res> {
+  __$AssistantHistoryDtoCopyWithImpl(this._self, this._then);
+
+  final _AssistantHistoryDto _self;
+  final $Res Function(_AssistantHistoryDto) _then;
+
+/// Create a copy of AssistantHistoryDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? conversationId = freezed,Object? greeting = freezed,Object? messages = null,Object? hasMore = null,}) {
+  return _then(_AssistantHistoryDto(
+conversationId: freezed == conversationId ? _self.conversationId : conversationId // ignore: cast_nullable_to_non_nullable
+as String?,greeting: freezed == greeting ? _self.greeting : greeting // ignore: cast_nullable_to_non_nullable
+as String?,messages: null == messages ? _self._messages : messages // ignore: cast_nullable_to_non_nullable
+as List<AssistantMessageDto>,hasMore: null == hasMore ? _self.hasMore : hasMore // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

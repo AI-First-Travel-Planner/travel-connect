@@ -53,10 +53,24 @@ class AssistantPlaceSuggestion {
   final String? destinationName;
 }
 
-/// Câu trả lời đọc được từ `GET /assistant/messages/{messageId}`.
-class AssistantReply {
+/// Một tin của cuộc trò chuyện (assistant-api §3.1).
+sealed class AssistantMessage {
+  const AssistantMessage({required this.id});
+
+  final String id;
+}
+
+/// Câu của người dùng, đọc từ lịch sử.
+final class AssistantQuestion extends AssistantMessage {
+  const AssistantQuestion({required super.id, required this.text});
+
+  final String text;
+}
+
+/// Câu trả lời của La Cà.
+final class AssistantReply extends AssistantMessage {
   const AssistantReply({
-    required this.id,
+    required super.id,
     required this.conversationId,
     required this.status,
     this.unsupportedReason,
@@ -67,7 +81,6 @@ class AssistantReply {
     this.plannedTrip,
   });
 
-  final String id;
   final String conversationId;
   final AssistantReplyStatus status;
   final String? unsupportedReason;
@@ -82,6 +95,26 @@ class AssistantReply {
 
   /// Thông tin chuyến đã gom đủ (§3.8); chưa đủ hoặc đọc sai dạng thì `null` (TASK-210 §6 luật 1).
   final PlannedTrip? plannedTrip;
+}
+
+/// Một trang tin cũ của cuộc theo chuyến, cũ trước (§2.5). Mặc định là chuyến chưa nhắn câu nào.
+class AssistantHistory {
+  const AssistantHistory({
+    this.conversationId,
+    this.greeting = '',
+    this.messages = const [],
+    this.hasMore = false,
+    this.oldestId,
+  });
+
+  /// `null` khi chuyến chưa có cuộc.
+  final String? conversationId;
+  final String greeting;
+  final List<AssistantMessage> messages;
+  final bool hasMore;
+
+  /// Id tin cũ nhất máy chủ trả ở trang này, kể cả tin app không đọc được: mốc để tải tiếp.
+  final String? oldestId;
 }
 
 /// `202` của `POST /assistant/messages`. `quota` không đọc (Sang chốt 27/12: không hiện lượt).
@@ -104,4 +137,7 @@ abstract interface class AssistantRepository {
   });
 
   Future<Result<AssistantReply>> fetchReply(String messageId);
+
+  /// Tin cũ của cuộc theo chuyến [tripId]; [before] là id tin cũ nhất đang có, vắng là các tin mới nhất.
+  Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before});
 }

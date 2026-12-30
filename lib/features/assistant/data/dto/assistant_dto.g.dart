@@ -64,6 +64,7 @@ _AssistantMessageDto _$AssistantMessageDtoFromJson(Map<String, dynamic> json) =>
     _AssistantMessageDto(
       id: json['id'] as String,
       conversationId: json['conversationId'] as String,
+      role: json['role'] as String?,
       status: json['status'] as String,
       unsupportedReason: json['unsupportedReason'] as String?,
       text: json['text'] as String?,
@@ -83,12 +84,32 @@ Map<String, dynamic> _$AssistantMessageDtoToJson(
 ) => <String, dynamic>{
   'id': instance.id,
   'conversationId': instance.conversationId,
+  'role': instance.role,
   'status': instance.status,
   'unsupportedReason': instance.unsupportedReason,
   'text': instance.text,
   'placeSuggestions': instance.placeSuggestions,
   'proposal': instance.proposal,
   'tripDraft': instance.tripDraft,
+};
+
+_AssistantHistoryDto _$AssistantHistoryDtoFromJson(Map<String, dynamic> json) =>
+    _AssistantHistoryDto(
+      conversationId: json['conversationId'] as String?,
+      greeting: json['greeting'] as String?,
+      messages: (json['messages'] as List<dynamic>)
+          .map((e) => AssistantMessageDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      hasMore: json['hasMore'] as bool? ?? false,
+    );
+
+Map<String, dynamic> _$AssistantHistoryDtoToJson(
+  _AssistantHistoryDto instance,
+) => <String, dynamic>{
+  'conversationId': instance.conversationId,
+  'greeting': instance.greeting,
+  'messages': instance.messages,
+  'hasMore': instance.hasMore,
 };
 
 _PlannedDestinationDto _$PlannedDestinationDtoFromJson(

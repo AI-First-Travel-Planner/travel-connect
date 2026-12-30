@@ -43,6 +43,9 @@ class _Assistant implements AssistantRepository {
   Future<Result<AssistantReply>> fetchReply(String messageId) async => const Ok(
     AssistantReply(id: 'r1', conversationId: 'c1', status: AssistantReplyStatus.completed, text: 'Đà Lạt hợp đó.'),
   );
+
+  @override
+  Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before}) async => const Ok(AssistantHistory());
 }
 
 Future<_Assistant> _pump(WidgetTester tester) async {

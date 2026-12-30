@@ -7,8 +7,9 @@ import '../../domain/assistant.dart';
 part 'assistant_dto.freezed.dart';
 part 'assistant_dto.g.dart';
 
-// DTO của `assistant-api.md` v0.2 §2.1, §3.1. Chỉ khai field app đọc; field lạ bị bỏ qua (rule 04).
-// `quota`, `role`, `createdAt`, `completedAt` không khai (TASK-121 §5). `status`, `type` giữ chuỗi để giá trị lạ
+// DTO của `assistant-api.md` v0.6 §2.1, §2.5, §3.1. Chỉ khai field app đọc; field lạ bị bỏ qua (rule 04).
+// `quota`, `createdAt`, `completedAt` không khai (TASK-121 §5). `role` chỉ cần ở lịch sử nên để null được
+// (TASK-208 §11 A10). `role`, `status`, `type` giữ chuỗi để giá trị lạ
 // không làm hỏng cả câu trả lời. Thẻ nơi đi đọc phòng thủ: thiếu `place.id` hoặc `place.name` thì bỏ thẻ.
 // `proposal` (§3.4, TASK-122) giữ dạng thô rồi mới đọc: đọc thiếu hay sai kiểu thì bỏ cả đề xuất, câu trả lời vẫn còn.
 // `tripDraft` (§3.8, TASK-210) cũng vậy.
@@ -47,6 +48,7 @@ abstract class AssistantMessageDto with _$AssistantMessageDto {
   const factory AssistantMessageDto({
     required String id,
     required String conversationId,
+    String? role,
     required String status,
     String? unsupportedReason,
     String? text,
@@ -55,6 +57,17 @@ abstract class AssistantMessageDto with _$AssistantMessageDto {
     Object? tripDraft,
   }) = _AssistantMessageDto;
   factory AssistantMessageDto.fromJson(Map<String, dynamic> json) => _$AssistantMessageDtoFromJson(json);
+}
+
+@freezed
+abstract class AssistantHistoryDto with _$AssistantHistoryDto {
+  const factory AssistantHistoryDto({
+    String? conversationId,
+    String? greeting,
+    required List<AssistantMessageDto> messages,
+    @Default(false) bool hasMore,
+  }) = _AssistantHistoryDto;
+  factory AssistantHistoryDto.fromJson(Map<String, dynamic> json) => _$AssistantHistoryDtoFromJson(json);
 }
 
 @freezed
@@ -179,6 +192,24 @@ extension AssistantMessageDtoMapper on AssistantMessageDto {
     proposal: _readProposal(proposal),
     isPlanningTrip: tripDraft != null,
     plannedTrip: _readObject(tripDraft, (json) => TripDraftDto.fromJson(json).toDomain()),
+  );
+}
+
+extension AssistantHistoryDtoMapper on AssistantHistoryDto {
+  /// Tin có `role` lạ thì bỏ, nhưng `id` của nó vẫn tính vào mốc tải tiếp (TASK-208 §6 quy tắc 4, 8).
+  AssistantHistory toDomain() => AssistantHistory(
+    conversationId: conversationId,
+    greeting: greeting ?? '',
+    messages: [
+      for (final m in messages)
+        ...switch (m.role) {
+          'user' => [AssistantQuestion(id: m.id, text: m.text ?? '')],
+          'assistant' => [m.toDomain()],
+          _ => const <AssistantMessage>[],
+        },
+    ],
+    hasMore: hasMore,
+    oldestId: messages.firstOrNull?.id,
   );
 }
 

@@ -1,6 +1,7 @@
 // TASK-121 · TC-T121-1 → TC-T121-5: `RemoteAssistantRepository` trên `ApiClient` với adapter giả
 // (assistant-api v0.2 §2.1, §2.2, §3.1, §4).
 // TASK-122 · TC-T122-1, TC-T122-2: đọc `proposal` (§3.4) thành `ChangeProposal`.
+// TASK-208 · TC-T208-1 → TC-T208-3: đọc lịch sử cuộc theo chuyến (assistant-api v0.6 §2.5).
 // TASK-210 · TC-T210-1, TC-T210-2: đọc `tripDraft` (§3.8) thành `PlannedTrip`.
 
 import 'dart:convert';
@@ -91,7 +92,122 @@ Map<String, dynamic> _suggestion({String? id = 'p1', String? name = 'Hồ Xuân 
   return (RemoteAssistantRepository(api: AssistantApi(client)), adapter);
 }
 
+/// Một tin trong `messages` của lịch sử.
+Map<String, dynamic> _item(
+  String id,
+  String role, {
+  String status = 'completed',
+  String? text = 'Chữ',
+  Object? proposal,
+}) => {
+  ...(_message(status: status, text: text, proposal: proposal)['data'] as Map<String, dynamic>),
+  'id': id,
+  'role': role,
+};
+
+Map<String, dynamic> _history(
+  List<Map<String, dynamic>> messages, {
+  String? conversationId = _conversationId,
+  bool hasMore = false,
+}) => {
+  'success': true,
+  'data': {
+    'conversationId': conversationId,
+    'greeting': 'Chào bạn, mình là La Cà.',
+    'messages': messages,
+    'hasMore': hasMore,
+  },
+};
+
 void main() {
+  group('lịch sử theo chuyến (TASK-208)', () {
+    test('TC-T208-1: GET đúng đường dẫn, limit=30, before chỉ khi có; đọc đủ field, giữ thứ tự và vai', () async {
+      final (repo, adapter) = _repo(
+        (_) => _json(
+          _history([_item('m1', 'user', text: 'Đổi quán'), _item('m2', 'assistant', text: 'Được.')], hasMore: true),
+        ),
+      );
+
+      final result = await repo.fetchHistory('t1');
+      await repo.fetchHistory('t1', before: 'm1');
+
+      expect(adapter.requests[0].method, 'GET');
+      expect(adapter.requests[0].path, '/api/app/v1/assistant/trips/t1/messages');
+      expect(adapter.requests[0].queryParameters, {'limit': 30});
+      expect(adapter.requests[1].queryParameters, {'limit': 30, 'before': 'm1'});
+      final history = (result as Ok<AssistantHistory>).value;
+      expect((history.conversationId, history.greeting, history.hasMore), (
+        _conversationId,
+        'Chào bạn, mình là La Cà.',
+        true,
+      ));
+      expect(history.oldestId, 'm1');
+      final [question, reply] = history.messages;
+      expect((question.id, (question as AssistantQuestion).text), ('m1', 'Đổi quán'));
+      expect((reply.id, (reply as AssistantReply).text), ('m2', 'Được.'));
+    });
+
+    test('TC-T208-2: chưa nhắn câu nào thì lịch sử rỗng, còn lời chào', () async {
+      final (repo, _) = _repo((_) => _json(_history(const [], conversationId: null)));
+
+      final history = ((await repo.fetchHistory('t1')) as Ok<AssistantHistory>).value;
+
+      expect((history.conversationId, history.oldestId, history.hasMore), (null, null, false));
+      expect(history.messages, isEmpty);
+      expect(history.greeting, 'Chào bạn, mình là La Cà.');
+    });
+
+    test('TC-T208-2b: bỏ tin role lạ nhưng giữ id làm before; status lạ là failed; đề xuất thiếu thì còn chữ', () async {
+      final (repo, _) = _repo(
+        (_) => _json(
+          _history([
+            _item('m0', 'system'),
+            _item('m1', 'assistant', status: 'thinking'),
+            _item('m2', 'assistant', text: 'Đổi giờ nhé?', proposal: {'baseVersion': 5}),
+          ]),
+        ),
+      );
+
+      final history = ((await repo.fetchHistory('t1')) as Ok<AssistantHistory>).value;
+
+      expect(history.oldestId, 'm0');
+      expect(history.messages.map((m) => m.id), ['m1', 'm2']);
+      expect((history.messages[0] as AssistantReply).status, AssistantReplyStatus.failed);
+      final kept = history.messages[1] as AssistantReply;
+      expect((kept.text, kept.proposal), ('Đổi giờ nhé?', null));
+    });
+
+    test('TC-T208-3: 404 giữ mã và câu máy chủ; 500, thiếu messages là lỗi máy chủ; mất mạng', () async {
+      final (missing, _) = _repo(
+        (_) => _json({
+          'success': false,
+          'error': {'code': 'TRIP_NOT_FOUND', 'messageVi': 'Không tìm thấy chuyến đi.'},
+        }, status: 404),
+      );
+      final failure = ((await missing.fetchHistory('t1')) as Err).failure as ApiFailure;
+      expect((failure.code, failure.messageVi), ('TRIP_NOT_FOUND', 'Không tìm thấy chuyến đi.'));
+
+      final (broken, _) = _repo((_) => _json({'success': false}, status: 500));
+      expect(((await broken.fetchHistory('t1')) as Err).failure, isA<ServerFailure>());
+
+      final (shape, _) = _repo((_) => _json({'success': true, 'data': {'greeting': 'x', 'hasMore': false}}));
+      expect(((await shape.fetchHistory('t1')) as Err).failure, isA<ServerFailure>());
+
+      final (offline, _) = _repo(
+        (o) => throw DioException.connectionError(requestOptions: o, reason: 'mất mạng'),
+      );
+      expect(((await offline.fetchHistory('t1')) as Err).failure, isA<OfflineFailure>());
+    });
+
+    test('A10: câu trả lời đang chờ thiếu role vẫn đọc được', () async {
+      final body = _message();
+      (body['data'] as Map<String, dynamic>).remove('role');
+      final (repo, _) = _repo((_) => _json(body));
+
+      expect(await repo.fetchReply('m1'), isA<Ok<AssistantReply>>());
+    });
+  });
+
   test('TC-T121-1: câu đầu hỏi chung gửi đúng một POST, chỉ có text đã bỏ khoảng trắng, kèm Idempotency-Key', () async {
     final (repo, adapter) = _repo((_) => _json(_accepted(), status: 202));
 

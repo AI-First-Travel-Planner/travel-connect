@@ -25,6 +25,10 @@ import 'package:travel_connect/features/assistant/state/assistant_chat_controlle
 import '../../support/fake_community_navigator.dart';
 
 class _FakeRepo implements AssistantRepository {
+  /// Các ca ở file này mở cuộc chưa có tin; lịch sử có tin ở `assistant_history_screen_test.dart` (TASK-208).
+  @override
+  Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before}) async => const Ok(AssistantHistory());
+
   final sendReplies = <Result<AssistantSendReceipt>>[];
   final fetchReplies = <Result<AssistantReply>>[];
   final sent = <({String? tripId, String text})>[];
@@ -934,6 +938,9 @@ class _Applier implements ProposalApplier {
   final undoResults = <ProposalUndoResult>[];
   Completer<ProposalUndoResult>? undoPending;
   var undoCalls = 0;
+
+  @override
+  int? get currentVersion => null;
 
   @override
   Future<ProposalUndoResult> undo(AppliedProposalHandle handle) {

@@ -1377,6 +1377,8 @@
   "@tripPrefilledByLaCa": { "description": "RD-31 · Bong bóng La Cà khi mở từ chat (TASK-210, CR-024)." },
   "assistantProposalTitle": "Đề xuất thay đổi",
   "@assistantProposalTitle": { "description": "RD-28e · Tiêu đề thẻ đề xuất (TASK-122)." },
+  "assistantProposalPast": "Đề xuất trước đó",
+  "@assistantProposalPast": { "description": "RD-28 · Tiêu đề thẻ đề xuất cũ đã hết hạn hoặc lịch đã đổi (TASK-208)." },
   "assistantProposalApplied": "Đã đổi lịch trình",
   "@assistantProposalApplied": { "description": "RD-28f · Tiêu đề thẻ sau Đồng ý, cũng là snackbar." },
   "assistantProposalKept": "Lịch trình giữ nguyên",
