@@ -12,3 +12,4 @@
 - Review lượt hai (`8bd692a..9964b57`, `7f82549..218bc41`): APPROVE. Góp ý cho spec: bảng FR-T087-3 chưa có ca "có tuyến mà lịch không có chặng"; app đang ghi "chưa xác định" ở từng phần.
 - Kiểm sau khi gộp `main` (`d0687d3`) và thêm cờ: `flutter test test/features/map test/core/l10n` 162 ca đạt, 38 ca của phiếu này (mỗi lượt đều chạy thấy đỏ trước); `flutter analyze` sạch; build APK dev debug, `check-android.sh devDebug`, `build.mjs --check` đạt. Chưa đo coverage.
 - Còn lại: SP-05 với staging, TalkBack, ảnh RD-56c và 56e trên máy thật (chưa có máy cắm).
+- Đóng task: test toàn bộ kèm coverage tại máy trên `e68bc4b` 3834 ca đạt, 78 bỏ qua; coverage toàn hệ 94,3%, tạo chuyến đi 96,6%, hồ sơ và xoá tài khoản 95,7%. Sau đó `main` có thêm TASK-173, 176: đã gộp (`8029ea2`), chạy lại 162 ca bản đồ và chuỗi, `flutter analyze` sạch; test toàn bộ phải chạy lại trước khi merge (rule 05). Gỡ J41 (TASK-176 đã vào `main`) khỏi dashboard.
