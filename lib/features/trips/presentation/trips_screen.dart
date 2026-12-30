@@ -158,8 +158,10 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
   }
 
   Future<void> _push(Widget screen) async {
+    final route = ModalRoute.of(context);
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
-    if (mounted) ref.invalidate(tripListControllerProvider(source));
+    // Hết phiên thì mọi màn cùng đóng: màn này còn trượt ra nhưng không phải người dùng quay lại (BUG-041).
+    if (mounted && route?.isActive != false) ref.invalidate(tripListControllerProvider(source));
   }
 
   void _open(TripSummary row) {

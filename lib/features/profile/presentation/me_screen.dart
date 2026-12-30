@@ -365,8 +365,10 @@ class _MeScreenState extends ConsumerState<MeScreen> {
 
   /// Màn vừa mở có thể sửa, xoá, tạo chuyến hoặc đổi mức xem: quay về thì đọc lại.
   Future<void> _leaveThenReload(Future<void> closed) async {
+    final route = ModalRoute.of(context);
     await closed;
-    if (!mounted) return;
+    // Hết phiên thì mọi màn cùng đóng: trang này còn trượt ra nhưng không phải người dùng quay lại (BUG-041).
+    if (!mounted || route?.isActive == false) return;
     ref
       ..invalidate(_tripsProvider)
       ..invalidate(myTripSharesProvider);
