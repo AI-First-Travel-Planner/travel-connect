@@ -33,17 +33,17 @@
 ## 2. Lên lịch bằng AI (FL-16 đến FL-23)
 
 - [ ] **F-16** Kể một câu rồi lên lịch · Must · Trang chủ RD-01 đã có; `POST /trip/trips/from-narrative` staging chưa có (B-14)
-- [x] **F-17** Tự điền thông tin chuyến, 1 đến 5 điểm đến, giờ đi và về, hỏi số người · Must · TASK-020, 025, 099, 100
+- [x] **F-17** Tự điền thông tin chuyến, 1 đến 5 điểm đến, giờ đi và về, hỏi số người · Must · TASK-020, 025, 099, 100 · ảnh điểm đến từ máy chủ: TASK-180 đã viết phiếu
 - [x] **F-18** So thứ tự điểm đến với thứ tự AI đề xuất · Should · TASK-083 · số phút từng chặng: staging đã có, chưa có phiếu
-- [x] **F-19** Chờ AI lên lịch, quá 60 giây thì dừng cho thử lại · Must · TASK-021, 082, 084, 098 · không làm nút Huỷ (Sang chốt 24/12)
-- [x] **F-20** So sánh 3 phương án, chọn thì bỏ phương án còn lại · Must · TASK-022, 085, 097 · tên theo nhịp đi: TASK-156 đã vào `main` (#191), ca staging đạt (B-30 đã đóng) · nhãn vượt ngân sách chưa có phiếu
+- [x] **F-19** Chờ AI lên lịch, quá 60 giây thì dừng cho thử lại · Must · TASK-021, 082, 084, 098 · ảnh nơi đến từ máy chủ: TASK-182 đã viết phiếu · không làm nút Huỷ (Sang chốt 24/12)
+- [x] **F-20** So sánh 3 phương án, chọn thì bỏ phương án còn lại · Must · TASK-022, 085, 097 · ảnh điểm đến từ máy chủ: TASK-181 đã viết phiếu · tên theo nhịp đi: TASK-156 đã vào `main` (#191), ca staging đạt (B-30 đã đóng) · nhãn vượt ngân sách chưa có phiếu
 - [x] **F-21** Báo phương án không phù hợp kèm lý do · Should · TASK-022
 - [ ] **F-22** Lên lịch lại với điều muốn đổi, giữ hoạt động cố định · Must · Mới gửi được lượt mới (TASK-085); chưa có ô "điều muốn đổi" và chưa giữ hoạt động cố định (contract chưa có field)
 - [x] **F-23** Sửa chuyến đã có lịch · Must · TASK-026
 
 ## 3. Lịch trình (FL-24 đến FL-39)
 
-- [x] **F-24** Xem lịch từng ngày · Must · TASK-051, 052
+- [x] **F-24** Xem lịch từng ngày · Must · TASK-051, 052 · ảnh bìa từ máy chủ: TASK-181 đã viết phiếu
 - [x] **F-25** Sửa hoạt động: thêm, xoá, đổi giờ, chuyển ngày, cố định, hoàn tác · Must · TASK-028, 032, 120 · ảnh bìa thẻ RD-57 ở TASK-142 (đã viết phiếu) · còn: đổi thứ tự chờ CQ-IT-03, menu giữ lâu RD-63i chưa có phiếu
 - [ ] **F-26** Quản lý ngày: thêm, chuyển, xoá ngày · Should · Chưa có phiếu
 - [ ] **F-27** Gợi ý chưa xếp giờ, kéo vào ngày · Must · Xem nơi chưa xếp giờ và đưa vào ngày xong (TASK-088, #168); cất nơi chưa có giờ vào gợi ý (AC-LT-27.1), xoá gợi ý chưa có phiếu
