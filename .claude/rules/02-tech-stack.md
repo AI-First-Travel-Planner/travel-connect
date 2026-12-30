@@ -30,7 +30,7 @@
 | Đăng nhập Google | `google_sign_in` + `firebase_auth` (email, Google đăng nhập Firebase trực tiếp rồi `POST /account/me`; custom token chỉ cho số điện thoại — Sang chốt 23/12/2026 theo staging, `docs/rd-spec/TECH-ARCHITECTURE.md` 4.4) — `<ghim khi scaffold>` | FL-01 | E01 · E06 `Accepted` |
 | Bản đồ hiển thị | `vietmap_flutter_gl` `4.1.3` — khoá `public tile` qua `--dart-define=VIETMAP_TILE_KEY` | FL-17 | E05 |
 | Crash | `firebase_crashlytics` — `<ghim khi scaffold>`; mỗi bản release tải **cả** mapping R8 **và** tệp symbol Dart | Vận hành; **phải khai Data safety** | E09 |
-| Thông báo đẩy | `firebase_messaging` `17.2.0` — quyền thêm vào manifest gộp: `POST_NOTIFICATIONS` (xin khi người dùng bấm "Bật thông báo"), `WAKE_LOCK`, `com.google.android.c2dm.permission.RECEIVE`; `deviceId` giữ ở `flutter_secure_storage` `11.2.0`; **phải khai Data safety** (mã thiết bị chia sẻ với Google) trước track Play đầu tiên có bản này | F-77 | E12 · AP-02 |
+| Thông báo đẩy | `firebase_messaging` `17.2.0` — quyền thêm vào manifest gộp: `POST_NOTIFICATIONS` (xin khi người dùng bấm "Bật thông báo"), `WAKE_LOCK`, `com.google.android.c2dm.permission.RECEIVE` · `flutter_local_notifications` `22.3.3` hiện thông báo lúc app đang mở (TASK-152, CR-017), thêm quyền `VIBRATE` (quyền thường, không hỏi người dùng) và cần core library desugaring ở Gradle; `deviceId` giữ ở `flutter_secure_storage` `11.2.0`; **phải khai Data safety** (mã thiết bị chia sẻ với Google) trước track Play đầu tiên có bản này | F-77 | E12 · AP-02 |
 | Analytics, quảng cáo | **Không dùng** | Không thu analytics | E01 |
 
 ## Test

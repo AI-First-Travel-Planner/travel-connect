@@ -28,6 +28,7 @@ import '../core/result/failure.dart';
 import '../core/result/result.dart';
 import '../core/shared/community/state/community_providers.dart';
 import '../core/shared/notifications/state/notification_inbox_controller.dart';
+import '../core/shared/push_device/state/push_banner_controller.dart';
 import '../core/shared/push_device/state/push_open_controller.dart';
 import '../core/shared/push_device/state/push_registration_controller.dart';
 import 'package:travel_connect/features/auth/presentation/auth_legal_documents.dart';
@@ -154,6 +155,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     WidgetsBinding.instance.addObserver(this);
     // Gắn trước `_prepare`: màn đầu tiên quyết định lần bấm lúc khởi động được mở hay bỏ.
     _pushOpen.bind(_openInbox);
+    // Dựng một lần để bắt đầu nghe đẩy lúc app đang mở (TASK-152).
+    ProviderScope.containerOf(context, listen: false).read(pushBannerControllerProvider);
     _prepare();
   }
 

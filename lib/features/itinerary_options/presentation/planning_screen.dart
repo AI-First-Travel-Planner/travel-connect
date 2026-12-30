@@ -8,6 +8,7 @@ import '../../../app/app_state.dart';
 import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/models/models.dart';
+import '../../../core/shared/push_device/state/push_banner_controller.dart';
 import '../../../core/design_system/tokens/app_colors.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_illustration.dart';
@@ -44,6 +45,8 @@ class _PlanningScreenState extends State<PlanningScreen> {
   late PlanningJob _job;
 
   late final ProviderContainer _container;
+  late final PlanningPresence _presence;
+  late final Object _presenceToken;
   ProviderSubscription<PlanJobState>? _subscription;
   ScaffoldMessengerState? _messenger;
 
@@ -71,6 +74,9 @@ class _PlanningScreenState extends State<PlanningScreen> {
           serverTripId: widget.serverTripId,
         );
     _container = ProviderScope.containerOf(context, listen: false);
+    // Màn này tự báo lúc xong nên app bỏ thông báo đẩy cùng loại khi nó ở trên cùng (TASK-152).
+    _presence = _container.read(planningPresenceProvider);
+    _presenceToken = _presence.enter(() => mounted && ModalRoute.of(context)?.isCurrent == true);
     // Mở lại đúng lượt đang chạy: hiện ngay bước gần nhất, không nháy qua bước 1.
     final current = _container.read(planJobControllerProvider);
     if (current is PlanRunning && current.jobId == widget.existingJob?.jobId) _apply(current);
@@ -165,6 +171,7 @@ class _PlanningScreenState extends State<PlanningScreen> {
   void dispose() {
     _timer?.cancel();
     _subscription?.close();
+    _presence.leave(_presenceToken);
     _container.read(planJobControllerProvider.notifier).detach();
     super.dispose();
   }

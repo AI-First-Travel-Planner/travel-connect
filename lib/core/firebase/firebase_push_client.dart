@@ -49,6 +49,10 @@ class FirebasePushClient implements PushClient {
       _run((messaging) async => _authorization((await messaging.requestPermission()).authorizationStatus));
 
   @override
+  Stream<PushArrival> get arrived =>
+      _messaging == null ? const Stream.empty() : FirebaseMessaging.onMessage.map(arrivalFrom);
+
+  @override
   Stream<PushOpen> get opened => _messaging == null
       ? const Stream.empty()
       : FirebaseMessaging.onMessageOpenedApp.map((message) => openFrom(message.data));
@@ -60,10 +64,16 @@ class FirebasePushClient implements PushClient {
   });
 
   /// Phần `data` của đẩy (notification-api §3.6): app chỉ lấy `notificationId`.
-  static PushOpen openFrom(Map<String, dynamic> data) {
-    final id = data['notificationId'];
-    return PushOpen(notificationId: id is String && id.isNotEmpty ? id : null);
-  }
+  static PushOpen openFrom(Map<String, dynamic> data) => PushOpen(notificationId: _text(data['notificationId']));
+
+  /// Đẩy lúc app đang mở: thêm câu cố định và loại. Contract không có `body` nên không đọc.
+  static PushArrival arrivalFrom(RemoteMessage message) => PushArrival(
+    title: _text(message.notification?.title),
+    type: _text(message.data['type']),
+    notificationId: _text(message.data['notificationId']),
+  );
+
+  static String? _text(Object? value) => value is String && value.isNotEmpty ? value : null;
 
   static PushAuthorization _authorization(AuthorizationStatus status) => switch (status) {
     AuthorizationStatus.authorized => PushAuthorization.authorized,

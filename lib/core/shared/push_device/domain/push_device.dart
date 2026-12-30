@@ -23,6 +23,16 @@ class PushOpen {
   final String? notificationId;
 }
 
+/// Một đẩy tới lúc app đang mở. [title] là câu cố định của máy chủ, chỉ để hiện lại nguyên văn; `null` khi đẩy không có
+/// phần `notification`.
+class PushArrival {
+  const PushArrival({this.title, this.type, this.notificationId});
+
+  final String? title;
+  final String? type;
+  final String? notificationId;
+}
+
 /// Token FCM và quyền thông báo của máy. Mọi hàm trả `null` khi không dùng được, không ném lỗi.
 abstract interface class PushClient {
   Future<String?> token();
@@ -32,6 +42,9 @@ abstract interface class PushClient {
 
   /// Mở hộp xin quyền của hệ điều hành (nếu còn mở được) rồi trả câu trả lời.
   Future<PushAuthorization?> requestPermission();
+
+  /// Đẩy tới lúc app đang mở; hệ điều hành không tự hiện (notification-api §3.6).
+  Stream<PushArrival> get arrived;
 
   /// Lần bấm thông báo lúc app đang ở nền.
   Stream<PushOpen> get opened;
@@ -58,6 +71,41 @@ class UnavailablePushClient implements PushClient {
 
   @override
   Future<PushAuthorization?> requestPermission() async => null;
+
+  @override
+  Stream<PushArrival> get arrived => const Stream.empty();
+
+  @override
+  Stream<PushOpen> get opened => const Stream.empty();
+
+  @override
+  Future<PushOpen?> initialOpen() async => null;
+}
+
+/// Thông báo app tự hiện bằng thông báo của hệ điều hành (TASK-152). Các hàm có thể ném lỗi; nơi gọi bỏ qua.
+abstract interface class LocalBannerClient {
+  /// Tạo kênh thông báo và nhận lần bấm. Gọi trước [show].
+  Future<void> prepare();
+
+  /// Cùng [notificationId] thì thay dòng đang hiện, kể cả dòng FCM hiện lúc app ở nền.
+  Future<void> show({required String title, String? notificationId});
+
+  /// Lần bấm lúc app còn chạy.
+  Stream<PushOpen> get opened;
+
+  /// Lần bấm đã mở app từ trạng thái tắt; đọc một lần lúc khởi động.
+  Future<PushOpen?> initialOpen();
+}
+
+/// Chưa gắn package (test): không hiện gì.
+class UnavailableLocalBannerClient implements LocalBannerClient {
+  const UnavailableLocalBannerClient();
+
+  @override
+  Future<void> prepare() async {}
+
+  @override
+  Future<void> show({required String title, String? notificationId}) async {}
 
   @override
   Stream<PushOpen> get opened => const Stream.empty();
