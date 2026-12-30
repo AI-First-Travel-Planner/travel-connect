@@ -35,6 +35,23 @@ class RemotePeopleRepository implements PeopleRepository {
       following ? _api.follow(accountId) : _api.unfollow(accountId);
 
   @override
+  Future<Result<CommunityPage<AuthorRef>>> fetchFollowList(
+    String accountId,
+    FollowListKind kind, {
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final result = await switch (kind) {
+      FollowListKind.followers => _api.followList(PeoplePaths.followers(accountId), limit: limit, offset: offset),
+      FollowListKind.following => _api.followList(PeoplePaths.following(accountId), limit: limit, offset: offset),
+    };
+    return switch (result) {
+      Ok(:final value) => Ok(CommunityPage(items: [for (final p in value.items) toAuthor(p)], total: value.total)),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
+  @override
   Future<Result<List<TogetherTrip>>> fetchTripsTogether(String accountId) async => const Err(UnsupportedFailure());
 
   @override
