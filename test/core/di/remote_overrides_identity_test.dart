@@ -19,6 +19,15 @@ class _FakeIdentity implements IdentityClient {
   Future<Result<IdentitySession?>> signInWithGoogle() => throw UnimplementedError();
 
   @override
+  Future<Result<PhoneCodeTicket>> sendPhoneCode(String phoneNumber) => throw UnimplementedError();
+
+  @override
+  Future<Result<void>> verifyPhoneCode(String phoneNumber, {String? smsCode}) => throw UnimplementedError();
+
+  @override
+  Future<Result<void>> signInWithCustomToken(String customToken) => throw UnimplementedError();
+
+  @override
   Future<Result<void>> deleteCurrentUser() => throw UnimplementedError();
 
   @override
