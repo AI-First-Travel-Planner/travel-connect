@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_colors.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
@@ -96,6 +97,9 @@ void main() {
       final node = tester.getSemantics(find.bySemanticsLabel(_line(2)));
       expect(node.rect.height, greaterThanOrEqualTo(48));
       expect(node.flagsCollection.isButton, isTrue);
+      final style = tester.widget<Text>(find.text(_line(2))).style!;
+      expect(style.color, AppColors.primary);
+      expect(style.decoration, TextDecoration.underline);
     });
 
     testWidgets('TC-T185-7 · AC-T185-2 · không có lịch trình nào: ẩn', (tester) async {
@@ -146,6 +150,7 @@ void main() {
       expect(find.text('Huế'), findsOneWidget);
       expect(find.text('Chuyến của bạn'), findsOneWidget);
       expect(find.descendant(of: find.byType(BottomSheet), matching: find.byIcon(AppIcons.path)), findsNWidgets(2));
+      expect(find.descendant(of: find.byType(BottomSheet), matching: find.byIcon(AppIcons.caretRight)), findsNWidgets(2));
       expect(trips.offsets, [0]);
 
       await _tap(tester, find.byIcon(AppIcons.x));
@@ -194,14 +199,11 @@ void main() {
 
     testWidgets('§6 luật 5 · trang sau toàn chuyến trùng mà chưa lấp đầy: vẫn tải tiếp', (tester) async {
       final trips = FakePlaceSharedTripRepository()
-        // Trễ hơn một bước 100 ms của `pumpAndSettle`, để vòng xoay cuối danh sách kịp hiện rồi mất như mạng thật.
-        ..onFetch = (offset, _) => Future.delayed(
-          const Duration(milliseconds: 300),
-          () => Ok(CommunityPage(
-            items: offset == 40 ? [sharedTrip('cuoi', author: 'Cuối')] : sharedTrips(20),
-            total: 41,
-          )),
-        );
+        // Trả lời ngay trong cùng khung hình: vòng xoay chưa kịp vẽ, số đo cuộn không đổi.
+        ..onFetch = (offset, _) async => Ok(CommunityPage(
+          items: offset == 40 ? [sharedTrip('cuoi', author: 'Cuối')] : sharedTrips(20),
+          total: 41,
+        ));
       await _pump(tester, trips, size: const Size(400, 2400));
       await _tap(tester, find.text(_line(41)));
 

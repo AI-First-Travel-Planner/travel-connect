@@ -97,4 +97,10 @@ void main() {
     expect(page.items.map((t) => t.id), ['t2']);
     expect(page.total, 2);
   });
+
+  test('cả trang sai hình dạng: là lỗi, không phải trang rỗng', () async {
+    final (repo, _) = _repo(_body([_trip('t1')..remove('dayCount'), 'lạ'], total: 2));
+
+    expect(((await repo.fetch('p1', limit: 20, offset: 0)) as Err).failure, isA<ServerFailure>());
+  });
 }
