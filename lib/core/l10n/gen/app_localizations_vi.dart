@@ -2693,4 +2693,88 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get recapOpenItineraryHint =>
       'Mở tab Lịch trình để thêm địa điểm có vị trí.';
+
+  @override
+  String get recapOptions => 'Tuỳ chọn phim';
+
+  @override
+  String get recapSpeed => 'Tốc độ';
+
+  @override
+  String get recapSpeedSlow => 'Chậm';
+
+  @override
+  String get recapSpeedNormal => 'Vừa';
+
+  @override
+  String get recapSpeedFast => 'Nhanh';
+
+  @override
+  String get recapScope => 'Xem';
+
+  @override
+  String get recapWholeTrip => 'Cả chuyến';
+
+  @override
+  String get recapExport => 'Xuất video';
+
+  @override
+  String get recapFrame => 'Khung hình';
+
+  @override
+  String get recapPortrait => 'Dọc 9:16';
+
+  @override
+  String get recapSquare => 'Vuông 1:1';
+
+  @override
+  String get recapExportNote =>
+      'Video gồm bản đồ, tên các nơi và giờ đến. Không gồm chi phí và người đi cùng.';
+
+  @override
+  String get recapMake => 'Tạo video';
+
+  @override
+  String get recapMaking => 'Đang tạo video';
+
+  @override
+  String get recapProgressLabel => 'Tiến độ tạo video';
+
+  @override
+  String recapMakingHint(String length) {
+    return 'Giữ ứng dụng mở trong lúc tạo, khoảng $length.';
+  }
+
+  @override
+  String get recapCancelled => 'Đã huỷ tạo video.';
+
+  @override
+  String get recapMade => 'Đã tạo video';
+
+  @override
+  String recapSaved(String file) {
+    return 'Đã lưu \"$file\" vào Thư viện ảnh.';
+  }
+
+  @override
+  String get recapShare => 'Chia sẻ';
+
+  @override
+  String get recapShared => 'Đã mở bảng chia sẻ của điện thoại.';
+
+  @override
+  String get recapDone => 'Xong';
+
+  @override
+  String get recapSaveTitle => 'Cho phép lưu video';
+
+  @override
+  String get recapSaveBody =>
+      'Travel Connect cần quyền này để lưu video vào Thư viện ảnh.';
+
+  @override
+  String get recapSaveDenied => 'Chưa có quyền lưu video vào Thư viện ảnh.';
+
+  @override
+  String get recapMapCredit => '© Vietmap · © OpenStreetMap contributors';
 }

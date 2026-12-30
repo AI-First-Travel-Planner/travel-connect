@@ -162,10 +162,13 @@ class _FilmPainter extends CustomPainter {
 
 /// Thẻ ngày, đồng hồ, chữ lớn khi sang ngày và thẻ nơi, đặt quanh khung phim.
 class FilmLabels extends StatelessWidget {
-  const FilmLabels({super.key, required this.frame, required this.city});
+  const FilmLabels({super.key, required this.frame, required this.city, this.showAddress = true});
 
   final FilmFrame frame;
   final String city;
+
+  /// Khung video không có địa chỉ (TASK-044 §6).
+  final bool showAddress;
 
   @override
   Widget build(BuildContext context) {
@@ -224,7 +227,7 @@ class FilmLabels extends StatelessWidget {
           else
             LayoutBuilder(
               builder: (context, constraints) {
-                final card = _StopCard(frame: frame);
+                final card = _StopCard(frame: frame, showAddress: showAddress);
                 if (constraints.maxWidth <= constraints.maxHeight) {
                   return Align(alignment: Alignment.bottomCenter, child: card);
                 }
@@ -286,9 +289,10 @@ class _DayTag extends StatelessWidget {
 }
 
 class _StopCard extends StatelessWidget {
-  const _StopCard({required this.frame});
+  const _StopCard({required this.frame, required this.showAddress});
 
   final FilmFrame frame;
+  final bool showAddress;
 
   @override
   Widget build(BuildContext context) {
@@ -355,12 +359,13 @@ class _StopCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.titleMd.copyWith(color: AppColors.textPrimary),
                       ),
-                      Text(
-                        stop.address ?? l.placeDetailAddressUnknown,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: secondary,
-                      ),
+                      if (showAddress)
+                        Text(
+                          stop.address ?? l.placeDetailAddressUnknown,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: secondary,
+                        ),
                     ],
                   ),
                 ),

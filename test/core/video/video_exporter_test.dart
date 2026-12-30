@@ -1,7 +1,5 @@
 // TASK-044 · TC-17: seam dựng video trên kênh giả. Lỗi nào của kênh cũng thành `Err`, không ném qua lớp.
 
-import 'dart:typed_data';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/result/result.dart';

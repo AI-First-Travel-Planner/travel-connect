@@ -25,3 +25,8 @@ Ghi nhận: Sang chốt "dùng MediaCodec cho TASK-044, làm tiếp luôn" → d
 - Chụp nền thưa bằng một bản đồ riêng rộng gấp rưỡi khung rồi dịch, phóng ảnh theo camera, thay cho chụp từng khung.
 
 Ghi nhận: Sang chốt "duyệt cả ba điểm, code TASK-044 luôn" → duyệt chữ ghi công, chữ xin quyền (A3, A4) và bảng đổi AC, TC ở TASK-044 §11; code ngay trên nhánh xếp sau TASK-043, không chờ PR spec merge. `/task-review` TASK-044: lượt ba PASS (`5f1660b`).
+
+## TASK-044 · triển khai
+- Tuỳ chọn phim, tấm xuất, tiến độ, huỷ, lưu, chia sẻ. Khung hình vẽ ngoài màn trên ảnh chụp từ một bản đồ riêng; `VideoExportBridge.kt` mã hoá H.264, lưu `MediaStore`.
+- Test bắt được một lỗi khi viết: bộ mã hoá hỏng trước lúc tấm tiến độ kịp hiện thì tấm không tự đóng.
+- Mở B-42: điều khoản Vietmap về hình bản đồ trong video.

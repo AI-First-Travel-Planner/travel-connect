@@ -1,6 +1,5 @@
 // TASK-044 · TC-06 → TC-11, TC-15, TC-19, TC-20: tuỳ chọn phim và xuất video ở RD-15.
 
-import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -16,10 +15,10 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/trip_list/domain/trip_manage.dart';
 import 'package:travel_connect/core/video/video_exporter.dart';
-import 'package:travel_connect/core/widgets/app_button.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/trip_recap/domain/recap_film.dart';
 import 'package:travel_connect/features/trip_recap/domain/video_export.dart';
+import 'package:travel_connect/features/trip_recap/presentation/frame_renderer.dart';
 import 'package:travel_connect/features/trip_recap/presentation/recap_screen.dart';
 import 'package:travel_connect/features/trip_recap/state/recap_controller.dart';
 import 'package:travel_connect/features/trip_recap/state/video_export_controller.dart';
@@ -166,6 +165,9 @@ Future<_Rig> _open(
 
 Finder _label(String label) => find.bySemanticsLabel(label);
 
+/// Nút của màn, thấy được cả khi một tấm đang mở (tấm loại màn dưới khỏi cây ngữ nghĩa).
+Finder _button(String label) => find.byWidgetPredicate((w) => w is AppIconButton && w.label == label);
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await tester.pumpAndSettle();
@@ -190,7 +192,7 @@ void main() {
     await _open(tester);
     expect(_label('Tạm dừng'), findsOneWidget);
     await _tap(tester, _label('Tuỳ chọn phim'));
-    expect(_label('Phát'), findsOneWidget);
+    expect(_button('Phát'), findsOneWidget);
     expect(find.text('Tốc độ'), findsOneWidget);
     expect((_selected(tester, 'Chậm'), _selected(tester, 'Vừa'), _selected(tester, 'Nhanh')), (false, true, false));
     expect(_selected(tester, 'Cả chuyến'), isTrue);
@@ -202,7 +204,7 @@ void main() {
     expect(find.text('Tốc độ'), findsNothing);
     expect(find.text('0:00 / 0:01'), findsOneWidget);
     expect(find.text('Nơi c'), findsOneWidget);
-    expect(_label('Phát'), findsOneWidget);
+    expect(_button('Phát'), findsOneWidget);
   });
 
   testWidgets('TC-06 · đổi tốc độ giữ nguyên thời điểm; Nhanh chạy gấp 1,6', (tester) async {
@@ -224,7 +226,7 @@ void main() {
   testWidgets('TC-07 · tấm Xuất video', (tester) async {
     await _open(tester);
     await _tap(tester, find.text('Xuất video'));
-    expect(_label('Phát'), findsOneWidget);
+    expect(_button('Phát'), findsOneWidget);
     expect(find.text('0:07 · Cả chuyến'), findsOneWidget);
     expect((_selected(tester, 'Dọc 9:16'), _selected(tester, 'Vuông 1:1')), (true, false));
     expect(
@@ -282,7 +284,7 @@ void main() {
     expect(find.text(_making), findsNothing);
     expect(rig.exporter.calls, containsAllInOrder(['start 720x1280', 'cancel']));
     expect(rig.exporter.calls, isNot(contains('finish')));
-    expect(_label('Phát'), findsOneWidget);
+    expect(_button('Phát'), findsOneWidget);
   });
 
   testWidgets('TC-09 · nút quay lại của hệ thống là Huỷ; vuốt xuống, chạm nền không đóng tấm', (tester) async {

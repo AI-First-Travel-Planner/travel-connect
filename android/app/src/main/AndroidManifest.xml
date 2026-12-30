@@ -23,6 +23,9 @@
          trên Play Console trước khi lên bất kỳ track nào (B-40). -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <!-- Lưu video phim nhìn lại vào Thư viện ảnh (TASK-044, ADR-AP-05). Chỉ Android 8, 9 cần, xin khi bấm "Tạo video";
+         từ Android 10 app ghi tệp của mình qua MediaStore mà không cần quyền. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <application
         android:label="Travel Connect"
         android:name="${applicationName}"

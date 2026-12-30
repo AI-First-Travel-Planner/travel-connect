@@ -4581,6 +4581,162 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Mở tab Lịch trình để thêm địa điểm có vị trí.'**
   String get recapOpenItineraryHint;
+
+  /// RD-15e · Nút ở thanh trên và tên tấm · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuỳ chọn phim'**
+  String get recapOptions;
+
+  /// RD-15e · Nhóm tốc độ phim · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tốc độ'**
+  String get recapSpeed;
+
+  /// RD-15e · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chậm'**
+  String get recapSpeedSlow;
+
+  /// RD-15e · Tốc độ mặc định · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa'**
+  String get recapSpeedNormal;
+
+  /// RD-15e · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhanh'**
+  String get recapSpeedFast;
+
+  /// RD-15e · Nhóm chọn ngày · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem'**
+  String get recapScope;
+
+  /// RD-15e, 15f · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cả chuyến'**
+  String get recapWholeTrip;
+
+  /// RD-15 · Nút chính; RD-15f · tên tấm · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xuất video'**
+  String get recapExport;
+
+  /// RD-15f · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung hình'**
+  String get recapFrame;
+
+  /// RD-15f · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dọc 9:16'**
+  String get recapPortrait;
+
+  /// RD-15f · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vuông 1:1'**
+  String get recapSquare;
+
+  /// RD-15f · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Video gồm bản đồ, tên các nơi và giờ đến. Không gồm chi phí và người đi cùng.'**
+  String get recapExportNote;
+
+  /// RD-15f · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo video'**
+  String get recapMake;
+
+  /// RD-15g · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tạo video'**
+  String get recapMaking;
+
+  /// RD-15g · Nhãn thanh tiến độ cho trình đọc màn hình · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiến độ tạo video'**
+  String get recapProgressLabel;
+
+  /// RD-15g · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ ứng dụng mở trong lúc tạo, khoảng {length}.'**
+  String recapMakingHint(String length);
+
+  /// RD-15g · Snackbar sau khi huỷ · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã huỷ tạo video.'**
+  String get recapCancelled;
+
+  /// RD-15h · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạo video'**
+  String get recapMade;
+
+  /// RD-15h · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu \"{file}\" vào Thư viện ảnh.'**
+  String recapSaved(String file);
+
+  /// RD-15h · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chia sẻ'**
+  String get recapShare;
+
+  /// RD-15h · Snackbar · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mở bảng chia sẻ của điện thoại.'**
+  String get recapShared;
+
+  /// RD-15h · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong'**
+  String get recapDone;
+
+  /// Tấm giải thích quyền, chỉ Android 8, 9 · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho phép lưu video'**
+  String get recapSaveTitle;
+
+  /// Tấm giải thích quyền, chỉ Android 8, 9 · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Travel Connect cần quyền này để lưu video vào Thư viện ảnh.'**
+  String get recapSaveBody;
+
+  /// Câu khi bị từ chối quyền, chỉ Android 8, 9 · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có quyền lưu video vào Thư viện ảnh.'**
+  String get recapSaveDenied;
+
+  /// Dòng ghi công trong khung video (ADR-E05 S8) · TASK-044.
+  ///
+  /// In vi, this message translates to:
+  /// **'© Vietmap · © OpenStreetMap contributors'**
+  String get recapMapCredit;
 }
 
 class _AppLocalizationsDelegate

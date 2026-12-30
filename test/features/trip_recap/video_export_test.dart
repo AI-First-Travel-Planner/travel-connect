@@ -333,6 +333,20 @@ void main() {
     }
   });
 
+  test('TC-18 · điểm trên ảnh nền trùng chỗ của toạ độ trong khung, lệch dưới 1 dp', () {
+    const backdrop = MapViewport(center: MapLatLng(16.0611, 108.2272), zoom: 14.6, size: Size(540, 960));
+    const frame = MapViewport(center: MapLatLng(16.0630, 108.2300), zoom: 14.9, size: Size(360, 640));
+    final rect = backdropRect(backdrop, frame);
+    for (final p in const [_a, _b, MapLatLng(16.07, 108.22)]) {
+      final onImage = backdrop.project(p);
+      final drawn = Offset(
+        rect.left + onImage.dx / backdrop.size.width * rect.width,
+        rect.top + onImage.dy / backdrop.size.height * rect.height,
+      );
+      expect((drawn - frame.project(p)).distance, lessThan(1));
+    }
+  });
+
   testWidgets('TC-12 · khung video có ghi công, không có địa chỉ, điều khiển, tiền', (tester) async {
     final timeline = buildFilmTimeline(_film);
     await tester.pumpWidget(
@@ -355,7 +369,7 @@ void main() {
     expect(find.text('08:00'), findsOneWidget);
     expect(find.textContaining('Hải Châu'), findsNothing);
     expect(find.textContaining('Địa chỉ'), findsNothing);
-    expect(find.textContaining(' đ'), findsNothing);
+    expect(find.textContaining(RegExp(r'\d đ')), findsNothing);
     expect(find.byType(Slider), findsNothing);
     expect(find.byType(IconButton), findsNothing);
   });
