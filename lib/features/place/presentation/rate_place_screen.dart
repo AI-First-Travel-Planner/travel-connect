@@ -164,9 +164,18 @@ class _RatePlaceScreenState extends ConsumerState<RatePlaceScreen> {
                   minimumSize: const Size.fromHeight(AppSize.touchMin),
                 ),
                 onPressed: busy ? null : () => _remove(current),
-                child: _sending == _Sending.remove
-                    ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(l10n.placeReviewDelete, style: AppTypography.label),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (_sending == _Sending.remove) ...[
+                      const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                      const SizedBox(width: AppSpace.s2),
+                    ],
+                    Flexible(
+                      child: Text(l10n.placeReviewDelete, textAlign: TextAlign.center, style: AppTypography.label),
+                    ),
+                  ],
+                ),
               ),
           ],
         ),

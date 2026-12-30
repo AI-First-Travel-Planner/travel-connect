@@ -63,14 +63,14 @@ class PlaceReviewSection extends StatelessWidget {
                   style: AppTypography.bodySm.copyWith(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: AppSpace.s2),
-                ReviewStarPicker(value: null, spread: true, onChanged: onRate),
+                ReviewStarPicker(value: null, spread: true, onChanged: reviews.isSending ? null : onRate),
               ],
             ),
           )
         else
           _Block(
             title: l10n.placeReviewMine,
-            child: _Mine(review: mine, utcNow: utcNow, onEdit: () => onEdit(mine)),
+            child: _Mine(review: mine, utcNow: utcNow, onEdit: reviews.isSending ? null : () => onEdit(mine)),
           ),
         const _Band(),
       ],
@@ -146,7 +146,9 @@ class _Mine extends StatelessWidget {
 
   final PlaceReview review;
   final DateTime utcNow;
-  final VoidCallback onEdit;
+
+  /// `null` là khoá.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {

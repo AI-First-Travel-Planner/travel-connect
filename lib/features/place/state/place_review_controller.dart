@@ -16,13 +16,17 @@ final placeReviewRepositoryProvider = Provider<PlaceReviewRepository>(
 /// Điểm chung và đánh giá của mình ở một nơi.
 @immutable
 class PlaceReviews {
-  const PlaceReviews({required this.overall, required this.mine});
+  const PlaceReviews({required this.overall, required this.mine, required this.isSending});
 
   /// `null` khi đọc lại sau khi gửi, xoá bị lỗi: số cũ đã sai nên không giữ (§6 luật 3).
   final PlaceReviewSummary? overall;
 
   /// `null` khi mình chưa chấm. Theo kết quả vừa gửi, không chờ đọc lại.
   final PlaceReview? mine;
+
+  /// Còn lệnh gửi, xoá hoặc Hoàn tác của nơi này đang chạy: khoá sao và nút sửa, vì [mine] sắp cũ. Mở màn viết từ bản cũ
+  /// thì lưu, xoá rồi Hoàn tác sẽ ghi đè bản mới (§6 luật 5).
+  final bool isSending;
 }
 
 /// Đánh giá của một nơi ở RD-06; `null` khi đang tải hoặc đọc lúc mở trang lỗi, khi đó khối ẩn (FR-T184-2).
@@ -39,16 +43,19 @@ class PlaceReviewController extends Notifier<PlaceReviews?> {
   /// Lần đọc mới nhất; lần cũ về muộn thì bỏ (§6 luật 3).
   Object _latest = Object();
 
+  late PlaceReviewActions _actions;
+
   @override
   PlaceReviews? build() {
     ref.watch(communitySessionProvider);
     final repo = ref.watch(placeReviewRepositoryProvider);
-    final open = ref.watch(placeReviewActionsProvider)._open;
+    _actions = ref.watch(placeReviewActionsProvider);
+    final open = _actions._open;
     open[placeId] = this;
     ref.onDispose(() {
       if (identical(open[placeId], this)) open.remove(placeId);
     });
-    _read(repo, (summary) => summary == null ? null : PlaceReviews(overall: summary, mine: summary.myReview));
+    _read(repo, (summary) => summary == null ? null : _reviews(summary, summary.myReview));
     return null;
   }
 
@@ -64,11 +71,17 @@ class PlaceReviewController extends Notifier<PlaceReviews?> {
 
   /// Phần của mình đổi ngay, điểm cũ giữ tới khi đọc lại xong.
   void _applyMine(PlaceReview? review) {
-    state = PlaceReviews(overall: state?.overall, mine: review);
-    unawaited(
-      _read(ref.read(placeReviewRepositoryProvider), (summary) => PlaceReviews(overall: summary, mine: review)),
-    );
+    state = _reviews(state?.overall, review);
+    unawaited(_read(ref.read(placeReviewRepositoryProvider), (summary) => _reviews(summary, review)));
   }
+
+  /// Lệnh vừa bắt đầu hoặc vừa xong.
+  void _syncSending() {
+    if (state case final current?) state = _reviews(current.overall, current.mine);
+  }
+
+  PlaceReviews _reviews(PlaceReviewSummary? overall, PlaceReview? mine) =>
+      PlaceReviews(overall: overall, mine: mine, isSending: _actions._tail.containsKey(placeId));
 }
 
 /// Kết quả một lệnh gửi, xoá hoặc Hoàn tác.
@@ -104,7 +117,7 @@ class PlaceReviewActions {
   /// Trang đang mở theo `placeId`, để kết quả vào đúng khối.
   final _open = <String, PlaceReviewController>{};
 
-  /// Lệnh cuối của từng nơi. Đóng màn viết lúc đang gửi rồi gửi tiếp thì lệnh sau chờ, để máy chủ giữ bản gửi sau.
+  /// Lệnh cuối của từng nơi. Chạm Hoàn tác lúc lệnh khác còn chạy thì lệnh sau chờ, để máy chủ giữ bản gửi sau.
   final _tail = <String, Future<void>>{};
 
   Future<ReviewResult> submit(String placeId, {required int stars, String? content}) =>
@@ -140,6 +153,7 @@ class PlaceReviewActions {
     final previous = _tail[placeId];
     final done = Completer<void>();
     _tail[placeId] = done.future;
+    _open[placeId]?._syncSending();
     try {
       await previous;
       if (!_isCurrent(session)) return const ReviewDropped();
@@ -155,6 +169,7 @@ class PlaceReviewActions {
     } finally {
       if (identical(_tail[placeId], done.future)) _tail.remove(placeId);
       done.complete();
+      _open[placeId]?._syncSending();
     }
   }
 
