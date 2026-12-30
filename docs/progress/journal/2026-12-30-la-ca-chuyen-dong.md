@@ -30,9 +30,13 @@ Yêu cầu gốc: "tôi muốn mascot AI chuyển động được chứ không 
 - Lần 1: REQUEST CHANGES, 7 mục. Đã sửa: trợ lý không mở đè khi đổi tab lúc La Cà đang bật; bong bóng nằm trọn trong vùng chạm; thêm test hình thật sự cử động, ba chấm, màn tối ưu lịch; khăn caro chỉ dựng một lần.
 - Lần 2: APPROVE.
 
-## Kiểm (31/12, chưa xong)
+## Kiểm (31/12)
 
-- Trên `8807f594`, 10 nhóm test của mọi màn có La Cà: nhóm 1 đến 3 qua (690 ca); nhóm 4 qua 374, đỏ 1 (`stay_choices_section_test.dart`, TC-T166-6: không thấy "600.000 đ" sau Hoàn tác), chưa rõ do máy quá tải hay lỗi thật, đang chạy lại; nhóm 5 đến 10 chưa xong.
-- `flutter analyze` không lỗi, chạy trước khi đưa nhánh lên `8807f594`; cần chạy lại.
+Ghi nhận: Sang chốt "khong can kiem cap nhat PR" → dừng kiểm giữa chừng, cập nhật PR với kết quả đang có.
+
+- Phần chuyển động, nút La Cà, RD-28, RD-65: 94/94 qua, trước khi đưa nhánh lên `8807f594`.
+- Test mọi màn có La Cà trên `8807f594`, chia 10 nhóm: nhóm 1 đến 3 qua (690 ca); nhóm 4 qua 374, đỏ 1; nhóm 5 dừng khi đã qua 261 ca, chưa có ca đỏ; nhóm 6 đến 10 chưa chạy.
+- Ca đỏ chưa rõ nguyên nhân: `stay_choices_section_test.dart` TC-T166-6, không thấy "600.000 đ" sau Hoàn tác. Đỏ một lần lúc máy quá tải, chưa chạy lại được.
+- `flutter analyze` không lỗi, chạy trước khi đưa nhánh lên `8807f594`, chưa chạy lại.
 - Dashboard `--check`: mã 0 trên `8807f594`.
-- Chưa thử trên máy thật.
+- Chưa gộp `main` mới, chưa chạy test toàn bộ và coverage, chưa thử trên máy thật.
