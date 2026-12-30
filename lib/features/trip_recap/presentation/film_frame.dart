@@ -36,13 +36,22 @@ Color _dayColor(int dayNumber) => AppColors.mapDay[(dayNumber - 1) % AppColors.m
 /// Lớp phim trên nền bản đồ: tuyến, ghim, La Cà đứng giữa khung. Vị trí tính từ đúng tâm và mức phóng đang đặt cho
 /// camera, không hỏi SDK, nên vẽ lại được vào ảnh (TASK-044).
 class FilmLayer extends StatelessWidget {
-  const FilmLayer({super.key, required this.timeline, required this.frame, this.keepClear});
+  const FilmLayer({
+    super.key,
+    required this.timeline,
+    required this.frame,
+    this.keepClear,
+    this.forVideo = false,
+  });
 
   final FilmTimeline timeline;
   final FilmFrame frame;
 
   /// Chỗ logo của bản đồ: tuyến và ghim không vẽ đè lên (ADR-E05 S24).
   final Rect? keepClear;
+
+  /// Khung video không cho biết phương tiện: dưới chân La Cà luôn là ghim (TASK-044 AC-8).
+  final bool forVideo;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +87,7 @@ class FilmLayer extends StatelessWidget {
                       boxShadow: AppShadows.card,
                     ),
                     child: Icon(
-                      moving ? _modeIcon(frame.move?.mode) : AppIcons.mapPinFill,
+                      moving && !forVideo ? _modeIcon(frame.move?.mode) : AppIcons.mapPinFill,
                       size: 16,
                       color: map.mapOnDay,
                     ),

@@ -206,7 +206,7 @@ class VideoFrameView extends StatelessWidget {
     fit: StackFit.expand,
     children: [
       if (backdrop case final backdrop?) CustomPaint(painter: _BackdropPainter(backdrop, frame)),
-      FilmLayer(timeline: timeline, frame: frame),
+      FilmLayer(timeline: timeline, frame: frame, forVideo: true),
       Padding(
         padding: const EdgeInsets.only(bottom: _creditRoom),
         child: FilmLabels(frame: frame, city: city, forVideo: true),

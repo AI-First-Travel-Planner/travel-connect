@@ -170,9 +170,9 @@ class _ProgressState extends ConsumerState<_Progress> {
     void stop() => ref.read(videoExportControllerProvider.notifier).cancel();
     return PopScope(
       canPop: state is! VideoMaking,
-      // Nút quay lại của hệ thống lúc đang dựng là "Huỷ"; tấm đóng khi lượt dựng đã dừng.
+      // Nút quay lại của hệ thống lúc đang dựng là "Huỷ"; tấm đóng khi lượt dựng đã dừng. Đang lưu thì không huỷ được.
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) stop();
+        if (!popped && state is VideoMaking && !state.saving) stop();
       },
       child: switch (state) {
         VideoMade(:final fileName, :final path) => _Made(fileName: fileName, path: path),

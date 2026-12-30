@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/map/app_map.dart';
 import 'package:travel_connect/core/map/map_viewport.dart';
 import 'package:travel_connect/core/models/models.dart';
@@ -452,6 +453,8 @@ void main() {
     expect(find.text('Mỹ Khê'), findsOneWidget);
     expect(find.textContaining('km'), findsNothing);
     expect(find.textContaining('Taxi'), findsNothing);
+    expect(find.byIcon(AppIcons.travelTaxi), findsNothing);
+    expect(find.byIcon(AppIcons.mapPinFill), findsOneWidget);
     expect(find.text('© Vietmap · © OpenStreetMap contributors'), findsOneWidget);
   });
 }

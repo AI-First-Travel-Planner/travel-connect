@@ -1,5 +1,6 @@
 // TASK-044 · TC-06 → TC-11, TC-15, TC-19, TC-20: tuỳ chọn phim và xuất video ở RD-15.
 
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -62,6 +63,7 @@ class _Exporter implements VideoExporter {
   bool saveAllowed = true;
   bool grants = true;
   bool failsToStart = false;
+  Completer<Result<String>>? finishing;
   final calls = <String>[];
 
   @override
@@ -83,7 +85,7 @@ class _Exporter implements VideoExporter {
   @override
   Future<Result<String>> finish(String fileName) async {
     calls.add('finish');
-    return Ok('/tam/$fileName');
+    return finishing?.future ?? Future.value(Ok('/tam/$fileName'));
   }
 
   @override
@@ -302,6 +304,22 @@ void main() {
     expect(find.text(_cancelled), findsOneWidget);
     expect(find.text(_making), findsNothing);
     expect(find.byType(RecapScreen), findsOneWidget);
+  });
+
+  testWidgets('đang lưu: khoá Huỷ, nút quay lại không tính là huỷ; lưu hỏng thì báo lỗi', (tester) async {
+    final rig = await _open(tester, setUp: (r) => r.exporter.finishing = Completer());
+    await _make(tester);
+    await tester.pump(const Duration(seconds: 4));
+    expect(rig.exporter.calls.last, 'finish');
+    expect(tester.widget<AppButton>(find.widgetWithText(AppButton, 'Huỷ')).onPressed, isNull);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text(_making), findsOneWidget);
+    rig.exporter.finishing!.complete(const Err(UnsupportedFailure()));
+    await tester.pumpAndSettle();
+    expect(find.text(_cancelled), findsNothing);
+    expect(find.text(lookupAppLocalizations(const Locale('vi')).stateErrorMessage), findsOneWidget);
   });
 
   testWidgets('TC-10 · từ chối quyền: báo, tấm Xuất video còn, không dựng', (tester) async {
