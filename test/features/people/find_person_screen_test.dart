@@ -23,6 +23,13 @@ const _badChars = 'Chỉ dùng chữ cái không dấu, số và dấu gạch d�
 const _tooShort = 'Cần ít nhất 3 ký tự';
 const _skeleton = ValueKey('findPersonSkeleton');
 
+/// Mở một trang thật che màn tìm, để thử lúc quay lại.
+class _RouteNavigator extends FakeCommunityNavigator {
+  @override
+  Future<void> openPerson(BuildContext context, String accountId, {bool isMe = false}) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('trang người đó'))));
+}
+
 Future<({ProviderContainer container, FakeCommunityNavigator navigator})> _pump(
   WidgetTester tester,
   FindRepo repo, {
@@ -30,6 +37,7 @@ Future<({ProviderContainer container, FakeCommunityNavigator navigator})> _pump(
   double textScale = 1,
   Brightness brightness = Brightness.light,
   double keyboard = 0,
+  FakeCommunityNavigator? navigator,
 }) async {
   tester.view.physicalSize = Size(width * 3, 844 * 3);
   tester.view.devicePixelRatio = 3;
@@ -37,7 +45,7 @@ Future<({ProviderContainer container, FakeCommunityNavigator navigator})> _pump(
   addTearDown(tester.view.reset);
   AppColors.apply(brightness);
   addTearDown(() => AppColors.apply(Brightness.light));
-  final navigator = FakeCommunityNavigator();
+  navigator ??= FakeCommunityNavigator();
   await tester.pumpWidget(
     ProviderScope(
       overrides: communityOverrides(repo, navigator),
@@ -167,6 +175,27 @@ void main() {
     await tester.pump();
     expect(_box(tester).focusNode.hasFocus, isFalse);
     expect(navigator.calls, ['person:u-binh_ng', 'me']);
+  });
+
+  testWidgets('TC-T187-15, 16: quay lại thì còn chữ và kết quả, không bật bàn phím, dòng khớp thao tác', (tester) async {
+    final repo = FindRepo(people: [person('binh_ng', isFollowedBy: true)]);
+    final (:container, navigator: _) = await _pump(tester, repo, navigator: _RouteNavigator());
+    await _type(tester, 'binh_ng');
+    await tester.tap(find.text('@binh_ng'));
+    await tester.pumpAndSettle();
+    expect(find.text('trang người đó'), findsOneWidget);
+    // Chặn rồi bỏ chặn ngay ở trang đó: máy chủ bỏ theo dõi cả hai chiều (AC-KP-69.2).
+    final interactions = container.read(communityInteractionsProvider.notifier);
+    await interactions.setBlocked('u-binh_ng', true);
+    repo.people = [person('binh_ng')];
+    await interactions.setBlocked('u-binh_ng', false);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(_box(tester).controller.text, 'binh_ng');
+    expect(find.text('@binh_ng'), findsOneWidget);
+    expect(find.text('Đang theo dõi bạn'), findsNothing);
+    expect(_box(tester).focusNode.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
   });
 
   testWidgets('TC-T187-16: theo dõi rồi chặn ở nơi khác thì dòng đổi theo', (tester) async {

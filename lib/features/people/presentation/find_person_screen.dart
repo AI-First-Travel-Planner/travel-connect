@@ -46,7 +46,7 @@ class _FindPersonScreenState extends ConsumerState<FindPersonScreen> {
 
   void _open(PersonProfile person) {
     // Quay lại từ trang người đó thì không tự bật bàn phím.
-    FocusScope.of(context).unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
     ref.read(communityNavigatorProvider).openPerson(context, person.accountId, isMe: person.isMe);
   }
 

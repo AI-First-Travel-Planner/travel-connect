@@ -9,6 +9,7 @@ import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/domain/username_rule.dart';
+import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/features/people/state/find_person_controller.dart';
 
@@ -166,6 +167,26 @@ void main() {
     await pumpEventQueue();
     expect(_found(c), 'an_1');
     expect(repo.finds, hasLength(3));
+  });
+
+  test('TC-T187-16: chặn xong lúc đang tìm thì tìm lại, bỏ kết quả lượt cũ', () async {
+    final slow = Completer<void>();
+    final repo = FindRepo(people: [person('an_1')])..hold['an_1'] = slow;
+    final c = _container(repo);
+    _controller(c)
+      ..setText('an_1')
+      ..submit();
+    await pumpEventQueue();
+    repo.hold.clear();
+    repo.people = const [];
+    await c.read(communityInteractionsProvider.notifier).setBlocked('u-an_1', true);
+    await pumpEventQueue();
+    expect(repo.finds, ['an_1', 'an_1']);
+    expect(_state(c).result, const AsyncData<PersonProfile?>(null));
+    repo.people = [person('an_1')];
+    slow.complete();
+    await pumpEventQueue();
+    expect(_state(c).result, const AsyncData<PersonProfile?>(null));
   });
 
   test('TC-T187-12: tên sai quy tắc không gọi máy chủ; dưới 3 ký tự chỉ báo khi bấm Tìm', () async {
