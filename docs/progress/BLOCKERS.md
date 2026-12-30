@@ -5,6 +5,7 @@
 
 | ID | Nhãn | Ngày | Vấn đề | Chặn | Chủ | Trạng thái |
 |---|---|---|---|---|---|---|
+| B-42 | EXT | 30/12 | Backend chưa có trang chờ `/s/{linkToken}` (staging trả 401), link chia sẻ gửi đi chưa mở được. Handoff: `cr-drafts/HANDOFF-backend-trang-cho-link.md` | SP-53 (TASK-195), mức Chỉ link ở prod | Sang + Backend | Mở · travel-backend issue #188 |
 | B-41 | EXT | 30/12 | Backend chưa có chuyến đi nhóm và `GET /account/me/deletion-preview`. Khi có, `total` ở RD-74 có thể gồm chuyến của người khác: phải đổi nguồn đếm | "Chuyển cho người đi cùng" ở RD-74 (AC-TK-08.1) | Sang + Backend | Mở · TASK-176 §11 A3 |
 | B-40 | EXT | 30/12 | Quyền xem ảnh (TASK-178) phải khai lý do trên Play Console, Play có thể từ chối. Bị từ chối thì gỡ TASK-178, giữ trình chọn ảnh Android | Bản có TASK-178 lên Play | Sang | Mở · Sang chốt 30/12, journal `2026-12-30-quyen-may-anh-thu-vien.md` |
 | B-39 | EXT | 30/12 | Đổi email liên hệ làm Firebase huỷ phiên và thư xác minh lần đầu không gửi được (đã thử staging). §2.14 cần trả `customToken`. Handoff: `cr-drafts/HANDOFF-backend-email-lien-he.md` | Code TASK-175 (F-92) | Sang + Backend | Mở · travel-backend issue #172; CR-021 chờ Bình (Q1, Q2) |

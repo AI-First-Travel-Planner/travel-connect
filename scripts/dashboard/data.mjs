@@ -119,7 +119,7 @@ export const ROUTE_USE = {
   "GET community/profiles/{accountId}/following": "RD-36 · TASK-183",
   "GET community/profiles/by-username/{username}": "RD-03 · TASK-187",
   "POST community/shared-trips/{sharedTripId}/copies": "RD-10 · TASK-113",
-  "GET community/shared-trips/by-link/{linkToken}": "RD-14, 10",
+  "GET community/shared-trips/by-link/{linkToken}": "RD-10 · TASK-195",
   "GET community/trips/{tripId}/share": "RD-14 · TASK-049",
   "PUT community/trips/{tripId}/share": "RD-14 · TASK-049, TASK-050",
   "POST community/trips/{tripId}/share/link-rotation": "RD-14 · TASK-049",
@@ -171,6 +171,8 @@ export const ROUTE_USE = {
 
 /** lane: ready (có phiếu) · write (cần viết phiếu) · build (thiếu màn hoặc package). rt là khoá của ROUTE_USE. */
 export const JOBS = [
+  {"id":"J47","lane":"ready","rank":12,"t":"Mở chuyến bằng nút Mở app của link chia sẻ","rd":"RD-10","f":"F-48, 64","task":"TASK-195","tst":"Đã viết phiếu","size":"L","rt":["GET community/shared-trips/by-link/{linkToken}"],"d":"Đường dẫn riêng travelconnect://s/{linkToken}, không App Links (Sang chốt 30/12). App làm trước được; thử trọn luồng chờ trang chờ của Backend (B-42)."},
+  {"id":"J48","lane":"write","rank":13,"t":"Dán link chia sẻ để mở chuyến","rd":"RD-11","f":"F-48, 64","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/shared-trips/by-link/{linkToken}"],"d":"Sang chốt đặt ở Chuyến đi của tôi (30/12), dự phòng khi trình duyệt trong Zalo, Messenger chặn nút Mở app. Làm sau TASK-195, dùng lại phần mở link."},
   {"id":"J45","lane":"write","rank":7,"t":"Bài của mình ở Chuyến được chia sẻ: mở lịch trình, chia sẻ, ba chấm","rd":"RD-10","f":"F-64","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/me/shares","GET trip/trips/{tripId}"],"d":"RD-10k lệch page spec (TASK-179 §11 A1): Mở lịch trình đang mở danh sách chuyến, nút chia sẻ mở Gửi cho ai?, chưa có ba chấm. Dùng lại phần tra chuyến theo mã bài của TASK-179."},
   {"id":"J10","lane":"ready","rank":13,"t":"Chấm sao, lịch trình công khai có ghé nơi này","rd":"RD-06","f":"F-60","task":"TASK-184, TASK-185","tst":"Đã viết phiếu","size":"L","rt":["GET community/places/{placeId}/review-summary","PUT community/places/{placeId}/reviews/me","DELETE community/places/{placeId}/reviews/me","GET community/places/{placeId}/shared-trips"],"d":"Chain CH-184 (Sang duyệt 30/12), làm lần lượt vì cùng sửa màn RD-06."},
   {"id":"J46","lane":"ready","rank":13,"t":"Đánh giá của mọi người","rd":"RD-06","f":"F-60","task":"TASK-186","tst":"Đã viết phiếu","size":"L","rt":["GET community/places/{placeId}/reviews"],"d":"Phiếu thứ ba của chain CH-184 (Sang duyệt 30/12), làm sau TASK-184, 185; chặn Google Play chung với B-21."},
@@ -191,6 +193,7 @@ export const JOBS = [
 
 /** k: route · field · domain. b: mã BLOCKERS, iss: issue travel-backend. */
 export const WAIT = [
+  {"t":"Trang chờ /s/{linkToken} của link chia sẻ, WEB_BASE_URL","k":"route","rd":"RD-14, 10","f":"F-48","b":"B-42","iss":"#188","d":"Staging trả 401 nên link gửi đi chưa mở được. Chặn thử trọn luồng TASK-195."},
   {"t":"Email liên hệ: customToken sau khi đổi, thư xác minh lần đầu","k":"field","rd":"RD-39","f":"F-92","b":"B-39","iss":"#172","d":"Đổi email làm Firebase huỷ phiên; PUT trả 503 dù email đã lưu. Sang duyệt đường trả customToken. Chặn TASK-175."},
   {"t":"Chuyến đi nhóm, GET account/me/deletion-preview","k":"route","rd":"RD-74","f":"F-08","b":"B-41","iss":"","d":"AC-TK-08.1: chuyển chuyến cho người đi cùng khi xoá tài khoản. Khi có thì RD-74 đổi nguồn đếm số chuyến (TASK-176)."},
   {"t":"Bảng tin tab=nearby theo toạ độ, distanceMeters, tên nơi đang ở","k":"route","rd":"RD-60","f":"F-61","b":"B-29","iss":"","d":"Chờ CR-018 và issue travel-backend. ADR-AP-04 vị trí đã duyệt. Chặn TASK-162."},
@@ -222,5 +225,5 @@ export const WAIT = [
 
 export const QUESTIONS = [
   "B-21: bình luận đã mở ở cả 3 bản (TASK-110), đánh giá địa điểm của mọi người sẽ mở như vậy (TASK-186). Trước khi đưa lên Google Play: sửa community-api §1.3 bằng CR, hay ký contract quản trị?",
-  "Mở chuyến bằng link chia sẻ trong app (GET community/shared-trips/by-link/{linkToken}): chưa phiếu nào nhận. Có làm không, và lối vào ở đâu khi app không dùng App Links?"
+  "Tên miền prod cho link chia sẻ chuyến (WEB_BASE_URL) là gì? Chọn một lần vì link đã gửi dùng mãi. Chưa chặn staging."
 ];
