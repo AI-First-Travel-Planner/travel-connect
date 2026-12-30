@@ -34,6 +34,9 @@ class FollowListController extends AsyncNotifier<FollowListState> {
   final _writing = <Future<Failure?>>{};
   int _writes = 0;
 
+  /// Lệnh gửi hỏng: không chắc máy chủ còn giữ người này trong danh sách, vì có thể đã ghi rồi mới mất phản hồi.
+  final _unsure = <String>{};
+
   @override
   Future<FollowListState> build() async => switch (await _fetch(ref.watch(peopleRepositoryProvider), 0)) {
         Ok(:final value) => FollowListState(people: _unique(value.items), hasMore: _hasMore(value, 0)),
@@ -52,7 +55,9 @@ class FollowListController extends AsyncNotifier<FollowListState> {
     _writes++;
     _writing.add(work);
     try {
-      return await work;
+      final failure = await work;
+      failure == null ? _unsure.remove(accountId) : _unsure.add(accountId);
+      return failure;
     } finally {
       _writing.remove(work);
     }
@@ -96,11 +101,14 @@ class FollowListController extends AsyncNotifier<FollowListState> {
     }
   }
 
-  /// Số người đã tải mà máy chủ còn giữ trong danh sách này.
+  /// Số người đã tải mà chắc máy chủ còn giữ trong danh sách này. Tính thiếu chỉ làm trùng dòng, tính thừa thì sót người.
   int _onServer(List<AuthorRef> people) {
     if (_list.kind == FollowListKind.followers) return people.length;
     final interactions = ref.read(communityInteractionsProvider);
-    return people.where((p) => interactions.isFollowing(p.accountId, fallback: p.isFollowing)).length;
+    return people
+        .where((p) =>
+            !_unsure.contains(p.accountId) && interactions.isFollowing(p.accountId, fallback: p.isFollowing))
+        .length;
   }
 
   static bool _hasMore(CommunityPage<AuthorRef> page, int offset) =>

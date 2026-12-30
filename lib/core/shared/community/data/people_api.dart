@@ -1,7 +1,6 @@
 import '../../../network/api_client.dart';
 import '../../../result/failure.dart';
 import '../../../result/result.dart';
-import '../domain/community_repository.dart' show FollowListKind;
 import 'dto/community_dto.dart';
 import 'dto/person_profile_dto.dart';
 
@@ -11,10 +10,8 @@ abstract final class PeoplePaths {
   static String profile(String accountId) => '$_base/${Uri.encodeComponent(accountId)}';
   static String sharedTrips(String accountId) => '${profile(accountId)}/shared-trips';
   static String follow(String accountId) => '${profile(accountId)}/follow';
-  static String followList(String accountId, FollowListKind kind) => switch (kind) {
-        FollowListKind.followers => '${profile(accountId)}/followers',
-        FollowListKind.following => '${profile(accountId)}/following',
-      };
+  static String followers(String accountId) => '${profile(accountId)}/followers';
+  static String following(String accountId) => '${profile(accountId)}/following';
 }
 
 /// Client HTTP typed cho `community-api.md` v0.1.3 §2.1 (hồ sơ theo id), §2.2 (theo dõi), §2.6 (chuyến của một người).
@@ -53,15 +50,14 @@ class PeopleApi {
     }
   }
 
-  /// `pagination.total` nằm ngoài `data` nên đọc cả envelope.
+  /// [path] là [PeoplePaths.followers] hoặc [PeoplePaths.following]. `pagination.total` nằm ngoài `data` nên đọc cả
+  /// envelope.
   Future<Result<({List<ProfileSummaryDto> items, int total})>> followList(
-    String accountId,
-    FollowListKind kind, {
+    String path, {
     required int limit,
     required int offset,
   }) async {
-    final result =
-        await _client.getEnvelope(PeoplePaths.followList(accountId, kind), query: {'limit': limit, 'offset': offset});
+    final result = await _client.getEnvelope(path, query: {'limit': limit, 'offset': offset});
     switch (result) {
       case Err(:final failure):
         return Err(failure);
