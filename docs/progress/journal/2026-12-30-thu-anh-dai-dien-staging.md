@@ -34,4 +34,5 @@
 
 - Ghi nhận: Sang chốt 30/12/2026 "SP-35 đạt rồi, đóng B-22 đi". Bản mới nhất đã gửi để thử là 1.0.0+26 (`4c0d9a96`); bản, máy và phiên bản Android đã dùng chưa ghi lại.
 - Ghi nhận: Sang báo tiếp 30/12/2026 "SP-36 đạt rồi" (các bước ở `TEST_PLAN.md`).
-- Chưa có kết quả: bước nhìn ảnh người gửi ở SP-34, SP-41, SP-42. Các mục này không giữ B-22.
+- Ghi nhận: Sang báo tiếp 30/12/2026 "SP-34 đạt rồi", gồm bước nhìn ảnh người gửi (TASK-171) và số chưa đọc ở chuông (TASK-150).
+- Chưa có kết quả: SP-41, SP-42. Các mục này không giữ B-22.
