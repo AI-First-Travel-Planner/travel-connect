@@ -427,7 +427,8 @@ class _TravelConnectAppState extends State<TravelConnectApp> with WidgetsBinding
     }
     // Xong thì màn Xoá tài khoản gọi `onSignOut`, cờ gỡ ở đó.
     if (result case Err(:final failure) when mounted) {
-      _deletionUnclear = failure is OfflineFailure || failure is NetworkFailure || failure is ServerFailure;
+      // `401` ở chính lần xoá thì gọi lại cũng vậy (BUG-043); lỗi khác thì còn gọi lại được.
+      _deletionUnclear = failure is! UnauthenticatedFailure;
       _cancelEnding();
     }
     return result;

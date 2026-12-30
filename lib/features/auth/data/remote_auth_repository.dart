@@ -32,6 +32,7 @@ class RemoteAuthRepository implements AuthRepository {
 
   static const _accountNotRegistered = 'ACCOUNT_NOT_REGISTERED';
   static const _tokenExpired = 'AUTH_TOKEN_EXPIRED';
+  static const _sessionRevoked = 'AUTH_SESSION_REVOKED';
 
   /// Chờ máy chủ thu hồi phiên tối đa chừng này rồi đi tiếp (TASK-015 §11 A1).
   static const _signOutWait = Duration(seconds: 5);
@@ -258,8 +259,9 @@ class RemoteAuthRepository implements AuthRepository {
         await closeLocalSession();
         return Ok(DateTime.tryParse(dto.deletedAt)?.toUtc());
       // contract §2.9: mất kết nối rồi gọi lại nhận 401 vì danh tính đã xoá ⇒ coi là đã xoá, đăng xuất trên máy.
-      // Lần gọi đầu nhận 401 chỉ là phiên không còn hiệu lực, tài khoản vẫn còn.
-      case Err(failure: UnauthenticatedFailure()) when _deletionUnclear:
+      // Lần gọi đầu nhận 401 chỉ là phiên không còn hiệu lực, tài khoản vẫn còn. Mã thu hồi phiên cũng vậy ở mọi lần:
+      // danh tính đã xoá thì Backend vẫn cho gọi lại DELETE (BUG-044).
+      case Err(failure: UnauthenticatedFailure(:final code)) when _deletionUnclear && code != _sessionRevoked:
         await closeLocalSession();
         return const Ok(null);
       case Err(failure: final failure):
