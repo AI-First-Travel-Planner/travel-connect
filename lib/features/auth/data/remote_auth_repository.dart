@@ -113,6 +113,53 @@ class RemoteAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Result<PhoneCodeTicket>> sendPhoneCode(String phoneNumber) => _identity.sendPhoneCode(phoneNumber);
+
+  @override
+  Future<Result<void>> verifyPhoneCode(String phoneNumber, {String? smsCode}) =>
+      _identity.verifyPhoneCode(phoneNumber, smsCode: smsCode);
+
+  @override
+  Future<Result<AuthAccount>> registerWithPhone({
+    required String displayName,
+    required String password,
+    required String termsVersion,
+    required String idempotencyKey,
+  }) async {
+    final created = await _api.registerWithPhone(
+      password: password,
+      displayName: displayName.trim(),
+      termsVersion: termsVersion,
+      idempotencyKey: idempotencyKey,
+    );
+    switch (created) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final dto):
+        // Tài khoản đã có trên máy chủ: lỗi ở đây, kể cả mất mạng, không được hiểu là chưa tạo.
+        if (await _identity.signInWithCustomToken(dto.customToken) is Err) {
+          return const Err(ApiFailure(
+            code: AuthRepository.phoneSessionNotOpened,
+            messageVi: 'Đã tạo tài khoản. Hãy đăng nhập.',
+          ));
+        }
+        return Ok(dto.account.toDomain());
+    }
+  }
+
+  @override
+  Future<Result<AuthAccount>> signInWithPhone({required String phoneNumber, required String password}) async {
+    switch (await _api.signInWithPhone(phoneNumber: phoneNumber, password: password)) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final dto):
+        final opened = await _identity.signInWithCustomToken(dto.customToken);
+        if (opened case Err(:final failure)) return Err(failure);
+        return Ok(dto.account.toDomain());
+    }
+  }
+
+  @override
   Future<Result<AuthAccount>> fetchAccount({bool forceRefresh = false}) async {
     // Làm mới trả null (chưa đăng nhập, mất mạng, hết hạn) vẫn gọi GET /me: máy chủ quyết (TASK-018 FR-T018-2).
     if (forceRefresh) await _identity.idToken(forceRefresh: true);

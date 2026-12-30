@@ -1,5 +1,6 @@
 import '../../../core/result/result.dart';
 import 'auth_models.dart';
+import 'identity_client.dart' show PhoneCodeTicket;
 
 /// Giao diện repository cho tài khoản và xác thực khớp `travel-backend` (`account-api.md` v1.2).
 /// Đổi giữa dữ liệu giả và backend thật qua `data_overrides.dart`.
@@ -31,6 +32,28 @@ abstract interface class AuthRepository {
     String? displayName,
     String? idempotencyKey,
   });
+
+  /// Gửi mã SMS, xem [PhoneCodeTicket].
+  Future<Result<PhoneCodeTicket>> sendPhoneCode(String phoneNumber);
+
+  /// Kiểm mã SMS; đúng thì có phiên danh tính tạm, chỉ đủ để gọi [registerWithPhone].
+  /// Bỏ trống [smsCode] thì dùng thông tin máy đã tự xác minh.
+  Future<Result<void>> verifyPhoneCode(String phoneNumber, {String? smsCode});
+
+  /// Tạo tài khoản cho số vừa xác minh (`POST /api/app/v1/account/phone-registrations`) rồi mở phiên.
+  /// Tạo xong mà không mở được phiên thì trả `Err(ApiFailure)` mã [phoneSessionNotOpened].
+  Future<Result<AuthAccount>> registerWithPhone({
+    required String displayName,
+    required String password,
+    required String termsVersion,
+    required String idempotencyKey,
+  });
+
+  /// Đăng nhập bằng số `+84…` và mật khẩu (`POST /api/app/v1/account/sessions`) rồi mở phiên. Không gửi SMS.
+  Future<Result<AuthAccount>> signInWithPhone({required String phoneNumber, required String password});
+
+  /// Mã nội bộ của app, không phải mã lỗi của contract.
+  static const phoneSessionNotOpened = 'AUTH_PHONE_SESSION_NOT_OPENED';
 
   /// Đọc tài khoản (`GET /api/app/v1/account/me`). [forceRefresh] làm mới ID token trước,
   /// vì claim `email_verified` chỉ đổi sau khi làm mới (`account-api.md` §2.10).
