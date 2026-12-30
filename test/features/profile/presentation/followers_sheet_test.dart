@@ -14,6 +14,7 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/domain/community_repository.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
+import 'package:travel_connect/core/shared/community/state/community_providers.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
@@ -281,6 +282,30 @@ void main() {
     expect(followingCount(4), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
     expect(find.byType(StateView), findsNothing);
+  });
+
+  testWidgets('FR-T183-2: mở lại tấm là đọc lại, người vừa bỏ theo dõi không còn', (tester) async {
+    await pump(tester, FakeFollowRepository(following: fakePeople(3, following: true)));
+    await tap(tester, followingCount(3));
+    await tap(tester, _buttonOf('Người 1'));
+    await close(tester);
+
+    await tap(tester, followingCount(2));
+    expect(_inSheet(find.text('Người 1')), findsNothing);
+    expect(_inSheet(find.text('Người 2')), findsOneWidget);
+    expect(repo.reads, hasLength(2));
+  });
+
+  testWidgets('§6 mục 9: hết phiên khi Trang cá nhân còn mở thì không đọc lại hồ sơ vì hai số', (tester) async {
+    await pump(tester, FakeFollowRepository(following: fakePeople(3, following: true)));
+    await tap(tester, followingCount(3));
+    await tap(tester, _buttonOf('Người 1'));
+    await close(tester);
+    expect(profiles.fetchCount, 2);
+
+    ProviderScope.containerOf(tester.element(find.byType(MeScreen))).invalidate(communitySessionProvider);
+    await tester.pumpAndSettle();
+    expect(profiles.fetchCount, 2);
   });
 
   testWidgets('TC-T183-17: cỡ chữ 130%, khung 360 × 800, tên dài không tràn', (tester) async {

@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/shared/community/domain/community_repository.dart';
 import 'package:travel_connect/features/profile/state/follow_list_controller.dart';
 
@@ -81,6 +82,18 @@ void main() {
     await loading;
     expect(offsets(), [0, 19]);
     await loadAll();
+    expect(ids(), all45);
+  });
+
+  test('máy chủ đã bỏ theo dõi nhưng mất phản hồi thì tải tiếp vẫn đủ người (AC-T183-4)', () async {
+    await open(FollowListKind.following, FakeFollowRepository(following: fakePeople(45, following: true)));
+    repo
+      ..writeLost = true
+      ..writeFailure = const OfflineFailure();
+    expect(await controller().setFollowing('u1', false), isA<OfflineFailure>());
+
+    await loadAll();
+
     expect(ids(), all45);
   });
 

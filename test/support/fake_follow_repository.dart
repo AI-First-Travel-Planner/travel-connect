@@ -32,6 +32,9 @@ class FakeFollowRepository extends MockCommunityRepository {
   Failure? listFailure;
   Failure? writeFailure;
 
+  /// Máy chủ đã ghi rồi mới mất phản hồi, nên app nhận [writeFailure] dù lệnh có tác dụng.
+  bool writeLost = false;
+
   /// Giữ lời gọi tới khi test mở. Danh sách tính lúc trả lời, nên lệnh theo dõi về trước thì đã có tác dụng.
   Completer<void>? listGate;
   Completer<void>? writeGate;
@@ -70,10 +73,11 @@ class FakeFollowRepository extends MockCommunityRepository {
   Future<Result<({bool isFollowing, int? followerCount})>> setFollowing(String accountId, bool following) async {
     writes.add((accountId, following));
     await writeGate?.future;
-    if (writeFailure case final failure?) return Err(failure);
+    if (writeFailure case final failure? when !writeLost) return Err(failure);
     this.following.removeWhere((p) => p.accountId == accountId);
     if (following) this.following.insert(0, _people[accountId]!);
     onWrite?.call();
+    if (writeFailure case final failure?) return Err(failure);
     return Ok((isFollowing: following, followerCount: null));
   }
 
