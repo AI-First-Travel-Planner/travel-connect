@@ -18,6 +18,7 @@ import '../../../core/widgets/async_state_view.dart';
 import '../../itinerary/presentation/export_saved_itinerary.dart';
 import '../../share/presentation/share_trip_sheet.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
+import '../../trip_recap/presentation/recap_screen.dart';
 import '../state/trip_manage_controller.dart';
 import 'trip_delete_flow.dart';
 
@@ -86,6 +87,9 @@ class _TripManageScreenState extends ConsumerState<TripManageScreen> {
     ).push(MaterialPageRoute<void>(builder: (_) => TripInfoScreen.server(tripId: widget.tripId)));
     if (mounted) _reload();
   }
+
+  void _recap(TripSummary trip) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RecapScreen(trip: trip)));
 
   Future<void> _export(TripSummary trip) async {
     final failure = await _hold(
@@ -171,6 +175,7 @@ class _TripManageScreenState extends ConsumerState<TripManageScreen> {
         if (trip.hasItinerary ?? false) ...[
           AppSection(title: l.tripManageRetell),
           _box([
+            _row(AppIcons.filmSlate, l.recapTitle, () => _recap(trip)),
             _row(
               AppIcons.fileArrowDown,
               l.itineraryMenuExport,

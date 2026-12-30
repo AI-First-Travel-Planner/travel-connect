@@ -63,6 +63,8 @@ import '../../features/trip_create/data/trip_edit_api.dart';
 import '../../features/trip_create/state/destination_order_controller.dart';
 import '../../features/trip_create/state/trip_edit_controller.dart';
 import '../../features/trip_create/state/trip_submit_controller.dart';
+import '../../features/trip_recap/data/remote_recap_repository.dart';
+import '../../features/trip_recap/state/recap_controller.dart';
 import '../firebase/firebase_push_client.dart';
 import '../location/geolocator_location_service.dart';
 import '../location/location_service.dart';
@@ -317,6 +319,11 @@ final _tripMapOverride = tripMapRepositoryProvider.overrideWith(
   (ref) => RemoteTripMapRepository(api: TripMapApi(ref.watch(apiClientProvider))),
 );
 
+/// Phim nhìn lại chuyến đi (RD-15) đọc cùng hai GET với RD-56 (TASK-043).
+final _recapOverride = recapRepositoryProvider.overrideWith(
+  (ref) => RemoteRecapRepository(ref.watch(apiClientProvider)),
+);
+
 /// Ảnh của nơi ở tấm dưới bản đồ (RD-56, TASK-145).
 final _tripMapPhotosOverride = tripMapPhotosRepositoryProvider.overrideWith(
   (ref) => RemoteTripMapPhotosRepository(api: TripMapApi(ref.watch(apiClientProvider))),
@@ -402,6 +409,7 @@ List<Override> devOverridesWith(IdentityClient identity) => [
       _placeSuggestionOverride,
       _itineraryOptimizeOverride,
       _tripMapOverride,
+      _recapOverride,
       _tripMapPhotosOverride,
       _plannerOverride,
       _planOptionsOverride,
@@ -442,6 +450,7 @@ List<Override> remoteOverridesWith(IdentityClient identity) => [
       _placeSuggestionOverride,
       _itineraryOptimizeOverride,
       _tripMapOverride,
+      _recapOverride,
       _tripMapPhotosOverride,
       _plannerOverride,
       _planOptionsOverride,

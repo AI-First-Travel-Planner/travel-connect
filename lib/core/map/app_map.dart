@@ -28,6 +28,9 @@ abstract interface class AppMapController {
 
   /// Lướt tới điểm; hệ thống bật giảm chuyển động thì nhảy thẳng.
   Future<void> ensureVisible(MapLatLng point, MapInsets insets);
+
+  /// Đặt camera ngay, không chuyển động: [center] nằm giữa cả khung bản đồ. Dùng cho phim RD-15 (TASK-043).
+  Future<void> moveTo(MapLatLng center, double zoom);
 }
 
 /// Tham số một lần dựng bản đồ của nhà cung cấp. `AppMap` quyết định lúc nào dựng; bản dựng thật nằm ở
@@ -41,6 +44,7 @@ class AppMapPlatformArgs {
     required this.onPinTap,
     required this.onStyleLoaded,
     this.dark = false,
+    this.interactive = true,
   });
 
   final String mapKey;
@@ -54,6 +58,9 @@ class AppMapPlatformArgs {
 
   /// Bản đồ nền tối (công tắc "Giao diện tối" của app đang bật).
   final bool dark;
+
+  /// `false` thì người dùng không kéo, phóng được.
+  final bool interactive;
 }
 
 typedef AppMapPlatformBuilder = Widget Function(
@@ -105,6 +112,7 @@ class AppMap extends ConsumerStatefulWidget {
     required this.onReady,
     this.reloadCount = 0,
     this.dark = false,
+    this.interactive = true,
   });
 
   final List<MapPin> pins;
@@ -118,6 +126,9 @@ class AppMap extends ConsumerStatefulWidget {
 
   /// Dùng kiểu bản đồ tối. Đổi giá trị này lúc đang chạy thì dựng lại bản đồ với kiểu mới.
   final bool dark;
+
+  /// `false` thì camera chỉ đổi theo `AppMapController`, người dùng không kéo, phóng được.
+  final bool interactive;
 
   @override
   ConsumerState<AppMap> createState() => _AppMapState();
@@ -238,6 +249,7 @@ class _AppMapState extends ConsumerState<AppMap> {
                   onPinTap: widget.onPinTap,
                   onStyleLoaded: _onStyleLoaded,
                   dark: widget.dark,
+                  interactive: widget.interactive,
                 ),
               ),
             ),
