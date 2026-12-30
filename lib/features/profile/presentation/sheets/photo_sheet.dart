@@ -57,6 +57,7 @@ class _PhotoSheetState extends ConsumerState<_PhotoSheet> {
     if (_checkingCamera) return;
     _checkingCamera = true;
     final granted = await ref.read(imageSourceClientProvider).hasCameraPermission();
+    _checkingCamera = false;
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
     Navigator.pop(context, granted ? _Choice.camera : _Choice.explainCamera);
   }

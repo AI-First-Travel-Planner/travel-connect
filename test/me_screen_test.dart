@@ -736,6 +736,47 @@ void main() {
       expect(source.origins, isEmpty);
     });
 
+    testWidgets('màn khác đè lên lúc đang đọc quyền: quay lại tấm vẫn bấm Chụp ảnh được', (tester) async {
+      final source = _noCamera()..permissionGate = Completer<void>();
+      await _openAvatarPage(tester, _withAvatar(), source: source);
+      await _openPhotoSheet(tester);
+      await tester.tap(find.text(_camera));
+      await tester.pump();
+      final navigator = Navigator.of(tester.element(find.byType(MeScreen)));
+      navigator.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('màn đè'))));
+      await tester.pumpAndSettle();
+      source.permissionGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('màn đè'), findsOneWidget);
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_camera));
+      await tester.pumpAndSettle();
+      expect(_inSheet(find.text(_cameraTitle)), findsOneWidget);
+    });
+
+    testWidgets('AC-T177-7: cho quyền lúc dòng dưới ảnh đã bị cuộn khỏi màn, cuộn về thì câu mất', (tester) async {
+      final source = _noCamera();
+      await _openAvatarPage(tester, _withAvatar(), source: source, size: const Size(1080, 1200));
+      await _openPhotoSheet(tester);
+      await _askCamera(tester);
+      expect(find.text(_cameraDenied), findsOneWidget);
+
+      final position = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.byType(AvatarStatusLine, skipOffstage: false), findsNothing);
+      source.cameraGranted = true;
+      await _leaveAndResume(tester);
+
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(find.byType(AvatarStatusLine), findsOneWidget);
+      expect(find.text(_cameraDenied), findsNothing);
+      expect(source.origins, [ImageOrigin.camera]);
+    });
+
     testWidgets('TC-T177-9: 360 × 780, chữ 130%, tấm giải thích và câu từ chối không tràn, nút đủ 48dp', (tester) async {
       await _openAvatarPage(
         tester,
