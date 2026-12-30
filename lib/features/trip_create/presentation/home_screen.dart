@@ -11,6 +11,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/design_system/tokens/app_dimens.dart';
 import '../../../core/design_system/tokens/app_typography.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/place_image.dart';
 import '../../../core/widgets/app_mascot.dart';
 import '../../../core/widgets/budget_sheet.dart';
@@ -29,7 +30,6 @@ import '../../itinerary_options/presentation/redo_sheet.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../profile/presentation/me_screen.dart';
 import '../../profile/presentation/widgets/me_avatar.dart';
-import '../../trips/presentation/rd13_log_tab.dart';
 import '../../trips/presentation/trips_screen.dart';
 import 'trip_info_screen.dart';
 
@@ -157,8 +157,9 @@ class _HomeScreenState extends State<HomeScreen> {
       people: _peopleFromChip(),
       budget: _budget,
     );
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanningScreen(draft: draft)));
-    _clearDraft();
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => TripInfoScreen(initialDraft: draft, onStarted: _clearDraft),
+    ));
   }
 
   void _clearDraft() {
@@ -281,9 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
             controller: _homeScroll,
             padding: const EdgeInsets.only(bottom: AppMetrics.bottomNav + 40),
             children: [
-              SizedBox(
-                height: 440,
-                child: Stack(
+              Stack(
                   clipBehavior: Clip.none,
                   children: [
                     _Header(
@@ -293,10 +292,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       onBell: _openNotices,
                       unread: state.unreadNotices,
                     ),
-                    Positioned(
-                      top: 217,
-                      left: 0,
-                      right: 0,
+                    Padding(
+                      padding: const EdgeInsets.only(top: 217),
                       child: _Composer(
                         controller: _text,
                         focusNode: _composerFocus,
@@ -307,6 +304,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onPick: _pickOption,
                         onPickBudget: _pickBudget,
                         onPlan: _plan,
+                        onFillInfo: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen())),
                       ),
                     ),
                     Positioned(
@@ -316,7 +314,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
-              ),
               if (trips.isNotEmpty || pending.isNotEmpty)
                 _TripSection(
                   trips: trips,
@@ -363,7 +360,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: AppBottomNav(
               index: _nav,
               onSelect: _navTo,
-              onCreate: () => _showCreateSheet(),
+              onCreate: () => Rd50Flow.open(context, trips: AppScope.of(context).trips),
             ),
           ),
         ],
@@ -372,58 +369,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showCreateSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
-            ),
-            ListTile(
-              leading: Icon(Icons.auto_awesome, color: AppColors.primary),
-              title: const Text(L10n.tellAi),
-              onTap: () {
-                Navigator.pop(ctx);
-                FocusScope.of(context).requestFocus(FocusNode());
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.edit_outlined, color: AppColors.primary),
-              title: const Text(L10n.fillInfo),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TripInfoScreen()));
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.camera_alt_outlined, color: AppColors.primary),
-              title: const Text(L10n.checkin),
-              onTap: () {
-                Navigator.pop(ctx);
-                Rd50Flow.open(context, trips: AppScope.of(context).trips);
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.key_outlined, color: AppColors.primary),
-              title: const Text(L10n.joinByCode),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Rd13JoinScreen()));
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _Header extends StatelessWidget {
@@ -634,6 +579,7 @@ class _Composer extends StatelessWidget {
     required this.onPick,
     required this.onPickBudget,
     required this.onPlan,
+    required this.onFillInfo,
   });
 
   final TextEditingController controller;
@@ -645,6 +591,7 @@ class _Composer extends StatelessWidget {
   final ValueChanged<String> onPick;
   final VoidCallback onPickBudget;
   final VoidCallback onPlan;
+  final VoidCallback onFillInfo;
 
   @override
   Widget build(BuildContext context) {
@@ -713,11 +660,17 @@ class _Composer extends StatelessWidget {
                       ),
                       ),
                     ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 23),
+                      const SizedBox(height: 2),
+                      AppButton(
+                        label: L10n.fillInfoShort,
+                        variant: AppButtonVariant.text,
+                        block: true,
+                        onPressed: onFillInfo,
+                      ),
+                    ],
+                  );
+                },
+              ),
           ],
         ),
     );

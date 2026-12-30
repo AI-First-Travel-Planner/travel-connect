@@ -76,40 +76,68 @@ class _TripsScreenState extends State<TripsScreen> {
   }
 
   Future<void> _showCreate(BuildContext context) {
-    return showModalBottomSheet<void>(
+    return showDialog<void>(
       context: context,
-      useSafeArea: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: Icon(Icons.auto_awesome, color: AppColors.primary),
-              title: const Text(L10n.tellAi),
-              subtitle: const Text('Kể một câu, AI gợi ý lịch'),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StoryScreen()));
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.edit_outlined, color: AppColors.primary),
-              title: const Text(L10n.fillInfo),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripInfoScreen()));
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.key_outlined, color: AppColors.primary),
-              title: const Text(L10n.joinByCode),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Rd13JoinScreen()));
-              },
-            ),
-          ],
+      barrierColor: AppOverlay.bar,
+      barrierDismissible: true,
+      builder: (ctx) => Align(
+        alignment: Alignment.bottomRight,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.s4, AppSpace.s4, AppSpace.s4, AppSpace.s5 + AppSpace.s1),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              _MenuPill(
+                icon: Icons.auto_awesome,
+                label: L10n.tellAi,
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StoryScreen()));
+                  if (mounted) setState(() {});
+                },
+              ),
+              const SizedBox(height: AppSpace.s1),
+              _MenuPill(
+                icon: Icons.edit_outlined,
+                label: L10n.fillInfo,
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TripInfoScreen()));
+                  if (mounted) setState(() {});
+                },
+              ),
+              const SizedBox(height: AppSpace.s1),
+              _MenuPill(
+                icon: Icons.key_outlined,
+                label: L10n.joinByCode,
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Rd13JoinScreen()));
+                  if (mounted) setState(() {});
+                },
+              ),
+              const SizedBox(height: AppSpace.s2),
+              Semantics(
+                button: true,
+                label: L10n.close,
+                child: Material(
+                  color: AppColors.primary,
+                  shape: const CircleBorder(),
+                  elevation: AppElevation.dialog,
+                  child: InkWell(
+                    onTap: () => Navigator.pop(ctx),
+                    customBorder: const CircleBorder(),
+                    child: SizedBox(
+                      width: 56,
+                      height: 56,
+                      child: Icon(Icons.close, color: AppColors.onPrimary, size: 24),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -232,12 +260,12 @@ class _TripsScreenState extends State<TripsScreen> {
         leading: AppIconButton(icon: Icons.arrow_back, label: L10n.back, onPressed: () => Navigator.of(context).maybePop()),
         title: const Text(L10n.myTrips, style: AppTypography.titleLg),
         actions: [
-          if (state.trips.any((t) => t.hasPlan))
-            AppIconButton(
-              icon: Icons.wallet_outlined,
-              label: L10n.rd22WalletTitle,
-              onPressed: () => Rd22WalletScreen.open(context),
-            ),
+          AppIconButton(
+            icon: Icons.wallet_outlined,
+            label: L10n.rd22WalletTitle,
+            selected: true,
+            onPressed: () => Rd22WalletScreen.open(context),
+          ),
         ],
       ),
       floatingActionButton: state.trips.isNotEmpty
@@ -245,6 +273,8 @@ class _TripsScreenState extends State<TripsScreen> {
               key: const ValueKey('rd11Fab'),
               onPressed: () => _showCreate(context),
               tooltip: L10n.rd11NewTrip,
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.onPrimary,
               child: const Icon(Icons.add),
             )
           : null,
