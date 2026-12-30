@@ -7,3 +7,5 @@
 - Số 195 đã dùng cho phiếu khác, nên chuỗi là 136, 196, 197, 198, 199, 137. Smoke SP-54.
 - Handoff: `docs/progress/cr-drafts/HANDOFF-backend-tro-chuyen-bo-sung.md`.
 - Ghi nhận: Sang chốt "duyệt handoff, tạo issue backend cho anh" → tạo travel-backend #189.
+- Soát phiếu: lượt một 10 điểm, lượt hai 4 chỗ câu chữ, đã sửa hết. Hiện tim và dòng trích chuyển sang TASK-197.
+- Sang duyệt merge travel-spec #278 (`4eee1be`); `specs/` ghim ở commit đó. `node scripts/dashboard/build.mjs --check` mã 0. Chưa gọi thử 4 API bằng tài khoản staging.
