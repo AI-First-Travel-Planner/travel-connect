@@ -14,9 +14,11 @@ import 'package:travel_connect/core/shared/community/data/mock_community_reposit
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/features/chat/domain/chat_models.dart';
+import 'package:travel_connect/features/chat/domain/trip_assistant.dart';
 import 'package:travel_connect/features/chat/presentation/chat_list_screen.dart';
 import 'package:travel_connect/features/chat/state/chat_list_controller.dart';
 import 'package:travel_connect/features/chat/state/chat_thread_controller.dart';
+import 'package:travel_connect/features/chat/state/trip_assistant_controller.dart';
 
 import '../../support/fake_community_navigator.dart';
 import 'chat_thread_harness.dart' show FakeThreadRepository, ManualTimers;
@@ -110,6 +112,49 @@ Conversation conversation(int i, {int unread = 0, DateTime? at, bool empty = fal
       unreadCount: unread,
     );
 
+/// Các cuộc La Cà theo chuyến (TASK-209): ghi lại lời gọi, cho đặt lỗi và giữ lời gọi. Mặc định không có chuyến nào.
+class TripRepo implements TripAssistantRepository {
+  TripRepo([List<TripAssistant>? trips]) : trips = trips ?? [];
+
+  /// Đổi được giữa hai lần tải.
+  List<TripAssistant> trips;
+
+  /// Thay cho số dòng thật, để giả trang có dòng trùng.
+  int? total;
+  final calls = <({int limit, int offset})>[];
+  Failure? fail;
+  Failure? failNextPage;
+  Completer<void>? hold;
+
+  @override
+  Future<Result<TripAssistantPage>> listTrips({int limit = tripAssistantPageSize, int offset = 0}) async {
+    calls.add((limit: limit, offset: offset));
+    final rows = trips;
+    await hold?.future;
+    if (fail case final f?) return Err(f);
+    if (failNextPage case final f? when offset > 0) return Err(f);
+    return Ok(TripAssistantPage(items: rows.skip(offset).take(limit).toList(), total: total ?? rows.length));
+  }
+}
+
+/// Chuyến thứ [i], chuyến số nhỏ có tin mới hơn.
+TripAssistant tripAssistant(
+  int i, {
+  List<String> places = const ['Huế'],
+  DateTime? start,
+  bool noDate = false,
+  bool mine = false,
+  TripAssistantReply state = TripAssistantReply.answered,
+  String? text = 'Mình đã xem lịch',
+  DateTime? at,
+}) => TripAssistant(
+  tripId: 't-$i',
+  destinationNames: places,
+  startDate: noDate ? null : start ?? DateTime(2027, 1, 12),
+  last: TripAssistantMessage(isMine: mine, state: state, text: text),
+  lastAt: (at ?? chatNow.subtract(Duration(minutes: i))).toUtc(),
+);
+
 /// Bản mẫu đọc chặn, theo dõi từ [communityInteractionsProvider] như `sample_overrides.dart`.
 ChatRepo liveRepo(Ref ref, {List<Conversation>? conversations}) => ChatRepo(
       isBlocked: (id) => ref.read(communityInteractionsProvider).isBlocked(id),
@@ -123,12 +168,14 @@ Future<ChatPump> pumpChat(
   WidgetTester tester, {
   ChatRepo? repo,
   FakeThreadRepository? threads,
+  TripRepo? trips,
   double width = 390,
+  double height = 844,
   double textScale = 1,
   Brightness brightness = Brightness.light,
   bool settle = true,
 }) async {
-  tester.view.physicalSize = Size(width * 3, 844 * 3);
+  tester.view.physicalSize = Size(width * 3, height * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   // Bảng màu là bảng tĩnh, ngoài app thật thì phải tự đổi.
@@ -140,6 +187,7 @@ Future<ChatPump> pumpChat(
       overrides: [
         ...communityOverrides(MockCommunityRepository(latency: Duration.zero), navigator),
         chatRepositoryProvider.overrideWith((ref) => repo ?? liveRepo(ref)),
+        tripAssistantRepositoryProvider.overrideWithValue(trips ?? TripRepo()),
         chatClockProvider.overrideWithValue(() => chatNow),
         chatThreadRepositoryProvider.overrideWithValue(threads ?? FakeThreadRepository()),
         chatPollTimerProvider.overrideWithValue(ManualTimers().create),
