@@ -10,6 +10,7 @@
 //   backend đã có route (B-20); chưa có thì ca này đỏ, và PR của TASK-033 chưa được merge.
 // TASK-120 · TC-14: đổi giờ, cố định, `version` cũ, hoàn tác xoá; cùng STAGING_EDIT_TRIP_ID, cần một ngày có từ hai
 //   hoạt động. Hoàn tác xoá cấp id mới cho nơi được khôi phục.
+// TASK-166 · TC-T166-13: đổi chỗ ở rồi hoàn tác; cùng STAGING_EDIT_TRIP_ID, cần một điểm đến có từ hai chỗ ở gợi ý.
 // TASK-030 · TC-30: chặng trong ngày của STAGING_TRIP_ID; chuyến cần một ngày có từ hai hoạt động.
 
 import 'package:flutter_test/flutter_test.dart';
@@ -250,6 +251,49 @@ void main() {
         final undo = before.undoOnto(removed);
         final restored = (await repo.saveActivities(_editTripId, undo) as Ok<Itinerary>).value;
         expect(undo.isReflectedIn(restored), isTrue);
+      });
+    },
+  );
+
+  group(
+    'đổi chỗ ở trên staging (TASK-166)',
+    skip: _baseUrl.isEmpty || _idToken.isEmpty || _editTripId.isEmpty
+        ? 'cần API_BASE_URL, STAGING_ID_TOKEN, STAGING_EDIT_TRIP_ID'
+        : null,
+    () {
+      test('TC-T166-13: chọn chỗ hạng 2, đọc lại thấy đứng đầu và dùng tính chi phí; hoàn tác về danh sách cũ', () async {
+        final repo = _repo(_idToken);
+        final start = (await repo.load(_editTripId) as Ok<Itinerary>).value;
+        final MapEntry(key: destinationId, value: rooms) = start.lodgingOptions.entries.firstWhere(
+          (e) => e.value.length >= 2,
+          orElse: () => fail('chuyến thử cần một điểm đến có từ hai chỗ ở gợi ý'),
+        );
+        final old = [for (final c in rooms) c.id];
+        List<String> idsOf(Itinerary itinerary) => [
+          for (final c in itinerary.lodgingOptions[destinationId] ?? const []) c.id,
+        ];
+        final before = ItinerarySaveDraft.from(start).withLodging(destinationId, old);
+
+        // Ca hỏng giữa chừng vẫn trả chỗ ở về như đầu.
+        addTearDown(() async {
+          final latest = (await repo.load(_editTripId) as Ok<Itinerary>).value;
+          if (idsOf(latest).join() == old.join()) return;
+          expect(await repo.saveActivities(_editTripId, before.undoOnto(latest)), isA<Ok<Itinerary>>());
+        });
+
+        final picked = old[1];
+        final saved = (await repo.saveActivities(
+          _editTripId,
+          before.withLodging(destinationId, swapLodging(rooms, picked)),
+        ) as Ok<Itinerary>).value;
+        final reread = (await repo.load(_editTripId) as Ok<Itinerary>).value;
+        final first = reread.lodgingOptions[destinationId]!.first;
+        expect((first.id, first.isUsedForCost), (picked, true));
+        _expectSame(_activities(reread), _activities(start));
+
+        expect(await repo.saveActivities(_editTripId, before.undoOnto(saved)), isA<Ok<Itinerary>>());
+        final restored = (await repo.load(_editTripId) as Ok<Itinerary>).value;
+        expect(idsOf(restored), old);
       });
     },
   );

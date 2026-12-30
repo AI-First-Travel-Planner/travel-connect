@@ -862,11 +862,11 @@ abstract class AppLocalizations {
   /// **'Nhập thủ công'**
   String get placeManual;
 
-  /// RD-18c · TASK-032 §11 Q2.
+  /// RD-18c · Máy chủ không có mục chỗ ở cho điểm đến (TASK-166 §11 Q2).
   ///
   /// In vi, this message translates to:
-  /// **'Chưa đổi được chỗ ở. Tính năng sẽ có ở bản sau.'**
-  String get placeLodgingUnsupported;
+  /// **'Điểm đến này chưa đổi được chỗ ở.'**
+  String get placeLodgingNotChangeable;
 
   /// RD-18 · TASK-032 §11 Q4.
   ///
@@ -2655,6 +2655,18 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chỗ ở gợi ý'**
   String get stayLodgingSheet;
+
+  /// RD-63q · Dưới tiêu đề khi chọn được chỗ ở (TASK-166 §11 Q2).
+  ///
+  /// In vi, this message translates to:
+  /// **'Áp dụng cho mọi đêm ở điểm đến này.'**
+  String get stayLodgingAllNights;
+
+  /// RD-63, RD-18 · Câu báo sau khi đổi chỗ ở, kèm Hoàn tác (TASK-166).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi chỗ ở sang {place}'**
+  String stayLodgingSwapped(String place);
 
   /// RD-63 · TASK-096.
   ///
