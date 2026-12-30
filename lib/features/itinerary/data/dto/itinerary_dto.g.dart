@@ -159,6 +159,7 @@ _PlaceDto _$PlaceDtoFromJson(Map<String, dynamic> json) => _PlaceDto(
       : PlaceCoordinatesDto.fromJson(
           json['coordinates'] as Map<String, dynamic>,
         ),
+  coverPhoto: _coverPhotoOrNull(json['coverPhoto']),
 );
 
 Map<String, dynamic> _$PlaceDtoToJson(_PlaceDto instance) => <String, dynamic>{
@@ -176,6 +177,22 @@ Map<String, dynamic> _$PlaceDtoToJson(_PlaceDto instance) => <String, dynamic>{
   'address': instance.address,
   'coordinates': instance.coordinates?.toJson(),
 };
+
+_CoverPhotoDto _$CoverPhotoDtoFromJson(Map<String, dynamic> json) =>
+    _CoverPhotoDto(
+      url: json['url'] as String,
+      width: (json['width'] as num).toInt(),
+      height: (json['height'] as num).toInt(),
+      author: json['author'] as String,
+    );
+
+Map<String, dynamic> _$CoverPhotoDtoToJson(_CoverPhotoDto instance) =>
+    <String, dynamic>{
+      'url': instance.url,
+      'width': instance.width,
+      'height': instance.height,
+      'author': instance.author,
+    };
 
 _VisitDurationDto _$VisitDurationDtoFromJson(Map<String, dynamic> json) =>
     _VisitDurationDto(

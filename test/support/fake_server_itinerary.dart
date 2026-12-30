@@ -135,6 +135,7 @@ ItineraryActivity serverActivity(
   int day = 1,
   PlaceOrigin origin = PlaceOrigin.catalog,
   ActivityKind kind = ActivityKind.attraction,
+  Uri? coverPhotoUrl,
 }) => ItineraryActivity(
   id: id,
   version: 5,
@@ -158,14 +159,19 @@ ItineraryActivity serverActivity(
       ],
     ),
     price: const PlacePrice(status: DataStatus.unknown),
+    coverPhotoUrl: coverPhotoUrl,
   ),
   isPinned: false,
   warnings: const [],
 );
 
 /// Lịch v5, 3 ngày: ngày 1 có A "Bảo tàng" 09:00–11:00 và B "Chợ Hàn" 13:00–14:00; ngày 2, 3 trống.
-Itinerary serverItinerary({PlaceOrigin origin = PlaceOrigin.catalog, ActivityKind kind = ActivityKind.attraction}) =>
-    Itinerary(
+/// [coverPhotoUrl] là ảnh bìa của B.
+Itinerary serverItinerary({
+  PlaceOrigin origin = PlaceOrigin.catalog,
+  ActivityKind kind = ActivityKind.attraction,
+  Uri? coverPhotoUrl,
+}) => Itinerary(
   tripId: 'trip-1',
   version: 5,
   days: [
@@ -177,7 +183,7 @@ Itinerary serverItinerary({PlaceOrigin origin = PlaceOrigin.catalog, ActivityKin
         activities: d == 1
             ? [
                 serverActivity('a', 'Bảo tàng', 540, 660),
-                serverActivity('b', 'Chợ Hàn', 780, 840, origin: origin, kind: kind),
+                serverActivity('b', 'Chợ Hàn', 780, 840, origin: origin, kind: kind, coverPhotoUrl: coverPhotoUrl),
               ]
             : const [],
         legs: const [],

@@ -1,6 +1,7 @@
 // TASK-051 · TC-01 → TC-06, TC-10: `RemoteItineraryRepository` trên `ApiClient` với adapter giả
 // (itinerary-api v0.11 §2.7, §3.3, §3.4, §3.9; field RD §3.3 đọc là tuỳ chọn).
 // TASK-124 · TC-T124-1, 2: `isManuallyEdited`, `DiningOption.meal`, `isSelected` (v0.13 §3.4, §3.7).
+// TASK-142 · TC-T142-1 → 6: `Place.coverPhoto` trong lịch trình (place-api v0.4 §3.1, §3.7).
 
 import 'dart:convert';
 
@@ -13,6 +14,7 @@ import 'package:travel_connect/core/network/api_interceptors.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/stay_choices/domain/stay_choices.dart';
+import 'package:travel_connect/features/itinerary/data/dto/itinerary_dto.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_api.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/data/remote_itinerary_repository.dart';
@@ -548,6 +550,123 @@ void main() {
       expect(it.days.single.activities.single.isManuallyEdited, isFalse);
       expect(it.timezone, isNull);
       expect(it.isMismatched, isFalse);
+    });
+  });
+
+  group('TASK-142 · Place.coverPhoto (place-api v0.4 §3.1, §3.7)', () {
+    const photo = {
+      'url': 'https://media.example/p1.jpg',
+      'width': 320,
+      'height': 320,
+      'author': 'Chainwit.',
+      'license': 'CC BY 4.0',
+    };
+
+    Map<String, dynamic> place(Map<String, dynamic> extra) => {
+      ..._place('attraction'),
+      'openingHours': {
+        'status': 'known',
+        'weekly': [
+          {
+            'dayOfWeek': 2,
+            'isClosed': false,
+            'periods': [
+              {'open': '08:00', 'close': '17:00'},
+            ],
+          },
+        ],
+        'closedDates': <String>[],
+      },
+      ...extra,
+    };
+
+    Future<Result<Itinerary>> load(Map<String, dynamic> extra) {
+      final (repo, _) = _repo(
+        (_) => _json(
+          _itinerary([
+            _day('2026-12-01', 1, [
+              _activity('a-1', '08:30', '10:30', extra: {'place': place(extra)}),
+              _activity('a-2', '11:00', '12:00', extra: {'place': place({'coverPhoto': photo})}),
+            ]),
+          ]),
+        ),
+      );
+      return repo.load(_tripId);
+    }
+
+    /// Ảnh của nơi đầu trượt: chỉ mất ảnh đó, phần còn lại của nơi và ảnh của nơi sau vẫn đọc được.
+    Future<void> expectDropped(Map<String, dynamic> extra) async {
+      final result = await load(extra);
+      expect(result, isA<Ok<Itinerary>>(), reason: '$extra');
+      final day = (result as Ok<Itinerary>).value.days.single;
+      final [first, second] = [for (final a in day.activities) a.place];
+      expect(first.coverPhotoUrl, isNull, reason: '$extra');
+      expect(first.name, 'Bán đảo Sơn Trà');
+      final period = first.openingHours.periodsOn(day.date)!.single;
+      expect((period.open, period.close), (8 * 60, 17 * 60));
+      expect(second.coverPhotoUrl, Uri.parse('https://media.example/p1.jpg'));
+    }
+
+    test('TC-T142-1: ảnh hợp lệ → coverPhotoUrl', () async {
+      final it = ((await load({'coverPhoto': photo})) as Ok<Itinerary>).value;
+
+      expect(it.days.single.activities.first.place.coverPhotoUrl, Uri.parse('https://media.example/p1.jpg'));
+    });
+
+    test('TC-T142-2: coverPhoto null hoặc vắng → null', () async {
+      await expectDropped({'coverPhoto': null});
+      await expectDropped({});
+    });
+
+    test('TC-T142-3: coverPhoto sai hình dạng → chỉ mất ảnh đó, lịch vẫn Ok', () async {
+      for (final bad in <Object>[
+        'https://media.example/p1.jpg',
+        [photo],
+        {...photo}..remove('url'),
+        {...photo, 'width': '320'},
+        {...photo}..remove('author'),
+      ]) {
+        await expectDropped({'coverPhoto': bad});
+      }
+    });
+
+    test('TC-T142-3 (b): width quá lớn cho số nguyên → chỉ mất ảnh đó', () {
+      // Đọc thẳng DTO: `jsonDecode` đổi `1e999` thành vô cực, còn `jsonEncode` của adapter giả không ghi được vô cực.
+      final json = jsonDecode('{"url":"https://media.example/p.jpg","width":1e999,"height":320,"author":"A"}');
+
+      final dto = PlaceDto.fromJson(place({'coverPhoto': json}));
+
+      expect(dto.coverPhoto, isNull);
+      expect(dto.name, 'Bán đảo Sơn Trà');
+    });
+
+    test('TC-T142-4: trượt luật kiểm §6.1 → null', () async {
+      for (final change in <Map<String, Object>>[
+        {'url': 'http://media.example/p.jpg'},
+        {'url': 'https:///p.jpg'},
+        {'url': 'https://['},
+        {'url': '  '},
+        {'author': '  '},
+        {'width': 0},
+        {'height': -1},
+      ]) {
+        await expectDropped({
+          'coverPhoto': {...photo, ...change},
+        });
+      }
+    });
+
+    test('TC-T142-5: url có khoảng trắng hai đầu → null, không cắt', () async {
+      await expectDropped({
+        'coverPhoto': {...photo, 'url': '  https://media.example/p.jpg '},
+      });
+    });
+
+    test('TC-T142-6: toJson không có coverPhoto, URL ký không đi vào JSON app ghi ra', () {
+      final dto = PlaceDto.fromJson(place({'coverPhoto': photo}));
+
+      expect(dto.coverPhoto?.url, 'https://media.example/p1.jpg');
+      expect(dto.toJson().containsKey('coverPhoto'), isFalse);
     });
   });
 }

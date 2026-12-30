@@ -205,8 +205,17 @@ extension PlaceDtoMapper on PlaceDto {
           : PlacePrice(amountVnd: cost.amountVnd, status: _enum(_statuses, cost.status, DataStatus.unknown)),
       providerUrl: providerUrl,
       visitMinutes: visitDuration?.status == 'known' ? visitDuration?.minutes : null,
+      coverPhotoUrl: _coverPhotoUrl(coverPhoto),
     );
   }
+}
+
+/// Cùng luật ảnh với RD-06 (TASK-142 §6.1): `https` có tên máy chủ, có tác giả để ghi công, có kích thước. Trượt một
+/// luật thì không có ảnh.
+Uri? _coverPhotoUrl(CoverPhotoDto? photo) {
+  if (photo == null || photo.author.trim().isEmpty || photo.width <= 0 || photo.height <= 0) return null;
+  final url = Uri.tryParse(photo.url);
+  return url != null && url.scheme == 'https' && url.host.isNotEmpty ? url : null;
 }
 
 extension PlaceSearchResultDtoMapper on PlaceSearchResultDto {
