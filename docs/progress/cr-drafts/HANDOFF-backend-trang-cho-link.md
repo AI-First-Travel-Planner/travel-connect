@@ -19,7 +19,7 @@ Yêu cầu không đổi. Kiểm lại ngày 31/12/2026: `GET /s/{linkToken}` tr
 
 - Phần `s` ngay sau `intent://` là bắt buộc. Thiếu hoặc đổi chữ này thì Android không mở app.
 - Giữ nguyên chữ hoa, chữ thường của token. Không thêm `/` ở cuối hay tham số `?…`: app coi là sai dạng và bỏ qua link.
-- `by-link` trả `404 COMMUNITY_SHARED_TRIP_NOT_FOUND` thì app báo "Link cũ không mở được nữa". Trang chờ không cần kiểm token.
+- `by-link` trả `404 COMMUNITY_SHARED_TRIP_NOT_FOUND` thì app báo "Link cũ không mở được nữa". Trang chờ chỉ kiểm dạng token, không tra token còn dùng được hay không.
 - Trang điều khoản (`ApiPaths.LEGAL_PAGES`) đã là trang web công khai trong `SecurityConfig`, có thể làm trang chờ theo cách đó.
 
 **Cách tự kiểm**
