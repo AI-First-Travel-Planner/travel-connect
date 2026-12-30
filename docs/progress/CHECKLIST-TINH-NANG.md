@@ -20,7 +20,7 @@
 - [x] **F-05** Khoá 15 phút sau 5 lần sai, phiên hết hạn thì về đăng nhập · Must · TASK-011
 - [x] **F-06** Hướng dẫn lần đầu 3 trang, xem lại từ Cài đặt · Should · RD-70
 - [x] **F-07** Hồ sơ du lịch, chuyến mới lấy mặc định từ hồ sơ · Must · TASK-014
-- [x] **F-08** Xoá tài khoản 2 bước, đăng xuất sau khi xoá · Must · RD-74 (`account_delete_screen.dart`) · số chuyến sẽ xoá đọc từ máy chủ (TASK-176, chưa thử tay SP-40) · "Chuyển cho người đi cùng" chờ Backend (B-41)
+- [x] **F-08** Xoá tài khoản 2 bước, đăng xuất sau khi xoá · Must · RD-74 (`account_delete_screen.dart`) · số chuyến sẽ xoá đọc từ máy chủ (TASK-176), SP-40 đạt trên máy thật 30/12 · "Chuyển cho người đi cùng" chờ Backend (B-41)
 - [x] **F-09** Đăng xuất · Must · TASK-015 · còn thử tay với tài khoản thật (BLOCKERS B-07)
 - [ ] **F-10** Quyền riêng tư · Must · Đã có: mở chính sách và điều khoản thật (TASK-103), danh sách người đã chặn (TASK-101), quyền vị trí lúc dùng app (TASK-160). Chưa có: công tắc gửi báo cáo lỗi (`firebase_crashlytics` chưa ghim trong `pubspec.yaml`)
 - [ ] **F-11** Tiền tệ hiển thị, giao diện tối · Could · Giao diện tối đã có (`ThemeMode`); tiền tệ chọn và lưu được ở Cài đặt nhưng chưa màn nào quy đổi số tiền, nguồn tỷ giá chờ OQ-09
@@ -69,7 +69,7 @@
 - [ ] **F-45** Đi cùng nhau: thành viên, mời, xin vào bằng mã, rời chuyến · Should · TASK-037 (chưa code; liên quan B-11)
 - [ ] **F-46** Bình chọn · Could · TASK-038 (chưa code)
 - [ ] **F-47** Nhật ký thay đổi, hai người cùng sửa · Should · TASK-039 (chưa code)
-- [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). TASK-179: Xem bài đăng, menu trên bài của mình ở Khám phá, xong mã, chưa thử máy thật (SP-43). Mở chuyến từ link: TASK-195 (chưa code), trang chờ của Backend ở B-42
+- [ ] **F-48** Chia sẻ chuyến 3 mức, đăng lên Khám phá · Should · TASK-049: RD-14 Riêng tư, Chỉ link (chép, gửi, đổi link), Người xem thấy gì qua staging; cờ `SHARE_LEVELS_ENABLED` tắt ở prod. TASK-050: Công khai, đăng lên Khám phá, sửa, gỡ bài. Mở được từ RD-11, menu RD-63 và thẻ chuyến ở RD-36 (TASK-172). TASK-179: Xem bài đăng, menu trên bài của mình ở Khám phá, xong mã, chưa thử máy thật (SP-43). Mở chuyến từ link: TASK-195 xong, TC-T195-18, 24 đạt trên máy thật 31/12, chờ trang chờ của Backend (B-42) để thử SP-53
 - [x] **F-49** Xuất lịch trình PDF, gửi qua ứng dụng khác · Could · TASK-041
 - [ ] **F-50** Lịch trình xin visa tiếng Anh · Could · TASK-042 (chưa code)
 - [ ] **F-51** Nhìn lại chuyến: phim trên bản đồ, xuất video · Could · Phim xong (TASK-043), chưa thử bằng chuyến thật (SP-51); xuất video TASK-044 (chưa code)
@@ -86,22 +86,22 @@
 - [ ] **F-59** Lưu địa điểm, lưu bài, lưu lịch trình, danh sách Đã lưu · Should · Lưu chuyến đã nối staging (TASK-109); lưu địa điểm, danh sách Đã lưu (thẻ Địa điểm, Lịch trình) đã nối staging (TASK-148); lưu bài, lưu sự kiện chưa có trong contract, thẻ giữ trống
 - [ ] **F-60** Chấm sao, viết đánh giá địa điểm · Could · Chấm sao TASK-184, "Có trong lịch trình của ai" TASK-185, đánh giá của mọi người TASK-186: đã viết phiếu, chưa code
 - [ ] **F-61** Bảng tin Khám phá 3 tab · Should · Giao diện TASK-090; Dành cho bạn, Bạn bè đã nối staging (TASK-109); tab nơi đang ở: nền vị trí (TASK-160), bài ở thành phố của chuyến đang đi và nút Bật vị trí (TASK-161) xong; bảng tin theo toạ độ TASK-162 chờ CR-018
-- [ ] **F-62** Check-in · Could · RD-50 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); staging đã có route (30/12)
+- [ ] **F-62** Check-in · Should · đã viết phiếu TASK-188 đến 194 (chain CH-188, 30/12), staging đã có route; gắn chuyến, Kỷ niệm, Chi tiêu chờ backend (B-43)
 - [ ] **F-63** Bình luận, trả lời, thích, xoá · Should · Giao diện TASK-091; bình luận đã nối staging (TASK-110; B-21 chặn lên Google Play); gửi bài, thêm nơi vào chuyến chờ backend
-- [ ] **F-64** Xem chuyến được chia sẻ, chép chuyến · Should · Giao diện TASK-093; xem chuyến, chép chuyến rồi mở lịch đã nối staging (TASK-113); ẩn và báo cáo đã nối (TASK-112); Nhờ AI chỉnh báo bản sau
+- [ ] **F-64** Xem chuyến được chia sẻ, chép chuyến · Should · Giao diện TASK-093; xem chuyến, chép chuyến rồi mở lịch đã nối staging (TASK-113); ẩn và báo cáo đã nối (TASK-112); mở từ link chia sẻ xong (TASK-195), TC-T195-18, 24 đạt trên máy thật 31/12, SP-53 chờ B-42; Nhờ AI chỉnh báo bản sau
 - [ ] **F-65** Tìm tổng hợp · Should · TASK-125 đã code: UI trên dữ liệu mẫu ở dev và staging, prod mở màn chờ; staging chưa có route tìm
 - [ ] **F-66** Bản đồ khám phá 7 lớp · Could · ba lớp Đề xuất, Tham quan, Ăn uống (TASK-133), đổi thành phố, lưu nơi, thẻ Đang đi, ảnh bìa (TASK-134) đã code; còn TASK-164, 165
 - [ ] **F-67** Sự kiện · Could · RD-25 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12)
 - [x] **F-68** Trang cá nhân · Should · TASK-016, 027, 167 (công tắc Hồ sơ công khai, SP-33 đạt trên máy thật 30/12) · ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (SP-34, SP-35, SP-36 đạt trên máy thật 30/12) · chuyến đi, bản đồ đã tới, mức ai xem được: TASK-172 đã vào `main` (#249), đọc `GET trip/trips` và `GET community/me/shares`, SP-37 đạt trên máy thật 30/12, ca tự động TC-T172-14 phần cần token chưa chạy; thẻ Check-in chờ RD-50 (B-32) · xin quyền máy ảnh TASK-177, SP-41 đạt trên máy thật 30/12; xin quyền xem ảnh, lưới ảnh trong app TASK-178, SP-42 đạt trên máy thật 30/12, còn khai quyền ảnh trước khi lên Play (B-40)
-- [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện TASK-092; theo dõi ở RD-08 đã nối staging (TASK-111); danh sách người theo dõi, đang theo dõi ở RD-36 đã nối (TASK-183), SP-46 đạt trên máy thật 30/12, ca tự động TC-T183-20 cần token chưa chạy; tìm bạn bè theo tên người dùng ở RD-03 đã nối (TASK-187), chưa thử bằng tài khoản thật (TC-T187-22, SP-50), tìm gần đúng chờ travel-backend #185
+- [ ] **F-69** Theo dõi, bỏ theo dõi · Should · Giao diện TASK-092; theo dõi ở RD-08 đã nối staging (TASK-111); danh sách người theo dõi, đang theo dõi ở RD-36 đã nối (TASK-183), SP-46 đạt trên máy thật 30/12, ca tự động TC-T183-20 cần token chưa chạy; tìm bạn bè theo tên người dùng ở RD-03 đã nối (TASK-187), SP-50 đạt trên máy thật 30/12, ca tự động TC-T187-22 cần token chưa chạy, tìm gần đúng chờ travel-backend #185
 - [ ] **F-70** Trang người khác · Should · Giao diện TASK-092; hồ sơ, chuyến đã nối staging (TASK-111), thẻ Check-in ẩn tới khi staging có; bản đồ thành phố đã tới xong (TASK-168), chưa thử trên máy thật; chuyến đi cùng, mời chờ backend
 - [x] **F-71** Ẩn, chặn, báo cáo · Should · Đã đọc danh sách người đã chặn (TASK-101); ẩn bài, ẩn người, chặn, báo cáo đã nối staging (TASK-112), chưa thử trên máy thật
-- [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03: danh sách, tìm xong ở TASK-135 trên dữ liệu mẫu (dev, staging); màn nhóm ở 136, 137 chưa viết phiếu; staging chưa có route mở nhóm chuyến, bình chọn (B-27); gửi thật cần WebSocket (ADR-AP)
-- [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03: nhắn tin mới xong ở TASK-135 trên dữ liệu mẫu (dev, staging); màn cuộc trò chuyện ở 136 chưa viết phiếu; staging đã có route nhắn riêng (30/12), app chưa nối (B-27)
+- [ ] **F-72** Trò chuyện nhóm của chuyến · Could · RD-03: danh sách, tìm xong ở TASK-135 trên dữ liệu mẫu (dev, staging); màn nhóm ở 137 chưa viết phiếu; staging chưa có route mở nhóm chuyến, bình chọn (B-27); gửi thật cần WebSocket (ADR-AP)
+- [ ] **F-73** Nhắn riêng giữa hai người · Could · RD-03: nhắn tin mới xong ở TASK-135 trên dữ liệu mẫu (dev, staging); cuộc trò chuyện riêng mở từ RD-08 (đọc, gửi chữ) nối staging ở dev, staging (TASK-136), SP-54 và TC-T136-33 chưa chạy; danh sách thật, thao tác trên tin, gửi kèm, tin tức thì ở 196 đến 199 chưa viết phiếu (B-27)
 - [ ] **F-74** Đóng góp địa điểm · Could · RD-42 chưa có phiếu, đã có kế hoạch UI trên dữ liệu mẫu (journal 27/12); staging chưa có (B-19)
 - [ ] **F-75** Đề xuất sửa thông tin nơi, báo đóng cửa · Could · Chưa có phiếu
 - [ ] **F-76** Hộp thông báo trong app · Should · Hộp RD-05 nối staging (TASK-149), số chưa đọc ở chuông Trang chủ (TASK-150) xong, SP-34 đạt trên máy thật 30/12; thẻ Lời mời, Yêu cầu chờ contract (B-19)
-- [ ] **F-77** Thông báo đẩy (FCM) · Should · TASK-153 (đăng ký thiết bị, xong mã; chưa thử tay trên máy Android 13+), TASK-154 (chạm mở RD-05, xong mã; chưa thử tay), TASK-152 (hiện thông báo lúc app đang mở, xong mã; chưa thử tay); quyền ở RD-39 (AC-TK-12.2, 12.3) xong mã ở TASK-155
+- [x] **F-77** Thông báo đẩy (FCM) · Should · TASK-153 (đăng ký thiết bị), TASK-154 (chạm mở RD-05), TASK-152 (hiện thông báo lúc app đang mở), SP-27 đạt trên máy thật 30/12; chưa thử các bước ngoài SP-27 ở TC-T152-9, TC-T153-12, TC-T154-8 (gửi lặp, hai thông báo cùng lúc, gỡ app, trạng thái đã đọc ở máy chủ); quyền ở RD-39 (AC-TK-12.2, 12.3) xong mã ở TASK-155, chưa thử tay TC-T155-14
 - [ ] **F-78** Tự dịch bài · Could · Chưa có phiếu
 
 ## 6. Việc kỹ thuật và phát hành Google Play
@@ -174,10 +174,10 @@
 | RD-06 | Chi tiết địa điểm | [x] | Đủ | TASK-114, 138; bản đồ nhỏ đang ẩn (B-23), staging chưa có ảnh (B-36) |
 | RD-25 | Sự kiện | [ ] | — | Chưa có phiếu |
 | RD-09 | Bài đăng và bình luận | [x] | Một phần | Đọc bài, thích, lưu (TASK-109), bình luận (TASK-110) đã nối staging; báo cáo đã nối (TASK-112); gửi bài, thêm nơi chờ backend |
-| RD-10 | Chuyến được chia sẻ | [x] | Một phần | Xem chuyến, tên nơi, chép chuyến rồi mở lịch đã nối staging (TASK-113); cổng bình luận (TASK-110); ẩn, báo cáo (TASK-112); Nhờ AI chỉnh báo bản sau |
-| RD-50 | Check-in | [ ] | — | Trang cá nhân có thẻ Check-in ghi "Sắp có" (B-32); chưa có phiếu |
+| RD-10 | Chuyến được chia sẻ | [x] | Một phần | Xem chuyến, tên nơi, chép chuyến rồi mở lịch đã nối staging (TASK-113); cổng bình luận (TASK-110); ẩn, báo cáo (TASK-112); mở từ link chia sẻ xong (TASK-195), đạt trên máy thật 31/12, chờ B-42; Nhờ AI chỉnh báo bản sau |
+| RD-50 | Check-in | [ ] | — | Đã viết phiếu TASK-190 đến 194; menu nút giữa và thẻ Check-in ở RD-36 ghi "Sắp có" tới TASK-192 (B-32) |
 | RD-08 | Trang người khác | [x] | Một phần | Hồ sơ, chuyến, theo dõi đã nối staging (TASK-111); ẩn, chặn, báo cáo đã nối (TASK-112); bản đồ thành phố đã tới xong (TASK-168); chuyến đi cùng, mời chờ backend |
-| RD-03 | Cộng đồng, trò chuyện | [x] | Mẫu | Danh sách, tìm, nhắn tin mới trên dữ liệu mẫu ở dev, staging (TASK-135); prod là màn chờ; tìm bạn bè theo tên người dùng nối staging ở cả ba bản (TASK-187, SP-50 chưa thử); nối thật chờ B-27, WebSocket (ADR-AP) |
+| RD-03 | Cộng đồng, trò chuyện | [x] | Mẫu | Danh sách, tìm, nhắn tin mới trên dữ liệu mẫu ở dev, staging (TASK-135); prod là màn chờ; tìm bạn bè theo tên người dùng nối staging ở cả ba bản (TASK-187, SP-50 đạt trên máy thật 30/12); cuộc trò chuyện riêng nối staging ở dev, staging (TASK-136); danh sách thật ở 196, tin tức thì chờ WebSocket (TASK-199, ADR-AP) |
 | RD-42 | Đóng góp địa điểm | [ ] | — | Chưa có phiếu; staging chưa có (B-19) |
 
 ### Tài khoản
@@ -187,12 +187,12 @@
 | RD-70 | Hướng dẫn lần đầu | [x] | Không cần | Cờ đã xem lưu trên máy |
 | RD-71 | Đăng ký, đăng nhập | [x] | Một phần | Firebase + backend, Google, khoá 15 phút (TASK-011); số điện thoại xong mã (TASK-173), chưa thử SMS trên máy thật (B-38) |
 | RD-72 | Xác minh email, đặt lại mật khẩu | [x] | Một phần | TASK-012, 018; quên mật khẩu bằng số xong mã (TASK-174), chưa thử SMS trên máy thật (B-38) |
-| RD-36 | Trang cá nhân | [x] | Một phần | Người theo dõi, đang theo dõi TASK-183, SP-46 đạt trên máy thật 30/12, ca tự động TC-T183-20 cần token chưa chạy. Thẻ Check-in chờ RD-50 (B-32). Chuyến đi, bản đồ đã tới, mức ai xem được TASK-172 (#249), SP-37 đạt trên máy thật 30/12, ca tự động TC-T172-14 phần cần token chưa chạy. TASK-016; công tắc Hồ sơ công khai TASK-167, SP-33 đạt trên máy thật 30/12; ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (SP-34, SP-35, SP-36 đạt trên máy thật 30/12); xin quyền máy ảnh TASK-177, SP-41 đạt trên máy thật 30/12; lưới ảnh trong app TASK-178, SP-42 đạt trên máy thật 30/12, còn khai quyền ảnh trước khi lên Play (B-40) |
+| RD-36 | Trang cá nhân | [x] | Một phần | Người theo dõi, đang theo dõi TASK-183, SP-46 đạt trên máy thật 30/12, ca tự động TC-T183-20 cần token chưa chạy. Thẻ Check-in: bài thật TASK-189, nút tạo TASK-192 (B-32). Chuyến đi, bản đồ đã tới, mức ai xem được TASK-172 (#249), SP-37 đạt trên máy thật 30/12, ca tự động TC-T172-14 phần cần token chưa chạy. TASK-016; công tắc Hồ sơ công khai TASK-167, SP-33 đạt trên máy thật 30/12; ảnh đại diện: TASK-169 đổi, bỏ, TASK-170 Trang chủ và cộng đồng, TASK-171 Thông báo (SP-34, SP-35, SP-36 đạt trên máy thật 30/12); xin quyền máy ảnh TASK-177, SP-41 đạt trên máy thật 30/12; lưới ảnh trong app TASK-178, SP-42 đạt trên máy thật 30/12, còn khai quyền ảnh trước khi lên Play (B-40) |
 | RD-73 | Hồ sơ du lịch | [x] | Đủ | TASK-014 |
-| RD-05 | Thông báo | [x] | Một phần | Danh sách, đọc một, đọc hết nối staging (TASK-149), số chưa đọc ở chuông (TASK-150), SP-34 đạt trên máy thật 30/12; Lời mời, Yêu cầu chưa có contract (B-19) |
+| RD-05 | Thông báo | [x] | Một phần | Danh sách, đọc một, đọc hết nối staging (TASK-149), số chưa đọc ở chuông (TASK-150), SP-34 đạt trên máy thật 30/12; thông báo đẩy (TASK-152, 153, 154), SP-27 đạt trên máy thật 30/12; Lời mời, Yêu cầu chưa có contract (B-19) |
 | RD-39 | Cài đặt | [x] | Một phần | Đăng xuất, loại thông báo, chính sách nối; quyền thông báo của máy (TASK-155); góp ý, ghi nhớ La Cà, tải chuyến offline chưa (B-19); số điện thoại dạng che đã nối (TASK-174), email liên hệ chờ B-39 |
 | RD-47 | Quyền riêng tư | [x] | Một phần | Người đã chặn, loại thông báo, chính sách nối; quyền vị trí thật, gỡ công tắc báo trễ nền (TASK-160); công tắc báo cáo lỗi chưa |
-| RD-74 | Xoá tài khoản | [x] | Một phần | `DELETE /account/me` qua `AuthRepository`. Số chuyến sẽ xoá đọc `GET trip/trips` (TASK-176, chưa thử tay SP-40). "Chuyển cho người đi cùng" chờ B-41 |
+| RD-74 | Xoá tài khoản | [x] | Một phần | `DELETE /account/me` qua `AuthRepository`. Số chuyến sẽ xoá đọc `GET trip/trips` (TASK-176), SP-40 đạt trên máy thật 30/12. "Chuyển cho người đi cùng" chờ B-41 |
 
 ### Tổng 41 màn
 
@@ -206,4 +206,4 @@ Xem trang "Phiếu và bug" của dashboard (`node scripts/dashboard/build.mjs -
 
 ## Tổng
 
-**29 / 78 mã F đã xong** (37%). Chưa xong 49 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.
+**30 / 78 mã F đã xong** (38%). Chưa xong 48 mã, trong đó nhiều mã đã có giao diện trên dữ liệu mẫu hoặc làm một phần (ghi ở từng dòng). Mục 6 (kỹ thuật, phát hành) không tính vào số này.

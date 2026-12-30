@@ -13,7 +13,7 @@
 
 ## Kiến trúc
 - State + DI: **Riverpod** (`flutter_riverpod`) · lớp presentation → state → domain → data (rule 03). Repository giả và thật đổi bằng override provider (ADR-E07)
-- Routing: **`go_router`**. **Không** dùng App Links: liên kết trong email, link mời và link chia sẻ mở trang web chờ của Backend, có nút Mở app và Tải từ Google Play (PRD OQ-23)
+- Routing: **`go_router`**. **Không** dùng App Links: liên kết trong email, link mời và link chia sẻ mở trang web chờ của Backend, có nút Mở app và Tải từ Google Play (PRD OQ-23). Nút Mở app của link chia sẻ chuyến mở app bằng đường dẫn riêng `travelconnect://s/{linkToken}` (TASK-195), app nhận ở `lib/core/links/incoming_link_source.dart`
 - Gọi API: một client typed theo contract bằng **`dio`**; interceptor gắn `Authorization`, `X-Correlation-Id`, `Accept-Language`, `Idempotency-Key`; chuẩn hoá lỗi envelope. Model JSON sinh bằng `freezed` + `json_serializable`
 - **Không gọi API trong widget/view** — qua repository → state
 - Thao tác chạy lâu (tạo lịch trình): gửi → `202` + `jobId` → hỏi trạng thái định kỳ (2 giây một lần, ADR-E03 Decision 5). Thông báo đẩy FCM (F-77, F-90) đã duyệt (ADR-E12, ADR-AP-02, Sang chốt 28/12/2026), xem bảng dịch vụ bên dưới. Đồng bộ tức thì bằng WebSocket (F-89) nằm trong phạm vi nhưng chờ ADR-AP; chưa dùng cho tới khi duyệt. Mở lại chuyến đi đọc trạng thái job từ máy chủ (AC-F14.8)

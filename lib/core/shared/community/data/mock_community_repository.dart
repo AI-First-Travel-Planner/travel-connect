@@ -464,6 +464,13 @@ class MockCommunityRepository
             : Ok(SharedTripDetail(summary: _trip(t), days: _days(t)));
       });
 
+  /// Dữ liệu mẫu không có link: token là chính mã chuyến.
+  @override
+  Future<Result<String>> resolveLink(String linkToken) async => switch (await fetchSharedTrip(linkToken)) {
+        Ok(:final value) => Ok(value.summary.id),
+        Err(:final failure) => Err(failure),
+      };
+
   @override
   Future<Result<({String tripId, bool isNew})>> copyTrip(
     String sharedTripId, {
