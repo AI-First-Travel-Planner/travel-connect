@@ -25,3 +25,7 @@
 ## Review lần 2: APPROVE
 
 - Phạm vi `c5239775..9c8b2553`, không có lỗi mã mới. Sau đó chỉ sửa sổ: trang checklist chuyển "Thông báo đẩy ra điện thoại" sang "Chờ quyết định" (còn TASK-152 chờ CR-017), ghi TASK-173 đã vào `main`.
+
+## Trước khi mở PR
+
+- Gộp `main` (`9d2126d7`, có TASK-087), không xung đột. Kiểm trên `b724b472`: `flutter analyze` sạch; 436 ca đạt (cùng bộ ở "Review lần 1"); build APK `dev` debug và `check-android.sh devDebug` đạt; dashboard `--check` mã 0.
