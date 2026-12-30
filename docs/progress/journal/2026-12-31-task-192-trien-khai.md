@@ -47,3 +47,5 @@ Giữ nguyên:
 - `test/features/checkin/checkin_place_screen_test.dart` ngoài §12, chỉ thêm `createPost` vào lớp giả vì interface có hàm mới.
 
 Lần 2 ở `bae1a467`: Review: APPROVE phần mã. Còn chờ Sang chốt câu vị trí khi chưa biết khoảng cách; chốt xong thì bổ sung phiếu §6.3 và `rd-50-check-in.md` ở travel-spec.
+
+Ghi nhận: Sang chốt 31/12 "đồng ý câu đó": hôm nay, có vị trí nhưng chưa biết khoảng cách thì dùng "Chưa biết bạn cách địa điểm này bao xa. Bài có thể ghi “Chưa xác thực vị trí”." Mã đã đúng chữ này. Còn bổ sung phiếu §6.3 và `rd-50-check-in.md` ở travel-spec.
