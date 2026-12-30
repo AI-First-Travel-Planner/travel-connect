@@ -12,6 +12,7 @@ import 'package:travel_connect/core/shared/community/data/mock_community_reposit
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
 import 'package:travel_connect/core/shared/community/presentation/community_widgets.dart';
 import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
+import 'package:travel_connect/core/shared/community/presentation/story_text.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 
 import '../../../support/fake_community_navigator.dart';
@@ -20,6 +21,41 @@ late FakeCommunityNavigator _navigator;
 
 Future<FeedPost> _post(MockCommunityRepository repo, String id) async =>
     (await repo.fetchPost(id) as Ok<FeedPost>).value;
+
+/// Ghi lại lời gọi lưu theo loại bài.
+class _SaveLog extends MockCommunityRepository {
+  _SaveLog() : super(latency: Duration.zero);
+
+  final calls = <(String, String, bool)>[];
+
+  @override
+  Future<Result<bool>> setSaved(String postId, bool saved) {
+    calls.add(('trip', postId, saved));
+    return super.setSaved(postId, saved);
+  }
+
+  @override
+  Future<Result<bool>> setCheckinSaved(String postId, bool saved) async {
+    calls.add(('check-in', postId, saved));
+    return Ok(saved);
+  }
+}
+
+CheckinPost _checkin({String? caption}) => CheckinPost(
+      id: 'x',
+      author: const AuthorRef(accountId: 'u', displayName: 'An Nhiên'),
+      place: const PostPlace(placeId: 'pl', name: 'Bến đò'),
+      publishedAt: DateTime(2026, 12, 1, 8),
+      caption: caption,
+    );
+
+/// Mỗi dòng: có phải mục danh sách, và các đoạn (chữ, kiểu); kiểu gồm `b` đậm, `i` nghiêng.
+List<(bool, List<(String, String)>)> _parsed(String story) => [
+      for (final line in parseStory(story))
+        (line.isBullet, [for (final r in line.runs) (r.text, '${r.bold ? 'b' : ''}${r.italic ? 'i' : ''}')]),
+    ];
+
+String _plain(String story) => parseStory(story).map((l) => l.runs.map((r) => r.text).join()).join('\n');
 
 Future<void> _pump(
   WidgetTester tester,
@@ -294,5 +330,108 @@ void main() {
     await _tap(tester, find.text('Đà Nẵng, Hội An'));
 
     expect(_navigator.calls, ['trip:t1']);
+  });
+
+  group('TASK-188 · lưu theo loại bài', () {
+    for (final (id, kind) in [('p3', 'check-in'), ('t1', 'trip')]) {
+      testWidgets('TC-T188-9: lưu, bỏ lưu bài $kind gọi đúng việc của loại đó', (tester) async {
+        final repo = _SaveLog();
+        await _pump(tester, repo, await _post(repo, id));
+
+        await _tap(tester, find.byIcon(AppIcons.bookmarkSimple));
+        await _tap(tester, find.byIcon(AppIcons.bookmarkSimpleFill));
+
+        expect(repo.calls, [(kind, id, true), (kind, id, false)]);
+      });
+    }
+  });
+
+  group('TASK-188 · lời kể có định dạng', () {
+    test('TC-T188-10: thường, đậm, nghiêng', () {
+      const story = 'Mì **rất đậm vị**, *đi sớm*';
+      expect(_parsed(story), [
+        (false, [('Mì ', ''), ('rất đậm vị', 'b'), (', ', ''), ('đi sớm', 'i')]),
+      ]);
+      expect(_plain(story), 'Mì rất đậm vị, đi sớm');
+    });
+
+    test('TC-T188-11: dòng danh sách', () {
+      expect(_parsed('- Đi sớm\n- Mang nước'), [
+        (true, [('Đi sớm', '')]),
+        (true, [('Mang nước', '')]),
+      ]);
+      expect(_parsed('-5 độ'), [
+        (false, [('-5 độ', '')]),
+      ]);
+    });
+
+    test('TC-T188-12: dấu không đủ cặp thì hiện nguyên chữ', () {
+      for (final text in ['Giá **50k', '2 * 3 = 6', '2 * 3 * 4', '**', '****', '* *', 'a ** b ** c', 'abc**']) {
+        expect(_parsed(text), [
+          (false, [(text, '')]),
+        ], reason: text);
+      }
+    });
+
+    test('đậm và nghiêng lồng nhau', () {
+      for (final (text, runs) in [
+        ('***cả hai***', [('cả hai', 'bi')]),
+        ('**a *b* c**', [('a ', 'b'), ('b', 'bi'), (' c', 'b')]),
+        ('**a *b***', [('a ', 'b'), ('b', 'bi')]),
+        ('*a **b** c*', [('a ', 'i'), ('b', 'bi'), (' c', 'i')]),
+        ('*a **b***', [('a ', 'i'), ('b', 'bi')]),
+        ('***a** b*', [('a', 'bi'), (' b', 'i')]),
+        ('***a* b**', [('a', 'bi'), (' b', 'b')]),
+        ('**a***b*', [('a', 'b'), ('b', 'i')]),
+        ('***a** b', [('*', ''), ('a', 'b'), (' b', '')]),
+      ]) {
+        expect(_parsed(text), [(false, runs)], reason: text);
+      }
+    });
+
+    test('dòng trống giữ nguyên; đậm không kéo sang dòng sau', () {
+      expect(_plain('Một\n\nHai'), 'Một\n\nHai');
+      expect(_plain('**Một\nHai**'), '**Một\nHai**');
+    });
+
+    testWidgets('TC-T188-13, AC-T188-4: thẻ check-in hiện chữ đậm, không hiện dấu sao', (tester) async {
+      await _pump(tester, _repo(), _checkin(caption: 'Mì **ngon**'));
+
+      expect(find.text('Mì ngon'), findsOneWidget);
+      expect(find.textContaining('**'), findsNothing);
+      final bold = <String>[];
+      tester.widget<Text>(find.text('Mì ngon')).textSpan!.visitChildren((span) {
+        if (span is TextSpan && span.style?.fontWeight == FontWeight.w700) bold.add(span.text ?? '');
+        return true;
+      });
+      expect(bold, ['ngon']);
+    });
+
+    testWidgets('danh sách hiện chấm đầu dòng, trình đọc màn hình chỉ đọc chữ', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester, _repo(), _checkin(caption: 'Nên biết:\n- Đi **sớm**\n- Mang nước'));
+
+      expect(find.text('Nên biết:'), findsOneWidget);
+      expect(find.text('Đi sớm'), findsOneWidget);
+      expect(find.text('Mang nước'), findsOneWidget);
+      expect(find.bySemanticsLabel('Đi sớm'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('[•*]')), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('TC-T188-14: lời giới thiệu của chuyến là chữ thường, giữ dấu sao', (tester) async {
+      final post = SharedTripPost(SharedTripSummary(
+        id: 't',
+        author: const AuthorRef(accountId: 'u', displayName: 'An Nhiên'),
+        destinationNames: const ['Huế'],
+        dayCount: 3,
+        activityCount: 5,
+        caption: 'Đi *3 ngày*',
+        publishedAt: DateTime(2026, 12, 1, 8),
+      ));
+      await _pump(tester, _repo(), post);
+
+      expect(find.text('Đi *3 ngày*'), findsOneWidget);
+    });
   });
 }

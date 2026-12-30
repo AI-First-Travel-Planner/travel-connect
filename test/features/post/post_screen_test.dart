@@ -4,13 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
+import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/community/data/mock_community_repository.dart';
 import 'package:travel_connect/core/shared/community/domain/community_models.dart';
+import 'package:travel_connect/core/shared/community/presentation/post_card.dart';
 import 'package:travel_connect/core/shared/community/state/community_interactions.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
+import 'package:travel_connect/core/widgets/state_view.dart';
 import 'package:travel_connect/features/post/presentation/post_screen.dart';
 
 import '../../support/fake_community_navigator.dart';
@@ -47,8 +50,42 @@ class _Repository extends MockCommunityRepository {
   }
 
   @override
-  Future<Result<FeedPost>> fetchPost(String postId) async => stub == null ? super.fetchPost(postId) : Ok(stub!);
+  Future<Result<FeedPost>> fetchPost(String postId) async {
+    await loadGate?.future;
+    return stub == null ? super.fetchPost(postId) : Ok(stub!);
+  }
+
+  Completer<void>? loadGate;
+  final checkinSaves = <(String, bool)>[];
+
+  @override
+  Future<Result<bool>> setCheckinSaved(String postId, bool saved) {
+    checkinSaves.add((postId, saved));
+    return super.setCheckinSaved(postId, saved);
+  }
 }
+
+CheckinPost _checkin({
+  DateTime? publishedAt,
+  DateTime? visitedOn,
+  int? costVnd,
+  String? caption,
+  bool isMine = false,
+  bool isVerified = false,
+  PostVisibility? visibility,
+}) =>
+    CheckinPost(
+      id: 'c1',
+      author: const AuthorRef(accountId: 'u-thu-ha', displayName: 'Thu Hà'),
+      place: const PostPlace(placeId: 'x', name: 'Quán nhỏ'),
+      publishedAt: publishedAt ?? DateTime.utc(2026, 12, 30, 3),
+      visitedOn: visitedOn ?? DateTime(2026, 12, 30),
+      costVnd: costVnd,
+      caption: caption,
+      isMine: isMine,
+      isVerified: isVerified,
+      visibility: visibility,
+    );
 
 void main() {
   late _Repository repo;
@@ -58,7 +95,13 @@ void main() {
     navigator = FakeCommunityNavigator();
   });
 
-  Future<void> open(WidgetTester tester, String postId, {Size size = const Size(390, 844), double textScale = 1}) async {
+  Future<void> open(WidgetTester tester, String postId, {
+    Size size = const Size(390, 844),
+    double textScale = 1,
+    String? notice,
+    FeedPost? card,
+    bool settle = true,
+  }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -75,16 +118,25 @@ void main() {
         ),
         home: Builder(
           builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PostScreen(postId: postId))),
-              child: const Text('mở'),
-            ),
+            body: ListView(children: [
+              TextButton(
+                onPressed: () => Navigator.of(context)
+                    .push(MaterialPageRoute<void>(builder: (_) => PostScreen(postId: postId, notice: notice))),
+                child: const Text('mở'),
+              ),
+              if (card != null) PostCard(post: card),
+            ]),
           ),
         ),
       ),
     ));
     await tester.tap(find.text('mở'));
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+      return;
+    }
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
   }
 
   Finder iconButton(String label) => find.byWidgetPredicate((w) => w is AppIconButton && w.label == label);
@@ -328,5 +380,137 @@ void main() {
     await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -2000));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  group('TASK-188 · thông tin của bài check-in', () {
+    for (final (verified, text, other) in [
+      (true, 'Đã xác thực vị trí', 'Chưa xác thực vị trí'),
+      (false, 'Chưa xác thực vị trí', 'Đã xác thực vị trí'),
+    ]) {
+      testWidgets('TC-T188-15, AC-T188-3: isVerified = $verified', (tester) async {
+        repo.stub = _checkin(isVerified: verified);
+        await open(tester, 'c1');
+        expect(find.text(text), findsOneWidget);
+        expect(find.text(other), findsNothing);
+      });
+    }
+
+    testWidgets('TC-T188-16: ngày đi khác ngày đăng, có chi phí; nằm trên lời kể, dưới hàng nút', (tester) async {
+      repo.stub = _checkin(visitedOn: DateTime(2026, 12, 28), costVnd: 60000, caption: 'Mì **ngon**');
+      await open(tester, 'c1');
+      expect(find.text('Đi ngày 28 thg 12'), findsOneWidget);
+      expect(find.text('Đã chi 60.000 đ'), findsOneWidget);
+      final tops = [
+        for (final f in [
+          action('Thích'),
+          find.text('Chưa xác thực vị trí'),
+          find.text('Đi ngày 28 thg 12'),
+          find.text('Đã chi 60.000 đ'),
+          find.text('Mì ngon'),
+        ])
+          tester.getTopLeft(f).dy,
+      ];
+      expect(tops, [...tops]..sort());
+    });
+
+    testWidgets('TC-T188-17, AC-T188-5: đi đúng ngày đăng theo giờ Việt Nam, không chi phí', (tester) async {
+      // 23:30 ngày 29/12 và 00:30 ngày 30/12 giờ Việt Nam.
+      for (final (at, day) in [(DateTime.utc(2026, 12, 29, 16, 30), 29), (DateTime.utc(2026, 12, 29, 17, 30), 30)]) {
+        repo.stub = _checkin(publishedAt: at, visitedOn: DateTime(2026, 12, day));
+        await tester.pumpWidget(const SizedBox());
+        await open(tester, 'c1');
+        expect(find.textContaining('Đi ngày'), findsNothing);
+        expect(find.textContaining('Đã chi'), findsNothing);
+      }
+    });
+
+    for (final (visibility, text) in [
+      (PostVisibility.public, 'Công khai'),
+      (PostVisibility.followers, 'Bạn bè'),
+      (PostVisibility.private, 'Chỉ mình tôi'),
+    ]) {
+      testWidgets('TC-T188-18: "$text" chỉ hiện ở bài của mình', (tester) async {
+        repo.stub = _checkin(isMine: true, visibility: visibility);
+        await open(tester, 'c1');
+        expect(find.text(text), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox());
+        repo.stub = _checkin(visibility: visibility);
+        await open(tester, 'c1');
+        expect(find.text(text), findsNothing);
+      });
+    }
+
+    testWidgets('TC-T188-19: đang tải, lỗi máy chủ, mất mạng, không còn bài', (tester) async {
+      repo.loadGate = Completer<void>();
+      await open(tester, 'p2', settle: false);
+      expect(find.byWidgetPredicate((w) => w is StateView), findsOneWidget);
+      expect(find.text('Thử lại'), findsNothing);
+      expect(find.text('Mì Quảng Bà Mua'), findsNothing);
+      repo.loadGate!.complete();
+      repo.loadGate = null;
+      await tester.pumpAndSettle();
+      expect(find.text('Mì Quảng Bà Mua'), findsWidgets);
+
+      for (final (failure, text, button) in [
+        (const ServerFailure(), null, 'Thử lại'),
+        (const OfflineFailure(), 'mạng', 'Thử lại'),
+        (
+          const ApiFailure(code: 'COMMUNITY_POST_NOT_FOUND', messageVi: 'Không tìm thấy bài đăng.'),
+          'Không tìm thấy bài đăng.',
+          'Quay lại'
+        ),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        repo.failWith = failure;
+        await open(tester, 'p2');
+        if (text != null) expect(find.textContaining(text), findsWidgets, reason: '$failure');
+        expect(find.text(button), findsOneWidget, reason: '$failure');
+      }
+    });
+
+    testWidgets('TC-T188-20: chữ 130%, rộng 360, đủ mọi dòng thì không tràn', (tester) async {
+      repo.stub = _checkin(
+        visitedOn: DateTime(2026, 12, 28),
+        costVnd: 10000000000,
+        caption: 'Nên biết:\n- ${'Đi **sớm** để khỏi chờ bàn. ' * 6}\n- Mang nước',
+        isMine: true,
+        visibility: PostVisibility.private,
+      );
+      await open(tester, 'c1', size: const Size(360, 640), textScale: 1.3);
+      expect(tester.takeException(), isNull);
+      await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('TC-T188-22, AC-T188-6: lưu ở RD-09 thì thẻ ở RD-60 bật theo, một lời gọi', (tester) async {
+      final post = (await repo.fetchPost('p2') as Ok<FeedPost>).value;
+      await open(tester, 'p2', card: post);
+      await tapVisible(tester, action('Lưu'));
+      await tester.tap(iconButton('Quay lại'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PostScreen), findsNothing);
+      expect(find.byIcon(AppIcons.bookmarkSimpleFill), findsOneWidget);
+      expect(repo.checkinSaves, [('p2', true)]);
+    });
+
+    testWidgets('TC-T188-23, AC-T188-8: câu báo hiện đúng một lần trên RD-09', (tester) async {
+      await open(tester, 'p2', notice: 'Đã đăng check-in');
+      expect(find.descendant(of: find.byType(PostScreen), matching: find.text('Đã đăng check-in')), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.text('Đã đăng check-in'), findsNothing);
+      // Dựng lại màn (đổi trạng thái lưu) không hiện lại câu báo.
+      await tapVisible(tester, action('Lưu'));
+      expect(find.text('Đã đăng check-in'), findsNothing);
+    });
+
+    testWidgets('TC-T188-23: không có câu báo thì không có snackbar', (tester) async {
+      await open(tester, 'p2');
+      expect(find.byType(SnackBar), findsNothing);
+    });
   });
 }
