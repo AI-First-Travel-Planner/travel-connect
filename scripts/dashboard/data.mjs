@@ -13,7 +13,7 @@ export const SCREENS = [
   ["Lên lịch bằng AI","RD-65","Tối ưu lịch trình","F-34","ok","Một phần","Sắp lại điểm dừng xong (TASK-123); Gần hơn, Rẻ hơn chờ B-25"],
   ["Lên lịch bằng AI","RD-28","Trợ lý AI","F-37, 38","part","Có","Hỏi đáp (TASK-121), đề xuất sửa lịch Đồng ý · Giữ nguyên (TASK-122), Hoàn tác (TASK-124) xong; lưu cuộc trò chuyện, ảnh chờ B-24"],
   ["Chuyến đi","RD-11","Chuyến đi của tôi","F-40, 41, 42, 43, 44","part","Có","Danh sách, xoá, màn Quản lý chuyến đi RD-11d (TASK-163) đã nối; F-42–44 chờ phiếu, ảnh"],
-  ["Chuyến đi","RD-57","Chi tiết hoạt động","F-25, 28","part","Một phần","Ghi chú, ngân sách, dự phòng chờ B-13"],
+  ["Chuyến đi","RD-57","Chi tiết hoạt động","F-25, 28","part","Một phần","Ảnh bìa ở thẻ địa điểm xong (TASK-142), staging chưa nạp ảnh (B-36); ghi chú, ngân sách, dự phòng chờ B-13"],
   ["Chuyến đi","RD-58","Di chuyển giữa hai nơi","F-31, 32","part","Một phần","Xem chặng, báo trễ xong (TASK-030); đổi phương tiện, chặng tự nhập chờ B-31"],
   ["Chuyến đi","RD-18","Thêm vào lịch","F-27, 30","part","Một phần","Nhập tay chờ B-20; ghim vị trí TASK-107"],
   ["Chuyến đi","RD-19","Tour","F-36","no","Chưa","Chờ backend domain tour"],
@@ -151,7 +151,6 @@ export const ROUTE_USE = {
 
 /** lane: ready (có phiếu) · write (cần viết phiếu) · build (thiếu màn hoặc package). rt là khoá của ROUTE_USE. */
 export const JOBS = [
-  {"id":"J24","lane":"ready","rank":20,"t":"Ảnh bìa ở thẻ địa điểm RD-57","rd":"RD-57","f":"F-25","task":"TASK-142","tst":"Đã viết phiếu","size":"L","rt":["GET itinerary/trips/{tripId}/itinerary"],"d":"place-api v0.4 coverPhoto trong lịch trình. TASK-138 đã code, ảnh CC có ghi công ở RD-06."},
   {"id":"J5","lane":"write","rank":10,"t":"Tìm theo tên người dùng","rd":"RD-08, 13","f":"F-69","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/profiles/by-username/{username}"],"d":"Hồ sơ, chuyến, theo dõi đã nối ở TASK-111; hai danh sách theo dõi ở TASK-183; còn tra theo username."},
   {"id":"J45","lane":"write","rank":7,"t":"Bài của mình ở Chuyến được chia sẻ: mở lịch trình, chia sẻ, ba chấm","rd":"RD-10","f":"F-64","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/me/shares","GET trip/trips/{tripId}"],"d":"RD-10k lệch page spec (TASK-179 §11 A1): Mở lịch trình đang mở danh sách chuyến, nút chia sẻ mở Gửi cho ai?, chưa có ba chấm. Dùng lại phần tra chuyến theo mã bài của TASK-179."},
   {"id":"J10","lane":"write","rank":13,"t":"Đánh giá địa điểm","rd":"RD-06","f":"F-60","task":"","tst":"Chưa có phiếu","size":"M?","rt":["GET community/places/{placeId}/review-summary","GET community/places/{placeId}/reviews","PUT community/places/{placeId}/reviews/me","DELETE community/places/{placeId}/reviews/me","GET community/places/{placeId}/shared-trips"],"d":"RD-06 đã có màn, chưa có phần đánh giá."},

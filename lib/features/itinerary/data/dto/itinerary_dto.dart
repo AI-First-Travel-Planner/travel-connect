@@ -99,8 +99,34 @@ abstract class PlaceDto with _$PlaceDto {
     VisitDurationDto? visitDuration,
     String? address,
     PlaceCoordinatesDto? coordinates,
+
+    /// URL ký không được ghi ra JSON (TASK-142 FR-T142-1).
+    @JsonKey(fromJson: _coverPhotoOrNull, includeToJson: false) CoverPhotoDto? coverPhoto,
   }) = _PlaceDto;
   factory PlaceDto.fromJson(Map<String, dynamic> json) => _$PlaceDtoFromJson(json);
+}
+
+/// `Photo` (`place-api.md` §3.7), chỉ field thẻ RD-57 dùng; giấy phép và ảnh gốc hiện ở RD-06.
+@freezed
+abstract class CoverPhotoDto with _$CoverPhotoDto {
+  const factory CoverPhotoDto({
+    required String url,
+    required int width,
+    required int height,
+    required String author,
+  }) = _CoverPhotoDto;
+  factory CoverPhotoDto.fromJson(Map<String, dynamic> json) => _$CoverPhotoDtoFromJson(json);
+}
+
+/// Ảnh sai hình dạng chỉ mất ảnh đó, không làm hỏng cả lịch. Nhận `Object?`: khai `Map` thì mã sinh ép kiểu bên ngoài
+/// hàm này và ném lỗi trước khi vào đây.
+CoverPhotoDto? _coverPhotoOrNull(Object? json) {
+  if (json is! Map<String, dynamic>) return null;
+  try {
+    return CoverPhotoDto.fromJson(json);
+  } catch (_) {
+    return null;
+  }
 }
 
 /// `VisitDuration` (`place-api.md` §3.3): `minutes = null`, `status = unknown` là chưa biết thời lượng.
