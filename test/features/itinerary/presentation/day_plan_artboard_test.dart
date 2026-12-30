@@ -16,7 +16,9 @@ import 'package:travel_connect/core/result/failure.dart';
 import 'package:travel_connect/core/result/result.dart';
 import 'package:travel_connect/core/shared/trip_list/data/fake_trip_manage_repository.dart';
 import 'package:travel_connect/core/shared/trip_list/state/trip_list_controller.dart';
+import 'package:travel_connect/features/assistant/domain/assistant.dart';
 import 'package:travel_connect/features/assistant/presentation/assistant_screen.dart';
+import 'package:travel_connect/features/assistant/state/assistant_chat_controller.dart';
 import 'package:travel_connect/features/itinerary/data/itinerary_repository_provider.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary.dart';
 import 'package:travel_connect/features/itinerary/domain/itinerary_repository.dart';
@@ -62,6 +64,21 @@ class _Repo implements ItineraryRepository {
   Future<Result<List<PlaceCandidate>>> searchPlaces(String tripId, {ActivityKind? kind, String? destinationId}) => _edit();
   @override
   Future<Result<ItineraryEdit>> swapBackup(String tripId, String activityId, int version) => _edit();
+}
+
+/// La Cà chưa có tin nào: các ca ở đây chỉ kiểm đường mở RD-28 (TASK-208).
+class _EmptyAssistant implements AssistantRepository {
+  @override
+  Future<Result<AssistantHistory>> fetchHistory(String tripId, {String? before}) async => const Ok(AssistantHistory());
+  @override
+  Future<Result<AssistantReply>> fetchReply(String messageId) => throw UnimplementedError();
+  @override
+  Future<Result<AssistantSendReceipt>> send({
+    String? conversationId,
+    String? tripId,
+    required String text,
+    required String idempotencyKey,
+  }) => throw UnimplementedError();
 }
 
 ItineraryActivity _act(String id, String name, int start, {ActivityKind kind = ActivityKind.attraction, bool pinned = false}) =>
@@ -141,6 +158,7 @@ Itinerary _itinerary() => Itinerary(
 Widget _host(Widget home, {_Repo? repo, AppState? state}) => ProviderScope(
   retry: (_, _) => null,
   overrides: [
+    assistantRepositoryProvider.overrideWithValue(_EmptyAssistant()),
     itineraryRepositoryProvider.overrideWithValue(repo ?? _Repo(() => Ok(_itinerary()))),
     tripManageRepositoryProvider.overrideWith((ref, source) => FakeTripManageRepository(source: source)),
   ],

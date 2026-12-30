@@ -2217,7 +2217,17 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get assistantReviewTrip => 'Xem lại thông tin chuyến';
+
+  @override
+  String get tripPrefilledByLaCa =>
+      'Mình điền sẵn rồi nè. Bạn xem lại rồi bấm tạo nhé!';
+
+  @override
   String get assistantProposalTitle => 'Đề xuất thay đổi';
+
+  @override
+  String get assistantProposalPast => 'Đề xuất trước đó';
 
   @override
   String get assistantProposalApplied => 'Đã đổi lịch trình';

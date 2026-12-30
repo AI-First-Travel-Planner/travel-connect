@@ -1,4 +1,5 @@
 import '../../../core/models/models.dart';
+import '../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 import 'trip_detail.dart';
 import 'trip_draft_mapper.dart';
 import 'trip_input.dart';
@@ -17,6 +18,21 @@ TripDraft draftFromTrip(TripDetail trip) => TripDraft(
   likes: _indices(trip.interests, interestCodes),
   near: _indices([?trip.preferredTransport], nearTransportCodes),
   far: _indices([?trip.intercityTransport], farTransportCodes),
+);
+
+/// Nháp RD-31 của chuyến mới từ thông tin La Cà đã gom (TASK-210). Mã lạ thì bỏ; phương tiện giữa các thành phố chỉ
+/// có nghĩa khi từ 2 nơi (FR-T025-6).
+TripDraft draftFromPlannedTrip(PlannedTrip plan) => TripDraft(
+  destinations: [for (final d in plan.destinations) Destination(id: d.id, name: d.name, province: '')],
+  start: plan.startDate,
+  end: plan.endDate,
+  budget: plan.budgetVnd,
+  goTime: plan.departureTime,
+  backTime: plan.returnTime,
+  people: plan.travelerCount,
+  likes: _indices(plan.interests, interestCodes),
+  near: _indices([?plan.preferredTransport], nearTransportCodes),
+  far: plan.destinations.length < 2 ? {} : _indices([?plan.intercityTransport], farTransportCodes),
 );
 
 Set<int> _indices(List<String> codes, List<String> table) => {

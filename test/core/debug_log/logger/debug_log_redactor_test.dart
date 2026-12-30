@@ -350,6 +350,22 @@ void main() {
       expect(redactor.text('preview: Chào bạn nhé'), 'preview: ***');
     });
   });
+
+  // TASK-208: lời chào của La Cà có tên điểm đến (assistant-api §2.5).
+  group('TC-T208-27 lời chào La Cà', () {
+    test('thân JSON: che lời chào, giữ conversationId và hasMore', () {
+      final out = jsonDecode(redactor.body({
+        'data': {'conversationId': 'c1', 'greeting': 'Chào bạn, chuyến Đà Nẵng nhé', 'hasMore': true},
+      }, isRequest: false)!);
+      expect(out, {
+        'data': {'conversationId': 'c1', 'greeting': '***', 'hasMore': true},
+      });
+    });
+
+    test('chữ tự do: lời chào có dấu phẩy che tới hết dòng', () {
+      expect(redactor.text('greeting: Chào bạn, chuyến Đà Nẵng nhé'), 'greeting: ***');
+    });
+  });
 }
 
 class _Patient {

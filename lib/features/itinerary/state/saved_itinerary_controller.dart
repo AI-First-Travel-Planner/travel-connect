@@ -249,6 +249,9 @@ class ItineraryProposalApplier implements ProposalApplier {
   final _unclear = Set<ChangeProposal>.identity();
 
   @override
+  int? get currentVersion => _controller().current?.version;
+
+  @override
   Future<ProposalApplyResult> apply(ChangeProposal proposal) async {
     final controller = _controller();
     final draft = ItinerarySaveDraft.fromProposal(proposal);

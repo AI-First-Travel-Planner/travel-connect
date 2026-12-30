@@ -1,5 +1,6 @@
 // TASK-120 · TC-13: một đường ghi lịch thật, lần đọc về muộn không đè lịch mới; bản hoàn tác (FR-T120-5).
 // TASK-122 · TC-T122-5 → 8, 19 → 21: áp đề xuất của La Cà qua `ItineraryProposalApplier` (FR-T122-4).
+// TASK-208 · TC-T208-19: `currentVersion` của cổng áp đề xuất.
 // TASK-124 · TC-T124-8 → 14, 21, 23 → 25: Hoàn tác đề xuất (FR-T124-2, FR-T124-4).
 
 import 'dart:async';
@@ -178,6 +179,22 @@ void main() {
   group('ItineraryProposalApplier (TASK-122)', () {
     ItineraryProposalApplier applierOf(ProviderContainer container) =>
         ItineraryProposalApplier(() => container.read(savedItineraryProvider(_trip).notifier));
+
+    test('TC-T208-19: currentVersion là version của lịch; đang tải thì null; vừa lưu xong thì version mới', () async {
+      final server = FakeServerItinerary(serverItinerary());
+      final loading = Completer<Result<Itinerary>>();
+      server.loadReplies.add(() => loading.future);
+      final container = _container(server, null);
+      final applier = applierOf(container);
+      expect(applier.currentVersion, isNull);
+
+      loading.complete(Ok(server.current));
+      await container.read(savedItineraryProvider(_trip).future);
+      expect(applier.currentVersion, 5);
+
+      await container.read(savedItineraryProvider(_trip).notifier).save(_late(server.current));
+      expect(applier.currentVersion, 6);
+    });
 
     test('TC-T122-5: 200 → một lần PUT, state là lịch mới, ProposalApplied ở ngày đổi đầu tiên', () async {
       final server = FakeServerItinerary(serverItinerary());

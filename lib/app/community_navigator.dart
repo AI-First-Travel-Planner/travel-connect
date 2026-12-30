@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/design_system/tokens/app_icons.dart';
 import '../core/l10n/l10n_context.dart';
 import '../core/l10n/strings.dart';
+import '../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../core/shared/community/domain/community_models.dart';
 import '../core/shared/community/domain/community_navigator.dart';
 import '../core/shared/home_prompt/home_prompt_provider.dart';
@@ -28,6 +29,7 @@ import '../features/search/state/search_controller.dart';
 import '../features/share/presentation/my_post_actions.dart';
 import '../features/share/state/trip_share_controller.dart';
 import '../features/shared_trip/presentation/shared_trip_screen.dart';
+import '../features/trip_create/domain/trip_patch_builder.dart';
 import '../features/trip_create/presentation/home_screen.dart';
 import '../features/trip_create/presentation/trip_info_screen.dart';
 import '../features/trips/presentation/trips_screen.dart';
@@ -104,6 +106,10 @@ class AppCommunityNavigator implements CommunityNavigator {
 
   @override
   Future<void> openCreateTrip(BuildContext context) => _push(context, const TripInfoScreen());
+
+  @override
+  Future<void> openPlannedTrip(BuildContext context, PlannedTrip plan) =>
+      _push(context, TripInfoScreen(initialDraft: draftFromPlannedTrip(plan), fromLaCa: true));
 
   @override
   Future<void> openPlace(BuildContext context, {required String placeId, required String name}) =>

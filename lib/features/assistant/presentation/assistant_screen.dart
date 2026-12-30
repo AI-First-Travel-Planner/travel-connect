@@ -11,15 +11,25 @@ import '../../../core/l10n/l10n_context.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../core/result/failure.dart';
 import '../../../core/shared/assistant_proposal/domain/change_proposal.dart';
+import '../../../core/shared/assistant_proposal/domain/planned_trip.dart';
 import '../../../core/shared/community/state/community_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_mascot.dart';
+import '../../../core/widgets/state_view.dart';
 import '../domain/assistant.dart';
 import '../state/assistant_chat_controller.dart';
 import 'assistant_message_view.dart';
 
+/// Còn cách đầu danh sách chừng này thì tải tin cũ hơn (TASK-208 FR-T208-2).
+const double _olderDistance = 400;
+
+/// Chỗ ở đầu danh sách khi còn tin cũ, đủ cho dòng lỗi và "Thử lại".
+const double _topHeight = 96;
+
+const _tripNotFound = 'TRIP_NOT_FOUND';
+
 /// RD-28 Trợ lý La Cà (F-37): hỏi đáp (TASK-121, khung RD-28, 28b, 28d, 28g, 28k) và thẻ đề xuất sửa lịch (TASK-122,
-/// RD-28e, 28f). [tripId] `null` là hỏi chung; có thì cuộc gắn với chuyến đó. Không có tấm "Trợ lý La Cà", danh sách
+/// RD-28e, 28f). [tripId] `null` là hỏi chung; có thì cuộc gắn với chuyến đó và mở lại tin cũ (TASK-208). Không có tấm "Trợ lý La Cà", danh sách
 /// cuộc, gửi ảnh, số lượt (TASK-121 §1 Ngoài phạm vi). Đóng bằng "Xem lịch trình" thì trả ngày có thay đổi đầu tiên.
 class AssistantScreen extends ConsumerStatefulWidget {
   const AssistantScreen({
@@ -51,10 +61,18 @@ class AssistantScreen extends ConsumerStatefulWidget {
 
 class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   final _input = TextEditingController();
-  final _scroll = ScrollController();
 
   /// Câu người dùng vừa gửi: cuộn lên đầu vùng tin để thấy trọn câu trả lời (FR-T121-3).
   final _latestQuestion = GlobalKey();
+
+  /// Lấy sẵn để đóng thanh báo khi rời màn: trong `dispose` không tra `context` được.
+  late ScaffoldMessengerState _messenger;
+
+  /// Thanh báo đang có nút gọi lại màn này ("Hoàn tác", "Thử lại").
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _actionBar;
+
+  /// Thông tin chuyến vừa đủ, chưa tự mở RD-31 vì đang bị che (TASK-210 §6 luật 4).
+  PlannedTrip? _pendingPlan;
 
   bool get _forTrip => widget.tripId != null;
 
@@ -75,10 +93,45 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.of(context);
+    // Đang dựng thì chưa được mở màn khác.
+    if (_isOnTop && _pendingPlan != null) WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingPlan());
+  }
+
+  /// Không có màn hoặc tấm nào nằm trên, và màn này không đang đóng. Đọc lúc cần: màn đang đóng không được dựng lại.
+  bool get _isOnTop => ModalRoute.isCurrentOf(context) ?? true;
+
+  void _openPendingPlan() {
+    final plan = _pendingPlan;
+    if (plan == null || !mounted || !_isOnTop) return;
+    _pendingPlan = null;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _openPlan(plan);
+  }
+
+  void _openPlan(PlannedTrip plan) => ref.read(communityNavigatorProvider).openPlannedTrip(context, plan);
+
+  @override
   void dispose() {
+    if (_actionBar != null) {
+      final messenger = _messenger;
+      // Đóng sau khung hình này: đang gỡ cây widget thì thanh báo chưa đổi trạng thái được.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (messenger.mounted) messenger.clearSnackBars();
+      });
+    }
     _input.dispose();
-    _scroll.dispose();
     super.dispose();
+  }
+
+  void _showActionBar(SnackBar bar) {
+    _messenger.hideCurrentSnackBar();
+    final shown = _actionBar = _messenger.showSnackBar(bar);
+    shown.closed.whenComplete(() {
+      if (identical(_actionBar, shown)) _actionBar = null;
+    });
   }
 
   List<AssistantSuggestion> _suggestions(AppLocalizations l10n) => _forTrip
@@ -94,20 +147,30 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 
   Future<void> _sendInput() async {
     final text = _input.text.trim();
-    if (await _controller.send(text) == AssistantSendOutcome.sent && mounted && _input.text.trim() == text) {
-      _input.clear();
-      widget.onFirstMessageSent?.call();
-    }
+    if (await _controller.send(text) == AssistantSendOutcome.sent) _onSent(text);
   }
 
-  void _sendSuggestion(String text) => _controller.send(text);
+  Future<void> _sendSuggestion(String text) async {
+    if (await _controller.send(text) == AssistantSendOutcome.sent) _onSent(null);
+  }
 
-  Future<void> _retrySend() async {
-    final text = _controller.retryText;
-    if (await _controller.retrySend() == AssistantSendOutcome.sent && mounted && _input.text.trim() == text) {
+  /// Câu vừa gửi được: xoá ô nhập nếu câu lấy từ đó, cuộn câu lên đầu vùng tin (FR-T121-3). Tin nạp từ lịch sử không
+  /// cuộn (TASK-208 §6 quy tắc 9).
+  void _onSent(String? input) {
+    if (!mounted) return;
+    if (input != null && _input.text.trim() == input) {
       _input.clear();
       widget.onFirstMessageSent?.call();
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollToQuestion(_latestQuestion);
+    });
+  }
+
+  Future<void> _retrySend() async {
+    if (!mounted) return;
+    final text = _controller.retryText;
+    if (await _controller.retrySend() == AssistantSendOutcome.sent && text != null) _onSent(text);
   }
 
   void _openPlace(AssistantPlaceSuggestion place) =>
@@ -139,24 +202,23 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final until = handle.undoUntil;
     final left = until?.difference(ref.read(proposalClockProvider)());
     if (left == null || left <= Duration.zero) return _snack(text);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          duration: left,
-          // Mặc định Flutter giữ snackbar có nút tới khi chạm; Hoàn tác phải tự tắt khi hết hạn.
-          persist: false,
-          action: SnackBarAction(
-            label: context.l10n.assistantProposalUndo,
-            onPressed: () => _undo(proposal, handle, applier),
-          ),
+    _showActionBar(
+      SnackBar(
+        content: Text(text),
+        duration: left,
+        // Mặc định Flutter giữ snackbar có nút tới khi chạm; Hoàn tác phải tự tắt khi hết hạn.
+        persist: false,
+        action: SnackBarAction(
+          label: context.l10n.assistantProposalUndo,
+          onPressed: () => _undo(proposal, handle, applier),
         ),
-      );
+      ),
+    );
   }
 
   /// "Hoàn tác": snackbar đã đóng khi bấm; trong lúc chờ không hiện gì thêm (FR-T124-5).
   Future<void> _undo(ChangeProposal proposal, AppliedProposalHandle handle, ProposalApplier applier) async {
+    if (!mounted) return;
     final result = await _controller.undoProposal(proposal, handle, applier);
     if (result == null || !mounted) return;
     final l10n = context.l10n;
@@ -196,24 +258,66 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     // Hết lượt hiện ở chỗ ô nhập, không bằng thanh báo.
     if (notice != null && !identical(notice, previous?.notice) && next.lockedUntil == null) {
       final l10n = context.l10n;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(_message(notice.failure, l10n)),
-            action: notice.retryable ? SnackBarAction(label: l10n.stateRetry, onPressed: _retrySend) : null,
-          ),
+      final text = _message(notice.failure, l10n);
+      if (notice.retryable) {
+        _showActionBar(
+          SnackBar(content: Text(text), action: SnackBarAction(label: l10n.stateRetry, onPressed: _retrySend)),
         );
+      } else {
+        _snack(text);
+      }
     }
-    final asked = next.entries.whereType<AssistantUserEntry>().length;
-    if (asked > (previous?.entries.whereType<AssistantUserEntry>().length ?? 0)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final target = _latestQuestion.currentContext;
-        if (target != null && target.mounted) {
-          Scrollable.ensureVisible(target, duration: AppMotion.base, curve: AppMotion.easeStandard);
-        }
-      });
+    // Câu vừa về đã đủ thông tin chuyến: mở RD-31, một lần cho câu đó (TASK-210 FR-T210-2).
+    if ((previous?.isWaiting ?? false) && !next.isWaiting) {
+      if (next.entries.lastOrNull case AssistantAnswerEntry(plannedTrip: final plan?)) {
+        _pendingPlan = plan;
+        _openPendingPlan();
+      }
     }
+  }
+
+  Widget _body(AssistantChatState state, AppLocalizations l10n) {
+    final failure = state.historyFailure;
+    if (state.phase == AssistantHistoryPhase.loading) return const StateView.loading(skeleton: _ChatSkeleton());
+    if (state.phase == AssistantHistoryPhase.failed) {
+      // Chuyến không còn thì nói đúng câu của máy chủ (TASK-208 §7).
+      return failure is ApiFailure && failure.code == _tripNotFound && failure.displayMessage != null
+          ? StateView.empty(
+              message: failure.displayMessage,
+              actionLabel: l10n.stateRetry,
+              onAction: _controller.retryHistory,
+            )
+          : StateView.failure(failure!, onRetry: _controller.retryHistory);
+    }
+    final suggestions = _suggestions(l10n);
+    if (state.entries.isEmpty && !state.hasMore) {
+      return _NewConversation(
+        forTrip: _forTrip,
+        title: _forTrip
+            ? l10n.assistantTripGreeting(widget.destinationName ?? l10n.notDetermined)
+            : l10n.assistantGreeting,
+        greeting: state.greeting,
+        suggestions: suggestions,
+        onTap: state.canSend ? _sendSuggestion : null,
+      );
+    }
+    final applier = widget.applier;
+    return _Messages(
+      latestQuestion: _latestQuestion,
+      state: state,
+      forTrip: _forTrip,
+      suggestions: suggestions,
+      currentVersion: applier?.currentVersion,
+      onOlder: _controller.loadOlder,
+      onRetryOlder: () => _controller.loadOlder(retry: true),
+      onSuggestion: _sendSuggestion,
+      onRetry: _controller.retryReply,
+      onOpenPlace: _openPlace,
+      onApply: applier == null ? null : _apply,
+      onKeep: applier == null ? null : _keep,
+      onViewItinerary: applier == null ? null : _viewItinerary,
+      onReviewTrip: _openPlan,
+    );
   }
 
   @override
@@ -222,37 +326,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final provider = assistantChatControllerProvider(widget.tripId);
     ref.listen(provider, _onState);
     final state = ref.watch(provider);
-    final suggestions = _suggestions(l10n);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
             _TopBar(title: l10n.assistantName),
-            Expanded(
-              child: state.entries.isEmpty
-                  ? _NewConversation(
-                      forTrip: _forTrip,
-                      title: _forTrip
-                          ? l10n.assistantTripGreeting(widget.destinationName ?? l10n.notDetermined)
-                          : l10n.assistantGreeting,
-                      suggestions: suggestions,
-                      onTap: state.canSend ? _sendSuggestion : null,
-                    )
-                  : _Messages(
-                      scroll: _scroll,
-                      latestQuestion: _latestQuestion,
-                      state: state,
-                      forTrip: _forTrip,
-                      suggestions: suggestions,
-                      onSuggestion: _sendSuggestion,
-                      onRetry: _controller.retryReply,
-                      onOpenPlace: _openPlace,
-                      onApply: widget.applier == null ? null : _apply,
-                      onKeep: widget.applier == null ? null : _keep,
-                      onViewItinerary: widget.applier == null ? null : _viewItinerary,
-                    ),
-            ),
+            Expanded(child: _body(state, l10n)),
             if (state.lockedUntil != null)
               _QuotaPanel(message: _message(state.notice?.failure ?? const ServerFailure(), l10n))
             else
@@ -310,10 +390,19 @@ class _TopBar extends StatelessWidget {
 }
 
 class _NewConversation extends StatelessWidget {
-  const _NewConversation({required this.forTrip, required this.title, required this.suggestions, required this.onTap});
+  const _NewConversation({
+    required this.forTrip,
+    required this.title,
+    required this.greeting,
+    required this.suggestions,
+    required this.onTap,
+  });
 
   final bool forTrip;
   final String title;
+
+  /// Lời chào của máy chủ, ngay dưới tiêu đề; `null` thì không hiện.
+  final String? greeting;
   final List<AssistantSuggestion> suggestions;
   final void Function(String text)? onTap;
 
@@ -333,6 +422,14 @@ class _NewConversation extends StatelessWidget {
           textAlign: TextAlign.center,
           style: AppTypography.headlineSm.copyWith(color: AppColors.textPrimary),
         ),
+        if (greeting case final greeting?) ...[
+          const SizedBox(height: AppSpace.s2),
+          Text(
+            greeting,
+            textAlign: TextAlign.center,
+            style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+          ),
+        ],
         const SizedBox(height: AppSpace.s5),
         for (final s in suggestions)
           Padding(
@@ -347,63 +444,245 @@ class _NewConversation extends StatelessWidget {
   }
 }
 
-class _Messages extends StatelessWidget {
+/// Khung xương lúc đọc tin cũ lần đầu.
+class _ChatSkeleton extends StatelessWidget {
+  const _ChatSkeleton();
+
+  static const _bubbles = [(true, 180.0), (false, 260.0), (true, 140.0), (false, 220.0)];
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: context.l10n.stateLoading,
+    container: true,
+    liveRegion: true,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSize.layoutGutter, vertical: AppSpace.s3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (mine, width) in _bubbles)
+            Align(
+              alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: width,
+                height: AppSize.touchMin,
+                margin: const EdgeInsets.only(bottom: AppSpace.s3),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceVariant,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Cuộn câu hỏi mới nhất lên đầu vùng tin.
+void _scrollToQuestion(GlobalKey question) {
+  final target = question.currentContext;
+  if (target != null && target.mounted) {
+    Scrollable.ensureVisible(target, duration: AppMotion.base, curve: AppMotion.easeStandard);
+  }
+}
+
+/// Bộ cuộn của vùng tin: mở ra ở cuối; phần đầu đổi chiều cao thì giữ nguyên khoảng cách tới cuối, nên tin đang thấy
+/// đứng yên. Chỉnh ngay trong lúc dàn trang, không có khung hình nào nhảy.
+class _ChatScrollController extends ScrollController {
+  _ChatScrollController() : super(keepScrollOffset: false);
+
+  /// Khoảng cách tới cuối phải giữ ở lần dàn trang này; `null` là để yên.
+  double? _toEnd = 0;
+
+  void holdDistanceToEnd() {
+    if (hasClients && position.hasContentDimensions) _toEnd = position.maxScrollExtent - position.pixels;
+  }
+
+  void release() => _toEnd = null;
+
+  /// Đang chạy hoạt ảnh cuộn tới một chỗ đã tính từ trước.
+  bool get isDriven => hasClients && (position as _ChatScrollPosition).isDriven;
+
+  @override
+  ScrollPosition createScrollPosition(ScrollPhysics physics, ScrollContext context, ScrollPosition? oldPosition) =>
+      _ChatScrollPosition(this, physics: physics, context: context, oldPosition: oldPosition);
+}
+
+class _ChatScrollPosition extends ScrollPositionWithSingleContext {
+  _ChatScrollPosition(this._controller, {required super.physics, required super.context, super.oldPosition})
+    : super(keepScrollOffset: false);
+
+  final _ChatScrollController _controller;
+
+  bool get isDriven => activity is DrivenScrollActivity;
+
+  @override
+  bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
+    if (_controller._toEnd case final toEnd?) {
+      correctPixels((maxScrollExtent - toEnd).clamp(minScrollExtent, maxScrollExtent));
+    }
+    return super.applyContentDimensions(minScrollExtent, maxScrollExtent);
+  }
+}
+
+class _Messages extends StatefulWidget {
   const _Messages({
-    required this.scroll,
     required this.latestQuestion,
     required this.state,
     required this.forTrip,
     required this.suggestions,
+    required this.currentVersion,
+    required this.onOlder,
+    required this.onRetryOlder,
     required this.onSuggestion,
     required this.onRetry,
     required this.onOpenPlace,
     required this.onApply,
     required this.onKeep,
     required this.onViewItinerary,
+    required this.onReviewTrip,
   });
 
-  final ScrollController scroll;
   final GlobalKey latestQuestion;
   final AssistantChatState state;
   final bool forTrip;
   final List<AssistantSuggestion> suggestions;
+  final int? currentVersion;
+
+  /// Tải tin cũ hơn; gọi thừa thì controller bỏ qua.
+  final VoidCallback onOlder;
+  final VoidCallback onRetryOlder;
   final void Function(String text) onSuggestion;
   final VoidCallback onRetry;
   final void Function(AssistantPlaceSuggestion place) onOpenPlace;
   final void Function(ChangeProposal proposal)? onApply;
   final void Function(ChangeProposal proposal)? onKeep;
   final void Function(DateTime? firstChangedDate)? onViewItinerary;
+  final void Function(PlannedTrip plan) onReviewTrip;
+
+  @override
+  State<_Messages> createState() => _MessagesState();
+}
+
+class _MessagesState extends State<_Messages> {
+  final _scroll = _ChatScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_loadNearTop);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout());
+  }
+
+  @override
+  void didUpdateWidget(_Messages old) {
+    super.didUpdateWidget(old);
+    final (before, now) = (old.state, widget.state);
+    final topChanged =
+        !identical(before.entries.firstOrNull, now.entries.firstOrNull) ||
+        before.hasMore != now.hasMore ||
+        before.greeting != now.greeting ||
+        before.olderFailure != now.olderFailure;
+    if (topChanged) _scroll.holdDistanceToEnd();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout(topChanged: topChanged));
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _afterLayout({bool topChanged = false}) {
+    if (!mounted) return;
+    _scroll.release();
+    // Đang cuộn tới câu vừa gửi mà phía trên đổi chiều cao: đích cũ đã lệch, cuộn lại tới đúng câu đó.
+    if (topChanged && _scroll.isDriven) _scrollToQuestion(widget.latestQuestion);
+    _loadNearTop();
+  }
+
+  /// Gần đầu, kể cả khi tin chưa lấp đầy vùng tin, thì tải tiếp.
+  void _loadNearTop() {
+    if (!_scroll.hasClients || !_scroll.position.hasContentDimensions) return;
+    if (_scroll.position.pixels < _olderDistance) widget.onOlder();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final entries = state.entries;
+    final entries = widget.state.entries;
     final lastQuestion = entries.lastIndexWhere((e) => e is AssistantUserEntry);
+    // Nút mở lại chỉ ở câu lên lịch mới nhất: La Cà đang gom lại thì thông tin cũ không còn đúng (TASK-210 §4).
+    final lastPlanning = entries.lastIndexWhere((e) => e is AssistantAnswerEntry && e.isPlanningTrip);
+    final plan = lastPlanning < 0 ? null : (entries[lastPlanning] as AssistantAnswerEntry).plannedTrip;
     return SingleChildScrollView(
-      controller: scroll,
+      key: const ValueKey('assistant-messages'),
+      controller: _scroll,
       padding: const EdgeInsets.fromLTRB(AppSize.layoutGutter, AppSpace.s3, AppSize.layoutGutter, AppSpace.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          ?_top(context),
           for (final (i, entry) in entries.indexed)
             Padding(
-              key: i == lastQuestion ? latestQuestion : null,
+              key: i == lastQuestion ? widget.latestQuestion : null,
               padding: const EdgeInsets.only(bottom: AppSpace.s3),
               child: AssistantMessageView(
                 entry: entry,
                 isLast: i == entries.length - 1,
-                enabled: state.canSend,
-                forTrip: forTrip,
-                suggestions: suggestions,
-                onSuggestion: onSuggestion,
-                onRetry: onRetry,
-                onOpenPlace: onOpenPlace,
-                onApply: onApply,
-                onKeep: onKeep,
-                onViewItinerary: onViewItinerary,
+                enabled: widget.state.canSend,
+                forTrip: widget.forTrip,
+                suggestions: widget.suggestions,
+                onSuggestion: widget.onSuggestion,
+                onRetry: widget.onRetry,
+                onOpenPlace: widget.onOpenPlace,
+                onApply: widget.onApply,
+                onKeep: widget.onKeep,
+                onViewItinerary: widget.onViewItinerary,
+                currentVersion: widget.currentVersion,
+                onReviewTrip: i == lastPlanning && plan != null ? () => widget.onReviewTrip(plan) : null,
               ),
             ),
         ],
       ),
+    );
+  }
+
+  /// Đầu danh sách: đang tải tin cũ, tải hỏng, hoặc lời chào khi đã hết tin cũ.
+  Widget? _top(BuildContext context) {
+    final l10n = context.l10n;
+    final state = widget.state;
+    if (!state.hasMore) {
+      final greeting = state.greeting;
+      return greeting == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: AppSpace.s3),
+              child: AssistantGreetingBubble(text: greeting),
+            );
+    }
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _topHeight),
+      child: state.olderFailure == null
+          ? (state.isLoadingOlder ? const Center(child: CircularProgressIndicator()) : null)
+          : Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.chatOlderFailed,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                  ),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(AppSize.touchMin, AppSize.touchMin)),
+                  onPressed: widget.onRetryOlder,
+                  child: Text(l10n.stateRetry),
+                ),
+              ],
+            ),
     );
   }
 }

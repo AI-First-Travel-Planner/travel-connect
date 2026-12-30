@@ -3766,11 +3766,29 @@ abstract class AppLocalizations {
   /// **'{name}. {reason}'**
   String assistantPlaceSemantics(String name, String reason);
 
+  /// RD-28 · Nút dưới câu trả lời đã đủ thông tin, mở lại RD-31 điền sẵn (TASK-210).
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lại thông tin chuyến'**
+  String get assistantReviewTrip;
+
+  /// RD-31 · Bong bóng La Cà khi mở từ chat (TASK-210, CR-024).
+  ///
+  /// In vi, this message translates to:
+  /// **'Mình điền sẵn rồi nè. Bạn xem lại rồi bấm tạo nhé!'**
+  String get tripPrefilledByLaCa;
+
   /// RD-28e · Tiêu đề thẻ đề xuất (TASK-122).
   ///
   /// In vi, this message translates to:
   /// **'Đề xuất thay đổi'**
   String get assistantProposalTitle;
+
+  /// RD-28 · Tiêu đề thẻ đề xuất cũ đã hết hạn hoặc lịch đã đổi (TASK-208).
+  ///
+  /// In vi, this message translates to:
+  /// **'Đề xuất trước đó'**
+  String get assistantProposalPast;
 
   /// RD-28f · Tiêu đề thẻ sau Đồng ý, cũng là snackbar.
   ///
