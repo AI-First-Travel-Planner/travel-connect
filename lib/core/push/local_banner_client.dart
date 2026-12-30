@@ -46,7 +46,13 @@ class AndroidLocalBannerClient implements LocalBannerClient {
   @override
   Future<void> show({required String title, String? notificationId}) async {
     // Dòng của app mang mã khác nên không tự thay dòng FCM của cùng thông báo.
-    if (notificationId != null) await _plugin.cancel(id: _fcmId, tag: notificationId);
+    if (notificationId != null) {
+      try {
+        await _plugin.cancel(id: _fcmId, tag: notificationId);
+      } catch (_) {
+        // Không gỡ được thì chỉ thừa một dòng, vẫn phải hiện.
+      }
+    }
     await _plugin.show(
       id: _idFor(notificationId),
       title: title,

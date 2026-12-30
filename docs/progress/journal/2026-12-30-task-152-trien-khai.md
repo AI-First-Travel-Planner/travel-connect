@@ -6,4 +6,4 @@
 - Khác chữ của phiếu, FR-T152-3: kênh để mức quan trọng cao, không phải mặc định. Mức mặc định không trượt xuống đầu màn hình, trái CR-017 mục 1. FCM dùng chung kênh nên thông báo lúc app ở nền cũng trượt xuống. Sửa phiếu ở nhánh spec `app/spec/task-152-muc-thong-bao`.
 - Thêm `flutter_local_notifications` 22.3.3, desugaring ở Gradle, quyền `VIBRATE`. Biểu tượng thông báo dựng lại từ lớp một màu của biểu tượng app.
 - Review lần 1: REQUEST CHANGES. Lỗi nặng: mọi thông báo chung mã `0` (đúng chữ phiếu) nên bấm dòng cũ lại đánh dấu đã đọc dòng mới. Sửa phiếu rồi sửa mã: mỗi thông báo một mã, gỡ dòng FCM cùng `tag` trước khi hiện. Kèm: màn chờ đã hết giờ hoặc lỗi thì vẫn hiện thông báo; đọc lần mở app lỗi thì vẫn tạo kênh; thêm test chặn method channel của package.
-- Chấp nhận: FCM gửi lặp lúc app ở nền, sau khi app đã tự hiện, có thể ra hai dòng.
+- Ghi nhận: Sang chốt 30/12/2026 "Chấp nhận": máy chủ gửi lặp cùng thông báo, lần đầu lúc app đang mở, lần sau lúc app ở nền, có thể ra hai dòng (phiếu §11 Q5, lệch contract §3.6 "máy thay dòng cũ").
