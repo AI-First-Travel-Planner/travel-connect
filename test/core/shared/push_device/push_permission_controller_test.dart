@@ -113,6 +113,20 @@ void main() {
     expect(await _permission.shouldAskOnEnable(), isFalse);
   });
 
+  test('đọc cờ lỗi thoáng qua: lần sau đọc được thì theo cờ thật', () async {
+    await _open(FakePushClient(status: PushAuthorization.denied));
+    _store.failing = true;
+    expect(await _permission.shouldAskOnEnable(), isFalse);
+    _store.failing = false;
+    expect(await _permission.shouldAskOnEnable(), isTrue);
+  });
+
+  test('Firebase chưa sẵn: xin quyền ra không cho phép, không lỗi', () async {
+    await _open(FakePushClient(status: null));
+    expect(await _permission.request(), isFalse);
+    expect(_granted, isFalse);
+  });
+
   test('không ghi được cờ: trong phiên này vẫn không tự hỏi lần hai', () async {
     final client = FakePushClient(status: PushAuthorization.denied);
     await _open(client);

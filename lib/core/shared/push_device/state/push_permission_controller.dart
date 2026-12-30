@@ -12,8 +12,11 @@ final pushPermissionControllerProvider = NotifierProvider.autoDispose<PushPermis
 );
 
 class PushPermissionController extends Notifier<bool?> {
-  /// App đã từng mở hộp xin quyền trên máy này.
+  /// Cờ "đã từng xin" của lần đọc gần nhất.
   var _asked = false;
+
+  /// Đã xin trong lúc controller này sống: chắc chắn hơn cờ, vì ghi cờ có thể lỗi.
+  var _requested = false;
   var _asking = false;
 
   PushRegistrationController get _registration => ref.read(pushRegistrationControllerProvider.notifier);
@@ -45,21 +48,21 @@ class PushPermissionController extends Notifier<bool?> {
       // Không đọc được quyền thì coi là chưa được phép.
     }
     if (!ref.mounted) return;
-    _asked = _asked || asked;
+    _asked = asked;
     state = allowed;
   }
 
   /// Bật một công tắc có cần hỏi quyền không: chưa có quyền và app chưa từng xin (AC-TK-12.2).
   Future<bool> shouldAskOnEnable() async {
     await refresh();
-    return ref.mounted && state == false && !_asked;
+    return ref.mounted && state == false && !_asked && !_requested;
   }
 
   /// Mở hộp xin quyền rồi trả "được phép hay không"; `null` khi hộp của lần trước còn mở.
   Future<bool?> request() async {
     if (_asking) return null;
     _asking = true;
-    _asked = true;
+    _requested = true;
     try {
       final allowed = await _registration.requestPermission();
       if (ref.mounted) state = allowed;

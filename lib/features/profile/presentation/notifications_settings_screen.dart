@@ -54,7 +54,7 @@ class _NotificationsSettingsScreenState extends ConsumerState<NotificationsSetti
 
   Future<void> _set(NotificationKind kind, bool on) async {
     _showUnsaved = null;
-    _messenger.currentState?.hideCurrentSnackBar();
+    _messenger.currentState?.clearSnackBars();
     final saving = ref.read(notificationSettingsControllerProvider.notifier).setKind(kind, on: on);
     if (on) unawaited(_askOnFirstEnable());
     final failure = await saving;

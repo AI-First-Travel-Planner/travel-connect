@@ -11,3 +11,13 @@
 - `flutter test` cho `test/core/shared/push_device`, `test/features/{profile,notifications}`, `test/app/sign_out_test.dart` và các bộ cũ ở TC-T155-13: 531 đạt, không sửa giá trị mong đợi.
 - `flutter analyze` sạch. Build APK `dev` debug và `check-android.sh devDebug` đạt.
 - Chưa làm: TC-T155-14 (máy thật Android 13+). Coverage chưa đo.
+
+## Review lần 1: APPROVE
+
+- Phạm vi `b5b02ea3..c5239775`, đủ 8 AC, 5 điểm mức thấp, đã sửa hết.
+- Hai điểm hành vi có ca test đỏ trước: câu lỗi cũ trồi lên khi đổi công tắc khác đúng lúc nó đang hiện lại; đọc cờ lỗi một lần thì cả lượt mở Cài đặt không hỏi quyền nữa.
+- Thêm test hai biên ở phiếu §6 (trở lại app thì khối đổi theo; Firebase chưa sẵn mà bấm bật).
+- `task-collision.sh "Hoàn thiện" TASK-155`: phiếu chưa có mã còn đụng là 152, 174 (`strings.dart`), 174 (`settings_screen.dart`).
+- Để ý khi thử máy thật: TASK-153 có thể gửi hai `PUT` giống nhau khi hộp quyền vừa đóng (suy luận, chưa đo).
+- Gỡ J41 trên dashboard (TASK-176 đã vào `main`).
+- Sau khi sửa: các bộ test ở trên, trừ tầng data và state của `profile`, 436 đạt; dashboard `--check` mã 0.

@@ -70,7 +70,7 @@ class PushRegistrationController extends Notifier<bool?> {
     return allowed;
   }
 
-  /// Chỉ gọi khi người dùng bấm bật thông báo (AC-KP-77.1).
+  /// Chỉ gọi khi người dùng bấm bật thông báo, hoặc bật một công tắc lúc chưa từng xin (AC-KP-77.1, AC-TK-12.2).
   Future<bool> requestPermission() async {
     _asking = true;
     try {

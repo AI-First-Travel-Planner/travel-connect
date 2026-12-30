@@ -508,6 +508,36 @@ void main() {
     );
   }
 
+  testWidgets('câu lỗi đang hiện lại mà đổi công tắc khác: câu cũ không trồi lên', (tester) async {
+    final repo = FakeNotificationSettingsRepository()..updateFailure = const ServerFailure();
+    final push = _GatedClient(askGate: Completer());
+    await _pump(tester, repo, push: push);
+    await _tapSwitch(tester, _follow);
+    await tester.pumpAndSettle();
+    expect(find.text(_vi.stateRetry), findsOneWidget);
+
+    push.askGate!.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    repo.updateFailure = null;
+    await _tapSwitch(tester, _trip);
+    await tester.pumpAndSettle();
+    expect(repo.updates.last, (NotificationKind.tripChanges, false));
+    expect(find.text(_vi.stateRetry), findsNothing);
+  });
+
+  testWidgets('trở lại app sau khi đổi quyền ở Cài đặt Android: khối đổi theo', (tester) async {
+    final push = FakePushClient(status: PushAuthorization.denied);
+    await _pump(tester, FakeNotificationSettingsRepository(), push: push);
+    expect(find.text(L10n.settingsPushOffTitle), findsOneWidget);
+    push.status = PushAuthorization.authorized;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text(L10n.settingsPushOffTitle), findsNothing);
+    expect(push.requestCalls, 0);
+  });
+
   testWidgets('TC-T155-15a · đang đọc quyền: lưu ngay, đọc xong mới hỏi đúng một lần', (tester) async {
     final repo = FakeNotificationSettingsRepository();
     final push = _GatedClient(readGate: Completer());
