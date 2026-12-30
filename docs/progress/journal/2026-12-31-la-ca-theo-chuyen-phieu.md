@@ -12,7 +12,8 @@ Ghi nhận: Sang chốt ba điểm khi viết phiếu cho phần 2 của CR-024 
 - `/task-review` độc lập: lượt một NEEDS-FIX, lượt hai PASS cho cả hai phiếu.
 - Lỗi có sẵn tìm ra khi soát, sửa ở TASK-208: thanh "Hoàn tác" sống qua lúc rời RD-28, bấm vào thì gọi màn đã đóng.
 - Từ RD-03, "Xem lịch trình" mở ngày mặc định của RD-63 (TASK-209 §11 A5), vì nhảy đúng ngày thì vượt trần 24 file.
-- Chưa có phiếu app: `tripDraft`, mở màn tạo chuyến điền sẵn (CR-024 phần 1, CASC-E-057).
-- Cần Sang quyết: sửa AC-LT-37.7 của PRD theo máy chủ (tin giữ tới khi xoá chuyến, chưa xoá riêng từng cuộc); thêm tin với La Cà vào chính sách quyền riêng tư trước khi nộp Google Play.
+- `tripDraft`, mở màn tạo chuyến điền sẵn (CR-024 phần 1, CASC-E-057) làm ở TASK-210, phiếu riêng.
+- Ghi nhận: Sang chốt "thêm bốn điểm đó rồi soát lại": tự tải tin cũ khi tin chưa đầy màn, thêm ngày đi vào tên dòng, che lời chào trong log gỡ lỗi, ghi chỗ trùng tệp với TASK-210.
+- Cần Sang quyết: sửa AC-LT-37.7 của PRD theo máy chủ (tin giữ tới khi xoá chuyến, chưa xoá riêng từng cuộc); thêm tin với La Cà vào chính sách quyền riêng tư và Data safety trước khi nộp Google Play (B-45).
 - Ghim `specs/` sau khi PR travel-spec merge, vì `build.mjs --check` cần phiếu có trong `specs/`.
 - Theo rule 13, ghi luôn TASK-199, 200, 201 (CR-026) và route `POST realtime/tickets` lên dashboard; chưa đụng B-27, cần kiểm lại phần đẩy tin và WebSocket trên staging.
