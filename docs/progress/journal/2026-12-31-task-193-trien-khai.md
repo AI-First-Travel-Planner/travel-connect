@@ -7,3 +7,5 @@
 - Quyết định nhỏ: chỉ gửi field đã đổi kèm `version`; gặp 409 sau một lần lưu không có trả lời thì chỉ coi là đã lưu khi cả bài trên máy chủ trùng nội dung đang hiện; đổi người xem gặp 409 mà bài đang ở đúng mức vừa chọn thì cũng là đã lưu. Đồng ý "Bỏ" ở màn ảnh là bỏ cả lần sửa.
 - Giới hạn: ảnh máy chủ không trả URL thì app không thấy, nên đổi ảnh của bài đó sẽ bỏ luôn ảnh này (mapper TASK-188, ngoài §12).
 - Kiểm: ghi ở PR. Chưa chạy: ca staging cần token (TC-T193-18), SP-57 trên máy thật, coverage.
+- Sau review: thông báo lưu, lỗi của đổi người xem hiện ở màn đang xem dù RD-09 đã đóng (đổi `_visibleMessenger` thành hàm dùng chung ở `community_widgets.dart`, ngoài §12); bớt ảnh thì chấm chỉ trang vẫn sáng; RD-09 đọc lại khi bài đổi lúc còn tải lần đầu; tải lại xong thì bỏ hộp hỏi còn treo.
+- Còn lại: vừa đổi mức xem mà bảng tin chưa đọc lại xong thì mở menu lần nữa vẫn dùng bản cũ, máy chủ sẽ báo bài đã đổi; không ghi đè.

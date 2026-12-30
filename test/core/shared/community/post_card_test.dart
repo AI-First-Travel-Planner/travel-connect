@@ -224,6 +224,25 @@ void main() {
     expect(_navigator.calls, isEmpty);
   });
 
+  testWidgets('TASK-193: bài bớt ảnh khi đang xem ảnh cuối thì chấm của ảnh cuối còn lại sáng', (tester) async {
+    CheckinPost withPhotos(int count) => CheckinPost(
+      id: 'x',
+      author: _mine.author,
+      place: _mine.place,
+      publishedAt: _mine.publishedAt,
+      photos: List.filled(count, const CommunityPhoto.asset('hue')),
+    );
+    final repo = _repo();
+    await _pump(tester, repo, withPhotos(3));
+    for (var i = 0; i < 2; i++) {
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+    }
+    expect(find.byKey(const ValueKey('postCardDot-2-on')), findsOneWidget);
+    await _pump(tester, repo, withPhotos(2));
+    expect(find.byKey(const ValueKey('postCardDot-1-on')), findsOneWidget);
+  });
+
   group('TASK-179 · menu trên bài của mình', () {
     const edit = 'Sửa bài đăng';
     const audience = 'Ai xem được';

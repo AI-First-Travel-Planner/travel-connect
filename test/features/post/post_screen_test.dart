@@ -81,6 +81,7 @@ CheckinPost _checkin({
   bool isMine = false,
   bool isVerified = false,
   PostVisibility? visibility,
+  int photoCount = 0,
 }) =>
     CheckinPost(
       id: 'c1',
@@ -93,6 +94,7 @@ CheckinPost _checkin({
       isMine: isMine,
       isVerified: isVerified,
       visibility: visibility,
+      photos: List.filled(photoCount, const CommunityPhoto.asset('hue')),
     );
 
 void main() {
@@ -492,6 +494,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bản mới'), findsOneWidget);
     expect(repo.fetches, 2);
+  });
+
+  testWidgets('TASK-193: bài đổi khi RD-09 còn tải lần đầu thì đọc lại', (tester) async {
+    repo.stub = _checkin(isMine: true, caption: 'Bản cũ');
+    final gate = repo.loadGate = Completer<void>();
+    await open(tester, 'c1', settle: false);
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(sharedPostRevisionProvider.notifier)
+        .bump();
+    await tester.pump();
+    expect(repo.fetches, 2);
+    gate.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('TASK-193: bài bớt ảnh khi đang xem ảnh cuối thì vẫn có một chấm sáng', (tester) async {
+    repo.stub = _checkin(isMine: true, photoCount: 3);
+    await open(tester, 'c1');
+    for (var i = 0; i < 2; i++) {
+      await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
+      await tester.pumpAndSettle();
+    }
+    Iterable<double> dots() => tester
+        .widgetList<Container>(find.descendant(of: find.byType(PostScreen), matching: find.byType(Container)))
+        .map((c) => c.decoration)
+        .whereType<BoxDecoration>()
+        .where((d) => d.shape == BoxShape.circle && d.color != null && d.color!.withValues(alpha: 1) == const Color(0xFFFFFFFF))
+        .map((d) => d.color!.a);
+    expect(dots(), [0.5, 0.5, 1]);
+    repo.stub = _checkin(isMine: true, photoCount: 2);
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(sharedPostRevisionProvider.notifier)
+        .bump();
+    await tester.pumpAndSettle();
+    expect(dots(), [0.5, 1]);
   });
 
   group('TASK-188 · thông tin của bài check-in', () {

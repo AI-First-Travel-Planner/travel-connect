@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:travel_connect/app/community_navigator.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/design_system/tokens/app_icons.dart';
 import 'package:travel_connect/core/media/image_sanitizer.dart';
@@ -24,6 +25,8 @@ import 'package:travel_connect/features/checkin/presentation/checkin_form_screen
 import 'package:travel_connect/features/checkin/presentation/checkin_photos_screen.dart';
 import 'package:travel_connect/features/checkin/presentation/my_checkin_actions.dart';
 import 'package:travel_connect/features/checkin/state/checkin_places_controller.dart';
+import 'package:travel_connect/features/post/presentation/post_screen.dart';
+import 'package:travel_connect/features/share/state/trip_share_controller.dart';
 
 import '../../support/fake_checkin_repository.dart';
 import '../../support/fake_community_navigator.dart';
@@ -52,10 +55,12 @@ class _Feed extends MockCommunityRepository {
   /// Bài đang có trên máy chủ.
   Result<FeedPost> latest = const Err(ServerFailure());
   var reads = 0;
+  Completer<void>? gate;
 
   @override
   Future<Result<FeedPost>> fetchPost(String postId) async {
     reads++;
+    await gate?.future;
     return latest;
   }
 }
@@ -109,7 +114,8 @@ class _Rig {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     container = ProviderContainer(
       overrides: [
-        ...communityOverrides(feed, FakeCommunityNavigator()),
+        ...communityOverrides(feed, const AppCommunityNavigator()),
+        shareLevelsEnabledProvider.overrideWithValue(canPostPublicly),
         imageSourceClientProvider.overrideWithValue(source),
         photoLibraryProvider.overrideWithValue(FakePhotoLibrary()),
         imageSanitizerProvider.overrideWithValue(FakeImageSanitizer(SanitizedImage(_pixel))),
@@ -144,6 +150,10 @@ class _Rig {
                   TextButton(
                     onPressed: () async => isDeleted = await deleteMyCheckin(context, mine),
                     child: const Text('xoá'),
+                  ),
+                  TextButton(
+                    onPressed: () => const AppCommunityNavigator().openCheckin(context, mine.id),
+                    child: const Text('xem bài'),
                   ),
                 ],
               ),
@@ -301,7 +311,7 @@ void main() {
       await _tap(tester, _button(_save));
       await _tap(tester, find.text(_reload));
       await _tap(tester, find.text('Bỏ'));
-      expect(find.text('Chưa làm được. Bạn thử lại nhé.'), findsOneWidget);
+      expect(find.text('Đã có lỗi xảy ra. Vui lòng thử lại.'), findsOneWidget);
       expect(_text(tester), 'Rất ngon');
 
       rig.feed.latest = const Err(_gone);
@@ -310,6 +320,27 @@ void main() {
       await _tap(tester, find.text('Bỏ'));
       expect(_form, findsNothing);
       expect(find.text(_goneText), findsOneWidget);
+    });
+
+    testWidgets('bấm quay lại lúc đang tải lại: bản mới về thì bỏ hộp thoại, màn sửa vẫn đóng được', (tester) async {
+      final rig = _Rig()..repo.editReplies.add(const Err(_conflict));
+      rig.feed.latest = Ok(_posted(version: 5, story: 'Bản mới'));
+      final gate = rig.feed.gate = Completer<void>();
+      await rig.openEditor(tester);
+      await _type(tester, 'Rất ngon');
+      await _tap(tester, _button(_save));
+      await _tap(tester, find.text(_reload));
+      await _tapWhileSending(tester, find.text('Bỏ'));
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(_discard), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text(_discard), findsNothing);
+      expect(_text(tester), 'Bản mới');
+      await _tap(tester, _close);
+      expect(_form, findsNothing);
     });
 
     testWidgets('chưa đổi gì thì đóng ngay; đã đổi thì hỏi "Bỏ các thay đổi?"', (tester) async {
@@ -470,6 +501,66 @@ void main() {
       await choose(tester, rig, 'Chỉ mình tôi');
       expect(find.text(_goneText), findsOneWidget);
       expect(rig.reloads, 1);
+    });
+  });
+
+  group('từ RD-09, đường đi thật', () {
+    Future<void> choose(WidgetTester tester, String item) async {
+      await _tap(tester, find.byWidgetPredicate((w) => w is AppIconButton && w.label == 'Tuỳ chọn'));
+      await _tap(tester, find.text(item));
+    }
+
+    for (final (name, reply, text) in [
+      ('mất mạng', const Err<void>(OfflineFailure()), null),
+      ('đổi ở nơi khác', const Err<void>(_conflict), _conflictText),
+      ('lưu được', const Ok<void>(null), _saved),
+    ]) {
+      testWidgets('đổi người xem rồi quay lại ngay, $name: vẫn báo ở màn trước', (tester) async {
+        final rig = _Rig()..repo.editReplies.add(reply);
+        rig.feed.latest = Ok(_posted());
+        final gate = rig.repo.editGate = Completer<void>();
+        await rig.open(tester);
+        await _tap(tester, find.text('xem bài'));
+        await choose(tester, 'Ai xem được');
+        await _tap(tester, find.text('Chỉ mình tôi').last);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(PostScreen), findsNothing);
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(find.byType(SnackBar), findsOneWidget);
+        if (text != null) expect(find.text(text), findsOneWidget);
+      });
+    }
+
+    testWidgets('đổi người xem ở màn dưới rồi mở RD-09: báo ở RD-09', (tester) async {
+      final rig = _Rig()..feed.latest = Ok(_posted());
+      final gate = rig.repo.editGate = Completer<void>();
+      await rig.open(tester);
+      await _tap(tester, find.text('người xem'));
+      await _tap(tester, find.text('Chỉ mình tôi'));
+      await _tap(tester, find.text('xem bài'));
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byType(PostScreen), matching: find.text(_saved)), findsOneWidget);
+    });
+
+    testWidgets('sửa rồi xoá bài', (tester) async {
+      final rig = _Rig()..feed.latest = Ok(_posted());
+      await rig.open(tester);
+      await _tap(tester, find.text('xem bài'));
+      await choose(tester, 'Sửa bài');
+      await _type(tester, 'Rất ngon');
+      rig.feed.latest = Ok(_posted(version: 4, story: 'Rất ngon'));
+      await _tap(tester, _button(_save));
+      expect(find.text(_saved), findsOneWidget);
+      expect(find.text('Rất ngon'), findsOneWidget);
+
+      await choose(tester, _delete);
+      await _tap(tester, _button(_delete));
+      expect(rig.repo.deleted, ['c1']);
+      expect(find.byType(PostScreen), findsNothing);
+      expect(find.text('Đã xoá bài'), findsOneWidget);
     });
   });
 

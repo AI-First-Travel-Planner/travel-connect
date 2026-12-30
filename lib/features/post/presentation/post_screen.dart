@@ -96,8 +96,8 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     final isGone = switch (value.error) { ApiFailure(code: 'COMMUNITY_POST_NOT_FOUND') => true, _ => false };
     final post = switch (value.value) { final CheckinPost p when !isGone => p, _ => null };
     ref.listen(sharedPostRevisionProvider, (_, _) {
-      // Đang xoá thì màn sắp đóng, không đọc lại bài vừa mất.
-      if ((post?.isMine ?? false) && _managing != PostOption.delete) ref.invalidate(provider);
+      // Đang tải lần đầu thì bản sắp về có thể đã cũ. Đang xoá thì màn sắp đóng, không đọc lại bài vừa mất.
+      if ((post?.isMine ?? value.isLoading) && _managing != PostOption.delete) ref.invalidate(provider);
     });
     // Messenger riêng: snackbar của màn này đi theo màn, không sót lại màn trước.
     return ScaffoldMessenger(
@@ -381,6 +381,13 @@ class _Photos extends StatefulWidget {
 
 class _PhotosState extends State<_Photos> {
   int _page = 0;
+
+  /// Bài vừa sửa có thể bớt ảnh.
+  @override
+  void didUpdateWidget(_Photos oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _page = math.min(_page, widget.photos.length - 1);
+  }
 
   @override
   Widget build(BuildContext context) => Semantics(

@@ -113,7 +113,7 @@ class FakeCommunityNavigator implements CommunityNavigator {
 }
 
 /// Gắn dữ liệu mẫu và đường đi giả cho test màn cộng đồng; truyền [repo] có `latency: Duration.zero`.
-List<Override> communityOverrides(MockCommunityRepository repo, FakeCommunityNavigator navigator) => [
+List<Override> communityOverrides(MockCommunityRepository repo, CommunityNavigator navigator) => [
       feedRepositoryProvider.overrideWithValue(repo),
       peopleRepositoryProvider.overrideWithValue(repo),
       commentRepositoryProvider.overrideWithValue(repo),

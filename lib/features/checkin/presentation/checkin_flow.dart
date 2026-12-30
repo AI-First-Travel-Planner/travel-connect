@@ -207,6 +207,8 @@ class _CheckinEditFlowState extends ConsumerState<CheckinEditFlow> {
     setState(() => _isReloading = true);
     final latest = await ref.read(feedRepositoryProvider).fetchPost(widget.post.id);
     if (!mounted) return;
+    // Bấm quay lại lúc đang chờ thì còn hộp thoại hỏi bỏ nội dung cũ, nay đã thay.
+    if (latest is Ok<FeedPost>) _navigator.popUntil((route) => route == _route);
     final before = _story;
     setState(() {
       _isReloading = false;
@@ -220,7 +222,10 @@ class _CheckinEditFlowState extends ConsumerState<CheckinEditFlow> {
         ref.read(sharedPostRevisionProvider.notifier).bump();
         _finish(Err(failure));
       case Err(:final failure):
-        showCommunitySnack(context, communityFailureText(context, failure));
+        showCommunitySnack(
+          context,
+          failure is OfflineFailure ? l10n.checkinEditOffline : failure.displayMessage ?? l10n.stateErrorMessage,
+        );
     }
   }
 

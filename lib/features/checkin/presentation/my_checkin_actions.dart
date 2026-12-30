@@ -18,15 +18,15 @@ import 'checkin_form_screen.dart';
 
 /// Mở màn sửa bài check-in của mình, xong thì báo ở màn đang gọi (RD-50p, TASK-193).
 Future<void> editMyCheckin(BuildContext context, CheckinPost post, {required bool canPostPublicly}) async {
-  final messenger = ScaffoldMessenger.of(context);
+  final root = rootMessengerOf(context);
   final result = await Navigator.of(context).push(
     MaterialPageRoute<Result<void>>(builder: (_) => CheckinEditFlow(post: post, canPostPublicly: canPostPublicly)),
   );
   switch (result) {
     case Ok():
-      _showSaved(messenger);
+      _showSaved(root);
     case Err(:final failure):
-      _showFailure(messenger, failure);
+      _showFailure(root, failure);
     case null:
       break;
   }
@@ -34,7 +34,7 @@ Future<void> editMyCheckin(BuildContext context, CheckinPost post, {required boo
 
 /// Chọn mức khác thì lưu ngay.
 Future<void> changeMyCheckinAudience(BuildContext context, CheckinPost post, {required bool canPostPublicly}) async {
-  final messenger = ScaffoldMessenger.of(context);
+  final root = rootMessengerOf(context);
   final container = ProviderScope.containerOf(context, listen: false);
   final current = post.visibility ?? PostVisibility.private;
   final chosen = await showCheckinAudienceSheet(
@@ -61,41 +61,40 @@ Future<void> changeMyCheckinAudience(BuildContext context, CheckinPost post, {re
   switch (result) {
     case Ok():
       posts.bump();
-      _showSaved(messenger);
+      _showSaved(root);
     case Err(failure: final ApiFailure failure) when failure.code == 'COMMUNITY_POST_VERSION_CONFLICT':
-      _showFailure(messenger, failure, onReload: posts.bump);
+      _showFailure(root, failure, onReload: posts.bump);
     case Err(:final failure):
       if (failure case ApiFailure(code: 'COMMUNITY_POST_NOT_FOUND')) posts.bump();
-      _showFailure(messenger, failure);
+      _showFailure(root, failure);
   }
 }
 
 /// Hỏi lại rồi xoá. `true` khi bài đã xoá; nơi gọi báo "Đã xoá bài".
 Future<bool> deleteMyCheckin(BuildContext context, CheckinPost post) async {
-  final messenger = ScaffoldMessenger.of(context);
+  final root = rootMessengerOf(context);
   final result = await showDialog<Result<void>>(
     context: context,
     builder: (_) => _DeleteDialog(postId: post.id),
   );
-  if (result case Err(:final failure)) _showFailure(messenger, failure);
+  if (result case Err(:final failure)) _showFailure(root, failure);
   return result is Ok<void>;
 }
 
-void _showSaved(ScaffoldMessengerState messenger) {
-  if (!messenger.mounted) return;
-  messenger
-    ..removeCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(messenger.context.l10n.checkinEditSaved)));
-}
+void _showSaved(ScaffoldMessengerState root) => _show(root, (context) => context.l10n.checkinEditSaved);
 
-void _showFailure(ScaffoldMessengerState messenger, Failure failure, {VoidCallback? onReload}) {
-  if (!messenger.mounted) return;
-  final context = messenger.context;
-  messenger
+void _showFailure(ScaffoldMessengerState root, Failure failure, {VoidCallback? onReload}) =>
+    _show(root, (context) => communityFailureText(context, failure), onReload: onReload);
+
+/// Báo ở màn đang xem: trong lúc chờ máy chủ, màn gọi có thể đã đóng hoặc bị che. [root] lấy từ [rootMessengerOf].
+void _show(ScaffoldMessengerState root, String Function(BuildContext context) text, {VoidCallback? onReload}) {
+  if (!root.mounted) return;
+  final context = root.context;
+  visibleMessengerOf(root)
     ..removeCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(communityFailureText(context, failure)),
+        content: Text(text(context)),
         persist: false,
         action: onReload == null ? null : SnackBarAction(label: context.l10n.checkinReload, onPressed: onReload),
       ),
