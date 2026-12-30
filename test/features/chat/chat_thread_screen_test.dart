@@ -307,6 +307,43 @@ void main() {
     expect(_top(tester, 'Mới hai'), lessThan(_top(tester, 'Chào')));
   });
 
+  testWidgets('TC-T136-22: đọc gần cuối thì tin mới cũng không đẩy chỗ đọc', (tester) async {
+    final timers = ManualTimers();
+    final repo = FakeThreadRepository(messages: messages(1, 30));
+    await pumpThread(tester, repo, timers: timers);
+    await _readOlder(tester, by: 120);
+    final anchor = _anchor(tester);
+    final top = _top(tester, anchor);
+    repo.put(message(31, text: 'Mới một'));
+    timers.tick();
+    await tester.pumpAndSettle();
+    expect(_top(tester, anchor), top);
+  });
+
+  testWidgets('TC-T136-22: tải lại cả trang khi còn tin chưa gửi được: tin đó vẫn dưới cùng, không tự tải dồn tin cũ',
+      (tester) async {
+    final timers = ManualTimers();
+    final repo = FakeThreadRepository(messages: messages(101, 130))..onSend = (_, _) => _fail(const OfflineFailure());
+    await pumpThread(tester, repo, timers: timers);
+    await _type(tester, 'Chào');
+    await tester.tap(_send);
+    await tester.pumpAndSettle();
+    await _readOlder(tester, by: 400);
+
+    messages(131, 330).forEach(repo.put);
+    repo.onMessages =
+        (before, since) => since != null ? _fail(syncTooOld) : Future.value(Ok(repo.page(before: before)));
+    timers.tick();
+    await tester.pumpAndSettle();
+    expect(repo.logOf('load'), hasLength(2));
+    expect(repo.logOf('before').length, lessThanOrEqualTo(1));
+    expect(find.text(_anchor(tester)).hitTestable(), findsOneWidget);
+
+    await _readOlder(tester, by: -3000);
+    expect(find.text('Chưa gửi được').hitTestable(), findsOneWidget);
+    expect(_top(tester, 'Tin 330'), lessThan(_top(tester, 'Chào')));
+  });
+
   testWidgets('AC-T136-6: tấm khác phủ lên thì ngừng hỏi, đóng ra thì hỏi ngay; app ra nền cũng vậy', (tester) async {
     final timers = ManualTimers();
     final repo = FakeThreadRepository(messages: messages(1, 3));
