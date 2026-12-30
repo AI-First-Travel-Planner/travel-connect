@@ -169,6 +169,10 @@ Future<void> _back(WidgetTester tester) async {
 Future<bool> _signOut(WidgetTester tester) =>
     LaunchScope.maybeOf(tester.element(find.byType(Navigator).first))!.signOut!();
 
+/// Mã các chuyến đang mở ở RD-10.
+List<String> _openTrips(WidgetTester tester) =>
+    tester.widgetList<SharedTripScreen>(_tripScreens).map((screen) => screen.sharedTripId).toList();
+
 void _expectLogin() {
   expect(find.byType(HomeScreen, skipOffstage: false), findsNothing);
   expect(find.text(L10n.authLogin), findsWidgets);
@@ -191,7 +195,7 @@ void main() {
     await _open(tester);
     await _tapLink(tester, 'tok-1');
     expect(_linkScreens, findsOneWidget);
-    expect(_tripScreens, findsOneWidget);
+    expect(_openTrips(tester), ['c0001']);
 
     await _tapLink(tester, 'tok-1');
     expect(_linkScreens, findsOneWidget);
@@ -199,6 +203,7 @@ void main() {
 
     await _tapLink(tester, 'tok-2');
     expect(_linkScreens, findsNWidgets(2));
+    expect(_openTrips(tester), unorderedEquals(['c0001', 'c0002']));
     expect(_server.calls, ['tok-1', 'tok-2']);
 
     // Về màn của `tok-1` rồi bấm lại nó: vẫn là màn trên cùng nên không mở thêm.
@@ -440,6 +445,26 @@ void main() {
     expect(find.text(_l.stateRetry), findsOneWidget);
     expect(_server.calls, ['tok-1']);
     verifyNever(() => _repo.fetchAccount(forceRefresh: true));
+  });
+
+  testWidgets('TC-T195-23: xoá tài khoản vừa gặp lỗi, by-link và lượt đọc lại báo hết phiên: giữ phiên, hiện Lỗi',
+      (tester) async {
+    await _open(tester);
+    _onRefresh(() async => const Err(_expired));
+    final scope = LaunchScope.maybeOf(tester.element(find.byType(Navigator).first))!;
+    await scope.guardSessionEnd!(() async => const Err(ServerFailure()));
+    await _beat(tester);
+
+    _server.fails(_expired);
+    await _tapLink(tester, 'tok-1');
+    expect(find.text(_l.stateErrorMessage), findsOneWidget);
+    expect(_server.calls, ['tok-1']);
+    verifyNever(() => _repo.closeLocalSession());
+
+    _server.works();
+    await tester.tap(find.text(_l.stateRetry));
+    await _beat(tester);
+    expect(_openTrips(tester), ['c0001']);
   });
 
   testWidgets('§6 mục 4: by-link báo hết phiên khi phiên đang đóng dở thì chờ đóng xong, giữ link', (tester) async {
