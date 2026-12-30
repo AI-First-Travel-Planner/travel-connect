@@ -336,6 +336,8 @@ class _AuthScreenState extends State<AuthScreen> {
   /// Số đã đúng mã từ lần trước thì mở RD-71j làm thẳng bước tạo, không gửi mã nữa.
   Future<void> _registerPhoneLive(AuthRepository repository, String name, String phone, String password) async {
     if (!mounted || _busy) return;
+    // "Thử lại" của lần trước mà còn trên RD-71j thì bấm vào sẽ mở thêm một RD-71j nữa.
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     // Kiểm lại form: người dùng có thể đã sửa số hoặc bỏ tích đồng ý trước khi bấm "Thử lại".
     void retry() {
       if (mounted && !_busy) _submitSignup();

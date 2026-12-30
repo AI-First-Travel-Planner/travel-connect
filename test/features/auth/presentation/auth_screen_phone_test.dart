@@ -261,6 +261,26 @@ void main() {
       _neverSent();
     });
 
+    testWidgets('mất mạng rồi bấm lại nút chính: "Thử lại" cũ không còn trên RD-71j', (tester) async {
+      final sent = PhoneCodeTicket(
+        phoneNumber: _phone,
+        resendIn: const Duration(seconds: 60),
+        codeSent: true,
+        autoVerified: Completer<void>().future,
+      );
+      final results = <Result<PhoneCodeTicket>>[const Err(OfflineFailure()), Ok(sent)];
+      when(() => _repository.sendPhoneCode(any())).thenAnswer((_) async => results.removeAt(0));
+      await _open(tester, AuthPage.signup);
+      await _fill(tester);
+      await _tap(tester, _create);
+      expect(find.text(L10n.retry), findsOneWidget);
+
+      await _tap(tester, _create);
+      await _settle(tester);
+      expect(find.byType(PhoneCodeScreen), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
     testWidgets('lỗi của số và lỗi chờ hiện dưới ô, lỗi khác hiện dưới nút', (tester) async {
       final errors = [
         const ApiFailure(code: 'AUTH_PHONE_INVALID_NUMBER', messageVi: 'Số điện thoại không đúng định dạng.'),

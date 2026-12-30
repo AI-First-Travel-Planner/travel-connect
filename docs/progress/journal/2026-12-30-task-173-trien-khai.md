@@ -5,6 +5,6 @@
 - Ngoài §12: thêm `widgets/auth_form_page.dart`, chuyển nguyên khung form và nút chính từ `auth_screen.dart` ra để RD-71j dùng chung, không chép lại.
 - `onAccount` dùng chung cho email và số `+84…`; app tự phân biệt bằng `readAccountInput`.
 - Sau commit test đỏ có sửa cách dựng của hai file test (đồng hồ giả, chờ màn trượt), không đổi giá trị kỳ vọng.
-- Sửa sau review: hai lần gửi chồng nhau tới cùng số dùng chung một SMS; khoá ô đồng ý khi đang gửi; "Thử lại" của đường số kiểm lại form hiện tại; nút bị khoá hiện màu vô hiệu; sửa hai ca test không bắt được lỗi, thêm ca cho các nhánh chưa có test.
-- Kiểm: 471 ca của phần đổi xanh; `test/staging/auth_staging_test.dart` 4 ca xanh với staging thật; `flutter analyze` sạch; build dev debug và `check-android.sh devDebug` đạt.
+- Sửa sau review: hai lần gửi chồng nhau tới cùng số dùng chung một SMS; khoá ô đồng ý khi đang gửi; "Thử lại" của đường số kiểm lại form hiện tại; nút bị khoá hiện màu vô hiệu; sửa hai ca test không bắt được lỗi, thêm ca cho các nhánh chưa có test; ẩn "Thử lại" cũ trước khi mở RD-71j.
+- Kiểm: 472 ca của phần đổi xanh; `test/staging/auth_staging_test.dart` 4 ca xanh với staging thật; `flutter analyze` sạch; build dev debug và `check-android.sh devDebug` đạt.
 - Chưa kiểm: gửi SMS và tạo tài khoản thật (SP-38, chờ B-38), kể cả ca Firebase không trả lời gì sau trang reCAPTCHA. Không đưa lên production khi chưa có TASK-174.
