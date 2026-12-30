@@ -9,7 +9,9 @@ import '../../../security/secure_key_value_store.dart';
 import '../domain/push_device.dart';
 
 const _deviceIdKey = 'push.deviceId';
-const _askedKey = 'push.permissionAsked';
+
+/// App đã từng mở hộp xin quyền; [PushPermissionController] cũng đọc cờ này (TASK-155).
+const pushPermissionAskedKey = 'push.permissionAsked';
 
 /// Đăng xuất chờ việc gỡ máy tối đa chừng này (TASK-153 NFR).
 const _leaveLimit = Duration(seconds: 5);
@@ -68,12 +70,12 @@ class PushRegistrationController extends Notifier<bool?> {
     return allowed;
   }
 
-  /// Chỉ gọi khi người dùng bấm bật thông báo (AC-KP-77.1).
+  /// Chỉ gọi khi người dùng bấm bật thông báo, hoặc bật một công tắc lúc chưa từng xin (AC-KP-77.1, AC-TK-12.2).
   Future<bool> requestPermission() async {
     _asking = true;
     try {
       try {
-        await _store.write(_askedKey, 'true');
+        await _store.write(pushPermissionAskedKey, 'true');
       } catch (_) {
         // Không ghi được cờ thì lần sau gửi `unknown` thay cho `denied`; vẫn hỏi quyền.
       }
@@ -191,7 +193,7 @@ class PushRegistrationController extends Notifier<bool?> {
     if (authorization == null) return null;
     var asked = false;
     try {
-      asked = await _store.read(_askedKey) == 'true';
+      asked = await _store.read(pushPermissionAskedKey) == 'true';
     } catch (_) {
       // Đọc lỗi thì coi như chưa từng xin.
     }
