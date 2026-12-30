@@ -511,6 +511,20 @@ void main() {
         });
       }
 
+      test('BUG-043 · mất kết nối rồi đọc lại được tài khoản: lần xoá đó chưa thành, 401 sau đó là lỗi', () async {
+        final adapter = _RecordingAdapter((options, call) => switch (call) {
+              0 => _dropped(options, DioExceptionType.connectionError),
+              1 => _json({'success': true, 'data': _accountJson()}),
+              _ => _unauthenticated('AUTH_SESSION_REVOKED'),
+            });
+        final repository = repo(adapter);
+        await repository.deleteAccount();
+        expect(await repository.fetchAccount(), isA<Ok<AuthAccount>>());
+
+        expect(await repository.deleteAccount(), isA<Err<DateTime?>>());
+        verifyNever(() => identity.signOut());
+      });
+
       test('BUG-043 · lần xoá chưa rõ kết quả của phiên trước không tính cho phiên sau', () async {
         final adapter = _RecordingAdapter(
           (options, call) =>
