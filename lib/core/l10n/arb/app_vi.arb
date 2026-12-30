@@ -1848,5 +1848,13 @@
   "recapSaveDenied": "Chưa có quyền lưu video vào Thư viện ảnh.",
   "@recapSaveDenied": {"description": "Câu khi bị từ chối quyền, chỉ Android 8, 9 · TASK-044."},
   "recapMapCredit": "© Vietmap · © OpenStreetMap contributors",
-  "@recapMapCredit": {"description": "Dòng ghi công trong khung video (ADR-E05 S8) · TASK-044."}
+  "@recapMapCredit": {"description": "Dòng ghi công trong khung video (ADR-E05 S8) · TASK-044."},
+  "placeSharedTripsCount": "Có trong {count} lịch trình",
+  "@placeSharedTripsCount": {"description": "RD-06 · Dòng mở tấm Lịch trình công khai, ở đầu trang (TASK-185).", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "placeSharedTripsTitle": "Lịch trình công khai",
+  "@placeSharedTripsTitle": {"description": "RD-06l · Tiêu đề tấm (TASK-185)."},
+  "placeSharedTripsHint": "Chỉ hiện các lịch trình được chia sẻ công khai.",
+  "@placeSharedTripsHint": {"description": "RD-06l · Câu dưới tiêu đề (TASK-185)."},
+  "placeSharedTripsMine": "Chuyến của bạn",
+  "@placeSharedTripsMine": {"description": "RD-06l · Dòng phụ của chuyến do mình đăng (TASK-185)."}
 }
