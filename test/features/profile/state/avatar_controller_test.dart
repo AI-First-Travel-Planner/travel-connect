@@ -285,6 +285,74 @@ void main() {
     });
   });
 
+  group('TASK-177 · quyền máy ảnh', () {
+    Future<_Rig> denied() async {
+      final rig = _Rig(avatar: _avatarA);
+      await rig.ready();
+      rig.source
+        ..outcome = const ImagePickDenied()
+        ..cameraGranted = false;
+      await rig.avatar.pick(ImageOrigin.camera);
+      return rig;
+    }
+
+    test('TC-T177-4: bị từ chối thì ảnh cũ còn, nút Mở Cài đặt, chọn ảnh khác được ngay', () async {
+      final rig = await denied();
+      expect((rig.failed.problem, rig.failed.fix), (AvatarProblem.cameraDenied, AvatarFix.openSettings));
+      expect(rig.shown!.mediaId, 'A');
+      expect(rig.profiles.avatarCalls, isEmpty);
+      expect(rig.avatar.isBusy, isFalse);
+
+      rig.source.outcome = const ImagePicked('/cache/anh.jpg');
+      await rig.pick();
+      expect(rig.shown!.mediaId, 'B');
+    });
+
+    test('AC-T177-7: đọc lại quyền, chưa có thì giữ câu, có rồi thì bỏ câu và không mở máy ảnh', () async {
+      final rig = await denied();
+      await rig.avatar.recheckCamera();
+      expect(rig.failed.problem, AvatarProblem.cameraDenied);
+
+      rig.source.cameraGranted = true;
+      await rig.avatar.recheckCamera();
+      expect(rig.state, isA<AvatarIdle>());
+      expect(rig.source.origins, [ImageOrigin.camera]);
+    });
+
+    test('đọc lại quyền xong khi đã sang việc ảnh khác thì không xoá kết quả của việc đó', () async {
+      final rig = await denied();
+      final gate = rig.source.permissionGate = Completer<void>();
+      rig.source.cameraGranted = true;
+      final recheck = rig.avatar.recheckCamera();
+      rig.source.outcome = const ImagePickFailed();
+      await rig.pick();
+      gate.complete();
+      await recheck;
+      expect(rig.failed.problem, AvatarProblem.pickerFailed);
+    });
+
+    test('đóng trang trong lúc đọc lại quyền thì không lỗi', () async {
+      final rig = await denied();
+      final gate = rig.source.permissionGate = Completer<void>();
+      rig.source.cameraGranted = true;
+      final recheck = rig.avatar.recheckCamera();
+      rig.closePage();
+      await pumpEventQueue();
+      gate.complete();
+      await expectLater(recheck, completes);
+    });
+
+    test('đang có câu lỗi khác thì không đọc quyền', () async {
+      final rig = _Rig(avatar: _avatarA);
+      await rig.ready();
+      rig.source.outcome = const ImagePickFailed();
+      await rig.pick();
+      await rig.avatar.recheckCamera();
+      expect(rig.source.permissionReads, 0);
+      expect(rig.failed.problem, AvatarProblem.pickerFailed);
+    });
+  });
+
   group('TC-T169-7 · câu và nút theo §7', () {
     const other = AvatarFix.pickOther;
     const again = AvatarFix.retry;

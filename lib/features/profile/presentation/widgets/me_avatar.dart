@@ -8,6 +8,7 @@ import '../../../../core/design_system/tokens/app_typography.dart';
 import '../../../../core/l10n/gen/app_localizations.dart';
 import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/l10n/strings.dart';
+import '../../../../core/location/location_service.dart';
 import '../../state/avatar_controller.dart';
 
 /// Ảnh đại diện của mình (`.av36`): ảnh trên máy chủ hoặc hình mặc định, kèm nút máy ảnh nhỏ ở góc dưới.
@@ -115,14 +116,39 @@ VoidCallback? avatarTap(WidgetRef ref, AvatarState state, VoidCallback onOpen) =
 
 /// Dòng dưới ảnh: đang tải, hoặc câu lỗi kèm nút. Trong tấm Sửa hồ sơ ([inSheet]) thì thêm câu "Ảnh đổi ngay…" và kết quả
 /// kèm Hoàn tác, vì tấm che mất snackbar (TASK-169 §4).
-class AvatarStatusLine extends ConsumerWidget {
+class AvatarStatusLine extends ConsumerStatefulWidget {
   const AvatarStatusLine({super.key, required this.onPickOther, this.inSheet = false});
 
   final VoidCallback onPickOther;
   final bool inSheet;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AvatarStatusLine> createState() => _AvatarStatusLineState();
+}
+
+class _AvatarStatusLineState extends ConsumerState<AvatarStatusLine> {
+  late final AppLifecycleListener _lifecycle;
+
+  bool get inSheet => widget.inSheet;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _recheckCamera);
+    // Trang cuộn xa thì dòng này bị gỡ và không nghe được lúc app trở lại, nên dựng lại cũng đọc.
+    _recheckCamera();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _recheckCamera() => ref.read(avatarControllerProvider.notifier).recheckCamera();
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final controller = ref.read(avatarControllerProvider.notifier);
     return switch (ref.watch(avatarControllerProvider)) {
@@ -132,7 +158,9 @@ class AvatarStatusLine extends ConsumerWidget {
         isError: true,
         action: switch (fix) {
           AvatarFix.retry => (l10n.stateRetry, controller.retry),
-          AvatarFix.pickOther => (l10n.avatarPickOther, onPickOther),
+          AvatarFix.pickOther => (l10n.avatarPickOther, widget.onPickOther),
+          // Trang cài đặt chung của app, không riêng vị trí.
+          AvatarFix.openSettings => (l10n.permissionOpenSettings, ref.read(locationServiceProvider).openAppSettings),
         },
       ),
       AvatarChanged(:final removed) when inSheet => _line(
@@ -188,6 +216,7 @@ class AvatarStatusLine extends ConsumerWidget {
     AvatarProblem.tooBig => l10n.avatarTooBig,
     AvatarProblem.unsupported => l10n.avatarUnsupported,
     AvatarProblem.unusable => l10n.avatarUnusable,
+    AvatarProblem.cameraDenied => l10n.cameraDenied,
     AvatarProblem.pickerFailed => l10n.avatarPickerFailed,
     AvatarProblem.offline => l10n.stateOfflineMessage,
     AvatarProblem.generic => l10n.stateErrorMessage,

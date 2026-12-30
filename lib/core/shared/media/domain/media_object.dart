@@ -116,6 +116,9 @@ class MediaUploadTicket {
 enum MediaUploadIssue {
   /// Không mở được thư viện hoặc máy ảnh.
   pickerFailed,
+
+  /// Người dùng không cho dùng máy ảnh.
+  cameraDenied,
   tooLarge,
   unsupported,
   metadataNotRemoved,

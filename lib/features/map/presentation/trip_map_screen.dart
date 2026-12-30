@@ -16,6 +16,7 @@ import '../../../core/widgets/state_view.dart';
 import '../domain/trip_map.dart';
 import '../state/trip_map_controller.dart';
 import '../state/trip_map_photos_controller.dart';
+import 'trip_map_leg_list.dart';
 import 'trip_map_photo_strip.dart';
 import 'trip_map_sheet.dart';
 
@@ -76,6 +77,9 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
   String? _selectedId;
   PageController? _pages;
   int _pagerEpoch = 0;
+
+  /// Tấm dưới đang mở danh sách chặng. Giữ nguyên khi đổi ngày.
+  bool _expanded = false;
 
   MapInsets _insets = MapInsets.zero;
 
@@ -188,11 +192,33 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final pages = _pages;
     // So vị trí thật, không làm tròn: tấm đang trượt dở sang nơi khác thì vẫn phải kéo về nơi vừa chạm.
     if (jump && pages != null && pages.hasClients && pages.page != index) _goToPage(pages, index);
-    if (!changed) return;
-    // Sau khung hình: nơi mới có thể có dải ảnh, `_insets` lúc đó mới đúng.
+    if (changed) _ensureVisibleAfterFrame(view.entries[index].stop);
+  }
+
+  /// Sau khung hình: nơi mới có thể có dải ảnh, tấm có thể vừa thu, `_insets` lúc đó mới đúng.
+  void _ensureVisibleAfterFrame(TripMapStop stop) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _selectedId == id) unawaited(_ensureVisible(view.entries[index].stop));
+      if (mounted && _selectedId == stop.activityId) unawaited(_ensureVisible(stop));
     });
+  }
+
+  /// Tay nắm đổi giữa thẻ một nơi và danh sách. Bộ vuốt không còn khi danh sách mở, nên thu lại thì dựng mới ở nơi đang chọn.
+  void _setExpanded(bool expanded) => setState(() {
+    _expanded = expanded;
+    if (!expanded) _newPager();
+  });
+
+  /// Chạm một nơi trong danh sách: chọn, thu tấm, dời bản đồ nếu ghim bị che (kể cả khi nơi đó đang được chọn sẵn).
+  void _selectFromList(TripMapStop stop) {
+    _selectedId = stop.activityId;
+    _setExpanded(false);
+    _ensureVisibleAfterFrame(stop);
+  }
+
+  /// Không nơi nào có toạ độ thì không có thẻ để hiện: chạm một nơi mở thẳng RD-57.
+  void _openFromList(TripMapStop stop) {
+    setState(() => _selectedId = stop.activityId);
+    widget.onOpenActivity(stop.activityId);
   }
 
   void _step(int delta) {
@@ -304,22 +330,27 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
 
     final noLocatable = view != null && view.entries.isNotEmpty && view.entries.every((e) => !e.stop.hasPosition);
-    final baseHeight = tripMapPagerHeight(context, noLocatable: noLocatable);
+    final showList = view != null && view.entries.isNotEmpty && (_expanded || noLocatable);
+    final baseHeight = tripMapPagerHeight(context);
     final topSpace = topInset + _gap + _barHeight + (view == null ? 0 : _gap + _tabsHeight) + _gap;
     final photosFit =
         MediaQuery.sizeOf(context).height - topSpace - baseHeight - tripMapPhotoStripHeight - bottomSafe >= _minMapHeight;
     final placeId = view == null || view.entries.isEmpty ? null : view.entries[view.index].stop.placeId;
     // Chừa chỗ từ lúc đang tải, để khi ảnh về tấm dưới và bản đồ không đổi nữa.
-    final photos = photosFit && placeId != null ? ref.watch(tripMapPhotosProvider(placeId)) : null;
+    final photos = photosFit && placeId != null && !showList ? ref.watch(tripMapPhotosProvider(placeId)) : null;
     final hasStrip = photos != null && !photos.hasError && (photos.value?.isNotEmpty ?? true);
     final pagerHeight = tripMapPagerHeight(
       context,
-      noLocatable: noLocatable,
       stripHeight: hasStrip ? tripMapPhotoStripHeight : 0,
     );
     // Trạng thái lỗi, mất mạng có linh vật, câu và nút: cần cao hơn thẻ để nút "Thử lại" nằm trong tấm.
-    final stateHeight = pagerHeight < 380 ? 380.0 : pagerHeight;
-    final sheetHeight = view != null && view.entries.isNotEmpty ? pagerHeight : stateHeight;
+    const minStateHeight = 380 + tripMapHandleHeight;
+    final stateHeight = pagerHeight < minStateHeight ? minStateHeight : pagerHeight;
+    final sheetHeight = showList
+        ? tripMapListHeight(context)
+        : view != null && view.entries.isNotEmpty
+        ? pagerHeight
+        : stateHeight;
     _insets = MapInsets(top: topSpace, bottom: sheetHeight + bottomSafe);
 
     final selectedId = view == null || view.entries.isEmpty ? null : view.entries[view.index].stop.activityId;
@@ -396,7 +427,12 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
               height: sheetHeight,
               // Chỉ co giãn khi đang hiện thẻ nơi: màn báo lỗi cần đủ chỗ ngay từ khung hình đầu.
               animate: view != null && view.entries.isNotEmpty,
-              child: _sheetBody(context, async, view, noLocatable, photosFit, l10n.mapDayEmpty),
+              expanded: showList,
+              // Đang tải, lỗi, rỗng thì không có gì để mở; không nơi nào có toạ độ thì danh sách luôn hiện.
+              onExpanded: view != null && view.entries.isNotEmpty && !noLocatable ? _setExpanded : null,
+              child: showList
+                  ? _listBody(view, noLocatable)
+                  : _sheetBody(context, async, view, photosFit, l10n.mapDayEmpty),
             ),
           ),
         ],
@@ -404,11 +440,33 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
     );
   }
 
+  Widget _listBody(_View view, bool noLocatable) {
+    final selected = view.entries[view.index].stop.activityId;
+    return TripMapLegList(
+      // Đổi ngày thì dựng danh sách mới, cuộn về đầu.
+      key: ValueKey('trip-map-legs-$_pagerEpoch'),
+      days: view.days,
+      allDays: view.all,
+      selectedId: selected,
+      onStop: (id) {
+        final stop = view.entries.firstWhere((e) => e.stop.activityId == id).stop;
+        noLocatable ? _openFromList(stop) : _selectFromList(stop);
+      },
+      onOpenActivity: widget.onOpenActivity,
+      header: noLocatable
+          ? TripMapNoLocatableHeader(
+              index: view.index,
+              total: view.entries.length,
+              onViewList: () => Navigator.of(context).maybePop(),
+            )
+          : null,
+    );
+  }
+
   Widget _sheetBody(
     BuildContext context,
     AsyncValue<TripMap> async,
     _View? view,
-    bool noLocatable,
     bool photosFit,
     String emptyText,
   ) {
@@ -426,14 +484,12 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
       index: view.index,
       controller: pages,
       allDays: view.all,
-      noLocatable: noLocatable,
       photosFit: photosFit,
       onPage: (i) => _select(view.entries[i].stop.activityId),
       onPrevious: view.index > 0 ? () => _step(-1) : null,
       onNext: view.index < view.entries.length - 1 ? () => _step(1) : null,
       onDetail: () => widget.onOpenActivity(view.entries[view.index].stop.activityId),
       onDirections: _directionsLater,
-      onViewList: () => Navigator.of(context).maybePop(),
     );
   }
 }
