@@ -246,7 +246,7 @@ class _LegRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (leg != null && _hasLeg(leg))
+          if (leg != null && _showsLeg(leg))
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -261,9 +261,10 @@ class _LegRow extends StatelessWidget {
     );
   }
 
-  /// Lịch có chặng này, dù thiếu vài phần. Không có gì cả thì chỉ ghi "Không có dữ liệu tuyến đường".
-  static bool _hasLeg(TripMapSegment s) =>
-      s.mode != null || s.minutes != null || s.meters != null || s.sourceName != null;
+  /// Biết ít nhất một phần của chặng, hoặc bản đồ đang vẽ tuyến này: phần thiếu ghi "chưa xác định". Còn lại chỉ ghi
+  /// "Không có dữ liệu tuyến đường", nên dòng này không bao giờ trống.
+  static bool _showsLeg(TripMapSegment s) =>
+      s.routePoints != null || s.mode != null || s.minutes != null || s.meters != null || s.sourceName != null;
 
   /// "{phương tiện} · {n} phút · {quãng đường}"; phần thiếu ghi nhãn, không hiện 0 (BR-01).
   static String _legLine(AppLocalizations l10n, TripMapSegment s) => [

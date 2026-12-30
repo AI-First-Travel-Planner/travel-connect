@@ -211,12 +211,14 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
   /// Chạm một nơi trong danh sách: chọn, thu tấm, dời bản đồ nếu ghim bị che (kể cả khi nơi đó đang được chọn sẵn).
   void _selectFromList(TripMapStop stop) {
     _selectedId = stop.activityId;
-    if (_expanded) {
-      _setExpanded(false);
-    } else {
-      setState(() {});
-    }
+    _setExpanded(false);
     _ensureVisibleAfterFrame(stop);
+  }
+
+  /// Không nơi nào có toạ độ thì không có thẻ để hiện: chạm một nơi mở thẳng RD-57.
+  void _openFromList(TripMapStop stop) {
+    setState(() => _selectedId = stop.activityId);
+    widget.onOpenActivity(stop.activityId);
   }
 
   void _step(int delta) {
@@ -446,7 +448,10 @@ class _TripMapScreenState extends ConsumerState<TripMapScreen> {
       days: view.days,
       allDays: view.all,
       selectedId: selected,
-      onStop: (id) => _selectFromList(view.entries.firstWhere((e) => e.stop.activityId == id).stop),
+      onStop: (id) {
+        final stop = view.entries.firstWhere((e) => e.stop.activityId == id).stop;
+        noLocatable ? _openFromList(stop) : _selectFromList(stop);
+      },
       onOpenActivity: widget.onOpenActivity,
       header: noLocatable
           ? TripMapNoLocatableHeader(

@@ -370,6 +370,53 @@ void main() {
     });
   });
 
+  group('Chặng thiếu hết dữ liệu', () {
+    const unknown = 'chưa xác định · thời gian chưa xác định · chưa xác định';
+
+    for (final (name, edit) in <(String, void Function(Map<String, dynamic>))>[
+      ('lịch không có chặng', (itinerary) => legsOf(itinerary, 0).removeAt(0)),
+      (
+        'chặng rỗng cả bốn phần',
+        (itinerary) => legsOf(itinerary, 0).first
+          ..['transportMode'] = null
+          ..['duration'] = {'minutes': null, 'status': 'unknown'}
+          ..['distance'] = {'meters': null, 'status': 'unknown'}
+          ..['source'] = null,
+      ),
+    ]) {
+      testWidgets('có tuyến, $name → dòng chặng ghi "chưa xác định", không để trống', (tester) async {
+        await _open(tester, _Env(data: editedTripMap((_, itinerary) => edit(itinerary))));
+        await _toggle(tester);
+
+        final line = tester.getTopLeft(_inList(unknown)).dy;
+        expect(line, greaterThan(tester.getTopLeft(_inList('Bán đảo Sơn Trà')).dy));
+        expect(line, lessThan(tester.getTopLeft(_inList('Bảo tàng Điêu khắc Chăm')).dy));
+        // Đoạn 1→2 có tuyến, chỉ hai đoạn sau không có.
+        expect(_inList(_noRoute), findsNWidgets(2));
+      });
+    }
+
+    testWidgets('không tuyến, không chặng → chỉ câu không có tuyến', (tester) async {
+      await _open(tester, _Env());
+      await _toggle(tester);
+      expect(_inList(unknown), findsNothing);
+      expect(_inList(_noRoute), findsNWidgets(2));
+    });
+  });
+
+  testWidgets('FR-T087-2: nơi thiếu giờ → bỏ phần giờ, không ghi thay', (tester) async {
+    final data = editedTripMap((_, itinerary) {
+      final day = (itinerary['days'] as List<dynamic>).first as Map<String, dynamic>;
+      ((day['activities'] as List<dynamic>)[1] as Map<String, dynamic>)['startTime'] = null;
+    });
+    await _open(tester, _Env(data: data));
+    await _toggle(tester);
+
+    final row = find.byKey(const ValueKey('trip-map-row-$chamId'));
+    final texts = tester.widgetList<Text>(find.descendant(of: row, matching: find.byType(Text))).map((w) => w.data);
+    expect(texts, ['2', 'Bảo tàng Điêu khắc Chăm']);
+  });
+
   group('TC-12 · không nơi nào có toạ độ', () {
     testWidgets('câu báo, danh sách hiện sẵn, tay nắm tắt; "Xem dạng danh sách" đóng màn', (tester) async {
       final env = _Env(data: editedTripMap((map, _) => dropCoordinates(map, 0)));
@@ -382,6 +429,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('trip-map-row-$chamId')));
       await tester.pumpAndSettle();
+      expect(env.opened, [chamId], reason: 'không có thẻ để hiện, nên mở RD-57');
       expect(find.text('2/4 · Lịch trình'), findsOneWidget);
       expect(_list, findsOneWidget);
 
