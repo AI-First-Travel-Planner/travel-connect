@@ -669,6 +669,72 @@ void main() {
       verify(() => _repo.closeLocalSession()).called(1);
     });
 
+    // Máy chủ xoá xong dữ liệu thì `GET /me` nhận 401 ngay, chỉ còn `DELETE` gọi lại được (account-api §2.9).
+    for (final (name, failure) in const <(String, Failure)>[
+      ('503', ServerFailure(code: 'COMMON_SERVICE_UNAVAILABLE', correlationId: 'ref-503')),
+      ('mất phản hồi', NetworkFailure()),
+      ('mất mạng', OfflineFailure()),
+    ]) {
+      testWidgets('BUG-044 · xoá gặp $name rồi đọc tài khoản nhận 401: giữ màn, Thử lại thì xoá nốt', (tester) async {
+        final answers = <Result<DateTime?>>[Err(failure), const Ok(null)];
+        _delete = () async => answers.removeAt(0);
+        _stubRefresh(() async => const Err(_revoked));
+        await _open(tester);
+        await _openSettings(tester);
+        await _openDelete(tester);
+        await _confirmDelete(tester);
+        await tester.pumpAndSettle();
+        await _resume(tester);
+        await tester.pumpAndSettle();
+
+        verify(() => _repo.fetchAccount(forceRefresh: true)).called(2);
+        expect(find.byType(AccountDeleteScreen), findsOneWidget);
+        expect(find.text(L10n.authSessionExpired), findsNothing);
+        verifyNever(() => _repo.closeLocalSession());
+
+        await tester.ensureVisible(find.text('Thử lại'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Thử lại'));
+        await _beat(tester);
+        await _beat(tester);
+        expect(answers, isEmpty);
+        expect(find.text(L10n.deleteDone), findsOneWidget);
+        expect(find.text(L10n.authWelcomeTitle), findsOneWidget);
+        expect(find.text(L10n.authSessionExpired), findsNothing);
+      });
+    }
+
+    testWidgets('BUG-044 · xoá gặp 503 rồi rời màn, phiên đã mất: về đăng nhập với câu hết hạn', (tester) async {
+      _delete = () async => const Err(ServerFailure());
+      _stubRefresh(() async => const Err(_revoked));
+      await _open(tester);
+      await _openSettings(tester);
+      await _openDelete(tester);
+      await _confirmDelete(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountDeleteScreen), findsOneWidget);
+
+      await tester.tap(find.text(L10n.deleteKeep));
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.authSessionExpired), findsOneWidget);
+      verify(() => _repo.closeLocalSession()).called(1);
+    });
+
+    testWidgets('BUG-044 · xoá gặp 503 nhưng đọc lại được tài khoản: 401 sau đó là hết phiên', (tester) async {
+      _delete = () async => const Err(ServerFailure());
+      await _open(tester);
+      await _openSettings(tester);
+      await _openDelete(tester);
+      await _confirmDelete(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountDeleteScreen), findsOneWidget);
+
+      _stubRefresh(() async => const Err(_revoked));
+      await _resume(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(L10n.authSessionExpired), findsOneWidget);
+    });
+
     testWidgets('xoá ném lỗi bất ngờ: hộp thoại đóng, không kẹt', (tester) async {
       _delete = () async => throw const FormatException();
       await _open(tester);
