@@ -4159,7 +4159,7 @@ abstract class AppLocalizations {
   /// RD-36f · Câu dưới công tắc khi hồ sơ riêng tư.
   ///
   /// In vi, this message translates to:
-  /// **'Người khác mở trang của bạn chỉ thấy tên và tên người dùng.'**
+  /// **'Người khác mở trang của bạn chỉ thấy ảnh, tên và tên người dùng.'**
   String get meProfilePublicOff;
 
   /// RD-36f · Câu dưới công tắc khi hồ sơ công khai.
@@ -4233,6 +4233,96 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Ước tính theo dữ liệu bản đồ'**
   String get legEstimated;
+
+  /// RD-36 · Nhãn nút trên ảnh cho trình đọc màn hình · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi ảnh đại diện'**
+  String get avatarChange;
+
+  /// RD-36 · Nhãn nút trên ảnh khi đang tải · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng tải ảnh'**
+  String get avatarStop;
+
+  /// RD-36h · Dòng trong tấm Ảnh đại diện · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn từ thư viện'**
+  String get avatarPickLibrary;
+
+  /// RD-36h · Dòng trong tấm Ảnh đại diện · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp ảnh'**
+  String get avatarPickCamera;
+
+  /// RD-36h · Dòng bỏ ảnh, chỉ khi đang có ảnh · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng hình mặc định'**
+  String get avatarUseDefault;
+
+  /// RD-36h · Câu cuối tấm · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mọi người đều thấy ảnh này, kể cả khi hồ sơ riêng tư.'**
+  String get avatarAudience;
+
+  /// RD-36 · Dòng dưới ảnh · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải ảnh lên'**
+  String get avatarUploading;
+
+  /// RD-36 · Báo sau khi bỏ ảnh · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã về hình mặc định'**
+  String get avatarRemoved;
+
+  /// RD-36f · Dòng dưới ảnh trong tấm Sửa hồ sơ · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh đổi ngay, không cần bấm Lưu.'**
+  String get avatarAppliesNow;
+
+  /// RD-36 · Nút trong câu lỗi · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ảnh khác'**
+  String get avatarPickOther;
+
+  /// RD-36 · Lỗi kiểm nội dung (AC-NN-87.3) · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh này không phù hợp quy tắc cộng đồng.'**
+  String get avatarRejected;
+
+  /// RD-36 · Lỗi cỡ ảnh · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh quá 10 MB. Hãy chọn ảnh nhỏ hơn.'**
+  String get avatarTooBig;
+
+  /// RD-36 · Lỗi định dạng · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Định dạng ảnh này chưa được hỗ trợ.'**
+  String get avatarUnsupported;
+
+  /// RD-36 · Lỗi ảnh khác · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh này không dùng được ở đây. Hãy chọn lại ảnh.'**
+  String get avatarUnusable;
+
+  /// RD-36 · Lỗi mở thư viện, máy ảnh · TASK-169.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được thư viện hoặc máy ảnh.'**
+  String get avatarPickerFailed;
 }
 
 class _AppLocalizationsDelegate

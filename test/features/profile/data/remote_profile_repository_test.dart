@@ -221,4 +221,78 @@ void main() {
 
     expect((result as Err<MyProfile>).failure, isA<ServerFailure>());
   });
+
+  group('TASK-169 · ảnh đại diện', () {
+    const avatar = {
+      'mediaId': 'm1',
+      'url': 'https://i.test/a',
+      'thumbUrl': 'https://i.test/t',
+      'width': 1024,
+      'height': 1024,
+    };
+
+    Future<MyProfile> read(Map<String, dynamic> extra) async {
+      build((_) => _json(_ok({..._profile(), ...extra})));
+      return ((await repo.fetchMine()) as Ok<MyProfile>).value;
+    }
+
+    test('TC-T169-1: đọc avatar; null, vắng, thiếu mediaId, thiếu cả hai URL thì là chưa có ảnh', () async {
+      final full = (await read({'avatar': avatar})).avatar!;
+      expect((full.mediaId, full.url, full.thumbUrl), ('m1', 'https://i.test/a', 'https://i.test/t'));
+
+      final onlyThumb = (await read({'avatar': {...avatar, 'url': null}})).avatar!;
+      expect((onlyThumb.url, onlyThumb.thumbUrl), ('https://i.test/t', 'https://i.test/t'));
+      final onlyUrl = (await read({'avatar': {...avatar, 'thumbUrl': null}})).avatar!;
+      expect((onlyUrl.url, onlyUrl.thumbUrl), ('https://i.test/a', 'https://i.test/a'));
+
+      for (final extra in <Map<String, dynamic>>[
+        {'avatar': null},
+        {},
+        {'avatar': {...avatar, 'mediaId': null}},
+        {'avatar': {...avatar, 'url': null, 'thumbUrl': null}},
+        {'avatar': <String, dynamic>{}},
+      ]) {
+        final profile = await read(extra);
+        expect(profile.avatar, isNull, reason: '$extra');
+        expect(profile.displayName, 'Bình');
+      }
+    });
+
+    test('TC-T169-2: đặt ảnh là PUT có mediaId; bỏ ảnh là DELETE không body; không gửi Idempotency-Key', () async {
+      build((o) => _json(_ok({..._profile(), 'avatar': o.method == 'PUT' ? avatar : null})));
+
+      final set = await repo.setAvatar('m1') as Ok<MyProfile>;
+      final removed = await repo.removeAvatar() as Ok<MyProfile>;
+
+      expect(set.value.avatar!.mediaId, 'm1');
+      expect(removed.value.avatar, isNull);
+      final [put, delete] = adapter.requests;
+      const path = '/api/app/v1/community/me/profile/avatar';
+      expect((put.method, put.path), ('PUT', path));
+      expect(put.data, {'mediaId': 'm1'});
+      expect((delete.method, delete.path), ('DELETE', path));
+      expect(delete.data, isNull);
+      for (final request in adapter.requests) {
+        expect(request.headers.keys, isNot(contains(ApiHeaderInterceptor.idempotencyKeyHeader)));
+      }
+    });
+
+    test('TC-T169-3: mã MEDIA_* thành ApiFailure đúng code', () async {
+      for (final (code, status) in [
+        ('MEDIA_NOT_FOUND', 404),
+        ('MEDIA_KIND_MISMATCH', 422),
+        ('MEDIA_REJECTED', 422),
+        ('MEDIA_NOT_READY', 409),
+      ]) {
+        build(
+          (_) => _json({
+            'success': false,
+            'error': {'code': code, 'messageVi': 'câu'},
+          }, status: status),
+        );
+        final result = await repo.setAvatar('m1');
+        expect(((result as Err).failure as ApiFailure).code, code);
+      }
+    });
+  });
 }

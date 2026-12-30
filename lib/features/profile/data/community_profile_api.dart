@@ -6,10 +6,11 @@ import 'dto/community_profile_dto.dart';
 abstract final class CommunityProfilePaths {
   static const _base = '/api/app/v1/community';
   static const me = '$_base/me/profile';
+  static const avatar = '$_base/me/profile/avatar';
   static String availability(String username) => '$_base/usernames/${Uri.encodeComponent(username)}/availability';
 }
 
-/// Client HTTP typed cho `community-api.md` v0.1.3 §2.1. Chỉ tầng `data` được gọi lớp này (rule 03 luật 2).
+/// Client HTTP typed cho `community-api.md` v0.2 §2.1. Chỉ tầng `data` được gọi lớp này (rule 03 luật 2).
 class CommunityProfileApi {
   const CommunityProfileApi(this._client);
 
@@ -40,6 +41,12 @@ class CommunityProfileApi {
         CommunityProfilePaths.availability(username),
         parse: (data) => UsernameAvailabilityDto.fromJson(data! as Map<String, dynamic>),
       );
+
+  /// Đặt hoặc đổi ảnh đại diện (TASK-169). `PUT`, `DELETE` tự idempotent nên không gửi `Idempotency-Key`.
+  Future<Result<CommunityProfileDto>> putAvatar(String mediaId) =>
+      _client.put(CommunityProfilePaths.avatar, body: {'mediaId': mediaId}, parse: _profile);
+
+  Future<Result<CommunityProfileDto>> deleteAvatar() => _client.delete(CommunityProfilePaths.avatar, parse: _profile);
 
   static CommunityProfileDto _profile(Object? data) => CommunityProfileDto.fromJson(data! as Map<String, dynamic>);
 }

@@ -6,6 +6,20 @@ part of 'community_profile_dto.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
+_ProfileAvatarDto _$ProfileAvatarDtoFromJson(Map<String, dynamic> json) =>
+    _ProfileAvatarDto(
+      mediaId: json['mediaId'] as String?,
+      url: json['url'] as String?,
+      thumbUrl: json['thumbUrl'] as String?,
+    );
+
+Map<String, dynamic> _$ProfileAvatarDtoToJson(_ProfileAvatarDto instance) =>
+    <String, dynamic>{
+      'mediaId': instance.mediaId,
+      'url': instance.url,
+      'thumbUrl': instance.thumbUrl,
+    };
+
 _CommunityProfileDto _$CommunityProfileDtoFromJson(Map<String, dynamic> json) =>
     _CommunityProfileDto(
       accountId: json['accountId'] as String,
@@ -15,6 +29,9 @@ _CommunityProfileDto _$CommunityProfileDtoFromJson(Map<String, dynamic> json) =>
       profileVisibility: json['profileVisibility'] as String,
       followerCount: (json['followerCount'] as num?)?.toInt(),
       followingCount: (json['followingCount'] as num?)?.toInt(),
+      avatar: json['avatar'] == null
+          ? null
+          : ProfileAvatarDto.fromJson(json['avatar'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$CommunityProfileDtoToJson(
@@ -27,6 +44,7 @@ Map<String, dynamic> _$CommunityProfileDtoToJson(
   'profileVisibility': instance.profileVisibility,
   'followerCount': instance.followerCount,
   'followingCount': instance.followingCount,
+  'avatar': instance.avatar,
 };
 
 _UsernameAvailabilityDto _$UsernameAvailabilityDtoFromJson(

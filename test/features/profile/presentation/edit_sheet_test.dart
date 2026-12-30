@@ -1,21 +1,33 @@
 // TASK-016 · TC-09, TC-10, TC-11, TC-14: tấm Sửa hồ sơ (RD-36f) lưu qua máy chủ, kiểm tên khi gõ, giữ bản đang sửa.
 // TASK-167 · TC-T167-3 → 12, 14: công tắc "Hồ sơ công khai".
+// TASK-169 · TC-T169-14: đổi ảnh trong tấm có hiệu lực ngay.
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:travel_connect/app/app_state.dart';
 import 'package:travel_connect/core/design_system/app_theme.dart';
 import 'package:travel_connect/core/l10n/gen/app_localizations.dart';
 import 'package:travel_connect/core/l10n/strings.dart';
+import 'package:travel_connect/core/media/image_sanitizer.dart';
+import 'package:travel_connect/core/media/image_source_client.dart';
 import 'package:travel_connect/core/result/failure.dart';
+import 'package:travel_connect/core/result/result.dart';
+import 'package:travel_connect/core/shared/media/domain/media_object.dart';
+import 'package:travel_connect/core/shared/media/domain/media_repository.dart';
+import 'package:travel_connect/core/shared/media/state/media_upload_controller.dart';
 import 'package:travel_connect/core/widgets/app_widgets.dart';
 import 'package:travel_connect/features/profile/data/fake_profile_repository.dart';
 import 'package:travel_connect/features/profile/domain/my_profile.dart';
 import 'package:travel_connect/features/profile/presentation/me_screen.dart';
+import 'package:travel_connect/features/profile/presentation/widgets/me_avatar.dart';
 import 'package:travel_connect/features/profile/state/my_profile_controller.dart';
+
+import '../../../support/fake_image_source.dart';
 
 final _vi = lookupAppLocalizations(const Locale('vi'));
 
@@ -32,7 +44,7 @@ const _debounce = Duration(milliseconds: 400);
 
 // Chữ theo TASK-167 §4.
 const _publicTitle = 'Hồ sơ công khai';
-const _publicOff = 'Người khác mở trang của bạn chỉ thấy tên và tên người dùng.';
+const _publicOff = 'Người khác mở trang của bạn chỉ thấy ảnh, tên và tên người dùng.';
 const _publicOn = 'Người khác xem được giới thiệu, người theo dõi, lượt thích và chuyến bạn để công khai.';
 
 MyProfile _withVisibility(ProfileVisibility visibility) => MyProfile(
@@ -54,7 +66,12 @@ Future<void> _openSheet(
   final state = AppState();
   addTearDown(state.dispose);
   await tester.pumpWidget(ProviderScope(
-    overrides: [profileRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      profileRepositoryProvider.overrideWithValue(repo),
+      imageSourceClientProvider.overrideWithValue(FakeImageSource()),
+      imageSanitizerProvider.overrideWithValue(FakeImageSanitizer(SanitizedImage(Uint8List(3)))),
+      mediaRepositoryProvider.overrideWith((_) => _mediaRepo()),
+    ],
     retry: (_, _) => null,
     child: AppScope(
       state: state,
@@ -89,6 +106,45 @@ Future<void> _closeSheet(WidgetTester tester) async {
 Future<void> _reopenSheet(WidgetTester tester) async {
   await tester.tap(find.text(L10n.meEdit));
   await tester.pumpAndSettle();
+}
+
+class _MockMedia extends Mock implements MediaRepository {}
+
+final _ticket = MediaUploadTicket(
+  url: 'https://upload.test',
+  method: 'POST',
+  fileField: 'file',
+  fields: const {},
+  expiresAt: DateTime.utc(2100),
+);
+
+/// Kho ảnh giả nhận mọi ảnh, trả mã B.
+MediaRepository _mediaRepo() {
+  MediaObject media(MediaStatus status) => MediaObject(
+    mediaId: 'B',
+    kind: MediaKind.avatar,
+    status: status,
+    moderation: null,
+    rejectionReason: null,
+    failureReason: null,
+    width: null,
+    height: null,
+    url: null,
+    thumbUrl: null,
+  );
+  final repo = _MockMedia();
+  when(
+    () => repo.requestUpload(
+      kind: any(named: 'kind'),
+      contentType: any(named: 'contentType'),
+      sizeBytes: any(named: 'sizeBytes'),
+      idempotencyKey: any(named: 'idempotencyKey'),
+    ),
+  ).thenAnswer((_) async => Ok((media: media(MediaStatus.awaitingUpload), ticket: _ticket)));
+  when(() => repo.sendBytes(any(), any())).thenAnswer((_) async => null);
+  when(() => repo.complete(any(), idempotencyKey: any(named: 'idempotencyKey')))
+      .thenAnswer((_) async => Ok(media(MediaStatus.ready)));
+  return repo;
 }
 
 void main() {
@@ -489,6 +545,95 @@ void main() {
         ),
       );
       semantics.dispose();
+    });
+  });
+
+  testWidgets('TC-T169-14: đổi ảnh trong tấm có hiệu lực ngay, giữ chữ đang sửa, báo và hoàn tác ngay trong tấm', (
+    tester,
+  ) async {
+    registerFallbackValue(MediaKind.avatar);
+    registerFallbackValue(_ticket);
+    registerFallbackValue(Uint8List(0));
+    final repo = FakeProfileRepository(profile: _binh);
+    await _openSheet(tester, repo);
+    const hint = 'Ảnh đổi ngay, không cần bấm Lưu.';
+    expect(_inSheet(find.text(hint)), findsOneWidget);
+
+    await tester.enterText(_field(0), 'Tên đang gõ');
+    await tester.pumpAndSettle();
+    await tester.tap(_inSheet(find.byType(MeAvatar)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chọn từ thư viện'));
+    await tester.pumpAndSettle();
+
+    expect(repo.avatarCalls, ['B']);
+    expect(repo.saved, isEmpty);
+    expect(_inSheet(find.text('Tên đang gõ')), findsOneWidget);
+    expect(_save(tester).onPressed, isNotNull);
+    expect(_inSheet(find.text(L10n.mePhotoChanged)), findsOneWidget);
+    expect(_inSheet(find.text(hint)), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+
+    await tester.tap(_inSheet(find.text(L10n.meUndo)));
+    await tester.pumpAndSettle();
+    expect(repo.avatarCalls, ['B', null]);
+    expect(_inSheet(find.text(hint)), findsOneWidget);
+  });
+
+  group('TASK-169 · ảnh trong tấm Sửa hồ sơ', () {
+    setUpAll(() {
+      registerFallbackValue(MediaKind.avatar);
+      registerFallbackValue(_ticket);
+      registerFallbackValue(Uint8List(0));
+    });
+
+    FakeProfileRepository withAvatar() =>
+        FakeProfileRepository(profile: _binh.withAvatar(FakeProfileRepository.avatarFor('A')));
+    Future<void> openPhotoSheet(WidgetTester tester) async {
+      await tester.tap(_inSheet(find.byType(MeAvatar)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('AC-T169-1: hiện ảnh trên máy chủ; kết quả trong tấm tự hết sau 5 giây', (tester) async {
+      await _openSheet(tester, withAvatar());
+      expect(tester.widget<MeAvatar>(_inSheet(find.byType(MeAvatar))).imageUrl, 'https://i.test/A');
+
+      await openPhotoSheet(tester);
+      await tester.tap(find.text('Dùng hình mặc định'));
+      await tester.pumpAndSettle();
+      expect(_inSheet(find.text('Đã về hình mặc định')), findsOneWidget);
+      expect(tester.widget<MeAvatar>(_inSheet(find.byType(MeAvatar))).imageUrl, isNull);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(_inSheet(find.text('Đã về hình mặc định')), findsNothing);
+      expect(_inSheet(find.text('Ảnh đổi ngay, không cần bấm Lưu.')), findsOneWidget);
+    });
+
+    testWidgets('đang lưu hồ sơ thì không mở tấm chọn ảnh: lưu xong đóng đúng tấm Sửa hồ sơ', (tester) async {
+      final repo = withAvatar()..saveGate = Completer<void>();
+      await _openSheet(tester, repo);
+      await tester.tap(_inSheet(find.widgetWithText(AppButton, L10n.save)));
+      await tester.pump();
+      await tester.tap(_inSheet(find.byType(MeAvatar)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Chọn từ thư viện'), findsNothing);
+
+      repo.saveGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text(L10n.meProfileSaved), findsOneWidget);
+    });
+
+    testWidgets('360 × 780, chữ 130%, có câu lỗi: không tràn', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _openSheet(tester, withAvatar()..avatarFailure = const OfflineFailure(), size: const Size(1080, 2340));
+      await openPhotoSheet(tester);
+      await tester.tap(find.text('Chọn từ thư viện'));
+      await tester.pumpAndSettle();
+      expect(_inSheet(find.text('Thử lại')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

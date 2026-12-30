@@ -8,6 +8,7 @@ import '../../../../core/data/destination_catalog.dart';
 import '../../../../core/design_system/tokens/app_colors.dart';
 import '../../../../core/design_system/tokens/app_dimens.dart';
 import '../../../../core/design_system/tokens/app_typography.dart';
+import '../../../../core/l10n/l10n_context.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/models/me_content.dart';
 import '../../../../core/models/me_profile.dart';
@@ -22,6 +23,7 @@ import '../../../../core/widgets/state_view.dart';
 import '../../itinerary/presentation/itinerary_screen.dart';
 import '../../trip_create/presentation/trip_info_screen.dart';
 import '../domain/my_profile.dart';
+import '../state/avatar_controller.dart';
 import '../state/my_profile_controller.dart';
 import 'saved_screen.dart';
 import 'settings_screen.dart';
@@ -39,8 +41,8 @@ import 'widgets/trip_card.dart';
 /// thành phố đã tới, rồi bài check-in và chuyến đi theo ba tab. Các tấm sửa hồ
 /// sơ, chọn ảnh đại diện và thành phố mở ngay trên màn này.
 ///
-/// Tên, tên người dùng, giới thiệu, số theo dõi đọc từ máy chủ (`community-api.md`
-/// v0.1.3, TASK-016). Ảnh đại diện, check-in, chuyến trên trang vẫn từ [AppState].
+/// Tên, tên người dùng, giới thiệu, số theo dõi, ảnh đại diện đọc từ máy chủ (`community-api.md`
+/// v0.2, TASK-016, 169). Check-in, chuyến trên trang vẫn từ [AppState].
 /// Prototype: `spikes/design/man-36.js` (`SCREEN.me`).
 class MeScreen extends ConsumerStatefulWidget {
   const MeScreen({super.key, this.showNav = true});
@@ -56,6 +58,18 @@ class MeScreen extends ConsumerStatefulWidget {
 class _MeScreenState extends ConsumerState<MeScreen> {
   int _tab = 0;
 
+  /// Đang mở tấm Sửa hồ sơ.
+  bool _editing = false;
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _avatarSnack;
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void dispose() {
+    // Cây widget đang khoá, chưa ẩn ngay được (bật trình đọc màn hình thì ẩn là dựng lại).
+    WidgetsBinding.instance.addPostFrameCallback((_) => _hideAvatarSnack());
+    super.dispose();
+  }
+
   /// Bài đã thích / đã lưu trong phiên xem; chưa có backend cho hai hành động này.
   final Set<String> _liked = {};
   final Set<String> _savedPosts = {};
@@ -68,6 +82,8 @@ class _MeScreenState extends ConsumerState<MeScreen> {
     final trips = state.trips.reversed.toList();
     final cities = visitedCities(state);
     final profile = ref.watch(myProfileControllerProvider);
+    final avatar = ref.watch(avatarControllerProvider);
+    ref.listen(avatarControllerProvider, _onAvatar);
     final loaded = profile.value;
     final name = loaded == null ? null : (loaded.displayName ?? L10n.meUnnamed);
 
@@ -88,7 +104,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
         ...profile.when(
           // Thử lại sau lỗi phải hiện đang tải, không giữ câu lỗi cũ trong lúc đọc lại.
           skipLoadingOnRefresh: false,
-          data: (p) => _profileSection(context, p, me),
+          data: (p) => _profileSection(context, p, avatar),
           loading: () => const [StateView.loading()],
           error: (error, _) => [
             StateView.failure(error, onRetry: () => ref.read(myProfileControllerProvider.notifier).retry()),
@@ -199,7 +215,7 @@ class _MeScreenState extends ConsumerState<MeScreen> {
   }
 
   /// Phần hồ sơ khi đã đọc xong: ảnh và giới thiệu, hai số theo dõi (ẩn khi máy chủ không trả số), nút Sửa hồ sơ.
-  List<Widget> _profileSection(BuildContext context, MyProfile p, MeProfile me) {
+  List<Widget> _profileSection(BuildContext context, MyProfile p, AvatarState avatar) {
     final bio = p.bio ?? '';
     final followers = p.followerCount;
     final following = p.followingCount;
@@ -209,13 +225,21 @@ class _MeScreenState extends ConsumerState<MeScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            MeAvatar(photo: me.photo, onTap: () => _openPhoto(context)),
+            MeAvatar(
+              imageUrl: p.avatar?.url,
+              working: avatar is AvatarWorking ? avatar : null,
+              onTap: avatarTap(ref, avatar, _openPhoto),
+            ),
             const SizedBox(width: 18),
             Expanded(
               child: bio.isNotEmpty ? _Bio(bio: bio) : _AddBio(onTap: () => _openEdit(context, p)),
             ),
           ],
         ),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: AvatarStatusLine(onPickOther: _openPhoto),
       ),
       // Hai số chỉ hiện khi có cả hai; chạm chưa mở danh sách (TASK-016 Q2: danh sách theo dõi là phiếu sau).
       if (followers != null && following != null)
@@ -245,39 +269,48 @@ class _MeScreenState extends ConsumerState<MeScreen> {
   }
 
   Future<void> _openEdit(BuildContext context, MyProfile profile) async {
-    final state = AppScope.read(context);
     final messenger = ScaffoldMessenger.of(context);
+    _hideAvatarSnack();
+    _editing = true;
     await showAppSheet<void>(
       context: context,
       child: EditSheet(
         profile: profile,
-        photo: state.me.photo,
-        onSaved: (_, photo) {
-          if (photo != state.me.photo) state.changeMePhoto(photo);
-          messenger.showSnackBar(const SnackBar(content: Text(L10n.meProfileSaved)));
-        },
+        onSaved: (_) => messenger.showSnackBar(const SnackBar(content: Text(L10n.meProfileSaved))),
       ),
     );
+    _editing = false;
   }
 
-  Future<void> _openPhoto(BuildContext context) async {
-    final state = AppScope.read(context);
-    await showAppSheet<void>(
-      context: context,
-      child: PhotoSheet(
-        current: state.me.photo,
-        onPick: (photo) {
-          final before = state.me.photo;
-          state.changeMePhoto(photo);
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(
-              content: const Text(L10n.mePhotoChanged),
-              action: SnackBarAction(label: L10n.meUndo, onPressed: () => state.changeMePhoto(before)),
-            ));
-        },
-      ),
-    );
+  Future<void> _openPhoto() => showPhotoSheet(context, ref);
+
+  /// Thông báo đổi ảnh sống theo `AvatarChanged`: hết hạn hoặc bắt đầu việc ảnh khác thì ẩn. Đang mở tấm Sửa hồ sơ thì
+  /// kết quả hiện trong tấm (TASK-169 §4).
+  void _onAvatar(AvatarState? before, AvatarState now) {
+    if (before is AvatarChanged) _hideAvatarSnack();
+    if (now is! AvatarChanged || _editing) return;
+    // Bỏ hẳn các thông báo khác: xếp sau chúng thì tới lượt hiện đã hết hạn hoàn tác, và `close()` chỉ ẩn được thông
+    // báo đang đứng đầu.
+    final messenger = ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..removeCurrentSnackBar();
+    _messenger = messenger;
+    final snack = _avatarSnack = messenger.showSnackBar(SnackBar(
+      content: Text(now.removed ? context.l10n.avatarRemoved : L10n.mePhotoChanged),
+      duration: avatarNoticeDuration,
+      // Có nút thì Flutter mặc định giữ mãi.
+      persist: false,
+      action: SnackBarAction(label: L10n.meUndo, onPressed: ref.read(avatarControllerProvider.notifier).undo),
+    ));
+    snack.closed.whenComplete(() {
+      if (_avatarSnack == snack) _avatarSnack = null;
+    });
+  }
+
+  void _hideAvatarSnack() {
+    // Cả app bị gỡ (đăng xuất, đóng app) thì messenger mất trước, không còn gì để ẩn.
+    if (_messenger?.mounted ?? false) _avatarSnack?.close();
+    _avatarSnack = null;
   }
 
   Future<void> _openCity(BuildContext context, List<VisitedCity> group, AppState state) async {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -111,6 +112,9 @@ class MediaUploadController extends Notifier<MediaUploadState> {
 
   /// Key của lần xin chữ ký chưa có trả lời: thử lại phải gửi đúng key đó (rule 04).
   String? _signKey;
+
+  /// Byte JPEG của ảnh đang tải, cho màn gọi xem trước. `null` khi chưa làm sạch xong, đã `ready` hoặc bị từ chối.
+  Uint8List? get previewBytes => _pending?.image.bytes;
 
   @override
   MediaUploadState build() {
