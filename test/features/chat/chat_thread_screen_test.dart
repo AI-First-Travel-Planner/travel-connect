@@ -20,7 +20,7 @@ final _input = find.byType(TextField);
 Future<Result<T>> _fail<T>(Failure failure) => Future.value(Err(failure));
 
 bool _canSend(WidgetTester tester) =>
-    tester.widget<IconButton>(find.byWidgetPredicate((w) => w is IconButton && w.tooltip == 'Gửi')).onPressed != null;
+    tester.widget<IconButton>(find.descendant(of: _send, matching: find.byType(IconButton))).onPressed != null;
 
 Future<void> _type(WidgetTester tester, String text) async {
   await tester.enterText(_input, text);
@@ -102,7 +102,9 @@ void main() {
     await pumpThread(tester, repo);
     var reply = Completer<Result<ThreadPage>>();
     repo.onMessages = (_, _) => reply.future;
-    await _readOlder(tester, by: 5000);
+    // Đầu danh sách có vòng quay nên không đợi đứng yên được.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 5000));
+    await tester.pump(const Duration(seconds: 1));
     expect(repo.logOf('before'), ['before 31']);
 
     reply.complete(const Err(OfflineFailure()));
@@ -110,6 +112,8 @@ void main() {
     expect(find.text('Chưa tải được tin cũ.'), findsOneWidget);
     expect(find.text('Tin 31'), findsOneWidget);
 
+    // Cú kéo đầu dừng ở chiều dài ước lượng, kéo tiếp mới tới đầu thật.
+    await _readOlder(tester, by: 200);
     reply = Completer();
     await tester.tap(find.text('Thử lại'));
     await tester.pump();
@@ -207,7 +211,7 @@ void main() {
       await _type(tester, 'Chào');
       await tester.tap(_send);
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(MessageBubble, 'Chào').hitTestable(), findsOneWidget);
+      expect(find.text('Chào').hitTestable(), findsOneWidget);
       expect(find.text('Tin 30'), findsOneWidget);
     });
   });

@@ -84,20 +84,24 @@ void main() {
       final sending = chat.controller.send('Chào');
       expect(chat.state.pending.single.text, 'Chào');
       await chat.timers.fire();
-      expect((chat.seqs, chat.state.pending), ([1, 2, 3], isEmpty));
+      expect(chat.seqs, [1, 2, 3]);
+      expect(chat.state.pending, isEmpty);
       reply.complete(Ok(saved));
       await sending;
 
-      expect((chat.seqs, chat.state.pending), ([1, 2, 3], isEmpty));
+      expect(chat.seqs, [1, 2, 3]);
+      expect(chat.state.pending, isEmpty);
     });
 
     test('kết quả gửi về trước', () async {
       final repo = FakeThreadRepository(messages: messages(1, 2));
       final chat = await _open(repo);
       await chat.controller.send('Chào');
-      expect((chat.seqs, chat.state.pending), ([1, 2, 3], isEmpty));
+      expect(chat.seqs, [1, 2, 3]);
+      expect(chat.state.pending, isEmpty);
       await chat.timers.fire();
-      expect((chat.seqs, chat.state.pending), ([1, 2, 3], isEmpty));
+      expect(chat.seqs, [1, 2, 3]);
+      expect(chat.state.pending, isEmpty);
     });
   });
 
@@ -139,7 +143,9 @@ void main() {
     expect(repo.logOf('send'), ['send A', 'send B']);
     expect([for (final m in chat.state.messages) m.text], ['B']);
     final [failed] = chat.state.pending;
-    expect((failed.text, failed.isSending, failed.canResend), ('A', false, true));
+    expect(failed.text, 'A');
+    expect(failed.isSending, false);
+    expect(failed.canResend, true);
   });
 
   group('TC-T136-10: gửi lại', () {
@@ -159,7 +165,8 @@ void main() {
 
       expect(repo.sendKeys, hasLength(2));
       expect(repo.sendKeys.first, repo.sendKeys.last);
-      expect((chat.seqs, chat.state.pending), ([1], isEmpty));
+      expect(chat.seqs, [1]);
+      expect(chat.state.pending, isEmpty);
     });
 
     test('chưa bấm gì mà bù thấy tin đó thì tự thành đã gửi', () async {
@@ -172,7 +179,8 @@ void main() {
       await chat.controller.send('Chào');
       await chat.timers.fire();
 
-      expect((chat.seqs, chat.state.pending), ([1], isEmpty));
+      expect(chat.seqs, [1]);
+      expect(chat.state.pending, isEmpty);
     });
 
     test('mỗi tin một clientMessageId và một khoá riêng', () async {
@@ -200,7 +208,8 @@ void main() {
         final repo = FakeThreadRepository()..onSend = (_, _) => _fail(failure);
         final chat = await _open(repo);
         await chat.controller.send('A');
-        expect((chat.state.pending.single.isSending, chat.state.pending.single.canResend), (false, canResend));
+        expect(chat.state.pending.single.isSending, false);
+        expect(chat.state.pending.single.canResend, canResend);
         expect(chat.state.recipientGone, failure == recipientGone);
       });
     }
@@ -407,7 +416,8 @@ void main() {
       await pumpEventQueue();
 
       expect(repo.logOf('open'), hasLength(3));
-      expect((chat.state.phase, chat.seqs), (ThreadPhase.ready, [1, 2, 3]));
+      expect(chat.state.phase, ThreadPhase.ready);
+      expect(chat.seqs, [1, 2, 3]);
     });
 
     test('bỏ chặn hỏng thì vẫn là đã chặn và trả lỗi cho màn', () async {
@@ -418,7 +428,8 @@ void main() {
       community.fail = const OfflineFailure();
       expect(await chat.controller.unblock(), isA<OfflineFailure>());
       await pumpEventQueue();
-      expect((chat.state.phase, chat.state.messages), (ThreadPhase.blocked, isEmpty));
+      expect(chat.state.phase, ThreadPhase.blocked);
+      expect(chat.state.messages, isEmpty);
     });
 
     test('chặn hỏng thì tải lại bình thường', () async {
@@ -426,7 +437,8 @@ void main() {
       final chat = await _open(repo, community: _SlowBlock()..fail = const OfflineFailure());
       await chat.interactions.setBlocked(peerId, true);
       await pumpEventQueue();
-      expect((chat.state.phase, chat.seqs), (ThreadPhase.ready, [1, 2, 3]));
+      expect(chat.state.phase, ThreadPhase.ready);
+      expect(chat.seqs, [1, 2, 3]);
     });
 
     test('người kia chặn: bỏ tin và hàng gửi, không mở được, ngừng hỏi', () async {
@@ -438,7 +450,8 @@ void main() {
       await chat.timers.fire();
       expect(chat.state.phase, ThreadPhase.unavailable);
       expect((chat.state.failure as ApiFailure).code, 'CHAT_CONVERSATION_NOT_FOUND');
-      expect((chat.state.messages, chat.state.pending), (isEmpty, isEmpty));
+      expect(chat.state.messages, isEmpty);
+      expect(chat.state.pending, isEmpty);
       expect(chat.timers.isPending, isFalse);
     });
 
@@ -473,7 +486,8 @@ void main() {
       await pumpEventQueue();
       reply.complete(Ok(repo.page()));
       await pumpEventQueue();
-      expect((chat.state.phase, chat.state.messages), (ThreadPhase.failed, isEmpty));
+      expect(chat.state.phase, ThreadPhase.failed);
+      expect(chat.state.messages, isEmpty);
     });
 
     test('khi đang gửi và đang bù', () async {
@@ -493,7 +507,8 @@ void main() {
       sent.complete(Ok(message(4, mine: true)));
       synced.complete(Ok(ThreadPage(messages: messages(1, 5), latestSyncSeq: 5, hasMore: false)));
       await pumpEventQueue();
-      expect((chat.state.messages, chat.state.pending), (isEmpty, isEmpty));
+      expect(chat.state.messages, isEmpty);
+      expect(chat.state.pending, isEmpty);
       expect(repo.logOf('send'), ['send A']);
       expect(chat.timers.isPending, isFalse);
     });
@@ -526,7 +541,8 @@ void main() {
     final chat = await _open(repo);
     repo.onMessages = (_, _) => _fail(signedOut);
     await chat.timers.fire();
-    expect((chat.seqs, chat.timers.isPending), ([1, 2, 3], false));
+    expect(chat.seqs, [1, 2, 3]);
+    expect(chat.timers.isPending, false);
 
     repo.onMessages = null;
     chat.controller
@@ -542,12 +558,15 @@ void main() {
     final chat = await _open(repo);
     repo.onMessages = (_, _) => _fail(const OfflineFailure());
     await chat.controller.loadOlder();
-    expect((chat.seqs.first, chat.state.olderFailure), (11, isA<OfflineFailure>()));
+    expect(chat.seqs.first, 11);
+    expect(chat.state.olderFailure, isA<OfflineFailure>());
     await chat.controller.loadOlder();
     expect(repo.logOf('before'), hasLength(1), reason: 'cuộn thêm không tự thử lại');
     repo.onMessages = null;
     await chat.controller.loadOlder(retry: true);
-    expect((chat.seqs.first, chat.state.hasMore, chat.state.olderFailure), (1, false, null));
+    expect(chat.seqs.first, 1);
+    expect(chat.state.hasMore, false);
+    expect(chat.state.olderFailure, null);
   });
 
   test('Mở cuộc lỗi rồi Thử lại; 404 thì không mở được', () async {

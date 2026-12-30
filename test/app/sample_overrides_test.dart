@@ -107,7 +107,7 @@ void main() {
     final repo = FakeThreadRepository();
     await _open(
       tester,
-      [...remoteOverrides, ...sampleOverrides, chatThreadRepositoryProvider.overrideWithValue(repo)],
+      [...remoteOverrides, chatThreadRepositoryProvider.overrideWithValue(repo)],
       (c) => navigator.openChat(c, 'a1'),
     );
     expect(_placeholder(tester), isNull);
@@ -120,7 +120,7 @@ void main() {
     final client = ApiClient(baseUrl: 'https://api.example.com', tokens: const StaticAccessTokenSource(null));
     addTearDown(client.close);
     final container = ProviderContainer(
-      overrides: [...remoteOverrides, ...sampleOverrides, apiClientProvider.overrideWithValue(client)],
+      overrides: [apiClientProvider.overrideWithValue(client), ...sampleOverrides],
       retry: (_, _) => null,
     );
     addTearDown(container.dispose);
