@@ -2014,6 +2014,32 @@ class AppLocalizationsVi extends AppLocalizations {
   String get chatLaCaSubtitle => 'Trợ lý AI của riêng bạn';
 
   @override
+  String chatTripAssistant(String places) {
+    return 'La Cà · $places';
+  }
+
+  @override
+  String chatTripAssistantDate(String date) {
+    return ', $date';
+  }
+
+  @override
+  String chatTripPlaces(String first, String second) {
+    return '$first, $second';
+  }
+
+  @override
+  String chatTripPlacesMore(String first, String second, int count) {
+    return '$first, $second và $count nơi';
+  }
+
+  @override
+  String get chatTripsMore => 'Xem thêm chuyến';
+
+  @override
+  String get chatTripsFailed => 'Chưa tải được các chuyến.';
+
+  @override
   String get chatMe => 'Bạn';
 
   @override

@@ -12,6 +12,7 @@ import '../../../../core/utils/format.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/place_image.dart';
 import '../../domain/chat_models.dart';
+import '../../domain/trip_assistant.dart';
 import '../../state/chat_list_controller.dart';
 
 /// Lề hai bên của RD-03, theo prototype (`.rw03`).
@@ -25,6 +26,7 @@ class ChatRow extends StatelessWidget {
     super.key,
     required this.avatar,
     required this.title,
+    this.titleTail,
     required this.subtitle,
     this.time,
     this.unreadCount = 0,
@@ -34,6 +36,9 @@ class ChatRow extends StatelessWidget {
 
   final Widget avatar;
   final String title;
+
+  /// Phần cuối của tên luôn thấy trọn khi [title] bị cắt, vd ngày đi.
+  final String? titleTail;
   final String subtitle;
   final String? time;
   final int unreadCount;
@@ -44,12 +49,17 @@ class ChatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final unread = unreadCount > 0;
+    final titleStyle = AppTypography.bodyLg.copyWith(
+      fontWeight: unread ? FontWeight.w700 : FontWeight.w600,
+      color: AppColors.textPrimary,
+    );
+    final name = Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle);
     final count = unreadCount >= chatUnreadMax ? '$chatUnreadMax+' : '$unreadCount';
     return Semantics(
       container: true,
       button: true,
       label: [
-        title,
+        '$title${titleTail ?? ''}',
         subtitle,
         ?time,
         if (unread) l10n.chatUnreadLabel(count) else if (muted) l10n.chatMuted,
@@ -73,15 +83,15 @@ class ChatRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.bodyLg.copyWith(
-                            fontWeight: unread ? FontWeight.w700 : FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
+                        if (titleTail case final tail?)
+                          Row(
+                            children: [
+                              Flexible(child: name),
+                              Text(tail, maxLines: 1, style: titleStyle),
+                            ],
+                          )
+                        else
+                          name,
                         Text(
                           subtitle,
                           maxLines: 1,
@@ -170,8 +180,53 @@ class ConversationRow extends ConsumerWidget {
     return last.isMine ? l10n.chatSaid(l10n.chatMe, last.preview) : last.preview;
   }
 
-  static String _time(BuildContext context, DateTime at, DateTime now) =>
-      _isSameDay(at, now) ? clock(at.hour * 60 + at.minute) : _day(context, at, now);
+}
+
+/// Dòng "La Cà · {điểm đến}, {ngày đi}" của một chuyến đã có lịch (TASK-209 §4).
+class TripAssistantRow extends ConsumerWidget {
+  const TripAssistantRow({super.key, required this.trip, required this.onTap});
+
+  final TripAssistant trip;
+  final VoidCallback onTap;
+
+  /// Tên chuyến ghép từ các điểm đến; `null` khi máy chủ không trả tên nào.
+  static String? nameOf(BuildContext context, TripAssistant trip) => switch (trip.destinationNames) {
+        [] => null,
+        [final only] => only,
+        [final first, final second] => context.l10n.chatTripPlaces(first, second),
+        [final first, final second, ...final rest] => context.l10n.chatTripPlacesMore(first, second, rest.length),
+      };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final fallback = PlaceImage(name: PlaceImage.keyFor(trip.destinationNames.firstOrNull ?? ''));
+    return ChatRow(
+      avatar: switch (trip.photoUrl) {
+        null => fallback,
+        final url => Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => fallback),
+      },
+      title: l10n.chatTripAssistant(nameOf(context, trip) ?? l10n.notDetermined),
+      titleTail: switch (trip.startDate) {
+        null => null,
+        final start => l10n.chatTripAssistantDate(dm(start)),
+      },
+      subtitle: _subtitle(context),
+      time: _time(context, trip.lastAt.toLocal(), ref.watch(chatClockProvider)()),
+      onTap: onTap,
+    );
+  }
+
+  String _subtitle(BuildContext context) {
+    final l10n = context.l10n;
+    final last = trip.last;
+    final text = last.text?.trim().replaceAll(RegExp(r'\s*\n\s*'), ' ') ?? '';
+    return switch (last.state) {
+      TripAssistantReply.pending => l10n.assistantThinkingTrip,
+      TripAssistantReply.failed => l10n.assistantReplyFailed,
+      TripAssistantReply.answered => last.isMine && text.isNotEmpty ? l10n.chatSaid(l10n.chatMe, text) : text,
+    };
+  }
 }
 
 /// Dòng một tin khớp chữ tìm: ảnh và tên của cuộc, lời nhắn, ngày.
@@ -237,6 +292,10 @@ Widget _avatar(Conversation c) => switch (c.kind) {
 /// Tin hệ thống không có người gửi.
 String _said(BuildContext context, String sender, String text) =>
     sender.isEmpty ? text : context.l10n.chatSaid(sender, text);
+
+/// Hôm nay thì giờ, trước đó thì ngày.
+String _time(BuildContext context, DateTime at, DateTime now) =>
+    _isSameDay(at, now) ? clock(at.hour * 60 + at.minute) : _day(context, at, now);
 
 bool _isSameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
