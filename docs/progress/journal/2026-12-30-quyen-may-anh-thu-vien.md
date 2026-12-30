@@ -54,3 +54,5 @@ Ghi nhận: Sang duyệt 30/12/2026 ("duyệt, sửa ADR-AP-03 và viết hai ph
 - Đổi số trước khi commit: hai phiếu soạn và chấm dưới số 176, 177; số 176 vừa được phiếu khác dùng trên `main`, nên thành 177, 178. Nội dung không đổi, trường Parallel tính lại theo `main` mới (TASK-172 đã vào main).
 
 Ghi nhận: Sang duyệt 30/12/2026 ("duyệt, commit và mở hai PR"): hai phiếu, phần sửa ADR-AP-03 và ADR-E10. Hai PR: travel-spec trước, travel-connect ghim `specs/` sau khi PR spec merge.
+
+30/12/2026: travel-spec #242 đã merge, ghim `specs/` từ `d05db75` lên `bd883f8`. `build.mjs --check` mã 0.
